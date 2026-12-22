@@ -40,6 +40,31 @@ Chosen: **B**, by the coordinator. Rules for all six zones, in `src/sim/systems/
 | `schematic_vellum` | drafting grid | every second square of the grid hits, the others are cover; the pattern swaps each time | step onto a square that is not marked |
 | `frost_monolith` | cryo field | fills the same chill meter as the wardens: slower, then nearly frozen for 60 steps; no damage | leave the circle |
 
+### Drawing the hazards (22 Dec 2026, `Collex-dj57`)
+
+| Option | For | Against |
+|---|---|---|
+| A. The striped marker of an attack | known already | looks like an enemy attack; many circles would drown the real ones |
+| B. Glowing areas in the colour of the zone | cheap | the owner asked for "more metal/technical"; hard to see on white floors |
+| C. Hardware set into the floor, with lamps that count | reads as part of the building; the lamps say when; works without colour | more geometry |
+
+Chosen: **C**, in `src/game/view/fx/sectors/zoneHazards.ts`, the same for all six zones of Sectors IV and V:
+
+- 16 metal housings on the edge and a plain double line, no stripes and no filling. Always visible, also while idle.
+- **When:** in the warning the lamps light up one after another like a dial. When the last one burns, it goes off.
+- **What:** the middle and the effect differ per zone. The hardware is below 13 cm, because the player walks over it.
+
+| Zone | Hardware | Warning | Effect |
+|---|---|---|---|
+| `white_void` | lamp behind six blades | rays grow from the lamp and end at walls: no ray, no hit | the rays flare for 14 steps |
+| `schematic_vellum` | floor plates of 1 m | open plates with a lit cross hit, closed plates are cover; the next pattern is always visible | a beam out of every open plate |
+| `frost_monolith` | grate with nozzles | the shaft lights up | ice and a low dome as long as it chills |
+| `splintered_web` | seven floor plates; four steady lamps say that it waits for a step | the cable ducts light up | the plates lie crooked as long as the ground is slow |
+| `astrolabe_abyss` | stacked rings around a lens | arrow heads run outwards | a ring exactly where the simulation tests it |
+| `synaptic_cortex` | three electrodes | discharges grow outwards | three discharges; the electrodes count them down |
+
+`LATE_ZONE_HAZARDS_IN_PLAY` stays `false` until the owner has approved the pictures.
+
 ## The route through Sectors IV and V (22 Dec 2026, `Collex-dfz0`)
 
 Both Sectors need the same thing: Zones that open in order, floors, a Zone boss, a resume floor, a sign-off, save and load. This section also holds for `sector5-hub-and-collapse-zones`.

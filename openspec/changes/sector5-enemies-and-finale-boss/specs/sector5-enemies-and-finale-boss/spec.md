@@ -51,3 +51,11 @@ The game SHALL grant Tier 5/6 Paradox reward payouts upon defeating the Pale Sov
 - **Given** completion of the final boss countdown and reward payout,
 - **When** the end sequence state triggers,
 - **Then** the game fades out to the credits / endgame summary screen without stalling or dropping frames.
+
+### Requirement: Sector V abilities SHALL be visible while they act
+Every ability of an enemy, elite or boss of Sector V that blocks, hurts, slows or drains the player, or that makes a hit do nothing, SHALL be drawn from the simulation state: for as long as the state lasts and not longer, and with the size the simulation tests. Shape or motion SHALL carry the meaning, not colour alone. An attack marker SHALL never be covered by another effect.
+
+#### Scenario: Every bolt of a barrage has a lane
+- **Given** an Astrolabe Arbiter whose shield has just been broken
+- **When** the barrage fires
+- **Then** eight lanes were marked for the whole warning, and each bolt flies along one of them.

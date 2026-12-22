@@ -11,7 +11,7 @@
 
 ## Zone hazards (22 Dec 2026)
 
-The three collapse zones use the shared hazard pattern of Sector IV. Options, choice and common rules: `sector4-hub-and-bleached-space/design.md`, "Zone hazards". It replaces the breaking struts, rotating platforms and gravity shifts first planned here, because moving or missing floor can lock the player in.
+The three collapse zones use the shared hazard pattern of Sector IV. Options, choice and common rules: `sector4-hub-and-bleached-space/design.md`, "Zone hazards". It replaces the breaking struts, rotating platforms and gravity shifts first planned here, because moving or missing floor can lock the player in. How they are drawn: the same file, "Drawing the hazards".
 
 | Zone | Hazard | Effect | Way out |
 |---|---|---|---|

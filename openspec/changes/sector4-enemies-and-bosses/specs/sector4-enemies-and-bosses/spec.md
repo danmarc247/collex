@@ -59,3 +59,11 @@ Bleached Space zone bosses and the Capstone Boss SHALL execute multi-phase scrip
 - **Given** Capstone Boss at `50%` HP in deterministic simulation
 - **When** simulation step crosses the HP threshold
 - **Then** boss enters Phase 2, clears existing hazards, and spawns reinforcement drafting drones
+
+### Requirement: Sector IV abilities SHALL be visible while they act
+Every ability of an enemy, elite or boss of Sector IV that blocks, hurts, slows or drains the player, or that makes a hit do nothing, SHALL be drawn from the simulation state: for as long as the state lasts and not longer, and with the size the simulation tests. Shape or motion SHALL carry the meaning, not colour alone. An attack marker SHALL never be covered by another effect.
+
+#### Scenario: Turning beams show the floor they will pass
+- **Given** the warning of the overexposure sweep
+- **When** the four beams fire and turn
+- **Then** every point they touch lies inside the floor marked during the warning.

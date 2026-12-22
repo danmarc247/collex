@@ -1,6 +1,8 @@
 - [x] 1.1 Implement synaptic weaver ECS component, teleport blink, and tether beam logic in `src/sim/systems/sector5Behaviours.ts`.
 - [x] 1.2 Implement astrolabe arbiter kinetic shielding and orbital barrage systems in `src/sim/systems/sector5Behaviours.ts`.
 - [x] 1.3 Implement void fracture hound pounce and temporal distortion field in `src/sim/systems/sector5Behaviours.ts`.
+- [x] 1.4 Draw every state of the three enemies and the elites (`src/game/view/fx/sectors/sector5.ts`).
+- [ ] 1.5 Owner approves the pictures of the abilities (`review/2026-12-22-sector-effects/`).
 - [ ] 2.1 Implement Wet Room Capstone Boss multi-phase state machine and arena shockwave hazards in `src/sim/boss/wetRoomBoss.ts`.
 - [ ] 2.2 Implement TSL shaders and visual materials for void fractures, arbiter shields, and boss core phases in `src/engine/shaders/bossMaterials.ts`.
 - [ ] 2.3 Implement boss arena orchestration, multi-bar HP HUD, and state transitions in `src/game/scenes/WetRoomFinale.ts`.
