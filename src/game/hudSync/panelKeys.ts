@@ -63,6 +63,7 @@ export function stashKey(
     ailmentState.poison.active ? 1 : 0,
     ailmentState.shock.active ? 1 : 0,
     bagSig,
+    inv?.recovery?.map((it) => it.id).join(','),
     simOut.stashStatusMessage ?? '',
   ].join('#');
 }
