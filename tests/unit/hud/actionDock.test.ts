@@ -381,7 +381,7 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
     });
     const slot = (dock.el as unknown as FakeEl).querySelector('[data-testid="skill-slot-0"]');
     expect(slot?.getAttribute('title')).toContain('Cryo-Aerosol Vent');
-    expect(slot?.getAttribute('aria-label')).toBe('Skill slot 1: Cryo-Aerosol Vent');
+    expect(slot?.getAttribute('aria-description')).toBe('Skill slot 1: Cryo-Aerosol Vent');
     dock.dispose();
   });
 

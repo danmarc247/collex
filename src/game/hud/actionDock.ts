@@ -279,7 +279,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   const fricFill = h('div', { class: 'ad-meter-fill ad-meter-fric' });
   const metersRail = h(
     'div',
-    { class: 'ad-meters', 'aria-label': 'Compliance and Friction' },
+    { class: 'ad-meters', role: 'group', 'aria-label': 'Compliance and Friction' },
     h('div', { class: 'ad-meter-half ad-meter-half-l' }, compFill),
     h('div', { class: 'ad-meter-half ad-meter-half-r' }, fricFill),
   );
@@ -351,11 +351,6 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         setAttr(btn.el, 'data-empty', isEmpty ? 'true' : 'false');
         setAttr(btn.el, 'data-skill-id', info.skillId);
         setAttr(btn.el, 'title', info.title);
-        setAttr(
-          btn.el,
-          'aria-label',
-          isEmpty ? `Skill slot ${btn.index + 1}` : `Skill slot ${btn.index + 1}: ${info.name}`,
-        );
         setText(btn.nameEl, info.skillId ? (SKILL_DOCK_LABELS[info.skillId] ?? info.code) : '+');
 
         const insufficient = !isEmpty && info.energyCost > energyNow;
@@ -382,6 +377,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         if (showCharges) {
           setText(btn.chargesEl, String(info.charges));
         }
+        setAttr(btn.el, 'aria-label', isEmpty ? `Skill slot ${btn.index + 1}` : null);
+        setAttr(btn.el, 'aria-description', isEmpty ? null : `Skill slot ${btn.index + 1}: ${info.name}`);
       }
 
       // Stim & utility buttons
