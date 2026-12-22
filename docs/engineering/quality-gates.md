@@ -58,3 +58,15 @@ The [WebGL label test](../../tests/browser/worldText.browser.test.ts) compares e
 pixel of two shared hits with independently rendered labels and checks replacement
 of one hit with a different style. The full fight captures varied between runs.
 The hardware retry lost its graphics device, so these counts establish no FPS gain.
+
+### Enemy animation work
+
+The four enemy rigs now bind 46 tracks for Idle, down from 82 after the earlier
+scale optimization. The [pose tests](../../tests/browser/enemyChassis.browser.test.ts)
+compare every skinned joint and attachment across 50 frames of idle, spawn, run
+and hit transitions. The player keeps its original control tracks.
+
+The WSLg RTX 5090 retry with both optimizations averaged 60 FPS before spawning,
+54 FPS with 50 extra enemies and 49 FPS while attacking. Attack frame p95 was
+35.7 ms and the worst frame took 163 ms. Peak draws remained at 103. The 60 FPS
+combat target remains open. Concurrent workloads varied across runs.

@@ -514,7 +514,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       resolvedBossTemplates.set(initialBossSpec.id, initialBossTemplate);
     }
     ALL_CHARACTERS.forEach((id, i) => {
-      merged.set(id, mergeCharacter(templates[i] as NonNullable<(typeof templates)[number]>));
+      merged.set(id, mergeCharacter(templates[i] as NonNullable<(typeof templates)[number]>, id));
     });
     const mapOf = (id: CharacterId) => merged.get(id)?.map ?? null;
     const roleMesh: Record<Role, CharacterId> = {

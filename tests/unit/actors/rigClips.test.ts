@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { rigClips } from '../../../src/game/view/actors/rigClips';
+import { rigClips, unusedCrowdControls } from '../../../src/game/view/actors/rigClips';
 
 function bone(name: string, scale = 1) {
   const b = new THREE.Bone();
@@ -43,4 +43,19 @@ test('blending an animated scale back into idle restores the same pose', () => {
     return poses;
   };
   expect(sample(true)).toEqual(sample(false));
+});
+
+test('only discards unweighted control branches with no attachments or deform descendants', () => {
+  const controls = ['handIKl', 'kneeIKr', 'IK-footl', 'heelIKr', 'handl', 'elbowIKr'].map((name) =>
+    bone(name),
+  );
+  controls[2]?.add(controls[4] as THREE.Bone);
+  controls[3]?.add(new THREE.Group());
+  controls[0]?.add(controls[5] as THREE.Bone);
+  const tracks = controls.map((b) => scale(b.name, 2));
+  const idle = new THREE.AnimationClip('Idle', 1, tracks);
+  const unused = unusedCrowdControls(controls, new Uint16Array([1, 0]), new Float32Array([1, 0]));
+  const clips = rigClips([idle], controls, unused);
+  expect(clips.get('Idle')?.tracks).toEqual(tracks.slice(1, 5));
+  expect(idle.tracks).toHaveLength(6);
 });

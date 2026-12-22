@@ -14,7 +14,8 @@
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
 import type { CharacterTemplate } from '../../../engine/assets/loader';
-import { rigClips } from './rigClips';
+import type { CharacterId } from '../../../engine/assets/manifest';
+import { rigClips, unusedCrowdControls } from './rigClips';
 
 export const PART = {
   body: 0,
@@ -60,7 +61,7 @@ const tmpM = new THREE.Matrix4();
 const tmpNM = new THREE.Matrix3();
 
 /** Builds the merged single-mesh character. Called once per character id. */
-export function mergeCharacter(template: CharacterTemplate): MergedCharacter {
+export function mergeCharacter(template: CharacterTemplate, id?: CharacterId): MergedCharacter {
   const scene = SkeletonUtils.clone(template.scene);
   scene.position.set(0, 0, 0);
   scene.rotation.set(0, 0, 0);
@@ -219,7 +220,8 @@ export function mergeCharacter(template: CharacterTemplate): MergedCharacter {
   scene.add(merged);
   scene.updateMatrixWorld(true);
 
-  const clips = rigClips(template.clips, bones);
+  const crowd = id === 'standin' || id === 'enforcer' || id === 'runner' || id === 'heretic';
+  const clips = rigClips(template.clips, bones, crowd ? unusedCrowdControls(bones, sIdx, sW) : undefined);
 
   return { scene, geometry, map, clips, height, sourceMeshes: meshes.length, triangles: iCount / 3 };
 }
