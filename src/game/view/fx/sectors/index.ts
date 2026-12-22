@@ -10,10 +10,14 @@ import { playerPosition, type SectorFrame } from './frame';
 import { Marks } from './marks';
 import { createEnergyMaterial, createHardwareMaterial } from './materials';
 import { Sector3Effects } from './sector3';
+import { Sector4Effects } from './sector4';
+import { Sector5Effects } from './sector5';
 
 export class SectorFx {
   readonly group = new THREE.Group();
   readonly sector3: Sector3Effects;
+  readonly sector4: Sector4Effects;
+  readonly sector5: Sector5Effects;
   calm = false;
   private readonly metal = createHardwareMaterial();
   private readonly glass = createEnergyMaterial();
@@ -23,7 +27,9 @@ export class SectorFx {
     this.group.name = 'sector_effects';
     this.marks = new Marks(decals);
     this.sector3 = new Sector3Effects(this.metal, this.glass);
-    this.group.add(this.sector3.group);
+    this.sector4 = new Sector4Effects(this.metal, this.glass);
+    this.sector5 = new Sector5Effects(this.metal, this.glass);
+    this.group.add(this.sector3.group, this.sector4.group, this.sector5.group);
   }
 
   /** Between `begin` and `end` of the decal batch, before the attack markers: later marks lie on top. */
@@ -38,10 +44,14 @@ export class SectorFx {
       player: playerPosition(sim, alpha),
     };
     this.sector3.update(frame);
+    this.sector4.update(frame);
+    this.sector5.update(frame);
   }
 
   dispose(): void {
     this.sector3.dispose();
+    this.sector4.dispose();
+    this.sector5.dispose();
     this.metal.dispose();
     this.glass.dispose();
     this.group.removeFromParent();

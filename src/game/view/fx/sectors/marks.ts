@@ -11,6 +11,7 @@ import { TELEGRAPH } from '../fx-tuning';
 /** Up to this distance (m) between the player and a rim it is fully drawn; it fades over the next metre. */
 export const RIM_NEAR = 2;
 const RIM_ALPHA = 0.5;
+const SECTOR_ALPHA = 0.55;
 
 /** How strongly a lasting area is drawn, 0 to 1: a crowd far away must not cover the floor with rings. */
 export function rimVisibility(distanceToRim: number): number {
@@ -55,6 +56,20 @@ export class Marks {
     s.z = z;
     s.sx = radius;
     s.sz = radius;
+    this.batch.push(s);
+  }
+
+  /** Floor a turning beam will pass over; quieter than the beam's own lane. */
+  attackSector(x: number, z: number, angle: number, radius: number, arc: number, progress: number): void {
+    const s = this.attack(progress, 0);
+    s.alpha *= SECTOR_ALPHA;
+    s.shape = DECAL.sector;
+    s.angle = angle;
+    s.x = x;
+    s.z = z;
+    s.sx = radius;
+    s.sz = radius;
+    s.arc = arc;
     this.batch.push(s);
   }
 

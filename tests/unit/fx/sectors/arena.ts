@@ -1,4 +1,4 @@
-/** A running Sector III zone and the effects layer that draws it, without a renderer. */
+/** A running zone of Sector III, IV or V and the effects layer that draws it, without a renderer. */
 import type { Entity } from 'koota';
 import { DECAL, DecalBatch } from '../../../../src/game/view/fx/decals';
 import { SectorFx } from '../../../../src/game/view/fx/sectors';
@@ -12,6 +12,7 @@ import { spawnEnemy } from '../../../../src/sim/systems/combat';
 import { authorizeSector3Outpost3, deploySector3Zone } from '../../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { Enemy, Facing, Health, Position, PrevPosition } from '../../../../src/sim/traits';
+import { refSim } from '../../sim/helpers';
 
 export type GalleryZone = 'bloom_gallery' | 'triptych_monolith' | 'polarized_prism';
 
@@ -22,6 +23,14 @@ export function galleryArena(zone: GalleryZone = 'bloom_gallery'): SimInternal {
   if (!deploySector3Zone(sim, zone, { ignoreZoneLocks: true }).ok) throw new Error(`${zone} not deployed`);
   for (const e of [...sim.world.query(Enemy)]) e.destroy();
   openSpot(sim);
+  return sim;
+}
+
+/** The flat reference level as a zone of Sector IV or V, without enemies of its own. */
+export function lateArena(zone: string): SimInternal {
+  const sim = refSim(7) as SimInternal;
+  sim.level.tilesetId = zone;
+  for (const e of [...sim.world.query(Enemy)]) e.destroy();
   return sim;
 }
 
@@ -94,6 +103,8 @@ export interface Mark {
   sx: number;
   sz: number;
   fill: number;
+  /** Opening of a sector, in radians. */
+  arc: number;
 }
 
 export interface DrawnFrame {
@@ -121,6 +132,7 @@ export function drawer(): DrawnFrame {
         return {
           shape: a[i * 4] ?? 0,
           fill: a[i * 4 + 1] ?? 0,
+          arc: a[i * 4 + 2] ?? 0,
           x: at(12),
           z: at(14),
           angle: Math.atan2(at(8), at(10)),
