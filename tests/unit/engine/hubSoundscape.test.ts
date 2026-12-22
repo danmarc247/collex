@@ -272,6 +272,82 @@ describe('hubSoundscape', () => {
     ctrl.dispose();
   });
 
+  /** An engine with a real-looking context, to see who wakes it. */
+  function pausableHub() {
+    const created: ReturnType<typeof createHubSoundscape>[] = [];
+    let unlocked = false;
+    const base: AudioEngine = {
+      async unlock() {
+        unlocked = true;
+      },
+      get unlocked() {
+        return unlocked;
+      },
+      setVolumes() {},
+      setScene() {},
+      update() {},
+      handle() {},
+      ui() {},
+      setPaused() {},
+      debug: () => ({ layers: 0, audible: [], context: 'mock' }),
+      dispose() {},
+    };
+    const wired = attachHubSoundscape(base, (opts) => {
+      const ctrl = createHubSoundscape({ ...opts, context: null, testMode: false, seed: 7 });
+      created.push(ctrl);
+      return ctrl;
+    });
+    return { wired, created };
+  }
+
+  // The hub controller's unlock() resumes the shared context, so it must not run during a pause.
+  test('a first gesture during a pause leaves the hub asleep until the pause ends (Collex-k27w)', async () => {
+    const { wired, created } = pausableHub();
+    wired.setScene('hub', 0, []);
+    wired.setPaused(true);
+    await wired.unlock();
+    expect(created[0]?.unlocked).toBe(false);
+    wired.setPaused(false);
+    expect(created[0]?.unlocked).toBe(true);
+  });
+
+  test('a hub entered during a pause stays asleep until the pause ends (Collex-k27w)', async () => {
+    const { wired, created } = pausableHub();
+    await wired.unlock();
+    wired.setPaused(true);
+    wired.setScene('hub', 0, []);
+    expect(created[0]?.unlocked).toBe(false);
+    wired.setPaused(false);
+    expect(created[0]?.unlocked).toBe(true);
+  });
+
+  test('the end of a pause does not unlock the hub before the first gesture', () => {
+    const { wired, created } = pausableHub();
+    wired.setScene('hub', 0, []);
+    wired.setPaused(true);
+    wired.setPaused(false);
+    expect(created[0]?.unlocked).toBe(false);
+  });
+
+  // Its output does not pass the engine's volume buses; the Collapse prompt mutes both and then wakes the engine.
+  test('the hub is gone while effects and ambience are both off, and returns with them', async () => {
+    const { wired, created } = pausableHub();
+    const pose: ListenerState = { x: 23.5, z: 5.5, azimuth: 0, tick: 1 };
+    const mix: AudioMix = { zones: {}, combat: 0, compliance: 0, friction: 0, menu: false };
+    await wired.unlock();
+    wired.setScene('hub', 0, []);
+    wired.setPaused(true);
+    wired.setVolumes({ master: 1, effects: 0, ambience: 0 });
+    wired.setPaused(false);
+    wired.update(pose, mix, 0.016);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.unlocked).toBe(false);
+    wired.setVolumes({ master: 1, effects: 1, ambience: 0 });
+    wired.update(pose, mix, 0.016);
+    expect(created).toHaveLength(2);
+    expect(created[1]?.unlocked).toBe(true);
+  });
+
   test('attachHubSoundscape wires AudioEngine hub lifecycle, ducking, optional hook, and dispose cleanly', async () => {
     const created: ReturnType<typeof createHubSoundscape>[] = [];
     let unlocked = false;

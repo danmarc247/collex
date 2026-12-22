@@ -23,6 +23,7 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
 ): T {
   const baseUnlock = core.unlock.bind(core);
   const baseSetScene = core.setScene.bind(core);
+  const baseSetVolumes = core.setVolumes.bind(core);
   const baseUpdate = core.update.bind(core);
   const baseSetPaused = core.setPaused.bind(core);
   const baseDispose = core.dispose.bind(core);
@@ -30,6 +31,8 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
   let hubSoundscape: HubSoundscapeController | null = null;
   let inHub = false;
   let paused = false;
+  /** Its output bypasses the engine's volume buses, so there is no hub sound at all while those are off. */
+  let muted = false;
   let disposed = false;
   let ducked = false;
   const hubPose = { x: 23.5, z: 17.5, azimuth: 0, tick: 0 };
@@ -37,13 +40,17 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
   /** With *Reduce flashing* no tube strikes, so none clicks. */
   const NO_LIGHTS: readonly HubFlickerLight[] = [];
 
+  /** Resumes the context it shares with the engine, so never before the first gesture or during a pause. */
+  const wakeHubSoundscape = async (): Promise<void> => {
+    if (disposed || paused || !core.unlocked) return;
+    if (hubSoundscape && !hubSoundscape.unlocked) await hubSoundscape.unlock();
+  };
+
   const ensureHubSoundscape = (): HubSoundscapeController | null => {
-    if (disposed) return null;
+    if (disposed || muted) return null;
     if (!hubSoundscape) {
       hubSoundscape = createController({ context: core.context ?? null });
-      if (core.unlocked) {
-        void hubSoundscape.unlock();
-      }
+      void wakeHubSoundscape();
       if (ducked) {
         hubSoundscape.setOverlayOpen(true);
       }
@@ -59,9 +66,13 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
 
   core.unlock = async () => {
     await baseUnlock();
-    if (!disposed && hubSoundscape && !hubSoundscape.unlocked) {
-      await hubSoundscape.unlock();
-    }
+    await wakeHubSoundscape();
+  };
+
+  core.setVolumes = (volumes) => {
+    baseSetVolumes(volumes);
+    muted = !(volumes.master > 0 && (volumes.effects > 0 || volumes.ambience > 0));
+    if (muted) disposeHubSoundscape();
   };
 
   core.setScene = (theme, depth, lights, place) => {
@@ -120,6 +131,7 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
   core.setPaused = (nextPaused) => {
     paused = nextPaused;
     baseSetPaused(nextPaused);
+    void wakeHubSoundscape();
   };
 
   core.dispose = () => {
