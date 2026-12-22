@@ -96,6 +96,8 @@ import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import type { GameModules, ViewFactory } from './modules';
+import { createPlaceDownloads } from './placeDownloads';
+import { placeLabel } from './placeLabel';
 import { getActiveSlot, loadRoster } from './rosterStorage';
 import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
@@ -307,9 +309,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     combatText: settings.combatText,
   };
   let views: View[] = [];
+  const placeDownloads = testMode
+    ? null
+    : createPlaceDownloads(modules.placeFiles, quality.tier, { base: import.meta.env.BASE_URL });
   let rebuilding = false;
-  /** The scene is being compiled with everything revealed: draw nothing. */
-  let warming = false;
+  let levelBuilt = false;
+  let warming = false; // the scene is compiled with everything revealed: draw nothing
   let inManagedTransition = false;
   let fadeGoal = 0;
 
@@ -364,7 +369,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
             });
           }
         } else if (wasTitle && run()?.scene === 'hub') {
-          orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('hub', run()?.depth ?? 0) });
+          const label = transitionLabel('hub', run()?.depth ?? 0);
+          const arrive = () => orbitalTransition?.play({ seed: transitionSeed, label });
+          if (levelBuilt) arrive();
+          else void transitionWithPreload(label).then(() => disposed || arrive());
         }
         flow.send({ type: 'START' });
         void audio?.unlock();
@@ -697,27 +705,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   const run = () => sim.world.get(Run);
   const tick = () => summarize(sim).tick;
-  const transitionLabel = (sceneId: SceneId, depth = 0): string => {
-    if (sceneId === 'hub') {
-      if (depth === 1) return 'OUTPOST II // SODIUM SANCTUARY';
-      if (depth === 2) return 'OUTPOST III // GALLERY';
-      if (depth === 3) return 'OUTPOST IV // ENGINE';
-      if (depth === 4) return 'OUTPOST V // ARCHIVE';
-      return 'OUTPOST-04 // HUB';
-    }
-    if (sceneId === 'foundry') {
-      const z = sim.level.zoneId ?? '';
-      if (z === 'sodium_lightbox') return 'SECTOR II // SODIUM LIGHTBOX';
-      if (z === 'ferrofluid_forge') return 'SECTOR II // FERROFLUID FORGE';
-      if (z === 'amber_dew') return 'SECTOR II // AMBER DEW';
-      return 'SECTOR II // FOUNDRY';
-    }
-    if (sceneId === 'stacks') return `SECTOR // STACKS F${String(Math.max(1, depth)).padStart(2, '0')}`;
-    return `SECTOR // ${sceneId.toUpperCase()}`;
-  };
+  const transitionLabel = (scene: SceneId, depth = 0): string => placeLabel(scene, depth, sim.level.zoneId);
 
   async function buildViews(): Promise<void> {
     rebuilding = true;
+    levelBuilt = true;
+    placeDownloads?.pause();
     cachedLevelGroup = null;
     lastFogRef = null;
     climaxVfxTimer = 0;
@@ -783,6 +776,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     rebuilding = false;
     fadeGoal = 0;
+    placeDownloads?.shown(sim, { onTitle: false, hasProgress: true });
   }
 
   async function transitionWithPreload(label: string, work?: () => void): Promise<void> {
@@ -795,14 +789,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       await zonePreload.show(label, 'GENERATING SECTOR GEOMETRY');
       if (disposed) return;
       work?.();
-      // A reload before the next autosave must not undo the travel or bring the tutorial back.
-      if (work) persist();
+      if (work) persist(); // a reload must not undo the travel or bring the tutorial back
       await zonePreload.setProgress(52, 'COMPILING MATERIALS & LIGHTING');
       if (disposed) return;
       await buildViews();
       await zonePreload.setProgress(92, 'SYNCHRONIZING ENTITIES');
-      // The opaque preload overlay handles the visual fade-out; clear shader fade immediately
-      // so the post-process transition warp/scan-slice stripes never bleed onto the live scene.
+      // The opaque overlay does the visible fade; end the shader fade so its stripes never show.
       fadeGoal = 0;
       pipeline.controls.fade = 0;
       zonePreload.finish();
@@ -1458,7 +1450,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   function loop(now: number): void {
     if (disposed) return;
-    const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
+    const elapsed = Math.max(0, (now - lastTime) / 1000);
+    const dt = Math.min(0.1, elapsed);
+    if (!levelBuilt && !rebuilding && flow.state !== 'title') {
+      void transitionWithPreload(transitionLabel(sim.level.theme, sim.level.depth));
+    }
     if (document.visibilityState === 'visible' && !rebuilding) {
       if (adaptive.update(now - lastTime)) {
         resize();
@@ -1514,7 +1510,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         n++;
       }
       if (accumulator > STEP * GAME.maxStepsPerFrame) accumulator = 0;
-      sinceSave += dt;
+      // Real time, not the capped step: a slow machine saves as often as a fast one.
+      sinceSave += elapsed;
       if (sinceSave > GAME.autosave) persist();
     } else if (flow.state === 'dead' && pending.length > 0) {
       simStep(noActions());
@@ -1543,11 +1540,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   document.addEventListener('visibilitychange', onHide);
 
   /* ---------- start ---------- */
-  await buildViews();
+  const request = testMode ? null : takeStartRequest();
+  // The title screen needs no level; one is built when the player leaves the title, or right below.
+  if (testMode || flow.state !== 'title') await buildViews();
+  else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
   present(1, STEP);
   if (!testMode) {
     requestAnimationFrame(guardedLoop);
-    const request = takeStartRequest();
     if (request === 'prologue') intents.startPrologue?.();
     else if (request) intents.flow(request);
   }
@@ -1757,6 +1756,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       statsOverlay.dispose();
       orbitalTransition?.dispose();
       zonePreload.dispose();
+      placeDownloads?.dispose();
       quarksFx.dispose();
       persist();
       window.removeEventListener('resize', resize);
