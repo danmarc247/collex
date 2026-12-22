@@ -10,7 +10,6 @@ import { ACT3_ENEMY_ROSTER } from '../../../../sim/enemies/act3GalleryRoster';
 import { hexToWorld } from '../../../../sim/hex';
 import {
   readSector3Behaviours,
-  SECTOR3_BEHAVIOUR,
   type Sector3Barrier,
   type Sector3EnemyState,
 } from '../../../../sim/systems/sector3Behaviours';
@@ -87,7 +86,7 @@ export class Sector3Effects implements SectorEffects {
     if (s) {
       for (const b of s.barriers) this.wall(f, b);
       for (const b of s.flares)
-        deathBlast(f, this.hardware, b, progressOf(b.steps - f.alpha, SECTOR3_BEHAVIOUR.flareFuseSteps), HOT);
+        deathBlast(f, this.hardware, b, progressOf(b.steps - f.alpha, b.warnSteps), HOT);
       for (const [e, st] of s.enemies) this.enemy(f, e, st);
       if (s.vulnerabilitySteps > 0) weakSpot(f, this.hardware, HOT);
     }

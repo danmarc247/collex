@@ -2,6 +2,7 @@
 import type { Entity } from 'koota';
 import { afterEach, describe, expect, test } from 'vitest';
 import { DECAL } from '../../../../src/game/view/fx/decals';
+import { BARRAGE_WARN_STEPS } from '../../../../src/sim/systems/arbiterBarrage';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import {
   forceSector5Affix,
@@ -110,7 +111,7 @@ describe('Astrolabe Arbiter', () => {
     expect(view.fx.sector5.hardware.countOf('plate')).toBe(4);
     st.shield = 0;
     st.barrageArmed = false;
-    st.barrageIn = SECTOR5_BEHAVIOUR.barrageTelegraphSteps;
+    st.barrageIn = BARRAGE_WARN_STEPS;
     let lanes: Mark[] = [];
     let warned = 0;
     for (let i = 0; i < 40 && st.barrageIn > 0; i++) {

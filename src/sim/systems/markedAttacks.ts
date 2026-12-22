@@ -16,6 +16,7 @@ const starts = new WeakMap<World, { tick: number; bossMarks: number }>();
 
 /** One simulation step: fill it before the enemy loop, then ask once per attack start. */
 export class MarkedAttacks {
+  private world: World | null = null;
   private record = { tick: Number.NEGATIVE_INFINITY, bossMarks: 0 };
   private tick = 0;
   private running = 0;
@@ -32,12 +33,18 @@ export class MarkedAttacks {
     }
     if (bossMarks > record.bossMarks) record.tick = tick;
     record.bossMarks = bossMarks;
+    this.world = world;
     this.record = record;
     this.tick = tick;
     this.running = bossMarks;
     this.next = 0;
     this.nextFirst = false;
     this.nextHeld = -1;
+  }
+
+  /** False when `begin` did not run in this step, for example while a scene holds the enemies. */
+  isOpen(world: World, tick: number): boolean {
+    return this.world === world && this.tick === tick;
   }
 
   addRunning(): void {

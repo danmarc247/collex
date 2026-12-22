@@ -2,7 +2,7 @@
 import type { Entity } from 'koota';
 import { afterEach, describe, expect, test } from 'vitest';
 import { DECAL } from '../../../../src/game/view/fx/decals';
-import { ACT4_ENEMY_ROSTER } from '../../../../src/sim/enemies/act4BleachRoster';
+import { HIT_LIMITS } from '../../../../src/sim/systems/hitLimits';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import {
   forceSector4Affix,
@@ -256,12 +256,12 @@ test('three muzzles light up before a drafting drone fires its volley', () => {
   const { sim, view } = scene();
   const e = foe(sim, 'drone', 8);
   let seen = 0;
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 300; i++) {
     run(sim, 1);
     view.draw(sim);
-    if (stateOf(sim, e).cooldown === ACT4_ENEMY_ROSTER.drafting_drone.attackCooldown) break;
+    if (sim.events.some((ev) => ev.type === 'enemy_ability' && ev.action === 'suppression_volley')) break;
     if (view.fx.sector4.hardware.countOf('shard') === 3) seen++;
   }
-  expect(seen).toBeGreaterThanOrEqual(20);
+  expect(seen).toBeGreaterThanOrEqual(HIT_LIMITS.lightWarnSteps - 1);
   expect(e.get(Body)).toBeTruthy();
 });

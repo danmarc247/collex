@@ -1,12 +1,12 @@
 /** Whose turn it is to attack: the pass before the enemy loop that feeds `MarkedAttacks`. */
 import type { Entity } from 'koota';
 import { lineOfSight } from '../nav';
-import { Body, Enemy, Position } from '../traits';
+import { Body, Enemy, Position, Projectile } from '../traits';
 import { DODGE, type EnemyStats } from '../tuning';
 import { getActiveLiveBossTelegraphs } from './bossChoreography';
 import { getEnemyLiveState } from './combat';
 import { resolveEffectiveEnemyStats } from './enemyStats';
-import { must, type SimInternal } from './internal';
+import { type EnemyExtra, must, type SimInternal } from './internal';
 import { MARKED_ATTACK_RANGE, MarkedAttacks } from './markedAttacks';
 
 export interface Target {
@@ -41,6 +41,25 @@ export function targetFrom(
 export const attackReach = (S: EnemyStats, target: Target, radius: number) =>
   S.keepMax > 0 ? S.engage : S.engage + target.r + radius * 0.5;
 
+/** The marker of a thrown canister stays until it lands, after the throw itself is over. */
+function countCanisters(sim: SimInternal, player: Target): void {
+  for (const p of sim.world.query(Projectile)) {
+    const { kind, fromPlayer } = must(p.get(Projectile));
+    const to = sim.projExtra.get(p);
+    if (fromPlayer || kind !== 'canister' || !to) continue;
+    if (Math.hypot(player.x - to.tx, player.z - to.tz) <= MARKED_ATTACK_RANGE) marked.addRunning();
+  }
+}
+
+/** Counts the marked abilities of one enemy that still run and forgets those that are over. */
+function countAbilities(ex: EnemyExtra | undefined, tick: number): number {
+  if (!ex?.markedUntil) return 0;
+  const left = ex.markedUntil.filter((until) => until >= tick);
+  ex.markedUntil = left.length > 0 ? left : undefined;
+  for (let i = 0; i < left.length; i++) marked.addRunning();
+  return left.length;
+}
+
 /** Counts the marked attacks that run and picks the enemy that may start the next one. */
 export function prepareMarkedAttacks(
   sim: SimInternal,
@@ -52,28 +71,35 @@ export function prepareMarkedAttacks(
 ): void {
   marked.begin(sim.world, tick, getActiveLiveBossTelegraphs(sim.world).length);
   if (!player) return;
+  countCanisters(sim, player);
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
     const E = must(e.get(Enemy));
     if (!E.awake) continue;
+    const ex = sim.enemyExtra.get(e);
+    const abilities = countAbilities(ex, tick);
     const running = E.state === 'windup' || E.state === 'strike';
+    // bosses and their adds start without asking
+    const waits = E.kind !== 'understudy' && !ex?.bossAdd;
+    // one marked attack per enemy at a time
+    if (waits && !running && abilities === 0 && ex?.abilityAsk?.tick === tick - 1)
+      marked.offer(e as number, E.elite, ex.abilityAsk.held);
     if (!running && (E.state !== 'chase' || E.attackCooldown > 1)) continue;
     const pos = must(e.get(Position));
     const live = getEnemyLiveState(sim.world, e);
     const S = resolveEffectiveEnemyStats(E, live, sim.sector2EntityMeta?.[e as number]?.archetypeId);
     if (running) {
-      const near = Math.max(MARKED_ATTACK_RANGE, S.reach);
+      const near = Math.max(MARKED_ATTACK_RANGE, S.reach, S.keepMax > 0 ? S.engage : 0);
       if (Math.hypot(player.x - pos.x, player.z - pos.z) <= near) marked.addRunning();
       continue;
     }
-    // bosses and their adds start without asking
-    if (E.kind === 'understudy' || sim.enemyExtra.get(e)?.bossAdd) continue;
+    if (!waits || abilities > 0) continue;
     const target = targetFrom(pos, player, decoys);
     if (!target) continue;
     const dist = Math.hypot(target.x - pos.x, target.z - pos.z);
     if (dist > attackReach(S, target, must(e.get(Body)).radius)) continue;
     if (dist < 1.5 || lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z))
-      marked.offer(e as number, E.elite, sim.enemyExtra.get(e)?.held ?? 0);
+      marked.offer(e as number, E.elite, ex?.held ?? 0);
   }
 }
 

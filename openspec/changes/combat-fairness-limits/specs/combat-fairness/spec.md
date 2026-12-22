@@ -63,6 +63,10 @@ At most 3 marked attacks SHALL run at once within 8 m of the player, and two of 
 - **WHEN** all places are taken and a boss or one of its adds wants to attack
 - **THEN** it attacks at once, and the next normal enemy waits at least 15 steps
 
+#### Scenario: Abilities of the late sectors
+- **WHEN** 12 awake enemies of Sector IV or V use their abilities and normal attacks around a player who stands still for 20 s
+- **THEN** never more than 3 marked attacks run at once, and two of them start at least 15 steps apart
+
 ### Requirement: Volatile trait by sector
 From Sector II on, every enemy with the volatile trait SHALL explode on death with the marked explosion. Enemies of Sector I SHALL never have this trait, and elites up to level 9 SHALL have no trait at all, so that the start stays gentle.
 

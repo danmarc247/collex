@@ -36,13 +36,11 @@ const PARTS = ['plate', 'anchor', 'coil', ...STATUS_DEVICES] as const;
 type Part = (typeof PARTS)[number];
 
 const WEAVER = ACT5_ENEMY_ROSTER.synaptic_weaver;
-const HOUND = ACT5_ENEMY_ROSTER.void_fracture_hound;
 const ARBITER = ACT5_ENEMY_ROSTER.astrolabe_arbiter;
 if (WEAVER.mechanic.kind !== 'synaptic_tether' || ARBITER.mechanic.kind !== 'astrolabe_aegis')
   throw new Error('Act V roster');
 const TETHER_RANGE = WEAVER.mechanic.tetherRangeMeters;
 const BOLTS = ARBITER.mechanic.barrageProjectileCount;
-const POUNCE_STEPS = HOUND.telegraphSteps + SECTOR5_BEHAVIOUR.leapSteps;
 
 export const SECTOR5_LOOK = {
   /** Seconds a tether stays visible after it has struck. */
@@ -79,13 +77,7 @@ export class Sector5Effects implements SectorEffects {
     if (s) {
       this.fields(f, s);
       for (const b of s.blasts)
-        deathBlast(
-          f,
-          this.hardware,
-          b,
-          progressOf(b.steps - f.alpha, SECTOR5_BEHAVIOUR.deathBlastSteps),
-          HOT,
-        );
+        deathBlast(f, this.hardware, b, progressOf(b.steps - f.alpha, b.warnSteps), HOT);
       for (const [e, st] of s.enemies) this.enemy(f, e, st);
       this.tethers.each(f.time, (t, age) => {
         this.energy.put('beam', {
@@ -147,12 +139,16 @@ export class Sector5Effects implements SectorEffects {
   }
 
   /** The circle of the landing and arrow heads from the hound to it. */
-  private pounce(f: SectorFrame, pose: EnemyPose, aim: { steps: number; x: number; z: number }): void {
+  private pounce(
+    f: SectorFrame,
+    pose: EnemyPose,
+    aim: { steps: number; warnSteps: number; x: number; z: number },
+  ): void {
     f.marks.attackCircle(
       aim.x,
       aim.z,
       SECTOR5_BEHAVIOUR.pounceRadius,
-      progressOf(aim.steps - f.alpha, POUNCE_STEPS),
+      progressOf(aim.steps - f.alpha, aim.warnSteps),
     );
     const dx = aim.x - pose.x;
     const dz = aim.z - pose.z;
@@ -171,7 +167,7 @@ export class Sector5Effects implements SectorEffects {
 
   /** One lane per bolt, aimed as the bolts will be: the first at the player. */
   private barrage(f: SectorFrame, st: Sector5EnemyState, pose: EnemyPose): void {
-    const p = progressOf(st.barrageIn - f.alpha, SECTOR5_BEHAVIOUR.barrageTelegraphSteps);
+    const p = progressOf(st.barrageIn - f.alpha, st.barrageWarnSteps);
     const first = f.player ? Math.atan2(f.player.x - pose.x, f.player.z - pose.z) : 0;
     for (let i = 0; i < BOLTS; i++)
       f.marks.attackLane(
