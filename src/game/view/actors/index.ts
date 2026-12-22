@@ -72,6 +72,7 @@ import {
 } from './bossModels';
 import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
+import { CLOAK, CloakView } from './cloak';
 import { Drones } from './drones';
 import { addChassisBatches, attachSciFiChassis, type SciFiChassis } from './enemyMesh';
 import { ACT2_AFFIX_RIM_COLORS } from './enemyView';
@@ -265,16 +266,15 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
             a.rig.mesh.userData.dissolve = 1;
             a.rig.mesh.userData.flash = 0;
             if (a.ornament) a.ornament.visible = false;
-            if (a.bossVisual || a.sciFiChassis) {
-              a.rig.root.visible = false;
-            }
+            if (a.bossVisual || a.sciFiChassis) a.rig.root.visible = false;
           }
         },
       },
     },
   );
   group.add(fx.group);
-  const drones = new Drones(96);
+  const cloaks = new CloakView();
+  const drones = new Drones(96, cloaks);
   group.add(drones.mesh);
 
   // Pooled Act 2 Affix Rims, Ferro-Shield Domes, and Phase-Shift Translucency Shells (<= 3 draw calls, 0 per-frame allocs).
@@ -830,6 +830,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     }
 
     // Skinned enemies (drones are instanced separately).
+    cloaks.update(s, frame.dt);
     const enemies = w.query(Enemy, Position);
     for (let k = 0; k < enemies.length; k++) {
       const ent = enemies[k] as unknown as number;
@@ -886,6 +887,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.rig.root.position.set(a.x, 0, a.z);
       a.rig.root.rotation.y = lerpAngle(fac.prev[id] ?? 0, fac.angle[id] ?? 0, alpha);
       a.rig.mesh.userData.elite = elite ? 1 : 0;
+      a.rig.mesh.userData.dissolve = cloaks.hidden(enemies[k] as Entity);
       if (!a.bossVisual) {
         setWeapon(a, ENEMY_WEAPON_KEY[sk], sk === 'understudy' ? 1.7 : 1);
       }
@@ -939,9 +941,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         a.rig.mesh.userData.dissolve = 1;
         a.rig.mesh.userData.elite = 0;
         a.deathFlash = 0;
-        if (a.bossVisual || a.sciFiChassis) {
-          a.rig.root.visible = false;
-        }
+        if (a.bossVisual || a.sciFiChassis) a.rig.root.visible = false;
       } else {
         a.rig.mesh.userData.dissolve =
           steps < DISSOLVE_STEPS ? Math.min(1, 1 - (steps - alpha) / DISSOLVE_STEPS) : 0;
@@ -1068,7 +1068,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   function drawFigures(): void {
     batches.begin();
     for (const a of sorted) {
-      if (a.type === 'player' || !a.onScreen || !a.rig.root.visible) continue;
+      if (a.type === 'player' || !a.onScreen || !a.rig.root.visible || isCloaked(a)) continue;
       a.rig.root.updateMatrixWorld(true);
       if (a.sciFiChassis) for (const part of a.sciFiChassis.parts) batches.push(part);
       if (a.weapon) pushNode(a.weapon);
@@ -1076,6 +1076,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     }
     batches.end();
   }
+  /** Plates and weapon of a cloaked enemy are gone; its body is left as a shimmer. */
+  const isCloaked = (a: Actor) => !a.corpse && a.rig.mesh.userData.dissolve > CLOAK.partsAbove;
   function pushNode(node: THREE.Object3D): void {
     nodePart.key = node.name;
     nodePart.node = node;
@@ -1103,9 +1105,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.ornament.scale.setScalar(Math.max(0.05, df.ditherReveal));
       a.ornament.visible = df.ditherReveal > 0.02;
     }
-    if (a.bossVisual || a.sciFiChassis) {
-      a.rig.root.visible = df.ditherReveal > 0.02;
-    }
+    if (a.bossVisual || a.sciFiChassis) a.rig.root.visible = df.ditherReveal > 0.02;
   };
 
   function onEvents(events: readonly SimEvent[], frame: FrameInfo): void {

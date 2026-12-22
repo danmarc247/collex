@@ -42,7 +42,9 @@ import { BLEED, CAPACITY, PAINT_COLOR, PAL, TELEGRAPH } from './fx-tuning';
 import { FlashLights } from './lights';
 import { Particles } from './particles';
 import { Projectiles } from './projectiles';
+import { PROP_FX_MATERIAL, type PropFxMaterial } from './propFxMaterial';
 import { createQuarksFx, type QuarksFx } from './quarks';
+import { SectorFx } from './sectors';
 import { type CameraBasis, CosmeticRng } from './shared';
 import { SpriteBatch } from './sprites';
 import { Telegraphs } from './telegraphs';
@@ -95,31 +97,6 @@ export function rareDeathVariantForKind(kind: EnemyKind | undefined, entity = 0)
 const MAX_DEATH_SLOTS = 8;
 const MAX_PROP_SCUFFS = 64;
 const PROP_SCUFF_LIFE_S = 16;
-
-type PropFxMaterial = 'wood' | 'metal' | 'electronic';
-
-const PROP_FX_MATERIAL: Record<string, PropFxMaterial> = {
-  crate: 'wood',
-  table: 'wood',
-  chair: 'wood',
-  office_chair: 'wood',
-  plywood_flat: 'wood',
-  locker: 'metal',
-  cart: 'metal',
-  cable_spool: 'metal',
-  barrel_red: 'metal',
-  barrel: 'metal',
-  dumpster: 'metal',
-  pipe: 'metal',
-  scaffold: 'metal',
-  ac_unit: 'metal',
-  telescreen: 'electronic',
-  terminal: 'electronic',
-  floodlight_stand: 'electronic',
-  camera_post: 'electronic',
-  vending: 'electronic',
-  booth: 'electronic',
-};
 
 interface PropScuff {
   active: boolean;
@@ -193,6 +170,7 @@ export class Fx {
   readonly lights: FlashLights;
   readonly worldText: WorldTextLayer;
   readonly quarks: QuarksFx;
+  readonly sectors: SectorFx;
   private rng = new CosmeticRng(7);
   private countMul: number;
   private time = 0;
@@ -242,6 +220,7 @@ export class Fx {
     this.spritesAlpha = new SpriteBatch(Math.round(cap.sprites * 0.6), false, 'alpha');
     this.decalsAlpha = new DecalBatch(cap.decals, false, 'alpha', TELEGRAPH.color, TELEGRAPH.stripe);
     this.decalsAdd = new DecalBatch(cap.decals, true, 'add');
+    this.sectors = new SectorFx(this.decalsAlpha);
     this.particles = new Particles(cap.particles, this.rng);
     this.bossTelegraphs = createBossTelegraphRenderer(bossTelegraphOptions);
     this.sector2Telegraphs = createSector2BossTelegraphRenderer({
@@ -335,6 +314,7 @@ export class Fx {
       this.drops.group,
       this.lights.group,
       this.worldText.group,
+      this.sectors.group,
     );
   }
 
@@ -350,6 +330,7 @@ export class Fx {
   setReducedMotion(on: boolean, reduceFlashing = false): void {
     this.reducedMotion = on || reduceFlashing;
     this.lights.enabled = !reduceFlashing;
+    this.sectors.calm = this.reducedMotion;
   }
 
   setBossArchetype(archetype: BossDeathArchetype): void {
@@ -727,6 +708,7 @@ export class Fx {
     this.decalsAlpha.begin();
     this.decalsAdd.begin();
     this.updateDeathChoreographies(dt);
+    this.sectors.update(sim, alpha, time);
     this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
     this.updatePropScuffs(time);
     this.bossTelegraphs.update(time);
@@ -1025,6 +1007,7 @@ export class Fx {
     this.lights.dispose();
     this.worldText.dispose();
     this.quarks.dispose();
+    this.sectors.dispose();
     this.group.removeFromParent();
   }
 }
