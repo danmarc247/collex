@@ -85,3 +85,19 @@ test('merchant clearance includes radius and leaves no eligible clutter if the w
   expect(cells).toHaveLength(60);
   expect(cells.some(([x, y]) => props.add('rubble', x, y, 0))).toBe(false);
 });
+
+test('long walls cap banks at five and gaps at eight for every dense tileset', () => {
+  for (const { wallDensity } of Object.values(SCATTER)) {
+    if (wallDensity < 0.2) continue;
+    for (let length = 16; length <= 100; length++) {
+      const cells = Array.from({ length }, (_, x): [number, number] => [x, 1]);
+      const count = Math.round(length * wallDensity);
+      for (let seed = 1; seed <= 10; seed++) {
+        const order = wallOrder([cells], count, createRng(seed));
+        const selected = new Set(order.slice(0, count));
+        const pattern = cells.map((cell) => (selected.has(cell) ? 'X' : '-')).join('');
+        expect(pattern, `${length} cells at ${wallDensity} seed ${seed}`).not.toMatch(/X{6}|-{9}/);
+      }
+    }
+  }
+});

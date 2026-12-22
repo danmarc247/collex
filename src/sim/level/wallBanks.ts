@@ -50,6 +50,18 @@ export function bankOrder(length: number, count: number, rng: Rng) {
   const gaps = partition(middleTotal, banks - 1, 2, 6, rng);
   const extra = length - count - middleTotal;
   let pos = rng.int(Math.min(6, Math.max(0, extra - 6)), Math.min(6, extra));
+  // At the dense threshold rounding can leave more than twelve empty end cells.
+  // Share the excess across both ends, then the interior, without another RNG draw.
+  if (length >= 16 && count >= Math.round(length * 0.2) && extra - pos > 8) {
+    pos = Math.min(8, extra - 8);
+    let excess = extra - pos - 8;
+    for (let i = 0; i < gaps.length && excess > 0; i++) {
+      const gap = gaps[i] ?? 0;
+      const add = Math.min(excess, 8 - gap);
+      gaps[i] = gap + add;
+      excess -= add;
+    }
+  }
   const result: number[] = [];
   for (const [i, n] of sizes.entries()) {
     for (let j = 0; j < n; j++) result.push(pos++);

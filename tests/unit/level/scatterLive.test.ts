@@ -1,9 +1,40 @@
 import { expect, test } from 'vitest';
-import { hexToWorld } from '../../../src/sim/hex';
+import { HEX_DIRS, hexToWorld } from '../../../src/sim/hex';
 import { rectCenter } from '../../../src/sim/level/builder';
-import { buildLevel } from '../../../src/sim/level/index';
+import { buildLevel, type Level } from '../../../src/sim/level/index';
 import { propLimit } from '../../../src/sim/level/scatterTuning';
 import { Tile } from '../../../src/sim/level/schema';
+
+import { buildNav, cellAt } from '../../../src/sim/nav';
+import { circleFree } from '../../../src/sim/systems/collide';
+import { PLAYER } from '../../../src/sim/tuning';
+
+// For adjacent hex centres, the tightest clearance against a third hex is at the shared edge.
+function playerRoute(level: Level) {
+  const nav = buildNav(level);
+  const start = cellAt(nav, level.start.x, level.start.z);
+  const goal = cellAt(nav, level.exit.x, level.exit.z);
+  const queue = [start];
+  const seen = new Set(queue);
+  for (const index of queue) {
+    if (index === goal) return true;
+    const col = index % nav.w,
+      row = Math.floor(index / nav.w);
+    const from = hexToWorld(col, row);
+    for (const [dx, dy] of HEX_DIRS[row & 1] ?? []) {
+      const x = col + dx,
+        y = row + dy;
+      if (x < 0 || x >= nav.w || y < 0 || y >= nav.h) continue;
+      const next = y * nav.w + x;
+      if (!nav.walk[next] || seen.has(next)) continue;
+      const to = hexToWorld(x, y);
+      if (!circleFree(nav, (to.x + from.x) / 2, (to.z + from.z) / 2, PLAYER.radius)) continue;
+      seen.add(next);
+      queue.push(next);
+    }
+  }
+  return false;
+}
 
 test.each(['tenement', 'foundry', 'stacks'] as const)(
   '%s props respect metric routes, stations, spacing, yaw and budget',
@@ -11,6 +42,7 @@ test.each(['tenement', 'foundry', 'stacks'] as const)(
     let litter = 0;
     for (let seed = 1; seed <= 30; seed++) {
       const level = buildLevel(theme, seed, 0);
+      expect(playerRoute(level), `${theme} seed ${seed}`).toBe(true);
       const rooms = level.rooms;
       const first = rooms.find((r) => r.kind === 'start')?.id;
       const exit = rooms.find((r) => r.kind === 'exit')?.id;
