@@ -5,7 +5,7 @@
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Silent initialization with empty manifest | `tests/unit/engine/musicSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 781e7313 — empty manifest returns clean silent no-op across all contexts and sectors · boot without a music driver never requests loops or creates audio |
-| Zero runtime overhead when disabled | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Zero runtime overhead when disabled | `tests/unit/engine/musicSystem.test.ts` | Collex-lmux | PASS 2026-12-22 at 41582b2d — 36000 changing gameplay updates without a driver transition to tension with no context creation or network calls and under 0.05 ms per update on average. |
 | Valid manifest parsing | `tests/unit/engine/musicSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 781e7313 — parseMusicManifest accepts valid objects and JSON strings · preserves timing, role, tension and LUFS across sectors |
 | Malformed manifest rejection | `tests/unit/engine/musicSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 29809a55 — bad loop bpm reports the precise field and falls back to silence · bad loop bars reports the precise field and falls back to silence · bad loop file reports the precise field and falls back to silence · bad loop layerRole reports the precise field and falls back to silence · bad loop tensionRange reports the precise field and falls back to silence |
 | Phase-locked vertical layer crossfade | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
