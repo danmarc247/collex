@@ -43,7 +43,7 @@ function makeInventory(overrides?: Partial<InventoryState['currencies']>): Inven
 }
 
 describe('Outpost II–V service catalog, unlocks, and Zod persistence', () => {
-  test('catalog covers Outposts II–V with unique services and escalating calibration caps', () => {
+  test('catalog covers Outposts II–V with unique services and calibration caps', () => {
     expect(OUTPOST_SERVICE_HUB_IDS).toEqual(['hub_foundry', 'hub_gallery', 'hub_bleach', 'hub_collapse']);
     expect(OUTPOST_SERVICE_CATALOG.hub_foundry.serviceName).toBe('Foundry Smelt-Reforge');
     expect(OUTPOST_SERVICE_CATALOG.hub_gallery.serviceName).toBe('Gallery Optics Bench');
@@ -52,7 +52,7 @@ describe('Outpost II–V service catalog, unlocks, and Zod persistence', () => {
 
     expect(CALIBRATION_TIER_SPECS[1].maxPip).toBe(5);
     expect(CALIBRATION_TIER_SPECS[2].maxPip).toBe(9);
-    expect(CALIBRATION_TIER_SPECS[3].maxPip).toBe(12);
+    expect(CALIBRATION_TIER_SPECS[3].maxPip).toBe(15);
     expect(CALIBRATION_TIER_SPECS[4].maxPip).toBe(15);
 
     for (const recipe of Object.values(OUTPOST_RECIPE_CATALOG)) {
@@ -87,7 +87,7 @@ describe('Outpost II–V service catalog, unlocks, and Zod persistence', () => {
 });
 
 describe('Outpost II–V Calibration Tiers & scrip/tape/redaction costs', () => {
-  test('enforces per-outpost calibration tier ceilings (5 / 9 / 12 / 15) and deducts multi-currency costs', () => {
+  test('enforces per-outpost calibration tier ceilings (5 / 9 / 15 / 15) and deducts multi-currency costs', () => {
     const state = createOutpostServicesState(101, 5);
     const inv = makeInventory({ scrip: 50_000, tape: 500, redactions: 100 });
     const rng = createRng(101);
@@ -97,7 +97,7 @@ describe('Outpost II–V Calibration Tiers & scrip/tape/redaction costs', () => 
     expect(getUnlockedCalibrationTier(state, 'hub_foundry')).toBe(1);
     expect(getOutpostMaxCalibrationPip(state, 'hub_foundry')).toBe(5);
     expect(getOutpostMaxCalibrationPip(state, 'hub_gallery')).toBe(9);
-    expect(getOutpostMaxCalibrationPip(state, 'hub_bleach')).toBe(12);
+    expect(getOutpostMaxCalibrationPip(state, 'hub_bleach')).toBe(15);
     expect(getOutpostMaxCalibrationPip(state, 'hub_collapse')).toBe(15);
 
     // Foundry calibrates 0 -> 5 (scrip + tape, 0 redactions), refuses pip 6
@@ -120,13 +120,14 @@ describe('Outpost II–V Calibration Tiers & scrip/tape/redaction costs', () => 
     expect(res2.calibrationTier).toBe(2);
     expect(weapon.calibration).toBe(9);
 
-    // Bleach calibrates 9 -> 12 (requires redactions)
+    // Bleach calibrates 9 -> 12 at the standard Alloy price
     const redBefore = inv.currencies.redactions;
     const cost9to12 = calculateOutpostServiceCalibrationCost('hub_bleach', 9, 3, weapon.level, weapon.tier);
-    expect(cost9to12.redactions).toBe(3);
+    expect(cost9to12).toMatchObject({ redactions: 0, scrip: 0, tape: expect.any(Number) });
+    expect(cost9to12.tape).toBeGreaterThan(0);
     const res3 = calibrateAtOutpostService(state, inv, 'hub_bleach', weapon.id, 3);
     expect(res3.ok).toBe(true);
-    expect(inv.currencies.redactions).toBe(redBefore - 3);
+    expect(inv.currencies.redactions).toBe(redBefore);
     expect(weapon.calibration).toBe(12);
 
     // Collapse calibrates 12 -> 15 (2 redactions per pip at tier 4)
@@ -358,8 +359,8 @@ describe('Outpost II–V crafting bench recipes and material conversions', () =>
       recipeId: 'bleach_declassify_redaction',
     });
     expect(declassify.ok).toBe(true);
-    expect(declassify.currenciesGained.scrip).toBe(75);
-    expect(declassify.currenciesGained.tape).toBe(4);
+    expect(declassify.currenciesGained.scrip).toBe(45);
+    expect(declassify.currenciesGained.tape).toBe(3);
 
     const oldAffixId = relic.affixes[0]?.id;
     const scrub = executeOutpostRecipe(state, inv, 'hub_bleach', {

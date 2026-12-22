@@ -100,7 +100,8 @@ export function itemActionButtons(
         },
       ),
     );
-    if (isCalibratableItem(item)) {
+    // Outpost IV already shows calibration for the selected item.
+    if (!s.outpost4 && isCalibratableItem(item)) {
       const o = calibrateOffer(s, item);
       const text = `${STR.actions.calibrate} ${item.calibration}/${MAX_CAL}`;
       const opts = offerOpts(text, o);

@@ -24,6 +24,9 @@ export interface OutpostRecipeSpec {
   readonly baseCost: CurrencyCost;
 }
 
+/** What one Cipher Key gives back. A key costs 60 Scrip and 4 Alloy to make. */
+export const DECLASSIFY_GAIN: CurrencyCost = Object.freeze({ scrip: 45, tape: 3, redactions: 0 });
+
 export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRecipeSpec>> = Object.freeze({
   foundry_smelt_gear: Object.freeze({
     id: 'foundry_smelt_gear',
@@ -140,7 +143,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     serviceId: 'bleach_redaction_vault',
     kind: 'conversion',
     label: `Declassify ${ONE_CIPHER_KEY}`,
-    description: `Converts 1 ${ONE_CIPHER_KEY} into 75 Scrip and 4 ${CURRENCY_NAMES.tape}.`,
+    description: `Converts 1 ${ONE_CIPHER_KEY} into ${DECLASSIFY_GAIN.scrip} Scrip and ${DECLASSIFY_GAIN.tape} ${CURRENCY_NAMES.tape}.`,
     minSector: 4,
     minStandingTier: 1,
     minFriction: 0,

@@ -6,6 +6,7 @@ import { isItemLockedForCrafting } from '../../../items/craftingParadox';
 import { isCalibratableItem } from '../../outpost';
 import { canAffordServiceCost, spendServiceCost } from '../currency';
 import { OUTPOST_CRAFT_STANDING_GAIN } from '../ids';
+import { DECLASSIFY_GAIN } from '../recipes.data';
 import { awardOutpostStanding } from '../standing';
 import {
   type CraftBench,
@@ -43,17 +44,17 @@ export function craftAtBleach(bench: CraftBench, req: RequestAt<'bleach'>): Outp
         return failCraft(hubId, req.recipeId, 'insufficient_currencies', progress.standingTier);
       }
       spendServiceCost(inv.currencies, cost);
-      inv.currencies.scrip += 75;
-      inv.currencies.tape += 4;
-      const st = awardOutpostStanding(state, hubId, OUTPOST_CRAFT_STANDING_GAIN, 'craft');
+      // Less than making a Redaction costs, and no standing: turning money in a circle earns nothing.
+      inv.currencies.scrip += DECLASSIFY_GAIN.scrip;
+      inv.currencies.tape += DECLASSIFY_GAIN.tape;
       return {
         ok: true,
         hubId,
         recipeId: req.recipeId,
         costSpent: cost,
         item: null,
-        currenciesGained: { scrip: 75, tape: 4, redactions: 0 },
-        newStandingTier: st.newTier,
+        currenciesGained: DECLASSIFY_GAIN,
+        newStandingTier: progress.standingTier,
       };
     }
 

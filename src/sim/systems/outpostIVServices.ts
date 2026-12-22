@@ -5,12 +5,12 @@
  */
 import type { Command } from '../actions';
 import {
+  awardOutpostStanding,
   buyOutpostVendorOffer,
-  CALIBRATION_TIER_SPECS,
-  calibrateAtOutpostService,
   executeOutpostRecipe,
   generateOutpostVendorStock,
   isOutpostUnlocked,
+  OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP,
   OUTPOST_RECIPE_CATALOG,
   OUTPOST_SERVICE_CATALOG,
   type OutpostRecipeSpec,
@@ -21,7 +21,7 @@ import {
   type StandingTier,
   triggerOutpostRestock,
 } from '../economy';
-import { findOwned, maxEligibleTierForLevel } from '../items';
+import { maxEligibleTierForLevel } from '../items';
 import { resolveHubDepth, restockLevel } from './flowState';
 import { emit, inventory, run, type SimInternal } from './internal';
 
@@ -36,7 +36,6 @@ export interface Outpost4Services {
   readonly standingTier: StandingTier;
   /** Points at which the next standing begins; null at the highest. */
   readonly nextStandingAt: number | null;
-  readonly maxCalibration: number;
   readonly restockPrice: number;
   readonly recipes: readonly (OutpostRecipeSpec & { readonly unlocked: boolean })[];
   /** `unlocked` is false while the standing or the character's level is too low for the offer. */
@@ -68,7 +67,6 @@ export function outpost4Services(sim: SimInternal): Outpost4Services | null {
     standingPoints,
     standingTier,
     nextStandingAt: standingTier < 4 ? STANDING_THRESHOLDS[(standingTier + 1) as StandingTier] : null,
-    maxCalibration: CALIBRATION_TIER_SPECS[OUTPOST_SERVICE_CATALOG[HUB].calibrationTier].maxPip,
     restockPrice: restockPrice(restockLevel(sim)),
     recipes: OUTPOST_SERVICE_CATALOG[HUB].recipeIds.map((id) => {
       const recipe = OUTPOST_RECIPE_CATALOG[id];
@@ -97,9 +95,9 @@ function craft(
   return executeOutpostRecipe(state, inventory(sim.world), HUB, request, run(sim.world).level).ok;
 }
 
-function calibrate(sim: SimInternal, state: OutpostServicesState, itemId: number, pips: number): boolean {
-  const inv = inventory(sim.world);
-  return findOwned(inv, itemId) !== null && calibrateAtOutpostService(state, inv, HUB, itemId, pips).ok;
+export function creditOutpost4Calibration(sim: SimInternal): void {
+  const state = openServices(sim);
+  if (state) awardOutpostStanding(state, HUB, OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP, 'craft');
 }
 
 function restockShop(sim: SimInternal, state: OutpostServicesState): boolean {
@@ -115,7 +113,7 @@ function restockShop(sim: SimInternal, state: OutpostServicesState): boolean {
 export function outpost4Command(sim: SimInternal, cmd: Command): boolean {
   const state = openServices(sim);
   let done = false;
-  let action: 'buy' | 'craft' | 'calibrate' | 'restock';
+  let action: 'buy' | 'craft' | 'restock';
   let recipeId: string | undefined;
   switch (cmd.type) {
     case 'outpost4_buy':
@@ -126,10 +124,6 @@ export function outpost4Command(sim: SimInternal, cmd: Command): boolean {
       action = 'craft';
       recipeId = cmd.request.recipeId;
       done = state !== null && craft(sim, state, cmd.request);
-      break;
-    case 'outpost4_calibrate':
-      action = 'calibrate';
-      done = state !== null && calibrate(sim, state, cmd.itemId, cmd.pips ?? 1);
       break;
     case 'outpost4_restock':
       action = 'restock';

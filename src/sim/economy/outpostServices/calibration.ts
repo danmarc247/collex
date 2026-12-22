@@ -11,6 +11,7 @@ import {
   type Tier,
 } from '../../items';
 import { isItemLockedForCrafting } from '../../items/craftingParadox';
+import { calibrateCost } from '../calibrateCost';
 import {
   calibrationStatMultiplier,
   isCalibratableItem,
@@ -47,7 +48,7 @@ export function getUnlockedCalibrationTier(
   return OUTPOST_SERVICE_CATALOG[hubId].calibrationTier;
 }
 
-/** Returns the maximum calibration pip (`5`, `9`, `12`, `15`, or `0` if locked) allowed at `hubId`. */
+/** Returns the maximum calibration pip (`5`, `9`, `15`, or `0` if locked) allowed at `hubId`. */
 export function getOutpostMaxCalibrationPip(state: OutpostServicesState, hubId: OutpostServiceHubId): number {
   const tier = getUnlockedCalibrationTier(state, hubId);
   if (tier === 0) return 0;
@@ -97,6 +98,10 @@ export function calculateOutpostServiceCalibrationCost(
   const toPip = currentPip + pips;
 
   for (let pip = currentPip; pip < toPip; pip++) {
+    if (hubId === 'hub_bleach') {
+      tape += calibrateCost({ level, calibration: pip });
+      continue;
+    }
     const nextPip = pip + 1;
     const pipTier = calibrationTierForPip(nextPip);
     const baseScrip = outpostCalibrationPipScripCost(pip, level, itemTier);
@@ -142,7 +147,7 @@ export interface OutpostServiceCalibrationResult {
 
 /**
  * Calibrates an owned gear/weapon item at an unlocked Outpost II–V service station,
- * enforcing that outpost's Calibration Tier ceiling (`5 / 9 / 12 / 15`), item lock guard,
+ * enforcing that outpost's Calibration Tier ceiling (`5 / 9 / 15 / 15`), item lock guard,
  * and `scrip / tape / redactions` balances.
  */
 export function calibrateAtOutpostService(

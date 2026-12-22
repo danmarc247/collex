@@ -20,6 +20,7 @@ import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
 import type { FloatTextEntry, LootLabelEntry } from '../contracts';
 import type { CampaignProgress } from '../contracts/campaignProgress';
+import type { Outpost4Services } from '../contracts/outpost4';
 import type { OutpostGateState } from '../contracts/outpostGate';
 import type { Sector1GateState } from '../contracts/sector1Gate';
 import { DEFAULT_LOOT_FILTER, type LootFilter } from '../lootFilter';
@@ -256,6 +257,8 @@ export interface HudState {
   outpostGate?: OutpostGateState | null;
   /** Live Outpost II (`hub_foundry`) services, restock, repair, crafting & zone clearance snapshot. */
   outpost2?: Outpost2ServiceHudState | null;
+  /** Shop, recipes and calibration of Outpost IV, or null elsewhere. */
+  outpost4?: Outpost4Services | null;
   /** Frames per second, dev only (0 hides it). */
   fps: number;
 }
