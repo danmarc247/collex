@@ -62,6 +62,7 @@ import {
 import { emit, inventory, must, run, type SimInternal } from './internal';
 import { exitLateFloor, lateHubDepth } from './lateSectorFlow';
 import { spawnDrops } from './loot';
+import { outpost4Command } from './outpostIVServices';
 import { injectStim, stimHelps } from './playerRecovery';
 import { inActivePrologue } from './prologueStep';
 import { setProvingMode } from './provingBay';
@@ -655,22 +656,13 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       } else if (cmd.recipeId === 'foundry_smelt_reforge' && cmd.itemId !== undefined) {
         anyOk = reforgeAtFoundry(sim.outpostServices, inv, cmd.itemId, r.level);
       }
-      if (anyOk) {
-        sim.statsDirty = true;
-        emit(sim, {
-          type: 'outpost_service',
-          hubId: 'hub_foundry',
-          action: 'craft',
-          recipeId: cmd.recipeId,
-        });
-      } else {
-        emit(sim, {
-          type: 'outpost_service',
-          hubId: 'hub_foundry',
-          action: 'denied',
-          recipeId: cmd.recipeId,
-        });
-      }
+      if (anyOk) sim.statsDirty = true;
+      emit(sim, {
+        type: 'outpost_service',
+        hubId: 'hub_foundry',
+        action: anyOk ? 'craft' : 'denied',
+        recipeId: cmd.recipeId,
+      });
       return true;
     }
     case 'outpost_restock': {
@@ -700,7 +692,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       return true;
     }
     default:
-      return false;
+      return outpost4Command(sim, cmd);
   }
 }
 

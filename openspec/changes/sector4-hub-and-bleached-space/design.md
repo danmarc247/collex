@@ -44,3 +44,19 @@ The adapters of Sectors IV and V already hold, parse and save `zones`, `floorChe
 | **`foundry` (chosen)** | Sector III already works this way, the atlas expects it | Every check for Sector II ground must exclude the new Zones |
 
 The checks change from "not a gallery Zone" to one function, `isFoundryGround`.
+
+## Services of Outpost IV (22 Dec 2026)
+
+Problem: recipes, shop, calibration and standing of Outposts II to V exist as pure functions (`src/sim/economy/outpostServices/`), but only those of Outpost II can be used in play.
+
+| Option | For | Against |
+|---|---|---|
+| A. A second system with its own blueprint items and calibration tiers, as the task was first written | matches the wording | doubles the recipes and the standing that exist; one more thing to save |
+| B. Commands for Outpost IV on the existing functions | small; saves and prices stay as they are | the blueprint catalog is the list of recipes, not something to collect |
+| C. One general command for all outposts | least code later | Outpost II has its own commands with a HUD; changing them now touches files in use |
+
+Chosen: **B**, in `src/sim/systems/outpostIVServices.ts`. "Calibration tier" in the task means the standing with the outpost.
+
+- Commands: `outpost4_buy`, `outpost4_craft`, `outpost4_calibrate`, `outpost4_restock`. Each answers with an `outpost_service` event.
+- `outpost4Services(sim)` gives the HUD (task 1.6) everything it shows. Until that HUD exists the player cannot reach the services.
+- The rarity limit by character level applies, as at the furnace of Outpost II.
