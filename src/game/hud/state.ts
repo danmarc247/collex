@@ -56,6 +56,7 @@ export interface Settings {
   /** Toggle for 3D world-space hit numbers, crits & special event callouts. */
   combatText: boolean;
   /** Toggle for 2D overlay enemy nameplates (level badge & integrity bars). */
+  hubNameplates: 'always' | 'contextual';
   enemyNameplates: boolean;
   /** Legacy text scale alias (synced with `hudScale`). */
   textScale: number;
@@ -117,6 +118,13 @@ export interface LootLabel extends LootLabelEntry {
   worldZ?: number;
 }
 
+export interface HubLabel {
+  kind: StationKind | null;
+  name: string;
+  x: number;
+  y: number;
+}
+
 /** View model of the HUD. Written once per frame by the game; the HUD reads nothing else. */
 export interface HudState {
   flow: FlowName;
@@ -169,6 +177,7 @@ export interface HudState {
   conversation?: StoryConversation | null;
   collapsePhase?: CollapseHudPhase;
   floats: FloatText[];
+  hubLabels?: HubLabel[];
   enemyBars?: EnemyBar[];
   loot: LootLabel[];
   /**
@@ -239,6 +248,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceFlashing: false,
   subtitles: true,
   combatText: true,
+  hubNameplates: 'always',
   enemyNameplates: true,
   textScale: 1,
   hudScale: 1,

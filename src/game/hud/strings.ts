@@ -123,6 +123,11 @@ export const STR = {
     reduceFlashing: 'Reduce flashing',
     subtitles: 'Subtitles',
     combatText: 'Damage numbers & 3D event text',
+    hubNameplates: 'HUB NAMEPLATES',
+    hubModes: [
+      ['always', 'Always'],
+      ['contextual', 'On hover or nearby'],
+    ],
     enemyNameplates: 'ENEMY NAMEPLATES (LEVEL & BARS)',
     minimapOpacity: 'Minimap overlay opacity',
     autoPickupScrip: 'Auto-pickup scrip',

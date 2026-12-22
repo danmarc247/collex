@@ -257,6 +257,8 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
       'OUTPOST-04 // PELL HARGREAVE',
     );
 
+    expect(root.querySelector('[data-testid=story-close]')?.textContent).toContain('Later');
+    expect(root.querySelector('[data-testid=story-help]')?.textContent).toContain('1–4');
     const lines = root.querySelectorAll('.story-line');
     expect(lines).toHaveLength(2);
     expect(lines[0]?.children[0]?.textContent).toBe('K-04: ');
@@ -443,6 +445,7 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
 
       // Closing a talk that asks nothing more ends it.
       part.update(makeState({ conversation: { ...talk, choices: [] } }));
+      expect(root.querySelector('[data-testid=story-close]')?.textContent).toContain('Continue');
       close({ ...dom, root });
       expect(postponeStory).toHaveBeenCalledTimes(1);
       part.dispose?.();

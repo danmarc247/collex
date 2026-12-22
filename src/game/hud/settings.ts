@@ -283,7 +283,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   };
 
   const makeSelect = (
-    key: 'quality' | 'uiSkin',
+    key: 'quality' | 'uiSkin' | 'hubNameplates',
     label: string,
     options: readonly (readonly [string, string])[],
   ) => {
@@ -292,11 +292,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     for (const [v, t] of options) sel.append(h('option', { value: v, text: t }));
     sel.addEventListener('change', () => {
       ui.sound('tab');
-      if (key === 'quality') {
-        intents.settings({ quality: sel.value as Settings['quality'] });
-      } else {
-        intents.settings({ uiSkin: sel.value });
-      }
+      intents.settings({ [key]: sel.value });
     });
     inputs[key] = sel;
     return h('div', { class: 'set-row' }, h('label', { for: id, text: label }), sel);
@@ -458,6 +454,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   const gameplayGroup = h(
     'div',
     { class: 'opt-group' },
+    makeSelect('hubNameplates', STR.settings.hubNameplates, STR.settings.hubModes),
     makeCheck('enemyNameplates', STR.settings.enemyNameplates),
     makeCheck('combatText', STR.settings.combatText),
     makeRange('minimapOpacity', STR.settings.minimapOpacity, 0.2, 1, 0.05),
@@ -641,10 +638,10 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       (inputs.autoPickupScrip as HTMLInputElement).checked = v.autoPickupScrip !== false;
       (inputs.muted as HTMLInputElement).checked = Boolean(v.muted);
 
-      const q = inputs.quality as HTMLSelectElement;
-      if (q.value !== v.quality) q.value = v.quality;
-      const skinSel = inputs.uiSkin as HTMLSelectElement;
-      if (skinSel.value !== v.uiSkin) skinSel.value = v.uiSkin;
+      for (const key of ['hubNameplates', 'quality', 'uiSkin'] as const) {
+        const select = inputs[key] as HTMLSelectElement;
+        if (select.value !== v[key]) select.value = v[key];
+      }
 
       // Sync Controls tab bindings
       const merged = mergeBindings(v.keybinds);

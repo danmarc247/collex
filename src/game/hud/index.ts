@@ -1,9 +1,4 @@
-/**
- * HUD entry point: wires the store to the parts and coordinates all eight modal overlays
- * (`inventory`, `skillLoadout`, `station`, `localMap`, `worldMap`, `settings`, `conversation`, `debug`)
- * through the unified XState v5 `overlayMachine` with mutual exclusion, single `Escape`
- * dismissal, shared backdrop dismissal, and `data-overlay` / `capturesInput()` parity.
- */
+/** Synchronizes the HUD and its mutually exclusive overlays through overlayMachine. */
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { HudIntents, HudState } from './state';
 import { DEFAULT_SETTINGS } from './state';
@@ -43,6 +38,7 @@ import { createDecayFx } from './effects';
 import { createEnemyBars, createFloats, createLoot } from './floats';
 import { createHints } from './hints';
 import { createHubBountyPanel, type HubBountyPanelCallbacks } from './hubBountyPanel';
+import { createHubNameplates } from './hubLabels';
 import { createInventory } from './inventory';
 import { createDead, createPause, createTitle } from './menus';
 import { createMinimap } from './minimap';
@@ -271,6 +267,7 @@ export function createHud(
     },
   });
   const floats = createFloats();
+  const hubNames = createHubNameplates();
   const enemyBars = createEnemyBars();
   const loot = createLoot((id, wx, wz) => {
     if (intents.pickupDrop) intents.pickupDrop(id, wx, wz);
@@ -302,7 +299,7 @@ export function createHud(
   );
   const br = h('div', { class: 'zone zone-br' });
   const overlayZone = h('div', { class: 'zone zone-overlay' });
-  playing.append(loot.el, enemyBars.el, floats.el, bl, tl, tc, tr, bc, br);
+  playing.append(hubNames.el, loot.el, enemyBars.el, floats.el, bl, tl, tc, tr, bc, br);
   const slotRegistry = createHudSlotRegistry<HudState>({
     tl,
     tc,
@@ -374,6 +371,7 @@ export function createHud(
     barks,
     actionDock,
     hints,
+    hubNames,
     enemyBars,
     floats,
     loot,

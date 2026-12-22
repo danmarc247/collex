@@ -181,6 +181,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     capture: () => terminal.captured,
   });
   const sync = createHudSync(new THREE.Vector3(), {
+    getHubCrew: () => ctx.hubCrew,
+    pointer: input.pointer,
+    alwaysShowHubNames: () => settings.current.hubNameplates !== 'contextual',
     getEnemyNameplatesEnabled: () => settings.current.enemyNameplates !== false,
   });
   const cursor = createGroundCursor(scene);

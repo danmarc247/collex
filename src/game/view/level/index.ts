@@ -9,9 +9,6 @@
  *  - key light, hemisphere fill, fog, neon environment                lights/keyLight, atmosphere/
  *  - rain, splashes                                                   weather/
  *  - shafts, motes, halos, steam, litter, ground haze, gobos          air/
- * Every number lives in tuning.ts; per-tier switches in TIER. All animation runs on
- * FrameInfo.time/tick through shared uniforms (uniforms.ts): screenshots are deterministic.
- * Reads the simulation only; never writes to it.
  */
 import * as THREE from 'three/webgpu';
 import {
@@ -60,6 +57,7 @@ import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
 import { createUndercity } from './atmosphere/undercity';
+import { crewLabels } from './crewLabels';
 import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
@@ -175,6 +173,7 @@ function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed: numbe
   const weaponRack: HubWeaponRackRig = createHubWeaponRackRig(group);
   const npcView: HubNpcView = createHubNpcView(group);
 
+  const copyCrew = crewLabels(npcView, ctx);
   const rackShadowCasters = collectShadowCasters(weaponRack.rackGroup);
   let rackShadowsEnabled = true;
   const slotShadowCasters = npcView.slots.map((slot) => collectShadowCasters(slot.bodyGroup));
@@ -315,6 +314,7 @@ function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed: numbe
       }
 
       npcView.sync(routinesSnap, debriefsSnap, frame.dt);
+      copyCrew();
       for (let i = 0; i < npcView.slots.length; i++) {
         const slot = npcView.slots[i];
         const casters = slotShadowCasters[i];

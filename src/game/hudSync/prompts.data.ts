@@ -1,4 +1,5 @@
 import type { StationKind } from '../../sim/level';
+import { operatorNames } from '../hud/operatorNames';
 import { stationName } from '../hud/strings';
 
 export interface StationPrompt {
@@ -8,9 +9,9 @@ export interface StationPrompt {
 
 /** Interact prompts. Station names come from the panel titles via `stationName`, so they cannot drift. */
 export const PROMPTS: Record<StationKind, StationPrompt> = {
-  merchant: { station: 'merchant', text: `F  Talk to ${stationName('merchant')}` },
-  gaffer: { station: 'gaffer', text: `F  Talk to ${stationName('gaffer')}` },
-  supervisor: { station: 'supervisor', text: `F  Approach ${stationName('supervisor')}` },
+  merchant: { station: 'merchant', text: `F  Talk to ${operatorNames.merchant}` },
+  gaffer: { station: 'gaffer', text: `F  Talk to ${operatorNames.gaffer}` },
+  supervisor: { station: 'supervisor', text: `F  Talk to ${operatorNames.supervisor}` },
   vending: { station: 'vending', text: `F  Use ${stationName('vending')}` },
   proptable: { station: 'proptable', text: `F  Use ${stationName('proptable')}` },
   dubbing: { station: 'dubbing', text: `F  Enter ${stationName('dubbing')}` },
