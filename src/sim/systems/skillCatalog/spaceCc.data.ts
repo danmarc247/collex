@@ -1,6 +1,7 @@
 /** Active skills that move, hold or push enemies. */
 
 import { Paint } from '../../events';
+import { CURRENCY_NAMES } from '../../items/currencyNames';
 import type { ActiveSkillId } from './ids';
 import type { ActiveSkillSpec } from './spec';
 
@@ -157,8 +158,7 @@ export const SPACE_CC_SKILLS: Pick<
     name: 'Magnetic Scrap Vortex',
     category: 'defensive',
     archetype: 'space_cc',
-    description:
-      'Spin up an inductive ring of up to 8 ferro-shrapnel blades that strip nearby armor, coat edges in chemical paint, and salvage Tier 1 drops into tape.',
+    description: `Spin up an inductive ring of up to 8 ferro-shrapnel blades that strip nearby armor, coat edges in chemical paint, and salvage Tier 1 drops into ${CURRENCY_NAMES.tape}.`,
     cooldownSteps: 540,
     energyCost: 30,
     maxCharges: 1,
@@ -220,7 +220,7 @@ export const SPACE_CC_SKILLS: Pick<
       zeroEnergySkillsAndDodges: false,
       attackSpeedBonusPct: 0,
       iframes: 0,
-      tradeOff: 'Consumes uncollected Tier 1 hardware drops within 3.2 m into tape salvage.',
+      tradeOff: `Turns uncollected Tier 1 hardware drops within 3.2 m into ${CURRENCY_NAMES.tape}.`,
     },
   },
 
