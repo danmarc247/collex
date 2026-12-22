@@ -13,6 +13,8 @@ export const COLUMN_HEIGHT = 1.45;
 export const EMITTER_HEIGHT = 0.95;
 /** Distance from an emitter's centre to its lens. */
 export const EMITTER_REACH = 0.42;
+/** How deep an emitter stands in the floor, so that its beam lies on its lane as seen from the camera. */
+export const EMITTER_SUNK = 0.75;
 
 /** Six-sided column that fills one floor cell exactly: what it covers is what is blocked. */
 function column(): THREE.BufferGeometry {
