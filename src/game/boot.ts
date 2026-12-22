@@ -4,6 +4,7 @@ import { applyLook } from '../engine/look';
 import { createEngine } from '../engine/renderer';
 import type { SceneId } from '../sim/actions';
 import { ensureBuiltInSectorsRegistered } from '../sim/content/registerBuiltInSectors';
+import { crashText } from './crashText';
 import { createGame, type Game } from './game';
 import { type GameHooks, stats } from './hooks';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
@@ -15,11 +16,6 @@ import { adoptLegacySave, loadRawSave, loadSettings, loadStory } from './storage
  * everything to the game loop. Also owns the one crash path and the test hooks.
  */
 const SCENES: readonly SceneId[] = ['reference', 'hub', 'tenement', 'foundry', 'stacks'];
-const CRASH = {
-  title: 'System fault detected.',
-  hint: 'An unexpected fault occurred. Reloading usually resolves it.',
-  reload: 'Reload',
-} as const;
 
 const params = new URLSearchParams(location.search);
 const testMode = params.get('test') === '1';
@@ -73,13 +69,14 @@ function fail(reason: unknown): void {
   if (hooks.error === null) hooks.error = message;
   const overlay = document.getElementById('overlay');
   if (!overlay?.hidden) return;
+  const text = crashText(reason);
   const title = document.createElement('p');
-  title.textContent = CRASH.title;
+  title.textContent = text.title;
   const hint = document.createElement('p');
-  hint.textContent = `${CRASH.hint} (${BUILD_LABEL})`;
+  hint.textContent = `${text.hint} (${BUILD_LABEL})`;
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = CRASH.reload;
+  button.textContent = 'Reload';
   button.addEventListener('click', () => location.reload());
   overlay.replaceChildren(title, hint, button);
   overlay.hidden = false;

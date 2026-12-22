@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
   buildCombatProfileViewModel,
@@ -23,6 +21,7 @@ import {
   SURVIVAL_PASSIVE_IDS,
 } from '../../../src/sim/systems/survivalPassives';
 import { DODGE, PLAYER, WEAPONS } from '../../../src/sim/tuning';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 type ExtendedItem = Item & {
   grantedSkill?: GrantedSkillBadge | null;
@@ -61,7 +60,7 @@ function emptyEquipped(): Record<ItemSlot, Item | null> {
 
 describe('characterMath extended purity & baseline', () => {
   test('characterMath.ts contains zero three or DOM references', () => {
-    const src = readFileSync(resolve(process.cwd(), 'src/game/hud/character/characterMath.ts'), 'utf8');
+    const src = readModuleSource('src/game/hud/character/characterMath.ts');
     expect(src).not.toMatch(/from\s+['"]three/);
     expect(src).not.toMatch(/\b(window|document|HTMLElement|localStorage)\b/);
   });
