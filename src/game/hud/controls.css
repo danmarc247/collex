@@ -41,3 +41,7 @@
     max-height: calc(100dvh - 200px);
   }
 }
+/* Switching black and white together avoids grey-on-grey mid-transition. */
+.hud .opt-controls .btn {
+  transition-property: border-color;
+}

@@ -113,7 +113,7 @@ describe('Unified Character & Gear screen', () => {
     expect(q('[data-testid=ucs-stat-hit]').textContent).toBe('70.0');
   });
 
-  test('Equipped slot badge displays tier pips and aria label, empty slot stays distinct', () => {
+  test('Equipped slot badge displays tier pips and accessible name, empty slot stays distinct', async () => {
     const chest = makeItem(2, {
       kind: 'chest',
       weaponClass: null,
@@ -126,7 +126,9 @@ describe('Unified Character & Gear screen', () => {
     const chestSlot = q('.doll [data-slot=chest]');
     expect(chestSlot.getAttribute('data-tier')).toBe('4');
     expect(chestSlot.querySelector('.cell-pips')?.textContent).toBe('●●●●○○');
-    expect(chestSlot.getAttribute('aria-label')).toContain(TIER_NAMES[4]);
+    await expect
+      .element(chestSlot)
+      .toHaveAccessibleName(new RegExp(`ILV 11.*Rebar Halberd 2.*${TIER_NAMES[4]}`));
     expect(q('.doll [data-slot=boots]').classList.contains('cell-empty')).toBe(true);
   });
 

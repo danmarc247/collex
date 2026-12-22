@@ -21,9 +21,6 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
       'data-key': `slot:${slot}`,
       'data-slot': slot,
       'data-tier': it ? it.tier : null,
-      'aria-label': it
-        ? `${STR.slots[slot]} ILV ${it.level} ${shortName(it.name)} ${socketPipsText(it)}${it.calibration > 0 ? ` +${it.calibration}` : ''}, ${it.name}, ${tierBadge(it).textContent ?? ''}`
-        : null,
     });
     const topRow = h(
       'div',
@@ -54,6 +51,10 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
         );
       }
       cell.append(mainRow);
+      // Keep the visible slot, level and abbreviation in the native button name.
+      cell.append(
+        h('span', { class: 'slot-details', text: `${it.name}, ${tierBadge(it).textContent ?? ''}` }),
+      );
       cell.append(h('span', { class: 'cell-pips', 'aria-hidden': 'true', text: tierPips(it.tier) }));
       if (it.calibration > 0) cell.append(h('span', { class: 'cell-cal', text: `+${it.calibration}` }));
     } else {
