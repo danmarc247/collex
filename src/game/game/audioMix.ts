@@ -1,0 +1,76 @@
+/** What the sound engine hears about the game: volumes from the settings, and the mix for the place of the hero. */
+import type { AudioEngine, AudioMix } from '../../engine/audio/api';
+import type { MusicLoopDriver } from '../../engine/audio/musicHook';
+import { worldToHex } from '../../sim/hex';
+import type { Zone } from '../../sim/level';
+import type { Sim } from '../../sim/sim';
+import { Enemy, Position, Run } from '../../sim/traits';
+import type { Settings } from '../hud/state';
+import type { Point } from './targets';
+import { GAME } from './tuning.data';
+
+type Volumes = Pick<Settings, 'master' | 'effects' | 'ambience' | 'music' | 'muted'>;
+
+export function applyVolumes(
+  audio: AudioEngine | null,
+  music: () => MusicLoopDriver | undefined,
+  settings: Volumes,
+): void {
+  const gainScale = settings.muted ? 0 : 1;
+  audio?.setVolumes({
+    master: settings.master * gainScale,
+    effects: settings.effects,
+    ambience: settings.ambience,
+  });
+  const driver = music() as { setVolume?: (v: number) => void } | undefined;
+  driver?.setVolume?.(settings.muted ? 0 : settings.master * settings.music);
+}
+
+/** Returns the same object every frame, filled anew. */
+export function createAudioMix(deps: {
+  sim: Sim;
+  /** Strength of the low rumble that the tension of the Zone asks for. */
+  rumble(): number;
+  /** A menu is open or the game does not run. */
+  inMenu(): boolean;
+}): (hero: Point) => AudioMix {
+  const { sim } = deps;
+  const zones: Partial<Record<Zone, number>> = {};
+  const mix: AudioMix = { zones, combat: 0, compliance: 0, friction: 0, menu: false };
+
+  const markRoom = (hero: Point): void => {
+    for (const k in zones) delete zones[k as Zone];
+    const { col: cx, row: cz } = worldToHex(hero.x, hero.z);
+    const rooms = sim.level.rooms;
+    for (let i = 0; i < rooms.length; i++) {
+      const m = rooms[i];
+      if (m && cx >= m.x && cx < m.x + m.w && cz >= m.y && cz < m.y + m.h) {
+        zones[m.zone] = 1;
+        break;
+      }
+    }
+  };
+
+  const awakeNear = (hero: Point): number => {
+    let awake = 0;
+    const range2 = GAME.combatRange ** 2;
+    sim.world.query(Enemy, Position).forEach((e) => {
+      const E = e.get(Enemy);
+      const q = e.get(Position);
+      if (E?.awake && q && (q.x - hero.x) ** 2 + (q.z - hero.z) ** 2 < range2) awake++;
+    });
+    return awake;
+  };
+
+  return (hero) => {
+    const r = sim.world.get(Run);
+    markRoom(hero);
+    const baseCombat = Math.min(1, awakeNear(hero) / 8);
+    const rumbleCombat = Math.min(0.65, deps.rumble() * 0.5);
+    mix.combat = Math.max(baseCombat, rumbleCombat);
+    mix.compliance = (r?.compliance ?? 0) / 100;
+    mix.friction = (r?.friction ?? 0) / 100;
+    mix.menu = deps.inMenu();
+    return mix;
+  };
+}

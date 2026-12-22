@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { createAdaptiveResolution } from '../engine/adaptiveResolution';
-import type { AudioMix, ListenerState } from '../engine/audio/api';
+import type { ListenerState } from '../engine/audio/api';
 import {
   createMusicHookController,
   type MusicHookController,
@@ -19,8 +19,7 @@ import { getZoneModule, listSectorModules } from '../sim/content/registry';
 import { createSim, destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
-import { worldToHex } from '../sim/hex';
-import type { StationKind, Zone } from '../sim/level';
+import type { StationKind } from '../sim/level';
 import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
 import { step } from '../sim/step';
@@ -61,6 +60,7 @@ import { deployZoneById, jumpToZone, nextDeployment, zoneLabel } from './deployZ
 import { createCollapseTrigger } from './endingWatch';
 import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
+import { applyVolumes, createAudioMix } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
 import { attackRange, type DropTarget, enemyNear, gearNear, type Point, stationNear } from './game/targets';
 import { GAME } from './game/tuning.data';
@@ -210,19 +210,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const pending: Command[] = [];
   const audio = modules.audio;
   let musicHookRef: MusicHookController | null = null;
-  const applyVolumes = () => {
-    const gainScale = settings.muted ? 0 : 1;
-    audio?.setVolumes({
-      master: settings.master * gainScale,
-      effects: settings.effects,
-      ambience: settings.ambience,
-    });
-    const musicDriver = musicHookRef?.getDriver() as { setVolume?: (v: number) => void } | undefined;
-    musicDriver?.setVolume?.(settings.muted ? 0 : settings.master * settings.music);
-  };
+  const setVolumes = () => applyVolumes(audio, () => musicHookRef?.getDriver(), settings);
   applyUiSkin(settings.uiSkin);
   applyReducedMotionAttr(settings.reducedMotion);
-  applyVolumes();
+  setVolumes();
 
   const intents: HudIntents = {
     command: (cmd) => pending.push(cmd),
@@ -277,7 +268,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       store.setState({ settings });
       orbitalTransition?.setEnabled(!settings.reduceFlashing);
       if (settings.reducedMotion) orbitalTransition?.stop();
-      applyVolumes();
+      setVolumes();
       if (!testMode) void storeSettings(settings);
     },
     uiSound: (name) => audio?.ui(name),
@@ -450,8 +441,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const listenerState: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
   const viewportSize = { w: 0, h: 0 };
   const titleBg = new THREE.Color(0x000000);
-  const mixZones: Partial<Record<Zone, number>> = {};
-  const mixResult: AudioMix = { zones: mixZones, combat: 0, compliance: 0, friction: 0, menu: false };
   let cachedLevelGroup: THREE.Object3D | null = null;
   let accumulator = 0;
   let hitStop = 0;
@@ -495,7 +484,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const tensionState: MutableZoneTensionState = createZoneTensionState();
   const musicHook: MusicHookController = createMusicHookController(opts.musicDriver ?? null);
   musicHookRef = musicHook;
-  applyVolumes();
+  setVolumes();
+  const mixFor = createAudioMix({
+    sim,
+    rumble: () => tensionState.audioHints.subBassRumble,
+    inMenu: () => hud.capturesInput() || flow.state !== 'playing',
+  });
   const musicIntensityBuf: {
     band: TensionBand;
     tension: number;
@@ -948,34 +942,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         screenFlash.addPulse(0.35);
       } else if (e.type === 'death' && !calm) rig.addShake(GAME.shake.death);
     }
-  }
-
-  function mixFor(p: { x: number; z: number }): AudioMix {
-    const r = run();
-    for (const k in mixZones) delete mixZones[k as Zone];
-    const { col: cx, row: cz } = worldToHex(p.x, p.z);
-    const rooms = sim.level.rooms;
-    for (let i = 0; i < rooms.length; i++) {
-      const m = rooms[i];
-      if (m && cx >= m.x && cx < m.x + m.w && cz >= m.y && cz < m.y + m.h) {
-        mixZones[m.zone] = 1;
-        break;
-      }
-    }
-    let awake = 0;
-    const range2 = GAME.combatRange ** 2;
-    sim.world.query(Enemy, Position).forEach((e) => {
-      const E = e.get(Enemy);
-      const q = e.get(Position);
-      if (E?.awake && q && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < range2) awake++;
-    });
-    const baseCombat = Math.min(1, awake / 8);
-    const rumbleCombat = Math.min(0.65, tensionState.audioHints.subBassRumble * 0.5);
-    mixResult.combat = Math.max(baseCombat, rumbleCombat);
-    mixResult.compliance = (r?.compliance ?? 0) / 100;
-    mixResult.friction = (r?.friction ?? 0) / 100;
-    mixResult.menu = hud.capturesInput() || flow.state !== 'playing';
-    return mixResult;
   }
 
   function triggerZoneTensionClimaxVfx(burstX: number, burstZ: number): void {
