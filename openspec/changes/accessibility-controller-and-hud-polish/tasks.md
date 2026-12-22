@@ -8,6 +8,6 @@
 - [ ] 3.2 Write browser accessibility test using axe-core for contrast and font sizes.
 - [ ] 4.1 Add colorblind-safe shape icons and patterns for item tiers and ailments.
 - [ ] 4.2 Write unit test validating icon presence and pattern distinction.
-- [ ] 5.1 Implement ARIA live regions and semantic roles in HUD components.
-- [ ] 5.2 Write unit test verifying ARIA announcements for HUD updates.
+- [x] 5.1 Implement ARIA live regions and semantic roles in HUD components.
+- [x] 5.2 Write unit test verifying ARIA announcements for HUD updates.
 - [ ] 6.1 Run full verification suite including openspec validate and test runner.

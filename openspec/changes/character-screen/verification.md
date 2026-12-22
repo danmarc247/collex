@@ -15,7 +15,7 @@
 | Paradox affix | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
 | Weapon swap | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
 | Nothing equipped in the slot | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
-| Leaving the item | Planned check in `tests/unit/hud/characterMath.test.ts` | Collex-gil | Pending |
+| Leaving the item | `tests/browser/characterScreen.browser.test.ts`, `tests/browser/hud.browser.test.ts` | Collex-gil | PASS 2026-12-22 at 7a1fda91 — Moving focus to Lock after pointer exit clears all delta rows and hides the third radar shape. Base and equipped shapes remain drawn and Lock acts on the selected item. |
 | Partial level | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
 | Level cap | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
 | Forward kinematics | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
