@@ -3,7 +3,7 @@
  *
  * Renders crisp, dynamically animated 3D world-space callouts for hit numbers, critical hits,
  * elite/boss kills, explosions, static bursts, rare loot drops, and portal events — using
- * one instanced camera-facing sprite. Each slot owns one layer of a shared texture array.
+ * one instanced camera-facing sprite. Identical active labels share one texture layer.
  * Only layers that received new text are uploaded.
  *
  * Follows `DESIGN.md` tokens:
@@ -20,7 +20,17 @@ import { finaleTellsEnd } from '../../../sim/systems/finaleRuntime';
 
 export type WorldTextStyle = 'hit' | 'crit' | 'hurt' | 'event' | 'boss' | 'loot';
 
+interface TextSlice {
+  index: number;
+  rgba: Uint8Array;
+  users: number;
+  text: string;
+  style: WorldTextStyle;
+  accent?: string;
+}
+
 interface TextSlot {
+  slice: TextSlice;
   readonly index: number;
   readonly position: THREE.Vector3;
   readonly scale: THREE.Vector3;
@@ -66,7 +76,7 @@ function drawTextToCanvas(
   text: string,
   style: WorldTextStyle,
   accentHex?: string,
-): { aspect: number } {
+): void {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   const spec = STYLE_COLOR[style];
   const fg = accentHex && style === 'loot' ? accentHex : spec.fg;
@@ -109,14 +119,13 @@ function drawTextToCanvas(
 
   ctx.fillStyle = fg;
   ctx.fillText(text, CANVAS_W * 0.5, CANVAS_H * 0.5 + 2, CANVAS_W - 24);
-
-  return { aspect: CANVAS_W / CANVAS_H };
 }
 
 export class WorldTextLayer {
   readonly group = new THREE.Group();
   private readonly slots: TextSlot[] = [];
-  get labels(): readonly Readonly<TextSlot>[] {
+  private readonly slices: TextSlice[] = [];
+  get labels(): readonly Readonly<Omit<TextSlot, 'slice'>>[] {
     return this.slots;
   }
   private readonly batch?: THREE.Sprite;
@@ -169,12 +178,25 @@ export class WorldTextLayer {
     canvas.height = CANVAS_H;
     this.ctx = canvas.getContext('2d', { willReadFrequently: true });
     for (let i = 0; i < maxSlots; i++) {
-      this.slots.push({
+      const slice: TextSlice = {
         index: i,
+        rgba: data.subarray(i * stride, (i + 1) * stride),
+        users: 0,
+        text: '',
+        style: 'hit',
+      };
+      this.slices.push(slice);
+      this.slots.push({
+        slice,
+        get index() {
+          return this.slice.index;
+        },
+        get rgba() {
+          return this.slice.rgba;
+        },
         position: new THREE.Vector3(),
         scale: new THREE.Vector3(),
         opacity: 1,
-        rgba: data.subarray(i * stride, (i + 1) * stride),
         visible: false,
         born: 0,
         life: 0.9,
@@ -230,11 +252,31 @@ export class WorldTextLayer {
     }
     if (!slot || !this.ctx || !this.pixels) return;
 
-    const { aspect } = drawTextToCanvas(this.ctx, text, style, accentHex);
-    const image = this.ctx.getImageData(0, 0, CANVAS_W, CANVAS_H);
-    slot.rgba.set(image.data);
-    if (this.uploaded) this.pixels.addLayerUpdate(slot.index);
-    this.pixels.needsUpdate = true;
+    // A full ring can reuse the outgoing label's layer if nobody else needs it.
+    // Keep ownership intact until rasterization succeeds.
+    let free = slot.visible && slot.slice.users === 1 ? slot.slice : undefined;
+    let match: TextSlice | undefined;
+    for (const slice of this.slices) {
+      if (!slice.users) free ??= slice;
+      else if (slice.text === text && slice.style === style && slice.accent === accentHex) {
+        match = slice;
+        break;
+      }
+    }
+    if (!match) {
+      if (!free) throw new Error('No free combat text layer');
+      drawTextToCanvas(this.ctx, text, style, accentHex);
+      free.rgba.set(this.ctx.getImageData(0, 0, CANVAS_W, CANVAS_H).data);
+      free.text = text;
+      free.style = style;
+      free.accent = accentHex;
+      if (this.uploaded) this.pixels.addLayerUpdate(free.index);
+      this.pixels.needsUpdate = true;
+      match = free;
+    }
+    if (slot.visible) slot.slice.users--;
+    slot.slice = match;
+    match.users++;
 
     const isBanner = isBannerStyle(style);
     const spread = (seed - 0.5) * (isBanner ? 0.5 : 1.4);
@@ -255,7 +297,7 @@ export class WorldTextLayer {
 
     const h = style === 'boss' ? 1.08 : isBanner ? 0.88 : style === 'crit' ? 0.86 : 0.62;
     slot.baseH = h;
-    slot.baseW = h * aspect;
+    slot.baseW = h * (CANVAS_W / CANVAS_H);
 
     slot.position.set(slot.baseX, slot.baseY, slot.baseZ);
     slot.scale.set(slot.baseW * 0.6, slot.baseH * 0.6, 1);
@@ -296,7 +338,7 @@ export class WorldTextLayer {
       const age = time - s.born;
       if (age < 0 || age >= s.life) {
         s.visible = false;
-
+        s.slice.users--;
         continue;
       }
       const u = age / s.life;
@@ -341,6 +383,7 @@ export class WorldTextLayer {
 
   clear(): void {
     if (this.batch) this.batch.visible = false;
+    for (const slice of this.slices) slice.users = 0;
     for (const s of this.slots) {
       s.visible = false;
     }

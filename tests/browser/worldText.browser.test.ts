@@ -267,13 +267,19 @@ describe('combatText setting', () => {
   });
 });
 
-test('two instances sample separate layers in a single draw', async () => {
+test('replacing one shared label preserves the other in a single draw', async () => {
   const layer = new WorldTextLayer(2);
   scene.add(layer.group);
   try {
     layer.prepare(renderer);
-    layer.spawn('8888', -2, 0, 0, 'hurt', 0, 0.5);
+    layer.spawn('8888', -2, 0, 0, 'hit', 0, 0.5);
     layer.spawn('8888', 2, 0, 0, 'hit', 0, 0.5);
+    expect(layer.labels[0]?.index).toBe(layer.labels[1]?.index);
+    layer.update(0.1);
+    await new Promise(requestAnimationFrame);
+    renderer.render(scene, camera);
+    layer.spawn('8888', -2, 0, 0, 'hurt', 0.1, 0.5);
+    expect(layer.labels[0]?.index).not.toBe(layer.labels[1]?.index);
     layer.update(0.2);
     await new Promise(requestAnimationFrame);
     let draws = 0;
@@ -303,4 +309,34 @@ test('two instances sample separate layers in a single draw', async () => {
     scene.remove(layer.group);
     layer.dispose();
   }
+});
+
+test('two shared hits render the same pixels as independently rasterized labels', async () => {
+  const gl = canvas.getContext('webgl2');
+  if (!gl) throw new Error('missing WebGL2');
+  const capture = async (shared: boolean) => {
+    const left = new WorldTextLayer(2);
+    const right = shared ? left : new WorldTextLayer(1);
+    const layers = shared ? [left] : [left, right];
+    try {
+      left.spawn('42', -2, 0, 0, 'hit', 0, 0.3);
+      right.spawn('42', 2, 0, 0, 'hit', 0.1, 0.7);
+      for (const layer of layers) {
+        scene.add(layer.group);
+        layer.update(0.25);
+      }
+      await new Promise(requestAnimationFrame);
+      renderer.render(scene, camera);
+      const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      expect(gl.getError()).toBe(gl.NO_ERROR);
+      return pixels;
+    } finally {
+      for (const layer of layers) layer.dispose();
+    }
+  };
+  const expected = await capture(false);
+  expect(expected.some((v, i) => i % 4 === 0 && v > 150)).toBe(true);
+  const actual = await capture(true);
+  expect(actual.every((v, i) => v === expected[i])).toBe(true);
 });

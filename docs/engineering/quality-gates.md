@@ -45,3 +45,16 @@ the manual Scrip prompt and the final selectable drop at 640 × 360, 1100 × 620
 1280 × 720, at HUD scales 1 and 1.5. Visual sign-off remains with the owner.
 
 ![Tenement Row after the HUD adjustment, with the player and both status badges visible](media/tenement-crowd-lirm.png)
+
+### Combat label uploads
+
+In the same seed 7 fight, Chromium with SwiftShader rendered all 150 attack frames
+without runtime faults in both builds. Sharing identical active labels reduced
+512 × 128 canvas readbacks from 86 to 38 and texture layers uploaded from 75 to 34.
+At four bytes per pixel, that saves 12 MiB of readbacks and 10.25 MiB of uploads
+during the attack. The fixed texture allocation is unchanged.
+
+The [WebGL label test](../../tests/browser/worldText.browser.test.ts) compares every
+pixel of two shared hits with independently rendered labels and checks replacement
+of one hit with a different style. The full fight captures varied between runs.
+The hardware retry lost its graphics device, so these counts establish no FPS gain.

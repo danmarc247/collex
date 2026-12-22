@@ -125,6 +125,25 @@ describe('WorldTextLayer', () => {
     }
   });
 
+  test('identical hits rasterize once and survive independent movement, expiry and recycling', () => {
+    const layer = new WorldTextLayer(3);
+    layer.spawn('42', -1, 1, 0, 'hit', 0, 0.5);
+    layer.spawn('42', 1, 1, 0, 'hit', 0.2, 0.5);
+    layer.spawn('42', 0, 1, 0, 'hurt', 0.2, 0.5);
+    expect(env.records).toHaveLength(2);
+    expect(layer.labels[0]?.position.x).not.toBe(layer.labels[1]?.position.x);
+    layer.spawn('24', 3, 1, 0, 'hit', 0.3, 0.5);
+    expect(layer.labels.map((slot) => slot.rgba[0])).toEqual([3, 1, 2]);
+    layer.update(1);
+    expect(layer.labels.map((slot) => slot.visible)).toEqual([true, false, false]);
+    layer.clear();
+    for (const color of ['#ff0000', '#00ff00', '#0000ff']) {
+      layer.spawn('DROP', 0, 1, 0, 'loot', 1, 0.5, color);
+    }
+    expect(new Set(layer.labels.map((slot) => slot.rgba)).size).toBe(3);
+    layer.dispose();
+  });
+
   test('recycles oldest ring-buffer slots when spawning beyond maxSlots', () => {
     const layer = new WorldTextLayer(4);
 
@@ -288,7 +307,8 @@ describe('WorldTextLayer', () => {
 
     // Out-of-range high tier clamps to tier 6 (Artifact).
     layer.spawnLootDrop(99, 0, 0, 1.0, 0.5);
-    expect(env.records[4]?.text).toBe('ARTIFACT DROP');
+    expect(env.records).toHaveLength(4);
+    expect(layer.labels[4]?.rgba).toBe(layer.labels[3]?.rgba);
     expect(layer.labels.filter((c) => c.visible)).toHaveLength(5);
     layer.dispose();
   });
