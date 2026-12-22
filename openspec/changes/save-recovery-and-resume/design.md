@@ -47,7 +47,7 @@ The floor has the same seed, so each planned enemy has a stable spawn number. A 
 ## Details
 
 - Play time is counted from save to save, at most 15 s each, and stored with the save. Without any copy the first valid save is copied at once.
-- Save, copies and play time are written in one transaction.
+- The old save is read before the new one is written; copies and play time follow in one transaction. A write that starts while the page closes must not wait for a read.
 - Items that lie on the ground when the game closes are lost, as after an extraction.
 
 ## Order
