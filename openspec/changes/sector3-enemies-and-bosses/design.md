@@ -48,6 +48,14 @@ Orange markers on the white floors of Sector IV were pale: they lost their strip
 | B. A dark area below each marker | the marker itself stays the same | twice as many floor marks |
 | C. Darker floors | helps everything | changes the look of the zones, which is not part of this work |
 
+The shockwave ring of a phase change stayed in full size for the whole 48 steps of immunity. The push is over after one step, so the ring looked like a danger area next to real warnings, and it was nearly white on the white floors of Sector IV.
+
+| Option | For | Against |
+|---|---|---|
+| A. Another colour | smallest change | still stands around like a danger area |
+| B. No ring | less on the floor | the push has no visible cause |
+| **C. One wave that runs out and is gone after 24 steps (chosen)** | shows the push and nothing else; the shell shows the immunity | differs from Sectors I and II, which keep their ring |
+
 | Sign | Meaning |
 |---|---|
 | closed faceted shell | nothing hurts this enemy now |

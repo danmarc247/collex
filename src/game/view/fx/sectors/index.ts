@@ -7,6 +7,7 @@ import type { Sim } from '../../../../sim/sim';
 import { readSector4Behaviours } from '../../../../sim/systems/sector4Behaviours';
 import { Clock } from '../../../../sim/traits';
 import type { DecalBatch } from '../decals';
+import { bossShock } from './bossShock';
 import { playerPosition, type SectorFrame } from './frame';
 import { Marks } from './marks';
 import { createEnergyMaterial, createHardwareMaterial } from './materials';
@@ -47,11 +48,13 @@ export class SectorFx {
       marks: this.marks,
       player: playerPosition(sim, alpha),
     };
-    this.decals.lightFloor.value = readSector4Behaviours(sim) ? 1 : 0;
+    const whiteFloor = readSector4Behaviours(sim) !== undefined;
+    this.decals.lightFloor.value = whiteFloor ? 1 : 0;
     this.hazards.update(frame);
     this.sector3.update(frame);
     this.sector4.update(frame);
     this.sector5.update(frame);
+    bossShock(frame, whiteFloor);
   }
 
   dispose(): void {
