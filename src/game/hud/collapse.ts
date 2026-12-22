@@ -2,6 +2,7 @@
  * Sector IV Collapse blackout & `[START NEW TAKE]` resolution overlay (Design Bible Section 9).
  * Absolute #000000 blackness for 11 full seconds; on frame 11.01, a single blinking prompt.
  */
+import './refusal.css';
 import { h, setAttr, setHidden, setText } from './dom';
 import type { Part } from './part';
 import type { HudIntents, HudState } from './state';

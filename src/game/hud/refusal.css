@@ -1,0 +1,10 @@
+.hud:has(.collapse-blackout:is([data-phase="hex"], [data-phase="cursor"])) .barks {
+  visibility: hidden;
+}
+.refusal-text {
+  color: #b7eee8;
+  font: 600 clamp(12px, 1.6vw, 22px) / 1.6 var(--font-mono, monospace);
+  white-space: pre-wrap;
+  text-align: center;
+  max-width: 90vw;
+}
