@@ -177,3 +177,57 @@ describe('loot filter persistence', () => {
     expect((await loadSettings()).lootFilter).toEqual(lootFilter);
   });
 });
+
+describe('control bindings persistence', () => {
+  test('Defaults include both dodge keys and both dodge buttons', async () => {
+    const fresh = await loadSettings();
+    expect(fresh.bindings.dodge).toEqual(['Space', 'ShiftLeft']);
+    expect(fresh.padBindings.dodge).toEqual([1, 4]);
+  });
+  test('Old settings keep all four volumes and supply keyboard and pad defaults', async () => {
+    const volumes = { master: 0.23, effects: 0.34, ambience: 0.45, music: 0.56 };
+    await set(SETTINGS_KEY, volumes);
+    const loaded = await loadSettings();
+    expect(loaded).toMatchObject(volumes);
+    expect(loaded.bindings.stim).toEqual(['KeyQ']);
+    expect(loaded.padBindings.interact).toEqual([2]);
+  });
+  test('Legacy keybind overrides migrate without losing the four skill actions', async () => {
+    await set(SETTINGS_KEY, { keybinds: { stim: ['KeyV'], skill4: ['KeyG'] } });
+    const loaded = await loadSettings();
+    expect(loaded.bindings.stim).toEqual(['KeyV']);
+    expect(loaded.bindings.skill1).toEqual(['Digit1']);
+    expect(loaded.bindings.skill4).toEqual(['KeyG']);
+  });
+  test('Bad entries reset per action while valid keys, pad buttons and volume survive', async () => {
+    const raw = {
+      master: 0.36,
+      bindings: {
+        dodge: ['NotAKey'],
+        attack: ['Mouse0', 'KeyK'],
+        up: [],
+        right: ['KeyG', 'KeyH', 'KeyL', 'KeyM'],
+        stim: ['Escape'],
+        interact: [null],
+      },
+      padBindings: { dodge: [16], interact: [10], attack: [], stim: [1, 2, 3], inventory: [-1] },
+    };
+    await set(SETTINGS_KEY, raw);
+    localStorage.setItem('collex.uiOptions.v1', JSON.stringify(raw));
+    for (let pass = 0; pass < 2; pass++) {
+      const loaded = await loadSettings();
+      expect(loaded.master).toBe(0.36);
+      expect(loaded.bindings).toEqual({ ...DEFAULT_SETTINGS.bindings, attack: ['Mouse0', 'KeyK'] });
+      expect(loaded.padBindings).toEqual({ ...DEFAULT_SETTINGS.padBindings, interact: [10] });
+      localStorage.removeItem('collex.uiOptions.v1');
+    }
+  });
+  test('Stim on V and a pad remap survive reload from local storage and IndexedDB', async () => {
+    const bindings = { ...DEFAULT_SETTINGS.bindings, stim: ['KeyV'] };
+    const padBindings = { ...DEFAULT_SETTINGS.padBindings, interact: [10] };
+    await storeSettings({ ...DEFAULT_SETTINGS, bindings, padBindings });
+    expect(await loadSettings()).toMatchObject({ bindings, padBindings });
+    localStorage.removeItem('collex.uiOptions.v1');
+    expect(await loadSettings()).toMatchObject({ bindings, padBindings });
+  });
+});

@@ -1,88 +1,28 @@
 import type { SkillActionFlags } from '../shared/protocol';
+import {
+  type ActionName,
+  type Bindings,
+  DEFAULT_BINDINGS,
+  DEFAULT_PAD_BINDINGS,
+  mergeBindings,
+  type PadBindings,
+  parsePadBindings,
+} from './bindings';
 import { createViewportCache } from './viewportCache';
 
-/**
- * Devices to raw intents. One action map: the game turns these intents into simulation
- * actions; no other module reads keys. Bindings are data so they can be remapped and saved.
- */
-export type ActionName =
-  | 'up'
-  | 'down'
-  | 'left'
-  | 'right'
-  | 'attack'
-  | 'dodge'
-  | 'interact'
-  | 'stim'
-  | 'skill1'
-  | 'skill2'
-  | 'skill3'
-  | 'skill4'
-  | 'inventory'
-  | 'camLeft'
-  | 'camRight'
-  | 'pause';
-
-export type Bindings = Record<ActionName, string[]>;
-
-export const ACTION_NAMES: readonly ActionName[] = [
-  'up',
-  'down',
-  'left',
-  'right',
-  'attack',
-  'dodge',
-  'interact',
-  'stim',
-  'skill1',
-  'skill2',
-  'skill3',
-  'skill4',
-  'inventory',
-  'camLeft',
-  'camRight',
-  'pause',
-];
-
-/** Keys are KeyboardEvent.code values; Mouse0..2 are mouse buttons. */
-export const DEFAULT_BINDINGS: Bindings = {
-  up: ['KeyW', 'ArrowUp'],
-  down: ['KeyS', 'ArrowDown'],
-  left: ['KeyA', 'ArrowLeft'],
-  right: ['KeyD', 'ArrowRight'],
-  attack: ['Mouse0', 'KeyJ'],
-  dodge: ['Space', 'ShiftLeft'],
-  interact: ['KeyF', 'KeyE'],
-  stim: ['KeyQ'],
-  skill1: ['Digit1'],
-  skill2: ['Digit2'],
-  skill3: ['Digit3'],
-  skill4: ['Digit4'],
-  inventory: ['KeyI', 'Tab'],
-  camLeft: ['KeyZ'],
-  camRight: ['KeyX'],
-  pause: ['Escape'],
-};
-
-/** Merges optional partial keybind overrides over `DEFAULT_BINDINGS`, returning a fresh `Bindings` copy. */
-export function mergeBindings(
-  overrides?: Partial<Record<ActionName, readonly string[]>> | Record<string, readonly string[]>,
-): Bindings {
-  const merged = {} as Bindings;
-  for (const action of ACTION_NAMES) {
-    const custom = overrides?.[action];
-    if (Array.isArray(custom) && custom.length > 0) {
-      merged[action] = [...custom];
-    } else {
-      merged[action] = [...DEFAULT_BINDINGS[action]];
-    }
-  }
-  return merged;
-}
-
+export {
+  ACTION_NAMES,
+  type ActionName,
+  type Bindings,
+  DEFAULT_BINDINGS,
+  DEFAULT_PAD_BINDINGS,
+  mergeBindings,
+  type PadBindings,
+} from './bindings';
 export type { SkillActionFlags };
 
 export interface InputOptions {
+  padBindings?: Partial<PadBindings>;
   /** Optional predicate returning true when an overlay or modal captures gameplay input. */
   capture?: () => boolean;
 }
@@ -131,7 +71,7 @@ export interface InputState {
   /** True once any key or button was used (audio may unlock). */
   gesture: boolean;
   /** Replaces active keybindings live without recreating the input controller. */
-  setBindings(next: Partial<Bindings> | Bindings): void;
+  setBindings(next: Partial<Bindings>, padBindings?: Partial<PadBindings>): void;
   /** Returns a defensive snapshot of the active keybindings. */
   getBindings(): Bindings;
   endFrame(): void;
@@ -168,6 +108,7 @@ export function createInput(
 ): InputState {
   const down = new Set<string>();
   const fresh = new Set<string>();
+  let padBindings = parsePadBindings(options?.padBindings);
   let activeBindings: Bindings = mergeBindings(bindings);
   const byCode = new Map<string, ActionName[]>();
   const rebuildByCode = (): void => {
@@ -223,7 +164,7 @@ export function createInput(
       const gp = pads ? Array.from(pads).find((g) => g?.connected) : null;
       if (!gp) {
         p.active = false;
-        prevPad.fill(false);
+        prevPad = 0;
         return;
       }
       p.active = true;
@@ -240,31 +181,27 @@ export function createInput(
       p.aimX = rx;
       p.aimY = -ry;
       const btn = (i: number) => (gp.buttons[i]?.pressed ?? false) || (gp.buttons[i]?.value ?? 0) > 0.35;
-      const edge = (i: number) => {
-        const now = btn(i);
-        const was = prevPad[i] ?? false;
-        prevPad[i] = now;
-        return now && !was;
-      };
-      const e0 = edge(0); // A (South)
-      const e1 = edge(1); // B (East)
-      const e2 = edge(2); // X (West)
-      const e3 = edge(3); // Y (North)
-      const e4 = edge(4); // LB
-      const e5 = edge(5); // RB
-      const chordHeld = btn(4) || btn(6); // LB or LT held
-      p.skillPressed[0] = chordHeld && e2; // LB/LT + X -> skill1
-      p.skillPressed[1] = chordHeld && e3; // LB/LT + Y -> skill2
-      p.skillPressed[2] = chordHeld && e1; // LB/LT + B -> skill3
-      p.skillPressed[3] = chordHeld && e0; // LB/LT + A -> skill4
-      const anyFaceHeld = btn(0) || btn(1) || btn(2) || btn(3);
-      p.attack = (!chordHeld && btn(0)) || btn(7); // A (without chord) or RT
-      p.dodgePressed = (!chordHeld && e1) || (e4 && !anyFaceHeld); // B (without chord) or LB
-      p.interactPressed = !chordHeld && e2; // X (without chord)
-      p.stimPressed = (!chordHeld && e3) || e5; // Y (without chord) or RB
-      p.inventoryPressed = edge(8); // Back / Select
-      p.pausePressed = edge(9); // Start
-      p.camTurn = (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0); // D-pad Right / Left
+      const layout = gp.mapping === 'standard' ? padBindings : DEFAULT_PAD_BINDINGS;
+      let held = 0;
+      for (let i = 0; i < 16; i++) if (btn(i)) held |= 1 << i;
+      const edges = held & ~prevPad;
+      prevPad = held;
+      const chordHeld = !!(held & ((1 << 4) | (1 << 6)));
+      p.skillPressed[0] = chordHeld && !!(edges & (1 << 2));
+      p.skillPressed[1] = chordHeld && !!(edges & (1 << 3));
+      p.skillPressed[2] = chordHeld && !!(edges & (1 << 1));
+      p.skillPressed[3] = chordHeld && !!(edges & 1);
+      // A shoulder + face chord belongs exclusively to the four skill actions.
+      const consumed = chordHeld && held & 15 ? 15 | (1 << 4) | (1 << 6) : 0;
+      const pressed = (i: number) => !!(edges & ~consumed & (1 << i));
+      const downNow = (i: number) => !!(held & ~consumed & (1 << i));
+      p.attack = layout.attack.some(downNow);
+      p.dodgePressed = layout.dodge.some(pressed);
+      p.interactPressed = layout.interact.some(pressed);
+      p.stimPressed = layout.stim.some(pressed);
+      p.inventoryPressed = layout.inventory.some(pressed);
+      p.pausePressed = pressed(9);
+      p.camTurn = Number(layout.camRight.some(downNow)) - Number(layout.camLeft.some(downNow));
       if (
         Math.abs(lx) > 0.05 ||
         Math.abs(ly) > 0.05 ||
@@ -285,7 +222,8 @@ export function createInput(
     wheel: 0,
     orbitDrag: 0,
     gesture: false,
-    setBindings(next) {
+    setBindings(next, pad) {
+      if (pad) padBindings = parsePadBindings(pad);
       activeBindings = mergeBindings(next);
       rebuildByCode();
     },
@@ -306,7 +244,7 @@ export function createInput(
   };
   const ac = new AbortController();
   const opts = { signal: ac.signal } as const;
-  const prevPad: boolean[] = [];
+  let prevPad = 0;
   let orbiting = false;
 
   const press = (code: string) => {

@@ -1,4 +1,10 @@
-import type { ActionName } from '../../engine/input';
+import {
+  type ActionName,
+  type Bindings,
+  mergeBindings,
+  type PadBindings,
+  parsePadBindings,
+} from '../../engine/bindings';
 import type { Command, SceneId } from '../../sim/actions';
 import type {
   Outpost2ServiceHudStateContract,
@@ -77,7 +83,9 @@ export interface Settings {
   autoPickupScrip: boolean;
   /** Graphics tier override (5 detail levels, always defaulting to ultra). */
   quality: 'auto' | 'minimal' | 'low' | 'mid' | 'high' | 'ultra';
-  /** Optional custom keybind overrides merged over `DEFAULT_BINDINGS`. */
+  bindings: Bindings;
+  padBindings: PadBindings;
+  /** Legacy partial overrides accepted by the settings intent. */
   keybinds?: Partial<Record<ActionName, string[]>>;
 }
 
@@ -245,6 +253,8 @@ export interface HudIntents {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  bindings: mergeBindings(),
+  padBindings: parsePadBindings(undefined),
   lootFilter: DEFAULT_LOOT_FILTER,
   master: 0.8,
   effects: 0.9,

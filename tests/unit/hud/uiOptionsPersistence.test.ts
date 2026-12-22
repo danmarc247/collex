@@ -267,7 +267,7 @@ describe('UI Options localStorage Persistence & Boot Application (S-08)', () => 
       music: 0.4,
       muted: true,
       reducedMotion: true,
-      keybinds: { dodge: ['KeyV', 'ShiftLeft'] },
+      bindings: mergeBindings({ dodge: ['KeyV', 'ShiftLeft'] }),
     };
 
     expect(storeUiOptionsSync(custom, storage)).toBe(true);

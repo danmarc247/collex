@@ -1,5 +1,6 @@
 import { del, get, keys, set, setMany } from 'idb-keyval';
 import { z } from 'zod';
+import { parseBindings, parsePadBindings } from '../engine/bindings';
 import { markUsed } from '../engine/libraryRegistry';
 import { parseSave } from '../sim/save';
 import { registerStorageKeyLister } from './contracts/storageProbe';
@@ -28,8 +29,6 @@ const STORY_KEY = 'collex.story.v1';
 
 export const UI_OPTIONS_STORAGE_KEY = 'collex.uiOptions.v1';
 
-const KeybindsSchema = z.record(z.string(), z.array(z.string().min(1))).optional();
-
 export const SettingsSchema = z.object({
   lootFilter: z.unknown().optional().transform(parseLootFilter),
   master: z.number().min(0).max(1).default(DEFAULT_SETTINGS.master),
@@ -52,7 +51,9 @@ export const SettingsSchema = z.object({
   minimapOpacity: z.number().min(0.2).max(1).default(DEFAULT_SETTINGS.minimapOpacity),
   autoPickupScrip: z.boolean().default(DEFAULT_SETTINGS.autoPickupScrip),
   quality: z.enum(['auto', 'minimal', 'low', 'mid', 'high', 'ultra']).default(DEFAULT_SETTINGS.quality),
-  keybinds: KeybindsSchema,
+  bindings: z.unknown().optional(),
+  keybinds: z.unknown().optional(),
+  padBindings: z.unknown().optional().transform(parsePadBindings),
 });
 
 function clamp(v: number, min: number, max: number): number {
@@ -73,6 +74,8 @@ function defaultSettingsForEnv(): Settings {
 function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings {
   const hudScale = clamp(data.hudScale ?? data.textScale, 0.85, 1.25);
   const base: Settings = {
+    bindings: parseBindings(data.bindings ?? data.keybinds),
+    padBindings: data.padBindings,
     lootFilter: data.lootFilter,
     master: data.master,
     effects: data.effects,
@@ -94,9 +97,6 @@ function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings
     autoPickupScrip: data.autoPickupScrip,
     quality: data.quality,
   };
-  if (data.keybinds && Object.keys(data.keybinds).length > 0) {
-    base.keybinds = data.keybinds as Settings['keybinds'];
-  }
   return base;
 }
 

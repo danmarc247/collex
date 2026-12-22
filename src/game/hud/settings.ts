@@ -205,7 +205,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     if (btn) {
       setAttr(btn, 'data-capturing', null);
       if (lastState) {
-        const merged = mergeBindings(lastState.settings.keybinds);
+        const merged = mergeBindings(lastState.settings.bindings);
         setText(btn, formatBindingCode(merged[prev][0] ?? ''));
       }
     }
@@ -224,7 +224,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     }
     const code = e.code || e.key;
     if (!code) return;
-    const nextOverrides = computeReboundKeybinds(lastState?.settings.keybinds, action, code);
+    const nextOverrides = computeReboundKeybinds(lastState?.settings.bindings, action, code);
     cancelCapture();
     ui.sound('equip');
     intents.settings({ keybinds: nextOverrides });
@@ -644,7 +644,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       }
 
       // Sync Controls tab bindings
-      const merged = mergeBindings(v.keybinds);
+      const merged = v.bindings;
       for (const action of ACTION_NAMES) {
         const codes = merged[action];
         const btn = bindButtons.get(action);

@@ -5,17 +5,20 @@ let input: InputState;
 let held: number[] = [];
 let axes = [0, 0, 0, 0];
 let connected = true;
+let mapping = 'standard';
 
 beforeEach(() => {
   held = [];
   axes = [0, 0, 0, 0];
   connected = true;
+  mapping = 'standard';
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('document', { body: {}, activeElement: null });
   vi.stubGlobal('navigator', {
     getGamepads: () => [
       {
         connected,
+        mapping,
         axes,
         buttons: Array.from({ length: 16 }, (_, i) => ({
           pressed: held.includes(i),
@@ -76,5 +79,34 @@ describe('gamepad mapping', () => {
   test('idle pad does not count as a user gesture', () => {
     poll();
     expect(input.gesture).toBe(false);
+  });
+});
+
+test('reassigning button zero to interact stops attack and triggers only on the edge', () => {
+  input.setBindings(input.getBindings(), { interact: [0] });
+  expect(poll([0])).toMatchObject({ interactPressed: true, attack: false });
+  expect(poll([0]).interactPressed).toBe(false);
+  expect(poll([7]).attack).toBe(true);
+  expect(poll([2]).interactPressed).toBe(false);
+});
+test('nonstandard controllers keep the built-in layout', () => {
+  mapping = 'unknown';
+  input.setBindings(input.getBindings(), { interact: [0] });
+  expect(poll([0])).toMatchObject({ interactPressed: false, attack: true });
+  expect(poll([2]).interactPressed).toBe(true);
+});
+test('remapped buttons keep skill chords and pause independent', () => {
+  input.setBindings(input.getBindings(), { interact: [10], camRight: [11], dodge: [12], stim: [13] });
+  expect(poll([10, 11, 12, 13, 9])).toMatchObject({
+    interactPressed: true,
+    camTurn: 1,
+    dodgePressed: true,
+    stimPressed: true,
+    pausePressed: true,
+  });
+  expect(poll([4, 2])).toMatchObject({
+    skillPressed: [true, false, false, false],
+    dodgePressed: false,
+    interactPressed: false,
   });
 });

@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { gameBus } from '../engine/bus';
-import { createInput, mergeBindings } from '../engine/input';
+import { createInput } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
@@ -177,7 +177,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     overlayOpen: () => hud.capturesInput(),
   });
   const isUiCaptured = () => hud.capturesInput() || terminal.captured;
-  const input = createInput(canvas, mergeBindings(settings.current.keybinds), {
+  const input = createInput(canvas, settings.current.bindings, {
+    padBindings: settings.current.padBindings,
     capture: () => terminal.captured,
   });
   const sync = createHudSync(new THREE.Vector3(), {

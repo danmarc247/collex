@@ -7,8 +7,8 @@
 
 ## 2. Settings and persistence
 
-- [ ] 2.1 Failing tests: round trip, bad entry, old settings (`tests/browser/saveSettings.browser.test.ts`)
-- [ ] 2.2 `state.ts`, `storage.ts`, `game.ts`: `bindings` and `padBindings` with defaults, applied on load and on change
+- [x] 2.1 Failing tests: round trip, bad entry, old settings (`tests/browser/saveSettings.browser.test.ts`)
+- [x] 2.2 `state.ts`, `storage.ts`, `game.ts`: `bindings` and `padBindings` with defaults, applied on load and on change
 
 ## 3. Controls tab
 
