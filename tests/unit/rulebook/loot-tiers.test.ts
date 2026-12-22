@@ -106,7 +106,14 @@ function rollMany(
 ): DropRoll[][] {
   const rng = createRng(seed);
   const inv = freshInv();
-  const base = { elite: false, level: 1, friction: 0, compliance: 0, scripPct: 0 };
+  const base = {
+    elite: false,
+    level: 1,
+    characterLevel: ctx.level ?? 1,
+    friction: 0,
+    compliance: 0,
+    scripPct: 0,
+  };
   const out: DropRoll[][] = [];
   for (let i = 0; i < n; i++) out.push(rollDrops(rng, inv, { ...base, ...ctx }));
   return out;
@@ -132,6 +139,7 @@ const econ = (inv: InventoryState): EconomyCtx => ({
   near: 'proptable',
   events: [],
   level: 1,
+  characterLevel: 1,
   friction: 0,
 });
 

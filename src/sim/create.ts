@@ -13,6 +13,7 @@ import {
   type OutpostServicesState,
   parseOutpostServicesState,
   restock,
+  restockContext,
   unlockOutpostsForSector,
 } from './economy';
 import { starterInventory } from './items';
@@ -214,11 +215,12 @@ export function createSim(opts: SimOptions): Sim {
   pe.set(Health, { hp: h.max, max: h.max });
   // The hub arrival in enterLevel restocks; other start scenes stock the vendors here.
   if (scene !== 'hub') {
-    const r = must(world.get(Run));
-    restock(loot, must(world.get(VendorStock)), must(world.get(Inventory)), {
-      level: restockLevel(sim),
-      deaths: r.deaths,
-    });
+    restock(
+      loot,
+      must(world.get(VendorStock)),
+      must(world.get(Inventory)),
+      restockContext(must(world.get(Run)), restockLevel(sim)),
+    );
   }
   if (scene === 'hub' && save?.prologue && !initialPrologue.prologueCompleted) resumePrologue(sim);
   sim.traveled = false;

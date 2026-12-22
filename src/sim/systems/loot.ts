@@ -21,7 +21,8 @@ import {
 import { walkable } from '../nav';
 import { Drop, Health, Player, Position, PrevPosition } from '../traits';
 import { PICKUP } from '../tuning';
-import { emit, inventory, must, type SimInternal } from './internal';
+import { foundryItemTiers } from './foundryTiers';
+import { emit, inventory, must, run, type SimInternal } from './internal';
 
 /** Auto-vacuum radius in metres for currency drops (Scrip, Alloy & Bolts, Cipher Keys). */
 export const CURRENCY_VACUUM_RADIUS = 2.5;
@@ -169,8 +170,8 @@ const ACT2_RELIC_BASE_BY_ID: Readonly<Record<string, string>> = {
 };
 
 /**
- * Deterministically rolls Tier 2-4 Foundry & Boss loot drops using `rollAct2RewardDrop` and
- * `ACT2_TIER4_RELIC_CATALOG` via the simulation's seeded `loot` PRNG.
+ * Deterministically rolls Foundry and boss loot from `rollAct2RewardDrop` with the simulation's
+ * seeded `loot` PRNG. `foundryItemTiers` sets the rarity by the character's level.
  */
 export function rollSector2Drops(sim: SimInternal, opts: Sector2DropRollOptions): DropRoll[] {
   const { meta, elite, level, friction } = opts;
@@ -196,7 +197,14 @@ export function rollSector2Drops(sim: SimInternal, opts: Sector2DropRollOptions)
     scrip: sum('scrip'),
     tape: sum('tape'),
     redactions: sum('redactions'),
-    items: rewards.slice(0, itemRolls).flatMap((r) => r.items),
+    items: rewards.slice(0, itemRolls).flatMap((r) =>
+      foundryItemTiers(sim.rng.loot, r.items, {
+        profileId,
+        bossId: resolvedBossId,
+        characterLevel: Math.max(1, run(sim.world).level),
+        friction,
+      }),
+    ),
   };
 
   const inv = inventory(sim.world);

@@ -21,7 +21,7 @@ import {
   listHubModules,
 } from '../content/registry';
 import { linear, rounded } from '../curves';
-import { restock, unlockOutpostsForSector } from '../economy';
+import { restock, restockContext, unlockOutpostsForSector } from '../economy';
 import { speciesById } from '../enemies/tilesets';
 import {
   conditionalStats,
@@ -1075,7 +1075,7 @@ export function enterLevel(
 
   if (scene === 'hub') {
     const inv = inventory(world);
-    restock(sim.rng.loot, vendorStock(sim), inv, { level: restockLevel(sim), deaths: r.deaths });
+    restock(sim.rng.loot, vendorStock(sim), inv, restockContext(r, restockLevel(sim)));
     inv.stims = Math.max(inv.stims, STIM.minAfterHub);
     resetPassiveTransientState(getPassiveSkillsState(sim));
     refreshStats(sim);

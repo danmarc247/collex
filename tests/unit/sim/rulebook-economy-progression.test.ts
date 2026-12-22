@@ -430,6 +430,7 @@ describe('rating & entropy — bounds, streak, decay, and triggers', () => {
         enemyKind: 'enforcer',
         elite: true,
         level: 10,
+        characterLevel: 10,
         friction: 0,
         compliance: 50,
         scripPct: 0,
@@ -448,6 +449,7 @@ describe('rating & entropy — bounds, streak, decay, and triggers', () => {
         enemyKind: 'enforcer',
         elite: true,
         level: 10,
+        characterLevel: 10,
         friction: 100,
         compliance: 50,
         scripPct: 0,
@@ -465,6 +467,7 @@ describe('rating & entropy — bounds, streak, decay, and triggers', () => {
         enemyKind: 'enforcer',
         elite: true,
         level: 35,
+        characterLevel: 35,
         friction: 100,
         compliance: 50,
         scripPct: 0,
@@ -656,6 +659,9 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
   test('Gaffer & Script Supervisor: distinct tier 3 gems, Scrip vs Redactions, and lens not directly equippable', () => {
     const sim = makeSim({ scene: 'hub', seed: 9 });
     const stock = must(sim.world.get(VendorStock));
+    // A new character finds both gem vendors empty: their gems are Rare, which unlocks at level 6.
+    expect([stock.gaffer, stock.supervisor]).toEqual([[], []]);
+    restock(sim.rng.loot, stock, inv(sim), { level: 1, characterLevel: 6, deaths: 0 });
     expect(stock.gaffer.length).toBeGreaterThanOrEqual(3);
     expect(stock.gaffer.length).toBeLessThanOrEqual(4);
     expect(new Set(stock.gaffer.map((e) => e.item.base)).size).toBe(stock.gaffer.length);
@@ -698,7 +704,7 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
     expect(inv(sim).items.some((x) => x.id === cueEntry.item.id)).toBe(true);
   });
 
-  test('Vending Machine: gamble deterministically spends Scrip, rejects full bag, never returns non-prop tier 1', () => {
+  test('Vending Machine: gamble deterministically spends Scrip, rejects full bag, gives Common to a new character', () => {
     const runGamble = (seed: number, friction: number) => {
       const sim = makeSim({ scene: 'hub', seed });
       standAt(sim, 'vending');
@@ -714,7 +720,7 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
     const b = runGamble(42, 0);
     expect(a.item).toEqual(b.item);
     expect(a.scrip).toBe(500 - 60);
-    expect(a.item.kind === 'prop' || a.item.tier >= 2).toBe(true);
+    expect(a.item.tier).toBe(1);
 
     // Full bag refuses gamble without spending Scrip
     const fullSim = makeSim({ scene: 'hub', seed: 7 });
@@ -851,11 +857,11 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
     const i = starterInventory(rng);
     const stock: StockShape = { merchant: [], gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25 };
 
-    restock(rng, stock, i, { level: 4, deaths: 3 });
+    restock(rng, stock, i, { level: 4, characterLevel: 4, deaths: 3 });
     const afterFirst3 = stock.merchant.slice(1).filter((e) => e.item.kind !== 'weapon');
     expect(afterFirst3.every((e) => e.item.calibration === 3)).toBe(true);
 
-    restock(rng, stock, i, { level: 4, deaths: 9 });
+    restock(rng, stock, i, { level: 4, characterLevel: 4, deaths: 9 });
     const afterFirst9 = stock.merchant.slice(1).filter((e) => e.item.kind !== 'weapon');
     expect(afterFirst9.every((e) => e.item.calibration === 5)).toBe(true);
   });

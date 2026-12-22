@@ -164,6 +164,11 @@ export function maxEligibleTierForLevel(characterLevel: number): Tier {
   return 1;
 }
 
+/** `tier`, or the highest tier unlocked at `characterLevel` when that is lower. */
+export function capTierForLevel(tier: Tier, characterLevel: number): Tier {
+  return Math.min(tier, maxEligibleTierForLevel(characterLevel)) as Tier;
+}
+
 function computeBaseNonCommonShare(tier: Tier, level: number): number {
   if (tier === 1) return 1.0;
   const meta = DYNAMIC_RARITY_TIERS[tier];

@@ -4,6 +4,7 @@ import { TIERS } from './tuning';
 import type { Tier } from './types';
 
 export interface TierContext {
+  /** The character's level, never the enemy's. */
   level: number;
   elite: boolean;
   friction: number;

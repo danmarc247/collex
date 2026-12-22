@@ -195,7 +195,7 @@ describe('save migration and backward-compatible Zod contracts', () => {
     });
 
     let rarityPacing = createRarityPacingState();
-    rarityPacing = recordBossMilestoneKill(rarityPacing, 'inst1_capstone').state;
+    rarityPacing = recordBossMilestoneKill(rarityPacing, 'inst1_capstone', 6).state;
     const pityRes = recordDropForPity(rarityPacing.pity, 2, 3, true);
     rarityPacing = { ...rarityPacing, pity: pityRes.pity };
 
@@ -245,7 +245,7 @@ describe('save migration and backward-compatible Zod contracts', () => {
     expect(hydrated?.hubBounties.selectedDeployWing).toBe(2);
     expect(hydrated?.telemetryWall.wingsCleared).toBe(2);
     expect(hydrated?.telemetryWall.fastestExtractionTicks).toBe(3900);
-    expect(hydrated?.rarityPacing.maxUnlockedTier).toBe(3);
+    expect(hydrated?.rarityPacing.pity).toEqual(pityRes.pity);
     expect(hydrated?.rarityPacing.bossMilestones.inst1_capstone).toBe(true);
     expect(hydrated?.sectorProgress).toEqual(sectorProgress);
     expect(hydrated?.seenBeatIds).toEqual(seenBeatIds);
