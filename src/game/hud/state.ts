@@ -95,7 +95,12 @@ export type FloatText = FloatTextEntry;
 
 export interface StoryConversation {
   lines: readonly { speaker: string; line: string }[];
-  choices: readonly { index: number; text: string }[];
+  /** `note` stands directly under the choice, in plain interface text. */
+  choices: readonly { index: number; text: string; note?: string }[];
+  /** Plain interface text under all choices. */
+  note?: string;
+  /** The game waits for this answer, so an open question cannot be closed. */
+  mustAnswer?: boolean;
 }
 
 export type CollapseHudPhase = 'idle' | 'running' | 'hold' | 'prompt';

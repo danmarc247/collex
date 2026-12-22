@@ -71,7 +71,7 @@ async function use(page: Page, kind: string): Promise<void> {
     g.setActions({ interact: false });
     await g.frame();
   }, kind);
-  const choice = page.getByTestId('story-choice-0');
+  const choice = page.getByTestId(/^story-(continue|choice-0)$/);
   for (let i = 0; i < 20 && (await choice.isVisible()); i++) {
     await choice.click();
     await frame(page);
