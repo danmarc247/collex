@@ -69,6 +69,8 @@ test('first visit: talks, button, arena, Pale Sovereign, back to Outpost V, rest
   await page.keyboard.press('Escape');
   await frame(page);
   await expect(dialog(page)).toBeHidden();
+  await expect(page.getByTestId('station-panel')).toBeVisible();
+  await expect(page.getByTestId('gate-last')).toContainText(/Speak with the queue/);
   await closePanel(page);
   await use(page, 'gate');
   await expect(enter).toBeEnabled();
