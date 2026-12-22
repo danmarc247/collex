@@ -221,6 +221,8 @@ export interface HudIntents {
   settings(patch: Partial<Settings>): void;
   uiSound(name: 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void;
   chooseStory?(index: number): void;
+  /** The story dialog was closed before the last answer. */
+  postponeStory?(): void;
   newTake?(): void;
   activateSkill?(slotIndex: SkillSlotIndex): void;
   pickupDrop?(dropEntityId: number, worldX?: number, worldZ?: number): void;

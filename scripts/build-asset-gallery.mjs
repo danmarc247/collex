@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates ASSETS_GALLERY.md by scanning public/assets/{murals,textures,props,weapons,bosses,enemies,landmarks,characters}
+ * Generates ASSETS_GALLERY.md by scanning public/assets/{textures,props,weapons,bosses,enemies,landmarks,characters}
  * and reading the live registries in src/game/view/level/tilesets.ts, murals.ts, tilesetProps.ts,
  * floorSurfaces.ts, src/game/view/actors/{weaponModels,bossModels,enemyModels}.ts, and src/engine/assets/manifest.ts.
  *
@@ -114,7 +114,6 @@ const { bossSpecForTileset, bossSpecForSector } = await importTsData(
 const { CHARACTERS, ANIMS, SURFACES } = await importTsData('src/engine/assets/manifest.ts');
 
 // Scan disk assets
-const muralFiles = scanFiles('murals', '.webp');
 const textureSets = scanTextures();
 const weaponFiles = scanFiles('weapons', '.glb');
 const bossFiles = scanFiles('bosses', '.glb');
@@ -124,29 +123,17 @@ const propFiles = scanFiles('props', '.glb');
 const characterFiles = scanFiles('characters', '.glb');
 
 const fileSizeByRel = new Map(
-  [
-    ...muralFiles,
-    ...weaponFiles,
-    ...bossFiles,
-    ...enemyFiles,
-    ...landmarkFiles,
-    ...propFiles,
-    ...characterFiles,
-  ].map((f) => [f.relPath, f.bytes]),
+  [...weaponFiles, ...bossFiles, ...enemyFiles, ...landmarkFiles, ...propFiles, ...characterFiles].map(
+    (f) => [f.relPath, f.bytes],
+  ),
 );
 
 const sumBytes = (list) => list.reduce((acc, item) => acc + (item.bytes ?? item.totalBytes ?? 0), 0);
 
 // Reverse indexes
-const muralUsage = new Map();
 const landmarkUsage = new Map();
 for (const tid of TILESET_IDS) {
   const entry = TILESET_LANDMARKS[tid];
-  if (entry?.muralWebp) {
-    const file = path.basename(entry.muralWebp);
-    if (!muralUsage.has(file)) muralUsage.set(file, []);
-    muralUsage.get(file).push(tid);
-  }
   if (entry?.landmarkGlb) {
     const file = path.basename(entry.landmarkGlb);
     if (!landmarkUsage.has(file)) landmarkUsage.set(file, []);
@@ -220,7 +207,6 @@ for (const tid of TILESET_IDS) {
 }
 
 const totalAssetBytes =
-  sumBytes(muralFiles) +
   sumBytes(textureSets) +
   sumBytes(weaponFiles) +
   sumBytes(bossFiles) +
@@ -242,7 +228,6 @@ push(
   '',
   '| Category | Directory / Source | Count | Disk Footprint | Notes |',
   '|---|---|---:|---:|---|',
-  `| Bespoke Murals | \`public/assets/murals/\` | ${muralFiles.length} | ${fmtMb(sumBytes(muralFiles))} | Embedded sector projection murals (WebP) |`,
   `| Scanned PBR Texture Sets | \`public/assets/textures/\` | ${textureSets.length} (${textureSets.length * 3} maps) | ${fmtMb(sumBytes(textureSets))} | CC0 Color + OpenGL Normal + packed ORM (1K WebP) |`,
   `| Sectors & Tilesets | \`src/game/view/level/tilesets.ts\` | ${SECTORS.length} / ${TILESET_IDS.length} | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |`,
   `| Hero & Character Rigs | \`public/assets/characters/\` + \`heroMesh.ts\` | ${characterFiles.length} GLBs (+ Unit K-04 rig) | ${fmtMb(sumBytes(characterFiles))} | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |`,
@@ -251,30 +236,13 @@ push(
   `| Enemy Archetypes | \`public/assets/enemies/\` | ${enemyFiles.length} | ${fmtMb(sumBytes(enemyFiles))} | Hard-surface & bio-mechanical combat units |`,
   `| Biome Landmarks | \`public/assets/landmarks/\` | ${landmarkFiles.length} | ${fmtMb(sumBytes(landmarkFiles))} | Monumental focal structures per sector |`,
   `| Environment Props | \`public/assets/props/\` | ${propFiles.length} | ${fmtMb(sumBytes(propFiles))} | 26 Poly Haven CC0 props + 8 Sci-Fi custom props |`,
-  `| **Total Packaged Assets** | \`public/assets/\` | **${muralFiles.length + textureSets.length * 3 + characterFiles.length + weaponFiles.length + bossFiles.length + enemyFiles.length + landmarkFiles.length + propFiles.length} files** | **${fmtMb(totalAssetBytes)}** | WebGPU + WebGL 2 compatible |`,
+  `| **Total Packaged Assets** | \`public/assets/\` | **${textureSets.length * 3 + characterFiles.length + weaponFiles.length + bossFiles.length + enemyFiles.length + landmarkFiles.length + propFiles.length} files** | **${fmtMb(totalAssetBytes)}** | WebGPU + WebGL 2 compatible |`,
   '',
 );
 
-// 2. Murals
+// 2. PBR Textures
 push(
-  '## 2. Bespoke Murals (`public/assets/murals/`)',
-  '',
-  `All **${muralFiles.length}** bespoke WebP murals used for sector projection walls and landmark monoliths:`,
-  '',
-  '| Preview | File | Size | Assigned Tilesets |',
-  '|---|---|---:|---|',
-);
-for (const m of muralFiles) {
-  const used = muralUsage.get(m.file) ?? [];
-  push(
-    `| ![${m.file}](${m.relPath}) | \`${m.file}\` | ${fmtKb(m.bytes)} | ${used.length > 0 ? used.map((t) => `\`${t}\``).join(', ') : '—'} |`,
-  );
-}
-push('');
-
-// 3. PBR Textures
-push(
-  '## 3. Scanned PBR Surface Library (`public/assets/textures/`)',
+  '## 2. Scanned PBR Surface Library (`public/assets/textures/`)',
   '',
   `Color map previews across all **${textureSets.length}** PBR texture sets (${textureSets.length * 3} WebP maps: \`_color\`, \`_normal\`, \`_orm\`):`,
   '',
@@ -301,9 +269,9 @@ for (const tex of textureSets) {
 }
 push('');
 
-// 4. 5-Sector / 21-Tileset Showcase
+// 3. 5-Sector / 21-Tileset Showcase
 push(
-  '## 4. 5-Sector / 21-Tileset Visual Showcase',
+  '## 3. 5-Sector / 21-Tileset Visual Showcase',
   '',
   'Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **16 Combat Zones**, including the Sector V Finale):',
   '',
@@ -318,8 +286,8 @@ for (const inst of SECTORS) {
   push(
     `### ${inst.name}`,
     '',
-    '| Role | Tileset | Palette Hexes (`bg` / `floor` / `wall` / `accent1` / `accent2`) | Floor PBR & Mode | Wall PBR & Mode | Landmark GLB | Mural | Prop Set (8 Slots) |',
-    '|---|---|---|---|---|---|---|---|',
+    '| Role | Tileset | Palette Hexes (`bg` / `floor` / `wall` / `accent1` / `accent2`) | Floor PBR & Mode | Wall PBR & Mode | Landmark GLB | Prop Set (8 Slots) |',
+    '|---|---|---|---|---|---|---|',
   );
   for (const { id, role } of orderedIds) {
     const tsSpec = TILESETS[id];
@@ -328,7 +296,6 @@ for (const inst of SECTORS) {
     const lmEntry = TILESET_LANDMARKS[id];
     const lmFile = lmEntry ? path.basename(lmEntry.landmarkGlb) : '—';
     const lmBytes = lmEntry ? fileSizeByRel.get(`public${lmEntry.landmarkGlb}`) : undefined;
-    const muralFile = lmEntry?.muralWebp ? path.basename(lmEntry.muralWebp) : '—';
     const props = TILESET_PROPS[id] ?? [];
     const palette = [
       fmtHex(tsSpec.bgColor),
@@ -341,18 +308,17 @@ for (const inst of SECTORS) {
     const floorCell = `\`${floorSpec?.set ?? '—'}\` (${tsSpec.floorMode})`;
     const wallCell = `\`${wallSet}\` (${tsSpec.wallMode})`;
     const lmCell = lmBytes ? `\`${lmFile}\` (${fmtKb(lmBytes)})` : `\`${lmFile}\``;
-    const muralCell = lmEntry?.muralWebp ? `\`${muralFile}\`` : '—';
     const propCell = props.map(([slot, pId]) => `\`${slot}\`: \`${pId}\``).join('<br>');
     push(
-      `| **${role}** (${modeTag}) | **${tsSpec.label}**<br>\`${id}\` | ${palette} | ${floorCell} | ${wallCell} | ${lmCell} | ${muralCell} | ${propCell} |`,
+      `| **${role}** (${modeTag}) | **${tsSpec.label}**<br>\`${id}\` | ${palette} | ${floorCell} | ${wallCell} | ${lmCell} | ${propCell} |`,
     );
   }
   push('');
 }
 
-// 5. GLB Catalogs
+// 4. GLB Catalogs
 push(
-  '## 5. 3D GLB Asset Catalogs',
+  '## 4. 3D GLB Asset Catalogs',
   '',
   '### 5.1 Hero & Character Rigs (`public/assets/characters/`)',
   '',
@@ -465,5 +431,5 @@ push('');
 
 fs.writeFileSync(OUT_FILE, `${lines.join('\n')}\n`, 'utf8');
 console.log(
-  `Generated ${path.relative(ROOT, OUT_FILE)}: ${muralFiles.length} murals, ${textureSets.length} PBR sets, ${TILESET_IDS.length} tilesets, ${characterFiles.length} character GLBs, ${weaponFiles.length} weapons, ${bossFiles.length} bosses, ${enemyFiles.length} enemies, ${landmarkFiles.length} landmarks, ${propFiles.length} props.`,
+  `Generated ${path.relative(ROOT, OUT_FILE)}: ${textureSets.length} PBR sets, ${TILESET_IDS.length} tilesets, ${characterFiles.length} character GLBs, ${weaponFiles.length} weapons, ${bossFiles.length} bosses, ${enemyFiles.length} enemies, ${landmarkFiles.length} landmarks, ${propFiles.length} props.`,
 );

@@ -1,7 +1,7 @@
 /**
  * Debug tab: Live AUTO-PLAY autonomous bot controller & telemetry readout.
  *
- * Communicates with `src/game/game.ts` via typed `window` CustomEvents so the HUD
+ * Communicates with `src/game/game/autoplay.ts` via typed `window` CustomEvents so the HUD
  * never mutates simulation state directly and turning AUTO-PLAY off returns manual
  * control immediately.
  */

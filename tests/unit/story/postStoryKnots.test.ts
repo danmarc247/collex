@@ -7,7 +7,7 @@ import { createNarrator } from '../../../src/game/story/narrator';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { POST_STORY_BEATS } from '../../../src/sim/npc/hubInteractionRouter';
 import { Clock } from '../../../src/sim/traits';
-import { json, walk } from './helpers';
+import { json, seeded, walk } from './helpers';
 
 const BANNED_POST_STORY_TERMS =
   /\b(greenroom|director|directorate|soundstage|movie|film|camera|gaffer|casting|actor|actress|script|rehearsal|audition|cinema|studio|slate|reel|cut|take|prop|dubbing|standin|understudy|magic|spell|mana|wizard|sorcery|arcane|dragon|goblin|elf|sword|fantasy)\b/i;
@@ -50,7 +50,7 @@ describe('post-story Ink knots (post-Sector V Finale Boss)', () => {
       expect(beat?.inkKnot).toBe(spec.knot);
       expect(beat?.isPostStory).toBe(true);
 
-      const story = new Story(diskJson);
+      const story = seeded(new Story(diskJson));
       expect(() => story.ChoosePathString(spec.knot)).not.toThrow();
 
       const openingLines: string[] = [];
