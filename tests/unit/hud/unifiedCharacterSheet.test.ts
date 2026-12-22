@@ -17,7 +17,6 @@ import {
   resetSheetRegistry,
 } from '../../../src/game/hud/character/sheetRegistry';
 import { createInventory } from '../../../src/game/hud/inventory';
-import { compareStats } from '../../../src/game/hud/itemview';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
@@ -653,22 +652,7 @@ describe('bagLogic unified filters (ALL/GEAR/AUGMENTATIONS/JUNK) & deterministic
   });
 });
 
-describe('stat-delta comparison math & sheetRegistry lifecycle', () => {
-  test('compareStats returns exact positive and negative deltas', () => {
-    const equipped = makeItem(1, {
-      stats: { damage: 20, armor: 10 },
-      affixes: [{ id: 'a', stat: 'critPct', value: 5, paradox: false }],
-    });
-    const candidate = makeItem(2, {
-      stats: { damage: 32, armor: 4 },
-      affixes: [{ id: 'b', stat: 'critPct', value: 5, paradox: false }],
-    });
-    expect(compareStats(candidate, equipped)).toEqual([
-      { stat: 'damage', delta: 12 },
-      { stat: 'armor', delta: -6 },
-    ]);
-  });
-
+describe('sheetRegistry lifecycle', () => {
   test('registerSheetTab & registerSheetDrawer sort deterministically and dispose cleanly', () => {
     const unregB = registerSheetTab({ id: 'codex', label: 'CODEX', order: 20, mount: () => undefined });
     const unregA = registerSheetTab({
@@ -813,6 +797,10 @@ describe('Unified 3-column sheet DOM integration & Chassis Profile terminology g
     const deltas = el.querySelector('[data-testid="comparison-deltas"]');
     expect(deltas?.querySelector('[data-delta-stat="damage"]')?.getAttribute('data-delta-dir')).toBe('up');
     expect(deltas?.querySelector('[data-delta-stat="critPct"]')?.getAttribute('data-delta-dir')).toBe('down');
+
+    expect(deltas?.querySelectorAll('[data-cmp-value]').map((v) => v.getAttribute('data-cmp-value'))).toEqual(
+      ['hit', 'dps', 'integrity', 'armor'],
+    );
 
     // Quick Salvage Junk button & currency footer
     const salvageBtn = el.querySelector('[data-testid="bag-salvage-junk"]');

@@ -1,11 +1,11 @@
 /** Left column: rig preview, level and XP, chassis profile, core stats and the detailed stats drawer. */
 
-import { WEAPONS } from '../../../sim/tuning';
 import { fmt1, formatChassisProfileLabel } from '../character/characterMath';
 import type { deriveModel } from '../character/model';
 import { h, setAttr, setHidden, setText } from '../dom';
 import type { HudState } from '../state';
 import type { Ui } from '../ui';
+import { hitNote, hitText } from './comparison';
 import { createRigFallbackSilhouette } from './rigFallback';
 
 function createStatTile(label: string, testid: string): { el: HTMLElement; val: HTMLElement } {
@@ -80,7 +80,7 @@ export function createCharacterColumn(ui: Ui) {
 
   const coreIntegrity = createStatTile('INTEGRITY', 'ucs-stat-integrity');
   const coreStamina = createStatTile('STAMINA', 'ucs-stat-stamina');
-  const coreExpectedHit = createStatTile('EXPECTED HIT', 'ucs-stat-hit');
+  const coreExpectedHit = createStatTile('AVG HIT', 'ucs-stat-hit');
   const coreArmor = createStatTile('ARMOR', 'ucs-stat-armor');
   const coreStatsGrid = h(
     'div',
@@ -170,18 +170,11 @@ export function createCharacterColumn(ui: Ui) {
 
       setText(coreIntegrity.val, `${Math.round(s.hp)} / ${Math.round(s.hpMax)}`);
       setText(coreStamina.val, `${Math.round(s.energyMax)}`);
-      setText(coreExpectedHit.val, fmt1(m.current.expected));
+      const { averageHit, hitsPerAttack, dps, critChance, critMult } = m.numbers;
+      setText(coreExpectedHit.val, hitText(averageHit, hitsPerAttack));
+      setAttr(coreExpectedHit.el, 'title', hitNote(hitsPerAttack));
       setText(coreArmor.val, `${Math.round(m.stats.armor ?? 0)}`);
 
-      const wc = s.equipped.weapon?.weaponClass ?? m.info.weaponClass;
-      const weaponStats = WEAPONS[wc];
-      const swingSteps = weaponStats
-        ? weaponStats.windup[0] + weaponStats.active[0] + weaponStats.recover[0]
-        : 30;
-      const baseSwingSec = Math.max(0.1, swingSteps / 60);
-      const atkSpeedMult = 1 + (m.stats.attackSpeedPct ?? 0) / 100;
-      const attacksPerSec = atkSpeedMult / baseSwingSec;
-      const dps = m.current.expected * attacksPerSec;
       const mitPct = m.radar.build[3] ?? 0;
       const movePct = 100 + Math.round(m.stats.moveSpeedPct ?? 0);
       const burnStacks = s.ailments?.burn?.stacks ?? 0;
@@ -189,10 +182,7 @@ export function createCharacterColumn(ui: Ui) {
       const shockStacks = s.ailments?.shock?.stacks ?? 0;
 
       setText(detailedDps.val, `${fmt1(dps)} /s`);
-      setText(
-        detailedCrit.val,
-        `${Math.round(m.current.critChance * 100)}% · ×${m.current.critMult.toFixed(2)}`,
-      );
+      setText(detailedCrit.val, `${Math.round(critChance * 100)}% · ×${critMult.toFixed(2)}`);
       setText(detailedArmor.val, `${Math.round(m.stats.armor ?? 0)} (${fmt1(mitPct)}%)`);
       setText(detailedResist.val, `MIT ${fmt1(mitPct)}% · B${burnStacks} P${poisonStacks} S${shockStacks}`);
       setText(detailedMove.val, `${movePct}%`);

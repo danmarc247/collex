@@ -90,7 +90,7 @@ describe('Unified Character & Gear screen', () => {
     expect(shown('.bag')).toBe(true);
   });
 
-  test('Chassis bonuses: expected hit adds the chassis to weapon and affixes', () => {
+  test('Chassis bonuses: average hit adds the chassis to weapon and affixes', () => {
     const w = makeItem(1, {
       affixes: [
         { id: 'flat_damage', stat: 'damage', value: 4, paradox: false },
@@ -101,7 +101,8 @@ describe('Unified Character & Gear screen', () => {
     });
     setup({ equipped: { ...noGear(), weapon: w } });
     hud.toggleInventory(true);
-    expect(q('[data-testid=ucs-stat-hit]').textContent).toBe('70.0');
+    // 70.0 per plain hit; the halberd's combo (1, 1.1, 1.5) averages 1.2 of that.
+    expect(q('[data-testid=ucs-stat-hit]').textContent).toBe('84.0');
   });
 
   test('Equipped slot badge displays tier pips and aria label, empty slot stays distinct', () => {

@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: One source for displayed values
-Every damage, armour, health and speed value in the interface SHALL come from the calculation the simulation uses in combat, including calibration, sockets, chassis, passives and level.
+Every damage, armour, health and speed value in the interface SHALL come from the calculation the simulation uses in combat, including calibration, sockets, chassis, passives and level. The average hit SHALL include the weapon's own pattern (combo multipliers, the share of a pellet or round, shearing) and crits by their chance. An attack that lands several hits SHALL show their number. Damage per second SHALL use the attack timing of the simulation and SHALL count every hit of an attack.
 
 #### Scenario: Sheet equals fight
 - **WHEN** a character with chassis perks, passives and a calibrated weapon hits a target without defence 200 times without crits
 - **THEN** the sheet value lies within 2 % of the mean hit
+
+#### Scenario: Several hits per attack
+- **WHEN** a shotgun is equipped
+- **THEN** the sheet shows the average pellet and the number of pellets, and the damage per second counts all of them
 
 #### Scenario: Chassis change
 - **WHEN** the chassis is changed at the bench
