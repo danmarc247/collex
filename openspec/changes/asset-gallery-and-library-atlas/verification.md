@@ -6,5 +6,5 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Generate asset gallery markdown | Run `scripts/build-asset-gallery.mjs` and inspect the generated catalog | Collex-lmux | Pending |
-| Inspect debug atlas tabs | Planned check in `tests/browser/debugView.browser.test.ts` | Collex-lmux | Pending |
+| Generate asset gallery markdown | `tests/unit/build/assetGallery.test.ts` | Collex-7tlk | PASS 2026-12-22 at 563b372d — Generated the catalog in isolation and checked every model path and total size for 491 GLB and WebP files (88.06 MB). |
+| Inspect debug atlas tabs | `tests/browser/debugView.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 563b372d — Chromium opened Asset Gallery, filtered weapons, and checked Library Lab profiler and every registered adapter relationship. |
