@@ -5,12 +5,15 @@ import type { Command } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { Sim } from '../../../src/sim/sim';
 import { PROVING_MODES } from '../../../src/sim/systems/provingBay';
+import { Run } from '../../../src/sim/traits';
+import { must } from '../sim/helpers';
 
 describe('stations and shortcuts of the outpost', () => {
   let sim: Sim;
   let access: HubAccess;
   let captured = false;
   const commands: Command[] = [];
+  let talk: object | null = null;
   const store = createHudStore();
   const hud = {
     capturesInput: () => false,
@@ -27,6 +30,7 @@ describe('stations and shortcuts of the outpost', () => {
   beforeEach(() => {
     vi.stubGlobal('window', new EventTarget());
     captured = false;
+    talk = null;
     commands.length = 0;
     store.setState({ openStation: null });
     sim = createSim({ seed: 7, scene: 'hub' });
@@ -34,7 +38,7 @@ describe('stations and shortcuts of the outpost', () => {
       sim,
       hud: hud as unknown as Hud,
       store,
-      modules: { audio: null, narrator: null },
+      modules: { audio: null, narrator: { conversation: () => talk, resume: () => talk !== null } as never },
       known: { seenBeatIds: ['beat'] },
       testMode: true,
       command: (cmd) => commands.push(cmd),
@@ -77,6 +81,26 @@ describe('stations and shortcuts of the outpost', () => {
     access.dispose();
     press('KeyP');
     expect(commands).toEqual([]);
+  });
+
+  test('a service waits for its talk, and opens at once when the player closes the talk for later', () => {
+    const atMerchant = () => {
+      store.setState({ openStation: null });
+      sim.world.set(Run, { ...must(sim.world.get(Run)), nearStation: 'merchant' });
+      expect(access.openNearStation()).toBe(true);
+      access.talkShown(talk);
+      return store.getState().openStation;
+    };
+    talk = {};
+    expect(atMerchant()).toBeNull();
+    access.talkPostponed();
+    access.talkShown(talk);
+    expect(store.getState().openStation).toBe('merchant');
+
+    expect(atMerchant()).toBeNull();
+    talk = null;
+    access.talkShown(talk);
+    expect(store.getState().openStation).toBe('merchant');
   });
 
   test('a new level closes every panel; talks of the save are known', () => {

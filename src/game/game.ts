@@ -156,6 +156,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       setVolumes: () => setVolumes(),
     }),
     uiSound: (name) => audio?.ui(name),
+    postponeStory: () => hubAccess.talkPostponed(),
     chooseStory: createStoryIntent({ modules, command }),
     activateSkill: (slot) => {
       if (flow.state === 'playing' && !levels.rebuilding && !isUiCaptured()) playerInput.castSlot(slot);
