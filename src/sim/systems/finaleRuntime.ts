@@ -32,10 +32,15 @@ import {
   stopSovereignAttacks,
 } from './finaleSovereign';
 import { FINALE_ARENA } from './finaleTuning';
-import { enterLevel, getCampaignZoneEffectiveLevel, recordFinaleBossDefeated } from './flowState';
+import {
+  enterLevel,
+  getCampaignZoneEffectiveLevel,
+  recordFinaleBossDefeated,
+  recordStoryOver,
+} from './flowState';
 import { emit, must, run, type SimInternal } from './internal';
 
-export type FinaleSay = 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit';
+export type FinaleSay = 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit' | 'over';
 
 export interface FinaleRuntime {
   readonly level: Level;
@@ -132,6 +137,10 @@ function spawnSovereign(sim: SimInternal, rt: FinaleRuntime): void {
 
 /** A choice made in the conversation, sent as a command so that a run stays deterministic. */
 export function finaleSay(sim: Sim, say: FinaleSay): void {
+  if (say === 'over') {
+    recordStoryOver(sim);
+    return;
+  }
   const rt = finaleRuntime(sim);
   if (!rt) return;
   if (say === 'address_done') rt.addressDone = true;

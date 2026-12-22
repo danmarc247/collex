@@ -216,10 +216,10 @@ At step 480 of a Silence the last-words choice SHALL appear with the gates of th
 - **THEN** all three of quiet, courtesy and audit are offered
 
 ### Requirement: Ending sequence
-After a refusal ending is chosen in `wet_room_finale` the HUD text SHALL melt to hexadecimal strings for 120 steps, then show the single cursor `>` for 60 steps, and then the Collapse SHALL start (180 steps after the choice). The ending `renewal` SHALL start no Collapse and SHALL play chapter 17. Outside `wet_room_finale` (debug view, `?collapse=1`) the Collapse SHALL start at once as before.
+The closing lines of a refusal SHALL stay until the player closes them. Then the HUD text SHALL melt to hexadecimal strings for 120 steps and show the single cursor `>` for 60 steps, and then the Collapse SHALL start. The ending `renewal` SHALL start no Collapse and SHALL play chapter 17. Outside `wet_room_finale` (debug view, `?collapse=1`) the Collapse SHALL start at once as before.
 
 #### Scenario: Timeline of a refusal
-- **WHEN** ending `quiet` is chosen at tick T
+- **WHEN** ending `quiet` is chosen and its closing lines are closed at tick T
 - **THEN** the melt runs from T to T + 120, the cursor shows from T + 120 to T + 180, and the Collapse phase is `running` at T + 180
 
 #### Scenario: Renewal
@@ -243,7 +243,7 @@ In free roam the gate of Outpost V SHALL lead to `wet_room_finale` again, after 
 
 #### Scenario: Endings stay as they were
 - **WHEN** a character with the ending `quiet` defeats the Pale Sovereign in free roam
-- **THEN** `endings` is unchanged
+- **THEN** its story ending is still `quiet`
 
 ### Requirement: First-defeat rewards
 The first defeat of the Pale Sovereign by a character SHALL give the full first-defeat rewards and count as the boss kill, whether it happens in the story finale or in free roam. Later defeats SHALL use normal boss loot.
@@ -253,7 +253,7 @@ The first defeat of the Pale Sovereign by a character SHALL give the full first-
 - **THEN** the drops follow normal boss loot and no first-defeat reward is given
 
 ### Requirement: Save state after the ending
-No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items, progress and story state unchanged, and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). After the Collapse the title screen SHALL offer CONTINUE for that character as well as START NEW TAKE.
+No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items and progress unchanged; the story save SHALL hold the ending. After the Collapse the title screen SHALL offer CONTINUE for that character as well as START NEW TAKE.
 
 #### Scenario: Refusal keeps the character
 - **WHEN** ending `quiet` is reached, the Collapse has run and the player chooses CONTINUE
@@ -261,18 +261,14 @@ No ending SHALL delete or reset a save. When a refusal ending starts the Collaps
 
 #### Scenario: Reload mid-collapse
 - **WHEN** the page is reloaded 30 s into the Collapse
-- **THEN** the title offers CONTINUE, the save loads in Outpost V, the Collapse does not start again, and `endings` lists the ending
-
-#### Scenario: Second ending
-- **WHEN** a later run ends with `audit` after an earlier `quiet`
-- **THEN** `endings` holds both, in order of first reach, without duplicates
+- **THEN** the title offers CONTINUE, the save loads in Outpost V, and the Collapse does not start again
 
 #### Scenario: Test mode
 - **WHEN** the page runs with `?test=1`
-- **THEN** no save or `endings` entry is written
+- **THEN** no save is written
 
 ### Requirement: What an ending unlocks
-Every ending, refusal or `renewal`, SHALL unlock free roam in all five sectors. Only the defeat of the Pale Sovereign SHALL give its rewards and count as a boss kill.
+Every ending, refusal or `renewal`, SHALL unlock free roam in all five sectors, with enemies at the character's level. Only the defeat of the Pale Sovereign SHALL give its rewards and count as a boss kill.
 
 #### Scenario: Refusal is not a boss kill
 - **WHEN** a character continues after a refusal

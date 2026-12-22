@@ -4,6 +4,11 @@ import { finaleCommands, finaleConversation, refusalNoticeView } from '../../../
 import { REFUSAL_NOTICE } from '../../../src/game/finale/finaleText';
 import { createNarrator } from '../../../src/game/story/narrator';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
+import {
+  getCampaignZoneEffectiveLevel,
+  isFinaleBossDefeated,
+  isPostFinaleFreeroam,
+} from '../../../src/sim/systems/flowState';
 import { Enemy, Run } from '../../../src/sim/traits';
 import { actions, makeSim, must, run, runState } from '../sim/helpers';
 
@@ -131,6 +136,35 @@ describe('the finale hears the story', () => {
     const g = play();
     g.frame(310);
     expect(g.finale().phase).toBe('ensemble');
+  });
+});
+
+describe('every ending unlocks free roam', () => {
+  test('Refusal is not a boss kill, but the campaign is over and all enemies are level 30', () => {
+    const g = toPivot();
+    const before = getCampaignZoneEffectiveLevel(g.sim, 7);
+    g.choose('Do not swing');
+    g.frame(2);
+    g.choose('only a roof');
+    g.frame(2);
+    expect(before).toBe(7);
+    expect(getCampaignZoneEffectiveLevel(g.sim, 7)).toBe(30);
+    expect(isFinaleBossDefeated(g.sim)).toBe(false);
+  });
+
+  test('a loaded character that refused is in free roam from the first step', () => {
+    const sim = makeSim({ scene: 'hub', depth: 4 });
+    const story = { ending: () => 'audit', conversation: () => null };
+    run(sim, actions({ commands: finaleCommands(sim, story) }), 1);
+    expect(isPostFinaleFreeroam(sim)).toBe(true);
+    expect(isFinaleBossDefeated(sim)).toBe(false);
+    // Said once, not with every step.
+    expect(finaleCommands(sim, story)).toEqual([]);
+  });
+
+  test('no ending, no free roam', () => {
+    const sim = makeSim({ scene: 'hub', depth: 4 });
+    expect(finaleCommands(sim, { ending: () => '', conversation: () => null })).toEqual([]);
   });
 });
 

@@ -7,6 +7,7 @@ import type { Command } from '../../sim/actions';
 import type { Sim } from '../../sim/sim';
 import { finaleLastWordsOpen, finaleNotice, type RefusalEnding } from '../../sim/systems/finale';
 import { type FinaleSay, finaleRuntime } from '../../sim/systems/finaleRuntime';
+import { isPostFinaleFreeroam } from '../../sim/systems/flowState';
 import type { Narrator } from '../contracts/narrator';
 import type { StoryConversation } from '../hud/state';
 import { REFUSAL_NOTICE, refusalHint } from './finaleText';
@@ -35,7 +36,8 @@ export function finaleSays(sim: Sim, story: FinaleStory | null | undefined): Fin
 }
 
 export function finaleCommands(sim: Sim, story: FinaleStory | null | undefined): Command[] {
-  const say = finaleSays(sim, story);
+  const over = Boolean(story?.ending?.()) && !isPostFinaleFreeroam(sim);
+  const say = finaleSays(sim, story) ?? (over ? 'over' : null);
   return say ? [{ type: 'finale', say }] : [];
 }
 

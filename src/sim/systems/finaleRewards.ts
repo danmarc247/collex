@@ -3,13 +3,13 @@ import { resolveAct5FinaleVictoryPayout } from '../enemies/act5CollapseRoster';
 import { generateItem } from '../items';
 import { capTierForLevel } from '../items/dynamicRarityScaling';
 import { Clock } from '../traits';
-import { isPostFinaleFreeroam } from './flowState';
+import { isFinaleBossDefeated } from './flowState';
 import { inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
 
 /** Pays once per character, in the story or in free roam. Call it before the defeat is recorded. */
 export function payFirstDefeat(sim: SimInternal, at: { readonly x: number; readonly z: number }): void {
-  if (isPostFinaleFreeroam(sim)) return;
+  if (isFinaleBossDefeated(sim)) return;
   const { level, friction } = run(sim.world);
   const payout = resolveAct5FinaleVictoryPayout(must(sim.world.get(Clock)).seed, friction);
   const inv = inventory(sim.world);
