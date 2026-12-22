@@ -1,6 +1,6 @@
 /** The player for the HUD: health and energy each frame, and the figures of the run, copied only on a change. */
 import type { TraitRecord } from 'koota';
-import type { WeaponClass } from '../../sim/items';
+import type { InventoryState, WeaponClass } from '../../sim/items';
 import type { Sim } from '../../sim/sim';
 import type { ChassisProfileId } from '../../sim/systems/chassisProfiles';
 import { Facing, Health, Player, Position, type Run } from '../../sim/traits';
@@ -55,6 +55,7 @@ export function createCharacterFeed() {
       weaponClass: WeaponClass,
       hasWeapon: boolean,
       chassisProfileId: ChassisProfileId,
+      sovereignCatalysts?: InventoryState['sovereignCatalysts'],
     ): NonNullable<HudState['character']> {
       if (
         !character ||
@@ -63,7 +64,8 @@ export function createCharacterFeed() {
         character.xpNext !== run.xpNext ||
         character.weaponClass !== weaponClass ||
         character.hasWeapon !== hasWeapon ||
-        character.chassisProfileId !== chassisProfileId
+        character.chassisProfileId !== chassisProfileId ||
+        character.sovereignCatalysts !== sovereignCatalysts
       ) {
         character = {
           level: run.level,
@@ -72,6 +74,7 @@ export function createCharacterFeed() {
           weaponClass,
           hasWeapon,
           chassisProfileId,
+          ...(sovereignCatalysts ? { sovereignCatalysts } : {}),
         };
       }
       return character;

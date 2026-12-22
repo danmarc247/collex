@@ -131,12 +131,13 @@ export function createHudSync(
       patch.kills = run.kills;
       patch.items = inv.items;
       patch.equipped = inv.equipped;
-      patch.sheet = inventory.sheet(inv.equipped);
+      patch.sheet = inventory.sheet(inv.equipped, inv.sovereignCatalysts);
       patch.character = characterFeed.character(
         run,
         vitals.weaponClass,
         inv.equipped.weapon !== null,
         chassis,
+        inv.sovereignCatalysts,
       );
       patch.prompt = stationPrompt(run);
       patch.stock = inventory.stock(stock);

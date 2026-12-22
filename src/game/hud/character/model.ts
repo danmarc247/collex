@@ -43,7 +43,7 @@ function build(
   info: CharacterInfo,
 ): { stats: Stats; wf: Waterfall; radar: RadarValues; next: number } {
   const profile = info.chassisProfileId ?? DEFAULT_CHASSIS;
-  const stats = buildSheet(eq, info.level, profile);
+  const stats = buildSheet(eq, info.level, profile, info.sovereignCatalysts);
   const wc = eq.weapon?.weaponClass ?? info.weaponClass;
   const armed = !!eq.weapon;
   const wb = weaponBaseDamage(eq.weapon);
@@ -51,7 +51,13 @@ function build(
     stats,
     wf: waterfall(stats, wb, info.level, wc, armed),
     radar: radarValues(stats, wb, info.level, wc, armed),
-    next: waterfall(buildSheet(eq, info.level + 1, profile), wb, info.level + 1, wc, armed).expected,
+    next: waterfall(
+      buildSheet(eq, info.level + 1, profile, info.sovereignCatalysts),
+      wb,
+      info.level + 1,
+      wc,
+      armed,
+    ).expected,
   };
 }
 

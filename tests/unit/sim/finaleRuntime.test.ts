@@ -2,6 +2,8 @@ import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
 import type { Actions } from '../../../src/sim/actions';
 import type { SimInternal } from '../../../src/sim/create';
+import { generateItem, INVENTORY_CAPACITY } from '../../../src/sim/items';
+import { RECOVERY_CAPACITY } from '../../../src/sim/items/types';
 import { FINALE_CHAIR } from '../../../src/sim/level/wetRoomFinale';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { enemyAilmentStep } from '../../../src/sim/systems/ailmentCombos';
@@ -11,6 +13,7 @@ import { setSplatScale } from '../../../src/sim/systems/finaleHold';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
 import { offeredResume, resumeFloor } from '../../../src/sim/systems/flow';
 import { isPostFinaleFreeroam, refreshStats } from '../../../src/sim/systems/flowState';
+import { inventory } from '../../../src/sim/systems/internal';
 import { Corpse, Enemy, Health, Position, Run } from '../../../src/sim/traits';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
 import {
@@ -304,5 +307,78 @@ test.each(['renewal', 'quiet', 'courtesy', 'audit'])('No resume into the finale 
   expect(runState(loaded).scene).toBe('hub');
   expect(runState(loaded).level).toBe(30);
   expect(offeredResume(loaded)).toBeUndefined();
+  expect(inventory(loaded.world).items).toHaveLength(ending === 'renewal' ? 5 : 0);
+  expect(inventory(loaded.world).sovereignCatalysts).toBe(ending === 'renewal' ? 'friction' : undefined);
+  if (ending === 'quiet') {
+    loaded.god = true;
+    enterFinale(loaded, { ...FRESH, freeRoam: true });
+    run(loaded, ATTACK, 1);
+    openCore(loaded);
+    run(loaded, actions(), 300);
+    expect(inventory(loaded.world).items).toHaveLength(5);
+    expect(isPostFinaleFreeroam(loaded)).toBe(true);
+    expect(rt(loaded).finale.ending).toBe('');
+    expect(runState(loaded).exitOpen).toBe(true);
+  }
   expect(resumeFloor(loaded)).toBe(false);
 });
+
+test.each([0, 40])('first Sovereign payout at %d Friction survives reload and a repeat fight', (friction) => {
+  const sim = finaleSim({ freeRoam: true }, friction);
+  const bag = inventory(sim.world);
+  const before = { ...sim.p.stats };
+  const n = bag.items.length;
+  const previous = { ...bag.currencies };
+  run(sim, ATTACK, 1);
+  openCore(sim);
+  run(sim, actions(), 299);
+  expect(bag.items).toHaveLength(n);
+  const victory = run(sim, actions(), 1);
+  expect(bag.items).toHaveLength(n + 5);
+  expect(victory.some(({ ev }) => ev.type === 'drop')).toBe(false);
+  const tiers = bag.items.slice(n).map((i) => i.tier);
+  expect(tiers.every((t) => t === 5 || t === 6)).toBe(true);
+  expect(tiers.includes(6)).toBe(friction > 0);
+  expect(bag.currencies.scrip - previous.scrip).toBeGreaterThanOrEqual(600);
+  expect(bag.currencies.tape - previous.tape).toBeGreaterThanOrEqual(45);
+  expect(bag.currencies.redactions - previous.redactions).toBeGreaterThanOrEqual(2);
+  function checkBonuses(s: SimInternal) {
+    refreshStats(s);
+    expect(s.p.stats.retention).toBe((before.retention ?? 0) + 35);
+    expect(s.p.stats.damagePct).toBe((before.damagePct ?? 0) + 10);
+    expect(s.p.stats.critDamagePct ?? 0).toBe((before.critDamagePct ?? 0) + (friction ? 25 : 0));
+  }
+  checkBonuses(sim);
+  const save = must(parseSave(JSON.parse(JSON.stringify(toSave(sim)))));
+  const loaded = makeSim({ scene: 'hub', save });
+  loaded.god = true;
+  checkBonuses(loaded);
+  expect(inventory(loaded.world).items.map((it) => it.id)).toEqual(bag.items.map((it) => it.id));
+  enterFinale(loaded, { ...FRESH, freeRoam: true });
+  run(loaded, ATTACK, 1);
+  openCore(loaded);
+  const again = run(loaded, actions(), 300);
+  expect(again.some(({ ev }) => ev.type === 'drop')).toBe(true);
+  expect(inventory(loaded.world).items.length).toBe(n + 5);
+  checkBonuses(loaded);
+});
+
+test.each([0, RECOVERY_CAPACITY])(
+  'a full bag keeps its gear and directs rewards to available shelf space (%d occupied)',
+  (occupied) => {
+    const sim = finaleSim({ freeRoam: true });
+    const bag = inventory(sim.world);
+    const gear = () => generateItem(sim.rng.loot, bag, { tier: 5, level: 30 });
+    bag.items = Array.from({ length: INVENTORY_CAPACITY }, gear);
+    bag.recovery = Array.from({ length: occupied }, gear);
+    const firstId = bag.nextId;
+    run(sim, ATTACK, 1);
+    openCore(sim);
+    const log = run(sim, actions(), 300);
+    expect(bag.items.every((i) => i.id < firstId)).toBe(true);
+    expect(bag.items).toHaveLength(INVENTORY_CAPACITY);
+    expect(bag.recovery).toHaveLength(occupied || 5);
+    expect(log.filter(({ ev }) => ev.type === 'drop')).toHaveLength(occupied ? 5 : 0);
+    expect(parseSave(JSON.parse(JSON.stringify(toSave(sim))))).toBeTruthy();
+  },
+);

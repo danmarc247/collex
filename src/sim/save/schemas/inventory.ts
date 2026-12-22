@@ -22,6 +22,7 @@ function allIds(inv: InventoryState): number[] {
 
 export const InventorySchema: z.ZodType<InventoryState> = z
   .object({
+    sovereignCatalysts: z.enum(['standard', 'friction']).optional(),
     recovery: z
       .array(ItemSchema.refine((i) => i.tier >= 3))
       .max(RECOVERY_CAPACITY)

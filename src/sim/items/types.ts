@@ -106,6 +106,8 @@ export const RECOVERY_CAPACITY = 12;
 
 /** Everything the player owns. Lives in the Inventory world trait. */
 export interface InventoryState {
+  /** Set once on the first Sovereign victory. Later Friction changes never alter this reward. */
+  sovereignCatalysts?: 'standard' | 'friction';
   recovery?: Item[];
   items: Item[];
   equipped: Record<ItemSlot, Item | null>;

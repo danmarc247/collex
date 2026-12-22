@@ -30,8 +30,15 @@ import {
   stopSovereignAttacks,
 } from './finaleSovereign';
 import { FINALE_ARENA } from './finaleTuning';
-import { enterLevel, getCampaignZoneEffectiveLevel, recordFinaleBossDefeated } from './flowState';
+import {
+  enterLevel,
+  getCampaignZoneEffectiveLevel,
+  isPostFinaleFreeroam,
+  recordFinaleBossDefeated,
+  refreshStats,
+} from './flowState';
 import { emit, must, run, type SimInternal } from './internal';
+import { grantSovereignVictory } from './sovereignVictory';
 
 export type FinaleSay = 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit';
 
@@ -181,7 +188,9 @@ function stepOperatives(sim: SimInternal, rt: FinaleRuntime): number {
 function defeatSovereign(sim: SimInternal, boss: Entity): void {
   releaseBossFromCore(sim.world, boss);
   clearLiveBossState(sim.world, boss);
-  if (alive(sim, boss)) killEnemy(sim, boss, false);
+  const first = !isPostFinaleFreeroam(sim) && grantSovereignVictory(sim, must(boss.get(Position)));
+  if (alive(sim, boss)) killEnemy(sim, boss, false, first ? 'paid' : 'normal');
+  if (first) refreshStats(sim);
   recordFinaleBossDefeated(sim);
   const sector = getSectorModule('sector5');
   const progress = sector?.readFromSim?.(sim);

@@ -31,7 +31,6 @@ import {
   itemEffects,
   STAT_KEYS,
   type Stats,
-  sheet,
 } from '../items';
 import type { Level } from '../level';
 import { buildLevel } from '../level';
@@ -64,6 +63,7 @@ import {
 import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
 import { foundryZoneFor, isFoundryGround } from '../zones/foundryGround';
 import { registerLiveBoss } from './bossChoreography';
+import { equipmentSheet } from './buildSheet';
 import { beginCampaignFloor } from './campaignXp';
 import { syncChassisProfileStats } from './chassisProfiles';
 import { spawnEnemy } from './combat';
@@ -796,7 +796,7 @@ export function ensurePlayer(sim: SimInternal): void {
 export function refreshStats(sim: SimInternal): void {
   sim.statsDirty = false;
   const inv = inventory(sim.world);
-  sim.p.stats = sheet(inv.equipped);
+  sim.p.stats = equipmentSheet(inv.equipped, inv.sovereignCatalysts);
   syncChassisProfileStats(sim);
   const eq = inv.equipped;
   sim.p.cond = {

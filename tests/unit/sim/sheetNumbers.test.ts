@@ -148,3 +148,29 @@ describe('The character screen shows the exported numbers', () => {
     }
   }
 });
+
+test.each(['standard', 'friction'] as const)(
+  'Sovereign %s bonuses are included in weapon, HP and critical previews',
+  (sovereignCatalysts) => {
+    const sim = armed(7, 'rifle', {}, 30);
+    inv(sim).sovereignCatalysts = sovereignCatalysts;
+    refreshStats(sim);
+    const model = deriveModel(
+      {
+        equipped: inv(sim).equipped,
+        character: {
+          level: 30,
+          xp: 0,
+          xpNext: 100,
+          weaponClass: 'rifle',
+          hasWeapon: true,
+          sovereignCatalysts,
+        },
+      },
+      null,
+    );
+    expect(model.stats).toEqual(sim.p.stats);
+    expect(model.current.hit).toBe(weaponDamage(sim));
+    expect(model.current.critMult).toBe(sheetCritMult(sim.p.stats));
+  },
+);

@@ -1,12 +1,14 @@
 /** Currencies, the character sheet and the stations' stock, copied only when they change. */
 import type { TraitRecord } from 'koota';
-import { type Currencies, sheet } from '../../sim/items';
+import type { Currencies } from '../../sim/items';
+import { equipmentSheet } from '../../sim/systems/buildSheet';
 import type { Inventory, VendorStock } from '../../sim/traits';
 import type { HudState } from '../hud/state';
 
 export function createInventoryFeed() {
   let currencies: Currencies | null = null;
   let stock: HudState['stock'] | null = null;
+  let lastCatalysts: TraitRecord<typeof Inventory>['sovereignCatalysts'];
   let equipped: unknown = null;
   let cachedSheet: HudState['sheet'] = {};
 
@@ -22,11 +24,15 @@ export function createInventoryFeed() {
       }
       return currencies;
     },
-    /** Worked out again only when the worn items are another object. */
-    sheet(worn: TraitRecord<typeof Inventory>['equipped']): HudState['sheet'] {
-      if (worn !== equipped) {
+    /** Worked out again only when the equipment or permanent rewards change. */
+    sheet(
+      worn: TraitRecord<typeof Inventory>['equipped'],
+      catalysts?: TraitRecord<typeof Inventory>['sovereignCatalysts'],
+    ): HudState['sheet'] {
+      if (worn !== equipped || catalysts !== lastCatalysts) {
+        lastCatalysts = catalysts;
         equipped = worn;
-        cachedSheet = sheet(worn);
+        cachedSheet = equipmentSheet(worn, catalysts);
       }
       return cachedSheet;
     },

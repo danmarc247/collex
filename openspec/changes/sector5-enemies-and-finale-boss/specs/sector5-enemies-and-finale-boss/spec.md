@@ -39,10 +39,10 @@ The simulation and engine SHALL implement the multi-phase Wet Room Finale Capsto
 - **Then** the core exposes its vulnerable singularity for a final 300-step countdown window before triggering final victory sequence.
 
 ### Requirement: Tier 5 and 6 paradox rewards SHALL trigger ending transition
-The game SHALL grant Tier 5/6 Paradox reward payouts upon defeating the Pale Sovereign and execute the final ending sequence transition.
+The game SHALL grant Tier 5/6 Paradox reward payouts on the first defeat of the Pale Sovereign per character. Only the story fight SHALL start the ending transition. Subsequent defeats SHALL use ordinary boss loot.
 
 #### Scenario: Granting Tier 5/6 Paradox rewards on boss defeat
-- **Given** the Pale Sovereign defeat event,
+- **Given** the first Pale Sovereign defeat event for this character,
 - **When** simulation processes the victory reward tick,
 - **Then** player inventory receives high-tier Paradox modules and permanent stat catalysts.
 

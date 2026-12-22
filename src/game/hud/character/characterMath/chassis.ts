@@ -1,6 +1,6 @@
 /** Chassis Profile names and the character data the screen needs besides equipment. */
 
-import type { WeaponClass } from '../../../../sim/items';
+import type { InventoryState, WeaponClass } from '../../../../sim/items';
 import { xpForLevel } from '../../../../sim/systems/rating';
 
 /** Chassis Profile identifiers used across the HUD (never referred to as "class"). */
@@ -26,6 +26,7 @@ export interface CharacterInfo {
   xpNext: number;
   weaponClass: WeaponClass;
   hasWeapon: boolean;
+  sovereignCatalysts?: InventoryState['sovereignCatalysts'];
   chassisProfileId?: ChassisProfileId;
 }
 

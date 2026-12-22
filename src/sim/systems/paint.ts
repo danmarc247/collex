@@ -125,3 +125,11 @@ export function expirePaint(sim: SimInternal, tick: number) {
   }
   return checked;
 }
+
+export function killPaint(sim: SimInternal, crit: boolean): PaintId {
+  const fx = sim.p.effects;
+  if (fx.has('industrial_cyan')) return Paint.CYAN;
+  if (fx.has('monochrome_bleach')) return Paint.WHITE;
+  if (crit && fx.has('sodium_overdrive')) return Paint.AMBER;
+  return Paint.CRIMSON;
+}
