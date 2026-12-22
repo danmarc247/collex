@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test, vi } from 'vitest';
 import {
@@ -18,6 +16,7 @@ import {
   snapshotSector1BossEncounter,
   stepSector1BossEncounter,
 } from '../../../src/sim/ai/bossChoreography';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 function collectSceneGraphResources(root: THREE.Object3D): {
   meshes: THREE.Mesh[];
@@ -46,8 +45,7 @@ function collectSceneGraphResources(root: THREE.Object3D): {
 
 describe('bossTelegraphs WebGPU module constraints', () => {
   test('imports strictly from three/webgpu and uses no WebGLRenderer, ShaderMaterial, or raw GLSL', () => {
-    const srcPath = join(import.meta.dirname, '../../../src/game/view/fx/bossTelegraphs.ts');
-    const source = readFileSync(srcPath, 'utf8');
+    const source = readModuleSource('src/game/view/fx/bossTelegraphs.ts');
 
     expect(source).toMatch(/from\s+['"]three\/webgpu['"]/);
     expect(source).not.toMatch(/from\s+['"]three['"]/);
