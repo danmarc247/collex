@@ -8,7 +8,7 @@ Preserve the value of loot found in play and prevent trade loops. Keep Outpost I
 
 ## Decisions
 
-Persist optional numeric sale and scrap ceilings in src/sim/items and save schemas. A bought flag loses the price paid and the original tier. Compute limits once on acquisition or before the first improvement and never relax them. Share one valuation function between transactions and src/game/hud.
+Use the shared valuation and persistence rules from `limit-item-resale` (Collex-abmw). Test new item sources against those rules.
 
 Use src/sim/economy/outpostServices catalogs for availability, costs and descriptions. Move IV dispatch into shared handlers before wiring III and V. Validate location, standing, level, target, capacity, Friction and payment before mutation. Keep the standard calibration at IV. Test through step and real panel clicks.
 
