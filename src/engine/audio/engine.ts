@@ -15,6 +15,7 @@ import {
 } from './layers';
 import { createLfo } from './lfo';
 import { HUB_PLACES } from './placeAmbience';
+import { renderPlaceSound, travelBuffers } from './sectorAcoustics';
 import type { SoundDef, TensionCue } from './sounds';
 import {
   EVENT_SOUNDS,
@@ -29,7 +30,7 @@ import {
 } from './sounds';
 import { attenuation, clamp01, mulberry32, panFor, range } from './spatial';
 import type { BuildSamples } from './synth';
-import { fillNoise, impulseResponse, renderSound } from './synth';
+import { fillNoise, impulseResponse } from './synth';
 import { createUiCues } from './uiCues';
 
 /** The master limiter, supplied by the caller (Tone.js in the game, a native node in tests). */
@@ -305,7 +306,9 @@ export class AudioEngineCore implements AudioEngine {
 
   setScene(theme: Theme, depth: number, lights: readonly LevelLight[], place?: string): void {
     this.theme = theme;
-    this.place = theme === 'hub' ? HUB_PLACES[Math.min(depth, 4)] : place;
+    const next = theme === 'hub' ? (HUB_PLACES[Math.min(depth, 4)] ?? 'projection_sanctuary') : place;
+    if (next !== this.place) travelBuffers(this.buffers, this.prewarm);
+    this.place = next;
     this.depth = depth;
     this.lights = lights;
     this.lightTimer = Number.POSITIVE_INFINITY;
@@ -604,7 +607,7 @@ export class AudioEngineCore implements AudioEngine {
     let b = this.buffers.get(name);
     if (b) return b;
     const rate = this.deps.buildRate ?? SOUND_RATE_DEFAULT;
-    const data = renderSound(def, rate, hashName(name), this.deps.build);
+    const data = renderPlaceSound(def, rate, name, this.deps.build, this.place);
     b = this.context.createBuffer(1, data.length, rate);
     b.getChannelData(0).set(data);
     this.buffers.set(name, b);
@@ -1036,12 +1039,6 @@ function stopSafely(s: AudioScheduledSourceNode | null): void {
   } catch {
     // already disconnected
   }
-}
-
-function hashName(name: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619);
-  return h >>> 0;
 }
 
 /** Transparent below 0.8, soft knee to 1: a last guard after the limiter. */

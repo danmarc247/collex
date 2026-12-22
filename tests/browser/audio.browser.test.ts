@@ -405,3 +405,41 @@ describe('audio levels measured offline', () => {
     expect(toDb(ambMax)).toBeLessThan(toDb(hitRms) - 8);
   }, 120_000);
 });
+
+test('travel replaces warmed movement buffers once per place and preserves warnings', async () => {
+  const { ctx, engine } = await offlineEngine(1);
+  const create = vi.spyOn(ctx, 'createBuffer');
+  try {
+    engine.play('telegraph', null);
+    engine.play('step_grate', null);
+    const signatures = new Set<string>();
+    const places = [
+      'projection_sanctuary',
+      'corroded_noir',
+      'subdeck_media',
+      'cyanotype_vault',
+      ...Object.keys(PLACE_BEDS),
+    ];
+    for (const place of places) {
+      const hub = ['projection_sanctuary', ...Object.values(HUB_PLACES)].indexOf(place);
+      const enter = () =>
+        engine.setScene(hub < 0 ? 'stacks' : 'hub', Math.max(0, hub), [], hub < 0 ? place : undefined);
+      create.mockClear();
+      enter();
+      expect(engine.play('step_grate', null)).toBe(true);
+      expect(engine.play('telegraph', null)).toBe(true);
+      enter();
+      engine.play('step_grate', null);
+      expect(create, place).toHaveBeenCalledTimes(1);
+      const buffer = create.mock.results[0]?.value;
+      if (!(buffer instanceof AudioBuffer)) throw new Error(place);
+      const data = buffer.getChannelData(0);
+      signatures.add(data.filter((_, i) => i % 97 === 0).join(','));
+    }
+    expect(signatures.size).toBe(21);
+    expect(engine.errors).toBe(0);
+  } finally {
+    create.mockRestore();
+    engine.dispose();
+  }
+});
