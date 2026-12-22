@@ -235,7 +235,7 @@ Problem: later rules override earlier ones, so the order of the rules is the loo
 
 Folder `src/game/hud/hud/`, about 22 files: tokens, playing layer, buttons, dialogs, inventory, stations, decay, conversation, Collapse, nameplates, hotbar, data-matrix look, atlas inspector, menu navigation, intro loader, panel hardware, status chips, Sector atlas, compact mode, dock, small windows, utilities (stays last).
 
-Proof: the built style sheet is byte for byte the same before and after. That covers every screen, so no look sign-off is needed. `cssFontFloor.test.ts` reads `hud.css` directly and must follow the imports.
+Proof: the built style sheet is byte for byte the same before and after. That covers every screen, so no look sign-off is needed. `cssFontFloor.test.ts` follows the imports since the split of `character.css`.
 
 Collecting the rules per panel can follow file by file, each with pictures for the owner.
 
@@ -253,5 +253,7 @@ Pure moves, checked by a tool: every declaration word for word the same, every i
 | `src/sim/npc/hubProgression.ts` | 930 | 8 modules, the largest 285 |
 | `src/sim/npc/hubRoutines.ts` | 895 | 10 modules, the largest 240 |
 | `src/game/view/actors/hubNpcView.ts` | 954 | 8 modules, the largest 292 |
+
+`src/game/hud/character/character.css` (977 lines) is a list of 12 imports from `character/styles/`, cut at its headings in the old order; the built sheet is the same byte for byte. `hud.css` can go the same way (7.7), and `cssFontFloor.test.ts` follows imports already.
 
 Left out: files the game does not use (`Collex-dcke`) and files another branch has open.
