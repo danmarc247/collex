@@ -194,7 +194,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const isUiCaptured = () => hud.capturesInput() || terminal.captured;
   const input = createInput(canvas, settings.current.bindings, {
     padBindings: settings.current.padBindings,
-    capture: () => terminal.captured,
+    capture: isUiCaptured,
   });
   const sync = createHudSync(new THREE.Vector3(), {
     getHubCrew: () => ctx.hubCrew,
@@ -347,6 +347,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
 
   const loop = createLoop({
+    menuInput(now) {
+      const action = input.pollMenu(now);
+      if (action) hud.menuAction(action);
+    },
     collapsing: () => collapse.phase !== 'idle',
     sim,
     flow,

@@ -9,6 +9,9 @@ export function createStackView(el: HTMLElement, roots: Record<Root, Dialog>, ba
   let root: Root | undefined;
   let panel: ScreenId | undefined;
   return {
+    get rootElement() {
+      return root ? roots[root].el : null;
+    },
     escape: (repeat: boolean) => escapeAction(stack, repeat),
     get empty() {
       return !stack.length;

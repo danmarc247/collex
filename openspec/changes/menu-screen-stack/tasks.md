@@ -13,8 +13,8 @@
 
 ## 3. Input
 
-- [ ] 3.1 Failing unit tests for pad menu edges, repeat timing (0, 350, 460, 570, 680 ms) and the 0.5 stick threshold, with a fake clock
-- [ ] 3.2 `src/engine/input.ts` menu edges and `src/game/hud/menu/menuInput.ts`; menu input is swallowed while a screen is open
+- [x] 3.1 Failing unit tests for pad menu edges, repeat timing (0, 350, 460, 570, 680 ms) and the 0.5 stick threshold, with a fake clock
+- [x] 3.2 `src/engine/input.ts` menu edges and `src/game/hud/menu/menuInput.ts`; menu input is swallowed while a screen is open
 
 ## 4. Motion and look
 

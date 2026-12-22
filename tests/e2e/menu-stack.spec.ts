@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { bootTestMode } from './gameBoot';
+import { idb, oldSave } from './savedCharacter';
 
 test('keyboard navigation dismisses one screen and releases pointer input to the game', async ({ page }) => {
   const errors = await bootTestMode(page, '/?test=1&forceWebGL=1&scene=hub&seed=7');
@@ -40,4 +41,47 @@ test('keyboard navigation dismisses one screen and releases pointer input to the
     'CANVAS',
   );
   expect(errors).toEqual([]);
+});
+
+test('the real-time loop polls a standard controller while gameplay is paused', async ({ page }) => {
+  test.setTimeout(150000);
+  await page.goto('/?forceWebGL=1');
+  await idb(page, 'collex.save.v1', oldSave());
+  await page.reload();
+  const start = page.getByTestId('title-start');
+  await expect(start).toHaveAttribute('data-launch-mode', 'continue', { timeout: 60000 });
+  await start.click();
+  await expect(page.getByTestId('dock-level')).toBeVisible({ timeout: 60000 });
+  await expect(page.getByTestId('zone-preload-overlay')).toBeHidden({ timeout: 60000 });
+  await page.keyboard.press('Escape');
+  const resume = page.getByTestId('pause-resume');
+  await expect(resume).toBeFocused({ timeout: 15000 });
+  const press = (index: number) =>
+    page.evaluate(async (button) => {
+      const pad = {
+        mapping: 'standard',
+        connected: true,
+        axes: [0, 0],
+        buttons: Array.from({ length: 16 }, (_, i) => ({
+          pressed: i === button,
+          value: i === button ? 1 : 0,
+        })),
+      };
+      Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
+      await new Promise(requestAnimationFrame);
+      for (const b of pad.buttons) {
+        b.pressed = false;
+        b.value = 0;
+      }
+      await new Promise(requestAnimationFrame);
+    }, index);
+  const settings = page.getByTestId('pause-settings');
+  await press(13);
+  await expect(settings).toBeFocused();
+  await press(0);
+  await expect(page.getByTestId('options-tab-display')).toBeFocused();
+  await press(1);
+  await expect(settings).toBeFocused();
+  await press(1);
+  await expect(page.getByTestId('pause-screen')).toBeHidden();
 });

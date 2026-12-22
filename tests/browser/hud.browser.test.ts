@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
+import { createInput, DEFAULT_BINDINGS } from '../../src/engine/input';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import type { Command } from '../../src/sim/actions';
@@ -489,4 +490,80 @@ describe('menu stack', () => {
       expect(calls.flows).toEqual([]);
     }
   });
+});
+
+test('the menu owns stick, D-pad, A, B and rebound Enter until release', () => {
+  let held = -1,
+    y = 0;
+  const source = vi.spyOn(navigator, 'getGamepads').mockImplementation(() => [
+    {
+      mapping: 'standard',
+      connected: true,
+      axes: [0, y],
+      buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === held, value: i === held ? 1 : 0 })),
+    } as unknown as Gamepad,
+  ]);
+  const input = createInput(
+    document.createElement('canvas'),
+    { ...DEFAULT_BINDINGS, interact: ['Enter'] },
+    { capture: () => hud.capturesInput() },
+  );
+  const poll = (button: number, time: number) => {
+    held = button;
+    const action = input.pollMenu(time);
+    if (action) hud.menuAction(action);
+  };
+  const focused = () => document.activeElement?.getAttribute('data-testid');
+  try {
+    setup({ flow: 'paused' });
+    expect(focused()).toBe('pause-resume');
+    y = 0.4;
+    poll(-1, 0);
+    expect(focused()).toBe('pause-resume');
+    y = 0;
+    const moves = [];
+    for (let ms = 0; ms <= 700; ms++) {
+      const before = focused();
+      poll(13, ms);
+      if (focused() !== before) moves.push([ms, focused()]);
+    }
+    expect(moves).toEqual([
+      [0, 'pause-settings'],
+      [350, 'pause-greenroom'],
+      [460, 'pause-resume'],
+      [570, 'pause-settings'],
+      [680, 'pause-greenroom'],
+    ]);
+    y = -0.6;
+    poll(-1, 701);
+    expect(focused()).toBe('pause-settings');
+    y = 0;
+    poll(0, 702);
+    expect(focused()).toBe('options-tab-display');
+    poll(1, 703);
+    expect(focused()).toBe('pause-settings');
+    poll(1, 704);
+    expect(calls.flows).toEqual([]);
+    poll(12, 705);
+    expect(focused()).toBe('pause-resume');
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true }),
+    );
+    expect(input.pressed('interact')).toBe(false);
+    poll(0, 706);
+    expect(calls.flows).toEqual(['resume']);
+    setup({ flow: 'playing' });
+    input.pollGamepad();
+    expect(input.pad.attack).toBe(false);
+    expect(input.pad.interactPressed).toBe(false);
+    expect(input.held('interact')).toBe(false);
+    held = -1;
+    input.pollGamepad();
+    held = 0;
+    input.pollGamepad();
+    expect(input.pad.attack).toBe(true);
+  } finally {
+    source.mockRestore();
+    input.dispose();
+  }
 });

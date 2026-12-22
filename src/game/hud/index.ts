@@ -42,6 +42,7 @@ import { createHints } from './hints';
 import { createHubBountyPanel, type HubBountyPanelCallbacks } from './hubBountyPanel';
 import { createHubNameplates } from './hubLabels';
 import { createInventory } from './inventory';
+import { menuInput } from './menu/menuInput';
 import { createStackView } from './menu/stackView';
 import { createDead, createPause, createTitle } from './menus';
 import { createMinimap } from './minimap';
@@ -189,6 +190,7 @@ export interface Hud {
   dispose(): void;
   /** True while a menu, panel or text field owns keyboard and mouse. */
   capturesInput(): boolean;
+  menuAction(action: Parameters<typeof menuInput>[1]): void;
   registerWidget(widget: HudSlotWidget<HudState>): () => void;
   listWidgets(): readonly HudSlotWidgetDescriptor[];
   registerOptionsTab(tab: OptionsTabDefinition): () => void;
@@ -462,10 +464,7 @@ export function createHud(
     rerender();
   });
   const controlsHelp = createControlsHelp();
-  const openSettingsFromPause = () => {
-    setSettings(true);
-    rerender();
-  };
+  const openSettingsFromPause = () => setSettings(true);
   const pause = createPause(ui, intents, openSettingsFromPause, controlsHelp.el);
   const dead = createDead(ui, intents);
   const debugAtlas = createDebugAtlas(intents, createDebugStore);
@@ -629,11 +628,7 @@ export function createHud(
   });
 
   function setInventory(open: boolean): void {
-    overlay.send({
-      type: 'TOGGLE_INVENTORY',
-      open,
-      returnFocusEl: open ? activeTriggerEl() : undefined,
-    });
+    overlay.send({ type: 'TOGGLE_INVENTORY', open, returnFocusEl: open ? activeTriggerEl() : undefined });
   }
   function setSkillLoadout(open: boolean): void {
     overlay.send({
@@ -945,13 +940,18 @@ export function createHud(
       return;
     }
     if (e.key !== 'Escape' || e.defaultPrevented) return;
-    const action = menus.escape(e.repeat);
-    if (action === 'pop') dismissActiveOverlay('escape');
-    else if (action !== 'ignore') intents.flow(action);
-    else if (!e.repeat) return;
+    if (!goBack(e.repeat)) return;
     e.preventDefault();
     e.stopPropagation();
   };
+
+  function goBack(repeat = false) {
+    const action = menus.escape(repeat);
+    if (action === 'pop') dismissActiveOverlay('escape');
+    else if (action !== 'ignore') intents.flow(action);
+    else return repeat;
+    return true;
+  }
 
   const unsubscribe = store.subscribe(render);
   render(store.getState());
@@ -989,6 +989,10 @@ export function createHud(
       debugAtlas.dispose();
       for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
       el.remove();
+    },
+    menuAction(action) {
+      if (!settings.isCapturingKeybind())
+        menuInput(activeOverlayElement(overlay.state) ?? menus.rootElement, action, goBack);
     },
     capturesInput() {
       const s = store.getState();

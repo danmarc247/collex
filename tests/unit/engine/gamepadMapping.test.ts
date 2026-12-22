@@ -110,3 +110,50 @@ test('remapped buttons keep skill chords and pause independent', () => {
     interactPressed: false,
   });
 });
+
+describe('menu pad', () => {
+  test('D-pad down repeats at 350 ms then every 110 ms and releases immediately', () => {
+    held = [13];
+    const moves = [];
+    for (let ms = 0; ms <= 700; ms++) if (input.pollMenu(ms) === 'next') moves.push(ms);
+    expect(moves).toEqual([0, 350, 460, 570, 680]);
+    held = [];
+    expect(input.pollMenu(790)).toBeNull();
+    held = [12];
+    expect(input.pollMenu(791)).toBe('previous');
+  });
+  test('raw stick crosses 0.5 in either direction and disconnect resets repeats', () => {
+    for (const y of [0.4, 0.5, -0.5]) {
+      axes[1] = y;
+      expect(input.pollMenu(0)).toBeNull();
+    }
+    axes[1] = 0.51;
+    expect(input.pollMenu(1)).toBe('next');
+    axes[1] = -0.51;
+    expect(input.pollMenu(2)).toBe('previous');
+    connected = false;
+    expect(input.pollMenu(3)).toBeNull();
+    connected = true;
+    expect(input.pollMenu(4)).toBe('previous');
+  });
+  test('activation and back are edges, and their held buttons cannot reach gameplay', () => {
+    for (const [button, action] of [
+      [0, 'activate'],
+      [1, 'back'],
+    ] as const) {
+      held = [button];
+      expect(input.pollMenu(1)).toBe(action);
+      expect(input.pollMenu(2)).toBeNull();
+      input.pollGamepad();
+      expect(input.pad.attack).toBe(false);
+      expect(input.pad.interactPressed).toBe(false);
+      expect(input.pad.dodgePressed).toBe(false);
+      held = [];
+      input.pollGamepad();
+    }
+    held = [0];
+    input.pollGamepad();
+    expect(input.pad.attack).toBe(true);
+    expect(input.pollMenu(10)).toBeNull();
+  });
+});

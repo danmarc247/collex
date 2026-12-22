@@ -27,6 +27,7 @@ export interface GameLoop {
 export function createLoop(deps: {
   sim: Sim;
   collapsing?(): boolean;
+  menuInput?(now: number): void;
   flow: Flow;
   input: InputState;
   hud: Pick<Hud, 'capturesInput' | 'toggleInventory'>;
@@ -116,6 +117,7 @@ export function createLoop(deps: {
     fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
     if (input.gesture && audio && !audio.unlocked && flow.state !== 'title') void audio.unlock();
 
+    if (!deps.collapsing?.() && hud.capturesInput()) deps.menuInput?.(now);
     const playing = flow.state === 'playing' && !levels.rebuilding;
     if (playing) {
       readDevices(dt);

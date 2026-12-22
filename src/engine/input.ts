@@ -8,7 +8,8 @@ import {
   type PadBindings,
   parsePadBindings,
 } from './bindings';
-import { captureControl, padMask } from './controlCapture';
+import { captureControl, connectedPad, padMask } from './controlCapture';
+import { createMenuPad, type MenuAction } from './menuPad';
 import { createViewportCache } from './viewportCache';
 
 export {
@@ -64,6 +65,7 @@ export interface InputState {
   };
   /** Polls the standard browser Gamepad API once per frame. */
   pollGamepad(): void;
+  pollMenu(now: number): MenuAction | null;
   /** Maps keyboard skill1..4 and gamepad shoulder-face chords into Actions, respecting capture. */
   readSkillActions(actions: SkillActionFlags, captured?: boolean): void;
   /** Wheel steps since the last endFrame() (positive zooms out). */
@@ -123,6 +125,7 @@ export function createInput(
   const viewportCache = createViewportCache(target);
   let cancelCapture: (() => void) | undefined;
   let suppressedPad = 0;
+  const menuPad = createMenuPad();
   const state: InputState = {
     capture(pad, done) {
       cancelCapture?.();
@@ -163,7 +166,18 @@ export function createInput(
       pausePressed: false,
       camTurn: 0,
     },
+    pollMenu(now) {
+      const gp = connectedPad();
+      const held = gp ? padMask(gp) : 0;
+      const edges = held & ~prevPad;
+      prevPad = held;
+      // A held confirm must not attack when its click closes the menu.
+      suppressedPad = held;
+      if (cancelCapture || gp?.mapping !== 'standard') return menuPad(now, 0, 0, []);
+      return menuPad(now, held, edges, gp.axes);
+    },
     pollGamepad() {
+      menuPad(0, 0, 0, []);
       const p = state.pad;
       p.dodgePressed = false;
       p.interactPressed = false;
@@ -309,6 +323,7 @@ export function createInput(
     'keydown',
     (e) => {
       if (cancelCapture || editable(e)) return;
+      if ((e.key === 'Enter' || e.code === 'NumpadEnter') && options?.capture?.()) return;
       // Firefox opens quick find on / and ', which then takes every key until it is closed.
       if ((e.key === '/' || e.key === "'") && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
       if (byCode.has(e.code) && (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow'))) {
