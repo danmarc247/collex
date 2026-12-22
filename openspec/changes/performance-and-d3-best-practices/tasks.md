@@ -15,5 +15,5 @@
 ## 3. Benchmarks, Scenario Tests & Verification
 - [ ] 3.1 Add `tests/unit/hud/d3Hygiene.test.ts` and `tests/bench/perf.bench.ts` covering narrow `d3Adapter` imports, keyed `.join()` node-identity preservation, signature memoization, `Ticker` pause on close/tab-switch/visibility-hidden, Canvas2D sparkline zero-SVG-alloc, `createAdaptiveResolution` bounds, and `HudSync`/D3 bench budgets.
 - [ ] 3.2 Add `tests/browser/perfHygiene.browser.test.ts` verifying zero `getBoundingClientRect` calls during pointer-move/frame ticks, `ResizeObserver` cache updates, `<= 300` draw calls with 30 spawned enemies, zero per-frame allocations in `Labels`/`ActorsView`, pooled `quarks.ts` bursts, constant `PointLight` count, and stable `RenderPipeline` compilation across adaptive resize.
-- [ ] 3.3 Update `tests/e2e/boot.spec.ts` (or add `tests/e2e/perf.spec.ts`) to enforce `drawCalls <= 300` across core scenes and `window.__game.bench(60)` frame-time budget gates (`<= 16.6 ms` p95) on `?forceWebGL=1`.
+- [x] 3.3 Update `tests/e2e/boot.spec.ts` (or add `tests/e2e/perf.spec.ts`) to enforce `drawCalls <= 300` across core scenes and `window.__game.bench(60)` frame-time budget gates (`<= 16.6 ms` p95) on `?forceWebGL=1`.
 - [ ] 3.4 Run `npm run verify` and `npm run bench`, attach a verification screenshot of an active combat frame and character sheet, and reconcile `verification.md`.

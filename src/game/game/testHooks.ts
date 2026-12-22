@@ -120,10 +120,8 @@ export function createTestHooks(deps: {
       runBench({
         frames,
         nextFrame,
-        work() {
-          steps.run(nextActions());
-          present(1, STEP);
-        },
+        step: () => steps.run(nextActions()),
+        present: () => present(1, STEP),
         scene,
         renderer,
         pipeline,

@@ -4,6 +4,7 @@
  * HUD to check that the waypoint sends no intent.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { createInput } from '../../src/engine/input';
 import { createHud, createHudStore, initialHudState } from '../../src/game/hud';
 import { createMinimap, type MinimapPart } from '../../src/game/hud/minimap';
 import type { MinimapFeed } from '../../src/game/hud/minimap/data';
@@ -331,4 +332,43 @@ describe('look and budget', () => {
     expect(mm.stats().overlayMap.count).toBe(before);
     expect(mm.stats().overlayLive.count).toBeGreaterThan(0);
   });
+});
+
+test('Canvas resize updates cached pointer and viewport bounds', async () => {
+  await drawn(state());
+  mm.setExpanded(true);
+  const c = mm.overlay.canvas;
+  const input = createInput(c);
+  try {
+    for (const size of [320, 200]) {
+      c.style.setProperty('width', `${size}px`, 'important');
+      c.style.setProperty('height', `${size}px`, 'important');
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      const rect = c.getBoundingClientRect();
+      expect(rect.width).toBeCloseTo(size);
+      const start = mm.overlay.view();
+      for (const [type, x] of [
+        ['pointerdown', 0.5],
+        ['pointermove', 0.75],
+        ['pointerup', 0.75],
+      ] as const) {
+        c.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            button: 0,
+            pointerId: 1,
+            clientX: rect.left + x * size,
+            clientY: rect.top + 0.25 * size,
+          }),
+        );
+      }
+      expect(input.pointer.inside).toBe(true);
+      expect(input.pointer.x).toBeCloseTo(0.5);
+      expect(input.pointer.y).toBeCloseTo(0.5);
+      expect((start.cx - mm.overlay.view().cx) * start.ppm).toBeCloseTo(start.size / 4, 3);
+    }
+  } finally {
+    input.dispose();
+  }
 });

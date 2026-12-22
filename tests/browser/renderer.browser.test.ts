@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { applyLook, createPipeline, LOOK } from '../../src/engine/look';
+import { runBench } from '../../src/game/game/bench';
 
 test('renderer boots on the WebGL 2 fallback and draws through the pipeline', async () => {
   const canvas = document.createElement('canvas');
@@ -111,4 +112,36 @@ test('hit effects switch on and off without building a material again (Collex-gb
   expect(built).toEqual([]);
   expect(compiled).toBe(0);
   renderer.dispose();
+});
+
+test('benchmark excludes a skipped presentation even when the previous frame drew', async () => {
+  const renderer = new THREE.WebGPURenderer({ canvas: document.createElement('canvas'), forceWebGL: true });
+  await renderer.init();
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 50);
+  camera.position.z = 3;
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicNodeMaterial());
+  scene.add(mesh);
+  let step = 0;
+  try {
+    const result = await runBench({
+      frames: 3,
+      nextFrame: () => new Promise(requestAnimationFrame),
+      step: () => {
+        step++;
+      },
+      present: () => {
+        if (step !== 2) renderer.render(scene, camera);
+      },
+      scene,
+      renderer,
+      pipeline: { samples: 0 },
+    });
+    expect(step).toBe(3);
+    expect(result.renderedFrames).toBe(2);
+  } finally {
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+    renderer.dispose();
+  }
 });
