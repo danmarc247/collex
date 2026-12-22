@@ -386,6 +386,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (!testMode) void storeSettings(settings);
     },
     uiSound: (name) => audio?.ui(name),
+    postponeStory: () => hubRouter.postponeTalk(),
     chooseStory: (index) => {
       modules.narrator?.choose?.(index);
       const deltas = (
