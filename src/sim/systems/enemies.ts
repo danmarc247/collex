@@ -825,7 +825,7 @@ function hitPlayerFromEnemy(
   if (!live || live.affixes.length === 0) return;
   for (const id of live.affixes) {
     const ailment = ENEMY_AFFIX_POOL[id].ailment;
-    if (ailment) applyAilmentBuildup(sim, ailment, 25, id);
+    if (ailment) applyAilmentBuildup(sim, ailment, 25, id, source);
   }
 }
 
@@ -890,7 +890,7 @@ function strikeStep(
       if (mech.kind === 'thermal_crucible' && heat >= mech.heatDischargeThreshold) {
         heatMap.set(e, 0);
         if (player && Math.hypot(player.x - pos.x, player.z - pos.z) <= 4.5 + player.r) {
-          applyAilmentBuildup(sim, 'burn', mech.hitBurnBuildup, 'foundry_smelter');
+          applyAilmentBuildup(sim, 'burn', mech.hitBurnBuildup, 'foundry_smelter', e);
         }
       }
       emit(sim, {
@@ -971,7 +971,7 @@ function strikeStep(
         });
         emit(sim, { type: 'static', x: pos.x, z: pos.z, radius: chainRadius });
         if (player && Math.hypot(player.x - pos.x, player.z - pos.z) <= chainRadius + player.r) {
-          applyAilmentBuildup(sim, 'shock', shockAmt, 'sodium_arc_drone');
+          applyAilmentBuildup(sim, 'shock', shockAmt, 'sodium_arc_drone', e);
         }
       }
       emit(sim, {
@@ -1184,7 +1184,7 @@ export function enemyStep(sim: SimInternal): void {
         const opts = { warnSteps: windupTicks };
         if (hurtPlayer(sim, fx.damage, originX, originZ, fx.knockbackMeters, bossEnt, opts)) {
           if (fx.ailment) {
-            applyAilmentBuildup(sim, fx.ailment, 22, fx.capstonePattern);
+            applyAilmentBuildup(sim, fx.ailment, 22, fx.capstonePattern, bossEnt ?? undefined);
           }
         }
       }
@@ -1373,7 +1373,7 @@ export function enemyStep(sim: SimInternal): void {
           if (pDist <= ACT2_ENEMY_ROSTER.foundry_smelter.attackRange) {
             worldHeatMap.set(e, Math.min(mech.heatCapacity, prevHeat + mech.heatPerStepInRange));
             if (pDist <= SMELTER_AURA_RADIUS) {
-              applyAilmentBuildup(sim, 'burn', 0.45, 'foundry_smelter_aura');
+              applyAilmentBuildup(sim, 'burn', 0.45, 'foundry_smelter_aura', e);
             }
           } else {
             worldHeatMap.set(e, Math.max(0, prevHeat - mech.heatDecayPerStep));
@@ -1416,7 +1416,7 @@ export function enemyStep(sim: SimInternal): void {
           if (live.act2Affixes.includes('thermal_crucible') && player) {
             const def = ACT2_AFFIX_DEFS.thermal_crucible;
             if (def.ailment && Math.hypot(player.x - pos.x, player.z - pos.z) <= def.ailment.proximityRange) {
-              applyAilmentBuildup(sim, 'burn', def.ailment.proximityBuildupPerStep, 'thermal_crucible');
+              applyAilmentBuildup(sim, 'burn', def.ailment.proximityBuildupPerStep, 'thermal_crucible', e);
               if ((tick + ((e as number) & 15)) % 30 === 0) {
                 emit(sim, {
                   type: 'affix',
@@ -1431,7 +1431,7 @@ export function enemyStep(sim: SimInternal): void {
           if (live.act2Affixes.includes('volatile') && player) {
             const def = ACT2_AFFIX_DEFS.volatile;
             if (def.ailment && Math.hypot(player.x - pos.x, player.z - pos.z) <= def.ailment.proximityRange) {
-              applyAilmentBuildup(sim, 'burn', def.ailment.proximityBuildupPerStep, 'volatile');
+              applyAilmentBuildup(sim, 'burn', def.ailment.proximityBuildupPerStep, 'volatile', e);
             }
           }
           if (

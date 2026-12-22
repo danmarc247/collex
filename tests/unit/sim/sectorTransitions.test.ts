@@ -19,39 +19,19 @@ import { campaignEnemyLevel, zoneXpBudget } from '../../../src/sim/systems/campa
 import { hurtPlayer, killEnemy } from '../../../src/sim/systems/combat';
 import { finaleGateMissing } from '../../../src/sim/systems/finale';
 import {
-  deploySector3Zone,
+  getLateFloorDescent,
   getSector1FloorDescent,
   getSector2FloorDescent,
   getSector3FloorDescent,
 } from '../../../src/sim/systems/flow';
 import { xpForLevel } from '../../../src/sim/systems/rating';
-import type { Sector3ZoneId } from '../../../src/sim/systems/sector3Progress';
 import { Enemy, Health, Position } from '../../../src/sim/traits';
 import { readGalleryRuntime } from '../../../src/sim/zones/galleryRuntime';
 import { FINALE_ZONE, ROUTE, type RouteStop, type RouteZone, saveAt } from '../fixtures/campaignRoute';
 import { actions, inv, invulnerable, makeSim, must, placePlayer, run, runState } from './helpers';
 
 /** Checks that fail today: the bead that will make them pass, the check, the outposts by hub depth. */
-const OPEN: readonly (readonly [bead: string, check: string, depths: readonly number[]])[] = [
-  ['Collex-1s5i.7', 'a game closed on floor 2 starts that floor again', [0, 1, 2]],
-  ['Collex-2thy', 'the gate starts the Zone that the player chose', [2]],
-  ['Collex-x2f6', 'opens with the sign-off', [2]],
-  ['Collex-x2f6', 'the sign-off survives a restart', [2]],
-  ['Collex-x2f6', 'state survives the way to the next outpost', [2]],
-  ['Collex-dfz0', 'plays from the gate through every floor', [3, 4]],
-  ['Collex-dfz0', 'the gate starts the Zone that the player chose', [3, 4]],
-  ['Collex-dfz0', 'later Zones are locked', [3, 4]],
-  ['Collex-dfz0', 'a Zone starts only from the gate of its own outpost', [3, 4]],
-  ['Collex-dfz0', 'level, XP, gear, Scrip and outpost survive a Zone', [3, 4]],
-  ['Collex-dfz0', 'a game closed on floor 2 starts that floor again', [3, 4]],
-  ['Collex-dfz0', 'dying and replaying a Zone', [3, 4]],
-  ['Collex-dfz0', 'the same seed and inputs give the same snapshot', [3, 4]],
-  ['Collex-dfz0', 'opens with the sign-off', [3]],
-  ['Collex-dfz0', 'the sign-off survives a restart', [3]],
-  ['Collex-dfz0', 'state survives the way to the next outpost', [3]],
-  ['Collex-dfz0', 'the gate opens when every condition is met', [4]],
-  ['Collex-dfz0', 'free roam', [4]],
-];
+const OPEN: readonly (readonly [bead: string, check: string, depths: readonly number[]])[] = [];
 
 /** A test that is expected to fail while its bead is open. */
 function check(name: string, stop: RouteStop, body: () => void, timeout = 60_000): void {
@@ -82,7 +62,10 @@ const travelNext = (sim: SimInternal, stop: RouteStop) =>
   send(sim, { type: 'travel_hub', hubId: stop.next } as unknown as Command);
 
 const descentOf = (sim: SimInternal) =>
-  getSector1FloorDescent(sim) ?? getSector2FloorDescent(sim) ?? getSector3FloorDescent(sim);
+  getSector1FloorDescent(sim) ??
+  getSector2FloorDescent(sim) ??
+  getSector3FloorDescent(sim) ??
+  getLateFloorDescent(sim);
 
 function toGate(sim: SimInternal): void {
   const gate = must(sim.level.stations.find((s) => s.kind === 'gate'));
@@ -93,9 +76,7 @@ function toGate(sim: SimInternal): void {
 /** Starts a Zone from its outpost and proves that it is the chosen one. */
 function deploy(sim: SimInternal, stop: RouteStop, zone: RouteZone): void {
   toGate(sim);
-  // Sector III has no command yet (Collex-2thy); its Zones are covered below the gate until then.
-  if (stop.depth === 2) deploySector3Zone(sim, zone.id as Sector3ZoneId);
-  else send(sim, deployCommand(stop, zone.id));
+  send(sim, deployCommand(stop, zone.id));
   expect(descentOf(sim)?.zoneId).toBe(zone.id);
 }
 
@@ -181,7 +162,8 @@ function playZone(sim: SimInternal, stop: RouteStop, zone: RouteZone): void {
 }
 
 function die(sim: SimInternal): void {
-  for (let i = 0; i < 5 && runState(sim).flow !== 'dead'; i++) {
+  // a passive may survive the first hit, and the grace period after it lasts 18 steps
+  for (let i = 0; i < 40 && runState(sim).flow !== 'dead'; i++) {
     invulnerable(sim, 0);
     hurtPlayer(sim, 1e9, 0, 0, 0, null);
     step(sim, actions());

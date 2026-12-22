@@ -4,6 +4,7 @@ import { type EffectId, type InventoryState, STAT_KEYS, type Stats } from '../it
 import type { Rng } from '../rng';
 import type { Sim } from '../sim';
 import { Inventory, Run } from '../traits';
+import type { DamageSource } from './damageCause';
 
 export interface PlayerScratch {
   /** Direction of the running attack, fixed when it starts. */
@@ -96,6 +97,8 @@ export interface ProjectileExtra {
   source: number;
   /** Level of the enemy that fired it. */
   level?: number;
+  /** The enemy that fired it, described in its first step: it may be dead when it hits. */
+  by?: DamageSource;
 }
 
 export interface PendingHit {

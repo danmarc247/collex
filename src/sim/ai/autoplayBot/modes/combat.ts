@@ -1,0 +1,119 @@
+/** COMBAT: fights a nearby or awake enemy and walks to a distant one. */
+
+import { cellAt } from '../../../nav';
+import { COMBAT_ENGAGE_RADIUS, DODGE_THREAT_RADIUS } from '../limits.data';
+import { findIncomingProjectileThreat } from '../search';
+import { steerAlongPath } from '../steering';
+import type { BotView } from '../view';
+
+/** Dodges, attacks or closes in on a nearby or awake enemy. True when there is one. */
+export function fightNearbyEnemy(view: BotView): boolean {
+  const { sim, botState, actions, px, pz, nearestEnemy, isRanged, attackRange, canAttackNow, canDodge } =
+    view;
+  const { floorHazards, hazardCells } = view;
+  if (nearestEnemy && (nearestEnemy.dist <= COMBAT_ENGAGE_RADIUS || nearestEnemy.awake)) {
+    botState.mode = 'COMBAT';
+    const enemyCell = cellAt(sim.nav, nearestEnemy.x, nearestEnemy.z);
+    botState.target = {
+      x: nearestEnemy.x,
+      z: nearestEnemy.z,
+      label: `HOSTILE#${nearestEnemy.entityId}`,
+      cell: enemyCell,
+    };
+    actions.aimX = nearestEnemy.x;
+    actions.aimZ = nearestEnemy.z;
+
+    // Reactive dodge against enemy strikes or incoming projectiles.
+    const projThreat = findIncomingProjectileThreat(sim, px, pz);
+    if (
+      canDodge &&
+      (projThreat || (nearestEnemy.windupOrStrike && nearestEnemy.dist <= DODGE_THREAT_RADIUS))
+    ) {
+      const tx = projThreat ? projThreat.x : nearestEnemy.x;
+      const tz = projThreat ? projThreat.z : nearestEnemy.z;
+      const dx = px - tx;
+      const dz = pz - tz;
+      const len = Math.hypot(dx, dz) || 1;
+      // Sidestep perpendicular + slightly back to evade linear attacks.
+      actions.moveX = (-dz / len) * 0.75 + (dx / len) * 0.66;
+      actions.moveZ = (dx / len) * 0.75 + (dz / len) * 0.66;
+      actions.dodge = true;
+      return true;
+    }
+
+    if (canAttackNow) {
+      actions.attack = true;
+      actions.skill1 = true;
+      actions.skill2 = true;
+      if (isRanged && nearestEnemy.dist < 3.6) {
+        const dx = px - nearestEnemy.x;
+        const dz = pz - nearestEnemy.z;
+        const len = Math.hypot(dx, dz) || 1;
+        actions.moveX = dx / len;
+        actions.moveZ = dz / len;
+      } else if (!isRanged && nearestEnemy.dist > attackRange * 0.72) {
+        const dx = nearestEnemy.x - px;
+        const dz = nearestEnemy.z - pz;
+        const len = Math.hypot(dx, dz) || 1;
+        actions.moveX = dx / len;
+        actions.moveZ = dz / len;
+      }
+      return true;
+    }
+
+    const steer = steerAlongPath(
+      sim,
+      px,
+      pz,
+      nearestEnemy.x,
+      nearestEnemy.z,
+      botState,
+      enemyCell,
+      floorHazards,
+      hazardCells,
+    );
+    actions.moveX = steer.moveX;
+    actions.moveZ = steer.moveZ;
+    // Prologue dash beat while advancing toward hostiles.
+    if (sim.prologue && !sim.prologue.prologueCompleted && sim.prologue.step === 'dash' && canDodge) {
+      actions.dodge = true;
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Walks to any remaining distant enemy in the zone. True when there is one. */
+export function seekDistantEnemy(view: BotView): boolean {
+  const { sim, botState, actions, px, pz, nearestEnemy, canDodge, floorHazards, hazardCells } = view;
+  if (nearestEnemy) {
+    botState.mode = 'COMBAT';
+    const enemyCell = cellAt(sim.nav, nearestEnemy.x, nearestEnemy.z);
+    botState.target = {
+      x: nearestEnemy.x,
+      z: nearestEnemy.z,
+      label: `SEEK_HOSTILE#${nearestEnemy.entityId}`,
+      cell: enemyCell,
+    };
+    const steer = steerAlongPath(
+      sim,
+      px,
+      pz,
+      nearestEnemy.x,
+      nearestEnemy.z,
+      botState,
+      enemyCell,
+      floorHazards,
+      hazardCells,
+    );
+    actions.moveX = steer.moveX;
+    actions.moveZ = steer.moveZ;
+    actions.aimX = nearestEnemy.x;
+    actions.aimZ = nearestEnemy.z;
+    if (sim.prologue && !sim.prologue.prologueCompleted && sim.prologue.step === 'dash' && canDodge) {
+      actions.dodge = true;
+    }
+    return true;
+  }
+  return false;
+}

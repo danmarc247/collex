@@ -10,6 +10,7 @@
  */
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
 import { SECTORS, type SectorIndex, type TilesetId } from '../level/tilesets';
 
@@ -240,9 +241,19 @@ export function loadBossModelForTileset(tilesetId: TilesetId): Promise<BossModel
   return loadBossModel(bossSpecForTileset(tilesetId));
 }
 
-/** Clones a cached boss template, sharing underlying BufferGeometries and materials. */
+/**
+ * Clones a cached boss template, sharing geometries and materials. The copy gets its own skeleton:
+ * with `Object3D.clone` it would keep the template's bones and be drawn at the world origin. Taking
+ * the copy out of the scene frees its bone textures; three.js makes new ones if it comes back.
+ */
 export function cloneBossModel(template: BossModelTemplate): THREE.Group {
-  return template.root.clone(true);
+  const copy = SkeletonUtils.clone(template.root) as THREE.Group;
+  copy.addEventListener('removed', () => {
+    copy.traverse((o) => {
+      if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
+    });
+  });
+  return copy;
 }
 
 /** Disposes all cached boss GLB templates and clears the loader cache. */

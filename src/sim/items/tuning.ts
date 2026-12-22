@@ -65,8 +65,6 @@ export const GEM_VALUE_FACTOR = 0.7;
 /** Alloy & Bolts from scrapping outdated gear, per tier. */
 export const TIER_SCRAP: Record<Tier, number> = { 1: 2, 2: 4, 3: 8, 4: 15, 5: 28, 6: 50 };
 export const SCRAP_PER_LEVEL = 0.75;
-/** Tier 1 weight floor as a share of its level 1 weight. */
-export const TIER1_LEVEL_FLOOR = 0.3;
 /** Redaction drop stacks: 1 plus 1 per this much Friction. */
 export const REDACTION_PER_STEP = 1;
 
@@ -98,11 +96,6 @@ export const EXOTIC_WEIGHT = 0.5;
 
 /* ---------- tier rolls ---------- */
 
-export const TIER_BASE_WEIGHT: Record<Tier, number> = { 1: 58, 2: 28, 3: 10.5, 4: 2.8, 5: 0.65, 6: 0 };
-export const TIER_ELITE_MULT: Record<Tier, number> = { 1: 0.4, 2: 1, 3: 2, 4: 3, 5: 4, 6: 2 };
-export const TIER_BOSS_MULT: Record<Tier, number> = { 1: 0, 2: 0.5, 3: 3, 4: 8, 5: 10, 6: 3 };
-/** Tier 1 weight loses this fraction per level, down to a floor of 30 %. */
-export const TIER1_LEVEL_DECAY = 0.02;
 /** Extremely rare Tier 6 (Artifact) weight per point of Entropy. Zero Entropy means zero weight. */
 export const TIER6_PER_FRICTION = 0.015;
 

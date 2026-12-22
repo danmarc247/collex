@@ -5,6 +5,7 @@
  * Hub keyboard shortcuts (`V/C/B/T/P`), and Dr. Maren Solis's Calibration Bench respec modal
  * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
  */
+
 import { type Command, noActions } from '../../sim/actions';
 import type { Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorOps } from '../../sim/content/registry';
@@ -17,6 +18,8 @@ import {
   type HubStationActivity,
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
+import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
+import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
@@ -29,13 +32,7 @@ import {
   getChassisRespecCost,
   normalizeCharacterLevel,
 } from '../../sim/systems/chassisProfiles';
-import {
-  authorizeSector1KrollTransit,
-  completeSector1PreExitBriefing,
-  completeSector2PreExitBriefing,
-  getSector1Progress,
-  signSector1TelemetrySeal,
-} from '../../sim/systems/flow';
+import { getSector1Progress } from '../../sim/systems/flow';
 import { Inventory, Run } from '../../sim/traits';
 import type { Narrator } from '../contracts/narrator';
 import {
@@ -50,6 +47,7 @@ import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
 import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
+import { afterTalk } from './stationTalk';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
 
@@ -129,6 +127,8 @@ export interface HubInteractionRouterDeps {
   readonly narrator?: Narrator | null;
   readonly onBark?: (speaker: string, line: string) => void;
   readonly hasActiveConversation?: () => boolean;
+  /** Shows a talk again that was closed here before its last answer. */
+  readonly resumeTalk?: (station: StationKind) => boolean;
   /** Reached story ending, empty while the story runs; opens the closing talks in every outpost. */
   readonly storyEnding?: () => string;
   readonly onPlayAudio?: (sound: 'open' | 'close' | 'tab' | 'equip' | 'deny') => void;
@@ -185,6 +185,7 @@ export function buildCalibrationBenchViewModel(
     unitLevel: normalizeCharacterLevel(run?.level ?? 1),
     scrip: Math.max(0, Math.floor(inv?.currencies.scrip ?? 0)),
     statusMessage,
+    hubDepth: run?.depth ?? 0,
   };
 }
 
@@ -350,25 +351,10 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const applyBeatSimSideEffects = (beatId: string): void => {
-    let changed = false;
-    if (beatId === 'supervisor_outpost2_authorization') {
-      changed = authorizeSector1KrollTransit(sim).changed || changed;
-    } else if (beatId === 'supervisor_outpost2_telemetry_seal') {
-      changed = signSector1TelemetrySeal(sim).changed || changed;
-    } else if (beatId === 'hub2_gate_all_zones_clear') {
-      changed = completeSector2PreExitBriefing(sim).changed || changed;
-    }
-    const progress = getSector1Progress(sim);
-    if (progress.krollTransitAuthorized && progress.telemetrySealSigned) {
-      changed = completeSector1PreExitBriefing(sim).changed || changed;
-    }
-    if (changed) {
-      deps.onPersist?.();
-    }
+    if (signForBeat(sim, beatId)) deps.onPersist?.();
   };
 
-  // Until 22 Dec 2026 this talk signed nothing (Collex-h1q3); whoever had it before gets the signature now.
-  if (seenBeatIds.has('hub2_gate_all_zones_clear')) completeSector2PreExitBriefing(sim);
+  repairSignatures(sim, seenBeatIds);
 
   const openCalibrationBench = (): boolean => {
     if (!isHubActive()) return false;
@@ -490,8 +476,25 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     openStationPanel(EXTENDED_ACTIVITY_TO_STATION[activity] ?? 'merchant', openedByShortcut);
   };
 
+  const openFallback = (next: PendingOperatorFallback): void => {
+    if (next.ownPanel) openStationPanel(next.station, next.fromShortcut);
+    else openActivity(next.activity, next.fromShortcut, next.station);
+  };
+
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    // The operators of Outposts III and IV sign without their talk until the owner has read the text
+    // (narrative-acts-2-to-5-ink, task 4.1). The talk stays unseen, so it can still play later.
+    const gateBeat =
+      station === 'gate' && isHubActive() ? nextOutpostGateBeat(sim, hubDepth, seenBeatIds) : null;
+    if (gateBeat) applyBeatSimSideEffects(gateBeat.id);
+    if (isHubActive() && deps.resumeTalk && hasConversation()) {
+      // A closed talk still waits for its answer: here it comes back, elsewhere it must not cost a talk.
+      const next = afterTalk(station, openedByShortcut);
+      if (deps.resumeTalk(station)) pendingFallback = next;
+      else openFallback(next);
+      return;
+    }
     const ending = deps.storyEnding?.() ?? '';
     const isRouted =
       isHubActive() &&
@@ -500,10 +503,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       syncClearedZonesFromRun();
       // Stations that talk only because the story is over keep the panel they always had.
       const ownPanel = !isRouted;
-      const openNext = (activity: ExtendedStationActivityInput): void => {
-        if (ownPanel) openStationPanel(station, openedByShortcut);
-        else openActivity(activity, openedByShortcut, station);
-      };
+      const openNext = (activity: ExtendedStationActivityInput): void =>
+        openFallback({ station, activity, fromShortcut: openedByShortcut, ownPanel });
       const resolution = resolveOperatorInteraction(station, {
         seenBeatIds,
         clearedZones,
@@ -597,10 +598,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     if (pendingFallback === null) return;
     const next = pendingFallback;
     pendingFallback = null;
-    if (isHubActive()) {
-      if (next.ownPanel) openStationPanel(next.station, next.fromShortcut);
-      else openActivity(next.activity, next.fromShortcut, next.station);
-    }
+    if (isHubActive()) openFallback(next);
   };
 
   const applyChassisRespec = (profileId: ChassisProfileId): CalibrationRespecResult => {

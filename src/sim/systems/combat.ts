@@ -56,17 +56,21 @@ import {
   zoneBossSoundId,
 } from './bossChoreography';
 import { rollKillDrops } from './bossItems';
-import { campaignBossZone, campaignLootMult, payCampaignKill } from './campaignXp';
+import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
+import type { DamageCause } from './damageCause';
+import { describeEnemy, recordDamage, registerEnemyDescription } from './damageHistory';
 import { burstOnDeath, isVolatile } from './deathBlasts';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { opensCore, splatScale } from './finaleHold';
 import { inGrace, limitHit, noteHit } from './hitLimits';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
+import { settleKillRolls } from './killRolls';
 import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
+import { playerDies } from './playerDeath';
 import { leechLife, siphonLife } from './playerRecovery';
 import { inActivePrologue } from './prologueStep';
 import {
@@ -75,7 +79,6 @@ import {
   type ProvingHitResult,
   type ProvingTarget,
 } from './provingBay';
-import { paceRarity } from './rarityProgress';
 import { killXp, onKill } from './rating';
 import { applySurvivalIncomingDamage, getPassiveSkillsState } from './survivalPassives';
 
@@ -1031,7 +1034,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   if (liveAtDeath && isVolatile(liveAtDeath)) {
     emitAudioEvent(sim, { type: 'affix', affix: 'volatile_sump', x: pos.x, z: pos.z });
     const attack = enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) * (extra?.floorDamage ?? 1);
-    burstOnDeath(sim, E.kind, archetype, pos, attack, liveAtDeath.spawnLevel);
+    burstOnDeath(sim, E.kind, archetype, pos, attack, liveAtDeath.spawnLevel, describeEnemy(sim, e));
   }
   const rng = sim.rng.combat;
   const radius =
@@ -1070,7 +1073,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
         };
         return rollKillDrops(sim.rng.loot, inv, dropCtx, isBoss);
       })();
-  if (!inActivePrologue(sim)) paceRarity(sim, rolls, effectiveEnemyLevel, campaignBossZone(sim, e, E.kind));
+  settleKillRolls(sim, e, E.kind, rolls, effectiveEnemyLevel);
   // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
   spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
   const campaignXp = payCampaignKill(sim, e, E.kind, E.elite);
@@ -1129,6 +1132,8 @@ export interface HurtPlayerOpts {
   warnSteps?: number;
   /** One tick of a lasting hazard: neither stopped by the grace period nor starting it. */
   tick?: boolean;
+  /** For the death recap; default: a melee hit of `source`. */
+  cause?: DamageCause;
 }
 
 /** Level an enemy fights at. */
@@ -1203,6 +1208,8 @@ export function hurtPlayer(
   const amount = dmgRes.damageToHp;
   if (!opts?.tick) noteHit(sim, amount, h.max);
   const killed = dmgRes.killed;
+  const by = source ? describeEnemy(sim, source) : { id: 'unknown' };
+  recordDamage(sim, opts?.cause ?? { kind: 'melee', source: by }, amount, killed);
   emit(sim, {
     type: 'hit',
     target: pe as number,
@@ -1256,7 +1263,7 @@ export function hurtPlayer(
         const ail = ACT2_AFFIX_DEFS[id].ailment;
         if (!ail) continue;
         const ailKind = ail.kind === 'thermal_burn' ? 'burn' : ail.kind === 'arc_shock' ? 'shock' : 'poison';
-        applyAilmentBuildup(sim, ailKind, ail.hitBuildup, id);
+        applyAilmentBuildup(sim, ailKind, ail.hitBuildup, id, by);
       }
     } else {
       const primaryAffix = sourceLive?.affixes[0];
@@ -1288,23 +1295,15 @@ export function hurtPlayer(
   return true;
 }
 
-export function playerDies(sim: SimInternal): void {
-  const pe = sim.player;
-  if (!pe) return;
-  const P = must(pe.get(Player));
-  P.state = 'dead';
-  P.stateSteps = 0;
-  P.attackSteps = 0;
-  pe.set(Player, P);
-  pe.set(Velocity, { x: 0, z: 0 });
-  sim.p.stimSteps = 0;
-  const r = run(sim.world);
-  r.flow = 'dead';
-  r.streak = 0;
-  r.streakSteps = 0;
-  sim.world.set(Run, r);
-  const pos = must(pe.get(Position));
-  emit(sim, { type: 'playerDeath', x: pos.x, z: pos.z });
-}
-
 registerAilmentCombatHooks({ wakePack, killEnemy });
+registerEnemyDescription((sim, e) => {
+  const E = must(e.get(Enemy));
+  const live = getEnemyLiveState(sim.world, e);
+  const archetype = live?.archetypeId ?? sim.sector2EntityMeta?.[e as number]?.archetypeId;
+  const boss = E.kind === 'understudy' ? bossEventIds(sim, e, archetype) : null;
+  return {
+    id: boss ? (boss.archetype ?? boss.kind) : (archetype ?? E.kind),
+    rank: boss ? 'boss' : E.elite ? 'elite' : 'normal',
+    affixes: [...(live?.affixes ?? []), ...(live?.act2Affixes ?? [])],
+  };
+});

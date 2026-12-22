@@ -26,6 +26,8 @@ export interface StashPanelViewModel {
   readonly bulkScrap?: BulkScrapPreview | null;
   readonly scrip?: number;
   readonly statusMessage?: string | null;
+  /** Which outpost the player is in, 0 for the first. */
+  readonly hubDepth?: number;
 }
 
 export interface StashPanelCallbacks {

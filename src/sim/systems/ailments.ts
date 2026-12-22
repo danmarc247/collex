@@ -1,9 +1,13 @@
+import type { Entity } from 'koota';
 import { Paint, type PaintId } from '../events';
 import type { StatKey } from '../items';
 import type { Sim } from '../sim';
-import { Health, Player, Position, Run, Velocity } from '../traits';
-import { clamp, emit, must, run, type SimInternal } from './internal';
+import { Health, Player, Position } from '../traits';
+import type { DamageSource } from './damageCause';
+import { describeEnemy, recordDamage } from './damageHistory';
+import { clamp, emit, run, type SimInternal } from './internal';
 import { paintAt } from './paint';
+import { playerDies } from './playerDeath';
 import {
   getPassiveSkillsState,
   thermalGroundingBuildupMult,
@@ -131,6 +135,8 @@ export const AILMENT_DEFS: Record<AilmentId, AilmentDef> = {
   },
 };
 
+/** Who caused each running ailment, for the death recap. */
+const causedBy = new WeakMap<object, Partial<Record<AilmentId, DamageSource>>>();
 const worldAilments = new WeakMap<object, AilmentState>();
 
 const r4 = (v: number): number => Math.round(v * 1e4) / 1e4;
@@ -214,34 +220,17 @@ export function playerAilmentPaintModifiers(sim: Sim): AilmentPaintModifiers {
   return ailmentPaintModifiers(paintAt(s, pos.x, pos.z));
 }
 
-function killPlayerFromAilment(sim: SimInternal): void {
-  const pe = sim.player;
-  if (!pe) return;
-  const P = must(pe.get(Player));
-  P.state = 'dead';
-  P.stateSteps = 0;
-  P.attackSteps = 0;
-  pe.set(Player, P);
-  pe.set(Velocity, { x: 0, z: 0 });
-  sim.p.stimSteps = 0;
-  const r = run(sim.world);
-  r.flow = 'dead';
-  r.streak = 0;
-  r.streakSteps = 0;
-  sim.world.set(Run, r);
-  const pos = must(pe.get(Position));
-  emit(sim, { type: 'playerDeath', x: pos.x, z: pos.z });
-}
-
 /**
  * Applies raw ailment buildup to the player, scaled by resistance and floor paint synergies.
  * Ignores buildup while immunitySteps > 0. Returns true if the ailment activated or stacked.
+ * `by`: the enemy or hazard behind it; without it the recap names `source`.
  */
 export function applyAilmentBuildup(
   sim: Sim,
   ailment: AilmentId,
   rawAmount: number,
   source?: string,
+  by?: Entity | DamageSource,
 ): boolean {
   if (!Number.isFinite(rawAmount) || rawAmount <= 0) return false;
   const s = sim as SimInternal;
@@ -274,6 +263,9 @@ export function applyAilmentBuildup(
   });
 
   if (slot.buildup < def.threshold) return false;
+
+  const cause = typeof by === 'number' ? describeEnemy(s, by) : (by ?? (source ? { id: source } : undefined));
+  causedBy.set(s.world, { ...causedBy.get(s.world), [ailment]: cause });
 
   const wasActive = slot.active;
   slot.active = true;
@@ -341,6 +333,8 @@ export function ailmentStep(sim: Sim): void {
         const nextHp = Math.max(s.god ? 1 : 0, h.hp - damage);
         h.hp = nextHp;
         pe.set(Health, { hp: nextHp, max: h.max });
+        const by = causedBy.get(s.world)?.[id];
+        recordDamage(s, { kind: 'ailment', source: { id }, ...(by ? { by } : {}) }, damage, nextHp <= 0);
       }
       if (energyDrain > 0) {
         P.energy = Math.max(0, P.energy - energyDrain);
@@ -356,7 +350,7 @@ export function ailmentStep(sim: Sim): void {
       });
 
       if (h.hp <= 0) {
-        killPlayerFromAilment(s);
+        playerDies(s);
         return;
       }
     }

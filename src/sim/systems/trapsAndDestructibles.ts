@@ -20,11 +20,11 @@ import { type Level, Tile } from '../level';
 import { createRng, deriveSeed } from '../rng';
 import { type Sim, STEP } from '../sim';
 import { Body, Health, Player, Position } from '../traits';
-import { isGalleryZoneId } from '../zones/galleryArena';
+import { isFoundryGround } from '../zones/foundryGround';
 import { evaluateSlagVentExposure } from './act2FoundryHazards';
 import { applyAilmentBuildup } from './ailments';
 import { moveCircle } from './collide';
-import { hurtPlayer } from './combat';
+import { hazardHit } from './hazardTicks';
 import { must, run, type SimInternal } from './internal';
 
 export const TRAP_STEP_S = STEP;
@@ -2199,7 +2199,7 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
   if (!pe || !playerUnit || events.length === 0) return;
 
   const isFoundryScene =
-    (r.scene === 'foundry' || s.level.theme === 'foundry') && !isGalleryZoneId(s.level.tilesetId);
+    (r.scene === 'foundry' || s.level.theme === 'foundry') && isFoundryGround('foundry', s.level.tilesetId);
   const act2Hazards = isFoundryScene ? s.act2Hazards : undefined;
   const act2DamagedThisStep = act2Hazards !== undefined && act2Hazards.lastDamageTaken > 0;
   const act2BurnActive =
@@ -2229,7 +2229,7 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
       }
       const pos = must(pe.get(Position));
       const src = findHazardSourceOrigin(state, ev.sourceType, ev.sourceId, pos.x, pos.z);
-      hurtPlayer(s, ev.amount, src.x, src.z, 0, null, { tick: true });
+      hazardHit(s, ev.amount, src.x, src.z, ev.sourceType);
     } else if (ev.type === 'pressureVentHit' && ev.unitId === 'player') {
       if (act2DamagedThisStep || inAct2EruptingVent) continue;
       const P = must(pe.get(Player));
