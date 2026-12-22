@@ -71,15 +71,20 @@ export function renderBag(bag: HTMLElement, s: HudState, toolbar: BagToolbar, ac
       if (!event.repeat) activateBagItem();
     });
     cell.addEventListener('dblclick', activateBagItem);
+    let hovered = false;
     cell.addEventListener('mouseenter', () => {
+      hovered = true;
       ui.sound('hover');
       hover({ kind: 'bag', id: it.id });
     });
     cell.addEventListener('focus', () => inspect({ kind: 'bag', id: it.id }));
     cell.addEventListener('mouseleave', () => {
-      if (document.activeElement !== cell) hover(null);
+      hovered = false;
+      if (document.activeElement !== cell) actions.leaveBagItem(it.id);
     });
-    cell.addEventListener('blur', () => hover(null));
+    cell.addEventListener('blur', () => {
+      if (!hovered) actions.leaveBagItem(it.id);
+    });
     bag.append(cell);
   }
 

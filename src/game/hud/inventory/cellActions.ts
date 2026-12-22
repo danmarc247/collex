@@ -14,4 +14,5 @@ export interface CellActions {
   readonly sockets: SocketDrawer;
   inspect(target: Inspected): void;
   hover(target: Inspected): void;
+  leaveBagItem(id: number): void;
 }

@@ -434,3 +434,25 @@ test('Equip swaps the selected item, paperdoll and damage after one simulation s
     destroySim(sim);
   }
 });
+
+test('Leaving the item clears swap deltas and the third radar shape but preserves the selected inspector', () => {
+  setup({ items: [makeItem(17, { stats: { damage: 55 } })] });
+  hud.toggleInventory(true);
+  const cell = q('[data-item-id="17"]');
+  cell.dispatchEvent(new MouseEvent('mouseenter'));
+  cell.focus();
+  cell.dispatchEvent(new MouseEvent('mouseleave'));
+  expect(q('.inv-viz .cs-shape-preview').getAttribute('opacity')).toBe('1');
+  const lock = q('[data-testid=insp-lock]');
+  lock.focus();
+  expect(document.activeElement).toBe(lock);
+  expect(host.querySelectorAll('.inv-viz .cs-cmp-row')).toHaveLength(0);
+  expect(q('.inv-viz .cs-shape-preview').getAttribute('opacity')).toBe('0');
+  for (const shape of ['base', 'build']) {
+    const path = q(`.inv-viz .cs-shape-${shape}`);
+    expect(path.getAttribute('d')).toMatch(/^M/);
+    expect(getComputedStyle(path).opacity).not.toBe('0');
+  }
+  lock.click();
+  expect(commands).toEqual([{ type: 'toggle_lock', itemId: 17 }]);
+});

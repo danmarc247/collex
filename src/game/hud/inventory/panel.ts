@@ -98,7 +98,13 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     sockets,
     inspect,
     hover(target) {
-      if (selectedBagId === null) showInspection(target);
+      if (selectedBagId === null || (target?.kind === 'bag' && target.id === selectedBagId))
+        showInspection(target);
+    },
+    leaveBagItem(id) {
+      if (preview?.id !== id) return;
+      if (selectedBagId === null) showInspection(null);
+      else setPreview(null);
     },
   };
 
@@ -222,7 +228,8 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (next !== sig) {
         sig = next;
         build(s);
-        if (preview && !s.items.some((i) => i.id === preview?.id)) inspect(null);
+        const inspectedId = selectedBagId ?? preview?.id;
+        if (inspectedId !== undefined && !s.items.some((i) => i.id === inspectedId)) inspect(null);
       }
       rig.sync(s);
       refreshModel();
