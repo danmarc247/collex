@@ -59,7 +59,7 @@ Second question, how strictly limits follow a shrinking file:
 
 ### 7. Plan for the big shared files (22 Dec 2026)
 
-`game.ts`, `hudSync.ts` and `save.ts` are done (7.1, 7.2, 7.4); the rest is a plan. Files at the start: `game.ts` (1,781 lines), `hudSync.ts` (1,500), `step.ts` (499), `create.ts` (235), `save.ts` (1,104), `flowState.ts` (1,128), `flowZone.ts` (995), `flowHub.ts` (986), `flowBoss.ts` (418) and `hud.css` (2,731). `boot.ts` is done: address settings, crash path and waiting test hooks are in `boot/`.
+`game.ts`, `hudSync.ts`, `flowZone.ts` and `save.ts` are done (7.1 to 7.4); the rest is a plan. Files at the start: `game.ts` (1,781 lines), `hudSync.ts` (1,500), `step.ts` (499), `create.ts` (235), `save.ts` (1,104), `flowState.ts` (1,128), `flowZone.ts` (995), `flowHub.ts` (986), `flowBoss.ts` (418) and `hud.css` (2,731). `boot.ts` is done: address settings, crash path and waiting test hooks are in `boot/`.
 
 Every file keeps its path and its exports and gets a folder of the same name. Each step is one commit that moves one concern.
 
@@ -68,9 +68,9 @@ Every file keeps its path and its exports and gets a folder of the same name. Ea
 | done | `game.ts` | - | attack-lock, auto-pickup, campaign-end, finale-entry-2, landmarks (7.1 says where their lines go) |
 | done | `hudSync.ts` | - | settings-atlas, rarity-unlock-message, tutorial-map, finale-entry (7.2 says where their lines go) |
 | done | `save.ts` | - | tutorial-map, relic counter (7.4 says where their lines go) |
-| 1 | `flowZone.ts` | now | - |
-| 2 | the other `flow*.ts` | `impl/campaign-end` is on `main` | campaign-end |
-| 3 | `hud.css` | `impl/low-health` is on `main` | low-health, auto-pickup, finale-entry-2, polish-collapse-fix |
+| done | `flowZone.ts` | - | - |
+| 1 | the other `flow*.ts` | `impl/campaign-end` is on `main` | campaign-end |
+| 2 | `hud.css` | `impl/low-health` is on `main` | low-health, auto-pickup, finale-entry-2, polish-collapse-fix |
 | – | `step.ts` | dropped: 498 lines, and auto-pickup and enemy-ailments both change it | auto-pickup, enemy-ailments |
 | – | `create.ts` | not needed (237 lines) | - |
 
@@ -171,6 +171,10 @@ Folder `src/sim/systems/flow/`:
 - `playerStats.ts` (equipment snapshot, `refreshStats`, passives), `prologue.ts`, `campaign.ts` (finale, levels after it, restock level), `hubs.data.ts`
 - `travel.ts` (exit, travel, respawn, death penalty), `nearStation.ts`
 - `commands.ts`: a table from command type to handler, with the handlers in `commands/{stim,items,travel,outpost2,crafting}.ts`
+
+Done on 22 Dec 2026: `flowZone.ts` has 17 lines (995 before) and only names the exports. Per Sector `flow/sector{1,2,3}/` holds `status.ts` (progress, floors, values for the HUD), `floor.ts` (how a floor is built), `deploy.ts`, `descend.ts` and `extract.ts`, the largest 147 lines; `flow/activeDescent.ts` answers for all three. So `zone.ts` from the list above became five small files. A tool compared all 25 functions word for word with the old file and checked that every import still comes from the same module. On top, 200 random campaigns through every exported function gave the same results, HUD values, floors and saves.
+
+Not merged on purpose: start and next floor are nearly the same three times. They differ in the locks, the light wall of Sector III and the Zone levels, so one version for all would be a change of its own.
 
 Imports go one way: types, state, enterLevel, zone, hub, travel, commands. `flow.ts`, `flowState.ts`, `flowHub.ts`, `flowZone.ts` and `flowBoss.ts` stay as facades. `flowBoss.ts` keeps the three `registerSectorStepHandler` lines, in the order I, II, III. The three `WeakMap`s with the live state are moved, never copied.
 

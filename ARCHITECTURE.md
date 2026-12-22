@@ -100,6 +100,7 @@ folder has none and callers import its files directly (gap 5).
 | `src/sim/lore` | 1 | 91 | deterministic Sector Zero telemetry dispatches and item provenance (`traceryLore.ts`) | - |
 | `src/sim/save` | 14 | 1209 | the parts of the save file: types, checks (`schema.ts`, `schemas/`), defaults, writing, restoring, reading old versions (section 7.3) | - (`src/sim/save.ts`) |
 | `src/sim/systems` | 12 | 2,900 | per-step systems: player, enemies, tactics, combat, projectiles, props, loot, paint, rating, flow (level load, interact) | - |
+| `src/sim/systems/flow` | 16 | 1115 | Zones of Sectors I to III, one folder per Sector: how a floor is built, start, next floor, way out, values for the HUD | - (`src/sim/systems/flowZone.ts`) |
 | `src/engine` (root files) | 13 | 1,739 | renderer, look and post pipeline, quality tiers, input, bus, flicker, motion adapters (gsap, motion, anime), inspector toggle, library registry | - |
 | `src/engine/assets` | 2 | 383 | GLB and texture loader, generated asset manifest | - |
 | `src/engine/audio` | 9 | 4,040 | audio engine: Tone and ZzFX boot, ambience layers, sound map, music player | `index.ts` |
