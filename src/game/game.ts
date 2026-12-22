@@ -101,6 +101,7 @@ import type { GameModules, ViewFactory } from './modules';
 import { getActiveSlot, loadRoster } from './rosterStorage';
 import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
+import { subtitlesOf } from './story/subtitles';
 import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
 import { createTitleSculpture } from './view/titleSculpture';
@@ -1388,7 +1389,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       audio.update(listenerState, mixFor(p), dt);
     }
     const lines = modules.narrator?.update(sim, events) ?? [];
-    for (const l of lines) sync.bark(l.speaker, l.line);
+    for (const l of subtitlesOf(lines, modules.narrator?.conversation?.())) sync.bark(l.speaker, l.line);
     const refusal = collapseTrigger(modules.narrator);
     // Saved first: a reload during the Collapse continues after the ending.
     if (refusal === 'reached') persist();

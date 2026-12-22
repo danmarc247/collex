@@ -392,6 +392,22 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     part.dispose?.();
   });
 
+  test('a note that arrives while the talk is open appears, and the page stays', () => {
+    installDom();
+    const part = createConversation(createUi(makeIntents()), makeIntents());
+    const root = part.el as unknown as StubElement;
+    const lines = Array.from({ length: 6 }, (_, i) => ({ speaker: 'k04', line: `Line ${i + 1}.` }));
+    const talk = (note?: string) =>
+      makeState({ conversation: { lines, choices: [{ index: 0, text: 'No.', ...(note ? { note } : {}) }] } });
+    part.update(talk());
+    root.querySelector('[data-testid=story-continue]')?.click();
+    expect(root.querySelector('.story-note')).toBeNull();
+    part.update(talk('This skips the fight.'));
+    expect(root.querySelector('.story-note')?.textContent).toBe('This skips the fight.');
+    expect(root.querySelectorAll('.story-line').map((l) => l.textContent)).toEqual(['Line 5.', 'Line 6.']);
+    part.dispose?.();
+  });
+
   test('names the outpost of the hub and no outpost in the field', () => {
     installDom();
     const part = createConversation(createUi(makeIntents()), makeIntents());

@@ -4,7 +4,7 @@ import type { StoryContext, StoryDirector, StoryLine } from './index';
 
 /**
  * The ink knot for each moment of the finale. Knots named `bark_` may play in every attempt, all others play
- * once per character. `address` is null: the director starts chapter 16 itself (`due`).
+ * once per character. `address` is null: from then on the director starts chapter 16 itself (`due`).
  */
 export const FINALE_CUE_KNOTS: Readonly<Record<FinaleCue, string | null>> = {
   address: null,
@@ -35,6 +35,8 @@ const OVERTAKES: ReadonlySet<FinaleCue> = new Set([
 export interface FinalePlayer {
   /** Lines to show now, or null when the finale has nothing to say and the ambient story may speak. */
   update(events: readonly SimEvent[], ctx: StoryContext): StoryLine[] | null;
+  /** True in the arena until Tern addresses the player: chapter 16 must not open on arrival. */
+  holdsChapter(ctx: StoryContext): boolean;
 }
 
 /** Plays the finale's cues. Scenes come one line at a time, as the HUD would drop most of a long one. */
@@ -42,13 +44,18 @@ export function createFinalePlayer(director: StoryDirector): FinalePlayer {
   let cues: FinaleCue[] = [];
   let lines: StoryLine[] = [];
   let nextAt = 0;
+  let addressed = false;
   return {
+    holdsChapter: (ctx) => ctx.zone === 'wet_room_finale' && !addressed,
+
     update(events, ctx) {
       for (const e of events) {
         if (e.type === 'playerDeath' || e.type === 'level') {
           cues = [];
           lines = [];
+          if (e.type === 'level') addressed = false;
         } else if (e.type === 'finale') {
+          if (e.cue === 'address') addressed = true;
           if (OVERTAKES.has(e.cue)) {
             cues = [];
             lines = [];

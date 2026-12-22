@@ -20,7 +20,10 @@ export function finaleSays(sim: Sim, story: FinaleStory | null | undefined): Fin
   const f = finaleRuntime(sim)?.finale;
   if (!f || !story) return null;
   const talk = story.conversation?.() ?? null;
-  const pivot = story.finaleFacts?.().pivot ?? null;
+  const facts = story.finaleFacts?.();
+  const pivot = facts?.pivot ?? null;
+  // Chapter 16 opens with the next update of the story, which can be several steps away.
+  if (f.phase === 'address' && !talk && facts?.chapter15Told && !facts.chapter16Told) return null;
   if (f.phase === 'address') return !talk || talk.choices.length > 0 || pivot ? 'address_done' : null;
   if (f.phase === 'pivot') {
     if (pivot === 'refuse') return 'refuse';

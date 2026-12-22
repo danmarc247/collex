@@ -40,6 +40,10 @@ The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign, Silence and
 - **WHEN** the player walks north at 6 m/s from 16 m south of the chair
 - **THEN** Address starts at the step where the distance first falls to 10 m or less (about step 60), not at step 300
 
+#### Scenario: Tern waits for the player
+- **WHEN** the player has arrived and is still more than 10 m away before step 300
+- **THEN** no conversation is open; once Address starts, chapter 16 opens before the finale can go on, even when several steps run between two frames
+
 #### Scenario: Address by time
 - **WHEN** the player stands still
 - **THEN** Address starts at step 300

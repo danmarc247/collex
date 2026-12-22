@@ -61,6 +61,25 @@ describe('the finale hears the story', () => {
     expect(g.awake()).toBe(0);
   });
 
+  test('Tern waits for the player, and then nothing overtakes the conversation', () => {
+    const g = play();
+    g.story.speakKnot(g.sim, 'chapter_15');
+    for (let i = 0; i < 80 && g.story.conversation(); i++) {
+      g.story.choose(g.story.conversation()?.choices.at(-1)?.index ?? 0);
+    }
+    g.frame(299);
+    expect(g.finale().phase).toBe('approach');
+    expect(g.talk()).toBeNull();
+    // Several steps can run before the story is asked again, as on a slow computer.
+    const events = run(g.sim, actions({ commands: finaleCommands(g.sim, g.story) }), 1).map(({ ev }) => ev);
+    for (let i = 0; i < 4; i++) run(g.sim, actions({ commands: finaleCommands(g.sim, g.story) }), 1);
+    expect(g.finale().phase).toBe('address');
+    g.story.update(g.sim, events);
+    g.frame(2);
+    expect(g.finale().phase).toBe('pivot');
+    expect(g.talk()?.choices.map((c) => c.note)).toEqual([undefined, REFUSAL_NOTICE]);
+  });
+
   test('a talk still open from the gate does not take the place of the last conversation', () => {
     const g = play();
     g.story.speakKnot(g.sim, 'chapter_15');

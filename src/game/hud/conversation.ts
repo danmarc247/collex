@@ -130,6 +130,7 @@ export function createConversation(
   setHidden(el, true);
 
   let lastKey = '';
+  let lastNotes = '';
   let dismissedKey = '';
   let activeCount = 0;
   let lastChoicesCount = 0;
@@ -351,6 +352,12 @@ export function createConversation(
       lastChoicesCount = conv.choices.length;
       mustAnswer = conv.mustAnswer === true && conv.choices.length > 0;
       setHidden(closeBtn, mustAnswer);
+      const notes = [conv.note, ...conv.choices.map((c) => c.note)].join('|');
+      if (key === lastKey && notes !== lastNotes) {
+        lastNotes = notes;
+        current = { conv, origin, reducedMotion: true };
+        renderPage();
+      }
       if (key === lastKey) {
         if (justOpened) {
           syncBackdropBinding();
@@ -360,6 +367,7 @@ export function createConversation(
         return;
       }
       lastKey = key;
+      lastNotes = notes;
       current = { conv, origin, reducedMotion: s.settings.reducedMotion };
       pager.open(conv.lines);
       renderPage();

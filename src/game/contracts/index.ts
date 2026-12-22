@@ -88,6 +88,7 @@ export interface StoryDialogChoice {
 export interface StoryDialogSnapshot {
   readonly lines: readonly StoryDialogLine[];
   readonly choices: readonly StoryDialogChoice[];
+  readonly mustAnswer?: boolean;
 }
 
 /** Story module contract: observes simulation and events, emits lines, never writes to sim. */
@@ -263,6 +264,7 @@ export interface HudCurrenciesView {
 /** Read-only HUD view-model slice for the bottom-centre interact prompt. */
 export interface HudPromptView {
   readonly prompt: { readonly station: StationKind; readonly text: string } | null;
+  readonly conversation?: Pick<StoryDialogSnapshot, 'mustAnswer'> | null;
 }
 
 /** Read-only view-model snapshot projected from sim + view state for HTML/CSS HUD rendering. */
