@@ -60,8 +60,14 @@ Tier shares SHALL come from the curve in `dynamicRarityScaling.ts`, read at the 
 #### Scenario: Slow rise from zone to zone
 - **GIVEN** one character that clears the nine zones of Sectors 1 to 3 in order, on seeds 7, 11 and 23
 - **WHEN** the items of each zone are counted without the boss
-- **THEN** 0, 4, 9, 15, 21, 28, 38, 42 and 49 percent of them are above tier 1, each within 3 points and the first exactly 0
+- **THEN** 0, 4, 9, 15, 21, 28, 36, 42 and 49 percent of them are above tier 1, each within 3 points and the first exactly 0
 - **AND** no zone has a lower share than the zone before
+
+#### Scenario: Slow rise through Sectors 4 and 5
+- **GIVEN** one character of level 19 that clears the six zones of Sectors 4 and 5 in order, on seeds 7, 11 and 23
+- **WHEN** the items of each zone are counted without the boss
+- **THEN** 53, 58, 61, 62, 63 and 65 percent of them are above tier 1, each within 3 points
+- **AND** Sector 5 has a higher share than Sector 4
 
 ### Requirement: Uncommon green marks only Uncommon items
 On item surfaces (bag, tooltips, comparison, shop, bounty board, drop labels) the tier 2 colour SHALL be used only for the rarity of a tier 2 item. Stat gains in comparisons and completed bounties SHALL use another colour together with a sign or a word.
