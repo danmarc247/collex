@@ -201,6 +201,8 @@ describe('Unified Character & Gear screen', () => {
     const equipped = { ...noGear(), weapon: makeItem(1) };
     setup({ equipped, hp: 72, hpMax: 110, energyMax: 90 });
     hud.toggleInventory(true);
+    // The sheet shows the average over the halberd's three blows.
+    const comboMult = WEAPONS.halberd.mult.reduce((sum, m) => sum + m, 0) / WEAPONS.halberd.mult.length;
     for (let level = 1; level <= XP.maxLevel; level++) {
       for (const chassisProfileId of CHASSIS_PROFILE_IDS) {
         store.setState({
@@ -209,14 +211,20 @@ describe('Unified Character & Gear screen', () => {
         const stats = buildSheet(equipped, level, chassisProfileId);
         const crit = sheetCritChance(stats),
           mult = sheetCritMult(stats);
-        const hit = sheetWeaponDamage(stats, level, 'halberd', true) * (1 + crit * (mult - 1));
+        const hit = sheetWeaponDamage(stats, level, 'halberd', true) * comboMult * (1 + crit * (mult - 1));
         const text = (key: string) => q(`[data-testid=ucs-${key}]`).textContent;
         expect(text('stat-hit')).toBe(hit.toFixed(1));
         const armor = stats.armor ?? 0;
         const mitigation = ((1 - PLAYER.armorScale / (PLAYER.armorScale + armor)) * 100).toFixed(1);
         const w = WEAPONS.halberd;
-        const interval = (w.windup[0] + w.active[0] + w.recover[0]) / 60;
-        const dps = (hit * (1 + (stats.attackSpeedPct ?? 0) / 100)) / interval;
+        const speed = 1 + (stats.attackSpeedPct ?? 0) / 100;
+        const steps = [0, 1, 2].map((k) =>
+          [w.windup[k], w.active[k], w.recover[k]].reduce(
+            (sum: number, s) => sum + Math.max(1, Math.round((s ?? 0) / speed)),
+            0,
+          ),
+        );
+        const dps = (hit * 60 * steps.length) / steps.reduce((sum, s) => sum + s, 0);
         expect(text('detail-dps')).toBe(`${dps.toFixed(1)} /s`);
         expect(text('detail-armor')).toBe(`${Math.round(armor)} (${mitigation}%)`);
         expect(text('detail-resist')).toBe(`MIT ${mitigation}% · B0 P0 S0`);

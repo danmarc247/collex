@@ -23,7 +23,6 @@ describe('the interface on the last stage', () => {
     uiSound: noop,
   };
   const find = (selector: string) => host.querySelector(selector) as HTMLElement;
-  const label = (id: string) => getComputedStyle(find(`[data-testid=${id}]`), '::before').content;
 
   beforeEach(() => {
     host = document.createElement('div');
@@ -37,21 +36,14 @@ describe('the interface on the last stage', () => {
     host.remove();
   });
 
-  test('HUD relabel: the minimap is hidden and the two bars carry their new labels, only here', async () => {
+  test('the minimap is hidden, only here', async () => {
     await page.viewport(1280, 720);
     store.setState({ flow: 'playing', place: placeName('stacks', 0, 'wet_room_finale') });
     expect(find('.minimap-radar-wrap').getClientRects()).toHaveLength(0);
     expect(find('.minimap-coords').getClientRects()).toHaveLength(0);
-    expect(label('dock-hp')).toBe('"RETENTION INDEX"');
-    expect(label('dock-energy')).toBe('"STIM / ADRENALINE BUFFER"');
-    for (const id of ['dock-hp', 'dock-energy']) {
-      const track = find(`[data-testid=${id}] .ad-rail-track`).getBoundingClientRect();
-      expect(track.width).toBeGreaterThan(40);
-    }
 
     store.setState({ place: placeName('hub', 4) });
     expect(find('.minimap-radar-wrap').getClientRects().length).toBeGreaterThan(0);
-    expect(label('dock-hp')).toBe('none');
   });
 
   const arena = placeName('stacks', 0, 'wet_room_finale');

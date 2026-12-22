@@ -45,13 +45,15 @@ test('Second ending: quiet and audit stay in order across runs, without duplicat
   }
   expect(JSON.parse(data.get('endings') ?? '[]')).toEqual(['quiet', 'audit']);
 });
-test('loaded endings and renewal leave refusal history alone', () => {
+test('a loaded ending changes nothing; renewal is saved but is no refusal', () => {
   const data = storage();
   const { tell, persist, start } = session();
   tell('quiet');
+  expect(persist).not.toHaveBeenCalled();
+  tell('renewal');
   tell('renewal');
   expect(data.size).toBe(0);
-  expect(persist).not.toHaveBeenCalled();
+  expect(persist).toHaveBeenCalledOnce();
   expect(start).not.toHaveBeenCalled();
 });
 test('test mode still plays Collapse without persisting character or ending', () => {
@@ -97,7 +99,11 @@ test('refusal waits for the closing lines, then uses 180 simulation steps before
     persist,
     sim: { level: { zoneId: 'wet_room_finale' }, world: { get: () => ({ tick }) } },
     modules: {
-      narrator: { ending: () => ending, conversation: () => (talking ? {} : null), update: () => [] },
+      narrator: {
+        ending: () => ending,
+        conversation: () => (talking ? { lines: [] } : null),
+        update: () => [],
+      },
     },
     collapse,
     rig: {},

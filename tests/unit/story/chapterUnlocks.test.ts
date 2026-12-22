@@ -43,8 +43,8 @@ const gates: [number, Vars, Vars, number?, boolean?][] = [
   [14, { station: 'supervisor', depth: 4, knowledge: 65 }, { knowledge: 64 }, 6],
   [15, { station: 'gate', depth: 4, knowledge: 80 }, { depth: 3 }, 14, true],
   [15, { station: 'gate', depth: 4, knowledge: 80 }, { knowledge: 79 }, 14, true],
-  [16, { zone: 'wet_room_finale', knowledge: 90 }, { knowledge: 89 }, 15],
-  [16, { zone: 'wet_room_finale', knowledge: 90 }, { zone: 'synaptic_cortex' }, 15],
+  // The gate of Outpost V has already asked for knowledge 90; falling below it must not lose the ending.
+  [16, { zone: 'wet_room_finale', knowledge: 0 }, { zone: 'synaptic_cortex' }, 15],
 ];
 
 test.each(gates)('chapter %i unlocks at %j and rejects %j', (n, vars, change, prior, gateScene) => {

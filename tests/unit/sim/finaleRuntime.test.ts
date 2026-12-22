@@ -199,7 +199,11 @@ describe('finale in the running simulation', () => {
     const sim = finaleSim({ freeRoam: true });
     expect(cues(run(sim, ATTACK, 1))).toEqual(['sovereign_again']);
     expect(runState(sim).exitOpen).toBe(false);
-    expect(sim.level.stations).toHaveLength(0);
+    const gate = must(sim.level.stations.find((s) => s.kind === 'exit'));
+    placePlayer(sim, gate.x, gate.z);
+    run(sim, actions(), 1);
+    run(sim, actions({ interact: true }), 1);
+    expect(runState(sim).scene).not.toBe('hub');
     openCore(sim);
     const victory = run(sim, actions(), 300);
     expect(rt(sim).finale).toMatchObject({ defeated: true, ending: '' });
