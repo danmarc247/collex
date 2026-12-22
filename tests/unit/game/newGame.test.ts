@@ -191,6 +191,21 @@ describe('a new character owns only the issue weapon', () => {
     expect(await loadRawSave()).toBeUndefined();
   });
 
+  test('a slot switch during boot cannot redirect the loaded save or level', () => {
+    newUnit(0);
+    const loadedSlot = loadRoster().slots[0] ?? null;
+    newUnit(1);
+    const session = createCharacterSession({ hasSave: true, loadedSlot });
+    expect(session.plan()).toBe('reload');
+    session.recordProgress({ unitLevel: 12, sectorClearedCount: 1 });
+    expect(loadRoster().slots[1]?.unitLevel).toBe(1);
+    expect(loadRoster().slots[0]?.unitLevel).toBe(12);
+    saveRoster(deleteCharacterSlot(loadRoster(), 0));
+    saveRoster(createCharacterInSlot(loadRoster(), 0, { lastPlayedAt: '2026-12-22T00:00:00.000Z' }));
+    session.recordProgress({ unitLevel: 13, sectorClearedCount: 1 });
+    expect(loadRoster().slots[0]?.unitLevel).toBe(1);
+  });
+
   test('first boot, and the first character gets a slot of its own', async () => {
     const page = await start(await loadPage());
     expectNewCharacter(page.sim);

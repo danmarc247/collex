@@ -37,13 +37,14 @@ const identity = (slot: CharacterSlot) => `${slot.id}|${slot.lastPlayedAt}`;
  */
 export function createCharacterSession(opts: {
   readonly hasSave: boolean;
+  readonly loadedSlot?: CharacterSlot | null;
   /** Campaign fixtures use the pre-roster save key in test mode only. */
   readonly legacyFixture?: boolean;
   readonly storage?: RosterStorageLike | null;
 }): CharacterSession {
   const { storage } = opts;
   const bind = (slot: CharacterSlot) => ({ index: slot.slotIndex, identity: identity(slot) });
-  const atLoad = getActiveSlot(loadRoster(storage));
+  const atLoad = opts.loadedSlot === undefined ? getActiveSlot(loadRoster(storage)) : opts.loadedSlot;
   let loaded = atLoad ? bind(atLoad) : null;
   let firstSave = atLoad?.fresh === true;
   let playing = false;
@@ -76,7 +77,9 @@ export function createCharacterSession(opts: {
       return first;
     },
     recordProgress(progress) {
-      if (loaded) recordSlotProgress(loaded.index, progress, storage);
+      if (!loaded) return;
+      const slot = loadRoster(storage).slots[loaded.index];
+      if (slot && identity(slot) === loaded.identity) recordSlotProgress(loaded.index, progress, storage);
     },
   };
 }

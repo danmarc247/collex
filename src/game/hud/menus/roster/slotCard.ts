@@ -60,7 +60,7 @@ function slotActions(view: RosterView, i: number): HTMLElement {
     const confirmBtn = ui.button(
       'CONFIRM',
       () => {
-        if (!view.commit(deleteCharacterSlot(view.roster, i), i)) return;
+        if (!view.commit(i, (latest) => deleteCharacterSlot(latest, i))) return;
         removeSaveCopies(i);
         view.pendingDeleteSlot = null;
         render();
@@ -129,7 +129,7 @@ function occupiedSlot(view: RosterView, slot: CharacterSlot, i: number, isSelect
   const selectBtn = ui.button(
     '',
     () => {
-      if (!view.commit(selectActiveSlot(view.roster, i), i)) return;
+      if (!view.commit(i, (latest) => selectActiveSlot(latest, i))) return;
       view.pendingCreateSlot = null;
       view.pendingDeleteSlot = null;
       render();

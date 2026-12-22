@@ -3,10 +3,16 @@ import type { AudioEngine } from '../../../engine/audio/api';
 import type { Command } from '../../../sim/actions';
 import type { Sim } from '../../../sim/sim';
 import { setActiveChassisProfile } from '../../../sim/systems/chassisProfiles';
-import { deployPrologueZone0, travelToSectorHub } from '../../../sim/systems/flow';
+import {
+  deployPrologueZone0,
+  offeredResume,
+  resumeFloor,
+  travelToSectorHub,
+} from '../../../sim/systems/flow';
 import { createPrologueState } from '../../../sim/systems/prologueOnboarding';
 import { Run } from '../../../sim/traits';
 import type { CharacterSession } from '../../characterSession';
+import { zoneLabel } from '../../deployZone';
 import type { Flow } from '../../flow';
 import type { OrbitalTransitionOverlay } from '../../hud/orbitalTransitionOverlay';
 import type { HudIntents } from '../../hud/state';
@@ -50,7 +56,10 @@ export function createFlowIntents(deps: {
     if (!saving.begin()) return;
     flow.send({ type: 'START' });
     void audio?.unlock();
-    if (!resume) {
+    const point = resume && offeredResume(sim);
+    if (point) {
+      void travel(zoneLabel(point.zoneId), () => void resumeFloor(sim));
+    } else if (!resume) {
       const chosen = getActiveSlot(loadRoster());
       if (chosen) setActiveChassisProfile(sim, chosen.chassisProfile);
       deps.overlay()?.stop();

@@ -22,6 +22,8 @@ import type { GameModules, ViewFactory } from '../modules';
 export type HudStore = ReturnType<typeof createHudStore>;
 
 export interface GameOptions {
+  /** Owner at the time the save and story reads began. */
+  loadedSlot?: import('../rosterStorage').CharacterSlot | null;
   canvas: HTMLCanvasElement;
   hudRoot: HTMLElement;
   renderer: THREE.WebGPURenderer;

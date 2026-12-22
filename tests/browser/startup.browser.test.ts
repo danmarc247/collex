@@ -134,3 +134,42 @@ test('a blocked roster write cannot launch the previous character', () => {
     else localStorage.setItem(ROSTER_STORAGE_KEY, old);
   }
 });
+
+test('an older picker cannot replace a character created in another tab or erase a different slot', () => {
+  const old = localStorage.getItem(ROSTER_STORAGE_KEY);
+  localStorage.removeItem(ROSTER_STORAGE_KEY);
+  const intents = { flow: vi.fn(), uiSound: vi.fn() } as unknown as HudIntents;
+  const picker = () => {
+    const title = createTitle(createUi(intents), intents, vi.fn());
+    document.body.append(title.el);
+    title.setOpen(true);
+    return title;
+  };
+  const first = picker();
+  const second = picker();
+  const press = (title: typeof first, id: string) =>
+    title.el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+  try {
+    press(first, 'roster-create-0');
+    press(second, 'roster-create-0');
+    press(second, 'roster-create-confirm');
+    const original = loadRoster().slots[0];
+    expect(original).toBeTruthy();
+    press(first, 'roster-create-confirm');
+    expect(intents.flow).toHaveBeenCalledOnce();
+    expect(first.el.querySelector('[role=alert]')?.textContent).toContain('changed');
+    press(first, 'roster-create-1');
+    press(first, 'roster-create-confirm');
+    press(second, 'roster-select-0');
+    expect(loadRoster().slots[0]).toEqual(original);
+    expect(loadRoster().slots[1]).toBeTruthy();
+    expect(loadRoster().activeSlotIndex).toBe(0);
+  } finally {
+    for (const title of [first, second]) {
+      title.dispose();
+      title.el.remove();
+    }
+    if (old === null) localStorage.removeItem(ROSTER_STORAGE_KEY);
+    else localStorage.setItem(ROSTER_STORAGE_KEY, old);
+  }
+});

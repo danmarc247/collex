@@ -41,10 +41,14 @@ export function createStartState(opts: GameOptions): StartState {
     ...(opts.depth != null ? { depth: opts.depth } : {}),
     ...(save ? { save } : {}),
   });
-  const session = createCharacterSession({ hasSave: save !== null, legacyFixture: testMode && useSaves });
+  const slot = opts.loadedSlot === undefined ? getActiveSlot(loadRoster()) : opts.loadedSlot;
+  const session = createCharacterSession({
+    loadedSlot: slot,
+    hasSave: save !== null,
+    legacyFixture: testMode && useSaves,
+  });
   if (testMode && useSaves) session.begin();
   if (!testMode) {
-    const slot = getActiveSlot(loadRoster());
     if (slot && !save) setActiveChassisProfile(sim, slot.chassisProfile);
     if (slot && save) {
       const { level, sectorsCleared } = save.run;

@@ -10,6 +10,7 @@ import { hasStartRequest } from './characterSession';
 import { createGame, type Game } from './game';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
 import { loadModules } from './registry';
+import { getActiveSlot, loadRoster } from './rosterStorage';
 import {
   adoptLegacySave,
   disableSaveCopies,
@@ -69,6 +70,7 @@ async function boot(): Promise<void> {
       options,
       useSaves ? loadRawSave() : Promise.resolve(undefined),
       useSaves ? loadStory() : Promise.resolve(null),
+      getActiveSlot(loadRoster()),
     ]),
   );
   const pendingModules = loadModules({
@@ -86,7 +88,7 @@ async function boot(): Promise<void> {
   renderer.onDeviceLost = (info) => fail(new Error(`device lost: ${info.message}`));
 
   loader.setProgress(52, 'LOADING HEX LATTICE & AUDIO ENGINE');
-  const [[settings, rawSave], modules] = await Promise.all([saved, pendingModules]);
+  const [[settings, rawSave, , loadedSlot], modules] = await Promise.all([saved, pendingModules]);
   loader.setProgress(84, 'CALIBRATING 16 REGIONAL TILESETS');
   const game = await createGame({
     canvas,
@@ -101,6 +103,7 @@ async function boot(): Promise<void> {
     zone,
     settings,
     rawSave,
+    loadedSlot,
     modules,
     quality,
     collapsePreview,

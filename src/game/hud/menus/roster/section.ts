@@ -82,17 +82,31 @@ export function createTitleRosterSection(
   onActiveSlotChange?: (slot: CharacterSlot | null, creating: boolean) => void,
   launch?: () => void,
 ): HTMLElement & { refreshRoster(): void } {
-  let storageError = false;
+  let storageError = '';
   const view: RosterView = {
-    commit(next, index) {
-      // saveRoster also supports in-memory use. The game must read back the same owner before playing.
-      const expected = saveRoster(next).slots[index];
+    commit(index, change) {
+      const latest = loadRoster();
+      const shown = view.roster.slots[index];
+      const current = latest.slots[index];
+      if (shown?.id !== current?.id || shown?.lastPlayedAt !== current?.lastPlayedAt) {
+        view.roster = latest;
+        view.pendingCreateSlot = null;
+        view.pendingDeleteSlot = null;
+        storageError = 'This character slot changed. Select a character again.';
+        render();
+        return false;
+      }
+      // Apply only the chosen action to the latest roster, preserving other tabs' characters.
+      const updated = change(latest);
+      const expected = saveRoster(updated).slots[index];
       const stored = loadRoster();
       const actual = stored.slots[index];
       storageError =
-        stored.activeSlotIndex !== next.activeSlotIndex ||
+        stored.activeSlotIndex !== updated.activeSlotIndex ||
         actual?.id !== expected?.id ||
-        actual?.lastPlayedAt !== expected?.lastPlayedAt;
+        actual?.lastPlayedAt !== expected?.lastPlayedAt
+          ? 'Could not save your character selection. Allow browser storage or free up space and try again.'
+          : '';
       view.roster = stored;
       if (storageError) render();
       return !storageError;
@@ -144,7 +158,7 @@ export function createTitleRosterSection(
       nodes.push(
         h('p', {
           role: 'alert',
-          text: 'Could not save your character selection. Allow browser storage or free up space and try again.',
+          text: storageError,
         }),
       );
     if (view.roster.schemaWarning) nodes.push(createSchemaWarning(view));
@@ -182,7 +196,7 @@ export function createTitleRosterSection(
   render();
   return Object.assign(section, {
     refreshRoster() {
-      storageError = false;
+      storageError = '';
       view.roster = loadRoster();
       view.pendingDeleteSlot = null;
       view.pendingCreateSlot = null;

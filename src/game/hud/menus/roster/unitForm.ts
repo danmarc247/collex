@@ -84,11 +84,13 @@ function formButtons(view: RosterView, slotIdx: number): HTMLElement {
   const initBtn = ui.button(
     'CREATE CHARACTER',
     () => {
-      const next = createCharacterInSlot(view.roster, slotIdx, {
-        callsign: view.draftCallsign,
-        chassisProfile: view.draftProfile,
-      });
-      if (!view.commit(next, slotIdx)) return;
+      const created = view.commit(slotIdx, (latest) =>
+        createCharacterInSlot(latest, slotIdx, {
+          callsign: view.draftCallsign,
+          chassisProfile: view.draftProfile,
+        }),
+      );
+      if (!created) return;
       removeSaveCopies(slotIdx);
       view.pendingCreateSlot = null;
       render();

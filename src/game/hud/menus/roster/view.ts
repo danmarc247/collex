@@ -8,7 +8,7 @@ export interface RosterView {
   readonly ui: Ui;
   readonly launch?: () => void;
   roster: CharacterRosterState;
-  commit(next: CharacterRosterState, index: number): boolean;
+  commit(index: number, change: (latest: CharacterRosterState) => CharacterRosterState): boolean;
   /** Slot whose new unit is being set up. */
   pendingCreateSlot: number | null;
   /** Slot whose deletion waits for a confirmation. */
