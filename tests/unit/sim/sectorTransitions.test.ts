@@ -166,7 +166,8 @@ function playZone(sim: SimInternal, stop: RouteStop, zone: RouteZone): void {
 function die(sim: SimInternal): void {
   for (let i = 0; i < 5 && runState(sim).flow !== 'dead'; i++) {
     invulnerable(sim, 0);
-    hurtPlayer(sim, 1e9, 0, 0, 0, null);
+    // a perk may survive the first hits; `tick` skips the grace period that follows each of them
+    hurtPlayer(sim, 1e9, 0, 0, 0, null, { tick: true });
     step(sim, actions());
   }
   expect(runState(sim).flow).toBe('dead');

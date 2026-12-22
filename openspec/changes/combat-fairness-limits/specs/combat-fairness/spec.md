@@ -12,22 +12,26 @@ An enemy that explodes on death SHALL mark the full radius on the ground for at 
 - **THEN** the explosion hits once, at least 48 steps after the death
 
 ### Requirement: Minimum warning
-Every enemy attack that can take more than 8 % of maximum health of a character at the enemy's level without armour SHALL show its marker for at least 30 steps before damage; other attacks SHALL warn for at least 18 steps. A damaging aura or pool SHALL show its true radius the whole time it is active.
+Every enemy attack that can take more than 8 % of maximum health of a character at the enemy's level without armour SHALL show its marker for at least 30 steps before damage; other attacks SHALL warn for at least 18 steps. A damaging pool SHALL show its true radius the whole time it is active. The burn aura of an enemy SHALL show its true radius while the player is inside it or at most 2 m from its rim, so that a crowd does not cover the floor.
 
 #### Scenario: Roster check
 - **WHEN** every attack of every reachable enemy kind is triggered in a test
 - **THEN** no hit lands sooner than its minimum warning, and the marker covers the place of the hit
 
 #### Scenario: Aura visible
-- **WHEN** an enemy with a burn aura is awake
+- **WHEN** an enemy with a burn aura is awake and the player is at most 2 m from the rim
 - **THEN** the view receives an area whose radius equals the damage radius
 
 ### Requirement: Upper limit for one hit
-One hit SHALL take at most 60 % of maximum health from a character whose level is at or above the enemy's level, before armour. Attacks with a marker of 60 steps or more MAY take up to 90 %.
+One hit SHALL take at most 60 % of maximum health from a character whose level is at or above the enemy's level, before armour. The limit SHALL come after ailments that raise the damage taken, such as Shock. Attacks with a marker of 60 steps or more MAY take up to 90 %.
 
 #### Scenario: Boss phase 3
 - **WHEN** the strongest phase 3 attack of each zone boss hits a character of the same level without armour
 - **THEN** the loss is at most 60 %, or at most 90 % when the marker ran for 60 steps or more
+
+#### Scenario: Shocked
+- **WHEN** a shocked character at full health takes a hit that shock lifts over the limit
+- **THEN** the loss is at most 60 %, and the character survives
 
 #### Scenario: Under-levelled
 - **WHEN** an enemy 5 levels above the character hits
@@ -44,13 +48,28 @@ After a hit of at least 15 % of maximum health the player SHALL take no direct d
 - **WHEN** ten hits of 3 % land within 18 steps
 - **THEN** all ten take health
 
-### Requirement: Attacker limit
-At most 6 enemies SHALL be in the wind-up or strike of a melee attack against the player at once. Waiting enemies SHALL circle or close in, and bosses and elites SHALL be served first.
+### Requirement: Marked attack limit
+At most 3 marked attacks SHALL run at once within 8 m of the player, and two of them SHALL start at least 15 steps apart. Attacks of bosses and of the enemies they call in SHALL count but never wait. Elites SHALL be served first, then the enemy that has waited longest, then entity order. A waiting enemy SHALL keep moving. A death explosion SHALL not count, because it can not wait.
 
-#### Scenario: Woken pack
-- **WHEN** 20 stand-ins reach the player at once
-- **THEN** at most 6 are in wind-up or strike in every step
+#### Scenario: Crowd
+- **WHEN** 12 awake enemies fight a player who stands still for 20 s
+- **THEN** never more than 3 marked attacks run at once, every enemy attacks at least once, and no waiting enemy stands still for 30 steps
 
 #### Scenario: Elite first
 - **WHEN** an elite and 10 normal enemies want to attack and one place is free
 - **THEN** the elite takes it
+
+#### Scenario: Boss in a crowd
+- **WHEN** all places are taken and a boss or one of its adds wants to attack
+- **THEN** it attacks at once, and the next normal enemy waits at least 15 steps
+
+### Requirement: Volatile trait by sector
+From Sector II on, every enemy with the volatile trait SHALL explode on death with the marked explosion. Enemies of Sector I SHALL never have this trait, and elites up to level 9 SHALL have no trait at all, so that the start stays gentle.
+
+#### Scenario: Sector III
+- **WHEN** an enemy with the volatile trait dies in a Sector III zone
+- **THEN** its explosion is marked and follows at least 48 steps later
+
+#### Scenario: Sector I
+- **WHEN** the traits of Sector I floors are rolled for many seeds
+- **THEN** no enemy has the volatile trait

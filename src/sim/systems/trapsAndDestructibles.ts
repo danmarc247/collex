@@ -2229,7 +2229,7 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
       }
       const pos = must(pe.get(Position));
       const src = findHazardSourceOrigin(state, ev.sourceType, ev.sourceId, pos.x, pos.z);
-      hurtPlayer(s, ev.amount, src.x, src.z, 0, null);
+      hurtPlayer(s, ev.amount, src.x, src.z, 0, null, { tick: true });
     } else if (ev.type === 'pressureVentHit' && ev.unitId === 'player') {
       if (act2DamagedThisStep || inAct2EruptingVent) continue;
       const P = must(pe.get(Player));

@@ -1,6 +1,7 @@
 import { type Entity, trait } from 'koota';
 import type { Sim } from '../sim';
 import { Corpse, Enemy, Health, Position } from '../traits';
+import { limitDamageBonus, limitSlow } from './bossAilmentLimits';
 import { opensCore } from './finaleHold';
 import { clamp, emit, must, type SimInternal } from './internal';
 
@@ -941,27 +942,19 @@ export function enemyAilmentStep(sim: Sim): void {
   stepVolatileSlagClouds(s);
 }
 
-/** Movement speed multiplier for an enemy from active ailments (e.g. cryo = 0.5). */
-export function enemyMoveSpeedMult(sim: Sim, enemy: Entity): number {
+function speedMult(sim: Sim, enemy: Entity, key: 'moveSpeedMult' | 'actionSpeedMult'): number {
   const rec = getWorldState(sim).enemies.get(enemy);
   if (!rec) return 1;
   let mult = 1;
-  for (const id of ENEMY_AILMENT_IDS) {
-    if (rec.slots[id].active) mult *= ENEMY_AILMENT_DEFS[id].moveSpeedMult;
-  }
-  return clamp(mult, 0.1, 1);
+  for (const id of ENEMY_AILMENT_IDS) if (rec.slots[id].active) mult *= ENEMY_AILMENT_DEFS[id][key];
+  return limitSlow(enemy, clamp(mult, 0.1, 1));
 }
 
+/** Movement speed multiplier for an enemy from active ailments (e.g. cryo = 0.5). */
+export const enemyMoveSpeedMult = (sim: Sim, enemy: Entity) => speedMult(sim, enemy, 'moveSpeedMult');
+
 /** Action/attack speed multiplier for an enemy from active ailments (e.g. cryo = 0.5). */
-export function enemyActionSpeedMult(sim: Sim, enemy: Entity): number {
-  const rec = getWorldState(sim).enemies.get(enemy);
-  if (!rec) return 1;
-  let mult = 1;
-  for (const id of ENEMY_AILMENT_IDS) {
-    if (rec.slots[id].active) mult *= ENEMY_AILMENT_DEFS[id].actionSpeedMult;
-  }
-  return clamp(mult, 0.1, 1);
-}
+export const enemyActionSpeedMult = (sim: Sim, enemy: Entity) => speedMult(sim, enemy, 'actionSpeedMult');
 
 /** Incoming hit damage multiplier on an enemy from Shock stacks and Corrosive Melt vulnerability. */
 export function enemyIncomingDamageMult(sim: Sim, enemy: Entity): number {
@@ -976,7 +969,7 @@ export function enemyIncomingDamageMult(sim: Sim, enemy: Entity): number {
     const capBonus = Math.max(0, def.incomingDamageMultCap - 1);
     bonus += Math.min(capBonus, slot.stacks * def.incomingDamageMultPerStack);
   }
-  return r4(1 + bonus);
+  return r4(1 + limitDamageBonus(enemy, bonus));
 }
 
 /** Returns snapshots of all active Volatile Slag clouds in the simulation world. */

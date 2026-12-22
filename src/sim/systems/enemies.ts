@@ -42,8 +42,16 @@ import {
   Projectile,
   Velocity,
 } from '../traits';
-import { BARKS, BOSS_ATTACKS, DODGE, ENEMY, ENEMY_STATS, type EnemyStats, PAINT_RULES } from '../tuning';
+import { BARKS, BOSS_ATTACKS, ENEMY, ENEMY_STATS, type EnemyStats, PAINT_RULES } from '../tuning';
 import { applyAilmentBuildup } from './ailments';
+import {
+  attackReach,
+  circleWish,
+  marked,
+  prepareMarkedAttacks,
+  type Target,
+  targetFrom,
+} from './attackTurns';
 import {
   drainPendingBossAddSpawns,
   drainPendingBossAttackEffects,
@@ -55,7 +63,7 @@ import { moveCircle } from './collide';
 import {
   applyPlayerArmorShred,
   type EnemyLiveState,
-  enemyDamage,
+  enemyFightLevel,
   enemyMaxHp,
   getEnemyBaseHpMult,
   getEnemyLiveState,
@@ -66,6 +74,7 @@ import {
   stepPlayerArmorShred,
   wakePack,
 } from './combat';
+import { stepDeathBlasts } from './deathBlastHits';
 
 export { type EnemyLiveState, getEnemyLiveState };
 
@@ -79,8 +88,13 @@ import {
   type EnemyAffixCategory,
   type EnemyAffixId,
   resolveAct2AffixesFromCampaign,
+  SECTOR1_BARRED_AFFIXES,
 } from './enemyAffixes';
+import { SMELTER_AURA_RADIUS } from './enemyAuras';
 import { type EnemyLevelRole, rollEnemySpawnLevel } from './enemyLevelScaling';
+import { advanceSlowed, slowedWindup } from './enemyPace';
+import { attackDamage, isAct2EnemyKind, resolveEffectiveEnemyStats } from './enemyStats';
+import { minWarnSteps } from './hitLimits';
 import { angleDiff, type EnemyExtra, emit, must, run, type SimInternal, turnToward } from './internal';
 import { paintAt } from './paint';
 import { steerChase, steerOut, type TacticRec, tacticsBegin, tacticsIntent } from './tactics';
@@ -174,110 +188,6 @@ function getSmelterHeatMap(world: World): Map<Entity, number> {
     smelterHeatByWorld.set(world, map);
   }
   return map;
-}
-
-function isAct2EnemyKind(value: string | undefined): value is Act2EnemyKind {
-  return (
-    value === 'foundry_smelter' ||
-    value === 'ferrofluid_hound' ||
-    value === 'sodium_arc_drone' ||
-    value === 'slag_brute'
-  );
-}
-
-function resolveEffectiveEnemyStats(
-  E: { kind: EnemyKind },
-  live: EnemyLiveState | undefined,
-  s2MetaArchetype?: string,
-): EnemyStats {
-  const arch = live?.archetypeId ?? s2MetaArchetype;
-  if (!isAct2EnemyKind(arch)) {
-    return ENEMY_STATS[E.kind];
-  }
-  const base = ENEMY_STATS[E.kind];
-  const def = ACT2_ENEMY_ROSTER[arch];
-  switch (arch) {
-    case 'foundry_smelter':
-      return {
-        ...base,
-        hp: def.hp,
-        damage: def.damage,
-        armor: def.armor,
-        speed: def.speed,
-        radius: def.radius,
-        engage: def.attackRange,
-        shape: 'canister',
-        windup: def.telegraphSteps,
-        active: 1,
-        recover: 30,
-        cooldown: def.attackCooldown,
-        reach: def.attackRange,
-        knockback: def.knockback,
-        flying: def.flying,
-        keepMin: def.keepMin,
-        keepMax: def.keepMax,
-      };
-    case 'ferrofluid_hound':
-      return {
-        ...base,
-        hp: def.hp,
-        damage: def.damage,
-        armor: def.armor,
-        speed: def.speed,
-        radius: def.radius,
-        engage: def.attackRange,
-        shape: 'lunge',
-        windup: def.telegraphSteps,
-        active: def.mechanic.kind === 'ferrofluid_lunge' ? def.mechanic.lungeSteps : base.active,
-        recover: 24,
-        cooldown: def.attackCooldown,
-        reach: def.attackRange,
-        knockback: def.knockback,
-        flying: def.flying,
-        keepMin: 0,
-        keepMax: 0,
-      };
-    case 'sodium_arc_drone':
-      return {
-        ...base,
-        hp: def.hp,
-        damage: def.damage,
-        armor: def.armor,
-        speed: def.speed,
-        radius: def.radius,
-        engage: def.attackRange,
-        shape: 'zap',
-        windup: def.telegraphSteps,
-        active: 1,
-        recover: 20,
-        cooldown: def.attackCooldown,
-        reach: def.attackRange,
-        knockback: def.knockback,
-        flying: def.flying,
-        keepMin: def.keepMin,
-        keepMax: def.keepMax,
-      };
-    case 'slag_brute':
-      return {
-        ...base,
-        hp: def.hp,
-        damage: def.damage,
-        armor: def.armor,
-        speed: def.speed,
-        radius: def.radius,
-        engage: def.attackRange,
-        shape: 'slam',
-        windup: def.telegraphSteps,
-        active: 3,
-        recover: 30,
-        cooldown: def.attackCooldown,
-        reach: def.mechanic.kind === 'slag_slam' ? def.mechanic.slamRadius : base.reach,
-        knockback: def.knockback,
-        flying: def.flying,
-        keepMin: 0,
-        keepMax: 0,
-      };
-  }
 }
 
 function computeAct2AffixAggregate(affixes: readonly Act2AffixId[]): {
@@ -454,7 +364,13 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
   }
 
   const affixAssignments =
-    affixInputs.length > 0 ? assignCampaignAffixesWithAntiClumping(affixInputs, seed) : [];
+    affixInputs.length > 0
+      ? assignCampaignAffixesWithAntiClumping(
+          affixInputs,
+          seed,
+          r.scene === 'tenement' ? SECTOR1_BARRED_AFFIXES : [],
+        )
+      : [];
   let affixCursor = 0;
 
   for (let i = 0; i < pendingMeta.length; i++) {
@@ -741,12 +657,6 @@ function ensure(n: number): void {
 type EnemyRec = NonNullable<ReturnType<typeof readEnemy>>;
 const readEnemy = (e: Entity) => e.get(Enemy);
 
-interface Target {
-  x: number;
-  z: number;
-  r: number;
-}
-
 function phaseSteps(E: EnemyRec, S: EnemyStats) {
   if (E.kind === 'understudy') return BOSS_ATTACKS[E.attack] ?? BOSS_ATTACKS[0];
   return S;
@@ -771,11 +681,16 @@ function beginWindup(
   E.state = 'windup';
   E.stateSteps = 0;
   ex.struck = false;
-  const steps = phaseSteps(E, S).windup;
   const id = e as number;
   const live = getEnemyLiveState(sim.world, e);
   const s2Meta = sim.sector2EntityMeta?.[id];
   const archetype = live?.archetypeId ?? s2Meta?.archetypeId;
+  const damage = attackDamage(E, ex, live, archetype);
+  // A canister's marker also runs while it flies, so its throw needs no longer wind-up.
+  const flight = S.shape === 'canister' && archetype !== 'foundry_smelter' ? ENEMY.canisterSteps : 0;
+  const minimum = minWarnSteps(damage, live?.spawnLevel ?? E.level) - flight;
+  const steps = slowedWindup(sim, e, Math.max(phaseSteps(E, S).windup, minimum));
+  ex.warn = steps;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
   const tele = (x: number, z: number, arc: number, range: number, n: number, facing = angle) =>
@@ -801,8 +716,12 @@ function beginWindup(
     return;
   }
   switch (S.shape) {
-    case 'arc':
     case 'lunge':
+      ex.tx = pos.x;
+      ex.tz = pos.z;
+      tele(pos.x, pos.z, S.arc, S.reach, steps);
+      break;
+    case 'arc':
     case 'zap':
       tele(pos.x, pos.z, S.arc, S.reach, steps);
       break;
@@ -890,6 +809,7 @@ function spawnEnemyProjectile(
     tz,
     total: ttl,
     source: from as number,
+    level: enemyFightLevel(sim, from),
   });
 }
 
@@ -910,6 +830,20 @@ function hitPlayerFromEnemy(
   }
 }
 
+/** A lunging body hits only a player who stands inside the marker of the lunge. */
+function lungeHits(
+  player: Target,
+  pos: { x: number; z: number },
+  fac: { angle: number },
+  ex: EnemyExtra,
+  S: EnemyStats,
+): boolean {
+  return (
+    Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius + player.r &&
+    inArc(player.x, player.z, player.r, ex.tx, ex.tz, fac.angle, S.arc, S.reach)
+  );
+}
+
 /** Strike effects of a step in the strike state. */
 function strikeStep(
   sim: SimInternal,
@@ -925,13 +859,7 @@ function strikeStep(
   const live = getEnemyLiveState(sim.world, e);
   const s2Meta = sim.sector2EntityMeta?.[e as number];
   const arch = live?.archetypeId ?? s2Meta?.archetypeId;
-  const isAct2 = isAct2EnemyKind(arch);
-  const baseDamage = isAct2
-    ? ACT2_ENEMY_ROSTER[arch].damage *
-      levelMult(live?.spawnLevel ?? E.level) *
-      (E.elite ? ENEMY.eliteDamage : 1)
-    : enemyDamage(E.kind, E.level, E.elite);
-  const dmg = baseDamage * (live?.affixDamageMult ?? 1) * ex.floorDamage;
+  const dmg = attackDamage(E, ex, live, arch);
   const first = E.stateSteps === 0;
   const sin = Math.sin(fac.angle);
   const cos = Math.cos(fac.angle);
@@ -1003,11 +931,7 @@ function strikeStep(
       });
     }
     moveCircle(sim.nav, pos, sin * lungeStep, cos * lungeStep, radius);
-    if (
-      !ex.struck &&
-      player &&
-      Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius + player.r
-    ) {
+    if (!ex.struck && player && lungeHits(player, pos, fac, ex, S)) {
       ex.struck = true;
       hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, def.knockback, live);
     }
@@ -1101,11 +1025,7 @@ function strikeStep(
     case 'lunge': {
       const step = ENEMY.lungeDistance / S.active;
       moveCircle(sim.nav, pos, sin * step, cos * step, radius);
-      if (
-        !ex.struck &&
-        player &&
-        Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius + player.r
-      ) {
+      if (!ex.struck && player && lungeHits(player, pos, fac, ex, S)) {
         ex.struck = true;
         hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
       }
@@ -1147,13 +1067,14 @@ function strikeStep(
             Math.cos(a) * ENEMY.bossSummonRadius,
             0.4,
           );
-          spawnEnemy(sim, 'standin', p.x, p.z, {
+          const add = spawnEnemy(sim, 'standin', p.x, p.z, {
             pack: E.pack,
             elite: false,
             level: E.level,
             awake: true,
             angle: a,
           });
+          must(sim.enemyExtra.get(add)).bossAdd = true;
         }
         initializeLiveEnemies(sim, false);
       }
@@ -1221,6 +1142,7 @@ export function enemyStep(sim: SimInternal): void {
             awake: true,
             angle,
           });
+          must(sim.enemyExtra.get(addEntity)).bossAdd = true;
           sim.sector2EntityMeta ??= {};
           sim.sector2EntityMeta[addEntity as number] = {
             entity: addEntity as number,
@@ -1259,7 +1181,9 @@ export function enemyStep(sim: SimInternal): void {
         }
       }
       if (fx.firstActiveStep && isPointInBossAttack(fx.attack, player.x, player.z, player.r)) {
-        if (hurtPlayer(sim, fx.damage, fx.attack.originX, fx.attack.originZ, fx.knockbackMeters, bossEnt)) {
+        const { originX, originZ, windupTicks } = fx.attack;
+        const opts = { warnSteps: windupTicks };
+        if (hurtPlayer(sim, fx.damage, originX, originZ, fx.knockbackMeters, bossEnt, opts)) {
           if (fx.ailment) {
             applyAilmentBuildup(sim, fx.ailment, 22, fx.capstonePattern);
           }
@@ -1267,6 +1191,8 @@ export function enemyStep(sim: SimInternal): void {
       }
     }
   }
+
+  stepDeathBlasts(sim);
 
   // Wake: player within range and in sight of any sleeping member.
   if (player) {
@@ -1291,6 +1217,7 @@ export function enemyStep(sim: SimInternal): void {
   ensure(n);
   const tick = must(world.get(Clock)).tick;
   tacticsBegin(sim, list, n);
+  prepareMarkedAttacks(sim, list, n, player, decoys, tick);
 
   // Prepare and step sleeping room_pack groups cleanly via enemyRoaming.ts.
   const roomPackGroups = new Map<
@@ -1413,8 +1340,7 @@ export function enemyStep(sim: SimInternal): void {
         continue;
       }
     } else {
-      E.stateSteps++;
-      if (E.attackCooldown > 0) E.attackCooldown--;
+      speedMul *= advanceSlowed(sim, e, E, tick);
       if (live) {
         if ((live.arcChainCooldownSteps ?? 0) > 0)
           live.arcChainCooldownSteps = (live.arcChainCooldownSteps ?? 1) - 1;
@@ -1446,7 +1372,7 @@ export function enemyStep(sim: SimInternal): void {
           const pDist = player ? Math.hypot(player.x - pos.x, player.z - pos.z) : Number.POSITIVE_INFINITY;
           if (pDist <= ACT2_ENEMY_ROSTER.foundry_smelter.attackRange) {
             worldHeatMap.set(e, Math.min(mech.heatCapacity, prevHeat + mech.heatPerStepInRange));
-            if (pDist <= 4.0) {
+            if (pDist <= SMELTER_AURA_RADIUS) {
               applyAilmentBuildup(sim, 'burn', 0.45, 'foundry_smelter_aura');
             }
           } else {
@@ -1524,18 +1450,7 @@ export function enemyStep(sim: SimInternal): void {
         }
       }
 
-      // Who it is after: the nearest decoy in aggro range, else the player.
-      target = player;
-      if (player && decoys.length > 0) {
-        let best: number = DODGE.decoyAggroRange;
-        for (const d of decoys) {
-          const dd = Math.hypot(d.x - pos.x, d.z - pos.z);
-          if (dd < best) {
-            best = dd;
-            target = d;
-          }
-        }
-      }
+      target = targetFrom(pos, player, decoys);
       dx = target ? target.x - pos.x : 0;
       dz = target ? target.z - pos.z : 0;
       const dist = Math.hypot(dx, dz);
@@ -1598,13 +1513,15 @@ export function enemyStep(sim: SimInternal): void {
               }
             }
           }
-          const ranged = S.keepMax > 0;
           const los = dist < 16 && lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z);
-          const reach = ranged ? S.engage : S.engage + target.r + radius * 0.5;
-          if (!isS2Boss && E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5)) {
+          const reach = attackReach(S, target, radius);
+          const ready = !isS2Boss && E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5);
+          if (ready && marked.take(e as number, E.kind === 'understudy' || ex.bossAdd === true)) {
+            ex.held = 0;
             beginWindup(sim, e, E, S, ex, pos, fac, target);
             break;
           }
+          if (ready) ex.held = (ex.held ?? 0) + 1;
           // Where it goes: Yuka steering for the cached intent (seek / arrive / flee / separation).
           if (tactic) {
             // Stand-ins close to body-contact distance (target.r + radius) rather than holding at 0.8 * reach.
@@ -1615,10 +1532,17 @@ export function enemyStep(sim: SimInternal): void {
             speedMul *= steerOut.speed;
             faceTarget = steerOut.face;
           }
+          // Waiting for its turn, it circles the target instead of standing still.
+          if (ready && wantX === 0 && wantZ === 0 && dist > 1e-6) {
+            const circle = circleWish(E.pack, dx, dz, dist);
+            wantX = circle.x;
+            wantZ = circle.z;
+            faceTarget = true;
+          }
           break;
         }
         case 'windup':
-          if (E.stateSteps >= phaseSteps(E, S).windup) {
+          if (E.stateSteps >= (ex.warn ?? phaseSteps(E, S).windup)) {
             E.state = 'strike';
             E.stateSteps = 0;
             strikeStep(sim, e, E, S, ex, pos, fac, radius, player);

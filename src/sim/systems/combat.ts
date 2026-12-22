@@ -42,6 +42,7 @@ import {
   SHATTER_IMPACT_THRESHOLD,
 } from './ailmentCombos';
 import { ailmentIncomingDamageMult, applyAilmentBuildup } from './ailments';
+import { addStagger } from './bossAilmentLimits';
 import {
   type BossSpawnAheadOptions,
   type BossSpawnPlacementResult,
@@ -60,9 +61,11 @@ import { campaignBossZone, campaignLootMult, payCampaignKill } from './campaignX
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import { absorbEnemyDamage, isEnemyImmune, playerDamageMult } from './combatHooks';
+import { burstOnDeath, isVolatile } from './deathBlasts';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { opensCore, splatScale } from './finaleHold';
+import { inGrace, limitHit, noteHit } from './hitLimits';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
@@ -838,14 +841,8 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       }
     }
     const totalStaggerPct = (sim.p.stats.staggerPct ?? 0) + momentumStaggerPct + overloadAilmentPct;
-    E2.stagger += (o.stagger * (1 + totalStaggerPct / 100)) / S.staggerResist;
-    let triggeredStagger = false;
-    if (E2.stagger >= 100) {
-      E2.stagger = 0;
-      E2.state = 'stagger';
-      E2.stateSteps = 0;
-      triggeredStagger = true;
-    }
+    const push = (o.stagger * (1 + totalStaggerPct / 100)) / S.staggerResist;
+    const triggeredStagger = addStagger(sim, e, E2, push);
     e.set(Enemy, E2);
 
     if (triggeredStagger) {
@@ -1035,35 +1032,10 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
       z: pos.z,
     });
   }
-  if (liveAtDeath?.affixes.includes('volatile_core')) {
+  if (liveAtDeath && isVolatile(liveAtDeath)) {
     emitAudioEvent(sim, { type: 'affix', affix: 'volatile_sump', x: pos.x, z: pos.z });
-  }
-  if (liveAtDeath?.act2Affixes?.includes('volatile')) {
-    const volDef = ACT2_AFFIX_DEFS.volatile;
-    emitAudioEvent(sim, {
-      type: 'affix',
-      affix: 'volatile',
-      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
-      x: pos.x,
-      z: pos.z,
-    });
-    emit(sim, { type: 'explosion', x: pos.x, z: pos.z, radius: volDef.deathExplosionRadius });
-    if (sim.player && sim.world.has(sim.player)) {
-      const pp = must(sim.player.get(Position));
-      const pr = sim.player.get(Body)?.radius ?? 0.4;
-      if (Math.hypot(pp.x - pos.x, pp.z - pos.z) <= volDef.deathExplosionRadius + pr) {
-        const blastDmg = Math.round(
-          enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) *
-            (extra?.floorDamage ?? 1) *
-            volDef.deathExplosionDamageMult,
-        );
-        if (hurtPlayer(sim, blastDmg, pos.x, pos.z, 1.5, null)) {
-          if (volDef.ailment) {
-            applyAilmentBuildup(sim, 'burn', volDef.ailment.hitBuildup, 'volatile');
-          }
-        }
-      }
-    }
+    const attack = enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) * (extra?.floorDamage ?? 1);
+    burstOnDeath(sim, E.kind, archetype, pos, attack, liveAtDeath.spawnLevel);
   }
   const rng = sim.rng.combat;
   const radius =
@@ -1155,6 +1127,18 @@ export function corpseStep(sim: SimInternal): void {
 
 export interface HurtPlayerOpts {
   isProjectile?: boolean;
+  /** Level of the attacker when `source` is not given (bolts, death explosions). */
+  attackerLevel?: number;
+  /** Steps the marker of this attack was shown. */
+  warnSteps?: number;
+  /** One tick of a lasting hazard: neither stopped by the grace period nor starting it. */
+  tick?: boolean;
+}
+
+/** Level an enemy fights at. */
+export function enemyFightLevel(sim: SimInternal, e: Entity): number | undefined {
+  if (!sim.world.has(e)) return undefined;
+  return getEnemyLiveState(sim.world, e)?.spawnLevel ?? e.get(Enemy)?.level;
 }
 
 /**
@@ -1187,6 +1171,16 @@ export function hurtPlayer(
     }
     return false;
   }
+  if (!opts?.tick && inGrace(sim)) return false;
+  const attackerLevel = opts?.attackerLevel ?? (source ? enemyFightLevel(sim, source) : undefined);
+  // shock first, then the limit: one hit stays survivable for a shocked player too
+  const hit = limitHit(
+    raw * playerDamageMult(sim, source) * ailmentIncomingDamageMult(sim),
+    h.max,
+    run(sim.world).level,
+    attackerLevel,
+    opts?.warnSteps,
+  );
   const pos = must(pe.get(Position));
   const paintArmor = sim.p.cond.paint.armor ?? 0;
   const onPaint = paintArmor !== 0 && paintAt(sim, pos.x, pos.z) !== 0;
@@ -1194,7 +1188,7 @@ export function hurtPlayer(
   const armorShredded = (playerArmorShredByWorld.get(sim.world) ?? 0) > 0;
   const armor = armorShredded ? Math.round(rawArmor * 0.65) : rawArmor;
   const dmgRes = applySurvivalIncomingDamage(getPassiveSkillsState(sim), {
-    rawDamage: raw * playerDamageMult(sim, source) * ailmentIncomingDamageMult(sim),
+    rawDamage: hit,
     hp: h.hp,
     maxHp: h.max,
     baseArmor: armor,
@@ -1211,6 +1205,7 @@ export function hurtPlayer(
   h.hp = dmgRes.hp;
   pe.set(Health, h);
   const amount = dmgRes.damageToHp;
+  if (!opts?.tick) noteHit(sim, amount, h.max);
   const killed = dmgRes.killed;
   emit(sim, {
     type: 'hit',

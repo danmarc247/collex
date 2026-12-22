@@ -219,6 +219,11 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
         { type: 'spawn_enemy', kind: 'understudy', elite: false, count: 1 },
         'danger',
       ),
+      actionBtn(
+        'SUMMON: VOLATILE ELITE',
+        { type: 'spawn_enemy', kind: 'enforcer', elite: true, count: 1, radius: 2, trait: 'volatile' },
+        'danger',
+      ),
       actionBtn('SQUAD x5 (CORE PACK)', { type: 'spawn_enemy', kind: 'standin', count: 5 }),
       actionBtn('SWARM x15 (RUNNERS)', { type: 'spawn_enemy', kind: 'runner', count: 15 }, 'accent'),
       actionBtn('DRONE SWARM x10', { type: 'spawn_enemy', kind: 'drone', count: 10 }),

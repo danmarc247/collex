@@ -16,7 +16,8 @@ import { inv, makeSim, runState } from './helpers';
 function killPlayer(sim: ReturnType<typeof makeSim>): void {
   hurtPlayer(sim, 1e6, 0, 0, 0, null);
   if (runState(sim).flow !== 'dead') {
-    hurtPlayer(sim, 1e6, 0, 0, 0, null);
+    // The second one as a tick: cheating death was a heavy hit and gives a grace period.
+    hurtPlayer(sim, 1e6, 0, 0, 0, null, { tick: true });
   }
   expect(runState(sim).flow).toBe('dead');
 }

@@ -53,6 +53,7 @@ function awakeSector(): { sim: SimInternal; a: Actions } {
 
 test('sim step cost (60fps < 4ms target)', async ({ bench }) => {
   const small = crowd(30);
+  const pack = crowd(50);
   const big = crowd(120);
   const sector = awakeSector();
   let t = 0;
@@ -66,13 +67,15 @@ test('sim step cost (60fps < 4ms target)', async ({ bench }) => {
   };
   const r = await bench.compare(
     bench('step, 30 awake enemies', drive(small)),
+    bench('step, 50 awake enemies', drive(pack)),
     bench('step, 120 awake enemies (combat crowd)', drive(big)),
     bench('step, stacks depth 5 full sector awake', drive(sector)),
   );
   // Budget (GAME.md): all sim work for one fixed 60 Hz step well under 4 ms.
+  expect(meanMs(r, 'step, 50 awake enemies')).toBeLessThan(4); // spec combat-fairness, attacker limit
   expect(meanMs(r, 'step, 120 awake enemies (combat crowd)')).toBeLessThan(4);
   expect(meanMs(r, 'step, stacks depth 5 full sector awake')).toBeLessThan(4);
-  for (const s of [small, big, sector]) destroySim(s.sim);
+  for (const s of [small, pack, big, sector]) destroySim(s.sim);
 });
 
 test('sector generation (< 100ms target)', async ({ bench }) => {
