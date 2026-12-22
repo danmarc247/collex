@@ -11,7 +11,7 @@ import type { BossAttackInstance, BossPatternId } from '../../../sim/ai/bossChor
 import type { SimEvent } from '../../../sim/events';
 import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/sim';
-import { getActiveLiveBossTelegraphs, getActivePhaseShiftRings } from '../../../sim/systems/bossChoreography';
+import { getActiveLiveBossTelegraphs } from '../../../sim/systems/bossChoreography';
 import { AuraMarks } from './auraMarks';
 import {
   type BossTelegraphActivateOptions,
@@ -47,6 +47,7 @@ import { PROP_FX_MATERIAL } from './propFxMaterial';
 import { PropScuffs } from './propScuffs';
 import { createQuarksFx, type QuarksFx } from './quarks';
 import { SectorFx } from './sectors';
+import { earlyShockRings } from './sectors/bossShock';
 import { type CameraBasis, CosmeticRng } from './shared';
 import { SpriteBatch } from './sprites';
 import { Telegraphs } from './telegraphs';
@@ -415,8 +416,7 @@ export class Fx {
   syncLiveBossState(sim: Sim, time: number): void {
     if (this.disposed) return;
     this.time = time;
-    const rings = getActivePhaseShiftRings(sim.world);
-    this.phaseShiftRings.sync(rings);
+    this.phaseShiftRings.sync(earlyShockRings(sim.world));
 
     const liveTelegraphs = getActiveLiveBossTelegraphs(sim.world);
     const active = liveTelegraphs[0] ?? null;

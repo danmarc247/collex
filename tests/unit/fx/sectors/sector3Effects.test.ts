@@ -52,7 +52,7 @@ describe('Wall of the Monolith Warden', () => {
     const wall = must(readSector3Behaviours(sim)?.barriers[0]);
     view.draw(sim);
     expect(hw.countOf('column')).toBe(wall.cells.length);
-    const drawn = positions(hw.mesh);
+    const drawn = positions(hw.large.mesh);
     for (const c of wall.cells) {
       const p = hexToWorld(c % sim.nav.w, Math.floor(c / sim.nav.w));
       expect(drawn.some((d) => Math.hypot(d.x - p.x, d.z - p.z) < 0.01)).toBe(true);
@@ -93,6 +93,11 @@ describe('Triple beam', () => {
         lanes = marks;
       } else if (beam?.stage === 'firing') {
         expect(view.fx.sector3.energy.countOf('beam')).toBe(3);
+        // Seen from above, a beam high over the floor looks as if it ran beside its lane.
+        for (const shot of positions(view.fx.sector3.energy.mesh)) {
+          expect(shot.y).toBeGreaterThan(0.2);
+          expect(shot.y).toBeLessThan(0.5);
+        }
         for (const [k, ray] of beam.beams.entries()) {
           const lane = must(lanes[k]);
           expect(lane.sx * 2).toBeCloseTo(ray.widthMeters);
@@ -112,6 +117,20 @@ describe('Triple beam', () => {
     view.draw(sim);
     expect(view.fx.sector3.energy.countOf('beam')).toBe(0);
     expect(view.fx.sector3.hardware.countOf('emitter')).toBe(0);
+  });
+
+  test('with reduced flashing the shot stays visible, but its lanes do not flash and the beam is dim', () => {
+    const { sim, view } = scene('polarized_prism');
+    const boss = foe(sim, 'understudy', 9);
+    while (readSector3Behaviours(sim)?.enemies.get(boss)?.beam?.stage !== 'firing') run(sim, 1);
+    const alpha = () => view.fx.sector3.energy.mesh.geometry.getAttribute('iColor').getW(0);
+    const flashes = () => view.draw(sim).map((m) => m.flash);
+    expect(Math.max(...flashes())).toBeGreaterThan(0.2);
+    const loud = alpha();
+    view.fx.calm = true;
+    expect(Math.max(...flashes())).toBe(0);
+    expect(view.fx.sector3.energy.countOf('beam')).toBe(3);
+    expect(alpha()).toBeLessThan(loud * 0.6);
   });
 });
 
@@ -217,13 +236,13 @@ test('outside Sector III nothing of it is drawn, and everything is freed', () =>
   foe(sim, 'heretic', 5);
   run(sim, 1);
   view.draw(sim);
-  expect(view.fx.sector3.hardware.mesh.visible).toBe(true);
+  expect(view.fx.sector3.hardware.visible).toBe(true);
   (sim.level as { tilesetId?: string }).tilesetId = 'corroded_noir';
   run(sim, 1);
   view.draw(sim);
-  expect(view.fx.sector3.hardware.mesh.visible).toBe(false);
+  expect(view.fx.sector3.hardware.visible).toBe(false);
   let freed = 0;
-  view.fx.sector3.hardware.mesh.geometry.addEventListener('dispose', () => freed++);
+  view.fx.sector3.hardware.small.mesh.geometry.addEventListener('dispose', () => freed++);
   view.fx.sector3.energy.mesh.geometry.addEventListener('dispose', () => freed++);
   view.fx.dispose();
   expect(freed).toBe(2);

@@ -15,9 +15,10 @@ import {
 } from '../../../../sim/systems/sector3Behaviours';
 import { TELEGRAPH } from '../fx-tuning';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
+import { HardwareBatch } from './hardwareBatch';
 import { progressOf } from './marks';
 import { PartBatch } from './partBatch';
-import { buildDevices, COLUMN_HEIGHT, EMITTER_HEIGHT, EMITTER_REACH } from './parts/devices';
+import { buildDevices, COLUMN_HEIGHT, EMITTER_HEIGHT, EMITTER_REACH, EMITTER_SUNK } from './parts/devices';
 import { buildEnergyParts, type EnergyPart } from './parts/energy';
 import {
   backTanks,
@@ -50,6 +51,10 @@ export const SECTOR3_LOOK = {
   sunk: 0.45,
   /** Steps in which the shot of the triple beam fades. Only its first step hurts. */
   beamFadeSteps: 14,
+  /** The beam itself is the flash; the floor below it only glows. */
+  laneFlash: 0.35,
+  /** Opacity of the shot with reduced flashing. */
+  calmBeam: 0.45,
 } as const;
 
 const PALE = 0xbfe9ff;
@@ -57,6 +62,7 @@ const CHROME = 0xeaf6ff;
 const PRISM = 0x18e0d0;
 const VIOLET = 0xa98bff;
 const HOT = 0xff6a2a;
+const BEAM = 0x63c8ff;
 
 /** Share of its full height a wall column stands at. */
 export function columnRise(remainingSteps: number, alpha = 0): number {
@@ -68,15 +74,18 @@ export function columnRise(remainingSteps: number, alpha = 0): number {
 
 export class Sector3Effects implements SectorEffects {
   readonly group = new THREE.Group();
-  readonly hardware: PartBatch<Part>;
+  readonly hardware: HardwareBatch<Part>;
   readonly energy: PartBatch<EnergyPart>;
 
   constructor(metal: THREE.Material, glass: THREE.Material) {
     this.group.name = 'sector3_effects';
-    this.hardware = new PartBatch('sector3_hardware', buildDevices(...PARTS), metal, 160);
+    this.hardware = new HardwareBatch('sector3_hardware', buildDevices(...PARTS), metal, {
+      small: 200,
+      large: 48,
+    });
     // Below the floor marks (render order 10), so an attack marker is never covered.
     this.energy = new PartBatch('sector3_energy', buildEnergyParts(), glass, 48, 9);
-    this.group.add(this.hardware.mesh, this.energy.mesh);
+    this.group.add(this.hardware.group, this.energy.mesh);
   }
 
   update(f: SectorFrame): void {
@@ -177,12 +186,20 @@ export class Sector3Effects implements SectorEffects {
       const z = beam.originY + axisX * slot * beam.emitterSpanMeters;
       const yaw = Math.atan2(beam.focusX - x, beam.focusY - z);
       if (since < TELEGRAPH.flashSteps)
-        f.marks.attackLane(x, z, yaw, beam.rangeMeters, beam.beamWidthMeters, warn, shot);
+        f.marks.attackLane(
+          x,
+          z,
+          yaw,
+          beam.rangeMeters,
+          beam.beamWidthMeters,
+          warn,
+          f.calm ? 0 : shot * SECTOR3_LOOK.laneFlash,
+        );
       // The emitters come out of the floor in the first quarter of a second.
       const up = Math.min(1, elapsed / 15);
       this.hardware.put('emitter', {
         x,
-        y: (up - 1) * 1.2,
+        y: (up - 1) * 1.2 - EMITTER_SUNK,
         z,
         yaw,
         scale: 1.2,
@@ -192,14 +209,14 @@ export class Sector3Effects implements SectorEffects {
       if (shot > 0)
         this.energy.put('beam', {
           x: x + Math.sin(yaw) * EMITTER_REACH * 1.2,
-          y: EMITTER_HEIGHT * 1.2,
+          y: EMITTER_HEIGHT * 1.2 - EMITTER_SUNK,
           z: z + Math.cos(yaw) * EMITTER_REACH * 1.2,
           yaw,
           scale: [0.55 * shot, 0.55 * shot, beam.rangeMeters],
-          color: CHROME,
-          glow: 1.4,
-          alpha: 0.95,
-          core: 1,
+          color: BEAM,
+          glow: f.calm ? 1 : 1.3,
+          alpha: f.calm ? SECTOR3_LOOK.calmBeam : 0.95,
+          core: f.calm ? 0 : 1,
         });
     }
   }

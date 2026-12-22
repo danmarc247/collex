@@ -65,3 +65,16 @@ All enemy AI decisions, beam telegraphs, and affix rolls SHALL be fully determin
 - **Given** two separate simulation runs initialized with seed 42 and identical action inputs
 - **When** 1,000 simulation steps execute with active enemies and bosses
 - **Then** enemy positions, health values, and telegraph timers match identically
+
+### Requirement: Sector III abilities SHALL be visible while they act
+Every ability of an enemy, elite or boss of Sector III that blocks, hurts, slows or drains the player, or that makes a hit do nothing, SHALL be drawn from the simulation state: for as long as the state lasts and not longer, and with the size the simulation tests. Shape or motion SHALL carry the meaning, not colour alone. An attack marker SHALL never be covered by another effect.
+
+#### Scenario: A wall is seen where it blocks
+- **Given** a Monolith Warden that has raised its barrier
+- **When** the view draws the next frame
+- **Then** one column stands on every floor cell the barrier closed, and none is left when the barrier ends.
+
+#### Scenario: A cloaked enemy stays fair
+- **Given** a cloaked Optic Stalker that approaches the player
+- **When** it hits
+- **Then** it was fully visible for at least 30 steps before the hit.

@@ -32,6 +32,9 @@ const must = <T>(v: T | null | undefined): T => {
 };
 const zoneOf = (sim: SimInternal) => must(readSector4Behaviours(sim));
 const stateOf = (sim: SimInternal, e: Entity) => must(zoneOf(sim).enemies.get(e));
+/** Edge lines without a tinted interior. */
+const rims = (marks: Mark[], radius: number) =>
+  marks.filter((m) => m.shape === DECAL.ring && Math.abs(m.sx * 0.88 - radius) < 0.01);
 const circles = (marks: Mark[], radius: number) =>
   marks.filter((m) => m.shape === DECAL.disk && Math.abs(m.sx - radius) < 0.01);
 /** Keeps an enemy at its distance. */
@@ -83,7 +86,7 @@ describe('Monochrome Auditor and Silencing elites', () => {
     expect(zoneOf(sim).draining).toBe(true);
     const marks = view.draw(sim);
     expect(view.fx.sector4.hardware.countOf('chevron')).toBeGreaterThan(2);
-    expect(circles(marks, 6)).toHaveLength(1);
+    expect(rims(marks, 6)).toHaveLength(1);
     pin(sim, e, 14);
     run(sim, 1);
     expect(zoneOf(sim).draining).toBe(false);
@@ -264,4 +267,47 @@ test('three muzzles light up before a drafting drone fires its volley', () => {
   }
   expect(seen).toBeGreaterThanOrEqual(HIT_LIMITS.lightWarnSteps - 1);
   expect(e.get(Body)).toBeTruthy();
+});
+
+test('the cone of a volley lies where the bolts will fly, from the first step to the last', () => {
+  const { sim, view } = scene();
+  foe(sim, 'drone', 8);
+  let warning: { angle: number; arc: number; range: number; steps: number } | undefined;
+  let frames = 0;
+  let last = -1;
+  for (let i = 0; i < 400; i++) {
+    run(sim, 1);
+    const cones = view.draw(sim).filter((m) => m.shape === DECAL.sector && m.striped);
+    if (warning && sim.events.some((ev) => ev.type === 'enemy_ability')) {
+      expect(cones).toHaveLength(0);
+      break;
+    }
+    for (const ev of sim.events)
+      if (ev.type === 'telegraph' && ev.archetype === 'drafting_drone') warning ??= ev;
+    if (!warning) continue;
+    frames++;
+    expect(cones).toHaveLength(1);
+    const c = must(cones[0]);
+    expect(Math.cos(c.angle - warning.angle)).toBeCloseTo(1, 5);
+    expect(c.arc).toBeCloseTo(warning.arc, 5);
+    expect(c.sx).toBeCloseTo(warning.range, 5);
+    expect(c.fill).toBeGreaterThan(last);
+    last = c.fill;
+  }
+  expect(frames).toBe(must(warning).steps);
+  expect(last).toBeGreaterThan(0.9);
+});
+
+describe('Attack markers', () => {
+  test('are dark on the white floors of this Sector and bright everywhere else', () => {
+    const { sim, view } = scene();
+    run(sim, 1);
+    view.draw(sim);
+    expect(view.decals.lightFloor.value).toBe(1);
+    const dark = lateArena('glitch_scar');
+    cleanup.push(() => dark.world.destroy());
+    run(dark, 1);
+    view.draw(dark);
+    expect(view.decals.lightFloor.value).toBe(0);
+  });
 });

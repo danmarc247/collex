@@ -17,6 +17,7 @@ import {
 } from '../../../../sim/systems/sector5Behaviours';
 import { Afterglow } from './afterglow';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
+import { HardwareBatch } from './hardwareBatch';
 import { progressOf } from './marks';
 import { PartBatch } from './partBatch';
 import { buildDevices } from './parts/devices';
@@ -43,6 +44,8 @@ const TETHER_RANGE = WEAVER.mechanic.tetherRangeMeters;
 const BOLTS = ARBITER.mechanic.barrageProjectileCount;
 
 export const SECTOR5_LOOK = {
+  /** Width of the edge of a slowing field, in metres. */
+  fieldLine: 0.1,
   /** Seconds a tether stays visible after it has struck. */
   tetherSeconds: 0.16,
   /** Length of the lanes that show where the bolts of a barrage leave. */
@@ -56,7 +59,7 @@ const HOT = 0xff6a2a;
 
 export class Sector5Effects implements SectorEffects {
   readonly group = new THREE.Group();
-  readonly hardware: PartBatch<Part>;
+  readonly hardware: HardwareBatch<Part>;
   readonly energy: PartBatch<EnergyPart>;
   private readonly aims = new Map<Entity, { x: number; z: number }>();
   private readonly tethers = new Afterglow<{ x: number; z: number; y: number; yaw: number }>(
@@ -65,9 +68,12 @@ export class Sector5Effects implements SectorEffects {
 
   constructor(metal: THREE.Material, glass: THREE.Material) {
     this.group.name = 'sector5_effects';
-    this.hardware = new PartBatch('sector5_hardware', buildDevices(...PARTS), metal, 220);
+    this.hardware = new HardwareBatch('sector5_hardware', buildDevices(...PARTS), metal, {
+      small: 240,
+      large: 60,
+    });
     this.energy = new PartBatch('sector5_energy', buildEnergyParts(), glass, 48, 9);
-    this.group.add(this.hardware.mesh, this.energy.mesh);
+    this.group.add(this.hardware.group, this.energy.mesh);
   }
 
   update(f: SectorFrame): void {
@@ -85,8 +91,9 @@ export class Sector5Effects implements SectorEffects {
           pitch: Math.atan2(t.y - 0.9, TETHER_RANGE),
           scale: [0.3 * (1 - age), 0.3 * (1 - age), TETHER_RANGE],
           color: VIOLET,
-          glow: 1.6,
-          core: 1,
+          glow: f.calm ? 1 : 1.6,
+          alpha: f.calm ? 0.5 : 1,
+          core: f.calm ? 0 : 1,
         });
       });
       this.anomaly(f, s);
@@ -184,7 +191,7 @@ export class Sector5Effects implements SectorEffects {
   private fields(f: SectorFrame, s: Sector5Behaviours): void {
     for (const field of s.fields) {
       const left = Math.max(0, field.remainingSteps - f.alpha) / ACT5_TEMPORAL_DISTORTION_DURATION_STEPS;
-      f.marks.ring(field.x, field.y, field.radiusMeters, VIOLET, 0.9);
+      f.marks.ring(field.x, field.y, field.radiusMeters, VIOLET, 0.9, SECTOR5_LOOK.fieldLine);
       const flow = f.calm ? 0.5 : (f.time * 0.9) % 1;
       for (const k of [0, 1])
         f.marks.ring(field.x, field.y, field.radiusMeters * (1 - (k + flow) / 2), VIOLET, 0.45);

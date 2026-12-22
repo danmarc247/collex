@@ -399,7 +399,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     material: ornaments.material,
     capacity: FIGURE_CAP,
   });
-  const outlines = createWallOutlines(group, batches.group, drones.mesh.geometry, fx.decalsAlpha);
+  const outlines = createWallOutlines(group, batches, drones.mesh.geometry, fx.decalsAlpha);
   const kits = new EnemyKits(batches, FIGURE_CAP, (clips) => {
     const runner = merged.get(ENEMY_MESH.runner);
     for (const c of clips) runner?.clips.set(c.name, c);
@@ -1063,17 +1063,17 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   /** Writes the instanced parts of every figure in view, nearest first. */
   function drawFigures(time: number): void {
     for (const a of sorted) {
-      if (a.type === 'player' || !a.onScreen || !a.rig.root.visible || isCloaked(a)) continue;
+      if (a.type === 'player' || !a.onScreen || !a.rig.root.visible) continue;
       a.kit?.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live');
       a.rig.root.updateMatrixWorld(true);
-      if (a.sciFiChassis) for (const part of a.sciFiChassis.parts) batches.push(part);
+      const cloaked: number = a.corpse ? 0 : (a.rig.mesh.userData.dissolve ?? 0);
+      if (a.sciFiChassis) batches.pushFigure(a.sciFiChassis.parts, cloaked, a.seed);
+      if (cloaked > CLOAK.gearAbove) continue;
       if (a.weapon) pushNode(a.weapon);
       if (a.ornament?.visible) pushNode(a.ornament);
     }
     batches.end();
   }
-  /** Plates and weapon of a cloaked enemy are gone; its body is left as a shimmer. */
-  const isCloaked = (a: Actor) => !a.corpse && a.rig.mesh.userData.dissolve > CLOAK.partsAbove;
   function pushNode(node: THREE.Object3D): void {
     nodePart.key = node.name;
     nodePart.node = node;

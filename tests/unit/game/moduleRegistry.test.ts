@@ -50,7 +50,7 @@ describe('loadModules', () => {
     expect(warn.mock.calls.map((c) => c[0]).sort()).toEqual(['audio', 'story']);
   });
 
-  test('the actors view is created once, survives level changes and prepares the boss of each level', async () => {
+  test('the actors view is created once, survives level changes and prepares the boss and the kits of each level', async () => {
     respond(true);
     const dispose = vi.fn();
     const prepareBoss = vi.fn(async () => {});

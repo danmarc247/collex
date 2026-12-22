@@ -7,6 +7,7 @@
 import type { Entity } from 'koota';
 import * as THREE from 'three/webgpu';
 import { ACT4_ENEMY_ROSTER } from '../../../../sim/enemies/act4BleachRoster';
+import type { Volley } from '../../../../sim/systems/draftingVolley';
 import {
   readSector4Behaviours,
   SECTOR4_BEHAVIOUR,
@@ -16,9 +17,10 @@ import {
 import { toWorld } from '../../../../sim/systems/sectorBehaviourKit';
 import { Afterglow } from './afterglow';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
+import { HardwareBatch } from './hardwareBatch';
 import { progressOf } from './marks';
 import { PartBatch } from './partBatch';
-import { buildDevices, EMITTER_HEIGHT } from './parts/devices';
+import { buildDevices, EMITTER_HEIGHT, EMITTER_SUNK } from './parts/devices';
 import { buildEnergyParts, type EnergyPart } from './parts/energy';
 import {
   backTanks,
@@ -44,6 +46,8 @@ type Part = (typeof PARTS)[number];
 const CRYO = ACT4_ENEMY_ROSTER.cryo_lock_warden.mechanic;
 const AUDIT = ACT4_ENEMY_ROSTER.monochrome_auditor.mechanic;
 if (CRYO.kind !== 'cryo_lock_denial' || AUDIT.kind !== 'monochrome_audit') throw new Error('Act IV roster');
+const DRONE = ACT4_ENEMY_ROSTER.drafting_drone;
+const VOLLEY_SPREAD = DRONE.mechanic.kind === 'drafting_suppression' ? DRONE.mechanic.volleySpreadRad : 0;
 const PULSE_RADIUS = CRYO.pulseRadiusMeters;
 const DRAIN_RADIUS = AUDIT.drainAuraRadiusMeters;
 /** Cooldown left when a pulse goes off; a pulse that was broken off has more. */
@@ -63,20 +67,25 @@ export const SECTOR4_LOOK = {
 const INK = 0x18222e;
 const FROST = 0x2f6f9f;
 const LAMP = 0x2a8fe0;
+/** Lamps lying open on a white floor: dark enough not to wash out. */
+const DEEP = 0x0b4f96;
 const HOT = 0xe0401c;
 
 export class Sector4Effects implements SectorEffects {
   readonly group = new THREE.Group();
-  readonly hardware: PartBatch<Part>;
+  readonly hardware: HardwareBatch<Part>;
   readonly energy: PartBatch<EnergyPart>;
   private readonly pulses = new Afterglow<{ x: number; z: number }>(SECTOR4_LOOK.pulseSeconds);
   private readonly pulsing = new Set<Entity>();
 
   constructor(metal: THREE.Material, glass: THREE.Material) {
     this.group.name = 'sector4_effects';
-    this.hardware = new PartBatch('sector4_hardware', buildDevices(...PARTS), metal, 220);
+    this.hardware = new HardwareBatch('sector4_hardware', buildDevices(...PARTS), metal, {
+      small: 240,
+      large: 60,
+    });
     this.energy = new PartBatch('sector4_energy', buildEnergyParts(), glass, 48, 9);
-    this.group.add(this.hardware.mesh, this.energy.mesh);
+    this.group.add(this.hardware.group, this.energy.mesh);
   }
 
   update(f: SectorFrame): void {
@@ -129,6 +138,7 @@ export class Sector4Effects implements SectorEffects {
     if (st.volley) {
       const p = progressOf(st.volley.steps - f.alpha, st.volley.warnSteps);
       tripleMuzzle(this.hardware, pose, HOT, 0.4 + 2.2 * p);
+      this.volley(f, st.volley, p);
     }
     if (st.affix) this.affix(f, s, st, pose, pulse, near);
   }
@@ -171,11 +181,21 @@ export class Sector4Effects implements SectorEffects {
         y: 1 + (pose.middle - 1) * t,
         z: f.player.z + dz * t,
         yaw: Math.atan2(dx, dz),
-        scale: 1.3,
-        color: LAMP,
-        glow: 1.4,
+        scale: 1.5,
+        color: DEEP,
+        glow: 0.8,
       });
     }
+  }
+
+  /** The cone that the bolts fly through; they were aimed when the warning began. */
+  private volley(f: SectorFrame, v: Volley, progress: number): void {
+    const from = v.bolts[0];
+    if (!from) return;
+    const angles = v.bolts.map((b) => b.angleRad);
+    const [low, high] = [Math.min(...angles), Math.max(...angles)];
+    const arc = high - low + VOLLEY_SPREAD;
+    f.marks.attackSector(from.x, from.y, toWorld((low + high) / 2), DRONE.attackRange, arc, progress);
   }
 
   private affix(
@@ -189,7 +209,7 @@ export class Sector4Effects implements SectorEffects {
     const a = st.affix;
     if (!a) return;
     if (a.ailment) f.marks.areaRim(pose.x, pose.z, a.ailment.proximityRange, f.player);
-    shieldPlates(this.hardware, pose, shieldQuarters(st.affixShield, st.affixShieldMax), 0.6, INK, 1);
+    shieldPlates(this.hardware, pose, shieldQuarters(st.affixShield, st.affixShieldMax), 0.45, DEEP, 0.9);
     switch (a.id) {
       case 'refracted':
         mirrorPlates(this.hardware, pose, 0.42, LAMP, 1.4);
@@ -234,7 +254,7 @@ export class Sector4Effects implements SectorEffects {
       const start = w.baseAngleRad + (i * Math.PI) / 2;
       const yaw = toWorld(start);
       if (left > 0)
-        f.marks.attackSector(
+        f.marks.sweepSector(
           w.originX,
           w.originY,
           toWorld(start + left / 2),
@@ -245,7 +265,7 @@ export class Sector4Effects implements SectorEffects {
       f.marks.attackLane(w.originX, w.originY, yaw, w.rangeMeters, w.beamWidthMeters, warn);
       this.hardware.put('emitter', {
         x: w.originX + Math.sin(yaw) * 1.1,
-        y: (up - 1) * 1.2,
+        y: (up - 1) * 1.2 - EMITTER_SUNK,
         z: w.originY + Math.cos(yaw) * 1.1,
         yaw,
         scale: 1.1,
@@ -255,13 +275,13 @@ export class Sector4Effects implements SectorEffects {
       if (firing)
         this.energy.put('beam', {
           x: w.originX + Math.sin(yaw) * 1.5,
-          y: EMITTER_HEIGHT * 1.1,
+          y: EMITTER_HEIGHT * 1.1 - EMITTER_SUNK,
           z: w.originY + Math.cos(yaw) * 1.5,
           yaw,
           scale: [0.6, 0.6, w.rangeMeters - 1.5],
           color: HOT,
           glow: 1,
-          alpha: 0.95,
+          alpha: f.calm ? 0.7 : 0.95,
           core: -1,
         });
       else

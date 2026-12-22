@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { KIT_LOOK, liftColors, lookOf, setPlateSurface } from '../../../src/game/view/actors/kits/look';
+import { createFinishes } from '../../../src/game/view/actors/enemyMesh';
+import { applyLook, KIT_LOOK, liftColors, lookOf } from '../../../src/game/view/actors/kits/look';
 
 const part = (finish: string) => ({
   key: `kit:x:0:${finish}`,
@@ -19,22 +20,17 @@ test('white zones keep the dark metal, the others wear the chosen look', () => {
   }
 });
 
-test('one plate shader preserves the approved metalness, roughness and fill of each finish', () => {
-  const geometry = new THREE.BoxGeometry();
-  for (const [look, finish, values] of [
-    ['metal', 'dark', [0.62, 0.48, 0]],
-    ['metal', 'plate', [0.78, 0.28, 0]],
-    ['clear', 'plate', [0.15, 0.5, 0.05]],
-    ['clear', 'dark', [0.2, 0.6, 0.008]],
-  ] as const) {
-    setPlateSurface(geometry, finish, look);
-    const surface = geometry.getAttribute('kitSurface');
-    expect(surface.count).toBe(geometry.getAttribute('position').count);
-    for (let i = 0; i < surface.count; i++) {
-      expect([surface.getX(i), surface.getY(i), surface.getZ(i)]).toEqual(values.map(Math.fround));
-    }
+test('the metal look is the finish of the plain chassis', () => {
+  const plain = createFinishes();
+  const kit = createFinishes();
+  applyLook(kit, 'clear');
+  expect(kit.plate.metalness).toBeLessThan(plain.plate.metalness);
+  expect(kit.plate.emissive.r).toBeGreaterThan(kit.dark.emissive.r);
+  applyLook(kit, 'metal');
+  expect([kit.plate.emissive.r, kit.dark.emissive.r]).toEqual([0, 0]);
+  for (const f of ['plate', 'dark'] as const) {
+    expect([kit[f].metalness, kit[f].roughness]).toEqual([plain[f].metalness, plain[f].roughness]);
   }
-  geometry.dispose();
 });
 
 test('the clear look lightens plates, most of all the large ones, and leaves glowing parts alone', () => {

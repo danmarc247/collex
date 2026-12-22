@@ -45,3 +45,16 @@ Each zone of Sector IV SHALL have one kind of floor hazard along the route from 
 - **Given** the player stands in an active cryo field of `frost_monolith`
 - **When** the chill meter reaches 100
 - **Then** walking is slowed by 75 % for 60 steps, the meter starts again at 0, and the player has lost no health to the field.
+
+### Requirement: Late zone hazards SHALL say where, when and what
+Every floor hazard of Sectors IV and V SHALL be drawn as hardware set into the floor on the edge of its circle, in every phase, and SHALL look different from an attack marker. During the warning its lamps SHALL light up one after another, and all SHALL burn in the last step before the effect.
+
+#### Scenario: The lamps count the warning
+- **Given** a hazard at the start of its warning
+- **When** the warning runs to its last step
+- **Then** the number of lit lamps never falls, and all lamps burn in the last step.
+
+#### Scenario: Cover is visible
+- **Given** a drafting grid in any phase, at least 14 steps after its last strike
+- **When** the view draws it
+- **Then** plates lie exactly on the squares that will hit next, and all other squares are bare floor.

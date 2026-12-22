@@ -15,10 +15,10 @@ import { hash01 } from '../../fx/shared';
 import type { TilesetId } from '../../level/tilesets';
 import type { EnemyAnimStyle } from '../anim-table';
 import type { CharacterRig } from '../character';
-import { createOpticMaterial, type Finish, type SciFiChassis } from '../enemyMesh';
+import { createFinishes, type Finish, type SciFiChassis } from '../enemyMesh';
 import type { FigureBatches, FigurePart } from '../figureBatches';
 import { type Kit, load, plain, readKit } from './load';
-import { createPlateMaterial, type KitLook, liftColors, lookOf, setPlateSurface } from './look';
+import { applyLook, liftColors, lookOf } from './look';
 import { Clock, type KitPart, type KitState, moved } from './motion';
 import { kitsOfZone, type ZoneKits } from './table';
 
@@ -34,14 +34,13 @@ export interface KitBody extends SciFiChassis {
 
 export class EnemyKits {
   private readonly kits = new Map<string, Kit>();
-  private readonly plates = createPlateMaterial();
-  private readonly optic = createOpticMaterial();
+  private readonly finishes = createFinishes();
   private readonly drones = new Map<number, Clock>();
   private table: ZoneKits | null = null;
   private wanted = 0;
   private houndClips: THREE.AnimationClip[] | null = null;
   private readonly node = new THREE.Object3D();
-  private readonly local = new THREE.Matrix4();
+  private readonly flying = new WeakMap<Kit, readonly FigurePart[]>();
 
   constructor(
     private readonly batches: FigureBatches,
@@ -58,6 +57,7 @@ export class EnemyKits {
     const look = lookOf(tileset);
     this.table = table;
     this.drones.clear();
+    applyLook(this.finishes, look);
     for (const [id, kit] of this.kits) {
       if (ids.has(id)) continue;
       this.kits.delete(id);
@@ -74,7 +74,7 @@ export class EnemyKits {
             for (const g of kit.geometries) g.dispose();
             return;
           }
-          this.addBatches(kit, look);
+          this.addBatches(kit);
           this.kits.set(id, kit);
         } catch (err) {
           console.error(`Enemy kit ${id} did not load, its enemies keep the plain chassis:`, err);
@@ -136,12 +136,19 @@ export class EnemyKits {
 
   /**
    * Draws an enemy that has no figure (kind `drone`). `lift` moves it off its own flying height, and
-   * it banks around its middle. Returns false when it has no kit.
+   * it banks around its middle; `hidden` is the share a cloak takes away. Returns false when it has
+   * no kit.
    */
   drawDrone(
     sim: Sim,
     ent: number,
-    at: { readonly x: number; readonly z: number; readonly lift: number; readonly scale: number },
+    at: {
+      readonly x: number;
+      readonly z: number;
+      readonly lift: number;
+      readonly scale: number;
+      readonly hidden: number;
+    },
     turn: THREE.Quaternion,
     time: number,
     state: KitState,
@@ -157,13 +164,10 @@ export class EnemyKits {
     const y = kit.middle * at.scale + at.lift - kit.lowest * at.scale * clock.fallen;
     const world = this.node.matrixWorld.compose(_v.set(at.x, y, at.z), turn, _scale.setScalar(at.scale));
     world.multiply(_m.makeTranslation(0, -kit.middle, 0));
-    for (const part of kit.parts) {
-      scratch.key = part.key;
-      scratch.node = this.node;
-      scratch.local = moved(part, t, this.local);
-      scratch.color = part.color;
-      this.batches.push(scratch);
-    }
+    const parts = this.droneParts(kit);
+    for (let i = 0; i < parts.length; i++)
+      moved(kit.parts[i] as KitPart, t, parts[i]?.local as THREE.Matrix4);
+    this.batches.pushFigure(parts, at.hidden, hash01(ent));
     return true;
   }
 
@@ -177,8 +181,7 @@ export class EnemyKits {
     for (const kit of this.kits.values()) this.drop(kit);
     this.kits.clear();
     this.drones.clear();
-    this.plates.dispose();
-    this.optic.dispose();
+    for (const m of Object.values(this.finishes)) m.dispose();
   }
 
   private async readClips(kit: Kit): Promise<void> {
@@ -187,35 +190,41 @@ export class EnemyKits {
     this.onClips(this.houndClips);
   }
 
+  /** The parts of a kit without a figure, all on one node; their places are written per drone. */
+  private droneParts(kit: Kit): readonly FigurePart[] {
+    let parts = this.flying.get(kit);
+    if (!parts) {
+      parts = kit.parts.map((p) => ({
+        key: p.key,
+        node: this.node,
+        local: new THREE.Matrix4(),
+        color: p.color,
+      }));
+      this.flying.set(kit, parts);
+    }
+    return parts;
+  }
+
   private drop(kit: Kit): void {
-    for (const key of new Set(kit.parts.map((p) => p.key))) this.batches.remove(key);
+    this.batches.removeFigure(`kit:${kit.id}`);
     for (const g of kit.geometries) g.dispose();
   }
 
-  private addBatches(kit: Kit, look: KitLook): void {
+  private addBatches(kit: Kit): void {
     const uses = new Map<string, number>();
     for (const p of kit.parts) uses.set(p.key, (uses.get(p.key) ?? 0) + 1);
-    for (const [key, perFigure] of uses) {
+    const joints = [...uses].map(([key, copies]) => {
       const [, , index, finish] = key.split(':') as [string, string, string, Finish];
       const geometry = kit.geometries[Number(index)] as THREE.BufferGeometry;
-      geometry.deleteAttribute('color');
-      if (finish !== 'optic') setPlateSurface(geometry, finish, look);
-      this.batches.add({
-        key,
-        geometry,
-        material: finish === 'optic' ? this.optic : this.plates,
-        capacity: this.figures * perFigure,
-        tinted: true,
-        castShadow: finish !== 'optic',
-      });
-    }
+      return { key, geometry, finish, copies, castShadow: finish !== 'optic' };
+    });
+    this.batches.addFigure({
+      key: `kit:${kit.id}`,
+      joints,
+      finishes: this.finishes,
+      figures: this.figures,
+    });
   }
 }
 
 const _scale = new THREE.Vector3();
-const scratch: { -readonly [K in keyof FigurePart]: FigurePart[K] } = {
-  key: '',
-  node: new THREE.Object3D(),
-  local: null,
-  color: null,
-};

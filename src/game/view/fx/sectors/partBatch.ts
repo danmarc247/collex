@@ -1,7 +1,6 @@
 /**
  * One draw call for many different small models. All parts of a batch share one geometry; every
- * instance names the part it shows and the vertex shader folds the others away. A fight with
- * barriers, emitters and shields therefore costs one call for metal and one for energy.
+ * instance names the part it shows and the vertex shader folds the others away.
  *
  * Attributes per instance: `iColor` (rgb, opacity) and `iPart` (part, glow, core, seed).
  */
@@ -100,6 +99,14 @@ export class PartBatch<P extends string> {
     this.mesh.renderOrder = renderOrder;
     this.mesh.count = 0;
     this.mesh.visible = false;
+  }
+
+  /** The parts in the order of their ids. */
+  get parts(): readonly P[] {
+    return [...this.ids.keys()];
+  }
+  has(part: P): boolean {
+    return this.ids.has(part);
   }
 
   begin(): void {

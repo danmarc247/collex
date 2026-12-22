@@ -7,7 +7,7 @@ import * as THREE from 'three/webgpu';
 import type { Level } from '../../../sim/level';
 import type { Sim } from '../../../sim/sim';
 import { Enemy, Position } from '../../../sim/traits';
-import type { FigurePart } from '../actors/figureBatches';
+import type { FigureBatches, FigurePart } from '../actors/figureBatches';
 import { eid, storeOf } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import { wallHeight } from '../level/walls/wallGeometry';
@@ -39,8 +39,8 @@ export interface OutlineActor {
 }
 
 export interface OutlineSources {
-  /** Group of the figure batches, one InstancedMesh `figures_<key>` for each kind of part. */
-  readonly batches: THREE.Object3D;
+  /** Knows the geometry of every kind of part. */
+  readonly batches: Pick<FigureBatches, 'shape'>;
   readonly droneGeometry: THREE.BufferGeometry;
   readonly markers: { readonly mesh: THREE.InstancedMesh; readonly isAttack: THREE.Node<'float'> };
 }
@@ -62,7 +62,6 @@ class WallOutlines {
     ],
   } as const;
   private readonly enemies = new BodyBlobs(this.tints.enemy[0]);
-  private readonly shapes = new Map<string, THREE.BufferGeometry>();
   private readonly copies = new Map<THREE.Mesh, THREE.Mesh>();
   private readonly marker: THREE.InstancedMesh;
   private readonly droneNode = new THREE.Object3D();
@@ -170,14 +169,8 @@ class WallOutlines {
   }
 
   private pushPart(p: FigurePart): void {
-    let g = this.shapes.get(p.key);
-    if (!g) {
-      const batch = this.from.batches.getObjectByName(`figures_${p.key}`) as THREE.InstancedMesh | undefined;
-      if (!batch) return;
-      g = batch.geometry;
-      this.shapes.set(p.key, g);
-    }
-    this.enemies.push(g, p.node.matrixWorld, p.local);
+    const shape = this.from.batches.shape(p.key);
+    if (shape) this.enemies.push(shape, p.node.matrixWorld, p.local);
   }
 
   private pushDrones(sim: Sim, eye: THREE.Vector3, focus: { readonly x: number; readonly z: number }): void {
@@ -216,7 +209,7 @@ export interface OutlineView {
 /** Builds the outlines when the mode first asks for them, and removes them when it changes. */
 export function createWallOutlines(
   parent: THREE.Object3D,
-  batches: THREE.Object3D,
+  batches: OutlineSources['batches'],
   droneGeometry: THREE.BufferGeometry,
   markers: OutlineSources['markers'],
 ): OutlineView {

@@ -1,0 +1,238 @@
+/**
+ * All rigid parts of a kind of figure in one drawing.
+ *
+ * The parts are joined into one geometry. Every vertex knows its joint, and a small table (a float
+ * texture, one row per figure, four texels per joint) holds the place and the colour of each joint.
+ * A crowd of one kind therefore costs one draw call and one for its shadow, however many parts it
+ * has. A joint without an entry shrinks to a point: a cloaked plate, or a crest the figure lacks.
+ */
+import {
+  attribute,
+  cross,
+  dot,
+  Fn,
+  instanceIndex,
+  int,
+  ivec2,
+  normalLocal,
+  positionGeometry,
+  reference,
+  select,
+  sign,
+  textureLoad,
+  varying,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import * as THREE from 'three/webgpu';
+import type { Finish } from './enemyMesh';
+
+export interface Joint {
+  readonly key: string;
+  readonly geometry: THREE.BufferGeometry;
+  readonly finish: Finish;
+  /** How many of it one figure has. */
+  readonly copies: number;
+  readonly castShadow: boolean;
+}
+
+const FINISH: Readonly<Record<Finish, number>> = { dark: 0, plate: 1, optic: 2 };
+/** Texels of one joint: three rows of its matrix, then its colour. */
+const TEXELS = 4;
+
+/** Joins the geometries. The attribute `joint` holds: number of the joint, finish, casts a shadow. */
+function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
+  const position: number[] = [];
+  const normal: number[] = [];
+  const joint: number[] = [];
+  const index: number[] = [];
+  let slot = 0;
+  for (const { geometry, finish, copies, castShadow } of joints) {
+    const p = geometry.getAttribute('position');
+    const n = geometry.getAttribute('normal');
+    for (let c = 0; c < copies; c++, slot++) {
+      const first = position.length / 3;
+      for (let i = 0; i < p.count; i++) {
+        position.push(p.getX(i), p.getY(i), p.getZ(i));
+        normal.push(n.getX(i), n.getY(i), n.getZ(i));
+        joint.push(slot, FINISH[finish], castShadow ? 1 : 0);
+      }
+      const corners = geometry.index?.count ?? p.count;
+      for (let i = 0; i < corners; i++) index.push(first + (geometry.index?.getX(i) ?? i));
+    }
+  }
+  const out = new THREE.InstancedBufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  out.setAttribute('joint', new THREE.Float32BufferAttribute(joint, 3));
+  out.setIndex(index);
+  return out;
+}
+
+/** One material for the three finishes. It follows `finishes`, which are never drawn themselves. */
+function createMaterial(
+  table: THREE.DataTexture,
+  finishes: Readonly<Record<Finish, THREE.MeshStandardNodeMaterial>>,
+): THREE.MeshStandardNodeMaterial {
+  const joint = attribute<'vec3'>('joint', 'vec3');
+  const texel = (i: number) => textureLoad(table, ivec2(int(joint.x).mul(TEXELS).add(i), int(instanceIndex)));
+  const [x, y, z] = [texel(0), texel(1), texel(2)];
+  const at = vec4(positionGeometry, 1);
+  const place = vec3(dot(x, at), dot(y, at), dot(z, at));
+  // Inverse transpose of the matrix, up to a positive factor.
+  const [yz, zx, xy] = [cross(y.xyz, z.xyz), cross(z.xyz, x.xyz), cross(x.xyz, y.xyz)];
+  const turned = vec3(dot(yz, normalLocal), dot(zx, normalLocal), dot(xy, normalLocal));
+
+  const m = new THREE.MeshStandardNodeMaterial();
+  m.name = 'figure_jointed';
+  m.positionNode = Fn(() => {
+    normalLocal.assign(turned.mul(sign(dot(x.xyz, yz))).normalize());
+    return place;
+  })();
+  m.castShadowPositionNode = place.mul(joint.z);
+
+  const finish = varying(joint.y);
+  const tint = varying(texel(3).xyz);
+  const optic = finish.greaterThan(1.5);
+  const plate = finish.greaterThan(0.5);
+  const value = (name: 'roughness' | 'metalness') => {
+    const of = (f: Finish) => reference(name, 'float', finishes[f]);
+    return select(optic, of('optic'), select(plate, of('plate'), of('dark')));
+  };
+  const light = (name: 'color' | 'emissive', f: Finish) => reference(name, 'color', finishes[f]);
+  const base = select(
+    optic,
+    light('color', 'optic'),
+    select(plate, light('color', 'plate'), light('color', 'dark')),
+  );
+  m.colorNode = tint.mul(base);
+  m.emissiveNode = select(
+    optic,
+    tint.mul(OPTIC_GLOW),
+    select(plate, light('emissive', 'plate'), light('emissive', 'dark')),
+  );
+  m.roughnessNode = value('roughness');
+  m.metalnessNode = value('metalness');
+  return m;
+}
+
+/** Light of a glowing part, as a multiple of its colour. */
+export const OPTIC_GLOW = 1.6;
+
+export class JointedBatch {
+  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshStandardNodeMaterial>;
+  private readonly slots = new Map<string, { readonly first: number; readonly copies: number }>();
+  private readonly table: THREE.DataTexture;
+  private readonly data: Float32Array;
+  private readonly width: number;
+  private readonly taken: Uint8Array;
+  private figures = 0;
+
+  constructor(
+    key: string,
+    joints: readonly Joint[],
+    finishes: Readonly<Record<Finish, THREE.MeshStandardNodeMaterial>>,
+    private readonly capacity: number,
+  ) {
+    let slots = 0;
+    for (const j of joints) {
+      this.slots.set(j.key, { first: slots, copies: j.copies });
+      slots += j.copies;
+    }
+    this.taken = new Uint8Array(slots);
+    this.width = slots * TEXELS * 4;
+    this.data = new Float32Array(this.width * capacity);
+    this.table = new THREE.DataTexture(
+      this.data,
+      slots * TEXELS,
+      capacity,
+      THREE.RGBAFormat,
+      THREE.FloatType,
+    );
+    this.table.needsUpdate = true;
+    this.mesh = new THREE.Mesh(joined(joints), createMaterial(this.table, finishes));
+    this.mesh.name = `figures_${key}`;
+    this.mesh.userData.batch = this;
+    // Figures are culled one by one by the caller.
+    this.mesh.frustumCulled = false;
+    this.mesh.castShadow = joints.some((j) => j.castShadow);
+    this.begin();
+    this.end();
+  }
+
+  get keys(): string[] {
+    return [...this.slots.keys()];
+  }
+
+  /** Figures drawn this frame. */
+  get count(): number {
+    return this.figures;
+  }
+
+  begin(): void {
+    this.figures = 0;
+  }
+
+  /** Starts the next figure, still without parts. Returns false when there is no room for it. */
+  open(): boolean {
+    if (this.figures >= this.capacity) return false;
+    const from = this.figures++ * this.width;
+    this.data.fill(0, from, from + this.width);
+    this.taken.fill(0);
+    return true;
+  }
+
+  /** Places a part of the figure that was opened last. */
+  place(key: string, at: THREE.Matrix4, color: THREE.Color | null): void {
+    const s = this.slots.get(key);
+    if (!s) return;
+    let slot = s.first;
+    while (slot < s.first + s.copies && this.taken[slot]) slot++;
+    if (slot === s.first + s.copies) return;
+    this.taken[slot] = 1;
+    const d = this.data;
+    const e = at.elements;
+    const o = (this.figures - 1) * this.width + slot * TEXELS * 4;
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 4; col++) d[o + row * 4 + col] = e[col * 4 + row] as number;
+    }
+    d[o + 12] = color?.r ?? 1;
+    d[o + 13] = color?.g ?? 1;
+    d[o + 14] = color?.b ?? 1;
+    d[o + 15] = 1;
+  }
+
+  /** The number of parts `key` drawn this frame. */
+  drawn(key: string): number {
+    let n = 0;
+    for (let f = 0; f < this.figures; f++) n += this.matrices(key, f).length;
+    return n;
+  }
+
+  /** Where the parts `key` of a figure are, for tests and debugging. */
+  matrices(key: string, figure = 0): THREE.Matrix4[] {
+    const s = this.slots.get(key);
+    const found: THREE.Matrix4[] = [];
+    for (let slot = s?.first ?? 0; s && slot < s.first + s.copies; slot++) {
+      const o = figure * this.width + slot * TEXELS * 4;
+      if (this.data[o + 15] === 0) continue;
+      const m = [...this.data.subarray(o, o + 12), 0, 0, 0, 1];
+      found.push(new THREE.Matrix4().fromArray(m).transpose());
+    }
+    return found;
+  }
+
+  end(): void {
+    this.mesh.visible = this.figures > 0;
+    // Never 0: the loading warm-up shows the mesh and must find something to compile.
+    this.mesh.geometry.instanceCount = Math.max(1, this.figures);
+    if (this.figures > 0) this.table.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+    this.table.dispose();
+  }
+}

@@ -115,11 +115,12 @@ export function shieldPlates(
   glow: number,
 ): void {
   const r = p.radius + gap;
-  const h = Math.max(1, p.height * 0.55) * (p.elite ? 1.25 : 1);
+  // At hip height and low: the figure behind it stays visible from the play camera.
+  const h = Math.max(0.75, p.height * 0.38) * (p.elite ? 1.15 : 1);
   for (let i = 0; i < quarters; i++)
     hardware.put('plate', {
       x: p.x,
-      y: p.middle - 0.68 * h,
+      y: p.middle * 0.72 - 0.68 * h,
       z: p.z,
       yaw: p.yaw + (i * Math.PI) / 2,
       scale: [r, h, r],

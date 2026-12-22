@@ -5,8 +5,7 @@
  * change numbers of the same materials: no new material and no new shader program.
  */
 
-import { attribute, vec3 } from 'three/tsl';
-import * as THREE from 'three/webgpu';
+import type * as THREE from 'three/webgpu';
 import type { TilesetId } from '../../level/tilesets';
 import type { Finish } from '../enemyMesh';
 import type { KitPart } from './motion';
@@ -48,21 +47,15 @@ export function lookOf(tileset: TilesetId): KitLook {
   return WHITE_ZONES.has(tileset) ? 'metal' : KIT_LOOK;
 }
 
-/** Both plate finishes use the same shader. The geometry supplies the surface properties. */
-export function createPlateMaterial(): THREE.MeshStandardNodeMaterial {
-  const material = new THREE.MeshStandardNodeMaterial();
-  const surface = attribute('kitSurface', 'vec3');
-  material.metalnessNode = surface.x;
-  material.roughnessNode = surface.y;
-  material.emissiveNode = vec3(surface.z);
-  return material;
-}
-
-export function setPlateSurface(geometry: THREE.BufferGeometry, finish: Plates, look: KitLook): void {
-  const { metalness, roughness, fill } = LOOKS[look][finish];
-  const surface = new THREE.BufferAttribute(new Float32Array(geometry.getAttribute('position').count * 3), 3);
-  for (let i = 0; i < surface.count; i++) surface.setXYZ(i, metalness, roughness, fill);
-  geometry.setAttribute('kitSurface', surface);
+export function applyLook(
+  finishes: Readonly<Record<Finish, THREE.MeshStandardNodeMaterial>>,
+  look: KitLook,
+): void {
+  for (const finish of ['plate', 'dark'] as const) {
+    finishes[finish].metalness = LOOKS[look][finish].metalness;
+    finishes[finish].roughness = LOOKS[look][finish].roughness;
+    finishes[finish].emissive.setScalar(LOOKS[look][finish].fill);
+  }
 }
 
 /** Lightens the plates of a freshly read kit. Glowing parts keep their colour. */

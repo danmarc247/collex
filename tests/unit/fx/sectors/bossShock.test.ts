@@ -1,0 +1,61 @@
+/** The push of a phase change is drawn as one wave in Sectors III to V; what stays is the immunity shell. */
+import { afterEach, expect, test } from 'vitest';
+import { DECAL } from '../../../../src/game/view/fx/decals';
+import { earlyShockRings, SHOCK } from '../../../../src/game/view/fx/sectors/bossShock';
+import { type RegisterLiveBossOptions, registerLiveBoss } from '../../../../src/sim/systems/bossChoreography';
+import { damageEnemy } from '../../../../src/sim/systems/combat';
+import type { SimInternal } from '../../../../src/sim/systems/internal';
+import { Health } from '../../../../src/sim/traits';
+import { drawer, foe, galleryArena, lateArena, type Mark, run } from './arena';
+
+const cleanup: (() => void)[] = [];
+afterEach(() => {
+  for (const f of cleanup.splice(0)) f();
+});
+
+/** Hurts the boss of this zone below the first threshold. */
+function breakPhase(sim: SimInternal, zoneId: RegisterLiveBossOptions['zoneId']) {
+  const view = drawer();
+  cleanup.push(
+    () => sim.world.destroy(),
+    () => view.dispose(),
+  );
+  const boss = foe(sim, 'understudy', 9);
+  registerLiveBoss(sim, boss, { zoneId });
+  run(sim, 2);
+  const max = boss.get(Health)?.max ?? 0;
+  boss.set(Health, { hp: max * 0.67, max });
+  damageEnemy(sim, boss, max * 0.05, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
+  return view;
+}
+const waves = (marks: Mark[]) =>
+  marks.filter((m) => m.shape === DECAL.ring && !m.striped).map((m) => m.sx * 0.88);
+
+test.each([
+  ['polarized_prism', galleryArena],
+  ['white_void', lateArena],
+  ['astrolabe_abyss', lateArena],
+] as const)('%s: one wave runs outwards to the edge of the push and is gone', (zone, arena) => {
+  const sim = arena(zone as never);
+  const view = breakPhase(sim, zone);
+  expect(earlyShockRings(sim.world)).toHaveLength(0);
+  const seen: number[] = [];
+  let steps = 0;
+  for (; steps < 60; steps++) {
+    const wide = waves(view.draw(sim)).filter((r) => r > 1.5);
+    if (wide.length === 0 && seen.length > 0) break;
+    seen.push(...wide);
+    run(sim, 1);
+  }
+  expect(seen.length).toBeGreaterThan(SHOCK.runSteps);
+  for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual((seen[i - 1] ?? 0) - 1e-6);
+  expect(Math.max(...seen)).toBeGreaterThan(5);
+  expect(steps).toBeLessThanOrEqual(SHOCK.runSteps + SHOCK.fadeSteps + 1);
+});
+
+test('a boss of Sector I keeps its own ring', () => {
+  const sim = lateArena('corroded_noir');
+  const view = breakPhase(sim, 'corroded_noir');
+  expect(earlyShockRings(sim.world)).toHaveLength(1);
+  expect(waves(view.draw(sim))).toHaveLength(0);
+});
