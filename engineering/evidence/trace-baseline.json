@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T16:59:02.089Z",
+  "recorded_at": "2026-12-22T17:06:52.606Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 735,
+    "malformed_evidence": 731,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 6,
     "unmatched_scenario": 0
@@ -589,10 +589,6 @@
     "rare-enemy-affix-system|malformed_evidence|rare-enemy-affix-system [Thermal Slag leaves hazard trails]: missing run, revision or dated approval",
     "rare-enemy-affix-system|malformed_evidence|rare-enemy-affix-system [Vanguard Shield absorbs ranged attacks]: missing run, revision or dated approval",
     "rare-enemy-affix-system|malformed_evidence|rare-enemy-affix-system [Volatile Core detonates on death]: missing run, revision or dated approval",
-    "save-recovery-and-resume|malformed_evidence|save-recovery-and-resume [No resume into the finale]: missing run, revision or dated approval",
-    "save-recovery-and-resume|malformed_evidence|save-recovery-and-resume [Storage full]: missing run, revision or dated approval",
-    "save-recovery-and-resume|malformed_evidence|save-recovery-and-resume [Storage works again]: missing run, revision or dated approval",
-    "save-recovery-and-resume|malformed_evidence|save-recovery-and-resume [Unfinished prologue]: missing run, revision or dated approval",
     "sector1-level-progression|malformed_evidence|sector1-level-progression [Coolant pools inflict deterministic hazard buildup]: missing run, revision or dated approval",
     "sector1-level-progression|malformed_evidence|sector1-level-progression [Destructible cover objects break under weapons fire]: missing run, revision or dated approval",
     "sector1-level-progression|malformed_evidence|sector1-level-progression [Enemy pack difficulty scales with wing depth]: missing run, revision or dated approval",
