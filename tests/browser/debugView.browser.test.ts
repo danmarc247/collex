@@ -17,7 +17,8 @@ const q = <T extends Element = HTMLElement>(sel: string): T => {
 async function openTab(id: string): Promise<void> {
   const dialog = q('[data-testid=debug-atlas]');
   if (dialog.hidden) q<HTMLButtonElement>('[data-testid=debug-trigger]').click();
-  q<HTMLButtonElement>(`[data-tab="${id}"]`).click();
+  // the first opening loads the view
+  await vi.waitFor(() => q<HTMLButtonElement>(`[data-tab="${id}"]`).click(), { timeout: 5000 });
 }
 
 beforeEach(() => {

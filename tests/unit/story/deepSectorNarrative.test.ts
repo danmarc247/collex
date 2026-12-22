@@ -13,7 +13,7 @@ import type { StationKind } from '../../../src/sim/level/schema';
 import type { Sim } from '../../../src/sim/sim';
 import { deploySector1Zone, getSector1FloorDescent } from '../../../src/sim/systems/flowZone';
 import { Clock, Run } from '../../../src/sim/traits';
-import { fresh, json, walk } from './helpers';
+import { fresh, json, STORY_SEEDS, seeded, walk } from './helpers';
 
 const FORBIDDEN =
   /\b(greenroom|director|directorate|soundstage|movie|sword|magic|spell|wizard|sorcery|arcane|halberd|dungeon|installment|class|classes|music|song)\b/i;
@@ -327,7 +327,7 @@ describe('decisions of 21 Dec 2026', () => {
     });
     // Forget chapter 14 again, to see where it would start.
     const save = JSON.parse(d.save()) as { ink: string };
-    const story = new Story(json);
+    const story = seeded(new Story(json));
     story.state.LoadJson(save.ink);
     const told = story.variablesState.$('seen') as unknown as InkList;
     const without = new InkList(told);
@@ -481,8 +481,8 @@ describe('decisions of 21 Dec 2026', () => {
 });
 
 describe('lines follow what the player already holds', () => {
-  const texts = (knot: string, vars: Parameters<typeof walk>[1]): string =>
-    walk(knot, vars)
+  const texts = (knot: string, vars: Parameters<typeof walk>[1], seed?: number): string =>
+    walk(knot, vars, undefined, undefined, seed)
       .terminals.flatMap((t) => t.texts)
       .join(' ');
 
@@ -494,10 +494,12 @@ describe('lines follow what the player already holds', () => {
       ['greet_bleach_proptable', /I will give it to you|One umbrella/],
     ] as const) {
       let without = '';
+      let walks = 0;
       for (let pick = 0; pick < 100; pick += 9) {
         for (const trust_proptable of [2, 9]) {
-          without += texts(knot, { has_umbrella: false, pick, trust_proptable });
-          expect(texts(knot, { has_umbrella: true, pick, trust_proptable })).not.toMatch(promise);
+          const seed = STORY_SEEDS[walks++ % STORY_SEEDS.length];
+          without += texts(knot, { has_umbrella: false, pick, trust_proptable }, seed);
+          expect(texts(knot, { has_umbrella: true, pick, trust_proptable }, seed)).not.toMatch(promise);
         }
       }
       expect(without, knot).toMatch(promise);

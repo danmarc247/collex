@@ -65,6 +65,7 @@ import {
 } from '../traits';
 import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
 import { foundryZoneFor, isFoundryGround } from '../zones/foundryGround';
+import { registerLiveBoss } from './bossChoreography';
 import { isPostFinaleFreeroam } from './campaignOver';
 import { beginCampaignFloor } from './campaignXp';
 import { syncChassisProfileStats } from './chassisProfiles';
@@ -1007,6 +1008,9 @@ export function enterLevel(
       guard: transitioningZone ? false : kind === 'elite' || kind === 'boss',
       angle: sim.rng.spawn.range(-Math.PI, Math.PI),
     });
+    // Sector II bosses follow from their metadata below
+    if (s.kind === 'understudy' && !resolvedFoundryZone)
+      registerLiveBoss(sim, e, { zoneId: built.tilesetId });
     placed.push({ entity: e, elite: s.elite });
     if (resolvedFoundryZone) {
       spawnedFoundryEntries.push({

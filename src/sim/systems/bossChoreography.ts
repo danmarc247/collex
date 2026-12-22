@@ -423,6 +423,8 @@ function resolveBossConfig(
     };
   }
 
+  // a named zone without a boss would otherwise fight as the first boss of Sector I
+  if (opts.zoneId && !TILESET_ECOLOGIES[opts.zoneId]) throw new Error(`No boss for zone ${opts.zoneId}`);
   const fallback = getSector1ZoneBossSpec('corroded_noir');
   return {
     sector: 1,

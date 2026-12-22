@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 const BUDGET_GZIP_BYTES = 1_000_000;
 
 describe('boot bundle', () => {
-  it('stays within the size budget and leaves the debug Inspector out', async () => {
+  it('stays within the size budget and leaves the debug Inspector and console out', async () => {
     const env = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     let result: Awaited<ReturnType<typeof build>>;
@@ -35,6 +35,7 @@ describe('boot bundle', () => {
     }
     expect(modules.length).toBeGreaterThan(0);
     expect(modules.filter((id) => id.includes('/examples/jsm/inspector/'))).toEqual([]);
+    expect(modules.filter((id) => id.endsWith('/hud/debug/console.ts'))).toEqual([]);
     expect(gzip).toBeLessThanOrEqual(BUDGET_GZIP_BYTES);
   }, 120_000);
 });
