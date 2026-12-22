@@ -1,7 +1,7 @@
 /** Direction of the next step towards a goal, straight or along the cached path. */
 
 import { hexToWorld } from '../../hex';
-import { cellAt, lineOfSight } from '../../nav';
+import { cellAt, isLineClear } from '../../nav';
 import type { Sim } from '../../sim';
 import { type FloorHazardZone, segmentHitsHazard } from './hazards';
 import { findHexPath } from './paths';
@@ -30,7 +30,7 @@ export function steerAlongPath(
     directDist <= 10 &&
     bot.blacklistedCells.size === 0 &&
     !segmentHitsHazard(px, pz, goalX, goalZ, hazards) &&
-    lineOfSight(nav, sim.level, px, pz, goalX, goalZ)
+    isLineClear(nav, px, pz, goalX, goalZ)
   ) {
     return { moveX: directDx / directDist, moveZ: directDz / directDist };
   }

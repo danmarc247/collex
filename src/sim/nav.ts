@@ -235,3 +235,16 @@ export function downhillCell(nav: NavGrid, field: Uint16Array, c: number): numbe
   }
   return best === here ? -1 : bz * w + bx;
 }
+
+/**
+ * True when every cell on the straight line can be walked on. Cover blocks shots and steps, but not
+ * `lineOfSight`.
+ */
+export function isLineClear(nav: NavGrid, ax: number, az: number, bx: number, bz: number): boolean {
+  const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (HEX_R * 0.45)));
+  for (let i = 0; i <= steps; i++) {
+    const cell = cellAt(nav, ax + ((bx - ax) * i) / steps, az + ((bz - az) * i) / steps);
+    if (cell < 0 || nav.walk[cell] !== 1) return false;
+  }
+  return true;
+}

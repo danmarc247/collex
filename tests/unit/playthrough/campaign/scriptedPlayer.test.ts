@@ -1,10 +1,13 @@
 /** The scripted player of the campaign measurement, and one minute of its first zone. */
 import { afterEach, describe, expect, test } from 'vitest';
 import { destroySim } from '../../../../src/sim/create';
-import { generateItem } from '../../../../src/sim/items';
+import { generateItem, type WeaponClass } from '../../../../src/sim/items';
+import { cellAt } from '../../../../src/sim/nav';
+import { spawnEnemy } from '../../../../src/sim/systems/combat';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
-import { Health, Inventory, Position } from '../../../../src/sim/traits';
-import { refSim } from '../../sim/helpers';
+import { spawnDrops } from '../../../../src/sim/systems/loot';
+import { Enemy, Health, Inventory, Position } from '../../../../src/sim/traits';
+import { must, refSim } from '../../sim/helpers';
 import { gateTo, newCharacter } from './campaign';
 import { ScriptedPlayer } from './scriptedPlayer';
 import { tryZone } from './visit';
@@ -16,6 +19,13 @@ afterEach(() => {
 });
 
 const at = (sim: SimInternal) => ({ ...(sim.player?.get(Position) ?? { x: 0, z: 0 }) });
+
+function giveWeapon(sim: SimInternal, weaponClass: WeaponClass, level: number): number {
+  const inv = must(sim.world.get(Inventory));
+  const item = generateItem(sim.rng.loot, inv, { tier: 1, level, kind: 'weapon', weaponClass });
+  inv.items.push(item);
+  return item.id;
+}
 
 describe('scripted player', () => {
   test('one minute in the first zone, the same twice', () => {
@@ -70,16 +80,50 @@ describe('scripted player', () => {
     const p = new ScriptedPlayer(sim, 'rifle');
     const inv = sim.world.get(Inventory);
     if (!inv) throw new Error('no bag');
-    const give = (weaponClass: 'rifle' | 'halberd', level: number) => {
-      const item = generateItem(sim.rng.loot, inv, { tier: 1, level, kind: 'weapon', weaponClass });
-      inv.items.push(item);
-      return item.id;
-    };
-    const rifle = give('rifle', 3);
+    const rifle = giveWeapon(sim, 'rifle', 3);
     p.play();
     expect(inv.equipped.weapon?.id).toBe(rifle);
-    give('halberd', 20);
+    giveWeapon(sim, 'halberd', 20);
     p.play();
     expect(inv.equipped.weapon?.id).toBe(rifle);
+  });
+
+  test('steps around cover to shoot at an enemy behind it', () => {
+    const sim = refSim();
+    const p = new ScriptedPlayer(sim, 'rifle');
+    giveWeapon(sim, 'rifle', 1);
+    const from = at(sim);
+    const place = { x: from.x + 5, z: from.z };
+    for (let dz = -1.5; dz <= 1.5; dz += 0.5) sim.nav.walk[cellAt(sim.nav, from.x + 2.5, from.z + dz)] = 0;
+    const enemy = spawnEnemy(sim, 'enforcer', place.x, place.z, {
+      pack: 1,
+      elite: false,
+      level: 1,
+      awake: true,
+    });
+    const full = enemy.get(Health)?.hp ?? 0;
+    for (let i = 0; i < 600 && (enemy.get(Health)?.hp ?? 0) === full; i++) {
+      p.play();
+      if (sim.world.has(enemy)) enemy.set(Position, place);
+    }
+    expect(enemy.get(Health)?.hp ?? 0).toBeLessThan(full);
+  });
+
+  test('a sleeping enemy does not draw it away from a drop, an awake one does', () => {
+    const sim = refSim();
+    const p = new ScriptedPlayer(sim, 'halberd');
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw new Error('no bag');
+    const { x, z } = at(sim);
+    const item = generateItem(sim.rng.loot, inv, { tier: 1, level: 1, kind: 'boots' });
+    spawnDrops(sim, x + 7, z, [{ what: 'item', amount: 1, tier: 1, item }]);
+    p.play();
+    expect(p.bot.mode).toBe('LOOT');
+    const enemy = spawnEnemy(sim, 'enforcer', x - 8, z, { pack: 1, elite: false, level: 1, awake: false });
+    p.play();
+    expect(p.bot.mode).toBe('LOOT');
+    enemy.set(Enemy, { ...must(enemy.get(Enemy)), awake: true });
+    p.play();
+    expect(p.bot.mode).toBe('COMBAT');
   });
 });

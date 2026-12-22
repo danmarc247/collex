@@ -2,7 +2,7 @@
 
 import type { Actions } from '../../actions';
 import { INVENTORY_CAPACITY } from '../../items';
-import { cellAt, lineOfSight } from '../../nav';
+import { cellAt, isLineClear } from '../../nav';
 import type { Sim } from '../../sim';
 import { Health, Inventory, Player, Position, Run } from '../../traits';
 import { DODGE, WEAPONS } from '../../tuning';
@@ -55,7 +55,7 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
   const canAttackNow =
     nearestEnemy !== null &&
     nearestEnemy.dist <= attackRange &&
-    (!isRanged || lineOfSight(sim.nav, sim.level, px, pz, nearestEnemy.x, nearestEnemy.z));
+    (!isRanged || isLineClear(sim.nav, px, pz, nearestEnemy.x, nearestEnemy.z));
 
   // Don't count standing still to swing at an enemy in range as a navigation stall.
   if (canAttackNow && botState.mode === 'COMBAT') {

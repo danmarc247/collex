@@ -116,6 +116,7 @@ export class ScriptedPlayer {
     const decided =
       leaveFloorHazard({ ...view, canDodge: dodge }) ||
       backtrack(view) ||
+      this.fetchDrop(view) ||
       fightNearbyEnemy(view) ||
       collectDrop(view) ||
       this.alignMonoliths(view) ||
@@ -130,6 +131,14 @@ export class ScriptedPlayer {
     if (this.strikesIn() !== null) this.rollThrough(view);
     else if (!pushing) this.stayOut(view);
     return actions;
+  }
+
+  /**
+   * Goes on to a drop it is on the way to, unless an enemy has woken up. Otherwise a sleeping enemy behind
+   * a wall draws it away as soon as it comes near, and the drop draws it back.
+   */
+  private fetchDrop(view: BotView): boolean {
+    return this.bot.mode === 'LOOT' && !view.nearestEnemy?.awake && collectDrop(view);
   }
 
   /** One stim at a time, below 40 %. The bot would inject all of them at once. */
