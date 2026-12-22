@@ -127,6 +127,19 @@ export function parseBindings(value: unknown): Bindings {
 
 export function parsePadBindings(value: unknown): PadBindings {
   const rows = z.record(z.string(), z.unknown()).catch({}).parse(value);
+  // A complete, conflict-free layout is already resolved. Replaying it as partial
+  // edits can displace buttons that belong to rows we have not read yet.
+  const complete = structuredClone(DEFAULT_PAD_BINDINGS);
+  const validLayout = PAD_ACTIONS.every((action) => {
+    const row = buttons.safeParse(rows[action]);
+    if (!row.success) return false;
+    complete[action] = [...new Set(row.data)];
+    return true;
+  });
+  if (validLayout) {
+    const assigned = Object.values(complete).flat();
+    if (new Set(assigned).size === assigned.length) return complete;
+  }
   const result = structuredClone(DEFAULT_PAD_BINDINGS);
   for (const action of PAD_ACTIONS) {
     const parsed = buttons.safeParse(rows[action]);

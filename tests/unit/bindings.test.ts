@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
   bindableKey,
   bindingLabel,
+  DEFAULT_PAD_BINDINGS,
   editBindings,
   mergeBindings,
   parseBindings,
@@ -67,4 +68,8 @@ test('labels respect keyboard layout and distinguish mouse, pad and modifier inp
     'Pad Y',
     'Shift (right)',
   ]);
+});
+test('a complete pad layout reloads even if an earlier row takes two later defaults', () => {
+  const saved = { ...DEFAULT_PAD_BINDINGS, interact: [8, 14], inventory: [2], camLeft: [6] };
+  expect(parsePadBindings(saved)).toEqual(saved);
 });
