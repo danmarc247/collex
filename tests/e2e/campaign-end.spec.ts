@@ -69,7 +69,7 @@ test('first visit: talks, button, arena, Pale Sovereign, back to Outpost V, rest
   await expect
     .poll(async () => [await frame(page), (await where(page))[0]][1], { timeout: 90_000 })
     .not.toBe('hub');
-  await expect(arenaName(page)).toHaveText('THE WET ROOM');
+  await expect(arenaName(page)).toHaveText('SUB-LEVEL 00 // CONDENSER PLENUM');
 
   // Chapter 16 opens after a few seconds and leads to the question.
   expect(await page.evaluate(() => window.__game?.probe().exitOpen)).toBe(false);
@@ -101,7 +101,7 @@ test('first visit: talks, button, arena, Pale Sovereign, back to Outpost V, rest
   await expect
     .poll(async () => [await frame(page), (await where(page))[0]][1], { timeout: 90_000 })
     .not.toBe('hub');
-  await expect(arenaName(page)).toHaveText('THE WET ROOM');
+  await expect(arenaName(page)).toHaveText('SUB-LEVEL 00 // CONDENSER PLENUM');
   expect(await page.evaluate(() => window.__game?.probe().enemy?.awake)).toBe(true);
   expect(errors).toEqual([]);
 });
