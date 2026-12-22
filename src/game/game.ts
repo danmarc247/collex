@@ -48,6 +48,7 @@ import { createScreenFeedback } from './game/screenFeedback';
 import { attackRange, type DropTarget, enemyNear, gearNear, type Point, stationNear } from './game/targets';
 import { GAME } from './game/tuning.data';
 import type { Game, GameOptions } from './game/types';
+import { createWorldTerminal } from './game/worldTerminal';
 import { createZoneTension } from './game/zoneTension';
 import { type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
@@ -67,7 +68,6 @@ import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
 import { createTitleSculpture } from './view/titleSculpture';
 import type { FrameInfo, View, ViewContext } from './view/types';
-import { TerminalInteractionController } from './worldUi';
 
 export { GAME } from './game/tuning.data';
 export type { Game, GameOptions, ZoneTensionTelemetry } from './game/types';
@@ -357,18 +357,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   store.setState({ settings, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
-  let worldTerminal: TerminalInteractionController | null = null;
-  const isUiCaptured = () => hud.capturesInput() || (worldTerminal?.isCaptured() ?? false);
-  const onWorldTerminalKeyDown = (ev: KeyboardEvent): void => {
-    if (!worldTerminal?.isCaptured()) return;
-    if (worldTerminal.handleKeyDown(ev.code)) {
-      ev.preventDefault();
-      ev.stopPropagation();
-    }
-  };
-  window.addEventListener('keydown', onWorldTerminalKeyDown, true);
+  const terminal = createWorldTerminal({
+    sim,
+    scene,
+    rig,
+    audio,
+    mirrorHost: opts.hudRoot,
+    narrativeExperiment: opts.worldUiNarrative ?? false,
+    reducedMotion: () => settings.reducedMotion,
+    overlayOpen: () => hud.capturesInput(),
+  });
+  const isUiCaptured = () => hud.capturesInput() || terminal.captured;
   const input = createInput(canvas, mergeBindings(settings.keybinds), {
-    capture: () => worldTerminal?.isCaptured() ?? false,
+    capture: () => terminal.captured,
   });
   const sync = createHudSync(new THREE.Vector3(), {
     getEnemyNameplatesEnabled: () => settings.enemyNameplates !== false,
@@ -480,43 +481,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     tension.levelChanged();
     for (const v of views) v.dispose();
     views = [];
-    if (worldTerminal) {
-      worldTerminal.dispose();
-      worldTerminal = null;
-      rig.setFocusOverride(null);
-    }
+    terminal.remove();
     sync.reset();
     views = await Promise.all(modules.views.map((make) => make(ctx, sim)));
     cachedLevelGroup = scene.getObjectByName('level') ?? null;
-    if (
-      sim.level.theme === 'hub' &&
-      (sim.level.tilesetId === 'projection_sanctuary' || sim.level.depth === 0)
-    ) {
-      worldTerminal = new TerminalInteractionController(sim, {
-        viewOptions: {
-          placement: {
-            x: sim.level.start.x + 4.8,
-            z: sim.level.start.z - 2.6,
-            rotationY: -Math.PI * 0.25,
-          },
-        },
-        narrativeExperimentEnabled: opts.worldUiNarrative ?? false,
-        reducedMotion: settings.reducedMotion,
-        mirrorHost: opts.hudRoot,
-        onUiSound: (cue) => {
-          if (cue === 'open') audio?.ui('open');
-          else if (cue === 'close') audio?.ui('close');
-          else if (cue === 'hover') audio?.ui('tab');
-          else audio?.ui('click');
-        },
-      });
-      scene.add(worldTerminal.view.group);
-      worldTerminal.update(sim, {
-        timeSec: 0,
-        reducedMotion: settings.reducedMotion,
-        overlayOpen: hud.capturesInput(),
-      });
-    }
+    terminal.place();
     audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights);
     const p = playerPosition(1);
     const isPrologueCorridor = Boolean(sim.prologue && !sim.prologue.prologueCompleted);
@@ -589,7 +558,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       for (const cmd of pending) a.commands.push(cmd);
       pending.length = 0;
     }
-    if (a.interact && !hubAccess.openNearStation() && worldTerminal?.tryActivate()) {
+    if (a.interact && !hubAccess.openNearStation() && terminal.tryActivate()) {
       a.interact = false;
     }
     step(sim, a);
@@ -712,11 +681,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           pendingStationClick = { x: hoverStation.x, z: hoverStation.z };
         }
         pendingDropClick = null;
-      } else if (
-        worldTerminal &&
-        input.leftPressed &&
-        worldTerminal.handlePointerClick(input.pointer.x, input.pointer.y, rig.camera)
-      ) {
+      } else if (input.leftPressed && terminal.click(input.pointer.x, input.pointer.y)) {
         actions.moveTo = null;
         pendingStationClick = null;
         pendingDropClick = null;
@@ -759,7 +724,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (
       (input.pressed('interact') || pad.interactPressed) &&
       !hubAccess.openNearStation() &&
-      !worldTerminal?.tryActivate()
+      !terminal.tryActivate()
     ) {
       latch.interact = true;
     }
@@ -784,19 +749,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     feedback.handle(events);
 
     const playing = flow.state === 'playing';
-    if (worldTerminal?.isCaptured()) {
-      const tp = worldTerminal.view.placement;
-      rig.setFocusOverride({
-        x: tp.x,
-        y: 1.65,
-        z: tp.z,
-        azimuth: tp.rotationY,
-        pitch: THREE.MathUtils.degToRad(20),
-        distance: 2.95,
-      });
-    } else {
-      rig.setFocusOverride(null);
-    }
+    rig.setFocusOverride(terminal.framing);
     rig.update(p, playing && !isUiCaptured() ? aim : null, dt, time);
     frameInfo.tick = t;
     frameInfo.alpha = alpha;
@@ -806,11 +759,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     frameInfo.azimuth = rig.azimuth;
     if (!rebuilding) {
       for (const v of views) v.update(sim, events, frameInfo);
-      worldTerminal?.update(sim, {
-        timeSec: time,
-        reducedMotion: settings.reducedMotion,
-        overlayOpen: hud.capturesInput(),
-      });
+      terminal.update(time);
     }
 
     tension.update(p, dt);
@@ -933,17 +882,17 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (playing) {
       if (autoplay.enabled) {
         if (input.pressed('inventory')) hud.toggleInventory();
-      } else if (worldTerminal?.isCaptured()) {
+      } else if (terminal.captured) {
         actions.moveX = actions.moveZ = 0;
         actions.attack = false;
         actions.dodge = false;
         actions.interact = false;
         actions.moveTo = null;
         if (input.pointer.inside) {
-          worldTerminal.handlePointerMove(input.pointer.x, input.pointer.y, rig.camera);
+          terminal.hover(input.pointer.x, input.pointer.y);
         }
         if (input.leftPressed) {
-          worldTerminal.handlePointerClick(input.pointer.x, input.pointer.y, rig.camera);
+          terminal.click(input.pointer.x, input.pointer.y);
         }
       } else if (!hud.capturesInput()) {
         readInput(dt);
@@ -1136,17 +1085,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         })),
         exitOpen: run()?.exitOpen ?? false,
         openStation: store.getState().openStation,
-        worldTerminal: worldTerminal
-          ? {
-              state: worldTerminal.getSnapshot().state,
-              menu: worldTerminal.getSnapshot().menu,
-              x: worldTerminal.view.placement.x,
-              z: worldTerminal.view.placement.z,
-              dist: worldTerminal.view.distanceTo(p.x, p.z),
-              captured: worldTerminal.isCaptured(),
-              drawCallsBudget: worldTerminal.view.getDrawCallBudgetCount(),
-            }
-          : null,
+        worldTerminal: terminal.probe(p),
       };
     },
     save: persist,
@@ -1187,15 +1126,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       quarksFx.dispose();
       persist();
       window.removeEventListener('resize', resize);
-      window.removeEventListener('keydown', onWorldTerminalKeyDown, true);
       window.removeEventListener('collex:vfx-preview', onVfxPreview);
       autoplay.dispose();
       document.removeEventListener('visibilitychange', onHide);
       offLeave();
-      if (worldTerminal) {
-        worldTerminal.dispose();
-        worldTerminal = null;
-      }
+      terminal.dispose();
       for (const v of views) v.dispose();
       input.dispose();
       hud.dispose();
