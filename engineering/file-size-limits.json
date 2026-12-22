@@ -27,7 +27,6 @@
   "src/game/hud/hud.css": 2731,
   "src/game/hud/index.ts": 1068,
   "src/game/hud/introLoader.ts": 693,
-  "src/game/hud/inventory.ts": 1263,
   "src/game/hud/itemIcons.ts": 516,
   "src/game/hud/menus.ts": 1127,
   "src/game/hud/minimap/overlay.ts": 683,
