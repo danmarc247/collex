@@ -1,12 +1,11 @@
 import * as THREE from 'three/webgpu';
-import { createAdaptiveResolution } from '../engine/adaptiveResolution';
 import type { ListenerState } from '../engine/audio/api';
 import { gameBus } from '../engine/bus';
 import { createInput, mergeBindings } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
-import { basePixelRatio, pickTier, type Quality } from '../engine/quality';
+import { pickTier, type Quality } from '../engine/quality';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { getZoneModule } from '../sim/content/registry';
 import { createSim, destroySim } from '../sim/create';
@@ -48,6 +47,7 @@ import { createPlayerInput } from './game/playerInput';
 import { createScreenFeedback } from './game/screenFeedback';
 import { GAME } from './game/tuning.data';
 import type { Game, GameOptions } from './game/types';
+import { createViewport } from './game/viewport';
 import { createWorldTerminal } from './game/worldTerminal';
 import { createZoneTension } from './game/zoneTension';
 import { type Probe, stats } from './hooks';
@@ -136,24 +136,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   scene.background = new THREE.Color(0x07090c);
   const rig = createCameraRig(1);
   const pipeline: Pipeline = createPipeline(renderer, scene, rig.camera, quality);
-  // The one place that sets the pixel ratio: the tier's capped base times the adaptive scale.
-  // The adaptive scale runs in the real-time loop only; test mode stays at 1.
-  const adaptive = createAdaptiveResolution({
-    budgetMs: quality.frameBudgetMs,
-    overFactor: 1.1,
-    overSeconds: 0.65,
-    down: 0.85,
-  });
-  const resize = () => {
-    const w = canvas.clientWidth || window.innerWidth;
-    const h = canvas.clientHeight || window.innerHeight;
-    const base = basePixelRatio(quality, window.devicePixelRatio, w, h);
-    renderer.setPixelRatio(base * (testMode ? 1 : adaptive.scale));
-    renderer.setSize(w, h, false);
-    rig.resize(w / Math.max(1, h));
-  };
-  resize();
-  window.addEventListener('resize', resize);
+  const viewport = createViewport({ canvas, renderer, rig, quality, testMode });
   const onVfxPreview = (ev: Event) => {
     const detail = (ev as CustomEvent<{ id?: string; category?: string }>).detail;
     if (detail?.category === 'orbital_glitch' && detail.id) {
@@ -608,11 +591,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       void levels.travel(transitionLabel(sim.level.theme, sim.level.depth));
     }
     if (document.visibilityState === 'visible' && !levels.rebuilding) {
-      if (adaptive.update(now - lastTime)) {
-        resize();
-        statsOverlay.setNote(`res ${Math.round(adaptive.scale * 100)}%`);
+      if (viewport.adapt(now - lastTime)) {
+        statsOverlay.setNote(`res ${Math.round(viewport.scale * 100)}%`);
       }
-    } else adaptive.reset();
+    } else viewport.pause();
     lastTime = now;
     fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
     if (input.gesture && audio && !audio.unlocked && flow.state !== 'title') void audio.unlock();
@@ -856,7 +838,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       placeDownloads?.dispose();
       quarksFx.dispose();
       persist();
-      window.removeEventListener('resize', resize);
+      viewport.dispose();
       window.removeEventListener('collex:vfx-preview', onVfxPreview);
       autoplay.dispose();
       document.removeEventListener('visibilitychange', onHide);
