@@ -45,7 +45,6 @@
   "src/game/view/fx/deathChoreography.ts": 594,
   "src/game/view/fx/fx-tuning.ts": 532,
   "src/game/view/fx/index.ts": 1030,
-  "src/game/view/level/hubLandmarks.ts": 1176,
   "src/game/view/level/hubMovementCourseView.ts": 732,
   "src/game/view/level/hubWeaponRack.ts": 1074,
   "src/game/view/level/index.ts": 661,
