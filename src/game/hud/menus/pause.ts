@@ -2,8 +2,8 @@
 
 import { BUILD_LABEL } from '../../../build';
 import { createDialog } from '../dialog';
-import { h } from '../dom';
-import type { HudIntents } from '../state';
+import { h, setHidden } from '../dom';
+import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
 import { applyStyles } from './applyStyles';
@@ -25,6 +25,14 @@ export function createPause(
     background: '#000000',
     boxShadow: 'none',
   });
+  const outpost = ui.button(
+    STR.pause.outpost,
+    () => {
+      intents.command({ type: 'travel', to: 'hub' });
+      intents.flow('resume');
+    },
+    { key: 'pause:outpost', testid: 'pause-greenroom' },
+  );
   dialog.body.append(
     h(
       'div',
@@ -40,19 +48,18 @@ export function createPause(
         testid: 'pause-settings',
         sound: 'open',
       }),
-      ui.button(
-        STR.pause.outpost,
-        () => {
-          intents.command({ type: 'travel', to: 'hub' });
-          intents.flow('resume');
-        },
-        { key: 'pause:outpost', testid: 'pause-greenroom' },
-      ),
+      outpost,
     ),
     h('h3', { text: STR.pause.controls }),
     controlsHelp,
     h('p', { class: 'build-label', text: BUILD_LABEL }),
   );
   bindMenuKeyboard(dialog.el);
-  return dialog;
+  return Object.assign(dialog, {
+    /** The way to the outpost stays hidden until the tutorial is over. */
+    update(s: Pick<HudState, 'prologue'>, open: boolean) {
+      setHidden(outpost, Boolean(s.prologue?.active && !s.prologue.prologueCompleted));
+      dialog.setOpen(open);
+    },
+  });
 }

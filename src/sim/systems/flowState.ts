@@ -36,7 +36,7 @@ import {
 import type { Level } from '../level';
 import { buildLevel } from '../level';
 import { buildNav, invalidateFlow } from '../nav';
-import { createFieldEncountersSim } from '../npc/fieldEncounters';
+import { fieldEncountersFor } from '../npc/fieldEncountersFor';
 import { advanceShiftIntro } from '../npc/shiftIntro';
 import { deriveSeed } from '../rng';
 import {
@@ -911,7 +911,7 @@ export function enterLevel(
   const clockSeed = must(world.get(Clock)).seed;
   sim.provingBay =
     scene === 'hub' ? createProvingBay({ seed: clockSeed, center: resolveProvingBayCenter(built) }) : null;
-  sim.fieldEncounters = scene === 'tenement' ? createFieldEncountersSim(built.seed) : null;
+  sim.fieldEncounters = fieldEncountersFor(scene, built);
   if (sim.shiftIntro && !sim.shiftIntro.complete) {
     sim.shiftIntro = advanceShiftIntro(sim.shiftIntro, scene === 'hub' ? 'arrived' : 'entered_gate');
   }
@@ -1001,11 +1001,11 @@ export function enterLevel(
     elite: boolean;
     level: number;
   }[] = [];
+  const guardHp = resolvedFoundryZone ? 3 : late ? 6 : 4;
   for (const s of sim.level.spawns) {
     const kind = roomKind.get(s.room);
-    // ordinary enemies take their species' health; elites and the boss keep elite/boss health
     const species = s.species && !s.elite ? speciesById(s.species) : undefined;
-    const baseHpMult = species?.hpMult ?? 1;
+    const baseHpMult = s.kind === 'understudy' ? guardHp : (species?.hpMult ?? 1);
     const hpMult = profile ? baseHpMult * profile.enemyHpMultiplier : species?.hpMult;
     const e = spawnEnemy(sim, s.kind, s.x, s.z, {
       hpMult,

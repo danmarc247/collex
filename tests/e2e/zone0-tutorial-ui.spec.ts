@@ -33,7 +33,7 @@ async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
   return errors;
 }
 
-test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -> Step 3 progression', async ({
+test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> route line', async ({
   page,
 }, testInfo) => {
   // Under software drawing on two CPUs the walk in step 1 alone takes about a minute.
@@ -93,23 +93,13 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -
   } finally {
     await page.keyboard.up('KeyD');
   }
-  await expect(headlineEl).toContainText('DASH');
-
-  // 6. Step 2 -> Step 3 (Press Space to dodge/dash)
+  // 6. The dash is asked for only at the grated seam, 13 m on; until then the banner shows the way.
+  // zone0-tutorial-walk.spec.ts plays the rest in simulation steps.
+  await expect(headlineEl).toHaveText('FOLLOW THE CYAN MARKERS');
   await page.keyboard.press('Space');
-  const dashed = await playFor(page, 3, { testId: 'prologue-step', text: 'STEP 3 OF 4' });
-  expect(dashed, 'one dash reaches step 3 within 3 s of play').toBe(true);
-  await expect(headlineEl).toContainText('ATTACK');
-  await expect(headlineEl).toContainText('(0/3)');
-
-  // 7. Verify Step 3 combat readiness: move forward along the corridor and fire primary attack
-  // while confirming no clearance bar or orbital glitch overlay reappears.
-  await page.keyboard.down('KeyD');
-  await playFor(page, 0.45);
-  await page.keyboard.up('KeyD');
-  await page.keyboard.down('KeyJ');
-  await playFor(page, 0.35);
-  await page.keyboard.up('KeyJ');
+  await playFor(page, 0.6);
+  await expect(stepEl).toContainText('STEP 2 OF 4');
+  await page.screenshot({ path: testInfo.outputPath('live_zone0_route_line.png') });
 
   await expect(placeName).toHaveText('ZONE 0 // PROLOGUE CORRIDOR');
   if ((await clearanceHud.count()) > 0) {

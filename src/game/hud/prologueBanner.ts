@@ -5,6 +5,7 @@
  * `prologue.active && !prologue.prologueCompleted` and outside `?test=1`.
  */
 import {
+  isOnPrologueRoute,
   PROLOGUE_DASH_REQUIRED_COUNT,
   PROLOGUE_MOVE_THRESHOLD_METERS,
   PROLOGUE_TARGET_HOSTILES,
@@ -84,7 +85,7 @@ function resolveBannerView(prologue: PrologueBannerState): BannerView {
       const bonus = prologue.sampleItemEquipped ? 25 : prologue.sampleItemPickedUp ? 12 : 0;
       return {
         stepLabel: STR.prologue.stepLabel(4, TOTAL_PROLOGUE_STEPS),
-        headline: STR.prologue.gearHeadline,
+        headline: prologue.sampleItemPickedUp ? STR.prologue.equipHeadline : STR.prologue.gearHeadline,
         progressPct: 75 + bonus,
       };
     }
@@ -243,9 +244,12 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
       }
 
       const view = resolveBannerView(prologue);
-      setAttr(el, 'data-step', prologue.step);
+      const { step, placesReached = 3 } = prologue;
+      const onRoute = isOnPrologueRoute({ step, placesReached });
+      setAttr(el, 'data-step', step);
+      setAttr(el, 'data-on-route', onRoute ? 'true' : 'false');
       setText(stepEl, view.stepLabel);
-      setText(headlineEl, view.headline);
+      setText(headlineEl, onRoute ? STR.prologue.routeHeadline : view.headline);
       setAttr(progressTrack, 'aria-valuenow', String(view.progressPct));
       setStyle(progressFill, 'width', `${view.progressPct}%`);
     },

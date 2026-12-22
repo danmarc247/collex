@@ -220,6 +220,20 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
       seed,
     );
     return spawns.map((sp, i) => {
+      if (sp.kind === 'understudy') {
+        const bossId = getSector2ZoneSpec(zoneId).bossId;
+        return {
+          entity: sp.entity,
+          zoneId,
+          bossId,
+          archetypeId: bossId,
+          isBoss: true,
+          isCapstone: false,
+          affixes: [],
+          act2Affixes: [],
+          spawnLevel: sp.level,
+        };
+      }
       const affixes = affixAssignments[i]?.affixes ?? [];
       const act2Affixes: Act2AffixIdContract[] = [];
       for (const a of affixes) {

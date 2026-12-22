@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, test, vi } from 'vitest';
+import { MARKER_EDGE } from '../../../src/game/view/fx/markerEdge';
 import { createAnimatedMeshLine } from '../../../src/game/view/fx/meshLines';
 
 describe('createAnimatedMeshLine', () => {
@@ -57,7 +58,8 @@ describe('createAnimatedMeshLine', () => {
 
     expect(fromTuples.line.name).toBe('telemetry-filament');
     expect(fromTuples.material.worldUnits).toBe(true);
-    expect(fromTuples.material.linewidth).toBe(0.08);
+    // With its dark line on both sides.
+    expect(fromTuples.material.linewidth).toBeCloseTo(0.08 + MARKER_EDGE.beside * 2, 5);
     expect(fromTuples.material.scale).toBe(2);
     expect(fromTuples.material.dashSize).toBe(0.5);
     expect(fromTuples.material.gapSize).toBe(0.25);

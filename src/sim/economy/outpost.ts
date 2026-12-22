@@ -20,9 +20,9 @@ import {
   STAT_KEYS,
   type StatKey,
   type Stats,
-  TIER_SCRAP,
   type Tier,
 } from '../items';
+import { freezeReturns, scrapValue } from '../items/resale';
 import { BUY_MARKUP } from './tuning';
 
 export const OUTPOST04_MIN_CALIBRATION = 0;
@@ -369,6 +369,7 @@ export function calibrateItemAtOutpost(
 
   const previousCalibration = item.calibration;
   inv.currencies.scrip -= check.totalScripCost;
+  freezeReturns(item);
   item.calibration = check.targetCalibration;
   recomputeValue(item);
 
@@ -393,10 +394,9 @@ export function outpostItemEconomy(item: Item): {
   if (item.kind === 'prop') {
     return { sellScrip: 0, buyScrip: 1, scrapTape: 1 };
   }
-  const sellScrip = Math.max(1, item.value);
+  const sellScrip = item.value;
   const buyScrip = Math.max(1, Math.ceil(sellScrip * BUY_MARKUP));
-  const level = Math.max(1, item.level);
-  const scrapTape = Math.max(1, rounded(linear(1, 0.75, level) * TIER_SCRAP[item.tier]) + item.calibration);
+  const scrapTape = scrapValue(item);
   return { sellScrip, buyScrip, scrapTape };
 }
 

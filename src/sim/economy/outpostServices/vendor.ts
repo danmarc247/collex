@@ -1,3 +1,4 @@
+import { limitPurchase } from '../../items/resale';
 /** Vendor stock, restock and purchase, deterministic per seed and restock cycle. */
 
 import { rounded } from '../../curves';
@@ -288,6 +289,7 @@ export function buyOutpostVendorOffer(
   inv.currencies[offer.currency] -= offer.price;
   progress.purchasedOfferIndices.push(offerIndex);
   const bought: Item = { ...offer.item, id: inv.nextId++ };
+  limitPurchase(bought, offer.currency === 'scrip' ? offer.price : 0);
   addItem(inv, bought);
   const standingRes = awardOutpostStanding(state, hubId, OUTPOST_TRADE_STANDING_GAIN, 'trade');
 

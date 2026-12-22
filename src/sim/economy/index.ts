@@ -19,12 +19,11 @@ import {
   recomputeValue,
   removeItem,
   rerollAffix,
-  SCRAP_PER_LEVEL,
-  TIER_SCRAP,
   type Tier,
   tierWeights,
   unequip,
 } from '../items';
+import { freezeReturns, limitPurchase, scrapValue } from '../items/resale';
 import type { StationKind } from '../level';
 import type { Rng } from '../rng';
 import type { StockEntry } from '../traits';
@@ -91,13 +90,7 @@ export function priceOf(item: Item): number {
   return Math.max(1, Math.ceil(item.value * BUY_MARKUP));
 }
 
-export function scrapValue(item: Item): number {
-  const level = Math.max(1, item.level);
-  return Math.max(
-    1,
-    Math.round(linear(1, SCRAP_PER_LEVEL, level) * TIER_SCRAP[item.tier]) + item.calibration,
-  );
-}
+export { scrapValue } from '../items/resale';
 
 export function calibrateCost(item: Item): number {
   return Math.max(
@@ -268,6 +261,7 @@ function buy(cmd: Extract<Command, { type: 'buy' }>, ctx: EconomyCtx): boolean {
   ctx.stock[station].splice(cmd.index, 1);
   // Stock ids are the stock's own (negative); a bought item takes the next id of the bag.
   entry.item.id = ctx.inv.nextId++;
+  limitPurchase(entry.item, entry.currency === 'scrip' ? entry.price : 0);
   addItem(ctx.inv, entry.item);
   emit(ctx, station, 'buy', entry.item);
   return true;
@@ -310,6 +304,7 @@ function gamble(ctx: EconomyCtx): boolean {
     const tier = vendingTier(ctx, friction);
     item = generateItem(rng, inv, { level: ctx.level, tier, friction, allowExotic: true });
   }
+  limitPurchase(item, ctx.stock.gamblePrice);
   addItem(inv, item);
   emit(ctx, 'vending', 'gamble', item);
   return true;
@@ -341,6 +336,7 @@ function calibrate(itemId: number, ctx: EconomyCtx): boolean {
   const cost = calibrateCost(item);
   if (ctx.inv.currencies.tape < cost) return deny(ctx, 'proptable');
   ctx.inv.currencies.tape -= cost;
+  freezeReturns(item);
   item.calibration += 1;
   recomputeValue(item);
   emit(ctx, 'proptable', 'calibrate', item);

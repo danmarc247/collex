@@ -1,3 +1,4 @@
+import { freezeReturns } from '../../../items/resale';
 /** Outpost IV recipes: Redactions, affix scrub and the ascent to a Tier 5 frame. */
 
 import { findOwned, recomputeValue, rerollAffix } from '../../../items';
@@ -105,6 +106,7 @@ export function craftAtBleach(bench: CraftBench, req: RequestAt<'bleach'>): Outp
       }
       const rng = craftRngFor(state, hubId, req.recipeId, item.id);
       spendServiceCost(inv.currencies, cost);
+      freezeReturns(item);
       item.tier = 5;
       rebuildGearStatsForTier(item, 5);
       fillAffixesToTier(rng, item, 5);

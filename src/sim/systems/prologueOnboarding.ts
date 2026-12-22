@@ -2,11 +2,9 @@
  * Pure headless Prologue Onboarding Tutorial Zone state machine (`src/sim/systems/prologueOnboarding.ts`).
  *
  * Zero Three.js, zero DOM, zero wall-clock reads, zero unseeded randomness.
- * Models a tight ~90 s 4-beat onboarding corridor leading into Outpost-04 (`projection_sanctuary`):
+ * Models the onboarding corridor leading into Outpost-04 (`projection_sanctuary`):
  *   `'move' -> 'dash' -> 'combat' -> 'pickup_and_equip' -> 'enter_hub' -> 'complete'`
  */
-
-import type { ItemSlot } from '../items';
 
 export const PROLOGUE_STEPS = [
   'move',
@@ -23,106 +21,6 @@ export const PROLOGUE_TARGET_HOSTILES = 3;
 export const PROLOGUE_MOVE_THRESHOLD_METERS = 4.0;
 export const PROLOGUE_DASH_REQUIRED_COUNT = 1;
 
-export interface PrologueHostileSpawnSpec {
-  readonly id: string;
-  readonly role: 'drone';
-  readonly level: 1;
-  readonly affixCount: 0;
-  readonly maxHp: number;
-  readonly hexX: number;
-  readonly hexZ: number;
-}
-
-export interface PrologueGuaranteedDropSpec {
-  readonly id: string;
-  readonly name: string;
-  readonly slot: ItemSlot;
-  readonly tier: 1;
-  readonly rarity: 'Common';
-  readonly affixCount: 0;
-  readonly level: 1;
-}
-
-export interface PrologueCorridorSpec {
-  readonly zoneId: 'prologue_corridor';
-  readonly label: string;
-  readonly widthHexes: 28;
-  readonly heightHexes: 14;
-  readonly targetDurationSeconds: 90;
-  readonly moveThresholdMeters: 4;
-  readonly dashRequiredCount: 1;
-  readonly dropPoint: { readonly hexX: number; readonly hexZ: number };
-  readonly seamPoint: { readonly hexX: number; readonly hexZ: number };
-  readonly hostileSpawns: readonly [
-    PrologueHostileSpawnSpec,
-    PrologueHostileSpawnSpec,
-    PrologueHostileSpawnSpec,
-  ];
-  readonly guaranteedDrop: PrologueGuaranteedDropSpec;
-  readonly outpostGate: {
-    readonly hexX: number;
-    readonly hexZ: number;
-    readonly targetHubId: 'projection_sanctuary';
-    readonly targetHubLabel: 'Outpost-04';
-  };
-}
-
-export const PROLOGUE_CORRIDOR_SPEC: PrologueCorridorSpec = Object.freeze({
-  zoneId: 'prologue_corridor',
-  label: 'PROLOGUE CORRIDOR // APPROACH TO OUTPOST-04',
-  widthHexes: 28,
-  heightHexes: 14,
-  targetDurationSeconds: 90,
-  moveThresholdMeters: PROLOGUE_MOVE_THRESHOLD_METERS,
-  dashRequiredCount: PROLOGUE_DASH_REQUIRED_COUNT,
-  dropPoint: Object.freeze({ hexX: 2, hexZ: 7 }),
-  seamPoint: Object.freeze({ hexX: 9, hexZ: 7 }),
-  hostileSpawns: Object.freeze([
-    Object.freeze({
-      id: 'prologue_drone_1',
-      role: 'drone',
-      level: 1,
-      affixCount: 0,
-      maxHp: 18,
-      hexX: 14,
-      hexZ: 5,
-    }),
-    Object.freeze({
-      id: 'prologue_drone_2',
-      role: 'drone',
-      level: 1,
-      affixCount: 0,
-      maxHp: 18,
-      hexX: 16,
-      hexZ: 7,
-    }),
-    Object.freeze({
-      id: 'prologue_drone_3',
-      role: 'drone',
-      level: 1,
-      affixCount: 0,
-      maxHp: 18,
-      hexX: 18,
-      hexZ: 9,
-    }),
-  ] as const),
-  guaranteedDrop: Object.freeze({
-    id: 'prologue_issue_baton',
-    name: 'K-04 Issue Arc-Baton',
-    slot: 'weapon',
-    tier: 1,
-    rarity: 'Common',
-    affixCount: 0,
-    level: 1,
-  }),
-  outpostGate: Object.freeze({
-    hexX: 25,
-    hexZ: 7,
-    targetHubId: 'projection_sanctuary',
-    targetHubLabel: 'Outpost-04',
-  }),
-});
-
 export interface PrologueState {
   readonly step: PrologueStep;
   readonly distanceMovedMeters: number;
@@ -136,6 +34,8 @@ export interface PrologueState {
   readonly firstHubBriefingComplete: boolean;
   /** Item id of the guaranteed drop once it has spawned; pickup and equip count only for this item. */
   readonly guaranteedItemId: number | null;
+  /** Places of the way reached since the last start: 1 dash seam, 2 encounter bay, 3 exit bay. */
+  readonly placesReached: number;
 }
 
 export interface CreatePrologueOptions {
@@ -174,6 +74,7 @@ const DEFAULT_INITIAL_STATE: PrologueState = Object.freeze({
   prologueCompleted: false,
   firstHubBriefingComplete: false,
   guaranteedItemId: null,
+  placesReached: 0,
 });
 
 const SKIPPED_INITIAL_STATE: PrologueState = Object.freeze({
@@ -188,6 +89,7 @@ const SKIPPED_INITIAL_STATE: PrologueState = Object.freeze({
   prologueCompleted: true,
   firstHubBriefingComplete: true,
   guaranteedItemId: null,
+  placesReached: 0,
 });
 
 const SKIPPED_PENDING_BRIEFING_STATE: PrologueState = Object.freeze({
@@ -258,6 +160,20 @@ const PROMPT_COMPLETE_UNLOCKED: PrologueHudPrompt = Object.freeze({
   objective: 'Deploy to Sector 1 Zone 1 (Corroded Noir)',
   gateOpen: true,
 });
+
+const ROUTE_LINE = 'Signal trace holds. Keep to the lit markers.';
+const ROUTE_PROMPTS = Object.freeze({
+  dash: Object.freeze({ ...PROMPT_DASH, line: ROUTE_LINE, objective: 'Follow the markers' }),
+  combat: Object.freeze({ ...PROMPT_COMBAT, line: ROUTE_LINE, objective: 'Follow the markers' }),
+  enter_hub: Object.freeze({ ...PROMPT_ENTER_HUB, line: ROUTE_LINE, objective: 'Follow the markers' }),
+});
+
+const PLACE_OF_STEP: Partial<Record<PrologueStep, number>> = { dash: 1, combat: 2, enter_hub: 3 };
+
+/** True while the player is on the way to the place where the current step happens. */
+export function isOnPrologueRoute(state: Pick<PrologueState, 'step' | 'placesReached'>): boolean {
+  return state.placesReached < (PLACE_OF_STEP[state.step] ?? 0);
+}
 
 /** Creates the initial pure Prologue onboarding state. */
 export function createPrologueState(options?: CreatePrologueOptions): PrologueState {
@@ -367,6 +283,7 @@ export function isZone1UnlockedByPrologue(state: PrologueState): boolean {
 
 /** Returns a pre-allocated frozen HUD prompt for the current Prologue step (zero-alloc). */
 export function getPrologueHudPrompt(state: PrologueState): PrologueHudPrompt {
+  if (isOnPrologueRoute(state)) return ROUTE_PROMPTS[state.step as keyof typeof ROUTE_PROMPTS];
   switch (state.step) {
     case 'move':
       return PROMPT_MOVE;

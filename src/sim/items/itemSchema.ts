@@ -50,6 +50,9 @@ export const ItemSchema: z.ZodType<SavedItem> = z.lazy(() =>
     calibration: z.number().int().min(0).max(15),
     flavor: z.string(),
     value: z.number().finite().min(0),
+    resale: z
+      .object({ scrip: z.number().int().nonnegative(), tape: z.number().int().nonnegative() })
+      .optional(),
     locked: z.boolean().optional(),
     junk: z.boolean().optional(),
     grantedSkills: z.array(z.string().min(1)).optional(),
@@ -77,6 +80,9 @@ export const SavedItemWithDefaultsSchema: z.ZodType<ResolvedSavedItem> = z.lazy(
     calibration: z.number().int().min(0).max(15),
     flavor: z.string(),
     value: z.number().finite().min(0),
+    resale: z
+      .object({ scrip: z.number().int().nonnegative(), tape: z.number().int().nonnegative() })
+      .optional(),
     locked: z.boolean().default(DEFAULT_ITEM_LOCKED),
     junk: z.boolean().optional(),
     grantedSkills: z.array(z.string().min(1)).default(() => []),

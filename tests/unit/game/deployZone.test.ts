@@ -56,6 +56,13 @@ describe('the dev jump', () => {
     expect(placeName('foundry', 1, id)).toBe(id.replaceAll('_', ' ').toUpperCase());
   });
 
+  test('starts the tutorial, unfinished', () => {
+    const sim = makeSim({ scene: 'hub' });
+    expect(jumpToZone(sim, 'zone0_prologue')).toBe(true);
+    expect(sim.level.zoneId).toBe('zone0_prologue');
+    expect(sim.prologue).toMatchObject({ step: 'move', prologueCompleted: false });
+  });
+
   test('leaves every other id alone', () => {
     const sim = makeSim({ scene: 'hub' });
     for (const id of [null, undefined, '', 'corroded_noir', 'amber_dew'])

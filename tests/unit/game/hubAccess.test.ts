@@ -40,7 +40,6 @@ describe('stations and shortcuts of the outpost', () => {
       store,
       modules: { audio: null, narrator: { conversation: () => talk, resume: () => talk !== null } as never },
       known: { seenBeatIds: ['beat'] },
-      testMode: true,
       command: (cmd) => commands.push(cmd),
       bark: () => {},
       inputCaptured: () => captured,

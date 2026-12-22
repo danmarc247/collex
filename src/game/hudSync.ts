@@ -158,6 +158,7 @@ export function createHudSync(
         vp,
         inOutpost && run.depth === 0 ? options.getHubCrew?.() : undefined,
         focus,
+        run.depth === 0 && run.sectorsCleared === 0,
       );
       patch.loot = loot.labels;
       patch.ailments = ailmentsFeed.read(ailments);

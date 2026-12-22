@@ -53,3 +53,15 @@ test('moving crew follow hover and proximity without becoming stations', () => {
   pointer.inside = false;
   expect(names()[0]).toMatchObject({ name: 'Crate Courier', x: 40 });
 });
+
+test('the first gate points off screen only in always mode and clears the arrow on return', () => {
+  const read = createHubLabels((_, x, y) => ({ x, y: 200 - y * 30, ok: true }), undefined);
+  const gate = { kind: 'gate' as const, x: 500, z: 0 };
+  const labels = (always: boolean, first: boolean) =>
+    read([gate], true, '', always, {} as CameraRig, { w: 400, h: 400 }, undefined, undefined, first);
+  expect(labels(true, true)[0]?.direction).toBe('→');
+  expect(labels(false, true)).toHaveLength(0);
+  expect(labels(true, false)).toHaveLength(0);
+  gate.x = 200;
+  expect(labels(true, true)[0]?.direction).toBe('');
+});

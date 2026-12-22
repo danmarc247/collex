@@ -664,13 +664,13 @@ describe('Section 3: Pneumatic Shotgun and Telephoto Rifle', () => {
       return must(ofType(log, 'hit').find((h) => h.ev.target === (target as number))).ev.amount;
     };
 
-    expect(shootAtStill(0)).toBe(70.4);
-    expect(shootAtStill(60)).toBe(96.8);
-    expect(shootAtStill(120)).toBe(123.2);
-    expect(shootAtStill(180)).toBe(149.6);
-    expect(shootAtStill(240)).toBe(176.0);
-    expect(shootAtStill(600)).toBe(176.0);
-    expect(shootAtStill(240, true)).toBe(70.4);
+    expect(shootAtStill(0)).toBe(32);
+    expect(shootAtStill(60)).toBe(44);
+    expect(shootAtStill(120)).toBe(56);
+    expect(shootAtStill(180)).toBe(68);
+    expect(shootAtStill(240)).toBe(80);
+    expect(shootAtStill(600)).toBe(80);
+    expect(shootAtStill(240, true)).toBe(32);
   });
 
   test('rifle pierces first two enemies and expires before 31 m', () => {
@@ -1490,17 +1490,17 @@ describe('Section 4: Item scaling, calibration, stat sheet, and damage pipeline'
       }),
     ).toBe(1.0);
 
-    // Example E: rifle on foundry boss (sheet 32, share 2.2, armor 6) moving / 120 / 240 -> 64.4, 117.2, 170.0.
+    // Example E: rifle on foundry boss (sheet 32, share 0.55, armor 6) moving / 120 / 240 -> 11.6, 24.8, 38.
     const simE = refSim();
     const bossE = spawn(simE, 'understudy', 12, 14, { level: 3, elite: true });
-    expect(damageEnemy(simE, bossE, 32 * 2.2 * 1.0, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 })).toBe(
-      64.4,
+    expect(damageEnemy(simE, bossE, 32 * 0.55 * 1.0, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 })).toBe(
+      11.6,
     );
-    expect(damageEnemy(simE, bossE, 32 * 2.2 * 1.75, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 })).toBe(
-      117.2,
+    expect(damageEnemy(simE, bossE, 32 * 0.55 * 1.75, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 })).toBe(
+      24.8,
     );
-    expect(damageEnemy(simE, bossE, 32 * 2.2 * 2.5, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 })).toBe(
-      170.0,
+    expect(damageEnemy(simE, bossE, 32 * 0.55 * 2.5, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 })).toBe(
+      38,
     );
 
     // Example F: halberd atk 1 (24) on normal vs fragile enforcer -> 20.0 vs 39.6.

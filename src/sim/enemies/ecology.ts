@@ -313,6 +313,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'uv_performer',
     'filigree_elite',
     'THE THREE-PANEL WARDEN',
+    15,
   ),
   polarized_prism: buildEcology(
     'polarized_prism',
@@ -321,6 +322,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'uv_performer',
     'filigree_elite',
     'RUBY CHEVRON PRIME',
+    18,
   ),
   // Sector IV — Blueprint & Bleached Space
   white_void: buildEcology(
@@ -330,6 +332,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'voronoi_construct',
     'ALABASTER CORAL',
+    19,
   ),
   schematic_vellum: buildEcology(
     'schematic_vellum',
@@ -338,6 +341,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'filigree_elite',
     'THE COMPASS VECTOR',
+    21,
   ),
   frost_monolith: buildEcology(
     'frost_monolith',
@@ -346,6 +350,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'voronoi_construct',
     'GOLD-VEINED MONOLITH',
+    24,
   ),
   // Sector V — Signal Collapse
   splintered_web: buildEcology(
@@ -355,6 +360,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'filigree_elite',
     'SPLINTERED WEAVER',
+    25,
   ),
   astrolabe_abyss: buildEcology(
     'astrolabe_abyss',
@@ -363,6 +369,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'medusa_tracked',
     'medusa_tracked',
     'CELESTIAL PARALLAX',
+    27,
   ),
   synaptic_cortex: buildEcology(
     'synaptic_cortex',
@@ -371,6 +378,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'medusa_tracked',
     'voronoi_construct',
     'CORTEX NODE ZERO',
+    29,
   ),
   wet_room_finale: buildEcology(
     'wet_room_finale',

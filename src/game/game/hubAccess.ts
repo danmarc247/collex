@@ -40,7 +40,6 @@ export function createHubAccess(deps: {
   modules: Pick<GameModules, 'audio' | 'narrator'>;
   /** What the loaded save already knows. */
   known: { readonly seenBeatIds?: Iterable<string>; readonly clearedZones?: Iterable<string> };
-  testMode: boolean;
   command(cmd: Command): void;
   bark(speaker: string, line: string): void;
   /** Shortcuts wait while a menu owns the keyboard or the game does not run. */
@@ -71,7 +70,7 @@ export function createHubAccess(deps: {
     seenBeatIds,
     clearedZones,
     greetOperator(station, inkKnot) {
-      if (!deps.testMode && sim.prologue?.prologueCompleted && !sim.prologue.firstHubBriefingComplete) {
+      if (sim.prologue?.prologueCompleted && !sim.prologue.firstHubBriefingComplete) {
         completePrologueHubBriefing(sim);
       }
       const greetFn = modules.narrator?.greet as

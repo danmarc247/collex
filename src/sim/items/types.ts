@@ -86,6 +86,7 @@ export interface Item {
   flavor: string;
   /** Scrip value when sold. */
   value: number;
+  resale?: { scrip: number; tape: number };
   /** Optional player lock preventing accidental scrap, sell, or drop. */
   locked?: boolean;
   /** Optional player junk flag for atomic quick-salvage; mutually exclusive with locked. */

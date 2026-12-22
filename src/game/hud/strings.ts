@@ -86,9 +86,11 @@ export const STR = {
     moveHeadline: 'MOVE FORWARD — WASD or Left-Click',
     dashHeadline: 'DASH — Press Space to Evade',
     combatHeadline: (defeated: number, total: number) =>
-      `ATTACK — Defeat ${total} Hostiles (${defeated}/${total})`,
-    gearHeadline: 'LOOT — Click or Press [E] to Pick Up & Equip White Gear',
-    enterHubHeadline: 'PROCEED EAST — Enter Outpost-04 Hub',
+      `ATTACK — Click hostiles to fight (${defeated}/${total})`,
+    gearHeadline: 'LOOT — Click the white gear or press [E] to pick it up',
+    equipHeadline: 'EQUIP — Open inventory [I] and click the white gear',
+    enterHubHeadline: 'EXIT — Press [E] at the Gate to Outpost-04',
+    routeHeadline: 'FOLLOW THE CYAN MARKERS',
   },
   pause: {
     heading: 'SYSTEM PAUSED',

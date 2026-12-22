@@ -11,7 +11,8 @@
  * - ring:    thin circle of radius `fill` (shock waves)
  * - polygon: outline with `sides` (0 circle, -2 double ring, 3..n polygon, -5 star) (loot tiers)
  * - band:    annulus sector from `inner` to 1, swept by `fill` (weapon swing trails)
- * Telegraph shapes carry animated hazard stripes and a strike flash.
+ * Telegraph shapes carry animated hazard stripes, a strike flash and an outline that reads on every
+ * ground (./markerEdge.ts).
  */
 import {
   abs,
@@ -24,6 +25,7 @@ import {
   instancedDynamicBufferAttribute,
   length,
   max,
+  min,
   mix,
   positionGeometry,
   smoothstep,
@@ -33,6 +35,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { edgeDistance, MARKER_EDGE, markerEdge } from './markerEdge';
 import { viewTime } from './shared';
 
 export const DECAL = { disk: 0, sector: 1, line: 2, ring: 3, polygon: 4, band: 5 } as const;
@@ -91,6 +94,8 @@ function pick(shape: F, id: number): F {
 export class DecalBatch {
   readonly mesh: THREE.InstancedMesh;
   readonly capacity: number;
+  /** 1 for attack markers (hazard stripes), 0 for loot rings, trails and scuffs. */
+  readonly isAttack: Node<'float'>;
   private readonly cAttr: THREE.InstancedBufferAttribute;
   private readonly aAttr: THREE.InstancedBufferAttribute;
   private readonly bAttr: THREE.InstancedBufferAttribute;
@@ -115,6 +120,7 @@ export class DecalBatch {
     const inner = B.y as unknown as F;
     const gain = B.z as unknown as F;
     const stripes = B.w as unknown as F;
+    this.isAttack = stripes;
 
     // Geometry is 2 x 2 in xz: local coordinates in -1..1.
     const p = vec2(positionGeometry.x, positionGeometry.z) as unknown as Node<'vec2'>;
@@ -194,7 +200,9 @@ export class DecalBatch {
 
     const hazard = mix(color(stripeA), color(stripeB), stripe.mul(0.8)) as unknown as Node<'vec3'>;
     const base = mix(col.xyz, hazard, stripes) as unknown as Node<'vec3'>;
-    const rgb = mix(base, vec3(1, 0.96, 0.9), flash.mul(0.85)) as unknown as Node<'vec3'>;
+    const struck = (c: Node<'vec3'>) =>
+      mix(c, vec3(1, 0.96, 0.9), flash.mul(0.85)) as unknown as Node<'vec3'>;
+    const rgb = struck(base);
     const a = mask.mul(col.w).mul(flash.mul(0.5).add(1)).min(1) as F;
 
     const mat = new THREE.MeshBasicNodeMaterial();
@@ -207,10 +215,24 @@ export class DecalBatch {
     if (additive) {
       mat.blending = THREE.AdditiveBlending;
       mat.colorNode = rgb.mul(a.mul(gain));
+      mat.opacityNode = a;
     } else {
-      mat.colorNode = rgb.mul(gain);
+      // Attack markers (stripes on) bring their half extents in `sides` and `inner`, see push().
+      const d = edgeDistance({ x: p.x as F, z: p.y as F, r, theta, half, sx: sides, sz: inner });
+      const inShape = (of: F, id: number): F => of.mul(pick(shape, id)) as F;
+      const away = inShape(d.disk, DECAL.disk)
+        .add(inShape(d.sector, DECAL.sector))
+        .add(inShape(d.line, DECAL.line)) as F;
+      const marked = stripes.mul(step(shape, DECAL.line + 0.5)) as F;
+      const edge = markerEdge(away, sides);
+      const cover = min(col.w.mul(MARKER_EDGE.cover), 1).mul(marked) as F;
+      const dark = edge.dark.mul(cover) as F;
+      // The rim is all amber: red stripes in it would vanish on red paint.
+      const rimColor = struck(color(stripeB) as unknown as Node<'vec3'>);
+      const lit = mix(rgb, rimColor, edge.rim.mul(marked)) as unknown as Node<'vec3'>;
+      mat.colorNode = mix(lit.mul(gain), color(MARKER_EDGE.color), edge.dark.mul(marked));
+      mat.opacityNode = max(a, max(dark, edge.rim.mul(cover)));
     }
-    mat.opacityNode = a;
     this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
     this.mesh.name = `fx_decals_${name}`;
     this.mesh.frustumCulled = false;
@@ -259,8 +281,10 @@ export class DecalBatch {
     a[i * 4 + 2] = d.arc;
     a[i * 4 + 3] = d.flash;
     const b = this.bAttr.array as Float32Array;
-    b[i * 4] = d.sides;
-    b[i * 4 + 1] = d.inner;
+    // Circle, cone and lane do not use `sides` and `inner`; an attack marker needs its size there.
+    const marker = d.stripes > 0 && d.shape <= DECAL.line;
+    b[i * 4] = marker ? d.sx : d.sides;
+    b[i * 4 + 1] = marker ? d.sz : d.inner;
     b[i * 4 + 2] = d.gain;
     b[i * 4 + 3] = d.stripes;
   }

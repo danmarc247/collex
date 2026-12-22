@@ -375,10 +375,12 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
     // Live deployed Sector 2 entities receive Foundry archetypes and Lv10+ Act 2 affixes (0-affix boss exemption)
     const enemies = sim.world.query(Enemy);
     expect(enemies.length).toBeGreaterThan(0);
+    const guards = enemies.filter((e) => e.get(Enemy)?.kind === 'understudy');
+    expect(guards.map((e) => getEnemyLiveState(sim.world, e)?.archetypeId)).toEqual(['amber_hydra']);
     const seenArchetypes = new Set<string>();
     for (const e of enemies) {
       const live = getEnemyLiveState(sim.world, e);
-      if (live?.archetypeId) seenArchetypes.add(live.archetypeId);
+      if (!guards.includes(e) && live?.archetypeId) seenArchetypes.add(live.archetypeId);
     }
     expect(seenArchetypes.size).toBeGreaterThanOrEqual(2);
     for (const id of seenArchetypes) {

@@ -553,7 +553,7 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
       'SECTOR I · ZONE 0 // STEP 3 OF 4',
     );
     expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
-      'ATTACK — Defeat 3 Hostiles (0/3)',
+      'ATTACK — Click hostiles to fight (0/3)',
     );
     expect(el.querySelector('[data-testid=prologue-progress-fill]')?.style.width).toBe('50%');
 
@@ -566,11 +566,23 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
       }),
     );
     expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
-      'ATTACK — Defeat 3 Hostiles (2/3)',
+      'ATTACK — Click hostiles to fight (2/3)',
     );
     expect(el.querySelector('[data-testid=prologue-progress-fill]')?.style.width).toBe('67%');
 
     // Beat 4: GEAR pickup & equip
+    banner.update(
+      baseState({
+        active: true,
+        step: 'pickup_and_equip',
+        hostilesDefeated: 3,
+        sampleItemSpawned: true,
+        sampleItemPickedUp: false,
+        sampleItemEquipped: false,
+        prologueCompleted: false,
+      }),
+    );
+    expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toContain('pick it up');
     banner.update(
       baseState({
         active: true,
@@ -586,7 +598,7 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
       'SECTOR I · ZONE 0 // STEP 4 OF 4',
     );
     expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
-      'LOOT — Click or Press [E] to Pick Up & Equip White Gear',
+      'EQUIP — Open inventory [I] and click the white gear',
     );
     expect(el.querySelector('[data-testid=prologue-progress-fill]')?.style.width).toBe('87%');
 
@@ -604,8 +616,25 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
       'SECTOR I · ZONE 0 // FINAL OBJECTIVE',
     );
     expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
-      'PROCEED EAST — Enter Outpost-04 Hub',
+      'EXIT — Press [E] at the Gate to Outpost-04',
     );
+    expect(el.getAttribute('data-on-route')).toBe('false');
+
+    // On the way to the place of the next step: the route line instead of the prompt
+    for (const [step, reached] of [
+      ['dash', 0],
+      ['combat', 1],
+      ['enter_hub', 2],
+    ] as const) {
+      const prologue = { active: true, step, hostilesDefeated: 0, prologueCompleted: false };
+      banner.update(baseState({ ...prologue, placesReached: reached }));
+      expect(el.getAttribute('data-on-route')).toBe('true');
+      expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
+        'FOLLOW THE CYAN MARKERS',
+      );
+      banner.update(baseState({ ...prologue, placesReached: reached + 1 }));
+      expect(el.getAttribute('data-on-route')).toBe('false');
+    }
     expect(el.querySelector('[data-testid=prologue-progress-fill]')?.style.width).toBe('100%');
 
     // Skip button fires callback

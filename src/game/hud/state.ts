@@ -38,6 +38,8 @@ export interface PrologueBannerState {
   readonly sampleItemEquipped?: boolean;
   readonly outpostGateOpen?: boolean;
   readonly prologueCompleted: boolean;
+  /** Places of the way reached; see PrologueState. */
+  readonly placesReached?: number;
 }
 
 export type FlowName = 'title' | 'playing' | 'paused' | 'dead';
@@ -98,9 +100,14 @@ export type FloatText = FloatTextEntry;
 
 export interface StoryConversation {
   lines: readonly { speaker: string; line: string }[];
-  choices: readonly { index: number; text: string }[];
   /** A new number shows a talk again that the player had closed. */
   asked?: number;
+  /** `note` stands directly under the choice, in plain interface text. */
+  choices: readonly { index: number; text: string; note?: string }[];
+  /** Plain interface text under all choices. */
+  note?: string;
+  /** The game waits for this answer, so an open question cannot be closed. */
+  mustAnswer?: boolean;
 }
 
 export type CollapseHudPhase = 'idle' | 'running' | 'hold' | 'prompt';
@@ -121,6 +128,7 @@ export interface LootLabel extends LootLabelEntry {
 }
 
 export interface HubLabel {
+  direction?: string;
   kind: StationKind | null;
   name: string;
   x: number;

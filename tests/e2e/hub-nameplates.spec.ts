@@ -12,6 +12,7 @@ test('Gameplay switches hub stations from always visible to mouse hover', async 
   const labels = page.locator('.hub-nameplate:visible');
   const fabricator = labels.filter({ hasText: 'FABRICATOR' });
   await expect(fabricator).toBeVisible();
+  await expect(labels.filter({ hasText: 'Start Sector I' })).toBeVisible();
   await expect(labels.filter({ hasText: 'Sump-Deck Sweeper' })).toBeVisible();
   const bounds = await labels.evaluateAll((nodes) =>
     nodes.map((node) => node.getBoundingClientRect().toJSON()),

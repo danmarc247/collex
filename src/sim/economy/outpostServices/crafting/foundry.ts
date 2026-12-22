@@ -1,3 +1,4 @@
+import { freezeReturns } from '../../../items/resale';
 /** Outpost II recipes: smelting gear, Scrip to Tape and the smelt reforge. */
 
 import { rounded } from '../../../curves';
@@ -29,8 +30,11 @@ export function craftAtFoundry(bench: CraftBench, req: RequestAt<'foundry'>): Ou
       }
       removeItem(inv, item.id);
       const econ = outpostItemEconomy(item);
-      const tapeGain = item.kind === 'prop' ? 2 : econ.scrapTape + 2;
-      const scripGain = item.kind === 'prop' ? 0 : Math.max(5, rounded(econ.sellScrip * 0.35));
+      const tapeGain = item.kind === 'prop' ? 2 : Math.min(item.resale?.tape ?? Infinity, econ.scrapTape + 2);
+      const scripGain =
+        item.kind === 'prop'
+          ? 0
+          : Math.min(item.resale?.scrip ?? Infinity, Math.max(5, rounded(econ.sellScrip * 0.35)));
       inv.currencies.tape += tapeGain;
       inv.currencies.scrip += scripGain;
       const st = awardOutpostStanding(state, hubId, OUTPOST_CRAFT_STANDING_GAIN, 'craft');
@@ -77,6 +81,7 @@ export function craftAtFoundry(bench: CraftBench, req: RequestAt<'foundry'>): Ou
       }
       const rng = craftRngFor(state, hubId, req.recipeId, item.id);
       spendServiceCost(inv.currencies, cost);
+      freezeReturns(item);
       if (item.tier < 3) {
         const nextTier = (item.tier + 1) as Tier;
         item.tier = nextTier;

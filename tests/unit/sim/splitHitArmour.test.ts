@@ -98,7 +98,7 @@ describe('Armour counts once per attack', () => {
     expect(must(bare[0]) - must(armoured[0])).toBeCloseTo(lost, 1);
   });
 
-  test('A rifle round is one hit: it takes off the full armour, not 2.2 times of it', () => {
+  test('A rifle round is one hit and takes off the full armour', () => {
     const shot = (kind: EnemyKind) => {
       const sim = arena('rifle');
       const e = target(sim, kind, 14);

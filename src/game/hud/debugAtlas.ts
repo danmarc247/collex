@@ -21,6 +21,7 @@ import {
   formatAutoplayTarget,
 } from './debug/autoplayBridge';
 import type { DebugStoreCreator, DebugTabInstance, DebugTabMount } from './debug/types';
+import { wallSwitch } from './debug/wallSwitch';
 import { debugViewAvailable } from './debugAccess';
 import { createDialog } from './dialog';
 import { h, setText } from './dom';
@@ -286,7 +287,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
       log(`AUTO-PLAY ${next ? 'ENABLED' : 'DISABLED'}`);
       intents?.uiSound('click');
     });
-    vitalGrid.append(autoplayBtn);
+    vitalGrid.append(autoplayBtn, wallSwitch(log));
     sandboxAutoplayBtn = autoplayBtn;
     const autoplayReadout = h('div', {
       class: 'mono small muted',

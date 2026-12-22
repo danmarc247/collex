@@ -42,5 +42,6 @@ export function prologueProgress(sim: Sim): HudState['prologue'] {
     sampleItemEquipped: pr.sampleItemEquipped,
     outpostGateOpen: pr.outpostGateOpen,
     prologueCompleted: pr.prologueCompleted,
+    placesReached: pr.placesReached,
   };
 }

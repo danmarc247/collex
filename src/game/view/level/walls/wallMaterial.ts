@@ -36,6 +36,7 @@ import {
   createBrushedMetalWearNode,
   createVoronoiCracksNode,
 } from '../../../../engine/materials/tslTextures';
+import { applyWallCut, cutWeightNode } from '../../wallVisibility/cutNode';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
@@ -47,9 +48,11 @@ const revSmooth = (lo: number, hi: number, x: FloatNode): FloatNode => float(1).
 
 export function createWallMaterial(
   maps: SurfaceMaps,
-  _u: LevelUniforms,
+  u: LevelUniforms,
   detail: boolean,
   tileset?: TilesetSpec,
+  /** Set if columns in front of the player can be cut down (`?walls=cut`): wall height, how far (0..1). */
+  sink: { readonly top: number; readonly strength: FloatNode } | null = null,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = `walls-${tileset?.id ?? 'default'}`;
@@ -57,12 +60,13 @@ export function createWallMaterial(
   const wallMode = tileset?.wallMode;
 
   const y = positionWorld.y;
-  const isTop = step(0.5, normalLocal.y);
-  const isSide = float(1).sub(isTop);
   const wuv = uv();
   const uvT = wuv.div(maps.tile);
   const expose = attribute('aExpose', 'vec4');
   const vNorm = expose.x; // 0 at floor -> 1 at ceiling lip
+  // Faces between two wall cells (x = 2) are only seen beside a cut column: same colour as the top.
+  const isTop = step(0.5, normalLocal.y).max(step(1.5, expose.x));
+  const isSide = float(1).sub(isTop);
   const uEdge = expose.y; // 0..1 across each hex face
 
   // 1. Scanned concrete/industrial PBR base.
@@ -194,7 +198,11 @@ export function createWallMaterial(
   // Ceiling over every unwalkable cell (Tile.WALL and Tile.VOID): solid unlit matte #000000
   // (or high-key bgColor in Sector IV whiteMode) with full depthWrite so no models bleed through.
   const voidBg = lin(isWhite && tileset ? tileset.bgColor : 0x000000);
-  const voidV = v3(voidBg);
+  const flatV = v3(voidBg);
+  // A cut column shows a slightly lighter top, so its low edge can be told from the full walls.
+  const cut = sink ? (cutWeightNode(u, sink.top).mul(sink.strength) as FloatNode) : null;
+  const voidV = cut ? mix(flatV, mix(flatV, edgeCol, isWhite ? 0.35 : 0.12), cut) : flatV;
+  if (cut) applyWallCut(mat, cut);
 
   mat.colorNode = vec4(mix(sideColor, voidV, isTop), 1);
   mat.emissiveNode = sideEmissive;

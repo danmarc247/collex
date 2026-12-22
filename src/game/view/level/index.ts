@@ -37,6 +37,7 @@ import {
   stepHubRoutines,
 } from '../../../sim/npc/hubRoutines';
 import { type Sim, STEP } from '../../../sim/sim';
+import { areFloorHazardsEnabledForScene } from '../../../sim/systems/trapsAndDestructibles';
 import { Inventory, IsPlayer, Position, Run } from '../../../sim/traits';
 import { isFoundryGround } from '../../../sim/zones/foundryGround';
 import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';
@@ -55,6 +56,7 @@ import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
 import { createFloor, type FloorPart } from './floor/floorView';
+import { createFloorHazardView } from './floorHazardView';
 import { createFoundryHazardView, type FoundryHazardViewPart } from './foundryHazardView';
 import { createDebriefFeed } from './hubDebriefs';
 import {
@@ -398,6 +400,11 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       ? createFoundryHazardView(group)
       : null;
 
+  // Steam jets and tripwires of Sector II and later.
+  const floorHazards = areFloorHazardsEnabledForScene(level.theme, tileset.id)
+    ? createFloorHazardView(group)
+    : null;
+
   // Sector III hub landmarks and gallery zone mechanics (nothing outside Sector III).
   const gallery = createGalleryLevelView(group, level);
 
@@ -556,6 +563,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       paint.flush();
       const run = s.world.get(Run);
       syncUniforms(uniforms, frame, ctx.reducedMotion, run?.exitOpen ?? false);
+      walls?.update(ctx.camera.position, frame);
       computeFlickerLevels(level, frame.tick, ctx.reducedMotion, levels, ctx.reduceFlashing);
       pool.update(levels, frame.focus.x, frame.focus.z, frame.dt);
       fixtures.setLevels(levels);
@@ -588,6 +596,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
         foundryHub.syncDiorama(cleared, capstoneDefeated, frame.dt);
       }
       foundryHazards?.update(s, events, frame);
+      floorHazards?.update(s, frame, ctx.reducedMotion);
       gallery?.update(s, ctx.reducedMotion ? 0 : frame.time);
       prologueMarkers?.update(frame.time, ctx.reducedMotion);
     },
@@ -595,6 +604,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       disposed = true;
       prologueMarkers?.dispose();
       foundryHazards?.dispose();
+      floorHazards?.dispose();
       gallery?.dispose();
       foundryHub?.dispose();
       outpostHub?.dispose();

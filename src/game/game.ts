@@ -275,7 +275,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     store,
     modules,
     known: { seenBeatIds: save?.seenBeatIds ?? [], clearedZones: save?.sectorProgress?.clearedZones ?? [] },
-    testMode,
     command,
     bark: (speaker, line) => sync.bark(speaker, line),
     inputCaptured: () => isUiCaptured() || flow.state !== 'playing',

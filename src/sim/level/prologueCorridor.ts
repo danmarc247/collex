@@ -12,11 +12,21 @@ export const PROLOGUE_ZONE_ID = 'zone0_prologue' as const;
 /** Odd default seed so `sectorTileset('tenement', seed, 0)` resolves to `corroded_noir`. */
 export const PROLOGUE_DEFAULT_SEED = 1;
 
-/** Fixed cell in the Encounter Bay where the guaranteed drop appears. */
-const DROP_CELL = { col: 31, row: 8 } as const;
+const GRID_W = 52;
+const GRID_H = 34;
 
-const GRID_W = 45;
-const GRID_H = 16;
+/** Cells of the tutorial steps on the way: east, round a corner to the south, and east again. */
+const START_CELL = { col: 4, row: 7 } as const;
+const DASH_CELL = { col: 17, row: 7 } as const;
+/** In the south corridor, before the hostiles of the encounter bay notice the player. */
+const COMBAT_CELL = { col: 29, row: 14 } as const;
+/** Where the guaranteed drop appears. */
+const DROP_CELL = { col: 35, row: 25 } as const;
+const EXIT_CELL = { col: 47, row: 25 } as const;
+/** Metres before a place at which it counts as reached. */
+const PLACE_REACH = 1;
+/** First column of the exit bay. */
+const EXIT_BAY_COL = 43;
 
 const LIGHT_LOOK: Record<LevelLight['kind'], { y: number; intensity: number; radius: number }> = {
   tube: { y: 3.0, intensity: 7, radius: 7 },
@@ -67,74 +77,70 @@ function fillSurface(
 }
 
 /**
- * Builds the dedicated Zone 0 (Prologue Corridor) map: a compact west-to-east `corroded_noir`
- * (`theme: 'tenement'`, `depth: 0`) corridor with generous spacing across all four tutorial beats:
- *  1. West Spawn Bay (Move beat — clear runway ahead)
- *  2. Mid-West Threshold (Dash beat — grated threshold landmark & alcove rhythm)
- *  3. Encounter Bay (Combat beat — exactly 3 non-elite Lv 1 enemies, spaced cleanly)
- *  4. East Transit Bay (Guaranteed White loot pickup & equip -> Exit Gate to Outpost-04 Hub)
+ * The prologue: about 56 m from the start to the exit, with two bends so that each step of the tutorial
+ * is out of sight of the next one.
+ *  1. Spawn bay and first half of the east corridor: move
+ *  2. Grated seam in the east corridor: dash
+ *  3. Round the corner, down the south corridor, encounter bay: three level 1 hostiles, then the first drop
+ *  4. Neck and exit bay: gate to Outpost-04
  */
 export function buildPrologueCorridorLevel(seed = PROLOGUE_DEFAULT_SEED): Level {
   const b = new LevelBuilder(GRID_W, GRID_H);
 
-  // 1. Carve the four west-to-east beats with subtle corridor alcoves for visual rhythm.
-  // Room 0: West Spawn Bay (cols 2..9, rows 4..11)
+  // Spawn bay
   fillSurface(b, 2, 4, 8, 8, Surface.CONCRETE);
   fillSurface(b, 3, 6, 7, 4, Surface.ASPHALT);
+  // East corridor with alcoves for lamps and props, and the grated seam
+  fillSurface(b, 10, 5, 22, 6, Surface.CONCRETE);
+  fillSurface(b, 10, 6, 20, 4, Surface.ASPHALT);
+  for (const x of [12, 21]) {
+    fillSurface(b, x, 4, 3, 1, Surface.CONCRETE);
+    fillSurface(b, x, 11, 3, 1, Surface.CONCRETE);
+  }
+  fillSurface(b, 17, 5, 2, 6, Surface.GRATE);
+  // South corridor
+  fillSurface(b, 26, 11, 6, 9, Surface.CONCRETE);
+  fillSurface(b, 27, 10, 4, 10, Surface.ASPHALT);
+  fillSurface(b, 25, 14, 1, 3, Surface.CONCRETE);
+  // Encounter bay
+  fillSurface(b, 24, 20, 13, 11, Surface.CONCRETE);
+  fillSurface(b, 26, 22, 9, 7, Surface.LINOLEUM);
+  fillSurface(b, 25, 30, 11, 1, Surface.GRATE);
+  // Neck and exit bay
+  fillSurface(b, 37, 23, 6, 6, Surface.ASPHALT);
+  fillSurface(b, 43, 22, 8, 8, Surface.CONCRETE);
+  fillSurface(b, 44, 23, 6, 6, Surface.LINOLEUM);
 
-  // Room 1: Mid-West Threshold / Move & Dash Corridor (cols 10..23, rows 5..10)
-  fillSurface(b, 10, 5, 14, 6, Surface.CONCRETE);
-  fillSurface(b, 10, 6, 14, 4, Surface.ASPHALT);
-  // Subtle north & south lighting/prop alcoves along the corridor walls
-  fillSurface(b, 13, 4, 3, 1, Surface.CONCRETE);
-  fillSurface(b, 13, 11, 3, 1, Surface.CONCRETE);
-  fillSurface(b, 19, 4, 3, 1, Surface.CONCRETE);
-  fillSurface(b, 19, 11, 3, 1, Surface.CONCRETE);
-  // Visual grate threshold marking the Dash beat (~13 m east of spawn)
-  fillSurface(b, 16, 5, 2, 6, Surface.GRATE);
-
-  // Room 2: Encounter Bay (cols 24..33, rows 3..12)
-  fillSurface(b, 24, 3, 10, 10, Surface.CONCRETE);
-  fillSurface(b, 26, 5, 6, 6, Surface.LINOLEUM);
-  fillSurface(b, 25, 3, 8, 1, Surface.GRATE);
-  fillSurface(b, 25, 12, 8, 1, Surface.GRATE);
-
-  // Room 3: East Transit Bay (cols 34..42, rows 4..11, doorway neck at cols 34..35)
-  fillSurface(b, 34, 5, 2, 6, Surface.ASPHALT);
-  fillSurface(b, 36, 4, 7, 8, Surface.CONCRETE);
-  fillSurface(b, 37, 5, 5, 6, Surface.LINOLEUM);
-
-  // Seal all playable floor edges with crisp hex walls.
   b.enclose();
 
-  // 2. Register logical rooms & linear links (Room 2 -> Room 3 satisfies exit-guard linkage).
   b.rooms.push(
     { id: 0, x: 2, y: 4, w: 8, h: 8, kind: 'start', zone: 'tenement', anchor: true },
-    { id: 1, x: 10, y: 5, w: 14, h: 6, kind: 'corridor', zone: 'tenement', anchor: false },
-    { id: 2, x: 24, y: 3, w: 10, h: 10, kind: 'elite', zone: 'tenement', anchor: true },
-    { id: 3, x: 34, y: 4, w: 9, h: 8, kind: 'exit', zone: 'tenement', anchor: true },
+    { id: 1, x: 10, y: 5, w: 22, h: 6, kind: 'corridor', zone: 'tenement', anchor: false },
+    { id: 2, x: 26, y: 11, w: 6, h: 9, kind: 'corridor', zone: 'tenement', anchor: false },
+    // The room before the exit has to be an elite room: it guards the exit.
+    { id: 3, x: 24, y: 20, w: 13, h: 11, kind: 'elite', zone: 'tenement', anchor: true },
+    { id: 4, x: 37, y: 22, w: 14, h: 8, kind: 'exit', zone: 'tenement', anchor: true },
   );
-  b.links.push([0, 1], [1, 2], [2, 3]);
+  b.links.push([0, 1], [1, 2], [2, 3], [3, 4]);
 
-  // Mark the central corridor lane (rows 6..9) and key pads as keep-free so props never block traversal.
-  for (let x = 2; x <= 42; x++) {
-    for (let y = 6; y <= 9; y++) {
-      b.lane[b.idx(x, y)] = 1;
-    }
-  }
+  // The lane stays free of props and follows the bends.
+  const keepFree = (x0: number, y0: number, x1: number, y1: number) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) b.lane[b.idx(x, y)] = 1;
+  };
+  keepFree(2, 6, 30, 9);
+  keepFree(27, 6, 30, 27);
+  keepFree(27, 24, 50, 27);
 
-  // 3. Start (west) and Exit Gate (east, ~38.7 m east of start).
-  const startCell = { x: 4, y: 7 };
-  const exitCell = { x: 40, y: 7 };
-  b.reserve(startCell.x, startCell.y, 2);
-  b.reserve(exitCell.x, exitCell.y, 2);
-  b.stations.push({ kind: 'exit', x: exitCell.x + 0.5, z: exitCell.y + 0.5, rot: 3 });
+  b.reserve(START_CELL.col, START_CELL.row, 2);
+  b.reserve(DROP_CELL.col, DROP_CELL.row, 1);
+  b.reserve(EXIT_CELL.col, EXIT_CELL.row, 2);
+  b.stations.push({ kind: 'exit', x: EXIT_CELL.col + 0.5, z: EXIT_CELL.row + 0.5, rot: 3 });
 
-  // 4. Exactly 3 non-elite, non-boss Lv 1 enemies in the Encounter Bay (~24.7–27.9 m east of spawn).
+  // Three level 1 hostiles, asleep until the player comes round the corner.
   const enemySpawns: readonly { kind: 'drone' | 'standin'; x: number; y: number; species: string }[] = [
-    { kind: 'drone', x: 27, y: 7, species: 'Noir_drifter' },
-    { kind: 'standin', x: 30, y: 5, species: 'Noir_standin' },
-    { kind: 'drone', x: 30, y: 10, species: 'Noir_drifter' },
+    { kind: 'drone', x: 29, y: 24, species: 'Noir_drifter' },
+    { kind: 'standin', x: 33, y: 23, species: 'Noir_standin' },
+    { kind: 'drone', x: 33, y: 28, species: 'Noir_drifter' },
   ];
   for (const s of enemySpawns) {
     b.reserve(s.x, s.y, 1);
@@ -143,65 +149,104 @@ export function buildPrologueCorridorLevel(seed = PROLOGUE_DEFAULT_SEED): Level 
       x: s.x + 0.5,
       z: s.y + 0.5,
       pack: 1,
-      room: 2,
+      room: 3,
       elite: false,
       species: s.species,
     });
   }
 
-  // 5. Smashable interior props tucked neatly along wall edges & alcoves (never blocking center lane).
+  // Breakable things along the walls and in the alcoves.
   const edgeProps: readonly [PropKind, number, number][] = [
-    // West Spawn Bay edges
+    // Spawn bay
     ['crate', 3, 4],
     ['telescreen', 7, 4],
     ['chair', 3, 11],
     ['table', 7, 11],
-    // Corridor alcoves
-    ['crate', 14, 4],
-    ['telescreen', 20, 4],
-    ['chair', 14, 11],
-    ['crate', 20, 11],
-    // Encounter Bay perimeter
-    ['crate', 25, 3],
-    ['table', 31, 3],
-    ['chair', 26, 12],
-    ['telescreen', 31, 12],
-    // East Transit Bay perimeter
-    ['crate', 37, 4],
-    ['telescreen', 41, 4],
-    ['chair', 38, 11],
+    // East corridor
+    ['crate', 13, 4],
+    ['chair', 13, 11],
+    ['telescreen', 22, 4],
+    ['crate', 22, 11],
+    ['cable_spool', 31, 5],
+    // South corridor
+    ['crate', 25, 15],
+    ['chair', 31, 17],
+    // Encounter bay
+    ['crate', 24, 20],
+    ['table', 34, 20],
+    ['chair', 25, 30],
+    ['telescreen', 31, 30],
+    ['crate', 36, 30],
+    // Exit bay
+    ['crate', 44, 22],
+    ['telescreen', 48, 22],
+    ['chair', 45, 29],
   ];
   for (const [kind, cx, cy] of edgeProps) {
     b.addProp(kind, cx, cy, b.faceAwayFromWall(cx, cy));
   }
 
-  // 6. Atmospheric sodium & cyan corridor lighting pools marking each beat zone.
-  // Beat 1: West Spawn Bay
-  addLight(b, 'sodium', 4, 7, 'sodium', 'steady', 0);
+  // Pools of light: sodium where something is to be done, cyan along the way.
+  addLight(b, 'sodium', 4, 4, 'sodium', 'steady', 0);
   addLight(b, 'tube', 9, 5, 'cyan', 'steady', 0);
-  addLight(b, 'tube', 9, 10, 'cyan', 'steady', 2);
-  // Beat 2: Mid-West Threshold (Move -> Dash)
-  addLight(b, 'tube', 14, 4, 'cyan', 'buzz', 0);
-  addLight(b, 'sodium', 17, 7, 'sodium', 'steady', 0);
-  addLight(b, 'tube', 20, 11, 'cyan', 'steady', 2);
-  // Beat 3: Encounter Bay
-  addLight(b, 'flood', 28, 7, 'sodium', 'steady', 0);
-  addLight(b, 'tube', 25, 4, 'cyan', 'steady', 0);
-  addLight(b, 'tube', 32, 11, 'cyan', 'buzz', 2);
-  // Beat 4: East Transit Bay & Exit Gate
-  addLight(b, 'sodium', 37, 5, 'sodium', 'steady', 0);
-  addLight(b, 'sodium', 37, 10, 'sodium', 'steady', 2);
-  addLight(b, 'sign', 40, 7, 'cyan', 'pulse', 3);
+  addLight(b, 'tube', 13, 11, 'cyan', 'buzz', 2);
+  addLight(b, 'sodium', 17, 5, 'sodium', 'steady', 0);
+  addLight(b, 'tube', 22, 4, 'cyan', 'steady', 0);
+  // The corner and the way south
+  addLight(b, 'sodium', 29, 5, 'sodium', 'steady', 0);
+  addLight(b, 'tube', 26, 12, 'cyan', 'steady', 1);
+  addLight(b, 'tube', 31, 16, 'cyan', 'buzz', 3);
+  // Encounter bay, with a lamp of its own over the drop
+  addLight(b, 'flood', 25, 25, 'sodium', 'steady', 0);
+  addLight(b, 'tube', 25, 21, 'cyan', 'steady', 0);
+  addLight(b, 'sodium', DROP_CELL.col, 22, 'sodium', 'steady', 0);
+  addLight(b, 'tube', 34, 30, 'cyan', 'steady', 2);
+  // Neck and exit bay
+  addLight(b, 'tube', 40, 23, 'cyan', 'steady', 0);
+  addLight(b, 'sodium', 44, 28, 'sodium', 'steady', 2);
+  addLight(b, 'sign', 49, 23, 'cyan', 'pulse', 3);
 
   const level = b.toLevel(
     'tenement',
     seed | 0,
     0,
-    { x: startCell.x + 0.5, z: startCell.y + 0.5 },
-    { x: exitCell.x + 0.5, z: exitCell.y + 0.5 },
+    { x: START_CELL.col + 0.5, z: START_CELL.row + 0.5 },
+    { x: EXIT_CELL.col + 0.5, z: EXIT_CELL.row + 0.5 },
   );
   level.zoneId = PROLOGUE_ZONE_ID;
   return level;
+}
+
+/** Middle of the way as corner points: start, seam, first corner, second corner, exit. */
+export function prologueRoute(): { x: number; z: number }[] {
+  return [
+    START_CELL,
+    DASH_CELL,
+    { col: COMBAT_CELL.col, row: DASH_CELL.row },
+    COMBAT_CELL,
+    { col: COMBAT_CELL.col, row: EXIT_CELL.row },
+    EXIT_CELL,
+  ].map(({ col, row }) => hexToWorld(col, row));
+}
+
+/** Where the steps of the tutorial happen; `turned` marks a place that is crossed southwards. */
+export function prologuePlaces(): Record<
+  'dash' | 'combat' | 'exit',
+  { x: number; z: number; turned: boolean }
+> {
+  return {
+    dash: { ...hexToWorld(DASH_CELL.col, DASH_CELL.row), turned: false },
+    combat: { ...hexToWorld(COMBAT_CELL.col, COMBAT_CELL.row), turned: true },
+    exit: { ...hexToWorld(EXIT_BAY_COL, EXIT_CELL.row), turned: false },
+  };
+}
+
+/** How many of the places dash seam, encounter bay and exit bay lie at or behind a point of the way. */
+export function prologuePlacesReached(p: { x: number; z: number }): 0 | 1 | 2 | 3 {
+  const { dash, combat, exit } = prologuePlaces();
+  if (p.x >= exit.x - PLACE_REACH) return 3;
+  if (p.z >= combat.z - PLACE_REACH) return 2;
+  return p.x >= dash.x - PLACE_REACH ? 1 : 0;
 }
 
 /** World position of the guaranteed drop. */

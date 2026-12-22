@@ -1,11 +1,13 @@
 /** Starts a Zone by its id, whatever Sector it belongs to, and finds the one a plain "deploy" means. */
 import type { Sector2ZoneIdContract, Sector3ZoneIdContract } from '../sim/content/contracts';
 import { getSectorModule, getZoneModule } from '../sim/content/registry';
+import { PROLOGUE_ZONE_ID } from '../sim/level/prologueCorridor';
 import type { Sim } from '../sim/sim';
 import { deployToSector } from '../sim/step';
 import {
   authorizeSector3Outpost3,
   deployLateZone,
+  deployPrologueZone0,
   deploySector1Zone,
   deploySector2Zone,
   deploySector3Zone,
@@ -42,6 +44,10 @@ export function deployZoneById(sim: Sim, zoneId: string): boolean {
 
 /** Dev and test builds: `?zone=` starts a Zone of Sectors III to V past every lock. False for any other id. */
 export function jumpToZone(sim: Sim, zoneId: string | null | undefined): boolean {
+  if (zoneId === PROLOGUE_ZONE_ID) {
+    deployPrologueZone0(sim);
+    return true;
+  }
   if (!zoneId || !(isGalleryZoneId(zoneId) || lateZone(zoneId))) return false;
   // A player this far in is past the tutorial, so a fresh save must not start it here.
   sim.prologue = createPrologueState({ skipPrologue: true });

@@ -98,6 +98,7 @@ function spawnOperatives(sim: SimInternal, rt: FinaleRuntime): void {
       pack: FINALE_ARENA.operativePack,
       elite: false,
       level,
+      hpMult: FINALE_ARENA.operativeHpMult,
       angle: Math.atan2(sim.level.start.x - at.x, sim.level.start.z - at.z),
     }),
   );
@@ -118,6 +119,7 @@ function spawnSovereign(sim: SimInternal, rt: FinaleRuntime): void {
     level: getCampaignZoneEffectiveLevel(sim, FINALE_ARENA.zoneLevel),
     awake: true,
     angle: 0,
+    hpMult: FINALE_ARENA.bossHpMult,
   });
   registerLiveBoss(sim, boss, { bossArchetype: 'pale_sovereign', external: true });
   holdBossAtCore(sim.world, boss);

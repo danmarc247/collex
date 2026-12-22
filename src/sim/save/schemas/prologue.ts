@@ -13,4 +13,5 @@ export const PrologueSaveSchema: z.ZodType<PrologueState> = z.object({
   prologueCompleted: z.boolean(),
   firstHubBriefingComplete: z.boolean(),
   guaranteedItemId: z.number().int().nullable().default(null),
+  placesReached: z.number().int().min(0).max(3).default(0),
 });

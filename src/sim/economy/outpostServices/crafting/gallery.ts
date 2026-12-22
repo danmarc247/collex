@@ -1,3 +1,4 @@
+import { freezeReturns, limitPurchase } from '../../../items/resale';
 /** Outpost III recipes: Lens and Cue gems and the sockets they go into. */
 
 import { rounded } from '../../../curves';
@@ -41,6 +42,7 @@ export function craftAtGallery(bench: CraftBench, req: RequestAt<'gallery'>): Ou
       const gemLevel = clampLevel(req.level ?? sectorLevel);
       spendServiceCost(inv.currencies, cost);
       const gem = makeGem(rng, inv, gemKind, gemLevel, gemTier, req.gemBaseId);
+      limitPurchase(gem, cost.scrip);
       addItem(inv, gem);
       const st = awardOutpostStanding(state, hubId, OUTPOST_CRAFT_STANDING_GAIN, 'craft');
       return {
@@ -124,6 +126,7 @@ export function craftAtGallery(bench: CraftBench, req: RequestAt<'gallery'>): Ou
         return failCraft(hubId, req.recipeId, 'insufficient_currencies', progress.standingTier);
       }
       spendServiceCost(inv.currencies, cost);
+      freezeReturns(gem);
       gem.tier = (gem.tier + 1) as Tier;
       const def = GEMS.find((g) => g.id === gem.base);
       if (def) {

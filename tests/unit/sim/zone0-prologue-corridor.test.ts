@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sectorTileset } from '../../../src/sim/enemies/tilesets';
-import { HEX_DIRS, worldToHex } from '../../../src/sim/hex';
+import { HEX_DIRS, hexToWorld, worldToHex } from '../../../src/sim/hex';
 import { ItemSchema } from '../../../src/sim/items/itemSchema';
 import {
   buildPrologueCorridorLevel as buildFromGenerate,
@@ -11,50 +11,42 @@ import {
   createPrologueGuaranteedWhiteDrop,
   PROLOGUE_DEFAULT_SEED,
   PROLOGUE_ZONE_ID,
+  prologueDropPoint,
+  prologuePlaces,
+  prologueRoute,
 } from '../../../src/sim/level/prologueCorridor';
 import { LevelSchema, Tile } from '../../../src/sim/level/schema';
 import { validateLevel } from '../../../src/sim/level/validate';
 
-function hasWalkablePath(level: ReturnType<typeof buildPrologueCorridorLevel>): boolean {
+type Point = { x: number; z: number };
+
+/** Metres of the shortest walkable way from cell to cell; Infinity without one. */
+function walk(level: ReturnType<typeof buildPrologueCorridorLevel>, from: Point, to: Point): number {
   const { w, h, tiles, props } = level;
-  const solid = new Uint8Array(w * h);
-  for (const p of props) {
-    if (!p.solid) continue;
+  const cell = (p: Point) => {
     const { col, row } = worldToHex(p.x, p.z);
-    if (col >= 0 && row >= 0 && col < w && row < h) solid[row * w + col] = 1;
-  }
-  const startCell = worldToHex(level.start.x, level.start.z);
-  const exitCell = worldToHex(level.exit.x, level.exit.z);
-  const startIdx = startCell.row * w + startCell.col;
-  const exitIdx = exitCell.row * w + exitCell.col;
-  if (tiles[startIdx] !== Tile.FLOOR || solid[startIdx]) return false;
-
-  const visited = new Uint8Array(w * h);
-  const queue = new Int32Array(w * h);
-  let head = 0;
-  let tail = 0;
-  visited[startIdx] = 1;
-  queue[tail++] = startIdx;
-
-  while (head < tail) {
-    const cur = queue[head++] as number;
-    if (cur === exitIdx) return true;
-    const cx = cur % w;
-    const cy = (cur - cx) / w;
-    const dirs = HEX_DIRS[cy & 1] as readonly (readonly [number, number])[];
-    for (let d = 0; d < 6; d++) {
-      const [dx, dy] = dirs[d] as readonly [number, number];
-      const nx = cx + dx;
-      const ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-      const ni = ny * w + nx;
-      if (visited[ni] || solid[ni] || tiles[ni] !== Tile.FLOOR) continue;
-      visited[ni] = 1;
-      queue[tail++] = ni;
+    return row * w + col;
+  };
+  const solid = new Set(props.filter((p) => p.solid).map(cell));
+  const start = cell(from);
+  const goal = cell(to);
+  const steps = new Map([[start, 0]]);
+  const queue = [start];
+  for (const cur of queue) {
+    if (cur === goal) return (steps.get(cur) ?? 0) * HEX_STEP;
+    const row = Math.floor(cur / w);
+    const col = cur - row * w;
+    for (const [dx, dy] of HEX_DIRS[row & 1] as readonly (readonly [number, number])[]) {
+      const next = (row + dy) * w + col + dx;
+      if (col + dx < 0 || col + dx >= w || row + dy < 0 || row + dy >= h) continue;
+      if (steps.has(next) || solid.has(next) || tiles[next] !== Tile.FLOOR) continue;
+      steps.set(next, (steps.get(cur) ?? 0) + 1);
+      queue.push(next);
     }
   }
-  return false;
+  return Number.POSITIVE_INFINITY;
 }
+const HEX_STEP = hexToWorld(1, 0).x - hexToWorld(0, 0).x;
 
 describe('Zone 0 Prologue Corridor (zone0_prologue)', () => {
   it('exports the stable zone id and re-exports cleanly from generate.ts', () => {
@@ -72,20 +64,42 @@ describe('Zone 0 Prologue Corridor (zone0_prologue)', () => {
     expect(level.depth).toBe(0);
     expect(sectorTileset('tenement', level.seed, level.depth)).toBe('corroded_noir');
     expect(level.w).toBeLessThanOrEqual(52);
-    expect(level.h).toBeLessThanOrEqual(24);
-    expect(hasWalkablePath(level)).toBe(true);
+    expect(level.h).toBeLessThanOrEqual(34);
   });
 
-  it('places exactly 3 non-elite, non-boss enemies at least 16 m east of start with clean spacing', () => {
+  it('Route is longer and not straight: 52 to 62 m with two bends', () => {
     const level = buildPrologueCorridorLevel();
+    const way = walk(level, level.start, level.exit);
+    expect(way).toBeGreaterThanOrEqual(52);
+    expect(way).toBeLessThanOrEqual(62);
+    expect(way).toBeGreaterThan(1.1 * Math.hypot(level.exit.x - level.start.x, level.exit.z - level.start.z));
+    const turns = prologueRoute()
+      .slice(1)
+      .map((b, i, legs) => {
+        const a = i === 0 ? level.start : (legs[i - 1] as Point);
+        return Math.abs(b.x - a.x) > Math.abs(b.z - a.z) ? 'east' : 'south';
+      });
+    expect(turns.filter((t, i) => i === 0 || t !== turns[i - 1])).toEqual(['east', 'south', 'east']);
+  });
+
+  it('Distances between places: seam, encounter bay and exit are each at least 12 m apart', () => {
+    const level = buildPrologueCorridorLevel();
+    const { dash, combat } = prologuePlaces();
+    expect(walk(level, level.start, dash)).toBeGreaterThanOrEqual(12);
+    expect(walk(level, dash, combat)).toBeGreaterThanOrEqual(12);
+    expect(walk(level, prologueDropPoint(), level.exit)).toBeGreaterThanOrEqual(12);
+  });
+
+  it('places exactly 3 non-elite, non-boss enemies in the encounter bay with clean spacing', () => {
+    const level = buildPrologueCorridorLevel();
+    const { combat } = prologuePlaces();
 
     expect(level.spawns).toHaveLength(3);
     for (const spawn of level.spawns) {
       expect(spawn.elite).toBe(false);
       expect(spawn.kind).not.toBe('understudy');
-      const eastOffset = spawn.x - level.start.x;
-      expect(eastOffset).toBeGreaterThanOrEqual(16);
-      expect(eastOffset).toBeLessThanOrEqual(34);
+      expect(spawn.z).toBeGreaterThan(combat.z);
+      expect(spawn.x).toBeLessThan(level.exit.x - 10);
     }
 
     // Enemies are spaced cleanly apart so each target is readable.
@@ -99,7 +113,7 @@ describe('Zone 0 Prologue Corridor (zone0_prologue)', () => {
     }
   });
 
-  it('places the exit station east of the encounter bay and keeps interior props off the center lane', () => {
+  it('places the exit station at the exit and keeps props off the way', () => {
     const level = buildPrologueCorridorLevel();
     const exitStation = level.stations.find((s) => s.kind === 'exit');
 
@@ -107,16 +121,29 @@ describe('Zone 0 Prologue Corridor (zone0_prologue)', () => {
     expect(exitStation?.x).toBe(level.exit.x);
     expect(exitStation?.z).toBe(level.exit.z);
 
-    const easternmostSpawnX = Math.max(...level.spawns.map((s) => s.x));
-    expect(level.exit.x).toBeGreaterThan(easternmostSpawnX + 4);
-    expect(level.exit.x - level.start.x).toBeGreaterThanOrEqual(34);
-
-    // Interior props are breakable and tucked along the corridor edges (never blocking rows 6..9).
-    expect(level.props.length).toBeGreaterThanOrEqual(6);
+    // Props are breakable and stand off the way, so nobody has to walk round one.
+    expect(level.props.length).toBeGreaterThanOrEqual(12);
+    const route = prologueRoute();
     for (const prop of level.props) {
       expect(prop.breakable).toBe(true);
-      const { row } = worldToHex(prop.x, prop.z);
-      expect(row < 6 || row > 9).toBe(true);
+      for (let i = 1; i < route.length; i++) {
+        const a = route[i - 1] as Point;
+        const b = route[i] as Point;
+        const nx = Math.min(Math.max(prop.x, Math.min(a.x, b.x)), Math.max(a.x, b.x));
+        const nz = Math.min(Math.max(prop.z, Math.min(a.z, b.z)), Math.max(a.z, b.z));
+        expect(Math.hypot(prop.x - nx, prop.z - nz)).toBeGreaterThan(1.2);
+      }
+    }
+
+    // Lamp posts stand off the way too.
+    for (const light of level.lights) {
+      for (let i = 1; i < route.length; i++) {
+        const a = route[i - 1] as Point;
+        const b = route[i] as Point;
+        const nx = Math.min(Math.max(light.x, Math.min(a.x, b.x)), Math.max(a.x, b.x));
+        const nz = Math.min(Math.max(light.z, Math.min(a.z, b.z)), Math.max(a.z, b.z));
+        expect(Math.hypot(light.x - nx, light.z - nz)).toBeGreaterThan(1.2);
+      }
     }
 
     // Corridor has sodium and cyan lighting marking the beats.

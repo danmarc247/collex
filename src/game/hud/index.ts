@@ -829,7 +829,7 @@ export function createHud(
     const settingsOpen = overlay.isOpen('settings');
     title.setOpen(s.flow === 'title' && !settingsOpen);
     controlsHelp.update(s.settings.keybinds);
-    pause.setOpen(s.flow === 'paused' && !settingsOpen);
+    pause.update(s, s.flow === 'paused' && !settingsOpen);
     dead.dialog.setOpen(s.flow === 'dead');
     dead.update(s);
     inventory.update(s);

@@ -18,6 +18,7 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
     vp: Viewport,
     crew?: readonly import('../view/types').HubCrewAnchor[],
     focus?: { x: number; z: number },
+    guideGate = false,
   ) => {
     labels.length = 0;
     if (!inHub) return labels;
@@ -29,12 +30,13 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
       const name = 'id' in anchor ? NPC_METADATA[anchor.id].displayName : '';
       if (kind === 'exit') continue;
       const top = project(rig, x, 2.2, z, vp);
-      if (!top.ok || top.x < 0 || top.x > vp.w || top.y > vp.h) continue;
+      if (!top.ok) continue;
       // The projector reuses its result, so save the anchor before projecting the base.
       const left = top.x;
       const y = top.y;
       const base = project(rig, x, 0, z, vp);
-      if (base.y < 48) continue;
+      const outside = left < 0 || left > vp.w || y > vp.h || base.y < 48;
+      if (outside && !(guideGate && always && kind === 'gate')) continue;
       const nearby = kind
         ? kind === near
         : focus && Math.hypot(focus.x - x, focus.z - z) <= PLAYER.stationRange;
@@ -53,7 +55,8 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
       label.name = name;
       label.kind = kind;
       label.x = left;
-      label.y = y;
+      label.y = outside ? Math.max(100, Math.min(vp.h - 100, y)) : y;
+      label.direction = outside ? (left < 0 ? '←' : left > vp.w ? '→' : y > vp.h ? '↓' : '↑') : '';
       labels.push(label);
     }
     return labels;

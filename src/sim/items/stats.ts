@@ -150,6 +150,9 @@ export function itemEffects(equipped: InventoryState['equipped']): EffectId[] {
 
 /** Scrip value of an item from its tier, level, affix count and calibration. The prop brick is worth 0. */
 export function computeValue(item: Item): number {
+  return Math.min(item.resale?.scrip ?? Infinity, marketValue(item));
+}
+function marketValue(item: Item) {
   if (item.kind === 'prop') return 0;
   const base = TIER_VALUE[item.tier] * levelScale(item.level, VALUE_GROWTH);
   if (item.kind === 'lens' || item.kind === 'cue') return Math.max(1, Math.round(base * GEM_VALUE_FACTOR));

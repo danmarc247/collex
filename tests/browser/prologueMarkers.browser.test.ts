@@ -10,9 +10,12 @@ import {
   PROLOGUE_THRESHOLDS_MESH_NAME,
 } from '../../src/game/view/level/prologueMarkers';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
-import { hexToWorld } from '../../src/sim/hex';
 import { buildLevel } from '../../src/sim/level';
-import { buildPrologueCorridorLevel } from '../../src/sim/level/prologueCorridor';
+import {
+  buildPrologueCorridorLevel,
+  prologuePlaces,
+  prologueRoute,
+} from '../../src/sim/level/prologueCorridor';
 import type { Level } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
 import { Run } from '../../src/sim/traits';
@@ -89,8 +92,21 @@ async function cycle(level: Level, check?: (view: LevelView, sim: Sim) => Promis
   view.dispose();
 }
 
+/** Distance of a point to the way. */
+function onRoute(p: { x: number; z: number }): number {
+  const route = prologueRoute();
+  return Math.min(
+    ...route.slice(1).map((b, i) => {
+      const a = route[i] as { x: number; z: number };
+      const l2 = (b.x - a.x) ** 2 + (b.z - a.z) ** 2;
+      const t = Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / l2));
+      return Math.hypot(p.x - a.x - t * (b.x - a.x), p.z - a.z - t * (b.z - a.z));
+    }),
+  );
+}
+
 describe('prologue corridor floor markers', () => {
-  test('isPrologueCorridorLevel matches only the 45x16 tenement corridor with 3 spawns', () => {
+  test('isPrologueCorridorLevel matches only the tutorial', () => {
     const prologue = buildPrologueCorridorLevel();
     expect(isPrologueCorridorLevel(prologue)).toBe(true);
 
@@ -99,9 +115,6 @@ describe('prologue corridor floor markers', () => {
 
     const hub = buildLevel('hub', 7, 0);
     expect(isPrologueCorridorLevel(hub)).toBe(false);
-
-    const fewerSpawns: Level = { ...prologue, spawns: prologue.spawns.slice(0, 2) };
-    expect(isPrologueCorridorLevel(fewerSpawns)).toBe(false);
   });
 
   test('mounts chevrons and beat thresholds on Zone 0 prologue corridor with <= 2 draw calls and zero GPU leaks', async () => {
@@ -134,36 +147,36 @@ describe('prologue corridor floor markers', () => {
       expect(thresholds).toBeInstanceOf(THREE.InstancedMesh);
       if (!chevrons || !thresholds) return;
 
-      // Chevrons sit along row 7 and run strictly west-to-east from start toward exit.
-      const row7Z = hexToWorld(0, 7).z;
+      // Chevrons stand on the way in order, and each points along its leg towards the next one.
       const m = new THREE.Matrix4();
       const pos = new THREE.Vector3();
-      let prevX = prologue.start.x;
-      expect(chevrons.count).toBeGreaterThanOrEqual(6);
+      const at = (mesh: THREE.InstancedMesh, i: number) => {
+        mesh.getMatrixAt(i, m);
+        pos.setFromMatrixPosition(m);
+        const ahead = new THREE.Vector3(1, 0, 0).transformDirection(m);
+        return { x: pos.x, z: pos.z, ahead };
+      };
+      expect(chevrons.count).toBeGreaterThanOrEqual(12);
+      const directions = new Set<string>();
       for (let i = 0; i < chevrons.count; i++) {
-        chevrons.getMatrixAt(i, m);
-        pos.setFromMatrixPosition(m);
-        expect(pos.z).toBeCloseTo(row7Z, 2);
-        expect(pos.x).toBeGreaterThan(prevX);
-        expect(pos.x).toBeLessThan(prologue.exit.x);
-        prevX = pos.x;
+        const here = at(chevrons, i);
+        expect(onRoute(here)).toBeLessThan(0.05);
+        directions.add(Math.abs(here.ahead.x) > 0.9 ? 'east' : here.ahead.z > 0.9 ? 'south' : 'wrong');
+        if (i + 1 === chevrons.count) continue;
+        const next = at(chevrons, i + 1);
+        const forward = (next.x - here.x) * here.ahead.x + (next.z - here.z) * here.ahead.z;
+        expect(forward).toBeGreaterThan(0);
       }
+      expect([...directions].sort()).toEqual(['east', 'south']);
 
-      // Three threshold bands mark Dash (~13m), Combat (~22m), and East Exit Gate (~38m) east of spawn.
+      // One band across the way at each place of the tutorial.
+      const { dash, combat, exit } = prologuePlaces();
       expect(thresholds.count).toBe(3);
-      const offsets: number[] = [];
-      for (let i = 0; i < thresholds.count; i++) {
-        thresholds.getMatrixAt(i, m);
-        pos.setFromMatrixPosition(m);
-        expect(pos.z).toBeCloseTo(row7Z, 2);
-        offsets.push(pos.x - prologue.start.x);
-      }
-      expect(offsets[0]).toBeGreaterThan(11.5);
-      expect(offsets[0]).toBeLessThan(15.0);
-      expect(offsets[1]).toBeGreaterThan(20.0);
-      expect(offsets[1]).toBeLessThan(24.0);
-      expect(offsets[2]).toBeGreaterThan(36.5);
-      expect(offsets[2]).toBeLessThan(39.5);
+      [dash, combat, exit].forEach((place, i) => {
+        const band = at(thresholds, i);
+        expect(Math.hypot(band.x - place.x, band.z - place.z)).toBeLessThan(0.01);
+        expect(Math.abs(place.turned ? band.ahead.z : band.ahead.x)).toBeCloseTo(1, 3);
+      });
 
       // Materials use WebGPU node materials with #18E0D0 cyan emissive.
       const chevronMat = chevrons.material as THREE.MeshStandardNodeMaterial;

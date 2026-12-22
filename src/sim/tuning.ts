@@ -154,7 +154,7 @@ export const WEAPONS: Record<WeaponClass, WeaponStats> = {
       ttl: 30,
       radius: 0.2,
       pierce: 1,
-      share: 2.2,
+      share: 1,
     },
     staticPerHit: 0,
   },
@@ -167,7 +167,7 @@ export const UNARMED_DAMAGE_SHARE = 0.5;
 
 export const STATIC_DEBT = { max: 100, radius: 3.5, damageMult: 3, stagger: 100 } as const;
 
-export const RIFLE_STILL = { fullSteps: 240, maxMult: 2.5 } as const;
+export { RIFLE_STILL } from './rifle';
 
 /** Chromatic Shearing lens: extra delayed hits per strike. */
 export const SHEARING = { hits: 3, share: 0.4, gap: 9 } as const;

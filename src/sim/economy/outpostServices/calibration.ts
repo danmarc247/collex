@@ -1,3 +1,4 @@
+import { freezeReturns } from '../../items/resale';
 /** Calibrating an item at an outpost: allowed pips, cost and result. */
 
 import { rounded } from '../../curves';
@@ -285,6 +286,7 @@ export function calibrateAtOutpostService(
 
   const previousCalibration = item.calibration;
   spendServiceCost(inv.currencies, cost);
+  freezeReturns(item);
   item.calibration = breakdown.toPip;
   recomputeValue(item);
   awardOutpostStanding(state, hubId, pips * OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP, 'craft');

@@ -1,0 +1,8 @@
+.story-note {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--amber);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}

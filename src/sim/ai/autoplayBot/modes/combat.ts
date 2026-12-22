@@ -1,6 +1,7 @@
 /** COMBAT: fights a nearby or awake enemy and walks to a distant one. */
 
 import { cellAt } from '../../../nav';
+import { isOnPrologueRoute } from '../../../systems/prologueOnboarding';
 import { COMBAT_ENGAGE_RADIUS, DODGE_THREAT_RADIUS } from '../limits.data';
 import { findIncomingProjectileThreat } from '../search';
 import { steerAlongPath } from '../steering';
@@ -75,7 +76,7 @@ export function fightNearbyEnemy(view: BotView): boolean {
     actions.moveX = steer.moveX;
     actions.moveZ = steer.moveZ;
     // Prologue dash beat while advancing toward hostiles.
-    if (sim.prologue && !sim.prologue.prologueCompleted && sim.prologue.step === 'dash' && canDodge) {
+    if (canDodge && sim.prologue?.step === 'dash' && !isOnPrologueRoute(sim.prologue)) {
       actions.dodge = true;
     }
     return true;
@@ -110,7 +111,7 @@ export function seekDistantEnemy(view: BotView): boolean {
     actions.moveZ = steer.moveZ;
     actions.aimX = nearestEnemy.x;
     actions.aimZ = nearestEnemy.z;
-    if (sim.prologue && !sim.prologue.prologueCompleted && sim.prologue.step === 'dash' && canDodge) {
+    if (canDodge && sim.prologue?.step === 'dash' && !isOnPrologueRoute(sim.prologue)) {
       actions.dodge = true;
     }
     return true;

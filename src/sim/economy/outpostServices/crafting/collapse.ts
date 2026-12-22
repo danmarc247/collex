@@ -1,3 +1,4 @@
+import { freezeReturns, limitPurchase } from '../../../items/resale';
 /** Outpost V recipes: Tier 6 Paradox gear. */
 
 import {
@@ -58,6 +59,7 @@ export function craftAtCollapse(bench: CraftBench, req: RequestAt<'collapse'>): 
         return failCraft(hubId, req.recipeId, 'friction_required', progress.standingTier);
       }
       spendServiceCost(inv.currencies, cost);
+      freezeReturns(item);
       item.tier = 6;
       rebuildGearStatsForTier(item, 6);
       const existingNonParadox: Affix[] = item.affixes.filter((a) => !a.paradox);
@@ -96,6 +98,7 @@ export function craftAtCollapse(bench: CraftBench, req: RequestAt<'collapse'>): 
         return failCraft(hubId, req.recipeId, 'friction_required', progress.standingTier);
       }
       spendServiceCost(inv.currencies, cost);
+      limitPurchase(res.item, cost.scrip);
       addItem(inv, res.item);
       const st = awardOutpostStanding(state, hubId, OUTPOST_CRAFT_STANDING_GAIN, 'craft');
       return {

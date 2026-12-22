@@ -1,19 +1,19 @@
 /**
- * Diegetic floor guide chevrons, beat threshold bands, and East Exit Gate beacon
- * for the dedicated Zone 0 Prologue Corridor (`45×16` west-to-east `corroded_noir` corridor).
+ * Floor guide of the tutorial (`zone0_prologue`), drawn along the way `prologueRoute()` gives:
+ *  - cyan chevrons that point along each leg, round both corners,
+ *  - bands across the floor where the steps happen (dash, combat, exit),
+ *  - an upright cyan ring at the exit gate.
  *
- * Uses two static `InstancedMesh`es plus one vertical cyan exit beacon ring (<= 3 draw calls total, zero textures):
- *  - East-pointing `#18E0D0` cyan floor chevrons along the central lane (`row = 7`)
- *    guiding MOVE -> DASH -> COMBAT -> OUTPOST-04 EXIT.
- *  - Subtle transverse floor threshold bands marking the Dash bay (~13m east),
- *    Combat bay (~22m east), and East Exit Gate (~38m east).
- *  - Sleek vertical cyan glowing portal ring accent at the East Exit Gate (`level.exit`).
- *
- * Purely visual; never mutates simulation state.
+ * At most 3 draw calls, no textures. Purely visual; never mutates simulation state.
  */
 import * as THREE from 'three/webgpu';
-import { hexToWorld } from '../../../sim/hex';
 import type { Level } from '../../../sim/level';
+import {
+  PROLOGUE_ZONE_ID,
+  prologueDropPoint,
+  prologuePlaces,
+  prologueRoute,
+} from '../../../sim/level/prologueCorridor';
 
 export const PROLOGUE_MARKERS_GROUP_NAME = 'prologue_corridor_markers';
 export const PROLOGUE_CHEVRONS_MESH_NAME = 'prologue_floor_chevrons';
@@ -25,31 +25,48 @@ const FLOOR_Y = 0.018;
 const EXIT_BEACON_RADIUS = 1.18;
 const EXIT_BEACON_TUBE = 0.065;
 const EXIT_BEACON_Y = 1.38;
-const CORRIDOR_CENTER_ROW = 7;
+/** Metres between chevrons, and from a chevron to a corner or a band. */
+const CHEVRON_SPACING = 2.4;
+const CHEVRON_MARGIN = 1.2;
+/** Metres before the drop, southwards, where the encounter bay begins. */
+const FIGHT_REACH = 4.5;
+const BAND_THICKNESS = 0.24;
+const BAND_SPAN = 4;
 
-/** Grid columns along `row = 7` where east-pointing floor chevrons sit. */
-const CHEVRON_COLS: readonly number[] = [
-  // Beat 1 -> 2: West Spawn Bay -> Dash Threshold
-  6.5, 9.0, 11.5, 14.0,
-  // Beat 2 -> 3: Dash Threshold -> Encounter Bay
-  19.5, 22.0,
-  // Beat 3 -> 4: Encounter Bay -> East Transit & Exit Gate
-  32.5, 35.0, 37.5,
-];
-
-interface BeatThresholdSpec {
-  readonly id: 'dash' | 'combat' | 'exit';
-  readonly col: number;
-  readonly spanZ: number;
-  readonly thicknessX: number;
+interface Marker {
+  readonly x: number;
+  readonly z: number;
+  /** Turn round the vertical axis; 0 points east. */
+  readonly yaw: number;
 }
 
-/** Transverse beat threshold bands at ~13m (Dash), ~22m (Combat), and ~38m (Exit) east of spawn. */
-const BEAT_THRESHOLDS: readonly BeatThresholdSpec[] = [
-  { id: 'dash', col: 16.5, spanZ: 3.6, thicknessX: 0.24 },
-  { id: 'combat', col: 24.5, spanZ: 4.4, thicknessX: 0.24 },
-  { id: 'exit', col: 39.4, spanZ: 3.6, thicknessX: 0.26 },
-];
+/** Chevrons on every leg of the way, except where the fight happens. */
+export function prologueChevrons(): Marker[] {
+  const route = prologueRoute();
+  const drop = prologueDropPoint();
+  const out: Marker[] = [];
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1] as { x: number; z: number };
+    const b = route[i] as { x: number; z: number };
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const count = Math.floor((length - 2 * CHEVRON_MARGIN) / CHEVRON_SPACING) + 1;
+    const first = (length - (count - 1) * CHEVRON_SPACING) / 2;
+    for (let k = 0; k < count; k++) {
+      const t = (first + k * CHEVRON_SPACING) / length;
+      const x = a.x + (b.x - a.x) * t;
+      const z = a.z + (b.z - a.z) * t;
+      if (z > drop.z - FIGHT_REACH && x < drop.x) continue;
+      out.push({ x, z, yaw: -Math.atan2(b.z - a.z, b.x - a.x) });
+    }
+  }
+  return out;
+}
+
+/** Bands across the way where the steps dash, combat and exit happen. */
+export function prologueBands(): Marker[] {
+  const { dash, combat, exit } = prologuePlaces();
+  return [dash, combat, exit].map(({ x, z, turned }) => ({ x, z, yaw: turned ? -Math.PI / 2 : 0 }));
+}
 
 export interface PrologueMarkersPart {
   readonly group: THREE.Group;
@@ -61,12 +78,8 @@ export interface PrologueMarkersPart {
   dispose(): void;
 }
 
-/**
- * Matches the dedicated Zone 0 Prologue Corridor (`45×16` west-to-east `tenement` /
- * `corroded_noir` corridor with exactly 3 enemy spawns).
- */
 export function isPrologueCorridorLevel(level: Level): boolean {
-  return level.w === 45 && level.h === 16 && level.theme === 'tenement' && level.spawns.length === 3;
+  return level.zoneId === PROLOGUE_ZONE_ID;
 }
 
 /** Builds a flat XZ-plane east-pointing (`+X`) V-chevron with `+Y` upward normals. */
@@ -106,19 +119,12 @@ function buildExitBeaconGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-function fractionalColToWorld(col: number, row: number): { x: number; z: number } {
-  const baseCol = Math.floor(col);
-  const frac = col - baseCol;
-  const a = hexToWorld(baseCol, row);
-  if (frac === 0) return a;
-  const b = hexToWorld(baseCol + 1, row);
-  return { x: a.x + (b.x - a.x) * frac, z: a.z };
-}
-
 export function createPrologueMarkers(parent: THREE.Group, level: Level): PrologueMarkersPart {
   const group = new THREE.Group();
   group.name = PROLOGUE_MARKERS_GROUP_NAME;
 
+  const chevronMarkers = prologueChevrons();
+  const bands = prologueBands();
   const chevronGeo = buildChevronGeometry();
   const chevronMat = new THREE.MeshStandardNodeMaterial({
     color: CYAN_HEX,
@@ -135,7 +141,7 @@ export function createPrologueMarkers(parent: THREE.Group, level: Level): Prolog
   });
   chevronMat.name = 'prologue-chevron-mat';
 
-  const chevrons = new THREE.InstancedMesh(chevronGeo, chevronMat, CHEVRON_COLS.length);
+  const chevrons = new THREE.InstancedMesh(chevronGeo, chevronMat, chevronMarkers.length);
   chevrons.name = PROLOGUE_CHEVRONS_MESH_NAME;
   chevrons.castShadow = false;
   chevrons.receiveShadow = false;
@@ -145,14 +151,14 @@ export function createPrologueMarkers(parent: THREE.Group, level: Level): Prolog
   const quat = new THREE.Quaternion();
   const scale = new THREE.Vector3(1, 1, 1);
 
-  for (let i = 0; i < CHEVRON_COLS.length; i++) {
-    const col = CHEVRON_COLS[i];
-    if (col === undefined) continue;
-    const pt = fractionalColToWorld(col, CORRIDOR_CENTER_ROW);
-    pos.set(pt.x, FLOOR_Y, pt.z);
-    matrix.compose(pos, quat, scale);
-    chevrons.setMatrixAt(i, matrix);
-  }
+  const place = (mesh: THREE.InstancedMesh, markers: readonly Marker[]) => {
+    markers.forEach((m, i) => {
+      pos.set(m.x, FLOOR_Y, m.z);
+      quat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, m.yaw);
+      mesh.setMatrixAt(i, matrix.compose(pos, quat, scale));
+    });
+  };
+  place(chevrons, chevronMarkers);
   chevrons.instanceMatrix.needsUpdate = true;
   chevrons.computeBoundingSphere();
   chevrons.updateMatrix();
@@ -174,20 +180,13 @@ export function createPrologueMarkers(parent: THREE.Group, level: Level): Prolog
   });
   thresholdMat.name = 'prologue-threshold-mat';
 
-  const thresholds = new THREE.InstancedMesh(thresholdGeo, thresholdMat, BEAT_THRESHOLDS.length);
+  const thresholds = new THREE.InstancedMesh(thresholdGeo, thresholdMat, bands.length);
   thresholds.name = PROLOGUE_THRESHOLDS_MESH_NAME;
   thresholds.castShadow = false;
   thresholds.receiveShadow = false;
 
-  for (let i = 0; i < BEAT_THRESHOLDS.length; i++) {
-    const spec = BEAT_THRESHOLDS[i];
-    if (!spec) continue;
-    const pt = fractionalColToWorld(spec.col, CORRIDOR_CENTER_ROW);
-    pos.set(pt.x, FLOOR_Y, pt.z);
-    scale.set(spec.thicknessX, 1, spec.spanZ);
-    matrix.compose(pos, quat, scale);
-    thresholds.setMatrixAt(i, matrix);
-  }
+  scale.set(BAND_THICKNESS, 1, BAND_SPAN);
+  place(thresholds, bands);
   thresholds.instanceMatrix.needsUpdate = true;
   thresholds.computeBoundingSphere();
   const exitBeaconGeo = buildExitBeaconGeometry();

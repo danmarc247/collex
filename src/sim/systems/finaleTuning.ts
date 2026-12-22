@@ -14,7 +14,7 @@ export const FINALE = {
   coreSteps: 300,
   /** A swing already under way when the core opens is not an answer. */
   coreIgnoreAttackSteps: 60,
-  ringsBelow: 0.75,
+  ringsBelow: 0.73,
   foldAt: 0.4,
   playerHurtBelow: 0.3,
   stillLineSteps: [180, 330] as readonly number[],
@@ -29,6 +29,13 @@ export const FINALE_ARENA = {
   zoneLevel: 30,
   operativePack: 9001,
   bossPack: 9999,
+  /**
+   * Health factors on top of the enemy's own health at its level. Goal: the twelve together last 30 to 60 s, the
+   * Pale Sovereign 120 to 180 s with 30 s or more for each of its phases (tests/unit/sim/finaleLength.test.ts).
+   */
+  operativeHpMult: 115,
+  operativeRoundScale: 0.7,
+  bossHpMult: 88.8,
   /** Metres between the chair and the place where the Pale Sovereign rises. */
   bossDistance: 4,
   /** Longer than any visit: the fallen keep lying in the water. */

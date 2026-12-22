@@ -6,8 +6,25 @@
  */
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { Line2 } from 'three/addons/lines/webgpu/Line2.js';
-import { attribute, float, materialColor, positionGeometry, sin, uniform, varying } from 'three/tsl';
+import {
+  abs,
+  attribute,
+  color,
+  float,
+  materialColor,
+  materialOpacity,
+  max,
+  mix,
+  positionGeometry,
+  sin,
+  step,
+  uniform,
+  uv,
+  varying,
+  vec3,
+} from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { MARKER_EDGE } from './markerEdge';
 
 export type MeshLinePoint =
   | THREE.Vector3
@@ -23,6 +40,11 @@ export interface AnimatedMeshLineOptions {
   linewidth?: number;
   /** Size `linewidth` in world units instead of screen pixels. Default `false`. */
   worldUnits?: boolean;
+  /**
+   * Width in metres of a dark line on both sides, outside `linewidth`, so the line reads on every
+   * ground. Only with `worldUnits`; default `MARKER_EDGE.beside`, `0` switches it off.
+   */
+  edge?: number;
   /** Enable dashed rendering. Default `true`. */
   dashed?: boolean;
   /** Dash scale multiplier. Default `1`. */
@@ -175,6 +197,8 @@ export function createAnimatedMeshLine(
   const depthWrite = opts.depthWrite ?? !transparent;
   const alphaToCoverage = opts.alphaToCoverage ?? true;
   const linewidth = opts.linewidth ?? (worldUnits ? 0.035 : 1.5);
+  const edge = worldUnits ? Math.max(0, opts.edge ?? MARKER_EDGE.beside) : 0;
+  const fullWidth = linewidth + edge * 2;
   const hasVertexColors = opts.vertexColors !== undefined;
 
   const uTime = uniform(0);
@@ -201,7 +225,7 @@ export function createAnimatedMeshLine(
 
   const material = new THREE.Line2NodeMaterial({
     color: opts.color ?? 0xffffff,
-    linewidth,
+    linewidth: fullWidth,
     worldUnits,
     dashed,
     scale: dashScale,
@@ -217,7 +241,15 @@ export function createAnimatedMeshLine(
   material.name = opts.name ? `${opts.name}-material` : 'animated-mesh-line-material';
   material.offsetNode = uDashOffset;
   material.maskNode = uProgress.greaterThan(0.0).and(vLineProgress.lessThanEqual(uProgress.add(0.0005)));
-  material.colorNode = materialColor.mul(float(1).add(pulseWave));
+  // uv.x runs from -1 to 1 across the line.
+  const across = abs(uv().x);
+  const beside = step(linewidth / fullWidth, across);
+  // A pale core, because a red line on dim red paint has nothing else to stand out with.
+  const core = edge > 0 ? step(across, (linewidth / fullWidth) * MARKER_EDGE.coreWidth) : float(0);
+  const bright = mix(materialColor, vec3(1), core.mul(MARKER_EDGE.coreShare)).mul(float(1).add(pulseWave));
+  material.colorNode = edge > 0 ? mix(bright, color(MARKER_EDGE.color), beside) : bright;
+  // Bright paint would shine through a dark line that is not fully opaque.
+  if (edge > 0) material.opacityNode = max(materialOpacity, beside);
 
   const line = new Line2(geometry, material);
   line.name = opts.name ?? 'animated-mesh-line';

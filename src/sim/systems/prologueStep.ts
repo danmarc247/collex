@@ -5,12 +5,13 @@
  */
 
 import type { Item } from '../items';
-import { PROLOGUE_ZONE_ID } from '../level/prologueCorridor';
+import { PROLOGUE_ZONE_ID, prologuePlacesReached } from '../level/prologueCorridor';
 import { Drop, Enemy, Player, Position, PrevPosition, Run } from '../traits';
 import { emit, inventory, run, type SimInternal } from './internal';
 import {
   advancePrologue,
   createPrologueState,
+  isOnPrologueRoute,
   PROLOGUE_TARGET_HOSTILES,
   type PrologueEvent,
   type PrologueState,
@@ -47,7 +48,7 @@ export function spawnPrologueDrop(sim: SimInternal, item: Item, x: number, z: nu
  * encounter starts again; with it, only wearing it is left to do.
  */
 export function resumedPrologueState(sim: SimInternal, state: PrologueState): PrologueState {
-  if (prologueDropHeld(sim, state) !== 'none') return state;
+  if (prologueDropHeld(sim, state) !== 'none') return { ...state, placesReached: 0 };
   const fresh = createPrologueState();
   return {
     ...fresh,
@@ -64,15 +65,18 @@ export function prologueStep(sim: SimInternal, spawnDrop: () => number): void {
     state = advancePrologue(state, event);
   };
 
+  const now = sim.player?.get(Position);
+  const placesReached = Math.max(state.placesReached, now ? prologuePlacesReached(now) : 0);
+  if (placesReached > state.placesReached) state = { ...state, placesReached };
   if (state.step === 'move') {
-    const now = sim.player?.get(Position);
     const before = sim.player?.get(PrevPosition);
     if (now && before && sim.player?.has(Player)) {
       const moved = Math.hypot(now.x - before.x, now.z - before.z);
       if (moved > 0) advance({ type: 'move', distanceMeters: state.distanceMovedMeters + moved });
     }
   }
-  if (sim.events.some((e) => e.type === 'dodge')) advance({ type: 'dash' });
+  // A dodge before the seam does not use the step up.
+  if (!isOnPrologueRoute(state) && sim.events.some((e) => e.type === 'dodge')) advance({ type: 'dash' });
 
   if (!state.sampleItemSpawned) {
     const dead = PROLOGUE_TARGET_HOSTILES - sim.world.query(Enemy).length;

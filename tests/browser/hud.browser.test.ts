@@ -290,6 +290,15 @@ describe('HUD', () => {
     expect(calls.flows.at(-1)).toBe('resume');
   });
 
+  test('no way to the outpost in the pause menu during the tutorial', () => {
+    const prologue = { active: true, step: 'dash', hostilesDefeated: 0, prologueCompleted: false } as const;
+    setup({ flow: 'paused', prologue });
+    expect(visible('[data-testid=pause-resume]')).toBe(true);
+    expect(visible('[data-testid=pause-greenroom]')).toBe(false);
+    setup({ flow: 'paused', prologue: { ...prologue, active: false, prologueCompleted: true } });
+    expect(visible('[data-testid=pause-greenroom]')).toBe(true);
+  });
+
   test('the Collapse hides the HUD and an open conversation, but not its subtitles', () => {
     const shown = (sel: string) => q(sel).checkVisibility({ checkVisibilityCSS: true });
     setup({ flow: 'playing', conversation: { lines: [{ speaker: 'k04', line: 'Drop it.' }], choices: [] } });

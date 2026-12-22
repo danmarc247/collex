@@ -146,6 +146,8 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
     fontSize: '0.75rem',
     letterSpacing: '0.1em',
   });
-  creator.append(creatorTitle, callsignField(view), profileChoice(view), formButtons(view, slotIdx));
+  const profile = CHASSIS_PROFILES[view.draftProfile];
+  const summary = h('p', { 'aria-live': 'polite', text: profile.earlyBonus.description });
+  creator.append(creatorTitle, callsignField(view), profileChoice(view), summary, formButtons(view, slotIdx));
   return creator;
 }

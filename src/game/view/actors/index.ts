@@ -58,6 +58,7 @@ import type { BossDeathArchetype, DeathChoreographyFrame } from '../fx/deathChor
 import { CameraBasis, eid, hash01, lerpAngle, storeOf, viewTime } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../types';
+import { createWallOutlines } from '../wallVisibility/outlines';
 import type { ActorsDebug } from './actorsDebug';
 import { Afterimages } from './afterimage';
 import { enemyClips, type SkinnedEnemy } from './anim-table';
@@ -398,6 +399,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     material: ornaments.material,
     capacity: FIGURE_CAP,
   });
+  const outlines = createWallOutlines(group, batches.group, drones.mesh.geometry, fx.decalsAlpha);
   const nodePart = { key: '', node: group as THREE.Object3D, local: null, color: null };
   const cam = new CameraBasis();
   const merged = new Map<CharacterId, MergedCharacter>();
@@ -1400,6 +1402,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         drawFigures();
       }
       drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
+      outlines.update(s, sorted, ctx.camera.position, frame.focus);
       syncProvingDummies(s);
       labels.onEvents(events, frame.time, lookup.player);
       const el = ctx.renderer.domElement;
@@ -1462,15 +1465,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       playerGlowRig.dispose();
       fx.dispose();
       drones.dispose();
-      act2AffixRimBatch.dispose();
-      act2ShieldBatch.dispose();
-      act2PhaseBatch.dispose();
-      act2RimGeo.dispose();
-      act2RimMat.dispose();
-      act2ShieldGeo.dispose();
-      act2ShieldMat.dispose();
-      act2PhaseGeo.dispose();
-      act2PhaseMat.dispose();
+      for (const batch of [act2AffixRimBatch, act2ShieldBatch, act2PhaseBatch]) batch.dispose();
+      for (const geo of [act2RimGeo, act2ShieldGeo, act2PhaseGeo]) geo.dispose();
+      for (const mat of [act2RimMat, act2ShieldMat, act2PhaseMat]) mat.dispose();
+      outlines.dispose();
       provingDummies?.dispose();
       provingDummies = null;
       provingSnapshot = null;

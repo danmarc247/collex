@@ -2,8 +2,10 @@
  * Context actions for one item as small buttons (DROP, SELL, SCRAP, CALIBRATE, REROLL n,
  * SOCKET into frame). Shared by the inventory inspector and the station panels.
  */
+
 import type { Item } from '../../sim/items';
 import { ITEM_SLOTS } from '../../sim/items';
+import { scrapValue } from '../../sim/items/resale';
 import type { StationKind } from '../../sim/level';
 import { h } from './dom';
 import type { HudIntents, HudState } from './state';
@@ -73,10 +75,14 @@ export function itemActionButtons(
   }
   if (!equippedSlot && station === 'proptable') {
     out.push(
-      ui.button(STR.actions.scrap, () => intents.command({ type: 'scrap', itemId: item.id }), {
-        key: `${keyPrefix}:scrap`,
-        cls: 'btn-small',
-      }),
+      ui.button(
+        `${STR.actions.scrap} +${scrapValue(item)}`,
+        () => intents.command({ type: 'scrap', itemId: item.id }),
+        {
+          key: `${keyPrefix}:scrap`,
+          cls: 'btn-small',
+        },
+      ),
     );
     out.push(
       ui.button(
@@ -84,6 +90,7 @@ export function itemActionButtons(
         () => intents.command({ type: 'calibrate', itemId: item.id }),
         {
           key: `${keyPrefix}:cal`,
+          title: 'Upgrades do not increase sale or scrap returns.',
           cls: 'btn-small',
           disabled: item.calibration >= MAX_CAL,
         },

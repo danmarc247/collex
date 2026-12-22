@@ -273,8 +273,8 @@ Tests SHALL reproduce these examples exactly. All use character level 1, no dama
 - **THEN** a pellet deals 4.9 on the stand-in and 3.5 on the enforcer (4 times 0.35 less), totalling 44.1 and 31.5
 
 #### Scenario: Example E, rifle on the foundry boss
-- **WHEN** a Telephoto Rifle round (sheet 32, share 2.2, armour 6) hits moving, after 120 still steps and after 240 still steps without crits
-- **THEN** the amounts are 64.4, 117.2 and 170.0
+- **WHEN** a Telephoto Rifle round (sheet 32, share 0.55, armour 6) hits moving, after 120 still steps and after 240 still steps without crits
+- **THEN** the amounts are 11.6, 24.8 and 38
 
 #### Scenario: Example F, Budget Cut fragile pack
 - **WHEN** a halberd attack 1 hits a normal and a fragile enforcer without crits

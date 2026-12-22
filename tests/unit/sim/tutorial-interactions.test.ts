@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { addItem, equip, generateItem, TIER_NAMES } from '../../../src/sim/items';
+import { PROLOGUE_ZONE_ID } from '../../../src/sim/level/prologueCorridor';
 import { createRng } from '../../../src/sim/rng';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
@@ -20,7 +21,6 @@ import {
   createPrologueState,
   getPrologueHudPrompt,
   isZone1UnlockedByPrologue,
-  PROLOGUE_CORRIDOR_SPEC,
   PROLOGUE_DASH_REQUIRED_COUNT,
   PROLOGUE_MOVE_THRESHOLD_METERS,
   PROLOGUE_STEPS,
@@ -175,12 +175,6 @@ describe('Tutorial Interactions — Unit & Sim Integration', () => {
 
   describe('Beat 3: Combat interaction (3 trivial Lv 1 hostiles)', () => {
     it('stays on combat for partial kills (1 and 2) and advances to pickup_and_equip on 3rd kill', () => {
-      expect(PROLOGUE_CORRIDOR_SPEC.hostileSpawns).toHaveLength(PROLOGUE_TARGET_HOSTILES);
-      for (const hostile of PROLOGUE_CORRIDOR_SPEC.hostileSpawns) {
-        expect(hostile.level).toBe(1);
-        expect(hostile.affixCount).toBe(0);
-      }
-
       // Early kills count without skipping the current beat; the last one goes straight to the drop
       const atDash = advanceToStep('dash');
       const oneEarly = advancePrologue(atDash, { type: 'defeat_hostile' });
@@ -235,13 +229,6 @@ describe('Tutorial Interactions — Unit & Sim Integration', () => {
 
   describe('Beat 4: Guaranteed T1 Common 0-affix gear drop, manual pickup vs currency auto-vacuum, and equip', () => {
     it('guarantees a T1 Common 0-affix gear drop, auto-vacuums currency only, and requires manual pickup + equip', () => {
-      const spec = PROLOGUE_CORRIDOR_SPEC.guaranteedDrop;
-      expect(spec.tier).toBe(1);
-      expect(spec.rarity).toBe('Common');
-      expect(spec.affixCount).toBe(0);
-      expect(spec.level).toBe(1);
-      expect(spec.slot).toBe('weapon');
-
       const sim = createSim({ seed: 19, scene: 'tenement' });
       try {
         const simInternal = sim as SimInternal;
@@ -253,9 +240,9 @@ describe('Tutorial Interactions — Unit & Sim Integration', () => {
 
         // Generate an actual T1 Common weapon via the live item generator and verify 0 affixes
         const sampleItem = generateItem(createRng(19), inv, {
-          tier: spec.tier,
-          level: spec.level,
-          kind: spec.slot,
+          tier: 1,
+          level: 1,
+          kind: 'weapon',
           weaponClass: 'baton',
         });
         expect(sampleItem.tier).toBe(1);
@@ -514,33 +501,6 @@ describe('Tutorial Interactions — Unit & Sim Integration', () => {
   });
 
   describe('Prologue Spec & Hard Sci-Fi HUD Prompts', () => {
-    it('defines a minimal 28x14 corridor spec with 3 trivial Lv 1 spawns, 1 Common T1 0-affix drop, and Outpost-04 gate', () => {
-      expect(PROLOGUE_CORRIDOR_SPEC.widthHexes).toBe(28);
-      expect(PROLOGUE_CORRIDOR_SPEC.heightHexes).toBe(14);
-      expect(PROLOGUE_CORRIDOR_SPEC.moveThresholdMeters).toBe(4);
-      expect(PROLOGUE_CORRIDOR_SPEC.dashRequiredCount).toBe(1);
-      expect(PROLOGUE_CORRIDOR_SPEC.targetDurationSeconds).toBe(90);
-
-      expect(PROLOGUE_CORRIDOR_SPEC.hostileSpawns).toHaveLength(3);
-      for (const spawn of PROLOGUE_CORRIDOR_SPEC.hostileSpawns) {
-        expect(spawn.level).toBe(1);
-        expect(spawn.affixCount).toBe(0);
-        expect(spawn.maxHp).toBeLessThanOrEqual(25);
-        expect(spawn.hexX).toBeGreaterThanOrEqual(0);
-        expect(spawn.hexX).toBeLessThan(28);
-        expect(spawn.hexZ).toBeGreaterThanOrEqual(0);
-        expect(spawn.hexZ).toBeLessThan(14);
-      }
-
-      expect(PROLOGUE_CORRIDOR_SPEC.guaranteedDrop.tier).toBe(1);
-      expect(PROLOGUE_CORRIDOR_SPEC.guaranteedDrop.rarity).toBe('Common');
-      expect(PROLOGUE_CORRIDOR_SPEC.guaranteedDrop.affixCount).toBe(0);
-      expect(PROLOGUE_CORRIDOR_SPEC.guaranteedDrop.level).toBe(1);
-
-      expect(PROLOGUE_CORRIDOR_SPEC.outpostGate.targetHubId).toBe('projection_sanctuary');
-      expect(PROLOGUE_CORRIDOR_SPEC.outpostGate.targetHubLabel).toBe('Outpost-04');
-    });
-
     it('treats all out-of-order events on initial state as strict zero-alloc no-ops', () => {
       const initial = createPrologueState();
       const outOfOrder: readonly PrologueEvent[] = [
@@ -577,7 +537,7 @@ describe('Tutorial Interactions — Unit & Sim Integration', () => {
   });
 
   describe('Zone 0 Live Sim Integration', () => {
-    it('deployPrologueZone0 resets progressed run state to Lv 1 and loads the 45x16 corridor with 3 live Lv 1 non-elite enemies', () => {
+    it('deployPrologueZone0 resets progressed run state to Lv 1 and loads the tutorial map with 3 live Lv 1 non-elite enemies', () => {
       const sim = createSim({ seed: 7, scene: 'hub' });
       try {
         const existingRun = sim.world.get(Run);
@@ -609,8 +569,7 @@ describe('Tutorial Interactions — Unit & Sim Integration', () => {
         expect(prologue.prologueCompleted).toBe(false);
         expect(prologue.step).toBe('move');
 
-        expect(sim.level.w).toBe(45);
-        expect(sim.level.h).toBe(16);
+        expect(sim.level.zoneId).toBe(PROLOGUE_ZONE_ID);
 
         const liveEnemies = [...sim.world.query(Enemy, Health)].filter((e) => {
           const h = e.get(Health);

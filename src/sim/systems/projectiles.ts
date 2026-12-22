@@ -3,9 +3,10 @@ import { Paint } from '../events';
 import { Tile } from '../level';
 import { cellAt } from '../nav';
 import { Body, Enemy, Position, Projectile, PropEntity, Velocity } from '../traits';
-import { ENEMY, PROPS } from '../tuning';
+import { ENEMY, PROPS, RIFLE_STILL } from '../tuning';
 import { damageEnemy, hitProvingTarget, hurtPlayer } from './combat';
 import { describeEnemy } from './damageHistory';
+import { FINALE_ARENA } from './finaleTuning';
 import { must, type SimInternal } from './internal';
 import { splatBlob } from './paint';
 import { damageProp } from './props';
@@ -108,7 +109,14 @@ export function projectileStep(sim: SimInternal): void {
           if (!tp || tr === undefined) continue;
           if ((tp.x - pos.x) ** 2 + (tp.z - pos.z) ** 2 > (tr + pr.radius) ** 2) continue;
           const len = Math.hypot(vel.x, vel.z) || 1;
-          damageEnemy(sim, t, pr.damage, {
+          let scale = 1;
+          if (pr.kind === 'round') {
+            const enemy = t.get(Enemy);
+            if (enemy?.kind === 'understudy') scale = RIFLE_STILL.bossRoundScale;
+            else if (enemy?.pack === FINALE_ARENA.operativePack && sim.level.zoneId === FINALE_ARENA.zoneId)
+              scale = FINALE_ARENA.operativeRoundScale;
+          }
+          damageEnemy(sim, t, pr.damage * scale, {
             crit: true,
             dirX: vel.x / len,
             dirZ: vel.z / len,
@@ -121,6 +129,7 @@ export function projectileStep(sim: SimInternal): void {
             ex.hits.push(t);
             if (ex.pierce > 0) {
               ex.pierce--;
+              if (pr.kind === 'round') pr.damage *= RIFLE_STILL.piercedRoundScale;
               continue;
             }
           }
@@ -143,6 +152,7 @@ export function projectileStep(sim: SimInternal): void {
               ex.provingHits.push(target.id);
               if (ex.pierce > 0) {
                 ex.pierce--;
+                if (pr.kind === 'round') pr.damage *= RIFLE_STILL.piercedRoundScale;
                 continue;
               }
             }

@@ -26,7 +26,15 @@ export function createHubNameplates() {
         const operator = s.depth === 0 && label.kind ? operatorNames[label.kind] : undefined;
         const place = label.kind ? stationName(label.kind, s.depth) : label.name;
         const staffed = operator && labels.some((person) => person.name === operator);
-        setText(plate, operator ? `${place}\n${staffed ? 'Talk here' : operator}` : place);
+        const firstGate = s.depth === 0 && label.kind === 'gate' && s.telemetry.sectorsCleared === 0;
+        setText(
+          plate,
+          firstGate
+            ? `${label.direction || ''}${place}\nStart Sector I`
+            : operator
+              ? `${place}\n${staffed ? 'Talk here' : operator}`
+              : place,
+        );
         setStyle(plate, 'border-bottom-color', label.kind ? 'var(--ochre)' : 'var(--cyan)');
       }
       if (!labels.length) return;

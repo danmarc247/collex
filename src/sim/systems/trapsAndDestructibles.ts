@@ -1,29 +1,16 @@
-/**
- * Pure deterministic Environmental Traps & Destructible Cover System (`src/sim/systems/trapsAndDestructibles.ts`).
- *
- * Pure headless deterministic simulation (no renderer, DOM, wall clock, or ambient RNG).
- * All timers, fuses, cooldowns, and hazard cadences advance in fixed `1/60 s` steps (`60` steps = `1 s`).
- *
- * Covers:
- * - Explosive slag canisters (radial fire AoE, burn buildup, 1-step-per-hop chain reaction).
- * - Live coolant conduits & coolant pools (breach -> freezing vapor zone, 40% slow, cold/freeze buildup).
- * - Pressure vents / steam valves (periodic cadence, LoS-blocked linear blast, stagger, knockback, obscuration).
- * - Arc pylons / tripwire arc beacons (corridor beam crossing detection, instant shock, chained lightning arcs).
- * - Destructible cover objects (tiered HP across 5 sectors, shatter threshold, collision & LoS blocking,
- *   deterministic debris dispersal vectors, paint drop & loot drop events, high-caliber bullet penetration).
- */
-
+/** Deterministic traps, environmental hazards and destructible cover. All timers use fixed steps. */
 import type { World } from 'koota';
 import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
-import { type Level, Tile } from '../level';
-import { createRng, deriveSeed } from '../rng';
+import { type Level, levelRoute, roomInMetres } from '../level';
+import { createRng, deriveSeed, type Rng } from '../rng';
 import { type Sim, STEP } from '../sim';
 import { Body, Health, Player, Position } from '../traits';
 import { isFoundryGround } from '../zones/foundryGround';
 import { evaluateSlagVentExposure } from './act2FoundryHazards';
 import { applyAilmentBuildup } from './ailments';
 import { moveCircle } from './collide';
+import { type HazardLine, isWalkableFloorCell, jetInRoom, pointsOn, wireInRoom } from './hazardGeometry';
 import { hazardHit } from './hazardTicks';
 import { must, run, type SimInternal } from './internal';
 
@@ -1984,18 +1971,71 @@ function resolveHazardSectorNumber(sceneId: string, depth: number): SectorNumber
   return 2;
 }
 
-function isWalkableFloorCell(level: Level, x: number, z: number): boolean {
-  const cx = Math.floor(x);
-  const cz = Math.floor(z);
-  if (cx < 0 || cz < 0 || cx >= level.w || cz >= level.h) return false;
-  return level.tiles[cz * level.w + cx] === Tile.FLOOR;
-}
-
 const START_SAFE_RADIUS = 3.0;
+/** Free metres around the start, and between two jets or tripwires. */
+const LINE_START_GAP = 6;
+const LINE_GAP = 2.5;
 const MAX_LEVEL_VENTS = 8;
 const MAX_LEVEL_PYLONS = 6;
 const MAX_LEVEL_SLAG = 6;
 const MAX_LEVEL_COOLANT = 4;
+
+/**
+ * Jets and tripwires in turn at even distances along the way from the start to the exit, each in the
+ * nearest room where it fits, so that the player meets one every so often. None reaches the start and
+ * none crosses another.
+ */
+function placeAlongRoute(level: Level, state: TrapSimState, rng: Rng): void {
+  const route = levelRoute(level);
+  const total = MAX_LEVEL_VENTS + MAX_LEVEL_PYLONS;
+  const free = level.rooms
+    .filter((r) => r.kind !== 'start' && r.kind !== 'vendor' && r.w >= 3 && r.h >= 3)
+    .map((room) => ({ room, ...roomInMetres(room) }))
+    .filter((r) => Math.hypot(r.x - level.start.x, r.z - level.start.z) >= START_SAFE_RADIUS + 2);
+  const taken: { x: number; z: number }[] = [];
+  const isClear = (line: HazardLine) =>
+    pointsOn(line).every(
+      (p) =>
+        Math.hypot(p.x - level.start.x, p.z - level.start.z) >= LINE_START_GAP + 0.25 &&
+        taken.every((t) => Math.hypot(p.x - t.x, p.z - t.z) >= LINE_GAP + 0.25),
+    );
+  for (let i = 0; i < total; i++) {
+    const spot = route[Math.floor(((i + 0.5) / total) * route.length)];
+    if (!spot) return;
+    const jet = state.pressureVents.length / MAX_LEVEL_VENTS <= state.arcPylons.length / MAX_LEVEL_PYLONS;
+    free.sort(
+      (a, b) =>
+        Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z) ||
+        a.room.id - b.room.id,
+    );
+    for (let k = 0; k < free.length; k++) {
+      const { room } = free[k] as (typeof free)[number];
+      const line = jet ? jetInRoom(level, room, HAZARD_TUNING.vent.range) : wireInRoom(level, room);
+      if (!line || !isClear(line)) continue;
+      free.splice(k, 1);
+      taken.push(...pointsOn(line));
+      if (jet)
+        addPressureVent(state, {
+          id: `vent_${room.id}_${state.pressureVents.length}`,
+          x: r4(line.x),
+          z: r4(line.z),
+          dirX: line.dirX,
+          dirZ: line.dirZ,
+          range: r4(line.length),
+          phaseSteps: rng.int(0, HAZARD_TUNING.vent.intervalSteps - 1),
+        });
+      else
+        addArcPylon(state, {
+          id: `pylon_${room.id}_${state.arcPylons.length}`,
+          ax: r4(line.x),
+          az: r4(line.z),
+          bx: r4(line.x + line.dirX * line.length),
+          bz: r4(line.z + line.dirZ * line.length),
+        });
+      break;
+    }
+  }
+}
 
 function buildWorldFloorHazardsState(level: Level, sceneId: string, tilesetId: string): TrapSimState {
   const seed = deriveSeed(level.seed, `floor_hazards:${sceneId}:${tilesetId}`);
@@ -2003,67 +2043,21 @@ function buildWorldFloorHazardsState(level: Level, sceneId: string, tilesetId: s
   const sector = resolveHazardSectorNumber(sceneId, level.depth);
   const state = createTrapSimState({ seed, sector });
 
+  placeAlongRoute(level, state, rng);
+
   const rooms = [...level.rooms].sort((a, b) => a.id - b.id);
-  let ventSeq = 0;
-  let pylonSeq = 0;
   let slagSeq = 0;
   let coolantSeq = 0;
 
-  for (const room of rooms) {
+  for (const cells of rooms) {
+    const room = { ...roomInMetres(cells), id: cells.id, kind: cells.kind };
     if (room.kind === 'start' || room.kind === 'vendor') continue;
-    if (room.w < 3 || room.h < 3) continue;
+    if (cells.w < 3 || cells.h < 3) continue;
 
-    const cx = room.x + room.w * 0.5;
-    const cz = room.y + room.h * 0.5;
+    const cx = room.x;
+    const cz = room.z;
     if (!isWalkableFloorCell(level, cx, cz)) continue;
     if (Math.hypot(cx - level.start.x, cz - level.start.z) < START_SAFE_RADIUS) continue;
-
-    // Pressure vent along the longer room axis.
-    if (ventSeq < MAX_LEVEL_VENTS) {
-      const horizontal = room.w >= room.h;
-      const vx = horizontal ? room.x + 1.0 : cx;
-      const vz = horizontal ? cz : room.y + 1.0;
-      const dirX = horizontal ? 1 : 0;
-      const dirZ = horizontal ? 0 : 1;
-      const span = Math.min(HAZARD_TUNING.vent.range, Math.max(2.5, (horizontal ? room.w : room.h) - 2));
-      if (
-        isWalkableFloorCell(level, vx, vz) &&
-        Math.hypot(vx - level.start.x, vz - level.start.z) >= START_SAFE_RADIUS
-      ) {
-        addPressureVent(state, {
-          id: `vent_${room.id}_${ventSeq++}`,
-          x: r4(vx),
-          z: r4(vz),
-          dirX,
-          dirZ,
-          range: r4(span),
-          phaseSteps: rng.int(0, HAZARD_TUNING.vent.intervalSteps - 1),
-        });
-      }
-    }
-
-    // Arc pylon tripwire spanning across the room interior.
-    if (pylonSeq < MAX_LEVEL_PYLONS) {
-      const verticalBeam = room.w >= room.h;
-      const halfSpan = Math.min(2.0, Math.max(1.0, ((verticalBeam ? room.h : room.w) - 2) * 0.5));
-      const ax = verticalBeam ? cx : cx - halfSpan;
-      const az = verticalBeam ? cz - halfSpan : cz;
-      const bx = verticalBeam ? cx : cx + halfSpan;
-      const bz = verticalBeam ? cz + halfSpan : cz;
-      if (
-        isWalkableFloorCell(level, ax, az) &&
-        isWalkableFloorCell(level, bx, bz) &&
-        Math.hypot(cx - level.start.x, cz - level.start.z) >= START_SAFE_RADIUS
-      ) {
-        addArcPylon(state, {
-          id: `pylon_${room.id}_${pylonSeq++}`,
-          ax: r4(ax),
-          az: r4(az),
-          bx: r4(bx),
-          bz: r4(bz),
-        });
-      }
-    }
 
     // Explosive slag canister offset inside combat/elite/boss rooms.
     if (

@@ -19,7 +19,7 @@ import {
 import { starterInventory } from './items';
 import { buildLevel } from './level';
 import { buildNav } from './nav';
-import { createFieldEncountersSim } from './npc/fieldEncounters';
+import { fieldEncountersFor } from './npc/fieldEncountersFor';
 import { createShiftIntro } from './npc/shiftIntro';
 import { createRng, deriveSeed } from './rng';
 import type { ExtendedSaveData } from './save';
@@ -140,7 +140,7 @@ export function createSim(opts: SimOptions): Sim {
     nav: buildNav(level),
     events: [],
     provingBay: scene === 'hub' ? createProvingBay({ seed, center: resolveProvingBayCenter(level) }) : null,
-    fieldEncounters: scene === 'tenement' ? createFieldEncountersSim(level.seed) : null,
+    fieldEncounters: fieldEncountersFor(scene, level),
     shiftIntro: createShiftIntro({ skipIntro: save ? true : (opts.skipPrologue ?? true) }),
     prologue: initialPrologue,
     sectorProgressById: {},

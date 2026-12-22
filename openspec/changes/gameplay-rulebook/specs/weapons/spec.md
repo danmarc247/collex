@@ -148,11 +148,11 @@ The Pneumatic Shotgun class SHALL fire 9 pellets in a 34 degree cone, each carry
 - **THEN** about 450 crits occur in total, one roll per pellet
 
 ### Requirement: Telephoto Rifle rewards stillness
-The Telephoto Rifle class SHALL fire one round at 60 m/s for 30 steps (30 m) through up to two bodies, with 2.2 times the shot damage. The shot damage SHALL ramp from 1.0 times to 2.5 times with the steps the player has stood still, linearly over 240 steps. At 240 still steps or more the stillness crit damage stat SHALL also count.
+The Telephoto Rifle class SHALL fire one round at 60 m/s for 30 steps (30 m) through up to two bodies, with base shot damage for the first hit and 65 percent for the second. Bosses take 55 percent of round damage before armour. The shot damage SHALL ramp from 1.0 times to 2.5 times with the steps the player has stood still, linearly over 240 steps. At 240 still steps or more the stillness crit damage stat SHALL also count.
 
 #### Scenario: Ramp values
 - **WHEN** the player has stood still for 0, 60, 120, 180 and 240 steps with a rifle of base 32
-- **THEN** the ramp is 1.0, 1.375, 1.75, 2.125 and 2.5 and the shot damage before crit is 70.4, 96.8, 123.2, 149.6 and 176.0
+- **THEN** the ramp is 1.0, 1.375, 1.75, 2.125 and 2.5 and the shot damage before crit is 32, 44, 56, 68 and 80
 
 #### Scenario: Stillness raises damage
 - **WHEN** the player stands still for 120 steps and fires, versus firing while moving

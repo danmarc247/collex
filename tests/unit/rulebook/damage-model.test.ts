@@ -957,8 +957,8 @@ describe('Requirement: Worked damage examples', () => {
     expect(onEnforcer).toBeCloseTo(31.5, 6);
   });
 
-  test('Example E, rifle on the foundry boss: 64.4, 117.2 and 170.0', () => {
-    // A round's damage is 32 times 2.2 times the stillness ramp; the boss has armour 6.
+  test('Example E, rifle on the foundry boss: 11.6, 24.8 and 38', () => {
+    // A round's damage is 32 times 0.55 times the stillness ramp; the boss has armour 6.
     const shot = (stillStart: number, moving: boolean) => {
       const sim = fresh();
       bareHands(sim);
@@ -975,15 +975,15 @@ describe('Requirement: Worked damage examples', () => {
       const round = must(must([...sim.world.query(Projectile)][0]).get(Projectile));
       return { stillAtShot: playerRec(sim).stillSteps, damage: round.damage };
     };
-    expect(shot(0, true).damage - 6).toBeCloseTo(64.4, 6);
+    expect(shot(0, true).damage * RIFLE_STILL.bossRoundScale - 6).toBeCloseTo(11.6, 6);
 
     const offset = shot(0, false).stillAtShot; // steps from the start of the attack to the shot
     const at120 = shot(120 - offset, false);
     expect(at120.stillAtShot).toBe(120);
-    expect(at120.damage - 6).toBeCloseTo(117.2, 6);
+    expect(at120.damage * RIFLE_STILL.bossRoundScale - 6).toBeCloseTo(24.8, 6);
     const at240 = shot(240 - offset, false);
     expect(at240.stillAtShot).toBe(240);
-    expect(at240.damage - 6).toBeCloseTo(170.0, 6);
+    expect(at240.damage * RIFLE_STILL.bossRoundScale - 6).toBeCloseTo(38, 6);
     expect(RIFLE_STILL.fullSteps).toBe(240);
   });
 

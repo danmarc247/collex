@@ -716,11 +716,11 @@ describe('Pneumatic Shotgun burst and knockback', () => {
 
 describe('Telephoto Rifle rewards stillness', () => {
   test('Ramp values', () => {
-    expect(rifleDamage(0, true)).toBe(70.4);
-    expect(rifleDamage(60)).toBe(96.8);
-    expect(rifleDamage(120)).toBe(123.2);
-    expect(rifleDamage(180)).toBe(149.6);
-    expect(rifleDamage(240)).toBe(176.0);
+    expect(rifleDamage(0, true)).toBe(32);
+    expect(rifleDamage(60)).toBe(44);
+    expect(rifleDamage(120)).toBe(56);
+    expect(rifleDamage(180)).toBe(68);
+    expect(rifleDamage(240)).toBe(80);
   });
 
   test('Stillness raises damage', () => {
@@ -730,7 +730,7 @@ describe('Telephoto Rifle rewards stillness', () => {
   });
 
   test('Cap at 240 steps', () => {
-    expect(rifleDamage(600)).toBe(176.0);
+    expect(rifleDamage(600)).toBe(80);
     expect(rifleDamage(600)).toBe(rifleDamage(240));
   });
 
@@ -747,7 +747,7 @@ describe('Telephoto Rifle rewards stillness', () => {
     const log = run(sim, actions({ attack: true, moveZ: 1, aimX: 15, aimZ: 12 }), 9);
     log.push(...run(sim, actions({ aimX: 15, aimZ: 12 }), 11));
     const hit = must(ofType(log, 'hit').find((h) => h.ev.target === (target as number)));
-    expect(hit.ev.amount).toBe(70.4);
+    expect(hit.ev.amount).toBe(32);
   });
 
   test('Pierce hits two', () => {
