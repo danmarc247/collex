@@ -314,8 +314,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     : createPlaceDownloads(modules.placeFiles, quality.tier, { base: import.meta.env.BASE_URL });
   let rebuilding = false;
   let levelBuilt = false;
-  /** The scene is being compiled with everything revealed: draw nothing. */
-  let warming = false;
+  let warming = false; // the scene is compiled with everything revealed: draw nothing
   let inManagedTransition = false;
   let fadeGoal = 0;
 
@@ -369,8 +368,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
               if (!deploySector1Zone(sim, suggestedZoneId).ok) deployToSector(sim, 'tenement');
             });
           }
-        } else if (wasTitle && levelBuilt && run()?.scene === 'hub') {
-          orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('hub', run()?.depth ?? 0) });
+        } else if (wasTitle && run()?.scene === 'hub') {
+          const label = transitionLabel('hub', run()?.depth ?? 0);
+          const arrive = () => orbitalTransition?.play({ seed: transitionSeed, label });
+          if (levelBuilt) arrive();
+          else void transitionWithPreload(label).then(() => disposed || arrive());
         }
         flow.send({ type: 'START' });
         void audio?.unlock();
@@ -787,14 +789,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       await zonePreload.show(label, 'GENERATING SECTOR GEOMETRY');
       if (disposed) return;
       work?.();
-      // A reload before the next autosave must not undo the travel or bring the tutorial back.
-      if (work) persist();
+      if (work) persist(); // a reload must not undo the travel or bring the tutorial back
       await zonePreload.setProgress(52, 'COMPILING MATERIALS & LIGHTING');
       if (disposed) return;
       await buildViews();
       await zonePreload.setProgress(92, 'SYNCHRONIZING ENTITIES');
-      // The opaque preload overlay handles the visual fade-out; clear shader fade immediately
-      // so the post-process transition warp/scan-slice stripes never bleed onto the live scene.
+      // The opaque overlay does the visible fade; end the shader fade so its stripes never show.
       fadeGoal = 0;
       pipeline.controls.fade = 0;
       zonePreload.finish();

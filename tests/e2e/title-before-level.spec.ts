@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { idb, oldSave } from './savedCharacter';
 
 /* Owner, 22 Dec 2026: "improve performance by deferred loading but without pop ins". Real game, no test mode. */
 
@@ -33,4 +34,21 @@ test('the title appears without a level, and the start builds it behind the load
   // Nothing of this level arrives after it is shown.
   await page.waitForTimeout(3000);
   expect((await levelFiles(page)).filter((f) => f.kind === 'img')).toHaveLength(images.length);
+});
+
+test('a saved character arrives in the outpost with the arrival effect, after the loading screen', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('/?forceWebGL=1');
+  await idb(page, 'collex.save.v1', oldSave());
+  await page.reload();
+  const start = page.getByTestId('title-start');
+  await expect(start).toHaveAttribute('data-launch-mode', 'continue', { timeout: 90_000 });
+  await start.click();
+
+  await expect(page.getByTestId('zone-preload-overlay')).toBeVisible({ timeout: 60_000 });
+  const effect = page.getByTestId('orbital-transition-overlay');
+  expect(await effect.getAttribute('data-glitch-variant')).toBeNull();
+  await expect(effect).toHaveAttribute('data-glitch-variant', /.+/, { timeout: 120_000 });
 });

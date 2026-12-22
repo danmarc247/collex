@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change background-place-downloads. Update Purpose after archive.
+Lets the player start sooner: the title needs no level, the next place downloads in the background, and nothing changes its model after the loading screen lifts.
 
 ## Requirements
 
