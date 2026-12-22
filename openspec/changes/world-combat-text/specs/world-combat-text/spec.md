@@ -12,7 +12,7 @@
 - **THEN** `WorldTextLayer` renders using `SpriteNodeMaterial` without shader compilation errors
 
 ### Requirement: Six callout styles and event mapping
-The FX controller SHALL spawn 3D callouts for combat hits (`-{amt}` as `hurt`, `CRIT {amt}!` as `crit`, `{amt}` as `hit`), boss neutralization (`SECTOR BOSS NEUTRALIZED` as `boss`), elite kills (`ELITE DOWN` as `event`), explosions (`DETONATION` as `event`), static bursts (`STATIC BURST` as `event`), and exit activation (`EXIT PORTAL OPEN` as `event`).
+The FX controller SHALL spawn 3D callouts for combat hits (`-{amt}` as `hurt`, `CRIT {amt}!` as `crit`, `{amt}` as `hit`), boss neutralization (`SECTOR BOSS NEUTRALIZED` as `boss`), elite kills (`ELITE DOWN` as `event`), static bursts (`STATIC BURST` as `event`), and exit activation (`EXIT PORTAL OPEN` as `event`). Explosions SHALL spawn no callout: their ring and fire show them, and a word would cover the damage numbers.
 
 #### Scenario: Critical hit and boss callouts
 - **WHEN** a `hit` event with `crit: true` and `amount: 42` arrives, followed by a boss `death` event
