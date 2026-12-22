@@ -31,7 +31,7 @@ export default defineConfig({
             },
             {
               name: 'vendor-sim',
-              test: /[\\/]node_modules[\\/](?:koota|zod|yuka|rot-js|simplex-noise|pure-rand|flatbush|@yantra-core[\\/]sutra|tracery-grammar|inkjs)[\\/]/,
+              test: /[\\/]node_modules[\\/](?:koota|zod|yuka|rot-js|simplex-noise|pure-rand|flatbush|@yantra-core[\\/]sutra|tracery-grammar)[\\/]/,
               priority: 20,
             },
             {

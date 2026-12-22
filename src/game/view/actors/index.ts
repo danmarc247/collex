@@ -58,6 +58,7 @@ import type { BossDeathArchetype, DeathChoreographyFrame } from '../fx/deathChor
 import { CameraBasis, eid, hash01, lerpAngle, storeOf, viewTime } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../types';
+import type { ActorsDebug } from './actorsDebug';
 import { Afterimages } from './afterimage';
 import { enemyClips, type SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer, asleepClipFor, type EnemyAnimMemory } from './animate';
@@ -70,6 +71,7 @@ import {
   disposeBossModelCache,
   loadBossModel,
 } from './bossModels';
+import { createBossWarmup } from './bossWarmup';
 import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
 import { Drones } from './drones';
@@ -114,6 +116,8 @@ import { WeaponLibrary } from './weapons';
 /** The boss kind shares the enforcer's figure and comes alone. */
 const PREWARM_KINDS = ['standin', 'runner', 'enforcer', 'heretic'] as const;
 
+export type { ActorsDebug };
+
 export interface ActorsView extends View {
   readonly group: THREE.Group;
   ready: Promise<void>;
@@ -126,29 +130,6 @@ export interface ActorsView extends View {
   readonly feedbackOptions: FeedbackOptions;
   /** Counters for tests and the debug overlay. */
   debug(): ActorsDebug;
-}
-
-export interface ActorsDebug {
-  actors: number;
-  enemies: number;
-  corpses: number;
-  vendors: number;
-  drones: number;
-  drops: number;
-  beams: number;
-  telegraphs: number;
-  trails: number;
-  particles: number;
-  projectiles: number;
-  rigsCreated: number;
-  afterimages: number;
-  provingDummies: number;
-  activeDeaths: number;
-  /** Clip in front for the player, '' when none. */
-  playerClip: string;
-  playerWeapon: string;
-  /** Source sub-meshes per character and merged triangles, from load. */
-  merged: Record<string, { sourceMeshes: number; triangles: number }>;
 }
 
 type ActorType = 'player' | 'enemy' | 'cast';
@@ -427,7 +408,6 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const sorted: Actor[] = [];
   const resolvedBossTemplates = new Map<BossArchetypeId, BossModelTemplate | null>();
   const pendingBossLoads = new Set<BossArchetypeId>();
-  let bossWarmup: THREE.Group | null = null;
   let loaded = false;
   let disposed = false;
   let frameNo = 0;
@@ -503,21 +483,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     return null;
   }
 
-  /** Loads the boss of a Zone while the level is still covered; a hidden copy joins the shader warm-up. */
-  async function prepareBoss(s: Sim): Promise<void> {
-    bossWarmup?.removeFromParent();
-    bossWarmup = null;
-    if (s.level.theme === 'hub') return;
-    const spec = bossSpecForTileset(resolveTileset(s.level).id);
-    const tpl = await loadBossModel(spec);
-    if (disposed) return;
-    resolvedBossTemplates.set(spec.id, tpl);
-    if (!tpl) return;
-    bossWarmup = cloneBossModel(tpl);
-    bossWarmup.name = 'boss-warmup';
-    bossWarmup.visible = false;
-    group.add(bossWarmup);
-  }
+  const prepareBoss = createBossWarmup(group, (spec, tpl) => {
+    if (!disposed) resolvedBossTemplates.set(spec.id, tpl);
+    return !disposed;
+  });
 
   function syncBossVisual(a: Actor, spec: BossModelSpec): void {
     if (a.bossVisual) {

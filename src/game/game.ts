@@ -97,6 +97,7 @@ import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import type { GameModules, ViewFactory } from './modules';
 import { createPlaceDownloads } from './placeDownloads';
+import { placeLabel } from './placeLabel';
 import { getActiveSlot, loadRoster } from './rosterStorage';
 import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
@@ -702,24 +703,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   const run = () => sim.world.get(Run);
   const tick = () => summarize(sim).tick;
-  const transitionLabel = (sceneId: SceneId, depth = 0): string => {
-    if (sceneId === 'hub') {
-      if (depth === 1) return 'OUTPOST II // SODIUM SANCTUARY';
-      if (depth === 2) return 'OUTPOST III // GALLERY';
-      if (depth === 3) return 'OUTPOST IV // ENGINE';
-      if (depth === 4) return 'OUTPOST V // ARCHIVE';
-      return 'OUTPOST-04 // HUB';
-    }
-    if (sceneId === 'foundry') {
-      const z = sim.level.zoneId ?? '';
-      if (z === 'sodium_lightbox') return 'SECTOR II // SODIUM LIGHTBOX';
-      if (z === 'ferrofluid_forge') return 'SECTOR II // FERROFLUID FORGE';
-      if (z === 'amber_dew') return 'SECTOR II // AMBER DEW';
-      return 'SECTOR II // FOUNDRY';
-    }
-    if (sceneId === 'stacks') return `SECTOR // STACKS F${String(Math.max(1, depth)).padStart(2, '0')}`;
-    return `SECTOR // ${sceneId.toUpperCase()}`;
-  };
+  const transitionLabel = (scene: SceneId, depth = 0): string => placeLabel(scene, depth, sim.level.zoneId);
 
   async function buildViews(): Promise<void> {
     rebuilding = true;
