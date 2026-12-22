@@ -4,7 +4,7 @@ The owner asked for "the most impressive stats and inventory / avatar screen", b
 
 ## What Changes
 
-- The inventory panel gets two tabs: GEAR (bag, paper doll, inspector, as before) and CHARACTER (a telemetry screen of small D3 modules).
+- The unified CHARACTER & GEAR tab shows stats, paper doll and bag together. Registered extensions can add tabs.
 - New modules under `src/game/hud/character/`, each its own file: stat radar (build against base character, animated), damage waterfall (weapon base, flat affixes, level scaling, percentage affixes, crit expectation), six slot cards with tier shape and label and affix range bars, a compare chart of per-stat deltas for the hovered or focused bag item, an XP ring with tabular numbers, and a posable 2D avatar with forward kinematics and named poses.
 - The numbers come from the simulation's own pure functions (`sheet`, `weaponDamage`, `xpForLevel`, `maxHpFor`, `affixCap`, `PLAYER`, `WEAPONS`); the HUD does not re-derive formulas.
 - Value transitions use D3 interpolators on one `requestAnimationFrame` loop that runs only while the screen is open; reduced motion and test mode show the end state at once.

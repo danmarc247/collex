@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T21:34:05.285Z",
+  "recorded_at": "2026-12-22T21:38:12.926Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 463,
+    "malformed_evidence": 460,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 5,
     "unmatched_scenario": 0
@@ -79,9 +79,6 @@
     "boss-signature-relics|malformed_evidence|boss-signature-relics [Never more than nine]: missing run, revision or dated approval",
     "boss-signature-relics|malformed_evidence|boss-signature-relics [No empty promise]: missing run, revision or dated approval",
     "boss-signature-relics|malformed_evidence|boss-signature-relics [Only this boss]: missing run, revision or dated approval",
-    "character-screen|malformed_evidence|character-screen [Keyboard]: missing run, revision or dated approval",
-    "character-screen|malformed_evidence|character-screen [Open on GEAR]: missing run, revision or dated approval",
-    "character-screen|malformed_evidence|character-screen [Switch to CHARACTER]: missing run, revision or dated approval",
     "class-arc-technician|malformed_evidence|class-arc-technician [Baton strike spawns chain-lightning arc]: missing run, revision or dated approval",
     "class-arc-technician|malformed_evidence|class-arc-technician [Blink-dodge repositions player deterministically]: missing run, revision or dated approval",
     "class-arc-technician|malformed_evidence|class-arc-technician [Capacitor accumulates static debt on skill use]: missing run, revision or dated approval",

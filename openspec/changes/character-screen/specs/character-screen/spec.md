@@ -1,19 +1,19 @@
 ## ADDED Requirements
 
 ### Requirement: Character tab
-The inventory panel SHALL have two tabs, GEAR and CHARACTER, as buttons with the tab role. GEAR SHALL show the bag, paper doll and inspector as before. CHARACTER SHALL show the XP ring, the stat radar, the damage waterfall, the avatar and six slot cards. Switching tabs SHALL NOT change the panel's outer size or move any other HUD element.
+The inventory panel SHALL open with CHARACTER & GEAR selected, showing stats, paper doll and bag together. Registered extensions SHALL appear as additional tabs. Switching tabs SHALL NOT change the panel size or move other HUD elements.
 
-#### Scenario: Open on GEAR
+#### Scenario: Open on CHARACTER & GEAR
 - **WHEN** the inventory opens for the first time
-- **THEN** the GEAR tab is selected and the bag is visible
+- **THEN** CHARACTER & GEAR is selected with stats, paper doll and bag visible together
 
-#### Scenario: Switch to CHARACTER
-- **WHEN** the CHARACTER tab is activated
-- **THEN** the radar, waterfall, XP ring, avatar and six slot cards are visible and the bag is hidden
+#### Scenario: Return to CHARACTER & GEAR
+- **WHEN** a registered extension is selected and the player returns to CHARACTER & GEAR
+- **THEN** the bag hidden by the extension is visible again alongside the paper doll and character stats
 
 #### Scenario: Keyboard
-- **WHEN** focus is on the GEAR tab and ArrowRight is pressed
-- **THEN** CHARACTER is selected and focused, and Enter or Space on a tab selects it too
+- **WHEN** focus is on CHARACTER & GEAR with an extension registered and ArrowRight is pressed
+- **THEN** the extension is selected and focused, ArrowLeft returns to the primary tab, and Enter or Space activates a focused tab
 
 ### Requirement: Numbers come from the simulation
 Every number on the character screen SHALL be computed by the simulation's own exported functions and constants (`buildSheet`, `weaponDamage`, `xpForLevel`, `maxHpFor`, `affixCap`, `levelScale`, `PLAYER`, `WEAPONS`). The stats SHALL be the ones combat uses: equipment, chassis profile and unlocked passives together. The HUD SHALL read only the store and SHALL NOT write game state.
@@ -111,5 +111,5 @@ Value changes on the screen SHALL animate with D3 interpolators driven by one an
 Every control on the character screen SHALL be a focusable button reachable by Tab, arrow keys and the gamepad focus order of the inventory. Text SHALL stay readable at text size 0.85 and 1.3, and the screen SHALL fit without horizontal scrolling at 640 by 360 and at 3840 by 2160.
 
 #### Scenario: Small viewport
-- **WHEN** the CHARACTER tab is shown at 640 by 360
+- **WHEN** the CHARACTER & GEAR tab is shown at 640 by 360
 - **THEN** the panel has no horizontal scrollbar and its content scrolls vertically inside the panel

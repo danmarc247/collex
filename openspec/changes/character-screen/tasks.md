@@ -9,7 +9,7 @@
 - [x] 2.5 Narrow D3 imports in `inventoryViz.ts`
 
 ## 3. Inventory panel
-- [x] 3.1 GEAR and CHARACTER tabs, keyboard and gamepad reachable
+- [x] 3.1 Unified CHARACTER & GEAR and extension tabs, keyboard and gamepad reachable
 - [x] 3.2 Bag hover and focus drive the compare chart and the avatar pose
 
 ## 4. Tests
