@@ -49,6 +49,15 @@ export interface Affix {
   paradox: boolean;
 }
 
+/** Effects of the relics that only one zone boss drops (signatureRelics.data.ts). */
+export type SignatureEffectId =
+  | 'mirror_clause' // melee: the third combo hit repeats from the opposite side
+  | 'blot_treads' // boots: a dodge across paint staggers
+  | 'feedback_loop' // gloves: a skill that hits many gets cooldown back
+  | 'dead_channel' // head: standing still makes the next skill pull
+  | 'load_bearing_line' // rifle: a crit leaves a line that staggers
+  | 'blueprint_harness'; // chest: heavy losses block projectiles
+
 /** Special rule ids implemented by systems. Unknown ids are ignored by the sim and shown as text. */
 export type EffectId =
   | 'sodium_overdrive' // lens: crits leave amber paint
@@ -60,7 +69,8 @@ export type EffectId =
   | 'second_take' // cue: slain trash returns as a harmless decoy that bursts into paint
   | 'cut_to_black' // cue: crit kills leave a black void tile
   | 'cardboard_decoy' // relic: dodge leaves a decoy that draws aggro
-  | 'static_debt'; // batons: hits build charge that detonates
+  | 'static_debt' // batons: hits build charge that detonates
+  | SignatureEffectId;
 
 export interface Item {
   /** Unique per run, assigned by the generator from the loot RNG domain. */

@@ -8,7 +8,8 @@ export { Paint };
 
 /**
  * One-shot facts emitted by step() for rendering, audio and HUD feedback.
- * Cosmetic consumers only: nothing reads events back into the simulation.
+ * Outside step() they are cosmetic: nothing feeds them back. Inside, later systems of the same step may
+ * react to them (dodge passives, relic effects).
  * Entity ids are koota entity numbers.
  */
 export type SimEvent = SharedSimEvent<Item>;

@@ -267,7 +267,7 @@ A cue core socketed in a Rig Frame SHALL add its small stat bonus and its effect
 - **THEN** the cell's paint value is void and later splats do not change it
 
 ### Requirement: Relic effects
-Tier 4 relics SHALL carry one rule rewrite. Cardboard Decoy SHALL leave a decoy at the start of every dodge that lasts 120 steps (2 s) and draws every enemy within 8 m of it away from the player. Static Debt on a relic SHALL be a label only, because batons already build debt.
+Tier 4 relics SHALL carry one rule rewrite. Cardboard Decoy SHALL leave a decoy at the start of every dodge that lasts 120 steps (2 s) and draws every enemy within 8 m of it away from the player. Static Debt on a relic SHALL add 8 debt per enemy hit with any weapon, on top of the debt of batons.
 
 #### Scenario: Decoy lifetime
 - **WHEN** a dodge with a Cardboard Decoy relic starts at tick T

@@ -12,6 +12,7 @@ import { strikeHazardAt } from './hazardStrikes';
 import { must, type SimInternal } from './internal';
 import { splatBlob } from './paint';
 import { damageProp } from './props';
+import { harnessBlocks, relicShotHit } from './relics';
 
 const STEP_S = 1 / 60;
 
@@ -59,7 +60,8 @@ export function projectileStep(sim: SimInternal): void {
       if (pe) {
         const pp = must(pe.get(Position));
         const r = must(pe.get(Body)).radius;
-        if (Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ENEMY.canisterPool + r) {
+        const inPool = Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ENEMY.canisterPool + r;
+        if (inPool && !harnessBlocks(sim, pos.x, pos.z)) {
           hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null, { attackerLevel: ex?.level, cause });
         }
       }
@@ -132,6 +134,7 @@ export function projectileStep(sim: SimInternal): void {
             armorShare: ex?.armorShare,
             leech: true,
           });
+          relicShotHit(sim, t, pr.kind, tp);
           if (ex) {
             ex.hits.push(t);
             if (ex.pierce > 0) {
@@ -178,6 +181,7 @@ export function projectileStep(sim: SimInternal): void {
           // Iframes let a zap pass through.
           const src = ex && sim.p.effects.has('missed_mark') ? sourceOf(sim, ex.source) : null;
           if (
+            harnessBlocks(sim, pos.x, pos.z) ||
             hurtPlayer(sim, pr.damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {
               isProjectile: true,
               attackerLevel: ex?.level,

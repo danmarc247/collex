@@ -23,6 +23,7 @@ import {
   type PhaseShiftShockwaveRenderer,
   type Sector2BossTelegraphRenderer,
 } from './bossTelegraphs';
+import { hazardCue, relicCue } from './cues';
 import {
   type BossDeathArchetype,
   createDeathChoreographyFrame,
@@ -593,6 +594,9 @@ export class Fx {
           this.lights.flash('static', e.x, e.z, time);
           this.worldText.spawn('STATIC BURST', e.x, 1.85, e.z, 'event', time, this.rng.next(), '#18E0D0');
           break;
+        case 'relic':
+          relicCue(e, this.trails, P, m, time);
+          break;
         case 'drop':
           P.burst('glint', e.x, 0.4, e.z, 0, e.tier > 0 ? -1 : PAL.amber, m * 0.6);
           if (e.tier >= 3) this.worldText.spawnLootDrop(e.tier, e.x, e.z, time, this.rng.next());
@@ -618,19 +622,9 @@ export class Fx {
             P.burst('staticSparks', e.x, 1.0, e.z, 0, PAL.cyan, m * 1.3);
           }
           break;
-        case 'hazard': {
-          const hx = typeof e.x === 'number' ? e.x : 0;
-          const hz = typeof e.z === 'number' ? e.z : 0;
-          if (e.kind === 'vent_erupt') {
-            P.burst('sparks', hx, 0.45, hz, 0, PAL.amber, m * 1.1);
-            this.trails.shock('explosion', hx, hz, e.radius ?? 1.4, time);
-          } else if (e.kind === 'ferro_surge') {
-            P.burst('staticSparks', hx, 0.4, hz, 0, PAL.cyan, m * 0.75);
-          } else if (e.kind === 'thermal_overheat' || e.kind === 'vent_telegraph') {
-            P.burst('sparks', hx, 0.35, hz, 0, PAL.amber, m * 0.45);
-          }
+        case 'hazard':
+          hazardCue(e, this.trails, P, m, time);
           break;
-        }
         case 'enemy_ability': {
           const color = e.action === 'chain_arc' || e.action === 'lunge' ? PAL.cyan : PAL.amber;
           P.burst(e.action === 'chain_arc' ? 'staticSparks' : 'sparks', e.x, 0.75, e.z, 0, color, m * 0.85);

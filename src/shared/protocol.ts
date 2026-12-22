@@ -116,6 +116,15 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   /** `contained`: seen only where it happens, without a flash over the whole screen. */
   | { type: 'explosion'; x: number; z: number; radius: number; contained?: boolean }
   | { type: 'static'; x: number; z: number; radius: number }
+  /** A relic or gem effect acted at x, z; `line` runs from there to its end point. */
+  | {
+      type: 'relic';
+      effect: string;
+      x: number;
+      z: number;
+      radius: number;
+      line?: { x: number; z: number };
+    }
   | { type: 'stim' }
   /** A level-up raised the highest rarity the player can find. */
   | { type: 'rarityUnlock'; tier: Tier }

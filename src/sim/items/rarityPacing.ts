@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { capTierForLevel } from './dynamicRarityScaling';
+import { type SignatureState, SignatureStateSchema } from './signatureDrops';
 import type { Tier } from './types';
 
 /** Boss first-kill milestone identifiers across Sectors I–V. */
@@ -57,6 +58,8 @@ export interface RarityPacingState {
   bossMilestones: Record<BossMilestoneId, boolean>;
   sector1MidMilestoneCleared: boolean;
   actVFinaleCleared: boolean;
+  /** Kills and signature relics per zone boss. */
+  signatures: SignatureState;
 }
 
 export interface PityRollOutcome {
@@ -94,6 +97,8 @@ export const RarityPacingSchema: z.ZodType<RarityPacingState> = z.object({
   bossMilestones: BossMilestonesSchema,
   sector1MidMilestoneCleared: z.boolean(),
   actVFinaleCleared: z.boolean(),
+  // saves from before the signature relics have none
+  signatures: SignatureStateSchema.default({}),
 });
 
 export function createBossMilestones(): Record<BossMilestoneId, boolean> {
@@ -114,6 +119,7 @@ export function createRarityPacingState(): RarityPacingState {
     bossMilestones: createBossMilestones(),
     sector1MidMilestoneCleared: false,
     actVFinaleCleared: false,
+    signatures: {},
   };
 }
 
@@ -161,12 +167,15 @@ export function migrateRarityPacingState(raw: unknown): RarityPacingState {
     pity = { misses: record.pityMisses, chaseTier: fallbackChase };
   }
 
+  const signatures = SignatureStateSchema.safeParse(record.signatures);
+
   return RarityPacingSchema.parse({
     maxUnlockedTier: maxUnlockedTier.success ? maxUnlockedTier.data : defaults.maxUnlockedTier,
     pity,
     bossMilestones,
     sector1MidMilestoneCleared,
     actVFinaleCleared,
+    signatures: signatures.success ? signatures.data : {},
   });
 }
 

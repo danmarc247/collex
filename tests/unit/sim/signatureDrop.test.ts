@@ -1,0 +1,96 @@
+/** Spec boss-signature-relics, requirement "Known source": in the running game. */
+import { afterEach, expect, test } from 'vitest';
+import { noActions } from '../../../src/sim/actions';
+import { createSim, destroySim } from '../../../src/sim/create';
+import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
+import { parseSave, toSave } from '../../../src/sim/save';
+import type { Sim } from '../../../src/sim/sim';
+import { step } from '../../../src/sim/step';
+import { killEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
+import type { SimInternal } from '../../../src/sim/systems/internal';
+import { rarityPacingOf } from '../../../src/sim/systems/rarityProgress';
+import { Drop, Enemy, Run } from '../../../src/sim/traits';
+import { deployZone, descend, descentOf, killAll, summonBoss } from '../fixtures/campaignRun';
+import { must } from './helpers';
+
+const OWN = new Map<string, string>(SIGNATURE_RELICS.map((r) => [r.effect, r.zone]));
+const sims: Sim[] = [];
+afterEach(() => {
+  for (const s of sims.splice(0)) destroySim(s);
+});
+
+const hub = (save?: ReturnType<typeof parseSave>) => {
+  const sim = createSim({ seed: 7, scene: 'hub', ...(save ? { save } : {}) }) as SimInternal;
+  sims.push(sim);
+  return sim;
+};
+const setLevel = (sim: SimInternal, level: number) =>
+  sim.world.set(Run, { ...must(sim.world.get(Run)), level, xp: 0 });
+
+const relicsOnFloor = (sim: SimInternal) =>
+  [...sim.world.query(Drop)].flatMap((e) => {
+    const item = e.get(Drop)?.item;
+    return item?.effects.some((x) => OWN.has(x)) ? [item] : [];
+  });
+
+/** Clears Corroded Noir with a character of `level`; returns the signature relics and the boss's level. */
+function beatFirstBoss(sim: SimInternal, level: number) {
+  deployZone(sim, 'corroded_noir');
+  for (;;) {
+    killAll(sim);
+    const d = must(descentOf(sim));
+    if (d.currentFloor >= d.totalFloors) break;
+    step(sim, noActions());
+    descend(sim);
+  }
+  const boss = summonBoss(sim);
+  const bossLevel = must(boss.get(Enemy)).level;
+  expect(relicsOnFloor(sim)).toEqual([]);
+  setLevel(sim, level);
+  killAll(sim, [boss]);
+  return { relics: relicsOnFloor(sim), bossLevel };
+}
+
+test('Below level 12: the kill only counts; at level 12 a full chance pays, at the level of the boss', () => {
+  const low = hub();
+  expect(beatFirstBoss(low, 7).relics).toEqual([]);
+  expect(rarityPacingOf(low).signatures).toEqual({ corroded_noir: { kills: 1, misses: 1, found: [] } });
+
+  const high = hub();
+  high.rarityPacing = {
+    ...rarityPacingOf(high),
+    signatures: { corroded_noir: { kills: 10, misses: 10, found: [] } },
+  };
+  const { relics, bossLevel } = beatFirstBoss(high, 12);
+  expect(relics).toHaveLength(1);
+  const relic = must(relics[0]);
+  expect(relic).toMatchObject({ tier: 4, level: bossLevel });
+  expect(OWN.get(must(relic.effects[0]))).toBe('corroded_noir');
+  const record = must(rarityPacingOf(high).signatures.corroded_noir);
+  expect(record).toMatchObject({ kills: 11, misses: 0 });
+  expect(record.found).toHaveLength(1);
+
+  const saved = must(parseSave(JSON.parse(JSON.stringify(toSave(high)))));
+  expect(rarityPacingOf(hub(saved)).signatures.corroded_noir).toEqual(record);
+});
+
+test('an older save without the counters loads with none', () => {
+  const sim = hub();
+  beatFirstBoss(sim, 7);
+  const save = JSON.parse(JSON.stringify(toSave(sim)));
+  delete save.rarityPacing.signatures;
+  expect(rarityPacingOf(hub(must(parseSave(save)))).signatures).toEqual({});
+});
+
+test('Only this boss: elites and bosses outside the last floor drop none and do not count', () => {
+  const sim = hub();
+  deployZone(sim, 'corroded_noir');
+  setLevel(sim, 30);
+  const { x, z } = sim.level.start;
+  for (let i = 0; i < 300; i++) {
+    const kind = i % 3 === 0 ? 'understudy' : 'enforcer';
+    killEnemy(sim, spawnEnemy(sim, kind, x + 2, z, { pack: 900 + i, elite: true, level: 30 }), false);
+  }
+  expect(relicsOnFloor(sim)).toEqual([]);
+  expect(rarityPacingOf(sim).signatures).toEqual({});
+});
