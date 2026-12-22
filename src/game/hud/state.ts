@@ -96,6 +96,8 @@ export type FloatText = FloatTextEntry;
 export interface StoryConversation {
   lines: readonly { speaker: string; line: string }[];
   choices: readonly { index: number; text: string }[];
+  /** A new number shows a talk again that the player had closed. */
+  asked?: number;
 }
 
 export type CollapseHudPhase = 'idle' | 'running' | 'hold' | 'prompt';

@@ -5,6 +5,7 @@
  * Hub keyboard shortcuts (`V/C/B/T/P`), and Dr. Maren Solis's Calibration Bench respec modal
  * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
  */
+
 import { type Command, noActions } from '../../sim/actions';
 import type { Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorOps } from '../../sim/content/registry';
@@ -46,6 +47,7 @@ import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
 import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
+import { afterTalk } from './stationTalk';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
 
@@ -125,6 +127,8 @@ export interface HubInteractionRouterDeps {
   readonly narrator?: Narrator | null;
   readonly onBark?: (speaker: string, line: string) => void;
   readonly hasActiveConversation?: () => boolean;
+  /** Shows a talk again that was closed here before its last answer. */
+  readonly resumeTalk?: (station: StationKind) => boolean;
   /** Reached story ending, empty while the story runs; opens the closing talks in every outpost. */
   readonly storyEnding?: () => string;
   readonly onPlayAudio?: (sound: 'open' | 'close' | 'tab' | 'equip' | 'deny') => void;
@@ -471,6 +475,11 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     openStationPanel(EXTENDED_ACTIVITY_TO_STATION[activity] ?? 'merchant', openedByShortcut);
   };
 
+  const openFallback = (next: PendingOperatorFallback): void => {
+    if (next.ownPanel) openStationPanel(next.station, next.fromShortcut);
+    else openActivity(next.activity, next.fromShortcut, next.station);
+  };
+
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
     // The operators of Outposts III and IV sign without their talk until the owner has read the text
@@ -478,6 +487,13 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     const gateBeat =
       station === 'gate' && isHubActive() ? nextOutpostGateBeat(sim, hubDepth, seenBeatIds) : null;
     if (gateBeat) applyBeatSimSideEffects(gateBeat.id);
+    if (isHubActive() && deps.resumeTalk && hasConversation()) {
+      // A closed talk still waits for its answer: here it comes back, elsewhere it must not cost a talk.
+      const next = afterTalk(station, openedByShortcut);
+      if (deps.resumeTalk(station)) pendingFallback = next;
+      else openFallback(next);
+      return;
+    }
     const ending = deps.storyEnding?.() ?? '';
     const isRouted =
       isHubActive() &&
@@ -486,10 +502,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       syncClearedZonesFromRun();
       // Stations that talk only because the story is over keep the panel they always had.
       const ownPanel = !isRouted;
-      const openNext = (activity: ExtendedStationActivityInput): void => {
-        if (ownPanel) openStationPanel(station, openedByShortcut);
-        else openActivity(activity, openedByShortcut, station);
-      };
+      const openNext = (activity: ExtendedStationActivityInput): void =>
+        openFallback({ station, activity, fromShortcut: openedByShortcut, ownPanel });
       const resolution = resolveOperatorInteraction(station, {
         seenBeatIds,
         clearedZones,
@@ -583,10 +597,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     if (pendingFallback === null) return;
     const next = pendingFallback;
     pendingFallback = null;
-    if (isHubActive()) {
-      if (next.ownPanel) openStationPanel(next.station, next.fromShortcut);
-      else openActivity(next.activity, next.fromShortcut, next.station);
-    }
+    if (isHubActive()) openFallback(next);
   };
 
   const applyChassisRespec = (profileId: ChassisProfileId): CalibrationRespecResult => {
