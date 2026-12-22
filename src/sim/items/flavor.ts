@@ -209,6 +209,15 @@ export const EFFECT_TEXT: Record<EffectId, string> = {
   cut_to_black: 'Cut to Black: crit kills leave a black void tile.',
   cardboard_decoy: 'Dodge leaves a cardboard decoy that draws aggro for 2 seconds.',
   static_debt: 'Static Debt: hits build charge that detonates in blue sparks.',
+  mirror_clause: 'Mirror Clause: the third hit of a combo strikes again behind you for half damage.',
+  blot_treads: 'Blot Treads: a dodge that crosses paint staggers normal enemies within 1 m of its path.',
+  feedback_loop: 'Feedback Loop: a skill that hits 4 or more enemies gets back half its remaining cooldown.',
+  dead_channel:
+    'Dead Channel: after 1 s without moving, your next skill first pulls normal enemies within 5 m by 2 m.',
+  load_bearing_line:
+    'Load-Bearing Line: a critical hit leaves a line to the target for 2 s. It staggers each normal enemy that crosses it once.',
+  blueprint_harness:
+    'Blueprint Harness: losing 30 % of your maximum health within 1 s blocks projectiles for 1.5 s. Once every 10 s.',
 };
 
 export const STAT_LABEL: Record<StatKey, string> = {

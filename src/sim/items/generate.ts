@@ -54,6 +54,8 @@ export interface GenOptions {
   allowExotic?: boolean;
   /** Force a base id (starter kit, tests). */
   base?: string;
+  /** Make exactly this tier 4 relic. */
+  relic?: RelicDef;
 }
 
 const NORMAL_CLASSES: readonly WeaponClass[] = ['halberd', 'baton', 'shotgun', 'rifle'];
@@ -315,7 +317,7 @@ export function generateItem(rng: Rng, inv: IdSource, opts: GenOptions): Item {
   let base: BaseDef;
   let relic: RelicDef | null = null;
   if (tier === 4) {
-    relic = pickRelic(rng, kind, opts);
+    relic = opts.relic ?? pickRelic(rng, kind, opts);
     base = BASE_BY_ID.get(relic.base) as BaseDef;
   } else {
     base = pickBase(rng, kind, tier, opts);

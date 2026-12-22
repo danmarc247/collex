@@ -5,6 +5,7 @@ import { campaignBossZone, isPaidEnemy } from './campaignXp';
 import type { SimInternal } from './internal';
 import { inActivePrologue } from './prologueStep';
 import { paceRarity } from './rarityProgress';
+import { addSignatureRelic } from './signatureDrop';
 
 /**
  * Settles what a killed enemy drops, before it is paid. An enemy that already paid in this run of the
@@ -18,5 +19,9 @@ export function settleKillRolls(
   enemyLevel: number,
 ): void {
   if (isPaidEnemy(sim, e)) rolls.length = 0;
-  else if (!inActivePrologue(sim)) paceRarity(sim, rolls, enemyLevel, campaignBossZone(sim, e, kind));
+  else if (!inActivePrologue(sim)) {
+    const bossZone = campaignBossZone(sim, e, kind);
+    paceRarity(sim, rolls, enemyLevel, bossZone);
+    if (bossZone) addSignatureRelic(sim, rolls, bossZone, enemyLevel);
+  }
 }
