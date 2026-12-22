@@ -17,6 +17,16 @@ export const PLACE_NAMES: Record<SceneId, string> = {
   reference: 'REFERENCE',
 };
 
+/** The Zones of Sectors I and II. */
+export const EARLY_ZONE_NAMES = Object.freeze({
+  corroded_noir: 'CORRODED NOIR',
+  subdeck_media: 'SUB-DECK MEDIA',
+  cyanotype_vault: 'CYANOTYPE VAULT',
+  sodium_lightbox: 'SODIUM LIGHTBOX',
+  ferrofluid_forge: 'FERROFLUID FORGE',
+  amber_dew: 'AMBER DEW',
+});
+
 /** Sector III gallery zones run in the foundry scene but carry their own names. */
 export const GALLERY_ZONE_NAMES = Object.freeze({
   bloom_gallery: 'BLOOM GALLERY',
