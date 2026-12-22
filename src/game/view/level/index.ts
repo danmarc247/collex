@@ -55,12 +55,12 @@ import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
 import { createUndercity } from './atmosphere/undercity';
-import { createDebriefFeed } from './debriefFeed';
 import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
 import { createFloor, type FloorPart } from './floor/floorView';
 import { createFoundryHazardView, type FoundryHazardViewPart } from './foundryHazardView';
+import { createDebriefFeed } from './hubDebriefs';
 import {
   createFoundryHubLandmarksRig,
   createHubLandmarksRig,

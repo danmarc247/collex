@@ -8,7 +8,7 @@ import { createHubShortcutRegistry } from '../../../src/game/hud/hubShortcuts';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 import { createHudSync } from '../../../src/game/hudSync';
 import type { Narrator } from '../../../src/game/modules';
-import { createDebriefFeed } from '../../../src/game/view/level/debriefFeed';
+import { createDebriefFeed } from '../../../src/game/view/level/hubDebriefs';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { createEmptyLoadouts, saveLoadoutPreset } from '../../../src/sim/economy/loadouts';
 import { createEmptyStash, depositToStash } from '../../../src/sim/economy/stash';
