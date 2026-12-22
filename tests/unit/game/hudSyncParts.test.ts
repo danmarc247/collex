@@ -62,6 +62,23 @@ describe('floating text', () => {
     expect(shown(f)).toEqual([]);
   });
 
+  test('a pile totals scrip and stims separately without moving critical hits', () => {
+    const f = createFloats(project);
+    const pickup = (what: string, amount: number) => ({ type: 'pickup', x: 4, z: 1, what, amount });
+    f.read(
+      events(pickup('scrip', 4), pickup('stim', 1), { type: 'hit', x: 4, z: 1, amount: 32, crit: true }),
+      hero,
+    );
+    f.advance(rig, { w: 640, h: 360 }, 0.1);
+    f.read(events(pickup('scrip', 3), pickup('stim', 2)), hero);
+    f.advance(rig, { w: 640, h: 360 }, 0.1);
+    expect(f.shown.map((f) => f.text)).toEqual(['+7 scrip', '+3 stim', '32']);
+    expect(f.shown[2]).toMatchObject({ style: 'crit', x: 5 });
+    expect(Math.abs((f.shown[0]?.y ?? 0) - (f.shown[1]?.y ?? 0))).toBeGreaterThanOrEqual(24);
+    f.advance(rig, vp, HUD_SYNC.floatLifetime);
+    expect(f.shown).toHaveLength(0);
+  });
+
   test('a text ends after its time', () => {
     const f = createFloats(project);
     f.read(events({ type: 'pickup', x: 0, z: 0, what: 'scrip', amount: 5 }), hero);

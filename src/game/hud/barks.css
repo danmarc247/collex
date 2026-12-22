@@ -8,3 +8,42 @@
     bottom: 132px;
   }
 }
+
+/* A narrow viewport needs the full subtitle width to keep wrapped lines below the hero. */
+@media (max-width: 780px), (max-height: 440px) {
+  .hud[data-overlay="none"] .barks[data-fight="true"] {
+    bottom: 76px;
+    max-width: calc(100vw - 24px);
+    line-height: 1.15;
+  }
+}
+
+/* Keep the same selectable buttons and pickup targets when a pile covers the fight. */
+.hud[data-overlay="none"]:has(.barks[data-fight="true"])
+  .loot-labels:has(.loot:not([hidden]) ~ .loot:not([hidden])) {
+  inset: 62px auto auto 8px;
+  width: clamp(120px, calc(50vw - 182px), 250px);
+  max-height: calc(50dvh - 42px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  display: grid;
+  gap: 3px;
+
+  .loot {
+    position: static;
+    --loot-placement: none;
+    min-width: 0;
+    width: 100%;
+    will-change: auto;
+  }
+  .loot-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .loot:is(:focus-visible, :hover) .loot-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

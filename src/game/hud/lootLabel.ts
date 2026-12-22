@@ -30,6 +30,6 @@ export function paintLootLabel(node: HTMLElement, r: LootNodeRefs, l: LootLabel)
   }
   setAttr(node, 'data-drop-id', String(l.id));
   setStyle(node, 'color', color);
-  setStyle(node, 'transform', `translate(${Math.round(l.x)}px, ${Math.round(l.y)}px)`);
+  setStyle(node, 'transform', `var(--loot-placement, translate(${Math.round(l.x)}px, ${Math.round(l.y)}px))`);
   setStyle(node, 'border-style', tier >= 4 ? 'double' : tier >= 2 ? 'solid' : 'dashed');
 }

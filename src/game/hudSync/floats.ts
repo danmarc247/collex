@@ -11,6 +11,8 @@ interface LiveFloat extends FloatText {
   wx: number;
   wz: number;
   age: number;
+  pickup?: 'scrip' | 'stim';
+  amount?: number;
 }
 
 const signed = (delta: number): string => `${delta > 0 ? '+' : ''}${Math.round(delta)}`;
@@ -22,9 +24,11 @@ export function createFloats(project: Project) {
   const shown: FloatText[] = [];
   let barks: Bark[] = [];
 
-  const add = (wx: number, wz: number, text: string, style: FloatText['style']): void => {
-    floats.push({ id: nextId++, x: 0, y: 0, text, style, wx, wz, age: 0 });
+  const add = (wx: number, wz: number, text: string, style: FloatText['style']): LiveFloat => {
+    const f: LiveFloat = { id: nextId++, x: 0, y: 0, text, style, wx, wz, age: 0 };
+    floats.push(f);
     if (floats.length > HUD_SYNC.maxFloats) floats.splice(0, floats.length - HUD_SYNC.maxFloats);
+    return f;
   };
   const bark = (speaker: string, line: string): void => {
     barks = [...barks, { id: nextId++, speaker, line }].slice(-HUD_SYNC.maxBarks);
@@ -43,7 +47,14 @@ export function createFloats(project: Project) {
           const style = e.player ? 'hurt' : e.crit ? 'crit' : 'hit';
           add(e.x, e.z, String(Math.max(1, Math.round(e.amount))), style);
         } else if (e.type === 'pickup') {
-          add(e.x, e.z, e.item ? e.item.name : `+${e.amount} ${e.what}`, 'pickup');
+          if (!e.item && (e.what === 'scrip' || e.what === 'stim')) {
+            // Vacuum pickups can arrive across several steps of one kill burst.
+            const f = floats.find((v) => v.pickup === e.what) ?? add(e.x, e.z, '', 'pickup');
+            f.pickup = e.what;
+            f.amount = (f.amount ?? 0) + e.amount;
+            f.text = `+${f.amount} ${e.what}`;
+            f.age = 0;
+          } else add(e.x, e.z, e.item ? e.item.name : `+${e.amount} ${e.what}`, 'pickup');
         } else if (e.type === 'compliance' && Math.abs(e.delta) >= 1) {
           add(hero.x, hero.z, `${signed(e.delta)} ${e.reason}`, 'compliance');
         } else if (e.type === 'friction' && Math.abs(e.delta) >= 1) {
@@ -63,9 +74,15 @@ export function createFloats(project: Project) {
         if (!f) continue;
         f.age += dt;
         if (f.age < HUD_SYNC.floatLifetime) {
-          const p = project(rig, f.wx, 1.9 + f.age * 1.2, f.wz, vp);
-          f.x = p.x;
-          f.y = p.y;
+          if (f.pickup) {
+            // Keep the two totals beside the action, away from damage numbers over targets.
+            f.x = Math.min(vp.w - 130, vp.w / 2 + 96);
+            f.y = vp.h / 2 + (f.pickup === 'stim' ? 18 : -10);
+          } else {
+            const p = project(rig, f.wx, 1.9 + f.age * 1.2, f.wz, vp);
+            f.x = p.x;
+            f.y = p.y;
+          }
           floats[kept] = f;
           const out = shown[kept];
           if (!out) {
