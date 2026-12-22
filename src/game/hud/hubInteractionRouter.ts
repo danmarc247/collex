@@ -481,14 +481,15 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
-    if (isHubActive() && deps.resumeTalk?.(station)) {
-      pendingFallback ??= afterTalk(station, openedByShortcut);
+    if (isHubActive() && deps.resumeTalk && hasConversation()) {
+      // A closed talk still waits for its answer: here it comes back, elsewhere it must not cost a talk.
+      const next = afterTalk(station, openedByShortcut);
+      if (deps.resumeTalk(station)) pendingFallback = next;
+      else openFallback(next);
       return;
     }
     const ending = deps.storyEnding?.() ?? '';
-    const talk = isHubActive()
-      ? nextStationTalk(sim, hubDepth, station, seenBeatIds, isStoryOver(ending))
-      : null;
+    const talk = isHubActive() ? nextStationTalk(sim, hubDepth, station, seenBeatIds, ending) : null;
     if (talk) {
       seenBeatIds.add(talk.id);
       applyBeatSimSideEffects(talk.id);
@@ -544,11 +545,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
         seenBeatIds.add('hub2_vending_arrival');
         greetWithKnot('vending');
         if (hasConversation()) {
-          pendingFallback = {
-            station: 'vending',
-            activity: 'stash_locker',
-            fromShortcut: openedByShortcut,
-          };
+          pendingFallback = { station: 'vending', activity: 'stash_locker', fromShortcut: openedByShortcut };
           deps.onPlayAudio?.('open');
           return;
         }

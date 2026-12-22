@@ -4,6 +4,7 @@ import { applyLook } from '../engine/look';
 import { createEngine } from '../engine/renderer';
 import type { SceneId } from '../sim/actions';
 import { ensureBuiltInSectorsRegistered } from '../sim/content/registerBuiltInSectors';
+import { hasStartRequest } from './characterSession';
 import { crashText } from './crashText';
 import { createGame, type Game } from './game';
 import { type GameHooks, stats } from './hooks';
@@ -103,24 +104,37 @@ async function boot(): Promise<void> {
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const hudRoot = document.getElementById('hud') as HTMLElement;
   loader.setProgress(24, 'INITIALIZING WEBGPU PIPELINE');
+  // Downloads run beside renderer start-up and are awaited where they are needed.
+  // The title screen needs no level: the game fetches those files after it is shown.
+  if (testMode || collapsePreview || hasStartRequest()) {
+    import('../engine/assets/loader')
+      .then((assets) => assets.preloadCoreAssets())
+      .catch((reason) => console.warn('asset preload unavailable', reason));
+  }
+  // An older save is adopted before anything is read.
+  const saved = (testMode ? Promise.resolve() : adoptLegacySave()).then(() =>
+    Promise.all([
+      loadSettings(),
+      useSaves ? loadRawSave() : Promise.resolve(undefined),
+      useSaves ? loadStory() : Promise.resolve(null),
+    ]),
+  );
+  const pendingModules = loadModules({
+    testMode,
+    seed,
+    story: saved.then(([, , story]) => story),
+    base: import.meta.env.BASE_URL,
+    warn: (name, reason) => console.warn(`module ${name} unavailable`, reason),
+  });
+  // A failed read is reported by the await below; this only stops an early unhandled rejection.
+  saved.catch(() => {});
+
   const { renderer, backend } = await createEngine(canvas, forceWebGL);
   applyLook(renderer);
   renderer.onDeviceLost = (info) => fail(new Error(`device lost: ${info.message}`));
 
   loader.setProgress(52, 'LOADING HEX LATTICE & AUDIO ENGINE');
-  if (!testMode) await adoptLegacySave();
-  const [settings, rawSave, story] = await Promise.all([
-    loadSettings(),
-    useSaves ? loadRawSave() : Promise.resolve(undefined),
-    useSaves ? loadStory() : Promise.resolve(null),
-  ]);
-  const modules = await loadModules({
-    testMode,
-    seed,
-    story,
-    base: import.meta.env.BASE_URL,
-    warn: (name, reason) => console.warn(`module ${name} unavailable`, reason),
-  });
+  const [[settings, rawSave], modules] = await Promise.all([saved, pendingModules]);
   loader.setProgress(84, 'CALIBRATING 16 REGIONAL TILESETS');
   const game = await createGame({
     canvas,

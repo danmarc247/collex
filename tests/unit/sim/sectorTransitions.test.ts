@@ -31,9 +31,7 @@ import { FINALE_ZONE, ROUTE, type RouteStop, type RouteZone, saveAt } from '../f
 import { actions, inv, invulnerable, makeSim, must, placePlayer, run, runState } from './helpers';
 
 /** Checks that fail today: the bead that will make them pass, the check, the outposts by hub depth. */
-const OPEN: readonly (readonly [bead: string, check: string, depths: readonly number[]])[] = [
-  ['Collex-1s5i.7', 'a game closed on floor 2 starts that floor again', [0, 1, 2]],
-];
+const OPEN: readonly (readonly [bead: string, check: string, depths: readonly number[]])[] = [];
 
 /** A test that is expected to fail while its bead is open. */
 function check(name: string, stop: RouteStop, body: () => void, timeout = 60_000): void {

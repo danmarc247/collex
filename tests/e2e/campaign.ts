@@ -67,6 +67,17 @@ export async function walkTo(page: Page, kind: string): Promise<void> {
   }, kind);
 }
 
+/** Turns the pages of the open talk until it asks something. */
+export async function toQuestion(page: Page): Promise<void> {
+  const question = page.getByTestId('story-choice-0');
+  const next = page.getByTestId('story-continue');
+  for (let i = 0; i < 20 && !(await question.isVisible()) && (await next.isVisible()); i++) {
+    await next.click();
+    await frame(page);
+  }
+  await expect(question).toBeVisible();
+}
+
 /** Uses a station: answers whatever its operator says, and closes the finished talk. */
 export async function use(page: Page, kind: string): Promise<void> {
   await walkTo(page, kind);

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
@@ -14,6 +12,7 @@ import {
 } from '../../../src/game/view/level/hubWeaponRack';
 import { WEAPON_CLASS_NAMES, WEAPON_CLASSES, type WeaponClass } from '../../../src/sim/items/types';
 import { createWeaponRackState, type WeaponRackState } from '../../../src/sim/items/weaponRack';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 function freezeRackState(state: WeaponRackState): WeaponRackState {
   return Object.freeze({
@@ -324,8 +323,7 @@ describe('hubWeaponRack — zero-allocation sync & clean dispose lifecycle', () 
 
 describe('hubWeaponRack — WebGPU/TSL import hygiene', () => {
   test('imports strictly from three/webgpu and three/tsl with zero bare three or WebGLRenderer references', () => {
-    const sourcePath = resolve(import.meta.dirname, '../../../src/game/view/level/hubWeaponRack.ts');
-    const source = readFileSync(sourcePath, 'utf8');
+    const source = readModuleSource('src/game/view/level/hubWeaponRack.ts');
 
     const codeWithoutComments = source
       .replace(/\/\*[\s\S]*?\*\//g, '')

@@ -4,6 +4,7 @@ import type { StationKind } from '../../sim/level';
 import { OPERATOR_TO_ACTIVITY } from '../../sim/npc/hubInteractionRouter';
 import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
 import { nextOutpostTalk } from '../../sim/npc/outpostTalks';
+import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
 
 /** What a station opens on every other visit: an operator its service, everyone else the own panel. */
@@ -26,10 +27,10 @@ export function nextStationTalk(
   hubDepth: number,
   station: StationKind,
   seen: ReadonlySet<string>,
-  storyOver: boolean,
+  ending: string,
 ): StationTalk | null {
   return (
     (station === 'gate' ? nextOutpostGateBeat(sim, hubDepth, seen) : null) ??
-    (storyOver ? null : nextOutpostTalk(sim, hubDepth, station, seen))
+    (isStoryOver(ending) ? null : nextOutpostTalk(sim, hubDepth, station, seen))
   );
 }

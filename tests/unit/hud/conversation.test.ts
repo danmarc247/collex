@@ -556,6 +556,27 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     part.dispose?.();
   });
 
+  test.each([
+    ['Escape', ({ win }) => void dispatchKey(win, 'Escape')],
+    ['the close button', ({ root }) => root.querySelector('[data-testid=story-close]')?.click()],
+    ['a click beside it to walk away', ({ doc, body }) => dispatchClick(doc, body)],
+  ] satisfies [string, (dom: ReturnType<typeof installDom> & { root: StubElement }) => void][])(
+    'a talk closed by %s before its last answer comes back when the player asks for it again',
+    (_name, close) => {
+      const dom = installDom();
+      const part = createConversation(createUi(makeIntents()), makeIntents());
+      const root = part.el as unknown as StubElement;
+      const talk = { lines: [{ speaker: 'gate', line: 'Sign?' }], choices: [{ index: 0, text: 'Yes.' }] };
+      part.update(makeState({ conversation: talk }));
+      close({ ...dom, root });
+      part.update(makeState({ conversation: talk }));
+      expect(root.hidden).toBe(true);
+      part.update(makeState({ conversation: { ...talk, asked: 1 } }));
+      expect(root.hidden).toBe(false);
+      part.dispose?.();
+    },
+  );
+
   test('runs subtle logarithmic GSAP reveal when enabled and bypasses under ?test=1 or reduced motion', () => {
     // 1. Live mode with reducedMotion = false triggers GSAP reveal once on open.
     installDom({ search: '', prefersReducedMotion: false });

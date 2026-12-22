@@ -1,5 +1,6 @@
 import type { SkillActionFlags } from '../shared/protocol';
 import type { EnemyKind, ItemSlot, SceneId, StationKind, Tier, WeaponClass } from '../shared/worldVocab';
+import type { RequestAt } from './economy/outpostServices/crafting/kit';
 
 type ChassisProfileId = 'vanguard_breacher' | 'arc_technician' | 'optic_marksman';
 
@@ -90,6 +91,11 @@ export type Command =
       itemIds?: number[];
     }
   | { type: 'outpost_restock'; hubId: 'hub_foundry' }
+  /** Outpost IV (`hub_bleach`): shop, recipes, calibration (`systems/outpostIVServices.ts`). */
+  | { type: 'outpost4_buy'; offerIndex: number }
+  | { type: 'outpost4_craft'; request: RequestAt<'bleach'> }
+  | { type: 'outpost4_calibrate'; itemId: number; pips?: number }
+  | { type: 'outpost4_restock' }
   /** Deploy into a Sector 1 zone from the gate of Outpost-04; locked zones are refused. */
   | {
       type: 'deploy_sector1_zone';

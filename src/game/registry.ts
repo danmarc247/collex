@@ -9,8 +9,8 @@ import type { GameModules, Narrator, ViewFactory } from './modules';
 export interface RegistryOptions {
   testMode: boolean;
   seed: number;
-  /** Saved story state, or null. */
-  story: string | null;
+  /** Saved story state, or null. A promise lets the module downloads start before the save is read. */
+  story: string | null | Promise<string | null>;
   /** Base URL of the site, for fetching the compiled story. */
   base: string;
   /** Reports a module that could not be loaded. */
@@ -26,11 +26,22 @@ async function optional<T>(name: string, opts: RegistryOptions, load: () => Prom
   }
 }
 
+/** Every module download starts at once; the order of `views` stays level first, actors second. */
 export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
-  const [audio] = await Promise.all([
+  const [audio, level, actors, narrator, places] = await Promise.all([
     optional<AudioEngine>('audio', opts, async () => (await import('../engine/audio')).createAudioEngine()),
+    optional('level view', opts, () => import('./view/level')),
+    optional('actors view', opts, () => import('./view/actors')),
+    optional<Narrator>('story', opts, async () => {
+      const [{ createNarrator }, response] = await Promise.all([
+        import('./story/narrator'),
+        fetch(`${opts.base}story/collex.json`),
+      ]);
+      if (!response.ok) throw new Error(`story file: ${response.status}`);
+      return createNarrator(await response.text(), opts.seed, await opts.story);
+    }),
+    optional('place files', opts, () => import('./view/level/placeFiles')),
   ]);
-  const level = await optional('level view', opts, () => import('./view/level'));
   const views: ViewFactory[] = [];
   if (level) {
     views.push(async (ctx, sim) => {
@@ -39,26 +50,15 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
       return view;
     });
   }
-  const actors = await optional('actors view', opts, () => import('./view/actors'));
   if (actors) {
     // Created once and kept: it rebuilds itself when the level changes.
     let kept: ReturnType<typeof actors.createActorsView> | null = null;
     views.push(async (ctx, sim) => {
-      if (!kept) {
-        kept = actors.createActorsView(ctx, sim);
-        await kept.ready;
-      }
+      kept ??= actors.createActorsView(ctx, sim);
       const view = kept;
+      await Promise.all([view.ready, view.prepareBoss(sim)]);
       return { update: (s, e, f) => view.update(s, e, f), dispose: () => {} };
     });
   }
-  const narrator = await optional<Narrator>('story', opts, async () => {
-    const [{ createNarrator }, response] = await Promise.all([
-      import('./story/narrator'),
-      fetch(`${opts.base}story/collex.json`),
-    ]);
-    if (!response.ok) throw new Error(`story file: ${response.status}`);
-    return createNarrator(await response.text(), opts.seed, opts.story);
-  });
-  return { views, audio, narrator };
+  return { views, audio, narrator, placeFiles: places?.placeFiles };
 }
