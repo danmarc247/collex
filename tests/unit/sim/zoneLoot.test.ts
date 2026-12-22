@@ -25,6 +25,7 @@ function average(ctx: Partial<DropContext>, rolls = 12_000) {
       enemyKind: 'enforcer',
       elite: false,
       level: 9,
+      characterLevel: 9,
       friction: 50,
       compliance: 0,
       scripPct: 0,

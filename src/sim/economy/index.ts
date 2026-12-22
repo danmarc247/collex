@@ -15,6 +15,7 @@ import {
   MAX_CALIBRATION,
   MAX_STIMS,
   makePropBrick,
+  maxEligibleTierForLevel,
   recomputeValue,
   removeItem,
   rerollAffix,
@@ -55,6 +56,8 @@ import {
   SUPERVISOR_TIER,
 } from './tuning';
 
+export { restockContext } from './restockContext';
+
 /** The value type of the VendorStock trait. */
 export interface StockShape {
   merchant: StockEntry[];
@@ -74,7 +77,10 @@ export interface EconomyCtx {
   rng: Rng;
   near: StationKind | '';
   events: SimEvent[];
+  /** Item level and prices of the shops. */
   level: number;
+  /** The character's level: the rarity ceiling. */
+  characterLevel: number;
   friction: number;
 }
 
@@ -122,8 +128,8 @@ export function restockPrice(level: number): number {
   return rounded(RESTOCK_PRICE_BASE * linear(1, GAMBLE_PRICE_GROWTH, Math.max(1, level) - 1));
 }
 
-function pickTier(rng: Rng): Tier {
-  const tiers: (1 | 2 | 3)[] = [1, 2, 3];
+function pickTier(rng: Rng, ceiling: Tier): Tier {
+  const tiers = ([1, 2, 3] as const).filter((t) => t <= ceiling);
   return rng.weighted(tiers, (t) => MERCHANT_TIER_WEIGHT[t]);
 }
 
@@ -147,21 +153,23 @@ function stockIds(stock: StockShape): IdSource {
 
 /**
  * Refills all three vendors. After a death the merchant stocks mostly armour and retention gear,
- * already calibrated to taste.
+ * already calibrated to taste. Nothing is above the rarity ceiling of the character's level, so the
+ * two gem vendors have no stock before their tier is unlocked.
  */
 export function restock(
   rng: Rng,
   stock: StockShape,
   _inv: InventoryState,
-  ctx: { level: number; deaths: number },
+  ctx: { level: number; characterLevel: number; deaths: number },
 ): void {
   const level = Math.max(1, ctx.level);
+  const ceiling = maxEligibleTierForLevel(ctx.characterLevel);
   const inv = stockIds(stock);
   const merchant: StockEntry[] = [];
   const count = rng.int(MERCHANT_COUNT[0], MERCHANT_COUNT[1]);
   const lean = ctx.deaths > 0;
   for (let i = 0; i < count; i++) {
-    const tier = pickTier(rng);
+    const tier = pickTier(rng, ceiling);
     let item: Item;
     if (i === 0) {
       item = generateItem(rng, inv, { level, tier, kind: 'weapon' });
@@ -176,11 +184,12 @@ export function restock(
     }
     merchant.push({ item, price: priceOf(item), currency: 'scrip' });
   }
-  const gaffer = pickGems(rng, inv, 'lens', level, GAFFER_COUNT, GAFFER_TIER).map(
-    (item): StockEntry => ({ item, price: priceOf(item), currency: 'scrip' }),
-  );
+  const lenses = GAFFER_TIER <= ceiling ? pickGems(rng, inv, 'lens', level, GAFFER_COUNT, GAFFER_TIER) : [];
+  const gaffer = lenses.map((item): StockEntry => ({ item, price: priceOf(item), currency: 'scrip' }));
   const redactionPrice = redactionPriceFor(level);
-  const supervisor = pickGems(rng, inv, 'cue', level, SUPERVISOR_COUNT, SUPERVISOR_TIER).map(
+  const cues =
+    SUPERVISOR_TIER <= ceiling ? pickGems(rng, inv, 'cue', level, SUPERVISOR_COUNT, SUPERVISOR_TIER) : [];
+  const supervisor = cues.map(
     (item): StockEntry => ({ item, price: redactionPrice, currency: 'redactions' }),
   );
   stock.merchant = merchant;
@@ -275,6 +284,15 @@ function sell(itemId: number, ctx: EconomyCtx): boolean {
   return true;
 }
 
+/** Tier 2 or better, but never above the ceiling; Common only while nothing else is unlocked. */
+function vendingTier(ctx: EconomyCtx, friction: number): Tier {
+  const ceiling = maxEligibleTierForLevel(ctx.characterLevel);
+  if (ceiling === 1) return 1;
+  const artifact = tierWeights({ level: ctx.characterLevel, elite: false, friction })[6];
+  const tiers = ([2, 3, 4, 5, 6] as const).filter((t) => t <= ceiling);
+  return ctx.rng.weighted(tiers, (t) => (t === 6 ? artifact : GAMBLE_TIER_WEIGHT[t]));
+}
+
 function gamble(ctx: EconomyCtx): boolean {
   const { inv, rng } = ctx;
   if (ctx.near !== 'vending') return deny(ctx, 'vending');
@@ -285,9 +303,7 @@ function gamble(ctx: EconomyCtx): boolean {
     item = makePropBrick(rng, inv, ctx.level);
   } else {
     const friction = Math.max(0, Math.min(100, ctx.friction));
-    const w = tierWeights({ level: ctx.level, elite: false, friction });
-    const tiers: Tier[] = [2, 3, 4, 5, 6];
-    const tier = rng.weighted(tiers, (t) => (t === 6 ? w[6] : GAMBLE_TIER_WEIGHT[t as 2 | 3 | 4 | 5]));
+    const tier = vendingTier(ctx, friction);
     item = generateItem(rng, inv, { level: ctx.level, tier, friction, allowExotic: true });
   }
   addItem(inv, item);

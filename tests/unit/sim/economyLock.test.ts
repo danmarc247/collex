@@ -42,6 +42,7 @@ function makeCtx(
     near,
     events: [] as SimEvent[],
     level: 3,
+    characterLevel: 3,
     friction: 0,
   };
 }
