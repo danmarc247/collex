@@ -22,11 +22,11 @@ flowchart TD
   FO -->|travel to hub| H
   S1 -->|travel to hub| H
   SN -->|travel to hub| H
-  TE -->|death| D[Dead screen]
+  TE -->|death: from Unit Level 20 on, 10 percent Scrip lost| D[Dead screen]
   FO -->|death| D
   S1 -->|death| D
   SN -->|death| D
-  D -->|respawn: 20 percent Scrip lost| H
+  D -->|respawn| H
 ```
 
 | From | Command | Needs | To |
@@ -242,7 +242,7 @@ The run SHALL count kills (every enemy death), deaths (when the player dies), se
 - **THEN** it shows the death count 2
 
 ### Requirement: Death
-When the player's health reaches zero the flow SHALL become dead, a playerDeath event SHALL be emitted, the player state SHALL be dead, the streak SHALL reset, a running stim SHALL stop and enemies SHALL return to idle. Only a respawn command SHALL be processed afterwards. What the death costs (Scrip, XP, the floor checkpoint of the Zone) SHALL be booked once, at that moment, and saved; the respawn only moves the player, and loading a save never books a death again.
+When the player's health reaches zero the flow SHALL become dead, a playerDeath event SHALL be emitted, the player state SHALL be dead, the streak SHALL reset, a running stim SHALL stop and enemies SHALL return to idle. Only a respawn command SHALL be processed afterwards. What the death costs (Scrip, the floor checkpoint of the Zone) SHALL be booked once, at that moment, and saved; the respawn only moves the player, and loading a save never books a death again.
 
 #### Scenario: Death event
 - **WHEN** a hit takes the player's health from 8 to 0
@@ -265,28 +265,30 @@ When the player's health reaches zero the flow SHALL become dead, a playerDeath 
 - **THEN** the dead screen shows the kills, depth reached, best depth and streak
 
 ### Requirement: Respawn
-A respawn command in the dead flow SHALL return the player to the hub with full health and energy, zero Static Debt and no streak. The death before it SHALL cost one fifth of the Scrip, rounded down, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
+A respawn command in the dead flow SHALL return the player to the hub with full health and energy, zero Static Debt and no streak. The death before it SHALL cost no Scrip below Unit Level 20 and one tenth of it, rounded down, from Unit Level 20 on. It SHALL cost no XP at any level, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
 
 #### Scenario: Reference values
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
-| Scrip before | Lost | Scrip after |
-|---|---|---|
-| 0 | 0 | 0 |
-| 4 | 0 | 4 |
-| 7 | 1 | 6 |
-| 40 | 8 | 32 |
-| 100 | 20 | 80 |
-| 1234 | 246 | 988 |
+| Unit Level | Scrip before | Lost | Scrip after |
+|---|---|---|---|
+| 1 | 100 | 0 | 100 |
+| 19 | 100 | 0 | 100 |
+| 20 | 0 | 0 | 0 |
+| 20 | 9 | 0 | 9 |
+| 20 | 40 | 4 | 36 |
+| 20 | 100 | 10 | 90 |
+| 20 | 1234 | 123 | 1111 |
+| 30 | 100 | 10 | 90 |
 
 #### Scenario: Die and respawn
 - **WHEN** the player's health reaches zero and respawn is commanded
 - **THEN** the scene is hub, health is full and the death count rose by one
 
 #### Scenario: Scrip penalty
-- **WHEN** the player respawns holding 100 Scrip
-- **THEN** Scrip is 80
+- **WHEN** the player dies holding 100 Scrip at Unit Level 19, 20 and 30
+- **THEN** Scrip is 100, 90 and 90, and the XP is unchanged
 
 #### Scenario: Items are kept
 - **WHEN** the player respawns with 12 bag items and 6 equipped items

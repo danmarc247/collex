@@ -1,5 +1,5 @@
 /**
- * What a death costs: Scrip, XP and the floor checkpoint of the Zone. Booked once, when the player dies,
+ * What a death costs: Scrip and the floor checkpoint of the Zone. Booked once, when the player dies,
  * so that a save made on the death screen already holds it. The way back to the outpost only moves the player.
  */
 import { Run } from '../traits';
@@ -17,30 +17,14 @@ import { inventory, run, type SimInternal } from './internal';
 import { registerDeathBooking } from './playerDeath';
 import { resetFloorCheckpointOnDeath } from './sectorProgress';
 
-/**
- * Level-gated death penalty curve:
- * - Unit Levels 1–19: 0% Scrip loss, 0% XP loss.
- * - Unit Levels 20–29: 10% Scrip loss (rounded down), 0% XP loss.
- * - Unit Level 30+: 10% Scrip loss + 5% current-level XP loss (clamped >= 0, never de-levels).
- */
-export function computeDeathPenalty(
-  unitLevel: number,
-  currentScrip: number,
-  currentXp: number,
-): { scripLost: number; xpLost: number } {
-  const safeLevel = Number.isFinite(unitLevel) ? Math.floor(unitLevel) : 1;
-  const safeScrip = Number.isFinite(currentScrip) ? Math.max(0, Math.floor(currentScrip)) : 0;
-  const safeXp = Number.isFinite(currentXp) ? Math.max(0, Math.floor(currentXp)) : 0;
+/** A death costs no Scrip below this Unit Level. */
+const PENALTY_FROM_LEVEL = 20;
 
-  if (safeLevel < 20) {
-    return { scripLost: 0, xpLost: 0 };
-  }
-  const scripLost = Math.min(safeScrip, Math.floor(safeScrip / 10));
-  if (safeLevel < 30) {
-    return { scripLost, xpLost: 0 };
-  }
-  const xpLost = Math.min(safeXp, Math.floor(safeXp / 20));
-  return { scripLost, xpLost };
+/** Scrip a death costs: nothing for new players, then one tenth, rounded down. XP is never lost. */
+export function computeDeathPenalty(unitLevel: number, currentScrip: number): { scripLost: number } {
+  const level = Number.isFinite(unitLevel) ? Math.floor(unitLevel) : 1;
+  const scrip = Number.isFinite(currentScrip) ? Math.max(0, Math.floor(currentScrip)) : 0;
+  return { scripLost: level < PENALTY_FROM_LEVEL ? 0 : Math.floor(scrip / 10) };
 }
 
 /** Worlds whose current death is booked. */
@@ -68,9 +52,8 @@ function bookDeath(sim: SimInternal): void {
   }
   const r = run(sim.world);
   const inv = inventory(sim.world);
-  const penalty = computeDeathPenalty(r.level, inv.currencies.scrip, r.xp);
+  const penalty = computeDeathPenalty(r.level, inv.currencies.scrip);
   inv.currencies.scrip = Math.max(0, inv.currencies.scrip - penalty.scripLost);
-  r.xp = Math.max(0, r.xp - penalty.xpLost);
   r.deaths++;
   sim.world.set(Run, r);
 }
