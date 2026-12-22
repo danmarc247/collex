@@ -9,7 +9,7 @@ import { hasStartRequest } from './characterSession';
 import { createGame, type Game } from './game';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
 import { loadModules } from './registry';
-import { adoptLegacySave, loadRawSave, loadSettings, loadStory } from './storage';
+import { adoptLegacySave, disableSaveCopies, loadRawSave, loadSettings, loadStory } from './storage';
 
 /**
  * Entry point: reads the URL, starts the renderer, loads the pluggable modules and hands
@@ -49,6 +49,7 @@ async function boot(): Promise<void> {
       .then((assets) => assets.preloadCoreAssets())
       .catch((reason) => console.warn('asset preload unavailable', reason));
   }
+  if (testMode) disableSaveCopies();
   // An older save is adopted before anything is read.
   const saved = (testMode ? Promise.resolve() : adoptLegacySave()).then(() =>
     Promise.all([
