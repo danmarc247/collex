@@ -75,8 +75,6 @@
   "src/sim/systems/laserPrism.ts": 632,
   "src/sim/systems/passiveMatrix.ts": 1145,
   "src/sim/systems/player.ts": 667,
-  "src/sim/systems/sector2Progress.ts": 1270,
-  "src/sim/systems/sector3Progress.ts": 1371,
   "src/sim/systems/sectorClearance.ts": 579,
   "src/sim/systems/sectorFloorDescent.ts": 719,
   "src/sim/systems/sectorProgress.ts": 833,

@@ -244,6 +244,24 @@ describe('Sector 2 Foundry Zone TSL Shaders, Hazard View & HUD Gauges (?forceWeb
     }, 60_000);
   }
 
+  test.each([
+    ['amber_dew', true],
+    ['bloom_gallery', false],
+    ['white_void', false],
+    ['splintered_web', false],
+  ] as const)(
+    'the hazards of Sector II belong to %s: %s',
+    async (tilesetId, drawn) => {
+      const sim = fakeFoundrySim('amber_dew', 7);
+      sim.level.tilesetId = tilesetId;
+      const view = createLevelView(ctx, sim);
+      await view.ready;
+      expect(ctx.scene.getObjectByName('foundry_hazards_view') !== undefined).toBe(drawn);
+      view.dispose();
+    },
+    60_000,
+  );
+
   test('HUD bars & statusChips display live Sector 2 thermal meter, heat-shield gauge, and surge drag chips', () => {
     const host = document.createElement('div');
     document.body.append(host);

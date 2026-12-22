@@ -28,6 +28,7 @@ import {
 import type { StationKind } from '../level';
 import type { Rng } from '../rng';
 import type { StockEntry } from '../traits';
+import { replaceDoubledBases } from './distinctBases';
 import {
   BUY_MARKUP,
   CALIBRATE_BASE,
@@ -165,7 +166,7 @@ export function restock(
   const level = Math.max(1, ctx.level);
   const ceiling = maxEligibleTierForLevel(ctx.characterLevel);
   const inv = stockIds(stock);
-  const merchant: StockEntry[] = [];
+  const wares: Item[] = [];
   const count = rng.int(MERCHANT_COUNT[0], MERCHANT_COUNT[1]);
   const lean = ctx.deaths > 0;
   for (let i = 0; i < count; i++) {
@@ -182,8 +183,11 @@ export function restock(
         recomputeValue(item);
       }
     }
-    merchant.push({ item, price: priceOf(item), currency: 'scrip' });
+    wares.push(item);
   }
+  const merchant = replaceDoubledBases(wares).map(
+    (item): StockEntry => ({ item, price: priceOf(item), currency: 'scrip' }),
+  );
   const lenses = GAFFER_TIER <= ceiling ? pickGems(rng, inv, 'lens', level, GAFFER_COUNT, GAFFER_TIER) : [];
   const gaffer = lenses.map((item): StockEntry => ({ item, price: priceOf(item), currency: 'scrip' }));
   const redactionPrice = redactionPriceFor(level);
