@@ -81,6 +81,7 @@ import { ACT2_AFFIX_RIM_COLORS } from './enemyView';
 import { FigureBatches, type FigurePart } from './figureBatches';
 import { attachHeroMesh, type HeroVisual, syncHeroAilmentGlow, syncHeroChassisProfile } from './heroMesh';
 import { disposeSharedHubNpcCache } from './hubNpcView';
+import { EnemyKits, type KitBody } from './kits';
 import { Labels } from './labels';
 import { BOSS_CROWN, createOrnamentLibrary, ELITE_FILIGREE } from './ornaments';
 import {
@@ -124,6 +125,8 @@ export interface ActorsView extends View {
   ready: Promise<void>;
   /** Loads and parks the boss of the level's Zone, so it neither pops in nor compiles in the fight. */
   prepareBoss(s: Sim): Promise<void>;
+  /** Loads what only this level shows. Await it before the level's first update. */
+  prepare(sim: Sim): Promise<void>;
   /** Screen-space labels for the HUD, recomputed in update(): floating numbers and loot labels. */
   floats(): FloatTextEntry[];
   loot(): LootLabelEntry[];
@@ -157,6 +160,8 @@ interface Actor {
   ornament: THREE.Object3D | null;
   heroVisual?: HeroVisual | null;
   sciFiChassis?: SciFiChassis | null;
+  /** The same object as `sciFiChassis` when this is a named enemy. */
+  kit: KitBody | null;
   bossSpec?: BossModelSpec | null;
   bossVisual?: BossVisual | null;
   flashT0: number;
@@ -398,6 +403,12 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     material: ornaments.material,
     capacity: FIGURE_CAP,
   });
+  const kits = new EnemyKits(batches, FIGURE_CAP, (clips) => {
+    const runner = merged.get(ENEMY_MESH.runner);
+    for (const c of clips) runner?.clips.set(c.name, c);
+    for (const rig of pool.waiting(ENEMY_MESH.runner)) rig.bindClips(clips.map((c) => c.name));
+  });
+  drones.kits = kits;
   const nodePart = { key: '', node: group as THREE.Object3D, local: null, color: null };
   const cam = new CameraBasis();
   const merged = new Map<CharacterId, MergedCharacter>();
@@ -583,6 +594,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     if (a.sciFiChassis) {
       a.sciFiChassis.dispose();
       a.sciFiChassis = null;
+      a.kit = null;
     }
     a.rig.mesh.visible = true;
     a.deathTilt = 0;
@@ -604,7 +616,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     const s = figureScale(meshId, sizeMul);
     rig.root.scale.setScalar(s);
     const seed = hash01(ent);
-    const sciFiChassis = type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast') : null;
+    const kitId = kind ? kits.kitOf(sim, ent, kind) : null;
+    const kit = kitId ? kits.attach(rig, kitId, seed) : null;
+    const sciFiChassis = kit ?? (type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast') : null);
     return {
       ent,
       type,
@@ -619,10 +633,11 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       weapon: null,
       ornament: null,
       sciFiChassis,
+      kit,
       flashT0: -1e9,
       flinchT0: -1e9,
       mem: {
-        asleepClip: kind && kind !== 'drone' ? asleepClipFor(kind as SkinnedEnemy, seed) : 'Idle',
+        asleepClip: kind && kind !== 'drone' ? asleepClipFor(kind as SkinnedEnemy, seed, kit?.style) : 'Idle',
         wasAsleep: false,
         wakeT0: -1,
       },
@@ -877,7 +892,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.rig.mesh.userData.elite = elite ? 1 : 0;
       a.rig.mesh.userData.dissolve = cloaks.hidden(enemies[k] as Entity);
       if (!a.bossVisual) {
-        setWeapon(a, ENEMY_WEAPON_KEY[sk], sk === 'understudy' ? 1.7 : 1);
+        setWeapon(a, a.kit ? '' : ENEMY_WEAPON_KEY[sk], sk === 'understudy' ? 1.7 : 1);
       }
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
       const state = (en.state[id] ?? 'idle') as EnemyAnim;
@@ -892,6 +907,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       enemyAnimParams.seed = a.seed;
       enemyAnimParams.figureHeight = a.height;
       enemyAnimParams.time = frame.time;
+      enemyAnimParams.style = a.kit?.style ?? null;
       const speedMul = animateEnemy(a.rig, enemyAnimParams, a.mem);
       a.rig.speedNow = speedMul;
     }
@@ -923,7 +939,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.rig.root.position.set(a.x, 0, a.z);
       a.rig.root.rotation.y = fac.angle[id] ?? a.rig.root.rotation.y;
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
-      animateDeath(a.rig, elapsed, a.seed);
+      animateDeath(a.rig, elapsed, a.seed, a.kit?.style);
       a.rig.speedNow = 1;
       if (a.deathFinished) {
         a.rig.mesh.userData.dissolve = 1;
@@ -999,6 +1015,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     seed: 0,
     figureHeight: PLAYER_HEIGHT,
     time: 0,
+    style: null as KitBody['style'],
   };
 
   function runMixers(frame: FrameInfo): void {
@@ -1053,10 +1070,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   }
 
   /** Writes the instanced parts of every figure in view, nearest first. */
-  function drawFigures(): void {
-    batches.begin();
+  function drawFigures(time: number): void {
     for (const a of sorted) {
       if (a.type === 'player' || !a.onScreen || !a.rig.root.visible || isCloaked(a)) continue;
+      a.kit?.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live');
       a.rig.root.updateMatrixWorld(true);
       if (a.sciFiChassis) for (const part of a.sciFiChassis.parts) batches.push(part);
       if (a.weapon) pushNode(a.weapon);
@@ -1357,6 +1374,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     group,
     ready,
     prepareBoss,
+    async prepare(s: Sim) {
+      await ready;
+      if (!disposed) await kits.prepare(resolveTileset(s.level).id);
+    },
     feedbackOptions,
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo): void {
       if (disposed) return;
@@ -1395,11 +1416,12 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.syncLiveBossState(s, frame.time);
       fx.setWorldTextEnabled(ctx.combatText ?? true);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
+      batches.begin();
+      drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
       if (loaded) {
         fx.forEachActiveDeath(applyDeathToActor);
-        drawFigures();
+        drawFigures(frame.time);
       }
-      drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
       syncProvingDummies(s);
       labels.onEvents(events, frame.time, lookup.player);
       const el = ctx.renderer.domElement;
@@ -1481,6 +1503,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       afterimages?.dispose();
       weapons.dispose();
       ornaments.dispose();
+      kits.dispose();
       batches.dispose();
       disposeChassis();
       for (const mc of merged.values()) {

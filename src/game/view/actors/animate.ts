@@ -11,6 +11,7 @@ import {
   DEATH_CLIPS,
   DODGE_CLIP,
   ENEMY_ANIM,
+  type EnemyAnimStyle,
   HIT_CLIPS,
   LOCOMOTION,
   LOW_POSES,
@@ -19,15 +20,16 @@ import {
   type SkinnedEnemy,
 } from './anim-table';
 import type { CharacterRig } from './character';
-import { BLEND, DEATH_SPEED, HERO_LOCO, IMPACT_AT, IMPACT_DEFAULT, LOCO, PLAYER_HEIGHT } from './tuning';
-
-/** Locomotion speeds of a figure: clip ground speeds and the time-scale range. */
-export interface LocoTable {
-  walkRunSplit: number;
-  clipSpeed: Readonly<Record<string, number>>;
-  minScale: number;
-  maxScale: number;
-}
+import {
+  BLEND,
+  DEATH_SPEED,
+  HERO_LOCO,
+  IMPACT_AT,
+  IMPACT_DEFAULT,
+  LOCO,
+  type LocoTable,
+  PLAYER_HEIGHT,
+} from './tuning';
 
 const TAU = Math.PI * 2;
 
@@ -170,6 +172,8 @@ export interface EnemyAnimInput {
   seed: number;
   figureHeight: number;
   time: number;
+  /** Own clips instead of those of the kind. */
+  style?: EnemyAnimStyle | null;
 }
 
 /** Per-actor memory the enemy machine needs between frames. */
@@ -180,14 +184,14 @@ export interface EnemyAnimMemory {
   wakeT0: number;
 }
 
-export function asleepClipFor(kind: SkinnedEnemy, seed: number): string {
-  const list = ENEMY_ANIM[kind].asleep;
+export function asleepClipFor(kind: SkinnedEnemy, seed: number, style?: EnemyAnimStyle | null): string {
+  const list = (style?.set ?? ENEMY_ANIM[kind]).asleep;
   return list[Math.floor(seed * list.length) % list.length] ?? 'Idle';
 }
 
 /** Returns the mixer speed to use this frame (0 holds the pose). */
 export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAnimMemory): number {
-  const set = ENEMY_ANIM[s.kind];
+  const set = s.style?.set ?? ENEMY_ANIM[s.kind];
   const st = ENEMY_STATS[s.kind];
   if (!s.awake && s.state === 'idle') {
     rig.play(mem.asleepClip, BLEND.base);
@@ -212,7 +216,7 @@ export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAni
   switch (s.state) {
     case 'chase':
       if (s.speed < LOCO.still) rig.play(set.idle, BLEND.base);
-      else locomotion(rig, s.speed, s.figureHeight, 'forward', set.walk, set.run);
+      else locomotion(rig, s.speed, s.figureHeight, 'forward', set.walk, set.run, s.style?.loco);
       return 1;
     case 'windup': {
       // Held anticipation: the start of the attack clip, eased so the pose lingers before the blow.
@@ -244,7 +248,7 @@ export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAni
     case 'frozen':
       return 0;
     case 'dead':
-      animateDeath(rig, s.steps, s.seed);
+      animateDeath(rig, s.steps, s.seed, s.style);
       return 1;
     default:
       rig.play(set.idle, BLEND.base);
@@ -253,8 +257,13 @@ export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAni
 }
 
 /** Death clip from the death step, then held on its last frame. */
-export function animateDeath(rig: CharacterRig, stepsSinceDeath: number, seed: number): void {
-  const clip = DEATH_CLIPS[seed < 0.5 ? 0 : 1];
+export function animateDeath(
+  rig: CharacterRig,
+  stepsSinceDeath: number,
+  seed: number,
+  style?: EnemyAnimStyle | null,
+): void {
+  const clip = style?.death ?? DEATH_CLIPS[seed < 0.5 ? 0 : 1];
   rig.play(clip, BLEND.death, 1, true);
   rig.setTime((stepsSinceDeath / 60) * DEATH_SPEED);
 }

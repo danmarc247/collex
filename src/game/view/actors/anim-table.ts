@@ -5,6 +5,7 @@
  */
 import type { WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
+import type { LocoTable } from './tuning';
 
 export type ClipName = string;
 
@@ -108,6 +109,29 @@ export const ENEMY_ANIM: Record<SkinnedEnemy, EnemyAnimSet> = {
     stagger: 'Block_Hit',
     wake: 'Taunt',
   },
+};
+
+/** Clips, death and clip speeds of a figure that does not move like the others of its kind. */
+export interface EnemyAnimStyle {
+  readonly set: EnemyAnimSet;
+  readonly death: ClipName;
+  readonly loco: LocoTable;
+}
+
+/** Four-legged enemies: the clips of anim_hound.glb on the runner's skeleton. */
+export const HOUND_STYLE: EnemyAnimStyle = {
+  set: {
+    asleep: ['Hound_Asleep'],
+    idle: 'Hound_Idle',
+    walk: 'Hound_Walk',
+    run: 'Hound_Run',
+    attack: ['Hound_Pounce'],
+    stagger: 'Hound_Hit',
+    wake: 'Hound_Wake',
+  },
+  death: 'Hound_Death',
+  // Stride over ground time (forge-hound-clips.mjs) for a 1.7 m figure. A hound's legs may whirl.
+  loco: { walkRunSplit: 1, clipSpeed: { Hound_Walk: 0.42, Hound_Run: 2.3 }, minScale: 0.55, maxScale: 3.2 },
 };
 
 /** Every clip an enemy kind can play. */

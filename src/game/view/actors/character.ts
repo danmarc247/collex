@@ -218,6 +218,11 @@ export class RigPool {
     }
   }
 
+  /** Every rig of a character that waits in the pool. */
+  waiting(id: string): readonly CharacterRig[] {
+    return this.free.get(id) ?? [];
+  }
+
   release(id: string, rig: CharacterRig): void {
     rig.reset();
     rig.root.removeFromParent();
