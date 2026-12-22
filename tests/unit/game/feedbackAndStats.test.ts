@@ -48,6 +48,7 @@ describe('feedbackFor priorities', () => {
     ] as unknown as SimEvent[];
     expect(feedbackFor(events, false)).toEqual({
       hitStop: 0,
+      pulse: 0,
       shake: 0,
       flash: { amount: 0, color: 0xffffff },
     });

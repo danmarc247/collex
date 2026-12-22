@@ -37,6 +37,8 @@ export const SettingsSchema = z.object({
   ambience: z.number().min(0).max(1).default(DEFAULT_SETTINGS.ambience),
   music: z.number().min(0).max(1).default(DEFAULT_SETTINGS.music),
   muted: z.boolean().default(DEFAULT_SETTINGS.muted),
+  shakeScale: z.number().default(DEFAULT_SETTINGS.shakeScale),
+  flashScale: z.number().default(DEFAULT_SETTINGS.flashScale),
   reducedMotion: z.boolean().default(DEFAULT_SETTINGS.reducedMotion),
   /** Missing in settings from before this option: then the OS preference decides, as on a first start. */
   reduceFlashing: z.boolean().optional(),
@@ -84,6 +86,8 @@ function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings
     music: data.music,
     muted: data.muted,
     reducedMotion: data.reducedMotion,
+    shakeScale: clamp(data.shakeScale, 0, 1),
+    flashScale: clamp(data.flashScale, 0, 1),
     reduceFlashing: data.reduceFlashing ?? osPrefersReducedMotion(),
     subtitles: data.subtitles,
     combatText: data.combatText,

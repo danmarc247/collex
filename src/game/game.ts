@@ -237,7 +237,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     command,
     openNearStation: () => hubAccess.openNearStation(),
   });
-  const feedback = createScreenFeedback({ rig, reducedMotion: () => settings.current.reducedMotion });
+  const feedback = createScreenFeedback({
+    rig,
+    testMode,
+    scales: () => settings.current,
+    reducedMotion: () => settings.current.reducedMotion,
+  });
   const screenFlash = feedback.flash;
   let disposed = false;
   const autoplay = createAutoplay({

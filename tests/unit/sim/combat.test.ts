@@ -401,12 +401,12 @@ describe('Enemy armour and feedback table parity', () => {
       [{ type: 'death', entity: 2, kind: 'understudy', x: 0, z: 0, elite: true }],
       false,
     );
-    expect(boss).toEqual({ hitStop: 4, shake: 0.85, flash: { amount: 0.3, color: 0xffffff } });
+    expect(boss).toEqual({ pulse: 0, hitStop: 4, shake: 0.85, flash: { amount: 0.3, color: 0xffffff } });
 
     const staticHit = feedbackFor([{ type: 'static', x: 0, z: 0, radius: 4 }], false);
-    expect(staticHit).toEqual({ hitStop: 2, shake: 0.4, flash: { amount: 0.18, color: 0x3d8bff } });
+    expect(staticHit).toEqual({ pulse: 0, hitStop: 2, shake: 0.4, flash: { amount: 0.18, color: 0x3d8bff } });
 
     const calm = feedbackFor([{ type: 'static', x: 0, z: 0, radius: 4 }], true);
-    expect(calm).toEqual({ hitStop: 2, shake: 0, flash: { amount: 0, color: 0x3d8bff } });
+    expect(calm).toEqual({ pulse: 0, hitStop: 0, shake: 0, flash: { amount: 0.15, color: 0x3d8bff } });
   });
 });

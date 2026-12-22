@@ -14,20 +14,30 @@ export interface ScreenFeedback {
 export function createScreenFeedback(deps: {
   rig: Pick<CameraRig, 'addShake'>;
   reducedMotion(): boolean;
+  testMode?: boolean;
+  scales?(): { shakeScale: number; flashScale: number };
 }): ScreenFeedback {
   const { rig } = deps;
   const flash = createFlashLimiter();
   let hitStop = 0;
 
+  const shake = (amount: number) => {
+    const strength = amount * (deps.scales?.().shakeScale ?? 1);
+    if (strength > 0) rig.addShake(strength);
+  };
+  const showFlash = (amount: number, color: number) => {
+    const strength = amount * (deps.scales?.().flashScale ?? 1);
+    if (strength > 0) flash.flash(strength, color);
+  };
   const onHit = (e: Extract<SimEvent, { type: 'hit' }>, calm: boolean): void => {
     if (e.player) {
-      if (!calm) rig.addShake(GAME.shake.hurt);
-      flash.flash(0.22, 0xd1123f);
+      if (!calm) shake(GAME.shake.hurt);
+      showFlash(0.22, 0xd1123f);
       flash.addPulse(0.6);
       if (!calm) hitStop = Math.max(hitStop, GAME.hitStop.hurt);
       return;
     }
-    if (!calm) rig.addShake(e.crit ? GAME.shake.crit : GAME.shake.hit);
+    if (!calm) shake(e.crit ? GAME.shake.crit : GAME.shake.hit);
     if (e.crit) flash.addPulse(0.35);
     if (!calm && (e.killed || e.crit)) {
       hitStop = Math.max(hitStop, e.crit ? GAME.hitStop.crit : GAME.hitStop.kill);
@@ -37,16 +47,16 @@ export function createScreenFeedback(deps: {
   return {
     flash,
     handle(events) {
-      const calm = deps.reducedMotion();
+      const calm = deps.testMode || deps.reducedMotion();
       for (const e of events) {
         if (e.type === 'hit') onHit(e, calm);
         else if (e.type === 'explosion') {
-          if (!calm) rig.addShake(GAME.shake.explosion);
-          flash.flash(0.18, 0xffb347);
+          if (!calm) shake(GAME.shake.explosion);
+          showFlash(0.18, 0xffb347);
         } else if (e.type === 'stim') {
-          flash.flash(0.2, 0x22e89a);
+          showFlash(0.2, 0x22e89a);
           flash.addPulse(0.35);
-        } else if (e.type === 'death' && !calm) rig.addShake(GAME.shake.death);
+        } else if (e.type === 'death' && !calm) shake(GAME.shake.death);
       }
     },
     holds(dt) {

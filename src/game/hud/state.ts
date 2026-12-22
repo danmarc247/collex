@@ -59,6 +59,8 @@ export interface Settings {
   /** Master mute toggle: silences output while preserving slider levels. */
   muted: boolean;
   reducedMotion: boolean;
+  shakeScale: number;
+  flashScale: number;
   /** Photosensitive safety: lights dim slowly, no screen flash, no glitch transition. */
   reduceFlashing: boolean;
   subtitles: boolean;
@@ -265,6 +267,8 @@ export const DEFAULT_SETTINGS: Settings = {
   music: 0.7,
   muted: false,
   reducedMotion: false,
+  shakeScale: 1,
+  flashScale: 1,
   reduceFlashing: false,
   subtitles: true,
   combatText: true,

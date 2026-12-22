@@ -115,3 +115,25 @@ test('the composition root delegates hit-stop and shake tuning', () => {
   const game = readFileSync('src/game/game.ts', 'utf8');
   expect(game).not.toMatch(/GAME\.(hitStop|shake)\b|rig\.addShake\(\s*[.\d]/);
 });
+
+test('saved scales adjust live impulses without scaling pulse or freeze', () => {
+  const addShake = vi.fn();
+  const feedback = createScreenFeedback({
+    rig: { addShake },
+    reducedMotion: () => false,
+    scales: () => ({ shakeScale: 0.5, flashScale: 0 }),
+  });
+  feedback.handle([hit({ player: true })]);
+  expect(addShake).toHaveBeenCalledWith(0.14);
+  expect(feedback.flash.level).toBe(0);
+  expect(feedback.flash.starts).toBe(0);
+  expect(feedback.flash.pulse).toBe(0.6);
+  expect(feedback.holds(1 / 60)).toBe(true);
+});
+test('a boss death still uses only the approved death impulse in normal play', () => {
+  const { feedback, addShake } = setup();
+  feedback.handle([{ type: 'death', entity: 17, kind: 'understudy', x: 1, z: 2, elite: true }]);
+  expect(addShake.mock.calls).toEqual([[0.14]]);
+  expect(feedback.flash.starts).toBe(0);
+  expect(feedback.holds(1 / 60)).toBe(false);
+});
