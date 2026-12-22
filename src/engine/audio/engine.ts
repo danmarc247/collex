@@ -3,6 +3,7 @@ import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
 import { calmFlickerLevel, flickerLevel, flickerStruck } from '../flicker';
 import type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
+import { createDialogueVoice } from './dialogueVoice';
 import type { FilterDef, GrainDef, LayerDef, Lfo, NoiseColor, Recipe, ZoneCharacter } from './layers';
 import {
   blendCharacter,
@@ -30,7 +31,7 @@ import {
 } from './sounds';
 import { attenuation, clamp01, mulberry32, panFor, range } from './spatial';
 import type { BuildSamples } from './synth';
-import { fillNoise, impulseResponse } from './synth';
+import { fillNoise, impulseResponse, softClipCurve } from './synth';
 import { createUiCues } from './uiCues';
 
 /** The master limiter, supplied by the caller (Tone.js in the game, a native node in tests). */
@@ -381,7 +382,7 @@ export class AudioEngineCore implements AudioEngine {
         }
         if (Math.abs(v.current - v.applied) > 1e-4 || dt > 10) {
           v.applied = v.current;
-          v.out.gain.setTargetAtTime(v.current * recipeLevel(def.recipe), now, dt > 10 ? 0.001 : 0.05);
+          v.out.gain.setTargetAtTime(v.current * def.recipe.level, now, dt > 10 ? 0.001 : 0.05);
         }
         if (v.panner && def.bearing !== undefined) {
           v.panner.pan.setTargetAtTime(
@@ -440,8 +441,20 @@ export class AudioEngineCore implements AudioEngine {
     }
   }
 
+  private speech?: ReturnType<typeof createDialogueVoice>;
+  dialogueVoice(name: string | null, glyph?: string): void {
+    if (!name) {
+      this.speech?.(null);
+      return;
+    }
+    if (this.disposed || !this._unlocked || this.paused || !this.volumes.effects || !this.volumes.master)
+      return;
+    this.speech ??= createDialogueVoice(this.fxBus);
+    this.speech(name, glyph);
+  }
+
   private readonly uiCue = createUiCues();
-  ui(name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void {
+  ui(name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab' | 'lowHealth'): void {
     if (this.disposed || !this._unlocked || this.paused) return;
     try {
       const cue = this.uiCue(name, this.context.currentTime, this.frameCount);
@@ -496,6 +509,7 @@ export class AudioEngineCore implements AudioEngine {
   setPaused(paused: boolean): void {
     if (this.disposed) return;
     this.paused = paused;
+    if (paused) this.speech?.(null);
     const ctx = this.context;
     if (!isRealtime(ctx)) return;
     if (paused) void ctx.suspend().catch(() => this.errors++);
@@ -530,6 +544,7 @@ export class AudioEngineCore implements AudioEngine {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.speech?.(null);
     this._unlocked = false;
     this.lastTensionBand = null;
     this.lastBossPhase = 1;
@@ -1023,10 +1038,6 @@ export class AudioEngineCore implements AudioEngine {
   }
 }
 
-function recipeLevel(r: Recipe): number {
-  return r.level;
-}
-
 function isRealtime(ctx: BaseAudioContext): ctx is AudioContext {
   return typeof (ctx as AudioContext).suspend === 'function' && !('startRendering' in ctx);
 }
@@ -1043,16 +1054,4 @@ function stopSafely(s: AudioScheduledSourceNode | null): void {
   } catch {
     // already disconnected
   }
-}
-
-/** Transparent below 0.8, soft knee to 1: a last guard after the limiter. */
-function softClipCurve(): Float32Array<ArrayBuffer> {
-  const n = 2048;
-  const c = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const x = (i / (n - 1)) * 2 - 1;
-    const a = Math.abs(x);
-    c[i] = a < 0.8 ? x : Math.sign(x) * (0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2));
-  }
-  return c;
 }

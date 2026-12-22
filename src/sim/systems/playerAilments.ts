@@ -1,0 +1,43 @@
+/**
+ * Which elements the player's weapons and skills build up on what they hit. One table for enemies and
+ * for the targets of the training range, so the range shows what happens in play.
+ */
+import type { WeaponStats } from '../tuning';
+import type { EnemyAilmentId } from './ailmentCombos';
+import type { ProvingAilment } from './provingBay';
+import type { SkillId } from './skillIds';
+
+export type AilmentBuildup = Partial<Record<EnemyAilmentId, number>>;
+
+/** Shock per point of static a weapon collects with a hit. */
+const SHOCK_PER_STATIC = 2;
+
+/** The burst when the static of a weapon discharges. */
+export const STATIC_DISCHARGE_AILMENTS: AilmentBuildup = { shock: 40 };
+
+export function weaponAilments(weapon: Pick<WeaponStats, 'staticPerHit'>): AilmentBuildup | undefined {
+  return weapon.staticPerHit > 0 ? { shock: weapon.staticPerHit * SHOCK_PER_STATIC } : undefined;
+}
+
+const SKILL_AILMENTS: Partial<Record<SkillId, AilmentBuildup>> = {
+  arc_discharge: { shock: 45 },
+  rail_overwatch: { shock: 45 },
+  telemetry_ping: { shock: 45 },
+  sodium_flare: { burn: 55 },
+  cryo_vent: { cryo: 35 },
+  pneumatic_breach: { poison: 30 },
+  rebar_sweep: { poison: 30 },
+};
+
+export function skillAilments(skillId: SkillId): AilmentBuildup | undefined {
+  return SKILL_AILMENTS[skillId];
+}
+
+/** The training range names the poison element "corrosive". */
+export function provingAilments(
+  buildup: AilmentBuildup | undefined,
+): Partial<Record<ProvingAilment, number>> | undefined {
+  if (!buildup) return undefined;
+  const { poison, ...rest } = buildup;
+  return poison === undefined ? rest : { ...rest, corrosive: poison };
+}

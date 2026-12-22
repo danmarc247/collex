@@ -74,18 +74,15 @@ async function render(fx: Fx, time: number): Promise<void> {
   renderer.render(scene, camera);
 }
 
-const sprites = (fx: Fx) => fx.worldText.group.children as THREE.Sprite[];
+const sprites = (fx: Fx) => fx.worldText.labels;
 const visibleCount = (fx: Fx) => sprites(fx).filter((s) => s.visible).length;
 
-/** The accent bar colour drawn at the left edge of a callout's pill, read from the slot canvas. */
-function accentOf(sprite: THREE.Sprite): number[] {
-  const tex = (sprite.material as THREE.SpriteNodeMaterial).map as THREE.CanvasTexture;
-  const cv = tex.image as HTMLCanvasElement;
-  const px = cv.getContext('2d')?.getImageData(0, cv.height / 2, cv.width, 1).data;
-  if (!px) throw new Error('no 2d context');
-  for (let x = 0; x < cv.width; x++) {
-    const a = px[x * 4 + 3] ?? 0;
-    if (a > 200) return [px[x * 4] ?? 0, px[x * 4 + 1] ?? 0, px[x * 4 + 2] ?? 0];
+/** The accent bar colour drawn at the left edge of a callout's pill, read from its texture slice. */
+function accentOf(sprite: WorldTextLayer['labels'][number]): number[] {
+  const px = sprite.rgba;
+  // Sample inside the solid bar, away from antialiased edge pixels.
+  for (let i = px.length / 2; i < px.length; i += 4) {
+    if ((px[i + 3] ?? 0) > 200) return Array.from(px.subarray(i + 12, i + 15));
   }
   return [];
 }
@@ -114,7 +111,9 @@ describe('WorldTextLayer on the WebGL 2 fallback', () => {
         await render(fx, 0.2);
         await render(fx, 0.25);
         expect(visibleCount(fx)).toBe(2);
-        expect(sprites(fx).every((s) => s.material instanceof THREE.SpriteNodeMaterial)).toBe(true);
+        const batch = fx.worldText.group.children[0] as THREE.Sprite;
+        expect(batch.material).toBeInstanceOf(THREE.SpriteNodeMaterial);
+        expect(batch.count).toBe(2);
       });
     } finally {
       window.removeEventListener('error', onError);
@@ -136,7 +135,7 @@ describe('WorldTextLayer on the WebGL 2 fallback', () => {
       expect(accents.filter((a) => a.join() === ACCENT.join()).length).toBe(2);
       for (const s of lit) {
         expect(s.position.y).toBeGreaterThanOrEqual(0.4);
-        expect((s.material as THREE.SpriteNodeMaterial).opacity).toBe(1);
+        expect(s.opacity).toBe(1);
       }
       // a boss banner outlives a crit: after 1.2 s the crit is gone, the boss is still up
       await render(fx, 1.2);
@@ -266,4 +265,42 @@ describe('combatText setting', () => {
       }
     });
   });
+});
+
+test('two instances sample separate layers in a single draw', async () => {
+  const layer = new WorldTextLayer(2);
+  scene.add(layer.group);
+  try {
+    layer.prepare(renderer);
+    layer.spawn('8888', -2, 0, 0, 'hurt', 0, 0.5);
+    layer.spawn('8888', 2, 0, 0, 'hit', 0, 0.5);
+    layer.update(0.2);
+    await new Promise(requestAnimationFrame);
+    let draws = 0;
+    const batch = layer.group.children[0];
+    if (!batch) throw new Error('missing batch');
+    batch.onBeforeRender = () => {
+      draws++;
+    };
+    renderer.render(scene, camera);
+    const gl = canvas.getContext('webgl2');
+    if (!gl) throw new Error('missing WebGL2');
+    const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+    gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    expect(gl.getError()).toBe(gl.NO_ERROR);
+    let red = 0,
+      white = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if ((pixels[i] ?? 0) < 150) continue;
+      const left = (i / 4) % canvas.width < canvas.width / 2;
+      if (left && (pixels[i + 1] ?? 0) < 90) red++;
+      if (!left && (pixels[i + 1] ?? 0) > 150) white++;
+    }
+    expect(red).toBeGreaterThan(0);
+    expect(white).toBeGreaterThan(0);
+    expect(draws).toBe(1);
+  } finally {
+    scene.remove(layer.group);
+    layer.dispose();
+  }
 });

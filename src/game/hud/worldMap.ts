@@ -8,6 +8,7 @@
  *     Outpost hubs, active location beacon, palette swatches, and 1-click sector deployment).
  */
 import './worldMap.css';
+import type { Command } from '../../sim/actions';
 import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
 import { generateSectorLore } from '../../sim/lore/traceryLore';
 import { SECTORS, TILESETS, type TilesetId } from '../view/level/tilesets';
@@ -23,7 +24,7 @@ export interface WorldMapCampaignState {
 
 export type WorldMapUnlockState = WorldMapCampaignState;
 
-export interface WorldMapOptions extends WorldMapCampaignState {
+export interface WorldMapOptions {
   readonly devOverride?: boolean;
 }
 
@@ -82,8 +83,64 @@ export function formatZoneTag(isFinale: boolean, whiteMode: boolean): 'FINALE' |
   return isFinale ? 'FINALE' : whiteMode ? 'HIGH-KEY' : 'NOIR';
 }
 
-function deployZone(scene: string, tileset: TilesetId): void {
+/** Development only (`?dev=1`): loads any tileset, also of sectors the game cannot travel to yet. */
+function forceTileset(scene: string, tileset: TilesetId): void {
   window.location.search = buildDeployUrl(window.location.search, scene, tileset);
+}
+
+const OUTPOST_NAMES = ['Outpost-04', 'Outpost II'] as const;
+
+/** What the atlas may do with a node: the same rules as the gate of the outpost the player stands in. */
+export interface AtlasNodeAccess {
+  readonly locked: boolean;
+  /** Command that travels there; null when the node is locked or cannot be reached from here. */
+  readonly command: Command | null;
+  /** Why an open node cannot be used from here. */
+  readonly note: string | null;
+}
+
+type AtlasPlace = Pick<HudState, 'scene' | 'depth' | 'campaign'>;
+
+const LOCKED: AtlasNodeAccess = { locked: true, command: null, note: null };
+const HERE: AtlasNodeAccess = { locked: false, command: null, note: 'You are here' };
+
+const TRAVEL_HUBS = ['projection_sanctuary', 'hub_foundry', 'hub_gallery'] as const;
+const SECTOR1_ZONES = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'] as const;
+const SECTOR2_ZONES = ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'] as const;
+
+export function atlasHubAccess(hub: TilesetId, place: AtlasPlace): AtlasNodeAccess {
+  const hubId = TRAVEL_HUBS.find((id) => id === hub);
+  if (!hubId) return LOCKED;
+  const depth = TRAVEL_HUBS.indexOf(hubId);
+  const inHub = place.scene === 'hub';
+  if (inHub && place.depth === depth) return HERE;
+  if (depth === 1 && !place.campaign?.outpost2Open) return LOCKED;
+  if (depth === 2 && !place.campaign?.outpost3Open) return LOCKED;
+  if (!inHub) return { locked: false, command: null, note: 'Travel from an outpost' };
+  return { locked: false, command: { type: 'travel_hub', hubId }, note: null };
+}
+
+export function atlasZoneAccess(zone: TilesetId, place: AtlasPlace): AtlasNodeAccess {
+  if (place.campaign?.currentZone === zone) return HERE;
+  if (!place.campaign?.openZones.includes(zone)) return LOCKED;
+  const zone1 = SECTOR1_ZONES.find((id) => id === zone);
+  const zone2 = SECTOR2_ZONES.find((id) => id === zone);
+  const command: Command | null = zone1
+    ? { type: 'deploy_sector1_zone', zoneId: zone1 }
+    : zone2
+      ? { type: 'deploy_sector2_zone', zoneId: zone2 }
+      : null;
+  if (!command) return LOCKED;
+  const depth = zone1 ? 0 : 1;
+  if (place.scene !== 'hub' || place.depth !== depth)
+    return { locked: false, command: null, note: `Deploy at ${OUTPOST_NAMES[depth]}` };
+  return { locked: false, command, note: null };
+}
+
+/** Second line of a node: why an open node cannot be used from here, else `text`; none when both are empty. */
+function nodeSub(text: string | null, access: AtlasNodeAccess, dev: boolean): HTMLElement | null {
+  const line = (dev ? null : access.note) ?? text;
+  return line ? h('div', { class: 'wm-node-sub mono muted', text: line }) : null;
 }
 
 export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) {
@@ -114,11 +171,6 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
 
   let open = false;
   let lastState: HudState | null = null;
-  let campaignState: WorldMapCampaignState = {
-    clearedZones: options?.clearedZones,
-    outpost2Authorized: options?.outpost2Authorized,
-    finaleBossDefeated: options?.finaleBossDefeated,
-  };
 
   function render(): void {
     const activeScene = lastState?.scene ?? 'hub';
@@ -127,6 +179,21 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
     const forced = params.get('tileset');
     const devUnlocked = isDevOverrideActive(search, options?.devOverride);
     const cols: HTMLElement[] = [];
+    const place: AtlasPlace = {
+      scene: activeScene,
+      depth: lastState?.depth ?? 0,
+      campaign: lastState?.campaign,
+    };
+    const travel = (access: AtlasNodeAccess, scene: string, tileset: TilesetId): void => {
+      if (devUnlocked) {
+        intents?.uiSound('click');
+        forceTileset(scene, tileset);
+      } else if (access.command) {
+        intents?.uiSound('click');
+        intents?.command(access.command);
+        setOpen(false);
+      } else intents?.uiSound('deny');
+    };
 
     for (const group of SECTORS) {
       const hubTs = TILESETS[group.hub];
@@ -135,18 +202,21 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
       const nodes: HTMLElement[] = [];
 
       // Outpost Hub node
-      const hubUnlocked = isHubUnlocked(group.sector, campaignState, devUnlocked);
-      const hubLocked = !hubUnlocked;
+      const hubAccess = atlasHubAccess(group.hub, place);
+      const hubLocked = hubAccess.locked && !devUnlocked;
+      const hubUnlocked = !hubLocked;
+      const hubIdle = !devUnlocked && hubAccess.command === null;
       const hubActive =
-        hubUnlocked && (forced === group.hub || (!forced && activeScene === 'hub' && group.sector === 1));
+        hubUnlocked &&
+        (forced === group.hub || (!forced && activeScene === 'hub' && group.sector - 1 === place.depth));
       const hubBtn = h(
         'button',
         {
           type: 'button',
           class: `wm-node wm-node-hub ${hubActive ? 'is-active' : ''} ${hubLocked ? 'is-locked' : ''}`.trim(),
           title: sectorDispatch(group.sector, 1),
-          disabled: hubLocked,
-          'aria-disabled': hubLocked ? 'true' : null,
+          disabled: hubIdle,
+          'aria-disabled': hubIdle ? 'true' : null,
           'data-locked': hubLocked ? 'true' : 'false',
           'data-tileset': group.hub,
         },
@@ -157,21 +227,14 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
           h('strong', { text: hubTs.label }),
           hubLocked ? h('span', { class: 'wm-tag wm-tag-locked mono', text: '[LOCKED]' }) : null,
         ),
-        h('div', { class: 'wm-node-sub mono muted', text: `OUTPOST · ${group.hub}` }),
+        nodeSub(null, hubAccess, devUnlocked),
       );
       hubBtn.style.borderLeftColor = hexCss(hubTs.primaryAccent);
       if (hubLocked) {
         hubBtn.style.opacity = '0.52';
         hubBtn.style.cursor = 'not-allowed';
       }
-      hubBtn.addEventListener('click', () => {
-        if (hubLocked) {
-          intents?.uiSound('deny');
-          return;
-        }
-        intents?.uiSound('click');
-        deployZone('hub', group.hub);
-      });
+      hubBtn.addEventListener('click', () => travel(hubAccess, 'hub', group.hub));
       nodes.push(hubBtn);
 
       // Zones + Finale
@@ -180,9 +243,11 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
         const ts = TILESETS[zid];
         const eco = TILESET_ECOLOGIES[zid];
         const isFinale = zid === group.finale;
-        const zoneUnlocked = isZoneUnlocked(group.sector, zoneIdx, allZones, campaignState, devUnlocked);
-        const zoneLocked = !zoneUnlocked;
-        const isActive = zoneUnlocked && forced === zid;
+        const access = atlasZoneAccess(zid, place);
+        const zoneLocked = access.locked && !devUnlocked;
+        const zoneUnlocked = !zoneLocked;
+        const zoneIdle = !devUnlocked && access.command === null;
+        const isActive = zoneUnlocked && (forced ?? place.campaign?.currentZone) === zid;
         const swatch = h('span', { class: 'wm-swatch' });
         swatch.style.background = hexCss(ts.primaryAccent);
 
@@ -193,8 +258,8 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
             class:
               `wm-node ${isFinale ? 'wm-node-finale' : ''} ${isActive ? 'is-active' : ''} ${zoneLocked ? 'is-locked' : ''}`.trim(),
             title: sectorDispatch(group.sector, zoneIdx + 2),
-            disabled: zoneLocked,
-            'aria-disabled': zoneLocked ? 'true' : null,
+            disabled: zoneIdle,
+            'aria-disabled': zoneIdle ? 'true' : null,
             'data-locked': zoneLocked ? 'true' : 'false',
             'data-tileset': zid,
           },
@@ -210,24 +275,14 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
               zoneLocked ? h('span', { class: 'wm-tag-locked', text: '[LOCKED]' }) : null,
             ),
           ),
-          h('div', {
-            class: 'wm-node-sub mono muted',
-            text: eco ? `◆ ${eco.boss.name} · ${ts.floorMode}` : ts.floorMode,
-          }),
+          nodeSub(eco ? `◆ ${eco.boss.name}` : null, access, devUnlocked),
         );
         node.style.borderLeftColor = hexCss(ts.primaryAccent);
         if (zoneLocked) {
           node.style.opacity = '0.52';
           node.style.cursor = 'not-allowed';
         }
-        node.addEventListener('click', () => {
-          if (zoneLocked) {
-            intents?.uiSound('deny');
-            return;
-          }
-          intents?.uiSound('click');
-          deployZone(sceneForGroup, zid);
-        });
+        node.addEventListener('click', () => travel(access, sceneForGroup, zid));
         nodes.push(node);
       }
 
@@ -271,36 +326,19 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
     if (next) render();
   }
 
-  function setCampaignState(next: WorldMapCampaignState): void {
-    campaignState = {
-      clearedZones: next.clearedZones,
-      outpost2Authorized: next.outpost2Authorized,
-      finaleBossDefeated: next.finaleBossDefeated,
-    };
-    if (open) render();
-  }
-
   return {
     dialog,
     isOpen: () => open,
     setOpen,
-    setCampaignState,
     toggle: () => setOpen(!open),
-    update(s: HudState, campaign?: WorldMapCampaignState) {
+    update(s: HudState) {
+      const changed =
+        !lastState ||
+        lastState.scene !== s.scene ||
+        lastState.depth !== s.depth ||
+        lastState.campaign !== s.campaign;
       lastState = s;
-      const candidate = campaign ?? (s as HudState & WorldMapCampaignState);
-      if (
-        candidate.clearedZones !== undefined ||
-        candidate.outpost2Authorized !== undefined ||
-        candidate.finaleBossDefeated !== undefined
-      ) {
-        campaignState = {
-          clearedZones: candidate.clearedZones ?? campaignState.clearedZones,
-          outpost2Authorized: candidate.outpost2Authorized ?? campaignState.outpost2Authorized,
-          finaleBossDefeated: candidate.finaleBossDefeated ?? campaignState.finaleBossDefeated,
-        };
-        if (open) render();
-      }
+      if (changed && open) render();
     },
   };
 }

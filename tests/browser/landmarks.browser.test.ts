@@ -104,3 +104,23 @@ describe('landmarks of Sectors II to V', () => {
     },
   );
 });
+
+test('the corroded pylon retains its distinct materials in a single draw', async () => {
+  const id = 'corroded_noir';
+  const glb = TILESET_LANDMARKS[id].landmarkGlb;
+  const level = levelWith(id, glb);
+  const part = await createLandmarkAnchor(level, TILESETS[id]);
+  try {
+    const mesh = part.mesh;
+    if (!mesh) throw new Error('missing pylon');
+    expect(Array.isArray(mesh.material)).toBe(false);
+    for (const name of ['color', 'aEmissive', 'aPbr']) {
+      const attribute = mesh.geometry.getAttribute(name);
+      const values = new Set<number>();
+      for (let i = 0; i < attribute.count; i++) values.add(attribute.getX(i));
+      expect(values.size, name).toBeGreaterThan(1);
+    }
+  } finally {
+    part.dispose();
+  }
+});

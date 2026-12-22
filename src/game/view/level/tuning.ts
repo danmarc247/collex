@@ -46,6 +46,8 @@ export const KEY_LIGHT = {
   far: 120,
   bias: -0.0006,
   normalBias: 0.02,
+  /** Soft edge of a shadow in metres. Wider than a leg, it wipes out the legs and figures seem to hover. */
+  edge: 0.05,
 } as const;
 
 /** Surface kinds of the floor: which PBR set, how it is tinted, how wet it gets. */
@@ -264,6 +266,8 @@ export interface TierLook {
   gobos: boolean;
   /** Second ripple layer and parallax-style relief on walls. */
   detail: boolean;
+  /** Smaller terrain batches improve culling on low. Larger ones save draw calls on mid and up. */
+  chunkTiles: number;
 }
 
 export const TIER: Record<TierName, TierLook> = {
@@ -278,6 +282,7 @@ export const TIER: Record<TierName, TierLook> = {
     haze: false,
     gobos: false,
     detail: false,
+    chunkTiles: 32,
   },
   low: {
     splashes: 160,
@@ -290,6 +295,7 @@ export const TIER: Record<TierName, TierLook> = {
     haze: false,
     gobos: false,
     detail: false,
+    chunkTiles: 32,
   },
   mid: {
     splashes: 280,
@@ -302,6 +308,7 @@ export const TIER: Record<TierName, TierLook> = {
     haze: true,
     gobos: true,
     detail: true,
+    chunkTiles: 64,
   },
   high: {
     splashes: 440,
@@ -314,6 +321,7 @@ export const TIER: Record<TierName, TierLook> = {
     haze: true,
     gobos: true,
     detail: true,
+    chunkTiles: 64,
   },
   ultra: {
     splashes: 580,
@@ -326,6 +334,7 @@ export const TIER: Record<TierName, TierLook> = {
     haze: true,
     gobos: true,
     detail: true,
+    chunkTiles: 64,
   },
 };
 

@@ -46,6 +46,12 @@ export interface Outpost2RestockTierDef {
   readonly unlockedConsumables: readonly Outpost2RestockItemDef[];
 }
 
+/**
+ * What the supply counter sells on every tier. Empty: an item is added here once it has an effect of
+ * its own (Collex-dj1g). The merchant sells the normal stim.
+ */
+const OUTPOST2_CONSUMABLES: readonly Outpost2RestockItemDef[] = [];
+
 export const OUTPOST2_RESTOCK_TIERS: Readonly<Record<Outpost2RestockTier, Outpost2RestockTierDef>> = {
   1: {
     tier: 1,
@@ -53,24 +59,7 @@ export const OUTPOST2_RESTOCK_TIERS: Readonly<Record<Outpost2RestockTier, Outpos
     upgradeCostFromPrev: 0,
     repairDiscountPct: 0,
     maxCalibrationTier: 1,
-    unlockedConsumables: [
-      {
-        id: 'sodium_coolant_vial',
-        name: 'Sodium Coolant Vial',
-        tier: 1,
-        category: 'coolant',
-        creditCost: 25,
-        maxStack: 4,
-      },
-      {
-        id: 'slag_guard_stim',
-        name: 'Slag-Guard Stim',
-        tier: 1,
-        category: 'stim',
-        creditCost: 30,
-        maxStack: 3,
-      },
-    ],
+    unlockedConsumables: OUTPOST2_CONSUMABLES,
   },
   2: {
     tier: 2,
@@ -78,40 +67,7 @@ export const OUTPOST2_RESTOCK_TIERS: Readonly<Record<Outpost2RestockTier, Outpos
     upgradeCostFromPrev: 120,
     repairDiscountPct: 15,
     maxCalibrationTier: 2,
-    unlockedConsumables: [
-      {
-        id: 'sodium_coolant_vial',
-        name: 'Sodium Coolant Vial',
-        tier: 1,
-        category: 'coolant',
-        creditCost: 25,
-        maxStack: 4,
-      },
-      {
-        id: 'slag_guard_stim',
-        name: 'Slag-Guard Stim',
-        tier: 1,
-        category: 'stim',
-        creditCost: 30,
-        maxStack: 3,
-      },
-      {
-        id: 'ferro_traction_cleats',
-        name: 'Ferro-Traction Cleats',
-        tier: 2,
-        category: 'traction',
-        creditCost: 55,
-        maxStack: 3,
-      },
-      {
-        id: 'cryo_sodium_canister',
-        name: 'Cryo-Sodium Canister',
-        tier: 2,
-        category: 'coolant',
-        creditCost: 60,
-        maxStack: 3,
-      },
-    ],
+    unlockedConsumables: OUTPOST2_CONSUMABLES,
   },
   3: {
     tier: 3,
@@ -119,56 +75,7 @@ export const OUTPOST2_RESTOCK_TIERS: Readonly<Record<Outpost2RestockTier, Outpos
     upgradeCostFromPrev: 260,
     repairDiscountPct: 30,
     maxCalibrationTier: 3,
-    unlockedConsumables: [
-      {
-        id: 'sodium_coolant_vial',
-        name: 'Sodium Coolant Vial',
-        tier: 1,
-        category: 'coolant',
-        creditCost: 25,
-        maxStack: 4,
-      },
-      {
-        id: 'slag_guard_stim',
-        name: 'Slag-Guard Stim',
-        tier: 1,
-        category: 'stim',
-        creditCost: 30,
-        maxStack: 3,
-      },
-      {
-        id: 'ferro_traction_cleats',
-        name: 'Ferro-Traction Cleats',
-        tier: 2,
-        category: 'traction',
-        creditCost: 55,
-        maxStack: 3,
-      },
-      {
-        id: 'cryo_sodium_canister',
-        name: 'Cryo-Sodium Canister',
-        tier: 2,
-        category: 'coolant',
-        creditCost: 60,
-        maxStack: 3,
-      },
-      {
-        id: 'amber_condenser_cell',
-        name: 'Amber Condenser Cell',
-        tier: 3,
-        category: 'condenser',
-        creditCost: 95,
-        maxStack: 2,
-      },
-      {
-        id: 'crucible_overplate_charge',
-        name: 'Crucible Overplate Charge',
-        tier: 3,
-        category: 'stim',
-        creditCost: 110,
-        maxStack: 2,
-      },
-    ],
+    unlockedConsumables: OUTPOST2_CONSUMABLES,
   },
 };
 
@@ -613,7 +520,7 @@ export function createOutpost2HubState(): Outpost2HubState {
 
 /**
  * Interacts with the Outpost II supply quartermaster to advance restock tier (1 -> 2 -> 3)
- * when sufficient resource credits are supplied, unlocking higher-tier consumables.
+ * when sufficient resource credits are supplied: cheaper repairs and better heat-shield ratings.
  */
 export function upgradeOutpost2RestockTier(
   hub: Outpost2HubState,
@@ -1375,10 +1282,8 @@ export function parseOutpost2HubStateOrDefault(raw: unknown): Outpost2HubState {
   return {
     hubId: 'hub_foundry',
     restockTier: data.restockTier,
-    unlockedConsumableIds:
-      data.unlockedConsumableIds.length > 0
-        ? [...data.unlockedConsumableIds]
-        : tierDef.unlockedConsumables.map((c) => c.id),
+    // From the catalogue, not from the save: older saves name items that are no longer sold.
+    unlockedConsumableIds: tierDef.unlockedConsumables.map((c) => c.id),
     consumableInventory: { ...data.consumableInventory },
     repairCount: data.repairCount,
     operatorInteractions: { ...data.operatorInteractions },

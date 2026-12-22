@@ -5,6 +5,7 @@ import { Enemy, Position, PropEntity } from '../traits';
 import { PROPS } from '../tuning';
 import { payCampaignContainer } from './campaignXp';
 import { damageEnemy, hurtPlayer } from './combat';
+import { inStrikeArc, strikeHazardsInArc } from './hazardStrikes';
 import { emit, must, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
 import { addFriction } from './rating';
@@ -109,16 +110,24 @@ export function propsInArc(
     const p = must(e.get(Position));
     const dx = p.x - x;
     const dz = p.z - z;
-    const d = Math.hypot(dx, dz);
-    if (d > range + PROPS.hitRadius) continue;
-    if (arc < Math.PI * 2 && d > 1e-6) {
-      let da = Math.atan2(dx, dz) - angle;
-      da = Math.atan2(Math.sin(da), Math.cos(da));
-      if (Math.abs(da) > arc / 2 + Math.asin(Math.min(1, PROPS.hitRadius / d))) continue;
-    }
+    if (!inStrikeArc(dx, dz, angle, arc, range)) continue;
     out.push(e);
   }
   return out;
+}
+
+/** A strike on everything breakable in reach: props, canisters and coolant pipes. */
+export function damagePropsInArc(
+  sim: SimInternal,
+  x: number,
+  z: number,
+  angle: number,
+  arc: number,
+  range: number,
+  amount: number,
+): void {
+  for (const e of propsInArc(sim, x, z, angle, arc, range)) damageProp(sim, e, amount);
+  strikeHazardsInArc(sim, x, z, angle, arc, range, amount);
 }
 
 /** Barrel explosions, chained in order until none is left. */
@@ -149,6 +158,6 @@ export function explosionStep(sim: SimInternal): void {
           cause: { kind: 'explosion', source: { id: 'barrel' } },
         });
     }
-    for (const e of propsInArc(sim, ex.x, ex.z, 0, Math.PI * 2, R)) damageProp(sim, e, PROPS.explosionDamage);
+    damagePropsInArc(sim, ex.x, ex.z, 0, Math.PI * 2, R, PROPS.explosionDamage);
   }
 }

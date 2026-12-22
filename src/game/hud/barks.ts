@@ -133,7 +133,9 @@ export function createBarks(): BarksPart {
   return {
     el,
     update(s: HudState) {
-      setHidden(el, !s.settings.subtitles);
+      const suppressed = !s.settings.subtitles || Boolean(s.conversation);
+      setHidden(el, suppressed);
+      if (suppressed) queue.clear();
       advanceElapsed();
 
       const live = new Set<number>();
@@ -141,7 +143,7 @@ export function createBarks(): BarksPart {
         live.add(b.id);
         if (seen.has(b.id)) continue;
         seen.add(b.id);
-        if (!s.settings.subtitles) continue;
+        if (suppressed) continue;
         enqueue(b.speaker, b.line, 'bark', { durationMs: BARK_LIFETIME_MS, barkId: b.id });
       }
 

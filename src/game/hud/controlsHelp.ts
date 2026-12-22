@@ -1,6 +1,6 @@
 /** The key list on the pause screen, built from the active bindings. */
 
-import { type ActionName, mergeBindings } from '../../engine/input';
+import { type ActionName, mergeBindings, standKeys } from '../../engine/input';
 import { debugViewAvailable } from './debugAccess';
 import { h } from './dom';
 import { formatBindingCode } from './settings';
@@ -31,7 +31,11 @@ export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
   const single = STR.settings.actionLabels;
   return [
     { keys: text.leftButton, label: text.leftButtonUse, actions: [] },
-    { keys: text.standAttackKeys, label: text.standAttack, actions: [] },
+    {
+      keys: standKeys(bindings).includes('KeyR') ? `${text.standAttackKeys} / R+LMB` : text.standAttackKeys,
+      label: text.standAttack,
+      actions: [],
+    },
     row(single.attack, ['attack']),
     row(single.up, ['up']),
     row(single.down, ['down']),

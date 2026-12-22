@@ -19,8 +19,9 @@ import { damageEnemy, hitProvingTarget } from './combat';
 import { angleDiff, must, run, type SimInternal } from './internal';
 import { lastHitCritAndKilled } from './lastHit';
 import { splatArc, splatBlob } from './paint';
-import { breakPropsInRadius, damageProp, propsInArc } from './props';
-import type { ProvingAilment, ProvingTarget } from './provingBay';
+import { provingAilments, skillAilments } from './playerAilments';
+import { breakPropsInRadius, damagePropsInArc } from './props';
+import type { ProvingTarget } from './provingBay';
 import type { SkillId } from './skillIds';
 
 const STEP_S = 1 / 60;
@@ -682,6 +683,7 @@ function applyEnemySkillHit(
     stagger: def.stagger,
     armorShare: def.channeled ? def.damageMult : 1,
     leech: true,
+    ailments: skillAilments(def.id),
   });
   if (amount <= 0) return;
 
@@ -705,24 +707,6 @@ function applyEnemySkillHit(
   }
 }
 
-function provingAilmentsForSkill(skillId: SkillId): Partial<Record<ProvingAilment, number>> | undefined {
-  switch (skillId) {
-    case 'arc_discharge':
-    case 'rail_overwatch':
-    case 'telemetry_ping':
-      return { shock: 45 };
-    case 'sodium_flare':
-      return { burn: 55 };
-    case 'cryo_vent':
-      return { cryo: 35 };
-    case 'pneumatic_breach':
-    case 'rebar_sweep':
-      return { corrosive: 30 };
-    default:
-      return undefined;
-  }
-}
-
 function applyProvingSkillHit(
   sim: SimInternal,
   loadout: SkillLoadoutState,
@@ -740,7 +724,7 @@ function applyProvingSkillHit(
     crit: true,
     stagger: def.stagger,
     leech: true,
-    ailments: provingAilmentsForSkill(def.id),
+    ailments: provingAilments(skillAilments(def.id)),
   });
   if (!res || res.effectiveDamage <= 0) return;
 
@@ -904,9 +888,7 @@ function executeSkillActiveStep(
         applyProvingSkillHit(sim, loadout, slot, def, entry.target, rawDamage, out);
       }
     }
-    for (const prop of propsInArc(sim, pos.x, pos.z, angle, 0.35, effRange)) {
-      damageProp(sim, prop, rawDamage);
-    }
+    damagePropsInArc(sim, pos.x, pos.z, angle, 0.35, effRange, rawDamage);
     if (def.paint !== Paint.NONE) {
       splatArc(sim, pos.x, pos.z, Math.min(effRange, 3.2), angle - 0.15, 0.3, def.paint);
     }
@@ -951,9 +933,7 @@ function executeSkillActiveStep(
       applyProvingSkillHit(sim, loadout, slot, def, target, rawDamage, out);
     }
   }
-  for (const prop of propsInArc(sim, pos.x, pos.z, angle, def.arc, def.range)) {
-    damageProp(sim, prop, rawDamage);
-  }
+  damagePropsInArc(sim, pos.x, pos.z, angle, def.arc, def.range, rawDamage);
 }
 
 function tickSlotCooldown(

@@ -3,13 +3,13 @@ import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { summarizeAilments } from '../../../src/sim/systems/ailments';
-import { deploySector1Zone } from '../../../src/sim/systems/flow';
 import {
   areFloorHazardsEnabledForScene,
   getWorldFloorHazardsState,
-  HAZARD_TUNING,
-  stepFloorHazards,
-} from '../../../src/sim/systems/trapsAndDestructibles';
+} from '../../../src/sim/systems/floorHazardState';
+import { deploySector1Zone } from '../../../src/sim/systems/flow';
+import { HAZARD_TUNING } from '../../../src/sim/systems/trapsAndDestructibles';
+import { stepFloorHazards } from '../../../src/sim/systems/worldFloorHazards';
 import { Health, IsPlayer, Position, PrevPosition, Run } from '../../../src/sim/traits';
 import { hpOf } from './helpers';
 

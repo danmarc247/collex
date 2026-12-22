@@ -1,6 +1,8 @@
 /** One slot of the skill preview: name, cost, cooldown, damage and source item. */
 
 import { ITEM_SLOTS } from '../../../../sim/items';
+import { ailmentText } from '../../../../sim/systems/ailmentTexts';
+import { skillAilments } from '../../../../sim/systems/playerAilments';
 import { getSkillSpec } from '../../../../sim/systems/skillCatalog';
 import {
   SKILL_DEFS,
@@ -121,7 +123,7 @@ export function buildGrantedSlotEntry(
       empty: false,
       skillId,
       name: badge?.name || def.name,
-      description: badge?.summary || def.description,
+      description: `${badge?.summary || def.description} ${ailmentText(skillAilments(def.id))}`.trim(),
       tag: badge?.tag || def.delivery.toUpperCase(),
       sourceItemId,
       sourceItemName,

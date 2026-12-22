@@ -1,8 +1,7 @@
 /**
  * Actors view: draws everything that moves. The player, skinned enemies, drones, hub vendors and
  * extras, weapon props, dodge afterimages, and (through ../fx) projectiles, loot with beams,
- * telegraphs, swing trails, particles, shock rings and light flashes. It also produces the
- * screen-space float and loot labels for the HUD.
+ * telegraphs, swing trails, particles, shock rings and light flashes. It also produces HUD labels.
  *
  * Reads the ECS (koota stores of src/sim/traits.ts) and events; never writes to the world.
  * Survives level changes: on a `level` event (or a new sim.level) it drops all entity visuals into
@@ -1355,6 +1354,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     prepareBoss,
     async prepare(s: Sim) {
       await ready;
+      if (!disposed) fx.worldText.prepare(ctx.renderer);
       if (!disposed) await kits.prepare(resolveTileset(s.level).id);
     },
     feedbackOptions,

@@ -5,7 +5,7 @@ import type { FrameInfo } from '../../src/game/view/types';
 import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { step } from '../../src/sim/step';
-import { getWorldFloorHazardsState } from '../../src/sim/systems/trapsAndDestructibles';
+import { getWorldFloorHazardsState } from '../../src/sim/systems/floorHazardState';
 
 const frame: FrameInfo = { tick: 0, alpha: 1, time: 0, dt: 1 / 60, focus: { x: 0, z: 0 }, azimuth: 0 };
 

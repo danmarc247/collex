@@ -278,3 +278,18 @@ describe('autoplay-bot-playthrough-suite', () => {
     }
   });
 });
+
+import { lookAround } from '../../../src/sim/ai/autoplayBot/lookAround';
+import { WEAPONS } from '../../../src/sim/tuning';
+
+it('the shotgun bot approaches to pellet range before firing', () => {
+  const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: false });
+  try {
+    deployPrologueZone0(sim, 7);
+    sim.world.queryFirst(Player)?.set(Player, { weaponClass: 'shotgun' });
+    const view = lookAround(sim, createAutoplayBotState(), noActions());
+    expect(view?.attackRange).toBe(WEAPONS.shotgun.range[0] / 2);
+  } finally {
+    destroySim(sim);
+  }
+});

@@ -5,8 +5,10 @@ import { cellAt } from '../nav';
 import { Body, Enemy, Position, Projectile, PropEntity, Velocity } from '../traits';
 import { ENEMY, PROPS, RIFLE_STILL } from '../tuning';
 import { damageEnemy, hitProvingTarget, hurtPlayer } from './combat';
+import { deflectsProjectile } from './combatHooks';
 import { describeEnemy } from './damageHistory';
 import { FINALE_ARENA } from './finaleTuning';
+import { strikeHazardAt } from './hazardStrikes';
 import { must, type SimInternal } from './internal';
 import { splatBlob } from './paint';
 import { damageProp } from './props';
@@ -58,7 +60,7 @@ export function projectileStep(sim: SimInternal): void {
         const pp = must(pe.get(Position));
         const r = must(pe.get(Body)).radius;
         if (Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ENEMY.canisterPool + r) {
-          hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null, { cause });
+          hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null, { attackerLevel: ex?.level, cause });
         }
       }
       sim.projExtra.delete(e);
@@ -97,7 +99,7 @@ export function projectileStep(sim: SimInternal): void {
             break;
           }
         }
-        if (dead || sim.nav.walk[c] !== 1) {
+        if (dead || strikeHazardAt(sim, pos.x, pos.z, pr.radius, pr.damage) || sim.nav.walk[c] !== 1) {
           dead = true;
           break;
         }
@@ -108,6 +110,11 @@ export function projectileStep(sim: SimInternal): void {
           const tr = t.get(Body)?.radius;
           if (!tp || tr === undefined) continue;
           if ((tp.x - pos.x) ** 2 + (tp.z - pos.z) ** 2 > (tr + pr.radius) ** 2) continue;
+          if (deflectsProjectile(sim, t, { projectile: e, damage: pr.damage, x: pos.x, z: pos.z, vel })) {
+            ex?.hits.push(t);
+            e.set(Velocity, vel);
+            break;
+          }
           const len = Math.hypot(vel.x, vel.z) || 1;
           let scale = 1;
           if (pr.kind === 'round') {
@@ -173,6 +180,7 @@ export function projectileStep(sim: SimInternal): void {
           if (
             hurtPlayer(sim, pr.damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {
               isProjectile: true,
+              attackerLevel: ex?.level,
               cause,
             })
           )

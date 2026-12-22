@@ -774,12 +774,12 @@ describe('Live Calibration Bench routing via Hub [C] shortcut & Dr. Maren Solis 
       shortcuts.register({
         id: 'hub-gaffer',
         label: 'Dr. Maren Solis / Calibration',
-        code: 'KeyC',
+        code: 'KeyG',
         target: 'gaffer',
       });
 
       // 1. First [C] press plays unread Maren arrival beat first, then hands off to Calibration Bench once dialogue closes
-      expect(shortcuts.handleKeyDown({ code: 'KeyC' })).toBe(true);
+      expect(shortcuts.handleKeyDown({ code: 'KeyG' })).toBe(true);
       expect(seenBeatIds.has('gaffer_rig_calibration')).toBe(true);
       expect(m.hud.getActiveOutpostPanel()).toBeNull();
       expect(openedStations).toEqual([]);
@@ -806,7 +806,7 @@ describe('Live Calibration Bench routing via Hub [C] shortcut & Dr. Maren Solis 
       expect(openedStations).toEqual([]);
 
       // [C] is ignored while Calibration Bench captures input
-      expect(shortcuts.handleKeyDown({ code: 'KeyC' })).toBe(false);
+      expect(shortcuts.handleKeyDown({ code: 'KeyG' })).toBe(false);
 
       // [V] still routes Pell Hargreave to stationPanel when Calibration Bench is closed
       m.host.querySelector('[data-testid="calibration-close-btn"]')?.click();

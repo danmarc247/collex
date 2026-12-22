@@ -134,7 +134,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
     type: 'button',
     class: 'slc-close-btn',
     'data-testid': 'skill-loadout-close',
-    'aria-label': 'Close Skill Loadout Configurator',
+    'aria-label': 'Close [Esc] Skill Loadout Configurator',
     text: 'CLOSE [ESC]',
   });
   const headerEl = h(
@@ -202,7 +202,6 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
         'data-testid': `skill-loadout-slot-${idx}`,
         'data-skill-id': '',
         'aria-pressed': idx === 0 ? 'true' : 'false',
-        'aria-label': `Hotbar Slot ${idx + 1}: Empty`,
       },
       h('div', { class: 'slc-slot-top' }, keycap, glyphEl),
       nameEl,
@@ -373,7 +372,6 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       toggleClass(ref.button, 'is-swap-source', isSwapSource);
       setAttr(ref.button, 'aria-pressed', isSelected ? 'true' : 'false');
       setAttr(ref.button, 'data-skill-id', boundId ?? '');
-      setAttr(ref.button, 'aria-label', `Hotbar Slot ${ref.index + 1}: ${name}`);
       setText(ref.glyphEl, boundId ? getSkillGlyph(boundId) : '');
       setText(ref.nameEl, name);
     }

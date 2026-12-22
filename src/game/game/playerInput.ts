@@ -119,6 +119,8 @@ export function createPlayerInput(deps: {
     actions.aimZ = aim.z;
   };
 
+  const standing = () => input.held('standGround') || input.shiftHeld;
+
   /** Looks up what is under the cursor and shows it: enemies before stations. */
   const readHovered = (): Hovered & { enemy: LockTarget | null } => {
     const { inside } = input.pointer;
@@ -126,7 +128,7 @@ export function createPlayerInput(deps: {
     const operator =
       inside &&
       !enemy &&
-      !input.held('standGround') &&
+      !standing() &&
       sim.level.theme === 'hub' &&
       Math.hypot(input.pad.aimX, input.pad.aimY) <= 0.05
         ? operatorTarget(deps.ctx, sim.level.stations, rig.camera.position, aim)
@@ -174,7 +176,7 @@ export function createPlayerInput(deps: {
       readAim(basis);
       const under = readHovered();
       let attack = input.rightHeld || (input.held('attack') && !input.leftHeld) || pad.attack;
-      const button = { pressed: input.leftPressed, shift: input.held('standGround') };
+      const button = { pressed: input.leftPressed, shift: standing() };
       // A held click must not overwrite the walk to the station on the next frame.
       if (button.pressed) talkingPress = cursor.talk;
       const issueOrder = button.pressed || (!talkingPress && input.leftHeld);

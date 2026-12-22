@@ -113,7 +113,8 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
       z: number;
     }
   | { type: 'propBreak'; kind: string; x: number; z: number }
-  | { type: 'explosion'; x: number; z: number; radius: number }
+  /** `contained`: seen only where it happens, without a flash over the whole screen. */
+  | { type: 'explosion'; x: number; z: number; radius: number; contained?: boolean }
   | { type: 'static'; x: number; z: number; radius: number }
   | { type: 'stim' }
   /** A level-up raised the highest rarity the player can find. */

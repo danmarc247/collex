@@ -247,6 +247,16 @@ export function loadMergedLandmarkTemplate(glbPath: string): Promise<LandmarkGeo
                 part.deleteAttribute(attrName);
               }
             }
+          } else if (
+            part.hasAttribute('_emissive') &&
+            part.hasAttribute('_pbr') &&
+            part.hasAttribute('color')
+          ) {
+            // GLTFLoader lowercases custom semantics. Use the same attributes as the legacy bake below.
+            part.setAttribute('aEmissive', part.getAttribute('_emissive'));
+            part.setAttribute('aPbr', part.getAttribute('_pbr'));
+            part.deleteAttribute('_emissive');
+            part.deleteAttribute('_pbr');
           } else {
             for (const attrName of Object.keys(part.attributes)) {
               if (attrName !== 'position' && attrName !== 'normal') {

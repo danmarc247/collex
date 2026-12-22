@@ -7,12 +7,14 @@ import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { SECTORS, TILESETS } from '../../src/game/view/level/tilesets';
+import type { Command } from '../../src/sim/actions';
 import { TILESET_ECOLOGIES } from '../../src/sim/enemies/ecology';
 
 let host: HTMLElement;
 let store: StoreApi<HudState>;
 let hud: Hud;
 let flows: string[];
+let commands: Command[];
 const startUrl = window.location.href;
 
 const q = <T extends Element = HTMLElement>(sel: string): T => {
@@ -29,12 +31,23 @@ const key = (k: string) =>
 const mapOpen = () => shown('[data-testid=minimap-overlay]');
 const atlasOpen = () => shown('[data-testid=world-map]');
 
+const campaign = (
+  openZones: string[],
+  currentZone: string | null = null,
+): NonNullable<HudState['campaign']> => ({
+  openZones,
+  outpost2Open: false,
+  outpost3Open: false,
+  currentZone,
+});
+
 function mount(): void {
   host = document.createElement('div');
   document.body.append(host);
   flows = [];
+  commands = [];
   const intents: HudIntents = {
-    command: () => {},
+    command: (c) => commands.push(c),
     flow: (a) => flows.push(a),
     openStation: () => {},
     toggleInventory: () => {},
@@ -126,6 +139,60 @@ describe('world sector atlas', () => {
     key('Escape');
     expect(hud.capturesInput()).toBe(false);
   });
+
+  test('Deploy from the atlas: the command of the gate, no page load, and the atlas closes', () => {
+    store.setState({ scene: 'hub', depth: 0, campaign: campaign(['corroded_noir']) });
+    const url = window.location.href;
+    key('n');
+    q<HTMLButtonElement>('[data-tileset=corroded_noir]').click();
+    expect(commands).toEqual([{ type: 'deploy_sector1_zone', zoneId: 'corroded_noir' }]);
+    expect(window.location.href).toBe(url);
+    expect(atlasOpen()).toBe(false);
+    expect(hud.capturesInput()).toBe(false);
+  });
+
+  test('Deploy without a page load: an open foundry zone from Outpost II sends its command, the address stays', () => {
+    store.setState({
+      scene: 'hub',
+      depth: 1,
+      campaign: { ...campaign(['sodium_lightbox']), outpost2Open: true },
+    });
+    const url = window.location.href;
+    key('n');
+    q<HTMLButtonElement>('[data-testid=world-map] [data-tileset=sodium_lightbox]').click();
+    expect(commands).toEqual([{ type: 'deploy_sector2_zone', zoneId: 'sodium_lightbox' }]);
+    expect(window.location.href).toBe(url);
+    expect(atlasOpen()).toBe(false);
+  });
+
+  test('Active node: a direct white_void address marks its node alone', () => {
+    window.history.replaceState(null, '', `${window.location.pathname}?tileset=white_void&dev=1`);
+    key('n');
+    const active = [...host.querySelectorAll<HTMLElement>('[data-testid=world-map] .wm-node.is-active')];
+    expect(active.map((n) => n.dataset.tileset)).toEqual(['white_void']);
+  });
+
+  test('Atlas opened in a zone: no node travels, and open zones say where to deploy from', () => {
+    store.setState({ scene: 'tenement', depth: 1, campaign: campaign(['corroded_noir']) });
+    key('n');
+    const nodes = [...host.querySelectorAll<HTMLButtonElement>('[data-testid=world-map] .wm-node')];
+    expect(nodes).toHaveLength(21);
+    expect(nodes.every((n) => n.disabled)).toBe(true);
+    for (const n of nodes) n.click();
+    expect(commands).toEqual([]);
+    expect(q('[data-tileset=corroded_noir]').textContent).toContain('Deploy at Outpost-04');
+  });
+
+  test('Progress made in a zone: the open atlas unlocks the next zone at once and marks the current one', () => {
+    const zone = (id: string) => q(`[data-testid=world-map] [data-tileset=${id}]`);
+    store.setState({ scene: 'tenement', depth: 0, campaign: campaign(['corroded_noir'], 'corroded_noir') });
+    key('n');
+    expect(zone('subdeck_media').dataset.locked).toBe('true');
+    expect(zone('corroded_noir').textContent).toContain('You are here');
+    expect(host.querySelectorAll('[data-testid=world-map] .is-active')).toHaveLength(1);
+    store.setState({ campaign: campaign(['corroded_noir', 'subdeck_media'], 'corroded_noir') });
+    expect(zone('subdeck_media').dataset.locked).toBe('false');
+  });
 });
 
 test('the atlas has five sector columns, five outposts and sixteen distinct zone buttons', () => {
@@ -148,7 +215,8 @@ test.each([true, false])('all atlas cards retain their registry details with dev
     const hub = section.querySelector('button.wm-node-hub');
     expect(hub?.textContent).toContain('◇ HUB');
     expect(hub?.textContent).toContain(TILESETS[group.hub].label);
-    expect(hub?.textContent).toContain(group.hub);
+    expect(hub?.getAttribute('data-tileset')).toBe(group.hub);
+    expect(hub?.textContent).not.toContain(group.hub);
     for (const id of [...group.zones, ...(group.finale ? [group.finale] : [])]) {
       const button = section.querySelector<HTMLButtonElement>(`button[data-tileset="${id}"]`);
       const swatch = button?.querySelector<HTMLElement>('.wm-swatch');
@@ -160,8 +228,8 @@ test.each([true, false])('all atlas cards retain their registry details with dev
       expect(button.querySelector('.wm-tag')?.textContent).toBe(
         id === group.finale ? 'FINALE' : ts.whiteMode ? 'HIGH-KEY' : 'NOIR',
       );
-      expect(button.textContent).toContain(`◆ ${TILESET_ECOLOGIES[id]?.boss.name} · ${ts.floorMode}`);
-      if (button.disabled) expect(button.textContent).toContain('[LOCKED]');
+      expect(button.textContent).toContain(`◆ ${TILESET_ECOLOGIES[id]?.boss.name}`);
+      if (button.dataset.locked === 'true') expect(button.textContent).toContain('[LOCKED]');
     }
   }
 });

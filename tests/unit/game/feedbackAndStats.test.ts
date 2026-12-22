@@ -23,6 +23,12 @@ describe('feedbackFor priorities', () => {
     expect(f.flash.color).toBe(FEEDBACK.hurt.color);
   });
 
+  test('a contained explosion shakes but does not flash the screen', () => {
+    const f = feedbackFor([{ type: 'explosion', x: 0, z: 0, radius: 3, contained: true }], false);
+    expect(f.shake).toBe(FEEDBACK.explosion.shake);
+    expect(f.flash.amount).toBe(0);
+  });
+
   test('crit and elite targets count as heavy even when killing', () => {
     expect(feedbackFor([hit({ crit: true, killed: true })], false).hitStop).toBe(2);
     expect(feedbackFor([hit()], false, { isElite: (id) => id === 5 }).hitStop).toBe(2);

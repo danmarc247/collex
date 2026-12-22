@@ -5,7 +5,9 @@
  * The shadow camera is a tight box around the focus. It follows the focus in steps of one
  * shadow texel measured in light space, so static shadows do not shimmer while the player moves.
  */
+
 import * as THREE from 'three/webgpu';
+import { BLOOM_GALLERY_COLOR_GRADING } from '../../../../sim/zones/opticZones';
 import type { TilesetSpec } from '../tilesets';
 import { ATMOSPHERE, KEY_LIGHT } from '../tuning';
 
@@ -35,7 +37,9 @@ export class KeyLight {
   constructor(parent: THREE.Object3D, shadowMapSize: number, tileset?: TilesetSpec) {
     const isWhite = tileset?.whiteMode ?? false;
     const keyColor = new THREE.Color(isWhite ? 0xf6f8fc : KEY_LIGHT.color);
-    if (tileset && !isWhite) {
+    const grade = tileset?.id === 'bloom_gallery' ? BLOOM_GALLERY_COLOR_GRADING : null;
+    if (grade) keyColor.set(grade.keyLightHex);
+    else if (tileset && !isWhite) {
       // Subtle 18% tint toward regional accent so each Sector grades shadows distinctly.
       keyColor.lerp(new THREE.Color(tileset.primaryAccent), 0.18);
     }
@@ -44,7 +48,6 @@ export class KeyLight {
     this.sun.name = 'key-sodium';
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-    this.sun.shadow.radius = 2.5;
     this.sun.shadow.bias = KEY_LIGHT.bias;
     this.sun.shadow.normalBias = KEY_LIGHT.normalBias;
     const cam = this.sun.shadow.camera;
@@ -56,6 +59,8 @@ export class KeyLight {
     cam.far = KEY_LIGHT.far;
     cam.updateProjectionMatrix();
     this.texel = (KEY_LIGHT.halfSize * 2) / shadowMapSize;
+    // The filter counts in pixels of the map, which are 4 to 14 cm wide.
+    this.sun.shadow.radius = KEY_LIGHT.edge / this.texel;
     this.dir.set(KEY_LIGHT.from.x, KEY_LIGHT.from.y, KEY_LIGHT.from.z).normalize();
     this.right.crossVectors(new THREE.Vector3(0, 1, 0), this.dir).normalize();
     this.up.crossVectors(this.dir, this.right).normalize();
@@ -66,7 +71,11 @@ export class KeyLight {
     const hemiSky = isWhite ? 0xe8edf5 : ATMOSPHERE.hemiSky;
     const hemiGround = isWhite ? 0x8a929e : 0x1a1e26;
     const hemiIntensity = isWhite ? 0.92 : 0.62;
-    this.fill = new THREE.HemisphereLight(hemiSky, hemiGround, hemiIntensity);
+    this.fill = new THREE.HemisphereLight(
+      grade?.rimLightHex ?? hemiSky,
+      grade?.ambientHex ?? hemiGround,
+      hemiIntensity,
+    );
     this.fill.name = 'fill-hemi';
     parent.add(this.fill);
   }

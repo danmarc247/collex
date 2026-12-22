@@ -1,0 +1,85 @@
+/** Whose turn it is to attack: the pass before the enemy loop that feeds `MarkedAttacks`. */
+import type { Entity } from 'koota';
+import { lineOfSight } from '../nav';
+import { Body, Enemy, Position } from '../traits';
+import { DODGE, type EnemyStats } from '../tuning';
+import { getActiveLiveBossTelegraphs } from './bossChoreography';
+import { getEnemyLiveState } from './combat';
+import { sectorBossMarks } from './combatHooks';
+import { resolveEffectiveEnemyStats } from './enemyStats';
+import { must, type SimInternal } from './internal';
+import { MARKED_ATTACK_RANGE, MarkedAttacks } from './markedAttacks';
+
+export interface Target {
+  x: number;
+  z: number;
+  r: number;
+}
+
+/** Share of its speed at which an enemy circles while it waits for its turn to attack. */
+const HELD_STRAFE = 0.5;
+export const marked = new MarkedAttacks();
+
+/** Who an enemy at `pos` is after: the nearest decoy in aggro range, else the player. */
+export function targetFrom(
+  pos: { x: number; z: number },
+  player: Target | null,
+  decoys: readonly Target[],
+): Target | null {
+  let target = player;
+  if (!player) return target;
+  let best: number = DODGE.decoyAggroRange;
+  for (const d of decoys) {
+    const dd = Math.hypot(d.x - pos.x, d.z - pos.z);
+    if (dd >= best) continue;
+    best = dd;
+    target = d;
+  }
+  return target;
+}
+
+/** Distance at which an enemy starts its attack. */
+export const attackReach = (S: EnemyStats, target: Target, radius: number) =>
+  S.keepMax > 0 ? S.engage : S.engage + target.r + radius * 0.5;
+
+/** Counts the marked attacks that run and picks the enemy that may start the next one. */
+export function prepareMarkedAttacks(
+  sim: SimInternal,
+  list: readonly Entity[],
+  n: number,
+  player: Target | null,
+  decoys: readonly Target[],
+  tick: number,
+): void {
+  marked.begin(sim.world, tick, getActiveLiveBossTelegraphs(sim.world).length + sectorBossMarks(sim));
+  if (!player) return;
+  for (let i = 0; i < n; i++) {
+    const e = list[i] as Entity;
+    const E = must(e.get(Enemy));
+    if (!E.awake) continue;
+    const running = E.state === 'windup' || E.state === 'strike';
+    if (!running && (E.state !== 'chase' || E.attackCooldown > 1)) continue;
+    const pos = must(e.get(Position));
+    const live = getEnemyLiveState(sim.world, e);
+    const S = resolveEffectiveEnemyStats(E, live, sim.sector2EntityMeta?.[e as number]?.archetypeId);
+    if (running) {
+      const near = Math.max(MARKED_ATTACK_RANGE, S.reach);
+      if (Math.hypot(player.x - pos.x, player.z - pos.z) <= near) marked.addRunning();
+      continue;
+    }
+    // bosses and their adds start without asking
+    if (E.kind === 'understudy' || sim.enemyExtra.get(e)?.bossAdd) continue;
+    const target = targetFrom(pos, player, decoys);
+    if (!target) continue;
+    const dist = Math.hypot(target.x - pos.x, target.z - pos.z);
+    if (dist > attackReach(S, target, must(e.get(Body)).radius)) continue;
+    if (dist < 1.5 || lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z))
+      marked.offer(e as number, E.elite, sim.enemyExtra.get(e)?.held ?? 0);
+  }
+}
+
+/** Direction in which an enemy circles its target while it waits, so that it does not stand still. */
+export function circleWish(pack: number, dx: number, dz: number, dist: number): { x: number; z: number } {
+  const turn = pack & 1 ? HELD_STRAFE : -HELD_STRAFE;
+  return { x: (-dz / dist) * turn, z: (dx / dist) * turn };
+}

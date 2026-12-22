@@ -12,7 +12,7 @@ import { cutStrength } from '../../wallVisibility/cutStrength';
 import { cutsWalls, wallVisibility } from '../../wallVisibility/mode';
 import type { TilesetSpec } from '../tilesets';
 import type { LevelUniforms } from '../uniforms';
-import { buildWallChunks, CHUNK_TILES, type WallChunkGeometry, wallHeight } from './wallGeometry';
+import { buildWallChunks, type WallChunkGeometry, wallHeight } from './wallGeometry';
 import { createWallMaterial } from './wallMaterial';
 
 export interface WallPart {
@@ -30,11 +30,12 @@ export function createWalls(
   uniforms: LevelUniforms,
   detail: boolean,
   tileset?: TilesetSpec,
+  chunkTiles?: number,
 ): WallPart {
   const top = wallHeight(level, 0, 0, tileset);
   const strength = uniform(1);
   const build = (cut: boolean) => ({
-    chunks: buildWallChunks(level, tileset, CHUNK_TILES, cut),
+    chunks: buildWallChunks(level, tileset, chunkTiles, cut),
     mat: createWallMaterial(maps, uniforms, detail, tileset, cut ? { top, strength } : null),
   });
   const built = new Map<boolean, ReturnType<typeof build>>();

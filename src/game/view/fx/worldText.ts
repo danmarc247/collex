@@ -3,14 +3,15 @@
  *
  * Renders crisp, dynamically animated 3D world-space callouts for hit numbers, critical hits,
  * elite/boss kills, explosions, static bursts, rare loot drops, and portal events — using
- * pooled `THREE.Sprite` + `SpriteNodeMaterial` + high-DPI `CanvasTexture` (100% WebGPU + WebGL2
- * compatible, zero legacy GLSL / `onBeforeCompile`, zero per-hit GPU allocations).
+ * one instanced camera-facing sprite. Each slot owns one layer of a shared texture array.
+ * Only layers that received new text are uploaded.
  *
  * Follows `DESIGN.md` tokens:
  *  - Swiss telemetry typography (`Inter` bold / `IBM Plex Mono`)
  *  - High-contrast `#000000` redaction backing bars on special events
  *  - Standard 6-tier ARPG rarity colors for high-tier drops
  */
+import { attribute, texture, uv } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Tier } from '../../../sim/items';
 import { TIER_COLORS, TIER_NAMES } from '../../../sim/items';
@@ -18,12 +19,12 @@ import { TIER_COLORS, TIER_NAMES } from '../../../sim/items';
 export type WorldTextStyle = 'hit' | 'crit' | 'hurt' | 'event' | 'boss' | 'loot';
 
 interface TextSlot {
-  readonly sprite: THREE.Sprite;
-  readonly material: THREE.SpriteNodeMaterial;
-  readonly canvas: HTMLCanvasElement;
-  readonly ctx: CanvasRenderingContext2D | null;
-  readonly texture: THREE.CanvasTexture;
-  active: boolean;
+  readonly index: number;
+  readonly position: THREE.Vector3;
+  readonly scale: THREE.Vector3;
+  readonly rgba: Uint8Array;
+  opacity: number;
+  visible: boolean;
   born: number;
   life: number;
   style: WorldTextStyle;
@@ -37,8 +38,17 @@ interface TextSlot {
   baseH: number;
 }
 
+/** Banners closer than this on the ground would cover each other, metres. */
+const BANNER_NEAR = 2.2;
+/** Height kept between two such banners, metres. */
+const BANNER_GAP = 0.85;
+
 const CANVAS_W = 512;
 const CANVAS_H = 128;
+
+const easeOutCubic = (u: number) => 1 - (1 - u) ** 3;
+
+const isBannerStyle = (style: WorldTextStyle) => style === 'event' || style === 'boss' || style === 'loot';
 
 const STYLE_COLOR: Record<WorldTextStyle, { fg: string; stroke: string; pill?: string; border?: string }> = {
   hit: { fg: '#F5F5F7', stroke: '#000000' },
@@ -60,7 +70,7 @@ function drawTextToCanvas(
   const fg = accentHex && style === 'loot' ? accentHex : spec.fg;
   const border = accentHex ?? spec.border;
 
-  const isBanner = style === 'event' || style === 'boss' || style === 'loot';
+  const isBanner = isBannerStyle(style);
   const fontSize = style === 'crit' ? 62 : style === 'boss' ? 44 : isBanner ? 38 : 50;
   const font = isBanner
     ? `700 ${fontSize}px "IBM Plex Mono", "Inter", sans-serif`
@@ -104,44 +114,66 @@ function drawTextToCanvas(
 export class WorldTextLayer {
   readonly group = new THREE.Group();
   private readonly slots: TextSlot[] = [];
+  get labels(): readonly Readonly<TextSlot>[] {
+    return this.slots;
+  }
+  private readonly batch?: THREE.Sprite;
+  private readonly pixels?: THREE.DataArrayTexture;
+  private readonly centers?: THREE.InstancedBufferAttribute;
+  private readonly sizes?: THREE.InstancedBufferAttribute;
+  private readonly ctx?: CanvasRenderingContext2D | null;
+  private uploaded = false;
   private cursor = 0;
   private enabled = true;
 
   constructor(maxSlots = 32) {
     this.group.name = 'world-text-3d';
-    if (typeof document === 'undefined') return;
-
+    if (typeof document === 'undefined' || maxSlots < 1) return;
+    const stride = CANVAS_W * CANVAS_H * 4;
+    const data = new Uint8Array(stride * maxSlots);
+    this.pixels = new THREE.DataArrayTexture(data, CANVAS_W, CANVAS_H, maxSlots);
+    // Initialize every slice once before using partial uploads on the fallback.
+    this.pixels.onUpdate = () => {
+      this.uploaded = true;
+    };
+    this.pixels.colorSpace = THREE.SRGBColorSpace;
+    this.pixels.minFilter = this.pixels.magFilter = THREE.LinearFilter;
+    this.centers = new THREE.InstancedBufferAttribute(new Float32Array(maxSlots * 3), 3).setUsage(
+      THREE.DynamicDrawUsage,
+    );
+    this.sizes = new THREE.InstancedBufferAttribute(new Float32Array(maxSlots * 4), 4).setUsage(
+      THREE.DynamicDrawUsage,
+    );
+    const material = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, depthTest: false });
+    const info = attribute('labelInfo', 'vec4');
+    material.positionNode = attribute('labelCenter', 'vec3');
+    material.scaleNode = info.xy;
+    const rgba = texture(this.pixels, uv().flipY()).depth(info.z);
+    material.colorNode = rgba.rgb;
+    material.opacityNode = rgba.a.mul(info.w);
+    const batch = new THREE.Sprite(material);
+    this.batch = batch;
+    batch.name = 'combat-labels';
+    batch.renderOrder = 25;
+    batch.visible = false;
+    batch.frustumCulled = false;
+    // The default quad is shared by every Sprite. Instance buffers belong to this layer alone.
+    batch.geometry = batch.geometry.clone();
+    batch.geometry.setAttribute('labelCenter', this.centers);
+    batch.geometry.setAttribute('labelInfo', this.sizes);
+    this.group.add(batch);
+    const canvas = document.createElement('canvas');
+    canvas.width = CANVAS_W;
+    canvas.height = CANVAS_H;
+    this.ctx = canvas.getContext('2d', { willReadFrequently: true });
     for (let i = 0; i < maxSlots; i++) {
-      const canvas = document.createElement('canvas');
-      canvas.width = CANVAS_W;
-      canvas.height = CANVAS_H;
-      const ctx = canvas.getContext('2d');
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.generateMipmaps = false;
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-
-      const material = new THREE.SpriteNodeMaterial({
-        map: texture,
-        transparent: true,
-        depthWrite: false,
-        depthTest: false,
-      });
-      material.opacity = 1;
-
-      const sprite = new THREE.Sprite(material);
-      sprite.visible = false;
-      sprite.renderOrder = 25;
-      this.group.add(sprite);
-
       this.slots.push({
-        sprite,
-        material,
-        canvas,
-        ctx,
-        texture,
-        active: false,
+        index: i,
+        position: new THREE.Vector3(),
+        scale: new THREE.Vector3(),
+        opacity: 1,
+        rgba: data.subarray(i * stride, (i + 1) * stride),
+        visible: false,
         born: 0,
         life: 0.9,
         style: 'hit',
@@ -155,6 +187,13 @@ export class WorldTextLayer {
         baseH: 0.55,
       });
     }
+  }
+
+  /** Initialize all slices during loading so the first combat hit only uploads one. */
+  prepare(renderer: THREE.WebGPURenderer): void {
+    if (!this.pixels || this.uploaded) return;
+    this.pixels.needsUpdate = true;
+    renderer.initTexture(this.pixels);
   }
 
   setEnabled(on: boolean): void {
@@ -182,26 +221,31 @@ export class WorldTextLayer {
     if (!this.enabled || this.slots.length === 0) return;
 
     // Pick first inactive slot, or recycle oldest ring-buffer slot.
-    let slot = this.slots.find((s) => !s.active);
+    let slot = this.slots.find((s) => !s.visible);
     if (!slot) {
       slot = this.slots[this.cursor % this.slots.length];
       this.cursor = (this.cursor + 1) % this.slots.length;
     }
-    if (!slot?.ctx) return;
+    if (!slot || !this.ctx || !this.pixels) return;
 
-    const { aspect } = drawTextToCanvas(slot.ctx, text, style, accentHex);
-    slot.texture.needsUpdate = true;
+    const { aspect } = drawTextToCanvas(this.ctx, text, style, accentHex);
+    const image = this.ctx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+    slot.rgba.set(image.data);
+    if (this.uploaded) this.pixels.addLayerUpdate(slot.index);
+    this.pixels.needsUpdate = true;
 
-    const isBanner = style === 'event' || style === 'boss' || style === 'loot';
+    const isBanner = isBannerStyle(style);
     const spread = (seed - 0.5) * (isBanner ? 0.5 : 1.4);
     const spreadZ = (((seed * 7.13) % 1) - 0.5) * (isBanner ? 0.35 : 0.9);
 
-    slot.active = true;
+    const clearY = isBanner ? this.clearHeight(x, z, time) : Number.NEGATIVE_INFINITY;
+
+    slot.visible = true;
     slot.born = time;
     slot.style = style;
     slot.life = style === 'boss' ? 1.85 : isBanner ? 1.45 : style === 'crit' ? 1.05 : 0.78;
     slot.baseX = x + spread * 0.28;
-    slot.baseY = y + (isBanner ? 0.65 : 0.25);
+    slot.baseY = Math.max(y + (isBanner ? 0.65 : 0.25), clearY);
     slot.baseZ = z + spreadZ * 0.28;
     slot.vx = spread * (style === 'crit' ? 1.25 : 0.75);
     slot.vy = style === 'crit' ? 2.55 : isBanner ? 1.35 : 1.9;
@@ -211,10 +255,20 @@ export class WorldTextLayer {
     slot.baseH = h;
     slot.baseW = h * aspect;
 
-    slot.sprite.position.set(slot.baseX, slot.baseY, slot.baseZ);
-    slot.sprite.scale.set(slot.baseW * 0.6, slot.baseH * 0.6, 1);
-    slot.material.opacity = 1;
-    slot.sprite.visible = true;
+    slot.position.set(slot.baseX, slot.baseY, slot.baseZ);
+    slot.scale.set(slot.baseW * 0.6, slot.baseH * 0.6, 1);
+    slot.opacity = 1;
+  }
+
+  /** Lowest height at which a new banner clears the ones still showing around (x, z). */
+  private clearHeight(x: number, z: number, time: number): number {
+    let y = Number.NEGATIVE_INFINITY;
+    for (const s of this.slots) {
+      if (!s.visible || !isBannerStyle(s.style) || time - s.born >= s.life) continue;
+      if (Math.hypot(s.baseX - x, s.baseZ - z) < BANNER_NEAR)
+        y = Math.max(y, s.baseY + s.vy * easeOutCubic((time - s.born) / s.life) + BANNER_GAP);
+    }
+    return y;
   }
 
   /** Helper for rare+ loot drops with Standard 6-tier ARPG rarity coloring. */
@@ -227,23 +281,24 @@ export class WorldTextLayer {
   }
 
   update(time: number): void {
-    if (!this.enabled) return;
+    if (!this.enabled || !this.batch || !this.centers || !this.sizes) return;
+    let count = 0;
     for (const s of this.slots) {
-      if (!s.active) continue;
+      if (!s.visible) continue;
       const age = time - s.born;
       if (age < 0 || age >= s.life) {
-        s.active = false;
-        s.sprite.visible = false;
+        s.visible = false;
+
         continue;
       }
       const u = age / s.life;
       // Logarithmic deceleration rise + gentle gravity arc on hit numbers.
-      const easeOut = 1 - (1 - u) * (1 - u) * (1 - u);
+      const easeOut = easeOutCubic(u);
       const gravity = s.style === 'hit' || s.style === 'crit' || s.style === 'hurt' ? -1.45 * age * age : 0;
       const px = s.baseX + s.vx * easeOut;
       const py = s.baseY + s.vy * easeOut + gravity;
       const pz = s.baseZ + s.vz * easeOut;
-      s.sprite.position.set(px, Math.max(0.4, py), pz);
+      s.position.set(px, Math.max(0.4, py), pz);
 
       // Punchy pop-in scale curve (crits overshoot 1.35x then settle cleanly).
       let scale = 1;
@@ -259,29 +314,34 @@ export class WorldTextLayer {
         const k = (u - 0.72) / 0.28;
         scale = 1 - 0.12 * k;
       }
-      s.sprite.scale.set(s.baseW * scale, s.baseH * scale, 1);
+      s.scale.set(s.baseW * scale, s.baseH * scale, 1);
 
       // Crisp hold then smooth fade-out in final 30% of lifetime.
       const alpha = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3);
-      s.material.opacity = alpha;
+      s.opacity = alpha;
+      this.centers.setXYZ(count, s.position.x, s.position.y, s.position.z);
+      this.sizes.setXYZW(count, s.scale.x, s.scale.y, s.index, alpha);
+      count++;
+    }
+    this.batch.count = count;
+    this.batch.visible = count > 0;
+    if (count) {
+      this.centers.needsUpdate = true;
+      this.sizes.needsUpdate = true;
     }
   }
 
   clear(): void {
+    if (this.batch) this.batch.visible = false;
     for (const s of this.slots) {
-      s.active = false;
-      s.sprite.visible = false;
+      s.visible = false;
     }
   }
 
   dispose(): void {
-    for (const s of this.slots) {
-      s.texture.dispose();
-      s.material.dispose();
-    }
-    // Every THREE.Sprite shares one quad geometry owned by three. Once a sprite has been drawn the
-    // renderer holds its buffers, so release them here; three uploads them again on the next use.
-    this.slots[0]?.sprite.geometry.dispose();
+    this.pixels?.dispose();
+    this.batch?.material.dispose();
+    this.batch?.geometry.dispose();
     this.group.removeFromParent();
   }
 }

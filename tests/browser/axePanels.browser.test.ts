@@ -89,37 +89,6 @@ const PANELS: Record<string, { open: (hud: Hud) => void; state?: Partial<HudStat
   gate: { open: () => {}, state: { openStation: 'gate' } },
 };
 
-// Existing panel findings. Match individual nodes so additional violations fail.
-const known: Record<string, string[]> = {
-  bag: [
-    'aria-progressbar-name: .ucs-xp-track',
-    'color-contrast: .slot-head > .ucs-slot-top > .slot-name',
-    'color-contrast: .slot-head > .cell-name.muted',
-    'color-contrast: .slot-chest > .ucs-slot-top > .slot-name',
-    'color-contrast: .slot-chest > .cell-name.muted',
-    'color-contrast: .slot-gloves > .ucs-slot-top > .slot-name',
-    'color-contrast: .slot-gloves > .cell-name.muted',
-    'color-contrast: .slot-boots > .ucs-slot-top > .slot-name',
-    'color-contrast: .slot-boots > .cell-name.muted',
-    'color-contrast: .slot-lanyard > .ucs-slot-top > .slot-name',
-    'color-contrast: .slot-lanyard > .cell-name.muted',
-    'label-content-name-mismatch: .slot-weapon',
-    'label-content-name-mismatch: .slot-head',
-    'label-content-name-mismatch: .slot-chest',
-    'label-content-name-mismatch: .slot-gloves',
-    'label-content-name-mismatch: .slot-boots',
-    'label-content-name-mismatch: .slot-lanyard',
-    'label-content-name-mismatch: button[data-key="bag:1"]',
-    'label-content-name-mismatch: button[data-key="bag:2"]',
-  ],
-  skills: [
-    'label-content-name-mismatch: .slc-close-btn',
-    'label-content-name-mismatch: button[data-testid="skill-loadout-slot-1"]',
-    'label-content-name-mismatch: button[data-testid="skill-loadout-slot-2"]',
-    'label-content-name-mismatch: button[data-testid="skill-loadout-slot-3"]',
-  ],
-  bench: ['label-content-name-mismatch: .cbp-close'],
-};
 let previousRoster: string | null;
 let main: HTMLElement[];
 let hud: Hud;
@@ -171,5 +140,5 @@ test.each(Object.keys(PANELS))('axe finds no new violations: %s', async (name) =
   const found = violations.flatMap((v) =>
     v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.failureSummary}`),
   );
-  expect(found.filter((issue) => !known[name]?.includes(issue.split(' | ')[0] ?? ''))).toEqual([]);
+  expect(found, found.join('\n')).toEqual([]);
 });

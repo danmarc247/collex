@@ -12,8 +12,9 @@ afterEach(() => {
 
 function open(reducedMotion = false) {
   const uiSound = vi.fn();
+  const dialogueVoice = vi.fn();
   const chooseStory = vi.fn();
-  const intents = { uiSound, chooseStory } as unknown as HudIntents;
+  const intents = { uiSound, dialogueVoice, chooseStory } as unknown as HudIntents;
   const dialog = createConversation(createUi(intents), intents);
   document.body.append(dialog.el);
   cleanup.push(() => {
@@ -34,8 +35,8 @@ function open(reducedMotion = false) {
     });
   const skip = dialog.el.querySelector<HTMLButtonElement>('[data-testid=story-skip]');
   if (!skip) throw new Error('Missing Skip button');
-  const ticks = () => uiSound.mock.calls.filter(([name]) => name === 'typing').length;
-  return { dialog, show, skip, ticks, chooseStory };
+  const ticks = () => dialogueVoice.mock.calls.filter(([name]) => name).length;
+  return { dialog, show, skip, ticks, chooseStory, dialogueVoice, uiSound };
 }
 
 test('the shared conversation types graphemes, preserves layout and stops on completion', async () => {
@@ -49,12 +50,13 @@ test('the shared conversation types graphemes, preserves layout and stops on com
   expect(dialog.el.querySelector('.story-cursor')).toBeNull();
 });
 test('Skip reveals only this page and does not choose or restart on a HUD update', async () => {
-  const { dialog, show, skip, ticks, chooseStory } = open();
+  const { dialog, show, skip, ticks, chooseStory, dialogueVoice } = open();
   const text = 'The signal repeats. '.repeat(12);
   show(text);
   await vi.waitFor(() => expect(ticks()).toBeGreaterThan(0));
   const before = ticks();
   skip.click();
+  expect(dialogueVoice).toHaveBeenLastCalledWith(null, undefined);
   show(text);
   expect(skip.hidden).toBe(true);
   expect(dialog.el.querySelector('.story-unread')).toBeNull();
@@ -105,4 +107,30 @@ test('skip on a multi-speaker page keeps Continue separate and closing cancels t
   dialog.close();
   await new Promise((r) => setTimeout(r, 80));
   expect(ticks()).toBe(0);
+});
+
+test('Page playback follows speakers and Reveal ends silently', async () => {
+  const { dialog, skip, dialogueVoice, uiSound } = open();
+  const base = createHudStore().getState();
+  dialog.update({
+    ...base,
+    flow: 'playing',
+    settings: { ...base.settings, reducedMotion: false },
+    conversation: {
+      lines: [
+        { speaker: 'gaffer', line: 'A' },
+        { speaker: 'stage', line: 'Wait' },
+        { speaker: 'k04', line: 'B!' },
+      ],
+      choices: [],
+    },
+  });
+  await vi.waitFor(() => expect(skip.hidden).toBe(true));
+  expect(dialogueVoice.mock.calls.filter(([name]) => name)).toEqual([
+    ['MARGUERITE OKONKWO-BELL', 'A'],
+    ['K-04', 'B'],
+    ['K-04', '!'],
+  ]);
+  expect(dialogueVoice).toHaveBeenLastCalledWith(null, undefined);
+  expect(uiSound).not.toHaveBeenCalledWith('typing');
 });

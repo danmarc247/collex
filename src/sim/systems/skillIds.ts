@@ -1,4 +1,4 @@
-/** Identifiers for Sector 1 item-granted active skills on the 1-2-3-4 hotbar. */
+/** Every active skill, whichever chassis or item grants it. */
 export type SkillId =
   | 'arc_discharge'
   | 'pneumatic_breach'

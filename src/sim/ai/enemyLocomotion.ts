@@ -1,6 +1,6 @@
 import { ENEMY_ROSTER, type Sector1EnemyKind } from '../enemies/roster';
 import type { NavGrid } from '../sim';
-import { moveCircle } from '../systems/collide';
+import { moveEnemy } from '../systems/collide';
 import {
   type CornerGlideResult,
   getSurfaceTraction,
@@ -399,7 +399,7 @@ export function computeEnemyHexCornerGlide(
 
 /**
  * Integrates one fixed step of enemy locomotion: updates velocity via `stepEnemyVelocityRamp`,
- * resolves hex-grid wall collision via `moveCircle` (when `nav` is provided), and projects any
+ * resolves hex-grid wall collision via `moveEnemy` (when `nav` is provided), and projects any
  * inward wall contact onto the wall tangent so enemies glide smoothly along 60/120-degree walls.
  */
 export function stepEnemyHexMove(
@@ -447,7 +447,7 @@ export function stepEnemyHexMove(
   const expectedX = px + dx;
   const expectedZ = pz + dz;
   const pos = { x: px, z: pz };
-  moveCircle(nav, pos, dx, dz, profile.radius);
+  moveEnemy(nav, pos, dx, dz, profile.radius);
 
   const pushX = pos.x - expectedX;
   const pushZ = pos.z - expectedZ;

@@ -1,7 +1,10 @@
+import { freeSteps, roomySteps } from './bodyRoom';
 import { HEX_DIRS, HEX_R, hexToWorld, worldToHex } from './hex';
 import { type Level, Tile } from './level';
 /** Walkability and flow field over the level grid. Rebuilt on level load and when a solid prop breaks. */
 export interface NavGrid {
+  /** Clearance field allocated only for large enemies. */
+  bossRoute?: NavGrid;
   /** Changes when a solid prop opens a cell in this grid. */
   walkRevision?: number;
   w: number;
@@ -70,14 +73,20 @@ function relax(out: Uint16Array, n: number, cost: number): void {
   }
 }
 
+/** Reached cells beside a gap that no body fits through, in the order of their cost. */
+const gapCells: number[] = [];
+
 /**
  * Fills `out` with the hex travel cost from every cell to `goal` across the 6 true hex neighbours.
+ * A step no body fits through is not used. Cells that have no other way get their cost through the
+ * gap, so that whoever stands there comes up to it.
  */
 export function fillField(nav: NavGrid, goal: number, out: Uint16Array, maxCost: number): void {
   out.fill(UNREACHABLE);
   if (goal < 0 || goal >= out.length) return;
-  const { w, h, walk } = nav;
+  const { w } = nav;
   for (const b of buckets) b.length = 0;
+  gapCells.length = 0;
   out[goal] = 0;
   (buckets[0] as number[]).push(goal);
   pending = 1;
@@ -91,19 +100,48 @@ export function fillField(nav: NavGrid, goal: number, out: Uint16Array, maxCost:
       const cx = c % w;
       const cz = (c - cx) / w;
       const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
+      const free = freeSteps(nav, cx, cz);
+      const roomy = roomySteps(free);
+      if (roomy !== free) gapCells.push(c);
       for (let d = 0; d < 6; d++) {
+        if (!(roomy & (1 << d))) continue;
         const pair = dirs[d] as readonly [number, number];
-        const nx = cx + pair[0];
-        const nz = cz + pair[1];
-        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-        const ni = nz * w + nx;
-        if (walk[ni] === 1) relax(out, ni, ns);
+        relax(out, (cz + pair[1]) * w + cx + pair[0], ns);
       }
     }
     pending -= b.length;
     b.length = 0;
   }
   for (const b of buckets) b.length = 0;
+  fillBehindGaps(nav, out, maxCost);
+}
+
+/** Breadth first from `gapCells` into the cells the field has not reached. */
+function fillBehindGaps(nav: NavGrid, out: Uint16Array, maxCost: number): void {
+  const { w } = nav;
+  let behind: number[] = [];
+  let next = 0;
+  for (let cost: number = NAV.straight; cost <= maxCost; cost += NAV.straight) {
+    if (next === gapCells.length && behind.length === 0) return;
+    const from = behind;
+    behind = [];
+    while (next < gapCells.length && out[gapCells[next] as number] === cost - NAV.straight)
+      from.push(gapCells[next++] as number);
+    for (const c of from) {
+      const cx = c % w;
+      const cz = (c - cx) / w;
+      const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
+      const free = freeSteps(nav, cx, cz);
+      for (let d = 0; d < 6; d++) {
+        if (!(free & (1 << d))) continue;
+        const pair = dirs[d] as readonly [number, number];
+        const n = (cz + pair[1]) * w + cx + pair[0];
+        if (out[n] !== UNREACHABLE) continue;
+        out[n] = cost;
+        behind.push(n);
+      }
+    }
+  }
 }
 
 /** Rebuilds the flow field toward the player's hex cell when that cell changed. */
@@ -118,6 +156,7 @@ export function updateFlow(nav: NavGrid, px: number, pz: number): void {
 export function invalidateFlow(nav: NavGrid): void {
   nav.walkRevision = (nav.walkRevision ?? 0) + 1;
   nav.target = -1;
+  delete nav.bossRoute;
 }
 
 /**
@@ -170,26 +209,29 @@ export function downhillCell(nav: NavGrid, field: Uint16Array, c: number): numbe
   if (c < 0) return -1;
   const here = field[c] as number;
   if (here === UNREACHABLE || here === 0) return -1;
-  const { w, h, walk } = nav;
+  const { w } = nav;
   const cx = c % w;
   const cz = (c - cx) / w;
   const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
+  const free = freeSteps(nav, cx, cz);
   let best = here;
   let bx = cx;
   let bz = cz;
-  for (let d = 0; d < 6; d++) {
-    const pair = dirs[d] as readonly [number, number];
-    const nx = cx + pair[0];
-    const nz = cz + pair[1];
-    if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-    const n = nz * w + nx;
-    if (walk[n] !== 1) continue;
-    const v = field[n] as number;
-    if (v < best) {
-      best = v;
-      bx = nx;
-      bz = nz;
+  // Only a cell behind a gap has no roomy step that leads down.
+  for (const steps of [roomySteps(free), free]) {
+    for (let d = 0; d < 6; d++) {
+      if (!(steps & (1 << d))) continue;
+      const pair = dirs[d] as readonly [number, number];
+      const nx = cx + pair[0];
+      const nz = cz + pair[1];
+      const v = field[nz * w + nx] as number;
+      if (v < best) {
+        best = v;
+        bx = nx;
+        bz = nz;
+      }
     }
+    if (best < here) break;
   }
   return best === here ? -1 : bz * w + bx;
 }

@@ -136,12 +136,12 @@ describe('HUD', () => {
     expect(calls.commands.at(-1)).toEqual({ type: 'equip', itemId: 8 });
   });
 
-  test('Tier is not colour alone: tier name and pips are text in the cell label and the tooltip', () => {
+  test('Tier is not colour alone: tier name and pips are text in the cell label and the tooltip', async () => {
     const it = makeItem(3, { tier: 4 as Tier });
     setup({ flow: 'playing', items: [it] });
     hud.toggleInventory(true);
     const cell = q('[data-item-id="3"]');
-    expect(cell.getAttribute('aria-label')).toMatch(new RegExp(TIER_NAMES[4], 'i'));
+    await expect.element(page.elementLocator(cell)).toHaveAccessibleName(new RegExp(TIER_NAMES[4], 'i'));
     expect(cell.querySelector('.cell-pips')?.textContent).toBe('●●●●○○');
     cell.focus();
     const tip = q('.inspector .tier-badge');

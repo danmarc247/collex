@@ -2,6 +2,7 @@
 import type { Entity, World } from 'koota';
 import * as THREE from 'three/webgpu';
 import { getBossInvulnTicks, getLiveBossState } from '../../../sim/systems/bossChoreography';
+import { mergeBossOutline } from '../wallVisibility/bossOutline';
 import { type BossModelSpec, type BossModelTemplate, cloneBossModel } from './bossModels';
 import { BOSS_MOTION, BossMotion, type BossSigns } from './bossMotion';
 import type { CharacterRig } from './character';
@@ -97,6 +98,7 @@ export interface BossFigure {
   readonly spec: BossModelSpec;
   readonly group: THREE.Group;
   readonly meshes: readonly THREE.Mesh[];
+  readonly outline: THREE.BufferGeometry | null;
   readonly motion: BossMotion;
   readonly watch: BossWatch;
   /** Once per frame; for the arguments see `BossHits`. */
@@ -129,11 +131,13 @@ export function createBossFigure(
   const leg = LEG_SHARE * template.spec.targetHeight * rig.root.scale.y * group.scale.y;
   const motion = new BossMotion(group, template.clips, leg);
   const hits = new BossHits();
+  const outline = mergeBossOutline(meshes);
   rig.afterUpdate = (dt) => motion.update(dt);
   return {
     spec: template.spec,
     group,
     meshes,
+    outline,
     motion,
     watch: new BossWatch(),
     hit(struckAt, now, calm) {
@@ -141,6 +145,7 @@ export function createBossFigure(
       for (const mesh of meshes) mesh.userData.flash = flash;
     },
     dispose() {
+      outline?.dispose();
       rig.afterUpdate = null;
       motion.dispose();
       group.removeFromParent();

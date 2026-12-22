@@ -207,3 +207,5 @@ One line per source file or pack. Add the line in the same PR as the asset.
 ## Runtime synthesis
 
 On 22 December 2026 the project added original sounds for 21 campaign places in `src/engine/audio/sectorAcoustics.ts` (AGPL-3.0). The game synthesizes them from decaying partials, filtered noise and fragments of its own action cues. They require no external samples or downloadable asset files.
+
+On 22 December 2026 the project added original dialogue voices in `src/engine/audio/dialogueVoice.ts` (AGPL-3.0). Pulse trains, noise and resonant filters generate each syllable locally without recordings or speech models.

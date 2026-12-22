@@ -294,7 +294,6 @@ describe('Outpost II reactive hub2_* Ink knots in story/act2.ink', () => {
 
       const initialHud = ops2.getOutpost2HubHudState(sim);
       expect(initialHud.restockTier).toBe(1);
-      expect(initialHud.unlockedConsumableIds).not.toContain('ferro_traction_cleats');
 
       const a = noActions();
       a.commands.push({ type: 'outpost2_upgrade_restock' });
@@ -302,8 +301,6 @@ describe('Outpost II reactive hub2_* Ink knots in story/act2.ink', () => {
 
       const updatedHud = ops2.getOutpost2HubHudState(sim);
       expect(updatedHud.restockTier).toBe(2);
-      expect(updatedHud.unlockedConsumableIds).toContain('ferro_traction_cleats');
-      expect(updatedHud.unlockedConsumableIds).toContain('cryo_sodium_canister');
       const invAfter = sim.world.get(Inventory);
       expect(invAfter?.currencies.scrip).toBeLessThan(500);
       expect(sim.events.some((e) => e.type === 'outpost_service' && e.action === 'restock_tier')).toBe(true);

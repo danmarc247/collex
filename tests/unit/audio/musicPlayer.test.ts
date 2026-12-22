@@ -63,3 +63,17 @@ describe('createMusicPlayer', () => {
     expect(raw.close).not.toHaveBeenCalled();
   });
 });
+
+test('stopping an audition while the file is being decoded prevents late playback', async () => {
+  vi.stubGlobal('window', {});
+  const { ctx, sources } = createMockAudioContext();
+  const player = createMusicPlayer(ctx);
+  const pending = player.loadLocalFile({
+    name: 'late.mp3',
+    arrayBuffer: async () => new ArrayBuffer(24),
+  } as File);
+  player.stop();
+  await pending;
+  expect(sources).toHaveLength(0);
+  player.dispose();
+});

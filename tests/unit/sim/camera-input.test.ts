@@ -197,3 +197,37 @@ describe('mouse, wheel and pad', () => {
     expect(i.pad.dodgePressed).toBe(false);
   });
 });
+
+test('steering releases a minimap button before a dodge, but menu controls keep focus', () => {
+  let playing = true;
+  input = createInput(
+    target as unknown as HTMLElement,
+    { ...DEFAULT_BINDINGS, inventory: ['KeyI'] },
+    { playing: () => playing },
+  );
+  const blur = vi.fn();
+  vi.stubGlobal('document', { activeElement: { tagName: 'BUTTON', blur }, body });
+  expect(window.dispatchEvent(key('Space', {}, true))).toBe(false);
+  expect(input.pressed('dodge')).toBe(true);
+  expect(blur).toHaveBeenCalledOnce();
+  expect(window.dispatchEvent(key('Tab', {}, true))).toBe(false);
+  playing = false;
+  expect(window.dispatchEvent(key('Enter', {}, true))).toBe(true);
+  expect(blur).toHaveBeenCalledTimes(2);
+});
+
+test('R stands still without dodging unless it belongs to a custom binding', () => {
+  const i = make();
+  window.dispatchEvent(key('KeyR'));
+  expect(i.shiftHeld).toBe(true);
+  expect(i.pressed('dodge')).toBe(false);
+  window.dispatchEvent(key('ShiftRight'));
+  window.dispatchEvent(keyUp('KeyR'));
+  expect(i.shiftHeld).toBe(true);
+  window.dispatchEvent(keyUp('ShiftRight'));
+  expect(i.shiftHeld).toBe(false);
+  i.setBindings({ ...DEFAULT_BINDINGS, stim: ['KeyR'] });
+  window.dispatchEvent(key('KeyR'));
+  expect(i.shiftHeld).toBe(false);
+  expect(i.pressed('stim')).toBe(true);
+});

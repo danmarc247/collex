@@ -16,7 +16,7 @@ const pendingByWorld = new WeakMap<object, PendingHazardDamage>();
 
 /** Damage of the ground or of a trap; `id` names it in the death recap. */
 export function hazardHit(sim: SimInternal, damage: number, x: number, z: number, id: string): void {
-  hurtPlayer(sim, damage, x, z, 0, null, { cause: hazardCause(id) });
+  hurtPlayer(sim, damage, x, z, 0, null, { tick: true, cause: hazardCause(id) });
 }
 
 /** What hurts on the ground of Sector II right now, for the death recap. */
