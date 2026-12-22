@@ -570,7 +570,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
 
       const accent = PASSIVE_ACCENT_COLOR[id];
       if (active) {
-        setText(ref.glyph, id === 'burn' ? '●' : id === 'poison' ? '■' : '▲');
+        setText(ref.glyph, '●');
         setStyle(ref.glyph, 'color', accent);
         setStyle(ref.code, 'color', accent);
         setStyle(ref.detail, 'color', '#f5f5f7');
