@@ -18,7 +18,7 @@ import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from 
 import { HardwareBatch } from './hardwareBatch';
 import { progressOf } from './marks';
 import { PartBatch } from './partBatch';
-import { buildDevices, COLUMN_HEIGHT, EMITTER_HEIGHT, EMITTER_REACH } from './parts/devices';
+import { buildDevices, COLUMN_HEIGHT, EMITTER_HEIGHT, EMITTER_REACH, EMITTER_SUNK } from './parts/devices';
 import { buildEnergyParts, type EnergyPart } from './parts/energy';
 import {
   backTanks,
@@ -199,7 +199,7 @@ export class Sector3Effects implements SectorEffects {
       const up = Math.min(1, elapsed / 15);
       this.hardware.put('emitter', {
         x,
-        y: (up - 1) * 1.2,
+        y: (up - 1) * 1.2 - EMITTER_SUNK,
         z,
         yaw,
         scale: 1.2,
@@ -209,7 +209,7 @@ export class Sector3Effects implements SectorEffects {
       if (shot > 0)
         this.energy.put('beam', {
           x: x + Math.sin(yaw) * EMITTER_REACH * 1.2,
-          y: EMITTER_HEIGHT * 1.2,
+          y: EMITTER_HEIGHT * 1.2 - EMITTER_SUNK,
           z: z + Math.cos(yaw) * EMITTER_REACH * 1.2,
           yaw,
           scale: [0.55 * shot, 0.55 * shot, beam.rangeMeters],

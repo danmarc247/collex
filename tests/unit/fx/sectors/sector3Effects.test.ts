@@ -93,6 +93,11 @@ describe('Triple beam', () => {
         lanes = marks;
       } else if (beam?.stage === 'firing') {
         expect(view.fx.sector3.energy.countOf('beam')).toBe(3);
+        // Seen from above, a beam high over the floor looks as if it ran beside its lane.
+        for (const shot of positions(view.fx.sector3.energy.mesh)) {
+          expect(shot.y).toBeGreaterThan(0.2);
+          expect(shot.y).toBeLessThan(0.5);
+        }
         for (const [k, ray] of beam.beams.entries()) {
           const lane = must(lanes[k]);
           expect(lane.sx * 2).toBeCloseTo(ray.widthMeters);
