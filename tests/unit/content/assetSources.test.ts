@@ -16,17 +16,6 @@ const FILES = readdirSync(join(ROOT, 'public/assets'), { recursive: true, withFi
   )
   .filter((file) => !NOT_AN_ASSET.has(file));
 
-/** Files whose origin nobody recorded. They are to be replaced (Collex-kubw); this list may only get shorter. */
-const UNPROVEN = [
-  'bloom_triptych',
-  'cyanotype_cells',
-  'ferrofluid_wave',
-  'projection_waterfall',
-  'scanline_monolith',
-  'subdeck_media',
-  'turing_medallion',
-].map((name) => `public/assets/murals/mural_${name}.webp`);
-
 interface Row {
   readonly line: number;
   readonly cells: readonly string[];
@@ -64,8 +53,6 @@ function matcher(pattern: string): RegExp {
   return new RegExp(`^${body}${pattern.endsWith('/') ? '.*' : ''}$`);
 }
 
-const isUnproven = (row: Row): boolean => row.cells[3] === 'not proven';
-
 const PATTERNS = ROWS.flatMap((row) => row.patterns.map((p) => ({ line: row.line, p, re: matcher(p) })));
 
 describe('assets-src/SOURCES.md', () => {
@@ -81,7 +68,7 @@ describe('assets-src/SOURCES.md', () => {
   });
 
   test('every line has a source, an address, a licence and a date', () => {
-    const bad = ROWS.filter((row) => !isUnproven(row)).filter(({ cells }) => {
+    const bad = ROWS.filter(({ cells }) => {
       const [, source, url, licence, addedBy, date] = cells;
       const own = url === 'local (project-authored)';
       return !(
@@ -94,10 +81,6 @@ describe('assets-src/SOURCES.md', () => {
       );
     });
     expect(bad.map((row) => `${row.line}: ${row.cells.join(' | ')}`)).toEqual([]);
-  });
-
-  test('no further file has an unproven origin', () => {
-    expect(ROWS.filter(isUnproven).flatMap((row) => row.patterns)).toEqual(UNPROVEN);
   });
 
   test('a line for our own work names the script that makes it', () => {
