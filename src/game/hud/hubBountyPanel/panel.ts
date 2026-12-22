@@ -9,19 +9,18 @@ import {
 } from '../../../sim/systems/hubBounties';
 import { outpostAt } from '../../outpostNames';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, trapTab } from '../dom';
+import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from '../scopedStyle';
 import { createBountiesSection } from './bounties';
 import {
   captureFocusKey,
-  detachNode,
   maybeAnimateReveal,
   maybeCancelReveal,
-  mountScopedStyle,
   restoreFocusKey,
   safeFocus,
 } from './domGuards';
 import { createSector1DossierSection } from './sector1Dossier';
 import { createSector2Sections } from './sector2';
-import { HUB_BOUNTY_PANEL_STYLE_TESTID } from './styles';
+import { HUB_BOUNTY_PANEL_CSS, HUB_BOUNTY_PANEL_STYLE_TESTID } from './styles';
 import type { HubBountyPanel, HubBountyPanelCallbacks } from './types';
 
 /** Line under the title: which outpost, which shift and which seed. */
@@ -50,7 +49,7 @@ export function createHubBountyPanel(
   callbacks: HubBountyPanelCallbacks = {},
   root?: HTMLElement | null,
 ): HubBountyPanel {
-  const injectedStyle = mountScopedStyle(root);
+  const injectedStyle = mountScopedStyle(HUB_BOUNTY_PANEL_STYLE_TESTID, HUB_BOUNTY_PANEL_CSS, root);
 
   const titleEl = h('h2', {
     id: 'hub-bounty-panel-title',
@@ -226,23 +225,7 @@ export function createHubBountyPanel(
     visible = false;
     maybeCancelReveal(el);
     detachNode(el);
-    const remaining =
-      typeof document !== 'undefined' && typeof document.querySelectorAll === 'function'
-        ? document.querySelectorAll('.hub-bounty-panel').length
-        : 0;
-    if (remaining === 0) {
-      const styleNode =
-        injectedStyle ??
-        (typeof document !== 'undefined' && typeof document.head?.querySelector === 'function'
-          ? (document.head.querySelector(
-              `[data-testid=${HUB_BOUNTY_PANEL_STYLE_TESTID}]`,
-            ) as HTMLStyleElement | null)
-          : null) ??
-        (typeof root?.querySelector === 'function'
-          ? (root.querySelector(`[data-testid=${HUB_BOUNTY_PANEL_STYLE_TESTID}]`) as HTMLStyleElement | null)
-          : null);
-      detachNode(styleNode);
-    }
+    removeStyleWithLastPanel(HUB_BOUNTY_PANEL_STYLE_TESTID, '.hub-bounty-panel', injectedStyle, root);
   }
 
   return { el, update, setNotice, setVisible, dispose };

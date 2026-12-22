@@ -16,6 +16,7 @@ import {
   type Sector1BossSnapshot,
 } from '../../sim/ai/bossChoreography';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
+import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from './scopedStyle';
 
 export type BossHudBossSlice = Sector1BossSnapshot['boss'];
 export type BossHudInput = Sector1BossSnapshot | BossHudBossSlice | null | undefined;
@@ -237,41 +238,12 @@ function resolveStatusTag(
   return 'INTRO';
 }
 
-function detachNode(node: { remove?: () => void; parentElement?: unknown } | null): void {
-  if (!node) return;
-  if (typeof node.remove === 'function') {
-    node.remove();
-    return;
-  }
-  const parent = node.parentElement as { children?: unknown[] } | null | undefined;
-  if (parent && Array.isArray(parent.children)) {
-    const idx = parent.children.indexOf(node);
-    if (idx >= 0) parent.children.splice(idx, 1);
-  }
-}
-
-function mountScopedStyle(fallbackRoot?: HTMLElement | null): HTMLStyleElement | null {
-  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
-  const host = (document.head as HTMLElement | null | undefined) ?? fallbackRoot ?? null;
-  if (!host) return null;
-  const existing =
-    typeof host.querySelector === 'function'
-      ? host.querySelector(`[data-testid=${BOSS_HUD_STYLE_TESTID}]`)
-      : null;
-  if (existing) return null;
-  const styleEl = document.createElement('style');
-  styleEl.setAttribute('data-testid', BOSS_HUD_STYLE_TESTID);
-  styleEl.textContent = BOSS_HUD_CSS;
-  host.append(styleEl);
-  return styleEl;
-}
-
 /**
  * Creates the top-center Sector 01 Boss HUD banner and attaches it to `root`.
  * Callers drive updates purely via `update(snap)` and `setVisible(on)`.
  */
 export function createBossHud(root?: HTMLElement | null): BossHud {
-  const injectedStyle = mountScopedStyle(root);
+  const injectedStyle = mountScopedStyle(BOSS_HUD_STYLE_TESTID, BOSS_HUD_CSS, root);
 
   const nameEl = h('span', {
     class: 'boss-hud-name',
@@ -461,21 +433,7 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
     if (disposed) return;
     disposed = true;
     detachNode(el);
-    const remaining =
-      typeof document !== 'undefined' && typeof document.querySelectorAll === 'function'
-        ? document.querySelectorAll('.boss-hud').length
-        : 0;
-    if (remaining === 0) {
-      const styleNode =
-        injectedStyle ??
-        (typeof document !== 'undefined' && typeof document.head?.querySelector === 'function'
-          ? (document.head.querySelector(`[data-testid=${BOSS_HUD_STYLE_TESTID}]`) as HTMLStyleElement | null)
-          : null) ??
-        (typeof root?.querySelector === 'function'
-          ? (root.querySelector(`[data-testid=${BOSS_HUD_STYLE_TESTID}]`) as HTMLStyleElement | null)
-          : null);
-      detachNode(styleNode);
-    }
+    removeStyleWithLastPanel(BOSS_HUD_STYLE_TESTID, '.boss-hud', injectedStyle, root);
   }
 
   return { el, update, setVisible, dispose };
