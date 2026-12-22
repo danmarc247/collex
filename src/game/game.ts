@@ -15,6 +15,7 @@ import { createCameraRig } from './camera';
 import { takeStartRequest } from './characterSession';
 import { createCollapseController } from './collapse';
 import { deployZoneById, zoneLabel } from './deployZone';
+import { createRefusalNotice } from './finale/refusalNotice';
 import { createFlow } from './flow';
 import { applyVolumes, createAudioMix, createSoundFrame } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
@@ -188,6 +189,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   store.setState({ settings: settings.current, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
+  hud.registerWidget(createRefusalNotice());
   const terminal = createWorldTerminal({
     sim,
     scene,
@@ -318,6 +320,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     terminal,
     hubAccess,
     levels,
+    modules,
     persist,
     autoPickupScrip: () => settings.current.autoPickupScrip,
   });

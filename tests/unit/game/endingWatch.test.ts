@@ -8,29 +8,30 @@ describe('the Collapse starts once per reached refusal', () => {
     '%s: reported in the frame it is reached, then never again',
     (kind) => {
       const reached = createEndingWatch();
-      expect(reached(story(''))).toBe(false);
-      expect(reached(story(''))).toBe(false);
-      expect(reached(story(kind))).toBe(true);
-      for (let i = 0; i < 5; i++) expect(reached(story(kind))).toBe(false);
+      expect(reached(story(''))).toBeNull();
+      expect(reached(story(''))).toBeNull();
+      expect(reached(story(kind))).toBe(kind);
+      for (let i = 0; i < 5; i++) expect(reached(story(kind))).toBeNull();
     },
   );
 
   test.each(['quiet', 'courtesy', 'audit'])('%s: a character loaded after it is not sent back', (kind) => {
     const reached = createEndingWatch();
-    for (let i = 0; i < 5; i++) expect(reached(story(kind))).toBe(false);
+    for (let i = 0; i < 5; i++) expect(reached(story(kind))).toBeNull();
   });
 
   test('a story that loads after the first frames is still not a reached ending', () => {
     const reached = createEndingWatch();
-    expect(reached(null)).toBe(false);
-    expect(reached(undefined)).toBe(false);
-    expect(reached(story('quiet'))).toBe(false);
+    expect(reached(null)).toBeNull();
+    expect(reached(undefined)).toBeNull();
+    expect(reached(story('quiet'))).toBeNull();
   });
 
-  test('renewal never starts it', () => {
-    const reached = createEndingWatch();
-    reached(story(''));
-    expect(reached(story('renewal'))).toBe(false);
+  test('renewal is reached and saved like the others, but never starts it', () => {
+    const trigger = createCollapseTrigger();
+    trigger({ ...story(''), conversation: () => null });
+    expect(trigger({ ...story('renewal'), conversation: () => null })).toBe('reached');
+    expect(trigger({ ...story('renewal'), conversation: () => null })).toBeNull();
   });
 });
 

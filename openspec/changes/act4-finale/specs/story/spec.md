@@ -24,7 +24,7 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 | 13 | a zone of Sector V, or scene stacks with best depth >= 7; know() >= 55 |
 | 14 | station supervisor of Outpost IV or V, chapter 6 told, know() >= 65 |
 | 15 | station gate of Outpost V after `hub5_ludo_all_zones_clear`, chapter 14 told, know() >= 80 |
-| 16 | zone `wet_room_finale` (the final map after Sector 5), chapter 15 told, know() >= 90 |
+| 16 | zone `wet_room_finale` (the final map after Sector 5), chapter 15 told; knowledge 90 is asked for once, at the gate |
 | 17 | never due alone; reached from `chapter_16_sovereign_down` |
 
 #### Scenario: Sector entry unlocks chapter 1
@@ -67,6 +67,14 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 - **WHEN** a fresh director is given a context with zone `wet_room_finale`, 100 deaths and friction 100
 - **THEN** the card `CHAPTER SIXTEEN: TURN OFF THE RAIN` is not returned (chapter 15 is untold)
 
+#### Scenario: The finale is told whatever happened on the way in
+- **WHEN** chapter 15 is told and know() falls below 90 after the player has passed the gate into `wet_room_finale`
+- **THEN** chapter 16 is still due there
+
+#### Scenario: Nothing else is told in the final map
+- **WHEN** chapters 10 and 13 are untold, their conditions hold and the zone is `wet_room_finale`
+- **THEN** neither of them is due there
+
 #### Scenario: No finale on a Stacks floor
 - **WHEN** chapter 15 is told, know() is 90 and `due` is called on a Stacks floor at depth 10 or more
 - **THEN** chapter 16 is not returned; in the zone `wet_room_finale` it is
@@ -100,8 +108,16 @@ The Pale Sovereign SHALL speak under the speaker tag `sovereign` as a polite hos
 - **THEN** the `bark_sovereign_*` lines can play in every attempt, and the phase lines play once
 
 #### Scenario: Long scenes are heard in full
-- **WHEN** a finale scene has more lines than the HUD shows at once, such as the entrance
-- **THEN** the narrator releases it one line at a time, complete and in order, until the open core, the defeat, the last words or a death ends it
+- **WHEN** the entrance or the defeat of the Pale Sovereign is told
+- **THEN** all of its lines stand in one talk, in order, and stay until the player closes it or dies
+
+#### Scenario: Nothing is lost
+- **WHEN** the defeat or the last words begin while lines of the open core are still waiting
+- **THEN** the talk first tells the line that could not be read yet and the waiting lines, in order, and none of them comes back after it
+
+#### Scenario: Reading is not standing still
+- **WHEN** a talk was open for longer than the time after which standing still is remarked on
+- **THEN** no such remark follows its end; the time counts from there
 
 #### Scenario: Silence during the fight
 - **WHEN** Silence starts while the Pale Sovereign stands

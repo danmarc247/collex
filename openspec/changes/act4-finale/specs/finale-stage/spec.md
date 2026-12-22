@@ -19,7 +19,7 @@ The entry of `wet_room_finale` SHALL be the gate of Outpost V (`hub_collapse`), 
 - **THEN** no travel starts and the gate names the missing condition
 
 ### Requirement: Stage layout
-The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the centre cell and the player's start 16 m south of it. It SHALL hold: the command chair with Anselm Tern at cell centre (0 m, 0 m), 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and no exit until the ending. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
+The zone SHALL be a hand-built level of 48 by 48 cells. It SHALL hold: the command chair with Anselm Tern at the centre (0 m, 0 m), the player's start 16 m south of it, 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and at the start a gate that stays shut until the Pale Sovereign is down. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
 
 #### Scenario: Ring positions
 - **WHEN** the level is built
@@ -31,7 +31,22 @@ The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the ce
 
 #### Scenario: No exit
 - **WHEN** the player stands on the exit cell before the ending
-- **THEN** no travel starts (the level has no exit station)
+- **THEN** no travel starts, also when all operatives are down
+
+### Requirement: Reading the last stage
+Anselm Tern SHALL be drawn seated on the command chair, and no lamp post SHALL stand inside the ring of operatives; the light there hangs. The entrance of the Pale Sovereign and the closing lines after its defeat SHALL open as a talk that the player closes. While such a talk is open nobody attacks and no step of the finale passes. The names of the loot and the banner of the victory SHALL appear only after the closing lines are closed.
+
+#### Scenario: Seated speaker
+- **WHEN** the zone is built
+- **THEN** one actor sits on the chair in the centre, and no light with a post stands within 9 m of it
+
+#### Scenario: Entrance in peace
+- **WHEN** the twelfth operative is down and the player leaves the entrance talk open for 1200 steps
+- **THEN** the Pale Sovereign has not moved, no Silence has started, and it fights once the talk is closed
+
+#### Scenario: Closing lines first
+- **WHEN** the Pale Sovereign is defeated in the story
+- **THEN** all closing lines stand in one talk, no loot name and no victory banner is visible, and both appear once it is closed
 
 ### Requirement: Phase machine
 The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign, Silence and Ending in the order given by the table of `design.md`. Address SHALL start when the player is within 10 m of the chair or at step 300, whichever is first; attack actions SHALL be ignored during Address and Pivot. Phase changes SHALL depend only on the tick, the player's actions and story flags passed in as values, so that a run is deterministic per seed and input list.
@@ -39,6 +54,10 @@ The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign, Silence and
 #### Scenario: Address by distance
 - **WHEN** the player walks north at 6 m/s from 16 m south of the chair
 - **THEN** Address starts at the step where the distance first falls to 10 m or less (about step 60), not at step 300
+
+#### Scenario: Tern waits for the player
+- **WHEN** the player has arrived and is still more than 10 m away before step 300
+- **THEN** no conversation is open; once Address starts, chapter 16 opens before the finale can go on, even when several steps run between two frames
 
 #### Scenario: Address by time
 - **WHEN** the player stands still
@@ -174,6 +193,9 @@ When the story allows refusal (friction 15 or more), the Silence phase SHALL sta
 - **WHEN** friction is 14 and the player stands still for 2000 steps during the Ensemble
 - **THEN** Silence never starts
 
+#### Reference: When refusal is allowed
+Friction is read once, on arrival in the arena, like the story reads it. Standing still raises friction, so a later look would let a character refuse whom the story refused the choice.
+
 #### Reference: What the counter leaves out
 - Steps spent in Address or Pivot.
 - The open core, which has its own window of 300 steps (requirement "The open core").
@@ -236,7 +258,7 @@ In free roam the gate of Outpost V SHALL lead to `wet_room_finale` again, after 
 
 #### Scenario: Endings stay as they were
 - **WHEN** a character with the ending `quiet` defeats the Pale Sovereign in free roam
-- **THEN** `endings` is unchanged
+- **THEN** its story ending is still `quiet`
 
 ### Requirement: First-defeat rewards
 The first Pale Sovereign defeat per character, in story or free roam, SHALL count as a boss kill and grant five tier 5 or 6 items, currency, 35 permanent maximum HP and 10% damage. Positive Friction at victory SHALL also grant 25% critical damage and guarantee at least one tier 6 item. At zero Friction all five items SHALL be tier 5. The bonuses SHALL survive reloading and changes in Friction. Later defeats SHALL use normal boss loot.
@@ -262,10 +284,10 @@ No ending SHALL delete or reset a save. When a refusal ending starts the Collaps
 
 #### Scenario: Test mode
 - **WHEN** the page runs with `?test=1`
-- **THEN** no save or `endings` entry is written
+- **THEN** no save is written
 
 ### Requirement: What an ending unlocks
-Every ending, refusal or `renewal`, SHALL unlock free roam in all five sectors. Only the defeat of the Pale Sovereign SHALL give its rewards and count as a boss kill.
+Every ending, refusal or `renewal`, SHALL unlock free roam in all five sectors, with enemies at the character's level. Only the defeat of the Pale Sovereign SHALL give its rewards and count as a boss kill.
 
 #### Scenario: Refusal is not a boss kill
 - **WHEN** a character continues after a refusal

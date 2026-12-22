@@ -18,7 +18,8 @@ export function createPrompt(): PromptPart {
     update(s: PromptState) {
       const manual = s.settings?.autoPickupScrip === false && s.nearbyScrip;
       const message = s.prompt?.text ?? (manual ? `F  Collect ${manual} Scrip` : '');
-      setHidden(el, !message);
+      // A question that must be answered takes the interact key.
+      setHidden(el, !message || s.conversation?.mustAnswer === true);
       const binding =
         s.settings?.bindings?.interact?.[0] ??
         s.settings?.keybinds?.interact?.[0] ??

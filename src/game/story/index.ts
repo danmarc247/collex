@@ -53,6 +53,8 @@ export interface StoryDirector {
   greet(station: StationKind, ctx: StoryContext, knotOverride?: string): StoryLine[];
   speakKnot(knotName: string, ctx: StoryContext): StoryLine[];
   due(ctx: StoryContext): StoryLine[];
+  /** The player is busy, for example reading: not standing still. */
+  active(tick: number): void;
   conversation(): { lines: StoryLine[]; choices: StoryChoice[] } | null;
   choose(index: number): void;
   progress(): number;
@@ -285,13 +287,9 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
     return out.lines;
   }
 
-  function trackActivity(events: readonly SimEvent[], tick: number): void {
-    for (const e of events) {
-      if (ACTIVE.has(e.type)) {
-        lastActive = tick;
-        stillFired = false;
-      }
-    }
+  function active(tick: number): void {
+    lastActive = tick;
+    stillFired = false;
   }
 
   function noteVendor(e: Extract<SimEvent, { type: 'vendor' }>): void {
@@ -318,8 +316,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
     for (const e of events) {
       switch (e.type) {
         case 'level': {
-          lastActive = ctx.tick;
-          stillFired = false;
+          active(ctx.tick);
           const knot = ctx.gallery && e.scene === 'foundry' ? undefined : SCENE_KNOTS[e.scene];
           if (knot) out.push({ priority: PRIORITY.scene, knot });
           if (SECTORS.includes(e.scene) && chance(T.scrapChance))
@@ -397,11 +394,11 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
   }
 
   const director: StoryDirector = {
+    active,
     onEvents(events, ctx) {
       closeStaleConversation(ctx.tick);
       sync(ctx, '');
-      if (lastActive < 0) lastActive = ctx.tick;
-      trackActivity(events, ctx.tick);
+      if (lastActive < 0 || convo || events.some((e) => ACTIVE.has(e.type))) active(ctx.tick);
       const list = candidates(events, ctx);
       if (convo) return [];
       const inSector = SECTORS.includes(ctx.scene);

@@ -108,6 +108,18 @@ describe('story director: reactive lines', () => {
     expect(d.onEvents([], c(2200))[0]?.id).toMatch(/^bark_still_/);
   });
 
+  test('Standing still: time spent in a talk does not count', () => {
+    const d = make();
+    const c = (tick: number) => ctx({ scene: 'foundry', tick });
+    d.onEvents([level('foundry')], c(0));
+    d.speakKnot('chapter_15', c(400));
+    expect(d.conversation()).not.toBeNull();
+    d.onEvents([], c(1400));
+    for (let i = 0; i < 80 && d.conversation(); i++) d.choose(d.conversation()?.choices.at(-1)?.index ?? 0);
+    expect(d.onEvents([], c(1401))).toHaveLength(0);
+    expect(d.onEvents([], c(2001))[0]?.id).toMatch(/^bark_still_/);
+  });
+
   test('First pickup of each tier plays once', () => {
     const d = make();
     const pick = (tier: number): SimEvent => ({

@@ -28,6 +28,7 @@ describe('a step of the simulation', () => {
         levelChanged: (scene) => log.push(`left for ${scene}`),
       },
       levels: { travelling, travel: async (label) => void log.push(`travel ${label}`) },
+      modules: { narrator: null },
       persist: () => log.push('save'),
     });
     return { queue, log, steps };

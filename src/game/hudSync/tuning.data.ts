@@ -13,7 +13,7 @@ export const HUD_SYNC = {
   /** Loot labels are shown within this distance, metres. */
   lootLabelRange: 14,
   floatLifetime: 0.9,
-  maxBarks: 6,
+  maxBarks: 40,
   /** Interval (seconds) between full minimap dot/pack/threat rescans when idle. */
   minimapScanInterval: 0.045,
 } as const;

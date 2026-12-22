@@ -6,12 +6,12 @@
  * core is open nobody attacks: the player may answer by standing still.
  */
 import type { Entity } from 'koota';
-import type { Actions } from '../actions';
+import type { Actions, Command } from '../actions';
 import { getSectorModule, getZoneModule, registerSectorStepHandler } from '../content/registry';
 import type { Level } from '../level';
 import { FINALE_CHAIR, finaleOperativeStations } from '../level/wetRoomFinale';
 import type { Sim } from '../sim';
-import { Clock, Corpse, Enemy, Health, Position, Run } from '../traits';
+import { Clock, Corpse, Enemy, Health, Position } from '../traits';
 import { clearLiveBossState, registerLiveBoss } from './bossChoreography';
 import { killEnemy, spawnEnemy } from './combat';
 import {
@@ -22,6 +22,7 @@ import {
   finaleStart,
   stepFinale,
 } from './finale';
+import { holdFinaleGate, leaveFinale } from './finaleGate';
 import { holdBossAtCore, isBossAtCore, releaseBossFromCore, setSplatScale } from './finaleHold';
 import {
   createSovereignAttacks,
@@ -33,17 +34,20 @@ import { FINALE_ARENA } from './finaleTuning';
 import {
   enterLevel,
   getCampaignZoneEffectiveLevel,
-  isPostFinaleFreeroam,
+  isFinaleBossDefeated,
   recordFinaleBossDefeated,
+  recordStoryOver,
   refreshStats,
 } from './flowState';
 import { emit, must, run, type SimInternal } from './internal';
 import { grantSovereignVictory } from './sovereignVictory';
 
-export type FinaleSay = 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit';
+export type FinaleSay = Extract<Command, { type: 'finale' }>['say'];
 
 export interface FinaleRuntime {
   readonly level: Level;
+  /** Decided on arrival, like the story does: standing still in the arena raises friction. */
+  readonly refusalAllowed: boolean;
   finale: FinaleState;
   operatives: Entity[];
   boss: Entity | null;
@@ -52,6 +56,8 @@ export interface FinaleRuntime {
   choice: FinaleInput['choice'];
   lastWords: FinaleInput['lastWords'];
   attacked: boolean;
+  /** The long scene of the current phase: while it is open, nobody attacks and no step of the finale passes. */
+  scene: 'none' | 'open' | 'told';
   attacks: SovereignAttacks;
 }
 
@@ -74,15 +80,13 @@ export function enterFinale(
     throw new Error(`Zone module '${FINALE_ARENA.zoneId}' does not implement buildLevel().`);
   const seed = must(s.world.get(Clock)).seed;
   enterLevel(s, zone.buildLevel(seed) as Level, 'stacks', 0);
-  // The arena has no way out until the finale is over.
+  holdFinaleGate(s, false, false);
   const r = run(s.world);
-  r.exitOpen = false;
-  s.world.set(Run, r);
-  s.events = s.events.filter((ev) => ev.type !== 'exitOpen');
 
   const start = finaleStart(story);
   const rt: FinaleRuntime = {
     level: s.level,
+    refusalAllowed: r.friction >= FINALE_ARENA.refusalFriction,
     finale: createFinale({ start, freeRoam: story.freeRoam }),
     operatives: [],
     boss: null,
@@ -90,6 +94,7 @@ export function enterFinale(
     choice: null,
     lastWords: null,
     attacked: false,
+    scene: 'none',
     attacks: createSovereignAttacks(),
   };
   runtimes.set(s.world, rt);
@@ -128,16 +133,26 @@ function spawnSovereign(sim: SimInternal, rt: FinaleRuntime): void {
     angle: 0,
     hpMult: FINALE_ARENA.bossHpMult,
   });
-  registerLiveBoss(sim, boss, { bossArchetype: 'pale_sovereign', external: true });
+  registerLiveBoss(sim, boss, {
+    zoneId: FINALE_ARENA.zoneId,
+    bossArchetype: 'pale_sovereign',
+    external: true,
+  });
   holdBossAtCore(sim.world, boss);
   rt.boss = boss;
 }
 
 /** A choice made in the conversation, sent as a command so that a run stays deterministic. */
 export function finaleSay(sim: Sim, say: FinaleSay): void {
+  if (say === 'over') {
+    recordStoryOver(sim);
+    return;
+  }
   const rt = finaleRuntime(sim);
   if (!rt) return;
   if (say === 'address_done') rt.addressDone = true;
+  else if (say === 'listen') rt.scene = 'open';
+  else if (say === 'listened') rt.scene = 'told';
   else if (say === 'raise' || say === 'refuse') rt.choice = say;
   else rt.lastWords = say;
 }
@@ -159,7 +174,13 @@ export function finaleHoldsEnemies(sim: Sim): boolean {
   const rt = finaleRuntime(sim);
   if (!rt) return false;
   const { phase, core } = rt.finale;
-  return core !== null || (phase !== 'ensemble' && phase !== 'sovereign');
+  return rt.scene === 'open' || core !== null || (phase !== 'ensemble' && phase !== 'sovereign');
+}
+
+/** True from the defeat in the story until its closing lines are read: rewards are announced after them. */
+export function finaleTellsEnd(sim: Sim): boolean {
+  const rt = finaleRuntime(sim);
+  return rt !== null && rt.finale.ending === 'renewal' && rt.scene !== 'told';
 }
 
 const alive = (sim: SimInternal, e: Entity): boolean => sim.world.has(e) && e.has(Enemy);
@@ -188,9 +209,11 @@ function stepOperatives(sim: SimInternal, rt: FinaleRuntime): number {
 function defeatSovereign(sim: SimInternal, boss: Entity): void {
   releaseBossFromCore(sim.world, boss);
   clearLiveBossState(sim.world, boss);
-  const first = !isPostFinaleFreeroam(sim) && grantSovereignVictory(sim, must(boss.get(Position)));
+  const first = !isFinaleBossDefeated(sim) && grantSovereignVictory(sim, boss.get(Position) ?? FINALE_CHAIR);
   if (alive(sim, boss)) killEnemy(sim, boss, false, first ? 'paid' : 'normal');
   if (first) refreshStats(sim);
+  // What it called falls with it: the fight is over, and nothing may stay behind frozen.
+  for (const e of [...sim.world.query(Enemy)]) killEnemy(sim, e, false);
   recordFinaleBossDefeated(sim);
   const sector = getSectorModule('sector5');
   const progress = sector?.readFromSim?.(sim);
@@ -206,6 +229,11 @@ export function finaleStep(sim: SimInternal): void {
   if (!rt) return;
   const r = run(sim.world);
   if (r.flow !== 'playing' || !sim.player) return;
+  if (rt.scene === 'open' && rt.finale.phase === 'sovereign') {
+    rt.attacked = false;
+    if (rt.boss && alive(sim, rt.boss)) stopSovereignAttacks(sim, rt.attacks, rt.boss);
+    return;
+  }
   const f = rt.finale;
   const wasDefeated = f.defeated;
   const down = stepOperatives(sim, rt);
@@ -229,7 +257,7 @@ export function finaleStep(sim: SimInternal): void {
     addressDone: rt.addressDone,
     choice: rt.choice,
     lastWords: rt.lastWords,
-    refusalAllowed: r.friction >= FINALE_ARENA.refusalFriction,
+    refusalAllowed: rt.refusalAllowed,
     operativesDown: down,
     bossHealth: coreReached(sim, rt) ? 0 : boss ? boss.hp / boss.max : 1,
     playerHealth: health.hp / health.max,
@@ -241,20 +269,14 @@ export function finaleStep(sim: SimInternal): void {
 
   if (before === 'pivot' && f.phase === 'ensemble') wakeOperatives(rt);
   if (before === 'ensemble' && f.phase === 'sovereign') spawnSovereign(sim, rt);
-  if (f.defeated && !wasDefeated && rt.boss) {
-    defeatSovereign(sim, rt.boss);
-    if (f.freeRoam) {
-      // The arena uses the Stacks scene, but its return gate leads to Outpost V.
-      const { x, z } = sim.level.exit;
-      const level: Level = { ...sim.level, stations: [{ kind: 'exit', x, z, rot: 0 }] };
-      sim.level = level;
-      runtimes.set(sim.world, { ...rt, level });
-      sim.world.set(Run, { ...run(sim.world), exitOpen: true });
-      emit(sim, { type: 'exitOpen', x, z });
-    }
-  }
+  if (f.defeated && !wasDefeated) rt.scene = 'none';
+  if (f.defeated && !wasDefeated && rt.boss) defeatSovereign(sim, rt.boss);
+  // Its body is that of another boss, whose stock lines would talk over the story.
+  sim.events = sim.events.filter((ev) => ev.type !== 'bark' || ev.speaker !== 'understudy');
   setSplatScale(sim.level, f.phase === 'ensemble' ? FINALE_ARENA.ensembleSplatScale : 1);
   for (const cue of cues) emit(sim, { type: 'finale', cue });
+  holdFinaleGate(sim, f.defeated, f.defeated && !wasDefeated);
+  leaveFinale(sim);
 }
 
 function coreReached(sim: SimInternal, rt: FinaleRuntime): boolean {

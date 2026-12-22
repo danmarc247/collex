@@ -15,6 +15,8 @@ import { attribute, texture, uv } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Tier } from '../../../sim/items';
 import { TIER_COLORS, TIER_NAMES } from '../../../sim/items';
+import type { Sim } from '../../../sim/sim';
+import { finaleTellsEnd } from '../../../sim/systems/finaleRuntime';
 
 export type WorldTextStyle = 'hit' | 'crit' | 'hurt' | 'event' | 'boss' | 'loot';
 
@@ -280,11 +282,17 @@ export class WorldTextLayer {
     this.spawn(label, x, 1.35, z, 'loot', time, seed, hex);
   }
 
-  update(time: number): void {
+  /** In the last arena the banners of the victory wait until its closing lines are read. */
+  update(time: number, sim?: Sim): void {
     if (!this.enabled || !this.batch || !this.centers || !this.sizes) return;
+    const reading = sim !== undefined && finaleTellsEnd(sim);
     let count = 0;
     for (const s of this.slots) {
       if (!s.visible) continue;
+      if (reading && (s.style === 'boss' || s.style === 'loot')) {
+        s.born = time;
+        continue;
+      }
       const age = time - s.born;
       if (age < 0 || age >= s.life) {
         s.visible = false;

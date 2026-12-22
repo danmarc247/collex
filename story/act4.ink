@@ -158,7 +158,8 @@ Pure containment optimization. Some logistics clerk actually lost his procuremen
     That is Item Zero. How did an unallocated asset clear the Spire checkpoint? Somebody purge that registry hash. #speaker:interlocutor #line:chapter_16_013
 }
 Where is the Chief Systems Architect. #speaker:k04 #line:chapter_16_014
-Anselm bursts out laughing—sharp, dry, slightly brittle. Did K-03's neural template leave that query in your buffer, or did you actually work it out yourself? #speaker:interlocutor #line:chapter_16_015
+Anselm bursts out laughing—sharp, dry, slightly brittle. #speaker:stage #line:chapter_16_136
+Did K-03's neural template leave that query in your buffer, or did you actually work it out yourself? #speaker:interlocutor #line:chapter_16_015
 He snaps two gloved fingers toward the upper catwalk. #speaker:stage #line:chapter_16_016
 Initialize Containment Surge! #speaker:interlocutor #line:chapter_16_017
 Three overhead arc-floods slam to maximum output. Out from the mist march twelve soaked operatives holding yellow waterproof diagnostic boards. #speaker:stage #sfx:flood #line:chapter_16_018
@@ -179,7 +180,8 @@ A crimson diagnostic ribbon flickers across the top of your visor HUD. [COLLEX T
     A low chuckle nearly escapes your chest—the exact unscheduled laugh from Teddy's archived tape, suddenly making bitter sense. #speaker:stage #line:chapter_16_032
 }
 { burned_pages:
-    Anselm frowns briefly. Somebody tried incinerating the morning manifests, he remarks. Pointless gesture—the central backup restores them every dawn. #speaker:interlocutor #line:chapter_16_033
+    Anselm frowns briefly. #speaker:stage #line:chapter_16_137
+    Somebody tried incinerating the morning manifests, he remarks. Pointless gesture—the central backup restores them every dawn. #speaker:interlocutor #line:chapter_16_033
 }
 { signed_renewal:
     And besides, you already signed the Cycle Two authorization slip at the gate, he adds quietly. Filed it right here in my terminal folder. #speaker:interlocutor #line:chapter_16_034

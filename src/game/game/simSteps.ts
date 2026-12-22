@@ -3,6 +3,8 @@ import type { Actions, Command } from '../../sim/actions';
 import type { SimEvent } from '../../sim/events';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
+import { finaleCommands } from '../finale/finaleLink';
+import type { GameModules } from '../modules';
 import { placeLabel } from '../placeLabel';
 import type { HubAccess } from './hubAccess';
 import type { LevelViews } from './levelViews';
@@ -22,10 +24,11 @@ export function createSimSteps(deps: {
   terminal: Pick<WorldTerminal, 'tryActivate'>;
   hubAccess: Pick<HubAccess, 'openNearStation' | 'levelChanged'>;
   levels: Pick<LevelViews, 'travelling' | 'travel'>;
+  modules: Pick<GameModules, 'narrator'>;
   persist(): void;
   autoPickupScrip?(): boolean;
 }): SimSteps {
-  const { sim, queue, terminal, hubAccess, levels } = deps;
+  const { sim, queue, terminal, hubAccess, levels, modules } = deps;
   let fresh: SimEvent[] = [];
   let taken: SimEvent[] = [];
 
@@ -37,6 +40,7 @@ export function createSimSteps(deps: {
 
   return {
     run(a) {
+      a.commands.push(...finaleCommands(sim, modules.narrator));
       if (queue.length > 0) {
         for (const cmd of queue) a.commands.push(cmd);
         queue.length = 0;

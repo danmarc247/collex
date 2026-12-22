@@ -1,7 +1,7 @@
 /** A talk closed before its last answer: its service opens, and it waits at its station (Collex-67ee, Collex-j977). */
 import { expect, type Page, test } from '@playwright/test';
 import { ROUTE, type RouteStop } from '../unit/fixtures/campaignRoute';
-import { arrive, closePanel, frame, use, walkTo } from './campaign';
+import { arrive, closePanel, frame, toQuestion, use, walkTo } from './campaign';
 
 const WAYS: readonly [string, (page: Page) => Promise<unknown>][] = [
   ['Escape', (page) => page.keyboard.press('Escape')],
@@ -16,9 +16,8 @@ for (const [name, close] of WAYS) {
     test.setTimeout(180_000);
     await arrive(page, ROUTE[1] as RouteStop, { cleared: 3 });
     const dialog = page.getByTestId('story-dialog');
-    const question = page.getByTestId('story-choice-0');
     await walkTo(page, 'gate');
-    await expect(question).toBeVisible();
+    await toQuestion(page);
     await close(page);
     await frame(page);
     await expect(dialog).toBeHidden();
@@ -37,7 +36,7 @@ for (const [name, close] of WAYS) {
     await frame(page);
     await expect(dialog).toBeHidden();
     await walkTo(page, 'gate');
-    await expect(question).toBeVisible();
+    await toQuestion(page);
 
     await use(page, 'gate');
     await expect(panel).toBeVisible();

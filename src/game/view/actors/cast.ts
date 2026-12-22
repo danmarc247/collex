@@ -6,23 +6,11 @@
 import type { Level } from '../../../sim/level';
 import { CosmeticRng } from '../fx/shared';
 import { EXTRA_ANIM, VENDOR_ANIM } from './anim-table';
-import type { Role } from './roles';
+import type { CastMember } from './castMember';
+import { finaleCastFor } from './finaleCast';
 import { EXTRAS, VENDOR_BACK } from './tuning';
 
-export interface CastMember {
-  role: Role;
-  x: number;
-  z: number;
-  angle: number;
-  /** Looping clip. */
-  loop: string;
-  /** One-shot played every `period` seconds (offset by `phase`), '' for none. */
-  aside: string;
-  period: number;
-  phase: number;
-  /** Station kind for vendors (they face the player when near), '' for extras. */
-  station: string;
-}
+export type { CastMember };
 
 const VENDORS = ['merchant', 'gaffer', 'supervisor'] as const;
 
@@ -52,7 +40,7 @@ export function castFor(level: Level): CastMember[] {
       station: kind,
     });
   }
-  if (level.theme !== 'hub') return out;
+  if (level.theme !== 'hub') return [...out, ...finaleCastFor(level)];
   const spots = level.props.filter(
     (p) => p.kind === 'chair' || p.kind === 'office_chair' || p.kind === 'table' || p.kind === 'locker',
   );

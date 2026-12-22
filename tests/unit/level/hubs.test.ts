@@ -306,7 +306,7 @@ describe('Each hub announces its own name', () => {
   });
 
   test('the finale uses the Wet Room label without renaming ordinary Stacks floors', () => {
-    assert.equal(placeName('stacks', 0, 'wet_room_finale'), 'THE WET ROOM');
+    assert.equal(placeName('stacks', 0, 'wet_room_finale'), 'SUB-LEVEL 00 // CONDENSER PLENUM');
     assert.equal(placeName('stacks', 3, 'bloom_gallery'), 'THE STACKS // FLOOR 3');
   });
 

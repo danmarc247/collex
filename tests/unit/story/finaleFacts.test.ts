@@ -15,6 +15,7 @@ const NOTHING: FinaleFacts = {
   chapter15Told: false,
   knowledge: 0,
   chapter16Told: false,
+  pivot: null,
   sovereignRisen: false,
   endingReached: false,
 };
@@ -63,6 +64,7 @@ describe('what the gate into the last map asks of the story', () => {
     run((n, update) => {
       update('sovereign_rises');
       expect(n.finaleFacts()).toMatchObject({ sovereignRisen: true, endingReached: false });
+      n.choose?.(0);
       update('sovereign_down');
       expect(n.ending?.()).toBe('renewal');
       expect(n.finaleFacts().endingReached).toBe(true);

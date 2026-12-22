@@ -5,6 +5,7 @@ import { createNarrator, type NarratorLine, type StoryNarrator } from '../../../
 import type { FinaleCue } from '../../../src/shared/worldVocab';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { SimEvent } from '../../../src/sim/events';
+import { FINALE } from '../../../src/sim/systems/finaleTuning';
 import { Clock } from '../../../src/sim/traits';
 
 const json = readFileSync('public/story/collex.json', 'utf8');
@@ -62,42 +63,64 @@ describe('the narrator plays the finale', () => {
     run((update) => expect(update([cueEvent('address')])).toEqual([]));
   });
 
-  test('a long scene comes one line at a time, complete and in order', () => {
+  const told = (narrator: StoryNarrator) => (narrator.conversation()?.lines ?? []).map((l) => l.line);
+
+  test.each(['sovereign_rises', 'sovereign_down'] as const)(
+    '%s opens as a talk, complete, until it is closed',
+    (cue) => {
+      run((update, narrator) => {
+        update([cueEvent(cue)]);
+        expect(told(narrator).length).toBeGreaterThan(10);
+        expect(narrator.conversation()?.choices).toEqual([]);
+        expect(drain(update)).toEqual([]);
+        expect(told(narrator).length).toBeGreaterThan(10);
+        narrator.choose(0);
+        expect(narrator.conversation()).toBeNull();
+        if (cue === 'sovereign_down') expect(narrator.ending?.()).toBe('renewal');
+      });
+    },
+  );
+
+  test('during the fight lines come one at a time', () => {
     run((update) => {
-      const first = update([cueEvent('sovereign_rises')]);
-      expect(first).toHaveLength(1);
-      expect(update([], 1)).toEqual([]);
-      const rest = drain(update);
-      expect(rest.length).toBeGreaterThan(10);
-      expect(rest.at(-1)?.line).toMatch(/Shall we\?/);
-      expect(new Set(rest.map((l) => l.line)).size).toBe(rest.length);
+      expect(update([cueEvent('sovereign_floor_rings'), cueEvent('sovereign_folds_room')])).toHaveLength(1);
+      expect(update([], FINALE_LINE_STEPS - 1)).toEqual([]);
+      expect(update([], 1)).toHaveLength(1);
     });
   });
 
-  test('the defeat replaces what was still waiting to be said, and tells the renewal', () => {
-    run((update, narrator) => {
-      update([cueEvent('sovereign_rises')]);
-      const lines = [...update([cueEvent('sovereign_down')]), ...drain(update)];
-      expect(lines.some((l) => belongs('sovereign_rises', l))).toBe(false);
-      expect(lines.some((l) => l.card?.startsWith('CHAPTER SEVENTEEN'))).toBe(true);
-      expect(narrator.ending?.()).toBe('renewal');
+  test('all lines of the core fit into its five seconds', () => {
+    run((update) => {
+      const lines = update([cueEvent('sovereign_core')]);
+      for (let i = 0; i < FINALE.coreSteps; i++) lines.push(...update());
+      expect(lines).toHaveLength(4);
     });
   });
+
+  test.each(['sovereign_down', 'last_words_sovereign'] as const)(
+    'Nothing is lost: %s first tells what was still waiting',
+    (cue) => {
+      run((update, narrator) => {
+        const said = update([cueEvent('sovereign_core')]).map((l) => l.line);
+        update([cueEvent(cue)]);
+        const talk = told(narrator);
+        expect(said).toHaveLength(1);
+        // The line on the screen could not be read yet; the panel tells it again, in its place.
+        expect(talk[0]).toBe(said[0]);
+        expect(talk[1]).toMatch(/nothing else prepared/);
+        expect(talk[3]).toMatch(/Was it enough/);
+        expect(belongs(cue, { speaker: '', line: talk[4] ?? '' })).toBe(true);
+        expect(new Set(talk).size).toBe(talk.length);
+      });
+    },
+  );
 
   test('a death silences the scene', () => {
-    run((update) => {
-      update([cueEvent('sovereign_rises')]);
-      update([{ type: 'playerDeath' } as SimEvent]);
-      expect(drain(update).some((l) => belongs('sovereign_rises', l))).toBe(false);
-    });
-  });
-
-  test('last words open the choice even while the entrance is still being told', () => {
     run((update, narrator) => {
       update([cueEvent('sovereign_rises')]);
+      update([{ type: 'playerDeath' } as SimEvent]);
       expect(narrator.conversation()).toBeNull();
-      update([cueEvent('last_words_sovereign')]);
-      expect(narrator.conversation()?.choices.length).toBeGreaterThan(0);
+      expect(drain(update).some((l) => belongs('sovereign_rises', l))).toBe(false);
     });
   });
 

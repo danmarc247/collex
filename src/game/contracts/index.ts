@@ -7,6 +7,7 @@
  * Layer invariant: zero runtime imports from any module, and zero imports (type or runtime) from
  * `src/game/hud/`, `src/game/view/`, `src/game/story/`, or `three`.
  */
+
 import type { Command, SceneId } from '../../sim/actions';
 import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { SimEvent } from '../../sim/events';
@@ -238,6 +239,7 @@ export interface HudCurrenciesView {
 /** Read-only HUD view-model slice for the bottom-centre interact prompt. */
 export interface HudPromptView {
   readonly prompt: { readonly station: StationKind; readonly text: string } | null;
+  readonly conversation?: Pick<StoryDialogSnapshot, 'mustAnswer'> | null;
 }
 
 /** Read-only view-model snapshot projected from sim + view state for HTML/CSS HUD rendering. */

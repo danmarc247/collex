@@ -345,6 +345,19 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     part.dispose?.();
   });
 
+  test('a talk closed before its last answer stays away until it is asked for again', () => {
+    installDom();
+    const part = createConversation(createUi(makeIntents()), makeIntents());
+    const root = part.el as unknown as StubElement;
+    const talk = { lines: [{ speaker: 'ludo', line: 'Frame clear.' }], choices: [{ index: 0, text: 'Go.' }] };
+    part.update(makeState({ conversation: talk }));
+    part.close();
+    part.update(makeState({ conversation: talk }));
+    expect(root.hidden).toBe(true);
+    part.update(makeState({ conversation: { ...talk, asked: 1 } }));
+    expect(root.hidden).toBe(false);
+  });
+
   test('an open question that must be answered cannot be closed, only answered', () => {
     const { win, doc, body } = installDom();
     const part = createConversation(createUi(makeIntents()), makeIntents());
@@ -391,6 +404,22 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
       'Your save is kept.',
     ]);
     expect(box?.children[1]?.getAttribute('aria-describedby')).toBe(box?.children[2]?.getAttribute('id'));
+    part.dispose?.();
+  });
+
+  test('a note that arrives while the talk is open appears, and the page stays', () => {
+    installDom();
+    const part = createConversation(createUi(makeIntents()), makeIntents());
+    const root = part.el as unknown as StubElement;
+    const lines = Array.from({ length: 6 }, (_, i) => ({ speaker: 'k04', line: `Line ${i + 1}.` }));
+    const talk = (note?: string) =>
+      makeState({ conversation: { lines, choices: [{ index: 0, text: 'No.', ...(note ? { note } : {}) }] } });
+    part.update(talk());
+    root.querySelector('[data-testid=story-continue]')?.click();
+    expect(root.querySelector('.story-note')).toBeNull();
+    part.update(talk('This skips the fight.'));
+    expect(root.querySelector('.story-note')?.textContent).toBe('This skips the fight.');
+    expect(root.querySelectorAll('.story-line').map((l) => l.textContent)).toEqual(['Line 5.', 'Line 6.']);
     part.dispose?.();
   });
 

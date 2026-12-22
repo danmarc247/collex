@@ -314,7 +314,10 @@ export function createNarrator(
       lastFriction = ctx.friction;
       const finaleLines = finale.update(events, ctx);
       if (finaleLines) return out(finaleLines);
-      const lines = [...director.onEvents(events, ctx), ...director.due(ctx)];
+      const lines = [
+        ...director.onEvents(events, ctx),
+        ...(finale.holdsChapter(ctx) ? [] : director.due(ctx)),
+      ];
       if (director.conversation() === null && lines.every((l) => l.card === undefined)) {
         const intercomKnot = selectIntercomKnot(sim, events);
         if (intercomKnot && director.visitCount(intercomKnot) === 0) {
@@ -404,7 +407,7 @@ export function createNarrator(
       return out(director.speakKnot(knot, ctx));
     },
     conversation() {
-      const c = director.conversation();
+      const c = finale.conversation();
       if (!c) return null;
       return {
         lines: c.lines.map(toLine),
@@ -419,6 +422,7 @@ export function createNarrator(
       return true;
     },
     choose(index: number) {
+      if (finale.close()) return;
       const prevComp = Number(director.variable('compliance') ?? lastCompliance);
       const prevFric = Number(director.variable('friction') ?? lastFriction);
       director.choose(index);

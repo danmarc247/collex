@@ -18,6 +18,8 @@ export interface StoryDialogChoice {
 export interface StoryDialogSnapshot {
   readonly lines: readonly StoryDialogLine[];
   readonly choices: readonly StoryDialogChoice[];
+  /** The game waits for this answer. */
+  readonly mustAnswer?: boolean;
 }
 
 /** Story module contract: observes simulation and events, emits lines, never writes to sim. */

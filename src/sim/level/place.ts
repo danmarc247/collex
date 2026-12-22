@@ -8,6 +8,9 @@ const ZONE_NAMES: Readonly<Record<string, string>> = {
   ...LATE_ZONE_NAMES,
 };
 
+/** Name of the last arena; the interface changes there. */
+export const FINALE_PLACE = 'SUB-LEVEL 00 // CONDENSER PLENUM';
+
 /**
  * Display name of the place a run is in. A hub carries the label of its sector
  * (its depth), the Stacks carry their floor, a campaign Zone its own name, every
@@ -15,8 +18,7 @@ const ZONE_NAMES: Readonly<Record<string, string>> = {
  */
 export function placeName(scene: SceneId, depth: number, tilesetId?: string): string {
   if (scene === 'hub') return hubDefForDepth(depth).label;
-  // The finale shares the Stacks scene but has no numbered floor.
-  if (scene === 'stacks' && tilesetId === 'wet_room_finale') return LATE_ZONE_NAMES.wet_room_finale;
+  if (tilesetId === 'wet_room_finale') return FINALE_PLACE;
   if (scene === 'stacks') return `${PLACE_NAMES.stacks} // FLOOR ${depth}`;
   const zoneName = scene === 'tenement' || scene === 'foundry' ? ZONE_NAMES[tilesetId ?? ''] : undefined;
   if (zoneName) return zoneName;

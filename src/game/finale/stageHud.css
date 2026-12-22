@@ -1,0 +1,8 @@
+/* Only the radar goes. The large map lives in the same element and still opens with M. */
+.hud[data-finale]:not([data-finale="none"]) :is(.minimap-radar-wrap, .minimap-coords) {
+  display: none;
+}
+/* The names of the loot come back once the closing lines have been read. */
+.hud[data-finale="over"]:has(.story-dlg:not([hidden])) .loot-labels {
+  visibility: hidden;
+}

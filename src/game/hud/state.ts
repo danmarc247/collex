@@ -214,6 +214,8 @@ export interface HudState {
   minimap?: MinimapFeed;
   barks: Bark[];
   conversation?: StoryConversation | null;
+  /** The cost of refusing the last fight, while standing still leads there. */
+  refusalNotice?: { readonly text: string; readonly hint: string } | null;
   collapsePhase?: CollapseHudPhase;
   refusalStep?: number;
   floats: FloatText[];

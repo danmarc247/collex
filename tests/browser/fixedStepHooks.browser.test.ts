@@ -21,6 +21,7 @@ function session() {
     queue,
     hubAccess,
     persist: vi.fn(),
+    modules: { narrator: null },
     terminal: { tryActivate: () => false },
     levels: { travelling: false, travel: vi.fn() },
   });

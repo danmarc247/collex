@@ -12,6 +12,7 @@ import { createDialogueTyping } from './dialogueTyping';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import type { Part } from './part';
 import type { HudIntents, HudState, StoryConversation } from './state';
+import { pageTags, storyLineElement } from './storyLines';
 import { createStoryPager } from './storyPages';
 import type { Ui } from './ui';
 
@@ -135,6 +136,7 @@ export function createConversation(
   setHidden(el, true);
 
   let lastKey = '';
+  let lastNotes = '';
   let dismissedKey = '';
   let activeCount = 0;
   let lastChoicesCount = 0;
@@ -244,19 +246,10 @@ export function createConversation(
     setText(speaker, origin ? `${origin.toUpperCase()} // ${headerSpeaker}` : headerSpeaker);
 
     typing.finish();
+    const names = lines.map((l) => formatSpeakerDisplayName(l.speaker));
+    const tags = pageTags(names);
     linesEl.replaceChildren(
-      ...lines.map((l) => {
-        const displayName = formatSpeakerDisplayName(l.speaker);
-        if (displayName === null) {
-          return h('p', { class: 'story-line story-line--narrator' }, l.line);
-        }
-        return h(
-          'p',
-          { class: 'story-line', 'data-voice': displayName },
-          h('span', { class: 'story-tag', text: `${displayName}: ` }),
-          l.line,
-        );
-      }),
+      ...lines.map((l, i) => storyLineElement(l.line, names[i] ?? null, tags[i] ?? null)),
     );
 
     if (talksOn) choicesEl.replaceChildren(continueButton());
@@ -366,6 +359,12 @@ export function createConversation(
       lastChoicesCount = conv.choices.length;
       mustAnswer = conv.mustAnswer === true && conv.choices.length > 0;
       setHidden(closeBtn, mustAnswer);
+      const notes = [conv.note, ...conv.choices.map((c) => c.note)].join('|');
+      if (key === lastKey && notes !== lastNotes) {
+        lastNotes = notes;
+        current = { conv, origin, reducedMotion: true };
+        renderPage();
+      }
       if (key === lastKey) {
         if (current && current.reducedMotion !== s.settings.reducedMotion) {
           current.reducedMotion = s.settings.reducedMotion;
@@ -379,6 +378,7 @@ export function createConversation(
         return;
       }
       lastKey = key;
+      lastNotes = notes;
       current = { conv, origin, reducedMotion: s.settings.reducedMotion };
       pager.open(conv.lines);
       renderPage();

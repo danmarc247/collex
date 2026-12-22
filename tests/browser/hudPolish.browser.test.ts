@@ -206,7 +206,7 @@ describe('HUD regions', () => {
 });
 
 describe('Conversation', () => {
-  test.each(VIEWPORTS)('subtitles never cover the dialogue at %ix%i', async (w, h) => {
+  test.each(VIEWPORTS)('Conversation with subtitles: no box over the panel at %ix%i', async (w, h) => {
     await page.viewport(w, h);
     const line = 'Caustic condensate down there eats untreated rubber seals inside twenty minutes.';
     playing({
@@ -221,23 +221,23 @@ describe('Conversation', () => {
     expect(shown(one('[data-testid="story-dialog"]'))).toBe(true);
     // The close button and speaker stay on screen in the smallest window too.
     expect(box('[data-testid="story-dialog"]').top).toBeGreaterThanOrEqual(0);
-    if (!shown(one('.barks'))) return; // small windows: the dialogue itself carries the lines
-    expect(overlaps(box('.barks'), box('[data-testid="story-dialog"]'))).toBe(false);
+    expect(host.querySelectorAll('.bark')).toHaveLength(0);
+    if (w < 700) return; // the panel covers the regions behind it here
     expect(regionProblems()).toEqual([]);
   });
 
-  test('conversation carries the lines once, then new subtitles resume', () => {
-    playing({
-      scene: 'hub',
-      barks,
-      conversation: { lines: barks, choices: [] } as unknown as HudState['conversation'],
-    });
-    expect(shown(one('[data-testid="story-dialog"]'))).toBe(true);
-    expect(shown(one('.barks'))).toBe(false);
-    store.setState({ conversation: null, barks: [...barks, { id: 2, speaker: 'Pell', line: 'Next line' }] });
-    expect(shown(one('.barks'))).toBe(true);
-    expect(one('.barks').textContent).toContain('Next line');
-    expect(one('.barks').textContent).not.toContain('diagnostic chair');
+  test('Told once: lines of the panel never come back, other waiting lines go on after it closes', () => {
+    const rows = () => [...host.querySelectorAll('.bark-line')].map((r) => r.textContent);
+    const [inPanel, other] = [
+      { id: 901, speaker: 'MERCHANT', line: 'Keep the seals dry.' },
+      { id: 902, speaker: 'MERCHANT', line: 'Bay four is open.' },
+    ];
+    playing({ scene: 'hub', barks: [inPanel, other], conversation: null });
+    expect(rows()).toEqual([inPanel.line, other.line]);
+    store.setState({ conversation: { lines: [inPanel], choices: [] } });
+    expect(rows()).toEqual([]);
+    store.setState({ conversation: null });
+    expect(rows()).toEqual([other.line]);
   });
 });
 

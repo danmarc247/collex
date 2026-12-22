@@ -4,6 +4,13 @@ import { h, setHidden } from './dom';
 const MS_PER_CHARACTER = 18;
 const MAX_PAGE_MS = 4200;
 
+/** The words of a line in reading order: speech, and the remarks inside it, but not the name. */
+const spokenNodes = (row: HTMLElement): ChildNode[] =>
+  Array.from(row.childNodes).flatMap((n) => {
+    const text = n instanceof HTMLElement && n.classList.contains('story-remark') ? n.firstChild : n;
+    return text?.nodeType === Node.TEXT_NODE ? [text] : [];
+  });
+
 /** One animation per conversation, including pages with several speakers. */
 export function createDialogueTyping(
   lines: HTMLElement,
@@ -28,19 +35,20 @@ export function createDialogueTyping(
         ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
         : null;
     // The transparent suffix keeps word wrapping, reply positions and accessible text stable.
-    const rows = Array.from(lines.querySelectorAll<HTMLElement>('.story-line')).flatMap((row) => {
-      const node = row.lastChild;
-      if (!node || node.nodeType !== Node.TEXT_NODE || !node.textContent) return [];
-      const text = node.textContent;
-      const glyphs = segmenter
-        ? Array.from(segmenter.segment(text), (part) => part.segment)
-        : Array.from(text);
-      const printed = h('span');
-      const pending = h('span', { class: 'story-unread', text });
-      node.replaceWith(printed, pending);
-      row.classList.add('story-waiting');
-      return [{ row, text, printed, pending, glyphs }];
-    });
+    const rows = Array.from(lines.querySelectorAll<HTMLElement>('.story-line')).flatMap((row) =>
+      spokenNodes(row).flatMap((node) => {
+        const text = node.textContent;
+        if (!text) return [];
+        const glyphs = segmenter
+          ? Array.from(segmenter.segment(text), (part) => part.segment)
+          : Array.from(text);
+        const printed = h('span');
+        const pending = h('span', { class: 'story-unread', text });
+        node.replaceWith(printed, pending);
+        row.classList.add('story-waiting');
+        return [{ row, text, printed, pending, glyphs }];
+      }),
+    );
     const total = rows.reduce((n, r) => n + r.glyphs.length, 0);
     if (!total) return;
     const step = Math.min(MS_PER_CHARACTER, MAX_PAGE_MS / total);

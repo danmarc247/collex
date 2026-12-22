@@ -369,7 +369,7 @@ export const STR = {
     vending: 'Insert scrip for randomized supply fabrication.',
     proptable: 'Place hardware on the bench for structural calibration.',
     dubbing: 'Select a component to re-synthesize its secondary modules.',
-    gate: 'Select a deployment zone. Transit lock engaged.',
+    gate: 'Select a zone, or a transit to another outpost.',
     exit: '',
   } as Record<StationKind, string>,
   outpost2Greetings: {

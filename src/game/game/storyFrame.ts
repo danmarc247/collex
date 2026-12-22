@@ -9,6 +9,7 @@ import type { CollapseController } from '../collapse';
 import { createCollapseTrigger, rememberRefusal } from '../endingWatch';
 import type { HudSync } from '../hudSync';
 import type { GameModules } from '../modules';
+import { subtitlesOf } from '../story/subtitles';
 import type { Point } from './targets';
 
 export function createStoryFrame(deps: {
@@ -31,7 +32,8 @@ export function createStoryFrame(deps: {
 
   return (events, hero, dt) => {
     let collapseDt = dt;
-    say(modules.narrator?.update(sim, events));
+    const lines = modules.narrator?.update(sim, events) ?? [];
+    say(subtitlesOf(lines, modules.narrator?.conversation?.()));
     const refusal = collapseTrigger(modules.narrator);
     // Saved first: a reload during the Collapse continues after the ending.
     if (refusal === 'reached' && !deps.testMode) {

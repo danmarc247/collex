@@ -8,6 +8,7 @@ import type { CameraRig } from '../camera';
 import type { CollapseController } from '../collapse';
 import { createOutpostGateFeed } from '../contracts/outpostGate';
 import { buildDeathRecap } from '../deathRecap';
+import { finaleConversation, refusalNoticeView } from '../finale/finaleLink';
 import type { Flow } from '../flow';
 import type { HudSync } from '../hudSync';
 import type { GameModules } from '../modules';
@@ -58,7 +59,8 @@ export function createHudFrame(deps: {
     patch.flow = flow.state;
     patch.decay = decay;
     const conversation = modules.narrator?.conversation?.() ?? null;
-    patch.conversation = conversation;
+    patch.conversation = finaleConversation(sim, conversation);
+    patch.refusalNotice = refusalNoticeView(sim, conversation);
     const step = collapse.refusalStep;
     patch.refusalStep = step;
     patch.collapsePhase = refusalPhase(step) ?? collapse.phase;

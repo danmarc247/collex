@@ -29,6 +29,7 @@ export type SimDebugAction = DebugCommand;
 const DEBUG_TYPES: ReadonlySet<string> = new Set<DebugCommand['type']>([
   'spawn_enemy',
   'clear_enemies',
+  'weaken_enemies',
   'spawn_item',
   'grant_currencies',
   'level_up',
@@ -58,6 +59,8 @@ export function describeDebugCommand(sim: Sim, cmd: DebugCommand): string {
     }
     case 'clear_enemies':
       return `Cleared ${s.world.query(Enemy).length} enemies`;
+    case 'weaken_enemies':
+      return 'Every enemy is down to 1 health';
     case 'spawn_item':
       return cmd.equip ? `Equipped a T${cmd.tier} item` : `Dropped a T${cmd.tier} item`;
     case 'grant_currencies':
@@ -148,6 +151,17 @@ export function applyDebugCommand(s: SimInternal, action: DebugCommand): string 
       }
       s.guards = 0;
       return `Cleared ${n} enemies`;
+    }
+
+    case 'weaken_enemies': {
+      let n = 0;
+      for (const e of s.world.query(Enemy, Health)) {
+        const h = must(e.get(Health));
+        if (h.hp <= 1) continue;
+        e.set(Health, { hp: 1, max: h.max });
+        n++;
+      }
+      return `Weakened ${n} enemies`;
     }
 
     case 'spawn_item': {
