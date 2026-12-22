@@ -12,7 +12,7 @@ import {
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
-import { type DropContext, NO_LOOT_MULT, rollDrops } from '../items';
+import { type DropContext, NO_LOOT_MULT } from '../items';
 import type { EnemyKind } from '../level';
 import { sheetCritChance, sheetCritMult } from '../sheetNumbers';
 import {
@@ -55,8 +55,8 @@ import {
   stepLiveBossChoreography,
   zoneBossSoundId,
 } from './bossChoreography';
-import { rerollBossItems } from './bossItems';
-import { campaignLootMult, payCampaignKill } from './campaignXp';
+import { rollKillDrops } from './bossItems';
+import { campaignBossZone, campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
@@ -73,6 +73,7 @@ import {
   type ProvingHitResult,
   type ProvingTarget,
 } from './provingBay';
+import { paceRarity } from './rarityProgress';
 import { killXp, onKill } from './rating';
 import { applySurvivalIncomingDamage, getPassiveSkillsState } from './survivalPassives';
 
@@ -1090,10 +1091,9 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
           scripPct: sim.p.stats.scripPct ?? 0,
           lootMult,
         };
-        const baseRolls = rollDrops(sim.rng.loot, inv, dropCtx);
-        if (isBoss) rerollBossItems(sim.rng.loot, inv, baseRolls, dropCtx);
-        return baseRolls;
+        return rollKillDrops(sim.rng.loot, inv, dropCtx, isBoss);
       })();
+  if (!inActivePrologue(sim)) paceRarity(sim, rolls, effectiveEnemyLevel, campaignBossZone(sim, e, E.kind));
   // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
   spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
   const campaignXp = payCampaignKill(sim, e, E.kind, E.elite);

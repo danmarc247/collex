@@ -12,12 +12,14 @@ export interface FoundryTierContext {
   readonly bossId?: string;
   readonly characterLevel: number;
   readonly friction: number;
+  /** False once the capstone boss has died before: it then rolls like every other boss. */
+  readonly keepGuaranteed: boolean;
 }
 
 /**
  * Tiers of one Foundry reward. The loot table decides how many items fall and which relics can be
  * among them; the rarity comes from the same curve as everywhere else, read at the character's
- * level. The items a boss guarantees keep their tier as far as that level allows it.
+ * level. The items a boss guarantees on its first kill keep their tier as far as that level allows it.
  */
 export function foundryItemTiers(
   rng: Rng,
@@ -26,7 +28,7 @@ export function foundryItemTiers(
 ): Act2RolledItemMeta[] {
   const profile = ACT2_REWARD_PROFILES[ctx.profileId];
   return rolled.map((entry, index) => {
-    if (index < profile.guaranteedTier4Count) {
+    if (ctx.keepGuaranteed && index < profile.guaranteedTier4Count) {
       const tier = capTierForLevel(entry.tier, ctx.characterLevel);
       return { tier, relicId: tier === entry.tier ? entry.relicId : null };
     }
