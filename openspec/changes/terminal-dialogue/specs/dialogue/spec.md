@@ -4,7 +4,7 @@ The shared conversation panel SHALL reveal page text in reading order with a bli
 
 #### Scenario: Reveal
 - **WHEN** a new page opens
-- **THEN** text types quickly with a quiet tick per visible character and stops at completion or dismissal
+- **THEN** text types quickly with quiet synthesized syllables for voiced lines, and playback stops at completion or dismissal
 
 #### Scenario: Skip
 - **WHEN** the player presses Skip
