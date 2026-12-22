@@ -1,5 +1,6 @@
 /** The stash panel as a modal dialog: header, status line, sections, focus and visibility. */
 
+import { outpostAt } from '../../outpostNames';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, trapTab } from '../dom';
 import { createBagSection } from './bag';
 import { createLoadoutSection } from './loadouts';
@@ -9,8 +10,10 @@ import { detachNode, mountScopedStyle } from './styleNode';
 import { STASH_PANEL_STYLE_TESTID } from './styles';
 import type { StashPanel, StashPanelCallbacks, StashPanelViewModel } from './types';
 
+const kickerText = (hubDepth: number): string => `${outpostAt(hubDepth).label} // SUPPLY & RIG SERVICES`;
+
 /**
- * Creates the Outpost-04 Stash Locker, Loadout Presets & Quick-Prep modal panel.
+ * Creates the Stash Locker, Loadout Presets & Quick-Prep modal panel.
  */
 export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTMLElement | null): StashPanel {
   const injectedStyle = mountScopedStyle(root);
@@ -42,15 +45,11 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     'data-testid': 'stash-panel-title',
     text: 'STASH LOCKER & CALIBRATION BENCH',
   });
+  const kickerEl = h('span', { class: 'stash-kicker', text: kickerText(0) });
   const header = h(
     'header',
     { class: 'stash-header' },
-    h(
-      'div',
-      { class: 'stash-title-group' },
-      h('span', { class: 'stash-kicker', text: 'OUTPOST-04 // SUPPLY & RIG SERVICES' }),
-      titleEl,
-    ),
+    h('div', { class: 'stash-title-group' }, kickerEl, titleEl),
     h('div', { class: 'stash-header-right' }, scripEl, closeBtn),
   );
 
@@ -135,6 +134,7 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
         ? Math.max(0, Math.round(viewModel.scrip))
         : Math.max(0, Math.round(viewModel.quickPrep.currentScrip));
     setText(scripEl, `SCRIP: ${scrip}`);
+    setText(kickerEl, kickerText(viewModel.hubDepth ?? 0));
 
     const msg = viewModel.statusMessage?.trim() ?? '';
     if (msg.length > 0) {

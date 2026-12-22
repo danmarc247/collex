@@ -7,14 +7,18 @@ import {
   normalizeCharacterLevel,
 } from '../../../../sim/systems/chassisProfiles';
 import { updateActiveSlotChassisProfile } from '../../../contracts/rosterStorage';
+import { outpostAt } from '../../../outpostNames';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass, trapTab } from '../../dom';
 import { type CalibrationRespecCost, computeCalibrationRespecCost } from './cost';
 import { createProfileCard, updateProfileCard } from './profileCard';
 import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from './styleNode';
 import type { CalibrationBenchPanel, CalibrationBenchPanelOptions, CalibrationBenchViewModel } from './types';
 
+const GREETING =
+  'Select a Chassis Profile to recalibrate K-04. Equipped gear, cargo, and unit level remain intact.';
+
 /**
- * Creates Dr. Maren Solis's Outpost-04 Calibration Bench Chassis Profile respec modal panel.
+ * Creates the Calibration Bench Chassis Profile respec modal panel.
  */
 export function createCalibrationBenchPanel(
   options: CalibrationBenchPanelOptions = {},
@@ -61,13 +65,14 @@ export function createCalibrationBenchPanel(
     text: 'CLOSE [ESC]',
   });
 
+  const kickerEl = h('span', { class: 'cbp-kicker' });
   const header = h(
     'header',
     { class: 'cbp-header' },
     h(
       'div',
       { class: 'cbp-title-group' },
-      h('span', { class: 'cbp-kicker', text: 'OUTPOST-04 // DR. MAREN SOLIS' }),
+      kickerEl,
       h('h2', {
         class: 'cbp-title',
         id: 'calibration-bench-title',
@@ -86,16 +91,8 @@ export function createCalibrationBenchPanel(
     text: 'FREE (<= LV 10)',
   });
 
-  const briefingEl = h(
-    'div',
-    { class: 'cbp-briefing' },
-    h('p', {
-      class: 'cbp-greeting',
-      'data-testid': 'calibration-greeting',
-      text: 'Dr. Maren Solis: Select a Chassis Profile to recalibrate K-04. Equipped gear, cargo, and unit level remain intact.',
-    }),
-    costBadgeEl,
-  );
+  const greetingEl = h('p', { class: 'cbp-greeting', 'data-testid': 'calibration-greeting' });
+  const briefingEl = h('div', { class: 'cbp-briefing' }, greetingEl, costBadgeEl);
 
   const profileCards = CHASSIS_PROFILE_IDS.map(createProfileCard);
 
@@ -167,6 +164,9 @@ export function createCalibrationBenchPanel(
     const { cost, sameProfile, affordable, disabled } = computeApplyStatus(currentState);
     const activeDef = CHASSIS_PROFILES[currentState.activeProfileId];
 
+    const { label, benchOperator } = outpostAt(currentState.hubDepth ?? 0);
+    setText(kickerEl, `${label} // ${benchOperator.toUpperCase()}`);
+    setText(greetingEl, `${benchOperator}: ${GREETING}`);
     setText(activeProfileChip, `ACTIVE: ${activeDef.name}`);
     setText(unitLevelChip, `UNIT LV ${unitLevel}`);
     setText(scripChip, `SCRIP: ${scrip}`);
@@ -283,7 +283,7 @@ export function createCalibrationBenchPanel(
       selectedProfileId = viewModel.activeProfileId;
       hasInitializedSelection = true;
     }
-    currentState = { ...viewModel };
+    currentState = { ...viewModel, hubDepth: viewModel.hubDepth ?? currentState.hubDepth };
     render();
   }
 

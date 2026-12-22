@@ -1,11 +1,15 @@
 /** The talk that waits at a station of Outposts II to V, and what the station opens once it is over. */
 
 import type { StationKind } from '../../sim/level';
-import { OPERATOR_TO_ACTIVITY } from '../../sim/npc/hubInteractionRouter';
+import { type HubOperatorId, OPERATOR_TO_ACTIVITY } from '../../sim/npc/hubInteractionRouter';
 import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
 import { nextOutpostTalk } from '../../sim/npc/outpostTalks';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
+
+export function isHubOperator(station: StationKind): station is HubOperatorId {
+  return station === 'merchant' || station === 'gaffer' || station === 'supervisor';
+}
 
 /** The panel a station has of its own. */
 export const ownPanelOf = (station: StationKind, fromShortcut: boolean) =>
@@ -13,8 +17,7 @@ export const ownPanelOf = (station: StationKind, fromShortcut: boolean) =>
 
 /** What a station opens on every other visit: an operator its service, everyone else the own panel. */
 export function afterTalk(station: StationKind, fromShortcut: boolean) {
-  const operator = station === 'merchant' || station === 'gaffer' || station === 'supervisor';
-  return operator
+  return isHubOperator(station)
     ? { station, activity: OPERATOR_TO_ACTIVITY[station], fromShortcut }
     : ownPanelOf(station, fromShortcut);
 }
