@@ -1,0 +1,38 @@
+/** Home, End and arrow keys in vertical menus. */
+
+function menuButtonsIn(root: HTMLElement): HTMLButtonElement[] {
+  return Array.from(root.querySelectorAll<HTMLButtonElement>('.menu-buttons button')).filter(
+    (btn) => !btn.disabled && !btn.hidden && !btn.closest('[hidden]'),
+  );
+}
+
+/**
+ * Full keyboard navigation for vertical menus: Home/End jump to ends, and ArrowDown/ArrowUp
+ * cycle cleanly if the parent dialog handler did not already claim the event.
+ */
+export function bindMenuKeyboard(dialogEl: HTMLElement): void {
+  dialogEl.addEventListener('keydown', (e) => {
+    const buttons = menuButtonsIn(dialogEl);
+    if (buttons.length === 0) return;
+
+    if (e.key === 'Home') {
+      buttons[0]?.focus({ preventScroll: true });
+      e.preventDefault();
+      return;
+    }
+    if (e.key === 'End') {
+      buttons[buttons.length - 1]?.focus({ preventScroll: true });
+      e.preventDefault();
+      return;
+    }
+    if (e.defaultPrevented) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      const nextIdx =
+        idx < 0 ? (step > 0 ? 0 : buttons.length - 1) : (idx + step + buttons.length) % buttons.length;
+      buttons[nextIdx]?.focus({ preventScroll: true });
+      e.preventDefault();
+    }
+  });
+}
