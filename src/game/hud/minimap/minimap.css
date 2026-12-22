@@ -3,7 +3,7 @@
  * Clinical dark-noir hairline look (ref-10, ref-11, ref-30, ref-78) backed by skinnable
  * `--map-*` CSS custom properties shared with Canvas 2D painters via `tokens.ts`.
  */
-.hud .minimap {
+:where(.hud) {
   --map-frame-border: rgba(255, 255, 255, 0.86);
   --map-disc-bg: #000000;
   --map-tick-color: rgba(255, 255, 255, 0.26);
@@ -18,7 +18,8 @@
   --map-panel-bg: rgba(0, 0, 0, 0.86);
   --map-panel-border: rgba(255, 255, 255, 0.32);
   --map-overlay-alpha: 0.55;
-
+}
+.hud .minimap {
   display: flex;
   flex-direction: column;
   align-items: center;

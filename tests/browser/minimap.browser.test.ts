@@ -3,12 +3,13 @@
  * The minimap part is driven directly with synthetic HUD states; one test mounts the whole
  * HUD to check that the waypoint sends no intent.
  */
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createInput } from '../../src/engine/input';
 import { createHud, createHudStore, initialHudState } from '../../src/game/hud';
 import { createMinimap, type MinimapPart } from '../../src/game/hud/minimap';
 import type { MinimapFeed } from '../../src/game/hud/minimap/data';
 import { dotIcon, drawIcon, ICON_KINDS } from '../../src/game/hud/minimap/icons';
+import { registerMapMarkerProvider } from '../../src/game/hud/minimap/registry';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { hexToWorld } from '../../src/sim/hex';
 
@@ -370,5 +371,79 @@ test('Canvas resize updates cached pointer and viewport bounds', async () => {
     }
   } finally {
     input.dispose();
+  }
+});
+
+test('HUD palette overrides reach the chrome and cached painters without style reads on redraw', async () => {
+  host.style.setProperty('--map-frame-border', '#123456');
+  host.style.setProperty('--map-disc-bg', '#321456');
+  host.style.setProperty('--map-waypoint-color', '#ab56ef');
+  mm.refreshTokens();
+  await drawn(state());
+  expect(mm.tokens()).toMatchObject({ frameBorder: '#123456', discBg: '#321456', waypoint: '#ab56ef' });
+  const label = host.querySelector('.minimap-wpt-dist');
+  if (!label) throw Error('missing waypoint label');
+  expect(getComputedStyle(label).color).toBe('rgb(171, 86, 239)');
+  const styles = vi.spyOn(window, 'getComputedStyle');
+  try {
+    await drawn(s);
+    await drawn(s);
+    expect(styles.mock.calls.filter(([el]) => el === mm.el)).toHaveLength(0);
+  } finally {
+    styles.mockRestore();
+  }
+});
+
+test('marker registration adds pigment on both maps and disposal removes it and its category', async () => {
+  await drawn(state());
+  mm.setExpanded(true);
+  function hasMarker(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw Error('missing map canvas');
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i] === 215 && data[i + 1] === 31 && data[i + 2] === 231) return true;
+    return false;
+  }
+  const radar = host.querySelector<HTMLCanvasElement>('[data-testid=hud-minimap]');
+  if (!radar) throw Error('missing radar');
+  const category = 'survey';
+  const legend = () => host.querySelector('[data-testid=minimap-legend-survey]');
+  const maps = () => [radar, mm.overlay.canvas].map(hasMarker);
+  expect(maps()).toEqual([false, false]);
+  const dispose = registerMapMarkerProvider({
+    id: 'survey-test',
+    category,
+    label: 'Survey',
+    getMarkers: () => [{ id: 'mark', ...at(10, 6), color: '#d71fe7', shape: 'dot', category }],
+  });
+  try {
+    await drawn(s);
+    expect(legend()?.textContent).toContain('Survey');
+    expect(maps()).toEqual([true, true]);
+  } finally {
+    dispose();
+  }
+  await drawn(s);
+  expect(legend()).toBeNull();
+  expect(maps()).toEqual([false, false]);
+});
+
+test('Delete, Backspace and CLR WPT each remove a revealed pin while walls and fog reject placement', async () => {
+  await drawn(state({ me: { ...at(26, 30), angle: 0 } }));
+  mm.setExpanded(true);
+  const p = at(21, 30);
+  for (const key of ['Delete', 'Backspace', 'CLR WPT']) {
+    expect(mm.overlay.placeAt(p.x, p.z)).toBe('set');
+    expect(mm.waypoint()).toMatchObject(p);
+    for (const col of [30, 34]) {
+      const q = at(col, 30);
+      expect(mm.overlay.placeAt(q.x, q.z)).toBe('none');
+      expect(mm.waypoint()).toMatchObject(p);
+    }
+    if (key === 'CLR WPT')
+      host.querySelector<HTMLButtonElement>('[data-testid=minimap-clear-waypoint]')?.click();
+    else mm.overlay.canvas.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    expect(mm.waypoint()).toBeNull();
   }
 });
