@@ -587,7 +587,6 @@ export class Fx {
           P.burst('smoke', e.x, 0.8, e.z, 0, -1, m);
           this.trails.shock('explosion', e.x, e.z, e.radius, time);
           this.lights.flash('explosion', e.x, e.z, time);
-          this.worldText.spawn('DETONATION', e.x, 1.9, e.z, 'event', time, this.rng.next(), '#FF8A1F');
           break;
         case 'static':
           P.burst('staticSparks', e.x, 1.0, e.z, 0, -1, m);
