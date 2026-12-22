@@ -27,7 +27,7 @@
       "verb": "constrains",
       "provenance": "declared",
       "description": "TerminalInteractionController captures input while active so terminal navigation never triggers combat or movement commands.",
-      "evidence": ["src/game/worldUi/interactionController.ts", "src/game/game.ts"]
+      "evidence": ["src/game/worldUi/interactionController.ts", "src/game/game/worldTerminal.ts"]
     }
   ]
 }

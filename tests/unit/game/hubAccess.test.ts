@@ -1,0 +1,120 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { createHubAccess, type HubAccess } from '../../../src/game/game/hubAccess';
+import { createHudStore, type Hud } from '../../../src/game/hud';
+import type { Command } from '../../../src/sim/actions';
+import { createSim, destroySim } from '../../../src/sim/create';
+import type { Sim } from '../../../src/sim/sim';
+import { PROVING_MODES } from '../../../src/sim/systems/provingBay';
+import { Run } from '../../../src/sim/traits';
+import { must } from '../sim/helpers';
+
+describe('stations and shortcuts of the outpost', () => {
+  let sim: Sim;
+  let access: HubAccess;
+  let captured = false;
+  const commands: Command[] = [];
+  let talk: object | null = null;
+  const store = createHudStore();
+  const hud = {
+    capturesInput: () => false,
+    setOutpostPanelCallbacks: vi.fn(),
+    toggleCalibrationBench: vi.fn(),
+    updateCalibrationBench: vi.fn(),
+    toggleStash: vi.fn(),
+    toggleBounties: vi.fn(),
+    toggleTelemetryWall: vi.fn(),
+  };
+  const press = (code: string) =>
+    window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
+
+  beforeEach(() => {
+    vi.stubGlobal('window', new EventTarget());
+    captured = false;
+    talk = null;
+    commands.length = 0;
+    store.setState({ openStation: null });
+    sim = createSim({ seed: 7, scene: 'hub' });
+    access = createHubAccess({
+      sim,
+      hud: hud as unknown as Hud,
+      store,
+      modules: { audio: null, narrator: { conversation: () => talk, resume: () => talk !== null } as never },
+      known: { seenBeatIds: ['beat'] },
+      testMode: true,
+      command: (cmd) => commands.push(cmd),
+      bark: () => {},
+      inputCaptured: () => captured,
+      persist: () => {},
+    });
+  });
+  afterEach(() => {
+    access.dispose();
+    destroySim(sim);
+    vi.unstubAllGlobals();
+  });
+
+  test('a panel stays open at its station and closes when the hero walks away or travels', () => {
+    access.setPanel('merchant');
+    expect(access.leftOpenPanel({ scene: 'hub', nearStation: 'merchant' })).toBe(false);
+    expect(access.leftOpenPanel({ scene: 'hub', nearStation: '' })).toBe(true);
+    expect(access.leftOpenPanel({ scene: 'tenement', nearStation: 'merchant' })).toBe(true);
+    access.setPanel(null);
+    expect(access.leftOpenPanel({ scene: 'hub', nearStation: '' })).toBe(false);
+  });
+
+  test('P goes through the proving modes and starts over after a new outpost was entered', () => {
+    press('KeyP');
+    press('KeyP');
+    expect(commands).toEqual([
+      { type: 'proving_mode', mode: PROVING_MODES[1] },
+      { type: 'proving_mode', mode: PROVING_MODES[2 % PROVING_MODES.length] },
+    ]);
+    access.levelChanged('hub');
+    press('KeyP');
+    expect(commands.at(-1)).toEqual({ type: 'proving_mode', mode: PROVING_MODES[1] });
+  });
+
+  test('shortcuts wait while a menu is open, and are gone after dispose', () => {
+    captured = true;
+    press('KeyP');
+    captured = false;
+    access.dispose();
+    press('KeyP');
+    expect(commands).toEqual([]);
+  });
+
+  test('a service waits for its talk, and opens at once when the player closes the talk for later', () => {
+    const atMerchant = () => {
+      store.setState({ openStation: null });
+      sim.world.set(Run, { ...must(sim.world.get(Run)), nearStation: 'merchant' });
+      expect(access.openNearStation()).toBe(true);
+      access.talkShown(talk);
+      return store.getState().openStation;
+    };
+    talk = {};
+    expect(atMerchant()).toBeNull();
+    access.talkPostponed();
+    access.talkShown(talk);
+    expect(store.getState().openStation).toBe('merchant');
+
+    expect(atMerchant()).toBeNull();
+    talk = null;
+    access.talkShown(talk);
+    expect(store.getState().openStation).toBe('merchant');
+  });
+
+  test('a new level closes every panel; talks of the save are known', () => {
+    access.setPanel('gaffer');
+    access.levelChanged('tenement');
+    expect(store.getState().openStation).toBeNull();
+    for (const close of [
+      hud.toggleStash,
+      hud.toggleBounties,
+      hud.toggleTelemetryWall,
+      hud.toggleCalibrationBench,
+    ]) {
+      expect(close).toHaveBeenLastCalledWith(false);
+    }
+    expect([...access.seenBeatIds]).toEqual(['beat']);
+  });
+});

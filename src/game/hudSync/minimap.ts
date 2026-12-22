@@ -1,0 +1,186 @@
+/** What the minimap shows: rooms, dots, crates, remembered threats and awake packs. */
+import type { SimEvent } from '../../sim/events';
+import type { StationKind } from '../../sim/level';
+import type { Sim } from '../../sim/sim';
+import { Position, PropEntity } from '../../sim/traits';
+import {
+  createThreatMemory,
+  type MinimapFeed,
+  type MinimapPack,
+  type MinimapRoom,
+  type MinimapThreat,
+  packCentres,
+} from '../hud/minimap/data';
+import type { HudState, MinimapDot } from '../hud/state';
+import { HUD_SYNC } from './tuning.data';
+
+interface Spot {
+  x: number;
+  z: number;
+}
+
+const RANGE2 = HUD_SYNC.minimapRange ** 2;
+
+/**
+ * The world is read again every `minimapScanInterval`, and at once after an event that changes the map.
+ * Enemies and drops come from the passes that read them anyway (`enemy`, `drop`), so no query runs twice.
+ * All lists and their entries are reused from scan to scan.
+ */
+export function createMinimapFeed() {
+  // Seen elites and bosses are remembered per level.
+  const threatMemory = createThreatMemory(HUD_SYNC.minimapRange);
+  let lastLevel: unknown = null;
+  let mapRev = 0;
+  let map: HudState['map'] | null = null;
+  let rooms: MinimapRoom[] = [];
+  const dotPool: MinimapDot[] = [];
+  const dots: MinimapDot[] = [];
+  const livingPool: MinimapThreat[] = [];
+  const living: MinimapThreat[] = [];
+  const awakePool: (Spot & { pack: number })[] = [];
+  const awake: (Spot & { pack: number })[] = [];
+  const crates: Spot[] = [];
+  let cratesDirty = true;
+  let timer: number = HUD_SYNC.minimapScanInterval;
+  let scanning = false;
+  let threats: MinimapThreat[] = [];
+  let packs: MinimapPack[] = [];
+  const feed: MinimapFeed = { rooms, crates, threats, packs };
+
+  const addDot = (x: number, z: number, kind: MinimapDot['kind'], station?: StationKind): void => {
+    let d = dotPool[dots.length];
+    if (!d) {
+      d = { x, z, kind };
+      dotPool[dots.length] = d;
+    } else {
+      d.x = x;
+      d.z = z;
+      d.kind = kind;
+    }
+    if (station !== undefined) d.station = station;
+    else delete d.station;
+    dots.push(d);
+  };
+  const addLiving = (id: number, x: number, z: number, kind: MinimapThreat['kind']): void => {
+    let t = livingPool[living.length];
+    if (!t) {
+      t = { id, x, z, kind };
+      livingPool[living.length] = t;
+    } else {
+      t.id = id;
+      t.x = x;
+      t.z = z;
+      t.kind = kind;
+    }
+    living.push(t);
+  };
+  const addAwake = (pack: number, x: number, z: number): void => {
+    let a = awakePool[awake.length];
+    if (!a) {
+      a = { pack, x, z };
+      awakePool[awake.length] = a;
+    } else {
+      a.pack = pack;
+      a.x = x;
+      a.z = z;
+    }
+    awake.push(a);
+  };
+
+  /** Notes what this frame's events change; true when the map has to be read again at once. */
+  const readEvents = (events: readonly SimEvent[]): boolean => {
+    let changed = false;
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      if (!e) continue;
+      if (e.type === 'level' || e.type === 'propBreak') cratesDirty = true;
+      if (e.type === 'level' || e.type === 'pickup' || e.type === 'death') changed = true;
+      if (e.type === 'hit' && e.killed) changed = true;
+    }
+    return changed;
+  };
+
+  return {
+    /** Same array every frame. */
+    dots,
+    /** Same object every frame. */
+    feed,
+    /** Starts a frame. Returns true when the level is a new one. */
+    begin(sim: Sim, events: readonly SimEvent[], dt: number): boolean {
+      const changed = readEvents(events);
+      const { level } = sim;
+      const levelChanged = level !== lastLevel;
+      if (levelChanged) {
+        lastLevel = level;
+        mapRev++;
+        threatMemory.reset();
+        rooms = level.rooms.map(({ x, y, w, h, kind, anchor }) => ({ x, y, w, h, kind, anchor }));
+        cratesDirty = true;
+        map = { w: level.w, h: level.h, tiles: level.tiles, rev: mapRev };
+      }
+      timer += dt;
+      scanning = levelChanged || changed || timer >= HUD_SYNC.minimapScanInterval;
+      if (scanning) {
+        timer = 0;
+        dots.length = 0;
+        living.length = 0;
+        awake.length = 0;
+      }
+      return levelChanged;
+    },
+    /** A living enemy; `d2` is its squared distance to the player. */
+    enemy(
+      id: number,
+      E: { readonly awake: boolean; readonly elite: boolean; readonly pack: number },
+      at: Spot,
+      boss: boolean,
+      d2: number,
+    ): void {
+      if (!scanning) return;
+      if (E.elite || boss) addLiving(id, at.x, at.z, boss ? 'boss' : 'elite');
+      if (E.awake) {
+        addAwake(E.pack, at.x, at.z);
+        if (d2 <= RANGE2) addDot(at.x, at.z, E.elite ? 'elite' : 'enemy');
+      }
+    },
+    drop(at: Spot, d2: number): void {
+      if (scanning && d2 <= RANGE2) addDot(at.x, at.z, 'drop');
+    },
+    /** After the passes over enemies and drops: stations, threats, packs and crates. */
+    finish(sim: Sim, exitOpen: boolean, player: Spot): void {
+      if (scanning) {
+        for (let i = 0; i < sim.level.stations.length; i++) {
+          const s = sim.level.stations[i];
+          if (!s) continue;
+          if (s.kind === 'exit') {
+            if (exitOpen) addDot(s.x, s.z, 'exit');
+          } else addDot(s.x, s.z, 'station', s.kind);
+        }
+        threats = threatMemory.update(living, player);
+        packs = packCentres(awake);
+      }
+      if (cratesDirty) {
+        cratesDirty = false;
+        crates.length = 0;
+        sim.world.query(PropEntity, Position).forEach((e) => {
+          const prop = e.get(PropEntity);
+          const p = e.get(Position);
+          if (prop?.kind === 'crate' && p) crates.push({ x: p.x, z: p.z });
+        });
+      }
+      feed.rooms = rooms;
+      feed.threats = threats;
+      feed.packs = packs;
+    },
+    /** The tiles of the level: one object per level. */
+    map(sim: Sim): HudState['map'] {
+      return map ?? { w: sim.level.w, h: sim.level.h, tiles: sim.level.tiles, rev: mapRev };
+    },
+    reset(): void {
+      cratesDirty = true;
+      timer = HUD_SYNC.minimapScanInterval;
+    },
+  };
+}
+
+export type MinimapSource = ReturnType<typeof createMinimapFeed>;

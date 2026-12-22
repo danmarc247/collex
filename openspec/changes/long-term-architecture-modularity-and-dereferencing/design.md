@@ -59,19 +59,20 @@ Second question, how strictly limits follow a shrinking file:
 
 ### 7. Plan for the big shared files (22 Dec 2026)
 
-Plan only, no code yet. Files: `game.ts` (1,781 lines), `hudSync.ts` (1,500), `step.ts` (499), `create.ts` (235), `save.ts` (1,104), `flowState.ts` (1,128), `flowZone.ts` (995), `flowHub.ts` (986), `flowBoss.ts` (418) and `hud.css` (2,731). `boot.ts` is done: address settings, crash path and waiting test hooks are in `boot/`.
+`game.ts` and `hudSync.ts` are done (7.1, 7.2); the rest is a plan. Files at the start: `game.ts` (1,781 lines), `hudSync.ts` (1,500), `step.ts` (499), `create.ts` (235), `save.ts` (1,104), `flowState.ts` (1,128), `flowZone.ts` (995), `flowHub.ts` (986), `flowBoss.ts` (418) and `hud.css` (2,731). `boot.ts` is done: address settings, crash path and waiting test hooks are in `boot/`.
 
 Every file keeps its path and its exports and gets a folder of the same name. Each step is one commit that moves one concern.
 
 | Order | File | May start when | Open branches that touch it |
 |---|---|---|---|
-| 1 | `game.ts` | `land/sector45-sim` is on `main` | attack-lock, auto-pickup, campaign-end, finale-entry-2, landmarks |
-| 2 | `hudSync.ts` | same | campaign-end, settings-atlas, rarity-unlock-message; one old commit on `t3/optimize-chrome-frame-performance` (+113/-87) |
-| 3 | `flow*.ts` | save recovery (`Collex-1s5i`) is on `main` | campaign-end, save-recovery |
-| 4 | `save.ts` | same, after `flow*.ts` | save-recovery |
-| 5 | `step.ts` | after `flow*.ts` | auto-pickup, enemy-ailments, campaign-end |
-| 6 | `hud.css` | `impl/low-health` is on `main` | low-health, auto-pickup, finale-entry-2, polish-collapse-fix |
-| – | `create.ts` | not planned, see below | save-recovery, campaign-end |
+| done | `game.ts` | - | attack-lock, auto-pickup, campaign-end, finale-entry-2, landmarks (7.1 says where their lines go) |
+| done | `hudSync.ts` | - | settings-atlas, rarity-unlock-message, tutorial-map, finale-entry (7.2 says where their lines go) |
+| 1 | `save.ts` | now, save recovery is on `main` | - |
+| 2 | `flowZone.ts` | now | - |
+| 3 | the other `flow*.ts` | `impl/campaign-end` is on `main` | campaign-end |
+| 4 | `hud.css` | `impl/low-health` is on `main` | low-health, auto-pickup, finale-entry-2, polish-collapse-fix |
+| – | `step.ts` | dropped: 498 lines, and auto-pickup and enemy-ailments both change it | auto-pickup, enemy-ailments |
+| – | `create.ts` | not needed (237 lines) | - |
 
 #### 7.1 `game.ts`
 
@@ -83,23 +84,24 @@ Problem: `createGame` is one function of almost 1,600 lines in which 42 `let` va
 
 Some controllers need each other before both exist (the HUD needs the intents, the intents need the HUD). The one created later is passed as a function, `hud: () => Hud`. No module in `game/` imports `game.ts`.
 
-| Step | Module in `src/game/game/` | Owns | Interface |
-|---|---|---|---|
-| 1 | `types.ts`, `tuning.data.ts` | – | `GameOptions`, `Game`, `ZoneTensionTelemetry`, `GAME` |
-| 2 | `targets.ts` | – | `enemyNear`, `stationNear`, `dropNear`, `attackRange`: pure queries on the world |
-| 3 | `autoplay.ts` | bot, on/off, last signal, two window listeners | `enabled()`, `nextActions()`, `emit()`, `dispose()` |
-| 4 | `audioMix.ts` | reused mix object | `mixFor(position)` |
-| 5 | `zoneTension.ts` | tension, music cache, climax timer, fog base | `update(x, z, dt)`, `triggerClimax(x, z)`, `hints()`, `levelChanged()`, `telemetry()`, `setMusicDriver()`, `dispose()` |
-| 6 | `screenFeedback.ts` | hit stop, screen flash | `handle(events)`, `hitStop(dt)` |
-| 7 | `hubAccess.ts` | router, shortcuts, panel opened by shortcut, proving mode, seen beats, cleared zones | `openNearStation()`, `levelChanged(scene)`, `panelStillAllowed(run)`, `seenBeatIds`, `dispose()` |
-| 8 | `worldTerminal.ts` | the terminal in Outpost-04, its key listener | `rebuild()`, `captured()`, `update()`, `probe()`, `dispose()` |
-| 9 | `playerInput.ts` | aim, cursor, clicked station and clicked item, latches | `read(dt)`, `clickDrop(id, x, z)`, `takeLatches(actions)`, `release()`, `cursor` |
-| 10 | `levelViews.ts` | views, `rebuilding`, `levelBuilt`, `warming`, fade goal, level group | `build()`, `travel(label, work)`, `update(events, frame)`, `state`, `dispose()` |
-| 11 | `intents/{flow,settings,debug}.ts` | god mode mirror, decay override | the `HudIntents` of the area, joined in `intents/index.ts` |
-| 12 | `present.ts`, `titleView.ts` | event buffers, frame info | `present(alpha, dt)` in today's order |
-| 13 | `session.ts` | loaded save, autosave clock | `createStartSim(opts)`, `begin(request)`, `persist()` |
-| 14 | `testHooks.ts` | held test actions, presented tick | the test half of `Game` |
-| 15 | `loop.ts` | accumulator, frame rate, adaptive resolution | `start()`, `stop()` |
+Done on 22 Dec 2026: `game.ts` has 432 lines (1,742 before) and holds creation, connections, start and `dispose()`. The modules, in the order they were moved:
+
+| Step | Module in `src/game/game/` | Owns |
+|---|---|---|
+| 1, 2 | `types.ts`, `tuning.data.ts`, `targets.ts` | – |
+| 3 | `autoplay.ts` | bot, on/off, last signal, two window listeners |
+| 4 | `audioMix.ts` | reused mix and listener objects |
+| 5 | `zoneTension.ts`, `tensionMusic.ts` | tension, climax timer, fog base; what the music heard last |
+| 6 | `screenFeedback.ts` | hit stop, screen flash |
+| 7 | `hubAccess.ts`, `hubShortcuts.data.ts` | router, shortcuts, panel opened by shortcut, proving mode, seen talks, cleared Zones |
+| 8 | `worldTerminal.ts` | the terminal in Outpost-04, its key listener |
+| 9 | `heroPosition.ts`, `playerInput.ts`, `clickOrders.ts` | position on screen; aim, cursor, latches; the order that waits for the hero to arrive |
+| 10 | `levelViews.ts`, `viewport.ts` | views, rebuilding, fade goal, level group; adaptive resolution |
+| 11 | `startState.ts`, `saving.ts` | loaded save; autosave clock |
+| 12 | `intents/{settings,flow,debug,story}.ts` | god mode mirror, decay override |
+| 13 | `simSteps.ts` | events since the last rendered frame |
+| 14 | `present.ts`, `hudFrame.ts`, `storyFrame.ts`, `titleView.ts` | – |
+| 15 | `testHooks.ts`, `bench.ts`, `loop.ts`, `pageEvents.ts` | held test actions; accumulator, frame rate; page listeners |
 
 What must not change, because the order is behaviour:
 - Listeners on `window`: `resize`, `collex:vfx-preview`, the terminal's `keydown` in the capture phase **before** the input's, the hub shortcuts after it.
@@ -107,7 +109,7 @@ What must not change, because the order is behaviour:
 - Within a frame: feedback, camera, views, terminal, tension, fade, cursor, sound, story, Collapse, HUD, title, particles, draw.
 - Within a step: queued commands, terminal, `step()`, then the events. `dispose()` in today's order.
 
-Proof for every step: the same 6 scenes and seeds with a fixed list of actions in test mode, before and after, compared by `snapshot()`, `probe()`, draw calls, triangles and picture. Then the browser tests of the area. The title, the real-time loop and real input do not run in test mode, so before the push the e2e files `boot`, `new-game`, `title-before-level` and `sector1-gate` run in the short lane.
+Proof for every step: old and new `game.ts` ran in Node with the real simulation, the same scripted input (12 places, real time and test mode) and stand-ins for GPU and page. Every call to camera, sound, HUD, views, listeners and simulation was logged and had to match in content and order. At the end: 96 runs of 150 frames, 365,844 calls, no difference; eight lines were never reached and were compared by eye.
 
 Where the lines of the open branches go (the final list goes into a bead after the push):
 
@@ -115,7 +117,7 @@ Where the lines of the open branches go (the final list goes into a bead after t
 |---|---|---|
 | attack-lock | held attack in `readInput`; `enemyNear` moved to `heldAttack.ts`; hub shortcut table | `playerInput.ts`; replaces `enemyNear` in `targets.ts`; `hubAccess.ts` |
 | auto-pickup | first command at the start; setting; `reload` | `game.ts`; `intents/settings.ts`; `intents/flow.ts` |
-| campaign-end, finale-entry-2 | finale commands; melting HUD; subtitles; conversation and gate in the HUD data; widget | `game.ts` (`simStep`); `present.ts`; `present.ts`; `present.ts`; `game.ts` |
+| campaign-end, finale-entry-2 | finale commands; melting HUD; subtitles, conversation and gate in the HUD data; widget | `simSteps.ts`; `present.ts`; `hudFrame.ts`; `game.ts` |
 | landmarks | one more argument for `audio.setScene` | `levelViews.ts` |
 
 #### 7.2 `hudSync.ts`
@@ -125,7 +127,15 @@ Problem: `build()` is one function of about 800 lines that keeps its memory in 5
 - **One function per part of the HUD on a shared cache object:** short files, but every part can still overwrite the memory of another.
 - **One feed per panel (chosen):** `createXFeed()` with `read(...)` and `reset()`, as `createPassivesFeed` in `combatHudFeed.ts` does already. `createHudSync` holds the order and fills the patch.
 
-Folder `src/game/hudSync/`: `tuning.data.ts`, `prompts.data.ts`, `types.ts`, `dirtyKeys.ts`, and the feeds `floats` (damage numbers and subtitles, they share one id counter), `minimap`, `enemies`, `loot`, `character` (level, currencies, stock, counters), `skills`, `boss`, `proving`, `clearance`, `outpostPanels` (stash, bounties, telemetry), `sector2` (hazards and Outpost II), `prologue`. Order of the moves: data and types, then the feeds nobody else reads (`character`, `skills`, `proving`, `sector2`, `prologue`, `outpostPanels`), then `boss` and `clearance`, last `floats`, `loot`, `minimap`, `enemies`.
+Done on 22 Dec 2026. `hudSync.ts` has 166 lines (1,499 before) and only connects the parts. `src/game/hudSync/` has 20 files, the largest 186 lines:
+
+| Part | Modules |
+|---|---|
+| Data and types | `tuning.data.ts`, `prompts.data.ts`, `types.ts`, `project.ts` (a point of the world on the canvas) |
+| Passes over the world | `enemies.ts` with `enemyBars.ts`, `loot.ts`, `minimap.ts` (the minimap takes its enemies and drops from the other two) |
+| Player | `character.ts`, `inventory.ts`, `ailments.ts`, `skills.ts`, `floats.ts` (damage numbers and subtitles, they share one id counter) |
+| Level | `boss.ts`, `clearance.ts`, `sector2.ts`, `place.ts` (name of the place, station prompt, tutorial) |
+| Outposts | `outpostPanels.ts` with `panelKeys.ts`, `proving.ts` |
 
 What must not change:
 - The enemies are read **once** per frame; `enemies` fills the bars, the minimap lists, the boss and the stragglers in that single pass.
@@ -133,9 +143,19 @@ What must not change:
 - Reused pools stay reused, no new arrays per frame.
 - `reset()` clears exactly what it clears today; the subtitles, the level and the state of the gate stay.
 
-Proof: old and new next to each other on the same running simulation, every frame compared by value and by "same object as in the last frame", in all five outposts and a Zone of each Sector. Then `outpostLiveSync`, `hudWiring`, `skillLoadoutWiring`, `enemyNameplatesLiveSync`, `combatHudFeed`.
+Proof: old and new next to each other on the same running simulation, every frame compared by value, by the order of the keys and by "same object as in the last frame": no difference in more than 10,000 frames over outposts, Zones of all Sectors, bosses, the proving bay, level changes and resets. Faults put in on purpose were found. Unit tests of the parts: `tests/unit/game/hudSyncParts.test.ts`.
 
-Open branches: settings-atlas replaces the gate lines with its own `campaignFeed` (in `createHudSync`); rarity-unlock-message changes the event loop (`floats`); campaign-end changes one condition (`sector2`). **To decide before the start:** the commit `9911e11` on `t3/optimize-chrome-frame-performance` rewrites the enemy pass for speed. Land it first or drop it; after the split it no longer applies.
+The commit `9911e11` on `t3/optimize-chrome-frame-performance` (a faster enemy pass) is not coming. `enemies.ts` is a module of its own so that the idea can be tried there with a measurement (Collex-u3fu).
+
+Where the lines of the open branches go:
+
+| Branch | Its change | New place |
+|---|---|---|
+| settings-atlas | `campaignFeed` replaces the three gate lines | `hudSync.ts`, the lines around `sector1Gate` |
+| rarity-unlock-message | event loop, `noticeLine` | `floats.ts`, `read()` |
+| tutorial-map | `placesReached` in the tutorial's values | `place.ts`, `prologueProgress()` |
+| finale-entry | name of the boss from the world | `enemies.ts` (a field of `ActiveBoss`), `enemyBars.ts` (`barName`), `boss.ts` |
+| ui-polish | name of the outpost | `place.ts`, or one line in `hudSync.ts` |
 
 #### 7.3 `flow*.ts`
 

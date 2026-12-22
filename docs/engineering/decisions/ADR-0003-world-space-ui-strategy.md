@@ -52,4 +52,4 @@ Collex requires a reusable, reversible world-space UI architecture for diegetic 
 
 ## Removal / Rollback Strategy
 
-Remove the `src/game/worldUi/` integration block in `src/game/game.ts`, delete `src/game/worldUi/` and `src/engine/materials/terminalScreen.ts`, and remove the semantic entries in `engineering/semantics/`. Zero simulation files (`src/sim/`) are affected.
+Remove the `src/game/worldUi/` integration in `src/game/game/worldTerminal.ts`, delete `src/game/worldUi/` and `src/engine/materials/terminalScreen.ts`, and remove the semantic entries in `engineering/semantics/`. Zero simulation files (`src/sim/`) are affected.
