@@ -54,6 +54,8 @@ const DRAIN_RADIUS = AUDIT.drainAuraRadiusMeters;
 const PULSE_DONE = CRYO.pulseIntervalSteps - SECTOR4_BEHAVIOUR.pulseTelegraphSteps;
 
 export const SECTOR4_LOOK = {
+  /** How deep the emitters of the turning beams stand in the floor, so that a beam lies on its lane. */
+  sweepSunk: 0.75,
   /** Seconds a freezing pulse takes to run out to its edge. */
   pulseSeconds: 0.18,
   /** Chill below this is not shown. */
@@ -265,7 +267,7 @@ export class Sector4Effects implements SectorEffects {
       f.marks.attackLane(w.originX, w.originY, yaw, w.rangeMeters, w.beamWidthMeters, warn);
       this.hardware.put('emitter', {
         x: w.originX + Math.sin(yaw) * 1.1,
-        y: (up - 1) * 1.2,
+        y: (up - 1) * 1.2 - SECTOR4_LOOK.sweepSunk,
         z: w.originY + Math.cos(yaw) * 1.1,
         yaw,
         scale: 1.1,
@@ -275,7 +277,7 @@ export class Sector4Effects implements SectorEffects {
       if (firing)
         this.energy.put('beam', {
           x: w.originX + Math.sin(yaw) * 1.5,
-          y: EMITTER_HEIGHT * 1.1,
+          y: EMITTER_HEIGHT * 1.1 - SECTOR4_LOOK.sweepSunk,
           z: w.originY + Math.cos(yaw) * 1.5,
           yaw,
           scale: [0.6, 0.6, w.rangeMeters - 1.5],

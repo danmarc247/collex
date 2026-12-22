@@ -56,9 +56,9 @@ const TINT: Readonly<Record<LateHazardKind, Tint>> = {
   glare_flash: { lamp: 0x5a25e0, on: 1.2, line: 0x2a1f52, core: 0 },
   drafting_grid: { lamp: 0x0f5fe0, on: 1.2, line: 0x12305e, core: 0 },
   cryo_field: { lamp: 0x0c84b4, on: 1.2, line: 0x0f3c52, core: 0 },
-  overloaded_floor: { lamp: 0xc8f06a, on: 1.8, line: 0xc8f06a, core: 1 },
-  ring_beam: { lamp: 0x5aa8ff, on: 2, line: 0x9cc8ff, core: 0.5 },
-  synaptic_surge: { lamp: 0xff5ad0, on: 1.8, line: 0xff9ae2, core: 1 },
+  overloaded_floor: { lamp: 0xc8f06a, on: 1.35, line: 0xc8f06a, core: 1 },
+  ring_beam: { lamp: 0x5aa8ff, on: 1.5, line: 0x9cc8ff, core: 0.5 },
+  synaptic_surge: { lamp: 0xff5ad0, on: 1.35, line: 0xff9ae2, core: 1 },
 };
 
 /** What an effect needs to draw itself. */
@@ -93,7 +93,7 @@ export class ZoneHazardEffects implements SectorEffects {
   constructor(metal: THREE.Material, glass: THREE.Material) {
     this.group.name = 'zone_hazards';
     this.hardware = new HardwareBatch('zone_hazards', buildHazardParts(), metal, { small: 420, large: 40 });
-    this.energy = new PartBatch('zone_hazard_energy', buildEnergyParts(), glass, 200, 9);
+    this.energy = new PartBatch('zone_hazard_energy', buildEnergyParts(), glass, 260, 9);
     this.group.add(this.hardware.group, this.energy.mesh);
   }
 
@@ -208,7 +208,7 @@ export class ZoneHazardEffects implements SectorEffects {
         ...p,
         y: s.trace > 0 ? 0.01 : 0.01 - 0.09 * (1 - up),
         color: s.tint.lamp,
-        glow: s.tint.on * Math.max(0.12, s.warn, s.trace),
+        glow: s.tint.on * (s.trace > 0 ? 1 + 1.6 * this.burst(s, s.trace) : Math.max(0.12, s.warn)),
       });
       if (s.trace <= 0) continue;
       this.energy.put('beam', {
@@ -216,9 +216,9 @@ export class ZoneHazardEffects implements SectorEffects {
         y: 0.05,
         z: p.z,
         pitch: -Math.PI / 2,
-        scale: [0.6 * s.trace, 0.6 * s.trace, 1.5],
+        scale: [0.95, 0.95, 2.4 * s.trace],
         color: s.tint.lamp,
-        glow: 1.2,
+        glow: 1,
         alpha: this.burst(s, s.trace),
         core: s.tint.core,
       });
@@ -293,16 +293,18 @@ export class ZoneHazardEffects implements SectorEffects {
       }
     if (s.since < 0) return;
     const r = (s.spec.radius * (s.since + 1)) / s.spec.activeSteps;
-    const n = 24;
+    const n = 36;
+    const width = LATE_HAZARD_TUNING.ringHalfWidth;
     const half = Math.PI / n;
     for (let i = 0; i < n; i++) {
       const a = i * 2 * half;
       this.energy.put('beam', {
-        x: s.h.x + Math.sin(a - half) * r,
+        x: s.h.x + Math.sin(a) * r - Math.cos(a) * (r + width) * Math.tan(half),
         y: 0.4,
-        z: s.h.z + Math.cos(a - half) * r,
+        z: s.h.z + Math.cos(a) * r + Math.sin(a) * (r + width) * Math.tan(half),
         yaw: a + Math.PI / 2,
-        scale: [LATE_HAZARD_TUNING.ringHalfWidth * 2, 0.4, 2 * r * Math.sin(half) + 0.02],
+        // as long as the outer edge needs, so that no gap opens between two pieces
+        scale: [width * 2, 0.4, 2 * (r + width) * Math.tan(half)],
         color: s.tint.lamp,
         glow: 1.4,
         core: s.tint.core,
