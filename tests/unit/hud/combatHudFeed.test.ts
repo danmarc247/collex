@@ -1,10 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createCameraRig } from '../../../src/game/camera';
+import { createHudStore } from '../../../src/game/hud';
 import { createHudSync } from '../../../src/game/hudSync';
 import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
+import { applyAilmentBuildup, getAilmentState } from '../../../src/sim/systems/ailments';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { deploySector1Zone, deploySector2Zone, deploySector3Zone } from '../../../src/sim/systems/flow';
 import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
@@ -32,6 +34,21 @@ function feed(sim: SimInternal) {
 }
 
 describe('live combat state reaches the HUD', () => {
+  test('two burn stacks reach the store and clear on expiry', () => {
+    const sim = hubSim(),
+      build = feed(sim),
+      store = createHudStore();
+    expect(deploySector1Zone(sim, 'corroded_noir').ok).toBe(true);
+    for (let i = 0; i < 2; i++) expect(applyAilmentBuildup(sim, 'burn', 150, 'test')).toBe(true);
+    step(sim, noActions());
+    store.setState(build());
+    expect(store.getState().ailments?.burn).toMatchObject({ active: true, stacks: 2 });
+    expect(store.getState().ailments?.burn.remainingSteps).toBeGreaterThan(0);
+    getAilmentState(sim).burn.remainingSteps = 1;
+    step(sim, noActions());
+    store.setState(build());
+    expect(store.getState().ailments?.burn).toMatchObject({ active: false, stacks: 0, remainingSteps: 0 });
+  });
   test('survival passives follow unlocks, cooldowns and shields, and keep one object while idle', () => {
     const sim = hubSim();
     const build = feed(sim);

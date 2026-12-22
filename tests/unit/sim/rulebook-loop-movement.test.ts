@@ -591,9 +591,16 @@ describe('rulebook 2: player-movement — click-to-move', () => {
   test('keys win: pressing a move key clears moveTo in that step', () => {
     const sim = refSim();
     placePlayer(sim, 6, 12);
-    const a = actions({ moveX: 1, moveTo: { x: 16, z: 12 } });
+    const a = actions({ moveTo: { x: 16, z: 12 } });
+    step(sim, a);
+    expect(sim.p.moveGoal).toBeGreaterThanOrEqual(0);
+    const vx = must(player(sim).get(Velocity)).x;
+    expect(vx).toBeGreaterThan(0);
+    a.moveX = -1;
     step(sim, a);
     expect(a.moveTo).toBeNull();
+    expect(sim.p.moveGoal).toBe(-1);
+    expect(must(player(sim).get(Velocity)).x).toBeLessThan(vx);
   });
 
   test('wall goal glides: moveTo inside wall hex walks toward it without overlap', () => {
@@ -941,6 +948,19 @@ describe('rulebook 2: player-movement — energy, paint, hit reaction, footfalls
     expect(PROPS.explosionRadius).toBe(3.5);
   });
 
+  test('ochre slows movement and routes each concrete footfall to wet squelch', async () => {
+    const { resolveSound } = await import('../../../src/engine/audio/sounds');
+    const sim = refSim();
+    placePlayer(sim, 6, 12);
+    for (let x = 4; x <= 20; x++) {
+      paintCell(sim, x, 12, Paint.OCHRE);
+      sim.level.surface[cellAt(sim.nav, x, 12)] = Surface.CONCRETE;
+    }
+    const steps = ofType(run(sim, actions({ moveX: 1 }), 40), 'step');
+    expect(playerRec(sim).speed).toBeCloseTo(4.68, 2);
+    expect(steps.length).toBeGreaterThan(0);
+    for (const { ev } of steps) expect(resolveSound(ev)).toBe('step_wet');
+  });
   test('footfalls every 0.95 m, wet on asphalt/flooded/paint, stillness counter, and no footfalls during dodge', () => {
     const sim = refSim();
     placePlayer(sim, 3, 12);

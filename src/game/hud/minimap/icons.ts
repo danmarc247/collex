@@ -200,6 +200,15 @@ export function dotIcon(d: MinimapDot): IconKind {
   return d.kind;
 }
 
+export function drawPin(ctx: CanvasRenderingContext2D, x: number, y: number, tokens: MapTokens): void {
+  ctx.save();
+  ctx.fillStyle = tokens.waypoint;
+  ctx.font = 'bold 14px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('!', x, y - 7);
+  ctx.restore();
+}
+
 /** Interface-decay text mark for the five store dot kinds (interface-decay spec). */
 export function drawMark(
   ctx: CanvasRenderingContext2D,

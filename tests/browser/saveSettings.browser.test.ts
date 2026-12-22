@@ -99,15 +99,29 @@ describe('story state and run save', () => {
   });
 
   test('a run save round trips under collex.save.v1 and validates with the simulation schema', async () => {
-    const sim = createSim({ seed: 42, scene: 'hub' });
+    const sim = createSim({ seed: 42, scene: 'hub', skipPrologue: true });
     try {
       const save = toSave(sim);
+      save.inventory.stims = 3;
+      save.run.kills = 17;
+      save.run.deaths = 3;
+      save.inventory.currencies.scrip = 321;
       await storeSave(save);
       const raw = await loadRawSave();
       expect(await get(SAVE_KEY)).toEqual(save);
       const parsed = parseSave(raw);
       expect(parsed).not.toBeNull();
-      expect(parsed?.seed).toBe(42);
+      expect(parsed?.inventory).toEqual(save.inventory);
+      if (!parsed) throw new Error('Invalid run');
+      const restored = createSim({ seed: parsed.seed, scene: 'hub', save: parsed });
+      try {
+        const after = toSave(restored);
+        expect(after.seed).toBe(42);
+        expect(after.inventory).toEqual(save.inventory);
+        expect(after.run).toMatchObject({ kills: 17, deaths: 3 });
+      } finally {
+        destroySim(restored);
+      }
     } finally {
       destroySim(sim);
     }

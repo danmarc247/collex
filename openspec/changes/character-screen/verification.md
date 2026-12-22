@@ -5,7 +5,7 @@
 | Open on GEAR | Planned check in `tests/unit/hud/characterMath.test.ts` | Collex-gil | Pending |
 | Switch to CHARACTER | Planned check in `tests/unit/hud/characterMath.test.ts` | Collex-gil | Pending |
 | Keyboard | Planned check in `tests/unit/hud/characterMath.test.ts` | Collex-gil | Pending |
-| Chassis bonuses | `tests/browser/characterScreen.browser.test.ts` | Collex-gil | Pending — Check every displayed stat across a profile change. Related check at 80c6db36 — Chassis bonuses: expected hit adds the chassis to weapon and affixes |
+| Chassis bonuses | `tests/browser/characterScreen.browser.test.ts` | Collex-gil | Vitest passed 2026-12-22 at 781e7313 — Chassis bonuses: expected hit adds the chassis to weapon and affixes · profile changes refresh combat stats through each chassis stage |
 | Read-only store block | Planned check in `tests/unit/hud/characterMath.test.ts` | Collex-gil | Pending |
 | Worked example | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
 | Level 1 | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
@@ -21,5 +21,5 @@
 | Forward kinematics | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
 | Slot pose | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
 | Loop stops when closed | Planned check in `tests/unit/hud/characterMath.test.ts` | Collex-gil | Pending |
-| Reduced motion | `tests/browser/characterScreen.browser.test.ts` | Collex-gil | Pending — Check both radar and waterfall in the same frame. Related check at 80c6db36 — Reduced motion updates expected hit immediately without animation lag |
-| Small viewport | `tests/browser/characterScreen.browser.test.ts` | Collex-gil | Pending — Verify horizontal overflow and vertical scrolling. Related check at 80c6db36 — Small viewport text sizes: core stat tiles stay within panel width at text size 0.85 and 1.3 |
+| Reduced motion | `tests/browser/characterScreen.browser.test.ts` | Collex-gil | Vitest passed 2026-12-22 at 781e7313 — Reduced motion updates expected hit immediately without animation lag |
+| Small viewport | `tests/browser/characterScreen.browser.test.ts` | Collex-gil | Vitest passed 2026-12-22 at 781e7313 — Small viewport text sizes: core stat tiles stay within panel width at text size 0.85 and 1.3 |

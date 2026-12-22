@@ -8,6 +8,9 @@ import {
   panelMotionStarted,
   rollCounter,
 } from '../../../src/engine/motion';
+import { createHudStore } from '../../../src/game/hud';
+import { createSim, destroySim } from '../../../src/sim/create';
+import { toSave } from '../../../src/sim/save';
 
 vi.mock('gsap', () => ({
   default: {
@@ -178,7 +181,12 @@ describe('rollCounter (GSAP-backed)', () => {
       return { kill: killFn } as never;
     });
 
-    const handle = rollCounter(el as unknown as HTMLElement, 10, 110, {
+    const sim = createSim({ seed: 7, scene: 'hub' });
+    const store = createHudStore();
+    store.setState({ currencies: { ...store.getState().currencies, scrip: 110 } });
+    const snapshot = structuredClone(store.getState());
+    const saved = toSave(sim);
+    const handle = rollCounter(el as unknown as HTMLElement, 10, store.getState().currencies.scrip, {
       format: (v) => `$${Math.round(v)}`,
     });
 
@@ -193,10 +201,15 @@ describe('rollCounter (GSAP-backed)', () => {
     if (capturedProxy) capturedProxy.value = 60;
     onUpdate?.();
     expect(el.textContent).toBe('$60');
+    expect(store.getState()).toEqual(snapshot);
+    expect(toSave(sim)).toEqual(saved);
 
     if (capturedProxy) capturedProxy.value = 110;
     onComplete?.();
     expect(el.textContent).toBe('$110');
+    expect(store.getState()).toEqual(snapshot);
+    expect(toSave(sim)).toEqual(saved);
+    destroySim(sim);
     handle.stop();
   });
 

@@ -9,21 +9,21 @@ Items SHALL be generated from the loot RNG domain only, in six tiers (Common, Un
 
 #### Scenario: Tier shapes the item
 - **WHEN** items of tiers 1 to 6 are generated
-- **THEN** Common has one flat affix and no conditional affix, Legendary and Artifact are Rig Frames with a lens and a cue socket, and only Artifact carries paradox affixes
+- **THEN** Common has no affixes and Uncommon has one or two flat or plain affixes, Legendary and Artifact are Rig Frames with a lens and a cue socket, and only Artifact carries paradox affixes
 
-#### Scenario: Artifact needs Friction
-- **WHEN** drops are rolled with zero Friction
-- **THEN** no tier 6 (Artifact) item appears
+#### Scenario: Artifact unlocks at level 25
+- **WHEN** a level 25 character has zero Friction
+- **THEN** the non-elite Artifact weight is 0.0004
 
 ### Requirement: Drops and pickup
-Slain enemies SHALL drop scrip and sometimes items; walking over a drop picks it up when there is room.
+Slain enemies SHALL drop scrip and sometimes items; nearby currency is collected automatically and gear requires a pickup command and free space.
 
 #### Scenario: Kill drops loot
 - **WHEN** an elite enemy dies
 - **THEN** at least one drop entity appears and a drop event is emitted
 
 #### Scenario: Pickup
-- **WHEN** the player walks over an item drop with free inventory space
+- **WHEN** the player requests pickup near an item drop with free inventory space
 - **THEN** the item is in the inventory, the drop is gone and a pickup event is emitted
 
 #### Scenario: Full inventory

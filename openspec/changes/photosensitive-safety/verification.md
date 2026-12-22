@@ -2,7 +2,7 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Setting on | `tests/unit/game/screenFeedback.test.ts` | Collex-lmux | Pending — Verify the reduced-motion explosion flash is exactly 0.18. Related check at 80c6db36 — reduced motion: no shake and no freeze, the flash stays |
+| Setting on | `tests/unit/game/screenFeedback.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 781e7313 — reduced motion: no shake and no freeze, the flash stays · reduced motion keeps the explosion flash at 0.18 without shake or hit-stop |
 | Reduce flashing on | `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Test mode | Planned check in `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Pending |
 | Every flicker kind | Planned check in `tests/unit/engine/reduceFlashing.test.ts` | Collex-lmux | Pending |

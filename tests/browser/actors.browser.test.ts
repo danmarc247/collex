@@ -5,7 +5,12 @@ import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/feedback';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
 import { HERO_MAX_AILMENT_EMISSIVE, type HeroMaterialUserData } from '../../src/game/view/actors/heroMesh';
-import { PLAYER_LIGHT_HEIGHT, PLAYER_LIGHT_NAME } from '../../src/game/view/actors/playerGlow';
+import {
+  MAX_LIGHT_INTENSITY,
+  MIN_LIGHT_INTENSITY,
+  PLAYER_LIGHT_HEIGHT,
+  PLAYER_LIGHT_NAME,
+} from '../../src/game/view/actors/playerGlow';
 import { HERO_BODY } from '../../src/game/view/actors/tuning';
 import { WEAPON_GRIP } from '../../src/game/view/actors/weapons';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
@@ -705,7 +710,17 @@ test('K-04 dynamic player light and ailment emissive glow track live ailments an
     expect(ud.ailmentColor.value.g).toBeGreaterThan(ud.ailmentColor.value.b);
     expect(meanStrength()).toBeGreaterThan(baselineStrength);
     expect(ud.ailmentStrength.value).toBeLessThanOrEqual(HERO_MAX_AILMENT_EMISSIVE);
-    expect(light?.color.r).toBeGreaterThan(light?.color.b ?? 1);
+    if (!light) throw new Error('Missing K-04 light');
+    const samples = Array.from({ length: 10 }, () => {
+      view.update(sim, [], frame());
+      expect(light.color.r).toBeGreaterThan(light.color.g);
+      expect(light.color.g).toBeGreaterThan(light.color.b);
+      expect(ud.ailmentStrength.value).toBeGreaterThan(0);
+      expect(light.intensity).toBeGreaterThanOrEqual(MIN_LIGHT_INTENSITY);
+      expect(light.intensity).toBeLessThanOrEqual(MAX_LIGHT_INTENSITY);
+      return light.intensity;
+    });
+    expect(new Set(samples).size).toBeGreaterThan(1);
 
     // Poison shifts light and emissive toward green after burn is cleansed.
     cleanseAilment(sim, 'burn', 'test');
@@ -715,11 +730,14 @@ test('K-04 dynamic player light and ailment emissive glow track live ailments an
     expect(ud.ailmentColor.value.g).toBeGreaterThan(ud.ailmentColor.value.b);
     expect(light?.color.g).toBeGreaterThan(light?.color.r ?? 1);
 
+    expect(light.color.g).toBeGreaterThan(light.color.b);
     // Shock shifts toward ultraviolet-cyan with reducedMotion keeping intensity steady.
     cleanseAilment(sim, 'poison', 'test');
     expect(applyAilmentBuildup(sim, 'shock', 120, 'test')).toBe(true);
     ctx.reducedMotion = true;
     view.update(sim, [], frame());
+    expect(light.color.b).toBeGreaterThanOrEqual(light.color.g);
+    expect(light.color.g).toBeGreaterThan(light.color.r);
     const shockStrength1 = ud.ailmentStrength.value;
     const shockIntensity1 = light?.intensity ?? 0;
     expect(ud.ailmentColor.value.b).toBeGreaterThanOrEqual(ud.ailmentColor.value.g);

@@ -85,6 +85,7 @@ export interface MinimapDot {
   kind: 'enemy' | 'elite' | 'drop' | 'station' | 'exit';
   /** Which station, for station dots (the minimap draws NPCs and machines differently). */
   station?: StationKind;
+  unread?: boolean;
 }
 
 export interface Bark {

@@ -8,6 +8,7 @@ import { createHubShortcutRegistry } from '../../../src/game/hud/hubShortcuts';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 import { createHudSync } from '../../../src/game/hudSync';
 import type { Narrator } from '../../../src/game/modules';
+import { createDebriefFeed } from '../../../src/game/view/level/hubDebriefs';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { createEmptyLoadouts, saveLoadoutPreset } from '../../../src/sim/economy/loadouts';
 import { createEmptyStash, depositToStash } from '../../../src/sim/economy/stash';
@@ -543,6 +544,45 @@ describe('HubInteractionRouter Outpost-04 live panel & inkKnot routing', () => {
     }
   });
 
+  test('Pell keeps the post-run pin until dialogue finishes', () => {
+    const m = mountTestHud();
+    try {
+      const sim = createTrackedSim({ seed: 11, scene: 'hub', skipPrologue: true });
+      const run = sim.world.get(Run);
+      if (!run) throw new Error('missing run');
+      sim.world.set(Run, { ...run, sectorsCleared: 1 });
+      let active = false;
+      const router = createHubInteractionRouter({
+        sim,
+        hud: m.hud,
+        openStationPanel: () => {},
+        greetOperator: () => {
+          active = true;
+        },
+        hasActiveConversation: () => active,
+      });
+      const sync = createHudSync(new THREE.Vector3()),
+        rig = createCameraRig(1);
+      const read = createDebriefFeed();
+      const beacon = () => read(sim, 1, 0, 0, 1, false).operators.pell.overheadMarker;
+      expect(beacon()).toBe('!');
+      const pin = () =>
+        sync
+          .build(sim, [], rig, sim.level.start, { w: 1280, h: 720 }, 1 / 60)
+          .dots?.find((d) => d.station === 'merchant')?.unread === true;
+      expect(pin()).toBe(true);
+      router.openHubStation('merchant', false);
+      router.syncConversationHandoff({ lines: [{ speaker: 'merchant', line: 'Report' }], choices: [] });
+      expect(pin()).toBe(true);
+      active = false;
+      router.syncConversationHandoff(null);
+      expect(pin()).toBe(false);
+      expect(beacon()).toBeNull();
+      expect(sim.seenBeatIds?.has('post_run_requisition_1')).toBe(true);
+    } finally {
+      m.hud.dispose();
+    }
+  });
   test('bounties ([B] / supervisor) routes to hud.toggleBounties(true) and telemetry ([T]) routes to hud.toggleTelemetryWall(true)', () => {
     const m = mountTestHud();
     const sim = createTrackedSim({ seed: 11, scene: 'hub' });

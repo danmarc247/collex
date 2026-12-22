@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { generateItemLore, generateSectorLore } from '../../../src/sim/lore/traceryLore';
 
 describe('Tracery hard sci-fi lore generator (src/sim/lore/traceryLore.ts)', () => {
+  it('pins the seed 12345 station log at the default depth', () => {
+    expect(generateSectorLore(12345)).toMatchInlineSnapshot(
+      `"LOG K4-812: Cryo-Bulkhead 11 reports unregistered synthetic pack convergence across Sodium Corridor 07. Do not break perimeter lock before sector clearance."`,
+    );
+  });
   it('is 100% deterministic per seed and depth/itemId', () => {
     expect(generateSectorLore(7, 2)).toBe(generateSectorLore(7, 2));
     expect(generateItemLore(42, 101)).toBe(generateItemLore(42, 101));

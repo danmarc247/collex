@@ -10,5 +10,5 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Generating lore text deterministically | `tests/unit/sim/traceryLore.test.ts` | Collex-lmux | Pending — Verify the exact station log text for seed 12345. Related check at 80c6db36 — is 100% deterministic per seed and depth/itemId |
+| Generating lore text deterministically | `tests/unit/sim/traceryLore.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 781e7313 — is 100% deterministic per seed and depth/itemId · pins the seed 12345 station log at the default depth |
 | Generating NPC callsigns and barks | Planned check in `tests/unit/sim/traceryLore.test.ts` | Collex-lmux | Pending |

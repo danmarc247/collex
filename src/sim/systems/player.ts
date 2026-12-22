@@ -383,12 +383,12 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   P.energy = Math.min(P.energyMax, P.energy + regen + sim.p.energyGain);
   sim.p.energyGain = 0;
 
-  // Move intent: keys win over click-to-move.
   let ix = actions.moveX;
   let iz = actions.moveZ;
   let il = Math.hypot(ix, iz);
   if (il > 0.01) {
     actions.moveTo = null;
+    sim.p.moveGoal = -1; // Invalidate the cached field but reuse its storage.
     if (il > 1) {
       ix /= il;
       iz /= il;

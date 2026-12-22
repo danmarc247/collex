@@ -30,7 +30,7 @@ An item's affixes SHALL be drawn without repeats from the pool allowed for its k
 
 #### Scenario: Affix counts
 - **WHEN** items of tiers 1 to 6 are generated
-- **THEN** they have 1, 2, 3 to 4, 3 to 4, 4 to 5 and 5 to 6 affixes
+- **THEN** they have 0, 1 to 2, 3 to 4, 3 to 4, 4 to 5 and 5 to 6 affixes
 
 #### Scenario: Slot restriction
 - **WHEN** an affix is rolled for gloves

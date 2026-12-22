@@ -61,5 +61,5 @@ The HTML/CSS HUD SHALL render compact status chips whenever any ailment has `act
 #### Scenario: HUD displays active ailment chip and clears on expiry
 - **GIVEN** the player has active `burn` (`stacks: 2`)
 - **WHEN** HUD state syncs after `step()`
-- **THEN** the HUD store exposes an active `burn` entry with `stacks: 2` and `remainingPct > 0`
-- **AND** after `burn` expires or is cleansed, the `burn` entry is removed when `buildup === 0` and `immunitySteps === 0`
+- **THEN** the HUD store exposes an active `burn` entry with `stacks: 2` and `remainingSteps > 0` for the countdown bar
+- **AND** after `burn` expires or is cleansed, the store resets the stack count and timer to zero and the chip is hidden when `buildup === 0` and `immunitySteps === 0`

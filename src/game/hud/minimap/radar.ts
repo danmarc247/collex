@@ -19,7 +19,7 @@ import {
   rimAngle,
   toRadar,
 } from './geometry';
-import { dotIcon, drawIcon, drawMark, drawMarkerShape, iconColorFor } from './icons';
+import { dotIcon, drawIcon, drawMark, drawMarkerShape, drawPin, iconColorFor } from './icons';
 import type { MapMarker } from './registry';
 import { type FogLayer, shownUnderFog } from './staticLayer';
 import { DEFAULT_MAP_TOKENS, type MapTokens } from './tokens';
@@ -220,6 +220,7 @@ export function createRadarPainter() {
         const kind = dotIcon(d);
         drawIcon(ctx, kind, x, y, 1, iconColorFor(kind, tokens));
       }
+      if (d.unread) drawPin(ctx, x, y, tokens);
     }
     // Seen elites and boss (also asleep), only while their cell is in view.
     for (const t of feed.threats) {

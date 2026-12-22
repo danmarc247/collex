@@ -154,6 +154,7 @@ export function createCharacterColumn(ui: Ui) {
 
   return {
     el: leftCol,
+    detailedDrawer,
     rigBox,
     rigMetaEl,
     rigFallback,

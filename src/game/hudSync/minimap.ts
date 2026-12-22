@@ -1,8 +1,10 @@
 /** What the minimap shows: rooms, dots, crates, remembered threats and awake packs. */
+
 import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level';
+import { pellRequisitionTopic } from '../../sim/npc/hubProgression';
 import type { Sim } from '../../sim/sim';
-import { Position, PropEntity } from '../../sim/traits';
+import { Position, PropEntity, Run } from '../../sim/traits';
 import {
   createThreatMemory,
   type MinimapFeed,
@@ -43,6 +45,7 @@ export function createMinimapFeed() {
   let cratesDirty = true;
   let timer: number = HUD_SYNC.minimapScanInterval;
   let scanning = false;
+  let pellUnread = false;
   let threats: MinimapThreat[] = [];
   let packs: MinimapPack[] = [];
   const feed: MinimapFeed = { rooms, crates, threats, packs };
@@ -59,6 +62,8 @@ export function createMinimapFeed() {
     }
     if (station !== undefined) d.station = station;
     else delete d.station;
+    if (station === 'merchant' && pellUnread) d.unread = true;
+    else delete d.unread;
     dots.push(d);
   };
   const addLiving = (id: number, x: number, z: number, kind: MinimapThreat['kind']): void => {
@@ -119,7 +124,13 @@ export function createMinimapFeed() {
         map = { w: level.w, h: level.h, tiles: level.tiles, rev: mapRev };
       }
       timer += dt;
-      scanning = levelChanged || changed || timer >= HUD_SYNC.minimapScanInterval;
+      const run = level.theme === 'hub' ? sim.world.get(Run) : undefined;
+      const unread =
+        run?.depth === 0 &&
+        run.sectorsCleared > 0 &&
+        !sim.seenBeatIds?.has(pellRequisitionTopic(run.sectorsCleared));
+      scanning = unread !== pellUnread || levelChanged || changed || timer >= HUD_SYNC.minimapScanInterval;
+      pellUnread = unread;
       if (scanning) {
         timer = 0;
         dots.length = 0;

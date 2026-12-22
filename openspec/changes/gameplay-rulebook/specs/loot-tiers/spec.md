@@ -5,15 +5,15 @@ Every item SHALL have one of six tiers: 1 Common, 2 Uncommon, 3 Rare, 4 Epic, 5 
 
 #### Scenario: Tier table
 - **WHEN** the six tiers are described
-- **THEN** the colours are white `#e8e8e8`, green `#36d96a`, blue `#3b8cff`, purple `#b455ff`, orange `#ff8a1f` and red `#ff2442`; the affix counts are 1, 2, 3 to 4, 3 to 4, 4 to 5 and 5 to 6; the base multipliers are 1.00, 1.14, 1.32, 1.56, 1.88 and 2.35; the level 1 plain values are 8, 20, 60, 220, 600 and 1500 scrip
+- **THEN** the colours are white `#e8e8e8`, green `#36d96a`, blue `#3b8cff`, purple `#b455ff`, orange `#ff8a1f` and red `#ff2442`; the affix counts are 0, 1 to 2, 3 to 4, 3 to 4, 4 to 5 and 5 to 6; the base multipliers are 1.00, 1.14, 1.32, 1.56, 1.88 and 2.35; the level 1 plain values are 8, 20, 60, 220, 600 and 1500 scrip
 
-#### Scenario: Tier 1 has one flat affix
+#### Scenario: Tier 1 has no affixes
 - **WHEN** 200 tier 1 items are generated
-- **THEN** every item has exactly 1 affix and it is a flat affix
+- **THEN** every item has only its base stats and zero affixes
 
-#### Scenario: Tier 2 has a conditional
+#### Scenario: Tier 2 has one or two direct affixes
 - **WHEN** 200 tier 2 items are generated
-- **THEN** each has exactly 2 affixes, exactly one is conditional and the other is flat or plain
+- **THEN** each has one or two flat or plain affixes and none is conditional
 
 #### Scenario: Tier 3 has a refund
 - **WHEN** 200 tier 3 items are generated
@@ -36,7 +36,7 @@ Every item SHALL have one of six tiers: 1 Common, 2 Uncommon, 3 Rare, 4 Epic, 5 
 - **THEN** its tier name is in the text
 
 ### Requirement: Affix groups and roll ranges
-Affixes SHALL belong to the groups flat (tier 1 and up), plain and conditional (tier 2 and up), refund (tier 3 and up) and paradox (tier 6 only). An affix value SHALL be rolled uniformly between its minimum and maximum, times (1 plus its growth per level times (item level minus 1)), rounded, at least 1. Value SHALL be the tier value times (1 plus 0.2 times (level minus 1)) times (1 plus 0.12 per affix) times (1 plus 0.1 per calibration level), rounded, at least 1.
+Affixes SHALL belong to the groups flat and plain (tier 2 and up), conditional (tier 3 and up), refund (tier 3 and up) and paradox (tier 6 only). An affix value SHALL be rolled uniformly between its minimum and maximum, times (1 plus its growth per level times (item level minus 1)), rounded, at least 1. Value SHALL be the tier value times (1 plus 0.2 times (level minus 1)) times (1 plus 0.12 per affix) times (1 plus 0.1 per calibration level), rounded, at least 1.
 
 #### Scenario: Affix ranges at level 1
 - **WHEN** affixes are rolled at item level 1
@@ -216,7 +216,7 @@ Redactions SHALL drop only with Friction above 0. The chance per kill SHALL be F
 - **THEN** one Redaction drop appears
 
 ### Requirement: Pickup, scatter and bag limits
-Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable after 14 steps of age. Currency, stim and tape drops SHALL be pulled in within 2.8 m plus 0.1 m per point of detection. Item drops SHALL be taken when the player is within 1.3 m and the bag has room. The bag SHALL hold 40 items and stims SHALL cap at 5. A dropped item SHALL not be re-taken until the player has been farther than 3.2 m from it.
+Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable after 14 steps of age. Currency, stim and tape drops SHALL be pulled in within 2.8 m plus 0.1 m per point of detection. Gear SHALL require a pickup command within 2.6 m and room in the bag. The bag SHALL hold 40 items and stims SHALL cap at 5. Leaving and returning SHALL NOT automatically collect discarded gear.
 
 #### Scenario: Pickup delay
 - **WHEN** a scrip drop lands next to the player
@@ -240,7 +240,7 @@ Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable
 
 #### Scenario: Dropped item is not re-taken
 - **WHEN** the player drops an item from the bag and stands still
-- **THEN** it stays on the floor until the player has moved farther than 3.2 m away and returned
+- **THEN** it stays on the floor even after the player moves farther than 3.2 m away and returns, then a pickup command transfers it to the bag
 
 ### Requirement: Starter kit
 A new character SHALL start with a level 1 tier 1 Rebar Pole-Cannon equipped and nothing else: an empty bag, no stims and no currency (capability `new-character-start`). The hub SHALL top stims up to at least 2 on every arrival.

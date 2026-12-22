@@ -4,6 +4,7 @@ import { ITEM_SLOTS, type Item, type ItemSlot } from '../../../sim/items';
 import { deriveModel } from '../character/model';
 import { onSheetRegistryChange } from '../character/sheetRegistry';
 import { createTicker } from '../character/ticker';
+import { createWaterfall } from '../character/waterfall';
 import { createDialog, keepFocus } from '../dialog';
 import { h } from '../dom';
 import { createInventoryViz } from '../inventoryViz';
@@ -48,6 +49,8 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   const getState = () => state;
 
   const column = createCharacterColumn(ui);
+  const waterfall = createWaterfall(ticker);
+  column.detailedDrawer.append(waterfall.el);
   const rig = createRigPreview(column, () => disposed, getState);
 
   const doll = h('div', { class: 'doll ucs-doll', role: 'group', 'aria-label': STR.inventory.equipped });
@@ -138,6 +141,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
 
     const m = deriveModel(s, preview);
     viz.update(m);
+    waterfall.update(m.current, m.preview?.waterfall ?? null, m.combo);
     column.update(s, m);
   }
 

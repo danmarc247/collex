@@ -41,6 +41,13 @@ function fillBossBox(bossBoxEl: HTMLElement, capstoneBoss: Sector1ThreatDossier[
       'div',
       { class: 'hub-bounty-boss-head' },
       h('span', {
+        class: 'hub-bounty-silhouette',
+        'data-testid': 'hub-bounty-boss-silhouette',
+        'data-silhouette': capstoneBoss.silhouetteId,
+        role: 'img',
+        'aria-label': `${capstoneBoss.title} tactical silhouette`,
+      }),
+      h('span', {
         class: 'hub-bounty-boss-name',
         'data-testid': 'hub-bounty-boss-name',
         text: capstoneBoss.title,

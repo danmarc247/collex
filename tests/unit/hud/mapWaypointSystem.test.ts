@@ -529,22 +529,25 @@ describe('ui-map-and-waypoint-system: corner minimap & radar painter', () => {
     zoomOut?.click();
     expect(mm.radarScale()).toBe(2.2);
 
+    const withExit = (x: number) =>
+      makeHudState({ me: { x, z: 0, angle: 0 }, dots: [{ x: 2, z: 0, kind: 'exit' }] });
     // Initialize level state first, then place an off-radar active waypoint at 42 m.
-    mm.update(makeHudState({ me: { x: 0, z: 0, angle: 0 } }));
+    mm.update(withExit(0));
     mm.setWaypoint({ col: 20, row: 0, x: 42, z: 0, source: 'custom' });
-    mm.update(makeHudState({ me: { x: 0, z: 0, angle: 0 } }));
+    mm.update(withExit(0));
     const distEl = root.findByTestId('minimap-waypoint-dist');
     expect(distEl).not.toBeNull();
     expect(distEl?.hidden).toBe(false);
     expect(distEl?.textContent).toBe('42 m');
 
     // Moving to 3.6 m keeps the custom waypoint; moving to 3.5 m auto-clears it.
-    mm.update(makeHudState({ me: { x: 38.4, z: 0, angle: 0 } }));
+    mm.update(withExit(38.4));
     expect(mm.waypoint()).not.toBeNull();
 
-    mm.update(makeHudState({ me: { x: 38.5, z: 0, angle: 0 } }));
+    mm.update(withExit(38.5));
     expect(mm.waypoint()).toBeNull();
 
+    expect(mm.activeWaypoint()).toMatchObject({ source: 'objective', x: 2 });
     // Objective/exit beacon is never auto-cleared when player stands within 3.5 m.
     mm.update(
       makeHudState({

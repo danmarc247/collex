@@ -24,16 +24,16 @@ The HUD overlay MUST display active Rare enemy affixes detected in Sector 01, th
 - **WHEN** viewing the boss intelligence tab
 - **THEN** tactical silhouette and phase warnings for the Capstone Boss are displayed
 
-### Requirement: Direct Wing Deployment Selector
-Once a Sector 01 wing checkpoint is reached, the deployment interface MUST allow deploying from Outpost-04 Gate directly to Wing 1 or the latest unlocked checkpoint.
+### Requirement: Sector 01 checkpoint selection
+The legacy wing selection MUST survive a save round trip. Sector 01 travel starts at the Outpost-04 gate. The bounty board MUST NOT offer a duplicate deployment selector.
 
-#### Scenario: Checkpoint deployment option unlocked
+#### Scenario: Wing 2 checkpoint persists without a second travel control
 - **WHEN** Wing 2 checkpoint is reached and saved
-- **THEN** the deployment selector enables launching directly into Wing 2
+- **THEN** the saved model allows selecting Wing 2 while the bounty board shows no Wing 2 launch button
 
 #### Scenario: Default deployment to Wing 1
 - **WHEN** no checkpoints are unlocked beyond Wing 1
-- **THEN** deployment defaults to Wing 1 checkpoint
+- **THEN** the saved selection defaults to Wing 1, Wing 2 is locked and the board shows no launch button
 
 ### Requirement: Accessible Overlay Management
 The Hub Bounties overlay panel MUST be managed by `overlayMachine`, ensuring a typography floor of at least 12px, Escape key and backdrop closing, and GSAP reveal animations.

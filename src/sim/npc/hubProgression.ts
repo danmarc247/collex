@@ -20,6 +20,7 @@ export {
   type ClearDebriefOptions,
   clearOperatorDebrief,
   createDebriefTracker,
+  pellRequisitionTopic,
   type SyncDebriefProgressInput,
   snapshotDebriefBeacons,
   syncDebriefsFromProgress,

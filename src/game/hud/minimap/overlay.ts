@@ -1,13 +1,4 @@
-/**
- * Large Tactical Map overlay (M): north-up tactical map supporting both **Full Panel** and
- * **Transparent Overlay** (Diablo-style translucent view) display modes, Sector & Zone +
- * Clearance progress header, interactive filterable Legend (including dynamic provider
- * categories), pan/zoom controls, clickable custom waypoint pin placement/clearing, and
- * registered provider marker rendering.
- *
- * Two stacked canvases: the map layer (fog blit, anchor rooms, scale bar) redraws only when
- * fog, zoom, pan, mode, filter, or size change; the live layer redraws at the radar's 20 Hz.
- */
+/** North-up tactical map, panel and transparent modes. Static map and live markers redraw separately. */
 import { createViewportCache } from '../../../engine/viewportCache';
 import { hexToWorld } from '../../../sim/hex';
 import { h, setAttr, setText } from '../dom';
@@ -25,7 +16,7 @@ import {
   viewToPixel,
   zoomAbout,
 } from './geometry';
-import { dotIcon, drawIcon, drawMarkerShape, ICON_KINDS, ICON_LABEL, iconColorFor } from './icons';
+import { dotIcon, drawIcon, drawMarkerShape, drawPin, ICON_KINDS, ICON_LABEL, iconColorFor } from './icons';
 import {
   collectProviderMarkers,
   listMapMarkerProviders,
@@ -522,6 +513,7 @@ export function createOverlay(deps: OverlayDeps) {
       viewToPixel(view, d.x, d.z, p);
       if (inView(p.x, p.y) && shownUnderFog(fog, d.kind, d.x, d.z)) {
         drawIcon(g, kind, p.x, p.y, 1.15, iconColorFor(kind, tokens));
+        if (d.unread) drawPin(g, p.x, p.y, tokens);
       }
     }
     for (const t of feed.threats) {

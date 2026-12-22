@@ -736,7 +736,10 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
         },
       ];
 
+      const opener = m.doc.createElement('button');
+      m.body.append(opener);
       for (const c of cases) {
+        opener.focus();
         m.sounds.length = 0;
         m.flows.length = 0;
         c.open();
@@ -750,6 +753,7 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
         expect(m.backdrop.hidden).toBe(true);
         expect(m.hud.capturesInput()).toBe(false);
         expect(m.sounds.filter((s) => s === 'close')).toHaveLength(1);
+        expect(m.doc.activeElement === opener, c.kind).toBe(true);
         expect(m.flows).toEqual([]);
         c.reset?.();
       }

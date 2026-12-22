@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
 import type { Command } from '../../src/sim/actions';
 import { TIER_NAMES } from '../../src/sim/items/tuning';
 import type { Item, ItemSlot } from '../../src/sim/items/types';
+import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../src/sim/sheetNumbers';
+import { buildSheet } from '../../src/sim/systems/buildSheet';
+import { CHASSIS_PROFILE_IDS } from '../../src/sim/systems/chassisProfiles';
+import { PLAYER, WEAPONS, XP } from '../../src/sim/tuning';
 
 function makeItem(id: number, over: Partial<Item> = {}): Item {
   return {
@@ -169,10 +174,49 @@ describe('Unified Character & Gear screen', () => {
     expect(av.querySelector('[data-bone=weapon]')?.classList.contains('eq')).toBe(true);
   });
 
+  test('profile changes refresh combat stats through each chassis stage', () => {
+    const equipped = { ...noGear(), weapon: makeItem(1) };
+    setup({ equipped, hp: 72, hpMax: 110, energyMax: 90 });
+    hud.toggleInventory(true);
+    for (let level = 1; level <= XP.maxLevel; level++) {
+      for (const chassisProfileId of CHASSIS_PROFILE_IDS) {
+        store.setState({
+          character: { level, xp: 0, xpNext: 100, weaponClass: 'halberd', hasWeapon: true, chassisProfileId },
+        });
+        const stats = buildSheet(equipped, level, chassisProfileId);
+        const crit = sheetCritChance(stats),
+          mult = sheetCritMult(stats);
+        const hit = sheetWeaponDamage(stats, level, 'halberd', true) * (1 + crit * (mult - 1));
+        const text = (key: string) => q(`[data-testid=ucs-${key}]`).textContent;
+        expect(text('stat-hit')).toBe(hit.toFixed(1));
+        const armor = stats.armor ?? 0;
+        const mitigation = ((1 - PLAYER.armorScale / (PLAYER.armorScale + armor)) * 100).toFixed(1);
+        const w = WEAPONS.halberd;
+        const interval = (w.windup[0] + w.active[0] + w.recover[0]) / 60;
+        const dps = (hit * (1 + (stats.attackSpeedPct ?? 0) / 100)) / interval;
+        expect(text('detail-dps')).toBe(`${dps.toFixed(1)} /s`);
+        expect(text('detail-armor')).toBe(`${Math.round(armor)} (${mitigation}%)`);
+        expect(text('detail-resist')).toBe(`MIT ${mitigation}% · B0 P0 S0`);
+        expect(text('detail-entropy')).toBe('0%');
+        expect(text('stat-integrity')).toBe('72 / 110');
+        expect(text('stat-stamina')).toBe('90');
+        expect(text('stat-armor')).toBe(String(Math.round(stats.armor ?? 0)));
+        expect(text('detail-crit')).toBe(`${Math.round(crit * 100)}% · ×${mult.toFixed(2)}`);
+        expect(text('detail-move')).toBe(`${100 + Math.round(stats.moveSpeedPct ?? 0)}%`);
+        expect(text('chassis-profile')).toContain(chassisProfileId.replace('_', ' ').toUpperCase());
+      }
+    }
+  });
   test('Reduced motion updates expected hit immediately without animation lag', () => {
     const w = makeItem(1, { stats: { damage: 20 }, affixes: [] });
     setup({ equipped: { ...noGear(), weapon: w } }, true);
     hud.toggleInventory(true);
+    q('[data-testid=detailed-stats-toggle]').click();
+    expect(shown('.cs-waterfall')).toBe(true);
+    const radar = () => q('.inv-viz .cs-axis-val').textContent;
+    const waterfall = () => q('.cs-wf-base .cs-wf-val').textContent;
+    const path = radar(),
+      bar = waterfall();
     const before = Number.parseFloat(q('[data-testid=ucs-stat-hit]').textContent ?? '0');
     expect(before).toBeGreaterThan(20);
     store.setState({
@@ -180,9 +224,13 @@ describe('Unified Character & Gear screen', () => {
     });
     const after = Number.parseFloat(q('[data-testid=ucs-stat-hit]').textContent ?? '0');
     expect(after).toBeGreaterThan(before + 30);
+    expect(radar()).not.toBe(path);
+    expect(waterfall()).not.toBe(bar);
+    expect(waterfall()).toBe('60.0');
   });
 
-  test('Small viewport text sizes: core stat tiles stay within panel width at text size 0.85 and 1.3', () => {
+  test('Small viewport text sizes: core stat tiles stay within panel width at text size 0.85 and 1.3', async () => {
+    await page.viewport(640, 360);
     for (const textScale of [0.85, 1.3]) {
       setup({
         settings: { ...DEFAULT_SETTINGS, reducedMotion: true, textScale },
@@ -190,6 +238,15 @@ describe('Unified Character & Gear screen', () => {
       });
       hud.toggleInventory(true);
       const panel = q('[data-testid=inventory-panel]');
+      const scrollable = [panel, ...panel.querySelectorAll<HTMLElement>('*')].find(
+        (el) =>
+          el.clientHeight > 0 &&
+          el.scrollHeight > el.clientHeight &&
+          ['auto', 'scroll'].includes(getComputedStyle(el).overflowY),
+      );
+      if (!scrollable) throw new Error('No vertical scroll region');
+      scrollable.scrollTop = 20;
+      expect(scrollable.scrollTop).toBeGreaterThan(0);
       expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth + 1);
       hud.toggleInventory(false);
     }

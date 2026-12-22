@@ -48,7 +48,7 @@ import type { Hud } from './index';
 import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
 import { afterTalk } from './stationTalk';
-import { createTalkWatch } from './talkWatch';
+import { createTalkWatch, finishPellDebrief } from './talkWatch';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
 
@@ -304,12 +304,10 @@ export function applyCalibrationBenchRespec(options: {
   };
 }
 
-/**
- * Creates the live Hub operator & Calibration Bench interaction router used by `createGame`.
- */
 export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubInteractionRouter {
   const { sim, hud, openStationPanel } = deps;
-  const seenBeatIds = deps.seenBeatIds ?? new Set<string>();
+  const seenBeatIds = deps.seenBeatIds ?? new Set(sim.seenBeatIds);
+  sim.seenBeatIds = seenBeatIds;
   const clearedZones = deps.clearedZones ?? new Set<string>();
   const isHubActive = deps.isHubActive ?? (() => sim.level.theme === 'hub');
 
@@ -591,11 +589,13 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     }
   };
 
-  const syncConversationHandoff = (activeConversation: unknown): void => {
-    if (!talkWatch.released(activeConversation) || pendingFallback === null) return;
+  const syncConversationHandoff = (talk: unknown): void => {
+    if (!talkWatch.released(talk) || pendingFallback === null) return;
     const next = pendingFallback;
     pendingFallback = null;
-    if (isHubActive()) openFallback(next);
+    if (!isHubActive()) return;
+    if (!talk && next.station === 'merchant') finishPellDebrief(sim, seenBeatIds, deps.onPersist);
+    openFallback(next);
   };
 
   const applyChassisRespec = (profileId: ChassisProfileId): CalibrationRespecResult => {

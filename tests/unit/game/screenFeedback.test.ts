@@ -41,6 +41,13 @@ describe('screen feedback', () => {
     expect(feedback.holds(0.01)).toBe(true);
   });
 
+  test('reduced motion keeps the explosion flash at 0.18 without shake or hit-stop', () => {
+    const { feedback, addShake } = setup(true);
+    feedback.handle([{ type: 'explosion', x: 0, z: 0 } as SimEvent]);
+    expect(feedback.flash.level).toBeCloseTo(0.18, 6);
+    expect(addShake).not.toHaveBeenCalled();
+    expect(feedback.holds(0.01)).toBe(false);
+  });
   test('reduced motion: no shake and no freeze, the flash stays', () => {
     const { feedback, addShake } = setup(true);
     feedback.handle([hit({ player: true }), { type: 'explosion', x: 0, z: 0, radius: 3 }]);
