@@ -2,20 +2,11 @@
  * Every Sector change of the campaign through the real gate panel, with a save and a restart.
  * The rules behind the gates are covered over all Zones and floors by
  * tests/unit/sim/sectorTransitions.test.ts; this file proves that a player can reach them.
- *
- * A change that does not work yet runs as `test.fail` with its bead and turns red once it works.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { ROUTE, type RouteStop, type SaveOptions, saveAt } from '../unit/fixtures/campaignRoute';
 
 const URL = '/?test=1&seed=7&forceWebGL=1&save=1';
-
-/**
- * Sector changes that fail today, by the depth of the outpost they leave. The rules behind them work;
- * the gate panels that offer them are built and wait for the owner's look.
- */
-const PANEL = "Collex-9wpb: waits for the owner's look";
-const OPEN: Readonly<Record<number, string>> = { 1: PANEL, 2: PANEL, 3: PANEL };
 
 /** Stores a character before the game loads, so that the first boot already finds it. */
 async function seed(page: Page, save: unknown): Promise<void> {
@@ -123,8 +114,6 @@ for (const stop of ROUTE.slice(0, 4)) {
     page,
   }) => {
     test.setTimeout(300_000);
-    const bead = OPEN[stop.depth];
-    test.fail(bead !== undefined, bead);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
 
@@ -176,3 +165,30 @@ for (const stop of ROUTE.slice(0, 4)) {
     expect(errors).toEqual([]);
   });
 }
+
+test('Outpost V to the finale: closed with every reason, open in free roam, back after a restart', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const v = ROUTE[4] as RouteStop;
+  const enter = page.getByTestId('gate-finale');
+
+  await arrive(page, v, { cleared: 2, level: 29 });
+  await use(page, 'gate');
+  await expect(enter).toBeDisabled();
+  await expect(page.getByTestId('gate-last')).toContainText(/Clear SYNAPTIC CORTEX/);
+  await expect(page.getByTestId('gate-last')).toContainText(/Reach level 30/);
+
+  await arrive(page, v, { cleared: 3, level: 30, finaleBossDefeated: true });
+  await use(page, 'gate');
+  await expect(enter).toBeEnabled();
+  await enter.click();
+  await expect
+    .poll(async () => [await frame(page), (await where(page))[0]][1], { timeout: 90_000 })
+    .not.toBe('hub');
+  await expect(page.locator('.place-name')).toHaveText('THE WET ROOM');
+
+  await page.reload();
+  await ready(page);
+  expect(await where(page)).toEqual(['hub', v.depth]);
+});

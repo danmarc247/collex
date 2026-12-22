@@ -13,6 +13,7 @@ import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills
 import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
 import type { FloatTextEntry, LootLabelEntry } from '../contracts';
+import type { OutpostGateState } from '../contracts/outpostGate';
 import type { Sector1GateState } from '../contracts/sector1Gate';
 import type { BossHudInput } from './bossHud';
 import type { CharacterInfo } from './character/characterMath';
@@ -194,6 +195,8 @@ export interface HudState {
   sector2?: Sector2HazardHudState | null;
   /** Sector I zones and their locks at the gate of Outpost-04, or null elsewhere. */
   sector1Gate?: Sector1GateState | null;
+  /** Zones, ways out and the finale at the gate of Outposts II to V, or null elsewhere. */
+  outpostGate?: OutpostGateState | null;
   /** Live Outpost II (`hub_foundry`) services, restock, repair, crafting & zone clearance snapshot. */
   outpost2?: Outpost2ServiceHudState | null;
   /** Frames per second, dev only (0 hides it). */

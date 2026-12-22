@@ -129,6 +129,7 @@ export function createStationPanel(
         : '',
       s2 ? `${s2.heatShieldTier}.${s2.heatShieldCharge}` : '',
       s.sector1Gate ? JSON.stringify(s.sector1Gate) : '',
+      s.outpostGate ? JSON.stringify(s.outpostGate) : '',
     ].join('|');
   }
 
