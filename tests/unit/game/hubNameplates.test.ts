@@ -3,6 +3,8 @@ import type { CameraRig } from '../../../src/game/camera';
 import { createHubLabels } from '../../../src/game/hudSync/hubLabels';
 import { loadUiOptionsSync, storeUiOptionsSync } from '../../../src/game/storage';
 
+import { createShiftIntro, shiftGreeting, shiftTravel } from '../../../src/sim/npc/shiftIntro';
+
 test('legacy settings default to always and the contextual choice persists independently', () => {
   let data = '{"enemyNameplates":false}';
   const storage = {
@@ -64,4 +66,56 @@ test('the first gate points off screen only in always mode and clears the arrow 
   expect(labels(true, false)).toHaveLength(0);
   gate.x = 200;
   expect(labels(true, true)[0]?.direction).toBe('');
+});
+
+test('fresh outpost contacts advance in order and never restart on return or direct entry', () => {
+  const init = createShiftIntro();
+  const arrived = shiftTravel(init, true, true);
+  expect(arrived.beat).toBe('kroll_briefing');
+  expect(shiftGreeting(arrived, 'gaffer')).toBe(arrived);
+  const next = shiftGreeting(arrived, 'supervisor');
+  expect(next.beat).toBe('gear_draw');
+  expect(shiftGreeting(next, 'merchant').beat).toBe('gate_deploy');
+  for (const state of [init, arrived, next, createShiftIntro({ skipIntro: true })]) {
+    const away = shiftTravel(state, false, false);
+    expect(shiftTravel(away, true, false).complete).toBe(true);
+  }
+  expect(shiftTravel(init, true, false).complete).toBe(true);
+});
+
+test('guidance follows a moving talkable NPC even in contextual mode and clears on reuse', () => {
+  const read = createHubLabels((_, x, y) => ({ x, y: 200 - y * 30, ok: true }), undefined);
+  const crew = [
+    { id: 'kroll' as const, x: 100, z: 0 },
+    { id: 'crate_courier' as const, x: 150, z: 0 },
+  ];
+  const labels = (always: boolean, guide?: 'kroll_briefing' | 'gear_draw') =>
+    read([], true, '', always, {} as CameraRig, { w: 400, h: 400 }, crew, undefined, false, guide);
+  expect(labels(false, 'kroll_briefing')[0]).toMatchObject({ speaker: true, beamY: 200 });
+  crew[0] = { id: 'kroll', x: 230, z: 0 };
+  expect(labels(false, 'kroll_briefing')[0]?.x).toBe(230);
+  expect(labels(false, 'gear_draw')).toHaveLength(0);
+  expect(labels(true)[1]?.speaker).toBe(false);
+  expect(labels(true)[0]?.beamY).toBeUndefined();
+});
+
+test('after Pell, contextual mode keeps the gate beam on screen and points to distant gates', () => {
+  const read = createHubLabels((_, x, y) => ({ x, y: 200 - y * 30, ok: true }), undefined);
+  const gate = { kind: 'gate' as const, x: 500, z: 0 };
+  const labels = () =>
+    read(
+      [gate, { kind: 'merchant', x: 200, z: 0 }],
+      true,
+      '',
+      false,
+      {} as CameraRig,
+      { w: 400, h: 400 },
+      undefined,
+      undefined,
+      false,
+      'gate_deploy',
+    );
+  expect(labels()).toMatchObject([{ kind: 'gate', beamY: 200, direction: '→' }]);
+  gate.x = 200;
+  expect(labels()).toMatchObject([{ kind: 'gate', beamY: 200, direction: '' }]);
 });

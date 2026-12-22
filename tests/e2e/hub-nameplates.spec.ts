@@ -10,6 +10,9 @@ test('Gameplay switches hub stations from always visible to mouse hover', async 
     });
   await frame();
   const labels = page.locator('.hub-nameplate:visible');
+  await expect(page.locator('.contact-beam')).toBeHidden();
+  await expect(page.locator('[data-role=crew]').filter({ hasText: 'Sump-Deck Sweeper' })).toBeVisible();
+  await expect(page.locator('.hub-nameplate[data-role=speaker]:visible').first()).toContainText('TALK');
   const fabricator = labels.filter({ hasText: 'FABRICATOR' });
   await expect(fabricator).toBeVisible();
   await expect(labels.filter({ hasText: 'Start Sector I' })).toBeVisible();

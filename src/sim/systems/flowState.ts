@@ -35,7 +35,7 @@ import {
 import type { Level } from '../level';
 import { buildLevel } from '../level';
 import { buildNav, invalidateFlow } from '../nav';
-import { advanceShiftIntro } from '../npc/shiftIntro';
+import { shiftOnEntry } from '../npc/shiftIntro';
 import { deriveSeed } from '../rng';
 import {
   type ExtendedSaveData,
@@ -903,6 +903,10 @@ export function enterLevel(
   if (!late) setLateSectorRun(sim, null);
 
   const r = run(world);
+  if (sim.shiftIntro && built.zoneId !== 'zone0_prologue') {
+    const hub = scene === 'hub' ? depth : null;
+    sim.shiftIntro = shiftOnEntry(sim.shiftIntro, hub, r.outpost, sim.level.zoneId);
+  }
   if (scene === 'hub' && depth > r.outpost) {
     r.outpost = Math.min(4, depth);
     world.set(Run, r);
@@ -910,9 +914,6 @@ export function enterLevel(
   const clockSeed = must(world.get(Clock)).seed;
   sim.provingBay =
     scene === 'hub' ? createProvingBay({ seed: clockSeed, center: resolveProvingBayCenter(built) }) : null;
-  if (sim.shiftIntro && !sim.shiftIntro.complete) {
-    sim.shiftIntro = advanceShiftIntro(sim.shiftIntro, scene === 'hub' ? 'arrived' : 'entered_gate');
-  }
   if (scene === 'hub' && depth === 2) built.tilesetId = 'hub_gallery';
   sim.level = built;
   resetNpcs(sim, scene);

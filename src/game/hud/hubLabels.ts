@@ -1,16 +1,22 @@
 import './hubLabels.css';
-import { h, setHidden, setStyle, setText } from './dom';
+import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import { operatorNames } from './operatorNames';
 import type { HudState } from './state';
 import { stationName } from './strings';
 
 export function createHubNameplates() {
   const el = h('div', { class: 'hub-nameplates' });
+  const beam = h('div', { class: 'contact-beam', 'aria-hidden': 'true', hidden: true });
+  el.append(beam);
   const pool: { plate: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
   return {
     el,
     update(s: HudState) {
       const labels = s.hubLabels ?? [];
+      const guide = labels.find((label) => label.beamY !== undefined);
+      setHidden(beam, !guide);
+      setAttr(beam, 'data-edge', guide?.direction || null);
+      if (guide && !guide.direction) setStyle(beam, 'transform', `translate(${guide.x}px,${guide.beamY}px)`);
       for (let i = 0; i < Math.max(pool.length, labels.length); i++) {
         let item = pool[i];
         if (!item) {
@@ -22,22 +28,26 @@ export function createHubNameplates() {
         const { plate } = item;
         const label = labels[i];
         setHidden(plate, !label);
-        if (!label) continue;
+        if (!label) {
+          setAttr(plate, 'data-guided', null);
+          continue;
+        }
         const operator = s.depth === 0 && label.kind ? operatorNames[label.kind] : undefined;
         const place = label.kind ? stationName(label.kind, s.depth) : label.name;
-        const staffed = operator && labels.some((person) => person.name === operator);
-        const firstVisit = s.depth === 0 && s.telemetry.sectorsCleared === 0;
-        const firstGate = firstVisit && label.kind === 'gate';
-        const talk = firstVisit ? 'Optional talk' : 'Talk here';
-        setText(
-          plate,
-          firstGate
-            ? `${label.direction || ''}${place}\nStart Sector I`
-            : operator
-              ? `${place}\n${staffed ? talk : operator}`
-              : place,
-        );
-        setStyle(plate, 'border-bottom-color', label.kind ? 'var(--ochre)' : 'var(--cyan)');
+        const guided = label === guide;
+        const speaker =
+          (s.depth === 1 && label.kind !== 'gate') ||
+          label.speaker ||
+          (operator && !labels.some((person) => person.name === operator));
+        const firstGate =
+          label.kind === 'gate' && (guided || (s.depth === 0 && s.telemetry.sectorsCleared === 0));
+        const gateText = s.depth === 1 ? '\nSector II transit gate' : '\nStart Sector I';
+        const title = speaker ? operator || place : place;
+        const prefix = label.direction ? `${label.direction} ` : '';
+        const text = speaker ? `${guided ? 'TALK TO' : 'TALK'}  ·  ${title}` : place;
+        setText(plate, prefix + text + (firstGate ? gateText : speaker && operator ? `\n${place}` : ''));
+        setAttr(plate, 'data-role', speaker ? 'speaker' : label.kind ? 'station' : 'crew');
+        setAttr(plate, 'data-guided', guided ? 'true' : null);
       }
       if (!labels.length) return;
       // Measure together after text changes. Keep the top bar clear and stack crowded names.
@@ -49,6 +59,16 @@ export function createHubNameplates() {
         box.h = box.plate.offsetHeight;
         box.x = Math.round(Math.max(4, Math.min(width - box.w - 4, label.x - box.w / 2)));
         box.y = Math.max(48, Math.round(label.y) - box.h);
+        if (label === guide && !label.direction && label.beamY !== undefined && label.y < 48 + box.h) {
+          box.y = Math.ceil(label.beamY + 18);
+        }
+        // Reserve the contact's silhouette and foot ring before stacking nearby labels.
+        const clearContact = () => {
+          if (guide?.beamY === undefined || guide.direction || label === guide) return;
+          if (box.x + box.w <= guide.x - 34 || box.x >= guide.x + 34) return;
+          if (box.y + box.h > guide.y && box.y < guide.beamY + 18) box.y = Math.ceil(guide.beamY + 18);
+        };
+        clearContact();
         for (let j = 0; j < i; j++) {
           const other = pool[j];
           if (
@@ -60,11 +80,19 @@ export function createHubNameplates() {
           )
             continue;
           box.y = other.y + other.h + 4;
+          clearContact();
           j = -1;
         }
       }
       for (let i = 0; i < labels.length; i++) {
         const box = pool[i];
+        if (box && labels[i] === guide && guide?.direction) {
+          setStyle(
+            beam,
+            'transform',
+            `translate(${box.x + box.w / 2}px,${box.y + box.h / 2}px) rotate(${guide.beamAngle}rad)`,
+          );
+        }
         if (box) setStyle(box.plate, 'transform', `translate(${box.x}px,${box.y}px)`);
       }
     },

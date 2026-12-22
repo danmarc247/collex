@@ -1,4 +1,5 @@
 /** Stations, vendors and services of an outpost: what opens them, what they say, and when their panel closes. */
+
 import type { Command, SceneId } from '../../sim/actions';
 import { listSectorModules } from '../../sim/content/registry';
 import type { StationKind } from '../../sim/level';

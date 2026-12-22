@@ -1,6 +1,7 @@
 /** Buttons that move between title, outpost and Sector: start, deploy, pause, respawn, tutorial. */
 import type { AudioEngine } from '../../../engine/audio/api';
 import type { Command } from '../../../sim/actions';
+import { createShiftIntro } from '../../../sim/npc/shiftIntro';
 import type { Sim } from '../../../sim/sim';
 import { setActiveChassisProfile } from '../../../sim/systems/chassisProfiles';
 import {
@@ -49,6 +50,7 @@ export function createFlowIntents(deps: {
     } else if (!resume) {
       const chosen = getActiveSlot(loadRoster());
       if (chosen) setActiveChassisProfile(sim, chosen.chassisProfile);
+      sim.shiftIntro = createShiftIntro({ skipIntro: testMode });
       void travel('SECTOR I // ZONE 0 PROLOGUE', () => void deployPrologueZone0(sim));
     } else if (!deps.levels().built) {
       const saved = run();

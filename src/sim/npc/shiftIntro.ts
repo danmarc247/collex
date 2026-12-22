@@ -201,3 +201,29 @@ export function snapshotShiftIntro(state: ShiftIntroState): ShiftIntroSnapshot {
     history: Object.freeze([...state.history]),
   });
 }
+
+/** Only a fresh corridor-to-Outpost-04 crossing starts guidance. Leaving retires unfinished hints. */
+export function shiftTravel(state: ShiftIntroState, firstHub: boolean, fromCorridor: boolean) {
+  if (firstHub && fromCorridor) return advanceShiftIntro(state, 'arrived');
+  return advanceShiftIntro(state, state.beat === 'gate_deploy' ? 'entered_gate' : 'skip');
+}
+
+export function shiftGreeting(state: ShiftIntroState, station: string) {
+  if (station === 'supervisor') return advanceShiftIntro(state, 'talked_kroll');
+  // Pell points to the gate. Buying or equipping gear is optional.
+  if (station === 'merchant') return advanceShiftIntro(state, 'equipped_or_drawn');
+  return state;
+}
+
+/** A new character carries the first briefing history for this session only. */
+export function shiftOnEntry(
+  state: ShiftIntroState,
+  hubDepth: number | null,
+  highestOutpost: number,
+  previousZone?: string,
+) {
+  if (hubDepth === 1 && highestOutpost === 0 && state.history.includes('kroll_briefing')) {
+    return advanceShiftIntro(createShiftIntro(), 'arrived');
+  }
+  return shiftTravel(state, hubDepth === 0, previousZone === 'zone0_prologue');
+}
