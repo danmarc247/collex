@@ -196,6 +196,16 @@ describe('audio engine in the browser', () => {
     engine.dispose();
   });
 
+  test('before the first click the context stays suspended and updates play nothing', async () => {
+    const engine = (await createAudioEngine()) as AudioEngineCore;
+    engine.setScene('hub', 0, lights);
+    for (let i = 0; i < 60; i++) engine.update(listener(i), mixOf('street'), 1 / 30);
+    expect(engine.unlocked).toBe(false);
+    expect(engine.context.state).toBe('suspended');
+    expect(engine.debug().audible).toEqual([]);
+    engine.dispose();
+  });
+
   test('200 handle() calls with mixed events and 20 setScene calls do not throw or leak', async () => {
     const engine = (await createAudioEngine()) as AudioEngineCore;
     // Events before unlock are dropped, not queued.

@@ -83,7 +83,7 @@ Three sentences every feature is tested against. A feature that serves none of t
 ### Audio (skill `game-audio`)
 
 - Samples normalized to -18 LUFS integrated, true peak at most -1.5 dB. One limiter on the master output.
-- Music: the owner supplies seamless loops, one per slot, 41 in all: main menu (1), hubs (5), each zone with the finale (16), each zone's boss encounter plus the Sector II capstone (17), won game (1), credits (1). No music is generated. A slot without a file is silent. File names: `public/music/README.md`.
+- Music: the owner supplies seamless loops, one per slot, 42 in all: main menu (1), hubs (5), each zone with the finale (16), each zone's boss encounter plus the Sector II capstone (17), won game (1), refused finale (1), credits (1). No music is generated. A slot without a file is silent. File names: `CUSTOM_MUSIC.md`.
 - All other sound is effects and many blended ambience layers through shared reverb and delay, tied to place and to the lighting (a flickering tube is also heard).
 
 ### Review (skill `review-loop`)
@@ -123,3 +123,4 @@ Agents append one line per decision that changes how the game is built: date, de
 - 2026-12-22 (owner): Traps get a more metal, technical look before they go into the game, and stand along the route instead of in one corner. Their number stays for now and goes up later.
 - 2026-12-22 (coordinator, on the owner's delegation): with fewer enemies per floor a kill drops items as often as before, so the bag does not fill three times as fast; a Zone pays about 90 to 300 items. Scrip, tape and redactions per Zone stay as they were.
 - 2026-12-22 (owner): No generated music. The owner supplies loops for the main menu, the hubs, each zone, each zone's boss encounter, the won game and the credits: 41 slots (`owner-music-loops`). This replaces "No music" and the layered-score plans `music-score` and `dynamic-loop-music-system`.
+- 2026-12-22 (owner): Refusing the final fight gets its own loop, `refused.mp3`, which makes 42 slots. It plays under the last words and at the prompt after the Collapse; the Collapse itself keeps its own sound (`refusal-music-loop`).

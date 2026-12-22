@@ -1,6 +1,6 @@
-# Music loops (`public/music/`)
+# Custom music
 
-No music is generated. The owner supplies every loop. The game has **41 slots**, and each slot plays one file:
+No music is generated. The owner supplies every loop. The game has **42 slots**, and each slot plays one file:
 
 | Group | Loops |
 |---|---:|
@@ -8,18 +8,18 @@ No music is generated. The owner supplies every loop. The game has **41 slots**,
 | Hubs | 5 |
 | Zones | 16 |
 | Boss encounters | 17 |
-| Won game and credits | 2 |
-| **Total** | **41** |
+| Endings and credits | 3 |
+| **Total** | **42** |
 
 ## Adding loops
 
-1. Copy the `.mp3` files into this folder with exactly the names below.
+1. Copy the `.mp3` files into the empty folder [`public/music/`](public/music/) with exactly the names below.
 2. Restart `npm run dev`, or rebuild. The list of files is read when the game is built.
 
 - A slot without a file is silent. There are no fallback files, stems or intensity layers.
 - To use one loop in several places, copy it under each name.
 - Endless floors and the prologue use the loops of the tileset they show.
-- The debug view (`Tab`, LIVE STATE) shows the current slot and whether its file is there. Its file picker plays any local file without copying it here.
+- The debug view (`Tab`, LIVE STATE) shows the current slot and whether its file is there. Its file picker plays any local file without copying it first.
 
 ## File names
 
@@ -82,14 +82,15 @@ No music is generated. The owner supplies every loop. The game has **41 slots**,
 | `boss_synaptic_cortex.mp3` | Sector V: Synaptic Cortex boss, Cortex Node Zero |
 | `boss_wet_room_finale.mp3` | Sector V: Finale boss, the twelve operatives and The Pale Sovereign |
 
-### Won game and credits (2)
+### Endings and credits (3)
 
 | File | Plays in |
 |---|---|
 | `won.mp3` | Won game: the Pale Sovereign is defeated, until the next level loads |
+| `refused.mp3` | Refused finale: under the last words, and again at [START NEW TAKE] after the Collapse |
 | `credits.mp3` | Credits panel on the title screen |
 
-The boss loop starts when the boss is awake within 30 m. It ends when the boss dies or is more than 45 m away. In the finale it plays for the whole fight. Refusing the finale leads into the silent Collapse, so `won.mp3` does not play there.
+The boss loop starts when the boss is awake within 30 m. It ends when the boss dies or is more than 45 m away. In the finale it plays for the whole fight. `refused.mp3` stops while the Collapse runs, because the Collapse has its own sound.
 
 ## Format
 

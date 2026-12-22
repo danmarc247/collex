@@ -8,7 +8,7 @@ Owner's direction next to the bible:
 - Be a bit quirky and weird. The look may be mainstream; the game must not be a copy of anything.
 - The camera circles from above over many complex maps with semi-procedural parts and endless dungeons.
 - Enemies come in masses, are well animated and drop loot. Movement must feel great.
-- A very large amount of sound: dozens of blended atmospheres with reverb and delay, subtly tied to lighting and shadows. No generated music: the owner supplies loops for the main menu, hubs, zones, boss encounters, won game and credits (22 Dec 2026).
+- A very large amount of sound: dozens of blended atmospheres with reverb and delay, subtly tied to lighting and shadows. No generated music: the owner supplies loops for the main menu, hubs, zones, boss encounters, won game, refused finale and credits (22 Dec 2026).
 - Best free models and textures (deep normal maps, shadows) that agents can source without the owner's help.
 
 Owner's decisions of 21 Dec 2026, which win over the text below:

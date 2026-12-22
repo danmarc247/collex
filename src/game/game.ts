@@ -19,6 +19,7 @@ import { createRefusalNotice } from './finale/refusalNotice';
 import { createFlow } from './flow';
 import { applyVolumes, createAudioMix, createSoundFrame } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
+import { collapseSound } from './game/collapseSound';
 import { createHeroPosition } from './game/heroPosition';
 import { createHubAccess } from './game/hubAccess';
 import { createHudFrame, interfaceDecay } from './game/hudFrame';
@@ -225,7 +226,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
   const offInspector = bindInspectorToggle(renderer, !testMode);
-  const collapse = createCollapseController({ onEnter: () => audio?.setPaused(true) });
+  const collapse = createCollapseController(collapseSound(audio, () => settings.current));
   if (opts.collapsePreview) {
     flow.send({ type: 'START' });
     collapse.start();
@@ -352,15 +353,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       rig,
       reduceFlashing: () => settings.current.reduceFlashing,
       mixFor,
-      onTitle: () => flow.state === 'title',
+      musicOnly: () => flow.state === 'title' || collapse.phase === 'prompt',
       score: (mix) => {
-        const s = settings.current;
         score?.update(
           mix,
-          s.muted || !s.master ? 0 : s.music,
+          settings.current,
           flow.state === 'title',
           Boolean(store.getState().conversation),
-          collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
+          collapse.refusalStep === undefined ? collapse.phase : 'running',
         );
       },
     }),

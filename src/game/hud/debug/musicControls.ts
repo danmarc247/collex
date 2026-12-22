@@ -29,7 +29,7 @@ export function createMusicControls(liveTrack: HTMLElement) {
     { class: 'dbg-music-row' },
     h('span', {
       class: 'muted small',
-      text: 'MP3 LOOP AUDITION (one file per slot, names in public/music/README.md):',
+      text: 'MP3 LOOP AUDITION (one file per slot, names in CUSTOM_MUSIC.md):',
     }),
     fileInput,
     stopBtn,

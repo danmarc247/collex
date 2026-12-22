@@ -23,6 +23,8 @@ export type CollapsePhase = 'idle' | 'running' | 'hold' | 'prompt';
 export interface CollapseOptions {
   /** Called once when the collapse sequence transitions from `idle` to `running`. */
   onEnter?: () => void;
+  /** Called once when `[START NEW TAKE]` appears. */
+  onPrompt?: () => void;
 }
 
 /** Whether main game audio must stay paused given tab visibility and collapse phase. */
@@ -30,7 +32,7 @@ export function shouldPauseGameAudio(
   visibilityState: DocumentVisibilityState,
   collapsePhase: CollapsePhase,
 ): boolean {
-  return visibilityState === 'hidden' || collapsePhase !== 'idle';
+  return visibilityState === 'hidden' || (collapsePhase !== 'idle' && collapsePhase !== 'prompt');
 }
 
 export interface CollapseController {
@@ -183,7 +185,10 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
         controls.collapse = 0;
         controls.collapseSnap = 1;
         controls.fade = 1;
-        phase = elapsed >= holdEnd ? 'prompt' : 'hold';
+        const next = elapsed >= holdEnd ? 'prompt' : 'hold';
+        const reached = next === 'prompt' && phase !== 'prompt';
+        phase = next;
+        if (reached) options?.onPrompt?.();
       }
     },
     dispose() {

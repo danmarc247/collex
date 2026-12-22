@@ -9,6 +9,7 @@ const place = (p: Partial<MusicPlace> = {}): MusicPlace => ({
   title: false,
   credits: false,
   won: false,
+  refused: false,
   silent: false,
   finaleFight: false,
   bossDistance: Infinity,
@@ -17,10 +18,12 @@ const place = (p: Partial<MusicPlace> = {}): MusicPlace => ({
 });
 
 describe('music slot list', () => {
-  test('41 distinct slots: 1 menu, 5 hubs, 16 zones, 17 bosses, 1 won, 1 credits', () => {
+  test('42 distinct slots: 1 menu, 5 hubs, 16 zones, 17 bosses, 1 won, 1 refused, 1 credits', () => {
     const count = (prefix: string) => MUSIC_SLOTS.filter((s) => s.startsWith(prefix)).length;
-    expect(new Set(MUSIC_SLOTS).size).toBe(41);
-    expect(['menu', 'hub_', 'zone_', 'boss_', 'won', 'credits'].map(count)).toEqual([1, 5, 16, 17, 1, 1]);
+    expect(new Set(MUSIC_SLOTS).size).toBe(42);
+    expect(['menu', 'hub_', 'zone_', 'boss_', 'won', 'refused', 'credits'].map(count)).toEqual([
+      1, 5, 16, 17, 1, 1, 1,
+    ]);
   });
 
   test('every tileset has its slot, every zone with a boss has a boss slot', () => {
@@ -35,12 +38,10 @@ describe('music slot list', () => {
     }
   });
 
-  test('the README and the manifest list exactly these files', () => {
-    const files = MUSIC_SLOTS.map((s) => `${s}.mp3`).sort();
-    const { slots } = JSON.parse(readFileSync('public/music/manifest.json', 'utf8'));
-    expect(slots.map((s: { file: string }) => s.file).sort()).toEqual(files);
-    const readme = readFileSync('public/music/README.md', 'utf8');
-    expect([...readme.matchAll(/^\| `(\w+\.mp3)` \|/gm)].map((m) => m[1]).sort()).toEqual(files);
+  test('CUSTOM_MUSIC.md lists exactly these files', () => {
+    const guide = readFileSync('CUSTOM_MUSIC.md', 'utf8');
+    const listed = [...guide.matchAll(/^\| `(\w+\.mp3)` \|/gm)].map((m) => m[1]);
+    expect(listed.sort()).toEqual(MUSIC_SLOTS.map((s) => `${s}.mp3`).sort());
   });
 });
 
@@ -68,6 +69,6 @@ describe('music slot choice', () => {
   });
 
   test('silence wins over everything', () => {
-    expect(musicSlot(place({ silent: true, won: true, title: true }), 'menu')).toBeNull();
+    expect(musicSlot(place({ silent: true, refused: true, won: true, title: true }), 'menu')).toBeNull();
   });
 });

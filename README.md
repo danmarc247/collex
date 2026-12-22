@@ -150,7 +150,7 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 
 ### Sound Design
 
-- **No generated music.** The owner supplies one `.mp3` loop per slot: main menu, hubs, zones, boss encounters, won game and credits, 41 in all. File names: `public/music/README.md`.
+- **No generated music.** The owner supplies one `.mp3` loop per slot: main menu, hubs, zones, boss encounters, won game, refused finale and credits, 42 in all. File names: `CUSTOM_MUSIC.md`.
 - 45 layered procedural ambience streams (rain, drips, fluorescent hum, distant machinery, PA fragments) blended by room zone through shared reverb and delay buses, synchronized with deterministic light flicker.
 - 82 synthesized spatial effects via Tone.js and ZzFX.
 
