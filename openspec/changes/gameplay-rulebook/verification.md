@@ -121,7 +121,7 @@
 | Cannot afford [id: economy-stations-merchant-09-stock-and-purchases-cannot-afford] | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Bag full | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Stock size and first slot | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Tier mix | Planned check in `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Pending |
+| Tier mix | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 29809a55 — Tier mix once Rare is unlocked: 10000 merchant entries are about 50, 35 and 15 percent tiers 1, 2 and 3 |
 | Sell a bag item | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Equipped items are refused | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Buy a stim | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -248,7 +248,7 @@
 | Resume continues exactly | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — pause stops simulation and resume continues at next tick without catch-up burst |
 | Death changes the screen | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Escape in a station panel closes the panel first | `tests/browser/hud.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — station panel: gate travel, vending gamble, esc closes via intent |
-| Audio follows the flow | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
+| Audio follows the flow | `tests/browser/audio.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 29809a55 — hiding the page pauses play and suspends the shared audio context until visible |
 | Hit-stop leaves results equal | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — hit-stop durations match spec and hit-stop never alters simulation summary at tick 900 |
 | Hit-stop delays steps, not time inside a step | `tests/unit/game/loop.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — a player hit skips two frames without banking missed steps |
 | Soup is not stopped by trash hits | `tests/unit/game/screenFeedback.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — ten ordinary hits in sixty steps never stop play |
@@ -291,7 +291,7 @@
 | Heretic rolls twice | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Scrip scaling | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Tape amount | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Items carry the enemy's level | Planned check in `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending |
+| Items carry the enemy's level | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 29809a55 — Items carry the enemy level: a level 8 enemy drops level 8 items |
 | Multiplier values | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Cap at certainty | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Elites unaffected | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -367,7 +367,7 @@
 | Big hit staggers the player | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — hit reaction: >= 15% max HP staggers for 10 steps; < 15% does not; attack resists stagger; knockback pushes 3 m |
 | Small hit does not | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — hit reaction: >= 15% max HP staggers for 10 steps; < 15% does not; attack resists stagger; knockback pushes 3 m |
 | Attack is not interrupted | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — hit reaction: >= 15% max HP staggers for 10 steps; < 15% does not; attack resists stagger; knockback pushes 3 m |
-| Slam throws the player | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
+| Slam throws the player | `tests/unit/rulebook/enemies.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 29809a55 — Slam throws far: the player is moved 3.0 m directly away from the slam centre |
 | Footfall spacing | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — footfalls every 0.95 m, wet on asphalt/flooded/paint, stillness counter, and no footfalls during dodge |
 | Wet surfaces | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — footfalls every 0.95 m, wet on asphalt/flooded/paint, stillness counter, and no footfalls during dodge |
 | Stillness counter | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — footfalls every 0.95 m, wet on asphalt/flooded/paint, stillness counter, and no footfalls during dodge |
@@ -417,7 +417,7 @@
 | World calms | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Stim does not resurrect | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Death screen | `tests/browser/hud.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — dead screen respawn and pause menu actions |
-| Reference values [id: progression-respawn-reference-values] | Planned check in `tests/unit/rulebook/progression.test.ts` | Collex-gad | Pending |
+| Reference values [id: progression-respawn-reference-values] | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 29809a55 — Reference values: level-gated death penalty: Lv 1-19 loses 0% Scrip, from Lv 20 on 10% Scrip rounded down, never XP · Scrip penalty: Lv 1 keeps 100 Scrip, Lv 20 keeps 90, Lv 30 keeps 90 Scrip, and the XP is unchanged |
 | Die and respawn | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Scrip penalty | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Items are kept | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -467,14 +467,14 @@
 | Slip at 0.35 | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Clamp and garbage | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Marks at high decay | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Reduced motion [id: rating-interface-decay-labels-reduced-motion] | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
+| Reduced motion [id: rating-interface-decay-labels-reduced-motion] | `tests/browser/hudPolish.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 29809a55 — reduced motion stops label jitter immediately at high and mid decay |
 | Zero at the start | `tests/browser/hud.browser.test.ts` and `tests/unit/game/hudFrame.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — meter percentages follow the store and match their fills · is zero at the start, grows with Friction and never passes one |
 | Monotonic in Friction | `tests/unit/game/hudFrame.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — Friction in quarter steps is monotone at fixed story progress |
 | Bounded | `tests/unit/game/hudFrame.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — is zero at the start, grows with Friction and never passes one |
 | Store is the only channel | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
 | Meter values | `tests/browser/hud.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — meter percentages follow the store and match their fills |
-| Float on gain | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
-| Float on friction | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
+| Float on gain | `tests/unit/engine/labelsZeroAlloc.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 29809a55 — compliance +2 and friction +8 project signed labels with distinct styles |
+| Float on friction | `tests/unit/engine/labelsZeroAlloc.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 29809a55 — compliance +2 and friction +8 project signed labels with distinct styles |
 | Text equals fill | `tests/browser/hud.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — meter percentages follow the store and match their fills |
 | Class timings before attack speed | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Starter weapon timings | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |

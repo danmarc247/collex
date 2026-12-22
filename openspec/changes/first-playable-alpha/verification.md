@@ -9,8 +9,8 @@
 | Zone change moves the mix | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Zone change moves the mix: street then breakroom gives a different audible set |
 | Every gameplay event has a sound | `tests/unit/audio/sounds.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Mute | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Mute: master volume 0 sets the master gain value to 0 |
-| Hidden tab sleeps | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
-| Menus duck the ambience | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
+| Hidden tab sleeps | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — hiding the page pauses play and suspends the shared audio context until visible |
+| Menus duck the ambience | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — a visible menu ducks dry and wet ambience to 60 percent and restores it on close |
 | Walk east | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Walk east |
 | Walls stop the player | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Click to move | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Click to move |
@@ -62,13 +62,13 @@
 | Deploy from the title | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — deploy from the title sends exactly one deploy intent |
 | Death screen | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — dead screen respawn and pause menu actions |
 | Text size options | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
-| Quality options | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
-| Reduced motion class | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Quality options | `tests/browser/hudPolish.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — quality defaults to ultra and exposes all six choices in order |
+| Reduced motion class | `tests/browser/hudPolish.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — reduced motion stops label jitter immediately at high and mid decay |
 | Labels leak | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix |
 | Clean labels | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix |
 | Pause by Escape | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Esc pauses while playing and resumes while paused |
 | Station closes first | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — station panel: gate travel, vending gamble, esc closes via intent |
-| Float cap | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Float cap | `tests/unit/engine/labelsZeroAlloc.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — the 25th damage number retires the oldest and a burst keeps only the newest 24 |
 | Minimap range | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Hub passes the schema | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Malformed level is rejected | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |

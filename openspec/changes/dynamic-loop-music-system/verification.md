@@ -7,10 +7,10 @@
 | Silent initialization with empty manifest | `tests/unit/engine/musicSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 781e7313 — empty manifest returns clean silent no-op across all contexts and sectors · boot without a music driver never requests loops or creates audio |
 | Zero runtime overhead when disabled | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
 | Valid manifest parsing | `tests/unit/engine/musicSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 781e7313 — parseMusicManifest accepts valid objects and JSON strings · preserves timing, role, tension and LUFS across sectors |
-| Malformed manifest rejection | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Malformed manifest rejection | `tests/unit/engine/musicSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 29809a55 — bad loop bpm reports the precise field and falls back to silence · bad loop bars reports the precise field and falls back to silence · bad loop file reports the precise field and falls back to silence · bad loop layerRole reports the precise field and falls back to silence · bad loop tensionRange reports the precise field and falls back to silence |
 | Phase-locked vertical layer crossfade | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
 | Quantized horizontal transition | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
-| LRU memory budget enforcement | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| LRU memory budget enforcement | `tests/unit/engine/musicSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 29809a55 — switching Sector 1 -> 2 evicts Sector 1 decoded buffers and enforces LRU RAM budget · LRU keeps a recently revisited track over the second track loaded |
 | Predictive prefetching and sector cleanup | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
 | Automatic dialog ducking | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
 | Debug Atlas and visibility handling | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
