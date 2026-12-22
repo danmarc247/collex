@@ -2192,7 +2192,7 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   position: absolute;
   inset: 0;
   z-index: 30;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.72);
   pointer-events: none;
 }
 .hud[data-overlay="station"] .dlg-backdrop,
@@ -2621,4 +2621,8 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
     animation: none;
     transition: none;
   }
+}
+
+.hud .dlg-screen[inert] {
+  filter: brightness(0.4);
 }

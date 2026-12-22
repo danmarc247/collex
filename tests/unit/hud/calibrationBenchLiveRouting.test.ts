@@ -481,6 +481,7 @@ function installDom(storage: RosterStorageLike = createMemoryStorage()) {
   const docTarget = new EventTarget();
   let activeEl: unknown = null;
   const doc: StubDocument = Object.assign(docTarget, {
+    documentElement: { namespaceURI: 'http://www.w3.org/1999/xhtml' },
     activeElement: null as unknown,
     head: null as unknown as StubElement,
     body: null as unknown as StubElement,

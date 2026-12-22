@@ -310,6 +310,7 @@ function installDom() {
     HTMLElement: StubElement,
   });
   const doc = Object.assign(new EventTarget(), {
+    documentElement: new StubElement('html'),
     head: null as unknown as StubElement,
     body: null as unknown as StubElement,
     activeElement: null as unknown as StubElement,

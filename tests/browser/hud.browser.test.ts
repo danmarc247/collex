@@ -420,3 +420,73 @@ describe('HUD', () => {
     expect(slot()?.classList.contains('ad-dim')).toBe(true);
   });
 });
+
+describe('menu stack', () => {
+  const key = (key: string, shiftKey = false, repeat = false) =>
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key, shiftKey, repeat, bubbles: true, cancelable: true }),
+    );
+  function open() {
+    setup({ flow: 'paused' });
+    const opener = q('[data-testid=pause-settings]');
+    opener.focus();
+    opener.click();
+    return opener;
+  }
+  test('pause stays inert under settings, with focus and both Tab directions inside', () => {
+    const opener = open();
+    const pause = q('[data-testid=pause-screen]');
+    expect(pause.hidden).toBe(false);
+    expect(pause.inert).toBe(true);
+    expect(getComputedStyle(pause).filter).toBe('brightness(0.4)');
+    expect(q('[data-testid=hud-root]').dataset.menuStack).toBe('pause settings');
+    const first = q('[data-testid=options-tab-display]');
+    const last = q('[data-testid=settings-close]');
+    expect(document.activeElement === first).toBe(true);
+    key('Tab', true);
+    expect(document.activeElement === last).toBe(true);
+    key('Tab');
+    expect(document.activeElement === first).toBe(true);
+    key('Escape');
+    expect(pause.inert).toBe(false);
+    expect(document.activeElement === opener).toBe(true);
+    expect(q('[data-testid=hud-root]').dataset.menuStack).toBe('pause');
+    for (let i = 0; i < 60; i++) key('Escape', false, true);
+    expect(calls.flows).toEqual([]);
+  });
+  test('reduced motion presents a focused, opaque settings panel synchronously', () => {
+    setup({ settings: { ...store.getState().settings, reducedMotion: true } });
+    open();
+    const settings = q('[data-testid=settings-panel]');
+    expect(settings.hidden).toBe(false);
+    expect(settings.contains(document.activeElement)).toBe(true);
+    expect(getComputedStyle(settings).opacity).toBe('1');
+    expect(settings.getAnimations()).toEqual([]);
+  });
+  test('missing or disabled opener falls back to Resume', () => {
+    for (const gone of [false, true]) {
+      const button = open() as HTMLButtonElement;
+      if (gone) button.remove();
+      else button.disabled = true;
+      key('Escape');
+      expect(document.activeElement === q('[data-testid=pause-resume]')).toBe(true);
+      button.disabled = false;
+    }
+  });
+  test('changing flow clears the entire pause stack and scrim', () => {
+    open();
+    expect(visible('[data-testid=dlg-backdrop]')).toBe(true);
+    setup({ flow: 'playing' });
+    expect(q('[data-testid=hud-root]').dataset.menuStack).toBe('');
+    expect(visible('[data-testid=dlg-backdrop]')).toBe(false);
+    expect(hud.capturesInput()).toBe(false);
+  });
+  test('title and death ignore Escape', () => {
+    for (const flow of ['title', 'dead'] as const) {
+      setup({ flow });
+      key('Escape');
+      expect(q('[data-testid=hud-root]').dataset.menuStack).toBe(flow);
+      expect(calls.flows).toEqual([]);
+    }
+  });
+});

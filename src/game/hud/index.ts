@@ -41,6 +41,7 @@ import { createHints } from './hints';
 import { createHubBountyPanel, type HubBountyPanelCallbacks } from './hubBountyPanel';
 import { createHubNameplates } from './hubLabels';
 import { createInventory } from './inventory';
+import { createStackView } from './menu/stackView';
 import { createDead, createPause, createTitle } from './menus';
 import { createMinimap } from './minimap';
 import { createOverlayController, type OverlayState } from './overlayMachine';
@@ -510,10 +511,12 @@ export function createHud(
     }
   };
 
+  const menus = createStackView(el, { title, pause, dead: dead.dialog }, backdrop);
+  setAttr(el, 'data-menu-stack', '');
   const syncOverlayAttributes = (state: OverlayState): void => {
     const effective = state !== 'none' ? state : (activeOutpostPanel ?? 'none');
     setAttr(el, 'data-overlay', effective);
-    backdrop.setOpen(effective !== 'none');
+    menus.sync(store.getState().flow, effective);
   };
 
   const closeActiveOutpostPanel = (restoreFocus: boolean, emitUserClose: boolean): void => {
@@ -610,6 +613,7 @@ export function createHud(
     }
 
     if (next === 'none') {
+      menus.restore();
       const restoreTarget = lastReturnFocus;
       lastReturnFocus = null;
       if (prev === 'localMap' && restoreTarget?.isConnected && typeof restoreTarget.focus === 'function') {
@@ -828,10 +832,7 @@ export function createHud(
     if (s.fps > 0) setText(fps, `${Math.round(s.fps)} fps`);
 
     const settingsOpen = overlay.isOpen('settings');
-    title.setOpen(s.flow === 'title' && !settingsOpen);
     controlsHelp.update(s.settings.bindings);
-    pause.setOpen(s.flow === 'paused' && !settingsOpen);
-    dead.dialog.setOpen(s.flow === 'dead');
     dead.update(s);
     inventory.update(s);
     skillLoadoutPanel.update(buildSkillLoadoutPanelState(s, overlay.isOpen('skillLoadout')));
@@ -872,10 +873,10 @@ export function createHud(
   handleKeyDown = (e: KeyboardEvent) => {
     if ((store.getState().collapsePhase ?? 'idle') !== 'idle') return;
     if (settings.isCapturingKeybind()) return;
-    // Tab inside a debug-view search box moves focus as usual; F9 always toggles.
-    const inDebugField =
-      e.key === 'Tab' && isFormFieldTarget(e.target) && isInsideNode(debugAtlas.dialog.el, e.target);
-    if (debugKeysOn && !inDebugField && (e.key === 'Tab' || e.key === 'F9')) {
+    // Keep Tab inside menus. F9 remains available for debug.
+    const tabInMenu =
+      e.key === 'Tab' && !menus.empty && (!overlay.isOpen('debug') || isFormFieldTarget(e.target));
+    if (debugKeysOn && !tabInMenu && (e.key === 'Tab' || e.key === 'F9')) {
       overlay.send({ type: 'TOGGLE_DEBUG', returnFocusEl: activeTriggerEl() });
       rerender();
       e.preventDefault();
@@ -943,16 +944,10 @@ export function createHud(
       return;
     }
     if (e.key !== 'Escape' || e.defaultPrevented) return;
-    const s = store.getState();
-    if (overlay.isOpen() || activeOutpostPanel !== null) {
-      dismissActiveOverlay('escape');
-    } else if (s.flow === 'playing') {
-      intents.flow('pause');
-    } else if (s.flow === 'paused') {
-      intents.flow('resume');
-    } else {
-      return;
-    }
+    const action = menus.escape(e.repeat);
+    if (action === 'pop') dismissActiveOverlay('escape');
+    else if (action !== 'ignore') intents.flow(action);
+    else if (!e.repeat) return;
     e.preventDefault();
     e.stopPropagation();
   };

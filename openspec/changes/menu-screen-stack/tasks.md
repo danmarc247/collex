@@ -1,8 +1,8 @@
 ## 1. Stack core
 
-- [ ] 1.1 Read `src/game/hud/index.ts`, `overlayMachine.ts` and the pause logic in `src/game/game.ts`; record in `design.md` which screens pause the simulation today
-- [ ] 1.2 Failing unit tests `tests/unit/hud/menuStack.test.ts`: push, pop, replace, clear, duplicate push, depth 4, flow change clears, Escape rule per root screen
-- [ ] 1.3 `src/game/hud/menu/stack.ts`: pure reducer and the screen registry type
+- [x] 1.1 Read `src/game/hud/index.ts`, `overlayMachine.ts` and the pause logic in `src/game/game.ts`; record in `design.md` which screens pause the simulation today
+- [x] 1.2 Failing unit tests `tests/unit/hud/menuStack.test.ts`: push, pop, replace, clear, duplicate push, depth 4, flow change clears, Escape rule per root screen
+- [x] 1.3 `src/game/hud/menu/stack.ts`: pure reducer and the screen registry type
 - [ ] 1.4 Port `tests/unit/hud/overlayMachine.test.ts` cases to the stack
 
 ## 2. DOM binding
