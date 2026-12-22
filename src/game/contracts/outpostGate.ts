@@ -18,6 +18,7 @@ export interface OutpostGateState {
   readonly depth: number;
   readonly sector: string;
   readonly zones: readonly GateZone[];
+  /** The outpost before this one, and Outpost-04. */
   readonly back: readonly OutpostGateWay[];
   readonly onward: OutpostGateWay | null;
   readonly finale: { readonly missing: readonly FinaleGateCondition[]; readonly story: FinaleStory } | null;
@@ -57,7 +58,7 @@ export function buildOutpostGateState(sim: Sim, story: () => FinaleStory): Outpo
     depth: r.depth,
     sector: sector.displayName,
     zones,
-    back: Array.from({ length: r.depth }, (_, depth) => way(depth)).flat(),
+    back: [...new Set([r.depth - 1, 0])].flatMap(way),
     onward: way(r.depth + 1)[0] ?? null,
     finale: told && { missing: finaleMissing(sim, told), story: told },
   };

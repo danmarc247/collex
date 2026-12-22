@@ -49,7 +49,7 @@ const where = (page: Page) =>
     return [s?.scene, s?.depth];
   });
 
-/** Walks to a station and interacts, then answers whatever its operator has to say. */
+/** Walks to a station and interacts, answers whatever its operator says, and closes the finished talk. */
 async function use(page: Page, kind: string): Promise<void> {
   await page.evaluate(async (wanted) => {
     const g = window.__game;
@@ -69,6 +69,11 @@ async function use(page: Page, kind: string): Promise<void> {
   const choice = page.getByTestId('story-choice-0');
   for (let i = 0; i < 20 && (await choice.isVisible()); i++) {
     await choice.click();
+    await frame(page);
+    await frame(page);
+  }
+  if (await page.getByTestId('story-dialog').isVisible()) {
+    await page.keyboard.press('Escape');
     await frame(page);
     await frame(page);
   }

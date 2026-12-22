@@ -1,4 +1,5 @@
 /** Gate panel of Outposts II to V: the Zones of the Sector, the way onward or the finale, and the ways back. */
+import type { FinaleGateCondition } from '../../../sim/systems/finale';
 import { FINALE } from '../../../sim/systems/finaleTuning';
 import type { GateZone } from '../../../sim/systems/gateZones';
 import type { OutpostGateState, OutpostGateWay } from '../../contracts/outpostGate';
@@ -27,18 +28,17 @@ function wayButton({ ui, intents }: StationCtx, verb: string, way: OutpostGateWa
   );
 }
 
-/** One line for each condition that keeps the last gate shut. */
+/** What still keeps the last gate shut: one line for the Zones, one for each other condition. */
 export function finaleHints(gate: OutpostGateState): string[] {
   const { missing = [], story } = gate.finale ?? {};
-  return missing.map((condition) => {
-    if (condition === 'level') return `Reach level ${FINALE.gateLevel}.`;
-    if (condition === 'chapter15') return 'Speak with the queue at this gate. It forms once you know enough.';
-    if (condition === 'knowledge') {
-      const known = Math.floor(story?.knowledge ?? 0);
-      return `Learn more from talks and logs: ${known} of ${FINALE.gateKnowledge}.`;
-    }
-    return `Clear ${gate.zones.find((z) => z.id === condition)?.label ?? 'every Zone of this Sector'}.`;
-  });
+  const left = gate.zones.filter((z) => missing.some((m) => m === z.id)).map((z) => z.label);
+  const hints: Partial<Record<FinaleGateCondition, string>> = {
+    level: `Reach level ${FINALE.gateLevel}.`,
+    chapter15: 'Speak with the queue at this gate. It forms once you know enough.',
+    knowledge: `Learn more from talks and logs: ${Math.floor(story?.knowledge ?? 0)} of ${FINALE.gateKnowledge}.`,
+  };
+  const zones = left.length > 0 ? [`Clear ${left.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`] : [];
+  return [...zones, ...missing.flatMap((m) => hints[m] ?? [])];
 }
 
 export function buildOutpostGate(c: StationCtx, gate: OutpostGateState): HTMLElement[] {

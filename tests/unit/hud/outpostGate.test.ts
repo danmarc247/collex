@@ -38,9 +38,11 @@ describe.each(ROUTE.slice(1, 4))('$name', (stop) => {
     expect(closed({ cleared: 3, signed: true })).toBeNull();
   });
 
-  test('leads back to every outpost before it', () => {
+  test('leads back to the outpost before it and to Outpost-04', () => {
     const back = must(gateAt(stop.depth, {})).back;
-    expect(back.map((w) => w.hubId)).toEqual(ROUTE.slice(0, stop.depth).map((s) => s.hub));
+    expect(back.map((w) => w.hubId)).toEqual(
+      stop.depth === 1 ? ['projection_sanctuary'] : [must(ROUTE[stop.depth - 1]).hub, 'projection_sanctuary'],
+    );
     expect(back.every((w) => w.closed === null)).toBe(true);
   });
 });
@@ -55,9 +57,7 @@ describe('the last gate', () => {
   test('names every missing condition in words, without internal ids', () => {
     const lines = hints({ level: 29 }, null);
     expect(lines).toEqual([
-      'Clear SPLINTERED WEB.',
-      'Clear ASTROLABE ABYSS.',
-      'Clear SYNAPTIC CORTEX.',
+      'Clear SPLINTERED WEB, ASTROLABE ABYSS and SYNAPTIC CORTEX.',
       'Reach level 30.',
       'Speak with the queue at this gate. It forms once you know enough.',
       'Learn more from talks and logs: 0 of 90.',
@@ -65,6 +65,7 @@ describe('the last gate', () => {
   });
 
   test('names only what is missing', () => {
+    expect(hints({ cleared: 1, level: 30 })).toEqual(['Clear ASTROLABE ABYSS and SYNAPTIC CORTEX.']);
     expect(hints({ cleared: 3, level: 30 }, narrator({ knowledge: 72.6 }))).toEqual([
       'Learn more from talks and logs: 72 of 90.',
     ]);
