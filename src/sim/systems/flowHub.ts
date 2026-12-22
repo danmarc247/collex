@@ -20,7 +20,7 @@ import { MAX_STIMS, removeItem } from '../items';
 import type { Sim } from '../sim';
 import { Clock, Health, Player, Position, Run } from '../traits';
 import { PLAYER, STIM } from '../tuning';
-import { deployFinale, deployZoneFromGate, isOutpostOpen } from './campaignGate';
+import { deployFinale, deployZoneFromGate, mayTravelToHub } from './campaignGate';
 import {
   advancePrologueEvent,
   ensureSector1State,
@@ -430,26 +430,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       const s2 = ensureSector2State(sim);
       const s3 = ensureSector3State(sim);
       const ops2 = requireSector2Ops();
-      const targetDepth = resolveHubDepth(cmd.hubId, 0);
-      let allowed = false;
-      if (cmd.hubId === 'projection_sanctuary') {
-        allowed = true;
-      } else if (cmd.hubId === 'hub_foundry') {
-        allowed =
-          isOutpost2Open(sim) ||
-          r.scene === 'foundry' ||
-          (r.scene === 'hub' && r.depth >= 1) ||
-          Boolean(s2.activeZoneId);
-      } else if (cmd.hubId === 'hub_gallery') {
-        allowed =
-          ops2.canTravelToHub(s2.progress, 'hub_gallery').allowed ||
-          r.outpost >= 2 ||
-          (r.scene === 'hub' && r.depth >= 2) ||
-          Boolean(s3.activeZoneId);
-      } else {
-        allowed = isOutpostOpen(sim, targetDepth);
-      }
-      if (!allowed) {
+      if (!mayTravelToHub(sim, cmd.hubId)) {
         emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
         return true;
       }
@@ -499,7 +480,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       if (sim.act2Hazards) {
         requireSector2Ops().resetAct2HazardExposure(sim);
       }
-      loadLevel(sim, 'hub', targetDepth);
+      loadLevel(sim, 'hub', resolveHubDepth(cmd.hubId, 0));
       return true;
     }
     case 'outpost2_upgrade_restock': {

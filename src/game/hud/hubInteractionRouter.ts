@@ -17,6 +17,7 @@ import {
   type HubStationActivity,
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
+import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
 import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
@@ -30,15 +31,7 @@ import {
   getChassisRespecCost,
   normalizeCharacterLevel,
 } from '../../sim/systems/chassisProfiles';
-import {
-  authorizeSector1KrollTransit,
-  completeSector1PreExitBriefing,
-  completeSector2PreExitBriefing,
-  completeSector3PreExitBriefing,
-  getSector1Progress,
-  signOutpost5,
-  signSector1TelemetrySeal,
-} from '../../sim/systems/flow';
+import { getSector1Progress } from '../../sim/systems/flow';
 import { Inventory, Run } from '../../sim/traits';
 import type { Narrator } from '../contracts/narrator';
 import {
@@ -353,29 +346,10 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const applyBeatSimSideEffects = (beatId: string): void => {
-    let changed = false;
-    if (beatId === 'supervisor_outpost2_authorization') {
-      changed = authorizeSector1KrollTransit(sim).changed || changed;
-    } else if (beatId === 'supervisor_outpost2_telemetry_seal') {
-      changed = signSector1TelemetrySeal(sim).changed || changed;
-    } else if (beatId === 'hub2_gate_all_zones_clear') {
-      changed = completeSector2PreExitBriefing(sim).changed || changed;
-    } else if (beatId === 'hub3_gate_all_zones_clear') {
-      changed = completeSector3PreExitBriefing(sim).changed || changed;
-    } else if (beatId === 'hub4_gate_all_zones_clear') {
-      changed = signOutpost5(sim) || changed;
-    }
-    const progress = getSector1Progress(sim);
-    if (progress.krollTransitAuthorized && progress.telemetrySealSigned) {
-      changed = completeSector1PreExitBriefing(sim).changed || changed;
-    }
-    if (changed) {
-      deps.onPersist?.();
-    }
+    if (signForBeat(sim, beatId)) deps.onPersist?.();
   };
 
-  // Until 22 Dec 2026 this talk signed nothing (Collex-h1q3); whoever had it before gets the signature now.
-  if (seenBeatIds.has('hub2_gate_all_zones_clear')) completeSector2PreExitBriefing(sim);
+  repairSignatures(sim, seenBeatIds);
 
   const openCalibrationBench = (): boolean => {
     if (!isHubActive()) return false;

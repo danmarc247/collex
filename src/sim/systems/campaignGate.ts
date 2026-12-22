@@ -41,6 +41,17 @@ export function isOutpostOpen(sim: Sim, depth: number): boolean {
   return depth === 4 && lateProgress(sim, 'sector4').canAccessOutpost5 === true;
 }
 
+/** True when `travel_hub` may lead there: an open outpost, or one the player is at or past right now. */
+export function mayTravelToHub(sim: Sim, hubId: string): boolean {
+  if (hubId === 'projection_sanctuary') return true;
+  const depth = resolveHubDepth(hubId, 0);
+  if (depth === 0) return false;
+  const r = must(sim.world.get(Run));
+  if (isOutpostOpen(sim, depth) || (r.scene === 'hub' && r.depth >= depth)) return true;
+  if (depth === 1) return r.scene === 'foundry' || Boolean(ensureSector2State(sim).activeZoneId);
+  return depth === 2 && Boolean(ensureSector3State(sim).activeZoneId);
+}
+
 /** Starts a Zone of Sectors III to V, only from the outpost of its own Sector. */
 export function deployZoneFromGate(sim: Sim, zoneId: string): boolean {
   const r = must(sim.world.get(Run));

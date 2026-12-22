@@ -64,7 +64,7 @@ import {
   VendorStock,
 } from '../traits';
 import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
-import { isFoundryGround } from '../zones/foundryGround';
+import { foundryZoneFor, isFoundryGround } from '../zones/foundryGround';
 import { beginCampaignFloor } from './campaignXp';
 import { syncChassisProfileStats } from './chassisProfiles';
 import { spawnEnemy } from './combat';
@@ -960,18 +960,9 @@ export function enterLevel(
         ? s3.pendingZoneLevel
         : (late?.level ?? sceneLevel(scene, depth) + (profile?.lootTierBonus ?? 0));
   const level = getCampaignZoneEffectiveLevel(sim, rawLevel);
-  const FOUNDRY_ZONES: readonly Sector2ZoneIdContract[] = [
-    'sodium_lightbox',
-    'ferrofluid_forge',
-    'amber_dew',
-  ];
   let resolvedFoundryZone: Sector2ZoneIdContract | null = null;
   if (isFoundryGround(scene, built.tilesetId)) {
-    const rawZone = s2.pendingZoneId ?? built.zoneId ?? built.tilesetId;
-    resolvedFoundryZone =
-      rawZone === 'sodium_lightbox' || rawZone === 'ferrofluid_forge' || rawZone === 'amber_dew'
-        ? rawZone
-        : (FOUNDRY_ZONES[Math.abs(built.seed) % FOUNDRY_ZONES.length] ?? 'sodium_lightbox');
+    resolvedFoundryZone = foundryZoneFor(s2.pendingZoneId ?? built.zoneId ?? built.tilesetId, built.seed);
     built.zoneId = built.zoneId ?? resolvedFoundryZone;
     built.tilesetId = built.tilesetId ?? resolvedFoundryZone;
     if (sim.act2Hazards) {

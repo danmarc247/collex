@@ -1,4 +1,5 @@
 import type { SceneId } from '../actions';
+import type { Sector2ZoneIdContract } from '../content/contracts';
 import { lateZone } from '../systems/lateSectorProgress';
 import { isGalleryZoneId } from './galleryArena';
 
@@ -8,4 +9,15 @@ import { isGalleryZoneId } from './galleryArena';
  */
 export function isFoundryGround(scene: SceneId, tilesetId: string | null | undefined): boolean {
   return scene === 'foundry' && !isGalleryZoneId(tilesetId) && !lateZone(tilesetId ?? '');
+}
+
+const FOUNDRY_ZONES: readonly Sector2ZoneIdContract[] = ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'];
+
+/** The Zone of Sector II with this id; for a floor without one, a Zone picked by its seed. */
+export function foundryZoneFor(id: string | null | undefined, seed: number): Sector2ZoneIdContract {
+  return (
+    FOUNDRY_ZONES.find((zone) => zone === id) ??
+    FOUNDRY_ZONES[Math.abs(seed) % FOUNDRY_ZONES.length] ??
+    'sodium_lightbox'
+  );
 }
