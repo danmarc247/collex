@@ -10,7 +10,7 @@
 
 - [ ] 2.1 Register the landmarks in `murals.ts` and `landmarkAnchor.ts`
 - [ ] 2.2 Pass the tileset id to `setScene` in `game.ts`
-- [ ] 2.3 Emit the three Sector I boss sound ids from the simulation
+- [x] 2.3 Emit the three Sector I boss sound ids from the simulation
 
 ## 3. Review
 
