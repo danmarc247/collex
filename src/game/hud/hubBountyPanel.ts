@@ -1160,7 +1160,7 @@ export function createHubBountyPanel(
       const { rarityStatus, activeRareAffixes, capstoneBoss } = resolvedDossier;
       setText(
         rarityCeilingEl,
-        `UNLOCK CEILING: TIER ${rarityStatus.unlockCeiling} (${rarityStatus.ceilingName.toUpperCase()}) · ELITE CEILING: TIER ${rarityStatus.eliteCeiling}`,
+        `UNLOCK CEILING: TIER ${rarityStatus.unlockCeiling} (${rarityStatus.ceilingName.toUpperCase()})`,
       );
       setText(
         rarityMilestoneEl,
