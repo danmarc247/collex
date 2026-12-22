@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T21:31:29.569Z",
+  "recorded_at": "2026-12-22T21:34:05.285Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 467,
+    "malformed_evidence": 463,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 5,
     "unmatched_scenario": 0
@@ -352,7 +352,6 @@
     "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Vitest bench enforces HUD sync and D3 memoization budgets]: missing run, revision or dated approval",
     "photosensitive-safety|malformed_evidence|photosensitive-safety [First start]: missing run, revision or dated approval",
     "photosensitive-safety|malformed_evidence|photosensitive-safety [Second start]: missing run, revision or dated approval",
-    "photosensitive-safety|malformed_evidence|photosensitive-safety [Test mode]: missing run, revision or dated approval",
     "pixel-glitch-warp-transitions|malformed_evidence|pixel-glitch-warp-transitions [Rest-state bypasses shader]: missing run, revision or dated approval",
     "pixel-glitch-warp-transitions|malformed_evidence|pixel-glitch-warp-transitions [Warp transition activates pixel-glitch effect]: missing run, revision or dated approval",
     "player-ailments-and-dynamic-glow|malformed_evidence|player-ailments-and-dynamic-glow [Dodge roll extinguishes active Burn]: missing run, revision or dated approval",
@@ -423,9 +422,6 @@
     "slick-animated-hud-and-ux-overhaul|malformed_evidence|slick-animated-hud-and-ux-overhaul [Test mode and reduced motion snap counters and overlays immediately]: missing run, revision or dated approval",
     "smooth-frames|malformed_evidence|smooth-frames [Table values]: missing run, revision or dated approval",
     "tileset-grading|malformed_evidence|tileset-grading [Dark sector band]: missing run, revision or dated approval",
-    "ui-map-and-waypoint-system|malformed_evidence|ui-map-and-waypoint-system [CSS custom property skinning overrides minimap palette]: missing run, revision or dated approval",
-    "ui-map-and-waypoint-system|malformed_evidence|ui-map-and-waypoint-system [Clicking a revealed walkable cell places or clears a custom waypoint pin]: missing run, revision or dated approval",
-    "ui-map-and-waypoint-system|malformed_evidence|ui-map-and-waypoint-system [Registered marker provider renders on both maps and unregisters cleanly]: missing run, revision or dated approval",
     "ui-unified-character-inventory-sheet|malformed_evidence|ui-unified-character-inventory-sheet [Unified sheet fits 1280x720 and 4K viewports within frame budget under forceWebGL]: missing run, revision or dated approval",
     "void-chasm-sky|malformed_evidence|void-chasm-sky [Both renderers]: missing run, revision or dated approval",
     "void-chasm-sky|malformed_evidence|void-chasm-sky [Conservative texels]: missing run, revision or dated approval",

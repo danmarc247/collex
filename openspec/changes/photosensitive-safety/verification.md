@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Setting on | `tests/unit/game/screenFeedback.test.ts`, `tests/unit/game/loop.test.ts` | Collex-lmux | PASS 2026-12-22 at 1952c81a — The screen handler kept explosion flash at 0.15 with zero freeze and shake. |
 | Reduce flashing on | `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
-| Test mode | Planned check in `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Pending |
+| Test mode | `tests/browser/reducedMotion.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 1ba5266d — With test=1 and no HUD reduction class, a critical hit restored all three scale axes immediately and scheduled zero tweens. |
 | Every flicker kind | `tests/unit/engine/flicker.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at ed87d726 — steady never completes four flashes in a rolling second · buzz never completes four flashes in a rolling second · dying never completes four flashes in a rolling second · strobe never completes four flashes in a rolling second · pulse never completes four flashes in a rolling second |
 | Still deterministic | `tests/unit/engine/flicker.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 7a54b7d4 — ballast cues coincide with deterministic dark-to-lit transitions |
 | Hit every step | `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Hit every step: 120 hits in 2 seconds start at most 6 flashes, 3 in any second |
