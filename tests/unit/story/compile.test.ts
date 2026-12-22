@@ -107,6 +107,16 @@ describe('story walks', () => {
     expect([...lowTrust.endings].sort()).toEqual(['', 'quiet']);
   });
 
+  test('fourteen trust and the pen offer all three refusals at the pivot', () => {
+    const all = walk('chapter_16', {
+      friction: 40,
+      compliance: 30,
+      trust_merchant: 7,
+      trust_gaffer: 7,
+      has_pen: true,
+    });
+    expect([...all.endings].sort()).toEqual(['', 'audit', 'courtesy', 'quiet']);
+  });
   test('chapter 17 is reached from the finale and marks itself seen', () => {
     const story = fresh({ friction: 0 });
     story.ChoosePathString('chapter_16');
@@ -116,6 +126,7 @@ describe('story walks', () => {
       if (story.currentChoices.length === 0) break;
       story.ChooseChoiceIndex(0);
     }
+    expect(story.state.VisitCountAtPathString('chapter_16_sovereign_down')).toBe(0);
     expect(story.EvaluateFunction('chapter_seen', [17])).toBe(false);
     expect(story.variablesState.$('ending')).toBe('');
     story.ChoosePathString('chapter_16_sovereign_down');

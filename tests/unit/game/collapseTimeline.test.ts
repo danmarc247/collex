@@ -17,9 +17,10 @@ function stubAudio() {
   const stop = vi.fn();
   const close = vi.fn(() => Promise.resolve());
   const masterValues: number[] = [];
+  const targets: number[] = [];
   const param = () => ({
     value: 0,
-    setTargetAtTime: vi.fn(),
+    setTargetAtTime: vi.fn((v: number) => targets.push(v)),
     cancelScheduledValues: vi.fn(),
     setValueAtTime: vi.fn((v: number) => masterValues.push(v)),
   });
@@ -40,7 +41,7 @@ function stubAudio() {
     close = close;
   }
   vi.stubGlobal('window', { AudioContext: Ctx });
-  return { stop, close, masterValues };
+  return { stop, close, masterValues, targets };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -114,4 +115,51 @@ describe('collapse timeline', () => {
     c.update(1, camera(), post(), focus);
     expect(c.phase).toBe('running');
   });
+});
+
+test('3600 headless frames read neither clock and land on the exact collapse boundaries', () => {
+  const c = createCollapseController(),
+    cam = camera(),
+    controls = post();
+  const advance = (n: number) => {
+    for (let i = 0; i < n; i++) c.update(1 / 60, cam, controls, focus);
+  };
+  const wall = vi.spyOn(Date, 'now'),
+    high = vi.spyOn(performance, 'now');
+  try {
+    c.start();
+    advance(720);
+    const pull = [c.phase, cam.fov];
+    advance(2160);
+    const end = [cam.fov, controls.collapse];
+    advance(33);
+    const snap = [c.phase, controls.fade];
+    advance(659);
+    const before = c.phase;
+    advance(1);
+    const after = c.phase;
+    advance(27);
+    const calls = [wall.mock.calls.length, high.mock.calls.length];
+    expect(calls).toEqual([0, 0]);
+    expect(pull[0]).toBe('running');
+    expect(pull[1]).toBeGreaterThanOrEqual(62);
+    expect(end).toEqual([168, 1]);
+    expect(snap).toEqual(['hold', 1]);
+    expect([before, after]).toEqual(['hold', 'prompt']);
+  } finally {
+    wall.mockRestore();
+    high.mockRestore();
+    c.dispose();
+  }
+});
+test('halfway through the collapse the master gain and sine sweep have independent targets', () => {
+  const { targets } = stubAudio();
+  const c = createCollapseController(),
+    cam = camera(),
+    controls = post();
+  c.start();
+  for (let i = 0; i < 1440; i++) c.update(1 / 60, cam, controls, focus);
+  expect(targets.at(-2)).toBeCloseTo(0.24, 8);
+  expect(Math.abs((targets.at(-1) ?? 0) - 536)).toBeLessThan(1);
+  c.dispose();
 });

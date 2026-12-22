@@ -129,6 +129,13 @@ describe('Stations, range and refusals', () => {
     expect(inv(sim).currencies.tape).toBeGreaterThan(tapeBefore);
   });
 
+  test('scrapping four metres from the Prop Table is denied and leaves the item intact', () => {
+    const sim = makeSim();
+    placeAt(sim, 'proptable', 4);
+    const item = bagItem(sim, { tier: 1, level: 1, kind: 'weapon', weaponClass: 'halberd' });
+    expect(send(sim, { type: 'scrap', itemId: item.id }).map((e) => e.action)).toEqual(['denied']);
+    expect(inv(sim).items).toContainEqual(item);
+  });
   test('Out of range: 4.0 m from every station gives an empty near-station and a buy is denied', () => {
     const sim = makeSim();
     const xs = sim.level.stations.map((s) => s.x);
@@ -528,6 +535,23 @@ describe('Vending Machine pull', () => {
     expect(Math.abs(bricks - 500)).toBeLessThanOrEqual(5 * sigma);
   });
 
+  test('the first two vending ceilings permit only Common then only Uncommon gear', () => {
+    for (const [level, tier] of [
+      [1, 1],
+      [3, 2],
+    ] as const) {
+      const ctx = pullCtx(makeSim(), 0, level);
+      const tiers = new Set<number>();
+      for (let i = 0; i < 10000; i++) {
+        ctx.inv.items.length = 0;
+        ctx.inv.currencies.scrip = 1e9;
+        applyEconomyCommand({ type: 'gamble' }, ctx);
+        const item = must(ctx.inv.items[0]);
+        if (item.kind !== 'prop') tiers.add(item.tier);
+      }
+      expect([...tiers]).toEqual([tier]);
+    }
+  });
   test('Never tier 1 once Uncommon is unlocked: 10000 pulls never give a gear item of tier 1', () => {
     const sim = makeSim();
     const ctx = pullCtx(sim, 0, 3);

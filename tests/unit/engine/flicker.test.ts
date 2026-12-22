@@ -30,3 +30,17 @@ describe('flicker', () => {
     for (const t of struck) expect(flickerLevel('dying', 2, t - 1)).toBeLessThanOrEqual(0.6);
   });
 });
+
+test('ballast cues coincide with deterministic dark-to-lit transitions', () => {
+  for (const kind of kinds)
+    for (let index = 0; index < 200; index++) {
+      let previous = flickerLevel(kind, index, -1);
+      for (let tick = 0; tick < 3600; tick++) {
+        const now = flickerLevel(kind, index, tick);
+        const strike = previous <= 0.6 && now > 0.6 && kind !== 'pulse';
+        if (now !== flickerLevel(kind, index, tick) || flickerStruck(kind, index, tick) !== strike)
+          throw new Error(`${kind} light ${index} at tick ${tick}`);
+        previous = now;
+      }
+    }
+});

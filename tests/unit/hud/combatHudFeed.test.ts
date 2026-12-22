@@ -126,3 +126,21 @@ describe('live combat state reaches the HUD', () => {
     expect(build().sectorClearance).toMatchObject({ bossState: 'boss_active', bossSummonTelegraph: 0 });
   });
 });
+
+test('character feed carries level, XP, weapon and chassis from the live simulation', async () => {
+  const { getActiveChassisProfile } = await import('../../../src/sim/systems/chassisProfiles');
+  const { Inventory } = await import('../../../src/sim/traits');
+  const sim = hubSim(),
+    build = feed(sim);
+  const run = sim.world.get(Run),
+    weapon = sim.world.get(Inventory)?.equipped.weapon;
+  if (!run || !weapon) throw new Error('Missing starting kit');
+  expect(build().character).toMatchObject({
+    level: run.level,
+    xp: run.xp,
+    xpNext: run.xpNext,
+    weaponClass: weapon.weaponClass,
+    hasWeapon: true,
+    chassisProfileId: getActiveChassisProfile(sim),
+  });
+});

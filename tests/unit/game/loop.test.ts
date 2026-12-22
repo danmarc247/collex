@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createFlow } from '../../../src/game/flow';
 import { createLoop } from '../../../src/game/game/loop';
+import { createScreenFeedback } from '../../../src/game/game/screenFeedback';
 import { GAME } from '../../../src/game/game/tuning.data';
 import { STEP } from '../../../src/sim/sim';
 
@@ -70,6 +71,22 @@ describe('the real-time loop', () => {
     expect(run).toHaveBeenCalledTimes(GAME.maxStepsPerFrame);
     expect(present).toHaveBeenLastCalledWith(expect.closeTo(0), 0.1);
     expect(played).toHaveBeenLastCalledWith(5);
+  });
+
+  test('a player hit skips two frames without banking missed steps', () => {
+    const feedback = createScreenFeedback({ rig: { addShake: vi.fn() }, reducedMotion: () => false });
+    const { run, present, frame, onFatal } = setup({ feedback });
+    feedback.handle([
+      { type: 'hit', target: 1, x: 0, z: 0, amount: 5, player: true, crit: false, killed: false },
+    ]);
+    frame(16.7);
+    frame(16.7);
+    expect(run).not.toHaveBeenCalled();
+    frame(16.7);
+    expect(onFatal).not.toHaveBeenCalled();
+    expect(present).toHaveBeenCalledTimes(3);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(present.mock.lastCall?.[0]).toBeCloseTo((0.0167 - STEP) / STEP);
   });
 
   test('a heavy hit holds the simulation while the picture goes on', () => {

@@ -9,6 +9,13 @@ describe('decay of the interface', () => {
     expect(interfaceDecay(1, 1)).toBe(1);
   });
 
+  test('Friction in quarter steps is monotone at fixed story progress', () => {
+    for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
+      const values = [0, 25, 50, 75, 100].map((f) => interfaceDecay(f / 100, progress));
+      expect(values).toEqual([...values].sort((a, b) => a - b));
+      expect(Math.max(...values)).toBeLessThanOrEqual(1);
+    }
+  });
   test('Friction alone reaches 60 percent, the story adds its share', () => {
     expect(interfaceDecay(1, 0)).toBeCloseTo(0.6);
     expect(interfaceDecay(0.5, 0.2)).toBeCloseTo(0.5);

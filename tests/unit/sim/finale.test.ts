@@ -381,3 +381,13 @@ test('Same hash twice', () => {
   };
   expect(play()).toEqual(play());
 });
+
+test('attacks throughout the first 60 core steps leave the countdown running', () => {
+  const s = atCore();
+  expect(run(s, 60, { bossHealth: 0, attack: true })).toEqual([]);
+  expect(s.phase).toBe('sovereign');
+  run(s, 239, { bossHealth: 0 });
+  expect(s.phase).toBe('sovereign');
+  run(s, 1, { bossHealth: 0 });
+  expect(s.phase).toBe('silence');
+});

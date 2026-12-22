@@ -467,6 +467,17 @@ describe('Requirement: Input hygiene', () => {
     expect(i.held('right')).toBe(false);
   });
 
+  test('blur releases both mouse buttons, Shift and movement together', () => {
+    const i = make();
+    window.dispatchEvent(key('KeyD'));
+    window.dispatchEvent(key('ShiftLeft'));
+    for (const button of [0, 2])
+      target.dispatchEvent(evt('pointerdown', { button, clientX: 100, clientY: 50 }));
+    const held = () => [i.held('right'), i.shiftHeld, i.leftHeld, i.rightHeld];
+    expect(held()).toEqual([true, true, true, true]);
+    window.dispatchEvent(evt('blur'));
+    expect(held()).toEqual([false, false, false, false]);
+  });
   test('No scroll on Space: with the canvas focused, Space has its default page action prevented', () => {
     make();
     vi.stubGlobal('document', { activeElement: target, body });

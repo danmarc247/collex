@@ -50,3 +50,56 @@ describe('screen feedback', () => {
     expect(feedback.flash.level).toBeGreaterThan(0);
   });
 });
+
+describe('rulebook feedback timing', () => {
+  test('ten ordinary hits in sixty steps never stop play', () => {
+    const { feedback } = setup();
+    for (let i = 0; i < 60; i++) {
+      if (i % 6 === 0) feedback.handle([hit({})]);
+      expect(feedback.holds(1 / 60)).toBe(false);
+    }
+  });
+  test('hurt holds exactly 25 ms and reduced motion suppresses it', () => {
+    for (const calm of [false, true]) {
+      const { feedback } = setup(calm);
+      feedback.handle([hit({ player: true })]);
+      expect(feedback.holds(0.024)).toBe(!calm);
+      expect(feedback.holds(0.00101)).toBe(!calm);
+      expect(feedback.holds(0.001)).toBe(false);
+    }
+  });
+  test('explosions add 0.45 shake only when motion is enabled', () => {
+    for (const calm of [false, true]) {
+      const { feedback, addShake } = setup(calm);
+      feedback.handle([{ type: 'explosion', x: 0, z: 0 } as SimEvent]);
+      expect(addShake.mock.calls).toEqual(calm ? [] : [[0.45]]);
+    }
+  });
+  test('step, splat and bark contribute no visual impulse', () => {
+    const { feedback, addShake } = setup();
+    feedback.handle(['step', 'splat', 'bark'].map((type) => ({ type }) as SimEvent));
+    expect(addShake).not.toHaveBeenCalled();
+    expect(feedback.holds(1 / 60)).toBe(false);
+    expect(feedback.flash.starts).toBe(0);
+    expect(feedback.flash.pulse).toBe(0);
+  });
+  test('a hurt freezes two 60 Hz frames and releases the third', () => {
+    const { feedback } = setup();
+    feedback.handle([hit({ player: true })]);
+    expect([feedback.holds(1 / 60), feedback.holds(1 / 60), feedback.holds(1 / 60)]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+  test('longest hit-stop wins regardless of event order', () => {
+    const events = [hit({ crit: true }), hit({ player: true })];
+    for (const order of [events, [...events].reverse()]) {
+      const { feedback } = setup();
+      feedback.handle(order);
+      expect(feedback.holds(0.024)).toBe(true);
+      expect(feedback.holds(0.002)).toBe(true);
+      expect(feedback.holds(0.001)).toBe(false);
+    }
+  });
+});

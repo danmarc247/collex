@@ -214,3 +214,61 @@ describe('Recovery from an unreadable save', () => {
     expect(idb.get(`${key(0)}.unreadable`)).toEqual(broken);
   });
 });
+
+test.each([31, 99])('legacy level %s migrates to the new cap', (level) => {
+  expect(parseSave(saveAt(level))?.run).toMatchObject({ level: 30, xp: 0 });
+});
+
+describe('invalid saves restore the last valid character', () => {
+  test.each([
+    [0, 0],
+    [100, 0],
+    [3.5, 0],
+    [7, 1e6],
+  ])('level %s, XP %s', async (level, xp) => {
+    await storeSaveForSlot(0, saveAt(5));
+    const broken = structuredClone(saveAt(level));
+    broken.run.xp = xp;
+    expect(parseSave(broken)).toBeNull();
+    idb.set(key(0), broken);
+    expect(await loadedLevel()).toBe(5);
+  });
+  test('XP at the exact next-level boundary is invalid', async () => {
+    const { xpForLevel } = await import('../../../src/sim/systems/rating');
+    await storeSaveForSlot(0, saveAt(5));
+    const broken = structuredClone(saveAt(7));
+    broken.run.xp = xpForLevel(7);
+    expect(parseSave(broken)).toBeNull();
+    idb.set(key(0), broken);
+    expect(await loadedLevel()).toBe(5);
+  });
+  test('duplicate bag ids trigger backup recovery', async () => {
+    await storeSaveForSlot(0, saveAt(4));
+    const bad = structuredClone(saveAt(7));
+    const weapon = bad.inventory.equipped.weapon;
+    if (!weapon) throw new Error('Missing issue weapon');
+    const item = { ...weapon, id: bad.inventory.nextId++ };
+    bad.inventory.items.push(item);
+    expect(parseSave(bad)).not.toBeNull();
+    bad.inventory.items.push({ ...item });
+    expect(parseSave(bad)).toBeNull();
+    idb.set(key(0), bad);
+    expect(await loadedLevel()).toBe(4);
+  });
+  test('level seven and 55 XP restore combat health and the next threshold', async () => {
+    const { xpForLevel } = await import('../../../src/sim/systems/rating');
+    const { Run, Health, IsPlayer } = await import('../../../src/sim/traits');
+    const save = structuredClone(saveAt(7));
+    save.run.xp = 55;
+    await storeSaveForSlot(0, save);
+    const loaded = parseSave(await loadRawSave());
+    if (!loaded) throw new Error('Save rejected');
+    const sim = createSim({ scene: 'hub', seed: loaded.seed, save: loaded });
+    try {
+      expect(sim.world.get(Run)).toMatchObject({ level: 7, xp: 55, xpNext: xpForLevel(7) });
+      expect(sim.world.queryFirst(IsPlayer, Health)?.get(Health)?.max).toBe(172);
+    } finally {
+      destroySim(sim);
+    }
+  });
+});

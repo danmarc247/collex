@@ -161,6 +161,32 @@ describe('Levels are validated data', () => {
 });
 
 describe('Deterministic sector generation', () => {
+  test.each(SECTORS)(
+    'fifty %s seeds vary the layout, protect the start and guard the exit',
+    (theme) => {
+      const layouts = new Set<string>();
+      for (let seed = 1; seed <= 50; seed++) {
+        const level = generateSector(theme, seed, 1);
+        layouts.add(JSON.stringify(level.tiles));
+        const start = level.rooms.find((r) => r.kind === 'start'),
+          exit = level.rooms.find((r) => r.kind === 'exit');
+        if (!start || !exit) throw new Error('Missing start or exit');
+        const guarded = level.rooms.some(
+          (r) =>
+            (r.kind === 'elite' || r.kind === 'boss') &&
+            level.links.some((pair) => pair.includes(r.id) && pair.includes(exit.id)),
+        );
+        expect(guarded).toBe(true);
+        expect(
+          level.spawns.every(
+            (s) => s.room !== start.id && Math.hypot(s.x - level.start.x, s.z - level.start.z) >= 8,
+          ),
+        ).toBe(true);
+      }
+      expect(layouts.size).toBeGreaterThan(1);
+    },
+    30000,
+  );
   test('Same seed, same level', () => {
     fc.assert(
       fc.property(
