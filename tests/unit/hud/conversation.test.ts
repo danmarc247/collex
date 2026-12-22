@@ -425,18 +425,26 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     ['the close button', ({ root }) => root.querySelector('[data-testid=story-close]')?.click()],
     ['a click beside it to walk away', ({ doc, body }) => dispatchClick(doc, body)],
   ] satisfies [string, (dom: ReturnType<typeof installDom> & { root: StubElement }) => void][])(
-    'a talk closed by %s before its last answer comes back when the player asks for it again',
+    'a talk closed by %s before its last answer is reported once and comes back when asked for',
     (_name, close) => {
       const dom = installDom();
-      const part = createConversation(createUi(makeIntents()), makeIntents());
+      const postponeStory = vi.fn();
+      const intents = makeIntents({ postponeStory });
+      const part = createConversation(createUi(intents), intents);
       const root = part.el as unknown as StubElement;
       const talk = { lines: [{ speaker: 'gate', line: 'Sign?' }], choices: [{ index: 0, text: 'Yes.' }] };
       part.update(makeState({ conversation: talk }));
       close({ ...dom, root });
       part.update(makeState({ conversation: talk }));
       expect(root.hidden).toBe(true);
+      expect(postponeStory).toHaveBeenCalledTimes(1);
       part.update(makeState({ conversation: { ...talk, asked: 1 } }));
       expect(root.hidden).toBe(false);
+
+      // Closing a talk that asks nothing more ends it.
+      part.update(makeState({ conversation: { ...talk, choices: [] } }));
+      close({ ...dom, root });
+      expect(postponeStory).toHaveBeenCalledTimes(1);
       part.dispose?.();
     },
   );
