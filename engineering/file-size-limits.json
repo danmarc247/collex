@@ -15,7 +15,7 @@
   "src/game/contracts/index.ts": 576,
   "src/game/contracts/rosterStorage.ts": 713,
   "src/game/hud/character/characterScreen.css": 652,
-  "src/game/hud/debug/assetGalleryTab.ts": 1046,
+  "src/game/hud/debug/assetGalleryTab.ts": 943,
   "src/game/hud/floats.ts": 600,
   "src/game/hud/hubInteractionRouter.ts": 686,
   "src/game/hud/hud.css": 2625,
