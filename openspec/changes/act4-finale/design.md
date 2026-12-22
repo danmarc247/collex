@@ -2,7 +2,7 @@
 
 Owner, 21 Dec 2026: "Sector 5 has the FINAL extra map". The stage is the zone `wet_room_finale`, which `sector5Adapter.ts` already lists at level 30. No scene id `plenum` is added. "Condenser Plenum" and "Sub-Level 00" are the story's names for this map.
 
-The level 30 gate comes from `docs/engineering/campaign-zone-level-table.md`. Chapter 15 and knowledge 90 were already conditions of chapter 16 and stay.
+The level 30 gate comes from `docs/engineering/campaign-zone-level-table.md`. Chapter 15 and knowledge 90 were already conditions of chapter 16; the gate asks for both. The story does not ask for the knowledge again: part of it comes from friction and can sink on the way from the gate to the chair.
 
 ## Final boss (follows from the place)
 
