@@ -19,7 +19,6 @@
   "src/game/contracts/rosterStorage.ts": 713,
   "src/game/game.ts": 1781,
   "src/game/hud/character/character.css": 977,
-  "src/game/hud/character/characterMath.ts": 1772,
   "src/game/hud/character/characterScreen.css": 652,
   "src/game/hud/character/rigViewport.ts": 1330,
   "src/game/hud/debug/assetGalleryTab.ts": 1089,
