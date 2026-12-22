@@ -185,6 +185,7 @@ export function buildCalibrationBenchViewModel(
     unitLevel: normalizeCharacterLevel(run?.level ?? 1),
     scrip: Math.max(0, Math.floor(inv?.currencies.scrip ?? 0)),
     statusMessage,
+    hubDepth: run?.depth ?? 0,
   };
 }
 

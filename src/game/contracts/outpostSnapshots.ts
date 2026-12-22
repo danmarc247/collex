@@ -56,6 +56,8 @@ export interface OutpostStashViewModel {
   readonly bulkScrap?: BulkScrapResult | null;
   readonly scrip?: number;
   readonly statusMessage?: string | null;
+  /** Which outpost the player is in, 0 for the first. */
+  readonly hubDepth?: number;
 }
 
 export interface SimWithOutpost {
@@ -145,6 +147,7 @@ export function buildStashPanelViewModel(
     bulkScrap,
     scrip: Math.max(0, Math.floor(safeInv.currencies.scrip)),
     statusMessage: simOut.stashStatusMessage ?? null,
+    hubDepth: run?.depth ?? 0,
   };
 }
 

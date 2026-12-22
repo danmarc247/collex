@@ -7,6 +7,7 @@ import {
   type Sector1DeploymentOption,
   type Sector1ThreatDossier,
 } from '../../../sim/systems/hubBounties';
+import { outpostAt } from '../../outpostNames';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, trapTab } from '../dom';
 import { createBountiesSection } from './bounties';
 import {
@@ -25,20 +26,21 @@ import type { HubBountyPanel, HubBountyPanelCallbacks } from './types';
 
 /** Line under the title: which outpost, which shift and which seed. */
 function shiftMetaText(
-  isOutpost2: boolean,
+  hubDepth: number,
   state: HubBountiesState | null | undefined,
   resolvedDossier: Sector1ThreatDossier | null,
   outpost2: Outpost2ServiceHudStateContract | null | undefined,
 ): string {
-  if (isOutpost2) {
+  const { label, title } = outpostAt(hubDepth);
+  if (hubDepth === 1) {
     return outpost2
-      ? `OUTPOST II // RESTOCK T${outpost2.restockTier} // STANDING T${outpost2.standingTier}`
-      : 'OUTPOST II // SODIUM SANCTUARY';
+      ? `${label} // RESTOCK T${outpost2.restockTier} // STANDING T${outpost2.standingTier}`
+      : title;
   }
   const shift = state ?? resolvedDossier;
   return shift
-    ? `OUTPOST-04 // SHIFT #${shift.runCount} // SEED ${shift.seed}`
-    : 'OUTPOST-04 // DISPATCH OFFLINE';
+    ? `${label} // SHIFT #${shift.runCount} // SEED ${shift.seed}`
+    : `${label} // DISPATCH OFFLINE`;
 }
 
 /**
@@ -59,7 +61,7 @@ export function createHubBountyPanel(
   const shiftMetaEl = h('div', {
     class: 'hub-bounty-shift-meta',
     'data-testid': 'hub-bounty-shift-meta',
-    text: 'OUTPOST-04 // SHIFT #0',
+    text: `${outpostAt(0).label} // SHIFT #0`,
   });
   const closeBtn = h('button', {
     type: 'button',
@@ -211,7 +213,7 @@ export function createHubBountyPanel(
     if (showS2) sector2.update(outpost2);
 
     const resolvedDossier = dossier !== undefined ? dossier : state ? buildSector1ThreatDossier(state) : null;
-    setText(shiftMetaEl, shiftMetaText(isOutpost2, state, resolvedDossier, outpost2));
+    setText(shiftMetaEl, shiftMetaText(hubDepth, state, resolvedDossier, outpost2));
     bounties.update(state);
     dossier1.update(resolvedDossier);
 

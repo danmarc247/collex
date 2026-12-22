@@ -108,7 +108,7 @@ export function isLegacyOutpost04StationReplaced(kind: HubStationKind): boolean 
 export const PROJECTION_SANCTUARY: HubDef = {
   id: 'projection_sanctuary',
   sector: 1,
-  label: 'OUTPOST I // PROJECTION SANCTUARY',
+  label: 'OUTPOST-04 // PROJECTION SANCTUARY',
   map: [
     '################################################', // 0
     '###################..........###################', // 1
