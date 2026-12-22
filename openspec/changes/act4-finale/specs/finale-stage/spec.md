@@ -246,15 +246,15 @@ The first defeat of the Pale Sovereign by a character SHALL give the full first-
 - **THEN** the drops follow normal boss loot and no first-defeat reward is given
 
 ### Requirement: Save state after the ending
-No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items, progress and story state unchanged, and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). After the Collapse the title screen SHALL offer CONTINUE for that character as well as START NEW TAKE.
+No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items, progress and story state unchanged, and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). After the Collapse the title screen SHALL show the existing character roster. Selecting the saved character SHALL resume that character. An empty slot SHALL offer + NEW CHARACTER.
 
 #### Scenario: Refusal keeps the character
-- **WHEN** ending `quiet` is reached, the Collapse has run and the player chooses CONTINUE
+- **WHEN** ending `quiet` is reached, the Collapse has run and the player selects the saved character in the roster
 - **THEN** the character stands in Outpost V with the level, items and progress it had, and free roam is unlocked
 
 #### Scenario: Reload mid-collapse
 - **WHEN** the page is reloaded 30 s into the Collapse
-- **THEN** the title offers CONTINUE, the save loads in Outpost V, the Collapse does not start again, and `endings` lists the ending
+- **THEN** the title shows the saved character in the roster, the save loads in Outpost V, the Collapse does not start again, and `endings` lists the ending
 
 #### Scenario: Second ending
 - **WHEN** a later run ends with `audit` after an earlier `quiet`

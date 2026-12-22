@@ -1,18 +1,16 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T21:07:57.222Z",
+  "recorded_at": "2026-12-22T21:11:12.243Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 493,
+    "malformed_evidence": 491,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 5,
     "unmatched_scenario": 0
   },
   "entries": [
-    "act4-finale|malformed_evidence|act4-finale [Refusal keeps the character]: missing run, revision or dated approval",
-    "act4-finale|malformed_evidence|act4-finale [Reload mid-collapse]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Repeat fight]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Return after a refusal]: missing run, revision or dated approval",
     "arpg-campaign-and-build-depth|malformed_evidence|arpg-campaign-and-build-depth [Activating a Transit Relay permanently unlocks cross-sector travel]: missing run, revision or dated approval",

@@ -57,8 +57,8 @@
 | Standing still in free roam | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Endings stay as they were | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Repeat fight | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
-| Refusal keeps the character | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
-| Reload mid-collapse | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| Refusal keeps the character | `tests/unit/game/newGame.test.ts` | Collex-7tlk | PASS 2026-12-22 at f193cb87 — After the final prompt the saved character kept gear, progress and free roam in Outpost V. Owner retained roster labels on 2026-12-22. |
+| Reload mid-collapse | `tests/e2e/refusal-reload.spec.ts` | Collex-7tlk | PASS 2026-12-22 at f193cb87 — Chromium resumed the saved character from the roster at 30 s in Outpost V with ending history and no restarted Collapse. |
 | Second ending | `tests/unit/game/endingPersistence.test.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Separate story sessions reached quiet, audit and quiet again. History retained only quiet then audit |
 | Test mode | `tests/unit/game/endingPersistence.test.ts`, `tests/e2e/collapse.spec.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Test mode started Collapse without calling persist on refusal. Chromium found no character or ending record after the prompt |
 | Refusal is not a boss kill | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — Refusal is not a boss kill |
