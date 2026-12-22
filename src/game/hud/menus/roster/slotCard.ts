@@ -9,6 +9,7 @@ import {
   saveRoster,
   selectActiveSlot,
 } from '../../../contracts/rosterStorage';
+import { removeSaveCopies } from '../../../storage';
 import { h } from '../../dom';
 import { applyStyles } from '../applyStyles';
 import type { RosterView } from './view';
@@ -59,6 +60,7 @@ function slotActions(view: RosterView, i: number): HTMLElement {
       'CONFIRM',
       () => {
         view.roster = saveRoster(deleteCharacterSlot(view.roster, i));
+        removeSaveCopies(i);
         view.pendingDeleteSlot = null;
         render();
       },
