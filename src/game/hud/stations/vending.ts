@@ -1,19 +1,20 @@
 /** Vending machine: one big PULL LEVER button with the price. */
 import { h } from '../dom';
+import { gambleOffer } from '../prices';
 import { STR } from '../strings';
-import { canAfford, priceTag, type StationCtx } from './common';
+import { offerButton, priceTags, refusalLine, type StationCtx } from './common';
 
 export function buildVending(c: StationCtx): HTMLElement[] {
-  const price = c.s.stock.gamblePrice;
-  const btn = c.ui.button(`${STR.actions.pull} // ${price}`, () => c.intents.command({ type: 'gamble' }), {
-    key: 'vending:pull',
-    testid: 'vending-pull',
-    cls: 'btn-big',
-    disabled: !canAfford(c.s, { price, currency: 'scrip' }),
-    label: `${STR.actions.pull}, ${price} ${STR.costs.scrip}`,
-  });
+  const o = gambleOffer(c.s);
+  const btn = offerButton(
+    c,
+    `${STR.actions.pull} // ${c.s.stock.gamblePrice}`,
+    o,
+    () => c.intents.command({ type: 'gamble' }),
+    { key: 'vending:pull', testid: 'vending-pull', cls: 'btn-big', label: STR.actions.pull },
+  );
   return [
     h('p', { class: 'muted', text: STR.vending.note }),
-    h('div', { class: 'vending' }, priceTag(price, 'scrip'), btn),
+    h('div', { class: 'vending' }, ...priceTags(o.cost), btn, refusalLine(o)),
   ];
 }

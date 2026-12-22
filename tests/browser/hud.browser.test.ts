@@ -309,7 +309,12 @@ describe('HUD', () => {
   });
 
   test('dubbing booth sends reroll with the affix index', () => {
-    setup({ flow: 'playing', openStation: 'dubbing', items: [makeItem(9)] });
+    setup({
+      flow: 'playing',
+      currencies: { scrip: 5000, tape: 0, redactions: 0 },
+      openStation: 'dubbing',
+      items: [makeItem(9)],
+    });
     q<HTMLButtonElement>('[data-key="dub:9"]').click();
     q<HTMLButtonElement>('[data-testid=reroll-0]').click();
     expect(calls.commands).toContainEqual({ type: 'reroll', itemId: 9, affixIndex: 0 });

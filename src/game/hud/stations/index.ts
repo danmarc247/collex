@@ -111,6 +111,7 @@ export function createStationPanel(
       stock(s.stock.supervisor),
       s.stock.gamblePrice,
       s.stock.stimPrice,
+      `${s.stims}.${s.character?.level ?? 1}`,
       s.items.map(itemSig).join(','),
       Object.values(s.equipped)
         .map((i) => (i ? itemSig(i) : '-'))

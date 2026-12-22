@@ -40,6 +40,17 @@ Each bench and vendor action SHALL show its price in every currency involved bef
 - **WHEN** calibration costs 12 Tape and the player has 9
 - **THEN** the button shows 12, is disabled and says that 3 are missing
 
+### Requirement: Reasons for closed offers
+A vendor without stock SHALL say why, and from which character level it sells. An action that a rarity limit refuses SHALL be disabled and SHALL name the level. The levels SHALL come from the simulation.
+
+#### Scenario: Vendor below its level
+- **WHEN** a character below the unlock level of Rare opens the gem vendor
+- **THEN** the panel says that Rare modules are sold from that level
+
+#### Scenario: Reforge above the rarity limit
+- **WHEN** the reforge would give a rarity that the character has not unlocked
+- **THEN** the button is disabled and the row names the rarity and the level
+
 ### Requirement: Affix ranges
 The item details SHALL show for each affix the lowest and highest possible value at the item's level and tier.
 

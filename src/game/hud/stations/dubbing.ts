@@ -2,8 +2,9 @@
 import type { Item } from '../../../sim/items';
 import { ITEM_SLOTS } from '../../../sim/items';
 import { h } from '../dom';
+import { rerollOffer } from '../prices';
 import { fmtNum, STAT_LABELS, STR } from '../strings';
-import { type StationCtx, section } from './common';
+import { offerButton, priceTags, refusalLine, type StationCtx, section } from './common';
 
 export function buildDubbing(c: StationCtx): HTMLElement[] {
   const { s, ui, intents, local } = c;
@@ -33,6 +34,7 @@ export function buildDubbing(c: StationCtx): HTMLElement[] {
   const chosen = withAffixes.find((i) => i.id === local.dubId);
   if (chosen) {
     const list = h('ul', { class: 'rows', 'data-testid': 'dubbing-affixes' });
+    const o = rerollOffer(s, chosen);
     chosen.affixes.forEach((a, i) => {
       const label = h(
         'div',
@@ -42,13 +44,18 @@ export function buildDubbing(c: StationCtx): HTMLElement[] {
           text: `${STAT_LABELS[a.stat]} ${a.value >= 0 ? '+' : '-'}${fmtNum(Math.abs(a.value))}`,
         }),
         a.paradox ? h('span', { class: 'row-extra', text: 'PARADOX' }) : null,
+        refusalLine(o),
       );
-      const btn = ui.button(
+      const btn = offerButton(
+        c,
         `${STR.dubbing.reroll} ${i + 1}`,
+        o,
         () => intents.command({ type: 'reroll', itemId: chosen.id, affixIndex: i }),
         { key: `dub:rr:${i}`, testid: `reroll-${i}` },
       );
-      list.append(h('li', { class: 'row' }, label, h('div', { class: 'row-actions' }, btn)));
+      list.append(
+        h('li', { class: 'row' }, label, h('div', { class: 'row-actions' }, ...priceTags(o.cost), btn)),
+      );
     });
     out.push(section(STR.dubbing.affixes, list));
   }

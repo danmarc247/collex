@@ -1,7 +1,8 @@
 /** Gaffer and Script Supervisor: stock list, Outpost II heat-shield calibration & Foundry telemetry. */
 import { h } from '../dom';
+import { offer } from '../prices';
 import { STR } from '../strings';
-import { canAfford, priceTag, type StationCtx, section, stockList } from './common';
+import { offerButton, priceTag, refusalLine, type StationCtx, section, stockList } from './common';
 
 const HEAT_SHIELD_TIERS: readonly {
   readonly tier: 1 | 2 | 3;
@@ -19,18 +20,18 @@ const HEAT_SHIELD_TIERS: readonly {
     tier: 2,
     label: 'MK-II FERRO-CERAMIC SHIELD',
     cost: 95,
-    note: '45% Thermal Res · 40% Vent Mitigation · 40 Charge (Restock T2)',
+    note: '45% Thermal Res · 40% Vent Mitigation · 40 Charge',
   },
   {
     tier: 3,
     label: 'MK-III CRUCIBLE CONTAINMENT',
     cost: 165,
-    note: '65% Thermal Res · 60% Vent Mitigation · 65 Charge (Restock T3)',
+    note: '65% Thermal Res · 60% Vent Mitigation · 65 Charge',
   },
 ];
 
 export function buildGaffer(c: StationCtx): HTMLElement[] {
-  const { s, ui, intents } = c;
+  const { s, intents } = c;
   const sections: HTMLElement[] = [];
 
   if (s.depth === 1 || s.outpost2) {
@@ -48,26 +49,27 @@ export function buildGaffer(c: StationCtx): HTMLElement[] {
           class: 'row-name',
           text:
             activeTier > 0
-              ? `ACTIVE SHIELD: MK-${activeTier} (${activeCharge}/${activeMax} CHARGE)`
+              ? `ACTIVE SHIELD: MK-${'I'.repeat(activeTier)} (${activeCharge}/${activeMax} CHARGE)`
               : 'ACTIVE SHIELD: UNCALIBRATED',
         }),
         h('span', {
           class: 'row-extra',
-          text: `Outpost II Restock Tier ${restockTier} permits calibration up to MK-${restockTier}.`,
+          text: `Outpost II Restock Tier ${restockTier} permits calibration up to MK-${'I'.repeat(restockTier)}.`,
         }),
       ),
     );
     const list = h('ul', { class: 'rows', 'data-testid': 'outpost2-heat-shield-tiers' });
     for (const spec of HEAT_SHIELD_TIERS) {
       const tierOk = restockTier >= spec.tier;
-      const affordable = canAfford(s, { price: spec.cost, currency: 'scrip' });
-      const btn = ui.button(
-        tierOk ? STR.actions.calibrate : `REQ TIER ${spec.tier}`,
+      const o = offer(s, { scrip: spec.cost }, tierOk ? null : `Needs Restock Tier ${spec.tier}`);
+      const btn = offerButton(
+        c,
+        STR.actions.calibrate,
+        o,
         () => intents.command({ type: 'outpost2_calibrate_shield', tier: spec.tier }),
         {
           key: `outpost2:calibrate-shield:${spec.tier}`,
           testid: `outpost2-calibrate-shield-${spec.tier}`,
-          disabled: !tierOk || !affordable,
           label: `Calibrate ${spec.label}`,
         },
       );
@@ -80,6 +82,7 @@ export function buildGaffer(c: StationCtx): HTMLElement[] {
             { class: 'row-main' },
             h('span', { class: 'row-name', text: spec.label }),
             h('span', { class: 'row-extra', text: spec.note }),
+            refusalLine(o),
           ),
           h('div', { class: 'row-actions' }, priceTag(spec.cost, 'scrip'), btn),
         ),
