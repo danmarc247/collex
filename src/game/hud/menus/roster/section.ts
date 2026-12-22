@@ -1,0 +1,146 @@
+/** The roster on the title screen: heading, slots, the form for a new unit and the backup. */
+
+import { CHASSIS_PROFILES } from '../../../../sim/systems/chassisProfiles';
+import {
+  type CharacterSlot,
+  DEFAULT_CHARACTER_CALLSIGN,
+  DEFAULT_CHASSIS_PROFILE,
+  getActiveSlot,
+  loadRoster,
+  MAX_CHARACTER_SLOTS,
+  resetRoster,
+} from '../../../contracts/rosterStorage';
+import { keepFocus } from '../../dialog';
+import { h } from '../../dom';
+import type { Ui } from '../../ui';
+import { applyStyles } from '../applyStyles';
+import { createRosterBackup } from './backup';
+import { createSlotCard } from './slotCard';
+import { createUnitForm } from './unitForm';
+import type { RosterView } from './view';
+
+function createHeaderRow(active: CharacterSlot | null): HTMLElement {
+  const activeSummary = active
+    ? `${active.callsign} · LV ${active.unitLevel} · ${CHASSIS_PROFILES[active.chassisProfile].name}`
+    : 'NO UNIT SELECTED';
+
+  const headerRow = h(
+    'div',
+    { class: 'title-roster-header' },
+    h('span', { text: 'OPERATIVE ROSTER // 6 SLOTS' }),
+    h('span', {
+      'data-testid': 'roster-active-summary',
+      text: activeSummary,
+    }),
+  );
+  applyStyles(headerRow, {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '6px',
+    fontSize: '0.75rem',
+    letterSpacing: '0.1em',
+    color: active ? '#18E0D0' : '#8C8C94',
+  });
+  return headerRow;
+}
+
+function createSchemaWarning(view: RosterView): HTMLElement {
+  const { ui, render } = view;
+  const warningRow = h(
+    'div',
+    { 'data-testid': 'roster-schema-warning', role: 'status' },
+    h('span', { text: view.roster.schemaWarning }),
+    ui.button(
+      'RESET ROSTER',
+      () => {
+        view.roster = resetRoster();
+        view.pendingCreateSlot = null;
+        view.pendingDeleteSlot = null;
+        render();
+      },
+      { key: 'roster:reset', testid: 'roster-reset-confirm', cls: 'btn-small' },
+    ),
+  );
+  applyStyles(warningRow, {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '6px 8px',
+    border: '1px solid #FF2442',
+    color: '#F5F5F7',
+    fontSize: '0.75rem',
+  });
+  return warningRow;
+}
+
+export function createTitleRosterSection(
+  ui: Ui,
+  onActiveSlotChange?: (slot: CharacterSlot | null) => void,
+): HTMLElement {
+  const view: RosterView = {
+    ui,
+    roster: loadRoster(),
+    pendingCreateSlot: null,
+    pendingDeleteSlot: null,
+    draftCallsign: DEFAULT_CHARACTER_CALLSIGN,
+    draftProfile: DEFAULT_CHASSIS_PROFILE,
+    render,
+  };
+  const backup = createRosterBackup(view);
+
+  const section = h('section', {
+    class: 'title-roster',
+    'data-testid': 'title-roster',
+    'aria-label': 'Operative Roster',
+  });
+  applyStyles(section, {
+    width: '100%',
+    maxWidth: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    background: 'rgba(10, 11, 14, 0.85)',
+    border: '1px solid #2A2E36',
+    padding: '10px 12px',
+    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+    fontSize: '0.75rem',
+    textAlign: 'left',
+  });
+
+  function render(): void {
+    const restoreFocus =
+      typeof HTMLElement !== 'undefined' &&
+      typeof document !== 'undefined' &&
+      typeof section.contains === 'function'
+        ? keepFocus(section)
+        : null;
+
+    const active = getActiveSlot(view.roster);
+    onActiveSlotChange?.(active);
+
+    const nodes: HTMLElement[] = [createHeaderRow(active)];
+    if (view.roster.schemaWarning) nodes.push(createSchemaWarning(view));
+
+    const grid = h('div', { class: 'title-roster-grid', role: 'list' });
+    applyStyles(grid, {
+      display: 'grid',
+      gap: '6px',
+      width: '100%',
+    });
+    for (let i = 0; i < MAX_CHARACTER_SLOTS; i++) grid.append(createSlotCard(view, i));
+    nodes.push(grid);
+    if (view.pendingCreateSlot !== null) nodes.push(createUnitForm(view, view.pendingCreateSlot));
+    nodes.push(backup.footer());
+    const backupPanel = backup.panel();
+    if (backupPanel) nodes.push(backupPanel);
+
+    section.replaceChildren(...nodes);
+    restoreFocus?.();
+  }
+
+  render();
+  return section;
+}
