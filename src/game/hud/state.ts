@@ -39,6 +39,14 @@ export interface PrologueBannerState {
   readonly prologueCompleted: boolean;
 }
 
+export interface DeathRecapState {
+  /** The killing blow in one sentence. */
+  readonly sentence: string;
+  /** The largest sources of the last seconds; `share` is percent of maximum health. */
+  readonly rows: readonly { readonly name: string; readonly amount: number; readonly share: number }[];
+  readonly hint: string;
+}
+
 export type FlowName = 'title' | 'playing' | 'paused' | 'dead';
 
 export interface Settings {
@@ -178,6 +186,8 @@ export interface HudState {
    */
   decay: number;
   settings: Settings;
+  /** What killed the player, while the death screen is open. */
+  deathRecap?: DeathRecapState | null;
   /** Live player status ailments (burn, poison, shock buildup/stacks/timers/immunity). */
   ailments?: AilmentsSnapshot | null;
   /** Live survival passives state (unlocked passives, shields, cooldowns). */

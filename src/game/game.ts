@@ -69,6 +69,7 @@ import {
   takeStartRequest,
 } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
+import { buildDeathRecap } from './deathRecap';
 import { deployPastPrologue } from './deployPastPrologue';
 import { deployZoneById, jumpToZone, nextDeployment, zoneLabel } from './deployZone';
 import { createCollapseTrigger } from './endingWatch';
@@ -1363,7 +1364,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     viewportSize.w = canvas.clientWidth || window.innerWidth;
     viewportSize.h = canvas.clientHeight || window.innerHeight;
     const patch = sync.build(sim, events, rig, p, viewportSize, dt);
-    if (r?.flow === 'dead' && flow.state !== 'dead') flow.send({ type: 'DIED' });
+    if (r?.flow === 'dead' && flow.state !== 'dead') {
+      store.setState({ deathRecap: buildDeathRecap(sim) });
+      flow.send({ type: 'DIED' });
+    }
     const curOpenStation = store.getState().openStation;
     if (curOpenStation === null) shortcutOpenedStation = null;
     if (

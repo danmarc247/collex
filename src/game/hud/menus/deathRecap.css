@@ -1,0 +1,26 @@
+/* Death screen: what killed the player. Above the numbers of the run. */
+.death-recap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #262930;
+  text-align: left;
+}
+.death-recap[hidden] {
+  display: none;
+}
+.death-recap p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.death-recap-blow {
+  color: #f5f5f7;
+}
+.death-recap-head {
+  color: #9aa3ad;
+  font-size: 0.85em;
+}
+.death-recap-hint {
+  color: #18e0d0;
+}

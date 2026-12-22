@@ -6,6 +6,7 @@ import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
 import { applyStyles } from './applyStyles';
+import { createDeathRecap } from './deathRecap';
 import { bindMenuKeyboard } from './keyboard';
 
 export function createDead(ui: Ui, intents: HudIntents) {
@@ -33,8 +34,12 @@ export function createDead(ui: Ui, intents: HudIntents) {
     vals[k] = dd;
     stats.append(h('dt', { text: label }), dd);
   }
+  const recap = createDeathRecap();
+  // Read out together with the heading when the dialog opens.
+  dialog.el.setAttribute('aria-describedby', recap.el.id);
   dialog.body.append(
     h('p', { class: 'dead-line', text: STR.dead.line }),
+    recap.el,
     stats,
     h(
       'div',
@@ -50,6 +55,7 @@ export function createDead(ui: Ui, intents: HudIntents) {
   return {
     dialog,
     update(s: HudState) {
+      recap.update(s.deathRecap ?? null);
       setText(vals.kills as HTMLElement, String(s.kills));
       setText(vals.depth as HTMLElement, String(s.depth));
       setText(vals.best as HTMLElement, String(s.telemetry.bestDepth));
