@@ -1,6 +1,7 @@
 ## 1. View
 
 - [x] 1.1 Glow only from the light above the level (`src/engine/glow.ts`, `src/engine/look.ts`)
+- [x] 1.2 Lamps, signs and screens keep their glow (`glowsLikeALamp`)
 
 ## 2. Checks
 
