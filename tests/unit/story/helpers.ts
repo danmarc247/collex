@@ -5,8 +5,18 @@ export const json = compileStory().json;
 
 export type Vars = Record<string, number | string | boolean>;
 
-export function fresh(vars: Vars = {}): Story {
-  const s = new Story(json);
+/** Seeds for tests that ask whether a shuffled line can appear: one seed shows only one order. */
+export const STORY_SEEDS = [1, 2, 3, 5, 8, 13, 21, 34] as const;
+
+/** Ink takes its seed from the clock unless it gets one, and then shuffled lines differ from run to run. */
+export function seeded(story: Story, seed: number = STORY_SEEDS[0]): Story {
+  story.state.storySeed = seed;
+  story.state.previousRandom = 0;
+  return story;
+}
+
+export function fresh(vars: Vars = {}, seed?: number): Story {
+  const s = seeded(new Story(json), seed);
   for (const [k, v] of Object.entries(vars)) s.variablesState.$(k, v);
   return s;
 }
@@ -25,9 +35,9 @@ export interface WalkResult {
   badLines: string[];
 }
 
-/** Depth-first walk over every choice path of a knot, with a step cap. */
-export function walk(knot: string, vars: Vars, cap = 60000, depthCap = 80): WalkResult {
-  const story = fresh(vars);
+/** Depth-first walk over every choice path of a knot, with a step cap. `seed` orders the shuffled lines. */
+export function walk(knot: string, vars: Vars, cap = 60000, depthCap = 80, seed?: number): WalkResult {
+  const story = fresh(vars, seed);
   story.ChoosePathString(knot);
   const res: WalkResult = { terminals: [], nodes: 0, maxDepth: 0, endings: new Set(), badLines: [] };
   const texts: string[] = [];
