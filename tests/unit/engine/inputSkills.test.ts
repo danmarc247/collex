@@ -75,6 +75,7 @@ describe('src/sim/actions.ts skill & command extensions', () => {
     a.attack = true;
     a.dodge = true;
     a.interact = true;
+    a.openStation = 'merchant';
     a.skill1 = true;
     a.skill2 = true;
     a.skill3 = true;

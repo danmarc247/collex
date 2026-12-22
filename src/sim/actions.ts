@@ -164,6 +164,7 @@ export function noActions(): Actions {
     attack: false,
     dodge: false,
     interact: false,
+    openStation: null,
     skill1: false,
     skill2: false,
     skill3: false,
