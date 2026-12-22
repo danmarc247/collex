@@ -6,7 +6,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { ROUTE, type RouteStop } from '../unit/fixtures/campaignRoute';
 import { storyBeforeLastGate } from '../unit/fixtures/storyBeforeLastGate';
-import { arrive, closePanel, frame, ready, use, where } from './campaign';
+import { arrive, closePanel, frame, ready, use, walkTo, where } from './campaign';
 
 const dialog = (page: Page) => page.getByTestId('story-dialog');
 const arenaName = (page: Page) => page.locator('.place-name');
@@ -63,13 +63,24 @@ test('first visit: talks, button, arena, Pale Sovereign, back to Outpost V, rest
   await expect(enter).toBeDisabled();
   await expect(page.getByTestId('gate-last')).toContainText(/Speak with the queue/);
   await closePanel(page);
+  // Closing chapter 15 at its first question does not lose it.
+  await walkTo(page, 'gate');
+  const question = page.getByTestId('story-choice-0');
+  for (let i = 0; i < 20 && !(await question.isVisible()); i++) {
+    await page.getByTestId('story-continue').click();
+    await frame(page);
+  }
+  await page.keyboard.press('Escape');
+  await frame(page);
+  await expect(dialog(page)).toBeHidden();
+  await closePanel(page);
   await use(page, 'gate');
   await expect(enter).toBeEnabled();
   await enter.click();
   await expect
     .poll(async () => [await frame(page), (await where(page))[0]][1], { timeout: 90_000 })
     .not.toBe('hub');
-  await expect(arenaName(page)).toHaveText('THE WET ROOM');
+  await expect(arenaName(page)).toHaveText('SUB-LEVEL 00 // CONDENSER PLENUM');
 
   // Chapter 16 opens after a few seconds and leads to the question.
   expect(await page.evaluate(() => window.__game?.probe().exitOpen)).toBe(false);
@@ -101,7 +112,7 @@ test('first visit: talks, button, arena, Pale Sovereign, back to Outpost V, rest
   await expect
     .poll(async () => [await frame(page), (await where(page))[0]][1], { timeout: 90_000 })
     .not.toBe('hub');
-  await expect(arenaName(page)).toHaveText('THE WET ROOM');
+  await expect(arenaName(page)).toHaveText('SUB-LEVEL 00 // CONDENSER PLENUM');
   expect(await page.evaluate(() => window.__game?.probe().enemy?.awake)).toBe(true);
   expect(errors).toEqual([]);
 });

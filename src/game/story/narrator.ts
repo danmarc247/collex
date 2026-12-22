@@ -171,7 +171,9 @@ export interface StoryNarrator extends Narrator {
   conversation(): {
     lines: readonly NarratorLine[];
     choices: readonly { index: number; text: string }[];
+    asked?: number;
   } | null;
+  resume(station: StationKind): boolean;
   choose(index: number): void;
   consumeFactionDeltas(): { readonly complianceDelta: number; readonly frictionDelta: number };
   factionState(): NarratorFactionSnapshot;
@@ -300,10 +302,14 @@ export function createNarrator(
     if (lines.length > 0) dirty = true;
     return lines.map(toLine);
   };
+  // Where the open talk began; null after loading, when nobody knows.
+  let talkStation: StationKind | null = null;
+  let asked = 0;
   return {
     update(sim, events) {
       const ctx = context(sim);
       if (!ctx) return [];
+      if (director.conversation() === null) talkStation = null;
       lastCompliance = ctx.compliance;
       lastFriction = ctx.friction;
       const finaleLines = finale.update(events, ctx);
@@ -329,7 +335,8 @@ export function createNarrator(
       const isLaterOutpost = ctx.scene === 'hub' && ctx.depth >= 1;
       const trimmedOverride = knotOverride?.trim();
       let rawLines: StoryLine[];
-      if (director.conversation() !== null) {
+      const wasTalking = director.conversation() !== null;
+      if (wasTalking) {
         rawLines = director.greet(station, ctx);
       } else if (
         ctx.scene === 'hub' &&
@@ -378,6 +385,7 @@ export function createNarrator(
       } else {
         rawLines = director.greet(station, ctx);
       }
+      if (!wasTalking && director.conversation() !== null) talkStation = station;
       const lines = out(rawLines);
       if (lines.length === 0 && station !== 'exit' && director.conversation() === null) {
         return [hubAmbientBark(station, (seed ^ ctx.tick) >>> 0)];
@@ -404,7 +412,14 @@ export function createNarrator(
       return {
         lines: c.lines.map(toLine),
         choices: c.choices.map((ch) => ({ index: ch.index, text: ch.text })),
+        ...(asked > 0 && { asked }),
       };
+    },
+    resume(station: StationKind) {
+      const waits = (director.conversation()?.choices.length ?? 0) > 0;
+      if (!waits || (talkStation !== null && talkStation !== station)) return false;
+      asked++;
+      return true;
     },
     choose(index: number) {
       const prevComp = Number(director.variable('compliance') ?? lastCompliance);

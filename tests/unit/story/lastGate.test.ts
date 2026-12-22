@@ -13,7 +13,7 @@ import { makeSim, must } from '../sim/helpers';
 
 const json = readFileSync(resolve('public/story/collex.json'), 'utf8');
 
-test('Outpost V: the gate tells its talk and chapter 15, then the finale opens for the first time', () => {
+function atLastGate() {
   const sim = makeSim({ scene: 'hub', save: saveAt(4, { cleared: 3, level: 30 }) });
   const narrator = createNarrator(json, 7, storyBeforeLastGate());
   const openStationPanel = vi.fn();
@@ -23,13 +23,26 @@ test('Outpost V: the gate tells its talk and chapter 15, then the finale opens f
     openStationPanel,
     greetOperator: (station, knot) => void narrator.greet(sim, station, knot),
     hasActiveConversation: () => narrator.conversation() !== null,
+    resumeTalk: (station) => narrator.resume(station),
     seenBeatIds: new Set<string>(),
   });
   const frame = () => {
     narrator.update(sim, []);
     router.syncConversationHandoff(narrator.conversation());
   };
+  /** Answers with the first choice until the talk is over, then closes it. */
+  const talkToTheEnd = () => {
+    for (let i = 0; i < 40 && narrator.conversation(); i++) {
+      narrator.choose(narrator.conversation()?.choices[0]?.index ?? 0);
+      frame();
+    }
+  };
   frame();
+  return { sim, narrator, router, openStationPanel, frame, talkToTheEnd };
+}
+
+test('Outpost V: the gate tells its talk and chapter 15, then the finale opens for the first time', () => {
+  const { sim, narrator, router, openStationPanel, frame, talkToTheEnd } = atLastGate();
   expect(finaleMissing(sim, finaleStory(narrator))).toEqual(['chapter15']);
 
   let visits = 0;
@@ -37,15 +50,36 @@ test('Outpost V: the gate tells its talk and chapter 15, then the finale opens f
     visits++;
     router.openHubStation('gate', false);
     frame();
-    for (let i = 0; i < 40 && narrator.conversation(); i++) {
-      const talk = must(narrator.conversation());
-      narrator.choose(talk.choices[0]?.index ?? 0);
-      frame();
-    }
+    talkToTheEnd();
   }
   expect(narrator.finaleFacts().chapter15Told).toBe(true);
   expect(visits).toBeLessThanOrEqual(2);
   expect(openStationPanel).toHaveBeenLastCalledWith('gate', false);
   expect(deployFinale(sim, finaleStory(narrator))).toBe(true);
   expect(must(finaleRuntime(sim)).finale.phase).toBe('approach');
+});
+
+test('Outpost V: chapter 15, closed halfway, comes back at the gate and nowhere else', () => {
+  const { sim, narrator, router, openStationPanel, frame, talkToTheEnd } = atLastGate();
+  for (let visit = 0; visit < 2; visit++) {
+    router.openHubStation('gate', false);
+    frame();
+    if (visit === 0) talkToTheEnd();
+  }
+  const asked = must(narrator.conversation());
+  expect(asked.choices.length).toBeGreaterThan(1);
+  expect(asked.asked).toBeUndefined();
+  expect(finaleMissing(sim, finaleStory(narrator))).toEqual(['chapter15']);
+
+  expect(narrator.resume('merchant')).toBe(false);
+  openStationPanel.mockClear();
+  router.openHubStation('gate', false);
+  frame();
+  expect(must(narrator.conversation())).toEqual({ ...asked, asked: 1 });
+  expect(openStationPanel).not.toHaveBeenCalled();
+
+  talkToTheEnd();
+  expect(openStationPanel.mock.calls).toEqual([['gate', false]]);
+  expect(finaleMissing(sim, finaleStory(narrator))).toEqual([]);
+  expect(narrator.resume('gate')).toBe(false);
 });

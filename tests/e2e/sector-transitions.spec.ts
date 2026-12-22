@@ -86,7 +86,7 @@ test('Outpost V to the finale: closed with every reason, open in free roam, back
   await expect
     .poll(async () => [await frame(page), (await where(page))[0]][1], { timeout: 90_000 })
     .not.toBe('hub');
-  await expect(page.locator('.place-name')).toHaveText('THE WET ROOM');
+  await expect(page.locator('.place-name')).toHaveText('SUB-LEVEL 00 // CONDENSER PLENUM');
 
   await page.reload();
   await ready(page);

@@ -100,6 +100,8 @@ export interface StoryConversation {
   choices: readonly { index: number; text: string; note?: string }[];
   /** Plain interface text under all choices. */
   note?: string;
+  /** A new number shows a talk again that the player had closed. */
+  asked?: number;
   /** The game waits for this answer, so an open question cannot be closed. */
   mustAnswer?: boolean;
 }
