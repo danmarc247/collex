@@ -144,8 +144,23 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   const placeName = page.locator('.place-name');
   await expect(placeName).toBeVisible({ timeout: 15_000 });
   await expect(placeName).toContainText(/OUTPOST-04|PROJECTION SANCTUARY/i);
+  // The HUD can publish the new hub while the loading card is still compiling its materials.
+  await expect(page.getByTestId('zone-preload-overlay')).toBeHidden({ timeout: 60_000 });
   await expect(effect).not.toHaveAttribute('data-glitch-variant', opening ?? '', { timeout: 15000 });
   await expect(effect).toBeHidden({ timeout: 5000 });
+  await expect(page.locator('.hub-nameplate[data-guided]')).toContainText('Vesper Kroll');
+  await expect(page.locator('.contact-beam')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('guide.png') });
+  await page.keyboard.press('KeyB');
+  await expect(page.locator('.hub-nameplate[data-guided]')).toContainText('Pell Hargreave');
+  await expect(page.locator('.contact-beam')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.bark:visible').first()).toBeHidden({ timeout: 20000 });
+  const closeBoard = page.getByTestId('hub-bounty-close');
+  if (await closeBoard.isVisible()) await closeBoard.click();
+  await expect(closeBoard).toBeHidden();
+  await expect(page.locator('.contact-beam')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pell.png') });
 
   expect(errors).toEqual([]);
 });

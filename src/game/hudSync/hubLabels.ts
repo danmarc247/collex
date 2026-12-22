@@ -1,7 +1,9 @@
 import type { StationKind } from '../../sim/level';
 import { NPC_METADATA } from '../../sim/npc/hubRoutines/schedules.data';
+import type { ShiftIntroStateId } from '../../sim/npc/shiftIntro';
 import { PLAYER } from '../../sim/tuning';
 import type { CameraRig } from '../camera';
+import { crewServices } from '../game/operatorTarget';
 import type { HubLabel } from '../hud/state';
 import type { Project } from './project';
 import type { HudSyncOptions, Viewport } from './types';
@@ -19,14 +21,19 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
     crew?: readonly import('../view/types').HubCrewAnchor[],
     focus?: { x: number; z: number },
     guideGate = false,
+    beat?: ShiftIntroStateId,
   ) => {
     labels.length = 0;
     if (!inHub) return labels;
+    const target = beat === 'kroll_briefing' ? 'supervisor' : beat === 'gear_draw' ? 'merchant' : null;
+    const moving = target && crew?.some((person) => crewServices[person.id] === target);
     for (let i = 0; i < stations.length + (crew?.length ?? 0); i++) {
       const anchor = stations[i] ?? crew?.[i - stations.length];
       if (!anchor) continue;
       const { x, z } = anchor;
       const kind = 'kind' in anchor ? anchor.kind : null;
+      const service = 'id' in anchor ? crewServices[anchor.id] : undefined;
+      const guided = target !== null && (moving ? service === target : kind === target);
       const name = 'id' in anchor ? NPC_METADATA[anchor.id].displayName : '';
       if (kind === 'exit') continue;
       const top = project(rig, x, 2.2, z, vp);
@@ -36,11 +43,11 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
       const y = top.y;
       const base = project(rig, x, 0, z, vp);
       const outside = left < 0 || left > vp.w || y > vp.h || base.y < 48;
-      if (outside && !(guideGate && always && kind === 'gate')) continue;
+      if (outside && !guided && !(guideGate && always && kind === 'gate')) continue;
       const nearby = kind
         ? kind === near
         : focus && Math.hypot(focus.x - x, focus.z - z) <= PLAYER.stationRange;
-      if (!always && !nearby) {
+      if (!guided && !always && !nearby) {
         if (!pointer?.inside) continue;
         const px = ((pointer.x + 1) * vp.w) / 2;
         const py = ((1 - pointer.y) * vp.h) / 2;
@@ -53,10 +60,19 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
         pool.push(label);
       }
       label.name = name;
+      label.speaker = Boolean(service);
+      label.beamY = guided ? base.y : undefined;
+      label.beamAngle = undefined;
       label.kind = kind;
       label.x = left;
       label.y = outside ? Math.max(100, Math.min(vp.h - 100, y)) : y;
       label.direction = outside ? (left < 0 ? '←' : left > vp.w ? '→' : y > vp.h ? '↓' : '↑') : '';
+      if (guided && outside) {
+        const angle = Math.atan2(base.y - vp.h / 2, left - vp.w / 2);
+        label.beamAngle = angle + Math.PI / 2;
+        label.direction =
+          ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][(Math.round(angle / (Math.PI / 4)) + 8) % 8] ?? '';
+      }
       labels.push(label);
     }
     return labels;

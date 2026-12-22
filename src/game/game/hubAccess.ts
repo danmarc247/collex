@@ -1,7 +1,9 @@
 /** Stations, vendors and services of an outpost: what opens them, what they say, and when their panel closes. */
+
 import type { Command, SceneId } from '../../sim/actions';
 import { listSectorModules } from '../../sim/content/registry';
 import type { StationKind } from '../../sim/level';
+import { shiftGreeting } from '../../sim/npc/shiftIntro';
 import type { Sim } from '../../sim/sim';
 import { completePrologueHubBriefing } from '../../sim/systems/flow';
 import { PROVING_MODES, type ProvingMode } from '../../sim/systems/provingBay';
@@ -70,6 +72,7 @@ export function createHubAccess(deps: {
     seenBeatIds,
     clearedZones,
     greetOperator(station, inkKnot) {
+      if (sim.shiftIntro) sim.shiftIntro = shiftGreeting(sim.shiftIntro, station);
       if (sim.prologue?.prologueCompleted && !sim.prologue.firstHubBriefingComplete) {
         completePrologueHubBriefing(sim);
       }

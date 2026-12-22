@@ -201,3 +201,16 @@ export function snapshotShiftIntro(state: ShiftIntroState): ShiftIntroSnapshot {
     history: Object.freeze([...state.history]),
   });
 }
+
+/** Only a fresh corridor-to-Outpost-04 crossing starts guidance. Leaving retires unfinished hints. */
+export function shiftTravel(state: ShiftIntroState, firstHub: boolean, fromCorridor: boolean) {
+  if (firstHub && fromCorridor) return advanceShiftIntro(state, 'arrived');
+  return advanceShiftIntro(state, state.beat === 'gate_deploy' ? 'entered_gate' : 'skip');
+}
+
+export function shiftGreeting(state: ShiftIntroState, station: string) {
+  if (station === 'supervisor') return advanceShiftIntro(state, 'talked_kroll');
+  // The guidance ends at the quartermaster. Buying or equipping gear is optional.
+  if (station === 'merchant') return advanceShiftIntro(state, 'equipped_or_drawn');
+  return state;
+}

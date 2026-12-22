@@ -1,0 +1,1 @@
+Use the same service mapping as character clicks and project a light column at the moving contact. Advance the existing shift introduction on greetings and retire it on departure. No saved flags or movement restrictions.

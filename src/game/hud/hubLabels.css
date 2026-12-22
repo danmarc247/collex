@@ -21,3 +21,62 @@
 .hud[data-overlay="conversation"] .prompt {
   display: none;
 }
+
+.hub-nameplate[data-role="crew"] {
+  border: none;
+  background: rgb(9 14 19 / 72%);
+  color: #b7c1ca;
+  font-weight: 400;
+  font-size: max(11px, 0.78em);
+}
+.hub-nameplate[data-role="speaker"] {
+  border: 1px solid var(--cyan);
+  border-left-width: 4px;
+  background: #06242a;
+  color: #a7fff5;
+}
+.hub-nameplate[data-guided] {
+  border-color: #ffe193;
+  background: #ffe193;
+  color: #181410;
+  box-shadow: 0 0 16px #ffbd4259;
+}
+.contact-beam {
+  position: absolute;
+  left: -24px;
+  top: -260px;
+  width: 48px;
+  height: 260px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffca514f 32%,
+    #ffdf84bc 49%,
+    #fff8ccff 50%,
+    #ffca514f 68%,
+    transparent
+  );
+  mask-image: linear-gradient(transparent, black 62%, #000e);
+}
+.contact-beam::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -10px;
+  height: 18px;
+  border: 2px solid #fff4bf;
+  border-radius: 50%;
+  box-shadow:
+    0 0 12px #ffc24a,
+    inset 0 0 10px #ffc24a;
+}
+
+/* When the contact leaves the view, taper the light away from the edge arrow. */
+.contact-beam[data-edge] {
+  top: 0;
+  height: 126px;
+  transform-origin: 50% 0;
+  mask-image: linear-gradient(black, transparent);
+}
+.contact-beam[data-edge]::after {
+  display: none;
+}

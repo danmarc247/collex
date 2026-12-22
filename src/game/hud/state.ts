@@ -142,6 +142,9 @@ export interface LootLabel extends LootLabelEntry {
 }
 
 export interface HubLabel {
+  speaker?: boolean;
+  beamY?: number;
+  beamAngle?: number;
   direction?: string;
   kind: StationKind | null;
   name: string;

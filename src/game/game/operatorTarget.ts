@@ -2,7 +2,7 @@ import type { Station, StationKind } from '../../sim/level';
 import type { HubCrewAnchor, ViewContext } from '../view/types';
 import type { Point } from './targets';
 
-const services: Partial<Record<HubCrewAnchor['id'], StationKind>> = {
+export const crewServices: Partial<Record<HubCrewAnchor['id'], StationKind>> = {
   pell: 'merchant',
   solis: 'gaffer',
   kroll: 'supervisor',
@@ -34,7 +34,7 @@ export function operatorTarget(
     const distance = (body.x - eye.x) ** 2 + (body.z - eye.z) ** 2;
     if (distance >= nearest) continue;
     nearest = distance;
-    kind = 'id' in body ? services[body.id] : body.kind;
+    kind = 'id' in body ? crewServices[body.id] : body.kind;
   }
   return kind ? (stations.find((s) => s.kind === kind) ?? null) : null;
 }

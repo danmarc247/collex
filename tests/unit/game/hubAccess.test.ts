@@ -3,7 +3,9 @@ import { createHubAccess, type HubAccess } from '../../../src/game/game/hubAcces
 import { createHudStore, type Hud } from '../../../src/game/hud';
 import type { Command } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
+import { createShiftIntro } from '../../../src/sim/npc/shiftIntro';
 import type { Sim } from '../../../src/sim/sim';
+import { deployPrologueZone0, travelToSectorHub } from '../../../src/sim/systems/flow';
 import { PROVING_MODES } from '../../../src/sim/systems/provingBay';
 import { Run } from '../../../src/sim/traits';
 import { must } from '../sim/helpers';
@@ -50,6 +52,17 @@ describe('stations and shortcuts of the outpost', () => {
     access.dispose();
     destroySim(sim);
     vi.unstubAllGlobals();
+  });
+
+  test('a fresh arrival follows Kroll and Pell through the real station router', () => {
+    sim.shiftIntro = createShiftIntro();
+    deployPrologueZone0(sim);
+    travelToSectorHub(sim, 'projection_sanctuary');
+    expect(sim.shiftIntro?.beat).toBe('kroll_briefing');
+    press('KeyB');
+    expect(sim.shiftIntro?.beat).toBe('gear_draw');
+    press('KeyV');
+    expect(sim.shiftIntro?.beat).toBe('gate_deploy');
   });
 
   test('a panel stays open at its station and closes when the hero walks away or travels', () => {
