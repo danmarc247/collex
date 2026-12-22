@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_BINDINGS } from '../../../src/engine/input';
 import { createCameraRig } from '../../../src/game/camera';
+import { FEEDBACK } from '../../../src/game/feedback';
 import { createFlow } from '../../../src/game/flow';
 import { GAME } from '../../../src/game/game';
 import { Paint, type PaintId } from '../../../src/sim/events';
@@ -345,7 +346,7 @@ describe('rulebook 1: game-loop — render sync, interpolation, flow, hit-stop',
   });
 
   test('hit-stop durations match spec and hit-stop never alters simulation summary at tick 900', () => {
-    expect(GAME.hitStop).toEqual({ kill: 0, crit: 0.02, hurt: 0.025 });
+    expect([FEEDBACK.killTrash.hitStop, FEEDBACK.hitHeavy.hitStop, FEEDBACK.hurt.hitStop]).toEqual([0, 2, 2]);
 
     const runWithHitStop = (enabled: boolean) => {
       const sim = refSim(7);
@@ -354,7 +355,7 @@ describe('rulebook 1: game-loop — render sync, interpolation, flow, hit-stop',
         loop.frame(STEP, () => {
           if (tick(sim) < 900) {
             step(sim, actions({ moveX: tick(sim) % 60 < 30 ? 1 : -1 }));
-            if (enabled && tick(sim) % 100 === 0) loop.requestHitStop(GAME.hitStop.hurt);
+            if (enabled && tick(sim) % 100 === 0) loop.requestHitStop(FEEDBACK.hurt.hitStop * STEP);
           }
         });
       }

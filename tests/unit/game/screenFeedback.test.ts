@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { createWorld } from 'koota';
 import { describe, expect, test, vi } from 'vitest';
 import { createScreenFeedback } from '../../../src/game/game/screenFeedback';
-import { GAME } from '../../../src/game/game/tuning.data';
 import type { SimEvent } from '../../../src/sim/events';
+import { Enemy } from '../../../src/sim/traits';
 
 const hit = (over: object) =>
   ({ type: 'hit', x: 0, z: 0, amount: 5, player: false, crit: false, killed: false, ...over }) as SimEvent;
@@ -16,36 +17,36 @@ describe('screen feedback', () => {
   test('an explosion shakes the camera once at the configured strength', () => {
     const { feedback, addShake } = setup();
     feedback.handle([{ type: 'explosion', x: 0, z: 0, radius: 3 }]);
-    expect(addShake.mock.calls).toEqual([[0.45]]);
+    expect(addShake.mock.calls).toEqual([[0.6]]);
   });
 
   test('a hit on the hero shakes, flashes red and freezes the game for a moment', () => {
     const { feedback, addShake } = setup();
     feedback.handle([hit({ player: true })]);
-    expect(addShake).toHaveBeenCalledWith(GAME.shake.hurt);
+    expect(addShake).toHaveBeenCalledWith(0.35);
     expect(feedback.flash.color).toBe(0xd1123f);
-    expect(feedback.flash.level).toBeCloseTo(0.22);
+    expect(feedback.flash.level).toBeCloseTo(0.25);
     expect(feedback.holds(0.02)).toBe(true);
-    expect(feedback.holds(0.02)).toBe(true); // 5 ms are left
+    expect(feedback.holds(0.02)).toBe(true);
     expect(feedback.holds(0.02)).toBe(false);
   });
 
   test('a plain hit on an enemy only shakes; a critical one also pulses and freezes', () => {
     const { feedback, addShake } = setup();
     feedback.handle([hit({})]);
-    expect(addShake).toHaveBeenLastCalledWith(GAME.shake.hit);
+    expect(addShake).toHaveBeenLastCalledWith(0.08);
     expect(feedback.flash.pulse).toBe(0);
     expect(feedback.holds(0.01)).toBe(false);
     feedback.handle([hit({ crit: true })]);
-    expect(addShake).toHaveBeenLastCalledWith(GAME.shake.crit);
+    expect(addShake).toHaveBeenLastCalledWith(0.22);
     expect(feedback.flash.pulse).toBeCloseTo(0.35);
     expect(feedback.holds(0.01)).toBe(true);
   });
 
-  test('reduced motion keeps the explosion flash at 0.18 without shake or hit-stop', () => {
+  test('reduced motion keeps the explosion flash at 0.15 without shake or hit-stop', () => {
     const { feedback, addShake } = setup(true);
     feedback.handle([{ type: 'explosion', x: 0, z: 0 } as SimEvent]);
-    expect(feedback.flash.level).toBeCloseTo(0.18, 6);
+    expect(feedback.flash.level).toBeCloseTo(0.15, 6);
     expect(addShake).not.toHaveBeenCalled();
     expect(feedback.holds(0.01)).toBe(false);
   });
@@ -66,20 +67,20 @@ describe('rulebook feedback timing', () => {
       expect(feedback.holds(1 / 60)).toBe(false);
     }
   });
-  test('hurt holds exactly 25 ms and reduced motion suppresses it', () => {
+  test('hurt holds exactly two steps and reduced motion suppresses it', () => {
     for (const calm of [false, true]) {
       const { feedback } = setup(calm);
       feedback.handle([hit({ player: true })]);
       expect(feedback.holds(0.024)).toBe(!calm);
-      expect(feedback.holds(0.00101)).toBe(!calm);
+      expect(feedback.holds(0.01)).toBe(!calm);
       expect(feedback.holds(0.001)).toBe(false);
     }
   });
-  test('explosions add 0.45 shake only when motion is enabled', () => {
+  test('explosions add 0.6 shake only when motion is enabled', () => {
     for (const calm of [false, true]) {
       const { feedback, addShake } = setup(calm);
       feedback.handle([{ type: 'explosion', x: 0, z: 0 } as SimEvent]);
-      expect(addShake.mock.calls).toEqual(calm ? [] : [[0.45]]);
+      expect(addShake.mock.calls).toEqual(calm ? [] : [[0.6]]);
     }
   });
   test('step, splat and bark contribute no visual impulse', () => {
@@ -105,7 +106,7 @@ describe('rulebook feedback timing', () => {
       const { feedback } = setup();
       feedback.handle(order);
       expect(feedback.holds(0.024)).toBe(true);
-      expect(feedback.holds(0.002)).toBe(true);
+      expect(feedback.holds(0.01)).toBe(true);
       expect(feedback.holds(0.001)).toBe(false);
     }
   });
@@ -124,16 +125,39 @@ test('saved scales adjust live impulses without scaling pulse or freeze', () => 
     scales: () => ({ shakeScale: 0.5, flashScale: 0 }),
   });
   feedback.handle([hit({ player: true })]);
-  expect(addShake).toHaveBeenCalledWith(0.14);
+  expect(addShake).toHaveBeenCalledWith(0.175);
   expect(feedback.flash.level).toBe(0);
   expect(feedback.flash.starts).toBe(0);
   expect(feedback.flash.pulse).toBe(0.6);
   expect(feedback.holds(1 / 60)).toBe(true);
 });
-test('a boss death still uses only the approved death impulse in normal play', () => {
+test('boss death requests four steps, white 0.3 before the accessibility cap and one camera impulse', () => {
   const { feedback, addShake } = setup();
+  const request = vi.spyOn(feedback.flash, 'flash');
   feedback.handle([{ type: 'death', entity: 17, kind: 'understudy', x: 1, z: 2, elite: true }]);
-  expect(addShake.mock.calls).toEqual([[0.14]]);
-  expect(feedback.flash.starts).toBe(0);
-  expect(feedback.holds(1 / 60)).toBe(false);
+  expect(addShake.mock.calls).toEqual([[0.85]]);
+  expect(request).toHaveBeenCalledWith(0.3, 0xffffff);
+  expect(feedback.flash.level).toBe(0.25);
+  expect(Array.from({ length: 5 }, () => feedback.holds(1 / 60))).toEqual([true, true, true, true, false]);
+});
+test('noncritical hit looks up elite status in the world before any actor is built', () => {
+  const world = createWorld();
+  try {
+    const e = world.spawn(Enemy({ elite: true }));
+    const addShake = vi.fn();
+    const feedback = createScreenFeedback({ rig: { addShake }, world, reducedMotion: () => false });
+    feedback.handle([hit({ target: e })]);
+    expect(addShake).toHaveBeenCalledWith(0.22);
+    expect(feedback.flash.pulse).toBe(0.35);
+    expect([feedback.holds(1 / 60), feedback.holds(1 / 60), feedback.holds(1 / 60)]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    e.destroy();
+    feedback.handle([hit({ target: e })]);
+    expect(addShake).toHaveBeenLastCalledWith(0.08);
+  } finally {
+    world.destroy();
+  }
 });

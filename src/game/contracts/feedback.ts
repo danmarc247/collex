@@ -1,4 +1,4 @@
-/** Proposed event feedback. The live loop retains the current feedback-effects tuning until review. */
+/** Event feedback, before the screen flash safety limiter. */
 import type { SimEvent } from '../../sim/events';
 
 export interface Feedback {
@@ -28,6 +28,7 @@ const row = (hitStop: number, shake: number, flash = 0, color = 0xffffff, pulse 
 });
 
 export const FEEDBACK = {
+  stim: row(0, 0, 0.2, 0x22e89a, 0.35),
   hitTrash: row(0, 0.08),
   hitHeavy: row(2, 0.22, 0, 0xffffff, 0.35),
   killTrash: row(0, 0.16),
@@ -63,6 +64,8 @@ function apply(out: Feedback, r: FeedbackRow): void {
 
 function rowFor(e: SimEvent, opts: FeedbackOptions | undefined): FeedbackRow | null {
   switch (e.type) {
+    case 'stim':
+      return FEEDBACK.stim;
     case 'hit':
       if (e.player) return FEEDBACK.hurt;
       if (e.crit || opts?.isElite?.(e.target)) return FEEDBACK.hitHeavy;

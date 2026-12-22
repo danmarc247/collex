@@ -246,6 +246,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     openNearStation: () => hubAccess.openNearStation(),
   });
   const feedback = createScreenFeedback({
+    world: sim.world,
     rig,
     testMode,
     scales: () => settings.current,

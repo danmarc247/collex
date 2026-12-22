@@ -197,7 +197,15 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   const cancelCapture = controls.cancel;
 
   const makeRange = (
-    key: 'master' | 'effects' | 'ambience' | 'music' | 'hudScale' | 'minimapOpacity',
+    key:
+      | 'shakeScale'
+      | 'flashScale'
+      | 'master'
+      | 'effects'
+      | 'ambience'
+      | 'music'
+      | 'hudScale'
+      | 'minimapOpacity',
     label: string,
     min: number,
     max: number,
@@ -409,6 +417,8 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     makeCheck('compactHud', STR.settings.compactHud),
     makeCheck('hudAutoFade', STR.settings.hudAutoFade),
     makeCheck('reducedMotion', STR.settings.reducedMotion),
+    makeRange('shakeScale', 'Camera shake', 0, 1, 0.05),
+    makeRange('flashScale', 'Screen flash', 0, 1, 0.05),
     makeCheck('reduceFlashing', STR.settings.reduceFlashing),
   );
   mountTabInternal('display', STR.settings.tabs.display, 10, displayGroup);
@@ -519,7 +529,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       const v = s.settings;
       syncSkinOptions();
 
-      for (const k of ['master', 'effects', 'ambience', 'music'] as const) {
+      for (const k of ['master', 'effects', 'ambience', 'music', 'shakeScale', 'flashScale'] as const) {
         const i = inputs[k] as HTMLInputElement;
         const val = Number.isFinite(v[k]) ? v[k] : 0;
         if (document.activeElement !== i || i.value === '') i.value = String(val);

@@ -356,6 +356,13 @@ describe('HUD', () => {
     size.value = '1.2';
     size.dispatchEvent(new Event('input'));
     expect(calls.settings).toContainEqual({ hudScale: 1.2, textScale: 1.2 });
+    for (const key of ['shakeScale', 'flashScale']) {
+      const slider = q<HTMLInputElement>(`[data-testid=set-${key}]`);
+      expect(slider.value).toBe('1');
+      slider.value = '0.35';
+      slider.dispatchEvent(new Event('input'));
+      expect(calls.settings).toContainEqual({ [key]: 0.35 });
+    }
     const music = q<HTMLInputElement>('[data-testid=set-music]');
     music.value = '0.45';
     music.dispatchEvent(new Event('input'));
