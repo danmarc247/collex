@@ -4,9 +4,9 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Silent initialization with empty manifest | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Silent initialization with empty manifest | `tests/unit/engine/musicSystem.test.ts` | Collex-lmux | Pending — Verify network and synthesis behaviour of the live driver. Related check at 80c6db36 — empty manifest returns clean silent no-op across all contexts and sectors |
 | Zero runtime overhead when disabled | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
-| Valid manifest parsing | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Valid manifest parsing | `tests/unit/engine/musicSystem.test.ts` | Collex-lmux | Pending — Verify all required fields including LUFS trims. Related check at 80c6db36 — parseMusicManifest accepts valid objects and JSON strings |
 | Malformed manifest rejection | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
 | Phase-locked vertical layer crossfade | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
 | Quantized horizontal transition | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |

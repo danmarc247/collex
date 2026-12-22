@@ -3,9 +3,9 @@
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Player starts new game in Outpost-04 | Planned check in `tests/unit/sim/hubProgression.test.ts` | Collex-lmux | Pending |
-| Player uses test mode skip | Planned check in `tests/unit/sim/hubProgression.test.ts` | Collex-lmux | Pending |
-| Operator has unread dialogue | Planned check in `tests/unit/sim/hubProgression.test.ts` | Collex-lmux | Pending |
-| Player reads operator dialogue | Planned check in `tests/unit/sim/hubProgression.test.ts` | Collex-lmux | Pending |
+| Player uses test mode skip | `tests/unit/sim/hubProgression.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — immediately completes shiftIntro and unlocks hub modules when skipIntro is true (?test=1) |
+| Operator has unread dialogue | `tests/unit/sim/hubProgression.test.ts` | Collex-lmux | Pending — Confirm the visible beacon and map pin on Pell. Related check at 80c6db36 — activates ! overhead marker and minimap pin on unlock and clears deterministically when spoken to |
+| Player reads operator dialogue | `tests/unit/sim/hubProgression.test.ts` | Collex-lmux | Pending — Confirm both rendered markers disappear. Related check at 80c6db36 — activates ! overhead marker and minimap pin on unlock and clears deterministically when spoken to · keeps ! active when clearing one of multiple unread topics until the final topic is read |
 | Board displays sector clear status | Planned check in `tests/unit/sim/hubProgression.test.ts` | Collex-lmux | Pending |
 | Capstone boss plaque updates | Planned check in `tests/unit/sim/hubProgression.test.ts` | Collex-lmux | Pending |
 | Supply crates stack after runs | Planned check in `tests/unit/sim/hubProgression.test.ts` | Collex-lmux | Pending |

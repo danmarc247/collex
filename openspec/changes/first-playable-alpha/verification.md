@@ -2,71 +2,71 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Shared context | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
-| No music | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
+| Shared context | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Shared context: zzfx, Tone.js and the engine report the same context |
+| No music | `tests/unit/audio/layers.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — No music: no layer is tagged music and no recipe is a note sequence |
 | Music has no volume channel | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
 | Layer count | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
-| Zone change moves the mix | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
+| Zone change moves the mix | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Zone change moves the mix: street then breakroom gives a different audible set |
 | Every gameplay event has a sound | `tests/unit/audio/sounds.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Mute | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
+| Mute | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Mute: master volume 0 sets the master gain value to 0 |
 | Hidden tab sleeps | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
 | Menus duck the ambience | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
-| Walk east | Planned check in `tests/unit/sim/combat.test.ts` | Collex-zpr | Pending |
+| Walk east | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Walk east |
 | Walls stop the player | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Click to move | Planned check in `tests/unit/sim/combat.test.ts` | Collex-zpr | Pending |
+| Click to move | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Click to move |
 | Dodge grants invulnerability | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | No dodge without energy | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Halberd cleaves a group | Planned check in `tests/unit/sim/combat.test.ts` | Collex-zpr | Pending |
+| Halberd cleaves a group | `tests/unit/rulebook/weapons.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Halberd cleaves a group |
 | Rifle rewards stillness | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Shotgun knocks back | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Pack wakes together | Planned check in `tests/unit/sim/combat.test.ts` | Collex-zpr | Pending |
-| Telegraph before strike | Planned check in `tests/unit/sim/combat.test.ts` | Collex-zpr | Pending |
+| Pack wakes together | `tests/unit/rulebook/enemies.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Pack wakes together: one wake event with the pack count and every member awake |
+| Telegraph before strike | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Telegraph before strike (standin) |
 | Dodging through a strike | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Death leaves a corpse that turns to foam | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Paint stays | Planned check in `tests/unit/sim/combat.test.ts` | Collex-zpr | Pending |
-| Ochre slows | Planned check in `tests/unit/sim/combat.test.ts` | Collex-zpr | Pending |
+| Paint stays | `tests/unit/rulebook/enemies.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Paint stays: the cells painted at the kill are still set 600 steps later |
+| Ochre slows | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Ochre slows |
 | Determinism | Planned check in `tests/unit/sim/combat.test.ts` | Collex-zpr | Pending |
-| Streak raises Compliance | Planned check in `tests/unit/sim/rating.test.ts` | Collex-zpr | Pending |
-| Shooting a camera | Planned check in `tests/unit/sim/rating.test.ts` | Collex-zpr | Pending |
-| Stillness under attack | Planned check in `tests/unit/sim/rating.test.ts` | Collex-zpr | Pending |
+| Streak raises Compliance | `tests/unit/rulebook/rating.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Streak raises Compliance: five kills within 180 steps give 10.0 and emit compliance events |
+| Shooting a camera | `tests/unit/rulebook/rating.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Shooting a camera: a camera post destroyed at Friction 0 gives Friction 8, a camera event and a Redaction drop |
+| Stillness under attack | `tests/unit/rulebook/rating.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Stillness under attack: 480 steps standing still with a pack awake within 12 m raises Friction by 6 |
 | Friction unlocks tier 6 | Planned check in `tests/unit/sim/rating.test.ts` | Collex-zpr | Pending |
 | Travel builds the next level | `tests/unit/sim/flow.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Exit opens | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
-| Tenement leads on | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
+| Exit opens | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Exit opens: the exit opens and an exitOpen event is emitted in the step the last guard dies |
+| Tenement leads on | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Tenement leads to the foundry: the scene is foundry at depth 0 and sectors cleared rose by 1 |
 | Foundry leads home | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Gate needed | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
-| Stacks descend | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
-| Die and respawn | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
+| Gate needed | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Gate needs presence: a travel to the foundry 5 m from the gate does nothing |
+| Stacks descend | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Stacks descend: the exit of stacks floor 2 leads to the stacks at depth 3 |
+| Die and respawn | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Die and respawn: the scene is hub, health is full and the death count rose by one |
 | Respawn costs Scrip | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
-| Save round trip | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
-| Broken save is ignored | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
+| Save round trip | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Save round trip: written, parsed by the schema and loaded into a new simulation, inventory and counters are equal |
+| Broken save is ignored | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Broken save is ignored: a save with friction 140 fails the schema and a fresh run starts |
 | Stepping is exact | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
 | Station ids and panel titles | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
 | Buy from the merchant | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Cannot afford | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
-| Sell | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
-| Restock after death | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
-| Gamble | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
-| Scrap | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
-| Calibrate | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
-| Calibration cap | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
-| Reroll | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
-| Socket a lens | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
+| Cannot afford | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Cannot afford |
+| Sell | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Sell |
+| Restock after death | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Restock after death: stock differs and leans to armour |
+| Gamble | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Gamble |
+| Scrap | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Scrap |
+| Calibrate | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Calibrate |
+| Calibration cap | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Calibration cap |
+| Reroll | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Reroll |
+| Socket a lens | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Socket a lens |
 | Cost line | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
 | Ids unchanged | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
 | Bars follow the store | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Equip from the inventory | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Tier is not colour alone | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
-| Buy button | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Tier is not colour alone | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Tier is not colour alone: tier name and pips are text in the cell label and the tooltip |
+| Buy button | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Buy button: stock entry 0 sends a buy command for merchant index 0 |
 | Start from the title | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Deploy from the title | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Death screen | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Text size options | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Quality options | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Reduced motion class | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
-| Labels leak | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Labels leak | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix |
 | Clean labels | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
-| Pause by Escape | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Pause by Escape | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Esc pauses while playing and resumes while paused |
 | Station closes first | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Float cap | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Minimap range | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
@@ -88,12 +88,12 @@
 | Same roll, same item | `tests/unit/items/items.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Tier shapes the item | `tests/unit/items/items.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Artifact needs Friction | Planned check in `tests/unit/items/items.test.ts` | Collex-zpr | Pending |
-| Kill drops loot | Planned check in `tests/unit/items/items.test.ts` | Collex-zpr | Pending |
-| Pickup | Planned check in `tests/unit/items/items.test.ts` | Collex-zpr | Pending |
-| Full inventory | Planned check in `tests/unit/items/items.test.ts` | Collex-zpr | Pending |
-| Equip swaps | Planned check in `tests/unit/items/items.test.ts` | Collex-zpr | Pending |
-| Stats follow equipment | Planned check in `tests/unit/items/items.test.ts` | Collex-zpr | Pending |
-| Use a stim | Planned check in `tests/unit/items/items.test.ts` | Collex-zpr | Pending |
+| Kill drops loot | `tests/unit/sim/loot.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Kill drops loot |
+| Pickup | `tests/unit/sim/loot.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Pickup |
+| Full inventory | `tests/unit/sim/loot.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Full inventory |
+| Equip swaps | `tests/unit/items/items.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Equip swaps |
+| Stats follow equipment | `tests/unit/sim/loot.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Stats follow equipment |
+| Use a stim | `tests/unit/sim/loot.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Use a stim |
 | Sector boots | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-zpr | Pending |
 | Frames do not change the snapshot | `tests/browser/levelView.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Counters in budget | `tests/browser/levelView.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |

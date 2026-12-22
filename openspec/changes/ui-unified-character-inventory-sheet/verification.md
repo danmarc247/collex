@@ -17,7 +17,7 @@ Implemented unit verification suite:
 | Sort control deterministically orders bag items by Rarity, Power, or Slot | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Hovering or focusing a bag item renders a Side-by-Side Comparison Tooltip with green and red deltas | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Click or double-click equips a bag item and updates paperdoll and stats in one step | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
-| Marking bag items as junk and invoking Quick-Salvage converts unlocked junk into Tape and Bolts | Planned check in `tests/unit/hud/unifiedCharacterSheet.test.ts` | Collex-lmux | Pending |
+| Marking bag items as junk and invoking Quick-Salvage converts unlocked junk into Tape and Bolts | `tests/unit/hud/unifiedCharacterSheet.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — toggle_junk flips junk on unlocked items, rejects locked items, and lock clears junk · salvage_junk pays for each unlocked junk item exactly what scrapping it alone pays |
 | All sheet chrome, typography, and rarity borders resolve from skinTokens.css variables | Planned check in `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Registering an external tab or drawer extension mounts cleanly without modifying core sheet code | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 

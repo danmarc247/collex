@@ -138,7 +138,7 @@
 | Gamble pays the price | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Brick rate | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Tier 1 only at the lowest ceiling | Planned check in `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Pending |
-| Tier 6 follows Friction | Planned check in `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Pending |
+| Tier 6 follows Friction | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Pending — Reconcile the specified zero and 145 pulls with the current level-gated vending weights. Related check at 80c6db36 — Tier 6 follows Friction at Lv 25+ and is strictly gated at Lv 1 |
 | Cannot afford [id: economy-stations-vending-machine-pull-cannot-afford] | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Scrap a tier 3 | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Equipped items cannot be scrapped | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -242,14 +242,14 @@
 | Kill shows in the same step | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — kill shows in the same step: death event, compliance event, and incremented kill counter |
 | Interpolated position | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — interpolation between PrevPosition and Position at alpha 0.5; teleport does not smear |
 | Teleport does not smear | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — interpolation between PrevPosition and Position at alpha 0.5; teleport does not smear |
-| Rendering does not write | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| HUD gets copies | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
+| Rendering does not write | `tests/browser/levelView.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — Frames do not change the snapshot: rendering never writes to the simulation |
+| HUD gets copies | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — reading summary does not mutate simulation state and holds plain JSON values |
 | Pause stops the simulation | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — pause stops simulation and resume continues at next tick without catch-up burst |
 | Resume continues exactly | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — pause stops simulation and resume continues at next tick without catch-up burst |
 | Death changes the screen | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Escape in a station panel closes the panel first | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Audio follows the flow | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Hit-stop leaves results equal | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
+| Hit-stop leaves results equal | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — hit-stop durations match spec and hit-stop never alters simulation summary at tick 900 |
 | Hit-stop delays steps, not time inside a step | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Soup is not stopped by trash hits | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Player hit stops briefly | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
@@ -264,13 +264,13 @@
 | Frame is one step | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Idle test page does not run | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Snapshot has no clock | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Order is kept | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Dead flow ignores commands | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
+| Order is kept | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — command queue preserves order (sell then buy), ignores commands when dead, refuses out-of-range, and empties |
+| Dead flow ignores commands | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — command queue preserves order (sell then buy), ignores commands when dead, refuses out-of-range, and empties |
 | Out of range is refused | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Queue is emptied | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Tier table | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Tier 1 has one flat affix | Planned check in `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending |
-| Tier 2 has a conditional | Planned check in `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending |
+| Tier 1 has one flat affix | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending — The rule requires one flat affix on Tier 1. The test expects zero. Related check at 80c6db36 — Tier 1 has zero affixes (pure base): 200 items generated |
+| Tier 2 has a conditional | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending — The rule requires two affixes including a conditional. The test expects one or two direct affixes without conditionals. Related check at 80c6db36 — Tier 2 has 1-2 direct (flat/plain) affixes and no conditionals: 200 items generated |
 | Tier 3 has a refund | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Tier 4 carries a relic rule | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Tiers 5 and 6 have sockets | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -282,7 +282,7 @@
 | Value of a plain item | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Gems and brick | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | No tier above the ceiling | Planned check in `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending |
-| Tier 6 needs level 25 | Planned check in `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending |
+| Tier 6 needs level 25 | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending — The test rolls 5,000 drops at level 24. The scenario requires 10,000. Related check at 80c6db36 — Tier 6 is gated below Lv 25 and scales linearly with Friction at Lv 25+ |
 | Table values | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Elite adjustments | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Scrip always drops | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -320,7 +320,7 @@
 | Detection widens the magnet | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Full bag leaves items | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Stims cap at five | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Dropped item is not re-taken | Planned check in `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending |
+| Dropped item is not re-taken | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending — The tested return requires manual pickup. Reconcile the distance rule. Related check at 80c6db36 — Dropped item is not re-taken automatically: it requires manual pickup when returning |
 | New run inventory | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Stim floor in the hub | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Stim floor does not remove | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -374,8 +374,8 @@
 | Dodge makes no footfalls | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Reference values [id: progression-session-loop-and-scene-graph-reference-values] | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Gate to the tenement | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Gate to a Sector I zone | Planned check in `tests/unit/rulebook/progression.test.ts` | Collex-gad | Pending |
-| Sector II is closed to a new character | Planned check in `tests/unit/rulebook/progression.test.ts` | Collex-gad | Pending |
+| Gate to a Sector I zone | `tests/unit/sim/sector1Gate.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — All three zones play from the gate through every floor to the boss and back |
+| Sector II is closed to a new character | `tests/unit/sim/sector1Gate.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — A new character can only start zone 1, and Sector II is closed |
 | Gate needs presence | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Tenement leads to the foundry | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Foundry leads home | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -459,7 +459,7 @@
 | Reference values [id: rating-what-friction-does-reference-values] | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Friction unlocks tier 6 | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
 | Elites appear | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Tier 6 weight is linear | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
+| Tier 6 weight is linear | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending — The rule quotes 0.375 and 0.75. The test expects 0.00055 and 0.0007 at level 25. Related check at 80c6db36 — Tier 6 weight is linear in Friction at level 25: Friction 25 and 50 give 0.00055 and 0.0007 |
 | Redaction amounts | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Reference values [id: rating-interface-decay-labels-reference-values] | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Labels leak | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |

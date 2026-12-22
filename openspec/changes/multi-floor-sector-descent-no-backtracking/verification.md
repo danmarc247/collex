@@ -3,9 +3,9 @@
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Sector Zone Floor Initialization | Planned check in `tests/unit/sim/sectorFloorDescent.test.ts` | Collex-lmux | Pending |
-| Opening Descent Gate and Sealing Cleared Floor | Planned check in `tests/unit/sim/sectorFloorDescent.test.ts` | Collex-lmux | Pending |
+| Opening Descent Gate and Sealing Cleared Floor | `tests/unit/sim/sectorFloorDescent.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — opens the one-way Descent Gate on non-final floor clear and NEVER summons the local boss early · seals previous floor on descendToNextFloor, advances floor index, and blocks descent if gate is closed · strictly rejects backtracking to any sealed floor via attemptBacktrackToFloor |
 | Deterministic Escalation and Safety Buffer | Planned check in `tests/unit/sim/sectorFloorDescent.test.ts` | Collex-lmux | Pending |
-| Final Floor Boss Telegraph and Zone Clearance | Planned check in `tests/unit/sim/sectorFloorDescent.test.ts` | Collex-lmux | Pending |
+| Final Floor Boss Telegraph and Zone Clearance | `tests/unit/sim/sectorFloorDescent.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — triggers 120-step boss telegraph -> boss active -> boss defeated -> extraction unlocked on final floor |
 | Triggering Orbital Transition VFX | Planned check in `tests/unit/sim/sectorFloorDescent.test.ts` | Collex-lmux | Pending |
 | Displaying Floor Progress in HUD | Planned check in `tests/unit/sim/sectorFloorDescent.test.ts` | Collex-lmux | Pending |
 | Verifying Pure Simulation Isolation | Planned check in `tests/unit/sim/sectorFloorDescent.test.ts` | Collex-lmux | Pending |

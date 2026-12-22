@@ -6,15 +6,15 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Opening and navigating stash tabs | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
-| Stash persistence across save load cycles | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
-| Depositing and withdrawing items deterministically | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
-| Locked item protection against transfer | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
-| Loading legacy save without stash data | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
-| Saving a loadout preset at Calibration Bench | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
-| Applying a saved loadout preset | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
-| Applying loadout with missing components | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
-| Refilling stims and cleansing ailments | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
+| Opening and navigating stash tabs | `tests/unit/hud/stashPanel.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — renders 3 stash tabs and 40-slot grid with tier bars, item names, lock badges, and withdraw callbacks |
+| Stash persistence across save load cycles | `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — persists stash via StashDataSchema including locked flag and handles legacy saves |
+| Depositing and withdrawing items deterministically | `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — deposits and withdraws items deterministically while respecting locked items |
+| Locked item protection against transfer | `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — deposits and withdraws items deterministically while respecting locked items |
+| Loading legacy save without stash data | `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — persists stash via StashDataSchema including locked flag and handles legacy saves |
+| Saving a loadout preset at Calibration Bench | `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — saves and applies 3 named loadout presets including gear and 1-2-3-4 skills |
+| Applying a saved loadout preset | `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — saves and applies 3 named loadout presets including gear and 1-2-3-4 skills |
+| Applying loadout with missing components | `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — gracefully handles missing, scrapped, and stashed items without throwing |
+| Refilling stims and cleansing ailments | `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — quickPrepSummary and executeQuickPrep refill stims and cleanse ailments deterministically |
 | Bulk-scrapring unlocked tier 1 junk items | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
 | Dismissing service panels with Escape key | Planned check in `tests/unit/sim/hubStashLoadouts.test.ts` | Collex-lmux | Pending |
 

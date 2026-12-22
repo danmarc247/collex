@@ -8,6 +8,6 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Opening an overlay when another is open | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-lmux | Pending |
-| Pressing Escape with an active overlay | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-lmux | Pending |
-| Inspecting overlay state in tests | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-lmux | Pending |
+| Opening an overlay when another is open | `tests/unit/hud/overlayMachine.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — enforces mutual exclusion across all 7 overlays without passing through none |
+| Pressing Escape with an active overlay | `tests/unit/hud/overlayMachine.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — dismisses every active overlay deterministically on ESCAPE, BACKDROP_CLICK, CLOSE, and DISMISS |
+| Inspecting overlay state in tests | `tests/unit/hud/overlayRouting.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — routes all 7 overlays with mutual exclusion, data-overlay sync, shared backdrop, and capturesInput() |

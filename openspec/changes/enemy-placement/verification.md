@@ -16,13 +16,13 @@
 | Tileset ids | Planned check in `tests/unit/level/placement.test.ts` | Collex-6jn | Pending |
 | Stacks steps | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Counts inside the curve | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
-| Deeper floors are denser | Planned check in `tests/unit/level/placement.test.ts` | Collex-6jn | Pending |
+| Deeper floors are denser | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 at 80c6db36 — Deeper floors are denser (median over seeds 1 to 20, up to the MAX_SPAWNS cap) |
 | Every campaign zone stays in range | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Packs keep their size | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Route stays guarded | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Endless play is separate | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Second half is busier | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
-| Safe radius | Planned check in `tests/unit/level/placement.test.ts` | Collex-6jn | Pending |
+| Safe radius | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 at 80c6db36 — Safe radius (and nothing in sight within 20 m) |
 | Out of view | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Reachable, free and apart | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Pack sizes stay readable near the surface | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
@@ -40,5 +40,5 @@
 | Species from the roster | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Tiers by role | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Swarm and heavy health | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
-| Layout unchanged | Planned check in `tests/unit/level/placement.test.ts` | Collex-6jn | Pending |
+| Layout unchanged | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 at 80c6db36 — Layout unchanged (hashes pinned before the placement change) |
 | Same seed, same spawns | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |

@@ -8,7 +8,7 @@ Planned test targets (created when implementation begins — see `tasks.md` 4.1�
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Registry defines all 16 active skills with valid positive bounds | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
+| Registry defines all 16 active skills with valid positive bounds | `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — ACTIVE_SKILL_CATALOG defines exactly 16 unique hard sci-fi skills (4 per archetype) · validateSkillCatalogBounds passes on ACTIVE_SKILL_CATALOG and enforces strict bounds |
 | Equipping hardware binds active skill slot and fires on action | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
 | Gravity Well Sink pulls enemies inward faster over cyan paint | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
 | Cryo-Bulkhead Stasis Dome halts projectiles and freezes enemies | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |

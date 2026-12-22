@@ -3,8 +3,8 @@
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Boss surge below 45 % health | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 |
-| Elite rallies its pack after waking | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-tbf | Pending |
-| Rally window closes after 60 steps | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-tbf | Pending |
+| Elite rallies its pack after waking | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 at 80c6db36 — Elite rallies its pack after waking, and the rally window closes after 60 steps |
+| Rally window closes after 60 steps | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 at 80c6db36 — Elite rallies its pack after waking, and the rally window closes after 60 steps |
 | Pack members join a rallying elite | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 |
 | Wounded heretic retreats | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 |
 | Drone kites when the player closes in | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 |

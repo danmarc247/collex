@@ -8,7 +8,7 @@
 | Clearing Zone 1 and Zone 2 progressively unlocks logs, beats, and diorama nodes | Planned check in `tests/unit/sim/sector1Gate.test.ts` | Collex-lmux | Pending |
 | Clearing the final zone enters awaiting_exit_lore without opening Outpost II | Planned check in `tests/unit/sim/sector1Gate.test.ts` | Collex-lmux | Pending |
 | Interacting with Sector 2 Transit Lift during awaiting_exit_lore returns diegetic block prompt | Planned check in `tests/unit/sim/sector1Gate.test.ts` | Collex-lmux | Pending |
-| Completing Kroll authorization and telemetry seal opens Outpost II transit | Planned check in `tests/unit/sim/sector1Gate.test.ts` | Collex-lmux | Pending |
+| Completing Kroll authorization and telemetry seal opens Outpost II transit | `tests/unit/sim/sectorProgress.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Scenario: Clearing 3rd Sector 1 zone enters awaiting_exit_lore; completing Kroll + telemetry seal opens Outpost II · Pre-exit lore gate works in reverse order (seal then Kroll), via authorizeOutpost2Exit, and stays locked before 3/3 zones |
 | Save round-trip preserves gate state and every router beat resolves to an Ink knot | Planned check in `tests/unit/sim/sector1Gate.test.ts` | Collex-lmux | Pending |
 
 ## Original test plan

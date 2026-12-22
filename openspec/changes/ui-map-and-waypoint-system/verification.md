@@ -19,15 +19,15 @@ Status: **passed 2026-12-20** (implementation & unit/architecture/lint/typecheck
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Corner minimap zoom controls adjust visible radar range | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
-| Live heading cone tracks player facing and camera azimuth | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Corner minimap zoom controls adjust visible radar range | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — discrete corner radar zoom steps [2.2, 3.4, 5.0] clamp cleanly and update radarRangeMetres · corner minimap zoom controls, off-radar 42 m readout, and 3.5 m custom waypoint auto-clear |
+| Live heading cone tracks player facing and camera azimuth | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — radar draws live heading cone with 0.45 rad half-angle and --map-cone-* tokens |
 | CSS custom property skinning overrides minimap palette | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
-| Toggle between full panel and transparent overlay modes | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
-| Sector header displays zone name and clearance progress | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
-| Interactive legend toggles marker category visibility | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Toggle between full panel and transparent overlay modes | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — toggles panel <-> transparent mode preserving pan/zoom/waypoint, displays clearance header, and filters legend |
+| Sector header displays zone name and clearance progress | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — toggles panel <-> transparent mode preserving pan/zoom/waypoint, displays clearance header, and filters legend |
+| Interactive legend toggles marker category visibility | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — toggles panel <-> transparent mode preserving pan/zoom/waypoint, displays clearance header, and filters legend |
 | Clicking a revealed walkable cell places or clears a custom waypoint pin | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
-| Off-radar active waypoint displays rim directional chevron and distance readout | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
-| Custom waypoint pin auto-clears within 3.5 metres | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
-| Custom pin takes priority over objective beacon without clearing the beacon | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Off-radar active waypoint displays rim directional chevron and distance readout | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — corner minimap zoom controls, off-radar 42 m readout, and 3.5 m custom waypoint auto-clear |
+| Custom waypoint pin auto-clears within 3.5 metres | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — corner minimap zoom controls, off-radar 42 m readout, and 3.5 m custom waypoint auto-clear |
+| Custom pin takes priority over objective beacon without clearing the beacon | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending — Check automatic removal and fallback in the same update. Related check at 80c6db36 — resolveActiveWaypoint prioritizes custom pin over rimPointer provider and exit beacon, with fallback |
 | Registered marker provider renders on both maps and unregisters cleanly | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
-| Provider markers obey fog-of-war visibility and error isolation | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Provider markers obey fog-of-war visibility and error isolation | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — enforces fog visibility modes (visible &#124; revealed &#124; always), legend filters, and error isolation |

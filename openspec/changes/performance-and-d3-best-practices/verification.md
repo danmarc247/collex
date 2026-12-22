@@ -6,7 +6,7 @@ Planned test targets (created when implementation begins — see `tasks.md` 3.1�
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| D3 visualizations use narrow adapter and keyed join without DOM rebuild | Planned check in `tests/unit/hud/d3AdapterHygiene.test.ts` | Collex-lmux | Pending implementation |
+| D3 visualizations use narrow adapter and keyed join without DOM rebuild | `tests/unit/hud/d3AdapterHygiene.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — zero modules under src/ import from the 'd3' root barrel · d3-* sub-packages are only imported in d3Adapter.ts · librarySamples.ts routes D3 imports through ../character/d3Adapter · d3Adapter.ts exports narrow D3 symbols required by librarySamples.ts |
 | Combo steps and item cards preserve DOM node identity across updates | Planned check in `tests/unit/hud/d3AdapterHygiene.test.ts` | Collex-lmux | Pending implementation |
 | Unchanged HUD store ticks trigger zero stat-viz redraws | Planned check in `tests/unit/hud/d3AdapterHygiene.test.ts` | Collex-lmux | Pending implementation |
 | Previewing or equipping an item updates only affected visualizations | Planned check in `tests/unit/hud/d3AdapterHygiene.test.ts` | Collex-lmux | Pending implementation |

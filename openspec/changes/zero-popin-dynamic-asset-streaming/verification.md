@@ -4,11 +4,11 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Real byte-accurate progress reporting | Planned check in `tests/unit/engine/residencyManifest.test.ts` | Collex-lmux | Pending |
+| Real byte-accurate progress reporting | `tests/unit/engine/streamQueue.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — getProgress reports real byte-based loading progress without fake timers |
 | Hidden staging before visibility | Planned check in `tests/unit/engine/residencyManifest.test.ts` | Collex-lmux | Pending |
-| Main thread frame time protection | Planned check in `tests/unit/engine/residencyManifest.test.ts` | Collex-lmux | Pending |
+| Main thread frame time protection | `tests/unit/engine/streamQueue.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — drainFrame stops cleanly once the 4.0 ms frame slice budget is spent |
 | Smooth dithered fade-in | Planned check in `tests/unit/engine/residencyManifest.test.ts` | Collex-lmux | Pending |
-| Hysteresis band stability | Planned check in `tests/unit/engine/residencyManifest.test.ts` | Collex-lmux | Pending |
+| Hysteresis band stability | `tests/unit/engine/streamQueue.test.ts` | Collex-lmux | Pending — Verify residency accounting in addition to the hysteresis band. Related check at 80c6db36 — promotes low->high at <= 22 m, demotes high->low at >= 28 m, and prevents oscillation at 25 m |
 | E2E network throttling verification | Planned check in `tests/unit/engine/residencyManifest.test.ts` | Collex-lmux | Pending |
 
 ## Original test plan

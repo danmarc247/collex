@@ -6,20 +6,20 @@ Planned test targets (created when implementation begins — see `tasks.md` 3.1�
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Registry defines core ailments with valid positive bounds | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
-| Buildup crosses threshold and activates Burn | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
-| Partial buildup decays back to zero after decay delay | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
-| Resistance reduces incoming buildup deterministically | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
-| Active Burn deals deterministic DoT on tick cadence and expires into immunity | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
+| Registry defines core ailments with valid positive bounds | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — defines burn, poison, and shock in AILMENT_DEFS with valid positive bounds |
+| Buildup crosses threshold and activates Burn | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — activates burn when buildup crosses threshold and decrements remainingSteps on step |
+| Partial buildup decays back to zero after decay delay | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — decays partial buildup back to zero after decayDelaySteps |
+| Resistance reduces incoming buildup deterministically | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — scales incoming buildup by resistance and clamps resistance multiplier to [0.1, 1.5] |
+| Active Burn deals deterministic DoT on tick cadence and expires into immunity | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — deals deterministic burn DoT on tick cadence, expires into immunity, and ignores buildup during immunity |
 | Active Shock amplifies incoming hit damage | `tests/unit/sim/ailmentEffects.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
-| Active Poison reduces stim healing efficiency | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
+| Active Poison reduces stim healing efficiency | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — reduces healing and leech efficiency by 40% while poison is active and deals poison DoT |
 | Dodge roll extinguishes active Burn | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
-| Stim cleanses active Poison and grants immunity | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
-| Identical seeds and actions yield identical ailment state | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
-| Player PointLight exists once and never casts shadows | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
+| Stim cleanses active Poison and grants immunity | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — cleanses active poison on stim and grants immunitySteps |
+| Identical seeds and actions yield identical ailment state | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — is strictly deterministic across identical seeds and action sequences |
+| Player PointLight exists once and never casts shadows | `tests/unit/engine/playerGlow.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — owns one persistent k04_player_light with castShadow === false and syncs in place |
 | Low HP shifts baseline player glow toward warning pulse | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
-| Active Burn changes player light and TSL glow to flickering sodium-orange | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
-| Active Poison and Shock produce distinct color signatures | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
+| Active Burn changes player light and TSL glow to flickering sodium-orange | `tests/browser/actors.browser.test.ts` | Collex-lmux | Pending — Check both the live light and emissive values against the specified thresholds. Related check at 80c6db36 — K-04 dynamic player light and ailment emissive glow track live ailments and reducedMotion |
+| Active Poison and Shock produce distinct color signatures | `tests/browser/actors.browser.test.ts` | Collex-lmux | Pending — Check the live light RGB values separately from the material uniforms. Related check at 80c6db36 — K-04 dynamic player light and ailment emissive glow track live ailments and reducedMotion |
 | Renderer never mutates ECS ailment state | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
 | WebGL 2 fallback renders ailment glow cleanly | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
-| HUD displays active ailment chip and clears on expiry | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
+| HUD displays active ailment chip and clears on expiry | `tests/unit/hud/statusChips.test.ts` | Collex-lmux | Pending — Verify the HUD store receives and clears the live state. Related check at 80c6db36 — renders BURN, POISON, SHOCK chips with buildup %, stacks (×1..×3), remaining seconds, IMMUNE badge, and hides inactive zero-buildup ailments |

@@ -8,13 +8,13 @@
 | Small shares add up | `tests/unit/sim/campaignXp.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Zone 1 full clear | `tests/unit/sim/campaignPacing.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Campaign in order | `tests/unit/sim/campaignPacing.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
-| Push to the cap | Planned check in `tests/unit/sim/campaignXp.test.ts` | Collex-lmux | Pending |
-| Shares by rank | Planned check in `tests/unit/sim/campaignXp.test.ts` | Collex-lmux | Pending |
+| Push to the cap | `tests/unit/sim/campaignPacing.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Push to the cap |
+| Shares by rank | `tests/unit/sim/campaignXp.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Shares by rank · Shares by rank: the boss counts 8 on the last floor |
 | Summons pay nothing | `tests/unit/sim/campaignXp.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | First pass keeps the Zone level | `tests/unit/sim/campaignXp.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Repeat runs follow the player | `tests/unit/sim/campaignXp.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Floor started again | `tests/unit/sim/campaignXp.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | New run after the boss | `tests/unit/sim/campaignXp.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Same material with fewer enemies | `tests/unit/sim/zoneLoot.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
-| Items and material follow their own factor, stims none | Planned check in `tests/unit/sim/zoneLoot.test.ts` | Collex-lmux | Pending |
-| Bosses and summons | Planned check in `tests/unit/sim/zoneLoot.test.ts` | Collex-lmux | Pending |
+| Items and material follow their own factor, stims none | `tests/unit/sim/zoneLoot.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Items and material follow their own factor, stims none (elite: false) · Items and material follow their own factor, stims none (elite: true) |
+| Bosses and summons | `tests/unit/sim/zoneLoot.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Bosses, summons and other scenes keep their loot |

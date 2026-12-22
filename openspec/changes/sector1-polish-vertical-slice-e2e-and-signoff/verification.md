@@ -15,4 +15,4 @@
 | Computed font size meets minimum threshold across all overlays | Planned check in `tests/unit/hud/cssFontFloor.test.ts` | Collex-sign.6 | Pending execution |
 | UI text scan confirms zero occurrences of banned film-set terms | Planned check in `tests/unit/hud/strings.test.ts` | Collex-sign.6 | Pending execution |
 | Automated screenshot gallery captures key vertical slice moments | Planned check in `scripts/gallery.mjs` | Collex-sign.7 | Pending execution |
-| Build verification and spec traceability checks pass with zero errors | Planned check in `scripts/spec-trace-check.ts` | Collex-sign.8 | Pending execution |
+| Build verification and spec traceability checks pass with zero errors | `scripts/spec-trace-check.ts` | Collex-sign.8 | npm run build and npm run spec:trace passed 2026-12-22 at 80c6db36 with zero trace errors and no new regressions. |

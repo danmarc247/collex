@@ -3,7 +3,7 @@
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Escape key and close buttons dismiss inventory and shop overlays | Planned check in `tests/unit/sim/sector1CoreLoop.test.ts` | Collex-lmux | Pending |
-| Outpost-04 shop transaction executes successfully | Planned check in `tests/unit/sim/sector1CoreLoop.test.ts` | Collex-lmux | Pending |
+| Outpost-04 shop transaction executes successfully | `tests/unit/economy/economy.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Buy from the merchant |
 | Stimpack heals with immediate visual and audio feedback | Planned check in `tests/unit/sim/sector1CoreLoop.test.ts` | Collex-lmux | Pending |
 | Readable stats and animated conversation lines | Planned check in `tests/unit/sim/sector1CoreLoop.test.ts` | Collex-lmux | Pending |
 | Soft shadows render without artifacts at 1024/2048px shadow map resolution | Planned check in `tests/unit/sim/sector1CoreLoop.test.ts` | Collex-lmux | Pending |
