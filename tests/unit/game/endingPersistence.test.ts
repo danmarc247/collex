@@ -123,6 +123,7 @@ test('refusal waits for the closing lines, then uses 180 simulation steps before
   expect(collapse.start).not.toHaveBeenCalled();
   expect(draw(781)).toBeUndefined();
   expect(collapse.phase).toBe('running');
+  expect(collapse.update.mock.calls[0]?.[0]).toBe(0);
   draw(950);
   expect(collapse.start).toHaveBeenCalledOnce();
   expect(persist).toHaveBeenCalledOnce();

@@ -18,7 +18,7 @@
 
 ## 3. Ending, save and collapse
 
-- [ ] 3.1 `src/game/game.ts` and `src/game/collapse.ts`: start the Collapse 180 steps after the ending in `wet_room_finale`; HUD melt to `>` in `src/game/hud/collapse.ts`
+- [x] 3.1 `src/game/game/storyFrame.ts` and `src/game/collapse.ts` start the Collapse 180 steps after the final conversation closes in `wet_room_finale`; HUD melt to `>` in `src/game/hud/collapse.ts`
 - [ ] 3.2 `src/game/storage.ts`: no ending deletes a save; save the character at Outpost V when the Collapse starts; keep `endings` (unique list); title offers CONTINUE and START NEW TAKE; every ending unlocks free roam through its own flag, not `finaleBossDefeated`
 - [ ] 3.3 `tests/unit/game/collapseSequence.test.ts`: the checkpoints of `specs/collapse-sequence-test/spec.md` with an injected dt of 1/60 s
 - [ ] 3.4 Browser test `tests/browser/finale.browser.test.ts` in the zone `wet_room_finale` with `?test=1&seed=7&forceWebGL=1`

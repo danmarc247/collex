@@ -1,7 +1,7 @@
 /** The story in a rendered frame: lines that are said, and the Collapse Sequence after a refusal. */
 import type { Pipeline } from '../../engine/look';
 import type { SimEvent } from '../../sim/events';
-import type { Sim } from '../../sim/sim';
+import { type Sim, STEP } from '../../sim/sim';
 import { FINALE_ARENA } from '../../sim/systems/finaleTuning';
 import { Clock } from '../../sim/traits';
 import type { CameraRig } from '../camera';
@@ -30,6 +30,7 @@ export function createStoryFrame(deps: {
   };
 
   return (events, hero, dt) => {
+    let collapseDt = dt;
     say(modules.narrator?.update(sim, events));
     const refusal = collapseTrigger(modules.narrator);
     // Saved first: a reload during the Collapse continues after the ending.
@@ -45,11 +46,15 @@ export function createStoryFrame(deps: {
       if (collapse.phase !== 'idle' || elapsed >= 180) {
         closedAt = undefined;
         collapse.refusalStep = undefined;
-        if (collapse.phase === 'idle') collapse.start();
+        if (collapse.phase === 'idle') {
+          collapse.start();
+          // A single frame can span the entire prelude in fixed-step test mode.
+          collapseDt = (elapsed - 180) * STEP;
+        }
       } else collapse.refusalStep = elapsed;
     }
     if (collapse.phase === 'idle') return;
-    collapse.update(dt, rig.camera, pipeline.controls, hero);
+    collapse.update(collapseDt, rig.camera, pipeline.controls, hero);
     say(modules.narrator?.collapse?.());
   };
 }
