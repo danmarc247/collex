@@ -34,10 +34,13 @@ import { setActiveChassisProfile } from '../sim/systems/chassisProfiles';
 import {
   completePrologueHubBriefing,
   deployPrologueZone0,
+  dropResume,
   getPrologueHudState,
   getSector2HudSnapshot,
   getSector3HudSnapshot,
+  offeredResume,
   type PrologueHudState,
+  resumeFloor,
   type Sector2HudSnapshot,
   type Sector3HudSnapshot,
   travelToSectorHub,
@@ -85,6 +88,7 @@ import {
 import { createHubInteractionRouter } from './hud/hubInteractionRouter';
 import { createHubShortcutRegistry, type HubShortcutTarget } from './hud/hubShortcuts';
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
+import { mountSaveWarning } from './hud/saveWarning';
 import { applyReducedMotionAttr, applyUiSkin } from './hud/skinRegistry';
 import type { HudIntents, Settings } from './hud/state';
 import { createStatsOverlay } from './hud/statsOverlay';
@@ -97,6 +101,7 @@ import { getActiveSlot, loadRoster } from './rosterStorage';
 import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
 import { saveOnLeave } from './storage/leaveSave';
+import { slotRecovery } from './storage/recovery';
 import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
 import { createTitleSculpture } from './view/titleSculpture';
@@ -332,10 +337,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const intents: HudIntents = {
     command: (cmd) => pending.push(cmd),
     flow(action) {
-      if (action === 'start' || action === 'deploy') {
+      if (action === 'start' || action === 'deploy' || action === 'resume_floor') {
         const wasTitle = flow.state === 'title';
-        if (!beginSession(action)) return;
-        if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
+        if (!beginSession(action === 'resume_floor' ? 'start' : action)) return;
+        const floor = action === 'resume_floor' ? offeredResume(sim) : undefined;
+        if (!floor) dropResume(sim);
+        if (floor) void transitionWithPreload(zoneLabel(floor.zoneId), () => resumeFloor(sim));
+        else if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
           void transitionWithPreload('SECTOR I // CORRODED NOIR', () => deployPastPrologue(sim));
         } else if (action === 'deploy' && run()?.scene === 'hub') {
           const next = nextDeployment(sim, run()?.depth ?? 0);
@@ -357,6 +365,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         persist();
         flow.send({ type: 'TITLE' });
       }
+    },
+    resumeOffer() {
+      const point = flow.state === 'title' && session.holdsActive() ? offeredResume(sim) : undefined;
+      return point ? { zone: zoneLabel(point.zoneId).split(' // ').pop() ?? '', floor: point.floor } : null;
     },
     openStation: (station) => {
       if (station === null) shortcutOpenedStation = null;
@@ -1512,9 +1524,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   document.addEventListener('visibilitychange', onHide);
   const offLeave = saveOnLeave(persist);
+  const offSaveWarning = mountSaveWarning(opts.hudRoot);
 
   /* ---------- start ---------- */
-  const request = testMode ? null : takeStartRequest();
+  const asked = testMode ? null : takeStartRequest();
+  // With a choice to make or a message to read, the title screen comes first.
+  const request = slotRecovery() || intents.resumeOffer?.() ? null : asked;
   // The title screen needs no level; one is built when the player leaves the title, or right below.
   if (testMode || flow.state !== 'title') await buildViews();
   else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
@@ -1725,6 +1740,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       window.removeEventListener(AUTOPLAY_QUERY_EVENT, onAutoplayQuery);
       document.removeEventListener('visibilitychange', onHide);
       offLeave();
+      offSaveWarning();
       if (worldTerminal) {
         worldTerminal.dispose();
         worldTerminal = null;

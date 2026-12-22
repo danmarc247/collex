@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS, type Settings } from './hud/state';
 import {
   createCharacterInSlot,
   createEmptyRoster,
+  deleteCharacterSlot,
   getActiveRosterSlotIndex,
   isSlotFreshlyCreated,
   loadRoster,
@@ -19,6 +20,8 @@ import {
   saveRoster,
 } from './rosterStorage';
 import { copyRemovals, createSaveCopies } from './storage/copies';
+import { clearSlotRecovery, isSlotLocked, setSlotRecovery, slotRecovery } from './storage/recovery';
+import { reportSaveWrite } from './storage/saveHealth';
 
 /** Persistence in localStorage (synchronous UI options) + IndexedDB (saves, story, legacy settings). */
 const SAVE_KEY = 'collex.save.v1';
@@ -226,8 +229,10 @@ function copyOwner(slotIndex: number, rosterStorage?: RosterStorageLike | null):
 }
 
 /** Forgets the copies of a slot. Call when its character is created or deleted. */
-export const removeSaveCopies = (slotIndex: number): Promise<void> =>
-  quiet(() => copies.remove(saveKeyForSlot(slotIndex)), undefined);
+export const removeSaveCopies = (slotIndex: number): Promise<void> => {
+  clearSlotRecovery(slotIndex);
+  return quiet(() => copies.remove(saveKeyForSlot(slotIndex)), undefined);
+};
 
 const storyKeyForSlot = (slotIndex: number | null) =>
   slotIndex === null ? STORY_KEY : `collex:story:slot:${slotIndex}`;
@@ -251,6 +256,7 @@ export async function storeSaveForSlot(
   rosterStorage?: RosterStorageLike | null,
 ): Promise<void> {
   const key = saveKeyForSlot(slotIndex);
+  if (isSlotLocked(slotIndex)) return;
   const owner = copyOwner(slotIndex, rosterStorage);
   const fresh = isSlotFreshlyCreated(slotIndex, rosterStorage);
   // Asked for before the write below, so it still gets the old save. Nothing waits for it: a write
@@ -260,7 +266,9 @@ export async function storeSaveForSlot(
     await set(key, data);
     return true;
   }, false);
+  reportSaveWrite(stored);
   if (!stored) return;
+  clearSlotRecovery(slotIndex);
   markSlotHasSave(slotIndex, rosterStorage);
   if (!owner) return;
   const written = { slotKey: key, owner, previous: await before, current: data, savedAt: Date.now() };
@@ -299,7 +307,7 @@ export async function adoptLegacySave(rosterStorage?: RosterStorageLike | null):
 
 /**
  * The save to load in place of one that is missing or cannot be read: the newest good copy. Without one
- * the unreadable data is put aside, because the new run that starts now will write to the slot.
+ * the slot is locked until the player chooses on the title screen.
  */
 async function recoverSave(
   slotIndex: number,
@@ -311,13 +319,39 @@ async function recoverSave(
   const key = saveKeyForSlot(slotIndex);
   const copy = await quiet(() => copies.newest(key, owner), null);
   if (copy) {
-    console.warn(
-      `save of slot ${slotIndex + 1} unreadable, copy of ${new Date(copy.savedAt).toISOString()} loaded`,
-    );
+    const level = parseSave(copy.save)?.run.level ?? 1;
+    setSlotRecovery({ kind: 'restored', slot: slotIndex, level, savedAt: copy.savedAt });
     return copy.save;
   }
-  if (stored !== undefined) await quiet(() => set(`${key}.unreadable`, stored), undefined);
+  if (stored !== undefined) setSlotRecovery({ kind: 'unreadable', slot: slotIndex, raw: stored });
   return stored;
+}
+
+/**
+ * The player gives up an unreadable save: its data is put aside and the slot gets a new character with the
+ * same name and chassis. False when the storage refused; then nothing changed.
+ */
+export async function startSlotOver(
+  slotIndex: number,
+  rosterStorage?: RosterStorageLike | null,
+): Promise<boolean> {
+  const recovery = slotRecovery();
+  const roster = loadRoster(rosterStorage);
+  const old = roster.slots[slotIndex];
+  if (recovery?.kind !== 'unreadable' || recovery.slot !== slotIndex || !old) return false;
+  const key = saveKeyForSlot(slotIndex);
+  const written = await quiet(async () => {
+    await setMany([[`${key}.unreadable`, recovery.raw], [key, undefined], ...copyRemovals(key)]);
+    return true;
+  }, false);
+  if (!written) return false;
+  const { callsign, chassisProfile } = old;
+  saveRoster(
+    createCharacterInSlot(deleteCharacterSlot(roster, slotIndex), slotIndex, { callsign, chassisProfile }),
+    rosterStorage,
+  );
+  clearSlotRecovery(slotIndex);
+  return true;
 }
 
 /** Raw save; routes to the active roster slot when one exists, with legacy fallback only for non-fresh slot 0. */
@@ -412,6 +446,7 @@ export async function readStoredCharacter(
 /** Replaces what all slots hold, in one transaction: either every slot is written or none. */
 export function writeStoredCharacters(characters: readonly (StoredCharacter | null)[]): Promise<void> {
   markUsed('idb-keyval');
+  setSlotRecovery(null);
   return setMany(
     characters.flatMap((c, slot): [string, unknown][] => [
       [saveKeyForSlot(slot), c?.save ?? undefined],

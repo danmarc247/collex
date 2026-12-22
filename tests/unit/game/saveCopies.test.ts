@@ -2,10 +2,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const idb = new Map<string, unknown>();
 let failCopies = false;
+let failSaves = false;
 
 vi.mock('idb-keyval', () => ({
   get: async (key: string) => structuredClone(idb.get(key)),
-  set: async (key: string, value: unknown) => void idb.set(key, structuredClone(value)),
+  set: async (key: string, value: unknown) => {
+    if (failSaves) throw new DOMException('full', 'QuotaExceededError');
+    idb.set(key, structuredClone(value));
+  },
   setMany: async (entries: [string, unknown][]) => {
     if (failCopies) throw new DOMException('full', 'QuotaExceededError');
     for (const [key, value] of entries) idb.set(key, structuredClone(value));
@@ -26,10 +30,13 @@ import {
   loadRawSave,
   removeSaveCopies,
   saveKeyForSlot,
+  startSlotOver,
   storeSaveForSlot,
   writeStoredCharacters,
 } from '../../../src/game/storage';
 import type { SaveCopy } from '../../../src/game/storage/copies';
+import { ageText, exportUnreadable, setSlotRecovery, slotRecovery } from '../../../src/game/storage/recovery';
+import { onSaveHealth } from '../../../src/game/storage/saveHealth';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
 import { createRng } from '../../../src/sim/rng';
@@ -63,9 +70,9 @@ async function play(slot: number, level: number, seconds: number) {
 
 beforeEach(() => {
   idb.clear();
-  failCopies = false;
+  failCopies = failSaves = false;
+  setSlotRecovery(null);
   vi.useFakeTimers({ toFake: ['Date'], now: START });
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
   const local = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => local.get(k) ?? null,
@@ -169,6 +176,7 @@ describe('Copies belong to one character', () => {
 
     await storeSaveForSlot(0, damaged(1));
     expect(parseSave(await loadRawSave())).toBeNull();
+    expect(await startSlotOver(0)).toBe(true);
     await storeSaveForSlot(0, saveAt(1));
     expect([levelOf(copy(0, 1)), copy(0, 2)]).toEqual([1, undefined]);
   });
@@ -204,13 +212,74 @@ describe('Recovery from an unreadable save', () => {
     expect(await loadedLevel()).toBe(4);
   });
 
-  test('Nothing readable: the stored data is kept before a new run writes to the slot', async () => {
+  test('Restore a copy: its level and age are known until the next save', async () => {
+    await storeSaveForSlot(0, saveAt(4));
+    idb.set(key(0), damaged(5));
+    vi.setSystemTime(START + 4 * 60_000);
+    await loadRawSave();
+    expect(slotRecovery()).toEqual({ kind: 'restored', slot: 0, level: 4, savedAt: START });
+    expect(ageText(START, Date.now())).toBe('4 MIN');
+    await storeSaveForSlot(0, saveAt(4));
+    expect(slotRecovery()).toBeNull();
+  });
+
+  /** Slot 1 with a damaged save and two damaged copies, loaded. */
+  async function nothingReadable() {
     await storeSaveForSlot(0, saveAt(4));
     const broken = damaged(4);
     idb.set(key(0), broken);
     idb.set(`${key(0)}.bak1`, null);
     expect(await loadRawSave()).toEqual(broken);
+    return broken;
+  }
+
+  test('Nothing readable: nothing is written until the player chooses, and the export holds the data', async () => {
+    const broken = await nothingReadable();
+    const before = structuredClone([...idb]);
     await storeSaveForSlot(0, saveAt(1));
+    expect([...idb]).toEqual(before);
+    const recovery = slotRecovery();
+    if (recovery?.kind !== 'unreadable') throw new Error('not reported');
+    expect(JSON.parse(exportUnreadable(recovery)).unreadableSave).toEqual(JSON.parse(JSON.stringify(broken)));
+    // Other slots are not affected.
+    await storeSaveForSlot(1, saveAt(2));
+    expect(parseSave(idb.get(key(1)))?.run.level).toBe(2);
+  });
+
+  test('Nothing readable: starting over keeps the data aside and gives a new character of the same name', async () => {
+    const broken = await nothingReadable();
+    const name = loadRoster().slots[0]?.callsign;
+    expect(await startSlotOver(0)).toBe(true);
     expect(idb.get(`${key(0)}.unreadable`)).toEqual(broken);
+    expect(loadRoster().slots[0]).toMatchObject({ callsign: name, unitLevel: 1, fresh: true });
+    expect(await loadRawSave()).toBeUndefined();
+    await storeSaveForSlot(0, saveAt(1));
+    expect(await loadedLevel()).toBe(1);
+  });
+
+  test('Nothing readable: a full storage changes nothing', async () => {
+    const broken = await nothingReadable();
+    failCopies = true;
+    const roster = loadRoster();
+    expect(await startSlotOver(0)).toBe(false);
+    expect(idb.get(key(0))).toEqual(broken);
+    expect(loadRoster()).toEqual(roster);
+  });
+});
+
+describe('Save failures are visible', () => {
+  test('Storage full, then Storage works again: the warning follows two failures and one success', async () => {
+    const seen: boolean[] = [];
+    const off = onSaveHealth((failing) => seen.push(failing));
+    failSaves = true;
+    await storeSaveForSlot(0, saveAt(1));
+    expect(seen).toEqual([]);
+    await storeSaveForSlot(0, saveAt(1));
+    await storeSaveForSlot(0, saveAt(1));
+    expect(seen).toEqual([true]);
+    failSaves = false;
+    await storeSaveForSlot(0, saveAt(1));
+    expect(seen).toEqual([true, false]);
+    off();
   });
 });

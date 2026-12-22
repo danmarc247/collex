@@ -211,7 +211,9 @@ export type DebugAction =
 /** What the HUD may ask of the game. The HUD never touches the ECS or the scene. */
 export interface HudIntents {
   command(cmd: Command): void;
-  flow(action: 'start' | 'deploy' | 'pause' | 'resume' | 'respawn' | 'title'): void;
+  flow(action: 'start' | 'deploy' | 'resume_floor' | 'pause' | 'resume' | 'respawn' | 'title'): void;
+  /** The Zone floor the selected character was closed on, until play starts. */
+  resumeOffer?(): { readonly zone: string; readonly floor: number } | null;
   openStation(station: StationKind | null): void;
   toggleInventory(open?: boolean): void;
   settings(patch: Partial<Settings>): void;

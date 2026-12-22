@@ -5,6 +5,7 @@ import { type CharacterSlot, getActiveSlot, loadRoster } from '../../contracts/r
 import { createDialog } from '../dialog';
 import { h, setText } from '../dom';
 import { getOutpostBootLines } from '../introLoader';
+import { createSaveNotice } from '../saveNotice';
 import type { HudIntents } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
@@ -125,7 +126,9 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
 
   let activeSlot: CharacterSlot | null = getActiveSlot(loadRoster());
 
-  const deployBtn = ui.button(STR.title.deploy, () => intents.flow('deploy'), {
+  const saveNotice = createSaveNotice(ui);
+  const offer = () => intents.resumeOffer?.() ?? null;
+  const deployBtn = ui.button(STR.title.deploy, () => leave(offer() ? 'start' : 'deploy'), {
     key: 'title:deploy',
     testid: 'title-deploy',
     cls: 'btn-small',
@@ -144,10 +147,11 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   const startBtn = ui.button(
     isFreshOperativeSlot(activeSlot) ? STR.title.startPrologue : STR.title.continueCampaign,
     () => {
-      if (isFreshOperativeSlot(activeSlot) && typeof intents.startPrologue === 'function') {
+      if (offer()) leave('resume_floor');
+      else if (isFreshOperativeSlot(activeSlot) && typeof intents.startPrologue === 'function') {
         intents.startPrologue();
       } else {
-        intents.flow('start');
+        leave('start');
       }
     },
     {
@@ -191,8 +195,18 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   const syncPrimaryCta = (slot: CharacterSlot | null) => {
     activeSlot = slot;
     const fresh = isFreshOperativeSlot(slot);
-    setText(startBtn, fresh ? STR.title.startPrologue : STR.title.continueCampaign);
-    startBtn.setAttribute('data-launch-mode', fresh ? 'prologue' : 'continue');
+    const locked = saveNotice.show(slot);
+    startBtn.hidden = deployBtn.hidden = locked;
+    const floor = offer();
+    if (floor) setText(startBtn, STR.title.resumeFloor(floor.zone, floor.floor));
+    else setText(startBtn, fresh ? STR.title.startPrologue : STR.title.continueCampaign);
+    setText(deployBtn, floor ? STR.title.toOutpost : STR.title.deploy);
+    startBtn.setAttribute('data-launch-mode', floor ? 'resume' : fresh ? 'prologue' : 'continue');
+  };
+  /** Starts, and drops the choices that are over with it: the player can come back to this screen. */
+  const leave = (action: 'start' | 'deploy' | 'resume_floor') => {
+    intents.flow(action);
+    syncPrimaryCta(activeSlot);
   };
   syncPrimaryCta(activeSlot);
 
@@ -289,7 +303,7 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     width: '100%',
   });
 
-  dialog.body.append(menuButtons, rosterSection, footer);
+  dialog.body.append(saveNotice.el, menuButtons, rosterSection, footer);
   bindMenuKeyboard(dialog.el);
   return dialog;
 }

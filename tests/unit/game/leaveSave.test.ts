@@ -15,6 +15,7 @@ import { deployZone, descend, killAll } from '../fixtures/campaignRun';
 
 const session: CharacterSession = {
   plan: () => 'run',
+  holdsActive: () => true,
   begin() {},
   hasProgress: () => true,
   saveTarget: () => 0,

@@ -34,6 +34,7 @@ import {
   storeSave,
   storeSaveForSlot,
 } from '../../../src/game/storage';
+import { setSlotRecovery } from '../../../src/game/storage/recovery';
 
 function createMemoryStorage(): RosterStorageLike & { store: Map<string, string> } {
   const store = new Map<string, string>();
@@ -69,6 +70,8 @@ function makeFakeSave(level: number, zone: number, seed: number) {
 
 beforeEach(() => {
   idbStore.clear();
+  // The saves in this file are not complete; each test starts like a new page.
+  setSlotRecovery(null);
 });
 
 afterEach(() => {

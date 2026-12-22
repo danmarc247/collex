@@ -75,6 +75,8 @@ export const STR = {
     startPrologue: 'NEW GAME // ZONE 0 PROLOGUE',
     continueCampaign: 'CONTINUE // OUTPOST-04',
     deploy: 'SKIP TO SECTOR I',
+    resumeFloor: (zone: string, floor: number) => `RESUME // ${zone} · FLOOR ${floor}`,
+    toOutpost: 'GO TO THE OUTPOST',
     start: 'NEW GAME // ZONE 0 PROLOGUE',
     settings: 'SETTINGS',
     hint: 'LMB move / attack · RMB or Shift+LMB attack · WASD move · Space dodge · Tab debug',

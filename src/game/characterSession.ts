@@ -9,6 +9,7 @@ import {
   saveRoster,
 } from './rosterStorage';
 import { NEW_STORY, storeSave, storeSaveForSlot, storeStory } from './storage';
+import { isSlotLocked } from './storage/recovery';
 
 /** Which character the running game holds, and what the title screen's buttons may do with it. */
 
@@ -20,6 +21,8 @@ export type StartRequest = 'prologue' | 'start' | 'deploy';
 export interface CharacterSession {
   /** Decides whether the loaded game belongs to the slot chosen on the title screen. */
   plan(): StartPlan;
+  /** Whether the character selected now is the loaded one. */
+  holdsActive(): boolean;
   /** The player starts playing: from here on the game may be saved. */
   begin(): void;
   /** Whether the loaded character has any progress: a save, or play since the page loaded. */
@@ -71,6 +74,10 @@ export function createCharacterSession(opts: {
       }
       return loaded?.index === slot.slotIndex && loaded.identity === identity(slot) ? 'run' : 'reload';
     },
+    holdsActive() {
+      const slot = getActiveSlot(loadRoster(storage));
+      return slot !== null && loaded?.index === slot.slotIndex && loaded.identity === identity(slot);
+    },
     begin() {
       playing = true;
     },
@@ -80,6 +87,7 @@ export function createCharacterSession(opts: {
       const roster = loadRoster(storage);
       if (!loaded) return getActiveSlot(roster) ? 'none' : null;
       const slot = roster.slots[loaded.index];
+      if (isSlotLocked(loaded.index)) return 'none';
       return slot && identity(slot) === loaded.identity ? loaded.index : 'none';
     },
     takeFirstSave() {
