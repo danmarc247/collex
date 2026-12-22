@@ -11,3 +11,8 @@ Planned test targets:
 | Astrolabe rings rotate and align platforms | Planned unit test (collapse) | TBD | Pending implementation |
 | Synaptic surge inflicts electrical buildup | Planned unit test (collapse) | TBD | Pending implementation |
 | Wet room chamber floods and conducts current | Planned unit test (collapse) | TBD | Pending implementation |
+| A Zone from start to end | Unit test (`tests/unit/sim/sectorTransitions.test.ts`, `tests/unit/sim/lateSectors.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
+| Ludo at the last gate | Unit test (`tests/unit/hud/outpostGateBeats.test.ts`) | Collex-nlrc | Test passed (2026-12-22) |
+| A condition is missing | Unit test of the closed gate (`tests/unit/sim/sectorTransitions.test.ts`); the text on the gate panel comes with the panel | Collex-9wpb | Closed way: test passed (2026-12-22). Panel text: not on `main` yet, waits for the owner |
+| All conditions met | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
+| Back to an old Zone | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
