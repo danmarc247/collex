@@ -50,15 +50,47 @@ describe('the interface on the last stage', () => {
     expect(label('dock-hp')).toBe('none');
   });
 
-  test('Closing lines first: the names of the loot wait until the lines are gone', () => {
-    const arena = placeName('stacks', 0, 'wet_room_finale');
-    const done = { remainingHostiles: 0 } as never;
-    store.setState({ flow: 'playing', place: arena, boss: null, sectorClearance: done, barks: [] });
+  const arena = placeName('stacks', 0, 'wet_room_finale');
+  const none = { remainingHostiles: 0 } as never;
+  const said = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ id: 900 + i, speaker: 'sovereign', line: `Line ${i} of it.` }));
+  const boxes = () =>
+    [...host.querySelectorAll('.bark')].map((b) => b.getBoundingClientRect()).filter((r) => r.height > 0);
+
+  test.each([
+    [1280, 720],
+    [1100, 620],
+  ])('One line during a fight: a single box, directly above the action bar (%i x %i)', async (w, h) => {
+    await page.viewport(w, h);
+    const boss = { hp: 4000 } as never;
+    store.setState({ flow: 'playing', place: arena, boss, sectorClearance: none, barks: said(4) });
+    const [box, ...more] = boxes();
+    expect(more).toEqual([]);
+    const bar = find('.ad-rail').getBoundingClientRect();
+    expect(box?.bottom).toBeLessThanOrEqual(bar.top);
+    expect(bar.top - (box?.bottom ?? 0)).toBeLessThan(24);
+    expect(box?.top).toBeGreaterThan(h * 0.7);
+
+    // The same on any floor, with an enemy near instead of a boss.
+    const me = { x: 0, z: 0, angle: 0 };
+    store.setState({ place: placeName('stacks', 1), boss: null, me, dots: [{ x: 5, z: 0, kind: 'enemy' }] });
+    expect(boxes()).toHaveLength(1);
+    store.setState({ dots: [] });
+    expect(boxes()).toHaveLength(4);
+    store.setState({ place: arena, boss, barks: [] });
+
+    // Nobody attacks at the open core: its lines may stand together.
+    store.setState({ boss: { hp: 1 } as never });
+    expect(boxes()).toHaveLength(4);
+  });
+
+  test('Closing lines first: the names of the loot wait until the talk is closed', () => {
+    const lines = [{ speaker: 'stage', line: 'The porcelain comes apart.' }];
+    const conversation = { lines, choices: [] };
+    store.setState({ flow: 'playing', place: arena, boss: null, sectorClearance: none, conversation });
     const labels = () => getComputedStyle(find('.loot-labels')).visibility;
-    expect(labels()).toBe('visible');
-    store.setState({ barks: [{ id: 900, speaker: 'stage', line: 'It kneels, and opens.' }] });
     expect(labels()).toBe('hidden');
-    for (const row of host.querySelectorAll('.bark')) row.remove();
+    store.setState({ conversation: null });
     expect(labels()).toBe('visible');
   });
 });

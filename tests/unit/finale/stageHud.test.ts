@@ -3,10 +3,10 @@ import { finaleStage } from '../../../src/game/finale/stageHud';
 import type { HudState } from '../../../src/game/hud/state';
 import { placeName } from '../../../src/sim/level/place';
 
-const at = (place: string, remainingHostiles: number, boss = false) =>
+const at = (place: string, remainingHostiles: number, bossHp: number | null = null) =>
   finaleStage({
     place,
-    boss: boss ? ({} as HudState['boss']) : null,
+    boss: bossHp === null ? null : ({ hp: bossHp } as HudState['boss']),
     sectorClearance: { remainingHostiles } as HudState['sectorClearance'],
   });
 
@@ -19,7 +19,7 @@ describe('the interface on the last stage', () => {
 
   test('Closing lines first: the fight is over only when nobody stands', () => {
     const arena = placeName('stacks', 0, 'wet_room_finale');
-    expect(at(arena, 0, true)).toBe('fight');
+    expect(at(arena, 0, 900)).toBe('fight');
     expect(at(arena, 0)).toBe('over');
   });
 });

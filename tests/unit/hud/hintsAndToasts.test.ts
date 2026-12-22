@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { SWISS_GRID_TOKENS } from '../../../src/engine/motionCounters';
-import { BARK_LIFETIME_MS, createBarks, MAX_VISIBLE_TOASTS } from '../../../src/game/hud/barks';
+import { createBarks, MAX_VISIBLE_TOASTS } from '../../../src/game/hud/barks';
 import { createHints, type HintsUpdateState } from '../../../src/game/hud/hints';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { STR } from '../../../src/game/hud/strings';
@@ -280,8 +280,8 @@ describe('createHints onboarding auto-hide', () => {
   });
 });
 
-describe('createBarks bounded FIFO toast stack', () => {
-  test('uses SWISS_GRID_TOKENS.maxVisibleToasts (4) and FIFO eviction on burst barks', () => {
+describe('createBarks bounded stack', () => {
+  test('uses SWISS_GRID_TOKENS.maxVisibleToasts (4), and the rest of a burst waits its turn', () => {
     vi.useFakeTimers();
     installStubDom();
     expect(MAX_VISIBLE_TOASTS).toBe(SWISS_GRID_TOKENS.maxVisibleToasts);
@@ -300,22 +300,21 @@ describe('createBarks bounded FIFO toast stack', () => {
       barks.update(makeHudState({ barks: burst }));
       expect(barks.visibleCount()).toBe(4);
       expect(el.children).toHaveLength(4);
-      expect(el.children.map((row) => row.children[1]?.textContent)).toEqual([
-        'Message 3',
-        'Message 4',
-        'Message 5',
-        'Message 6',
-      ]);
+      const shown = () => el.children.map((row) => row.children[1]?.textContent);
+      expect(shown()).toEqual(['Message 1', 'Message 2', 'Message 3', 'Message 4']);
 
       // Re-rendering the same store snapshot does not duplicate already-seen barks.
       barks.update(makeHudState({ barks: burst }));
       expect(el.children).toHaveLength(4);
+
+      vi.advanceTimersByTime(3500);
+      expect(shown()).toEqual(['Message 3', 'Message 4', 'Message 5', 'Message 6']);
     } finally {
       barks.dispose();
     }
   });
 
-  test('bounds mixed bark + loot/combat push notifications to <= 4 with FIFO eviction', () => {
+  test('bounds mixed bark + loot/combat push notifications to <= 4, in order', () => {
     vi.useFakeTimers();
     installStubDom();
     const barks = createBarks();
@@ -330,6 +329,7 @@ describe('createBarks bounded FIFO toast stack', () => {
 
       expect(barks.visibleCount()).toBe(4);
       expect(el.children).toHaveLength(4);
+      vi.advanceTimersByTime(3500);
       expect(el.children.map((row) => row.children[1]?.textContent)).toEqual([
         '+12 Scrip',
         '+1 Alloy Bolt',
@@ -351,9 +351,9 @@ describe('createBarks bounded FIFO toast stack', () => {
     const el = barks.el as unknown as StubElement;
 
     try {
-      barks.push('A', 'First', 'bark', { durationMs: BARK_LIFETIME_MS });
+      barks.push('A', 'First', 'bark');
       vi.advanceTimersByTime(2000);
-      barks.push('B', 'Second', 'pickup', { durationMs: BARK_LIFETIME_MS });
+      barks.push('B', 'Second', 'pickup');
       expect(el.children).toHaveLength(2);
 
       // At t = 6000ms, First expires while Second still has 2000ms left.

@@ -36,7 +36,19 @@ export type Command =
   | { type: 'pickup_item'; dropEntityId?: number }
   | { type: 'useStim' }
   /** What the player said in the finale's conversation; `over` once the story has reached any ending. */
-  | { type: 'finale'; say: 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit' | 'over' }
+  | {
+      type: 'finale';
+      say:
+        | 'address_done'
+        | 'listen'
+        | 'listened'
+        | 'raise'
+        | 'refuse'
+        | 'quiet'
+        | 'courtesy'
+        | 'audit'
+        | 'over';
+    }
   /** Vendor stock index at the given station. */
   | { type: 'buy'; station: StationKind; index: number }
   | { type: 'sell'; itemId: number }

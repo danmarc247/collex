@@ -92,6 +92,16 @@ test('first visit: talks, button, arena, Pale Sovereign, back to Outpost V, rest
   await frame(page);
 
   await fight(page);
+  // The closing lines stand in one talk; the names of the loot wait for its end.
+  await frame(page);
+  await expect(dialog(page)).toBeVisible();
+  await expect(page.locator('.loot-labels')).toBeHidden();
+  const next = page.getByTestId('story-continue');
+  for (let i = 0; i < 20 && (await next.isVisible()); i++) {
+    await next.click();
+    await frame(page);
+  }
+  await expect(dialog(page)).toBeHidden();
   await use(page, 'exit');
   await expect
     .poll(async () => [await frame(page), await where(page)][1], { timeout: 90_000 })

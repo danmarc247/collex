@@ -64,6 +64,7 @@ describe('what the gate into the last map asks of the story', () => {
     run((n, update) => {
       update('sovereign_rises');
       expect(n.finaleFacts()).toMatchObject({ sovereignRisen: true, endingReached: false });
+      n.choose?.(0);
       update('sovereign_down');
       expect(n.ending?.()).toBe('renewal');
       expect(n.finaleFacts().endingReached).toBe(true);

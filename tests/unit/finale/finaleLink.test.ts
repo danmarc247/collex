@@ -3,13 +3,14 @@ import { describe, expect, test } from 'vitest';
 import { finaleCommands, finaleConversation, refusalNoticeView } from '../../../src/game/finale/finaleLink';
 import { REFUSAL_NOTICE } from '../../../src/game/finale/finaleText';
 import { createNarrator } from '../../../src/game/story/narrator';
-import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
+import { opensCore } from '../../../src/sim/systems/finaleHold';
+import { enterFinale, finaleRuntime, finaleTellsEnd } from '../../../src/sim/systems/finaleRuntime';
 import {
   getCampaignZoneEffectiveLevel,
   isFinaleBossDefeated,
   isPostFinaleFreeroam,
 } from '../../../src/sim/systems/flowState';
-import { Enemy, Run } from '../../../src/sim/traits';
+import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
 import { actions, makeSim, must, run, runState } from '../sim/helpers';
 
 const json = readFileSync('public/story/collex.json', 'utf8');
@@ -136,6 +137,49 @@ describe('the finale hears the story', () => {
     const g = play();
     g.frame(310);
     expect(g.finale().phase).toBe('ensemble');
+  });
+});
+
+describe('the long scenes of the Pale Sovereign', () => {
+  /** A fight in which the twelve are already down. */
+  function toEntrance() {
+    const g = play(40, { chapterTold: true, sovereignRisen: false });
+    g.frame(1);
+    for (const e of must(finaleRuntime(g.sim)).operatives) e.destroy();
+    g.frame(2);
+    return g;
+  }
+  const boss = (g: ReturnType<typeof play>) => must(must(finaleRuntime(g.sim)).boss);
+
+  test('Entrance in peace: the Pale Sovereign waits until its talk is closed, however long that takes', () => {
+    const g = toEntrance();
+    expect(g.talk()?.lines.length).toBeGreaterThan(10);
+    const at = { ...must(boss(g).get(Position)) };
+    const { step } = g.finale();
+    g.frame(1200);
+    expect(boss(g).get(Position)).toEqual(at);
+    expect(g.finale()).toMatchObject({ phase: 'sovereign', step });
+    g.story.choose(0);
+    g.frame(120);
+    expect(g.talk()).toBeNull();
+    expect(boss(g).get(Position)).not.toEqual(at);
+  });
+
+  test('Ending in full: the closing lines wait to be closed, and only then the victory is announced', () => {
+    const g = toEntrance();
+    g.story.choose(0);
+    g.frame(2);
+    boss(g).set(Health, { ...must(boss(g).get(Health)), hp: 1 });
+    opensCore(g.sim.world, boss(g));
+    g.frame(302);
+    if (g.finale().phase !== 'ending') g.frame(2, true);
+    expect(g.finale()).toMatchObject({ phase: 'ending', ending: 'renewal' });
+    g.frame(2);
+    expect(g.talk()?.lines.at(-1)?.line).toMatch(/RENEWED/);
+    expect(finaleTellsEnd(g.sim)).toBe(true);
+    g.story.choose(0);
+    g.frame(2);
+    expect(finaleTellsEnd(g.sim)).toBe(false);
   });
 });
 

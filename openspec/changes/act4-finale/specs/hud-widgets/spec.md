@@ -14,3 +14,31 @@ The conversation panel SHALL show every line of a talk, at most four per page, w
 #### Scenario: Narration inside a spoken line
 - **WHEN** the line "Somebody sealed this interlock a long time ago, he says softly. All I have to do is leave it untouched." is shown
 - **THEN** "he says softly." has the style of narration, and no letter of the line is changed
+
+### Requirement: One story line during a fight
+While an awake enemy is within 18 m of the player, or a boss still stands, at most one subtitle row SHALL show, directly above the action bar and outside the middle of the screen. The other lines SHALL wait in the order they came.
+
+#### Scenario: One line during a fight
+- **WHEN** four barks arrive while an enemy fights the player, at 1280x720 or 1100x620
+- **THEN** one row is shown, less than 24 px above the action bar and in the lowest 30 percent of the window
+
+#### Scenario: The fight pauses
+- **WHEN** lines wait and no enemy is awake near the player any more
+- **THEN** the waiting lines appear, in order
+
+#### Scenario: A fight begins
+- **WHEN** a fight begins while several rows show
+- **THEN** the first one stays, and those that could not be read yet show again later
+
+## MODIFIED Requirements
+
+### Requirement: Barks
+A bark event SHALL show "speaker" and "line" in a stack above the hotbar when the Subtitles setting is on. Each row SHALL last 6 s, or 3.5 s when further lines wait, and outside a fight at most 4 rows SHALL show. No line SHALL be dropped.
+
+#### Scenario: Five barks
+- **WHEN** five barks arrive within 2 s outside a fight
+- **THEN** the first 4 rows are shown, and the fifth takes the place of the first after 3.5 s
+
+#### Scenario: Subtitles off
+- **WHEN** the setting is off and a bark arrives
+- **THEN** no row is created and the stack is hidden

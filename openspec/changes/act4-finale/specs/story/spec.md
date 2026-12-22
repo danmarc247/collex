@@ -108,8 +108,12 @@ The Pale Sovereign SHALL speak under the speaker tag `sovereign` as a polite hos
 - **THEN** the `bark_sovereign_*` lines can play in every attempt, and the phase lines play once
 
 #### Scenario: Long scenes are heard in full
-- **WHEN** a finale scene has more lines than the HUD shows at once, such as the entrance
-- **THEN** the narrator releases it one line at a time, complete and in order, until the open core, the defeat, the last words or a death ends it
+- **WHEN** the entrance or the defeat of the Pale Sovereign is told
+- **THEN** all of its lines stand in one talk, in order, and stay until the player closes it or dies
+
+#### Scenario: Nothing is lost
+- **WHEN** the defeat or the last words begin while lines of the open core are still waiting
+- **THEN** the talk first tells the waiting lines, in order
 
 #### Scenario: Silence during the fight
 - **WHEN** Silence starts while the Pale Sovereign stands

@@ -738,7 +738,7 @@ export class Fx {
     this.particles.update(dt, cam, this.spritesAdd, this.spritesAlpha);
     this.quarks.update(Math.max(0, dt));
     this.lights.update(time);
-    this.worldText.update(time, sim.level.tilesetId === 'wet_room_finale');
+    this.worldText.update(time, sim);
     this.spritesAdd.end();
     this.spritesAlpha.end();
     this.decalsAlpha.end();

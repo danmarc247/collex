@@ -216,8 +216,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     albedo = albedo.mul(float(1).sub(hexGroove.mul(white ? 0.12 : 0.35)));
   }
 
-  const pigment = pc.rgb.mul(t?.paintLight ?? 1);
-  const color = mix(albedo, pigment, coverage);
+  const color = mix(albedo, pc.rgb, coverage);
   const wetRough = Math.max(t?.wetRoughness ?? look.wetRoughness, PUDDLE_MIN_ROUGHNESS);
   let roughWet = mix(rough, float(wetRough), max(wetSpec.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25))).clamp(
     PUDDLE_MIN_ROUGHNESS,
@@ -227,7 +226,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
 
   let foundryAlbedo: Vec3Node = color;
   let foundryMetal: FloatNode = metal;
-  let foundryEmissive: Vec3Node = paintGlow(pigment, coverage);
+  let foundryEmissive: Vec3Node = paintGlow(pc.rgb, coverage);
 
   if (ts?.floorMode === 'ferrofluid_wave' || ts?.id === 'ferrofluid_forge') {
     const tWave = o.uniforms.time;

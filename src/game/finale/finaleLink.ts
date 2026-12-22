@@ -18,7 +18,8 @@ const REFUSALS: readonly string[] = ['quiet', 'courtesy', 'audit'] satisfies Ref
 
 /** What the simulation has to hear now, or null. */
 export function finaleSays(sim: Sim, story: FinaleStory | null | undefined): FinaleSay | null {
-  const f = finaleRuntime(sim)?.finale;
+  const rt = finaleRuntime(sim);
+  const f = rt?.finale;
   if (!f || !story) return null;
   const talk = story.conversation?.() ?? null;
   const facts = story.finaleFacts?.();
@@ -30,6 +31,11 @@ export function finaleSays(sim: Sim, story: FinaleStory | null | undefined): Fin
     if (pivot === 'refuse') return 'refuse';
     // The operatives wait until the last line is closed: an open panel takes the player's input.
     return talk ? null : 'raise';
+  }
+  // The entrance and the end of the Pale Sovereign are told while nobody attacks.
+  if (f.phase === 'sovereign' || (f.phase === 'ending' && f.ending === 'renewal')) {
+    if (talk) return rt.scene === 'open' ? null : 'listen';
+    return rt.scene === 'open' ? 'listened' : null;
   }
   const ending = story.ending?.() ?? '';
   return finaleLastWordsOpen(f) && REFUSALS.includes(ending) ? (ending as RefusalEnding) : null;

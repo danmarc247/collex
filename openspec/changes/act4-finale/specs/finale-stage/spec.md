@@ -34,19 +34,19 @@ The zone SHALL be a hand-built level of 48 by 48 cells. It SHALL hold: the comma
 - **THEN** no travel starts, also when all operatives are down
 
 ### Requirement: Reading the last stage
-Anselm Tern SHALL be drawn seated on the command chair, and no lamp post SHALL stand inside the ring of operatives; the light there hangs. The stage paint on the floor of this zone SHALL be drawn at 0.3 of its colour, so that attack markers are the brightest red. While closing lines are on the screen after the last fight, the closing lines SHALL come first: no world banner for the boss or its loot, and the names of the loot wait until the lines are gone.
+Anselm Tern SHALL be drawn seated on the command chair, and no lamp post SHALL stand inside the ring of operatives; the light there hangs. The entrance of the Pale Sovereign and the closing lines after its defeat SHALL open as a talk that the player closes. While such a talk is open nobody attacks and no step of the finale passes. The names of the loot and the banner of the victory SHALL appear only after the closing lines are closed.
 
 #### Scenario: Seated speaker
 - **WHEN** the zone is built
 - **THEN** one actor sits on the chair in the centre, and no light with a post stands within 9 m of it
 
-#### Scenario: Markers over paint
-- **WHEN** the floor of `wet_room_finale` is drawn
-- **THEN** its paint has 0.3 of the brightness it has in every other zone
+#### Scenario: Entrance in peace
+- **WHEN** the twelfth operative is down and the player leaves the entrance talk open for 1200 steps
+- **THEN** the Pale Sovereign has not moved, no Silence has started, and it fights once the talk is closed
 
 #### Scenario: Closing lines first
-- **WHEN** nobody is left to fight in the zone and a closing line is on the screen
-- **THEN** no loot name is visible, and the names appear once the line has gone
+- **WHEN** the Pale Sovereign is defeated in the story
+- **THEN** all closing lines stand in one talk, no loot name and no victory banner is visible, and both appear once it is closed
 
 ### Requirement: Phase machine
 The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign, Silence and Ending in the order given by the table of `design.md`. Address SHALL start when the player is within 10 m of the chair or at step 300, whichever is first; attack actions SHALL be ignored during Address and Pivot. Phase changes SHALL depend only on the tick, the player's actions and story flags passed in as values, so that a run is deterministic per seed and input list.

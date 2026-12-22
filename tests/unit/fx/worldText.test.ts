@@ -13,7 +13,9 @@ vi.mock('idb-keyval', () => ({
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { loadSettings, storeSettings } from '../../../src/game/storage';
 import { WorldTextLayer, type WorldTextStyle } from '../../../src/game/view/fx/worldText';
+import { createSim, destroySim } from '../../../src/sim/create';
 import { TIER_COLORS, TIER_NAMES } from '../../../src/sim/items/tuning';
+import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
 
 interface DrawRecord {
   text: string;
@@ -143,15 +145,24 @@ describe('WorldTextLayer', () => {
     layer.dispose();
   });
 
-  test('Closing lines first: no banner for the boss or its loot on the last stage', () => {
+  test('Closing lines first: the banners of the victory wait until the lines are read, then run in full', () => {
+    const sim = createSim({ seed: 7, scene: 'reference' });
+    enterFinale(sim, { freeRoam: false, chapterTold: true, sovereignRisen: true });
     const layer = new WorldTextLayer(4);
     const shown = () => layer.group.children.filter((c) => c.visible).length;
-    layer.update(0, true);
+    const rt = finaleRuntime(sim);
+    if (!rt) throw new Error('no finale');
     layer.spawn('BANNER', 0, 1, 0, 'boss', 0, 0.5);
-    layer.spawn('LOOT', 0, 1, 0, 'loot', 0, 0.5);
+    rt.finale.ending = 'renewal';
+    layer.update(0, sim);
+    layer.update(30, sim);
     expect(shown()).toBe(0);
-    layer.spawn('10', 0, 1, 0, 'hit', 0, 0.5);
+    rt.scene = 'told';
+    layer.update(30.1, sim);
     expect(shown()).toBe(1);
+    layer.update(33, sim);
+    expect(shown()).toBe(0);
+    destroySim(sim);
   });
 
   test('reuses expired inactive slots before overwriting still-active ones', () => {

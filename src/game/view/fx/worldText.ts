@@ -14,6 +14,8 @@
 import * as THREE from 'three/webgpu';
 import type { Tier } from '../../../sim/items';
 import { TIER_COLORS, TIER_NAMES } from '../../../sim/items';
+import type { Sim } from '../../../sim/sim';
+import { finaleTellsEnd } from '../../../sim/systems/finaleRuntime';
 
 export type WorldTextStyle = 'hit' | 'crit' | 'hurt' | 'event' | 'boss' | 'loot';
 
@@ -168,9 +170,6 @@ export class WorldTextLayer {
     return this.enabled;
   }
 
-  /** On the last stage the closing lines come first: no banner for the boss, no call for its loot. */
-  private quiet = false;
-
   /** Spawns a dynamically animated 3D world-space text sprite at `(x, y, z)`. */
   spawn(
     text: string,
@@ -183,7 +182,6 @@ export class WorldTextLayer {
     accentHex?: string,
   ): void {
     if (!this.enabled || this.slots.length === 0) return;
-    if (this.quiet && (style === 'boss' || style === 'loot')) return;
 
     // Pick first inactive slot, or recycle oldest ring-buffer slot.
     let slot = this.slots.find((s) => !s.active);
@@ -230,11 +228,18 @@ export class WorldTextLayer {
     this.spawn(label, x, 1.35, z, 'loot', time, seed, hex);
   }
 
-  update(time: number, quiet = false): void {
-    this.quiet = quiet;
+  /** In the last arena the banners of the victory wait until its closing lines are read. */
+  update(time: number, sim?: Sim): void {
     if (!this.enabled) return;
+    const reading = sim !== undefined && finaleTellsEnd(sim);
     for (const s of this.slots) {
       if (!s.active) continue;
+      if (reading && (s.style === 'boss' || s.style === 'loot')) {
+        s.born = time;
+        s.sprite.visible = false;
+        continue;
+      }
+      s.sprite.visible = true;
       const age = time - s.born;
       if (age < 0 || age >= s.life) {
         s.active = false;

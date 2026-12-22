@@ -407,7 +407,7 @@ export function createNarrator(
       return out(director.speakKnot(knot, ctx));
     },
     conversation() {
-      const c = director.conversation();
+      const c = finale.conversation();
       if (!c) return null;
       return {
         lines: c.lines.map(toLine),
@@ -422,6 +422,7 @@ export function createNarrator(
       return true;
     },
     choose(index: number) {
+      if (finale.close()) return;
       const prevComp = Number(director.variable('compliance') ?? lastCompliance);
       const prevFric = Number(director.variable('friction') ?? lastFriction);
       director.choose(index);
