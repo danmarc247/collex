@@ -2,6 +2,8 @@
 import type { Pipeline } from '../../engine/look';
 import type { SimEvent } from '../../sim/events';
 import type { Sim } from '../../sim/sim';
+import { FINALE_ARENA } from '../../sim/systems/finaleTuning';
+import { Clock } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { CollapseController } from '../collapse';
 import { createCollapseTrigger, rememberRefusal } from '../endingWatch';
@@ -21,6 +23,7 @@ export function createStoryFrame(deps: {
   persist(): void;
 }): (events: readonly SimEvent[], hero: Point, dt: number) => void {
   const { sim, modules, collapse, rig, pipeline, hudSync } = deps;
+  let closedAt: number | undefined;
   const collapseTrigger = createCollapseTrigger();
   const say = (lines: readonly { speaker: string; line: string }[] | undefined): void => {
     for (const l of lines ?? []) hudSync.bark(l.speaker, l.line);
@@ -33,7 +36,18 @@ export function createStoryFrame(deps: {
     if (refusal === 'reached' && !deps.testMode) {
       rememberRefusal(modules.narrator?.ending?.());
       deps.persist();
-    } else if (refusal === 'start' && collapse.phase === 'idle') collapse.start();
+    } else if (refusal === 'start' && collapse.phase === 'idle') {
+      if (sim.level?.zoneId === FINALE_ARENA.zoneId) closedAt = sim.world.get(Clock)?.tick;
+      else collapse.start();
+    }
+    if (closedAt !== undefined) {
+      const elapsed = (sim.world.get(Clock)?.tick ?? closedAt) - closedAt;
+      if (collapse.phase !== 'idle' || elapsed >= 180) {
+        closedAt = undefined;
+        collapse.refusalStep = undefined;
+        if (collapse.phase === 'idle') collapse.start();
+      } else collapse.refusalStep = elapsed;
+    }
     if (collapse.phase === 'idle') return;
     collapse.update(dt, rig.camera, pipeline.controls, hero);
     say(modules.narrator?.collapse?.());

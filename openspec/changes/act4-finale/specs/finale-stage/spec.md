@@ -209,10 +209,10 @@ At step 480 of a Silence the last-words choice SHALL appear with the gates of th
 - **THEN** all three of quiet, courtesy and audit are offered
 
 ### Requirement: Ending sequence
-After a refusal ending is chosen in `wet_room_finale` the HUD text SHALL melt to hexadecimal strings for 120 steps, then show the single cursor `>` for 60 steps, and then the Collapse SHALL start (180 steps after the choice). The ending `renewal` SHALL start no Collapse and SHALL play chapter 17. Outside `wet_room_finale` (debug view, `?collapse=1`) the Collapse SHALL start at once as before.
+After the closing conversation of a refusal ending finishes in `wet_room_finale` the HUD text SHALL melt to hexadecimal strings for 120 steps, then show the single cursor `>` for 60 steps, and then the Collapse SHALL start (180 steps after the conversation closes). The ending `renewal` SHALL start no Collapse and SHALL play chapter 17. Outside `wet_room_finale` (debug view, `?collapse=1`) the Collapse SHALL start at once as before.
 
 #### Scenario: Timeline of a refusal
-- **WHEN** ending `quiet` is chosen at tick T
+- **WHEN** the closing conversation for ending `quiet` closes at tick T
 - **THEN** the melt runs from T to T + 120, the cursor shows from T + 120 to T + 180, and the Collapse phase is `running` at T + 180
 
 #### Scenario: Renewal

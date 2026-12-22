@@ -18,6 +18,11 @@ export function interfaceDecay(friction: number, story: number): number {
   return Math.min(1, friction * GAME.frictionDecay + story);
 }
 
+export function refusalPhase(step: number | undefined) {
+  if (step === undefined) return null;
+  return step < 120 ? 'hex' : 'cursor';
+}
+
 export function createHudFrame(deps: {
   sim: Sim;
   canvas: HTMLCanvasElement;
@@ -27,7 +32,7 @@ export function createHudFrame(deps: {
   flow: Flow;
   hubAccess: Pick<HubAccess, 'leftOpenPanel' | 'talkShown'>;
   modules: Pick<GameModules, 'narrator'>;
-  collapse: Pick<CollapseController, 'phase'>;
+  collapse: Pick<CollapseController, 'phase' | 'refusalStep'>;
   /** Frames per second to show, 0 for none. */
   fps(): number;
 }): (events: readonly SimEvent[], hero: Point, decay: number, dt: number) => void {
@@ -48,7 +53,9 @@ export function createHudFrame(deps: {
     patch.decay = decay;
     const conversation = modules.narrator?.conversation?.() ?? null;
     patch.conversation = conversation;
-    patch.collapsePhase = collapse.phase;
+    const step = collapse.refusalStep;
+    patch.refusalStep = step;
+    patch.collapsePhase = refusalPhase(step) ?? collapse.phase;
     patch.fps = deps.fps();
     store.setState(patch);
     hubAccess.talkShown(conversation);

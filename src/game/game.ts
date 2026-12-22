@@ -261,7 +261,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     particles: quarksFx,
     musicDriver: opts.musicDriver ?? null,
     reducedMotion: () => settings.current.reducedMotion,
-    collapsing: () => collapse.phase !== 'idle',
+    collapsing: () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
   });
   const setVolumes = () => applyVolumes(audio, tension.musicDriver, settings.current);
   setVolumes();
@@ -369,7 +369,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       const action = input.pollMenu(now);
       if (action) hud.menuAction(action);
     },
-    collapsing: () => collapse.phase !== 'idle',
+    collapsing: () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
     sim,
     flow,
     input,

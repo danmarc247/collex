@@ -123,7 +123,7 @@ export interface StoryConversation {
   mustAnswer?: boolean;
 }
 
-export type CollapseHudPhase = 'idle' | 'running' | 'hold' | 'prompt';
+export type CollapseHudPhase = 'hex' | 'cursor' | 'idle' | 'running' | 'hold' | 'prompt';
 
 export interface EnemyBar {
   id: number;
@@ -203,6 +203,7 @@ export interface HudState {
   barks: Bark[];
   conversation?: StoryConversation | null;
   collapsePhase?: CollapseHudPhase;
+  refusalStep?: number;
   floats: FloatText[];
   hubLabels?: HubLabel[];
   enemyBars?: EnemyBar[];

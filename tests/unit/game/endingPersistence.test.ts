@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { refusalPhase } from '../../../src/game/game/hudFrame';
 import { createStoryFrame } from '../../../src/game/game/storyFrame';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -75,4 +76,54 @@ test('blocked history storage does not prevent the character save or Collapse', 
   tell('audit');
   expect(persist).toHaveBeenCalledOnce();
   expect(start).toHaveBeenCalledOnce();
+});
+
+test('refusal waits for the closing lines, then uses 180 simulation steps before Collapse', () => {
+  storage();
+  let ending = '';
+  let talking = true;
+  let tick = 10;
+  const persist = vi.fn();
+  const collapse = {
+    phase: 'idle',
+    refusalStep: undefined as number | undefined,
+    start: vi.fn(() => {
+      collapse.phase = 'running';
+    }),
+    update: vi.fn(),
+  };
+  const frame = createStoryFrame({
+    testMode: false,
+    persist,
+    sim: { level: { zoneId: 'wet_room_finale' }, world: { get: () => ({ tick }) } },
+    modules: {
+      narrator: { ending: () => ending, conversation: () => (talking ? {} : null), update: () => [] },
+    },
+    collapse,
+    rig: {},
+    pipeline: {},
+    hudSync: {},
+  } as unknown as Parameters<typeof createStoryFrame>[0]);
+  const draw = (t: number) => {
+    tick = t;
+    frame([], { x: 0, z: 0 }, 1 / 30);
+    return collapse.refusalStep;
+  };
+  draw(10);
+  ending = 'quiet';
+  draw(11);
+  expect(persist).toHaveBeenCalledOnce();
+  expect(draw(600)).toBeUndefined();
+  talking = false;
+  expect(draw(601)).toBe(0);
+  expect(draw(601)).toBe(0);
+  expect(refusalPhase(draw(720))).toBe('hex');
+  expect(refusalPhase(draw(721))).toBe('cursor');
+  expect(draw(780)).toBe(179);
+  expect(collapse.start).not.toHaveBeenCalled();
+  expect(draw(781)).toBeUndefined();
+  expect(collapse.phase).toBe('running');
+  draw(950);
+  expect(collapse.start).toHaveBeenCalledOnce();
+  expect(persist).toHaveBeenCalledOnce();
 });

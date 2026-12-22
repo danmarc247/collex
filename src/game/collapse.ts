@@ -36,6 +36,8 @@ export function shouldPauseGameAudio(
 export interface CollapseController {
   readonly phase: CollapsePhase;
   readonly elapsed: number;
+  /** Fixed steps after the last line of a finale refusal, before the real-time Collapse. */
+  refusalStep?: number;
   start(): void;
   update(
     dt: number,

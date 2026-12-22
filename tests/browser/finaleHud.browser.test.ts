@@ -44,6 +44,18 @@ test('finale hides the radar, relabels both bars and restores decay labels on ex
     expect(host.querySelector('.ad-rail-group-thrm')?.checkVisibility()).toBe(false);
     for (const id of ['hud-minimap', 'minimap-readout'])
       expect(host.querySelector(`[data-testid=${id}]`)?.closest('[hidden]')).toBeTruthy();
+    const overlay = host.querySelector<HTMLElement>('[data-testid=collapse-overlay]');
+    store.setState({ collapsePhase: 'hex', refusalStep: 119 });
+    const text = overlay?.querySelector<HTMLElement>('.refusal-text');
+    expect(text?.checkVisibility()).toBe(true);
+    expect(text?.textContent).toMatch(/^[A-F0-9 ]+$/);
+    expect(hud.capturesInput()).toBe(true);
+    store.setState({ collapsePhase: 'cursor', refusalStep: 120 });
+    expect(text?.textContent).toBe('>');
+    expect(host.querySelector('.ad-vitals')?.checkVisibility({ visibilityProperty: true })).toBe(false);
+    store.setState({ collapsePhase: 'running', refusalStep: undefined });
+    expect(overlay?.hidden).toBe(true);
+    store.setState({ collapsePhase: 'idle' });
     enter('synaptic_cortex');
     labels('CHASSIS COHERENCE', 'NEURAL LOAD');
     for (const id of ['hud-minimap', 'minimap-readout'])

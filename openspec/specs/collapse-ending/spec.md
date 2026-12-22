@@ -7,10 +7,10 @@ Coordinate the Collapse sequence with the ending the player chose.
 ## Requirements
 
 ### Requirement: Collapse trigger
-The Collapse SHALL start once, when the story's ending variable has become quiet, courtesy or audit and the conversation that ended there is closed, or on request from the debug view, or from `?collapse=1`; the ending renewal SHALL NOT start it, and a Collapse already running SHALL NOT restart.
+The Collapse SHALL start once, when the story's ending variable has become quiet, courtesy or audit and the conversation that ended there is closed (in `wet_room_finale`, after another 120 simulation steps of hexadecimal HUD text and 60 steps showing only the cursor `>`), or on request from the debug view, or from `?collapse=1`; the ending renewal SHALL NOT start it, and a Collapse already running SHALL NOT restart.
 
 #### Scenario: Audit ending
-- **WHEN** the narrator reports ending "audit", its conversation is closed and the Collapse is idle
+- **WHEN** the narrator reports ending "audit", its conversation is closed outside the finale and the Collapse is idle
 - **THEN** the Collapse starts running
 
 #### Scenario: Renewal
