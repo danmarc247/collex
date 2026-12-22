@@ -486,9 +486,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       return;
     }
     const ending = deps.storyEnding?.() ?? '';
-    const talk = isHubActive()
-      ? nextStationTalk(sim, hubDepth, station, seenBeatIds, isStoryOver(ending))
-      : null;
+    const talk = isHubActive() ? nextStationTalk(sim, hubDepth, station, seenBeatIds, ending) : null;
     if (talk) {
       seenBeatIds.add(talk.id);
       applyBeatSimSideEffects(talk.id);
