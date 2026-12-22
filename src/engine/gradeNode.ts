@@ -9,6 +9,8 @@ export function createGradeNode(bloom: boolean) {
     shadow = vector(),
     highlight = vector();
   const bloomTint = bloom ? vector() : null;
+  // pow(x, 1) can round by one output code. Preserve the exact scene sample for neutral frames.
+  const neutral = uniform(1);
   const exponent = uniform(1),
     saturation = uniform(1),
     split = uniform(0),
@@ -20,6 +22,7 @@ export function createGradeNode(bloom: boolean) {
     shadow.value.set(...normalizedTint(g.shadowTint));
     highlight.value.set(...normalizedTint(g.highlightTint));
     bloomTint?.value.set(...g.bloomTint);
+    neutral.value = g === NEUTRAL_GRADE ? 1 : 0;
     exponent.value = 1 / g.gamma;
     saturation.value = g.saturation;
     split.value = g.split;
@@ -39,7 +42,7 @@ export function createGradeNode(bloom: boolean) {
     const shadows = mix(saturated, shadow.mul(l), split.mul(smoothstep(0, 0.35, l).oneMinus()));
     const toned = mix(shadows, highlight.mul(l), split.mul(smoothstep(0.35, 1, l)));
     const grey = toned.dot(weights).mul(1.6).sub(0.108).max(0);
-    return mix(toned, vec3(grey), bleach).max(0);
+    return mix(mix(toned, vec3(grey), bleach).max(0), input, neutral);
   }
   return {
     update,

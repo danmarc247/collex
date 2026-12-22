@@ -168,3 +168,51 @@ test('production keeps its approved look and fixed-step previews respect title, 
   drive({ ...level, theme: 'reference' }, 88, false);
   expect(controls.gradeTarget).toEqual(NEUTRAL_GRADE);
 });
+
+const gallery = process.env.COLLEX_GRADE_GALLERY;
+if (gallery) {
+  test('the fixed-camera gallery contains the 42 measured images and all graded means and highlights meet their bands', async () => {
+    const { default: sharp } = await import('sharp');
+    const data: {
+      id: keyof typeof GRADES;
+      grade: number;
+      file: string;
+      mean: number;
+      clipped: number;
+      crushed: number;
+      tick: number;
+      backend: string;
+    }[] = JSON.parse(readFileSync(`${gallery}/measurements.json`, 'utf8'));
+    const index = readFileSync(`${gallery}/index.html`, 'utf8');
+    expect(data).toHaveLength(42);
+    for (const id of ids) {
+      const pair = data.filter((r) => r.id === id);
+      expect(pair.map((r) => r.grade)).toEqual([0, 1]);
+      expect(pair[0]?.tick).toBe(pair[1]?.tick);
+      for (const row of pair) {
+        expect(row.backend).toBe('webgl2');
+        expect(row.file).toBe(`${id}-${row.grade}.png`);
+        expect(index).toContain(`src="${row.file}"`);
+        const pixels = await sharp(`${gallery}/${row.file}`).greyscale().raw().toBuffer();
+        expect(pixels.length).toBe(640 * 360);
+        let sum = 0,
+          clips = 0,
+          crushed = 0;
+        for (const v of pixels) {
+          sum += v;
+          if (v >= 253) clips++;
+          if (v <= 2) crushed++;
+        }
+        expect(sum / pixels.length).toBeCloseTo(row.mean, 6);
+        expect((clips * 100) / pixels.length).toBeCloseTo(row.clipped, 6);
+        expect((crushed * 100) / pixels.length).toBeCloseTo(row.crushed, 6);
+        if (row.grade) {
+          const [lo, hi] = GRADES[id].band;
+          expect(row.mean, id).toBeGreaterThanOrEqual(lo);
+          expect(row.mean, id).toBeLessThanOrEqual(hi);
+          expect(row.clipped, id).toBeLessThan(1);
+        }
+      }
+    }
+  });
+}

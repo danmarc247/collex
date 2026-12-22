@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { applyGradeCpu, NEUTRAL_GRADE, type RGB } from '../../src/engine/grade';
+import { applyGradeCpu, type RGB } from '../../src/engine/grade';
 import { applyLook, createPipeline, type Pipeline } from '../../src/engine/look';
 import { QUALITY } from '../../src/engine/quality';
 import { GRADES } from '../../src/game/view/level/grades';
@@ -70,6 +70,7 @@ async function patches(forceWebGL: boolean) {
   expect(Boolean((renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend)).toBe(!forceWebGL);
   try {
     const pipeline = createPipeline(renderer, scene, camera, QUALITY.minimal);
+    const plain = createPipeline(renderer, scene, camera, { ...QUALITY.minimal, grade: false });
     expect(pipeline.steps).toContain('grade');
     expect(pipeline.steps).not.toContain('bloom');
     for (const grade of [GRADES.corroded_noir, GRADES.amber_dew, GRADES.white_void]) {
@@ -77,8 +78,7 @@ async function patches(forceWebGL: boolean) {
         const rgb: RGB = [level, level, level];
         pipeline.controls.gradeTarget = grade;
         const actual = await draw(pipeline, rgb);
-        pipeline.controls.gradeTarget = NEUTRAL_GRADE;
-        const expected = await draw(pipeline, applyGradeCpu(rgb, grade));
+        const expected = await draw(plain, applyGradeCpu(rgb, grade));
         expect(Math.max(...expected)).toBeGreaterThan(0);
         expect(actual).toHaveLength(3);
         for (const [i, v] of actual.entries())

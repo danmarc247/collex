@@ -45,7 +45,9 @@ if (process.env.VITE_GRADE_WEBGPU === '1') {
       args: [
         '--enable-unsafe-webgpu',
         '--use-vulkan=swiftshader',
-        '--use-angle=swiftshader',
+        '--use-angle=vulkan',
+        '--enable-features=Vulkan',
+        '--disable-vulkan-surface',
         '--enable-unsafe-swiftshader',
         '--ignore-gpu-blocklist',
       ],
