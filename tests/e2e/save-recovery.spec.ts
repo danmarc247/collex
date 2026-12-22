@@ -3,9 +3,10 @@ import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { type ExtendedSaveData, toSave } from '../../src/sim/save';
 import { step } from '../../src/sim/step';
-import { killEnemy, playerDies } from '../../src/sim/systems/combat';
+import { killEnemy } from '../../src/sim/systems/combat';
 import { deploySector1Zone, descendSector1Floor } from '../../src/sim/systems/flow';
 import type { SimInternal } from '../../src/sim/systems/internal';
+import { playerDies } from '../../src/sim/systems/playerDeath';
 import { Enemy } from '../../src/sim/traits';
 import { idb } from './savedCharacter';
 
