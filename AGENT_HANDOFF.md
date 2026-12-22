@@ -82,7 +82,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (22 Dec 2026, 08:35 CET)
+### In flight: sessions and file areas (22 Dec 2026, 08:50 CET)
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
@@ -94,7 +94,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 **Load, three lanes since 08:00:**
 - **Big lane** `flock .git/collex-verify.lock`: full unit suite, build, full browser suite. At most 8 workers.
-- **Short lane** `flock .git/collex-short.lock`: up to three e2e files (Playwright on port 4173) or one single build, one worker, at most about 6 minutes. Only this lane uses port 4173. Stop your preview server when the job ends, a leftover one blocks the next job.
+- **Short lane** `flock .git/collex-short.lock`: up to three e2e files (Playwright on port 4173) or one single build, one worker, at most about 6 minutes. Only this lane uses port 4173. Stop your preview server when the job ends, a leftover one blocks the next job. A single build may take the big lane instead if that one is empty (`flock -n` tells you). Queue only your newest commit: remove a waiting job when a newer commit replaces it.
 - **Picture lane** `flock .git/collex-shots.lock`: component browser tests (`vitest.browser.config.ts`), screenshots and probes with a server on your own port, one worker, at most about 6 minutes.
 - **All lanes**, in this order: `flock .git/collex-verify.lock flock .git/collex-short.lock flock .git/collex-shots.lock <command>` for everything that measures time (`crowd-performance`, `bench`) and for the full e2e suite.
 - Outside the lanes only affected unit test files, `nice -n 15`, at most 4 workers. At load 106 tests run into their time limits.
@@ -114,7 +114,7 @@ takeover-lead merges the branches, runs the full verify on the newest `main` and
 
 **State of `main` (08:35):** `b52b924`. New: a game closed in a zone restarts that floor in all five Sectors and pays once per run (`zoneRuns.ts`, Collex-1s5i); a talk closed early comes back (Collex-j977). In since this morning: rarity by level, bounties, bad-luck counter, faster loading, simulation of Sectors IV and V, three rounds of file splits, crowd test for GitHub. Last red test on GitHub: `zone0-tutorial-ui.spec.ts:43` (`skill-input`). New work goes on a new branch from `origin/main`.
 
-**Waits for the owner, not on `main`:** a yes counts only for the commits the owner could see. Third trial version (9d95f01, port 4175): `impl/low-health`, `impl/settings-atlas`, `impl/outpost2-consumables`, `impl/honest-prices` (f1761d7, split off `impl/honest-numbers`), `impl/auto-pickup`, `takeover/floor-hazards`, `impl/enemy-kits`, `impl/combat-fairness`, `impl/attack-lock`. Fourth: `impl/honest-numbers` (sheet, comparison, skills, affixes), `impl/enemy-ailments` (shock on bosses at most 15 %), `impl/rarity-unlock-message`, `impl/landmarks`. After its browser run through gate and arena: `impl/campaign-end` (gate panels, talks, finale; replaces `impl/sector45-route`, `impl/finale-entry*`, `land/talks-and-zone-names`). Later: `impl/sector-effects` with `impl/late-sector-sim` (`implement-all` merges `main` and the fairness limits into it, Collex-h3gn), `v3ni/calmer-flicker`. `takeover-lead` keeps a merge train of all of them ready.
+**Waits for the owner, not on `main`:** a yes counts only for the commits the owner could see. Third trial version (9d95f01, port 4175): `impl/low-health`, `impl/settings-atlas`, `impl/outpost2-consumables`, `impl/honest-prices` (f1761d7, split off `impl/honest-numbers`), `impl/auto-pickup`, `takeover/floor-hazards`, `impl/enemy-kits`, `impl/combat-fairness`, `impl/attack-lock`. Fourth: `impl/honest-numbers` (sheet, comparison, skills, affixes), `impl/enemy-ailments` (shock on bosses at most 15 %), `impl/rarity-unlock-message`; if ready in time also `fix/float-geometry` (landmarks and tall props are crumpled on `main`, Collex-81nl; never scale or move loaded geometry before `floatGeometry()`) and on top of it `impl/landmarks-main` (replaces `impl/landmarks`). After its browser run through gate and arena: `impl/campaign-end` (gate panels, talks, finale; replaces `impl/sector45-route`, `impl/finale-entry*`, `land/talks-and-zone-names`). Later: `impl/sector-effects` with `impl/late-sector-sim` (`implement-all` merges `main` and the fairness limits into it, Collex-h3gn), `v3ni/calmer-flicker`. `takeover-lead` keeps a merge train of all of them ready.
 
 **File sizes (on `main` since c4dfddc):** `architecture:check`, also on GitHub, allows new files in `src/` at most 500 lines, and larger stored files may not grow. Put new code into its own module. Only when you merge a branch that started before c4dfddc: merge `main`, run `npm run size:check -- --rebaseline`, commit `engineering/file-size-limits.json`.
 
