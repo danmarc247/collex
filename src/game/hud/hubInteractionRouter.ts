@@ -5,9 +5,9 @@
  * Hub keyboard shortcuts (`V/C/B/T/P`), and Dr. Maren Solis's Calibration Bench respec modal
  * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
  */
-import { noActions } from '../../sim/actions';
-import type { Sector2ProgressContract, Sector2ProgressionOps } from '../../sim/content/contracts';
-import { getSectorModule, getSectorOps } from '../../sim/content/registry';
+import { type Command, noActions } from '../../sim/actions';
+import type { Sector2ProgressionOps } from '../../sim/content/contracts';
+import { getSectorOps } from '../../sim/content/registry';
 import type { Currencies } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import {
@@ -17,6 +17,7 @@ import {
   type HubStationActivity,
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
+import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
 import {
@@ -31,6 +32,7 @@ import {
 import {
   authorizeSector1KrollTransit,
   completeSector1PreExitBriefing,
+  completeSector2PreExitBriefing,
   getSector1Progress,
   signSector1TelemetrySeal,
 } from '../../sim/systems/flow';
@@ -43,8 +45,10 @@ import {
 } from '../contracts/outpostSnapshots';
 import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../contracts/rosterStorage';
 import { resolveGreetingKnot } from '../story/table';
+import type { HubBountyPanelCallbacks } from './hubBountyPanel';
 import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
+import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
@@ -95,6 +99,8 @@ export interface PendingOperatorFallback {
   readonly station: StationKind;
   readonly activity: ExtendedStationActivityInput;
   readonly fromShortcut: boolean;
+  /** Opens the station's own panel instead of `activity`. */
+  readonly ownPanel?: boolean;
 }
 
 export interface HubInteractionRouterDeps {
@@ -111,6 +117,7 @@ export interface HubInteractionRouterDeps {
         | 'toggleTelemetryWall'
         | 'updateStash'
         | 'updateBounties'
+        | 'setBountyNotice'
         | 'updateTelemetryWall'
       >
     >;
@@ -122,6 +129,8 @@ export interface HubInteractionRouterDeps {
   readonly narrator?: Narrator | null;
   readonly onBark?: (speaker: string, line: string) => void;
   readonly hasActiveConversation?: () => boolean;
+  /** Reached story ending, empty while the story runs; opens the closing talks in every outpost. */
+  readonly storyEnding?: () => string;
   readonly onPlayAudio?: (sound: 'open' | 'close' | 'tab' | 'equip' | 'deny') => void;
   readonly onCycleProvingMode?: () => void;
   readonly onScripChanged?: (currencies: Currencies) => void;
@@ -346,24 +355,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       changed = authorizeSector1KrollTransit(sim).changed || changed;
     } else if (beatId === 'supervisor_outpost2_telemetry_seal') {
       changed = signSector1TelemetrySeal(sim).changed || changed;
-    } else if (beatId === 'hub2_ludo_all_zones_clear') {
-      try {
-        const mod2 = getSectorModule('sector2');
-        const ops2 = getSectorOps<Sector2ProgressionOps>('sector2');
-        const cur = mod2?.readFromSim?.(sim) as Sector2ProgressContract | undefined;
-        if (mod2 && ops2 && cur) {
-          const res = ops2.authorizeOutpost3Exit(cur, {
-            foundryTransitAuthorized: true,
-            foundryTelemetrySealSigned: true,
-          });
-          if (res.changed) {
-            mod2.writeToSim?.(sim, res.state);
-            changed = true;
-          }
-        }
-      } catch {
-        // Optional sector2 progression adapter.
-      }
+    } else if (beatId === 'hub2_gate_all_zones_clear') {
+      changed = completeSector2PreExitBriefing(sim).changed || changed;
     }
     const progress = getSector1Progress(sim);
     if (progress.krollTransitAuthorized && progress.telemetrySealSigned) {
@@ -374,12 +367,39 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     }
   };
 
+  // Until 22 Dec 2026 this talk signed nothing (Collex-h1q3); whoever had it before gets the signature now.
+  if (seenBeatIds.has('hub2_gate_all_zones_clear')) completeSector2PreExitBriefing(sim);
+
   const openCalibrationBench = (): boolean => {
     if (!isHubActive()) return false;
     pendingFallback = null;
     hud.updateCalibrationBench(buildCalibrationBenchViewModel(sim));
     hud.toggleCalibrationBench(true);
     return true;
+  };
+
+  const refreshBounties = (): void => {
+    if (!hud.updateBounties) return;
+    const snap = buildHubBountiesSnapshot(sim);
+    hud.updateBounties(snap.state, snap.dossier, snap.wings, snap.outpost2, snap.hubDepth);
+  };
+
+  /** Runs one panel command in its own step, then shows and saves the outcome at once. */
+  const runHubCommand = (command: Command): boolean => {
+    if (!isHubActive()) return false;
+    const actions = noActions();
+    actions.commands.push(command);
+    step(sim, actions);
+    const inv = sim.world.get(Inventory);
+    if (inv) deps.onScripChanged?.({ ...inv.currencies });
+    deps.onPersist?.();
+    return sim.hubCommandOk !== false;
+  };
+
+  const runStashCommand = (command: Command): void => {
+    const ok = runHubCommand(command);
+    hud.updateStash?.(buildStashPanelViewModel(sim));
+    deps.onPlayAudio?.(ok ? 'equip' : 'deny');
   };
 
   const openStash = (): boolean => {
@@ -393,10 +413,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   const openBounties = (): boolean => {
     if (!isHubActive()) return false;
     pendingFallback = null;
-    if (hud.updateBounties) {
-      const snap = buildHubBountiesSnapshot(sim);
-      hud.updateBounties(snap.state, snap.dossier, snap.wings, snap.outpost2, snap.hubDepth);
-    }
+    refreshBounties();
+    hud.setBountyNotice?.(null);
     hud.toggleBounties?.(true);
     return true;
   };
@@ -474,16 +492,24 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
-    const handlesRouter =
+    const ending = deps.storyEnding?.() ?? '';
+    const isRouted =
       isHubActive() &&
       (hubDepth === 1 ? isAct2Operator(station) || station === 'vending' : isHubOperator(station));
-    if (handlesRouter) {
+    if (isRouted || (isHubActive() && isStoryOver(ending))) {
       syncClearedZonesFromRun();
+      // Stations that talk only because the story is over keep the panel they always had.
+      const ownPanel = !isRouted;
+      const openNext = (activity: ExtendedStationActivityInput): void => {
+        if (ownPanel) openStationPanel(station, openedByShortcut);
+        else openActivity(activity, openedByShortcut, station);
+      };
       const resolution = resolveOperatorInteraction(station, {
         seenBeatIds,
         clearedZones,
         deaths: sim.world.get(Run)?.deaths ?? 0,
         hubDepth,
+        ending,
       });
       if (resolution.mode === 'dialogue') {
         const beatId = resolution.beat?.id ?? resolution.beatId;
@@ -501,11 +527,12 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
                 : fallbackStation,
             activity: resolution.fallbackActivity,
             fromShortcut: openedByShortcut,
+            ...(ownPanel && { station, ownPanel }),
           };
           deps.onPlayAudio?.('open');
         } else {
           pendingFallback = null;
-          openActivity(resolution.fallbackActivity, openedByShortcut, station);
+          openNext(resolution.fallbackActivity);
         }
         return;
       }
@@ -523,7 +550,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
         }
       }
       pendingFallback = null;
-      openActivity(resolution.activity, openedByShortcut, station);
+      openNext(resolution.activity);
       return;
     }
 
@@ -571,7 +598,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     const next = pendingFallback;
     pendingFallback = null;
     if (isHubActive()) {
-      openActivity(next.activity, next.fromShortcut, next.station);
+      if (next.ownPanel) openStationPanel(next.station, next.fromShortcut);
+      else openActivity(next.activity, next.fromShortcut, next.station);
     }
   };
 
@@ -624,8 +652,34 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     },
   };
 
+  const stashCallbacks: StashPanelCallbacks = {
+    onSelectTab: (tab) => {
+      runHubCommand({ type: 'stash_tab', tab });
+      deps.onPlayAudio?.('tab');
+    },
+    onDeposit: (itemId) => runStashCommand({ type: 'stash_deposit', itemId }),
+    onWithdraw: (tab, slot) => runStashCommand({ type: 'stash_withdraw', tab, slot }),
+    onSaveLoadout: (slot) => runStashCommand({ type: 'loadout_save', slot }),
+    onApplyLoadout: (slot) => runStashCommand({ type: 'loadout_apply', slot }),
+    onQuickPrep: () => runStashCommand({ type: 'quick_prep' }),
+    onBulkScrap: () => runStashCommand({ type: 'bulk_scrap' }),
+  };
+
+  const bountyCallbacks: HubBountyPanelCallbacks = {
+    onClaim: (bountyId) => {
+      const ok = runHubCommand({ type: 'bounty_claim', bountyId });
+      refreshBounties();
+      hud.setBountyNotice?.(sim.bountyStatusMessage ?? null);
+      deps.onPlayAudio?.(ok ? 'equip' : 'deny');
+    },
+  };
+
   if (deps.registerHudCallbacks !== false) {
-    hud.setOutpostPanelCallbacks({ calibration: calibrationCallbacks });
+    hud.setOutpostPanelCallbacks({
+      calibration: calibrationCallbacks,
+      stash: stashCallbacks,
+      bounty: bountyCallbacks,
+    });
   }
 
   return {

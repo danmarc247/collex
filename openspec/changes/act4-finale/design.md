@@ -54,6 +54,6 @@ Owner: "Optimize and throw out or logical errors", "The story is already quite c
 
 - `src/sim/systems/finaleRuntime.ts` joins the pure rules of `finale.ts` to the world: `enterFinale` builds the arena and starts the attempt, the Sector 5 step handler advances it, and its moments leave as `finale` events.
 - The conversation answers through the action command `finale` (`address_done`, `raise`, `refuse`, `quiet`, `courtesy`, `audit`), so a run stays deterministic for one seed and input list.
-- The Pale Sovereign uses the boss body and melee of the `understudy`. Its shockwave and laser are its own and use the telegraphs the view already draws. An owner-approved look is still open (task 4.2).
+- The Pale Sovereign uses the boss body and melee of the `understudy`. Its shockwave and laser are its own (`src/sim/systems/finaleSovereign.ts`, numbers in `finaleTuning.ts`) and use the telegraphs the view already draws. An owner-approved look is still open (task 4.2).
 - The calm core replaces the attacks and summons that the boss data of `sector5-enemies-and-finale-boss` gives its last phase. With enemies attacking, standing still for 300 steps would not be a choice.
 - Enemy ailments do not tick in the running game yet (`Collex-3ntw`). The rule that damage opens the core already covers them.

@@ -377,7 +377,7 @@ describe('createStashPanel', () => {
     }
 
     // 40 slots rendered for Tab 1
-    const slots = rootEl.querySelectorAll('.stash-slot');
+    const slots = asStub(rootEl.querySelector('[data-testid="stash-grid"]')).querySelectorAll('.stash-slot');
     expect(slots).toHaveLength(STASH_SLOTS_PER_TAB);
     expect(asStub(rootEl.querySelector('[data-testid="stash-occupancy"]')).textContent).toBe('2 / 40 SLOTS');
 
@@ -499,6 +499,12 @@ describe('createStashPanel', () => {
     expect(bulkScrapPreview.textContent).toBe('+24 SCRIP (2 ITEMS)');
     expect(bulkScrapLocked.textContent).toBe('1 LOCKED PROTECTED');
 
+    // Scrapping cannot be undone: the first press only asks.
+    bulkScrapBtn.click();
+    expect(onBulkScrap).not.toHaveBeenCalled();
+    expect(asStub(rootEl.querySelector('[data-testid="bulk-scrap-label"]')).textContent).toBe(
+      'PRESS AGAIN TO SCRAP',
+    );
     bulkScrapBtn.click();
     expect(onBulkScrap).toHaveBeenCalledTimes(1);
 

@@ -31,16 +31,7 @@ Each signature relic SHALL change what an attack, skill or dodge does in a way t
 - **THEN** every id on an item has a reader
 
 ### Requirement: Relics of Sector I
-The three bosses of Sector I SHALL own these relics:
-
-| Boss | Relic | Slot | Effect |
-|---|---|---|---|
-| Rorschach Auditor | Mirror Clause | melee weapon | the third combo hit repeats once from the opposite side for half damage |
-| Rorschach Auditor | Blot Treads | boots | a dodge that crosses paint staggers normal enemies within 1 m of its path |
-| Deck-05 Sovereign | Feedback Loop | gloves | a skill that hits 4 or more enemies gets back half its remaining cooldown |
-| Deck-05 Sovereign | Dead Channel | head | after 60 steps without moving, the next skill first pulls normal enemies within 5 m by 2 m |
-| Prussian Architect | Load-Bearing Line | rifle | a critical hit leaves a line from shooter to target for 120 steps; it staggers each normal enemy that crosses it once |
-| Prussian Architect | Blueprint Harness | chest | losing 30 % of maximum health within 60 steps blocks projectiles for 90 steps, at most once in 600 steps |
+The three bosses of Sector I SHALL own the relics listed in the reference below.
 
 #### Scenario: Mirror Clause
 - **WHEN** the third combo hit lands with enemies in front and behind
@@ -53,6 +44,17 @@ The three bosses of Sector I SHALL own these relics:
 #### Scenario: Blueprint Harness
 - **WHEN** 30 % of maximum health is lost within 60 steps twice, 300 steps apart
 - **THEN** projectiles are blocked for 90 steps after the first loss only
+
+#### Reference: Relics of Sector I
+
+| Boss | Relic | Slot | Effect |
+|---|---|---|---|
+| Rorschach Auditor | Mirror Clause | melee weapon | the third combo hit repeats once from the opposite side for half damage |
+| Rorschach Auditor | Blot Treads | boots | a dodge that crosses paint staggers normal enemies within 1 m of its path |
+| Deck-05 Sovereign | Feedback Loop | gloves | a skill that hits 4 or more enemies gets back half its remaining cooldown |
+| Deck-05 Sovereign | Dead Channel | head | after 60 steps without moving, the next skill first pulls normal enemies within 5 m by 2 m |
+| Prussian Architect | Load-Bearing Line | rifle | a critical hit leaves a line from shooter to target for 120 steps; it staggers each normal enemy that crosses it once |
+| Prussian Architect | Blueprint Harness | chest | losing 30 % of maximum health within 60 steps blocks projectiles for 90 steps, at most once in 600 steps |
 
 ### Requirement: Overview of drops
 The world overview SHALL show the two signature relics of each boss the player has beaten, whether each was found and the current chance.

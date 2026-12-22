@@ -1,7 +1,21 @@
 ## ADDED Requirements
 
 ### Requirement: One grade per tileset, as data
-The game SHALL define one grade record for each of the 21 tileset ids (`TILESET_IDS`: 5 hubs and 16 sector zones) in a single table, keyed by id, in `src/game/view/level/grades.ts`. A record holds: `lift` (3 numbers), `gain` (3), `gamma` (1), `saturation` (1), `shadowTint` and `highlightTint` (hex), `split` (0 to 0.5), `bleach` (0 to 0.35), `vignette` (0.2 to 0.42) and `bloomTint` (hex). Numbers SHALL stay inside these limits: lift 0 to 0.04, gain 0.8 to 1.2, gamma 0.9 to 1.2, saturation 0.2 to 1.15. A tileset with `whiteMode: true` SHALL have every lift channel at or above 0.015 and gamma below 1; a tileset with `whiteMode: false` SHALL have every lift channel at or below 0.015 and gamma at or above 1.
+The game SHALL define one grade record for each of the 21 tileset ids (`TILESET_IDS`: 5 hubs and 16 sector zones) in a single table, keyed by id, in `src/game/view/level/grades.ts`, with the fields, limits and values of the reference below. A tint of `#000000` means "no tint" and its `split` SHALL be 0.
+
+#### Scenario: Every tileset has a grade and no grade is orphaned
+- **WHEN** the keys of the grade table are compared with `TILESET_IDS`
+- **THEN** both lists hold the same 21 ids, once each
+
+#### Scenario: Numbers stay inside the limits
+- **WHEN** every record is read
+- **THEN** every number lies inside the limits above, `split` is 0 wherever both tints are `#000000` or the record's `shadowTint` is `#000000`, and exactly 8 records have `bleach` above 0 (corroded_noir, sodium_lightbox, splintered_web, wet_room_finale, subdeck_media, ferrofluid_forge, hub_collapse, triptych_monolith)
+
+#### Scenario: Tilesets differ from each other
+- **WHEN** the 21 records are compared two by two
+- **THEN** no two records are equal, and the 16 sector zones have at least 10 distinct saturation values
+
+#### Reference: One grade per tileset, as data
 
 Table A (core grade), values as written:
 
@@ -55,26 +69,26 @@ Table B (toning and finish):
 | frost_monolith | #D8E0EE | #FFF2D8 | 0.15 | 0 | 0.22 | #FFE0A0 |
 | wet_room_finale | #060204 | #F5F5F7 | 0.15 | 0.20 | 0.34 | #FF3858 |
 
-A tint of `#000000` means "no tint" and its `split` SHALL be 0.
+| Field | Type | Limits |
+|---|---|---|
+| `lift` | 3 numbers | 0 to 0.04 |
+| `gain` | 3 numbers | 0.8 to 1.2 |
+| `gamma` | number | 0.9 to 1.2 |
+| `saturation` | number | 0.2 to 1.15 |
+| `shadowTint`, `highlightTint`, `bloomTint` | hex | |
+| `split` | number | 0 to 0.5 |
+| `bleach` | number | 0 to 0.35 |
+| `vignette` | number | 0.2 to 0.42 |
 
-#### Scenario: Every tileset has a grade and no grade is orphaned
-- **WHEN** the keys of the grade table are compared with `TILESET_IDS`
-- **THEN** both lists hold the same 21 ids, once each
-
-#### Scenario: Numbers stay inside the limits
-- **WHEN** every record is read
-- **THEN** every number lies inside the limits above, `split` is 0 wherever both tints are `#000000` or the record's `shadowTint` is `#000000`, and exactly 8 records have `bleach` above 0 (corroded_noir, sodium_lightbox, splintered_web, wet_room_finale, subdeck_media, ferrofluid_forge, hub_collapse, triptych_monolith)
+### Requirement: White tilesets are lifted
+A tileset with `whiteMode: true` SHALL have every lift channel at or above 0.015 and gamma below 1; a tileset with `whiteMode: false` SHALL have every lift channel at or below 0.015 and gamma at or above 1.
 
 #### Scenario: White tilesets are lifted, dark ones are not
 - **WHEN** the 4 records with `whiteMode: true` (hub_bleach, white_void, schematic_vellum, frost_monolith) and the 17 others are compared
 - **THEN** the 4 have lift at or above 0.015 on every channel and gamma below 1, and the 17 have lift at or below 0.015 on every channel and gamma at or above 1
 
-#### Scenario: Tilesets differ from each other
-- **WHEN** the 21 records are compared two by two
-- **THEN** no two records are equal, and the 16 sector zones have at least 10 distinct saturation values
-
 ### Requirement: Grade maths and order
-One grade step SHALL turn a scene-linear colour `c` (before tone mapping) into a graded colour in this order: (1) `c = c * gain`; (2) `c = c + lift * (1 - clamp(c, 0, 1))` per channel; (3) `c = pow(max(c, 0), 1 / gamma)`; (4) `l = dot(c, (0.2126, 0.7152, 0.0722))` and `c = l + (c - l) * saturation`; (5) split-tone: `ws = 1 - smoothstep(0, 0.35, l)`, `wh = smoothstep(0.35, 1, l)`, `c = mix(c, l * T / luma(T), split * ws)` with `T` the linear shadow tint, then the same with the highlight tint and `wh`; (6) bleach bypass: `l` taken again from `c`, `c = mix(c, vec3(max(l + (l - 0.18) * 0.6, 0)), bleach)`; (7) `c = max(c, 0)`. Hex tints SHALL be read as sRGB and converted to linear once, when the grade is set. A reference implementation of the same maths in plain TypeScript (`src/engine/grade.ts`) SHALL exist and the shader SHALL match it.
+One grade step SHALL turn a scene-linear colour `c` (before tone mapping) into a graded colour with the seven steps of the reference below, in that order. Hex tints SHALL be read as sRGB and converted to linear once, when the grade is set. A reference implementation of the same maths in plain TypeScript (`src/engine/grade.ts`) SHALL exist and the shader SHALL match it.
 
 #### Scenario: Neutral grade changes nothing
 - **WHEN** the neutral grade (lift 0, gain 1, gamma 1, saturation 1, split 0, bleach 0) is applied to the inputs 0, 0.0002, 0.18, 1 and 4 on each channel
@@ -95,6 +109,16 @@ One grade step SHALL turn a scene-linear colour `c` (before tone mapping) into a
 #### Scenario: Shader matches reference
 - **WHEN** a test scene shows three flat patches with linear values 0.02, 0.18 and 0.9 under each of 3 chosen grades (corroded_noir, amber_dew, white_void) and the post stack output is read back
 - **THEN** each patch equals the reference implementation after tone mapping within 2 of 255 per channel
+
+#### Reference: Grade maths and order
+
+1. `c = c * gain`
+2. `c = c + lift * (1 - clamp(c, 0, 1))` per channel
+3. `c = pow(max(c, 0), 1 / gamma)`
+4. `l = dot(c, (0.2126, 0.7152, 0.0722))` and `c = l + (c - l) * saturation`
+5. split-tone: `ws = 1 - smoothstep(0, 0.35, l)`, `wh = smoothstep(0.35, 1, l)`, `c = mix(c, l * T / luma(T), split * ws)` with `T` the linear shadow tint, then the same with the highlight tint and `wh`
+6. bleach bypass: `l` taken again from `c`, `c = mix(c, vec3(max(l + (l - 0.18) * 0.6, 0)), bleach)`
+7. `c = max(c, 0)`
 
 ### Requirement: One step, no recompile
 The post stack SHALL apply the grade as one step named `grade` in `Pipeline.steps`, after `dof` (when present) and before `vignette`, built from `three/tsl` nodes with the grade held in uniforms. Switching from one tileset's grade to another SHALL change only uniform values. The step SHALL use no texture read, no render target, no extra pass and no noise function, and SHALL run on every quality tier, including minimal and with `?forceWebGL=1`.
@@ -131,11 +155,7 @@ When a level loads, the grade in use SHALL move from the previous level's grade 
 - **THEN** the grade in use equals the target grade on the next frame, and two runs with the same seed produce the same screenshot
 
 ### Requirement: Three restrained effects, with a ceiling
-Beyond lift, gain, gamma and saturation, the grade step SHALL contain exactly three effects: split-tone (step 5), bleach bypass (step 6) and bloom tint (the bloom glow term multiplied by the linear `bloomTint` before it is added, only when bloom is on). The step SHALL NOT contain scanlines, moire, waves, noise, blur, extra samples of the scene, per-pixel loops or branches on pixel values. The whole grade step, bloom tint included, SHALL cost at most 40 arithmetic nodes per pixel and 0 texture reads, counted in the TSL graph by a test. Per-tileset vignette strength SHALL replace the constant `LOOK.vignette` as a uniform, at no added node.
-
-#### Scenario: Cost count
-- **WHEN** the nodes of the `grade` step are counted by a test that walks the TSL graph
-- **THEN** there are at most 40 arithmetic nodes and no texture node
+Beyond lift, gain, gamma and saturation, the grade step SHALL contain exactly three effects: split-tone (step 5), bleach bypass (step 6) and bloom tint (the bloom glow term multiplied by the linear `bloomTint` before it is added, only when bloom is on). The step SHALL NOT contain scanlines, moire, waves, noise, blur, extra samples of the scene, per-pixel loops or branches on pixel values.
 
 #### Scenario: Only three effects
 - **WHEN** the step's source is checked by a test for imports of noise, `rgbShift`, `film`, `lensflare`, `dof`, `fxaa` and any texture node
@@ -144,6 +164,13 @@ Beyond lift, gain, gamma and saturation, the grade step SHALL contain exactly th
 #### Scenario: Bloom tint needs bloom
 - **WHEN** the minimal tier (no bloom) renders corroded_noir
 - **THEN** `steps` has `grade` and no `bloom`, and no node of the bloom tint exists
+
+### Requirement: Cost of the grade step
+The whole grade step, bloom tint included, SHALL cost at most 40 arithmetic nodes per pixel and 0 texture reads, counted in the TSL graph by a test. Per-tileset vignette strength SHALL replace the constant `LOOK.vignette` as a uniform, at no added node.
+
+#### Scenario: Cost count
+- **WHEN** the nodes of the `grade` step are counted by a test that walks the TSL graph
+- **THEN** there are at most 40 arithmetic nodes and no texture node
 
 #### Scenario: Vignette strength per tileset
 - **WHEN** hub_bleach (0.20) and wet_room_finale (0.34) are graded
@@ -161,7 +188,7 @@ The title scene, the world map view and the reference level (`theme: 'reference'
 - **THEN** the grade in use is the cyanotype_vault record
 
 ### Requirement: Exposure bands per class
-Each grade SHALL carry the band of mean luminance (of 255, on the fixed-camera reference capture of that tileset) that its capture must fall in: 25 to 80 for the 4 dark hubs, 20 to 90 for the dark sector zones, 175 to 235 for the 4 white tilesets. Clipped pixels SHALL stay under 1 per cent and crushed pixels under 4 per cent on dark tilesets. These bands SHALL replace the `GAME.md` guard (mean 90 to 160) for graded captures only until the owner decides how `GAME.md` is to read, because ref-12 and `tileset-dark-floors` ask for near-black frames.
+Each grade SHALL carry the band of mean luminance (of 255, on the fixed-camera reference capture of that tileset) that its capture must fall in: 25 to 80 for the 4 dark hubs, 20 to 90 for the dark sector zones, 175 to 235 for the 4 white tilesets. Clipped pixels SHALL stay under 1 per cent and crushed pixels under 4 per cent on dark tilesets.
 
 #### Scenario: Dark sector band
 - **WHEN** the fixed-camera capture of corroded_noir (`?test=1&seed=7&scene=sector&tileset=corroded_noir&forceWebGL=1`) is measured
@@ -174,3 +201,7 @@ Each grade SHALL carry the band of mean luminance (of 255, on the fixed-camera r
 #### Scenario: Gallery
 - **WHEN** the review gallery is produced
 - **THEN** it holds one before and one after capture per tileset at the same camera, 42 images, and the exposure numbers of each
+
+#### Reference: Exposure bands per class
+
+These bands replace the `GAME.md` guard (mean 90 to 160) for graded captures only until the owner decides how `GAME.md` is to read, because ref-12 and `tileset-dark-floors` ask for near-black frames.

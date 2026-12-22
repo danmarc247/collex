@@ -668,20 +668,12 @@ export function resolveApprovedCommands(checkIds: readonly string[]): Array<{
   return resolved;
 }
 
-function loadSemanticGraph(cwd: string): SemanticGraph {
-  const generatedPath = path.join(cwd, 'engineering', 'semantics', 'generated', 'graph.json');
-  if (fs.existsSync(generatedPath)) {
-    return JSON.parse(fs.readFileSync(generatedPath, 'utf8')) as SemanticGraph;
-  }
-  return buildSemanticGraph(cwd);
-}
-
 export function explainSymbolImpact(
   symbol: string,
   opts: { proposedValue?: string; cwd?: string } = {},
 ): SymbolImpactExplanation {
   const cwd = opts.cwd ?? process.cwd();
-  const graph = loadSemanticGraph(cwd);
+  const graph = buildSemanticGraph(cwd);
   const traversal = traverseDownstream(graph, symbol);
 
   const conceptById = new Map<string, SemanticConcept>(graph.concepts.map((c) => [c.id, c]));
@@ -824,7 +816,7 @@ export function explainSymbolImpact(
 }
 
 function formatSymbolExplanation(exp: SymbolImpactExplanation, cwd = process.cwd()): string {
-  const graph = loadSemanticGraph(cwd);
+  const graph = buildSemanticGraph(cwd);
   const conceptById = new Map<string, SemanticConcept>(graph.concepts.map((c) => [c.id, c]));
   const lines: string[] = [];
   const valSuffix = exp.proposedValue !== undefined ? ` -> proposed value: ${exp.proposedValue}` : '';

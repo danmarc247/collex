@@ -15,7 +15,7 @@ import {
   type StashItem,
   type StashState,
 } from '../../sim/economy/stash';
-import { TIER_COLORS, TIER_NAMES } from '../../sim/items';
+import { INVENTORY_CAPACITY, TIER_COLORS, TIER_NAMES } from '../../sim/items';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass, trapTab } from './dom';
 import { cssColor } from './icons';
 
@@ -35,6 +35,8 @@ export type BulkScrapPreview =
 
 export interface StashPanelViewModel {
   readonly stash: StashData;
+  /** Items in the player's bag, each can be stored in the open tab. */
+  readonly bag?: readonly StashItem[];
   readonly presets: readonly (LoadoutPreset | null)[];
   readonly quickPrep: QuickPrepSummary;
   readonly bulkScrap?: BulkScrapPreview | null;
@@ -44,6 +46,7 @@ export interface StashPanelViewModel {
 
 export interface StashPanelCallbacks {
   readonly onSelectTab?: (tab: number) => void;
+  readonly onDeposit?: (itemId: number) => void;
   readonly onWithdraw?: (tab: number, slot: number) => void;
   readonly onSaveLoadout?: (slot: number) => void;
   readonly onApplyLoadout?: (slot: number) => void;
@@ -60,6 +63,7 @@ export interface StashPanel {
   dispose(): void;
 }
 
+const BULK_SCRAP_LABEL = 'BULK-SCRAP T1 JUNK';
 const STASH_PANEL_STYLE_TESTID = 'stash-panel-style';
 
 const STASH_PANEL_CSS = `
@@ -183,6 +187,12 @@ const STASH_PANEL_CSS = `
     grid-template-columns: 1fr;
   }
 }
+.stash-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
 .stash-section {
   display: flex;
   flex-direction: column;
@@ -248,6 +258,21 @@ const STASH_PANEL_CSS = `
   .stash-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+.stash-bag-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 228px;
+  overflow-y: auto;
+}
+.stash-bag-empty {
+  margin: 0;
+  font-size: 12px;
+  color: #c2c4cc;
+}
+.stash-slot[hidden] {
+  display: none;
 }
 .stash-slot {
   position: relative;
@@ -471,6 +496,16 @@ const STASH_PANEL_CSS = `
 .bulk-scrap-btn:hover:not([aria-disabled="true"]) {
   background: #362409;
 }
+.bulk-scrap-btn[aria-disabled="true"] {
+  border-color: #3a3d45;
+  background: #0a0a0c;
+  color: #9a9da8;
+  cursor: not-allowed;
+}
+.bulk-scrap-btn.is-armed {
+  border-color: #ff4d67;
+  background: #2a070e;
+}
 .service-subtext {
   font-size: 12px;
   font-weight: 600;
@@ -481,7 +516,6 @@ const STASH_PANEL_CSS = `
 interface SlotRefs {
   readonly btn: HTMLButtonElement;
   readonly tierBar: HTMLElement;
-  readonly indexEl: HTMLElement;
   readonly tierTag: HTMLElement;
   readonly nameEl: HTMLElement;
   readonly lockBadge: HTMLElement;
@@ -580,6 +614,85 @@ function resolveBulkScrapMetrics(preview: BulkScrapPreview | null | undefined): 
   return { scripPreview, scrapCount, lockedCount };
 }
 
+/** One item button. `prefix` starts its test ids: `stash-slot-0`, `bag-slot-0`. */
+function createSlot(prefix: 'stash' | 'bag', index: number, onClick: () => void): SlotRefs {
+  const tierBar = h('span', {
+    class: 'stash-slot-tier-bar',
+    'data-testid': `${prefix}-slot-tier-bar-${index}`,
+    'aria-hidden': 'true',
+  });
+  const tierTag = h('span', {
+    class: 'stash-slot-tier-tag',
+    'data-testid': `${prefix}-slot-tier-${index}`,
+    text: '',
+  });
+  const nameEl = h('span', {
+    class: 'stash-slot-name',
+    'data-testid': `${prefix}-slot-name-${index}`,
+    text: 'EMPTY',
+  });
+  const lockBadge = h('span', {
+    class: 'stash-slot-lock',
+    'data-testid': `${prefix}-slot-lock-${index}`,
+    hidden: true,
+    text: 'LOCKED',
+  });
+  setHidden(lockBadge, true);
+  const btn = h(
+    'button',
+    {
+      type: 'button',
+      class: 'stash-slot is-empty',
+      'data-slot': String(index),
+      'data-testid': `${prefix}-slot-${index}`,
+      'aria-label': `Empty slot ${index + 1}`,
+      disabled: true,
+    },
+    tierBar,
+    h(
+      'div',
+      { class: 'stash-slot-top' },
+      h('span', { class: 'stash-slot-index', text: String(index + 1).padStart(2, '0') }),
+      tierTag,
+    ),
+    nameEl,
+    lockBadge,
+  );
+  btn.addEventListener('click', onClick);
+  return { btn, tierBar, tierTag, nameEl, lockBadge };
+}
+
+function renderSlot(refs: SlotRefs, item: StashItem | null, label: string): void {
+  const locked = item?.locked === true;
+  toggleClass(refs.btn, 'is-empty', !item);
+  toggleClass(refs.btn, 'is-locked', locked);
+  setAttr(refs.btn, 'disabled', item ? null : '');
+  setAttr(refs.btn, 'data-empty', item ? 'false' : 'true');
+  setAttr(refs.btn, 'data-tier', item ? String(item.tier) : null);
+  setAttr(refs.btn, 'data-locked', locked ? 'true' : 'false');
+  setAttr(refs.btn, 'aria-label', label);
+  setStyle(refs.tierBar, 'background', item ? cssColor(TIER_COLORS[item.tier]) : '#262830');
+  setText(refs.tierTag, item ? `T${item.tier}` : '');
+  setText(refs.nameEl, item ? item.name : 'EMPTY');
+  setHidden(refs.lockBadge, !locked);
+}
+
+const describeItem = (item: StashItem): string =>
+  `${item.name} (${TIER_NAMES[item.tier]}${item.locked === true ? ', Locked' : ''})`;
+
+/** After a move the used button is gone; hands the focus to the nearest item button left in its list. */
+function refocusSlot(refs: readonly SlotRefs[], focused: number): void {
+  if (focused < 0 || refs[focused]?.btn.getAttribute('data-empty') === 'false') return;
+  const open = refs
+    .map((r, i) => (r.btn.getAttribute('data-empty') === 'false' ? i : -1))
+    .filter((i) => i >= 0);
+  const next = open.filter((i) => i < focused).pop() ?? open[0];
+  if (next !== undefined) refs[next]?.btn.focus({ preventScroll: true });
+}
+
+const focusedSlot = (refs: readonly SlotRefs[]): number =>
+  typeof document === 'undefined' ? -1 : refs.findIndex((r) => r.btn === document.activeElement);
+
 /**
  * Creates the Outpost-04 Stash Locker, Loadout Presets & Quick-Prep modal panel.
  */
@@ -591,6 +704,8 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
   let activeTab = 0;
   let lastViewModel: StashPanelViewModel | null = null;
   let quickPrepAffordable = false;
+  let bulkScrapCount = 0;
+  let bulkScrapArmed = false;
   const hasPresetSlot: boolean[] = Array.from({ length: LOADOUT_PRESET_COUNT }, () => false);
   const currentTabItems: (StashItem | null)[] = Array.from({ length: STASH_SLOTS_PER_TAB }, () => null);
 
@@ -657,6 +772,7 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
       activeTab = i;
       syncTabButtons();
       renderStashGrid(lastViewModel?.stash ?? null);
+      renderBag(lastViewModel?.bag ?? []);
       callbacks.onSelectTab?.(i);
     });
     tabBtn.addEventListener('keydown', (e) => {
@@ -667,6 +783,7 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
       activeTab = next;
       syncTabButtons();
       renderStashGrid(lastViewModel?.stash ?? null);
+      renderBag(lastViewModel?.bag ?? []);
       callbacks.onSelectTab?.(next);
       if (typeof tabButtons[next]?.focus === 'function') {
         tabButtons[next].focus({ preventScroll: true });
@@ -692,60 +809,12 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     text: `0 / ${STASH_SLOTS_PER_TAB} SLOTS`,
   });
 
-  const slotRefs: SlotRefs[] = [];
-  for (let slotIdx = 0; slotIdx < STASH_SLOTS_PER_TAB; slotIdx++) {
-    const tierBar = h('span', {
-      class: 'stash-slot-tier-bar',
-      'data-testid': `stash-slot-tier-bar-${slotIdx}`,
-      'aria-hidden': 'true',
-    });
-    const indexEl = h('span', {
-      class: 'stash-slot-index',
-      text: String(slotIdx + 1).padStart(2, '0'),
-    });
-    const tierTag = h('span', {
-      class: 'stash-slot-tier-tag',
-      'data-testid': `stash-slot-tier-${slotIdx}`,
-      text: '',
-    });
-    const nameEl = h('span', {
-      class: 'stash-slot-name',
-      'data-testid': `stash-slot-name-${slotIdx}`,
-      text: 'EMPTY',
-    });
-    const lockBadge = h('span', {
-      class: 'stash-slot-lock',
-      'data-testid': `stash-slot-lock-${slotIdx}`,
-      hidden: true,
-      text: 'LOCKED',
-    });
-    setHidden(lockBadge, true);
-
-    const btn = h(
-      'button',
-      {
-        type: 'button',
-        class: 'stash-slot is-empty',
-        'data-slot': String(slotIdx),
-        'data-testid': `stash-slot-${slotIdx}`,
-        'aria-label': `Empty slot ${slotIdx + 1}`,
-        disabled: true,
-      },
-      tierBar,
-      h('div', { class: 'stash-slot-top' }, indexEl, tierTag),
-      nameEl,
-      lockBadge,
-    );
-
-    btn.addEventListener('click', () => {
-      if (disposed) return;
-      const item = currentTabItems[slotIdx];
-      if (!item) return;
-      callbacks.onWithdraw?.(activeTab, slotIdx);
-    });
-
-    slotRefs.push({ btn, tierBar, indexEl, tierTag, nameEl, lockBadge });
-  }
+  const slotRefs = Array.from({ length: STASH_SLOTS_PER_TAB }, (_, i) =>
+    createSlot('stash', i, () => {
+      if (disposed || !currentTabItems[i]) return;
+      callbacks.onWithdraw?.(activeTab, i);
+    }),
+  );
 
   const gridEl = h(
     'div',
@@ -770,6 +839,40 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     ),
     tablistEl,
     gridEl,
+  );
+
+  const bagSlotRefs = Array.from({ length: INVENTORY_CAPACITY }, (_, i) =>
+    createSlot('bag', i, () => {
+      const item = lastViewModel?.bag?.[i];
+      if (disposed || !item) return;
+      callbacks.onDeposit?.(item.id);
+    }),
+  );
+  const bagMetaEl = h('span', {
+    class: 'stash-section-meta',
+    'data-testid': 'stash-bag-count',
+    text: `0 / ${INVENTORY_CAPACITY} ITEMS`,
+  });
+  const bagEmptyEl = h('p', {
+    class: 'stash-bag-empty',
+    'data-testid': 'stash-bag-empty',
+    text: 'YOUR BAG IS EMPTY.',
+  });
+  const bagSection = h(
+    'section',
+    {
+      class: 'stash-section',
+      'data-testid': 'stash-bag',
+      'aria-label': 'Your bag, choose an item to store it',
+    },
+    h(
+      'div',
+      { class: 'stash-section-head' },
+      h('h3', { class: 'stash-section-title', text: 'YOUR BAG' }),
+      bagMetaEl,
+    ),
+    bagEmptyEl,
+    h('div', { class: 'stash-bag-grid', 'data-testid': 'stash-bag-grid' }, ...bagSlotRefs.map((r) => r.btn)),
   );
 
   // 2. Loadout Preset Rows (PRESET 1..3)
@@ -883,6 +986,7 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     'data-testid': 'bulk-scrap-preview',
     text: '+0 SCRIP (0 ITEMS)',
   });
+  const bulkScrapLabelEl = h('span', { 'data-testid': 'bulk-scrap-label', text: BULK_SCRAP_LABEL });
   const bulkScrapBtn = h(
     'button',
     {
@@ -890,13 +994,25 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
       class: 'bulk-scrap-btn',
       'data-testid': 'bulk-scrap-btn',
     },
-    h('span', { text: 'BULK-SCRAP T1 JUNK' }),
+    bulkScrapLabelEl,
     bulkScrapPreviewEl,
   );
+  // Scrapped items are gone for good, so the first press asks and the second one does it.
+  function armBulkScrap(on: boolean): void {
+    bulkScrapArmed = on;
+    toggleClass(bulkScrapBtn, 'is-armed', on);
+    setText(bulkScrapLabelEl, on ? 'PRESS AGAIN TO SCRAP' : BULK_SCRAP_LABEL);
+  }
   bulkScrapBtn.addEventListener('click', () => {
-    if (disposed) return;
+    if (disposed || bulkScrapCount === 0) return;
+    if (!bulkScrapArmed) {
+      armBulkScrap(true);
+      return;
+    }
+    armBulkScrap(false);
     callbacks.onBulkScrap?.();
   });
+  bulkScrapBtn.addEventListener('blur', () => armBulkScrap(false));
 
   const quickPrepBar = h(
     'section',
@@ -946,7 +1062,12 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     },
     header,
     statusLineEl,
-    h('div', { class: 'stash-body' }, stashSection, loadoutSection),
+    h(
+      'div',
+      { class: 'stash-body' },
+      stashSection,
+      h('div', { class: 'stash-side' }, bagSection, loadoutSection),
+    ),
     quickPrepBar,
   );
 
@@ -981,52 +1102,34 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
 
   function renderStashGrid(stash: StashData | null): void {
     const slots = stash?.tabs[activeTab] ?? [];
+    const focused = focusedSlot(slotRefs);
     let occupiedCount = 0;
-
-    for (let slotIdx = 0; slotIdx < STASH_SLOTS_PER_TAB; slotIdx++) {
-      const refs = slotRefs[slotIdx];
-      if (!refs) continue;
-      const item = slots[slotIdx] ?? null;
-      currentTabItems[slotIdx] = item;
-
-      if (!item) {
-        toggleClass(refs.btn, 'is-empty', true);
-        toggleClass(refs.btn, 'is-locked', false);
-        setAttr(refs.btn, 'disabled', '');
-        setAttr(refs.btn, 'data-empty', 'true');
-        setAttr(refs.btn, 'data-tier', null);
-        setAttr(refs.btn, 'data-locked', 'false');
-        setAttr(refs.btn, 'aria-label', `Tab ${activeTab + 1} slot ${slotIdx + 1}: Empty`);
-        setStyle(refs.tierBar, 'background', '#262830');
-        setText(refs.tierTag, '');
-        setText(refs.nameEl, 'EMPTY');
-        setHidden(refs.lockBadge, true);
-        continue;
-      }
-
-      occupiedCount++;
-      const tierColor = cssColor(TIER_COLORS[item.tier]);
-      const tierName = TIER_NAMES[item.tier];
-      const locked = item.locked === true;
-
-      toggleClass(refs.btn, 'is-empty', false);
-      toggleClass(refs.btn, 'is-locked', locked);
-      setAttr(refs.btn, 'disabled', null);
-      setAttr(refs.btn, 'data-empty', 'false');
-      setAttr(refs.btn, 'data-tier', String(item.tier));
-      setAttr(refs.btn, 'data-locked', locked ? 'true' : 'false');
-      setAttr(
-        refs.btn,
-        'aria-label',
-        `Withdraw ${item.name} (${tierName}${locked ? ', Locked' : ''}) from Tab ${activeTab + 1} Slot ${slotIdx + 1}`,
+    slotRefs.forEach((refs, i) => {
+      const item = slots[i] ?? null;
+      currentTabItems[i] = item;
+      if (item) occupiedCount++;
+      renderSlot(
+        refs,
+        item,
+        item
+          ? `Withdraw ${describeItem(item)} from Tab ${activeTab + 1} Slot ${i + 1}`
+          : `Tab ${activeTab + 1} slot ${i + 1}: Empty`,
       );
-      setStyle(refs.tierBar, 'background', tierColor);
-      setText(refs.tierTag, `T${item.tier}`);
-      setText(refs.nameEl, item.name);
-      setHidden(refs.lockBadge, !locked);
-    }
-
+    });
+    refocusSlot(slotRefs, focused);
     setText(occupancyMetaEl, `${occupiedCount} / ${STASH_SLOTS_PER_TAB} SLOTS`);
+  }
+
+  function renderBag(bag: readonly StashItem[]): void {
+    const focused = focusedSlot(bagSlotRefs);
+    bagSlotRefs.forEach((refs, i) => {
+      const item = bag[i] ?? null;
+      renderSlot(refs, item, item ? `Store ${describeItem(item)} in Tab ${activeTab + 1}` : 'Empty');
+      setHidden(refs.btn, !item);
+    });
+    refocusSlot(bagSlotRefs, focused);
+    setHidden(bagEmptyEl, bag.length > 0);
+    setText(bagMetaEl, `${bag.length} / ${INVENTORY_CAPACITY} ITEMS`);
   }
 
   function renderLoadouts(presets: readonly (LoadoutPreset | null)[]): void {
@@ -1073,6 +1176,9 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     toggleClass(quickPrepBtn, 'is-unaffordable', !quickPrepAffordable);
 
     const { scripPreview, scrapCount, lockedCount } = resolveBulkScrapMetrics(bulkScrap);
+    if (scrapCount !== bulkScrapCount) armBulkScrap(false);
+    bulkScrapCount = scrapCount;
+    setAttr(bulkScrapBtn, 'aria-disabled', scrapCount > 0 ? 'false' : 'true');
     setText(bulkScrapPreviewEl, `+${scripPreview} SCRIP (${scrapCount} ITEMS)`);
     setText(bulkScrapLockedEl, `${lockedCount} LOCKED PROTECTED`);
   }
@@ -1080,6 +1186,7 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
   function setVisible(on: boolean): void {
     if (disposed) return;
     visible = Boolean(on);
+    if (!visible) armBulkScrap(false);
     setHidden(el, !visible);
     setAttr(el, 'data-visible', visible ? 'true' : 'false');
     setAttr(el, 'aria-hidden', visible ? 'false' : 'true');
@@ -1117,6 +1224,7 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
 
     syncTabButtons();
     renderStashGrid(viewModel.stash);
+    renderBag(viewModel.bag ?? []);
     renderLoadouts(viewModel.presets);
     renderServices(viewModel.quickPrep, viewModel.bulkScrap);
   }

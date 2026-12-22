@@ -1,7 +1,28 @@
 ## ADDED Requirements
 
 ### Requirement: Rule model
-A loot filter SHALL be an ordered list of at most 32 rules. A rule SHALL have a name (up to 24 characters), an enabled flag, conditions and an action. Conditions: `tierMin` and `tierMax` (1 to 6), `kinds` (any of `weapon`, `head`, `chest`, `gloves`, `boots`, `lanyard`, `lens`, `cue`, `prop`), `weaponClasses`, `bases` (base ids), `affixGroups` (`flat`, `plain`, `conditional`, `refund`, `paradox`) and `affixIds`. An empty condition list matches everything; several conditions of different types all have to match; several values of one type match if any value matches. Action: `label` (`full`, `compact` or `hidden`), `beam` (boolean) and `sound` (`default`, `none` or `alert`).
+A loot filter SHALL be an ordered list of at most 32 rules. A rule SHALL have a name (up to 24 characters), an enabled flag, conditions and an action, with the fields of the reference below.
+
+#### Scenario: Rule limit
+- **WHEN** a 33rd rule is added
+- **THEN** it is refused and the list stays at 32 rules
+
+#### Reference: Rule model
+
+| Part | Field | Values |
+|---|---|---|
+| condition | `tierMin`, `tierMax` | 1 to 6 |
+| condition | `kinds` | any of `weapon`, `head`, `chest`, `gloves`, `boots`, `lanyard`, `lens`, `cue`, `prop` |
+| condition | `weaponClasses` | weapon classes |
+| condition | `bases` | base ids |
+| condition | `affixGroups` | `flat`, `plain`, `conditional`, `refund`, `paradox` |
+| condition | `affixIds` | affix ids |
+| action | `label` | `full`, `compact` or `hidden` |
+| action | `beam` | boolean |
+| action | `sound` | `default`, `none` or `alert` |
+
+### Requirement: Rule matching
+An empty condition list SHALL match everything. Several conditions of different types SHALL all have to match; several values of one type SHALL match if any value matches.
 
 #### Scenario: Matching
 - **WHEN** a rule has `tierMax 2` and `kinds [boots, gloves]` and a tier 2 boots item and a tier 3 boots item are tested
@@ -14,10 +35,6 @@ A loot filter SHALL be an ordered list of at most 32 rules. A rule SHALL have a 
 #### Scenario: Affix condition
 - **WHEN** a rule has `affixIds [flat_damage]` and an item has the affixes `flat_damage` and `plain_crit`
 - **THEN** the rule matches the item
-
-#### Scenario: Rule limit
-- **WHEN** a 33rd rule is added
-- **THEN** it is refused and the list stays at 32 rules
 
 ### Requirement: First match wins
 The filter SHALL give the action of the first enabled rule whose conditions match the item. An item that no rule matches SHALL get `label: full`, `beam: true`, `sound: default`. A disabled rule SHALL be skipped.
@@ -96,19 +113,22 @@ There SHALL be four presets: `all` (no rules; the default), `tier2` (hide tier 1
 - **THEN** the preset is `all` and nothing is hidden
 
 ### Requirement: Editor screen
-Settings SHALL have a "Loot filter" button that pushes the editor screen. The editor SHALL list the rules in order, allow add, delete, move up, move down, enable and disable, and edit of every condition and action, using only buttons, selects and checkboxes reachable by keyboard and gamepad. Beside each rule it SHALL show how many of the 100 sample drops (generated from seed 7 at the player's level) and of the bag's items it matches. It SHALL show the safety rules as a fixed note at the end of the list.
+Settings SHALL have a "Loot filter" button that pushes the editor screen. The editor SHALL list the rules in order, allow add, delete, move up, move down, enable and disable, and edit of every condition and action, using only buttons, selects and checkboxes reachable by keyboard and gamepad. It SHALL show the safety rules as a fixed note at the end of the list.
 
 #### Scenario: Reorder by keyboard
 - **WHEN** focus is on "Move up" of rule 2 and Enter is pressed
 - **THEN** rule 2 becomes rule 1 and focus stays on that rule's "Move up" button
 
-#### Scenario: Live counts
-- **WHEN** a rule `tierMax 1` is added and the 100 sample drops of seed 7 contain 41 tier 1 items
-- **THEN** the rule row shows "41 of 100"
-
 #### Scenario: Back closes
 - **WHEN** Escape is pressed in the editor
 - **THEN** the editor pops, settings is the top screen, and the rules were saved
+
+### Requirement: Match counts in the editor
+Beside each rule the editor SHALL show how many of the 100 sample drops (generated from seed 7 at the player's level) and of the bag's items it matches.
+
+#### Scenario: Live counts
+- **WHEN** a rule `tierMax 1` is added and the 100 sample drops of seed 7 contain 41 tier 1 items
+- **THEN** the rule row shows "41 of 100"
 
 ### Requirement: Persistence
 The filter SHALL be saved with the settings under the key `lootFilter` as `{ v: 1, preset, rules }`, validated with zod, with the default `{ v: 1, preset: 'all', rules: [] }`. A settings object without `lootFilter` SHALL load with the default. A malformed filter SHALL be replaced by the default and SHALL NOT discard the other settings.

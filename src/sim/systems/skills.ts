@@ -9,6 +9,7 @@ import { Body, Enemy, Facing, Inventory, Player, Position, Run } from '../traits
 import {
   CHASSIS_ENDGAME_STAGE_LEVEL,
   CHASSIS_MID_STAGE_LEVEL,
+  CHASSIS_PROFILE_IDS,
   CHASSIS_PROFILES,
   type ChassisProfileId,
   getActiveChassisProfile,
@@ -668,7 +669,7 @@ export function castSkillSlot(
   if (loadout.activeSlot !== -1) return null;
 
   const s = loadout.slots[slot];
-  if (!s.skillId) return null;
+  if (!s.skillId || isForeignChassisSlot(sim, s)) return null;
   const def = SKILL_DEFS[s.skillId];
   if (s.charges < 1 || P.energy < def.energyCost) return null;
 
@@ -1228,6 +1229,34 @@ export function resolveSkillEligibility(sim: Sim, skillId: string): SkillEligibi
     chassisProfileId,
     equipped,
   });
+}
+
+/** True for a slot bound from a chassis (no source item) that the active chassis does not offer. */
+function isForeignChassisSlot(sim: Sim, s: SkillSlotState): boolean {
+  if (s.skillId === null || s.sourceItemId !== null || s.sourceSlot !== null) return false;
+  const active = getActiveChassisProfile(sim);
+  const offers = (id: ChassisProfileId) => CHASSIS_SKILL_UNLOCKS[id].some((g) => g.skillId === s.skillId);
+  return !offers(active) && CHASSIS_PROFILE_IDS.some(offers);
+}
+
+/**
+ * Empties every slot that holds a skill of another chassis, cancelling it if it is mid-cast. Skills
+ * that equipped gear grants stay, also when they had been bound from the old chassis.
+ */
+export function dropForeignChassisSkills(sim: Sim): void {
+  const loadout = getSkillLoadout(sim);
+  const equipped = (sim.world.get(Inventory)?.equipped ?? {}) as unknown as EquippedItemsMap;
+  for (let i = 0; i < SLOT_COUNT; i++) {
+    const s = loadout.slots[i as SkillSlotIndex];
+    if (!isForeignChassisSlot(sim, s) || s.skillId === null) continue;
+    const grant = findGrantedSkillSource(equipped, s.skillId);
+    if (grant) {
+      s.sourceItemId = grant.sourceItemId;
+      s.sourceSlot = grant.sourceSlot;
+    } else {
+      clearSlot(loadout, i as SkillSlotIndex);
+    }
+  }
 }
 
 /** Lists all defined active skills alongside their current eligibility for `sim`. */

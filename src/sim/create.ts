@@ -39,6 +39,8 @@ import {
   restockLevel,
   resumePrologue,
 } from './systems/flow';
+import { ensureSector1State } from './systems/flowState';
+import { initHubStorage } from './systems/hubStorage';
 import { must, newPlayerScratch, type SimInternal } from './systems/internal';
 import { createPrologueState, type PrologueState } from './systems/prologueOnboarding';
 import { createProvingBay, resolveProvingBayCenter } from './systems/provingBay';
@@ -163,6 +165,7 @@ export function createSim(opts: SimOptions): Sim {
     traveled: false,
   };
   applyPaidEnemies(sim, save?.paidEnemies);
+  initHubStorage(sim, save);
   const saveRecord = save as Record<string, unknown> | undefined;
   const savedById = save?.sectorProgressById;
   for (const mod of listSectorModules()) {
@@ -175,6 +178,11 @@ export function createSim(opts: SimOptions): Sim {
     if (sim.sectorProgressById) {
       sim.sectorProgressById[mod.id] = progress;
     }
+  }
+  if (save) {
+    const s1 = ensureSector1State(sim);
+    s1.unlockedLoreIds = [...(save.unlockedLoreIds ?? [])];
+    s1.seenBeatIds = [...(save.seenBeatIds ?? [])];
   }
   const s1GateState = (sim.sector1Progress as { outpost2GateState?: string } | undefined)?.outpost2GateState;
   const hasSavedOutpostServices = Boolean(save?.outpostServices);

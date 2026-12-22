@@ -6,10 +6,6 @@ on:
       - main
   pull_request:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-
 permissions:
   contents: read
 
@@ -17,6 +13,11 @@ jobs:
   verify:
     name: Typecheck, Lint, Unit Tests, Build & OpenSpec
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Each job queues on its own, so slow e2e runs never hold back the other results.
+    concurrency:
+      group: ci-verify-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
     steps:
       - name: Checkout repository
@@ -57,7 +58,6 @@ jobs:
         run: node scripts/observe-ci.ts run unit_tests npm test
 
       - name: build
-        id: bundle
         if: ${{ !cancelled() }}
         run: node scripts/observe-ci.ts run build npm run build
 
@@ -81,10 +81,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/observe-ci.ts run browser_tests npm run test:browser
 
-      - name: e2e_tests
-        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
-        run: node scripts/observe-ci.ts run e2e_tests npm run e2e
-
       - name: Compare predictions with observed gates
         if: always()
         continue-on-error: true
@@ -97,3 +93,43 @@ jobs:
           name: impact-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/impact-observation/
           retention-days: 14
+
+  e2e:
+    name: E2E (${{ matrix.shard }} of 2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    concurrency:
+      group: ci-e2e-${{ matrix.shard }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22.20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.20'
+          cache: 'npm'
+
+      - name: Bootstrap locked toolchain and verify installation
+        run: npm run bootstrap
+
+      - name: build
+        run: npm run build
+
+      - name: e2e_tests
+        run: npm run e2e -- --shard=${{ matrix.shard }}/2
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 7
