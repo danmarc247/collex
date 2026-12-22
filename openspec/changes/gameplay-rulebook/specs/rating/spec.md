@@ -166,35 +166,35 @@ Friction SHALL NOT decay with time and SHALL NOT reset on death, level change or
 - **THEN** Friction is unchanged
 
 ### Requirement: What Friction does
-Friction SHALL (a) promote each non-elite member of a waking pack to elite with probability Friction divided by 400, (b) give tier 6 a drop weight of 0.015 per point, (c) drop Redactions with chance Friction divided by 100 times 25 percent (times 3 for elites) in amounts of 1 plus one per full 40 points, (d) enter the Vending Machine's tier weights the same way as drops, and (e) drive the interface decay value.
+Friction SHALL (a) promote each non-elite member of a waking pack to elite with probability Friction divided by 400, (b) multiply the level-dependent tier 6 weight by 1 + 0.015 times Friction, leaving it zero below level 25, (c) drop Redactions with chance Friction divided by 100 times 25 percent (times 3 for elites) in amounts of 1 plus one per full 40 points, (d) enter the Vending Machine's tier weights the same way as drops, and (e) drive the interface decay value.
 
 #### Scenario: Reference values <!-- scenario-id: rating-what-friction-does-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
-| Friction | Elite promotion | Tier 6 weight (level 1) | Tier 6 share of a level 1 drop | Redaction chance per kill | Redaction amount |
+| Friction | Elite promotion | Tier 6 weight (level 25) | Tier 6 share of a non-elite level 25 drop | Redaction chance per kill | Redaction amount |
 |---|---|---|---|---|---|
-| 0 | 0.00 percent | 0 | 0.0 percent | 0.00 percent | none |
-| 10 | 2.50 percent | 0.15 | 0.15 percent | 2.50 percent | 1 |
-| 25 | 6.25 percent | 0.375 | 0.4 percent | 6.25 percent | 1 |
-| 40 | 10.00 percent | 0.6 | 0.6 percent | 10.00 percent | 2 |
-| 50 | 12.50 percent | 0.75 | 0.7 percent | 12.50 percent | 2 |
-| 80 | 20.00 percent | 1.2 | 1.2 percent | 20.00 percent | 3 |
-| 100 | 25.00 percent | 1.5 | 1.5 percent | 25.00 percent | 3 |
+| 0 | 0.00 percent | 0.0004 | 0.04 percent | 0.00 percent | none |
+| 10 | 2.50 percent | 0.00046 | 0.046 percent | 2.50 percent | 1 |
+| 25 | 6.25 percent | 0.00055 | 0.055 percent | 6.25 percent | 1 |
+| 40 | 10.00 percent | 0.00064 | 0.064 percent | 10.00 percent | 2 |
+| 50 | 12.50 percent | 0.0007 | 0.07 percent | 12.50 percent | 2 |
+| 80 | 20.00 percent | 0.00088 | 0.088 percent | 20.00 percent | 3 |
+| 100 | 25.00 percent | 0.001 | 0.10 percent | 25.00 percent | 3 |
 
-Combined effect per kill of a level 1 stand-in at Friction 100 and Compliance 0: item chance 8 percent, tier 6 share 1.5 percent, so about 0.12 percent of kills (1 in 830) drop a tier 6 item.
+At level 1 even maximum Friction leaves the Artifact chance at zero.
 
-#### Scenario: Friction unlocks tier 6
-- **WHEN** 10000 drops are rolled at Friction 100
-- **THEN** about 148 are tier 6 (Artifact)
+#### Scenario: Friction increases eligible Artifact drops
+- **WHEN** 20000 non-elite drops are rolled at level 25 and Friction 100
+- **THEN** about 20 are tier 6 (Artifact)
 
 #### Scenario: Elites appear
 - **WHEN** 200 packs of 5 wake at Friction 100
 - **THEN** about 250 enemies are promoted
 
 #### Scenario: Tier 6 weight is linear
-- **WHEN** the weights at Friction 25 and Friction 50 are computed
-- **THEN** the tier 6 weights are 0.375 and 0.75
+- **WHEN** the non-elite weights at level 25 are computed for Friction 25 and 50
+- **THEN** the tier 6 weights are 0.00055 and 0.0007
 
 #### Scenario: Redaction amounts
 - **WHEN** a Redaction drops at Friction 85

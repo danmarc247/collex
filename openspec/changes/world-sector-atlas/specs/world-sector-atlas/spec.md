@@ -30,11 +30,11 @@ The atlas SHALL display a triad legend (`● ACTIVE SECTOR`, `◇ OUTPOST HUB`, 
 - **THEN** only the `polarized_prism` node carries the `is-active` class
 
 ### Requirement: One-click sector deployment
-Activating any Outpost or Zone node in the World Sector Atlas SHALL emit the `click` UI sound and navigate with updated `scene` and `tileset` query parameters (`hub` for Outpost nodes; `tenement` for Sector I, `foundry` for Sector II, and `stacks` for Sectors III–V), preserving unrelated URL parameters.
+Activating any Outpost or Zone node in the World Sector Atlas SHALL emit the `click` UI sound and navigate with updated `scene` and `tileset` query parameters (`hub` for Outpost nodes; `tenement` for Sector I, `foundry` for Sectors II–V), preserving unrelated URL parameters.
 
-#### Scenario: Deploy to an Sector III zone
-- **WHEN** an Sector III Zone node is activated while `?seed=7` is present in the URL
-- **THEN** the deployment target sets `scene=stacks`, `tileset=<zone-id>`, and preserves `seed=7`
+#### Scenario: Deploy to a Sector III zone
+- **WHEN** a Sector III Zone node is activated while `?seed=7` is present in the URL
+- **THEN** the deployment target sets `scene=foundry`, `tileset=<zone-id>`, and preserves `seed=7`
 
 ### Requirement: Triad input capture and dialog accessibility
 While the World Sector Atlas is open, it SHALL present `role="dialog"` and `aria-modal="true"`, trap `Tab` focus inside its interactive nodes, and cause `hud.capturesInput()` to return `true` so combat actions do not fire behind the atlas.

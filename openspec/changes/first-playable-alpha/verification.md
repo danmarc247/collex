@@ -87,7 +87,7 @@
 | Hub grid | Planned check in `tests/unit/level/level.test.ts` | Collex-zpr | Pending |
 | Same roll, same item | `tests/unit/items/items.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Tier shapes the item | `tests/unit/items/items.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Artifact needs Friction | Planned check in `tests/unit/items/items.test.ts` | Collex-zpr | Pending |
+| Artifact unlocks at level 25 | `tests/unit/rulebook/rating.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 781e7313 — Tier 6 weight is linear in Friction at level 25: Friction 25 and 50 give 0.00055 and 0.0007 |
 | Kill drops loot | `tests/unit/sim/loot.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Kill drops loot |
 | Pickup | `tests/unit/sim/loot.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Pickup |
 | Full inventory | `tests/unit/sim/loot.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Full inventory |

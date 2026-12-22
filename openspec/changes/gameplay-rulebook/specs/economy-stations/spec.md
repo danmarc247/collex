@@ -228,8 +228,8 @@ A pull SHALL cost round(60 times (1 plus 0.15 times (restock level minus 1))) Sc
 - **THEN** every item is tier 1 in the first run and none is in the second
 
 #### Scenario: Tier 6 follows Friction
-- **WHEN** 10000 pulls are made at Friction 0 and at Friction 100
-- **THEN** none is tier 6 in the first run and about 145 are in the second (tier 6 weight 0.015 per point of Friction)
+- **WHEN** 10000 pulls are made at level 1 at each of Friction 0 and 100 and the weights are compared above level 25
+- **THEN** neither level 1 run yields tier 6, and the eligible tier 6 vending weight at Friction 100 is 2.5 times its value at Friction 0
 
 #### Scenario: Cannot afford <!-- scenario-id: economy-stations-vending-machine-pull-cannot-afford -->
 - **WHEN** a pull is commanded with 59 Scrip at level 1

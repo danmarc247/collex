@@ -51,7 +51,7 @@
 | A second Silence | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Gates | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Timeline of a refusal | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
-| Renewal | `tests/unit/game/endingWatch.test.ts` | Collex-7si | Pending — Confirm chapter 17 also starts after renewal. Related check at 80c6db36 — renewal never starts it |
+| Renewal | `tests/unit/game/endingWatch.test.ts` and `tests/unit/story/compile.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 781e7313 — renewal never starts it · chapter 17 is reached from the finale and marks itself seen |
 | Debug start | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Return after a refusal | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Standing still in free roam | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |

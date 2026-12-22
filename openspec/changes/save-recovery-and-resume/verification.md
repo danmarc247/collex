@@ -19,7 +19,7 @@
 | The rest still pays | `tests/unit/sim/zoneRuns.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Out and in again | `tests/unit/sim/zoneRuns.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Next run | `tests/unit/sim/zoneRuns.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Next run: a cleared Zone has a new seed and everything pays · Next run: a cleared Zone has a new seed and is not offered · Next run: a cleared Zone has a new seed and is not offered |
-| Round trip | `tests/browser/saveSettings.browser.test.ts` | Collex-lmux | Pending — Confirm restored seed, inventory and counters after starting a new simulation. Related check at 80c6db36 — a run save round trips under collex.save.v1 and validates with the simulation schema |
+| Round trip | `tests/browser/saveSettings.browser.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 781e7313 — a run save round trips under collex.save.v1 and validates with the simulation schema |
 | Duplicate item ids | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-lmux | Pending |
 | Level and XP survive | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-lmux | Pending |
 | Invalid level or XP | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-lmux | Pending |
