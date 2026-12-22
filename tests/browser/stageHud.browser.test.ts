@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { createRefusalNotice } from '../../src/game/finale/refusalNotice';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
-import type { HudIntents } from '../../src/game/hud/state';
+import type { HudIntents, HudState } from '../../src/game/hud/state';
+import {
+  createSectorClearanceState,
+  getSectorClearanceHudSnapshot,
+} from '../../src/sim/systems/sectorClearance';
 import { placeName } from '../../src/sim/level/place';
 
 describe('the interface on the last stage', () => {
@@ -51,7 +55,10 @@ describe('the interface on the last stage', () => {
   });
 
   const arena = placeName('stacks', 0, 'wet_room_finale');
-  const none = { remainingHostiles: 0 } as never;
+  const none = {
+    ...getSectorClearanceHudSnapshot(createSectorClearanceState({ initialHostiles: 12 })),
+    remainingHostiles: 0,
+  } as HudState['sectorClearance'];
   // Two rows of text in the box, as most lines of the story.
   const WORDS =
     'Porcelain, two and a half of you, and completely dry. It steps over each of the twelve, careful.';
