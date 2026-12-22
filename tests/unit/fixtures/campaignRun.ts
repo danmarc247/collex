@@ -46,7 +46,7 @@ export function deployZone(sim: SimInternal, zoneId: string): void {
   step(sim, noActions());
 }
 
-const descentOf = (sim: SimInternal) =>
+export const descentOf = (sim: SimInternal) =>
   getSector1FloorDescent(sim) ??
   getSector2FloorDescent(sim) ??
   getSector3FloorDescent(sim) ??

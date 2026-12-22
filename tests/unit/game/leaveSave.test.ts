@@ -1,0 +1,58 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+
+const idb = vi.hoisted(() => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => {}) }));
+vi.mock('idb-keyval', () => ({ ...idb, setMany: async () => {}, del: async () => {}, keys: async () => [] }));
+
+import { type CharacterSession, persistCharacter } from '../../../src/game/characterSession';
+import { saveKeyForSlot } from '../../../src/game/storage';
+import { saveOnLeave } from '../../../src/game/storage/leaveSave';
+import { noActions } from '../../../src/sim/actions';
+import { createSim, destroySim } from '../../../src/sim/create';
+import { toSave } from '../../../src/sim/save';
+import { step } from '../../../src/sim/step';
+import type { SimInternal } from '../../../src/sim/systems/internal';
+import { deployZone, descend, killAll } from '../fixtures/campaignRun';
+
+const session: CharacterSession = {
+  plan: () => 'run',
+  begin() {},
+  hasProgress: () => true,
+  saveTarget: () => 0,
+  takeFirstSave: () => false,
+  recordProgress() {},
+};
+
+const sims: SimInternal[] = [];
+afterEach(() => {
+  for (const sim of sims.splice(0)) destroySim(sim);
+  vi.clearAllMocks();
+});
+function start(): SimInternal {
+  const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true }) as SimInternal;
+  sims.push(sim);
+  return sim;
+}
+
+describe('Save on leaving and on floor change', () => {
+  test('Tab closed: the write has started before the pagehide handler returns', () => {
+    const sim = start();
+    const page = new EventTarget();
+    const off = saveOnLeave(() => persistCharacter(session, () => toSave(sim), null), page);
+    page.dispatchEvent(new Event('pagehide'));
+    // No await in between.
+    expect(idb.set).toHaveBeenCalledWith(saveKeyForSlot(0), expect.objectContaining({ v: 2 }));
+    off();
+    page.dispatchEvent(new Event('pagehide'));
+    expect(idb.set).toHaveBeenCalledTimes(1);
+  });
+
+  test('Next floor: the save names the Zone and floor 2', () => {
+    const sim = start();
+    deployZone(sim, 'corroded_noir');
+    expect(toSave(sim)).toMatchObject({ resume: { zoneId: 'corroded_noir', floor: 1 } });
+    killAll(sim);
+    step(sim, noActions());
+    descend(sim);
+    expect(toSave(sim)).toMatchObject({ resume: { zoneId: 'corroded_noir', floor: 2 } });
+  });
+});
