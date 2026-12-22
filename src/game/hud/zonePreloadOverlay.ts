@@ -11,7 +11,7 @@
 import { isReducedMotion } from '../../engine/reducedMotion';
 
 export interface ZonePreloadOverlay {
-  show(destinationLabel: string, initialStatus?: string): Promise<void>;
+  show(destinationLabel: string, initialStatus?: string, reduceFlashing?: boolean): Promise<void>;
   setProgress(percent: number, status?: string): Promise<void>;
   finish(): void;
   dispose(): void;
@@ -41,6 +41,12 @@ const OVERLAY_CSS = `
 }
 .zone-preload-pulse {
   animation: zone-preload-pulse 1.1s ease-in-out infinite;
+}
+.zone-preload-overlay[data-reduce-flashing="true"] .zone-preload-scanline {
+  display: none;
+}
+.zone-preload-overlay[data-reduce-flashing="true"] .zone-preload-pulse {
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .zone-preload-overlay,
@@ -382,12 +388,13 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
   }
 
   return {
-    async show(destinationLabel: string, initialStatus?: string): Promise<void> {
+    async show(destinationLabel: string, initialStatus?: string, reduceFlashing = false): Promise<void> {
       if (disposed) return;
       clearFadeTimer();
       ensureMounted();
       if (!root) return;
 
+      root.setAttribute('data-reduce-flashing', String(reduceFlashing));
       root.hidden = false;
       root.classList.remove('is-fading');
       root.setAttribute('data-state', 'visible');

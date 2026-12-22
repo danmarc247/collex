@@ -130,11 +130,12 @@ export function createLevelViews(deps: {
     travelling = true;
     rebuilding = true;
     try {
-      await loadingScreen.show(label, 'GENERATING SECTOR GEOMETRY');
+      await loadingScreen.show(label, 'GENERATING SECTOR GEOMETRY', ctx.reduceFlashing);
       if (disposed) return;
       deps.overlay?.stop();
-      fadeGoal = 1;
-      pipeline.controls.fade = 1;
+      // Never arm the distortion shader for a plain fade or an instant transition.
+      fadeGoal = ctx.testMode || ctx.reduceFlashing || ctx.reducedMotion || isReducedMotion() ? 0 : 1;
+      pipeline.controls.fade = fadeGoal;
       work?.();
       // A reload must not undo the travel or bring the tutorial back. Building blocks the page, so save first.
       if (work) await deps.persist().catch(reportError);

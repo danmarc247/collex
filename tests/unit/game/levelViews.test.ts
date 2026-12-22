@@ -34,6 +34,7 @@ describe('level change', () => {
     const onFatal = vi.fn();
     const ctx = { testMode: false, reducedMotion: false, reduceFlashing: false };
     const play = vi.fn();
+    const show = vi.fn(async () => void log.push('screen on'));
     const levels = createLevelViews({
       sim,
       scene,
@@ -57,7 +58,7 @@ describe('level change', () => {
       terminal: { remove: say('terminal away'), place: say('terminal placed') },
       hudSync: { reset: say('HUD reset') },
       loadingScreen: {
-        show: async () => void log.push('screen on'),
+        show,
         setProgress: async () => {},
         finish: say('screen off'),
         dispose() {},
@@ -66,7 +67,7 @@ describe('level change', () => {
       persist,
       onFatal,
     } as unknown as Deps);
-    return { levels, controls, onFatal, ctx, play };
+    return { levels, controls, onFatal, ctx, play, show };
   };
 
   test('travel: loading screen, work, save, then the new views before the screen goes away', async () => {
@@ -111,6 +112,34 @@ describe('level change', () => {
     expect(log).not.toContain('fly-by');
     expect(play).not.toHaveBeenCalled();
   });
+
+  test.each(['testMode', 'reducedMotion', 'reduceFlashing', 'systemMotion', 'testUrl'] as const)(
+    '%s bypasses distortion through the whole zone swap',
+    async (key) => {
+      const { levels, controls, ctx, play, show } = setup();
+      if (key === 'systemMotion')
+        vi.stubGlobal('window', {
+          location: { search: '' },
+          matchMedia: (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' }),
+        });
+      else if (key === 'testUrl') vi.stubGlobal('window', { location: { search: '?test=1' } });
+      else ctx[key] = true;
+      const fades: number[] = [];
+      Object.defineProperty(controls, 'fade', {
+        get: () => fades.at(-1) ?? 0,
+        set: (v: number) => fades.push(v),
+      });
+      await levels.travel('Zone 0', () => {
+        deployPrologueZone0(sim);
+      });
+      expect(show).toHaveBeenCalledWith('Zone 0', 'GENERATING SECTOR GEOMETRY', key === 'reduceFlashing');
+      expect(sim.level.zoneId).toBe('zone0_prologue');
+      expect(log).toContain('screen off');
+      expect(play).not.toHaveBeenCalled();
+      expect(fades.length).toBeGreaterThan(0);
+      expect(new Set(fades)).toEqual(new Set([0]));
+    },
+  );
 
   test('reduced flashing retains only camera movement', async () => {
     const { levels, ctx, play } = setup();
