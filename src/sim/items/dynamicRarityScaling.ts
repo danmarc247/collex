@@ -15,6 +15,8 @@ export interface DynamicRarityTierMetadata {
   readonly capShare: number;
   readonly statMultiplier: number;
   readonly logCurvature?: number;
+  /** A second, straight rise from `capShare` at `peakLevel` to `share` at `level`. */
+  readonly late?: { readonly level: number; readonly share: number };
 }
 
 export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetadata>> = {
@@ -38,6 +40,8 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     capShare: 0.34,
     statMultiplier: 1.18,
     logCurvature: 0.01,
+    // Without it the items above Common stop rising in Sector V, where the rarer tiers are still small.
+    late: { level: 27, share: 0.385 },
   },
   3: {
     tier: 3,
@@ -173,6 +177,10 @@ function computeBaseNonCommonShare(tier: Tier, level: number): number {
   if (tier === 1) return 1.0;
   const meta = DYNAMIC_RARITY_TIERS[tier];
   if (level < meta.unlockLevel) return 0;
+  if (meta.late && level > meta.peakLevel) {
+    const done = Math.min(1, (level - meta.peakLevel) / (meta.late.level - meta.peakLevel));
+    return meta.capShare + (meta.late.share - meta.capShare) * done;
+  }
   const curvature = meta.logCurvature ?? 0.25;
   const span = Math.max(1, meta.peakLevel - meta.unlockLevel);
   const denom = Math.log(1 + span * curvature);

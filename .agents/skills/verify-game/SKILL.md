@@ -53,6 +53,7 @@ await page.waitForFunction(() => window.__game && (window.__game.ready || window
 ```
 
 - A WebGPU canvas screenshots as a blank image in headless mode. All pixel comparisons use `forceWebGL=1`.
+- WebGPU without a GPU (open the game without `forceWebGL`): use `channel: 'chromium'` and add `--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --use-vulkan=swiftshader --enable-features=Vulkan` to the options above. With only some of these flags every WebGPU canvas drops its device ("Instance dropped"), which is not a game bug. Check `snapshot().backend === 'webgpu'`.
 - Software rendering is slow: keep test scenes small and the viewport at 640 x 360.
 - A missing favicon logs a 404 console error; add one or filter that message.
 - An agent on the owner's machine with a real browser also opens the game without `forceWebGL` and looks at the WebGPU result.

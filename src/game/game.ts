@@ -848,6 +848,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       for (const l of lines ?? []) sync.bark(l.speaker, l.line);
     },
     hasActiveConversation: () => Boolean(modules.narrator?.conversation?.()),
+    resumeTalk: (station) => modules.narrator?.resume?.(station) ?? false,
     storyEnding: () => modules.narrator?.ending?.() ?? '',
     onPlayAudio: (sound) => audio?.ui(sound),
     onCycleProvingMode: () => {

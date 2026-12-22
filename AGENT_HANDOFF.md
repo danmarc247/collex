@@ -82,7 +82,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (22 Dec 2026, 08:30 CET)
+### In flight: sessions and file areas (22 Dec 2026, 08:35 CET)
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
@@ -112,13 +112,13 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 takeover-lead merges the branches, runs the full verify on the newest `main` and tells the author of a failure, who fixes it first. Other sessions run no full suites.
 
-**State of `main` (08:30):** `50e8fed`. In since this morning: rarity by level, bounties, bad-luck counter, faster loading, simulation of Sectors IV and V, three rounds of file splits, crowd test for GitHub. Last red test on GitHub: `zone0-tutorial-ui.spec.ts:43` (`skill-input`). New work goes on a new branch from `origin/main`.
+**State of `main` (08:35):** `b52b924`. New: a game closed in a zone restarts that floor in all five Sectors and pays once per run (`zoneRuns.ts`, Collex-1s5i); a talk closed early comes back (Collex-j977). In since this morning: rarity by level, bounties, bad-luck counter, faster loading, simulation of Sectors IV and V, three rounds of file splits, crowd test for GitHub. Last red test on GitHub: `zone0-tutorial-ui.spec.ts:43` (`skill-input`). New work goes on a new branch from `origin/main`.
 
 **Waits for the owner, not on `main`:** a yes counts only for the commits the owner could see. Third trial version (9d95f01, port 4175): `impl/low-health`, `impl/settings-atlas`, `impl/outpost2-consumables`, `impl/honest-prices` (f1761d7, split off `impl/honest-numbers`), `impl/auto-pickup`, `takeover/floor-hazards`, `impl/enemy-kits`, `impl/combat-fairness`, `impl/attack-lock`. Fourth: `impl/honest-numbers` (sheet, comparison, skills, affixes), `impl/enemy-ailments` (shock on bosses at most 15 %), `impl/rarity-unlock-message`, `impl/landmarks`. After its browser run through gate and arena: `impl/campaign-end` (gate panels, talks, finale; replaces `impl/sector45-route`, `impl/finale-entry*`, `land/talks-and-zone-names`). Later: `impl/sector-effects` with `impl/late-sector-sim` (`implement-all` merges `main` and the fairness limits into it, Collex-h3gn), `v3ni/calmer-flicker`. `takeover-lead` keeps a merge train of all of them ready.
 
 **File sizes (on `main` since c4dfddc):** `architecture:check`, also on GitHub, allows new files in `src/` at most 500 lines, and larger stored files may not grow. Put new code into its own module. Only when you merge a branch that started before c4dfddc: merge `main`, run `npm run size:check -- --rebaseline`, commit `engineering/file-size-limits.json`.
 
-**Splitting shared files:** always files nobody has open, done by `modularize` alone. Done: the six rosters, `outpostServices`, `skillCatalog`, `craftingParadox`, `characterMath`, `bossTelegraphs`, the free HUD panels (old file exports everything, code in the folder of the same name). Next: free simulation files, then drawing and sound. Waiting: `combat.ts`, `enemies.ts`, `tuning.ts`, both `bossChoreography.ts` after the owner's decision on `impl/combat-fairness`; `sounds.ts`, `hud.css`, `hud/index.ts` after `impl/low-health`; `game.ts` and `hudSync.ts` now, then `step.ts`; `create.ts`, `save.ts`, `flowZone.ts` after `Collex-1s5i` (`world-ui`); `flowState.ts` after `impl/campaign-end`.
+**Splitting shared files:** always files nobody has open, done by `modularize` alone. Done: the six rosters, `outpostServices`, `skillCatalog`, `craftingParadox`, `characterMath`, `bossTelegraphs`, the free HUD panels (old file exports everything, code in the folder of the same name). Next: free simulation files, then drawing and sound. Waiting: `combat.ts`, `enemies.ts`, `tuning.ts`, both `bossChoreography.ts` after the owner's decision on `impl/combat-fairness`; `sounds.ts`, `hud.css`, `hud/index.ts` after `impl/low-health`; `game.ts` and `hudSync.ts` now, then `save.ts` and `flowZone.ts` (no open branch changes them; ask `modularize` before you do); `step.ts` stays as it is; `flowState.ts` after `impl/campaign-end`.
 
 **Trial version for the owner:** `takeover-lead` builds `preview/owner-look` with all waiting branches on port 4175. It never goes to `main`; after a yes the single branch gets merged.
 
