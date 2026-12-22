@@ -96,7 +96,12 @@ export type FloatText = FloatTextEntry;
 
 export interface StoryConversation {
   lines: readonly { speaker: string; line: string }[];
-  choices: readonly { index: number; text: string }[];
+  /** `note` stands directly under the choice, in plain interface text. */
+  choices: readonly { index: number; text: string; note?: string }[];
+  /** Plain interface text under all choices. */
+  note?: string;
+  /** The game waits for this answer, so an open question cannot be closed. */
+  mustAnswer?: boolean;
 }
 
 export type CollapseHudPhase = 'idle' | 'running' | 'hold' | 'prompt';
@@ -166,6 +171,8 @@ export interface HudState {
   minimap?: MinimapFeed;
   barks: Bark[];
   conversation?: StoryConversation | null;
+  /** The cost of refusing the last fight, while standing still leads there. */
+  refusalNotice?: { readonly text: string; readonly hint: string } | null;
   collapsePhase?: CollapseHudPhase;
   floats: FloatText[];
   enemyBars?: EnemyBar[];

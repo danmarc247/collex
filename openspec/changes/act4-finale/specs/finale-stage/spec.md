@@ -19,7 +19,7 @@ The entry of `wet_room_finale` SHALL be the gate of Outpost V (`hub_collapse`), 
 - **THEN** no travel starts and the gate names the missing condition
 
 ### Requirement: Stage layout
-The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the centre cell and the player's start 16 m south of it. It SHALL hold: the command chair with Anselm Tern at cell centre (0 m, 0 m), 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and no exit until the ending. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
+The zone SHALL be a hand-built level of 48 by 48 cells. It SHALL hold: the command chair with Anselm Tern at the centre (0 m, 0 m), the player's start 16 m south of it, 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and at the start a gate that stays shut until the Pale Sovereign is down. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
 
 #### Scenario: Ring positions
 - **WHEN** the level is built
@@ -31,7 +31,7 @@ The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the ce
 
 #### Scenario: No exit
 - **WHEN** the player stands on the exit cell before the ending
-- **THEN** no travel starts (the level has no exit station)
+- **THEN** no travel starts, also when all operatives are down
 
 ### Requirement: Phase machine
 The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign, Silence and Ending in the order given by the table of `design.md`. Address SHALL start when the player is within 10 m of the chair or at step 300, whichever is first; attack actions SHALL be ignored during Address and Pivot. Phase changes SHALL depend only on the tick, the player's actions and story flags passed in as values, so that a run is deterministic per seed and input list.
@@ -39,6 +39,10 @@ The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign, Silence and
 #### Scenario: Address by distance
 - **WHEN** the player walks north at 6 m/s from 16 m south of the chair
 - **THEN** Address starts at the step where the distance first falls to 10 m or less (about step 60), not at step 300
+
+#### Scenario: Tern waits for the player
+- **WHEN** the player has arrived and is still more than 10 m away before step 300
+- **THEN** no conversation is open; once Address starts, chapter 16 opens before the finale can go on, even when several steps run between two frames
 
 #### Scenario: Address by time
 - **WHEN** the player stands still
@@ -174,6 +178,9 @@ When the story allows refusal (friction 15 or more), the Silence phase SHALL sta
 - **WHEN** friction is 14 and the player stands still for 2000 steps during the Ensemble
 - **THEN** Silence never starts
 
+#### Reference: When refusal is allowed
+Friction is read once, on arrival in the arena, like the story reads it. Standing still raises friction, so a later look would let a character refuse whom the story refused the choice.
+
 #### Reference: What the counter leaves out
 - Steps spent in Address or Pivot.
 - The open core, which has its own window of 300 steps (requirement "The open core").
@@ -209,10 +216,10 @@ At step 480 of a Silence the last-words choice SHALL appear with the gates of th
 - **THEN** all three of quiet, courtesy and audit are offered
 
 ### Requirement: Ending sequence
-After a refusal ending is chosen in `wet_room_finale` the HUD text SHALL melt to hexadecimal strings for 120 steps, then show the single cursor `>` for 60 steps, and then the Collapse SHALL start (180 steps after the choice). The ending `renewal` SHALL start no Collapse and SHALL play chapter 17. Outside `wet_room_finale` (debug view, `?collapse=1`) the Collapse SHALL start at once as before.
+The closing lines of a refusal SHALL stay until the player closes them. Then the HUD text SHALL melt to hexadecimal strings for 120 steps and show the single cursor `>` for 60 steps, and then the Collapse SHALL start. The ending `renewal` SHALL start no Collapse and SHALL play chapter 17. Outside `wet_room_finale` (debug view, `?collapse=1`) the Collapse SHALL start at once as before.
 
 #### Scenario: Timeline of a refusal
-- **WHEN** ending `quiet` is chosen at tick T
+- **WHEN** ending `quiet` is chosen and its closing lines are closed at tick T
 - **THEN** the melt runs from T to T + 120, the cursor shows from T + 120 to T + 180, and the Collapse phase is `running` at T + 180
 
 #### Scenario: Renewal
@@ -236,7 +243,7 @@ In free roam the gate of Outpost V SHALL lead to `wet_room_finale` again, after 
 
 #### Scenario: Endings stay as they were
 - **WHEN** a character with the ending `quiet` defeats the Pale Sovereign in free roam
-- **THEN** `endings` is unchanged
+- **THEN** its story ending is still `quiet`
 
 ### Requirement: First-defeat rewards
 The first defeat of the Pale Sovereign by a character SHALL give the full first-defeat rewards and count as the boss kill, whether it happens in the story finale or in free roam. Later defeats SHALL use normal boss loot.
@@ -246,7 +253,7 @@ The first defeat of the Pale Sovereign by a character SHALL give the full first-
 - **THEN** the drops follow normal boss loot and no first-defeat reward is given
 
 ### Requirement: Save state after the ending
-No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items, progress and story state unchanged, and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). After the Collapse the title screen SHALL offer CONTINUE for that character as well as START NEW TAKE.
+No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items and progress unchanged; the story save SHALL hold the ending. After the Collapse the title screen SHALL offer CONTINUE for that character as well as START NEW TAKE.
 
 #### Scenario: Refusal keeps the character
 - **WHEN** ending `quiet` is reached, the Collapse has run and the player chooses CONTINUE
@@ -254,18 +261,14 @@ No ending SHALL delete or reset a save. When a refusal ending starts the Collaps
 
 #### Scenario: Reload mid-collapse
 - **WHEN** the page is reloaded 30 s into the Collapse
-- **THEN** the title offers CONTINUE, the save loads in Outpost V, the Collapse does not start again, and `endings` lists the ending
-
-#### Scenario: Second ending
-- **WHEN** a later run ends with `audit` after an earlier `quiet`
-- **THEN** `endings` holds both, in order of first reach, without duplicates
+- **THEN** the title offers CONTINUE, the save loads in Outpost V, and the Collapse does not start again
 
 #### Scenario: Test mode
 - **WHEN** the page runs with `?test=1`
-- **THEN** no save or `endings` entry is written
+- **THEN** no save is written
 
 ### Requirement: What an ending unlocks
-Every ending, refusal or `renewal`, SHALL unlock free roam in all five sectors. Only the defeat of the Pale Sovereign SHALL give its rewards and count as a boss kill.
+Every ending, refusal or `renewal`, SHALL unlock free roam in all five sectors, with enemies at the character's level. Only the defeat of the Pale Sovereign SHALL give its rewards and count as a boss kill.
 
 #### Scenario: Refusal is not a boss kill
 - **WHEN** a character continues after a refusal

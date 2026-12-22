@@ -422,6 +422,8 @@ function resolveBossConfig(
     };
   }
 
+  // Bosses without attacks of their own here borrow those of Sector I, but not its name or identity.
+  const own = TILESET_ECOLOGIES[opts.zoneId ?? '']?.boss;
   const fallback = getSector1ZoneBossSpec('corroded_noir');
   return {
     sector: 1,
@@ -429,8 +431,8 @@ function resolveBossConfig(
     sector1ZoneId: 'corroded_noir',
     sector2ZoneId: null,
     sector3ZoneId: null,
-    bossArchetype: 'ochre_sovereign',
-    bossName: fallback.bossName,
+    bossArchetype: own?.archetype ?? 'ochre_sovereign',
+    bossName: own?.name ?? fallback.bossName,
     isCapstone: false,
     shockwaveRadiusMeters: fallback.shockwaveRadiusMeters,
     shockwaveKnockbackMeters: fallback.shockwaveKnockbackMeters,

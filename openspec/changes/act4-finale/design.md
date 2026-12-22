@@ -2,7 +2,7 @@
 
 Owner, 21 Dec 2026: "Sector 5 has the FINAL extra map". The stage is the zone `wet_room_finale`, which `sector5Adapter.ts` already lists at level 30. No scene id `plenum` is added. "Condenser Plenum" and "Sub-Level 00" are the story's names for this map.
 
-The level 30 gate comes from `docs/engineering/campaign-zone-level-table.md`. Chapter 15 and knowledge 90 were already conditions of chapter 16 and stay.
+The level 30 gate comes from `docs/engineering/campaign-zone-level-table.md`. Chapter 15 and knowledge 90 were already conditions of chapter 16; the gate asks for both. The story does not ask for the knowledge again: part of it comes from friction and can sink on the way from the gate to the chair.
 
 ## Final boss (follows from the place)
 
@@ -29,7 +29,7 @@ The final boss is the **Pale Sovereign** (owner, 21 Dec 2026). The Interlocutor 
 | Ensemble | raise chosen | all 12 operatives are down | everything |
 | Sovereign | the last operative falls | its core is open (300 steps) and the player attacks, or stands still to the end | everything |
 | Silence | do not swing chosen, 480 steps without an attack during the Ensemble or Sovereign phase, or no attack while the core is open (if allowed) | last words chosen | move; before step 480 an attack ends it and returns to the phase before it, or finishes the open core. After "Do not swing" it is final |
-| Ending | last words chosen (refusal) or the Pale Sovereign is finished (renewal: visit `chapter_16_sovereign_down`) | Collapse starts 180 steps later (refusal) or chapter 17 starts (renewal) | nothing (input captured) |
+| Ending | last words chosen (refusal) or the Pale Sovereign is finished (renewal: visit `chapter_16_sovereign_down`) | Collapse starts 180 steps after the closing lines are closed (refusal) or chapter 17 starts (renewal) | nothing (input captured) |
 
 ## Silence beats
 
@@ -57,3 +57,6 @@ Owner: "Optimize and throw out or logical errors", "The story is already quite c
 - The Pale Sovereign uses the boss body and melee of the `understudy`. Its shockwave and laser are its own (`src/sim/systems/finaleSovereign.ts`, numbers in `finaleTuning.ts`) and use the telegraphs the view already draws. An owner-approved look is still open (task 4.2).
 - The calm core replaces the attacks and summons that the boss data of `sector5-enemies-and-finale-boss` gives its last phase. With enemies attacking, standing still for 300 steps would not be a choice.
 - Enemy ailments do not tick in the running game yet (`Collex-3ntw`). The rule that damage opens the core already covers them.
+- `src/game/finale/finaleLink.ts` compares the story and the simulation on every frame and sends what is missing. It does not listen for clicks, so an answer cannot be lost in a frame without a simulation step.
+- The operatives wake when the last line is closed, not at the click: an open panel takes the player's input.
+- The questions of the finale cannot be closed unanswered. Before, Escape hid them for good and the fight never began.

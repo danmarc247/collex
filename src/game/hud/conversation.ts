@@ -7,7 +7,8 @@ import { animateConversationLines, animateDialogReveal, cancelDialogReveal } fro
 import { bindBackdropDismiss, bindDialogKeyboard, createFocusSession } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import type { Part } from './part';
-import type { HudIntents, HudState } from './state';
+import type { HudIntents, HudState, StoryConversation } from './state';
+import { createStoryPager } from './storyPages';
 import type { Ui } from './ui';
 
 export interface ConversationPart extends Part {
@@ -129,9 +130,13 @@ export function createConversation(
   setHidden(el, true);
 
   let lastKey = '';
+  let lastNotes = '';
   let dismissedKey = '';
   let activeCount = 0;
   let lastChoicesCount = 0;
+  let mustAnswer = false;
+  const pager = createStoryPager<StoryConversation['lines'][number]>();
+  let current: { conv: StoryConversation; origin: string | null; reducedMotion: boolean } | null = null;
   let choiceIndices: number[] = [];
   let isOpen = false;
   let unbindBackdrop: (() => void) | null = null;
@@ -153,7 +158,7 @@ export function createConversation(
   };
 
   const closeConversation = () => {
-    if (!isOpen) return;
+    if (!isOpen || mustAnswer) return;
     dismissedKey = lastKey;
     isOpen = false;
     activeCount = 0;
@@ -184,6 +189,107 @@ export function createConversation(
     closeConversation();
   });
 
+  /** Turns the page, or closes the talk after its last one. */
+  const nextPage = () => {
+    if (!pager.hasNext()) {
+      closeConversation();
+      return;
+    }
+    ui.sound('click');
+    pager.next();
+    renderPage();
+    focusSession.focusInto(el);
+  };
+
+  const continueButton = () => {
+    const btn = h(
+      'button',
+      { type: 'button', class: 'story-choice', 'data-testid': 'story-continue' },
+      h('kbd', { class: 'story-num story-keycap', 'data-key': '1', 'aria-hidden': 'true', text: '[1]' }),
+      h('span', { class: 'story-choice-text', text: 'Continue' }),
+    );
+    btn.addEventListener('click', nextPage);
+    return btn;
+  };
+
+  /** Draws the current page. The choices belong to the last one. */
+  const renderPage = () => {
+    if (!current) return;
+    const { conv, origin, reducedMotion } = current;
+    const more = pager.hasNext();
+    const lines = pager.page();
+    const talksOn = more || conv.choices.length === 0;
+    activeCount = talksOn ? 1 : conv.choices.length;
+    choiceIndices = conv.choices.map((c) => c.index);
+
+    let headerSpeaker = 'TRANSMISSION';
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const formatted = formatSpeakerDisplayName(lines[i]?.speaker);
+      if (formatted !== null) {
+        headerSpeaker = formatted;
+        break;
+      }
+    }
+    setText(speaker, origin ? `${origin.toUpperCase()} // ${headerSpeaker}` : headerSpeaker);
+
+    linesEl.replaceChildren(
+      ...lines.map((l) => {
+        const displayName = formatSpeakerDisplayName(l.speaker);
+        if (displayName === null) {
+          return h('p', { class: 'story-line story-line--narrator' }, l.line);
+        }
+        return h(
+          'p',
+          { class: 'story-line' },
+          h('span', { class: 'story-tag', text: `${displayName}: ` }),
+          l.line,
+        );
+      }),
+    );
+
+    if (talksOn) choicesEl.replaceChildren(continueButton());
+    else {
+      choicesEl.replaceChildren(
+        ...conv.choices.flatMap((c, i) => {
+          const numLabel = `[${i + 1}]`;
+          const keycap =
+            i < 4
+              ? h('kbd', {
+                  class: 'story-num story-keycap',
+                  'data-key': String(i + 1),
+                  'aria-hidden': 'true',
+                  text: numLabel,
+                })
+              : h('span', { class: 'story-num', 'aria-hidden': 'true', text: numLabel });
+          const btn = h(
+            'button',
+            {
+              type: 'button',
+              class: 'story-choice',
+              'data-testid': `story-choice-${i}`,
+              'data-choice-index': String(c.index),
+            },
+            keycap,
+            h('span', { class: 'story-choice-text', text: c.text }),
+          );
+          btn.addEventListener('click', () => {
+            ui.sound('click');
+            intents.chooseStory?.(c.index);
+          });
+          if (!c.note) return [btn];
+          const id = `story-choice-note-${i}`;
+          setAttr(btn, 'aria-describedby', id);
+          return [btn, h('p', { class: 'story-note', id, text: c.note })];
+        }),
+        ...(conv.note ? [h('p', { class: 'story-note', text: conv.note })] : []),
+      );
+    }
+
+    if (!reducedMotion && typeof el.querySelectorAll === 'function') {
+      animateConversationLines(el);
+    }
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (!isOpen || e.defaultPrevented) return;
     if (e.key === 'Escape') {
@@ -197,6 +303,10 @@ export function createConversation(
     if (n >= 1 && n <= Math.min(4, activeCount)) {
       e.preventDefault();
       e.stopPropagation();
+      if (pager.hasNext() || lastChoicesCount === 0) {
+        nextPage();
+        return;
+      }
       ui.sound('click');
       intents.chooseStory?.(choiceIndices[n - 1] ?? n - 1);
     }
@@ -225,6 +335,7 @@ export function createConversation(
         lastKey = '';
         activeCount = 0;
         lastChoicesCount = 0;
+        mustAnswer = false;
         choiceIndices = [];
         if (wasOpen) {
           cancelDialogReveal(el);
@@ -239,6 +350,14 @@ export function createConversation(
       }
       isOpen = true;
       lastChoicesCount = conv.choices.length;
+      mustAnswer = conv.mustAnswer === true && conv.choices.length > 0;
+      setHidden(closeBtn, mustAnswer);
+      const notes = [conv.note, ...conv.choices.map((c) => c.note)].join('|');
+      if (key === lastKey && notes !== lastNotes) {
+        lastNotes = notes;
+        current = { conv, origin, reducedMotion: true };
+        renderPage();
+      }
       if (key === lastKey) {
         if (justOpened) {
           syncBackdropBinding();
@@ -248,72 +367,15 @@ export function createConversation(
         return;
       }
       lastKey = key;
-      activeCount = conv.choices.length;
-      choiceIndices = conv.choices.map((c) => c.index);
-
-      let headerSpeaker = 'TRANSMISSION';
-      for (let i = conv.lines.length - 1; i >= 0; i--) {
-        const formatted = formatSpeakerDisplayName(conv.lines[i]?.speaker);
-        if (formatted !== null) {
-          headerSpeaker = formatted;
-          break;
-        }
-      }
-      setText(speaker, origin ? `${origin.toUpperCase()} // ${headerSpeaker}` : headerSpeaker);
-
-      linesEl.replaceChildren(
-        ...conv.lines.slice(-4).map((l) => {
-          const displayName = formatSpeakerDisplayName(l.speaker);
-          if (displayName === null) {
-            return h('p', { class: 'story-line story-line--narrator' }, l.line);
-          }
-          return h(
-            'p',
-            { class: 'story-line' },
-            h('span', { class: 'story-tag', text: `${displayName}: ` }),
-            l.line,
-          );
-        }),
-      );
-
-      choicesEl.replaceChildren(
-        ...conv.choices.map((c, i) => {
-          const numLabel = `[${i + 1}]`;
-          const keycap =
-            i < 4
-              ? h('kbd', {
-                  class: 'story-num story-keycap',
-                  'data-key': String(i + 1),
-                  'aria-hidden': 'true',
-                  text: numLabel,
-                })
-              : h('span', { class: 'story-num', 'aria-hidden': 'true', text: numLabel });
-          const btn = h(
-            'button',
-            {
-              type: 'button',
-              class: 'story-choice',
-              'data-testid': `story-choice-${i}`,
-              'data-choice-index': String(c.index),
-            },
-            keycap,
-            h('span', { class: 'story-choice-text', text: c.text }),
-          );
-          btn.addEventListener('click', () => {
-            ui.sound('click');
-            intents.chooseStory?.(c.index);
-          });
-          return btn;
-        }),
-      );
+      lastNotes = notes;
+      current = { conv, origin, reducedMotion: s.settings.reducedMotion };
+      pager.open(conv.lines);
+      renderPage();
 
       if (justOpened) {
         syncBackdropBinding();
         maybeAnimateReveal(s.settings.reducedMotion);
         focusSession.focusInto(el);
-      }
-      if (!s.settings.reducedMotion && typeof el.querySelectorAll === 'function') {
-        animateConversationLines(el);
       }
     },
     isOpen: () => isOpen,

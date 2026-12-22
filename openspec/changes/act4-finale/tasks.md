@@ -13,14 +13,14 @@
 - [x] 2.4a Story side: chapter 16 ends with the Pale Sovereign risen, `chapter_16_sovereign_down` sets `renewal` (tests in `tests/unit/story/compile.test.ts` and `spec.test.ts`)
 - [x] 2.4b Play the Pale Sovereign's lines (`story/act4.ink`) through the narrator, one test per trigger: `sovereign_floor_rings` at the first shockwave below 75 percent health, `sovereign_folds_room` at 40 percent, `bark_sovereign_player_hurt` once per attempt below 30 percent player health, `bark_sovereign_after_death` in place of the entrance after a death in this fight, `bark_sovereign_player_still` at 180 and 330 steps without an attack where refusal is allowed, `sovereign_core` at the start of the core countdown, `chapter_16_sovereign_rises` when the twelfth operative is down, `chapter_16_ensemble_silence` or `chapter_16_sovereign_silence` at step 480 of a Silence in the Ensemble or Sovereign phase (the moments come from `stepFinale`, the knots from `src/game/story/finaleCues.ts`), `chapter_16_sovereign_down` when it is defeated in the story, `bark_sovereign_again` for each free roam fight
 - [ ] 2.4c Display name (done in the talk panel) and subtitle colour (owner decides) for the speaker `sovereign`; subtitles still print the raw speaker id
-- [ ] 2.5 (`finaleNotice` decides when it shows and what it says; still open: the interface) The notice that refusing skips the Pale Sovereign and its rewards: at the pivot, after 180 steps without an attack with a countdown, during Silence and at the last words; test each scenario
-- [ ] 2.6 Free roam fight against the Pale Sovereign: gate, start in the Sovereign phase, no refusal or ending, first-defeat rewards once per character, exit after the defeat; test each scenario
+- [x] 2.5 (`src/game/finale/`, waits for the owner's look in 4.2) The notice that refusing skips the Pale Sovereign and its rewards: at the pivot, after 180 steps without an attack with a countdown, during Silence and at the last words; test each scenario
+- [x] 2.6 (`finaleGate.ts`, `finaleRewards.ts`) Free roam fight against the Pale Sovereign: gate, start in the Sovereign phase, no refusal or ending, first-defeat rewards once per character, exit after the defeat; test each scenario
 
 ## 3. Ending, save and collapse
 
-- [ ] 3.1 `src/game/game.ts` and `src/game/collapse.ts`: start the Collapse 180 steps after the ending in `wet_room_finale`; HUD melt to `>` in `src/game/hud/collapse.ts`
-- [ ] 3.2 `src/game/storage.ts`: no ending deletes a save; save the character at Outpost V when the Collapse starts; keep `endings` (unique list); title offers CONTINUE and START NEW TAKE; every ending unlocks free roam through its own flag, not `finaleBossDefeated`
-- [ ] 3.3 `tests/unit/game/collapseSequence.test.ts`: the checkpoints of `specs/collapse-sequence-test/spec.md` with an injected dt of 1/60 s
+- [x] 3.1 (the Collapse waits for the closing lines: `src/game/endingWatch.ts`; the melt: `src/game/finale/hudMelt.ts`, waits for the owner's look in 4.2) Start it 180 steps after they are closed; HUD melt to `>` in `src/game/hud/collapse.ts`
+- [ ] 3.2 `src/game/storage.ts`: no ending deletes a save; save the character at Outpost V when the Collapse starts; title offers CONTINUE and START NEW TAKE. Done: every ending unlocks free roam (`recordStoryOver`, told by the story after each load); a list of endings is dropped, nothing read it
+- [x] 3.3 `tests/unit/game/collapseSequence.test.ts`: the checkpoints of `specs/collapse-sequence-test/spec.md` with an injected dt of 1/60 s
 - [ ] 3.4 Browser test `tests/browser/finale.browser.test.ts` in the zone `wet_room_finale` with `?test=1&seed=7&forceWebGL=1`
 
 ## 4. Review

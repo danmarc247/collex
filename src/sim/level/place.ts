@@ -15,6 +15,7 @@ const ZONE_NAMES: Readonly<Record<string, string>> = {
  */
 export function placeName(scene: SceneId, depth: number, tilesetId?: string): string {
   if (scene === 'hub') return hubDefForDepth(depth).label;
+  if (tilesetId === 'wet_room_finale') return 'SUB-LEVEL 00 // CONDENSER PLENUM';
   if (scene === 'stacks') return `${PLACE_NAMES.stacks} // FLOOR ${depth}`;
   const zoneName = scene === 'tenement' || scene === 'foundry' ? ZONE_NAMES[tilesetId ?? ''] : undefined;
   if (zoneName) return zoneName;
