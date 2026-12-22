@@ -138,6 +138,23 @@ describe('finale in the running simulation', () => {
     expect(must(boss.get(Enemy)).awake).toBe(true);
   });
 
+  test('the seated arbitrator is neither an attacker nor a damage target during the Sovereign fight', () => {
+    const sim = finaleSim({ sovereignRisen: true });
+    run(sim, ATTACK, 1);
+    const boss = must(rt(sim).boss);
+    const chair = must(sim.level.props.find((prop) => prop.kind === 'office_chair'));
+    expect(chair.breakable).toBe(false);
+    placePlayer(sim, FINALE_CHAIR.x, FINALE_CHAIR.z + 1.8);
+    const swing = actions({ attack: true, aimX: FINALE_CHAIR.x, aimZ: FINALE_CHAIR.z });
+    for (let tick = 0; tick < 120; tick++) {
+      run(sim, swing, 1);
+      expect(phase(sim)).toBe('sovereign');
+      expect(enemies(sim)).toEqual([boss]);
+      expect(new Set(sim.world.query(Health))).toEqual(new Set([player(sim), boss]));
+    }
+    expect(sim.level.props).toContain(chair);
+  });
+
   test('the core stays open at 0 health, and nobody attacks while it asks', () => {
     const sim = finaleSim({ sovereignRisen: true });
     expect(cues(run(sim, ATTACK, 1))).toEqual(['sovereign_after_death']);
