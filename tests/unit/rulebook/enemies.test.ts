@@ -124,7 +124,7 @@ const SCALED: Record<(typeof KINDS)[number], [number, number, number, number][]>
 /** Steps between the start of one attack and the start of the next, shortest case (spec table). */
 const SHORTEST_GAP: Partial<Record<EnemyKind, number>> = {
   standin: 80,
-  runner: 99,
+  runner: 111,
   enforcer: 128,
   heretic: 145,
   drone: 109,
