@@ -2,10 +2,13 @@
 import type { HudVitalsView } from '../contracts';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import type { Part } from './part';
-import type { Sector2HazardHudState } from './state';
-import { labelsFor, pct, STR } from './strings';
+import type { HudState, Sector2HazardHudState } from './state';
+import { FINALE_VITALS, labelsFor, pct, STR } from './strings';
 
-export type VitalsHudInput = HudVitalsView & { readonly sector2?: Sector2HazardHudState | null };
+export type VitalsHudInput = HudVitalsView & {
+  readonly map?: HudState['map'];
+  readonly sector2?: Sector2HazardHudState | null;
+};
 export type VitalsPart = Omit<Part, 'update'> & { update(s: VitalsHudInput): void };
 
 const BARS_LEVEL_STYLE_TESTID = 'bars-level-style';
@@ -123,7 +126,7 @@ export function createBars(): VitalsPart {
         : 1;
       setText(level, formatLevelBadge(playerLevel));
       setAttr(level, 'data-level', String(playerLevel));
-      const l = labelsFor(s.decay);
+      const l = s.map?.finale ? FINALE_VITALS : labelsFor(s.decay);
       patch(hp, l.health, s.hp, s.hpMax);
       patch(en, l.energy, s.energy, s.energyMax);
 

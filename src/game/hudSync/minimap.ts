@@ -129,7 +129,13 @@ export function createMinimapFeed() {
         threatMemory.reset();
         rooms = level.rooms.map(({ x, y, w, h, kind, anchor }) => ({ x, y, w, h, kind, anchor }));
         cratesDirty = true;
-        map = { w: level.w, h: level.h, tiles: level.tiles, rev: mapRev };
+        map = {
+          w: level.w,
+          h: level.h,
+          tiles: level.tiles,
+          rev: mapRev,
+          finale: level.tilesetId === 'wet_room_finale',
+        };
       }
       timer += dt;
       const run = level.theme === 'hub' ? sim.world.get(Run) : undefined;

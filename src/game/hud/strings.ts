@@ -20,6 +20,8 @@ export interface Labels {
   floatPrefix: string;
 }
 
+export const FINALE_VITALS = { health: 'RETENTION INDEX', energy: 'STIM / ADRENALINE BUFFER' } as const;
+
 export const DECAY_SLIP = 0.35;
 export const DECAY_LEAK = 0.8;
 

@@ -294,6 +294,8 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     },
     update(s) {
       last = s;
+      setHidden(radarWrap, !!s.map.finale);
+      setHidden(coordsEl, !!s.map.finale);
       const raw = s.minimap ?? EMPTY_FEED;
       const key = `${s.map.w}x${s.map.h}`;
       const levelChanged = s.map.rev !== mapRev || key !== mapKey;

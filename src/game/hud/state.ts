@@ -193,7 +193,7 @@ export interface HudState {
   /** Telemetry for the Script Supervisor's log. */
   telemetry: { deaths: number; fellFor: number; sectorsCleared: number; bestDepth: number };
   /** Minimap: level grid (tiles array, 0 void, 1 floor, 2 wall), bumped revision when the level changes. */
-  map: { w: number; h: number; tiles: ArrayLike<number>; rev: number };
+  map: { w: number; h: number; tiles: ArrayLike<number>; rev: number; finale?: boolean };
   me: { x: number; z: number; angle: number };
   /** Camera azimuth in radians, so the minimap can rotate with the view. */
   azimuth: number;
