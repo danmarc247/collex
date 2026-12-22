@@ -1,10 +1,12 @@
-/** What the sound engine hears about the game: volumes from the settings, and the mix for the place of the hero. */
-import type { AudioEngine, AudioMix } from '../../engine/audio/api';
+/** What the sound engine hears about the game: volumes from the settings, events, and the mix for the place of the hero. */
+import type { AudioEngine, AudioMix, ListenerState } from '../../engine/audio/api';
 import type { MusicLoopDriver } from '../../engine/audio/musicHook';
+import type { SimEvent } from '../../sim/events';
 import { worldToHex } from '../../sim/hex';
 import type { Zone } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
 import { Enemy, Position, Run } from '../../sim/traits';
+import type { CameraRig } from '../camera';
 import type { Settings } from '../hud/state';
 import type { Point } from './targets';
 import { GAME } from './tuning.data';
@@ -72,5 +74,26 @@ export function createAudioMix(deps: {
     mix.friction = (r?.friction ?? 0) / 100;
     mix.menu = deps.inMenu();
     return mix;
+  };
+}
+
+/** Hands events and mix to the sound engine, once per rendered frame. */
+export function createSoundFrame(deps: {
+  audio: AudioEngine | null;
+  rig: Pick<CameraRig, 'azimuth'>;
+  reduceFlashing(): boolean;
+  mixFor(hero: Point): AudioMix;
+}): (events: readonly SimEvent[], hero: Point, tick: number, dt: number) => void {
+  const { audio, rig } = deps;
+  const listener: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
+  return (events, hero, tick, dt) => {
+    if (!audio) return;
+    listener.x = hero.x;
+    listener.z = hero.z;
+    listener.azimuth = rig.azimuth;
+    listener.tick = tick;
+    listener.reduceFlashing = deps.reduceFlashing();
+    audio.handle(events, listener);
+    audio.update(listener, deps.mixFor(hero), dt);
   };
 }

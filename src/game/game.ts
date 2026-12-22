@@ -1,5 +1,4 @@
 import * as THREE from 'three/webgpu';
-import type { ListenerState } from '../engine/audio/api';
 import { gameBus } from '../engine/bus';
 import { createInput, mergeBindings } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
@@ -17,22 +16,25 @@ import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import { takeStartRequest } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { deployZoneById, zoneLabel } from './deployZone';
-import { createCollapseTrigger } from './endingWatch';
 import { createFlow } from './flow';
-import { applyVolumes, createAudioMix } from './game/audioMix';
+import { applyVolumes, createAudioMix, createSoundFrame } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
 import { createHeroPosition } from './game/heroPosition';
 import { createHubAccess } from './game/hubAccess';
+import { createHudFrame, interfaceDecay } from './game/hudFrame';
 import { createDebugIntent } from './game/intents/debug';
 import { createFlowIntents } from './game/intents/flow';
 import { createSettingsIntent } from './game/intents/settings';
 import { createStoryIntent } from './game/intents/story';
 import { createLevelViews } from './game/levelViews';
 import { createPlayerInput } from './game/playerInput';
+import { createPresent } from './game/present';
 import { createSaving } from './game/saving';
 import { createScreenFeedback } from './game/screenFeedback';
 import { createSimSteps } from './game/simSteps';
 import { createStartState } from './game/startState';
+import { createStoryFrame } from './game/storyFrame';
+import { createTitleView } from './game/titleView';
 import { GAME } from './game/tuning.data';
 import type { Game, GameOptions, LiveSettings } from './game/types';
 import { createViewport } from './game/viewport';
@@ -195,13 +197,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
   const offInspector = bindInspectorToggle(renderer, !testMode);
-  const focusVec = new THREE.Vector3();
   const collapse = createCollapseController({
     onEnter: () => {
       audio?.setPaused(true);
     },
   });
-  const collapseTrigger = createCollapseTrigger();
   if (opts.collapsePreview) {
     flow.send({ type: 'START' });
     collapse.start();
@@ -222,9 +222,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     command,
     openNearStation: () => hubAccess.openNearStation(),
   });
-  const listenerState: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
-  const viewportSize = { w: 0, h: 0 };
-  const titleBg = new THREE.Color(0x000000);
   let accumulator = 0;
   const feedback = createScreenFeedback({ rig, reducedMotion: () => settings.current.reducedMotion });
   const screenFlash = feedback.flash;
@@ -293,119 +290,53 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   const steps = createSimSteps({ sim, queue, terminal, hubAccess, levels, persist });
 
-  /** Render sync, HUD copy and one draw. `dt` is seconds since the last rendered frame. */
-  function present(alpha: number, dt: number): void {
-    const t = tick();
-    const p = hero.at(alpha);
-    const time = Math.max(0, (t - 1 + alpha) / 60);
-    const events = steps.takeEvents();
-    feedback.handle(events);
-
-    const playing = flow.state === 'playing';
-    rig.setFocusOverride(terminal.framing);
-    rig.update(p, playing && !isUiCaptured() ? playerInput.aim : null, dt, time);
-    const { frame } = levels;
-    frame.tick = t;
-    frame.alpha = alpha;
-    frame.time = time;
-    frame.dt = dt;
-    frame.focus = p;
-    frame.azimuth = rig.azimuth;
-    if (!levels.rebuilding) {
-      levels.update(events);
-      terminal.update(time);
-    }
-
-    tension.update(p, dt);
-    const r = run();
-    const friction = (r?.friction ?? 0) / 100;
-    const decay =
-      debug.decay !== null
-        ? debug.decay
-        : Math.min(1, friction * GAME.frictionDecay + (modules.narrator?.decay() ?? 0));
-    screenFlash.update(dt, settings.current.reduceFlashing);
-    const c = pipeline.controls;
-    const tensionShift = settings.current.reducedMotion
-      ? 0
-      : tension.state.visualHints.vignetteIntensity * 0.4;
-    c.shift = Math.min(1, screenFlash.pulse + friction * 0.25 + tensionShift);
-    c.flash = screenFlash.level;
-    c.flashColor.setHex(screenFlash.color);
-    levels.fade(dt);
-    focusVec.set(p.x, 0.9, p.z);
-    c.focus = rig.camera.position.distanceTo(focusVec);
-    cursor.update(
-      playing && !hud.capturesInput() && !testMode ? playerInput.cursor.mode : 'hidden',
-      playerInput.cursor.x,
-      playerInput.cursor.z,
-      time,
-      playing && !hud.capturesInput() && !testMode ? playerInput.actions.moveTo : null,
-    );
-
-    if (audio) {
-      listenerState.x = p.x;
-      listenerState.z = p.z;
-      listenerState.azimuth = rig.azimuth;
-      listenerState.tick = t;
-      listenerState.reduceFlashing = settings.current.reduceFlashing;
-      audio.handle(events, listenerState);
-      audio.update(listenerState, mixFor(p), dt);
-    }
-    const lines = modules.narrator?.update(sim, events) ?? [];
-    for (const l of lines) sync.bark(l.speaker, l.line);
-    const refusal = collapseTrigger(modules.narrator);
-    // Saved first: a reload during the Collapse continues after the ending.
-    if (refusal === 'reached') persist();
-    else if (refusal === 'start' && collapse.phase === 'idle') collapse.start();
-    if (collapse.phase !== 'idle') {
-      collapse.update(dt, rig.camera, c, p);
-      for (const l of modules.narrator?.collapse?.() ?? []) sync.bark(l.speaker, l.line);
-    }
-
-    viewportSize.w = canvas.clientWidth || window.innerWidth;
-    viewportSize.h = canvas.clientHeight || window.innerHeight;
-    const patch = sync.build(sim, events, rig, p, viewportSize, dt);
-    if (r?.flow === 'dead' && flow.state !== 'dead') flow.send({ type: 'DIED' });
-    if (hubAccess.leftOpenPanel(r)) patch.openStation = null;
-    else delete patch.openStation;
-    patch.flow = flow.state;
-    patch.decay = decay;
-    const activeConversation = modules.narrator?.conversation?.() ?? null;
-    patch.conversation = activeConversation;
-    patch.collapsePhase = collapse.phase;
-    patch.fps = opts.showFps ? fps : 0;
-    store.setState(patch);
-    hubAccess.talkShown(activeConversation);
-
-    // Live 3D Splintered-Web Title Sculpture (ref-23.jpg) when on the title screen.
-    const showTitleWeb = flow.state === 'title' && !testMode;
-    titleSculpture.setVisible(showTitleWeb);
-    const levelGroup = levels.group();
-    if (showTitleWeb) {
-      if (levelGroup) levelGroup.visible = false;
-      if (scene.background !== titleBg) scene.background = titleBg;
-      rig.camera.position.set(0, 0, 8.2);
-      rig.camera.lookAt(0, 0, 0);
-      const px = input.pointer.x * 2 - 1;
-      const py = -(input.pointer.y * 2 - 1);
-      titleSculpture.update(performance.now() * 0.001, px, py);
-    } else if (levelGroup && !levels.rebuilding && !levelGroup.visible) {
-      levelGroup.visible = true;
-    }
-
-    // Update WebGPU batched particle bursts (three.quarks/webgpu) on combat hits & crits.
-    for (const ev of events) {
-      if (ev.type === 'hit') {
-        quarksFx.burst(ev.x, 1.0, ev.z, ev.crit ? 0xff2442 : 0x18e0d0, ev.crit ? 22 : 10);
-      }
-    }
-    quarksFx.update(dt);
-
-    // One frame is several passes (shadows, scene, post); count them all.
-    renderer.info.reset();
-    if (!levels.warming) pipeline.render();
-    statsOverlay.update();
-  }
+  const present = createPresent({
+    sim,
+    renderer,
+    pipeline,
+    rig,
+    flow,
+    settings,
+    testMode,
+    steps,
+    hero,
+    feedback,
+    hud,
+    terminal,
+    playerInput,
+    levels,
+    tension,
+    cursor,
+    particles: quarksFx,
+    statsOverlay,
+    decay: (friction) => debug.decay ?? interfaceDecay(friction, modules.narrator?.decay() ?? 0),
+    sound: createSoundFrame({
+      audio,
+      rig,
+      reduceFlashing: () => settings.current.reduceFlashing,
+      mixFor,
+    }),
+    story: createStoryFrame({ sim, modules, collapse, rig, pipeline, hudSync: sync, persist }),
+    showHud: createHudFrame({
+      sim,
+      canvas,
+      store,
+      hudSync: sync,
+      rig,
+      flow,
+      hubAccess,
+      modules,
+      collapse,
+      fps: () => (opts.showFps ? fps : 0),
+    }),
+    showTitle: createTitleView({
+      scene,
+      camera: rig.camera,
+      sculpture: titleSculpture,
+      levels,
+      input,
+    }),
+  });
 
   /* ---------- real-time loop ---------- */
   function guardedLoop(now: number): void {
