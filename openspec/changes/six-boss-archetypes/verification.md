@@ -11,4 +11,4 @@
 
 ## Additional checks outside the current scenarios
 
-- Owner visual sign-off on boss archetypes and Finale chamber — Manual WebGPU & ?forceWebGL=1 fixed-camera gallery review — Collex-3bx — Pending owner sign-off
+- Owner visual sign-off on boss archetypes and Finale chamber — Manual WebGPU & ?forceWebGL=1 fixed-camera gallery review — Collex-3bx — Owner approved the visual design on 2026-12-22 (Collex-qy1a). Backend capture checks remain separate.

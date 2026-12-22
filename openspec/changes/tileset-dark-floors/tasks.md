@@ -18,4 +18,4 @@
 ## 4. Verification & Owner Review
 - [ ] 4.1 Run `npm run verify`
 - [ ] 4.2 Capture fixed-camera gallery across `corroded_noir`, `ferrofluid_forge`, `cyanotype_vault`, `white_void`, and `hub` (`projection_sanctuary`) comparing against `ref-05`, `ref-12`, `ref-18`, `ref-33`, `ref-77`
-- [ ] 4.3 Obtain owner sign-off on chiaroscuro darkness vs `GAME.md` exposure guard (`AGENTS.md` Rule 13)
+- [x] 4.3 Obtain owner sign-off on chiaroscuro darkness vs `GAME.md` exposure guard (`AGENTS.md` Rule 13) (owner approved current visuals 2026-12-22, Collex-qy1a)

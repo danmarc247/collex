@@ -20,6 +20,6 @@
 | Out and in again | `tests/unit/sim/zoneRuns.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Next run | `tests/unit/sim/zoneRuns.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Next run: a cleared Zone has a new seed and everything pays · Next run: a cleared Zone has a new seed and is not offered · Next run: a cleared Zone has a new seed and is not offered |
 | Round trip | `tests/browser/saveSettings.browser.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 781e7313 — a run save round trips under collex.save.v1 and validates with the simulation schema |
-| Duplicate item ids | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-lmux | Pending |
-| Level and XP survive | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-lmux | Pending |
-| Invalid level or XP | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-lmux | Pending |
+| Duplicate item ids | `tests/unit/game/saveCopies.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 7a54b7d4 — duplicate bag ids trigger backup recovery |
+| Level and XP survive | `tests/unit/game/saveCopies.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 7a54b7d4 — level seven and 55 XP restore combat health and the next threshold |
+| Invalid level or XP | `tests/unit/game/saveCopies.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 7a54b7d4 — level 0, XP 0 · level 100, XP 0 · level 3.5, XP 0 · level 7, XP 1000000 · XP at the exact next-level boundary is invalid |

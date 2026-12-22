@@ -24,13 +24,13 @@
 | Offset size | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Shake decays | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Added shake caps | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Reduced motion [id: camera-controls-screen-shake-reduced-motion] | Planned check in `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Pending |
-| Explosion shake | Planned check in `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Pending |
+| Reduced motion [id: camera-controls-screen-shake-reduced-motion] | `tests/unit/game/screenFeedback.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — reduced motion keeps the explosion flash at 0.18 without shake or hit-stop · explosions add 0.45 shake only when motion is enabled |
+| Explosion shake | `tests/unit/game/screenFeedback.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — explosions add 0.45 shake only when motion is enabled |
 | Shake is presentation only | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Hero view | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Fixed ignores zoom | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Play restores | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Unknown view | Planned check in `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Pending |
+| Unknown view | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — unknown camera rejects before any view mutation or frame |
 | Letters and arrows are equal | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Pressed lasts one frame | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Auto-repeat is ignored | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -137,7 +137,7 @@
 | Telemetry log | Planned check in `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Pending |
 | Gamble pays the price | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Brick rate | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Tier 1 only at the lowest ceiling | Planned check in `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Pending |
+| Tier 1 only at the lowest ceiling | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — the first two vending ceilings permit only Common then only Uncommon gear |
 | Tier 6 follows Friction | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 781e7313 — Tier 6 follows Friction at Lv 25+ and is strictly gated at Lv 1 |
 | Cannot afford [id: economy-stations-vending-machine-pull-cannot-afford] | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Scrap a tier 3 | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -247,27 +247,27 @@
 | Pause stops the simulation | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — pause stops simulation and resume continues at next tick without catch-up burst |
 | Resume continues exactly | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — pause stops simulation and resume continues at next tick without catch-up burst |
 | Death changes the screen | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Escape in a station panel closes the panel first | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
+| Escape in a station panel closes the panel first | `tests/browser/hud.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — station panel: gate travel, vending gamble, esc closes via intent |
 | Audio follows the flow | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
 | Hit-stop leaves results equal | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — hit-stop durations match spec and hit-stop never alters simulation summary at tick 900 |
-| Hit-stop delays steps, not time inside a step | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Soup is not stopped by trash hits | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Player hit stops briefly | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Reduced motion [id: game-loop-hit-stop-is-presentation-only-reduced-motion] | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Test mode has no hit-stop | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
+| Hit-stop delays steps, not time inside a step | `tests/unit/game/loop.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — a player hit skips two frames without banking missed steps |
+| Soup is not stopped by trash hits | `tests/unit/game/screenFeedback.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — ten ordinary hits in sixty steps never stop play |
+| Player hit stops briefly | `tests/unit/game/screenFeedback.test.ts` and `tests/unit/game/loop.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — hurt holds exactly 25 ms and reduced motion suppresses it · a player hit skips two frames without banking missed steps |
+| Reduced motion [id: game-loop-hit-stop-is-presentation-only-reduced-motion] | `tests/unit/game/screenFeedback.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — hurt holds exactly 25 ms and reduced motion suppresses it |
+| Test mode has no hit-stop | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — step(120) advances exactly 120 ticks without presenting |
 | Level event first | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — level change emits level event first, clears paint and non-player entities, and derives deterministic seed |
 | Paint is cleared | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — level change emits level event first, clears paint and non-player entities, and derives deterministic seed |
 | Everything but the player is replaced | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — level change emits level event first, clears paint and non-player entities, and derives deterministic seed |
 | Hub arrival heals | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — hub arrival heals to full HP, refills stims to at least 2, and restocks vendors |
 | Seed of a level | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — level change emits level event first, clears paint and non-player entities, and derives deterministic seed |
-| Step is exact | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Frame is one step | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Idle test page does not run | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Snapshot has no clock | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
+| Step is exact | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — step(120) advances exactly 120 ticks without presenting |
+| Frame is one step | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — a frame advances one tick and presents exactly once |
+| Idle test page does not run | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — two seconds of idle browser time advance no simulation tick |
+| Snapshot has no clock | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — fresh simulations produce identical snapshots across different frame times |
 | Order is kept | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — command queue preserves order (sell then buy), ignores commands when dead, refuses out-of-range, and empties |
 | Dead flow ignores commands | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — command queue preserves order (sell then buy), ignores commands when dead, refuses out-of-range, and empties |
-| Out of range is refused | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
-| Queue is emptied | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
+| Out of range is refused | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — scrapping four metres from the Prop Table is denied and leaves the item intact |
+| Queue is emptied | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — the three queued commands are consumed once |
 | Tier table | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Tier 1 has no affixes | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 781e7313 — Tier 1 has zero affixes (pure base): 200 items generated |
 | Tier 2 has one or two direct affixes | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 781e7313 — Tier 2 has 1-2 direct (flat/plain) affixes and no conditionals: 200 items generated |
@@ -281,7 +281,7 @@
 | Conditional and refund ranges | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Value of a plain item | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Gems and brick | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| No tier above the ceiling | Planned check in `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Pending |
+| No tier above the ceiling | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — ten thousand rolls at every pre-Artifact ceiling stay in range |
 | Tier 6 needs level 25 | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 781e7313 — Tier 6 is gated below Lv 25 and scales linearly with Friction at Lv 25+ |
 | Table values | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Elite adjustments | `tests/unit/rulebook/loot-tiers.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -371,7 +371,7 @@
 | Footfall spacing | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — footfalls every 0.95 m, wet on asphalt/flooded/paint, stillness counter, and no footfalls during dodge |
 | Wet surfaces | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — footfalls every 0.95 m, wet on asphalt/flooded/paint, stillness counter, and no footfalls during dodge |
 | Stillness counter | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — footfalls every 0.95 m, wet on asphalt/flooded/paint, stillness counter, and no footfalls during dodge |
-| Dodge makes no footfalls | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Pending |
+| Dodge makes no footfalls | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — footfalls every 0.95 m, wet on asphalt/flooded/paint, stillness counter, and no footfalls during dodge |
 | Reference values [id: progression-session-loop-and-scene-graph-reference-values] | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Gate to the tenement | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Gate to a Sector I zone | `tests/unit/sim/sector1Gate.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — All three zones play from the gate through every floor to the boss and back |
@@ -413,10 +413,10 @@
 | Exit counts, hub travel does not | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Telemetry in the panel | Planned check in `tests/unit/rulebook/progression.test.ts` | Collex-gad | Pending |
 | Death event | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Game closed on the death screen | Planned check in `tests/unit/rulebook/progression.test.ts` | Collex-gad | Pending |
+| Game closed on the death screen | `tests/unit/sim/deathPenalty.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — corroded_noir: costs the same as REDEPLOY · sodium_lightbox: costs the same as REDEPLOY · bloom_gallery: costs the same as REDEPLOY · white_void: costs the same as REDEPLOY · splintered_web: costs the same as REDEPLOY · loading again never books the death a second time |
 | World calms | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Stim does not resurrect | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Death screen | Planned check in `tests/unit/rulebook/progression.test.ts` | Collex-gad | Pending |
+| Death screen | `tests/browser/hud.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — dead screen respawn and pause menu actions |
 | Reference values [id: progression-respawn-reference-values] | Planned check in `tests/unit/rulebook/progression.test.ts` | Collex-gad | Pending |
 | Die and respawn | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Scrip penalty | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -468,14 +468,14 @@
 | Clamp and garbage | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Marks at high decay | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Reduced motion [id: rating-interface-decay-labels-reduced-motion] | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
-| Zero at the start | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
-| Monotonic in Friction | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
-| Bounded | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
+| Zero at the start | `tests/browser/hud.browser.test.ts` and `tests/unit/game/hudFrame.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — meter percentages follow the store and match their fills · is zero at the start, grows with Friction and never passes one |
+| Monotonic in Friction | `tests/unit/game/hudFrame.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — Friction in quarter steps is monotone at fixed story progress |
+| Bounded | `tests/unit/game/hudFrame.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — is zero at the start, grows with Friction and never passes one |
 | Store is the only channel | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
-| Meter values | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
+| Meter values | `tests/browser/hud.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — meter percentages follow the store and match their fills |
 | Float on gain | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
 | Float on friction | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
-| Text equals fill | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
+| Text equals fill | `tests/browser/hud.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — meter percentages follow the store and match their fills |
 | Class timings before attack speed | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Starter weapon timings | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Streak speeds attacks up | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |

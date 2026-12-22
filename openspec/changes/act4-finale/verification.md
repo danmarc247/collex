@@ -2,16 +2,16 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Run without a browser | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
+| Run without a browser | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — 3600 headless frames read neither clock and land on the exact collapse boundaries |
 | Idle does nothing | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — update before start does nothing |
-| Pullback end | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
-| Run end | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
+| Pullback end | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — 3600 headless frames read neither clock and land on the exact collapse boundaries |
+| Run end | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — 3600 headless frames read neither clock and land on the exact collapse boundaries |
 | Hold begins | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — snap, then black hold, then prompt at the exact boundaries |
-| Prompt at 59.55 s | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
-| Halfway gain | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
-| Sweep value | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
+| Prompt at 59.55 s | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — 3600 headless frames read neither clock and land on the exact collapse boundaries |
+| Halfway gain | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — halfway through the collapse the master gain and sine sweep have independent targets |
+| Sweep value | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — halfway through the collapse the master gain and sine sweep have independent targets |
 | Hard mute | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — audio hard-mutes once, late in the snap, and dispose does not mute twice |
-| Overlay in hold | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
+| Overlay in hold | `tests/browser/hud.browser.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — the Collapse hides the HUD and an open conversation, but not its subtitles |
 | Prompt click in test mode | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
 | Input captured | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
 | No finale elsewhere | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
@@ -31,11 +31,11 @@
 | Lie flat | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — Lie flat, then the Sovereign rises |
 | Ensemble ends | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | The arbitrator does not fight | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
-| Boss defeated | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
-| A swing already under way | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| Boss defeated | `tests/unit/sim/finaleRuntime.test.ts` and `tests/unit/story/compile.test.ts` and `tests/unit/story/finaleNarrator.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — Boss defeated · chapter 17 is reached from the finale and marks itself seen · the defeat replaces what was still waiting to be said, and tells the renewal |
+| A swing already under way | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — attacks throughout the first 60 core steps leave the countdown running |
 | Burned down to nothing | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — burning to 0 health opens the core too |
 | Nobody attacks while the core asks | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — the core stays open at 0 health, and nobody attacks while it asks |
-| Standing still is an answer | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| Standing still is an answer | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — Standing still refuses |
 | Changing the answer | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | No refusal to give | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Told at the pivot | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
@@ -48,8 +48,8 @@
 | Not allowed | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Attack breaks it | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Choice appears at 480 | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
-| A second Silence | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
-| Gates | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| A second Silence | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — Attack breaks it |
+| Gates | `tests/unit/story/compile.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — fourteen trust and the pen offer all three refusals at the pivot |
 | Timeline of a refusal | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Renewal | `tests/unit/game/endingWatch.test.ts` and `tests/unit/story/compile.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 781e7313 — renewal never starts it · chapter 17 is reached from the finale and marks itself seen |
 | Debug start | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
@@ -74,11 +74,11 @@
 | Chapter gap and once only | `tests/unit/story/spec.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | A full run unlocks every chapter once | `tests/unit/story/director.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — A full run unlocks every chapter once, in told order, and ends in the finale |
 | Finale needs chapter 15 and knowledge ninety | `tests/unit/story/director.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
-| No finale on a Stacks floor | Planned check in `tests/unit/story/director.test.ts` | Collex-7si | Pending |
+| No finale on a Stacks floor | `tests/unit/story/director.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — A full run unlocks every chapter once, in told order, and ends in the finale |
 | The campaign tells every chapter without a Stacks floor | Planned check in `tests/unit/story/director.test.ts` | Collex-7si | Pending |
 | The station panel starts a talk chapter | Planned check in `tests/unit/story/director.test.ts` | Collex-7si | Pending |
 | Weapon raised | Planned check in `tests/unit/story/director.test.ts` | Collex-7si | Pending |
-| Sovereign down | Planned check in `tests/unit/story/director.test.ts` | Collex-7si | Pending |
-| Lines may repeat | Planned check in `tests/unit/story/director.test.ts` | Collex-7si | Pending |
-| Long scenes are heard in full | Planned check in `tests/unit/story/director.test.ts` | Collex-7si | Pending |
+| Sovereign down | `tests/unit/story/compile.test.ts` and `tests/unit/story/finaleNarrator.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — chapter 17 is reached from the finale and marks itself seen · the defeat replaces what was still waiting to be said, and tells the renewal |
+| Lines may repeat | `tests/unit/story/finaleNarrator.test.ts` and `tests/unit/story/finaleCues.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — reactions may repeat in a new attempt, scenes are told once per character · Retry after a death: a reloaded story still knows that the Sovereign has risen |
+| Long scenes are heard in full | `tests/unit/story/finaleNarrator.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — a long scene comes one line at a time, complete and in order · the defeat replaces what was still waiting to be said, and tells the renewal · a death silences the scene · last words open the choice even while the entrance is still being told |
 | Silence during the fight | Planned check in `tests/unit/story/director.test.ts` | Collex-7si | Pending |

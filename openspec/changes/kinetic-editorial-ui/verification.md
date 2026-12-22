@@ -10,4 +10,4 @@
 
 ## Additional checks outside the current scenarios
 
-- Owner review on title screen, hover focus rail, and warp glitch — Manual WebGPU & ?forceWebGL=1 gameplay review — Collex-6ke — Pending owner sign-off
+- Owner review on title screen, hover focus rail, and warp glitch — Manual WebGPU & ?forceWebGL=1 gameplay review — Collex-6ke — Owner approved the visual design on 2026-12-22 (Collex-qy1a). Backend capture checks remain separate.

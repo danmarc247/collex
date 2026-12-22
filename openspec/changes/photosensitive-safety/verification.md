@@ -6,7 +6,7 @@
 | Reduce flashing on | `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Test mode | Planned check in `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Pending |
 | Every flicker kind | Planned check in `tests/unit/engine/reduceFlashing.test.ts` | Collex-lmux | Pending |
-| Still deterministic | Planned check in `tests/unit/engine/reduceFlashing.test.ts` | Collex-lmux | Pending |
+| Still deterministic | `tests/unit/engine/flicker.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 7a54b7d4 — ballast cues coincide with deterministic dark-to-lit transitions |
 | Hit every step | `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Hit every step: 120 hits in 2 seconds start at most 6 flashes, 3 in any second |
 | Hit and explosion | `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Setting on in the outpost | `tests/unit/engine/reduceFlashing.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
