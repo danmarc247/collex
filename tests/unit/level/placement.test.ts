@@ -528,3 +528,51 @@ describe('Placement keeps other streams', () => {
     );
   });
 });
+
+describe('first pack in a generated sector', () => {
+  test('Tileset ids', () => {
+    expect(Object.keys(TILESET_ECOLOGIES).sort()).toEqual(
+      [
+        'corroded_noir',
+        'subdeck_media',
+        'cyanotype_vault',
+        'sodium_lightbox',
+        'ferrofluid_forge',
+        'amber_dew',
+        'bloom_gallery',
+        'triptych_monolith',
+        'polarized_prism',
+        'white_void',
+        'schematic_vellum',
+        'frost_monolith',
+        'splintered_web',
+        'astrolabe_abyss',
+        'synaptic_cortex',
+        'wet_room_finale',
+      ].sort(),
+    );
+  });
+  test.each(['foundry', 'tenement', 'stacks'] as const)('boss or elite room pack in %s', (theme) => {
+    const levels = SAMPLE.filter((l) => l.theme === theme);
+    expect(levels.length).toBeGreaterThan(0);
+    for (const level of levels) {
+      const room = level.rooms.find((r) => r.kind === (theme === 'foundry' ? 'boss' : 'elite'));
+      expect(room).toBeDefined();
+      const members = level.spawns.filter((s) => s.room === room?.id);
+      expect(members).toEqual(packsOf(level).values().next().value);
+      const leaders = members.filter((s) => s.elite);
+      const escorts = members.filter((s) => !s.elite);
+      const roster = TILESET_ECOLOGIES[sectorTileset(theme, level.seed, level.depth)];
+      if (!roster) throw new Error('missing tileset');
+      if (theme === 'foundry') {
+        expect(leaders).toMatchObject([{ kind: 'understudy', species: roster.boss.id }]);
+        expect([3, 4]).toContain(escorts.length);
+        for (const s of escorts) expect(['enforcer', 'standin']).toContain(s.kind);
+      } else {
+        expect([1, 2]).toContain(leaders.length);
+        for (const s of leaders) expect(roster.elite.map((sp) => sp.id)).toContain(s.species);
+        expect(escorts.length).toBeGreaterThanOrEqual(4);
+      }
+    }
+  });
+});
