@@ -65,14 +65,20 @@ They run next to the normal attacks and drew their own markers, so up to 7 ran a
 - Bolts, circles and blasts carry the level of their enemy and the length of their warning, so the limit for one hit applies.
 - The canister of a ranged enemy counts until it lands, and a ranged enemy counts from its full attack range, because its marker lies at the player.
 
-Large swarms use their abilities less often. Counted in one run of 20 s per case, before and after:
+## Decision: a waiting enemy keeps the distance its ability needs
 
-| Ability | 1 enemy | 4 enemies, moving player | 12 enemies, moving player | 12 enemies, player stands still |
+Hounds that waited walked up to the player, too near for a pounce: twelve around a player who stood still pounced 58 times in 20 s before the limit and never after it. Options: (a) leave it; (b) let abilities go first, which starves the bites; (c) a waiting enemy circles at the distance its ability needs, 4.6 m for the pounce and 8 m for the tether. Chosen: (c), by the coordinator. A hound that is already next to the player bites as usual. The owner judges the feel in the trial version.
+
+Hounds of level 30 in 20 s. Standing still: mean of 4 seeds. Moving: mean of 6 movement patterns with 6 seeds each. Damage is before the player's gear.
+
+| Case | Pounces before the limit | Pounces now | Damage before the limit | Damage now |
 |---|---|---|---|---|
-| Pounce | 10, 9 (player stands still) | 26, 27 | 55, 35 | 58, 0 |
-| Tether | 12, 11 | 38, 37 | 38, 12 | 38, 12 |
-| Volley | 20, 14 | 59, 39 | not counted | not counted |
+| 1, player stands still | 10 | 9 | 987 | 893 |
+| 4, player stands still | 40 | 36 | 3868 | 3489 |
+| 12, player stands still | 58 | 29 | 6248 | 3260 |
+| 4, moving player | 33 | 30 | 906 | 844 |
+| 12, moving player | 54 | 30 | 1385 | 765 |
 
-Twelve hounds around a player who stands still do not pounce at all: while they wait they walk up to the player, too near for a pounce. The owner decides whether that is wanted; an alternative is to let a waiting hound keep its distance.
+The damage around a moving player depends strongly on the pattern: with 4 hounds one circle gave 52 before and 667 now, a tighter one 473 and 7. Twelve weavers tether 12 to 15 times instead of 38, with or without this rule: they already stood at the right distance and wait for their turn.
 
 Boss fights in Sectors IV and V, scripted player, 6 seeds, 2 weapon classes: medians 87 to 155 s, all runs 76 to 176 s.

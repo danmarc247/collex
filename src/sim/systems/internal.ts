@@ -75,8 +75,8 @@ export interface EnemyExtra {
   warn?: number;
   /** Steps it has waited for its turn to attack. */
   held?: number;
-  /** Last step in which an ability asked for its turn, and the steps it has waited. */
-  abilityAsk?: { readonly tick: number; readonly held: number };
+  /** Last step in which an ability asked for its turn, the steps it has waited, and the distance it needs (m). */
+  abilityAsk?: { readonly tick: number; readonly held: number; readonly range?: number };
   /** Ticks at which its running marked abilities end. */
   markedUntil?: readonly number[];
   /** Called in by a boss: never waits for its turn. */

@@ -11,9 +11,10 @@ import { must, type SimInternal } from './internal';
 
 /**
  * Whether the marked ability of `e` may start now; if so, it counts for `steps`. Bosses and their
- * adds never wait. Ask only when nothing but the turn is missing.
+ * adds never wait. Ask only when nothing but the turn is missing. `range`: distance to the player that
+ * the enemy keeps while it waits.
  */
-export function startMarkedAbility(sim: SimInternal, e: Entity, steps: number): boolean {
+export function startMarkedAbility(sim: SimInternal, e: Entity, steps: number, range?: number): boolean {
   const ex = must(sim.enemyExtra.get(e));
   const tick = must(sim.world.get(Clock)).tick;
   if (!marked.isOpen(sim.world, tick)) return false;
@@ -24,7 +25,7 @@ export function startMarkedAbility(sim: SimInternal, e: Entity, steps: number): 
     return true;
   }
   const waited = ex.abilityAsk?.tick === tick - 1 ? ex.abilityAsk.held + 1 : 0;
-  ex.abilityAsk = { tick, held: waited };
+  ex.abilityAsk = { tick, held: waited, range };
   return false;
 }
 
