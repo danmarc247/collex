@@ -5,6 +5,7 @@ import type { HudIntents, HudState } from './state';
 import { DEFAULT_SETTINGS } from './state';
 import './skinTokens.css';
 import './hud.css';
+import './menu/stack.css';
 import './skillLoadoutPanel.css';
 import '@fontsource/noto-sans/latin-400.css';
 import '@fontsource/noto-sans/latin-700.css';

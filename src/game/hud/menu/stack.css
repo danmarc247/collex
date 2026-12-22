@@ -1,0 +1,15 @@
+.hud .dlg-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.72);
+  pointer-events: none;
+}
+.hud[data-overlay="station"] .dlg-backdrop,
+.hud[data-overlay="conversation"] .dlg-backdrop {
+  display: none;
+}
+
+.hud .dlg-screen[inert] {
+  filter: brightness(0.4);
+}

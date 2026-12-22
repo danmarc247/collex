@@ -2188,18 +2188,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 }
 
 /* Scrim behind modal panels. It never takes clicks: panels keep their own dismissal rules. */
-.hud .dlg-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  background: rgba(0, 0, 0, 0.72);
-  pointer-events: none;
-}
-.hud[data-overlay="station"] .dlg-backdrop,
-.hud[data-overlay="conversation"] .dlg-backdrop {
-  display: none;
-}
-
 /* The action dock keeps its full brightness: above the scrim, below every panel. */
 .hud:not([data-overlay="none"]) .zone-bc {
   z-index: 31;
@@ -2621,8 +2609,4 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
     animation: none;
     transition: none;
   }
-}
-
-.hud .dlg-screen[inert] {
-  filter: brightness(0.4);
 }
