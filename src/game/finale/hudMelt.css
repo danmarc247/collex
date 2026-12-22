@@ -1,0 +1,16 @@
+.hud-melt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hud.is-melted {
+  visibility: hidden;
+}
+.hud-melt-cursor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--ink, #f5f5f7);
+  font: 700 28px / 1 monospace;
+}

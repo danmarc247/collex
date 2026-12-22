@@ -78,6 +78,7 @@ import { buildSector1GateState } from './contracts/sector1Gate';
 import { deployPastPrologue } from './deployPastPrologue';
 import { createCollapseTrigger } from './endingWatch';
 import { finaleCommands, finaleConversation, refusalNoticeView } from './finale/finaleLink';
+import { createHudMelt } from './finale/hudMelt';
 import { createRefusalNotice } from './finale/refusalNotice';
 import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
@@ -551,6 +552,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
   });
   const collapseTrigger = createCollapseTrigger();
+  const hudMelt = createHudMelt(opts.hudRoot);
   if (opts.collapsePreview) {
     flow.send({ type: 'START' });
     collapse.start();
@@ -1393,7 +1395,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     const refusal = collapseTrigger(modules.narrator);
     // Saved first: a reload during the Collapse continues after the ending.
     if (refusal === 'reached') persist();
-    else if (refusal === 'start' && collapse.phase === 'idle') collapse.start();
+    else if (refusal === 'start') hudMelt.start(settings.reducedMotion);
+    if (hudMelt.update(dt)) collapse.start();
     if (collapse.phase !== 'idle') {
       collapse.update(dt, rig.camera, c, p);
       for (const l of modules.narrator?.collapse?.() ?? []) sync.bark(l.speaker, l.line);
@@ -1780,6 +1783,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       hud.dispose();
       cursor.dispose();
       collapse.dispose();
+      hudMelt.dispose();
       audio?.dispose();
       destroySim(sim);
     },
