@@ -11,7 +11,6 @@ import { getZoneModule } from '../sim/content/registry';
 import { destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
-import { toSave } from '../sim/save';
 import { STEP } from '../sim/sim';
 import { step } from '../sim/step';
 import { summarize } from '../sim/summary';
@@ -25,7 +24,7 @@ import {
 import { createPrologueState } from '../sim/systems/prologueOnboarding';
 import { Enemy, Position, Run } from '../sim/traits';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
-import { persistCharacter, reloadAndStart, type StartRequest, takeStartRequest } from './characterSession';
+import { takeStartRequest } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { deployPastPrologue } from './deployPastPrologue';
 import { deployZoneById, nextDeployment, zoneLabel } from './deployZone';
@@ -37,6 +36,7 @@ import { createHeroPosition } from './game/heroPosition';
 import { createHubAccess } from './game/hubAccess';
 import { createLevelViews } from './game/levelViews';
 import { createPlayerInput } from './game/playerInput';
+import { createSaving } from './game/saving';
 import { createScreenFeedback } from './game/screenFeedback';
 import { createStartState } from './game/startState';
 import { GAME } from './game/tuning.data';
@@ -79,17 +79,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /* ---------- simulation ---------- */
   const { sim, session, save, seed, useSaves } = createStartState(opts);
-  /** False when the page reloads instead, because the title screen's character is not the loaded one. */
-  const beginSession = (request: StartRequest): boolean => {
-    if (testMode) return true;
-    if (flow.state === 'title' && session.plan() === 'reload') {
-      persist();
-      reloadAndStart(request);
-      return false;
-    }
-    session.begin();
-    return true;
-  };
   /* ---------- rendering ---------- */
   installBvh();
   const scene = new THREE.Scene();
@@ -124,6 +113,16 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   /* ---------- flow, HUD, input ---------- */
   const flow = createFlow(testMode);
   const store = createHudStore();
+  const saving = createSaving({
+    sim,
+    session,
+    flow,
+    modules,
+    useSaves,
+    testMode,
+    seenBeatIds: () => hubAccess.seenBeatIds,
+  });
+  const { persist } = saving;
   const pending: Command[] = [];
   const audio = modules.audio;
   applyUiSkin(settings.uiSkin);
@@ -135,7 +134,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     flow(action) {
       if (action === 'start' || action === 'deploy') {
         const wasTitle = flow.state === 'title';
-        if (!beginSession(action)) return;
+        if (!saving.begin(action)) return;
         if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
           void levels.travel('SECTOR I // CORRODED NOIR', () => deployPastPrologue(sim));
         } else if (action === 'deploy' && run()?.scene === 'hub') {
@@ -208,7 +207,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     pickupDrop: (dropEntityId, worldX, worldZ) => playerInput.pickUp(dropEntityId, worldX, worldZ),
     startPrologue: () => {
       const hadProgress = session.hasProgress();
-      if (!beginSession('prologue')) return;
+      if (!saving.begin('prologue')) return;
       // Only a character without any progress gets the tutorial; everyone else continues.
       if (hadProgress && !testMode) {
         intents.flow('start');
@@ -327,7 +326,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let accumulator = 0;
   const feedback = createScreenFeedback({ rig, reducedMotion: () => settings.reducedMotion });
   const screenFlash = feedback.flash;
-  let sinceSave = 0;
   let fps = 0;
   let disposed = false;
   /** Mirror of the sim's god mode for the console toggle; the sim applies it in step(). */
@@ -596,8 +594,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       }
       if (accumulator > STEP * GAME.maxStepsPerFrame) accumulator = 0;
       // Real time, not the capped step: a slow machine saves as often as a fast one.
-      sinceSave += elapsed;
-      if (sinceSave > GAME.autosave) persist();
+      saving.played(elapsed);
     } else if (flow.state === 'dead' && pending.length > 0) {
       simStep(noActions());
     }
@@ -606,13 +603,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     requestAnimationFrame(guardedLoop);
   }
 
-  async function persist(): Promise<void> {
-    sinceSave = 0;
-    if (!useSaves) return;
-    const seen = hubAccess.seenBeatIds;
-    const data = () => (seen.size > 0 ? toSave(sim, { seenBeatIds: [...seen] }) : toSave(sim));
-    await persistCharacter(session, data, modules.narrator);
-  }
   const onHide = () => {
     if (document.visibilityState === 'hidden') {
       persist();
