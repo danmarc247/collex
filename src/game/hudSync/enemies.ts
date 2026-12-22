@@ -3,6 +3,7 @@
  * boss on the floor, the last hostiles for the pings and the minimap lists, so no other module queries enemies.
  */
 
+import type { Entity, TraitRecord } from 'koota';
 import { SECTOR1_BOSS_STAGGER_MAX } from '../../sim/ai/bossChoreography';
 import type { Sim } from '../../sim/sim';
 import { getEnemyLiveState } from '../../sim/systems/combat';
@@ -10,6 +11,7 @@ import { Enemy, Health, Position } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import { bossBarHeight } from '../hud/bossName';
 import type { EnemyBarView } from '../hud/floats';
+import { eid, storeOf } from '../view/fx/shared';
 import { barLevel, barName, energyPercent, hasEnergyBar, healthPercent } from './enemyBars';
 import type { MinimapSource } from './minimap';
 import type { Project } from './project';
@@ -41,11 +43,30 @@ export interface EnemyScan {
 const MAX_STRAGGLERS = 5;
 const BAR_RANGE2 = HUD_SYNC.enemyBarRange ** 2;
 
+type EnemyRead = Pick<
+  TraitRecord<typeof Enemy>,
+  'kind' | 'state' | 'stateSteps' | 'pack' | 'elite' | 'level' | 'awake' | 'stagger' | 'attackCooldown'
+>;
+
 export function createEnemyPass(
   project: Project,
   minimap: Pick<MinimapSource, 'enemy'>,
   nameplatesEnabled: (() => boolean) | undefined,
 ) {
+  // The enemy being looked at, refilled for each one.
+  const E: EnemyRead = {
+    kind: 'standin',
+    state: 'idle',
+    stateSteps: 0,
+    pack: 0,
+    elite: false,
+    level: 1,
+    awake: false,
+    stagger: 0,
+    attackCooldown: 0,
+  };
+  const p = { x: 0, z: 0 };
+  const h = { hp: 0, max: 0 };
   const pool: EnemyBarView[] = [];
   const bars: EnemyBarView[] = [];
   const boss: ActiveBoss = {
@@ -124,15 +145,32 @@ export function createEnemyPass(
       boss.id = -1;
       bars.length = 0;
       const allBars = nameplatesEnabled ? nameplatesEnabled() : true;
-      world.query(Enemy, Position, Health).forEach((e) => {
-        const E = e.get(Enemy);
-        const p = e.get(Position);
-        const h = e.get(Health);
-        if (!E || !p || !h || h.hp <= 0 || E.state === 'dead') return;
+      const living = world.query(Enemy, Position, Health);
+      const en = storeOf(world, Enemy);
+      const at = storeOf(world, Position);
+      const health = storeOf(world, Health);
+      // `entity.get` builds a new object per trait, enemy and frame, so one object of each kind is refilled.
+      for (let n = 0; n < living.length; n++) {
+        const e = living[n] as Entity;
         const id = e as number;
+        const i = eid(id);
+        h.hp = health.hp[i] ?? 0;
+        h.max = health.max[i] ?? 0;
+        E.state = en.state[i] ?? 'dead';
+        if (h.hp <= 0 || E.state === 'dead') continue;
+        E.kind = en.kind[i] ?? 'standin';
+        E.elite = en.elite[i] ?? false;
+        E.awake = en.awake[i] ?? false;
+        E.pack = en.pack[i] ?? 0;
+        E.level = en.level[i] ?? 0;
+        E.stagger = en.stagger[i] ?? 0;
+        E.stateSteps = en.stateSteps[i] ?? 0;
+        E.attackCooldown = en.attackCooldown[i] ?? 0;
+        p.x = at.x[i] ?? 0;
+        p.z = at.z[i] ?? 0;
         scan.alive++;
         addStraggler(id, p.x, p.z);
-        const isBoss = E.kind === 'understudy' || Boolean((E as { boss?: boolean }).boss);
+        const isBoss = E.kind === 'understudy';
         const live = getEnemyLiveState(world, e);
         if (isBoss && boss.id === -1 && (E.awake || h.hp < h.max)) {
           boss.id = id;
@@ -152,10 +190,10 @@ export function createEnemyPass(
         minimap.enemy(id, E, p, isBoss, d2);
         // A boss in the fight keeps its bar at any distance and even off the canvas.
         const bossBar = isBoss && (E.awake || d2 <= BAR_RANGE2 || h.hp < h.max);
-        if (!bossBar && !(allBars && d2 <= BAR_RANGE2 && bars.length < HUD_SYNC.maxEnemyBars)) return;
+        if (!bossBar && !(allBars && d2 <= BAR_RANGE2 && bars.length < HUD_SYNC.maxEnemyBars)) continue;
         const y = isBoss ? bossBarHeight(sim.level, E.elite) : E.elite ? 2.4 : 2.05;
         const s = project(rig, p.x, y, p.z, vp);
-        if (!s.ok && !bossBar) return;
+        if (!s.ok && !bossBar) continue;
         const hasEnergy = hasEnergyBar(E, live, isBoss);
         addBar(
           id,
@@ -170,7 +208,7 @@ export function createEnemyPass(
           hasEnergy,
           hasEnergy ? energyPercent(E) : undefined,
         );
-      });
+      }
       return scan;
     },
   };
