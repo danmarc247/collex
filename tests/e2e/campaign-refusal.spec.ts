@@ -1,0 +1,90 @@
+/**
+ * The other end of the campaign: the player does not swing. The ending skips the Pale Sovereign, the
+ * interface melts, the Collapse runs, and the character is still there afterwards.
+ */
+import { expect, type Page, test } from '@playwright/test';
+import { ROUTE, type RouteStop } from '../unit/fixtures/campaignRoute';
+import { storyBeforeLastGate } from '../unit/fixtures/storyBeforeLastGate';
+import { arrive, closePanel, frame, ready, toQuestion, use, where } from './campaign';
+
+const V = ROUTE[4] as RouteStop;
+const place = (page: Page) => page.locator('.place-name');
+const melt = (page: Page) => page.locator('.hud-melt');
+
+async function enterArena(page: Page): Promise<void> {
+  await use(page, 'gate');
+  const enter = page.getByTestId('gate-finale');
+  if (!(await enter.isEnabled())) {
+    await closePanel(page);
+    await use(page, 'gate');
+  }
+  await enter.click();
+  await expect
+    .poll(async () => [await frame(page), (await where(page))[0]][1], { timeout: 90_000 })
+    .not.toBe('hub');
+}
+
+test('refusal: notice, last words, melt, Collapse; the reload finds the character in Outpost V', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+
+  await arrive(page, V, { cleared: 3, level: 30 }, storyBeforeLastGate());
+  await enterArena(page);
+
+  // HUD relabel, only on this stage.
+  await expect(place(page)).toHaveText('SUB-LEVEL 00 // CONDENSER PLENUM');
+  await expect(page.locator('.minimap-radar-wrap')).toBeHidden();
+
+  // The question says what refusing costs.
+  const dialog = page.getByTestId('story-dialog');
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => window.__game?.step(30));
+        await frame(page);
+        return dialog.isVisible();
+      },
+      { timeout: 60_000 },
+    )
+    .toBe(true);
+  await toQuestion(page);
+  await expect(dialog).toContainText('REFUSE TO FIGHT: this ending skips the Pale Sovereign');
+  await page.getByRole('button', { name: /Do not swing/ }).click();
+  await frame(page);
+  await frame(page);
+
+  // The last words, then the closing lines, which stay until they are closed.
+  await toQuestion(page);
+  await page.getByTestId('story-choice-0').click();
+  await frame(page);
+  await frame(page);
+  await expect(melt(page)).toHaveCount(0);
+  const next = page.getByTestId('story-continue');
+  for (let i = 0; i < 40 && (await next.isVisible()); i++) {
+    await next.click();
+    await frame(page);
+  }
+  await expect
+    .poll(async () => [await frame(page), await melt(page).count()][1], { timeout: 60_000 })
+    .toBe(1);
+  // The melt gives way to the Collapse.
+  await expect
+    .poll(async () => [await frame(page), await melt(page).count()][1], { timeout: 120_000, intervals: [0] })
+    .toBe(0);
+  expect(await page.evaluate(() => window.__game?.error)).toBeNull();
+
+  // Reload mid-collapse: Outpost V, no second Collapse, free roam, no boss kill.
+  await page.reload();
+  await ready(page);
+  expect(await where(page)).toEqual(['hub', V.depth]);
+  for (let i = 0; i < 5; i++) await frame(page);
+  await expect(melt(page)).toHaveCount(0);
+  await expect(page.getByTestId('collapse-overlay')).toBeHidden();
+  await enterArena(page);
+  expect(await page.evaluate(() => window.__game?.probe().enemy?.awake)).toBe(true);
+  expect(await page.evaluate(() => window.__game?.probe().exitOpen)).toBe(false);
+  expect(errors).toEqual([]);
+});

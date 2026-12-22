@@ -1361,7 +1361,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     const refusal = collapseTrigger(modules.narrator);
     // Saved first: a reload during the Collapse continues after the ending.
     if (refusal === 'reached') persist();
-    else if (refusal === 'start') hudMelt.start(settings.reducedMotion);
+    else if (refusal === 'start') hudMelt.start(settings.reducedMotion || settings.reduceFlashing);
     if (hudMelt.update(dt)) collapse.start();
     if (collapse.phase !== 'idle') {
       collapse.update(dt, rig.camera, c, p);
