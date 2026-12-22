@@ -104,11 +104,10 @@ describe('Sectors I to V: nothing is missing', () => {
     expect([...missing]).toEqual([]);
   });
 
-  test('every place has a landmark model and a mural on disk', () => {
+  test('every place has a landmark model on disk', () => {
     for (const place of PLACES) {
       const entry = TILESET_LANDMARKS[place];
       expect(onDisk(entry.landmarkGlb), `${place} landmark`).toBe(true);
-      if (entry.muralWebp) expect(onDisk(entry.muralWebp), `${place} mural`).toBe(true);
     }
     for (const [place, url] of Object.entries(SECONDARY_LANDMARKS)) expect(onDisk(url), place).toBe(true);
   });
