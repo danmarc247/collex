@@ -74,6 +74,8 @@ import { deployZoneById, jumpToZone, nextDeployment, zoneLabel } from './deployZ
 import { createCollapseTrigger } from './endingWatch';
 import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
+import { GAME } from './game/tuning.data';
+import type { Game, GameOptions, ZoneTensionTelemetry } from './game/types';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
 import {
@@ -90,7 +92,6 @@ import type { HudIntents, Settings } from './hud/state';
 import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
-import type { GameModules, ViewFactory } from './modules';
 import { createPlaceDownloads } from './placeDownloads';
 import { placeLabel } from './placeLabel';
 import { getActiveSlot, loadRoster } from './rosterStorage';
@@ -102,97 +103,8 @@ import { createTitleSculpture } from './view/titleSculpture';
 import type { FrameInfo, View, ViewContext } from './view/types';
 import { TerminalInteractionController } from './worldUi';
 
-/** Tuning of the loop and of screen feedback. Simulation rules live in src/sim. */
-export const GAME = {
-  /** Most simulation steps run in one rendered frame; more than this and time is dropped. */
-  maxStepsPerFrame: 3,
-  /** Seconds the simulation freezes on a heavy hit (off with reduced motion). */
-  hitStop: { kill: 0, crit: 0.02, hurt: 0.025 },
-  shake: { hit: 0.08, crit: 0.18, hurt: 0.28, explosion: 0.45, death: 0.14 },
-  /** Seconds of fade when a level is swapped. */
-  fade: 0.35,
-  /** Seconds between automatic saves. */
-  autosave: 12,
-  /** Enemies awake within this many metres count toward the combat mix. */
-  combatRange: 14,
-  /** Share of interface decay that Friction alone can reach. */
-  frictionDecay: 0.6,
-} as const;
-
-export interface GameOptions {
-  canvas: HTMLCanvasElement;
-  hudRoot: HTMLElement;
-  renderer: THREE.WebGPURenderer;
-  backend: Backend;
-  testMode: boolean;
-  /** Loads and stores the character. Off in test mode unless ?save=1. Default: the opposite of testMode. */
-  useSaves?: boolean;
-  seed: number;
-  scene: SceneId | null;
-  /** Start depth from the URL (?depth=): stacks floor or hub sector. Null: stacks floor 1, hub by progress. */
-  depth?: number | null;
-  /** Optional zone or tileset override from URL (?zone= or ?tileset=). */
-  zone?: string | null;
-  settings: Settings;
-  rawSave: unknown;
-  modules: GameModules;
-  showFps: boolean;
-  /** Forces a quality tier (URL ?quality=), also in test mode. Used for gallery captures. */
-  quality: TierName | null;
-  /** Starts the Act IV Collapse Sequence immediately (URL ?collapse=1). */
-  collapsePreview?: boolean;
-  /** Feature flag enabling experimental Entropy narrative interference on world-space terminals (?worldUiNarrative=1). */
-  worldUiNarrative?: boolean;
-  /** Optional pluggable adaptive music loop driver (defaults to silent no-op). */
-  musicDriver?: MusicLoopDriver | null;
-  /** The frame loop or a level change failed and the game cannot go on. */
-  onFatal(reason: unknown): void;
-}
-
-export interface ZoneTensionTelemetry {
-  readonly tension: number;
-  readonly band: TensionBand;
-  readonly musicState: MusicState;
-  readonly floorIndex: number;
-  readonly totalFloors: number;
-  readonly clearanceRatio: number;
-  readonly remainingHostiles: number;
-  readonly awakeEnemies: number;
-  readonly bossState: ZoneBossState;
-  readonly bossPhase: BossPhase;
-  readonly climaxVfxActive: boolean;
-  readonly climaxVfxTriggerCount: number;
-  readonly visualHints: ZoneTensionVisualHints;
-  readonly audioHints: ZoneTensionAudioHints;
-  readonly musicTransitions: readonly MusicStateTransition[];
-}
-
-export interface Game {
-  snapshot(): GameSnapshot;
-  step(n: number): void;
-  frame(): Promise<void>;
-  setActions(a: Partial<Actions>): void;
-  setCamera(name: string): Promise<void>;
-  bench(frames: number): Promise<BenchResult>;
-  probe(): Probe;
-  /** Stores the character now, like an autosave. */
-  save(): Promise<void>;
-  /** Read-only debug/telemetry snapshot of live Zone Tension, Boss Climax VFX, and music state. */
-  zoneTension(): ZoneTensionTelemetry;
-  /** Deploys into a Sector 1, Sector 2, or Sector 3 zone (routing Sector II/III tilesets through `deploySector2Zone` / `deploySector3Zone`). */
-  deployZone(zoneId: Sector1ZoneId | Sector2ZoneIdContract | Sector3ZoneIdContract): boolean;
-  /** Read-only live Prologue onboarding state and HUD prompt. */
-  prologueState(): PrologueHudState;
-  /** Read-only live Sector 2 zone progression and floor descent snapshot. */
-  sector2State(): Sector2HudSnapshot;
-  /** Read-only live Sector 3 zone progression and floor descent snapshot. */
-  sector3State(): Sector3HudSnapshot;
-  /** Attaches or swaps an owner-supplied adaptive music loop driver without touching sim state. */
-  setMusicDriver(driver?: MusicLoopDriver | null): void;
-  /** Hot-swaps view modules in-place without restarting the simulation (Vite HMR). */
-  hotSwapViews(next: ViewFactory[]): Promise<void>;
-  dispose(): void;
-}
+export { GAME } from './game/tuning.data';
+export type { Game, GameOptions, ZoneTensionTelemetry } from './game/types';
 
 const raf = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 

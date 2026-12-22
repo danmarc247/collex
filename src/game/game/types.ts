@@ -1,0 +1,93 @@
+import type * as THREE from 'three/webgpu';
+import type { MusicLoopDriver, MusicState, MusicStateTransition } from '../../engine/audio/musicHook';
+import type { TierName } from '../../engine/quality';
+import type { Backend } from '../../engine/renderer';
+import type { Actions, SceneId } from '../../sim/actions';
+import type { Sector2ZoneIdContract, Sector3ZoneIdContract } from '../../sim/content/contracts';
+import type { PrologueHudState, Sector2HudSnapshot, Sector3HudSnapshot } from '../../sim/systems/flow';
+import type { Sector1ZoneId } from '../../sim/systems/sectorProgress';
+import type {
+  BossPhase,
+  TensionBand,
+  ZoneBossState,
+  ZoneTensionAudioHints,
+  ZoneTensionVisualHints,
+} from '../../sim/systems/zoneTension';
+import type { BenchResult, GameSnapshot, Probe } from '../hooks';
+import type { Settings } from '../hud/state';
+import type { GameModules, ViewFactory } from '../modules';
+
+export interface GameOptions {
+  canvas: HTMLCanvasElement;
+  hudRoot: HTMLElement;
+  renderer: THREE.WebGPURenderer;
+  backend: Backend;
+  testMode: boolean;
+  /** Loads and stores the character. Off in test mode unless ?save=1. Default: the opposite of testMode. */
+  useSaves?: boolean;
+  seed: number;
+  scene: SceneId | null;
+  /** Start depth from the URL (?depth=): stacks floor or hub sector. Null: stacks floor 1, hub by progress. */
+  depth?: number | null;
+  /** Optional zone or tileset override from URL (?zone= or ?tileset=). */
+  zone?: string | null;
+  settings: Settings;
+  rawSave: unknown;
+  modules: GameModules;
+  showFps: boolean;
+  /** Forces a quality tier (URL ?quality=), also in test mode. Used for gallery captures. */
+  quality: TierName | null;
+  /** Starts the Act IV Collapse Sequence immediately (URL ?collapse=1). */
+  collapsePreview?: boolean;
+  /** Feature flag enabling experimental Entropy narrative interference on world-space terminals (?worldUiNarrative=1). */
+  worldUiNarrative?: boolean;
+  /** Optional pluggable adaptive music loop driver (defaults to silent no-op). */
+  musicDriver?: MusicLoopDriver | null;
+  /** The frame loop or a level change failed and the game cannot go on. */
+  onFatal(reason: unknown): void;
+}
+
+export interface ZoneTensionTelemetry {
+  readonly tension: number;
+  readonly band: TensionBand;
+  readonly musicState: MusicState;
+  readonly floorIndex: number;
+  readonly totalFloors: number;
+  readonly clearanceRatio: number;
+  readonly remainingHostiles: number;
+  readonly awakeEnemies: number;
+  readonly bossState: ZoneBossState;
+  readonly bossPhase: BossPhase;
+  readonly climaxVfxActive: boolean;
+  readonly climaxVfxTriggerCount: number;
+  readonly visualHints: ZoneTensionVisualHints;
+  readonly audioHints: ZoneTensionAudioHints;
+  readonly musicTransitions: readonly MusicStateTransition[];
+}
+
+export interface Game {
+  snapshot(): GameSnapshot;
+  step(n: number): void;
+  frame(): Promise<void>;
+  setActions(a: Partial<Actions>): void;
+  setCamera(name: string): Promise<void>;
+  bench(frames: number): Promise<BenchResult>;
+  probe(): Probe;
+  /** Stores the character now, like an autosave. */
+  save(): Promise<void>;
+  /** Read-only debug/telemetry snapshot of live Zone Tension, Boss Climax VFX, and music state. */
+  zoneTension(): ZoneTensionTelemetry;
+  /** Deploys into a Sector 1, Sector 2, or Sector 3 zone (routing Sector II/III tilesets through `deploySector2Zone` / `deploySector3Zone`). */
+  deployZone(zoneId: Sector1ZoneId | Sector2ZoneIdContract | Sector3ZoneIdContract): boolean;
+  /** Read-only live Prologue onboarding state and HUD prompt. */
+  prologueState(): PrologueHudState;
+  /** Read-only live Sector 2 zone progression and floor descent snapshot. */
+  sector2State(): Sector2HudSnapshot;
+  /** Read-only live Sector 3 zone progression and floor descent snapshot. */
+  sector3State(): Sector3HudSnapshot;
+  /** Attaches or swaps an owner-supplied adaptive music loop driver without touching sim state. */
+  setMusicDriver(driver?: MusicLoopDriver | null): void;
+  /** Hot-swaps view modules in-place without restarting the simulation (Vite HMR). */
+  hotSwapViews(next: ViewFactory[]): Promise<void>;
+  dispose(): void;
+}
