@@ -104,6 +104,7 @@ describe('Semantic impact planning & symbol explanation', () => {
     assert.ok(incompletePlan.reasons.some((r) => r.includes('graphComplete == false')));
   });
 
+  // Runs the CLI twice; each start analyses the whole source tree, so a busy machine can need over 30 s.
   it('supports --symbol --proposed-value --explain and --json via CLI', () => {
     const explainOut = execFileSync(
       process.execPath,
@@ -135,5 +136,5 @@ describe('Semantic impact planning & symbol explanation', () => {
     const parsed = JSON.parse(jsonOut) as ReturnType<typeof explainSymbolImpact>;
     assert.equal(parsed.conceptId, 'rating.stillness-threshold');
     assert.equal(parsed.proposedValue, '960');
-  });
+  }, 90_000);
 });

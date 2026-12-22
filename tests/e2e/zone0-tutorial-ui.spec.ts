@@ -8,6 +8,8 @@ async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
   const errors = attachErrorCollectors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(PROLOGUE_URL);
+  // A first start waits for the flashing-light notice before it draws anything.
+  await page.getByTestId('flash-notice-confirm').click();
 
   // Wait for intro loader to finish and detach, and for the Title Screen to become visible.
   await page.locator('[data-testid="intro-loader"]').waitFor({ state: 'detached', timeout: 30_000 });
@@ -124,46 +126,54 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   page,
 }) => {
   // This test performs two full live WebGL2 SwiftShader scene builds (Zone 0 -> Outpost-04 Hub).
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
+  // Fades and scene builds advance with rendered frames, and a busy machine draws only a few in the default 5 s.
+  const settled = expect.configure({ timeout: 60_000 });
   const errors = await bootMainMenuAndLaunchZone0(page);
 
   const prologueBanner = page.getByTestId('prologue-banner');
   const skipBtn = page.getByTestId('prologue-skip');
-  await expect(prologueBanner).toBeVisible();
-  await expect(skipBtn).toBeVisible();
+  await settled(prologueBanner).toBeVisible();
+  await settled(skipBtn).toBeVisible();
 
   const effect = page.getByTestId('orbital-transition-overlay');
-  await expect(effect).toHaveAttribute('data-glitch-variant', /.+/, { timeout: 15000 });
+  await settled(effect).toHaveAttribute('data-glitch-variant', /.+/);
   const opening = await effect.getAttribute('data-glitch-variant');
   await skipBtn.click();
 
   // Wait for hub transit overlay (if shown) to hide and the Prologue banner to hide
-  await expect(prologueBanner).toBeHidden({ timeout: 15_000 });
+  await settled(prologueBanner).toBeHidden();
 
   // Verify place header transitioned into Outpost-04 / Projection Sanctuary
   const placeName = page.locator('.place-name');
-  await expect(placeName).toBeVisible({ timeout: 15_000 });
-  await expect(placeName).toContainText(/OUTPOST-04|PROJECTION SANCTUARY/i);
+  await settled(placeName).toBeVisible();
+  // The banner hides at once, but the old name stays until the hub is built, which takes a while.
+  await settled(placeName).toContainText(/OUTPOST-04|PROJECTION SANCTUARY/i);
   // The HUD can publish the new hub while the loading card is still compiling its materials.
-  await expect(page.getByTestId('zone-preload-overlay')).toBeHidden({ timeout: 60_000 });
-  await expect(effect).not.toHaveAttribute('data-glitch-variant', opening ?? '', { timeout: 15000 });
-  await expect(effect).toBeHidden({ timeout: 5000 });
-  await expect(page.locator('.hub-nameplate[data-guided]')).toContainText('Vesper Kroll');
-  await expect(page.locator('.contact-beam')).toBeVisible();
+  await settled(page.getByTestId('zone-preload-overlay')).toBeHidden();
+  await settled(effect).not.toHaveAttribute('data-glitch-variant', opening ?? '');
+  await settled(effect).toBeHidden();
+  await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Vesper Kroll');
+  await settled(page.locator('.contact-beam')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('guide.png') });
   await page.keyboard.press('KeyB');
-  await expect(page.locator('.hub-nameplate[data-guided]')).toContainText('Pell Hargreave');
-  await expect(page.locator('.contact-beam')).toBeVisible();
+  await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Pell Hargreave');
+  await settled(page.locator('.contact-beam')).toBeVisible();
+  const talk = page.getByTestId('story-dialog');
+  await settled(talk).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.bark:visible').first()).toBeHidden({ timeout: 20000 });
+  await settled(talk).toBeHidden();
+  // Closing Kroll's talk opens the bounty board on a later frame, so wait for it instead of looking once.
   const closeBoard = page.getByTestId('hub-bounty-close');
-  if (await closeBoard.isVisible()) await closeBoard.click();
-  await expect(closeBoard).toBeHidden();
-  await expect(page.locator('.contact-beam')).toBeVisible();
+  await settled(closeBoard).toBeVisible();
+  await closeBoard.click();
+  await settled(closeBoard).toBeHidden();
+  await settled(page.locator('.bark:visible').first()).toBeHidden();
+  await settled(page.locator('.contact-beam')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('pell.png') });
   await page.keyboard.press('KeyV');
-  await expect(page.locator('.hub-nameplate[data-guided]')).toContainText('Start Sector I');
-  await expect(page.locator('.contact-beam')).toBeVisible();
+  await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Start Sector I');
+  await settled(page.locator('.contact-beam')).toBeVisible();
 
   expect(errors).toEqual([]);
 });
