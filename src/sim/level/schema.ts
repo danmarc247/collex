@@ -71,17 +71,37 @@ export const PROP_KINDS = [
   'cart',
   'booth',
 ] as const;
-export const PropSchema = z.object({
-  kind: z.enum(PROP_KINDS),
-  x: z.number(),
-  z: z.number(),
-  /** Rotation about y in quarter turns (0..3). */
-  rot: z.number().int().min(0).max(3),
-  /** Solid props block movement and navigation for their cell. */
-  solid: z.boolean(),
-  /** Breakable props can be destroyed by attacks (drops scrip; camera posts raise Friction). */
-  breakable: z.boolean(),
-});
+export const PropSchema = z
+  .object({
+    kind: z.enum(PROP_KINDS),
+    x: z.number(),
+    z: z.number(),
+    /** Rotation about y in quarter turns (0..3). */
+    rot: z.number().int().min(0).max(3),
+    /** Optional sixteenth turns in radians for loose litter. */
+    yaw: z
+      .number()
+      .min(0)
+      .lt(2 * Math.PI)
+      .optional(),
+    /** Solid props block movement and navigation for their cell. */
+    solid: z.boolean(),
+    /** Breakable props can be destroyed by attacks (drops scrip; camera posts raise Friction). */
+    breakable: z.boolean(),
+  })
+  .refine(
+    ({ kind, solid, yaw }) => {
+      if (yaw === undefined) return true;
+      const steps = (yaw * 8) / Math.PI;
+      return (
+        !solid &&
+        ['rubble', 'cable_spool', 'chair', 'office_chair'].includes(kind) &&
+        Math.round(steps) < 16 &&
+        Math.abs(steps - Math.round(steps)) < 1e-10
+      );
+    },
+    { path: ['yaw'], message: 'Only non-solid litter may rotate in sixteenth turns' },
+  );
 export type Prop = z.infer<typeof PropSchema>;
 export type PropKind = Prop['kind'];
 

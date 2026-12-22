@@ -117,7 +117,7 @@ export function createProps(
     list.forEach((propIndex, slot) => {
       const p = level.props[propIndex];
       if (!p) return;
-      q.setFromAxisAngle(up, (p.rot * Math.PI) / 2);
+      q.setFromAxisAngle(up, p.yaw ?? (p.rot * Math.PI) / 2);
       pos.set(p.x, 0, p.z);
       m.compose(pos, q, one);
       m.toArray(home, slot * 16);
