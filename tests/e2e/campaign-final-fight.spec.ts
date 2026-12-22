@@ -7,6 +7,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { ROUTE, type RouteStop } from '../unit/fixtures/campaignRoute';
 import { storyBeforeLastGate } from '../unit/fixtures/storyBeforeLastGate';
 import { arrive, closePanel, frame, ready, use, where } from './campaign';
+import { idb } from './savedCharacter';
 
 const V = ROUTE[4] as RouteStop;
 
@@ -32,10 +33,14 @@ const strike = (page: Page, steps: number) =>
         moveTo: foe && foe.dist > 1.5 ? { x: foe.x, z: foe.z } : null,
         ...(foe ? { aimX: foe.x, aimZ: foe.z } : {}),
         attack: true,
+        skill1: i % 20 === 0,
+        skill2: i % 20 === 5,
+        skill3: i % 20 === 10,
+        skill4: i % 20 === 15,
       });
       g.step(5);
     }
-    g.setActions({ moveTo: null, attack: false });
+    g.setActions({ moveTo: null, attack: false, skill1: false, skill2: false, skill3: false, skill4: false });
     await g.frame();
     return { kills: g.snapshot().kills, open: g.probe().exitOpen };
   }, steps);
@@ -46,7 +51,12 @@ test('the whole last fight with the real health of the Pale Sovereign, player in
   test.setTimeout(330_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await arrive(page, V, { cleared: 3, level: 30 }, storyBeforeLastGate());
+  await arrive(
+    page,
+    V,
+    { cleared: 3, level: 30, loadout: { weapon: 'shotgun', tier: 3 } },
+    storyBeforeLastGate(),
+  );
   await use(page, 'gate');
   await closePanel(page);
   await use(page, 'gate');
@@ -90,7 +100,7 @@ test('the whole last fight with the real health of the Pale Sovereign, player in
   let boxes = 0;
   let last = full;
   for (let i = 0; i < 400; i++) {
-    const { open } = await strike(page, 30);
+    const { open } = await strike(page, 60);
     if (open) break;
     if (await pip.first().isVisible()) {
       const now = (await pip.last().textContent()) ?? '';
@@ -114,6 +124,12 @@ test('the whole last fight with the real health of the Pale Sovereign, player in
   expect(await page.locator('.loot-labels > *').count()).toBeGreaterThan(0);
 
   // Nothing saved by hand: the ending itself is saved, and resuming stands in Outpost V.
+  await expect
+    .poll(
+      async () =>
+        ((await idb(page, 'collex.save.v1')) as { finaleBossDefeated?: boolean }).finaleBossDefeated,
+    )
+    .toBe(true);
   await page.reload();
   await ready(page);
   expect(await where(page)).toEqual(['hub', V.depth]);

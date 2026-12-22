@@ -5,7 +5,7 @@
 import { ensureBuiltInSectorsRegistered } from '../../../src/sim/content';
 import type { Sector2ProgressionOps, Sector3ProgressionOps } from '../../../src/sim/content/contracts';
 import { getSectorOps } from '../../../src/sim/content/registry';
-import { createSim, destroySim } from '../../../src/sim/create';
+import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, sectorProgressToSave, toSave } from '../../../src/sim/save';
 import {
   authorizeOutpost2Exit,
@@ -13,6 +13,7 @@ import {
   markZoneCleared,
   type Sector1ZoneId,
 } from '../../../src/sim/systems/sectorProgress';
+import { equipFighter, type Fighter } from './fighter';
 
 export interface RouteZone {
   readonly id: string;
@@ -93,6 +94,7 @@ export interface SaveOptions {
   /** The operator has signed the way to the next outpost. */
   readonly signed?: boolean;
   readonly level?: number;
+  readonly loadout?: Pick<Fighter, 'weapon' | 'tier'>;
   readonly finaleBossDefeated?: boolean;
   /** The story lets a character refuse from 15 on. Default 0. */
   readonly friction?: number;
@@ -152,6 +154,8 @@ function writeSector(save: ExtendedSaveData, stop: RouteStop, cleared: number, s
 export function saveAt(depth: number, o: SaveOptions = {}): ExtendedSaveData {
   ensureBuiltInSectorsRegistered();
   const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true });
+  const level = o.level ?? ROUTE[depth]?.zones[0].level ?? 1;
+  if (o.loadout) equipFighter(sim as SimInternal, { ...o.loadout, level });
   const save: ExtendedSaveData = toSave(sim);
   destroySim(sim);
   for (const stop of ROUTE.slice(0, depth + 1)) {
@@ -160,7 +164,7 @@ export function saveAt(depth: number, o: SaveOptions = {}): ExtendedSaveData {
   }
   save.run.outpost = depth;
   save.run.sectorsCleared = depth * 3 + (o.cleared ?? 0);
-  save.run.level = o.level ?? ROUTE[depth]?.zones[0].level ?? 1;
+  save.run.level = level;
   // There is no XP past level 30.
   save.run.xp = save.run.level < 30 ? 5 : 0;
   save.inventory.currencies.scrip = 500;

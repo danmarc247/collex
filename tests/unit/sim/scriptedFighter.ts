@@ -1,33 +1,12 @@
 /** A scripted player with gear of its level: walks up to a target, attacks all the time and uses every skill. */
 import type { Entity } from 'koota';
 import type { SimInternal } from '../../../src/sim/create';
-import { generateItem } from '../../../src/sim/items';
-import type { Tier, WeaponClass } from '../../../src/sim/items/types';
 import { step } from '../../../src/sim/step';
-import { refreshStats } from '../../../src/sim/systems/flow';
-import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
-import { actions, inv, invulnerable, must, player, runState } from './helpers';
+import { Enemy, Health, Position } from '../../../src/sim/traits';
+import type { Fighter } from '../fixtures/fighter';
+import { actions, invulnerable, must, player } from './helpers';
 
-export interface Fighter {
-  readonly level: number;
-  readonly tier: Tier;
-  readonly weapon: WeaponClass;
-  readonly skills: boolean;
-}
-
-export function equipFighter(sim: SimInternal, f: Fighter): void {
-  sim.world.set(Run, { ...runState(sim), level: f.level });
-  const bag = inv(sim);
-  for (const kind of ['weapon', 'head', 'chest', 'gloves', 'boots', 'lanyard'] as const) {
-    bag.equipped[kind] = generateItem(sim.rng.loot, bag, {
-      tier: f.tier,
-      level: f.level,
-      kind,
-      ...(kind === 'weapon' ? { weaponClass: f.weapon } : {}),
-    });
-  }
-  refreshStats(sim);
-}
+export { equipFighter, type Fighter } from '../fixtures/fighter';
 
 const alive = (sim: SimInternal, e: Entity): boolean =>
   sim.world.has(e) && e.has(Enemy) && (e.get(Health)?.hp ?? 0) > 0;
