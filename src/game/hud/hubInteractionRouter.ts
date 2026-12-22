@@ -11,11 +11,7 @@ import type { Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorOps } from '../../sim/content/registry';
 import type { Currencies } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
-import {
-  ACT2_OPERATOR_IDS,
-  type HubOperatorId,
-  resolveOperatorInteraction,
-} from '../../sim/npc/hubInteractionRouter';
+import { ACT2_OPERATOR_IDS, resolveOperatorInteraction } from '../../sim/npc/hubInteractionRouter';
 import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import { shiftGreeting } from '../../sim/npc/shiftIntro';
