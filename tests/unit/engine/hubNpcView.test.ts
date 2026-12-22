@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
@@ -25,6 +23,7 @@ import {
   snapshotHubRoutines,
   stepHubRoutines,
 } from '../../../src/sim/npc/hubRoutines';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -33,8 +32,7 @@ afterEach(() => {
 
 describe('hubNpcView — three/webgpu-only import & architecture hygiene', () => {
   test('imports strictly from three/webgpu with zero bare three, WebGLRenderer, or Math.random references', () => {
-    const sourcePath = resolve(import.meta.dirname, '../../../src/game/view/actors/hubNpcView.ts');
-    const source = readFileSync(sourcePath, 'utf8');
+    const source = readModuleSource('src/game/view/actors/hubNpcView.ts');
 
     const codeWithoutComments = source
       .replace(/\/\*[\s\S]*?\*\//g, '')

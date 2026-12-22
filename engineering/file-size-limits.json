@@ -34,7 +34,6 @@
   "src/game/story/index.ts": 587,
   "src/game/view/actors/hero-rig.ts": 705,
   "src/game/view/actors/heroMesh.ts": 789,
-  "src/game/view/actors/hubNpcView.ts": 954,
   "src/game/view/actors/index.ts": 1505,
   "src/game/view/actors/provingDummies.ts": 552,
   "src/game/view/actors/weaponMounts.ts": 630,
