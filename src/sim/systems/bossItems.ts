@@ -1,8 +1,22 @@
-import { type DropContext, type DropRoll, generateItem, type InventoryState, rollTier } from '../items';
+import {
+  type DropContext,
+  type DropRoll,
+  generateItem,
+  type InventoryState,
+  rollDrops,
+  rollTier,
+} from '../items';
 import type { Rng } from '../rng';
 
+/** What one kill drops, outside the Foundry table. */
+export function rollKillDrops(rng: Rng, inv: InventoryState, ctx: DropContext, boss: boolean): DropRoll[] {
+  const rolls = rollDrops(rng, inv, ctx);
+  if (boss) rerollBossItems(rng, inv, rolls, ctx);
+  return rolls;
+}
+
 /** A boss always drops an item, and its items use the better boss shares. Changes `rolls`. */
-export function rerollBossItems(rng: Rng, inv: InventoryState, rolls: DropRoll[], ctx: DropContext): void {
+function rerollBossItems(rng: Rng, inv: InventoryState, rolls: DropRoll[], ctx: DropContext): void {
   const bossItem = () => {
     const tier = rollTier(rng, {
       level: ctx.characterLevel,

@@ -4,8 +4,8 @@
 
 - [x] 1.1 Make `maxEligibleTierForLevel()` the only ceiling: remove the campaign gates from `src/sim/items/rarityPacing.ts` and keep its pity, milestone and save parts; test the level table.
 - [x] 1.2 Pass the character level (not the enemy level) for the tier through `rollDrops()` and `combat.ts`; test Common-only levels 1 and 2, elites above the player, the 1.2 / 1.92 / 3.36 percent shares and that shares never fall with level. (depends: 1.1)
-- [ ] 1.3 Wire the saved pity counters and `bossMilestones` into the live simulation; ignore a stored `maxUnlockedTier`; emit `rarityUnlock` when a level-up raises the ceiling; add `snapshot()` fields; test save, reload and replay. (depends: 1.1)
-- [ ] 1.4 Wire boss first-kill rewards and pity into `src/sim/systems/{combat,loot}.ts`, never above the level ceiling; test first, repeat and under-levelled kills. (depends: 1.2, 1.3)
+- [x] 1.3 Wire the saved pity counters and `bossMilestones` into the live simulation; ignore a stored `maxUnlockedTier`; emit `rarityUnlock` when a level-up raises the ceiling; add `snapshot()` fields; test save, reload and replay. (depends: 1.1)
+- [x] 1.4 Wire boss first-kill rewards and pity into `src/sim/systems/{combat,loot}.ts`, never above the level ceiling; test first, repeat and under-levelled kills. (depends: 1.2, 1.3)
 
 ## 2. Vendor Gating & Escalating Drop Presentation (`src/sim/economy/`, `src/engine/`, `src/game/`)
 

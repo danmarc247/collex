@@ -578,12 +578,11 @@ export function deployPrologueZone0(sim: Sim, seed?: number): void {
   world.set(Run, r);
 
   internal.prologue = createPrologueState({ skipPrologue: false });
+  internal.rarityPacing = undefined;
   refreshStats(internal);
   const pe = internal.player;
-  if (pe) {
-    const h = pe.get(Health);
-    if (h) pe.set(Health, { hp: h.max, max: h.max });
-  }
+  const h = pe?.get(Health);
+  if (pe && h) pe.set(Health, { hp: h.max, max: h.max });
 
   enterPrologueCorridor(internal, seed);
 }
