@@ -2,8 +2,8 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Defaults | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
-| Pad table is data | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
+| Defaults | `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Vitest passed 2026-12-22 at 043b9174 — Defaults include both dodge keys and both dodge buttons |
+| Pad table is data | `tests/unit/engine/gamepadMapping.test.ts` | Collex-u1f | Vitest passed 2026-12-22 at 043b9174 — Reassigning button zero to interact stops attack and triggers only on the edge |
 | Live change | `tests/unit/rulebook/camera-controls.test.ts` | Collex-u1f | Vitest passed 2026-12-22 at ed87d726 — live remap moves attack from J to K without recreating input |
 | Bind a key | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
 | Cancel | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
@@ -20,9 +20,9 @@
 | Reset one | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
 | Reset all | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
 | Reset all can be cancelled | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
-| Round trip | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
-| Bad entry | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
-| Old settings | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
+| Round trip | `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Vitest passed 2026-12-22 at 043b9174 — Stim on V and a pad remap survive reload from local storage and IndexedDB |
+| Bad entry | `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Vitest passed 2026-12-22 at 043b9174 — Bad entries reset per action while valid keys, pad buttons and volume survive |
+| Old settings | `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Vitest passed 2026-12-22 at 043b9174 — Old settings keep all four volumes and supply keyboard and pad defaults |
 | Rows | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
 | Pad layout unknown | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
 | Accessible name | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
