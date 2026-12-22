@@ -28,6 +28,7 @@ import {
   positionGeometry,
   smoothstep,
   step,
+  uniform,
   vec2,
   vec3,
 } from 'three/tsl';
@@ -38,6 +39,9 @@ import { viewTime } from './shared';
 export const DECAL = { disk: 0, sector: 1, line: 2, ring: 3, polygon: 4, band: 5 } as const;
 
 type F = Node<'float'>;
+
+/** Attack markers on white floors: dark stripes and strike instead of amber and white, and more cover. */
+const LIGHT_FLOOR = { stripe: 0x3d0a06, strike: 0x4a0805, cover: 1.8 } as const;
 
 /** Reusable description of one decal instance (mutate and pass; nothing allocates). */
 export interface DecalSpec {
@@ -92,6 +96,11 @@ export class DecalBatch {
   readonly mesh: THREE.InstancedMesh;
   readonly capacity: number;
   private readonly cAttr: THREE.InstancedBufferAttribute;
+  /**
+   * 1 on the white floors of Sector IV: there the stripes of an attack are dark instead of amber, and
+   * the marker covers more of the floor. 0 everywhere else.
+   */
+  readonly lightFloor = uniform(0);
   private readonly aAttr: THREE.InstancedBufferAttribute;
   private readonly bAttr: THREE.InstancedBufferAttribute;
   private readonly m: Float32Array;
@@ -192,10 +201,14 @@ export class DecalBatch {
       .add(polygon.mul(pick(shape, DECAL.polygon)))
       .add(band.mul(pick(shape, DECAL.band))) as F;
 
-    const hazard = mix(color(stripeA), color(stripeB), stripe.mul(0.8)) as unknown as Node<'vec3'>;
+    const light = this.lightFloor as unknown as F;
+    const second = mix(color(stripeB), color(LIGHT_FLOOR.stripe), light) as unknown as Node<'vec3'>;
+    const hazard = mix(color(stripeA), second, stripe.mul(0.8)) as unknown as Node<'vec3'>;
     const base = mix(col.xyz, hazard, stripes) as unknown as Node<'vec3'>;
-    const rgb = mix(base, vec3(1, 0.96, 0.9), flash.mul(0.85)) as unknown as Node<'vec3'>;
-    const a = mask.mul(col.w).mul(flash.mul(0.5).add(1)).min(1) as F;
+    const struck = mix(vec3(1, 0.96, 0.9), color(LIGHT_FLOOR.strike), light) as unknown as Node<'vec3'>;
+    const rgb = mix(base, struck, flash.mul(0.85)) as unknown as Node<'vec3'>;
+    const cover = mix(float(1), float(LIGHT_FLOOR.cover), light.mul(stripes)) as F;
+    const a = mask.mul(cover).mul(col.w).mul(flash.mul(0.5).add(1)).min(1) as F;
 
     const mat = new THREE.MeshBasicNodeMaterial();
     mat.name = `fx_decals_${name}`;

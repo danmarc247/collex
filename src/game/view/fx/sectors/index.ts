@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import type { Sim } from '../../../../sim/sim';
+import { readSector4Behaviours } from '../../../../sim/systems/sector4Behaviours';
 import { Clock } from '../../../../sim/traits';
 import type { DecalBatch } from '../decals';
 import { playerPosition, type SectorFrame } from './frame';
@@ -25,7 +26,7 @@ export class SectorFx {
   private readonly glass = createEnergyMaterial();
   private readonly marks: Marks;
 
-  constructor(decals: DecalBatch) {
+  constructor(private readonly decals: DecalBatch) {
     this.group.name = 'sector_effects';
     this.marks = new Marks(decals);
     this.sector3 = new Sector3Effects(this.metal, this.glass);
@@ -46,6 +47,7 @@ export class SectorFx {
       marks: this.marks,
       player: playerPosition(sim, alpha),
     };
+    this.decals.lightFloor.value = readSector4Behaviours(sim) ? 1 : 0;
     this.hazards.update(frame);
     this.sector3.update(frame);
     this.sector4.update(frame);

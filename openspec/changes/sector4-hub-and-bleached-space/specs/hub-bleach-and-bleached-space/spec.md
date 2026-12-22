@@ -55,6 +55,6 @@ Every floor hazard of Sectors IV and V SHALL be drawn as hardware set into the f
 - **Then** the number of lit lamps never falls, and all lamps burn in the last step.
 
 #### Scenario: Cover is visible
-- **Given** a drafting grid in any phase
+- **Given** a drafting grid in any phase, at least 14 steps after its last strike
 - **When** the view draws it
-- **Then** open plates lie exactly on the squares that will hit next, and closed plates on all others.
+- **Then** plates lie exactly on the squares that will hit next, and all other squares are bare floor.

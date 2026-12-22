@@ -8,6 +8,7 @@ import { buildDevices } from './devices';
 import { AMBER, BLACK, bolt, brushed, COPPER, cast, copper, dark, GUNMETAL, lamp, STEEL } from './metal';
 
 const paint = { roughness: 0.7 };
+const PLATE = 0x2c3239;
 
 /** One of the housings on the edge of a circle, with the lamp that counts the warning. */
 function housing(): THREE.BufferGeometry {
@@ -39,7 +40,7 @@ function iris(): THREE.BufferGeometry {
   return k.build();
 }
 
-/** Floor plate of 1 m with an open, lit cross: it hits. */
+/** Floor plate of 1 m with a lit cross. It lies only where the grid will hit. */
 function grille(): THREE.BufferGeometry {
   const k = new PartKit();
   k.box(0.94, 0.03, 0.94, 0, 0, 0, BLACK, dark);
@@ -49,15 +50,6 @@ function grille(): THREE.BufferGeometry {
     k.box(1.02, 0.03, 0.1, 0, 0.03, 0, 0xffffff, { ...lamp, rot: [0, (side * Math.PI) / 4, 0] });
   }
   k.cyl(0.13, 0.15, 0.05, 0, 0.03, 0, STEEL, brushed, 8);
-  return k.build();
-}
-
-/** The same plate, closed: cover. */
-function cover(): THREE.BufferGeometry {
-  const k = new PartKit();
-  k.box(0.94, 0.03, 0.94, 0, 0, 0, STEEL, brushed);
-  k.box(0.7, 0.012, 0.7, 0, 0.03, 0, GUNMETAL, cast);
-  for (const x of [-0.41, 0.41]) for (const z of [-0.41, 0.41]) bolt(k, x, 0.03, z);
   return k.build();
 }
 
@@ -81,7 +73,7 @@ function vent(): THREE.BufferGeometry {
 function slab(): THREE.BufferGeometry {
   const k = new PartKit();
   k.cyl(1.04, 1.06, 0.045, 0, 0, 0, GUNMETAL, cast, 6);
-  k.cyl(0.8, 0.8, 0.012, 0, 0.045, 0, STEEL, brushed, 6);
+  k.cyl(0.86, 0.86, 0.012, 0, 0.045, 0, PLATE, cast, 6);
   k.box(0.09, 0.015, 1.3, 0, 0.055, 0, 0xffffff, lamp);
   for (const x of [-0.42, 0.42]) k.box(0.05, 0.03, 0.9, x, 0.05, 0, COPPER, copper);
   for (let i = 0; i < 6; i++) {
@@ -124,7 +116,7 @@ function node(): THREE.BufferGeometry {
   return k.build();
 }
 
-const OWN = { housing, iris, grille, cover, vent, slab, projector, node } as const;
+const OWN = { housing, iris, grille, vent, slab, projector, node } as const;
 
 export type HazardPart = keyof typeof OWN | 'ice' | 'chevron';
 
@@ -132,7 +124,6 @@ export const HAZARD_PARTS = [
   'housing',
   'iris',
   'grille',
-  'cover',
   'vent',
   'slab',
   'projector',

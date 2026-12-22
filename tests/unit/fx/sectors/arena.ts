@@ -107,10 +107,13 @@ export interface Mark {
   arc: number;
   /** Strength of the strike's flash, 0 to 1. */
   flash: number;
+  /** The striped marker of an attack. */
+  striped: boolean;
 }
 
 export interface DrawnFrame {
   readonly fx: SectorFx;
+  readonly decals: DecalBatch;
   /** Draws the simulation as it is now and returns the floor marks of this frame. */
   draw(sim: Sim): Mark[];
   dispose(): void;
@@ -122,13 +125,16 @@ export function drawer(): DrawnFrame {
   let time = 0;
   return {
     fx,
+    decals,
     draw(sim) {
       time += 1 / 60;
       decals.begin();
       fx.update(sim, 1, time);
       decals.end();
       const m = decals.mesh.instanceMatrix.array;
-      const a = (decals as unknown as { aAttr: { array: Float32Array } }).aAttr.array;
+      const raw = decals as unknown as Record<'aAttr' | 'bAttr', { array: Float32Array }>;
+      const a = raw.aAttr.array;
+      const b = raw.bAttr.array;
       return Array.from({ length: decals.count }, (_, i) => {
         const at = (k: number) => m[i * 16 + k] ?? 0;
         return {
@@ -136,6 +142,7 @@ export function drawer(): DrawnFrame {
           fill: a[i * 4 + 1] ?? 0,
           arc: a[i * 4 + 2] ?? 0,
           flash: a[i * 4 + 3] ?? 0,
+          striped: (b[i * 4 + 3] ?? 0) > 0,
           x: at(12),
           z: at(14),
           angle: Math.atan2(at(8), at(10)),

@@ -16,6 +16,7 @@ import {
 import { toWorld } from '../../../../sim/systems/sectorBehaviourKit';
 import { Afterglow } from './afterglow';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
+import { HardwareBatch } from './hardwareBatch';
 import { progressOf } from './marks';
 import { PartBatch } from './partBatch';
 import { buildDevices, EMITTER_HEIGHT } from './parts/devices';
@@ -66,20 +67,25 @@ export const SECTOR4_LOOK = {
 const INK = 0x18222e;
 const FROST = 0x2f6f9f;
 const LAMP = 0x2a8fe0;
+/** Lamps lying open on a white floor: dark enough not to wash out. */
+const DEEP = 0x0b4f96;
 const HOT = 0xe0401c;
 
 export class Sector4Effects implements SectorEffects {
   readonly group = new THREE.Group();
-  readonly hardware: PartBatch<Part>;
+  readonly hardware: HardwareBatch<Part>;
   readonly energy: PartBatch<EnergyPart>;
   private readonly pulses = new Afterglow<{ x: number; z: number }>(SECTOR4_LOOK.pulseSeconds);
   private readonly pulsing = new Set<Entity>();
 
   constructor(metal: THREE.Material, glass: THREE.Material) {
     this.group.name = 'sector4_effects';
-    this.hardware = new PartBatch('sector4_hardware', buildDevices(...PARTS), metal, 220);
+    this.hardware = new HardwareBatch('sector4_hardware', buildDevices(...PARTS), metal, {
+      small: 240,
+      large: 60,
+    });
     this.energy = new PartBatch('sector4_energy', buildEnergyParts(), glass, 48, 9);
-    this.group.add(this.hardware.mesh, this.energy.mesh);
+    this.group.add(this.hardware.group, this.energy.mesh);
   }
 
   update(f: SectorFrame): void {
@@ -175,9 +181,9 @@ export class Sector4Effects implements SectorEffects {
         y: 1 + (pose.middle - 1) * t,
         z: f.player.z + dz * t,
         yaw: Math.atan2(dx, dz),
-        scale: 1.3,
-        color: LAMP,
-        glow: 1.4,
+        scale: 1.5,
+        color: DEEP,
+        glow: 0.8,
       });
     }
   }
@@ -193,7 +199,7 @@ export class Sector4Effects implements SectorEffects {
     const a = st.affix;
     if (!a) return;
     if (a.ailment) f.marks.areaRim(pose.x, pose.z, a.ailment.proximityRange, f.player);
-    shieldPlates(this.hardware, pose, shieldQuarters(st.affixShield, st.affixShieldMax), 0.6, INK, 1);
+    shieldPlates(this.hardware, pose, shieldQuarters(st.affixShield, st.affixShieldMax), 0.45, DEEP, 0.9);
     switch (a.id) {
       case 'refracted':
         mirrorPlates(this.hardware, pose, 0.42, LAMP, 1.4);

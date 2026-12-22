@@ -2,11 +2,11 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { DECAL } from '../../../../src/game/view/fx/decals';
 import type { PartBatch } from '../../../../src/game/view/fx/sectors/partBatch';
-import { HAZARD_PARTS } from '../../../../src/game/view/fx/sectors/parts/hazardHardware';
+import type { HazardPart } from '../../../../src/game/view/fx/sectors/parts/hazardHardware';
 import { HAZARD_LOOK } from '../../../../src/game/view/fx/sectors/zoneHazards';
 import { noActions } from '../../../../src/sim/actions';
 import { createSim, destroySim } from '../../../../src/sim/create';
-import { lineOfSight } from '../../../../src/sim/nav';
+import { lineOfSight, walkable } from '../../../../src/sim/nav';
 import { step } from '../../../../src/sim/step';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import {
@@ -73,7 +73,8 @@ interface Shown {
   glow: number;
   alpha: number;
 }
-function shown<P extends string>(b: PartBatch<P>, names: readonly P[], only: P): Shown[] {
+function shown<P extends string>(b: PartBatch<P>, only: P): Shown[] {
+  const names = b.parts;
   const m = b.mesh.instanceMatrix.array;
   const part = b.mesh.geometry.getAttribute('iPart').array;
   const color = b.mesh.geometry.getAttribute('iColor').array;
@@ -89,11 +90,12 @@ function shown<P extends string>(b: PartBatch<P>, names: readonly P[], only: P):
     alpha: color[i * 4 + 3] ?? 0,
   })).filter((s) => s.part === only);
 }
-const hardware = (d: DrawnFrame, part: (typeof HAZARD_PARTS)[number]) =>
-  shown(d.fx.hazards.hardware, HAZARD_PARTS, part);
-const beams = (d: DrawnFrame) => shown(d.fx.hazards.energy, ['beam', 'shell'], 'beam');
+const hardware = (d: DrawnFrame, part: HazardPart) =>
+  d.fx.hazards.hardware.batches.flatMap((b) => shown(b, part));
+const beams = (d: DrawnFrame) => shown(d.fx.hazards.energy, 'beam');
 const lit = (d: DrawnFrame) => hardware(d, 'housing').filter((s) => s.glow > 1).length;
-const attackMarks = (marks: Mark[]) => marks.filter((m) => m.shape !== DECAL.ring);
+const attackMarks = (marks: Mark[]) => marks.filter((m) => m.striped);
+const edges = (marks: Mark[]) => marks.filter((m) => m.shape === DECAL.ring).map((m) => m.sx * 0.88);
 
 describe('zone hazards', () => {
   test('draw nothing while they are switched off', () => {
@@ -102,20 +104,21 @@ describe('zone hazards', () => {
       setLateZoneHazards(sim, false);
       go(sim);
       expect(d.draw(sim)).toHaveLength(0);
-      expect(d.fx.hazards.hardware.mesh.visible).toBe(false);
+      expect(d.fx.hazards.hardware.visible).toBe(false);
       expect(d.fx.hazards.energy.mesh.visible).toBe(false);
     }
   });
 
   test('hardware in the floor is flat enough to walk over', () => {
     const { d } = zone('white_void');
-    const geo = d.fx.hazards.hardware.mesh.geometry;
-    const pos = geo.getAttribute('position');
-    const part = geo.getAttribute('aPart');
-    for (let i = 0; i < pos.count; i++) {
-      const name = HAZARD_PARTS[part.getX(i)];
-      if (name === 'ice') continue;
-      expect(pos.getY(i), name).toBeLessThanOrEqual(0.13);
+    for (const b of d.fx.hazards.hardware.batches) {
+      const pos = b.mesh.geometry.getAttribute('position');
+      const part = b.mesh.geometry.getAttribute('aPart');
+      for (let i = 0; i < pos.count; i++) {
+        const name = b.parts[part.getX(i)];
+        if (name === 'ice') continue;
+        expect(pos.getY(i), name).toBeLessThanOrEqual(0.13);
+      }
     }
   });
 
@@ -128,7 +131,10 @@ describe('zone hazards', () => {
     for (const s of rim) expect(Math.hypot(s.x - h.x, s.z - h.z)).toBeCloseTo(radius, 1);
     // the edge itself is a plain line, never the striped marker of an attack
     expect(attackMarks(marks)).toHaveLength(0);
-    expect(marks.some((m) => Math.abs(m.sx * 0.88 - radius) < 0.01)).toBe(true);
+    // two lines, one on each side of the exact radius
+    const [outer = 0, inner = 0] = edges(marks);
+    expect((outer + inner) / 2).toBeCloseTo(radius, 3);
+    expect(outer - inner).toBeLessThan(0.5);
     expect(lit(d)).toBe(0);
   });
 
@@ -154,7 +160,7 @@ describe('zone hazards', () => {
     const { sim, h, d } = zone('white_void');
     stand(sim, h.x + HAZARD_LOOK.seenWithin + 6, h.z);
     expect(d.draw(sim)).toHaveLength(0);
-    expect(d.fx.hazards.hardware.mesh.visible).toBe(false);
+    expect(d.fx.hazards.hardware.visible).toBe(false);
   });
 
   test('glare: rays show the floor in sight of the lamp, and end shortly after the flash', () => {
@@ -180,17 +186,21 @@ describe('zone hazards', () => {
     expect(beams(d)).toHaveLength(0);
   });
 
-  test('drafting grid: open plates are exactly the squares that hit, and they swap', () => {
+  test('drafting grid: plates lie exactly on the squares that hit, and they swap', () => {
     const { sim, h, d } = zone('schematic_vellum');
     const check = () => {
       d.draw(sim);
-      const open = hardware(d, 'grille');
-      const shut = hardware(d, 'cover');
-      expect(open.length).toBeGreaterThan(12);
-      expect(shut.length).toBeGreaterThan(12);
-      for (const s of open) expect(isMarkedSquare(h, s.x, s.z)).toBe(true);
-      for (const s of shut) expect(isMarkedSquare(h, s.x, s.z)).toBe(false);
-      return open.map((s) => `${s.x.toFixed(1)} ${s.z.toFixed(1)}`);
+      const open = hardware(d, 'grille').map((s) => `${s.x.toFixed(1)} ${s.z.toFixed(1)}`);
+      const want: string[] = [];
+      for (let i = -5; i < 5; i++)
+        for (let j = -5; j < 5; j++) {
+          const [x, z] = [h.x + i + 0.5, h.z + j + 0.5];
+          if (Math.hypot(x - h.x, z - h.z) > 5 || !walkable(sim.nav, x, z)) continue;
+          if (isMarkedSquare(h, x, z)) want.push(`${x.toFixed(1)} ${z.toFixed(1)}`);
+        }
+      expect(want.length).toBeGreaterThan(12);
+      expect(open.sort()).toEqual(want.sort());
+      return open;
     };
     const first = check();
     go(sim, warn(sim, h));
@@ -217,14 +227,14 @@ describe('zone hazards', () => {
     while (h.phase === 'active') {
       d.draw(sim);
       expect(hardware(d, 'ice').length).toBeGreaterThan(8);
-      expect(d.fx.hazards.energy.countOf('shell')).toBe(1);
+      expect(d.draw(sim).filter((m) => m.shape === DECAL.disk && m.sx === 4.5)).toHaveLength(1);
       go(sim);
       steps++;
     }
     expect(steps).toBeGreaterThan(100);
-    d.draw(sim);
+    const after = d.draw(sim);
     expect(hardware(d, 'ice')).toHaveLength(0);
-    expect(d.fx.hazards.energy.countOf('shell')).toBe(0);
+    expect(after.filter((m) => m.shape === DECAL.disk)).toHaveLength(0);
   });
 
   test('overloaded floor: four lamps say that it waits; broken plates tilt while it slows', () => {
@@ -315,7 +325,7 @@ describe('zone hazards', () => {
       for (const n of [0, 1, Math.floor(activeSteps / 2)]) {
         go(sim, n);
         d.draw(sim);
-        for (const b of [d.fx.hazards.hardware, d.fx.hazards.energy])
+        for (const b of [...d.fx.hazards.hardware.batches, d.fx.hazards.energy])
           expect(b.mesh.count, `${id} ${b.mesh.name}`).toBeLessThan(b.capacity);
       }
     }

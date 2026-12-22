@@ -186,10 +186,10 @@ test('nothing of Sector V is drawn elsewhere', () => {
   foe(sim, 'heretic', 5);
   run(sim, 1);
   view.draw(sim);
-  expect(view.fx.sector5.hardware.mesh.visible).toBe(true);
+  expect(view.fx.sector5.hardware.visible).toBe(true);
   sim.level.tilesetId = 'corroded_noir';
   run(sim, 1);
   view.draw(sim);
-  expect(view.fx.sector5.hardware.mesh.visible).toBe(false);
+  expect(view.fx.sector5.hardware.visible).toBe(false);
   expect(playerPos(sim)).toBeTruthy();
 });

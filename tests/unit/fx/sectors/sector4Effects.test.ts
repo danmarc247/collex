@@ -32,6 +32,9 @@ const must = <T>(v: T | null | undefined): T => {
 };
 const zoneOf = (sim: SimInternal) => must(readSector4Behaviours(sim));
 const stateOf = (sim: SimInternal, e: Entity) => must(zoneOf(sim).enemies.get(e));
+/** Edge lines without a tinted interior. */
+const rims = (marks: Mark[], radius: number) =>
+  marks.filter((m) => m.shape === DECAL.ring && Math.abs(m.sx * 0.88 - radius) < 0.01);
 const circles = (marks: Mark[], radius: number) =>
   marks.filter((m) => m.shape === DECAL.disk && Math.abs(m.sx - radius) < 0.01);
 /** Keeps an enemy at its distance. */
@@ -83,7 +86,7 @@ describe('Monochrome Auditor and Silencing elites', () => {
     expect(zoneOf(sim).draining).toBe(true);
     const marks = view.draw(sim);
     expect(view.fx.sector4.hardware.countOf('chevron')).toBeGreaterThan(2);
-    expect(circles(marks, 6)).toHaveLength(1);
+    expect(rims(marks, 6)).toHaveLength(1);
     pin(sim, e, 14);
     run(sim, 1);
     expect(zoneOf(sim).draining).toBe(false);
@@ -264,4 +267,18 @@ test('three muzzles light up before a drafting drone fires its volley', () => {
   }
   expect(seen).toBeGreaterThanOrEqual(20);
   expect(e.get(Body)).toBeTruthy();
+});
+
+describe('Attack markers', () => {
+  test('are dark on the white floors of this Sector and bright everywhere else', () => {
+    const { sim, view } = scene();
+    run(sim, 1);
+    view.draw(sim);
+    expect(view.decals.lightFloor.value).toBe(1);
+    const dark = lateArena('glitch_scar');
+    cleanup.push(() => dark.world.destroy());
+    run(dark, 1);
+    view.draw(dark);
+    expect(view.decals.lightFloor.value).toBe(0);
+  });
 });

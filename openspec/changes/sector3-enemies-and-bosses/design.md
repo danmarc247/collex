@@ -26,11 +26,27 @@ Problem: the abilities ran in the simulation, but nothing drew them. Part of the
 Chosen: **B**, for Sectors III, IV and V, in `src/game/view/fx/sectors/`.
 
 - One module per Sector (`sector3.ts`, `sector4.ts`, `sector5.ts`), one for the floor hazards (`zoneHazards.ts`), one for the shared signs (`status.ts`). The wiring is `SectorFx` in `index.ts`.
-- All metal parts of a Sector are one instanced mesh, all energy another: at most two draw calls per Sector, two materials for all. They exist from the start, so the loading warm-up compiles them.
+- All metal parts of a Sector are two instanced meshes, all energy a third: at most three draw calls per Sector, two materials for all. They exist from the start, so the loading warm-up compiles them.
 - Attack marks use the marker every attack in the game has. A lasting area shows only its rim, and only within 2 m of the player.
 - Energy lies below the floor marks (render order 9 and 10), so an attack marker is never covered.
 
 Signs, the same in all three Sectors; the shape says it, the colour only supports it:
+
+Why two metal meshes: in a mesh that holds several parts, every instance runs through the vertices of all of them. With one mesh, 50 small plates cost as much as 50 coils, and the drafting grid alone drew about 600,000 triangles, more than the budget of a whole scene.
+
+| Option | For | Against |
+|---|---|---|
+| A. One mesh for all parts | one draw call | the triangle cost above |
+| B. One mesh per part | no wasted triangles | up to 9 draw calls per Sector |
+| **C. Small parts (below 160 triangles) in one, large ones in another (chosen)** | two draw calls; the many parts are the small ones | the few large parts still carry each other |
+
+Orange markers on the white floors of Sector IV were pale: they lost their stripes and arrow heads.
+
+| Option | For | Against |
+|---|---|---|
+| **A. Dark stripes and a stronger cover on white floors (chosen)** | the same marker, no extra draw; one value set per zone | the stripes are dark in Sector IV and bright elsewhere |
+| B. A dark area below each marker | the marker itself stays the same | twice as many floor marks |
+| C. Darker floors | helps everything | changes the look of the zones, which is not part of this work |
 
 | Sign | Meaning |
 |---|---|

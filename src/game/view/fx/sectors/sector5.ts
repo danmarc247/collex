@@ -17,6 +17,7 @@ import {
 } from '../../../../sim/systems/sector5Behaviours';
 import { Afterglow } from './afterglow';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
+import { HardwareBatch } from './hardwareBatch';
 import { progressOf } from './marks';
 import { PartBatch } from './partBatch';
 import { buildDevices } from './parts/devices';
@@ -58,7 +59,7 @@ const HOT = 0xff6a2a;
 
 export class Sector5Effects implements SectorEffects {
   readonly group = new THREE.Group();
-  readonly hardware: PartBatch<Part>;
+  readonly hardware: HardwareBatch<Part>;
   readonly energy: PartBatch<EnergyPart>;
   private readonly aims = new Map<Entity, { x: number; z: number }>();
   private readonly tethers = new Afterglow<{ x: number; z: number; y: number; yaw: number }>(
@@ -67,9 +68,12 @@ export class Sector5Effects implements SectorEffects {
 
   constructor(metal: THREE.Material, glass: THREE.Material) {
     this.group.name = 'sector5_effects';
-    this.hardware = new PartBatch('sector5_hardware', buildDevices(...PARTS), metal, 220);
+    this.hardware = new HardwareBatch('sector5_hardware', buildDevices(...PARTS), metal, {
+      small: 240,
+      large: 60,
+    });
     this.energy = new PartBatch('sector5_energy', buildEnergyParts(), glass, 48, 9);
-    this.group.add(this.hardware.mesh, this.energy.mesh);
+    this.group.add(this.hardware.group, this.energy.mesh);
   }
 
   update(f: SectorFrame): void {

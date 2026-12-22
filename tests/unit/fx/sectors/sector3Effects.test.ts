@@ -52,7 +52,7 @@ describe('Wall of the Monolith Warden', () => {
     const wall = must(readSector3Behaviours(sim)?.barriers[0]);
     view.draw(sim);
     expect(hw.countOf('column')).toBe(wall.cells.length);
-    const drawn = positions(hw.mesh);
+    const drawn = positions(hw.large.mesh);
     for (const c of wall.cells) {
       const p = hexToWorld(c % sim.nav.w, Math.floor(c / sim.nav.w));
       expect(drawn.some((d) => Math.hypot(d.x - p.x, d.z - p.z) < 0.01)).toBe(true);
@@ -231,13 +231,13 @@ test('outside Sector III nothing of it is drawn, and everything is freed', () =>
   foe(sim, 'heretic', 5);
   run(sim, 1);
   view.draw(sim);
-  expect(view.fx.sector3.hardware.mesh.visible).toBe(true);
+  expect(view.fx.sector3.hardware.visible).toBe(true);
   (sim.level as { tilesetId?: string }).tilesetId = 'corroded_noir';
   run(sim, 1);
   view.draw(sim);
-  expect(view.fx.sector3.hardware.mesh.visible).toBe(false);
+  expect(view.fx.sector3.hardware.visible).toBe(false);
   let freed = 0;
-  view.fx.sector3.hardware.mesh.geometry.addEventListener('dispose', () => freed++);
+  view.fx.sector3.hardware.small.mesh.geometry.addEventListener('dispose', () => freed++);
   view.fx.sector3.energy.mesh.geometry.addEventListener('dispose', () => freed++);
   view.fx.dispose();
   expect(freed).toBe(2);
