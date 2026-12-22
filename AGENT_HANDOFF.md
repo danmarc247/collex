@@ -82,11 +82,15 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (22 Dec 2026, 00:28 CET)
+### In flight: sessions and file areas (22 Dec 2026, 07:25 CET)
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
-**No e2e before 02:15 on 22 Dec 2026 (owner: "pause e2e tests", told to four sessions with different times):** sector-assets 02:15, arpg-gaps 03:15, world-ui 04:15, implement-all 05:15; everyone else not before 02:15, and only `takeover-lead` runs it, once, on the newest `main`. This covers Playwright e2e and long browser play-throughs. Run the parts of `npm run verify` one by one without `e2e`, and write "e2e not run" in reports. CI on GitHub is unchanged.
+**The e2e pause is over (22 Dec, 05:15).** Playwright e2e runs under the lock, only the affected files; the full e2e suite only `takeover-lead`, on the newest `main`.
+
+**Usage limit:** at 00:28 all sessions stopped at the 5-hour limit, because about 13 ran at once. So: commit after every finished step, start no subagents, and at most 6 to 7 sessions work at the same time. Group 1 (since 07:25): `modularize`, `transitions`, `skill-input`, `tutorial-spec`, `implement-all`, `arpg-gaps`. Group 2 starts one by one when one of them is done: `world-ui` (needs `combat.ts`, `save.ts` and `create.ts` free; its open work is saved in `refs/backup/world-ui-save`), `sector-effects`, `ui-polish`, verification.
+
+**GitHub runs:** a waiting run is replaced by the next push, so pushes that change only documents carry `[skip ci]` in the commit message.
 
 **Load:** outside the lock run only affected test files; full suites, build, browser and e2e only through `flock .git/collex-verify.lock`. Start everything outside the lock with `nice -n 15` and at most 4 workers, single browser probes too: at 00:14 the load was 106 on 32 threads, and then tests in the lock run into their time limits.
 
@@ -100,7 +104,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 takeover-lead merges the branches, runs the full verify on the newest `main` and tells the author of a failure, who fixes it first. Other sessions run no full suites.
 
-**State of `main` (00:28):** batch-crowd (5b14cd3) and batch-2 (d378ce2) are in. e2e has not run on batch-2; `takeover-lead` runs it from 02:15 on the newest `main`. New work goes on a new branch from `origin/main`.
+**State of `main` (07:25):** `6f122bf`. Full e2e on e28f682 (both batches in): 51 of 52 passed, the one failure (supervisor in Outpost-04 not reachable by click) is fixed in 6f122bf; three of the 51 are expected failures (`9wpb`, `2thy`, `dfz0`). GitHub is red in e2e because loading takes over 30 s there: `skill-input` owns both zone0 tests and `crowd-performance`, `tutorial-spec` owns `new-game.spec.ts:53` and the loader. New work goes on a new branch from `origin/main`.
 
 **Waits for the owner, not on `main`:** traps (`takeover/floor-hazards`), low health warning (`impl/low-health`), settings pages (`impl/settings-atlas`), auto-pickup (`impl/auto-pickup`), enemy kits in play (`impl/enemy-kits`, also needs e2e), attack lock (`impl/attack-lock`), calmer flicker (`v3ni/calmer-flicker`), abilities and hazards of Sectors III to V (`impl/sector45-behaviours`, drawn on `impl/sector-effects`).
 
