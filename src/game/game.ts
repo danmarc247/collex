@@ -804,6 +804,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     step(sim, a);
     for (const e of sim.events) {
       frameEvents.push(e);
+      if (e.type === 'playerDeath') persist(); // closing the game now must not undo the death
       if (e.type === 'level') {
         persist(); // the save names the floor to go on from
         shortcutOpenedStation = null;

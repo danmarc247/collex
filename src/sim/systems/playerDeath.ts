@@ -2,6 +2,13 @@
 import { Player, Position, Run, Velocity } from '../traits';
 import { emit, must, run, type SimInternal } from './internal';
 
+let book: ((sim: SimInternal) => void) | null = null;
+
+/** `deathPenalty.ts` needs the Sector states, which import the combat code that kills the player. */
+export function registerDeathBooking(fn: (sim: SimInternal) => void): void {
+  book = fn;
+}
+
 export function playerDies(sim: SimInternal): void {
   const pe = sim.player;
   if (!pe) return;
@@ -17,6 +24,7 @@ export function playerDies(sim: SimInternal): void {
   r.streak = 0;
   r.streakSteps = 0;
   sim.world.set(Run, r);
+  book?.(sim);
   const pos = must(pe.get(Position));
   emit(sim, { type: 'playerDeath', x: pos.x, z: pos.z });
 }
