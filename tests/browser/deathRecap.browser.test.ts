@@ -29,7 +29,10 @@ const shots: string | undefined = import.meta.env.VITE_SHOTS;
 let host: HTMLElement;
 let hud: ReturnType<typeof createHud>;
 let store: ReturnType<typeof createHudStore>;
+const address = window.location.href;
 beforeEach(() => {
+  // As in the published game: without the debug view, which takes the Tab key.
+  history.replaceState(null, '', '?test=1');
   host = document.createElement('div');
   document.body.append(host);
   store = createHudStore();
@@ -38,6 +41,7 @@ beforeEach(() => {
 afterEach(async () => {
   hud.dispose();
   host.remove();
+  history.replaceState(null, '', address);
   await page.viewport(1280, 720);
 });
 const one = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
