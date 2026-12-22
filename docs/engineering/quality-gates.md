@@ -46,6 +46,19 @@ the manual Scrip prompt and the final selectable drop at 640 × 360, 1100 × 620
 
 ![Tenement Row after the HUD adjustment, with the player and both status badges visible](media/tenement-crowd-lirm.png)
 
+### Sector I draw budget
+
+Run `VITE_GRADE_WEBGPU=1 npm run test:browser -- tests/browser/fightDraws.browser.test.ts`
+to check both renderers. Chromium uses software Vulkan for this run. The ordinary suite
+keeps WebGL 2 alone. These counts measure rendering work, not hardware frame rate.
+
+With seed 7, Tenement Row, `corroded_noir` and 50 extra enemies, WebGL 2 and WebGPU
+both peaked at 113 calls and 287,354 triangles on mid quality across ticks 65–220.
+The low samples at ticks 65, 161 and 216 reached 109 calls and 180,242 triangles.
+The limits are 135 calls and 500,000 triangles on mid and 150 calls and 200,000
+triangles on low. The test observes the batched wall outline and the live boss mesh
+during rendering, rejects backend fallback and waits for submitted WebGPU work.
+
 ### Combat label uploads
 
 In the same seed 7 fight, Chromium with SwiftShader rendered all 150 attack frames

@@ -30,12 +30,17 @@ export default defineConfig({
               ? 'chrome'
               : undefined),
           args: [
-            '--use-angle=swiftshader',
             '--enable-unsafe-swiftshader',
             '--ignore-gpu-blocklist',
             ...(process.env.VITE_GRADE_WEBGPU === '1'
-              ? ['--enable-unsafe-webgpu', '--use-vulkan=swiftshader']
-              : []),
+              ? [
+                  '--enable-unsafe-webgpu',
+                  '--use-vulkan=swiftshader',
+                  '--use-angle=vulkan',
+                  '--enable-features=Vulkan',
+                  '--disable-vulkan-surface',
+                ]
+              : ['--use-angle=swiftshader']),
           ],
         },
       }),

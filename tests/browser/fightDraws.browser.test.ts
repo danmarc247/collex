@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { applyLook, createPipeline } from '../../src/engine/look';
 import { QUALITY } from '../../src/engine/quality';
 import { createCameraRig } from '../../src/game/camera';
@@ -11,10 +11,16 @@ import { createSim, destroySim } from '../../src/sim/create';
 import { step } from '../../src/sim/step';
 import { Enemy, Player, Position } from '../../src/sim/traits';
 
-test.each(['low', 'mid'] as const)(
-  'Sector I %s crowd, combat labels and boss fit the render budget',
-  async (tier) => {
-    const renderer = new THREE.WebGPURenderer({ forceWebGL: true });
+const backends = import.meta.env.VITE_GRADE_WEBGPU === '1' ? ['WebGL 2', 'WebGPU'] : ['WebGL 2'];
+const cases = backends.flatMap((backend) => (['low', 'mid'] as const).map((tier) => ({ backend, tier })));
+
+test.each(cases)(
+  'Sector I $tier crowd, combat labels and boss fit the $backend render budget',
+  async ({ backend, tier }) => {
+    const renderer = new THREE.WebGPURenderer({ forceWebGL: backend === 'WebGL 2' });
+    const faults: unknown[] = [];
+    renderer.onDeviceLost = (info) => faults.push(info);
+    renderer.onError = (info) => faults.push(info);
     await renderer.init();
     renderer.info.autoReset = false;
     renderer.setSize(160, 90);
@@ -28,13 +34,21 @@ test.each(['low', 'mid'] as const)(
     sim.level.tilesetId = 'corroded_noir';
     const level = createLevelView(ctx, sim);
     const actors = createActorsView(ctx, sim);
+    // Three reports failed pipeline creation via console.error even with onError set.
+    const errors = vi.spyOn(console, 'error');
     try {
+      expect(Boolean((renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend)).toBe(
+        backend === 'WebGPU',
+      );
       await Promise.all([level.ready, actors.ready, actors.prepareBoss(sim), actors.prepare(sim)]);
       const actions = noActions();
       const focus = sim.world.queryFirst(Player)?.get(Position);
       if (!focus) throw new Error('player not found');
       rig.snap(focus.x, focus.z);
       let peak = 0;
+      let bossPeak = 0;
+      let bossRendered = false;
+      let outlineRendered = false;
       let triangles = 0;
       const baseline = sim.world.query(Enemy).length;
       expect(resolveTileset(sim.level).id).toBe('corroded_noir');
@@ -61,18 +75,43 @@ test.each(['low', 'mid'] as const)(
         // Measure the full mid-tier fight, and the crowd, hit burst and boss on low.
         if (tick < 65 || (tier === 'low' && tick !== 65 && tick !== 161 && tick !== 216)) continue;
         await new Promise(requestAnimationFrame);
+        bossRendered = false;
+        scene.traverseVisible((object) => {
+          if (object.name === 'crown_horns')
+            object.onAfterRender = () => {
+              bossRendered = true;
+            };
+          if (object.name === 'enemies_behind_wall')
+            object.onAfterRender = () => {
+              outlineRendered = true;
+            };
+        });
         renderer.info.reset();
         pipeline.render();
         const calls = renderer.info.render.drawCalls;
         triangles = Math.max(triangles, renderer.info.render.triangles);
         peak = Math.max(peak, calls);
+        if (tick >= 216) {
+          expect(bossRendered).toBe(true);
+          bossPeak = Math.max(bossPeak, calls);
+        }
       }
-      expect(scene.getObjectByName('crown_horns')?.visible).toBe(true);
+      // Drain submitted passes before disposal drops their validation scopes.
+      if (backend === 'WebGPU') {
+        const { device } = renderer.backend as unknown as { device: GPUDevice };
+        await device.queue.onSubmittedWorkDone();
+      }
+      expect(faults).toEqual([]);
+      expect(errors).not.toHaveBeenCalled();
+      expect(outlineRendered).toBe(true);
+      console.info('Sector I render budget', { backend, tier, peak, bossPeak, triangles });
+      expect(bossPeak).toBeGreaterThan(0);
       expect(triangles).toBeGreaterThan(0);
       expect(triangles).toBeLessThanOrEqual(tier === 'low' ? 200000 : 500000);
       expect(peak).toBeGreaterThan(0);
       expect(peak).toBeLessThanOrEqual(tier === 'low' ? 150 : 135);
     } finally {
+      errors.mockRestore();
       actors.dispose();
       level.dispose();
       destroySim(sim);
