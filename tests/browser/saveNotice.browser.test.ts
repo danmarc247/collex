@@ -46,10 +46,12 @@ function title(extra: Partial<HudIntents> = {}) {
   return { host, get };
 }
 
-/** Pictures for a review: set VITE_SHOTS to a folder. */
+/** Pictures for a review: set VITE_SHOTS to a folder in the project, seen from this file. */
 const shots: string | undefined = import.meta.env.VITE_SHOTS;
 const shot = async (name: string) => {
-  if (shots) await page.screenshot({ path: `${shots}/${name}.png` });
+  if (!shots) return;
+  await new Promise((r) => setTimeout(r, 800));
+  await page.screenshot({ path: `${shots}/${name}.png` });
 };
 const shown = (el: HTMLElement | null) => el !== null && el.getClientRects().length > 0;
 
@@ -112,10 +114,15 @@ describe('Save messages on the title screen', () => {
     const box = get('save-notice')?.getBoundingClientRect();
     expect(box?.left).toBeGreaterThanOrEqual(0);
     expect(box?.right).toBeLessThanOrEqual(640);
-    get('save-start-over')?.scrollIntoView({ block: 'center' });
-    const b = get('save-start-over')?.getBoundingClientRect();
-    if (!b) throw new Error('no button');
-    expect(get('save-start-over')?.contains(document.elementFromPoint(b.x + 5, b.y + 5))).toBe(true);
+    // The screen appears with a short motion.
+    await new Promise((r) => setTimeout(r, 800));
+    const button = get('save-start-over');
+    button?.scrollIntoView({ block: 'center' });
+    const b = button?.getBoundingClientRect();
+    if (!button || !b) throw new Error('no button');
+    const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+    expect(button.contains(hit), `covered by ${hit?.className || hit?.tagName}`).toBe(true);
+    await shot('small-window');
   });
 });
 
