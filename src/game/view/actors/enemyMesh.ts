@@ -8,6 +8,7 @@ import { NEVER_DRAWN } from '../../../engine/warmup';
 import type { EnemyKind } from '../../../sim/level';
 import type { CharacterRig } from './character';
 import type { FigureBatches, FigurePart } from './figureBatches';
+import type { Finish } from './finish';
 
 export interface SciFiChassis {
   /** What to draw for this figure, see FigureBatches. */
@@ -40,8 +41,6 @@ const ARCHETYPE_PALETTE: Record<string, typeof DEFAULT_PALETTE> = {
   understudy: { body: 0x0b0d12, plate: 0xd0d4dc, optic: 0xff2442, bulk: 1.38 },
   cast: { body: 0x1c2028, plate: 0x454e5c, optic: 0x18e0d0, bulk: 1.02 },
 };
-
-export type Finish = 'dark' | 'plate' | 'optic';
 
 /** Three finishes for all archetypes: numbers for jointedBatch.ts, the archetype colour comes per part. */
 export function createFinishes(): Record<Finish, THREE.MeshStandardNodeMaterial> {

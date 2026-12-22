@@ -25,7 +25,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Finish } from './enemyMesh';
+import type { Finish } from './finish';
 
 export interface Joint {
   readonly key: string;

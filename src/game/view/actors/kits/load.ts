@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import { type EnemyAnimStyle, HOUND_STYLE } from '../anim-table';
-import type { Finish } from '../enemyMesh';
+import type { Finish } from '../finish';
 import type { KitPart, Motion } from './motion';
 
 export interface Kit {

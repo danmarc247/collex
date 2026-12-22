@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { plateShows } from './cloak';
-import type { Finish } from './enemyMesh';
+import type { Finish } from './finish';
 import { type Joint, JointedBatch } from './jointedBatch';
 
 /** One rigid part of a figure: follows `node`, offset by `local`. */

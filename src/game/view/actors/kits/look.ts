@@ -7,7 +7,7 @@
 
 import type * as THREE from 'three/webgpu';
 import type { TilesetId } from '../../level/tilesets';
-import type { Finish } from '../enemyMesh';
+import type { Finish } from '../finish';
 import type { KitPart } from './motion';
 
 export type KitLook = 'metal' | 'painted' | 'clear';
