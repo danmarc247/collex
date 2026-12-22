@@ -1,12 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { createAdaptiveResolution } from '../engine/adaptiveResolution';
 import type { ListenerState } from '../engine/audio/api';
-import {
-  createMusicHookController,
-  type MusicHookController,
-  type MusicState,
-  resolveMusicState,
-} from '../engine/audio/musicHook';
 import { gameBus } from '../engine/bus';
 import { createInput, mergeBindings } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
@@ -36,15 +30,6 @@ import {
 import { MANUAL_GEAR_PICKUP_RADIUS } from '../sim/systems/loot';
 import { createPrologueState } from '../sim/systems/prologueOnboarding';
 import { PROVING_MODES, type ProvingMode } from '../sim/systems/provingBay';
-import {
-  type BossPhase,
-  createZoneTensionInput,
-  createZoneTensionState,
-  type MutableZoneTensionInput,
-  type MutableZoneTensionState,
-  sampleLiveZoneTension,
-  type TensionBand,
-} from '../sim/systems/zoneTension';
 import { Drop, Enemy, Facing, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import {
@@ -65,6 +50,7 @@ import { createAutoplay } from './game/autoplay';
 import { attackRange, type DropTarget, enemyNear, gearNear, type Point, stationNear } from './game/targets';
 import { GAME } from './game/tuning.data';
 import type { Game, GameOptions } from './game/types';
+import { createZoneTension } from './game/zoneTension';
 import { type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
 import { createHubInteractionRouter } from './hud/hubInteractionRouter';
@@ -178,7 +164,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (detail?.category === 'orbital_glitch' && detail.id) {
       orbitalTransition?.play({ variantId: detail.id, label: `VFX // ${detail.id.toUpperCase()}` });
     } else if (detail?.id === 'zone_tension_climax') {
-      triggerZoneTensionClimaxVfx(focus.x, focus.z);
+      tension.triggerClimax(focus.x, focus.z);
     }
   };
   window.addEventListener('collex:vfx-preview', onVfxPreview);
@@ -209,11 +195,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const store = createHudStore();
   const pending: Command[] = [];
   const audio = modules.audio;
-  let musicHookRef: MusicHookController | null = null;
-  const setVolumes = () => applyVolumes(audio, () => musicHookRef?.getDriver(), settings);
   applyUiSkin(settings.uiSkin);
   applyReducedMotionAttr(settings.reducedMotion);
-  setVolumes();
+  applyVolumes(audio, () => undefined, settings);
 
   const intents: HudIntents = {
     command: (cmd) => pending.push(cmd),
@@ -480,48 +464,24 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       clearedZones.add(zId);
     }
   }
-  const tensionInput: MutableZoneTensionInput = createZoneTensionInput();
-  const tensionState: MutableZoneTensionState = createZoneTensionState();
-  const musicHook: MusicHookController = createMusicHookController(opts.musicDriver ?? null);
-  musicHookRef = musicHook;
+  const tension = createZoneTension({
+    sim,
+    scene,
+    controls: pipeline.controls,
+    rig,
+    screenFlash,
+    particles: quarksFx,
+    musicDriver: opts.musicDriver ?? null,
+    reducedMotion: () => settings.reducedMotion,
+    collapsing: () => collapse.phase !== 'idle',
+  });
+  const setVolumes = () => applyVolumes(audio, tension.musicDriver, settings);
   setVolumes();
   const mixFor = createAudioMix({
     sim,
-    rumble: () => tensionState.audioHints.subBassRumble,
+    rumble: () => tension.state.audioHints.subBassRumble,
     inMenu: () => hud.capturesInput() || flow.state !== 'playing',
   });
-  const musicIntensityBuf: {
-    band: TensionBand;
-    tension: number;
-    floorIndex: number;
-    totalFloors: number;
-    bossActive: boolean;
-    bossPhase: BossPhase;
-    musicState: MusicState;
-  } = {
-    band: 'recon',
-    tension: 0,
-    floorIndex: 1,
-    totalFloors: 1,
-    bossActive: false,
-    bossPhase: 1,
-    musicState: 'ambient',
-  };
-  let lastMusicBand: TensionBand | null = null;
-  let lastMusicTension = -1;
-  let lastMusicFloor = -1;
-  let lastMusicTotalFloors = -1;
-  let lastMusicBossActive = false;
-  let lastMusicBossPhase: BossPhase = 1;
-  let lastMusicState: MusicState | null = null;
-  const CLIMAX_VFX_DURATION = 1.35;
-  let climaxVfxTimer = 0;
-  let climaxVfxTriggerCount = 0;
-  let prevTensionBand: TensionBand = 'recon';
-  let prevTensionBossPhase: BossPhase = 1;
-  let lastFogRef: THREE.FogExp2 | null = null;
-  let baseFogDensity = 0;
-  const bossBurstPos = { x: focus.x, z: focus.z };
   rig.snap(focus.x, focus.z);
 
   const run = () => sim.world.get(Run);
@@ -533,8 +493,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     levelBuilt = true;
     placeDownloads?.pause();
     cachedLevelGroup = null;
-    lastFogRef = null;
-    climaxVfxTimer = 0;
+    tension.levelChanged();
     for (const v of views) v.dispose();
     views = [];
     if (worldTerminal) {
@@ -944,108 +903,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
   }
 
-  function triggerZoneTensionClimaxVfx(burstX: number, burstZ: number): void {
-    climaxVfxTimer = CLIMAX_VFX_DURATION;
-    climaxVfxTriggerCount++;
-    const calm = settings.reducedMotion;
-    screenFlash.flash(calm ? 0.14 : 0.24, 0x9e112b);
-    screenFlash.addPulse(calm ? 0.15 : 0.45);
-    if (!calm) rig.addShake(0.16);
-    quarksFx.burst(burstX, 1.25, burstZ, 0xff2442, calm ? 10 : 18);
-  }
-
-  function updateBossBurstPos(fallbackX: number, fallbackZ: number): void {
-    bossBurstPos.x = fallbackX;
-    bossBurstPos.z = fallbackZ;
-    const enemies = sim.world.query(Enemy, Position);
-    for (let i = 0; i < enemies.length; i++) {
-      const e = enemies[i];
-      if (!e) continue;
-      const E = e.get(Enemy);
-      const pos = e.get(Position);
-      if (!E || !pos) continue;
-      if (E.kind === 'understudy' || E.pack === 9999 || (E as { boss?: boolean }).boss) {
-        bossBurstPos.x = pos.x;
-        bossBurstPos.z = pos.z;
-        return;
-      }
-    }
-  }
-
-  function updateLiveZoneTension(focusX: number, focusZ: number, dt: number): void {
-    const inCombatZone = sampleLiveZoneTension(sim, tensionInput, tensionState);
-    const nextMusicState = resolveMusicState(tensionState.band, inCombatZone);
-    const bossActive = tensionState.band === 'boss_climax';
-
-    if (
-      lastMusicBand !== tensionState.band ||
-      lastMusicTension !== tensionState.tension ||
-      lastMusicFloor !== tensionInput.floorIndex ||
-      lastMusicTotalFloors !== tensionInput.totalFloors ||
-      lastMusicBossActive !== bossActive ||
-      lastMusicBossPhase !== tensionInput.bossPhase ||
-      lastMusicState !== nextMusicState
-    ) {
-      lastMusicBand = tensionState.band;
-      lastMusicTension = tensionState.tension;
-      lastMusicFloor = tensionInput.floorIndex;
-      lastMusicTotalFloors = tensionInput.totalFloors;
-      lastMusicBossActive = bossActive;
-      lastMusicBossPhase = tensionInput.bossPhase;
-      lastMusicState = nextMusicState;
-
-      musicIntensityBuf.band = tensionState.band;
-      musicIntensityBuf.tension = tensionState.tension;
-      musicIntensityBuf.floorIndex = tensionInput.floorIndex;
-      musicIntensityBuf.totalFloors = tensionInput.totalFloors;
-      musicIntensityBuf.bossActive = bossActive;
-      musicIntensityBuf.bossPhase = tensionInput.bossPhase;
-      musicIntensityBuf.musicState = nextMusicState;
-      musicHook.update(musicIntensityBuf);
-    }
-
-    const enteredTelegraph = tensionState.band === 'boss_telegraph' && prevTensionBand !== 'boss_telegraph';
-    const enteredDirectClimax =
-      tensionState.band === 'boss_climax' &&
-      prevTensionBand !== 'boss_climax' &&
-      prevTensionBand !== 'boss_telegraph';
-    const escalatedBossPhase =
-      tensionState.band === 'boss_climax' &&
-      prevTensionBand === 'boss_climax' &&
-      tensionInput.bossPhase > prevTensionBossPhase;
-
-    if (enteredTelegraph || enteredDirectClimax || escalatedBossPhase) {
-      updateBossBurstPos(focusX, focusZ);
-      triggerZoneTensionClimaxVfx(bossBurstPos.x, bossBurstPos.z);
-    }
-    prevTensionBand = tensionState.band;
-    prevTensionBossPhase = tensionInput.bossPhase;
-
-    climaxVfxTimer = Math.max(0, climaxVfxTimer - dt);
-
-    if (scene.fog instanceof THREE.FogExp2) {
-      if (scene.fog !== lastFogRef) {
-        lastFogRef = scene.fog;
-        baseFogDensity = scene.fog.density;
-      }
-      scene.fog.density = baseFogDensity * tensionState.visualHints.fogDensityMult;
-    } else if (lastFogRef !== null) {
-      lastFogRef = null;
-    }
-
-    if (collapse.phase === 'idle') {
-      let exposureDip = 0;
-      if (climaxVfxTimer > 0) {
-        const u = 1 - climaxVfxTimer / CLIMAX_VFX_DURATION;
-        const dipAmp = settings.reducedMotion ? 0.2 : 0.36;
-        exposureDip = Math.sin(Math.min(1, u / 0.45) * Math.PI) * dipAmp;
-      } else if (tensionState.visualHints.climaxPowerDip) {
-        exposureDip = 0.14;
-      }
-      pipeline.controls.setClimaxExposureDip?.(exposureDip);
-    }
-  }
-
   /** Render sync, HUD copy and one draw. `dt` is seconds since the last rendered frame. */
   function present(alpha: number, dt: number): void {
     const t = tick();
@@ -1088,7 +945,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       });
     }
 
-    updateLiveZoneTension(p.x, p.z, dt);
+    tension.update(p, dt);
     const r = run();
     const friction = (r?.friction ?? 0) / 100;
     const decay =
@@ -1097,7 +954,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         : Math.min(1, friction * GAME.frictionDecay + (modules.narrator?.decay() ?? 0));
     screenFlash.update(dt, settings.reduceFlashing);
     const c = pipeline.controls;
-    const tensionShift = settings.reducedMotion ? 0 : tensionState.visualHints.vignetteIntensity * 0.4;
+    const tensionShift = settings.reducedMotion ? 0 : tension.state.visualHints.vignetteIntensity * 0.4;
     c.shift = Math.min(1, screenFlash.pulse + friction * 0.25 + tensionShift);
     c.flash = screenFlash.level;
     c.flashColor.setHex(screenFlash.color);
@@ -1433,25 +1290,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       };
     },
     save: persist,
-    zoneTension() {
-      return {
-        tension: tensionState.tension,
-        band: tensionState.band,
-        musicState: musicHook.getMusicState(),
-        floorIndex: tensionInput.floorIndex,
-        totalFloors: tensionInput.totalFloors,
-        clearanceRatio: tensionInput.clearanceRatio,
-        remainingHostiles: tensionInput.remainingHostiles,
-        awakeEnemies: tensionInput.awakeEnemies,
-        bossState: tensionInput.bossState,
-        bossPhase: tensionInput.bossPhase,
-        climaxVfxActive: climaxVfxTimer > 0 || tensionState.visualHints.climaxPowerDip,
-        climaxVfxTriggerCount,
-        visualHints: { ...tensionState.visualHints },
-        audioHints: { ...tensionState.audioHints },
-        musicTransitions: [...musicHook.getTransitionHistory()],
-      };
-    },
+    zoneTension: tension.telemetry,
     deployZone(zoneId) {
       void transitionWithPreload(zoneLabel(zoneId), () => {
         const zone = getZoneModule(zoneId);
@@ -1469,18 +1308,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     sector3State() {
       return getSector3HudSnapshot(sim);
     },
-    setMusicDriver(driver) {
-      musicHook.setDriver(driver);
-    },
+    setMusicDriver: tension.setMusicDriver,
     async hotSwapViews(next) {
       modules.views = next;
       await buildViews();
     },
     dispose() {
       disposed = true;
-      climaxVfxTimer = 0;
-      pipeline.controls.setClimaxExposureDip?.(0);
-      musicHook.dispose();
+      tension.dispose();
       offBurst();
       offStats();
       offInspector();
