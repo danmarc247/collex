@@ -296,7 +296,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     persist,
   });
 
-  const steps = createSimSteps({ sim, queue, terminal, hubAccess, levels, persist });
+  const steps = createSimSteps({
+    sim,
+    openStation: () => store.getState().openStation,
+    queue,
+    terminal,
+    hubAccess,
+    levels,
+    persist,
+  });
 
   const present = createPresent({
     sim,

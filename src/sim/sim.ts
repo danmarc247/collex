@@ -71,6 +71,8 @@ export interface SimSummary {
     state: string;
     callsign: string;
     awareness: number;
+    cursor: number;
+    order: number;
     braced: boolean;
   }[];
   seed: number;

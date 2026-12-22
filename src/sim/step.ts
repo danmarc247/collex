@@ -390,7 +390,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     const p = must(s.player.get(Position));
     updateFlow(s.nav, p.x, p.z);
   }
-  npcStep(s);
+  npcStep(s, actions.openStation);
   const heard = s.events.length;
   const listeners = s.npcs;
   if (!finaleHoldsEnemies(s)) {

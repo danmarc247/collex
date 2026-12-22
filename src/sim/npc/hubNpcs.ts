@@ -169,11 +169,12 @@ export function generateHubNpcBark(seed: number, role: HubNpcRole, barkIndex: nu
 }
 
 interface HubNpcOperator {
+  route?: import('./routines').Routine;
   sense?: Sense;
   readonly id: HubNpcRole;
   readonly callsign: string;
-  readonly x: number;
-  readonly z: number;
+  x: number;
+  z: number;
   readonly consoleYaw: number;
   readonly turnSide: 1 | -1;
   readonly ambientIntervalS: number;
@@ -428,6 +429,7 @@ function stepSingleTick(sim: HubNpcSim, playerX: number, playerZ: number): void 
   sim.tick += 1;
 
   for (const op of sim.operators) {
+    if (op.route?.away) continue;
     updateOperatorSeekTarget(op, playerX, playerZ);
   }
 
@@ -437,6 +439,12 @@ function stepSingleTick(sim: HubNpcSim, playerX: number, playerZ: number): void 
   const sutraResult: SutraEvalResult = { nextState: 'idle_console', triggerNewBark: false };
 
   for (const op of sim.operators) {
+    if (op.route?.away) {
+      op.barkTimer = 0;
+      op.state = 'idle_console';
+      op.vehicle.velocity.set(Math.sin(op.facingYaw), 0, Math.cos(op.facingYaw));
+      continue;
+    }
     // Keep operators stationed at their consoles; use Yuka Vehicle velocity purely for smooth orientation.
     op.vehicle.position.set(op.x, 0, op.z);
     const speed = Math.hypot(op.vehicle.velocity.x, op.vehicle.velocity.z);
@@ -503,9 +511,6 @@ function stepSingleTick(sim: HubNpcSim, playerX: number, playerZ: number): void 
   }
 }
 
-/**
- * Advances the Hub I NPC simulation in deterministic `1/60 s` fixed steps.
- */
 export function stepHubNpcs(
   sim: HubNpcSim,
   playerX: number,

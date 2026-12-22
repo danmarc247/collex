@@ -87,6 +87,8 @@ export const Npc = trait({
   state: '',
   callsign: '',
   awareness: 0,
+  cursor: 0,
+  order: 0,
   braced: false,
 });
 /** Position on the ground plane in metres. */

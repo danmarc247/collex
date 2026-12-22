@@ -51,7 +51,10 @@ export function summarize(sim: Sim): SimSummary {
   }
   let paintCells = 0;
   if (paint) for (const c of paint.cells) if (c !== 0) paintCells++;
-  const npcs = w.query(Npc).map((e) => ({ ...must(e.get(Npc)) }));
+  const npcs = w
+    .query(Npc)
+    .map((e) => ({ ...must(e.get(Npc)) }))
+    .sort((a, b) => a.order - b.order);
   return {
     ...(npcs.length ? { npcs } : {}),
     seed: clock?.seed ?? 0,

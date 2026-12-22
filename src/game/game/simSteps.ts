@@ -18,6 +18,7 @@ export function createSimSteps(deps: {
   sim: Sim;
   /** Commands from HUD, story and input; emptied into the next step. */
   queue: Command[];
+  openStation?: () => Actions['openStation'];
   terminal: Pick<WorldTerminal, 'tryActivate'>;
   hubAccess: Pick<HubAccess, 'openNearStation' | 'levelChanged'>;
   levels: Pick<LevelViews, 'travelling' | 'travel'>;
@@ -40,6 +41,7 @@ export function createSimSteps(deps: {
         queue.length = 0;
       }
       if (a.interact && !hubAccess.openNearStation() && terminal.tryActivate()) a.interact = false;
+      if (deps.openStation) a.openStation = deps.openStation();
       step(sim, a);
       for (const e of sim.events) {
         fresh.push(e);

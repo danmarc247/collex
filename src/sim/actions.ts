@@ -143,6 +143,7 @@ export interface Actions extends SkillActionFlags {
   dodge: boolean;
   /** Pressed this step: interact with the nearest station, drop or exit. */
   interact: boolean;
+  openStation?: StationKind | null;
   /** Pressed this step: activate hotbar skill slots 1..4. */
   skill1: boolean;
   skill2: boolean;
@@ -182,6 +183,7 @@ export function resetActions(actions: Actions): Actions {
   actions.attack = false;
   actions.dodge = false;
   actions.interact = false;
+  actions.openStation = null;
   actions.skill1 = false;
   actions.skill2 = false;
   actions.skill3 = false;

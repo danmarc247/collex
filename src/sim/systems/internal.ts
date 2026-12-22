@@ -204,6 +204,7 @@ export function addStats(into: Stats, from: Stats, sign: 1 | -1): void {
 
 export interface NpcRuntime {
   hub?: HubNpcSim;
+  crew: import('../npc/routines').Crew[];
   actors: Map<string, Entity>;
   sounds: SimEvent[];
 }

@@ -141,7 +141,7 @@ test('mechanic only counts visible patience and a distant shot resets it', () =>
   expect(m.state).toBe('trusted_trade');
 });
 test('perception code has no clock, random or renderer dependency', () => {
-  for (const file of ['perception', 'hubNpcs', 'fieldEncounters']) {
+  for (const file of ['perception', 'routines', 'hubNpcs', 'fieldEncounters']) {
     const source = readFileSync(`src/sim/npc/${file}.ts`, 'utf8');
     expect(source).not.toMatch(/Math\.random|Date\.now|performance\.now|from ['"]three|document\.|window\./);
   }
@@ -150,10 +150,10 @@ test('perception code has no clock, random or renderer dependency', () => {
 test('seed 7 operators, call boxes and clean hub reload', () => {
   const sim = makeSim({ scene: 'hub' });
   const start = summarize(sim).npcs;
-  expect(sim.world.query(Npc).length).toBe(3);
-  expect(start).toEqual([
+  expect(sim.world.query(Npc).filter((e) => must(e.get(Npc)).callsign).length).toBe(3);
+  expect(start?.filter((n) => n.callsign)).toEqual([
     expect.objectContaining({ id: 'quartermaster', x: 14.5, z: 10.5, state: 'idle_console' }),
-    expect.objectContaining({ id: 'optics_tech', x: 23.5, z: 32.5, state: 'idle_console' }),
+    expect.objectContaining({ id: 'optics_tech', x: 24, z: 29, state: 'idle_console' }),
     expect.objectContaining({ id: 'telemetry_archivist', x: 4.5, z: 17.5, state: 'idle_console' }),
   ]);
   run(sim, actions(), 12);

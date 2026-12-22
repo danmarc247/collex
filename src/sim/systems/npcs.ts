@@ -1,8 +1,10 @@
 import type { SceneId } from '../actions';
+import { operatorRoutes } from '../level/hubs/npcRoutes';
 import { createFieldEncountersSim, stepFieldEncounters } from '../npc/fieldEncounters';
 import { createHubNpcSim, stepHubNpcs } from '../npc/hubNpcs';
 import { createSense, hearEvent, seeStep } from '../npc/perception';
-import { Npc, Player, Position } from '../traits';
+import { advanceCrew, advanceOperator, createCrew, createRoute } from '../npc/routines';
+import { Clock, Npc, Player, Position } from '../traits';
 
 import { must, type NpcRuntime, type SimInternal } from './internal';
 
@@ -11,27 +13,45 @@ export function resetNpcs(sim: SimInternal, scene: SceneId) {
   sim.fieldEncounters = scene === 'tenement' ? createFieldEncountersSim(sim.level.seed) : null;
   sim.npcs = undefined;
   if (scene !== 'hub' && !sim.fieldEncounters) return;
-  const hub = scene === 'hub' ? createHubNpcSim(sim.level.seed) : undefined;
-  sim.npcs = { hub, actors: new Map(), sounds: [] };
-  if (hub) for (const op of hub.operators) op.sense = createSense();
+  const routes = operatorRoutes(sim.level);
+  const hub =
+    scene === 'hub'
+      ? createHubNpcSim(sim.level.seed, {
+          quartermaster: routes.quartermaster.home,
+          optics_tech: routes.optics_tech.home,
+          telemetry_archivist: routes.telemetry_archivist.home,
+        })
+      : undefined;
+  const crew = hub ? createCrew(must(sim.world.get(Clock)).seed, sim.level.start) : [];
+  sim.npcs = { crew, hub, actors: new Map(), sounds: [] };
+  if (hub)
+    for (const op of hub.operators) {
+      op.sense = createSense();
+      op.route = createRoute(routes[op.id]);
+    }
   sync(sim, sim.npcs);
 }
 function sync(sim: SimInternal, r: NpcRuntime) {
+  let order = 0;
   function write(actor: {
     id: string;
     x: number;
     z: number;
     state: string;
+    cursor?: number;
+    route?: { cursor: number; away: boolean; block: string; returning: boolean };
     facingYaw?: number;
     callsign?: string;
     sense?: { awareness: number; startle: number };
   }) {
     const { id, x, z, state } = actor;
     const data = {
+      order: order++,
       id,
       x,
       z,
-      state,
+      state: actor.route?.away ? (actor.route.returning ? 'walk' : actor.route.block) : state,
+      cursor: actor.route?.cursor ?? actor.cursor ?? 0,
       callsign: actor.callsign ?? '',
       yaw: actor.facingYaw ?? 0,
       awareness: actor.sense?.awareness ?? 0,
@@ -42,24 +62,31 @@ function sync(sim: SimInternal, r: NpcRuntime) {
     else r.actors.set(id, sim.world.spawn(Npc(data)));
   }
   if (r.hub) for (const op of r.hub.operators) write(op);
+  for (const c of r.crew) write(c);
   if (sim.fieldEncounters) {
     for (const box of sim.fieldEncounters.intercoms) write(box);
     for (const mechanic of sim.fieldEncounters.mechanics) write(mechanic);
   }
 }
 
-export function npcStep(sim: SimInternal) {
+export function npcStep(sim: SimInternal, panel?: string | null) {
   const r = sim.npcs;
   if (!r || !sim.player) return;
   const { x, z } = must(sim.player.get(Position));
   for (const event of sim.events) r.sounds.push(event);
   if (r.hub) {
     for (const op of r.hub.operators) {
+      advanceOperator(op, must(op.route), r.hub.tick + 1, x, z, panel);
       const sense = must(op.sense);
       seeStep(sense, { x: op.x, z: op.z, yaw: op.facingYaw }, x, z, sim);
       for (const event of r.sounds) hearEvent(sense, op, event, false, sim);
     }
     stepHubNpcs(r.hub, x, z);
+    for (const c of r.crew) {
+      seeStep(c.sense, { x: c.x, z: c.z, yaw: c.facingYaw }, x, z, sim);
+      for (const event of r.sounds) hearEvent(c.sense, c, event, true, sim);
+      advanceCrew(c);
+    }
   }
   if (sim.fieldEncounters)
     stepFieldEncounters(sim.fieldEncounters, {
