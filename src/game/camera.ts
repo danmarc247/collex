@@ -69,6 +69,7 @@ export interface CameraRigOptions {
 }
 
 export interface CameraRig {
+  readonly arrivalProgress: number;
   camera: THREE.PerspectiveCamera;
   readonly azimuth: number;
   readonly testMode: boolean;
@@ -172,6 +173,9 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
 
   return {
     camera,
+    get arrivalProgress() {
+      return 1 - flybyT / flyby.seconds;
+    },
     get azimuth() {
       return azimuth;
     },

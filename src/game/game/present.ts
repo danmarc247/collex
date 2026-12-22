@@ -8,6 +8,7 @@ import { Run } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
+import { createArrivalHud } from '../hud/arrival';
 import type { StatsOverlay } from '../hud/statsOverlay';
 import type { GroundCursor } from '../view/cursor';
 import type { QuarksFx } from '../view/fx/quarks';
@@ -35,6 +36,7 @@ export function createPresent(deps: {
   steps: Pick<SimSteps, 'takeEvents'>;
   hero: HeroPosition;
   feedback: ScreenFeedback;
+  hudRoot: HTMLElement;
   hud: Pick<Hud, 'capturesInput'>;
   terminal: WorldTerminal;
   playerInput: Pick<PlayerInput, 'aim' | 'cursor' | 'actions'>;
@@ -54,6 +56,7 @@ export function createPresent(deps: {
   const { tension, particles } = deps;
   const { flash } = deps.feedback;
   const focusPoint = new THREE.Vector3();
+  const showArrivalHud = createArrivalHud(deps.hudRoot);
 
   const updateLevel = (events: readonly SimEvent[], at: Point, tick: number, alpha: number, dt: number) => {
     const { frame } = levels;
@@ -82,11 +85,18 @@ export function createPresent(deps: {
     c.focus = rig.camera.position.distanceTo(focusPoint);
   };
 
-  const updateCursor = (playing: boolean, time: number): void => {
-    const shown = playing && !hud.capturesInput() && !testMode;
+  const updateCursor = (playing: boolean, time: number, opacity: number): void => {
+    const shown = opacity > 0 && playing && !hud.capturesInput() && !testMode;
     const { mode, x, z, talk } = playerInput.cursor;
     renderer.domElement.classList.toggle('talk-cursor', shown && !terminal.captured && talk);
-    deps.cursor.update(shown ? mode : 'hidden', x, z, time, shown ? playerInput.actions.moveTo : null);
+    deps.cursor.update(
+      shown ? mode : 'hidden',
+      x,
+      z,
+      time,
+      shown ? playerInput.actions.moveTo : null,
+      opacity,
+    );
   };
 
   const updateParticles = (events: readonly SimEvent[], dt: number): void => {
@@ -115,16 +125,19 @@ export function createPresent(deps: {
     const friction = (sim.world.get(Run)?.friction ?? 0) / 100;
     const decay = deps.decay(friction);
     updateScreen(at, friction, dt);
-    updateCursor(playing, time);
     if (flow.state !== 'title') deps.sound(events, at, tick, dt);
     deps.story(events, at, dt);
     deps.showHud(events, at, decay, dt);
+    const bypass =
+      !playing || hud.capturesInput() || terminal.captured || deps.settings.current.reducedMotion;
+    const opacity = showArrivalHud(bypass ? 1 : levels.built ? rig.arrivalProgress : 0);
+    updateCursor(playing, time, opacity);
     deps.showTitle(flow.state === 'title' && !testMode);
     updateParticles(events, dt);
 
     // One frame is several passes (shadows, scene, post); count them all.
     renderer.info.reset();
     if (!levels.warming) pipeline.render();
-    deps.statsOverlay.update();
+    deps.statsOverlay.update(opacity);
   };
 }

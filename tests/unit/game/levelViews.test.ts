@@ -95,11 +95,11 @@ describe('level change', () => {
   test('Zone 0 and hub travel play a single matching transition after warmup', async () => {
     const { levels, play } = setup();
     await levels.travel('Outpost');
-    expect(play).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Outpost', durationMs: 650 }));
+    expect(play).toHaveBeenLastCalledWith({ durationMs: 650 });
     await levels.travel('Zone 0', () => {
       deployPrologueZone0(sim);
     });
-    expect(play).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Zone 0', durationMs: 6000 }));
+    expect(play).toHaveBeenLastCalledWith({ durationMs: 6000 });
     expect(play).toHaveBeenCalledTimes(2);
     expect(log.filter((x) => x === 'fly-by')).toHaveLength(2);
   });

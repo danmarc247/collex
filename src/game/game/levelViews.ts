@@ -78,13 +78,13 @@ export function createLevelViews(deps: {
   };
 
   // Start both clocks together, after compilation and the final loading frame.
-  const arrive = (label: string) => {
+  const arrive = () => {
     if (ctx.testMode || flow.state !== 'playing' || ctx.reducedMotion || isReducedMotion()) return;
     const kind =
       sim.level.zoneId === 'zone0_prologue' ? 'opening' : sim.level.theme === 'hub' ? 'hub' : 'zone';
     const at = hero.at(1);
     rig.startFlyby(at.x, at.z, kind, () => performance.now());
-    if (!ctx.reduceFlashing) deps.overlay?.play({ label, durationMs: ARRIVALS[kind].seconds * 1000 });
+    if (!ctx.reduceFlashing) deps.overlay?.play({ durationMs: ARRIVALS[kind].seconds * 1000 });
   };
 
   const warm = async (): Promise<void> => {
@@ -147,7 +147,7 @@ export function createLevelViews(deps: {
       fadeGoal = 0;
       pipeline.controls.fade = 0;
       loadingScreen.finish();
-      arrive(label);
+      arrive();
     } catch (reason) {
       // Half a level cannot be played.
       deps.onFatal(reason);

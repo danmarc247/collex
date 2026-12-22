@@ -25,9 +25,15 @@ async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
   // Launch Zone 0 Prologue.
   await startBtn.click();
   await page.getByTestId('roster-create-confirm').click();
+  const orbit = page.getByTestId('orbital-transition-overlay');
+  await expect(orbit).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId('zone-preload-overlay')).toBeHidden();
+  await expect(orbit).toHaveCSS('opacity', '1');
+  await expect(page.locator('.layer-play')).toBeHidden();
+  await expect(page.getByTestId('orbital-transition-label')).toBeHidden();
+  await expect(page.getByTestId('stats-overlay')).toBeHidden();
+  await page.screenshot({ path: test.info().outputPath('orbit.png') });
 
-  // Wait for zone preload overlay to finish fading out and the Prologue banner to appear.
-  await page.locator('[data-testid="zone-preload-overlay"]').waitFor({ state: 'hidden', timeout: 60_000 });
   const prologueBanner = page.locator('[data-testid="prologue-banner"]:not([hidden])');
   await expect(prologueBanner).toBeVisible({ timeout: 30_000 });
 
@@ -67,6 +73,8 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> route li
   const orbitalOverlay = page.locator('[data-testid="orbital-transition-overlay"]');
   await expect(orbitalOverlay).toHaveAttribute('data-glitch-variant', /.+/, { timeout: 15000 });
   await expect(orbitalOverlay).toBeHidden({ timeout: 15000 });
+  await expect(page.locator('.layer-play')).toHaveCSS('opacity', '1');
+  await expect(page.getByTestId('stats-overlay')).toBeVisible();
 
   // Wait 2 animation frames so the post-preload clean frame has rendered before capture.
   await page.evaluate(
@@ -130,7 +138,6 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await skipBtn.click();
 
   // Wait for hub transit overlay (if shown) to hide and the Prologue banner to hide
-  await page.locator('[data-testid="zone-preload-overlay"]').waitFor({ state: 'hidden', timeout: 90_000 });
   await expect(prologueBanner).toBeHidden({ timeout: 15_000 });
 
   // Verify place header transitioned into Outpost-04 / Projection Sanctuary

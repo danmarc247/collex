@@ -18,6 +18,7 @@ export interface GroundCursor {
     z: number,
     time: number,
     moveGoal: { x: number; z: number } | null,
+    opacity?: number,
   ): void;
   dispose(): void;
 }
@@ -77,11 +78,13 @@ export function createGroundCursor(scene: THREE.Scene): GroundCursor {
   scene.add(goalMesh);
 
   return {
-    update(mode, x, z, time, moveGoal) {
+    update(mode, x, z, time, moveGoal, opacity = 1) {
       if (mode === 'hidden') {
         group.visible = false;
       } else {
         group.visible = true;
+        ringMat.opacity = 0.55 * opacity;
+        dotMat.opacity = 0.65 * opacity;
         group.position.set(x, 0, z);
         const c = COLORS[mode];
         ringMat.color.setHex(c);
@@ -101,7 +104,7 @@ export function createGroundCursor(scene: THREE.Scene): GroundCursor {
         goalMesh.position.set(moveGoal.x, 0.04, moveGoal.z);
         const s = 0.75 + ((time * 2.2) % 1) * 0.65;
         goalMesh.scale.setScalar(s);
-        goalMat.opacity = Math.max(0, 0.75 * (1 - ((time * 2.2) % 1)));
+        goalMat.opacity = opacity * Math.max(0, 0.75 * (1 - ((time * 2.2) % 1)));
       } else {
         goalMesh.visible = false;
       }

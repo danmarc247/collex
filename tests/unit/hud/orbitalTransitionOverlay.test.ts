@@ -545,7 +545,7 @@ describe('Orbital Glitch Transition Overlay', () => {
     expect(gameSrc).toContain('createZonePreloadOverlay(!testMode)');
     expect(gameSrc).toContain('zonePreload.dispose()');
     expect(gameSrc).toContain('overlay: orbitalTransition');
-    expect(gameSrc).toContain('arrive(label)');
+    expect(gameSrc).toContain('arrive()');
     expect(gameSrc).toContain('travel(placeLabel(saved.scene, saved.depth, sim.level.zoneId))');
     expect(gameSrc).toContain("if (e.type === 'level')");
     expect((gameSrc.match(/(orbitalTransition|overlay)\?\.play\(/g) ?? []).length).toBeGreaterThanOrEqual(2);

@@ -291,6 +291,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
 
   const present = createPresent({
+    hudRoot: opts.hudRoot,
     sim,
     renderer,
     pipeline,

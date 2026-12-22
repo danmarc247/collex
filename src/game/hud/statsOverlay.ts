@@ -12,7 +12,7 @@ export interface StatsOverlay {
   setVisible(visible: boolean): void;
   toggle(): boolean;
   isVisible(): boolean;
-  update(): void;
+  update(opacity?: number): void;
   /** A short line under the graphs (the adaptive resolution scale). Written only when it changes. */
   setNote(text: string): void;
   dispose(): void;
@@ -65,12 +65,15 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
   }
 
   let visible = true;
+  let alpha = 1;
   let disposed = false;
   let noteText = 'res 100%';
   let shown: { stats: Stats; note: HTMLElement } | null = null;
 
   const applyVisible = (): void => {
-    if (shown) shown.stats.dom.style.display = visible ? 'flex' : 'none';
+    if (!shown) return;
+    shown.stats.dom.style.opacity = String(0.88 * alpha);
+    shown.stats.dom.style.display = visible && alpha > 0 ? 'flex' : 'none';
   };
 
   // Not needed to start the game, so it stays out of the boot chunk.
@@ -80,6 +83,7 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
     note.style.cssText = 'font: 10px monospace; color: #18e0d0; padding: 2px 4px; align-self: center;';
     note.textContent = noteText;
     stats.dom.appendChild(note);
+    stats.dom.dataset.testid = 'stats-overlay';
     document.body.appendChild(stats.dom);
     shown = { stats, note };
     applyVisible();
@@ -100,7 +104,11 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
       noteText = text;
       if (shown) shown.note.textContent = text;
     },
-    update() {
+    update(opacity = 1) {
+      if (alpha !== opacity) {
+        alpha = opacity;
+        applyVisible();
+      }
       if (visible) shown?.stats.update();
     },
     dispose() {
