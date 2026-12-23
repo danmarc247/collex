@@ -1,5 +1,5 @@
 import { freeSteps, roomySteps } from './bodyRoom';
-import { HEX_DIRS, HEX_R, hexToWorld, worldToHex } from './hex';
+import { HEX_APOTHEM, HEX_DIRS, HEX_EDGE_NX, HEX_EDGE_NZ, HEX_R, hexToWorld, worldToHex } from './hex';
 import { type Level, Tile } from './level';
 /** Walkability and flow field over the level grid. Rebuilt on level load and when a solid prop breaks. */
 export interface NavGrid {
@@ -225,10 +225,31 @@ export function downhillCell(nav: NavGrid, field: Uint16Array, c: number): numbe
  * `lineOfSight`.
  */
 export function isLineClear(nav: NavGrid, ax: number, az: number, bx: number, bz: number): boolean {
-  const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (HEX_R * 0.45)));
-  for (let i = 0; i <= steps; i++) {
-    const cell = cellAt(nav, ax + ((bx - ax) * i) / steps, az + ((bz - az) * i) / steps);
+  const end = cellAt(nav, bx, bz);
+  if (end < 0 || nav.walk[end] !== 1) return false;
+  const dx = bx - ax;
+  const dz = bz - az;
+  let cell = cellAt(nav, ax, az);
+  // A fixed stride can skip a wall corner between two clear samples. Cross the
+  // next facing edge instead. Step just beyond it to resolve shared vertices.
+  let t = 0;
+  while (cell !== end) {
     if (cell < 0 || nav.walk[cell] !== 1) return false;
+    const center = hexToWorld(cell % nav.w, Math.floor(cell / nav.w), tmpWorld);
+    let exit = 1;
+    for (let edge = 0; edge < 6; edge++) {
+      const nx = HEX_EDGE_NX[edge] as number;
+      const nz = HEX_EDGE_NZ[edge] as number;
+      const speed = nx * dx + nz * dz;
+      if (speed <= 0) continue;
+      const distance = HEX_APOTHEM + nx * (center.x - ax) + nz * (center.z - az);
+      exit = Math.min(exit, distance / speed);
+    }
+    if (exit >= 1 - 1e-10) return true;
+    const next = exit + 1e-10;
+    if (next <= t) return false;
+    t = next;
+    cell = cellAt(nav, ax + t * dx, az + t * dz);
   }
   return true;
 }

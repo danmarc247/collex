@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { hexToWorld } from '../../../src/sim/hex';
+import { HEX_R, hexToWorld } from '../../../src/sim/hex';
 import { buildLevel } from '../../../src/sim/level';
 import { buildNav, cellAt, isLineClear, lineOfSight, UNREACHABLE, updateFlow } from '../../../src/sim/nav';
 
@@ -75,4 +75,24 @@ test('nav: a clear line stops at cover too', () => {
   const a = hexToWorld(12, 12);
   const b = hexToWorld(14, 12);
   expect(isLineClear(nav, a.x, a.z, b.x, b.z)).toBe(true);
+});
+
+test('nav: the bot detects tiny corner crossings in either direction and permits near misses', () => {
+  const nav = buildNav(level);
+  nav.walk.fill(1);
+  const { x, z } = hexToWorld(12, 12);
+  nav.walk[cellAt(nav, x, z)] = 0;
+  for (const sign of [-1, 1]) {
+    const from = x - sign * 2;
+    const to = x + sign * 2.4;
+    for (const offset of [-1, 1]) {
+      const inside = z + offset * (HEX_R - 0.0001);
+      const outside = z + offset * (HEX_R + 0.0001);
+      expect(isLineClear(nav, from, inside, to, inside)).toBe(false);
+      expect(isLineClear(nav, from, outside, to, outside)).toBe(true);
+    }
+  }
+  expect(isLineClear(nav, x, z, x, z)).toBe(false);
+  expect(isLineClear(nav, x + 2, z, x + 2, z)).toBe(true);
+  expect(isLineClear(nav, x + 2, z, -1, z)).toBe(false);
 });
