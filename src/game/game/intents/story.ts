@@ -1,8 +1,6 @@
 /** An answer in a talk: the story goes on, and what it means for the two meters reaches the simulation. */
 import type { Command } from '../../../sim/actions';
-import type { GameModules, Narrator } from '../../modules';
-
-type Deltas = { complianceDelta: number; frictionDelta: number };
+import type { GameModules } from '../../modules';
 
 export function createStoryIntent(deps: {
   modules: Pick<GameModules, 'narrator'>;
@@ -11,9 +9,7 @@ export function createStoryIntent(deps: {
   return (index) => {
     const { narrator } = deps.modules;
     narrator?.choose?.(index);
-    const deltas = (
-      narrator as (Narrator & { consumeFactionDeltas?(): Deltas }) | null
-    )?.consumeFactionDeltas?.();
+    const deltas = narrator?.consumeFactionDeltas?.();
     if (!deltas || (deltas.complianceDelta === 0 && deltas.frictionDelta === 0)) return;
     const { complianceDelta, frictionDelta } = deltas;
     deps.command({ type: 'meters', complianceDelta, frictionDelta });

@@ -15,8 +15,8 @@ import { createUi } from '../../../src/game/hud/ui';
 import { createHudSync, HUD_SYNC } from '../../../src/game/hudSync';
 import { loadModules } from '../../../src/game/registry';
 import { createStoryDirector, type StoryLine } from '../../../src/game/story';
+import { runStorySample } from '../../../src/game/story/index';
 import { createNarrator, STORY_DECAY, type StoryNarrator } from '../../../src/game/story/narrator';
-import { getStoryProbe } from '../../../src/game/story/probe';
 import type { SceneId } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { SimEvent } from '../../../src/sim/events';
@@ -314,7 +314,12 @@ describe('5.1 Boot: create director/narrator from public/story/collex.json, save
       patchRun(sim, 600, { scene: 'tenement' });
       const ch1 = narrator.update(sim, []);
       expect(ch1[0]?.card).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
-      expect(getStoryProbe()?.visitCount('chapter_01')).toBe(1);
+      expect(narrator.visitCount('chapter_01')).toBe(1);
+      const other = createNarrator(compiledStoryText, 77, null);
+      expect(other.visitCount('chapter_01')).toBe(0);
+      expect(runStorySample(compiledStoryText)).toContain('chapter_02');
+      expect(narrator.visitCount('chapter_01')).toBe(1);
+      expect(other.visitCount('chapter_01')).toBe(0);
 
       const saved = narrator.save();
       expect(typeof saved).toBe('string');
@@ -325,7 +330,7 @@ describe('5.1 Boot: create director/narrator from public/story/collex.json, save
       expect(restored.save()).toBeNull();
       expect(restored.decay()).toBeCloseTo(narrator.decay(), 8);
       expect(restored.ending?.()).toBe(narrator.ending?.());
-      expect(getStoryProbe()?.visitCount('chapter_01')).toBe(1);
+      expect(restored.visitCount('chapter_01')).toBe(1);
 
       // Continuing from the restored state emits the exact same lines and decay as the original.
       const wake: SimEvent = { type: 'wake', pack: 1, x: 0, z: 0, count: 3 };

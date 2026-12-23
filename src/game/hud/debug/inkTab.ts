@@ -6,9 +6,8 @@
  * tab opens (no per-frame work), clustered by source file; pan and zoom with d3-zoom. Clicking or
  * pressing Enter on a node shows its text lines, choices and links. Search highlights matches and
  * lists them as buttons. "Visited" reads visit counts from the running story through the
- * read-only probe in src/game/story/probe.ts.
+ * read-only query on the active game.
  */
-import { getStoryProbe } from '../../story/probe';
 import { select } from '../character/d3Adapter';
 import { h, setText, svg } from '../dom';
 import {
@@ -78,7 +77,7 @@ export function layoutInk(graph: InkGraph): { nodes: SimNode[]; links: SimLink[]
   return { nodes, links };
 }
 
-export const mountInkTab: DebugTabMount = () => {
+export const mountInkTab: DebugTabMount = ({ intents }) => {
   const el = section(loading('INK SOURCES'));
   el.dataset.testid = 'dbg-ink';
   let disposed = false;
@@ -191,7 +190,7 @@ export const mountInkTab: DebugTabMount = () => {
       }
       const out = graph.edges.filter((e) => e.from === id);
       const inc = graph.edges.filter((e) => e.to === id);
-      const visits = getStoryProbe()?.visitCount(id);
+      const visits = intents?.storyVisits?.()?.visitCount(id);
       detail.replaceChildren(
         h(
           'div',
@@ -234,19 +233,21 @@ export const mountInkTab: DebugTabMount = () => {
     };
 
     const markVisited = () => {
-      const probe = getStoryProbe();
-      if (!probe) {
-        setText(stats, 'No story running in this page: visit counts unavailable.');
-        return;
-      }
+      const probe = intents?.storyVisits?.();
+      if (selected) selectNode(selected);
       let count = 0;
       for (const [id, g] of nodeEls) {
         const node = byId.get(id)?.node;
-        const v = node && node.kind !== 'root' ? probe.visitCount(id) : 0;
+        const v = probe && node && node.kind !== 'root' ? probe.visitCount(id) : 0;
         g.classList.toggle('visited', v > 0);
         if (v > 0) count++;
       }
-      setText(stats, `${count} of ${nodes.length} nodes visited this session`);
+      setText(
+        stats,
+        probe
+          ? `${count} of ${nodes.length} nodes visited this session`
+          : 'No story running on this page. Visit counts unavailable.',
+      );
     };
     const visitedBtn = h('button', { type: 'button', class: 'dbg-jump', text: 'SHOW VISITED' });
     visitedBtn.addEventListener('click', markVisited);

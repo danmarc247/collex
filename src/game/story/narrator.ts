@@ -11,7 +11,6 @@ import type { FinaleFacts, Narrator } from '../contracts/narrator';
 import { createFinalePlayer } from './finaleCues';
 import { finaleFacts, knowledgeOf } from './finaleFacts';
 import { createStoryDirector, type StoryContext, type StoryLine } from './index';
-import { setStoryProbe } from './probe';
 import {
   CHAPTERS,
   isOutpostGreetingKnot,
@@ -163,6 +162,7 @@ export function selectIntercomKnot(sim: Sim, events: readonly SimEvent[]): strin
 
 /** Narrator specialization preserving optional title cards on lines and conversations. */
 export interface StoryNarrator extends Narrator {
+  visitCount(path: string): number;
   finaleFacts(): FinaleFacts;
   update(sim: Sim, events: readonly SimEvent[]): readonly NarratorLine[];
   greet(sim: Sim, station: StationKind, knotOverride?: string): readonly NarratorLine[];
@@ -221,7 +221,6 @@ export function createNarrator(
       // A story save from an older build: start the telling again.
     }
   }
-  setStoryProbe({ visitCount: (path) => director.visitCount(path) });
   let dirty = false;
   let pendingComplianceDelta = 0;
   let pendingFrictionDelta = 0;
@@ -306,6 +305,7 @@ export function createNarrator(
   let talkStation: StationKind | null = null;
   let asked = 0;
   return {
+    visitCount: (path) => director.visitCount(path),
     update(sim, events) {
       const ctx = context(sim);
       if (!ctx) return [];

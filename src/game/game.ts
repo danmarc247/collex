@@ -178,6 +178,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     uiSound: (name) => audio?.ui(name),
     postponeStory: () => hubAccess.talkPostponed(),
     chooseStory: createStoryIntent({ modules, command }),
+    storyVisits: () => {
+      const current = modules.narrator;
+      return current?.visitCount ? { visitCount: current.visitCount.bind(current) } : null;
+    },
+    runStorySample: async (json) => (await import('./story/index')).runStorySample(json),
     activateSkill: (slot) => {
       if (flow.state === 'playing' && !levels.rebuilding && !isUiCaptured()) playerInput.castSlot(slot);
     },

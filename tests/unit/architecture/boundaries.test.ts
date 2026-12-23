@@ -4,7 +4,7 @@
  * Walks src/, parses every import and fails, naming file, line and import, when:
  *
  * (a) a file under src/sim imports `three`, a browser-only package, src/engine or src/game;
- * (b) a file under src/engine imports src/game;
+ * (b) the engine imports game code or the HUD imports the story runtime;
  * (c) a third-party library that has an adapter is imported anywhere but its adapter file,
  *     or a package with no adapter and no "core" status is imported at all;
  * (d) `Math.random(` or `Date.now(` appears in code (not comments) under src/sim;
@@ -167,6 +167,8 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
         const layer = target.split('/').slice(0, 2).join('/');
         if (inSim && (layer === 'src/engine' || layer === 'src/game'))
           report({ file, line, spec, target: layer, rule: '(a) src/sim imports another layer' });
+        if (file.startsWith('src/game/hud/') && target.startsWith('src/game/story/'))
+          report({ file, line, spec, target, rule: 'HUD must use the story contract' });
         if (inEngine && layer === 'src/game')
           report({ file, line, spec, target: layer, rule: '(b) src/engine imports src/game' });
         continue;

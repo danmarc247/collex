@@ -290,6 +290,8 @@ export interface HudIntents {
     name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab' | 'lowHealth',
   ): void;
   chooseStory?(index: number): void;
+  storyVisits?(): { visitCount(path: string): number } | null;
+  runStorySample?(storyJson: string): Promise<string>;
   /** The story dialog was closed before the last answer. */
   postponeStory?(): void;
   newTake?(): void;

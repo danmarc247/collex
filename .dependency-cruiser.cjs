@@ -59,6 +59,13 @@ module.exports = {
 			to: { path: '^node_modules/three/' },
 		},
 		{
+			name: 'hud-no-story',
+			severity: 'error',
+			comment: 'Story visits and isolated debug samples enter the HUD through the running game.',
+			from: { path: '^src/game/hud/' },
+			to: { path: '^src/game/story/' },
+		},
+		{
 			name: 'view-no-hud',
 			severity: 'error',
 			comment: 'src/game/view renders ECS/world state and should not depend on src/game/hud.',

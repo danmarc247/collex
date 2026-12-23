@@ -419,3 +419,10 @@ derived_violations contains violation if {
 	three_import(edge.to)
 	violation := {"rule": "hud-three-preview-only", "severity": "error", "from": edge.from, "to": edge.to, "comment": "Forbidden dependency across layer boundaries."}
 }
+
+derived_violations contains violation if {
+	some edge in object.get(input, "static_dependency_paths", [])
+	startswith(edge.from, "src/game/hud/")
+	startswith(edge.to, "src/game/story/")
+	violation := {"rule": "hud-no-story", "severity": "error", "from": edge.from, "to": edge.to, "comment": "HUD must use the story contract."}
+}

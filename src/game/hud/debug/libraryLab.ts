@@ -163,7 +163,9 @@ export const mountLibraryLab: DebugTabMount = (ctx) => {
         if (!sample) continue;
         const before = usageCount(lib.pkg);
         try {
-          await profileLibraryCall(lib.pkg, () => sample({ seed, demo, createStore: ctx.createStore }));
+          await profileLibraryCall(lib.pkg, () =>
+            sample({ seed, demo, createStore: ctx.createStore, runStorySample: ctx.intents?.runStorySample }),
+          );
         } catch {
           // Individual sample failures should not abort the full profile sweep.
         } finally {
@@ -238,7 +240,9 @@ export const mountLibraryLab: DebugTabMount = (ctx) => {
       out.classList.remove('fail');
       visual.replaceChildren();
       const before = usageCount(lib.pkg);
-      profileLibraryCall(lib.pkg, () => sample({ seed, demo, createStore: ctx.createStore }))
+      profileLibraryCall(lib.pkg, () =>
+        sample({ seed, demo, createStore: ctx.createStore, runStorySample: ctx.intents?.runStorySample }),
+      )
         .then(({ result: r, durationMs, heapDeltaKb }) => {
           const perfNote = `  [${durationMs.toFixed(2)} ms${heapDeltaKb !== null ? ` · heap ${formatHeapDelta(heapDeltaKb)}` : ''}]`;
           setText(out, `${r.text}${perfNote}`);

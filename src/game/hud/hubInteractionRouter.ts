@@ -28,6 +28,7 @@ import {
 } from '../../sim/systems/chassisProfiles';
 import { getSector1Progress } from '../../sim/systems/flow';
 import { Inventory, Run } from '../../sim/traits';
+import { resolveGreetingKnot } from '../contracts/greetings';
 import type { Narrator } from '../contracts/narrator';
 import {
   buildHubBountiesSnapshot,
@@ -35,7 +36,6 @@ import {
   buildTelemetryWallSnapshot,
 } from '../contracts/outpostSnapshots';
 import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../contracts/rosterStorage';
-import { resolveGreetingKnot } from '../story/table';
 import type { HubBountyPanelCallbacks } from './hubBountyPanel';
 import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
@@ -402,12 +402,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       return;
     }
     if (!deps.narrator) return;
-    const greetFn = deps.narrator.greet as (
-      s: Sim,
-      st: StationKind,
-      knot?: string,
-    ) => readonly { speaker: string; line: string }[];
-    const lines = resolvedKnot !== undefined ? greetFn(sim, station, resolvedKnot) : greetFn(sim, station);
+    const lines = deps.narrator.greet(sim, station, resolvedKnot);
     for (const l of lines ?? []) {
       deps.onBark?.(l.speaker, l.line);
     }

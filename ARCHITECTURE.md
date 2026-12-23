@@ -629,28 +629,20 @@ named at the end of its item.
    `sim/enemies/ecology.ts` and `sim/enemies/tilesets.ts` import `sim/level/schema.ts` and
    `sim/level/tuning.ts`. Fix: move leaf modules to `src/core/` / `src/sim/core/`; pass the ecology
    into placement as data, or move `SectorTheme` to the schema. Bead `Collex-1mh`.
-3. **Libraries imported outside their adapters & unregistered adapters.**
-   Allowlist entries in `boundaries.test.ts`: `src/game/hud/debug/librarySamples.ts` imports `d3`,
-   `idb-keyval`, `inkjs`, `nanoevents`, `simplex-noise`, `tone`, `zzfx`, `zustand`;
-   `src/game/hud/debug/inkTab.ts` imports `d3`; `src/game/hud/character/d3Adapter.ts`
-   consolidates `d3-*` sub-packages for the character screen (`openspec/changes/character-screen`).
-   Additionally, `src/game/hud/overlayMachine.ts` imports `xstate` alongside `src/game/flow.ts`,
-   and `tracery-grammar` (`src/sim/lore/traceryLore.ts`) should be registered in `ADAPTERS`
-   (`boundaries.test.ts`) and `src/engine/libraryRegistry.ts`.
-   Fix: samples call adapters; unify HUD d3 usage under one adapter; register `tracery-grammar`
-   and allow/unify the `xstate` and `d3` adapters. Bead `Collex-uwl`.
-4. **`src/game` folder cycle.** `game/hud/debug/librarySamples.ts` imports `game/flow.ts`;
-   `game/view/actors/index.ts` imports `game/feedback.ts`; `game/story/narrator.ts` imports
-   `game/modules.ts`; `game/view/actors/index.ts` and `game/view/actors/labels.ts` import
-   `game/hud/state.ts`; `game/hud/worldMap.ts` and `game/hud/debug/atlasTabs.ts` import
-   `game/view/level/tilesets.ts`. Fix: a `src/game/contracts/` folder (or `src/core/schemas/`) for
-   `Narrator`, `View`, HUD label types and `FeedbackOptions`; move the tileset table to a shared
-   data module. Bead `Collex-4y4`.
+3. **Library adapters.** The source import scan in `tests/unit/architecture/boundaries.test.ts`
+   has an empty allowlist. Library Lab uses the engine adapters and the narrow D3 exports.
+   The game loads the Ink sample on demand. It reads a separate story instance so running the
+   sample cannot change a character's visit counts.
+4. **Game layer boundaries.** The view reads label and feedback contracts without importing
+   the HUD. The HUD reads visit counts from the active narrator via a per-game callback.
+   Station greetings use `src/game/contracts/greetings.ts`. The architecture checks reject
+   direct view-to-HUD and HUD-to-story imports. HUD consumers of view metadata, including
+   the world atlas and debug atlas, still read `game/view/level/tilesets.ts` (Collex-4y4).
 5. **Deep imports and folders without an entry.** 146 imports in `npm run arch:report` bypass an
    `index.ts`: primarily `sim/level/schema.ts` and `sim/items/types.ts` (both acceptable as declared
    contract files once rule 1 says so), plus `hud/state.ts`, `sim/items/*` into `hud/character/*`,
    `engine/audio/api.ts`, `hud/introLoader.ts`, `engine/statsOverlay.ts`, `hud/strings.ts`,
-   `hud/minimap/data.ts`, `story/probe.ts`, `story/narrator.ts`, `engine/audio/musicPlayer.ts`,
+   `hud/minimap/data.ts`, `story/narrator.ts`, `engine/audio/musicPlayer.ts`,
    `sim/level/rotAdapter.ts`, and `sim/level/tuning.ts`.
    Folders with no `index.ts` at all: `sim/ai`, `sim/enemies`, `sim/lore`, `sim/systems`,
    `engine/assets`, `engine/fx`, `engine/materials`, `engine/navigation`, `engine/physics`.

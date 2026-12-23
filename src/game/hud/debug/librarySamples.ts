@@ -21,9 +21,9 @@ import { LABYRINTH } from '../../../sim/level/tuning';
 import { createRng } from '../../../sim/rng';
 import { createFlow } from '../../contracts/flow';
 import { listStorageKeys } from '../../contracts/storageProbe';
-import { createDebugStory } from '../../story/index';
 import { curveLinearClosed, lineRadial, scaleLinear } from '../character/d3Adapter';
 import { h } from '../dom';
+import type { HudIntents } from '../state';
 import type { DebugStoreCreator } from './types';
 
 export interface SampleResult {
@@ -36,6 +36,7 @@ export interface SampleInput {
   /** A scratch element the motion samples animate. */
   demo: HTMLElement;
   createStore?: DebugStoreCreator;
+  runStorySample?: HudIntents['runStorySample'];
 }
 export type Sample = (input: SampleInput) => Promise<SampleResult>;
 
@@ -264,18 +265,12 @@ export const SAMPLES: Record<string, Sample> = {
     return sampleBvh();
   },
 
-  inkjs: async () => {
+  inkjs: async ({ runStorySample }) => {
+    if (!runStorySample) return fail('Story sample unavailable.');
     const res = await fetch(`${import.meta.env.BASE_URL}story/collex.json`).catch(() => null);
     if (!res?.ok) return fail('public/story/collex.json not served: run `node scripts/story-build.mjs`.');
-    const story = createDebugStory(await res.text());
     try {
-      story.choosePath('chapter_02');
-      const lines = story.readLines(4);
-      const choices = story.choices().map((c) => `[${c}]`);
-      return {
-        ok: true,
-        text: `own Story instance, knot chapter_02:\n${lines.join('\n')}\n${choices.join(' ')}`,
-      };
+      return { ok: true, text: await runStorySample(await res.text()) };
     } catch (err) {
       return fail(`Story ran into: ${String(err)}`);
     }

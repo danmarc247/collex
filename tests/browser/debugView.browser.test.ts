@@ -8,6 +8,7 @@ import type { HudIntents, HudState } from '../../src/game/hud/state';
 let host: HTMLElement;
 let store: StoreApi<HudState>;
 let hud: Hud;
+let story: ReturnType<NonNullable<HudIntents['storyVisits']>>;
 
 const q = <T extends Element = HTMLElement>(sel: string): T => {
   const el = host.querySelector<T>(sel);
@@ -25,7 +26,9 @@ async function openTab(id: string): Promise<void> {
 beforeEach(() => {
   host = document.createElement('div');
   document.body.append(host);
+  story = null;
   const intents: HudIntents = {
+    storyVisits: () => story,
     musicStatus: () => 'zone_amber_dew.mp3 · missing',
     command: () => {},
     flow: () => {},
@@ -164,4 +167,34 @@ describe('Debug parsers in the browser', () => {
     const g = buildInkGraph({ 'a.ink': '=== one\nHi.\n* [Go] -> two\n=== two\nBye.\n' });
     expect(g.edges).toEqual([{ from: 'one', to: 'two', kind: 'choice' }]);
   });
+});
+
+test('the Ink graph reads the current character and drops old highlights when the story unloads', async () => {
+  const real = globalThis.fetch.bind(globalThis);
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    if (String(input).endsWith('/__dev/ink'))
+      return Response.json({
+        files: { 'demo.ink': '=== first ===\nStart\n-> second\n=== second ===\nStop\n-> END' },
+      });
+    return real(input, init);
+  });
+  await openTab('ink');
+  const first = await vi.waitFor(() => q('[data-node=first]'));
+  const second = q('[data-node=second]');
+  const button = Array.from(host.querySelectorAll('button')).find((b) => b.textContent === 'SHOW VISITED');
+  if (!button) throw Error('missing visits control');
+  story = { visitCount: (id) => (id === 'first' ? 2 : 0) };
+  button.click();
+  expect(first.classList.contains('visited')).toBe(true);
+  first.dispatchEvent(new MouseEvent('click'));
+  expect(q('[data-testid=dbg-ink]').textContent).toContain('VISITS 2');
+  story = { visitCount: (id) => (id === 'second' ? 1 : 0) };
+  button.click();
+  expect(first.classList.contains('visited')).toBe(false);
+  expect(second.classList.contains('visited')).toBe(true);
+  expect(q('[data-testid=dbg-ink]').textContent).toContain('VISITS 0');
+  story = null;
+  button.click();
+  expect(second.classList.contains('visited')).toBe(false);
+  expect(q('[data-testid=dbg-ink]').textContent).not.toContain('VISITS 0');
 });

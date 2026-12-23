@@ -28,13 +28,16 @@ export interface Narrator {
   /** Called once per rendered frame with the events since the last call. */
   update(sim: Sim, events: readonly SimEvent[]): readonly { speaker: string; line: string }[];
   /** Lines a station says when the player walks up and opens it. */
-  greet(sim: Sim, station: StationKind): readonly { speaker: string; line: string }[];
+  greet(sim: Sim, station: StationKind, knotOverride?: string): readonly { speaker: string; line: string }[];
   /** Active interactive chapter conversation, or null. */
   conversation?(): StoryDialogState | null;
   /** Shows a talk again that was closed at this station before its last answer. False if none waits here. */
   resume?(station: StationKind): boolean;
   /** Picks a choice in the active conversation. */
   choose?(index: number): void;
+  consumeFactionDeltas?(): { readonly complianceDelta: number; readonly frictionDelta: number };
+  /** Visit counts belong to this character's running Ink director. */
+  visitCount?(path: string): number;
   /** Reached ending id: '' | 'quiet' | 'courtesy' | 'audit' | 'renewal'. */
   ending?(): string;
   finaleFacts?(): FinaleFacts;

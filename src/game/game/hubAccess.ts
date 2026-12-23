@@ -74,10 +74,7 @@ export function createHubAccess(deps: {
       if (sim.prologue?.prologueCompleted && !sim.prologue.firstHubBriefingComplete) {
         completePrologueHubBriefing(sim);
       }
-      const greetFn = modules.narrator?.greet as
-        | ((s: Sim, st: StationKind, knot?: string) => readonly { speaker: string; line: string }[])
-        | undefined;
-      const lines = inkKnot !== undefined ? greetFn?.(sim, station, inkKnot) : greetFn?.(sim, station);
+      const lines = modules.narrator?.greet?.(sim, station, inkKnot);
       for (const l of lines ?? []) deps.bark(l.speaker, l.line);
     },
     hasActiveConversation: () => Boolean(modules.narrator?.conversation?.()),

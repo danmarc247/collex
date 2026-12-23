@@ -563,22 +563,12 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
   return director;
 }
 
-export interface DebugStorySample {
-  choosePath(path: string): void;
-  readLines(maxLines: number): string[];
-  choices(): string[];
-}
-
-/** Isolated ink Story wrapper for the debug library lab. */
-export function createDebugStory(storyJson: string): DebugStorySample {
+/** The library lab reads a short conversation without touching the live director. */
+export function runStorySample(storyJson: string): string {
   const story = new Story(storyJson);
-  return {
-    choosePath: (path) => story.ChoosePathString(path),
-    readLines: (maxLines) => {
-      const lines: string[] = [];
-      while (story.canContinue && lines.length < maxLines) lines.push((story.Continue() ?? '').trim());
-      return lines;
-    },
-    choices: () => story.currentChoices.map((c) => c.text),
-  };
+  story.ChoosePathString('chapter_02');
+  const lines: string[] = [];
+  while (story.canContinue && lines.length < 4) lines.push((story.Continue() ?? '').trim());
+  const choices = story.currentChoices.map((choice) => `[${choice.text}]`);
+  return `own Story instance, knot chapter_02:\n${lines.join('\n')}\n${choices.join(' ')}`;
 }

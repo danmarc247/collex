@@ -5,6 +5,8 @@ import rego.v1
 
 test_layer_boundaries if {
 	edges := [
+		{"from": "src/game/hud/debug/inkTab.ts", "to": "src/game/story/narrator.ts"},
+		{"from": "src/game/hud/debug/inkTab.ts", "to": "src/game/contracts/narrator.ts"},
 		{"from": "src/engine/x.ts", "to": "src/sim/step.ts"},
 		{"from": "src/engine/x.ts", "to": "src/game/game.ts"},
 		{"from": "src/game/view/x.ts", "to": "src/game/hud/x.ts"},
@@ -16,6 +18,6 @@ test_layer_boundaries if {
 		{"from": "src/game/hud/character/rigViewport/x.ts", "to": "three/webgpu"},
 	]
 	violations := architecture.derived_violations with input as {"static_dependency_paths": edges}
-	count(violations) == 7
-	{v.rule | some v in violations} == {"sim-no-three", "sim-no-engine-or-game", "engine-no-game", "engine-no-sim", "view-no-hud", "hud-three-preview-only"}
+	count(violations) == 8
+	{v.rule | some v in violations} == {"sim-no-three", "sim-no-engine-or-game", "engine-no-game", "engine-no-sim", "view-no-hud", "hud-no-story", "hud-three-preview-only"}
 }
