@@ -21,7 +21,7 @@ A level-up is silent. `grantXp` in `src/sim/systems/rating.ts` refills health an
 ## Out of scope
 
 - XP per kill (`campaign-level-pacing`; build that first, otherwise this fires every few seconds).
-- Skill points and passives to choose (`player-skill-tree-and-passive-matrix`).
+- Skill points and passives to choose (the plan for it was withdrawn on 23 Dec 2026).
 
 ## Open for the owner
 

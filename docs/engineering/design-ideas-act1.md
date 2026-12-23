@@ -11,9 +11,9 @@ This document permanently captures the core design ideas, systems architecture, 
    - 3 ambient crew (sump sweeper, off-shift runner on bench, crate courier) shift by run count and emit cooldown-gated `tracery-grammar` / Ink proximity barks via `WorldTextLayer` (100% grounded hard sci-fi at `kband == 0`; subtle deadpan staging slips as `know()` rises).
 2. **Interactive Ballistics Proving Bay (`hub-act1-interactive-combat-proving-pit`)**
    - Physical target selector console (`single_standin`, `three_pack_cluster`, `armored_elite`) with 3 s idle auto-reset, live rolling 5 s DPS / peak crit / ailment telemetry, and zero resource/death penalty.
-3. **Ailment & Skill Calibration Rig (`hub-act1-skill-and-passive-training-bay`)**
+3. **Ailment & Skill Calibration Rig (withdrawn on 23 Dec 2026)**
    - Toggleable `thermal_coil` (Burn), `coolant_leak` (Poison), and `arc_plate` (Shock) test pads with a non-lethal `>= 1 HP` floor, plus a "Simulate Critical Hit" switch for testing survival passive procs and an instant energy/cooldown reset pad for `1-2-3-4` active skills.
-4. **Locomotion & Footing Test Lane (`hub-act1-movement-and-dodge-course`)**
+4. **Locomotion & Footing Test Lane (withdrawn on 23 Dec 2026)**
    - Perimeter test strip featuring all 4 traction surfaces (`concrete`, `wet_asphalt`, `cyan_paint`, `ferrofluid`), angled hex bollards for tangential wall/corner gliding, and a deterministic tick-based sprint gate.
 5. **Spatial Landmarks & Wayfinding (`hub-act1-spatial-landmarks-and-wayfinding`)**
    - Color-coded recessed floor conduit strips radiating from `@` (Merchant = amber, Gaffer = magenta, Supervisor = ultraviolet, Proving Bay = crimson, Warp Gate = cyan), overhead industrial lightboxes, watertight `#000000` ceilings over walls/voids, and a central rotunda TSL wireframe **Sector 01 Tactical Hologram Diorama**.
