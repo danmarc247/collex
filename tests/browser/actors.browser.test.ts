@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/feedback';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
+import { HeroSkeleton } from '../../src/game/view/actors/hero-rig';
 import { HERO_MAX_AILMENT_EMISSIVE, type HeroMaterialUserData } from '../../src/game/view/actors/heroMesh';
 import {
   MAX_LIGHT_INTENSITY,
@@ -551,6 +552,32 @@ test('the hero K-04 is one lean skinned mesh in budget, on its own skeleton, Kay
     // The weapon hangs from the hero's hand, not the hidden KayKit hand.
     const w = view.group.getObjectByName('weapon_halberd');
     expect(w?.parent?.name).toBe('k04_handslotr');
+  });
+});
+
+test('both coat tails keep their local pose after a turn and teleport at reset', async () => {
+  await withView(async (view, sim, world) => {
+    spawnPlayer(world);
+    view.update(sim, [], frame());
+    const hero = new HeroSkeleton(view.group.getObjectByName('body') as THREE.SkinnedMesh);
+    try {
+      const pose = () => {
+        hero.resetCoat();
+        hero.update(0);
+        return hero.bones
+          .filter((bone) => bone.name.startsWith('k04_coat'))
+          .map((bone) => bone.quaternion.clone().normalize());
+      };
+      const initial = pose();
+      expect(initial).toHaveLength(6);
+      hero.root.position.set(12, 0, -8);
+      hero.root.rotation.y = Math.PI / 2;
+      const moved = pose();
+      for (const [i, q] of moved.entries())
+        expect(q.angleTo(initial[i] as THREE.Quaternion), `coat bone ${i}`).toBeLessThan(1e-6);
+    } finally {
+      hero.dispose();
+    }
   });
 });
 

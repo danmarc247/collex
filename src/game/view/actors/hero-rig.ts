@@ -625,9 +625,9 @@ export class HeroSkeleton {
     const step = Math.min(dt, 1 / 30);
     const floor = this.rootWorld.elements[13] + C.floor;
     updateLegCapsules(this.legs, fk.rel, this.rootWorld);
+    // Advance both tails before fkInto reuses the matrix holding the hip transform.
+    for (const rope of this.ropes) advanceCoat(rope, this.legs, toWorld, step, floor);
     for (const rope of this.ropes) {
-      advanceCoat(rope, this.legs, toWorld, step, floor);
-      // Bones follow the rope.
       for (let k = 0; k < COAT_SEGS; k++) {
         const bi = rope.first + k;
         fkInto(this.bones, fk, this.identity, bi, bi + 1);

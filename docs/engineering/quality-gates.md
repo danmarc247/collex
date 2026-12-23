@@ -100,3 +100,18 @@ The corrected view shows three distinct pickup targets and one victory banner.
 To reproduce the captures, set `VITE_SHOTS` to an absolute output directory and
 run `npm run test:browser -- tests/browser/finaleRewards.browser.test.ts`.
 Owner review of the layout in play remains open.
+
+### K-04 coat simulation on 23 December 2026
+
+The [actor test](../../tests/browser/actors.browser.test.ts) turns K-04 by 90 degrees,
+translates the root and resets cloth motion. All six coat joints must retain the
+same local orientations within 0.000001 radians. The first joint of the second
+tail previously changed by 0.217 radians because solving the first chain overwrote
+the shared hip transform. Both tails now advance before either chain updates its bones.
+
+The WebGL 2 fixture below shows the back of the idle character after 60 updates
+at (12, −8). The camera, lighting and halberd pose are fixed. Owner review is pending.
+
+| Before | After |
+|---|---|
+| ![Right coat tail folding toward the left leg](media/k04-coat-before.png) | ![Both coat tails falling separately behind the legs](media/k04-coat-after.png) |
