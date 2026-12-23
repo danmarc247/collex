@@ -19,7 +19,6 @@ import {
   type Sector3ZoneId,
 } from './zones.data';
 
-export const Sector3ZoneIdSchema = z.enum(SECTOR3_ZONE_IDS);
 export const Outpost4GateStateSchema = z.enum(OUTPOST4_GATE_STATES);
 const Sector3HubIdSchema = z.enum(HUB_IDS);
 

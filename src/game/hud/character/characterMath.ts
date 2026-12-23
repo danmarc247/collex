@@ -35,7 +35,6 @@ export { fmt1, fmtSigned1 } from './characterMath/format';
 export { levelLabel, type XpProgress, xpProgress } from './characterMath/levelProgress';
 export {
   RADAR_AXES,
-  type RadarAxis,
   type RadarValues,
   radarDomain,
   radarValues,

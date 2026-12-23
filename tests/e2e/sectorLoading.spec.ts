@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { LEVEL_DOWNLOAD_BUDGET_BYTES } from '../../src/engine/assets/residencyManifest';
+import { ZONE_DOWNLOAD_BUDGET_BYTES } from '../shared/downloadBudget';
 import { readDownloads, summarizeDownloads } from '../shared/downloads';
 import { bootTestMode } from './gameBoot';
 
@@ -10,7 +10,7 @@ for (const [sector, tileset] of [
   [4, 'white_void'],
   [5, 'synaptic_cortex'],
 ] as const) {
-  test(`Sector ${sector} loads only its own sector chunk and fits the level transfer budget`, async ({
+  test(`Sector ${sector} loads only its own sector chunk and fits the zone transfer budget`, async ({
     page,
   }, info) => {
     await page.addInitScript(() => performance.setResourceTimingBufferSize(4096));
@@ -28,6 +28,6 @@ for (const [sector, tileset] of [
     await info.attach('cold transfer', { body: JSON.stringify(report), contentType: 'application/json' });
     expect(report.requests).toBeLessThan(4096);
     expect(report.transferBytes).toBeGreaterThan(0);
-    expect(report.transferBytes).toBeLessThan(LEVEL_DOWNLOAD_BUDGET_BYTES);
+    expect(report.transferBytes).toBeLessThan(ZONE_DOWNLOAD_BUDGET_BYTES);
   });
 }

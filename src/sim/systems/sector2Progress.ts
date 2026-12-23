@@ -34,7 +34,6 @@ export {
   parseSector2Progress,
   parseSector2ProgressOrDefault,
   Sector2ProgressSchema,
-  Sector2ZoneIdSchema,
 } from './sector2Progress/schema';
 export { canTravelFromSector2ToHub } from './sector2Progress/travel';
 export type {

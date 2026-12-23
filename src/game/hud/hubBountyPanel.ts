@@ -13,4 +13,4 @@
 
 export { createHubBountyPanel } from './hubBountyPanel/panel';
 export { HUB_BOUNTY_PANEL_CSS, HUB_BOUNTY_PANEL_STYLE_TESTID } from './hubBountyPanel/styles';
-export type { HubBountyPanel, HubBountyPanelCallbacks, WingDeploymentOption } from './hubBountyPanel/types';
+export type { HubBountyPanel, HubBountyPanelCallbacks } from './hubBountyPanel/types';

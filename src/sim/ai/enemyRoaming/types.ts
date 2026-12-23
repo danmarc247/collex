@@ -7,8 +7,6 @@ export interface Vec2XZ {
 
 export type RoamingBehavior = 'fixed_post' | 'small_corridor' | 'room_pack' | 'whole_map';
 
-export type RoamingPhase = 'idle_scan' | 'patrol' | 'dwell' | 'chase' | 'return_to_post' | 'aggro';
-
 export type EnemyRarity = 'common' | 'rare' | 'elite' | 'boss';
 
 export type RareSpawnPolicy = 'never' | 'standard' | 'elevated';

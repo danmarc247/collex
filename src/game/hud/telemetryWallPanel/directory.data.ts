@@ -5,13 +5,6 @@ import {
   SECTOR_01_ZONE_DIRECTORY as SIM_SECTOR_01_ZONE_DIRECTORY,
 } from '../../../sim/npc/hubProgression';
 
-export const TELEMETRY_WALL_SECTOR2_BOSS_NAMES = Object.freeze([
-  'MONOLITH ARBITER',
-  'COPPER-OXIDE PRIME',
-  'AMBER MANIFOLD',
-  'COBALT LEVIATHAN',
-] as const);
-
 export const TELEMETRY_WALL_BOSS_NAMES = Object.freeze([
   'THE RORSCHACH AUDITOR',
   'DECK-05 SOVEREIGN',

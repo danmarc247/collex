@@ -13,7 +13,6 @@ import {
   ZONE_CLEARANCE_STATUSES,
 } from './zones.data';
 
-export const Sector1ZoneIdSchema = z.enum(SECTOR1_ZONE_IDS);
 export const ZoneClearanceStatusSchema = z.enum(ZONE_CLEARANCE_STATUSES);
 export const Outpost2GateStateSchema = z.enum(OUTPOST2_GATE_STATES);
 export const HubIdSchema = z.enum(HUB_IDS);

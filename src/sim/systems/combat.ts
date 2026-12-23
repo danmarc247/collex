@@ -26,7 +26,6 @@ export { applyCombatAilmentToEnemy } from './combat/ailments';
 export { corpseStep, killEnemy } from './combat/death';
 export { damageEnemy } from './combat/enemyDamage';
 export {
-  clearEnemyLiveState,
   type EnemyLiveState,
   enemyFightLevel,
   getEnemyBaseHpMult,

@@ -8,7 +8,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, test } from 'vitest';
-import { LEVEL_DOWNLOAD_BUDGET_BYTES } from '../../../src/engine/assets/residencyManifest';
 import { PLACE_BEDS, PLACE_LAYERS } from '../../../src/engine/audio/placeAmbience';
 import { EVENT_SOUNDS, SOUNDS } from '../../../src/engine/audio/sounds';
 import {
@@ -31,6 +30,7 @@ import {
   ACT5_ZONE_BOSS_IDS,
 } from '../../../src/sim/enemies/act5CollapseRoster';
 import { BOSS_ARCHETYPES } from '../../../src/sim/enemies/ecology';
+import { ZONE_DOWNLOAD_BUDGET_BYTES } from '../../shared/downloadBudget';
 import { fresh } from '../story/helpers';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
@@ -106,7 +106,7 @@ describe('Sectors I to V: nothing is missing', () => {
     expect([...missing]).toEqual([]);
   });
 
-  test.each(PLACES)('%s prefetch files exist and fit the level download budget', async (place) => {
+  test.each(PLACES)('%s prefetch files exist and fit the zone download budget', async (place) => {
     for (const tier of ['low', 'mid', 'high'] as const) {
       const files = await placeFiles(place, tier);
       expect(files.length).toBeGreaterThan(0);
@@ -114,7 +114,7 @@ describe('Sectors I to V: nothing is missing', () => {
         (total, file) => total + fs.statSync(path.join(ROOT, 'public', file)).size,
         0,
       );
-      expect(bytes, `${place} ${tier}`).toBeLessThan(LEVEL_DOWNLOAD_BUDGET_BYTES);
+      expect(bytes, `${place} ${tier}`).toBeLessThan(ZONE_DOWNLOAD_BUDGET_BYTES);
     }
   });
 

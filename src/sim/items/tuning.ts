@@ -97,9 +97,6 @@ export const EXOTIC_WEIGHT = 0.5;
 
 /* ---------- tier rolls ---------- */
 
-/** Extremely rare Tier 6 (Artifact) weight per point of Entropy. Zero Entropy means zero weight. */
-export const TIER6_PER_FRICTION = 0.015;
-
 /* ---------- drops ---------- */
 
 export interface DropTableEntry {

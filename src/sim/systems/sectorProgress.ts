@@ -27,7 +27,6 @@ export {
   Outpost2GateStateSchema,
   parseSectorProgress,
   parseSectorProgressOrDefault,
-  Sector1ZoneIdSchema,
   SectorProgressSchema,
   ZoneClearanceStatusSchema,
 } from './sectorProgress/schema';

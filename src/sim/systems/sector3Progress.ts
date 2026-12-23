@@ -37,7 +37,6 @@ export {
   parseSector3Progress,
   parseSector3ProgressOrDefault,
   Sector3ProgressSchema,
-  Sector3ZoneIdSchema,
   serializeSector3Progress,
 } from './sector3Progress/schema';
 export { canTravelFromSector3ToHub } from './sector3Progress/travel';
@@ -81,11 +80,9 @@ export {
   SECTOR3_ZONE_IDS,
   SECTOR3_ZONE_LABELS,
   SECTOR3_ZONE_MAX_FLOORS,
-  SECTOR3_ZONE_SPECS,
   type Sector3ZoneBossId,
   type Sector3ZoneConfig,
   type Sector3ZoneId,
-  type Sector3ZoneSpec,
 } from './sector3Progress/zones.data';
 export {
   HUB_IDS,

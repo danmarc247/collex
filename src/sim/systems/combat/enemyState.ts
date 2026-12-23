@@ -51,11 +51,6 @@ export function getEnemyBaseHpMult(world: World, e: Entity): number {
   return enemyBaseHpMultByWorld.get(world)?.get(e) ?? 1;
 }
 
-export function clearEnemyLiveState(world: World, e: Entity): void {
-  enemyLiveByWorld.get(world)?.delete(e);
-  enemyBaseHpMultByWorld.get(world)?.delete(e);
-}
-
 /** Level an enemy fights at. */
 export function enemyFightLevel(sim: SimInternal, e: Entity): number | undefined {
   if (!sim.world.has(e)) return undefined;

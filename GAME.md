@@ -62,7 +62,7 @@ Resume frame-rate optimization later. The table retains the long-term targets.
 - Simulation: all work for one step under 4 ms.
 - Hitches: no frame over 33 ms during normal play.
 - First playable frame: under 5 s on a 50 Mbit connection with an empty cache.
-- Download: boot and first view under 5 MB, each further level under 25 MB.
+- Download: boot and first view (the title) under 5 MB, each zone or outpost under 10 MB.
 - Real-GPU test machine (owner's):
 
 ### Feel (skill `game-feel`)

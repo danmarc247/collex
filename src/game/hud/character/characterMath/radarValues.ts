@@ -6,7 +6,6 @@ import { PLAYER } from '../../../../sim/tuning';
 import { waterfall } from './damageWaterfall';
 
 export const RADAR_AXES = ['HIT', 'CRIT', 'ATK SPD', 'MITIG.', 'HEALTH', 'MOVE'] as const;
-export type RadarAxis = (typeof RADAR_AXES)[number];
 
 /** One radar shape: raw values per axis, in RADAR_AXES order. */
 export type RadarValues = [number, number, number, number, number, number];

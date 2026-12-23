@@ -1,5 +1,5 @@
 import type { SceneId } from '../../actions';
-import { ensureDefaultSectorsRegistered, getHubModule, listHubModules } from '../../content/registry';
+import { ensureDefaultSectorsRegistered, getHubModule } from '../../content/registry';
 import type { Sim } from '../../sim';
 import { run } from '../internal';
 import { canTravelToHub, OUTPOST_2_HUB_ID } from '../sectorProgress';
@@ -10,11 +10,6 @@ export function resolveHubDepth(hubId: string, fallback = 0): number {
   ensureDefaultSectorsRegistered();
   const hub = getHubModule(hubId);
   return hub ? Math.max(0, hub.hubIndex - 1) : fallback;
-}
-export function resolveHubIdForDepth(depth: number, fallback: string): string {
-  ensureDefaultSectorsRegistered();
-  const match = listHubModules().find((h) => h.hubIndex === depth + 1);
-  return match?.id ?? fallback;
 }
 
 /** Hub sector index (0..4) reached by the player, passed as hub `depth`. */

@@ -1,7 +1,6 @@
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
 import { registerAssetLoaderStatsProvider } from '../libraryProfiler';
 import type { TierName } from '../quality';
@@ -293,11 +292,6 @@ export function loadCharacter(id: CharacterId, scope?: AssetScope): Promise<Char
       dispose: () => disposeScene(scene),
     };
   });
-}
-
-/** Independent skinned copy of a template (own skeleton, shared geometry). */
-export function cloneCharacter(template: CharacterTemplate): THREE.Object3D {
-  return SkeletonUtils.clone(template.scene);
 }
 
 /** Loads a static prop GLB from public/assets/props/, merges sub-meshes, normalises pivot to ground centre, and scales to targetHeight. */

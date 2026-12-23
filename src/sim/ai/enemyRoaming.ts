@@ -61,7 +61,6 @@ export type {
   PatrolMode,
   RareSpawnPolicy,
   RoamingBehavior,
-  RoamingPhase,
   Vec2XZ,
 } from './enemyRoaming/types';
 export {

@@ -19,7 +19,6 @@ export {
   SECTOR_01_ZONE_DIRECTORY,
   TELEMETRY_WALL_BOSS_NAME,
   TELEMETRY_WALL_BOSS_NAMES,
-  TELEMETRY_WALL_SECTOR2_BOSS_NAMES,
   type TelemetryWallZoneMeta,
 } from './telemetryWallPanel/directory.data';
 export { createTelemetryWallPanel } from './telemetryWallPanel/panel';

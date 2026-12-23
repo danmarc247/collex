@@ -29,7 +29,7 @@ An additional sector SHALL run through public registration without changes to sh
 - **THEN** its boss, reward and next gate remain correct after reload and the fixture is absent from production
 
 ### Requirement: Production loading isolation
-Production SHALL defer inactive sector implementations and keep boot plus first view under 5 MB and each later level under 25 MB.
+Production SHALL defer inactive sector implementations and keep boot plus first view under 5 MB and each zone or outpost under 10 MB.
 
 #### Scenario: Production loading isolation
 - **WHEN** a production build starts and moves between sectors with an interrupted preload

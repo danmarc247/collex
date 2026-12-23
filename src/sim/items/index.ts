@@ -58,7 +58,6 @@ export {
   TIER_COLORS,
   TIER_NAMES,
   TIER_SCRAP,
-  TIER6_PER_FRICTION,
   TIERS,
 } from './tuning';
 export * from './types';

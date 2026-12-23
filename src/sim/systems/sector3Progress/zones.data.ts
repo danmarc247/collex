@@ -48,8 +48,6 @@ export interface Sector3ZoneConfig {
   readonly fixedBossLevel: number;
 }
 
-export type Sector3ZoneSpec = Sector3ZoneConfig;
-
 export const SECTOR3_ZONE_CONFIGS: Readonly<Record<Sector3ZoneId, Sector3ZoneConfig>> = Object.freeze({
   bloom_gallery: Object.freeze({
     zoneId: 'bloom_gallery',
@@ -82,5 +80,3 @@ export const SECTOR3_ZONE_CONFIGS: Readonly<Record<Sector3ZoneId, Sector3ZoneCon
     fixedBossLevel: SECTOR3_FIXED_ZONE_LEVELS.polarized_prism + BOSS_LEVEL_DELTA,
   }),
 });
-
-export const SECTOR3_ZONE_SPECS = SECTOR3_ZONE_CONFIGS;

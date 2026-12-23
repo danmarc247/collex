@@ -15,7 +15,6 @@ export {
   legacyOutpost,
   nextStop,
   resolveHubDepth,
-  resolveHubIdForDepth,
   SECTORS,
 } from './flow/hubs';
 export { ensurePlayer, hasEquipmentChanged, refreshStats, syncPassivesForLevel } from './flow/playerStats';

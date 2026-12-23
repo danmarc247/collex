@@ -264,7 +264,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     version: '2.4.0',
     layer: 'Audio & Narrative',
     role: 'Branching narrative runtime executing compiled public/story/collex.json (story director)',
-    module: 'src/game/story/index.ts, src/game/story/narrator.ts',
+    module: 'src/game/story/index.ts',
     readsFrom: ['koota'],
     feedsInto: ['zustand', 'nanoevents'],
     wiring: 'game',

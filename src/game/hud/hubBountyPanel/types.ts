@@ -7,8 +7,6 @@ import type {
   Sector1ThreatDossier,
 } from '../../../sim/systems/hubBounties';
 
-export type WingDeploymentOption = Sector1DeploymentOption;
-
 export interface HubBountyPanelCallbacks {
   readonly onClaim?: (bountyId: string) => void;
   readonly onDeploySector2Zone?: (zoneId: Sector2ZoneIdContract) => void;
