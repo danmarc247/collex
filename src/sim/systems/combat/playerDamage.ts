@@ -105,13 +105,21 @@ export function hurtPlayer(
     return true;
   }
   // Debug god mode: hits still land and show, but never kill; godStep refills at step end.
+  const hpLost = Math.max(0, h.hp - dmgRes.hp);
   h.hp = dmgRes.hp;
   pe.set(Health, h);
   const amount = dmgRes.damageToHp;
   if (!opts?.tick) noteHit(sim, amount, h.max);
   const killed = dmgRes.killed;
   const by = source ? describeEnemy(sim, source) : { id: 'unknown' };
-  recordDamage(sim, opts?.cause ?? { kind: 'melee', source: by }, amount, killed, dmgRes.absorbedByShield);
+  recordDamage(
+    sim,
+    opts?.cause ?? { kind: 'melee', source: by },
+    amount,
+    killed,
+    dmgRes.absorbedByShield,
+    hpLost,
+  );
   emit(sim, {
     type: 'hit',
     target: pe as number,

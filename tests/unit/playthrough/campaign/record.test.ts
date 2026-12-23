@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { noActions } from '../../../../src/sim/actions';
 import { step } from '../../../../src/sim/step';
+import { applyAilmentBuildup } from '../../../../src/sim/systems/ailments';
 import { hurtPlayer } from '../../../../src/sim/systems/combat';
 import { hazardCause } from '../../../../src/sim/systems/damageCause';
 import { readDamageHistory, recordDamage } from '../../../../src/sim/systems/damageHistory';
@@ -106,4 +107,41 @@ test('boss pressure separates damage to shields and health from other enemies an
   expect(pressure.shield).toBeCloseTo(7 / max);
   expect(pressure.otherHp).toBeCloseTo(2 / max);
   expect(pressure.otherShield).toBeCloseTo(1 / max);
+});
+
+test('overkill counts only remaining HP in the measurement, retaining full recap damage', () => {
+  const sim = refSim();
+  const h = must(player(sim).get(Health));
+  player(sim).set(Health, { ...h, hp: 1 });
+  const recorder = new Recorder(sim);
+  hurtPlayer(sim, 1000, 0, 0, 0, null, { cause: hazardCause('vent') });
+  recorder.afterStep();
+  expect(readDamageHistory(sim)[0]?.amount).toBeGreaterThan(1);
+  expect(recorder.record.biggest.share).toBeCloseTo(1 / h.max);
+});
+
+test('the capacitor can rescue a hit without losing the full incoming damage', () => {
+  const sim = refSim();
+  const h = must(player(sim).get(Health));
+  getPassiveSkillsState(sim).unlocked.emergency_capacitor = true;
+  const recorder = new Recorder(sim);
+  hurtPlayer(sim, 1000, 0, 0, 0, null, { cause: hazardCause('vent') });
+  recorder.afterStep();
+  const hp = must(player(sim).get(Health)).hp;
+  expect(hp).toBeGreaterThan(0);
+  expect(recorder.record.biggest.share).toBeCloseTo((h.hp - hp) / h.max);
+});
+
+test('a lethal burn counts only the last point of health', () => {
+  const sim = refSim();
+  const h = must(player(sim).get(Health));
+  const recorder = new Recorder(sim);
+  player(sim).set(Health, { ...h, hp: 1 });
+  applyAilmentBuildup(sim, 'burn', 100, 'volatile');
+  for (let i = 0; i < 60 && !recorder.record.killedBy; i++) {
+    step(sim, noActions());
+    recorder.afterStep();
+  }
+  expect(recorder.record.killedBy).toContain('burn');
+  expect(recorder.record.biggest.share).toBeCloseTo(1 / h.max, 6);
 });

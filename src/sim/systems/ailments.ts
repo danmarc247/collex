@@ -331,10 +331,18 @@ export function ailmentStep(sim: Sim): void {
 
       if (damage > 0) {
         const nextHp = Math.max(s.god ? 1 : 0, h.hp - damage);
+        const hpLost = Math.max(0, h.hp - nextHp);
         h.hp = nextHp;
         pe.set(Health, { hp: nextHp, max: h.max });
         const by = causedBy.get(s.world)?.[id];
-        recordDamage(s, { kind: 'ailment', source: { id }, ...(by ? { by } : {}) }, damage, nextHp <= 0);
+        recordDamage(
+          s,
+          { kind: 'ailment', source: { id }, ...(by ? { by } : {}) },
+          damage,
+          nextHp <= 0,
+          0,
+          hpLost,
+        );
       }
       if (energyDrain > 0) {
         P.energy = Math.max(0, P.energy - energyDrain);

@@ -58,13 +58,15 @@ export function recordDamage(
   amount: number,
   killed: boolean,
   absorbed = 0,
+  hpLost = amount,
 ): void {
   const capture = captures.get(sim.world);
   if (capture && (amount > 0 || absorbed > 0)) {
     const now = tickOf(sim);
     if (capture.tick !== now) capture.hits.length = 0;
     capture.tick = now;
-    capture.hits.push({ cause, amount, absorbed });
+    // The recap keeps the full blow, even on overkill. Measurements track actual loss.
+    capture.hits.push({ cause, amount: hpLost, absorbed });
   }
   if (amount <= 0) return;
   const tick = tickOf(sim);
