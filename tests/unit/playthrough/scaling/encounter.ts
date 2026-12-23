@@ -1,10 +1,16 @@
 /** A short, mortal equipment comparison. No gear pickups or equipment changes mid-fight. */
 import { createSim, destroySim, type SimInternal } from '../../../../src/sim/create';
+import { TILESET_ECOLOGIES } from '../../../../src/sim/enemies/ecology';
 import type { WeaponClass } from '../../../../src/sim/items';
+import { registerLiveBoss } from '../../../../src/sim/systems/bossChoreography';
 import { spawnEnemy } from '../../../../src/sim/systems/combat';
 import { initializeLiveEnemies } from '../../../../src/sim/systems/enemies';
 import { enterFinale, finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
 import { must } from '../../../../src/sim/systems/internal';
+import {
+  computeFloorDifficultyProfile,
+  resolveZoneFloorCount,
+} from '../../../../src/sim/systems/sectorFloorDescent';
 import { Enemy, Health, Position, Run } from '../../../../src/sim/traits';
 import { Recorder } from '../campaign/record';
 import { ScriptedPlayer } from '../campaign/scriptedPlayer';
@@ -15,7 +21,7 @@ interface Trial {
   seed: number;
   profile: Profile;
   weapon: WeaponClass;
-  kind: 'pack' | 'elite' | 'finale';
+  kind: 'pack' | 'elite' | 'boss' | 'finale';
   earned: Equipment;
 }
 
@@ -26,6 +32,19 @@ export function encounter({ level, seed, profile, weapon, kind, earned }: Trial)
     const stats = power(sim);
     if (kind === 'finale') {
       enterFinale(sim, { freeRoam: false, chapterTold: true, sovereignRisen: false });
+    } else if (kind === 'boss') {
+      const zoneId = 'synaptic_cortex';
+      sim.level.tilesetId = zoneId;
+      const floors = resolveZoneFloorCount(seed, zoneId);
+      const floor = computeFloorDifficultyProfile(floors, floors, zoneId);
+      const boss = spawnEnemy(sim, 'understudy', 12, 9, {
+        pack: 9999,
+        elite: false,
+        awake: true,
+        level,
+        hpMult: must(TILESET_ECOLOGIES[zoneId]).boss.hpMult * floor.bossHpMultiplier,
+      });
+      registerLiveBoss(sim, boss, { zoneId });
     } else {
       const { x, z } = must(sim.player?.get(Position));
       for (const [i, species] of (['runner', 'standin', 'enforcer', 'heretic'] as const).entries()) {
@@ -47,7 +66,7 @@ export function encounter({ level, seed, profile, weapon, kind, earned }: Trial)
     const recorder = new Recorder(sim);
     let dealt = 0;
     let result: 'won' | 'dead' | 'timeout' = 'timeout';
-    const cap = 60 * (kind === 'finale' ? 600 : 120);
+    const cap = 60 * (kind === 'finale' ? 600 : kind === 'boss' ? 300 : 120);
     for (let i = 0; i < cap; i++) {
       p.play((a) => {
         a.commands = a.commands.filter((c) => c.type === 'useStim');
@@ -58,7 +77,13 @@ export function encounter({ level, seed, profile, weapon, kind, earned }: Trial)
         result = 'dead';
         break;
       }
-      if (kind === 'finale' ? finaleRuntime(sim)?.finale.core != null : sim.world.query(Enemy).length === 0) {
+      if (
+        kind === 'finale'
+          ? finaleRuntime(sim)?.finale.core != null
+          : kind === 'boss'
+            ? recorder.record.bosses[0]?.dead
+            : sim.world.query(Enemy).length === 0
+      ) {
         result = 'won';
         break;
       }

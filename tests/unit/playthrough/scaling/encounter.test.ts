@@ -14,3 +14,11 @@ test('equipment comparisons share opponents, keep empty slots empty and record a
   expect(strong.steps).toBeLessThan(weak.steps);
   expect(weak.dealt).toBeGreaterThan(0);
 });
+
+test('late Zone trial faces the registered boss and ends at its death', () => {
+  const earned = inv(refSim()).equipped;
+  const trial = encounter({ level: 30, seed: 7, weapon: 'shotgun', kind: 'boss', profile: 'high', earned });
+  expect(trial.enemies).toEqual([['understudy', expect.any(Number), expect.any(Number)]]);
+  expect(trial.boss).toBeDefined();
+  expect(trial.result).toBe('won');
+});

@@ -18,7 +18,8 @@ test.skipIf(!directory)('compare earned gear with empty and outdated kits', { ti
     const meeting = last?.tries.at(-1)?.bosses.find((b) => b.zoneBoss)?.meeting;
     if (run.stopped || !meeting || meeting.playerLevel !== 30 || last?.zone !== 'wet_room_finale')
       throw new Error('Expected completed level 30 campaign');
-    for (const kind of ['pack', 'elite', 'finale'] as const) {
+    for (const kind of ['pack', 'elite', 'boss', 'finale'] as const) {
+      if (process.env.SCALING_KIND && kind !== process.env.SCALING_KIND) continue;
       for (const profile of ['empty', 'old', 'earned'] as const) {
         const result = encounter({ seed, weapon, profile, kind, level: 30, earned: meeting.equipped });
         console.log('TRIAL', JSON.stringify(result));
