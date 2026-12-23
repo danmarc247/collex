@@ -1,10 +1,10 @@
 # Verification for interface-glyphs
 
-[Review sheet](../../../docs/engineering/media/glyphs/sheet.png) · [Title](../../../docs/engineering/media/glyphs/title.png) · [Merchant](../../../docs/engineering/media/glyphs/merchant.png) · [Action dock](../../../docs/engineering/media/glyphs/hotbar.png) · [Atlas key](../../../docs/engineering/media/glyphs/atlas-key.png)
+[Review sheet](../../../../docs/engineering/media/glyphs/sheet.png) · [Title](../../../../docs/engineering/media/glyphs/title.png) · [Merchant](../../../../docs/engineering/media/glyphs/merchant.png) · [Action dock](../../../../docs/engineering/media/glyphs/hotbar.png) · [Atlas key](../../../../docs/engineering/media/glyphs/atlas-key.png)
 
 The alternate wordmark is only visible in the debug console. The title still uses Bodoni.
 Capture the fixtures at twice the CSS size with `VITE_GLYPH_SHOTS="$PWD/review/glyphs" npm run test:browser -- itemIcons mapKey`.
-Owner review remains open.
+The owner approved the glyphs with the existing Bodoni title on 23 December.
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|

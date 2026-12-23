@@ -7,4 +7,4 @@
 - [x] 1.5 Implement zero resource penalty rules (no stimpack consumption, death prevention, and rapid energy restore upon exit).
 - [x] 1.6 Implement WebGPU/TSL industrial armored dummy silhouettes with hit-flash materials and telegraph ring decals in `src/engine/rendering/provingDummy.ts`.
 - [x] 1.7 Implement in-world `WorldTextLayer` damage numbers and compact HUD telemetry card in `src/game/hud/ProvingReadout.ts`.
-- [ ] 1.8 Run verification and attach screenshot proving bay integration.
+- [x] 1.8 Run verification and attach screenshot proving bay integration.

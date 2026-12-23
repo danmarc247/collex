@@ -209,3 +209,15 @@ While a menu is open the HUD SHALL dim the world behind it and SHALL NOT dim the
 #### Scenario: Menu open
 - **WHEN** the inventory is open
 - **THEN** the backdrop is drawn and the action dock is painted above it
+
+### Requirement: Readable finale rewards
+
+The finale SHALL keep the closing conversation clear of reward text and allow each visible reward to be identified and selected independently.
+
+#### Scenario: Closing conversation has priority
+- **WHEN** the Pale Sovereign falls and the closing conversation is open
+- **THEN** loot labels, rarity banners and the boss victory banner remain hidden until dismissal
+
+#### Scenario: Several rewards drop together
+- **WHEN** the conversation closes with combat text enabled and three legendary items at the same location
+- **THEN** one “3 × LEGENDARY DROP” banner appears above the victory banner, each item has a separate selectable label and none of these overlap
