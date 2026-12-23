@@ -36,3 +36,7 @@ The capture command above passed all 31 actor cases and also sampled dodge
 steps 3, 8 and 13 [before](../../../docs/engineering/media/decisions/dodge-before.png)
 and [after](../../../docs/engineering/media/decisions/dodge.png). The broad
 silhouette still looks stiff. Panel movement and owner review remain open.
+
+Both dodge strips now use the same unobstructed 7.8 m deceleration curve
+as the simulation. The earlier capture used a constant 12 m/s. A unit test
+checks total distance and deceleration with and without a distance bonus.

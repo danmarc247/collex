@@ -5,6 +5,7 @@ import { step } from '../../../src/sim/step';
 import {
   computeHexCornerGlide,
   DODGE_BUFFER_STEPS,
+  dodgeStepDistance,
   type FootSide,
   getSurfaceTraction,
   LOCOMOTION_STEP_S,
@@ -17,7 +18,7 @@ import {
   stepVelocityRamp,
 } from '../../../src/sim/systems/heroLocomotion';
 import { Velocity } from '../../../src/sim/traits';
-import { PLAYER } from '../../../src/sim/tuning';
+import { DODGE, PLAYER } from '../../../src/sim/tuning';
 import { actions, equipWeapon, must, placePlayer, player, playerRec, refSim, run } from './helpers';
 
 const DT = LOCOMOTION_STEP_S;
@@ -349,4 +350,19 @@ describe('heroLocomotion', () => {
     step(sim, actions()); // enters recovery (stateSteps === recoveryStart): buffered dodge fires
     expect(playerRec(sim).state).toBe('dodge');
   });
+});
+
+test('each dodge travels the equipped distance with strictly decreasing steps', () => {
+  for (const scale of [1, 1.25]) {
+    let last = Infinity;
+    let total = 0;
+    for (let i = 0; i < DODGE.steps; i++) {
+      const distance = dodgeStepDistance(i, scale);
+      expect(distance).toBeGreaterThan(0);
+      expect(distance).toBeLessThan(last);
+      last = distance;
+      total += distance;
+    }
+    expect(total).toBeCloseTo(DODGE.distance * scale, 10);
+  }
 });

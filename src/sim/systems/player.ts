@@ -27,6 +27,7 @@ import { damageEnemy, hitProvingTarget } from './combat';
 import { playerMoveMult } from './combatHooks';
 import { slowedByCoolant } from './hazardStrikes';
 import {
+  dodgeStepDistance,
   LOCOMOTION_TUNING,
   SURFACE_TRACTION,
   type SurfaceTraction,
@@ -410,14 +411,12 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   let mz = 0;
   const dodging = P.state === 'dodge';
   if (dodging) {
-    const i = P.stateSteps;
-    const n = DODGE.steps;
-    const d = (DODGE.distance * sim.p.dodgeScale * (2 * (n - i) - 1)) / (n * n);
+    const d = dodgeStepDistance(P.stateSteps, sim.p.dodgeScale);
     mx = sim.p.dodgeX * d;
     mz = sim.p.dodgeZ * d;
     vel.x = mx / STEP_S;
     vel.z = mz / STEP_S;
-    if (P.stateSteps >= n - 1) {
+    if (P.stateSteps >= DODGE.steps - 1) {
       P.state = 'idle';
       P.stateSteps = 0;
     }

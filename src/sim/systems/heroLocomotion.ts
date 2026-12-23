@@ -1,5 +1,6 @@
 import { Paint } from '../events';
 import { Surface } from '../level';
+import { DODGE } from '../tuning/player';
 
 /** Fixed simulation step duration in seconds (60 Hz). */
 export const LOCOMOTION_STEP_S = 1 / 60;
@@ -391,4 +392,10 @@ export function stepAlternatingStride(
     nextFoot: foot,
     strideAccum: nextAccum,
   };
+}
+
+/** Unobstructed displacement at a zero-based dodge step, before collision resolution. */
+export function dodgeStepDistance(i: number, scale: number): number {
+  const n = DODGE.steps;
+  return (DODGE.distance * scale * (2 * (n - i) - 1)) / (n * n);
 }

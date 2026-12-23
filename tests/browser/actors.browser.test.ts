@@ -28,6 +28,7 @@ import { type Level, Tile } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
 import { deployToSector, step } from '../../src/sim/step';
 import { applyAilmentBuildup, cleanseAilment } from '../../src/sim/systems/ailments';
+import { dodgeStepDistance } from '../../src/sim/systems/heroLocomotion';
 import {
   Drop,
   Enemy,
@@ -881,16 +882,17 @@ test.skipIf(!reviewShots).each(['walk', 'dodge'] as const)(
         const p = spawnPlayer(world, 'rifle');
         p.set(Player, { state: 'move', speed: 2 });
         p.set(Velocity, { x: 0, z: 2 });
-        const samples = motion === 'walk' ? [60, 72, 84] : [63, 68, 73];
+        const samples: [number, number, number] = motion === 'walk' ? [60, 72, 84] : [63, 68, 73];
         let z = 0;
-        for (let i = 1; i <= 84; i++) {
+        for (let i = 1; i <= samples[2]; i++) {
           const rolling = motion === 'dodge' && i >= 60;
+          const distance = rolling ? dodgeStepDistance(i - 60, 1) : 2 / 60;
           if (rolling) {
             p.set(Player, { state: 'dodge', stateSteps: i - 60 });
-            p.set(Velocity, { x: 0, z: 12 });
+            p.set(Velocity, { x: 0, z: distance * 60 });
           }
           p.set(PrevPosition, { x: 0, z });
-          z += rolling ? 12 / 60 : 2 / 60;
+          z += distance;
           p.set(Position, { x: 0, z });
           view.update(sim, [], frame());
           const column = samples.indexOf(i);
