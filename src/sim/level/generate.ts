@@ -22,7 +22,7 @@ import { light } from './generate/lights';
 import { applyLayoutParams, MAP_LAYOUTS, sectorParams, stacksPlywood } from './generate/params';
 import { applyMacroTopology } from './generate/terrain';
 import { topUpAreaSpawns } from './generate/topUp';
-import { applyLabyrinthInteriors, labyrinthActive, labyrinthRooms } from './labyrinth';
+import { addCaveCover, applyLabyrinthInteriors, labyrinthActive, labyrinthRooms } from './labyrinth';
 import { PlacementError, type PlacementPrecomputed, placeEnemies } from './placement';
 import { decorate, scatter } from './scatter';
 import type { Level, Room } from './schema';
@@ -98,9 +98,10 @@ export function generateSector(
   for (const room of rooms) if (room.template) stampTemplateTiles(b, room);
   applyMacroTopology(b, layout, rooms, p.corridorSurface, theme !== 'tenement', noise, rLayout);
   // Cellular cave interiors for some combat chambers (own RNG streams, see labyrinth.ts).
+  let caves: number[] = [];
   if (labyrinthActive(theme, levelSeed, depth)) {
-    const ids = labyrinthRooms(rooms, [roles.start, roles.exit, roles.elite], levelSeed);
-    applyLabyrinthInteriors(b, rooms, ids, levelSeed, rectCenter(rooms[roles.start] as GenRoom));
+    caves = labyrinthRooms(rooms, [roles.start, roles.exit, roles.elite], levelSeed);
+    applyLabyrinthInteriors(b, rooms, caves, levelSeed, rectCenter(rooms[roles.start] as GenRoom));
   }
   b.enclose();
 
@@ -156,6 +157,7 @@ export function generateSector(
   const props = scatter(b, ecologyId ?? sectorTileset(theme, seed, depth), route.reverse(), rDeco);
   for (const room of rooms) if (room.template) stampTemplateProps(b, room, props.add);
   decorate(b, rooms, roles, props, p, theme, depth, rDeco);
+  addCaveCover(b, caves, props);
   props.finish();
   light(b, rooms, segments, p, rLight);
   try {

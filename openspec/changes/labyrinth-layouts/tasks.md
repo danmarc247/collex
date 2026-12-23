@@ -11,5 +11,7 @@
 - [x] 3.1 `tests/unit/level/labyrinth.test.ts` covers every scenario
 - [x] 3.2 Regenerate `tests/golden/levels.json` (`UPDATE_GOLDEN=1`)
 
+- [ ] 3.3 Add and verify central cover in cave interiors for owner decision 10
+
 ## 4. Review
 - [ ] 4.1 Owner looks at a cave-interior sector in game and signs off the look

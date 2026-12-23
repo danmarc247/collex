@@ -8,5 +8,8 @@
 | Reserved chambers untouched | `tests/unit/level/labyrinth.test.ts` | Collex-atl | Vitest passed 2026-12-22 |
 | Lanes and centre stay floor | `tests/unit/level/labyrinth.test.ts` and `tests/unit/level/rotCaves.test.ts` | Collex-atl | Vitest passed 2026-12-22 |
 | Deterministic mask | `tests/unit/level/rotCaves.test.ts` | Collex-atl | Vitest passed 2026-12-22 |
+| Room with space for cover | `tests/unit/level/caveCover.test.ts` and `tests/unit/game/reviewJumps.test.ts` | Collex-atl.5 | PASS · Seed 3, room 33, paired cover and unobstructed centre. |
 
 Owner review 10 on 23 December 2026 — Review again. Add cover and props in the middle while retaining passable paths and campaign completion.
+
+[Revised WebGL 2 chamber](../../../docs/engineering/media/decisions/cave-cover.png) and [original](../../../docs/engineering/media/decisions/cave.png). Open Debug → REVIEW → #10. Only rooms budgeted for at least three islands qualify. The earlier unconstrained trial failed the White Void density check. The revised pass passed 198 checks with one measurement skipped, including 80 matched density layouts and 40 connected cave rolls. Compared against 206f6350, only the Stacks seed 7 floor 1 golden changed. Its tiles and exits are identical. Props increased from 355 to 376, and lighting and spawns changed with occupancy. No other golden changed.

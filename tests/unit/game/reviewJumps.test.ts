@@ -5,6 +5,7 @@ import type { GameOptions } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { noActions } from '../../../src/sim/actions';
 import { destroySim } from '../../../src/sim/create';
+import { hexToWorld } from '../../../src/sim/hex';
 import { step } from '../../../src/sim/step';
 import { inventory, run } from '../../../src/sim/systems/internal';
 import { LATE_HAZARDS, readLateZoneHazards } from '../../../src/sim/systems/lateZoneHazards';
@@ -54,12 +55,14 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         expect(hazard?.cycle, review.id).toBeGreaterThan(0);
       } else expect(readLateZoneHazards(sim)).toBeUndefined();
       expect([seed, save, useSaves, sim.level.theme, run(sim.world).level], review.id).toEqual([
-        7,
+        review.seed,
         null,
         false,
         'hazard' in review ? 'foundry' : 'zone' in review ? 'tenement' : review.scene,
         review.level,
       ]);
+      if ('room' in review)
+        expect(sim.world.queryFirst(Player, Position)?.get(Position)).toMatchObject(hexToWorld(52, 119));
       if ('zone' in review) expect(sim.level.zoneId).toBe(review.zone);
       expect(inventory(sim.world).equipped.weapon?.weaponClass ?? null).toBe(review.weapon);
       if (review.scene === 'foundry') expect(sim.world.query(Enemy).length).toBeGreaterThan(0);

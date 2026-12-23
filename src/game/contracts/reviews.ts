@@ -8,6 +8,15 @@ const floor = { ...outpost, issue: '#21', level: 24, weapon: 'rifle' } as const;
 export const reviews = [
   {
     ...outpost,
+    id: 'cave',
+    issue: '#10',
+    scene: 'tenement',
+    seed: 3,
+    room: 33,
+    check: 'Move through the middle of Tenement room 33 and check cover and clear paths.',
+  },
+  {
+    ...outpost,
     id: 'arrival',
     issue: '#13',
     zone: 'zone0_prologue',

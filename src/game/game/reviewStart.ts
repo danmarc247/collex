@@ -1,5 +1,7 @@
 import { noActions } from '../../sim/actions';
+import { hexToWorld } from '../../sim/hex';
 import { addItem, equip, generateItem } from '../../sim/items';
+import { rectCenter } from '../../sim/level/builder';
 import { createRng } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
@@ -33,6 +35,15 @@ export function prepareReview(sim: Sim, review: Review) {
     actions.commands.push({ type: 'spawn_item', tier: 2, weaponClass: review.weapon, equip: true });
   actions.commands.push({ type: 'full_heal' });
   step(sim, actions);
+  if ('room' in review) {
+    const room = sim.level.rooms.find((r) => r.id === review.room);
+    const hero = sim.world.queryFirst(Player, Position);
+    if (!room || !hero) throw Error('Missing review chamber');
+    const c = rectCenter(room);
+    const at = hexToWorld(c.x, c.y);
+    hero.set(Position, at);
+    hero.set(PrevPosition, at);
+  }
   if ('hazard' in review) {
     const hazard = readLateZoneHazards(sim)?.hazards[0];
     const hero = sim.world.queryFirst(Player, Position);

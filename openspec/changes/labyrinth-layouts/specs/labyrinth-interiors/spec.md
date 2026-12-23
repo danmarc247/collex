@@ -29,3 +29,10 @@ In a sector that uses cave interiors, each plain combat chamber at least 9 by 9 
 #### Scenario: Deterministic mask
 - **WHEN** the cave engine builds a mask twice with the same size and seed
 - **THEN** both masks are identical, and a different seed gives a different mask
+
+### Requirement: Interior cover
+Selected cave chambers SHALL favor a small cluster of cover near the middle while retaining the existing solid cap, routes, lane clearance and protected centre.
+
+#### Scenario: Room with space for cover
+- **WHEN** the seed 3 Tenement review chamber is generated
+- **THEN** the inner five hexes contain at least two cover props outside the protected centre and the exit remains reachable

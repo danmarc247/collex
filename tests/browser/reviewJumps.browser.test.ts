@@ -8,7 +8,8 @@ test('Review lists only ready checks with safe jump links and a way home', () =>
   const links = Array.from(tab.el.querySelectorAll('a'));
   expect(links).toHaveLength(reviews.length);
   for (const [index, r] of reviews.entries()) {
-    const link = links[index]!;
+    const link = links[index];
+    if (!link) throw Error(`Missing jump for ${r.id}`);
     expect(link.parentElement?.textContent).toContain(r.issue);
     expect(link.parentElement?.textContent).toContain(r.check);
     expect(link.rel).toBe('noopener');

@@ -111,3 +111,44 @@ function clear(b: LevelBuilder, i: number) {
   b.surface[i] = 0;
   b.roomOf[i] = -1;
 }
+
+/** Centre-out offsets for the two row parities. Reverse the tie break for the second prop. */
+function coverSites(row: number, direction: number) {
+  const sites = [];
+  for (let dy = -5; dy <= 5; dy++)
+    for (let dx = -5; dx <= 5; dx++) {
+      const x = dx * direction,
+        y = dy * direction;
+      const distance = hexDistance(0, row, x, row + y);
+      if (distance > LABYRINTH.keepRadius && distance <= 5) sites.push({ x, y, distance });
+    }
+  return sites.sort((a, b) => a.distance - b.distance);
+}
+const searches = [0, 1].map((row) => [coverSites(row, 1), coverSites(row, -1)]);
+
+/** Try the centre of spacious chambers after decoration. Reuse the tileset's density
+ * target and the scatter pass's route, spacing, connectivity and budget checks. */
+export function addCaveCover(
+  b: LevelBuilder,
+  ids: readonly number[],
+  props: ReturnType<typeof import('./scatter').scatter>,
+) {
+  for (const id of ids) {
+    const room = b.rooms[id];
+    if (!room || props.targets(id, 0).islands < 3) continue;
+    const c = rectCenter(room);
+    let placed = 0;
+    for (const sites of searches[c.y & 1] ?? []) {
+      for (const offset of sites) {
+        const x = c.x + offset.x,
+          y = c.y + offset.y;
+        const i = b.idx(x, y);
+        if (b.roomOf[i] !== id || !b.isFloor(x, y) || b.lane[i] || b.keep[i] || b.occupied[i]) continue;
+        if (props.add(placed ? 'crate' : 'barrel', x, y, id % 4, 'island')) {
+          placed++;
+          break;
+        }
+      }
+    }
+  }
+}
