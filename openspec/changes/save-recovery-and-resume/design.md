@@ -29,7 +29,7 @@ The floor has the same seed, so each planned enemy has a stable spawn number. A 
 ## Options for the resume point
 
 1. Write the floor checkpoint on every descent, in each of the sector state machines. Touches code that three sessions change.
-2. **Chosen:** the save names the Zone and floor being played. Loading turns that into the floor checkpoint of the Zone. The outpost choice then needs nothing more: the gate leads to the same floor, as after an extraction.
+2. **Chosen:** the save names the Zone and floor being played. Loading turns that into the floor checkpoint of the Zone. Selecting the character resumes that floor directly. The player can return to the outpost through Pause and use the gate to reach the same floor again.
 
 ## Modules
 
@@ -39,8 +39,10 @@ The floor has the same seed, so each planned enemy has a stable spawn number. A 
 | `src/sim/systems/resumePoint.ts` | which Zone floor is being played; back to a checkpoint on load |
 | `src/sim/systems/zoneSave.ts` | the two save fields, their schema and their loading |
 | `src/game/storage/copies.ts` | when a copy is due, the two copies, the newest valid one |
-| `src/game/storage/saveHealth.ts` | failed writes in a row |
-| `src/game/hud/saveNotice.ts` | restored copy, unreadable save, resume choice on the title screen |
+| `src/game/game/saving.ts` | failed writes in a row |
+| `src/game/hud/saveNotice.ts` | restored copy and unreadable save on the title screen |
+| `src/game/game/intents/flow.ts` | direct launch into the saved floor |
+| `src/game/hud/menus/pause.ts` | return to the outpost after the prologue |
 
 `save.ts`, `create.ts`, `storage.ts`, `boot.ts` and `game.ts` only call them.
 

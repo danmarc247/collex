@@ -11,7 +11,7 @@ Closing the tab in a Zone also loses the floor: the player restarts in the outpo
 - Keep the last two good saves per operative besides the current one.
 - If the current save is unreadable, load the newest good copy and say so. If none is readable, keep the raw data and let the player export it before anything is overwritten.
 - Say when saving fails.
-- Save when the page closes and on every floor change, and offer to resume at the start of the last floor.
+- Save when the page closes and on every floor change, and resume the saved floor directly when the player selects the character.
 
 ## Capabilities
 
@@ -25,7 +25,7 @@ Closing the tab in a Zone also loses the floor: the player restarts in the outpo
 
 - Fixes for New Game (`prologue-onboarding-zone` task 2.3), slot switching and the backup export (bug beads). They come first, because copies of a save written to the wrong slot are worthless.
 - Cloud saves and accounts.
-- Restoring enemies, drops or position inside a floor.
+- Restoring individual enemy states, loose drops or the exact player position inside a floor.
 
 ## Owner decision, 21 Dec 2026
 
@@ -33,5 +33,5 @@ A game closed in a Zone restarts the floor with all enemies back. Earned loot an
 
 ## Impact
 
-- `src/game/storage.ts`, `src/sim/save.ts`, `src/game/boot.ts`, `src/game/game.ts` (`persist`), `src/game/hud/menus.ts`.
+- `src/game/storage.ts`, `src/sim/save.ts`, `src/game/boot.ts`, `src/game/game/saving.ts`, `src/game/game/intents/flow.ts`, `src/game/hud/menus/pause.ts`.
 - No new package or asset source.

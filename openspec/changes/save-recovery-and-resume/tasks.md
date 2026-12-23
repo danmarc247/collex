@@ -12,7 +12,7 @@
 ## 2. Title screen
 
 - [x] 2.1 Show the restored-copy message and the export or start-over choice (depends: 1.2)
-- [x] 2.2 Offer resume or outpost from the saved Zone and floor (depends: 1.4)
+- [x] 2.2 Resume the saved Zone and floor directly and offer return to the outpost through Pause (depends: 1.4)
 
 ## 3. Tests
 
