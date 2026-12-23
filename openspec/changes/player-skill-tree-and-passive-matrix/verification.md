@@ -6,7 +6,7 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 1.9â
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Allocating ballistics nodes increases projectile impact | No live check yet. Former check `passiveMatrix.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
-| Allocating capacitor keystones improves energy recharge | No live check yet. Former check `passiveMatrix.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
-| Allocating mobility nodes enhances dodge recovery | No live check yet. Former check `passiveMatrix.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
-| Respecing skill tree deducts Scrip and refunds points | No live check yet. Former check `passiveMatrix.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Allocating ballistics nodes increases projectile impact | No live check yet. Former check `passiveMatrix.test.ts` preserved in Git at `f4c390ab` | Collex-lmux | Pending: the game never ran the code this covered and it was removed on 2026-12-23 |
+| Allocating capacitor keystones improves energy recharge | No live check yet. Former check `passiveMatrix.test.ts` preserved in Git at `f4c390ab` | Collex-lmux | Pending: the game never ran the code this covered and it was removed on 2026-12-23 |
+| Allocating mobility nodes enhances dodge recovery | No live check yet. Former check `passiveMatrix.test.ts` preserved in Git at `f4c390ab` | Collex-lmux | Pending: the game never ran the code this covered and it was removed on 2026-12-23 |
+| Respecing skill tree deducts Scrip and refunds points | No live check yet. Former check `passiveMatrix.test.ts` preserved in Git at `f4c390ab` | Collex-lmux | Pending: the game never ran the code this covered and it was removed on 2026-12-23 |
