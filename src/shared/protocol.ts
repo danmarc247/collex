@@ -81,7 +81,7 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
     }
   | { type: 'playerDeath'; x: number; z: number }
   | { type: 'dodge'; x: number; z: number; angle: number }
-  | { type: 'step'; x: number; z: number; surface: number; wet: boolean }
+  | { type: 'step'; x: number; z: number; surface: number; wet: boolean; foot: 'l' | 'r' }
   | {
       type: 'splat';
       x: number;

@@ -79,6 +79,7 @@ describe('event sound table', () => {
       { type: 'dodge', angle: 0, ...p },
       ...Object.values(Surface).map((surface) => ({
         type: 'step' as const,
+        foot: 'l' as const,
         surface,
         wet: surface === 1,
         ...p,
@@ -122,7 +123,9 @@ describe('event sound table', () => {
       expect(key, JSON.stringify(e)).toBeDefined();
     }
     expect(eventKeys(events[1] as SimEvent)[0]).toBe('swing:halberd');
-    expect(eventKeys({ type: 'step', surface: Surface.GRATE, wet: false, ...p })[0]).toBe('step:grate');
+    expect(eventKeys({ type: 'step', foot: 'l', surface: Surface.GRATE, wet: false, ...p })[0]).toBe(
+      'step:grate',
+    );
     expect(eventKeys({ type: 'propBreak', kind: 'barrel_red', ...p })[1]).toBe('propBreak:metal');
   });
 

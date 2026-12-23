@@ -104,7 +104,7 @@ describe('story director: reactive lines', () => {
     const out = d.onEvents([], c(700));
     expect(out[0]?.id).toMatch(/^bark_still_/);
     expect(d.onEvents([], c(1400))).toHaveLength(0);
-    d.onEvents([{ type: 'step', x: 0, z: 0, surface: 0, wet: true }], c(1500));
+    d.onEvents([{ type: 'step', foot: 'l', x: 0, z: 0, surface: 0, wet: true }], c(1500));
     expect(d.onEvents([], c(2200))[0]?.id).toMatch(/^bark_still_/);
   });
 

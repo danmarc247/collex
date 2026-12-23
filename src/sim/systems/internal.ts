@@ -21,6 +21,7 @@ export interface PlayerScratch {
   dodgeScale: number;
   /** Distance walked since the last footfall event. */
   stride: number;
+  nextFoot: 'l' | 'r';
   stimSteps: number;
   stimPerStep: number;
   stats: Stats;
@@ -192,6 +193,7 @@ export function newPlayerScratch(): PlayerScratch {
     dodgeZ: 1,
     dodgeScale: 1,
     stride: 0,
+    nextFoot: 'l',
     stimSteps: 0,
     stimPerStep: 0,
     stats: {},

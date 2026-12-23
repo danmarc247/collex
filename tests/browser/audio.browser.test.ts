@@ -68,7 +68,7 @@ function mixedEvents(i: number): SimEvent[] {
       ...p,
     },
     { type: 'hit', target: 2, amount: 3, crit: i % 3 === 0, player: i % 5 === 0, killed: i % 4 === 0, ...p },
-    { type: 'step', surface: 1 + (i % 6), wet: i % 2 === 0, ...p },
+    { type: 'step', foot: 'l', surface: 1 + (i % 6), wet: i % 2 === 0, ...p },
     {
       type: 'death',
       entity: 2,

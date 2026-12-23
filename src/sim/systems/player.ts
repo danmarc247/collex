@@ -512,7 +512,8 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
       const surface = c >= 0 ? (sim.level.surface[c] ?? 0) : 0;
       const wet =
         surface === Surface.ASPHALT || surface === Surface.FLOODED || paintAt(sim, pos.x, pos.z) !== 0;
-      emit(sim, { type: 'step', x: pos.x, z: pos.z, surface, wet });
+      emit(sim, { type: 'step', x: pos.x, z: pos.z, surface, wet, foot: sim.p.nextFoot });
+      sim.p.nextFoot = sim.p.nextFoot === 'l' ? 'r' : 'l';
     }
   } else if (moved <= 1e-4) sim.p.stride = 0;
 

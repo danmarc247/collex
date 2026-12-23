@@ -899,6 +899,26 @@ describe('rulebook 2: player-movement — energy, paint, hit reaction, footfalls
     expect(playerRec(sim).energy).toBeCloseTo(60 + PLAYER.energyRegenPerSecond * STEP, 2);
   });
 
+  test('40 cyan steps boost speed and emit alternating wet footfalls', () => {
+    const sim = refSim();
+    placePlayer(sim, 6, 12);
+    for (let x = 4; x <= 20; x++) paintCell(sim, x, 12, Paint.CYAN);
+    let footfalls = 0;
+    let peak = 0;
+    for (let tick = 0; tick < 40; tick++) {
+      step(sim, actions({ moveX: 1 }));
+      peak = Math.max(peak, playerRec(sim).speed);
+      for (const event of sim.events) {
+        if (event.type !== 'step') continue;
+        expect(event.wet).toBe(true);
+        expect(event.foot).toBe(footfalls % 2 === 0 ? 'l' : 'r');
+        footfalls++;
+      }
+    }
+    expect(footfalls).toBeGreaterThanOrEqual(3);
+    expect(peak).toBeCloseTo(PLAYER.speed * 1.25, 5);
+  });
+
   test('paint effects: cyan 9.75 m/s, ochre 4.68 m/s, crimson cosmetic 7.8 m/s; attack slows to 2.34 / 6.63 m/s', () => {
     const measureOnPaint = (paint: PaintId) => {
       const sim = refSim();
