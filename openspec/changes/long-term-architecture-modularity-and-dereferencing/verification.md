@@ -39,3 +39,7 @@ On 23 December 2026 the 1,291-line combat module at `2c58c6f1` became a 54-line 
 ### Actor view split (6.4, Collex-glur.18)
 
 On 23 December 2026 the 1,501-line actor entry at `b12b3687` became a 453-line coordinator. Separate modules own actor state, rig lifetime, simulation reads, crowd drawing, combat overlays and the Proving Bay display. Typecheck, lint, architecture, 227 unit tests and 86 Chromium tests passed. The WebGL 2 draw counts and triangle counts matched the pre-split baseline in every wall mode. Software WebGPU matched those counts too. With a crowd and boss, solid peaked at 111 draws and 278,386 triangles, outline at 113 and 287,354, and both cut modes at 111 and 342,964. This checks rendering work, not target-device frame pacing.
+
+### HUD entry points (6.2, Collex-glur.16)
+
+The existing game and HUD sync coordinators are 498 and 186 lines. The CSS split at `a2bad017` preserved all four production stylesheets byte for byte. Seven text modules now hold panel and outpost copy, with the original named exports and property order in `strings.ts`. On 23 December 2026 the full serialized vocabulary, including formatter source with normalized whitespace, compared byte for byte against `a2bad017`. Typecheck, lint, dependency and size checks, 902 unit tests and 128 Chromium tests passed.

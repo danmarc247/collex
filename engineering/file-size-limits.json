@@ -28,7 +28,6 @@
   "src/game/hud/skillLoadoutPanel.css": 593,
   "src/game/hud/skillLoadoutPanel.ts": 797,
   "src/game/hud/statusChips.ts": 729,
-  "src/game/hud/strings.ts": 540,
   "src/game/story/index.ts": 574,
   "src/game/view/actors/hero-rig.ts": 660,
   "src/game/view/actors/heroMesh.ts": 789,
