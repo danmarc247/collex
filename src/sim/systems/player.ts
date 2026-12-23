@@ -3,7 +3,7 @@ import type { Actions } from '../actions';
 import { linear } from '../curves';
 import { Paint } from '../events';
 import { DODGE_BUFF_STEPS } from '../items';
-import { type PropKind, Surface, Tile } from '../level';
+import { type PropKind, Tile } from '../level';
 import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
 import { attackPhaseSteps, weaponLevelMult } from '../sheetNumbers';
 import {
@@ -25,6 +25,7 @@ import { shedBurnOnDodge } from './ailments';
 import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { playerMoveMult } from './combatHooks';
+import { footfalls } from './footfalls';
 import { slowedByCoolant } from './hazardStrikes';
 import {
   dodgeStepDistance,
@@ -503,19 +504,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     }
   }
 
-  // Footfalls.
-  if (P.state !== 'dodge' && moved > 1e-4) {
-    sim.p.stride += moved;
-    if (sim.p.stride >= PLAYER.stride) {
-      sim.p.stride -= PLAYER.stride;
-      const c = cellAt(sim.nav, pos.x, pos.z);
-      const surface = c >= 0 ? (sim.level.surface[c] ?? 0) : 0;
-      const wet =
-        surface === Surface.ASPHALT || surface === Surface.FLOODED || paintAt(sim, pos.x, pos.z) !== 0;
-      emit(sim, { type: 'step', x: pos.x, z: pos.z, surface, wet, foot: sim.p.nextFoot });
-      sim.p.nextFoot = sim.p.nextFoot === 'l' ? 'r' : 'l';
-    }
-  } else if (moved <= 1e-4) sim.p.stride = 0;
+  footfalls(sim, moved, P.state === 'dodge', pos.x, pos.z);
 
   // Friction when an awake pack watches a still player.
   if (P.stillSteps > 0 && awakeNear(sim, pos.x, pos.z, RATING.stillRange)) {

@@ -1,7 +1,9 @@
 import { BOSS_MILESTONE_IDS, createRarityPacingState } from './items/rarityPacing';
 import { hashLevel } from './level';
 import type { Sim, SimSummary } from './sim';
+import { summarizeAilments } from './systems/ailments';
 import { must } from './systems/internal';
+import { getSkillLoadout } from './systems/skills';
 import {
   Clock,
   Drop,
@@ -78,4 +80,15 @@ export function summarize(sim: Sim): SimSummary {
     pity: { ...pacing.pity },
     bossMilestones: BOSS_MILESTONE_IDS.filter((id) => pacing.bossMilestones[id]),
   };
+}
+
+/** Keep the extra combat data and copying cost confined to debug snapshots. */
+export function summarizeForHooks(sim: Sim) {
+  const summary = summarize(sim);
+  const player = summary.player && {
+    ...summary.player,
+    activeSkills: structuredClone(getSkillLoadout(sim)),
+    ailments: summarizeAilments(sim),
+  };
+  return { ...summary, player };
 }

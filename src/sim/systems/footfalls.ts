@@ -1,0 +1,22 @@
+import { Surface } from '../level';
+import { cellAt } from '../nav';
+import { PLAYER } from '../tuning';
+import { emit, type SimInternal } from './internal';
+import { paintAt } from './paint';
+
+/** Stopping resets stride distance but preserves which foot lands next. */
+export function footfalls(sim: SimInternal, moved: number, dodging: boolean, x: number, z: number): void {
+  if (moved <= 1e-4) {
+    sim.p.stride = 0;
+    return;
+  }
+  if (dodging) return;
+  sim.p.stride += moved;
+  if (sim.p.stride < PLAYER.stride) return;
+  sim.p.stride -= PLAYER.stride;
+  const c = cellAt(sim.nav, x, z);
+  const surface = c >= 0 ? (sim.level.surface[c] ?? 0) : 0;
+  const wet = surface === Surface.ASPHALT || surface === Surface.FLOODED || paintAt(sim, x, z) !== 0;
+  emit(sim, { type: 'step', x, z, surface, wet, foot: sim.p.nextFoot });
+  sim.p.nextFoot = sim.p.nextFoot === 'l' ? 'r' : 'l';
+}

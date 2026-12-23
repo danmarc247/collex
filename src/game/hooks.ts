@@ -1,7 +1,7 @@
 import type { Actions } from '../sim/actions';
-import type { SimSummary } from '../sim/sim';
+import type { summarizeForHooks } from '../sim/summary';
 
-export interface GameSnapshot extends Omit<SimSummary, 'flow'> {
+export interface GameSnapshot extends Omit<ReturnType<typeof summarizeForHooks>, 'flow'> {
   /** App flow: title, playing, paused or dead. */
   flow: string;
   backend: 'webgpu' | 'webgl2';

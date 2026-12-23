@@ -4,7 +4,7 @@ import { createSim, destroySim, type SimInternal } from '../../../src/sim/create
 import { generateItem } from '../../../src/sim/items';
 import type { Item, ItemSlot } from '../../../src/sim/items/types';
 import { step } from '../../../src/sim/step';
-import { summarize } from '../../../src/sim/summary';
+import { summarize, summarizeForHooks } from '../../../src/sim/summary';
 import { summarizeAilments } from '../../../src/sim/systems/ailments';
 import { hurtPlayer, spawnEnemy } from '../../../src/sim/systems/combat';
 import { getSkillLoadout, SKILL_DEFS, type SkillEvent, type SkillId } from '../../../src/sim/systems/skills';
@@ -85,7 +85,9 @@ test('two seed-7 combat runs reproduce all four casts and enemy states for 360 s
           if (event.type === 'skillCast') casts.push(event.skillId);
         }
         const enemies = sim.world.query(Enemy).map((e) => [e.get(Enemy), e.get(Position), e.get(Health)]);
-        trace.push(JSON.stringify({ activeSkills: getSkillLoadout(sim), enemies }));
+        const snapshot = summarizeForHooks(sim);
+        expect(snapshot.player?.activeSkills).toEqual(getSkillLoadout(sim));
+        trace.push(JSON.stringify({ snapshot, enemies }));
       }
       expect(casts).toEqual(['arc_discharge', 'sodium_flare', 'hydraulic_surge', 'telemetry_ping']);
       return trace;

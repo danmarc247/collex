@@ -5,6 +5,9 @@ import { createTestHooks } from '../../src/game/game/testHooks';
 import { type Command, noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 
+import { applyAilmentBuildup } from '../../src/sim/systems/ailments';
+import { getSkillLoadout } from '../../src/sim/systems/skills';
+
 const sims: ReturnType<typeof createSim>[] = [];
 afterEach(() => {
   for (const sim of sims.splice(0)) destroySim(sim);
@@ -48,7 +51,7 @@ function session(fatalSignal?: AbortSignal) {
     },
     backend: 'webgl',
   } as unknown as Parameters<typeof createTestHooks>[0]);
-  return { hooks, steps, queue, present, setNamed };
+  return { hooks, steps, queue, present, setNamed, sim };
 }
 test('step(120) advances exactly 120 ticks without presenting', () => {
   const { hooks, present } = session();
@@ -147,4 +150,23 @@ test.each(['bench', 'frame', 'setCamera'] as const)('loss during presentation re
     method === 'bench' ? hooks.bench(1) : method === 'frame' ? hooks.frame() : hooks.setCamera('top');
   await expect(run).rejects.toThrow('renderer unavailable');
   expect(present).toHaveBeenCalledOnce();
+});
+
+test('debug snapshots copy active skill slots, hit lists and ailment timers', () => {
+  const { hooks, sim } = session();
+  const live = getSkillLoadout(sim);
+  live.slots[0].skillId = 'arc_discharge';
+  live.slots[0].cooldownSteps = 37;
+  live.hitEntities.push(12);
+  applyAilmentBuildup(sim, 'burn', 120, 'test');
+  const first = hooks.snapshot().player;
+  if (!first) throw new Error('Missing K-04');
+  expect(first.activeSkills.slots[0]).toMatchObject({ skillId: 'arc_discharge', cooldownSteps: 37 });
+  expect(first.ailments.burn.active).toBe(true);
+  first.activeSkills.slots[0].cooldownSteps = 0;
+  first.activeSkills.hitEntities.length = 0;
+  const second = hooks.snapshot().player;
+  expect(second?.activeSkills.slots[0].cooldownSteps).toBe(37);
+  expect(second?.activeSkills.hitEntities).toEqual([12]);
+  expect(second?.ailments.burn.remainingSteps).toBeGreaterThan(0);
 });

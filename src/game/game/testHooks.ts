@@ -5,7 +5,7 @@ import type { Backend } from '../../engine/renderer';
 import { type Actions, noActions } from '../../sim/actions';
 import { observeClock, observeRun, observeWorld } from '../../sim/observations';
 import { type Sim, STEP } from '../../sim/sim';
-import { summarize } from '../../sim/summary';
+import { summarizeForHooks } from '../../sim/summary';
 import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../../sim/systems/flow';
 import { CAMERA_NAMES, type CameraName, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
@@ -127,7 +127,7 @@ export function createTestHooks(deps: {
 
   return {
     snapshot: () => ({
-      ...summarize(sim),
+      ...summarizeForHooks(sim),
       flow: flow.state,
       backend: deps.backend,
       drawCalls: renderer.info.render.drawCalls,
