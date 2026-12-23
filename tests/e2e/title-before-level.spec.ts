@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { readDownloads, summarizeDownloads } from '../shared/downloads';
 import { firstLaunch } from './gameBoot';
 import { idb, oldSave } from './savedCharacter';
 
@@ -17,10 +18,23 @@ test('the title appears without a level, and the start builds it behind the load
   page,
 }) => {
   test.setTimeout(240_000);
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(4096));
+  const measure = async (phase: string) => {
+    const rows = await page.evaluate(readDownloads);
+    const report = summarizeDownloads(rows);
+    expect(rows.some((row) => row.initiatorType === 'navigation')).toBe(true);
+    expect(report.transferBytes).toBeGreaterThan(0);
+    expect(report.requests, 'Resource Timing buffer capacity').toBeLessThan(4096);
+    console.log('Cold start download', phase, JSON.stringify(report));
+    await test
+      .info()
+      .attach(phase, { body: JSON.stringify(report, null, 2), contentType: 'application/json' });
+  };
   await firstLaunch(page);
   const start = page.getByTestId('roster-create-0');
   await expect(start).toBeVisible({ timeout: 90_000 });
 
+  await measure('title');
   // Only background downloads: a level view would load its textures as images.
   expect((await levelFiles(page)).filter((f) => f.kind === 'img')).toEqual([]);
   await expect.poll(async () => (await levelFiles(page)).length, { timeout: 60_000 }).toBeGreaterThan(0);
@@ -30,11 +44,13 @@ test('the title appears without a level, and the start builds it behind the load
   const cover = page.getByTestId('zone-preload-overlay');
   await expect(cover).toBeVisible({ timeout: 60_000 });
   await expect(cover).toBeHidden({ timeout: 120_000 });
+  await measure('first-playable');
   const images = (await levelFiles(page)).filter((f) => f.kind === 'img');
   expect(images.length).toBeGreaterThan(0);
 
   // Nothing of this level arrives after it is shown.
   await page.waitForTimeout(3000);
+  await measure('settled');
   expect((await levelFiles(page)).filter((f) => f.kind === 'img')).toHaveLength(images.length);
 });
 

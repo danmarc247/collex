@@ -64,6 +64,10 @@ Debug is always available during live play. Press **Tab** or **F9** or select **
 Production builds exclude Beads, OpenSpec drafts and Ink source. Use `npm run dev` for live project data in the debug tabs. `DEVDATA_SNAPSHOT=1 npm run build` embeds private project data for internal
 review only. Never publish that output.
 
+### Measuring startup downloads
+
+The production title walkthrough records cumulative browser transfers at the roster, when the first Zone becomes playable, and three seconds later. Look for `Cold start download` in the E2E log. Each JSON attachment includes the document and completed resources, counts repeat transfers, and separates cache hits and unmeasurable responses. Browser transfer sizes include estimated overhead and depend on the server’s compression. The asset manifest alone cannot establish the first-view download.
+
 ### Measuring combat performance
 
 Build once with `npm run build`. On a quiet machine with a graphical session, run the hardware tests with
