@@ -55,3 +55,27 @@ export function toggleItemLock(inv: InventoryState, itemId: number): boolean {
   if (item.locked) item.junk = false;
   return true;
 }
+
+/** The caller checks station rules, locks and cost. An incoming gem frees a
+ * bag slot before the previous one returns, so swaps work in a full bag. */
+export function exchangeSocketGem(
+  inv: InventoryState,
+  sockets: NonNullable<Item['sockets']>,
+  slot: 'lens' | 'cue',
+  incoming: Item | null,
+): boolean {
+  const previous = sockets[slot];
+  if (incoming) {
+    const index = inv.items.indexOf(incoming);
+    if (index < 0 || incoming.kind !== slot || (previous && inv.items.length > INVENTORY_CAPACITY))
+      return false;
+    inv.items.splice(index, 1);
+    incoming.junk = false;
+  } else if (!previous || inv.items.length >= INVENTORY_CAPACITY) return false;
+  sockets[slot] = incoming;
+  if (previous) {
+    previous.junk = false;
+    addItem(inv, previous);
+  }
+  return true;
+}

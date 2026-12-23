@@ -330,6 +330,7 @@ describe('prop table', () => {
     const lens2 = generateItem(ctx.rng, ctx.inv, { kind: 'lens', level: 6 });
     const cue = generateItem(ctx.rng, ctx.inv, { kind: 'cue', level: 6 });
     for (const it of [frame, lens, lens2, cue]) addItem(ctx.inv, it);
+    lens.junk = true;
     assert(
       applyEconomyCommand({ type: 'socket', frameId: frame.id, gemId: lens.id }, ctx),
       'socketing a lens into a frame must succeed',
@@ -348,6 +349,7 @@ describe('prop table', () => {
     );
     expect(frame.sockets?.lens).toBe(lens2);
     expect(ctx.inv.items).toContain(lens);
+    expect(lens.junk).toBe(false);
     // a tier 1 item has no sockets
     const plain = ctx.inv.items.find((i) => i.tier === 1) as Item;
     const spare = generateItem(ctx.rng, ctx.inv, { kind: 'lens', level: 1 });

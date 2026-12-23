@@ -1,7 +1,7 @@
 import type { Actions } from './actions';
 import { applyDebugCommand, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand, scrapValue } from './economy';
-import { addItem, findOwned, INVENTORY_CAPACITY, removeItem, toggleItemLock } from './items';
+import { exchangeSocketGem, findOwned, toggleItemLock } from './items';
 import { applyAilmentBuildup } from './systems/ailments';
 import {
   CHASSIS_PROFILES,
@@ -87,11 +87,7 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
         emit(sim, { type: 'vendor', station: 'proptable', action: 'denied', item: null });
         continue;
       }
-      const old = frame.sockets[gem.kind];
-      removeItem(inv, cmd.gemId);
-      gem.junk = false;
-      frame.sockets[gem.kind] = gem;
-      if (old) addItem(inv, old);
+      if (!exchangeSocketGem(inv, frame.sockets, gem.kind, gem)) continue;
       emit(sim, { type: 'vendor', station: 'proptable', action: 'socket', item: frame });
       sim.statsDirty = true;
       continue;
@@ -102,12 +98,7 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
       if (!frame?.sockets || (cmd.socketSlot !== 'lens' && cmd.socketSlot !== 'cue')) {
         continue;
       }
-      const gem = frame.sockets[cmd.socketSlot];
-      if (!gem || inv.items.length >= INVENTORY_CAPACITY) {
-        continue;
-      }
-      frame.sockets[cmd.socketSlot] = null;
-      addItem(inv, gem);
+      if (!exchangeSocketGem(inv, frame.sockets, cmd.socketSlot, null)) continue;
       emit(sim, { type: 'vendor', station: 'proptable', action: 'socket', item: frame });
       sim.statsDirty = true;
       continue;

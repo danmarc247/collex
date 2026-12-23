@@ -1,6 +1,6 @@
 /** Putting gems into sockets and taking them out: cost, locks and result. */
 
-import { addItem, findOwned, removeItem } from '../inventory';
+import { exchangeSocketGem, findOwned } from '../inventory';
 import { recomputeValue } from '../stats';
 import { clampLevel } from '../tuning';
 import { type Currencies, INVENTORY_CAPACITY, type InventoryState, type Item } from '../types';
@@ -161,13 +161,11 @@ export function insertSocketGem(
     return { ok: false, reason: 'insufficient_currencies', cost };
   }
 
+  if (!exchangeSocketGem(inv, frame.sockets, gem.kind, gem)) {
+    return { ok: false, reason: 'inventory_full', cost: null };
+  }
   if (opts.payCost !== false) {
     spendSocketCost(inv.currencies, cost);
-  }
-  removeItem(inv, gemId);
-  frame.sockets[gem.kind] = gem;
-  if (existing) {
-    addItem(inv, existing);
   }
   recomputeValue(frame);
 
@@ -214,11 +212,12 @@ export function extractSocketGem(
     return { ok: false, reason: 'insufficient_currencies', cost };
   }
 
+  if (!exchangeSocketGem(inv, frame.sockets, slotKind, null)) {
+    return { ok: false, reason: 'inventory_full', cost: null };
+  }
   if (opts.payCost !== false) {
     spendSocketCost(inv.currencies, cost);
   }
-  frame.sockets[slotKind] = null;
-  addItem(inv, gem);
   recomputeValue(frame);
 
   return {

@@ -173,6 +173,7 @@ describe('Socket insertion, extraction, cost calculation, and locked-item protec
     const gemB = makeGem(rng, inv, 'lens', 6, 3, 'lens_monochrome_bleach');
     inv.equipped.gloves = frame;
     inv.items.push(gemA);
+    gemA.junk = true;
     expect(insertSocketGem(inv, frame.id, gemA.id).ok).toBe(true);
 
     // Fill bag to exact capacity with gemB inside.
@@ -182,6 +183,14 @@ describe('Socket insertion, extraction, cost calculation, and locked-item protec
     }
     expect(inv.items).toHaveLength(INVENTORY_CAPACITY);
 
+    // A legacy overfull bag must never lose a displaced gem or spend the fee.
+    const extra = generateItem(rng, inv, { kind: 'boots', tier: 1, level: 1 });
+    inv.items.push(extra);
+    const before = structuredClone(inv);
+    expect(insertSocketGem(inv, frame.id, gemB.id)).toMatchObject({ ok: false, reason: 'inventory_full' });
+    expect(inv).toEqual(before);
+    inv.items.pop();
+
     const swapRes = insertSocketGem(inv, frame.id, gemB.id);
     expect(swapRes.ok).toBe(true);
     if (swapRes.ok) {
@@ -190,6 +199,7 @@ describe('Socket insertion, extraction, cost calculation, and locked-item protec
     expect(frame.sockets?.lens?.id).toBe(gemB.id);
     expect(inv.items).toHaveLength(INVENTORY_CAPACITY);
     expect(inv.items.some((x) => x.id === gemA.id)).toBe(true);
+    expect(gemA.junk).toBe(false);
 
     // Bag is still at capacity, so extracting gemB fails atomically without spending currency.
     const scripBefore = inv.currencies.scrip;

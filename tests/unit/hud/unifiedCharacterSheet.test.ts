@@ -520,12 +520,14 @@ describe('sim deterministic commands: unsocket, toggle_junk, salvage_junk, assig
     expect(inv.items.some((it) => it.id === lens.id)).toBe(false);
 
     // Unsocket returns lens cleanly to bag in one step
+    lens.junk = true; // An older save can have a marked gem already mounted.
     const a2 = noActions();
     a2.commands.push({ type: 'unsocket', frameId: frame.id, socketSlot: 'lens' });
     step(sim, a2);
 
     expect(frame.sockets?.lens).toBeNull();
     expect(inv.items.some((it) => it.id === lens.id)).toBe(true);
+    expect(lens.junk).toBe(false);
 
     // Re-socket then fill bag to capacity -> unsocket must be a safe no-op
     const a3 = noActions();

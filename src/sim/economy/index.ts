@@ -5,6 +5,7 @@ import type { IdSource } from '../items';
 import {
   addItem,
   equip,
+  exchangeSocketGem,
   findOwned,
   generateItem,
   INVENTORY_CAPACITY,
@@ -367,10 +368,7 @@ function socket(frameId: number, gemId: number, ctx: EconomyCtx): boolean {
   const frame = findOwned(ctx.inv, frameId);
   const gem = ctx.inv.items.find((it) => it.id === gemId);
   if (!frame?.sockets || !gem || (gem.kind !== 'lens' && gem.kind !== 'cue')) return deny(ctx, 'proptable');
-  const old = frame.sockets[gem.kind];
-  removeItem(ctx.inv, gemId);
-  frame.sockets[gem.kind] = gem;
-  if (old) addItem(ctx.inv, old);
+  if (!exchangeSocketGem(ctx.inv, frame.sockets, gem.kind, gem)) return deny(ctx, 'proptable');
   emit(ctx, 'proptable', 'socket', frame);
   return true;
 }
