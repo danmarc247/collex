@@ -34,9 +34,7 @@ vi.mock('../../../src/engine/assets/loader', () => {
 
   return {
     COMMON_SURFACES: ['concrete_wall', 'rust', 'plywood', 'plastic_dark'],
-    enforceAssetMemoryBudget: vi.fn(),
-    evictInactiveSectorAssets: vi.fn(),
-    setActiveAssetScope: vi.fn(),
+    activateLevelAssets: vi.fn(),
     loadSurface: vi.fn(async () => makeSurface()),
     loadPropModel: vi.fn(async () => makePropTemplate()),
   };

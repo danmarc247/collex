@@ -57,21 +57,21 @@ const CORE_PINNED_SURFACES = new Set<SurfaceId>(['concrete_wall', 'rust']);
 const CORE_PINNED_CHARACTERS = new Set<string>(['auditor', 'hero', 'player']);
 const CORE_PINNED_ANIMS = new Set<string>([CHARACTERS.auditor.anim]);
 const residencyTracker = createAssetResidencyTracker('mid');
-let activeAssetScope: AssetScope = 'core';
+let activeAssetScope: AssetScope | undefined;
 
 function resolveSurfaceScope(id: SurfaceId, scope?: AssetScope): AssetScope {
   if (CORE_PINNED_SURFACES.has(id)) return 'core';
-  return scope ?? activeAssetScope;
+  return scope ?? activeAssetScope ?? 'core';
 }
 
 function resolveCharacterScope(id: CharacterId, scope?: AssetScope): AssetScope {
   if (CORE_PINNED_CHARACTERS.has(id)) return 'core';
-  return scope ?? activeAssetScope;
+  return scope ?? activeAssetScope ?? 'core';
 }
 
 function resolveAnimScope(family: string, scope?: AssetScope): AssetScope {
   if (CORE_PINNED_ANIMS.has(family)) return 'core';
-  return scope ?? activeAssetScope;
+  return scope ?? activeAssetScope ?? 'core';
 }
 
 function estimateTextureBytes(tex: THREE.Texture | null | undefined): number {
@@ -159,6 +159,17 @@ function estimateAnimBytes(clips: THREE.AnimationClip[], fallbackBytes: number):
     }
   }
   return trackBytes > 0 ? trackBytes : Math.max(0, Math.round(fallbackBytes));
+}
+
+/** Mounting a level always selects its budget. Only a scope transition releases old assets. */
+export function activateLevelAssets(scope: AssetScope, tier: TierName): void {
+  const previous = activeAssetScope;
+  setAssetMemoryTier(tier);
+  setActiveAssetScope(scope);
+  if (previous !== undefined && previous !== scope) {
+    evictInactiveSectorAssets(scope);
+    enforceAssetMemoryBudget(scope);
+  }
 }
 
 /** Tags subsequent asset loads with the active Sector scope unless overridden or core-pinned. */
@@ -328,7 +339,7 @@ export function loadPropModel(
 ): Promise<PropTemplate | null> {
   const key = `${name}:${targetHeight}`;
   const entryKey = `prop:${key}`;
-  const targetScope: AssetScope = scope ?? activeAssetScope;
+  const targetScope: AssetScope = scope ?? activeAssetScope ?? 'core';
   let p = propCache.get(key);
   if (p) {
     residencyTracker.touch(entryKey);

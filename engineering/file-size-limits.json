@@ -39,7 +39,7 @@
   "src/game/view/fx/deathChoreography.ts": 594,
   "src/game/view/fx/fx-tuning.ts": 532,
   "src/game/view/fx/index.ts": 935,
-  "src/game/view/level/index.ts": 628,
+  "src/game/view/level/index.ts": 618,
   "src/game/view/level/tilesets.ts": 655,
   "src/game/view/zones/galleryOpticView.ts": 614,
   "src/sim/ai/bossChoreography.ts": 1697,

@@ -841,8 +841,10 @@ flowchart LR
 ### 15.1 Residency and loading
 
 The [level view](src/game/view/level/index.ts) resolves the current tileset against
-the [sector manifests](src/engine/sectors/manifests.ts). It sets the asset scope
-before loading. On a scope change it evicts inactive entries and checks the budget.
+the [sector manifests](src/engine/sectors/manifests.ts). Each mount selects a memory budget before loading or evicting assets.
+Minimal and low use 256 MiB, mid uses 512 MiB, and high and ultra use 1,024 MiB.
+A scope change evicts inactive entries and checks the new budget. A same-sector
+remount updates the budget without disposing textures in use.
 The [sector loader](src/game/sectors/registry.ts) has its own dynamic imports and
 tests. The live level view uses the manifests directly.
 

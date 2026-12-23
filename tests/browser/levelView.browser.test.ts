@@ -1,6 +1,7 @@
 import { createWorld } from 'koota';
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { getAssetMemoryStats } from '../../src/engine/assets/loader';
 import { SURFACES } from '../../src/engine/assets/manifest';
 import { calmFlickerLevel, flickerLevel } from '../../src/engine/flicker';
 import { QUALITY } from '../../src/engine/quality';
@@ -164,6 +165,27 @@ async function cycle(level: Level, check?: (view: LevelView, sim: Sim) => Promis
 }
 
 describe('level view', () => {
+  test('each mount applies the selected GPU memory budget even inside the same sector', async () => {
+    const level = tinyLevel();
+    for (const [tier, budgetMB] of [
+      ['low', 256],
+      ['high', 1024],
+      ['minimal', 256],
+      ['ultra', 1024],
+      ['mid', 512],
+    ] as const) {
+      const sim = fakeSim(level);
+      const view = createLevelView({ ...ctx, quality: QUALITY[tier] }, sim);
+      try {
+        await view.ready;
+        expect(getAssetMemoryStats()).toMatchObject({ tier, budgetMB });
+      } finally {
+        view.dispose();
+        sim.world.destroy();
+      }
+    }
+  });
+
   test('builds, renders within budget, paints, breaks props and disposes cleanly', async () => {
     const level = tinyLevel();
     aim(level.start.x, level.start.z);

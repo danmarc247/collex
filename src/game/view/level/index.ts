@@ -10,13 +10,11 @@
  */
 import * as THREE from 'three/webgpu';
 import {
+  activateLevelAssets,
   COMMON_SURFACES,
-  enforceAssetMemoryBudget,
-  evictInactiveSectorAssets,
   loadPropModel,
   loadSurface,
   type SurfaceMaps,
-  setActiveAssetScope,
 } from '../../../engine/assets/loader';
 import type { SurfaceId } from '../../../engine/assets/manifest';
 import type { AssetScope } from '../../../engine/assets/memoryBudget';
@@ -126,8 +124,6 @@ export function neededSets(tileset: TilesetSpec): SurfaceId[] {
   const sets = new Set<SurfaceId>([wallSurfaceFor(tileset), floorSurfaceFor(tileset), ...COMMON_SURFACES]);
   return [...sets].sort();
 }
-
-let activeSectorScope: AssetScope | null = null;
 
 interface SimHubBridge {
   readonly hubRoutines?: HubRoutinesSnapshot;
@@ -312,13 +308,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const tileset = resolveTileset(level);
   const sector = findSectorForTileset(tileset.id);
   const scope: AssetScope = sector ? (`sector-${sector.id}` as AssetScope) : 'core';
-  const switchedScope = activeSectorScope !== null && activeSectorScope !== scope;
-  activeSectorScope = scope;
-  setActiveAssetScope(scope);
-  if (switchedScope) {
-    evictInactiveSectorAssets(scope);
-    enforceAssetMemoryBudget(scope);
-  }
+  activateLevelAssets(scope, ctx.quality.tier);
   const tier = TIER[ctx.quality.tier];
   const group = new THREE.Group();
   group.name = 'level';

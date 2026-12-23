@@ -2,6 +2,7 @@ import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
+  activateLevelAssets,
   enforceAssetMemoryBudget,
   evictInactiveSectorAssets,
   getAssetMemoryStats,
@@ -373,8 +374,7 @@ describe('loader integration with Sector residency tracking', () => {
       userData: {},
     });
 
-    setAssetMemoryTier('low');
-    setActiveAssetScope('sector-1');
+    activateLevelAssets('sector-1', 'low');
 
     // concrete_wall and rust stay pinned to 'core' even during sector-1.
     const concrete = await loadSurface('concrete_wall');
@@ -393,10 +393,18 @@ describe('loader integration with Sector residency tracking', () => {
     expect(statsBefore.countsByKind.surface).toBe(3);
     expect(statsBefore.countsByKind.prop).toBe(1);
 
-    // Transition to sector-2 and evict sector-1 assets.
-    setActiveAssetScope('sector-2');
-    const evicted = evictInactiveSectorAssets('sector-2');
-    expect(evicted.evictedCount).toBe(2);
+    activateLevelAssets('sector-1', 'high');
+    expect(getAssetMemoryStats()).toMatchObject({
+      budgetMB: 1024,
+      totalEvictions: statsBefore.totalEvictions,
+    });
+    expect(await loadSurface('asphalt')).toBe(asphalt);
+    activateLevelAssets('sector-2', 'minimal');
+    expect(getAssetMemoryStats()).toMatchObject({
+      tier: 'minimal',
+      budgetMB: 256,
+      totalEvictions: statsBefore.totalEvictions + 2,
+    });
 
     // asphalt (3 maps) + prop (geometry + unique maps) disposed; core surfaces untouched.
     const concreteSet = new Set([concrete.color, concrete.normal, concrete.orm]);
