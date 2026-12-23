@@ -4,6 +4,7 @@ import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level';
 import { pellRequisitionTopic } from '../../sim/npc/hubProgression';
 import type { Sim } from '../../sim/sim';
+import { shouldRevealStragglerPings } from '../../sim/systems/sectorClearance';
 import { Clock, Position, PropEntity, Run } from '../../sim/traits';
 import {
   createThreatMemory,
@@ -19,6 +20,14 @@ import { HUD_SYNC } from './tuning.data';
 interface Spot {
   x: number;
   z: number;
+}
+
+/** What the pass over the enemies found, as far as the map needs it. */
+interface LastHostiles {
+  readonly alive: number;
+  readonly stragglers: readonly Spot[];
+  readonly stragglerCount: number;
+  readonly boss: { readonly id: number };
 }
 
 const RANGE2 = HUD_SYNC.minimapRange ** 2;
@@ -50,7 +59,8 @@ export function createMinimapFeed() {
   let pellUnread = false;
   let threats: MinimapThreat[] = [];
   let packs: MinimapPack[] = [];
-  const feed: MinimapFeed = { rooms, crates, threats, packs };
+  const stragglers: Spot[] = [];
+  const feed: MinimapFeed = { rooms, crates, threats, packs, stragglers };
 
   const addDot = (x: number, z: number, kind: MinimapDot['kind'], station?: StationKind): void => {
     let d = dotPool[dots.length];
@@ -171,8 +181,20 @@ export function createMinimapFeed() {
     drop(at: Spot, d2: number): void {
       if (scanning && d2 <= RANGE2) addDot(at.x, at.z, 'drop');
     },
-    /** After the passes over enemies and drops: stations, threats, packs and crates. */
-    finish(sim: Sim, exitOpen: boolean, player: Spot): void {
+    /** After the passes over enemies and drops: stations, threats, packs, crates and the last hostiles. */
+    finish(sim: Sim, exitOpen: boolean, player: Spot, enemies: LastHostiles): void {
+      // A boss has its own mark and bar. Live positions: the clearance snapshot keeps those of the last kill.
+      const pinged =
+        sim.level.theme !== 'hub' && enemies.boss.id === -1 && shouldRevealStragglerPings(enemies.alive);
+      stragglers.length = pinged ? enemies.stragglerCount : 0;
+      for (let i = 0; i < stragglers.length; i++) {
+        const from = enemies.stragglers[i] as Spot;
+        const to = stragglers[i];
+        if (to) {
+          to.x = from.x;
+          to.z = from.z;
+        } else stragglers[i] = { x: from.x, z: from.z };
+      }
       if (scanning) {
         for (let i = 0; i < sim.level.stations.length; i++) {
           const s = sim.level.stations[i];

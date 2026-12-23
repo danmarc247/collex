@@ -381,6 +381,24 @@ test('summoning a boss replaces the clearance gauge with HP and stagger', () => 
   expect(one('[data-testid=boss-hud-stagger-value]').textContent).toMatch(/^62 \/ /);
 });
 
+test('the open exit is announced once the boss has fallen, and not before', () => {
+  const badge = () => one('.sector-clearance-hud [data-testid=sector-clearance-exit-badge]');
+  playing({ sectorClearance: clearance({ exitGateUnlocked: false }) });
+  expect(shown(badge())).toBe(false);
+  playing({ boss, sectorClearance: clearance({ bossState: 'boss_active', exitGateUnlocked: false }) });
+  expect(shown(badge())).toBe(false);
+  playing({
+    boss: null,
+    sectorClearance: clearance({
+      bossState: 'defeated',
+      hudMode: 'exit_unlocked',
+      exitGateUnlocked: true,
+    }),
+  });
+  expect(shown(one('.boss-hud'))).toBe(false);
+  expect(shown(badge())).toBe(true);
+});
+
 test('quality defaults to ultra and exposes all six choices in order', async () => {
   store.setState({ flow: 'title' });
   await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();

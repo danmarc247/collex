@@ -181,6 +181,24 @@ describe('classic fog of war', () => {
     expect(mm.knownPacks().map((p) => p.id)).toEqual([3]);
   });
 
+  test('Last hostiles show through the fog: marked on the disc when near, at the rim when far', async () => {
+    const me = at(6, 6);
+    const near = { x: me.x, z: me.z + 14 };
+    const base = { me: { ...me, angle: 0 }, azimuth: 0 };
+    const reds = () => {
+      let n = 0;
+      for (let y = -90; y <= 90; y++) for (let x = -90; x <= 90; x++) if (crimson(radarPixel(x, y))) n++;
+      return n;
+    };
+    await drawn(state(base));
+    const none = reds();
+    await drawn(state(base, { stragglers: [near] }));
+    const disc = reds();
+    expect(disc).toBeGreaterThan(none + 10);
+    await drawn(state(base, { stragglers: [at(50, 50)] }));
+    expect(reds()).toBeGreaterThan(none + 5);
+  });
+
   test('Recompute per hex: 30 updates in one hex compute line of sight once', async () => {
     await drawn(state());
     const before = mm.stats().fov.count;

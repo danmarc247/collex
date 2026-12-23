@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { CameraRig } from '../../../src/game/camera';
+import type { EnemyScan } from '../../../src/game/hudSync/enemies';
 import {
   barLevel,
   barName,
@@ -22,6 +23,13 @@ const rig = {} as CameraRig;
 const vp = { w: 100, h: 100 };
 const project: Project = (_rig, x, y, z) => ({ x: x + z, y, ok: true });
 const hero = { x: 4, z: 1 };
+const scanOf = (spots: { x: number; z: number }[], bossId = -1) =>
+  ({
+    alive: spots.length,
+    stragglers: spots.slice(0, 5).map((s, id) => ({ id, ...s })),
+    stragglerCount: Math.min(5, spots.length),
+    boss: { id: bossId },
+  }) as unknown as EnemyScan;
 
 describe('floating text', () => {
   const events = (...e: unknown[]) => e as SimEvent[];
@@ -129,7 +137,7 @@ describe('minimap', () => {
     const frame = (dt: number, at: { x: number; z: number }) => {
       const isNew = map.begin(sim, [], dt);
       map.enemy(1, { awake: true, elite: false, pack: 1 }, at, false, 0);
-      map.finish(sim, false, hero);
+      map.finish(sim, false, hero, scanOf([]));
       return isNew;
     };
     expect(frame(0, { x: 1, z: 1 })).toBe(true);
@@ -139,6 +147,30 @@ describe('minimap', () => {
     frame(HUD_SYNC.minimapScanInterval, { x: 3, z: 1 });
     expect(map.dots).toEqual([{ x: 3, z: 1, kind: 'enemy' }]);
     expect(map.feed.packs).toEqual([{ id: 1, x: 3, z: 1, n: 1 }]);
+  });
+
+  test('the last five hostiles are marked where they are now; six, a boss or an outpost mark none', () => {
+    const map = createMinimapFeed();
+    const simOf = (theme: string) =>
+      ({
+        level: { theme, w: 1, h: 1, tiles: [], rooms: [], stations: [] },
+        nav: { w: 1, h: 1, walk: new Uint8Array(1) },
+        world: { get: () => undefined, query: () => [] },
+      }) as unknown as Sim;
+    const zone = simOf('tenement');
+    const marked = (sim: Sim, scan: EnemyScan) => {
+      map.begin(sim, [], 0);
+      map.finish(sim, false, hero, scan);
+      return map.feed.stragglers;
+    };
+    const at = (n: number) => Array.from({ length: n }, (_, i) => ({ x: 40 + i, z: 9 }));
+    expect(marked(zone, scanOf(at(6)))).toEqual([]);
+    expect(marked(zone, scanOf(at(5)))).toEqual(at(5));
+    expect(marked(zone, scanOf([{ x: 41, z: 9 }]))).toEqual([{ x: 41, z: 9 }]);
+    // Same number of hostiles, one of them walked on.
+    expect(marked(zone, scanOf([{ x: 43, z: 9 }]))).toEqual([{ x: 43, z: 9 }]);
+    expect(marked(zone, scanOf(at(1), 7))).toEqual([]);
+    expect(marked(simOf('hub'), scanOf(at(2)))).toEqual([]);
   });
 });
 

@@ -43,6 +43,8 @@ export interface MinimapFeed {
   crates: readonly { x: number; z: number }[];
   threats: readonly MinimapThreat[];
   packs: readonly MinimapPack[];
+  /** The last hostiles of a floor, shown through the fog; empty while more are left. */
+  stragglers?: readonly { x: number; z: number }[];
 }
 
 export const EMPTY_FEED: MinimapFeed = { rooms: [], crates: [], threats: [], packs: [] };

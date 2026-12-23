@@ -14,11 +14,15 @@ The simulation SHALL track `initialHostiles`, `defeatedHostiles`, `remainingHost
 - **THEN** `defeatedHostiles` increments, `remainingHostiles` decrements, and `clearancePct` updates correctly
 
 ### Requirement: Straggler Minimap Pings
-The simulation SHALL automatically reveal exact straggler coordinates on the minimap/radar when remaining hostiles are between 1 and 5.
+The simulation SHALL automatically reveal exact straggler coordinates on the minimap/radar when remaining hostiles are between 1 and 5. The marks SHALL follow the hostiles as they move, SHALL show through the fog of war, and SHALL sit on the radar rim for hostiles beyond its range. A summoned boss and the outposts get no such mark.
 
 #### Scenario: Straggler pings active
 - **WHEN** `remainingHostiles` is 3
 - **THEN** exact straggler coordinates are published to minimap telemetry
+
+#### Scenario: Stragglers in the fog
+- **WHEN** one of the last five hostiles sleeps in a room the player has never seen
+- **THEN** the radar and the map overlay mark its place
 
 #### Scenario: Straggler pings inactive
 - **WHEN** `remainingHostiles` is 6

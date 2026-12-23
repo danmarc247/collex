@@ -10,6 +10,7 @@ import type { HudState, MinimapDot } from '../state';
 import { labelsFor } from '../strings';
 import type { MinimapFeed, Waypoint } from './data';
 import { packPings } from './data';
+import { drawRadarStragglers } from './enemyPings';
 import {
   type ActiveWaypoint,
   GEOMETRY,
@@ -234,6 +235,15 @@ export function createRadarPainter() {
         drawIcon(ctx, t.kind, half + p.x, half + p.y, 1, iconColorFor(t.kind, tokens));
       }
     }
+    // The last hostiles of a floor, also through the fog and beyond the rim.
+    const farStragglers: number[] = [];
+    drawRadarStragglers(
+      { g: ctx, pulse: inp.pulse },
+      feed.stragglers,
+      { half, range, scale: sc, azimuth: a, me: s.me },
+      iconColorFor('enemy', tokens),
+      (angle) => void farStragglers.push(angle),
+    );
     // Registered external provider markers (fog-filtered and priority-sorted).
     for (const m of providerMarkers) {
       toRadar(m.x - s.me.x, m.z - s.me.z, a, sc, p);
@@ -302,6 +312,8 @@ export function createRadarPainter() {
       const alpha = g.alpha * (0.75 + 0.25 * inp.pulse);
       rimChevron(ctx, half, r - 4, th, `rgba(${RADAR.ping},${alpha.toFixed(3)})`, true, 3.4);
     }
+
+    for (const th of farStragglers) rimChevron(ctx, half, r - 4, th, `rgb(${RADAR.ping})`, true, 4.2);
 
     // Unified active waypoint rim chevron (custom pin > rimPointer provider > exit).
     const active =

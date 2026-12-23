@@ -4,6 +4,7 @@ import { hexToWorld } from '../../../sim/hex';
 import { h, setAttr, setText } from '../dom';
 import type { HudState } from '../state';
 import type { MinimapFeed, Waypoint } from './data';
+import { drawPackRing, drawStraggler } from './enemyPings';
 import {
   fitScale,
   GEOMETRY,
@@ -535,13 +536,11 @@ export function createOverlay(deps: OverlayDeps) {
       for (const pk of feed.packs) {
         viewToPixel(view, pk.x, pk.z, p);
         if (!inView(p.x, p.y) || !shownUnderFog(fog, 'pack', pk.x, pk.z)) continue;
-        g.strokeStyle = `rgba(255,36,66,${(0.55 + 0.25 * inp.pulse).toFixed(3)})`;
-        g.lineWidth = 1;
-        g.beginPath();
-        g.arc(p.x, p.y, 7 + pk.n, 0, Math.PI * 2);
-        g.stroke();
-        g.fillStyle = 'rgba(255,36,66,0.9)';
-        g.fillText(`×${pk.n}`, p.x + 9 + pk.n, p.y);
+        drawPackRing({ g, pulse: inp.pulse }, pk, p.x, p.y);
+      }
+      for (const e of feed.stragglers ?? []) {
+        viewToPixel(view, e.x, e.z, p);
+        if (inView(p.x, p.y)) drawStraggler({ g, pulse: inp.pulse }, p.x, p.y, iconColorFor('enemy', tokens));
       }
     }
 

@@ -105,7 +105,7 @@ export function createHudSync(
       const vitals = characterFeed.vitals(world);
       const scan = enemies.read(sim, run.level, rig, focus, vp);
       loot.read(world, rig, focus, vp);
-      minimap.finish(sim, run.exitOpen, focus);
+      minimap.finish(sim, run.exitOpen, focus, scan);
       const chassis = getActiveChassisProfile(sim);
       const ailments = getAilmentState(sim);
       const clearanceNow = clearance.read(sim, run, scan, levelChanged);
