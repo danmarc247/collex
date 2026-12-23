@@ -1,0 +1,180 @@
+import type { Sim } from '../../sim';
+import type { SkillId } from '../skillIds';
+import { isSkillId, SKILL_DEFS } from './definitions';
+import { collectGrantedSkills } from './sources';
+import type {
+  EquippedItemsMap,
+  SkillLoadoutState,
+  SkillSlotIndex,
+  SkillSlotState,
+  SkillSourceSlot,
+} from './types';
+
+export const SLOT_COUNT = 4;
+
+export function emptySkillSlot(): SkillSlotState {
+  return {
+    skillId: null,
+    sourceItemId: null,
+    sourceSlot: null,
+    charges: 0,
+    maxCharges: 0,
+    cooldownSteps: 0,
+    rechargeSteps: 0,
+    phase: 'idle',
+    phaseSteps: 0,
+    channeling: false,
+  };
+}
+
+/** Creates an empty 4-slot skill loadout state for the 1-2-3-4 hotbar. */
+export function createSkillLoadout(): SkillLoadoutState {
+  return {
+    slots: [emptySkillSlot(), emptySkillSlot(), emptySkillSlot(), emptySkillSlot()],
+    activeSlot: -1,
+    castAngle: 0,
+    hitEntities: [],
+  };
+}
+
+export function isValidSlotIndex(slot: number): slot is SkillSlotIndex {
+  return Number.isInteger(slot) && slot >= 0 && slot < SLOT_COUNT;
+}
+
+export function clearSlot(loadout: SkillLoadoutState, slot: SkillSlotIndex): void {
+  const cur = loadout.slots[slot];
+  if (loadout.activeSlot === slot || cur.channeling) {
+    if (loadout.activeSlot === slot) {
+      loadout.activeSlot = -1;
+      loadout.hitEntities = [];
+    }
+  }
+  loadout.slots[slot] = emptySkillSlot();
+}
+
+/**
+ * Synchronizes hotbar slots 0..3 with currently equipped items and socketed lens/cue modules.
+ * Preserves existing slot bindings and cooldowns for items that stay equipped, removes unequipped
+ * skills (canceling any active channel immediately), and assigns new skills to the first open slot.
+ */
+export function syncGrantedSkills(
+  loadout: SkillLoadoutState,
+  equippedOrInv: EquippedItemsMap | { equipped: EquippedItemsMap },
+): void {
+  const equipped = 'equipped' in equippedOrInv ? equippedOrInv.equipped : equippedOrInv;
+  const grants = collectGrantedSkills(equipped);
+
+  // 1. Remove any bound item-granted skill whose granting item or socket module is no longer equipped.
+  //    Chassis-unlocked bindings (sourceItemId === null && sourceSlot === null) are preserved.
+  for (let i = 0; i < SLOT_COUNT; i++) {
+    const idx = i as SkillSlotIndex;
+    const s = loadout.slots[idx];
+    if (s.skillId === null) continue;
+    if (s.sourceItemId === null && s.sourceSlot === null) continue;
+    const stillGranted = grants.some(
+      (g) => g.skillId === s.skillId && g.sourceItemId === s.sourceItemId && g.sourceSlot === s.sourceSlot,
+    );
+    if (!stillGranted) {
+      clearSlot(loadout, idx);
+    }
+  }
+
+  // 2. Auto-assign newly equipped skills to the first free slot 0..3.
+  for (const g of grants) {
+    const alreadyBound = loadout.slots.some((s) => s.skillId === g.skillId);
+    if (alreadyBound) continue;
+    const freeIdx = loadout.slots.findIndex((s) => s.skillId === null);
+    if (freeIdx < 0) break;
+    const def = SKILL_DEFS[g.skillId];
+    loadout.slots[freeIdx as SkillSlotIndex] = {
+      skillId: g.skillId,
+      sourceItemId: g.sourceItemId,
+      sourceSlot: g.sourceSlot,
+      charges: def.maxCharges,
+      maxCharges: def.maxCharges,
+      cooldownSteps: 0,
+      rechargeSteps: 0,
+      phase: 'idle',
+      phaseSteps: 0,
+      channeling: false,
+    };
+  }
+}
+
+/** Swaps two hotbar slots (0..3), preserving active slot tracking. Accepts either a `SkillLoadoutState` or a `Sim`. */
+export function swapSkillSlots(
+  loadoutOrSim: SkillLoadoutState | Sim,
+  a: SkillSlotIndex | number,
+  b: SkillSlotIndex | number,
+): boolean {
+  const loadout = 'world' in loadoutOrSim ? getSkillLoadout(loadoutOrSim) : loadoutOrSim;
+  if (!isValidSlotIndex(a) || !isValidSlotIndex(b) || a === b) return false;
+  const tmp = loadout.slots[a];
+  loadout.slots[a] = loadout.slots[b];
+  loadout.slots[b] = tmp;
+  if (loadout.activeSlot === a) loadout.activeSlot = b;
+  else if (loadout.activeSlot === b) loadout.activeSlot = a;
+  return true;
+}
+
+/**
+ * Assigns a skill (or null to clear) into a hotbar slot (0..3).
+ * If the skill is already bound in another slot, swaps it into the target slot.
+ */
+export function assignSkill(
+  loadout: SkillLoadoutState,
+  slot: SkillSlotIndex,
+  skillId: SkillId | null,
+  source?: { sourceItemId?: number | null; sourceSlot?: SkillSourceSlot | null },
+): boolean {
+  if (!isValidSlotIndex(slot)) return false;
+  if (skillId === null) {
+    clearSlot(loadout, slot);
+    return true;
+  }
+  if (!isSkillId(skillId)) return false;
+  const existingIdx = loadout.slots.findIndex((s) => s.skillId === skillId);
+  if (existingIdx >= 0) {
+    if (existingIdx === slot) return true;
+    return swapSkillSlots(loadout, slot, existingIdx as SkillSlotIndex);
+  }
+  clearSlot(loadout, slot);
+  const def = SKILL_DEFS[skillId];
+  loadout.slots[slot] = {
+    skillId,
+    sourceItemId: source?.sourceItemId ?? null,
+    sourceSlot: source?.sourceSlot ?? null,
+    charges: def.maxCharges,
+    maxCharges: def.maxCharges,
+    cooldownSteps: 0,
+    rechargeSteps: 0,
+    phase: 'idle',
+    phaseSteps: 0,
+    channeling: false,
+  };
+  return true;
+}
+
+const worldSkillLoadouts = new WeakMap<object, SkillLoadoutState>();
+
+/** Returns the per-world active skill loadout state, initializing it on first access. */
+export function getSkillLoadout(sim: Sim): SkillLoadoutState {
+  let loadout = worldSkillLoadouts.get(sim.world);
+  if (!loadout) {
+    loadout = createSkillLoadout();
+    worldSkillLoadouts.set(sim.world, loadout);
+  }
+  return loadout;
+}
+
+/** Cancels any in-progress active skill cast without clearing slot bindings or cooldowns. */
+export function cancelActiveSkill(loadout: SkillLoadoutState): void {
+  if (isValidSlotIndex(loadout.activeSlot)) {
+    const active = loadout.slots[loadout.activeSlot];
+    active.phase = 'idle';
+    active.phaseSteps = 0;
+    active.channeling = false;
+  }
+  loadout.activeSlot = -1;
+  loadout.hitEntities = [];
+}

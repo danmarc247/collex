@@ -1,0 +1,133 @@
+import type { PaintId } from '../../events';
+import type { ItemSlot } from '../../items';
+import type { ChassisProfileId } from '../chassisProfiles';
+import type { SkillId } from '../skillIds';
+
+export type SkillPhase = 'idle' | 'windup' | 'active' | 'recovery';
+export type SkillSlotIndex = 0 | 1 | 2 | 3;
+export type SkillSourceSlot = ItemSlot | 'lens' | 'cue';
+export type SkillDelivery = 'radial' | 'cone' | 'line' | 'dash';
+
+export interface SkillDef {
+  id: SkillId;
+  name: string;
+  description: string;
+  energyCost: number;
+  cooldownSteps: number;
+  maxCharges: number;
+  windupSteps: number;
+  activeSteps: number;
+  recoverySteps: number;
+  dodgeCancelable: boolean;
+  channeled: boolean;
+  delivery: SkillDelivery;
+  range: number;
+  arc: number;
+  damageMult: number;
+  stagger: number;
+  knockback: number;
+  paint: PaintId;
+  /** Interval in steps between repeated hits on channeled skills. */
+  tickIntervalSteps?: number;
+  /** Forward movement speed in m/s during dash delivery. */
+  dashSpeed?: number;
+  /** Invulnerability steps granted when the active phase begins. */
+  iframes?: number;
+  /** Energy refunded per enemy hit. */
+  energyOnHit?: number;
+}
+
+export interface SkillSlotState {
+  skillId: SkillId | null;
+  sourceItemId: number | null;
+  sourceSlot: SkillSourceSlot | null;
+  charges: number;
+  maxCharges: number;
+  cooldownSteps: number;
+  rechargeSteps: number;
+  phase: SkillPhase;
+  phaseSteps: number;
+  channeling: boolean;
+}
+
+export interface SkillLoadoutState {
+  slots: [SkillSlotState, SkillSlotState, SkillSlotState, SkillSlotState];
+  /** Index 0..3 of the currently executing slot, or -1 when idle. */
+  activeSlot: number;
+  /** Fixed world-plane angle locked at skill cast start. */
+  castAngle: number;
+  /** Enemy entity ids already damaged in the current cast or channel tick. */
+  hitEntities: number[];
+}
+
+export interface SkillGrantingItem {
+  id: number;
+  name?: string;
+  grantedSkills?: readonly SkillId[];
+  sockets?: {
+    lens: SkillGrantingItem | null;
+    cue: SkillGrantingItem | null;
+  } | null;
+}
+
+export type EquippedItemsMap = Partial<Record<ItemSlot, SkillGrantingItem | null>>;
+
+export type SkillLoadoutSaveSlots = [string | null, string | null, string | null, string | null];
+
+export interface SkillEligibilityResult {
+  readonly eligible: boolean;
+  readonly source: 'chassis' | 'item' | 'locked';
+  readonly reason?: string;
+  readonly unlockLevel?: number;
+  readonly itemName?: string;
+  readonly sourceItemId?: number | null;
+  readonly sourceSlot?: SkillSourceSlot | null;
+  readonly sourceLabel?: string;
+  readonly profileId?: ChassisProfileId;
+}
+
+export interface SkillPoolEntry {
+  readonly skillId: SkillId;
+  readonly def: SkillDef;
+  readonly eligibility: SkillEligibilityResult;
+}
+
+export interface SkillActions {
+  skill1?: boolean;
+  skill2?: boolean;
+  skill3?: boolean;
+  skill4?: boolean;
+  aimX?: number;
+  aimZ?: number;
+  dodge?: boolean;
+}
+
+export type SkillEvent =
+  | {
+      type: 'skillCast';
+      slot: SkillSlotIndex;
+      skillId: SkillId;
+      x: number;
+      z: number;
+      angle: number;
+      energySpent: number;
+      chargesLeft: number;
+    }
+  | {
+      type: 'skillHit';
+      slot: SkillSlotIndex;
+      skillId: SkillId;
+      target: number;
+      x: number;
+      z: number;
+      amount: number;
+      crit: boolean;
+      killed: boolean;
+    }
+  | {
+      type: 'skillReady';
+      slot: SkillSlotIndex;
+      skillId: SkillId;
+      charges: number;
+      maxCharges: number;
+    };
