@@ -311,9 +311,11 @@ A version 2 save SHALL store the master seed, inventory, run counters and any ca
 
 | Stored under key | Content |
 |---|---|
-| `collex.save.v1` | the save described above |
-| `collex.settings.v1` | volumes (0 to 1), reduced motion, subtitles, text scale (0.5 to 2), quality |
-| `collex.story.v1` | story progress |
+| `collex:save:slot:${slotIndex}` | version 2 save for slot 0 to 5 |
+| `collex:story:slot:${slotIndex}` | story progress for the same slot |
+| `collex.save.v1`, `collex.story.v1` | legacy single-character save and story progress |
+| `collex.uiOptions.v1` | localStorage settings including volumes (0 to 1), reduced motion, subtitles, HUD scale (0.85 to 1.3) and quality |
+| `collex.settings.v1` | IndexedDB fallback for settings, accepting legacy text scale (0.5 to 2) before clamping to HUD scale |
 
 Inventory: bag, equipped items with their gems, stims, currencies, next item id. Run counters: kills, deaths, sectors cleared, best depth, Compliance, Friction, fell for.
 

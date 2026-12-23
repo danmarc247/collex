@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createCameraRig } from '../../../src/game/camera';
+import { createAudioMix } from '../../../src/game/game/audioMix';
 import { createHudStore } from '../../../src/game/hud';
 import { createHudSync } from '../../../src/game/hudSync';
 import { noActions } from '../../../src/sim/actions';
@@ -34,6 +35,18 @@ function feed(sim: SimInternal) {
 }
 
 describe('live combat state reaches the HUD', () => {
+  test('Presentation reads the store at half Compliance', () => {
+    const sim = hubSim();
+    const run = sim.world.get(Run);
+    if (!run) throw new Error('No run');
+    sim.world.set(Run, { ...run, compliance: 50 });
+    const store = createHudStore();
+    store.setState(feed(sim)());
+    expect(store.getState().compliance).toBe(50);
+    const mix = createAudioMix({ sim, rumble: () => 0, inMenu: () => false });
+    expect(mix(sim.level.start).compliance).toBe(0.5);
+  });
+
   test('two burn stacks reach the store and clear on expiry', () => {
     const sim = hubSim(),
       build = feed(sim),

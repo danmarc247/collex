@@ -423,7 +423,7 @@
 | Items are kept | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Meters are kept | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Merchant leans after death | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Reference values [id: progression-save-data-reference-values] | Planned check in `tests/unit/rulebook/progression.test.ts` | Collex-gad | Pending |
+| Reference values [id: progression-save-data-reference-values] | `tests/browser/saveSettings.browser.test.ts`, `tests/unit/game/perSlotSave.test.ts`, `tests/unit/rulebook/progression.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Checked slot isolation, legacy saves, story and settings persistence, save validation and round trips. |
 | Save round trip | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Broken save is ignored | `tests/unit/rulebook/progression.test.ts`, `tests/unit/game/saveCopies.test.ts` | Collex-wpal | Vitest passed 2026-12-23 |
 | Duplicate ids are rejected | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -443,7 +443,7 @@
 | Loot multiplier | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Elites ignore it | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Damage is unchanged | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Presentation reads the store | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
+| Presentation reads the store | `tests/unit/hud/combatHudFeed.test.ts`, `tests/unit/game/audioMix.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Compliance 50 reaches the HUD as 50 and the audio mix as 0.5. |
 | Reference values [id: rating-friction-sources-reference-values] | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Shooting a camera | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Stillness under attack | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -471,7 +471,7 @@
 | Zero at the start | `tests/browser/hud.browser.test.ts` and `tests/unit/game/hudFrame.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — meter percentages follow the store and match their fills · is zero at the start, grows with Friction and never passes one |
 | Monotonic in Friction | `tests/unit/game/hudFrame.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — Friction in quarter steps is monotone at fixed story progress |
 | Bounded | `tests/unit/game/hudFrame.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — is zero at the start, grows with Friction and never passes one |
-| Store is the only channel | Planned check in `tests/unit/rulebook/rating.test.ts` | Collex-gad | Pending |
+| Store is the only channel | `tests/browser/hud.browser.test.ts`, `tests/unit/game/hudFrame.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Changing decay on the isolated HUD store changes the rendered labels. |
 | Meter values | `tests/browser/hud.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — meter percentages follow the store and match their fills |
 | Float on gain | `tests/unit/engine/labelsZeroAlloc.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 29809a55 — compliance +2 and friction +8 project signed labels with distinct styles |
 | Float on friction | `tests/unit/engine/labelsZeroAlloc.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 29809a55 — compliance +2 and friction +8 project signed labels with distinct styles |
