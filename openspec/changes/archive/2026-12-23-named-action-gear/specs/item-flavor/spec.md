@@ -12,7 +12,7 @@ Named action gear SHALL keep its authored name. For other gear, tier 1 SHALL kee
 - **THEN** its name is the base name, a comma, one of the 4 suffix words and a batch number from 2 to 40
 
 ### Requirement: Tell tables
-Each tier SHALL retain its tell pool. Named gear SHALL place its own sentence before the rolled tell.
+Each tier SHALL retain its tell pool (8, 8, 8, 6, 5 and 6 lines respectively for tiers 1 through 6). Each generated item SHALL receive one tell from its tier. Named gear SHALL place its own sentence before the rolled tell.
 
 #### Scenario: Plain tell
 - **WHEN** an ordinary tier 3 item is generated
