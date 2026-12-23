@@ -102,3 +102,15 @@ export const SECTOR1_PACING = {
     lootTierOffset: 7,
   },
 } as const satisfies Record<'corroded_noir' | 'subdeck_media' | 'cyanotype_vault', Sector1ZonePacingCurve>;
+
+/**
+ * Enemies at least `from` levels above the character. The entries count up from there and the last one
+ * holds for every larger gap. Spec: level-gap.
+ */
+export const LEVEL_GAP = {
+  from: 3,
+  /** Share of its damage the character still deals. */
+  dealt: [0.4, 0.2, 0.1, 0.05],
+  /** Multiplier on the hits the character takes. */
+  taken: [1.75, 2.5, 3.5, 5],
+} as const;

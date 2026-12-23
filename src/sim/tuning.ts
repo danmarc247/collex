@@ -17,6 +17,7 @@ export {
   CALM_OPENING,
   CAMPAIGN_XP,
   LEVEL_DAMAGE_GROWTH,
+  LEVEL_GAP,
   RATING,
   SECTOR1_PACING,
   type Sector1PacingBand,

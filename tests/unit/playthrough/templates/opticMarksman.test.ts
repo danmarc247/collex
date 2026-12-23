@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
-import { describeTemplates, playTemplate, zoneFor } from './playTemplate';
+import { describeTemplates, describeTooEarly, playTemplate, zoneFor } from './playTemplate';
 
 describeTemplates('optic_marksman', [1, 30]);
+describeTooEarly('optic_marksman', [1, 5, 10]);
 
 test('every template level has its Zone', () => {
   expect(([1, 5, 10, 15, 20, 27, 30] as const).map(zoneFor)).toEqual([

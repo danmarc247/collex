@@ -25,12 +25,24 @@ export function zoneFor(level: DebugLevel): string {
   return zone.id;
 }
 
-export function playTemplate(profile: ChassisProfileId, level: DebugLevel, seed: number): Try {
+/** The first Zone at least 5 levels above the character. Spec: level-gap. */
+export function zoneAhead(level: DebugLevel): string {
+  const zone = ROUTE.flatMap((stop) => stop.zones).find((z) => z.level >= level + 5);
+  if (!zone) throw new Error(`no Zone 5 levels above ${level}`);
+  return zone.id;
+}
+
+export function playTemplate(
+  profile: ChassisProfileId,
+  level: DebugLevel,
+  seed: number,
+  zone = zoneFor(level),
+): Try {
   const sim = startLocalSession({ seed, scene: 'hub', skipPrologue: true }) as SimInternal;
   try {
     const player = new ScriptedPlayer(sim, DEBUG_WEAPONS[profile]);
     player.play((a) => a.commands.push({ type: 'debug_build', profile, level }));
-    return tryZone(player, { type: 'debug_jump', destination: zoneFor(level) }, ATTEMPT_STEPS);
+    return tryZone(player, { type: 'debug_jump', destination: zone }, ATTEMPT_STEPS);
   } finally {
     destroyLocalSession(sim);
   }
@@ -58,6 +70,25 @@ export function describeTemplates(profile: ChassisProfileId, quick: readonly Deb
           failed.push(report(seed, attempt));
         }
         expect.fail(failed.join('\n'));
+      },
+      TIMEOUT_MS,
+    );
+  });
+}
+
+/** Levels whose templates must not finish a Zone 5 levels ahead. */
+const AHEAD_LEVELS = [1, 5, 10, 15, 20] as const satisfies readonly DebugLevel[];
+
+/** The time limit of an attempt counts as not beaten: endless dodging and chipping may still win. */
+export function describeTooEarly(profile: ChassisProfileId, quick: readonly DebugLevel[]): void {
+  const levels = AHEAD_LEVELS.filter((l) => process.env.PLAYTHROUGH === 'all' || quick.includes(l));
+  describe(`${profile} templates do not finish a Zone 5 levels ahead`, () => {
+    test.each(levels.map((level) => [level, zoneAhead(level)] as const))(
+      'level %i in %s',
+      (level, zone) => {
+        const seed = ATTEMPT_SEEDS[0] ?? 7;
+        const attempt = playTemplate(profile, level, seed, zone);
+        expect(attempt.end, report(seed, attempt)).not.toBe('clear');
       },
       TIMEOUT_MS,
     );

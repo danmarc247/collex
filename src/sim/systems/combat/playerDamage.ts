@@ -9,6 +9,7 @@ import type { DamageCause, DamageKind } from '../damageCause';
 import { describeEnemy, recordDamage } from '../damageHistory';
 import { inGrace, limitHit, noteHit } from '../hitLimits';
 import { emit, must, run, type SimInternal } from '../internal';
+import { gapDamageTaken, gapLevelOf, gapTo } from '../levelGap';
 import { paintAt } from '../paint';
 import { playerDies } from '../playerDeath';
 import { interceptTrainingDeath } from '../provingBay/playerSafety';
@@ -37,6 +38,8 @@ export interface HurtPlayerOpts {
   isProjectile?: boolean;
   /** Level of the attacker when `source` is not given (bolts, death explosions). */
   attackerLevel?: number;
+  /** Its level for the level gap when that differs (bosses). */
+  gapLevel?: number;
   /** Steps the marker of this attack was shown. */
   warnSteps?: number;
   /** One tick of a lasting hazard: neither stopped by the grace period nor starting it. */
@@ -79,9 +82,13 @@ export function hurtPlayer(
   }
   if (!opts?.tick && inGrace(sim)) return false;
   const attackerLevel = opts?.attackerLevel ?? (source ? enemyFightLevel(sim, source) : undefined);
+  const gapLevel = opts?.gapLevel ?? opts?.attackerLevel ?? (source ? gapLevelOf(sim, source) : undefined);
   // shock first, then the limit: one hit stays survivable for a shocked player too
   const hit = limitHit(
-    raw * playerDamageMult(sim, source) * ailmentIncomingDamageMult(sim),
+    raw *
+      gapDamageTaken(gapTo(sim, gapLevel)) *
+      playerDamageMult(sim, source) *
+      ailmentIncomingDamageMult(sim),
     h.max,
     run(sim.world).level,
     attackerLevel,

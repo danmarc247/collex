@@ -105,8 +105,9 @@ export interface ProjectileExtra {
   total: number;
   /** Entity that fired it (enemy projectiles), 0 for the player. */
   source: number;
-  /** Level of the enemy that fired it. */
+  /** Level of the enemy that fired it, and its level for the level gap. */
   level?: number;
+  gapLevel?: number;
   /** The enemy that fired it, described in its first step: it may be dead when it hits. */
   by?: DamageSource;
 }

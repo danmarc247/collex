@@ -16,6 +16,7 @@ import {
 import { ENEMY_AFFIX_POOL } from '../enemyAffixes';
 import { attackDamage } from '../enemyStats';
 import { angleDiff, type EnemyExtra, emit, must, type SimInternal } from '../internal';
+import { gapLevelOf } from '../levelGap';
 import { paintAt } from '../paint';
 import { getSmelterHeatMap } from './foundry';
 import { initializeLiveEnemies } from './initialize';
@@ -77,6 +78,7 @@ function spawnEnemyProjectile(
     total: ttl,
     source: from as number,
     level: enemyFightLevel(sim, from),
+    gapLevel: gapLevelOf(sim, from),
   });
 }
 

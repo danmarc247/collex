@@ -23,6 +23,7 @@ import { computeLevelDeltaCombatModifiers } from '../enemyLevelScaling';
 import { opensCore } from '../finaleHold';
 import type { HitOpts } from '../hitOpts';
 import { emit, must, run, type SimInternal } from '../internal';
+import { damageShareAgainst } from '../levelGap';
 import { leechLife, siphonLife } from '../playerRecovery';
 import { applyCombatAilmentToEnemy, resolveCombatTilesetId } from './ailments';
 import { emitAudioEvent } from './audio';
@@ -127,7 +128,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   if (live) {
     const playerLevel = Math.max(1, run(sim.world).level);
     const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
-    amount *= levelMods.damageTakenMult;
+    amount *= levelMods.damageTakenMult * damageShareAgainst(sim, e);
     const regenDelay =
       ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.kind === 'ferrofluid_lunge'
         ? ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.ferroArmorRegenDelaySteps

@@ -62,7 +62,11 @@ export function projectileStep(sim: SimInternal): void {
         const r = must(pe.get(Body)).radius;
         const inPool = Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ENEMY.canisterPool + r;
         if (inPool && !harnessBlocks(sim, pos.x, pos.z)) {
-          hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null, { attackerLevel: ex?.level, cause });
+          hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null, {
+            attackerLevel: ex?.level,
+            gapLevel: ex?.gapLevel,
+            cause,
+          });
         }
       }
       sim.projExtra.delete(e);
@@ -185,6 +189,7 @@ export function projectileStep(sim: SimInternal): void {
             hurtPlayer(sim, pr.damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {
               isProjectile: true,
               attackerLevel: ex?.level,
+              gapLevel: ex?.gapLevel,
               cause,
             })
           )

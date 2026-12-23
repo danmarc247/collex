@@ -262,6 +262,16 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'level-gap',
+    issue: 'Collex-l1l1.4',
+    level: 5,
+    weapon: 'rifle',
+    look: 'amber_dew',
+    check:
+      'Fight in Amber Dew at level 5, then load a level 10 character in Debug → Sandbox and return. Judge whether enemies far above the character are out of reach and enemies of a similar level fair.',
+  },
+  {
+    ...outpost,
     id: 'grade-noir',
     issue: 'Collex-4zd.4.2',
     look: 'corroded_noir',

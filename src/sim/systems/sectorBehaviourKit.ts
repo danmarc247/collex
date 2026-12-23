@@ -11,6 +11,7 @@ import { enemyFightLevel, hurtPlayer, spawnEnemy } from './combat';
 import type { SectorIdentity } from './combatHooks';
 import type { DamageSource } from './damageCause';
 import { emit, must, type SimInternal } from './internal';
+import { gapLevelOf } from './levelGap';
 
 export const toMath = (worldAngle: number) => Math.PI / 2 - worldAngle;
 export const toWorld = (mathAngle: number) => Math.PI / 2 - mathAngle;
@@ -48,6 +49,7 @@ export function spawnHostileBolt(sim: SimInternal, source: Entity, b: HostileBol
     total: b.ttl,
     source: source as number,
     level: b.level ?? enemyFightLevel(sim, source),
+    gapLevel: gapLevelOf(sim, source) ?? b.level,
   });
   return p;
 }
