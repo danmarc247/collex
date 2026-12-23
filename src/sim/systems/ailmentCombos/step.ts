@@ -1,8 +1,9 @@
 import type { Sim } from '../../sim';
 import { Position } from '../../traits';
 import { must, type SimInternal } from '../internal';
+import { VolatileSlagCloud } from './cloud';
 import { applyElementalDamage, enemiesInRadiusSorted } from './damage';
-import { ENEMY_AILMENT_DEFS, VolatileSlagCloud } from './definitions';
+import { ENEMY_AILMENT_DEFS } from './definitions.data';
 import { emitEnemyAilment, getWorldState, isLivingEnemy } from './state';
 import { COMBO_DETONATION_IDS, ENEMY_AILMENT_IDS } from './types';
 

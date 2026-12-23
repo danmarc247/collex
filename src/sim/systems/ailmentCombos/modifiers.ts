@@ -2,7 +2,7 @@ import type { Entity } from 'koota';
 import type { Sim } from '../../sim';
 import { limitDamageBonus, limitSlow } from '../bossAilmentLimits';
 import { clamp } from '../internal';
-import { ENEMY_AILMENT_DEFS } from './definitions';
+import { ENEMY_AILMENT_DEFS } from './definitions.data';
 import { getWorldState, r4 } from './state';
 import { ENEMY_AILMENT_IDS } from './types';
 

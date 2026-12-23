@@ -2,7 +2,11 @@ import type { Entity } from 'koota';
 import type { Sim } from '../../sim';
 import type { ApplyEnemyAilmentOptions } from '../ailmentOptions';
 import { clamp, type SimInternal } from '../internal';
-import { ENEMY_AILMENT_DEFS, ENEMY_AILMENT_RESIST_BOUNDS, SHATTER_IMPACT_THRESHOLD } from './definitions';
+import {
+  ENEMY_AILMENT_DEFS,
+  ENEMY_AILMENT_RESIST_BOUNDS,
+  SHATTER_IMPACT_THRESHOLD,
+} from './definitions.data';
 import { executeComboDetonation, findMatchingCombo } from './detonate';
 import { emitEnemyAilment, getEnemyAilmentState, isLivingEnemy, r4 } from './state';
 import type { ApplyEnemyAilmentResult, ComboDetonationResult, EnemyAilmentId } from './types';

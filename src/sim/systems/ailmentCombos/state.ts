@@ -2,7 +2,7 @@ import type { Entity } from 'koota';
 import type { Sim } from '../../sim';
 import { Enemy, Health, Position } from '../../traits';
 import { emit } from '../internal';
-import { VolatileSlagCloud } from './definitions';
+import { VolatileSlagCloud } from './cloud';
 import {
   ENEMY_AILMENT_IDS,
   type EnemyAilmentId,

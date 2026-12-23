@@ -1,6 +1,6 @@
 import { ITEM_SLOTS } from '../../items';
 import type { SkillId } from '../skillIds';
-import { isSkillId } from './definitions';
+import { isSkillId } from './isSkillId';
 import type { EquippedItemsMap, SkillSourceSlot } from './types';
 
 interface GrantedSkillEntry {

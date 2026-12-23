@@ -9,7 +9,8 @@ import {
 } from '../chassisProfiles';
 import { CHASSIS_SKILL_UNLOCKS } from '../chassisSkillGrants';
 import type { SkillId } from '../skillIds';
-import { isSkillId, SKILL_DEFS } from './definitions';
+import { SKILL_DEFS } from './definitions.data';
+import { isSkillId } from './isSkillId';
 import { clearSlot, getSkillLoadout, SLOT_COUNT } from './loadout';
 import { findGrantedSkillSource } from './sources';
 import type {

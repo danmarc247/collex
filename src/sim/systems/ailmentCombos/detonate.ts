@@ -2,8 +2,9 @@ import type { Entity } from 'koota';
 import { Health, Position } from '../../traits';
 import { limitHealthCombo } from '../bossAilmentLimits';
 import { must, type SimInternal } from '../internal';
+import { VolatileSlagCloud } from './cloud';
 import { applyElementalDamage, enemiesInRadiusSorted } from './damage';
-import { COMBO_DETONATION_DEFS, VolatileSlagCloud } from './definitions';
+import { COMBO_DETONATION_DEFS } from './definitions.data';
 import { clearSlot, emitEnemyAilment, getEnemyAilmentState, r2 } from './state';
 import {
   COMBO_DETONATION_IDS,

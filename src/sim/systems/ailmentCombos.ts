@@ -1,14 +1,13 @@
 export { applyEnemyAilmentBuildup, applyEnemyImpact } from './ailmentCombos/buildup';
+export { VolatileSlagCloud } from './ailmentCombos/cloud';
 export { type AilmentCombatHooks, registerAilmentCombatHooks } from './ailmentCombos/damage';
 export {
   AILMENT_COMBO_UNLOCK_LEVEL,
-  areAilmentCombosUnlocked,
   COMBO_DETONATION_DEFS,
   ENEMY_AILMENT_DEFS,
   ENEMY_AILMENT_RESIST_BOUNDS,
   SHATTER_IMPACT_THRESHOLD,
-  VolatileSlagCloud,
-} from './ailmentCombos/definitions';
+} from './ailmentCombos/definitions.data';
 export { enemyActionSpeedMult, enemyIncomingDamageMult, enemyMoveSpeedMult } from './ailmentCombos/modifiers';
 export { getVolatileSlagClouds, summarizeEnemyAilments } from './ailmentCombos/snapshot';
 export { getEnemyAilmentState, resetEnemyAilments, setEnemyAilmentResists } from './ailmentCombos/state';
@@ -30,4 +29,5 @@ export {
   type EnemyAilmentsSnapshot,
   type VolatileSlagCloudSnapshot,
 } from './ailmentCombos/types';
+export { areAilmentCombosUnlocked } from './ailmentCombos/unlock';
 export type { ApplyEnemyAilmentOptions } from './ailmentOptions';

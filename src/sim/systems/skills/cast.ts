@@ -1,7 +1,7 @@
 import { skillCooldownSteps } from '../../sheetNumbers';
 import { Facing, Player, Position } from '../../traits';
 import { must, run, type SimInternal } from '../internal';
-import { SKILL_DEFS } from './definitions';
+import { SKILL_DEFS } from './definitions.data';
 import { isForeignChassisSlot } from './eligibility';
 import { isValidSlotIndex } from './loadout';
 import type { SkillEvent, SkillLoadoutState, SkillSlotIndex } from './types';

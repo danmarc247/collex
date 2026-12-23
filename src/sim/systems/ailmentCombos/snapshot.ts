@@ -1,7 +1,8 @@
 import type { Entity } from 'koota';
 import type { Sim } from '../../sim';
 import { must } from '../internal';
-import { ENEMY_AILMENT_DEFS, VolatileSlagCloud } from './definitions';
+import { VolatileSlagCloud } from './cloud';
+import { ENEMY_AILMENT_DEFS } from './definitions.data';
 import { enemyActionSpeedMult, enemyIncomingDamageMult, enemyMoveSpeedMult } from './modifiers';
 import { createEnemyAilmentRecord, getWorldState, r4 } from './state';
 import type { EnemyAilmentsSnapshot, VolatileSlagCloudSnapshot } from './types';

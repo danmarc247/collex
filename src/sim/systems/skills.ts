@@ -2,7 +2,7 @@ export { CHASSIS_SKILL_UNLOCKS, type ChassisSkillGrant } from './chassisSkillGra
 export type { SkillId } from './skillIds';
 export { applySkillLoadoutSave, assignSkillToSlot, serializeSkillLoadout } from './skills/bindings';
 export { cancelSkillOnDodge, canDodgeCancelSkill, castSkillSlot } from './skills/cast';
-export { SKILL_DEFS } from './skills/definitions';
+export { SKILL_DEFS } from './skills/definitions.data';
 export {
   dropForeignChassisSkills,
   listSkillPool,

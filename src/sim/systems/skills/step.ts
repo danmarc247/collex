@@ -1,7 +1,7 @@
 import { Player } from '../../traits';
 import { must, run, type SimInternal } from '../internal';
 import { cancelSkillOnDodge, castSkillSlot, scaledCooldownSteps } from './cast';
-import { SKILL_DEFS } from './definitions';
+import { SKILL_DEFS } from './definitions.data';
 import { executeSkillActiveStep } from './delivery';
 import { cancelActiveSkill, isValidSlotIndex, SLOT_COUNT } from './loadout';
 import type { SkillActions, SkillEvent, SkillLoadoutState, SkillSlotIndex, SkillSlotState } from './types';

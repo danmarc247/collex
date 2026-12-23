@@ -1,6 +1,7 @@
 import type { Sim } from '../../sim';
 import type { SkillId } from '../skillIds';
-import { isSkillId, SKILL_DEFS } from './definitions';
+import { SKILL_DEFS } from './definitions.data';
+import { isSkillId } from './isSkillId';
 import { collectGrantedSkills } from './sources';
 import type {
   EquippedItemsMap,

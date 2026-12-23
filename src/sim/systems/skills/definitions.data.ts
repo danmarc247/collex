@@ -208,7 +208,3 @@ export const SKILL_DEFS: Record<SkillId, SkillDef> = {
     paint: Paint.CRIMSON,
   },
 };
-
-export function isSkillId(id: string): id is SkillId {
-  return Object.hasOwn(SKILL_DEFS, id);
-}

@@ -1,8 +1,8 @@
 import type { Sim } from '../../sim';
 import { Inventory } from '../../traits';
 import type { SkillId } from '../skillIds';
-import { isSkillId } from './definitions';
 import { resolveSkillEligibility } from './eligibility';
+import { isSkillId } from './isSkillId';
 import {
   assignSkill,
   cancelActiveSkill,
