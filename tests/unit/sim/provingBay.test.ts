@@ -333,6 +333,30 @@ describe('Ballistics & Calibration Proving Bay (src/sim/systems/provingBay.ts)',
     }
   });
 
+  it('cycles from a console selection in command order, even within a single step', () => {
+    const sim = makeSim({ scene: 'hub' });
+    step(
+      sim,
+      actions({
+        commands: [
+          { type: 'proving_mode', mode: 'three_pack_cluster' },
+          { type: 'proving_mode', mode: 'cycle' },
+        ],
+      }),
+    );
+    expect(sim.provingBay?.mode).toBe('armored_elite');
+    step(
+      sim,
+      actions({
+        commands: [
+          { type: 'proving_mode', mode: 'cycle' },
+          { type: 'proving_mode', mode: 'cycle' },
+        ],
+      }),
+    );
+    expect(sim.provingBay?.mode).toBe('three_pack_cluster');
+  });
+
   it('switches target presets via live proving_mode commands in step()', () => {
     const sim = makeSim({ seed: 7, scene: 'hub' });
     const bay = must(sim.provingBay);

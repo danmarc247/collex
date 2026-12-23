@@ -23,6 +23,7 @@ export const proptable = {
 } as const;
 
 export const dubbing = {
+  targets: 'Proving bay // Select to reset',
   pick: 'Pick an item',
   affixes: 'MODULES',
   none: 'No secondary modules to recalibrate.',

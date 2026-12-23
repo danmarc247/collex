@@ -104,6 +104,7 @@ export function createStationPanel(
       kind,
       s.depth,
       greetingFor(s, kind),
+      kind === 'dubbing' ? s.provingMode : '',
       s.currencies.scrip,
       s.currencies.tape,
       s.currencies.redactions,

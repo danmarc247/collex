@@ -8,7 +8,6 @@ import type { Sim } from '../../../src/sim/sim';
 import { deployPrologueZone0, travelToSectorHub } from '../../../src/sim/systems/flow';
 import { loadLevel } from '../../../src/sim/systems/flowState';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { PROVING_MODES } from '../../../src/sim/systems/provingBay';
 import { Run } from '../../../src/sim/traits';
 import { must } from '../sim/helpers';
 
@@ -100,16 +99,16 @@ describe('stations and shortcuts of the outpost', () => {
     expect(access.leftOpenPanel({ scene: 'hub', nearStation: '' })).toBe(false);
   });
 
-  test('P goes through the proving modes and starts over after a new outpost was entered', () => {
+  test('P delegates each cycle to the live bay before and after outpost travel', () => {
     press('KeyP');
     press('KeyP');
     expect(commands).toEqual([
-      { type: 'proving_mode', mode: PROVING_MODES[1] },
-      { type: 'proving_mode', mode: PROVING_MODES[2 % PROVING_MODES.length] },
+      { type: 'proving_mode', mode: 'cycle' },
+      { type: 'proving_mode', mode: 'cycle' },
     ]);
     access.levelChanged('hub');
     press('KeyP');
-    expect(commands.at(-1)).toEqual({ type: 'proving_mode', mode: PROVING_MODES[1] });
+    expect(commands.at(-1)).toEqual({ type: 'proving_mode', mode: 'cycle' });
   });
 
   test('shortcuts wait while a menu is open, and are gone after dispose', () => {

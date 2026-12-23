@@ -33,7 +33,7 @@ import { emit, inventory, must, run, type SimInternal } from '../internal';
 import { spawnDrops } from '../loot';
 import { outpost4Command } from '../outpostIVServices';
 import { injectStim, stimHelps } from '../playerRecovery';
-import { setProvingMode } from '../provingBay';
+import { PROVING_MODES, setProvingMode } from '../provingBay';
 import { preserveTrainingStim } from '../provingBay/playerSafety';
 import { saveFloorCheckpoint } from '../sectorProgress';
 import { respawn, travel } from './travel';
@@ -83,7 +83,13 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       return true;
     case 'proving_mode':
       if (sim.provingBay) {
-        setProvingMode(sim.provingBay, cmd.mode, sim.events);
+        const bay = sim.provingBay;
+        const mode =
+          cmd.mode === 'cycle'
+            ? (PROVING_MODES[(PROVING_MODES.indexOf(bay.mode) + 1) % PROVING_MODES.length] ??
+              PROVING_MODES[0])
+            : cmd.mode;
+        setProvingMode(bay, mode, sim.events);
       }
       return true;
     case 'deploy_sector1_zone': {

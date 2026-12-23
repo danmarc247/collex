@@ -177,6 +177,7 @@ export function createHudSync(
       patch.sector1Gate = sector1Gate;
       patch.sector2 = sector2.hazards(sim, run);
       patch.outpost2 = sector2.services(sim, run);
+      patch.provingMode = inOutpost ? (sim.provingBay?.mode ?? null) : null;
       patch.proving = proving.read(sim, focus, inOutpost);
       patch.prologue = prologueProgress(sim);
       Object.assign(patch, campaignFeed.read(sim));

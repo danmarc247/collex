@@ -15,6 +15,7 @@ import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import type { AilmentsSnapshot } from '../../sim/systems/ailments';
 import type { PrologueStep } from '../../sim/systems/prologueOnboarding';
+import type { ProvingMode } from '../../sim/systems/provingBay';
 import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills';
 import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
@@ -246,6 +247,8 @@ export interface HudState {
   boss?: BossHudState | null;
   /** Live sector clearance gauge & multi-floor descent state, or null when in hub. */
   sectorClearance?: SectorClearanceHudInput | null;
+  /** The console can be used outside the live telemetry area. */
+  provingMode?: ProvingMode | null;
   /** Live Ballistics Proving Bay DPS telemetry readout state, or null when inactive/outside Proving Bay. */
   proving?: ProvingReadoutState | null;
   /** Live Prologue Onboarding Tutorial HUD banner state, or null when complete/inactive. */

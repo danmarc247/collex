@@ -308,6 +308,35 @@ describe('HUD', () => {
     expect(calls.flows).toEqual([]);
   });
 
+  test('the proving console selects and resets targets without requiring an item', async () => {
+    setup({
+      flow: 'playing',
+      scene: 'hub',
+      openStation: 'dubbing',
+      items: [],
+      provingMode: 'single_standin',
+    });
+    const button = (mode: string) => q<HTMLButtonElement>(`[data-key="proving:${mode}"]`);
+    expect(button('single_standin').getAttribute('aria-pressed')).toBe('true');
+    for (const mode of ['three_pack_cluster', 'single_standin', 'armored_elite', 'armored_elite'] as const) {
+      button(mode).click();
+      expect(calls.commands.at(-1)).toEqual({ type: 'proving_mode', mode });
+      setup({ provingMode: mode });
+      expect(button(mode).getAttribute('aria-pressed')).toBe('true');
+      expect(button(mode).textContent).toContain('✓');
+      expect(host.querySelectorAll('[data-key^="proving:"][aria-pressed=true]')).toHaveLength(1);
+    }
+    expect(calls.commands).toHaveLength(4);
+    const shots = import.meta.env.VITE_REVIEW_SHOTS;
+    if (shots) {
+      await page.viewport(1280, 720);
+      await page.screenshot({
+        element: q('[data-testid=station-panel]'),
+        path: `${shots}/proving-console.png`,
+      });
+    }
+  });
+
   test('dubbing booth sends reroll with the affix index', () => {
     setup({
       flow: 'playing',

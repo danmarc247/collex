@@ -1,6 +1,7 @@
 import type { SkillActionFlags } from '../shared/protocol';
 import type { EnemyKind, ItemSlot, SceneId, StationKind, Tier, WeaponClass } from '../shared/worldVocab';
 import type { RequestAt } from './economy/outpostServices/crafting/kit';
+import type { ProvingMode } from './systems/provingBay/modes.data';
 
 type ChassisProfileId = 'vanguard_breacher' | 'arc_technician' | 'optic_marksman';
 
@@ -87,7 +88,7 @@ export type Command =
   /** Apply deterministic ailment buildup or stacks to the player. */
   | { type: 'apply_ailment'; ailment: 'burn' | 'poison' | 'shock'; amount: number }
   /** Switch the hub Proving Bay target configuration. */
-  | { type: 'proving_mode'; mode: 'single_standin' | 'three_pack_cluster' | 'armored_elite' }
+  | { type: 'proving_mode'; mode: ProvingMode | 'cycle' }
   /** Calibration Bench: reconfigure the active Chassis Profile in the Hub. */
   | { type: 'respec_chassis'; profileId: ChassisProfileId }
   /** Outpost stash locker, loadout presets, quick services and bounty board (hub only, `hubStorage.ts`). */

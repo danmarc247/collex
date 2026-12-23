@@ -29,6 +29,7 @@ Reply with the numbers to accept, or “yes except …”. Each picture opens at
 | 16 | Keep the terminal cursor, Skip button and typing sound? | ![Terminal](media/decisions/conversation.png) |
 | 17 | Keep the compact action dock and skill bar mirror? | [![Action dock](media/decisions/ui_improved_tactical_hud.png)](media/decisions/ui_improved_skill_loadout_configurator.png) |
 | 18 | Keep reward labels separated from the finale banner at [640](media/finale-rewards-640-after.png) and 1280 pixels wide? | ![Rewards](media/finale-rewards-1280-after.png) |
+| 19 | Keep the three target presets above gear recalibration, with a check beside the active preset? | ![Training console](media/decisions/proving-console.png) |
 
 ## Evidence
 
@@ -42,3 +43,8 @@ The kit comparison shows the 22 December alternatives. The White Void image
 also shows an experimental wall outline. Question 8 concerns the glow only.
 Separate play and listening checks remain open for the Foundry, flicker,
 arrival motion, dialogue and late Sector sounds.
+
+The console capture shows a player with no gear to recalibrate. The separate
+[training bay capture](media/decisions/proving-bay.png) shows a halberd hit
+and the damage readout. Reproduce both with
+`VITE_REVIEW_SHOTS=../../docs/engineering/media/decisions npm run test:browser -- browser/hud.browser caveReview`.
