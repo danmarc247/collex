@@ -42,7 +42,7 @@ The character textures of all distinct enemy models alive in one level SHALL occ
 
 #### Scenario: Worked example
 - **WHEN** a sector uses 6 grunt or heavy models at 1024 (33.6 MB), 1 drone at 512 (1.4 MB) and 2 swarm models at 256 (0.7 MB)
-- **THEN** the total is 35.7 MB and passes; a seventh 1024 model makes it 41.3 MB and an eighth 46.9 MB, both pass; a ninth 1024 model makes it 52.5 MB and fails
+- **THEN** the total is 35.7 MB and passes; a seventh 1024 model makes it 41.3 MB and an eighth 46.9 MB, both pass the texture budget (the eighth already exceeds the distinct model cap). A ninth 1024 model makes it 52.5 MB and fails
 
 #### Scenario: Distinct count
 - **WHEN** a sector would load 11 distinct skinned models
