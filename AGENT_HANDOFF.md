@@ -49,11 +49,8 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
    are archived. Withdrawn as replaced by newer work: `class-arc-technician`, `class-corrosive-scavenger`,
    `class-optic-marksman`, `class-vanguard-breacher`, `rare-enemy-affix-system`, `arpg-campaign-and-build-depth` and
    `avatar-pose-view`. Their last text is in Git at `2da1e1e3`.
-3. Build `ship-own-fonts` (Collex-umqq). `index.html` still loads Bodoni Moda, Inter and IBM Plex Mono from Google's
-   server, and only Noto Sans is bundled. The plan is to bundle them through the `@fontsource` packages with the same
-   family names and weights (Bodoni as a variable font with its optical size axis) and to remove the Google links.
-   The written change is parked on this machine in `~/.cache/collex/ship-own-fonts`, because the trace check rejects
-   a change in `openspec/changes/` whose evidence is still pending. Move it back together with the code.
+3. `ship-own-fonts` (Collex-umqq) is built: all fonts are declared in `src/game/hud/fonts.css` and served with the game.
+   Open: compare title and HUD before and after, then archive.
 
 ### Waiting for the owner
 

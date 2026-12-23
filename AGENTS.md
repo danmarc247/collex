@@ -114,7 +114,7 @@ Add when a feature needs it:
 | Particles, camera, tweens, procedural materials | `three.quarks@0.18.0`, `camera-controls@3.1.2`, `animejs@5.1.0`, `tsl-textures@3.0.6` | threejs-webgpu-tsl |
 | Sound (music: owner's loops only) | `zzfx@1.4.0`, `tone@15.1.22` | game-audio |
 | Story | `inkjs@2.4.0` | ink-story |
-| Text, touch, fonts, a11y test | `i18next@27.2.15`, `nipplejs@1.0.4`, `@fontsource/noto-sans@5.3.1`, `@axe-core/playwright@4.14.1` | ui-input-accessibility |
+| Text, touch, fonts, a11y test | `i18next@27.2.15`, `nipplejs@1.0.4`, `@fontsource/*` (all in `fonts.css`), `@axe-core/playwright@4.14.1` | ui-input-accessibility |
 | Generation | `pure-rand@8.4.2`, `simplex-noise@4.0.3`, `d3-delaunay@6.0.6`, `graphology@0.26.0` + `graphology-types`, `manifold-3d@4.0.0`, `@dgreenheck/ez-tree@1.1.0` | level-generation |
 | Asset optimizer | `@gltf-transform/cli@4.5.1` | assets-pipeline |
 | Debug overlay (dev only) | `lil-gui@0.21.0`, `stats-gl@4.2.3` | threejs-webgpu-tsl |

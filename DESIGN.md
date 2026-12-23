@@ -203,6 +203,7 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
 - **Title & Major Editorial Marks (`Bodoni Moda`):** Light-to-regular high-contrast serif (`4.5rem`, tracking `0.18em`), revealed with logarithmic split-character GSAP choreography (`src/engine/gsapUi.ts`). Never edgy/grunge sci-fi fonts.
 - **UI Headers, Labels & Buttons (`Inter` / `Noto Sans`):** Bold uppercase with generous letter-spacing (`0.12em–0.16em`) and `font-variant-numeric: tabular-nums` so live counters never jitter horizontally.
 - **Telemetry, Coordinates, Stats & Code (`IBM Plex Mono`):** Crisp scientific monospace (`0.625rem–0.75rem`) for hex coordinates, frame stats, item affixes, and broadcast headers.
+- **Source:** all four families are served with the game from `src/game/hud/fonts.css`; never link a font host.
 - **Motion Discipline:** Use logarithmic easing (`expo.out` / `cubic-bezier(0.16, 1, 0.3, 1)`) via GSAP/Motion. Every UI animation automatically skips under `prefers-reduced-motion` and `?test=1`.
 
 ## Layout

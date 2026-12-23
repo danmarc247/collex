@@ -181,7 +181,10 @@ for runtime diagnostics.
 
 | Package | Version | Licence | Permitted adapter paths |
 |---|---|---|---|
-| `@fontsource/noto-sans` | 5.3.1 | OFL-1.1 | `src/game/hud/index.ts` |
+| `@fontsource-variable/bodoni-moda` | 5.3.1 | OFL-1.1 | `src/game/hud/fonts.css` |
+| `@fontsource/ibm-plex-mono` | 5.3.2 | OFL-1.1 | `src/game/hud/fonts.css` |
+| `@fontsource/inter` | 5.3.2 | OFL-1.1 | `src/game/hud/fonts.css` |
+| `@fontsource/noto-sans` | 5.3.1 | OFL-1.1 | `src/game/hud/fonts.css` |
 | `@homie-rocks/scatter` | 0.1.0 | Apache-2.0 | `src/sim/level/scatterAdapter.ts` |
 | `@yantra-core/sutra` | 1.8.0 | AGPL-3.0 | `src/sim/ai/sutraRules.ts`, `src/sim/npc/` |
 | `camera-controls` | 3.1.2 | MIT | `src/engine/cameraRig.ts` |

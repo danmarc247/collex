@@ -182,6 +182,7 @@ One line per source file or pack. Add the line in the same PR as the asset.
 | public/assets/props/{scifi_cable_spool,scifi_conduit_pipe_bundle,scifi_cryo_canister,scifi_floor_monitor,scifi_holo_beacon,scifi_patch_cable_rack,scifi_vent_grate_box,scifi_warning_bollard}.glb | Collex props: shapes and textures computed in code, built by `scripts/forge-props-scifi.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-props-scifi | 2026-12-19 |
 | public/assets/weapons/{arc_baton,industrial_multitool,pneumatic_shotgun,rail_rifle,sonic_pole_cannon}.glb | Collex weapons: shapes and textures computed in code, built by `scripts/forge-scifi-glbs.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-scifi-glbs | 2026-12-19 |
 | public/assets/weapons/{grit_conduit_maul,grit_rebar_driver,grit_rivet_scattergun,grit_slag_cutter}.glb | Collex weapons: shapes and textures computed in code, built by `scripts/forge-weapons-grit.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-weapons-grit | 2026-12-19 |
+| Fonts in `src/game/hud/fonts.css`: Bodoni Moda, Inter, IBM Plex Mono, Noto Sans | Fontsource npm packages | https://fontsource.org | OFL-1.1 | npm | 2026-12-23 |
 
 ## Landmark studies
 

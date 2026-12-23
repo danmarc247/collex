@@ -47,7 +47,7 @@
     "src/engine/motion.ts"
   ],
   "@fontsource/noto-sans": [
-    "src/game/hud/index.ts"
+    "src/game/hud/fonts.css"
   ],
   "inkjs": [
     "src/game/story/index.ts"
