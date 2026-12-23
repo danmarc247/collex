@@ -1,5 +1,5 @@
 /** One zone, tried until it is clear: every try starts at the gate of the outpost. */
-import type { Command } from '../../../../src/sim/actions';
+import type { Actions, Command } from '../../../../src/sim/actions';
 import { cellAt } from '../../../../src/sim/nav';
 import { finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
 import { Clock, Enemy, Health, Position, Run } from '../../../../src/sim/traits';
@@ -39,10 +39,32 @@ function finaleWords(p: ScriptedPlayer): Command[] {
   return phase === 'pivot' ? [{ type: 'finale', say: 'raise' }] : [];
 }
 
-function whereabouts(p: ScriptedPlayer): string {
+// Only retain six seconds, sampled twice per second. A final position alone
+// cannot distinguish firing into cover from alternating between two paths.
+function decision(p: ScriptedPlayer, step: number, a: Actions) {
+  const { x, z } = p.position();
+  return {
+    step,
+    at: [x, z],
+    target: p.bot.target?.label,
+    waypoint: p.bot.cachedPath[0],
+    attack: a.attack,
+    move: [a.moveX, a.moveZ],
+    dodge: a.dodge,
+  };
+}
+
+function whereabouts(p: ScriptedPlayer, decisions: ReturnType<typeof decision>[]): string {
   const { mode, target, stallTicks, cachedPath, blacklistedCells } = p.bot;
   const at = p.position();
+  const nearby = [...p.sim.world.query(Enemy, Position)].map((e) => {
+    const pos = e.get(Position);
+    if (!pos) throw new Error('enemy lost its position during timeout capture');
+    return { e, pos, distance: Math.hypot(pos.x - at.x, pos.z - at.z) };
+  });
+  nearby.sort((a, b) => a.distance - b.distance);
   return JSON.stringify({
+    decisions,
     at: [at.x, at.z],
     mode,
     target,
@@ -50,12 +72,13 @@ function whereabouts(p: ScriptedPlayer): string {
     path: cachedPath.length,
     avoided: blacklistedCells.size,
     marked: p.strikesIn(),
-    enemies: [...p.sim.world.query(Enemy, Position)].slice(0, 5).map((e) => ({
+    enemies: nearby.slice(0, 5).map(({ e, pos }) => ({
       id: Number(e),
-      ...e.get(Position),
+      ...pos,
+      kind: e.get(Enemy)?.kind,
       state: e.get(Enemy)?.state,
       health: e.get(Health)?.hp,
-      way: p.sim.nav.dist[cellAt(p.sim.nav, e.get(Position)?.x ?? 0, e.get(Position)?.z ?? 0)],
+      way: p.sim.nav.dist[cellAt(p.sim.nav, pos.x, pos.z)],
     })),
     exitOpen: p.sim.world.get(Run)?.exitOpen,
   });
@@ -67,19 +90,25 @@ export function tryZone(p: ScriptedPlayer, gate: Command, maxSteps = STEP_LIMIT)
   const recorder = new Recorder(p.sim);
   const done = (end: Try['end']): Try => ({ ...recorder.record, end });
   if (sceneOf(p) === 'hub') return done('refused');
+  const decisions: ReturnType<typeof decision>[] = [];
   while (recorder.record.steps < maxSteps && recorder.idle < LOST_STEPS) {
     p.play((a) => {
       const words = finaleWords(p);
       if (words.length > 0) a.commands.push(...words);
       // The open core of the Pale Sovereign waits for an attack.
       if (finaleRuntime(p.sim)?.finale.core != null) a.attack = true;
+      const step = recorder.record.steps + 1;
+      if (step % 30 === 0) {
+        if (decisions.length === 12) decisions.shift();
+        decisions.push(decision(p, step, a));
+      }
     });
     recorder.afterStep();
     if (p.sim.world.get(Run)?.flow === 'dead') return done('dead');
     if (sceneOf(p) === 'hub') return done('clear');
     recorder.record.floor = descentOf(p.sim)?.currentFloor ?? 1;
   }
-  return { ...done('lost'), lostAt: whereabouts(p) };
+  return { ...done('lost'), lostAt: whereabouts(p, decisions) };
 }
 
 function backToOutpost(p: ScriptedPlayer, end: Try['end']): void {

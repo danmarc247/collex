@@ -41,6 +41,32 @@ describe('scripted player', () => {
     expect(minute()).toEqual(first);
   });
 
+  test('a timeout records nearby enemies and only the last six seconds of decisions', () => {
+    const p = newCharacter(7, 'rifle');
+    open.push(p.sim);
+    const attempt = tryZone(p, gateTo('corroded_noir'), 420);
+    expect(attempt.end).toBe('lost');
+    const trace = JSON.parse(must(attempt.lostAt));
+    expect(trace.decisions).toHaveLength(12);
+    expect(trace.decisions[0].step).toBe(90);
+    expect(trace.decisions.at(-1)).toMatchObject({
+      step: 420,
+      attack: expect.any(Boolean),
+      move: [expect.any(Number), expect.any(Number)],
+    });
+    const pos = at(p.sim);
+    const nearest = [...p.sim.world.query(Enemy, Position)]
+      .map((e) => {
+        const q = must(e.get(Position));
+        return Math.hypot(q.x - pos.x, q.z - pos.z);
+      })
+      .sort((a, b) => a - b)
+      .slice(0, 5);
+    expect(trace.enemies.map((e: { x: number; z: number }) => Math.hypot(e.x - pos.x, e.z - pos.z))).toEqual(
+      nearest,
+    );
+  });
+
   test('a failed campaign stops after five mortal visits without switching on invulnerability', () => {
     const p = newCharacter(7, 'halberd');
     open.push(p.sim);
