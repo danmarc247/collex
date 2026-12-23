@@ -5,7 +5,7 @@ import { SURFACES } from '../../src/engine/assets/manifest';
 import { calmFlickerLevel, flickerLevel } from '../../src/engine/flicker';
 import { QUALITY } from '../../src/engine/quality';
 import { createSettingsIntent } from '../../src/game/game/intents/settings';
-import { createHudStore } from '../../src/game/hud/store';
+import { createHudStore } from '../../src/game/hud';
 import { createLevelView, type LevelView } from '../../src/game/view/level';
 import { FLOOR_SETS, TILESET_FLOOR } from '../../src/game/view/level/floor/floorSurfaces';
 import { TILESET_IDS } from '../../src/game/view/level/tilesets';

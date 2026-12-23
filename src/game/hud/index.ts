@@ -18,18 +18,13 @@ import '@fontsource/noto-sans/greek-400.css';
 import '@fontsource/noto-sans/greek-700.css';
 import { cancelPanelMotion } from '../../engine/motion';
 import { isReducedMotion } from '../../engine/reducedMotion';
-import type { Outpost2ServiceHudStateContract, Sector2ZoneIdContract } from '../../sim/content/contracts';
-import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../sim/npc/hubProgression';
-import type {
-  HubBountiesState,
-  Sector1DeploymentOption,
-  Sector1ThreatDossier,
-} from '../../sim/systems/hubBounties';
+import type { Sector2ZoneIdContract } from '../../sim/content/contracts';
 import { createActionDock } from './actionDock';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
 import { createBossHud } from './bossHud';
 import { createCollapseOverlay } from './collapse';
+import type { Hud, OutpostPanelCallbacks } from './contracts';
 import { createControlsHelp } from './controlsHelp';
 import { createConversation } from './conversation';
 import { createCurrencies, createPlace, createStreak } from './currencies';
@@ -40,8 +35,9 @@ import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createDecayFx } from './effects';
 import { createEnemyBars, createFloats, createLoot } from './floats';
 import { createHints } from './hints';
-import { createHubBountyPanel, type HubBountyPanelCallbacks } from './hubBountyPanel';
+import { createHubBountyPanel } from './hubBountyPanel';
 import { createHubNameplates } from './hubLabels';
+import { initialHudState } from './initialState';
 import { createInventory } from './inventory';
 import { menuInput } from './menu/menuInput';
 import { createStackView } from './menu/stackView';
@@ -61,17 +57,12 @@ import { createPrompt } from './prompt';
 import { createProvingReadout } from './provingReadout';
 import { CALM_SCREEN_MOTION, screenMotionStyle } from './screenMotion';
 import { createSectorClearanceHud } from './sectorClearanceHud';
-import { createSettings, type OptionsTabDefinition } from './settings';
+import { createSettings } from './settings';
 import { createSkillLoadoutPanel } from './skillLoadoutPanel';
 import { applyReducedMotionAttr, applyUiSkin } from './skinRegistry';
-import { createHudSlotRegistry, type HudSlotWidget, type HudSlotWidgetDescriptor } from './slotRegistry';
-import { createStashPanel, type StashPanelCallbacks, type StashPanelViewModel } from './stashPanel';
-import {
-  type CalibrationBenchCallbacks,
-  type CalibrationBenchPanel,
-  type CalibrationBenchViewModel,
-  createCalibrationBenchPanel,
-} from './stations/calibrationBench';
+import { createHudSlotRegistry } from './slotRegistry';
+import { createStashPanel } from './stashPanel';
+import { type CalibrationBenchPanel, createCalibrationBenchPanel } from './stations/calibrationBench';
 import { createStationPanel } from './stations/index';
 import { createStatusChips } from './statusChips';
 import { createTelemetryWallPanel } from './telemetryWallPanel';
@@ -82,7 +73,12 @@ function isStationPanelKind(kind: HudState['openStation']): boolean {
   return kind !== null && kind !== 'exit';
 }
 
-export { createHudStore, initialHudState } from './store';
+export type { Hud, OutpostPanelCallbacks } from './contracts';
+export { initialHudState };
+
+export function createHudStore(): StoreApi<HudState> {
+  return createStore<HudState>(initialHudState);
+}
 
 /** Creates an isolated vanilla Zustand store (used by the Library Lab). */
 export function createDebugStore<T>(init: () => T): StoreApi<T> {
@@ -90,49 +86,6 @@ export function createDebugStore<T>(init: () => T): StoreApi<T> {
 }
 
 export type { OutpostPanelKind } from './overlayMachine';
-
-export interface OutpostPanelCallbacks {
-  readonly stash?: StashPanelCallbacks;
-  readonly bounty?: HubBountyPanelCallbacks;
-  readonly telemetry?: { readonly onClose?: () => void };
-  readonly calibration?: CalibrationBenchCallbacks;
-}
-
-export interface Hud {
-  dispose(): void;
-  /** True while a menu, panel or text field owns keyboard and mouse. */
-  capturesInput(): boolean;
-  worldMapOpen(): boolean;
-  menuAction(action: Parameters<typeof menuInput>[1]): void;
-  registerWidget(widget: HudSlotWidget<HudState>): () => void;
-  listWidgets(): readonly HudSlotWidgetDescriptor[];
-  registerOptionsTab(tab: OptionsTabDefinition): () => void;
-  toggleInventory(open?: boolean): void;
-  toggleSkillLoadout(open?: boolean): void;
-  toggleStash(open?: boolean): void;
-  toggleBounties(open?: boolean): void;
-  toggleTelemetryWall(open?: boolean): void;
-  toggleCalibrationBench(open?: boolean): void;
-  updateStash(viewModel: StashPanelViewModel): void;
-  updateBounties(
-    state: HubBountiesState | null | undefined,
-    dossier?: Sector1ThreatDossier | null,
-    wings?: readonly Sector1DeploymentOption[] | null,
-    outpost2?: Outpost2ServiceHudStateContract | null,
-    hubDepth?: number,
-  ): void;
-  /** Shows the outcome of a claim on the bounty board; null hides it. */
-  setBountyNotice(text: string | null): void;
-  updateTelemetryWall(
-    wall: HubTelemetryWall | null | undefined,
-    debriefs?: DebriefBeaconsSnapshot | null,
-    outpost2?: Outpost2ServiceHudStateContract | null,
-    hubDepth?: number,
-  ): void;
-  updateCalibrationBench(viewModel: CalibrationBenchViewModel): void;
-  setOutpostPanelCallbacks(callbacks: OutpostPanelCallbacks): void;
-  getActiveOutpostPanel(): OutpostPanelKind | null;
-}
 
 export function createHud(
   root: HTMLElement,

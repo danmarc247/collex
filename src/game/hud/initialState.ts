@@ -1,5 +1,4 @@
-/** Initial values and store creation, independent of the screen and input controllers. */
-import { createStore, type StoreApi } from 'zustand/vanilla';
+/** Initial HUD values without screen, storage or input dependencies. */
 import { DEFAULT_SETTINGS, type HudState } from './state';
 
 export function initialHudState(): HudState {
@@ -49,8 +48,4 @@ export function initialHudState(): HudState {
     outpost2: null,
     fps: 0,
   };
-}
-
-export function createHudStore(): StoreApi<HudState> {
-  return createStore<HudState>(() => initialHudState());
 }
