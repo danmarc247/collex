@@ -38,12 +38,12 @@ type TestHooks = Pick<
 >;
 
 // A lost device can suspend animation frames indefinitely. Reject the wait on the crash path.
-function waitForFrame(signal?: AbortSignal): Promise<void> {
+function waitForFrame(signal?: AbortSignal): Promise<number> {
   return new Promise((resolve, reject) => {
     signal?.throwIfAborted();
-    const id = requestAnimationFrame(() => {
+    const id = requestAnimationFrame((time) => {
       signal?.removeEventListener('abort', cancel);
-      resolve();
+      resolve(time);
     });
     function cancel() {
       cancelAnimationFrame(id);

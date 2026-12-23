@@ -229,6 +229,30 @@ Drone’s firing cone and the Arbiter’s eight lanes. The Chromium fixture
 checks both the warning and a point outside the attack. Owner playtesting
 is still required.
 
+## WSLg graphics freezes on 23 December 2026
+
+The WSLg device loss (`Collex-mbmv`) is a freeze in the graphics stack below the browser. The
+game does not cause it.
+
+- A page without the game, which only clears a 544 × 306 WebGL 2 canvas, froze in 1 of 12
+  Chromium launches. Several game runs froze before the page had loaded.
+- Chromium's GPU watchdog ends the frozen GPU process. That is exit code 512 and the "device
+  lost" message. With `--disable-gpu-watchdog` the process stayed frozen for over eight minutes
+  with the GPU idle.
+- Three crash dumps show the GPU main thread waiting at the same place in Mesa 26.2.4
+  (`libgallium` offsets `6e76ed`, `102d169`, `102d57c`, `1032cd4`). `GALLIUM_THREAD=0` did not help.
+- Brave on Windows, same RTX 5090 and same build, loaded the game 21 times in 6 launches on
+  WebGL 2 (Direct3D 11) and WebGPU without a loss. About every second WSLg run of three loads failed.
+
+With seed 7 and 50 extra enemies at `08444c80`, while other jobs used the CPU, the display p95 on
+Windows was 16.8 to 18.6 ms in all twelve Tenement fights. Two of six hub fights reached 33.3 ms.
+`bench()` reported 20 to 24 ms for the Tenement fights, because it timed from the end of one frame's script work to the end of the next.
+It now uses the display time of each frame, so earlier `frameMs` p95 values are too high.
+
+Open: the first kill burst (attack frame 16) can still drop one to seven frames. A CPU profile
+shows the combat labels of `labelRaster.ts`, all drawn in that one frame, as the largest single
+part. On WSLg, redrawing HTML HUD layers adds 20 to 40 ms GPU flushes to the same frames.
+
 ## Finale rewards on 23 December 2026
 
 The [Chromium fixture](../../tests/browser/finaleRewards.browser.test.ts) isolates the

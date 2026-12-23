@@ -34,7 +34,8 @@ export async function runBench(deps: {
   frames: number;
   fatalSignal?: AbortSignal;
   viewport: Pick<Viewport, 'scale'>;
-  nextFrame(): Promise<unknown>;
+  /** Resolves with the display time of the frame, as `requestAnimationFrame` reports it. */
+  nextFrame(): Promise<number>;
   step(): void;
   present(): void;
   scene: THREE.Scene;
@@ -48,9 +49,11 @@ export async function runBench(deps: {
   const simStep: number[] = [];
   const cpu: number[] = [];
   const frame: number[] = [];
-  let last = performance.now();
+  // Intervals between displayed frames. Timing from the end of the script work instead would count
+  // a frame with more work as late even when it reached the screen on time.
+  let last = deps.frames > 0 ? await deps.nextFrame() : 0;
   for (let i = 0; i < deps.frames; i++) {
-    await deps.nextFrame();
+    const shown = await deps.nextFrame();
     fatalSignal?.throwIfAborted();
     const t0 = performance.now();
     const calls = renderer.info.render.calls;
@@ -66,8 +69,8 @@ export async function runBench(deps: {
     }
     simStep.push(stepped - t0);
     cpu.push(t1 - t0);
-    frame.push(t1 - last);
-    last = t1;
+    frame.push(shown - last);
+    last = shown;
   }
   return {
     adaptiveScale: deps.viewport.scale,

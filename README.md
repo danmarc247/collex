@@ -71,6 +71,8 @@ Build once with `npm run build`. On a quiet machine with a graphical session, ru
 COLLEX_PERF=1 npm run e2e -- tests/e2e/crowd-performance.spec.ts tests/e2e/sector1Bench.spec.ts
 ```
 
+Judge frame pacing and device loss in a browser on Windows, macOS or native Linux. The WSLg
+graphics path [freezes by itself and stalls on HUD redraws](docs/engineering/quality-gates.md#wslg-graphics-freezes-on-23-december-2026).
 On WSLg with Mesa D3D12, set `GALLIUM_DRIVER=d3d12` and select the adapter with
 `MESA_D3D12_DEFAULT_ADAPTER_NAME` if needed. Check the printed renderer name.
 The hardware run uses a visible browser at 640 × 360 and rejects software rendering.
