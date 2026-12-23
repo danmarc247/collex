@@ -19,3 +19,13 @@
 | Room to stand | `tests/unit/level/hubs.test.ts` | Collex-hubs.13 | vitest 27/27 pass (suite passed 2026-12-22) |
 | Stations are lit | `tests/unit/level/hubs.test.ts` | Collex-hubs.14 | vitest 27/27 pass (suite passed 2026-12-22) |
 | Sanctuary is not an office | `tests/unit/level/hubs.test.ts` | Collex-hubs.15 | Vitest passed 2026-12-22 |
+
+## Integration on 23 December 2026
+
+At `64803fe1`, 45 tests passed across `tests/unit/level/hubs.test.ts`,
+`tests/unit/sim/sector1Gate.test.ts` and `tests/unit/engine/hubLandmarks.test.ts`.
+All five layouts have reachable floors, no enemy spawns, seven lit stations
+and distinct deterministic maps. Explicit depth, default return, old saves
+and repeated exits were exercised. The loading scenario describes entry
+into a hub. The separate save-recovery rule resumes unfinished floors.
+Collex-qy1a records the owner's visual approval on 22 December.
