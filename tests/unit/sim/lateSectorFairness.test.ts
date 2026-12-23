@@ -7,9 +7,11 @@ import type { EnemyKind } from '../../../src/sim/level';
 import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
+import { getActiveLiveBossTelegraphs, registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import { enemyFightLevel, spawnEnemy } from '../../../src/sim/systems/combat';
 import { readDamageHistory } from '../../../src/sim/systems/damageHistory';
 import { DEATH_BLAST_WARN_STEPS } from '../../../src/sim/systems/deathBlasts';
+import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
 import { HIT_LIMITS } from '../../../src/sim/systems/hitLimits';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import {
@@ -75,12 +77,18 @@ function watch(sim: SimInternal, n: number, each: (tick: number) => void = () =>
     for (const ev of sim.events) {
       if (ev.type !== 'telegraph' || ev.entity < 0) continue;
       // one attack may draw several strips or circles
-      if (marks.some((m) => m.at === i && m.entity === ev.entity)) continue;
+      const group = marks.find((m) => m.at === i && m.entity === ev.entity);
+      const near = Math.hypot(ev.x - at.x, ev.z - at.z) <= MARKED_ATTACK_RANGE;
+      if (group) {
+        group.steps = Math.max(group.steps, ev.steps);
+        group.near ||= near;
+        continue;
+      }
       marks.push({
         at: i,
         entity: ev.entity,
         steps: ev.steps,
-        near: Math.hypot(ev.x - at.x, ev.z - at.z) <= MARKED_ATTACK_RANGE,
+        near,
       });
     }
     each(i);
@@ -139,6 +147,46 @@ describe('marked attack limit', () => {
     expect(mostAtOnce(marks)).toBeLessThanOrEqual(MAX_MARKED_ATTACKS);
     expect(smallestGap(marks)).toBeGreaterThanOrEqual(MARK_GAP_STEPS);
   });
+
+  test('all three places remain available without a boss', () => {
+    const sim = arena('white_void');
+    ring(sim, ['enforcer', 'runner', 'drone'], 12, 4);
+    expect(mostAtOnce(watch(sim, 600))).toBe(MAX_MARKED_ATTACKS);
+  });
+
+  test.each(['triptych_monolith', 'white_void', 'synaptic_cortex', 'wet_room_finale'])(
+    '%s leaves one place for the boss among twelve ordinary escorts',
+    (zone) => {
+      const sim = arena(zone);
+      const finale = zone === 'wet_room_finale';
+      if (finale) enterFinale(sim, { freeRoam: false, chapterTold: false, sovereignRisen: true });
+      const boss = finale ? must(finaleRuntime(sim)?.boss) : foe(sim, 'understudy', 5, 0);
+      if (!finale) expect(registerLiveBoss(sim, boss, { zoneId: zone }).zoneKnown).toBe(true);
+      const at = must(boss.get(Position));
+      if (finale) sim.player?.set(Position, { ...at, z: at.z + 5 });
+      const escorts = new Set<number>(ring(sim, ['enforcer', 'runner', 'drone'], 12, 4));
+      const active = new Set<number>();
+      let circles = 0;
+      const marks = watch(sim, 1200, (tick) => {
+        if (getActiveLiveBossTelegraphs(sim.world).some((m) => m.entity === boss)) active.add(tick);
+        circles = Math.max(
+          circles,
+          sim.events.filter((ev) => ev.type === 'telegraph' && ev.entity === boss).length,
+        );
+      });
+      const ordinary = marks.filter((m) => escorts.has(m.entity) && m.near);
+      for (const m of marks)
+        if (m.entity === boss && m.near) for (let i = m.at; i < m.at + m.steps; i++) active.add(i);
+      // A sweep can paint several strips on the same tick. The boss occupies a single place.
+      if (zone === 'white_void') expect(circles).toBeGreaterThan(1);
+      const duringBoss = Math.max(
+        ...[...active].map((t) => 1 + ordinary.filter((m) => m.at <= t && t < m.at + m.steps).length),
+      );
+      expect(duringBoss).toBe(MAX_MARKED_ATTACKS);
+      expect(ordinary.length).toBeGreaterThan(12);
+      expect(mostAtOnce(ordinary)).toBe(MAX_MARKED_ATTACKS - 1);
+    },
+  );
 
   test('Boss in a crowd: a late boss starts its sweep on time, and the next normal enemy waits', () => {
     const start = (crowd: boolean) => {

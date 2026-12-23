@@ -69,16 +69,23 @@ export function prepareMarkedAttacks(
   decoys: readonly Target[],
   tick: number,
 ): void {
-  marked.begin(sim.world, tick, getActiveLiveBossTelegraphs(sim.world).length);
+  const bossMarks = getActiveLiveBossTelegraphs(sim.world);
+  marked.begin(sim.world, tick, bossMarks.length);
   if (!player) return;
   countCanisters(sim, player);
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
     const E = must(e.get(Enemy));
-    if (!E.awake) continue;
+    if (!E.awake || E.state === 'dead') continue;
     const ex = sim.enemyExtra.get(e);
     const abilities = countAbilities(ex, tick);
     const running = E.state === 'windup' || E.state === 'strike';
+    // A boss can start without warning after the escorts take their turns. Keep its place
+    // between attacks without restarting the gap or counting a live telegraph twice.
+    if (E.kind === 'understudy' && !running && !abilities && !bossMarks.some((m) => m.entity === e)) {
+      const pos = must(e.get(Position));
+      if (Math.hypot(player.x - pos.x, player.z - pos.z) <= MARKED_ATTACK_RANGE) marked.addRunning();
+    }
     // bosses and their adds start without asking
     const waits = E.kind !== 'understudy' && !ex?.bossAdd;
     // one marked attack per enemy at a time
