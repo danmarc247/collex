@@ -6,8 +6,10 @@ import { step } from '../../sim/step';
 import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
 import { Inventory } from '../../sim/traits';
 import type { Review } from '../contracts/reviews';
+import { jumpToZone } from '../deployZone';
 
 export function prepareReview(sim: Sim, review: Review) {
+  if ('zone' in review && !jumpToZone(sim, review.zone)) throw Error('Missing review zone');
   const actions = noActions();
   if ('profile' in review) setActiveChassisProfile(sim, review.profile);
   if ('profile' in review || review.scene === 'foundry') {

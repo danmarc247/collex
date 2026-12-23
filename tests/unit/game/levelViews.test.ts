@@ -124,7 +124,7 @@ describe('level change', () => {
     await levels.travel('Zone 0', () => {
       deployPrologueZone0(sim);
     });
-    expect(play).toHaveBeenLastCalledWith({ durationMs: 6000 });
+    expect(play).toHaveBeenLastCalledWith({ durationMs: 3000 });
     expect(play).toHaveBeenCalledTimes(2);
     expect(log.filter((x) => x === 'fly-by')).toHaveLength(2);
   });

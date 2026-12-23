@@ -33,9 +33,10 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         7,
         null,
         false,
-        review.scene,
+        'zone' in review ? 'tenement' : review.scene,
         review.level,
       ]);
+      if ('zone' in review) expect(sim.level.zoneId).toBe(review.zone);
       expect(inventory(sim.world).equipped.weapon?.weaponClass ?? null).toBe(review.weapon);
       if (review.scene === 'foundry') expect(sim.world.query(Enemy).length).toBeGreaterThan(0);
     } finally {

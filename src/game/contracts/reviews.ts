@@ -4,6 +4,20 @@ const outpost = { scene: 'hub', level: 1, weapon: 'halberd', seed: 7 } as const;
 
 /** Only ready checks awaiting a decision belong here. IDs double as stable review links. */
 export const reviews = [
+  {
+    ...outpost,
+    id: 'arrival',
+    issue: '#13',
+    zone: 'zone0_prologue',
+    check: 'Watch one orbit in three seconds and check when the HUD returns.',
+  },
+  {
+    ...outpost,
+    id: 'arrival-before',
+    issue: '#13',
+    zone: 'zone0_prologue',
+    check: 'Compare the previous two turns in six seconds.',
+  },
   { ...outpost, id: 'talk', issue: '#16', check: 'Press B for Kroll, listen to the typing and try Skip.' },
   {
     ...outpost,

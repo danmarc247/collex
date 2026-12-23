@@ -23,7 +23,7 @@ The owner reviewed all 23 pictures on 23 December. Conditional approval takes ef
 |---|---|---|
 | 11 | **Approved. Keep character slots and the backup button.**<br>Original question · Keep the character slots and secondary backup menu? | ![Start](media/decisions/start.png) |
 | 12 | **Applied and approved. Use “Choose chassis profile” and check player-facing uses of “class”.**<br>Original question · Keep the class descriptions and opening choices? | ![Classes](media/decisions/class.png) |
-| 13 | **Review again. Keep the effect and propose a shorter duration.**<br>Original question · Keep the orbital sweep with the HUD hidden for its first three quarters? | ![Orbit](media/decisions/clean-orbit.png) |
+| 13 | **Review again. Try #13 in Debug → REVIEW. One turn in three seconds keeps the same average angular speed. Compare with the original six seconds.**<br>Original question · Keep the orbital sweep with the HUD hidden for its first three quarters? | ![Orbit](media/decisions/clean-orbit.png) |
 | 14 | **Applied and approved. Crew labels retained. The yellow marker clears the HUD at 640, 1280 and 3840 pixels. Original reference shown.**<br>Original question · Keep the crew labels and first-contact guidance to Kroll and Pell? | [![Guide](media/decisions/guide.png)](media/decisions/pell.png) |
 | 15 | **Approved. Keep gate labels.**<br>Original question · Keep the gate labels and guidance towards the next Sector? | ![Gate labels](media/decisions/always.png) |
 | 16 | **Playtest pending. Check the conversation cursor, Skip button and typing sound.**<br>Original question · Keep the terminal cursor, Skip button and typing sound? | ![Terminal](media/decisions/conversation.png) |

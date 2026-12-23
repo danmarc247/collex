@@ -42,7 +42,8 @@ export const CAMERA = {
 } as const;
 
 export const ARRIVALS = {
-  opening: { seconds: 6, arc: Math.PI * 4, pullback: 12, offset: 0 },
+  opening: { seconds: 3, arc: Math.PI * 2, pullback: 12, offset: 0 },
+  previousOpening: { seconds: 6, arc: Math.PI * 4, pullback: 12, offset: 0 },
   zone: { seconds: CAMERA.flybyDuration, arc: 0.52, pullback: 15.5, offset: 1 },
   hub: { seconds: 0.65, arc: 0.32, pullback: 4, offset: 0.2 },
 } as const;

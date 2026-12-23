@@ -142,20 +142,20 @@ describe('Requirement: Fly-by on entering a sector', () => {
     expect(Math.abs(end.z - 10)).toBeLessThan(1e-3);
   });
 
-  test('Zone 0 completes two smooth turns in six seconds and hubs settle in 650 ms', () => {
+  test('Zone 0 completes one smooth turn in three seconds and hubs settle in 650 ms', () => {
     const rig = createCameraRig(1);
     const focus = { x: 10, z: 10 };
     rig.startFlyby(10, 10, 'opening');
     let previous = rig.azimuth;
     let swept = 0;
-    for (let i = 0; i < 360; i++) {
+    for (let i = 0; i < 180; i++) {
       rig.update(focus, null, STEP, i * STEP);
       const delta = rig.azimuth - previous;
       expect(Math.abs(delta)).toBeLessThan(0.06);
       swept += delta;
       previous = rig.azimuth;
     }
-    expect(swept).toBeCloseTo(Math.PI * 4, 5);
+    expect(swept).toBeCloseTo(Math.PI * 2, 5);
     expect(distanceOf(rig)).toBeCloseTo(CAMERA.distance, 4);
     rig.startFlyby(10, 10, 'hub');
     settle(rig, focus, 10, STEP);
@@ -171,7 +171,7 @@ describe('Requirement: Fly-by on entering a sector', () => {
     const clock = () => ms;
     const focus = { x: 4, z: 6 };
     rig.startFlyby(4, 6, 'opening', clock);
-    ms = 2000;
+    ms = 1000;
     rig.update(focus, null, 0.05, 0);
     expect(rig.azimuth).toBeLessThan(CAMERA.azimuth - Math.PI);
     rig.snap(4, 6);

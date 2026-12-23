@@ -4,7 +4,7 @@ Live travel SHALL reveal the destination with an eased camera move and fading or
 
 #### Scenario: Opening
 - **WHEN** Zone 0 opens
-- **THEN** the camera makes a 720 degree orbit and settles at gameplay zoom
+- **THEN** the camera makes a 360 degree orbit in three seconds and settles at gameplay zoom
 
 #### Scenario: Travel
 - **WHEN** a map finishes loading

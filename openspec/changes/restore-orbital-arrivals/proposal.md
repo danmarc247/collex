@@ -2,7 +2,7 @@
 The prologue and hubs excluded the camera sweep, and normal level changes missed the glitch.
 
 ## What Changes
-Pair each live map arrival with an eased camera sweep and fading randomized glitch. Give Zone 0 two turns and hubs a short arc.
+Pair each live map arrival with an eased camera sweep and fading randomized glitch. Give Zone 0 one three-second turn and hubs a short arc.
 
 ## Capabilities
 ### New Capabilities

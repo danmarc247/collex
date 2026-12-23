@@ -56,6 +56,7 @@ export function createLevelViews(deps: {
   hudSync: Pick<HudSync, 'reset'>;
   loadingScreen: ZonePreloadOverlay;
   overlay: Pick<OrbitalTransitionOverlay, 'play' | 'stop'> | null;
+  previousOpening?: boolean;
   downloads: PlaceDownloads | null;
   persist(): Promise<void>;
   onFatal(reason: unknown): void;
@@ -87,7 +88,13 @@ export function createLevelViews(deps: {
   const arrive = () => {
     if (ctx.testMode || flow.state !== 'playing' || ctx.reducedMotion || isReducedMotion()) return;
     const kind =
-      sim.level.zoneId === 'zone0_prologue' ? 'opening' : sim.level.theme === 'hub' ? 'hub' : 'zone';
+      sim.level.zoneId === 'zone0_prologue'
+        ? deps.previousOpening
+          ? 'previousOpening'
+          : 'opening'
+        : sim.level.theme === 'hub'
+          ? 'hub'
+          : 'zone';
     const at = hero.at(1);
     rig.startFlyby(at.x, at.z, kind, () => performance.now());
     if (!ctx.reduceFlashing) deps.overlay?.play({ durationMs: ARRIVALS[kind].seconds * 1000 });

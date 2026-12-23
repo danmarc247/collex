@@ -293,6 +293,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     hudSync: sync,
     loadingScreen: zonePreload,
     overlay: orbitalTransition,
+    previousOpening: opts.review?.id === 'arrival-before',
     downloads: placeDownloads,
     persist,
     onFatal: (reason) => opts.onFatal(reason),
@@ -481,7 +482,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   return startSession(game, opts.fatalSignal, async () => {
     const request = !opts.review && !testMode && takeStartRequest() && !notice;
     // The title screen needs no level; one is built when the player leaves the title, or right below.
-    if (testMode || flow.state !== 'title') await levels.build();
+    if (opts.review && 'zone' in opts.review) await levels.travel('ZONE 0');
+    else if (testMode || flow.state !== 'title') await levels.build();
     else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
     opts.fatalSignal?.throwIfAborted();
     present(1, STEP);

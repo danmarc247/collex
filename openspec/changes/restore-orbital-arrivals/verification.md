@@ -9,3 +9,5 @@
 Chromium WebGL 2 passed all four cases in `tests/e2e/title-before-level.spec.ts` and `tests/e2e/zone0-tutorial-ui.spec.ts`. The tutorial corridor remained playable after the orbit. Travelling to Outpost-04 during the opening replaced its effect with a different variant and faded it out.
 
 Owner review 13 on 23 December 2026 — Review again. Keep the effect and propose a shorter duration.
+
+Owner #13 requested a shorter effect. Collex-dz7i.2 proposes one turn over three seconds instead of two over six. Debug → REVIEW offers both with the Zone 0 seed fixed. Hub and regular travel timings are unchanged. Owner playtest pending.
