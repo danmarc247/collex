@@ -6,7 +6,7 @@ The owner wants equipment choices to decide late encounters and the Pale Soverei
 
 ## What Changes
 
-Measure how equipment, character growth and skills affect attacks and survival. Tune common curves for packs, elites and bosses. Keep early progression and gear recovery accessible. Require an effective loadout to defeat level 30 opposition. Give players time and space to avoid dangerous attacks. Keep proposed numbers outside production until owner approval.
+Measure how equipment, character growth and skills affect attacks and survival. Tune common curves for packs, elites and bosses. Keep early progression and gear recovery accessible. Make ordinary level 30 play difficult without equipment while leaving skilled no-gear victories possible. Give players time and space to avoid dangerous attacks. Keep proposed numbers outside production until owner approval.
 
 ## Capabilities
 

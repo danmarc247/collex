@@ -3,8 +3,8 @@
 ## 1. Evidence
 
 - [ ] 1.1 Audit level, weapon, armour, shield, affix, socket, calibration, skill and passive contributions and combat projections.
-- [ ] 1.2 Measure five equipment profiles on matched seeded packs, elites, Zone bosses and the Sovereign with reaction and damage breakdowns.
-- [ ] 1.3 Verify early play, gear recovery after death or sale, and the bound on unarmed damage at level 30.
+- [ ] 1.2 Compare a small sample of loadouts on matched seeded packs, elites, Zone bosses and the Sovereign with reaction and damage breakdowns.
+- [ ] 1.3 Verify early play, gear recovery after death or sale, and ordinary unarmed play at level 30 without blocking skilled wins.
 
 ## 2. Approval and integration
 

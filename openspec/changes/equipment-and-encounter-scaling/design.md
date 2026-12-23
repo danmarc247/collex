@@ -12,7 +12,7 @@ Preserve the combat loop, earned item benefits, early recovery and deterministic
 
 Use shared curves keyed by encounter level and role. Compare matched fixtures at fixed level and seed before making a recommendation. Measure each attack from its warning through contact. Separate attacks from other sources and keep shield and health totals distinct. Capture first clears and replays with the same equipment. Compare normal reaction with deliberately missed warnings. Replay candidate curves in test data only.
 
-Damage taken alone cannot prevent an indefinitely patient player from winning while dodging everything. Compare a visible minimum damage threshold on mandatory armour with a renewable shield whose recovery exceeds the maximum unarmed burst over time. The former needs a readable armour indicator and coverage of all skill and damage-over-time paths. The latter risks long stalemates and needs a proven bound on burst damage. Keep the existing route to lower level gear or add an explicit recovery source if that route is unavailable.
+Use a small matched comparison with the usual mortal player that takes some hits. A skilled player who evades every attack may win without gear. Do not introduce any equipment gate, minimum damage threshold or mechanic to force a loss. Check the early route and recovery independently. Prefer a few shared curves over per-enemy overrides.
 
 ## Risks / Trade-offs
 

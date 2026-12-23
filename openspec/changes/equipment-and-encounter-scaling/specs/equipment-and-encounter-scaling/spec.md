@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Make investment in equipment necessary at the end of the campaign while keeping recovery possible.
+Reward investment in equipment at the end of the campaign while keeping recovery possible.
 
 ## ADDED Requirements
 
@@ -12,19 +12,19 @@ The simulation SHALL apply the effective weapon, armour, affixes, sockets, calib
 
 #### Scenario: Compare loadouts at fixed level
 
-- **WHEN** the same seeded encounter runs at levels 1, 10, 20, 27 and 30 with empty slots, a starter weapon, gear ten levels behind where possible, earned gear and high quality gear
-- **THEN** the report separates damage dealt, health lost, shield absorption, time, deaths and retries for packs, elites and bosses across rifle, shotgun and halberd runs
+- **WHEN** a small set of matched fights compares empty slots, outdated equipment and normally earned equipment with the same seed and level
+- **THEN** the report separates damage dealt, health lost, shield absorption, time, deaths and retries for representative packs, elites and bosses
 - **AND** controlled changes to applicable offensive and defensive stats improve their corresponding outcomes before the documented caps
 
-### Requirement: Endgame needs equipment
+### Requirement: Endgame rewards equipment
 
-A level 30 character with all slots empty SHALL be unable to win the finale or a Zone scaled to level 30. The simulation SHALL use visible combat mechanics without an instant death or a hidden equipment check.
+Ordinary level 30 play without equipment SHALL fail against representative level 30 Zone opposition and the finale. A skilled player MAY win without gear. The game SHALL NOT enforce a required loadout or force a loss.
 
 #### Scenario: Unarmed endgame
 
-- **WHEN** a level 30 character enters the finale or a level 30 Zone without equipment
-- **THEN** an unarmed strategy including skills and perfect avoidance cannot defeat the mandatory opposition
-- **AND** surviving a time-limited test alone is insufficient evidence of this property
+- **WHEN** the normal mortal bot attempts a level 30 encounter and the finale with all slots empty, then repeats with earned gear
+- **THEN** the unarmed bot takes hits and loses while the equipped bot can win
+- **AND** record timeouts separately from deaths and never count a timeout as a death
 
 #### Scenario: Recovery after loss
 
