@@ -2,6 +2,7 @@ import { WebGPURenderer } from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
+import { panelMotionStarted } from '../../src/engine/motion';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { registerSheetTab } from '../../src/game/hud/character/sheetRegistry';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
@@ -582,4 +583,68 @@ test('the inventory returns to the silhouette if its dedicated renderer cannot s
   hud.toggleInventory(true);
   expect(host.querySelector('[data-testid=rig-viewport]')).toBeNull();
   expect(shown('[data-testid=rig-viewport-fallback]')).toBe(true);
+});
+
+test.each(['button', 'Escape'])(
+  'closing by %s cancels the sheet reveal in its first frame',
+  async (method) => {
+    setup({ items: [makeItem(2)] }, false);
+    const started = panelMotionStarted();
+    hud.toggleInventory(true);
+    const panel = q('[data-testid=inventory-panel]');
+    const body = q('[data-testid=inventory-panel] .dlg-body');
+    const title = q('[data-testid=inventory-panel] .dlg-title');
+    expect(panelMotionStarted()).toBeGreaterThan(started);
+    expect(panel.style.opacity).not.toBe('');
+    if (method === 'button') q('[data-key="inv:close"]').click();
+    else window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(panel.hidden).toBe(true);
+    await new Promise(requestAnimationFrame);
+    for (const node of [panel, body, title]) {
+      expect(node.style.opacity).toBe('');
+      expect(node.style.transform).toBe('');
+      expect(node.style.clipPath).toBe('');
+    }
+    expect(hud.capturesInput()).toBe(false);
+  },
+);
+
+test.each(['keyboard', 'controller'])('%s can reach and lock cargo in a full inventory', async (device) => {
+  setup({
+    equipped: { ...noGear(), weapon: makeItem(100) },
+    items: Array.from({ length: 40 }, (_, i) => makeItem(i + 1)),
+  });
+  hud.toggleInventory(true);
+  const panel = q('[data-testid=inventory-panel]');
+  const start = q('.doll [data-slot=weapon]');
+  start.focus();
+  expect(document.activeElement).toBe(start);
+  const visited = new Set<Element>();
+  let selected: number | undefined;
+  for (let i = 0; i < 100; i++) {
+    const current = document.activeElement;
+    if (!current || visited.has(current)) break;
+    expect(panel.contains(current)).toBe(true);
+    visited.add(current);
+    if (current.matches('.bag-item')) selected = Number(current.getAttribute('data-item-id'));
+    if (current.matches('[data-testid=insp-lock]')) {
+      expect(selected).toBeGreaterThan(0);
+      if (device === 'keyboard') await userEvent.keyboard('{Enter}');
+      else hud.menuAction('activate');
+      expect(commands).toEqual([{ type: 'toggle_lock', itemId: selected }]);
+    }
+    if (device === 'keyboard') await userEvent.keyboard('{Tab}');
+    else hud.menuAction('next');
+  }
+  expect(document.activeElement).toBe(start);
+  for (const selector of ['.inv-filter-pill', '[data-testid=bag-sort]', '.bag-item']) {
+    const controls = panel.querySelectorAll(selector);
+    expect(controls.length, selector).toBeGreaterThan(0);
+    for (const control of controls) expect(visited.has(control), selector).toBe(true);
+  }
+  expect(panel.querySelectorAll('.bag-item')).toHaveLength(40);
+  expect(commands).toHaveLength(1);
+  if (device === 'keyboard') await userEvent.keyboard('{Escape}');
+  else hud.menuAction('back');
+  expect(panel.hidden).toBe(true);
 });
