@@ -7,7 +7,7 @@ The HUD SHALL render core combat actions (`LMB`, `RMB`, `SPC`), the 4 configurab
 
 #### Scenario: Core actions and 4 configurable skills share one horizontal row
 - **WHEN** the HUD mounts in playing mode
-- **THEN** all core action slots, skill slots `0..3`, stim slot, and `[I]`/`[K]` utility buttons render inside one `.action-dock` container in `zone-bc` with total dock height `<= 68px` at desktop resolution
+- **THEN** all core action slots, skill slots `0..3`, stim slot, and `[I]`/`[K]` utility buttons render inside one `.action-dock` container in `zone-bc` with total dock height `<= 68px` at standard desktop scale before high-resolution zoom
 
 #### Scenario: Skill slot displays cooldown, energy insufficiency, and empty-slot configurator trigger
 - **WHEN** a configurable skill slot has `energyCost` greater than current player energy

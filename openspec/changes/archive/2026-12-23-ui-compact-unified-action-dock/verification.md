@@ -14,3 +14,5 @@
 The owner approved the current dock visuals on 2026-12-22 (Collex-qy1a).
 
 Owner review 17 on 23 December 2026 — Approved. Keep compact dock and skill bar mirror, subject to the 4K sizing in decision 1.
+
+At `206f6350` on 23 December 2026 the production tactical HUD and skill configurator checks passed in the full 105-test run. Decision 1 was applied at `f772eb8f`. The 68 CSS pixel limit applies at standard desktop scale, before the approved 4K zoom. The dock unit tests passed again at `4441a529`.

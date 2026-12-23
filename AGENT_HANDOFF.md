@@ -15,13 +15,13 @@ Run Playwright E2E at most once per hour across the shared checkout.
 
 Debug is available by default outside test mode. Add a deterministic REVIEW jump for each ready open playtest and remove it when decided. Keep review characters isolated from saves and settings. See the [review guide](docs/engineering/owner-review.md).
 
-The 09:21 CET Playwright run on 23 December passed all 104 checks at
-`a3b8f76e` in 24 minutes. Use a dedicated free port. At `e56e7603`, the
-full rerun passed 5,133 unit and 917 Chromium tests, with five unit skips,
-six browser skips and one unit todo. A clean checkout needs the installed
-OPA tools for the impact tests. The production build and architecture
-checks passed. At `4fef5b4b`, 188 strict spec validations passed and
-423 inherited trace gaps remained across 121 changes. No new gaps appeared.
+The 10:55 CET Playwright run on 23 December passed all 105 checks at
+`206f6350` in 21.7 minutes. Its final evidence gate found seven missing REVIEW
+records, resolved on main. The screenshot exposed DBG covering the guide.
+The correction at `e6045af0` passed Chromium checks and needs the next scheduled
+production replay. Atlas travel at `455f43f9` uses real gate commands for all
+five Sectors. The cave pass at `4441a529` preserves light and enemy rolls and
+clears the loot scatter radius. Use a dedicated free port for E2E.
 
 The [latest nine campaigns](docs/engineering/campaign-survival.md) at `b550374d` had seven
 finishes, five navigation timeouts and 18 deaths. Two characters exhausted their retries in
