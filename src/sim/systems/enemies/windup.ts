@@ -5,8 +5,8 @@ import type { Target } from '../attackTurns';
 import { getEnemyLiveState } from '../combat';
 import { slowedWindup } from '../enemyPace';
 import { attackDamage } from '../enemyStats';
-import { minWarnSteps } from '../hitLimits';
 import { type EnemyExtra, emit, type SimInternal } from '../internal';
+import { warnStepsAgainst } from '../levelGap';
 import { type EnemyRec, TAU } from './shared';
 
 export function phaseSteps(E: EnemyRec, S: EnemyStats) {
@@ -40,7 +40,7 @@ export function beginWindup(
   const damage = attackDamage(E, ex, live, archetype);
   // A canister's marker also runs while it flies, so its throw needs no longer wind-up.
   const flight = S.shape === 'canister' && archetype !== 'foundry_smelter' ? ENEMY.canisterSteps : 0;
-  const minimum = minWarnSteps(damage, live?.spawnLevel ?? E.level) - flight;
+  const minimum = warnStepsAgainst(sim, e, damage, live?.spawnLevel ?? E.level) - flight;
   const steps = slowedWindup(sim, e, Math.max(phaseSteps(E, S).windup, minimum));
   ex.warn = steps;
   const sin = Math.sin(angle);

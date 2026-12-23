@@ -5,7 +5,15 @@ import { applyElementalDamage } from '../../../src/sim/systems/ailmentCombos/dam
 import { damageEnemy, hurtPlayer } from '../../../src/sim/systems/combat';
 import { getEnemyLiveState, setEnemyLiveState } from '../../../src/sim/systems/combat/enemyState';
 import { computeLevelDeltaCombatModifiers } from '../../../src/sim/systems/enemyLevelScaling';
-import { gapDamageDealt, gapDamageTaken, gapLevelOf } from '../../../src/sim/systems/levelGap';
+import { HIT_LIMITS } from '../../../src/sim/systems/hitLimits';
+import {
+  gapDamageDealt,
+  gapDamageTaken,
+  gapLevelOf,
+  gapXpShare,
+  warnStepsAgainst,
+} from '../../../src/sim/systems/levelGap';
+import { killXp } from '../../../src/sim/systems/rating';
 import { Health, Run } from '../../../src/sim/traits';
 import { LEVEL_GAP } from '../../../src/sim/tuning';
 import { actions, must, refSim, runState, spawn } from './helpers';
@@ -88,5 +96,53 @@ describe('level gap', () => {
       return FULL_HEALTH - must(pe.get(Health)).hp;
     };
     expect(hurt(LEVEL + 5) / hurt(LEVEL + 2)).toBeCloseTo(gapDamageTaken(5), 1);
+  });
+});
+
+describe('warning of hits the gap makes heavy', () => {
+  // A level 10 character has 208 health, so a hit above 16.6 is heavy.
+  const warn = (enemyLevel: number, damage: number, kind: 'standin' | 'understudy' = 'standin') => {
+    const { sim, enemy } = fight(kind, enemyLevel);
+    return warnStepsAgainst(sim, enemy, damage, enemyLevel);
+  };
+
+  test('A light attack made heavy warns longer', () => {
+    expect(warn(LEVEL + 3, 10)).toBe(HIT_LIMITS.heavyWarnSteps);
+    expect(warn(LEVEL + 6, 4)).toBe(HIT_LIMITS.heavyWarnSteps);
+  });
+
+  test('a hit that stays light, a small gap and a boss of an equal Zone keep the short warning', () => {
+    expect(warn(LEVEL + 3, 9)).toBe(HIT_LIMITS.lightWarnSteps);
+    expect(warn(LEVEL + 2, 17)).toBe(HIT_LIMITS.lightWarnSteps);
+    expect(warn(LEVEL + 3, 17, 'understudy')).toBe(HIT_LIMITS.lightWarnSteps);
+  });
+});
+
+describe('XP for enemies far above', () => {
+  /** XP of one kill without the older level rule: only the gap is left. */
+  const xp = (enemyLevel: number, kind: 'standin' | 'understudy' = 'standin') => {
+    const { sim, enemy } = fight(kind, enemyLevel);
+    enemy.set(Health, { hp: 1, max: FULL_HEALTH });
+    sim.world.set(Run, { ...runState(sim), xpNext: 1e9 }); // no level-up in between
+    const before = runState(sim).xp;
+    damageEnemy(sim, enemy, FULL_HEALTH, HIT);
+    expect(runState(sim).level).toBe(LEVEL);
+    const base = killXp(enemyLevel, false, kind === 'understudy');
+    return (runState(sim).xp - before) / base / computeLevelDeltaCombatModifiers(enemyLevel, LEVEL).xpMult;
+  };
+
+  test('A kill far above pays less', () => {
+    LEVEL_GAP.xp.forEach((share, i) => {
+      expect(gapXpShare(LEVEL_GAP.from + i)).toBe(share);
+    });
+    expect(gapXpShare(20)).toBe(LEVEL_GAP.xp.at(-1));
+    expect(xp(LEVEL + 3)).toBeCloseTo(0.4, 2);
+    expect(xp(LEVEL + 5)).toBeCloseTo(0.1, 2);
+  });
+
+  test('up to 2 levels above and the boss of an equal Zone pay in full', () => {
+    expect(gapXpShare(2)).toBe(1);
+    expect(xp(LEVEL + 2)).toBeCloseTo(1, 2);
+    expect(xp(LEVEL + 3, 'understudy')).toBeCloseTo(1, 2);
   });
 });

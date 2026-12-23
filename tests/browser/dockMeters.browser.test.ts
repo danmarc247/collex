@@ -40,7 +40,7 @@ test.each([0, 1, 50, 100])('at %i of 100 both meters are filled that far', (valu
   expect(filled('fric')).toBeCloseTo(value, 0);
 });
 
-test('meter numbers and fills use the same rounded, bounded values from the store', () => {
+test('meter numbers and fills use the same rounded, bounded values from the store', async () => {
   store.setState({ flow: 'playing', scene: 'tenement', compliance: 23.6, friction: 71.2 });
   const read = () =>
     Array.from(host.querySelectorAll('[data-testid=hud-meters] .meter'), (meter) => [
@@ -52,7 +52,9 @@ test('meter numbers and fills use the same rounded, bounded values from the stor
     ['71', '71%'],
   ]);
   store.setState({ compliance: -1, friction: 120 });
-  expect(read()).toEqual([
+  // The fills jump, the numbers roll to the new value.
+  expect(read().map(([, width]) => width)).toEqual(['0%', '100%']);
+  await expect.poll(read).toEqual([
     ['0', '0%'],
     ['100', '100%'],
   ]);

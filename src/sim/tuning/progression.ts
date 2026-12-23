@@ -113,4 +113,6 @@ export const LEVEL_GAP = {
   dealt: [0.4, 0.2, 0.1, 0.05],
   /** Multiplier on the hits the character takes. */
   taken: [1.75, 2.5, 3.5, 5],
+  /** Share of the XP of a kill, so that a character cannot level up inside a Zone far above it. */
+  xp: [0.4, 0.2, 0.1, 0.05],
 } as const;

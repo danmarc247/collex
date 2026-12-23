@@ -1,4 +1,5 @@
 import { noActions } from '../../sim/actions';
+import { debugTravel } from '../../sim/debugTravel';
 import { ACT5_RELIC_CATALOG } from '../../sim/enemies/act5CollapseRoster';
 import { hexToWorld } from '../../sim/hex';
 import { addItem, BASE_BY_ID, equip, generateItem, makeGem } from '../../sim/items';
@@ -43,7 +44,12 @@ export function prepareReview(sim: Sim, review: Review) {
     return;
   }
   if ('zone' in review && !jumpToZone(sim, review.zone)) throw Error('Missing review zone');
-  if ('look' in review && !jumpToZone(sim, review.look) && !openSectorOneZone(sim, review.look))
+  if (
+    'look' in review &&
+    !jumpToZone(sim, review.look) &&
+    !openSectorOneZone(sim, review.look) &&
+    !debugTravel(sim as SimInternal, review.look)
+  )
     throw Error('Missing review tileset');
   const actions = noActions();
   if ('hazard' in review) {

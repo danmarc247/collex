@@ -5,8 +5,8 @@ import type { EnemyKind } from '../level';
 import { Position } from '../traits';
 import { startMarkedAbility } from './abilityTurns';
 import { enemyDamage } from './combat';
-import { minWarnSteps } from './hitLimits';
 import { emit, type SimInternal } from './internal';
+import { warnStepsAgainst } from './levelGap';
 import { spawnHostileBolt } from './sectorBehaviourKit';
 
 /** Shortest warning; a hard barrage warns longer. */
@@ -61,7 +61,7 @@ export function stepBarrage(sim: SimInternal, e: Entity, st: BarrageArbiter): vo
   }
   if (!st.barrageAsked) return;
   const damage = enemyDamage(st.kind, st.level, st.affix !== null) * st.floorDamage * AEGIS.barrageDamageMult;
-  const steps = Math.max(BARRAGE_WARN_STEPS, minWarnSteps(damage, st.level));
+  const steps = Math.max(BARRAGE_WARN_STEPS, warnStepsAgainst(sim, e, damage, st.level));
   if (!startMarkedAbility(sim, e, steps)) return;
   const pp = sim.player?.get(Position);
   st.barrageAim = { x: st.x, z: st.z, angle: pp ? Math.atan2(pp.x - st.x, pp.z - st.z) : 0, damage };

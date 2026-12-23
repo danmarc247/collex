@@ -6,8 +6,8 @@ import { lineOfSight } from '../nav';
 import { Velocity } from '../traits';
 import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { enemyDamage } from './combat';
-import { minWarnSteps } from './hitLimits';
 import { emit, type SimInternal } from './internal';
+import { warnStepsAgainst } from './levelGap';
 import { type AbilityBudget, canSpend, spawnHostileBolt, spend, toWorld } from './sectorBehaviourKit';
 
 const MECHANIC = ACT4_ENEMY_ROSTER.drafting_drone.mechanic;
@@ -76,7 +76,7 @@ export function stepVolley(
   });
   // The three bolts share the damage of one shot.
   const damage = (enemyDamage(st.kind, st.level, st.affix !== null) * st.floorDamage) / bolts.length;
-  const steps = minWarnSteps(damage, st.level);
+  const steps = warnStepsAgainst(sim, e, damage, st.level);
   if (!startMarkedAbility(sim, e, steps)) return;
   spend(s.volleys, tick);
   st.cooldown = def.attackCooldown + steps;

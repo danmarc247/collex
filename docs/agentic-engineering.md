@@ -48,7 +48,7 @@ Stored portably under `.agents/skills/` (symlinked to `.claude/skills` via `scri
 
 - `superpowers` — Policy matrix, Iron Laws, and 12-step parallel workflow.
 - `openspec-to-beads` — Idempotent OpenSpec → Beads epic/task import with `spec_id`, JSON metadata, dependency wiring, cycle checks, and `--dry-run` preview.
-- `execute-beads` — Dependency-aware sequential/parallel execution with atomic claims, unique worker actors, Git worktree isolation, review gates, and lease recovery.
+- `execute-beads` — Dependency-aware sequential/parallel execution with atomic claims, unique worker actors, disjoint file ownership on `main`, review gates, and lease recovery.
 - `reconcile-progress` — Truthful reconciliation of Beads state + verified integration/acceptance evidence back to `openspec/changes/<change>/tasks.md`.
 - `openspec-*` (`propose`, `explore`, `apply-change`, `update-change`, `sync-specs`, `archive-change`) — Generated OpenSpec 2.x lifecycle skills.
 - `beads-tasks`, `beads-parallel`, `multi-agent` — Beads operations and Collex-specific parallel wave rules.

@@ -33,9 +33,9 @@ import { circleFree, moveCircle } from './collide';
 import { enemyDamage, hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
 import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
-import { minWarnSteps } from './hitLimits';
 import { emit, must, run, type SimInternal } from './internal';
 import { stepLateZoneHazards } from './lateZoneHazards';
+import { warnStepsAgainst } from './levelGap';
 import {
   type AbilityBudget,
   type Blast,
@@ -444,7 +444,7 @@ function stepHound(
   });
   if (!res.pounced || !canSpend(s.pounces, tick)) return;
   const own = ACT5_ENEMY_ROSTER.void_fracture_hound.telegraphSteps + leapSteps;
-  const steps = Math.max(own, minWarnSteps(pounceDamage(st), st.level));
+  const steps = Math.max(own, warnStepsAgainst(sim, e, pounceDamage(st), st.level));
   if (!startMarkedAbility(sim, e, steps, SECTOR5_BEHAVIOUR.pounceWaitRange)) return;
   spend(s.pounces, tick);
   st.cooldown = res.nextPounceCooldownSteps + steps;

@@ -12,7 +12,7 @@ import {
 } from '../../../../src/sim/systems/bossChoreography';
 import { damageEnemy } from '../../../../src/sim/systems/combat';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
-import { Health } from '../../../../src/sim/traits';
+import { Health, Run } from '../../../../src/sim/traits';
 import { drawer, foe, galleryArena, lateArena, type Mark, run } from './arena';
 
 const cleanup: (() => void)[] = [];
@@ -28,6 +28,9 @@ function breakPhase(sim: SimInternal, zoneId: RegisterLiveBossOptions['zoneId'])
     () => view.dispose(),
   );
   const boss = foe(sim, 'understudy', 9);
+  // As strong as the boss, so that the level gap does not shrink the hit below the threshold.
+  const run0 = sim.world.get(Run);
+  if (run0) sim.world.set(Run, { ...run0, level: 15 });
   registerLiveBoss(sim, boss, { zoneId });
   run(sim, 2);
   const max = boss.get(Health)?.max ?? 0;

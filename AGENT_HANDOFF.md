@@ -8,23 +8,21 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ## Release work on 23 December 2026
 
-**Start here: level gap, Build 153 (Collex-l1l1, change `level-gap-difficulty`)** — code done, balance not confirmed.
+**Level gap, Build 153 (Collex-l1l1, change `level-gap-difficulty`)** — built and tested; the owner's look is open (Collex-l1l1.4, REVIEW `level-gap`).
 
-- Rule: from 3 levels above the character, enemies take 40, 20, 10 and 5 % of its damage and hit 1.75, 2.5, 3.5 and 5 times as hard. Values: `LEVEL_GAP` in `src/sim/tuning/progression.ts`; logic: `src/sim/systems/levelGap.ts`. Bosses and floor guards count 3 levels lower, because they stand 3 above their Zone. Ailment ticks on the player and hazards are not scaled.
-- Passed: typecheck, lint, 24 focused unit tests (`levelGap`, `enemyLevelScaling`, `enemyLiveScalingAffixes`).
-- **Not run to the end with the new rule** (stopped at the owner's request): the unit suite, `npm run test:playthrough`, browser and E2E tests. Run `npm test` first, then the playthroughs. The 21 clears noted below are from before this rule.
-- Measured with a gentler table (50, 30, 18, 10 %; 1.5 to 3.5 times): Optic Marksman still cleared the Zone 5 levels ahead at levels 10 and 20, because it levels up inside. With the present table only level 10 Arc and Optic were measured, seed 7: both died within 6 minutes. Level 20 is unknown. If it still clears, consider less XP from enemies 3 or more levels above (`xpMult` in `enemyLevelScaling.ts` rewards them now).
+- Rule: from 3 levels above the character, enemies take 40, 20, 10 and 5 % of its damage, hit 1.75, 2.5, 3.5 and 5 times as hard, and pay 40, 20, 10 and 5 % of their XP. Hits that only the gap makes heavy warn for 30 steps. Values: `LEVEL_GAP` in `src/sim/tuning/progression.ts`; logic: `src/sim/systems/levelGap.ts`. Bosses and floor guards count 3 levels lower, because they stand 3 above their Zone. Ailment ticks on the player and hazards are not scaled.
+- The XP share exists because Optic Marksman rose from level 20 to 23 inside Astrolabe Abyss and cleared it on seeds 7, 11 and 23. Now it stays at 20 and dies.
+- Playthroughs: 15 of 15 templates do not finish a Zone 5 levels ahead, 21 of 21 finish the Zone of their level.
 - Watch elites: they stand 1 to 2 above their Zone, so a character 1 or 2 levels behind already meets the gap there.
-- `npm run spec:trace` reports the scenario "Too early" until that run has passed and its row in `verification.md` is filled. Then close Collex-l1l1.3; Collex-l1l1.4 (REVIEW `level-gap`) is the owner's.
 
-**Next by priority (P2, not deferred):** Collex-8os0 (combat Zones partly pure black, check under WebGPU), Collex-vgu4 (functions that specs demand but the game never calls), Collex-cdp0.6 (hub-collapse tests, needs cdp0.1), Collex-umqq.4 and .5 (fonts, DESIGN.md, archive), Collex-go3c.1 and .2. Deferred Beads come after the release. Beads in progress belong to other sessions.
+**Next by priority (P2):** Collex-8os0 (combat Zones partly pure black, check under WebGPU), Collex-vgu4 (functions that specs demand but the game never calls), Collex-cdp0.6 (hub-collapse tests, needs cdp0.1), Collex-umqq.4 and .5 (fonts, DESIGN.md, archive), Collex-go3c.1 and .2. Beads in progress belong to other sessions.
 
 **Template playthroughs (Collex-y82n)** — `npm run test:playthrough` plays the 21 Debug templates through the Zone of their level: 21 of 21 clear at the first attempt (seed 7). Run it after changing gear, skills, enemies, layout or damage. `CALM_OPENING` keeps enforcers and elites 80 m away from the entrance of Corroded Noir; the owner judges it in Debug → REVIEW `calm-opening`.
 
 **Debug quick start (Collex-ws16.1, f4bd0edf)** — DEBUG on the title permanently replaces slot 1 and starts an unequipped Vanguard at Outpost I. Tab → Sandbox offers 21 presets and 22 campaign destinations. Review links open temporary characters. See the [controls](docs/engineering/media/debug-quick-start.png). Clean export typecheck and 38 unit tests passed, plus 66 focused Chromium checks and a live occupied-slot run. The wider unit failures passed on rerun.
 
 Work on `main`. The owner accepts 50–55 FPS for now and has postponed further frame-rate tuning.
-Report crashes and device losses separately. Leave deferred Beads until after release.
+Report crashes and device losses separately. There is no formal release and nothing is deferred (owner, 23 December): break open Beads down and work through them.
 Check live assignments with `npx bd list --status in_progress --limit 0` before using the older session notes below.
 Run Playwright E2E at most once per hour across the shared checkout.
 

@@ -29,19 +29,19 @@ Apply these upstream Superpowers skills as written (with Collex test/verify comm
 - `verification-before-completion` — run `npm run verify` (and read fresh output) before any "done", "fixed", or build-bump claim.
 - `requesting-code-review` — two-stage review before integration: (1) spec compliance against OpenSpec scenarios, (2) code quality against the diff.
 - `receiving-code-review` — treat review comments as claims to verify against code/tests; push back with evidence when wrong.
-- `using-git-worktrees` — use isolated Git worktrees for parallel tasks when working on branches (see Parallel Execution below; on Collex `main`-only sessions, disjoint file ownership in `multi-agent` applies when worktrees are disabled by owner rule).
 - `writing-skills` — write new/updated skills in `.agents/skills/` for real failures, verify with a fresh subagent, and keep only `name` and `description` in frontmatter.
 
 ### Adapt to the existing workflow
 
 - `brainstorming` — record design conclusions, options, and trade-offs in OpenSpec `proposal.md` and `design.md` (`openspec-propose`, `spec-workflow`), never in `docs/superpowers/specs/`.
 - `writing-plans` — write deliverables in OpenSpec `tasks.md` and compile executable tasks into Beads via `npm run plan -- compile <change>`, never in `docs/superpowers/plans/`.
-- `dispatching-parallel-agents` — discover eligible work via `npx bd ready --json`, respect Beads dependencies, atomically claim each Bead, and enforce worktree or disjoint-file isolation (`multi-agent`, `beads-parallel`).
+- `dispatching-parallel-agents` — discover eligible work via `npx bd ready --json`, respect Beads dependencies, atomically claim each Bead, and enforce disjoint file ownership on `main` (`multi-agent`, `beads-parallel`).
 - `subagent-driven-development` — retain implementer + two-stage reviewer discipline while respecting Collex's lead-integrates orchestration (subagents never commit or push).
 - `finishing-a-development-branch` — coordinate integration through the project's rule: no feature branches or pull requests; the lead commits on `main` after `npm run verify` and `review-loop`.
 
 ### Avoid competing execution workflows
 
+- Do **not** use `using-git-worktrees` or feature branches: development is trunk only, on `main` (owner, 23 Dec 2026). A disposable export for tests is fine.
 - Do **not** use `executing-plans` as an independent scheduler when Beads controls execution.
 - Do **not** create a second persistent task backlog.
 - Do **not** create redundant planning documents under `docs/superpowers/specs/` or `docs/superpowers/plans/`.
@@ -56,10 +56,10 @@ Follow this 12-step loop for parallel or multi-agent implementation (never assum
 2. Discover eligible work through `npx bd ready --json`.
 3. Check Beads dependencies and potential file conflicts across candidate tasks.
 4. Atomically claim each selected Bead (`npx bd update <id> --claim`).
-5. Assign independent tasks to isolated Git worktrees (`using-git-worktrees`) — or disjoint file ownership areas in `main`-only sessions (`multi-agent`).
+5. Give independent tasks disjoint file ownership areas on `main` (`multi-agent`).
 6. Apply Superpowers implementation and testing discipline (`test-driven-development`, `systematic-debugging`).
 7. Perform specification compliance and code quality reviews (`requesting-code-review`, `receiving-code-review`).
-8. Integrate completed work sequentially (lead merges worktrees or stages disjoint paths in order).
+8. Integrate completed work sequentially (lead stages disjoint paths in order).
 9. Verify the integrated result (`verification-before-completion`, `npm run verify`).
 10. Close Beads issues (`npx bd close <id>`) only after successful integration and verification.
 11. Reconcile OpenSpec deliverables (`tasks.md` ticks, `npm run plan -- sync`, and `openspec-archive-change` after merge).

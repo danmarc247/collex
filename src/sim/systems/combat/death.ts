@@ -17,6 +17,7 @@ import { computeLevelDeltaCombatModifiers } from '../enemyLevelScaling';
 import { splatScale } from '../finaleHold';
 import { emit, inventory, must, run, type SimInternal } from '../internal';
 import { settleKillRolls } from '../killRolls';
+import { gapLevelOf, gapTo, gapXpShare } from '../levelGap';
 import { rollSector2Drops, spawnDrops } from '../loot';
 import { killPaint, paintCell, splatKill } from '../paint';
 import { siphonLife } from '../playerRecovery';
@@ -123,7 +124,8 @@ export function killEnemy(
     const playerLevel = Math.max(1, r.level);
     const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
     const baseXp = campaignXp ?? killXp(live.spawnLevel, E.elite, isBoss);
-    onKill(sim, live.spawnLevel, E.elite, isBoss, baseXp * levelMods.xpMult);
+    const share = gapXpShare(gapTo(sim, gapLevelOf(sim, e)));
+    onKill(sim, live.spawnLevel, E.elite, isBoss, baseXp * levelMods.xpMult * share);
   } else {
     onKill(sim, E.level, E.elite, isBoss, campaignXp ?? undefined);
   }
