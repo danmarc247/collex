@@ -2,8 +2,14 @@
 import type { Entity } from 'koota';
 import { createSim, destroySim } from '../../../../src/sim/create';
 import { type InventoryState, ITEM_SLOTS, type Item, type WeaponClass } from '../../../../src/sim/items';
-import { registerLiveBoss } from '../../../../src/sim/systems/bossChoreography';
-import { enemyMaxHp, spawnEnemy } from '../../../../src/sim/systems/combat';
+import { isBossInvulnerable, registerLiveBoss } from '../../../../src/sim/systems/bossChoreography';
+import {
+  enemyMaxHp,
+  getEnemyLiveState,
+  setEnemyLiveState,
+  spawnEnemy,
+} from '../../../../src/sim/systems/combat';
+import { initializeLiveEnemies } from '../../../../src/sim/systems/enemies';
 import { refreshStats } from '../../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { Enemy, Health, Inventory, Player, Run } from '../../../../src/sim/traits';
@@ -45,6 +51,17 @@ export function arenaSeconds(
   weapon: WeaponClass,
   skills: boolean,
 ): number | null {
+  const result = arenaTiming(m, seed, weapon, skills);
+  return result ? result.steps / 60 : null;
+}
+
+/** Isolated timing with the recorded gear. Only boss phase protection counts as immunity. */
+export function arenaTiming(
+  m: BossMeeting,
+  seed: number,
+  weapon: WeaponClass,
+  skills: boolean,
+): { steps: number; firstHitStep: number | null; firstDamageStep: number; immuneSteps: number } | null {
   const sim = createSim({ seed, scene: 'reference' }) as SimInternal;
   try {
     const run = sim.world.get(Run);
@@ -60,14 +77,34 @@ export function arenaSeconds(
       awake: true,
       hpMult: m.bossHealth / enemyMaxHp('understudy', m.bossLevel, false),
     });
+    // Reference encounters roll a new level on their first step. Finish that
+    // initialization before restoring the recorded fight level and health.
+    initializeLiveEnemies(sim);
+    const live = getEnemyLiveState(sim.world, boss);
+    if (!live) throw new Error('Missing arena boss state');
+    setEnemyLiveState(sim.world, boss, { ...live, spawnLevel: m.bossLevel });
+    boss.set(Enemy, { level: m.bossLevel });
+    boss.set(Health, { hp: m.bossHealth, max: m.bossHealth });
     registerLiveBoss(sim, boss, { zoneId: m.zoneId });
     const p = new ScriptedPlayer(sim, weapon);
     p.skills = skills;
+    const startHp = boss.get(Health)?.hp ?? 0;
+    let firstHitStep: number | null = null;
+    let firstDamageStep = 0;
+    let immuneSteps = 0;
     for (let steps = 1; steps <= ARENA_LIMIT_STEPS; steps++) {
       const P = sim.player?.get(Player);
       if (P) sim.player?.set(Player, { ...P, iframes: Math.max(P.iframes, 10) });
+      if (isBossInvulnerable(sim.world, boss)) immuneSteps++;
       p.play();
-      if (!sim.world.has(boss) || !boss.has(Enemy)) return steps / 60;
+      if (
+        firstHitStep === null &&
+        sim.events.some((e) => e.type === 'hit' && !e.player && e.target === boss && e.amount > 0)
+      )
+        firstHitStep = steps;
+      if (!sim.world.has(boss) || !boss.has(Enemy))
+        return { steps, firstHitStep, firstDamageStep: firstDamageStep || steps, immuneSteps };
+      if (!firstDamageStep && (boss.get(Health)?.hp ?? startHp) < startHp) firstDamageStep = steps;
     }
     return null;
   } finally {
