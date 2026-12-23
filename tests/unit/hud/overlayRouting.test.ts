@@ -841,11 +841,12 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
     }
   });
 
-  test('Production build: the DBG button and its keys work only with ?debug=1', () => {
+  test('Production build offers DBG and its keys by default except in test mode', () => {
     vi.stubEnv('DEV', false);
     try {
       for (const [search, allowed] of [
-        ['', false],
+        ['', true],
+        ['?test=1', false],
         ['?debug=1', true],
       ] as const) {
         const m = mountHud(search);

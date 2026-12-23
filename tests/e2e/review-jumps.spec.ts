@@ -21,7 +21,7 @@ test('REVIEW plays a fresh character with no roster, settings or save access', a
       return Reflect.apply(open, this, args);
     };
   });
-  await firstLaunch(page, '/?debug=1&review=talk&forceWebGL=1&save=1');
+  await firstLaunch(page, '/?review=talk&forceWebGL=1&save=1');
   await expect(page.getByTestId('review-banner')).toContainText('SAVING OFF');
   await expect(page.locator('.place-name')).toContainText(/OUTPOST-04|PROJECTION SANCTUARY/i, {
     timeout: 60000,

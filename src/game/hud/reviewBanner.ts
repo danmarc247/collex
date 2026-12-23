@@ -2,7 +2,7 @@ import type { Review } from '../contracts/reviews';
 import { h } from './dom';
 
 export function showReviewBanner(review: Review) {
-  const exit = h('a', { href: '?debug=1', text: 'BACK TO TITLE' });
+  const exit = h('a', { href: '?', text: 'BACK TO TITLE' });
   exit.style.color = '#ffe69a';
   const banner = h(
     'aside',

@@ -59,8 +59,9 @@ npm run verify          # typecheck, lint, unit, browser, build, e2e, openspec
 - **Scene URLs:** `/?scene=tenement`, `/?scene=foundry`, `/?scene=stacks`, `/?scene=hub`, `/?scene=reference`
 - **Deterministic test mode:** `/?test=1&seed=7&scene=<id>&forceWebGL=1`
 
-Production builds exclude Beads, OpenSpec drafts and Ink source. Use `npm run dev` for live
-debug tabs. `DEVDATA_SNAPSHOT=1 npm run build` embeds private project data for internal
+Debug is always available during live play. Press **Tab** or **F9** or select **DBG**, then choose **REVIEW** and **JUMP**. Each check opens a temporary character in a new tab. Direct links such as `?review=talk` work too. Automated test mode hides Debug.
+
+Production builds exclude Beads, OpenSpec drafts and Ink source. Use `npm run dev` for live project data in the debug tabs. `DEVDATA_SNAPSHOT=1 npm run build` embeds private project data for internal
 review only. Never publish that output.
 
 ### Measuring combat performance

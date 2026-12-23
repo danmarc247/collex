@@ -51,7 +51,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
     else if (next) void load();
   }
 
-  // Unobtrusive top-left [DBG] trigger button, for development only.
+  // Unobtrusive top-left [DBG] trigger button, for all live builds.
   const triggerBtn = h('button', {
     type: 'button',
     class: 'dbg-trigger',

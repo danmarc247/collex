@@ -10,3 +10,6 @@ Add a REVIEW tab to the existing debug console. Load temporary presets through t
 
 ## Impact
 Debug console, boot, storage boundaries and review workflow.
+
+### Modified Capabilities
+- `debug-view` — live builds always expose the console. Test mode stays clean.

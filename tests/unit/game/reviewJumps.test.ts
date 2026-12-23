@@ -11,10 +11,10 @@ import { LATE_HAZARDS, readLateZoneHazards } from '../../../src/sim/systems/late
 import { Enemy, Player, Position } from '../../../src/sim/traits';
 
 test('review links require debug access, never test mode or unknown names', () => {
-  expect(resolveReview('?review=walk', false)).toBeUndefined();
-  expect(resolveReview('?debug=1&review=walk&test=1', true)).toBeUndefined();
-  expect(resolveReview('?debug=1&review=unknown', true)).toBeUndefined();
-  expect(resolveReview('?debug=1&review=walk', false)?.id).toBe('walk');
+  expect(resolveReview('?review=walk')?.id).toBe('walk');
+  expect(resolveReview('?review=walk&test=1')).toBeUndefined();
+  expect(resolveReview('?review=unknown')).toBeUndefined();
+  expect(resolveReview('?debug=1&review=walk')?.id).toBe('walk');
 });
 test('all jumps load a distinct, reproducible live preset without a character', () => {
   expect(new Set(reviews.map((r) => r.id)).size).toBe(reviews.length);
@@ -71,7 +71,7 @@ test('all jumps load a distinct, reproducible live preset without a character', 
 test('review storage never touches real browser data', async () => {
   vi.resetModules();
   const access = vi.fn();
-  vi.stubGlobal('location', { search: '?debug=1&review=walk' });
+  vi.stubGlobal('location', { search: '?review=walk' });
   vi.stubGlobal('localStorage', { getItem: access, setItem: access, removeItem: access });
   vi.stubGlobal('indexedDB', { open: access });
   try {

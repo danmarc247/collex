@@ -9,7 +9,7 @@ export const mountReviewTab: DebugTabMount = ({ log }) => {
     h('h4', { class: 'dbg-group-title', text: 'OPEN CHECKS · TEMPORARY CHARACTERS · SAVING OFF' }),
   );
   for (const r of reviews) {
-    const query = new URLSearchParams({ debug: '1', review: r.id });
+    const query = new URLSearchParams({ review: r.id });
     if (new URLSearchParams(location.search).get('forceWebGL') === '1') query.set('forceWebGL', '1');
     const jump = h('a', {
       class: 'dbg-btn accent',

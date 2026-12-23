@@ -103,8 +103,8 @@ export const reviews = [
   },
 ] as const;
 export type Review = (typeof reviews)[number];
-export function resolveReview(search: string, dev = import.meta.env?.DEV ?? false) {
-  if (!debugViewAvailable(search, dev)) return;
+export function resolveReview(search: string) {
+  if (!debugViewAvailable(search)) return;
   const id = new URLSearchParams(search).get('review');
   return reviews.find((r) => r.id === id);
 }

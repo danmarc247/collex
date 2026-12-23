@@ -14,12 +14,12 @@ test('Review lists only ready checks with safe jump links and a way home', () =>
     expect(link.rel).toBe('noopener');
     const url = new URL(link.href);
     expect(url.searchParams.get('review')).toBe(r.id);
-    expect(url.searchParams.get('debug')).toBe('1');
+    expect(url.searchParams.has('debug')).toBe(false);
     expect(url.searchParams.has('save')).toBe(false);
     const remove = showReviewBanner(r);
     const banner = document.querySelector('[data-testid="review-banner"]');
     expect(banner?.textContent).toContain('SAVING OFF');
-    expect(banner?.querySelector('a')?.getAttribute('href')).toBe('?debug=1');
+    expect(banner?.querySelector('a')?.getAttribute('href')).toBe('?');
     remove();
   }
 });

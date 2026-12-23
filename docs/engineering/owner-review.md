@@ -1,5 +1,17 @@
 # Collex review · 23 December 2026
 
+Press **Tab** or **F9** in live play, open **REVIEW**, and select **JUMP**. No debug flag is needed. A separate tab shows the flashing-light notice and starts a temporary character with saving off. Close that tab to return to the original game or choose **Back to title**. Use **Copy keep** for a short response.
+
+| Check | What to try |
+| --- | --- |
+| #16 | Press B for Kroll, listen to the typing and try Skip. |
+| #20 | Walk across the outpost and check foot contact. |
+| #13 | Compare one orbit in three seconds with two in six. |
+| #21 | Try each of six floor devices. The character starts on the device, with enemies removed. |
+| Collex-v3ni.9 | Watch the outpost lights for distracting flicker. |
+| Collex-ljlz.10 | Fight on the Foundry floor at level 8 with a rifle. |
+| Collex-l1p7.4 | Compare the three chassis and remove equipment in the character sheet. |
+
 The owner reviewed all 23 pictures on 23 December. Conditional approval takes effect when the described change lands. Motion and sound still need the indicated playtests.
 
 ## Maps, combat and panels
