@@ -2,8 +2,10 @@ import { createWorld } from 'koota';
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { SURFACES } from '../../src/engine/assets/manifest';
-import { flickerLevel } from '../../src/engine/flicker';
+import { calmFlickerLevel, flickerLevel } from '../../src/engine/flicker';
 import { QUALITY } from '../../src/engine/quality';
+import { createSettingsIntent } from '../../src/game/game/intents/settings';
+import { createHudStore } from '../../src/game/hud/store';
 import { createLevelView, type LevelView } from '../../src/game/view/level';
 import { FLOOR_SETS, TILESET_FLOOR } from '../../src/game/view/level/floor/floorSurfaces';
 import { TILESET_IDS } from '../../src/game/view/level/tilesets';
@@ -153,8 +155,12 @@ async function cycle(level: Level, check?: (view: LevelView, sim: Sim) => Promis
   const view = createLevelView(ctx, sim);
   await view.ready;
   view.update(sim, [], frame(1, level.start.x, level.start.z));
-  if (check) await check(view, sim);
-  view.dispose();
+  try {
+    if (check) await check(view, sim);
+  } finally {
+    view.dispose();
+    sim.world.destroy();
+  }
 }
 
 describe('level view', () => {
@@ -316,6 +322,73 @@ describe('level view', () => {
       expect(view.paint.marks).toBe(40);
       expect((await renderOnce()).calls).toBe(base.calls);
     });
+  }, 60000);
+  test('Reduce flashing applies on the next outpost frame and limits all lights for 600 ticks', async () => {
+    const level = buildLevel('hub', 7, 0);
+    const store = createHudStore();
+    const settings = {
+      current: { ...store.getState().settings, reducedMotion: false, reduceFlashing: false },
+    };
+    const change = createSettingsIntent({
+      ctx,
+      settings,
+      store,
+      testMode: true,
+      overlay: () => null,
+      input: () => ({ setBindings: vi.fn() }),
+      setVolumes: vi.fn(),
+    });
+    const root = document.documentElement;
+    const skin = root.getAttribute('data-ui-skin');
+    const motion = root.getAttribute('data-reduced-motion');
+    const previous = { reducedMotion: ctx.reducedMotion, reduceFlashing: ctx.reduceFlashing };
+    try {
+      await cycle(level, async (view, sim) => {
+        const mesh = view.group.getObjectByName('hub_lightbox_tubes') as THREE.InstancedMesh;
+        const tubes = mesh.geometry.getAttribute('aFlicker');
+        expect(tubes.count).toBeGreaterThan(0);
+        const i = level.lights.findIndex((l) => l.flicker !== 'steady');
+        const kind = level.lights[i]?.flicker;
+        if (!kind) throw new Error('Expected a flickering light');
+        const series = Array.from(
+          { length: view.lightLevels.length + tubes.count },
+          () => new Float32Array(600),
+        );
+        change({ reduceFlashing: true });
+        await raf();
+        for (let t = 0; t < 600; t++) {
+          view.update(sim, [], frame(t + 2, level.start.x, level.start.z));
+          if (t === 0) expect(view.lightLevels[i]).toBeCloseTo(calmFlickerLevel(kind, i, 2), 5);
+          series.forEach((values, j) => {
+            values[t] =
+              j < view.lightLevels.length
+                ? (view.lightLevels[j] as number)
+                : tubes.getX(j - view.lightLevels.length);
+          });
+        }
+        let max = 0;
+        for (const samples of series)
+          for (let j = 0; j < samples.length; j++) {
+            const window = samples.subarray(j, j + 61);
+            max = Math.max(max, Math.max(...window) - Math.min(...window));
+          }
+        expect(max).toBeGreaterThan(0);
+        expect(max).toBeLessThanOrEqual(0.1001);
+        change({ reduceFlashing: false });
+        await raf();
+        view.update(sim, [], frame(602, level.start.x, level.start.z));
+        expect(view.lightLevels[i]).toBeCloseTo(flickerLevel(kind, i, 602), 5);
+      });
+    } finally {
+      Object.assign(ctx, previous);
+      for (const [name, value] of [
+        ['data-ui-skin', skin],
+        ['data-reduced-motion', motion],
+      ] as const) {
+        if (value === null) root.removeAttribute(name);
+        else root.setAttribute(name, value);
+      }
+    }
   }, 60000);
   test('mounts Outpost-04 hub landmarks, weapon rack, and living NPCs cleanly', async () => {
     const level = buildLevel('hub', 7, 0);

@@ -9,8 +9,8 @@
 | Still deterministic | `tests/unit/engine/flicker.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 7a54b7d4 — ballast cues coincide with deterministic dark-to-lit transitions |
 | Hit every step | `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Hit every step: 120 hits in 2 seconds start at most 6 flashes, 3 in any second |
 | Hit and explosion | `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
-| Setting on in the outpost | `tests/unit/engine/reduceFlashing.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
+| Setting on in the outpost | `tests/browser/levelView.browser.test.ts`, `tests/unit/engine/reduceFlashing.test.ts` | Collex-v3ni.7 | PASS 2026-12-23. In Chromium the mounted outpost ran 600 view updates. Every light and ceiling tube stayed within 10% of full brightness change in every rolling 60-tick window. |
 | Zone transition | `tests/unit/game/levelViews.test.ts`, `tests/browser/zoneSafety.browser.test.ts`, `tests/unit/hud/orbitalTransitionOverlay.test.ts` | Collex-lmux | PASS 2026-12-22 at 7f7c0ad9 — Travelling into Zone 0 kept shader fade at zero without orbital playback. Chromium verified an opacity fade with no pulse or moving scanline and normal animations on the following unrestricted trip. |
-| Applies at once | `tests/unit/engine/reduceFlashing.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Applies at once: the next update follows the setting, both ways |
+| Applies at once | `tests/browser/levelView.browser.test.ts`, `tests/unit/engine/reduceFlashing.test.ts` | Collex-v3ni.7 | PASS 2026-12-23. The live settings intent switched the mounted outpost to calm flicker on the next animation frame and back to normal after clearing the setting. |
 | First start | `tests/e2e/flash-notice.spec.ts` | Collex-nn7k | PASS 2026-12-23 — Chromium WebGL 2. The notice appeared before the intro loader or renderer initialized. |
 | Second start | `tests/e2e/flash-notice.spec.ts` | Collex-nn7k | PASS 2026-12-23 — Chromium WebGL 2. After confirmation and reload, the roster appeared with no repeat notice. |
