@@ -78,6 +78,7 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         const arc = getSkillLoadout(sim).slots.find((slot) => slot.skillId === 'arc_discharge');
         expect(arc?.sourceItemId).toBe(inventory(sim.world).equipped.weapon?.id);
       }
+      if (review.id === 'burst') expect(sim.world.query(Enemy).length).toBe(30);
       if (review.id === 'health') {
         const hero = sim.world.queryFirst(Player, Health);
         const h = hero?.get(Health);

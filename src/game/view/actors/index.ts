@@ -366,10 +366,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       }
       fx.setReducedMotion(ctx.reducedMotion, ctx.reduceFlashing);
       fx.setBossArchetype(BOSS_DEATH_ARCHETYPE_BY_MODEL[roster.activeBossSpec.id] ?? 'ochre_sovereign');
-      fx.onEvents(events, frame.time, lookup);
+      fx.setWorldTextEnabled(ctx.combatText ?? true);
+      fx.onEvents(events, frame.time, lookup, frame.damagePrefix);
       ctx.effectPreview?.draw(fx, { tick: frame.tick, time: frame.time, lookup });
       fx.syncLiveBossState(s, frame.time);
-      fx.setWorldTextEnabled(ctx.combatText ?? true);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
       batches.begin();
       const behind = outlines.begin(s.level, ctx.camera.position);

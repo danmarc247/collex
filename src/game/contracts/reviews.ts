@@ -8,6 +8,13 @@ const floor = { ...outpost, issue: '#21', level: 24, weapon: 'rifle' } as const;
 export const reviews = [
   {
     ...outpost,
+    id: 'burst',
+    issue: 'Collex-6qcg',
+    scene: 'tenement',
+    check: 'Sweep a group with the halberd. Check for one number per hit and readable timing.',
+  },
+  {
+    ...outpost,
     id: 'coat',
     issue: 'Collex-72m',
     weapon: 'rifle',

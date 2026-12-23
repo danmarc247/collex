@@ -208,7 +208,7 @@ export class Fx {
   }
 
   /** Turns this frame's events into effects. `time` is FrameInfo.time. */
-  onEvents(events: readonly SimEvent[], time: number, look: ActorLookup): void {
+  onEvents(events: readonly SimEvent[], time: number, look: ActorLookup, prefix = ''): void {
     const P = this.particles;
     const m = this.countMul;
     this.time = time;
@@ -259,11 +259,11 @@ export class Fx {
           }
           const amt = Math.max(1, Math.round(e.amount));
           if (e.player) {
-            this.worldText.spawn(`-${amt}`, e.x, 1.85, e.z, 'hurt', time, this.rng.next());
+            this.worldText.hit(`${prefix}-${amt}`, e.x, 1.85, e.z, 'hurt', time, this.rng.next());
           } else if (e.crit) {
-            this.worldText.spawn(`CRIT ${amt}!`, e.x, 1.75, e.z, 'crit', time, this.rng.next());
+            this.worldText.hit(`${prefix}CRIT ${amt}!`, e.x, 1.75, e.z, 'crit', time, this.rng.next());
           } else {
-            this.worldText.spawn(`${amt}`, e.x, 1.55, e.z, 'hit', time, this.rng.next());
+            this.worldText.hit(`${prefix}${amt}`, e.x, 1.55, e.z, 'hit', time, this.rng.next());
           }
           if (!e.player && e.killed && kind === 'understudy') {
             this.startDeathChoreography({

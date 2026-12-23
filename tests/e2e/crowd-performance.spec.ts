@@ -11,7 +11,7 @@
  * 640 x 360 one on 4 CPUs, too long for 270 frames on GitHub. Draw calls and triangles stay the same.
  */
 import { expect, test } from '@playwright/test';
-import { checkPerfRenderer, combatOptions, hardware } from './combatBenchmark';
+import { checkPerfRenderer, combatOptions, FRAME_P95_MS, hardware } from './combatBenchmark';
 import { waitForGame } from './gameBoot';
 
 declare global {
@@ -112,7 +112,7 @@ for (const [place, query] of PLACES)
       expect.soft(sample.renderedFrames, phase).toBe(frames);
       expect.soft(sample.peakDrawCalls, phase).toBeLessThanOrEqual(300);
       if (hardware) {
-        expect.soft(sample.frameMs.p95, phase).toBeLessThanOrEqual(16.6);
+        expect.soft(sample.frameMs.p95, phase).toBeLessThanOrEqual(FRAME_P95_MS);
         expect.soft(sample.frameMs.worst, phase).toBeLessThanOrEqual(33);
         expect.soft(sample.cpuMs.p95, phase).toBeLessThan(16.6);
         expect.soft(sample.simStepMs.p95, phase).toBeLessThan(4);

@@ -98,6 +98,49 @@ const bossDeath: SimEvent = { type: 'death', entity: 2, kind: 'understudy', x: 1
 const levelChange: SimEvent = { type: 'level', scene: 'hub', depth: 0 };
 
 describe('WorldTextLayer on the WebGL 2 fallback', () => {
+  test('damage rounds once and preserves the decayed interface prefix', async () => {
+    await withFx(async (fx) => {
+      const spawn = vi.spyOn(fx.worldText, 'spawn');
+      fx.onEvents([{ ...critHit, amount: 21.4 }], 0, look);
+      fx.onEvents(
+        [
+          { ...critHit, crit: false, amount: 0.1 },
+          { ...critHit, crit: false, player: true, amount: 4 },
+        ],
+        0,
+        look,
+        'Δ ',
+      );
+      expect(spawn.mock.calls.map(([text]) => text)).toEqual(['CRIT 21!', 'Δ 1', 'Δ -4']);
+    });
+  });
+
+  test('a full burst spans three frames and pending hits clear with the layer', async () => {
+    await withFx(async (fx) => {
+      const capacity = sprites(fx).length;
+      const burst = Array.from({ length: capacity }, (_, i) => ({ ...critHit, amount: i + 1 }));
+      fx.onEvents(burst, 0, look);
+      await render(fx, 0);
+      expect(visibleCount(fx)).toBe(capacity / 3);
+      for (const n of [1, 2]) {
+        fx.onEvents([], n / 60, look);
+        await render(fx, n / 60);
+        expect(visibleCount(fx)).toBe(((n + 1) * capacity) / 3);
+      }
+      for (const reset of ['level', 'toggle']) {
+        fx.onEvents(burst, 1, look);
+        if (reset === 'level') fx.onEvents([levelChange], 1, look);
+        else {
+          fx.setWorldTextEnabled(false);
+          fx.setWorldTextEnabled(true);
+        }
+        fx.onEvents([], 1.01, look);
+        await render(fx, 1.01);
+        expect(visibleCount(fx)).toBe(0);
+      }
+    });
+  });
+
   test('WebGL 2 fallback compatibility: callouts render under forceWebGL without errors', async () => {
     const errors: unknown[] = [];
     const onError = (e: ErrorEvent) => errors.push(e.error ?? e.message);

@@ -80,6 +80,15 @@ export class WorldTextLayer {
   private readonly ctx?: CanvasRenderingContext2D | null;
   private uploaded = false;
   private cursor = 0;
+  private hitsThisFrame = 0;
+  private readonly pending: {
+    text: string;
+    x: number;
+    y: number;
+    z: number;
+    style: 'hit' | 'hurt' | 'crit';
+    seed: number;
+  }[] = [];
   private closing = false;
   private enabled = true;
 
@@ -179,6 +188,27 @@ export class WorldTextLayer {
 
   isEnabled(): boolean {
     return this.enabled;
+  }
+
+  /** Keep small hits immediate. Reserve the next two frames for overflow, oldest first. */
+  hit(
+    text: string,
+    x: number,
+    y: number,
+    z: number,
+    style: 'hit' | 'hurt' | 'crit',
+    time: number,
+    seed: number,
+  ): void {
+    if (!this.enabled || !this.slots.length) return;
+    const limit = Math.ceil(this.slots.length / 3);
+    if (!this.pending.length && this.hitsThisFrame < limit) {
+      this.spawn(text, x, y, z, style, time, seed);
+      this.hitsThisFrame++;
+      return;
+    }
+    if (this.pending.length >= 3 * limit - this.hitsThisFrame) this.pending.shift();
+    this.pending.push({ text, x, y, z, style, seed });
   }
 
   /** Spawns a dynamically animated 3D world-space text sprite at `(x, y, z)`. */
@@ -300,6 +330,14 @@ export class WorldTextLayer {
   /** In the last arena the banners of the victory wait until its closing lines are read. */
   update(time: number, sim?: Sim): void {
     if (!this.enabled || !this.batch || !this.centers || !this.sizes) return;
+    const limit = Math.ceil(this.slots.length / 3);
+    while (this.hitsThisFrame < limit && this.pending.length) {
+      const hit = this.pending.shift();
+      if (!hit) break;
+      this.spawn(hit.text, hit.x, hit.y, hit.z, hit.style, time, hit.seed);
+      this.hitsThisFrame++;
+    }
+    this.hitsThisFrame = 0;
     const reading = sim !== undefined && finaleTellsEnd(sim);
     if (reading && !this.closing) this.groupFinaleDrops();
     this.closing = reading;
@@ -357,6 +395,8 @@ export class WorldTextLayer {
   }
 
   clear(): void {
+    this.pending.length = 0;
+    this.hitsThisFrame = 0;
     this.closing = false;
     if (this.batch) this.batch.visible = false;
     for (const slice of this.slices) slice.users = 0;

@@ -1,5 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
+/** Allow refresh jitter around a 60 Hz interval (16.67 ms). CPU and hitch limits stay independent. */
+export const FRAME_P95_MS = 17.5;
+
 export const hardware = process.env.COLLEX_PERF === '1';
 
 // Leave unrelated tests and their screenshot goldens on the default software renderer.

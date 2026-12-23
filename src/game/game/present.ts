@@ -9,6 +9,7 @@ import type { CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
 import { createArrivalHud } from '../hud/arrival';
+import { labelsFor } from '../hud/strings';
 import type { GroundCursor } from '../view/cursor';
 import { hitBurst } from '../view/fx/hitBurst';
 import type { QuarksFx } from '../view/fx/quarks';
@@ -122,11 +123,11 @@ export function createPresent(deps: {
     const captured = hud.capturesInput() || terminal.captured;
     rig.setFocusOverride(terminal.framing);
     rig.update(at, playing && !captured ? playerInput.aim : null, dt, time);
-    updateLevel(events, at, tick, alpha, dt);
-
-    tension.update(at, dt);
     const friction = (sim.world.get(Run)?.friction ?? 0) / 100;
     const decay = deps.decay(friction);
+    levels.frame.damagePrefix = events.length ? labelsFor(decay).floatPrefix : '';
+    updateLevel(events, at, tick, alpha, dt);
+    tension.update(at, dt);
     grade?.(sim.level, tick, flow.state === 'title' || hud.worldMapOpen());
     updateScreen(at, friction, dt);
     deps.sound(audible, at, tick, dt);

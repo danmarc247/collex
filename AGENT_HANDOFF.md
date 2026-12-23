@@ -30,6 +30,8 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 
 ### New since midday
 
+- Debug → REVIEW → `burst` puts 30 stand-ins around an invulnerable hero. Sweep with the halberd to judge the timing and readability of single world-space damage labels (Collex-6qcg). Combat benchmarks allow 17.5 ms p95 frame intervals. CPU and 33 ms hitch limits stay unchanged.
+
 - Overlay texts (zone names, objectives, prompts, barks, loading screen) appear word by word with the quiet `ui_word`
   tone. The code is `src/game/hud/wordReveal.ts`. Reduced motion shows the text at once, and test mode has reduced
   motion on. The owner judges pace and tone through Debug → REVIEW → `overlay-words` (Collex-1sis, Collex-b19b.5).

@@ -43,10 +43,7 @@ export function createFloats(project: Project) {
       for (let i = 0; i < events.length; i++) {
         const e = events[i];
         if (!e) continue;
-        if (e.type === 'hit') {
-          const style = e.player ? 'hurt' : e.crit ? 'crit' : 'hit';
-          add(e.x, e.z, String(Math.max(1, Math.round(e.amount))), style);
-        } else if (e.type === 'pickup') {
+        if (e.type === 'pickup') {
           if (!e.item && (e.what === 'scrip' || e.what === 'stim')) {
             // Vacuum pickups can arrive across several steps of one kill burst.
             const f = floats.find((v) => v.pickup === e.what) ?? add(e.x, e.z, '', 'pickup');

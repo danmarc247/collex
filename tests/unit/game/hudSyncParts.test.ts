@@ -56,21 +56,22 @@ describe('floating text', () => {
 
   test('the oldest text goes first when there are too many, and all go with the level', () => {
     const f = createFloats(project);
-    const hits = Array.from({ length: HUD_SYNC.maxFloats + 2 }, (_, i) => ({
-      type: 'hit',
+    const pickups = Array.from({ length: HUD_SYNC.maxFloats + 2 }, (_, i) => ({
+      type: 'pickup',
+      what: 'tape',
       x: 0,
       z: 0,
       amount: i + 1,
     }));
-    f.read(events(...hits), hero);
+    f.read(events(...pickups), hero);
     const texts = shown(f).map((x) => x.text);
     expect(texts).toHaveLength(HUD_SYNC.maxFloats);
-    expect(texts[0]).toBe('3');
+    expect(texts[0]).toBe('+3 tape');
     f.read(events({ type: 'level' }), hero);
     expect(shown(f)).toEqual([]);
   });
 
-  test('a pile totals scrip and stims separately without moving critical hits', () => {
+  test('a pile totals scrip and stims separately without duplicating critical hits', () => {
     const f = createFloats(project);
     const pickup = (what: string, amount: number) => ({ type: 'pickup', x: 4, z: 1, what, amount });
     f.read(
@@ -80,8 +81,7 @@ describe('floating text', () => {
     f.advance(rig, { w: 640, h: 360 }, 0.1);
     f.read(events(pickup('scrip', 3), pickup('stim', 2)), hero);
     f.advance(rig, { w: 640, h: 360 }, 0.1);
-    expect(f.shown.map((f) => f.text)).toEqual(['+7 scrip', '+3 stim', '32']);
-    expect(f.shown[2]).toMatchObject({ style: 'crit', x: 5 });
+    expect(f.shown.map((f) => f.text)).toEqual(['+7 scrip', '+3 stim']);
     expect(Math.abs((f.shown[0]?.y ?? 0) - (f.shown[1]?.y ?? 0))).toBeGreaterThanOrEqual(24);
     f.advance(rig, vp, HUD_SYNC.floatLifetime);
     expect(f.shown).toHaveLength(0);

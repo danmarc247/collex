@@ -53,6 +53,7 @@ export interface FrameInfo {
   dt: number;
   /** Interpolated player position: the camera focus. */
   focus: { x: number; z: number };
+  damagePrefix?: string;
   /** Camera azimuth in radians. */
   azimuth: number;
 }

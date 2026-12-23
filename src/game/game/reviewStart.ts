@@ -46,6 +46,13 @@ export function prepareReview(sim: Sim, review: Review) {
       equip(inv, item.id);
     }
   }
+  if (review.id === 'burst') {
+    actions.commands.push(
+      { type: 'clear_enemies' },
+      { type: 'god_mode', on: true },
+      { type: 'spawn_enemy', kind: 'standin', count: 30, radius: 2 },
+    );
+  }
   if (review.level > 1) actions.commands.push({ type: 'level_up', levels: review.level - 1 });
   if (review.weapon !== 'halberd')
     actions.commands.push({ type: 'spawn_item', tier: 2, weaponClass: review.weapon, equip: true });

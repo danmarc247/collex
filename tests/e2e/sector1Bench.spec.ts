@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { checkPerfRenderer, combatOptions, hardware } from './combatBenchmark';
+import { checkPerfRenderer, combatOptions, FRAME_P95_MS, hardware } from './combatBenchmark';
 import { bootTestMode } from './gameBoot';
 
 test.use(combatOptions);
@@ -52,7 +52,7 @@ test('60 benchmark frames render 60 combat steps against 30 enemies', async ({ p
     expect(bench.cpuMs.p95).toBeLessThanOrEqual(12);
   }
   if (hardware) {
-    expect(bench.frameMs.p95).toBeLessThanOrEqual(16.6);
+    expect(bench.frameMs.p95).toBeLessThanOrEqual(FRAME_P95_MS);
     expect(bench.simStepMs.p95).toBeLessThan(4);
   }
 });
