@@ -1,5 +1,7 @@
 # Proposal: Gorgeous Character Sheet and Inventory UI
 
+> **Withdrawn on 23 December 2026. `ui-unified-character-inventory-sheet` replaced this layout. Its locks, bag filters and hero view are in the game. Leftover ideas (affix roll bars, strip of granted skills) are kept in the Beads epic Collex-go3c.**
+
 ## Why
 
 The current inventory dialog (`src/game/hud/inventory.ts`) splits equipment and telemetry across two disconnected tabs (`GEAR` and `CHARACTER`), uses a small 2D SVG stick avatar, lacks bag filtering, sorting, item locking, and 1-2-3-4 granted skill previews, and renders compact labels below `12px`. Players inspecting builds in Collex's Swiss-brutalist hard sci-fi interface need a unified, ultra-readable **3-Column Editorial Character Sheet & Inventory** where live 3D K-04 inspection, 40-cell tactical bag management, D3 combat telemetry, and side-by-side item comparison read effortlessly from `1280×720` to `4K`.

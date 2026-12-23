@@ -42,6 +42,16 @@ export type Sample = (input: SampleInput) => Promise<SampleResult>;
 
 const fail = (text: string): SampleResult => ({ ok: false, text });
 
+const font =
+  (family: string): Sample =>
+  async () => {
+    const [face] = await document.fonts.load(`16px "${family}"`);
+    return {
+      ok: face !== undefined,
+      text: face ? `${family} is loaded` : `${family} has no face in this page`,
+    };
+  };
+
 function canvas(size = 64): { el: HTMLCanvasElement; ctx: CanvasRenderingContext2D | null } {
   const el = h('canvas', { width: size, height: size });
   return { el, ctx: el.getContext('2d') };
@@ -376,10 +386,10 @@ export const SAMPLES: Record<string, Sample> = {
     };
   },
 
-  '@fontsource/noto-sans': async () => {
-    const ok = document.fonts.check('12px "Noto Sans"');
-    return { ok, text: ok ? 'document.fonts has Noto Sans loaded' : 'Noto Sans not loaded in this page yet' };
-  },
+  '@fontsource-variable/bodoni-moda': font('Bodoni Moda'),
+  '@fontsource/ibm-plex-mono': font('IBM Plex Mono'),
+  '@fontsource/inter': font('Inter'),
+  '@fontsource/noto-sans': font('Noto Sans'),
 
   'three.quarks': async () =>
     fail(

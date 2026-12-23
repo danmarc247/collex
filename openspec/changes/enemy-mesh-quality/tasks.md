@@ -6,7 +6,7 @@
 
 ## 2. Clips and speeds
 
-- [ ] 2.1 Failing test: every clip name of `ENEMY_ANIM` plus `Hit_A`, `Hit_B`, `Death_A`, `Death_B` exists in `anim_medium.glb`
+- [x] 2.1 Failing test: every clip name of `ENEMY_ANIM` plus `Hit_A`, `Hit_B`, `Death_A`, `Death_B` exists in `anim_medium.glb`
 - [ ] 2.2 Failing test of the locomotion fit table for every enemy kind (scale window 0.6 to 1.5)
 - [ ] 2.3 Add the jog clip (owner chooses source, see `design.md`) and set `clipSpeed` in `src/game/view/actors/tuning.ts`; blend table in `src/game/view/actors/animate.ts`
 

@@ -1,5 +1,7 @@
 # Proposal: Sector 01 Level Progression (`tenement` / `corroded_noir`)
 
+> **Withdrawn on 23 December 2026, never built as written. The five wings were replaced by floors (`multi-floor-sector-descent-no-backtracking`), the 20 percent death penalty by the rule in `gameplay-rulebook`. What is still wanted lives on: destructible cover in `environmental-traps-and-destructibles`, field encounters in `npc-and-lore-generation`, the run to extraction in `sector1-vertical-slice-finish`.**
+
 ## Summary
 Finish Sector 01 (`tenement` / `corroded_noir`) level pacing, room progression, environmental hazards, landmarks, and the Outpost-04 hub-to-sector loop. This establishes a fully playable, deterministic Sector I campaign slice adhering strictly to ECS simulation, TSL/Three.js rendering rules, and zero new packages.
 

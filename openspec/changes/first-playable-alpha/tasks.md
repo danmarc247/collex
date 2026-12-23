@@ -14,9 +14,9 @@
 
 ## 3. Assets
 
-- [ ] 3.1 Characters and animation files from KayKit, optimized and linted (built, no test: scripts/asset-lint.mjs, public/assets/characters)
-- [ ] 3.2 PBR surface sets from ambientCG, packed (built, no test: scripts/assets-build.mjs, public/assets/textures)
-- [ ] 3.3 Fetch and build scripts, manifest, SOURCES.md (built, no test: scripts/assets-fetch.mjs, assets-src/SOURCES.md)
+- [x] 3.1 Characters and animation files from KayKit, optimized and linted (built, no test: scripts/asset-lint.mjs, public/assets/characters)
+- [x] 3.2 PBR surface sets from ambientCG, packed (built, no test: scripts/assets-build.mjs, public/assets/textures)
+- [x] 3.3 Fetch and build scripts, manifest, SOURCES.md (built, no test: scripts/assets-fetch.mjs, assets-src/SOURCES.md)
 
 ## 4. Engine and game
 

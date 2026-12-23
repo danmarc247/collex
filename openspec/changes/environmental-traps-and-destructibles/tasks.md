@@ -14,6 +14,6 @@
 - [ ] 2.4 Render industrial cover crates and dynamic fragmentation mesh dispersal in `src/game/view/destructibles/coverCrateView.ts`.
 
 ## 3. Tests & Verification
-- [ ] 3.1 Unit test `tests/unit/sim/hazards.test.ts` for slag chain reactions, coolant slow fields, steam intervals, and arc beacon chains.
-- [ ] 3.2 Unit test `tests/unit/sim/destructibles.test.ts` for cover HP depletion, fragmentation, and bullet penetration.
+- [x] 3.1 Unit test `tests/unit/sim/hazards.test.ts` for slag chain reactions, coolant slow fields, steam intervals, and arc beacon chains.
+- [x] 3.2 Unit test `tests/unit/sim/destructibles.test.ts` for cover HP depletion, fragmentation, and bullet penetration.
 - [ ] 3.3 Run `npm run verify` and capture screenshots for owner review.

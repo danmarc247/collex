@@ -183,7 +183,10 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 | **UI & Motion** | `d3-interpolate` | `3.0.2` | Chart transitions (`src/game/hud/character/d3Adapter.ts`) |
 | **UI & Motion** | `d3-force` | `3.0.1` | Ink graph layout (`src/game/hud/debug/d3Graph.ts`) |
 | **UI & Motion** | `gsap` | `3.15.1` | Kinetic editorial typography & staggered UI choreography (`src/engine/gsapUi.ts`) |
-| **UI & Motion** | `@fontsource-variable/bodoni-moda`, `@fontsource/inter`, `@fontsource/ibm-plex-mono`, `@fontsource/noto-sans` | `5.3.1`–`5.3.2` | All four font families, served with the game (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource-variable/bodoni-moda` | `5.3.1` | Titles and editorial marks, variable with optical size (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/ibm-plex-mono` | `5.3.2` | Stats, coordinates and telemetry (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/inter` | `5.3.2` | Headings, labels and buttons (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/noto-sans` | `5.3.1` | Fallback for letters the other families lack (`src/game/hud/fonts.css`) |
 | **Audio & Story** | `tracery-grammar` | `2.8.4` | Lore, encounters and barks (`src/sim/lore/traceryLore.ts`) |
 | **Audio & Story** | `inkjs` | `2.4.0` | Non-linear sci-fi narrative runtime (`src/game/story/index.ts`, `story/*.ink`) |
 | **Audio & Story** | `tone` | `15.1.22` | 45-layer procedural environmental ambience (non-music) (`src/engine/audio/boot.ts`) |

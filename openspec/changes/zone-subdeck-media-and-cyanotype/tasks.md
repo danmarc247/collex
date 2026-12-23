@@ -6,7 +6,7 @@
 - [ ] 1.4 Implement rare elite variant `Prism Stalker` combat mechanics and drop table unit test
 - [ ] 1.5 Implement `Prussian Drone` and `Cyan-Etched Sentinel` enemy simulation logic
 - [ ] 1.6 Implement mini-boss `The Photosensitive Deacon` photonic shield phase machine and unit test
-- [ ] 1.7 Implement zone progression from `corroded_noir` through `subdeck_media` to `cyanotype_vault`
+- [x] 1.7 Implement zone progression from `corroded_noir` through `subdeck_media` to `cyanotype_vault`
 - [ ] 1.8 Implement TSL caustic projection floor and media wall shaders with WebGL 2 fallback support
 - [ ] 1.9 Implement Cyanotype Prussian-blue photogram vault post-processing and lighting
 - [ ] 1.10 Implement HUD optical heat and shadow-lock status gauges

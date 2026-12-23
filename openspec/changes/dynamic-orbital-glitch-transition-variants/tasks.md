@@ -7,4 +7,4 @@
 - [ ] 2.2 Integrate logarithmic angular/radial deformation and TSL profile effects into zone warp passes in `src/engine/look.ts`.
 - [x] 2.3 Implement instant bypass for `reducedMotion` and `?test=1`.
 - [ ] 3.1 Add browser/unit integration tests verifying 60 FPS performance budget and palette compliance.
-- [ ] 3.2 Validate OpenSpec changes successfully via `openspec validate`.
+- [x] 3.2 Validate OpenSpec changes successfully via `openspec validate`.

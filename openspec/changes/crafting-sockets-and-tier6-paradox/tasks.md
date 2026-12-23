@@ -1,6 +1,6 @@
 # Tasks: crafting-sockets-and-tier6-paradox
 
-- [ ] 1.1 Implement Zod schemas and sim types for Lens Gems (`sodium_overdrive`, `chromatic_shearing`, `industrial_cyan`, `monochrome_bleach`) in `src/sim/crafting.ts`
+- [x] 1.1 Implement Zod schemas and sim types for Lens Gems (`sodium_overdrive`, `chromatic_shearing`, `industrial_cyan`, `monochrome_bleach`) in `src/sim/crafting.ts`
 - [ ] 1.2 Implement sim test for Lens Gem socket effects (`crafting.test.ts`)
 - [ ] 1.3 Implement Cue Cores (`missed_mark`, `budget_cut`, `second_take`, `cut_to_black`) in `src/sim/crafting.ts`
 - [ ] 1.4 Implement sim test for Cue Core modifiers (`crafting.test.ts`)

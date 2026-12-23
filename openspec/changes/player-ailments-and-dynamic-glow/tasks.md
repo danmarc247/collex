@@ -12,6 +12,6 @@
 - [x] 2.3 Add gritty industrial ailment buildup/active counter chips to the HUD store and `src/game/hud/hud.css` (WCAG AA, icon + label).
 
 ## 3. Scenario Tests & Verification
-- [ ] 3.1 Unit test `tests/unit/sim/ailments.test.ts`: registry bounds, buildup threshold activation, partial buildup decay, resistance scaling, burn DoT + expiry immunity, shock damage amplification, poison heal reduction, dodge-extinguishes-burn counter, stim-cleanses-poison counter, cyan-paint synergy, and seed determinism.
+- [x] 3.1 Unit test `tests/unit/sim/ailments.test.ts`: registry bounds, buildup threshold activation, partial buildup decay, resistance scaling, burn DoT + expiry immunity, shock damage amplification, poison heal reduction, dodge-extinguishes-burn counter, stim-cleanses-poison counter, cyan-paint synergy, and seed determinism.
 - [x] 3.2 Browser test `tests/browser/playerGlow.browser.test.ts`: verify persistent `k04_player_light` (`castShadow === false`), baseline low-HP shift, distinct `burn` / `poison` / `shock` light & TSL `userData` signatures, read-only render sync (no ECS mutation), and clean `?forceWebGL=1` execution.
 - [ ] 3.3 Run `npm run verify`, capture before/after screenshots of baseline glow and active `burn` / `poison` / `shock` states for owner review, and reconcile `verification.md`.

@@ -21,7 +21,7 @@
 
 ## 6. Loot tiers
 - [x] 6.1 Tests cover every scenario in specs/loot-tiers/spec.md (`tests/unit/rulebook/loot-tiers.test.ts`: 61 scenarios, 0 expected failures (20 Dec 2026: starter weapon name Rebar Pole-Cannon and paradox_move 18 to 32 follow the code); mismatches in bead `Collex-nob`)
-- [ ] 6.2 Add a boss flag to `rollDrops` or drop `TIER_BOSS_MULT`
+- [x] 6.2 Add a boss flag to `rollDrops` or drop `TIER_BOSS_MULT`
 
 ## 7. Economy and stations
 - [x] 7.1 Tests cover every scenario in specs/economy-stations/spec.md (`tests/unit/rulebook/economy-stations.test.ts`: 58 scenarios, 0 expected failures, 1 todo (20 Dec 2026: scrap yields TIER_SCRAP 2, 4, 8, 15, 28, 50 with 0.75 per level and tier 6 at 0.015 per Friction follow the code); mismatches in bead `Collex-nob`)

@@ -10,5 +10,5 @@
 ## 2. Presentation, VFX & Verification
 
 - [x] 2.1 Wire orbital glitch transition variants (CW/CCW alternating per floor) and register `floor_descent_transition` in `src/engine/vfxRegistry.ts`
-- [ ] 2.2 Wire multi-floor descent indicator (`FLOOR k/N`, `DESCENT GATE OPEN — NO BACKTRACK`, `FINAL FLOOR N/N — BOSS DECK`) into `src/game/hud/sectorClearanceHud.ts`
+- [x] 2.2 Wire multi-floor descent indicator (`FLOOR k/N`, `DESCENT GATE OPEN — NO BACKTRACK`, `FINAL FLOOR N/N — BOSS DECK`) into `src/game/hud/sectorClearanceHud.ts`
 - [ ] 2.3 Verify strict determinism, `sim-purity.test.ts`, and `npm run verify` with visual evidence
