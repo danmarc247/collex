@@ -259,16 +259,16 @@ The [Chromium fixture](../../tests/browser/finaleRewards.browser.test.ts) isolat
 HUD and WebGL 2 text layer against a plain background. It places three legendary
 drops at the same point after the closing conversation. Previously the three
 buttons covered one another and one orange banner sampled the victory texture.
-The corrected view shows three distinct pickup targets and one victory banner.
+The corrected view shows one counted rarity announcement above the victory banner and three distinct pickup targets.
 
 | Viewport | Before | After |
 |---|---|---|
-| 640 × 360 | ![Overlapping compact rewards](media/finale-rewards-640-before.png) | ![Three compact pickup targets](media/finale-rewards-640-after.png) |
-| 1280 × 720 | ![Overlapping rewards](media/finale-rewards-1280-before.png) | ![Three separated pickup targets](media/finale-rewards-1280-after.png) |
+| 640 × 360 | ![Overlapping compact rewards](media/finale-rewards-640-before.png) | ![Three compact pickup targets](media/decisions/rewards-640.png) |
+| 1280 × 720 | ![Overlapping rewards](media/finale-rewards-1280-before.png) | ![Three separated pickup targets](media/decisions/rewards-1280.png) |
 
 To reproduce the captures, set `VITE_SHOTS` to an absolute output directory and
 run `npm run test:browser -- tests/browser/finaleRewards.browser.test.ts`.
-Owner review of the layout in play remains open.
+Owner decision 18 approved this layout with repeated rarity announcements combined.
 
 ### K-04 coat simulation on 23 December 2026
 

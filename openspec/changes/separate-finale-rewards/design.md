@@ -8,7 +8,7 @@ Preserve dialogue priority and individual pickups. Leave drop rates and other fi
 
 ## Decisions
 
-Use the existing conversation state to hide the pickup list while the closing lines are open. Give the rewards their own grid above the dock. The existing world-space banner spacing separates the four banners at both tested resolutions. Round the interpolated texture layer before sampling so a rarity banner cannot display the preceding victory text. Keep the existing combat text toggle and level-event cleanup.
+Use the existing conversation state to hide the pickup list while the closing lines are open. Give the rewards their own grid above the dock. On entry to the closing dialogue, group same-frame rewards within the victory banner radius by rarity. Preserve the pickup IDs and stack each count above the victory banner, including when the loot events arrive first. Round the interpolated texture layer before sampling so a rarity banner cannot display the preceding victory text. Keep the existing combat text toggle and level-event cleanup.
 
 ## Risks / Trade-offs
 

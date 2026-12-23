@@ -51,6 +51,7 @@ interface TextSlot {
   style: WorldTextStyle;
   baseX: number;
   baseY: number;
+  unstackedY: number;
   baseZ: number;
   vx: number;
   vy: number;
@@ -79,6 +80,7 @@ export class WorldTextLayer {
   private readonly ctx?: CanvasRenderingContext2D | null;
   private uploaded = false;
   private cursor = 0;
+  private closing = false;
   private enabled = true;
 
   constructor(maxSlots = 32) {
@@ -149,6 +151,7 @@ export class WorldTextLayer {
         style: 'hit',
         baseX: 0,
         baseY: 0,
+        unstackedY: 0,
         baseZ: 0,
         vx: 0,
         vy: 1.6,
@@ -235,7 +238,8 @@ export class WorldTextLayer {
     slot.style = style;
     slot.life = style === 'boss' ? 1.85 : isBanner ? 1.45 : style === 'crit' ? 1.05 : 0.78;
     slot.baseX = x + spread * 0.28;
-    slot.baseY = Math.max(y + (isBanner ? 0.65 : 0.25), clearY);
+    slot.unstackedY = y + (isBanner ? 0.65 : 0.25);
+    slot.baseY = Math.max(slot.unstackedY, clearY);
     slot.baseZ = z + spreadZ * 0.28;
     slot.vx = spread * (style === 'crit' ? 1.25 : 0.75);
     slot.vy = style === 'crit' ? 2.55 : isBanner ? 1.35 : 1.9;
@@ -270,10 +274,35 @@ export class WorldTextLayer {
     this.spawn(label, x, 1.35, z, 'loot', time, seed, hex);
   }
 
+  /** The Sovereign pays out before the death event. Re-stack that batch once around the victory. */
+  private groupFinaleDrops(): void {
+    const boss = this.slots.find((s) => s.visible && s.style === 'boss');
+    if (!boss) return;
+    const groups = new Map<TextSlice, number>();
+    for (const slot of this.slots) {
+      if (!slot.visible || slot.style !== 'loot' || slot.born !== boss.born) continue;
+      if (Math.hypot(slot.baseX - boss.baseX, slot.baseZ - boss.baseZ) >= BANNER_NEAR) continue;
+      groups.set(slot.slice, (groups.get(slot.slice) ?? 0) + 1);
+      slot.visible = false;
+      slot.slice.users--;
+    }
+    if (!groups.size) return;
+    // Snapshot the strings before reusing the released texture layers.
+    const labels = Array.from(groups, ([slice, n]) => ({
+      text: n > 1 ? `${n} × ${slice.text}` : slice.text,
+      accent: slice.accent,
+    }));
+    boss.baseY = boss.unstackedY;
+    for (const { text, accent } of labels)
+      this.spawn(text, boss.baseX, 1.35, boss.baseZ, 'loot', boss.born, 0.5, accent);
+  }
+
   /** In the last arena the banners of the victory wait until its closing lines are read. */
   update(time: number, sim?: Sim): void {
     if (!this.enabled || !this.batch || !this.centers || !this.sizes) return;
     const reading = sim !== undefined && finaleTellsEnd(sim);
+    if (reading && !this.closing) this.groupFinaleDrops();
+    this.closing = reading;
     let count = 0;
     for (const s of this.slots) {
       if (!s.visible) continue;
@@ -328,6 +357,7 @@ export class WorldTextLayer {
   }
 
   clear(): void {
+    this.closing = false;
     if (this.batch) this.batch.visible = false;
     for (const slice of this.slices) slice.users = 0;
     for (const s of this.slots) {

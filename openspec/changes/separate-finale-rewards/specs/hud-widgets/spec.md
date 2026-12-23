@@ -10,4 +10,4 @@ The finale SHALL keep the closing conversation clear of reward text and allow ea
 
 #### Scenario: Several rewards drop together
 - **WHEN** the conversation closes with combat text enabled and three legendary items at the same location
-- **THEN** each item has a separate selectable label and the visible rarity and victory banners overlap neither one another nor the labels
+- **THEN** one “3 × LEGENDARY DROP” banner appears above the victory banner, each item has a separate selectable label and none of these overlap

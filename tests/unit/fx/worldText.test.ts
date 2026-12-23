@@ -163,6 +163,35 @@ describe('WorldTextLayer', () => {
     layer.dispose();
   });
 
+  test('closing dialogue groups scattered drops by rarity above the boss even when drops arrive first', () => {
+    const sim = createSim({ seed: 7, scene: 'reference' });
+    enterFinale(sim, { freeRoam: false, chapterTold: true, sovereignRisen: true });
+    const rt = finaleRuntime(sim);
+    if (!rt) throw new Error('no finale');
+    const layer = new WorldTextLayer(6);
+    try {
+      for (const x of [-1.2, 0, 1.2]) layer.spawnLootDrop(5, x, 0, 1, 0.5);
+      layer.spawnLootDrop(4, 0, 0, 1, 0.5);
+      layer.spawnLootDrop(5, 10, 0, 1, 0.5);
+      layer.spawn('BOSS', 0, 2.2, 0, 'boss', 1, 0.5);
+      rt.finale.ending = 'renewal';
+      layer.update(1, sim);
+      layer.update(2, sim);
+      expect(env.records.filter((r) => r.text === '3 × LEGENDARY DROP')).toHaveLength(1);
+      const live = layer.labels.filter((s) => s.visible);
+      expect(live).toHaveLength(4);
+      const boss = live.find((s) => s.style === 'boss');
+      if (!boss) throw new Error('missing boss banner');
+      const grouped = live.filter((s) => s.style === 'loot' && Math.abs(s.baseX) < 2);
+      expect(grouped).toHaveLength(2);
+      expect(grouped.every((s) => s.baseY > boss.baseY)).toBe(true);
+      expect(new Set(grouped.map((s) => s.baseY)).size).toBe(2);
+    } finally {
+      layer.dispose();
+      destroySim(sim);
+    }
+  });
+
   test('Closing lines first: the banners of the victory wait until the lines are read, then run in full', () => {
     const sim = createSim({ seed: 7, scene: 'reference' });
     enterFinale(sim, { freeRoam: false, chapterTold: true, sovereignRisen: true });

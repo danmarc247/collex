@@ -68,7 +68,7 @@ test.each([640, 1280])('closing lines and three legendary rewards at %i px', asy
     const rt = finaleRuntime(sim);
     if (!rt) throw new Error('missing finale');
     rt.finale.ending = 'renewal';
-    const names = ['Shock Baton', 'Sonic Cannon', 'Rebar Halberd'];
+    const names = ['Shock Baton', 'Pneumatic Shotgun', 'Rebar Pole-Cannon'];
     store.setState((s) => ({
       flow: 'playing',
       scene: 'foundry',
@@ -99,7 +99,7 @@ test.each([640, 1280])('closing lines and three legendary rewards at %i px', asy
     store.setState({ conversation: null });
     await render(12.14);
     const rows = bannerRows(canvas);
-    expect.soft(rows.map((r) => r.victory)).toEqual([false, false, false, true]);
+    expect.soft(rows.map((r) => r.victory)).toEqual([false, true]);
     if (shots) await page.screenshot({ path: `${shots}/rewards-${width}.png` });
     const buttons = [...host.querySelectorAll<HTMLButtonElement>('.loot:not([hidden])')];
     expect(buttons).toHaveLength(3);
@@ -136,7 +136,7 @@ test.each([640, 1280])('closing lines and three legendary rewards at %i px', asy
           later.map((r) => r.victory),
           String(time),
         )
-        .toEqual([false, false, false, true]);
+        .toEqual([false, true]);
       expect.soft(later.at(-1)?.bottom ?? height).toBeLessThan(boxes[0]?.top ?? 0);
     }
     store.setState((s) => ({ dots: [{ kind: 'enemy', x: s.me.x, z: s.me.z }] }));
