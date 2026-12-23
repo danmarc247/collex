@@ -7,7 +7,8 @@ import {
   isDebugCommand,
 } from '../../../src/sim/debugSandbox';
 import { MAX_STIMS } from '../../../src/sim/items/types';
-import { Drop, Enemy, Health, PaintGrid, Player } from '../../../src/sim/traits';
+import { grantXp, xpForLevel } from '../../../src/sim/systems/rating';
+import { Drop, Enemy, Health, PaintGrid, Player, Run } from '../../../src/sim/traits';
 import { inv, must, player, refSim, runState } from './helpers';
 
 describe('debugSandbox', () => {
@@ -158,9 +159,11 @@ describe('debugSandbox', () => {
 
     // open_exit clears guard count and returns confirmation
     sim.guards = 2;
+    sim.world.set(Run, { exitOpen: false });
     const exitMsg = applyDebugCommand(sim, { type: 'open_exit' });
     expect(sim.guards).toBe(0);
     expect(exitMsg).toBe('Exit portal unlocked');
+    expect(runState(sim).exitOpen).toBe(true);
 
     // paint_burst paints floor cells
     const grid = must(sim.world.get(PaintGrid));
@@ -204,3 +207,27 @@ describe('debugSandbox', () => {
     expect(must(pe.get(Player)).energy).toBe(maxEnergy);
   });
 });
+
+test('sandbox grants each new XP threshold, preserves progress and stops at the campaign cap', () => {
+  const sim = refSim();
+  grantXp(sim, 31);
+  expect(applyDebugCommand(sim, { type: 'level_up', levels: 3 })).toContain('LVL 4 ');
+  expect(runState(sim)).toMatchObject({ level: 4, xp: 31, xpNext: xpForLevel(4) });
+  const command = { type: 'level_up', levels: 100 } as const;
+  expect(describeDebugCommand(sim, command)).toBe('Leveled up to LVL 30');
+  expect(applyDebugCommand(sim, command)).toContain('LVL 30 ');
+  expect(runState(sim)).toMatchObject({ level: 30, xp: 0 });
+  expect(applyDebugCommand(sim, command)).toContain('LVL 30 ');
+  expect(runState(sim)).toMatchObject({ level: 30, xp: 0 });
+});
+
+test.each([0, -2, 1.8, Number.NaN, Number.POSITIVE_INFINITY])(
+  'sandbox normalizes %s to a single level',
+  (levels) => {
+    const sim = refSim();
+    const cmd = { type: 'level_up', levels } as const;
+    expect(describeDebugCommand(sim, cmd)).toBe('Leveled up to LVL 2');
+    applyDebugCommand(sim, cmd);
+    expect(runState(sim).level).toBe(2);
+  },
+);

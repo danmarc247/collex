@@ -22,6 +22,7 @@ import { splatBlob } from './systems/paint';
 import { createPrologueState } from './systems/prologueOnboarding';
 import { grantXp } from './systems/rating';
 import { Enemy, Health, Player, Position, Run } from './traits';
+import { XP } from './tuning';
 
 /** Kept for the HUD's `DebugAction` union. */
 export type SimDebugAction = DebugCommand;
@@ -42,6 +43,11 @@ const DEBUG_TYPES: ReadonlySet<string> = new Set<DebugCommand['type']>([
 
 export function isDebugCommand(cmd: Command): cmd is DebugCommand {
   return DEBUG_TYPES.has(cmd.type);
+}
+
+function levelTarget(level: number, requested = 1): number {
+  const count = Number.isFinite(requested) ? Math.max(1, Math.trunc(requested)) : 1;
+  return Math.min(XP.maxLevel, level + count);
 }
 
 function projectMeters(
@@ -79,7 +85,7 @@ export function describeDebugCommand(sim: Sim, cmd: DebugCommand): string {
     case 'grant_currencies':
       return `Granted currencies (S:${inv.currencies.scrip + (cmd.scrip ?? 0)} T:${inv.currencies.tape + (cmd.tape ?? 0)} R:${inv.currencies.redactions + (cmd.redactions ?? 0)})`;
     case 'level_up':
-      return `Leveled up to LVL ${r.level + Math.max(1, cmd.levels ?? 1)}`;
+      return `Leveled up to LVL ${levelTarget(r.level, cmd.levels)}`;
     case 'meters':
       return projectMeters(r, cmd).message;
     case 'full_heal':
@@ -205,9 +211,10 @@ export function applyDebugCommand(s: SimInternal, action: DebugCommand): string 
     }
 
     case 'level_up': {
-      const n = Math.max(1, action.levels ?? 1);
-      for (let i = 0; i < n; i++) grantXp(s, r.xpNext);
-      return `Leveled up to LVL ${r.level} (XP ${r.xp}/${r.xpNext})`;
+      const target = levelTarget(r.level, action.levels);
+      let current = r;
+      while (current.level < target && grantXp(s, current.xpNext)) current = run(s.world);
+      return `Leveled up to LVL ${current.level} (XP ${current.xp}/${current.xpNext})`;
     }
 
     case 'meters': {
@@ -229,7 +236,7 @@ export function applyDebugCommand(s: SimInternal, action: DebugCommand): string 
 
     case 'open_exit': {
       s.guards = 0;
-      r.exitOpen = true;
+      s.world.set(Run, { exitOpen: true });
       return 'Exit portal unlocked';
     }
 
