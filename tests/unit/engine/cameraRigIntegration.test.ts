@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CAMERA_RIG_DEFAULTS } from '../../../src/engine/cameraRig';
 import { CAMERA, type CameraRig, createCameraRig } from '../../../src/game/camera';
-import { resetUsage, usageCount } from '../../../src/sim/usage';
+import { resetUsage, usageCount } from '../../../src/shared/usage';
 
 const activeRigs: CameraRig[] = [];
 

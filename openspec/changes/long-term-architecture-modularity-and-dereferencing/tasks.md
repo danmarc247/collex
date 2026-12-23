@@ -2,7 +2,7 @@
 
 ## 1. Zero Module-Level Mutable State in Simulation
 - [x] 1.1 Refactor `src/sim/systems/tactics.ts` to replace `rallyByPack` module-level `Map` with ECS component traits or `WeakMap<World, T>`
-- [ ] 1.2 Refactor `src/sim/usage.ts` to replace module-level `usage` cache with `WeakMap<World, T>` instance storage
+- [x] 1.2 Isolate library usage from simulation state. `src/sim/usage.ts` exports only `markUsed`. The bounded diagnostics counter spans sessions of play within one page and stores no world references. Per-world caches use weak keys (1.1 and 1.3).
 - [x] 1.3 Add unit tests verifying zero cross-world state leakage and 100% garbage collection after simulation world destruction
 
 ## 2. Uniform AbortController and Disposable Resource Lifecycle

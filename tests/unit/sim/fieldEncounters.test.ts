@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { usageCount } from '../../../src/shared/usage';
 import {
   claimMechanicTrade,
   createFieldEncountersSim,
@@ -10,7 +11,6 @@ import {
   snapshotFieldEncounters,
   stepFieldEncounters,
 } from '../../../src/sim/npc/fieldEncounters';
-import { usageCount } from '../../../src/sim/usage';
 
 const BANNED_FILM_TERMS =
   /\b(movie|film|director|greenroom|gaffer|take|cut|audience|actor|cast|rehearsal|script|soundstage|clapper|backstage|cinema)\b/i;

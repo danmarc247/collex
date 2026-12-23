@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { resetUsage, usageCount } from '../../../src/shared/usage';
 import { createRng } from '../../../src/sim/rng';
 import { SpatialIndex2D } from '../../../src/sim/spatial/flatbushIndex';
-import { resetUsage, usageCount } from '../../../src/sim/usage';
 
 describe('SpatialIndex2D (flatbush adapter)', () => {
   test('handles empty collections without throwing', () => {

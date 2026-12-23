@@ -32,6 +32,10 @@ test('dependency-cruiser rejects direct library imports and accepts their adapte
       if (adapter) files.set(adapter, (files.get(adapter) ?? '') + line);
       files.set('game/rogue', (files.get('game/rogue') ?? '') + line);
     }
+    files.set('shared/usage', 'export function markUsed() {}');
+    files.set('sim/usage', "export { markUsed } from '../shared/usage';");
+    files.set('sim/valid', "import { markUsed } from './usage'; markUsed();");
+    files.set('sim/rogue', "import '../shared/usage';");
     files.set('engine/valid', "import 'three/tsl'; import 'three/addons/loaders/GLTFLoader.js';");
     for (const [file, source] of files) {
       const path = join(cwd, 'src', `${file}.ts`);
@@ -67,10 +71,11 @@ test('dependency-cruiser rejects direct library imports and accepts their adapte
         'adapter-xstate',
         'adapter-zzfx',
         'adapter-zustand',
+        'sim-usage-write-only',
       ].sort(),
     );
     for (const v of violations) {
-      expect(v.from).toBe('src/game/rogue.ts');
+      expect(v.from).toBe(v.rule.name === 'sim-usage-write-only' ? 'src/sim/rogue.ts' : 'src/game/rogue.ts');
       expect(v.rule.severity).toBe('error');
     }
   } finally {

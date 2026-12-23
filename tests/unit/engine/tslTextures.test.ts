@@ -16,7 +16,7 @@ import {
   TSL_TEXTURE_PRESETS,
   type TslTexturePresetId,
 } from '../../../src/engine/materials/tslTextures';
-import { resetUsage } from '../../../src/sim/usage';
+import { resetUsage } from '../../../src/shared/usage';
 
 const ADAPTER_PATH = resolve(import.meta.dirname, '../../../src/engine/materials/tslTextures.ts');
 

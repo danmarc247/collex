@@ -25,7 +25,7 @@ export interface YukaEncounterAgent {
 }
 
 /**
- * Allocation-free Yuka steering for the live enemy loop (one shared scratch vehicle).
+ * Allocation-free Yuka steering for the live enemy loop (one scratch vehicle per world).
  *
  * The vehicle runs with zero velocity and `maxSpeed = 1`, so each behaviour's force is the
  * desired velocity as a unit "want" direction; the enemy system keeps its own velocity

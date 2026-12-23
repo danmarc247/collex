@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { usageCount } from '../../../src/shared/usage';
 import {
   AMBIENT_CREW_IDS,
   computeKband,
@@ -14,7 +15,6 @@ import {
   snapshotHubRoutines,
   stepHubRoutines,
 } from '../../../src/sim/npc/hubRoutines';
-import { usageCount } from '../../../src/sim/usage';
 import { readModuleSource } from '../fixtures/moduleSource';
 
 const BANNED_FILM_AND_SET_TERMS =

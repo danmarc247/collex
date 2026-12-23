@@ -13,8 +13,8 @@ import { TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets'
 import { FLOOR } from '../../../src/game/view/level/tuning';
 import { createLevelUniforms } from '../../../src/game/view/level/uniforms';
 import { createWallMaterial } from '../../../src/game/view/level/walls/wallMaterial';
+import { resetUsage } from '../../../src/shared/usage';
 import { Surface } from '../../../src/sim/level/schema';
-import { resetUsage } from '../../../src/sim/usage';
 
 const FLOOR_MATERIAL_PATH = resolve(
   import.meta.dirname,

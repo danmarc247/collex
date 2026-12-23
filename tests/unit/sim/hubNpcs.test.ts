@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { usageCount } from '../../../src/shared/usage';
 import {
   createHubNpcSim,
   generateHubNpcBark,
@@ -9,7 +10,6 @@ import {
   snapshotHubNpcs,
   stepHubNpcs,
 } from '../../../src/sim/npc/hubNpcs';
-import { usageCount } from '../../../src/sim/usage';
 
 const BANNED_FILM_TERMS =
   /\b(movie|film|director|greenroom|gaffer|take|cut|audience|actor|cast|rehearsal|script|soundstage|clapper|backstage|cinema)\b/i;

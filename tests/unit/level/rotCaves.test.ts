@@ -1,6 +1,7 @@
 import * as fc from 'fast-check';
 import RNG from 'rot-js/lib/rng.js';
 import { describe, expect, test } from 'vitest';
+import { usageCount } from '../../../src/shared/usage';
 import { HEX_DIRS, hexDistance } from '../../../src/sim/hex';
 import { LevelBuilder, rectCenter } from '../../../src/sim/level/builder';
 import { generateSector, sectorSeed } from '../../../src/sim/level/generate';
@@ -19,7 +20,6 @@ import {
 import { Tile } from '../../../src/sim/level/schema';
 import type { SectorTheme } from '../../../src/sim/level/tuning';
 import { LABYRINTH } from '../../../src/sim/level/tuning';
-import { usageCount } from '../../../src/sim/usage';
 
 const THEMES: SectorTheme[] = ['tenement', 'foundry', 'stacks'];
 

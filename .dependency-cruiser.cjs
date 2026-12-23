@@ -28,6 +28,12 @@ module.exports = {
 	forbidden: [
 		...adapterRules,
 		{
+			name: 'sim-usage-write-only',
+			severity: 'error',
+			from: { path: '^src/sim/', pathNot: '^src/sim/usage\\.ts$' },
+			to: { path: '^src/shared/usage\\.ts$' },
+		},
+		{
 			name: 'hud-screens-no-cross-imports',
 			severity: 'error',
 			from: { path: screenModule },

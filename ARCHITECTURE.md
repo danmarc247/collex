@@ -54,6 +54,12 @@ a pending attack. The [collection test](tests/unit/sim/worldCollection.test.ts) 
 Node with explicit garbage collection in a child process. It checks 20 destroyed
 worlds and their tactics, attack and skill caches while one control world stays live.
 
+Library usage totals span the browser session, including calls made before a world
+exists. Only `src/shared/usage.ts` owns the bounded package-name counters. Simulation
+adapters report calls through `src/sim/usage.ts`, which exports only `markUsed`.
+The source scan and dependency graph reject direct simulation imports of the
+diagnostic store. No world reference enters the session counters.
+
 ```mermaid
 flowchart TD
   design["Upstream Design Layer: MOOD.md -> DESIGN.md"] -.->|"tokens & art direction"| game

@@ -139,6 +139,8 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
         const target = resolveLocal(abs, spec);
         if (!target) continue;
         const layer = target.split('/').slice(0, 2).join('/');
+        if (inSim && target === 'src/shared/usage.ts' && file !== 'src/sim/usage.ts')
+          report({ file, line, spec, target, rule: 'Simulation must use the write-only usage adapter' });
         if (inSim && (layer === 'src/engine' || layer === 'src/game'))
           report({ file, line, spec, target: layer, rule: '(a) src/sim imports another layer' });
         if (file.startsWith('src/game/hud/') && target.startsWith('src/game/story/'))
