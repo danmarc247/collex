@@ -8,7 +8,7 @@ Apply gates proportionally to change scope; full acceptance verification runs at
 | **G02** | Requirement & design coherence | OpenSpec review (`proposal.md`, `specs/`, `design.md`) |
 | **G03** | Execution graph integrity (no cycles/duplicates) | `node scripts/spec-beads-bridge.ts import <change> --dry-run` |
 | **G04** | Source impact analysis | `analyze-impact` (`npm run architecture:check` + caller check) |
-| **G05** | Task ownership & workspace isolation | `bd update <id> --claim --actor <id>` + `wt` / Git worktree |
+| **G05** | Task ownership & shared workspace | `npx bd update <id> --claim` and check file ownership on `main` |
 | **G06** | Relevant implementation tests | `npm test` (Vitest unit & workflow tests) |
 | **G07** | Type checking & linting | `npm run typecheck && npm run lint` |
 | **G08** | Architectural dependency validation | `npm run architecture:check` (`dependency-cruiser`, then the file size limits of `scripts/file-size-check.ts`) |
@@ -18,6 +18,12 @@ Apply gates proportionally to change scope; full acceptance verification runs at
 | **G12** | Integrated branch verification | Full `npm run verify` on integrated tree |
 | **G13** | OpenSpec acceptance reconciliation | `node scripts/spec-beads-bridge.ts reconcile <change>` |
 | **G14** | Knowledge & handoff updates | `maintain-knowledge` (`docs/engineering/decisions/` / `basic-memory`) |
+
+## Interim frame-rate decision
+
+On 23 December the owner accepted 50–55 FPS for now. Keep the measurements below for the next
+optimization pass. The WSLg runs do not establish laptop performance or resolve the separate
+GPU process failure tracked in `Collex-mbmv`.
 
 ## Crowd benchmark on 23 December 2026
 

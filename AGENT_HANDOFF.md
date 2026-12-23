@@ -6,7 +6,24 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-## 1. Sender, Receiver, Trigger
+## Release work on 23 December 2026
+
+Work on `main`. The owner accepts 50–55 FPS for now and has postponed further frame-rate tuning.
+Report crashes and device losses separately. Leave deferred Beads until after release.
+Check live assignments with `npx bd list --status in_progress --limit 0` before using the older session notes below.
+Run Playwright E2E at most once per hour across the shared checkout.
+
+The last complete verification at `bf904bfb` passed 5,069 unit, 880 Chromium and 104 E2E tests.
+At `0513cb04`, 5,080 unit tests and 897 Chromium tests passed. The runner received SIGTERM after
+101 E2E passes. The three Zone 0 tutorial cases and the final spec checks were still outstanding in that run.
+
+The [campaign measurement](tests/unit/playthrough/campaign/campaign.measure.test.ts) at `2ecac6af` finished
+seven of nine runs. Both seed 23 failures stalled in Amber Dew after the first floor boss.
+`7f7c31d4` stabilizes pursuit around bends. Use `35850bd7` or later for damage and boss timing evidence.
+Earlier reports could merge two health losses into one, guess the source of shield damage and
+mislabel a floor boss when a run stopped early.
+
+## 1. Sender, Receiver, Trigger (historical snapshot)
 
 | | |
 |---|---|
@@ -44,7 +61,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-## 3. Where Everything Lives & Current State
+## 3. Where Everything Lives (21 December snapshot)
 
 | Area | Location / Command | State on 21 Dec 2026 |
 |---|---|---|
@@ -82,7 +99,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (22 Dec 2026, 09:30 CET)
+### In flight: sessions and file areas (historical assignments from 22 December)
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
@@ -146,8 +163,7 @@ Remove a row when its work is committed. Beads holds the status; this table only
 
 ## 5. High-Priority Open Directions (Check `npx bd ready`)
 
-- **Sector 3 (*Bloom / Gallery*, Outpost III, Lv 13–17):** Roster wired into `sector3Adapter.ts`; remaining audio (`Collex-7ek8.2`), hub services (`Collex-bicn`), Act III Ink narrative (`Collex-swlg`), zones, and E2E suite are ready to execute.
-- **Sectors 4 & 5 + Finale (`wet_room_finale`):** Content adapters exist in `src/sim/content/`; enemy/boss audio specced (`Collex-pqlt`), hub services (`Collex-bicn`), narrative (`Collex-swlg`).
+- All five Sectors and the finale are reachable. Track campaign retries and boss pacing in `Collex-zm63` and `Collex-vofx`. The [zone table](docs/engineering/campaign-zone-level-table.md) gives the expected levels.
 - **Mechanics Game Wiki (`Collex-kmbd`)** — The player guide lives in `docs/wiki/index.md`. Run `npm run wiki:check` to validate it. The in-game viewer remains a future idea.
 - **Owner Visual Sign-Offs (`Collex-34x`):** Only the owner approves look/feel changes; never close sign-off beads autonomously.
 

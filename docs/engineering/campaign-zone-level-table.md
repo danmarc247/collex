@@ -12,23 +12,28 @@
 
 ## Complete 15-Zone Fixed Level Table (+ Finale)
 
+The [campaign route](../../tests/unit/fixtures/campaignRoute.ts) uses three, four and five floors
+in each Sector. Amber Manifold is the local Amber Dew roster entry. The
+[Sector II adapter](../../src/sim/content/adapters/sector2Adapter.ts) summons Cobalt Leviathan
+as the final encounter there. A floor boss alone does not count as a Zone clear.
+
 | # | Sector | Hub (Outpost) | Zone (`tilesetId`) | Floors | Fixed Zone Level | Expected Player Level on Entry → Exit | Local Boss (`+3` at Spawn) |
 |---|---|---|---|---|---|---|---|
 | **1** | **I — Surface & Sub-Deck** | Outpost-04 (`projection_sanctuary`) | `corroded_noir` | 3 | **Lv 1** | Lv 1 → Lv 3 | THE RORSCHACH AUDITOR (Lv 4) |
 | **2** | **I — Surface & Sub-Deck** | Outpost-04 | `subdeck_media` | 4 | **Lv 3** | Lv 3 → Lv 5 | DECK-05 SOVEREIGN (Lv 6) |
 | **3** | **I — Surface & Sub-Deck** | Outpost-04 | `cyanotype_vault` | 5 | **Lv 5** | Lv 5 → Lv 7 | PRUSSIAN ARCHITECT (Lv 8) |
-| **4** | **II — Foundry & Ferrofluid** | Outpost II (`hub_foundry`) | `sodium_lightbox` | 3–5 | **Lv 7** | Lv 7 → Lv 9 | MONOLITH ARBITER (Lv 10) |
-| **5** | **II — Foundry & Ferrofluid** | Outpost II | `ferrofluid_forge` | 3–5 | **Lv 9** | Lv 9 → Lv 11 | COPPER-OXIDE PRIME (Lv 12) |
-| **6** | **II — Foundry & Ferrofluid** | Outpost II | `amber_dew` | 3–5 | **Lv 11** | Lv 11 → Lv 13 | AMBER MANIFOLD (Lv 14) |
-| **7** | **III — Gallery & Optic** | Outpost III (`hub_gallery`) | `bloom_gallery` | 3–5 | **Lv 13** | Lv 13 → Lv 15 | ULTRAVIOLET CHOREOGRAPHER (Lv 16) |
-| **8** | **III — Gallery & Optic** | Outpost III | `triptych_monolith` | 3–5 | **Lv 15** | Lv 15 → Lv 17 | THE THREE-PANEL WARDEN (Lv 18) |
-| **9** | **III — Gallery & Optic** | Outpost III | `polarized_prism` | 3–5 | **Lv 17** | Lv 17 → Lv 19 | RUBY CHEVRON PRIME (Lv 20) |
-| **10** | **IV — Blueprint & Bleached** | Outpost IV (`hub_bleach`) | `white_void` | 3–5 | **Lv 19** | Lv 19 → Lv 21 | ALABASTER CORAL (Lv 22) |
-| **11** | **IV — Blueprint & Bleached** | Outpost IV | `schematic_vellum` | 3–5 | **Lv 21** | Lv 21 → Lv 23 | THE COMPASS VECTOR (Lv 24) |
-| **12** | **IV — Blueprint & Bleached** | Outpost IV | `frost_monolith` | 3–5 | **Lv 23** | Lv 23 → Lv 24 | GOLD-VEINED MONOLITH (Lv 26) |
-| **13** | **V — Signal Collapse** | Outpost V (`hub_collapse`) | `splintered_web` | 3–5 | **Lv 24** | Lv 24 → Lv 25 | SPLINTERED WEAVER (Lv 27) |
-| **14** | **V — Signal Collapse** | Outpost V | `astrolabe_abyss` | 3–5 | **Lv 25** | Lv 25 → Lv 26 | CELESTIAL PARALLAX (Lv 28) |
-| **15** | **V — Signal Collapse** | Outpost V | `synaptic_cortex` | 3–5 | **Lv 26** | Lv 26 → **Lv 27** | CORTEX NODE ZERO (Lv 29) |
+| **4** | **II — Foundry & Ferrofluid** | Outpost II (`hub_foundry`) | `sodium_lightbox` | 3 | **Lv 7** | Lv 7 → Lv 9 | MONOLITH ARBITER (Lv 10) |
+| **5** | **II — Foundry & Ferrofluid** | Outpost II | `ferrofluid_forge` | 4 | **Lv 9** | Lv 9 → Lv 11 | COPPER-OXIDE PRIME (Lv 12) |
+| **6** | **II — Foundry & Ferrofluid** | Outpost II | `amber_dew` | 5 | **Lv 11** | Lv 11 → Lv 13 | COBALT LEVIATHAN (Lv 14) |
+| **7** | **III — Gallery & Optic** | Outpost III (`hub_gallery`) | `bloom_gallery` | 3 | **Lv 13** | Lv 13 → Lv 15 | ULTRAVIOLET CHOREOGRAPHER (Lv 16) |
+| **8** | **III — Gallery & Optic** | Outpost III | `triptych_monolith` | 4 | **Lv 15** | Lv 15 → Lv 17 | THE THREE-PANEL WARDEN (Lv 18) |
+| **9** | **III — Gallery & Optic** | Outpost III | `polarized_prism` | 5 | **Lv 17** | Lv 17 → Lv 19 | RUBY CHEVRON PRIME (Lv 20) |
+| **10** | **IV — Blueprint & Bleached** | Outpost IV (`hub_bleach`) | `white_void` | 3 | **Lv 19** | Lv 19 → Lv 21 | ALABASTER CORAL (Lv 22) |
+| **11** | **IV — Blueprint & Bleached** | Outpost IV | `schematic_vellum` | 4 | **Lv 21** | Lv 21 → Lv 23 | THE COMPASS VECTOR (Lv 24) |
+| **12** | **IV — Blueprint & Bleached** | Outpost IV | `frost_monolith` | 5 | **Lv 23** | Lv 23 → Lv 24 | GOLD-VEINED MONOLITH (Lv 26) |
+| **13** | **V — Signal Collapse** | Outpost V (`hub_collapse`) | `splintered_web` | 3 | **Lv 24** | Lv 24 → Lv 25 | SPLINTERED WEAVER (Lv 27) |
+| **14** | **V — Signal Collapse** | Outpost V | `astrolabe_abyss` | 4 | **Lv 25** | Lv 25 → Lv 26 | CELESTIAL PARALLAX (Lv 28) |
+| **15** | **V — Signal Collapse** | Outpost V | `synaptic_cortex` | 5 | **Lv 26** | Lv 26 → **Lv 27** | CORTEX NODE ZERO (Lv 29) |
 | **—** | **Post-15 Repeatable Push** | Any Outpost I–V | Any of Zones 1–15 | 3–5 | **Dynamic (`= Player Level`)** | **Lv 27 → Lv 30** *(about 6 Zones)* | Zone Boss (`Player + 3`) |
 | **16** | **Finale Boss Stage** | Outpost V *(Lv 30 Gate)* | `wet_room_finale` | Finale | **Lv 30** *(strict Lv 30 gate)* | **Lv 30** | **THE PALE SOVEREIGN (Lv 33)** |
 

@@ -49,6 +49,9 @@ Three sentences every feature is tested against. A feature that serves none of t
 
 ### Performance (skill `performance-budgets`)
 
+The owner accepted 50–55 FPS for the current release work on 23 December 2026.
+Resume frame-rate optimization later. The table retains the long-term targets.
+
 | Tier | Example device | Frame target | Resolution scale | Draw calls | Triangles | GPU memory |
 |---|---|---|---|---|---|---|
 | low | phone, old laptop with integrated graphics | 16.6 ms | 0.6 | 150 | 200k | 256 MB |
