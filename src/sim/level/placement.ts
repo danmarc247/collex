@@ -1,7 +1,3 @@
-import { lineOfSight, unsafeSpawn } from './spawnSafety';
-
-export { lineOfSight } from './spawnSafety';
-
 /**
  * Enemy placement by rule (spec: `openspec/changes/enemy-placement`).
  *
@@ -11,13 +7,32 @@ export { lineOfSight } from './spawnSafety';
  * packs by weight); every pack is built from a role template and its species come from the
  * sector's tileset roster (`enemies/ecology.ts`). All numbers live in `placementTuning.ts`.
  */
-import type { SpeciesSpec, TilesetEcology } from '../enemies/ecology';
+
+import type { SpeciesSpec } from '../enemies/ecology';
 import { sectorEcology } from '../enemies/tilesets';
-import { HEX_DIRS, HEX_ROW, HEX_W, hexDistance, hexToWorld } from '../hex';
-import type { Rng } from '../rng';
-import type { LevelBuilder, Rect } from './builder';
-import { r2, rectCenter } from './builder';
-import type { PackRole, TemplateId } from './placementTuning';
+import { hexToWorld } from '../hex';
+import { type Rect, r2, rectCenter } from './builder';
+import { C_ESCORT_RADIUS, C_HEX_ROW, C_HEX_W, TILE_FLOOR, TILE_WALL } from './placement/constants';
+import {
+  blockWorldSeed,
+  fastHexDist,
+  stampCells,
+  stampedAroundAtLeast,
+  stampedAroundCount,
+  stampHalo,
+} from './placement/grid';
+import {
+  densityRange,
+  densityStep,
+  packRadius,
+  progressBand,
+  roleSpecies,
+  roomSlots,
+  roomTemplateAt,
+  swarmCap,
+} from './placement/packs';
+import { computeBannedCells, fastReach, routeRooms } from './placement/reach';
+import { PlacementError, type PlacementInput, type PlaceRoom } from './placement/types';
 import {
   ANCHOR_MAX_MARKS,
   AREA_TOP_UP,
@@ -28,414 +43,18 @@ import {
   CORRIDOR_MIN_PROGRESS,
   CORRIDOR_PER_STEPS,
   DEAD_END_AMBUSH,
-  DENSITY_BASE,
-  DENSITY_LO_CAP,
-  DENSITY_PER_STEP,
   DEPTH_EXTRA_EVERY,
   DEPTH_EXTRA_MAX,
-  ELITE_EVERY_BASE,
-  ELITE_EVERY_MIN,
   ELITE_ROOM_ESCORTS,
   ELITE_ROOM_LEADERS,
-  ESCORT_RADIUS,
   EXIT_WATCH,
   OPENING_PROGRESS,
-  PACK_HALO,
-  PACK_RADIUS_LARGE,
-  PACK_RADIUS_SMALL,
-  PACK_SEED_GAP,
-  PROGRESS_BANDS,
-  ROOM_SLOTS,
-  ROOM_TEMPLATE_WEIGHTS,
+  type PackRole,
   ROUTE_PACK_BUDGET,
-  SAFE_RADIUS,
-  STACKS_FLOORS_PER_STEP,
-  SWARM_CAP_BASE,
-  SWARM_CAP_MAX,
-  SWARM_CAP_PER_STEP,
   TEMPLATES,
-  THEME_STEP,
-  VIEW_RANGE,
+  type TemplateId,
 } from './placementTuning';
-import { Tile } from './schema';
-import type { AnchorTemplate } from './templates';
-import type { SectorTheme } from './tuning';
 import { MAX_SPAWNS, SECTOR_PARAMS } from './tuning';
-
-// Cache imported constants & geometry factors once to avoid repeated module-getter overhead in tight loops.
-const TILE_FLOOR = Tile.FLOOR;
-const TILE_WALL = Tile.WALL;
-const C_HEX_W = HEX_W;
-const C_HEX_ROW = HEX_ROW;
-const C_HEX_DIRS_EVEN = HEX_DIRS[0] as readonly (readonly [number, number])[];
-const C_HEX_DIRS_ODD = HEX_DIRS[1] as readonly (readonly [number, number])[];
-const C_PACK_HALO = PACK_HALO;
-const C_PACK_RADIUS_SMALL = PACK_RADIUS_SMALL;
-const C_PACK_RADIUS_LARGE = PACK_RADIUS_LARGE;
-const C_ESCORT_RADIUS = ESCORT_RADIUS;
-const C_PACK_SEED_GAP = PACK_SEED_GAP;
-const C_SAFE_RADIUS = SAFE_RADIUS;
-const C_VIEW_RANGE = VIEW_RANGE;
-const C_PROGRESS_BANDS = PROGRESS_BANDS;
-const C_ROOM_SLOTS = ROOM_SLOTS;
-const SEED_PAD_X = Math.ceil(C_PACK_SEED_GAP / C_HEX_W) + 1;
-const SEED_PAD_Y = Math.ceil(C_PACK_SEED_GAP / C_HEX_ROW) + 1;
-
-/** Inline odd-r hex step distance matching `hexDistance` in `src/sim/hex.ts`. */
-export function fastHexDist(c1: number, r1: number, c2: number, r2: number): number {
-  const q1 = c1 - ((r1 - (r1 & 1)) >> 1);
-  const q2 = c2 - ((r2 - (r2 & 1)) >> 1);
-  const dq = q1 - q2;
-  const dr = r1 - r2;
-  return (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) * 0.5;
-}
-
-function buildHexDisk(radius: number): readonly [Int8Array, Int8Array] {
-  const even: number[] = [];
-  const odd: number[] = [];
-  for (let dy = -radius; dy <= radius; dy++) {
-    for (let dx = -radius - 1; dx <= radius + 1; dx++) {
-      if (hexDistance(dx, dy, 0, 0) <= radius) even.push(dx, dy);
-      if (hexDistance(dx, 1 + dy, 0, 1) <= radius) odd.push(dx, dy);
-    }
-  }
-  return [new Int8Array(even), new Int8Array(odd)];
-}
-
-/** Precomputed odd-r disk offset tables `[dx, dy, ...]` for radii 0..4, indexed by `[radius][y & 1]`. */
-export const HEX_DISKS: readonly (readonly [Int8Array, Int8Array])[] = [
-  buildHexDisk(0),
-  buildHexDisk(1),
-  buildHexDisk(2),
-  buildHexDisk(3),
-  buildHexDisk(4),
-];
-
-/** Stamps `[x, y]` cells into `cellStamp` with `stampId`. */
-export function stampCells(
-  cellStamp: Int32Array,
-  w: number,
-  cells: readonly (readonly [number, number])[],
-  stampId: number,
-): void {
-  for (let k = 0; k < cells.length; k++) {
-    const c = cells[k] as readonly [number, number];
-    cellStamp[c[1] * w + c[0]] = stampId;
-  }
-}
-
-/** Exact count of stamped cells within `radius` hex steps of `(x, y)`. */
-export function stampedAroundCount(
-  cellStamp: Int32Array,
-  w: number,
-  h: number,
-  cells: readonly (readonly [number, number])[],
-  x: number,
-  y: number,
-  radius: number,
-  stampId: number,
-): number {
-  const table = HEX_DISKS[radius];
-  if (!table) {
-    let k = 0;
-    for (let i = 0; i < cells.length; i++) {
-      const c = cells[i] as readonly [number, number];
-      if (fastHexDist(c[0], c[1], x, y) <= radius) k++;
-    }
-    return k;
-  }
-  const offsets = table[y & 1] as Int8Array;
-  let k = 0;
-  for (let i = 0; i < offsets.length; i += 2) {
-    const nx = x + (offsets[i] as number);
-    const ny = y + (offsets[i + 1] as number);
-    if (nx >= 0 && ny >= 0 && nx < w && ny < h && cellStamp[ny * w + nx] === stampId) k++;
-  }
-  return k;
-}
-
-/** True when at least `minCount` stamped cells lie within `radius` hex steps of `(x, y)` (early exit). */
-export function stampedAroundAtLeast(
-  cellStamp: Int32Array,
-  w: number,
-  h: number,
-  cells: readonly (readonly [number, number])[],
-  x: number,
-  y: number,
-  radius: number,
-  stampId: number,
-  minCount: number,
-): boolean {
-  if (minCount <= 0) return true;
-  const table = HEX_DISKS[radius];
-  if (!table) {
-    let k = 0;
-    for (let i = 0; i < cells.length; i++) {
-      const c = cells[i] as readonly [number, number];
-      if (fastHexDist(c[0], c[1], x, y) <= radius && ++k >= minCount) return true;
-    }
-    return false;
-  }
-  const offsets = table[y & 1] as Int8Array;
-  let k = 0;
-  for (let i = 0; i < offsets.length; i += 2) {
-    const nx = x + (offsets[i] as number);
-    const ny = y + (offsets[i + 1] as number);
-    if (nx >= 0 && ny >= 0 && nx < w && ny < h && cellStamp[ny * w + nx] === stampId) {
-      if (++k >= minCount) return true;
-    }
-  }
-  return false;
-}
-
-/** Marks `halo` around `(x, y)` within `PACK_HALO` hex steps using the precomputed disk table. */
-export function stampHalo(halo: Int32Array, w: number, h: number, x: number, y: number, tag: number): void {
-  const table = HEX_DISKS[C_PACK_HALO];
-  if (table) {
-    const offsets = table[y & 1] as Int8Array;
-    for (let i = 0; i < offsets.length; i += 2) {
-      const hx = x + (offsets[i] as number);
-      const hy = y + (offsets[i + 1] as number);
-      if (hx < 0 || hy < 0 || hx >= w || hy >= h) continue;
-      const idx = hy * w + hx;
-      if (halo[idx] === 0) halo[idx] = tag;
-    }
-    return;
-  }
-  for (let dy = -C_PACK_HALO; dy <= C_PACK_HALO; dy++) {
-    for (let dx = -C_PACK_HALO - 1; dx <= C_PACK_HALO + 1; dx++) {
-      const hx = x + dx;
-      const hy = y + dy;
-      if (hx < 0 || hy < 0 || hx >= w || hy >= h || fastHexDist(hx, hy, x, y) > C_PACK_HALO) continue;
-      const idx = hy * w + hx;
-      if (halo[idx] === 0) halo[idx] = tag;
-    }
-  }
-}
-
-/** Marks `seedBlocked` for all grid cells whose world center is `< PACK_SEED_GAP` from `(sx, sz)`. */
-export function blockWorldSeed(
-  seedBlocked: Uint8Array,
-  w: number,
-  h: number,
-  cx: number,
-  cy: number,
-  sx: number,
-  sz: number,
-): void {
-  const x0 = Math.max(0, cx - SEED_PAD_X);
-  const y0 = Math.max(0, cy - SEED_PAD_Y);
-  const x1 = Math.min(w - 1, cx + SEED_PAD_X);
-  const y1 = Math.min(h - 1, cy + SEED_PAD_Y);
-  for (let y = y0; y <= y1; y++) {
-    const rowOff = y * w;
-    const rowShift = (y & 1) * 0.5 + 0.5;
-    const dz = sz - (y + 0.5) * C_HEX_ROW;
-    if (Math.abs(dz) >= C_PACK_SEED_GAP) continue;
-    for (let x = x0; x <= x1; x++) {
-      const i = rowOff + x;
-      if (seedBlocked[i]) continue;
-      const dx = sx - (x + rowShift) * C_HEX_W;
-      if (Math.hypot(dx, dz) < C_PACK_SEED_GAP) seedBlocked[i] = 1;
-    }
-  }
-}
-
-/** Fast BFS over walkable cells matching `LevelBuilder.reach` bit-for-bit. */
-export function fastReach(b: LevelBuilder, cx: number, cy: number): Int32Array {
-  const w = b.w;
-  const h = b.h;
-  const n = w * h;
-  const dist = new Int32Array(n).fill(-1);
-  if (cx < 0 || cy < 0 || cx >= w || cy >= h) return dist;
-  const tiles = b.tiles;
-  const solid = b.solid;
-  const s = cy * w + cx;
-  if (tiles[s] !== TILE_FLOOR || solid[s] !== 0) return dist;
-  const queue = new Int32Array(n);
-  let head = 0;
-  let tail = 0;
-  dist[s] = 0;
-  queue[tail++] = s;
-  while (head < tail) {
-    const c = queue[head++] as number;
-    const x = c % w;
-    const y = (c - x) / w;
-    const nextDist = (dist[c] as number) + 1;
-    const dirs = (y & 1) === 0 ? C_HEX_DIRS_EVEN : C_HEX_DIRS_ODD;
-    for (let d = 0; d < 6; d++) {
-      const pair = dirs[d] as readonly [number, number];
-      const nx = x + pair[0];
-      const ny = y + pair[1];
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-      const ni = ny * w + nx;
-      if (tiles[ni] !== TILE_FLOOR || solid[ni] !== 0 || dist[ni] !== -1) continue;
-      dist[ni] = nextDist;
-      queue[tail++] = ni;
-    }
-  }
-  return dist;
-}
-
-/** Computes the banned-spawn cell mask (start room, `SAFE_RADIUS`, and `VIEW_RANGE` line of sight). */
-export function computeBannedCells(
-  b: { w: number; h: number; tiles: ArrayLike<number>; roomOf: ArrayLike<number> },
-  startRoom: Rect & { id: number },
-  sc: { x: number; y: number },
-): Uint8Array {
-  const w = b.w;
-  const h = b.h;
-  const tiles = b.tiles;
-  const banned = new Uint8Array(w * h);
-  const startW = hexToWorld(sc.x, sc.y);
-  const roundedStart = { x: r2(startW.x), z: r2(startW.z) };
-
-  const rx0 = Math.max(0, startRoom.x);
-  const ry0 = Math.max(0, startRoom.y);
-  const rx1 = Math.min(w, startRoom.x + startRoom.w);
-  const ry1 = Math.min(h, startRoom.y + startRoom.h);
-  for (let y = ry0; y < ry1; y++) {
-    const rowOff = y * w;
-    for (let x = rx0; x < rx1; x++) {
-      if (tiles[rowOff + x] === TILE_FLOOR) banned[rowOff + x] = 1;
-    }
-  }
-
-  const padX = Math.ceil(C_VIEW_RANGE / C_HEX_W) + 2;
-  const padY = Math.ceil(C_VIEW_RANGE / C_HEX_ROW) + 2;
-  const vx0 = Math.max(0, sc.x - padX);
-  const vy0 = Math.max(0, sc.y - padY);
-  const vx1 = Math.min(w, sc.x + padX + 1);
-  const vy1 = Math.min(h, sc.y + padY + 1);
-  const pt = { x: 0, z: 0 };
-  for (let y = vy0; y < vy1; y++) {
-    const wz = (y + 0.5) * C_HEX_ROW;
-    const dz = wz - startW.z;
-    if (Math.abs(dz) >= C_VIEW_RANGE + 0.02) continue;
-    const rowOff = y * w;
-    const rowShift = (y & 1) * 0.5 + 0.5;
-    pt.z = wz;
-    for (let x = vx0; x < vx1; x++) {
-      const i = rowOff + x;
-      if (banned[i] || tiles[i] !== TILE_FLOOR) continue;
-      const wx = (x + rowShift) * C_HEX_W;
-      const d = Math.hypot(wx - startW.x, dz);
-      if (d < C_SAFE_RADIUS) {
-        banned[i] = 1;
-      } else if (d < C_VIEW_RANGE) {
-        pt.x = wx;
-        if (lineOfSight(b, pt, startW)) banned[i] = 1;
-      }
-      // The unjittered fallback must also be safe after rounding to world coordinates.
-      if (!banned[i] && d < C_VIEW_RANGE + 0.02 && unsafeSpawn(b, { x: r2(wx), z: r2(wz) }, roundedStart))
-        banned[i] = 1;
-    }
-  }
-  return banned;
-}
-
-/** Thrown when the elite or boss room has no space (the generator retries with another seed). */
-export class PlacementError extends Error {}
-
-export interface PlaceRoom extends Rect {
-  id: number;
-  template: AnchorTemplate | null;
-}
-
-export interface PlacementPrecomputed {
-  reach?: Int32Array;
-  banned?: Uint8Array;
-}
-
-export interface PlacementInput {
-  b: LevelBuilder;
-  rooms: readonly PlaceRoom[];
-  links: readonly (readonly [number, number])[];
-  roles: { start: number; exit: number; elite: number };
-  theme: SectorTheme;
-  /** The level's seed (picks the tileset like the view does). */
-  seed: number;
-  depth: number;
-  rng: Rng;
-  /** Zone roster to spawn instead of the one the seed picks for the theme. */
-  ecology?: TilesetEcology;
-  /** Optional shared precomputed buffers (populated if empty so callers like `topUpAreaSpawns` can reuse them). */
-  precomputed?: PlacementPrecomputed;
-}
-
-// ---------------------------------------------------------------- curve helpers
-
-/** Density step: tenement 0, foundry 1, Stacks floor d -> floor(d / 2). */
-export function densityStep(theme: SectorTheme, depth: number): number {
-  return theme === 'stacks' ? Math.floor(Math.max(0, depth) / STACKS_FLOORS_PER_STEP) : THEME_STEP[theme];
-}
-
-/** Spawn target range of a sector. */
-export function densityRange(theme: SectorTheme, depth: number): [number, number] {
-  const [lo, hi] = DENSITY_BASE[theme];
-  if (theme !== 'stacks') return [lo, hi];
-  const add = densityStep(theme, depth) * DENSITY_PER_STEP;
-  return [Math.min(DENSITY_LO_CAP, lo + add), Math.min(MAX_SPAWNS, hi + add)];
-}
-
-/** Largest swarm pack on a density step. */
-export function swarmCap(step: number): number {
-  return Math.min(SWARM_CAP_MAX, SWARM_CAP_BASE + SWARM_CAP_PER_STEP * Math.max(0, step - 1));
-}
-
-/** One in this many room packs is an elite guard. */
-export function eliteEvery(step: number): number {
-  return Math.max(ELITE_EVERY_MIN, ELITE_EVERY_BASE - Math.floor(step / 2));
-}
-
-/** One-based ordinal of a room pack on this floor. */
-export function roomTemplateAt(ordinal: number, step: number, rng: Rng): TemplateId {
-  if (ordinal % eliteEvery(step) === 0) return 'elite_guard';
-  return rng.weighted(ROOM_TEMPLATE_WEIGHTS, (wt) => wt.weight + wt.perStep * step).id;
-}
-
-/** Progress band of a progress value (walk distance share of the route). */
-export function progressBand(progress: number) {
-  let band = C_PROGRESS_BANDS[0] as (typeof C_PROGRESS_BANDS)[number];
-  for (let i = 0; i < C_PROGRESS_BANDS.length; i++) {
-    const b = C_PROGRESS_BANDS[i] as (typeof C_PROGRESS_BANDS)[number];
-    if (progress >= b.from) band = b;
-  }
-  return band;
-}
-
-/** Hex radius a pack of `size` must fit in around its seed (19 cells at 2, 37 at 3, 61 at 4). */
-export function packRadius(size: number): number {
-  return size <= 12 ? C_PACK_RADIUS_SMALL : C_PACK_RADIUS_LARGE;
-}
-
-export function roomSlots(area: number): number {
-  for (let i = 0; i < C_ROOM_SLOTS.length; i++) {
-    const s = C_ROOM_SLOTS[i] as (typeof C_ROOM_SLOTS)[number];
-    if (area >= s.minArea) return s.slots;
-  }
-  return 1;
-}
-
-// ---------------------------------------------------------------- species by role
-
-/** Species of a roster that can fill a role. Every role is backed by a built enemy kind. */
-export function roleSpecies(eco: TilesetEcology, role: PackRole): readonly SpeciesSpec[] {
-  switch (role) {
-    case 'front':
-      return eco.core.filter((s) => s.baseKind === 'standin' || s.baseKind === 'enforcer');
-    case 'ranged':
-      return eco.core.filter((s) => s.baseKind === 'drone' || s.baseKind === 'heretic');
-    case 'runner':
-      return eco.core.filter((s) => s.baseKind === 'runner');
-    case 'heavy':
-      return eco.heavy;
-    case 'swarm':
-      return eco.swarm;
-    case 'elite':
-      return eco.elite;
-  }
-}
 
 /** Order in which roles take cells: lowest walk distance from the start first. */
 const ROLE_ORDER: Record<PackRole, number> = { front: 0, heavy: 1, swarm: 2, runner: 3, ranged: 4, elite: 5 };
@@ -897,33 +516,31 @@ export function placeEnemies(input: PlacementInput): void {
   if (b.spawns.length > MAX_SPAWNS) b.spawns.length = MAX_SPAWNS;
 }
 
-// ---------------------------------------------------------------- geometry helpers
-
-/** Room ids on the shortest room-graph path from `from` to `to` (both included). */
-export function routeRooms(
-  count: number,
-  links: readonly (readonly [number, number])[],
-  from: number,
-  to: number,
-): number[] {
-  const adj: number[][] = Array.from({ length: count }, () => []);
-  for (const [a, c] of links) {
-    adj[a]?.push(c);
-    adj[c]?.push(a);
-  }
-  const parent = new Array<number>(count).fill(-2);
-  parent[from] = -1;
-  const queue = [from];
-  for (let i = 0; i < queue.length; i++) {
-    const c = queue[i] as number;
-    for (const nb of adj[c] ?? []) {
-      if (parent[nb] !== -2) continue;
-      parent[nb] = c;
-      queue.push(nb);
-    }
-  }
-  if (parent[to] === -2) return [];
-  const path: number[] = [];
-  for (let c = to; c !== -1; c = parent[c] as number) path.push(c);
-  return path.reverse();
-}
+export {
+  blockWorldSeed,
+  fastHexDist,
+  HEX_DISKS,
+  stampCells,
+  stampedAroundAtLeast,
+  stampedAroundCount,
+  stampHalo,
+} from './placement/grid';
+export {
+  densityRange,
+  densityStep,
+  eliteEvery,
+  packRadius,
+  progressBand,
+  roleSpecies,
+  roomSlots,
+  roomTemplateAt,
+  swarmCap,
+} from './placement/packs';
+export { computeBannedCells, fastReach, routeRooms } from './placement/reach';
+export {
+  PlacementError,
+  type PlacementInput,
+  type PlacementPrecomputed,
+  type PlaceRoom,
+} from './placement/types';
+export { lineOfSight } from './spawnSafety';
