@@ -18,22 +18,12 @@ import '@fontsource/noto-sans/greek-400.css';
 import '@fontsource/noto-sans/greek-700.css';
 import { cancelPanelMotion } from '../../engine/motion';
 import { isReducedMotion } from '../../engine/reducedMotion';
-import type { Sector2ZoneIdContract } from '../../sim/content/contracts';
-import { createActionDock } from './actionDock';
-import { createBarks } from './barks';
-import { createCollapseOverlay } from './collapse';
 import type { Hud, OutpostPanelCallbacks } from './contracts';
 import { createControlsHelp } from './controlsHelp';
-import { createConversation } from './conversation';
 import { debugViewAvailable } from './debugAccess';
 import { createDebugAtlas } from './debugAtlas';
 import { createModalBackdrop } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
-import { createDecayFx } from './effects';
-import { createEnemyBars, createFloats, createLoot } from './floats';
-import { createHints } from './hints';
-import { createHubBountyPanel } from './hubBountyPanel';
-import { createHubNameplates } from './hubLabels';
 import { initialHudState } from './initialState';
 import { createInventory } from './inventory';
 import { menuInput } from './menu/menuInput';
@@ -41,25 +31,19 @@ import { createStackView } from './menu/stackView';
 import { createDead } from './menus/dead';
 import { createDeferredTitle } from './menus/deferredTitle';
 import { createPause } from './menus/pause';
-import { createMinimap } from './minimap';
+import { createOutpostPanels } from './outpostPanels';
 import {
   createOverlayController,
   isOutpostPanel,
   type OutpostPanelKind,
   type OverlayState,
 } from './overlayMachine';
-import type { Part } from './part';
-import { registerPlayWidgets } from './playWidgets';
-import { createPrompt } from './prompt';
+import { createPlayLayer } from './playLayer';
 import { CALM_SCREEN_MOTION, screenMotionStyle } from './screenMotion';
 import { createSettings } from './settings';
 import { createSkillLoadoutPanel } from './skillLoadoutPanel';
 import { applyReducedMotionAttr, applyUiSkin } from './skinRegistry';
-import { createHudSlotRegistry } from './slotRegistry';
-import { createStashPanel } from './stashPanel';
-import { type CalibrationBenchPanel, createCalibrationBenchPanel } from './stations/calibrationBench';
 import { createStationPanel } from './stations/index';
-import { createTelemetryWallPanel } from './telemetryWallPanel';
 import { createUi } from './ui';
 import { createWorldMap } from './worldMap';
 
@@ -111,72 +95,30 @@ export function createHud(
     onDismiss: () => dismissActiveOverlay('backdrop'),
   });
 
-  // Playing layer (always mounted, hidden outside play and pause).
-  const decayFx = createDecayFx();
-  const minimap = createMinimap({ onOpenAtlas: () => openAtlas(), onTravel: intents.travelToWaypoint });
-  const prompt = createPrompt();
-  const conversation = createConversation(ui, intents, { backdropEl: backdrop.el });
-  const barks = createBarks(() => conversation.isOpen());
-  const collapseOverlay = createCollapseOverlay(intents);
-  const hints = createHints(() => overlay.isOpen() || minimap.isExpanded() || !menus.empty);
-  const actionDock = createActionDock(intents, {
+  const playLayer = createPlayLayer({
+    ui,
+    intents,
+    backdrop,
+    overlay,
+    menusOpen: () => !menus.empty,
+    openAtlas,
     onToggleSkillLoadout: () => {
       if (store.getState().flow !== 'playing') return;
       setSkillLoadout(!overlay.isOpen('skillLoadout'));
       rerender();
     },
   });
-  const floats = createFloats();
-  const hubNames = createHubNameplates();
-  const enemyBars = createEnemyBars();
-  const loot = createLoot((id, wx, wz) => {
-    if (intents.pickupDrop) intents.pickupDrop(id, wx, wz);
-    else intents.command({ type: 'pickup_item', dropEntityId: id });
-  });
-  const fps = h('div', { class: 'fps', hidden: true });
-
-  const playing = h('div', { class: 'layer-play' });
-  const bl = h('div', { class: 'zone zone-bl' });
-  const tl = h('div', { class: 'zone zone-tl' });
-  const tc = h('div', { class: 'zone zone-tc' });
-  const tr = h('div', { class: 'zone zone-tr' }, minimap.el, fps);
-  const bc = h(
-    'div',
-    { class: 'zone zone-bc' },
-    prompt.el,
-    conversation.el,
-    barks.el,
-    actionDock.el,
-    hints.el,
-  );
-  const br = h('div', { class: 'zone zone-br' });
-  const overlayZone = h('div', { class: 'zone zone-overlay' });
-  playing.append(hubNames.el, loot.el, enemyBars.el, floats.el, bl, tl, tc, tr, bc, br);
-  const slotRegistry = createHudSlotRegistry<HudState>({
-    tl,
-    tc,
-    tr,
-    bl,
-    bc,
-    br,
-    overlay: overlayZone,
-  });
-  let prevHudState: HudState | null = null;
-  registerPlayWidgets(slotRegistry, intents);
-  const parts: Part[] = [
+  const {
     decayFx,
+    playing,
+    overlayZone,
+    slotRegistry,
     minimap,
-    prompt,
     conversation,
-    barks,
     actionDock,
-    hints,
-    hubNames,
-    enemyBars,
-    floats,
-    loot,
-  ];
-
+    collapseOverlay,
+    fps,
+  } = playLayer;
   let flow = store.getState().flow;
   let prevStoreStation: HudState['openStation'] = null;
   let prevWantsStation = false;
@@ -202,55 +144,16 @@ export function createHud(
     },
     onUiSound: (name) => ui.sound(name),
   });
-  let currentOutpostCallbacks: OutpostPanelCallbacks = outpostCallbacks ?? {};
-  let closeOutpostFromWidget: (kind: OutpostPanelKind) => void = () => {};
 
-  const stashPanel = createStashPanel(
-    {
-      onSelectTab: (tab) => currentOutpostCallbacks.stash?.onSelectTab?.(tab),
-      onDeposit: (itemId) => currentOutpostCallbacks.stash?.onDeposit?.(itemId),
-      onRecover: (id) => currentOutpostCallbacks.stash?.onRecover?.(id),
-      onWithdraw: (tab, slot) => currentOutpostCallbacks.stash?.onWithdraw?.(tab, slot),
-      onSaveLoadout: (slot) => currentOutpostCallbacks.stash?.onSaveLoadout?.(slot),
-      onApplyLoadout: (slot) => currentOutpostCallbacks.stash?.onApplyLoadout?.(slot),
-      onQuickPrep: () => currentOutpostCallbacks.stash?.onQuickPrep?.(),
-      onBulkScrap: (quote) => currentOutpostCallbacks.stash?.onBulkScrap?.(quote),
-      onClose: () => closeOutpostFromWidget('stash'),
-    },
-    el,
-  );
-  const hubBountyPanel = createHubBountyPanel(
-    {
-      onClaim: (bountyId) => currentOutpostCallbacks.bounty?.onClaim?.(bountyId),
-      onDeploySector2Zone: (zoneId: Sector2ZoneIdContract) => {
-        if (currentOutpostCallbacks.bounty?.onDeploySector2Zone) {
-          currentOutpostCallbacks.bounty.onDeploySector2Zone(zoneId);
-          return;
-        }
-        intents.command({ type: 'deploy_sector2_zone', zoneId });
-        closeOutpostFromWidget('bounty');
-      },
-      onClose: () => closeOutpostFromWidget('bounty'),
-    },
-    el,
-  );
-  const telemetryWallPanel = createTelemetryWallPanel({
-    onClose: () => closeOutpostFromWidget('telemetry'),
-    root: el,
-    visible: false,
-  });
-  const calibrationBenchPanel: CalibrationBenchPanel = createCalibrationBenchPanel(
-    {
-      onApplyReconfiguration: (payload) =>
-        currentOutpostCallbacks.calibration?.onApplyReconfiguration?.(payload),
-      onSelectProfile: (profileId) => currentOutpostCallbacks.calibration?.onSelectProfile?.(profileId),
-      onClose: () => closeOutpostFromWidget('calibration'),
-      root: el,
-      visible: false,
-    },
-    el,
-  );
-
+  const outpost = createOutpostPanels(el, intents, (kind) => setOutpostPanel(kind, false), outpostCallbacks);
+  const {
+    stashPanel,
+    hubBountyPanel,
+    telemetryWallPanel,
+    calibrationBenchPanel,
+    outpostPanelByKind,
+    hideOutpostPanel,
+  } = outpost;
   const stationPanel = createStationPanel(ui, intents);
   const title = createDeferredTitle(ui, intents, () => {
     setSettings(true);
@@ -291,37 +194,12 @@ export function createHud(
   const hotbarGearBtn = actionDock.gearBtn;
   const hotbarSkillsBtn = actionDock.skillsBtn;
 
-  const outpostPanelByKind = (kind: OutpostPanelKind) => {
-    switch (kind) {
-      case 'stash':
-        return stashPanel;
-      case 'bounty':
-        return hubBountyPanel;
-      case 'telemetry':
-        return telemetryWallPanel;
-      case 'calibration':
-        return calibrationBenchPanel;
-    }
-  };
-
   const menus = createStackView(el, { title, pause, dead: dead.dialog }, backdrop);
   setAttr(el, 'data-menu-stack', '');
   const syncOverlayAttributes = (state: OverlayState): void => {
     setAttr(el, 'data-overlay', state);
     menus.sync(store.getState().flow, state);
   };
-
-  const hideOutpostPanel = (prev: OutpostPanelKind, emitUserClose: boolean): void => {
-    outpostPanelByKind(prev).setVisible(false);
-    if (emitUserClose) {
-      if (prev === 'stash') currentOutpostCallbacks.stash?.onClose?.();
-      else if (prev === 'bounty') currentOutpostCallbacks.bounty?.onClose?.();
-      else if (prev === 'telemetry') currentOutpostCallbacks.telemetry?.onClose?.();
-      else currentOutpostCallbacks.calibration?.onClose?.();
-    }
-  };
-
-  closeOutpostFromWidget = (kind) => setOutpostPanel(kind, false);
 
   function activeOverlayElement(state: OverlayState): HTMLElement | null {
     switch (state) {
@@ -569,13 +447,7 @@ export function createHud(
     setAttr(el, 'data-decay', s.decay > 0.8 ? 'high' : s.decay >= 0.35 ? 'mid' : 'low');
     syncOverlayAttributes(overlay.state);
 
-    if (inPlay) for (const p of parts) p.update(s);
-    else {
-      decayFx.update(s);
-      actionDock.rest();
-    }
-    slotRegistry.updateAll(s, prevHudState);
-    prevHudState = s;
+    playLayer.update(s, inPlay);
 
     if (s.flow === 'playing' && conversation.isOpen() && !overlay.isOpen('conversation')) {
       overlay.send({ type: 'TOGGLE_CONVERSATION', open: true, returnFocusEl: activeTriggerEl() });
@@ -738,15 +610,9 @@ export function createHud(
         title.dispose();
         settings.dispose();
         inventory.dispose();
-        barks.dispose?.();
-        minimap.dispose?.();
-        conversation.dispose?.();
-        actionDock.dispose();
+        playLayer.dispose();
         skillLoadoutPanel.dispose();
-        stashPanel.dispose();
-        hubBountyPanel.dispose();
-        telemetryWallPanel.dispose();
-        calibrationBenchPanel.dispose();
+        outpost.dispose();
         debugAtlas.dispose();
         for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
         el.remove();
@@ -822,7 +688,7 @@ export function createHud(
       hubBountyPanel.setNotice(text);
     },
     setOutpostPanelCallbacks(callbacks) {
-      currentOutpostCallbacks = callbacks;
+      outpost.setCallbacks(callbacks);
     },
     getActiveOutpostPanel() {
       return isOutpostPanel(overlay.state) ? overlay.state : null;
