@@ -9,6 +9,9 @@ afterEach(() => {
   viewport = undefined;
 });
 
+/** Another page can keep the graphics queue busy for over a second, so a drawn frame may come late. */
+const DRAWN = { timeout: 10_000 };
+
 test('WebGL 2 rig renders a dragged orbit, switches the weapon mesh and pauses on close', async () => {
   const rig = createRigViewport({
     container: document.body,
@@ -18,7 +21,7 @@ test('WebGL 2 rig renders a dragged orbit, switches the weapon mesh and pauses o
   viewport = rig;
   rig.sync({ equipped: { weapon: makeItem(1) } });
   rig.setActive(true);
-  await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(0), { timeout: 10000 });
+  await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(0), DRAWN);
   expect(rig.getTelemetry().backend).toBe('webgl2');
   expect(rig.weaponRig.slots.halberd.visible).toBe(true);
   const first = rig.getTelemetry().renderCount;
@@ -31,10 +34,10 @@ test('WebGL 2 rig renders a dragged orbit, switches the weapon mesh and pauses o
   drag('pointermove', 120);
   drag('pointerup', 120);
   expect(rig.orbit.yaw).not.toBe(yaw);
-  await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(first));
+  await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(first), DRAWN);
   const before = rig.getTelemetry().renderCount;
   rig.sync({ equipped: { weapon: makeItem(2, { weaponClass: 'rifle' }) } });
-  await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(before));
+  await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(before), DRAWN);
   expect(rig.weaponRig.slots.halberd.visible).toBe(false);
   expect(rig.weaponRig.slots.rifle.visible).toBe(true);
   rig.setActive(false);

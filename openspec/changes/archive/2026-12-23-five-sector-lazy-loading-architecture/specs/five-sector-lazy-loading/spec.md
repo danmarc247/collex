@@ -11,21 +11,21 @@ The engine SHALL maintain resident core assets including the hero rig, shared we
 The system SHALL load sector modules dynamically via async import and parse self-contained tile sets, enemy rosters, and asset manifests.
 
 #### Scenario: Load sector async chunk
-- **WHEN** an sector transition is requested
+- **WHEN** a sector transition is requested
 - **THEN** the sector module is dynamically imported and initialized
 
 ### Requirement: Scope Tagging and LRU Eviction
 The asset manager SHALL tag assets by scope and evict inactive sector assets when VRAM exceeds 80 percent of the active tier budget or on transition.
 
 #### Scenario: Evict inactive sector VRAM
-- **WHEN** transitioning away from an sector or exceeding VRAM budget
+- **WHEN** transitioning away from a sector or exceeding VRAM budget
 - **THEN** non-core textures and prop geometries are evicted and disposed
 
 ### Requirement: Zero Pop-In Preload
-The asset pipeline SHALL preload sector assets behind the orbital glitch overlay and execute renderer compile async before revealing meshes.
+The asset pipeline SHALL preload sector assets behind an opaque loading screen and execute renderer compile async before revealing meshes. The orbital transition SHALL start on arrival, after the warm-up.
 
 #### Scenario: Preload and compile before render
-- **WHEN** an sector or zone is being prepared for reveal
+- **WHEN** a sector or zone is being prepared for reveal
 - **THEN** assets are preloaded and compiled asynchronously to prevent frame hitches
 
 ### Requirement: Observability and Leak Verification
