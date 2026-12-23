@@ -47,7 +47,11 @@ if (testMode || import.meta.env.DEV) window.__game = hooks;
 
 let activeLoader: IntroLoader | null = null;
 let activeGame: Game | null = null;
-const fail = installCrashPath(hooks, () => activeLoader?.abort());
+const fatal = new AbortController();
+const fail = installCrashPath(hooks, (reason) => {
+  fatal.abort(reason);
+  activeLoader?.abort();
+});
 
 /** First start: nothing that moves or flickers is drawn before the notice is confirmed. */
 async function confirmFlashNotice(): Promise<void> {
@@ -108,7 +112,9 @@ async function boot(): Promise<void> {
   loader.setProgress(52, 'LOADING HEX LATTICE & AUDIO ENGINE');
   const [[settings, rawSave, , loadedSlot], modules] = await Promise.all([saved, pendingModules]);
   loader.setProgress(84, 'CALIBRATING 16 REGIONAL TILESETS');
+  fatal.signal.throwIfAborted();
   const game = await createGame({
+    fatalSignal: fatal.signal,
     canvas,
     hudRoot,
     renderer,
@@ -131,6 +137,7 @@ async function boot(): Promise<void> {
     onFatal: fail,
     showFps: import.meta.env.DEV && !testMode,
   });
+  fatal.signal.throwIfAborted();
   activeGame = game;
   loader.finish();
   Object.assign(hooks, {

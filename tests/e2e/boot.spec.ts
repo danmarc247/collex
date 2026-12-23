@@ -155,3 +155,28 @@ test('walking up to Merchant-09 and interacting opens the shop, and a stim can b
   const after = await page.evaluate(() => window.__game?.snapshot().scrip);
   expect(after).toBeLessThan(result.before);
 });
+
+test('losing the WebGL context rejects an in-flight benchmark and stops the simulation', async ({ page }) => {
+  await bootTestMode(page, url('hub'));
+  const result = await page.evaluate(async () => {
+    const game = window.__game;
+    const gl = document.querySelector<HTMLCanvasElement>('#game')?.getContext('webgl2');
+    const loss = gl?.getExtension('WEBGL_lose_context');
+    if (!game || !loss) throw new Error('Missing game or WebGL context loss extension');
+    const run = game.bench(60).then(
+      () => null,
+      (reason) => String(reason),
+    );
+    loss.loseContext();
+    const reason = await run;
+    const tick = game.snapshot().tick;
+    await new Promise(requestAnimationFrame);
+    return { reason, error: game.error, tick, after: game.snapshot().tick };
+  });
+  expect(result.error).toContain('device lost');
+  expect(result.reason).toBe(result.error);
+  expect(result.tick).toBeLessThan(60);
+  expect(result.after).toBe(result.tick);
+  await expect(page.locator('#overlay')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reload', exact: true })).toBeVisible();
+});

@@ -408,6 +408,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     saving,
     present,
     disposed: () => disposed,
+    fatalSignal: opts.fatalSignal,
     onFatal: (reason) => opts.onFatal(reason),
   });
   const unwatchPage = watchPage({ flow, audio, collapse, testMode, persist });
@@ -417,6 +418,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   // The title screen needs no level; one is built when the player leaves the title, or right below.
   if (testMode || flow.state !== 'title') await levels.build();
   else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
+  opts.fatalSignal?.throwIfAborted();
   present(1, STEP);
   if (!testMode) {
     loop.start();
@@ -426,6 +428,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   return {
     ...createTestHooks({
+      fatalSignal: opts.fatalSignal,
       viewport,
       sim,
       scene,

@@ -37,7 +37,21 @@ type TestHooks = Pick<
   | 'sector3State'
 >;
 
-const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+// A lost device can suspend animation frames indefinitely. Reject the wait on the crash path.
+function waitForFrame(signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
+    const id = requestAnimationFrame(() => {
+      signal?.removeEventListener('abort', cancel);
+      resolve();
+    });
+    function cancel() {
+      cancelAnimationFrame(id);
+      reject(signal?.reason);
+    }
+    signal?.addEventListener('abort', cancel, { once: true });
+  });
+}
 
 function nearestEnemy(sim: Sim, from: Point): Probe['enemy'] {
   let nearest: Probe['enemy'] = null;
@@ -52,6 +66,7 @@ function nearestEnemy(sim: Sim, from: Point): Probe['enemy'] {
 }
 
 export function createTestHooks(deps: {
+  fatalSignal?: AbortSignal;
   sim: Sim;
   scene: THREE.Scene;
   renderer: THREE.WebGPURenderer;
@@ -71,6 +86,7 @@ export function createTestHooks(deps: {
   present: Present;
 }): TestHooks {
   const { sim, scene, renderer, pipeline, flow, hero, autoplay, levels, steps, present } = deps;
+  const nextFrame = () => waitForFrame(deps.fatalSignal);
   /** Held until changed; commands, dodge and interact count for one step. */
   const held: Partial<Actions> = {};
 
@@ -101,10 +117,12 @@ export function createTestHooks(deps: {
   /** Test mode has no wall clock: a presented frame covers the steps run since the last one. */
   let presentedTick = 0;
   const presentSteps = (): void => {
+    deps.fatalSignal?.throwIfAborted();
     const tick = sim.world.get(Clock)?.tick ?? 0;
     const dt = Math.max(1, tick - presentedTick) * STEP;
     presentedTick = tick;
     present(1, dt);
+    deps.fatalSignal?.throwIfAborted();
   };
   const levelReady = async (): Promise<void> => {
     while (levels.rebuilding) await nextFrame();
@@ -119,9 +137,11 @@ export function createTestHooks(deps: {
       triangles: renderer.info.render.triangles,
     }),
     step(n) {
+      deps.fatalSignal?.throwIfAborted();
       for (let i = 0; i < n; i++) steps.run(nextActions());
     },
     async frame() {
+      deps.fatalSignal?.throwIfAborted();
       steps.run(nextActions());
       await levelReady();
       await nextFrame();
@@ -131,12 +151,14 @@ export function createTestHooks(deps: {
     async setCamera(name) {
       if (!(CAMERA_NAMES as readonly string[]).includes(name)) throw new Error(`unknown camera: ${name}`);
       await levelReady();
+      deps.fatalSignal?.throwIfAborted();
       deps.rig.setNamed(name as CameraName, hero.at(1));
       await nextFrame();
       presentSteps();
     },
     bench: (frames) =>
       runBench({
+        fatalSignal: deps.fatalSignal,
         viewport: deps.viewport,
         frames,
         nextFrame,

@@ -50,7 +50,9 @@ describe('the real-time loop', () => {
     loop.start();
     const frame = (ms: number) => {
       now += ms;
-      next?.(now);
+      const callback = next;
+      next = null;
+      callback?.(now);
     };
     return { run, present, played, onFatal, frame };
   };
@@ -123,6 +125,19 @@ describe('the real-time loop', () => {
     expect(present).toHaveBeenLastCalledWith(1, 0.05);
   });
 
+  test('device loss stops the next scheduled frame before steps, saves or rendering', () => {
+    const fatal = new AbortController();
+    const { frame, run, present, played } = setup({ fatalSignal: fatal.signal });
+    frame(20);
+    expect(next).not.toBeNull();
+    fatal.abort(new Error('device lost'));
+    frame(20);
+    expect(next).toBeNull();
+    expect(run).toHaveBeenCalledOnce();
+    expect(played).toHaveBeenCalledOnce();
+    expect(present).toHaveBeenCalledOnce();
+  });
+
   test('a frame that fails ends the game with the reason and asks for no further frame', () => {
     const broken = new Error('broken');
     const { onFatal, frame } = setup({
@@ -130,9 +145,8 @@ describe('the real-time loop', () => {
         throw broken;
       },
     });
-    const asked = next;
     frame(16);
     expect(onFatal).toHaveBeenCalledWith(broken);
-    expect(next).toBe(asked);
+    expect(next).toBeNull();
   });
 });

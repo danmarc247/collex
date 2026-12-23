@@ -32,6 +32,7 @@ function countScene(
 
 export async function runBench(deps: {
   frames: number;
+  fatalSignal?: AbortSignal;
   viewport: Pick<Viewport, 'scale'>;
   nextFrame(): Promise<unknown>;
   step(): void;
@@ -40,7 +41,8 @@ export async function runBench(deps: {
   renderer: THREE.WebGPURenderer;
   pipeline: Pick<Pipeline, 'samples'>;
 }): Promise<BenchResult> {
-  const { renderer } = deps;
+  const { renderer, fatalSignal } = deps;
+  fatalSignal?.throwIfAborted();
   let renderedFrames = 0;
   let peakDrawCalls = 0;
   const simStep: number[] = [];
@@ -49,11 +51,14 @@ export async function runBench(deps: {
   let last = performance.now();
   for (let i = 0; i < deps.frames; i++) {
     await deps.nextFrame();
+    fatalSignal?.throwIfAborted();
     const t0 = performance.now();
     const calls = renderer.info.render.calls;
     deps.step();
     const stepped = performance.now();
+    fatalSignal?.throwIfAborted();
     deps.present();
+    fatalSignal?.throwIfAborted();
     const t1 = performance.now();
     if (renderer.info.render.calls > calls && renderer.info.render.drawCalls > 0) {
       renderedFrames++;

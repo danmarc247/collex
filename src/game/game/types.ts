@@ -53,6 +53,8 @@ export interface GameOptions {
   musicDriver?: MusicLoopDriver | null;
   /** The frame loop or a level change failed and the game cannot go on. */
   onFatal(reason: unknown): void;
+  /** Stops the loop and pending test frames when boot reports a fatal error. */
+  fatalSignal?: AbortSignal;
 }
 
 export interface ZoneTensionTelemetry {

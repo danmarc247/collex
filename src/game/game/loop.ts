@@ -45,6 +45,7 @@ export function createLoop(deps: {
   saving: Pick<Saving, 'played'>;
   present: Present;
   disposed(): boolean;
+  fatalSignal?: AbortSignal;
   onFatal(reason: unknown): void;
 }): GameLoop {
   const { sim, flow, input, hud, audio, viewport, autoplay, terminal, playerInput, levels, steps } = deps;
@@ -104,7 +105,7 @@ export function createLoop(deps: {
   };
 
   const frame = (now: number): void => {
-    if (deps.disposed()) return;
+    if (deps.disposed() || deps.fatalSignal?.aborted) return;
     const elapsed = Math.max(0, (now - lastTime) / 1000);
     const dt = Math.min(0.1, elapsed);
     // The title screen needs no level; the first one is built when the player leaves the title.
@@ -129,7 +130,7 @@ export function createLoop(deps: {
     }
     input.endFrame();
     deps.present(playing ? accumulator / STEP : 1, dt);
-    requestAnimationFrame(guarded);
+    if (!deps.fatalSignal?.aborted) requestAnimationFrame(guarded);
   };
 
   /** A frame that fails ends the game with a reason instead of a frozen picture. */

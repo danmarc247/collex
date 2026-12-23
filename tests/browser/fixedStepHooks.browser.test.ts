@@ -9,7 +9,7 @@ const sims: ReturnType<typeof createSim>[] = [];
 afterEach(() => {
   for (const sim of sims.splice(0)) destroySim(sim);
 });
-function session() {
+function session(fatalSignal?: AbortSignal) {
   const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true });
   sims.push(sim);
   const queue: Command[] = [];
@@ -26,17 +26,26 @@ function session() {
     levels: { travelling: false, travel: vi.fn() },
   });
   const hooks = createTestHooks({
+    fatalSignal,
     store: { getState: () => ({ collapsePhase: 'idle' }) },
     sim,
     steps,
     present,
     rig: { setNamed },
+    hero: { at: () => ({ x: 0, z: 0 }) },
     levels: { rebuilding: false },
     playerInput: { takeSkills: vi.fn() },
     hubAccess,
     autoplay: { enabled: false },
     flow: { state: 'playing' },
-    renderer: { info: { render: { drawCalls: 0, triangles: 0 } } },
+    viewport: { scale: 1 },
+    scene: { traverse: () => {} },
+    pipeline: { samples: 0 },
+    renderer: {
+      info: { memory: { geometries: 0, textures: 0 }, render: { calls: 0, drawCalls: 0, triangles: 0 } },
+      getDrawingBufferSize: () => ({ x: 1, y: 1 }),
+      getPixelRatio: () => 1,
+    },
     backend: 'webgl',
   } as unknown as Parameters<typeof createTestHooks>[0]);
   return { hooks, steps, queue, present, setNamed };
@@ -107,4 +116,35 @@ test('test mode ignores boss death feedback and preserves the next 30 simulation
     return hooks.snapshot();
   };
   expect(await replay(true)).toEqual(await replay(false));
+});
+
+test('device loss cancels a pending benchmark frame without advancing simulation', async () => {
+  const controller = new AbortController();
+  const { hooks, present } = session(controller.signal);
+  const before = hooks.snapshot().tick;
+  const cancelled = vi.spyOn(window, 'cancelAnimationFrame');
+  try {
+    const pending = hooks.bench(3);
+    const failure = new Error('device lost');
+    controller.abort(failure);
+    await expect(pending).rejects.toBe(failure);
+    expect(cancelled).toHaveBeenCalledOnce();
+    await expect(hooks.bench(0)).rejects.toBe(failure);
+    await expect(hooks.frame()).rejects.toBe(failure);
+    expect(() => hooks.step(5)).toThrow('device lost');
+    expect(hooks.snapshot().tick).toBe(before);
+    expect(present).not.toHaveBeenCalled();
+  } finally {
+    cancelled.mockRestore();
+  }
+});
+
+test.each(['bench', 'frame', 'setCamera'] as const)('loss during presentation rejects %s', async (method) => {
+  const controller = new AbortController();
+  const { hooks, present } = session(controller.signal);
+  present.mockImplementationOnce(() => controller.abort(new Error('renderer unavailable')));
+  const run =
+    method === 'bench' ? hooks.bench(1) : method === 'frame' ? hooks.frame() : hooks.setCamera('top');
+  await expect(run).rejects.toThrow('renderer unavailable');
+  expect(present).toHaveBeenCalledOnce();
 });

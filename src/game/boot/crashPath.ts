@@ -6,9 +6,12 @@ import type { GameHooks } from '../hooks';
  * One crash path: sets the hook error, aborts the intro loader, and shows the HTML overlay.
  * Also catches every uncaught error of the page from here on.
  */
-export function installCrashPath(hooks: GameHooks, abortLoader: () => void): (reason: unknown) => void {
+export function installCrashPath(
+  hooks: GameHooks,
+  stop: (reason: unknown) => void,
+): (reason: unknown) => void {
   function fail(reason: unknown): void {
-    abortLoader();
+    stop(reason);
     const message = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason);
     if (hooks.error === null) hooks.error = message;
     const overlay = document.getElementById('overlay');

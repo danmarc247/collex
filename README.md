@@ -75,6 +75,10 @@ at 1 even when the quality tier caps the pixel ratio below 1. In a live developm
 session, wait for `window.__game.ready` and use `(await window.__game.bench(0)).adaptiveScale`
 to read the current value. Positive frame counts add simulation steps and renders alongside
 the live loop, which can advance play and affect the measured scale.
+A fatal renderer error stops the loop and rejects a pending benchmark. The last snapshot
+remains readable for diagnosis. Discard a run if `window.__game.error` is set or
+`window.__game.faults` is nonzero, even if the frame count looks complete.
+
 Compare the 95th percentile frame interval with the 16.6 ms target and the simulation
 step with 4 ms. Average FPS alone can hide hitches. Default verification uses SwiftShader
 for reproducible screenshots and draw counts. Its timings cannot establish GPU performance.
