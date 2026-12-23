@@ -629,8 +629,9 @@ named at the end of its item.
    `sim/enemies/ecology.ts` and `sim/enemies/tilesets.ts` import `sim/level/schema.ts` and
    `sim/level/tuning.ts`. Fix: move leaf modules to `src/core/` / `src/sim/core/`; pass the ecology
    into placement as data, or move `SectorTheme` to the schema. Bead `Collex-1mh`.
-3. **Library adapters.** The source import scan in `tests/unit/architecture/boundaries.test.ts`
-   has an empty allowlist. Library Lab uses the engine adapters and the narrow D3 exports.
+3. **Library adapters.** The source import scan and dependency-cruiser share the permitted
+   paths in `engineering/policies/library-adapters.json`. A trailing slash grants a directory.
+   An empty list blocks all imports, including unresolved imports of Anime.js. Library Lab uses the engine adapters and the narrow D3 exports.
    The game loads the Ink sample on demand. It reads a separate story instance so running the
    sample cannot change a character's visit counts.
 4. **Game layer boundaries.** The view reads label and feedback contracts without importing
@@ -774,8 +775,8 @@ To keep that boundary enforceable by `tests/unit/architecture/boundaries.test.ts
 - `tests/unit/architecture/boundaries.test.ts` fails on any new violation and on any allowlist
   entry that no longer matches. When you fix a gap, delete its allowlist entries and its item in
   section 10 in the same commit.
-- Adding a library: add its adapter, its row in section 5, its entry in `ADAPTERS` in the test and
-  in `src/engine/libraryRegistry.ts`.
+- Adding a library: add its adapter, its row in section 5, its permitted paths in
+  `engineering/policies/library-adapters.json` and its entry in `src/engine/libraryRegistry.ts`.
 - Update the commit id and file/line totals at the top whenever the generated sections are
   refreshed.
 

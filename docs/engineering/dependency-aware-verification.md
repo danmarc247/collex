@@ -33,7 +33,7 @@ Each tool owns exactly one concern with zero competing backlogs or duplicate exe
 
 No single graph captures every coupling mechanism in Collex (see [`domain-dependency-experiment.md`](./domain-dependency-experiment.md)):
 
-1. **Static Import Graph (`dependency-cruiser`):** Directed module-to-module edges parsed via TypeScript pre-compilation settings (`tsPreCompilationDeps: true` in [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs#L51)). Distinguishes runtime vs. type-only imports, circular dependencies, and layer rule violations (`sim-no-three`, `sim-no-engine-or-game`, `engine-no-game`, `no-webgl-legacy-three-root`, `no-dev-deps-in-src`).
+1. **Static Import Graph (`dependency-cruiser`):** Directed module-to-module edges parsed via TypeScript pre-compilation settings (`tsPreCompilationDeps: true` in [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs)). Distinguishes runtime vs. type-only imports, circular dependencies, imports outside the [approved library adapters](../../engineering/policies/library-adapters.json), and layer rule violations (`sim-no-three`, `sim-no-engine-or-game`, `engine-no-game`, `no-webgl-legacy-three-root`, `no-dev-deps-in-src`).
 2. **Logical Project & Task Graph (Nx):** Coarse-grained edges declared via [`nx.json`](../../nx.json) and targeted `project.json` files without moving source files:
    - `sim` (`src/sim`)
    - `engine` (`src/engine` -> `implicitDependencies: ["sim"]`)
@@ -205,8 +205,8 @@ an explicit reason and a broader plan. The exact fallback depends on the missing
 | Control | Mode | Behavior on Failure / Trigger |
 |---|---|---|
 | `npm run verify` (`typecheck`, `lint`, `architecture:check`, `test`, `test:browser`, `build`, `e2e`, `openspec validate --all`, `spec:trace`) | **Enforced** | Blocks completion and commits (`AGENTS.md` Workflow step 4) |
-| `tests/unit/architecture/boundaries.test.ts` & `sim-purity.test.ts` | **Enforced** | Fails `npm test` on layer violations, bare `three`, non-adapter third-party imports, or `Math.random`/`Date.now` in `src/sim` |
-| `.dependency-cruiser.cjs` `error` rules (`sim-no-three`, `sim-no-engine-or-game`, `engine-no-game`, `no-webgl-legacy-three-root`, `no-dev-deps-in-src`) | **Enforced** | Fails `npm run architecture:check` (exit non-zero) |
+| `tests/unit/architecture/boundaries.test.ts` & `sim-purity.test.ts` | **Enforced** | Fails `npm test` on layer violations, unsupported Three.js entry points, non-adapter third-party imports, or `Math.random`/`Date.now` in `src/sim` |
+| `.dependency-cruiser.cjs` `error` rules (`adapter-*`, `sim-no-three`, `sim-no-engine-or-game`, `engine-no-game`, `no-webgl-legacy-three-root`, `no-dev-deps-in-src`) | **Enforced** | Fails `npm run architecture:check` (exit non-zero) |
 | Controlled command registry (`scripts/impact-plan.ts`) | **Enforced (Fail-Closed)** | Exits non-zero on unknown check ID or invalid JSON schema |
 | `npm run policy:test` (`opa test`) | **Enforced** (once policies land) | Fails on broken Rego policy assertions |
 | `.dependency-cruiser.cjs` `no-circular` | **Advisory (`warn`)** | Reports folder/file cycles without failing `architecture:check` while tracked gaps (`Collex-1mh`, `Collex-4y4`) are resolved |

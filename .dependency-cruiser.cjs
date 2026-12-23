@@ -1,9 +1,32 @@
+const adapters = require('./engineering/policies/library-adapters.json');
+const escapePath = (path) => path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Match resolved files, including package subpaths, type declarations and D3 subpackages.
+function libraryPath(pkg) {
+	if (pkg === 'd3') return '^node_modules/d3(?:/|-)';
+	if (pkg === 'three/webgpu') return '^node_modules/three/build/three\\.webgpu(?:\\.|$)';
+	return '^(?:node_modules/)?' + escapePath(pkg) + '(?:/|$)';
+}
+
+const adapterRules = Object.entries(adapters).map(([pkg, allowed]) => ({
+	name: 'adapter-' + pkg.replace(/[^a-z0-9-]+/g, '-'),
+	severity: 'error',
+	from: {
+		path: '^src/',
+		...(allowed.length ? {
+			pathNot: allowed.map(path => '^' + escapePath(path) + (path.endsWith('/') ? '' : '$')),
+		} : {}),
+	},
+	to: { path: libraryPath(pkg) },
+}));
+
 // Dialog factories and the local map communicate through HUD callbacks.
 const screenModule = '^src/game/hud/(menus/(title|pause|dead)|settings|inventory/panel|stations/index|worldMap|debugAtlas|minimap/overlay|conversation|skillLoadoutPanel|stashPanel/panel|hubBountyPanel/panel|telemetryWallPanel/panel|stations/calibrationBench/panel)\\.ts$';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
 	forbidden: [
+		...adapterRules,
 		{
 			name: 'hud-screens-no-cross-imports',
 			severity: 'error',
@@ -77,7 +100,10 @@ module.exports = {
 			severity: 'error',
 			comment: 'AGENTS.md Rule 1: import from three/webgpu, three/tsl, or three/addons/* only.',
 			from: { path: '^src/' },
-			to: { path: '^node_modules/three/build/three\\.(module|cjs|core)\\.js$' },
+			to: {
+				path: '^node_modules/three/',
+				pathNot: ['^node_modules/three/build/three\\.(webgpu|tsl)\\.js$', '^node_modules/three/examples/jsm/'],
+			},
 		},
 		{
 			name: 'no-dev-deps-in-src',

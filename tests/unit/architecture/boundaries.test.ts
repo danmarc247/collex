@@ -22,35 +22,9 @@ const ROOT = resolve(import.meta.dirname, '../../..');
 const SRC = join(ROOT, 'src');
 
 /** One library and the only file (or folder, ending in `/`) allowed to import it. */
-const ADAPTERS: Readonly<Record<string, readonly string[]>> = {
-  '@yantra-core/sutra': ['src/sim/ai/sutraRules.ts', 'src/sim/npc/'],
-  yuka: ['src/sim/ai/yukaAgent.ts', 'src/sim/npc/'],
-  'rot-js': ['src/sim/level/rotAdapter.ts'],
-  '@homie-rocks/scatter': ['src/sim/level/scatterAdapter.ts'],
-  'pure-rand': ['src/sim/rng.ts'],
-  'simplex-noise': ['src/sim/level/generate.ts'],
-  'three.quarks': ['src/game/view/fx/quarks.ts'],
-  'tsl-textures': ['src/engine/materials/tslTextures.ts'],
-  'camera-controls': ['src/engine/cameraRig.ts'],
-  'stats-gl': ['src/engine/statsOverlay.ts'],
-  'three-mesh-bvh': ['src/engine/physics/bvh.ts'],
-  flatbush: ['src/sim/spatial/flatbushIndex.ts'],
-  d3: [
-    'src/game/hud/inventoryViz.ts',
-    'src/game/hud/character/d3Adapter.ts',
-    'src/game/hud/debug/d3Graph.ts',
-  ],
-  gsap: ['src/engine/gsapUi.ts', 'src/engine/gsapThree.ts', 'src/engine/motion.ts'],
-  '@fontsource/noto-sans': ['src/game/hud/index.ts'],
-  inkjs: ['src/game/story/index.ts'],
-  tone: ['src/engine/audio/boot.ts'],
-  zzfx: ['src/engine/audio/boot.ts'],
-  xstate: ['src/game/flow.ts', 'src/game/hud/overlayMachine.ts'],
-  'tracery-grammar': ['src/sim/lore/traceryLore.ts', 'src/sim/npc/'],
-  zustand: ['src/game/hud/index.ts'],
-  nanoevents: ['src/engine/bus.ts'],
-  'idb-keyval': ['src/game/storage.ts'],
-};
+const ADAPTERS: Readonly<Record<string, readonly string[]>> = JSON.parse(
+  readFileSync(join(ROOT, 'engineering/policies/library-adapters.json'), 'utf8'),
+);
 
 /** Libraries that are the platform itself and are imported directly, within their layer rules. */
 const CORE = new Set(['three', 'koota', 'zod']);
@@ -175,17 +149,22 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
       }
       if (spec.startsWith('node:')) continue;
       const pkg = packageOf(spec);
-      if (spec === 'three')
+      if (
+        pkg === 'three' &&
+        spec !== 'three/webgpu' &&
+        spec !== 'three/tsl' &&
+        !spec.startsWith('three/addons/')
+      )
         report({
           file,
           line,
           spec,
           target: pkg,
-          rule: "(e) bare 'three': use three/webgpu, three/tsl or three/addons",
+          rule: '(e) unsupported Three entry: use three/webgpu, three/tsl or three/addons',
         });
       if (inSim && BROWSER_ONLY.has(pkg))
         report({ file, line, spec, target: pkg, rule: '(a) src/sim imports a browser-only package' });
-      const adapters = ADAPTERS[pkg];
+      const adapters = ADAPTERS[spec] ?? ADAPTERS[pkg];
       if (adapters) {
         if (!adapters.some((a) => (a.endsWith('/') ? file.startsWith(a) : a === file)))
           report({
@@ -201,7 +180,7 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
           line,
           spec,
           target: pkg,
-          rule: '(c) package has no adapter: add one and list it here',
+          rule: '(c) package has no adapter: register one in library-adapters.json',
         });
       }
     }
@@ -243,9 +222,9 @@ describe('architecture boundaries', () => {
     const pkgJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
       dependencies?: Record<string, string>;
     };
-    const installed = new Set(Object.keys(pkgJson.dependencies ?? {}));
+    const installed = new Set(Object.keys(pkgJson.dependencies ?? {}).map(packageOf));
     const missing = Object.entries(ADAPTERS)
-      .filter(([pkg]) => installed.has(pkg))
+      .filter(([pkg]) => installed.has(packageOf(pkg)))
       .flatMap(([pkg, files]) => files.map((f) => [pkg, f] as const))
       .filter(([, f]) => !f.endsWith('/') && !existsSync(join(ROOT, f)))
       .map(([pkg, f]) => `${pkg}: ${f}`);

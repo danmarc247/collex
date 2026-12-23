@@ -12,7 +12,7 @@
 - [x] 2.4 Implement and run a 20-cycle create/dispose soak test verifying memory stability and asset eviction
 
 ## 3. Third-Party Library Isolation via Adapters
-- [ ] 3.1 Audit dependency-cruiser rules in `.dependency-cruiser.cjs` to enforce adapter-only imports for `gsap`, `d3`, `animejs`, `inkjs`, `tone`, `zzfx`, `xstate`, and `three/webgpu`
+- [x] 3.1 Audit dependency-cruiser rules in `.dependency-cruiser.cjs` to enforce adapter-only imports for `gsap`, `d3`, `animejs`, `inkjs`, `tone`, `zzfx`, `xstate`, and `three/webgpu`
 - [x] 3.2 Refactor `src/game/hud/debug/librarySamples.ts` to route all audio and story library calls through `audio/` and `story/` adapters
 
 ## 4. Data-vs-Logic Decomposition for Large Modules

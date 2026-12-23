@@ -1,0 +1,99 @@
+{
+  "@yantra-core/sutra": [
+    "src/sim/ai/sutraRules.ts",
+    "src/sim/npc/"
+  ],
+  "yuka": [
+    "src/sim/ai/yukaAgent.ts",
+    "src/sim/npc/"
+  ],
+  "rot-js": [
+    "src/sim/level/rotAdapter.ts"
+  ],
+  "@homie-rocks/scatter": [
+    "src/sim/level/scatterAdapter.ts"
+  ],
+  "pure-rand": [
+    "src/sim/rng.ts"
+  ],
+  "simplex-noise": [
+    "src/sim/level/generate.ts"
+  ],
+  "three.quarks": [
+    "src/game/view/fx/quarks.ts"
+  ],
+  "tsl-textures": [
+    "src/engine/materials/tslTextures.ts"
+  ],
+  "camera-controls": [
+    "src/engine/cameraRig.ts"
+  ],
+  "stats-gl": [
+    "src/engine/statsOverlay.ts"
+  ],
+  "three-mesh-bvh": [
+    "src/engine/physics/bvh.ts"
+  ],
+  "flatbush": [
+    "src/sim/spatial/flatbushIndex.ts"
+  ],
+  "d3": [
+    "src/game/hud/character/d3Adapter.ts",
+    "src/game/hud/debug/d3Graph.ts"
+  ],
+  "gsap": [
+    "src/engine/gsapUi.ts",
+    "src/engine/gsapThree.ts",
+    "src/engine/motion.ts"
+  ],
+  "@fontsource/noto-sans": [
+    "src/game/hud/index.ts"
+  ],
+  "inkjs": [
+    "src/game/story/index.ts"
+  ],
+  "tone": [
+    "src/engine/audio/boot.ts"
+  ],
+  "zzfx": [
+    "src/engine/audio/boot.ts"
+  ],
+  "xstate": [
+    "src/game/flow.ts",
+    "src/game/hud/overlayMachine.ts"
+  ],
+  "tracery-grammar": [
+    "src/sim/lore/traceryLore.ts",
+    "src/sim/npc/"
+  ],
+  "zustand": [
+    "src/game/hud/index.ts"
+  ],
+  "nanoevents": [
+    "src/engine/bus.ts"
+  ],
+  "idb-keyval": [
+    "src/game/storage.ts"
+  ],
+  "animejs": [],
+  "three/webgpu": [
+    "src/engine/",
+    "src/game/view/",
+    "src/game/hud/character/rigViewport/",
+    "src/game/worldUi/",
+    "src/game/camera.ts",
+    "src/game/collapse.ts",
+    "src/game/game.ts",
+    "src/game/hudSync.ts",
+    "src/game/hudSync/project.ts",
+    "src/game/game/types.ts",
+    "src/game/game/viewport.ts",
+    "src/game/game/levelViews.ts",
+    "src/game/game/worldTerminal.ts",
+    "src/game/game/zoneTension.ts",
+    "src/game/game/present.ts",
+    "src/game/game/testHooks.ts",
+    "src/game/game/bench.ts",
+    "src/game/game/titleView.ts"
+  ]
+}

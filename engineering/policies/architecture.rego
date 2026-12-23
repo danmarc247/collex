@@ -332,15 +332,15 @@ legacy_three_import(target) if {
 }
 
 legacy_three_import(target) if {
-	contains(target, "node_modules/three/build/three.module.js")
+	startswith(target, "three/")
+	not target in {"three/tsl", "three/webgpu"}
+	not startswith(target, "three/addons/")
 }
 
 legacy_three_import(target) if {
-	contains(target, "node_modules/three/build/three.cjs")
-}
-
-legacy_three_import(target) if {
-	contains(target, "node_modules/three/build/three.core.js")
+	startswith(target, "node_modules/three/")
+	not target in {"node_modules/three/build/three.webgpu.js", "node_modules/three/build/three.tsl.js"}
+	not startswith(target, "node_modules/three/examples/jsm/")
 }
 
 all_violations := reported_violations | derived_violations

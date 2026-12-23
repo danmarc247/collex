@@ -21,3 +21,15 @@ test_layer_boundaries if {
 	count(violations) == 8
 	{v.rule | some v in violations} == {"sim-no-three", "sim-no-engine-or-game", "engine-no-game", "engine-no-sim", "view-no-hud", "hud-no-story", "hud-three-preview-only"}
 }
+
+test_three_entry_points if {
+	architecture.legacy_three_import("three/src/Three.WebGPU.js")
+	architecture.legacy_three_import("node_modules/three/src/renderers/webgpu/WebGPURenderer.js")
+	architecture.legacy_three_import("node_modules/three/build/three.module.js")
+	not architecture.legacy_three_import("node_modules/three/build/three.webgpu.js")
+	not architecture.legacy_three_import("node_modules/three/build/three.tsl.js")
+	not architecture.legacy_three_import("node_modules/three/examples/jsm/loaders/GLTFLoader.js")
+	not architecture.legacy_three_import("three/addons/loaders/GLTFLoader.js")
+	not architecture.legacy_three_import("three/webgpu")
+	not architecture.legacy_three_import("three/tsl")
+}
