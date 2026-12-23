@@ -60,7 +60,14 @@ test('chapter 17 cannot start independently even after chapter 16', () => {
   expect(ready(17, { zone: 'wet_room_finale', knowledge: 100 }, [15, 16])).toBe(false);
 });
 
+const earlyLocations = [
+  { scene: 'tenement', depth: 0, zone: '' },
+  { scene: 'foundry', depth: 0, zone: '' },
+  { scene: 'hub', depth: 1, zone: '' },
+] satisfies Vars[];
+
 test.each([
+  ...earlyLocations,
   { scene: 'stacks', depth: 10, zone: '' },
   { scene: 'stacks', depth: 11, zone: '' },
   { scene: 'foundry', depth: 0, zone: 'frost_monolith' },

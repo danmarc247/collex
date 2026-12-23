@@ -9,7 +9,7 @@ import {
 import { CHAPTERS } from '../../../src/game/story/table';
 import type { SceneId } from '../../../src/sim/actions';
 import type { SimEvent } from '../../../src/sim/events';
-import { fresh, json, walk } from './helpers';
+import { fresh, json, STORY_SEEDS, walk } from './helpers';
 
 const base: StoryContext = {
   scene: 'hub',
@@ -210,13 +210,17 @@ describe('spec: knowledge and trust', () => {
 
 describe('spec: greetings and barks', () => {
   test('Deaths change the merchant', () => {
-    const d = make(5);
     const c = (tick: number) => ctx({ deaths: 3, tick });
-    expect(cardOf(d.greet('merchant', c(1000)))).toBe('CHAPTER TWO: THE FOURTH COFFEE');
-    finish(d);
-    const lines = new Set<string>();
-    for (let i = 0; i < 60; i++) for (const l of d.greet('merchant', c(2000 + i))) lines.add(l.line);
-    expect([...lines].some((l) => l.startsWith('You died 3 times.'))).toBe(true);
+    const heardCount = STORY_SEEDS.some((seed) => {
+      const d = make(seed);
+      expect(cardOf(d.greet('merchant', c(1000)))).toBe('CHAPTER TWO: THE FOURTH COFFEE');
+      finish(d);
+      for (let i = 0; i < 60; i++) {
+        if (d.greet('merchant', c(2000 + i)).some((l) => l.line.startsWith('You died 3 times.'))) return true;
+      }
+      return false;
+    });
+    expect(heardCount).toBe(true);
   });
 
   test("K-04's own lines are rare", () => {

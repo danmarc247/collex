@@ -364,7 +364,7 @@ function playthrough(seed: number): {
       }),
     ),
   );
-  note(d.greet('proptable', step({ sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 })));
+  note(d.greet('proptable', step({ depth: 3, sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 })));
   finish(d);
   note(d.greet('dubbing', step({ sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 })));
   finish(d);
