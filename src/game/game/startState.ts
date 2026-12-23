@@ -1,3 +1,4 @@
+import { prepareReview } from './reviewStart';
 /** The simulation a page load starts with: from the save, or new, at the place the address asks for. */
 
 import { createSim } from '../../sim/create';
@@ -31,19 +32,19 @@ function applyFoundryVariant(sim: Sim, zone: string | null | undefined): void {
 }
 
 export function createStartState(opts: GameOptions): StartState {
-  const { testMode } = opts;
-  const useSaves = opts.useSaves ?? !testMode;
+  const { testMode, review } = opts;
+  const useSaves = !review && (opts.useSaves ?? !testMode);
   const save = useSaves ? parseSave(opts.rawSave) : null;
-  const seed = save?.seed ?? opts.seed;
+  const seed = review?.seed ?? save?.seed ?? opts.seed;
   const sim = createSim({
     seed,
     paintDecaySteps: paintDuration(opts.settings.paintDecay, testMode, globalThis.location?.search),
-    scene: opts.scene ?? 'hub',
-    skipPrologue: testMode || Boolean(save),
-    ...(opts.depth != null ? { depth: opts.depth } : {}),
+    scene: review?.scene ?? opts.scene ?? 'hub',
+    skipPrologue: !!review || testMode || Boolean(save),
+    ...(!review && opts.depth != null ? { depth: opts.depth } : {}),
     ...(save ? { save } : {}),
   });
-  const slot = opts.loadedSlot === undefined ? getActiveSlot(loadRoster()) : opts.loadedSlot;
+  const slot = review ? null : opts.loadedSlot === undefined ? getActiveSlot(loadRoster()) : opts.loadedSlot;
   const session = createCharacterSession({
     loadedSlot: slot,
     hasSave: save !== null,
@@ -57,8 +58,9 @@ export function createStartState(opts: GameOptions): StartState {
       session.recordProgress({ unitLevel: level, sectorClearedCount: sectorsCleared });
     }
   }
-  applyFoundryVariant(sim, opts.zone);
+  if (review) prepareReview(sim, review);
+  else applyFoundryVariant(sim, opts.zone);
   // Dev and test builds can jump straight into a Zone of Sectors III to V, through the normal deployment.
-  if (testMode || import.meta.env.DEV) jumpToZone(sim, opts.zone);
+  if (!review && (testMode || import.meta.env.DEV)) jumpToZone(sim, opts.zone);
   return { sim, session, save, seed, useSaves };
 }

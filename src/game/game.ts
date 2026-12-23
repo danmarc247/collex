@@ -104,7 +104,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     ? null
     : createPlaceDownloads(modules.placeFiles, quality.tier, { base: import.meta.env.BASE_URL });
   /* ---------- flow, HUD, input ---------- */
-  const flow = createFlow(testMode && !opts.testTitle);
+  const flow = createFlow(!!opts.review || (testMode && !opts.testTitle));
   const store = createHudStore();
   const notice = panels.notice();
   const saveMode = { testMode, useSaves };
@@ -479,7 +479,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
 
   return startSession(game, opts.fatalSignal, async () => {
-    const request = !testMode && takeStartRequest() && !notice;
+    const request = !opts.review && !testMode && takeStartRequest() && !notice;
     // The title screen needs no level; one is built when the player leaves the title, or right below.
     if (testMode || flow.state !== 'title') await levels.build();
     else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });

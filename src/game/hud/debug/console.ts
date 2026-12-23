@@ -31,6 +31,7 @@ import { wallSwitch } from './wallSwitch';
 
 export type DebugTab =
   | 'sandbox'
+  | 'review'
   | 'state'
   | 'libraries'
   | 'tilesets'
@@ -49,6 +50,7 @@ export type DebugTab =
 
 /** Tabs with a module of their own, loaded on first open. */
 const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
+  review: () => import('./reviewTab').then((m) => m.mountReviewTab),
   libraries: () => import('./libraryLab').then((m) => m.mountLibraryLab),
   tilesets: () => import('./atlasTabs').then((m) => m.mountTilesetsTab),
   hubs: () => import('./atlasTabs').then((m) => m.mountHubsTab),
@@ -85,6 +87,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
 
   const tabs: readonly [DebugTab, string][] = [
     ['sandbox', 'SANDBOX / SUMMON'],
+    ['review', 'REVIEW'],
     ['autoplay', 'AUTO-PLAY'],
     ['state', 'LIVE STATE'],
     ['libraries', 'LIBRARY LAB'],

@@ -1,0 +1,60 @@
+import { debugViewAvailable } from './debugAccess';
+
+const outpost = { scene: 'hub', level: 1, weapon: 'halberd', seed: 7 } as const;
+
+/** Only ready checks awaiting a decision belong here. IDs double as stable review links. */
+export const reviews = [
+  { ...outpost, id: 'talk', issue: '#16', check: 'Press B for Kroll, listen to the typing and try Skip.' },
+  {
+    ...outpost,
+    id: 'walk',
+    issue: '#20',
+    check: 'Walk slowly across the outpost and watch the feet at each step.',
+  },
+  {
+    ...outpost,
+    id: 'flicker',
+    issue: 'Collex-v3ni.9',
+    check: 'Watch the outpost lights for distracting changes in brightness.',
+  },
+  {
+    ...outpost,
+    id: 'foundry',
+    issue: 'Collex-ljlz.10',
+    scene: 'foundry',
+    level: 8,
+    weapon: 'rifle',
+    check: 'Fight through Sodium Lightbox and judge how much time you have to evade hits.',
+  },
+  {
+    ...outpost,
+    id: 'vanguard',
+    issue: 'Collex-l1p7.4',
+    profile: 'vanguard_breacher',
+    check: 'Open inventory and remove armor to check the red shoulder guard.',
+  },
+  {
+    ...outpost,
+    id: 'arc',
+    issue: 'Collex-l1p7.4',
+    profile: 'arc_technician',
+    weapon: 'baton',
+    check: 'Check the blue capacitors with and without the baton equipped.',
+  },
+  {
+    ...outpost,
+    id: 'optic',
+    issue: 'Collex-l1p7.4',
+    profile: 'optic_marksman',
+    weapon: 'rifle',
+    check: 'Check the amber sight and rifle as you turn.',
+  },
+] as const;
+export type Review = (typeof reviews)[number];
+export function resolveReview(search: string, dev = import.meta.env?.DEV ?? false) {
+  if (!debugViewAvailable(search, dev)) return;
+  const id = new URLSearchParams(search).get('review');
+  return reviews.find((r) => r.id === id);
+}
+// Fixed for this document. Changing history cannot switch persistence on during a review.
+export const activeReview = resolveReview(globalThis.location?.search ?? '');

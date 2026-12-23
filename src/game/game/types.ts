@@ -22,6 +22,7 @@ import type { GameModules, ViewFactory } from '../modules';
 export type HudStore = ReturnType<typeof createHudStore>;
 
 export interface GameOptions {
+  review?: import('../contracts/reviews').Review;
   /** Owner at the time the save and story reads began. */
   loadedSlot?: import('../rosterStorage').CharacterSlot | null;
   canvas: HTMLCanvasElement;

@@ -66,3 +66,7 @@ After the session an agent turns each finding into a bead (bugs as `bug`, wishes
 - Missing gallery or clip for a visible or felt change.
 - A golden screenshot updated without an explained, approved reason.
 - New content without a line in `assets-src/SOURCES.md` or failing the asset lint.
+
+## Owner review jumps
+
+Every open request to look, play or listen needs a one-click jump in Debug → REVIEW before asking the owner. Add one ready preset per spot in `src/game/contracts/reviews.ts`, with the decision or bead, a plain instruction, seed, place, level, gear and any encounter setup. Include the direct link and comparison controls when applicable. Remove it when decided. Never load, change or save the owner's roster, settings or progress. Keep the temporary label and exit. Exercise every jump and check storage isolation. Keep unfinished proposals out of the tab.

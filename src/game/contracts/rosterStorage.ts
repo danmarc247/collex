@@ -7,6 +7,7 @@ import {
   type ChassisProfileId,
   ChassisProfileIdSchema,
 } from '../../sim/systems/chassisProfiles';
+import { getDefaultLocalStorage } from './browserStorage';
 
 /** Fixed number of operative slots supported in local roster storage. */
 export const MAX_CHARACTER_SLOTS = 6;
@@ -126,27 +127,6 @@ const RosterBackupSchema = z.object({
   roster: RosterEnvelopeSchema,
   ledger: SharedAccountLedgerSchema,
 });
-
-function getDefaultLocalStorage(): RosterStorageLike | null {
-  try {
-    if (typeof globalThis === 'undefined') {
-      return null;
-    }
-    const desc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-    // In Node 22+, globalThis.localStorage is a getter that warns unless --localstorage-file is set.
-    if (typeof window === 'undefined' && !desc?.value) {
-      return null;
-    }
-    const store =
-      (typeof window !== 'undefined' ? window.localStorage : undefined) ?? globalThis.localStorage;
-    if (!store || typeof store.getItem !== 'function' || typeof store.setItem !== 'function') {
-      return null;
-    }
-    return store;
-  } catch {
-    return null;
-  }
-}
 
 function assertValidSlotIndex(slotIndex: number): void {
   if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= MAX_CHARACTER_SLOTS) {

@@ -8,9 +8,11 @@ import { readBootParams } from './boot/params';
 import { guardPendingAudio } from './boot/pendingAudio';
 import { createPendingHooks } from './boot/pendingHooks';
 import { hasStartRequest } from './characterSession';
+import { activeReview as review } from './contracts/reviews';
 import { createGame, type Game } from './game';
 import { showFlashNotice } from './hud/flashNotice';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
+import { showReviewBanner } from './hud/reviewBanner';
 import { loadModules, loadViews } from './registry';
 import { getActiveSlot, loadRoster } from './rosterStorage';
 import {
@@ -31,7 +33,7 @@ import type { Recovery } from './storage/recovery';
  */
 const {
   testMode,
-  useSaves,
+  useSaves: requestedSaves,
   forceWebGL,
   seed,
   scene,
@@ -43,6 +45,8 @@ const {
   worldUiNarrative,
 } = readBootParams(location.search);
 
+const useSaves = !review && requestedSaves;
+const removeBanner = review ? showReviewBanner(review) : undefined;
 const hooks = createPendingHooks();
 if (testMode || import.meta.env.DEV) window.__game = hooks;
 
@@ -76,11 +80,16 @@ async function confirmFlashNotice(): Promise<void> {
 
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
-  await confirmFlashNotice();
+  if (!review) await confirmFlashNotice();
   fatal.signal.throwIfAborted();
-  const options = loadSettings();
+  const options = review
+    ? loadSettings().then(async (settings) => ({
+        ...settings,
+        reduceFlashing: await showFlashNotice(settings.reduceFlashing, document.body, fatal.signal),
+      }))
+    : loadSettings();
   let stopSound: (() => void) | undefined;
-  const loader = startIntroLoader(!testMode && !collapsePreview, () => stopSound?.());
+  const loader = startIntroLoader(!review && !testMode && !collapsePreview, () => stopSound?.());
   if (document.body.classList.contains('intro-active')) stopSound = startLoaderSound(options);
   activeLoader = loader;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -88,16 +97,18 @@ async function boot(): Promise<void> {
   loader.setProgress(24, 'INITIALIZING WEBGPU PIPELINE');
   // Downloads run beside renderer start-up and are awaited where they are needed.
   // The title screen needs no level: the game fetches those files after it is shown.
-  if (testMode || collapsePreview || hasStartRequest()) {
+  if (review || testMode || collapsePreview || hasStartRequest()) {
     import('../engine/assets/loader')
       .then((assets) => assets.preloadCoreAssets())
       .catch((reason) => console.warn('asset preload unavailable', reason));
   }
-  if (testMode) disableSaveCopies();
+  if (testMode || review) disableSaveCopies();
   let recovery: Recovery | undefined;
   // Retire incompatible characters before considering any legacy save.
   const prepare =
-    testMode || collapsePreview ? Promise.resolve() : resetOldCharacters().then(() => adoptLegacySave());
+    review || testMode || collapsePreview
+      ? Promise.resolve()
+      : resetOldCharacters().then(() => adoptLegacySave());
   const saved = prepare.then(() =>
     Promise.all([
       options,
@@ -107,12 +118,12 @@ async function boot(): Promise<void> {
           })
         : Promise.resolve(undefined),
       useSaves ? loadStory() : Promise.resolve(null),
-      getActiveSlot(loadRoster()),
+      review ? null : getActiveSlot(loadRoster()),
     ]),
   );
   const pendingModules = loadModules({
     testMode,
-    seed,
+    seed: review?.seed ?? seed,
     story: saved.then(([, , story]) => story),
     base: import.meta.env.BASE_URL,
     warn: (name, reason) => console.warn(`module ${name} unavailable`, reason),
@@ -142,7 +153,8 @@ async function boot(): Promise<void> {
     backend,
     testMode,
     useSaves,
-    seed,
+    review,
+    seed: review?.seed ?? seed,
     scene,
     depth,
     zone,
@@ -183,6 +195,7 @@ boot().catch(fail);
 // Vite HMR hot-swap: live-replace pluggable view modules without restarting the ECS world or losing state.
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
+    removeBanner?.();
     replaced = true;
     fatal.abort();
     activeLoader?.dispose();

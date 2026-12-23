@@ -1,3 +1,4 @@
+import { activeReview } from './contracts/reviews';
 /**
  * With Shift held, Firefox opens its own menu on the right button, and no page can stop it. The first time that
  * happens in play, a short note names the other key for standing still. Once per browser.
@@ -43,6 +44,7 @@ export function installStandKeyHint(
   host: HTMLElement,
   deps: { playing(): boolean; standKeys(): readonly string[] },
 ): { dispose(): void } {
+  if (activeReview) return { dispose() {} };
   const el = document.createElement('div');
   el.dataset.testid = 'stand-key-hint';
   el.setAttribute('role', 'status');

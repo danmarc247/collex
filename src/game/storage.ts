@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { parseBindings, parsePadBindings } from '../engine/bindings';
 import { markUsed } from '../engine/libraryRegistry';
 import { parseSave } from '../sim/save';
+import { getDefaultLocalStorage } from './contracts/browserStorage';
+import { activeReview } from './contracts/reviews';
 import { registerStorageKeyLister } from './contracts/storageProbe';
 import { applyReducedMotionAttr, applyUiSkin, resolveSkinId } from './hud/skinRegistry';
 import { DEFAULT_SETTINGS, type Settings } from './hud/state';
@@ -114,14 +116,7 @@ function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings
 function resolveLocalStorage(
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null,
 ): Pick<Storage, 'getItem' | 'setItem'> | null {
-  if (storage !== undefined) return storage;
-  try {
-    return typeof globalThis !== 'undefined' && 'localStorage' in globalThis
-      ? (globalThis.localStorage ?? null)
-      : null;
-  } catch {
-    return null;
-  }
+  return storage === undefined ? getDefaultLocalStorage() : storage;
 }
 
 function readUiOptionsFromLocalStorage(
@@ -190,6 +185,7 @@ export function applyBootUiOptions(
 }
 
 const quiet = async <T>(run: () => Promise<T>, fallback: T): Promise<T> => {
+  if (activeReview) return fallback;
   markUsed('idb-keyval');
   try {
     return await run();
@@ -439,7 +435,7 @@ export async function readStoredCharacter(
   slotIndex: number,
   rosterStorage?: RosterStorageLike | null,
 ): Promise<StoredCharacter> {
-  if (isSlotFreshlyCreated(slotIndex, rosterStorage)) return { save: null, story: null };
+  if (activeReview || isSlotFreshlyCreated(slotIndex, rosterStorage)) return { save: null, story: null };
   let save = await get<unknown>(saveKeyForSlot(slotIndex));
   if (save === undefined && slotIndex === 0) save = await get<unknown>(SAVE_KEY);
   return { save: save ?? null, story: await loadStoryOfSlot(slotIndex, rosterStorage) };
@@ -448,6 +444,7 @@ export async function readStoredCharacter(
 /** Replaces what all slots hold, in one transaction: either every slot is written or none. */
 export function writeStoredCharacters(characters: readonly (StoredCharacter | null)[]): Promise<void> {
   markUsed('idb-keyval');
+  if (activeReview) return Promise.reject(new Error('Review cannot restore backups'));
   return setMany(
     characters.flatMap((c, slot): [string, unknown][] => [
       [saveKeyForSlot(slot), c?.save ?? undefined],
@@ -460,6 +457,7 @@ export function writeStoredCharacters(characters: readonly (StoredCharacter | nu
 /** Lists all keys in the default IndexedDB store (used by the Library Lab). */
 export function listStorageKeys(): Promise<IDBValidKey[]> {
   markUsed('idb-keyval');
+  if (activeReview) return Promise.resolve([]);
   return keys();
 }
 
@@ -470,6 +468,7 @@ export const RESET_MARKER = 'collex.characterReset.2026-12-22';
 /** Retire the pre-class-start roster once, before the old single save can be adopted. */
 export async function resetOldCharacters(storage?: RosterStorageLike, db?: UseStore): Promise<void> {
   try {
+    if (activeReview) return;
     const local = storage ?? window.localStorage;
     if (local.getItem(RESET_MARKER) === '1' || !local.removeItem) return;
     // Reserve room for the marker before deleting anything. A failed transaction can retry.

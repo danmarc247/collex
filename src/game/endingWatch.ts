@@ -1,3 +1,5 @@
+import { activeReview } from './contracts/reviews';
+
 /** Endings that refuse the show. Each of them runs the Collapse, exactly once. */
 const REFUSALS: ReadonlySet<string> = new Set(['quiet', 'courtesy', 'audit']);
 
@@ -42,7 +44,7 @@ export function createCollapseTrigger(): (
 
 /** One account-wide list in first-seen order, independent of character resets. */
 export function rememberRefusal(ending: string | undefined): void {
-  if (!ending || !REFUSALS.has(ending)) return;
+  if (activeReview || !ending || !REFUSALS.has(ending)) return;
   try {
     const raw = localStorage.getItem('endings');
     let saved: unknown;
