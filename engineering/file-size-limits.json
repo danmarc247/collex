@@ -1,7 +1,7 @@
 {
   "src/engine/assets/manifest.ts": 679,
   "src/engine/assets/residencyManifest.ts": 542,
-  "src/engine/audio/engine.ts": 1057,
+  "src/engine/audio/engine.ts": 744,
   "src/engine/audio/placeAmbience.ts": 729,
   "src/engine/audio/sector1EnemySounds.ts": 583,
   "src/engine/audio/sector2SoundSets.ts": 667,
