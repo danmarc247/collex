@@ -12,6 +12,7 @@ See the REVIEW tab at [640×360](media/decisions/review-640.png) and [1280×720]
 | #13 | Compare one orbit in three seconds with two in six. |
 | Collex-okz1 | Follow the [first bend](media/decisions/tutorial-3-first-corner.png) and [second bend](media/decisions/tutorial-4-south-corridor.png), then equip the [vest](media/decisions/tutorial-5-drop.png) to open the [exit](media/decisions/tutorial-6-exit.png). |
 | #21 | Try each of six floor devices. The character starts on the device, with enemies removed. |
+| Collex-g4g8 | Start at 25% health and press Q to compare the striped warning with the normal health bar. The warning sound only plays when crossing below 30% during play. |
 | Collex-v3ni.9 | Watch the outpost lights for distracting flicker. |
 | Collex-ljlz.10 | Fight on the Foundry floor at level 8 with a rifle. |
 | Collex-72m | Run and press Space. Compare the [old hem](media/decisions/dodge-centered.png) and the [five-joint hem](media/decisions/dodge-coat.png) as the coat settles. |

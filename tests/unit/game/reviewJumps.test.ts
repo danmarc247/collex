@@ -9,7 +9,7 @@ import { hexToWorld } from '../../../src/sim/hex';
 import { step } from '../../../src/sim/step';
 import { inventory, run } from '../../../src/sim/systems/internal';
 import { LATE_HAZARDS, readLateZoneHazards } from '../../../src/sim/systems/lateZoneHazards';
-import { Enemy, Player, Position } from '../../../src/sim/traits';
+import { Enemy, Health, Player, Position } from '../../../src/sim/traits';
 
 test('review links require debug access, never test mode or unknown names', () => {
   expect(resolveReview('?review=walk')?.id).toBe('walk');
@@ -61,6 +61,14 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         'hazard' in review ? 'foundry' : 'zone' in review ? 'tenement' : review.scene,
         review.level,
       ]);
+      if (review.id === 'health') {
+        const hero = sim.world.queryFirst(Player, Health);
+        const h = hero?.get(Health);
+        if (!hero || !h) throw Error('Missing health');
+        expect(h.hp / h.max).toBeCloseTo(0.25, 1);
+        step(sim, { ...noActions(), commands: [{ type: 'useStim' }] });
+        expect((hero.get(Health)?.hp ?? 0) / h.max).toBeGreaterThan(0.3);
+      }
       if ('room' in review)
         expect(sim.world.queryFirst(Player, Position)?.get(Position)).toMatchObject(hexToWorld(52, 119));
       if ('zone' in review) {

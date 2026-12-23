@@ -6,7 +6,7 @@ export function showReviewBanner(review: Review) {
   exit.style.color = '#ffe69a';
   const banner = h(
     'aside',
-    { 'data-testid': 'review-banner', title: review.check },
+    { class: 'review-banner', 'data-testid': 'review-banner', title: review.check },
     `REVIEW · ${review.issue} · SAVING OFF  `,
     exit,
   );

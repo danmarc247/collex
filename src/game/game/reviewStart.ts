@@ -7,7 +7,7 @@ import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
 import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
 import { readLateZoneHazards, setLateZoneHazards } from '../../sim/systems/lateZoneHazards';
-import { Inventory, Player, Position, PrevPosition } from '../../sim/traits';
+import { Health, Inventory, Player, Position, PrevPosition } from '../../sim/traits';
 import type { Review } from '../contracts/reviews';
 import { jumpToZone } from '../deployZone';
 
@@ -36,6 +36,12 @@ export function prepareReview(sim: Sim, review: Review) {
   // Zone 0 starts with no stims. The sandbox heal would grant a full stack.
   if (!('zone' in review)) actions.commands.push({ type: 'full_heal' });
   step(sim, actions);
+  if (review.id === 'health') {
+    const hero = sim.world.queryFirst(Player, Health);
+    const health = hero?.get(Health);
+    if (!hero || !health) throw Error('Missing review health');
+    hero.set(Health, { ...health, hp: Math.ceil(health.max / 4) });
+  }
   if ('room' in review) {
     const room = sim.level.rooms.find((r) => r.id === review.room);
     const hero = sim.world.queryFirst(Player, Position);

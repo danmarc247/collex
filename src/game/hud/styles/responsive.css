@@ -132,3 +132,8 @@
     white-space: normal;
   }
 }
+
+/* The temporary character's exit strip occupies the bottom 24px. */
+body:has(> .review-banner) .hud .zone-bc {
+  bottom: 30px;
+}

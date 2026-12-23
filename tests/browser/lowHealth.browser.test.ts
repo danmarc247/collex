@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { resolveReview } from '../../src/game/contracts/reviews';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import { showReviewBanner } from '../../src/game/hud/reviewBanner';
 
 /* Collex-g4g8: below 30 % health the dock warns by shape as well as colour, and sounds once. */
 
@@ -80,4 +83,25 @@ test('no warning sounds for a deadly hit or for health that was low when play be
   store.setState({ flow: 'playing' });
   store.setState({ hp: 14 });
   expect(warnings()).toBe(0);
+});
+
+test.each([
+  [640, 360],
+  [1280, 720],
+])('the review banner leaves the low health dock clear at %ix%i', async (w, h) => {
+  await page.viewport(w, h);
+  const review = resolveReview('?review=health');
+  if (!review) throw new Error('Missing low health review');
+  const remove = showReviewBanner(review);
+  try {
+    store.setState({ hp: 25, settings: { ...store.getState().settings, compactHud: true } });
+    const banner = document.querySelector('[data-testid=review-banner]')?.getBoundingClientRect();
+    const dock = host.querySelector('.action-dock')?.getBoundingClientRect();
+    if (!banner || !dock) throw new Error('Missing review HUD');
+    expect(banner.top).toBeGreaterThanOrEqual(dock.bottom);
+    expect(banner.left).toBeGreaterThanOrEqual(0);
+    expect(banner.right).toBeLessThanOrEqual(w);
+  } finally {
+    remove();
+  }
 });

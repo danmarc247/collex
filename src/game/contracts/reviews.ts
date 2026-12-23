@@ -82,6 +82,12 @@ export const reviews = [
   { ...outpost, id: 'talk', issue: '#16', check: 'Press B for Kroll, listen to the typing and try Skip.' },
   {
     ...outpost,
+    id: 'health',
+    issue: 'Collex-g4g8',
+    check: 'Check the striped low-health bar, then press Q to heal and compare the normal display.',
+  },
+  {
+    ...outpost,
     id: 'walk',
     issue: '#20',
     check: 'Hold W or an arrow key to walk at 2 m/s and check foot contact.',
