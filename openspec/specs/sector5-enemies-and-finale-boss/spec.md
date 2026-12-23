@@ -44,7 +44,7 @@ The simulation and engine SHALL implement the multi-phase Wet Room Finale Capsto
 - **Then** the core exposes its vulnerable singularity for a final 300-step countdown window before triggering final victory sequence.
 
 ### Requirement: Tier 5 and 6 paradox rewards SHALL trigger ending transition
-The game SHALL grant Tier 5/6 Paradox reward payouts on the first defeat of the Pale Sovereign per character. Only the story fight SHALL start the ending transition. Subsequent defeats SHALL use ordinary boss loot.
+The game SHALL grant Tier 5/6 Paradox reward payouts on the first defeat of the Pale Sovereign per character. Only the story fight SHALL start the ending transition. Subsequent defeats SHALL use ordinary boss loot. Leaving the arena after victory SHALL return the player to Outpost V in free roam without automatically opening credits or a summary screen.
 
 #### Scenario: Granting Tier 5/6 Paradox rewards on boss defeat
 - **Given** the first Pale Sovereign defeat event for this character,
@@ -54,7 +54,7 @@ The game SHALL grant Tier 5/6 Paradox reward payouts on the first defeat of the 
 #### Scenario: Triggering final ending transition sequence
 - **Given** completion of the final boss countdown and reward payout,
 - **When** the end sequence state triggers,
-- **Then** the closing dialogue plays, the ending is saved at once, and the character returns to Outpost V for free roam.
+- **Then** the closing dialogue plays, the ending is saved at once, and the character returns to Outpost V for free roam without credits or a summary screen.
 
 ### Requirement: Sector V abilities SHALL be visible while they act
 Every ability of an enemy, elite or boss of Sector V that blocks, hurts, slows or drains the player, or that makes a hit do nothing, SHALL be drawn from the simulation state: for as long as the state lasts and not longer, and with the size the simulation tests. Shape or motion SHALL carry the meaning, not colour alone. An attack marker SHALL never be covered by another effect.

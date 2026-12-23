@@ -1,6 +1,6 @@
 /**
  * Enemy placement by rule: one test (at least) per scenario of
- * `openspec/changes/enemy-placement/specs/enemy-placement/spec.md`.
+ * `openspec/changes/archive/2026-12-23-enemy-placement/specs/enemy-placement/spec.md`.
  */
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';

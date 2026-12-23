@@ -1,6 +1,6 @@
 /**
  * Enemy placement tuning: every number the placement rules use (`placement.ts`), with a comment
- * each, so the owner can turn density up step by step. Spec: `openspec/changes/enemy-placement`.
+ * each, so the owner can turn density up step by step. Spec: `openspec/changes/archive/2026-12-23-enemy-placement`.
  *
  * Step time: with every enemy of a 480-spawn Stacks floor awake one sim step took about 1.0 ms
  * mean (2.0 ms p95) on the owner's machine (Build 134), against a 4 ms budget; the 600 cap below

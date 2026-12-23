@@ -1,6 +1,6 @@
 /**
  * Growing sectors: one test (at least) per scenario of
- * `openspec/changes/growing-sectors/specs/sector-growth/spec.md`.
+ * `openspec/changes/archive/2026-12-23-growing-sectors/specs/sector-growth/spec.md`.
  * "Still valid" (300 seeds per theme) lives in `biggerSectors.test.ts`; "A new character survives
  * first contact" is the end-to-end check in `tests/e2e/boot.spec.ts`.
  */

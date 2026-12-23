@@ -1,5 +1,5 @@
 /**
- * Bigger Sectors (`openspec/changes/bigger-sectors/specs/sector-scale/spec.md`):
+ * Bigger Sectors (`openspec/changes/archive/2026-12-23-bigger-sectors/specs/sector-scale/spec.md`):
  * covers every scenario of the `sector-scale` capability plus simplex-noise macro shaping.
  */
 import { describe, expect, test } from 'vitest';

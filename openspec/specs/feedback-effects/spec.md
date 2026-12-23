@@ -51,11 +51,15 @@ At default settings a player hit SHALL request a crimson (0xd1123f) flash of 0.2
 - **THEN** the flash colour is set to amber and flash starts at 0.22
 
 ### Requirement: Reduced motion
-Reduced motion and test mode SHALL suppress shake and hit-stop and limit flash to 0.15. Reduce flashing SHALL suppress both flash and pulse.
+With reduced motion on, the loop SHALL add no shake and no hit-stop. Flash (capped at 0.15) and pulse SHALL still apply, within the limits of `photosensitive-safety`, unless *Reduce flashing* is on; then they SHALL not apply. In test mode (`?test=1`) the motion helpers SHALL behave as reduced motion.
 
 #### Scenario: Setting on
-- **WHEN** reduced motion is on and an explosion arrives
+- **WHEN** reduced motion is on, *Reduce flashing* is off and an explosion arrives
 - **THEN** shake and hit-stop stay 0 and flash rises to 0.15
+
+#### Scenario: Reduce flashing on
+- **WHEN** *Reduce flashing* is on and an explosion arrives
+- **THEN** flash and pulse stay 0
 
 #### Scenario: Test mode
 - **WHEN** the page boots with `?test=1`

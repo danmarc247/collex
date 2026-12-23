@@ -8,12 +8,16 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ## Release work on 23 December 2026
 
-**Level gap, Build 153 (Collex-l1l1, change `level-gap-difficulty`)** — built and tested; the owner's look is open (Collex-l1l1.4, REVIEW `level-gap`).
+**Level gap, Build 153 (Collex-l1l1, change `level-gap-difficulty`)** — built, tested and approved by the owner; archived.
 
 - Rule: from 3 levels above the character, enemies take 40, 20, 10 and 5 % of its damage, hit 1.75, 2.5, 3.5 and 5 times as hard, and pay 40, 20, 10 and 5 % of their XP. Hits that only the gap makes heavy warn for 30 steps. Values: `LEVEL_GAP` in `src/sim/tuning/progression.ts`; logic: `src/sim/systems/levelGap.ts`. Bosses and floor guards count 3 levels lower, because they stand 3 above their Zone. Ailment ticks on the player and hazards are not scaled.
 - The XP share exists because Optic Marksman rose from level 20 to 23 inside Astrolabe Abyss and cleared it on seeds 7, 11 and 23. Now it stays at 20 and dies.
 - Playthroughs: 15 of 15 templates do not finish a Zone 5 levels ahead, 21 of 21 finish the Zone of their level.
 - Watch elites: they stand 1 to 2 above their Zone, so a character 1 or 2 levels behind already meets the gap there.
+
+**Consolidation, 23 December, evening (session claude-lead)** — 26 finished changes are archived with the owner's approval of that day (`GAME.md`, decisions log). `first-playable-alpha` was archived without copying its rules into the main specs, because newer specs cover them. Split-off work: Collex-q5vp.16, 2dt.4.1, 6jn.6.2, iaxi.10, iaxi.11, 164.4.3, urj3.11 and nv8. Unique leftovers of the old worktrees are in `~/.cache/collex/keep-2026-12-23`.
+
+**In flight (helpers of claude-lead, shared checkout):** build-sim (`src/sim` combat, hazards, items), build-effects (`view/fx`, enemy bodies, audio cues, ailment events), build-outposts (economy, flow, outposts, stations, crew), build-hud (`src/game/hud` without stations). Only the lead commits.
 
 **Next by priority (P2):** Collex-8os0 (combat Zones partly pure black, check under WebGPU), Collex-vgu4 (functions that specs demand but the game never calls), Collex-cdp0.6 (hub-collapse tests, needs cdp0.1), Collex-umqq.4 and .5 (fonts, DESIGN.md, archive), Collex-go3c.1 and .2. Beads in progress belong to other sessions.
 

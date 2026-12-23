@@ -1,5 +1,5 @@
 /**
- * Sector statistics for `growing-sectors` (openspec/changes/growing-sectors): side, floor cells,
+ * Sector statistics for `growing-sectors` (openspec/changes/archive/2026-12-23-growing-sectors): side, floor cells,
  * spawn total, density per 100 floor cells and the sizes of opening packs (packs in rooms whose
  * progress along the walk from start to exit is below 0.25).
  */

@@ -1,5 +1,5 @@
 /**
- * Enemy placement by rule (spec: `openspec/changes/enemy-placement`).
+ * Enemy placement by rule (spec: `openspec/changes/archive/2026-12-23-enemy-placement`).
  *
  * Runs after layout, decoration and lights, on the sector's own `spawns` RNG stream only, so
  * nothing else in the level changes with it. Sites are filled in a fixed order (elite or boss

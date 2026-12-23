@@ -24,6 +24,14 @@ Every generated floor in the 15 campaign zones SHALL hold 150 to 200 enemies inc
 ### Requirement: Pack composition and placement
 Enemies SHALL form role-based packs. The elite or boss room SHALL receive the first pack. Ordinary room packs SHALL follow the depth cadence and all spawn positions SHALL satisfy the safe-start and spacing rules below.
 
+#### Scenario: Boss room pack
+- **WHEN** a foundry boss room is filled
+- **THEN** it holds one elite Understudy and 3 to 4 escorts whose kinds are enforcer or stand-in
+
+#### Scenario: Elite room pack
+- **WHEN** a tenement or Stacks elite room is filled
+- **THEN** it holds 1 to 2 elites of the tileset's elite species and at least 4 non-elite escorts
+
 #### Scenario: Pack size ranges
 - **WHEN** an ordinary pack is composed
 - **THEN** the squad, skirmish, firing line, heavy post, swarm, elite guard or ambush template sets its role counts. Depth and progress bonuses add to the first non-elite role, except swarms use one species and its capped size range
@@ -31,14 +39,6 @@ Enemies SHALL form role-based packs. The elite or boss room SHALL receive the fi
 #### Scenario: Elite leaders
 - **WHEN** ordinary room pack templates are drawn at depth step S
 - **THEN** every Nth draw is an elite guard with one elite, starting with draw N where N = max(2, 4 - floor(S / 2))
-
-#### Scenario: Elite room pack
-- **WHEN** a tenement or stacks elite room is filled
-- **THEN** it holds 4 or more enemies at the theme's pack size, of which 1 to 2 are elite leaders chosen from the first two escort kinds (enforcer and runner in the tenement, enforcer and heretic in the stacks)
-
-#### Scenario: Boss room pack
-- **WHEN** a foundry boss room is filled
-- **THEN** it holds one elite Understudy and 3 to 4 escorts of enforcer or heretic
 
 #### Scenario: Placement rules
 - **WHEN** any pack is placed
@@ -59,11 +59,15 @@ On Stacks floor d the first-pass target range SHALL be 240 + 50 x floor(d / 2) t
 - **THEN** the first-pass target ranges are 240 to 300, 340 to 400, 440 to 500 and 590 to 600
 
 ### Requirement: Per-tileset species registry
-The simulation data SHALL hold a registry of 16 zone tilesets, each with a roster of five scale tiers: 3 swarm species, 6 core species, 4 heavy species, 2 elite species and 1 boss. Every species SHALL map to one of the six simulation enemy kinds (its baseKind) and carry a scale, a health multiplier and a speed multiplier. The registry is data for the world map and the debug atlas; the sector spawner does not read it.
+The simulation data SHALL hold a registry of 16 zone tilesets, each with a roster of five scale tiers: 3 swarm species, 6 core species, 4 heavy species, 2 elite species and 1 boss. Every species SHALL map to one of the six simulation enemy kinds (its baseKind) and carry a scale, a health multiplier and a speed multiplier. The sector spawner SHALL draw every spawn's species from the roster of the sector's tileset; the world map and the debug atlas read it too.
 
 #### Scenario: Roster size per tileset
 - **WHEN** any tileset's roster is read
 - **THEN** it has 3 swarm, 6 core, 4 heavy and 2 elite species and one boss
+
+#### Scenario: Spawner reads the registry
+- **WHEN** a foundry sector with an even seed is generated
+- **THEN** every spawn names a ferrofluid_forge species
 
 #### Scenario: Tileset ids
 - **WHEN** the registry keys are listed
