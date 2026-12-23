@@ -88,12 +88,6 @@ export {
   evaluateAct3SentinelDeflection,
 } from './act3GalleryRoster/refractiveSentinel';
 export {
-  ACT3_RELIC_CATALOG,
-  ACT3_REWARD_PROFILES,
-  type Act3RelicMeta,
-  type Act3RewardDropProfile,
-} from './act3GalleryRoster/rewards.data';
-export {
   ACT3_BEAM_SPLIT_CONVERGING_COUNT,
   ACT3_BEAM_SPLIT_TELEGRAPH_STEPS,
 } from './act3GalleryRoster/timing';

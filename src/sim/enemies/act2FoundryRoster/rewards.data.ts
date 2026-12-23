@@ -9,7 +9,8 @@ export interface Act2Tier4RelicMeta {
   readonly slot: 'weapon' | 'chest' | 'head' | 'lanyard';
   readonly tier: 4;
   readonly sourceBossId: Act2ZoneBossId | Act2CapstoneBossId;
-  readonly summary: string;
+  /** Shown on the item. The effect line is added by the item itself, so this promises nothing. */
+  readonly flavor: string;
 }
 
 export const ACT2_TIER4_RELIC_CATALOG: readonly Act2Tier4RelicMeta[] = [
@@ -19,7 +20,7 @@ export const ACT2_TIER4_RELIC_CATALOG: readonly Act2Tier4RelicMeta[] = [
     slot: 'head',
     tier: 4,
     sourceBossId: 'monolith_arbiter',
-    summary: 'Reveals sodium-arc sweep lanes early and boosts arc shock build-up.',
+    flavor: 'The lenses still hold the last verdict of the Arbiter. It was about you.',
   },
   {
     id: 'copper_ferro_carapace',
@@ -27,7 +28,7 @@ export const ACT2_TIER4_RELIC_CATALOG: readonly Act2Tier4RelicMeta[] = [
     slot: 'chest',
     tier: 4,
     sourceBossId: 'copper_oxide_king',
-    summary: 'Maintains a regenerative magnetic ferrofluid barrier between engagements.',
+    flavor: 'Cast in one pour from the forge floor. The dent in the front was there before the fight.',
   },
   {
     id: 'amber_crucible_lanyard',
@@ -35,15 +36,15 @@ export const ACT2_TIER4_RELIC_CATALOG: readonly Act2Tier4RelicMeta[] = [
     slot: 'lanyard',
     tier: 4,
     sourceBossId: 'amber_hydra',
-    summary: 'Converts surplus thermal burn ticks into cooldown refund telemetry.',
+    flavor: 'Stamped "calibrated" by a machine that was never switched on.',
   },
   {
     id: 'cobalt_leviathan_polearm',
-    name: 'Leviathan Cobalt Pole-Cannon',
+    name: 'Leviathan Cobalt Polearm',
     slot: 'weapon',
     tier: 4,
     sourceBossId: 'cobalt_leviathan',
-    summary: 'Heavy foundry pole-cannon discharging magnetized ferrofluid arcs on cleave.',
+    flavor: 'Rated for a crew of four. You carry it alone, and nobody has asked why.',
   },
 ] as const;
 

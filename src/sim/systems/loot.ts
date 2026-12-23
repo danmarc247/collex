@@ -18,6 +18,7 @@ import {
   NO_LOOT_MULT,
   wholeTimes,
 } from '../items';
+import { RELICS } from '../items/flavor';
 import { walkable } from '../nav';
 import { Drop, Health, Player, Position, PrevPosition } from '../traits';
 import { PICKUP } from '../tuning';
@@ -240,19 +241,20 @@ export function rollSector2Drops(sim: SimInternal, opts: Sector2DropRollOptions)
       ? (resolveAct2Tier4Relic(entry.relicId) ?? ACT2_TIER4_RELIC_CATALOG.find((r) => r.id === entry.relicId))
       : undefined;
     const slot: ItemSlot | undefined = relicMeta ? relicMeta.slot : undefined;
-    const base = relicMeta ? ACT2_RELIC_BASE_BY_ID[relicMeta.id] : undefined;
+    const baseId = relicMeta ? ACT2_RELIC_BASE_BY_ID[relicMeta.id] : undefined;
     const weaponClass = relicMeta?.id === 'cobalt_leviathan_polearm' ? 'halberd' : undefined;
     const item = generateItem(sim.rng.loot, inv, {
       tier: entry.tier,
       level: Math.max(1, Math.round(level)),
       kind: slot,
       weaponClass,
-      base,
+      base: baseId,
       friction,
     });
     if (relicMeta) {
+      const base = RELICS.find((relic) => relic.name === item.name);
+      item.flavor = base ? item.flavor.replace(base.flavor, relicMeta.flavor) : relicMeta.flavor;
       item.name = relicMeta.name;
-      item.flavor = `${relicMeta.summary} ${item.flavor}`.trim();
     }
     rolls.push({ what: 'item', amount: 1, tier: item.tier, item });
   }

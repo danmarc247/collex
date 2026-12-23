@@ -249,7 +249,7 @@ describe('Act II Tier 3-4 Reward Drop Metadata', () => {
     for (const relic of ACT2_TIER4_RELIC_CATALOG) {
       expect(relic.tier).toBe(4);
       expect(relic.name.length).toBeGreaterThan(0);
-      expect(relic.summary.length).toBeGreaterThan(0);
+      expect(relic.flavor.length).toBeGreaterThan(0);
     }
 
     for (const profile of Object.values(ACT2_REWARD_PROFILES)) {
