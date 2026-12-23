@@ -1,11 +1,12 @@
 /**
- * When a story line is on the screen. During a fight one line shows at a time, otherwise up to four.
+ * When a story line is on the screen. During a fight one line shows at a time, otherwise up to two,
+ * because a taller stack hides the floor that enemies come over.
  * While a talk is open none shows. The others wait in the order they came; nothing is dropped.
  * Pure: time comes in through `step`.
  */
 export type StoryMoment = 'talk' | 'fight' | 'calm';
 
-export const STORY_LINES = { slots: 4, lifeMs: 6000, minReadMs: 3500 } as const;
+export const STORY_LINES = { slots: 2, lifeMs: 6000, minReadMs: 3500 } as const;
 
 /**
  * How many boxes fit below the player's figure, which stands in the middle of the window. The stack

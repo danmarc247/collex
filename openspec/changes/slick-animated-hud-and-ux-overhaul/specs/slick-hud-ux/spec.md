@@ -48,7 +48,7 @@ Every visible HUD, dialog, minimap, inventory, station, and debug element SHALL 
 
 #### Scenario: Onboarding hints auto-hide and event notifications use compact toast stack
 - **WHEN** the player moves or opens an overlay after spawn, and pickup/bark/level-up events arrive
-- **THEN** the bottom onboarding hints strip hides cleanly and notifications render in one bounded toast stack (`<= 4` items) without overlapping the prompt or hotbar
+- **THEN** the bottom onboarding hints strip hides cleanly and notifications render in one bounded toast stack (`<= 2` items) without overlapping the prompt or hotbar
 
 ### Requirement: Reduced-Motion and Test-Mode Instant Parity
 When `?test=1`, `settings.reducedMotion`, or OS `prefers-reduced-motion: reduce` is active, all GSAP timelines, Motion.dev panel clips, counter roll-ups, and denial shakes SHALL bypass animation frames and snap immediately to final layout, opacity `1`, and exact numeric values with zero frame lag.

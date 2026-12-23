@@ -424,13 +424,13 @@ describe('5.2 HUD: StoryLines as barks/subtitles, title cards, interactive choic
       barksPart.update(makeHudState({ barks: patch.barks ?? [] }));
       const el = barksPart.el as unknown as StubElement;
       expect(el.hidden).toBe(false);
-      expect(el.children.length).toBe(patch.barks?.length);
+      // Two show at once, the others wait their turn.
+      expect(el.children.length).toBe(2);
       // The title card is a stage tag: only its line shows, without a speaker.
       expect(ch1Lines[0]?.speaker).toBe('titlecard');
       expect(el.children[0]?.children.map((c) => c.textContent)).toEqual([ch1Lines[0]?.line]);
 
-      // Barks expire after BARK_LIFETIME_MS.
-      vi.advanceTimersByTime(BARK_LIFETIME_MS + 1);
+      vi.advanceTimersByTime(BARK_LIFETIME_MS * (patch.barks?.length ?? 0));
       expect(el.children.length).toBe(0);
     } finally {
       barksPart.dispose?.();

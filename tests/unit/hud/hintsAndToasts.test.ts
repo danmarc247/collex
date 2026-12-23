@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createBarks, MAX_VISIBLE_TOASTS } from '../../../src/game/hud/barks';
+import { createBarks } from '../../../src/game/hud/barks';
 import { createHints, type HintsUpdateState } from '../../../src/game/hud/hints';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { STR } from '../../../src/game/hud/strings';
@@ -300,12 +300,9 @@ describe('createHints onboarding auto-hide', () => {
 });
 
 describe('createBarks bounded stack', () => {
-  test('shows at most four, and the rest of a burst waits its turn', () => {
+  test('shows at most two, and the rest of a burst waits its turn', () => {
     vi.useFakeTimers();
     installStubDom();
-    expect(MAX_VISIBLE_TOASTS).toBe(4);
-    expect(MAX_VISIBLE_TOASTS).toBe(4);
-
     const barks = createBarks();
     const el = barks.el as unknown as StubElement;
 
@@ -317,23 +314,23 @@ describe('createBarks bounded stack', () => {
       }));
 
       barks.update(makeHudState({ barks: burst }));
-      expect(barks.visibleCount()).toBe(4);
-      expect(el.children).toHaveLength(4);
+      expect(barks.visibleCount()).toBe(2);
+      expect(el.children).toHaveLength(2);
       const shown = () => el.children.map((row) => row.children[1]?.textContent);
-      expect(shown()).toEqual(['Message 1', 'Message 2', 'Message 3', 'Message 4']);
+      expect(shown()).toEqual(['Message 1', 'Message 2']);
 
       // Re-rendering the same store snapshot does not duplicate already-seen barks.
       barks.update(makeHudState({ barks: burst }));
-      expect(el.children).toHaveLength(4);
+      expect(el.children).toHaveLength(2);
 
       vi.advanceTimersByTime(3500);
-      expect(shown()).toEqual(['Message 3', 'Message 4', 'Message 5', 'Message 6']);
+      expect(shown()).toEqual(['Message 3', 'Message 4']);
     } finally {
       barks.dispose();
     }
   });
 
-  test('bounds mixed bark + loot/combat push notifications to <= 4, in order', () => {
+  test('bounds mixed bark + loot/combat push notifications to two at once, in order', () => {
     vi.useFakeTimers();
     installStubDom();
     const barks = createBarks();
@@ -348,18 +345,16 @@ describe('createBarks bounded stack', () => {
       expect(el.getAttribute('role')).toBe('log');
       expect(el.getAttribute('aria-live')).toBe('polite');
 
-      expect(barks.visibleCount()).toBe(4);
-      expect(el.children).toHaveLength(4);
+      expect(barks.visibleCount()).toBe(2);
       vi.advanceTimersByTime(3500);
       expect(el.children.map((row) => row.children[1]?.textContent)).toEqual([
-        '+12 Scrip',
         '+1 Alloy Bolt',
         'Level 2 Reached',
-        'Reinforcements inbound',
       ]);
       expect(el.children[0]?.getAttribute('data-toast-kind')).toBe('pickup');
-      expect(el.children[2]?.getAttribute('data-toast-kind')).toBe('levelup');
-      expect(el.children[3]?.getAttribute('data-toast-kind')).toBe('warn');
+      expect(el.children[1]?.getAttribute('data-toast-kind')).toBe('levelup');
+      vi.advanceTimersByTime(3500);
+      expect(el.children[1]?.getAttribute('data-toast-kind')).toBe('warn');
     } finally {
       barks.dispose();
     }

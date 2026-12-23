@@ -33,11 +33,11 @@ While an awake enemy is within 18 m of the player, or a boss still stands, at mo
 ## MODIFIED Requirements
 
 ### Requirement: Barks
-A bark event SHALL show "speaker" and "line" in a stack above the hotbar when the Subtitles setting is on. Each row SHALL last 6 s, or 3.5 s when further lines wait, and outside a fight at most 4 rows SHALL show, fewer in a low window, so that the stack ends below the player's figure in the middle. No line SHALL be dropped.
+A bark event SHALL show "speaker" and "line" in a stack above the hotbar when the Subtitles setting is on. Each row SHALL last 6 s, or 3.5 s when further lines wait, and outside a fight at most 2 rows SHALL show, 1 in a low window, so that the stack ends below the player's figure and leaves the floor around it in view. No line SHALL be dropped.
 
 #### Scenario: Five barks
 - **WHEN** five barks arrive within 2 s outside a fight at 1920x1080
-- **THEN** the first 4 rows are shown, and the fifth takes the place of the first after 3.5 s
+- **THEN** the first 2 rows are shown, and the next 2 take their places after 3.5 s
 
 #### Scenario: Subtitles off
 - **WHEN** the setting is off and a bark arrives

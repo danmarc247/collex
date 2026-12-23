@@ -9,7 +9,6 @@ import { isCovered, SILENT_REVEAL } from './wordReveal';
 import './barks.css';
 
 export const BARK_LIFETIME_MS = STORY_LINES.lifeMs;
-export const MAX_VISIBLE_TOASTS = 4;
 
 export type ToastKind = 'bark' | 'pickup' | 'levelup' | 'info' | 'warn' | 'error' | (string & {});
 

@@ -28,24 +28,22 @@ describe('story lines during a fight', () => {
     for (const l of ['a', 'b', 'c']) q.add(l);
     q.step(0, 'fight');
     q.step(10, 'calm');
-    expect(q.visible()).toEqual(['a', 'b', 'c']);
+    expect(q.visible()).toEqual(['a', 'b']);
   });
 
-  test('Five barks outside a fight: four show, and the fifth takes the place of the first after 3.5 s', () => {
+  test('Five barks outside a fight: two show, and the next two take their places after 3.5 s', () => {
     const q = createStoryLineQueue<string>();
     for (const l of ['a', 'b', 'c', 'd', 'e']) q.add(l);
     q.step(0, 'calm', roomBelowFigure(1080));
-    expect(q.visible()).toEqual(['a', 'b', 'c', 'd']);
+    expect(q.visible()).toEqual(['a', 'b']);
     q.step(3499, 'calm');
-    expect(q.visible()).toEqual(['a', 'b', 'c', 'd']);
+    expect(q.visible()).toEqual(['a', 'b']);
     q.step(1, 'calm');
-    expect(q.visible()).toContain('e');
-    expect(q.visible()).not.toContain('a');
-    expect(q.visible()).toHaveLength(4);
+    expect(q.visible()).toEqual(['c', 'd']);
   });
 
   test('The stack ends below the figure of the player', () => {
-    expect([360, 620, 720, 1080, 1440].map(roomBelowFigure)).toEqual([1, 2, 3, 4, 4]);
+    expect([360, 620, 720, 1080, 1440].map(roomBelowFigure)).toEqual([1, 2, 2, 2, 2]);
   });
 
   test('A fight begins: lines that could not be read yet come again', () => {
