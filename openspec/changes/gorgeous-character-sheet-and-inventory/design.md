@@ -23,7 +23,7 @@
 
 ### 2. HUD View Models & Pure Helpers (`src/game/hud/character/`)
 - **`src/game/hud/character/bagLogic.ts`** (new, pure DOM-free):
-  - Deterministic bag filtering (`ALL`, `WEAPONS`, `ARMOR`, `MODULES`, `SKILL-GRANTING`) and deterministic sorting (`TIER`, `LEVEL`, `VALUE` with stable `item.id` tie-breaker) over a copy of `HudState.items` without mutating ECS order.
+  - Deterministic bag filtering (`ALL`, `GEAR`, `AUGMENTATIONS`, `JUNK`) and deterministic sorting (`RARITY`, `POWER`, `SLOT` with stable `item.id` tie-breaker) over a copy of `HudState.items` without mutating ECS order.
 - **`src/game/hud/character/characterMath.ts`**:
   - Extend pure combat profile calculations using `src/sim/sheetNumbers.ts`, `src/sim/systems/rating.ts`, and `src/sim/tuning.ts`:
     - **Offense**: DPS (`expected * attacksPerSec`), Expected Hit, Base Hit, Crit Chance & Mult, Attack Speed, plus human-readable formula strings for hover/focus tooltips.
@@ -42,7 +42,7 @@
 - **`src/game/hud/inventory.ts`**:
   - Replaces the split `GEAR` / `CHARACTER` tab barrier with the unified 3-column grid:
     - **Left Column**: `rigViewport`, 6 magnetic slot buttons (`Weapon`, `Head`, `Chest`, `Gloves`, `Boots`, `Lanyard`) showing tier bar, calibration, and socketed Lens/Cue badges, plus the `1-2-3-4` Granted Skill Preview Strip.
-    - **Center Column**: Filter pills (`ALL`, `WEAPONS`, `ARMOR`, `MODULES`, `SKILL-GRANTING`), Sort button (`TIER` / `LEVEL` / `VALUE`), and 40-cell tactical bag grid with 1-click Equip, Compare pin, Scrap (at Prop Table), and Lock actions.
+    - **Center Column**: Filter pills (`ALL`, `GEAR`, `AUGMENTATIONS`, `JUNK`), Sort button (`RARITY` / `POWER` / `SLOT`), and 40-cell tactical bag grid with 1-click Equip, Compare pin, Scrap (at Prop Table), and Lock actions.
     - **Right Column**: Dual-mode Telemetry & Stat Inspector toggling seamlessly between **D3 Combat Profile** (radial/bar breakdown + `>= 13px` tabular numbers + hover/focus formula popover) and **Side-by-Side Item Comparison Card** (signed green/red deltas, granted skill preview, affix roll bars, `0..15` calibration pips, and context buttons).
 - **`src/game/hud/hud.css` & `src/game/hud/character/character.css`**:
   - Editorial `#000000` / `#0a0a0c` surfaces, `1px` hairlines, `Bodoni Moda` headers, `IBM Plex Mono` tabular numerals, strict `font-size >= 12px` everywhere (`>= 13px` in Combat Profile & Comparison), WCAG AA (`>= 4.5:1`) ink/muted contrast, and responsive breakpoints from `1280×720` up to `3840×2160`.

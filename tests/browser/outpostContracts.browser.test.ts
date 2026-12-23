@@ -1,16 +1,20 @@
 import { beforeEach, expect, test } from 'vitest';
-import { createHud, createHudStore } from '../../src/game/hud';
+import { page } from 'vitest/browser';
+import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { stationTitle } from '../../src/game/hud/strings';
 import { generateItem, starterInventory } from '../../src/sim/items';
 import { createRng } from '../../src/sim/rng';
+import { smallText } from '../shared/smallText';
+import { makeItem } from './characterItem';
 
+let hud: Hud;
 const store = createHudStore();
 const host = document.createElement('div');
 const idle = () => {};
 
 beforeEach(() => {
   document.body.append(host);
-  const hud = createHud(host, store, {
+  hud = createHud(host, store, {
     flow: idle,
     command: idle,
     openStation: idle,
@@ -73,5 +77,80 @@ test('Text size options update the HUD root', async () => {
     expect(host.querySelector<HTMLElement>('.hud')?.style.getPropertyValue('--hud-scale')).toBe(
       String(value),
     );
+  }
+});
+
+test('Unified bag filters and sort cycle leave source items in place', () => {
+  const items = [
+    makeItem(8, { kind: 'chest', tier: 2, level: 25 }),
+    makeItem(7, { kind: 'weapon', tier: 3, level: 1 }),
+    makeItem(4, { kind: 'cue', tier: 1, level: 1, junk: true }),
+    makeItem(5, { kind: 'weapon', tier: 3, level: 1 }),
+  ];
+  const before = structuredClone(items);
+  store.setState({ flow: 'playing', items });
+  hud.toggleInventory(true);
+  const ids = () =>
+    Array.from(host.querySelectorAll<HTMLElement>('.bag-item[data-item-id]'), (el) =>
+      Number(el.dataset.itemId),
+    );
+  function press(id: string) {
+    const button = host.querySelector<HTMLButtonElement>(`[data-testid=bag-${id}]`);
+    if (!button) throw Error(id);
+    button.click();
+    expect(items).toEqual(before);
+  }
+  expect(ids()).toEqual([5, 7, 8, 4]);
+  press('filter-gear');
+  expect(ids()).toEqual([5, 7, 8]);
+  press('filter-augmentations');
+  expect(ids()).toEqual([4]);
+  press('filter-junk');
+  expect(ids()).toEqual([4]);
+  press('filter-all');
+  press('sort');
+  expect(host.querySelector('[data-testid=bag-sort]')?.textContent).toContain('POWER');
+  expect(ids()).toEqual([8, 5, 7, 4]);
+  press('sort');
+  expect(ids()).toEqual([5, 7, 8, 4]);
+  press('sort');
+  expect(ids()).toEqual([5, 7, 8, 4]);
+});
+
+test.each([
+  [1280, 720],
+  [3840, 2160],
+])('Three columns at %ix%i', async (w, h) => {
+  await page.viewport(w, h);
+  try {
+    store.setState({
+      flow: 'playing',
+      items: [makeItem(7)],
+      equipped: { ...store.getState().equipped, weapon: makeItem(5) },
+    });
+    hud.toggleInventory(true);
+    await document.fonts.ready;
+    await expect.poll(() => host.querySelector('.inv-viz')).toBeTruthy();
+    expect(smallText()).toEqual([]);
+    let right = 0;
+    for (const id of ['character', 'paperdoll', 'bag']) {
+      const el = host.querySelector<HTMLElement>(`[data-testid=inv-col-${id}]`);
+      if (!el) throw Error(id);
+      const rect = el.getBoundingClientRect();
+      expect(rect.left).toBeGreaterThanOrEqual(right);
+      expect(rect.width).toBeGreaterThan(0);
+      expect(el.scrollWidth, id).toBeLessThanOrEqual(el.clientWidth);
+      if (el.scrollHeight > el.clientHeight) {
+        expect(['auto', 'scroll']).toContain(getComputedStyle(el).overflowY);
+        el.scrollTop = el.scrollHeight;
+        expect(el.scrollTop + el.clientHeight).toBeGreaterThanOrEqual(el.scrollHeight - 1);
+      }
+      right = rect.right;
+    }
+    expect(right).toBeLessThanOrEqual(w);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(w);
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(h);
+  } finally {
+    await page.viewport(1280, 720);
   }
 });

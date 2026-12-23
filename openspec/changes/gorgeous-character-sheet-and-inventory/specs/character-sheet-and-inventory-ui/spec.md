@@ -50,17 +50,17 @@ Six magnetic equipment slots (`weapon`, `head`, `chest`, `gloves`, `boots`, `lan
 - **THEN** slots `[1]`, `[2]`, `[3]`, and `[4]` display each granted skill name, key badge, and cost or empty-slot indicator
 
 ### Requirement: 40-Cell Tactical Bag Grid with Filters, Sort, and Lock
-The center column SHALL render a 40-cell tactical bag grid with tier color bars (Tiers 1-6), item glyphs, calibration badges, and lock icons. Filter pills (`ALL`, `WEAPONS`, `ARMOR`, `MODULES`, `SKILL-GRANTING`) and a sort toggle (`TIER`, `LEVEL`, `VALUE`) SHALL reorder visible cells deterministically without mutating ECS bag order.
+The bag column SHALL render a 40-cell tactical bag grid with tier color bars (Tiers 1-6), item glyphs, calibration badges, and lock icons. Filter pills (`ALL`, `GEAR`, `AUGMENTATIONS`, `JUNK`) and a sort toggle (`RARITY`, `POWER`, `SLOT`) SHALL reorder visible cells deterministically without mutating ECS bag order.
 
 #### Scenario: Filter pills narrow bag cells without mutating simulation inventory
 - **GIVEN** a bag containing weapons, armor, Lens/Cue modules, and skill-granting items
-- **WHEN** the player activates `WEAPONS` and then `MODULES` filter pills
+- **WHEN** the player cycles through `GEAR`, `AUGMENTATIONS`, `JUNK` and `ALL`
 - **THEN** only matching items appear in the grid while `snapshot().inventory.items` order and count stay unchanged
 
-#### Scenario: Sort cycle orders bag items deterministically by Tier, Level, and Value
+#### Scenario: Sort cycle orders bag items deterministically by Rarity, Power, and Slot
 - **GIVEN** bag items spanning multiple tiers, levels, and scrip values
-- **WHEN** the player cycles the sort button through `TIER`, `LEVEL`, and `VALUE`
-- **THEN** displayed cells sort descending by the active criterion with deterministic `item.id` tie-breaking
+- **WHEN** the player cycles the sort button through `RARITY`, `POWER`, and `SLOT`
+- **THEN** cells sort by descending tier then level, descending power, or slot order then descending tier respectively, breaking ties by ascending `item.id`
 
 #### Scenario: Lock toggle protects bag items from scrap, sell, and drop commands
 - **GIVEN** an item in the bag with lock toggled on via `{ type: 'toggle_lock', itemId }`

@@ -13,7 +13,7 @@ The current inventory dialog (`src/game/hud/inventory.ts`) splits equipment and 
   - Bottom `1-2-3-4` Granted Skill Preview Strip showing active skills granted by equipped gear and modules.
 - **Center Column — 40-Cell Tactical Bag Grid**:
   - 40 cells with tier color bars & shapes (Tiers 1–6), `itemIcons.ts` glyphs, calibration and lock indicators.
-  - Instant filter pills (`ALL`, `WEAPONS`, `ARMOR`, `MODULES`, `SKILL-GRANTING`), deterministic sort cycle (`TIER`, `LEVEL`, `VALUE`), and 1-click Equip, Compare, Scrap (Prop Table), and Lock (`toggle_lock`) actions.
+  - Instant filter pills (`ALL`, `GEAR`, `AUGMENTATIONS`, `JUNK`), deterministic sort cycle (`RARITY`, `POWER`, `SLOT`), and 1-click Equip, Compare, Scrap (Prop Table), and Lock (`toggle_lock`) actions.
 - **Right Column — Dual-Mode Telemetry & Stat Inspector**:
   - **(a) D3 Combat Profile**: D3 radial/bar breakdown of Offense (DPS/Hit/Crit), Survival (EHP/Armor/Shield/Resistances), Mobility (Move/Dodge), Active Survival Passives, and Ailment Mastery with `>= 13px` tabular numbers and hover/focus simulation formula tooltips.
   - **(b) Side-by-Side Item Comparison Card**: Seamless toggle on item hover/focus/compare showing signed green/red stat deltas (`▲`/`▼`), granted skill preview, affix roll bars, `0..15` calibration pips, and context actions.

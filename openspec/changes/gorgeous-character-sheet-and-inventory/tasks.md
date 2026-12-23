@@ -5,7 +5,7 @@
 - [x] 1.2 Add `{ type: 'toggle_lock'; itemId: number }` to `src/sim/actions.ts` and `src/sim/economy/index.ts`, guarding `scrap`, `sell`, and `drop` against locked items.
 
 ## 2. Pure View Models, 3D Rig Viewport & Editorial UI (`src/game/hud/`)
-- [x] 2.1 Implement pure `src/game/hud/character/bagLogic.ts` for deterministic filtering (`ALL`, `WEAPONS`, `ARMOR`, `MODULES`, `SKILL-GRANTING`) and deterministic sorting (`TIER`, `LEVEL`, `VALUE` with `item.id` tie-break).
+- [x] 2.1 Implement pure `src/game/hud/character/bagLogic.ts` for deterministic filtering (`ALL`, `GEAR`, `AUGMENTATIONS`, `JUNK`) and deterministic sorting (`RARITY`, `POWER`, `SLOT` with `item.id` tie-break).
 - [ ] 2.2 Extend `src/game/hud/character/characterMath.ts` with Offense (DPS/Hit/Crit), Survival (EHP/Armor/Shield/Resistances), Mobility (Move/Dodge), Active Survival Passives, Ailment Mastery, hover/focus formula strings, and `1-2-3-4` Granted Skill Preview resolution.
 - [ ] 2.3 Implement `src/game/hud/character/rigViewport.ts` (`three/webgpu` + `three/tsl`, `?forceWebGL=1` parity): orbital drag/keyboard/gamepad yaw, live weapon/armor silhouette, dynamic ailment/suit accent glow preview, and strict pause on close.
 - [ ] 2.4 Rebuild the left column in `src/game/hud/inventory.ts` with the 3D K-04 Rig Viewport, 6 magnetic equipment slots with Lens/Cue socket badges and calibration pips, and the `1-2-3-4` Granted Skill Preview Strip.
