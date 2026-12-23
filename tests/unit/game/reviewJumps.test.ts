@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { resolveReview, reviews } from '../../../src/game/contracts/reviews';
+import { type Review, resolveReview, reviews } from '../../../src/game/contracts/reviews';
 import { createStartState } from '../../../src/game/game/startState';
 import type { GameOptions } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
@@ -12,6 +12,14 @@ import { inventory, run } from '../../../src/sim/systems/internal';
 import { LATE_HAZARDS, readLateZoneHazards } from '../../../src/sim/systems/lateZoneHazards';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
 import { Enemy, Health, Player, Position } from '../../../src/sim/traits';
+
+const SECTOR_ONE = ['corroded_noir', 'cyanotype_vault'];
+
+function expectedTheme(review: Review) {
+  if ('look' in review) return SECTOR_ONE.includes(review.look) ? 'tenement' : 'foundry';
+  if ('hazard' in review) return 'foundry';
+  return 'zone' in review ? 'tenement' : review.scene;
+}
 
 test('review links require debug access, never test mode or unknown names', () => {
   expect(resolveReview('?review=walk')?.id).toBe('walk');
@@ -60,10 +68,11 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         review.seed,
         null,
         false,
-        'hazard' in review || 'look' in review ? 'foundry' : 'zone' in review ? 'tenement' : review.scene,
+        expectedTheme(review),
         review.level,
       ]);
       if ('look' in review) expect(sim.level.tilesetId).toBe(review.look);
+      if (review.id === 'grade-sodium') expect(resolveTileset(sim.level).id).toBe('sodium_lightbox');
       if (review.id === 'light-collapse') expect(resolveTileset(sim.level).id).toBe('hub_collapse');
       if (review.id === 'skill') {
         const arc = getSkillLoadout(sim).slots.find((slot) => slot.skillId === 'arc_discharge');

@@ -84,7 +84,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const rig = createCameraRig(1);
   const pipeline: Pipeline = createPipeline(renderer, scene, rig.camera, {
     ...quality,
-    grade: gradePreview(testMode, globalThis.location?.search ?? ''),
+    grade: gradePreview(testMode, globalThis.location?.search ?? '', opts.review),
   });
   const viewport = createViewport({ canvas, renderer, rig, quality, testMode });
   renderer.info.autoReset = false;

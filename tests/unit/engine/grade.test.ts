@@ -151,6 +151,9 @@ test('production keeps its approved look and fixed-step previews respect title, 
   expect(gradePreview(false, '?grade=1&tileset=amber_dew')).toBe(false);
   expect(gradePreview(true, '?tileset=amber_dew')).toBe(true);
   expect(gradePreview(true, '?grade=0&tileset=amber_dew')).toBe(false);
+  const { reviews } = await import('../../../src/game/contracts/reviews');
+  const graded = reviews.filter((review) => gradePreview(false, '', review)).map((review) => review.id);
+  expect(graded).toEqual(['grade-noir', 'grade-blueprint', 'grade-sodium', 'grade-abyss']);
   const controls = {} as import('../../../src/engine/look').PostControls;
   const drive = createLevelGrade(controls, false);
   const level = { theme: 'tenement', tilesetId: 'corroded_noir' } as import('../../../src/sim/level').Level;

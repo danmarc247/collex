@@ -196,6 +196,43 @@ export const reviews = [
     depth: 4,
     check: 'In Outpost V, judge the neutral light on the dark floor.',
   },
+  {
+    ...outpost,
+    id: 'grade-noir',
+    issue: 'Collex-4zd.4.2',
+    look: 'corroded_noir',
+    graded: true,
+    check: 'In Corroded Noir, judge the drained colours and check that enemies and warnings stand out.',
+  },
+  {
+    ...outpost,
+    id: 'grade-blueprint',
+    issue: 'Collex-4zd.4.2',
+    level: 5,
+    look: 'cyanotype_vault',
+    graded: true,
+    check: 'In Cyanotype Vault, judge the deep blue over floor and walls.',
+  },
+  {
+    ...outpost,
+    id: 'grade-sodium',
+    issue: 'Collex-4zd.4.2',
+    level: 9,
+    weapon: 'rifle',
+    scene: 'foundry',
+    graded: true,
+    check: 'In Sodium Lightbox, judge the paler amber and the calmer turquoise paint.',
+  },
+  {
+    ...outpost,
+    id: 'grade-abyss',
+    issue: 'Collex-4zd.4.2',
+    level: 24,
+    weapon: 'rifle',
+    look: 'astrolabe_abyss',
+    graded: true,
+    check: 'In Astrolabe Abyss, judge the cold violet shadows.',
+  },
 ] as const;
 export type Review = (typeof reviews)[number];
 export function resolveReview(search: string) {

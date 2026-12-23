@@ -6,14 +6,29 @@ import { createRng } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
 import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
+import { ensureSector1State, setSector1Progress } from '../../sim/systems/flowState';
+import type { SimInternal } from '../../sim/systems/internal';
 import { readLateZoneHazards, setLateZoneHazards } from '../../sim/systems/lateZoneHazards';
+import { markZoneCleared } from '../../sim/systems/sectorProgress';
 import { Health, Inventory, Player, Position, PrevPosition } from '../../sim/traits';
 import type { Review } from '../contracts/reviews';
-import { jumpToZone } from '../deployZone';
+import { deployZoneById, jumpToZone } from '../deployZone';
+
+/** Sector I opens its Zones in order, so the ones before count as cleared. */
+function openSectorOneZone(sim: Sim, zoneId: string): boolean {
+  const state = ensureSector1State(sim as SimInternal);
+  const progress = (['corroded_noir', 'subdeck_media'] as const).reduce(
+    (before, cleared) => markZoneCleared(before, cleared).state,
+    state.progress,
+  );
+  setSector1Progress(sim as SimInternal, state, progress);
+  return deployZoneById(sim, zoneId);
+}
 
 export function prepareReview(sim: Sim, review: Review) {
   if ('zone' in review && !jumpToZone(sim, review.zone)) throw Error('Missing review zone');
-  if ('look' in review && !jumpToZone(sim, review.look)) throw Error('Missing review tileset');
+  if ('look' in review && !jumpToZone(sim, review.look) && !openSectorOneZone(sim, review.look))
+    throw Error('Missing review tileset');
   const actions = noActions();
   if ('hazard' in review) {
     if (!jumpToZone(sim, review.hazard)) throw Error('Missing hazard zone');

@@ -13,7 +13,7 @@
 ## 3. Wiring and crossfade
 
 - [x] 3.1 Failing unit tests for the crossfade: midpoint after 27 steps, end after 54, interrupted fade without a jump, test mode applies at once
-- [ ] 3.2 `PostControls` gets `gradeTarget` and `gradeBlend`; `src/game/view/level/index.ts` sets the target from `resolveTileset(level)`; title, world map and reference level set `NEUTRAL_GRADE`; the fade runs on simulation time
+- [x] 3.2 `PostControls` gets `gradeTarget` and `gradeBlend`; `src/game/game/levelGrade.ts` sets the target from `resolveTileset(level)`; title, world map and reference level use `NEUTRAL_GRADE`; the fade runs on simulation time. Test previews and the four REVIEW jumps show it; regular play waits for 4.2
 - [x] 3.3 Debug view TILESETS tab shows each grade as a three-patch swatch next to the palette swatches
 
 ## 4. Review
