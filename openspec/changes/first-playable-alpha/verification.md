@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Shared context | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Shared context: zzfx, Tone.js and the engine report the same context |
 | No music | `tests/unit/audio/layers.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — No music: no layer is tagged music and no recipe is a note sequence |
-| Music has its own volume | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-zpr | Pending |
+| Music has its own volume | `tests/browser/saveSettings.browser.test.ts` | Collex-7tlk | PASS 2026-12-23 at 2f08c7e8 — Chromium loaded distinct saved master, effects, ambience and music values (0.23, 0.34, 0.45 and 0.56). |
 | Layer count | `tests/unit/audio/layers.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — Layer count: at least 30 layers and at least 8 per zone |
 | Zone change moves the mix | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Zone change moves the mix: street then breakroom gives a different audible set |
 | Every gameplay event has a sound | `tests/unit/audio/sounds.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
@@ -94,11 +94,11 @@
 | Equip swaps | `tests/unit/items/items.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Equip swaps |
 | Stats follow equipment | `tests/unit/sim/loot.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Stats follow equipment |
 | Use a stim | `tests/unit/sim/loot.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Use a stim |
-| Sector boots | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-zpr | Pending |
+| Sector boots | `tests/e2e/boot.spec.ts` | Collex-7tlk | PASS 2026-12-23 at 0513cb04 — Playwright case 6 booted seed 7 Tenement on WebGL 2 with zero errors and reached tick 31 within the draw and triangle budgets. |
 | Frames do not change the snapshot | `tests/browser/levelView.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Counters in budget | `tests/browser/levelView.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Reference gallery | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-zpr | Pending |
-| Deterministic picture | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-zpr | Pending |
-| Every prop is placed | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-zpr | Pending |
-| Tileset changes the look only | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-zpr | Pending |
+| Deterministic picture | `tests/e2e/boot.spec.ts` | Collex-7tlk | PASS 2026-12-23 at 0513cb04 — Playwright case 11 compared simulation snapshots from two pages after 240 identical movement and attack steps, batched and individual, plus a frame. |
+| Every prop is placed | `tests/browser/levelView.browser.test.ts` | Collex-7tlk | PASS 2026-12-23 at 2f08c7e8 plus the adjacent test changes — Chromium drew four props. Instance world transforms matched every level coordinate, including two crates sharing a batch. Breaking the first crate left three instances. |
+| Tileset changes the look only | `tests/browser/levelView.browser.test.ts` | Collex-7tlk | PASS 2026-12-23 at 2f08c7e8 plus the adjacent test changes — Chromium rendered one live seed 7 Tenement world with both corroded_noir and white_void URL overrides. Each view reported the selected tileset and the simulation summary stayed equal. |
 | Test mode has no fly-by | `tests/unit/rulebook/camera-controls.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — No fly-by in the hub or tests: a snap cancels a fly-by, so the play view is at once and no sweep plays |

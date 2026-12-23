@@ -12,10 +12,12 @@ import { createLevelView, type LevelView } from '../../src/game/view/level';
 import { FLOOR_SETS, TILESET_FLOOR } from '../../src/game/view/level/floor/floorSurfaces';
 import { TILESET_IDS } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
+import { createSim, destroySim } from '../../src/sim/create';
 import type { SimEvent } from '../../src/sim/events';
 import { buildLevel } from '../../src/sim/level';
 import type { Level } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
+import { summarize } from '../../src/sim/summary';
 import { Run } from '../../src/sim/traits';
 
 /** 16 x 16 hand-made level: walls around, a flooded corner, a grate, a few props and 3 lights. */
@@ -228,6 +230,18 @@ describe('level view', () => {
       expect(view.stats().props).toBe(4);
       // All four stand inside the shadow reach of the focus, so none is culled.
       expect(view.stats().propsDrawn).toBe(4);
+      const transform = new THREE.Matrix4();
+      const slots = new Map<string, number>();
+      for (const prop of level.props) {
+        const mesh = view.group.getObjectByName(`prop-${prop.kind}`);
+        if (!(mesh instanceof THREE.InstancedMesh)) throw new Error(`Missing batch for ${prop.kind}`);
+        const slot = slots.get(prop.kind) ?? 0;
+        slots.set(prop.kind, slot + 1);
+        mesh.getMatrixAt(slot, transform);
+        transform.premultiply(mesh.matrixWorld);
+        const point = new THREE.Vector3().setFromMatrixPosition(transform);
+        expect([point.x, point.z]).toEqual([prop.x, prop.z]);
+      }
       expect(view.stats().lights).toBe(QUALITY.low.pointLights + 2);
 
       // A splat draws into the paint canvas and schedules exactly one upload.
@@ -263,6 +277,34 @@ describe('level view', () => {
     expect(renderer.info.memory.geometries).toBe(base.geometries);
     expect(renderer.info.memory.textures).toBe(base.textures);
     expect(errors).toEqual([]);
+  });
+
+  test('switching the tileset override changes the view and preserves the simulation snapshot', async () => {
+    const original = location.href;
+    const sim = createSim({ scene: 'tenement', seed: 7 });
+    try {
+      const expected = structuredClone(summarize(sim));
+      const { x, z } = sim.level.start;
+      aim(x, z);
+      for (const id of ['corroded_noir', 'white_void']) {
+        const url = new URL(original);
+        url.searchParams.set('tileset', id);
+        history.replaceState(history.state, '', url);
+        const view = createLevelView(ctx, sim);
+        try {
+          await view.ready;
+          view.update(sim, [], frame(1, x, z));
+          await renderOnce();
+          expect(view.tileset.id).toBe(id);
+          expect(summarize(sim)).toEqual(expected);
+        } finally {
+          view.dispose();
+        }
+      }
+    } finally {
+      history.replaceState(history.state, '', original);
+      destroySim(sim);
+    }
   });
 
   test('Frames do not change the snapshot: rendering never writes to the simulation', async () => {
