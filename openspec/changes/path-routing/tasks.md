@@ -5,7 +5,7 @@
 
 ## 2. Route query (tests first)
 
-- [ ] 2.1 Failing unit tests in `tests/unit/sim/route.test.ts` for every scenario of `specs/route-query/spec.md`: open floor, wall detour, solid prop, unreachable, smoothing count, determinism of 1000 random goals per seed
+- [x] 2.1 Regression tests in `tests/unit/sim/route.test.ts` for every scenario of `specs/route-query/spec.md`: open floor, wall detour, solid prop, unreachable, smoothing count, determinism of 1000 random goals per seed
 - [x] 2.2 `src/sim/route.ts`: `routeBetween`, `walkableLine`, `routeLength`; no `three`, no DOM, scratch arrays reused
 - [x] 2.3 Budget test: fill plus descent on the largest allowed grid under the numbers of the spec (a `vitest bench` entry, not in verify)
 
@@ -17,5 +17,5 @@
 
 ## 4. Removal
 
-- [ ] 4.1 Delete `src/engine/navigation/pathfinder.ts` and its call, the registry rows and the debug sample; remove `three-pathfinding` from `package.json`; `npm run verify` stays green
+- [x] 4.1 Delete `src/engine/navigation/pathfinder.ts` and its call, the registry rows and the debug sample; remove `three-pathfinding` from `package.json`; `npm run verify` stays green
 - [x] 4.2 Owner approved dashed routes and NO ROUTE on 2026-12-22

@@ -24,6 +24,10 @@ test('Largest grid', async ({ bench }) => {
       route();
     }),
   );
+  console.log('Largest grid median (ms)', {
+    fill: results.get('fill')?.latency?.p50,
+    descent: results.get('descent and smoothing')?.latency?.p50,
+  });
   expect(results.get('fill')?.latency?.p50).toBeLessThan(2);
   expect(results.get('descent and smoothing')?.latency?.p50).toBeLessThan(0.3);
 });

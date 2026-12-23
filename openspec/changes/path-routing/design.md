@@ -1,6 +1,6 @@
 ## Decision: use the navmesh or remove it
 
-| | Use `three-pathfinding` | Remove it, use the hex flow field (proposed) |
+| | Use `three-pathfinding` | Use the hex flow field (implemented) |
 |---|---|---|
 | Where it lives | render side (`three`), cannot be called by the sim | `src/sim`, pure, no `three` |
 | Agrees with real movement | no: polygons from floor meshes ignore solid props that block cells, and ignore the 0.45 m arrival rule | yes: same `walk` grid the player and enemies use |
@@ -9,7 +9,16 @@
 | Bundle | package and its code | smaller |
 | Smooth paths | funnel smoothing built in | string-pulling over the hex grid (spec below) |
 
-Proposed: remove. A route line drawn from a different system than the one that walks the player would show a path the player does not take.
+Revision `8bda10ed` removed the unused navmesh. A route line drawn from a different system than the one that walks the player would show a path the player does not take.
+
+### Field construction
+
+All six directions have the same cost. A FIFO queue visits cells in cost order, first
+across edges with body clearance. A second pass merges the sorted gap sources with
+its own queue and fills only cells the first pass could not reach. A shorter route
+through a pinch therefore cannot replace a longer usable one. Two reusable arrays
+retain eight bytes per cell of the largest grid encountered (242 KiB at 176 × 176).
+The arrays hold indices only. Every fill reads current walkability, including broken props.
 
 ## Why string-pulling over the hex grid
 

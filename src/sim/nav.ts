@@ -61,86 +61,71 @@ export function walkable(nav: NavGrid, x: number, z: number): boolean {
   return c >= 0 && nav.walk[c] === 1;
 }
 
-// Dial's algorithm with 4 rotating buckets (uniform hex edge cost = NAV.straight = 2).
-const buckets: number[][] = [[], [], [], []];
-let pending = 0;
+// Each cell enters the queue at most once per pass. Reuse storage across synchronous fills.
+let queue = new Uint32Array(0);
+let gaps = new Uint32Array(0);
+const offsets = [new Int32Array(6), new Int32Array(6)] as const;
+let offsetWidth = 0;
 
-function relax(out: Uint16Array, n: number, cost: number): void {
-  if (cost < (out[n] as number)) {
-    out[n] = cost;
-    (buckets[cost & 3] as number[]).push(n);
-    pending++;
+function prepareField(size: number, width: number): void {
+  if (queue.length < size) {
+    queue = new Uint32Array(size);
+    gaps = new Uint32Array(size);
+  }
+  prepareOffsets(width);
+}
+
+function prepareOffsets(width: number): void {
+  if (offsetWidth === width) return;
+  offsetWidth = width;
+  for (const parity of [0, 1] as const) {
+    const dirs = HEX_DIRS[parity] as readonly (readonly [number, number])[];
+    for (const [d, [dx, dz]] of dirs.entries()) offsets[parity][d] = dz * width + dx;
   }
 }
 
-/** Reached cells beside a gap that no body fits through, in the order of their cost. */
-const gapCells: number[] = [];
-
 /**
- * Fills `out` with the hex travel cost from every cell to `goal` across the 6 true hex neighbours.
- * A step no body fits through is not used. Cells that have no other way get their cost through the
- * gap, so that whoever stands there comes up to it.
+ * Uniform-cost hex steps allow a FIFO search. Prefer routes with clearance, then seed a second
+ * search at the narrow gaps in increasing cost order. It may only fill still-unreachable cells.
  */
 export function fillField(nav: NavGrid, goal: number, out: Uint16Array, maxCost: number): void {
   out.fill(UNREACHABLE);
   if (goal < 0 || goal >= out.length) return;
   const { w } = nav;
-  for (const b of buckets) b.length = 0;
-  gapCells.length = 0;
+  prepareField(out.length, w);
+  const step = NAV.straight;
   out[goal] = 0;
-  (buckets[0] as number[]).push(goal);
-  pending = 1;
-  for (let cur = 0; pending > 0 && cur <= maxCost; cur++) {
-    const b = buckets[cur & 3] as number[];
-    for (let i = 0; i < b.length; i++) {
-      const c = b[i] as number;
-      if (out[c] !== cur) continue;
-      const ns = cur + NAV.straight;
-      if (ns > maxCost) continue;
-      const cx = c % w;
-      const cz = (c - cx) / w;
-      const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
-      const free = freeSteps(nav, cx, cz);
-      const roomy = roomySteps(free);
-      if (roomy !== free) gapCells.push(c);
-      for (let d = 0; d < 6; d++) {
-        if (!(roomy & (1 << d))) continue;
-        const pair = dirs[d] as readonly [number, number];
-        relax(out, (cz + pair[1]) * w + cx + pair[0], ns);
-      }
-    }
-    pending -= b.length;
-    b.length = 0;
-  }
-  for (const b of buckets) b.length = 0;
-  fillBehindGaps(nav, out, maxCost);
-}
-
-/** Breadth first from `gapCells` into the cells the field has not reached. */
-function fillBehindGaps(nav: NavGrid, out: Uint16Array, maxCost: number): void {
-  const { w } = nav;
-  let behind: number[] = [];
-  let next = 0;
-  for (let cost: number = NAV.straight; cost <= maxCost; cost += NAV.straight) {
-    if (next === gapCells.length && behind.length === 0) return;
-    const from = behind;
-    behind = [];
-    while (next < gapCells.length && out[gapCells[next] as number] === cost - NAV.straight)
-      from.push(gapCells[next++] as number);
-    for (const c of from) {
-      const cx = c % w;
-      const cz = (c - cx) / w;
-      const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
-      const free = freeSteps(nav, cx, cz);
-      for (let d = 0; d < 6; d++) {
-        if (!(free & (1 << d))) continue;
-        const pair = dirs[d] as readonly [number, number];
-        const n = (cz + pair[1]) * w + cx + pair[0];
+  queue[0] = goal;
+  let gapCount = 0;
+  for (let pass = 0; pass < 2; pass++) {
+    let head = 0;
+    let tail = pass === 0 ? 1 : 0;
+    let seed = 0;
+    while (head < tail || (pass === 1 && seed < gapCount)) {
+      // Merge the gap sources and the growing queue without sorting or allocating frontiers.
+      const gap = gaps[seed] as number;
+      const front = queue[head] as number;
+      const takeGap =
+        pass === 1 && seed < gapCount && (head === tail || (out[gap] as number) < (out[front] as number));
+      const c = takeGap ? gap : front;
+      if (takeGap) seed++;
+      else head++;
+      const cost = (out[c] as number) + step;
+      if (cost > maxCost || cost >= UNREACHABLE) break;
+      const row = Math.floor(c / w);
+      const free = freeSteps(nav, c - row * w, row);
+      const steps = pass === 0 ? roomySteps(free) : free;
+      if (steps !== free) gaps[gapCount++] = c;
+      const delta = offsets[row & 1] as Int32Array;
+      for (let bits = steps; bits; bits &= bits - 1) {
+        const d = 31 - Math.clz32(bits & -bits);
+        const n = c + (delta[d] as number);
         if (out[n] !== UNREACHABLE) continue;
         out[n] = cost;
-        behind.push(n);
+        queue[tail++] = n;
       }
     }
+    if (!gapCount) break;
   }
 }
 
@@ -212,28 +197,27 @@ export function downhillCell(nav: NavGrid, field: Uint16Array, c: number): numbe
   const { w } = nav;
   const cx = c % w;
   const cz = (c - cx) / w;
-  const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
+  prepareOffsets(w);
+  const delta = offsets[cz & 1] as Int32Array;
   const free = freeSteps(nav, cx, cz);
-  let best = here;
-  let bx = cx;
-  let bz = cz;
+  const roomy = roomySteps(free);
   // Only a cell behind a gap has no roomy step that leads down.
-  for (const steps of [roomySteps(free), free]) {
-    for (let d = 0; d < 6; d++) {
-      if (!(steps & (1 << d))) continue;
-      const pair = dirs[d] as readonly [number, number];
-      const nx = cx + pair[0];
-      const nz = cz + pair[1];
-      const v = field[nz * w + nx] as number;
+  for (let pass = 0; pass < 2; pass++) {
+    let best = here;
+    let next = -1;
+    // Visit set bits in direction order, preserving ties.
+    for (let bits = pass === 0 ? roomy : free ^ roomy; bits; bits &= bits - 1) {
+      const d = 31 - Math.clz32(bits & -bits);
+      const n = c + (delta[d] as number);
+      const v = field[n] as number;
       if (v < best) {
         best = v;
-        bx = nx;
-        bz = nz;
+        next = n;
       }
     }
-    if (best < here) break;
+    if (next >= 0) return next;
   }
-  return best === here ? -1 : bz * w + bx;
+  return -1;
 }
 
 /**

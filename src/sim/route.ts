@@ -1,4 +1,4 @@
-import { hexToWorld } from './hex';
+import { HEX_APOTHEM, hexToWorld } from './hex';
 import { cellAt, downhillCell, walkable } from './nav';
 import type { NavGrid } from './sim';
 
@@ -6,14 +6,22 @@ type Point = { x: number; z: number };
 const SAMPLE_METRES = 0.279;
 
 export function walkableLine(nav: NavGrid, a: Point, b: Point): boolean {
+  return sampleLine(nav, a, b, false);
+}
+
+function sampleLine(nav: NavGrid, a: Point, b: Point, knownCentres: boolean): boolean {
   const dx = b.x - a.x,
     dz = b.z - a.z;
   const steps = Math.ceil(Math.hypot(dx, dz) / SAMPLE_METRES);
-  for (let i = 0; i < steps; i++) {
+  // A route joins known walkable centres. Samples strictly inside their incircles are redundant.
+  const inset = knownCentres ? Math.ceil(HEX_APOTHEM / SAMPLE_METRES) : 0;
+  const canWalk = walkable;
+  const stop = knownCentres ? steps - inset + 1 : steps;
+  for (let i = inset; i < stop; i++) {
     const t = i / steps;
-    if (!walkable(nav, a.x + t * dx, a.z + t * dz)) return false;
+    if (!canWalk(nav, a.x + t * dx, a.z + t * dz)) return false;
   }
-  return walkable(nav, b.x, b.z);
+  return knownCentres || canWalk(nav, b.x, b.z);
 }
 
 export function routeLength(points: readonly Point[]): number {
@@ -37,7 +45,7 @@ export function routeBetween(nav: NavGrid, field: Uint16Array, x: number, z: num
     cell = downhillCell(nav, field, cell);
     if (cell < 0) return [];
     const next = hexToWorld(cell % nav.w, Math.floor(cell / nav.w));
-    if (previous !== anchor && (!smooth || !walkableLine(nav, anchor, next))) {
+    if (previous !== anchor && (!smooth || !sampleLine(nav, anchor, next, true))) {
       points.push(previous);
       anchor = previous;
     }

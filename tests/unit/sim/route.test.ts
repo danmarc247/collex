@@ -90,6 +90,18 @@ test.each([7, 42])('deterministic routes to 1000 sampled goals for seed %i', (se
     const cost = nav.dist[cellAt(nav, start.x, start.z)];
     if (cost === 0 || cost === UNREACHABLE || !nav.walk[cellAt(nav, end.x, end.z)]) expect(first).toEqual([]);
     else {
+      // Compare centre shortcuts with the general point-to-point sampler.
+      const raw = query(nav, end, false);
+      const expected = [start];
+      let anchor = start;
+      for (let j = 2; j < raw.length; j++) {
+        if (!walkableLine(nav, anchor, raw[j] as typeof start)) {
+          anchor = raw[j - 1] as typeof start;
+          expected.push(anchor);
+        }
+      }
+      expected.push(end);
+      expect(first).toEqual(expected);
       expect(first[0]).toEqual(start);
       expect(first.at(-1)).toEqual(end);
     }

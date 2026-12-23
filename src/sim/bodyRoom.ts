@@ -26,6 +26,19 @@ interface Grid {
 
 /** Bit d is set when the neighbour in direction d of `HEX_DIRS` can be walked on. */
 export function freeSteps({ w, h, walk }: Grid, col: number, row: number): number {
+  // Interior cells need no bounds checks. On odd rows both diagonal pairs shift right.
+  if (col > 0 && col + 1 < w && row > 0 && row + 1 < h) {
+    const cell = row * w + col;
+    const diagonal = cell + (row & 1);
+    return (
+      Number(walk[cell + 1] === 1) |
+      (Number(walk[diagonal + w] === 1) << 1) |
+      (Number(walk[diagonal + w - 1] === 1) << 2) |
+      (Number(walk[cell - 1] === 1) << 3) |
+      (Number(walk[diagonal - w - 1] === 1) << 4) |
+      (Number(walk[diagonal - w] === 1) << 5)
+    );
+  }
   const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
   let free = 0;
   for (let d = 0; d < 6; d++) {
