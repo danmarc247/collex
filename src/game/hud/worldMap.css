@@ -110,3 +110,12 @@
   grid-column: 2;
   justify-self: start;
 }
+
+.hud .wm-relics {
+  display: grid;
+  gap: 3px;
+  padding: 0 9px 5px;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}

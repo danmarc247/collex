@@ -1,4 +1,5 @@
 /** The sector overview reads the progress of the character, not a report of the last outpost. */
+
 import { afterEach, describe, expect, test } from 'vitest';
 import { buildCampaignProgress, createCampaignFeed } from '../../../src/game/contracts/campaignProgress';
 import { atlasZoneAccess } from '../../../src/game/hud/worldMap';
@@ -14,6 +15,7 @@ import {
 } from '../../../src/sim/systems/flowState';
 import { deploySector1Zone } from '../../../src/sim/systems/flowZone';
 import { markZoneCleared } from '../../../src/sim/systems/sectorProgress';
+import { addSignatureRelic } from '../../../src/sim/systems/signatureDrop';
 import { Run } from '../../../src/sim/traits';
 
 const sims: SimInternal[] = [];
@@ -88,4 +90,18 @@ describe('campaign progress of the sector overview', () => {
     clearZone1(sim);
     expect(feed.read(sim).campaign.openZones).toContain('subdeck_media');
   });
+});
+
+test('boss relic progress reaches the atlas once per change and survives a save', () => {
+  const sim = make({ seed: 7, scene: 'hub' });
+  const feed = createCampaignFeed();
+  const before = feed.read(sim).campaign;
+  addSignatureRelic(sim, [], 'corroded_noir', 3);
+  const after = feed.read(sim).campaign;
+  expect(after).not.toBe(before);
+  expect(before.signatures?.corroded_noir).toBeUndefined();
+  expect(after.signatures?.corroded_noir).toEqual({ kills: 1, misses: 1, found: [] });
+  expect(feed.read(sim).campaign).toBe(after);
+  const restored = make({ seed: 7, scene: 'hub', save: toSave(sim) });
+  expect(buildCampaignProgress(restored).signatures).toEqual(after.signatures);
 });

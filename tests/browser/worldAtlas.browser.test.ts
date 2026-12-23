@@ -2,13 +2,16 @@
  * world-sector-atlas scenarios that need a real DOM (openspec/changes/world-sector-atlas).
  * The whole HUD is mounted so the `[M]` / `[N]` key wiring and `capturesInput()` are the real ones.
  */
+
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { SECTORS, TILESETS } from '../../src/game/view/level/tilesets';
 import type { Command } from '../../src/sim/actions';
 import { TILESET_ECOLOGIES } from '../../src/sim/enemies/ecology';
+import { recordSignatureKill } from '../../src/sim/items/signatureDrops';
 
 let host: HTMLElement;
 let store: StoreApi<HudState>;
@@ -232,4 +235,44 @@ test.each([true, false])('all atlas cards retain their registry details with dev
       if (button.dataset.locked === 'true') expect(button.textContent).toContain('[LOCKED]');
     }
   }
+});
+
+test('after the first kill, the atlas shows only known bosses and follows relic unlocks and drops', async () => {
+  await page.viewport(1280, 720);
+  const character = { level: 7, xp: 0, xpNext: 100, weaponClass: 'halberd' as const, hasWeapon: true };
+  const progress = campaign(['corroded_noir']);
+  store.setState({
+    character,
+    campaign: progress,
+    settings: { ...store.getState().settings, reducedMotion: true },
+  });
+  key('n');
+  expect(host.querySelector('.wm-relics')).toBeNull();
+  const zone = () => q('[data-testid=world-map] [data-tileset=corroded_noir]');
+  zone().focus();
+  expect(document.activeElement).toBe(zone());
+  const first = recordSignatureKill({}, 'corroded_noir', 7, false);
+  store.setState({ campaign: { ...progress, signatures: first.state } });
+  expect(document.activeElement).toBe(zone());
+  const report = () => q('[data-testid=wm-relics-corroded_noir]');
+  expect(host.querySelectorAll('.wm-relics')).toHaveLength(1);
+  expect(zone().getAttribute('aria-describedby')).toBe(report().id);
+  expect(report().textContent).toContain('Mirror Clause · Not found');
+  expect(report().textContent).toContain('Blot Treads · Not found');
+  expect(report().textContent).toContain('30%');
+  expect(report().textContent).toContain('level 12');
+  expect(report().scrollWidth).toBeLessThanOrEqual(report().clientWidth);
+  const shots = import.meta.env.VITE_SHOTS;
+  if (shots) await page.screenshot({ path: `${shots}/atlas-relics.png` });
+  store.setState({ character: { ...character, level: 12 } });
+  expect(document.activeElement).toBe(zone());
+  expect(report().textContent).not.toContain('level 12');
+  expect(report().textContent).toContain('30%');
+  const signatures = { corroded_noir: { kills: 2, misses: 0, found: ['mirror_clause'] } };
+  store.setState({ campaign: { ...progress, signatures } });
+  expect(report().textContent).toContain('Mirror Clause · Found');
+  expect(report().textContent).toContain('Blot Treads · Not found');
+  expect(report().textContent).toContain('20%');
+  store.setState({ campaign: progress });
+  expect(host.querySelector('.wm-relics')).toBeNull();
 });

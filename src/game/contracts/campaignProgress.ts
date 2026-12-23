@@ -3,6 +3,7 @@
  * The gate panel of Outpost-04 and the sector overview both use it.
  */
 import type { Sector2ProgressContract } from '../../sim/content/contracts';
+import type { SignatureState } from '../../sim/items/signatureDrops';
 import type { Sim } from '../../sim/sim';
 import { getSector1Progress, isOutpost2Open, isPrologueZone1Unlocked } from '../../sim/systems/flow';
 import { isZoneUnlocked } from '../../sim/systems/sectorProgress';
@@ -12,6 +13,7 @@ import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from '.
 export interface CampaignProgress {
   /** Zones of Sector I and II whose lock is open. */
   readonly openZones: readonly string[];
+  readonly signatures?: Readonly<SignatureState>;
   readonly outpost2Open: boolean;
   readonly outpost3Open: boolean;
   /** Tileset of the zone the player stands in; `null` in an outpost and in the tutorial. */
@@ -42,6 +44,7 @@ export function buildCampaignProgress(sim: Sim): CampaignProgress {
   const inTutorial = sim.prologue?.prologueCompleted === false;
   return {
     openZones,
+    signatures: sim.rarityPacing?.signatures,
     outpost2Open,
     outpost3Open: (sodium && ferro && amber) || hubDepth >= 2,
     currentZone: hubDepth >= 0 || inTutorial ? null : (sim.level.tilesetId ?? null),
@@ -50,6 +53,7 @@ export function buildCampaignProgress(sim: Sim): CampaignProgress {
 
 function sameProgress(a: CampaignProgress, b: CampaignProgress): boolean {
   return (
+    a.signatures === b.signatures &&
     a.outpost2Open === b.outpost2Open &&
     a.outpost3Open === b.outpost3Open &&
     a.currentZone === b.currentZone &&

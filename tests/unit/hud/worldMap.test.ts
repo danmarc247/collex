@@ -255,6 +255,12 @@ function installFakeDom(): void {
     removeAttribute(name: string): void {
       this.attrs.delete(name);
     }
+    contains(node: FakeElement | null): boolean {
+      for (let cursor = node; cursor; cursor = cursor.parentElement) {
+        if (cursor === this) return true;
+      }
+      return false;
+    }
     append(...nodes: (FakeElement | string)[]): void {
       for (const n of nodes) {
         if (typeof n === 'string') continue;

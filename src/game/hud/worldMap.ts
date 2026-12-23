@@ -12,7 +12,8 @@ import type { Command } from '../../sim/actions';
 import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
 import { generateSectorLore } from '../../sim/lore/traceryLore';
 import { SECTORS, TILESETS, type TilesetId } from '../view/level/tilesets';
-import { createDialog } from './dialog';
+import { atlasRelics } from './atlasRelics';
+import { createDialog, keepFocus } from './dialog';
 import { h } from './dom';
 import { createMapKey } from './minimap/mapKey';
 import type { HudIntents, HudState } from './state';
@@ -223,6 +224,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
           'aria-disabled': hubIdle ? 'true' : null,
           'data-locked': hubLocked ? 'true' : 'false',
           'data-tileset': group.hub,
+          'data-key': group.hub,
         },
         h(
           'div',
@@ -266,6 +268,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
             'aria-disabled': zoneIdle ? 'true' : null,
             'data-locked': zoneLocked ? 'true' : 'false',
             'data-tileset': zid,
+            'data-key': zid,
           },
           h(
             'div',
@@ -288,6 +291,15 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
         }
         node.addEventListener('click', () => travel(access, sceneForGroup, zid));
         nodes.push(node);
+        const relics = atlasRelics(
+          zid,
+          lastState?.campaign?.signatures?.[zid],
+          lastState?.character?.level ?? 1,
+        );
+        if (relics) {
+          node.setAttribute('aria-describedby', relics.id);
+          nodes.push(relics);
+        }
       }
 
       const loreEl = h('div', {
@@ -321,7 +333,9 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
       section.style.minWidth = '0';
       cols.push(section);
     }
+    const restore = keepFocus(grid);
     grid.replaceChildren(...cols);
+    restore();
   }
 
   function setOpen(next: boolean): void {
@@ -340,6 +354,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
         !lastState ||
         lastState.scene !== s.scene ||
         lastState.depth !== s.depth ||
+        lastState.character?.level !== s.character?.level ||
         lastState.campaign !== s.campaign;
       lastState = s;
       if (changed && open) render();
