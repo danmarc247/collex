@@ -14,6 +14,7 @@ import { generateSectorLore } from '../../sim/lore/traceryLore';
 import { SECTORS, TILESETS, type TilesetId } from '../view/level/tilesets';
 import { createDialog } from './dialog';
 import { h } from './dom';
+import { createMapKey } from './minimap/mapKey';
 import type { HudIntents, HudState } from './state';
 
 export interface WorldMapCampaignState {
@@ -155,9 +156,11 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
   closeBtn.addEventListener('click', () => setOpen(false));
   dialog.header.append(closeBtn);
 
+  const key = createMapKey();
   const legend = h(
     'div',
     { class: 'wm-legend mono small' },
+    key.el,
     h('span', { class: 'wm-pill wm-pill-live', text: '● ACTIVE SECTOR' }),
     h('span', { class: 'wm-pill', text: '◇ OUTPOST HUB' }),
     h('span', { class: 'wm-pill', text: '■ COMBAT ZONE' }),
@@ -173,6 +176,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
   let lastState: HudState | null = null;
 
   function render(): void {
+    key.update(lastState?.depth ?? 0);
     const activeScene = lastState?.scene ?? 'hub';
     const search = typeof window !== 'undefined' && window.location ? window.location.search : '';
     const params = new URLSearchParams(search);

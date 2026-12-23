@@ -4,6 +4,7 @@
  * vector trail, translucent + hairline live heading cone, entity/provider icons, rim pings
  * for awake packs, and unified active waypoint rim chevron.
  */
+
 import { hexToWorld } from '../../../sim/hex';
 import type { HudState, MinimapDot } from '../state';
 import { labelsFor } from '../strings';
@@ -20,6 +21,7 @@ import {
   toRadar,
 } from './geometry';
 import { dotIcon, drawIcon, drawMark, drawMarkerShape, drawPin, iconColorFor } from './icons';
+import { drawMapGlyph } from './mapGlyph';
 import type { MapMarker } from './registry';
 import { drawRoute, type RoutePoints } from './routeLine';
 import { type FogLayer, shownUnderFog } from './staticLayer';
@@ -266,17 +268,7 @@ export function createRadarPainter() {
       }
     }
 
-    // Player: heading hairline and pinpoint.
-    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(half, half);
-    ctx.lineTo(half + Math.cos(head) * 10, half + Math.sin(head) * 10);
-    ctx.stroke();
-    ctx.fillStyle = tokens.neutral;
-    ctx.beginPath();
-    ctx.arc(half, half, 2.2, 0, Math.PI * 2);
-    ctx.fill();
+    drawMapGlyph(ctx, 'player', half, half, 12, tokens.neutral, head + Math.PI / 2);
     ctx.restore();
 
     // Ring and ticks (cached), heading arc, cardinal letters.

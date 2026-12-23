@@ -12,8 +12,8 @@
 
 ## 3. In the interface
 
-- [ ] 3.1 Failing browser tests: title symbol and heading text, station header glyph, hotbar state glyphs, legend uses the radar's path data
-- [ ] 3.2 Wire the glyphs into `menus.ts`, `stations/index.ts`, `actionDock.ts`, `minimap/icons.ts` and the legend
+- [x] 3.1 Failing browser tests: title symbol and heading text, station header glyph, hotbar state glyphs, legend uses the radar's path data
+- [x] 3.2 Wire the glyphs into `menus.ts`, `stations/index.ts`, `actionDock.ts`, `minimap/icons.ts` and the legend
 
 ## 4. Review
 

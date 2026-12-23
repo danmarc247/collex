@@ -1,9 +1,9 @@
 # Verification for interface-glyphs
 
-[Review sheet](../../../docs/engineering/media/glyphs/sheet.png) · [Title](../../../docs/engineering/media/glyphs/title.png) · [Merchant](../../../docs/engineering/media/glyphs/merchant.png) · [Action dock](../../../docs/engineering/media/glyphs/hotbar.png)
+[Review sheet](../../../docs/engineering/media/glyphs/sheet.png) · [Title](../../../docs/engineering/media/glyphs/title.png) · [Merchant](../../../docs/engineering/media/glyphs/merchant.png) · [Action dock](../../../docs/engineering/media/glyphs/hotbar.png) · [Atlas key](../../../docs/engineering/media/glyphs/atlas-key.png)
 
 The alternate wordmark is only visible in the debug console. The title still uses Bodoni.
-Capture the fixtures at twice the CSS size with `VITE_GLYPH_SHOTS="$PWD/review/glyphs" npm run test:browser -- itemIcons`.
+Capture the fixtures at twice the CSS size with `VITE_GLYPH_SHOTS="$PWD/review/glyphs" npm run test:browser -- itemIcons mapKey`.
 Owner review remains open.
 
 | Scenario | Verification | Bead | Evidence |
@@ -17,7 +17,7 @@ Owner review remains open.
 | One per kind | `tests/unit/hud/glyphs.test.ts` | Collex-18o | PASS 2026-12-23. The eight station kinds have unique paths. |
 | Panel header | `tests/browser/itemIcons.browser.test.ts` | Collex-18o | PASS 2026-12-23. The 24 px merchant drawing survives an HP change and preserves the full title. |
 | New station kind | `tests/unit/hud/glyphs.test.ts` | Collex-18o | PASS 2026-12-23. Unknown names and inherited object keys use the generic marker. |
-| Legend matches the radar | Planned check in `tests/browser/itemIcons.browser.test.ts` | Collex-18o | Pending |
+| Legend matches the radar | `tests/browser/mapKey.browser.test.ts` | Collex-18o | PASS 2026-12-23. All six canvas markers matched their SVG paths pixel for pixel at 24 px. Both legends showed 16 px station symbols and updated their names after an outpost change. The exit has no station panel title, so its label reads OUTPOST EXIT. |
 | Distinct outlines | `tests/browser/glyphRaster.browser.test.ts` | Collex-18o | PASS 2026-12-23. All 15 pairs of 16 px raster masks differed by at least 12% of the union. |
 | Unexplored is dashed | `tests/browser/itemIcons.browser.test.ts` | Collex-18o | PASS 2026-12-23. Dashed path and no accent. |
 | Stim slot with no stims | `tests/browser/hudPolish.browser.test.ts` | Collex-18o | PASS 2026-12-23. The empty symbol, dim state and accessible STIM label persist at zero. Health updates caused no slot mutations. |

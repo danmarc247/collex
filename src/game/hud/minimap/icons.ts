@@ -4,6 +4,7 @@
  */
 import type { MinimapDot } from '../state';
 import { STAGE_MARKS } from '../strings';
+import { drawMapGlyph } from './mapGlyph';
 import type { MapTokens } from './tokens';
 
 export type IconKind =
@@ -76,6 +77,10 @@ export function drawIcon(
   colorOverride?: string,
 ): void {
   const c = colorOverride ?? ICON_COLOR[kind];
+  if (kind === 'exit' || kind === 'boss' || kind === 'crate' || kind === 'station') {
+    drawMapGlyph(ctx, kind === 'crate' ? 'cache' : kind, x, y, 12 * k, c);
+    return;
+  }
   ctx.fillStyle = c;
   ctx.strokeStyle = c;
   ctx.lineWidth = 1;
@@ -99,45 +104,8 @@ export function drawIcon(
       ctx.arc(x, y, 1.3 * k, 0, Math.PI * 2);
       ctx.fill();
       break;
-    case 'boss': {
-      ctx.arc(x, y, 4.2 * k, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      const a = 4.2 * k;
-      const b = 7.2 * k;
-      ctx.moveTo(x, y - a);
-      ctx.lineTo(x, y - b);
-      ctx.moveTo(x, y + a);
-      ctx.lineTo(x, y + b);
-      ctx.moveTo(x - a, y);
-      ctx.lineTo(x - b, y);
-      ctx.moveTo(x + a, y);
-      ctx.lineTo(x + b, y);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, y, 1.4 * k, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
     case 'drop':
       ctx.arc(x, y, 1.8 * k, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    case 'crate': {
-      const s = 2.8 * k;
-      ctx.rect(x - s, y - s, 2 * s, 2 * s);
-      ctx.moveTo(x - s, y - s);
-      ctx.lineTo(x + s, y + s);
-      ctx.moveTo(x + s, y - s);
-      ctx.lineTo(x - s, y + s);
-      ctx.stroke();
-      break;
-    }
-    case 'station':
-      ctx.arc(x, y, 3.6 * k, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, y, 1 * k, 0, Math.PI * 2);
       ctx.fill();
       break;
     case 'npc':
@@ -147,17 +115,6 @@ export function drawIcon(
       ctx.arc(x, y, 2.4 * k, 0, Math.PI * 2);
       ctx.fill();
       break;
-    case 'exit': {
-      const s = 4.4 * k;
-      ctx.rect(x - s, y - s, 2 * s, 2 * s);
-      ctx.moveTo(x, y + 2.4 * k);
-      ctx.lineTo(x, y - 2.4 * k);
-      ctx.moveTo(x - 2 * k, y - 0.4 * k);
-      ctx.lineTo(x, y - 2.4 * k);
-      ctx.lineTo(x + 2 * k, y - 0.4 * k);
-      ctx.stroke();
-      break;
-    }
     case 'anchor': {
       const a = 1.8 * k;
       const b = 5.6 * k;

@@ -18,6 +18,8 @@ import {
 } from './geometry';
 import { dotIcon, drawIcon, drawMarkerShape, drawPin, ICON_KINDS, ICON_LABEL, iconColorFor } from './icons';
 import { btn } from './mapButton';
+import { drawMapGlyph } from './mapGlyph';
+import { createMapKey } from './mapKey';
 import {
   collectProviderMarkers,
   listMapMarkerProviders,
@@ -171,7 +173,8 @@ export function createOverlay(deps: OverlayDeps) {
     'minimap-travel',
   );
   if (deps.onTravel) tools.append(travel);
-  const side = h('div', { class: 'mmo-side' }, legend, tools);
+  const key = createMapKey();
+  const side = h('div', { class: 'mmo-side' }, legend, key.el, tools);
   const el = h(
     'div',
     {
@@ -389,6 +392,7 @@ export function createOverlay(deps: OverlayDeps) {
   });
 
   function updateHeader(s: HudState, feed: MinimapFeed): void {
+    key.update(s.depth);
     const place = s.place?.trim();
     setText(sectorEl, place ? place.toUpperCase() : '[ TACTICAL MAP ]');
     if (s.sectorClearance) {
@@ -580,17 +584,8 @@ export function createOverlay(deps: OverlayDeps) {
       g.fill();
       drawIcon(g, 'waypoint', p.x, p.y, 1.4 + 0.2 * inp.pulse, tokens.waypoint);
     }
-    // Player pinpoint and heading.
     viewToPixel(view, s.me.x, s.me.z, p);
-    g.strokeStyle = tokens.neutral;
-    g.beginPath();
-    g.moveTo(p.x, p.y);
-    g.lineTo(p.x + Math.cos(s.me.angle) * 12, p.y + Math.sin(s.me.angle) * 12);
-    g.stroke();
-    g.fillStyle = tokens.neutral;
-    g.beginPath();
-    g.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
-    g.fill();
+    drawMapGlyph(g, 'player', p.x, p.y, 16, tokens.neutral, s.me.angle + Math.PI / 2);
     // Keyboard cursor: centre crosshair while focused.
     if (document.activeElement === liveCanvas) {
       g.strokeStyle = tokens.waypoint;

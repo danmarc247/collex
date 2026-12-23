@@ -1,0 +1,41 @@
+.hud .map-key {
+  color: var(--ink);
+  text-transform: uppercase;
+  font-size: max(12px, 12px * var(--hud-scale, 1));
+  pointer-events: auto;
+}
+.hud .map-key summary {
+  cursor: pointer;
+  padding: 4px;
+  color: var(--cyan);
+}
+.hud .map-key-list {
+  display: grid;
+  gap: 5px;
+  padding: 6px;
+  background: #000;
+  max-height: min(42vh, 360px);
+  overflow: auto;
+}
+.hud .map-key-list span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.hud .map-key-list svg {
+  flex: none;
+}
+.hud .mmo-body {
+  min-height: 0;
+}
+.hud .mmo-side {
+  overflow-y: auto;
+  max-height: calc(100vh - 60px);
+}
+.hud .wm-legend .map-key[open] {
+  width: 100%;
+}
+.hud .wm-legend .map-key-list {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
