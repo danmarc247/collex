@@ -11,7 +11,7 @@ const _m = new THREE.Matrix4();
 
 export class BodyBlobs {
   readonly mesh: THREE.InstancedMesh;
-  private readonly fits = new Map<THREE.BufferGeometry, THREE.Matrix4>();
+  private readonly fits = new WeakMap<THREE.BufferGeometry, THREE.Matrix4>();
 
   constructor(material: THREE.Material) {
     // A cube with cut corners fits both plates and limbs better than a ball.

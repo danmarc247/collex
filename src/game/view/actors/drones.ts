@@ -41,7 +41,7 @@ import { Corpse, Enemy, Facing, Position, PrevPosition, Velocity } from '../../.
 import { ENEMY, ENEMY_STATS } from '../../../sim/tuning';
 import { eid, hash01, lerpAngle, storeOf } from '../fx/shared';
 import type { CloakView } from './cloak';
-import type { EnemyKits } from './kits';
+import type { EnemyKits, FlyingKitOutline } from './kits';
 import { GeoBuilder } from './prop-geo';
 
 type F = Node<'float'>;
@@ -130,6 +130,11 @@ function droneGeometry(): THREE.BufferGeometry {
   return b.build();
 }
 
+export interface DroneOutlines extends FlyingKitOutline {
+  mayShowDrone(awake: boolean, dist2: number, hidden: number): boolean;
+  pushDrone(world: THREE.Matrix4, x: number, y: number, z: number): void;
+}
+
 export class Drones {
   readonly mesh: THREE.InstancedMesh;
   /** Per-instance packed vec4: (coreGlow, phaseSeed, undulateAmp, lifeVis). */
@@ -147,7 +152,7 @@ export class Drones {
 
   constructor(
     capacity: number,
-    private readonly cloaks?: CloakView,
+    private readonly cloaks?: Pick<CloakView, 'hidden'>,
   ) {
     const geo = droneGeometry();
     this.inst = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
@@ -253,7 +258,15 @@ export class Drones {
   }
 
   /** Writes all live and freshly dead drones. Returns how many are drawn. */
-  update(sim: Sim, alpha: number, time: number, focusX: number, focusZ: number, hideDist: number): number {
+  update(
+    sim: Sim,
+    alpha: number,
+    time: number,
+    focusX: number,
+    focusZ: number,
+    hideDist: number,
+    outlines?: DroneOutlines,
+  ): number {
     this.uTime.value = time;
     const w = sim.world;
     const pos = storeOf(w, Position);
@@ -277,7 +290,8 @@ export class Drones {
       const z1 = pos.z[id] ?? 0;
       const x = (prev.x[id] ?? x1) + (x1 - (prev.x[id] ?? x1)) * alpha;
       const z = (prev.z[id] ?? z1) + (z1 - (prev.z[id] ?? z1)) * alpha;
-      if ((x - focusX) ** 2 + (z - focusZ) ** 2 > hide2) continue;
+      const dist2 = (x - focusX) ** 2 + (z - focusZ) ** 2;
+      if (dist2 > hide2) continue;
       const seed = hash01(ent);
       const yaw = lerpAngle(fac.prev[id] ?? 0, fac.angle[id] ?? 0, alpha);
       const vx = vel.x[id] ?? 0;
@@ -297,11 +311,13 @@ export class Drones {
       this.at.lift = frozen ? 0 : y - DRONE.hover;
       this.at.scale = elite;
       this.at.hidden = this.cloaks?.hidden(alive[k] as Entity) ?? 0;
-      if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, frozen ? 'frozen' : 'live')) {
+      const behind = outlines?.mayShowDrone(!!en.awake[id], dist2, this.at.hidden) ? outlines : undefined;
+      if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, frozen ? 'frozen' : 'live', behind)) {
         dressed++;
         continue;
       }
       this.mtx.compose(this.v.set(x, y, z), this.q, this.s.setScalar(DRONE.scale * elite));
+      behind?.pushDrone(this.mtx, x, y - 0.45 * elite, z);
       this.mesh.setMatrixAt(n, this.mtx);
       const state = en.state[id];
       const steps = en.stateSteps[id] ?? 0;

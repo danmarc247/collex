@@ -6,7 +6,7 @@
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../sim/level';
 import type { Sim } from '../../../sim/sim';
-import { Enemy, Position } from '../../../sim/traits';
+import { Enemy } from '../../../sim/traits';
 import type { FigureBatches, FigurePart } from '../actors/figureBatches';
 import { eid, storeOf } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
@@ -18,7 +18,6 @@ import { isBehindWall } from './sight';
 
 /** Enemies farther away than this stay hidden, in metres. */
 export const SEEN = 18;
-const DRONE = { height: 1.65, scale: 1.3 } as const;
 
 /** The part of an actor that the outlines read. */
 export interface OutlineActor {
@@ -64,7 +63,7 @@ class WallOutlines {
   private readonly enemies = new BodyBlobs(this.tints.enemy[0]);
   private readonly copies = new Map<THREE.Mesh, THREE.Mesh>();
   private readonly marker: THREE.InstancedMesh;
-  private readonly droneNode = new THREE.Object3D();
+  private readonly eye = new THREE.Vector3();
   private level: Level | null = null;
   private wallTop = 0;
   private white = 0;
@@ -87,21 +86,20 @@ class WallOutlines {
     parent.add(this.enemies.mesh, this.marker);
   }
 
-  update(
-    sim: Sim,
-    actors: readonly OutlineActor[],
-    eye: THREE.Vector3,
-    focus: { readonly x: number; readonly z: number },
-  ): void {
-    if (sim.level !== this.level) this.enter(sim.level);
+  begin(level: Level, eye: THREE.Vector3): void {
+    if (level !== this.level) this.enter(level);
+    this.eye.copy(eye);
     this.enemies.begin();
+  }
+
+  finish(sim: Sim, actors: readonly OutlineActor[]): void {
     for (const m of this.copies.values()) m.visible = false;
     const en = storeOf(sim.world, Enemy);
     for (const a of actors) {
       const player = a.type === 'player';
       if (!player && (a.type !== 'enemy' || a.corpse || !a.onScreen)) continue;
       if (!player && !mayShow(!!en.awake[eid(a.ent)], a.dist2, a.rig.mesh.userData.dissolve)) continue;
-      const covered = this.covered(eye, a.x, a.z);
+      const covered = this.covered(this.eye, a.x, a.z);
       // Attach the skinned silhouette before level warm-up, even when spawn is unobstructed.
       if (a.heroVisual) this.copy(a.heroVisual.mesh, this.tints.player, covered);
       if (!covered) continue;
@@ -114,7 +112,6 @@ class WallOutlines {
       }
       if (a.sciFiChassis) for (const p of a.sciFiChassis.parts) this.pushPart(p);
     }
-    this.pushDrones(sim, eye, focus);
     this.enemies.end();
     const { mesh } = this.from.markers;
     this.marker.count = mesh.count;
@@ -173,22 +170,17 @@ class WallOutlines {
     if (shape) this.enemies.push(shape, p.node.matrixWorld, p.local);
   }
 
-  private pushDrones(sim: Sim, eye: THREE.Vector3, focus: { readonly x: number; readonly z: number }): void {
-    const en = storeOf(sim.world, Enemy);
-    const pos = storeOf(sim.world, Position);
-    const all = sim.world.query(Enemy, Position);
-    for (let k = 0; k < all.length; k++) {
-      const id = eid(all[k] as unknown as number);
-      if (en.kind[id] !== 'drone') continue;
-      const x = pos.x[id] ?? 0;
-      const z = pos.z[id] ?? 0;
-      if (!mayShow(!!en.awake[id], (x - focus.x) ** 2 + (z - focus.z) ** 2)) continue;
-      if (!isBehindWall(this.level as Level, this.wallTop, eye, x, 1.2, z)) continue;
-      this.droneNode.position.set(x, DRONE.height, z);
-      this.droneNode.scale.setScalar(DRONE.scale);
-      this.droneNode.updateMatrixWorld();
-      this.enemies.push(this.from.droneGeometry, this.droneNode.matrixWorld, null);
-    }
+  /** Use the interpolated position, cloak and kit of the drone actually being drawn. */
+  readonly mayShowDrone = mayShow;
+
+  pushDrone(world: THREE.Matrix4, x: number, y: number, z: number): void {
+    if (!isBehindWall(this.level as Level, this.wallTop, this.eye, x, y, z)) return;
+    this.enemies.push(this.from.droneGeometry, world, null);
+  }
+
+  pushKit(parts: readonly FigurePart[], x: number, y: number, z: number): void {
+    if (!isBehindWall(this.level as Level, this.wallTop, this.eye, x, y, z)) return;
+    for (const part of parts) this.pushPart(part);
   }
 
   dispose(): void {
@@ -202,7 +194,7 @@ class WallOutlines {
 }
 
 export interface OutlineView {
-  update: WallOutlines['update'];
+  begin(level: Level, eye: THREE.Vector3): WallOutlines | undefined;
   dispose(): void;
 }
 
@@ -215,14 +207,17 @@ export function createWallOutlines(
 ): OutlineView {
   let live: WallOutlines | null = null;
   return {
-    update(sim, actors, eye, focus) {
+    begin(level, eye) {
       if (wallVisibility() === 'outline') {
         live ??= new WallOutlines(parent, { batches, droneGeometry, markers });
-        live.update(sim, actors, eye, focus);
-      } else if (live) {
+        live.begin(level, eye);
+        return live;
+      }
+      if (live) {
         live.dispose();
         live = null;
       }
+      return undefined;
     },
     dispose: () => live?.dispose(),
   };

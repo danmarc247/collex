@@ -26,6 +26,10 @@ import { kitsOfZone, type ZoneKits } from './table';
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
 
+export interface FlyingKitOutline {
+  pushKit(parts: readonly FigurePart[], x: number, y: number, z: number): void;
+}
+
 export interface KitBody extends SciFiChassis {
   readonly kit: string;
   readonly style: EnemyAnimStyle | null;
@@ -153,6 +157,7 @@ export class EnemyKits {
     turn: THREE.Quaternion,
     time: number,
     state: KitState,
+    outline?: FlyingKitOutline,
   ): boolean {
     const kit = this.kits.get(this.kitOf(sim, ent, 'drone') ?? '');
     if (!kit) return false;
@@ -169,6 +174,8 @@ export class EnemyKits {
     for (let i = 0; i < parts.length; i++)
       moved(kit.parts[i] as KitPart, t, parts[i]?.local as THREE.Matrix4);
     this.batches.pushFigure(parts, at.hidden, hash01(ent));
+    // The part matrices are shared scratch space. Consume them before the next drone.
+    outline?.pushKit(parts, at.x, y - (kit.middle - kit.lowest) * at.scale, at.z);
     return true;
   }
 

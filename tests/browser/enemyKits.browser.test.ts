@@ -8,6 +8,7 @@ import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
 import { SECTOR_KITS } from '../../src/game/view/actors/kits/table';
 import { SECTORS, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
+import { setWallVisibility, wallVisibility } from '../../src/game/view/wallVisibility/mode';
 import type { EnemyKind } from '../../src/shared/worldVocab';
 import type { Sim } from '../../src/sim/sim';
 import {
@@ -273,4 +274,34 @@ test('50 enemies of a zone with kits: every one is drawn and no figure is built 
     expect(s.body('foundry_smelter')?.count).toBe(20);
     expect(s.body('sodium_arc_drone')?.count).toBe(10);
   });
+});
+
+test('wall silhouettes change from the fallback drone to the loaded flying kit and clear on sleep', async () => {
+  const prior = wallVisibility();
+  try {
+    setWallVisibility('outline');
+    await stage('corroded_noir', async (s) => {
+      const drone = s.spawn('drone', 0, 2);
+      const count = () => {
+        s.view.update(s.sim, [], frame());
+        return (s.view.group.getObjectByName('enemies_behind_wall') as THREE.InstancedMesh | undefined)
+          ?.count;
+      };
+      expect(count()).toBe(1);
+      await s.enter('synaptic_cortex');
+      const body = s.body('synaptic_weaver') as JointedBatch;
+      expect(body.keys.length).toBeGreaterThan(1);
+      expect(count()).toBe(body.keys.reduce((n, key) => n + body.drawn(key), 0));
+      drone.set(Enemy, { awake: false });
+      expect(count()).toBe(0);
+      setWallVisibility('cut');
+      expect(count()).toBeUndefined();
+      setWallVisibility('outline');
+      expect(count()).toBe(0);
+      drone.set(Enemy, { awake: true });
+      expect(count()).toBe(body.keys.reduce((n, key) => n + body.drawn(key), 0));
+    });
+  } finally {
+    setWallVisibility(prior);
+  }
 });

@@ -819,7 +819,6 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     }
 
     // Skinned enemies (drones are instanced separately).
-    cloaks.update(s, frame.dt);
     const enemies = w.query(Enemy, Position);
     for (let k = 0; k < enemies.length; k++) {
       const ent = enemies[k] as unknown as number;
@@ -1362,6 +1361,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo): void {
       if (disposed) return;
       sim = s;
+      cloaks.update(s, frame.dt);
       viewTime.value = frame.time;
       cam.update(ctx.camera);
       let levelChanged = s.level !== level;
@@ -1370,9 +1370,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         clearAll();
         level = s.level;
         activeBossSpec = bossSpecForTileset(resolveTileset(s.level).id);
-        if (s.level.spawns.some((sp) => sp.kind === 'understudy')) {
-          void requestBossTemplate(activeBossSpec);
-        }
+        if (s.level.spawns.some((sp) => sp.kind === 'understudy')) void requestBossTemplate(activeBossSpec);
         buildCast();
       } else if (levelChanged) {
         fx.clear();
@@ -1397,12 +1395,13 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.setWorldTextEnabled(ctx.combatText ?? true);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
       batches.begin();
-      drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
+      const behind = outlines.begin(s.level, ctx.camera.position);
+      drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance, behind);
       if (loaded) {
         fx.forEachActiveDeath(applyDeathToActor);
         drawFigures(frame.time);
       }
-      outlines.update(s, sorted, ctx.camera.position, frame.focus);
+      behind?.finish(s, sorted);
       syncProvingDummies(s);
       labels.onEvents(events, frame.time, lookup.player);
       const { x: wpx, y: hpx } = ctx.renderer.getSize(labelSize);
