@@ -237,6 +237,9 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 // own: it is reached from the end of chapter 16.
 // ---------------------------------------------------------------------------
 === function chapter_ready(n)
+{ early_ward() && n >= 8 && n <= 12 && zone != "wet_room_finale":
+    ~ return false
+}
 { seen ? chapters(n):
     ~ return false
 }
@@ -271,3 +274,19 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 // Number of refusal endings the story offers right now: none while the player has never gone off protocol.
 === function refusal_open()
 ~ return friction >= 15
+
+// Combat floors use depth for floor number. Only hubs use it for the sector.
+=== function early_ward()
+~ return zone_sector() == 0 && (scene == "tenement" || scene == "foundry" || (scene == "hub" && depth < 2))
+
+=== function ambient_act()
+{ early_ward():
+    ~ return 1
+}
+~ return act()
+
+=== function ambient_band()
+{ early_ward():
+    ~ return 0
+}
+~ return kband()

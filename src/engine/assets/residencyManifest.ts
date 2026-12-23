@@ -62,7 +62,7 @@ const CORE_HERO_MODEL: MeasuredAssetSpec = {
 const CORE_STORY_INK: MeasuredAssetSpec = {
   key: 'collex_story',
   path: 'story/collex.json',
-  byteSize: 761_793,
+  byteSize: 771_224,
   kind: 'story',
 };
 

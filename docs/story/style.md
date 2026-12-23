@@ -4,6 +4,12 @@
 
 Two registers, cut against each other. The first is slow and contemplative: long silences, rooms that seem to remember, water on every surface, objects looked at for too long, time felt as weight, questions that are not answered, a place that rearranges itself around the one who walks it. The second is pulp serial: titled chapters told out of order with on-screen cards, long digressive banal small talk (vending machine coffee, umbrella margins, the correct way to fall down) that turns menacing, sudden violence after talk, an unreliable chronology the player slowly re-sorts, and ordinary objects that change meaning every time they return. The tone is deadpan, dry, corporate, a little weird. It is science fiction only.
 
+## When the story changes
+
+Through Sector II, let K-04 investigate material harm. A hospital loses its reserve power. Someone bills three districts for the same delivery. Give witnesses reasons to speak or keep quiet. High trust, repeated deaths and friction cannot bring the reveal forward.
+
+In Sector III, let the evidence get personal. Ysolde has the dimensions of K-04’s room. Lucius knows where to kneel. Sector IV connects those clues to the handwriting at 04:04. Sector V lets the people involved explain what they stand to lose if the rain stops.
+
 ## Rules
 
 1. **Deadpan.** Nobody in Collex knows they are funny. Euphemism is corporate ("returned to inventory", "provisioned", "omit").

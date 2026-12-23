@@ -23,5 +23,6 @@ INCLUDE outpost4.ink
 INCLUDE outpost5.ink
 INCLUDE post_story.ink
 INCLUDE renewal.ink
+INCLUDE interviews.ink
 
 -> DONE

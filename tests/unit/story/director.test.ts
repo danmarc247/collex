@@ -182,7 +182,7 @@ describe('story director: stations and trust', () => {
 
   test('The merchant slips from Act II knowledge: "Resetting your cooldowns... sorry, restocking."', () => {
     const early = make(5);
-    const lateCtx = ctx({ deaths: 12, friction: 20, tick: 9000 });
+    const lateCtx = ctx({ depth: 2, deaths: 12, friction: 20, tick: 9000 });
     expect(greetSet(early, 60, ctx()).has('Resetting your cooldowns... sorry, restocking.')).toBe(false);
     const late = make(5);
     // Chapter 2 is due first at this station; finish it, then the greetings are the regular ones.
@@ -349,12 +349,24 @@ function playthrough(seed: number): {
   finish(d);
   note(d.greet('gaffer', step({ sectorsCleared: 3, bestDepth: 3, deaths: 2, friction: 20 })));
   finish(d);
-  note(d.due(step({ scene: 'foundry', sectorsCleared: 3, bestDepth: 4, deaths: 3, friction: 25 })));
+  note(
+    d.due(
+      step({
+        scene: 'foundry',
+        zone: 'bloom_gallery',
+        sectorsCleared: 3,
+        bestDepth: 4,
+        deaths: 3,
+        friction: 25,
+      }),
+    ),
+  );
   note(d.due(step({ scene: 'stacks', sectorsCleared: 3, bestDepth: 5, depth: 5, deaths: 3, friction: 25 })));
   note(
     d.due(
       step({
-        scene: 'tenement',
+        scene: 'foundry',
+        zone: 'white_void',
         sectorsCleared: 3,
         bestDepth: 5,
         deaths: 3,
@@ -366,7 +378,7 @@ function playthrough(seed: number): {
   );
   note(d.greet('proptable', step({ depth: 3, sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 })));
   finish(d);
-  note(d.greet('dubbing', step({ sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 })));
+  note(d.greet('dubbing', step({ depth: 3, sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 })));
   finish(d);
   note(d.due(step({ scene: 'stacks', sectorsCleared: 3, bestDepth: 8, depth: 8, deaths: 3, friction: 25 })));
   note(d.greet('supervisor', step({ depth: 3, sectorsCleared: 3, bestDepth: 8, deaths: 3, friction: 25 })));

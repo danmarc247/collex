@@ -85,12 +85,12 @@ describe('spec: chapters and unlock rules', () => {
   test('Chapter 10 needs compliance 55 and 150 kills', () => {
     const d = make();
     const c = (tick: number, compliance: number, kills: number) =>
-      ctx({ scene: 'tenement', tick, compliance, kills });
+      ctx({ scene: 'foundry', zone: 'bloom_gallery', tick, compliance, kills });
     expect(cardOf(d.due(c(1000, 10, 40)))).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
     expect(cardOf(d.due(c(3000, 10, 40)))).toBe('CHAPTER THREE: APPROVED UPRISING');
     expect(d.due(c(5000, 54, 150))).toEqual([]);
     expect(d.due(c(7000, 55, 149))).toEqual([]);
-    expect(cardOf(d.due(c(9000, 55, 150)))).toBe('CHAPTER TEN: GOOD TAKE');
+    expect(cardOf(d.due(c(9000, 55, 150)))).toBe('CHAPTER TEN: INSIDE THE LINE');
   });
 
   test('Talk chapters wait for their station', () => {

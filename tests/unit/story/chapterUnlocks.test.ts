@@ -28,15 +28,15 @@ const gates: [number, Vars, Vars, number?, boolean?][] = [
   [6, { station: 'supervisor', knowledge: 25 }, { knowledge: 24 }],
   [7, { station: 'gaffer', deaths: 2 }, { deaths: 1 }],
   [7, { station: 'gaffer', friction: 20 }, { friction: 19 }],
-  [8, { scene: 'foundry', sectors: 3, knowledge: 30 }, { sectors: 2 }],
+  [8, { scene: 'foundry', zone: 'bloom_gallery', sectors: 3, knowledge: 30 }, { sectors: 2 }],
   [8, { zone: 'bloom_gallery', sectors: 3, knowledge: 30 }, { knowledge: 29 }],
   [9, { zone: 'white_void', knowledge: 35 }, { zone: 'bloom_gallery' }],
   [9, { scene: 'stacks', best_depth: 5, knowledge: 35 }, { best_depth: 4 }],
-  [10, { scene: 'tenement', kills: 150, compliance: 55 }, { kills: 149 }],
-  [10, { scene: 'tenement', kills: 150, compliance: 55 }, { compliance: 54 }],
-  [11, { station: 'proptable', knowledge: 38, deaths: 1 }, { knowledge: 37 }],
-  [12, { station: 'dubbing', trust_dubbing: 5 }, { trust_dubbing: 4 }],
-  [12, { station: 'dubbing', knowledge: 45 }, { knowledge: 44 }],
+  [10, { scene: 'foundry', zone: 'bloom_gallery', kills: 150, compliance: 55 }, { kills: 149 }],
+  [10, { scene: 'foundry', zone: 'bloom_gallery', kills: 150, compliance: 55 }, { compliance: 54 }],
+  [11, { depth: 2, station: 'proptable', knowledge: 38, deaths: 1 }, { knowledge: 37 }],
+  [12, { depth: 2, station: 'dubbing', trust_dubbing: 5 }, { trust_dubbing: 4 }],
+  [12, { depth: 2, station: 'dubbing', knowledge: 45 }, { knowledge: 44 }],
   [13, { zone: 'splintered_web', knowledge: 55 }, { zone: 'white_void' }],
   [13, { scene: 'stacks', best_depth: 7, knowledge: 55 }, { best_depth: 6 }],
   [14, { station: 'supervisor', depth: 3, knowledge: 65 }, { depth: 2 }, 6],
@@ -74,4 +74,13 @@ test.each([
   { scene: 'hub', depth: 3, zone: '' },
 ])('no chapter 16 in $scene at $depth in $zone even after chapter 15', (location) => {
   expect(ready(16, { ...location, knowledge: 100 }, [15])).toBe(false);
+});
+
+test.each(earlyLocations)('early locations override accumulated knowledge in $scene', (location) => {
+  const vars = { ...location, knowledge: 100, compliance: 100, kills: 900, sectors: 8, trust_dubbing: 10 };
+  const story = fresh(vars);
+  expect(story.EvaluateFunction('ambient_act')).toBe(1);
+  expect(story.EvaluateFunction('ambient_band')).toBe(0);
+  for (const n of [8, 10, 11, 12])
+    expect(ready(n, { ...vars, station: n === 11 ? 'proptable' : 'dubbing' })).toBe(false);
 });

@@ -24,10 +24,10 @@ A records clerk lifts her mechanical stamp and presses it once. Another technici
 Have you checked the atmospheric intake ratios this quarter, K? #speaker:interlocutor #line:take_41_013
 No. Do not start the containment lecture again. #speaker:k03 #line:take_41_014
 Twelve million cubic metres of condensate a year, and zero civilian shelter canopies permitted in any ward. Think about the logistics. #speaker:interlocutor #line:take_41_015
-I have thought about it. The exhaust ducts lead upward into sealed steel, not open sky. #speaker:k03 #line:take_41_016
+I've seen the discharge figures. You're venting the upper wards straight into the housing blocks. #speaker:k03 #line:take_41_016
 The overhead mist valves cycle down. Cold droplets hang in the sodium glare before falling. #speaker:deck-log #sfx:rain_hush #line:take_41_017
 He raises one gloved palm. A single drop settles on the composite leather and leaves an oily sheen. #speaker:deck-log #line:take_41_018
-Where is the Chief Systems Architect. #speaker:interlocutor #line:take_41_019
+Where is the Chief Systems Architect? #speaker:interlocutor #line:take_41_019
 Anselm Tern speaks the title flatly, mirroring the exact query K-03 filed three weeks ago. #speaker:deck-log #line:take_41_020
 A clean question. Was that in your briefing packet? Central expected a routine patrol sign-off. #speaker:interlocutor #line:take_41_021
 I am filing an unscheduled override. #speaker:k03 #line:take_41_022
@@ -81,8 +81,8 @@ Who stocked synthetic licorice in a tactical ration locker? #speaker:k03 #line:t
 Previous unit's commissary allowance. You get used to the taste when the salt rations run low. #speaker:nadia #line:take_apartment_025
 Above the bulkhead hatch, a digital chronometer sits frozen at 04:04, its colon blinking slowly. #speaker:deck-log #line:take_apartment_026
 Condensate pools in the far corner where the floor plating meets the wall seam. #speaker:deck-log #line:take_apartment_027
-Everything in this compartment feels laid out for a shift that already happened. #speaker:k03 #line:take_apartment_028
-Every unit says that on day one. #speaker:nadia #line:take_apartment_029
+The man who slept here left his boots under the bed. #speaker:k03 #line:take_apartment_028
+Leave them there. His sister's coming for them. #speaker:nadia #line:take_apartment_029
 Settle in, K. It is dry above the tide line, and the lock holds from the inside. #speaker:nadia #line:take_apartment_030
 I will log the inventory discrepancy myself. #speaker:k03 #line:take_apartment_031
 He sits on the edge of the bunk. The compressed foam yields, and the sump pipes shudder under the deck. #speaker:deck-log #line:take_apartment_032
@@ -129,10 +129,10 @@ At 05:00 sharp, the sump pumps engage and pull the deck bone-dry in a single rus
 // Depth and story progress determine how deep the anomaly runs.
 // ---------------------------------------------------------------------------
 === bark_scrap
-{ best_depth >= 6 || zone_sector() >= 4:
+{ not early_ward() && (best_depth >= 6 || zone_sector() >= 4):
     -> scrap_deep
 }
-{ seen ? ch01:
+{ not early_ward() && (seen ? ch01):
     -> scrap_later
 }
 -> scrap_early

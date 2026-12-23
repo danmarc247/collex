@@ -52,7 +52,7 @@ describe('how a talk is set', () => {
       [
         "she says quietly.",
         "she whispers loudly for the hall sensors—then drops her voice:",
-        "she calls out flatly to the empty ceiling sensors.",
+        "she says.",
         "he says calmly.",
         "she whispers to the quiet bench.",
         "he murmurs.",
@@ -63,13 +63,12 @@ describe('how a talk is set', () => {
         "he says quietly.",
         "he remarks.",
         "he adds quietly.",
-        "he says softly.",
         "Marguerite calls down from the gantry, loudly, for the sensors. Then, lower:",
         "Marguerite calls softly from the gantry above—lifting her unpowered sodium lamp so you can see the door beyond the wall.",
-        "he whispers.",
-        "he stops himself, smiling faintly because there is nobody left above to log it.",
-        "he says softly around the licorice.",
-        "he murmurs.",
+        "he says to the empty desk above him.",
+        "he says, working the licorice out of a back tooth.",
+        "Benedikt says between coughs.",
+        "he says.",
       ]
     `);
   });

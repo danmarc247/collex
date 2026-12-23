@@ -22,7 +22,7 @@ Cycle forty-one. Recovered black-box audio from Sub-Level 00 drainage conduit. #
 ~ learn(2)
 Shift Cycle One. Staging Bay 04. Atmospheric condensate: moderate. #card:CHAPTER TWO: THE FOURTH COFFEE #speaker:titlecard #sfx:slate #line:chapter_02_001
 14:40 local. The ration dispenser finishes pressurizing a thermal canister without sounding its chime. #speaker:stage #mood:hush #line:chapter_02_002
-Quick check, Unit. How many ration coffees have you drawn this shift? #speaker:merchant #line:chapter_02_003
+How many coffees today, K? Don't count the one I spilled. #speaker:merchant #line:chapter_02_003
 * [Three. #line:chapter_02_004]
     Three. #speaker:k04 #line:chapter_02_005
     Three. And the fourth canister is where the stimulant threshold turns. #speaker:merchant #line:chapter_02_006
@@ -35,7 +35,7 @@ Quick check, Unit. How many ration coffees have you drawn this shift? #speaker:m
 - The fourth canister hits differently. Keeps your hands steady when the third one wore off. #speaker:merchant #line:chapter_02_013
 Pell Hargreave chews a strip of ration gum in a flat rhythm, eyes fixed on the boiler gauge. #speaker:stage #line:chapter_02_014
 Know what temperature the dispenser locks at? Sixty-three point seven degrees Celsius. #speaker:merchant #line:chapter_02_015
-Warm enough to keep numbness out of your fingers, cool enough you cannot scald your throat on a run. #speaker:merchant #line:chapter_02_016
+Hot enough to get your fingers moving. Cold enough to swallow when the siren goes. #speaker:merchant #line:chapter_02_016
 Standard Directorate engineering spec. Logistics loves standardized margins across every sector. #speaker:merchant #line:chapter_02_017
 -> ch02_menu
 
@@ -51,7 +51,7 @@ Standard Directorate engineering spec. Logistics loves standardized margins acro
     ~ learn(3)
     -> ch02_menu
 * [Ask what is inside the canister. #line:chapter_02_026]
-    What is actually in the ration coffee? #speaker:k04 #line:chapter_02_027
+    What do you put in it, Pell? #speaker:k04 #line:chapter_02_027
     Synthetic espresso extract, glucose, electrolytes, and a trace beta-blocker to damp tremor spikes. #speaker:merchant #line:chapter_02_028
     Does it patch tissue trauma? #speaker:k04 #line:chapter_02_029
     Hardly. Just stops your knees from buckling until you reach a proper med-kit. #speaker:merchant #line:chapter_02_030
@@ -75,14 +75,14 @@ What do your cortical records show from before your assignment to Quarters 4-K? 
     Nothing. Honestly. #speaker:k04 #line:chapter_02_041
     ~ bump(trust_merchant, 1)
     ~ learn(4)
-    Clean wipe during transfer induction, then. Expected, though I am glad you did not bluff. #speaker:merchant #line:chapter_02_042
+    Transfer wiped the lot, then. Thanks for telling me straight. #speaker:merchant #line:chapter_02_042
 * [Who ordered the check? #line:chapter_02_043]
     Who ordered the file check? #speaker:k04 #line:chapter_02_044
     ~ learn(5)
     Three Directorate bureaus run Sector Zero. Continuity tracks infrastructure and records; Retention handles supply and personnel stability. #speaker:merchant #line:chapter_02_045
     Loss Prevention runs Internal Security and containment sweeps. I fall under Retention Logistics. We handle upkeep. #speaker:merchant #line:chapter_02_046
     Not that upkeep makes me popular with Security. #speaker:merchant #line:chapter_02_047
-* [Take the canister and step back. #line:chapter_02_048]
+* [Pick up the canister and step back. #line:chapter_02_048]
     ~ bump(trust_merchant, -1)
     ~ learn(1)
     You lift the canister from the tray. It registers warm and steady against your palm. #speaker:stage #line:chapter_02_049
@@ -133,7 +133,7 @@ Good evening, Sector Zero. This is the twenty-one hundred hours grid dispatch. #
 Lead bulletin: insurgent faction Cell Seven has breached water-tower relays across Tenement Row. #speaker:telescreen #line:chapter_03_003
 In accordance with Municipal Stability Code, temporary occupation of three rooftops and one utility depot has been logged under District Containment Zone Four. #speaker:telescreen #line:chapter_03_004
 Continuity Administrator Dagny Orloff-Pryce issued a clarifying directive earlier tonight. #speaker:telescreen #line:chapter_03_005
-Civil disruptions impacting power routing must be filed seventy-two hours in advance to protect critical hospital grids. #speaker:dagny #line:chapter_03_006
+Civil disruptions must be filed seventy-two hours in advance. Hospitals need time to switch to reserve power. #speaker:dagny #line:chapter_03_006
 Unauthorized sabotage outside designated blackout windows carries mandatory asset forfeiture. #speaker:dagny #line:chapter_03_007
 In security operations, Ward Enforcer Unit K-04, designated The Needle, has entered Tenement Row to restore relay pressure. #speaker:telescreen #line:chapter_03_008
 Sector monitors track the unit advancing through heavy runoff toward Junction Seven. #speaker:telescreen #line:chapter_03_009
@@ -166,17 +166,17 @@ Cycle Zero. Recovered billeting log from Quarters 4-K. #card:CHAPTER FOUR: RESID
 Shift Cycle One. Outpost-04 Telemetry & Gate Bus. #speaker:titlecard #sfx:static #line:ch01_kroll_briefing_001
 Rainwater leaks along the west bulkhead seam, pooling black against the lift threshold plating. #speaker:stage #mood:hush #line:ch01_kroll_briefing_002
 Vesper Kroll stands behind the angled patch-bay console without looking away from the amber packet trace. #speaker:stage #line:ch01_kroll_briefing_003
-Unit K-04. Your helmet transponder locked onto Relay Four at zero-four-hundred. #speaker:kroll #line:ch01_kroll_briefing_004
-Clean extraction through the Zone 0 corridor — and ignore Central's "Cell Seven" broadcast label, it is cover for rogue autonomous synthetic proxy frames. #speaker:kroll #line:ch01_kroll_briefing_023
-Zone One — Corroded Noir sector — has been under pressure lock since the water-tower relay tripped last shift. #speaker:kroll #line:ch01_kroll_briefing_005
-Acid condensate is eating through the old copper wall intercoms along the lower catwalks. Two of them still ring on open carrier lines when a patrol unit passes within four metres. #speaker:kroll #line:ch01_kroll_briefing_006
-Downlink packet loss sits at eleven percent below sub-deck. Keep your beacon active until you clear the junction lock. #speaker:kroll #line:ch01_kroll_briefing_007
+K-04. Relay Four picked up your signal at four this morning. I lost it twice on the way in. #speaker:kroll #line:ch01_kroll_briefing_004
+You made it through the service corridor. Good. Cell Seven has the water tower and we need the pumps back. #speaker:kroll #line:ch01_kroll_briefing_023
+Corroded Noir has been sealed since the relay blew. You're the first patrol through. #speaker:kroll #line:ch01_kroll_briefing_005
+Two call boxes still work on the lower walk. If you hear one ring, someone down there needs a line out. #speaker:kroll #line:ch01_kroll_briefing_006
+Keep your beacon on. Once you get below the street, it's the only way I can find you. #speaker:kroll #line:ch01_kroll_briefing_007
 * [Confirm transponder lock and ask about the call-boxes. #line:ch01_kroll_briefing_008]
     Transponder green. Who is routing calls to those corroded wall boxes? #speaker:k04 #line:ch01_kroll_briefing_009
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    Automated maintenance relays, mostly. Though an unindexed sump-pump mechanic works the lower drain grate near Junction Four. #speaker:kroll #line:ch01_kroll_briefing_010
-    He bolts his hatch if an enforcer approaches with a live weapon raised. Lower your barrel if you want clear passage through his lock. #speaker:kroll #line:ch01_kroll_briefing_011
+    There's a mechanic near Junction Four. He's been calling every hour for a relief crew. #speaker:kroll #line:ch01_kroll_briefing_010
+    If you find him, tell him I got his messages. All of them. #speaker:kroll #line:ch01_kroll_briefing_011
 * [Request raw hazard telemetry before deployment. #line:ch01_kroll_briefing_012]
     Transmit the raw acoustic and pressure logs to my visor buffer. #speaker:k04 #line:ch01_kroll_briefing_013
     ~ bump(trust_kroll, 1)
@@ -379,16 +379,16 @@ My Calibration Bench is also open for Chassis Profile reconfiguration — free u
 === hub_pell_subdeck_clear ===
 Pell turns an unspent brass cartridge shell under the counter lamp, squinting at the stamped bore gauge on its rim. #speaker:stage #line:hub_pell_subdeck_clear_001
 Deck-05 Sovereign is down, and Sub-Deck Media is clear. Funny detail on the salvage you hauled up, though. #speaker:merchant #line:hub_pell_subdeck_clear_002
-These sealed ammo crates bear your exact K-04 caliber stamp dated three weeks prior to your transfer, and Retention never logged the manifest. #speaker:merchant #line:hub_pell_subdeck_clear_003
+See that stamp? Hospital reserve. Somebody sold the ward's ammunition to the people shooting at you. #speaker:merchant #line:hub_pell_subdeck_clear_003
 * [Draw chemical glove liners #line:hub_pell_subdeck_clear_004]
     Issue the heavy glove liners before I enter the next bulkhead. #speaker:k04 #line:hub_pell_subdeck_clear_005
     ~ bump(trust_merchant, 1)
     ~ learn(1)
     Smart move. The last locked wing is the Cyanotype Vault, and its reagent brine strips bare polymer off your knuckles. #speaker:merchant #line:hub_pell_subdeck_clear_006
 * [Inspect the crate stamp #line:hub_pell_subdeck_clear_007]
-    Why were my caliber crates staged in Sub-Deck Media weeks ago? #speaker:k04 #line:hub_pell_subdeck_clear_008
+    Who signed the crates out of the hospital? #speaker:k04 #line:hub_pell_subdeck_clear_008
     ~ learn(2)
-    Not a clue, Unit. Logistics routes crates on automated batch numbers, and nobody upstairs answers manifest queries anymore. #speaker:merchant #line:hub_pell_subdeck_clear_009
+    No signature. Just a thumbprint in red grease. You get that stuff on the freight lifts. #speaker:merchant #line:hub_pell_subdeck_clear_009
 * [Return to the bay #line:hub_pell_subdeck_clear_010]
     Log the salvage and keep the counter open. #speaker:k04 #line:hub_pell_subdeck_clear_011
     Done. Watch the brine depth inside the Cyanotype Vault; flooded grates hide sharp steel seams. #speaker:merchant #line:hub_pell_subdeck_clear_012
@@ -402,7 +402,7 @@ If your next drop is the Cyanotype Vault, standard 400-nanometre rangefinders sc
     Coat the outer quartz lens for Prussian-blue vault reflection. #speaker:k04 #line:hub_maren_subdeck_clear_005
     ~ bump(trust_solis, 2)
     ~ learn(1)
-    Anti-halide film cured. Your reticle will hold contrast even when the brine-plated archive walls absorb ambient sodium glare. #speaker:solis #line:hub_maren_subdeck_clear_006
+    Coating's dry. Even in the brine, you should be able to see the edge of the grate. #speaker:solis #line:hub_maren_subdeck_clear_006
 * [Ask about the jitter #line:hub_maren_subdeck_clear_007]
     What caused the 120-hertz carrier spike in Sub-Deck Media? #speaker:k04 #line:hub_maren_subdeck_clear_008
     ~ learn(2)
@@ -425,7 +425,7 @@ During your sweep, the Sub-Deck intercom trunks were looping your own encrypted 
     Why were Sub-Deck trunks echoing my helmet carrier wave? #speaker:k04 #line:hub_kroll_subdeck_clear_008
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    Central routes diagnostic reflections through dead copper lines, or someone pre-loaded your patrol signature into the archive relay. #speaker:kroll #line:hub_kroll_subdeck_clear_009
+    Water in a junction box. The signal jumps the gap between the lines. I can hear the lift motor on the medical channel. #speaker:kroll #line:hub_kroll_subdeck_clear_009
 * [Move to the lock #line:hub_kroll_subdeck_clear_010]
     One wing left. Moving to the vault bulkhead. #speaker:k04 #line:hub_kroll_subdeck_clear_011
     Keep your beacon live, K-04. Clear the Cyanotype Vault and report back here for Outpost II transit sign-off. #speaker:kroll #line:hub_kroll_subdeck_clear_012
@@ -535,9 +535,9 @@ The bounty board and transit gate now run purely functional—pull contracts and
 === intercom_sector1_noir
 {shuffle:
 - Relay CN-01, Corroded Noir. Acid mist at knee height. Boots are issued once. #speaker:intercom #line:intercom_sector1_noir_001
-- Two wall boxes still ring on the lower catwalk. Nobody has called them since the relay tripped. Please do not answer. #speaker:intercom #line:intercom_sector1_noir_002
+- Two call boxes still work on the lower catwalk. Emergency calls have priority. #speaker:intercom #line:intercom_sector1_noir_002
 - Stamping presses in this alley run without power sheets. If the floor counts to three, be elsewhere on two. #speaker:intercom #line:intercom_sector1_noir_003
-- Corroded Noir to Unit K-04. The last patrol reported the walls clear. The last patrol was reporting from inside one. #speaker:intercom #line:intercom_sector1_noir_004
+- Patrols entering the service ducts must leave the inspection hatch open. #speaker:intercom #line:intercom_sector1_noir_004
 }
 -> DONE
 
@@ -545,7 +545,7 @@ The bounty board and transit gate now run purely functional—pull contracts and
 {shuffle:
 - Relay SD-02, Sub-Deck Media. Water on the cable floor is live in two places. Maintenance has marked one. #speaker:intercom #line:intercom_sector1_subdeck_001
 - Speaker stacks on this deck repeat the last loud thing they heard. You may recognise yourself. #speaker:intercom #line:intercom_sector1_subdeck_002
-- Sub-Deck Media to Unit K-04. Forty screens are on. The viewing roster for this shift is empty. #speaker:intercom #line:intercom_sector1_subdeck_003
+- Sub-Deck Media to Unit K-04. Thirty-eight of forty monitors are down. Check corners by sight. #speaker:intercom #line:intercom_sector1_subdeck_003
 - Enforcer frames below are deaf on the left side. They were told this. They did not hear it. #speaker:intercom #line:intercom_sector1_subdeck_004
 }
 -> DONE
@@ -555,7 +555,7 @@ The bounty board and transit gate now run purely functional—pull contracts and
 - Relay CV-03, Cyanotype Vault. The plates are light sensitive. So are the units guarding them. #speaker:intercom #line:intercom_sector1_cyanotype_001
 - Keep off the wet blue floor. It fixes whatever stands on it, in about nine seconds. #speaker:intercom #line:intercom_sector1_cyanotype_002
 - Archive rule one. Nothing leaves the vault. Rule two was removed from the vault. #speaker:intercom #line:intercom_sector1_cyanotype_003
-- Building plans on the north wall are thirty years old. Your outline on the south wall is from this morning. #speaker:intercom #line:intercom_sector1_cyanotype_004
+- Plans on the north wall predate the flood. The stairwell shown in blue is now a cistern. #speaker:intercom #line:intercom_sector1_cyanotype_004
 }
 -> DONE
 
@@ -566,3 +566,27 @@ The bounty board and transit gate now run purely functional—pull contracts and
 - Pressure on this floor just dropped by a third. Something large has breathed in. #speaker:intercom #line:intercom_sector1_boss_003
 }
 -> DONE
+
+=== crew_sump_sweeper
+Water's up to the second bolt. Keep your boots off the drain. #speaker:sump_sweeper #line:crew_sump_sweeper_001
+* [Need a hand? #line:crew_sump_sweeper_002]
+    Hold the light. Last time I reached in blind I lost a ring and half the finger. #speaker:sump_sweeper #line:crew_sump_sweeper_003
+* [Give them room. #line:crew_sump_sweeper_004]
+    Mind the hose on your way out. #speaker:sump_sweeper #line:crew_sump_sweeper_005
+- -> DONE
+
+=== crew_offshift_runner
+If anyone asks, I'm still on my round. #speaker:offshift_runner #line:crew_offshift_runner_001
+* [How long have you been on duty? #line:crew_offshift_runner_002]
+    Two shifts. Three, if that whistle was for us. #speaker:offshift_runner #line:crew_offshift_runner_003
+* [Let them rest. #line:crew_offshift_runner_004]
+    Much obliged, Unit. #speaker:offshift_runner #line:crew_offshift_runner_005
+- -> DONE
+
+=== crew_crate_courier
+Sign here. Careful, the ink runs. #speaker:crate_courier #line:crew_crate_courier_001
+* [Check the seal. #line:crew_crate_courier_002]
+    Red grease. Freight lift. I scrub it off twice a day. #speaker:crate_courier #line:crew_crate_courier_003
+* [Decline the delivery. #line:crew_crate_courier_004]
+    Back up six flights, then. #speaker:crate_courier #line:crew_crate_courier_005
+- -> DONE

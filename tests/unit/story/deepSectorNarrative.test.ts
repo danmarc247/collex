@@ -226,8 +226,8 @@ describe('the campaign tells every chapter without a Stacks floor', () => {
     tell(d.due(at({ scene: 'foundry', zone: 'white_void', sectorsCleared: 3 })));
     tell(d.due(at({ scene: 'foundry', zone: 'white_void', sectorsCleared: 3 })));
     tell(d.due(at({ scene: 'foundry', zone: 'white_void', sectorsCleared: 3, compliance: 60, kills: 200 })));
-    tell(d.greet('proptable', at({ sectorsCleared: 4 })));
-    tell(d.greet('dubbing', at({ sectorsCleared: 4 })));
+    tell(d.greet('proptable', at({ depth: 3, sectorsCleared: 4 })));
+    tell(d.greet('dubbing', at({ depth: 3, sectorsCleared: 4 })));
     tell(d.due(at({ scene: 'foundry', zone: 'astrolabe_abyss', sectorsCleared: 4 })));
     expect(cards.at(-1)).toBe('CHAPTER THIRTEEN: STAGE MARKS');
     tell(d.greet('supervisor', at({ depth: 3, sectorsCleared: 5 })));
@@ -279,7 +279,7 @@ describe('talk chapters start from the station panel', () => {
 
   test("Philippa's chapter does not play at Kroll's terminal", () => {
     expect(open(0, 'supervisor', 20)).toBeUndefined();
-    expect(open(1, 'supervisor', 20)).toBe('CHAPTER SIX: CASTING CALL');
+    expect(open(1, 'supervisor', 20)).toBe('CHAPTER SIX: CANDIDATE SCREENING');
   });
 });
 

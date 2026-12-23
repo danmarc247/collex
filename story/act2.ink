@@ -3,7 +3,7 @@
 // Chapters 5 to 8. Pre-lockdown surveillance archive, biometric screening,
 // kinetic impact training, and a rebel bunker holding K-04's own schematics.
 //   ch05 UMBRELLA MARGINS                    broadcast  story 1
-//   ch06 CASTING CALL                        talk       story 2   supervisor
+//   ch06 CANDIDATE SCREENING                        talk       story 2   supervisor
 //   ch07 THE CORRECT WAY TO FALL DOWN        talk       story 9   gaffer
 //   ch08 BLUEPRINTS OF A BEDROOM             scene      story 10
 // ============================================================================
@@ -28,21 +28,21 @@ Four administrators sit around a thermal carafe of coffee gone cold at the base.
 Session will come to order. Item one: municipal ration coffee calibration. #speaker:anselm #line:chapter_05_004
 Anselm Tern appears decades younger than in his Spire broadcasts, wearing an unbadged utility jacket. #speaker:stage #line:chapter_05_005
 The dispenser downstairs holds sixty-three point seven degrees Celsius across all wards. Retention Logistics logged the spec. #speaker:dagny #line:chapter_05_006
-Warm enough to stave off vascular constriction, cool enough to prevent scald claims. Record that threshold. #speaker:octavia #line:chapter_05_007
+Sixty-three point seven. Hot enough to keep their hands steady. Any hotter and we pay for burns. #speaker:octavia #line:chapter_05_007
 Recorded. Item two: atmospheric condensate discharge. #speaker:anselm #line:chapter_05_008
 Continuous mist keeps street-level thermal signatures clean against cold concrete. Continuity recommends keeping the condensers at full cycle. #speaker:dagny #line:chapter_05_009
 Dry air reduces conductive corrosion, which lowers maintenance friction. Too clean, too visible. #speaker:dagny #line:chapter_05_010
-Retention agrees. Persistent rain keeps patrol units moving from checkpoint to checkpoint. #speaker:octavia #line:chapter_05_011
+Retention approves. In this rain, no one stops between checkpoints. #speaker:octavia #line:chapter_05_011
 Loss Prevention has a containment objection. #speaker:hollis #line:chapter_05_012
 Hollis Varga keeps his eyes on the table, rotating his metal security badge between thumb and forefinger. #speaker:stage #line:chapter_05_013
 Go ahead, Hollis. #speaker:anselm #line:chapter_05_014
 Personal weather canopies. Umbrellas. #speaker:hollis #line:chapter_05_015
 Nobody smiles. The word lands flat on the steel tabletop. #speaker:stage #line:chapter_05_016
-I ran the procurement projections. Twelve million cubic metres of condensate per year, eleven percent retail margin on civilian umbrellas. #speaker:hollis #line:chapter_05_017
+Twelve million cubic metres of rain a year. Eleven per cent margin on umbrellas. I checked twice. #speaker:hollis #line:chapter_05_017
 Bulk Logistics wants to sell one to every sector resident and recover the condenser operating cost. #speaker:hollis #line:chapter_05_018
 An eleven percent revenue recovery is substantial. Why oppose the rollout? #speaker:octavia #line:chapter_05_019
-Because an umbrella is a portable roof. A roof establishes fixed cover. A subject under fixed cover can stop moving indefinitely. #speaker:hollis #line:chapter_05_020
-And overhead optical tracking. #speaker:dagny #line:chapter_05_021
+Because an umbrella is a roof you can carry. Give a man a roof and he can stand still. #speaker:hollis #line:chapter_05_020
+And the patrol drones? #speaker:dagny #line:chapter_05_021
 Overhead drones lose facial geometry and gait lock under a black circular canopy. You cannot track stress posture or pulse dilation from above. #speaker:hollis #line:chapter_05_022
 If the telemetry arrays lose visual lock on the subject, containment fails. #speaker:hollis #line:chapter_05_023
 So Loss Prevention moves to prohibit personal umbrellas across Sector Zero. #speaker:anselm #line:chapter_05_024
@@ -71,18 +71,18 @@ The archive feed drops to static, leaving only the cold hum of a ventilation gra
 -> DONE
 
 // ---------------------------------------------------------------------------
-// CHAPTER 6: CASTING CALL. Philippa Marrow at the Records Terminal.
+// CHAPTER 6: CANDIDATE SCREENING. Philippa Marrow at the Records Terminal.
 // ---------------------------------------------------------------------------
 === chapter_06
 ~ seen += ch06
 ~ learn(3)
-Pre-deployment archive. Screening records from Continuity File 02. #card:CHAPTER SIX: CASTING CALL #speaker:titlecard #sfx:slate #line:chapter_06_001
+Pre-deployment archive. Screening records from Continuity File 02. #card:CHAPTER SIX: CANDIDATE SCREENING #speaker:titlecard #sfx:slate #line:chapter_06_001
 The terminal booth smells of ozone, dry paper, and damp concrete. Philippa Marrow does not look up from her ledger as you step to the glass. #speaker:stage #mood:hush #line:chapter_06_002
 Sit down, Unit. I am going to show you a restricted screening file. Let me stamp the access slip first so Security sees a routine audit. #speaker:supervisor #line:chapter_06_003
 Stamp. #speaker:supervisor #sfx:stamp #line:chapter_06_004
-Four hundred biometric candidates were screened when Sector Zero went online. Central needed a cortical frame that would not degrade under constant barometric pressure. #speaker:supervisor #line:chapter_06_005
-Condensate-tolerant. That was the actual engineering specification. Most neural links drift or seize after seventy hours in wet sodium mist. #speaker:supervisor #line:chapter_06_006
-Candidate frames looked sturdy in dry lab bays and collapsed within three patrols down here. His never drifted. #speaker:supervisor #line:chapter_06_007
+Four hundred candidates. We put them in the wet and waited for their links to fail. #speaker:supervisor #line:chapter_06_005
+Seventy hours, give or take. Salt gets under the contacts. First you lose a fingertip. Then you lose the hand. #speaker:supervisor #line:chapter_06_006
+By the third patrol everybody had reported some numbness. Except him. #speaker:supervisor #line:chapter_06_007
 His? #speaker:k04 #line:chapter_06_008
 K-03. Yours. Same cranial socket, same optic-nerve routing. When Central finds a tolerant chassis template, they do not waste it. #speaker:supervisor #line:chapter_06_009
 -> ch06_menu
@@ -96,7 +96,7 @@ K-03. Yours. Same cranial socket, same optic-nerve routing. When Central finds a
     Unit K-03. Quiet, methodical. During cortical induction he asked eleven technical questions without raising his pulse once. #speaker:supervisor #line:chapter_06_012
     I stamped every query into the record. The eleventh question is why the Directorate cleared him for active service. #speaker:supervisor #line:chapter_06_013
     What did he ask? #speaker:k04 #line:chapter_06_014
-    He looked at the ceiling vent and asked: "If the atmospheric condensers fail, who absorbs the containment liability?" #speaker:supervisor #line:chapter_06_015
+    He looked up at the vent and asked, "If the condensers fail, who pays the families?" #speaker:supervisor #line:chapter_06_015
     -> ch06_menu
 * [Ask about the duplicate serial hashes. #line:chapter_06_016]
     ~ resist(4)
@@ -104,8 +104,8 @@ K-03. Yours. Same cranial socket, same optic-nerve routing. When Central finds a
     Three drones I downed in different districts carried identical chassis serial hashes. Explain that. #speaker:k04 #line:chapter_06_017
     Philippa pauses, her thumb resting on the ink pad. #speaker:stage #line:chapter_06_018
     You actually checked the salvage tags? Most enforcers never look closer than the scrap weight. #speaker:supervisor #line:chapter_06_019
-    Every morning, the overnight dispatch manifests update themselves. Whole squad designations repeat across sectors without an assembly invoice. #speaker:supervisor #line:chapter_06_020
-    It looks less like manufacturing and more like automated cloning out of a single template buffer. #speaker:supervisor #line:chapter_06_021
+    The same serial turns up on three invoices. Different districts. All paid out of the hospital reserve. #speaker:supervisor #line:chapter_06_020
+    One delivery, three payments. I keep asking who collected the difference. #speaker:supervisor #line:chapter_06_021
     -> ch06_menu
 * [Ask why she still uses an ink stamp. #line:chapter_06_022]
     ~ bump(trust_supervisor, 1)
@@ -162,8 +162,8 @@ Mirela wipes condensation from her visor rim with one gloved wrist and walks qui
 Shift Cycle Three. Optics & Rigging Cart. Brace your joints before dropping. #card:CHAPTER SEVEN: THE CORRECT WAY TO FALL DOWN #speaker:titlecard #sfx:slate #line:chapter_07_001
 Marguerite's equipment cart is packed with glass prisms, sodium arc-bulbs, and calibrated optical filters gleaming softly under mist. #speaker:stage #mood:hush #line:chapter_07_002
 Marguerite Okonkwo-Bell pushes her dark arc-shield goggles up to her brow, eyes squinting against the dim bay, then snaps them back down. #speaker:stage #line:chapter_07_003
-Do you know how many survivable ways exist to hit wet concrete under heavy armor load? #speaker:gaffer #line:chapter_07_004
-Fourteen documented impact protocols. I teach nine to field units. The other five are internal security takedowns. #speaker:gaffer #line:chapter_07_005
+How many ways can you hit wet concrete and still walk home? #speaker:gaffer #line:chapter_07_004
+Fourteen, according to the handbook. Nine if you want to get up again without help. #speaker:gaffer #line:chapter_07_005
 First: the forward tuck. Chin locked, exhale on contact, elbows tucked tight around your rib plating. #speaker:gaffer #line:chapter_07_006
 Second: the lateral slide. Bleed horizontal velocity across wet decking instead of taking the impulse through your knees. #speaker:gaffer #line:chapter_07_007
 Third: the controlled drop. Built for shockwave knockbacks when you cannot afford a snapped femur actuator. #speaker:gaffer #line:chapter_07_008
@@ -208,13 +208,13 @@ Every single impact works on one principle: anticipate the surface before your b
         She lifts her dark goggles. Her eyes are bloodshot from arc-glare and wet at the corners. #speaker:stage #line:chapter_07_030
         Unacceptable, she whispers loudly for the hall sensors—then drops her voice: good. Stay upright as long as you can. #speaker:gaffer #line:chapter_07_031
         -> ch07_menu
-* [Ask about the hollow corridor walls. #line:chapter_07_032]
+* [Ask about the cracks in Block Six. #line:chapter_07_032]
     ~ resist(4)
     ~ learn(4)
-    I struck a sealed Tenement bulkhead yesterday. No echo. Why are there hollow partitions where load-bearing walls should be? #speaker:k04 #line:chapter_07_033
+    The stairwell in Six moved under my boots. How long has it been like that? #speaker:k04 #line:chapter_07_033
     Marguerite's fingers tighten around a brass prism ring until her knuckles whiten. #speaker:stage #line:chapter_07_034
-    Do not drill into the Tenement masonry. Two weeks ago I anchored a sodium bracket into Block Six, and the bit punched straight through painted fiberglass into dead air. #speaker:gaffer #line:chapter_07_035
-    There are no apartments behind half those doors, K. Just steel scaffolding struts and silence. #speaker:gaffer #line:chapter_07_036
+    Since the last flood. I went to hang a lamp there. The anchor came out with a fistful of rust. #speaker:gaffer #line:chapter_07_035
+    They closed the repair order. Families still use those stairs, K. #speaker:gaffer #line:chapter_07_036
     -> ch07_menu
 * [Thank her and move on. #line:chapter_07_037]
     -> ch07_end
@@ -232,7 +232,7 @@ Bram glances from his wrist chronometer to the wall clock. They sit four minutes
 Kaz stoops, selects a single unbroken targeting lens, inspects the serial etch, and pockets it. #speaker:stage #line:chapter_07_047
 Marguerite lies flat beside the overturned cart—knees soft, spine straight, having executed the lateral slide to perfection. #speaker:stage #line:chapter_07_048
 Her eyes stay fixed on the refracted ceiling beams, refusing to blink. #speaker:stage #line:chapter_07_049
-Textbook impact mitigation, she calls out flatly to the empty ceiling sensors. Zero joint trauma. #speaker:gaffer #line:chapter_07_050
+Nine ways to fall, she says. Only one way to get the glass out of my coat. #speaker:gaffer #line:chapter_07_050
 Mirela helps her upright, brushing glass dust off her coat shoulders while murmuring another quiet apology. #speaker:stage #line:chapter_07_051
 -> DONE
 
@@ -261,20 +261,20 @@ So you found the shaft. Cell Seven has been tracking your approach since the nin
 Stand down or open fire, Enforcer. Either way works for my morning report. #speaker:ysolde #line:chapter_08_017
 Where is the Chief Systems Architect. #speaker:k04 #line:chapter_08_018
 Ysolde freezes mid-stride. She glances down at a heavy mechanical chronometer strapped over her sleeve, listening to its loud tick. #speaker:stage #line:chapter_08_019
-Prompt? #speaker:ysolde #line:chapter_08_020
+Did you hear that? #speaker:ysolde #line:chapter_08_020
 ...What did you say? #speaker:k04 #line:chapter_08_021
-I said—comms prompt. Sorry. Reflex when my visor uplink drops packets. #speaker:ysolde #line:chapter_08_022
+A second set of boots. Same pace as yours. Then silence. #speaker:ysolde #line:chapter_08_022
 From behind a stack of ammo crates steps Ludo Fennimore, the transit gate operator, holding a portable diagnostic bulkhead counter. #speaker:stage #line:chapter_08_023
 Sync check! #speaker:ludo #sfx:slate #line:chapter_08_024
 Ludo. Not down here. #speaker:ysolde #line:chapter_08_025
 Telemetry flagged a five-second stall outside the blast door. Came down to verify neither of you locked up. #speaker:ludo #line:chapter_08_026
 Ysolde sinks slowly onto the edge of the drafting table. Suddenly she looks decades older, exhausted beneath the fluorescent hum. #speaker:stage #line:chapter_08_027
-You inspected the spreadsheets. You were routed to clear the courtyard, not read the telemetry walls. #speaker:ysolde #line:chapter_08_028
+You were supposed to come through the courtyard. Who gave you the code for this door? #speaker:ysolde #line:chapter_08_028
 Why does an insurgent cell keep blueprints of my sleeping quarters? #speaker:k04 #line:chapter_08_029
-Because Continuity operates Cell Seven, K. We maintain structural consistency—and we supply your calibrated opposition so your combat metrics hold steady. #speaker:ysolde #line:chapter_08_030
-Steady contract, hazard pay, dry boots in the back offices. Half the "rebels" you fought last week clock out on the same lift I do. #speaker:ysolde #line:chapter_08_031
+See that red stamp? Our rent goes to the same office as yours. #speaker:ysolde #line:chapter_08_030
+Last week I found three of your patrol routes in our pay envelopes. Mine had a time written beside it. Yours was blank. #speaker:ysolde #line:chapter_08_031
 She folds the blue schematic of Quarters 4-K cleanly along the crease and presses it into your forearm rig. #speaker:stage #line:chapter_08_032
-Keep this copy. Central maintains redundant backups of every millimeter in Sector Zero anyway. #speaker:ysolde #line:chapter_08_033
+Keep it. See if the measurements match. And don't let them catch you with it. #speaker:ysolde #line:chapter_08_033
 A clipped radio voice crackles from the hallway intercom: Anomaly Two is unconfirmed. Keep the command post sealed. #speaker:dagny #line:chapter_08_034
 Ysolde reaches behind the desk and yanks the intercom power lead straight out of its wall socket. #speaker:stage #line:chapter_08_035
 Move out through the north shaft. Arrive thirty seconds late to the next junction—it will throw off their predictive buffer, and it helps me bury this audit. #speaker:ysolde #line:chapter_08_036
@@ -289,18 +289,18 @@ Move out through the north shaft. Arrive thirty seconds late to the next junctio
 === hub2_pell_arrival ===
 Sodium heat rolls off the central nave grating as Pell Hargreave slides a chilled coolant vial across the steel bay counter. #speaker:stage #mood:hush #line:hub2_pell_arrival_001
 Outpost II runs forty degrees hotter than the upper sanctuary, Unit K-04. Retention rotated me down the freight spur ahead of your lift. #speaker:merchant #line:hub2_pell_arrival_002
-Funny thing on the intake sheet—my forward rack already logged your exact silicone gasket size before the bulkhead pins retracted. #speaker:merchant #line:hub2_pell_arrival_003
+I've got a drawer full of seals here. Half of them split when you bend them. Check yours. #speaker:merchant #line:hub2_pell_arrival_003
 * [Draw sodium coolant vial #line:hub2_pell_arrival_004]
     Issue the coolant vial and check my thermal seals. #speaker:k04 #line:hub2_pell_arrival_005
     ~ bump(trust_merchant, 1)
     ~ comply(3)
     ~ learn(1)
     Sealed and pressurized. Crack it the second Sodium Lightbox pushes your suit temp over spec. #speaker:merchant #line:hub2_pell_arrival_006
-* [Question the pre-logged sheet #line:hub2_pell_arrival_007]
-    Why did the forward manifest list my gaskets before the lift arrived? #speaker:k04 #line:hub2_pell_arrival_008
+* [Ask about the seals #line:hub2_pell_arrival_007]
+    Who cleared that batch for issue? #speaker:k04 #line:hub2_pell_arrival_008
     ~ resist(4)
     ~ learn(2)
-    Automated Logistics syncs every bay at zero-five-hundred. Either Retention guessed right, or they filed your arrival hours ago. #speaker:merchant #line:hub2_pell_arrival_009
+    Purchasing. Same officer who signed off on the hospital stock. He gets a bonus for every crate we keep. #speaker:merchant #line:hub2_pell_arrival_009
 * [Clear the counter #line:hub2_pell_arrival_010]
     Gaskets hold. Moving to calibration. #speaker:k04 #line:hub2_pell_arrival_011
     ~ comply(1)
@@ -342,7 +342,7 @@ Three zones sit locked beneath the furnace spine: Sodium Lightbox, Ferrofluid Fo
     Why distrust the automated Continuity network on Sector Two logs? #speaker:k04 #line:hub2_philippa_arrival_008
     ~ resist(4)
     ~ learn(2)
-    Because yesterday's maintenance ticket printed with tomorrow's pressure spike already solved. Ink does not revise itself. #speaker:supervisor #line:hub2_philippa_arrival_009
+    Six men went into a pressure lock on Monday. By Tuesday the shift log said five. I have all six signatures. #speaker:supervisor #line:hub2_philippa_arrival_009
 * [Move to the transit grate #line:hub2_philippa_arrival_010]
     Clearance acknowledged. Heading to the grate. #speaker:k04 #line:hub2_philippa_arrival_011
     ~ comply(1)
@@ -357,7 +357,7 @@ Three separate squads from three shifts—every single chassis plate carries the
     ~ bump(trust_merchant, 1)
     ~ resist(4)
     ~ learn(2)
-    Record those serial hashes. They were cloned out of a single template buffer. #speaker:k04 #line:hub2_pell_sodium_clear_005
+    Keep those plates. I want to know how many times the ward paid for them. #speaker:k04 #line:hub2_pell_sodium_clear_005
     Quiet while the intercom diode is amber. Unlocking Ferro-Traction Cleats on the rack for your drop into Ferrofluid Forge. #speaker:merchant #line:hub2_pell_sodium_clear_006
 * [Check restock tier #line:hub2_pell_sodium_clear_007]
     What upgrades cleared on the Foundry requisition ledger? #speaker:k04 #line:hub2_pell_sodium_clear_008
@@ -373,7 +373,7 @@ Three separate squads from three shifts—every single chassis plate carries the
 === hub2_marguerite_sodium_clear ===
 Marguerite sets a smoked prism across your rangefinder bezel, squinting through the amber glass toward the overhead sodium conduit. #speaker:stage #mood:hush #line:hub2_marguerite_sodium_clear_001
 Sodium Lightbox is offline, and your visor glass held clean through Monolith Arbiter's arc sweeps. #speaker:gaffer #line:hub2_marguerite_sodium_clear_002
-Strange reading in the power bus, though: the overhead tracking flood-arrays inside Lightbox pulled full wattage straight over solid bedrock walls. #speaker:gaffer #line:hub2_marguerite_sodium_clear_003
+Those floodlights kept drawing power after I pulled the breaker. Feel the heat on that cable. #speaker:gaffer #line:hub2_marguerite_sodium_clear_003
 * [Calibrate for Ferrofluid Forge #line:hub2_marguerite_sodium_clear_004]
     Tighten the glare shutter for magnetic coil flashes in the Forge. #speaker:k04 #line:hub2_marguerite_sodium_clear_005
     ~ bump(trust_gaffer, 1)
@@ -381,10 +381,10 @@ Strange reading in the power bus, though: the overhead tracking flood-arrays ins
     ~ learn(1)
     Shutter tuned. Magnetic arcs flare ultraviolet before discharge—keep your chin tucked if a coil hums. #speaker:gaffer #line:hub2_marguerite_sodium_clear_006
 * [Question the ceiling power draw #line:hub2_marguerite_sodium_clear_007]
-    Why wire high-output optical arrays over solid rock partitions? #speaker:k04 #line:hub2_marguerite_sodium_clear_008
+    What's feeding them if the breaker is open? #speaker:k04 #line:hub2_marguerite_sodium_clear_008
     ~ resist(4)
     ~ learn(2)
-    Only reason to rig flood cones above dead rock is if the rock is painted hollow framing hiding observation walkways. #speaker:gaffer #line:hub2_marguerite_sodium_clear_009
+    The infirmary line. Somebody tapped the emergency supply. If the furnaces trip, the lamps stay on and the ventilators stop. #speaker:gaffer #line:hub2_marguerite_sodium_clear_009
 * [Clear the rigging cart #line:hub2_marguerite_sodium_clear_010]
     Optics hold. Moving out. #speaker:k04 #line:hub2_marguerite_sodium_clear_011
     ~ comply(1)
@@ -459,7 +459,7 @@ Listen to the sub-bass floor: twenty-eight hertz, pulsed at eleven percent caden
 === hub2_philippa_ferrofluid_clear ===
 Philippa Marrow taps her iron stamp twice against the desk corner before sliding a pre-printed Amber Dew work order under the glass. #speaker:stage #sfx:stamp #line:hub2_philippa_ferrofluid_clear_001
 Two of three Sector Two wings cleared, Unit K-04. Ferrofluid Forge telemetry is green on the central spine. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_002
-Before you drop into Amber Dew, look at the repair manifest Retention pushed down the wire this morning: it was pre-dated four hours ahead of your victory. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_003
+Look at this. They billed the ward for repairs four hours before your team even got inside. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_003
 {
 - friction >= 15:
     Your friction score already tripped Continuity's amber warning diode, K-04. Keep your visor clean of audit tags. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_013
@@ -471,7 +471,7 @@ Before you drop into Amber Dew, look at the repair manifest Retention pushed dow
     ~ bump(trust_supervisor, 2)
     ~ resist(5)
     ~ learn(3)
-    Logged in permanent ink. Clearing Amber Dew opens the Foundry capstone—and proves whether those manifests predict or schedule you. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_006
+    Filed. Clear Amber Dew and I'll have the last invoice I need to put a name to this. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_006
 * [Request Amber Dew briefing #line:hub2_philippa_ferrofluid_clear_007]
     What hazards wait inside Amber Dew? #speaker:k04 #line:hub2_philippa_ferrofluid_clear_008
     ~ comply(3)
@@ -492,7 +492,7 @@ If Ludo opens the lower shaft to Outpost III—Optic Sanctuary—expect raw ultr
     ~ bump(trust_gaffer, 2)
     ~ comply(3)
     ~ learn(2)
-    Filter cured. Beyond Optic Sanctuary, nobody pretends the ceiling lamps are for maintenance anymore. #speaker:gaffer #line:hub2_marguerite_amber_clear_006
+    Filter cured. Keep it down until your eyes adjust. The gallery lamps can burn a blind spot into your retina. #speaker:gaffer #line:hub2_marguerite_amber_clear_006
 * [Ask about Sector Three optics #line:hub2_marguerite_amber_clear_007]
     Why tune an entire sanctuary around polarized visor wavelengths? #speaker:k04 #line:hub2_marguerite_amber_clear_008
     ~ resist(4)
@@ -507,7 +507,7 @@ If Ludo opens the lower shaft to Outpost III—Optic Sanctuary—expect raw ultr
 === hub2_ludo_all_zones_clear ===
 Three emerald clearance lamps lock steady above the eastern furnace bulkhead as Ludo Fennimore checks a brass diagnostic counter against the lift frame. #speaker:stage #sfx:clank #line:hub2_ludo_all_zones_clear_001
 Sodium Lightbox, Ferrofluid Forge, Amber Dew—and Cobalt Leviathan neutralized across the foundry grid, Unit K-04. #speaker:gate #line:hub2_ludo_all_zones_clear_002
-Funny detail on the shaft altimeter, though: after dropping two full sectors, my barometric needle shows the exact same manifold pressure as Outpost-04. #speaker:gate #line:hub2_ludo_all_zones_clear_003
+Pressure gauge hasn't moved since the last shift. If your ears start hurting, pull the red cord. #speaker:gate #line:hub2_ludo_all_zones_clear_003
 {
 - friction >= 20:
     With your friction trace running hot, Continuity will route extra optic sweeps in Sector Three. Keep to the unlit struts. #speaker:gate #line:hub2_ludo_all_zones_clear_013
@@ -523,7 +523,7 @@ Funny detail on the shaft altimeter, though: after dropping two full sectors, my
     Why does barometric pressure stay flat across two vertical sectors? #speaker:k04 #line:hub2_ludo_all_zones_clear_008
     ~ resist(5)
     ~ learn(3)
-    Either the freight cage circulates laterally between modular bays, or the altimeter dial was never wired to depth. #speaker:gate #line:hub2_ludo_all_zones_clear_009
+    Intake's clogged with furnace dust. I filed for a new gauge in March. They sent me a brush. #speaker:gate #line:hub2_ludo_all_zones_clear_009
 * [Step onto the furnace lift #line:hub2_ludo_all_zones_clear_010]
     All Foundry bays green. Dropping to Sector Three. #speaker:k04 #line:hub2_ludo_all_zones_clear_011
     ~ comply(2)

@@ -4,7 +4,7 @@
 // memory overwrites, synthetic combat assets, recycled wetware, acoustic loops,
 // glowing floor coordinates, and K-04 confronting the truth of his own memories.
 //   ch09 FOUR OH FOUR                        log        story 4
-//   ch10 GOOD TAKE                           scene      story 12
+//   ch10 INSIDE THE LINE                           scene      story 12
 //   ch11 RETURNED TO INVENTORY               talk       story 6   proptable
 //   ch12 RETENTION                           talk       story 11  dubbing
 //   ch13 STAGE MARKS                         scene      story 13
@@ -18,25 +18,25 @@ Cycle Zero. Recovered surveillance buffer from Quarters 4-K drainage grate. #car
 -> take_0404
 
 // ---------------------------------------------------------------------------
-// CHAPTER 10: GOOD TAKE. Neutralization of Cell Seven lieutenant.
+// CHAPTER 10: INSIDE THE LINE. Neutralization of Cell Seven lieutenant.
 // ---------------------------------------------------------------------------
 === chapter_10
 ~ seen += ch10
 ~ learn(5)
-Shift Cycle Nine. Courtyard gantry perimeter. Telemetry triangulation: three overhead arrays. #card:CHAPTER TEN: GOOD TAKE #speaker:titlecard #sfx:slate #line:chapter_10_001
+Shift Cycle Nine. Courtyard gantry perimeter. Telemetry triangulation: three overhead arrays. #card:CHAPTER TEN: INSIDE THE LINE #speaker:titlecard #sfx:slate #line:chapter_10_001
 A high steel catwalk spans a flooded courtyard. Acid condensate sheets through the grating and pools along the man's collar. #speaker:stage #mood:hush #line:chapter_10_002
 Lucius Faber kneels with gloved hands resting on his thighs. Flagged as a Cell Seven cell commander slated for termination. #speaker:stage #line:chapter_10_003
 His visor displays an empty diagnostic prompt; nobody briefed him on what facility crime he supposedly committed. #speaker:stage #line:chapter_10_004
 So it is Unit K-04, he says calmly. Expected someone with heavier shoulder plating. #speaker:lucius #line:chapter_10_005
-Hold still. Let us finish this sweep quickly. #speaker:k04 #line:chapter_10_006
+Keep your hands where I can see them. #speaker:k04 #line:chapter_10_006
 He offers a tight, practiced smile. His teeth look unusually uniform under the sodium glare. #speaker:stage #line:chapter_10_007
 Before you log the kill, Unit—how is the thermal coffee down in Bay Four? #speaker:lucius #line:chapter_10_008
-Sixty-three point seven degrees. Lukewarm. #speaker:k04 #line:chapter_10_009
-Sixty-three point seven. Thought so. Requested hotter canisters in my transfer packet; Logistics said it violated retention spec. #speaker:lucius #line:chapter_10_010
+Sixty-three point seven. Pell checks it every morning. #speaker:k04 #line:chapter_10_009
+Still? I put in for hotter coffee years ago. He made me fill out a form. #speaker:lucius #line:chapter_10_010
 He tilts his chin slightly upward toward the overhead telemetry pylon. His posture locks into clean, calm compliance. #speaker:stage #line:chapter_10_011
-Did my surrender posture clear sensor threshold? #speaker:lucius #line:chapter_10_012
-You executed the surrender protocol verbatim. #speaker:k04 #line:chapter_10_013
-Executing the protocol is not the same as surrendering, Unit. You will learn the difference soon enough. #speaker:lucius #line:chapter_10_014
+Am I kneeling in the right place? #speaker:lucius #line:chapter_10_012
+You're inside the line. #speaker:k04 #line:chapter_10_013
+That's what I asked. You didn't ask why there's a line. #speaker:lucius #line:chapter_10_014
 The pole-cannon strike is clean and final, landing exactly within the overhead optical cone. #speaker:stage #sfx:crack #line:chapter_10_015
 Lucius collapses backward into the dark puddle—arms folded neatly, eyes wide and unblinking toward the ceiling trusses. #speaker:stage #line:chapter_10_016
 Slowly, from the split collar seal, thick grey dielectric stabilizer fluid oozes outward instead of blood. Zero iron smell. #speaker:stage #line:chapter_10_017
@@ -70,8 +70,8 @@ Odalys Frame keeps her goggles angled down over a vice, counting micro-rivets al
 Three hundred and eleven. Three hundred and twelve. Hold position. #speaker:proptable #line:chapter_11_004
 Three hundred and thirteen. Standard coupler count for a heavy enforcement torso. Two fasteners missing from your left seam. #speaker:proptable #line:chapter_11_005
 She sets the torque hammer down and studies your forearm rigs closely. #speaker:stage #line:chapter_11_006
-People in the bay compliment how cleanly you handle that rebar pole-cannon. Say you were built for it. #speaker:proptable #line:chapter_11_007
-You were not built for it. That weapon grip was cast straight from the left hand of Unit K-03. #speaker:proptable #line:chapter_11_008
+Everyone keeps telling me how well that grip fits your hand. #speaker:proptable #line:chapter_11_007
+I made the mould myself. K-03 held still for twenty minutes while it set. #speaker:proptable #line:chapter_11_008
 -> ch11_menu
 
 = ch11_menu
@@ -168,18 +168,18 @@ Across the tempered glass bulkhead glows a crimson digital telemetry bar fixed a
     ~ learn(6)
     Is there an unedited voice file in your archive? #speaker:k04 #line:chapter_12_018
     Teddy goes completely still. He unlocks a steel tape cabinet and pulls out a small reel labeled: K, LAUGH, UNUSED. #speaker:stage #line:chapter_12_019
-    Not yours. From K-03's neural hardware. Recorded off shift, in Block 4-K, when he noticed something absurd. #speaker:dubbing #line:chapter_12_020
-    Want me to patch it to the monitor? No obligation. #speaker:dubbing #line:chapter_12_021
-    A short, low laugh plays through the speaker—ending in a quiet exhale, as if the man had suddenly understood a cruel joke. #speaker:stage #mood:hold #line:chapter_12_022
-    He was looking at an empty weather-canopy hook. That laugh never came from a telemetry prompt. #speaker:dubbing #line:chapter_12_023
+    That's K-03. Off duty. We were supposed to wipe those files at the end of the shift. #speaker:dubbing #line:chapter_12_020
+    Want to hear him? #speaker:dubbing #line:chapter_12_021
+    A man laughs once, catches his breath, then laughs again. #speaker:stage #mood:hold #line:chapter_12_022
+    There was a hook by his door. They'd made umbrellas illegal and nobody had thought to remove the hook. #speaker:dubbing #line:chapter_12_023
     -> ch12_menu
 * [Challenge the sector soundscape. #line:chapter_12_024]
     ~ bump(trust_dubbing, 2)
     ~ learn(4)
-    The distant forge hammers in Foundry Vaults, the storm gusts in Tenement Row—none of those are natural, are they? #speaker:k04 #line:chapter_12_025
+    That hammer in the Forge. How often does the smith miss? #speaker:k04 #line:chapter_12_025
     Teddy rubs his temples and gestures toward the patch bay. #speaker:stage #line:chapter_12_026
-    Looping acoustic generators mounted inside the ceiling plenums. Forty-minute stems blended through shared hull reverb so the corridors feel vast. #speaker:dubbing #line:chapter_12_027
-    If I drop the output faders right now, all of Sector Zero goes dead quiet except for pump hum and your own boots. #speaker:dubbing #line:chapter_12_028
+    Once every forty minutes. Always the same little double tap when he hits the edge of the anvil. #speaker:dubbing #line:chapter_12_027
+    I can pull this fader and let you hear the size of the room. Just the pumps and your boots. #speaker:dubbing #line:chapter_12_028
     -> ch12_menu
 * [Record an unscheduled sample onto offline tape. #line:chapter_12_029]
     -> ch12_record
@@ -217,13 +217,13 @@ Shift Cycle Ten. {zone_sector() >= 5:Spire foundations, unlisted deck|Deep Stack
 {zone_sector() >= 5:Below the Spire|Sub-level {best_depth}}. The corridor walls here are raw composite panels—half painted to mimic weathered concrete, half stripped bare to aluminum ribbing. #speaker:stage #mood:hush #line:chapter_13_002
 Stretched across the wet decking in crisp white tape are intersecting grid crosses leading directly from hatch to hatch, looping seamlessly back onto the same junction. #speaker:stage #line:chapter_13_003
 Where your boots splash, faint photoluminescent vector tags flicker beneath the coolant: [ORIGIN-X], [SPAWN-LOCK], [LUX-KEY]. #speaker:stage #line:chapter_13_004
-Your HUD tactical map stops rendering terrain walls and begins displaying raw spatial trigger zones—showing exactly where every hostile squad stands waiting. #speaker:stage #line:chapter_13_005
+On your map, the walls give way to a grid. Six red dots wait in a line on the other side of a door. #speaker:stage #line:chapter_13_005
 Ludo Fennimore steps out from behind an unpainted truss column, clutching a stick of white industrial chalk. #speaker:stage #line:chapter_13_006
 Threshold check. #speaker:ludo #sfx:slate #line:chapter_13_007
-You drifted half a metre off the alignment cross, Unit. Step one pace left so the door sensors register clean transit. #speaker:ludo #line:chapter_13_008
-I can see the deployment markers. I can see where every hostile waits before waking. #speaker:k04 #line:chapter_13_009
-Of course you can. We laid the crosses bright enough to read through three inches of coolant. Good spatial alignment reduces patrol collisions. #speaker:ludo #line:chapter_13_010
-You do not have to stand dead center on the tape—just close enough that the encounter trigger trips cleanly. #speaker:ludo #line:chapter_13_011
+Half a metre to your left, K. You're making them wait. #speaker:ludo #line:chapter_13_008
+There are six people behind that door. #speaker:k04 #line:chapter_13_009
+Seven. One of them lost his transponder in the drain. #speaker:ludo #line:chapter_13_010
+Just put a foot on the cross. They can manage the rest. #speaker:ludo #line:chapter_13_011
 He kneels and sketches a fresh chalk cross beside your boot heel; the water blurs it almost instantly. #speaker:stage #line:chapter_13_012
 Floating face-up in the puddle sits a laminated dispatch card: SQUAD UNIT ONE. BROADCAST TAUNT STRING ON SIGHT. #speaker:stage #line:chapter_13_013
 Beside the wall pipe drifts a second card: SQUAD UNIT TWO. HOLD FIRE. MAINTAIN FLANK DISTANCE. #speaker:stage #line:chapter_13_014
@@ -255,13 +255,13 @@ Last cycle's morning dispatches. Inspect the bottom margins. #speaker:supervisor
 Every sheet is overwritten in cramped, damp blue ink—leaving faint indigo smudges across your glove thumb. #speaker:stage #line:chapter_14_006
 Retention blames corrupted network packets. Loss Prevention sweeps the quarters every dawn trying to trace who altered the orders. #speaker:supervisor #line:chapter_14_007
 Bram and Petrus carry clean replacement manifests down at zero-five-hundred hours in dry boot-liners, trying to restore baseline. #speaker:supervisor #line:chapter_14_008
-Who is writing the overrides? #speaker:k04 #line:chapter_14_009
+Whose handwriting is it? #speaker:k04 #line:chapter_14_009
 -> ch14_menu
 
 = ch14_menu
 * [Wait silently for her answer. #line:chapter_14_010]
     Somewhere overhead, condensate drums patiently on sheet metal. Philippa waits until your breathing slows. #speaker:stage #mood:hold #line:chapter_14_011
-    You are, K. #speaker:supervisor #line:chapter_14_012
+    Yours, K. I kept the first page. You can compare it against the receipt you signed this morning. #speaker:supervisor #line:chapter_14_012
     ~ learn(8)
     -> ch14_truth
 * [Ask what the overwritten margins demand. #line:chapter_14_013]

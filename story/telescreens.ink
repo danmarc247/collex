@@ -2,7 +2,7 @@
 // COLLEX // telescreens.ink
 // Reactive one-liners: Ward telemetry chyrons, facility intercoms, and K-04's
 // rare observations. Each trigger visits a knot named bark_<trigger>.
-// Lines escalate by act(), shifting from grounded corporate sci-fi (Act I)
+// Lines escalate by ambient_act(), shifting from grounded corporate sci-fi (Act I)
 // to architectural doubt, telemetry leaks, and ontological lucidity.
 // ============================================================================
 
@@ -10,7 +10,7 @@
 // PACK WAKE: a group of hostiles detects K-04.
 // ---------------------------------------------------------------------------
 === bark_wake
-{ act():
+{ ambient_act():
 - 1:
     -> bark_wake_1
 - 2:
@@ -72,7 +72,7 @@
 // KILL STREAK: `streak` kills inside the streak window.
 // ---------------------------------------------------------------------------
 === bark_streak
-{ act():
+{ ambient_act():
 - 1:
     -> bark_streak_1
 - 2:
@@ -135,7 +135,7 @@
 { deaths <= 1:
     -> bark_death_first
 }
-{ act():
+{ ambient_act():
 - 1:
     -> bark_death_1
 - 2:
@@ -195,7 +195,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 // OVERHEAD SENSOR POST DESTROYED (a propBreak of kind camera)
 // ---------------------------------------------------------------------------
 === bark_camera
-{ act():
+{ ambient_act():
 - 1:
     -> bark_camera_1
 - 2:
@@ -237,7 +237,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 // STANDING STILL TOO LONG (still_secs >= 10)
 // ---------------------------------------------------------------------------
 === bark_still
-{ act():
+{ ambient_act():
 - 1:
     -> bark_still_1
 - 2:
@@ -281,7 +281,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 // ENTERING A SCENE
 // ---------------------------------------------------------------------------
 === bark_scene_hub
-{ act():
+{ ambient_act():
 - 1:
     -> bark_scene_hub_1
 - 2:
@@ -318,7 +318,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 -> DONE
 
 === bark_scene_tenement
-{ act():
+{ ambient_act():
 - 1:
     -> bark_scene_tenement_1
 - 2:
@@ -355,7 +355,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 -> DONE
 
 === bark_scene_foundry
-{ act():
+{ ambient_act():
 - 1:
     -> bark_scene_foundry_1
 - 2:
@@ -392,7 +392,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 -> DONE
 
 === bark_scene_stacks
-{ act():
+{ ambient_act():
 - 1:
     -> bark_scene_stacks_1
 - 2:
@@ -443,7 +443,7 @@ Optical calibration test bed. Stand on the center floor coordinate. #speaker:tel
 // EXIT OPENING
 // ---------------------------------------------------------------------------
 === bark_exit
-{ act():
+{ ambient_act():
 - 1:
     -> bark_exit_1
 - 2:
@@ -544,7 +544,7 @@ Standard-issue Ward hardware recovered. Serial plate intact. #speaker:telescreen
 -> DONE
 
 === bark_tier_2
-{ act() >= 2:
+{ ambient_act() >= 2:
     Factory-fresh calibration stamp on supposedly scavenged street hardware. #speaker:k04 #line:bark_tier_2_001
     -> DONE
 }
@@ -552,7 +552,7 @@ Field-modified equipment recovered. Solid weld tolerances. #speaker:telescreen #
 -> DONE
 
 === bark_tier_3
-{ act() >= 2:
+{ ambient_act() >= 2:
     The contraband crate carries an internal logistics tag: DROP FOR K-04 AT CORRIDOR B. #speaker:k04 #line:bark_tier_3_001
     -> DONE
 }
@@ -560,7 +560,7 @@ Restricted Cell Seven contraband recovered. Handle with caution. #speaker:telesc
 -> DONE
 
 === bark_tier_4
-{ act() >= 2:
+{ ambient_act() >= 2:
     Custom-forged frame component. Fits my grip spec to the tenth of a millimetre. #speaker:k04 #line:bark_tier_4_001
     -> DONE
 }
@@ -568,7 +568,7 @@ Experimental syndicate hardware recovered. Non-standard capacitor output. #speak
 -> DONE
 
 === bark_tier_5
-{ act() >= 3:
+{ ambient_act() >= 3:
     Prototype-grade core. Everything from the socket geometry to the weight was built specifically for me. #speaker:k04 #line:bark_tier_5_001
     -> DONE
 }
@@ -576,7 +576,7 @@ High-tier prototype hardware recovered. Three calibration sockets active. #speak
 -> DONE
 
 === bark_tier_6
-{ act() >= 3:
+{ ambient_act() >= 3:
     Unindexed artifact. The casing flickers against my HUD scanner like uncompiled geometry. #speaker:k04 #line:bark_tier_6_001
     -> DONE
 }
@@ -584,10 +584,10 @@ Unclassified hardware recovered. Absent from central Ward registry. #speaker:tel
 -> DONE
 
 // ---------------------------------------------------------------------------
-// K-04'S OWN RARE OBSERVATIONS. Selected by act().
+// K-04'S OWN RARE OBSERVATIONS. Selected by ambient_act().
 // ---------------------------------------------------------------------------
 === bark_k04
-{ act():
+{ ambient_act():
 - 1:
     -> bark_k04_1
 - 2:
@@ -602,9 +602,9 @@ Unclassified hardware recovered. Absent from central Ward registry. #speaker:tel
 {shuffle:
 - Acid condensate again. Never lets up. #speaker:k04 #line:bark_k04_001
 - Still no weather canopies anywhere in the lower wards. Strict ordinance. #speaker:k04 #line:bark_k04_002
-- This storm-coat fits my shoulders better than standard-issue surplus should. #speaker:k04 #line:bark_k04_003
+- Seam on this coat has gone again. #speaker:k04 #line:bark_k04_003
 - Every bulkhead hatch in this sector swings inward. Consistent design spec. #speaker:k04 #line:bark_k04_004
-- Odd. My cortical log jumps straight from transfer briefing to Day Two. #speaker:k04 #line:bark_k04_005
+- Need to check the seals before the next shift. #speaker:k04 #line:bark_k04_005
 }
 -> DONE
 
@@ -645,7 +645,7 @@ Unclassified hardware recovered. Absent from central Ward registry. #speaker:tel
 - Intercom relay SN-04: Sodium Lightbox pressure vents cycling on automated schedule. Keep off the molten grates. #speaker:intercom #line:intercom_sector2_sodium_001
 - Overhead flood-arrays at maximum sodium wattage—Monolith Arbiter holds the east crucible threshold. #speaker:intercom #line:intercom_sector2_sodium_002
 - Thermal warning on channel two. Use heat-sink pylons before suit temperature crosses critical threshold. #speaker:intercom #line:intercom_sector2_sodium_003
-- Open carrier leak from Lightbox rafters—why are the high-output emitters aimed straight at empty fiberglass walls. #speaker:intercom #line:intercom_sector2_sodium_004
+- Open carrier leak from Lightbox rafters—emergency power loss at the infirmary. Switch to reserve cells. #speaker:intercom #line:intercom_sector2_sodium_004
 }
 -> DONE
 

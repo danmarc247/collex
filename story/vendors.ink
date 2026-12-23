@@ -2,7 +2,7 @@
 // COLLEX // vendors.ink
 // Station greetings. greet_<station> is visited when a station panel opens and
 // no chapter conversation is waiting there. The line index is
-//     g = band(trust) * 3 + kband()
+//     g = band(trust) * 3 + ambient_band()
 // band: 0 cold, 1 neutral, 2 warm, 3 confidant (trust 0..2, 3..5, 6..8, 9..10)
 // kband: 0 unaware, 1 uneasy, 2 certain (know() < 25, < 55, otherwise)
 // kband == 0 is 100% grounded sci-fi with zero hints of unreality.
@@ -13,12 +13,12 @@
 // ---------------------------------------------------------------------------
 === greet_merchant
 {
-- act() >= 2 && know() >= 25 && pick < 35:
+- ambient_act() >= 2 && know() >= 25 && pick < 35:
     -> merchant_slip
 - deaths >= 3 && pick >= 35 && pick < 60:
     -> merchant_restock
 }
-{ band(trust_merchant) * 3 + kband():
+{ band(trust_merchant) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -58,9 +58,9 @@
 = merchant_restock
 {shuffle:
 - Oh, you made it back from med-bay. I have fresh armor plating rated for whatever dropped you. #speaker:merchant #line:greet_merchant_007
-- The supply crate updated overnight. No requisition filed, yet here is the exact countermeasure you needed. #speaker:merchant #line:greet_merchant_008
-- You died {deaths} times. I have {deaths} new items. A coincidence of stock. #speaker:merchant #line:greet_merchant_009
-- Nobody transmitted a combat report on what hit you. The rack still knew what to stock. #speaker:merchant #line:greet_merchant_010
+- Med-bay sent your old plates back. I could put a fist through the left one. #speaker:merchant #line:greet_merchant_008
+- You died {deaths} times. I am running out of ways to tell the medics you fell down the stairs. #speaker:merchant #line:greet_merchant_009
+- I put a spare seal in your pocket. On the house. #speaker:merchant #line:greet_merchant_010
 }
 -> DONE
 
@@ -165,10 +165,10 @@
 // ---------------------------------------------------------------------------
 === greet_gaffer
 {
-- know() >= 40 && pick < 30:
+- not early_ward() && know() >= 40 && pick < 30:
     -> gaffer_goggles
 }
-{ band(trust_gaffer) * 3 + kband():
+{ band(trust_gaffer) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -307,7 +307,7 @@
 - friction >= 50 && pick < 40:
     -> supervisor_friction
 }
-{ band(trust_supervisor) * 3 + kband():
+{ band(trust_supervisor) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -434,10 +434,10 @@
 {
 - vend_bricks >= 2 && pick < 50:
     -> vending_bricks
-- deaths >= 4 && pick >= 50:
+- not early_ward() && deaths >= 4 && pick >= 50:
     -> vending_deaths
 }
-{ kband():
+{ ambient_band():
 - 0:
     -> g0
 - 1:
@@ -492,7 +492,7 @@
 // THE CALIBRATION BENCH (Odalys Frame, Ordnance & Chassis Fabricator).
 // ---------------------------------------------------------------------------
 === greet_proptable
-{ band(trust_proptable) * 3 + kband():
+{ band(trust_proptable) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -607,7 +607,7 @@
 // THE ACOUSTIC RELAY BOOTH (Teddy Vasquez-Moll, Comms & Signal Engineer).
 // ---------------------------------------------------------------------------
 === greet_dubbing
-{ band(trust_dubbing) * 3 + kband():
+{ band(trust_dubbing) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -722,7 +722,7 @@
 // THE TRANSIT GATE (Ludo Fennimore, Bulkhead & Lift Operator).
 // ---------------------------------------------------------------------------
 === greet_gate
-{ act():
+{ ambient_act():
 - 1:
     -> g0
 - 2:
@@ -770,10 +770,10 @@
 // ---------------------------------------------------------------------------
 === greet_solis
 {
-- act() >= 2 && know() >= 25 && pick < 35:
+- ambient_act() >= 2 && know() >= 25 && pick < 35:
     -> solis_slip
 }
-{ band(trust_solis) * 3 + kband():
+{ band(trust_solis) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -909,10 +909,10 @@
 // ---------------------------------------------------------------------------
 === greet_kroll
 {
-- act() >= 2 && know() >= 25 && pick < 35:
+- ambient_act() >= 2 && know() >= 25 && pick < 35:
     -> kroll_slip
 }
-{ band(trust_kroll) * 3 + kband():
+{ band(trust_kroll) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -1060,12 +1060,12 @@
 // ---------------------------------------------------------------------------
 === greet_foundry_merchant
 {
-- act() >= 2 && know() >= 25 && pick < 35:
+- ambient_act() >= 2 && know() >= 25 && pick < 35:
     -> foundry_merchant_slip
-- deaths >= 3 && pick >= 35 && pick < 60:
+- not early_ward() && deaths >= 3 && pick >= 35 && pick < 60:
     -> foundry_merchant_restock
 }
-{ band(trust_merchant) * 3 + kband():
+{ band(trust_merchant) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -1208,10 +1208,10 @@
 // ---------------------------------------------------------------------------
 === greet_foundry_gaffer
 {
-- know() >= 40 && pick < 30:
+- not early_ward() && know() >= 40 && pick < 30:
     -> foundry_gaffer_goggles
 }
-{ band(trust_gaffer) * 3 + kband():
+{ band(trust_gaffer) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -1350,7 +1350,7 @@
 - friction >= 50 && pick < 40:
     -> foundry_supervisor_friction
 }
-{ band(trust_supervisor) * 3 + kband():
+{ band(trust_supervisor) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -1473,7 +1473,7 @@
 // OUTPOST II ARMOR SMITH & STASH CONSOLE (Odalys Frame, ARM-02).
 // ---------------------------------------------------------------------------
 === greet_foundry_proptable
-{ band(trust_proptable) * 3 + kband():
+{ band(trust_proptable) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -1588,7 +1588,7 @@
 // OUTPOST II PROVING BAY & ACOUSTIC CONSOLE (Teddy Vasquez-Moll, PRV-02).
 // ---------------------------------------------------------------------------
 === greet_foundry_dubbing
-{ band(trust_dubbing) * 3 + kband():
+{ band(trust_dubbing) * 3 + ambient_band():
 - 0:
     -> g0
 - 1:
@@ -1706,10 +1706,10 @@
 {
 - vend_bricks >= 2 && pick < 50:
     -> foundry_vending_bricks
-- deaths >= 4 && pick >= 50:
+- not early_ward() && deaths >= 4 && pick >= 50:
     -> foundry_vending_deaths
 }
-{ kband():
+{ ambient_band():
 - 0:
     -> g0
 - 1:
@@ -1760,7 +1760,7 @@
 // OUTPOST II TRANSIT GATE (Ludo Fennimore, GATE-02).
 // ---------------------------------------------------------------------------
 === greet_foundry_gate
-{ act():
+{ ambient_act():
 - 1:
     -> g0
 - 2:

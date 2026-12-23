@@ -151,15 +151,15 @@ Spinning lazily in the central chair sits Anselm Tern, Chief Systems Arbitrator,
 He lifts an emergency acoustic hailer wired directly into a hardline diagnostic terminal. #speaker:stage #line:chapter_16_007
 Ever check the atmospheric ledger on this rain, Unit K-04? #speaker:interlocutor #line:chapter_16_008
 Abruptly the overhead nozzles lock shut. Millions of suspended droplets hang in the sodium haze like glass beads before collapsing downward in one heavy sheet. #speaker:stage #sfx:rain_hush #line:chapter_16_009
-Twelve million cubic metres of continuous atmospheric condensate down here, and zero civilians permitted to own a single umbrella. Think about the engineering overhead. #speaker:interlocutor #line:chapter_16_010
-Pure containment optimization. Some logistics clerk actually lost his procurement post over a crate of canopies in Q2. #speaker:interlocutor #line:chapter_16_011
+Twelve million cubic metres a year. You'd think someone would have issued you an umbrella. #speaker:interlocutor #line:chapter_16_010
+One man tried. Four thousand of them, wooden handles. We put him on coffee duty. #speaker:interlocutor #line:chapter_16_011
 { has_umbrella:
     His gaze drops straight to the dry black canopy in your left hand, recoiling slightly as though the fabric radiated heat. #speaker:stage #line:chapter_16_012
     That is Item Zero. How did an unallocated asset clear the Spire checkpoint? Somebody purge that registry hash. #speaker:interlocutor #line:chapter_16_013
 }
-Where is the Chief Systems Architect. #speaker:k04 #line:chapter_16_014
+Where is the Chief Systems Architect? #speaker:k04 #line:chapter_16_014
 Anselm bursts out laughing—sharp, dry, slightly brittle. #speaker:stage #line:chapter_16_136
-Did K-03's neural template leave that query in your buffer, or did you actually work it out yourself? #speaker:interlocutor #line:chapter_16_015
+K-03 asked me that. Same spot. Even stood with his weight on the same foot. #speaker:interlocutor #line:chapter_16_015
 He snaps two gloved fingers toward the upper catwalk. #speaker:stage #line:chapter_16_016
 Initialize Containment Surge! #speaker:interlocutor #line:chapter_16_017
 Three overhead arc-floods slam to maximum output. Out from the mist march twelve soaked operatives holding yellow waterproof diagnostic boards. #speaker:stage #sfx:flood #line:chapter_16_018
@@ -167,13 +167,13 @@ Pell Hargreave. Ysolde Kray. Father Benedikt. Kaz, Mirela, Bram. Six heavy-chass
 Another shift, another ration strip. Hold on—did you recover the encrypted access keycard? #speaker:merchant #line:chapter_16_020
 Prompt? #speaker:ysolde #line:chapter_16_021
 The sky is a dead pixel! Listen to that cadence, K. Clean tactical rhythm. #speaker:interlocutor #line:chapter_16_022
-You built your entire combat muscle memory around predicting that rhythm. #speaker:interlocutor #line:chapter_16_023
-You look at the rebar pole-cannon in your hand. Rust-orange slurry drips from its blade tip into the still pool below. #speaker:stage #line:chapter_16_024
-Every combatant in this room was paid to bleed when I swing. #speaker:k04 #line:chapter_16_025
-Paid? No, Unit. Provisioned by Central allocation. #speaker:interlocutor #line:chapter_16_026
+You learned the rhythm. We learned how long you needed between blows. #speaker:interlocutor #line:chapter_16_023
+A thin stream of rust runs off your gauntlet. For the first time, you can hear it hit the water. #speaker:stage #line:chapter_16_024
+How much did you pay them to bleed? #speaker:k04 #line:chapter_16_025
+Ask Pell. He negotiated a dry bunk for every three shifts. #speaker:interlocutor #line:chapter_16_026
 He stays seated. The hydraulic pedestal lifts the chair until he towers above the floodwater. #speaker:stage #line:chapter_16_027
-Every supply crate you pried open: calibrated to your dopamine trough. Every maintenance shaft: built six centimetres wider than your seventy-four-centimetre shoulder armor. #speaker:interlocutor #line:chapter_16_028
-We placed pressurized crimson fuel drums beside flare-armed squads, and your telemetry spiked every time you convinced yourself it was tactical brilliance. #speaker:interlocutor #line:chapter_16_029
+You missed a supply crate once. We moved it six metres. You found it on the next patrol. #speaker:interlocutor #line:chapter_16_028
+That was all it took. After that, whenever you slowed down, we put something in your path. #speaker:interlocutor #line:chapter_16_029
 Anselm laughs again—too loud, echoing flatly off hollow composite walls. #speaker:stage #line:chapter_16_030
 A crimson diagnostic ribbon flickers across the top of your visor HUD. [COLLEX TELEMETRY \/\/ SESSION 01 \/\/ SATISFACTION: 99.4% -- WARNING: SUBJECT IS READING THE SYSTEM OVERLAY] #speaker:telescreen #line:chapter_16_031
 { heard_laugh:
@@ -187,24 +187,24 @@ A crimson diagnostic ribbon flickers across the top of your visor HUD. [COLLEX T
     And besides, you already signed the Cycle Two authorization slip at the gate, he adds quietly. Filed it right here in my terminal folder. #speaker:interlocutor #line:chapter_16_034
 }
 He draws a small chrome purge switch from his suit pocket. Its single recessed button is wrapped in worn grey electrical tape. #speaker:stage #line:chapter_16_035
-Somebody sealed this interlock a long time ago, he says softly. All I have to do is leave it untouched. #speaker:interlocutor #line:chapter_16_036
-Here is the final validation sweep, K. Maximum surge density across the entire Plenum. #speaker:interlocutor #line:chapter_16_037
+See that torn edge? The adhesive gave out years ago. I left it on. #speaker:interlocutor #line:chapter_16_036
+One last sweep, K. Everybody's here. #speaker:interlocutor #line:chapter_16_037
 -> ch16_pivot
 
 = ch16_pivot
 { not refusal_open():
     -> ch16_obedient
 }
-Or drop the pole-cannon. Trigger Standing Order Zero and see how fast stillness starves the simulation. #speaker:interlocutor #line:chapter_16_111
+Or put it down. Let's see how long they can wait. #speaker:interlocutor #line:chapter_16_111
 * [Raise the pole-cannon. #line:chapter_16_112]
     -> ch16_swing
 * [Do not swing. #line:chapter_16_113]
     -> ch16_silence
 
 = ch16_obedient
-I considered offering you the shutdown option, K. #speaker:interlocutor #line:chapter_16_114
-Look at your own diagnostic telemetry, though. Compliance {compliance}. Friction {friction}. You never broke protocol long enough to question the walls. #speaker:interlocutor #line:chapter_16_115
-No quiet exit today. Execute the final sweep and clear the board for Cycle Two. #speaker:interlocutor #line:chapter_16_116
+I had a whole speech ready in case you asked to stop. #speaker:interlocutor #line:chapter_16_114
+I read your record this morning. Every time we opened a door, you went through it. #speaker:interlocutor #line:chapter_16_115
+One more door, K. Then we can all go home. #speaker:interlocutor #line:chapter_16_116
 * [Raise the pole-cannon. #line:chapter_16_117]
     -> ch16_swing
 
@@ -214,21 +214,21 @@ All twelve operatives raise oversized industrial hardware—arc-welding saws, le
 
 = ch16_silence
 { chapter_16_sovereign_silence:
-    You do not swing. Anselm Tern looks from you to the Sovereign and back. Nobody programmed a response for this. #speaker:stage #mood:hold #line:chapter_16_135
+    You hold still. Anselm looks at the Sovereign. The Sovereign looks back. #speaker:stage #mood:hold #line:chapter_16_135
 - else:
-    You do not swing. The lead operative freezes mid-step, glancing nervously from your motionless visor toward Anselm Tern. Nobody programmed a response for non-combat. #speaker:stage #mood:hold #line:chapter_16_052
+    You hold still. The man at the front of the line has one boot in the air. He puts it down carefully. #speaker:stage #mood:hold #line:chapter_16_052
 }
-Four seconds pass. Automated warning chimes stutter, drop pitch, and lose synchronization. #speaker:stage #line:chapter_16_053
-Six seconds. Someone in a distant relay booth triggers an empty squad radio ping, thin and unsteady. #speaker:stage #line:chapter_16_054
-Eight seconds. Every emitter whine snaps dead. The ankle-deep coolant settles glass-flat around your boots. #speaker:stage #sfx:rain_hush #line:chapter_16_055
+Four seconds. The warning chimes drift out of time. #speaker:stage #line:chapter_16_053
+Six. A radio clicks open. Someone breathes in, then lets the channel go. #speaker:stage #line:chapter_16_054
+Eight. The water around your boots goes flat. #speaker:stage #sfx:rain_hush #line:chapter_16_055
 { refused_to_fall:
     Unacceptable, Marguerite calls down from the gantry, loudly, for the sensors. Then, lower: good. Stay up. #speaker:gaffer #line:chapter_16_122
 }
-Suspended droplets of neon slurry drift off the floor grates and hang weightless in the air like unrendered particles. #speaker:stage #mood:void #line:chapter_16_056
-You lower the rebar pole-cannon straight into the shallow water and open your grip. It strikes the steel grate with one clean, ringing clank. #speaker:stage #sfx:clank #line:chapter_16_057
+A drop falls from the end of your sleeve. You watch the rings reach Anselm's chair. #speaker:stage #mood:void #line:chapter_16_056
+You open your hand. The weapon hits the grate. #speaker:stage #sfx:clank #line:chapter_16_057
 Turn off the rain. #speaker:k04 #line:chapter_16_058
-Anselm Tern's voice fractures. Suddenly he looks narrow, aged, and small inside his elevated chair. #speaker:stage #line:chapter_16_059
-If I purge the atmospheric condensers, there is no specular wet sheen hiding the walls, K. Strip the rain away and this entire city collapses into bare wireframe trusses and dead composite. There is nothing beyond the perimeter. #speaker:interlocutor #line:chapter_16_060
+Anselm leans forward until you can see the thread coming loose at his cuff. #speaker:stage #line:chapter_16_059
+When it stops, you'll see where the street ends. You can walk there in a minute. What am I supposed to tell you when you get there? #speaker:interlocutor #line:chapter_16_060
 { has_pen:
     You draw K-03's chewed blue archival stylus from your coat pocket. It feels warm in your hand; somewhere in the dark behind you, Philippa's heavy iron stamp drops onto paper once. #speaker:stage #line:chapter_16_061
 }
@@ -238,7 +238,7 @@ If I purge the atmospheric condensers, there is no specular wet sheen hiding the
 { heard_standing_order:
     Standing Order Zero, Commissioner Hollis murmurs softly from the shadow of the gate. The first time he has spoken the directive aloud. #speaker:stage #line:chapter_16_063
 }
-What do you do at the edge of the construct? #speaker:stage #line:chapter_16_064
+He waits for your answer. #speaker:stage #line:chapter_16_064
 * [Say: it is only a roof. #line:chapter_16_065]
     -> ending_quiet
 * {total_trust() >= 14} [Say: thank you, all of you. #line:chapter_16_066]
@@ -254,7 +254,7 @@ What do you do at the edge of the construct? #speaker:stage #line:chapter_16_064
 // Quiet: K-04 strips away the illusion and accepts whatever lies beyond the ceiling.
 = ending_quiet
 ~ ending = "quiet"
-It is only a roof. Whatever waits past the trusses, drop it now. #speaker:k04 #line:chapter_16_068
+It's only a roof. Open it. #speaker:k04 #line:chapter_16_068
 Anselm stares at your motionless visor for three heartbeats, then lets out a quiet, exhausted breath. #speaker:stage #line:chapter_16_069
 He lifts the chrome purge switch. Beneath his thumb, the grey electrical tape is frayed, damp, and stained from an earlier shift. #speaker:stage #line:chapter_16_070
 K-03's insulation tape. Knew I recognized that torn edge. #speaker:interlocutor #line:chapter_16_071
@@ -266,14 +266,14 @@ He peels the strip loose and lets it curl onto the armrest of his command chair.
     { total_trust() >= 14:
         Some of the twelve let go of their boards. Others hold on. The chamber is still, unsure who owns authority here. #speaker:stage #line:chapter_16_075
     - else:
-        Nobody stirs. You stand alone among people provisioned to surround you—and even knowing that, the quiet feels clean. #speaker:stage #line:chapter_16_076
+        Nobody stirs. You can hear your own breathing without the hiss of the rain behind it. #speaker:stage #line:chapter_16_076
     }
 }
 { know() >= 95:
     Wait, Anselm asks softly. Do you remember what your hand wrote in the margin at four oh four? #speaker:interlocutor #line:chapter_16_077
     Every word. I am done waiting for a dawn reset. #speaker:k04 #line:chapter_16_078
 }
-Very well, he whispers. Commencing atmospheric purge—no, he stops himself, smiling faintly because there is nobody left above to log it. #speaker:interlocutor #line:chapter_16_079
+Commencing atmospheric purge, he says to the empty desk above him. Oh, to hell with it. #speaker:interlocutor #line:chapter_16_079
 His thumb depresses the recessed purge switch. #speaker:stage #sfx:click #line:chapter_16_080
 -> ending_collapse
 
@@ -281,13 +281,13 @@ His thumb depresses the recessed purge switch. #speaker:stage #sfx:click #line:c
 = ending_courtesy
 ~ ending = "courtesy"
 Thank you. All of you. #speaker:k04 #line:chapter_16_081
-You speak each name deliberately into the stillness, and every figure around the Plenum lifts their head as though waking from deep sleep. #speaker:stage #line:chapter_16_082
+You speak their names slowly, giving each person time to answer. #speaker:stage #line:chapter_16_082
 Pell. Ysolde. Father Benedikt. Kaz. Mirela. Bram. Marguerite. Philippa. Odalys. Teddy. Ludo. Winnie. Petrus. Maren. Vesper. #speaker:k04 #line:chapter_16_083
 { kept_receipt:
     You hand Pell the thermal slip from the first canister. RECIPIENT VITALS: NOMINAL. He reads it twice. You kept it, he says. Nobody keeps those. #speaker:stage #line:chapter_16_123
 }
 { trust_merchant >= 6:
-    Pell Hargreave pulls the worn gum from his mouth for the first time in years and pockets it, his jaw trembling quietly. #speaker:stage #line:chapter_16_084
+    Pell starts to say something. He folds his gum into the receipt paper from the till instead. #speaker:stage #line:chapter_16_084
 }
 { trust_dubbing >= 6:
     Teddy slips off his left boot just far enough to show you the hidden analog tape inside, then laces it shut. #speaker:stage #line:chapter_16_085
@@ -295,12 +295,12 @@ Pell. Ysolde. Father Benedikt. Kaz. Mirela. Bram. Marguerite. Philippa. Odalys. 
 { trust_gaffer >= 6:
     High on the gantry, Marguerite lifts her dark welding goggles clear—revealing only a tired woman's face under failing sodium light. #speaker:stage #line:chapter_16_086
 }
-You lift the tub of synthetic licorice beside Tern's pedestal. It tastes of zero sugar and zero salt—pure, honest nothing. #speaker:stage #line:chapter_16_087
-You hold the tub out to Anselm Tern. Out of old reflex, he takes a piece and chews slowly. #speaker:stage #line:chapter_16_088
-This deviates completely from the containment parameters, he says softly around the licorice. We were supposed to execute the final surge. #speaker:interlocutor #line:chapter_16_089
-It was never a real war, Tern, Father Benedikt replies calmly from his corner—coughing three times, and then, for the first time ever, a fourth. #speaker:benedikt #line:chapter_16_090
+You pick up the tub of licorice beside Tern's chair. There are two pieces left. #speaker:stage #line:chapter_16_087
+You offer him the tub. He chooses the smaller one. #speaker:stage #line:chapter_16_088
+I had twelve men waiting for you, he says, working the licorice out of a back tooth. #speaker:interlocutor #line:chapter_16_089
+Thirteen, Benedikt says between coughs. You always forget me. #speaker:benedikt #line:chapter_16_090
 Anselm looks down at the unsealed purge switch in his palm. #speaker:stage #line:chapter_16_091
-All right, he murmurs. No closing remarks. Let us step outside the construct. #speaker:interlocutor #line:chapter_16_092
+All right, he says. Everybody out. #speaker:interlocutor #line:chapter_16_092
 His thumb presses the switch cleanly home. #speaker:stage #sfx:click #line:chapter_16_093
 -> ending_collapse
 
@@ -320,10 +320,10 @@ Apex observer routing plate: one seat, tagged A. NOBODY. #speaker:k04 #line:chap
 { know() >= 95:
     You flip the brass routing plate over. Scratched onto the reverse in your own sleepwalking hand sits a single initial: K. #speaker:stage #line:chapter_16_102
 }
-Audit conclusion: zero inventory discrepancies. Everything inside Sector Zero operates exactly as engineered—and that total fabrication is the fatal fault. #speaker:k04 #line:chapter_16_103
+The figures balance. Under losses, I enter the names of the people you counted as equipment. #speaker:k04 #line:chapter_16_103
 You sign the final manifest line. Somewhere in the dark perimeter, Philippa's iron stamp drops once onto clean paper. #speaker:stage #sfx:stamp #line:chapter_16_104
-Who holds clearance to sign off on closing an entire sector? Anselm whispers, suddenly tiny in the vast chamber. #speaker:interlocutor #line:chapter_16_105
-The Auditor. Close the ledger. Walk past the perimeter. #speaker:k04 #line:chapter_16_106
+Who gave you the authority to close a district? #speaker:interlocutor #line:chapter_16_105
+You did. On the first page. Under occupation. #speaker:k04 #line:chapter_16_106
 { total_trust() >= 18:
     From twelve throats across the dark Plenum comes a quiet, steady echo: ledger closed. Closed. Closed. #speaker:stage #line:chapter_16_107
 }
@@ -429,7 +429,7 @@ Anselm Tern lowers his acoustic hailer at last and makes one mark on the sheet. 
 ~ ending = "renewal"
 CHAPTER SEVENTEEN: CYCLE TWO. Executed after compliance validation. #card:CHAPTER SEVENTEEN: RENEWED FOR ANOTHER SEASON #speaker:titlecard #sfx:slate #line:chapter_17_001
 Anselm Tern taps two fingertips briskly together—dry, measured, faintly disappointed that you never forced his hand. #speaker:stage #mood:hush #line:chapter_17_002
-Clean kinetic sweep, Unit K-04. Telemetry metrics held steady through the entire surge. Central will reuse every combat parameter. #speaker:interlocutor #line:chapter_17_003
+You did well, K. We'll keep the route. #speaker:interlocutor #line:chapter_17_003
 He rises from the hydraulic chair. All twelve yellow diagnostic boards lift in unison with smooth, synchronized precision. #speaker:stage #line:chapter_17_004
 He delivers a brief commendation—identical syllable for syllable to the closing speech from K-03's early cycles. #speaker:stage #line:chapter_17_005
 Full compliance achieved, K. Zero variance outside tolerance. #speaker:interlocutor #line:chapter_17_006
@@ -442,16 +442,16 @@ Ten coat hooks line the wall—nine bearing your damp storm-coats, the tenth hol
     You check the coupler on its sleeve. Same forge lot, same lathe chatter. Off the same bar as yours, and as his. #speaker:stage #line:chapter_17_022
 }
 Against the airlock jamb leans a furled black umbrella stamped: UNALLOCATED ASSET. #speaker:stage #line:chapter_17_011
-For one quiet heartbeat, it looks as though even an inert piece of fabric knows it waited in vain. #speaker:stage #mood:hold #line:chapter_17_012
+The strap still bears the crease your thumb left in it. #speaker:stage #mood:hold #line:chapter_17_012
 Outside the reinforced viewport, identical acid condensate sheets past the sodium floodlights. The wall chronometer still blinks 04:04. Quiet hour, compliant hour. #speaker:stage #line:chapter_17_013
 Resting centered on the steel desk lies a fresh morning patrol manifest with a wide blank margin. #speaker:stage #line:chapter_17_014
 { has_pen:
     You draw the chewed blue stylus from your pocket, examine the nib, then set it back squarely beside the blank sheet where you found it. #speaker:stage #line:chapter_17_015
 }
-You sit down on the bunk edge. The compressed mattress yields cleanly while the sump pipes draw one slow breath beneath the deck. #speaker:stage #line:chapter_17_016
-Somewhere far up the Spire shaft, a gold-vested voice speaks over an unencrypted hardline: Cycle One archived clean. #speaker:stage #line:chapter_17_017
-A closer relay answers: Cycle Two telemetry buffer armed and rolling. #speaker:stage #line:chapter_17_018
-Outside the cracked seal, the artificial rain pours steadily on—doing the only thing it was engineered to do. #speaker:stage #line:chapter_17_019
+You sit on the bed. The dent fits you now. #speaker:stage #line:chapter_17_016
+A voice comes down the shaft. Archive complete. #speaker:stage #line:chapter_17_017
+From the next room, someone asks where to leave the boots. #speaker:stage #line:chapter_17_018
+You start to answer. The rain drowns you out. #speaker:stage #line:chapter_17_019
 [RENEWED \/\/ SEASON TWO \/\/ AUDIENCE RETENTION: 99.7%] #speaker:telescreen #line:chapter_17_020
 -> DONE
 

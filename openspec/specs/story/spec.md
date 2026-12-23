@@ -38,16 +38,16 @@ The story SHALL consist of 17 chapters numbered in told order, each starting wit
 
 | Told | Story | Title |
 |---|---|---|
-| 1 | 5 | Take Forty-One |
+| 1 | 5 | Cycle Forty-One |
 | 2 | 7 | The Fourth Coffee |
 | 3 | 8 | Approved Uprising |
 | 4 | 3 | Residential Unit 4-K |
 | 5 | 1 | Umbrella Margins |
-| 6 | 2 | Casting Call |
+| 6 | 2 | Candidate Screening |
 | 7 | 9 | The Correct Way to Fall Down |
 | 8 | 10 | Blueprints of a Bedroom |
 | 9 | 4 | Four Oh Four |
-| 10 | 12 | Good Take |
+| 10 | 12 | Inside the Line |
 | 11 | 6 | Returned to Inventory |
 | 12 | 11 | Retention |
 | 13 | 13 | Stage Marks |
@@ -84,11 +84,11 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 | 5 | scene stacks, best depth >= 2, know() >= 20 |
 | 6 | station supervisor, and (supervisor trust >= 4 or know() >= 25) |
 | 7 | station gaffer, and (deaths >= 2 or friction >= 20) |
-| 8 | scene foundry or stacks, sectors cleared >= 3, know() >= 30 |
+| 8 | sector III or later or Stacks, sectors cleared >= 3, know() >= 30 |
 | 9 | scene stacks, best depth >= 5, know() >= 35 |
-| 10 | in a sector, compliance >= 55, kills >= 150 |
-| 11 | station proptable, know() >= 40 |
-| 12 | station dubbing, and (know() >= 45 or dubbing trust >= 5) |
+| 10 | Sector III or later or Stacks, compliance >= 55, kills >= 150 |
+| 11 | Outpost III or later, station proptable, know() >= 40 |
+| 12 | Outpost III or later, station dubbing, and (know() >= 45 or dubbing trust >= 5) |
 | 13 | scene stacks, best depth >= 7, know() >= 55 |
 | 14 | station supervisor, chapter 6 told, know() >= 65 |
 | 15 | station gate, chapter 14 told, know() >= 80 |
@@ -97,7 +97,7 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 
 #### Scenario: Sector entry unlocks chapter 1
 - **WHEN** `due` is called on a fresh director with the scene `tenement` at tick 600
-- **THEN** the first line carries the card `CHAPTER ONE: TAKE FORTY-ONE`
+- **THEN** the first line carries the card `CHAPTER ONE: CYCLE FORTY-ONE`
 
 #### Scenario: Chapter 2 needs a cleared sector or a death
 - **WHEN** the merchant station opens at the hub with 0 sectors cleared and 0 deaths
@@ -116,7 +116,7 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 - **THEN** a plain greeting is returned; with deaths 2 (or friction 20) the card `CHAPTER SEVEN: THE CORRECT WAY TO FALL DOWN` is returned
 
 #### Scenario: Chapter 10 needs compliance 55 and 150 kills
-- **WHEN** chapters 1 and 3 are already told and, in a sector, `due` is called with compliance 54 and kills 150, then with compliance 55 and kills 149, then with compliance 55 and kills 150
+- **WHEN** chapters 1 and 3 are already told and, in the Bloom Gallery, `due` is called with compliance 54 and kills 150, then with compliance 55 and kills 149, then with compliance 55 and kills 150
 - **THEN** chapter 10 is returned only on the third call
 
 #### Scenario: Talk chapters wait for their station
@@ -201,18 +201,18 @@ Ink SHALL hold earned `knowledge` (0 to 100) and five trust values (0 to 10; mer
 - **THEN** gaffer trust is still 10, and the clamps return 0 and 10
 
 ### Requirement: Vendor greetings
-When a station panel opens and no chapter is ready there, `greet` SHALL visit `greet_<station>` for merchant, gaffer, supervisor, vending, proptable, dubbing and gate, and return no lines for the exit. For vendors with trust the line row SHALL be `g = band(trust) * 3 + kband()` (12 rows).
+When a station panel opens and no chapter is ready there, `greet` SHALL visit `greet_<station>` for merchant, gaffer, supervisor, vending, proptable, dubbing and gate, and return no lines for the exit. For vendors with trust the line row SHALL be `g = band(trust) * 3 + ambient_band()` (12 rows).
 
 #### Scenario: Conditional remarks
 - **WHEN** greetings are drawn with the seeded pick (0 to 99)
-- **THEN** the merchant slips with "Resetting your cooldowns... sorry, restocking." when pick < 35 and know() >= 25, and with three or more deaths comments on restocking when 35 <= pick < 60; the supervisor comments on friction when friction >= 50 and pick < 40; the vending machine comments on bricks (two or more) and on deaths (four or more)
+- **THEN** the merchant slips with "Resetting your cooldowns... sorry, restocking." after reaching Outpost III and outside the early wards when pick < 35 and know() >= 25, and with three or more deaths comments on restocking when 35 <= pick < 60; the supervisor comments on friction when friction >= 50 and pick < 40; the vending machine comments on bricks (two or more) and on deaths (four or more)
 
 #### Scenario: Greetings change with trust
 - **WHEN** the merchant is greeted 40 times at trust 3 and again 40 times after 12 purchases (trust 6)
 - **THEN** the two sets of lines (each with at least 3 distinct lines) have no line in common
 
 #### Scenario: The merchant slips from Act II knowledge
-- **WHEN** 60 greetings at know() < 25 are compared with 60 greetings after chapter 2 with deaths 12 and friction 20 (know() >= 25)
+- **WHEN** 60 greetings at know() < 25 are compared with 60 greetings at Outpost III after chapter 2 with deaths 12 and friction 20 (know() >= 25)
 - **THEN** the slip line appears only in the second set
 
 #### Scenario: Deaths change the merchant

@@ -162,7 +162,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed
             playerX: scratchPlayerPos.x,
             playerZ: scratchPlayerPos.z,
             dt: STEP,
-            know,
+            kband: 0, // Outpost-04 dialogue stays grounded even at high friction.
           });
           mutableRoutinesSnap.tick = routinesSim.tick;
           mutableRoutinesSnap.elapsedS = routinesSim.tick * STEP;
