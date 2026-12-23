@@ -19,7 +19,7 @@ import {
   type SkillSlotIndex,
 } from '../../sim/systems/skills';
 import { clear, focusFirst, h, setAttr, setHidden, setText, toggleClass, trapTab } from './dom';
-import type { SkillBarSlotSource } from './skillBar';
+import type { SkillBarSlotSource, SkillBarViewModel } from './skillBarModel';
 import { renderSkillNumbers, skillCooldownText, skillNumbers } from './skillNumbers';
 import {
   getSkillGlyph,
@@ -79,16 +79,16 @@ function normalizePanelState(
   if (!isHudState(input)) {
     return openOverride === undefined ? input : { ...input, open: openOverride };
   }
-  const skills = input.skills;
-  const slots = skills && 'slots' in skills && Array.isArray(skills.slots) ? skills.slots : [];
+  const skills: SkillBarViewModel | null | undefined = input.skills;
   const weaponClass = input.character?.weaponClass ?? input.equipped?.weapon?.weaponClass ?? 'Primary';
   return {
     open: openOverride ?? false,
-    slots,
-    activeSlot: skills && 'activeSlot' in skills ? skills.activeSlot : -1,
+    slots: skills?.slots ?? [],
+    activeSlot: skills?.activeSlot ?? -1,
     energy: input.energy,
     characterLevel: input.character?.level ?? 1,
-    chassisProfileId: DEFAULT_CHASSIS_PROFILE_ID,
+    chassisProfileId: skills?.chassisProfileId,
+    eligibilityBySkillId: skills?.eligibilityBySkillId,
     equipped: input.equipped as unknown as EquippedItemsMap,
     sovereignCatalysts: input.character?.sovereignCatalysts,
     weaponClassName: weaponClass.toUpperCase(),

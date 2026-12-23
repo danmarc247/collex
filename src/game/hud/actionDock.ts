@@ -19,7 +19,7 @@ import {
 import { DODGE } from '../../sim/tuning';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import type { Part } from './part';
-import type { SkillBarSlotSource, SkillBarViewModel } from './skillBar';
+import type { SkillBarSlotSource, SkillBarViewModel } from './skillBarModel';
 import type { HudIntents, HudState } from './state';
 
 import { FINALE_VITALS } from './strings';

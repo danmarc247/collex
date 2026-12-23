@@ -20,13 +20,11 @@ import { cancelPanelMotion } from '../../engine/motion';
 import { isReducedMotion } from '../../engine/reducedMotion';
 import type { Outpost2ServiceHudStateContract, Sector2ZoneIdContract } from '../../sim/content/contracts';
 import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../sim/npc/hubProgression';
-import type { ChassisProfileId } from '../../sim/systems/chassisProfiles';
 import type {
   HubBountiesState,
   Sector1DeploymentOption,
   Sector1ThreatDossier,
 } from '../../sim/systems/hubBounties';
-import type { EquippedItemsMap, SkillEligibilityResult } from '../../sim/systems/skills';
 import { createActionDock } from './actionDock';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
@@ -64,8 +62,7 @@ import { createProvingReadout } from './provingReadout';
 import { CALM_SCREEN_MOTION, screenMotionStyle } from './screenMotion';
 import { createSectorClearanceHud } from './sectorClearanceHud';
 import { createSettings, type OptionsTabDefinition } from './settings';
-import type { SkillBarViewModel } from './skillBar';
-import { createSkillLoadoutPanel, type SkillLoadoutPanelState } from './skillLoadoutPanel';
+import { createSkillLoadoutPanel } from './skillLoadoutPanel';
 import { applyReducedMotionAttr, applyUiSkin } from './skinRegistry';
 import { createHudSlotRegistry, type HudSlotWidget, type HudSlotWidgetDescriptor } from './slotRegistry';
 import { createStashPanel, type StashPanelCallbacks, type StashPanelViewModel } from './stashPanel';
@@ -83,32 +80,6 @@ import { createWorldMap } from './worldMap';
 
 function isStationPanelKind(kind: HudState['openStation']): boolean {
   return kind !== null && kind !== 'exit';
-}
-
-function buildSkillLoadoutPanelState(s: HudState, open: boolean): SkillLoadoutPanelState {
-  const skills = s.skills as
-    | (SkillBarViewModel & {
-        readonly chassisProfileId?: ChassisProfileId;
-        readonly eligibilityBySkillId?: Readonly<Record<string, SkillEligibilityResult>>;
-      })
-    | null
-    | undefined;
-  const slots = skills && 'slots' in skills && Array.isArray(skills.slots) ? skills.slots : [];
-  const weaponClass = s.character?.weaponClass ?? s.equipped?.weapon?.weaponClass ?? 'Primary';
-  return {
-    open,
-    slots,
-    activeSlot: skills && 'activeSlot' in skills ? skills.activeSlot : -1,
-    energy: s.energy,
-    characterLevel: s.character?.level ?? 1,
-    chassisProfileId: skills?.chassisProfileId,
-    equipped: s.equipped as unknown as EquippedItemsMap,
-    sovereignCatalysts: s.character?.sovereignCatalysts,
-    weaponClassName: weaponClass.toUpperCase(),
-    secondaryLabel: 'HEAVY / ALT',
-    dashLabel: 'DODGE',
-    eligibilityBySkillId: skills?.eligibilityBySkillId,
-  };
 }
 
 export function initialHudState(): HudState {
@@ -557,7 +528,7 @@ export function createHud(
 
     if (prev === 'inventory') inventory.setOpen(false);
     else if (prev === 'skillLoadout') {
-      skillLoadoutPanel.update(buildSkillLoadoutPanelState(store.getState(), false));
+      skillLoadoutPanel.update(store.getState(), false);
     } else if (prev === 'settings') settings.setOpen(false);
     else if (prev === 'station') stationPanel.dialog.setOpen(false);
     else if (prev === 'localMap') minimap.setExpanded(false);
@@ -574,7 +545,7 @@ export function createHud(
       inventory.setOpen(true);
       inventory.update(s);
     } else if (next === 'skillLoadout') {
-      skillLoadoutPanel.update(buildSkillLoadoutPanelState(s, true));
+      skillLoadoutPanel.update(s, true);
     } else if (next === 'settings') {
       settings.setOpen(true);
       settings.update(s);
@@ -788,7 +759,7 @@ export function createHud(
     controlsHelp.update(s.settings.bindings);
     dead.update(s);
     inventory.update(s);
-    skillLoadoutPanel.update(buildSkillLoadoutPanelState(s, overlay.isOpen('skillLoadout')));
+    skillLoadoutPanel.update(s, overlay.isOpen('skillLoadout'));
     if (overlay.isOpen('station')) stationPanel.update(s);
     else if (stationPanel.isOpen()) stationPanel.dialog.setOpen(false);
     settings.update(s);

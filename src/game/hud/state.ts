@@ -29,7 +29,7 @@ import type { CharacterInfo } from './character/characterMath';
 import type { MinimapFeed } from './minimap/data';
 import type { ProvingReadoutInput } from './provingReadout';
 import type { SectorClearanceHudInput } from './sectorClearanceHud';
-import type { SkillBarViewModel } from './skillBar';
+import type { SkillBarViewModel } from './skillBarModel';
 
 export type BossHudState = NonNullable<BossHudInput>;
 export type ProvingReadoutState = NonNullable<ProvingReadoutInput>;

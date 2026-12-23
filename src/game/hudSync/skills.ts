@@ -12,7 +12,7 @@ import {
   syncGrantedSkills,
 } from '../../sim/systems/skills';
 import type { Inventory } from '../../sim/traits';
-import type { SkillBarViewModel } from '../hud/skillBar';
+import type { SkillBarViewModel } from '../hud/skillBarModel';
 
 type Equipped = TraitRecord<typeof Inventory>['equipped'];
 

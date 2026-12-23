@@ -5,16 +5,24 @@
  * or `SkillLoadoutState` snapshot without mutating ECS or simulation state.
  * Emits slot activations solely via `onActivate(slotIndex)`.
  */
-import type { ItemSlot } from '../../sim/items';
+
 import {
   SKILL_DEFS,
   type SkillId,
-  type SkillLoadoutState,
   type SkillPhase,
   type SkillSlotIndex,
-  type SkillSlotState,
   type SkillSourceSlot,
 } from '../../sim/systems/skills';
+import type { SkillBarInput, SkillBarSlotInput, SkillBarViewModel } from './skillBarModel';
+
+export type {
+  SkillBarEquippedItemRef,
+  SkillBarInput,
+  SkillBarSlotInput,
+  SkillBarSlotSource,
+  SkillBarViewModel,
+} from './skillBarModel';
+
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from './scopedStyle';
 
@@ -31,46 +39,6 @@ const SOURCE_SLOT_LABELS: Readonly<Record<SkillSourceSlot, string>> = Object.fre
   lens: 'Lens Module',
   cue: 'Cue Core',
 });
-
-export interface SkillBarEquippedItemRef {
-  readonly id: number;
-  readonly name?: string;
-  readonly sockets?: {
-    readonly lens?: { readonly id: number; readonly name?: string } | null;
-    readonly cue?: { readonly id: number; readonly name?: string } | null;
-  } | null;
-}
-
-export interface SkillBarSlotInput {
-  readonly skillId: SkillId | null;
-  readonly name?: string;
-  readonly code?: string;
-  readonly sourceItemId?: number | null;
-  readonly sourceItemName?: string | null;
-  readonly sourceSlot?: SkillSourceSlot | null;
-  readonly charges?: number;
-  readonly maxCharges?: number;
-  readonly cooldownSteps?: number;
-  readonly rechargeSteps?: number;
-  readonly cooldownPct?: number;
-  readonly energyCost?: number;
-  readonly ready?: boolean;
-  readonly phase?: SkillPhase;
-  readonly activePhase?: SkillPhase;
-  readonly channeling?: boolean;
-}
-
-export type SkillBarSlotSource = SkillBarSlotInput | SkillSlotState;
-
-export interface SkillBarViewModel {
-  readonly slots: readonly (SkillBarSlotSource | null | undefined)[];
-  readonly energy?: number;
-  readonly activeSlot?: number;
-  readonly itemNames?: Readonly<Record<number, string>> | ReadonlyMap<number, string>;
-  readonly equipped?: Partial<Record<ItemSlot, SkillBarEquippedItemRef | null>>;
-}
-
-export type SkillBarInput = SkillBarViewModel | SkillLoadoutState | null | undefined;
 
 export interface SkillBarOptions {
   readonly onActivate: (slotIndex: SkillSlotIndex) => void;
