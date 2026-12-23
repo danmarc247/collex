@@ -101,3 +101,97 @@ test('adaptive resizing keeps compiled shaders and pooled lights through 60 comb
     canvas.remove();
   }
 }, 30000);
+
+test('CSS-only resizes update projection once and adaptive steps avoid layout and duplicate buffer resets', async () => {
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'width:160px;height:90px';
+  document.body.append(canvas);
+  const renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  await renderer.init();
+  const resize = vi.fn();
+  const viewport = createViewport({
+    canvas,
+    renderer,
+    quality: QUALITY.mid,
+    testMode: false,
+    rig: { resize },
+  });
+  const flush = async () => {
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  };
+  try {
+    canvas.style.width = '120px';
+    await flush();
+    expect(viewport.cssSize).toEqual({ w: 120, h: 90 });
+    expect(resize).toHaveBeenLastCalledWith(4 / 3);
+    expect(resize).toHaveBeenCalledTimes(2);
+    const width = vi.spyOn(canvas, 'clientWidth', 'get');
+    const height = vi.spyOn(canvas, 'clientHeight', 'get');
+    const resets = vi.spyOn(canvas, 'width', 'set');
+    let changes = 0;
+    for (let i = 0; i < 180; i++) if (viewport.adapt(24)) changes++;
+    expect(changes).toBeGreaterThan(0);
+    expect(resets).toHaveBeenCalledTimes(changes);
+    expect(width).not.toHaveBeenCalled();
+    expect(height).not.toHaveBeenCalled();
+    expect(resize).toHaveBeenCalledTimes(2);
+    viewport.dispose();
+    canvas.style.width = '180px';
+    await flush();
+    expect(viewport.cssSize.w).toBe(120);
+  } finally {
+    viewport.dispose();
+    vi.restoreAllMocks();
+    renderer.dispose();
+    canvas.remove();
+  }
+});
+
+test('moving between displays changes pixel density without changing projection', async () => {
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'width:160px;height:90px';
+  document.body.append(canvas);
+  const renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  await renderer.init();
+  const resize = vi.fn();
+  const resolutions: EventTarget[] = [];
+  const match = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+    if (!query.startsWith('(resolution:')) return match(query);
+    const media = new EventTarget();
+    resolutions.push(media);
+    return media as MediaQueryList;
+  });
+  vi.stubGlobal('devicePixelRatio', 1);
+  const viewport = createViewport({
+    canvas,
+    renderer,
+    quality: QUALITY.mid,
+    testMode: true,
+    rig: { resize },
+  });
+  try {
+    const base = renderer.getPixelRatio();
+    const resets = vi.spyOn(canvas, 'width', 'set');
+    vi.stubGlobal('devicePixelRatio', 1.2);
+    resolutions[0]?.dispatchEvent(new Event('change'));
+    expect(renderer.getPixelRatio()).toBeCloseTo(base * 1.2);
+    expect(resets).toHaveBeenCalledTimes(1);
+    vi.stubGlobal('devicePixelRatio', 1);
+    resolutions[1]?.dispatchEvent(new Event('change'));
+    expect(renderer.getPixelRatio()).toBeCloseTo(base);
+    expect(resets).toHaveBeenCalledTimes(2);
+    expect(resize).toHaveBeenCalledTimes(1);
+    viewport.dispose();
+    vi.stubGlobal('devicePixelRatio', 1.2);
+    resolutions[2]?.dispatchEvent(new Event('change'));
+    expect(resets).toHaveBeenCalledTimes(2);
+  } finally {
+    viewport.dispose();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    renderer.dispose();
+    canvas.remove();
+  }
+});

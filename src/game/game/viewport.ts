@@ -32,30 +32,55 @@ export function createViewport(deps: {
     down: 0.85,
   });
   const cssSize = { w: 0, h: 0 };
-  const resize = () => {
-    const w = canvas.clientWidth || window.innerWidth;
-    const h = canvas.clientHeight || window.innerHeight;
+  let base = 0;
+  const applySize = (w: number, h: number) => {
+    const nextBase = basePixelRatio(quality, window.devicePixelRatio, w, h);
+    const changed = cssSize.w !== w || cssSize.h !== h;
+    if (!changed && nextBase === base) return;
     cssSize.w = w;
     cssSize.h = h;
-    const base = basePixelRatio(quality, window.devicePixelRatio, w, h);
-    renderer.setPixelRatio(base * (testMode ? 1 : adaptive.scale));
-    renderer.setSize(w, h, false);
-    rig.resize(w / Math.max(1, h));
+    base = nextBase;
+    // Update logical size and pixel ratio in one backing buffer resize.
+    renderer.setDrawingBufferSize(w, h, base * adaptive.scale);
+    if (changed) rig.resize(w / Math.max(1, h));
   };
+  const resize = () =>
+    applySize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
   resize();
+  const observer = new ResizeObserver(([entry]) => {
+    if (!entry) return;
+    const { width, height } = entry.contentRect;
+    if (width >= 1 && height >= 1) applySize(Math.round(width), Math.round(height));
+  });
+  observer.observe(canvas);
   window.addEventListener('resize', resize);
+  // Moving the window to another display can change only its pixel density.
+  let density: MediaQueryList;
+  function watchDensity() {
+    density = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    density.addEventListener('change', onDensityChange, { once: true });
+  }
+  function onDensityChange() {
+    applySize(cssSize.w, cssSize.h);
+    watchDensity();
+  }
+  watchDensity();
 
   return {
     cssSize,
     adapt(frameMs) {
-      if (!adaptive.update(frameMs)) return false;
-      resize();
+      if (testMode || !adaptive.update(frameMs)) return false;
+      renderer.setPixelRatio(base * adaptive.scale);
       return true;
     },
     pause: () => adaptive.reset(),
     get scale() {
       return adaptive.scale;
     },
-    dispose: () => window.removeEventListener('resize', resize),
+    dispose() {
+      observer.disconnect();
+      density.removeEventListener('change', onDensityChange);
+      window.removeEventListener('resize', resize);
+    },
   };
 }

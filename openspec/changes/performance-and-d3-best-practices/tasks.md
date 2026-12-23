@@ -4,7 +4,7 @@
 - [ ] 1.1 Route `src/game/hud/debug/librarySamples.ts` through `src/game/hud/character/d3Adapter.ts` (remove `'d3'` barrel import) and convert `waterfall.ts` combo steps and `itemCards.ts` / `inventory.ts` lists to keyed `.join()` updates that preserve DOM node identity.
 - [ ] 1.2 Eliminate per-frame `select(this)` queries and scratch array/Set allocations in `avatar.ts`, `radar.ts`, `waterfall.ts`, and `compareChart.ts` by caching enter selections and only updating dynamic geometry attributes during tweens.
 - [ ] 1.3 Add signature memoization in `inventoryViz.ts`, `characterScreen.ts`, `xpRing.ts`, and `inventory.ts` (removing per-tick `Object.entries(s.sheet)` string building), and pause `Ticker` (`ticker.ts`) + `libraryLab.ts` timers on tab switch, panel close, flow exit, and `visibilitychange`.
-- [ ] 1.4 Eliminate layout thrashing (`getBoundingClientRect` in `src/engine/input.ts` and `src/game/hud/minimap/overlay.ts`, per-frame `clientWidth`/`clientHeight` reads in `game.ts` and `actors/index.ts`) via `ResizeObserver` caching, and add a Canvas2D / pre-baked `<path>` high-frequency sparkline helper.
+- [x] 1.4 Eliminate layout thrashing (`getBoundingClientRect` in `src/engine/input.ts` and `src/game/hud/minimap/overlay.ts`, per-frame `clientWidth`/`clientHeight` reads in `game.ts` and `actors/index.ts`) via `ResizeObserver` caching, and add a Canvas2D / pre-baked `<path>` high-frequency sparkline helper.
 
 ## 2. Three.js WebGPU / WebGL2 60 FPS Optimizations (`src/engine/`, `src/game/view/`)
 - [ ] 2.1 Batch enemy chassis attachments (`src/game/view/actors/enemyMesh.ts`) and enemy weapons (`src/game/view/actors/weapons.ts`) into shared `InstancedMesh` pools so hub and combat scenes with 30+ enemies stay at `<= 300` draw calls.
