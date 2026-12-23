@@ -33,3 +33,5 @@ To reproduce the captures, serve a production build on port 4173 and run `node s
 | Dark sector band | Planned check in `tests/browser/renderer.browser.test.ts` | Collex-4zd | Pending |
 | White band | `tests/unit/engine/grade.test.ts` | Collex-4zd | PASS 2026-12-22 at c8a4d824 — The fixed hero-camera White Void capture has mean 214.26 of 255 and 0.023 percent clipped. |
 | Gallery | `tests/unit/engine/grade.test.ts` | Collex-4zd | PASS 2026-12-22 at c8a4d824 — The gallery audit reads all 42 PNGs, verifies 21 matched before and after pairs and reproduces all three metrics for each frame. |
+
+Owner review 22 on 23 December 2026 — Change approved once applied. Keep the dark image and adjust the reference exposure guard around mean 44.

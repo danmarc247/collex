@@ -1,39 +1,39 @@
 # Collex review · 23 December 2026
 
-Reply with the numbers to accept, or “yes except …”. Each picture opens at full size. The questions cover appearance only unless they mention sound or motion. A still cannot demonstrate timing, audio or how a route feels to play.
+The owner reviewed all 23 pictures on 23 December. Conditional approval takes effect when the described change lands. Motion and sound still need the indicated playtests.
 
 ## Maps, combat and panels
 
 | # | Decision | Picture |
 |---|---|---|
-| 1 | Keep automatic HUD sizing at [640](media/scale/hud-640.png), [1920](media/scale/hud-1920.png) and [3840](media/scale/hud-3840.png) pixels wide? | [![HUD](media/scale/hud-640.png)](media/scale/hud-3840.png) |
-| 2 | Keep the [glyph set](media/glyphs/sheet.png) with the existing Bodoni title? | [![Title](media/glyphs/title.png)](media/glyphs/sheet.png) |
-| 3 | Keep the hexagonal rock edges in the Tenement chamber? | ![Chamber](media/decisions/cave.png) |
-| 4 | Keep the progression from [radar](media/decisions/ui_improved_tactical_hud.png) to [local map](media/decisions/ui_improved_large_map_waypoints.png) to world atlas? | ![Atlas](media/atlas-relics.png) |
-| 5 | Keep this character sheet at [640](media/scale/character-640.png), [1280](media/character-sheet-cefce59f.png) and [3840](media/scale/character-3840.png) pixels wide? | ![Character](media/scale/character-640.png) |
-| 6 | Keep Outpost II’s merchant panel with repairs, restock upgrades and the working stim purchase? | ![Quartermaster](media/decisions/merchant-ii.png) |
-| 7 | Keep the scrolling side panel clear of the action dock at high text scale? | ![Panel](media/station-260-after.png) |
-| 8 | Keep the reduced glow on bright floors with the current warning contrast? | ![White floor](media/walls/white-outline.png) |
-| 9 | Keep the clear enemy kits with metal in Sector IV? | ![Kit alternatives](media/decisions/kits.jpg) |
-| 10 | Keep the open centre and protected paths through cave rooms? | ![Tenement seed 3, room 33](media/decisions/cave.png) |
+| 1 | **Change approved once applied. Preserve small screens and enlarge the dock and its text at 4K.**<br>Original question · Keep automatic HUD sizing at [640](media/scale/hud-640.png), [1920](media/scale/hud-1920.png) and [3840](media/scale/hud-3840.png) pixels wide? | [![HUD](media/scale/hud-640.png)](media/scale/hud-3840.png) |
+| 2 | **Approved. Keep the glyphs and existing Bodoni title.**<br>Original question · Keep the [glyph set](media/glyphs/sheet.png) with the existing Bodoni title? | [![Title](media/glyphs/title.png)](media/glyphs/sheet.png) |
+| 3 | **Approved. Keep the hexagonal rock edges.**<br>Original question · Keep the hexagonal rock edges in the Tenement chamber? | ![Chamber](media/decisions/cave.png) |
+| 4 | **Approved. Keep radar, local map and world atlas.**<br>Original question · Keep the progression from [radar](media/decisions/ui_improved_tactical_hud.png) to [local map](media/decisions/ui_improved_large_map_waypoints.png) to world atlas? | ![Atlas](media/atlas-relics.png) |
+| 5 | **Change approved once applied. Preserve the layout and enlarge the small title and chart labels at 4K.**<br>Original question · Keep this character sheet at [640](media/scale/character-640.png), [1280](media/character-sheet-cefce59f.png) and [3840](media/scale/character-3840.png) pixels wide? | ![Character](media/scale/character-640.png) |
+| 6 | **Change approved once applied. Say “No gear in stock.” when stims are still available.**<br>Original question · Keep Outpost II’s merchant panel with repairs, restock upgrades and the working stim purchase? | ![Quartermaster](media/decisions/merchant-ii.png) |
+| 7 | **Change approved once applied. Allow more panel width at very large text sizes.**<br>Original question · Keep the scrolling side panel clear of the action dock at high text scale? | ![Panel](media/station-260-after.png) |
+| 8 | **Approved. Keep the reduced glow.**<br>Original question · Keep the reduced glow on bright floors with the current warning contrast? | ![White floor](media/walls/white-outline.png) |
+| 9 | **Approved. Use clear kits with metal in Sector IV.**<br>Original question · Keep the clear enemy kits with metal in Sector IV? | ![Kit alternatives](media/decisions/kits.jpg) |
+| 10 | **Review again. Add cover and props in the middle while retaining passable paths and campaign completion.**<br>Original question · Keep the open centre and protected paths through cave rooms? | ![Tenement seed 3, room 33](media/decisions/cave.png) |
 
 ## Opening and finale
 
 | # | Decision | Picture |
 |---|---|---|
-| 11 | Keep the character slots and secondary backup menu? | ![Start](media/decisions/start.png) |
-| 12 | Keep the class descriptions and opening choices? | ![Classes](media/decisions/class.png) |
-| 13 | Keep the orbital sweep with the HUD hidden for its first three quarters? | ![Orbit](media/decisions/clean-orbit.png) |
-| 14 | Keep the crew labels and first-contact guidance to Kroll and Pell? | [![Guide](media/decisions/guide.png)](media/decisions/pell.png) |
-| 15 | Keep the gate labels and guidance towards the next Sector? | ![Gate labels](media/decisions/always.png) |
-| 16 | Keep the terminal cursor, Skip button and typing sound? | ![Terminal](media/decisions/conversation.png) |
-| 17 | Keep the compact action dock and skill bar mirror? | [![Action dock](media/decisions/ui_improved_tactical_hud.png)](media/decisions/ui_improved_skill_loadout_configurator.png) |
-| 18 | Keep reward labels separated from the finale banner at [640](media/finale-rewards-640-after.png) and 1280 pixels wide? | ![Rewards](media/finale-rewards-1280-after.png) |
-| 19 | Keep the three target presets above gear recalibration, with a check beside the active preset? | ![Training console](media/decisions/proving-console.png) |
-| 20 | Keep K-04’s shorter walking stride after checking it in motion? [Foot measurements](../../openspec/changes/hero-k04-rebuild/verification.md) | ![K-04 walking at 2 m/s](media/decisions/walk.png) |
-| 21 | Keep the six Sector IV and V floor warnings shown above their effects for an in-game playtest? | ![Warning and effect pairs](media/decisions/late-hazards.png) |
-| 22 | Brighten only the reference arena to meet the exposure budget? The current mean is 44.47 against a minimum of 90. | ![Reference camera](media/decisions/reference-hero.png) |
-| 23 | Keep the smoother joint bend during a dodge? [Earlier poses](media/decisions/dodge-before.png) | ![K-04 dodging at steps 3, 8 and 13](media/decisions/dodge.png) |
+| 11 | **Approved. Keep character slots and the backup button.**<br>Original question · Keep the character slots and secondary backup menu? | ![Start](media/decisions/start.png) |
+| 12 | **Change approved once applied. Use “Choose chassis profile” and check player-facing uses of “class”.**<br>Original question · Keep the class descriptions and opening choices? | ![Classes](media/decisions/class.png) |
+| 13 | **Review again. Keep the effect and propose a shorter duration.**<br>Original question · Keep the orbital sweep with the HUD hidden for its first three quarters? | ![Orbit](media/decisions/clean-orbit.png) |
+| 14 | **Change approved once applied. Keep crew labels and keep the yellow guide marker clear of the HUD.**<br>Original question · Keep the crew labels and first-contact guidance to Kroll and Pell? | [![Guide](media/decisions/guide.png)](media/decisions/pell.png) |
+| 15 | **Approved. Keep gate labels.**<br>Original question · Keep the gate labels and guidance towards the next Sector? | ![Gate labels](media/decisions/always.png) |
+| 16 | **Playtest pending. Check the conversation cursor, Skip button and typing sound.**<br>Original question · Keep the terminal cursor, Skip button and typing sound? | ![Terminal](media/decisions/conversation.png) |
+| 17 | **Approved. Keep compact dock and skill bar mirror, subject to the 4K sizing in decision 1.**<br>Original question · Keep the compact action dock and skill bar mirror? | [![Action dock](media/decisions/ui_improved_tactical_hud.png)](media/decisions/ui_improved_skill_loadout_configurator.png) |
+| 18 | **Change approved once applied. Combine repeated labels above the banner, for example “3 × LEGENDARY DROP”.**<br>Original question · Keep reward labels separated from the finale banner at [640](media/finale-rewards-640-after.png) and 1280 pixels wide? | ![Rewards](media/finale-rewards-1280-after.png) |
+| 19 | **Approved. Keep the training console.**<br>Original question · Keep the three target presets above gear recalibration, with a check beside the active preset? | ![Training console](media/decisions/proving-console.png) |
+| 20 | **Playtest pending. Check the shorter walking stride.**<br>Original question · Keep K-04’s shorter walking stride after checking it in motion? [Foot measurements](../../openspec/changes/hero-k04-rebuild/verification.md) | ![K-04 walking at 2 m/s](media/decisions/walk.png) |
+| 21 | **Review again. Distinguish the Astrolabe Abyss effect from its warning before enabling all six for playtesting only.**<br>Original question · Keep the six Sector IV and V floor warnings shown above their effects for an in-game playtest? | ![Warning and effect pairs](media/decisions/late-hazards.png) |
+| 22 | **Change approved once applied. Keep the dark image and adjust the reference exposure guard around mean 44.**<br>Original question · Brighten only the reference arena to meet the exposure budget? The current mean is 44.47 against a minimum of 90. | ![Reference camera](media/decisions/reference-hero.png) |
+| 23 | **Approved. Keep the smoother joint bend during a dodge.**<br>Original question · Keep the smoother joint bend during a dodge? [Earlier poses](media/decisions/dodge-before.png) | ![K-04 dodging at steps 3, 8 and 13](media/decisions/dodge.png) |
 
 ## Evidence
 

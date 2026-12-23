@@ -12,3 +12,5 @@
 ## Owner Visual Sign-Off (Manual Gate)
 
 The owner approved the current dock visuals on 2026-12-22 (Collex-qy1a).
+
+Owner review 17 on 23 December 2026 — Approved. Keep compact dock and skill bar mirror, subject to the 4K sizing in decision 1.

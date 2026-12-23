@@ -19,4 +19,4 @@
 
 - [x] 4.1 `src/game/hud/debug/glyphsTab.ts` and its entry in `debug/console.ts`: the 30-row sheet
 - [x] 4.2 Capture the sheet and the title, one station and the hotbar at 2x into `review/`
-- [ ] 4.3 Owner signs off the glyph set and decides whether the wordmark replaces the Bodoni text
+- [x] 4.3 Owner signs off the glyph set and decides whether the wordmark replaces the Bodoni text

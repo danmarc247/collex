@@ -13,3 +13,5 @@
 The old tests used a separate player model. The live command and combat paths bypassed those safeguards. Three regression cases failed before the fix. The game now checks the player's position at injection or impact, before the next bay update.
 
 At `ceaf7d2c`, [Teddy's console](../../../docs/engineering/media/decisions/proving-console.png) selects all three modes without requiring gear. `tests/browser/hud.browser.test.ts` checks repeated selection and gear rerolls. `tests/unit/sim/provingBay.test.ts` checks the console and P shortcut in one command queue. The layout awaits [decision 19](../../../docs/engineering/owner-review.md).
+
+Owner review 19 on 23 December 2026 — Approved. Keep the training console.

@@ -28,3 +28,5 @@ Owner review remains open.
 | Old rules hold | `tests/unit/hud/itemIcons.test.ts` | Collex-18o | PASS 2026-12-22 at 72a5e599 — The original item icon unit suite passed unchanged, including live area and stroke rules. |
 | Sheet lists everything | `tests/browser/itemIcons.browser.test.ts` | Collex-18o | PASS 2026-12-23. 30 unique names, each at 24, 48 and 96 px. |
 | No requests | `tests/browser/itemIcons.browser.test.ts` | Collex-18o | PASS 2026-12-23. Chromium recorded zero new resources while the tab opened. |
+
+Owner review 2 on 23 December 2026 — Approved. Keep the glyphs and existing Bodoni title.

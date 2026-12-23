@@ -9,3 +9,5 @@
 | Active zone via URL parameter | `tests/browser/worldAtlas.browser.test.ts` | Collex-atlas.3 | Vitest passed 2026-12-22 |
 | Deploy to a Sector III zone | `tests/unit/hud/worldMap.test.ts` | Collex-tap | Vitest passed 2026-12-22 at 781e7313 — maps Sector index to the expected scene id · generates valid deployment URLs for all 5 Outposts and 16 Zones |
 | Input captured while atlas open | `tests/browser/worldAtlas.browser.test.ts` | Collex-atlas.4 | Vitest passed 2026-12-22 |
+
+Owner review 4 on 23 December 2026 — Approved. Keep radar, local map and world atlas.

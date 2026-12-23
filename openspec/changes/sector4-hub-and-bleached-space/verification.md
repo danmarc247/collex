@@ -38,3 +38,5 @@ Planned test targets:
 - Photometric glare accumulation in white void — Planned unit test (bleachedZones) — TBD — Pending implementation
 - CAD wireframe grid alignment snapping and cover — Planned unit test (bleachedZones) — TBD — Pending implementation
 - Cryo-lock freezing hazard and thermal refraction pacing — Planned unit test (bleachedZones) — TBD — Pending implementation
+
+Owner review 21 on 23 December 2026 — Review again. Distinguish the Astrolabe Abyss effect from its warning before enabling all six for playtesting only.

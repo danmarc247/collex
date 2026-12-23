@@ -40,3 +40,7 @@ silhouette still looks stiff. Panel movement and owner review remain open.
 Both dodge strips now use the same unobstructed 7.8 m deceleration curve
 as the simulation. The earlier capture used a constant 12 m/s. A unit test
 checks total distance and deceleration with and without a distance bonus.
+
+Owner review 20 on 23 December 2026 — Playtest pending. Check the shorter walking stride.
+
+Owner review 23 on 23 December 2026 — Approved. Keep the smoother joint bend during a dodge.

@@ -23,3 +23,5 @@
 | Loop stops when closed | `tests/browser/characterScreen.browser.test.ts`, `tests/unit/hud/rigViewport.test.ts` | Collex-gil | PASS 2026-12-22 at 254ad494 — Closing the sheet clears the active chart ticker and cancels the rig frame |
 | Reduced motion | `tests/browser/characterScreen.browser.test.ts` | Collex-gil | Vitest passed 2026-12-22 at 781e7313 — Reduced motion updates expected hit immediately without animation lag |
 | Small viewport | `tests/browser/characterScreen.browser.test.ts` | Collex-gil | Vitest passed 2026-12-22 at 781e7313 — Small viewport text sizes: core stat tiles stay within panel width at text size 0.85 and 1.3 |
+
+Owner review 5 on 23 December 2026 — Change approved once applied. Preserve the layout and enlarge the small title and chart labels at 4K.

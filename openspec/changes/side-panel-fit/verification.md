@@ -27,3 +27,5 @@ Run `npm run test:browser -- sidePanelFit` and repeat with
 `COLLEX_TEST_BROWSER=firefox`. Both engines passed the scale checks and a
 resize to 640 × 360 and back with the title anchor disabled. The owner
 still decides whether the visual result is acceptable.
+
+Owner review 7 on 23 December 2026 — Change approved once applied. Allow more panel width at very large text sizes.
