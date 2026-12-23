@@ -18,3 +18,12 @@ Verified test suites:
 | Inspect skill telemetry, tags, and active augmentation modifiers | `tests/unit/hud/skillLoadoutConfigurator.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
 | Live hotbar updates immediately and persists across save and reload | `tests/unit/hud/skillLoadoutConfigurator.test.ts`, `tests/unit/hud/skillLoadoutWiring.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
 | Configurator respects skinTokens CSS variables and custom skill category provider | `tests/unit/hud/skillLoadoutConfigurator.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+
+## Integrated review on 23 December 2026
+
+At `614720f0` the integrated run passed 5,096 unit, 907 Chromium and
+104 Playwright tests, with the preview stage resumed on the same build.
+Playwright test 99 opened the inspector, checked the metrics, modifiers,
+four slots and fixed actions, and captured the [WebGL 2 skill mirror](../../../../docs/engineering/media/decisions/ui_improved_skill_loadout_configurator.png).
+At `67cf9784` all 44 focused HUD and wiring tests passed. No HUD code
+changed between the runs.

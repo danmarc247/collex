@@ -26,4 +26,4 @@
 - [x] 4.11 Add browser test for scenario: Configurator respects skinTokens CSS variables and custom skill category provider.
 
 ## 5. Verification & Visual Evidence
-- [ ] 5.1 Run `npm run verify` (typecheck, lint, unit, browser, build, e2e, `openspec validate --all`) and attach a `?forceWebGL=1` screenshot of the open Skill Loadout Configurator with an inspected skill and active hotbar mirror.
+- [x] 5.1 Run `npm run verify` (typecheck, lint, unit, browser, build, e2e, `openspec validate --all`) and attach a `?forceWebGL=1` screenshot of the open Skill Loadout Configurator with an inspected skill and active hotbar mirror.

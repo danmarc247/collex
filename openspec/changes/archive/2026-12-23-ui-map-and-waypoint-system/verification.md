@@ -31,3 +31,15 @@ Status: **passed 2026-12-20** (implementation & unit/architecture/lint/typecheck
 | Custom pin takes priority over objective beacon without clearing the beacon | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 781e7313 — resolveActiveWaypoint prioritizes custom pin over rimPointer provider and exit beacon, with fallback · corner minimap zoom controls, off-radar 42 m readout, and 3.5 m custom waypoint auto-clear |
 | Registered marker provider renders on both maps and unregisters cleanly | `tests/browser/minimap.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 1ba5266d — Chromium found the unique marker colour on both canvases and the legend label, then confirmed all three disappeared on disposal. |
 | Provider markers obey fog-of-war visibility and error isolation | `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — enforces fog visibility modes (visible &#124; revealed &#124; always), legend filters, and error isolation |
+
+## Integrated review on 23 December 2026
+
+At `614720f0` the integrated run passed 5,096 unit, 907 Chromium and
+104 Playwright tests, including radar zoom, map mode switching and travel.
+The preview stage resumed on the same build. See the [corner radar](../../../../docs/engineering/media/decisions/ui_improved_tactical_hud.png)
+and [live tactical map](../../../../docs/engineering/media/decisions/ui_improved_large_map_waypoints.png).
+
+At `67cf9784` with the added mode regression, all 44 focused HUD unit tests
+and 25 minimap Chromium tests passed. Both [transparent](../../../../docs/engineering/media/decisions/map-transparent.png)
+and [panel](../../../../docs/engineering/media/decisions/map-panel.png)
+captures use the same test state. The pin stayed at hex 11,6 through both toggles.

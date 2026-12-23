@@ -1,5 +1,5 @@
 /**
- * minimap-plus scenarios that need a real canvas and DOM (openspec/changes/minimap-plus).
+ * minimap-plus scenarios that need a real canvas and DOM (openspec/specs/minimap).
  * The minimap part is driven directly with synthetic HUD states; one test mounts the whole
  * HUD to check that the waypoint sends no intent.
  */
@@ -471,5 +471,26 @@ test('Delete, Backspace and CLR WPT each remove a revealed pin while walls and f
       host.querySelector<HTMLButtonElement>('[data-testid=minimap-clear-waypoint]')?.click();
     else mm.overlay.canvas.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
     expect(mm.waypoint()).toBeNull();
+  }
+});
+
+test('transparent mode preserves the pinned hex and restores the panel', async () => {
+  const frame = state({ me: { ...at(6, 6), angle: 0 } });
+  await drawn(frame);
+  mm.setExpanded(true);
+  await drawn(frame);
+  const pin = at(11, 6);
+  expect(mm.overlay.placeAt(pin.x, pin.z)).toBe('set');
+  const panel = host.querySelector('[data-testid=minimap-overlay]');
+  const toggle = host.querySelector<HTMLButtonElement>('[data-testid=minimap-mode-toggle]');
+  if (!toggle || !panel) throw Error('Missing tactical map mode toggle');
+  for (const mode of ['transparent', 'panel']) {
+    toggle.click();
+    await drawn(frame);
+    expect(panel.getAttribute('data-mode')).toBe(mode);
+    expect(toggle.getAttribute('aria-pressed')).toBe(String(mode === 'transparent'));
+    expect(mm.waypoint()).toMatchObject({ col: 11, row: 6 });
+    const shots = import.meta.env.VITE_REVIEW_SHOTS;
+    if (shots) await page.screenshot({ path: `${shots}/map-${mode}.png` });
   }
 });
