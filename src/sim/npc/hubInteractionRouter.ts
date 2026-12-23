@@ -2,7 +2,7 @@
  * Pure headless Outpost-04 Hub NPC Interaction Router (`src/sim/npc/hubInteractionRouter.ts`).
  *
  * Renderer-agnostic, DOM-free, 100% deterministic with zero randomness or wall-clock reads:
- *  - Maps each Act I Outpost-04 operator (`merchant`, `gaffer`, `supervisor`) to their
+ *  - Maps each Sector I Outpost-04 operator (`merchant`, `gaffer`, `supervisor`) to their
  *    primary station activity (`shop_merchant`, `bench_calibration`, `board_bounties`).
  *  - Evaluates reactive dialogue beats from `(seenBeatIds, clearedZones, deaths)` so
  *    overhead `!` beacons light up after Zone clears and deaths, and extinguish once
@@ -196,7 +196,7 @@ export const ACT2_OPERATOR_TO_ACTIVITY: Readonly<Record<Act2OperatorId, Extended
   });
 
 /**
- * Ordered Act I reactive dialogue beats for Outpost-04 operators:
+ * Ordered Sector I reactive dialogue beats for Outpost-04 operators:
  *  - `'merchant'` (Pell Hargreave)
  *  - `'gaffer'` (Dr. Maren Solis)
  *  - `'supervisor'` (Vesper Kroll)
@@ -305,7 +305,7 @@ export const ACT1_OPERATOR_BEATS: readonly OperatorDialogueBeat[] = Object.freez
 ]);
 
 /**
- * Ordered Act II reactive dialogue beats for Outpost II (`hub_foundry`, `hubDepth === 1`) operators:
+ * Ordered Sector II reactive dialogue beats for Outpost II (`hub_foundry`, `hubDepth === 1`) operators:
  *  - `'merchant'` (Pell Hargreave, QM-02)
  *  - `'gaffer'` (Marguerite Okonkwo-Bell, OPT-02)
  *  - `'supervisor'` (Philippa Marrow, ARC-02)

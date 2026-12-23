@@ -10,8 +10,8 @@ Integrity mode: development
 ### R1. Core Sector 2 Zones, Enemies, Boss, and Audio
 Complete all remaining open work in `sector2-hub-and-foundry-zones` (`Collex-7vtc` / `openspec/changes/sector2-hub-and-foundry-zones/`), `sector2-enemies-and-bosses` (`Collex-nyuc` / `openspec/changes/sector2-enemies-and-bosses/`), and the Sector 2 Foundry sound work in `sectors2-3-enemy-sound-sets` (`Collex-7ek8`, specifically `Collex-7ek8.1` plus polyphony and tests). Build on the already-shipped Sector 2 modules and assets (`src/sim/level/hubs/hub_foundry.ts`, `src/sim/systems/sector2Progress.ts`, `src/sim/enemies/sector2Roster.ts`, `src/sim/enemies/act2FoundryRoster.ts`, `src/sim/systems/act2FoundryHazards.ts`, `src/game/sectors/sector2.ts`, rigged/animated `public/assets/bosses/boss_02_cobalt_leviathan.glb`, Foundry enemy GLBs, and `tests/e2e/sector2-foundry.spec.ts`).
 
-### R2. Outpost II Services and Act II Narrative
-Complete all Sector 2 / Act II scope in `hub-outposts-2-to-5-services` (`Collex-bicn`, Outpost II services) and `narrative-acts-2-to-5-ink` (`Collex-swlg`, Act II Ink knots), leaving Sector 3+ / Act III+ work untouched unless shared infrastructure requires it.
+### R2. Outpost II Services and Sector II Narrative
+Complete all Sector II scope in `hub-outposts-2-to-5-services` (`Collex-bicn`, Outpost II services) and `narrative-acts-2-to-5-ink` (`Collex-swlg`, Sector II Ink knots), leaving Sector 3+ / Sector III+ work untouched unless shared infrastructure requires it.
 
 ### R3. Repository Rules and Owner Constraints
 Follow `AGENTS.md` and owner rules:
@@ -28,7 +28,7 @@ Follow `AGENTS.md` and owner rules:
 ## Acceptance Criteria
 
 ### Scope and Task Completion
-- [ ] All open Sector 2 tasks in `Collex-7vtc`, `Collex-nyuc`, `Collex-7ek8` (`Collex-7ek8.1` and polyphony/tests), `Collex-bicn` (Outpost II services), and `Collex-swlg` (Act II Ink knots) are completed and closed in Beads.
+- [ ] All open Sector 2 tasks in `Collex-7vtc`, `Collex-nyuc`, `Collex-7ek8` (`Collex-7ek8.1` and polyphony/tests), `Collex-bicn` (Outpost II services), and `Collex-swlg` (Sector II Ink knots) are completed and closed in Beads.
 - [ ] The 6 untracked `openspec/specs/*` directories remain untouched, and game/narrative terminology uses **Chassis Profile** rather than `"class"` or `"classes"`.
 
 ### Verification and Repository Health

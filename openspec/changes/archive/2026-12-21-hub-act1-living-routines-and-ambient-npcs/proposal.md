@@ -1,4 +1,4 @@
-# Proposal: Hub Act 1 Living Routines and Ambient NPCs
+# Proposal: Hub Sector 1 Living Routines and Ambient NPCs
 
 ## Problem
 Outpost-04 (`projection_sanctuary`) currently feels static and uninhabited during early exploration loops, lacking the sense of an active, hard-scrabble extraction hub. Players miss the emergent flavor of crew members carrying out routine maintenance duties and reacting dynamically to the protagonist's proximity.

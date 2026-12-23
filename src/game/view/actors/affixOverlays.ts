@@ -17,7 +17,7 @@ export function createAffixOverlays(
   ctx: ViewContext,
   actors: ReadonlyMap<number, Actor>,
 ) {
-  // Pooled Act 2 Affix Rims, Ferro-Shield Domes, and Phase-Shift Translucency Shells (<= 3 draw calls, 0 per-frame allocs).
+  // Pooled Sector 2 Affix Rims, Ferro-Shield Domes, and Phase-Shift Translucency Shells (<= 3 draw calls, 0 per-frame allocs).
   const ACT2_OVERLAY_CAP = 64;
   const act2RimGeo = new THREE.TorusGeometry(0.62, 0.055, 6, 20);
   act2RimGeo.rotateX(Math.PI / 2);

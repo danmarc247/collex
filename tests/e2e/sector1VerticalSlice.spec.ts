@@ -202,7 +202,7 @@ test('window.__game.bench(30) reports finite frame-time metrics and valid render
   expect(errors).toEqual([]);
 });
 
-test('visible Act I HUD text contains zero banned film-set terms', async ({ page }) => {
+test('visible Sector I HUD text contains zero banned film-set terms', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors = await bootTestMode(page, BOOT_URL);
   const samples: string[] = [];
@@ -238,7 +238,7 @@ test('visible Act I HUD text contains zero banned film-set terms', async ({ page
   await expect(page.getByTestId('settings-panel')).toBeVisible();
   samples.push(await visibleHudText(page));
 
-  // Act I Sector 01 (Tenement Row) playing HUD
+  // Sector I (Tenement Row) playing HUD
   const sectorErrors = await bootTestMode(page, SECTOR1_URL);
   await page.evaluate(async () => {
     window.__game?.step(10);

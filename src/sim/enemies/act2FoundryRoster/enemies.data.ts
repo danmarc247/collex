@@ -1,4 +1,4 @@
-/** Act II enemy archetypes: stat bounds, the roster table and its name aliases. */
+/** Sector II enemy archetypes: stat bounds, the roster table and its name aliases. */
 
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
 import type { Act2EnemyKind, Act2RewardProfileId } from './ids';
@@ -69,7 +69,7 @@ export interface Act2EnemyArchetypeDef {
   readonly mechanic: Act2EnemyMechanicProfile;
 }
 
-/** Upper and lower sanity bounds for Act II Foundry & Ferrofluid enemy stats. */
+/** Upper and lower sanity bounds for Sector II Foundry & Ferrofluid enemy stats. */
 export const ACT2_ENEMY_STAT_BOUNDS = {
   minHp: 20,
   maxHp: 1200,

@@ -1,5 +1,5 @@
 /**
- * Pure simulation Act III (Gallery & Optic Mirage) Enemy Roster, Optic/Refractive Affixes,
+ * Pure simulation Sector III (Gallery & Optic Mirage) Enemy Roster, Optic/Refractive Affixes,
  * Zone Boss Refraction Transitions, Capstone Boss 3-Phase & Beam-Split Choreography,
  * and Tier 4-5 Reward Drop Metadata.
  *

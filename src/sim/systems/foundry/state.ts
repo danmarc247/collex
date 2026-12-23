@@ -16,7 +16,7 @@ export interface CreateAct2HazardStateOptions {
   readonly initialSurgeStep?: number;
 }
 
-/** Creates a complete pure-sim Act II Foundry & Ferrofluid hazard state. */
+/** Creates a complete pure-sim Sector II Foundry & Ferrofluid hazard state. */
 export function createAct2FoundryHazardState(
   options: CreateAct2HazardStateOptions = {},
 ): Act2FoundryHazardState {
@@ -53,7 +53,7 @@ export function createAct2FoundryHazardState(
   };
 }
 
-/** Transitions the active Act II zone while keeping Outpost II hub & heat-shield calibration state. */
+/** Transitions the active Sector II zone while keeping Outpost II hub & heat-shield calibration state. */
 export function transitionAct2Zone(
   state: Act2FoundryHazardState,
   nextZoneId: Act2FoundryZoneId,

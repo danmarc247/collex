@@ -9,7 +9,7 @@ The first playable alpha change states what the game does in one or two scenario
 - `design.md` explains how the rules fit into the minute-to-minute loop, the session loop, the endless Stacks loop, death and respawn, and the two feedback loops, with diagrams.
 - No code, no new packages, no asset changes. Tests that exist for the alpha scenarios stay valid; the new scenarios add coverage listed in `tasks.md`.
 
-Out of scope: balance beyond "not broken", Acts II to IV, contract modifiers, the Strip Paint station action, the Afterimage cue core effect, music (the owner's loops: `owner-music-loops`).
+Out of scope: balance beyond "not broken", Sectors II to IV, contract modifiers, the Strip Paint station action, the Afterimage cue core effect, music (the owner's loops: `owner-music-loops`).
 
 ## Capabilities
 

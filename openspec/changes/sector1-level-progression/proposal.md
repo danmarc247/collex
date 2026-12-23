@@ -1,12 +1,12 @@
 # Proposal: Sector 01 Level Progression (`tenement` / `corroded_noir`)
 
 ## Summary
-Finish Sector 01 (`tenement` / `corroded_noir`) level pacing, room progression, environmental hazards, landmarks, and the Outpost-04 hub-to-sector loop. This establishes a fully playable, deterministic Act I campaign slice adhering strictly to ECS simulation, TSL/Three.js rendering rules, and zero new packages.
+Finish Sector 01 (`tenement` / `corroded_noir`) level pacing, room progression, environmental hazards, landmarks, and the Outpost-04 hub-to-sector loop. This establishes a fully playable, deterministic Sector I campaign slice adhering strictly to ECS simulation, TSL/Three.js rendering rules, and zero new packages.
 
 ## Scope
 - **Wing Progression**: Deterministic multi-stage room generator for Sector 01 (`Entry Airlock -> Drainage Spine -> Industrial Junction -> Sump Chambers -> Boss Vault`) with seed-based layout verification and escalating pack difficulty.
 - **Environmental Hazards & Storytelling**: Corroded grates, wet asphalt, coolant pools, destructible cover crates/barrels, wall intercom call-boxes, and an optional non-hostile sump-pump mechanic encounter.
-- **Hub-to-Sector Loop**: Outpost-04 deployment via Gate, sector clearance, boss encounter, extraction via Exit or tactical return on death with scrip penalties, vendor restock scaling, and Act I Ink narrative progression.
+- **Hub-to-Sector Loop**: Outpost-04 deployment via Gate, sector clearance, boss encounter, extraction via Exit or tactical return on death with scrip penalties, vendor restock scaling, and Sector I Ink narrative progression.
 
 ## Non-Goals
 - Multiplayer, desktop builds, or offline service workers (disabled per `GAME.md`).

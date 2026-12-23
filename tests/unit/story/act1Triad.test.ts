@@ -21,7 +21,7 @@ function runChoice(knot: string, choiceIndex: number, vars: Record<string, numbe
   return { story, lines, choices };
 }
 
-describe('Act I Outpost-04 Hub triad in Ink', () => {
+describe('Story phase I Outpost-04 Hub triad in Ink', () => {
   test('compiles cleanly, passes lint, and matches public/story/collex.json', () => {
     const files = readSources();
     expect(lintSources(files)).toEqual([]);
@@ -131,7 +131,7 @@ describe('Act I Outpost-04 Hub triad in Ink', () => {
     }
   });
 
-  test('all Act I chapters contain zero forbidden film-set terms', () => {
+  test('all Story phase I chapters contain zero forbidden film-set terms', () => {
     for (const knot of ['chapter_01', 'chapter_02', 'chapter_03', 'chapter_04']) {
       const res = walk(knot, {});
       expect(res.badLines).toEqual([]);

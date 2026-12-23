@@ -1,4 +1,4 @@
-# Tasks: Hub Act 1 Bounty Board and Sector Intel
+# Tasks: Hub Sector 1 Bounty Board and Sector Intel
 
 - [x] 1.1 Implement pure-sim deterministic shift bounties in `src/sim/systems/hubBounties.ts` with save integration.
 - [x] 1.2 Add unit tests for deterministic bounty generation and completion payouts.

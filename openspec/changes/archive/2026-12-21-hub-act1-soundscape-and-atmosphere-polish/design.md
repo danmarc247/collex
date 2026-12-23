@@ -1,4 +1,4 @@
-# Design: Outpost-04 Act 1 Soundscape and Atmosphere Polish
+# Design: Outpost-04 Sector 1 Soundscape and Atmosphere Polish
 
 ## Architecture & Approach
 We implement the soundscape within `src/sim` and `src/engine/audio` (or existing engine audio systems), adhering strictly to AGENTS.md rules:

@@ -76,7 +76,7 @@ export interface PostControls {
   fade: number;
   /** Distance from the camera to the point that stays sharp, metres. */
   focus: number;
-  /** Act IV Collapse Sequence progress 0..1 (0 = off, 1 = optical whiteout at 48s). */
+  /** finale collapse Sequence progress 0..1 (0 = off, 1 = optical whiteout at 48s). */
   collapse: number;
   /** Collapse snap 0..1 (0 = off, 0..0.9 = hairline cyan dot collapse, 1 = pure #000000). */
   collapseSnap: number;
@@ -216,7 +216,7 @@ export function createPipeline(
       color.addAssign(pixTint.mul(pixGate.mul(0.16)));
     });
 
-    // Act IV Collapse Sequence (Design Bible Section 9):
+    // finale collapse Sequence (Design Bible Section 9):
     // Phase A (Sodium Burn -> arterial crimson), Phase B (monochrome slit & edge bleed), Phase C (optical whiteout).
     If(uCollapse.greaterThan(0), () => {
       const cProg = uCollapse;

@@ -1,4 +1,4 @@
-# Proposal: Hub Act 1 Stash, Loadouts, and Calibration Bench Services
+# Proposal: Hub Sector 1 Stash, Loadouts, and Calibration Bench Services
 
 Introduce essential ARPG hub utility services to Outpost-04 (`projection_sanctuary`), including a persistent multi-tab stash locker, 3-slot quick-swap loadout presets, and 1-click pre-run quick-prep services.
 

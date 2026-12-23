@@ -1,4 +1,4 @@
-# Tasks: Hub Act 1 Gear Foundry and Rig Inspection
+# Tasks: Hub Sector 1 Gear Foundry and Rig Inspection
 
 - [x] 1.1 Implement pure-sim weapon rack Zod schema, unlock tracking, and calibration level state (`src/sim/items/weaponRack.ts`).
 - [x] 1.2 Integrate weapon rack state into `src/sim/save.ts` with backward-compatible defaults.

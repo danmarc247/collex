@@ -101,7 +101,7 @@ describe('Boss milestones and their save format', () => {
     expect(recordBossMilestoneKill(fresh, 'inst1_capstone', 1).guaranteedTier).toBe(1);
   });
 
-  test('only the finale marks Act V as cleared', () => {
+  test('only the finale marks Sector V as cleared', () => {
     const fresh = createRarityPacingState();
     expect(recordBossMilestoneKill(fresh, 'inst4_bleach', 25).state.actVFinaleCleared).toBe(false);
     const finale = recordBossMilestoneKill(fresh, 'inst5_finale', 25);

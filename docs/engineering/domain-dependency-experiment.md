@@ -10,7 +10,7 @@
 
 > *Suppose K-04 can stand still twice as long near alert enemies before Entropy rises. How would that affect the loot a player finds?*
 
-A naive reading of `RATING.stillSteps = 480` sees a single number in a tuning file. In reality, changing `RATING.stillSteps` alters how quickly **Entropy** (`Run.friction` in the simulation) accumulates, which silently shifts enemy elite promotion, Tier 6 (`Artifact`) drop weights, `redaction` currency drops, HUD meters and floating labels, reactive audio beds, post-processing decay/shift, save validation, deterministic test snapshots, and Ink story branching across Acts I–IV.
+A naive reading of `RATING.stillSteps = 480` sees a single number in a tuning file. In reality, changing `RATING.stillSteps` alters how quickly **Entropy** (`Run.friction` in the simulation) accumulates, which silently shifts enemy elite promotion, Tier 6 (`Artifact`) drop weights, `redaction` currency drops, HUD meters and floating labels, reactive audio beds, post-processing decay/shift, save validation, deterministic test snapshots, and Ink story branching across Sectors I–IV.
 
 This document records a **non-invasive baseline trace** (no gameplay code modified) using `RATING.stillSteps` as the reference change to evaluate five dependency-analysis mechanisms side by side:
 

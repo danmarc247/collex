@@ -1,4 +1,4 @@
-# Design: Hub Act 1 Bounty Board and Sector Intel
+# Design: Hub Sector 1 Bounty Board and Sector Intel
 
 ## Overview
 This change introduces the Sector 01 Dispatch & Bounty Terminal in Outpost-04, integrating deterministic bounty simulation, threat dossiers, and saved checkpoint selection. Sector 01 travel remains at the gate.

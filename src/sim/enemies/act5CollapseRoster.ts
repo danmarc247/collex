@@ -1,5 +1,5 @@
 /**
- * Pure simulation Act V (Signal Collapse & Wet Room Finale) Enemy Roster,
+ * Pure simulation Sector V (Signal Collapse & Wet Room Finale) Enemy Roster,
  * Paradox/Collapse Affixes, Zone & Finale Capstone Boss Multi-Phase Choreography,
  * and Friction-Gated Tier 5-6 Paradox Reward Drop Metadata.
  *

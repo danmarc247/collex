@@ -2,7 +2,7 @@
  * GSAP 3.15.1 Kinetic Typography & Editorial UI Choreography (`gsap`).
  *
  * Restraint rules:
- *  - Pure Swiss-editorial + cyberpunk-telemetry motion: fast logarithmic `expo.out` / `power4.out`
+ *  - Pure Swiss-editorial + industrial telemetry motion: fast logarithmic `expo.out` / `power4.out`
  *    curves, crisp tracking collapses, and staggered reveals — never bouncy or noisy.
  *  - Skips animation automatically under `prefers-reduced-motion` or `?test=1` (deterministic E2E).
  *  - Always kills prior tweens on the same target so rapid menu toggles never stack or glitch.

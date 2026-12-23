@@ -1,5 +1,5 @@
 /**
- * Pure simulation Act II (Foundry & Ferrofluid) Enemy Roster, Rare Affix Packs,
+ * Pure simulation Sector II (Foundry & Ferrofluid) Enemy Roster, Rare Affix Packs,
  * Zone/Capstone Boss 3-Phase Choreography Specs, and Tier 3-4 Reward Drop Metadata.
  *
  * Zero Three.js, zero DOM, zero wall-clock time or unseeded randomness.

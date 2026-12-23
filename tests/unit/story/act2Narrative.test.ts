@@ -34,7 +34,7 @@ const OUTPOST2_STATIONS: readonly StationKind[] = [
 const OUTPOST04_FORBIDDEN_NAMES = /\b(Maren Solis|Vesper Kroll|Dr\. Solis|Supervisor Kroll)\b/i;
 const FORBIDDEN_CLASS_TERM = /\b(class|classes)\b/i;
 
-describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction sync & save/load)', () => {
+describe('Story phase II Narrative (Outpost II greetings, intercom dispatches, faction sync & save/load)', () => {
   test('resolveGreetingKnot routes hubDepth === 1 to greet_foundry_* without disturbing the other outposts', () => {
     for (const station of OUTPOST2_STATIONS) {
       expect(resolveGreetingKnot(station, 1)).toBe(`greet_foundry_${station}`);
@@ -114,7 +114,7 @@ describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction s
     }
   });
 
-  test('Act II comply/resist choices emit deterministic faction deltas and round-trip across save/load', () => {
+  test('Story phase II comply/resist choices emit deterministic faction deltas and round-trip across save/load', () => {
     const simA = createSim({ seed: 23, scene: 'hub', depth: 1 });
     const simB = createSim({ seed: 23, scene: 'hub', depth: 1 });
     try {
@@ -123,7 +123,7 @@ describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction s
       const narratorA = createNarrator(compiledStoryJson, 23, null);
       const narratorB = createNarrator(compiledStoryJson, 23, null);
 
-      // Trigger an interactive Act II beat with comply/resist choices (`hub2_supervisor_arrival`)
+      // Trigger an interactive Story phase II beat with comply/resist choices (`hub2_supervisor_arrival`)
       const arrivalBeat = ACT2_OPERATOR_BEATS.find((b) => b.id === 'hub2_supervisor_arrival');
       expect(arrivalBeat).toBeDefined();
       if (!arrivalBeat) return;
@@ -244,7 +244,7 @@ describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction s
   });
 });
 
-test.each([0, 1])('Act II supervisor choice %i updates the saved player meters once', (index) => {
+test.each([0, 1])('Story phase II supervisor choice %i updates the saved player meters once', (index) => {
   const sim = makeSim({ seed: 23, scene: 'hub', depth: 1 });
   sim.world.set(Clock, { tick: 1200 });
   const narrator = createNarrator(compiledStoryJson, 23, null);

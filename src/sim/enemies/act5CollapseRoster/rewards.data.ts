@@ -1,4 +1,4 @@
-/** Act V Paradox relics, stat catalysts and drop profiles. */
+/** Sector V Paradox relics, stat catalysts and drop profiles. */
 
 import type { StatKey, Tier } from '../../items';
 import type { Act5FinaleBossId, Act5RewardProfileId, Act5ZoneBossId } from './ids';

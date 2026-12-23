@@ -25,7 +25,7 @@ import {
 
 const DEG = Math.PI / 180;
 
-describe('Act IV Bleached Space Enemy Roster', () => {
+describe('Sector IV Bleached Space Enemy Roster', () => {
   it('blocks frontal hits with Cryo-Lock Warden shield and applies distance-scaled cryo pulse buildup', () => {
     const warden = ACT4_ENEMY_ROSTER.cryo_lock_warden;
     expect(warden.mechanic.kind).toBe('cryo_lock_denial');
@@ -96,8 +96,8 @@ describe('Act IV Bleached Space Enemy Roster', () => {
   });
 });
 
-describe('Act IV Bleach & Overexposure Rare Affix Packs', () => {
-  it('defines all six Act IV affixes within bounds and resolves aliases', () => {
+describe('Sector IV Bleach & Overexposure Rare Affix Packs', () => {
+  it('defines all six Sector IV affixes within bounds and resolves aliases', () => {
     expect(ACT4_AFFIX_IDS).toEqual([
       'refracted',
       'volatile',
@@ -140,7 +140,7 @@ describe('Act IV Bleach & Overexposure Rare Affix Packs', () => {
   });
 });
 
-describe('Act IV Zone Bosses & Capstone Boss 3-Phase Choreography', () => {
+describe('Sector IV Zone Bosses & Capstone Boss 3-Phase Choreography', () => {
   it('evaluates Bleached Space Zone Boss threshold transitions, hazard clears, and summons', () => {
     expect(ACT4_ZONE_BOSS_IDS).toEqual(['alabaster_coral', 'compass_vector', 'gold_veined_titan']);
     expect(ACT4_ZONE_BOSS_THRESHOLDS).toEqual([0.75, 0.5, 0.25]);

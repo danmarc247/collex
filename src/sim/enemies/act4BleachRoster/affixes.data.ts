@@ -1,4 +1,4 @@
-/** Act IV rare affixes: stat bounds, definitions and name aliases. */
+/** Sector IV rare affixes: stat bounds, definitions and name aliases. */
 
 import { DEG } from '../geometry';
 import type { AilmentKind } from '../roster';

@@ -1,4 +1,4 @@
-# Tasks: Outpost-04 Act 1 Soundscape and Atmosphere Polish
+# Tasks: Outpost-04 Sector 1 Soundscape and Atmosphere Polish
 
 - [x] 1.1 Implement zone-weighted spatial ambience emitters and K-04 position crossfading for Outpost-04 (`projection_sanctuary`) zones.
 - [x] 1.2 Integrate generator hum, skylight rain patter, conduit water trickle, Gaffer bench hum, and Warp Gate resonance emitters.

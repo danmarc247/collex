@@ -1,4 +1,4 @@
-# Proposal: Hub Act 1 Bounty Board and Sector Intel
+# Proposal: Hub Sector 1 Bounty Board and Sector Intel
 
 ## Purpose
 Add a Sector 01 Dispatch & Bounty Terminal inside Outpost-04 (`projection_sanctuary`) to provide shift bounties, a Sector 01 Threat Dossier, and saved checkpoint information, persisting rewards in save state.

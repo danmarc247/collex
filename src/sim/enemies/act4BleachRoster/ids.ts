@@ -1,4 +1,4 @@
-/** Ids of the Act IV enemies, affixes, bosses and reward profiles. */
+/** Ids of the Sector IV enemies, affixes, bosses and reward profiles. */
 
 export const ACT4_ENEMY_KINDS = [
   'drafting_drone',

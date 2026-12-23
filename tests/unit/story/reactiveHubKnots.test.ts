@@ -32,7 +32,7 @@ const baseCtx = (overrides: Partial<StoryContext> = {}): StoryContext => ({
   ...overrides,
 });
 
-describe('reactive Act I hub knots', () => {
+describe('reactive Sector I hub knots', () => {
   test('every ACT1_OPERATOR_BEATS knot dispatches cleanly via narrator.greet(sim, station, knotOverride)', () => {
     for (const beat of ACT1_OPERATOR_BEATS) {
       const sim = createSim({ seed: 7, scene: 'hub' });

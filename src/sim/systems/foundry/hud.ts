@@ -19,7 +19,7 @@ export interface Act2HazardHudState {
   readonly resonanceIntensity: number;
 }
 
-/** Projects a read-only HUD snapshot of live Act II Foundry hazards and heat-shield calibration. */
+/** Projects a read-only HUD snapshot of live Sector II Foundry hazards and heat-shield calibration. */
 export function getAct2HazardHudState(state: Act2FoundryHazardState): Act2HazardHudState {
   return {
     zoneId: state.zoneId,

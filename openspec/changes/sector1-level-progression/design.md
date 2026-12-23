@@ -3,7 +3,7 @@
 ## Applicable Skills
 - `game-systems`: ECS traits, deterministic fixed-step loop (`1/60 s`), seed-based procedural wing generation.
 - `threejs-webgpu-tsl`: TSL materials, WebGPURenderer with WebGL 2 fallback (`?forceWebGL=1`), corrosion and coolant shader effects.
-- `ink-story`: Act I narrative state progression tied to intercom call-boxes and boss extraction.
+- `ink-story`: Sector I narrative state progression tied to intercom call-boxes and boss extraction.
 - `ui-input-accessibility`: HUD scrip counter, extraction prompt overlays, and accessibility hooks.
 
 ## Affected Components & Code Paths

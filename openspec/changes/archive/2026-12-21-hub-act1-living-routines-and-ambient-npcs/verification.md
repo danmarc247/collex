@@ -1,4 +1,4 @@
-# Verification: Hub Act 1 Living Routines and Ambient NPCs
+# Verification: Hub Sector 1 Living Routines and Ambient NPCs
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|

@@ -22,11 +22,11 @@ The corner minimap SHALL render fog-of-war explored terrain, walls, doors/exits,
 - **THEN** both the DOM chrome and the cached Canvas 2D token palette reflect the overridden token values without per-frame style recomputation
 
 ### Requirement: Dual-Mode Large Tactical Map with Clearance Header and Interactive Legend
-Pressing `[M]` while playing (with no blocking modal open) SHALL toggle the Large Tactical Map supporting both **Full Panel** and **Transparent Overlay** (Diablo-style translucent view) display modes, pan and zoom controls, a Sector & Zone header with Clearance progress, an interactive Legend that filters marker categories on/off, and clickable custom waypoint pin placement and clearing on revealed walkable cells.
+Pressing `[M]` while playing (with no blocking modal open) SHALL toggle the Large Tactical Map supporting both **Full Panel** and **Transparent Overlay** (translucent view) display modes, pan and zoom controls, a Sector & Zone header with Clearance progress, an interactive Legend that filters marker categories on/off, and clickable custom waypoint pin placement and clearing on revealed walkable cells.
 
 #### Scenario: Toggle between full panel and transparent overlay modes
 - **WHEN** the Large Tactical Map is open and the player toggles the display mode control
-- **THEN** the overlay switches between `panel` mode and `transparent` (Diablo-style translucent) mode while preserving current pan, zoom, and active waypoint state, and gameplay continues unpaused
+- **THEN** the overlay switches between `panel` mode and `transparent` (translucent) mode while preserving current pan, zoom, and active waypoint state, and gameplay continues unpaused
 
 #### Scenario: Sector header displays zone name and clearance progress
 - **WHEN** the Large Tactical Map is rendered with `place` and `sectorClearance` (or room visit counts) in `HudState`

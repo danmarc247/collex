@@ -1,8 +1,8 @@
-/** Act II rare affixes: lookup, phase window and damage after the shield. */
+/** Sector II rare affixes: lookup, phase window and damage after the shield. */
 
 import { ACT2_AFFIX_ALIASES, ACT2_AFFIX_DEFS, type Act2AffixDef } from './affixes.data';
 
-/** Resolves an Act II affix id, display name, or alias case-insensitively. */
+/** Resolves a Sector II affix id, display name, or alias case-insensitively. */
 export function resolveAct2Affix(affixKey: string): Act2AffixDef | undefined {
   const id = ACT2_AFFIX_ALIASES[affixKey.trim().toLowerCase()];
   return id ? ACT2_AFFIX_DEFS[id] : undefined;

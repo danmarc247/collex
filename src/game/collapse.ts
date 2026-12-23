@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import type { PostControls } from '../engine/look';
 
 /**
- * Real-time Act IV Collapse Sequence (Design Bible Section 9).
+ * Real-time finale collapse Sequence (Design Bible Section 9).
  *
  * Timeline:
  *  - 0.0 .. 12.0 s: The Pullback — camera unlocks and pulls rapidly upward above the set.

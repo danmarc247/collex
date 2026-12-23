@@ -1,4 +1,4 @@
-# Design: Hub Act 1 Stash, Loadouts, and Calibration Bench Services
+# Design: Hub Sector 1 Stash, Loadouts, and Calibration Bench Services
 
 ## Architecture & Systems
 - **Simulation (`src/sim/economy/`)**:

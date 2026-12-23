@@ -1,4 +1,4 @@
-/** The angle and distance helpers that Acts III to V share. Before, each Act had its own copy (Collex-00l6). */
+/** The angle and distance helpers that Sectors III to V share. Before, each Sector had its own copy (Collex-00l6). */
 import { describe, expect, test } from 'vitest';
 import { DEG, normalizeAngleRad, pointToSegmentDistance, TAU } from '../../../src/sim/enemies/geometry';
 

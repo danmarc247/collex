@@ -1,5 +1,5 @@
 // ============================================================================
-// COLLEX // act3.ink : ACT III, SYSTEM EXHAUSTION (Sectors III -> IV)
+// COLLEX // act3.ink : Story phase III, SYSTEM EXHAUSTION (Sectors III -> IV)
 // Chapters 9 to 14. The containment grid fails to hide itself: night-watch
 // memory overwrites, synthetic combat assets, recycled wetware, acoustic loops,
 // glowing floor coordinates, and K-04 confronting the truth of his own memories.

@@ -1,4 +1,4 @@
-/** Act V rare affixes: stat bounds, definitions and name aliases. */
+/** Sector V rare affixes: stat bounds, definitions and name aliases. */
 
 import type { AilmentKind } from '../roster';
 import type { Act5AffixId } from './ids';

@@ -15,7 +15,7 @@ import * as act4 from '../../../src/sim/enemies/act4BleachRoster';
 import * as act5 from '../../../src/sim/enemies/act5CollapseRoster';
 import * as sector2 from '../../../src/sim/enemies/sector2Roster';
 
-describe('Acts II to V', () => {
+describe('Sectors II to V', () => {
   test('boss phase thresholds', () => {
     expect(ACT2_BOSS_PHASE_THRESHOLDS).toEqual({ phase2MaxRatio: 0.66, phase3MaxRatio: 0.33 });
     expect(act3.ACT3_BOSS_PHASE_THRESHOLDS).toEqual({ phase2MaxRatio: 0.66, phase3MaxRatio: 0.33 });
@@ -31,7 +31,7 @@ describe('Acts II to V', () => {
     ['III', act3.normalizeAngleRad],
     ['IV', act4.normalizeAngleRad],
     ['V', act5.normalizeAngleRad],
-  ])('Act %s wraps angles into half a turn to either side', (_act, normalize) => {
+  ])('Sector %s wraps angles into half a turn to either side', (_act, normalize) => {
     expect(normalize(0)).toBe(0);
     expect(normalize(Math.PI)).toBe(-Math.PI);
     expect(normalize(1.5 * Math.PI)).toBeCloseTo(-0.5 * Math.PI, 12);
@@ -39,7 +39,7 @@ describe('Acts II to V', () => {
     expect(normalize(7)).toBeCloseTo(7 - 2 * Math.PI, 12);
   });
 
-  test('Act II boss ids resolve from ids, names, aliases and zones', () => {
+  test('Sector II boss ids resolve from ids, names, aliases and zones', () => {
     const resolved = [
       'sodium_lightbox',
       ' Copper-Oxide Prime ',
@@ -56,7 +56,7 @@ describe('Acts II to V', () => {
     ]);
   });
 
-  test('Act II relics resolve from catalog ids and aliases', () => {
+  test('Sector II relics resolve from catalog ids and aliases', () => {
     expect(ACT2_RELIC_ALIASES).toEqual({
       sodium_arbiter_visor: 'sodium_arbiter_visor',
       copper_ferro_carapace: 'copper_ferro_carapace',

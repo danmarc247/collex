@@ -35,5 +35,5 @@ Outpost-04 environment SHALL deterministically evolve as player lifetime `deaths
 - **WHEN** lifetime run count increases past threshold milestones
 - **THEN** identical-batch supply crates visibly accumulate beside Pell's workstation.
 #### Scenario: Chronometer and countermeasure gear update
-- **WHEN** player `know()` and death count surpass Act 1 progression thresholds
+- **WHEN** player `know()` and death count surpass Sector 1 progression thresholds
 - **THEN** the frozen wall chronometer displays accumulated shift duration and countermeasure gear is highlighted on the staging rack.

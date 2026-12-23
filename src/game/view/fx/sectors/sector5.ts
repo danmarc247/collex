@@ -40,7 +40,7 @@ type Part = (typeof PARTS)[number];
 const WEAVER = ACT5_ENEMY_ROSTER.synaptic_weaver;
 const ARBITER = ACT5_ENEMY_ROSTER.astrolabe_arbiter;
 if (WEAVER.mechanic.kind !== 'synaptic_tether' || ARBITER.mechanic.kind !== 'astrolabe_aegis')
-  throw new Error('Act V roster');
+  throw new Error('Sector V roster');
 const TETHER_RANGE = WEAVER.mechanic.tetherRangeMeters;
 const BOLTS = ARBITER.mechanic.barrageProjectileCount;
 

@@ -1,4 +1,4 @@
-/** Angle and distance helpers the enemies and bosses of Acts III to V share. */
+/** Angle and distance helpers the enemies and bosses of Sectors III to V share. */
 
 export const DEG = Math.PI / 180;
 export const TAU = Math.PI * 2;

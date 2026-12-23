@@ -180,7 +180,7 @@ describe('story director: stations and trust', () => {
     expect([...before].filter((l) => after.has(l))).toEqual([]);
   });
 
-  test('The merchant slips from Act II knowledge: "Resetting your cooldowns... sorry, restocking."', () => {
+  test('The merchant slips from Sector II knowledge: "Resetting your cooldowns... sorry, restocking."', () => {
     const early = make(5);
     const lateCtx = ctx({ depth: 2, deaths: 12, friction: 20, tick: 9000 });
     expect(greetSet(early, 60, ctx()).has('Resetting your cooldowns... sorry, restocking.')).toBe(false);

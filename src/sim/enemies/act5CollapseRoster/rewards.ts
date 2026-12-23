@@ -1,4 +1,4 @@
-/** Act V reward roll and finale payout, deterministic per seed. */
+/** Sector V reward roll and finale payout, deterministic per seed. */
 
 import type { Tier } from '../../items';
 import { createRng, deriveSeed } from '../../rng';
@@ -38,7 +38,7 @@ export interface Act5RolledRewardMetadata {
 }
 
 /**
- * Deterministically rolls Act V Tier 5-6 Paradox reward metadata.
+ * Deterministically rolls Sector V Tier 5-6 Paradox reward metadata.
  * Tier 6 Unredacted Paradox items are strictly gated behind `friction > 0`.
  */
 export function rollAct5RewardDrop(

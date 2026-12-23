@@ -1,4 +1,4 @@
-/** Ids of the Act II enemies, affixes, bosses and reward profiles. */
+/** Ids of the Sector II enemies, affixes, bosses and reward profiles. */
 
 export const ACT2_ENEMY_KINDS = [
   'foundry_smelter',

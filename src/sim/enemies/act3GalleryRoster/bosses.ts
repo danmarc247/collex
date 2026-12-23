@@ -1,4 +1,4 @@
-/** Act III bosses: phases by health and attack plans scaled to the phase. */
+/** Sector III bosses: phases by health and attack plans scaled to the phase. */
 
 import {
   ACT3_BOSS_PHASE_THRESHOLDS,
@@ -67,7 +67,7 @@ export function evaluateAct3ZoneBossRefractionTransition(
   };
 }
 
-/** Resolves the Act III Capstone Boss phase (1, 2, or 3) from current and maximum HP. */
+/** Resolves the Sector III Capstone Boss phase (1, 2, or 3) from current and maximum HP. */
 export function resolveAct3BossPhase(hp: number, maxHp: number): Act3BossPhase {
   if (maxHp <= 0) return 3;
   const ratio = Math.max(0, Math.min(1, hp / maxHp));

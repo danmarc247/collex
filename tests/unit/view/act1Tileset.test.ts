@@ -57,7 +57,7 @@ function makeMiniLevel(tiles: number[], w: number, h: number, seed = 1, depth = 
   };
 }
 
-describe('First Act (Sector I) tileset overhaul', () => {
+describe('Sector I tileset overhaul', () => {
   test('corroded_noir uses authentic industrial/brutalist props with zero scaled hand tools', () => {
     const specs = propSpecsFor(TILESETS.corroded_noir);
     expect(specs).toHaveLength(8);
@@ -76,7 +76,7 @@ describe('First Act (Sector I) tileset overhaul', () => {
     }
   });
 
-  test('all four Act I tilesets resolve to distinct CC0 scanned concrete wall surfaces on disk', () => {
+  test('all four Sector I tilesets resolve to distinct CC0 scanned concrete wall surfaces on disk', () => {
     const resolved = ACT1_TILESETS.map((id) => ({ id, surfaceId: wallSurfaceFor(TILESETS[id]) }));
     const unique = new Set(resolved.map((r) => r.surfaceId));
     expect(unique.size).toBe(4);
@@ -92,7 +92,7 @@ describe('First Act (Sector I) tileset overhaul', () => {
     }
   });
 
-  test('all four Act I tilesets enforce dark chiaroscuro mode and pure #000000 wall ceilings', () => {
+  test('all four Sector I tilesets enforce dark chiaroscuro mode and pure #000000 wall ceilings', () => {
     for (const id of ACT1_TILESETS) {
       const ts = TILESETS[id];
       expect(ts.whiteMode, `${id}.whiteMode`).toBe(false);
@@ -166,7 +166,7 @@ describe('First Act (Sector I) tileset overhaul', () => {
     expect(buildWallGeometry(allFloor, TILESETS.corroded_noir)).toBeNull();
   });
 
-  test('Act I zone secondary landmarks exist on disk and alternate deterministically', () => {
+  test('Sector I zone secondary landmarks exist on disk and alternate deterministically', () => {
     const expectedSecondary: Record<'corroded_noir' | 'subdeck_media' | 'cyanotype_vault', string> = {
       corroded_noir: '/assets/landmarks/grit_ventilation_shaft.glb',
       subdeck_media: '/assets/landmarks/grit_arch_drain_culvert.glb',

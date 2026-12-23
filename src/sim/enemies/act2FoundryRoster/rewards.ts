@@ -1,4 +1,4 @@
-/** Act II relic lookup and reward roll, deterministic per seed. */
+/** Sector II relic lookup and reward roll, deterministic per seed. */
 
 import type { Tier } from '../../items';
 import { createRng, deriveSeed } from '../../rng';
@@ -32,7 +32,7 @@ export interface Act2RolledRewardMetadata {
   readonly redactions: number;
 }
 
-/** Deterministically rolls Act II Tier 3-4 reward metadata for a given profile and seed. */
+/** Deterministically rolls Sector II Tier 3-4 reward metadata for a given profile and seed. */
 export function rollAct2RewardDrop(
   profileId: Act2RewardProfileId,
   seed: number,

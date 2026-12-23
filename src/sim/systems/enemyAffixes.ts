@@ -449,7 +449,7 @@ export function assignCampaignAffixesWithAntiClumping(
 }
 
 // ============================================================================
-// Sector 2 (Act II Foundry) Pack Affix Bridge
+// Sector II (Foundry) Pack Affix Bridge
 // ============================================================================
 
 export {
@@ -477,7 +477,7 @@ export const CAMPAIGN_TO_ACT2_AFFIX: Readonly<Record<EnemyAffixId, Act2AffixId>>
   signal_jammer: 'thermal_crucible',
 });
 
-/** Maps rolled 12-affix campaign IDs to unique Act II Foundry affix IDs. */
+/** Maps rolled 12-affix campaign IDs to unique Sector II Foundry affix IDs. */
 export function resolveAct2AffixesFromCampaign(affixes: readonly EnemyAffixId[]): Act2AffixId[] {
   const out: Act2AffixId[] = [];
   for (const id of affixes) {

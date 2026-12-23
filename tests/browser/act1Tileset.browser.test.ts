@@ -11,7 +11,7 @@ import { type Level, Surface, Tile } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
 import { Run } from '../../src/sim/traits';
 
-/** Compact Act I test level containing all key surfaces (CONCRETE, ASPHALT, GRATE, FLOODED), WALL, VOID, and all 8 prop kinds. */
+/** Compact Sector I test level containing all key surfaces (CONCRETE, ASPHALT, GRATE, FLOODED), WALL, VOID, and all 8 prop kinds. */
 function act1SampleLevel(theme: Level['theme'], seed: number): Level {
   const w = 12;
   const h = 12;
@@ -133,7 +133,7 @@ afterAll(() => {
   renderer.dispose();
 });
 
-describe('Act I tilesets in Chromium (detail=true, forceWebGL)', () => {
+describe('Sector I tilesets in Chromium (detail=true, forceWebGL)', () => {
   const cases: readonly [TilesetId, Level['theme'], number][] = [
     ['corroded_noir', 'tenement', 7],
     ['subdeck_media', 'tenement', 8],
@@ -170,7 +170,7 @@ describe('Act I tilesets in Chromium (detail=true, forceWebGL)', () => {
     }, 60_000);
   }
 
-  test('loadPropModel preserves dielectric metalness=0 and full PBR maps on Act I GLBs', async () => {
+  test('loadPropModel preserves dielectric metalness=0 and full PBR maps on Sector I GLBs', async () => {
     const crate = await loadPropModel('ph_b8_plastic_crate_02', 0.62);
     expect(crate).not.toBeNull();
     expect(crate?.map).not.toBeNull();

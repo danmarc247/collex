@@ -13,7 +13,7 @@ import type {
 import { evaluateSlagVentExposure, type SlagVentState, stepSlagVent } from './vents';
 
 /**
- * Advances the Act II Foundry Hazards, Ferrofluid Surge Tides, Telegraphed Slag Furnace Vents,
+ * Advances the Sector II Foundry Hazards, Ferrofluid Surge Tides, Telegraphed Slag Furnace Vents,
  * Thermal Accumulation, Landmark Shielding, and Velocity/Slip physics by exactly 1 fixed step (1/60 s).
  */
 export function stepAct2FoundryHazards(

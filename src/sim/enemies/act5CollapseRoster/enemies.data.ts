@@ -1,4 +1,4 @@
-/** Act V enemy archetypes: stat bounds, the roster table and its name aliases. */
+/** Sector V enemy archetypes: stat bounds, the roster table and its name aliases. */
 
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
 import type { Act5EnemyKind, Act5RewardProfileId } from './ids';
@@ -66,7 +66,7 @@ export interface Act5EnemyArchetypeDef {
   readonly mechanic: Act5EnemyMechanicProfile;
 }
 
-/** Upper and lower sanity bounds for Act V Signal Collapse enemy stats. */
+/** Upper and lower sanity bounds for Sector V Signal Collapse enemy stats. */
 export const ACT5_ENEMY_STAT_BOUNDS = {
   minHp: 80,
   maxHp: 3200,

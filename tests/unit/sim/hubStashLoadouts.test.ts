@@ -38,7 +38,7 @@ function makeTestInventory(seed = 7): { inv: InventoryState; rng: ReturnType<typ
   return { inv, rng };
 }
 
-describe('Hub Act 1 Multi-Tab Stash Locker', () => {
+describe('Hub Sector 1 Multi-Tab Stash Locker', () => {
   test('initializes 3 tabs with 40 empty slots each and navigates tabs', () => {
     const stash = createEmptyStash();
     expect(STASH_TABS).toBe(3);

@@ -19,7 +19,7 @@ Build the story with `npm run story:build`. It lints every line, compiles `story
 |---|---|
 | `story/collex.ink` | Root: only INCLUDEs |
 | `story/globals.ink` | Variables, helper functions, unlock rules, the true order, trust and knowledge arithmetic. Prints nothing |
-| `story/act1.ink` to `act4.ink` | Chapters 1 to 4, 5 to 8, 9 to 14, 15 to 17 (the four acts), including the three endings |
+| `story/act1.ink` to `act4.ink` | Chapters 1 to 4, 5 to 8, 9 to 14, 15 to 17 (the four story phases), including the three endings |
 | `story/vendors.ink` | Station greetings, shifting with trust and knowledge |
 | `story/telescreens.ink` | Reactive barks: telescreen chyrons, intercom, K-04's own lines |
 | `story/takes.ink` | K-03's found takes (chapters 1, 4, 9) and his ambient scraps |

@@ -17,7 +17,7 @@
 
 ### Quality & Compliance Guards
 - Automated visual luminance checks (35–55 / 255 mean luminance range) and computed CSS font size validation (`>= 12px` across all 7 overlays).
-- Text scan ensuring zero banned film-set terminology in Act I UI strings.
+- Text scan ensuring zero banned film-set terminology in Sector I UI strings.
 
 ## AGENTS.md Compliance
 - Renderer code imports only from `three/webgpu`, `three/tsl`, and `three/addons/*`.

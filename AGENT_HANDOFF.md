@@ -142,11 +142,11 @@ The movement course checklist was reopened after confirming that the lane is abs
    - Sequential 3-Zone unlock (`corroded_noir` → `subdeck_media` → `cyanotype_vault`), fixed 3/4/5 floors, checkpoints, death reset, 3-phase `ochre_sovereign` boss, `zoneTension.ts`, 12-affix progression, destructible furniture (`furniture_break_*` + debris + Scrip), escalating drop glow (`DROP_TIER_VISUALS[1..6]`) & D-minor/D5 harmonic drop/enemy/boss audio (`7cc1b57`, `d444477`).
    - All 6 Sector 0/1 Playwright E2E suites green (`19/19 PASS`, `88679fc`).
 2. **Sector 2 (*Foundry & Ferrofluid*) — 100% Complete & Verified (`faea30d`):**
-   - Outpost II (`hub_foundry`), 3 Foundry Zones (Lv 8–12), `act2FoundryHazards.ts`, Foundry enemy roster + `cobalt_leviathan` (Lv 15), Sector 2 audio, Outpost II services, Act II Ink narrative, `6/6` `tests/e2e/sector2-foundry.spec.ts`. Closed `Collex-7vtc`, `Collex-nyuc`, `Collex-7ek8.{1,3,4}`, `Collex-swlg.1`.
+   - Outpost II (`hub_foundry`), 3 Foundry Zones (Lv 8–12), `act2FoundryHazards.ts`, Foundry enemy roster + `cobalt_leviathan` (Lv 15), Sector 2 audio, Outpost II services, Sector II Ink narrative, `6/6` `tests/e2e/sector2-foundry.spec.ts`. Closed `Collex-7vtc`, `Collex-nyuc`, `Collex-7ek8.{1,3,4}`, `Collex-swlg.1`.
 3. **Skinnable & Expandable In-Game UI Overhaul (`ac82707`–`0bacaa4`):**
    - `skinTokens.css` + `skinRegistry.ts` (`industrial-noir`, `high-contrast-telemetry`), `slotRegistry.ts`, 4-tab live Options menu (`collex.uiOptions.v1`).
    - Corner Minimap + `[M]` dual-mode Large Map + clickable custom Waypoint Pins (`3.5 m` auto-clear, rim chevron, `registerMapMarkerProvider`).
-   - Unified Diablo 4–style 3-column Character/Paperdoll Gear/Inline Augmentation Socket Drawer/Bag Inventory Sheet (`[C]`/`[I]`) + `sheetRegistry.ts`.
+   - Unified 3-column Character/Paperdoll Gear/Inline Augmentation Socket Drawer/Bag Inventory Sheet (`[C]`/`[I]`) + `sheetRegistry.ts`.
    - `[K]` Skill Loadout Configurator (`skillLoadoutPanel.ts`, `skillProviderRegistry.ts`, persisted in save).
    - `tests/e2e/ui-menus-and-hud.spec.ts` (`5/5 PASS`).
 4. **Autonomous Playthrough Bot (`1989798`, `88679fc`):**

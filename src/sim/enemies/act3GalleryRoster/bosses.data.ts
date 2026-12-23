@@ -1,4 +1,4 @@
-/** Act III zone bosses and capstone boss: thresholds, stat bounds and attack tables. */
+/** Sector III zone bosses and capstone boss: thresholds, stat bounds and attack tables. */
 
 import { DEG, TAU } from '../geometry';
 import type { AilmentKind } from '../roster';

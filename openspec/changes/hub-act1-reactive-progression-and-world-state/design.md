@@ -1,4 +1,4 @@
-# Design: Hub Act 1 Reactive Progression and World State
+# Design: Hub Sector 1 Reactive Progression and World State
 
 ## Applicable Skills & Systems
 - **Skills**: `game-systems`, `ui-input-accessibility`, `threejs-webgpu-tsl`

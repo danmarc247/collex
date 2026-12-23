@@ -1,4 +1,4 @@
-# Verification: Hub Act 1 Gear Foundry and Rig Inspection
+# Verification: Hub Sector 1 Gear Foundry and Rig Inspection
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|

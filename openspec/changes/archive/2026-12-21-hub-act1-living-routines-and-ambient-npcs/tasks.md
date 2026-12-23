@@ -1,4 +1,4 @@
-# Tasks: Hub Act 1 Living Routines and Ambient NPCs
+# Tasks: Hub Sector 1 Living Routines and Ambient NPCs
 
 - [x] 1.1 Implement pure-sim waypoint navigation and Sutra behavior tree state machine for named hub triad NPCs in `src/sim`.
 - [x] 1.2 Implement proximity check and face rotation logic for named triad NPCs when K-04 enters within 3.5 meters.

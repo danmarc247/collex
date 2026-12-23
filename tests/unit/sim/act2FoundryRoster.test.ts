@@ -23,12 +23,12 @@ import {
   rollAct2RewardDrop,
 } from '../../../src/sim/enemies/act2FoundryRoster';
 
-describe('Act II Foundry & Ferrofluid Enemy Roster', () => {
+describe('Sector II Foundry & Ferrofluid Enemy Roster', () => {
   it('uses an exact 1/60s fixed simulation step', () => {
     expect(ACT2_STEP_SECONDS).toBeCloseTo(1 / 60, 12);
   });
 
-  it('defines the four Act II enemy archetypes with strictly bounded stats', () => {
+  it('defines the four Sector II enemy archetypes with strictly bounded stats', () => {
     expect(ACT2_ENEMY_KINDS).toEqual([
       'foundry_smelter',
       'ferrofluid_hound',
@@ -111,7 +111,7 @@ describe('Act II Foundry & Ferrofluid Enemy Roster', () => {
   });
 });
 
-describe('Act II Ferrofluid/Thermal & Rare Affix Packs', () => {
+describe('Sector II Ferrofluid/Thermal & Rare Affix Packs', () => {
   it('includes volatile, vampiric, shielded, phased, ferrofluid_surge, and thermal_crucible with bounded modifiers', () => {
     expect(ACT2_AFFIX_IDS).toEqual([
       'volatile',
@@ -197,7 +197,7 @@ describe('Act II Ferrofluid/Thermal & Rare Affix Packs', () => {
   });
 });
 
-describe('Act II Zone Mini-Bosses & Capstone Boss 3-Phase Choreography', () => {
+describe('Sector II Zone Mini-Bosses & Capstone Boss 3-Phase Choreography', () => {
   it('defines all three zone mini-bosses with bounded stats and valid patterns', () => {
     expect(ACT2_ZONE_BOSS_IDS).toEqual(['monolith_arbiter', 'copper_oxide_king', 'amber_hydra']);
 
@@ -243,7 +243,7 @@ describe('Act II Zone Mini-Bosses & Capstone Boss 3-Phase Choreography', () => {
   });
 });
 
-describe('Act II Tier 3-4 Reward Drop Metadata', () => {
+describe('Sector II Tier 3-4 Reward Drop Metadata', () => {
   it('validates Tier 3-4 reward profiles and Tier 4 relic catalog bounds', () => {
     expect(ACT2_TIER4_RELIC_CATALOG.length).toBe(4);
     for (const relic of ACT2_TIER4_RELIC_CATALOG) {

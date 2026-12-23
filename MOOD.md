@@ -104,7 +104,7 @@ All **79 reference images** in `style-refs/` (cataloged in [`style-refs/NOTES.md
 - **No Translucent Floors or Undercity Bleed:** Owner explicitly killed translucent floors with a visible city underneath — it destroys spatial clarity. All walkable floors are 100% solid opaque; all exterior void is pure `#000000`.
 - **No Cartoon or Medieval Fantasy Assets:** Zero rounded toy proportions, zero swords, shields, axes, or medieval armor silhouettes.
 - **No Blurry/Washed-Out Rendering:** Never wash out shadows with high ambient hemisphere fill (`1.15` flat grey), cloudy fog/haze overlay sheets, resting chromatic aberration, or half-res blurry FXAA on high tiers.
-- **No Generic Neon-Purple SaaS / Mainstream Sci-Fi Clichés:** Zero rounded pill cards, drop-shadow neon glow boxes, glossy plastic cyberpunk armor, clean sterile spaceship panels, glowing blue power-tubes, or cheesy glitch spam. Leave mainstream sci-fi behind in favor of harsh, weathered, tactile brutalist grit (`Collex-2hx`).
+- **No Generic Neon-Purple SaaS / Mainstream Sci-Fi Clichés:** Zero rounded pill cards, drop-shadow neon glow boxes, glossy plastic futuristic armor, clean sterile spaceship panels, glowing blue power-tubes, or cheesy glitch spam. Leave mainstream sci-fi behind in favor of harsh, weathered, tactile brutalist grit (`Collex-2hx`).
 - **No Early Meta-Fiction / Film-Set Framing:** Zero "movie", "cut", "take", "director", or "greenroom" references anywhere in UI or Sectors I–II.
 
 ## Agent Instructions

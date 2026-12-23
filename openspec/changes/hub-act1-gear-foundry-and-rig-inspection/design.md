@@ -1,4 +1,4 @@
-# Design: Hub Act 1 Gear Foundry and Rig Inspection
+# Design: Hub Sector 1 Gear Foundry and Rig Inspection
 
 ## Architecture & Data Flow
 1. **Pure Sim State** (`src/sim/items/weaponRack.ts`):

@@ -41,7 +41,7 @@ export interface Narrator {
   /** Reached ending id: '' | 'quiet' | 'courtesy' | 'audit' | 'renewal'. */
   ending?(): string;
   finaleFacts?(): FinaleFacts;
-  /** Next echo lines during the Act IV Collapse. */
+  /** Next echo lines during the finale collapse. */
   collapse?(): readonly { speaker: string; line: string }[];
   /** 0..1 share of interface decay that comes from story progress. */
   decay(): number;

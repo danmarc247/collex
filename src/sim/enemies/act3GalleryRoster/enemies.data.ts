@@ -1,4 +1,4 @@
-/** Act III enemy archetypes: stat bounds, the roster table and its name aliases. */
+/** Sector III enemy archetypes: stat bounds, the roster table and its name aliases. */
 
 import { DEG } from '../geometry';
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
@@ -72,7 +72,7 @@ export interface Act3EnemyArchetypeDef {
   readonly mechanic: Act3EnemyMechanicProfile;
 }
 
-/** Upper and lower sanity bounds for Act III Gallery & Optic enemy stats. */
+/** Upper and lower sanity bounds for Sector III Gallery & Optic enemy stats. */
 export const ACT3_ENEMY_STAT_BOUNDS = {
   minHp: 40,
   maxHp: 1800,

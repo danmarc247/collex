@@ -14,12 +14,12 @@ Zone 1 (`corroded_noir`) SHALL support deterministic wall intercom call-boxes an
 - **AND** attacking near the grate resets the patience timer immediately.
 
 ### Requirement: Outpost-04 Hub I Three-Operator Triad in Ink
-Act I (`story/act1.ink` and `story/vendors.ink`) SHALL include Dr. Maren Solis (`optics_tech`) and Vesper Kroll (`telemetry_archivist`) alongside Pell Hargreave (`merchant`), with `trust_solis` and `trust_kroll` state variables and zero film-set or early unreality terms.
+Sector I (`story/act1.ink` and `story/vendors.ink`) SHALL include Dr. Maren Solis (`optics_tech`) and Vesper Kroll (`telemetry_archivist`) alongside Pell Hargreave (`merchant`), with `trust_solis` and `trust_kroll` state variables and zero film-set or early unreality terms.
 
-#### Scenario: Story compiles cleanly with Solis and Kroll Act I chapters and greetings
+#### Scenario: Story compiles cleanly with Solis and Kroll Sector I chapters and greetings
 - **WHEN** `npm run story:build` compiles `story/collex.ink`
 - **THEN** `public/story/collex.json` contains playable knots for Kroll's Zone 1 briefing, Solis's calibration debrief, `greet_solis`, and `greet_kroll`
-- **AND** every Act I line contains zero forbidden film-set terms (`greenroom`, `director`, `soundstage`, `movie`).
+- **AND** every Sector I line contains zero forbidden film-set terms (`greenroom`, `director`, `soundstage`, `movie`).
 
 ### Requirement: Playable Shift Cycle 01 First-Hub Intro
 Entering Outpost-04 Hub I on a fresh run SHALL progress deterministically through `arrival_lift` → `kroll_briefing` → `gear_draw` → `gate_deploy` → `complete`, and SHALL skip immediately when `testMode` is enabled.

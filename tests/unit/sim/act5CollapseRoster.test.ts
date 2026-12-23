@@ -38,7 +38,7 @@ describe('final boss name', () => {
   });
 });
 
-describe('Act V Signal Collapse Enemy Roster', () => {
+describe('Sector V Signal Collapse Enemy Roster', () => {
   it('executes deterministic Synaptic Weaver teleport blink when distance exceeds threshold and stacks anomaly buildup', () => {
     const weaver = ACT5_ENEMY_ROSTER.synaptic_weaver;
     expect(weaver.mechanic.kind).toBe('synaptic_tether');
@@ -231,7 +231,7 @@ describe('Wet Room Finale Capstone Boss & Zone Boss Choreography', () => {
   });
 });
 
-describe('Act V Friction-Gated Tier 5-6 Paradox Reward Drop Metadata', () => {
+describe('Sector V Friction-Gated Tier 5-6 Paradox Reward Drop Metadata', () => {
   it('validates relic and catalyst catalogs and gates Tier 6 Paradox drops strictly on friction > 0', () => {
     expect(ACT5_RELIC_CATALOG.length).toBeGreaterThanOrEqual(7);
     expect(ACT5_STAT_CATALYST_CATALOG.length).toBeGreaterThanOrEqual(3);

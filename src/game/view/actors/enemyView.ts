@@ -58,7 +58,7 @@ export const ELITE_AFFIX_RIM_COLORS: Readonly<Record<AffixId, number>> = {
 } as const;
 
 /**
- * Distinct high-contrast emissive hex colors for every Sector 02 Act II affix,
+ * Distinct high-contrast emissive hex colors for every Sector II affix,
  * synchronized with `ACT2_AFFIX_DEFS[*].rimColor`.
  */
 export const ACT2_AFFIX_RIM_COLORS: Readonly<Record<Act2AffixId, number>> = {
@@ -70,7 +70,7 @@ export const ACT2_AFFIX_RIM_COLORS: Readonly<Record<Act2AffixId, number>> = {
   thermal_crucible: parseHex6(ACT2_AFFIX_DEFS.thermal_crucible.rimColor),
 } as const;
 
-/** Resolves an Act II affix id/name/alias to its rim color hex, or `null` when unknown. */
+/** Resolves a Sector II affix id/name/alias to its rim color hex, or `null` when unknown. */
 export function resolveAct2AffixRimHex(affixKey: string | null | undefined): number | null {
   if (!affixKey) return null;
   if (affixKey in ACT2_AFFIX_RIM_COLORS) {

@@ -352,7 +352,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     }
   }
 
-  // Orb-walking / backswing cancel (PoE / Last Epoch feel): moving during attack recovery cancels backswing.
+  // Orb-walking / backswing cancel: moving during attack recovery cancels backswing.
   const inRecovery = P.state === 'attack' && P.stateSteps >= sim.p.windup + sim.p.active;
   if (inRecovery && il > 0.01 && !actions.attack) {
     P.state = 'move';

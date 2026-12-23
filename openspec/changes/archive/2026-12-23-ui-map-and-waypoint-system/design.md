@@ -14,7 +14,7 @@ Applicable project skills: `ui-input-accessibility`, `test-strategy`, `performan
   - `data.ts`: Extend `Waypoint` with `source: 'custom' | 'objective'` and optional `label`.
   - `icons.ts`: Add generic provider marker shapes (`diamond`, `star`, `pin`, `ring`, `chevron`, `cross`) alongside existing 10 built-in icon kinds; resolve colors via CSS token palette with safe defaults.
   - `radar.ts`: Accept dynamic `radarScale` from zoom step, render translucent + hairline facing/heading directional cone, render unified active waypoint rim chevron + distance readout (`42 m`), and render registered provider markers.
-  - `overlay.ts`: Add `mode: 'panel' | 'transparent'` (Diablo-style translucent overlay vs full tactical panel), upgrade header with `s.place` + `s.sectorClearance` progress, turn legend into interactive category toggle buttons (including dynamic provider categories), render glowing custom waypoint pin + provider markers.
+  - `overlay.ts`: Add `mode: 'panel' | 'transparent'` (translucent overlay vs full tactical panel), upgrade header with `s.place` + `s.sectorClearance` progress, turn legend into interactive category toggle buttons (including dynamic provider categories), render glowing custom waypoint pin + provider markers.
   - `minimap.css`: Define `--map-*` CSS custom properties for frame, disc, walls, floor, cone, waypoint accent, and transparent overlay styling.
 - `src/game/hud/minimap.ts`: Wire radar zoom state (`[+]`/`[-]` buttons), `3.5 m` custom waypoint auto-clear, active waypoint resolution, provider registry subscription, and overlay mode toggle.
 
@@ -30,7 +30,7 @@ All visual styling (border frame, disc background, explored/visited floor, wall 
 
 ### 3. Dual-Mode Large Tactical Map (`[M]`)
 - **`panel` mode** (default): Centered tactical panel with dark scrim, Sector & Zone header (`s.place`), Clearance progress indicator (`s.sectorClearance.pct` or `RM visited/total` fallback), pan/zoom canvas, and interactive Legend sidebar.
-- **`transparent` mode** (Diablo-style overlay): Toggled via a header/toolbar button (e.g., `OVERLAY` / `PANEL`) or `Tab` while map is open. Removes opaque panel fill (`background: transparent`, `--map-overlay-alpha` on map canvas), hides non-essential chrome, and keeps the player playing seamlessly underneath while preserving pan/zoom/waypoint clicks on the map or quick close via `[M]`/`Esc`.
+- **`transparent` mode** (overlay): Toggled via a header/toolbar button (e.g., `OVERLAY` / `PANEL`) or `Tab` while map is open. Removes opaque panel fill (`background: transparent`, `--map-overlay-alpha` on map canvas), hides non-essential chrome, and keeps the player playing seamlessly underneath while preserving pan/zoom/waypoint clicks on the map or quick close via `[M]`/`Esc`.
 - **Interactive Legend**: Each legend entry is a `<button aria-pressed="true|false">` toggling visibility of its category on both the Large Map and (optionally) tracking provider categories dynamically. Clicking a hidden category restores it immediately.
 
 ### 4. Unified Waypoint & Rim Directional Guidance

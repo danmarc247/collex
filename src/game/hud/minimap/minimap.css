@@ -139,7 +139,7 @@
 .hud .minimap-overlay[hidden] {
   display: none;
 }
-/* Diablo-style translucent tactical overlay mode: preserves pan/zoom/waypoints with clear world visibility. */
+/* translucent tactical overlay mode: preserves pan/zoom/waypoints with clear world visibility. */
 .hud .minimap-overlay.is-transparent {
   background: transparent;
   border-color: transparent;

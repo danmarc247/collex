@@ -1,5 +1,5 @@
 /**
- * Pure simulation Act IV (Blueprint & Bleached Space) Enemy Roster, Bleach & Overexposure Affixes,
+ * Pure simulation Sector IV (Blueprint & Bleached Space) Enemy Roster, Bleach & Overexposure Affixes,
  * Zone/Capstone Boss 3-Phase Choreography Specs, and Tier 5 Reward Drop Metadata.
  *
  * Zero Three.js, zero DOM, zero wall-clock time or unseeded randomness.

@@ -1,7 +1,7 @@
 # Sector 1 Progressive Lore Matrix & Hub-Exit Gate Script
 
 **Campaign:** *The Legend to Come* — Sector I (`projection_sanctuary` → `corroded_noir` / `subdeck_media` / `cyanotype_vault` → `hub_foundry`)  
-**Tone Lock (`MOOD.md`):** 100% grounded hard corporate-dystopian industrial sci-fi. Zero fantasy or medieval terminology, zero external franchise references, and zero early meta-fiction or film-set vocabulary in player-facing UI or Act I dialogue.
+**Tone Lock (`MOOD.md`):** 100% grounded hard corporate-dystopian industrial sci-fi. Zero fantasy or medieval terminology, zero external franchise references, and zero early meta-fiction or film-set vocabulary in player-facing UI or Sector I dialogue.
 
 ---
 
@@ -47,7 +47,7 @@ Only **3 of 11** beats in `ACT1_OPERATOR_BEATS` (`src/sim/npc/hubInteractionRout
 
 ### 1.6 Tone, Operator Identity & Save Persistence Checks
 - **Tone (`MOOD.md:105-108`)**: `story/act1.ink:14` still displays `#card:CHAPTER ONE: TAKE FORTY-ONE` (locked by `openspec/specs/story/spec.md`), and `act1.ink:162` calls `take_apartment`. No other film-set terms (`movie`, `cut`, `director`, `greenroom`) or fantasy terms appear in `act1.ink`, `codexArchive.ts`, or `hubInteractionRouter.ts`. Ensure all new Sector 1 UI, Codex logs, and hub knots avoid film-set vocabulary completely.
-- **Operator Identity Split**: `story/vendors.ink` and `docs/story/characters.md` use `Marguerite Okonkwo-Bell` (`gaffer`) and `Philippa Marrow` (`supervisor`), whereas `act1.ink`, `hubProgression.ts`, and `hubInteractionRouter.ts` establish Outpost-04's Act I crew as **Pell Hargreave** (`merchant` / `QM-04`), **Dr. Maren Solis** (`gaffer` / `OPT-04`), and **Vesper Kroll** (`supervisor` / `ARC-04`). All Sector 1 hub beats must use Pell, Maren, and Vesper consistently.
+- **Operator Identity Split**: `story/vendors.ink` and `docs/story/characters.md` use `Marguerite Okonkwo-Bell` (`gaffer`) and `Philippa Marrow` (`supervisor`), whereas `act1.ink`, `hubProgression.ts`, and `hubInteractionRouter.ts` establish Outpost-04's Sector I crew as **Pell Hargreave** (`merchant` / `QM-04`), **Dr. Maren Solis** (`gaffer` / `OPT-04`), and **Vesper Kroll** (`supervisor` / `ARC-04`). All Sector 1 hub beats must use Pell, Maren, and Vesper consistently.
 - **Save Persistence (`src/sim/save.ts`)**: `SaveSchema` (`save.ts:200-225`) does not yet persist `sectorProgress`, `codexArchive`, or `seenBeatIds`.
 
 ---

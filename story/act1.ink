@@ -1,5 +1,5 @@
 // ============================================================================
-// COLLEX // act1.ink : ACT I, THE AUTHORIZED SWEEP (Sector I)
+// COLLEX // act1.ink : Story phase I, THE AUTHORIZED SWEEP (Sector I)
 // Chapters 1 to 4. 100% grounded corporate-dystopian sci-fi.
 // Zero film terms, zero early unreality hints.
 //   ch01 CYCLE FORTY-ONE           log        story 5

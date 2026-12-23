@@ -1,4 +1,4 @@
-/** Act II rare affixes: stat bounds, definitions and name aliases. */
+/** Sector II rare affixes: stat bounds, definitions and name aliases. */
 
 import type { AilmentKind } from '../roster';
 import type { Act2AffixId } from './ids';

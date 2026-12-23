@@ -45,7 +45,8 @@ type Part = (typeof PARTS)[number];
 
 const CRYO = ACT4_ENEMY_ROSTER.cryo_lock_warden.mechanic;
 const AUDIT = ACT4_ENEMY_ROSTER.monochrome_auditor.mechanic;
-if (CRYO.kind !== 'cryo_lock_denial' || AUDIT.kind !== 'monochrome_audit') throw new Error('Act IV roster');
+if (CRYO.kind !== 'cryo_lock_denial' || AUDIT.kind !== 'monochrome_audit')
+  throw new Error('Sector IV roster');
 const DRONE = ACT4_ENEMY_ROSTER.drafting_drone;
 const PULSE_RADIUS = CRYO.pulseRadiusMeters;
 const DRAIN_RADIUS = AUDIT.drainAuraRadiusMeters;

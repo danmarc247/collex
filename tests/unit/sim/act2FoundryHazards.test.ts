@@ -27,7 +27,7 @@ import {
   upgradeOutpost2RestockTier,
 } from '../../../src/sim/systems/act2FoundryHazards';
 
-describe('Act II Outpost II (hub_foundry) Operations & Heat-Shield Calibration', () => {
+describe('Sector II Outpost II (hub_foundry) Operations & Heat-Shield Calibration', () => {
   it('starts at restock tier 1 and advances restock tier when credits are spent', () => {
     const hub = createOutpost2HubState();
     expect(hub.hubId).toBe('hub_foundry');
@@ -148,7 +148,7 @@ describe('Act II Outpost II (hub_foundry) Operations & Heat-Shield Calibration',
 });
 
 describe('Sodium Lightbox Thermal Hazard & Outpost II Buff Mitigation', () => {
-  it('uses an exact 1/60 s fixed step and defines all four Act II zones', () => {
+  it('uses an exact 1/60 s fixed step and defines all four Sector II zones', () => {
     expect(ACT2_FOUNDRY_STEP_SECONDS).toBeCloseTo(1 / 60, 12);
     expect(ACT2_FOUNDRY_TICK_HZ).toBe(60);
     expect(ACT2_FOUNDRY_ZONE_IDS).toEqual([
@@ -528,7 +528,7 @@ describe('Amber Dew Density, Resonance Pacing & Landmark Thermal Shielding', () 
   });
 });
 
-describe('Act II Hazards Determinism', () => {
+describe('Sector II Hazards Determinism', () => {
   it('produces bit-for-bit identical states and events across runs with identical seeds and inputs', () => {
     const a = createAct2FoundryHazardState({ zoneId: 'ferrofluid_forge', seed: 42 });
     const b = createAct2FoundryHazardState({ zoneId: 'ferrofluid_forge', seed: 42 });

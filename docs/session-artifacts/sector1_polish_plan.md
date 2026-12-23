@@ -1,10 +1,10 @@
 > **Artifact State:** `IMPLEMENTED / SUPERSEDED` (as of 2026-12-21). Early Sector 1 polish wave plan — completed and superseded by `sector1_polish_and_module_isolation_plan.md`. Do not treat items here as open work.
 
-# Implementation Plan: Act / Sector 1 Polish Roadmap
+# Implementation Plan: Sector 1 Polish Roadmap
 
 ## Goal Description
 
-Take **Collex Act I / Sector 01** (Outpost-04 hub → 5-wing Sector 01 run → Capstone Boss → Extraction) from a functional prototype into a **very polished, cohesive, 60 FPS vertical slice** that satisfies `GAME.md`'s three design pillars (*Kinetic soup*, *Wet neon decay*, *The staging shows*), `MOOD.md` / `DESIGN.md`, and all Sector 01 OpenSpec scenarios.
+Take **Collex Sector I** (Outpost-04 hub → 5-wing Sector 01 run → Capstone Boss → Extraction) from a functional prototype into a **very polished, cohesive, 60 FPS vertical slice** that satisfies `GAME.md`'s three design pillars (*Kinetic soup*, *Wet neon decay*, *The staging shows*), `MOOD.md` / `DESIGN.md`, and all Sector 01 OpenSpec scenarios.
 
 This plan sequences the already-specified OpenSpec changes into **4 zero-conflict parallel waves** using the **Contracts-First** strategy so 5–8 cheap subagents (`flash` / `flash_lite`) can work in parallel without stomping shared hub files or the parallel Claude Code session's work in `src/sim/level/*`.
 
@@ -16,7 +16,7 @@ This plan sequences the already-specified OpenSpec changes into **4 zero-conflic
 > **Parallel Session Boundary (`src/sim/level/*`):** Another active session currently has unstaged changes in `src/sim/level/*`, `tests/unit/level/*`, and `openspec/changes/{bigger-sectors,growing-sectors,enemy-placement}/`. This plan **defers all edits to `src/sim/level/*`** until Wave 3 (or after that session commits) so we have zero merge conflicts.
 
 > [!IMPORTANT]
-> **Scope Confirmation for "Polished Sector 1":** This plan focuses on **9 high-impact OpenSpec changes** that directly transform how Sector 1 plays, looks, and feels, and defers Acts II–V (`installment2–5-*`, `narrative-acts-2-to-5-ink`, `endless-stacks-*`) until Sector 1 passes owner sign-off. Confirm if you want any additional spec pulled into Sector 1 (e.g., `clean-layer-boundaries-architecture` or `progressive-rarity-unlock-pacing`).
+> **Scope Confirmation for "Polished Sector 1":** This plan focuses on **9 high-impact OpenSpec changes** that directly transform how Sector 1 plays, looks, and feels, and defers Sectors II–V (`installment2–5-*`, `narrative-acts-2-to-5-ink`, `endless-stacks-*`) until Sector 1 passes owner sign-off. Confirm if you want any additional spec pulled into Sector 1 (e.g., `clean-layer-boundaries-architecture` or `progressive-rarity-unlock-pacing`).
 
 ---
 

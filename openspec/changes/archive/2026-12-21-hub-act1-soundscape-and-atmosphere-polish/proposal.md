@@ -1,4 +1,4 @@
-# Proposal: Outpost-04 Act 1 Soundscape and Atmosphere Polish
+# Proposal: Outpost-04 Sector 1 Soundscape and Atmosphere Polish
 
 ## Why
 Outpost-04 (`projection_sanctuary`) is the central hub of the game, but currently lacks an immersive, location-tied procedural and foley soundscape. To meet the quality bar in `GAME.md` (zero music, -18 LUFS target, master limiter, shared reverb/delay), we need a rich, highly atmospheric soundscape that ties spatial audio emitters to K-04's position, links light flickering to audio buzz, provides crisp mechanical foley, and implements smooth conversation/overlay ducking.

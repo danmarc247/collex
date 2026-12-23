@@ -3,7 +3,7 @@
  *
  * Isolates client/HUD interaction with `src/sim/` behind a minimal command + frame-step +
  * readonly-snapshot boundary so local execution (`LocalSimTransport`) can later swap to a
- * remote server transport (Last Epoch-style Hybrid Offline/Online) without rewriting HUD code.
+ * remote server transport (hybrid offline/online) without rewriting HUD code.
  */
 import type { Actions, Command } from '../../sim/actions';
 import type { SimEvent } from '../../sim/events';

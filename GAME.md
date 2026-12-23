@@ -17,7 +17,7 @@ Owner fills this in. Agents read it first and ask when a field is empty.
 - Desktop build: no (assumed: "local" read as no server and no accounts)
 - Offline play: no (assumed)
 - Languages: en
-- First milestone (the smallest playable thing): one Act I sector map, generated from a seed, seen from the circling top-down camera in rain and neon. K-04 moves, dodge-rolls and swings a rebar-halberd; a mob of stand-ins attacks and dies; paint stays on the floor; loot drops and can be picked up; layered ambience plays. (Music came later, see Audio.)
+- First milestone (the smallest playable thing): one Sector I map, generated from a seed, seen from the circling top-down camera in rain and neon. K-04 moves, dodge-rolls and swings a rebar-halberd; a mob of stand-ins attacks and dies; paint stays on the floor; loot drops and can be picked up; layered ambience plays. (Music came later, see Audio.)
 
 ## Out of scope
 

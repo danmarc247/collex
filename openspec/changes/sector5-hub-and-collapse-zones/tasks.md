@@ -7,7 +7,7 @@
 - [ ] 1.5 Implement `wet_room_finale` water flooding and conduction hazards
 - [ ] 1.6 Add unit tests for hub collapse, fracture, astrolabe rings, and surge zones
 - [ ] 1.7 Add browser view tests for collapse zone rendering and lighting
-- [ ] 1.8 Wire Act V collapse triggers and HUD warning overlays
+- [ ] 1.8 Wire Sector V collapse triggers and HUD warning overlays
 - [ ] 1.9 Run verification and capture acceptance screenshot
 - [ ] 1.10 Run `npm run verify` and validate OpenSpec strictly
 - [x] 1.11 (`Collex-dfz0`) Route: Zones of Sector V on the shared module of `sector4-hub-and-bleached-space` 1.11

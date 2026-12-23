@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Coordinate outpost conversations, zone intercoms, gate scenes and endings with player choices and campaign progress across Acts II–V.
+Coordinate outpost conversations, zone intercoms, gate scenes and endings with player choices and campaign progress across Sectors II–V.
 
 ## Requirements
 
@@ -15,7 +15,7 @@ The system SHALL manage operator triads in Outposts 02 through 05 via Ink story 
 - **AND** state updates deterministically
 
 ### Requirement: Compliance vs Friction Faction Branching
-The system SHALL track faction allegiance based on player choices across Acts II and III.
+The system SHALL track faction allegiance based on player choices across Sectors II and III.
 #### Scenario: Faction choice selection
 - **GIVEN** player is presented with faction dialogue
 - **WHEN** player selects Compliance or Friction dialogue option
@@ -28,10 +28,10 @@ The system SHALL trigger field intercom dispatches during regional exploration.
 - **WHEN** intercom dispatch signal is triggered
 - **THEN** Ink dispatch message plays via HUD text store
 
-### Requirement: Act V Three Endings
-The system SHALL resolve Act V into one of three distinct endings: quiet, courtesy, or audit.
+### Requirement: Sector V Three Endings
+The system SHALL resolve Sector V into one of three distinct endings: quiet, courtesy, or audit.
 #### Scenario: Ending resolution
-- **GIVEN** player reaches final Ink choice node in Act V
+- **GIVEN** player reaches final Ink choice node in Sector V
 - **WHEN** final choice is submitted
 - **THEN** story resolves to quiet, courtesy, or audit based on accumulated faction and choice flags
 

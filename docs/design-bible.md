@@ -14,13 +14,13 @@ Owner's direction next to the bible:
 Owner's decisions of 21 Dec 2026, which win over the text below:
 
 - Item rarity unlocks by **character level**, not by campaign progress: Uncommon 3, Rare 6, Epic 12, Legendary 18, Artifact 25. Friction raises the chance of Tier 6 but does not unlock it.
-- The game's final map is the extra map after Sector 5, `wet_room_finale`. "Act IV" below is the last act of the story; it ends on that map. Sector 4 and the Stacks hold no finale.
+- The game's final map is the extra map after Sector 5, `wet_room_finale`. "Story phase IV" below is the last story phase; it ends on that map. Sector 4 and the Stacks hold no finale.
 - The final boss is the Pale Sovereign. The Interlocutor (Anselm Tern) never fights.
 - Refusing to fight skips the Pale Sovereign and its rewards, and the game says so plainly. No ending deletes the save, so the title screen keeps its continue button. The Pale Sovereign can be fought again in free roam.
 
 ## 1. Concept overview and aesthetic identity
 
-**COLLEX** is an isometric, rain-soaked, dark-cyberpunk action RPG (ARPG) built around high-velocity loot loops, brutalist industrial paranoia, and a slow, deadpan existential breakdown.
+**COLLEX** is an isometric, rain-soaked, dystopian sci-fi action RPG (ARPG) built around high-velocity loot loops, brutalist industrial paranoia, and a slow, deadpan existential breakdown.
 
 - **The premise:** You play as **Unit K-04 ("The Auditor")**, a supposedly rogue enforcer hunting "Unscripted Dissenters" across **Sector Zero**, a sprawling, sodium-lit concrete megacity where it never stops raining and nobody seems to own an umbrella.
 - **The core twist (slow-burn):** Nothing in Sector Zero is actually autonomous. Every ambush, faction war, boss monologue, and "lucky" rare loot drop is a staged telemetry test designed around K-04 alone. Every merchant, cultist, and enforcer is a provisioned actor following cues to optimize your engagement and combat reactions.
@@ -31,22 +31,22 @@ Owner's decisions of 21 Dec 2026, which win over the text below:
 
 ## 2. Coarse story arc (the slow-burn realization)
 
-### Act I: The Authorized Hunt _(denial and routine)_
+### Story phase I: The Authorized Hunt _(denial and routine)_
 
 - **Beat:** K-04 clears tenement slums and foundry vaults. Telescreens broadcast "Approved Uprisings" and refer to K-04 as _The Needle_.
 - **Subtle cracks:** Loot drops suspiciously match your exact build. If you linger after clearing a room, fallen enemies dissolve into grey staging foam rather than blood.
 
-### Act II: The Mirroring _(unease)_
+### Story phase II: The Mirroring _(unease)_
 
 - **Beat:** K-04 infiltrates a "secret" underground resistance cell. Deep inside their bunker, he finds architectural blueprints of his own apartment, and laminated spreadsheets tracking his exact dodge-roll cooldowns.
 - **Subtle cracks:** Bosses pause awkwardly mid-monologue if you break their aggro leash. A vendor accidentally slips up: _"Resetting your cooldowns... sorry, restocking."_
 
-### Act III: The Ensemble _(dread)_
+### Story phase III: The Ensemble _(dread)_
 
 - **Beat:** Every faction skirmish reveals itself as choreographed theatre. When K-04 executes a high-value "traitor," their collar radio chirps: _"Good take. Strike two on the eastern scaffolding."_
 - **Subtle cracks:** NPCs drop cue cards into the puddles. The minimap swaps enemy icons for stage marks (`[X]`, `[SLATE]`, `[KEY LIGHT]`).
 
-### Act IV: The Fourth Wall Collapse _(devastation)_
+### Story phase IV: The Fourth Wall Collapse _(devastation)_
 
 _Plays in Sector 5 and ends on its final map, `wet_room_finale`._
 
@@ -103,7 +103,7 @@ Equipment in **Collex** is both a deep ARPG stat puzzle and a piece of physical 
 - **Affixes:** Synergistic triggers, cooldown refunds, resource leech.
 - **Narrative tell:** Flavor text reads like script notes (_"Wait for K-04 to clear the doorway before popping smoke"_).
 
-### Tier 4: Auteur Relics _(orange / unique, signature props)_
+### Tier 4: Experimental Prototypes _(orange / unique, signature props)_
 
 - Build-defining gear tied to named bosses and story beats.
 - **Affixes:** Mechanical rewrites (e.g., _Dash leaves a cardboard decoy that draws aggro for 2s_).

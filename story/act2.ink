@@ -1,5 +1,5 @@
 // ============================================================================
-// COLLEX // act2.ink : ACT II, STRUCTURAL SEAMS (Sector II -> III)
+// COLLEX // act2.ink : Story phase II, STRUCTURAL SEAMS (Sector II -> III)
 // Chapters 5 to 8. Pre-lockdown surveillance archive, biometric screening,
 // kinetic impact training, and a rebel bunker holding K-04's own schematics.
 //   ch05 UMBRELLA MARGINS                    broadcast  story 1

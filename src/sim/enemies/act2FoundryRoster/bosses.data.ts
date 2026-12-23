@@ -1,4 +1,4 @@
-/** Act II zone bosses and capstone boss: thresholds, name aliases, stat bounds and attack tables. */
+/** Sector II zone bosses and capstone boss: thresholds, name aliases, stat bounds and attack tables. */
 
 import type { AilmentKind } from '../roster';
 import {

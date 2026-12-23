@@ -1,4 +1,4 @@
-# Proposal: Hub Act 1 Reactive Progression and World State
+# Proposal: Hub Sector 1 Reactive Progression and World State
 
 Make Outpost-04 (`projection_sanctuary`) visibly and structurally react to K-04's Sector 01 progression, player deaths, extraction counts, and narrative milestones.
 

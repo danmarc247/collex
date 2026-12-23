@@ -5,9 +5,9 @@
 ### Requirement: Outpost Hub Collapse State
 The simulation MUST track Outpost Hub hub collapse integrity, structural decay triggers, and fractured zone routing in src/sim/.
 
-#### Scenario: Hub integrity degrades on Act V trigger
+#### Scenario: Hub integrity degrades on Sector V trigger
 - **GIVEN** a player in Outpost Hub at 100% integrity
-- **WHEN** Act V signal collapse triggers
+- **WHEN** Sector V signal collapse triggers
 - **THEN** Hub integrity reduces deterministically to 0 over planned steps and spawns fracture hazards.
 
 ### Requirement: Splintered Web Tensile Fracture Hazards
@@ -35,7 +35,7 @@ The simulation MUST place surge circles along the route of `synaptic_cortex` tha
 - **THEN** unit receives deterministic electrical ailment buildup.
 
 ### Requirement: Wet Room Finale Chamber
-The simulation MUST simulate fluid level accumulation, conduction hazards, and Act V escalation inside wet room finale.
+The simulation MUST simulate fluid level accumulation, conduction hazards, and Sector V escalation inside wet room finale.
 
 #### Scenario: Wet room chamber floods and conducts current
 - **GIVEN** wet room finale under flooding activation

@@ -1,8 +1,8 @@
 # Chapters: told order against story order
 
-Seventeen chapters, four acts. "Told" is the number in the file and the order the player normally meets them (the unlock rules allow other orders). "Story" is the true chronological position. Unlock rules are exact: they are `chapter_ready(n)` in `story/globals.ink`, with `know()` = knowledge earned + passive knowledge (see below).
+Seventeen chapters, four story phases. "Told" is the number in the file and the order the player normally meets them (the unlock rules allow other orders). "Story" is the true chronological position. Unlock rules are exact: they are `chapter_ready(n)` in `story/globals.ink`, with `know()` = knowledge earned + passive knowledge (see below).
 
-| Told | Story | Act | Card | Kind | Venue | Unlock rule |
+| Told | Story | Phase | Card | Kind | Venue | Unlock rule |
 |---|---|---|---|---|---|---|
 | 1 | 5 | I | CYCLE FORTY-ONE | take | any sector | in any sector (first entry) |
 | 2 | 7 | I | THE FOURTH COFFEE | talk | Merchant-09 | station merchant and (sectors cleared >= 1 or deaths >= 1) |
@@ -22,7 +22,7 @@ Seventeen chapters, four acts. "Told" is the number in the file and the order th
 | 16 | 16 | IV | TURN OFF THE RAIN | finale | Sector 5 final map | zone `wet_room_finale`, chapter 15 told (its gate asks for know() >= 90) |
 | 17 | 17 | IV | RENEWED FOR ANOTHER SEASON | epilogue | (finale) | never due alone: reached from chapter 16 when K-04 swings |
 
-Chapter 16 plays on the game's last map, `wet_room_finale`, the extra map after the three zones of Sector 5 (owner, 21 Dec 2026). The acts I to IV number the story, not the five sectors: Act IV ends in Sector 5.
+Chapter 16 plays on the game's last map, `wet_room_finale`, the extra map after the three zones of Sector 5 (owner, 21 Dec 2026). The four story phases span five Sectors. Story phase IV ends in Sector 5.
 
 Chapter 3 follows `scene == foundry` or `kills >= 40` inside a sector; chapters 3, 5, 8, 9, 10, 13 are mostly told in the sectors where the player already is, so they reach the player as telescreens, scenes and found takes rather than conversations.
 
@@ -41,7 +41,7 @@ Chapter 3 follows `scene == foundry` or `kills >= 40` inside a sector; chapters 
 
 - Earned: `knowledge` (0..100). Every chapter and many choices call `learn(n)`.
 - Passive: `passive() = min(25, deaths * 2 + friction / 4 + best_depth)` (integer division). The world teaches by itself.
-- `know() = min(100, knowledge + passive())`. Acts: Act II begins at know() >= 25 or three sectors cleared; Act III at know() >= 55 or chapter 10 told; Act IV when chapter 15 is told.
+- `know() = min(100, knowledge + passive())`. Story phase II begins at know() >= 25 or three sectors cleared; Story phase III at know() >= 55 or chapter 10 told; Story phase IV when chapter 15 is told.
 
 ## Trust
 

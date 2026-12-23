@@ -12,8 +12,8 @@ export const GREETING_STATIONS: readonly StationKind[] = [
 ];
 
 /**
- * Outpost-04 (Act I / hubDepth 0) default greeting knot overrides so Dr. Maren Solis
- * and Vesper Kroll route to their Act I greeting knots (`greet_solis`, `greet_kroll`)
+ * Outpost-04 (Sector I / hubDepth 0) default greeting knot overrides so Dr. Maren Solis
+ * and Vesper Kroll route to their Sector I greeting knots (`greet_solis`, `greet_kroll`)
  * while preserving `greet_gaffer` and `greet_supervisor` for deeper hubs.
  */
 export const OUTPOST04_GREETING_KNOTS: Readonly<Partial<Record<StationKind, string>>> = Object.freeze({

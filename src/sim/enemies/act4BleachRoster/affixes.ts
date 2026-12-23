@@ -1,10 +1,10 @@
-/** Act IV rare affixes: lookup, elite roll and damage taken under the bleach pulse, armor and shield. */
+/** Sector IV rare affixes: lookup, elite roll and damage taken under the bleach pulse, armor and shield. */
 
 import { createRng, deriveSeed } from '../../rng';
 import { ACT4_AFFIX_ALIASES, ACT4_AFFIX_DEFS, type Act4AffixDef } from './affixes.data';
 import { ACT4_AFFIX_IDS } from './ids';
 
-/** Resolves an Act IV affix id, display name, or alias case-insensitively. */
+/** Resolves a Sector IV affix id, display name, or alias case-insensitively. */
 export function resolveAct4Affix(affixKey: string): Act4AffixDef | undefined {
   const id = ACT4_AFFIX_ALIASES[affixKey.trim().toLowerCase()];
   return id ? ACT4_AFFIX_DEFS[id] : undefined;

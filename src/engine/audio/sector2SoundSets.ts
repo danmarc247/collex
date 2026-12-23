@@ -656,7 +656,7 @@ export const SECTOR2_EVENT_SOUNDS: Record<string, string> = {
   ...bossEventMappings('amber_hydra'),
   ...bossEventMappings('amber_manifold'),
 
-  // Act 2 Rare Affix IDs -> Sector 1 rare affix sound cues
+  // Sector 2 Rare Affix IDs -> Sector 1 rare affix sound cues
   'affix:volatile': 'affix_volatile_sump',
   'affix:vampiric': 'affix_corrosive_leak',
   'affix:shielded': 'affix_armored_bulwark',

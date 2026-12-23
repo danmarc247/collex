@@ -85,7 +85,7 @@ afterAll(() => {
   renderer.dispose();
 });
 
-describe('Sector 2 Enemies, Act 2 Affix Rims, Cobalt Leviathan & Capstone Telegraphs (WebGL 2)', () => {
+describe('Sector 2 Enemies, Sector 2 Affix Rims, Cobalt Leviathan & Capstone Telegraphs (WebGL 2)', () => {
   test('boss_02_cobalt_leviathan.glb and Foundry enemy GLBs load and render cleanly in ActorsView', async () => {
     expect(BOSS_MODELS.amber_dew.id).toBe('boss_02_cobalt_leviathan');
     const bossResp = await fetch('/assets/bosses/boss_02_cobalt_leviathan.glb');
@@ -158,7 +158,7 @@ describe('Sector 2 Enemies, Act 2 Affix Rims, Cobalt Leviathan & Capstone Telegr
     expect(errors).toEqual([]);
   }, 60_000);
 
-  test('all 6 Act 2 affixes resolve distinct rim colors and Sector 2 capstone telegraphs + phase rings render', async () => {
+  test('all 6 Sector 2 affixes resolve distinct rim colors and Sector 2 capstone telegraphs + phase rings render', async () => {
     const uniqueColors = new Set<number>();
     for (const affixId of ACT2_AFFIX_IDS) {
       const hex = resolveAct2AffixRimHex(affixId);

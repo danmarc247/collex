@@ -1,4 +1,4 @@
-# Proposal: Content Isolation Hardening (Zero Act/Sector Leaks in Core)
+# Proposal: Content Isolation Hardening (Zero Sector Leaks in Core)
 
 ## Why
 
@@ -10,4 +10,4 @@ The initial content plugin registry (`src/sim/content/`) decoupled `sector1..3Pr
 
 1. **Extend `SectorModule` Lifecycle Hooks (`src/sim/content/contracts.ts`):** Add optional `onZoneEnter?(sim, zoneId)`, `serializeTransientState?(sim)`, and `restoreTransientState?(sim, raw)` hooks so sector-specific hazard/subsystem state is owned entirely inside its sector adapter (`sector2Adapter.ts`, etc.).
 2. **Eliminate Remaining Core Leaks (`src/sim/save.ts`, `src/game/game.ts`):** Route `act2FoundryHazards` persistence through `sector2Adapter` and remove the hardcoded `sectorId === 'sector2'` branch in `src/game/game.ts`.
-3. **Tighten `.dependency-cruiser.cjs`:** Expand `core-sim-no-direct-sector-hub-zone-imports` and `core-game-no-direct-sector-imports` to also forbid `^src/sim/systems/act[0-9]` so no future Act/Sector subsystem can leak back into core.
+3. **Tighten `.dependency-cruiser.cjs`:** Expand `core-sim-no-direct-sector-hub-zone-imports` and `core-game-no-direct-sector-imports` to also forbid `^src/sim/systems/act[0-9]` so no future Sector subsystem can leak back into core.

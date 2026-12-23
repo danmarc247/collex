@@ -1,4 +1,4 @@
-/* ---------- Act IV Collapse blackout ---------- */
+/* ---------- finale collapse blackout ---------- */
 /* Only the picture and its subtitles are left while the Collapse runs. */
 .hud[data-collapse="on"] {
   visibility: hidden;

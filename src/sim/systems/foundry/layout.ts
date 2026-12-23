@@ -13,7 +13,7 @@ export interface Act2ZoneHazardLayout {
   readonly landmarks: FoundryLandmark[];
 }
 
-/** Deterministically builds pools, slag vents, and landmarks for an Act II zone and seed. */
+/** Deterministically builds pools, slag vents, and landmarks for a Sector II zone and seed. */
 export function createAct2ZoneHazardLayout(zoneId: Act2FoundryZoneId, seed: number): Act2ZoneHazardLayout {
   if (zoneId === 'hub_foundry') {
     return { pools: [], vents: [], landmarks: [] };

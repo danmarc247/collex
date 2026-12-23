@@ -12,7 +12,7 @@ and sectorTransitions. Six Chromium checks passed with
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Hub integrity degrades on Act V trigger | Planned check in `tests/unit/sim/lateSectors.test.ts` | Collex-lmux | Pending implementation |
+| Hub integrity degrades on Sector V trigger | Planned check in `tests/unit/sim/lateSectors.test.ts` | Collex-lmux | Pending implementation |
 | Splintered web struts collapse under load | `tests/unit/sim/lateZoneHazards.test.ts`, `tests/browser/sectorEffects.browser.test.ts` | Collex-7tlk | PASS 2026-12-23 with opt-in simulation and rendering. One hit after the warning, slower walking and a return to idle after 180 active steps. |
 | Synaptic surge inflicts electrical buildup | `tests/unit/sim/lateZoneHazards.test.ts`, `tests/browser/sectorEffects.browser.test.ts` | Collex-7tlk | PASS 2026-12-23 with opt-in simulation and rendering. Each of the three pulses increased shock buildup. |
 | Wet room chamber floods and conducts current | Planned check in `tests/unit/sim/lateSectors.test.ts` | Collex-lmux | Pending implementation |

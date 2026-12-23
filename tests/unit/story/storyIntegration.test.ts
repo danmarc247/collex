@@ -230,7 +230,7 @@ function finishConversation(narrator: StoryNarrator): void {
   }
 }
 
-/** Advances a narrator + sim through Acts I–IV up to Chapter 16 (Turn Off the Rain). */
+/** Advances a narrator + sim through Story phases I–IV up to Chapter 16 (Turn Off the Rain). */
 function reachFinale(seed: number): { sim: Sim; narrator: StoryNarrator; tick: number } {
   const sim = createSim({ seed, scene: 'hub' });
   const narrator = createNarrator(compiledStoryText, seed, null);

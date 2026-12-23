@@ -26,7 +26,7 @@ import {
 
 const DEG = Math.PI / 180;
 
-describe('Act III Gallery & Optic Mirage Enemy Roster', () => {
+describe('Sector III Gallery & Optic Mirage Enemy Roster', () => {
   it('deflects front-facing attacks within 45 degrees on Refractive Sentinel without taking damage', () => {
     const sentinel = ACT3_ENEMY_ROSTER.refractive_sentinel;
     expect(sentinel.mechanic.kind).toBe('refractive_deflection');
@@ -152,8 +152,8 @@ describe('Act III Gallery & Optic Mirage Enemy Roster', () => {
   });
 });
 
-describe('Act III Optic/Refractive Affix Packs', () => {
-  it('defines all six Act III affixes within bounds and resolves aliases', () => {
+describe('Sector III Optic/Refractive Affix Packs', () => {
+  it('defines all six Sector III affixes within bounds and resolves aliases', () => {
     expect(ACT3_AFFIX_IDS).toEqual([
       'prism_shielded',
       'refractive_mirror',
@@ -193,7 +193,7 @@ describe('Act III Optic/Refractive Affix Packs', () => {
   });
 });
 
-describe('Act III Zone Bosses & Capstone Boss 3-Phase Choreography', () => {
+describe('Sector III Zone Bosses & Capstone Boss 3-Phase Choreography', () => {
   it('triggers invulnerable refraction phases and summons sentinels at 75%, 50%, and 25% HP on Zone Bosses', () => {
     expect(ACT3_ZONE_BOSS_IDS).toEqual([
       'ultraviolet_choreographer',

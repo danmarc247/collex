@@ -1,12 +1,12 @@
 # Proposal: Sector 01 Vertical Slice E2E Acceptance and Sign-Off (`sector1-polish-vertical-slice-e2e-and-signoff`)
 
 ## Goal
-Establish comprehensive end-to-end acceptance testing, performance benchmarking gates, visual quality guards, and owner sign-off criteria for declaring Act I / Sector 01 vertical slice fully complete and ready for deployment.
+Establish comprehensive end-to-end acceptance testing, performance benchmarking gates, visual quality guards, and owner sign-off criteria for declaring Sector I vertical slice fully complete and ready for deployment.
 
 ## Scope
 - Full-loop deterministic E2E test suite (`tests/e2e/sector1VerticalSlice.spec.ts`) validating Title → Outpost-04 → Sector 01 → Combat → Capstone Boss → Extraction loop with zero errors.
 - Performance & memory gating via `window.__game.bench(60)` enforcing `p95 <= 16.6ms`, `simStepMs < 4ms`, and `drawCalls <= 300`.
-- Exposure, luminance, font floor (`>= 12px`), and banned terminology quality guards across Act I UI overlays.
+- Exposure, luminance, font floor (`>= 12px`), and banned terminology quality guards across Sector I UI overlays.
 - Automated owner review screenshot gallery, `dist-stable/` build verification, and spec traceability sign-off (`npm run spec:trace`).
 
 ## Non-Goals

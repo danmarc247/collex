@@ -1,4 +1,4 @@
-# Design: Hub Act 1 Living Routines and Ambient NPCs
+# Design: Hub Sector 1 Living Routines and Ambient NPCs
 
 ## Architecture & Simulation Integration
 - **Pure Simulation (`src/sim/systems/HubLivingNpcSystem.ts`)**:

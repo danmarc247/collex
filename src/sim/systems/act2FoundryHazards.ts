@@ -1,5 +1,5 @@
 /**
- * Pure simulation Act II (Foundry & Ferrofluid) Hazards, Ferrofluid Surge Tides,
+ * Pure simulation Sector II (Foundry & Ferrofluid) Hazards, Ferrofluid Surge Tides,
  * Telegraphed Slag Furnace Vent Pulses, Amber Dew Landmarks, and Outpost II
  * (`hub_foundry`) Operations & Heat-Shield Calibration State.
  *

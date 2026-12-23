@@ -1,10 +1,10 @@
-# Durable Design Memory: Act I Hub, Sector 01 Polish & Token-Efficient Parallelism
+# Durable Design Memory: Sector I Hub, Sector 01 Polish & Token-Efficient Parallelism
 
-This document permanently captures the core design ideas, systems architecture, and high-parallelism execution strategy agreed for **Collex Act I / Sector 01** (`Outpost-04: Projection Sanctuary` + `Sector 01: Corroded Noir`). Authoritative behavioral contracts live in `openspec/changes/` and executable tasks live in Beads (`.beads/`).
+This document permanently captures the core design ideas, systems architecture, and high-parallelism execution strategy agreed for **Collex Sector I** (`Outpost-04: Projection Sanctuary` + `Sector 01: Corroded Noir`). Authoritative behavioral contracts live in `openspec/changes/` and executable tasks live in Beads (`.beads/`).
 
 ---
 
-## 1. Making Act I (`Outpost-04`) a GREAT ARPG Hub (10 Pillars)
+## 1. Making Sector I (`Outpost-04`) a GREAT ARPG Hub (10 Pillars)
 
 1. **Living Routines & Ambient Crew (`hub-act1-living-routines-and-ambient-npcs`)**
    - Named Operator Triad (`Pell Hargreave`, `Dr. Maren Solis`, `Vesper Kroll`) run deterministic `@yantra-core/sutra` + `yuka` waypoint routines, pausing and turning toward K-04 within `3.5 m`.
@@ -60,7 +60,7 @@ This document permanently captures the core design ideas, systems architecture, 
 
 ## 5. Owner FYI & Multi-Floor Sector Descent Plan
 
-- **FYI — Map Size Scaling:** Current procedural maps are still far too small for the long-term target, though workable for current Act I iteration. Keep a dedicated future macro-scale map expansion pass on the roadmap once Act I gameplay wiring and multi-floor descent are complete.
+- **FYI — Map Size Scaling:** Current procedural maps are still far too small for the long-term target, though workable for current Sector I iteration. Keep a dedicated future macro-scale map expansion pass on the roadmap once Sector I gameplay wiring and multi-floor descent are complete.
 - **Multi-Floor One-Way Descent (`multi-floor-sector-descent-no-backtracking`):**
   - Each Sector Zone spans **3–5 sequential sub-levels (floors/decks)** sharing the same regional tileset, lighting grade, and enemy ecology.
   - Each non-final floor `1..(N-1)` tracks its own **Floor Clearance Gauge** (`0%–100%`, `<= 5` straggler pings). Emptying the floor unlocks a **One-Way Forward Descent Gate** to floor `k+1` (zero backtracking to cleared floors; each descent triggers a fresh CW/CCW `orbitalGlitchVariants` transition).

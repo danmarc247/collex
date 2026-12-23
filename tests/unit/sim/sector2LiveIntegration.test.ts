@@ -364,7 +364,7 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
     }
   });
 
-  test('live Sector 2 enemy archetypes, Act 2 affixes, cobalt_leviathan phase shifts, 6 capstone patterns, Tier 3-4 drops & save/load', () => {
+  test('live Sector 2 enemy archetypes, Sector 2 affixes, cobalt_leviathan phase shifts, 6 capstone patterns, Tier 3-4 drops & save/load', () => {
     const sim = makeSim({ seed: 41, scene: 'hub', depth: 1 });
     authorizeOutpost2(sim, { level: 12, scrip: 2000 });
     const ops2 = getSectorOps('sector2') as Sector2ProgressionOps | undefined;
@@ -380,7 +380,7 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
     ]);
     step(sim, noActions());
 
-    // Live deployed Sector 2 entities receive Foundry archetypes and Lv10+ Act 2 affixes (0-affix boss exemption)
+    // Live deployed Sector 2 entities receive Foundry archetypes and Lv10+ Sector 2 affixes (0-affix boss exemption)
     const enemies = sim.world.query(Enemy);
     expect(enemies.length).toBeGreaterThan(0);
     const guards = enemies.filter((e) => e.get(Enemy)?.kind === 'understudy');
@@ -395,7 +395,7 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
       expect(['foundry_smelter', 'ferrofluid_hound', 'sodium_arc_drone', 'slag_brute']).toContain(id);
     }
 
-    // Verify all 6 Act 2 affixes + shielded absorption + phased window
+    // Verify all 6 Sector 2 affixes + shielded absorption + phased window
     expect(ACT2_AFFIX_IDS).toEqual([
       'volatile',
       'vampiric',

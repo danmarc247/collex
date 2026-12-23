@@ -11,7 +11,7 @@
 - [ ] 1.5 Implement computed font size floor verification across all seven HUD overlays
   - Test: DOM inspection test verifying font floor `>= 12px` at `1280×720` and `3840×2160`.
 - [ ] 1.6 Implement banned film-set terminology string scan across UI and dialogue assets
-  - Test: Static analysis test verifying zero occurrences of banned terms in Act I UI strings.
+  - Test: Static analysis test verifying zero occurrences of banned terms in Sector I UI strings.
 - [ ] 1.7 Configure automated owner review screenshot gallery generation pipeline
   - Test: Integration script test verifying automated captures for hub, Proving Bay, combat, and boss phases.
 - [ ] 1.8 Verify production build generation in `dist-stable/` directory

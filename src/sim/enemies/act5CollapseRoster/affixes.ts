@@ -1,10 +1,10 @@
-/** Act V rare affixes: lookup and elite roll. */
+/** Sector V rare affixes: lookup and elite roll. */
 
 import { createRng, deriveSeed } from '../../rng';
 import { ACT5_AFFIX_ALIASES, ACT5_AFFIX_DEFS, type Act5AffixDef } from './affixes.data';
 import { ACT5_AFFIX_IDS } from './ids';
 
-/** Resolves an Act V affix id, display name, or alias case-insensitively. */
+/** Resolves a Sector V affix id, display name, or alias case-insensitively. */
 export function resolveAct5Affix(affixKey: string): Act5AffixDef | undefined {
   const id = ACT5_AFFIX_ALIASES[affixKey.trim().toLowerCase()];
   return id ? ACT5_AFFIX_DEFS[id] : undefined;

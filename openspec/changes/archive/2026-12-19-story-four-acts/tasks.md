@@ -1,7 +1,7 @@
 ## 1. Story
 
 - [x] 1.1 Globals: variables, unlock rules, trust and knowledge arithmetic, true order
-- [x] 1.2 Acts I to IV: 17 chapters, finale with three refusal endings and the renewal
+- [x] 1.2 Sectors I to IV: 17 chapters, finale with three refusal endings and the renewal
 - [x] 1.3 Vendors: greetings by trust and knowledge, the merchant slip
 - [x] 1.4 Telescreens: barks for every trigger, K-04's one-liners, Collapse echo lines
 - [x] 1.5 Found takes: K-03's recordings and ambient scraps

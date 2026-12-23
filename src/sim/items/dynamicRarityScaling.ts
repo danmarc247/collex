@@ -57,7 +57,7 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
   4: {
     tier: 4,
     label: 'Epic',
-    designation: 'Auteur Prototype',
+    designation: 'Experimental Prototype',
     unlockLevel: 12,
     peakLevel: 30,
     startShare: 0.004,

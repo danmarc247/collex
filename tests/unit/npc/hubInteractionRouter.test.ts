@@ -21,7 +21,7 @@ function makeProgress(overrides: Partial<HubDialogueProgress> = {}): HubDialogue
   };
 }
 
-describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
+describe('Hub NPC Interaction Router (Outpost-04 Sector I)', () => {
   test('maps every Hub operator to their dedicated station activity', () => {
     expect(OPERATOR_TO_ACTIVITY).toEqual({
       merchant: 'shop_merchant',
@@ -167,7 +167,7 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     expect(getNextUnreadBeat('merchant', step3)?.id).toBe('merchant_post_first_death');
   });
 
-  test('supervisor Outpost II authorization and telemetry seal beats require all 3 Act I zones cleared', () => {
+  test('supervisor Outpost II authorization and telemetry seal beats require all 3 Sector I zones cleared', () => {
     const seenEarlier = [
       'supervisor_sector01_briefing',
       'supervisor_post_corroded_noir',
@@ -205,7 +205,7 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     expect(getNextUnreadBeat('supervisor', afterAuth)?.inkKnot).toBe('hub_outpost2_telemetry_seal');
   });
 
-  test('full Act I progression exhausts all 14 beats deterministically across zones and death', () => {
+  test('full Sector I progression exhausts all 14 beats deterministically across zones and death', () => {
     const seen = new Set<string>();
     const cleared = new Set<string>();
     let deaths = 0;

@@ -2,7 +2,7 @@
 // COLLEX // telescreens.ink
 // Reactive one-liners: Ward telemetry chyrons, facility intercoms, and K-04's
 // rare observations. Each trigger visits a knot named bark_<trigger>.
-// Lines escalate by ambient_act(), shifting from grounded corporate sci-fi (Act I)
+// Lines escalate by ambient_act(), shifting from grounded corporate sci-fi (Story phase I)
 // to architectural doubt, telemetry leaks, and ontological lucidity.
 // ============================================================================
 

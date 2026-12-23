@@ -1,4 +1,4 @@
-/** Ids of the Act III enemies, affixes, bosses and reward profiles. */
+/** Ids of the Sector III enemies, affixes, bosses and reward profiles. */
 
 export const ACT3_ENEMY_KINDS = [
   'refractive_sentinel',

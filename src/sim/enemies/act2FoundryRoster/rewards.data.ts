@@ -1,4 +1,4 @@
-/** Act II Tier 4 relics, their aliases and drop profiles. */
+/** Sector II Tier 4 relics, their aliases and drop profiles. */
 
 import type { Tier } from '../../items';
 import type { Act2CapstoneBossId, Act2RewardProfileId, Act2ZoneBossId } from './ids';

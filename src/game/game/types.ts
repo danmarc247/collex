@@ -45,7 +45,7 @@ export interface GameOptions {
   showFps: boolean;
   /** Forces a quality tier (URL ?quality=), also in test mode. Used for gallery captures. */
   quality: TierName | null;
-  /** Starts the Act IV Collapse Sequence immediately (URL ?collapse=1). */
+  /** Starts the finale collapse Sequence immediately (URL ?collapse=1). */
   collapsePreview?: boolean;
   testTitle?: boolean;
   /** Feature flag enabling experimental Entropy narrative interference on world-space terminals (?worldUiNarrative=1). */

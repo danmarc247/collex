@@ -1,4 +1,4 @@
-/** Act IV enemy archetypes: stat bounds, the roster table and its name aliases. */
+/** Sector IV enemy archetypes: stat bounds, the roster table and its name aliases. */
 
 import { DEG } from '../geometry';
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
@@ -73,7 +73,7 @@ export interface Act4EnemyArchetypeDef {
   readonly mechanic: Act4EnemyMechanicProfile;
 }
 
-/** Upper and lower sanity bounds for Act IV Bleached Space enemy stats. */
+/** Upper and lower sanity bounds for Sector IV Bleached Space enemy stats. */
 export const ACT4_ENEMY_STAT_BOUNDS = {
   minHp: 60,
   maxHp: 2400,

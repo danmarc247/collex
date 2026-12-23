@@ -14,7 +14,7 @@ The repository holds a scaffold only. The owner asked for a first playable alpha
 - HUD in HTML: bars, minimap, inventory, vendor panels, tooltips, title, pause, settings, death. First signs of interface decay.
 - Flow: title, hub, sector, exit, death and respawn; save of owned things in IndexedDB.
 
-Out of scope: music (the owner's loops: `owner-music-loops`); Acts II to IV and the Collapse Sequence; prop-tool weapons; contract modifiers; most Tier 5 and 6 rule rewrites (data exists, few effects act); touch input; deployment.
+Out of scope: music (the owner's loops: `owner-music-loops`); Sectors II to IV and the Collapse Sequence; prop-tool weapons; contract modifiers; most Tier 5 and 6 rule rewrites (data exists, few effects act); touch input; deployment.
 
 ## Capabilities
 

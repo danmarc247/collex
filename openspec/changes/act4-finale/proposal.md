@@ -1,6 +1,6 @@
 ## Why
 
-The owner decided on 21 Dec 2026: "Sector 5 has the FINAL extra map". The game ends on `wet_room_finale`, the extra map after the three zones of Sector 5. This change was first written for a finale at the end of Act IV, entered from a Stacks floor. That is dropped. The change keeps its old name because its tasks in Beads (`Collex-7si`, collex-u3d.12) refer to it.
+The owner decided on 21 Dec 2026: "Sector 5 has the FINAL extra map". The game ends on `wet_room_finale`, the extra map after the three zones of Sector 5. This change was first written for a finale at the end of Story phase IV, entered from a Stacks floor. That is dropped. The change keeps its old name because its tasks in Beads (`Collex-7si`, collex-u3d.12) refer to it.
 
 What exists, so this change does not repeat it:
 

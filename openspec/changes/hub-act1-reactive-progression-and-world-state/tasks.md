@@ -1,4 +1,4 @@
-# Tasks: Hub Act 1 Reactive Progression and World State
+# Tasks: Hub Sector 1 Reactive Progression and World State
 
 - [x] 1.1 Implement unit test for `shiftIntro` state machine transitions and `?test=1` fast-forward in `src/sim/npc/shiftIntro.ts`.
 - [ ] 1.2 Wire `shiftIntro` execution and diegetic world-space objective beacons into Outpost-04 boot flow.

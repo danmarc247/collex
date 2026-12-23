@@ -41,4 +41,4 @@ At most one bark per 360 steps, unless the winning candidate has priority 90 or 
 
 - Conversation menus loop with once-only choices, so the number of paths grows quickly; menus have at most four topics plus an exit.
 - A chapter conversation cannot be left half-way without choosing; the UI should offer the exit choice that every menu has.
-- Unlock rules read `know()`, which includes a passive part computed from deaths, friction and depth. A player who does nothing but fight can unlock Act II lines without reading anything; that is intended (the world teaches by itself).
+- Unlock rules read `know()`, which includes a passive part computed from deaths, friction and depth. A player who does nothing but fight can unlock Sector II lines without reading anything; that is intended (the world teaches by itself).

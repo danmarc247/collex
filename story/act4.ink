@@ -1,5 +1,5 @@
 // ============================================================================
-// COLLEX // act4.ink : ACT IV, QUIET LUCIDITY (Sector V)
+// COLLEX // act4.ink : Story phase IV, QUIET LUCIDITY (Sector V)
 // Chapters 15 to 17.
 //   ch15 TWELVE CLIPBOARDS            talk      story 15  gate
 //   ch16 TURN OFF THE RAIN            finale    story 16  Sub-Level 00

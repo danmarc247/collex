@@ -1,4 +1,4 @@
-# Design: Act I Hub Triad, `corroded_noir` Field Encounters & Shift Cycle 01 Intro
+# Design: Sector I Hub Triad, `corroded_noir` Field Encounters & Shift Cycle 01 Intro
 
 - **Skills:** `ink-story`, `game-systems`, `ui-input-accessibility`, `test-strategy`, `verify-game`.
 - **Rules:** Follow [`AGENTS.md`](../../../../AGENTS.md), [`DESIGN.md`](../../../../DESIGN.md), and [`MOOD.md`](../../../../MOOD.md). `src/sim/` imports neither `three` nor the DOM; all simulation runs in fixed `1/60 s` deterministic steps seeded by `pure-rand`.

@@ -2,7 +2,7 @@
 
 ## Why
 
-The game requires an immersive Act V finale ("Signal Collapse") featuring the corrupted Outpost Hub `hub_collapse`, three specialized collapse zones (`splintered_web`, `astrolabe_abyss`, `synaptic_cortex`), and the `wet_room_finale` chamber. Currently, these advanced architectural hazards, tensile fracture mechanisms, rotating astrolabe ring arenas, synaptic surge corridors, and Act V escalation logic do not exist in the simulation or renderer.
+The game requires an immersive Sector V finale ("Signal Collapse") featuring the corrupted Outpost Hub `hub_collapse`, three specialized collapse zones (`splintered_web`, `astrolabe_abyss`, `synaptic_cortex`), and the `wet_room_finale` chamber. Currently, these advanced architectural hazards, tensile fracture mechanisms, rotating astrolabe ring arenas, synaptic surge corridors, and Sector V escalation logic do not exist in the simulation or renderer.
 
 ## Proposal
 
@@ -16,11 +16,11 @@ The game requires an immersive Act V finale ("Signal Collapse") featuring the co
    - **`synaptic_cortex`**: Implement synaptic surge zones, high-voltage neural arcs, and periodic pulse hazards.
 
 3. **Wet Room Finale Chamber (`wet_room_finale`)**:
-   - Implement the flooding/pressurized `wet_room_finale` chamber with fluid level accumulation, conduction hazards, and Act V narrative escalation.
+   - Implement the flooding/pressurized `wet_room_finale` chamber with fluid level accumulation, conduction hazards, and Sector V narrative escalation.
 
 ## Out of Scope
 
-- Full procedural world generation beyond Act V zones.
+- Full procedural world generation beyond Sector V zones.
 - New third-party packages or non-source asset bundles.
 
 ## Rules & Dependencies

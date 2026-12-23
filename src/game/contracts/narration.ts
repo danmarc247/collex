@@ -34,7 +34,7 @@ export interface NarratorContract {
   choose?(index: number): void;
   /** Reached ending id: '' | 'quiet' | 'courtesy' | 'audit' | 'renewal'. */
   ending?(): string;
-  /** Next echo lines during the Act IV Collapse. */
+  /** Next echo lines during the finale collapse. */
   collapse?(): readonly StoryDialogLine[];
   /** 0..1 share of interface decay that comes from story progress. */
   decay(): number;

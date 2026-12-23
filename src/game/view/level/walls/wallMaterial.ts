@@ -5,7 +5,7 @@
  *  - heavy oil-soaked base plinth & floor-contact AO,
  *  - 60/120-degree hex corner AO and crisp architectural coping reveal below the ceiling,
  *  - subtle vertical rainwater runoff streaks (darkened albedo + damp specular sheen),
- *  - restrained per-Act-I `wallMode` architectural trim (`corroded_conduit`, `cellular_media`,
+ *  - restrained Sector I `wallMode` architectural trim (`corroded_conduit`, `cellular_media`,
  *    `cyanotype_wall`, `waterfall_projection`),
  *  - 100% solid unlit matte `#000000` ceiling on every unwalkable cell (`Tile.WALL` and `Tile.VOID`)
  *    with full depthWrite so no models ever bleed through.
@@ -149,7 +149,7 @@ export function createWallMaterial(
 
   let sideEmissive: Vec3Node = vec3(0, 0, 0);
 
-  // 5. Restrained per-Act-I architectural wall treatments (physical brutalism, zero neon slop).
+  // 5. Restrained Sector I architectural wall treatments (physical brutalism, zero neon slop).
   if (wallMode === 'corroded_conduit') {
     // Corroded Noir (ref-05, ref-12): oxidized rust drip below formwork joint + decayed conduit stripe.
     const rustDrip = smoothstep(1.15, 1.68, y)

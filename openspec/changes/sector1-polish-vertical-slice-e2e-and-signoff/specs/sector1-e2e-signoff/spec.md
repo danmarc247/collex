@@ -68,10 +68,10 @@ Reference screenshot capture SHALL maintain mean luminance within `35–55 / 255
 - **THEN** clipped highlights are `< 1%` and crushed shadows are `< 18%`
 
 ### Requirement: Typography Floor and Banned Terminology Guard
-All seven Act I UI overlays SHALL maintain a computed font floor of `>= 12px` at `1280×720` and `3840×2160` resolutions, and the UI SHALL contain zero banned film-set terms.
+All seven Sector I UI overlays SHALL maintain a computed font floor of `>= 12px` at `1280×720` and `3840×2160` resolutions, and the UI SHALL contain zero banned film-set terms.
 
 #### Scenario: Computed font size meets minimum threshold across all overlays
-- **GIVEN** all seven Act I HTML/CSS HUD overlays rendered at `1280×720` and `3840×2160`
+- **GIVEN** all seven Sector I HTML/CSS HUD overlays rendered at `1280×720` and `3840×2160`
 - **WHEN** computed font sizes are inspected via DOM inspection
 - **THEN** every computed font size is `>= 12px`
 

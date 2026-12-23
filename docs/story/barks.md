@@ -23,7 +23,7 @@ Rate limit: at most one bark per 360 steps (6 s); a candidate with priority 90 o
 
 ## Voices
 
-Every bark knot picks its variant by `act()` (1 to 4): act 1 is propaganda ("Approved uprising detected."), act 2 is uneasy and slips, act 3 leaks stage directions ("Cue the extras."), act 4 is flat and chyron-like ("[HOSTILE: PROVISIONED]").
+Every bark knot picks its variant by `act()` (1 to 4): Story phase 1 is propaganda ("Approved uprising detected."), Story phase 2 is uneasy and slips, Story phase 3 leaks stage directions ("Cue the extras."), Story phase 4 is flat and chyron-like ("[HOSTILE: PROVISIONED]").
 
 | Speaker | Used for |
 |---|---|

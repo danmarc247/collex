@@ -24,7 +24,7 @@ The story SHALL be written in ink under `story/`, with `story/collex.ink` as a r
 - **THEN** they are equal
 
 ### Requirement: Seventeen chapters told out of order
-The story SHALL consist of 17 chapters numbered in told order, each starting with a title card line (`#card:CHAPTER <NUMBER WORD>: <TITLE>`). The ink function `story_index(n)` SHALL return each chapter's true-chronology index, a permutation of 1 to 17 that differs from the told order. Chapters 1 to 4 SHALL belong to Act I, 5 to 8 to Act II, 9 to 14 to Act III and 15 to 17 to Act IV.
+The story SHALL consist of 17 chapters numbered in told order, each starting with a title card line (`#card:CHAPTER <NUMBER WORD>: <TITLE>`). The ink function `story_index(n)` SHALL return each chapter's true-chronology index, a permutation of 1 to 17 that differs from the told order. Chapters 1 to 4 SHALL belong to Story phase I, 5 to 8 to Story phase II, 9 to 14 to Story phase III and 15 to 17 to Story phase IV.
 
 #### Scenario: Chapter table
 - **WHEN** the chapters are listed in told order
@@ -205,7 +205,7 @@ When a station panel opens and no chapter is ready there, `greet` SHALL visit `g
 - **WHEN** the merchant is greeted 40 times at trust 3 and again 40 times after 12 purchases (trust 6)
 - **THEN** the two sets of lines (each with at least 3 distinct lines) have no line in common
 
-#### Scenario: The merchant slips from Act II knowledge
+#### Scenario: The merchant slips from Story phase II knowledge
 - **WHEN** 60 greetings at know() < 25 are compared with 60 greetings after chapter 2 with deaths 12 and friction 20 (know() >= 25)
 - **THEN** the slip line appears only in the second set
 

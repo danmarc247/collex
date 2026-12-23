@@ -8,7 +8,7 @@ import { Clock } from '../../src/sim/traits';
 
 const storyJson: object = await fetch('/story/collex.json').then((r) => r.json());
 
-describe('Act II Narrative & Outpost II Conversation HUD in Browser', () => {
+describe('Sector II Narrative & Outpost II Conversation HUD in Browser', () => {
   let host: HTMLElement;
   let store: StoreApi<HudState>;
   let chosen: number[];
@@ -63,7 +63,7 @@ describe('Act II Narrative & Outpost II Conversation HUD in Browser', () => {
     }
   });
 
-  test('Act II narrator updates Compliance/Friction deltas and dispatches intercom_sector2_* into HUD barks', () => {
+  test('Sector II narrator updates Compliance/Friction deltas and dispatches intercom_sector2_* into HUD barks', () => {
     const sim = createSim({ seed: 19, scene: 'hub', depth: 1 });
     try {
       sim.world.set(Clock, { tick: 1200 });

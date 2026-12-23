@@ -147,7 +147,7 @@ export const SCENE_KNOTS: Record<string, string> = {
   reference: 'bark_scene_reference',
 };
 
-/** Act II field intercom dispatch keys (`story/telescreens.ink`). */
+/** Sector II field intercom dispatch keys (`story/telescreens.ink`). */
 export type Sector2IntercomTrigger =
   'sodium_lightbox' | 'ferrofluid_forge' | 'amber_dew' | 'cobalt_leviathan';
 

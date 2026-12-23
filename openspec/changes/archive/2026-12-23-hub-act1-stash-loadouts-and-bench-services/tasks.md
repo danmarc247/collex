@@ -1,4 +1,4 @@
-# Tasks: Hub Act 1 Stash, Loadouts, and Calibration Bench Services
+# Tasks: Hub Sector 1 Stash, Loadouts, and Calibration Bench Services
 
 - [x] 1.1 Implement persistent multi-tab stash data model and Zod schema in `src/sim/economy/stash.ts` and `src/sim/save.ts`
 - [x] 1.2 Implement deterministic stash transfer commands (`stash_deposit`, `stash_withdraw`) with `locked` flag protection

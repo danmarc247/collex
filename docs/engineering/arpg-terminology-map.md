@@ -7,7 +7,7 @@
 
 ## 1. Core Stats, Resources & Vitals
 
-| Collex Term | Classic ARPG Equivalent (Diablo / PoE) | Where Display Label Lives (1-Place Rename) |
+| Collex Term | Classic ARPG Equivalent | Where Display Label Lives (1-Place Rename) |
 |---|---|---|
 | **Integrity** | Health / Life (HP) | `src/game/hud/bars.ts`, `src/game/hud/strings.ts` |
 | **Stamina / Energy** | Mana / Fury / Resource | `src/game/hud/bars.ts`, `src/game/hud/strings.ts` |
@@ -28,12 +28,12 @@
 
 Tiers unlock by character level, not by campaign progress (owner, 21 Dec 2026): Common 1, Uncommon 3, Rare 6, Epic 12, Legendary 18, Artifact 25.
 
-| Tier | Standard Label | Collex In-World Designation | Diablo / PoE Equivalent | Where Display Label Lives |
+| Tier | Standard Label | Collex In-World Designation | Typical equivalent | Where Display Label Lives |
 |---|---|---|---|---|
 | **1** | **Common** | `Issue` | Common / Normal (White) | `src/sim/items/dynamicRarityScaling.ts`, `rarityPacing.ts` |
 | **2** | **Uncommon** | `Field-Modified` | Magic (Blue) | `src/sim/items/dynamicRarityScaling.ts`, `rarityPacing.ts` |
 | **3** | **Rare** | `Contraband` | Rare (Yellow) | `src/sim/items/dynamicRarityScaling.ts`, `rarityPacing.ts` |
-| **4** | **Epic** | `Auteur Prototype` | Legendary / Unique (Orange/Purple) | `src/sim/items/dynamicRarityScaling.ts`, `rarityPacing.ts` |
+| **4** | **Epic** | `Experimental Prototype` | Legendary / Unique (Orange/Purple) | `src/sim/items/dynamicRarityScaling.ts`, `rarityPacing.ts` |
 | **5** | **Legendary** | `Socketed Rig Frame` / `Director's Cut` | Ancient Legendary / High-Tier Socketed Unique | `src/sim/items/dynamicRarityScaling.ts`, `rarityPacing.ts` |
 | **6** | **Artifact** | `Unredacted Paradox` | Primal Ancient / Corrupted Mirror-Tier Unique | `src/sim/items/dynamicRarityScaling.ts`, `rarityPacing.ts` |
 
@@ -41,7 +41,7 @@ Tiers unlock by character level, not by campaign progress (owner, 21 Dec 2026): 
 
 ## 3. Gear Slots, Weapons, Sockets & Crafting
 
-| Collex Term | Classic ARPG Equivalent (Diablo / PoE) | Where Display Label Lives |
+| Collex Term | Classic ARPG Equivalent | Where Display Label Lives |
 |---|---|---|
 | **Sonic Pole-Cannon** *(id: `halberd`)* | 2H Polearm / Cleave Weapon | `src/sim/items/types.ts` (`WEAPON_CLASS_NAMES`) |
 | **Arc-Baton** *(id: `baton`)* | 1H Fast Mace / Claw / Lightning Melee | `src/sim/items/types.ts` (`WEAPON_CLASS_NAMES`) |
@@ -63,10 +63,10 @@ Tiers unlock by character level, not by campaign progress (owner, 21 Dec 2026): 
 
 ## 4. World Structure, Hub & Progression
 
-| Collex Term | Classic ARPG Equivalent (Diablo / PoE) | Notes |
+| Collex Term | Classic ARPG Equivalent | Notes |
 |---|---|---|
 | **The Legend to Come** | Campaign / Story Mode | Active development target |
-| **Sector I–V** | Act I–V | 5 Sectors total (each Sector contains 3 **Zones** + 1 Outpost Hub) |
+| **Sectors I–V** | Sector I–V | 5 Sectors total (each Sector contains 3 **Zones** + 1 Outpost Hub) |
 | **Outpost (e.g., Outpost-04)** | Town / Encampment / Hideout (Hub) | 1 Outpost Hub per Sector |
 | **Zone (3 per Sector)** | Campaign Zone / Area / Dungeon | Unlocked sequentially (`1 → 2 → 3`) |
 | **Multi-Floor Descent (3 / 4 / 5 Floors)** | Multi-Level Dungeon (No Backtracking) | Clear floor → One-Way Descent Gate; extract saves checkpoint |

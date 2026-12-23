@@ -135,7 +135,7 @@ describe('cross-layer contract type guards', () => {
 
   test('isStoryDialogSnapshot and isNarratorContract validate story contracts', () => {
     const dialog: StoryDialogSnapshot = {
-      lines: [{ speaker: 'supervisor', line: 'Check the reel.', card: 'ACT I' }],
+      lines: [{ speaker: 'supervisor', line: 'Check the reel.', card: 'Sector I' }],
       choices: [{ index: 0, text: 'Acknowledge' }],
     };
     expect(isStoryDialogSnapshot(dialog)).toBe(true);

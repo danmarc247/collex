@@ -224,7 +224,7 @@ describe('Monolith Warden', () => {
 });
 
 describe('Elite affixes', () => {
-  test('every elite of a zone carries exactly one Act III affix', () => {
+  test('every elite of a zone carries exactly one Sector III affix', () => {
     const sim = arena('triptych_monolith', true);
     foe(sim, 'enforcer', 8, true);
     run(sim, 1);

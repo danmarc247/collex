@@ -1,4 +1,4 @@
-# Verification: Outpost-04 Act 1 Soundscape and Atmosphere Polish
+# Verification: Outpost-04 Sector 1 Soundscape and Atmosphere Polish
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|

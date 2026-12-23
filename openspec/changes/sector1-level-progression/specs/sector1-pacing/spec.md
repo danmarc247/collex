@@ -32,11 +32,11 @@ Sector 01 SHALL populate interactive environmental elements and hazards includin
 - **AND** simulation runs `1` step
 - **THEN** the crate entity is destroyed, removed from the ECS world, and drops scrip currency
 
-#### Scenario: Intercom call-box triggers Act I narrative lore
+#### Scenario: Intercom call-box triggers Sector I narrative lore
 - **GIVEN** the player interacts with an active wall intercom call-box in `Industrial Junction`
 - **WHEN** the interaction action is processed in simulation step
 - **THEN** simulation events emit an intercom dialogue trigger
-- **AND** Act I Ink story state advances by one node
+- **AND** Sector I Ink story state advances by one node
 
 ### Requirement: Outpost-04 Hub-to-Sector Loop and Extraction
 The game SHALL manage the complete Outpost-04 loop: deploying into Sector 01 via the Gate, clearing wing objectives and boss, extracting via the Sump Vault Exit with collected scrip, or tactical extraction/return on player death carrying a scrip penalty, vendor restock scaling, and narrative state updates.
@@ -46,7 +46,7 @@ The game SHALL manage the complete Outpost-04 loop: deploying into Sector 01 via
 - **WHEN** extraction action is triggered and processed
 - **THEN** player scrip and salvage inventory are successfully transferred to Outpost-04 hub storage
 - **AND** vendor stock refreshes with higher tier items
-- **AND** Act I Ink narrative state registers Sector 01 completion
+- **AND** Sector I Ink narrative state registers Sector 01 completion
 
 #### Scenario: Player death applies scrip penalty and returns to Outpost-04
 - **GIVEN** the player's HP reaches `0` during a Sector 01 combat encounter

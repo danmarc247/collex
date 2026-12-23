@@ -1,6 +1,6 @@
 # Proposal: Sector 01 Polish Shared Simulation Contracts
 
-Define exact, deterministic shared simulation contracts (`src/sim/`) required to integrate all Act I Hub and Sector 01 systems without merge conflicts or layer violations.
+Define exact, deterministic shared simulation contracts (`src/sim/`) required to integrate all Sector I Hub and Sector 01 systems without merge conflicts or layer violations.
 
 ## What Changes
 
@@ -15,5 +15,5 @@ Define exact, deterministic shared simulation contracts (`src/sim/`) required to
 
 ## Impact
 
-- Unifies Act I Hub and Sector 01 simulation layers.
+- Unifies Sector I Hub and Sector 01 simulation layers.
 - Guarantees deterministic execution and backward compatibility without breaking existing saves or test hooks.

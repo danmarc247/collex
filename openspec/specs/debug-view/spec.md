@@ -101,7 +101,7 @@ The 16 TILESETS tab SHALL list every zone with palette swatches, floor, wall, ch
 - **THEN** ENEMY ECOLOGY lists per tileset the swarm, core, heavy and elite groups and the boss, LIBRARIES lists loaded packages by layer with version, role and data flow, and TEXTURES & SHADERS lists the surface sets and the pipeline features with LIVE or COMING SOON
 
 #### Scenario: Load a zone
-- **WHEN** LOAD ZONE of an installment III zone is pressed
+- **WHEN** LOAD ZONE of a Sector III zone is pressed
 - **THEN** the page reloads with scene=stacks and that tileset
 
 #### Scenario: Library grouping

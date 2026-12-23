@@ -1,7 +1,7 @@
 # sector1-polish-combat-feel-and-feedback Proposal
 
 ## Problem Statement
-Act I / Sector 01 combat currently lacks comprehensive cross-channel feedback responsiveness, deterministic hitstop and camera trauma integration, high-performance world-space combat telemetry (`WorldTextLayer`), and high-contrast readable telegraphs with persistent permanent floor decals that respect GPU memory budgets.
+Sector I combat currently lacks comprehensive cross-channel feedback responsiveness, deterministic hitstop and camera trauma integration, high-performance world-space combat telemetry (`WorldTextLayer`), and high-contrast readable telegraphs with persistent permanent floor decals that respect GPU memory budgets.
 
 ## Proposed Solution
 Introduce robust, modular systems fulfilling the sector1-combat-feel specification:

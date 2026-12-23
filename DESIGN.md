@@ -278,7 +278,7 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
 ### Don't
 - **Don't** turn floors or walls into noisy waving, rainbow, or psychedelic shader demos (see `style-refs/anti-01-waving-shader-slop.jpg`).
 - **Don't** render translucent floors or a visible undercity beneath walkable terrain — unwalkable space is solid `#000000` matte void.
-- **Don't** fall back on glossy/clean mainstream sci-fi clichés (plastic armor, sterile glowing panels, neon-wash ambient light, generic cyberpunk tubes) — keep every material weathered, brutalist, gritty, and tactile (`MOOD.md`, `Collex-2hx`).
+- **Don't** fall back on glossy/clean mainstream sci-fi clichés (plastic armor, sterile glowing panels, neon-wash ambient light, generic neon tubes) — keep every material weathered, brutalist, gritty, and tactile (`MOOD.md`, `Collex-2hx`).
 - **Don't** use chunky cartoon or medieval meshes/weapons anywhere in the game.
 - **Don't** use film-set / movie / "cut" / "take" / "director" / "greenroom" terminology or leak early unreality hints in UI, docs, or Sectors I–II.
 - **Don't** reference other games or franchises in code, docs, commits, or game text.

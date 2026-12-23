@@ -762,11 +762,11 @@ flowchart LR
   end
 ```
 
-### 14.2 Act I Hub (`Outpost-04`) & Sector 01 Core Gameplay Loop
+### 14.2 Sector I Hub (`Outpost-04`) & Sector 01 Core Gameplay Loop
 
 ```mermaid
 flowchart TD
-  subgraph Hub["Outpost-04: Projection Sanctuary (Act I Hub)"]
+  subgraph Hub["Outpost-04: Projection Sanctuary (Sector I Hub)"]
     ROT["Central Rotunda + Sector 01 Tactical Hologram"]
     TRIAD["Living NPC Triad (Pell, Solis, Kroll + Crew Routines)"]
     PROV["Ballistics Proving Bay (Dummies + Live DPS Telemetry)"]

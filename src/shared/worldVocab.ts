@@ -81,7 +81,7 @@ export type ItemKind = ItemSlot | 'lens' | 'cue' | 'prop';
 export const WEAPON_CLASSES = ['halberd', 'baton', 'shotgun', 'rifle', 'proptool'] as const;
 export type WeaponClass = (typeof WEAPON_CLASSES)[number];
 
-/** 1 Issue, 2 Field-Modified, 3 Contraband, 4 Auteur Relic, 5 Director's Cut, 6 Unredacted. */
+/** 1 Issue, 2 Field-Modified, 3 Contraband, 4 Experimental Prototype, 5 Socketed Rig Frame, 6 Unredacted Paradox. */
 export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Paint colours left on the floor. The id is also stored in the paint grid. */
