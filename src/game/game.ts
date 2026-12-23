@@ -367,7 +367,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     story: createStoryFrame({ sim, ...saveMode, modules, collapse, rig, pipeline, hudSync: sync, persist }),
     showHud: createHudFrame({
       sim,
-      canvas,
+      viewport: viewport.cssSize,
       store,
       hudSync: sync,
       rig,

@@ -1,6 +1,6 @@
 import { createWorld, type Entity, type World } from 'koota';
 import * as THREE from 'three/webgpu';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/feedback';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
@@ -235,6 +235,34 @@ test('a Drop entity of an item gets a loot beam and a loot label', async () => {
     expect(loot[0]?.tier).toBe(4);
     await render();
     expect(renderer.info.render.drawCalls).toBeGreaterThan(0);
+  });
+});
+
+test('combat labels use logical renderer size without a synchronous canvas layout read', async () => {
+  await withView(async (view, sim, world) => {
+    spawnPlayer(world);
+    const target = spawnEnemy(world, 'standin', 0, 0);
+    const canvas = renderer.domElement as HTMLCanvasElement;
+    const width = vi.spyOn(canvas, 'clientWidth', 'get');
+    const height = vi.spyOn(canvas, 'clientHeight', 'get');
+    try {
+      camera.updateMatrixWorld();
+      renderer.setPixelRatio(0.75);
+      renderer.setSize(640, 360, false);
+      view.update(
+        sim,
+        [{ type: 'hit', target, x: 0, z: 0, amount: 10, crit: false, player: false, killed: false }],
+        frame(),
+      );
+      expect(width).not.toHaveBeenCalled();
+      expect(height).not.toHaveBeenCalled();
+      expect(view.floats()[0]?.x).toBeCloseTo(320);
+    } finally {
+      width.mockRestore();
+      height.mockRestore();
+      renderer.setPixelRatio(1);
+      renderer.setSize(320, 180, false);
+    }
   });
 });
 

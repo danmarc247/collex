@@ -370,6 +370,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   };
   const playerGlowPos: PlayerGlowPos = { x: 0, z: 0 };
   const labels = new Labels();
+  const labelSize = new THREE.Vector2();
   const pool = new RigPool();
   const weapons = new WeaponLibrary(propMaterial);
   const ornaments = createOrnamentLibrary();
@@ -1404,9 +1405,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       outlines.update(s, sorted, ctx.camera.position, frame.focus);
       syncProvingDummies(s);
       labels.onEvents(events, frame.time, lookup.player);
-      const el = ctx.renderer.domElement;
-      const wpx = el.clientWidth || el.width / Math.max(1, ctx.renderer.getPixelRatio());
-      const hpx = el.clientHeight || el.height / Math.max(1, ctx.renderer.getPixelRatio());
+      const { x: wpx, y: hpx } = ctx.renderer.getSize(labelSize);
       labels.update(frame.time, ctx.camera, wpx, hpx, fx.drops.items, frame.focus.x, frame.focus.z, itemName);
     },
     floats: () => labels.floats(),

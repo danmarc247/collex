@@ -40,6 +40,14 @@ test('adaptive resizing keeps compiled shaders and pooled lights through 60 comb
   const initial = points();
   const base = renderer.getPixelRatio();
   try {
+    const css = viewport.cssSize;
+    expect(css).toEqual({ w: 160, h: 90 });
+    canvas.style.cssText = 'width:320px;height:240px';
+    window.dispatchEvent(new Event('resize'));
+    expect(css).toEqual({ w: 320, h: 240 });
+    expect(camera.aspect).toBeCloseTo(4 / 3);
+    canvas.style.cssText = 'width:160px;height:90px';
+    window.dispatchEvent(new Event('resize'));
     expect(initial).toHaveLength(QUALITY.mid.pointLights + 3);
     await pipeline.warm();
     // A material can rebuild its node graph while reusing an existing GL program.
@@ -64,6 +72,7 @@ test('adaptive resizing keeps compiled shaders and pooled lights through 60 comb
       pool.update(levels, level.start.x, level.start.z, 1 / 60);
       // Compress the governor's dwell time by feeding several samples per draw.
       for (let sample = 0; sample < 60; sample++) viewport.adapt(i < 10 ? 24 : 12);
+      expect(css).toEqual({ w: 160, h: 90 });
       minScale = Math.min(minScale, viewport.scale);
       expect(renderer.getPixelRatio()).toBeCloseTo(base * viewport.scale);
       await new Promise(requestAnimationFrame);

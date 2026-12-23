@@ -16,6 +16,7 @@ import type { HubAccess } from './hubAccess';
 import type { Point } from './targets';
 import { GAME } from './tuning.data';
 import type { HudStore } from './types';
+import type { Viewport } from './viewport';
 
 /** How far the interface has decayed, 0..1: from Friction (0..1) and from the story. */
 export function interfaceDecay(friction: number, story: number): number {
@@ -29,7 +30,7 @@ export function refusalPhase(step: number | undefined) {
 
 export function createHudFrame(deps: {
   sim: Sim;
-  canvas: HTMLCanvasElement;
+  viewport: Viewport['cssSize'];
   store: HudStore;
   hudSync: HudSync;
   rig: CameraRig;
@@ -40,14 +41,11 @@ export function createHudFrame(deps: {
   /** Frames per second to show, 0 for none. */
   fps(): number;
 }): (events: readonly SimEvent[], hero: Point, decay: number, dt: number) => void {
-  const { sim, canvas, store, hudSync, rig, flow, hubAccess, modules, collapse } = deps;
+  const { sim, viewport, store, hudSync, rig, flow, hubAccess, modules, collapse } = deps;
   const outpostFeed = createOutpostFeed(() => modules.narrator);
-  const viewport = { w: 0, h: 0 };
 
   return (events, hero, decay, dt) => {
     const run = sim.world.get(Run);
-    viewport.w = canvas.clientWidth || window.innerWidth;
-    viewport.h = canvas.clientHeight || window.innerHeight;
     const patch = hudSync.build(sim, events, rig, hero, viewport, dt);
     Object.assign(patch, outpostFeed(sim));
     if (run?.flow === 'dead' && flow.state !== 'dead') {
