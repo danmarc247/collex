@@ -11,3 +11,7 @@
 | Updating best tick score | No live check yet. Former check `hubMovementCourseView.test.ts`, `hubSprintAndRack.test.ts` is in `trash/` | — | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
 | Dodge afterimage rendering | No live check yet. Former check `hubMovementCourseView.test.ts` is in `trash/` | — | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
 | WebGPU and WebGL 2 fallback execution | No live check yet. Former check `hubMovementCourseView.test.ts` is in `trash/` | — | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+
+## Live integration audit · 23 December 2026
+
+At `57352eb4` the base locomotion tests exercise traction and a generic tangent projection. They cannot establish that an Outpost lane or its posts exist. The course and sprint gate implementations and their tests were removed from the live tree in `f4c390ab`. The lane, timer, display, course effects and combined tests are open again. Keep the existing traction coverage when rebuilding or retiring the course.
