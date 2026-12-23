@@ -185,6 +185,10 @@ test('campaign records the operatives and three sovereign phases without countin
   });
   expect(attempt.end).toBe('clear');
   const ticks = must(attempt.finaleTicks);
+  const pressure = must(attempt.bosses.find((f) => f.zoneBoss)?.pressure);
+  expect(pressure.rings).toBeGreaterThan(0);
+  expect(pressure.lasers).toBeGreaterThan(0);
+  expect(pressure.specialHits).toBeLessThanOrEqual(pressure.rings + pressure.lasers);
   expect(ticks.every((n) => n > 0)).toBe(true);
   expect(ticks.reduce((a, b) => a + b, 0)).toBeLessThan(attempt.steps);
   const text = campaignTable(

@@ -88,3 +88,22 @@ test('the summoned final-floor boss counts as a zone boss', () => {
   recorder.afterStep();
   expect(recorder.record.bosses).toMatchObject([{ zoneBoss: true }]);
 });
+
+test('boss pressure separates damage to shields and health from other enemies and earlier rooms', () => {
+  const sim = refSim();
+  const recorder = new Recorder(sim);
+  const max = must(player(sim).get(Health)).max;
+  recordDamage(sim, hazardCause('vent'), 4, false);
+  recorder.afterStep();
+  spawn(sim, 'understudy', 1, 1, { awake: true });
+  recorder.afterStep();
+  recordDamage(sim, { kind: 'melee', source: { id: 'auditor', rank: 'boss' } }, 3, false, 7);
+  recordDamage(sim, hazardCause('vent'), 2, false, 1);
+  recorder.afterStep();
+  const pressure = must(recorder.record.bosses[0]?.pressure);
+  expect(pressure.hits).toBe(1);
+  expect(pressure.hp).toBeCloseTo(3 / max);
+  expect(pressure.shield).toBeCloseTo(7 / max);
+  expect(pressure.otherHp).toBeCloseTo(2 / max);
+  expect(pressure.otherShield).toBeCloseTo(1 / max);
+});

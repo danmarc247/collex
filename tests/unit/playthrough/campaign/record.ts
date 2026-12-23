@@ -5,8 +5,8 @@ import { finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { Enemy, Health } from '../../../../src/sim/traits';
 import { descentOf } from '../../fixtures/campaignRun';
-
 import { type BossMeeting, meetBoss } from './bossGear';
+import { noteLoss, observePressure, type Pressure, startPressure } from './pressure';
 
 export interface BiggestHit {
   /** Share of maximum health, 0 to 1. */
@@ -22,6 +22,7 @@ export interface BossFight {
   steps: number;
   dead: boolean;
   meeting: BossMeeting;
+  pressure: Pressure;
 }
 
 export interface VisitRecord {
@@ -81,8 +82,11 @@ export class Recorder {
       } else if (ev.type === 'stim') record.stims++;
       else if (ev.type === 'level') this.idle = 0;
     }
+    const previous = this.boss !== null ? record.bosses.at(-1)?.pressure : undefined;
     this.watchBoss();
-    this.watchHealth();
+    const pressure = previous ?? (this.boss !== null ? record.bosses.at(-1)?.pressure : undefined);
+    if (pressure) observePressure(sim, pressure);
+    this.watchHealth(pressure);
     record.killedBy ??= this.killingBlow();
   }
 
@@ -107,15 +111,23 @@ export class Recorder {
       if (E?.kind !== 'understudy' || !E.awake) continue;
       this.boss = e;
       const zoneBoss = descentOf(sim)?.floorStatus === 'boss_active' || finaleRuntime(sim)?.boss === e;
-      record.bosses.push({ zoneBoss, floor: record.floor, steps: 0, dead: false, meeting: meetBoss(sim, e) });
+      record.bosses.push({
+        zoneBoss,
+        floor: record.floor,
+        steps: 0,
+        dead: false,
+        meeting: meetBoss(sim, e),
+        pressure: startPressure(sim, this.maxHealth()),
+      });
       return;
     }
   }
 
-  private watchHealth(): void {
+  private watchHealth(pressure?: Pressure): void {
     const max = this.maxHealth();
     const { record } = this;
     for (const { cause, amount, absorbed } of this.hits) {
+      if (pressure) noteLoss(pressure, cause, amount / max, absorbed / max);
       const source = nameOf(cause);
       record.absorbed += absorbed / max;
       record.lost[source] = (record.lost[source] ?? 0) + (amount + absorbed) / max;
