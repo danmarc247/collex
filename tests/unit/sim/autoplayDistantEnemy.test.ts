@@ -108,3 +108,20 @@ test('seed 7 Corroded Noir: pick a route between sleeping packs within engagemen
   stepAutoplayBot(sim, bot);
   expect(bot.target?.label).toBe(`HOSTILE#${other}`);
 });
+
+test('switching distant targets immediately replaces the old route', () => {
+  const sim = makeSim({ scene: 'reference' });
+  must(sim.player).set(Position, { x: 5, z: 5 });
+  const first = spawn(sim, 'runner', 19, 5);
+  const next = spawn(sim, 'runner', 5, 21);
+  const bot = createAutoplayBotState();
+  const east = stepAutoplayBot(sim, bot);
+  expect(bot.target?.label).toContain(`#${first}`);
+  expect(east.moveX).toBeGreaterThan(0);
+  expect(bot.cachedPath.length).toBeGreaterThan(0);
+  first.destroy();
+  const south = stepAutoplayBot(sim, bot);
+  expect(bot.target?.label).toContain(`#${next}`);
+  expect(bot.cachedGoalCell).toBe(bot.target?.cell);
+  expect(south.moveZ).toBeGreaterThan(0);
+});

@@ -46,7 +46,7 @@ export function steerAlongPath(
     bot.repathCooldown = 0;
   }
 
-  if (bot.cachedPath.length === 0 || bot.repathCooldown <= 0) {
+  if (bot.cachedGoalCell !== goalCell || bot.cachedPath.length === 0 || bot.repathCooldown <= 0) {
     bot.cachedPath = findHexPath(nav, startCell, goalCell, bot.blacklistedCells, hazardCells);
     bot.cachedGoalCell = goalCell;
     bot.repathCooldown = 24;

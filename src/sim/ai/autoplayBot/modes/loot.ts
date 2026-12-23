@@ -23,7 +23,6 @@ export function collectDrop(view: BotView): boolean {
       botState.dropApproaches.delete(nearestItemDrop.entityId);
       actions.commands.push({ type: 'pickup_item', dropEntityId: nearestItemDrop.entityId });
     } else {
-      if (botState.cachedGoalCell !== dropCell) botState.repathCooldown = 0;
       const steer = steerAlongPath(
         sim,
         px,
