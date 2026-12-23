@@ -5,14 +5,23 @@ volatileBySector, bossChoreography and fairnessMarks. The boss suite exercised e
 pattern in all three phases across 15 zones and the Foundry capstone. It matched the unarmoured
 player to the frozen enemy level after spawn scaling, checked each active marker against its
 first published geometry and measured health lost on impact. The suite isolated choreography
-from summons and ordinary melee. The non-boss roster still needs complete checks for the
-additional attacks in later sectors.
+from summons and ordinary melee. Revision `780f8148` also covers ordinary and elite Foundry Smelters
+and 30 combinations of sector, enemy body and elite status in Sectors III–V.
+The late-sector test measures raw incoming damage before armour, excludes
+non-damaging pulses and tethers, and accounts for projectile flight time.
+The [warning review](../../../docs/engineering/combat-warnings.md) includes
+the shield-break barrage and the west-facing drone regression.
+
+The integrated verification on `0f35a5c4` passed 5,011 unit, 872 Chromium and
+104 end-to-end tests. After the warning fixes, 2,153 simulation and FX tests,
+62 Chromium checks and all four benchmarks passed. The owner playthrough
+and the post-approval full verification remain open.
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Time to leave | `tests/unit/sim/combatFairness.test.ts` | Collex-e6vz | PASS 2026-12-23. Walking away after ten steps avoided the delayed blast. |
 | Standing still | `tests/unit/sim/combatFairness.test.ts` | Collex-e6vz | PASS 2026-12-23. One direct hit followed the 48-step warning. |
-| Roster check | `tests/unit/sim/combatFairness.test.ts` | Collex-e6vz | Pending full coverage as described above. |
+| Roster check | `tests/unit/sim/combatFairness.test.ts`, `tests/unit/sim/lateSectorFairness.test.ts`, `tests/unit/sim/zoneBossFairness.test.ts`, `tests/unit/fx/sectors/sector4Effects.test.ts`, `tests/unit/fx/sectors/sector5Effects.test.ts` | Collex-ljlz.7 | PASS 2026-12-23 at 780f8148. Checked 20 early and 30 late non-boss and base-body cases, all configured zone boss patterns, drone spread and range, and eight Arbiter bolt paths. |
 | Aura visible | `tests/unit/sim/combatFairness.test.ts`, `tests/unit/fx/fairnessMarks.test.ts` | Collex-e6vz | PASS 2026-12-23. The view drew the burn radius published by the simulation. |
 | Boss phase 3 | `tests/unit/sim/zoneBossFairness.test.ts`, `tests/unit/sim/combatFairness.test.ts` | Collex-e6vz | PASS 2026-12-23. All 16 phase-three suites landed each pattern inside its published marker. Damage stayed within 60%, or 90% after at least 60 warning steps. |
 | Under-levelled | `tests/unit/sim/combatFairness.test.ts` | Collex-e6vz | PASS 2026-12-23. A five-level disadvantage allowed damage above 60%. |

@@ -1,5 +1,9 @@
 # Verification for photosensitive-safety
 
+The full verification at `0f35a5c4` on 23 December 2026 passed 5,011 unit,
+872 Chromium and 104 end-to-end tests. Both first-start notice cases passed.
+Owner review of calmer flicker and the post-approval rerun are outstanding.
+
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Setting on | `tests/unit/game/screenFeedback.test.ts`, `tests/unit/game/loop.test.ts` | Collex-lmux | PASS 2026-12-22 at 1952c81a — The screen handler kept explosion flash at 0.15 with zero freeze and shake. |

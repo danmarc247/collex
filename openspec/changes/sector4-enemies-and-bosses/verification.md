@@ -4,6 +4,10 @@ Planned test targets (created when implementation begins — see `tasks.md` 1.1�
 - Unit suite: `enemies.test.ts` (drafting drones, cryo-wardens, phantoms, auditors, affixes, boss phases, determinism)
 - Browser suite: `bossEncounter.browser.test.ts` (boss visuals, telegraphs, WebGL 2 fallback rendering)
 
+The [drone warning captures](../../../docs/engineering/combat-warnings.md)
+show the 36° west-facing cone on `780f8148`. The rendering and simulation tests
+check the three flight paths and the 16 m range.
+
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Drafting drone fires projectile volley at player prediction | `tests/unit/sim/act4BleachRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — fires Drafting Drone projectile volleys toward predicted player velocity trajectory after 60 fixed steps |

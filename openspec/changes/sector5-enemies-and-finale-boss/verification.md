@@ -4,6 +4,10 @@ Planned test targets:
 - Unit suite: `sector5.test.ts` (weaver blink/tether, arbiter shield, hound pounce, multi-phase boss state, paradox rewards)
 - Browser suite: `sector5.browser.test.ts` (Wet Room boss rendering, TSL materials, ending transition, `?forceWebGL=1`)
 
+The [Arbiter warning captures](../../../docs/engineering/combat-warnings.md)
+show the eight full-length lanes on `780f8148`. The sidestep test checks the
+original warning against every projectile endpoint.
+
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Synaptic weaver teleport strike and tether | `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — executes deterministic Synaptic Weaver teleport blink when distance exceeds threshold and stacks anomaly buildup |
