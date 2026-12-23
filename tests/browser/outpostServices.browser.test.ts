@@ -211,3 +211,19 @@ describe('Outpost IV', () => {
     }
   });
 });
+
+test('Outpost II merchant offers repair and restock without phantom consumables', async () => {
+  arrive(1, 8);
+  show(1, 'merchant');
+  for (const button of buttons()) button.click();
+  const commands = sent.map((c) => c.type);
+  expect(commands).toContain('outpost2_upgrade_restock');
+  expect(commands).toContain('outpost2_repair');
+  expect(commands).not.toContain('outpost2_buy_consumable');
+  const shots = import.meta.env.VITE_REVIEW_SHOTS;
+  if (shots) {
+    await import('../../src/game/base.css');
+    await page.viewport(1280, 720);
+    await page.screenshot({ path: `${shots}/merchant-ii.png` });
+  }
+});
