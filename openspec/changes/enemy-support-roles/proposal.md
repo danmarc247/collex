@@ -20,7 +20,7 @@ All 16 regional rosters come from one template (`src/sim/enemies/ecology.ts`): t
 
 ## Out of scope
 
-- Affixes for elites (`rare-enemy-affix-system`).
+- Affixes for elites (the change `rare-enemy-affix-system` was withdrawn on 23 December 2026).
 - The special enemies of Sectors III to V (`Collex-qca0`, `sector4-*`, `sector5-*`).
 - New models: existing actor models and materials are reused.
 

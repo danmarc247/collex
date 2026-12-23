@@ -2,7 +2,7 @@
 
 ## Why
 
-Killing is the only thing to do in a Zone. The code places no rewarded side room, no choice and no reason to leave the direct path, although a floor is up to 196 x 196 cells. The random events planned in `arpg-campaign-and-build-depth` 1.4 interrupt the walk; they do not reward exploring.
+Killing is the only thing to do in a Zone. The code places no rewarded side room, no choice and no reason to leave the direct path, although a floor is up to 196 x 196 cells. The random events once planned in `arpg-campaign-and-build-depth` (withdrawn on 23 December 2026) would interrupt the walk; they do not reward exploring.
 
 ## What Changes
 

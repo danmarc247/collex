@@ -49,8 +49,10 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
    `tileset-dark-floors`, `death-recap`, `honest-item-and-skill-numbers`, `world-sector-atlas`,
    `sector1-progressive-lore`, `grittify-brutalist-look`, the accessibility change (Collex-miu8.11) and the xstate
    change (Collex-hfo1.6). Check each remaining task before ticking it.
-2. Archive `sector-clearance-boss-summoning` and `debug-menu-vfx-catalog-and-triggers`. After archiving, replace the
-   "TBD" purpose in the new spec, add one `../` to relative links in the moved files, and run `tests/unit/workflow`.
+2. Old specs and Beads were cleared on 23 December: `sector-clearance-boss-summoning` and `debug-menu-vfx-catalog-and-triggers`
+   are archived. Withdrawn as replaced by newer work: `class-arc-technician`, `class-corrosive-scavenger`,
+   `class-optic-marksman`, `class-vanguard-breacher`, `rare-enemy-affix-system`, `arpg-campaign-and-build-depth` and
+   `avatar-pose-view`. Their last text is in Git at `2da1e1e3`.
 3. Build `ship-own-fonts` (Collex-umqq). `index.html` still loads Bodoni Moda, Inter and IBM Plex Mono from Google's
    server, and only Noto Sans is bundled. The plan is to bundle them through the `@fontsource` packages with the same
    family names and weights (Bodoni as a variable font with its optical size axis) and to remove the Google links.

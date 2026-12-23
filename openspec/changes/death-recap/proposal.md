@@ -21,7 +21,7 @@ When K-04 dies the screen shows lifetime kills, depth, best depth, place and str
 ## Out of scope
 
 - A combat log during play.
-- Changes to the death penalty or the respawn place (`arpg-campaign-and-build-depth` 1.3).
+- Changes to the death penalty or the respawn place (the change `arpg-campaign-and-build-depth` was withdrawn on 23 December 2026).
 
 ## Impact
 

@@ -27,7 +27,7 @@ Several ways to lose health give no chance to react:
 ## Out of scope
 
 - Hazards that are not drawn (`Collex-g8eb`) and false boss markers (separate bug bead).
-- The 12 affix effects themselves (`rare-enemy-affix-system`).
+- The 12 affix effects themselves (the change `rare-enemy-affix-system` was withdrawn on 23 December 2026).
 - The look of markers (`combat-feel-hitstop-and-telegraphs`).
 
 ## Open for the owner
