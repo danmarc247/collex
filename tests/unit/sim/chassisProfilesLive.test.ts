@@ -39,6 +39,26 @@ function withCharacterLevel(sim: SimInternal, level: number): void {
 }
 
 describe('live Chassis Profile derivation, respec cost, and save round-trip', () => {
+  test('combat reuses immutable modifiers until a level or chassis change, independently per world', () => {
+    const sim = makeTestSim();
+    const other = makeTestSim();
+    const read = () => getActiveChassisProfileModifiers(sim);
+    const early = read();
+    expect(read()).toBe(early);
+    expect(syncChassisProfileStats(sim)).toBe(early);
+    for (const value of [early, early.stats, early.mechanics]) expect(Object.isFrozen(value)).toBe(true);
+    withCharacterLevel(sim, 6);
+    const mid = read();
+    expect(mid).toEqual(computeChassisProfileModifiers('vanguard_breacher', 6));
+    expect(read()).toBe(mid);
+    const changed = setActiveChassisProfile(sim, CHASSIS_PROFILE_IDS[1]);
+    expect(read()).toBe(changed);
+    expect(changed.profileId).not.toBe(mid.profileId);
+    expect(getActiveChassisProfileModifiers(other)).toEqual(early);
+    withCharacterLevel(sim, 1);
+    expect(read()).toEqual(computeChassisProfileModifiers(changed.profileId, 1));
+  });
+
   test('getChassisRespecCost is 0 (FREE) for unitLevel <= 10 and scales Scrap fee for unitLevel > 10', () => {
     expect(getChassisRespecCost(0)).toBe(0);
     expect(getChassisRespecCost(-3)).toBe(0);

@@ -394,7 +394,8 @@ export function reconfigureChassisProfile(
 
 interface LiveChassisProfileState {
   activeProfileId: ChassisProfileId;
-  appliedStats: Stats;
+  modifiers?: ChassisProfileModifiers;
+  appliedStats: Readonly<Stats>;
   appliedStatsRef: Stats | null;
 }
 
@@ -420,9 +421,16 @@ export function getActiveChassisProfile(sim: Sim): ChassisProfileId {
 
 /** Returns the active Chassis Profile modifiers derived at the simulation's current character level. */
 export function getActiveChassisProfileModifiers(sim: Sim): ChassisProfileModifiers {
-  const profileId = getActiveChassisProfile(sim);
-  const level = sim.world.get(Run)?.level ?? 1;
-  return computeChassisProfileModifiers(profileId, level);
+  // A single attack can change level between kills. Check the live level on every hit.
+  const state = ensureLiveChassisState(sim.world);
+  const level = normalizeCharacterLevel(sim.world.get(Run)?.level ?? 1);
+  const cached = state.modifiers;
+  if (cached?.profileId === state.activeProfileId && cached.characterLevel === level) return cached;
+  const mods = computeChassisProfileModifiers(state.activeProfileId, level);
+  Object.freeze(mods.stats);
+  Object.freeze(mods.mechanics);
+  state.modifiers = Object.freeze(mods);
+  return mods;
 }
 
 /**
@@ -431,8 +439,7 @@ export function getActiveChassisProfileModifiers(sim: Sim): ChassisProfileModifi
  */
 export function syncChassisProfileStats(sim: Sim): ChassisProfileModifiers {
   const state = ensureLiveChassisState(sim.world);
-  const level = sim.world.get(Run)?.level ?? 1;
-  const mods = computeChassisProfileModifiers(state.activeProfileId, level);
+  const mods = getActiveChassisProfileModifiers(sim);
   const scratch = (sim as Partial<SimInternal>).p;
   if (scratch?.stats) {
     if (state.appliedStatsRef === scratch.stats) {
@@ -448,15 +455,13 @@ export function syncChassisProfileStats(sim: Sim): ChassisProfileModifiers {
         }
       }
     }
-    const nextApplied: Stats = {};
     for (const key of STAT_KEYS) {
       const val = mods.stats[key];
       if (val !== undefined && val !== 0) {
         scratch.stats[key] = (scratch.stats[key] ?? 0) + val;
-        nextApplied[key] = val;
       }
     }
-    state.appliedStats = nextApplied;
+    state.appliedStats = mods.stats;
     state.appliedStatsRef = scratch.stats;
   }
   return mods;

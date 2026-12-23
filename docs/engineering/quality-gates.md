@@ -177,6 +177,18 @@ Instrumented canvas calls during the 12-label burst took 6.8 ms originally,
 6.1 ms with cropping alone and 3.4 ms with both changes. These are individual
 runs. The final run still had a 43.2 ms frame, above the hitch limit.
 
+### Chassis modifiers during crowd attacks
+
+Damage and discharge handlers now share one immutable modifier set per world.
+They read the live character level on every hit because an earlier kill in the
+same swing can unlock a perk. The [live profile test](../../tests/unit/sim/chassisProfilesLive.test.ts)
+covers level changes, chassis swaps, stat refreshes and world isolation.
+
+In a seed 7 Tenement simulation, 100,000 reads of the Vanguard profile took
+12.7, 29.0 and 45.8 ms at levels 1, 6 and 16. With reuse the medians were
+2.6, 2.8 and 2.7 ms across 13 runs per level. This measures the accessor alone.
+Event and state comparisons matched across 60 seeded fights and 15 campaign zones.
+
 ## Intermittent device loss on 23 December 2026
 
 On WSLg, Chromium using ANGLE OpenGL over Mesa D3D12 on an RTX 5090 sometimes
