@@ -232,6 +232,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const hero = createHeroPosition(sim);
   const { focus } = hero;
   const playerInput = createPlayerInput({
+    reviewWalk: opts.review?.id === 'walk',
     ctx,
     sim,
     input,

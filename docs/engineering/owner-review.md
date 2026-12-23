@@ -6,7 +6,7 @@ Press **Tab** or **F9** in live play, open **REVIEW**, and select **JUMP**. No d
 | --- | --- |
 | #10 | Move through the middle of Tenement room 33, seed 3. Check cover and the open routes. |
 | #16 | Press B for Kroll, listen to the typing and try Skip. |
-| #20 | Walk across the outpost and check foot contact. |
+| #20 | Hold W or an arrow key to walk at 2 m/s and check foot contact. |
 | #13 | Compare one orbit in three seconds with two in six. |
 | #21 | Try each of six floor devices. The character starts on the device, with enemies removed. |
 | Collex-v3ni.9 | Watch the outpost lights for distracting flicker. |

@@ -70,7 +70,7 @@ export const reviews = [
     ...outpost,
     id: 'walk',
     issue: '#20',
-    check: 'Walk slowly across the outpost and watch the feet at each step.',
+    check: 'Hold W or an arrow key to walk at 2 m/s and check foot contact.',
   },
   {
     ...outpost,

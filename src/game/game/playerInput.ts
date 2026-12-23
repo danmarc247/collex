@@ -4,6 +4,7 @@ import { type Actions, type Command, noActions } from '../../sim/actions';
 import type { Sim } from '../../sim/sim';
 import { cancelTravel } from '../../sim/systems/waypointTravel';
 import { Enemy, Position } from '../../sim/traits';
+import { PLAYER } from '../../sim/tuning/player';
 import { createAttackLock, type LockTarget } from '../attackLock';
 import { CAMERA, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
@@ -53,6 +54,7 @@ export interface PlayerInput {
 }
 
 export function createPlayerInput(deps: {
+  reviewWalk?: boolean;
   ctx: Pick<import('../view/types').ViewContext, 'hubOperators' | 'hubCrew'>;
   sim: Sim;
   input: InputState;
@@ -103,6 +105,12 @@ export function createPlayerInput(deps: {
     const side = Math.max(-1, Math.min(1, keySide + pad.moveX));
     actions.moveX = basis.fx * fwd + basis.rx * side;
     actions.moveZ = basis.fz * fwd + basis.rz * side;
+    // The stride check needs sustained walking. A full key press normally enters the run clip.
+    if (deps.reviewWalk) {
+      const scale = 2 / (PLAYER.speed * Math.max(1, Math.hypot(fwd, side)));
+      actions.moveX *= scale;
+      actions.moveZ *= scale;
+    }
     return Math.abs(fwd) > 0.01 || Math.abs(side) > 0.01;
   };
 

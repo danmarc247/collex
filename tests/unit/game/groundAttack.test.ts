@@ -3,7 +3,7 @@ import { createPlayerInput } from '../../../src/game/game/playerInput';
 import { step } from '../../../src/sim/step';
 import { equipWeapon, playerPos, playerRec, refSim, spawn } from '../sim/helpers';
 
-function setupPointer() {
+function setupPointer(reviewWalk = false) {
   const sim = refSim();
   const focus = playerPos(sim);
   const cursor = { x: focus.x, z: focus.z + 3 };
@@ -24,6 +24,7 @@ function setupPointer() {
     groundPoint: (_: number, __: number, out: typeof cursor) => Object.assign(out, cursor),
   };
   const player = createPlayerInput({
+    reviewWalk,
     sim,
     hero: { focus },
     input,
@@ -120,3 +121,19 @@ test('opening a menu stops map travel but preserves ordinary click movement', ()
   player.pause();
   expect(player.actions.moveTo).toEqual(cursor);
 });
+
+test.each([false, true])(
+  'walk review caps even diagonal keyboard input only in the review (%s)',
+  (reviewWalk) => {
+    const { sim, player, input } = setupPointer(reviewWalk);
+    input.leftHeld = input.leftPressed = false;
+    input.held = (key: string) => key === 'up' || key === 'right';
+    player.read(0);
+    for (let i = 0; i < 12; i++) step(sim, player.actions);
+    const speed = playerRec(sim).speed;
+    if (reviewWalk) {
+      expect(speed).toBeGreaterThan(1.7);
+      expect(speed).toBeLessThan(2.5);
+    } else expect(speed).toBeGreaterThan(5);
+  },
+);
