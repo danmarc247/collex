@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { test } from 'vitest';
 
-test('destroyed worlds and their tactics and skill caches are collectible across 20 cycles', () => {
+test('destroyed worlds and their tactics, separation and skill caches are collectible across 20 cycles', () => {
   // Expose GC only in the probe, keeping normal test workers and production builds unchanged.
   execFileSync(
     process.execPath,

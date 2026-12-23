@@ -4,6 +4,7 @@ import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { registerSimPhase } from '../../../src/sim/phases';
 import { step } from '../../../src/sim/step';
+import { separationFor } from '../../../src/sim/systems/enemies/separation';
 import { markedAttacksFor } from '../../../src/sim/systems/markedAttacks';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
 import { tacticsBegin } from '../../../src/sim/systems/tactics';
@@ -26,6 +27,7 @@ function cycle(seed: number, handles: { dispose(): void }[]) {
       world: new WeakRef(sim.world),
       tactics: new WeakRef(tacticsBegin(sim, [], 0)),
       attacks: new WeakRef(markedAttacksFor(sim.world)),
+      separation: new WeakRef(separationFor(sim.world, 1)),
       skills: new WeakRef(getSkillLoadout(sim)),
     };
   } finally {

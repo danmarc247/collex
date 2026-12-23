@@ -48,7 +48,6 @@
   "src/sim/systems/act2FoundryHazards.ts": 1688,
   "src/sim/systems/ailmentCombos.ts": 1041,
   "src/sim/systems/bossChoreography.ts": 1291,
-  "src/sim/systems/enemies.ts": 1716,
   "src/sim/systems/laserPrism.ts": 632,
   "src/sim/systems/player.ts": 566,
   "src/sim/systems/sector4Behaviours.ts": 708,
