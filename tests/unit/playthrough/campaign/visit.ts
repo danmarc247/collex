@@ -5,6 +5,7 @@ import { finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
 import { Clock, Enemy, Health, Position, Run } from '../../../../src/sim/traits';
 import { FINALE_ZONE } from '../../fixtures/campaignRoute';
 import { descentOf } from '../../fixtures/campaignRun';
+import { FinaleClock } from '../../fixtures/finaleClock';
 import { arenaSeconds } from './bossGear';
 import { visitOutpost } from './outpost';
 import { Recorder, type VisitRecord } from './record';
@@ -19,6 +20,8 @@ export interface Try extends VisitRecord {
   end: 'clear' | 'dead' | 'lost' | 'refused';
   /** Where a lost player stands and what it wants. */
   lostAt?: string;
+  /** Operatives, opening, rings and fold. Excludes speech and the exposed core. */
+  finaleTicks?: FinaleClock['ticks'];
 }
 
 export interface ZoneRow {
@@ -88,10 +91,17 @@ function whereabouts(p: ScriptedPlayer, decisions: ReturnType<typeof decision>[]
 export function tryZone(p: ScriptedPlayer, gate: Command, maxSteps = STEP_LIMIT): Try {
   p.play((a) => a.commands.push(gate));
   const recorder = new Recorder(p.sim);
-  const done = (end: Try['end']): Try => ({ ...recorder.record, end });
+  const finale = finaleRuntime(p.sim);
+  const clock = finale ? new FinaleClock() : null;
+  const done = (end: Try['end']): Try => ({
+    ...recorder.record,
+    end,
+    ...(clock && { finaleTicks: clock.ticks }),
+  });
   if (sceneOf(p) === 'hub') return done('refused');
   const decisions: ReturnType<typeof decision>[] = [];
   while (recorder.record.steps < maxSteps && recorder.idle < LOST_STEPS) {
+    if (clock && finale) clock.count(finale);
     p.play((a) => {
       const words = finaleWords(p);
       if (words.length > 0) a.commands.push(...words);

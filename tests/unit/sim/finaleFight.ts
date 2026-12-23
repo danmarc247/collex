@@ -1,9 +1,8 @@
 /** The last fight, played by the scripted fighter. */
 import type { SimInternal } from '../../../src/sim/create';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { resolveAct5FinaleBossPhase } from '../../../src/sim/enemies/act5CollapseRoster';
-import { enterFinale, type FinaleRuntime, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
-import { Health } from '../../../src/sim/traits';
+import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
+import { FinaleClock } from '../fixtures/finaleClock';
 import { must, runState } from './helpers';
 import { equipFighter, type Fighter, fightStep, nearestFoe } from './scriptedFighter';
 
@@ -14,19 +13,7 @@ export interface FinaleTimes {
   readonly phases: readonly [number, number, number];
 }
 
-/** Count live combat phases. Use the same phase boundaries as the attacks. */
-export class FinaleClock {
-  readonly ticks: [number, number, number, number] = [0, 0, 0, 0];
-
-  count(rt: FinaleRuntime): void {
-    if (rt.finale.phase === 'ensemble') this.ticks[0]++;
-    else if (rt.boss) {
-      const h = must(rt.boss.get(Health));
-      const phase = resolveAct5FinaleBossPhase(h.hp, h.max);
-      if (phase !== 3) this.ticks[phase === 0 ? 1 : phase === 1 ? 2 : 3]++;
-    }
-  }
-}
+export { FinaleClock } from '../fixtures/finaleClock';
 
 const LIMIT = 60 * 900;
 

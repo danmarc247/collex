@@ -7,8 +7,10 @@ import { hurtPlayer, spawnEnemy } from '../../../../src/sim/systems/combat';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { spawnDrops } from '../../../../src/sim/systems/loot';
 import { Enemy, Health, Inventory, Position, Run } from '../../../../src/sim/traits';
-import { must, refSim } from '../../sim/helpers';
+import { saveAt } from '../../fixtures/campaignRoute';
+import { makeSim, must, refSim } from '../../sim/helpers';
 import { gateTo, newCharacter } from './campaign';
+import { campaignTable } from './report';
 import { ScriptedPlayer } from './scriptedPlayer';
 import { playZone, tryZone } from './visit';
 
@@ -170,3 +172,37 @@ describe('scripted player', () => {
     expect(p.bot.mode).toBe('COMBAT');
   });
 });
+
+test('campaign records the operatives and three sovereign phases without counting dialogue', () => {
+  const save = saveAt(4, { level: 30, cleared: 3, loadout: { tier: 3, weapon: 'rifle' } });
+  const sim = makeSim({ scene: 'hub', seed: 7, save });
+  const p = new ScriptedPlayer(sim, 'rifle');
+  const attempt = tryZone(p, {
+    type: 'deploy_finale',
+    chapter15Told: true,
+    knowledge: 90,
+    chapterTold: false,
+  });
+  expect(attempt.end).toBe('clear');
+  const ticks = must(attempt.finaleTicks);
+  expect(ticks.every((n) => n > 0)).toBe(true);
+  expect(ticks.reduce((a, b) => a + b, 0)).toBeLessThan(attempt.steps);
+  const text = campaignTable(
+    {
+      seed: 7,
+      weapon: 'rifle',
+      stopped: null,
+      rows: [
+        {
+          zone: 'wet_room_finale',
+          tries: [attempt],
+          levelIn: 30,
+          levelOut: 30,
+          arena: { skills: null, weaponOnly: null },
+        },
+      ],
+    },
+    'fixture',
+  );
+  expect(text).toContain(ticks.map((n) => (n / 60).toFixed(1)).join(' / '));
+}, 30000);

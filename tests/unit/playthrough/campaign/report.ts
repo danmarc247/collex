@@ -75,6 +75,16 @@ export function campaignTable(result: CampaignResult, commit: string): string {
     `| ${HEAD.join(' | ')} |`,
     `|${HEAD.map(() => '---').join('|')}|`,
     ...result.rows.map(tableRow),
+    ...result.rows.flatMap((row) =>
+      row.tries.flatMap((t, i) =>
+        t.finaleTicks
+          ? [
+              '',
+              `Finale attempt ${i + 1} (${t.end}), operatives / opening / rings / fold in seconds — ${t.finaleTicks.map((n) => (n / 60).toFixed(1)).join(' / ')}.`,
+            ]
+          : [],
+      ),
+    ),
     '',
     `Time in zones: ${minutes(steps(result.rows))} min.`,
     repeats.length > 0
