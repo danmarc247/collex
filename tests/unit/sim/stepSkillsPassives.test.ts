@@ -16,6 +16,7 @@ import {
   type SurvivalPassiveId,
 } from '../../../src/sim/systems/survivalPassives';
 import {
+  Enemy,
   Health,
   Inventory,
   Player,
@@ -55,6 +56,47 @@ function collectSimEvents(sim: SimInternal): unknown[] {
   return [...sim.events];
 }
 
+function equipFourSkills(sim: SimInternal) {
+  const i = inv(sim);
+  if (i.equipped.weapon) i.equipped.weapon.grantedSkills = [];
+  i.equipped.head = makeSkillItem(sim, 'head', ['arc_discharge']);
+  i.equipped.gloves = makeSkillItem(sim, 'gloves', ['sodium_flare']);
+  i.equipped.boots = makeSkillItem(sim, 'boots', ['hydraulic_surge']);
+  i.equipped.lanyard = makeSkillItem(sim, 'lanyard', ['telemetry_ping']);
+}
+
+test('two seed-7 combat runs reproduce all four casts and enemy states for 360 steps', () => {
+  function replay() {
+    const sim = refSim(7);
+    try {
+      invulnerable(sim);
+      placePlayer(sim, 12, 12);
+      spawn(sim, 'enforcer', 12, 14.5, { level: 30 });
+      equipFourSkills(sim);
+      const casts = [];
+      const keys = ['skill1', 'skill2', 'skill3', 'skill4'] as const;
+      const trace = [];
+      for (let tick = 0; tick < 360; tick++) {
+        const input = actions({ aimX: 12, aimZ: 14.5 });
+        const key = tick % 90 === 1 ? keys[Math.floor(tick / 90)] : undefined;
+        if (key) input[key] = true;
+        step(sim, input);
+        for (const event of collectSimEvents(sim) as SkillEvent[]) {
+          if (event.type === 'skillCast') casts.push(event.skillId);
+        }
+        const enemies = sim.world.query(Enemy).map((e) => [e.get(Enemy), e.get(Position), e.get(Health)]);
+        trace.push(JSON.stringify({ activeSkills: getSkillLoadout(sim), enemies }));
+      }
+      expect(casts).toEqual(['arc_discharge', 'sodium_flare', 'hydraulic_surge', 'telemetry_ping']);
+      return trace;
+    } finally {
+      destroySim(sim);
+    }
+  }
+  const first = replay();
+  for (const [tick, frame] of replay().entries()) expect(frame, `step ${tick + 1}`).toBe(first[tick]);
+});
+
 describe('step() wiring for 1-2-3-4 item-granted active skills', () => {
   test('syncs equipped skill items, casts slots 1..4 through step(), hits enemies, and ticks cooldowns deterministically', () => {
     const sim = refSim(7);
@@ -64,12 +106,7 @@ describe('step() wiring for 1-2-3-4 item-granted active skills', () => {
     const foe = spawn(sim, 'enforcer', 12, 14.5, { level: 5 });
     const startHp = hpOf(foe);
 
-    const i = inv(sim);
-    if (i.equipped.weapon) i.equipped.weapon.grantedSkills = [];
-    i.equipped.head = makeSkillItem(sim, 'head', ['arc_discharge']);
-    i.equipped.gloves = makeSkillItem(sim, 'gloves', ['sodium_flare']);
-    i.equipped.boots = makeSkillItem(sim, 'boots', ['hydraulic_surge']);
-    i.equipped.lanyard = makeSkillItem(sim, 'lanyard', ['telemetry_ping']);
+    equipFourSkills(sim);
 
     // Stepping with no skill input syncs loadout slots 0..3 in ITEM_SLOTS order (head, gloves, boots, lanyard).
     step(sim, noActions());

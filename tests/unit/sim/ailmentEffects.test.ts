@@ -67,6 +67,7 @@ describe('ailments change the fight, not only the character sheet', () => {
     run(sim, stim(), 1);
     const poison = getAilmentState(sim).poison;
     expect(poison.active).toBe(false);
+    expect(poison.remainingSteps).toBe(0);
     expect(poison.immunitySteps).toBeGreaterThanOrEqual(AILMENT_DEFS.poison.immunitySteps - 1);
     expect(sim.events).toContainEqual(
       expect.objectContaining({ type: 'ailmentCleanse', ailment: 'poison', reason: 'stim' }),
