@@ -366,6 +366,16 @@ test('60 unchanged sheet updates leave charts untouched and preview skips XP', (
     expect(charts.takeRecords()).toHaveLength(0);
     expect(waterfall.takeRecords()).toHaveLength(0);
     expect(xp.takeRecords()).toHaveLength(0);
+    store.setState({
+      currencies: { ...store.getState().currencies, scrip: 127 },
+      items: [found, makeItem(3)],
+    });
+    expect(charts.takeRecords()).toHaveLength(0);
+    expect(waterfall.takeRecords()).toHaveLength(0);
+    store.setState({ hp: 17, character: { ...character, xp: 1 } });
+    expect(xp.takeRecords().length).toBeGreaterThan(0);
+    expect(charts.takeRecords()).toHaveLength(0);
+    expect(waterfall.takeRecords()).toHaveLength(0);
     q('[data-item-id="2"]').dispatchEvent(new MouseEvent('mouseenter'));
     expect(q('.inv-viz .cs-shape-preview').getAttribute('opacity')).toBe('1');
     expect(q('.inv-viz .cs-cmp-row').textContent).toContain('+6');

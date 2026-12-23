@@ -6,7 +6,7 @@ import { keepFocus } from '../dialog';
 import { clear, h } from '../dom';
 import { actionBar, itemActionButtons } from '../itemActions';
 import { itemIcon } from '../itemIcons';
-import { itemSig, tierBadge } from '../itemview';
+import { equipmentSig, itemSig, tierBadge } from '../itemview';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
@@ -122,7 +122,7 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
     const keyOf = [
       item ? `${itemSig(item)}.${item.locked ? 'L' : 'U'}.${item.junk ? 'J' : 'N'}` : 'none',
       // The comparison weighs the whole build, not only the slot.
-      ITEM_SLOTS.map((k) => (s.equipped[k] ? itemSig(s.equipped[k] as Item) : '-')).join(','),
+      equipmentSig(s.equipped),
       `${s.character?.level ?? 1}.${s.character?.chassisProfileId ?? ''}`,
       equippedSlot ? 'eq' : 'bag',
       s.openStation ?? 'none',

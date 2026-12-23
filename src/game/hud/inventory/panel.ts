@@ -1,12 +1,11 @@
 /** The inventory dialog: three columns, tabs, and which item is inspected or previewed. */
 
 import { ITEM_SLOTS, type Item, type ItemSlot } from '../../../sim/items';
-import { deriveModel } from '../character/model';
 import { onSheetRegistryChange } from '../character/sheetRegistry';
 import { createTicker } from '../character/ticker';
 import { createDialog, keepFocus } from '../dialog';
 import { h } from '../dom';
-import { itemSig } from '../itemview';
+import { equipmentSig, itemSig } from '../itemview';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
@@ -15,6 +14,7 @@ import { createBagColumn } from './bagColumn';
 import { createBagToolbar } from './bagToolbar';
 import type { CellActions, Inspected } from './cellActions';
 import { createCharacterColumn } from './characterColumn';
+import { createCharacterUpdates } from './characterUpdates';
 import { renderDoll } from './dollCells';
 import { createInspector } from './inspector';
 import { createLazyCharts } from './lazyCharts';
@@ -43,7 +43,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   let state: HudState | null = null;
   let sig = '';
   let preview: Item | null = null;
-  let modelSig = '';
+  let equipmentKey = '';
   let disposed = false;
   const getState = () => state;
 
@@ -51,6 +51,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   const waterfallPlace = h('div');
   column.detailedDrawer.append(waterfallPlace);
   const charts = createLazyCharts(ticker, { viz: vizPlace, waterfall: waterfallPlace });
+  const characterUpdates = createCharacterUpdates(charts.update, column.update);
   const rig = createRigPreview(column, () => disposed, getState);
 
   const doll = h('div', { class: 'doll ucs-doll', role: 'group', 'aria-label': STR.inventory.equipped });
@@ -145,23 +146,8 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     rig.setRunning(!disposed && dialog.isOpen() && tabs.isPrimary());
   }
 
-  function refreshModel(force = false): void {
-    const s = state;
-    if (!s || !dialog.isOpen()) return;
-    const c = s.character;
-    const key = [
-      sig,
-      c ? `${c.level}.${c.xp}.${c.xpNext}.${c.weaponClass}.${c.chassisProfileId ?? ''}` : '-',
-      `${Math.round(s.hp)}.${Math.round(s.hpMax)}.${Math.round(s.energyMax)}.${Math.round(s.friction)}`,
-      preview ? itemSig(preview) : '-',
-      tabs.activeTabId(),
-    ].join('|');
-    if (!force && key === modelSig) return;
-    modelSig = key;
-
-    const m = deriveModel(s, preview);
-    charts.update(m);
-    column.update(s, m);
+  function refreshModel(): void {
+    if (state && dialog.isOpen()) characterUpdates.update(state, preview, equipmentKey);
   }
 
   function setPreview(item: Item | null): void {
@@ -212,15 +198,16 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (!o) {
         selectedBagId = null;
         preview = null;
-        modelSig = '';
+        characterUpdates.reset();
       }
     },
     update(s) {
       if (disposed) return;
       state = s;
       if (!dialog.isOpen()) return;
+      equipmentKey = equipmentSig(s.equipped);
       const next = [
-        ITEM_SLOTS.map((k) => (s.equipped[k] ? itemSig(s.equipped[k] as Item) : '-')).join(','),
+        equipmentKey,
         s.items.map((it) => `${itemSig(it)}.${it.locked ? 'L' : 'U'}.${it.junk ? 'J' : 'N'}`).join(','),
         `${Math.floor(s.currencies.scrip)}.${Math.floor(s.currencies.tape)}.${Math.floor(s.currencies.redactions)}`,
         toolbar.filter(),

@@ -1,6 +1,6 @@
 /** Item presentation: signature, tier colour and tier badge. */
 
-import type { Item } from '../../sim/items';
+import { ITEM_SLOTS, type Item, type ItemSlot } from '../../sim/items';
 import { TIER_COLORS, TIER_NAMES } from '../../sim/items/index';
 import { h } from './dom';
 import { cssColor, tierPips, tierShape } from './icons';
@@ -9,6 +9,16 @@ export function itemSig(it: Item): string {
   // Benches can reroll an affix in place, so its value is part of the signature.
   const affixes = it.affixes.map((a) => `${a.id}${a.value}`).join('/');
   return `${it.id}.${it.calibration}.${affixes}.${it.sockets?.lens?.id ?? 0}.${it.sockets?.cue?.id ?? 0}`;
+}
+
+export function equipmentSig(equipped: Record<ItemSlot, Item | null>): string {
+  let key = '';
+  for (const slot of ITEM_SLOTS) {
+    const item = equipped[slot];
+    key += item ? itemSig(item) : '-';
+    key += ',';
+  }
+  return key;
 }
 
 export function tierCss(item: Item): string {
