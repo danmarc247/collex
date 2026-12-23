@@ -1,7 +1,8 @@
 import gsap from 'gsap';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { animateStreakPulse, animateTitleScreen } from '../../src/engine/gsapUi';
 import { isReducedMotion } from '../../src/engine/reducedMotion';
+import { createStreak } from '../../src/game/hud/currencies';
 import { createDialog } from '../../src/game/hud/dialog';
 import '../../src/game/hud/hud.css';
 
@@ -132,4 +133,51 @@ describe('Kinetic editorial UI', () => {
     expect(gsap.getProperty(el, 'scale')).toBe(1);
     expect(el.style.filter).toBe('brightness(1)');
   });
+});
+
+test('live streak pulse has no style reads, restarts cleanly and releases the counter', () => {
+  window.history.replaceState(null, '', '?test=0');
+  expect(isReducedMotion()).toBe(false);
+  const el = document.createElement('div');
+  host.append(el);
+  const styles = vi.spyOn(window, 'getComputedStyle');
+  try {
+    animateStreakPulse(el);
+    const tween = gsap.getTweensOf(el)[0];
+    expect(tween).toBeDefined();
+    tween?.progress(0.5);
+    const scale = Number(el.style.transform.slice(6, -1));
+    const brightness = Number(el.style.filter.slice(11, -1));
+    expect(scale).toBeGreaterThan(1);
+    expect(scale).toBeLessThan(1.24);
+    expect(brightness).toBeGreaterThan(1);
+    expect(brightness).toBeLessThan(1.35);
+    animateStreakPulse(el);
+    expect(gsap.getTweensOf(el)).toHaveLength(1);
+    gsap.getTweensOf(el)[0]?.progress(1);
+    expect(el.style.transform).toBe('');
+    expect(el.style.filter).toBe('');
+    expect(styles.mock.calls.filter(([target]) => target === el)).toHaveLength(0);
+  } finally {
+    styles.mockRestore();
+  }
+});
+
+test('a live streak stops immediately on reduced motion and on widget disposal', () => {
+  window.history.replaceState(null, '', '?test=0');
+  const widget = createStreak();
+  const el = widget.el;
+  host.append(el);
+  animateStreakPulse(el);
+  gsap.getTweensOf(el)[0]?.progress(0.5);
+  host.classList.add('reduced-motion');
+  animateStreakPulse(el);
+  expect(gsap.getTweensOf(el)).toHaveLength(0);
+  expect(getComputedStyle(el).transform).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  expect(el.style.filter).toBe('brightness(1)');
+  host.classList.remove('reduced-motion');
+  animateStreakPulse(el);
+  expect(gsap.getTweensOf(el)).toHaveLength(1);
+  widget.dispose?.();
+  expect(gsap.getTweensOf(el)).toHaveLength(0);
 });

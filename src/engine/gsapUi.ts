@@ -263,21 +263,38 @@ export function animatePlaceBanner(el: HTMLElement): void {
   }
 }
 
+export function cancelStreakPulse(el: HTMLElement): void {
+  gsap.killTweensOf(el);
+}
+
 /** Snappy kinetic counter pop when kill streak climbs. */
 export function animateStreakPulse(el: HTMLElement): void {
   markUsed('gsap');
+  cancelStreakPulse(el);
+  const style = el.style;
   if (isReducedMotion()) {
-    // Skipping the tween must not skip the end state: the counter rests at scale 1 at once.
-    gsap.killTweensOf(el);
-    gsap.set(el, { scale: 1, filter: 'brightness(1)' });
+    // A fresh counter already rests at scale 1. Only reconcile a previous transform if one exists.
+    if (style.transform) gsap.set(el, { scale: 1 });
+    style.filter = 'brightness(1)';
     return;
   }
-  gsap.killTweensOf(el);
-  gsap.fromTo(
-    el,
-    { scale: 1.24, filter: 'brightness(1.35)' },
-    { scale: 1, filter: 'brightness(1)', duration: 0.32, ease: 'power3.out', clearProps: 'transform,filter' },
-  );
+  // Both endpoints are known. Let GSAP own timing and cancellation without asking its CSS
+  // plugin to measure the dirty HUD for a starting transform on the first kill streak.
+  style.transform = 'scale(1.24)';
+  style.filter = 'brightness(1.35)';
+  gsap.to(el, {
+    duration: 0.32,
+    ease: 'power3.out',
+    onUpdate(this: gsap.core.Tween) {
+      const remaining = 1 - this.ratio;
+      style.transform = `scale(${1 + 0.24 * remaining})`;
+      style.filter = `brightness(${1 + 0.35 * remaining})`;
+    },
+    onComplete() {
+      style.transform = '';
+      style.filter = '';
+    },
+  });
 }
 
 /** Crisp <= 180 ms damped horizontal pulse when a disabled or unaffordable action is triggered. */

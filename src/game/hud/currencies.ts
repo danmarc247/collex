@@ -1,6 +1,6 @@
 /** Currency readout, stim counter, place name banner and kill streak counter. */
 
-import { animatePlaceBanner, animateStreakPulse } from '../../engine/gsapUi';
+import { animatePlaceBanner, animateStreakPulse, cancelStreakPulse } from '../../engine/gsapUi';
 import type { HudCurrenciesView } from '../contracts';
 import { h, setHidden, setText, toggleClass } from './dom';
 import type { CurrencyKey } from './icons';
@@ -79,6 +79,7 @@ export function createStreak(): CurrenciesPart {
   let prev = 0;
   return {
     el,
+    dispose: () => cancelStreakPulse(el),
     update(s: HudCurrenciesView) {
       setHidden(el, s.streak < 3);
       setText(num, `x${s.streak}`);
