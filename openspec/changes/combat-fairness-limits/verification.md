@@ -21,7 +21,7 @@ additional attacks in later sectors.
 | Elite first | `tests/unit/sim/combatFairness.test.ts` | Collex-e6vz | PASS 2026-12-23. The elite won the last slot against ten ordinary candidates. |
 | Shocked | `tests/unit/sim/combatFairness.test.ts` | Collex-lmux | Vitest passed 2026-12-23 — a hit that shock lifts over the limit is survived at full health |
 | Crowd | `tests/unit/sim/combatFairness.test.ts`, `tests/unit/sim/lateSectorFairness.test.ts` | Collex-ljlz | Vitest passed 2026-12-23 — 12 enemies around a standing player keep to three marked attacks and all get a turn |
-| Boss in a crowd | `tests/unit/sim/lateSectorFairness.test.ts` | Collex-h3gn | Vitest passed 2026-12-23 — a late boss starts its sweep on time, and the next normal enemy waits |
+| Boss in a crowd | `tests/unit/sim/lateSectorFairness.test.ts`, `tests/unit/sim/bossAttackRange.test.ts` | Collex-fd8y | Passed 2026-12-23. Three late zones and the Sovereign each reached two ordinary escorts plus one boss across 1,200 steps. Multiple circles counted once through the longest warning. The sweep started on time and the next ordinary attack waited at least 15 steps. Range tests include the lance tip and rotating finale beam. |
 | Waiting hounds | `tests/unit/sim/lateSectorFairness.test.ts` | Collex-h3gn | Vitest passed 2026-12-23 — 12 hounds keep their distance and pounce at least 25 times in 1,200 steps |
 | Abilities of the late sectors | `tests/unit/sim/lateSectorFairness.test.ts` | Collex-h3gn | Vitest passed 2026-12-23 — five crowds of Sector IV and V keep to three marked attacks and the gap between them |
 | Sector III | `tests/unit/sim/volatileBySector.test.ts` | Collex-d416 | Vitest passed 2026-12-23 — a volatile enemy leaves a marked explosion |

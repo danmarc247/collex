@@ -160,7 +160,7 @@ const ACT2_TO_CAPSTONE_PATTERN: Readonly<Record<Act2BossPatternId, Sector2Capsto
   cobalt_orbital_barrage: 'rail_barrage',
 };
 
-const ACT2_TO_BASE_BOSS_PATTERN: Readonly<Record<Act2BossPatternId, BossPatternId>> = {
+export const ACT2_TO_BASE_BOSS_PATTERN: Readonly<Record<Act2BossPatternId, BossPatternId>> = {
   slag_cleave: 'cleave_sweep',
   ferrofluid_spike_ring: 'halo_charge',
   sodium_beam_sweep: 'piercing_lance',

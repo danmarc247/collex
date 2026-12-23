@@ -3,7 +3,8 @@ import type { Entity } from 'koota';
 import { lineOfSight } from '../nav';
 import { Body, Enemy, Position, Projectile } from '../traits';
 import { DODGE, type EnemyStats } from '../tuning';
-import { getActiveLiveBossTelegraphs } from './bossChoreography';
+import { bossCanReach, bossMarkNear } from './bossAttackRange';
+import { getActiveLiveBossTelegraphs, getLiveBossState } from './bossChoreography';
 import { getEnemyLiveState } from './combat';
 import { resolveEffectiveEnemyStats } from './enemyStats';
 import { type EnemyExtra, must, type SimInternal } from './internal';
@@ -70,7 +71,9 @@ export function prepareMarkedAttacks(
   tick: number,
 ): void {
   const bossMarks = getActiveLiveBossTelegraphs(sim.world);
-  marked.begin(sim.world, tick, bossMarks.length);
+  let nearMarks = 0;
+  if (player) for (const m of bossMarks) if (bossMarkNear(m, player.x, player.z)) nearMarks++;
+  marked.begin(sim.world, tick, nearMarks);
   if (!player) return;
   countCanisters(sim, player);
   for (let i = 0; i < n; i++) {
@@ -84,7 +87,12 @@ export function prepareMarkedAttacks(
     // between attacks without restarting the gap or counting a live telegraph twice.
     if (E.kind === 'understudy' && !running && !abilities && !bossMarks.some((m) => m.entity === e)) {
       const pos = must(e.get(Position));
-      if (Math.hypot(player.x - pos.x, player.z - pos.z) <= MARKED_ATTACK_RANGE) marked.addRunning();
+      const distance = Math.hypot(player.x - pos.x, player.z - pos.z);
+      if (
+        distance <= MARKED_ATTACK_RANGE ||
+        bossCanReach(getLiveBossState(sim.world, e), distance - player.r)
+      )
+        marked.addRunning();
     }
     // bosses and their adds start without asking
     const waits = E.kind !== 'understudy' && !ex?.bossAdd;
