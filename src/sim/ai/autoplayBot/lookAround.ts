@@ -9,7 +9,7 @@ import { DODGE, WEAPONS } from '../../tuning';
 import { markVisitedNeighborhood } from './cells';
 import { buildHazardCellSet, collectActiveFloorHazards } from './hazards';
 import { STALL_TICK_LIMIT } from './limits.data';
-import { findNearestEnemy, findNearestItemDrop } from './search';
+import { findNearestItemDrop, selectEnemy } from './search';
 import { levelKey, resetNavigationForLevel } from './state';
 import type { AutoplayBotState } from './types';
 import { queueBagCommands, startBacktrack, trackStall } from './upkeep';
@@ -43,7 +43,7 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
   queueBagCommands(sim, hp, actions);
   trackStall(botState, px, pz);
 
-  const nearestEnemy = findNearestEnemy(sim, px, pz);
+  const nearestEnemy = selectEnemy(sim, px, pz, botState.target?.seekEnemyId);
   // Gear that does not fit stays on the floor, else the bot asks for the same item on every step.
   const bagHasRoom = (sim.world.get(Inventory)?.items.length ?? 0) < INVENTORY_CAPACITY;
   const nearestItemDrop = bagHasRoom ? findNearestItemDrop(sim, px, pz) : null;

@@ -2,7 +2,7 @@
 
 import type { Sim } from '../../sim';
 import { Drop, Enemy, Health, Position, Projectile } from '../../traits';
-import { BOSS_TELEGRAPH_DODGE_RADIUS, PROJECTILE_DODGE_RADIUS } from './limits.data';
+import { BOSS_TELEGRAPH_DODGE_RADIUS, COMBAT_ENGAGE_RADIUS, PROJECTILE_DODGE_RADIUS } from './limits.data';
 
 export interface EnemyCandidate {
   entityId: number;
@@ -18,7 +18,8 @@ function isBossEntity(sim: Sim, entityId: number, kind: string): boolean {
   return kind === 'understudy' || Boolean(sim.sector2EntityMeta?.[entityId]?.isBoss);
 }
 
-export function findNearestEnemy(sim: Sim, px: number, pz: number): EnemyCandidate | null {
+export function selectEnemy(sim: Sim, px: number, pz: number, seekEnemyId?: number): EnemyCandidate | null {
+  let sought: EnemyCandidate | null = null;
   let best: EnemyCandidate | null = null;
   for (const e of sim.world.query(Enemy, Position, Health)) {
     const E = e.get(Enemy);
@@ -27,12 +28,10 @@ export function findNearestEnemy(sim: Sim, px: number, pz: number): EnemyCandida
     if (!E || !p || !h || h.hp <= 0 || E.state === 'dead') continue;
     const dist = Math.hypot(p.x - px, p.z - pz);
     const entityId = e as number;
-    if (
-      !best ||
-      dist < best.dist - 1e-5 ||
-      (Math.abs(dist - best.dist) <= 1e-5 && entityId < best.entityId)
-    ) {
-      best = {
+    const nearer =
+      !best || dist < best.dist - 1e-5 || (Math.abs(dist - best.dist) <= 1e-5 && entityId < best.entityId);
+    if (nearer || entityId === seekEnemyId) {
+      const candidate = {
         entityId,
         x: p.x,
         z: p.z,
@@ -41,8 +40,13 @@ export function findNearestEnemy(sim: Sim, px: number, pz: number): EnemyCandida
         windupOrStrike: E.state === 'windup' || E.state === 'strike',
         isBoss: isBossEntity(sim, entityId, E.kind),
       };
+      if (nearer) best = candidate;
+      if (entityId === seekEnemyId) sought = candidate;
     }
   }
+  // A wall can make the Euclidean nearest pack alternate on every detour.
+  // Keep the destination only while both packs are outside combat.
+  if (sought && best && !sought.awake && !best.awake && best.dist > COMBAT_ENGAGE_RADIUS) return sought;
   return best;
 }
 

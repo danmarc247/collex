@@ -93,6 +93,7 @@ export function seekDistantEnemy(view: BotView): boolean {
     botState.target = {
       x: nearestEnemy.x,
       z: nearestEnemy.z,
+      seekEnemyId: nearestEnemy.entityId,
       label: `SEEK_HOSTILE#${nearestEnemy.entityId}`,
       cell: enemyCell,
     };

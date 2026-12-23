@@ -7,6 +7,7 @@ export interface AutoplayTarget {
   z: number;
   label: string;
   cell?: number;
+  seekEnemyId?: number;
 }
 
 export interface AutoplayBotState {
