@@ -13,4 +13,4 @@
 - [x] 3.2 Determinism and cadence tests
 
 ## 4. Verify
-- [ ] 4.1 Run npm run verify and attach a screenshot
+- [x] 4.1 Run npm run verify and attach a screenshot

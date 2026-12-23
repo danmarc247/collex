@@ -1,9 +1,9 @@
 # Proposal: Sector III Hub and Gallery Zones
 
-## Problem
+## Why
 Collex currently lacks Sector III (`GALLERY & OPTIC`): Outpost Hub `hub_gallery` and its three distinct zones (`bloom_gallery`, `triptych_monolith`, `polarized_prism`), along with specialized regional mechanics such as real-time mirror-floor roughness/rough reflections, prism laser beam raycast hazards, triptych light wall state switches, landmark geometry, and calibrated difficulty pacing.
 
-## Proposal
+## What Changes
 1. **Outpost Hub (`hub_gallery`)**:
    - Add safe outpost hub `hub_gallery` with re-arming terminals, lore terminals, and portal bridges to the gallery sectors.
 2. **Gallery & Optic Zones (`bloom_gallery`, `triptych_monolith`, `polarized_prism`)**:
