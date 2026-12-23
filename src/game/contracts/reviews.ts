@@ -229,6 +229,22 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'level-up',
+    issue: 'Collex-pyxm.6',
+    scene: 'tenement',
+    check:
+      'In Debug → Sandbox press +1 CHARACTER LEVEL. Judge the ring, the sound and the line, then open GEAR to read what is new.',
+  },
+  {
+    ...outpost,
+    id: 'hit-flash',
+    issue: 'Collex-8ami',
+    scene: 'tenement',
+    check:
+      'Hit single enemies and a group. A struck enemy lights up warm for a moment; judge strength and colour. With Reduce flashing on, none lights up.',
+  },
+  {
+    ...outpost,
     id: 'grade-noir',
     issue: 'Collex-4zd.4.2',
     look: 'corroded_noir',

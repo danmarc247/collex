@@ -80,7 +80,7 @@ The pickup step SHALL advance only when the player picks up the vest, and the eq
 - **THEN** the tutorial goes to enter hub
 
 ### Requirement: Exit needs the finished tutorial
-The prologue exit SHALL stay shut until the vest is equipped. Leaving through it SHALL complete the prologue. The pause menu's way to the outpost SHALL not be available during the prologue; Skip Tutorial SHALL remain, and SHALL mark the prologue complete.
+The prologue exit SHALL stay shut until the vest is equipped. Leaving through it SHALL complete the prologue. The pause menu's way to the outpost SHALL not be available during the prologue; Skip Tutorial SHALL remain, and SHALL mark the prologue complete. Both ways out are a hub arrival, which fills the stims up to 2; Skip Tutorial SHALL give nothing else.
 
 #### Scenario: Exit shut before the vest is equipped
 - **WHEN** all 3 hostiles are dead, the vest is not equipped and the player interacts at the exit
@@ -89,6 +89,10 @@ The prologue exit SHALL stay shut until the vest is equipped. Leaving through it
 #### Scenario: Leaving completes the prologue
 - **WHEN** the vest is equipped and the player interacts at the exit
 - **THEN** the scene is the hub and `prologueCompleted` is `true`
+
+#### Scenario: Skipping gives only the arrival stims
+- **WHEN** a new character uses Skip Tutorial
+- **THEN** the character is in the hub with 2 stims, and the equipment, bag and credits are those of a new character
 
 ### Requirement: Prologue survives death and reload
 Death or a reload during the prologue SHALL return the player to the corridor start, not to the hub. Finished steps SHALL stay finished. If the player does not yet own the vest, the 3 hostiles SHALL be there again and the vest SHALL drop again when they die. If the player owns it, neither SHALL appear again.

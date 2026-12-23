@@ -2,6 +2,7 @@ import { createBars, createMeters } from './bars';
 import { createBossHud } from './bossHud';
 import { createCurrencies, createPlace, createStreak } from './currencies';
 import { setStyle } from './dom';
+import { createLevelUpLine } from './levelUp';
 import type { Part } from './part';
 import { createPrologueBanner } from './prologueBanner';
 import { createProvingReadout } from './provingReadout';
@@ -92,6 +93,7 @@ export function registerPlayWidgets(
     'prologue',
     createPrologueBanner(() => intents.skipPrologue?.(), reveal),
   );
+  add('tc', 50, 'level-up', createLevelUpLine());
   add('tr', 10, 'proving', provingPart);
   add('bl', 10, 'status', statusChipsPart);
   add('bl', 20, 'bars', createBars());

@@ -32,6 +32,8 @@ export function initialHudState(): HudState {
     azimuth: 0,
     dots: [],
     barks: [],
+    levelUp: null,
+    newUnlocks: [],
     conversation: null,
     collapsePhase: 'idle',
     floats: [],

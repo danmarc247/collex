@@ -447,6 +447,7 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
       'play.clearance',
       'play.boss',
       'play.prologue',
+      'play.level-up',
       'play.proving',
       'play.status',
       'play.bars',

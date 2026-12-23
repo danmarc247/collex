@@ -6,9 +6,15 @@ import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { advancePrologueEvent, deployPrologueZone0, getPrologueState } from '../../../src/sim/systems/flow';
+import { travelToSectorHub } from '../../../src/sim/systems/flow/sector1/hub';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { advancePrologue, isZone1UnlockedByPrologue } from '../../../src/sim/systems/prologueOnboarding';
+import {
+  advancePrologue,
+  createPrologueState,
+  isZone1UnlockedByPrologue,
+} from '../../../src/sim/systems/prologueOnboarding';
 import { Drop, Enemy, Health, Inventory, Player, Position, Run } from '../../../src/sim/traits';
+import { STIM } from '../../../src/sim/tuning';
 
 const VEST = 'Recovered Conduit Vest';
 const sims: Sim[] = [];
@@ -178,6 +184,36 @@ describe('prologue exit', () => {
     expect(arrived.prologueCompleted).toBe(true);
     expect(isZone1UnlockedByPrologue(arrived)).toBe(false);
     expect(isZone1UnlockedByPrologue(advancePrologue(arrived, { type: 'complete_hub_briefing' }))).toBe(true);
+  });
+});
+
+describe('stims on the first arrival at the outpost', () => {
+  const skip = (sim: SimInternal) => {
+    // What Skip Tutorial does in the game.
+    sim.prologue = createPrologueState({ skipPrologue: true });
+    travelToSectorHub(sim, 'projection_sanctuary');
+  };
+  it('a new character starts the prologue without any', () => {
+    expect(inv(prologue()).stims).toBe(0);
+  });
+  it('Skip Tutorial gives the two of every hub arrival and nothing else', () => {
+    const sim = prologue();
+    const { equipped, items, currencies } = structuredClone(inv(sim));
+    skip(sim);
+    expect(run(sim).scene).toBe('hub');
+    expect(inv(sim).stims).toBe(STIM.minAfterHub);
+    expect(inv(sim)).toMatchObject({ equipped, items, currencies });
+  });
+  it('walking out of the exit gives the same two', () => {
+    const sim = prologue();
+    kill(sim, 3);
+    step(sim, noActions());
+    command(sim, { type: 'equip', itemId: takeVest(sim) } as Command);
+    standOn(sim, sim.level.exit.x, sim.level.exit.z);
+    step(sim, noActions());
+    step(sim, { ...noActions(), interact: true });
+    expect(run(sim).scene).toBe('hub');
+    expect(inv(sim).stims).toBe(STIM.minAfterHub);
   });
 });
 

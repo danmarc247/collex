@@ -5,6 +5,7 @@ import { createRng, deriveSeed } from '../rng';
 import { markUsed } from '../usage';
 import { isNpcPurelyFunctional, type PostFinaleNpcContext } from './hubInteractionRouter';
 import type { Sense } from './perception';
+import { STATION_OF_ROLE } from './postStoryCast';
 
 export const HUB_NPC_ROLES = ['quartermaster', 'optics_tech', 'telemetry_archivist'] as const;
 
@@ -352,12 +353,10 @@ export function setHubNpcPurelyFunctional(sim: HubNpcSim, role: HubNpcRole, pure
   }
 }
 
-/**
- * Synchronizes every hub operator's purely functional (zero-lore) flag from post-finale progress.
- */
+/** Synchronizes every hub operator's purely functional (zero-lore) flag from post-finale progress. */
 export function syncHubNpcPostFinaleMode(sim: HubNpcSim, ctx: PostFinaleNpcContext): void {
   for (const op of sim.operators) {
-    setHubNpcPurelyFunctional(sim, op.id, isNpcPurelyFunctional(op.id, ctx));
+    setHubNpcPurelyFunctional(sim, op.id, isNpcPurelyFunctional(STATION_OF_ROLE[op.id], ctx));
   }
 }
 

@@ -1,4 +1,5 @@
 import { h } from '../dom';
+import { SOURCE_URL } from '../strings/menus';
 import type { Ui } from '../ui';
 
 export function createCredits(ui: Ui, back: () => void) {
@@ -11,7 +12,19 @@ export function createCredits(ui: Ui, back: () => void) {
     h('p', { text: 'Game design and development · Collex contributors' }),
     h('p', { text: 'Rendering · Three.js   /   Simulation · Koota' }),
     h('p', { text: 'Story · ink and inkjs   /   Sound · ZzFX and Tone.js' }),
-    h('p', { text: 'Type · Noto Sans   /   Code · AGPL-3.0' }),
+    h('p', { text: 'Type · Noto Sans' }),
+    // AGPL-3.0, section 13: whoever plays over a network is offered the source.
+    h(
+      'p',
+      { text: 'Code · AGPL-3.0   /   ' },
+      h('a', {
+        href: SOURCE_URL,
+        target: '_blank',
+        rel: 'noopener',
+        'data-testid': 'source-link',
+        text: 'Source code',
+      }),
+    ),
     close,
   );
   return { el, close };

@@ -5,6 +5,7 @@
  * texture, one row per figure, four texels per joint) holds the place and the colour of each joint.
  * A crowd of one kind therefore costs one draw call and one for its shadow, however many parts it
  * has. A joint without an entry shrinks to a point: a cloaked plate, or a crest the figure lacks.
+ * The fourth value of the colour is 0 without an entry, else 1 plus the light of a hit.
  */
 import {
   attribute,
@@ -26,6 +27,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Finish } from './finish';
+import { HIT_FLASH } from './hitFlash';
 
 export interface Joint {
   readonly key: string;
@@ -93,6 +95,7 @@ function createMaterial(
 
   const finish = varying(joint.y);
   const tint = varying(texel(3).xyz);
+  const struck = varying(texel(3).w.sub(1).max(0));
   const optic = finish.greaterThan(1.5);
   const plate = finish.greaterThan(0.5);
   const value = (name: 'roughness' | 'metalness') => {
@@ -106,11 +109,13 @@ function createMaterial(
     select(plate, light('color', 'plate'), light('color', 'dark')),
   );
   m.colorNode = tint.mul(base);
-  m.emissiveNode = select(
+  // `select` has no type that covers both a colour and a vector.
+  const glow = select(
     optic,
     tint.mul(OPTIC_GLOW),
     select(plate, light('emissive', 'plate'), light('emissive', 'dark')),
-  );
+  ) as unknown as ReturnType<typeof vec3>;
+  m.emissiveNode = glow.add(vec3(...HIT_FLASH.color).mul(struck));
   m.roughnessNode = value('roughness');
   m.metalnessNode = value('metalness');
   return m;
@@ -127,6 +132,7 @@ export class JointedBatch {
   private readonly width: number;
   private readonly taken: Uint8Array;
   private figures = 0;
+  private lit = 0;
 
   constructor(
     key: string,
@@ -173,9 +179,13 @@ export class JointedBatch {
     this.figures = 0;
   }
 
-  /** Starts the next figure, still without parts. Returns false when there is no room for it. */
-  open(): boolean {
+  /**
+   * Starts the next figure, still without parts, with the light `lit` (0 to 1) of a hit on it.
+   * Returns false when there is no room for it.
+   */
+  open(lit = 0): boolean {
     if (this.figures >= this.capacity) return false;
+    this.lit = lit;
     const from = this.figures++ * this.width;
     this.data.fill(0, from, from + this.width);
     this.taken.fill(0);
@@ -199,7 +209,7 @@ export class JointedBatch {
     d[o + 12] = color?.r ?? 1;
     d[o + 13] = color?.g ?? 1;
     d[o + 14] = color?.b ?? 1;
-    d[o + 15] = 1;
+    d[o + 15] = 1 + this.lit;
   }
 
   /** The number of parts `key` drawn this frame. */
@@ -207,6 +217,13 @@ export class JointedBatch {
     let n = 0;
     for (let f = 0; f < this.figures; f++) n += this.matrices(key, f).length;
     return n;
+  }
+
+  /** Light of a hit on the parts `key` of a figure, for tests and debugging. */
+  light(key: string, figure = 0): number {
+    const s = this.slots.get(key);
+    if (!s || figure >= this.figures) return 0;
+    return Math.max(0, (this.data[figure * this.width + s.first * TEXELS * 4 + 15] as number) - 1);
   }
 
   /** Where the parts `key` of a figure are, for tests and debugging. */

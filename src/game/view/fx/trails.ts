@@ -7,7 +7,8 @@
  * Both write into the additive decal batch; storage is a fixed pool.
  */
 import { DECAL, type DecalBatch, decalSpec } from './decals';
-import { SHOCK, SWING } from './fx-tuning';
+import { SWING } from './fx-tuning';
+import { SHOCK } from './shockRings.data';
 
 interface Trail {
   kind: 0 | 1; // 0 swing, 1 shock
@@ -22,6 +23,8 @@ interface Trail {
   life: number;
   gain: number;
   inner: number;
+  /** A ring that keeps its size and only fades. */
+  still: boolean;
 }
 
 const POOL = 96;
@@ -48,6 +51,7 @@ export class Trails {
         life: 1,
         gain: 1,
         inner: 0.4,
+        still: false,
       });
     }
   }
@@ -78,7 +82,7 @@ export class Trails {
     this.list.push(t);
   }
 
-  shock(kind: ShockKind, x: number, z: number, radius: number, time: number): void {
+  shock(kind: ShockKind, x: number, z: number, radius: number, time: number, still = false): void {
     const t = this.take();
     if (!t) return;
     const s = SHOCK[kind];
@@ -94,6 +98,7 @@ export class Trails {
     t.life = s.life;
     t.gain = s.gain;
     t.inner = 0.06;
+    t.still = still;
     this.list.push(t);
   }
 
@@ -131,7 +136,7 @@ export class Trails {
         s.shape = DECAL.ring;
         s.arc = Math.PI * 2;
         // Ease-out expansion, ring fades and thins as it grows.
-        const e = 1 - (1 - u) * (1 - u);
+        const e = t.still ? 0.5 : 1 - (1 - u) * (1 - u);
         s.fill = 0.12 + 0.86 * e;
         s.inner = t.inner * (1.6 - u);
         s.alpha = 1 - u;

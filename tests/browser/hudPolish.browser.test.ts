@@ -6,7 +6,7 @@ import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud, initialHudState } from '../../src/game/hud';
 import { type BossHudState, UNNAMED_BOSS_ID, UNNAMED_BOSS_NAME } from '../../src/game/hud/bossHudState';
 import { tierPips, tierShape } from '../../src/game/hud/icons';
-import type { HudIntents, HudState } from '../../src/game/hud/state';
+import type { HudIntents, HudState, Settings } from '../../src/game/hud/state';
 import { AILMENT_DEFS } from '../../src/sim/systems/ailments';
 import {
   createSectorClearanceState,
@@ -406,6 +406,21 @@ test('quality defaults to ultra and exposes all six choices in order', async () 
   const select = one('#set-quality') as HTMLSelectElement;
   expect(select.value).toBe('ultra');
   expect([...select.options].map((o) => o.value)).toEqual(['ultra', 'high', 'mid', 'low', 'minimal', 'auto']);
+});
+
+test('a new quality offers a reload, and going back takes the offer away', async () => {
+  store.setState({ flow: 'title' });
+  await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
+  one('[data-testid=title-settings]').click();
+  const offer = one('[data-testid=quality-reload]');
+  expect(shown(offer)).toBe(false);
+  const pick = (quality: Settings['quality']) =>
+    store.setState({ settings: { ...store.getState().settings, quality } });
+  pick('low');
+  expect(shown(offer)).toBe(true);
+  expect(shown(one('[data-testid=quality-reload-button]'))).toBe(true);
+  pick('ultra');
+  expect(shown(offer)).toBe(false);
 });
 
 test('reduced motion stops label jitter immediately at high and mid decay', () => {

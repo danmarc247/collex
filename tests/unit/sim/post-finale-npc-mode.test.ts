@@ -256,7 +256,7 @@ describe('Post-Finale NPC Mode: post-story conversation -> purely functional (ze
 
     syncHubNpcPostFinaleMode(sim, {
       ending: 'quiet',
-      seenBeatIds: ['post_story_quartermaster'],
+      seenBeatIds: ['post_story_merchant'],
     });
 
     // Step 10 seconds with player within greet range of quartermaster:

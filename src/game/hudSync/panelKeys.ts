@@ -143,6 +143,7 @@ export function telemetryKey(
     out2Sig,
     wallSig,
     debriefSig,
+    sim.storyEnding?.() ?? '',
     seenSig,
   ].join('#');
 }

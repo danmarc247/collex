@@ -1,0 +1,12 @@
+/** Colour, size and life of the rings that run outward on the floor, per cause. */
+import { PAL } from './fx-tuning';
+
+export const SHOCK = {
+  explosion: { color: PAL.amber, radius: 1.3, life: 0.45, gain: 3 },
+  static: { color: PAL.blue, radius: 1.1, life: 0.35, gain: 3.5 },
+  slam: { color: 0xffd9a0, radius: 1.0, life: 0.35, gain: 2 },
+  elite: { color: PAL.crimson, radius: 2.2, life: 0.5, gain: 3 },
+  exit: { color: PAL.cyan, radius: 3.0, life: 1.0, gain: 2.5 },
+  dodge: { color: 0x9ab4c8, radius: 0.9, life: 0.3, gain: 1.2 },
+  levelUp: { color: PAL.amber, radius: 2.4, life: 1.1, gain: 2.4 },
+} as const;

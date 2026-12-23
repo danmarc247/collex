@@ -1,0 +1,73 @@
+.level-up {
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+  justify-content: center;
+  margin-top: 0.5rem;
+  color: var(--ui-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  animation: level-up-in 0.18s ease-out;
+}
+
+.level-up[hidden] {
+  display: none;
+}
+
+.level-up-label {
+  font-size: 0.8rem;
+}
+
+.level-up-level {
+  color: var(--ui-accent-primary);
+  font-size: 1.3rem;
+}
+
+/* A square as well as the colour, so the mark does not rely on colour alone. */
+.has-new-unlocks {
+  position: relative;
+}
+
+.has-new-unlocks::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  background: var(--ui-accent-primary);
+}
+
+.new-unlocks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.new-unlocks li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.5em;
+  padding: 0.3rem 0;
+  font-size: 0.8rem;
+}
+
+.new-unlocks li > span:last-child {
+  grid-column: 2;
+}
+
+.new-unlock-tag {
+  color: var(--ui-accent-primary);
+}
+
+@keyframes level-up-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-up {
+    animation: none;
+  }
+}

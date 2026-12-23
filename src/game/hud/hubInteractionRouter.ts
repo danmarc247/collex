@@ -281,6 +281,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   const { sim, hud, openStationPanel } = deps;
   const seenBeatIds = deps.seenBeatIds ?? new Set(sim.seenBeatIds);
   sim.seenBeatIds = seenBeatIds;
+  if (deps.storyEnding) sim.storyEnding = deps.storyEnding;
   const clearedZones = deps.clearedZones ?? new Set<string>();
   const isHubActive = deps.isHubActive ?? (() => sim.level.theme === 'hub');
 

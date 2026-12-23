@@ -3,7 +3,7 @@ import { observeWorld } from '../../sim/observations';
 
 import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level';
-import { pellRequisitionTopic } from '../../sim/npc/hubProgression';
+import { closingTalkWaits, pellRequisitionTopic } from '../../sim/npc/hubProgression';
 import type { Sim } from '../../sim/sim';
 import { shouldRevealStragglerPings } from '../../sim/systems/sectorClearance';
 import {
@@ -151,8 +151,9 @@ export function createMinimapFeed() {
       const run = level.theme === 'hub' ? observeWorld(sim).run : undefined;
       const unread =
         run?.depth === 0 &&
-        run.sectorsCleared > 0 &&
-        !sim.seenBeatIds?.has(pellRequisitionTopic(run.sectorsCleared));
+        (sim.storyEnding?.()
+          ? closingTalkWaits('merchant', sim.seenBeatIds ?? new Set(), 0)
+          : run.sectorsCleared > 0 && !sim.seenBeatIds?.has(pellRequisitionTopic(run.sectorsCleared)));
       scanning = unread !== pellUnread || levelChanged || changed || timer >= HUD_SYNC.minimapScanInterval;
       pellUnread = unread;
       if (scanning) {

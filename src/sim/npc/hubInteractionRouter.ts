@@ -129,6 +129,8 @@ export interface PostFinaleNpcContext {
   readonly seenBeatIds: ReadonlySet<string> | readonly string[];
   /** Reached story ending; empty or missing while the story still runs. */
   readonly ending?: string;
+  /** 0 is Outpost-04; later outposts have a cast of their own. */
+  readonly hubDepth?: number;
 }
 
 export interface OperatorDialogueInteraction {
@@ -497,8 +499,7 @@ function normalizeDeaths(deaths: number): number {
 export function isNpcPurelyFunctional(npcId: string, ctx: PostFinaleNpcContext): boolean {
   if (!isStoryOver(ctx.ending)) return false;
   const seenSet = toReadonlySet(ctx.seenBeatIds);
-  const postStoryBeat = getPostStoryBeatForNpc(npcId);
-  return seenSet.has(postStoryBeat.id);
+  return seenSet.has(resolvePostStoryBeat(npcId, ctx.hubDepth).id);
 }
 
 function isBeatEligible(

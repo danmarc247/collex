@@ -564,7 +564,7 @@ describe('HubInteractionRouter Outpost-04 live panel & inkKnot routing', () => {
       const sync = createHudSync(new THREE.Vector3()),
         rig = createCameraRig(1);
       const read = createDebriefFeed();
-      const beacon = () => read(sim, 1, 0, 0, 1, false).operators.pell.overheadMarker;
+      const beacon = () => read(sim, 1, 0, 0, 1, false, 0).operators.pell.overheadMarker;
       expect(beacon()).toBe('!');
       const pin = () =>
         sync

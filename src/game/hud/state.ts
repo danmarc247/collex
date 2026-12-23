@@ -121,6 +121,18 @@ export interface Bark {
   line: string;
 }
 
+export interface LevelUpLine {
+  id: number;
+  level: number;
+}
+
+/** Something a level-up unlocked, ready to show. */
+export interface UnlockInfo {
+  id: string;
+  name: string;
+  effect: string;
+}
+
 export type FloatText = FloatTextEntry;
 
 export interface StoryConversation {
@@ -219,6 +231,10 @@ export interface HudState {
   /** Minimap extras: rooms, crates, seen elites and boss, awake packs (minimap-plus). */
   minimap?: MinimapFeed;
   barks: Bark[];
+  /** The line of the latest level-up while it shows. */
+  levelUp?: LevelUpLine | null;
+  /** Everything this character unlocked since the game started, oldest first. */
+  newUnlocks?: readonly UnlockInfo[];
   conversation?: StoryConversation | null;
   /** The cost of refusing the last fight, while standing still leads there. */
   refusalNotice?: { readonly text: string; readonly hint: string } | null;

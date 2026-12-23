@@ -6,13 +6,13 @@
 
 ## 2. Feedback
 
-- [ ] 2.1 Add effect and sound (depends: 1.1)
-- [ ] 2.2 Add the HUD line and the mark for new unlocks (depends: 1.1)
+- [x] 2.1 Add effect and sound (depends: 1.1)
+- [x] 2.2 Add the HUD line and the mark for new unlocks (depends: 1.1)
 
 ## 3. Tests
 
 - [x] 3.1 Unit tests for the scenarios One level, Two levels at once and At the cap (depends: 1.1)
-- [ ] 3.2 Browser tests for the scenarios In a fight, Two in a row and Read later (depends: 2.1, 2.2)
+- [x] 3.2 Browser tests for the scenarios In a fight, Two in a row and Read later (depends: 2.1, 2.2)
 
 ## 4. Owner
 

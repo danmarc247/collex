@@ -10,6 +10,7 @@ import {
 import { createControls } from './controlsScreen';
 import { createDialog, type Dialog } from './dialog';
 import { h, setAttr, setHidden } from './dom';
+import { createQualityReload } from './qualityReload';
 import { clamp, syncSettingsFields } from './settingsFields';
 import { listUiSkins, resolveSkinId } from './skinRegistry';
 import type { HudIntents, HudState, Settings } from './state';
@@ -56,9 +57,7 @@ const globalTabListeners = new Set<CustomTabListener>();
 export function registerOptionsTab(tab: OptionsTabDefinition): () => void {
   const id = typeof tab.id === 'string' ? tab.id.trim() : '';
   if (!id) throw new Error('Options tab id must be a non-empty string');
-  if (globalCustomTabs.has(id)) {
-    throw new Error(`Options tab "${id}" is already registered`);
-  }
+  if (globalCustomTabs.has(id)) throw new Error(`Options tab "${id}" is already registered`);
   const normalized: OptionsTabDefinition = { ...tab, id };
   globalCustomTabs.set(id, normalized);
   for (const listener of [...globalTabListeners]) listener('add', normalized);
@@ -391,10 +390,12 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   });
 
   // 1. Display & Skin tab
+  const qualityReload = createQualityReload(ui);
   const displayGroup = h(
     'div',
     { class: 'opt-group' },
     makeSelect('quality', STR.settings.quality, STR.settings.qualities),
+    qualityReload.el,
     makeSelect('uiScale', STR.settings.uiScale, interfaceScales),
     makeRange('hudScale', STR.settings.hudScale, 0.85, 1.3, 0.05),
     makeSelect(
@@ -500,6 +501,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     syncedSettings = v;
     syncSettingsFields(v, inputs, outputs);
     controls.update(v);
+    qualityReload.update(v.quality);
   };
   syncTabVisibility();
 
@@ -533,9 +535,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       cancelCapture();
       globalTabListeners.delete(onGlobalTabChange);
       controls.show(false);
-      for (const cleanup of [...customTabCleanups.values()]) {
-        cleanup();
-      }
+      for (const cleanup of [...customTabCleanups.values()]) cleanup();
       dialog.dispose();
     },
   };

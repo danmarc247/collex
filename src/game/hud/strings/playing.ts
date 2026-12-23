@@ -24,6 +24,13 @@ export const hud = {
   ],
 } as const;
 
+export const levelUp = {
+  label: 'Level up',
+  level: (level: number) => `Level ${level}`,
+  heading: 'New since you last looked',
+  tag: 'NEW',
+} as const;
+
 export const controlsHelp = {
   leftButton: 'Left button',
   leftButtonUse: 'Move / attack target / interact',

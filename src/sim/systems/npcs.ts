@@ -2,10 +2,10 @@ import type { SceneId } from '../actions';
 import { operatorRoutes } from '../level/hubs/npcRoutes';
 import { stepFieldEncounters } from '../npc/fieldEncounters';
 import { fieldEncountersFor } from '../npc/fieldEncountersFor';
-import { createHubNpcSim, stepHubNpcs } from '../npc/hubNpcs';
+import { createHubNpcSim, stepHubNpcs, syncHubNpcPostFinaleMode } from '../npc/hubNpcs';
 import { createSense, hearEvent, seeStep } from '../npc/perception';
 import { advanceCrew, advanceOperator, createCrew, createRoute, face } from '../npc/routines';
-import { Clock, Npc, Player, Position } from '../traits';
+import { Clock, Npc, Player, Position, Run } from '../traits';
 
 import { must, type NpcRuntime, type SimInternal } from './internal';
 
@@ -86,6 +86,13 @@ export function npcStep(sim: SimInternal, panel?: string | null) {
       if (op.route?.away && sense.listening)
         face(op, Math.atan2(sense.heardX - op.x, sense.heardZ - op.z), previousYaw);
     }
+    const ending = sim.storyEnding?.();
+    if (ending)
+      syncHubNpcPostFinaleMode(r.hub, {
+        ending,
+        seenBeatIds: sim.seenBeatIds ?? [],
+        hubDepth: must(sim.world.get(Run)).depth,
+      });
     stepHubNpcs(r.hub, x, z);
     for (const c of r.crew) {
       seeStep(c.sense, { x: c.x, z: c.z, yaw: c.facingYaw }, x, z, sim);

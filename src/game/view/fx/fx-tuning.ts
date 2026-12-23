@@ -402,15 +402,6 @@ export const SWING = {
   } as Record<string, number>,
 };
 
-export const SHOCK = {
-  explosion: { color: PAL.amber, radius: 1.3, life: 0.45, gain: 3 },
-  static: { color: PAL.blue, radius: 1.1, life: 0.35, gain: 3.5 },
-  slam: { color: 0xffd9a0, radius: 1.0, life: 0.35, gain: 2 },
-  elite: { color: PAL.crimson, radius: 2.2, life: 0.5, gain: 3 },
-  exit: { color: PAL.cyan, radius: 3.0, life: 1.0, gain: 2.5 },
-  dodge: { color: 0x9ab4c8, radius: 0.9, life: 0.3, gain: 1.2 },
-} as const;
-
 /** Tier colours if the item module does not export them (it does: TIER_COLORS wins). */
 export const FALLBACK_TIER_COLORS = [0xb8c0c8, 0x3d8bff, 0xffd23d, 0xff7a1a, 0xd1123f, 0xe8e8ff] as const;
 /** Ground ring shape per tier 1..6: so tier never reads by colour alone. */

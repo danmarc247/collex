@@ -8,6 +8,7 @@ import { createDecayFx } from './effects';
 import { createEnemyBars, createFloats, createLoot } from './floats';
 import { createHints } from './hints';
 import { createHubNameplates } from './hubLabels';
+import { createUnlockMarks } from './levelUp';
 import { createMinimap } from './minimap';
 import type { OverlayController } from './overlayMachine';
 import type { Part } from './part';
@@ -83,6 +84,12 @@ export function createPlayLayer({
     br,
     overlay: overlayZone,
   });
+  const unlockMarks = createUnlockMarks(actionDock.gearBtn);
+  let prevOverlay = overlay.state;
+  const stopWatchingOverlay = overlay.subscribe((next) => {
+    if (prevOverlay === 'inventory' && next !== 'inventory') unlockMarks.sheetClosed();
+    prevOverlay = next;
+  });
   let prevHudState: HudState | null = null;
   registerPlayWidgets(slotRegistry, intents, reveal);
   const parts: Part[] = [
@@ -109,6 +116,7 @@ export function createPlayLayer({
     collapseOverlay,
     fps,
     update(s: HudState, inPlay: boolean) {
+      unlockMarks.update(s);
       if (inPlay) for (const p of parts) p.update(s);
       else {
         decayFx.update(s);
@@ -119,6 +127,8 @@ export function createPlayLayer({
       prevHudState = s;
     },
     dispose() {
+      stopWatchingOverlay();
+      unlockMarks.dispose();
       barks.dispose?.();
       reveal.dispose();
       minimap.dispose?.();

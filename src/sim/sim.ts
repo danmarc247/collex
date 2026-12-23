@@ -56,6 +56,8 @@ export interface Sim {
   nextPaintDecaySteps?: PaintDecaySteps;
   /** Live story progress shared by operator beacons and the map. */
   seenBeatIds?: ReadonlySet<string>;
+  /** The reached ending, empty while the story runs. Set by the story module of the game. */
+  storyEnding?: () => string;
   /** True only in the step where interact went down. */
   interactPressed?: boolean;
   world: World;

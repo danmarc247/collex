@@ -12,6 +12,7 @@ import { createEnemyPass } from './hudSync/enemies';
 import { createFloats } from './hudSync/floats';
 import { createHubLabels } from './hudSync/hubLabels';
 import { createInventoryFeed } from './hudSync/inventory';
+import { createLevelUpFeed } from './hudSync/levelUp';
 import { createLootLabels } from './hudSync/loot';
 import { createMinimapFeed } from './hudSync/minimap';
 import { createOutpostPanels } from './hudSync/outpostPanels';
@@ -61,6 +62,7 @@ export function createHudSync(
   const inventory = createInventoryFeed();
   const ailmentsFeed = createAilmentsFeed();
   const passives = createPassivesFeed();
+  const levelUp = createLevelUpFeed();
   const skills = createSkillsFeed();
   const boss = createBossFeed();
   const clearance = createClearanceFeed();
@@ -148,6 +150,9 @@ export function createHudSync(
       patch.dots = minimap.dots;
       patch.minimap = minimap.feed;
       patch.barks = floats.barks();
+      const gained = levelUp.read(sim, events, dt);
+      patch.levelUp = gained.line;
+      patch.newUnlocks = gained.unlocks;
       patch.floats = floats.shown;
       patch.enemyBars = enemies.bars;
       patch.hubLabels = hubLabels(

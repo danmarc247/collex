@@ -171,7 +171,8 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed
       }
 
       const debriefsSnap =
-        bridge.debriefs ?? readDebriefs(s, sectorsCleared, deaths, know, wingsCleared, bossDefeated);
+        bridge.debriefs ??
+        readDebriefs(s, sectorsCleared, deaths, know, wingsCleared, bossDefeated, run?.depth ?? 0);
       npcView.sync(routinesSnap, debriefsSnap, frame.dt);
       copyCrew();
       for (let i = 0; i < npcView.slots.length; i++) {

@@ -40,7 +40,8 @@ export const settings = {
   uiSkin: 'UI skin',
   compactHud: 'Compact HUD mode',
   hudAutoFade: 'Context HUD auto-fade',
-  quality: 'Graphics quality (reload to apply)',
+  quality: 'Graphics quality',
+  qualityReload: { note: 'The new quality starts after a reload.', button: 'Reload now' },
   controls: {
     dodge: 'Dodge',
     stim: 'Stim',

@@ -41,6 +41,7 @@ export {
   type HubOperatorDescriptor,
   type HubOperatorId,
 } from './hubProgression/operators.data';
+export { closingTalkWaits, postStoryDebriefs } from './hubProgression/postStory';
 export {
   advanceHubShiftIntro,
   createHubProgression,

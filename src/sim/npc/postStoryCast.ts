@@ -8,6 +8,13 @@ const PEOPLE = {
   supervisor: 'philippa',
 } as const;
 
+/** The station each operator role of an outpost runs. */
+export const STATION_OF_ROLE = {
+  quartermaster: 'merchant',
+  optics_tech: 'gaffer',
+  telemetry_archivist: 'supervisor',
+} as const;
+
 /** The bench changes hands: Marguerite in Outposts II and IV, Solis in III and V. */
 const BENCH_BY_DEPTH: Readonly<Record<number, string>> = {
   1: 'marguerite',

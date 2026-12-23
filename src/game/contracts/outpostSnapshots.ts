@@ -28,11 +28,13 @@ import {
   type DebriefBeaconsSnapshot,
   type DebriefTrackerState,
   type HubTelemetryWall,
+  postStoryDebriefs,
   SECTOR_01_TOTAL_ZONES,
   SECTOR_01_ZONE_IDS,
   snapshotDebriefBeacons,
   syncDebriefsFromProgress,
 } from '../../sim/npc/hubProgression';
+import { isStoryOver } from '../../sim/npc/postStoryCast';
 import { observeClock, observeInventory, observeRun, observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import { getAilmentState } from '../../sim/systems/ailments';
@@ -344,15 +346,18 @@ export function buildTelemetryWallSnapshot(
   } else if (simOut.hubLoop?.debriefs) {
     debriefs = snapshotDebriefBeacons(simOut.hubLoop.debriefs);
   } else {
-    const tracker = syncDebriefsFromProgress(createDebriefTracker(), {
-      runs: run?.sectorsCleared ?? 0,
-      deaths: run?.deaths ?? 0,
-      know: 0,
-      zonesCleared,
-      clearedZones: clearedZoneIds,
-      bossDefeated,
-      seenChapters: toSeenBeatList(simOut.seenBeatIds, seenBeatIds),
-    });
+    const seen = toSeenBeatList(simOut.seenBeatIds, seenBeatIds);
+    const tracker = isStoryOver(sim.storyEnding?.())
+      ? postStoryDebriefs(new Set(seen), hubDepth)
+      : syncDebriefsFromProgress(createDebriefTracker(), {
+          runs: run?.sectorsCleared ?? 0,
+          deaths: run?.deaths ?? 0,
+          know: 0,
+          zonesCleared,
+          clearedZones: clearedZoneIds,
+          bossDefeated,
+          seenChapters: seen,
+        });
     debriefs = snapshotDebriefBeacons(tracker);
   }
 

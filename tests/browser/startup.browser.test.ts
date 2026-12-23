@@ -74,6 +74,10 @@ test('credits return to the roster and confirming a class launches Zone 0 once',
     expect(title.el.textContent).not.toContain('EXIT');
     btn('title-credits').click();
     expect(btn('credits-back')).toBeTruthy();
+    // AGPL-3.0 section 13: players over a network must be offered the source.
+    const source = title.el.querySelector<HTMLAnchorElement>('[data-testid="source-link"]');
+    expect(source?.href).toMatch(/^https:\/\/github\.com\//);
+    expect(source?.rel).toContain('noopener');
     btn('credits-back').click();
     btn('roster-create-0').click();
     expect(btn('roster-profile-vanguard_breacher').getAttribute('aria-pressed')).toBe('true');

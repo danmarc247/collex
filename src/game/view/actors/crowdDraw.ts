@@ -5,6 +5,7 @@ import { type Actor, figureScale } from './actorState';
 import type { SkinnedEnemy } from './anim-table';
 import { CLOAK } from './cloak';
 import type { FigureBatches, FigurePart } from './figureBatches';
+import { HitFlashes } from './hitFlash';
 import { CROWD, FLASH_TIME, FLINCH, figureSize } from './tuning';
 
 const SHADOW_RANGE2 = 18 * 18;
@@ -22,6 +23,7 @@ export function createCrowdDraw(
 ) {
   const nodePart = { key: '', node: group as THREE.Object3D, local: null, color: null };
   const sorted: Actor[] = [];
+  const hitFlashes = new HitFlashes();
   const viewProj = new THREE.Matrix4();
   const viewFrustum = new THREE.Frustum();
   const viewSphere = new THREE.Sphere(new THREE.Vector3(), CROWD.viewRadius);
@@ -84,7 +86,10 @@ export function createCrowdDraw(
       a.kit?.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live');
       a.rig.root.updateMatrixWorld(true);
       const cloaked: number = a.corpse ? 0 : (a.rig.mesh.userData.dissolve ?? 0);
-      if (a.sciFiChassis) batches.pushFigure(a.sciFiChassis.parts, cloaked, a.seed);
+      if (a.sciFiChassis) {
+        const lit = a.corpse ? 0 : hitFlashes.read(a, a.flashT0, time, ctx.reduceFlashing === true);
+        batches.pushFigure(a.sciFiChassis.parts, cloaked, a.seed, lit);
+      }
       if (cloaked > CLOAK.gearAbove) continue;
       if (a.weapon) pushNode(a.weapon);
       if (a.ornament?.visible) pushNode(a.ornament);

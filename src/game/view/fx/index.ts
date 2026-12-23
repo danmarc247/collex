@@ -35,6 +35,7 @@ import { DecalBatch } from './decals';
 import { drawDecoys } from './decoys';
 import { Drops } from './drops';
 import { BLEED, CAPACITY, PAINT_COLOR, PAL, TELEGRAPH } from './fx-tuning';
+import { levelUpCue } from './levelUpCue';
 import { FlashLights } from './lights';
 import { isSector2BossDeathArchetype, LiveBossTelegraphs } from './liveBossTelegraphs';
 import { Particles } from './particles';
@@ -411,6 +412,9 @@ export class Fx {
               m * 0.75,
             );
           }
+          break;
+        case 'levelUp':
+          levelUpCue(look.player, this.trails, P, m, time, this.deaths.reducedMotion);
           break;
         case 'level':
           this.clear();

@@ -1,0 +1,43 @@
+/** Turns level-up events into the HUD line and the list of unlocks the player has yet to read. */
+import type { SimEvent } from '../../sim/events';
+import type { LevelUpLine, UnlockInfo } from '../hud/state';
+import { describeUnlock } from './unlockText';
+
+/** The line ends before the 2.5 s limit of the spec. */
+export const LEVEL_UP_LINE_SECONDS = 2.4;
+
+export interface LevelUpView {
+  line: LevelUpLine | null;
+  unlocks: readonly UnlockInfo[];
+}
+
+export function createLevelUpFeed() {
+  let character: object | null = null;
+  let nextId = 1;
+  let left = 0;
+  let line: LevelUpLine | null = null;
+  let unlocks: readonly UnlockInfo[] = [];
+
+  return {
+    /** `sim` identifies the character: its unlocks survive a new floor, another character starts empty. */
+    read(sim: object, events: readonly SimEvent[], dt: number): LevelUpView {
+      if (sim !== character) {
+        character = sim;
+        line = null;
+        unlocks = [];
+      }
+      if (line) {
+        left -= dt;
+        if (left <= 0) line = null;
+      }
+      for (const e of events) {
+        if (e.type !== 'levelUp') continue;
+        line = { id: nextId++, level: e.to };
+        left = LEVEL_UP_LINE_SECONDS;
+        const fresh = e.unlocks.map(describeUnlock).filter((u) => u !== null);
+        if (fresh.length) unlocks = [...unlocks, ...fresh];
+      }
+      return { line, unlocks };
+    },
+  };
+}

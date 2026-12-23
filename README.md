@@ -1,6 +1,6 @@
 # Collex
 
-**Build 149** (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 150** (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -74,7 +74,7 @@ review only. Never publish that output.
 
 The production title walkthrough records cumulative browser transfers at the roster, when the first Zone becomes playable, and three seconds later. Look for `Cold start download` in the E2E log. Each JSON attachment includes the document and completed resources, counts repeat transfers, and separates cache hits and unmeasurable responses. Browser transfer sizes include estimated overhead and depend on the server’s compression. The asset manifest alone cannot establish the first-view download.
 
-Measured on 23 December 2026 with `vite preview`: 2.87 MB in 63 requests at the title (limit 5 MB in `GAME.md`) and 12.60 MB in total when the first Zone is playable. Cold visits to Sectors II–V transferred 6.32–7.11 MB each, including startup.
+Measured on 23 December 2026 with `vite preview`: 2.87 MB in 63 requests at the title (limit 5 MB in `GAME.md`) and 12.60 MB in total when the first Zone is playable. Cold visits to Sectors II–V transferred 6.32–7.11 MB each, including startup. The limit per zone or outpost is 10 MB.
 
 ### Measuring combat performance
 
@@ -260,3 +260,4 @@ Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.m
 | 145 | First original artwork made for the game: 42 line icons, one for every item type (12 weapons, 15 pieces of gear, 4 lens gems, 4 cue cores, the prop brick, 6 empty-slot placeholders), drawn in one hairline language taken from the interface references. They show in inventory cells, equipment slots, vendor rows and the item tooltip in the item's tier colour; `[DBG]` → ITEM ICONS lists the whole set at three sizes. The finished `growth-curves` change is archived (`openspec/specs/growth-curves`). `npm run plan -- sync` no longer needs a second run. |
 | 148 | Sectors grow with progress (owner's choice for enemy totals). Tenement Row is 170 cells a side with about 475 enemies, Foundry Vaults 180 with about 550, Stacks floor 0 186 with about 560, and every deeper Stacks floor 196 with the full 600. Before, every sector held exactly 600 and deep floors thinned out to 1.07 enemies per 100 floor cells; now density is 2.4 to 2.7 everywhere. Packs in the first quarter of a sector are back to the normal maximum (12, was up to 26), and the end-to-end check "hunt, kill, loot and paint" passes again. OpenSpec change `growing-sectors`. |
 | 149 | Owner decisions of 20 Dec 2026 carried out. The game is licensed AGPL-3.0 (`LICENSE`); Labyrinthos is removed (rot.js was already the cave generator, level output unchanged); `gsap` is the one named exception to the open-source rule. The as-built specs are archived: `openspec/specs/` holds 27 capabilities describing the code. The rulebook follows the code wherever the code was changed on purpose: 26 of 28 spec-against-code disagreements are settled and their tests pass (names such as CHASSIS COHERENCE and SYNC DRIFT, scrap yields, sector sizes, save version 2, menu settle 160 ms); `GAME.md` camera ranges now include the 46 degree view. |
+| 150 | A level-up now shows a ring, a sound and a line with the new level, and marks new unlocks until the character sheet was opened and closed. Struck enemies light up warm for 0.12 s, at most three times a second and six at a time, never with *Reduce flashing*. After the ending, outpost operators show a beacon while a closing talk waits and drop their story barks afterwards. *Graphics quality* offers the reload it needs, the credits link to the source code (AGPL-3.0), and the download limit is 10 MB per Zone or Outpost |

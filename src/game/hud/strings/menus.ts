@@ -1,6 +1,9 @@
 /** `DODGE.iframes`: 12 of the 15 steps of a dodge. */
 const DODGE_PROTECTS = 'The first 0.2 seconds of a dodge protect you.';
 
+/** Where players get the source of the game (AGPL-3.0, section 13). */
+export const SOURCE_URL = 'https://github.com/danmarc247/collex';
+
 export const recovery = {
   unreadable: 'Save unreadable',
   restored: 'Backup restored',

@@ -10,6 +10,7 @@ import { SECTORS, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import { setWallVisibility, wallVisibility } from '../../src/game/view/wallVisibility/mode';
 import type { EnemyKind } from '../../src/shared/worldVocab';
+import type { SimEvent } from '../../src/sim/events';
 import type { Sim } from '../../src/sim/sim';
 import {
   Corpse,
@@ -273,6 +274,32 @@ test('50 enemies of a zone with kits: every one is drawn and no figure is built 
     expect(s.body('ferrofluid_hound')?.count).toBe(10);
     expect(s.body('foundry_smelter')?.count).toBe(20);
     expect(s.body('sodium_arc_drone')?.count).toBe(10);
+  });
+});
+
+test('a struck enemy lights up on its armour for a moment, and not with reduced flashing', async () => {
+  await stage('sodium_lightbox', async (s) => {
+    s.view.update(s.sim, [], frame());
+    const target = s.spawn('runner', 0, 1) as unknown as number;
+    s.view.update(s.sim, [], frame());
+    const body = s.body('ferrofluid_hound') as JointedBatch;
+    const light = () => Math.max(...body.keys.map((k) => body.light(k)));
+    const hit = { type: 'hit', target, killed: false, crit: false } as unknown as SimEvent;
+    expect(light()).toBe(0);
+    s.view.update(s.sim, [hit], frame());
+    expect(light()).toBe(1);
+    // The light is part of the shader: it has to compile and draw.
+    ctx.scene.updateMatrixWorld(true);
+    await ctx.renderer.renderAsync(ctx.scene, ctx.camera);
+    s.view.update(s.sim, [], frame(8));
+    expect(light()).toBe(0);
+    ctx.reduceFlashing = true;
+    try {
+      s.view.update(s.sim, [hit], frame(30));
+      expect(light()).toBe(0);
+    } finally {
+      ctx.reduceFlashing = false;
+    }
   });
 });
 
