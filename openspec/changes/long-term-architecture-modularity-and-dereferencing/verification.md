@@ -9,9 +9,19 @@
 - **Scenario S-04 (Large Rosters and Service Files Are Modularized)** covers the six roster entry points, outpost services, character math and environmental traps. The standalone skill catalog was split in `2abdaf74` and removed from the live tree in `f4c390ab`. The traps entry point preserves 51 public symbols. Its ten modules range from 102 to 336 lines, with balance tables in `traps/tuning.data.ts`. The 500-line check applies without an exception.
 - **Scenario S-05 (Registering Custom Simulation Phases and HUD Widgets)** covers widget order, nested registration, update-time mutations, external extensions, failed mounts and teardown via `tests/unit/hud/slotRegistry.test.ts`, `tests/unit/hud/skinRegistry.test.ts` and `tests/browser/hudLifecycle.browser.test.ts`. The live fixed step invokes ordered hooks after commands, movement, combat and world processing. Tests cover two worlds, mid-step registration, removal and reverse teardown after an exception. The collection probe keeps disposal handles alive to catch accidental retention.
 
+## Integrated verification
+
+On 23 December 2026, `npm run verify` exited successfully on the fixed revision
+`0f35a5c4`. Type checking, lint, dependency and file-size checks, the production
+build and the trace baseline passed. There were 5,011 passing unit tests, two
+skips and one todo. Chromium passed 872 integration tests. Playwright passed all
+104 end-to-end cases in 18 minutes. A separate `npx openspec validate --all --strict`
+run passed all 186 items. The trace baseline still listed 451 inherited gaps
+at that revision. This run predates the subsequent sector loader changes.
+
 ## Automated Validation Command
 ```bash
-export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH" && npx openspec validate long-term-architecture-modularity-and-dereferencing --strict
+npx openspec validate long-term-architecture-modularity-and-dereferencing --strict
 ```
 
 | Scenario | Verification | Bead | Evidence |
