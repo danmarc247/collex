@@ -6,7 +6,7 @@ Each component owns one authoritative concern with zero competing backlogs or du
 |---|---|---|
 | **Linear** | Product management & business priorities | Optional (not configured) |
 | **OpenSpec** (`2.4.1`) | Requirements, specifications, design, acceptance (`openspec/`) | Installed & active |
-| **Beads** (`1.4.0`) | Execution graph, dependencies, atomic claims, memory (`.beads/`) | Installed & active (embedded Dolt) |
+| **Beads** (`1.4.2`) | Execution graph, dependencies, atomic claims, memory (`.beads/`) | Installed & active (embedded Dolt) |
 | **Superpowers** (`v7.1.0` ref) | Engineering methodology (TDD, debugging, review, verification) | Integrated + harness plugin |
 | **Worktrunk** (`0.85.1`) | Git worktree lifecycle & isolation (`.config/wt.toml`) | Installed & configured |
 | **dependency-cruiser** (`18.9.1`) | Executable architectural constraints (`.dependency-cruiser.cjs`) | Installed & enforced |
@@ -16,7 +16,7 @@ Each component owns one authoritative concern with zero competing backlogs or du
 | Beads Viewer | Retired | Use the live Beads CLI for scheduling, dependencies and triage |
 | **Handoffs Spec Check** (`scripts/spec-trace-check.ts`) | Scenario-to-test traceability (`verification.md`) | Project-local equivalent implemented & tested |
 | **Basic Memory** (`1.1.0`) | Persistent engineering knowledge | Installed via `uv tool` (project-scoped, local only) |
-| **Beads Gates** (`bd gate`) | External execution dependencies (`human`, `timer`, `gh:run`, `gh:pr`, `bead`) | Native in `bd 1.4.0` |
+| **Beads Gates** (`bd gate`) | External execution dependencies (`human`, `timer`, `gh:run`, `gh:pr`, `bead`) | Native in `bd 1.4.2` |
 | **MCP Agent Mail** | Cross-agent mailboxes & advisory file reservations | Optional local server (Beads + disjoint ownership fallback active) |
 | **BeadSpec** (`v0.1.4`) | Graphical desktop inspection | Manual macOS `.dmg` install (optional) |
 | **Git & GitHub Actions** | Source history, worktrees, CI (`.github/workflows/ci.yml`) | Active |

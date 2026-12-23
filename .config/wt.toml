@@ -7,6 +7,8 @@ env-check = "node -v && npm -v"
 
 [post-start]
 deps = "if [ ! -d node_modules ]; then npm ci --prefer-offline; fi"
+# The impact plan and its tests call the pinned Nx and OPA in .tools/, which git ignores (Collex-kjmm).
+tools = "if [ ! -d .tools/nx/node_modules ] || [ ! -x .tools/bin/opa ]; then npm run tools:setup; fi"
 
 [pre-merge]
 typecheck = "npm run typecheck"

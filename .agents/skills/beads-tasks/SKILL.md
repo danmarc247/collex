@@ -5,7 +5,7 @@ description: Use when picking the next piece of work, creating, claiming, updati
 
 # Tasks and project memory with Beads
 
-Tool: `@beads/bd@1.4.0` (MIT), run as `npx bd`. Storage: an embedded Dolt database in `.beads/embeddeddolt/` (ignored by git), synced through the git remote. Everything below was run during testing unless marked.
+Tool: `@beads/bd@1.4.2` (MIT), run as `npx bd`. Storage: an embedded Dolt database in `.beads/embeddeddolt/` (ignored by git), synced through the git remote. Everything below was run during testing unless marked.
 
 ## Session start
 

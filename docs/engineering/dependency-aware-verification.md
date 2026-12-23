@@ -19,7 +19,7 @@ Each tool owns exactly one concern with zero competing backlogs or duplicate exe
 | Tool / Component | Authoritative Ownership | Explicit Non-Goals |
 |---|---|---|
 | **OpenSpec** (`@fission-ai/openspec@2.4.1`) | Behavior specifications, requirements, acceptance scenarios, traceability (`openspec/**/verification.md`) | Does not compute import graphs or execute tests |
-| **Beads + Dolt** (`@beads/bd@1.4.0`) | Work queue, task dependencies, atomic claims, execution state, versioned project memory (`.beads/`) | Does not replace OpenSpec requirements or CI policy |
+| **Beads + Dolt** (`@beads/bd@1.4.2`) | Work queue, task dependencies, atomic claims, execution state, versioned project memory (`.beads/`) | Does not replace OpenSpec requirements or CI policy |
 | **Superpowers** | Engineering discipline (TDD, systematic debugging, review, verification before completion) | Does not replace repository gates or policy schemas |
 | **`dependency-cruiser`** (`18.9.1`) | Source-level static import graph, boundary enforcement, reverse importers across `src/`, `tests/`, `scripts/` | Does not evaluate runtime ECS/event coupling or cache task outputs |
 | **Nx** (`nx@24.1.1` isolated toolchain) | Logical project boundaries, task graph, local computation cache (`.nx/cache`), machine-readable affected projects | Zero source file moves, zero Nx Cloud, zero `@nx/eslint` or `@nx/js` |
