@@ -12,7 +12,7 @@
   "src/engine/vfxRegistry.ts": 574,
   "src/game/contracts/index.ts": 578,
   "src/game/contracts/rosterStorage.ts": 713,
-  "src/game/hud/character/characterScreen.css": 652,
+  "src/game/hud/character/characterScreen.css": 640,
   "src/game/hud/floats.ts": 577,
   "src/game/hud/hubInteractionRouter.ts": 676,
   "src/game/hud/introLoader.ts": 683,

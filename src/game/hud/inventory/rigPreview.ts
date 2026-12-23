@@ -21,7 +21,7 @@ export function createRigPreview(
       if (s.equipped[slot]) eqCount += 1;
     }
     const weapon = s.equipped.weapon;
-    const weaponClass = weapon?.weaponClass ?? (s.character?.hasWeapon ? s.character.weaponClass : null);
+    const weaponClass = weapon?.weaponClass;
     const weaponLabel = weaponClass ? WEAPON_CLASS_NAMES[weaponClass].toUpperCase() : 'UNARMED';
     setText(rigMetaEl, `${weaponLabel} · ${eqCount}/6`);
     setText(rigFallbackStatus, `${weaponLabel} · ${eqCount}/6 SLOTS`);

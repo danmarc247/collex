@@ -99,3 +99,9 @@
 .hud .status-chip-passive:not(.is-active, .is-cooldown) {
   padding: 3px 5px;
 }
+
+@media (min-width: 2880px) and (min-height: 1620px) {
+  .hud .dlg.dlg-inventory .dlg-header h2 {
+    font-size: max(0.78rem, 1.15em);
+  }
+}

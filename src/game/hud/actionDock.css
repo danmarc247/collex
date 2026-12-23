@@ -254,3 +254,13 @@
     bottom: auto;
   }
 }
+
+/* The dock uses pixel-sized controls. Scale its text, hit areas and meters together. */
+@media (min-width: 2880px) and (min-height: 1620px) {
+  .hud {
+    --dock-zoom: clamp(1, var(--hud-scale), 2);
+  }
+  .hud .action-dock {
+    zoom: var(--dock-zoom);
+  }
+}

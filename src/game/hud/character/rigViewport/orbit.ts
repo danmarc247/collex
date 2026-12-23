@@ -7,8 +7,8 @@ export const DEFAULT_ORBIT_YAW = 0.36;
 export const DEFAULT_ORBIT_PITCH = 0.12;
 export const MIN_ORBIT_PITCH = -0.45;
 export const MAX_ORBIT_PITCH = 0.6;
-export const DEFAULT_ORBIT_DISTANCE = 2.65;
-export const ORBIT_CAMERA_TARGET_Y = 0.96;
+export const DEFAULT_ORBIT_DISTANCE = 3.85;
+export const ORBIT_CAMERA_TARGET_Y = 1.055;
 
 export interface RigOrbitOptions {
   initialYaw?: number;

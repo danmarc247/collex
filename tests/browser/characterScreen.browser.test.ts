@@ -260,6 +260,17 @@ describe('Unified Character & Gear screen', () => {
       expect(rect.height).toBeLessThanOrEqual(h - 16);
       expect(rect.width).toBeLessThanOrEqual(w - 16);
       if (w === 3840) {
+        expect.soft(q('[data-testid=inv-rig-meta]').textContent).toBe('UNARMED · 0/6');
+        expect.soft(q('.ad-weapon-short').textContent).toBe('Unarmed');
+        expect
+          .soft(parseFloat(getComputedStyle(q('.dlg-inventory .dlg-title')).fontSize))
+          .toBeGreaterThanOrEqual(30);
+        for (const sel of ['.cs-axis', '.cs-axis-val']) {
+          const el = q(sel);
+          expect.soft(el.getBoundingClientRect().height, sel).toBeGreaterThanOrEqual(20);
+        }
+        q('[data-testid=detailed-stats-toggle]').click();
+        expect(q('.cs-wf-label').getBoundingClientRect().height).toBeGreaterThanOrEqual(20);
         expect(rect.width / w).toBeGreaterThanOrEqual(0.55);
         expect(rect.width / w).toBeLessThanOrEqual(0.85);
       }

@@ -23,6 +23,8 @@
 | Character screen at 4K | `tests/browser/characterScreen.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. Width within 55–85%, no page overflow. |
 | Character screen at 640x360 | `tests/browser/characterScreen.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. Fits inside 624×344 with internal scrolling. |
 
-See the [layout captures and reproduction steps](../../../docs/engineering/quality-gates.md#hud-viewport-scale). Owner review is open.
+See the [layout captures and reproduction steps](../../../docs/engineering/quality-gates.md#hud-viewport-scale).
 
 Owner review 1 on 23 December 2026 — Change approved once applied. Preserve small screens and enlarge the dock and its text at 4K.
+
+[Decision 1 applied](../../../docs/engineering/media/decisions/hud-3840.png) on 23 December. The dock and all of its hit areas scale at 2880 × 1620 and above, reaching 1.9× at Auto on 3840 × 2160.

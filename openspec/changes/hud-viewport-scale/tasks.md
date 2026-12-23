@@ -19,4 +19,4 @@
 ## 4. Review
 
 - [x] 4.1 Capture the HUD at the five sizes into `review/` and update the `character-screen` and `minimap-plus` capture steps that waited for this
-- [ ] 4.2 Owner signs off the HUD at 640x360, 1920x1080 and 3840x2160
+- [x] 4.2 Owner signs off the HUD at 640x360, 1920x1080 and 3840x2160

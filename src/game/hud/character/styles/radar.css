@@ -75,3 +75,22 @@
 .hud .cs-key-preview {
   border-top: 1px solid var(--cs-cyan);
 }
+
+/* Radar first and at full size: its axis labels are text and must stay readable. */
+.hud .inv-viz {
+  grid-template-columns: 1fr;
+}
+.hud .inv-viz-box svg {
+  max-width: 220px;
+  margin: 0 auto;
+}
+.hud .inv-viz-box:nth-child(2) {
+  order: -1;
+  padding: 10px 0;
+}
+/* Expand the radar on large displays so labels and ticks scale together. */
+@media (min-width: 2880px) and (min-height: 1620px) {
+  .hud .inv-viz-box .cs-radar {
+    max-width: clamp(220px, 220px * var(--hud-scale), 440px);
+  }
+}

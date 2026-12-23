@@ -456,6 +456,11 @@ test.each([
     }
     expect(smallText()).toEqual([]);
     const shots: string | undefined = import.meta.env.VITE_SHOTS;
+    if (w === 3840) {
+      expect.soft(box('.action-dock').height).toBeGreaterThanOrEqual(112);
+      expect.soft(box('.ad-lv').height).toBeGreaterThanOrEqual(20);
+      expect.soft(box('.ad-skill').width).toBeGreaterThanOrEqual(130);
+    }
     if (shots && textScale === 1) await page.screenshot({ path: `${shots}/hud-${w}.png` });
     const regions = [...host.querySelectorAll<HTMLElement>('[data-hud-region]')];
     expect(regions.map((el) => el.dataset.hudRegion).sort()).toEqual([

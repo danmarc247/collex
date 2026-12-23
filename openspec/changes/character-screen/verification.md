@@ -25,3 +25,5 @@
 | Small viewport | `tests/browser/characterScreen.browser.test.ts` | Collex-gil | Vitest passed 2026-12-22 at 781e7313 — Small viewport text sizes: core stat tiles stay within panel width at text size 0.85 and 1.3 |
 
 Owner review 5 on 23 December 2026 — Change approved once applied. Preserve the layout and enlarge the small title and chart labels at 4K.
+
+[Decision 5 applied](../../../docs/engineering/media/decisions/character-3840.png) on 23 December. The 4K sheet retains three columns. The title now exceeds 30 px at Auto and visible radar and damage labels exceed 20 px in the test fixture.

@@ -213,7 +213,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   );
 
   // --- Main Unified Row: Core Actions | 4 Configurable Skills | Stim | Utility Stubs ---------
-  const lmb = makeCoreBtn('LMB', 'BATON', 'ad-core');
+  const lmb = makeCoreBtn('LMB', 'UNARMED', 'ad-core');
   const shortName = h('span', { class: 'ad-label ad-weapon-short' });
   lmb.el.append(shortName);
   let lastWeapon = '';
@@ -379,8 +379,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
       // Core actions
       const wc = s.equipped.weapon?.weaponClass;
-      setText(lmb.nameEl, WEAPON_DOCK_LABELS[wc ?? 'baton']);
-      const weapon = s.equipped.weapon?.name || WEAPON_CLASS_NAMES[wc ?? 'baton'];
+      setText(lmb.nameEl, wc ? WEAPON_DOCK_LABELS[wc] : 'UNARMED');
+      const weapon = s.equipped.weapon?.name || (wc ? WEAPON_CLASS_NAMES[wc] : 'Unarmed');
       if (weapon !== lastWeapon) {
         lastWeapon = weapon;
         setText(shortName, weapon.length > 10 ? `${weapon.slice(0, 9)}…` : weapon);

@@ -70,6 +70,8 @@ describe('side panel', () => {
         await page.screenshot({ path: `${shots}/station-260.png` });
       }
       const box = panel.getBoundingClientRect();
+      if (uiScale === 2 && scale === 1.3) expect(box.width).toBeGreaterThanOrEqual(760);
+      if (uiScale === 1 && scale === 1) expect(box.width).toBeCloseTo(540, 0);
       const title = get('.place').getBoundingClientRect();
       const dock = get('.action-dock').getBoundingClientRect();
       const seen = `title ..${title.bottom} panel ${box.top}..${box.bottom} dock ${dock.top}..`;

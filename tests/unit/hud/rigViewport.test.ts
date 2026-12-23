@@ -432,3 +432,27 @@ test('turntable changes silhouette on respec and respects empty hands', () => {
     view.dispose();
   }
 });
+
+test('the inventory camera frames boots, head and all five held props at rest', () => {
+  const view = createRigViewport({ width: 280, height: 196, reducedMotion: true });
+  try {
+    view.camera.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    for (const weaponClass of WEAPON_CLASSES) {
+      view.sync({ weaponClass });
+      view.scene.updateMatrixWorld(true);
+      let extent = 0;
+      view.rigGroup.traverseVisible((node) => {
+        if (!(node instanceof THREE.Mesh) || node.name.startsWith('k04_turntable')) return;
+        const pos = node.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(node.matrixWorld).project(view.camera);
+          extent = Math.max(extent, Math.abs(v.x), Math.abs(v.y));
+        }
+      });
+      expect.soft(extent, weaponClass).toBeLessThan(0.98);
+    }
+  } finally {
+    view.dispose();
+  }
+});

@@ -7,7 +7,7 @@
   right: 12px;
   top: var(--side-top);
   bottom: var(--side-bottom);
-  width: min(540px, calc(100vw - 32px));
+  width: min(clamp(540px, 24em, 880px), calc(100vw - 32px));
   height: fit-content;
   max-height: calc(100dvh - var(--side-top) - var(--side-bottom));
   margin-block: auto;
@@ -24,7 +24,7 @@
     anchor-name: --station-place;
   }
   .hud .dlg.dlg-station {
-    --side-bottom: max(94px, 24px + 4.3em);
+    --side-bottom: max(27px + 67px * var(--dock-zoom, 1), 24px + 4.3em);
     --place-top: 24px;
     --title-height: 2.2em;
     --side-top: calc(var(--place-top) + var(--title-height) + 8px);
@@ -34,7 +34,7 @@
     --title-height: 4.3em;
   }
   .hud[data-hud="compact"] .dlg.dlg-station {
-    --side-bottom: 94px;
+    --side-bottom: calc(27px + 67px * var(--dock-zoom, 1));
   }
   @supports (max-height: anchor-size(height)) {
     .hud .dlg.dlg-station {

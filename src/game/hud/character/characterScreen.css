@@ -567,18 +567,6 @@
   white-space: nowrap;
   letter-spacing: 0.08em;
 }
-/* Radar first and at full size: its axis labels are text and must stay readable. */
-.hud .inv-viz {
-  grid-template-columns: 1fr;
-}
-.hud .inv-viz-box svg {
-  max-width: 220px;
-  margin: 0 auto;
-}
-.hud .inv-viz-box:nth-child(2) {
-  order: -1;
-  padding: 10px 0;
-}
 /* The verdict comes before the details. */
 .hud .ucs-compare-tooltip .ucs-deltas {
   order: -1;
