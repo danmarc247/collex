@@ -185,8 +185,9 @@ describe('XP ring', () => {
     expect(levelLabel(3)).toBe('LV 03');
   });
 
-  test('Level cap: level 99 is full and at cap', () => {
-    expect(xpProgress(99, 0, 1)).toEqual({ frac: 1, pct: 100, atCap: true });
+  test('Level cap: level 29 still gains XP and level 30 is full', () => {
+    expect(xpProgress(29, 0, 1).atCap).toBe(false);
+    expect(xpProgress(30, 0, 1)).toEqual({ frac: 1, pct: 100, atCap: true });
   });
 });
 

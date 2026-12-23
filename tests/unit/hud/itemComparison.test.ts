@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { affixRange } from '../../../src/game/hud/character/characterMath';
 import { deriveModel } from '../../../src/game/hud/character/model';
 import { compareItem, hitText, type ItemComparison } from '../../../src/game/hud/inventory/comparison';
@@ -16,6 +16,7 @@ import { createRng } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
 import { CHASSIS_PROFILE_IDS, setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
 import { refreshStats } from '../../../src/sim/systems/flow';
+import * as loadouts from '../../../src/sim/systems/loadoutPreview';
 import { Run } from '../../../src/sim/traits';
 import { inv, runState } from '../sim/helpers';
 
@@ -234,4 +235,25 @@ describe('Skill numbers', () => {
     expect(skillNumbers(item, c).leftOut).toContain('Counted without ailments on the target.');
     expect(item.description).toMatch(/Builds up Shock/);
   });
+});
+
+test.each([29, 30])('level %i only projects the displayed loadouts', (level) => {
+  const state = worn({}, level);
+  const weapon = gear('weapon');
+  const preview = vi.spyOn(loadouts, 'previewLoadout');
+  try {
+    deriveModel(state, null);
+    expect(preview.mock.calls.map((call) => call[1])).toEqual([level]);
+    preview.mockClear();
+    deriveModel(state, weapon);
+    expect(preview.mock.calls.map((call) => call[1])).toEqual([level, level]);
+    preview.mockClear();
+    compareItem(state, weapon);
+    expect(preview.mock.calls.map((call) => call[1])).toEqual([level, level]);
+    preview.mockClear();
+    compareItem(state, gear('lens'));
+    expect(preview).not.toHaveBeenCalled();
+  } finally {
+    preview.mockRestore();
+  }
 });

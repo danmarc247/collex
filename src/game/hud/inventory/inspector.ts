@@ -123,7 +123,7 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
       item ? `${itemSig(item)}.${item.locked ? 'L' : 'U'}.${item.junk ? 'J' : 'N'}` : 'none',
       // The comparison weighs the whole build, not only the slot.
       equipmentSig(s.equipped),
-      `${s.character?.level ?? 1}.${s.character?.chassisProfileId ?? ''}`,
+      `${s.character?.level ?? 1}.${s.character?.chassisProfileId ?? ''}.${s.character?.sovereignCatalysts ?? ''}`,
       equippedSlot ? 'eq' : 'bag',
       s.openStation ?? 'none',
       s.currencies.scrip,

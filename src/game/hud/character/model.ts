@@ -4,6 +4,7 @@
  */
 
 import type { Item, Stats } from '../../../sim/items';
+import { DEFAULT_CHASSIS_PROFILE_ID } from '../../../sim/systems/chassisProfiles';
 import { type LoadoutPreview, previewLoadout } from '../../../sim/systems/loadoutPreview';
 import { WEAPONS } from '../../../sim/tuning';
 import type { HudState } from '../state';
@@ -38,19 +39,22 @@ export interface CharacterModel {
   } | null;
   /** Expected hit per step of the weapon's combo (WEAPONS mult). */
   combo: number[];
-  /** What the next level adds (integrity, expected hit), or null at the cap. */
-  next: { hp: number; hit: number } | null;
 }
 
-/** The profile a new unit starts with. */
-export const DEFAULT_CHASSIS = 'vanguard_breacher';
+export function projectEquipment(eq: Equipped, info: CharacterInfo = DEFAULT_CHARACTER): LoadoutPreview {
+  return previewLoadout(
+    eq,
+    info.level,
+    info.chassisProfileId ?? DEFAULT_CHASSIS_PROFILE_ID,
+    info.sovereignCatalysts,
+  );
+}
 
 function build(
   eq: Equipped,
   info: CharacterInfo,
-): { numbers: LoadoutPreview; stats: Stats; wf: Waterfall; radar: RadarValues; next: LoadoutPreview } {
-  const profile = info.chassisProfileId ?? DEFAULT_CHASSIS;
-  const numbers = previewLoadout(eq, info.level, profile, info.sovereignCatalysts);
+): { numbers: LoadoutPreview; stats: Stats; wf: Waterfall; radar: RadarValues } {
+  const numbers = projectEquipment(eq, info);
   const { stats } = numbers;
   const wc = eq.weapon?.weaponClass ?? info.weaponClass;
   const armed = !!eq.weapon;
@@ -62,7 +66,6 @@ function build(
     stats,
     wf: waterfall(stats, wb, info.level, wc, armed),
     radar,
-    next: previewLoadout(eq, info.level + 1, profile, info.sovereignCatalysts),
   };
 }
 
@@ -73,44 +76,28 @@ export function deriveModel(
   const info = s.character ?? DEFAULT_CHARACTER;
   const cur = build(s.equipped, info);
   const base = radarValues({}, 0, info.level, info.weaponClass, false);
-  let preview: CharacterModel['preview'] = null;
   const wc = s.equipped.weapon?.weaponClass ?? info.weaponClass;
   const combo = WEAPONS[wc].mult.map((m) => cur.wf.expected * m);
-  const next =
-    info.level >= 99
-      ? null
-      : { hp: cur.next.maxHp - cur.numbers.maxHp, hit: cur.next.averageHit - cur.numbers.averageHit };
   const swappedEq = previewItem ? swapped(s.equipped, previewItem) : null;
-  if (previewItem && swappedEq) {
-    const p = build(swappedEq, info);
-    preview = {
-      item: previewItem,
-      stats: p.stats,
-      numbers: p.numbers,
-      waterfall: p.wf,
-      deltas: sheetDeltas(cur.stats, p.stats),
-    };
-    return {
-      info,
-      equipped: s.equipped,
-      stats: cur.stats,
-      numbers: cur.numbers,
-      current: cur.wf,
-      radar: { base, build: cur.radar, preview: p.radar },
-      preview,
-      combo,
-      next,
-    };
-  }
+  const p = swappedEq ? build(swappedEq, info) : null;
+  const preview =
+    previewItem && p
+      ? {
+          item: previewItem,
+          stats: p.stats,
+          numbers: p.numbers,
+          waterfall: p.wf,
+          deltas: sheetDeltas(cur.stats, p.stats),
+        }
+      : null;
   return {
     info,
     equipped: s.equipped,
     stats: cur.stats,
     numbers: cur.numbers,
     current: cur.wf,
-    radar: { base, build: cur.radar, preview: null },
+    radar: { base, build: cur.radar, preview: p?.radar ?? null },
     preview,
     combo,
-    next,
   };
 }

@@ -5,8 +5,8 @@
 
 import { type Affix, affixText, type Item } from '../../../sim/items';
 import { conditionalAffixes, type LoadoutPreview } from '../../../sim/systems/loadoutPreview';
-import { fmt1, type StatDelta } from '../character/characterMath';
-import { deriveModel } from '../character/model';
+import { fmt1, type StatDelta, sheetDeltas, swapped } from '../character/characterMath';
+import { projectEquipment } from '../character/model';
 import type { HudState } from '../state';
 import { weaponAilmentText } from '../targetAilments';
 
@@ -68,22 +68,23 @@ function without(list: readonly Affix[], other: readonly Affix[]): Affix[] {
 
 /** The comparison for `item`, or null when it goes into no slot (modules, the prop brick). */
 export function compareItem(s: Pick<HudState, 'equipped' | 'character'>, item: Item): ItemComparison | null {
-  const m = deriveModel(s, item);
-  const { preview } = m;
-  if (!preview) return null;
+  const replacement = swapped(s.equipped, item);
+  if (!replacement) return null;
+  const current = projectEquipment(s.equipped, s.character);
+  const preview = projectEquipment(replacement, s.character);
   const now = conditionalAffixes(s.equipped);
-  const then = conditionalAffixes({ ...s.equipped, [item.kind]: item });
-  const ailmentNow = weaponAilmentText(m.numbers.weaponClass);
-  const ailmentThen = weaponAilmentText(preview.numbers.weaponClass);
+  const then = conditionalAffixes(replacement);
+  const ailmentNow = weaponAilmentText(current.weaponClass);
+  const ailmentThen = weaponAilmentText(preview.weaponClass);
   const ailmentChange = (text: string, gained: boolean) =>
     ailmentNow !== ailmentThen && text ? [{ text, gained }] : [];
   return {
     values: VALUES.map(({ key, label, read, text }) => {
-      const before = read(m.numbers);
-      const after = read(preview.numbers);
-      return { key, label, before, after, delta: after - before, afterText: text(preview.numbers) };
+      const before = read(current);
+      const after = read(preview);
+      return { key, label, before, after, delta: after - before, afterText: text(preview) };
     }),
-    stats: preview.deltas,
+    stats: sheetDeltas(current.stats, preview.stats),
     conditional: [
       ...without(then, now).map((a) => ({ text: affixText(a), gained: true })),
       ...ailmentChange(ailmentThen, true),

@@ -82,7 +82,7 @@ The screen SHALL show the character level and XP progress to the next level as a
 - **THEN** the ring is 52 % full and reads LV 03, 78 / 149 and 52 %
 
 #### Scenario: Level cap
-- **WHEN** the character is level 99
+- **WHEN** the character is level 30
 - **THEN** the ring is full and reads MAX
 
 ### Requirement: Posable avatar
