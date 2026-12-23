@@ -354,12 +354,13 @@ export const mountLibraryLab: DebugTabMount = (ctx) => {
       timer = window.setInterval(refreshCounts, 1000);
     }
   }
-  document.addEventListener('visibilitychange', syncCounts);
+  const listeners = new AbortController();
+  document.addEventListener('visibilitychange', syncCounts, { signal: listeners.signal });
   syncCounts();
   return {
     el,
     dispose() {
-      document.removeEventListener('visibilitychange', syncCounts);
+      listeners.abort();
       stopCounts();
     },
   };

@@ -47,18 +47,20 @@ export function createViewport(deps: {
   const resize = () =>
     applySize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
   resize();
+  const listeners = new AbortController();
+  const { signal } = listeners;
   const observer = new ResizeObserver(([entry]) => {
-    if (!entry) return;
+    if (!entry || signal.aborted) return;
     const { width, height } = entry.contentRect;
     if (width >= 1 && height >= 1) applySize(Math.round(width), Math.round(height));
   });
   observer.observe(canvas);
-  window.addEventListener('resize', resize);
+  signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+  window.addEventListener('resize', resize, { signal });
   // Moving the window to another display can change only its pixel density.
-  let density: MediaQueryList;
   function watchDensity() {
-    density = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-    density.addEventListener('change', onDensityChange, { once: true });
+    const density = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    density.addEventListener('change', onDensityChange, { once: true, signal });
   }
   function onDensityChange() {
     applySize(cssSize.w, cssSize.h);
@@ -78,9 +80,7 @@ export function createViewport(deps: {
       return adaptive.scale;
     },
     dispose() {
-      observer.disconnect();
-      density.removeEventListener('change', onDensityChange);
-      window.removeEventListener('resize', resize);
+      listeners.abort();
     },
   };
 }

@@ -32,6 +32,19 @@ describe('first-start notice', () => {
     expect(await answer).toBe(true);
   });
 
+  test('replacement removes the old notice without confirming it or dismissing the next one', async () => {
+    const old = new AbortController();
+    const first = showFlashNotice(false, document.body, old.signal);
+    const reason = new Error('replaced');
+    old.abort(reason);
+    const next = showFlashNotice(true);
+    await expect(first).rejects.toBe(reason);
+    await expect(showFlashNotice(false, document.body, old.signal)).rejects.toBe(reason);
+    expect(document.querySelectorAll('.flash-notice')).toHaveLength(1);
+    await userEvent.keyboard('{Enter}');
+    expect(await next).toBe(true);
+  });
+
   test('is due only until settings are stored', async () => {
     expect(await hasStoredSettings()).toBe(false);
     await storeSettings({ ...DEFAULT_SETTINGS, reduceFlashing: true });

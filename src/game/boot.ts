@@ -5,6 +5,7 @@ import { createEngine } from '../engine/renderer';
 import { ensureBuiltInSectorsRegistered } from '../sim/content/registerBuiltInSectors';
 import { installCrashPath } from './boot/crashPath';
 import { readBootParams } from './boot/params';
+import { guardPendingAudio } from './boot/pendingAudio';
 import { createPendingHooks } from './boot/pendingHooks';
 import { hasStartRequest } from './characterSession';
 import { createGame, type Game } from './game';
@@ -48,21 +49,35 @@ if (testMode || import.meta.env.DEV) window.__game = hooks;
 let activeLoader: IntroLoader | null = null;
 let activeGame: Game | null = null;
 const fatal = new AbortController();
-const fail = installCrashPath(hooks, (reason) => {
-  fatal.abort(reason);
-  activeLoader?.abort();
-});
+let replaced = false;
+let activeRenderer: Awaited<ReturnType<typeof createEngine>>['renderer'] | undefined;
+const reportFailure = installCrashPath(
+  hooks,
+  (reason) => {
+    fatal.abort(reason);
+    activeLoader?.abort();
+  },
+  fatal.signal,
+);
+
+function fail(reason: unknown) {
+  if (!replaced) reportFailure(reason);
+}
 
 /** First start: nothing that moves or flickers is drawn before the notice is confirmed. */
 async function confirmFlashNotice(): Promise<void> {
   if (testMode || (await hasStoredSettings())) return;
   const settings = await loadSettings();
-  await storeSettings({ ...settings, reduceFlashing: await showFlashNotice(settings.reduceFlashing) });
+  await storeSettings({
+    ...settings,
+    reduceFlashing: await showFlashNotice(settings.reduceFlashing, document.body, fatal.signal),
+  });
 }
 
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
   await confirmFlashNotice();
+  fatal.signal.throwIfAborted();
   const options = loadSettings();
   let stopSound: (() => void) | undefined;
   const loader = startIntroLoader(!testMode && !collapsePreview, () => stopSound?.());
@@ -102,10 +117,16 @@ async function boot(): Promise<void> {
     base: import.meta.env.BASE_URL,
     warn: (name, reason) => console.warn(`module ${name} unavailable`, reason),
   });
+  const handOverAudio = guardPendingAudio(pendingModules, fatal.signal);
   // A failed read is reported by the await below; this only stops an early unhandled rejection.
   saved.catch(() => {});
 
   const { renderer, backend } = await createEngine(canvas, forceWebGL);
+  if (fatal.signal.aborted) {
+    await renderer.dispose();
+    return;
+  }
+  activeRenderer = renderer;
   applyLook(renderer);
   renderer.onDeviceLost = (info) => fail(new Error(`device lost: ${info.message}`));
 
@@ -137,7 +158,11 @@ async function boot(): Promise<void> {
     onFatal: fail,
     showFps: import.meta.env.DEV && !testMode,
   });
-  fatal.signal.throwIfAborted();
+  handOverAudio();
+  if (fatal.signal.aborted) {
+    game.dispose();
+    return;
+  }
   activeGame = game;
   loader.finish();
   Object.assign(hooks, {
@@ -157,6 +182,14 @@ boot().catch(fail);
 
 // Vite HMR hot-swap: live-replace pluggable view modules without restarting the ECS world or losing state.
 if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    replaced = true;
+    fatal.abort();
+    activeLoader?.dispose();
+    activeGame?.dispose();
+    activeGame = null;
+    return activeRenderer?.dispose();
+  });
   import.meta.hot.accept(['./registry.ts', './view/level/index.ts', './view/actors/index.ts'], async () => {
     if (!activeGame) return;
     try {
@@ -165,8 +198,9 @@ if (import.meta.hot) {
           throw new Error(`hot-swap module ${name} unavailable`, { cause });
         },
       });
-      await activeGame.hotSwapViews(next);
+      if (!replaced) await activeGame.hotSwapViews(next);
     } catch (err) {
+      if (replaced) return;
       console.warn('hot-swap failed, reloading', err);
       import.meta.hot?.invalidate();
     }

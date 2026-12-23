@@ -317,7 +317,8 @@ export function createConversation(
       intents.chooseStory?.(choiceIndices[n - 1] ?? n - 1);
     }
   };
-  window.addEventListener('keydown', onKeyDown, true);
+  const listeners = new AbortController();
+  window.addEventListener('keydown', onKeyDown, { capture: true, signal: listeners.signal });
 
   return {
     el,
@@ -393,7 +394,7 @@ export function createConversation(
     close: closeConversation,
     dispose() {
       typing.finish();
-      window.removeEventListener('keydown', onKeyDown, true);
+      listeners.abort();
       unbindBackdrop?.();
       unbindBackdrop = null;
       unbindKeyboard();

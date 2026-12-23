@@ -156,6 +156,7 @@ test('moving between displays changes pixel density without changing projection'
   await renderer.init();
   const resize = vi.fn();
   const resolutions: EventTarget[] = [];
+  const registrations = vi.spyOn(EventTarget.prototype, 'addEventListener');
   const match = window.matchMedia.bind(window);
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
     if (!query.startsWith('(resolution:')) return match(query);
@@ -185,6 +186,12 @@ test('moving between displays changes pixel density without changing projection'
     expect(resize).toHaveBeenCalledTimes(1);
     viewport.dispose();
     vi.stubGlobal('devicePixelRatio', 1.2);
+    const densitySignals = registrations.mock.calls.flatMap(([event, , opts], i) =>
+      event === 'change' && resolutions.includes(registrations.mock.contexts[i] as EventTarget)
+        ? [typeof opts === 'object' && opts?.signal?.aborted]
+        : [],
+    );
+    expect(densitySignals).toEqual([true, true, true]);
     resolutions[2]?.dispatchEvent(new Event('change'));
     expect(resets).toHaveBeenCalledTimes(2);
   } finally {

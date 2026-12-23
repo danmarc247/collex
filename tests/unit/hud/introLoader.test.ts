@@ -338,13 +338,15 @@ function installDom(opts: { search?: string; reducedMotion?: boolean } = {}) {
     matchMedia: (query: string) => ({
       matches: Boolean(opts.reducedMotion) && query.includes('prefers-reduced-motion'),
     }),
-    addEventListener: (type: string, fn: (...args: unknown[]) => void) => {
+    addEventListener: (type: string, fn: (...args: unknown[]) => void, options?: AddEventListenerOptions) => {
+      if (options?.signal?.aborted) return;
       let set = windowListeners.get(type);
       if (!set) {
         set = new Set();
         windowListeners.set(type, set);
       }
       set.add(fn);
+      options?.signal?.addEventListener('abort', () => set.delete(fn), { once: true });
     },
     removeEventListener: (type: string, fn: (...args: unknown[]) => void) => {
       windowListeners.get(type)?.delete(fn);
@@ -415,7 +417,8 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
   test('active loader mounts stark #000000 framing, Bodoni Moda COLLEX mark, boot lines, and tears down cleanly on dispose', () => {
     vi.useFakeTimers();
     const { doc, body, raf, caf, windowListeners } = installDom();
-    const loader = startIntroLoader(true);
+    const dismiss = vi.fn();
+    const loader = startIntroLoader(true, dismiss);
 
     const root = doc.querySelector('.intro-loader');
     expect(root).not.toBeNull();
@@ -442,8 +445,11 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
     expect(root?.querySelector('.intro-loader-stage')?.textContent).toBe('OUTPOST-04 // SIGNAL LOCKED');
 
     loader.dispose();
-    // Idempotent second dispose
+    loader.abort();
     loader.dispose();
+    loader.finish();
+    expect(dismiss).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
 
     expect(doc.querySelectorAll('.intro-loader')).toHaveLength(0);
     expect(body.classList.contains('intro-active')).toBe(false);

@@ -49,7 +49,8 @@ export function createWorldTerminal(deps: {
     }
   };
   // In the capture phase, and added before the game's own input: a key the terminal takes goes no further.
-  window.addEventListener('keydown', onKeyDown, true);
+  const listeners = new AbortController();
+  window.addEventListener('keydown', onKeyDown, { capture: true, signal: listeners.signal });
 
   const update = (timeSec: number): void =>
     terminal?.update(sim, {
@@ -106,7 +107,7 @@ export function createWorldTerminal(deps: {
       };
     },
     dispose() {
-      window.removeEventListener('keydown', onKeyDown, true);
+      listeners.abort();
       terminal?.dispose();
       terminal = null;
     },

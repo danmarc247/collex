@@ -63,8 +63,9 @@ export function createAutoplay(deps: {
     setEnabled(typeof detail?.enabled === 'boolean' ? detail.enabled : !enabled);
   };
   const onQuery = (): void => report(true);
-  window.addEventListener(AUTOPLAY_TOGGLE_EVENT, onToggle);
-  window.addEventListener(AUTOPLAY_QUERY_EVENT, onQuery);
+  const listeners = new AbortController();
+  window.addEventListener(AUTOPLAY_TOGGLE_EVENT, onToggle, { signal: listeners.signal });
+  window.addEventListener(AUTOPLAY_QUERY_EVENT, onQuery, { signal: listeners.signal });
 
   return {
     get enabled() {
@@ -73,8 +74,7 @@ export function createAutoplay(deps: {
     nextActions: () => stepAutoplayBot(sim, bot),
     report,
     dispose() {
-      window.removeEventListener(AUTOPLAY_TOGGLE_EVENT, onToggle);
-      window.removeEventListener(AUTOPLAY_QUERY_EVENT, onQuery);
+      listeners.abort();
     },
   };
 }

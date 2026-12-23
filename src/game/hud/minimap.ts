@@ -260,9 +260,10 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     lastDraw = Number.NEGATIVE_INFINITY;
     overlay.onResize();
   };
+  const listeners = new AbortController();
   if (typeof window !== 'undefined') {
-    window.addEventListener('keydown', onKey, true);
-    window.addEventListener('resize', onResize);
+    window.addEventListener('keydown', onKey, { capture: true, signal: listeners.signal });
+    window.addEventListener('resize', onResize, { signal: listeners.signal });
   }
 
   const part: MinimapPart = {
@@ -304,10 +305,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     dispose() {
       unsubProviders();
       overlay.dispose();
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('keydown', onKey, true);
-        window.removeEventListener('resize', onResize);
-      }
+      listeners.abort();
     },
     update(s) {
       last = s;

@@ -282,13 +282,15 @@ function installDom(opts: { search?: string; reducedMotion?: boolean } = {}) {
     matchMedia: (query: string) => ({
       matches: Boolean(opts.reducedMotion) && query.includes('prefers-reduced-motion'),
     }),
-    addEventListener: (type: string, fn: (...args: unknown[]) => void) => {
+    addEventListener: (type: string, fn: (...args: unknown[]) => void, options?: AddEventListenerOptions) => {
+      if (options?.signal?.aborted) return;
       let set = windowListeners.get(type);
       if (!set) {
         set = new Set();
         windowListeners.set(type, set);
       }
       set.add(fn);
+      options?.signal?.addEventListener('abort', () => set.delete(fn), { once: true });
     },
     removeEventListener: (type: string, fn: (...args: unknown[]) => void) => {
       windowListeners.get(type)?.delete(fn);

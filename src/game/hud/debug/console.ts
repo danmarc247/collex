@@ -199,8 +199,9 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
     autoplayState = detail;
     syncSandboxAutoplayUi();
   };
+  const listeners = new AbortController();
   if (typeof window !== 'undefined') {
-    window.addEventListener(AUTOPLAY_STATE_EVENT, onAutoplayState);
+    window.addEventListener(AUTOPLAY_STATE_EVENT, onAutoplayState, { signal: listeners.signal });
   }
 
   function renderSandboxTab(): HTMLElement {
@@ -447,9 +448,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
       else instance?.update?.(s);
     },
     dispose() {
-      if (typeof window !== 'undefined') {
-        window.removeEventListener(AUTOPLAY_STATE_EVENT, onAutoplayState);
-      }
+      listeners.abort();
       unmount();
       musicControls.dispose();
     },

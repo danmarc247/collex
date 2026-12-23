@@ -87,6 +87,7 @@ export function createViewportCache(el: ViewportTarget): ViewportCache {
         dirty = true;
       }
     });
+    ac.signal.addEventListener('abort', () => ro?.disconnect(), { once: true });
     ro.observe(el as Element);
   }
 
@@ -113,9 +114,8 @@ export function createViewportCache(el: ViewportTarget): ViewportCache {
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      ro?.disconnect();
-      ro = null;
       ac.abort();
+      ro = null;
     },
   };
 }

@@ -285,17 +285,20 @@ export function createControls(intents: HudIntents) {
     }
     if (typeof requestAnimationFrame === 'function') frame = requestAnimationFrame(poll);
   }
+  let escapeKeys: AbortController | undefined;
   function show(on: boolean) {
     if (active === on) return;
     active = on;
     if (!on) {
       cancel();
-      window.removeEventListener('keydown', onEscape, true);
+      escapeKeys?.abort();
+      escapeKeys = undefined;
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       return;
     }
-    window.addEventListener('keydown', onEscape, true);
+    escapeKeys = new AbortController();
+    window.addEventListener('keydown', onEscape, { capture: true, signal: escapeKeys.signal });
     render();
     previousMask = padMask();
     poll();

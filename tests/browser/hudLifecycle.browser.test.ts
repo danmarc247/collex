@@ -64,15 +64,14 @@ test('a throwing widget cannot prevent HUD teardown or run again', () => {
 
 test('20 mount cycles release global listeners and viewport observers even with inventory open', () => {
   hud.dispose();
-  const add = vi.spyOn(EventTarget.prototype, 'addEventListener');
-  const remove = vi.spyOn(EventTarget.prototype, 'removeEventListener');
+  const canvas = document.createElement('canvas');
+  const registrations = [window, document, canvas].map((target: EventTarget) =>
+    vi.spyOn(target, 'addEventListener'),
+  );
   const observe = vi.spyOn(ResizeObserver.prototype, 'observe');
   const disconnect = vi.spyOn(ResizeObserver.prototype, 'disconnect');
-  const capture = (options?: boolean | EventListenerOptions) =>
-    typeof options === 'boolean' ? options : !!options?.capture;
   try {
     for (let i = 0; i < 20; i++) {
-      const canvas = document.createElement('canvas');
       const input = createInput(canvas);
       const ticker = createTicker(host);
       const store = createHudStore();
@@ -84,28 +83,18 @@ test('20 mount cycles release global listeners and viewport observers even with 
       ticker.dispose();
       input.dispose();
       expect(host.childElementCount).toBe(0);
-      const remaining = add.mock.calls.flatMap(([type, fn, options], idx) => {
-        const target = add.mock.contexts[idx];
-        if (target !== window && target !== document && target !== canvas) return [];
-        if (typeof options === 'object' && options?.signal?.aborted) return [];
-        if (
-          remove.mock.calls.some(
-            ([event, listener, opts], j) =>
-              remove.mock.contexts[j] === target &&
-              event === type &&
-              listener === fn &&
-              capture(opts) === capture(options),
-          )
-        )
-          return [];
-        return [type];
-      });
-      expect(remaining).toEqual([]);
+      for (const add of registrations) {
+        expect(add.mock.calls.length).toBeGreaterThan(0);
+        const remaining = add.mock.calls.flatMap(([type, , options]) =>
+          typeof options === 'object' && options?.signal?.aborted ? [] : [type],
+        );
+        expect(remaining).toEqual([]);
+      }
       expect(observe).toHaveBeenCalled();
       for (const observer of observe.mock.contexts) expect(disconnect.mock.contexts).toContain(observer);
-      for (const spy of [add, remove, observe, disconnect]) spy.mockClear();
+      for (const spy of [...registrations, observe, disconnect]) spy.mockClear();
     }
   } finally {
-    for (const spy of [add, remove, observe, disconnect]) spy.mockRestore();
+    for (const spy of [...registrations, observe, disconnect]) spy.mockRestore();
   }
 });

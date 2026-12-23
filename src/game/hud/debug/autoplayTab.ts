@@ -72,7 +72,8 @@ export const mountAutoplayTab: DebugTabMount = (ctx) => {
     ctx.intents?.uiSound('click');
   });
 
-  window.addEventListener(AUTOPLAY_STATE_EVENT, onState);
+  const listeners = new AbortController();
+  window.addEventListener(AUTOPLAY_STATE_EVENT, onState, { signal: listeners.signal });
   dispatchAutoplayQuery();
 
   const kv = h(
@@ -105,7 +106,7 @@ export const mountAutoplayTab: DebugTabMount = (ctx) => {
   return {
     el,
     dispose() {
-      window.removeEventListener(AUTOPLAY_STATE_EVENT, onState);
+      listeners.abort();
     },
   };
 };

@@ -4,6 +4,7 @@
  */
 export function saveOnLeave(save: () => unknown, page: EventTarget = window): () => void {
   const onLeave = () => void save();
-  page.addEventListener('pagehide', onLeave);
-  return () => page.removeEventListener('pagehide', onLeave);
+  const listeners = new AbortController();
+  page.addEventListener('pagehide', onLeave, { signal: listeners.signal });
+  return () => listeners.abort();
 }

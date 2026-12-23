@@ -327,7 +327,6 @@ describe('modal backdrop & dialog dismissal (src/game/hud/dialog.ts)', () => {
   test('bindBackdropDismiss handles outside clicks, ignores inner/ignored clicks, avoids double-firing, and removes listeners', () => {
     const { doc, body } = installDom();
     const addSpy = vi.spyOn(doc, 'addEventListener');
-    const removeSpy = vi.spyOn(doc, 'removeEventListener');
 
     const backdrop = createModalBackdrop(body as unknown as HTMLElement);
     backdrop.setOpen(true);
@@ -342,7 +341,12 @@ describe('modal backdrop & dialog dismissal (src/game/hud/dialog.ts)', () => {
       ignoreSelector: '.atlas-trigger',
     });
 
-    expect(addSpy).toHaveBeenCalledWith('click', expect.any(Function), true);
+    expect(addSpy).toHaveBeenCalledWith('click', expect.any(Function), {
+      capture: true,
+      signal: expect.any(AbortSignal),
+    });
+    const registration = addSpy.mock.calls[0]?.[2] as AddEventListenerOptions;
+    expect(registration.signal?.aborted).toBe(false);
 
     // Click inside dialog (self or descendant) does not dismiss.
     doc.dispatchEvent(makeClickEvent(dialogEl));
@@ -370,7 +374,7 @@ describe('modal backdrop & dialog dismissal (src/game/hud/dialog.ts)', () => {
     // Calling dispose removes both document and backdrop listeners cleanly (idempotently).
     dispose();
     dispose();
-    expect(removeSpy).toHaveBeenCalledWith('click', expect.any(Function), true);
+    expect(registration.signal?.aborted).toBe(true);
     expect((backdrop.el as unknown as StubElement).listenerCount('click')).toBe(1);
 
     backdrop.dispose();

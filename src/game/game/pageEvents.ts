@@ -23,10 +23,11 @@ export function watchPage(deps: {
       audio?.setPaused(shouldPauseGameAudio(document.visibilityState, collapse.phase));
     }
   };
-  document.addEventListener('visibilitychange', onVisibility);
+  const listeners = new AbortController();
+  document.addEventListener('visibilitychange', onVisibility, { signal: listeners.signal });
   const offLeave = saveOnLeave(persist);
   return () => {
-    document.removeEventListener('visibilitychange', onVisibility);
+    listeners.abort();
     offLeave();
   };
 }

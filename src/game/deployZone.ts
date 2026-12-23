@@ -37,6 +37,12 @@ export function zoneLabel(zoneId: string): string {
   return `${prefix} // ${SECTOR1_ZONE_LABELS[zoneId as Sector1ZoneId] ?? zone?.displayName ?? zoneId.toUpperCase()}`;
 }
 
+export function enterZone(sim: Sim, zoneId: string): void {
+  const zone = getZoneModule(zoneId);
+  if (zone?.onEnter) zone.onEnter(sim);
+  else deployZoneById(sim, zoneId);
+}
+
 export function deployZoneById(sim: Sim, zoneId: string): boolean {
   const sectorId = getZoneModule(zoneId)?.sectorId ?? 'sector1';
   return DEPLOYERS[sectorId]?.(sim, zoneId).ok ?? false;

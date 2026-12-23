@@ -238,8 +238,9 @@ export function bindBackdropDismiss(
     dismissOnce(e);
   };
 
+  const listeners = new AbortController();
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('click', onDocumentClick, true);
+    document.addEventListener('click', onDocumentClick, { capture: true, signal: listeners.signal });
   }
   if (opts.backdropEl) {
     opts.backdropEl.addEventListener('click', onBackdropClick);
@@ -248,9 +249,7 @@ export function bindBackdropDismiss(
   return () => {
     if (disposed) return;
     disposed = true;
-    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
-      document.removeEventListener('click', onDocumentClick, true);
-    }
+    listeners.abort();
     if (opts.backdropEl && typeof opts.backdropEl.removeEventListener === 'function') {
       opts.backdropEl.removeEventListener('click', onBackdropClick);
     }

@@ -9,6 +9,7 @@ import type { GameHooks } from '../hooks';
 export function installCrashPath(
   hooks: GameHooks,
   stop: (reason: unknown) => void,
+  signal: AbortSignal,
 ): (reason: unknown) => void {
   function fail(reason: unknown): void {
     stop(reason);
@@ -40,7 +41,7 @@ export function installCrashPath(
     hooks.faults++;
     console.warn(`fault ${hooks.faults} during play, the game goes on`, reason);
   }
-  window.addEventListener('error', (e) => onUncaught(e.error ?? e.message));
-  window.addEventListener('unhandledrejection', (e) => onUncaught(e.reason));
+  window.addEventListener('error', (e) => onUncaught(e.error ?? e.message), { signal });
+  window.addEventListener('unhandledrejection', (e) => onUncaught(e.reason), { signal });
   return fail;
 }

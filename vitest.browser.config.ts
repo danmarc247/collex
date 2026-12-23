@@ -8,6 +8,8 @@ export default defineConfig({
   cacheDir: '.vite-browser',
   optimizeDeps: {
     include: [
+      'stats-gl',
+      'three/addons/inspector/Inspector.js',
       '@homie-rocks/scatter/corridor.js',
       '@homie-rocks/scatter/discindex.js',
       '@homie-rocks/scatter/keepout.js',

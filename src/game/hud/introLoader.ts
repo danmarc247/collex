@@ -470,7 +470,8 @@ export function startIntroLoader(enabled: boolean, onDismiss?: () => void): Intr
     canvas.height = Math.max(240, Math.floor(ih * dpr));
   };
   resize();
-  window.addEventListener?.('resize', resize);
+  const listeners = new AbortController();
+  window.addEventListener?.('resize', resize, { signal: listeners.signal });
 
   let failSafeTimer: ReturnType<typeof setTimeout> | null = null;
   let removeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -484,28 +485,28 @@ export function startIntroLoader(enabled: boolean, onDismiss?: () => void): Intr
     }
   }
 
-  function cleanup(): void {
-    onDismiss?.();
-    if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
-    raf = 0;
-    if (failSafeTimer) clearTimeout(failSafeTimer);
-    failSafeTimer = null;
-    if (removeTimer) clearTimeout(removeTimer);
-    removeTimer = null;
-    window.removeEventListener?.('resize', resize);
-    document.body?.classList?.remove('intro-active');
-    root.remove();
-  }
-
-  function dismiss(): void {
+  function stop(): void {
     if (done) return;
     done = true;
     if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
     raf = 0;
     if (failSafeTimer) clearTimeout(failSafeTimer);
     failSafeTimer = null;
-    window.removeEventListener?.('resize', resize);
+    listeners.abort();
     onDismiss?.();
+  }
+
+  function cleanup(): void {
+    stop();
+    if (removeTimer) clearTimeout(removeTimer);
+    removeTimer = null;
+    document.body?.classList?.remove('intro-active');
+    root.remove();
+  }
+
+  function dismiss(): void {
+    if (done) return;
+    stop();
     root.classList.add('is-fading');
     // Phase 1: background fades in as loader dissolves; Phase 2: logo; Phase 3: menu.
     document.body?.classList?.remove('intro-active');
@@ -667,6 +668,7 @@ export function startIntroLoader(enabled: boolean, onDismiss?: () => void): Intr
       syncBootLines(targetPct);
     },
     finish() {
+      if (done) return;
       targetPct = 100;
       stageEl.textContent = 'OUTPOST-04 // SIGNAL LOCKED';
       syncBootLines(100);
@@ -675,13 +677,7 @@ export function startIntroLoader(enabled: boolean, onDismiss?: () => void): Intr
       if (failSafeTimer) clearTimeout(failSafeTimer);
       failSafeTimer = setTimeout(dismiss, waitMs);
     },
-    abort() {
-      done = true;
-      cleanup();
-    },
-    dispose() {
-      done = true;
-      cleanup();
-    },
+    abort: cleanup,
+    dispose: cleanup,
   };
 }

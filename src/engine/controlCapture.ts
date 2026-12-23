@@ -17,13 +17,13 @@ export function padMask(pad = connectedPad()): number {
 }
 
 export function captureControl(pad: boolean, done: (code: string | number | null) => void): () => void {
+  const listeners = new AbortController();
   let previous = padMask();
   let frame = 0;
   const stop = () => {
     clearTimeout(timeout);
     if (frame) cancelAnimationFrame(frame);
-    window.removeEventListener('keydown', key, true);
-    window.removeEventListener('pointerdown', mouse, true);
+    listeners.abort();
   };
   const finish = (code: string | number | null) => {
     stop();
@@ -50,8 +50,8 @@ export function captureControl(pad: boolean, done: (code: string | number | null
     else frame = requestAnimationFrame(poll);
   }
   const timeout = setTimeout(() => finish(null), 8000);
-  window.addEventListener('keydown', key, true);
-  window.addEventListener('pointerdown', mouse, true);
+  window.addEventListener('keydown', key, { capture: true, signal: listeners.signal });
+  window.addEventListener('pointerdown', mouse, { capture: true, signal: listeners.signal });
   if (pad) frame = requestAnimationFrame(poll);
   return stop;
 }

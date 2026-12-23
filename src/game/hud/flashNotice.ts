@@ -10,7 +10,9 @@ import { STR } from './strings';
 export function showFlashNotice(
   reduceFlashing: boolean,
   root: HTMLElement = document.body,
+  signal?: AbortSignal,
 ): Promise<boolean> {
+  if (signal?.aborted) return Promise.reject(signal.reason);
   const check = h('input', {
     type: 'checkbox',
     id: 'flash-notice-reduce',
@@ -38,14 +40,23 @@ export function showFlashNotice(
     h('p', { class: 'flash-notice-hint', text: STR.flashNotice.hint }),
     confirm,
   );
-  root.append(form);
-  // Space switches the setting, Enter confirms.
-  check.focus();
-  return new Promise((resolve) => {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
+  return new Promise((resolve, reject) => {
+    const cancel = () => {
       form.remove();
-      resolve(check.checked);
-    });
+      reject(signal?.reason);
+    };
+    signal?.addEventListener('abort', cancel, { once: true });
+    form.addEventListener(
+      'submit',
+      (e) => {
+        e.preventDefault();
+        signal?.removeEventListener('abort', cancel);
+        form.remove();
+        resolve(check.checked);
+      },
+      { once: true, signal },
+    );
+    root.append(form);
+    check.focus();
   });
 }

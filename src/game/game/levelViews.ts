@@ -70,6 +70,12 @@ export function createLevelViews(deps: {
   let travelling = false;
   let fadeGoal = 0;
   let disposed = false;
+  let released = false;
+  function releaseFactories() {
+    if (released) return;
+    released = true;
+    for (const make of modules.views) make.release?.();
+  }
 
   const findGroup = (): THREE.Object3D | null => scene.getObjectByName('level') ?? null;
 
@@ -146,7 +152,7 @@ export function createLevelViews(deps: {
     } catch (reason) {
       // A partial scene cannot be played. Drop its shared actor pool as well.
       clearViews();
-      if (!disposed) for (const make of modules.views) make.release?.();
+      releaseFactories();
       throw reason;
     } finally {
       rebuilding = false;
@@ -159,9 +165,10 @@ export function createLevelViews(deps: {
     deps.tension.levelChanged();
     clearViews();
     if (next) {
-      for (const make of modules.views) if (!next.includes(make)) make.release?.();
+      if (!released) for (const make of modules.views) if (!next.includes(make)) make.release?.();
       modules.views = next;
     }
+    released = false;
     terminal.remove();
     deps.hudSync.reset();
     const prepared = await prepareViews();
@@ -253,7 +260,7 @@ export function createLevelViews(deps: {
       if (disposed) return;
       disposed = true;
       clearViews();
-      for (const make of modules.views) make.release?.();
+      releaseFactories();
     },
   };
 }

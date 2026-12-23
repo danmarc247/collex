@@ -6,13 +6,12 @@ import { createPipeline, type Pipeline } from '../engine/look';
 import { pickTier, type Quality } from '../engine/quality';
 import { createStatsOverlay } from '../engine/statsOverlay';
 import type { Command } from '../sim/actions';
-import { getZoneModule } from '../sim/content/registry';
 import { destroySim } from '../sim/create';
 import { STEP } from '../sim/sim';
 import { createCameraRig } from './camera';
 import { takeStartRequest } from './characterSession';
 import { createCollapseController } from './collapse';
-import { deployZoneById, zoneLabel } from './deployZone';
+import { enterZone, zoneLabel } from './deployZone';
 import { createRefusalNotice } from './finale/refusalNotice';
 import { createFlow } from './flow';
 import { applyVolumes, createAudioMix, createSoundFrame } from './game/audioMix';
@@ -37,13 +36,15 @@ import { createPresent } from './game/present';
 import { createSaving } from './game/saving';
 import { createScreenFeedback } from './game/screenFeedback';
 import { createSimSteps } from './game/simSteps';
-import { firefoxStandHint } from './game/standHint';
+import { loadStartPanels } from './game/startPanels';
+import { startSession } from './game/startSession';
 import { createStartState } from './game/startState';
 import { createStoryFrame } from './game/storyFrame';
 import { createTestHooks } from './game/testHooks';
 import { createTitleView } from './game/titleView';
 import type { Game, GameOptions, LiveSettings } from './game/types';
 import { bindUiAudio } from './game/uiAudio';
+import { bindVfxPreview } from './game/vfxPreview';
 import { createViewport } from './game/viewport';
 import { createWorldTerminal } from './game/worldTerminal';
 import { createZoneTension } from './game/zoneTension';
@@ -62,6 +63,8 @@ export { GAME } from './game/tuning.data';
 export type { Game, GameOptions, ZoneTensionTelemetry } from './game/types';
 
 export async function createGame(opts: GameOptions): Promise<Game> {
+  const panels = await loadStartPanels(opts);
+  opts.fatalSignal?.throwIfAborted();
   const { canvas, renderer, testMode, modules } = opts;
   const settings: LiveSettings = { current: opts.settings };
   const nav = navigator as Navigator & { deviceMemory?: number };
@@ -84,14 +87,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     grade: gradePreview(testMode, globalThis.location?.search ?? ''),
   });
   const viewport = createViewport({ canvas, renderer, rig, quality, testMode });
-  const onVfxPreview = (ev: Event) => {
-    const detail = (ev as CustomEvent<{ id?: string; category?: string }>).detail;
-    if (detail?.category === 'orbital_glitch' && detail.id) {
-      orbitalTransition?.play({ variantId: detail.id, label: `VFX // ${detail.id.toUpperCase()}` });
-    } else if (detail?.id === 'zone_tension_climax') {
-      tension.triggerClimax(focus.x, focus.z);
-    }
-  };
   renderer.info.autoReset = false;
 
   const ctx: ViewContext = {
@@ -111,7 +106,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   /* ---------- flow, HUD, input ---------- */
   const flow = createFlow(testMode && !opts.testTitle);
   const store = createHudStore();
-  const notice = opts.recovery ? (await import('./hud/saveNotice')).createSaveNotice(opts.recovery) : null;
+  const notice = panels.notice();
   const saveMode = { testMode, useSaves };
   const saving = createSaving({
     canBegin: notice?.canBegin,
@@ -209,7 +204,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     capture: isUiCaptured,
     playing,
   });
-  const standHint = await firefoxStandHint(testMode, opts.hudRoot, input, playing);
+  const standHint = panels.standHint(input, playing);
   const sync = createHudSync(new THREE.Vector3(), {
     loot,
     getHubCrew: () => ctx.hubCrew,
@@ -274,7 +269,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     reducedMotion: () => settings.current.reducedMotion,
     collapsing: () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
   });
-  window.addEventListener('collex:vfx-preview', onVfxPreview);
+  const offPreview = bindVfxPreview(orbitalTransition, tension, focus);
   const setVolumes = () => applyVolumes(audio, tension.musicDriver, settings.current);
   setVolumes();
   const mixFor = createAudioMix({
@@ -415,20 +410,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
   const unwatchPage = watchPage({ flow, audio, collapse, testMode, persist });
 
-  /* ---------- start ---------- */
-  const request = !testMode && takeStartRequest() && !notice;
-  // The title screen needs no level; one is built when the player leaves the title, or right below.
-  if (testMode || flow.state !== 'title') await levels.build();
-  else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
-  opts.fatalSignal?.throwIfAborted();
-  present(1, STEP);
-  if (!testMode) {
-    loop.start();
-    notice?.show();
-    if (request) intents.flow('start');
-  }
-
-  return {
+  let started = false;
+  const game: Game = {
     ...createTestHooks({
       fatalSignal: opts.fatalSignal,
       viewport,
@@ -452,11 +435,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     save: persist,
     zoneTension: tension.telemetry,
     deployZone(zoneId) {
-      void levels.travel(zoneLabel(zoneId), () => {
-        const zone = getZoneModule(zoneId);
-        if (zone?.onEnter) zone.onEnter(sim);
-        else deployZoneById(sim, zoneId);
-      });
+      void levels.travel(zoneLabel(zoneId), () => enterZone(sim, zoneId));
       return true;
     },
     setMusicDriver: tension.setMusicDriver,
@@ -464,6 +443,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       await levels.build(next);
     },
     dispose() {
+      if (disposed) return;
       disposed = true;
       offUiAudio();
       tension.dispose();
@@ -476,13 +456,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       zonePreload.dispose();
       placeDownloads?.dispose();
       quarksFx?.dispose();
-      persist();
+      if (started) persist();
       viewport.dispose();
-      window.removeEventListener('collex:vfx-preview', onVfxPreview);
+      offPreview();
       autoplay.dispose();
       unwatchPage();
       terminal.dispose();
       levels.dispose();
+      titleSculpture.dispose();
+      rig.dispose();
       standHint?.dispose();
       input.dispose();
       notice?.dispose();
@@ -495,4 +477,20 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       destroySim(sim);
     },
   };
+
+  return startSession(game, opts.fatalSignal, async () => {
+    const request = !testMode && takeStartRequest() && !notice;
+    // The title screen needs no level; one is built when the player leaves the title, or right below.
+    if (testMode || flow.state !== 'title') await levels.build();
+    else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
+    opts.fatalSignal?.throwIfAborted();
+    present(1, STEP);
+    if (!testMode) {
+      loop.start();
+      notice?.show();
+      if (request) intents.flow('start');
+    }
+
+    started = true;
+  });
 }

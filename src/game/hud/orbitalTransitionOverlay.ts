@@ -492,9 +492,10 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
     canvas.height = Math.max(240, Math.floor(ih * dpr));
   };
 
+  const listeners = new AbortController();
   if (typeof window !== 'undefined') {
     resize();
-    window.addEventListener?.('resize', resize);
+    window.addEventListener?.('resize', resize, { signal: listeners.signal });
   }
 
   const cancelLoop = () => {
@@ -617,9 +618,7 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
     if (disposed) return;
     stop();
     disposed = true;
-    if (typeof window !== 'undefined') {
-      window.removeEventListener?.('resize', resize);
-    }
+    listeners.abort();
     el.remove();
   };
 
