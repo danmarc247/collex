@@ -2,7 +2,15 @@
 
 import type { Sim } from '../../sim';
 import { Drop, Enemy, Health, Position, Projectile } from '../../traits';
-import { BOSS_TELEGRAPH_DODGE_RADIUS, COMBAT_ENGAGE_RADIUS, PROJECTILE_DODGE_RADIUS } from './limits.data';
+import {
+  BOSS_TELEGRAPH_DODGE_RADIUS,
+  COMBAT_ENGAGE_RADIUS,
+  DROP_STALL_LIMIT,
+  PICKUP_APPROACH_RADIUS,
+  PROJECTILE_DODGE_RADIUS,
+  STALL_DISTANCE_METERS,
+} from './limits.data';
+import type { DropApproach } from './types';
 
 export interface EnemyCandidate {
   entityId: number;
@@ -95,7 +103,12 @@ export interface DropCandidate {
   isItem: boolean;
 }
 
-export function findNearestItemDrop(sim: Sim, px: number, pz: number): DropCandidate | null {
+export function findNearestItemDrop(
+  sim: Sim,
+  px: number,
+  pz: number,
+  approaches: ReadonlyMap<number, DropApproach>,
+): DropCandidate | null {
   let best: DropCandidate | null = null;
   for (const e of sim.world.query(Drop, Position)) {
     const d = e.get(Drop);
@@ -103,6 +116,15 @@ export function findNearestItemDrop(sim: Sim, px: number, pz: number): DropCandi
     if (!d || !p || d.what !== 'item' || !d.item) continue;
     const dist = Math.hypot(p.x - px, p.z - pz);
     const entityId = e as number;
+    const approach = approaches.get(entityId);
+    // Keep the drop in the world. A closer approach or a pickup in reach is always worth trying.
+    if (
+      approach &&
+      approach.stalled >= DROP_STALL_LIMIT &&
+      dist > PICKUP_APPROACH_RADIUS &&
+      dist > approach.bestDistance - STALL_DISTANCE_METERS
+    )
+      continue;
     if (
       !best ||
       dist < best.dist - 1e-5 ||

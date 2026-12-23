@@ -5,6 +5,8 @@ import { PLAYER } from '../../tuning';
 
 export const STALL_DISTANCE_METERS = 0.25;
 export const STALL_TICK_LIMIT = 60;
+// Allow several normal detours before giving up on optional loot.
+export const DROP_STALL_LIMIT = 6 * STALL_TICK_LIMIT;
 export const BACKTRACK_DURATION_TICKS = 28;
 export const COMBAT_ENGAGE_RADIUS = 16;
 export const DODGE_THREAT_RADIUS = 2.9;

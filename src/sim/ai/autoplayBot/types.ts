@@ -20,7 +20,15 @@ export interface AutoplayTarget {
   pursuit?: Pursuit;
 }
 
+export interface DropApproach {
+  bestDistance: number;
+  shortestPath: number;
+  stalled: number;
+}
+
 export interface AutoplayBotState {
+  /** Pursuit time is counted per drop so alternating targets cannot hide a loop. */
+  dropApproaches: Map<number, DropApproach>;
   mode: AutoplayMode;
   visitedCells: Set<number>;
   blacklistedCells: Set<number>;

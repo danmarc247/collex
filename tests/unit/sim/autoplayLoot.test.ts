@@ -1,0 +1,56 @@
+import { expect, test } from 'vitest';
+import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/ai/autoplayBot';
+import { generateItem } from '../../../src/sim/items';
+import { step } from '../../../src/sim/step';
+import { MANUAL_GEAR_PICKUP_RADIUS, spawnDrops } from '../../../src/sim/systems/loot';
+import { Enemy, Position } from '../../../src/sim/traits';
+import { saveAt } from '../fixtures/campaignRoute';
+import { deployZone } from '../fixtures/campaignRun';
+import { inv, makeSim, must, placePlayer, playerPos, refSim } from './helpers';
+
+function gear(sim: ReturnType<typeof refSim>, x: number, z: number) {
+  const item = generateItem(sim.rng.loot, inv(sim), { level: 1, kind: 'boots', tier: 2 });
+  const drop = must(spawnDrops(sim, x, z, [{ what: 'item', amount: 1, tier: 2, item }])[0]);
+  drop.set(Position, { x, z });
+  return drop;
+}
+
+test('seed 7 Synaptic Cortex does not loop on a drop across the wall', () => {
+  const sim = makeSim({
+    scene: 'hub',
+    seed: 7,
+    save: saveAt(4, { level: 25, cleared: 2, loadout: { tier: 3, weapon: 'rifle' } }),
+  });
+  deployZone(sim, 'synaptic_cortex');
+  for (const enemy of sim.world.query(Enemy)) enemy.destroy();
+  placePlayer(sim, 158.937747, 83.243253);
+  const drop = gear(sim, 159.905349, 88.656059);
+  const bot = createAutoplayBotState();
+  for (let i = 0; i < 1800; i++) {
+    const a = stepAutoplayBot(sim, bot);
+    if (a.commands.some((c) => c.type === 'pickup_item')) {
+      const p = playerPos(sim);
+      expect(Math.hypot(p.x - 159.905349, p.z - 88.656059)).toBeLessThanOrEqual(MANUAL_GEAR_PICKUP_RADIUS);
+    }
+    step(sim, a);
+    if (!sim.world.has(drop)) return;
+  }
+  expect.fail('the reachable drop was still on the ground after 30 seconds');
+});
+
+test('oscillating on one approach yields to other loot and retries when the original drop comes into reach', () => {
+  const sim = refSim();
+  const first = gear(sim, 16, 12);
+  const second = gear(sim, 12, 18);
+  const bot = createAutoplayBotState();
+  for (let t = 0; t < 720; t++) {
+    placePlayer(sim, 12, 12 + Math.sin(t / 10));
+    const a = stepAutoplayBot(sim, bot);
+    expect(a.commands.some((c) => c.type === 'pickup_item')).toBe(false);
+    if (bot.target?.label === `DROP#${second}`) break;
+  }
+  expect(bot.target?.label).toBe(`DROP#${second}`);
+  expect(sim.world.has(first)).toBe(true);
+  placePlayer(sim, 15, 12);
+  expect(stepAutoplayBot(sim, bot).commands).toContainEqual({ type: 'pickup_item', dropEntityId: first });
+});

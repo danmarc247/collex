@@ -1,7 +1,7 @@
 /** LOOT: gear on the floor. */
 
 import { cellAt } from '../../../nav';
-import { PICKUP_APPROACH_RADIUS } from '../limits.data';
+import { PICKUP_APPROACH_RADIUS, STALL_DISTANCE_METERS } from '../limits.data';
 import { steerAlongPath } from '../steering';
 import type { BotView } from '../view';
 
@@ -20,8 +20,10 @@ export function collectDrop(view: BotView): boolean {
     actions.aimX = nearestItemDrop.x;
     actions.aimZ = nearestItemDrop.z;
     if (nearestItemDrop.dist <= PICKUP_APPROACH_RADIUS) {
+      botState.dropApproaches.delete(nearestItemDrop.entityId);
       actions.commands.push({ type: 'pickup_item', dropEntityId: nearestItemDrop.entityId });
     } else {
+      if (botState.cachedGoalCell !== dropCell) botState.repathCooldown = 0;
       const steer = steerAlongPath(
         sim,
         px,
@@ -33,6 +35,18 @@ export function collectDrop(view: BotView): boolean {
         floorHazards,
         hazardCells,
       );
+      // A route around a wall can initially lead away from the item. Count either
+      // a shorter remaining route or a closer position as real progress.
+      const { entityId, dist } = nearestItemDrop;
+      const path = botState.cachedPath.length || Infinity;
+      const progress = botState.dropApproaches.get(entityId);
+      if (!progress)
+        botState.dropApproaches.set(entityId, { bestDistance: dist, shortestPath: path, stalled: 0 });
+      else if (dist <= progress.bestDistance - STALL_DISTANCE_METERS || path < progress.shortestPath) {
+        progress.bestDistance = Math.min(progress.bestDistance, dist);
+        progress.shortestPath = Math.min(progress.shortestPath, path);
+        progress.stalled = 0;
+      } else progress.stalled++;
       actions.moveX = steer.moveX;
       actions.moveZ = steer.moveZ;
     }

@@ -8,6 +8,7 @@ import type { AutoplayBotState } from './types';
 export function createAutoplayBotState(): AutoplayBotState {
   return {
     mode: 'EXPLORE',
+    dropApproaches: new Map(),
     visitedCells: new Set<number>(),
     blacklistedCells: new Set<number>(),
     stallTicks: 0,
@@ -32,6 +33,7 @@ export function levelKey(sim: Sim): string {
 export function resetNavigationForLevel(bot: AutoplayBotState, key: string): void {
   bot.lastLevelKey = key;
   bot.visitedCells.clear();
+  bot.dropApproaches.clear();
   bot.blacklistedCells.clear();
   bot.stallTicks = 0;
   bot.backtrackTicks = 0;
