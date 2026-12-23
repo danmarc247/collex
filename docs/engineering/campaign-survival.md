@@ -55,6 +55,16 @@ had no timeout in the first four Zones but died five times in Sodium
 Lightbox. That run never reached the old Splintered Web detour, so the
 second route still lacks a full campaign confirmation.
 
+## Safe route replay
+
+Revision `5326f755` lets the bot reconsider a previously stalled crossing
+before walking through an active hazard. The two-row regression covers
+a safe detour, a single safe crossing and a corridor with danger on both
+sides. The same saved outpost starts produced the same deaths before
+(`e56e7603`) and after the change. Seed 11 shotgun died from a burn at
+31,198 steps. Seed 23 halberd died from overheating at 32,765 steps.
+These single attempts do not establish a survival improvement.
+
 ## Earlier complete run
 
 **All nine characters cleared every Zone and the finale.** Each reached level 27

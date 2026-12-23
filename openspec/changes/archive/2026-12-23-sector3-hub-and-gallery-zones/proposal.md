@@ -18,4 +18,4 @@ Collex currently lacks Sector III (`GALLERY & OPTIC`): Outpost Hub `hub_gallery`
 - Third-party packages or non-standard asset loaders.
 
 ## Rules & Dependencies
-- Follows all rules in [AGENTS.md](../../../AGENTS.md): `src/sim/` imports neither `three` nor the DOM; renderer uses only `three/webgpu` and `three/tsl`; boots on `?forceWebGL=1`.
+- Follows all rules in [AGENTS.md](../../../../AGENTS.md): `src/sim/` imports neither `three` nor the DOM; renderer uses only `three/webgpu` and `three/tsl`; boots on `?forceWebGL=1`.

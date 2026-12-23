@@ -13,17 +13,23 @@ Report crashes and device losses separately. Leave deferred Beads until after re
 Check live assignments with `npx bd list --status in_progress --limit 0` before using the older session notes below.
 Run Playwright E2E at most once per hour across the shared checkout.
 
-At `614720f0`, 5,096 unit tests and 907 Chromium tests passed. After removing a stale preview
-on the selected port, the same build passed 104 Playwright tests and the specification checks.
-Use a dedicated free port for the next run. The workflow suite timed out under concurrent load at
-`c838c367` and passed all 13 tests on its own at `a3b8f76e`.
+The 09:21 CET Playwright run on 23 December passed all 104 checks at
+`a3b8f76e` in 24 minutes. Use a dedicated free port. At `e56e7603`, the
+full rerun passed 5,133 unit and 917 Chromium tests, with five unit skips,
+six browser skips and one unit todo. A clean checkout needs the installed
+OPA tools for the impact tests. The production build and architecture
+checks passed. At `4fef5b4b`, 188 strict spec validations passed and
+423 inherited trace gaps remained across 121 changes. No new gaps appeared.
 
 The [latest nine campaigns](docs/engineering/campaign-survival.md) at `b550374d` had seven
 finishes, five navigation timeouts and 18 deaths. Two characters exhausted their retries in
 Sodium Lightbox. The reachable cooling station fix alone did not resolve this. Collex-6suc
-tracks enemy pursuit and Collex-3b5m tracks loot detours. See the [equipment trials](docs/engineering/equipment-scaling.md)
+tracks enemy pursuit. The seed 7 rifle rerun cleared both Synaptic Cortex visits after Collex-3b5m. See the [equipment trials](docs/engineering/equipment-scaling.md)
 before changing combat values. The owner allows skilled unarmed victories and has reserved balance approval.
-The [illustrated decision list](docs/engineering/owner-review.md) includes the new proving console.
+The [illustrated decision list](docs/engineering/owner-review.md) covers 22 decisions.
+The reference shot at `a3b8f76e` was outside the exposure budget. Recheck
+with `node scripts/exposure.ts docs/engineering/media/decisions/reference-hero.png`.
+Sector IV and V floor hazards remain opt-in for review.
 The movement course checklist was reopened after confirming that the lane is absent from the live game.
 
 ## 1. Sender, Receiver, Trigger (historical snapshot)

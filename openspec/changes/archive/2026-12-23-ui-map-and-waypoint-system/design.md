@@ -1,6 +1,6 @@
 # Design: UI Map and Waypoint System
 
-Follows the architectural rules in [AGENTS.md](../../../AGENTS.md).
+Follows the architectural rules in [AGENTS.md](../../../../AGENTS.md).
 Applicable project skills: `ui-input-accessibility`, `test-strategy`, `performance-budgets`, `verify-game`.
 
 ## Layer & File Impact

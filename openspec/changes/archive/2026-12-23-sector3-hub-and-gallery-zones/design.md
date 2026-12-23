@@ -1,7 +1,7 @@
 # Design: Sector III Hub and Gallery Zones
 
 ## Governing Rules & Applicable Skills
-- Binding rules: [AGENTS.md](../../../AGENTS.md).
+- Binding rules: [AGENTS.md](../../../../AGENTS.md).
 - Applicable skills: `game-systems`, `threejs-webgpu-tsl`, `look-and-lighting`, `level-generation`, `test-strategy`, `verify-game`.
 
 ## Architecture & File Map

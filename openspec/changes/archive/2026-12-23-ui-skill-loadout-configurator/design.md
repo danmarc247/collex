@@ -2,7 +2,7 @@
 
 ## Applicable Skills & Rules
 
-This design adheres to [AGENTS.md](../../../AGENTS.md) and applies the following project skills:
+This design adheres to [AGENTS.md](../../../../AGENTS.md) and applies the following project skills:
 - `.agents/skills/ui-input-accessibility`: Modal focus management, keyboard navigation, ARIA roles/labels, reduced-motion compliance, and HTML/CSS HUD architecture.
 - `.agents/skills/game-systems`: Pure deterministic `src/sim/` commands, fixed-step simulation invariants, and Zod-validated save persistence.
 - `.agents/skills/spec-workflow` & `.agents/skills/test-strategy`: Scenario-to-test traceability across Node unit tests and Chromium browser tests.
