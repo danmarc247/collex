@@ -1,6 +1,7 @@
 import { createWorld, type Entity, type World } from 'koota';
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/feedback';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
@@ -854,4 +855,50 @@ test.each([1.25, 1.5, 2, 2.5, 7.8])('K-04 keeps planted toes within 10 cm at %s 
     expect(contacts).toBeGreaterThan(3);
     expect(drift).toBeLessThan(0.1);
   });
+});
+
+const reviewShots = import.meta.env.VITE_REVIEW_SHOTS;
+test.skipIf(!reviewShots)('capture a side view of the forward walk at 2 m/s', async () => {
+  await page.viewport(1024, 720);
+  const sheet = document.createElement('canvas');
+  sheet.width = 960;
+  sheet.height = 320;
+  const strip = sheet.getContext('2d');
+  if (!strip) throw new Error('Missing capture canvas');
+  document.body.append(sheet);
+  const side = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
+  const light = new THREE.DirectionalLight(0xffefd7, 3);
+  light.position.set(-4, 5, 2);
+  const grid = new THREE.GridHelper(16, 32, 0x607583, 0x36434b);
+  scene.add(light, grid);
+  const background = scene.background;
+  scene.background = new THREE.Color(0x26323b);
+  renderer.setSize(320, 320, false);
+  try {
+    await withView(async (view, sim, world) => {
+      const p = spawnPlayer(world, 'rifle');
+      p.set(Player, { state: 'move', speed: 2 });
+      p.set(Velocity, { x: 0, z: 2 });
+      for (let i = 1; i <= 84; i++) {
+        const z = i / 30;
+        p.set(PrevPosition, { x: 0, z: z - 1 / 30 });
+        p.set(Position, { x: 0, z });
+        view.update(sim, [], frame());
+        if (i < 60 || i % 12) continue;
+        side.position.set(-3.2, 1.15, z);
+        side.lookAt(0, 0.92, z);
+        await new Promise(requestAnimationFrame);
+        renderer.render(scene, side);
+        strip.drawImage(renderer.domElement as HTMLCanvasElement, ((i - 60) / 12) * 320, 0);
+      }
+    });
+    await page.screenshot({ element: sheet, path: `${reviewShots}/walk.png` });
+  } finally {
+    renderer.setSize(320, 180, false);
+    scene.background = background;
+    scene.remove(light, grid);
+    grid.dispose();
+    light.dispose();
+    sheet.remove();
+  }
 });

@@ -21,3 +21,8 @@ motion only. Coat stiffness and owner review remain open.
 Story revision `51a24678` replaced the old weapon term with “pole-cannon”
 in dialogue and stage directions. A case-insensitive search of `story/`
 found no remaining “halberd” references.
+
+[Three side views](../../../docs/engineering/media/decisions/walk.png)
+sample the rifle walk at 1.0, 1.2 and 1.4 seconds. Run
+`VITE_REVIEW_SHOTS=../../docs/engineering/media/decisions npm run test:browser -- actors.browser`
+to regenerate the strip. All 30 cases passed with capture enabled.
