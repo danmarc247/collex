@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { step } from '../../../src/sim/step';
 import { getAilmentState } from '../../../src/sim/systems/ailments';
 import { damageEnemy, enemyMaxHp, killEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
@@ -358,4 +358,30 @@ describe('Live enemy scaling, affixes, locomotion/roaming, and boss drops', () =
       expect(Math.hypot(p.x - start.x, p.z - start.z)).toBeGreaterThanOrEqual(8.0);
     }
   });
+});
+
+test('affix clustering reads existing positions only on spawn and uses their current location', () => {
+  const sim = refSim(23);
+  setPlayerLevel(sim, 30);
+  const a = spawn(sim, 'enforcer', 4, 4, { elite: true });
+  const b = spawn(sim, 'enforcer', 7, 4, { elite: true });
+  initializeLiveEnemies(sim);
+  const first = must(getEnemyLiveState(sim.world, a));
+  const second = must(getEnemyLiveState(sim.world, b));
+  expect(first.affixes.length).toBeGreaterThan(0);
+  expect(second.affixes.length).toBeGreaterThan(0);
+  const get = vi.spyOn(Object.getPrototypeOf(a), 'get');
+  try {
+    for (let i = 0; i < 60; i++) initializeLiveEnemies(sim, false);
+    expect(get.mock.calls.filter(([trait]) => trait === Position)).toHaveLength(0);
+    a.set(Position, { x: 16, z: 16 });
+    b.set(Position, { x: 19, z: 16 });
+    const newcomer = spawn(sim, 'enforcer', 17, 16, { elite: true });
+    get.mockClear();
+    initializeLiveEnemies(sim, false);
+    expect(get.mock.calls.filter(([trait]) => trait === Position)).toHaveLength(3);
+    expect(getEnemyLiveState(sim.world, newcomer)?.strippedByAntiClump).toBe(true);
+  } finally {
+    get.mockRestore();
+  }
 });

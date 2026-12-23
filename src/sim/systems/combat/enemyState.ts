@@ -50,6 +50,11 @@ export function getWorldBaseHpMultMap(world: World): Map<Entity, number> {
   return map;
 }
 
+/** Read a whole roster with one world lookup. The live map stays owned by combat. */
+export function liveEnemies(world: World): ReadonlyMap<Entity, EnemyLiveState> | undefined {
+  return enemyLiveByWorld.get(world);
+}
+
 export function getEnemyLiveState(world: World, e: Entity): EnemyLiveState | undefined {
   return enemyLiveByWorld.get(world)?.get(e);
 }

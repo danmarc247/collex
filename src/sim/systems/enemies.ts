@@ -67,6 +67,7 @@ import {
   stepPlayerArmorShred,
   wakePack,
 } from './combat';
+import { liveEnemies } from './combat/enemyState';
 import { stepDeathBlasts } from './deathBlastHits';
 
 export { type EnemyLiveState, getEnemyLiveState };
@@ -253,30 +254,33 @@ function syncSector2LiveMeta(sim: SimInternal, e: Entity, live: EnemyLiveState):
  */
 export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = true): void {
   const enemies = sim.world.query(Enemy, Position, Health);
-  const uninitialized: Entity[] = [];
-  const existingAffixed: { x: number; z: number; category: EnemyAffixCategory; clusterCount: number }[] = [];
-
+  const states = liveEnemies(sim.world);
+  let uninitialized: Entity[] | undefined;
   const r = run(sim.world);
   const playerLevel = Math.max(1, Math.floor(r.level));
   const skipRefLv1 = !includeReferenceLv1 && r.scene === 'reference' && playerLevel === 1;
 
   for (const e of enemies) {
-    const live = getEnemyLiveState(sim.world, e);
-    if (!live) {
-      if (skipRefLv1) {
-        const E = must(e.get(Enemy));
-        if (E.kind !== 'understudy') continue;
-      }
+    const live = states?.get(e);
+    if (live) {
+      if (sim.sector2EntityMeta) syncSector2LiveMeta(sim, e, live);
+    } else if (!skipRefLv1 || must(e.get(Enemy)).kind === 'understudy') {
+      uninitialized ??= [];
       uninitialized.push(e);
-    } else {
-      syncSector2LiveMeta(sim, e, live);
-      if (live.affixes.length > 0) {
-        const p = must(e.get(Position));
-        existingAffixed.push({ x: p.x, z: p.z, category: live.category, clusterCount: 1 });
-      }
     }
   }
-  if (uninitialized.length === 0) return;
+  if (!uninitialized) return;
+
+  // Clustering only affects new rolls. Read current positions when a spawn actually needs them.
+  const existingAffixed: { x: number; z: number; category: EnemyAffixCategory; clusterCount: number }[] = [];
+  if (states) {
+    for (const e of enemies) {
+      const live = states.get(e);
+      if (!live?.affixes.length) continue;
+      const p = must(e.get(Position));
+      existingAffixed.push({ x: p.x, z: p.z, category: live.category, clusterCount: 1 });
+    }
+  }
 
   // Recompute cluster counts among pre-existing affixed enemies.
   const clusterRadiusSq = CAMPAIGN_AFFIX_CLUSTER_RADIUS_M * CAMPAIGN_AFFIX_CLUSTER_RADIUS_M;
@@ -1261,18 +1265,14 @@ export function enemyStep(sim: SimInternal): void {
     xs[i] = pos.x;
     zs[i] = pos.z;
     rs[i] = radius;
-    const S = resolveEffectiveEnemyStats(
-      E,
-      getEnemyLiveState(world, e),
-      sim.sector2EntityMeta?.[e as number]?.archetypeId,
-    );
+    const rawLive = getEnemyLiveState(world, e);
+    const s2Meta = sim.sector2EntityMeta?.[e as number];
+    const S = resolveEffectiveEnemyStats(E, rawLive, s2Meta?.archetypeId);
     const ex = sim.enemyExtra.get(e);
     if (!ex) continue;
     const vel = must(e.get(Velocity));
     const fac = must(e.get(Facing));
-    const rawLive = getEnemyLiveState(world, e);
-    const live = rawLive ? syncSector2LiveMeta(sim, e, rawLive) : undefined;
-    const s2Meta = sim.sector2EntityMeta?.[e as number];
+    const live = rawLive && s2Meta ? syncSector2LiveMeta(sim, e, rawLive) : rawLive;
     const archetypeId = live?.archetypeId ?? s2Meta?.archetypeId;
 
     let wantX = 0;
