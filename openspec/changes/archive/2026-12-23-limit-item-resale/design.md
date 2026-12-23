@@ -1,5 +1,5 @@
 ## Context
-Follow [AGENTS.md](../../../AGENTS.md) and game-systems, ui-input-accessibility and test-strategy.
+Follow [AGENTS.md](../../../../AGENTS.md) and game-systems, ui-input-accessibility and test-strategy.
 
 ## Goals / Non-Goals
 Prevent repeatable resale gains while preserving loot value. Leave shop prices intact.

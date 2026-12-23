@@ -6,7 +6,7 @@ See [proposal.md](./proposal.md) for motivation. `tier.ts` gates by the level it
 
 ## Governing Rules & Applicable Skills
 
-- Binding rules: [AGENTS.md](../../../AGENTS.md) (pure deterministic `1/60 s` sim in `src/sim/` with zero `three`/DOM imports, WebGPU + `?forceWebGL=1` parity, read-only views/HUD).
+- Binding rules: [AGENTS.md](../../../../AGENTS.md) (pure deterministic `1/60 s` sim in `src/sim/` with zero `three`/DOM imports, WebGPU + `?forceWebGL=1` parity, read-only views/HUD).
 - Applicable skills in `.agents/skills/`:
   - `game-systems` (ECS world traits, `SaveData` schema migration, deterministic `sim.rng.loot` usage, `SimEvent` emission)
   - `threejs-webgpu-tsl` (instanced `InstancedMesh` + TSL `MeshBasicNodeMaterial` beams, `SpriteNodeMaterial` world text, WebGL 2 parity)

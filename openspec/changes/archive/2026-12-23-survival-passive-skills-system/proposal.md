@@ -32,5 +32,5 @@ Unit K-04's survivability currently relies only on static equipment armor, flat 
 
 ## Rules & Dependencies
 
-- Adheres to all rules in [AGENTS.md](../../../AGENTS.md): pure `src/sim/` (zero `three`/DOM), deterministic `1/60 s` step, `three/webgpu` + `three/tsl` only, and `?forceWebGL=1` compatibility.
+- Adheres to all rules in [AGENTS.md](../../../../AGENTS.md): pure `src/sim/` (zero `three`/DOM), deterministic `1/60 s` step, `three/webgpu` + `three/tsl` only, and `?forceWebGL=1` compatibility.
 - No new packages or external assets required.

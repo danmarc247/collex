@@ -1,6 +1,6 @@
 ## Context
 
-Follow [AGENTS.md](../../../AGENTS.md) and GAME.md. Apply game-systems, test-strategy, performance-budgets, progressive-loading, ink-story, ui-input-accessibility, threejs-webgpu-tsl, verify-game and review-loop. Coordinate the HUD and view rules with clean-layer-boundaries-architecture. Keep its barrel and unrelated screen work separate.
+Follow [AGENTS.md](../../../../AGENTS.md) and GAME.md. Apply game-systems, test-strategy, performance-budgets, progressive-loading, ink-story, ui-input-accessibility, threejs-webgpu-tsl, verify-game and review-loop. Coordinate the HUD and view rules with clean-layer-boundaries-architecture. Keep its barrel and unrelated screen work separate.
 
 ## Decisions
 

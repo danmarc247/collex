@@ -12,7 +12,7 @@
 
 Owner review 10 on 23 December 2026 — Review again. Add cover and props in the middle while retaining passable paths and campaign completion.
 
-[Revised WebGL 2 chamber](../../../docs/engineering/media/decisions/cave-cover.png) and [original](../../../docs/engineering/media/decisions/cave.png). Open Debug → REVIEW → #10. Only rooms budgeted for at least three islands qualify. The earlier unconstrained trial failed the White Void density check. The revised pass passed 198 checks with one measurement skipped, including 80 matched density layouts and 40 connected cave rolls. Compared against 206f6350, only the Stacks seed 7 floor 1 golden changed. Its tiles and exits are identical. Props increased from 355 to 376, and lighting and spawns changed with occupancy. No other golden changed.
+[Revised WebGL 2 chamber](../../../../docs/engineering/media/decisions/cave-cover.png) and [original](../../../../docs/engineering/media/decisions/cave.png). Open Debug → REVIEW → #10. Only rooms budgeted for at least three islands qualify. The earlier unconstrained trial failed the White Void density check. The revised pass passed 198 checks with one measurement skipped, including 80 matched density layouts and 40 connected cave rolls. Compared against 206f6350, only the Stacks seed 7 floor 1 golden changed. Its tiles and exits are identical. Props increased from 355 to 376, and lighting and spawns changed with occupancy. No other golden changed.
 
 Campaign check on 23 December at `59ea43e0`. The unassisted seed 7 rifle run completed all 15 Zones, four repeats and the Wet Room finale. One Corroded Noir death and no navigation timeouts. This checks one complete route. Owner decision 10 stays open.
 

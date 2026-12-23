@@ -2,7 +2,7 @@
 
 ## Governing Rules & Applicable Skills
 
-- Binding rules: [AGENTS.md](../../../AGENTS.md) (`src/sim` never imports `three` or DOM, HTML/CSS HUD only, `?test=1` skips animation and keeps `snapshot()` deterministic, architecture boundary tests in `tests/unit/architecture/boundaries.test.ts` restrict `xstate` to `overlayMachine.ts`/`flow.ts`, `gsap` to `gsapUi.ts`, and `motion` to `motion.ts`).
+- Binding rules: [AGENTS.md](../../../../AGENTS.md) (`src/sim` never imports `three` or DOM, HTML/CSS HUD only, `?test=1` skips animation and keeps `snapshot()` deterministic, architecture boundary tests in `tests/unit/architecture/boundaries.test.ts` restrict `xstate` to `overlayMachine.ts`/`flow.ts`, `gsap` to `gsapUi.ts`, and `motion` to `motion.ts`).
 - Applicable skills in `.agents/skills/`:
   - `ui-input-accessibility` (12px font floor, WCAG AA contrast, `<kbd>` affordances, focus trapping, ARIA live regions)
   - `game-feel` (logarithmic `expo.out` responsiveness, tactile press states, denial feedback)

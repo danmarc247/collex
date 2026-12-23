@@ -25,7 +25,7 @@ final gate asks about dialogue. The digest covers event types in order and their
 after the prologue. The shorter Chromium test compares deployment state and the first three
 ticks of each zone against the same saved fixtures as Node.
 
-[Outpost-04, WebGL 2](../../../docs/engineering/media/local-session-outpost.png) shows the
+[Outpost-04, WebGL 2](../../../../docs/engineering/media/local-session-outpost.png) shows the
 first hub with the session-backed HUD. The crowd suite uses Chromium and SwiftShader
 on a Ryzen 9 9950X3D under WSL2. Its highest frame p95 was 116.8 ms at 160 × 90.
 Software rendering does not establish hardware frame pacing.

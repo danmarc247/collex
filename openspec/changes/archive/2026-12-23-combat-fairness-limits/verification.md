@@ -9,7 +9,7 @@ from summons and ordinary melee. Revision `780f8148` also covers ordinary and el
 and 30 combinations of sector, enemy body and elite status in Sectors III–V.
 The late-sector test measures raw incoming damage before armour, excludes
 non-damaging pulses and tethers, and accounts for projectile flight time.
-The [warning review](../../../docs/engineering/combat-warnings.md) includes
+The [warning review](../../../../docs/engineering/combat-warnings.md) includes
 the shield-break barrage and the west-facing drone regression.
 
 The integrated verification on `0f35a5c4` passed 5,011 unit, 872 Chromium and

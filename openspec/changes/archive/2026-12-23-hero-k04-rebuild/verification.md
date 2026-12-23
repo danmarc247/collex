@@ -22,7 +22,7 @@ Story revision `51a24678` replaced the old weapon term with “pole-cannon”
 in dialogue and stage directions. A case-insensitive search of `story/`
 found no remaining “halberd” references.
 
-[Three side views](../../../docs/engineering/media/decisions/walk.png)
+[Three side views](../../../../docs/engineering/media/decisions/walk.png)
 sample the rifle walk at 1.0, 1.2 and 1.4 seconds. Run
 `VITE_REVIEW_SHOTS=../../docs/engineering/media/decisions npm run test:browser -- actors.browser`
 to regenerate the strip. All 30 cases passed with capture enabled.
@@ -33,8 +33,8 @@ The shared skinning helper jumped from 25% to 75% influence across a joint.
 It now splits the weight evenly at the seam and clamps the projection to
 the nearest segment. Two numerical tests cover straight and bent joints.
 The capture command above passed all 31 actor cases and also sampled dodge
-steps 3, 8 and 13 [before](../../../docs/engineering/media/decisions/dodge-before.png)
-and [after](../../../docs/engineering/media/decisions/dodge.png). The broad
+steps 3, 8 and 13 [before](../../../../docs/engineering/media/decisions/dodge-before.png)
+and [after](../../../../docs/engineering/media/decisions/dodge.png). The broad
 silhouette still looks stiff. Panel movement and owner review remain open.
 
 Both dodge strips now use the same unobstructed 7.8 m deceleration curve
@@ -47,8 +47,8 @@ Owner review 23 on 23 December 2026 — Approved. Keep the smoother joint bend d
 
 ## Dodge alignment · Collex-enmh
 
-On 23 December the actor fixture exposed a second horizontal translation in both root and hip tracks. K-04's hips ended up as much as 1.79 m from the simulated position on a backward dodge. The hero now uses private in-place copies of the four dodge clips. Vertical travel, rotations, timing and simulation stay intact. The four-direction Chromium test checks the 0.4 m radius throughout the dodge and eight recovery steps. Fifteen unit and 31 Chromium tests passed. Three opt-in shots were skipped in that run. Compare the separate fixed-camera capture [before](../../../docs/engineering/media/decisions/dodge.png) and [after](../../../docs/engineering/media/decisions/dodge-centered.png).
+On 23 December the actor fixture exposed a second horizontal translation in both root and hip tracks. K-04's hips ended up as much as 1.79 m from the simulated position on a backward dodge. The hero now uses private in-place copies of the four dodge clips. Vertical travel, rotations, timing and simulation stay intact. The four-direction Chromium test checks the 0.4 m radius throughout the dodge and eight recovery steps. Fifteen unit and 31 Chromium tests passed. Three opt-in shots were skipped in that run. Compare the separate fixed-camera capture [before](../../../../docs/engineering/media/decisions/dodge.png) and [after](../../../../docs/engineering/media/decisions/dodge-centered.png).
 
 ## Coat motion · Collex-72m
 
-Each panel now uses five rope joints with greater freedom near the hem. The mesh and solver use the same bind points. In Chromium, the first and final visible sections differ in direction by more than 0.1 radians during a run. Turn, teleport, floor, stop and geometry checks pass. The side view shows the [three-joint panel](../../../docs/engineering/media/decisions/dodge-centered.png) and [five-joint panel](../../../docs/engineering/media/decisions/dodge-coat.png) with the same corrected dodge path. Try Debug → REVIEW → Collex-72m and press Space while moving. Owner sign-off remains open.
+Each panel now uses five rope joints with greater freedom near the hem. The mesh and solver use the same bind points. In Chromium, the first and final visible sections differ in direction by more than 0.1 radians during a run. Turn, teleport, floor, stop and geometry checks pass. The side view shows the [three-joint panel](../../../../docs/engineering/media/decisions/dodge-centered.png) and [five-joint panel](../../../../docs/engineering/media/decisions/dodge-coat.png) with the same corrected dodge path. Try Debug → REVIEW → Collex-72m and press Space while moving. Owner sign-off remains open.

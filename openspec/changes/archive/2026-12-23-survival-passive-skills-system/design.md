@@ -2,7 +2,7 @@
 
 ## Governing Rules & Applicable Skills
 
-- Binding rules: [AGENTS.md](../../../AGENTS.md).
+- Binding rules: [AGENTS.md](../../../../AGENTS.md).
 - Applicable skills in `.agents/skills/`:
   - `game-systems` (ECS traits, fixed-step `1/60 s` ordering, deterministic `SimSummary`)
   - `game-feel` (defensive proc feedback, Capacitor Shield / Evade Phase response)

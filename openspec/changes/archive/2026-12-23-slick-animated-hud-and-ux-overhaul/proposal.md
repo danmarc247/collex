@@ -19,4 +19,4 @@ Collex's UI stack currently splits overlay control across `src/game/hud/overlayM
 
 - New npm packages, external fonts, or audio packs (uses existing `xstate@5.33.5`, `gsap`, `motion`, `zustand`, and `zzfx`).
 - Changes to `src/sim/` gameplay mechanics, 3D scene rendering (`three/webgpu`), or world-space combat text.
-- Breaking any rule in [AGENTS.md](../../../AGENTS.md).
+- Breaking any rule in [AGENTS.md](../../../../AGENTS.md).

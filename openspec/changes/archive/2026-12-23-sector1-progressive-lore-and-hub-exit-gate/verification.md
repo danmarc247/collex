@@ -38,6 +38,6 @@ At `5bc1fef2`, the combined run passed 556 unit tests in 47 files and 284 Chromi
 
 ## Outpost-04 transit on 23 December 2026
 
-At `baa735af`, the first transition in `tests/e2e/sector-transitions.spec.ts` passed with seed 7, WebGL 2 and a 1440 × 900 viewport for the three-zone save. The gate lists all three cleared zones in both the [unsigned state](../../../docs/engineering/media/outpost04-unsigned.png) and the [signed state](../../../docs/engineering/media/outpost04-signed.png). Travel, play and restart passed.
+At `baa735af`, the first transition in `tests/e2e/sector-transitions.spec.ts` passed with seed 7, WebGL 2 and a 1440 × 900 viewport for the three-zone save. The gate lists all three cleared zones in both the [unsigned state](../../../../docs/engineering/media/outpost04-unsigned.png) and the [signed state](../../../../docs/engineering/media/outpost04-signed.png). Travel, play and restart passed.
 
 Task 4.7 still needs an image of the three boss plaques. The gate shows zone records. The station probe has no telemetry station, and the hub shortcut list has no binding for the telemetry wall.
