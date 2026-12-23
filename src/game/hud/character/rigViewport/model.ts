@@ -1,14 +1,14 @@
-/** The K-04 preview figure: turntable, body, one accent per armor slot and the hand for the weapon. */
+/** The K-04 preview figure: turntable, body, shared equipment and the hand for the weapon. */
 
 import * as THREE from 'three/webgpu';
+import { sphereCap } from '../../../view/actors/hero-geo';
+import { createHeroLoadout } from '../../../view/actors/heroLoadout';
 import { createCoutureMaterials } from './materials';
-import { ARMOR_PREVIEW_SLOTS, type ArmorPreviewSlot } from './palette.data';
 
 export interface CoutureRigParts {
   readonly rigGroup: THREE.Group;
   readonly handSocketR: THREE.Group;
-  readonly slotMeshes: Readonly<Record<ArmorPreviewSlot, THREE.Mesh>>;
-  readonly slotMaterials: Readonly<Record<ArmorPreviewSlot, THREE.MeshStandardNodeMaterial>>;
+  readonly loadout: ReturnType<typeof createHeroLoadout>;
   readonly accentGlowMat: THREE.MeshStandardNodeMaterial;
   readonly visorMat: THREE.MeshPhysicalNodeMaterial;
   readonly dispose: () => void;
@@ -27,16 +27,8 @@ export function buildCoutureK04Preview(): CoutureRigParts {
     return mat;
   };
 
-  const {
-    ceramicMat,
-    visorMat,
-    carapaceMat,
-    crimsonMat,
-    liningMat,
-    titaniumMat,
-    accentGlowMat,
-    slotMaterials,
-  } = createCoutureMaterials(trackMat);
+  const { ceramicMat, visorMat, carapaceMat, crimsonMat, liningMat, titaniumMat, accentGlowMat } =
+    createCoutureMaterials(trackMat);
 
   const rigGroup = new THREE.Group();
   rigGroup.name = 'k04_preview_rig';
@@ -85,19 +77,19 @@ export function buildCoutureK04Preview(): CoutureRigParts {
   addPart('k04_helmet', trackGeo(new THREE.SphereGeometry(0.15, 24, 18)), ceramicMat, 0, 1.59, 0);
   addPart(
     'k04_visor',
-    trackGeo(new THREE.SphereGeometry(0.132, 20, 14, -Math.PI * 0.42, Math.PI * 0.84, 0.25, 1.35)),
+    trackGeo(sphereCap(new THREE.Vector3(), 0.156, new THREE.Vector3(0, 0, 1), Math.PI * 0.29, 32, 10)),
     visorMat,
     0,
-    1.585,
-    0.028,
+    1.59,
+    0,
   );
   addPart(
     'k04_visor_halo',
-    trackGeo(new THREE.TorusGeometry(0.118, 0.006, 8, 28)),
+    trackGeo(new THREE.TorusGeometry(0.123, 0.006, 8, 28)),
     accentGlowMat,
     0,
-    1.585,
-    0.068,
+    1.59,
+    0.096,
   );
 
   // Matte charcoal carapace & crimson-lined split coat-tails
@@ -261,59 +253,19 @@ export function buildCoutureK04Preview(): CoutureRigParts {
     0.04,
   );
 
-  // Equipment slot silhouette accents (toggle visibility + tier/calibration tint when equipped)
-  const slotMeshes: Record<ArmorPreviewSlot, THREE.Mesh> = {
-    head: addPart(
-      'k04_slot_head_crest',
-      trackGeo(new THREE.BoxGeometry(0.028, 0.085, 0.16)),
-      slotMaterials.head,
-      0,
-      1.73,
-      -0.01,
+  const loadout = createHeroLoadout();
+  const kit = new THREE.Mesh(
+    loadout.geometry,
+    trackMat(
+      new THREE.MeshStandardNodeMaterial({
+        vertexColors: true,
+        roughness: 0.36,
+        metalness: 0.29,
+      }),
     ),
-    chest: addPart(
-      'k04_slot_chest_plate',
-      trackGeo(new THREE.BoxGeometry(0.24, 0.24, 0.035)),
-      slotMaterials.chest,
-      0,
-      1.22,
-      0.108,
-    ),
-    gloves: addPart(
-      'k04_slot_gloves_cuff',
-      trackGeo(new THREE.TorusGeometry(0.046, 0.01, 8, 18)),
-      slotMaterials.gloves,
-      -0.27,
-      0.86,
-      0.17,
-      Math.PI / 2 - 0.42,
-      0,
-      0,
-    ),
-    boots: addPart(
-      'k04_slot_boots_greave',
-      trackGeo(new THREE.BoxGeometry(0.085, 0.2, 0.04)),
-      slotMaterials.boots,
-      0.1,
-      0.27,
-      0.06,
-    ),
-    lanyard: addPart(
-      'k04_slot_lanyard_tag',
-      trackGeo(new THREE.BoxGeometry(0.055, 0.08, 0.018)),
-      slotMaterials.lanyard,
-      0.065,
-      1.07,
-      0.12,
-      0,
-      0,
-      -0.12,
-    ),
-  };
-
-  for (const slot of ARMOR_PREVIEW_SLOTS) {
-    slotMeshes[slot].visible = false;
-  }
+  );
+  kit.name = 'k04_loadout';
+  rigGroup.add(kit);
 
   // Right-hand socket hosting the 5-weapon mount rig
   const handSocketR = new THREE.Group();
@@ -325,11 +277,11 @@ export function buildCoutureK04Preview(): CoutureRigParts {
   return {
     rigGroup,
     handSocketR,
-    slotMeshes,
-    slotMaterials,
+    loadout,
     accentGlowMat,
     visorMat,
     dispose() {
+      loadout.dispose();
       for (const geo of geometries) geo.dispose();
       for (const mat of materials) mat.dispose();
     },

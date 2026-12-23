@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/feedback';
+import { createRigViewport } from '../../src/game/hud/character/rigViewport';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
 import { HeroSkeleton } from '../../src/game/view/actors/hero-rig';
 import { HERO_MAX_AILMENT_EMISSIVE, type HeroMaterialUserData } from '../../src/game/view/actors/heroMesh';
@@ -28,12 +29,14 @@ import { type Level, Tile } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
 import { deployToSector, step } from '../../src/sim/step';
 import { applyAilmentBuildup, cleanseAilment } from '../../src/sim/systems/ailments';
+import { setActiveChassisProfile } from '../../src/sim/systems/chassisProfiles';
 import { dodgeStepDistance } from '../../src/sim/systems/heroLocomotion';
 import {
   Drop,
   Enemy,
   Facing,
   Health,
+  Inventory,
   IsPlayer,
   Player,
   Position,
@@ -41,6 +44,7 @@ import {
   Run,
   Velocity,
 } from '../../src/sim/traits';
+import { makeItem } from './characterItem';
 
 /** A hand-filled world: the view only reads traits, so a real simulation is not needed here. */
 function fakeSim(world: World): Sim {
@@ -911,6 +915,127 @@ test.skipIf(!reviewShots).each(['walk', 'dodge'] as const)(
       scene.remove(light, grid);
       grid.dispose();
       light.dispose();
+      sheet.remove();
+    }
+  },
+);
+
+test('live inventory controls the hand and armor even with an animation fallback', async () => {
+  const sim = createSim({ seed: 7, scene: 'hub' });
+  const view = createActorsView(ctx, sim);
+  await view.ready;
+  try {
+    const equipped = sim.world.get(Inventory)?.equipped;
+    if (!equipped?.weapon) throw new Error('Expected starter weapon');
+    const original = equipped.weapon;
+    equipped.weapon = null;
+    view.update(sim, [], frame());
+    const body = view.group.getObjectByName('k04_body') as THREE.SkinnedMesh;
+    const tris = (body.geometry.index?.count ?? 0) / 3;
+    expect(view.group.getObjectByName('k04_handslotr')?.children.length).toBe(0);
+    expect(view.debug().playerClip).toBe('Unarmed_Idle');
+    const gear = view.group.getObjectByName('k04_loadout') as THREE.SkinnedMesh;
+    expect(gear.skeleton).toBe(body.skeleton);
+    expect(gear.material).toBe(body.material);
+    for (const slot of ['head', 'chest', 'gloves', 'boots', 'lanyard'] as const) {
+      equipped[slot] = null;
+      view.update(sim, [], frame());
+      const before = gear.geometry.drawRange.count;
+      equipped[slot] = { ...original, kind: slot, weaponClass: null };
+      view.update(sim, [], frame());
+      expect(gear.geometry.drawRange.count).toBeGreaterThan(before);
+    }
+    expect(tris + gear.geometry.drawRange.count / 3).toBeLessThanOrEqual(15000);
+    for (const weaponClass of ['baton', 'rifle', 'shotgun', 'halberd', 'proptool'] as const) {
+      equipped.weapon = { ...original, weaponClass };
+      view.update(sim, [], frame());
+      expect(view.group.getObjectByName('k04_handslotr')?.children.map((c) => c.name)).toEqual([
+        `weapon_${weaponClass}`,
+      ]);
+    }
+    await render();
+  } finally {
+    view.dispose();
+    destroySim(sim);
+  }
+});
+
+test.skipIf(!reviewShots)(
+  'field and turntable show the same three chassis with and without equipment',
+  async () => {
+    await page.viewport(1120, 1050);
+    const sheet = document.createElement('canvas');
+    sheet.width = 1080;
+    sheet.height = 1008;
+    const strip = sheet.getContext('2d');
+    if (!strip) throw new Error('Missing capture canvas');
+    document.body.append(sheet);
+    const preview = createRigViewport({ width: 360, height: 320, reducedMotion: true });
+    const lens = new THREE.PerspectiveCamera(36, 360 / 320, 0.1, 20);
+    const key = new THREE.DirectionalLight(0xfff0da, 3.8);
+    key.position.set(3, 5, 4);
+    const rim = new THREE.DirectionalLight(0x89d7ff, 2);
+    rim.position.set(-4, 3, -4);
+    const old = scene.background;
+    renderer.setSize(360, 320, false);
+    scene.background = new THREE.Color(0x1b2531);
+    scene.add(key, rim);
+    try {
+      await withView(async (view, sim, world) => {
+        const p = spawnPlayer(world, 'shotgun');
+        p.set(Player, { state: 'idle', speed: 0 });
+        world.add(Inventory);
+        const equipped = world.get(Inventory)?.equipped;
+        if (!equipped) throw new Error('Missing equipment');
+        const profiles = ['vanguard_breacher', 'arc_technician', 'optic_marksman'] as const;
+        const labels = ['VANGUARD BREACHER', 'ARC TECHNICIAN', 'OPTIC MARKSMAN'];
+        for (let i = 0; i < 60; i++) view.update(sim, [], frame());
+        for (const [row, mode] of (['Bare chassis', 'Equipped', 'Character sheet'] as const).entries()) {
+          if (row === 1) {
+            equipped.weapon = makeItem(1, { weaponClass: 'shotgun' });
+            for (const [i, kind] of (['head', 'chest', 'gloves', 'boots', 'lanyard'] as const).entries())
+              equipped[kind] = makeItem(i + 2, { kind, weaponClass: null, tier: 3 });
+          }
+          for (let i = 0; i < 30; i++) view.update(sim, [], frame());
+          for (const [col, chassisProfileId] of profiles.entries()) {
+            setActiveChassisProfile(sim, chassisProfileId);
+            view.update(sim, [], { ...frame(), dt: 0 });
+            const body = view.group.getObjectByName('k04_body') as THREE.SkinnedMesh;
+            const gear = view.group.getObjectByName('k04_loadout') as THREE.SkinnedMesh;
+            expect(
+              ((body.geometry.index?.count ?? 0) + gear.geometry.drawRange.count) / 3,
+            ).toBeLessThanOrEqual(15000);
+            preview.sync({
+              equipped,
+              character: { chassisProfileId, weaponClass: 'shotgun', hasWeapon: true },
+            });
+            lens.position.set(0.95, 2.24, 3.2);
+            lens.lookAt(0, 0.88, 0);
+            await new Promise(requestAnimationFrame);
+            renderer.render(row === 2 ? preview.scene : scene, lens);
+            const x = col * 360,
+              y = 48 + row * 320;
+            strip.drawImage(renderer.domElement as HTMLCanvasElement, x, y);
+            strip.fillStyle = '#0c131d';
+            strip.fillRect(x, 0, 360, 48);
+            strip.textAlign = 'center';
+            strip.fillStyle = '#b8e4ef';
+            strip.font = 'bold 16px monospace';
+            strip.fillText(labels[col] ?? '', x + 180, 30);
+            strip.textAlign = 'left';
+            strip.font = '13px monospace';
+            strip.fillText(mode, x + 12, y + 300);
+          }
+        }
+      });
+      await page.screenshot({ element: sheet, path: `${reviewShots}/chassis.png` });
+    } finally {
+      preview.dispose();
+      renderer.setSize(320, 180, false);
+      scene.background = old;
+      scene.remove(key, rim);
+      key.dispose();
+      rim.dispose();
       sheet.remove();
     }
   },

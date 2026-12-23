@@ -90,6 +90,7 @@ export interface PlayerAnimInput {
   /** Steps in state plus frame alpha. */
   steps: number;
   weapon: WeaponClass;
+  unarmed: boolean;
   combo: number;
   attackSteps: number;
   speed: number;
@@ -108,7 +109,7 @@ export function animatePlayer(rig: CharacterRig, s: PlayerAnimInput): void {
   switch (s.state) {
     case 'move': {
       if (s.speed < LOCO.still) {
-        rig.play(PLAYER_IDLE[s.weapon], BLEND.base);
+        rig.play(s.unarmed ? 'Unarmed_Idle' : PLAYER_IDLE[s.weapon], BLEND.base);
         break;
       }
       const side = sideOf(s.moveAngle, s.facing);
@@ -150,7 +151,7 @@ export function animatePlayer(rig: CharacterRig, s: PlayerAnimInput): void {
       break;
     }
     default:
-      rig.play(PLAYER_IDLE[s.weapon], BLEND.base);
+      rig.play(s.unarmed ? 'Unarmed_Idle' : PLAYER_IDLE[s.weapon], BLEND.base);
   }
 }
 

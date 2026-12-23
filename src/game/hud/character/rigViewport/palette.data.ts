@@ -16,4 +16,3 @@ export const K04_COUTURE_PALETTE = {
 } as const;
 
 export const ARMOR_PREVIEW_SLOTS = ['head', 'chest', 'gloves', 'boots', 'lanyard'] as const;
-export type ArmorPreviewSlot = (typeof ARMOR_PREVIEW_SLOTS)[number];

@@ -176,6 +176,9 @@ describe('createRigViewport', () => {
     const boot = viewport.rigGroup.getObjectByName('k04_boot_left') as THREE.Mesh;
 
     expect(helmet).toBeDefined();
+    const front = new THREE.Raycaster(new THREE.Vector3(0, 1.59, 1), new THREE.Vector3(0, 0, -1));
+    viewport.rigGroup.updateMatrixWorld(true);
+    expect(front.intersectObjects([helmet, visor])[0]?.object.name).toBe('k04_visor');
     expect(visor).toBeDefined();
     expect(carapace).toBeDefined();
     expect(pauldron).toBeDefined();
@@ -408,4 +411,24 @@ describe('createRigViewport', () => {
     expect(source).not.toMatch(/\bonBeforeCompile\b/);
     expect(source).not.toMatch(/\bEffectComposer\b/);
   });
+});
+
+test('turntable changes silhouette on respec and respects empty hands', () => {
+  const view = createRigViewport({ reducedMotion: true });
+  try {
+    const kit = view.scene.getObjectByName('k04_loadout') as THREE.Mesh;
+    expect(kit).toBeDefined();
+    const counts = new Set<number>();
+    for (const chassisProfileId of ['vanguard_breacher', 'arc_technician', 'optic_marksman'] as const) {
+      view.sync({
+        character: { chassisProfileId, hasWeapon: true, weaponClass: 'rifle' },
+        equipped: { weapon: null },
+      });
+      expect(view.weaponRig.currentWeapon()).toBe(null);
+      counts.add(kit.geometry.drawRange.count);
+    }
+    expect(counts.size).toBe(3);
+  } finally {
+    view.dispose();
+  }
 });

@@ -2,8 +2,9 @@
 
 import type * as THREE from 'three/webgpu';
 import type { TierName } from '../../../../engine/quality';
-import { MAX_CALIBRATION, TIER_COLORS, type WeaponClass } from '../../../../sim/items';
+import { MAX_CALIBRATION, type WeaponClass } from '../../../../sim/items';
 import { AILMENT_IDS, type AilmentsSnapshot } from '../../../../sim/systems/ailments';
+import { DEFAULT_CHASSIS_PROFILE_ID } from '../../../../sim/systems/chassisProfiles';
 import type { PlayerAnim } from '../../../../sim/traits';
 import {
   computePlayerGlowState,
@@ -61,7 +62,6 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
 
   // Mutable snapshot state (copied by value into scalars to remain read-only and allocation-free per tick)
   const stacks = new Map<string, number>();
-  const armor = ARMOR_PREVIEW_SLOTS.map((slot) => ({ slot, tier: 0, calibration: 0 }));
   let latestAilments: AilmentsSnapshot | null = null;
   let latestHpRatio = 1;
   let latestPlayerState: PlayerAnim | string = 'idle';
@@ -118,30 +118,13 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
       if (eq.weapon.calibration > peakCal) peakCal = eq.weapon.calibration;
     }
 
-    for (const cached of armor) {
-      const slot = cached.slot;
+    if (couture.loadout.sync(state.character?.chassisProfileId ?? DEFAULT_CHASSIS_PROFILE_ID, eq))
+      changed = true;
+    for (const slot of ARMOR_PREVIEW_SLOTS) {
       const item = eq?.[slot] ?? null;
       if (item) {
         eqCount += 1;
         if (item.calibration > peakCal) peakCal = item.calibration;
-      }
-      const tier = item?.tier ?? 0;
-      const calibration = item?.calibration ?? 0;
-      const mesh = couture.slotMeshes[slot];
-      if (cached.tier === tier && cached.calibration === calibration && mesh.visible === !!item) continue;
-      cached.tier = tier;
-      cached.calibration = calibration;
-      changed = true;
-      const mat = couture.slotMaterials[slot];
-      if (item) {
-        mesh.visible = true;
-        const tierHex = TIER_COLORS[item.tier] ?? TIER_COLORS[1];
-        const calRatio = clamp(item.calibration / MAX_CALIBRATION, 0, 1);
-        mat.color.setHex(tierHex);
-        mat.emissive.setHex(tierHex);
-        mat.emissiveIntensity = clamp(0.12 + calRatio * 0.45, 0, 0.7);
-      } else {
-        mesh.visible = false;
       }
     }
 

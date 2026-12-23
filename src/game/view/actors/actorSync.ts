@@ -17,6 +17,7 @@ import {
   type EnemyAnim,
   Facing,
   Health,
+  Inventory,
   IsPlayer,
   Player,
   type PlayerAnim,
@@ -35,7 +36,7 @@ import type { SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer } from './animate';
 import { bossSpecForTileset } from './bossModels';
 import type { CloakView } from './cloak';
-import { attachHeroMesh, syncHeroAilmentGlow, syncHeroChassisProfile } from './heroMesh';
+import { attachHeroMesh, syncHeroAilmentGlow } from './heroMesh';
 import type { KitBody } from './kits';
 import type { OrnamentLibrary } from './ornaments';
 import type { PlayerGlowRig } from './playerGlow';
@@ -106,6 +107,7 @@ export function createActorSync({
     state: 'idle' as PlayerAnim,
     steps: 0,
     weapon: 'halberd' as WeaponClass,
+    unarmed: false,
     combo: 0,
     attackSteps: 0,
     speed: 0,
@@ -183,7 +185,8 @@ export function createActorSync({
       lookup.player.z = a.z;
       lookup.player.ok = true;
       const wc = (pl.weaponClass[id] ?? 'halberd') as WeaponClass;
-      setWeapon(a, wc, 1);
+      const equipped = w.get(Inventory)?.equipped;
+      setWeapon(a, equipped ? (equipped.weapon?.weaponClass ?? '') : wc, 1);
       const vx = vel.x[id] ?? (x1 - (prev.x[id] ?? x1)) * 60;
       const vz = vel.z[id] ?? (z1 - (prev.z[id] ?? z1)) * 60;
       const state = (pl.state[id] ?? 'idle') as PlayerAnim;
@@ -191,7 +194,8 @@ export function createActorSync({
       if (state !== 'dodge') a.dodgeAngle = Number.NaN;
       playerAnimParams.state = state;
       playerAnimParams.steps = (pl.stateSteps[id] ?? 0) + alpha;
-      playerAnimParams.weapon = wc;
+      playerAnimParams.weapon = equipped?.weapon?.weaponClass ?? wc;
+      playerAnimParams.unarmed = !!equipped && !equipped.weapon;
       playerAnimParams.combo = pl.combo[id] ?? 0;
       playerAnimParams.attackSteps = pl.attackSteps[id] ?? 0;
       playerAnimParams.speed = pl.speed[id] ?? Math.hypot(vx, vz);
@@ -228,7 +232,7 @@ export function createActorSync({
       playerGlowRig.light.visible = true;
       playerGlowRig.sync(playerGlowPos, glowState, a.heroVisual?.mesh ?? null);
       syncHeroAilmentGlow(a.heroVisual?.mesh, glowState);
-      syncHeroChassisProfile(a.heroVisual, getActiveChassisProfile(s));
+      a.heroVisual?.loadout.sync(getActiveChassisProfile(s), equipped);
     }
     if (!lookup.player.ok) {
       playerGlowRig.light.visible = false;

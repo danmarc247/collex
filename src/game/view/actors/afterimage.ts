@@ -114,7 +114,8 @@ export class Afterimages {
       let mesh: THREE.SkinnedMesh | null = null;
       const extras: THREE.Object3D[] = [];
       clone.traverse((o) => {
-        if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh;
+        if ((o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.Mesh).geometry === costume.geometry)
+          mesh = o as THREE.SkinnedMesh;
         else if ((o as THREE.Mesh).isMesh) extras.push(o);
       });
       for (const o of extras) o.removeFromParent();

@@ -1,8 +1,7 @@
 /** Materials of the K-04 preview. */
 
 import * as THREE from 'three/webgpu';
-import { TIER_COLORS } from '../../../../sim/items';
-import { type ArmorPreviewSlot, K04_COUTURE_PALETTE } from './palette.data';
+import { K04_COUTURE_PALETTE } from './palette.data';
 
 /** `trackMat` keeps each material for disposal. */
 export function createCoutureMaterials(trackMat: <T extends THREE.Material>(mat: T) => T) {
@@ -80,28 +79,6 @@ export function createCoutureMaterials(trackMat: <T extends THREE.Material>(mat:
   );
   accentGlowMat.name = 'k04_preview_accent_glow';
 
-  const makeSlotMat = (slot: ArmorPreviewSlot): THREE.MeshStandardNodeMaterial => {
-    const m = trackMat(
-      new THREE.MeshStandardNodeMaterial({
-        color: TIER_COLORS[1],
-        emissive: TIER_COLORS[1],
-        emissiveIntensity: 0.08,
-        roughness: 0.32,
-        metalness: 0.65,
-      }),
-    );
-    m.name = `k04_slot_accent_${slot}`;
-    return m;
-  };
-
-  const slotMaterials: Record<ArmorPreviewSlot, THREE.MeshStandardNodeMaterial> = {
-    head: makeSlotMat('head'),
-    chest: makeSlotMat('chest'),
-    gloves: makeSlotMat('gloves'),
-    boots: makeSlotMat('boots'),
-    lanyard: makeSlotMat('lanyard'),
-  };
-
   return {
     ceramicMat,
     visorMat,
@@ -110,6 +87,5 @@ export function createCoutureMaterials(trackMat: <T extends THREE.Material>(mat:
     liningMat,
     titaniumMat,
     accentGlowMat,
-    slotMaterials,
   };
 }

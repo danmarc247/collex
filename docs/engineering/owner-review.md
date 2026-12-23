@@ -52,3 +52,7 @@ The console capture shows a player with no gear to recalibrate. The separate
 [training bay capture](media/decisions/proving-bay.png) shows a halberd hit
 and the damage readout. Reproduce both with
 `VITE_REVIEW_SHOTS=../../docs/engineering/media/decisions npm run test:browser -- browser/hud.browser sceneReview`.
+
+## New equipment review
+
+Do the [three K-04 silhouettes](media/decisions/chassis.png) read clearly with the same weapon and armor? The Breacher has a red shoulder guard, the Technician has cyan capacitors and the Marksman has an amber sight. The top row shows each chassis without gear.

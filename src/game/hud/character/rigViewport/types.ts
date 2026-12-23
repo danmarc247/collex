@@ -38,7 +38,7 @@ export interface RigViewportOptions {
 /** Read-only snapshot subset accepted by `RigViewport.sync()`. */
 export interface RigViewportSyncState {
   readonly equipped?: Partial<Record<ItemSlot, Item | null>> | null;
-  readonly character?: Pick<CharacterInfo, 'weaponClass' | 'hasWeapon'> | null;
+  readonly character?: Pick<CharacterInfo, 'weaponClass' | 'hasWeapon' | 'chassisProfileId'> | null;
   readonly ailments?: AilmentsSnapshot | null;
   readonly hp?: number;
   readonly hpMax?: number;

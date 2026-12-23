@@ -1,63 +1,46 @@
-import * as THREE from 'three/webgpu';
-import { describe, expect, test } from 'vitest';
-import { type HeroVisual, syncHeroChassisProfile } from '../../../src/game/view/actors/heroMesh';
+import { expect, test, vi } from 'vitest';
+import { createHeroLoadout } from '../../../src/game/view/actors/heroLoadout';
 
-function makeStubHeroVisual(): HeroVisual {
-  const vg = new THREE.Group();
-  const arc = new THREE.Group();
-  arc.visible = false;
-  const optHead = new THREE.Group();
-  optHead.visible = false;
-  const optChest = new THREE.Group();
-  optChest.visible = false;
+test('chassis selects one distinct silhouette while retaining the same equipped armor', () => {
+  const kit = createHeroLoadout();
+  const { geometry: g } = kit;
+  const active = () => Array.from(g.index?.array.slice(0, g.drawRange.count) ?? []);
+  const sets = new Set<number>();
+  let armor: number[] | undefined;
+  for (const profile of ['vanguard_breacher', 'arc_technician', 'optic_marksman'] as const) {
+    kit.sync(profile);
+    const base = active();
+    expect(base.length).toBeGreaterThan(0);
+    for (const v of base) expect(sets.has(v)).toBe(false);
+    for (const v of base) sets.add(v);
+    kit.sync(profile, { chest: { tier: 2 } });
+    const indices = active();
+    expect(indices.slice(0, base.length)).toEqual(base);
+    const chest = indices.slice(base.length);
+    expect(chest.length).toBeGreaterThan(0);
+    if (armor) expect(chest).toEqual(armor);
+    armor = chest;
+  }
+  kit.dispose();
+});
 
-  return {
-    attachments: [],
-    mesh: new THREE.SkinnedMesh(),
-    skeleton: {} as HeroVisual['skeleton'],
-    triangles: 0,
-    profileGroups: {
-      vanguard_breacher: [vg],
-      arc_technician: [arc],
-      optic_marksman: [optHead, optChest],
-    },
-    activeProfile: 'vanguard_breacher',
-    dispose() {},
-  };
-}
-
-describe('K-04 Chassis Profile subtle 3D avatar trims', () => {
-  test('toggles exclusively between Vanguard Breacher, Arc Technician, and Optic Marksman trim groups', () => {
-    const visual = makeStubHeroVisual();
-
-    expect(visual.profileGroups.vanguard_breacher[0]?.visible).toBe(true);
-    expect(visual.profileGroups.arc_technician[0]?.visible).toBe(false);
-    expect(visual.profileGroups.optic_marksman[0]?.visible).toBe(false);
-    expect(visual.profileGroups.optic_marksman[1]?.visible).toBe(false);
-
-    syncHeroChassisProfile(visual, 'arc_technician');
-    expect(visual.activeProfile).toBe('arc_technician');
-    expect(visual.profileGroups.vanguard_breacher[0]?.visible).toBe(false);
-    expect(visual.profileGroups.arc_technician[0]?.visible).toBe(true);
-    expect(visual.profileGroups.optic_marksman[0]?.visible).toBe(false);
-
-    syncHeroChassisProfile(visual, 'optic_marksman');
-    expect(visual.activeProfile).toBe('optic_marksman');
-    expect(visual.profileGroups.vanguard_breacher[0]?.visible).toBe(false);
-    expect(visual.profileGroups.arc_technician[0]?.visible).toBe(false);
-    expect(visual.profileGroups.optic_marksman[0]?.visible).toBe(true);
-    expect(visual.profileGroups.optic_marksman[1]?.visible).toBe(true);
-
-    syncHeroChassisProfile(visual, 'vanguard_breacher');
-    expect(visual.activeProfile).toBe('vanguard_breacher');
-    expect(visual.profileGroups.vanguard_breacher[0]?.visible).toBe(true);
-    expect(visual.profileGroups.optic_marksman[0]?.visible).toBe(false);
-  });
-
-  test('is a safe no-op when visual is null or profile is unchanged', () => {
-    expect(() => syncHeroChassisProfile(null, 'arc_technician')).not.toThrow();
-    const visual = makeStubHeroVisual();
-    syncHeroChassisProfile(visual, 'vanguard_breacher');
-    expect(visual.profileGroups.vanguard_breacher[0]?.visible).toBe(true);
-  });
+test('same-tier replacements do not upload, tier changes recolor and removing armor restores the bare chassis', () => {
+  const kit = createHeroLoadout();
+  const g = kit.geometry;
+  const before = g.drawRange.count;
+  const colors = g.getAttribute('color');
+  const sync = (tier: 1 | 3) => kit.sync('vanguard_breacher', { boots: { tier } });
+  expect(sync(1)).toBe(true);
+  const version = g.index?.version;
+  const original = colors.array.slice();
+  expect(sync(1)).toBe(false);
+  expect(g.index?.version).toBe(version);
+  expect(sync(3)).toBe(true);
+  expect(colors.array).not.toEqual(original);
+  kit.sync('vanguard_breacher');
+  expect(g.drawRange.count).toBe(before);
+  const dispose = vi.fn();
+  g.addEventListener('dispose', dispose);
+  kit.dispose();
+  expect(dispose).toHaveBeenCalledOnce();
 });
