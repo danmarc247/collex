@@ -189,6 +189,12 @@ In a seed 7 Tenement simulation, 100,000 reads of the Vanguard profile took
 2.6, 2.8 and 2.7 ms across 13 runs per level. This measures the accessor alone.
 Event and state comparisons matched across 60 seeded fights and 15 campaign zones.
 
+Three fresh WebGL 2 processes at `3fd078ed` repeated the seed 7 crowd
+probe at 640 × 360 with a 544 × 306 drawing buffer. Frame intervals averaged
+17.11–17.23 ms (58.0–58.4 FPS), p95 was 19.9–22.3 ms and the slowest frames
+took 38.1–46.5 ms. Simulation p95 was 1.4–1.5 ms, peaking at 6.4–6.9 ms.
+All three runs exceeded both the 33 ms frame and 4 ms simulation limits.
+
 ## Intermittent device loss on 23 December 2026
 
 On WSLg, Chromium using ANGLE OpenGL over Mesa D3D12 on an RTX 5090 sometimes
@@ -297,3 +303,16 @@ the production view registry, a 320 × 180 CSS canvas and WebGL 2.
 | Collex-hwbs | On second visits to Synaptic Cortex and Splintered Web, isolated Enforcers approached a stationary player from over 6 m to within 3 m in at most 1,500 steps. |
 
 These checks cover gameplay and rendering. The owner still judges legibility and appearance.
+
+## Keyboard focus during play
+
+Run `npm run test:browser -- playFocus` for Chromium. With Playwright Firefox
+installed, run `COLLEX_TEST_BROWSER=firefox npm run test:browser -- playFocus`.
+Both passed on 23 December 2026. The [input checks](../../tests/browser/playFocus.browser.test.ts)
+verify that Tab leaves the zoom button alone during play and Space dodges
+without clicking it. In a menu, Tab and Space still focus and activate it.
+
+Firefox can open its own menu on Shift + right-click. The game suggests R
+when available. The test simulates the Shift gesture to exercise the hint,
+then holds R and sends a browser right-click. The canvas receives the attack
+input, cancels the context menu event and releases the button.
