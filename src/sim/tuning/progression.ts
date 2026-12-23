@@ -1,0 +1,98 @@
+export const RATING = {
+  streakWindow: 180,
+  /** Compliance per kill = 1 + streak / streakDiv. */
+  streakDiv: 3,
+  bleachMult: 1.5,
+  decaySteps: 300,
+  stillSteps: 480,
+  stillRange: 12,
+  stillFriction: 6,
+  emptySectorFriction: 15,
+  /** Elite promotion chance on wake = friction / eliteDiv. */
+  eliteDiv: 400,
+  budgetCutKills: 5,
+  budgetCutWindow: 180,
+  fragileMult: 1.65,
+} as const;
+
+/** Character XP: needed per level `round(base * growth ^ (level - 1))`; per kill `killBase + killPerLevel * enemyLevel`. */
+export const XP = {
+  base: 100,
+  growth: 1.22,
+  maxLevel: 30,
+  killBase: 18,
+  killPerLevel: 8,
+  eliteMult: 2.5,
+  bossMult: 8,
+} as const;
+
+/** XP of campaign Zones (openspec change campaign-level-pacing); the Zone levels are in systems/campaignXp.ts. */
+export const CAMPAIGN_XP = {
+  /** Makes up for the level-difference factor, which pays less than 1 on average while a Zone is cleared. */
+  budgetFactor: 1.15,
+  /** Player level after the last of the 15 Zones. */
+  finalExitLevel: 27,
+  /** Per Zone once the campaign is cleared: about six clears from level 27 to 30. */
+  repeatBudget: 11_860,
+  /** Enemies per floor that the drop tables were made for: average of the floors before 22 Dec 2026. */
+  lootNormals: { tenement: 474, foundry: 512 },
+  lootElites: 14,
+  /** 0: the drop table's chance per kill. 1: a floor pays the same whatever its enemy count is. */
+  itemsPerFloor: 0,
+  materialPerFloor: 1,
+} as const;
+
+/** Weapon damage share gained per character level above 1 (not yet read by player.ts: follow-up). */
+export const LEVEL_DAMAGE_GROWTH = 0.08;
+
+export type Sector1PacingBand = 'onboarding' | 'tactical_ramp' | 'skill_check';
+
+export interface Sector1ZonePacingCurve {
+  readonly floors: number;
+  readonly campaignFloorOffset: number;
+  readonly pacingBand: Sector1PacingBand;
+  readonly enemyHpRange: readonly [number, number];
+  readonly enemyDamageRange: readonly [number, number];
+  readonly bossHpRange: readonly [number, number];
+  readonly bossDamageRange: readonly [number, number];
+  readonly lootTierOffset: number;
+}
+
+/**
+ * Campaign-paced difficulty curve for Sector 1 (Owner Decision A4):
+ * - Zone 1 (`corroded_noir`, 3 floors): forgiving onboarding on Floors 1–2 (`enemyDamageMult <= 0.85`).
+ * - Zone 2 (`subdeck_media`, 4 floors): steady tactical ramp across 4 floors.
+ * - Zone 3 (`cyanotype_vault`, 5 floors + Zone 3 Boss): real tactical skill check (`>= 1.25`).
+ */
+export const SECTOR1_PACING = {
+  corroded_noir: {
+    floors: 3,
+    campaignFloorOffset: 0,
+    pacingBand: 'onboarding',
+    enemyHpRange: [2.0, 2.2],
+    enemyDamageRange: [0.7, 0.9],
+    bossHpRange: [0.85, 1.0],
+    bossDamageRange: [0.8, 0.95],
+    lootTierOffset: 0,
+  },
+  subdeck_media: {
+    floors: 4,
+    campaignFloorOffset: 3,
+    pacingBand: 'tactical_ramp',
+    enemyHpRange: [2.25, 2.43],
+    enemyDamageRange: [0.96, 1.14],
+    bossHpRange: [1.06, 1.24],
+    bossDamageRange: [1.0, 1.15],
+    lootTierOffset: 3,
+  },
+  cyanotype_vault: {
+    floors: 5,
+    campaignFloorOffset: 7,
+    pacingBand: 'skill_check',
+    enemyHpRange: [2.48, 2.68],
+    enemyDamageRange: [1.2, 1.4],
+    bossHpRange: [1.3, 1.6],
+    bossDamageRange: [1.2, 1.45],
+    lootTierOffset: 7,
+  },
+} as const satisfies Record<'corroded_noir' | 'subdeck_media' | 'cyanotype_vault', Sector1ZonePacingCurve>;

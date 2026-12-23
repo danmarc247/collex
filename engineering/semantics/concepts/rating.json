@@ -9,9 +9,9 @@
       "title": "Stillness Friction Threshold",
       "description": "Number of fixed simulation steps (480 = 8s at 60Hz) a player can remain still near an awake enemy pack before Friction accrues.",
       "implementation": {
-        "file": "src/sim/tuning.ts",
+        "file": "src/sim/tuning/progression.ts",
         "symbol": "RATING.stillSteps",
-        "line_hint": 451
+        "line_hint": 7
       },
       "provenance": "declared",
       "tags": ["friction", "tuning", "pacing"]
@@ -25,7 +25,7 @@
       "implementation": {
         "file": "src/sim/systems/player.ts",
         "symbol": "playerStep",
-        "line_hint": 389
+        "line_hint": 523
       },
       "provenance": "declared",
       "tags": ["friction", "player"]
@@ -39,7 +39,7 @@
       "implementation": {
         "file": "src/sim/systems/rating.ts",
         "symbol": "addFriction",
-        "line_hint": 68
+        "line_hint": 85
       },
       "provenance": "declared",
       "tags": ["friction", "rating"]
@@ -53,7 +53,7 @@
       "implementation": {
         "file": "src/sim/systems/rating.ts",
         "symbol": "addFriction",
-        "line_hint": 71
+        "line_hint": 88
       },
       "provenance": "declared",
       "invariant": "0 <= Run.friction <= 100",
@@ -68,7 +68,7 @@
       "implementation": {
         "file": "src/sim/systems/props.ts",
         "symbol": "breakProp",
-        "line_hint": 57
+        "line_hint": 33
       },
       "provenance": "declared",
       "tags": ["friction", "props"]
@@ -80,9 +80,9 @@
       "title": "Unscripted Empty Sector Exit",
       "description": "Leaving a combat sector in leaveSector with zero kills (sim.levelKills === 0) adds RATING.emptySectorFriction.",
       "implementation": {
-        "file": "src/sim/systems/flowState.ts",
+        "file": "src/sim/systems/flow/campaign.ts",
         "symbol": "leaveSector",
-        "line_hint": 1041
+        "line_hint": 52
       },
       "provenance": "declared",
       "tags": ["friction", "progression"]

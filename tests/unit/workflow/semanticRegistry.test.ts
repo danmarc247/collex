@@ -94,7 +94,7 @@ describe('semantic dependency registry (scripts/semantic-registry.ts)', () => {
       expect.objectContaining({
         channel_kind: 'tuning_constant',
         symbol: 'RATING.stillSteps',
-        producer: 'src/sim/tuning.ts',
+        producer: 'src/sim/tuning/progression.ts',
         consumer: 'src/sim/systems/player.ts',
         verb: 'reads',
         provenance: 'extracted',
@@ -231,7 +231,7 @@ describe('semantic dependency registry (scripts/semantic-registry.ts)', () => {
     expect(candidatesA).toContainEqual({
       channel_kind: 'tuning_constant',
       symbol: 'RATING.stillSteps',
-      producer: 'src/sim/tuning.ts',
+      producer: 'src/sim/tuning/progression.ts',
       consumer: 'src/sim/systems/player.ts',
       verb: 'reads',
       confidence: 'high',

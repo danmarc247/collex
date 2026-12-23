@@ -9,7 +9,7 @@
       "verb": "influences",
       "provenance": "declared",
       "description": "RATING.stillSteps sets the step count threshold before playerStep triggers stillness Friction.",
-      "evidence": ["src/sim/tuning.ts", "src/sim/systems/player.ts"]
+      "evidence": ["src/sim/tuning/progression.ts", "src/sim/systems/player.ts"]
     },
     {
       "id": "friction.stillness-writes-friction",
@@ -36,7 +36,7 @@
       "verb": "writes",
       "provenance": "declared",
       "description": "leaveSector calls addFriction(sim, RATING.emptySectorFriction, 'unscripted_exit') when exiting a sector with zero kills.",
-      "evidence": ["src/sim/systems/flow.ts", "src/sim/systems/rating.ts"]
+      "evidence": ["src/sim/systems/flow/campaign.ts", "src/sim/systems/rating.ts"]
     },
     {
       "id": "friction.maximum-constrains-friction",
@@ -54,7 +54,7 @@
       "verb": "influences",
       "provenance": "declared",
       "description": "elitePromotionChance scales linearly with Run.friction / RATING.eliteDiv.",
-      "evidence": ["src/sim/systems/combat.ts"]
+      "evidence": ["src/sim/systems/combat/spawn.ts"]
     },
     {
       "id": "friction.elite-promotion-writes-enemy-composition",
@@ -63,7 +63,7 @@
       "verb": "writes",
       "provenance": "declared",
       "description": "wakePack promotes waking enemies to elite and scales their max HP and collision radius.",
-      "evidence": ["src/sim/systems/combat.ts"]
+      "evidence": ["src/sim/systems/combat/spawn.ts"]
     },
     {
       "id": "friction.enemy-composition-influences-loot-context",
@@ -72,7 +72,7 @@
       "verb": "influences",
       "provenance": "declared",
       "description": "Enemy elite status from wakePack is passed into killEnemy dropCtx for loot rarity rolling.",
-      "evidence": ["src/sim/systems/combat.ts"]
+      "evidence": ["src/sim/systems/combat/spawn.ts", "src/sim/systems/combat/death.ts"]
     },
     {
       "id": "friction.friction-influences-loot-context",
@@ -81,7 +81,7 @@
       "verb": "influences",
       "provenance": "declared",
       "description": "killEnemy forwards Run.friction directly into dropCtx and boss rollTier calls.",
-      "evidence": ["src/sim/systems/combat.ts"]
+      "evidence": ["src/sim/systems/combat/death.ts"]
     },
     {
       "id": "friction.friction-influences-tier6-weight",
@@ -99,7 +99,7 @@
       "verb": "influences",
       "provenance": "declared",
       "description": "Combat loot rolls pass dropCtx friction and elite source into tierWeights -> computeDynamicRarityDistribution.",
-      "evidence": ["src/sim/systems/combat.ts", "src/sim/items/tier.ts", "src/sim/items/dynamicRarityScaling.ts"]
+      "evidence": ["src/sim/systems/combat/death.ts", "src/sim/items/tier.ts", "src/sim/items/dynamicRarityScaling.ts"]
     },
     {
       "id": "friction.tier6-min-level-constrains-tier6-weight",

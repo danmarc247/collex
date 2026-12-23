@@ -46,6 +46,11 @@ is_sim_tuning_file(file) if {
 	file == "src/sim/tuning.ts"
 }
 
+is_sim_tuning_file(file) if {
+	startswith(file, "src/sim/tuning/")
+	endswith(file, ".ts")
+}
+
 is_hud_css_file(file) if {
 	startswith(file, "src/game/hud/")
 	endswith(file, ".css")

@@ -9,9 +9,9 @@
       "title": "Friction-Scaled Elite Promotion",
       "description": "Computes waking enemy elite promotion probability as friction / RATING.eliteDiv via elitePromotionChance.",
       "implementation": {
-        "file": "src/sim/systems/combat.ts",
+        "file": "src/sim/systems/combat/spawn.ts",
         "symbol": "elitePromotionChance",
-        "line_hint": 153
+        "line_hint": 22
       },
       "provenance": "declared",
       "tags": ["friction", "combat", "elite"]
@@ -23,9 +23,9 @@
       "title": "Waking Pack Enemy Composition",
       "description": "wakePack promotes waking enemies to elite status, scaling Health and Body radius when elitePromotionChance succeeds.",
       "implementation": {
-        "file": "src/sim/systems/combat.ts",
+        "file": "src/sim/systems/combat/spawn.ts",
         "symbol": "wakePack",
-        "line_hint": 260
+        "line_hint": 132
       },
       "provenance": "declared",
       "tags": ["friction", "combat", "spawn"]
@@ -37,9 +37,9 @@
       "title": "Combat Kill Drop Context",
       "description": "killEnemy assembles dropCtx carrying enemy elite status, effective level, and Run.friction before invoking rollDrops and rollTier.",
       "implementation": {
-        "file": "src/sim/systems/combat.ts",
+        "file": "src/sim/systems/combat/death.ts",
         "symbol": "killEnemy",
-        "line_hint": 888
+        "line_hint": 44
       },
       "provenance": "declared",
       "tags": ["friction", "combat", "loot"]

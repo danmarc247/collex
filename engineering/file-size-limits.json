@@ -56,7 +56,6 @@
   "src/sim/systems/sectorClearance.ts": 579,
   "src/sim/systems/sectorFloorDescent.ts": 719,
   "src/sim/systems/skills.ts": 1320,
-  "src/sim/tuning.ts": 562,
   "src/sim/zones/hubGallery.ts": 603,
   "src/sim/zones/opticZones.ts": 737
 }

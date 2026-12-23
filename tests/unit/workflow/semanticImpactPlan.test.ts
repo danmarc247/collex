@@ -14,7 +14,7 @@ describe('Semantic impact planning & symbol explanation', () => {
     assert.equal(exp.symbol, 'RATING.stillSteps');
     assert.equal(exp.conceptId, 'rating.stillness-threshold');
     assert.equal(exp.proposedValue, '960');
-    assert.equal(exp.file, 'src/sim/tuning.ts');
+    assert.equal(exp.file, 'src/sim/tuning/progression.ts');
 
     assert.ok(exp.directImpact.includes('player.stillness'));
     assert.ok(exp.directImpact.includes('rating.friction'));

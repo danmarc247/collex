@@ -9,7 +9,7 @@
  *   3. `ink_symbol`    — Ink knot/VAR definitions (story/*.ink) -> TS string references
  *   4. `asset_key`     — public/assets/* files -> TS string path references
  *   5. `hud_contract`  — src/game/ writes to HUD contracts/store -> src/game/hud/ reads
- *   6. `tuning_constant` (domain candidate) — src/sim/tuning.ts constants -> consumers
+ *   6. `tuning_constant` (domain candidate) — src/sim/tuning/ and tuning.ts constants -> consumers
  *   7. `persistence`     (domain candidate) — save/load `persists` and `restores` edges
  */
 
@@ -241,7 +241,7 @@ function extractTuningConstantConsumers(
   contents: Map<string, string>,
 ): DomainCandidateEdge[] {
   const tuningFiles = tsFiles.filter(
-    (f) => f === 'src/sim/tuning.ts' || (f.startsWith('src/sim/') && f.endsWith('/tuning.ts')),
+    (f) => f.startsWith('src/sim/tuning/') || (f.startsWith('src/sim/') && f.endsWith('/tuning.ts')),
   );
   if (tuningFiles.length === 0) return [];
 

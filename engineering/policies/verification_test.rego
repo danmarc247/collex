@@ -509,3 +509,19 @@ test_semantic_impact_incomplete_graph_broadens_conservatively if {
 	some r in plan.reasons
 	contains(r, "graphComplete == false")
 }
+
+test_split_tuning_files_keep_balance_gates if {
+	raw := base_input(["src/sim/tuning/progression.ts", "src/sim/tuning/weapons.ts"])
+	inp := object.union(raw, {
+		"execution_context": object.union(raw.execution_context, {
+			"changed_symbols": {"src/sim/tuning/progression.ts": ["RATING.stillSteps"]},
+		}),
+	})
+	plan := verification.plan with input as inp
+	some rating in plan.required_human_decisions
+	rating.id == "rating-still-steps-balance"
+	rating.files == ["src/sim/tuning/progression.ts"]
+	some weapons in plan.required_human_decisions
+	weapons.id == "sim-tuning-balance-review"
+	weapons.files == ["src/sim/tuning/weapons.ts"]
+}

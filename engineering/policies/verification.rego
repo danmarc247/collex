@@ -505,27 +505,29 @@ unresolved_dependencies := dependencies.unresolved_dependencies
 approved_decision_ids := {id | some id in object.get(input, ["owner_instructions", "approved_decisions"], [])}
 
 required_human_decisions contains decision if {
-	"src/sim/tuning.ts" in dependencies.all_changed_files
-	architecture.touches_rating_still_steps("src/sim/tuning.ts")
+	some file in dependencies.all_changed_files
+	architecture.is_sim_tuning_file(file)
+	architecture.touches_rating_still_steps(file)
 	not "rating-still-steps-balance" in approved_decision_ids
 	decision := {
 		"id": "rating-still-steps-balance",
-		"reason": "RATING.stillSteps in src/sim/tuning.ts alters Run.friction (Entropy), elite promotion probability, and Tier 6 loot odds; owner gameplay balance sign-off is required.",
-		"files": ["src/sim/tuning.ts"],
+		"reason": "RATING.stillSteps alters Run.friction (Entropy), elite promotion probability, and Tier 6 loot odds; owner gameplay balance sign-off is required.",
+		"files": [file],
 		"symbols": ["RATING.stillSteps"],
 	}
 }
 
 required_human_decisions contains decision if {
-	"src/sim/tuning.ts" in dependencies.all_changed_files
-	not architecture.touches_rating_still_steps("src/sim/tuning.ts")
-	architecture.touches_gameplay_balance("src/sim/tuning.ts")
+	some file in dependencies.all_changed_files
+	architecture.is_sim_tuning_file(file)
+	not architecture.touches_rating_still_steps(file)
+	architecture.touches_gameplay_balance(file)
 	not "sim-tuning-balance-review" in approved_decision_ids
-	syms := sort(architecture.touched_symbols_for_file("src/sim/tuning.ts"))
+	syms := sort(architecture.touched_symbols_for_file(file))
 	decision := {
 		"id": "sim-tuning-balance-review",
-		"reason": "Changes to src/sim/tuning.ts modify gameplay balance parameters and require owner review.",
-		"files": ["src/sim/tuning.ts"],
+		"reason": "Changes to simulation tuning require owner review for gameplay balance.",
+		"files": [file],
 		"symbols": syms,
 	}
 }

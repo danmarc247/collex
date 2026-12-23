@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { extractSemanticDependencies, querySemanticImpact } from '../../../scripts/semantic-deps.ts';
+import {
+  extractDomainCandidates,
+  extractSemanticDependencies,
+  querySemanticImpact,
+} from '../../../scripts/semantic-deps.ts';
 
 const tmpDirs: string[] = [];
 
@@ -111,4 +115,23 @@ describe('semantic dependency tracking (scripts/semantic-deps.ts)', () => {
     const impact = querySemanticImpact(first, ['src/sim/systems/boss.ts']);
     expect(impact.impactedConsumers).toEqual(['src/engine/audio/klaxon.ts']);
   });
+});
+
+it('links tuning reads to the defining module through a public re-export', () => {
+  const root = makeFixture();
+  writeFile(root, 'src/sim/tuning.ts', "export { RATING } from './tuning/progression';");
+  writeFile(root, 'src/sim/tuning/progression.ts', 'export const RATING = { stillSteps: 480 };');
+  writeFile(
+    root,
+    'src/sim/systems/player.ts',
+    "import { RATING } from '../tuning';\nexport const limit = RATING.stillSteps;",
+  );
+  expect(extractDomainCandidates(root)).toContainEqual(
+    expect.objectContaining({
+      channel_kind: 'tuning_constant',
+      symbol: 'RATING.stillSteps',
+      producer: 'src/sim/tuning/progression.ts',
+      consumer: 'src/sim/systems/player.ts',
+    }),
+  );
 });
