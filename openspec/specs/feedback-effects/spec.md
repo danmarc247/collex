@@ -84,15 +84,15 @@ On quality tiers mid and high, the player SHALL leave up to 3 ghost copies durin
 - **THEN** no ghost objects exist
 
 ### Requirement: Floating numbers
-Each hit event SHALL spawn a floating HUD number at the hit point, white for enemy hits, amber at 1.5 times size for crits and crimson for player hits, showing the damage rounded to at least 1; each SHALL start 1.9 m above the ground, rise 1.2 m per second and vanish after 0.9 s, with at most 24 alive (the oldest give way), and a level change SHALL clear them.
+With combat text enabled, damage SHALL appear once in world space, rounded to at least one, with distinct critical and player hits. A burst within pool capacity SHALL appear over at most three rendered frames. Level changes and disabling text SHALL discard pending hits.
 
 #### Scenario: Crit number
 - **WHEN** an enemy takes 21.4 damage from a crit
-- **THEN** an amber "21" appears at 1.5 times size and rises for 0.9 s
+- **THEN** one world label reads "CRIT 21!" without a HUD copy
 
 #### Scenario: Cap
-- **WHEN** a 25th number is spawned while 24 live
-- **THEN** the oldest is removed
+- **WHEN** a full pool of hits arrives together
+- **THEN** damage labels appear in three batches and clearing the layer cancels any remaining batches
 
 ### Requirement: Other floating texts
 A pickup SHALL spawn a cyan text (the item name, or "+amount kind") at the pickup point; a compliance or friction change of at least 1 in size SHALL spawn a signed text with its reason at the player (compliance amber, friction magenta, both 0.9 times size). The decayed interface SHALL prefix damage numbers with a delta sign.
