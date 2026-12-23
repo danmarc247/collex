@@ -96,6 +96,14 @@ export const reviews = [
   { ...outpost, id: 'talk', issue: '#16', check: 'Press B for Kroll, listen to the typing and try Skip.' },
   {
     ...outpost,
+    id: 'action-gear',
+    issue: 'Collex-t2cr',
+    scene: 'tenement',
+    level: 25,
+    check: 'Open the bag to inspect fifteen items. Try 1–4, then swap gear and check the skill bar.',
+  },
+  {
+    ...outpost,
     id: 'skill',
     issue: 'Collex-yvd4',
     weapon: 'baton',

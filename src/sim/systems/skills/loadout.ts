@@ -82,6 +82,7 @@ export function syncGrantedSkills(
 
   // 2. Auto-assign newly equipped skills to the first free slot 0..3.
   for (const g of grants) {
+    if (g.sourceSlot !== 'lens' && g.sourceSlot !== 'cue' && equipped[g.sourceSlot]?.reserveAction) continue;
     const alreadyBound = loadout.slots.some((s) => s.skillId === g.skillId);
     if (alreadyBound) continue;
     const freeIdx = loadout.slots.findIndex((s) => s.skillId === null);

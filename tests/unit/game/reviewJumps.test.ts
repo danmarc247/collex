@@ -79,6 +79,15 @@ test('all jumps load a distinct, reproducible live preset without a character', 
       }
       if (review.id === 'grade-sodium') expect(resolveTileset(sim.level).id).toBe('sodium_lightbox');
       if (review.id === 'light-collapse') expect(resolveTileset(sim.level).id).toBe('hub_collapse');
+      if (review.id === 'action-gear') {
+        expect(getSkillLoadout(sim).slots.map((slot) => slot.skillId)).toEqual([
+          'rebar_sweep',
+          'telemetry_ping',
+          'arc_discharge',
+          'hydraulic_surge',
+        ]);
+        expect(inventory(sim.world).items).toHaveLength(13);
+      }
       if (review.id === 'skill') {
         const arc = getSkillLoadout(sim).slots.find((slot) => slot.skillId === 'arc_discharge');
         expect(arc?.sourceItemId).toBe(inventory(sim.world).equipped.weapon?.id);

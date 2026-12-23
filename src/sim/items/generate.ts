@@ -1,17 +1,6 @@
 import type { Rng } from '../rng';
-
-type SkillId =
-  | 'rebar_sweep'
-  | 'arc_discharge'
-  | 'pneumatic_breach'
-  | 'rail_overwatch'
-  | 'sodium_flare'
-  | 'hydraulic_surge'
-  | 'rig_overclock'
-  | 'cryo_vent'
-  | 'telemetry_ping'
-  | 'void_shutter';
-
+import type { SkillId } from '../systems/skillIds';
+import { applyActionGear } from './actionGear';
 import { type AffixDef, type AffixGroup, affixPool } from './affixes';
 import { BASE_BY_ID, type BaseDef, basesFor, GEMS, type GemDef, PROP_BRICK_BASE } from './bases';
 import {
@@ -91,13 +80,23 @@ const WEAPON_SECONDARY_SKILLS: Record<WeaponClass, readonly SkillId[]> = {
   ],
 };
 
-const ARMOR_UTILITY_SKILLS: Record<Exclude<ItemSlot, 'weapon'>, readonly SkillId[]> = {
+const ARMOR_UTILITY_SKILLS: Record<Exclude<ItemSlot, 'weapon'>, readonly [SkillId, ...SkillId[]]> = {
   head: ['cryo_vent', 'telemetry_ping', 'void_shutter'],
   chest: ['rig_overclock', 'sodium_flare', 'cryo_vent'],
   gloves: ['void_shutter', 'sodium_flare', 'arc_discharge'],
   boots: ['hydraulic_surge', 'void_shutter'],
   lanyard: ['telemetry_ping', 'rig_overclock', 'void_shutter'],
 };
+
+/** Crafting keeps a rolled skill and adds one when a promotion crosses the Rare threshold. */
+export function ensureGearAction(item: Item, base: BaseDef): void {
+  if (item.tier < 3 || item.grantedSkills?.length) return;
+  item.grantedSkills = [
+    base.kind === 'weapon'
+      ? WEAPON_PRIMARY_SKILL[base.weaponClass ?? 'baton']
+      : ARMOR_UTILITY_SKILLS[base.kind][0],
+  ];
+}
 
 function rollGrantedSkills(rng: Rng, kind: ItemSlot, wc: WeaponClass | null, tier: Tier): SkillId[] {
   if (kind === 'weapon') {
@@ -117,6 +116,7 @@ function rollGrantedSkills(rng: Rng, kind: ItemSlot, wc: WeaponClass | null, tie
   }
   if (tier < 3) return [];
   const chance = tier >= 5 ? 0.85 : tier === 4 ? 0.7 : 0.5;
+  // Keep the old chance draw and only consume a pick when the old roll did.
   if (!rng.chance(chance)) return [];
   return [rng.pick(ARMOR_UTILITY_SKILLS[kind])];
 }
@@ -370,6 +370,9 @@ export function generateItem(rng: Rng, inv: IdSource, opts: GenOptions): Item {
     value: 0,
     grantedSkills: rollGrantedSkills(rng, kind, base.weaponClass, tier),
   };
+  if (tier === 3 && !item.grantedSkills?.length) item.reserveAction = true;
+  ensureGearAction(item, base);
+  applyActionGear(item);
   item.value = computeValue(item);
   return item;
 }

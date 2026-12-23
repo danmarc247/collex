@@ -364,7 +364,11 @@ describe('equipment and stats', () => {
     }
     const withGems = sheet({ ...freshInv().equipped, chest: frame });
     expect(JSON.stringify(withGems)).not.toBe(JSON.stringify(frameEffectless));
-    expect(itemEffects({ ...freshInv().equipped, chest: frame })).toEqual([...lens.effects, ...cue.effects]);
+    expect(itemEffects({ ...freshInv().equipped, chest: frame })).toEqual([
+      ...frame.effects,
+      ...lens.effects,
+      ...cue.effects,
+    ]);
   });
 
   test('unequip fails when the bag is full or the slot empty', () => {

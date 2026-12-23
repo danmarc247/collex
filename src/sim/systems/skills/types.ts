@@ -63,6 +63,7 @@ export interface SkillLoadoutState {
 export interface SkillGrantingItem {
   id: number;
   name?: string;
+  reserveAction?: boolean;
   grantedSkills?: readonly SkillId[];
   sockets?: {
     lens: SkillGrantingItem | null;

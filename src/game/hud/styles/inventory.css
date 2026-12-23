@@ -103,6 +103,10 @@
   flex-direction: column;
   gap: var(--sp-2xs);
 }
+.tt-active {
+  color: var(--cyan);
+  font-weight: 700;
+}
 .tt-flavor {
   font-style: italic;
   color: var(--muted);

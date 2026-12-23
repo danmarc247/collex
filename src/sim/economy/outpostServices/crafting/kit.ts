@@ -14,6 +14,7 @@ import {
   type WeaponClass,
 } from '../../../items';
 import type { SocketSlotKind } from '../../../items/craftingParadox';
+import { ensureGearAction } from '../../../items/generate';
 import { createRng, deriveSeed, type Rng } from '../../../rng';
 import type { CurrencyCost, OutpostRecipeId, OutpostServiceHubId, StandingTier } from '../ids';
 import type { OutpostHubProgress, OutpostServicesState } from '../schemas';
@@ -143,5 +144,6 @@ export function fillAffixesToTier(rng: Rng, item: Item, targetTier: Tier): void 
 export function rebuildGearStatsForTier(item: Item, targetTier: Tier): void {
   const baseDef = BASE_BY_ID.get(item.base);
   if (!baseDef) return;
+  ensureGearAction(item, baseDef);
   item.stats = scaledBaseStats(baseDef, item.level, targetTier);
 }

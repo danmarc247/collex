@@ -1,0 +1,16 @@
+import { expect, test } from 'vitest';
+import { itemLines } from '../../src/game/hud/inventory/itemLines';
+import { generateItem, makeGem } from '../../src/sim/items';
+import { createRng } from '../../src/sim/rng';
+
+test('inspector separates bindable actions from passive socket effects', () => {
+  const rng = createRng(7),
+    inv = { nextId: 1 };
+  const gear = generateItem(rng, inv, { kind: 'boots', base: 'slurry_waders', level: 24, tier: 5 });
+  const text = itemLines(gear).textContent;
+  expect(text).toContain('Hydraulic Surge');
+  expect(text).toContain('Industrial Cyan');
+  const gem = itemLines(makeGem(rng, inv, 'cue', 24, 3, 'cue_second_take')).textContent;
+  expect(gem).toContain('Afterimage');
+  expect(gem).not.toContain('ACTIVE');
+});

@@ -58,6 +58,7 @@ export const ItemSchema: z.ZodType<SavedItem> = z.lazy(() =>
         .optional(),
       locked: z.boolean().optional(),
       junk: z.boolean().optional(),
+      reserveAction: z.boolean().optional(),
       grantedSkills: z.array(z.string().min(1)).optional(),
     })
     .transform(protectLockedItem),

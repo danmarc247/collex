@@ -1,0 +1,3 @@
+Use a fixed tier and base pairing per design. Apply it after the usual draws so the next loot roll stays reproducible. Reuse the ten playable skills and existing passive triggers. Socket gems remain passive.
+
+Rare armor and lanyards keep their original 50% automatic equip roll. The other half grant a reserve action through Skills (K). Filling all four keys automatically shortened scripted boss fights below the approved range. A named Rare keeps its specified action, so a different automatic roll on that base stays ordinary. All Legendary and Artifact designs carry a fixed action and a passive. Promotions preserve existing skills and fill missing grants without renaming existing gear.

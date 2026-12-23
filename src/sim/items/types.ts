@@ -103,6 +103,8 @@ export interface Item {
   junk?: boolean;
   /** Optional active skill IDs granted while this item is equipped or socketed. */
   grantedSkills?: string[];
+  /** A reserve action can be bound in Skills without changing the bar on equip. */
+  reserveAction?: boolean;
 }
 
 export interface Currencies {

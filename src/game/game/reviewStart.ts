@@ -1,6 +1,7 @@
 import { noActions } from '../../sim/actions';
 import { hexToWorld } from '../../sim/hex';
-import { addItem, equip, generateItem } from '../../sim/items';
+import { addItem, BASE_BY_ID, equip, generateItem, makeGem } from '../../sim/items';
+import { ACTION_GEAR } from '../../sim/items/actionGear';
 import { LevelBuilder, rectCenter } from '../../sim/level/builder';
 import { Surface } from '../../sim/level/schema';
 import { createRng } from '../../sim/rng';
@@ -58,6 +59,28 @@ export function prepareReview(sim: Sim, review: Review) {
       addItem(inv, item);
       equip(inv, item.id);
     }
+  }
+  if (review.id === 'action-gear') {
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw Error('Missing review inventory');
+    const rng = createRng(review.seed);
+    for (const d of ACTION_GEAR) {
+      const kind = BASE_BY_ID.get(d.base)?.kind;
+      if (!kind) throw Error(d.base);
+      const roll = () => generateItem(rng, inv, { kind, base: d.base, tier: d.tier, level: review.level });
+      let item = roll();
+      for (let n = 0; item.name !== d.name && n < 32; n++) item = roll();
+      if (item.name !== d.name) throw Error(d.name);
+      addItem(inv, item);
+      if (['Headcount', 'Blue Monday', 'Three Knocks'].includes(d.name)) equip(inv, item.id);
+    }
+    addItem(inv, makeGem(rng, inv, 'cue', review.level, 3, 'cue_second_take'));
+    actions.commands.push(
+      { type: 'god_mode', on: true },
+      { type: 'assign_skill', slot: 1, skillId: 'telemetry_ping' },
+      { type: 'assign_skill', slot: 2, skillId: 'arc_discharge' },
+      { type: 'assign_skill', slot: 3, skillId: 'hydraulic_surge' },
+    );
   }
   if (review.id === 'burst') {
     actions.commands.push(

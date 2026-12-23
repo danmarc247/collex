@@ -62,7 +62,7 @@ describe('Live grantedSkills generation on items and starter gear', () => {
     }
   });
 
-  test('T1-T2 armor/lanyards grant 0 skills, while T3+ armor/lanyards optionally grant 1 utility/defensive skill', () => {
+  test('T1-T2 armor/lanyards grant 0 skills, while T3+ armor/lanyards always grant 1 utility/defensive skill', () => {
     for (const slot of ARMOR_SLOTS) {
       for (const tier of [1, 2] as const) {
         const rng = createRng(100 + tier);
@@ -85,7 +85,7 @@ describe('Live grantedSkills generation on items and starter gear', () => {
         }
         counts.add(skills.length);
       }
-      expect(counts.has(0)).toBe(true);
+      expect(counts.has(0)).toBe(false);
       expect(counts.has(1)).toBe(true);
     }
 
@@ -94,7 +94,7 @@ describe('Live grantedSkills generation on items and starter gear', () => {
       generateItem(t5ChestRng, { nextId: i + 1 }, { tier: 5, level: 20, kind: 'chest' }),
     );
     expect(t5Chest.some((item) => (item.grantedSkills?.length ?? 0) === 1)).toBe(true);
-    expect(t5Chest.every((item) => (item.grantedSkills?.length ?? 0) <= 1)).toBe(true);
+    expect(t5Chest.every((item) => (item.grantedSkills?.length ?? 0) === 1)).toBe(true);
   });
 
   test('grantedSkills does not alter computeValue() or priceOf()', () => {
