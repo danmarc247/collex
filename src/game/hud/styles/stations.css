@@ -1,6 +1,6 @@
 /* stations */
 .hud .greeting {
-  padding: 8px 14px;
+  padding: var(--sp-sm) var(--sp-lg);
   font-style: italic;
   color: var(--amber);
   border-bottom: 1px solid #3a3d45;
@@ -8,19 +8,19 @@
 .st-section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-xs);
 }
 .rows {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-xs);
 }
 .row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  padding: 5px 8px;
+  gap: var(--sp-md);
+  padding: var(--sp-xs) var(--sp-sm);
   background: var(--night);
   border: 1px solid #3a3d45;
 }
@@ -45,7 +45,7 @@
 .price {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-xs);
   font-size: max(var(--font-min), 0.86em);
   color: var(--amber);
 }
@@ -58,13 +58,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
+  gap: var(--sp-md);
+  padding: var(--sp-md);
 }
 .gate {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 .best-depth {
   font-size: max(var(--font-min), 0.86em);

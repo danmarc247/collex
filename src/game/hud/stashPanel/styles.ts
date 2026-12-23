@@ -9,12 +9,12 @@ export const STASH_PANEL_CSS = `
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 32;
-  width: min(1040px, calc(100vw - 32px));
+  width: var(--dlg-xl);
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--sp-md);
+  padding: var(--sp-lg);
   overflow-y: auto;
   background: #000000;
   color: #f5f5f7;
@@ -25,7 +25,7 @@ export const STASH_PANEL_CSS = `
   user-select: none;
   box-sizing: border-box;
   font-family: "Inter", "Noto Sans", system-ui, sans-serif;
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
@@ -46,19 +46,19 @@ export const STASH_PANEL_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 10px;
+  gap: var(--sp-md);
+  padding-bottom: var(--sp-md);
   border-bottom: 1px solid #3a3d45;
   flex-wrap: wrap;
 }
 .stash-title-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--sp-2xs);
 }
 .stash-kicker {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -66,7 +66,7 @@ export const STASH_PANEL_CSS = `
 }
 .stash-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -75,27 +75,27 @@ export const STASH_PANEL_CSS = `
 .stash-header-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-md);
 }
 .stash-scrip {
-  padding: 6px 10px;
+  padding: var(--sp-sm) var(--sp-md);
   border: 1px solid #3a3d45;
   background: #0a0a0c;
   color: #ffb347;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
 }
 .stash-close-btn {
-  min-height: 34px;
-  padding: 6px 12px;
+  min-height: calc(34 * var(--ui-px));
+  padding: var(--sp-sm) var(--sp-md);
   border: 1px solid #666a75;
   background: #0a0a0c;
   color: #f5f5f7;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -106,17 +106,17 @@ export const STASH_PANEL_CSS = `
   background: #1c1c22;
 }
 .stash-status-line {
-  padding: 6px 10px;
+  padding: var(--sp-sm) var(--sp-md);
   border: 1px solid #3a3d45;
   background: #0a0a0c;
   color: #d6d8df;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 .stash-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
-  gap: 14px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(calc(280 * var(--ui-px)), 1fr);
+  gap: var(--sp-lg);
 }
 @media (max-width: 860px) {
   .stash-body {
@@ -126,14 +126,14 @@ export const STASH_PANEL_CSS = `
 .stash-side {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--sp-lg);
   min-width: 0;
 }
 .stash-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--sp-md);
+  padding: var(--sp-md);
   border: 1px solid #3a3d45;
   background: #0a0a0c;
 }
@@ -141,12 +141,12 @@ export const STASH_PANEL_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-sm);
   flex-wrap: wrap;
 }
 .stash-section-title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -154,23 +154,23 @@ export const STASH_PANEL_CSS = `
 }
 .stash-section-meta {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: #c2c4cc;
   font-variant-numeric: tabular-nums;
 }
 .stash-tabs {
   display: flex;
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 .stash-tab-btn {
   flex: 1 1 0;
-  min-height: 34px;
-  padding: 6px 10px;
+  min-height: calc(34 * var(--ui-px));
+  padding: var(--sp-sm) var(--sp-md);
   border: 1px solid #4a4e58;
   background: #000000;
   color: #d6d8df;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -188,7 +188,7 @@ export const STASH_PANEL_CSS = `
 .stash-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 @media (max-width: 640px) {
   .stash-grid {
@@ -198,13 +198,13 @@ export const STASH_PANEL_CSS = `
 .stash-bag-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--sp-sm);
   max-height: 228px;
   overflow-y: auto;
 }
 .stash-bag-empty {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: #c2c4cc;
 }
 .stash-panel [hidden] {
@@ -216,9 +216,9 @@ export const STASH_PANEL_CSS = `
   flex-direction: column;
   justify-content: space-between;
   align-items: stretch;
-  gap: 4px;
-  min-height: 68px;
-  padding: 0 7px 6px;
+  gap: var(--sp-xs);
+  min-height: calc(68 * var(--ui-px));
+  padding: 0 var(--sp-sm) var(--sp-sm);
   border: 1px solid #3a3d45;
   background: #141418;
   color: #f5f5f7;
@@ -237,8 +237,8 @@ export const STASH_PANEL_CSS = `
 }
 .stash-slot-tier-bar {
   display: block;
-  width: calc(100% + 14px);
-  margin-left: -7px;
+  width: calc(100% + var(--sp-lg));
+  margin-left: calc(-1 * var(--sp-sm));
   height: 4px;
   background: #262830;
 }
@@ -246,22 +246,22 @@ export const STASH_PANEL_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: var(--sp-xs);
 }
 .stash-slot-index {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: #b4b6be;
   font-variant-numeric: tabular-nums;
 }
 .stash-slot-tier-tag {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: #f5f5f7;
 }
 .stash-slot-name {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.25;
   color: #f5f5f7;
@@ -278,12 +278,12 @@ export const STASH_PANEL_CSS = `
 .stash-slot-lock {
   display: inline-block;
   align-self: flex-start;
-  padding: 1px 5px;
+  padding: 1px var(--sp-xs);
   border: 1px solid #ffb347;
   background: #2b1d07;
   color: #ffd799;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -291,14 +291,14 @@ export const STASH_PANEL_CSS = `
 .stash-loadouts {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-sm);
 }
 .loadout-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px;
+  gap: var(--sp-md);
+  padding: var(--sp-md);
   border: 1px solid #3a3d45;
   background: #000000;
   flex-wrap: wrap;
@@ -306,40 +306,40 @@ export const STASH_PANEL_CSS = `
 .loadout-info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--sp-2xs);
   min-width: 0;
   flex: 1 1 140px;
 }
 .loadout-label {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   color: #18e0d0;
 }
 .loadout-name {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: #f5f5f7;
 }
 .loadout-summary {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: #c2c4cc;
 }
 .loadout-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 .stash-action-btn {
-  min-height: 32px;
-  padding: 6px 10px;
+  min-height: calc(32 * var(--ui-px));
+  padding: var(--sp-sm) var(--sp-md);
   border: 1px solid #555966;
   background: #141418;
   color: #f5f5f7;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -358,8 +358,8 @@ export const STASH_PANEL_CSS = `
 .quick-prep-bar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  padding: 12px;
+  gap: var(--sp-md);
+  padding: var(--sp-md);
   border: 1px solid #3a3d45;
   background: #0a0a0c;
 }
@@ -372,8 +372,8 @@ export const STASH_PANEL_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px;
+  gap: var(--sp-md);
+  padding: var(--sp-md);
   border: 1px solid #3a3d45;
   background: #000000;
   flex-wrap: wrap;
@@ -381,10 +381,10 @@ export const STASH_PANEL_CSS = `
 .quick-prep-meta {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--sp-2xs);
 }
 .quick-prep-service-title {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -392,7 +392,7 @@ export const STASH_PANEL_CSS = `
 }
 .quick-prep-detail {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: #c2c4cc;
   font-variant-numeric: tabular-nums;
 }
@@ -401,14 +401,14 @@ export const STASH_PANEL_CSS = `
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  min-height: 44px;
-  padding: 8px 12px;
+  gap: var(--sp-2xs);
+  min-height: calc(44 * var(--ui-px));
+  padding: var(--sp-sm) var(--sp-md);
   border: 1px solid #18e0d0;
   background: #082422;
   color: #f5f5f7;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -443,7 +443,7 @@ export const STASH_PANEL_CSS = `
   background: #2a070e;
 }
 .service-subtext {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: inherit;
 }

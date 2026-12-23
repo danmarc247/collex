@@ -17,7 +17,7 @@
 }
 .hud .cs-av-pose {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.14em;
   fill: var(--cs-dim);
 }
@@ -65,7 +65,7 @@
 }
 .hud .cs-av-readouts text {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   fill: var(--cs-cyan);
   font-variant-numeric: tabular-nums;
 }
@@ -98,7 +98,7 @@
 }
 .hud .cs-av-lab-slot {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.18em;
   fill: var(--cs-dim);
 }
@@ -110,7 +110,7 @@
 }
 .hud .cs-av-lab-tier {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: -0.02em;
   fill: var(--cs-dim);
 }

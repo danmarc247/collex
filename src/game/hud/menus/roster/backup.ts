@@ -24,7 +24,7 @@ export function createRosterBackup(view: RosterView) {
       text: backupStatus ? backupStatus.text : '',
     });
     applyStyles(backupStatusEl, {
-      fontSize: '0.75rem',
+      fontSize: 'var(--fs-xs)',
       letterSpacing: '0.08em',
       color: backupStatus?.tone === 'error' ? '#FF2442' : '#18E0D0',
     });
@@ -61,8 +61,8 @@ export function createRosterBackup(view: RosterView) {
       },
     );
     applyStyles(exportBackupBtn, {
-      padding: '4px 8px',
-      fontSize: '0.75rem',
+      padding: 'var(--sp-xs) var(--sp-sm)',
+      fontSize: 'var(--fs-xs)',
       letterSpacing: '0.08em',
       background: 'rgba(10, 12, 16, 0.72)',
       border: '1px solid #2A2E36',
@@ -87,8 +87,8 @@ export function createRosterBackup(view: RosterView) {
       },
     );
     applyStyles(importBackupBtn, {
-      padding: '4px 8px',
-      fontSize: '0.75rem',
+      padding: 'var(--sp-xs) var(--sp-sm)',
+      fontSize: 'var(--fs-xs)',
       letterSpacing: '0.08em',
       background: 'rgba(10, 12, 16, 0.72)',
       border: '1px solid #2A2E36',
@@ -104,7 +104,7 @@ export function createRosterBackup(view: RosterView) {
     applyStyles(backupActions, {
       display: 'flex',
       alignItems: 'center',
-      gap: '6px',
+      gap: 'var(--sp-sm)',
     });
 
     const rosterFooter = h('div', { class: 'title-roster-footer' }, backupStatusEl, backupActions);
@@ -113,8 +113,8 @@ export function createRosterBackup(view: RosterView) {
       flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
-      gap: '8px',
-      paddingTop: '6px',
+      gap: 'var(--sp-sm)',
+      paddingTop: 'var(--sp-sm)',
       borderTop: '1px solid #1E2128',
     });
     return rosterFooter;
@@ -147,8 +147,8 @@ export function createRosterBackup(view: RosterView) {
       },
     );
     applyStyles(downloadBtn, {
-      padding: '4px 8px',
-      fontSize: '0.75rem',
+      padding: 'var(--sp-xs) var(--sp-sm)',
+      fontSize: 'var(--fs-xs)',
       borderColor: '#18E0D0',
     });
     const closeBtn = ui.button(
@@ -164,8 +164,8 @@ export function createRosterBackup(view: RosterView) {
       },
     );
     applyStyles(closeBtn, {
-      padding: '4px 8px',
-      fontSize: '0.75rem',
+      padding: 'var(--sp-xs) var(--sp-sm)',
+      fontSize: 'var(--fs-xs)',
     });
     return [downloadBtn, closeBtn];
   }
@@ -194,8 +194,8 @@ export function createRosterBackup(view: RosterView) {
       },
     );
     applyStyles(restoreBtn, {
-      padding: '4px 8px',
-      fontSize: '0.75rem',
+      padding: 'var(--sp-xs) var(--sp-sm)',
+      fontSize: 'var(--fs-xs)',
       borderColor: '#18E0D0',
     });
     const cancelBtn = ui.button(
@@ -212,8 +212,8 @@ export function createRosterBackup(view: RosterView) {
       },
     );
     applyStyles(cancelBtn, {
-      padding: '4px 8px',
-      fontSize: '0.75rem',
+      padding: 'var(--sp-xs) var(--sp-sm)',
+      fontSize: 'var(--fs-xs)',
     });
     return [restoreBtn, cancelBtn];
   }
@@ -228,8 +228,8 @@ export function createRosterBackup(view: RosterView) {
     applyStyles(panelEl, {
       display: 'flex',
       flexDirection: 'column',
-      gap: '6px',
-      padding: '8px',
+      gap: 'var(--sp-sm)',
+      padding: 'var(--sp-sm)',
       background: '#000000',
       border: '1px solid #2A2E36',
     });
@@ -239,7 +239,7 @@ export function createRosterBackup(view: RosterView) {
     });
     applyStyles(panelTitle, {
       color: '#18E0D0',
-      fontSize: '0.75rem',
+      fontSize: 'var(--fs-xs)',
       letterSpacing: '0.1em',
     });
 
@@ -262,8 +262,8 @@ export function createRosterBackup(view: RosterView) {
       border: '1px solid #3A3D45',
       color: '#F5F5F7',
       fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-      fontSize: '0.75rem',
-      padding: '6px 8px',
+      fontSize: 'var(--fs-xs)',
+      padding: 'var(--sp-sm) var(--sp-sm)',
       resize: 'vertical',
     });
 
@@ -271,7 +271,7 @@ export function createRosterBackup(view: RosterView) {
     applyStyles(panelControls, {
       display: 'flex',
       justifyContent: 'flex-end',
-      gap: '6px',
+      gap: 'var(--sp-sm)',
     });
     panelControls.append(...(backupMode === 'export' ? exportControls() : importControls()));
     panelEl.append(panelTitle, textarea, panelControls);

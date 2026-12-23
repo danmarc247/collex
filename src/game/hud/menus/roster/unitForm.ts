@@ -21,8 +21,8 @@ function callsignField(view: RosterView): HTMLElement {
     border: '1px solid #3A3D45',
     color: '#F5F5F7',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.75rem',
-    padding: '5px 8px',
+    fontSize: 'var(--fs-xs)',
+    padding: 'var(--sp-xs) var(--sp-sm)',
   });
   callsignInput.addEventListener('input', () => {
     view.draftCallsign = (callsignInput as HTMLInputElement).value;
@@ -33,8 +33,8 @@ function callsignField(view: RosterView): HTMLElement {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: '8px',
-    fontSize: '0.75rem',
+    gap: 'var(--sp-sm)',
+    fontSize: 'var(--fs-xs)',
     color: '#8C8C94',
   });
   return callsignRow;
@@ -46,7 +46,7 @@ function profileChoice(view: RosterView): HTMLElement {
   applyStyles(profileRow, {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-    gap: '6px',
+    gap: 'var(--sp-sm)',
   });
   for (const profileId of CHASSIS_PROFILE_IDS) {
     const selected = view.draftProfile === profileId;
@@ -64,8 +64,8 @@ function profileChoice(view: RosterView): HTMLElement {
     );
     profBtn.setAttribute('aria-pressed', selected ? 'true' : 'false');
     applyStyles(profBtn, {
-      padding: '6px',
-      fontSize: '0.75rem',
+      padding: 'var(--sp-sm)',
+      fontSize: 'var(--fs-xs)',
       borderColor: selected ? '#18E0D0' : '#3A3D45',
     });
     profileRow.append(profBtn);
@@ -78,7 +78,7 @@ function formButtons(view: RosterView, slotIdx: number): HTMLElement {
   const confirmRow = h('div');
   applyStyles(confirmRow, {
     display: 'flex',
-    gap: '6px',
+    gap: 'var(--sp-sm)',
     justifyContent: 'flex-end',
   });
   const initBtn = ui.button(
@@ -103,8 +103,8 @@ function formButtons(view: RosterView, slotIdx: number): HTMLElement {
     },
   );
   applyStyles(initBtn, {
-    padding: '6px 10px',
-    fontSize: '0.75rem',
+    padding: 'var(--sp-sm) var(--sp-md)',
+    fontSize: 'var(--fs-xs)',
     borderColor: '#18E0D0',
   });
   const cancelBtn = ui.button(
@@ -120,8 +120,8 @@ function formButtons(view: RosterView, slotIdx: number): HTMLElement {
     },
   );
   applyStyles(cancelBtn, {
-    padding: '6px 10px',
-    fontSize: '0.75rem',
+    padding: 'var(--sp-sm) var(--sp-md)',
+    fontSize: 'var(--fs-xs)',
   });
   confirmRow.append(initBtn, cancelBtn);
   return confirmRow;
@@ -135,8 +135,8 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
   applyStyles(creator, {
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
-    padding: '8px',
+    gap: 'var(--sp-sm)',
+    padding: 'var(--sp-sm)',
     background: '#000000',
     border: '1px solid #18E0D0',
   });
@@ -147,7 +147,7 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
   });
   applyStyles(creatorTitle, {
     color: '#18E0D0',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
     letterSpacing: '0.1em',
   });
   const styles = {

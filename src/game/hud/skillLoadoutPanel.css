@@ -7,11 +7,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: var(--sp-xl);
   background: var(--skin-backdrop, var(--ui-backdrop, rgba(0, 0, 0, 0.78)));
   pointer-events: auto;
   font-family: var(--skin-font-body, var(--ui-font-body, "Inter", "Noto Sans", system-ui, sans-serif));
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--skin-text, var(--ui-text, #f5f5f7));
   box-sizing: border-box;
   user-select: none;
@@ -28,12 +28,12 @@
 }
 
 .slc-dialog {
-  width: min(1040px, 96vw);
-  max-height: min(760px, 90vh);
+  width: var(--dlg-xl);
+  max-height: min(760 * var(--ui-px), 90vh);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 20px;
+  gap: var(--sp-md);
+  padding: var(--sp-lg) var(--sp-xl);
   background: var(--skin-surface, var(--ui-surface, #050507));
   border: 1px solid var(--skin-border-strong, var(--ui-border-strong, #5c6170));
   border-left: 3px solid var(--skin-accent, var(--ui-accent, #18e0d0));
@@ -50,21 +50,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 10px;
+  gap: var(--sp-md);
+  padding-bottom: var(--sp-md);
   border-bottom: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
 }
 
 .slc-title-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-md);
   flex-wrap: wrap;
 }
 
 .slc-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -74,9 +74,9 @@
 .slc-profile-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: var(--sp-2xs) var(--sp-sm);
   font-family: var(--skin-font-mono, var(--ui-font-mono, "IBM Plex Mono", ui-monospace, monospace));
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -89,14 +89,14 @@
 .slc-close-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: var(--sp-sm);
+  padding: var(--sp-sm) var(--sp-md);
   background: var(--skin-surface-elevated, var(--ui-surface-elevated, #0c0d11));
   border: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
   border-radius: var(--skin-radius, var(--ui-radius, 0px));
   color: var(--skin-text, var(--ui-text, #f5f5f7));
   font-family: var(--skin-font-mono, var(--ui-font-mono, "IBM Plex Mono", ui-monospace, monospace));
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -115,8 +115,8 @@
 .slc-active-bar {
   display: flex;
   align-items: stretch;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: var(--sp-sm);
+  padding: var(--sp-md) var(--sp-md);
   background: var(--skin-surface-elevated, var(--ui-surface-elevated, #0c0d11));
   border: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
   border-radius: var(--skin-radius, var(--ui-radius, 0px));
@@ -126,25 +126,25 @@
 .slc-bar-group {
   display: flex;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--sp-sm);
 }
 
 .slc-bar-divider {
   width: 1px;
-  margin: 0 4px;
+  margin: 0 var(--sp-xs);
   background: var(--skin-border, var(--ui-border, #3a3d45));
   flex-shrink: 0;
 }
 
 .slc-slot-tile {
-  min-width: 112px;
-  min-height: 58px;
-  padding: 6px 10px;
+  min-width: calc(112 * var(--ui-px));
+  min-height: calc(58 * var(--ui-px));
+  padding: var(--sp-sm) var(--sp-md);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 4px;
+  gap: var(--sp-xs);
   background: var(--skin-surface, var(--ui-surface, #050507));
   border: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
   border-radius: var(--skin-radius, var(--ui-radius, 0px));
@@ -182,11 +182,11 @@
 }
 
 .slc-slot-name {
-  max-width: 128px;
+  max-width: calc(128 * var(--ui-px));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -201,28 +201,28 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 
 .slc-keycap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 20px;
-  padding: 0 5px;
+  min-width: calc(24 * var(--ui-px));
+  height: calc(20 * var(--ui-px));
+  padding: 0 var(--sp-xs);
   background: #000000;
   border: 1px solid var(--skin-border-strong, var(--ui-border-strong, #5c6170));
   border-bottom-width: 2px;
   color: var(--skin-keycap, var(--ui-keycap, #ffb347));
   font-family: var(--skin-font-mono, var(--ui-font-mono, "IBM Plex Mono", ui-monospace, monospace));
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   line-height: 1;
 }
 
 .slc-slot-glyph {
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1;
   color: var(--skin-accent, var(--ui-accent, #18e0d0));
 }
@@ -230,8 +230,8 @@
 /* Main two-column workspace */
 .slc-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.95fr);
-  gap: 14px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(calc(300 * var(--ui-px)), 1fr);
+  gap: var(--sp-lg);
   min-height: 0;
   flex: 1 1 auto;
   overflow: hidden;
@@ -241,9 +241,9 @@
 .slc-inspector-pane {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-md);
   min-height: 0;
-  padding: 12px;
+  padding: var(--sp-md);
   background: var(--skin-surface-elevated, var(--ui-surface-elevated, #0c0d11));
   border: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
   border-radius: var(--skin-radius, var(--ui-radius, 0px));
@@ -253,18 +253,18 @@
 .slc-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding-bottom: 8px;
+  gap: var(--sp-sm);
+  padding-bottom: var(--sp-sm);
   border-bottom: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
 }
 
 .slc-tab {
-  padding: 6px 10px;
+  padding: var(--sp-sm) var(--sp-md);
   background: var(--skin-surface, var(--ui-surface, #050507));
   border: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
   border-radius: var(--skin-radius, var(--ui-radius, 0px));
   color: var(--skin-text-muted, var(--ui-text-muted, #a4a7b0));
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -286,16 +286,16 @@
 
 .slc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(calc(176 * var(--ui-px)), 1fr));
+  gap: var(--sp-sm);
 }
 
 .slc-skill-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px;
+  gap: var(--sp-sm);
+  padding: var(--sp-md);
   background: var(--skin-surface, var(--ui-surface, #050507));
   border: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
   border-radius: var(--skin-radius, var(--ui-radius, 0px));
@@ -327,14 +327,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 
 .slc-card-title {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: var(--sp-sm);
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--skin-text, var(--ui-text, #f5f5f7));
 }
@@ -347,18 +347,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--sp-sm);
   font-family: var(--skin-font-mono, var(--ui-font-mono, "IBM Plex Mono", ui-monospace, monospace));
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--skin-text-muted, var(--ui-text-muted, #a4a7b0));
 }
 
 .slc-badge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
+  padding: 1px var(--sp-sm);
   font-family: var(--skin-font-mono, var(--ui-font-mono, "IBM Plex Mono", ui-monospace, monospace));
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   text-transform: uppercase;
   border: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
@@ -380,24 +380,24 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 8px;
+  gap: var(--sp-md);
+  padding-bottom: var(--sp-sm);
   border-bottom: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
 }
 
 .slc-inspector-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-sm);
 }
 
 .slc-inspector-glyph {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  font-size: 18px;
+  width: calc(32 * var(--ui-px));
+  height: calc(32 * var(--ui-px));
+  font-size: var(--fs-xl);
   background: var(--skin-surface, var(--ui-surface, #050507));
   border: 1px solid var(--skin-accent, var(--ui-accent, #18e0d0));
   color: var(--skin-accent, var(--ui-accent, #18e0d0));
@@ -405,29 +405,29 @@
 
 .slc-inspector-name {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .slc-inspector-source {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--skin-text-muted, var(--ui-text-muted, #a4a7b0));
 }
 
 .slc-lock-banner {
-  padding: 8px 10px;
+  padding: var(--sp-sm) var(--sp-md);
   background: rgba(255, 92, 92, 0.12);
   border: 1px solid var(--skin-danger, var(--ui-danger, #ff5c5c));
   color: var(--skin-danger, var(--ui-danger, #ff5c5c));
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
 .slc-inspector-desc {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--skin-text, var(--ui-text, #f5f5f7));
 }
@@ -435,27 +435,27 @@
 .slc-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 
 .slc-metric {
-  padding: 6px 8px;
+  padding: var(--sp-sm) var(--sp-sm);
   background: var(--skin-surface, var(--ui-surface, #050507));
   border: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--sp-2xs);
 }
 
 .slc-metric-label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--skin-text-muted, var(--ui-text-muted, #a4a7b0));
   text-transform: uppercase;
 }
 
 .slc-metric-val {
   font-family: var(--skin-font-mono, var(--ui-font-mono, "IBM Plex Mono", ui-monospace, monospace));
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--skin-text, var(--ui-text, #f5f5f7));
 }
@@ -463,13 +463,13 @@
 .slc-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 
 .slc-tag {
-  padding: 2px 7px;
+  padding: var(--sp-2xs) var(--sp-sm);
   font-family: var(--skin-font-mono, var(--ui-font-mono, "IBM Plex Mono", ui-monospace, monospace));
-  font-size: 12px;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   background: var(--skin-surface, var(--ui-surface, #050507));
   border: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
@@ -484,17 +484,17 @@
 .slc-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--sp-sm);
 }
 
 .slc-btn {
-  padding: 8px 12px;
+  padding: var(--sp-sm) var(--sp-md);
   background: var(--skin-surface, var(--ui-surface, #050507));
   border: 1px solid var(--skin-border-strong, var(--ui-border-strong, #5c6170));
   border-radius: var(--skin-radius, var(--ui-radius, 0px));
   color: var(--skin-text, var(--ui-text, #f5f5f7));
   font-family: var(--skin-font-mono, var(--ui-font-mono, "IBM Plex Mono", ui-monospace, monospace));
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   text-transform: uppercase;
   cursor: pointer;
@@ -523,14 +523,14 @@
 .slc-modifiers-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 8px;
+  gap: var(--sp-sm);
+  padding-top: var(--sp-sm);
   border-top: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
 }
 
 .slc-section-heading {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -540,16 +540,16 @@
 .slc-modifier-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 
 .slc-modifier-node {
-  padding: 8px 10px;
+  padding: var(--sp-sm) var(--sp-md);
   background: var(--skin-surface, var(--ui-surface, #050507));
   border: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-xs);
 }
 
 .slc-modifier-node.is-active {
@@ -564,14 +564,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
+  gap: var(--sp-sm);
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
 .slc-modifier-summary {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--skin-text-muted, var(--ui-text-muted, #a4a7b0));
 }

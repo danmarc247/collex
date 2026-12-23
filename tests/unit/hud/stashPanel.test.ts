@@ -330,11 +330,9 @@ describe('createStashPanel', () => {
     const styles = head?.querySelectorAll('[data-testid="stash-panel-style"]') ?? [];
     expect(styles).toHaveLength(1);
     const cssText = styles[0]?.textContent ?? '';
-    const fontSizeMatches = [...cssText.matchAll(/font-size:\s*([0-9.]+)px/g)];
-    expect(fontSizeMatches.length).toBeGreaterThan(0);
-    for (const match of fontSizeMatches) {
-      expect(Number(match[1])).toBeGreaterThanOrEqual(12);
-    }
+    const sizes = [...cssText.matchAll(/font-size:\s*([^;]+);/g)].map((match) => match[1]);
+    expect(sizes.length).toBeGreaterThan(0);
+    for (const size of sizes) expect(size).toMatch(/^var\(--fs-(xs|sm|md|lg|xl)\)$/);
 
     // Creating a second panel does not duplicate <style>
     const panel2 = createStashPanel({}, body as unknown as HTMLElement);

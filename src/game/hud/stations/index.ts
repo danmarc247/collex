@@ -83,7 +83,7 @@ export function createStationPanel(
     const headerActions = h('div', { class: 'dlg-header-actions' }, talkBtn, closeBtn);
     setStyle(headerActions, 'display', 'inline-flex');
     setStyle(headerActions, 'align-items', 'center');
-    setStyle(headerActions, 'gap', '8px');
+    setStyle(headerActions, 'gap', 'var(--sp-sm)');
     dialog.header.append(headerActions);
   } else {
     dialog.header.append(closeBtn);

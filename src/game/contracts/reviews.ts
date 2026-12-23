@@ -137,6 +137,13 @@ export const reviews = [
     weapon: 'rifle',
     check: 'Check the amber sight and rifle as you turn.',
   },
+  {
+    ...outpost,
+    id: 'sizes',
+    issue: 'Collex-8zjd',
+    check:
+      'Open Pause, Settings, Skills and a station. Check padding, width and button height at your screen size.',
+  },
 ] as const;
 export type Review = (typeof reviews)[number];
 export function resolveReview(search: string) {

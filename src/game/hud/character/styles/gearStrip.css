@@ -2,8 +2,8 @@
 .hud .inv-viz {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: var(--sp-sm);
+  margin-bottom: var(--sp-md);
 }
 .hud .inv-viz-box {
   border: 1px solid var(--cs-line);

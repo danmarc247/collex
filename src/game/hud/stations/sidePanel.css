@@ -7,7 +7,7 @@
   right: 12px;
   top: var(--side-top);
   bottom: var(--side-bottom);
-  width: min(clamp(540px, 24em, 880px), calc(100vw - 32px));
+  width: var(--dlg-side);
   height: fit-content;
   max-height: calc(100dvh - var(--side-top) - var(--side-bottom));
   margin-block: auto;
@@ -45,5 +45,5 @@
 
 .dlg-title > .glyph {
   vertical-align: middle;
-  margin-right: 8px;
+  margin-right: var(--sp-sm);
 }

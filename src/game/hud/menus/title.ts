@@ -24,12 +24,12 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   applyStyles(dialog.el, {
     background: '#000000',
     backgroundColor: 'rgba(5, 6, 8, 0.92)',
-    width: 'min(720px, calc(100vw - 32px))',
-    maxWidth: '720px',
+    width: 'var(--dlg-lg)',
+    maxWidth: 'none',
     // The menu is taller than a small window: scroll instead of running off the page.
     overflowX: 'hidden',
     overflowY: 'auto',
-    padding: '24px 28px',
+    padding: 'var(--sp-xl) var(--sp-xl)',
     borderColor: '#3A3D45',
     borderTop: '2px solid #FF2442',
     borderBottom: '2px solid #18E0D0',
@@ -49,13 +49,13 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   applyStyles(outpostBadge, {
     display: 'inline-block',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
     fontWeight: '500',
     letterSpacing: '0.12em',
     textTransform: 'uppercase',
     color: '#050608',
     background: '#F5F5F7',
-    padding: '2px 8px',
+    padding: 'var(--sp-2xs) var(--sp-sm)',
   });
 
   const metaRow = h('div', { class: 'title-meta-row' }, symbol, outpostBadge);
@@ -63,7 +63,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: '10px',
+    gap: 'var(--sp-md)',
     width: '100%',
   });
 
@@ -73,7 +73,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     fontWeight: '400',
     letterSpacing: '0.18em',
     paddingLeft: '0',
-    margin: '4px 0 0',
+    margin: 'var(--sp-xs) 0 0',
     lineHeight: '1.05',
     color: '#F5F5F7',
     textShadow: 'none',
@@ -86,22 +86,22 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   });
   applyStyles(campaignSubtitle, {
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '12px',
+    fontSize: 'var(--fs-xs)',
     fontWeight: '500',
     letterSpacing: '0.18em',
     textTransform: 'uppercase',
     color: '#18E0D0',
-    margin: '4px 0 0',
+    margin: 'var(--sp-xs) 0 0',
   });
 
   const tagline = h('p', { class: 'tagline', text: STR.title.tagline });
   applyStyles(tagline, {
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
     letterSpacing: '0.12em',
     color: '#8C8C94',
     textShadow: 'none',
-    margin: '2px 0 0',
+    margin: 'var(--sp-2xs) 0 0',
   });
 
   dialog.header.replaceChildren(metaRow, logo, campaignSubtitle, tagline);
@@ -115,9 +115,9 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   });
   applyStyles(settingsBtn, {
     order: '3',
-    padding: '8px 12px',
+    padding: 'var(--sp-sm) var(--sp-md)',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
     letterSpacing: '0.1em',
     background: 'rgba(10, 12, 16, 0.72)',
     border: '1px solid #2A2E36',
@@ -139,7 +139,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     cls: 'btn-small',
     sound: 'open',
   });
-  applyStyles(creditsBtn, { order: '4', padding: '8px 12px', fontSize: '0.75rem' });
+  applyStyles(creditsBtn, { order: '4', padding: 'var(--sp-sm) var(--sp-md)', fontSize: 'var(--fs-xs)' });
   const menuButtons = h(
     'div',
     { class: 'menu-buttons', role: 'group', 'aria-label': 'Boot menu' },
@@ -149,7 +149,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   applyStyles(menuButtons, {
     order: '2',
     gridTemplateColumns: '1fr 1fr',
-    gap: '10px',
+    gap: 'var(--sp-md)',
     width: '100%',
     minWidth: '0',
   });
@@ -178,9 +178,9 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     margin: '0',
     padding: '0',
     flexWrap: 'wrap',
-    gap: '4px 12px',
+    gap: 'var(--sp-xs) var(--sp-md)',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
     lineHeight: '1.35',
     letterSpacing: '0.04em',
     fontVariantNumeric: 'tabular-nums',
@@ -203,7 +203,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   });
   applyStyles(hintEl, {
     margin: '0',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
     color: '#8C8C94',
   });
 
@@ -214,7 +214,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   });
   applyStyles(buildLabelEl, {
     margin: '0',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
     color: '#8C8C94',
     whiteSpace: 'nowrap',
   });
@@ -225,7 +225,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: '8px 16px',
+    gap: 'var(--sp-sm) var(--sp-lg)',
     width: '100%',
   });
 
@@ -234,8 +234,8 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     order: '3',
     display: 'flex',
     flexDirection: 'column',
-    gap: '6px',
-    paddingTop: '12px',
+    gap: 'var(--sp-sm)',
+    paddingTop: 'var(--sp-md)',
     borderTop: '1px solid #22252C',
     width: '100%',
   });

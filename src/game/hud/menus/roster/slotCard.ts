@@ -19,7 +19,7 @@ function emptySlot(view: RosterView, i: number): HTMLElement[] {
   applyStyles(emptyLabel, {
     pointerEvents: 'none',
     color: '#8C8C94',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
     letterSpacing: '0.08em',
   });
   const createBtn = ui.button(
@@ -40,8 +40,8 @@ function emptySlot(view: RosterView, i: number): HTMLElement[] {
   );
   applyStyles(createBtn, {
     flex: '1',
-    padding: '8px 10px',
-    fontSize: '0.75rem',
+    padding: 'var(--sp-sm) var(--sp-md)',
+    fontSize: 'var(--fs-xs)',
     letterSpacing: '0.08em',
   });
   return [emptyLabel, createBtn];
@@ -53,7 +53,7 @@ function slotActions(view: RosterView, i: number): HTMLElement {
   const actionsRow = h('div', { class: 'title-roster-actions' });
   applyStyles(actionsRow, {
     display: 'flex',
-    gap: '4px',
+    gap: 'var(--sp-xs)',
   });
 
   if (view.pendingDeleteSlot === i) {
@@ -74,8 +74,8 @@ function slotActions(view: RosterView, i: number): HTMLElement {
     );
     applyStyles(confirmBtn, {
       flex: '1',
-      padding: '4px 6px',
-      fontSize: '0.75rem',
+      padding: 'var(--sp-xs) var(--sp-sm)',
+      fontSize: 'var(--fs-xs)',
       borderColor: '#FF2442',
       color: '#FF2442',
     });
@@ -94,8 +94,8 @@ function slotActions(view: RosterView, i: number): HTMLElement {
     );
     applyStyles(cancelBtn, {
       flex: '1',
-      padding: '4px 6px',
-      fontSize: '0.75rem',
+      padding: 'var(--sp-xs) var(--sp-sm)',
+      fontSize: 'var(--fs-xs)',
     });
     actionsRow.append(confirmBtn, cancelBtn);
   } else {
@@ -114,8 +114,8 @@ function slotActions(view: RosterView, i: number): HTMLElement {
       },
     );
     applyStyles(deleteBtn, {
-      padding: '4px 8px',
-      fontSize: '0.75rem',
+      padding: 'var(--sp-xs) var(--sp-sm)',
+      fontSize: 'var(--fs-xs)',
       color: '#8C8C94',
     });
     actionsRow.append(deleteBtn);
@@ -149,11 +149,11 @@ function occupiedSlot(view: RosterView, slot: CharacterSlot, i: number, isSelect
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-start',
-    gap: '2px',
-    padding: '3px 6px',
+    gap: 'var(--sp-2xs)',
+    padding: 'var(--sp-2xs) var(--sp-sm)',
     border: '0',
     background: 'transparent',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
     letterSpacing: '0.06em',
     textAlign: 'left',
   });
@@ -161,7 +161,7 @@ function occupiedSlot(view: RosterView, slot: CharacterSlot, i: number, isSelect
   const line2 = h('span', { text: `${profileName}` });
   applyStyles(line2, {
     color: isSelected ? '#18E0D0' : '#8C8C94',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
   });
   selectBtn.replaceChildren(line1, line2);
   return [selectBtn, slotActions(view, i)];
@@ -183,8 +183,8 @@ export function createSlotCard(view: RosterView, i: number): HTMLElement {
     display: 'flex',
     justifyContent: 'space-between',
     cursor: 'pointer',
-    gap: '8px',
-    padding: '5px 5px 5px 10px',
+    gap: 'var(--sp-sm)',
+    padding: 'var(--sp-xs) var(--sp-xs) var(--sp-xs) var(--sp-md)',
     background: isSelected ? '#101619' : '#000000',
     border: `1px solid ${isSelected ? '#18E0D0' : '#3A3D45'}`,
     minWidth: '0',

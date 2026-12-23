@@ -2,10 +2,10 @@
 .hud .cs-compare {
   border: 1px solid var(--cs-line);
   background: #000;
-  padding: 6px 8px;
+  padding: var(--sp-sm) var(--sp-sm);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--sp-2xs);
   min-height: 3.6em;
 }
 .hud .cs-compare-sub {
@@ -23,7 +23,7 @@
   display: grid;
   grid-template-columns: 1em 3.2em minmax(0, 1fr) minmax(4em, 0.8fr);
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-xs);
   font-size: max(var(--font-min, 12px), 0.9em);
   font-variant-numeric: tabular-nums;
 }

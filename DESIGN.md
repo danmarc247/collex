@@ -78,6 +78,7 @@ rounded:
   xs: "2px"
   pill: "999px"
 spacing:
+  xxs: "2px"
   xs: "4px"
   sm: "8px"
   md: "12px"
@@ -197,6 +198,23 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
   2. **Local Map (`[M]`):** Translucent `480×480` fog-of-war hex sector overlay with zoom/pan.
   3. **World Sector Atlas (`[N]`):** 5-Installment interconnected grid showing all 5 Outposts, 16 Zones, Boss intel, palette swatches, and 1-click deployment.
 - **Inventory & Character Screen (`[I]`):** Three-column layout combining an interactive D3 6-axis Combat Telemetry Radar + drag-to-rotate articulated K-04 rig preview, equipped paper-doll slots, 40-cell bag, and live stat comparison inspector.
+
+### Size scale
+
+`src/game/hud/styles/size.css` holds every step, each multiplied by `--hud-scale`, so padding, buttons and boxes grow with the text. Values below apply at 1280×720.
+
+| Use | Tokens |
+|---|---|
+| Padding, margin, gap | `--sp-2xs` 2 · `--sp-xs` 4 · `--sp-sm` 8 · `--sp-md` 12 · `--sp-lg` 16 · `--sp-xl` 24 · `--sp-2xl` 32 px |
+| Text, never below 12 px | `--fs-xs` 12 · `--fs-sm` 13 · `--fs-md` 14 · `--fs-lg` 16 · `--fs-xl` 18 px |
+| Button and field height | `--ctl-sm` 28 · `--ctl-md` 36 · `--ctl-lg` 44 px |
+| Dialog width | `--dlg-sm` 460 (pause, death) · `--dlg-side` 540 (stations) · `--dlg-md` 640 (settings, conversation) · `--dlg-lg` 720 (title) · `--dlg-xl` 1040 px (skills, stash) |
+
+- Dialog headers use `sm` by `lg`, bodies `md` by `lg`, and related rows `sm` apart.
+- A dialog holds the same number of characters per line from 720p to 4K and always leaves 16 px to each window edge.
+- `tests/unit/game/sizeScale.test.ts` rejects raw pixel spacing in dialog styles. `tests/browser/dialogSizes.browser.test.ts` measures eight dialogs at four window sizes.
+
+![Settings at 3840×2160](docs/engineering/media/decisions/sizes-settings-after.png)
 
 ## Elevation & Depth
 

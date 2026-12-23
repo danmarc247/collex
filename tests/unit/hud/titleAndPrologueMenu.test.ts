@@ -328,8 +328,8 @@ describe('Character menu', () => {
     const el = title.el as unknown as MiniElement;
     doc.body.append(el);
 
-    expect(el.style.maxWidth).toBe('720px');
-    expect(el.style.padding).toBe('24px 28px');
+    expect(el.style.width).toBe('var(--dlg-lg)');
+    expect(el.style.padding).toBe('var(--sp-xl) var(--sp-xl)');
     expect(el.style.backgroundColor).toBe('rgba(5, 6, 8, 0.92)');
 
     // Header copy & testids preserved

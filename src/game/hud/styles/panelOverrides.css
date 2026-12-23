@@ -18,15 +18,15 @@
   flex: none;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 0 0 12px;
+  gap: var(--sp-xs);
+  padding: 0 0 var(--sp-md);
   background: transparent;
   border-bottom: 1px solid #262930;
 }
 .hud .dlg-title-screen .dlg-body {
   align-items: stretch;
-  gap: 12px;
-  padding: 12px 0 0;
+  gap: var(--sp-md);
+  padding: var(--sp-md) 0 0;
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -59,7 +59,7 @@
 .hud .dlg-title-screen .tagline {
   font-family: var(--font-mono);
   font-weight: 300;
-  font-size: 0.76rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.68);
@@ -71,10 +71,11 @@
   color: #ffffff;
   font-family: var(--font-mono);
   font-weight: 400;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  padding: 11px 22px;
+  min-height: var(--ctl-md);
+  padding: var(--sp-sm) var(--sp-xl);
   transition:
     background 110ms ease,
     color 110ms ease,
@@ -85,7 +86,8 @@
 .hud .row-actions .btn {
   font-size: max(var(--font-min), 0.86em);
   letter-spacing: 0.1em;
-  padding: 5px 10px;
+  min-height: var(--ctl-sm);
+  padding: var(--sp-xs) var(--sp-md);
 }
 
 /* Hover fills, keyboard focus only outlines, so the two never look alike. */

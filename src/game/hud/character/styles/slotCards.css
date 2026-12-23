@@ -2,7 +2,7 @@
 .hud .cs-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 .hud .cs-card {
   all: unset;
@@ -10,8 +10,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 6px 8px 7px 10px;
+  gap: var(--sp-2xs);
+  padding: var(--sp-sm) var(--sp-sm) var(--sp-sm) var(--sp-md);
   border: 1px solid var(--cs-line);
   background: #000;
   cursor: default;
@@ -41,7 +41,7 @@
 .hud .cs-card-head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-sm);
   font-family: var(--font-mono);
   font-size: max(var(--font-min, 12px), 0.86em);
   letter-spacing: 0.16em;
@@ -56,7 +56,7 @@
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-xs);
   color: var(--tier, var(--ink));
 }
 .hud .cs-tier .tier-shape {
@@ -85,16 +85,16 @@
 .hud .cs-affixes {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-top: 2px;
+  gap: var(--sp-2xs);
+  margin-top: var(--sp-2xs);
   border-top: 1px solid var(--cs-line);
-  padding-top: 4px;
+  padding-top: var(--sp-xs);
 }
 .hud .cs-affix {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(5.5em, 0.9fr);
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-sm);
   font-size: max(var(--font-min, 12px), 0.9em);
 }
 .hud .cs-affix-name {
@@ -115,7 +115,7 @@
   display: grid;
   grid-template-columns: auto minmax(2em, 1fr) auto;
   align-items: center;
-  gap: 3px;
+  gap: var(--sp-2xs);
   font-family: var(--font-mono);
   font-size: max(var(--font-min, 12px), 0.96em);
   color: var(--cs-dim);

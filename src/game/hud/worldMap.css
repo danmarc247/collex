@@ -11,9 +11,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  margin-bottom: 10px;
+  gap: var(--sp-md);
+  padding: var(--sp-sm) var(--sp-md);
+  margin-bottom: var(--sp-md);
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.03);
 }
@@ -25,31 +25,31 @@
 }
 .hud .wm-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(calc(205 * var(--ui-px)), 1fr));
+  gap: var(--sp-md);
   overflow-y: auto;
   max-height: 64vh;
-  padding-right: 4px;
+  padding-right: var(--sp-xs);
 }
 .hud .wm-sector {
   border: 1px solid #3a3d45;
   background: #000000;
-  padding: 10px;
+  padding: var(--sp-md);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-sm);
 }
 .hud .wm-sector-title {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.18em;
   color: #ffffff;
   border-bottom: 1px solid #3a3d45;
-  padding-bottom: 5px;
+  padding-bottom: var(--sp-xs);
 }
 .hud .wm-chain {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 .hud .wm-node {
   text-align: left;
@@ -57,11 +57,11 @@
   color: #f5f5f7;
   border: 1px solid #3a3d45;
   border-left-width: 3px;
-  padding: 7px 9px;
+  padding: var(--sp-sm) var(--sp-sm);
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--sp-2xs);
   transition:
     background 120ms ease,
     border-color 120ms ease;
@@ -81,22 +81,22 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
-  gap: 3px 6px;
-  font-size: 12px;
+  gap: var(--sp-2xs) var(--sp-sm);
+  font-size: var(--fs-xs);
 }
 .hud .wm-node-sub {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.06em;
 }
 .hud .wm-swatch {
-  width: 8px;
-  height: 8px;
+  width: calc(8 * var(--ui-px));
+  height: calc(8 * var(--ui-px));
   display: inline-block;
   flex-shrink: 0;
 }
 .hud .wm-tag {
-  font-size: 12px;
-  padding: 1px 5px;
+  font-size: var(--fs-xs);
+  padding: 1px var(--sp-xs);
   border: 1px solid rgba(255, 255, 255, 0.22);
 }
 .hud .wm-zone-tags {
@@ -104,7 +104,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-xs);
 }
 .hud .wm-node-top .wm-tag {
   grid-column: 2;
@@ -113,9 +113,9 @@
 
 .hud .wm-relics {
   display: grid;
-  gap: 3px;
-  padding: 0 9px 5px;
-  font-size: 12px;
+  gap: var(--sp-2xs);
+  padding: 0 var(--sp-sm) var(--sp-xs);
+  font-size: var(--fs-xs);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }

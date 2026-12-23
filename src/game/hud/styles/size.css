@@ -1,0 +1,35 @@
+/* Size scale of the interface (DESIGN.md, "Layout and spacing"). Every step follows --hud-scale, so boxes and padding
+   grow together with the text. Dialog stylesheets take spacing only from here: tests/unit/game/sizeScale.test.ts. */
+:root,
+.hud {
+  --ui-px: calc(1px * var(--hud-scale, 1));
+
+  /* Padding, margin and gap */
+  --sp-2xs: calc(2 * var(--ui-px));
+  --sp-xs: calc(4 * var(--ui-px));
+  --sp-sm: calc(8 * var(--ui-px));
+  --sp-md: calc(12 * var(--ui-px));
+  --sp-lg: calc(16 * var(--ui-px));
+  --sp-xl: calc(24 * var(--ui-px));
+  --sp-2xl: calc(32 * var(--ui-px));
+
+  /* Text */
+  --fs-xs: max(12px, 12 * var(--ui-px));
+  --fs-sm: max(12px, 13 * var(--ui-px));
+  --fs-md: max(12px, 14 * var(--ui-px));
+  --fs-lg: max(12px, 16 * var(--ui-px));
+  --fs-xl: max(12px, 18 * var(--ui-px));
+
+  /* Minimum height of buttons and form controls */
+  --ctl-sm: max(24px, 28 * var(--ui-px));
+  --ctl-md: max(24px, 36 * var(--ui-px));
+  --ctl-lg: max(24px, 44 * var(--ui-px));
+
+  /* Dialog widths. They never shrink below their base, because text stops shrinking at 12px. */
+  --dlg-edge: calc(100vw - 32px);
+  --dlg-sm: min(max(460px, 460 * var(--ui-px)), var(--dlg-edge));
+  --dlg-side: min(max(540px, 540 * var(--ui-px)), max(880px, 45vw), var(--dlg-edge));
+  --dlg-md: min(max(640px, 640 * var(--ui-px)), var(--dlg-edge));
+  --dlg-lg: min(max(720px, 720 * var(--ui-px)), var(--dlg-edge));
+  --dlg-xl: min(max(1040px, 1040 * var(--ui-px)), var(--dlg-edge));
+}

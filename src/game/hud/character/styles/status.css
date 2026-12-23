@@ -25,7 +25,7 @@
 .hud .cs-xp-level {
   font-family: var(--font-display);
   font-weight: 200;
-  font-size: 22px;
+  font-size: var(--fs-xl);
   letter-spacing: 0.04em;
   fill: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -33,7 +33,7 @@
 .hud .cs-xp-nums,
 .hud .cs-xp-pct {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   fill: var(--cs-dim);
   font-variant-numeric: tabular-nums;
@@ -50,7 +50,7 @@
 }
 .hud .cs-fig {
   background: #000;
-  padding: 5px 6px 4px;
+  padding: var(--sp-xs) var(--sp-sm) var(--sp-xs);
   display: flex;
   flex-direction: column;
   min-width: 0;

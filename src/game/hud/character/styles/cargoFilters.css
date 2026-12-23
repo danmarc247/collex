@@ -4,15 +4,15 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 8px;
-  padding-bottom: 6px;
+  gap: var(--sp-sm);
+  margin-bottom: var(--sp-sm);
+  padding-bottom: var(--sp-sm);
   border-bottom: 1px solid var(--cs-line);
 }
 .hud .inv-bag-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--sp-xs);
 }
 .hud .inv-filter-pill,
 .hud .inv-sort-btn {
@@ -22,7 +22,7 @@
   border: 1px solid var(--cs-line);
   background: #000;
   color: var(--cs-dim);
-  padding: 4px 8px;
+  padding: var(--sp-xs) var(--sp-sm);
   border-radius: 0;
 }
 .hud .inv-filter-pill.is-active {

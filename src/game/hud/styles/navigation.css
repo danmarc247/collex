@@ -9,7 +9,7 @@
 .hud .menu-buttons .btn {
   position: relative;
   text-align: left;
-  padding: 12px 18px 12px 22px;
+  padding: var(--sp-md) var(--sp-lg) var(--sp-md) var(--sp-xl);
   border: 1px solid #3a3d45;
   border-left: 2px solid #8c8c94;
   background: #000000;
@@ -23,12 +23,12 @@
     color 110ms ease;
 }
 .hud .opt-bind-row .btn {
-  padding: 5px 10px;
+  padding: var(--sp-xs) var(--sp-md);
 }
 .hud .gate .btn {
   text-align: left;
   letter-spacing: 0.1em;
-  padding: 11px 14px;
+  padding: var(--sp-md) var(--sp-lg);
 }
 .hud .menu-buttons .btn:hover {
   transform: translateX(4px);
@@ -78,7 +78,7 @@
   transform: none;
   align-items: flex-start;
   width: max-content;
-  max-width: min(480px, calc(100vw - 588px));
+  max-width: min(480px, calc(100vw - var(--dlg-side) - 48px));
 }
 
 .hud .dlg-settings .menu-buttons {
@@ -87,7 +87,7 @@
   min-width: 0;
 }
 .hud .dlg-settings .menu-buttons .btn {
-  padding: 8px 14px;
+  padding: var(--sp-sm) var(--sp-lg);
   text-align: center;
 }
 .hud .dlg-title-screen .menu-buttons {

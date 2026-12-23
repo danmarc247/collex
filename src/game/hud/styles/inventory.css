@@ -14,13 +14,13 @@
 .doll {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  margin-bottom: 12px;
+  gap: var(--sp-xs);
+  margin-bottom: var(--sp-md);
 }
 .bag {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  gap: 3px;
+  gap: var(--sp-2xs);
 }
 .cell {
   aspect-ratio: 1;
@@ -34,7 +34,7 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  padding: 2px;
+  padding: var(--sp-2xs);
   font-size: max(var(--font-min), 0.86em);
   cursor: pointer;
   position: relative;
@@ -78,18 +78,18 @@
 .inspector {
   border: 1px solid #3a3d45;
   background: var(--night);
-  padding: 10px;
+  padding: var(--sp-md);
   min-height: 120px;
 }
 .tt-title {
   font-weight: 700;
   font-size: 1.05em;
-  margin-bottom: 4px;
+  margin-bottom: var(--sp-xs);
 }
 .tier-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-sm);
   font-size: max(var(--font-min, 12px), 0.88em);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -98,20 +98,20 @@
   letter-spacing: -0.12em;
 }
 .tt-lines {
-  margin: 8px 0;
+  margin: var(--sp-sm) 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--sp-2xs);
 }
 .tt-flavor {
   font-style: italic;
   color: var(--muted);
-  margin: 8px 0;
+  margin: var(--sp-sm) 0;
 }
 .tt-compare {
   border-top: 1px solid #3a3d45;
-  padding-top: 6px;
-  margin-top: 6px;
+  padding-top: var(--sp-sm);
+  margin-top: var(--sp-sm);
 }
 .tt-compare-head {
   font-size: max(var(--font-min), 0.86em);
@@ -120,7 +120,7 @@
 }
 .tt-delta {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-sm);
   font-size: max(var(--font-min, 12px), 0.94em);
 }
 .tt-delta.up .tt-delta-val {
@@ -132,8 +132,8 @@
 .item-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-  padding-top: 8px;
+  gap: var(--sp-sm);
+  margin-top: var(--sp-md);
+  padding-top: var(--sp-sm);
   border-top: 1px solid #3a3d45;
 }

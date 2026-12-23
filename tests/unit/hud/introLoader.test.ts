@@ -483,7 +483,7 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
     );
     expect(campaign?.textContent).toBe('CAMPAIGN // THE LEGEND TO COME');
     expect(campaign?.style.fontFamily).toContain('IBM Plex Mono');
-    expect(Number.parseFloat(campaign?.style.fontSize ?? '0')).toBeGreaterThanOrEqual(12);
+    expect(campaign?.style.fontSize).toBe('var(--fs-xs)');
 
     const telemetry = (title.el as unknown as StubElement).querySelector(
       '[data-testid=title-boot-telemetry]',

@@ -1,5 +1,6 @@
 /* Preserve cascade order. Later sheets refine earlier panel rules. */
 @import "./styles/base.css";
+@import "./styles/size.css";
 @import "./styles/playing.css";
 @import "./styles/buttons.css";
 @import "./styles/dialogs.css";

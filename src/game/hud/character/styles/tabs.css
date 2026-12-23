@@ -10,7 +10,7 @@
 .hud .dlg-inventory .dlg-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-md);
   overflow: hidden;
   flex: 1;
 }
@@ -28,7 +28,7 @@
   border-bottom: none;
   background: transparent;
   color: var(--cs-dim);
-  padding: 4px 14px;
+  padding: var(--sp-xs) var(--sp-lg);
   margin-bottom: -1px;
 }
 .hud .inv-tab.is-active {
@@ -51,7 +51,7 @@
 .hud .inv-gear {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.4fr) minmax(220px, 1.2fr);
-  gap: 16px;
+  gap: var(--sp-lg);
   align-items: start;
 }
 .hud .inv-gear[hidden],

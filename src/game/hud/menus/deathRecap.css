@@ -2,8 +2,8 @@
 .death-recap {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-bottom: 12px;
+  gap: var(--sp-sm);
+  padding-bottom: var(--sp-md);
   border-bottom: 1px solid #262930;
   text-align: left;
 }
@@ -26,5 +26,5 @@
 }
 .hud .dlg-dead .menu-buttons {
   flex: none;
-  padding: 8px 14px 12px;
+  padding: var(--sp-sm) var(--sp-lg) var(--sp-md);
 }

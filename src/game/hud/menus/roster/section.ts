@@ -39,8 +39,8 @@ function createHeaderRow(active: CharacterSlot | null): HTMLElement {
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: '6px',
-    fontSize: '0.75rem',
+    gap: 'var(--sp-sm)',
+    fontSize: 'var(--fs-xs)',
     letterSpacing: '0.1em',
     color: active ? '#18E0D0' : '#8C8C94',
   });
@@ -68,11 +68,11 @@ function createSchemaWarning(view: RosterView): HTMLElement {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: '8px',
-    padding: '6px 8px',
+    gap: 'var(--sp-sm)',
+    padding: 'var(--sp-sm) var(--sp-sm)',
     border: '1px solid #FF2442',
     color: '#F5F5F7',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
   });
   return warningRow;
 }
@@ -133,12 +133,12 @@ export function createTitleRosterSection(
     maxWidth: '100%',
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
+    gap: 'var(--sp-sm)',
     background: 'rgba(10, 11, 14, 0.85)',
     border: '1px solid #2A2E36',
-    padding: '10px 12px',
+    padding: 'var(--sp-md) var(--sp-md)',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.75rem',
+    fontSize: 'var(--fs-xs)',
     textAlign: 'left',
   });
 
@@ -167,7 +167,7 @@ export function createTitleRosterSection(
       nodes.push(createUnitForm(view, view.pendingCreateSlot));
     } else {
       const grid = h('div', { class: 'title-roster-grid', role: 'list' });
-      applyStyles(grid, { display: 'grid', gap: '6px', width: '100%' });
+      applyStyles(grid, { display: 'grid', gap: 'var(--sp-sm)', width: '100%' });
       for (let i = 0; i < MAX_CHARACTER_SLOTS; i++) grid.append(createSlotCard(view, i));
       const toggle = ui.button(
         backupsOpen ? 'CLOSE BACKUPS' : 'SAVE BACKUPS',

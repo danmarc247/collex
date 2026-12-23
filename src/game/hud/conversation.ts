@@ -102,14 +102,15 @@ export function createConversation(
   setStyle(header, 'display', 'flex');
   setStyle(header, 'align-items', 'center');
   setStyle(header, 'justify-content', 'space-between');
-  setStyle(header, 'gap', '12px');
+  setStyle(header, 'gap', 'var(--sp-md)');
   setStyle(header, 'border-bottom', '1px solid #3a3d45');
-  setStyle(header, 'padding-bottom', '6px');
+  setStyle(header, 'padding-bottom', 'var(--sp-sm)');
 
   setStyle(closeBtn, 'font-family', 'var(--font-mono)');
-  setStyle(closeBtn, 'font-size', '12px');
+  setStyle(closeBtn, 'font-size', 'var(--fs-xs)');
   setStyle(closeBtn, 'letter-spacing', '0.14em');
-  setStyle(closeBtn, 'padding', '2px 6px');
+  setStyle(closeBtn, 'padding', 'var(--sp-2xs) var(--sp-sm)');
+  setStyle(closeBtn, 'min-height', 'var(--ctl-sm)');
   setStyle(closeBtn, 'border', '1px solid #3a3d45');
   setStyle(closeBtn, 'background', 'transparent');
   setStyle(closeBtn, 'color', 'var(--muted)');

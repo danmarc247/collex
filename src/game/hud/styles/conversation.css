@@ -1,18 +1,18 @@
 /* ---------- interactive story conversation ---------- */
 .story-dlg {
   pointer-events: auto;
-  width: min(640px, 86vw);
+  width: min(var(--dlg-md), 86vw);
   background: var(--night);
   border: 1px solid #3a3d45;
   border-left: 2px solid var(--crimson);
-  padding: 14px 18px;
+  padding: var(--sp-lg) var(--sp-lg);
   box-shadow: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-md);
 }
 .story-speaker {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.16em;
   color: var(--amber);
   font-weight: 700;
@@ -20,11 +20,11 @@
 .story-lines {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-sm);
 }
 .story-line {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1.45;
   color: var(--ink);
 }
@@ -35,8 +35,8 @@
 .story-choices {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 4px;
+  gap: var(--sp-sm);
+  margin-top: var(--sp-xs);
 }
 .story-choice {
   pointer-events: auto;
@@ -44,12 +44,12 @@
   background: var(--night);
   border: 1px solid #3a3d45;
   color: var(--ink);
-  padding: 8px 12px;
+  padding: var(--sp-sm) var(--sp-md);
   cursor: pointer;
   display: flex;
-  gap: 10px;
+  gap: var(--sp-md);
   align-items: baseline;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .story-choice:hover,
 .story-choice:focus-visible {

@@ -6,9 +6,9 @@
 }
 .hud .title-credits {
   display: grid;
-  gap: 12px;
-  padding: 18px 0;
-  font: 14px / 1.5 var(--font-mono);
+  gap: var(--sp-md);
+  padding: var(--sp-lg) 0;
+  font: var(--fs-md) / 1.5 var(--font-mono);
 }
 .hud .title-credits h2 {
   color: var(--cyan);
@@ -18,7 +18,7 @@
   margin: 0;
 }
 .hud .title-credits button {
-  margin-top: 16px;
+  margin-top: var(--sp-lg);
 }
 .hud .dlg-title-screen .title-boot-telemetry {
   display: none;
