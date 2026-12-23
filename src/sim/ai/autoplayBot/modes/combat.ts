@@ -51,7 +51,18 @@ export function fightNearbyEnemy(view: BotView): boolean {
       actions.attack = true;
       actions.skill1 = true;
       actions.skill2 = true;
-      if (isRanged && nearestEnemy.dist < 3.6) {
+      // Repeated frontal shots can all be deflected. Close diagonally and
+      // circle the target until a shot lands instead of backing straight away.
+      const misses = botState.missedShots;
+      if (isRanged && misses?.target === botState.target.label && misses.count >= 5) {
+        const dx = nearestEnemy.x - px;
+        const dz = nearestEnemy.z - pz;
+        const approach = nearestEnemy.dist > 1.6 ? 1 : 0.2;
+        const side = Math.floor(misses.count / 12) % 2 ? -0.65 : 0.65;
+        const len = Math.hypot(dx, dz) * Math.hypot(approach, side) || 1;
+        actions.moveX = (dx * approach - dz * side) / len;
+        actions.moveZ = (dz * approach + dx * side) / len;
+      } else if (isRanged && nearestEnemy.dist < 3.6) {
         const dx = px - nearestEnemy.x;
         const dz = pz - nearestEnemy.z;
         const len = Math.hypot(dx, dz) || 1;

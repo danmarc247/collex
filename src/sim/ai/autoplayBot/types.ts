@@ -27,6 +27,8 @@ export interface AutoplayBotState {
   stallTicks: number;
   lastPos: { x: number; z: number } | null;
   target: AutoplayTarget | null;
+  /** Consecutive volleys at one target without a hit. */
+  missedShots?: { target: string; count: number };
   kills: number;
   pickups: number;
   /** Internal deterministic navigation & bookkeeping state. */

@@ -37,6 +37,7 @@ export function resetNavigationForLevel(bot: AutoplayBotState, key: string): voi
   bot.backtrackTicks = 0;
   bot.lastPos = null;
   bot.target = null;
+  bot.missedShots = undefined;
   bot.cachedPath = [];
   bot.cachedGoalCell = -1;
   bot.repathCooldown = 0;
@@ -48,8 +49,13 @@ export function observeEvents(sim: Sim, bot: AutoplayBotState): void {
   if (tick === bot.lastObservedTick) return;
   bot.lastObservedTick = tick;
   for (const ev of sim.events) {
-    if (ev.type === 'hit' && !ev.player && ev.killed) {
-      bot.kills++;
+    if (ev.type === 'hit' && !ev.player) {
+      bot.missedShots = undefined;
+      if (ev.killed) bot.kills++;
+    } else if (ev.type === 'shot' && bot.target?.label.startsWith('HOSTILE#')) {
+      const target = bot.target.label;
+      if (bot.missedShots?.target === target) bot.missedShots.count++;
+      else bot.missedShots = { target, count: 1 };
     } else if (ev.type === 'pickup') {
       bot.pickups++;
     }
