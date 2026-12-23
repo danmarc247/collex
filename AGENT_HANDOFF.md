@@ -13,14 +13,18 @@ Report crashes and device losses separately. Leave deferred Beads until after re
 Check live assignments with `npx bd list --status in_progress --limit 0` before using the older session notes below.
 Run Playwright E2E at most once per hour across the shared checkout.
 
-The last complete verification at `bf904bfb` passed 5,069 unit, 880 Chromium and 104 E2E tests.
-At `0513cb04`, 5,080 unit tests and 897 Chromium tests passed. The runner received SIGTERM after
-101 E2E passes. The three Zone 0 tutorial cases and the final spec checks were still outstanding in that run.
+At `614720f0`, 5,096 unit tests and 907 Chromium tests passed. After removing a stale preview
+on the selected port, the same build passed 104 Playwright tests and the specification checks.
+Use a dedicated free port for the next run. The workflow suite timed out under concurrent load at
+`c838c367` and passed all 13 tests on its own at `a3b8f76e`.
 
-The [campaign comparison](docs/engineering/campaign-survival.md) at `53af6b4b` finished all
-nine runs. Earlier runs at `2ecac6af` stopped twice in Amber Dew. The bot now detects repeated
-reversals without progress. Use `35850bd7` or later for per-hit health and shield evidence.
-The 23 remaining navigation timeouts are tracked in Collex-6suc and Collex-3b5m.
+The [latest nine campaigns](docs/engineering/campaign-survival.md) at `b550374d` had seven
+finishes, five navigation timeouts and 18 deaths. Two characters exhausted their retries in
+Sodium Lightbox. The reachable cooling station fix alone did not resolve this. Collex-6suc
+tracks enemy pursuit and Collex-3b5m tracks loot detours. See the [equipment trials](docs/engineering/equipment-scaling.md)
+before changing combat values. The owner allows skilled unarmed victories and has reserved balance approval.
+The [illustrated decision list](docs/engineering/owner-review.md) includes the new proving console.
+The movement course checklist was reopened after confirming that the lane is absent from the live game.
 
 ## 1. Sender, Receiver, Trigger (historical snapshot)
 

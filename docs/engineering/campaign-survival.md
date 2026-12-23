@@ -1,5 +1,56 @@
 # Campaign survival on 23 December 2026
 
+**Seven of nine runs finished at `b550374d`.** The seed 11 shotgun and seed 23
+halberd characters each died five times in Sodium Lightbox. The other seven
+cleared all 15 Zones, reached level 27, repeated four Zones to reach level 30
+and defeated the Pale Sovereign. The median final boss time was 93 seconds.
+These are mortal scripted runs. They establish that the route is finishable,
+but the failure rate in Sector II remains a release concern.
+
+| Revision | Finished | Zone attempts | Clears | Deaths | Navigation timeouts |
+|---|---:|---:|---:|---:|---:|
+| `53af6b4b` | 9/9 | 209 | 180 | 6 | 23 |
+| `b550374d` | 7/9 | 169 | 146 | 18 | 5 |
+
+Two early stops reduced the number of late encounters. Do not attribute
+the whole reduction in timeouts to navigation changes. The seed 11 rifle run
+was interrupted and replayed from the beginning at the same revision. All
+13 previously completed rows matched exactly. These runs precede the correction
+to overkill reporting at `4d5f478a`. Use the separate
+[matched trials](equipment-scaling.md) for health and shield comparisons.
+
+## What stopped the later runs
+
+Of the 17 deaths in Sodium Lightbox, 14 were environmental burns, one was
+overheating and two were attributed to the Monolith Arbiter. The remaining
+campaign death was a melee attack in Corroded Noir. The heat sink could land
+on an unreachable tile. After the placement repair in `859b48a1`, both
+affected full-route replays still spent all five attempts in Sodium.
+
+At 0.12 heat per step, an unprotected character on ordinary ground away
+from the cooler reaches 100 heat in 834 steps (13.9 seconds). A local trial
+lowered ambient heat to 0.06, which also enables passive cooling away from
+vents and pools. Two saved outpost entries were played once per setting.
+Restoring a save differs from carrying all transient state through the campaign.
+
+| Entry | Current | Isolated trial |
+|---|---|---|
+| 11, shotgun | Died from a burn at 648 s | Died to a Slag Brute at 566 s |
+| 23, halberd | Cleared in 1,500 s | Cleared in 1,927 s |
+
+The trial did not improve the clear count. No heat value changed in the game.
+
+The five navigation timeouts ended in Cyanotype Vault (a stationary combat
+target), Sodium Lightbox (two pursuits), Synaptic Cortex (a drop across a
+wall) and a repeat of Splintered Web (alternating between a drop and a
+detour). `221aeb15` tracks progress toward each item separately. The bot can
+leave a stalled approach, return from closer ground and still has to walk
+within pickup range. The seed 7 Synaptic Cortex drop was reachable from
+the recorded coordinates with a fresh route. The coordinates alone did
+not reproduce the full campaign's navigation history.
+
+## Earlier complete run
+
 **All nine characters cleared every Zone and the finale.** Each reached level 27
 after the 15 Zones, then played four repeat Zones to enter the finale at level 30.
 Across 209 attempts there were 180 clears, six deaths and 23 navigation timeouts.
