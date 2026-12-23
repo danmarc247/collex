@@ -185,6 +185,8 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   const customTabCleanups = new Map<string, () => void>();
   let activeTabId = 'display';
   let lastState: HudState | null = null;
+  // A controller can replace settings on the same HudState object between updates.
+  let syncedSettings: Settings | undefined;
   let lastSkins = listUiSkins();
   let disposed = false;
 
@@ -503,6 +505,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   );
 
   const syncControls = (v: Settings) => {
+    syncedSettings = v;
     const syncSlider = (key: string, value: number, min = 0, max = 1) => {
       const input = inputs[key] as HTMLInputElement;
       const val = clamp(value, min, max);
@@ -554,10 +557,9 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     registerTab: registerLocalTab,
     listTabs: () => tabs.map((t) => ({ id: t.id, label: t.label })),
     update(s: HudState) {
-      const changed = lastState?.settings !== s.settings;
       lastState = s;
       syncSkinOptions();
-      if (changed) syncControls(s.settings);
+      if (syncedSettings !== s.settings) syncControls(s.settings);
       for (const tab of tabs) tab.update?.(s);
     },
     dispose() {
