@@ -19,6 +19,10 @@ export function fightNearbyEnemy(view: BotView): boolean {
     botState.target = {
       x: nearestEnemy.x,
       z: nearestEnemy.z,
+      pursuit:
+        !canAttackNow && !nearestEnemy.awake
+          ? nextPursuit(botState.target?.pursuit, nearestEnemy.entityId, px, pz)
+          : undefined,
       label: `HOSTILE#${nearestEnemy.entityId}`,
       cell: enemyCell,
     };
@@ -85,9 +89,9 @@ export function fightNearbyEnemy(view: BotView): boolean {
   return false;
 }
 
-// Two distant routes can cross many times during a perfectly good approach.
+// Two approach routes can cross many times during a perfectly good approach.
 // Only break a loop after three seconds in a three-metre radius and at least
-// two round trips between the same enemies. Combat or a new mode ends pursuit.
+// two round trips between the same enemies. Attacking or changing mode ends pursuit.
 function nextPursuit(last: Pursuit | undefined, id: number, x: number, z: number): Pursuit {
   if (last?.committed && last.id === id) return last;
   if (!last || last.committed || Math.hypot(x - last.originX, z - last.originZ) > 3) {

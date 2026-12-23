@@ -81,3 +81,30 @@ test('a moving player may cross the same two approach routes repeatedly', () => 
     expect(bot.target?.pursuit?.id).toBe(onLeft ? left : right);
   }
 });
+
+test('seed 7 Corroded Noir: pick a route between sleeping packs within engagement distance', () => {
+  const save = saveAt(0, { level: 1, loadout: { tier: 1, weapon: 'shotgun' } });
+  const sim = makeSim({ scene: 'hub', seed: 7, save });
+  deployZone(sim, 'corroded_noir');
+  for (const e of [...sim.world.query(Enemy)]) e.destroy();
+  const north = spawn(sim, 'drone', 85, 117.1647);
+  const south = spawn(sim, 'heretic', 74.5316, 144.9497);
+  north.set(Enemy, { awake: false });
+  south.set(Enemy, { awake: false });
+  const player = must(sim.player);
+  const bot = createAutoplayBotState();
+  const targets = new Set<string>();
+  for (let tick = 0; tick < 600; tick++) {
+    // The recorded approaches reverse along a 2.4 m corridor. Neither
+    // target has woken or come into shotgun range.
+    player.set(Position, tick % 100 < 50 ? { x: 77.8, z: 130.47 } : { x: 80.22, z: 130.71 });
+    stepAutoplayBot(sim, bot);
+    if (tick >= 400) targets.add(must(bot.target).label);
+  }
+  expect(targets.size).toBe(1);
+  const other = targets.has(`HOSTILE#${north}`) ? south : north;
+  other.set(Enemy, { awake: true });
+  player.set(Position, other === north ? { x: 80.22, z: 130.71 } : { x: 77.8, z: 130.47 });
+  stepAutoplayBot(sim, bot);
+  expect(bot.target?.label).toBe(`HOSTILE#${other}`);
+});

@@ -18,7 +18,13 @@ function isBossEntity(sim: Sim, entityId: number, kind: string): boolean {
   return kind === 'understudy' || Boolean(sim.sector2EntityMeta?.[entityId]?.isBoss);
 }
 
-export function selectEnemy(sim: Sim, px: number, pz: number, seekEnemyId?: number): EnemyCandidate | null {
+export function selectEnemy(
+  sim: Sim,
+  px: number,
+  pz: number,
+  seekEnemyId?: number,
+  interruptRange = COMBAT_ENGAGE_RADIUS,
+): EnemyCandidate | null {
   let sought: EnemyCandidate | null = null;
   let best: EnemyCandidate | null = null;
   for (const e of sim.world.query(Enemy, Position, Health)) {
@@ -45,8 +51,8 @@ export function selectEnemy(sim: Sim, px: number, pz: number, seekEnemyId?: numb
     }
   }
   // A wall can make the Euclidean nearest pack alternate on every detour.
-  // Keep the destination only while both packs are outside combat.
-  if (sought && best && !sought.awake && !best.awake && best.dist > COMBAT_ENGAGE_RADIUS) return sought;
+  // Yield when either wakes or the nearer one enters actual weapon range.
+  if (sought && best && !sought.awake && !best.awake && best.dist > interruptRange) return sought;
   return best;
 }
 

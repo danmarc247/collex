@@ -43,8 +43,6 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
   queueBagCommands(sim, hp, actions);
   trackStall(botState, px, pz);
 
-  const pursuit = botState.target?.pursuit;
-  const nearestEnemy = selectEnemy(sim, px, pz, pursuit?.committed ? pursuit.id : undefined);
   // Gear that does not fit stays on the floor, else the bot asks for the same item on every step.
   const bagHasRoom = (sim.world.get(Inventory)?.items.length ?? 0) < INVENTORY_CAPACITY;
   const nearestItemDrop = bagHasRoom ? findNearestItemDrop(sim, px, pz) : null;
@@ -53,6 +51,8 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
   // Pellet spread makes maximum range unreliable for the shotgun.
   const shotRange = weapon.projectile && weapon.projectile.count > 1 ? weapon.range[0] / 2 : 9.5;
   const attackRange = isRanged ? shotRange : weapon.range[0] + 0.35;
+  const pursuit = botState.target?.pursuit;
+  const nearestEnemy = selectEnemy(sim, px, pz, pursuit?.committed ? pursuit.id : undefined, attackRange);
   const canAttackNow =
     nearestEnemy !== null &&
     nearestEnemy.dist <= attackRange &&
