@@ -120,6 +120,22 @@ runs completed without a device loss. Frame p95 still ranged from 20.0 to 20.3 m
 above the 16.7 ms target. These measurements do not establish hardware WebGPU
 performance or acceptance on the reference laptop.
 
+## Intermittent hub device loss on 23 December 2026
+
+On WSLg, Chromium using ANGLE OpenGL over Mesa D3D12 on an RTX 5090 sometimes
+lost the WebGL 2 context shortly after entering the hub. To reproduce, start a
+fresh headed Chromium process with GPU logging, open
+`/?test=1&seed=7&scene=hub&forceWebGL=1&quality=mid` at 640 × 360, wait for
+`window.__game.ready`, then await 60 individual `window.__game.frame()` calls.
+Repeat in a new page. Check for `webglcontextlost` and Chromium GPU process
+exit code 512. The failure appeared before any inventory interaction.
+
+On `b6e57003`, both Tenement controls completed. With Chromium’s shader disk
+cache disabled, the first hub page completed and the second lost its context.
+Six pairs of standalone WebGL 2 canvases completed the same number of frames.
+The cause remains open in `Collex-mbmv`. A successful software-rendered run
+does not clear the hardware release gate.
+
 ## Finale rewards on 23 December 2026
 
 The [Chromium fixture](../../tests/browser/finaleRewards.browser.test.ts) isolates the
