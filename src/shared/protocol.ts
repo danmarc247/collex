@@ -130,6 +130,14 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   | { type: 'rarityUnlock'; tier: Tier }
   /** One grant, ordered by level. Passive and skill ids are native, rarity ids use tier:N. */
   | { type: 'levelUp'; from: number; to: number; unlocks: readonly string[] }
+  /** A survival passive acted on the hero. Per-hit and per-kill passives report here too. */
+  | {
+      type: 'passiveProc';
+      passiveId: string;
+      phase: 'proc' | 'expire' | 'deflect' | 'cheatDeath';
+      value: number;
+      cooldownSteps: number;
+    }
   | { type: 'equip'; item: TItem }
   | {
       type: 'vendor';

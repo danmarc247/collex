@@ -193,7 +193,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   for (const ev of s.events) {
     if (ev.type === 'dodge') {
       for (const proc of onSurvivalDodge(passiveState)) {
-        emit(s, proc as unknown as SimEvent);
+        emit(s, proc);
       }
       break;
     }
@@ -238,9 +238,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       stimActive: s.p.stimSteps > 0,
       dodgeCooldown: P.dodgeCooldown,
     });
-    for (const ev of passiveRes.events) {
-      emit(s, ev as unknown as SimEvent);
-    }
+    for (const ev of passiveRes.events) emit(s, ev);
     if (passiveRes.stimTriggered) {
       if (!preserveTrainingStim(s)) inv.stims = passiveRes.stims;
       pe.set(Health, { hp: passiveRes.hp, max: h.max });

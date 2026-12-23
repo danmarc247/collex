@@ -296,20 +296,3 @@ export function animateStreakPulse(el: HTMLElement): void {
     },
   });
 }
-
-/** Crisp <= 180 ms damped horizontal pulse when a disabled or unaffordable action is triggered. */
-export function animateDenialShake(el: HTMLElement): void {
-  markUsed('gsap');
-  if (!el || isMotionReducedFor(el)) return;
-  gsap.killTweensOf(el);
-  gsap.fromTo(
-    el,
-    { x: 0 },
-    {
-      keyframes: { x: [0, -4, 4, -2.5, 1.5, 0], easeEach: 'power2.out' },
-      duration: 0.16,
-      ease: 'none',
-      clearProps: 'transform',
-    },
-  );
-}

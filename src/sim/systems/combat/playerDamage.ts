@@ -101,9 +101,7 @@ export function hurtPlayer(
     isProjectile: opts?.isProjectile,
     godMode: sim.god,
   });
-  for (const ev of dmgRes.events) {
-    emit(sim, ev as unknown as Parameters<typeof emit>[1]);
-  }
+  for (const ev of dmgRes.events) emit(sim, ev);
   if (dmgRes.deflected) {
     return true;
   }

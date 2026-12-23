@@ -2,8 +2,8 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Paid death | Manual owner review of death recap | Collex-kue7 | Pending owner approval |
-| Free death after a paid death | Manual owner review of death recap | Collex-kue7 | Pending owner approval |
-| Fluctuating tension | Manual owner review of tension audio | Collex-0uid | Pending owner approval |
-| Boss arrival and phase | Manual owner review of tension audio | Collex-0uid | Pending owner approval |
-| Muted effects | Manual owner review of tension audio | Collex-0uid | Pending owner approval |
+| Paid death | `tests/browser/deathRecap.browser.test.ts` | Collex-kue7 | Vitest passed 2026-12-23 — only a paid death shows the booked loss; the owner accepted all open branches on 23 Dec 2026, merge 08dfb849 |
+| Free death after a paid death | `tests/browser/deathRecap.browser.test.ts` | Collex-kue7 | Vitest passed 2026-12-23 — only a paid death shows the booked loss; the owner accepted all open branches on 23 Dec 2026, merge 08dfb849 |
+| Fluctuating tension | `tests/unit/audio/tensionFoley.test.ts` | Collex-0uid | Vitest passed 2026-12-23 — only the first rise within 1200 ticks sounds; the owner accepted all open branches on 23 Dec 2026, merge 08dfb849 |
+| Boss arrival and phase | `tests/unit/audio/tensionFoley.test.ts` | Collex-0uid | Vitest passed 2026-12-23 — notifyTensionState fires escalation and boss klaxon cues on band and phase transitions; the owner accepted all open branches on 23 Dec 2026, merge 08dfb849 |
+| Muted effects | `tests/unit/audio/tensionFoley.test.ts` | Collex-0uid | Vitest passed 2026-12-23 — playTensionCue is a safe no-op when locked, muted, paused or disposed; the owner accepted all open branches on 23 Dec 2026, merge 08dfb849 |

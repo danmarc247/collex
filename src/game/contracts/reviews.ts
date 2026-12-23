@@ -237,8 +237,17 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'passive-cues',
+    issue: 'Collex-49no.12',
+    scene: 'tenement',
+    level: 24,
+    check:
+      'Dodge into a shot, then let a killing hit land. Judge the cold ring and glance of the deflected shot, and the amber ring and discharge when the capacitor saves you.',
+  },
+  {
+    ...outpost,
     id: 'hit-flash',
-    issue: 'Collex-8ami',
+    issue: 'Collex-euce',
     scene: 'tenement',
     check:
       'Hit single enemies and a group. A struck enemy lights up warm for a moment; judge strength and colour. With Reduce flashing on, none lights up.',

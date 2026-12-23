@@ -18,6 +18,17 @@
   background: var(--concrete-2);
   border-color: var(--ink);
 }
+.btn:active:not([aria-disabled="true"]),
+.ad-click:active {
+  filter: brightness(1.35);
+}
+/* A refused action: `triggerDenialFeedback` sets this for 180 ms, also when motion is reduced. */
+.hud button.is-denied {
+  transition: none;
+  border-color: var(--ui-danger-soft);
+  color: var(--ui-danger-soft);
+  opacity: 1;
+}
 .btn[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;

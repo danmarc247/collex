@@ -6,6 +6,7 @@ import { h, setHidden, setText, toggleClass } from './dom';
 import type { CurrencyKey } from './icons';
 import { currencyIcon } from './icons';
 import type { Part } from './part';
+import { createRollingText, type RollingText } from './rollingText';
 import { STR } from './strings';
 import { SILENT_REVEAL } from './wordReveal';
 
@@ -14,7 +15,7 @@ export type CurrenciesPart = Omit<Part, 'update'> & { update(s: HudCurrenciesVie
 export function createCurrencies(): CurrenciesPart {
   const keys: CurrencyKey[] = ['scrip', 'tape', 'redactions'];
   const names = { scrip: STR.hud.scrip, tape: STR.hud.tape, redactions: STR.hud.redactions };
-  const vals = {} as Record<CurrencyKey, HTMLElement>;
+  const vals = {} as Record<CurrencyKey, RollingText>;
   const el = h('div', {
     class: 'currencies',
     'data-hud-region': 'currencies',
@@ -23,7 +24,7 @@ export function createCurrencies(): CurrenciesPart {
   });
   for (const k of keys) {
     const v = h('span', { class: 'cur-val', text: '0' });
-    vals[k] = v;
+    vals[k] = createRollingText(v);
     const row = h(
       'div',
       { class: `cur cur-${k}`, title: names[k] },
@@ -36,7 +37,7 @@ export function createCurrencies(): CurrenciesPart {
   return {
     el,
     update(s: HudCurrenciesView) {
-      for (const k of keys) setText(vals[k], String(Math.floor(s.currencies[k])));
+      for (const k of keys) vals[k].set(Math.floor(s.currencies[k]));
     },
   };
 }

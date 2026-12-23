@@ -188,6 +188,8 @@ export function eventKeys(e: AudioRoutingEvent): string[] {
       return e.archetype
         ? [`affix:${e.affix}:${e.archetype}`, `affix:${e.affix}`, 'affix']
         : [`affix:${e.affix}`, 'affix'];
+    case 'passiveProc':
+      return [`passiveProc:${e.passiveId}:${e.phase}`];
     case 'step': {
       const s = SURFACE_NAMES[e.surface] ?? 'concrete';
       return e.wet ? [`step:${s}:wet`, `step:${s}`, 'step'] : [`step:${s}`, 'step'];

@@ -2,6 +2,7 @@
 import type { HudVitalsView } from '../contracts';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import type { Part } from './part';
+import { createRollingText } from './rollingText';
 import type { HudState, Sector2HazardHudState } from './state';
 import { FINALE_VITALS, labelsFor, pct, STR } from './strings';
 
@@ -90,7 +91,7 @@ function bar(testid: string, cls: string) {
     h('div', { class: 'bar-head' }, label, num),
     track,
   );
-  return { el, label, num, fill, track };
+  return { el, label, num, roll: createRollingText(num), fill, track };
 }
 
 export function createBars(): VitalsPart {
@@ -112,7 +113,10 @@ export function createBars(): VitalsPart {
   const patch = (b: ReturnType<typeof bar>, label: string, v: number, max: number) => {
     const p = pct(v, max);
     setText(b.label, label);
-    setText(b.num, `${Math.ceil(v)} / ${Math.ceil(max)}`);
+    const text = (shown: number) => `${Math.ceil(shown)} / ${Math.ceil(max)}`;
+    // Energy moves all the time and is read as it is; health rolls.
+    if (b === hp) b.roll.set(Math.ceil(v), text);
+    else setText(b.num, text(v));
     setStyle(b.fill, 'width', `${p}%`);
     setAttr(b.track, 'aria-valuenow', String(p));
     setAttr(b.track, 'aria-label', label);
@@ -186,6 +190,8 @@ export function createMeters(): VitalsPart {
   const fLabel = h('span', { class: 'meter-label' });
   const cNum = h('span', { class: 'meter-num' });
   const fNum = h('span', { class: 'meter-num' });
+  const cRoll = createRollingText(cNum);
+  const fRoll = createRollingText(fNum);
   const cFill = h('div', { class: 'meter-fill meter-compliance' });
   const fFill = h('div', { class: 'meter-fill meter-friction' });
   const el = h(
@@ -212,8 +218,8 @@ export function createMeters(): VitalsPart {
       setText(fLabel, l.friction);
       const c = Math.round(Math.max(0, Math.min(100, s.compliance)));
       const f = Math.round(Math.max(0, Math.min(100, s.friction)));
-      setText(cNum, String(c));
-      setText(fNum, String(f));
+      cRoll.set(c, (v) => String(Math.round(v)));
+      fRoll.set(f, (v) => String(Math.round(v)));
       setStyle(cFill, 'width', `${c}%`);
       setStyle(fFill, 'width', `${f}%`);
     },

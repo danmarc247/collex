@@ -345,6 +345,23 @@ describe('AudioEngineCore tension foley hooks & mute/cap safety', () => {
     engine.dispose();
   });
 
+  test('fluctuating tension: only the first rise within 1200 ticks sounds, and a later one again', async () => {
+    const engine = createEngine();
+    await engine.unlock();
+    const at = (band: 'recon' | 'escalating', tick: number) => {
+      const listener = { x: 0, z: 0, azimuth: 0, tick };
+      engine.handle([], listener);
+      return engine.notifyTensionState(band, 1, listener);
+    };
+    at('recon', 0);
+    expect(at('escalating', 100)).toBe(true);
+    expect(at('recon', 400)).toBe(false);
+    expect(at('escalating', 1299)).toBe(false);
+    expect(at('recon', 1299)).toBe(false);
+    expect(at('escalating', 1300)).toBe(true);
+    engine.dispose();
+  });
+
   test('notifyTensionState fires escalation and boss klaxon cues on band and phase transitions', async () => {
     const engine = createEngine();
     await engine.unlock();

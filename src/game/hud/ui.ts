@@ -1,5 +1,5 @@
 /** UI factory: buttons with sounds, aria-disabled handling and stable focus keys. */
-import { createDenialShake, createRafDriver } from '../../engine/motionCounters';
+import { createDenialShake, createRafDriver } from '../../engine/denialShake';
 import { isReducedMotion } from '../../engine/reducedMotion';
 import { h, setAttr, toggleClass } from './dom';
 import type { HudIntents } from './state';
@@ -96,6 +96,12 @@ export function triggerDenialFeedback(el: HTMLElement): void {
   clearTimers.set(el, timer);
 }
 
+/** Answers an action that cannot be done: the refusal sound and the pulse on its control. */
+export function refuse(el: HTMLElement, sound?: (name: 'deny') => void): void {
+  sound?.('deny');
+  triggerDenialFeedback(el);
+}
+
 export interface ButtonOpts {
   key?: string;
   testid?: string;
@@ -142,8 +148,7 @@ export function createUi(intents: HudIntents, root?: HTMLElement): Ui {
         const ariaDisabled = b.getAttribute('aria-disabled');
         const isDisabled = ariaDisabled === 'true' || (ariaDisabled === null && opts.disabled === true);
         if (isDisabled) {
-          intents.uiSound('deny');
-          triggerDenialFeedback(b);
+          refuse(b, intents.uiSound);
           return;
         }
         intents.uiSound(opts.sound ?? 'click');

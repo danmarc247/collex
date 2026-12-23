@@ -4,6 +4,7 @@ import type { Sim, SimSummary } from './sim';
 import { summarizeAilments } from './systems/ailments';
 import { must } from './systems/internal';
 import { getSkillLoadout } from './systems/skills';
+import { getPassiveSkillsState } from './systems/survivalPassives';
 import {
   Clock,
   Drop,
@@ -89,6 +90,7 @@ export function summarizeForHooks(sim: Sim) {
     ...summary.player,
     activeSkills: structuredClone(getSkillLoadout(sim)),
     ailments: summarizeAilments(sim),
+    passives: structuredClone(getPassiveSkillsState(sim)),
   };
   return { ...summary, player };
 }

@@ -25,7 +25,7 @@ export function siphonLife(sim: SimInternal, kind: 'crit' | 'kill'): void {
   if (h.hp <= 0) return;
   const siphon = onSurvivalCritOrKill(getPassiveSkillsState(sim), { kind, hp: h.hp, maxHp: h.max });
   if (siphon.hpRestored > 0) healPlayer(sim, siphon.hp - h.hp);
-  for (const ev of siphon.events) emit(sim, ev as unknown as Parameters<typeof emit>[1]);
+  for (const ev of siphon.events) emit(sim, ev);
 }
 
 /** Every injected stim cures Poison first, so its own healing counts in full. */

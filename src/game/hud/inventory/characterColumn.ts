@@ -3,6 +3,7 @@
 import { fmt1, formatChassisProfileLabel } from '../character/characterMath';
 import type { deriveModel } from '../character/model';
 import { h, setAttr, setHidden, setText } from '../dom';
+import { createRollingText } from '../rollingText';
 import type { HudState } from '../state';
 import { WITHOUT_AILMENTS, weaponAilmentText } from '../targetAilments';
 import type { Ui } from '../ui';
@@ -156,6 +157,8 @@ export function createCharacterColumn(ui: Ui) {
     extDrawerHost,
   );
 
+  const xpRoll = createRollingText(xpTextEl);
+
   return {
     el: leftCol,
     detailedDrawer,
@@ -168,7 +171,7 @@ export function createCharacterColumn(ui: Ui) {
       const xpNext = Math.max(1, m.info.xpNext);
       const xpPct = Math.max(0, Math.min(100, Math.round((m.info.xp / xpNext) * 100)));
       setText(levelEl, `UNIT LV ${m.info.level}`);
-      setText(xpTextEl, `${Math.floor(m.info.xp)} / ${Math.round(xpNext)} XP`);
+      xpRoll.set(Math.floor(m.info.xp), (v) => `${Math.floor(v)} / ${Math.round(xpNext)} XP`);
       xpFillEl.style.width = `${xpPct}%`;
       setAttr(xpBarEl, 'aria-valuenow', String(xpPct));
       setText(chassisBadgeEl, `CHASSIS PROFILE: ${formatChassisProfileLabel(m.info.chassisProfileId)}`);

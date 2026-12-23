@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { SWISS_GRID_TOKENS } from '../../../src/engine/motionCounters';
 import { createBarks, MAX_VISIBLE_TOASTS } from '../../../src/game/hud/barks';
 import { createHints, type HintsUpdateState } from '../../../src/game/hud/hints';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
@@ -301,10 +300,10 @@ describe('createHints onboarding auto-hide', () => {
 });
 
 describe('createBarks bounded stack', () => {
-  test('uses SWISS_GRID_TOKENS.maxVisibleToasts (4), and the rest of a burst waits its turn', () => {
+  test('shows at most four, and the rest of a burst waits its turn', () => {
     vi.useFakeTimers();
     installStubDom();
-    expect(MAX_VISIBLE_TOASTS).toBe(SWISS_GRID_TOKENS.maxVisibleToasts);
+    expect(MAX_VISIBLE_TOASTS).toBe(4);
     expect(MAX_VISIBLE_TOASTS).toBe(4);
 
     const barks = createBarks();

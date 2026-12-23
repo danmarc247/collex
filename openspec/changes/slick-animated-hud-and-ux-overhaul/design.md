@@ -25,12 +25,12 @@
 ### 2. Cohesive Motion Language (`src/engine/gsapUi.ts`, `src/engine/motion.ts`)
 - **`src/engine/gsapUi.ts`** (sole `gsap` adapter):
   - Standardize `animateDialogReveal` and `animateConversationLines` to fast logarithmic `expo.out` reveals (`160–240 ms`), killing prior tweens on target reuse via `killTweens` and clearing inline properties on close/cancel.
-  - Add `animateDenialShake(el)` (`±4 px` dampened horizontal pulse, `160 ms` `power3.out`, snapping cleanly in reduced-motion/`?test=1`).
+  - Refusals shake through `src/engine/denialShake.ts` and `refuse()` in `ui.ts` (`±4 px` dampened horizontal pulse, `160 ms` `power3.out`, snapping cleanly in reduced-motion/`?test=1`).
 - **`src/engine/motion.ts`** (sole `motion` adapter):
   - Tune `animatePanelIn` to `0.18 s` (`180 ms`) `LOG_EASE` (`[0.16, 1, 0.3, 1]`).
   - Add `rollCounter(el, from, to, format, duration = 0.22)` backed by `animateScalar`, cancelling prior active roll-ups per element in a `WeakMap` and snapping immediately to `format(to)` when `isReducedMotion(el)` is true.
 - **Consumer Wiring (`src/game/hud/`)**:
-  - `ui.ts`: When an `aria-disabled="true"` button is activated, trigger `animateDenialShake(b)` + `b.classList.add('is-denied')` pulse alongside `intents.uiSound('deny')`.
+  - `ui.ts`: When an `aria-disabled="true"` button is activated, call `refuse(b, sound)` + `b.classList.add('is-denied')` pulse alongside `intents.uiSound('deny')`.
   - `hotbar.ts`, `stations/*.ts`, `inventory.ts`: Route unaffordable/empty-stim clicks (`stims <= 0`, insufficient Scrip/Tape/Redactions) through the same visual + audio denial feedback and display `<kbd>` keycaps on primary actions (`[Q]`, `[I]`, `[M]`, `[N]`, `[ESC]`, `[1–4]`).
   - `bars.ts`, `currencies.ts`, `character/xpRing.ts` (or `characterScreen.ts`): Apply `rollCounter` for HP, Scrip/Tape/Redactions, XP, Compliance, and Friction displays without ever writing back to ECS state.
 
@@ -47,5 +47,5 @@
 ```text
 HudStore (read-only ECS projection) -> HUD parts (bars/currencies rollCounter, toast stack, auto-hide hints)
 User Input (key / click / backdrop) -> overlayMachine (XState v5) -> single active dialog + focus trap + gsapUi/motion reveal
-Disabled / Unaffordable Click -> ui.ts / hotbar.ts -> animateDenialShake + 'deny' audio
+Disabled / Unaffordable Click -> ui.ts / hotbar.ts -> refuse(): shake, `is-denied` colour and 'deny' audio
 ```

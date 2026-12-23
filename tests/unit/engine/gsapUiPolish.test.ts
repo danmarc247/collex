@@ -2,7 +2,6 @@ import gsap from 'gsap';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   animateConversationLines,
-  animateDenialShake,
   animateDialogReveal,
   cancelDialogReveal,
 } from '../../../src/engine/gsapUi';
@@ -273,72 +272,6 @@ describe('gsapUi reveals (animateDialogReveal, cancelDialogReveal, animateConver
       expect(fromToSpy).not.toHaveBeenCalled();
       expect(gsap.getTweensOf(dlg)).toHaveLength(0);
       expect(gsap.getTweensOf(convDlg)).toHaveLength(0);
-      vi.restoreAllMocks();
-    }
-  });
-});
-
-describe('animateDenialShake', () => {
-  test('drives a crisp <= 180 ms horizontal shake returning cleanly to x = 0 and cancels prior shakes', () => {
-    const { hud } = installDom({ search: '', prefersReducedMotion: false });
-    const btn = new StubElement('button', 'btn');
-    hud.append(btn);
-
-    const killSpy = vi.spyOn(gsap, 'killTweensOf');
-    const fromToSpy = vi.spyOn(gsap, 'fromTo');
-
-    animateDenialShake(btn as unknown as HTMLElement);
-
-    expect(fromToSpy).toHaveBeenCalledTimes(1);
-    const toVars = fromToSpy.mock.calls[0]?.[2] as { duration?: number } | undefined;
-    expect(toVars?.duration).toBeDefined();
-    expect(toVars?.duration ?? 999).toBeLessThanOrEqual(0.18);
-
-    const tweens = gsap.getTweensOf(btn);
-    expect(tweens).toHaveLength(1);
-    const shakeTween = tweens[0];
-    expect(shakeTween).toBeDefined();
-    if (!shakeTween) throw new Error('Expected active denial shake tween');
-    expect(shakeTween.duration()).toBeLessThanOrEqual(0.18);
-
-    const samples: number[] = [];
-    for (const p of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
-      shakeTween.progress(p);
-      samples.push(btn.x);
-    }
-    expect(samples[0]).toBe(0);
-    expect(samples.some((x) => x < 0)).toBe(true);
-    expect(samples.some((x) => x > 0)).toBe(true);
-    for (const x of samples) {
-      expect(Math.abs(x)).toBeLessThanOrEqual(4);
-    }
-    expect(samples[samples.length - 1]).toBe(0);
-
-    // Rapid second denial cancels the first shake cleanly.
-    killSpy.mockClear();
-    animateDenialShake(btn as unknown as HTMLElement);
-    expect(killSpy).toHaveBeenCalledWith(btn);
-    const nextTweens = gsap.getTweensOf(btn);
-    expect(nextTweens).toHaveLength(1);
-    expect(nextTweens[0]).not.toBe(shakeTween);
-  });
-
-  test('is an instant no-op when ?test=1 or reduced motion is active', () => {
-    for (const opts of [
-      { search: '?test=1', prefersReducedMotion: false, hudReducedMotion: false },
-      { search: '', prefersReducedMotion: true, hudReducedMotion: false },
-      { search: '', prefersReducedMotion: false, hudReducedMotion: true },
-    ]) {
-      const { hud } = installDom(opts);
-      const btn = new StubElement('button', 'btn');
-      hud.append(btn);
-      const fromToSpy = vi.spyOn(gsap, 'fromTo');
-
-      animateDenialShake(btn as unknown as HTMLElement);
-
-      expect(fromToSpy).not.toHaveBeenCalled();
-      expect(gsap.getTweensOf(btn)).toHaveLength(0);
-      expect(btn.x).toBe(0);
       vi.restoreAllMocks();
     }
   });

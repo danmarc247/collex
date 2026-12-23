@@ -39,6 +39,7 @@ import { levelUpCue } from './levelUpCue';
 import { FlashLights } from './lights';
 import { isSector2BossDeathArchetype, LiveBossTelegraphs } from './liveBossTelegraphs';
 import { Particles } from './particles';
+import { passiveCue } from './passiveCue';
 import { Projectiles } from './projectiles';
 import { PROP_FX_MATERIAL } from './propFxMaterial';
 import { PropScuffs } from './propScuffs';
@@ -415,6 +416,9 @@ export class Fx {
           break;
         case 'levelUp':
           levelUpCue(look.player, this.trails, P, m, time, this.deaths.reducedMotion);
+          break;
+        case 'passiveProc':
+          passiveCue(e.phase, look.player, this.trails, time, this.deaths.reducedMotion);
           break;
         case 'level':
           this.clear();

@@ -15,10 +15,12 @@ import { DODGE } from '../../sim/tuning';
 import { dockGlyph } from './dockGlyphs';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import type { Part } from './part';
+import { createRollingText } from './rollingText';
 import { grantingItemName, type SkillBarSlotSource } from './skillBarModel';
 import type { HudIntents, HudState } from './state';
 
 import { FINALE_VITALS } from './strings';
+import { refuse } from './ui';
 
 const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
 /** One-word dock labels (max 7 characters) so no slot clips or wraps; full names go in the tooltip. */
@@ -181,6 +183,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   const hpLabel = h('span', { class: 'ad-finale-label', text: FINALE_VITALS.health, hidden: true });
   const hpFill = h('div', { class: 'ad-rail-fill ad-rail-hp' });
   const hpText = h('span', { class: 'ad-rail-num', text: '100/100' });
+  const hpRoll = createRollingText(hpText);
   const hpTrack = h('div', { class: 'ad-rail-track' }, hpFill);
   const hpWrap = h(
     'div',
@@ -278,7 +281,14 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
   const sepRight = h('span', { class: 'ad-sep', 'aria-hidden': 'true' });
 
-  const stim = makeCoreBtn('Q', 'STIM', 'ad-stim', () => intents.command({ type: 'useStim' }));
+  let stims = 0;
+  const stim = makeCoreBtn('Q', 'STIM', 'ad-stim', () => {
+    if (stims <= 0) {
+      refuse(stim.el, intents.uiSound);
+    }
+    // Sent even when empty: the simulation answers with the reason.
+    intents.command({ type: 'useStim' });
+  });
   stim.el.setAttribute('data-testid', 'hud-stims');
   stim.el.setAttribute('data-hud-region', 'stims');
   stim.badgeEl.hidden = false;
@@ -365,7 +375,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       const hpMax = Math.max(1, s.hpMax);
       const hpPct = Math.max(0, Math.min(100, (s.hp / hpMax) * 100));
       setStyle(hpFill, 'width', `${hpPct.toFixed(1)}%`);
-      setText(hpText, `${Math.ceil(s.hp)}/${Math.round(hpMax)}`);
+      hpRoll.set(Math.ceil(s.hp), (v) => `${Math.ceil(v)}/${Math.round(hpMax)}`);
       const low = s.hp / hpMax < LOW_HEALTH;
       toggleClass(hpWrap, 'is-low', low);
       if (low && wasLow === false && s.hp > 0) intents.uiSound('lowHealth');
@@ -443,7 +453,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       }
 
       // Stim & utility buttons
-      dimStim(s.stims <= 0);
+      stims = s.stims;
+      dimStim(stims <= 0);
       setText(stim.badgeEl, String(s.stims));
       bag.badgeEl.hidden = s.items.length === 0;
       if (s.items.length > 0) setText(bag.badgeEl, String(s.items.length));

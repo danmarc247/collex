@@ -1,5 +1,6 @@
 /** All sound sets that live in modules of their own, in the order in which they are merged. */
 import { LEVEL_UP_EVENT_SOUNDS, LEVEL_UP_SOUNDS } from './levelUpSound';
+import { PASSIVE_EVENT_SOUNDS, PASSIVE_SOUNDS } from './passiveSounds';
 import { RARITY_EVENT_SOUNDS, RARITY_SOUNDS } from './raritySounds';
 import { SECTOR1_BOSS_EVENT_SOUNDS, SECTOR1_BOSS_SOUNDS } from './sector1BossSounds';
 import { SECTOR1_ENEMY_EVENT_SOUNDS, SECTOR1_ENEMY_SOUNDS } from './sector1EnemySounds';
@@ -10,6 +11,7 @@ import { SECTOR5_EVENT_SOUNDS, SECTOR5_SOUNDS } from './sector5SoundSets';
 
 export const SET_SOUNDS = {
   ...LEVEL_UP_SOUNDS,
+  ...PASSIVE_SOUNDS,
   ...RARITY_SOUNDS,
   ...SECTOR1_ENEMY_SOUNDS,
   ...SECTOR1_BOSS_SOUNDS,
@@ -21,6 +23,7 @@ export const SET_SOUNDS = {
 
 export const SET_EVENT_SOUNDS = {
   ...LEVEL_UP_EVENT_SOUNDS,
+  ...PASSIVE_EVENT_SOUNDS,
   ...RARITY_EVENT_SOUNDS,
   ...SECTOR1_ENEMY_EVENT_SOUNDS,
   ...SECTOR1_BOSS_EVENT_SOUNDS,

@@ -33,11 +33,11 @@ Interactive HUD buttons and hotbar slots SHALL provide crisp hover and press mic
 
 #### Scenario: Disabled or unaffordable button click triggers visual and audio denial feedback
 - **WHEN** the player clicks a disabled shop/craft button (`aria-disabled="true"`) or an empty `Q` stim slot
-- **THEN** the control triggers the visual denial feedback (`is-denied` pulse / `animateDenialShake`) and emits `intents.uiSound('deny')` without mutating inventory or currencies
+- **THEN** the control triggers the visual denial feedback (`is-denied` pulse and shake) and emits `intents.uiSound('deny')` without mutating inventory or currencies
 
 #### Scenario: Hotbar and panel actions respond to visible hotkey affordances
 - **WHEN** the player views the hotbar, conversation choices, or overlay headers and invokes a shown keycap (`Q`, `I`, `M`, `N`, `1–4`, `Escape`)
-- **THEN** the matching `<kbd>` keycap is visible in the UI and triggers the exact bound HUD or command intent
+- **THEN** the matching keycap is visible in the UI and triggers the exact bound HUD or command intent
 
 ### Requirement: Minimum 12px Typography and Swiss-Brutalist Grid
 Every visible HUD, dialog, minimap, inventory, station, and debug element SHALL enforce a `>= 12px` computed font-size floor (at `textScale = 1`) and align to a shared `4px`/`8px` Swiss-brutalist CSS grid. Persistent onboarding hints SHALL auto-hide after initial movement or overlay use, while barks, pickups, and level-ups share one compact toast stack.

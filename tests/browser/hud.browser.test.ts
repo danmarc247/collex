@@ -75,6 +75,9 @@ afterEach(() => {
   host.remove();
 });
 
+/** Numbers roll for 0.22 s, and the first HUD of a run may hold the page up for longer than that. */
+const ROLLED = { timeout: 5000 };
+
 describe('HUD', () => {
   test('Hub banner: a hub shows its name and no depth line; a stacks floor shows the depth line', () => {
     setup({ flow: 'playing', scene: 'hub', place: 'OUTPOST IV // BLEACHED SANCTUARY', depth: 3 });
@@ -86,13 +89,13 @@ describe('HUD', () => {
     expect(q('.place-depth').textContent).toContain('3');
   });
 
-  test('Bars follow the store: hp 100 -> 40 of 100 shows 40 %', () => {
+  test('Bars follow the store: hp 100 -> 40 of 100 shows 40 %', async () => {
     setup({ flow: 'playing', hp: 100, hpMax: 100 });
     expect(q('[data-testid=hud-hp]').dataset.percent).toBe('100');
     setup({ hp: 40 });
     expect(q('[data-testid=hud-hp]').dataset.percent).toBe('40');
     expect(q<HTMLElement>('[data-testid=hud-hp] .bar-fill').style.width).toBe('40%');
-    expect(q('[data-testid=hud-hp] .bar-num').textContent).toBe('40 / 100');
+    await expect.poll(() => q('[data-testid=hud-hp] .bar-num').textContent, ROLLED).toBe('40 / 100');
     expect(q('[data-testid=hud-energy]')).toBeTruthy();
   });
 
@@ -493,13 +496,13 @@ describe('HUD', () => {
     expect(calls.settings).toContainEqual({ music: 0.45 });
   });
 
-  test('meter percentages follow the store and match their fills', () => {
+  test('meter percentages follow the store and match their fills', async () => {
     expect(store.getState().decay).toBe(0);
     setup({ flow: 'playing', compliance: 37.6, friction: 8 });
     const values = () => [...host.querySelectorAll('.meter-num')].map((el) => el.textContent);
     expect(values()).toEqual(['38', '8']);
     setup({ compliance: 64, friction: 64 });
-    expect(values()).toEqual(['64', '64']);
+    await expect.poll(values, ROLLED).toEqual(['64', '64']);
     for (const css of ['.meter-compliance', '.meter-friction']) expect(q(css).style.width).toBe('64%');
   });
   test('Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix', () => {

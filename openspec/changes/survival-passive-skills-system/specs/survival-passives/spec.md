@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Deterministic PassiveSkills ECS Storage and Acquisition
-The simulation SHALL attach a `PassiveSkills` ECS trait to Unit K-04 storing unlocked passives, active window timers, shield pools, and step cooldowns. Passives SHALL unlock from equipped items, Rig Frame modules, and `Run.level` milestones, aggregate static bonuses into `sim.p.stats` during `refreshStats()`, and use zero wall-clock time or `Math.random()`.
+The simulation SHALL keep a `PassiveSkills` state for Unit K-04, one per ECS world, storing unlocked passives, active window timers, shield pools, and step cooldowns. Passives SHALL unlock from equipped items, Rig Frame modules, and `Run.level` milestones, aggregate static bonuses into `sim.p.stats` during `refreshStats()`, and use zero wall-clock time or `Math.random()`.
 
 #### Scenario: Unlocking passives from items rig modules and level-up milestones
 - **GIVEN** a deterministic simulation at seed `7` with K-04 at level `1` and no passives unlocked

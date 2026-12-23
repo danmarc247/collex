@@ -1,5 +1,4 @@
 /** Story lines and notifications: speaker + line, bottom-centre. `storyLineQueue.ts` decides which show. */
-import { SWISS_GRID_TOKENS, type ToastKind } from '../../engine/motionCounters';
 import { formatSpeakerDisplayName } from './conversation';
 import { h, setAttr, setHidden } from './dom';
 import { fightNear } from './fightNear';
@@ -10,7 +9,9 @@ import { isCovered, SILENT_REVEAL } from './wordReveal';
 import './barks.css';
 
 export const BARK_LIFETIME_MS = STORY_LINES.lifeMs;
-export const MAX_VISIBLE_TOASTS = SWISS_GRID_TOKENS.maxVisibleToasts;
+export const MAX_VISIBLE_TOASTS = 4;
+
+export type ToastKind = 'bark' | 'pickup' | 'levelup' | 'info' | 'warn' | 'error' | (string & {});
 
 interface Line {
   readonly speaker: string;

@@ -30,6 +30,7 @@ import {
   type SkillProviderContext,
 } from './skillProviderRegistry';
 import type { HudState } from './state';
+import { refuse } from './ui';
 
 const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
 
@@ -567,7 +568,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
         if (disposed) return;
         selectedSkillId = skill.skillId;
         if (!skill.eligible) {
-          onUiSound?.('deny');
+          refuse(card, onUiSound);
           renderInspector();
           return;
         }
@@ -611,7 +612,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
     if (disposed) return;
     const item = findCatalogItem(selectedSkillId);
     if (!item?.eligible) {
-      onUiSound?.('deny');
+      refuse(assignBtn, onUiSound);
       return;
     }
     swapSourceSlot = null;
@@ -621,13 +622,8 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
 
   const handleSwapBtnClick = (): void => {
     if (disposed) return;
-    if (swapSourceSlot === null) {
-      swapSourceSlot = selectedSlot;
-      onUiSound?.('click');
-    } else {
-      swapSourceSlot = null;
-      onUiSound?.('click');
-    }
+    swapSourceSlot = swapSourceSlot === null ? selectedSlot : null;
+    onUiSound?.('click');
     renderSlotButtons();
     renderInspector();
   };
@@ -635,7 +631,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
   const handleClearSlotClick = (): void => {
     if (disposed) return;
     if (lastBoundSlots[selectedSlot] === null) {
-      onUiSound?.('deny');
+      refuse(clearSlotBtn, onUiSound);
       return;
     }
     swapSourceSlot = null;

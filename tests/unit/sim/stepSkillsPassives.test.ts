@@ -87,6 +87,7 @@ test('two seed-7 combat runs reproduce all four casts and enemy states for 360 s
         const enemies = sim.world.query(Enemy).map((e) => [e.get(Enemy), e.get(Position), e.get(Health)]);
         const snapshot = summarizeForHooks(sim);
         expect(snapshot.player?.activeSkills).toEqual(getSkillLoadout(sim));
+        expect(snapshot.player?.passives).toEqual(getPassiveSkillsState(sim));
         trace.push(JSON.stringify({ snapshot, enemies }));
       }
       expect(casts).toEqual(['arc_discharge', 'sodium_flare', 'hydraulic_surge', 'telemetry_ping']);

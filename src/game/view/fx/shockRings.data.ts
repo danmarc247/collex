@@ -9,4 +9,8 @@ export const SHOCK = {
   exit: { color: PAL.cyan, radius: 3.0, life: 1.0, gain: 2.5 },
   dodge: { color: 0x9ab4c8, radius: 0.9, life: 0.3, gain: 1.2 },
   levelUp: { color: PAL.amber, radius: 2.4, life: 1.1, gain: 2.4 },
+  /** Evade Phase turned a projectile away: small, cold and fast. */
+  deflect: { color: 0x9ab4c8, radius: 1.3, life: 0.35, gain: 2 },
+  /** Emergency Capacitor held the hero at a killing hit. */
+  lastStand: { color: PAL.amber, radius: 3, life: 0.8, gain: 2.6 },
 } as const;

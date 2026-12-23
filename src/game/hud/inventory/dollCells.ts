@@ -9,6 +9,7 @@ import { tierCss, tierName } from '../itemview';
 import { tierVar } from '../rarity';
 import type { HudState } from '../state';
 import { STR } from '../strings';
+import { refuse } from '../ui';
 import type { CellActions } from './cellActions';
 import { shortName, socketPipsText } from './itemText';
 
@@ -66,7 +67,7 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
 
     cell.addEventListener('click', () => {
       if (!it) {
-        ui.sound('deny');
+        refuse(cell, ui.sound);
         return;
       }
       inspect({ kind: 'slot', id: it.id, slot });

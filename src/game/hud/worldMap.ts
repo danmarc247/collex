@@ -17,6 +17,7 @@ import { createDialog, keepFocus } from './dialog';
 import { h } from './dom';
 import { createMapKey } from './minimap/mapKey';
 import type { HudIntents, HudState } from './state';
+import { refuse } from './ui';
 
 export interface WorldMapOptions {
   readonly devOverride?: boolean;
@@ -172,7 +173,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
       campaign: lastState?.campaign,
       outpostGate: lastState?.outpostGate,
     };
-    const travel = (access: AtlasNodeAccess, scene: string, tileset: TilesetId): void => {
+    const travel = (from: HTMLElement, access: AtlasNodeAccess, scene: string, tileset: TilesetId): void => {
       if (devUnlocked) {
         intents?.uiSound('click');
         forceTileset(scene, tileset);
@@ -180,7 +181,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
         intents?.uiSound('click');
         intents?.command(access.command);
         setOpen(false);
-      } else intents?.uiSound('deny');
+      } else refuse(from, intents?.uiSound);
     };
 
     for (const group of SECTORS) {
@@ -223,7 +224,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
         hubBtn.style.opacity = '0.52';
         hubBtn.style.cursor = 'not-allowed';
       }
-      hubBtn.addEventListener('click', () => travel(hubAccess, 'hub', group.hub));
+      hubBtn.addEventListener('click', () => travel(hubBtn, hubAccess, 'hub', group.hub));
       nodes.push(hubBtn);
 
       // Zones + Finale
@@ -272,7 +273,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
           node.style.opacity = '0.52';
           node.style.cursor = 'not-allowed';
         }
-        node.addEventListener('click', () => travel(access, sceneForGroup, zid));
+        node.addEventListener('click', () => travel(node, access, sceneForGroup, zid));
         nodes.push(node);
         const relics = atlasRelics(
           zid,
