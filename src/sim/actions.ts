@@ -10,6 +10,8 @@ type ChassisProfileId = 'vanguard_breacher' | 'arc_technician' | 'optic_marksman
  * inside step() (`src/sim/debugSandbox.ts`), so a recorded command list replays exactly.
  */
 export type DebugCommand =
+  | { type: 'debug_build'; profile: ChassisProfileId; level: import('../shared/debugBuilds').DebugLevel }
+  | { type: 'debug_jump'; destination: string }
   | {
       type: 'spawn_enemy';
       kind: EnemyKind;

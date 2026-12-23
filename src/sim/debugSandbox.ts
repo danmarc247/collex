@@ -9,7 +9,9 @@
  * them here, so the world never changes outside a step and a recorded command list replays.
  */
 import type { Command, DebugCommand } from './actions';
+import { applyDebugBuild } from './debugBuilds';
 import { makeVolatile } from './debugTraits';
+import { debugTravel } from './debugTravel';
 import { Paint, type PaintId } from './events';
 import { addItem, equip, generateItem, MAX_STIMS } from './items';
 import { walkable } from './nav';
@@ -28,6 +30,8 @@ import { XP } from './tuning';
 export type SimDebugAction = DebugCommand;
 
 const DEBUG_TYPES: ReadonlySet<string> = new Set<DebugCommand['type']>([
+  'debug_build',
+  'debug_jump',
   'spawn_enemy',
   'clear_enemies',
   'weaken_enemies',
@@ -72,6 +76,10 @@ export function describeDebugCommand(sim: Sim, cmd: DebugCommand): string {
   const r = run(s.world);
   const inv = inventory(s.world);
   switch (cmd.type) {
+    case 'debug_build':
+      return `Level ${cmd.level} · ${cmd.profile.replaceAll('_', ' ')}`;
+    case 'debug_jump':
+      return `Travel to ${cmd.destination.replaceAll('_', ' ')}`;
     case 'spawn_enemy': {
       const count = Math.max(1, Math.min(30, cmd.count ?? 1));
       return `Summoned ${count}x ${cmd.trait ? `${cmd.trait.toUpperCase()} ` : ''}${cmd.elite ? 'ELITE ' : ''}${cmd.kind.toUpperCase()}`;
@@ -134,6 +142,11 @@ export function applyDebugCommand(s: SimInternal, action: DebugCommand): string 
   const inv = inventory(s.world);
 
   switch (action.type) {
+    case 'debug_build':
+      applyDebugBuild(s, action.profile, action.level);
+      return describeDebugCommand(s, action);
+    case 'debug_jump':
+      return debugTravel(s, action.destination) ? describeDebugCommand(s, action) : 'Unavailable destination';
     case 'spawn_enemy': {
       const count = Math.max(1, Math.min(30, action.count ?? 1));
       const elite = action.elite ?? false;

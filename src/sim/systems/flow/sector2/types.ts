@@ -28,6 +28,7 @@ export interface LiveSector2State {
 }
 
 export interface DeploySector2ZoneOptions {
+  readonly ignoreZoneLocks?: boolean;
   readonly floorIndex?: number;
   readonly telegraphSteps?: number;
   readonly dynamicScaling?: boolean;

@@ -69,7 +69,7 @@ export function deploySector1Zone(
       progress: s1.progress,
     };
   }
-  if (!isZoneUnlocked(s1.progress, zoneId)) {
+  if (!options.ignoreZoneLocks && !isZoneUnlocked(s1.progress, zoneId)) {
     return {
       ok: false,
       reason: 'zone_locked',
