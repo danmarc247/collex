@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { createHud, createHudStore } from '../../src/game/hud';
 import type { HudIntents, Settings } from '../../src/game/hud/state';
@@ -363,4 +363,69 @@ test('leaving during the closing lines cancels pending victory and loot banners'
       destroySim(sim);
     }
   });
+});
+
+test('a recycled label reads only its painted bounds and still matches the entire canvas', () => {
+  const layer = new WorldTextLayer(1);
+  const proto = CanvasRenderingContext2D.prototype;
+  const read = proto.getImageData;
+  let area = 0;
+  let full: Uint8ClampedArray | undefined;
+  const spy = vi.spyOn(proto, 'getImageData').mockImplementation(function (
+    this: CanvasRenderingContext2D,
+    x,
+    y,
+    w,
+    h,
+  ) {
+    const { width, height } = this.canvas;
+    full = read.call(this, 0, 0, width, height).data;
+    area = w * h;
+    return read.call(this, x, y, w, h);
+  });
+  try {
+    for (const [text, style] of [
+      ['SECTOR BOSS NEUTRALIZED', 'boss'],
+      ['9', 'hit'],
+      ['CRIT 4321!', 'crit'],
+      ['-32', 'hurt'],
+      ['ELITE DOWN', 'event'],
+      ['RARE DROP', 'loot'],
+      ['Íçज影🚀', 'event'],
+      ['1', 'hit'],
+    ] as const) {
+      spy.mockClear();
+      layer.spawn(text, 0, 1, 0, style, 0, 0.5);
+      expect(spy).toHaveBeenCalledTimes(1);
+      const rgba = layer.labels[0]?.rgba;
+      expect(full?.length).toBe(512 * 128 * 4);
+      expect(
+        rgba?.every((byte, i) => byte === full?.[i]),
+        text,
+      ).toBe(true);
+      if (style === 'hit' || style === 'hurt') expect(area).toBeLessThan((512 * 128) / 2);
+    }
+  } finally {
+    spy.mockRestore();
+    layer.dispose();
+  }
+});
+
+test('preparing the layer resolves each label font once without a pixel read or visible slot', () => {
+  const layer = new WorldTextLayer(2);
+  const proto = CanvasRenderingContext2D.prototype;
+  const measure = vi.spyOn(proto, 'measureText');
+  const read = vi.spyOn(proto, 'getImageData');
+  try {
+    layer.prepare(renderer);
+    layer.prepare(renderer);
+    expect(measure).toHaveBeenCalledTimes(4);
+    expect(read).not.toHaveBeenCalled();
+    expect(layer.labels.every((s) => !s.visible)).toBe(true);
+    expect(layer.labels.every((s) => s.rgba.every((b) => b === 0))).toBe(true);
+  } finally {
+    read.mockRestore();
+    measure.mockRestore();
+    layer.dispose();
+  }
 });

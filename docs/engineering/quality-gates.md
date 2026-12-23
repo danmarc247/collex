@@ -162,6 +162,21 @@ Both builds averaged roughly 58 FPS. Neither met the 60 FPS, 33 ms hitch or
 of the expensive attack callback to spawning world text. Some gaps above
 33 ms followed callbacks under 8 ms. The callback alone cannot explain them.
 
+### Combat label readback
+
+The seed 7 crowd produced 38 distinct rasterizations in 150 attack frames.
+Reading just the painted bounds reduced canvas readback from 9,961,472 to
+2,461,952 bytes. The GPU still receives full texture layers. In a separate
+Chromium test, 15 alternating runs of four passes over these labels took a
+median of 19.0 ms for full reads and 8.6 ms for cropped reads. The
+[pixel test](../../tests/browser/worldText.browser.test.ts) compares the
+entire reconstructed layer with its canvas after every replacement.
+
+Preparing font faces during loading reduced first-burst measurement time.
+Instrumented canvas calls during the 12-label burst took 6.8 ms originally,
+6.1 ms with cropping alone and 3.4 ms with both changes. These are individual
+runs. The final run still had a 43.2 ms frame, above the hitch limit.
+
 ## Intermittent device loss on 23 December 2026
 
 On WSLg, Chromium using ANGLE OpenGL over Mesa D3D12 on an RTX 5090 sometimes
