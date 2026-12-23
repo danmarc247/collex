@@ -19,8 +19,8 @@ title cannot conceal an overlap.
 At 1280 × 720, a 200% interface with 130% text placed the merchant panel
 about 17 CSS pixels over the Sodium Sanctuary title. The panel now leaves
 8 pixels below the wrapped title and scrolls above the dock. Compare the
-[original HUD fixture](../../../docs/engineering/media/station-260-before.png)
-and the [corrected spacing](../../../docs/engineering/media/station-260-after.png).
+[original HUD fixture](../../../../docs/engineering/media/station-260-before.png)
+and the [corrected spacing](../../../../docs/engineering/media/station-260-after.png).
 The images use a long panel with an empty spacer below its normal content.
 
 Run `npm run test:browser -- sidePanelFit` and repeat with
@@ -29,4 +29,4 @@ resize to 640 × 360 and back with the title anchor disabled.
 
 Owner review 7 on 23 December 2026 — Change approved once applied. Allow more panel width at very large text sizes.
 
-[Decision 7 applied](../../../docs/engineering/media/decisions/station-260.png) on 23 December. At 1280 × 720 with 260% effective scale the panel now uses about 874 px instead of 540 px. Scrolling and clearance passed in Chromium and Firefox.
+[Decision 7 applied](../../../../docs/engineering/media/decisions/station-260.png) on 23 December. At 1280 × 720 with 260% effective scale the panel now uses about 874 px instead of 540 px. Scrolling and clearance passed in Chromium and Firefox.

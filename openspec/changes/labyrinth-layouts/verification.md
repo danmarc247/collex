@@ -8,7 +8,7 @@
 | Reserved chambers untouched | `tests/unit/level/labyrinth.test.ts` | Collex-atl | Vitest passed 2026-12-22 |
 | Lanes and centre stay floor | `tests/unit/level/labyrinth.test.ts` and `tests/unit/level/rotCaves.test.ts` | Collex-atl | Vitest passed 2026-12-22 |
 | Deterministic mask | `tests/unit/level/rotCaves.test.ts` | Collex-atl | Vitest passed 2026-12-22 |
-| Room with space for cover | `tests/unit/level/caveCover.test.ts` and `tests/unit/game/reviewJumps.test.ts` | Collex-atl.5 | PASS · Seed 3, room 33, paired cover and unobstructed centre. |
+| Room with space for cover | `tests/unit/level/caveCover.test.ts` and `tests/unit/game/reviewJumps.test.ts` | Collex-atl.5 | PASS 2026-12-23 at 59ea43e0 · Seed 3, room 33, paired cover and unobstructed centre. |
 
 Owner review 10 on 23 December 2026 — Review again. Add cover and props in the middle while retaining passable paths and campaign completion.
 
