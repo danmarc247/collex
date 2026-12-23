@@ -18,3 +18,13 @@
 | Same material with fewer enemies | `tests/unit/sim/zoneLoot.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Items and material follow their own factor, stims none | `tests/unit/sim/zoneLoot.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Items and material follow their own factor, stims none (elite: false) · Items and material follow their own factor, stims none (elite: true) |
 | Bosses and summons | `tests/unit/sim/zoneLoot.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Bosses, summons and other scenes keep their loot |
+
+## Integrated review on 23 December 2026
+
+At `92017a1d`, `npm test -- campaignXp zoneLoot xpLeveling` passed 24 cases
+in two suites. `npm test -- campaignPacing` passed 12 more in two suites.
+The integrated run at `614720f0` passed 5,096 unit, 907 Chromium and 104
+Playwright tests with the original build after restarting the preview stage.
+The [campaign record](../../../../docs/engineering/campaign-survival.md)
+separates the initial 15 Zones from repeat clears. This check covers XP and
+material progression. Combat difficulty and survivability remain separate.
