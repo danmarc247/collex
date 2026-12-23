@@ -38,3 +38,13 @@ rank and attack kind for both cases. `tests/unit/game/deathRecap.test.ts`
 checks the fatal sentence, breakdown and dodge hint for each attack.
 All 64 focused unit checks and 10 Chromium recap checks passed. Collex-9eri
 changes attribution only. The existing owner review remains separate.
+
+## Regression check on 23 December 2026
+
+At `5bc1fef2`, the combined run passed 556 unit tests in 47 files and 284 Chromium tests in 19 files. This change contributed the following checks.
+
+- `tests/browser/deathRecap.browser.test.ts`
+- `tests/unit/game/deathHint.test.ts`
+- `tests/unit/game/deathRecap.test.ts`
+- `tests/unit/sim/damageHistory.test.ts`
+- `tests/unit/sim/finaleRuntime.test.ts`

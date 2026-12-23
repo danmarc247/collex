@@ -16,3 +16,13 @@
 | Last gate | `tests/unit/hud/campaignProgress.test.ts`, `tests/browser/worldAtlas.browser.test.ts` | Collex-gisj | PASS 2026-12-23 at 455f43f9. The open atlas updated from 89 to 90 knowledge and forwarded the story facts. |
 
 Owner review 4 on 23 December 2026 — Approved. Keep radar, local map and world atlas.
+
+## Regression check on 23 December 2026
+
+At `5bc1fef2`, the combined run passed 556 unit tests in 47 files and 284 Chromium tests in 19 files. This change contributed the following checks.
+
+- `tests/browser/worldAtlas.browser.test.ts`
+- `tests/unit/hud/campaignProgress.test.ts`
+- `tests/unit/hud/worldMap.test.ts`
+
+Existing review captures include [Radar](../../../docs/engineering/media/decisions/ui_improved_tactical_hud.png), [Local map](../../../docs/engineering/media/decisions/ui_improved_large_map_waypoints.png), [World atlas](../../../docs/engineering/media/atlas-relics.png).

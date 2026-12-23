@@ -16,3 +16,13 @@
 Owner review 22 on 23 December 2026 — Change approved once applied. Keep the dark image and adjust the reference exposure guard around mean 44.
 
 Decision 22 applied. The reference passed at mean 44.47 with 14.04% crushed and 0.0015% clipped. Lighting is unchanged.
+
+## Regression check on 23 December 2026
+
+At `5bc1fef2`, the combined run passed 556 unit tests in 47 files and 284 Chromium tests in 19 files. This change contributed the following checks.
+
+- `tests/browser/assetMemorySoak.browser.test.ts`
+- `tests/browser/floorTileset.browser.test.ts`
+- `tests/browser/levelView.browser.test.ts`
+- `tests/unit/engine/assetMemoryBudget.test.ts`
+- `tests/unit/view/floorSurfaces.test.ts`

@@ -12,3 +12,21 @@
 ## Additional checks outside the current scenarios
 
 - Owner visual sign-off on grittified 3D & HUD captures (`AGENTS.md` Rule 13) — Manual WebGPU & ?forceWebGL=1 fixed-camera gallery review — Collex-2hx — Owner approved the visual design on 2026-12-22 (Collex-qy1a). Backend capture checks remain separate.
+
+## Regression check on 23 December 2026
+
+At `5bc1fef2`, the combined run passed 556 unit tests in 47 files and 284 Chromium tests in 19 files. This change contributed the following checks.
+
+- `tests/browser/hud.browser.test.ts`
+- `tests/browser/itemIcons.browser.test.ts`
+- `tests/browser/kineticUi.browser.test.ts`
+- `tests/browser/levelView.browser.test.ts`
+- `tests/browser/renderer.browser.test.ts`
+- `tests/unit/actors/bossArchetypes.test.ts`
+- `tests/unit/actors/bossModels.test.ts`
+- `tests/unit/actors/enemyModels.test.ts`
+- `tests/unit/actors/weaponModels.test.ts`
+- `tests/unit/ecology.test.ts`
+- `tests/unit/hud/itemIcons.test.ts`
+- `tests/unit/hud/strings.test.ts`
+- `tests/unit/level/tilesetProps.test.ts`

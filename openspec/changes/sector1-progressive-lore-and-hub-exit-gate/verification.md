@@ -25,3 +25,13 @@
 ```bash
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH" && npx openspec validate sector1-progressive-lore-and-hub-exit-gate --strict
 ```
+
+## Regression check on 23 December 2026
+
+At `5bc1fef2`, the combined run passed 556 unit tests in 47 files and 284 Chromium tests in 19 files. This change contributed the following checks.
+
+- `tests/unit/engine/hubLandmarks.test.ts`
+- `tests/unit/npc/hubInteractionRouter.test.ts`
+- `tests/unit/sim/saveMigration.test.ts`
+- `tests/unit/sim/sectorProgress.test.ts`
+- `tests/unit/story/compile.test.ts`

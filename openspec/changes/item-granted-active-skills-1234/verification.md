@@ -11,3 +11,14 @@
 | Multi-charge skill casts sequentially and recharges deterministically | `tests/unit/sim/skills.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — multi-charge skill spends charges across consecutive casts and recharges deterministically |
 | Dodge cancels a dodge-cancelable skill and runs remain deterministic | `tests/unit/sim/skills.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — dodge cancels dodge-cancelable skills in recovery, blocks non-cancelable skills, and runs stay deterministic |
 | HUD skill bar shows radial cooldown, charge badge, energy-dim, and granting tooltip | `tests/browser/hudPolish.browser.test.ts` | Collex-yvd4 | Vitest browser passed 2026-12-23 at 27a388fa — the live dock shows cooldown, charges, missing energy and the granting gear on hover and focus |
+
+## Regression check on 23 December 2026
+
+At `5bc1fef2`, the combined run passed 556 unit tests in 47 files and 284 Chromium tests in 19 files. This change contributed the following checks.
+
+- `tests/browser/hudPolish.browser.test.ts`
+- `tests/unit/engine/inputSkills.test.ts`
+- `tests/unit/game/skillInput.test.ts`
+- `tests/unit/sim/skills.test.ts`
+
+Existing review captures include [Action bar](../../../docs/engineering/media/decisions/ui_improved_tactical_hud.png), [Granting item tooltip](../../../docs/engineering/media/decisions/skill-tooltip.png).

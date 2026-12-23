@@ -29,3 +29,14 @@
 | Zone 1 waits for the briefing | `tests/unit/sim/prologueGuarantees.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 7a54b7d4 — stays shut until the vest is equipped, then completes the prologue |
 
 On 23 December 2026, the WebGL 2 walkthrough in `tests/e2e/zone0-tutorial-walk.spec.ts` at `206f6350` reached Outpost-04. See the [walkthrough pictures](../../../docs/engineering/owner-review.md) for both corners, the vest and the gate. The production Skip Tutorial route also passed. At `441210d3`, the autonomous route completed twice with identical results, and the marker, pause menu, prompt and vest checks passed. The new REVIEW jump starts with three enemies and zero stims. Owner approval of the layout remains open.
+
+## Regression check on 23 December 2026
+
+At `5bc1fef2`, the combined run passed 556 unit tests in 47 files and 284 Chromium tests in 19 files. This change contributed the following checks.
+
+- `tests/unit/game/newGame.test.ts`
+- `tests/unit/sim/prologueGuarantees.test.ts`
+- `tests/unit/sim/prologueSpacing.test.ts`
+- `tests/unit/sim/zone0-prologue-corridor.test.ts`
+
+Existing review captures include [First bend](../../../docs/engineering/media/decisions/tutorial-3-first-corner.png), [Second bend](../../../docs/engineering/media/decisions/tutorial-4-south-corridor.png), [Vest](../../../docs/engineering/media/decisions/tutorial-5-drop.png), [Exit](../../../docs/engineering/media/decisions/tutorial-6-exit.png).

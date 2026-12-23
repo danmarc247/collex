@@ -13,3 +13,14 @@
 | Live hotbar updates immediately and persists across save and reload | `tests/unit/hud/skillLoadoutConfigurator.test.ts`, `tests/unit/hud/skillLoadoutWiring.test.ts` | Collex-54gp.3 | PASS (2026-12-23) Behaviour unchanged |
 
 The owner can judge both skins through Debug, REVIEW, Collex-zyyb. Pictures before and after are in `docs/engineering/media/decisions/color-roles.jpg`.
+
+## Regression check on 23 December 2026
+
+At `5bc1fef2`, the combined run passed 556 unit tests in 47 files and 284 Chromium tests in 19 files. This change contributed the following checks.
+
+- `tests/browser/colorRoles.browser.test.ts`
+- `tests/unit/game/colorRoles.test.ts`
+- `tests/unit/hud/skillLoadoutConfigurator.test.ts`
+- `tests/unit/hud/skillLoadoutWiring.test.ts`
+
+Existing review captures include [Skin comparison](../../../docs/engineering/media/decisions/color-roles.jpg).
