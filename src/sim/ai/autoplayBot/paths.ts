@@ -94,6 +94,11 @@ export function findHexPath(
   if (hazardCells && hazardCells.size > 0) {
     const safePath = bfsPathInternal(nav, startCell, goalCell, bl, hazardCells);
     if (safePath.length > 0) return safePath;
+    // A previous stall is a hint. Retry that crossing before walking into a live hazard.
+    if (bl) {
+      const retry = bfsPathInternal(nav, startCell, goalCell, null, hazardCells);
+      if (retry.length > 0) return retry;
+    }
   }
   const path = bfsPathInternal(nav, startCell, goalCell, bl, null);
   if (path.length > 0 || !bl) return path;
