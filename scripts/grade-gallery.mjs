@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { SECTORS, TILESET_IDS } from '../src/game/view/level/tilesets.ts';
+import { measureExposure } from './exposure.ts';
 
 const dir = process.argv[2];
 if (!dir) throw Error('Provide a directory for the captures');
@@ -40,23 +41,13 @@ async function capture(id, grade) {
       path: `${dir}/${file}`,
       style: '.hud {visibility:hidden!important}',
     });
-    const pixels = await sharp(png).greyscale().raw().toBuffer();
-    let sum = 0,
-      lo = 0,
-      hi = 0;
-    for (const v of pixels) {
-      sum += v;
-      if (v <= 2) lo++;
-      if (v >= 253) hi++;
-    }
+    const pixels = await sharp(png).removeAlpha().greyscale().raw().toBuffer();
     const row = {
       id,
       grade,
       file,
       ...state,
-      mean: sum / pixels.length,
-      clipped: (100 * hi) / pixels.length,
-      crushed: (100 * lo) / pixels.length,
+      ...measureExposure(pixels),
     };
     rows.push(row);
     console.log(JSON.stringify(row));
