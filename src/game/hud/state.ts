@@ -176,6 +176,7 @@ export interface HudState {
   hpMax: number;
   energy: number;
   energyMax: number;
+  dodgeCooling: boolean;
   /** 0..100 each. */
   compliance: number;
   friction: number;

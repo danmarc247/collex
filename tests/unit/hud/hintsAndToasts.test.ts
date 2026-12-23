@@ -133,6 +133,7 @@ function makeHudState(overrides: Partial<HintsUpdateState> = {}): HintsUpdateSta
     hpMax: 100,
     energy: 100,
     energyMax: 100,
+    dodgeCooling: false,
     compliance: 0,
     friction: 0,
     streak: 0,

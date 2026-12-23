@@ -17,6 +17,7 @@ import {
   type SkillSlotIndex,
 } from '../../sim/systems/skills';
 import { DODGE } from '../../sim/tuning';
+import { dockGlyph } from './dockGlyphs';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import type { Part } from './part';
 import type { SkillBarSlotSource, SkillBarViewModel } from './skillBarModel';
@@ -279,6 +280,10 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   setText(stim.badgeEl, '0');
 
   const bag = makeCoreBtn('I', 'GEAR', 'ad-util', () => intents.toggleInventory());
+  dockGlyph(lmb.el, 'attack');
+  dockGlyph(bag.el, 'gear');
+  const dimDodge = dockGlyph(dodge.el, 'dodge');
+  const dimStim = dockGlyph(stim.el, 'stim');
   const skillsBtn = makeCoreBtn('K', 'SKILLS', 'ad-util', () => options?.onToggleSkillLoadout?.());
   skillsBtn.el.setAttribute('data-testid', 'hotbar-skills-btn');
 
@@ -381,7 +386,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         setText(shortName, weapon.length > 10 ? `${weapon.slice(0, 9)}…` : weapon);
         setAttr(lmb.el, 'title', weapon);
       }
-      toggleClass(dodge.el, 'ad-dim', s.energy < DODGE.cost);
+      dimDodge(s.dodgeCooling || s.energy < DODGE.cost);
 
       // 4 configurable skill slots
       const rawSlots = readSlotArray(s.skills);
@@ -426,7 +431,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       }
 
       // Stim & utility buttons
-      toggleClass(stim.el, 'ad-dim', s.stims <= 0);
+      dimStim(s.stims <= 0);
       setText(stim.badgeEl, String(s.stims));
       bag.badgeEl.hidden = s.items.length === 0;
       if (s.items.length > 0) setText(bag.badgeEl, String(s.items.length));

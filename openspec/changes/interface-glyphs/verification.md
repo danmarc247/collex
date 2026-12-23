@@ -1,6 +1,6 @@
 # Verification for interface-glyphs
 
-[Review sheet](../../../docs/engineering/media/glyphs/sheet.png) · [Title](../../../docs/engineering/media/glyphs/title.png) · [Merchant](../../../docs/engineering/media/glyphs/merchant.png)
+[Review sheet](../../../docs/engineering/media/glyphs/sheet.png) · [Title](../../../docs/engineering/media/glyphs/title.png) · [Merchant](../../../docs/engineering/media/glyphs/merchant.png) · [Action dock](../../../docs/engineering/media/glyphs/hotbar.png)
 
 The alternate wordmark is only visible in the debug console. The title still uses Bodoni.
 Capture the fixtures at twice the CSS size with `VITE_GLYPH_SHOTS="$PWD/review/glyphs" npm run test:browser -- itemIcons`.
@@ -20,9 +20,9 @@ Owner review remains open.
 | Legend matches the radar | Planned check in `tests/browser/itemIcons.browser.test.ts` | Collex-18o | Pending |
 | Distinct outlines | `tests/browser/glyphRaster.browser.test.ts` | Collex-18o | PASS 2026-12-23. All 15 pairs of 16 px raster masks differed by at least 12% of the union. |
 | Unexplored is dashed | `tests/browser/itemIcons.browser.test.ts` | Collex-18o | PASS 2026-12-23. Dashed path and no accent. |
-| Stim slot with no stims | Planned check in `tests/browser/itemIcons.browser.test.ts` | Collex-18o | Pending |
-| Dodge cooling | Planned check in `tests/browser/itemIcons.browser.test.ts` | Collex-18o | Pending |
-| Compact layout | Planned check in `tests/browser/itemIcons.browser.test.ts` | Collex-18o | Pending |
+| Stim slot with no stims | `tests/browser/hudPolish.browser.test.ts` | Collex-18o | PASS 2026-12-23. The empty symbol, dim state and accessible STIM label persist at zero. Health updates caused no slot mutations. |
+| Dodge cooling | `tests/browser/hudPolish.browser.test.ts`, `tests/unit/game/dodgeIndicator.test.ts` | Collex-18o | PASS 2026-12-23. A real roll left enough energy for another dodge. The indicator stayed unavailable until cooldown ended. |
+| Compact layout | `tests/browser/hudPolish.browser.test.ts` | Collex-18o | PASS 2026-12-23. Four slot glyphs remain visible at 640×360. The labels are visually hidden and the shortened weapon name remains available. |
 | Ink coverage | `tests/browser/glyphRaster.browser.test.ts` | Collex-18o | PASS 2026-12-22 at 72a5e599 — All seven SVGs rasterised in Chromium at 24 px with 8 to 30 percent alpha-weighted coverage and a longer side at least 16 pixels at half opacity. |
 | Siblings differ | `tests/browser/glyphRaster.browser.test.ts` | Collex-18o | PASS 2026-12-22 at 72a5e599 — Both shotgun and rifle pairs differ by at least 12 percent of their combined ink at 24 px, using the absolute alpha difference over the pixel-wise union. |
 | Old rules hold | `tests/unit/hud/itemIcons.test.ts` | Collex-18o | PASS 2026-12-22 at 72a5e599 — The original item icon unit suite passed unchanged, including live area and stroke rules. |

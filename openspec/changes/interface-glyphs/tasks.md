@@ -13,10 +13,10 @@
 ## 3. In the interface
 
 - [ ] 3.1 Failing browser tests: title symbol and heading text, station header glyph, hotbar state glyphs, legend uses the radar's path data
-- [ ] 3.2 Wire the glyphs into `menus.ts`, `stations/index.ts`, `hotbar.ts`, `minimap/icons.ts` and the legend
+- [ ] 3.2 Wire the glyphs into `menus.ts`, `stations/index.ts`, `actionDock.ts`, `minimap/icons.ts` and the legend
 
 ## 4. Review
 
 - [x] 4.1 `src/game/hud/debug/glyphsTab.ts` and its entry in `debug/console.ts`: the 30-row sheet
-- [ ] 4.2 Capture the sheet and the title, one station and the hotbar at 2x into `review/`
+- [x] 4.2 Capture the sheet and the title, one station and the hotbar at 2x into `review/`
 - [ ] 4.3 Owner signs off the glyph set and decides whether the wordmark replaces the Bodoni text

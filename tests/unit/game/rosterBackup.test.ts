@@ -271,6 +271,7 @@ function installMiniDom(storage: RosterStorageLike) {
       return docState.activeElement;
     },
     body: docState.body,
+    createElementNS: (_ns: string, tag: string) => new MiniElement(tag, docState),
     createElement: (tag: string) => new MiniElement(tag, docState),
     querySelector: (sel: string) => docState.body.querySelector(sel),
     querySelectorAll: (sel: string) => docState.body.querySelectorAll(sel),

@@ -510,3 +510,31 @@ test('active ailments and all six item tiers retain distinct shapes without colo
   }
   expect(paths.size).toBe(6);
 });
+
+test('compact action glyphs keep the label and signal empty stims and dodge recovery', async () => {
+  await page.viewport(640, 360);
+  playing({ stims: 0, energy: 100, dodgeCooling: true });
+  await expect.poll(() => one('.hud').dataset.hud).toBe('compact');
+  for (const name of ['attack', 'dodge', 'stim', 'gear']) {
+    const slot = one(`[data-action-glyph="${name}"]`);
+    expect(shown(one(`[data-icon="slot:${name}"]`))).toBe(true);
+    expect(slot.querySelector('.ad-label')?.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    expect(slot.scrollWidth).toBeLessThanOrEqual(slot.clientWidth);
+  }
+  const stim = one('[data-testid=hud-stims]');
+  expect(stim.classList.contains('hb-dim')).toBe(true);
+  await expect.element(page.elementLocator(stim)).toHaveAccessibleName(/STIM/);
+  const marker = (action: string, state: string) =>
+    one(`[data-action-glyph="${action}"] [data-icon="state:${state}"]`);
+  expect(shown(marker('stim', 'empty'))).toBe(true);
+  expect(shown(marker('dodge', 'cooling'))).toBe(true);
+  store.setState({ stims: 1, dodgeCooling: false });
+  expect(shown(marker('stim', 'ready'))).toBe(true);
+  expect(shown(marker('dodge', 'ready'))).toBe(true);
+  expect(shown(marker('dodge', 'cooling'))).toBe(false);
+  const observer = new MutationObserver(() => {});
+  observer.observe(stim, { subtree: true, attributes: true, childList: true });
+  for (let i = 0; i < 60; i++) store.setState({ hp: 90 - i });
+  expect(observer.takeRecords()).toEqual([]);
+  observer.disconnect();
+});

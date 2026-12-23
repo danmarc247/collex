@@ -13,13 +13,22 @@ export interface Vitals {
   hpMax: number;
   energy: number;
   energyMax: number;
+  dodgeCooling: boolean;
   /** Heading for the minimap: atan2(dz, dx). */
   angle: number;
   weaponClass: WeaponClass;
 }
 
 export function createCharacterFeed() {
-  const vitals: Vitals = { hp: 0, hpMax: 1, energy: 0, energyMax: 1, angle: 0, weaponClass: 'baton' };
+  const vitals: Vitals = {
+    hp: 0,
+    hpMax: 1,
+    energy: 0,
+    energyMax: 1,
+    dodgeCooling: false,
+    angle: 0,
+    weaponClass: 'baton',
+  };
   let character: NonNullable<HudState['character']> | null = null;
   let record: HudState['telemetry'] | null = null;
 
@@ -30,6 +39,7 @@ export function createCharacterFeed() {
       vitals.hpMax = 1;
       vitals.energy = 0;
       vitals.energyMax = 1;
+      vitals.dodgeCooling = false;
       vitals.angle = 0;
       vitals.weaponClass = 'baton';
       const player = world.queryFirst(Player, Position);
@@ -44,6 +54,7 @@ export function createCharacterFeed() {
       if (P) {
         vitals.energy = P.energy;
         vitals.energyMax = P.energyMax;
+        vitals.dodgeCooling = P.dodgeCooldown > 0 || P.state === 'dodge';
         vitals.weaponClass = P.weaponClass;
       }
       // The simulation's heading is atan2(dx, dz); the minimap wants atan2(dz, dx).

@@ -125,6 +125,7 @@ export function createHudSync(
       patch.hpMax = vitals.hpMax;
       patch.energy = vitals.energy;
       patch.energyMax = vitals.energyMax;
+      patch.dodgeCooling = vitals.dodgeCooling;
       patch.compliance = run.compliance;
       patch.friction = run.friction;
       patch.streak = run.streak;

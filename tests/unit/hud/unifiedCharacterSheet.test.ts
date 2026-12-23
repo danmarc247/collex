@@ -418,6 +418,7 @@ function makeHudState(items: Item[], over: Partial<HudState> = {}): HudState {
     hpMax: 150,
     energy: 80,
     energyMax: 100,
+    dodgeCooling: false,
     compliance: 10,
     friction: 24,
     streak: 0,

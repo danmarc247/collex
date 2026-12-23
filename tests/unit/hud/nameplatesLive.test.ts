@@ -150,6 +150,7 @@ function makeHudState(overrides: Partial<HudState> = {}): HudState {
     hpMax: 100,
     energy: 80,
     energyMax: 100,
+    dodgeCooling: false,
     compliance: 0,
     friction: 0,
     streak: 0,
