@@ -41,3 +41,12 @@ The corresponding earlier title and first-zone observations were 3,636,673 and
 
 Cold transfers including startup were 6,509,432 bytes for Sector II, 7,106,332 for III,
 6,972,298 for IV and 6,316,234 for V.
+
+## Verification outcome
+
+The integrated run passed type checking, lint, dependency and size checks, 5,337 unit tests,
+1,011 Chromium tests, the production build and all 109 Playwright tests. OpenSpec validated
+177 items. The final trace check read a supplemental table as scenario rows. After reformatting
+the evidence, the trace check passed in isolation and in the shared checkout.
+The 33 ms hardware frame limit remains open under Collex-urj3.11. The hardware run and
+repeat verification were still queued for the shared graphics lock at handoff.
