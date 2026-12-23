@@ -22,7 +22,7 @@ When no ailment is active, the player light and TSL emissive accent SHALL reflec
 - **GIVEN** the player has no active ailments and HP is reduced to `<= 25%` of max HP
 - **WHEN** `await frame()` renders
 - **THEN** the player light color shifts from baseline cyan toward the low-HP crimson-amber warning hue
-- **AND** `heroMesh.userData.ailmentStrength` reflects the warning pulse without exceeding bloom safety bounds
+- **AND** `heroMesh.material.userData.ailmentStrength` reflects the warning pulse without exceeding bloom safety bounds
 
 ### Requirement: Ailment-Driven Light and TSL Material Glow
 When ailments are active on the ECS `Ailments` trait, the renderer SHALL project read-only state into `k04_player_light` and K-04's TSL `userData` uniforms: `burn` uses flickering sodium-orange (`#ff6a1a`), `poison` uses slow pulsing acid-green (`#76e62e`), and `shock` uses stepped crackling arc-cyan (`#7ceeff`). Multi-ailment states SHALL blend deterministically weighted by active stack intensity with total emissive clamped to `<= 3.2`.
@@ -31,7 +31,7 @@ When ailments are active on the ECS `Ailments` trait, the renderer SHALL project
 - **GIVEN** the player has active `burn` (`stacks: 1`) in `?test=1&seed=7&forceWebGL=1`
 - **WHEN** `await frame()` renders across 10 frames
 - **THEN** `k04_player_light` color matches the `burn` hue (`r > g > b`)
-- **AND** `k04_body.userData.ailmentStrength > 0`
+- **AND** `k04_body.material.userData.ailmentStrength > 0`
 - **AND** `k04_player_light.intensity` varies over time (flicker waveform) while staying within `[min, max]` bounds
 
 #### Scenario: Active Poison and Shock produce distinct color signatures
@@ -42,8 +42,8 @@ When ailments are active on the ECS `Ailments` trait, the renderer SHALL project
 
 #### Scenario: Renderer never mutates ECS ailment state
 - **GIVEN** an active ailment state in the ECS world
-- **WHEN** `ActorsView.sync()` and `pipeline.render()` execute
-- **THEN** `snapshot().player.ailments` before and after rendering is deeply identical
+- **WHEN** `ActorsView.update()` and `pipeline.render()` execute
+- **THEN** `summarizeAilments(sim)` before and after rendering is deeply identical
 
 ### Requirement: WebGPU and WebGL 2 Fallback Parity & Quality Tiers
 All glow material logic SHALL be authored in `three/tsl` (`MeshPhysicalNodeMaterial`) with zero raw GLSL, `ShaderMaterial`, or `onBeforeCompile`, and SHALL compile and render without console or WebGL errors under `?forceWebGL=1`. On quality tier `low`, secondary ailment particles SHALL be disabled and light distance scaled by `0.75×`, while the TSL emissive rim and point light color remain active.

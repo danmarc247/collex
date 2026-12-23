@@ -18,4 +18,4 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 | Cyan paint boosts speed and footfall events alternate stride phases cleanly | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |
 | Dodge spawns TSL afterimage ghosts on mid+ tiers and none on low tier | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |
 | Turning and accelerating apply damped rig lean without mutating ECS state | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |
-| Foot IK grounding keeps planted sole at floor height across walk and stop-plant | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |
+| Foot IK grounding keeps planted sole at floor height across walk and stop-plant | `tests/browser/actors.browser.test.ts` | Collex-vj0o | Pending. After 60 frames at 7.8 m/s the measured sole heights on stop frames 0 through 3 were 8.49, 7.14, 6.04 and 5.13 cm. Frames 4 through 11 were within the required band. |

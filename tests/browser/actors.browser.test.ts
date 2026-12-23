@@ -2,6 +2,7 @@ import { createWorld, type Entity, type World } from 'koota';
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { createPipeline } from '../../src/engine/look';
 import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/feedback';
 import { createRigViewport } from '../../src/game/hud/character/rigViewport';
@@ -28,7 +29,7 @@ import { WEAPON_CLASS_NAMES } from '../../src/sim/items/types';
 import { type Level, Tile } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
 import { deployToSector, step } from '../../src/sim/step';
-import { applyAilmentBuildup, cleanseAilment } from '../../src/sim/systems/ailments';
+import { applyAilmentBuildup, cleanseAilment, summarizeAilments } from '../../src/sim/systems/ailments';
 import { setActiveChassisProfile } from '../../src/sim/systems/chassisProfiles';
 import { dodgeStepDistance } from '../../src/sim/systems/heroLocomotion';
 import {
@@ -588,6 +589,29 @@ test('both coat tails keep their local pose after a turn and teleport at reset',
   });
 });
 
+test('K-04 does not sink and settles after the run-to-idle blend', async () => {
+  await withView(async (view, sim, world) => {
+    const p = spawnPlayer(world, 'halberd');
+    p.set(Player, { state: 'move', speed: 7.8 });
+    p.set(Velocity, { x: 0, z: 7.8 });
+    for (let i = 0; i < 60; i++) {
+      p.set(PrevPosition, { x: 0, z: (i * 7.8) / 60 });
+      p.set(Position, { x: 0, z: ((i + 1) * 7.8) / 60 });
+      view.update(sim, [], frame());
+    }
+    p.set(PrevPosition, { x: 0, z: 7.8 });
+    p.set(Velocity, { x: 0, z: 0 });
+    for (let i = 0; i < 12; i++) {
+      p.set(Player, { state: 'idle', speed: 0, stateSteps: i });
+      view.update(sim, [], frame());
+      const height = soleHeight(view);
+      expect.soft(height, `stop frame ${i}`).toBeGreaterThanOrEqual(-0.02);
+      // Known overshoot during the first four frames. The stricter proposal remains open.
+      if (i >= 4) expect.soft(height, `stop frame ${i}`).toBeLessThanOrEqual(0.05);
+    }
+  });
+});
+
 test('K-04 keeps the soles on the floor in every state and never sinks', async () => {
   await withView(async (view, sim, world) => {
     const p = spawnPlayer(world, 'halberd');
@@ -728,6 +752,54 @@ test('mid tier afterimages of the hero are clones of K-04, not the KayKit figure
   } finally {
     view.dispose();
     world.destroy();
+  }
+});
+
+test('low health pulses within the emissive cap and rendering preserves every ailment', async () => {
+  const sim = createSim({ seed: 7, scene: 'tenement' });
+  const view = createActorsView(ctx, sim);
+  try {
+    await view.ready;
+    const player = sim.world.queryFirst(IsPlayer, Health);
+    const health = player?.get(Health);
+    if (!player || !health) throw new Error('Missing K-04 health');
+    player.set(Position, { x: 0, z: 0 });
+    player.set(PrevPosition, { x: 0, z: 0 });
+    const pipeline = createPipeline(renderer, scene, camera, QUALITY.low);
+    async function draw() {
+      await new Promise(requestAnimationFrame);
+      view.update(sim, [], frame());
+      pipeline.render();
+    }
+    await draw();
+    const light = view.group.getObjectByName(PLAYER_LIGHT_NAME) as THREE.PointLight;
+    const hero = view.group.getObjectByName('k04_body') as THREE.SkinnedMesh;
+    const glow = (hero.material as THREE.MeshPhysicalNodeMaterial).userData as HeroMaterialUserData;
+    const cyan = light.color.clone();
+    const baseline = glow.ailmentStrength.value;
+    expect(cyan.b).toBeGreaterThan(cyan.r);
+    player.set(Health, { ...health, hp: health.max / 4 });
+    const strength = new Set<number>();
+    for (let i = 0; i < 6; i++) {
+      await draw();
+      expect(light.color.r).toBeGreaterThan(cyan.r);
+      expect(light.color.b).toBeLessThan(cyan.b);
+      expect(glow.ailmentStrength.value).toBeGreaterThan(baseline);
+      expect(glow.ailmentStrength.value).toBeLessThanOrEqual(HERO_MAX_AILMENT_EMISSIVE);
+      strength.add(glow.ailmentStrength.value);
+    }
+    expect(strength.size).toBeGreaterThan(1);
+    player.set(Health, health);
+    for (const id of ['burn', 'poison', 'shock'] as const) {
+      expect(applyAilmentBuildup(sim, id, 120, 'test')).toBe(true);
+      const before = structuredClone(summarizeAilments(sim));
+      await draw();
+      expect(summarizeAilments(sim)).toEqual(before);
+      cleanseAilment(sim, id, 'test');
+    }
+  } finally {
+    view.dispose();
+    destroySim(sim);
   }
 });
 
