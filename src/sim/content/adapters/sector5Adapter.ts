@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import { HUB_COLLAPSE } from '../../level/hubs/hub_collapse';
 import { LATE_ZONE_NAMES } from '../../level/tuning';
 import { buildWetRoomFinale } from '../../level/wetRoomFinale';
@@ -12,12 +13,7 @@ import {
 import type { SectorHudSummary, SectorModule, ZoneModule } from '../contracts';
 import { getSectorStepHandler } from '../registry';
 
-export const SECTOR5_ZONE_IDS = [
-  'splintered_web',
-  'astrolabe_abyss',
-  'synaptic_cortex',
-  'wet_room_finale',
-] as const;
+export const SECTOR5_ZONE_IDS = [...SECTOR_CATALOG[5].zoneTilesets, SECTOR_CATALOG[5].finaleTileset] as const;
 export type Sector5ZoneId = (typeof SECTOR5_ZONE_IDS)[number];
 
 export const SECTOR5_FIXED_ZONE_LEVELS: Readonly<Record<Sector5ZoneId, number>> = Object.freeze({
@@ -162,7 +158,7 @@ function buildSector5HudSummary(sim: Sim): SectorHudSummary {
   }
 
   return {
-    sectorId: 'sector5',
+    sectorId: SECTOR_CATALOG[5].sectorId,
     displayName: 'SECTOR V — COLLAPSE SANCTUARY',
     clearanceKey: `${zoneParts.join(',')}|${state.finaleBossDefeated ? 1 : 0}`,
     clearedZones,
@@ -174,7 +170,7 @@ function buildSector5HudSummary(sim: Sim): SectorHudSummary {
 
 const SECTOR5_ZONES: readonly ZoneModule[] = SECTOR5_ZONE_IDS.map<ZoneModule>((zoneId) => ({
   id: zoneId,
-  sectorId: 'sector5',
+  sectorId: SECTOR_CATALOG[5].sectorId,
   tilesetId: zoneId,
   targetLevel: SECTOR5_FIXED_ZONE_LEVELS[zoneId],
   displayName: LATE_ZONE_NAMES[zoneId],
@@ -182,14 +178,14 @@ const SECTOR5_ZONES: readonly ZoneModule[] = SECTOR5_ZONE_IDS.map<ZoneModule>((z
 }));
 
 export const sector5Adapter: SectorModule<Sector5ProgressState> = {
-  id: 'sector5',
-  order: 5,
+  id: SECTOR_CATALOG[5].sectorId,
+  order: SECTOR_CATALOG[5].id,
   displayName: 'SECTOR V — COLLAPSE SANCTUARY',
   hub: {
-    id: HUB_COLLAPSE.id,
-    sectorId: 'sector5',
+    id: SECTOR_CATALOG[5].hubTileset,
+    sectorId: SECTOR_CATALOG[5].sectorId,
     displayName: HUB_COLLAPSE.label,
-    hubIndex: HUB_COLLAPSE.sector,
+    hubIndex: SECTOR_CATALOG[5].id,
   },
   zones: SECTOR5_ZONES,
   bossArchetypeId: 'masked_wraith',

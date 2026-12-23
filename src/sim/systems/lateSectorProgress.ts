@@ -1,3 +1,4 @@
+import { SECTOR_CATALOG } from '../../shared/sectorCatalog';
 /**
  * Rules for the Zones of Sectors IV and V: order, floors, levels, clearing and resume floors.
  * The state itself belongs to the sector modules, which also parse and save it.
@@ -26,16 +27,8 @@ const zone = (sectorId: LateSectorId, id: string, floors: number): LateZone => (
 
 /** In the order they open. */
 export const LATE_ZONES: Readonly<Record<LateSectorId, readonly LateZone[]>> = Object.freeze({
-  sector4: [
-    zone('sector4', 'white_void', 3),
-    zone('sector4', 'schematic_vellum', 4),
-    zone('sector4', 'frost_monolith', 5),
-  ],
-  sector5: [
-    zone('sector5', 'splintered_web', 3),
-    zone('sector5', 'astrolabe_abyss', 4),
-    zone('sector5', 'synaptic_cortex', 5),
-  ],
+  sector4: SECTOR_CATALOG[4].zoneTilesets.map((id, index) => zone('sector4', id, index + 3)),
+  sector5: SECTOR_CATALOG[5].zoneTilesets.map((id, index) => zone('sector5', id, index + 3)),
 });
 
 /** A Zone boss stands this far above its Zone (docs/engineering/campaign-zone-level-table.md). */

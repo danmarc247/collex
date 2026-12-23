@@ -6,11 +6,13 @@
  * remote server transport (hybrid offline/online) without rewriting HUD code.
  */
 import type { Actions, Command } from '../../sim/actions';
+import { transactHub } from '../../sim/commands';
 import type { SimEvent } from '../../sim/events';
 import { placeName } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
 import { type ChassisProfileId, getActiveChassisProfile } from '../../sim/systems/chassisProfiles';
+import type { SimInternal } from '../../sim/systems/internal';
 import { Enemy, type FlowState, Health, Inventory, IsPlayer, Player, Run } from '../../sim/traits';
 
 export type SimTransportMode = 'local' | 'remote';
@@ -46,7 +48,9 @@ export type HudReadonlySnapshot = SimHudReadonlySnapshot;
 /** Transport-agnostic boundary between client/HUD layers and simulation execution. */
 export interface SimTransport {
   readonly mode: SimTransportMode;
+  /** Trusted game and review queue. Never accepts raw panel input. */
   dispatchCommand(cmd: Command): void;
+  transact(cmd: Command): { readonly id: number; readonly ok: boolean };
   stepFrame(actions: Actions, dt?: number): readonly SimEvent[];
   getHudSnapshot(): HudReadonlySnapshot;
   dispose(): void;
@@ -130,9 +134,14 @@ function projectHudSnapshot(sim: Sim, options?: LocalSimTransportOptions): HudRe
 export function createLocalSimTransport(sim: Sim, options?: LocalSimTransportOptions): SimTransport {
   const pendingCommands: Command[] = [];
   let disposed = false;
+  let transactionId = 0;
 
   return {
     mode: 'local',
+
+    transact(cmd) {
+      return { id: ++transactionId, ok: !disposed && transactHub(sim as SimInternal, cmd) };
+    },
 
     dispatchCommand(cmd: Command): void {
       if (disposed) return;
@@ -162,4 +171,16 @@ export function createLocalSimTransport(sim: Sim, options?: LocalSimTransportOpt
       pendingCommands.length = 0;
     },
   };
+}
+
+const sessions = new WeakMap<Sim, SimTransport>();
+
+/** One shared clock and transaction sequence per live world, including review sessions. */
+export function localSession(sim: Sim): SimTransport {
+  let session = sessions.get(sim);
+  if (!session) {
+    session = createLocalSimTransport(sim);
+    sessions.set(sim, session);
+  }
+  return session;
 }

@@ -6,7 +6,6 @@ import { LevelBuilder, rectCenter } from '../../sim/level/builder';
 import { Surface } from '../../sim/level/schema';
 import { createRng } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
-import { step } from '../../sim/step';
 import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
 import { enterLevel } from '../../sim/systems/flow';
 import { ensureSector1State, setSector1Progress } from '../../sim/systems/flowState';
@@ -15,6 +14,7 @@ import { readLateZoneHazards, setLateZoneHazards } from '../../sim/systems/lateZ
 import { markZoneCleared } from '../../sim/systems/sectorProgress';
 import { Health, Inventory, Player, Position, PrevPosition } from '../../sim/traits';
 import type { Review } from '../contracts/reviews';
+import { localSession } from '../contracts/simTransport';
 import { deployZoneById, jumpToZone } from '../deployZone';
 
 /** Sector I opens its Zones in order, so the ones before count as cleared. */
@@ -94,7 +94,7 @@ export function prepareReview(sim: Sim, review: Review) {
     actions.commands.push({ type: 'spawn_item', tier: 2, weaponClass: review.weapon, equip: true });
   // Zone 0 starts with no stims. The sandbox heal would grant a full stack.
   if (!('zone' in review)) actions.commands.push({ type: 'full_heal' });
-  step(sim, actions);
+  localSession(sim).stepFrame(actions);
   if (review.id === 'health') {
     const hero = sim.world.queryFirst(Player, Health);
     const health = hero?.get(Health);

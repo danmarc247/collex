@@ -549,3 +549,31 @@ describe('content sector registry', () => {
     }
   });
 });
+
+it('Consistent sector ownership across gameplay and loading, including prologue and finale', async () => {
+  const { SECTOR_MANIFESTS, findSectorForTileset } = await import('../../../src/engine/sectors/manifests');
+  ensureBuiltInSectorsRegistered();
+  expect(listSectorModules().length).toBe(SECTOR_MANIFESTS.length);
+  for (const manifest of SECTOR_MANIFESTS) {
+    const mod = getSectorModule(`sector${manifest.id}`);
+    expect(mod?.hub.id).toBe(manifest.hubTileset);
+    expect(mod?.hub.hubIndex).toBe(manifest.id);
+    expect(mod?.zones.filter((z) => !z.isPrologue && !z.isBossArena).map((z) => z.id)).toEqual(
+      manifest.zoneTilesets,
+    );
+    for (const zone of mod?.zones ?? []) expect(findSectorForTileset(zone.tilesetId)).toBe(manifest);
+  }
+  const fixture = createMockSector6Module();
+  const prior = listSectorModules();
+  expect(() => registerSectorModule({ ...fixture, zones: [...fixture.zones, ...fixture.zones] })).toThrow(
+    /duplicate/i,
+  );
+  expect(() => registerSectorModule({ ...fixture, hub: { ...fixture.hub, sectorId: 'other' } })).toThrow(
+    /owner/i,
+  );
+  expect(() =>
+    registerSectorModule({ ...fixture, zones: fixture.zones.map((z) => ({ ...z, sectorId: 'other' })) }),
+  ).toThrow(/owner/i);
+  expect(listSectorModules()).toBe(prior);
+  expect(getHubModule(fixture.hub.id)).toBeUndefined();
+});

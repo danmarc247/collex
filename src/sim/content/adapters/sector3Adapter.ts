@@ -1,3 +1,4 @@
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import type { Act3EnemyKind } from '../../enemies/act3GalleryRoster';
 import {
   assignSector3PackAffixes,
@@ -82,7 +83,7 @@ function buildSector3HudSummary(sim: Sim): SectorHudSummary {
   }
 
   return {
-    sectorId: 'sector3',
+    sectorId: SECTOR_CATALOG[3].sectorId,
     displayName: SECTOR3_NAME,
     clearanceKey: `${zoneParts.join(',')}|${state.outpost4GateState}|${state.canAccessOutpost4 ? 1 : 0}`,
     clearedZones,
@@ -94,7 +95,7 @@ function buildSector3HudSummary(sim: Sim): SectorHudSummary {
 
 const SECTOR3_ZONES: readonly ZoneModule[] = SECTOR3_ZONE_IDS.map<ZoneModule>((zoneId) => ({
   id: zoneId,
-  sectorId: 'sector3',
+  sectorId: SECTOR_CATALOG[3].sectorId,
   tilesetId: zoneId,
   targetLevel: SECTOR3_FIXED_ZONE_LEVELS[zoneId],
   displayName: SECTOR3_ZONE_LABELS[zoneId],
@@ -249,14 +250,14 @@ export const sector3ProgressionOps: Sector3AdapterOps = {
 };
 
 export const sector3Adapter: SectorModule<Sector3ProgressState> = {
-  id: 'sector3',
-  order: 3,
+  id: SECTOR_CATALOG[3].sectorId,
+  order: SECTOR_CATALOG[3].id,
   displayName: SECTOR3_NAME,
   hub: {
-    id: HUB_GALLERY.id,
-    sectorId: 'sector3',
+    id: SECTOR_CATALOG[3].hubTileset,
+    sectorId: SECTOR_CATALOG[3].sectorId,
     displayName: HUB_GALLERY.label,
-    hubIndex: HUB_GALLERY.sector,
+    hubIndex: SECTOR_CATALOG[3].id,
     nextSectorGate: {
       targetHubId: OUTPOST_4_HUB_ID,
       isUnlocked(sim: Sim): boolean {

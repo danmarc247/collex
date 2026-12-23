@@ -1,14 +1,14 @@
+import type { CampaignSector, SECTOR_CATALOG } from '../../shared/sectorCatalog';
 import type { Sim } from '../sim';
 
 /** Built-in campaign sector identifiers (Sectors I through V). */
-export type SectorId = 'sector1' | 'sector2' | 'sector3' | 'sector4' | 'sector5';
+export type SectorId = CampaignSector['sectorId'];
 
 /** Sector identifier accepting built-in sectors and custom plugin sectors (e.g. `'sector6'`). */
 export type AnySectorId = SectorId | (string & {});
 
 /** Built-in outpost hub identifiers across Sectors I through V (structurally identical to `HubId`). */
-export type CampaignHubId =
-  'projection_sanctuary' | 'hub_foundry' | 'hub_gallery' | 'hub_bleach' | 'hub_collapse';
+export type CampaignHubId = CampaignSector['hubTileset'];
 
 /** Clearance status of a single campaign zone. */
 export type SectorZoneClearanceStatus = 'uncleared' | 'in_progress' | 'cleared';
@@ -101,7 +101,7 @@ export interface SectorModule<TProgress = unknown> {
   getHudSummary(sim: Sim): SectorHudSummary;
 }
 
-export type Sector2ZoneIdContract = 'sodium_lightbox' | 'ferrofluid_forge' | 'amber_dew';
+export type Sector2ZoneIdContract = (typeof SECTOR_CATALOG)[2]['zoneTilesets'][number];
 export type Sector2ZoneBossIdContract = 'monolith_arbiter' | 'copper_oxide_king' | 'amber_hydra';
 
 export type Act2EnemyKindContract =
@@ -404,7 +404,7 @@ export interface Sector2ProgressionOps {
   ): { readonly ok: boolean; readonly remainingCredits: number };
 }
 
-export type Sector3ZoneIdContract = 'bloom_gallery' | 'triptych_monolith' | 'polarized_prism';
+export type Sector3ZoneIdContract = (typeof SECTOR_CATALOG)[3]['zoneTilesets'][number];
 export type Sector3ZoneBossIdContract =
   'ultraviolet_choreographer' | 'three_panel_warden' | 'ruby_chevron_prime';
 

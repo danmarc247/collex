@@ -1,13 +1,14 @@
 /** Sector III: ids, unlock levels and the level table of its three Zones. */
 
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import { BOSS_LEVEL_DELTA } from '../../systems/enemyLevelScaling';
 
 export const SECTOR3_ID = 3 as const;
 export const SECTOR3_CODE = 'III' as const;
 export const SECTOR3_NAME = 'SECTOR III — GALLERY & OPTIC' as const;
-export const SECTOR3_HUB_ID = 'hub_gallery' as const;
+export const SECTOR3_HUB_ID = SECTOR_CATALOG[3].hubTileset;
 
-export const SECTOR3_ZONE_IDS = ['bloom_gallery', 'triptych_monolith', 'polarized_prism'] as const;
+export const SECTOR3_ZONE_IDS = SECTOR_CATALOG[3].zoneTilesets;
 export type Sector3ZoneId = (typeof SECTOR3_ZONE_IDS)[number];
 
 export const SECTOR3_STEP_SECONDS = 1 / 60;

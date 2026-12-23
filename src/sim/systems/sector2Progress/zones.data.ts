@@ -1,11 +1,12 @@
 /** The three zones of Sector II: ids, names, floors, levels, bosses, and the gate to Outpost III. */
 
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import type { HubId } from '../../level/hubs/types';
 import { BOSS_LEVEL_DELTA } from '../enemyLevelScaling';
 
-export const OUTPOST_3_HUB_ID: HubId = 'hub_gallery';
+export const OUTPOST_3_HUB_ID: HubId = SECTOR_CATALOG[3].hubTileset;
 
-export const SECTOR2_ZONE_IDS = ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'] as const;
+export const SECTOR2_ZONE_IDS = SECTOR_CATALOG[2].zoneTilesets;
 export type Sector2ZoneId = (typeof SECTOR2_ZONE_IDS)[number];
 
 export const OUTPOST3_GATE_STATES = ['locked_zones', 'awaiting_exit_lore', 'authorized_open'] as const;

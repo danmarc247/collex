@@ -1,3 +1,4 @@
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import {
   createOutpostServicesState,
   getOutpost2HubHudState,
@@ -104,7 +105,7 @@ function buildSector2HudSummary(sim: Sim): SectorHudSummary {
   }
 
   return {
-    sectorId: 'sector2',
+    sectorId: SECTOR_CATALOG[2].sectorId,
     displayName: 'SECTOR II — SODIUM FOUNDRY',
     clearanceKey: `${zoneParts.join(',')}|${state.outpost3GateState}|${state.canAccessOutpost3 ? 1 : 0}`,
     clearedZones,
@@ -116,7 +117,7 @@ function buildSector2HudSummary(sim: Sim): SectorHudSummary {
 
 const SECTOR2_ZONES: readonly ZoneModule[] = SECTOR2_ZONE_IDS.map<ZoneModule>((zoneId) => ({
   id: zoneId,
-  sectorId: 'sector2',
+  sectorId: SECTOR_CATALOG[2].sectorId,
   tilesetId: zoneId,
   targetLevel: SECTOR2_FIXED_ZONE_LEVELS[zoneId],
   displayName: SECTOR2_ZONE_LABELS[zoneId],
@@ -410,14 +411,14 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
 };
 
 export const sector2Adapter: SectorModule<Sector2ProgressState> = {
-  id: 'sector2',
-  order: 2,
+  id: SECTOR_CATALOG[2].sectorId,
+  order: SECTOR_CATALOG[2].id,
   displayName: 'SECTOR II — SODIUM FOUNDRY',
   hub: {
-    id: HUB_FOUNDRY.id,
-    sectorId: 'sector2',
+    id: SECTOR_CATALOG[2].hubTileset,
+    sectorId: SECTOR_CATALOG[2].sectorId,
     displayName: HUB_FOUNDRY.label,
-    hubIndex: HUB_FOUNDRY.sector,
+    hubIndex: SECTOR_CATALOG[2].id,
     nextSectorGate: {
       targetHubId: OUTPOST_3_HUB_ID,
       isUnlocked(sim: Sim): boolean {

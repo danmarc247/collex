@@ -6,7 +6,7 @@
  * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
  */
 
-import { type Command, noActions } from '../../sim/actions';
+import type { Command } from '../../sim/actions';
 import type { Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorOps } from '../../sim/content/registry';
 import type { Currencies } from '../../sim/items';
@@ -16,7 +16,6 @@ import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures'
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import { shiftGreeting } from '../../sim/npc/shiftIntro';
 import type { Sim } from '../../sim/sim';
-import { step } from '../../sim/step';
 import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
@@ -36,6 +35,7 @@ import {
   buildTelemetryWallSnapshot,
 } from '../contracts/outpostSnapshots';
 import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../contracts/rosterStorage';
+import { localSession } from '../contracts/simTransport';
 import type { HubBountyPanelCallbacks } from './hubBountyPanel';
 import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
@@ -171,7 +171,7 @@ export function buildCalibrationBenchViewModel(
 /**
  * Executes a live Calibration Bench Chassis Profile respec against `sim` and `rosterStorage`:
  *  - Verifies the player is inside the Hub (`run.scene === 'hub'`) and switching profiles.
- *  - Dispatches `{ type: 'respec_chassis', profileId }` into `step(sim, actions)` so Scrip
+ *  - Dispatches `{ type: 'respec_chassis', profileId }` through the session so Scrip
  *    deduction and `setActiveChassisProfile` + `syncChassisProfileStats` happen inside `src/sim`.
  *  - Syncs `updateActiveSlotChassisProfile(profileId, storage)` after the sim confirms the switch.
  */
@@ -244,9 +244,7 @@ export function applyCalibrationBenchRespec(options: {
     };
   }
 
-  const actions = noActions();
-  actions.commands.push({ type: 'respec_chassis', profileId });
-  step(sim, actions);
+  localSession(sim).transact({ type: 'respec_chassis', profileId });
 
   const nextProfileId = getActiveChassisProfile(sim);
   const remainingScrip = Math.max(0, Math.floor(sim.world.get(Inventory)?.currencies.scrip ?? 0));
@@ -347,16 +345,14 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     hud.updateBounties(snap.state, snap.dossier, snap.wings, snap.outpost2, snap.hubDepth);
   };
 
-  /** Runs one panel command in its own step, then shows and saves the outcome at once. */
+  /** Runs one panel command without advancing the clock, then shows and saves the outcome at once. */
   const runHubCommand = (command: Command): boolean => {
     if (!isHubActive()) return false;
-    const actions = noActions();
-    actions.commands.push(command);
-    step(sim, actions);
+    const { ok } = localSession(sim).transact(command);
     const inv = sim.world.get(Inventory);
     if (inv) deps.onScripChanged?.({ ...inv.currencies });
-    deps.onPersist?.();
-    return sim.hubCommandOk !== false;
+    if (ok) deps.onPersist?.();
+    return ok;
   };
 
   const runStashCommand = (command: Command): void => {

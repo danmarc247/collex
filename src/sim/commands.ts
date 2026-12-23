@@ -1,4 +1,4 @@
-import type { Actions } from './actions';
+import { type Actions, noActions } from './actions';
 import { applyDebugCommand, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand, scrapValue } from './economy';
 import { exchangeSocketGem, findOwned, toggleItemLock } from './items';
@@ -178,4 +178,24 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
     if (applied && cmd.type === 'calibrate') creditOutpost4Calibration(sim);
     sim.statsDirty = true;
   }
+}
+
+/** Only synchronous panel operations can run while the simulation clock is stopped. */
+export function transactHub(sim: SimInternal, command: Actions['commands'][number]): boolean {
+  const state = run(sim.world);
+  if (state.scene !== 'hub' || state.flow === 'dead') return false;
+  if (command.type === 'respec_chassis') {
+    if (getActiveChassisProfile(sim) === command.profileId) return false;
+    const actions = noActions();
+    actions.commands.push(command);
+    applyCommands(sim, actions);
+    if (getActiveChassisProfile(sim) !== command.profileId) return false;
+    refreshStats(sim);
+    return true;
+  }
+  sim.hubCommandOk = false;
+  if (!applyHubStorageCommand(sim, command)) return false;
+  if (command.type === 'stash_tab') return sim.stash?.activeTab === command.tab;
+  if (sim.statsDirty || hasEquipmentChanged(sim)) refreshStats(sim);
+  return Boolean(sim.hubCommandOk);
 }

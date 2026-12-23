@@ -1,3 +1,4 @@
+import { SECTOR_CATALOG } from '../../shared/sectorCatalog';
 import type { SectorId, SectorManifest } from './types';
 
 /**
@@ -6,11 +7,8 @@ import type { SectorId, SectorManifest } from './types';
  */
 export const SECTOR_MANIFESTS: readonly SectorManifest[] = Object.freeze([
   Object.freeze({
-    id: 1,
-    code: 'I',
+    ...SECTOR_CATALOG[1],
     name: 'SECTOR I — SURFACE & SUB-DECK',
-    hubTileset: 'projection_sanctuary',
-    zoneTilesets: Object.freeze(['corroded_noir', 'subdeck_media', 'cyanotype_vault']),
     estimatedDownloadMB: 14,
     estimatedVramMB: 72,
     surfacePrefixes: Object.freeze([
@@ -22,11 +20,8 @@ export const SECTOR_MANIFESTS: readonly SectorManifest[] = Object.freeze([
     propPrefixes: Object.freeze(['ph_b3_', 'ph_b5_', 'ph_b6_', 'ph_b7_', 'ph_b8_', 'grit_b2_', 'grit_noir_']),
   }),
   Object.freeze({
-    id: 2,
-    code: 'II',
+    ...SECTOR_CATALOG[2],
     name: 'SECTOR II — FOUNDRY & FERROFLUID',
-    hubTileset: 'hub_foundry',
-    zoneTilesets: Object.freeze(['sodium_lightbox', 'ferrofluid_forge', 'amber_dew']),
     estimatedDownloadMB: 16,
     estimatedVramMB: 84,
     surfacePrefixes: Object.freeze([
@@ -38,11 +33,8 @@ export const SECTOR_MANIFESTS: readonly SectorManifest[] = Object.freeze([
     propPrefixes: Object.freeze(['ph_b3_', 'ph_b4_', 'ph_b5_', 'ph_b6_', 'ph_b7_', 'grit_b2_']),
   }),
   Object.freeze({
-    id: 3,
-    code: 'III',
+    ...SECTOR_CATALOG[3],
     name: 'SECTOR III — GALLERY & OPTIC',
-    hubTileset: 'hub_gallery',
-    zoneTilesets: Object.freeze(['bloom_gallery', 'triptych_monolith', 'polarized_prism']),
     estimatedDownloadMB: 18,
     estimatedVramMB: 92,
     surfacePrefixes: Object.freeze([
@@ -54,23 +46,16 @@ export const SECTOR_MANIFESTS: readonly SectorManifest[] = Object.freeze([
     propPrefixes: Object.freeze(['ph_b3_', 'ph_b4_', 'ph_b5_', 'ph_b6_', 'ph_b7_', 'grit_b2_']),
   }),
   Object.freeze({
-    id: 4,
-    code: 'IV',
+    ...SECTOR_CATALOG[4],
     name: 'SECTOR IV — BLUEPRINT & BLEACHED SPACE',
-    hubTileset: 'hub_bleach',
-    zoneTilesets: Object.freeze(['white_void', 'schematic_vellum', 'frost_monolith']),
     estimatedDownloadMB: 17,
     estimatedVramMB: 88,
     surfacePrefixes: Object.freeze(['ph_white_plaster', 'ph_rough_concrete', 'ph_cracked_concrete']),
     propPrefixes: Object.freeze(['ph_b3_', 'ph_b4_', 'ph_b5_', 'ph_b6_', 'ph_b7_']),
   }),
   Object.freeze({
-    id: 5,
-    code: 'V',
+    ...SECTOR_CATALOG[5],
     name: 'SECTOR V — SIGNAL COLLAPSE',
-    hubTileset: 'hub_collapse',
-    zoneTilesets: Object.freeze(['splintered_web', 'astrolabe_abyss', 'synaptic_cortex']),
-    finaleTileset: 'wet_room_finale',
     estimatedDownloadMB: 22,
     estimatedVramMB: 112,
     surfacePrefixes: Object.freeze(['ph_slate', 'ph_concrete_damaged', 'ph_metal_plate', 'ph_antiskid']),

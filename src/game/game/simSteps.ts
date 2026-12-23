@@ -2,7 +2,7 @@
 import type { Actions, Command } from '../../sim/actions';
 import type { SimEvent } from '../../sim/events';
 import type { Sim } from '../../sim/sim';
-import { step } from '../../sim/step';
+import { localSession } from '../contracts/simTransport';
 import { finaleCommands } from '../finale/finaleLink';
 import type { GameModules } from '../modules';
 import { placeLabel } from '../placeLabel';
@@ -29,6 +29,7 @@ export function createSimSteps(deps: {
   autoPickupScrip?(): boolean;
 }): SimSteps {
   const { sim, queue, terminal, hubAccess, levels, modules } = deps;
+  const session = localSession(sim);
   let fresh: SimEvent[] = [];
   let taken: SimEvent[] = [];
 
@@ -48,8 +49,7 @@ export function createSimSteps(deps: {
       if (a.interact && !hubAccess.openNearStation() && terminal.tryActivate()) a.interact = false;
       if (deps.autoPickupScrip) a.autoPickupScrip = deps.autoPickupScrip();
       if (deps.openStation) a.openStation = deps.openStation();
-      step(sim, a);
-      for (const e of sim.events) {
+      for (const e of session.stepFrame(a)) {
         fresh.push(e);
         if (e.type === 'playerDeath') deps.persist(); // closing the game now must not undo the death
         if (e.type === 'level') onLevel(e);

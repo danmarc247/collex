@@ -1,18 +1,15 @@
 /** Outposts, Zones, gate states, floors and names of Sector I. */
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import type { HubId } from '../../level/hubs/types';
 
-export const HUB_IDS = [
-  'projection_sanctuary',
-  'hub_foundry',
-  'hub_gallery',
-  'hub_bleach',
-  'hub_collapse',
-] as const satisfies readonly HubId[];
+export const HUB_IDS = Object.values(SECTOR_CATALOG).map(
+  ({ hubTileset }) => hubTileset,
+) satisfies readonly HubId[];
 
-export const OUTPOST_1_HUB_ID: HubId = 'projection_sanctuary';
-export const OUTPOST_2_HUB_ID: HubId = 'hub_foundry';
+export const OUTPOST_1_HUB_ID: HubId = SECTOR_CATALOG[1].hubTileset;
+export const OUTPOST_2_HUB_ID: HubId = SECTOR_CATALOG[2].hubTileset;
 
-export const SECTOR1_ZONE_IDS = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'] as const;
+export const SECTOR1_ZONE_IDS = SECTOR_CATALOG[1].zoneTilesets;
 export type Sector1ZoneId = (typeof SECTOR1_ZONE_IDS)[number];
 
 export const ZONE_CLEARANCE_STATUSES = ['uncleared', 'in_progress', 'cleared'] as const;

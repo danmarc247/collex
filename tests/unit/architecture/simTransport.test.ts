@@ -235,3 +235,23 @@ describe('SimTransport / createLocalSimTransport', () => {
     expect(transport.getHudSnapshot().chassisProfileId).toBe('vanguard_breacher');
   });
 });
+
+test('Safe hub transactions reject privileged commands and preserve the clock', () => {
+  const sim = trackSim(createSim({ seed: 7, scene: 'hub' }));
+  const adapter = createLocalSimTransport(sim);
+  const inv = sim.world.get(Inventory);
+  if (!inv) throw new Error('Missing inventory');
+  inv.stims = 0;
+  inv.currencies.scrip = 0;
+  const before = sim.world.get(Clock)?.tick;
+  expect(adapter.transact({ type: 'quick_prep' })).toEqual({ id: 1, ok: false });
+  expect(adapter.transact({ type: 'grant_currencies', scrip: 500 })).toEqual({ id: 2, ok: false });
+  expect(inv.currencies.scrip).toBe(0);
+  inv.currencies.scrip = 10000;
+  expect(adapter.transact({ type: 'quick_prep' })).toEqual({ id: 3, ok: true });
+  expect(inv.stims).toBeGreaterThan(0);
+  expect(inv.currencies.scrip).toBeLessThan(10000);
+  expect(sim.world.get(Clock)?.tick).toBe(before);
+  adapter.dispose();
+  expect(adapter.transact({ type: 'stash_tab', tab: 1 }).ok).toBe(false);
+});

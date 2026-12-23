@@ -1,10 +1,11 @@
 /** Sector II: ids, unlock levels and the level table of its three Zones. */
 
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import { BOSS_LEVEL_DELTA } from '../../systems/enemyLevelScaling';
 
-export const SECTOR2_HUB_ID = 'hub_foundry' as const;
+export const SECTOR2_HUB_ID = SECTOR_CATALOG[2].hubTileset;
 
-export const SECTOR2_ZONE_IDS = ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'] as const;
+export const SECTOR2_ZONE_IDS = SECTOR_CATALOG[2].zoneTilesets;
 export type Sector2ZoneId = (typeof SECTOR2_ZONE_IDS)[number];
 
 export const SECTOR2_STEP_SECONDS = 1 / 60;

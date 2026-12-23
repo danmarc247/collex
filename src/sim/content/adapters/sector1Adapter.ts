@@ -1,3 +1,4 @@
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import { PROJECTION_SANCTUARY } from '../../level/hubs/projection_sanctuary';
 import {
   buildPrologueCorridorLevel,
@@ -100,7 +101,7 @@ function buildSector1HudSummary(sim: Sim): SectorHudSummary {
   }
 
   return {
-    sectorId: 'sector1',
+    sectorId: SECTOR_CATALOG[1].sectorId,
     displayName: 'SECTOR I — PROJECTION SANCTUARY',
     clearanceKey: `${zoneParts.join(',')}|${state.outpost2GateState}|${state.canAccessOutpost2 ? 1 : 0}`,
     clearedZones,
@@ -113,8 +114,8 @@ function buildSector1HudSummary(sim: Sim): SectorHudSummary {
 const SECTOR1_ZONES: readonly ZoneModule[] = [
   {
     id: PROLOGUE_ZONE_ID,
-    sectorId: 'sector1',
-    tilesetId: 'corroded_noir',
+    sectorId: SECTOR_CATALOG[1].sectorId,
+    tilesetId: SECTOR_CATALOG[1].zoneTilesets[0],
     targetLevel: 1,
     isPrologue: true,
     defaultSeed: PROLOGUE_DEFAULT_SEED,
@@ -124,21 +125,21 @@ const SECTOR1_ZONES: readonly ZoneModule[] = [
   },
   ...SECTOR1_ZONE_IDS.map<ZoneModule>((zoneId) => ({
     id: zoneId,
-    sectorId: 'sector1',
+    sectorId: SECTOR_CATALOG[1].sectorId,
     tilesetId: zoneId,
     targetLevel: SECTOR1_TARGET_LEVELS[zoneId],
   })),
 ];
 
 export const sector1Adapter: SectorModule<SectorProgressState> = {
-  id: 'sector1',
-  order: 1,
+  id: SECTOR_CATALOG[1].sectorId,
+  order: SECTOR_CATALOG[1].id,
   displayName: 'SECTOR I — PROJECTION SANCTUARY',
   hub: {
-    id: PROJECTION_SANCTUARY.id,
-    sectorId: 'sector1',
+    id: SECTOR_CATALOG[1].hubTileset,
+    sectorId: SECTOR_CATALOG[1].sectorId,
     displayName: PROJECTION_SANCTUARY.label,
-    hubIndex: PROJECTION_SANCTUARY.sector,
+    hubIndex: SECTOR_CATALOG[1].id,
     nextSectorGate: {
       targetHubId: OUTPOST_2_HUB_ID,
       isUnlocked(sim: Sim): boolean {

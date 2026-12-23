@@ -4,7 +4,9 @@
  * Zero Three.js, zero DOM — safe to import from engine, game, or tests.
  */
 
-export type SectorId = 1 | 2 | 3 | 4 | 5;
+import type { SectorNumber } from '../../shared/sectorCatalog';
+
+export type SectorId = SectorNumber;
 
 export interface SectorManifest {
   readonly id: SectorId;

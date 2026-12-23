@@ -1,5 +1,6 @@
 /** The three zones of Sector III: ids, names, floors, levels, bosses, and the gate to Outpost IV. */
 
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import type { HubId } from '../../level/hubs/types';
 import { GALLERY_ZONE_NAMES } from '../../level/tuning';
 import { BOSS_LEVEL_DELTA } from '../enemyLevelScaling';
@@ -8,10 +9,10 @@ export const SECTOR3_ID = 3 as const;
 export const SECTOR3_CODE = 'III' as const;
 export const SECTOR3_NAME = 'SECTOR III — GALLERY & OPTIC' as const;
 
-export const OUTPOST_3_HUB_ID: HubId = 'hub_gallery';
-export const OUTPOST_4_HUB_ID: HubId = 'hub_bleach';
+export const OUTPOST_3_HUB_ID: HubId = SECTOR_CATALOG[3].hubTileset;
+export const OUTPOST_4_HUB_ID: HubId = SECTOR_CATALOG[4].hubTileset;
 
-export const SECTOR3_ZONE_IDS = ['bloom_gallery', 'triptych_monolith', 'polarized_prism'] as const;
+export const SECTOR3_ZONE_IDS = SECTOR_CATALOG[3].zoneTilesets;
 export type Sector3ZoneId = (typeof SECTOR3_ZONE_IDS)[number];
 
 export const OUTPOST4_GATE_STATES = ['locked_zones', 'awaiting_exit_lore', 'authorized_open'] as const;

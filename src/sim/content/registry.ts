@@ -65,13 +65,22 @@ function unregisterSectorEntries(sectorId: string): void {
 export function registerSectorModule<TProgress = unknown>(
   mod: SectorModule<TProgress>,
 ): SectorModule<TProgress> {
+  if (!mod.id || !mod.hub.id || mod.hub.sectorId !== mod.id) {
+    throw new Error(`Invalid owner for hub '${mod.hub.id}' in sector '${mod.id}'.`);
+  }
   const existingHub = hubsById.get(mod.hub.id);
   if (existingHub && existingHub.sectorId !== mod.id) {
     throw new Error(
       `Hub '${mod.hub.id}' is already registered to sector '${existingHub.sectorId}' and cannot be claimed by '${mod.id}'.`,
     );
   }
+  const uniqueZones = new Set<string>();
   for (const zone of mod.zones) {
+    if (!zone.id || !zone.tilesetId || zone.sectorId !== mod.id) {
+      throw new Error(`Invalid owner for zone '${zone.id}' in sector '${mod.id}'.`);
+    }
+    if (uniqueZones.has(zone.id)) throw new Error(`Duplicate zone '${zone.id}' in sector '${mod.id}'.`);
+    uniqueZones.add(zone.id);
     const existingZone = zonesById.get(zone.id);
     if (existingZone && existingZone.sectorId !== mod.id) {
       throw new Error(

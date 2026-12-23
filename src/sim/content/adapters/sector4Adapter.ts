@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import { HUB_BLEACH } from '../../level/hubs/hub_bleach';
 import type { HubId } from '../../level/hubs/types';
 import { LATE_ZONE_NAMES } from '../../level/tuning';
@@ -12,7 +13,7 @@ import {
 import type { SectorHudSummary, SectorModule, ZoneModule } from '../contracts';
 import { getSectorStepHandler } from '../registry';
 
-export const SECTOR4_ZONE_IDS = ['white_void', 'schematic_vellum', 'frost_monolith'] as const;
+export const SECTOR4_ZONE_IDS = SECTOR_CATALOG[4].zoneTilesets;
 export type Sector4ZoneId = (typeof SECTOR4_ZONE_IDS)[number];
 
 export const SECTOR4_FIXED_ZONE_LEVELS: Readonly<Record<Sector4ZoneId, number>> = Object.freeze({
@@ -136,7 +137,7 @@ function buildSector4HudSummary(sim: Sim): SectorHudSummary {
   }
 
   return {
-    sectorId: 'sector4',
+    sectorId: SECTOR_CATALOG[4].sectorId,
     displayName: 'SECTOR IV — BLEACHED SANCTUARY',
     clearanceKey: `${zoneParts.join(',')}|${state.canAccessOutpost5 ? 1 : 0}`,
     clearedZones,
@@ -148,23 +149,23 @@ function buildSector4HudSummary(sim: Sim): SectorHudSummary {
 
 const SECTOR4_ZONES: readonly ZoneModule[] = SECTOR4_ZONE_IDS.map<ZoneModule>((zoneId) => ({
   id: zoneId,
-  sectorId: 'sector4',
+  sectorId: SECTOR_CATALOG[4].sectorId,
   tilesetId: zoneId,
   targetLevel: SECTOR4_FIXED_ZONE_LEVELS[zoneId],
   displayName: LATE_ZONE_NAMES[zoneId],
 }));
 
 export const sector4Adapter: SectorModule<Sector4ProgressState> = {
-  id: 'sector4',
-  order: 4,
+  id: SECTOR_CATALOG[4].sectorId,
+  order: SECTOR_CATALOG[4].id,
   displayName: 'SECTOR IV — BLEACHED SANCTUARY',
   hub: {
-    id: HUB_BLEACH.id,
-    sectorId: 'sector4',
+    id: SECTOR_CATALOG[4].hubTileset,
+    sectorId: SECTOR_CATALOG[4].sectorId,
     displayName: HUB_BLEACH.label,
-    hubIndex: HUB_BLEACH.sector,
+    hubIndex: SECTOR_CATALOG[4].id,
     nextSectorGate: {
-      targetHubId: 'hub_collapse',
+      targetHubId: SECTOR_CATALOG[5].hubTileset,
       isUnlocked(sim: Sim): boolean {
         return (readSector4ProgressFromSim(sim) ?? createSector4ProgressState()).canAccessOutpost5;
       },
