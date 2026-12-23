@@ -6,7 +6,7 @@
   "description": "Collex: a rain-soaked top-down sci-fi action RPG for the browser",
   "license": "AGPL-3.0-only",
   "engines": {
-    "node": ">=22.20"
+    "node": ">=26.15"
   },
   "scripts": {
     "dev": "vite",
@@ -55,7 +55,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@beads/bd": "1.4.2",
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@fission-ai/openspec": "2.4.2",
     "@gltf-transform/cli": "4.5.1",
     "@gltf-transform/core": "4.5.1",
@@ -68,7 +68,7 @@
     "@types/d3-selection": "3.0.14",
     "@types/d3-shape": "3.2.0",
     "@types/d3-zoom": "3.0.9",
-    "@types/node": "22.20.8",
+    "@types/node": "26.6.12",
     "@types/three": "0.188.0",
     "@vitest/browser-playwright": "5.1.2",
     "axe-core": "4.14.1",
@@ -98,7 +98,7 @@
     "flatbush": "4.10.0",
     "gsap": "3.15.1",
     "idb-keyval": "6.3.0",
-    "inkjs": "2.4.0",
+    "inkjs": "2.4.1",
     "koota": "0.6.6",
     "nanoevents": "10.0.0",
     "pure-rand": "8.4.2",
@@ -114,7 +114,18 @@
     "xstate": "5.33.5",
     "yuka": "0.7.8",
     "zod": "4.6.7",
-    "zustand": "5.1.0",
+    "zustand": "5.1.1",
     "zzfx": "1.4.0"
+  },
+  "overrides": {
+    "@donmccurdy/caporal": {
+      "glob": "15.0.10"
+    },
+    "skills": {
+      "tar": "8.2.0"
+    }
+  },
+  "allowScripts": {
+    "@beads/bd@1.4.2": true
   }
 }

@@ -291,7 +291,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
   },
   {
     pkg: 'inkjs',
-    version: '2.4.0',
+    version: '2.4.1',
     layer: 'Audio & Narrative',
     role: 'Branching narrative runtime executing compiled public/story/collex.json (story director)',
     module: 'src/game/story/index.ts',
@@ -332,7 +332,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
   },
   {
     pkg: 'zustand',
-    version: '5.1.0',
+    version: '5.1.1',
     layer: 'State, Bus & Persistence',
     role: 'Unidirectional HUD view-model store written once per frame from ECS state',
     module: 'src/game/hud/index.ts',

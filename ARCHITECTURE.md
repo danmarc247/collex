@@ -197,7 +197,7 @@ for runtime diagnostics.
 | `flatbush` | 4.10.0 | ISC | `src/sim/spatial/flatbushIndex.ts` |
 | `gsap` | 3.15.1 | Standard 'no charge' license: https://gsap.com/standard-license. | `src/engine/gsapUi.ts`, `src/engine/gsapThree.ts`, `src/engine/motion.ts` |
 | `idb-keyval` | 6.3.0 | Apache-2.0 | `src/game/storage.ts` |
-| `inkjs` | 2.4.0 | MIT | `src/game/story/index.ts` |
+| `inkjs` | 2.4.1 | MIT | `src/game/story/index.ts` |
 | `koota` | 0.6.6 | ISC | Core library within layer rules |
 | `nanoevents` | 10.0.0 | MIT | `src/engine/bus.ts` |
 | `pure-rand` | 8.4.2 | MIT | `src/sim/rng.ts` |
@@ -213,7 +213,7 @@ for runtime diagnostics.
 | `xstate` | 5.33.5 | MIT | `src/game/flow.ts`, `src/game/hud/overlayMachine.ts` |
 | `yuka` | 0.7.8 | MIT | `src/sim/ai/yukaAgent.ts`, `src/sim/npc/` |
 | `zod` | 4.6.7 | MIT | Core library within layer rules |
-| `zustand` | 5.1.0 | MIT | `src/game/hud/index.ts` |
+| `zustand` | 5.1.1 | MIT | `src/game/hud/index.ts` |
 | `zzfx` | 1.4.0 | MIT | `src/engine/audio/boot.ts` |
 
 ## 6. Runtime communication
@@ -534,7 +534,7 @@ The following design also includes proposed deployment, budget checks and nightl
 
 ```mermaid
 flowchart TD
-  pr(["Pull request or push"]) --> setup["checkout, Node 22.20, npm ci"]
+  pr(["Pull request or push"]) --> setup["checkout, Node 26, npm ci"]
   setup --> checks["typecheck, biome, vitest unit incl. boundaries"]
   checks --> brt["vitest browser (SwiftShader)"]
   brt --> bld["vite build with BASE_PATH"]

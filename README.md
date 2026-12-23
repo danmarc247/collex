@@ -188,11 +188,11 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 | **UI & Motion** | `@fontsource/inter` | `5.3.2` | Headings, labels and buttons (`src/game/hud/fonts.css`) |
 | **UI & Motion** | `@fontsource/noto-sans` | `5.3.1` | Fallback for letters the other families lack (`src/game/hud/fonts.css`) |
 | **Audio & Story** | `tracery-grammar` | `2.8.4` | Lore, encounters and barks (`src/sim/lore/traceryLore.ts`) |
-| **Audio & Story** | `inkjs` | `2.4.0` | Non-linear sci-fi narrative runtime (`src/game/story/index.ts`, `story/*.ink`) |
+| **Audio & Story** | `inkjs` | `2.4.1` | Non-linear sci-fi narrative runtime (`src/game/story/index.ts`, `story/*.ink`) |
 | **Audio & Story** | `tone` | `15.1.22` | 45-layer procedural environmental ambience (non-music) (`src/engine/audio/boot.ts`) |
 | **Audio & Story** | `zzfx` | `1.4.0` | Zero-latency procedural combat & UI micro-SFX (`src/engine/audio/sfx.ts`) |
 | **State & Bus** | `xstate` | `5.33.5` | App-level state machine (`title` → `playing` → `paused` → `dead`) |
-| **State & Bus** | `zustand` | `5.1.0` | Unidirectional HUD view-model store (`src/game/hud/index.ts`) |
+| **State & Bus** | `zustand` | `5.1.1` | Unidirectional HUD view-model store (`src/game/hud/index.ts`) |
 | **State & Bus** | `nanoevents` | `10.0.0` | Zero-overhead typed in-memory event bus (`src/engine/bus.ts`) |
 | **State & Bus** | `idb-keyval` | `6.3.0` | IndexedDB persistence for settings & save slots (`src/engine/save.ts`) |
 

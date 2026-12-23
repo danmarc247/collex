@@ -12,7 +12,7 @@ First time, on your own machine, in the root of the game repository:
 2. Add the two tools and switch off their usage statistics:
 
 ```bash
-npm i -D --save-exact @fission-ai/openspec@2.4.1 @beads/bd@1.4.2
+npm i -D --save-exact @fission-ai/openspec@2.4.2 @beads/bd@1.4.2
 npx openspec config set telemetry.enabled false
 npx bd metrics off
 ```

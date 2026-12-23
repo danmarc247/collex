@@ -5,7 +5,7 @@ description: Use when writing or wiring story, dialogue, branching conversations
 
 # Story and dialogue with ink
 
-Package: `inkjs@2.4.0`. Source files in `story/*.ink`, compiled JSON in `public/story/`.
+Package: `inkjs@2.4.1`. Source files in `story/*.ink`, compiled JSON in `public/story/`.
 
 ## Compile at build time
 

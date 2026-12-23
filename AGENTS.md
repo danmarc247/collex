@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Personal browser 3D game on Three.js r188, built with coding agents (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Grok Build).
-This file holds only what applies to every task. Exact APIs, flags and recipes live in `.agents/skills/`.
+Only what applies to every task. Exact APIs, flags and recipes live in `.agents/skills/`.
 
 ## Start here
 
@@ -50,12 +50,12 @@ See `.agents/skills/superpowers/SKILL.md` and `docs/agentic-engineering.md`. Run
 10. No secrets or tokens in the repository, logs or bead text.
 11. Build only what `GAME.md` asks for. No multiplayer, desktop build, offline shell or procedural generation unless it says so.
 12. Trunk only: commit on `main`; no branches, pull requests or worktrees; the lead session pushes verified commits regularly. Done: `npm run verify` passes, the bead carries what `review-loop` asks for.
-13. Budgets and targets in `GAME.md` (Quality bar) are binding. Owner signs off look and feel. Every open play, look or sound check needs a Debug → REVIEW jump.
+13. Budgets and targets in `GAME.md` (Quality bar) are binding. Look and feel count as accepted without the owner's look for now; each change keeps a Debug → REVIEW jump.
 
 ## Commands
 
 ```bash
-bash scripts/setup.sh  # once per env (network)
+bash scripts/setup.sh  # once per env
 npm run dev            # Vite dev server
 npm run typecheck      # tsc --noEmit
 npm run lint           # biome check
@@ -69,7 +69,7 @@ npm run assets:fetch   # fetch assets-src/manifest.json
 npm run assets:build   # optimize into public/assets/
 ```
 
-Node 22.20 or newer, npm, TypeScript with `"moduleResolution": "bundler"` and `"strict": true`.
+Node 26.15+, npm, TypeScript with `"moduleResolution": "bundler"` and `"strict": true`.
 
 ## Layout
 
@@ -90,18 +90,18 @@ server/ desktop/ only if GAME.md enables them
 
 ## Default picks
 
-Pin exact versions tested together. Newer versions are fine if `npm run verify` passes; upgrade `three` in its own commit and re-check `threejs-webgpu-tsl`.
+Pin exact versions, always the newest release (owner): each session run `npm outdated` and `npm audit`, test, commit separately. `three` alone, then re-check `threejs-webgpu-tsl`.
 
 Always installed:
 
 | Concern | Package |
 |---|---|
 | Renderer | `three@0.188.0`, `@types/three@0.188.0` |
-| Build, types | `vite@8.4.4`, `typescript@7.1.2` |
+| Build, types | `vite@8.4.5`, `typescript@7.1.2` |
 | Tests | `vitest@5.1.2`, `@vitest/browser-playwright@5.1.2`, `fast-check@5.0.1`, `@playwright/test@1.66.1` |
-| Lint, format | `@biomejs/biome@2.6.11` |
+| Lint, format | `@biomejs/biome@2.6.12` |
 | ECS, validation | `koota@0.6.6`, `zod@4.6.7` |
-| Specs, tasks | `@fission-ai/openspec@2.4.1`, `@beads/bd@1.4.2` (embeds Dolt) |
+| Specs, tasks | `@fission-ai/openspec@2.4.2`, `@beads/bd@1.4.2` (embeds Dolt) |
 
 Add when a feature needs it:
 
@@ -110,11 +110,11 @@ Add when a feature needs it:
 | Physics | `@dimforge/rapier3d-compat@0.21.0` | game-systems |
 | Queries on render meshes | `three-mesh-bvh@0.10.1` | game-systems |
 | Navigation | `recast-navigation@0.44.0`, `@recast-navigation/three@0.44.0` | game-systems |
-| Flow, HUD store, events, saves | `xstate@5.33.5`, `zustand@5.1.0`, `nanoevents@10.0.0`, `idb-keyval@6.3.0` | game-systems |
+| Flow, HUD store, events, saves | `xstate@5.33.5`, `zustand@5.1.1`, `nanoevents@10.0.0`, `idb-keyval@6.3.0` | game-systems |
 | Particles, camera, tweens, procedural materials | `three.quarks@0.18.0`, `camera-controls@3.1.2`, `animejs@5.1.0`, `tsl-textures@3.0.6` | threejs-webgpu-tsl |
 | Sound (music: owner's loops only) | `zzfx@1.4.0`, `tone@15.1.22` | game-audio |
-| Story | `inkjs@2.4.0` | ink-story |
-| Text, touch, fonts, a11y test | `i18next@27.2.15`, `nipplejs@1.0.4`, `@fontsource/*` (all in `fonts.css`), `@axe-core/playwright@4.14.1` | ui-input-accessibility |
+| Story | `inkjs@2.4.1` | ink-story |
+| Text, touch, fonts, a11y test | `i18next@27.2.16`, `nipplejs@1.0.4`, `@fontsource/*` (all in `fonts.css`), `@axe-core/playwright@4.14.1` | ui-input-accessibility |
 | Generation | `pure-rand@8.4.2`, `simplex-noise@4.0.3`, `d3-delaunay@6.0.6`, `graphology@0.26.0` + `graphology-types`, `manifold-3d@4.0.0`, `@dgreenheck/ez-tree@1.1.0` | level-generation |
 | Asset optimizer | `@gltf-transform/cli@4.5.1` | assets-pipeline |
 | Debug overlay (dev only) | `lil-gui@0.21.0`, `stats-gl@4.2.3` | threejs-webgpu-tsl |

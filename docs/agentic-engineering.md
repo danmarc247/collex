@@ -10,7 +10,7 @@ This repository uses three official upstream frameworks with strict, non-overlap
 
 ## 1. Installation & Onboarding
 
-Run `npm run bootstrap` from the checkout with Git, Bash, Node 22.20+ on a supported
+Run `npm run bootstrap` from the checkout with Git, Bash, Node 26.15+ on a supported
 Node release and npm. The same command runs in GitHub Actions. It restores the
 application and Nx from separate lockfiles, provisions the native Beads CLI and
 checksum-verified OPA, checks the shared skill link, selects Chrome or provisions

@@ -2,8 +2,8 @@
 # One locked bootstrap for local checkouts and hosted runners.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-node -e 'const [major,minor]=process.versions.node.split(".").map(Number);process.exit((major===22&&minor>=20)||major===24||major>=26?0:1)' || {
-  echo "Use Node 22.20+, 24 or 26+" >&2
+node -e 'const [major,minor]=process.versions.node.split(".").map(Number);process.exit(major>26||(major===26&&minor>=15)?0:1)' || {
+  echo "Use Node 26.15 or newer" >&2
   exit 1
 }
 export NX_DAEMON=false NX_NO_CLOUD=true OPENSPEC_TELEMETRY=0 OPENSPEC_NO_UPDATE_CHECK=1

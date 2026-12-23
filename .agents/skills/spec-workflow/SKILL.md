@@ -5,7 +5,7 @@ description: Use when starting a feature or behaviour change, writing or reviewi
 
 # Spec-driven work with OpenSpec
 
-Tool: `@fission-ai/openspec@2.4.1` (MIT), run as `npx openspec`. Tested here: init, new change, status, instructions, validate, archive.
+Tool: `@fission-ai/openspec@2.4.2` (MIT), run as `npx openspec`. Tested here: init, new change, status, instructions, validate, archive.
 
 The generated `openspec-*` skills carry the step-by-step procedures. This skill says how they fit this project.
 

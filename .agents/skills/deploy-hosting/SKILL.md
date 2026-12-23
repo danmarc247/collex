@@ -35,7 +35,7 @@ export default defineConfig({
 
 `.github/workflows/deploy.yml`, on push to `main`:
 
-1. `actions/checkout`, `actions/setup-node` (Node 22.20 or newer), `npm ci`.
+1. `actions/checkout`, `actions/setup-node` (Node 26 or newer), `npm ci`.
 2. `npm run verify`.
 3. `BASE_PATH=/<repo-name>/ npm run build`.
 4. `actions/upload-pages-artifact` with `dist/`, then `actions/deploy-pages`.

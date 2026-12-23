@@ -18,11 +18,11 @@ Each tool owns exactly one concern with zero competing backlogs or duplicate exe
 
 | Tool / Component | Authoritative Ownership | Explicit Non-Goals |
 |---|---|---|
-| **OpenSpec** (`@fission-ai/openspec@2.4.1`) | Behavior specifications, requirements, acceptance scenarios, traceability (`openspec/**/verification.md`) | Does not compute import graphs or execute tests |
+| **OpenSpec** (`@fission-ai/openspec@2.4.2`) | Behavior specifications, requirements, acceptance scenarios, traceability (`openspec/**/verification.md`) | Does not compute import graphs or execute tests |
 | **Beads + Dolt** (`@beads/bd@1.4.2`) | Work queue, task dependencies, atomic claims, execution state, versioned project memory (`.beads/`) | Does not replace OpenSpec requirements or CI policy |
 | **Superpowers** | Engineering discipline (TDD, systematic debugging, review, verification before completion) | Does not replace repository gates or policy schemas |
 | **`dependency-cruiser`** (`18.9.1`) | Source-level static import graph, boundary enforcement, reverse importers across `src/`, `tests/`, `scripts/` | Does not evaluate runtime ECS/event coupling or cache task outputs |
-| **Nx** (`nx@24.1.1` isolated toolchain) | Logical project boundaries, task graph, local computation cache (`.nx/cache`), machine-readable affected projects | Zero source file moves, zero Nx Cloud, zero `@nx/eslint` or `@nx/js` |
+| **Nx** (`nx@24.2.1` isolated toolchain) | Logical project boundaries, task graph, local computation cache (`.nx/cache`), machine-readable affected projects | Zero source file moves, zero Nx Cloud, zero `@nx/eslint` or `@nx/js` |
 | **Vitest** (`5.1.2`) | Node unit/property test execution and observed runtime module loads (`experimental.recordDependencies`) | Does not cover Playwright E2E, browser pools reliably, or unexecuted branches |
 | **OPA** (`v1.23.3`, Apache-2.0) | Pure declarative verification, architecture, and dependency policies (`engineering/policies/*.rego`) | Never executes shell commands or reads network/ambient state |
 | **Deterministic Executor** (`scripts/impact-plan.ts`) | Collects Git diff + tool facts, invokes `opa eval`, validates JSON against schemas, executes fixed registry commands | Never runs arbitrary command strings emitted by policy data |
@@ -77,9 +77,9 @@ flowchart TD
 
 ## 5. Installation & Side-by-Side Tooling Setup
 
-### 5.1 TypeScript `7.1.2` (`tsgo`) + Nx `24.1.1` Compatibility
+### 5.1 TypeScript `7.1.2` (`tsgo`) + Nx `24.2.1` Compatibility
 
-Run `npm run bootstrap`. The application retains TypeScript 7.1.2. Nx 24.1.1
+Run `npm run bootstrap`. The application retains TypeScript 7.1.2. Nx 24.2.1
 declares TypeScript 5.8 or 6 as its optional peer. The [tool manifest](../../engineering/toolchain/nx/package.json)
 and sibling lockfile pin a single Nx installation with TypeScript 6.0.3 under
 `.tools/nx`. Both the planner and `npm run nx -- show projects` resolve that copy.
