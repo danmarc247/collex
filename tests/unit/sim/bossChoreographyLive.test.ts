@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
@@ -265,6 +265,9 @@ describe('Live Boss Choreography: 3-phase transitions, 48-tick invuln, knockback
     for (const relPath of [
       '../../../src/sim/systems/bossChoreography.ts',
       '../../../src/sim/systems/combat.ts',
+      ...readdirSync(resolve(import.meta.dirname, '../../../src/sim/systems/combat'))
+        .filter((name) => name.endsWith('.ts'))
+        .map((name) => `../../../src/sim/systems/combat/${name}`),
     ]) {
       const raw = readFileSync(resolve(import.meta.dirname, relPath), 'utf8');
       const codeOnly = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

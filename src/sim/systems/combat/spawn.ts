@@ -1,0 +1,208 @@
+import type { Entity } from 'koota';
+import { linear } from '../../curves';
+import { TILESET_ECOLOGIES } from '../../enemies/ecology';
+import type { EnemyKind } from '../../level';
+import { Body, Enemy, Facing, Health, Position, PrevPosition, Tactic, Velocity } from '../../traits';
+import { ENEMY, ENEMY_STATS, RATING } from '../../tuning';
+import {
+  type BossSpawnAheadOptions,
+  type BossSpawnPlacementResult,
+  findBossSpawnAheadOfPlayer,
+  registerLiveBoss,
+  type Sector1ZoneBossId,
+} from '../bossChoreography';
+import { type EnemyExtra, emit, must, run, type SimInternal } from '../internal';
+import { emitAudioEvent } from './audio';
+import { getEnemyBaseHpMult, getEnemyLiveState, getWorldBaseHpMultMap } from './enemyState';
+
+/** hp/damage multiplier of an enemy level. */
+export const levelMult = (level: number) => linear(1, ENEMY.levelScale, level - 1);
+
+/** Chance that a waking enemy is promoted to elite at the given Friction. */
+export const elitePromotionChance = (friction: number) => linear(0, 1 / RATING.eliteDiv, friction);
+
+export function enemyDamage(kind: EnemyKind, level: number, elite: boolean): number {
+  return ENEMY_STATS[kind].damage * levelMult(level) * (elite ? ENEMY.eliteDamage : 1);
+}
+
+export function enemyMaxHp(kind: EnemyKind, level: number, elite: boolean): number {
+  return Math.round(ENEMY_STATS[kind].hp * levelMult(level) * (elite ? ENEMY.eliteHp : 1));
+}
+
+export function spawnEnemy(
+  sim: SimInternal,
+  kind: EnemyKind,
+  x: number,
+  z: number,
+  o: {
+    pack: number;
+    elite: boolean;
+    level: number;
+    awake?: boolean;
+    guard?: boolean;
+    angle?: number;
+    /** Species health multiplier (ecology roster); 1 when absent. */
+    hpMult?: number;
+    /** Damage factor of the floor; 1 when absent. */
+    damageMult?: number;
+  },
+): Entity {
+  const S = ENEMY_STATS[kind];
+  const hp = Math.max(1, Math.round(enemyMaxHp(kind, o.level, o.elite) * (o.hpMult ?? 1)));
+  const angle = o.angle ?? 0;
+  const e = sim.world.spawn(
+    Enemy({
+      kind,
+      state: o.awake ? 'chase' : 'idle',
+      pack: o.pack,
+      elite: o.elite,
+      level: o.level,
+      awake: o.awake ?? false,
+    }),
+    Position({ x, z }),
+    PrevPosition({ x, z }),
+    Facing({ angle, prev: angle }),
+    Velocity,
+    Body({ radius: S.radius * (o.elite ? ENEMY.eliteRadius : 1) }),
+    Health({ hp, max: hp }),
+    Tactic,
+  );
+  const extra: EnemyExtra = {
+    tx: x,
+    tz: z,
+    side: sim.rng.spawn.chance(0.5) ? 1 : -1,
+    struck: false,
+    summons: 0,
+    summonPending: false,
+    leashArmed: true,
+    pause: 0,
+    guard: o.guard ?? false,
+    floorDamage: o.damageMult ?? 1,
+  };
+  const baseHpMult = o.hpMult ?? 1;
+  if (baseHpMult !== 1) getWorldBaseHpMultMap(sim.world).set(e, baseHpMult);
+  sim.enemyExtra.set(e, extra);
+  if (extra.guard) sim.guards++;
+  return e;
+}
+
+export interface SpawnZoneBossAheadOptions extends BossSpawnAheadOptions {
+  readonly level?: number;
+  readonly pack?: number;
+  readonly awake?: boolean;
+  readonly guard?: boolean;
+  readonly hpMult?: number;
+  readonly seed?: number;
+}
+
+/**
+ * Spawns a Sector 1 Zone Boss (`corroded_noir`, `subdeck_media`, or `cyanotype_vault`)
+ * `6–8 m` ahead of K-04 on walkable floor and registers its 3-phase choreography state.
+ */
+export function spawnZoneBossAheadOfPlayer(
+  sim: SimInternal,
+  zoneId: Sector1ZoneBossId,
+  opts: SpawnZoneBossAheadOptions = {},
+): { readonly entity: Entity; readonly placement: BossSpawnPlacementResult } {
+  const eco = TILESET_ECOLOGIES[zoneId];
+  const bossSpec = eco?.boss;
+  const kind: EnemyKind = bossSpec?.baseKind ?? 'understudy';
+  const placement = findBossSpawnAheadOfPlayer(sim, {
+    ...opts,
+    bodyRadius: opts.bodyRadius ?? ENEMY_STATS[kind].radius,
+  });
+  const entity = spawnEnemy(sim, kind, placement.x, placement.z, {
+    pack: opts.pack ?? 9999,
+    elite: false,
+    level: opts.level ?? Math.max(1, run(sim.world).level),
+    awake: opts.awake ?? true,
+    guard: opts.guard ?? false,
+    angle: placement.facingToPlayer,
+    hpMult: opts.hpMult ?? bossSpec?.hpMult ?? 1,
+  });
+  registerLiveBoss(sim, entity, { zoneId, seed: opts.seed });
+  return { entity, placement };
+}
+
+/**
+ * Wakes every sleeping member of a pack (elite promotion by Friction, Budget Cut fragility)
+ * and naturally communicates with nearby unalerted packs (bounded radius & seeded randomness
+ * so adjacent packs can chain-pull organically without pulling the entire map).
+ */
+export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
+  const friction = run(sim.world).friction;
+  let count = 0;
+  let sx = 0;
+  let sz = 0;
+  let hasScout = false;
+  let leadKind: EnemyKind | null = null;
+  let leadEntity: Entity | null = null;
+  const fragile = sim.fragileNext;
+  for (const e of sim.world.query(Enemy)) {
+    const E = must(e.get(Enemy));
+    if (E.pack !== pack || E.awake) continue;
+    E.awake = true;
+    E.state = 'chase';
+    E.stateSteps = 0;
+    if (leadKind === null || (leadKind === 'understudy' && E.kind !== 'understudy')) {
+      leadKind = E.kind;
+      leadEntity = e;
+    }
+    if (E.kind === 'runner' || E.kind === 'drone') hasScout = true;
+    if (fragile) E.fragile = true;
+    if (!E.elite && friction > 0 && sim.rng.spawn.chance(elitePromotionChance(friction))) {
+      E.elite = true;
+      const h = must(e.get(Health));
+      const live = getEnemyLiveState(sim.world, e);
+      const mult = (live?.baseHpMult ?? getEnemyBaseHpMult(sim.world, e)) * (live?.affixHpMult ?? 1);
+      const max = Math.max(1, Math.round(enemyMaxHp(E.kind, E.level, true) * mult));
+      e.set(Health, { hp: Math.round((h.hp / h.max) * max), max });
+      e.set(Body, { radius: ENEMY_STATS[E.kind].radius * ENEMY.eliteRadius });
+    }
+    e.set(Enemy, E);
+    const p = must(e.get(Position));
+    sx += p.x;
+    sz += p.z;
+    count++;
+  }
+  if (count === 0) return;
+  if (fragile) sim.fragileNext = false;
+  const cx = sx / count;
+  const cz = sz / count;
+  emit(sim, { type: 'wake', pack, x: cx, z: cz, count });
+  if (leadKind && leadKind !== 'understudy') {
+    const leadMeta = leadEntity !== null ? sim.sector2EntityMeta?.[leadEntity as number] : undefined;
+    const leadLive = leadEntity !== null ? getEnemyLiveState(sim.world, leadEntity) : undefined;
+    const archetype = leadLive?.archetypeId ?? leadMeta?.archetypeId;
+    emitAudioEvent(sim, {
+      type: 'aggro',
+      kind: leadKind,
+      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      x: cx,
+      z: cz,
+    });
+  }
+
+  // Organic pack-to-pack communication: pull 0–2 nearby packs with seeded probability (never cascades past depth 1).
+  if (chainDepth < 1) {
+    const commRadius = hasScout ? 13.5 : 10.5;
+    const commR2 = commRadius * commRadius;
+    const nearbyPacks = new Set<number>();
+    for (const other of sim.world.query(Enemy, Position)) {
+      const OE = must(other.get(Enemy));
+      if (OE.awake || OE.pack === pack) continue;
+      const op = must(other.get(Position));
+      const d2 = (op.x - cx) ** 2 + (op.z - cz) ** 2;
+      if (d2 <= commR2) nearbyPacks.add(OE.pack);
+    }
+    let pulled = 0;
+    const pullChance = hasScout ? 0.58 : 0.42;
+    for (const nextPack of nearbyPacks) {
+      if (pulled >= 2) break;
+      if (sim.rng.spawn.chance(pullChance)) {
+        pulled++;
+        wakePack(sim, nextPack, chainDepth + 1);
+      }
+    }
+  }
+}
