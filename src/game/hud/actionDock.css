@@ -66,7 +66,7 @@
 .hud .ad-rail-group-hp.is-low .ad-rail-hp {
   background: repeating-linear-gradient(90deg, var(--ui-status-hp, #ff2442) 0 4px, transparent 4px 7px);
 }
-.hud .ad-rail-group-hp.is-low .ad-rail-num {
+:where(.hud) .ad-rail-group-hp.is-low .ad-rail-num {
   background: var(--ui-status-hp, #ff2442);
   box-shadow: 0 0 0 2px var(--ui-status-hp, #ff2442);
   color: #000;
