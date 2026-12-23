@@ -1,5 +1,5 @@
 import { HEX_APOTHEM, hexToWorld } from './hex';
-import { cellAt, downhillCell, walkable } from './nav';
+import { cellAt, downhillCell, isLineClear, walkable } from './nav';
 import type { NavGrid } from './sim';
 
 type Point = { x: number; z: number };
@@ -53,4 +53,51 @@ export function routeBetween(nav: NavGrid, field: Uint16Array, x: number, z: num
   }
   points.push(previous);
   return points;
+}
+
+/** Check both sides of the player's path as well as the centre to avoid clipping wall corners. */
+export function clearLane(
+  nav: NavGrid,
+  x: number,
+  z: number,
+  tx: number,
+  tz: number,
+  radius: number,
+): boolean {
+  const dx = tx - x;
+  const dz = tz - z;
+  const scale = radius / (Math.hypot(dx, dz) || 1);
+  const sx = -dz * scale;
+  const sz = dx * scale;
+  return (
+    isLineClear(nav, x, z, tx, tz) &&
+    isLineClear(nav, x + sx, z + sz, tx + sx, tz + sz) &&
+    isLineClear(nav, x - sx, z - sz, tx - sx, tz - sz)
+  );
+}
+
+/** Shorten the next few steps of the click path without rebuilding the entire route every tick. */
+export function steerAlongRoute(
+  nav: NavGrid,
+  field: Uint16Array,
+  x: number,
+  z: number,
+  radius: number,
+  out: Point,
+): boolean {
+  let cell = downhillCell(nav, field, cellAt(nav, x, z));
+  if (cell < 0) return false;
+  let best = cell;
+  for (let i = 0; i < 5; i++) {
+    cell = downhillCell(nav, field, cell);
+    if (cell < 0) break;
+    hexToWorld(cell % nav.w, Math.floor(cell / nav.w), out);
+    if (!clearLane(nav, x, z, out.x, out.z, radius)) break;
+    best = cell;
+  }
+  hexToWorld(best % nav.w, Math.floor(best / nav.w), out);
+  const distance = Math.hypot(out.x - x, out.z - z) || 1;
+  out.x = (out.x - x) / distance;
+  out.z = (out.z - z) / distance;
+  return true;
 }

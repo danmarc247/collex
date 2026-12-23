@@ -4,7 +4,7 @@ import { linear } from '../curves';
 import { Paint } from '../events';
 import { DODGE_BUFF_STEPS } from '../items';
 import { type PropKind, Tile } from '../level';
-import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
+import { cellAt } from '../nav';
 import { attackPhaseSteps, weaponLevelMult } from '../sheetNumbers';
 import {
   Body,
@@ -19,9 +19,10 @@ import {
   Projectile,
   Velocity,
 } from '../traits';
-import { DODGE, NAV, PAINT_RULES, PLAYER, RATING, RIFLE_STILL, SHEARING, WEAPONS } from '../tuning';
+import { DODGE, PAINT_RULES, PLAYER, RATING, RIFLE_STILL, SHEARING, WEAPONS } from '../tuning';
 import { isFoundryGround } from '../zones/foundryGround';
 import { shedBurnOnDodge } from './ailments';
+import { clickDirection } from './clickDirection';
 import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { playerMoveMult } from './combatHooks';
@@ -54,7 +55,6 @@ const DECEL_SCALE = LOCOMOTION_TUNING.decelSteps / PLAYER.decelSteps;
 const DODGE_SHATTER_PAD = 0.35;
 const DODGE_SHATTER_EXCLUDE: readonly PropKind[] = ['barrel_red'];
 const FOUNDRY_SLIP_BLEND = 0.75;
-const dir = { x: 0, z: 0 };
 
 /** Resolves floor paint into a player traction profile matching tuning and dry-stop rules. */
 function playerTraction(sim: SimInternal, x: number, z: number): SurfaceTraction {
@@ -90,45 +90,6 @@ export function streakAttackSpeedPct(streak: number): number {
 function attackScale(sim: SimInternal, steps: number): number {
   const streakBonus = streakAttackSpeedPct(run(sim.world).streak);
   return attackPhaseSteps(steps, (sim.p.stats.attackSpeedPct ?? 0) + streakBonus);
-}
-
-/** Click-to-move: direction toward actions.moveTo, or null on arrival / no path. */
-function clickDirection(
-  sim: SimInternal,
-  actions: Actions,
-  x: number,
-  z: number,
-): { x: number; z: number } | null {
-  const goal = actions.moveTo;
-  if (!goal) return null;
-  const dx = goal.x - x;
-  const dz = goal.z - z;
-  const d = Math.hypot(dx, dz);
-  if (d <= PLAYER.arriveRadius) {
-    actions.moveTo = null;
-    return null;
-  }
-  const gc = cellAt(sim.nav, goal.x, goal.z);
-  if (gc < 0 || sim.nav.walk[gc] !== 1) {
-    // Steer smoothly toward off-floor/wall cursors so holding mouse-to-move glides along walls.
-    return { x: dx / d, z: dz / d };
-  }
-  const p = sim.p;
-  if (p.moveField.length !== sim.nav.walk.length) p.moveField = new Uint16Array(sim.nav.walk.length);
-  if (p.moveGoal !== gc) {
-    p.moveGoal = gc;
-    fillField(sim.nav, gc, p.moveField, NAV.maxCost * 8);
-  }
-  const here = cellAt(sim.nav, x, z);
-  if (here === gc || (d < 3 && lineOfSight(sim.nav, sim.level, x, z, goal.x, goal.z))) {
-    return { x: dx / d, z: dz / d };
-  }
-  if (here >= 0 && p.moveField[here] === UNREACHABLE) {
-    actions.moveTo = null;
-    return null;
-  }
-  if (descend(sim.nav, p.moveField, x, z, dir)) return { x: dir.x, z: dir.z };
-  return { x: dx / d, z: dz / d };
 }
 
 type PlayerRec = NonNullable<ReturnType<typeof readPlayer>>;

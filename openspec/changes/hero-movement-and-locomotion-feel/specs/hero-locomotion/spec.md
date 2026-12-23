@@ -45,8 +45,8 @@ The simulation SHALL buffer `dodge` inputs for `DODGE.bufferSteps` (`8` steps) a
 - **THEN** `energy` drops by `DODGE.cost`, `iframes` starts at `DODGE.iframes`, and `dodgeCooldown > 0`
 - **AND** the HUD store reports `dodgeCooldownPct > 0` until cooldown reaches `0`
 
-### Requirement: Hybrid WASD and NavMesh Funnel Click-to-Move
-Holding left mouse SHALL continuously update `moveTo` along a funnel-smoothed path (using `three-pathfinding` NavMesh waypoints in the browser and deterministic hex string-pulling in headless `src/sim`), while any non-zero directional `moveX`/`moveZ` input SHALL immediately cancel `moveTo` and cached waypoints on that exact step without transition lag.
+### Requirement: Directional input and smooth ground clicks
+Holding the left mouse button SHALL update the ground target continuously. Browser and headless simulation SHALL use the same deterministic hex field to skip intermediate centres when the player has clearance. Directional input SHALL cancel the target on the same step. Orders without the smoothing flag SHALL retain their original route for replay compatibility.
 
 #### Scenario: Click-to-move string-pulls smoothly around wall corners
 - **GIVEN** a `moveTo` target placed around an L-shaped wall corner with no direct line of sight

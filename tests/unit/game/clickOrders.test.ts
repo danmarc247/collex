@@ -40,7 +40,7 @@ describe('orders of the left button', () => {
 
   test('the ground is followed while the button is held', () => {
     expect(orders.hold(NOTHING, GROUND, HELD)).toBe(false);
-    expect(actions.moveTo).toEqual(GROUND);
+    expect(actions.moveTo).toEqual({ ...GROUND, smooth: true });
   });
 
   test('an enemy out of reach is walked to, one in reach is attacked; shift attacks on the spot', () => {

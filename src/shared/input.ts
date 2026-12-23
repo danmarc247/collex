@@ -178,7 +178,7 @@ export interface Actions<TCommand> extends SkillActionFlags {
   /** The current move order came from the map. */
   waypointTravel?: boolean;
   /** Optional click-to-move goal; null means none. Cleared by the sim on arrival or on WASD input. */
-  moveTo: { x: number; z: number } | null;
+  moveTo: { x: number; z: number; smooth?: boolean } | null;
   /** Consumed (emptied) by step(). */
   commands: TCommand[];
 }

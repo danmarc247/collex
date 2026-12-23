@@ -7,7 +7,7 @@
 - [ ] 1.4 Implement 8-step `dodgeBufferSteps` and attack-recovery cancel in `src/sim/systems/player.ts`, plus pure-sim `lineOfSight` string-pulling for `moveTo` and instant WASD override; expose `dodgeCooldown`, `dodgeCooldownMax`, `iframes`, and `dodgeBufferSteps` in `src/sim/summary.ts`.
 
 ## 2. Navigation, Foley Audio, Rig Blending & HUD (`src/engine/`, `src/game/`)
-- [ ] 2.1 Expose `navFindPath` from `src/game/view/level/index.ts` (`three-pathfinding` NavMesh) and wire continuous LMB funnel click-hold pathing + same-frame WASD cancel in `src/game/game.ts`.
+- [x] 2.1 Smooth continuous ground clicks in the fixed-step simulation and verify same-step directional cancellation and legacy replay compatibility.
 - [ ] 2.2 Add `step_ferrofluid` procedural foley and alternating `'l'`/`'r'` stride pitch/speed modulation in `src/engine/audio/sounds.ts` and `src/engine/audio/engine.ts`.
 - [ ] 2.3 Update `Afterimages` (`src/game/view/actors/afterimage.ts`) to spawn at deterministic dodge-phase `stateSteps` (`1, 4, 7, 10`) on `mid+` tiers (`three/tsl` `MeshBasicNodeMaterial`), suppressed on `low`/`minimal`.
 - [ ] 2.4 Add damped turn-bank & acceleration `rig.lean` (`reducedMotion`-safe), smooth stop-plant stride blend, and foot IK grounding polish in `src/game/view/actors/index.ts`, `animate.ts`, and `hero-rig.ts`.

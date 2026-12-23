@@ -5,9 +5,10 @@ import { FEEDBACK } from '../../../src/game/feedback';
 import { createFlow } from '../../../src/game/flow';
 import { GAME } from '../../../src/game/game';
 import { Paint, type PaintId } from '../../../src/sim/events';
+import { hexToWorld } from '../../../src/sim/hex';
 import type { Item } from '../../../src/sim/items/types';
-import { Surface } from '../../../src/sim/level/schema';
-import { cellAt } from '../../../src/sim/nav';
+import { Surface, Tile } from '../../../src/sim/level/schema';
+import { cellAt, isLineClear } from '../../../src/sim/nav';
 import { STEP } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
@@ -639,6 +640,41 @@ describe('rulebook 2: player-movement — click-to-move', () => {
     const v = must(player(sim).get(Velocity));
     expect(v.x).toBeGreaterThan(0);
     expect(Math.abs(v.z)).toBeLessThan(1e-6);
+  });
+
+  test('click-to-move rounds an L wall in 60 steps without weaving between hex centres', () => {
+    const sim = refSim();
+    for (const [col, row] of [
+      [11, 11],
+      [11, 12],
+      [11, 13],
+      [11, 14],
+      [12, 14],
+    ] as const) {
+      const index = row * sim.nav.w + col;
+      sim.level.tiles[index] = Tile.WALL;
+      sim.nav.walk[index] = 0;
+    }
+    const start = hexToWorld(9, 12);
+    const goal = hexToWorld(14, 12);
+    placePlayer(sim, start.x, start.z);
+    expect(isLineClear(sim.nav, start.x, start.z, goal.x, goal.z)).toBe(false);
+    const input = actions({ moveTo: { ...goal, smooth: true } });
+    let returning = false;
+    let last = start.z;
+    for (let i = 0; i < 60; i++) {
+      step(sim, input);
+      const { x, z } = playerPos(sim);
+      // The first visible bend is diagonal. Do not head due east to the adjacent hex first.
+      if (i === 3) expect(z).toBeLessThan(start.z - 0.1);
+      expect(sim.nav.walk[cellAt(sim.nav, x, z)]).toBe(1);
+      if (z > last + 0.01) returning = true;
+      if (returning) expect(z).toBeGreaterThanOrEqual(last - 0.01);
+      last = z;
+    }
+    const end = playerPos(sim);
+    expect(Math.hypot(end.x - goal.x, end.z - goal.z)).toBeLessThan(0.5);
+    expect(input.moveTo).toBeNull();
   });
 
   test('path around an obstacle wall with a gap to the side', () => {

@@ -20,8 +20,8 @@
   - Add `DODGE.bufferSteps = 8` (`~133 ms` input buffer across active attack frames and late cooldowns) and `DODGE.cooldownMax` helper reference.
   - Add `SURFACE_TRACTION` table keyed by `Surface` (`ASPHALT`: `decelMult: 0.78, accelMult: 0.96, speedMult: 1.0`; `CONCRETE`: `1 / 1 / 1`; `GRATE`: `1 / 1 / 1`; `LINOLEUM`: `0.92 / 1.0 / 1.04`; `FLOODED`: `1.15 / 0.85 / 0.88`; `PLYWOOD`: `1 / 1 / 1`) plus `FERROFLUID_TRACTION` (`speedMult: 0.68, accelMult: 0.65, decelMult: 1.25`) and `PAINT_TRACTION` (`CYAN`: `speedMult: 1.25, accelMult: 1.2`; `OCHRE`: `speedMult: 0.6, accelMult: 0.68, decelMult: 1.2`).
 - **`src/sim/actions.ts` & `src/sim/systems/internal.ts`**:
-  - Extend `Actions` with optional `moveWaypoints?: { x: number; z: number }[] | null` (supplied by browser NavMesh funnel pathing when available; `null`/omitted in headless tests).
-  - Extend `PlayerScratch` with `dodgeBufferSteps: number`, `strideFoot: 'l' | 'r'`, `movePath: { x: number; z: number }[]`, and `movePathGoal: { x: number; z: number }`.
+  - Ground clicks set `moveTo.smooth`. Other orders use the original field descent.
+  - Store the next foot and dodge buffer in player scratch data. Reuse the move field until the goal cell changes.
 - **`src/sim/events.ts`**:
   - Extend `step` `SimEvent` with `foot: 'l' | 'r'`, `speed: number`, and `ferrofluid: boolean` so audio and FX stay synchronized to alternating left/right stride phases.
 - **`src/sim/systems/collide.ts`**:
@@ -35,9 +35,9 @@
   - **Input-buffered dodge & cancel window**:
     - Latch `actions.dodge` into `sim.p.dodgeBufferSteps = DODGE.bufferSteps` on press; decrement each step until consumed or expired.
     - Consume buffer immediately whenever `P.energy >= DODGE.cost && P.dodgeCooldown === 0 && P.state !== 'dodge' && (P.state !== 'attack' || inRecovery)` (firing on the exact first step of `windup + active` recovery).
-  - **Pure-sim funnel string-pulling**:
-    - When `actions.moveWaypoints` is provided by `game.ts`, follow its smoothed waypoints; otherwise, when `actions.moveTo` is set in headless/fallback mode, extract a hex path via `moveField` and string-pull consecutive waypoints using `lineOfSight(sim.nav, sim.level, ...)` so click-to-move cuts straight across open diagonals around corners.
-    - Any non-zero `moveX`/`moveZ` immediately clears `actions.moveTo`, `actions.moveWaypoints`, and `sim.p.movePath` on that exact step.
+  - **Ground movement**
+    - Examine up to six downhill cells and steer toward the farthest clear one before a blockage. Check the centre line and both sides at player radius.
+    - Directional input clears the active target on the same step.
   - **Surface/paint traction & alternating stride foley**:
     - Resolve active cell surface + `PaintGrid` + `ferrofluid_forge` flooded detection; apply speed/accel/decel multipliers; alternate `sim.p.strideFoot` (`'l'` <-> `'r'`) on each `PLAYER.stride` crossing and emit enriched `step` events.
 - **`src/sim/summary.ts`**:
@@ -45,16 +45,13 @@
 
 ### 2. Engine (`src/engine/` — WebGPU/TSL & Web Audio only)
 
-- **`src/engine/navigation/pathfinder.ts`**:
-  - Keep `createNavPathfinder` funnel smoothing (`three-pathfinding`), adding fast `clampToNav(x, z)` / `findPath` reuse without per-frame allocations when click-holding.
 - **`src/engine/audio/sounds.ts`**:
   - Add `step_ferrofluid` procedural foley patch (viscous low-pass magnetic squelch + dampened boot thud) and subtle left/right micro-pitch alternation using `e.foot` and `e.speed` scaling in `AudioEngine`.
 
 ### 3. Game View & HUD (`src/game/`)
 
-- **`src/game/view/level/index.ts` & `src/game/game.ts`**:
-  - Expose `navFindPath(startX, startZ, endX, endZ)` from `LevelView` (`createNavPathfinder` already built per level!).
-  - In `readInput()`, when LMB is held or clicked for movement, query `navFindPath` (re-queried only when target shifts `> 0.4` m or every 6 frames) and pass `actions.moveWaypoints`; clear `actions.moveTo`, `actions.moveWaypoints`, and `pendingStationClick` instantaneously when WASD/left-stick input is non-zero.
+- **`src/game/game/clickOrders.ts`**
+  - Reuse the destination object. Clear the smoothing flag on map, station, enemy and pickup orders.
 - **`src/game/view/actors/afterimage.ts` & `src/game/view/actors/rematerial.ts`**:
   - Spawn ghosts at deterministic dodge-phase steps (`stateSteps` `1, 4, 7, 10`) instead of `tick % 4 === 0`, using TSL Fresnel `MeshBasicNodeMaterial` (`createGhostMaterial`) on `mid`/`high`/`ultra` tiers and suppressing on `low`/`minimal`.
 - **`src/game/view/actors/index.ts`, `animate.ts`, `hero-rig.ts`, `tuning.ts`**:
@@ -67,10 +64,10 @@
 ## Data Flow
 
 ```text
-Input (WASD / LMB hold / Dodge buffer) + LevelView.navFindPath()
-  -> Actions { moveX, moveZ, moveTo, moveWaypoints, dodge }
+Input (WASD / LMB hold / Dodge buffer)
+  -> Actions { moveX, moveZ, moveTo, dodge }
   -> step() -> playerStep():
-       - WASD instant override or funnel waypoint steer
+       - WASD instant override or hex field steering
        - Surface/Paint traction + asymmetric accel/pivot/dry-stop
        - moveCircle() normal -> tangential slide & hex-corner nudge
        - 8-step dodge buffer + attack-recovery cancel + i-frames

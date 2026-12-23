@@ -50,10 +50,12 @@ export function createClickOrders(deps: {
 }): ClickOrders {
   const { sim, focus, actions, command } = deps;
   let goal: Goal | null = null;
-  const destination = { x: 0, z: 0 };
+  const destination: Point & { smooth?: boolean } = { x: 0, z: 0 };
 
   const distance = (p: Point): number => Math.hypot(p.x - focus.x, p.z - focus.z);
-  const walkTo = (p: Point, next: Goal | null): void => {
+  const walkTo = (p: Point, next: Goal | null, smooth = false): void => {
+    if (smooth) destination.smooth = true;
+    else delete destination.smooth;
     destination.x = p.x;
     destination.z = p.z;
     actions.moveTo = destination;
@@ -95,7 +97,7 @@ export function createClickOrders(deps: {
           cancel();
         } else walkTo(station, { kind: 'station', x: station.x, z: station.z });
       } else if (pressed && deps.clickTerminal()) cancel();
-      else walkTo(ground, null);
+      else walkTo(ground, null, true);
       return false;
     },
     arrive() {

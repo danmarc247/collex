@@ -39,14 +39,14 @@ test('held movement reuses a private destination across cancellation and waypoin
   const { player, cursor, input } = setupPointer();
   player.read(0);
   const target = player.actions.moveTo;
-  expect(target).toEqual(cursor);
+  expect(target).toEqual({ ...cursor, smooth: true });
   expect(target).not.toBe(cursor);
   input.leftPressed = false;
   for (let i = 0; i < 60; i++) {
     cursor.z += 0.1;
     player.read(0);
     expect(player.actions.moveTo).toBe(target);
-    expect(target).toEqual(cursor);
+    expect(target).toEqual({ ...cursor, smooth: true });
   }
   player.halt();
   expect(player.actions.moveTo).toBeNull();
@@ -57,14 +57,14 @@ test('held movement reuses a private destination across cancellation and waypoin
   player.read(0);
   expect(player.actions.waypointTravel).toBeFalsy();
   expect(player.actions.moveTo).toBe(target);
-  expect(target).toEqual(cursor);
+  expect(target).toEqual({ ...cursor, smooth: true });
 });
 
 test.each([true, false])('ground click walks toward the cursor without swinging (still held %s)', (held) => {
   const { sim, player, cursor, focus, input } = setupPointer();
   input.leftHeld = held;
   player.read(0);
-  expect(player.actions.moveTo).toEqual(cursor);
+  expect(player.actions.moveTo).toEqual({ ...cursor, smooth: true });
   expect(player.actions.attack).toBe(false);
   input.leftHeld = input.leftPressed = false;
   player.read(0);
@@ -96,7 +96,7 @@ test.each(['halberd', 'rifle'] as const)(
     expect(player.actions).toMatchObject({ aimX: cursor.x, aimZ: cursor.z, moveTo: null });
     input.leftPressed = true;
     player.read(0);
-    expect(player.actions.moveTo).toEqual(cursor);
+    expect(player.actions.moveTo).toEqual({ ...cursor, smooth: true });
   },
 );
 
@@ -119,7 +119,7 @@ test('opening a menu stops map travel but preserves ordinary click movement', ()
   expect(player.actions.moveTo).toBeNull();
   player.read(0);
   player.pause();
-  expect(player.actions.moveTo).toEqual(cursor);
+  expect(player.actions.moveTo).toEqual({ ...cursor, smooth: true });
 });
 
 test.each([false, true])(
