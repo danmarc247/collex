@@ -188,35 +188,6 @@ export interface ProvingStepResult {
   readonly events: readonly ProvingBayEvent[];
 }
 
-export interface ProvingPlayerState {
-  readonly x: number;
-  readonly z: number;
-  readonly hp: number;
-  readonly maxHp: number;
-  readonly energy: number;
-  readonly energyMax: number;
-  readonly scrip: number;
-  readonly stims: number;
-  readonly dead: boolean;
-}
-
-export interface ProvingPlayerDamageResult {
-  readonly player: ProvingPlayerState;
-  readonly damageTaken: number;
-  readonly deathPrevented: boolean;
-  readonly scripLost: number;
-  readonly teleportedToEntrance: boolean;
-  readonly events: readonly ProvingBayEvent[];
-}
-
-export interface ProvingStimResult {
-  readonly player: ProvingPlayerState;
-  readonly used: boolean;
-  readonly consumed: boolean;
-  readonly healed: number;
-  readonly events: readonly ProvingBayEvent[];
-}
-
 export interface ProvingTargetSnapshot {
   readonly id: string;
   readonly entityId: number;

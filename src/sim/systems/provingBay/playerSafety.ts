@@ -1,176 +1,38 @@
-/** Inside the bay the player cannot die and stims are not used up. */
-
-import type { SimEvent } from '../../events';
+/** Resolve protection at the instant of the hit or injection. The cached flags describe the previous step. */
+import { Health, Position, PrevPosition, Velocity } from '../../traits';
+import { emit, must, type SimInternal } from '../internal';
 import { isInsideProvingBay } from './bay';
 import { pushEvent } from './telemetry';
-import type {
-  ProvingBayEvent,
-  ProvingBayState,
-  ProvingPlayerDamageResult,
-  ProvingPlayerState,
-  ProvingStimResult,
-} from './types';
-import { round1 } from './values';
 
-/**
- * Applies incoming damage to the player while evaluating Proving Bay safety protections.
- * Inside the bay, fatal HP loss (`<= 0`) is intercepted: death and scrip loss are prevented,
- * HP is instantly restored to `maxHp`, and the player is safely reset to `bay.entrance`.
- */
-export function applyPlayerDamageInBay(
-  bay: ProvingBayState,
-  player: ProvingPlayerState,
-  incomingDamage: number,
-  simEvents?: SimEvent[],
-): ProvingPlayerDamageResult {
-  const dmg = Math.max(0, round1(incomingDamage));
-  const inBay = isInsideProvingBay(bay, player.x, player.z);
-
-  if (inBay) {
-    const projectedHp = round1(player.hp - dmg);
-    if (projectedHp <= 0) {
-      const safePlayer: ProvingPlayerState = {
-        ...player,
-        hp: player.maxHp,
-        dead: false,
-        x: bay.entrance.x,
-        z: bay.entrance.z,
-      };
-      const safetyEv: ProvingBayEvent = {
-        type: 'provingSafetyTrigger',
-        tick: bay.tick,
-        reason: 'fatal_hp_prevented',
-      };
-      pushEvent(bay, safetyEv);
-      if (simEvents) {
-        simEvents.push({
-          type: 'hit',
-          target: 0,
-          x: player.x,
-          z: player.z,
-          amount: dmg,
-          crit: false,
-          player: true,
-          killed: false,
-        });
-        simEvents.push({
-          type: 'bark',
-          speaker: 'PROVING-04',
-          line: 'FATAL LOAD INTERCEPTED // INTEGRITY RESTORED AT BAY THRESHOLD.',
-        });
-      }
-      return {
-        player: safePlayer,
-        damageTaken: dmg,
-        deathPrevented: true,
-        scripLost: 0,
-        teleportedToEntrance: true,
-        events: [safetyEv],
-      };
-    }
-
-    if (simEvents && dmg > 0) {
-      simEvents.push({
-        type: 'hit',
-        target: 0,
-        x: player.x,
-        z: player.z,
-        amount: dmg,
-        crit: false,
-        player: true,
-        killed: false,
-      });
-    }
-
-    return {
-      player: { ...player, hp: projectedHp, dead: false },
-      damageTaken: dmg,
-      deathPrevented: false,
-      scripLost: 0,
-      teleportedToEntrance: false,
-      events: [],
-    };
-  }
-
-  const nextHp = round1(Math.max(0, player.hp - dmg));
-  const dead = nextHp <= 0;
-  if (simEvents && dmg > 0) {
-    simEvents.push({
-      type: 'hit',
-      target: 0,
-      x: player.x,
-      z: player.z,
-      amount: dmg,
-      crit: false,
-      player: true,
-      killed: dead,
-    });
-    if (dead) {
-      simEvents.push({ type: 'playerDeath', x: player.x, z: player.z });
-    }
-  }
-
-  return {
-    player: { ...player, hp: nextHp, dead },
-    damageTaken: dmg,
-    deathPrevented: false,
-    scripLost: 0,
-    teleportedToEntrance: false,
-    events: [],
-  };
+function occupiedBay(sim: SimInternal) {
+  const bay = sim.provingBay;
+  if (!bay || !sim.player) return null;
+  const pos = must(sim.player.get(Position));
+  return isInsideProvingBay(bay, pos.x, pos.z) ? bay : null;
 }
 
-/**
- * Uses a stimpack with zero-consumption protection inside the Proving Bay.
- * Inside the bay, HP is healed without decrementing `player.stims`.
- */
-export function tryUseStimInBay(
-  bay: ProvingBayState,
-  player: ProvingPlayerState,
-  healShare = 0.45,
-  simEvents?: SimEvent[],
-): ProvingStimResult {
-  const inBay = isInsideProvingBay(bay, player.x, player.z);
-  if (player.dead || player.hp >= player.maxHp || player.stims <= 0) {
-    return {
-      player,
-      used: false,
-      consumed: false,
-      healed: 0,
-      events: [],
-    };
-  }
+export function preserveTrainingStim(sim: SimInternal): boolean {
+  const bay = occupiedBay(sim);
+  if (!bay) return false;
+  pushEvent(bay, { type: 'provingSafetyTrigger', tick: bay.tick, reason: 'stim_preserved' });
+  return true;
+}
 
-  const healAmount = round1(player.maxHp * Math.max(0, healShare));
-  const nextHp = round1(Math.min(player.maxHp, player.hp + healAmount));
-  const actualHeal = round1(nextHp - player.hp);
-
-  const nextPlayer: ProvingPlayerState = {
-    ...player,
-    hp: nextHp,
-    stims: inBay ? player.stims : player.stims - 1,
-  };
-
-  const events: ProvingBayEvent[] = [];
-  if (inBay) {
-    const safetyEv: ProvingBayEvent = {
-      type: 'provingSafetyTrigger',
-      tick: bay.tick,
-      reason: 'stim_preserved',
-    };
-    events.push(safetyEv);
-    pushEvent(bay, safetyEv);
-  }
-
-  if (simEvents) {
-    simEvents.push({ type: 'stim' });
-  }
-
-  return {
-    player: nextPlayer,
-    used: true,
-    consumed: !inBay,
-    healed: actualHeal,
-    events,
-  };
+/** Called only after mitigation, shields and passive saves have left a fatal result. */
+export function interceptTrainingDeath(sim: SimInternal): boolean {
+  const bay = occupiedBay(sim);
+  const pe = sim.player;
+  if (!bay || !pe) return false;
+  const { max } = must(pe.get(Health));
+  pe.set(Health, { hp: max, max });
+  pe.set(Position, { ...bay.entrance });
+  pe.set(PrevPosition, { ...bay.entrance });
+  pe.set(Velocity, { x: 0, z: 0 });
+  pushEvent(bay, { type: 'provingSafetyTrigger', tick: bay.tick, reason: 'fatal_hp_prevented' });
+  emit(sim, {
+    type: 'bark',
+    speaker: 'PROVING-04',
+    line: 'FATAL LOAD INTERCEPTED // INTEGRITY RESTORED AT BAY THRESHOLD.',
+  });
+  return true;
 }

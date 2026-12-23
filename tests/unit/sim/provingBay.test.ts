@@ -5,7 +5,6 @@ import type { SimEvent } from '../../../src/sim/events';
 import { deployToSector, step } from '../../../src/sim/step';
 import { must } from '../../../src/sim/systems/internal';
 import {
-  applyPlayerDamageInBay,
   createProvingBay,
   damageProvingTarget,
   getProvingTelemetry,
@@ -13,31 +12,14 @@ import {
   PROVING_BAY_CONSTANTS,
   PROVING_MODE_SPECS,
   PROVING_MODES,
-  type ProvingPlayerState,
   resetProvingBay,
   selectProvingMode,
   snapshotProvingBay,
   stepProvingBay,
-  tryUseStimInBay,
 } from '../../../src/sim/systems/provingBay';
 import { Position } from '../../../src/sim/traits';
 import { readModuleSource } from '../fixtures/moduleSource';
 import { actions, equipWeapon, makeSim, ofType, placePlayer, run } from './helpers';
-
-function makePlayer(overrides?: Partial<ProvingPlayerState>): ProvingPlayerState {
-  return {
-    x: PROVING_BAY_CONSTANTS.defaultCenter.x,
-    z: PROVING_BAY_CONSTANTS.defaultCenter.z,
-    hp: 100,
-    maxHp: 100,
-    energy: 100,
-    energyMax: 100,
-    scrip: 450,
-    stims: 3,
-    dead: false,
-    ...overrides,
-  };
-}
 
 describe('Ballistics & Calibration Proving Bay (src/sim/systems/provingBay.ts)', () => {
   it('contains zero three/DOM/Math.random/Date.now references and runs deterministically at 60 Hz', () => {
@@ -235,7 +217,7 @@ describe('Ballistics & Calibration Proving Bay (src/sim/systems/provingBay.ts)',
     expect(finalTel.totalHits).toBe(3);
   });
 
-  it('enforces zero-penalty bay flags: no stim consumption, prevents death/scrip loss, and rapidly restores energy on exit', () => {
+  it('sets the safety flags inside and rapidly restores energy on exit', () => {
     const bay = createProvingBay();
     const insideX = PROVING_BAY_CONSTANTS.defaultCenter.x;
     const insideZ = PROVING_BAY_CONSTANTS.defaultCenter.z;
@@ -257,33 +239,6 @@ describe('Ballistics & Calibration Proving Bay (src/sim/systems/provingBay.ts)',
       rapidEnergyRestore: false,
     });
     expect(inStep.playerEnergy).toBe(20);
-
-    // Stim usage inside bay heals without decrementing stims
-    const woundedPlayer = makePlayer({ x: insideX, z: insideZ, hp: 40, stims: 3 });
-    const simEvents: SimEvent[] = [];
-    const stimInBay = tryUseStimInBay(bay, woundedPlayer, 0.45, simEvents);
-    expect(stimInBay.used).toBe(true);
-    expect(stimInBay.consumed).toBe(false);
-    expect(stimInBay.player.stims).toBe(3);
-    expect(stimInBay.player.hp).toBe(85);
-    expect(simEvents.some((e) => e.type === 'stim')).toBe(true);
-
-    // Fatal damage inside bay prevents death & scrip loss, restores full HP, and resets player to bay entrance
-    const fatalInside = applyPlayerDamageInBay(
-      bay,
-      makePlayer({ x: insideX, z: insideZ, hp: 30, maxHp: 100, scrip: 900 }),
-      250,
-      simEvents,
-    );
-    expect(fatalInside.deathPrevented).toBe(true);
-    expect(fatalInside.scripLost).toBe(0);
-    expect(fatalInside.teleportedToEntrance).toBe(true);
-    expect(fatalInside.player.dead).toBe(false);
-    expect(fatalInside.player.hp).toBe(100);
-    expect(fatalInside.player.scrip).toBe(900);
-    expect(fatalInside.player.x).toBe(bay.entrance.x);
-    expect(fatalInside.player.z).toBe(bay.entrance.z);
-    expect(simEvents.some((e) => e.type === 'bark')).toBe(true);
 
     // Stepping outside bay activates rapid energy restoration (2/step = 120/s)
     let energy = 20;
@@ -310,16 +265,6 @@ describe('Ballistics & Calibration Proving Bay (src/sim/systems/provingBay.ts)',
     expect(energy).toBe(100);
     expect(restoredEventSeen).toBe(true);
     expect(bay.safety.rapidEnergyRestore).toBe(false);
-
-    // Outside bay: stim consumes 1 and fatal damage kills normally
-    const stimOutside = tryUseStimInBay(bay, makePlayer({ x: outsideX, z: outsideZ, hp: 50, stims: 3 }));
-    expect(stimOutside.consumed).toBe(true);
-    expect(stimOutside.player.stims).toBe(2);
-
-    const fatalOutside = applyPlayerDamageInBay(bay, makePlayer({ x: outsideX, z: outsideZ, hp: 25 }), 100);
-    expect(fatalOutside.deathPrevented).toBe(false);
-    expect(fatalOutside.player.dead).toBe(true);
-    expect(fatalOutside.player.hp).toBe(0);
   });
 
   it('produces deeply frozen, timestamp-free snapshots', () => {

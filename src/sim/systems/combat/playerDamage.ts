@@ -11,6 +11,7 @@ import { inGrace, limitHit, noteHit } from '../hitLimits';
 import { emit, must, run, type SimInternal } from '../internal';
 import { paintAt } from '../paint';
 import { playerDies } from '../playerDeath';
+import { interceptTrainingDeath } from '../provingBay/playerSafety';
 import { applySurvivalIncomingDamage, getPassiveSkillsState } from '../survivalPassives';
 import { emitAudioEvent } from './audio';
 import { bossEventIds } from './death';
@@ -102,6 +103,19 @@ export function hurtPlayer(
     emit(sim, ev as unknown as Parameters<typeof emit>[1]);
   }
   if (dmgRes.deflected) {
+    return true;
+  }
+  if (dmgRes.killed && interceptTrainingDeath(sim)) {
+    emit(sim, {
+      type: 'hit',
+      target: pe as number,
+      x: pos.x,
+      z: pos.z,
+      amount: dmgRes.damageToHp,
+      crit: false,
+      player: true,
+      killed: false,
+    });
     return true;
   }
   // Debug god mode: hits still land and show, but never kill; godStep refills at step end.

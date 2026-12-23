@@ -8,6 +8,7 @@ import { describeEnemy, recordDamage } from './damageHistory';
 import { clamp, emit, run, type SimInternal } from './internal';
 import { paintAt } from './paint';
 import { playerDies } from './playerDeath';
+import { interceptTrainingDeath } from './provingBay/playerSafety';
 import {
   getPassiveSkillsState,
   thermalGroundingBuildupMult,
@@ -331,6 +332,7 @@ export function ailmentStep(sim: Sim): void {
 
       if (damage > 0) {
         const nextHp = Math.max(s.god ? 1 : 0, h.hp - damage);
+        if (nextHp <= 0 && interceptTrainingDeath(s)) return;
         const hpLost = Math.max(0, h.hp - nextHp);
         h.hp = nextHp;
         pe.set(Health, { hp: nextHp, max: h.max });

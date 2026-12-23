@@ -34,7 +34,6 @@ export {
   type ProvingTargetSpec,
   type ProvingVec2,
 } from './provingBay/modes.data';
-export { applyPlayerDamageInBay, tryUseStimInBay } from './provingBay/playerSafety';
 export { snapshotProvingBay } from './provingBay/snapshot';
 export { stepProvingBay } from './provingBay/stepBay';
 export { getProvingTelemetry } from './provingBay/telemetry';
@@ -48,14 +47,11 @@ export type {
   ProvingDamageSample,
   ProvingHitInput,
   ProvingHitResult,
-  ProvingPlayerDamageResult,
   ProvingPlayerInput,
-  ProvingPlayerState,
   ProvingResetReason,
   ProvingSafetyReason,
   ProvingStepInput,
   ProvingStepResult,
-  ProvingStimResult,
   ProvingTarget,
   ProvingTargetSnapshot,
   ProvingTelemetry,

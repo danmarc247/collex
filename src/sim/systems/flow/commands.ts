@@ -34,6 +34,7 @@ import { spawnDrops } from '../loot';
 import { outpost4Command } from '../outpostIVServices';
 import { injectStim, stimHelps } from '../playerRecovery';
 import { setProvingMode } from '../provingBay';
+import { preserveTrainingStim } from '../provingBay/playerSafety';
 import { saveFloorCheckpoint } from '../sectorProgress';
 import { respawn, travel } from './travel';
 
@@ -54,7 +55,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
         emit(sim, { type: 'bark', speaker: 'K-04', line: 'Integrity already at 100%.' });
         return true;
       }
-      inv.stims--;
+      if (!preserveTrainingStim(sim)) inv.stims--;
       injectStim(sim);
       return true;
     }

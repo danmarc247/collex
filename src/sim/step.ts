@@ -34,6 +34,7 @@ import { stimInjected } from './systems/playerRecovery';
 import { projectileStep } from './systems/projectiles';
 import { explosionStep } from './systems/props';
 import { type ProvingPlayerInput, stepProvingBay } from './systems/provingBay';
+import { preserveTrainingStim } from './systems/provingBay/playerSafety';
 import { ratingStep } from './systems/rating';
 import { relicsAfterPlayer, relicsAtStepEnd } from './systems/relics';
 import { getSkillLoadout, skillsStep } from './systems/skills';
@@ -247,7 +248,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       emit(s, ev as unknown as SimEvent);
     }
     if (passiveRes.stimTriggered) {
-      inv.stims = passiveRes.stims;
+      if (!preserveTrainingStim(s)) inv.stims = passiveRes.stims;
       pe.set(Health, { hp: passiveRes.hp, max: h.max });
       s.p.stimSteps = passiveRes.stimSteps;
       s.p.stimPerStep = passiveRes.stimPerStep;
