@@ -25,3 +25,12 @@ calibration at the prop table and Scrip for rerolls at the dubbing station.
 The focused run passed 91 unit tests across sheet numbers, loadout previews,
 comparisons, prices and character math. All 57 Chromium cases passed across
 the item inspector, character screen, outpost services and hub services.
+
+## Consolidated verification, 23 December 2026
+
+The full `npm run verify` at `614720f0` included this implementation and passed all 104 Playwright tests (recorded in Collex-lirm). The focused regression run at `5bc1fef2` covered the scenario files above and related changes. The counts below are totals across the batch. These later checks did not rerun Playwright.
+
+```text
+Unit       Test Files 47 passed (47)   Tests 556 passed (556)
+Chromium   Test Files 19 passed (19)   Tests 284 passed (284)
+```

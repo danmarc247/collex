@@ -10,4 +10,4 @@
 - [x] 4.2 Write unit test validating icon presence and pattern distinction.
 - [x] 5.1 Implement ARIA live regions and semantic roles in HUD components.
 - [x] 5.2 Write unit test verifying ARIA announcements for HUD updates.
-- [ ] 6.1 Run full verification suite including openspec validate and test runner.
+- [x] 6.1 Run full verification suite including openspec validate and test runner.
