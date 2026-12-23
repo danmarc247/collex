@@ -13,6 +13,7 @@ export function initialHudState(): HudState {
     energy: 100,
     energyMax: 100,
     dodgeCooling: false,
+    dodgeCooldownPct: 0,
     compliance: 0,
     friction: 0,
     streak: 0,

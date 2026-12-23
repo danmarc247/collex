@@ -14,6 +14,8 @@ export interface Vitals {
   energy: number;
   energyMax: number;
   dodgeCooling: boolean;
+  /** Percent remaining, based on the gear worn when the roll began. */
+  dodgeCooldownPct: number;
   /** Heading for the minimap: atan2(dz, dx). */
   angle: number;
   weaponClass: WeaponClass;
@@ -26,6 +28,7 @@ export function createCharacterFeed() {
     energy: 0,
     energyMax: 1,
     dodgeCooling: false,
+    dodgeCooldownPct: 0,
     angle: 0,
     weaponClass: 'baton',
   };
@@ -40,6 +43,7 @@ export function createCharacterFeed() {
       vitals.energy = 0;
       vitals.energyMax = 1;
       vitals.dodgeCooling = false;
+      vitals.dodgeCooldownPct = 0;
       vitals.angle = 0;
       vitals.weaponClass = 'baton';
       const player = world.players[0];
@@ -55,6 +59,8 @@ export function createCharacterFeed() {
         vitals.energy = P.energy;
         vitals.energyMax = P.energyMax;
         vitals.dodgeCooling = P.dodgeCooldown > 0 || P.state === 'dodge';
+        vitals.dodgeCooldownPct =
+          P.dodgeCooldownTotal > 0 ? (100 * P.dodgeCooldown) / P.dodgeCooldownTotal : 0;
         vitals.weaponClass = P.weaponClass;
       }
       // The simulation's heading is atan2(dx, dz); the minimap wants atan2(dz, dx).

@@ -12,7 +12,9 @@ import { damageEnemy } from '../../../src/sim/systems/combat';
 import { deploySector1Zone, deploySector2Zone, deploySector3Zone } from '../../../src/sim/systems/flow';
 import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
 import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives';
-import { Enemy, Run } from '../../../src/sim/traits';
+import { Enemy, Player, Run } from '../../../src/sim/traits';
+
+import { DODGE } from '../../../src/sim/tuning';
 
 /* Collex-mum9: passives, floor counter and boss summon warning never reached the HUD. */
 
@@ -35,6 +37,26 @@ function feed(sim: SimInternal) {
 }
 
 describe('live combat state reaches the HUD', () => {
+  test('dodge spends energy and reports the remaining cooldown through the last step', () => {
+    const sim = hubSim();
+    const build = feed(sim);
+    const store = createHudStore();
+    const hero = sim.player;
+    if (!hero) throw new Error('Missing K-04');
+    expect(hero.get(Player)).toMatchObject({ energy: 100, dodgeCooldown: 0 });
+    step(sim, { ...noActions(), dodge: true });
+    const after = hero.get(Player);
+    expect(after).toMatchObject({ energy: 100 - DODGE.cost, iframes: DODGE.iframes });
+    const total = after?.dodgeCooldown ?? 0;
+    expect(total).toBeGreaterThan(0);
+    for (let remaining = total; remaining >= 0; remaining--) {
+      store.setState(build());
+      expect(store.getState().dodgeCooldownPct).toBeCloseTo((100 * remaining) / total);
+      expect(store.getState().dodgeCooling).toBe(remaining > 0);
+      if (remaining > 0) step(sim, noActions());
+    }
+  });
+
   test('Presentation reads the store at half Compliance', () => {
     const sim = hubSim();
     const run = sim.world.get(Run);

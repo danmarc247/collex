@@ -388,6 +388,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     P.energy -= DODGE.cost;
     P.dodgeCooldown =
       DODGE.steps + Math.round(DODGE.cooldown * Math.max(0.2, 1 - (stats.cooldownPct ?? 0) / 100));
+    P.dodgeCooldownTotal = P.dodgeCooldown;
     fac.angle = Math.atan2(sim.p.dodgeX, sim.p.dodgeZ);
     emit(sim, { type: 'dodge', x: pos.x, z: pos.z, angle: fac.angle });
     shedBurnOnDodge(sim);

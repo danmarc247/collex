@@ -177,6 +177,8 @@ export interface HudState {
   energy: number;
   energyMax: number;
   dodgeCooling: boolean;
+  /** Percent remaining, based on the gear worn when the roll began. */
+  dodgeCooldownPct: number;
   /** 0..100 each. */
   compliance: number;
   friction: number;

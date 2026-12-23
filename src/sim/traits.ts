@@ -125,6 +125,7 @@ export const Player = trait({
   energy: 100,
   energyMax: 100,
   dodgeCooldown: 0,
+  dodgeCooldownTotal: 0,
   /** Steps of invulnerability left. */
   iframes: 0,
   /** Steps the player has stood completely still. */
