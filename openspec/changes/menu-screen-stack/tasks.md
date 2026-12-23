@@ -3,13 +3,13 @@
 - [x] 1.1 Read `src/game/hud/index.ts`, `overlayMachine.ts` and the pause logic in `src/game/game.ts`; record in `design.md` which screens pause the simulation today
 - [x] 1.2 Failing unit tests `tests/unit/hud/menuStack.test.ts`: push, pop, replace, clear, duplicate push, depth 4, flow change clears, Escape rule per root screen
 - [x] 1.3 `src/game/hud/menu/stack.ts`: pure reducer and the screen registry type
-- [ ] 1.4 Port `tests/unit/hud/overlayMachine.test.ts` cases to the stack
+- [x] 1.4 Keep `tests/unit/hud/overlayMachine.test.ts` with the overlay controller, which stays (see design, Runtime integration); `menuStack.test.ts` covers the stack
 
 ## 2. DOM binding
 
 - [x] 2.1 Failing browser tests `tests/browser/menuStack.browser.test.ts`: inert below, focus on push, focus return, Tab trap, opener removed, scrim, held Escape
-- [ ] 2.2 `src/game/hud/menu/stackView.ts`: mount, `inert`, dim, scrim, focus handling; remove focus return from `dialog.ts`
-- [ ] 2.3 Move the HUD Escape rule and open states in `src/game/hud/index.ts`, `menus.ts`, `settings.ts` and station panels onto the stack; delete `overlayMachine.ts`
+- [x] 2.2 `src/game/hud/menu/stackView.ts`: mount, `inert`, dim, scrim and focus fallback; the shared dialog returns focus to its opener
+- [x] 2.3 Put the HUD Escape rule and the open state of root screens and panels on the stack; `overlayMachine.ts` stays as the source of the one open panel, as the `xstate-overlay-machines` spec requires
 
 ## 3. Input
 

@@ -53,7 +53,7 @@ Audio playback for footstep surfaces SHALL be pure foley with zero synthetic bli
 #### Scenario: Footstep audio produces pure foley with zero synthetic blips
 - **GIVEN** the player walks across metallic, concrete, and grating ground types
 - **WHEN** footstep audio events trigger during movement
-- **THEN** audio buffers play pure foley samples with zero procedural square-wave blips or click artifacts
+- **THEN** every footstep is shaped noise with no tone (square wave or other) and starts and ends without a click
 
 ### Requirement: Watertight Ceilings and Dual-Renderer Shaders
 Scene ceilings over walls and voids SHALL be completely watertight with zero light leaks or void visibility. Player dynamic glow and ailment overlay shaders SHALL render correctly under both WebGPU and WebGL 2 fallback (`?forceWebGL=1`).

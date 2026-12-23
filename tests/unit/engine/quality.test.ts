@@ -1,4 +1,6 @@
+import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
+import { applyLook } from '../../../src/engine/look';
 import { autoTier, basePixelRatio, pickTier, QUALITY, TEST_QUALITY } from '../../../src/engine/quality';
 
 const strong = { backend: 'webgpu', memoryGB: 8, cores: 10 } as const;
@@ -103,4 +105,13 @@ test('Table values across the five device tiers', () => {
     ['high', 0.95, 2048, 5, 450, 6, true, 4, false, 1.75, 2_200_000, 8.3],
     ['ultra', 1, 2048, 6, 650, 8, true, 4, false, 1.75, 2_500_000, 8.3],
   ]);
+});
+
+test('every tier above minimal has a shadow map of 1024 or 2048, filtered at its edges', () => {
+  for (const [name, tier] of Object.entries(QUALITY)) {
+    if (name !== 'minimal') expect([1024, 2048], name).toContain(tier.shadowMapSize);
+  }
+  const renderer = { shadowMap: { enabled: false, type: THREE.BasicShadowMap } };
+  applyLook(renderer as unknown as THREE.WebGPURenderer);
+  expect(renderer.shadowMap).toEqual({ enabled: true, type: THREE.PCFShadowMap });
 });
