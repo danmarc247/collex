@@ -22,5 +22,5 @@ Inspection of Collex's HUD D3 visualizations and Three.js rendering hot paths sh
 
 ## Rules & Dependencies
 
-- Follows [AGENTS.md](../../../AGENTS.md): `src/sim/` imports neither `three` nor the DOM; renderer uses only `three/webgpu` and `three/tsl`; boots on `?forceWebGL=1`.
+- Follows [AGENTS.md](../../../../AGENTS.md): `src/sim/` imports neither `three` nor the DOM; renderer uses only `three/webgpu` and `three/tsl`; boots on `?forceWebGL=1`.
 - No new packages or asset sources required.

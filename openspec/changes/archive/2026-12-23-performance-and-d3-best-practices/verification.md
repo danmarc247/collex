@@ -7,7 +7,7 @@ reports the final scale independently of pixel ratio. A production WebGL 2 probe
 reported scale 1 at pixel ratio 0.85 for all three phases with no runtime faults
 (Collex-yrdn.8). The fight averaged 56.9 FPS and missed the frame-time target.
 
-The [character sheet and combat captures](../../../docs/engineering/quality-gates.md#character-sheet-and-combat-verification)
+The [character sheet and combat captures](../../../../docs/engineering/quality-gates.md#character-sheet-and-combat-verification)
 show the fixtures. Chromium observed zero selector calls during 12 animated frames
 after caching the avatar bones, radar dots, bar geometry and comparison cells.
 The same probe previously counted 648 calls. `tests/browser/chartTweens.browser.test.ts`

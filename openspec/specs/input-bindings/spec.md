@@ -7,7 +7,7 @@ Map physical controls to named gameplay actions across input devices.
 ## Requirements
 
 ### Requirement: Action map
-Devices SHALL map to named actions through one binding table (keys are KeyboardEvent codes, Mouse0 to Mouse2 are buttons). Defaults: up W/ArrowUp, down S/ArrowDown, left A/ArrowLeft, right D/ArrowRight, attack Mouse0/J, dodge Space, standGround ShiftLeft, interact F/E, stim Q, inventory I, camLeft Z, camRight X, pause Escape. C opens gear and G opens calibration at the hub. Default actions and HUD shortcuts SHALL use distinct keys. Game code SHALL read these actions, not raw keys.
+Devices SHALL map to named actions through one binding table (keys are KeyboardEvent codes, Mouse0 to Mouse2 are buttons). Defaults: up W/ArrowUp, down S/ArrowDown, left A/ArrowLeft, right D/ArrowRight, attack Mouse0/J, dodge Space, standGround ShiftLeft, interact F/E, stim Q, inventory I, camLeft Z, camRight X, pause Escape. C opens gear and G opens calibration at the hub. No key SHALL be the default of two actions or of an action and a HUD key. Game code SHALL read these actions, not raw keys.
 
 #### Scenario: Press and hold
 - **WHEN** KeyW goes down
@@ -20,6 +20,14 @@ Devices SHALL map to named actions through one binding table (keys are KeyboardE
 #### Scenario: Focus loss
 - **WHEN** the window loses focus
 - **THEN** all held keys, left and right buttons and Shift are released
+
+#### Scenario: Shift stands still
+- **WHEN** ShiftLeft is held and the left button is pressed on open ground
+- **THEN** the player attacks on the spot, does not dodge and spends no dodge energy
+
+#### Scenario: One key, one meaning
+- **WHEN** the default bindings and the HUD keys are compared
+- **THEN** no key code appears twice
 
 ### Requirement: Mouse behaviour
 Left button held on open ground SHALL move toward the cursor, on an enemy SHALL walk into weapon range and attack, on a station within 1.7 m of the cursor SHALL walk up and interact (within 2.3 m at once). Right button held or Shift plus left button or J SHALL attack toward the cursor without moving. Middle drag SHALL rotate the camera by 0.006 rad per pixel, the wheel SHALL zoom, and the context menu SHALL be blocked.

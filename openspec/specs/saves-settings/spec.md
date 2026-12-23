@@ -42,7 +42,7 @@ Every settings change SHALL update the HUD store, re-apply the volumes and the r
 - **THEN** the store changes and storage is not touched
 
 ### Requirement: What a run save holds
-A save SHALL be JSON with `v` 2, the seed, the inventory, the run counters, the character level and the XP towards the next level, each within the limits of the reference below. A save that fails validation, or whose item ids are not unique and below nextId, or whose equipped item sits in a foreign slot, SHALL be rejected and a fresh run started. Loading SHALL restore level and XP, and maximum health SHALL follow from the level.
+A save SHALL be JSON with `v` 2, the seed, the inventory, the run counters, the character level and the XP towards the next level, each within the limits of the reference below. A save that fails validation, or whose item ids are not unique and below nextId, or whose equipped item sits in a foreign slot, SHALL be rejected and handled by *Recovery from an unreadable save* of `save-recovery`. Loading SHALL restore level and XP, and maximum health SHALL follow from the level.
 
 #### Scenario: Round trip
 - **WHEN** a save is written and read back
@@ -50,7 +50,7 @@ A save SHALL be JSON with `v` 2, the seed, the inventory, the run counters, the 
 
 #### Scenario: Duplicate item ids
 - **WHEN** a save holds two items with the same id
-- **THEN** it is rejected and the run starts fresh
+- **THEN** it is rejected and recovery starts
 
 #### Scenario: Level and XP survive
 - **WHEN** a save is written at level 7 with 55 XP and loaded
@@ -58,7 +58,7 @@ A save SHALL be JSON with `v` 2, the seed, the inventory, the run counters, the 
 
 #### Scenario: Invalid level or XP
 - **WHEN** a save holds level 0, level 100, a fractional level or XP at or above the next threshold before level 30
-- **THEN** it is rejected and the run starts fresh
+- **THEN** it is rejected and recovery starts
 
 #### Reference: What a run save holds
 

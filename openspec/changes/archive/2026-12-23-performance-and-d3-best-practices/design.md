@@ -2,7 +2,7 @@
 
 ## Governing Rules & Applicable Skills
 
-- Binding rules: [AGENTS.md](../../../AGENTS.md) (fixed-step `1/60 s`, `src/sim` imports neither `three` nor the DOM, `three/webgpu` + `three/tsl` only, `?forceWebGL=1` WebGL 2 parity).
+- Binding rules: [AGENTS.md](../../../../AGENTS.md) (fixed-step `1/60 s`, `src/sim` imports neither `three` nor the DOM, `three/webgpu` + `three/tsl` only, `?forceWebGL=1` WebGL 2 parity).
 - Applicable skills in `.agents/skills/`:
   - `performance-budgets` (16.6 ms frame target, 300 draw-call ceiling on the mid tier (`GAME.md`: 150 low, 300 mid, 600 high), adaptive scaling, `vitest bench`)
   - `threejs-webgpu-tsl` (`InstancedMesh` batching, zero per-frame allocations, `RenderPipeline` stability)
