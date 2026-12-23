@@ -127,7 +127,7 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
       `${s.character?.level ?? 1}.${s.character?.chassisProfileId ?? ''}.${s.character?.sovereignCatalysts ?? ''}`,
       equippedSlot ? 'eq' : 'bag',
       s.openStation ?? 'none',
-      s.currencies.scrip,
+      s.openStation === 'proptable' ? s.currencies.tape : s.currencies.scrip,
     ].join('|');
     if (keyOf === inspectedSig) return;
     inspectedSig = keyOf;
