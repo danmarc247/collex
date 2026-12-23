@@ -1,8 +1,9 @@
 /* Box of the side panel at every station: under the place title, above the action dock, scrolling inside.
    Two classes on the panel, because the general `.hud .dlg` limit comes later in the sheet. */
 .hud .dlg.dlg-station {
-  --side-top: calc(16px + 2.2em);
-  --side-bottom: max(94px, 24px + 4.3em);
+  /* Small windows use the full height. */
+  --side-top: 8px;
+  --side-bottom: 8px;
   right: 12px;
   top: var(--side-top);
   bottom: var(--side-bottom);
@@ -16,11 +17,29 @@
 .hud[data-overlay="station"] .prompt {
   visibility: hidden;
 }
-/* Small windows have no room beside the panel: it takes the full height. */
-@media (max-width: 780px), (max-height: 440px) {
+/* The place can wrap as fonts load or the interface grows. Reserve its settled
+   height independently of the entrance animation. Compact docks are 67px tall. */
+@media (width > 780px) and (height > 440px) {
+  .hud .place {
+    anchor-name: --station-place;
+  }
   .hud .dlg.dlg-station {
-    --side-top: 8px;
-    --side-bottom: 8px;
+    --side-bottom: max(94px, 24px + 4.3em);
+    --place-top: 24px;
+    --title-height: 2.2em;
+    --side-top: calc(var(--place-top) + var(--title-height) + 8px);
+  }
+  .hud[data-hud-compact="true"] .dlg.dlg-station {
+    --place-top: 10px;
+    --title-height: 4.3em;
+  }
+  .hud[data-hud="compact"] .dlg.dlg-station {
+    --side-bottom: 94px;
+  }
+  @supports (max-height: anchor-size(height)) {
+    .hud .dlg.dlg-station {
+      --side-top: calc(var(--place-top) + anchor-size(--station-place height, var(--title-height)) + 8px);
+    }
   }
 }
 
