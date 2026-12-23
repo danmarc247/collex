@@ -85,6 +85,7 @@ export const LIBRARY_EST_CODE_KB: Readonly<Record<string, number>> = Object.free
   'camera-controls': 44,
   'three-mesh-bvh': 68,
   flatbush: 7,
+  '@homie-rocks/scatter': 5,
   d3: 280,
   tone: 245,
   gsap: 72,

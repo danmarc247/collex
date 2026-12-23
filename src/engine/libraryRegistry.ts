@@ -33,6 +33,8 @@ export type LibraryLayer =
 export interface LibraryEntry {
   readonly pkg: string;
   readonly version: string;
+  /** A shared profiler row may cover several independently pinned modules. */
+  readonly packages?: Readonly<Record<string, string>>;
   readonly layer: LibraryLayer;
   readonly role: string;
   readonly module: string;
@@ -112,6 +114,17 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     note: 'createNoise2D in src/sim/level/generate.ts (not instrumented: generator file owned by the sim work).',
   },
   {
+    pkg: '@homie-rocks/scatter',
+    version: '0.1.0',
+    layer: 'Procedural Generation',
+    role: 'Route clearance, keep-out masks and prop spacing',
+    module: 'src/sim/level/scatterAdapter.ts',
+    note: 'Placement runs during level generation. The simulation does not report per-call counts for this adapter.',
+    readsFrom: [],
+    feedsInto: ['koota'],
+    wiring: 'game',
+  },
+  {
     pkg: 'rot-js',
     version: '2.2.1',
     layer: 'Procedural Generation',
@@ -125,7 +138,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
   // WebGPU Renderer & VFX
   {
     pkg: 'three',
-    version: '0.187.0',
+    version: '0.188.0',
     layer: 'WebGPU Renderer & VFX',
     role: 'WebGPURenderer + TSL node materials + PCF dynamic shadows + WebGL 2 fallback (?forceWebGL=1)',
     module: 'src/engine/renderer.ts, src/engine/look.ts, src/game/view/**',
@@ -199,6 +212,14 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
   {
     pkg: 'd3',
     version: '3.x / 4.x',
+    packages: {
+      'd3-force': '3.0.1',
+      'd3-interpolate': '3.0.2',
+      'd3-scale': '4.0.3',
+      'd3-selection': '3.0.1',
+      'd3-shape': '3.2.1',
+      'd3-zoom': '3.0.1',
+    },
     layer: 'UI, Data Viz & Motion',
     role: 'Gear radar and comparison charts, Ink graph layout and zoom',
     module: 'src/game/hud/character/d3Adapter.ts, src/game/hud/debug/d3Graph.ts',
@@ -228,6 +249,16 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     wiring: 'core',
   },
   // Audio & Narrative
+  {
+    pkg: 'tracery-grammar',
+    version: '2.8.4',
+    layer: 'Audio & Narrative',
+    role: 'Seeded field encounters, operator barks and lore',
+    module: 'src/sim/lore/traceryLore.ts, src/sim/npc/hubRoutines/barks.ts, src/sim/npc/fieldEncounters.ts',
+    readsFrom: [],
+    feedsInto: ['koota'],
+    wiring: 'game',
+  },
   {
     pkg: 'inkjs',
     version: '2.4.0',

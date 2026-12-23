@@ -277,6 +277,14 @@ export const mountLibraryLab: DebugTabMount = (ctx) => {
         run,
       ),
       h('div', { class: 'small', text: lib.role }),
+      lib.packages
+        ? h('div', {
+            class: 'small mono',
+            text: Object.entries(lib.packages)
+              .map(([name, version]) => `${name}@${version}`)
+              .join(' · '),
+          })
+        : '',
       lib.note ? h('div', { class: 'small dbgx-notes', text: lib.note }) : '',
       h('div', {
         class: 'muted small mono',
@@ -285,7 +293,8 @@ export const mountLibraryLab: DebugTabMount = (ctx) => {
       out,
       visual,
     );
-    el.dataset.search = `${lib.pkg} ${lib.role} ${lib.module} ${lib.layer}`.toLowerCase();
+    el.dataset.search =
+      `${lib.pkg} ${Object.keys(lib.packages ?? {}).join(' ')} ${lib.role} ${lib.module} ${lib.layer}`.toLowerCase();
     return el;
   }
 

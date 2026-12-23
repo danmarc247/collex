@@ -96,10 +96,10 @@ Visual identity and UI styling follow [`MOOD.md`](MOOD.md) (the visual moodboard
 Frame flow runs strictly in one direction:
 
 1. **Input → Actions** (`src/engine/input.ts`)
-2. **Pure Fixed-Step Simulation & AI** (`src/sim/`, 60 Hz ECS via `koota`, `@yantra-core/sutra`, `yuka`, `kompute`, seeded `pure-rand`, zero Three.js or DOM imports)
+2. **Pure Fixed-Step Simulation & AI** (`src/sim/`, 60 Hz ECS via `koota`, `@yantra-core/sutra`, `yuka`, seeded `pure-rand`, zero Three.js or DOM imports)
 3. **In-Memory Event Bus & State Machines** (`nanoevents`, `xstate`, `zustand`, `idb-keyval`)
-4. **WebGPU / TSL Renderer, Physics & VFX** (`three@0.187.0` WebGPU + TSL with automatic WebGL 2 fallback, `@dimforge/rapier3d-compat`, `three-mesh-bvh`, `three-pathfinding`, `three.quarks`, `@pixiv/three-vrm`, `animejs`)
-5. **HTML/CSS Tactical HUD, Data Viz & Kinetic UI** (`d3`, `gsap`, `motion`, `stats-gl`, `inkjs`, `tone`, `zzfx`)
+4. **WebGPU / TSL Renderer, Physics & VFX** (`three@0.188.0` WebGPU + TSL with automatic WebGL 2 fallback, `three-mesh-bvh`, `three.quarks`, `camera-controls`, `tsl-textures`)
+5. **HTML/CSS Tactical HUD, Data Viz & Kinetic UI** (D3 modules, `gsap`, `stats-gl`, `inkjs`, `tone`, `zzfx`)
 
 ```mermaid
 flowchart LR
@@ -109,9 +109,10 @@ flowchart LR
     ZOD["zod"] --> KOOTA
     KOOTA --> SUTRA["@yantra-core/sutra (Rule Tree)"]
     SUTRA --> YUKA["yuka (Agents & FSM)"]
-    SUTRA --> KOMP["kompute (Steering)"]
     YUKA --> KOOTA
-    KOMP --> KOOTA
+    SCATTER["@homie-rocks/scatter"] --> KOOTA
+    FLAT["flatbush"] --> KOOTA
+    LORE["tracery-grammar"] --> KOOTA
   end
 
   subgraph BUS["State, Bus & Persistence"]
@@ -123,22 +124,19 @@ flowchart LR
   end
 
   subgraph GPU["WebGPU Renderer, Physics & VFX"]
-    KOOTA --> THREE["three@0.187.0 (WebGPURenderer + TSL)"]
-    KOOTA --> RAPIER["@dimforge/rapier3d-compat"]
+    KOOTA --> THREE["three@0.188.0 (WebGPURenderer + TSL)"]
     THREE --> BVH["three-mesh-bvh"]
-    THREE --> NAV["three-pathfinding"]
     NANO --> QUARKS["three.quarks/webgpu"]
-    NANO --> ANIME["animejs"]
-    VRM["@pixiv/three-vrm"] --> THREE
     QUARKS --> THREE
-    ANIME --> THREE
+    GSAP --> THREE
+    CAMERA["camera-controls"] --> THREE
+    TSL["tsl-textures"] --> THREE
     THREE --> STATS["stats-gl"]
   end
 
   subgraph UI["Tactical HUD, Data Viz & Audio"]
-    ZUS --> D3["d3 (Radar + Rig Viz)"]
+    ZUS --> D3["D3 modules (gear charts and graph)"]
     ZUS --> GSAP["gsap (Kinetic UI)"]
-    MOTION["motion"] --> GSAP
     NANO --> TONE["tone (Ambience)"]
     NANO --> ZZFX["zzfx (Combat SFX)"]
   end
@@ -154,24 +152,28 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 | **Simulation & ECS** | `zod` | `4.6.7` | Runtime validation for level grids & saves (`src/sim/level/schema.ts`) |
 | **AI & Rules** | `@yantra-core/sutra` | `1.8.0` | Declarative behavior-tree tactical rule engine (`src/sim/ai/sutraRules.ts`) |
 | **AI & Rules** | `yuka` | `0.7.8` | Headless autonomous vehicles, flocking & encounter coordinator (`src/sim/ai/yukaAgent.ts`) |
-| **AI & Rules** | `kompute` | `1.13.0` | Spatial Arrive/Seek/Separation steering solver (`src/sim/ai/komputeSteering.ts`, adapter-only; live steering uses `yuka`) |
+| **Procedural Gen** | `@homie-rocks/scatter` | `0.1.0` | Route clearance and prop spacing (`src/sim/level/scatterAdapter.ts`) |
 | **Procedural Gen** | `pure-rand` | `8.4.2` | Seedable PRNG (`xoroshiro128+`) for deterministic worlds & loot (`src/sim/rng.ts`) |
 | **Procedural Gen** | `simplex-noise` | `4.0.3` | 3-octave fBm elevation & moisture drainage banding (`src/sim/level/generate.ts`) |
 | **Procedural Gen** | `rot-js` | `2.2.1` | BSD-3-Clause; hex cellular cave interiors (default cave engine), hex FOV & path helpers (`src/sim/level/rotAdapter.ts`) |
-| **WebGPU & VFX** | `three` | `0.187.0` | `WebGPURenderer`, TSL node materials, dynamic PCF shadows & WebGL 2 fallback |
+| **WebGPU & VFX** | `tsl-textures` | `3.0.6` | Procedural surface wear (`src/engine/materials/tslTextures.ts`) |
+| **WebGPU & VFX** | `camera-controls` | `3.1.2` | Orbit and zoom (`src/engine/cameraRig.ts`) |
+| **WebGPU & VFX** | `three` | `0.188.0` | `WebGPURenderer`, TSL node materials, dynamic PCF shadows & WebGL 2 fallback |
 | **WebGPU & VFX** | `three.quarks` | `0.18.0` | WebGPU batched GPU particle bursts (`src/game/view/fx/quarks.ts`) |
-| **WebGPU & VFX** | `@pixiv/three-vrm` | `3.6.1` | Optional VRM 1.0 humanoid avatar loader (`src/game/view/actors/vrmLoader.ts`, adapter-only; lazy-loaded on explicit call) |
 | **WebGPU & VFX** | `stats-gl` | `4.2.3` | Live GPU/CPU frame telemetry overlay (`src/engine/statsOverlay.ts`) |
-| **Physics & Nav** | `@dimforge/rapier3d-compat` | `0.21.0` | Optional WASM 3D rigid-body physics adapter (`src/engine/physics/rapier.ts`, adapter-only; not booted by default) |
+| **Physics & Nav** | `flatbush` | `4.10.0` | Spatial index for placement and packs (`src/sim/spatial/flatbushIndex.ts`) |
 | **Physics & Nav** | `three-mesh-bvh` | `0.10.1` | Accelerated BVH raycasting & static mesh collision (`src/engine/physics/bvh.ts`) |
-| **Physics & Nav** | `three-pathfinding` | `1.3.0` | NavMesh polygon zone builder (`src/engine/navigation/pathfinder.ts`, partial; path queries not yet wired) |
-| **UI & Motion** | `d3` | `7.9.2` | 6-axis Combat Telemetry Radar & articulated K-04 rig preview (`src/game/hud/inventoryViz.ts`) |
+| **UI & Motion** | `d3-zoom` | `3.0.1` | Graph navigation (`src/game/hud/debug/d3Graph.ts`) |
+| **UI & Motion** | `d3-shape` | `3.2.1` | Radar geometry (`src/game/hud/character/d3Adapter.ts`) |
+| **UI & Motion** | `d3-selection` | `3.0.1` | SVG selections (`src/game/hud/character/d3Adapter.ts`) |
+| **UI & Motion** | `d3-scale` | `4.0.3` | Chart scales (`src/game/hud/character/d3Adapter.ts`) |
+| **UI & Motion** | `d3-interpolate` | `3.0.2` | Chart transitions (`src/game/hud/character/d3Adapter.ts`) |
+| **UI & Motion** | `d3-force` | `3.0.1` | Ink graph layout (`src/game/hud/debug/d3Graph.ts`) |
 | **UI & Motion** | `gsap` | `3.15.1` | Kinetic editorial typography & staggered UI choreography (`src/engine/gsapUi.ts`) |
-| **UI & Motion** | `motion` | `15.0.3` | Logarithmic panel & scalar micro-transitions (`src/engine/motion.ts`) |
-| **UI & Motion** | `animejs` | `5.1.0` | 3D actor hit-squash & spawn-pop spring animations (`src/engine/animeThree.ts`) |
 | **UI & Motion** | `@fontsource/noto-sans` | `5.3.1` | Bundled clean sans-serif fallback typography |
-| **Audio & Story** | `inkjs` | `2.4.0` | Non-linear sci-fi narrative runtime (`src/sim/story/story.ts`, `story/*.ink`) |
-| **Audio & Story** | `tone` | `15.1.22` | 45-layer procedural environmental ambience (non-music) (`src/engine/audio/ambience.ts`) |
+| **Audio & Story** | `tracery-grammar` | `2.8.4` | Lore, encounters and barks (`src/sim/lore/traceryLore.ts`) |
+| **Audio & Story** | `inkjs` | `2.4.0` | Non-linear sci-fi narrative runtime (`src/game/story/index.ts`, `story/*.ink`) |
+| **Audio & Story** | `tone` | `15.1.22` | 45-layer procedural environmental ambience (non-music) (`src/engine/audio/boot.ts`) |
 | **Audio & Story** | `zzfx` | `1.4.0` | Zero-latency procedural combat & UI micro-SFX (`src/engine/audio/sfx.ts`) |
 | **State & Bus** | `xstate` | `5.33.5` | App-level state machine (`title` → `playing` → `paused` → `dead`) |
 | **State & Bus** | `zustand` | `5.1.0` | Unidirectional HUD view-model store (`src/game/hud/index.ts`) |

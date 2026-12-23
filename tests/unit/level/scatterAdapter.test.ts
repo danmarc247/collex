@@ -10,9 +10,12 @@ test('only the adapter imports the exact locked release', () => {
   const lock = JSON.parse(read('package-lock.json')).packages;
   expect(lock[''].dependencies[name]).toBe('0.1.0');
   expect(lock[`node_modules/${name}`].version).toBe('0.1.0');
+  // The debug registry and profiler name the package without importing it.
+  const importsScatter =
+    /\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)['"`]@homie-rocks\/scatter(?:[/'"`])/;
   expect(
     readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(
-      (f) => f.endsWith('.ts') && read(`src/${f}`).includes(name),
+      (f) => f.endsWith('.ts') && importsScatter.test(read(`src/${f}`)),
     ),
   ).toEqual(['sim/level/scatterAdapter.ts']);
 });

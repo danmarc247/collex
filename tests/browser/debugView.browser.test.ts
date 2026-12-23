@@ -142,6 +142,9 @@ describe('Debug view tabs without dev data', () => {
       const card = q(`[data-lib="${lib.pkg}"]`).textContent;
       expect(card).toContain(`${lib.pkg}@${lib.version}`);
       expect(card).toContain(lib.module);
+      for (const [name, version] of Object.entries(lib.packages ?? {})) {
+        expect(card).toContain(`${name}@${version}`);
+      }
       for (const link of [...lib.readsFrom, ...lib.feedsInto]) expect(card).toContain(link);
     }
   });
