@@ -14,6 +14,7 @@ export {
 } from './tuning/enemies';
 export { DODGE, PLAYER, STIM } from './tuning/player';
 export {
+  CALM_OPENING,
   CAMPAIGN_XP,
   LEVEL_DAMAGE_GROWTH,
   RATING,

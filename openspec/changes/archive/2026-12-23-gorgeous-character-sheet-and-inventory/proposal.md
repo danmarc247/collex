@@ -37,5 +37,5 @@ The current inventory dialog (`src/game/hud/inventory.ts`) splits equipment and 
 
 ## Rules & Dependencies
 
-- Complies with [AGENTS.md](../../../AGENTS.md): `src/sim/` imports neither `three` nor the DOM; 3D viewport uses `three/webgpu` and `three/tsl` only and boots cleanly with `?forceWebGL=1`.
+- Complies with [AGENTS.md](../../../../AGENTS.md): `src/sim/` imports neither `three` nor the DOM; 3D viewport uses `three/webgpu` and `three/tsl` only and boots cleanly with `?forceWebGL=1`.
 - No new packages or external asset sources required.

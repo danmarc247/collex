@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check",
     "test": "vitest run",
+    "test:playthrough": "PLAYTHROUGH=all vitest run tests/unit/playthrough/templates",
     "test:browser": "vitest run -c vitest.browser.config.ts",
     "test:e2e": "playwright test",
     "test:smoke": "playwright test tests/e2e/boot.spec.ts",

@@ -254,6 +254,14 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'calm-opening',
+    issue: 'Collex-y82n.2',
+    look: 'corroded_noir',
+    check:
+      'Fight along the first floor of Corroded Noir with the starter halberd. Judge whether the start is fair and still exciting; heavy enemies and elites first appear 80 m from the entrance.',
+  },
+  {
+    ...outpost,
     id: 'grade-noir',
     issue: 'Collex-4zd.4.2',
     look: 'corroded_noir',

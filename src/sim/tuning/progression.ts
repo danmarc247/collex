@@ -45,6 +45,12 @@ export const CAMPAIGN_XP = {
 /** Weapon damage share gained per character level above 1 (not yet read by player.ts: follow-up). */
 export const LEVEL_DAMAGE_GROWTH = 0.08;
 
+/**
+ * Near the start of the first floor of the campaign (radius in meters) ordinary enemies stand in for
+ * enforcers and elites: a new character has no gear yet and falls to a group of them within a minute.
+ */
+export const CALM_OPENING = { zoneId: 'corroded_noir', floor: 1, radius: 80 } as const;
+
 export type Sector1PacingBand = 'onboarding' | 'tactical_ramp' | 'skill_check';
 
 export interface Sector1ZonePacingCurve {

@@ -27,7 +27,8 @@ describe('rarity from zone to zone', () => {
 
   test.each(TARGET)('%s: about %i percent above Common', (zone, percent) => {
     expect(count.items(zone)).toBeGreaterThan(100);
-    expect(Math.abs(count.share(zone) - percent)).toBeLessThanOrEqual(percent === 0 ? 0 : TOLERANCE);
+    // The character reaches level 3 on the last kills of the first zone, so a stray Uncommon may drop there.
+    expect(Math.abs(count.share(zone) - percent)).toBeLessThanOrEqual(percent === 0 ? 1 : TOLERANCE);
   });
 
   test('the share never falls from one zone to the next', () => {

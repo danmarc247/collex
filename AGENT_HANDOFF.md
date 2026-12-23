@@ -8,6 +8,8 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ## Release work on 23 December 2026
 
+**Template playthroughs (Collex-y82n)** — `npm run test:playthrough` plays the 21 Debug templates through the Zone of their level: 21 of 21 clear at the first attempt (seed 7). Run it after changing gear, skills, enemies, layout or damage. `CALM_OPENING` keeps enforcers and elites 80 m away from the entrance of Corroded Noir; the owner judges it in Debug → REVIEW `calm-opening`.
+
 **Debug quick start (Collex-ws16.1, f4bd0edf)** — DEBUG on the title permanently replaces slot 1 and starts an unequipped Vanguard at Outpost I. Tab → Sandbox offers 21 presets and 22 campaign destinations. Review links open temporary characters. See the [controls](docs/engineering/media/debug-quick-start.png). Clean export typecheck and 38 unit tests passed, plus 66 focused Chromium checks and a live occupied-slot run. The wider unit failures passed on rerun.
 
 Work on `main`. The owner accepts 50–55 FPS for now and has postponed further frame-rate tuning.

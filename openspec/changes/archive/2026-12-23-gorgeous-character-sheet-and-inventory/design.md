@@ -2,7 +2,7 @@
 
 ## Governing Rules & Applicable Skills
 
-- Binding rules: [AGENTS.md](../../../AGENTS.md) (`src/sim/` pure deterministic logic, `three/webgpu` + `three/tsl` only, `?forceWebGL=1` parity, `1/60 s` fixed step, `60 FPS` budget).
+- Binding rules: [AGENTS.md](../../../../AGENTS.md) (`src/sim/` pure deterministic logic, `three/webgpu` + `three/tsl` only, `?forceWebGL=1` parity, `1/60 s` fixed step, `60 FPS` budget).
 - Applicable skills in `.agents/skills/`:
   - `ui-input-accessibility` (HTML/CSS editorial layout, `>= 12px` floor, WCAG AA contrast, keyboard & gamepad focus traversal)
   - `threejs-webgpu-tsl` (3D K-04 rig viewport using `WebGPURenderer` / `three/tsl` with `?forceWebGL=1` parity)

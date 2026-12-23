@@ -19,6 +19,10 @@ One runner family covers all four. Every example below was run on the pinned ver
 
 Every OpenSpec scenario maps to at least one test named after it.
 
+**Playthroughs.** `tests/unit/playthrough/templates/` plays the characters of the Debug console through the
+Zone of their level with ordinary actions. Unit tests run a quick selection; run `npm run test:playthrough`
+(all 21, about 4 minutes) after changing gear, skills, enemies, level layout or damage.
+
 ## Unit
 
 - Target: `src/sim`. Build a small world, call `step()`, assert on traits.
