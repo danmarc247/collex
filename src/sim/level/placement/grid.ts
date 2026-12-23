@@ -1,14 +1,8 @@
 import { hexDistance } from '../../hex';
 import { C_HEX_ROW, C_HEX_W, C_PACK_HALO, C_PACK_SEED_GAP, SEED_PAD_X, SEED_PAD_Y } from './constants';
 
-/** Inline odd-r hex step distance matching `hexDistance` in `src/sim/hex.ts`. */
-export function fastHexDist(c1: number, r1: number, c2: number, r2: number): number {
-  const q1 = c1 - ((r1 - (r1 & 1)) >> 1);
-  const q2 = c2 - ((r2 - (r2 & 1)) >> 1);
-  const dq = q1 - q2;
-  const dr = r1 - r2;
-  return (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) * 0.5;
-}
+/** Keep the historical placement export bound to the shared odd-row metric. */
+export const fastHexDist = hexDistance;
 
 function buildHexDisk(radius: number): readonly [Int8Array, Int8Array] {
   const even: number[] = [];

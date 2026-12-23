@@ -1,8 +1,8 @@
-import type { SpeciesSpec, TilesetEcology } from '../../enemies/ecology';
+import type { TilesetEcology } from '../../enemies/ecology';
 import { sectorEcology } from '../../enemies/tilesets';
 import { hexToWorld, worldToHex } from '../../hex';
 import type { Rng } from '../../rng';
-import { type LevelBuilder, type Rect, r2, rectCenter } from '../builder';
+import { type LevelBuilder, type Rect, rectCenter } from '../builder';
 import {
   blockWorldSeed,
   computeBannedCells,
@@ -11,7 +11,6 @@ import {
   type PlacementPrecomputed,
   packRadius,
   progressBand,
-  roleSpecies,
   roomSlots,
   roomTemplateAt,
   stampCells,
@@ -19,14 +18,12 @@ import {
   stampHalo,
   swarmCap,
 } from '../placement';
-import { fastHexDist } from '../placement/grid';
+import { createPackWriter, type Member } from '../placement/packWriter';
 import {
   AREA_TOP_UP,
   DEPTH_EXTRA_EVERY,
   DEPTH_EXTRA_MAX,
   OPENING_PROGRESS,
-  type PackRole,
-  TEMPLATES,
   type TemplateId,
 } from '../placementTuning';
 import { BUILD_136_DENSITY_PER_100, MAX_SPAWNS, SECTOR_PARAMS, type SectorTheme } from '../tuning';
@@ -34,15 +31,6 @@ import { C_ESCORT_RADIUS, C_PACK_SEED_GAP, TILE_FLOOR, TILE_WALL } from './grid'
 import type { GenRoom, Roles } from './layout';
 
 // ---------------------------------------------------------------- area-scaled spawn top-up
-
-const TOP_UP_ROLE_ORDER: Record<PackRole, number> = {
-  front: 0,
-  heavy: 1,
-  swarm: 2,
-  runner: 3,
-  ranged: 4,
-  elite: 5,
-};
 
 /** Spawn target of a sector (growing-sectors): min(MAX_SPAWNS, ceil(floor cells / 100 x theme density)). */
 export function areaSpawnTarget(theme: SectorTheme, floorCells: number): number {
@@ -139,6 +127,20 @@ export function topUpAreaSpawns(
       packSums.set(s.pack, { sx: s.x, sz: s.z, count: 1, room: s.room });
     }
   }
+  const writer = createPackWriter({
+    b,
+    eco,
+    rng,
+    step,
+    reach,
+    taken,
+    halo,
+    seedBlocked,
+    packsIn,
+    firstPack: pack,
+    blockGridSeed,
+  });
+  const { put, compose } = writer;
   const worldSeedOut = { x: 0, z: 0 };
   for (const ps of packSums.values()) {
     const gx = ps.sx / ps.count;
@@ -157,7 +159,7 @@ export function topUpAreaSpawns(
     const y0 = Math.max(0, r.y);
     const x1 = Math.min(w, r.x + r.w);
     const y1 = Math.min(h, r.y + r.h);
-    const packPlus1 = pack + 1;
+    const packPlus1 = writer.nextTag;
     for (let y = y0; y < y1; y++) {
       const rowOff = y * w;
       for (let x = x0; x < x1; x++) {
@@ -205,85 +207,6 @@ export function topUpAreaSpawns(
     }
     const pool = inner.length > 0 ? inner : free;
     return pool.length > 0 ? rng.pick(pool) : null;
-  };
-
-  interface Member {
-    role: PackRole;
-    species: SpeciesSpec;
-    elite: boolean;
-  }
-
-  const put = (roomId: number, cells: [number, number][], members: Member[], seedCell: [number, number]) => {
-    const [cx, cy] = seedCell;
-    const radius = packRadius(members.length);
-    const local = cells.filter(([x, y]) => fastHexDist(x, y, cx, cy) <= radius);
-    if (members.length === 0 || local.length < members.length) return 0;
-    const near = local
-      .sort(
-        (u, v) =>
-          fastHexDist(u[0], u[1], cx, cy) - fastHexDist(v[0], v[1], cx, cy) || u[1] - v[1] || u[0] - v[0],
-      )
-      .slice(0, members.length);
-    const ordered = [...members].sort((a, c) => (a.elite === c.elite ? 0 : a.elite ? -1 : 1));
-    let elites = 0;
-    for (let i = 0; i < ordered.length; i++) if ((ordered[i] as Member).elite) elites++;
-    const head = near.slice(0, elites);
-    const tail = near
-      .slice(elites)
-      .sort((u, v) => (reach[u[1] * w + u[0]] as number) - (reach[v[1] * w + v[0]] as number));
-    const slots = [...head, ...tail];
-    const rest = ordered
-      .slice(elites)
-      .map((m, k) => ({ m, k }))
-      .sort((a, c) => TOP_UP_ROLE_ORDER[a.m.role] - TOP_UP_ROLE_ORDER[c.m.role] || a.k - c.k)
-      .map((e) => e.m);
-    const final = [...ordered.slice(0, elites), ...rest];
-    const tag = pack + 1;
-    for (let j = 0; j < final.length; j++) {
-      const m = final[j] as Member;
-      const [x, y] = slots[j] as [number, number];
-      taken[y * w + x] = 1;
-      b.spawns.push({
-        kind: m.species.baseKind,
-        species: m.species.id,
-        x: r2(x + 0.5 + rng.range(-0.2, 0.2)),
-        z: r2(y + 0.5 + rng.range(-0.2, 0.2)),
-        pack,
-        room: roomId,
-        elite: m.elite,
-      });
-      stampHalo(halo, w, h, x, y, tag);
-    }
-    hexToWorld(cx, cy, worldSeedOut);
-    blockWorldSeed(seedBlocked, w, h, cx, cy, worldSeedOut.x, worldSeedOut.z);
-    blockGridSeed(seedBlocked, w, h, cx + 0.5, cy + 0.5);
-    if (roomId >= 0 && roomId < packsIn.length) packsIn[roomId] = (packsIn[roomId] as number) + 1;
-    pack++;
-    return final.length;
-  };
-
-  const compose = (id: TemplateId, extra: number, capSize?: number): Member[] => {
-    const out: Member[] = [];
-    const tmpl = TEMPLATES[id];
-    const first = tmpl.findIndex(([role]) => role !== 'elite');
-    for (let k = 0; k < tmpl.length; k++) {
-      const [role, min, max] = tmpl[k] as readonly [PackRole, number, number];
-      const pool = roleSpecies(eco, role);
-      if (pool.length === 0) continue;
-      const species = rng.pick(pool);
-      let count: number;
-      if (role === 'swarm') {
-        const hi = Math.min(swarmCap(step), capSize ?? swarmCap(step));
-        count =
-          capSize !== undefined
-            ? Math.max(1, Math.min(hi, capSize))
-            : Math.min(hi, rng.int(species.packMin, species.packMax));
-      } else {
-        count = rng.int(min, max) + (k === first ? extra : 0);
-      }
-      for (let j = 0; j < count; j++) out.push({ role, species, elite: role === 'elite' });
-    }
-    return out;
   };
 
   const roomProg = new Float64Array(rooms.length);

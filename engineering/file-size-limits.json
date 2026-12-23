@@ -37,7 +37,6 @@
   "src/game/view/level/tilesets.ts": 655,
   "src/game/view/zones/galleryOpticView.ts": 614,
   "src/sim/content/contracts.ts": 546,
-  "src/sim/level/placement.ts": 546,
   "src/sim/npc/fieldEncounters.ts": 682,
   "src/sim/npc/hubInteractionRouter.ts": 780,
   "src/sim/npc/hubNpcs.ts": 559,

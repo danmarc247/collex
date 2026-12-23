@@ -11,16 +11,9 @@
 import type { SpeciesSpec } from '../enemies/ecology';
 import { sectorEcology } from '../enemies/tilesets';
 import { hexToWorld } from '../hex';
-import { type Rect, r2, rectCenter } from './builder';
+import { type Rect, rectCenter } from './builder';
 import { C_ESCORT_RADIUS, C_HEX_ROW, C_HEX_W, TILE_FLOOR, TILE_WALL } from './placement/constants';
-import {
-  blockWorldSeed,
-  fastHexDist,
-  stampCells,
-  stampedAroundAtLeast,
-  stampedAroundCount,
-  stampHalo,
-} from './placement/grid';
+import { fastHexDist, stampCells, stampedAroundAtLeast, stampedAroundCount } from './placement/grid';
 import {
   densityRange,
   densityStep,
@@ -29,8 +22,8 @@ import {
   roleSpecies,
   roomSlots,
   roomTemplateAt,
-  swarmCap,
 } from './placement/packs';
+import { createPackWriter, type Member } from './placement/packWriter';
 import { computeBannedCells, fastReach, routeRooms } from './placement/reach';
 import { PlacementError, type PlacementInput, type PlaceRoom } from './placement/types';
 import {
@@ -51,19 +44,9 @@ import {
   OPENING_PROGRESS,
   type PackRole,
   ROUTE_PACK_BUDGET,
-  TEMPLATES,
   type TemplateId,
 } from './placementTuning';
 import { MAX_SPAWNS, SECTOR_PARAMS } from './tuning';
-
-/** Order in which roles take cells: lowest walk distance from the start first. */
-const ROLE_ORDER: Record<PackRole, number> = { front: 0, heavy: 1, swarm: 2, runner: 3, ranged: 4, elite: 5 };
-
-interface Member {
-  role: PackRole;
-  species: SpeciesSpec;
-  elite: boolean;
-}
 
 // ---------------------------------------------------------------- main
 
@@ -110,7 +93,8 @@ export function placeEnemies(input: PlacementInput): void {
   let stampId = 0;
 
   const packsIn = new Int32Array(rooms.length);
-  let pack = 0;
+  const writer = createPackWriter({ b, eco, rng, step, reach, taken, halo, seedBlocked, packsIn });
+  const { put, compose } = writer;
   const [lo, hi] = densityRange(theme, depth);
   const target = rng.int(lo, hi);
 
@@ -120,7 +104,7 @@ export function placeEnemies(input: PlacementInput): void {
     if (tiles[i] !== TILE_FLOOR || occupied[i] || solid[i]) return false;
     if (reach[i] === -1 || taken[i] || banned[i]) return false;
     const hVal = halo[i] as number;
-    return hVal === 0 || hVal === pack + 1;
+    return hVal === 0 || hVal === writer.nextTag;
   };
 
   const cellsOf = (r: Rect, lane: 'no' | 'only' | 'any') => {
@@ -129,7 +113,7 @@ export function placeEnemies(input: PlacementInput): void {
     const y0 = Math.max(0, r.y);
     const x1 = Math.min(w, r.x + r.w);
     const y1 = Math.min(h, r.y + r.h);
-    const packPlus1 = pack + 1;
+    const packPlus1 = writer.nextTag;
     for (let y = y0; y < y1; y++) {
       const rowOff = y * w;
       for (let x = x0; x < x1; x++) {
@@ -142,82 +126,6 @@ export function placeEnemies(input: PlacementInput): void {
         if (lane === 'only' && (roomOf[i] as number) >= 0) continue;
         out.push([x, y]);
       }
-    }
-    return out;
-  };
-
-  /** Puts a pack around a seed cell: elite on the seed, front toward the start, ranged behind. */
-  const put = (
-    roomId: number,
-    cells: [number, number][],
-    members: Member[],
-    seed: [number, number],
-    radius = packRadius(members.length),
-  ) => {
-    const [cx, cy] = seed;
-    const local = Number.isFinite(radius)
-      ? cells.filter(([x, y]) => fastHexDist(x, y, cx, cy) <= radius)
-      : [...cells];
-    if (members.length === 0 || local.length < members.length) return 0;
-    const near = local
-      .sort(
-        (u, v) =>
-          fastHexDist(u[0], u[1], cx, cy) - fastHexDist(v[0], v[1], cx, cy) || u[1] - v[1] || u[0] - v[0],
-      )
-      .slice(0, members.length);
-    const ordered = [...members].sort((a, c) => (a.elite === c.elite ? 0 : a.elite ? -1 : 1));
-    const slots: [number, number][] = [];
-    // elites take the cells closest to the seed; the rest go by walk distance from the start
-    let elites = 0;
-    for (let i = 0; i < ordered.length; i++) if ((ordered[i] as Member).elite) elites++;
-    const head = near.slice(0, elites);
-    const tail = near
-      .slice(elites)
-      .sort((u, v) => (reach[u[1] * w + u[0]] as number) - (reach[v[1] * w + v[0]] as number));
-    slots.push(...head, ...tail);
-    const rest = ordered
-      .slice(elites)
-      .map((m, k) => ({ m, k }))
-      .sort((a, c) => ROLE_ORDER[a.m.role] - ROLE_ORDER[c.m.role] || a.k - c.k)
-      .map((e) => e.m);
-    const final = [...ordered.slice(0, elites), ...rest];
-    const tag = pack + 1;
-    for (let j = 0; j < final.length; j++) {
-      const m = final[j] as Member;
-      const [x, y] = slots[j] as [number, number];
-      taken[y * w + x] = 1;
-      b.spawns.push({
-        kind: m.species.baseKind,
-        species: m.species.id,
-        x: r2(x + 0.5 + rng.range(-0.2, 0.2)),
-        z: r2(y + 0.5 + rng.range(-0.2, 0.2)),
-        pack,
-        room: roomId,
-        elite: m.elite,
-      });
-      stampHalo(halo, w, h, x, y, tag);
-    }
-    const sw = hexToWorld(cx, cy);
-    blockWorldSeed(seedBlocked, w, h, cx, cy, sw.x, sw.z);
-    if (roomId >= 0 && roomId < packsIn.length) packsIn[roomId] = (packsIn[roomId] as number) + 1;
-    pack++;
-    return final.length;
-  };
-
-  /** Members of a template, with extra members on its first non-elite role. */
-  const compose = (id: TemplateId, extra: number): Member[] => {
-    const out: Member[] = [];
-    const tmpl = TEMPLATES[id];
-    const first = tmpl.findIndex(([role]) => role !== 'elite');
-    for (let k = 0; k < tmpl.length; k++) {
-      const [role, min, max] = tmpl[k] as readonly [PackRole, number, number];
-      const pool = roleSpecies(eco, role);
-      if (pool.length === 0) continue;
-      const species = rng.pick(pool);
-      let count: number;
-      if (role === 'swarm') count = Math.min(swarmCap(step), rng.int(species.packMin, species.packMax));
-      else count = rng.int(min, max) + (k === first ? extra : 0);
-      for (let j = 0; j < count; j++) out.push({ role, species, elite: role === 'elite' });
     }
     return out;
   };
