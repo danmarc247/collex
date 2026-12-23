@@ -7,7 +7,7 @@
 - [x] 1.6 Afterimages clone the hero figure
 - [x] 1.7 Browser tests for budget, grounding, death, grip, coat, names, afterimages
 - [x] 1.8 Measure planted-foot drift in the browser capture harness after walk and run calibration
-- [ ] 1.9 Coat panels read as rigid boards in spins and dodges: more rope segments or narrower panels
+- [x] 1.9 Give each coat panel five rope segments and verify bending during movement
 - [ ] 1.10 Owner sign-off on look and feel (gallery and clip, skill review-loop)
 
 ## 2. Weapons and names

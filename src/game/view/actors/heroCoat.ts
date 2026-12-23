@@ -2,6 +2,29 @@
 import * as THREE from 'three/webgpu';
 import { HERO_COAT } from './tuning';
 
+/** Bones per coat-tail chain. */
+export const COAT_SEGS = HERO_COAT.joints.length;
+
+/**
+ * A point on a coat-tail panel in bind space: `u` across the panel (0 at the back seam, 1 at the
+ * side), `v` down its length (0 at the waist, 1 at the hem). The panel wraps an ellipse around the
+ * body that flares wider and further back toward the hem; the rope runs down its middle (u 0.5).
+ */
+export function coatPoint(side: 'l' | 'r', u: number, v: number, out: THREE.Vector3): THREE.Vector3 {
+  const C = HERO_COAT;
+  const x = side === 'l' ? 1 : -1;
+  const th = C.arc[0] + (C.arc[1] - C.arc[0]) * u;
+  const rx = C.radius[0] + C.flare[0] * v;
+  const rz = C.radius[1] + C.flare[1] * v;
+  return out.set(x * rx * Math.sin(th), C.top - C.length * v, -rz * Math.cos(th) - C.back * v * v);
+}
+
+export function coatJoints(side: 'l' | 'r') {
+  return Array.from({ length: COAT_SEGS + 1 }, (_, k) =>
+    coatPoint(side, 0.5, k / COAT_SEGS, new THREE.Vector3()),
+  );
+}
+
 export interface Rope {
   /** Bind-space points 0..COAT_SEGS (the chain's joints and its tip). */
   bind: THREE.Vector3[];
@@ -66,7 +89,7 @@ export function advanceCoat(
       q.copy(p);
       p.add(_v);
       p.y -= C.gravity * step * step;
-      const stiff = 1 - (1 - (C.stiffness[k - 1] as number)) ** (step * 60);
+      const stiff = 1 - (1 - (C.joints[k - 1] as (typeof C.joints)[number]).stiffness) ** (step * 60);
       p.lerp(targets[k] as THREE.Vector3, stiff);
     }
   }
@@ -87,7 +110,7 @@ export function advanceCoat(
       if (p.y < floor) p.y = floor;
       // Tether: the cloth never strays further than this from where the hips would hold it.
       const tgt = targets[k] as THREE.Vector3;
-      const lim = C.tether[k - 1] as number;
+      const lim = (C.joints[k - 1] as (typeof C.joints)[number]).tether;
       const off = _v.subVectors(p, tgt).length();
       if (off > lim) p.copy(tgt).addScaledVector(_v, lim / off);
     }

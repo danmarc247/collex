@@ -234,7 +234,7 @@ export const HERO_BODY = {
   gripHold: [0.36, 0.6] as const,
 } as const;
 
-/** K-04's coat-tails: panel shape (hero-rig.ts coatPoint) and the verlet rope that swings it. */
+/** K-04's coat-tails: panel shape (heroCoat.ts coatPoint) and the verlet rope that swings it. */
 export const HERO_COAT = {
   /** Waist height of the panel's top edge and its length down to the hem (m). */
   top: 1.045,
@@ -250,10 +250,15 @@ export const HERO_COAT = {
   /** Velocity kept per 1/60 s (air drag), gravity (m/s2), pull toward the rest shape per 1/60 s. */
   damping: 0.8,
   gravity: 9.8,
-  stiffness: [0.38, 0.24, 0.16] as const,
   iterations: 3,
-  /** Furthest each joint may stray from its rigid rest position (m). */
-  tether: [0.12, 0.24, 0.34] as const,
+  /** Each joint has a rest pull and maximum displacement (m). Keep the waist firmer than the hem. */
+  joints: [
+    { stiffness: 0.48, tether: 0.06 },
+    { stiffness: 0.32, tether: 0.13 },
+    { stiffness: 0.2, tether: 0.21 },
+    { stiffness: 0.11, tether: 0.3 },
+    { stiffness: 0.05, tether: 0.4 },
+  ],
   /** Collision radii around thigh and shin axes, and the lowest hem height (m). */
   thighR: 0.125,
   shinR: 0.1,

@@ -576,7 +576,7 @@ test('both coat tails keep their local pose after a turn and teleport at reset',
           .map((bone) => bone.quaternion.clone().normalize());
       };
       const initial = pose();
-      expect(initial).toHaveLength(6);
+      expect(initial).toHaveLength(10);
       hero.root.position.set(12, 0, -8);
       hero.root.rotation.y = Math.PI / 2;
       const moved = pose();
@@ -665,7 +665,7 @@ test('the coat-tails trail a run and swing on after a stop, inside the tether an
     const tipLocal = () => {
       view.group.updateMatrixWorld(true);
       const hips = view.group.getObjectByName('k04_hips') as THREE.Object3D;
-      return hips.worldToLocal(at(view, 'k04_coatl2'));
+      return hips.worldToLocal(at(view, 'k04_coatl4'));
     };
     p.set(Player, { state: 'idle', speed: 0 });
     for (let i = 0; i < 40; i++) view.update(sim, [], frame());
@@ -677,8 +677,12 @@ test('the coat-tails trail a run and swing on after a stop, inside the tether an
       p.set(PrevPosition, { x: 0, z: (i * 7.8) / 60 });
       p.set(Velocity, { x: 0, z: 7.8 });
       view.update(sim, [], frame());
-      expect(at(view, 'k04_coatl2').y).toBeGreaterThan(0);
+      expect(at(view, 'k04_coatl4').y).toBeGreaterThan(0);
     }
+    const root = at(view, 'k04_coatl0');
+    const waist = at(view, 'k04_coatl1').sub(root);
+    const hem = at(view, 'k04_coatl4').sub(at(view, 'k04_coatl3'));
+    expect(waist.angleTo(hem), 'the panel bends along its length at speed').toBeGreaterThan(0.1);
     const running = tipLocal();
     expect(running.distanceTo(rest)).toBeGreaterThan(0.01);
     // Stop dead: the coat keeps moving for a few frames, then settles back near rest.

@@ -42,7 +42,8 @@ import {
   type WeightFn,
   wire,
 } from './hero-geo';
-import { COAT_SEGS, coatPoint, type HeroBoneName, HeroSkeleton } from './hero-rig';
+import { type HeroBoneName, HeroSkeleton } from './hero-rig';
+import { COAT_SEGS, coatJoints, coatPoint } from './heroCoat';
 import { createHeroLoadout } from './heroLoadout';
 import { PLAYER_GLOW_COLORS, type PlayerGlowState } from './playerGlow';
 import { HERO_BODY, HERO_COAT } from './tuning';
@@ -426,11 +427,10 @@ function buildGeometry(h: HeroSkeleton): THREE.BufferGeometry {
 
   // --- Coat-tails: two thick panels (charcoal outside, crimson lining) on the coat rope bones.
   for (const s of ['l', 'r'] as const) {
-    const joints: THREE.Vector3[] = [];
-    for (let k = 0; k <= COAT_SEGS; k++) joints.push(coatPoint(s, 0.5, k / COAT_SEGS, new THREE.Vector3()));
+    const joints = coatJoints(s);
     const top = joints[0]?.clone().add(V(0, 0.08, 0)) as THREE.Vector3;
     const bones = [I('hips')];
-    for (let k = 0; k < COAT_SEGS; k++) bones.push(I(`coat${s}${k as 0 | 1 | 2}`));
+    for (let k = 0; k < COAT_SEGS; k++) bones.push(I(`coat${s}${k}` as HeroBoneName));
     const along = chain([top, ...joints], bones, 0.05);
     // Every vertex takes the weights of the panel's centre line at its height.
     const coatW: WeightFn = (p) => {

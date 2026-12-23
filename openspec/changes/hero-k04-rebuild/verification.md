@@ -48,3 +48,7 @@ Owner review 23 on 23 December 2026 — Approved. Keep the smoother joint bend d
 ## Dodge alignment · Collex-enmh
 
 On 23 December the actor fixture exposed a second horizontal translation in both root and hip tracks. K-04's hips ended up as much as 1.79 m from the simulated position on a backward dodge. The hero now uses private in-place copies of the four dodge clips. Vertical travel, rotations, timing and simulation stay intact. The four-direction Chromium test checks the 0.4 m radius throughout the dodge and eight recovery steps. Fifteen unit and 31 Chromium tests passed. Three opt-in shots were skipped in that run. Compare the separate fixed-camera capture [before](../../../docs/engineering/media/decisions/dodge.png) and [after](../../../docs/engineering/media/decisions/dodge-centered.png).
+
+## Coat motion · Collex-72m
+
+Each panel now uses five rope joints with greater freedom near the hem. The mesh and solver use the same bind points. In Chromium, the first and final visible sections differ in direction by more than 0.1 radians during a run. Turn, teleport, floor, stop and geometry checks pass. The side view shows the [three-joint panel](../../../docs/engineering/media/decisions/dodge-centered.png) and [five-joint panel](../../../docs/engineering/media/decisions/dodge-coat.png) with the same corrected dodge path. Try Debug → REVIEW → Collex-72m and press Space while moving. Owner sign-off remains open.

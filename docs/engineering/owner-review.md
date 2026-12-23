@@ -11,6 +11,7 @@ Press **Tab** or **F9** in live play, open **REVIEW**, and select **JUMP**. No d
 | #21 | Try each of six floor devices. The character starts on the device, with enemies removed. |
 | Collex-v3ni.9 | Watch the outpost lights for distracting flicker. |
 | Collex-ljlz.10 | Fight on the Foundry floor at level 8 with a rifle. |
+| Collex-72m | Run and press Space. Compare the [old hem](media/decisions/dodge-centered.png) and the [five-joint hem](media/decisions/dodge-coat.png) as the coat settles. |
 | Collex-l1p7.4 | Compare the three chassis and remove equipment in the character sheet. |
 
 The owner reviewed all 23 pictures on 23 December. Conditional approval takes effect when the described change lands. Motion and sound still need the indicated playtests.

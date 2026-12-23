@@ -14,7 +14,15 @@
  * Pure render-side code: reads the KayKit bones, writes only its own bones.
  */
 import * as THREE from 'three/webgpu';
-import { advanceCoat, createLegCapsule, type LegCapsule, type Rope, updateLegCapsules } from './heroCoat';
+import {
+  advanceCoat,
+  COAT_SEGS,
+  coatJoints,
+  createLegCapsule,
+  type LegCapsule,
+  type Rope,
+  updateLegCapsules,
+} from './heroCoat';
 import { HERO_BODY, HERO_COAT } from './tuning';
 
 /** KayKit deform bones mirrored by the hero, parents first. */
@@ -44,25 +52,10 @@ export const HERO_BONES = [
   'toesr',
 ] as const;
 type SourceBone = (typeof HERO_BONES)[number];
-export type HeroBoneName = SourceBone | `coat${'l' | 'r'}${0 | 1 | 2}`;
+export type HeroBoneName =
+  SourceBone | `coat${'l' | 'r'}${Extract<keyof typeof HERO_COAT.joints, `${number}`>}`;
 
-/** Bones per coat-tail chain. */
-export const COAT_SEGS = 3;
 const SIDES = ['l', 'r'] as const;
-
-/**
- * A point on a coat-tail panel in bind space: `u` across the panel (0 at the back seam, 1 at the
- * side), `v` down its length (0 at the waist, 1 at the hem). The panel wraps an ellipse around the
- * body that flares wider and further back toward the hem; the rope runs down its middle (u 0.5).
- */
-export function coatPoint(side: 'l' | 'r', u: number, v: number, out: THREE.Vector3): THREE.Vector3 {
-  const C = HERO_COAT;
-  const x = side === 'l' ? 1 : -1;
-  const th = C.arc[0] + (C.arc[1] - C.arc[0]) * u;
-  const rx = C.radius[0] + C.flare[0] * v;
-  const rz = C.radius[1] + C.flare[1] * v;
-  return out.set(x * rx * Math.sin(th), C.top - C.length * v, -rz * Math.cos(th) - C.back * v * v);
-}
 
 interface Fk {
   /** Matrix of each bone relative to the figure root (metres for the hero, units for KayKit). */
@@ -282,8 +275,7 @@ export class HeroSkeleton {
       .invert();
     const C = HERO_COAT;
     for (const s of SIDES) {
-      const pts: THREE.Vector3[] = [];
-      for (let k = 0; k <= COAT_SEGS; k++) pts.push(coatPoint(s, 0.5, k / COAT_SEGS, new THREE.Vector3()));
+      const pts = coatJoints(s);
       const first = this.bones.length;
       let parent = hipsI;
       const len: number[] = [];

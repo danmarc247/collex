@@ -8,6 +8,13 @@ const floor = { ...outpost, issue: '#21', level: 24, weapon: 'rifle' } as const;
 export const reviews = [
   {
     ...outpost,
+    id: 'coat',
+    issue: 'Collex-72m',
+    weapon: 'rifle',
+    check: 'Run, dodge with Space and stop to check the bend and settling of both coat tails.',
+  },
+  {
+    ...outpost,
     id: 'cave',
     issue: '#10',
     scene: 'tenement',
