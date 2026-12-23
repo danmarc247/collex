@@ -845,6 +845,23 @@ the [sector manifests](src/engine/sectors/manifests.ts). Each mount selects a me
 Minimal and low use 256 MiB, mid uses 512 MiB, and high and ultra use 1,024 MiB.
 A scope change evicts inactive entries and checks the new budget. A same-sector
 remount updates the budget without disposing textures in use.
+
+The [asset cache](src/engine/assets/assetCache.ts) shares pending requests. A
+new view can adopt an unfinished download during travel. If nobody adopts it,
+completion releases its resources. Failed downloads can retry immediately.
+The actor pool keeps its shared templates in core even on a cold title start.
+
+[Level preparation](src/game/view/level/index.ts) loads props, landmarks and
+surface maps in parallel. The [outpost mount](src/game/view/level/outpostHubMount.ts)
+owns crew routines, rack updates and nearby shadow casters. During travel the
+opaque progress screen stays up through scene compilation and post-process
+warm-up. The optional orbital effect starts on arrival so its animation clock
+runs alongside the camera move.
+
+The [Chromium soak test](tests/browser/assetMemorySoak.browser.test.ts) checks
+loader estimates and renderer geometry and texture counts after 20 unloads.
+It does not measure total driver memory.
+
 The [sector loader](src/game/sectors/registry.ts) has its own dynamic imports and
 tests. The live level view uses the manifests directly.
 

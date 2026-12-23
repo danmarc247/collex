@@ -26,7 +26,7 @@ describe('level change', () => {
   const say = (name: string) => () => void log.push(name);
 
   const setup = (
-    warm = async () => void log.push('warm'),
+    warm: () => Promise<void> = async () => void log.push('warm'),
     persist: () => Promise<void> = async () => void log.push('save'),
   ) => {
     const scene = new THREE.Scene();
@@ -91,6 +91,30 @@ describe('level change', () => {
     ]);
     expect(levels).toMatchObject({ rebuilding: false, travelling: false, warming: false, built: true });
     expect(controls.fade).toBe(0);
+  });
+
+  test('the loading screen covers every pending compile before the arrival animation', async () => {
+    let finish!: () => void;
+    const compiling = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const { levels, play, controls } = setup(() => compiling);
+    const done = levels.travel('Outpost');
+    try {
+      await vi.waitFor(() => expect(levels.warming).toBe(true));
+      expect(log).toContain('screen on');
+      expect(log).toContain('update view');
+      expect(log).not.toContain('screen off');
+      expect(play).not.toHaveBeenCalled();
+      expect(controls.fade).toBe(1);
+    } finally {
+      finish();
+      await done;
+    }
+    expect(log).toContain('screen off');
+    expect(play).toHaveBeenCalledOnce();
+    expect(controls.fade).toBe(0);
+    levels.dispose();
   });
 
   test('Zone 0 and hub travel play a single matching transition after warmup', async () => {

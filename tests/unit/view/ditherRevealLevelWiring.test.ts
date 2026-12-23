@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { createWorld } from 'koota';
 import * as THREE from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { PropTemplate, SurfaceMaps } from '../../../src/engine/assets/loader';
+import { loadSurface, type PropTemplate, type SurfaceMaps } from '../../../src/engine/assets/loader';
 import { QUALITY } from '../../../src/engine/quality';
 import type { FrameInfo, ViewContext } from '../../../src/game/view/types';
 import { type Level, Surface, Tile } from '../../../src/sim/level/schema';
@@ -45,6 +45,10 @@ vi.mock('../../../src/game/view/level/stations/landmarkAnchor', () => ({
 }));
 
 import { createLevelView } from '../../../src/game/view/level';
+import {
+  createLandmarkAnchor,
+  type LandmarkAnchorPart,
+} from '../../../src/game/view/level/stations/landmarkAnchor';
 
 function makeCompactLevel(): Level {
   const w = 10;
@@ -205,6 +209,28 @@ afterEach(() => {
 });
 
 describe('LevelView dither reveal wiring', () => {
+  test('a failed floor releases its landmark even when the model finishes after teardown', async () => {
+    const sim = makeFakeSim(makeCompactLevel());
+    let finish!: (part: LandmarkAnchorPart) => void;
+    const pending = new Promise<LandmarkAnchorPart>((resolve) => {
+      finish = resolve;
+    });
+    vi.mocked(createLandmarkAnchor).mockReturnValueOnce(pending);
+    vi.mocked(loadSurface).mockRejectedValueOnce(new Error('floor unavailable'));
+    const view = createLevelView(makeContext(), sim);
+    const dispose = vi.fn();
+    try {
+      await expect(view.ready).rejects.toThrow('floor unavailable');
+      expect(view.group.visible).toBe(false);
+    } finally {
+      view.dispose();
+      finish({ mesh: null, dispose });
+      await pending;
+      sim.world.destroy();
+    }
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
   test('level/index.ts stays strictly on three/webgpu without WebGL/GLSL leaks', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/game/view/level/index.ts'), 'utf8');
     expect(source).toContain("from 'three/webgpu'");
