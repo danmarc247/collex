@@ -1,14 +1,15 @@
 import axe from 'axe-core';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '../../src/game/base.css';
 import { createHud, createHudStore } from '../../src/game/hud';
 import type { DeathRecapState, HudIntents } from '../../src/game/hud/state';
 import { STR } from '../../src/game/hud/strings';
 
+const flow = vi.fn<HudIntents['flow']>();
 const intents: HudIntents = {
   command: () => {},
-  flow: () => {},
+  flow,
   openStation: () => {},
   toggleInventory: () => {},
   settings: () => {},
@@ -31,6 +32,7 @@ let hud: ReturnType<typeof createHud>;
 let store: ReturnType<typeof createHudStore>;
 const address = window.location.href;
 beforeEach(() => {
+  flow.mockClear();
   // As in the published game: without the debug view, which takes the Tab key.
   history.replaceState(null, '', '?test=1');
   host = document.createElement('div');
@@ -87,7 +89,10 @@ test('Recap visible to a screen reader: the open dialog is described by it', asy
   await die(slam);
   const dialog = one('dead-screen');
   const id = dialog?.getAttribute('aria-describedby');
-  expect(id && document.getElementById(id)?.textContent).toContain(slam.sentence);
+  const description = id && document.getElementById(id)?.textContent;
+  expect(description).toContain(slam.sentence);
+  for (const row of slam.rows) expect(description).toContain(row.name);
+  expect(description).toContain(slam.hint);
   expect(dialog?.getAttribute('role')).toBe('dialog');
   expect(dialog?.contains(document.activeElement)).toBe(true);
 });
@@ -116,6 +121,9 @@ test('Way on in a small window: Enter redeploys at once, and the keyboard can sc
   await expect.poll(() => text?.scrollTop ?? 0).toBeGreaterThan(20);
   await userEvent.keyboard('{Tab}');
   expect(document.activeElement).toBe(one('death-respawn'));
+  expect(flow).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Enter}');
+  expect(flow).toHaveBeenCalledExactlyOnceWith('respawn');
 });
 
 test('Single source: one row and no empty rows', async () => {

@@ -8,9 +8,23 @@
 | Killed by an elite | `tests/unit/sim/damageHistory.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Killed by an ailment | `tests/unit/sim/damageHistory.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Cleared on respawn | `tests/unit/sim/damageHistory.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
-| Recap visible | Planned check in `tests/unit/sim/damageHistory.test.ts` | Collex-lmux | Pending |
-| Single source | Planned check in `tests/unit/sim/damageHistory.test.ts` | Collex-lmux | Pending |
+| Recap visible | `tests/browser/deathRecap.browser.test.ts` | Collex-dnpj.6 | PASS (2026-12-23) — 84 damage and 40 % above the run counters. The dialog describes all three rows and the hint. Axe reported zero violations at both sizes. |
+| Single source | `tests/browser/deathRecap.browser.test.ts` | Collex-dnpj.6 | PASS (2026-12-23) — A single damage source produced exactly one row. |
 | Hints are true | `tests/unit/game/deathHint.test.ts` | Collex-dnpj.6 | PASS (2026-12-22, rev e5d0a6b0) — `vitest run tests/unit/game/deathHint.test.ts` |
 | Way on in a small window | `tests/browser/deathRecap.browser.test.ts` | Collex-dnpj.6 | PASS (2026-12-22, rev e5d0a6b0) — `vitest run -c vitest.browser.config.ts tests/browser/deathRecap.browser.test.ts` |
 | Best depth | `tests/browser/deathRecap.browser.test.ts` | Collex-dnpj.6 | PASS (2026-12-22, rev e5d0a6b0) — `vitest run -c vitest.browser.config.ts tests/browser/deathRecap.browser.test.ts` |
 | Die and redeploy | `tests/e2e/death-recap.spec.ts` | Collex-dnpj.6 | PASS (2026-12-22, rev e5d0a6b0) — `playwright test tests/e2e/death-recap.spec.ts` |
+
+## Merged game checks on 23 December 2026
+
+At `3fd078ed` with expanded keyboard and accessibility assertions,
+`npm test -- damageHistory deathHint deathRecap` passed 23 tests and
+`npm run test:browser -- deathRecap` passed 10 Chromium cases. Pressing Enter
+after scrolling and returning focus to Redeploy emitted exactly one respawn.
+The burn death and redeployment Playwright case passed in the full run at
+`bf904bfb`.
+
+The HUD fixture shows the same three damage sources at
+[1280 × 720](../../../docs/engineering/media/death-1280.png) and
+[640 × 360](../../../docs/engineering/media/death-640.png).
+At the smaller size the run counters scroll into view while Redeploy stays in place.
