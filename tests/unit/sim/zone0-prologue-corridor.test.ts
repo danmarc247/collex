@@ -16,6 +16,7 @@ import {
   prologueRoute,
 } from '../../../src/sim/level/prologueCorridor';
 import { LevelSchema, Tile } from '../../../src/sim/level/schema';
+import { lineOfSight } from '../../../src/sim/level/spawnSafety';
 import { validateLevel } from '../../../src/sim/level/validate';
 
 type Point = { x: number; z: number };
@@ -70,6 +71,7 @@ describe('Zone 0 Prologue Corridor (zone0_prologue)', () => {
   it('Route is longer and not straight: 52 to 62 m with two bends', () => {
     const level = buildPrologueCorridorLevel();
     const way = walk(level, level.start, level.exit);
+    expect(lineOfSight(level, level.start, level.exit)).toBe(false);
     expect(way).toBeGreaterThanOrEqual(52);
     expect(way).toBeLessThanOrEqual(62);
     expect(way).toBeGreaterThan(1.1 * Math.hypot(level.exit.x - level.start.x, level.exit.z - level.start.z));

@@ -49,7 +49,7 @@ const ROUTE = 'Follow the markers';
 describe('spaced tutorial steps', () => {
   it('Dash prompt waits for the seam', () => {
     const sim = prologue();
-    walkEast(sim, 4.5);
+    walkEast(sim, 4);
     expect(getPrologueState(sim)).toMatchObject({ step: 'dash', placesReached: 0 });
     expect(objective(sim)).toBe(ROUTE);
     standOn(sim, prologuePlaces().dash);
