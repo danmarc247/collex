@@ -8,9 +8,9 @@
 - [ ] 1.5 Implement breakable industrial cover crates, tiered HP, and bullet penetration mechanics in `src/sim/systems/destructibles.ts`.
 
 ## 2. Renderer Views & FX (`src/game/view/`)
-- [ ] 2.1 Render slag canisters and chain-reaction explosion particles in `src/game/view/hazards/slagCanisterView.ts`.
-- [ ] 2.2 Render coolant vapor mist fields and steam jets using TSL materials in `src/game/view/hazards/coolantSteamView.ts`.
-- [ ] 2.3 Render arc beacon tripwire laser beams and lightning discharge lines in `src/game/view/hazards/arcBeaconView.ts`.
+- [x] 2.1 Render slag canisters and chain-reaction explosion particles in `src/game/view/hazards/slagCanisterView.ts`.
+- [x] 2.2 Render coolant vapor mist fields and steam jets using TSL materials in `src/game/view/hazards/coolantSteamView.ts`.
+- [x] 2.3 Render arc beacon tripwire laser beams and lightning discharge lines in `src/game/view/hazards/arcBeaconView.ts`.
 - [ ] 2.4 Render industrial cover crates and dynamic fragmentation mesh dispersal in `src/game/view/destructibles/coverCrateView.ts`.
 
 ## 3. Tests & Verification

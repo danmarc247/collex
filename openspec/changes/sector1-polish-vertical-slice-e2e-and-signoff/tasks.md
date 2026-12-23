@@ -4,9 +4,9 @@
   - Test: Playwright E2E run booting with `/?test=1&seed=7&forceWebGL=1` covering Title through extraction.
 - [ ] 1.2 Implement performance benchmark suite in test hooks (`window.__game.bench(60)`)
   - Test: Unit test verifying `frameMs.p95 <= 16.6 ms` and `simStepMs < 4 ms` under heavy combat load.
-- [ ] 1.3 Add draw call monitoring and point light stability assertions in renderer loop
+- [x] 1.3 Add draw call monitoring and point light stability assertions in renderer loop
   - Test: Integration test confirming draw calls stay `<= 300` and light count remains stable during resolution scaling.
-- [ ] 1.4 Implement luminance and exposure measurement utility for reference screenshots
+- [x] 1.4 Implement luminance and exposure measurement utility for reference screenshots
   - Test: Automated image analysis test confirming mean luminance within `35–55 / 255` with minimal clipping/crushing.
 - [ ] 1.5 Implement computed font size floor verification across all seven HUD overlays
   - Test: DOM inspection test verifying font floor `>= 12px` at `1280×720` and `3840×2160`.

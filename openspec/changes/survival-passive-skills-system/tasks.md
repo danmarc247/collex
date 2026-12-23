@@ -13,7 +13,7 @@
 
 ## 3. Audio/VFX Feedback, HUD Strip & Verification
 - [ ] 3.1 Handle `passiveProc` read-only in `src/engine/audio/` (procedural `zzfx`/`tone` cues) and `src/game/view/fx/` (shield/deflect flashes respecting quality tiers and `?forceWebGL=1`).
-- [ ] 3.2 Extend `src/game/hud/state.ts` and `src/game/hudSync.ts` with a `passives` strip view model, and build the WCAG-AA survival passive icon strip (`hud.css` + HUD component) showing active procs, stacks, shields, and cooldowns.
+- [x] 3.2 Extend `src/game/hud/state.ts` and `src/game/hudSync.ts` with a `passives` strip view model, and build the WCAG-AA survival passive icon strip (`hud.css` + HUD component) showing active procs, stacks, shields, and cooldowns.
 - [x] 3.3 Write unit tests (`tests/unit/sim/survivalPassives.test.ts`) covering all 8 survival passives, item/rig/milestone unlocks, cooldown enforcement, `passiveProc` emission, and seed determinism.
 - [ ] 3.4 Write browser tests (`tests/browser/survivalPassivesHud.browser.test.ts`) verifying the HUD survival passive icon strip, active stacks, cooldown timers, and `?forceWebGL=1` execution.
 - [ ] 3.5 Run `npm run verify`, capture before/after screenshots of active survival passive procs and HUD cooldown strip for owner review, and update `verification.md`.

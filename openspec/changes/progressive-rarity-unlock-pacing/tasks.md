@@ -12,11 +12,11 @@
 - [x] 2.1 Apply the ceiling to `restock()` and `gamble()` in `src/sim/economy/{index,tuning}.ts`, with tier 1 pulls and no gems at a low ceiling; test each ceiling. (depends: 1.1)
 - [x] 2.2 Scale drop beam height, core/glow radius, pulse rate, and gain (`BEAM_PER_TIER[1..6]`) in `src/game/view/fx/fx-tuning.ts` and `src/game/view/fx/drops.ts`, keeping polygon `TIER_RING_SIDES` decals and Tier 6 chromatic split; verify WebGL 2 beam scaling in browser tests.
 - [x] 2.3 Wire `rarityUnlock` and per-tier drop stingers (`drop:t1`..`drop:t6` plus tier-discovery fanfare) in `src/engine/audio/sounds.ts`; verify event-to-sound resolution in unit tests.
-- [ ] 2.4 Extend `WorldTextLayer.spawnLootDrop()` and `src/game/hudSync.ts` / `src/game/hud/` to display escalating Tier 3+ callout banners and non-blocking WCAG-AA rarity discovery toasts without mutating ECS state; verify HUD sync and callouts in unit and browser tests.
+- [x] 2.4 Extend `WorldTextLayer.spawnLootDrop()` and `src/game/hudSync.ts` / `src/game/hud/` to display escalating Tier 3+ callout banners and non-blocking WCAG-AA rarity discovery toasts without mutating ECS state; verify HUD sync and callouts in unit and browser tests.
 
 ## 3. Scenario Tests & Verification
 
-- [ ] 3.1 Add a test for every scenario of the spec that no other task covers, and list them in `verification.md`. (depends: 1.4, 2.1, 4.1, 4.2)
+- [x] 3.1 Add a test for every scenario of the spec that no other task covers, and list them in `verification.md`. (depends: 1.4, 2.1, 4.1, 4.2)
 - [x] 3.2 Update the older rulebook, economy, bounty and rarity tests that assert Uncommon or better at the start; change each on purpose, with the rulebook text. (depends: 1.2, 2.1, 4.1)
 - [x] 3.3 Add Chromium browser integration tests verifying monotonic Tier 1–6 beam geometry and gain, distinct polygon `TIER_RING_SIDES` decals, Tier 6 chromatic split, read-only ECS state, and clean `?forceWebGL=1` rendering.
 - [ ] 3.4 Run `npm run verify`, capture screenshots of Tier 1–6 drop beams and HUD rarity unlock callouts for owner review, and update `verification.md` with final test paths, beads, and run evidence.

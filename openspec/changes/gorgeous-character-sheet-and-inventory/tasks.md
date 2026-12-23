@@ -12,7 +12,7 @@
 - [ ] 2.5 Rebuild the center column in `src/game/hud/inventory.ts` with filter pills, sort cycle button, 40-cell tactical bag grid (tier bars, glyphs, lock/calibration badges), and 1-click Equip/Compare/Scrap/Lock actions.
 - [ ] 2.6 Rebuild the right column in `src/game/hud/inventory.ts` with the dual-mode D3 Combat Profile (radial/bar breakdown + hover/focus formula tooltips) and Side-by-Side Item Comparison Card (green/red deltas, granted skill preview, affix roll bars, `0..15` calibration pips).
 - [ ] 2.7 Update `src/game/hud/hud.css` and `src/game/hud/character/character.css` for the responsive `1280x720` to `4K` 3-column Swiss-brutalist layout (`Bodoni Moda` + `IBM Plex Mono` tabular numerals, strict `>= 12px` / `>= 13px` floors, WCAG AA contrast, zero overflow).
-- [ ] 2.8 Wire logarithmic GSAP reveal/cancel (`src/engine/gsapUi.ts`) and full keyboard + gamepad focus traversal (`src/game/hud/dialog.ts`, `src/game/hud/inventory.ts`) so close buttons and `Escape` remain responsive on frame 0.
+- [x] 2.8 Wire logarithmic GSAP reveal/cancel (`src/engine/gsapUi.ts`) and full keyboard + gamepad focus traversal (`src/game/hud/dialog.ts`, `src/game/hud/inventory.ts`) so close buttons and `Escape` remain responsive on frame 0.
 
 ## 3. Scenario Tests, Performance & Verification
 - [x] 3.1 Write unit tests in `tests/unit/hud/inventorySheet.test.ts` covering `toggle_lock` protection (`scrap`/`sell`/`drop`), `bagLogic` filters & deterministic sorting, Combat Profile EHP/DPS/formula outputs, and `1-2-3-4` skill preview resolution.
