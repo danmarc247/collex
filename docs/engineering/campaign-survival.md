@@ -73,7 +73,7 @@ Revision `53af6b4b` · 9 campaigns
 ## Long first clears
 
 For the 12 first clears over three minutes, the table below compares each
-campaign fight with two isolated replays at `428b8fb4`. Both use the recorded
+campaign fight with two isolated replays on 23 December 2026. Both use the recorded
 character level, boss level, maximum health and worn gear. In the last column
 only the weapon changes to the one worn for the next Zone boss. It can include
 later calibration, affixes and sockets. This is a sensitivity test. It does
@@ -84,22 +84,25 @@ It excludes the journey and cannot measure survival. First contact and first
 HP loss are simulation steps at 60 Hz. Immunity counts steps that began with
 boss phase protection active. Earlier arena columns could reroll the boss level
 and health on the first step. Discard those columns when using older records.
-The campaign figures above come from live fights and are unaffected.
+Sector I used to save an empty Zone ID in this fixture. Those replays
+defaulted to Corroded Noir choreography. The updated table restores the
+Zone from the campaign row. The campaign figures above come from live
+fights and are unaffected.
 
 | Seed | Weapon | Zone | Campaign (s) | Arena (s) | First hit | First HP loss | Immunity (s) | Later weapon (s) |
 |---:|---|---|---:|---:|---:|---:|---:|---:|
-| 11 | halberd | cyanotype_vault | 279.1 | 290.8 | 13 | 13 | 1.6 | 211.5 |
+| 11 | halberd | cyanotype_vault | 279.1 | 310.9 | 13 | 13 | 1.6 | 219.6 |
 | 11 | halberd | bloom_gallery | 221.9 | 199.4 | 13 | 13 | 1.6 | 66.4 |
 | 11 | shotgun | corroded_noir | 216.8 | 132.4 | 8 | 8 | 1.6 | 65.3 |
-| 11 | shotgun | cyanotype_vault | 287.6 | 314.0 | 8 | 8 | 1.6 | 219.6 |
-| 23 | halberd | cyanotype_vault | 246.5 | 311.0 | 13 | 13 | 1.6 | 219.1 |
+| 11 | shotgun | cyanotype_vault | 287.6 | 369.0 | 8 | 8 | 1.6 | 229.9 |
+| 23 | halberd | cyanotype_vault | 246.5 | 299.0 | 13 | 13 | 1.6 | 220.2 |
 | 23 | halberd | bloom_gallery | 213.8 | 150.2 | 13 | 13 | 1.6 | 98.0 |
-| 23 | rifle | cyanotype_vault | 200.2 | 278.1 | 15 | 15 | 1.6 | 193.1 |
+| 23 | rifle | cyanotype_vault | 200.2 | 270.3 | 15 | 15 | 1.6 | 182.8 |
 | 23 | rifle | sodium_lightbox | 180.2 | 159.5 | 14 | 14 | 1.6 | 117.0 |
-| 23 | shotgun | cyanotype_vault | 286.1 | 321.5 | 8 | 8 | 1.6 | 176.1 |
-| 7 | halberd | cyanotype_vault | 197.3 | 257.6 | 13 | 13 | 1.6 | 250.2 |
+| 23 | shotgun | cyanotype_vault | 286.1 | 302.9 | 8 | 8 | 1.6 | 168.4 |
+| 7 | halberd | cyanotype_vault | 197.3 | 259.4 | 13 | 13 | 1.6 | 250.5 |
 | 7 | rifle | sodium_lightbox | 211.1 | 173.1 | 15 | 15 | 1.6 | 147.8 |
-| 7 | shotgun | subdeck_media | 181.8 | 164.7 | 8 | 8 | 1.6 | 99.5 |
+| 7 | shotgun | subdeck_media | 181.8 | 172.3 | 8 | 8 | 1.6 | 77.8 |
 
 All six long Cyanotype Vault fights still exceeded three minutes in the
 arena. First contact took at most a quarter of a second and phase protection

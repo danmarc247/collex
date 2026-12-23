@@ -12,6 +12,7 @@ import {
   resolveZoneFloorCount,
 } from '../../../../src/sim/systems/sectorFloorDescent';
 import { Enemy, Health, Position, Run } from '../../../../src/sim/traits';
+import { type BossMeeting, spawnRecordedBoss } from '../campaign/bossGear';
 import { Recorder } from '../campaign/record';
 import { ScriptedPlayer } from '../campaign/scriptedPlayer';
 import { type Equipment, equipProfile, type Profile, power } from './loadouts';
@@ -24,15 +25,28 @@ interface Trial {
   kind: 'pack' | 'elite' | 'boss' | 'finale';
   earned: Equipment;
   reactToMarks?: boolean;
+  recorded?: BossMeeting;
 }
 
-export function encounter({ level, seed, profile, weapon, kind, earned, reactToMarks = true }: Trial) {
+export function encounter({
+  level,
+  seed,
+  profile,
+  weapon,
+  kind,
+  earned,
+  recorded,
+  reactToMarks = true,
+}: Trial) {
   const sim = createSim({ scene: 'reference', seed }) as SimInternal;
   try {
     equipProfile(sim, level, weapon, profile, earned);
     const stats = power(sim);
     if (kind === 'finale') {
       enterFinale(sim, { freeRoam: false, chapterTold: true, sovereignRisen: false });
+    } else if (kind === 'boss' && recorded) {
+      sim.level.tilesetId = recorded.zoneId;
+      spawnRecordedBoss(sim, recorded);
     } else if (kind === 'boss') {
       const zoneId = 'synaptic_cortex';
       sim.level.tilesetId = zoneId;
@@ -57,7 +71,7 @@ export function encounter({ level, seed, profile, weapon, kind, earned, reactToM
         });
       }
     }
-    initializeLiveEnemies(sim);
+    if (kind !== 'boss' || !recorded) initializeLiveEnemies(sim);
     const enemies = [...sim.world.query(Enemy)].map((e) => [
       e.get(Enemy)?.kind,
       e.get(Enemy)?.level,

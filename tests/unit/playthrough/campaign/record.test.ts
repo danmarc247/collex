@@ -87,7 +87,7 @@ test('the summoned final-floor boss counts as a zone boss', () => {
   boss.set(Enemy, { awake: true });
   const recorder = new Recorder(sim);
   recorder.afterStep();
-  expect(recorder.record.bosses).toMatchObject([{ zoneBoss: true }]);
+  expect(recorder.record.bosses).toMatchObject([{ zoneBoss: true, meeting: { zoneId: 'corroded_noir' } }]);
 });
 
 test('boss pressure separates damage to shields and health from other enemies and earlier rooms', () => {

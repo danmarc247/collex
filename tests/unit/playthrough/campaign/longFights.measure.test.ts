@@ -23,7 +23,7 @@ test.skipIf(!directory)('measure long first passes with earned weapons', { timeo
       if (row.zone.endsWith(' again') || row.zone === 'wet_room_finale') continue;
       const fight = boss(row);
       if (!fight || fight.steps <= 180 * 60) continue;
-      const original = fight.meeting;
+      const original = { ...fight.meeting, zoneId: row.zone };
       const timing = arenaTiming(original, seed, weapon, true);
       if (!timing) throw new Error(`Arena timeout in ${row.zone}`);
       const next = rows[index + 1];

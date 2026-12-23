@@ -13,6 +13,7 @@ import { initializeLiveEnemies } from '../../../../src/sim/systems/enemies';
 import { refreshStats } from '../../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { Enemy, Health, Inventory, Player, Run } from '../../../../src/sim/traits';
+import { descentOf } from '../../fixtures/campaignRun';
 import { ScriptedPlayer } from './scriptedPlayer';
 
 export interface BossMeeting {
@@ -27,7 +28,7 @@ const ARENA_LIMIT_STEPS = 60 * 900;
 
 export function meetBoss(sim: SimInternal, boss: Entity): BossMeeting {
   return {
-    zoneId: sim.level.zoneId ?? '',
+    zoneId: descentOf(sim)?.zoneId ?? sim.level.zoneId ?? sim.level.tilesetId ?? '',
     playerLevel: sim.world.get(Run)?.level ?? 1,
     bossLevel: boss.get(Enemy)?.level ?? 1,
     bossHealth: boss.get(Health)?.max ?? 1,
@@ -70,22 +71,7 @@ export function arenaTiming(
     sim.world.set(Run, { ...run, level: m.playerLevel });
     inv.equipped = structuredClone(m.equipped);
     refreshStats(sim);
-    const boss = spawnEnemy(sim, 'understudy', 12, 9, {
-      pack: 9999,
-      elite: false,
-      level: m.bossLevel,
-      awake: true,
-      hpMult: m.bossHealth / enemyMaxHp('understudy', m.bossLevel, false),
-    });
-    // Reference encounters roll a new level on their first step. Finish that
-    // initialization before restoring the recorded fight level and health.
-    initializeLiveEnemies(sim);
-    const live = getEnemyLiveState(sim.world, boss);
-    if (!live) throw new Error('Missing arena boss state');
-    setEnemyLiveState(sim.world, boss, { ...live, spawnLevel: m.bossLevel });
-    boss.set(Enemy, { level: m.bossLevel });
-    boss.set(Health, { hp: m.bossHealth, max: m.bossHealth });
-    registerLiveBoss(sim, boss, { zoneId: m.zoneId });
+    const boss = spawnRecordedBoss(sim, m);
     const p = new ScriptedPlayer(sim, weapon);
     p.skills = skills;
     const startHp = boss.get(Health)?.hp ?? 0;
@@ -110,4 +96,25 @@ export function arenaTiming(
   } finally {
     destroySim(sim);
   }
+}
+
+/** Match the recorded opponent before the mortal and timing trials diverge. */
+export function spawnRecordedBoss(sim: SimInternal, m: BossMeeting) {
+  const boss = spawnEnemy(sim, 'understudy', 12, 9, {
+    pack: 9999,
+    elite: false,
+    level: m.bossLevel,
+    awake: true,
+    hpMult: m.bossHealth / enemyMaxHp('understudy', m.bossLevel, false),
+  });
+  // Reference encounters roll a new level on their first step. Finish that
+  // initialization before restoring the recorded fight level and health.
+  initializeLiveEnemies(sim);
+  const live = getEnemyLiveState(sim.world, boss);
+  if (!live) throw new Error('Missing arena boss state');
+  setEnemyLiveState(sim.world, boss, { ...live, spawnLevel: m.bossLevel });
+  boss.set(Enemy, { level: m.bossLevel });
+  boss.set(Health, { hp: m.bossHealth, max: m.bossHealth });
+  registerLiveBoss(sim, boss, { zoneId: m.zoneId, isCapstone: m.zoneId === 'amber_dew' });
+  return boss;
 }
