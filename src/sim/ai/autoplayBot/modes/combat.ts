@@ -5,6 +5,7 @@ import { isOnPrologueRoute } from '../../../systems/prologueOnboarding';
 import { COMBAT_ENGAGE_RADIUS, DODGE_THREAT_RADIUS } from '../limits.data';
 import { findIncomingProjectileThreat } from '../search';
 import { steerAlongPath } from '../steering';
+import type { AutoplayTarget } from '../types';
 import type { BotView } from '../view';
 
 /** Dodges, attacks or closes in on a nearby or awake enemy. True when there is one. */
@@ -84,6 +85,12 @@ export function fightNearbyEnemy(view: BotView): boolean {
   return false;
 }
 
+/** Track only consecutive reversals between the same two sleeping enemies. */
+function nextPursuit(last: AutoplayTarget['pursuit'], id: number) {
+  if (last?.id === id) return last;
+  return { id, previous: last?.id, reversals: last?.previous === id ? last.reversals + 1 : 0 };
+}
+
 /** Walks to any remaining distant enemy in the zone. True when there is one. */
 export function seekDistantEnemy(view: BotView): boolean {
   const { sim, botState, actions, px, pz, nearestEnemy, canDodge, floorHazards, hazardCells } = view;
@@ -93,7 +100,7 @@ export function seekDistantEnemy(view: BotView): boolean {
     botState.target = {
       x: nearestEnemy.x,
       z: nearestEnemy.z,
-      seekEnemyId: nearestEnemy.entityId,
+      pursuit: nextPursuit(botState.target?.pursuit, nearestEnemy.entityId),
       label: `SEEK_HOSTILE#${nearestEnemy.entityId}`,
       cell: enemyCell,
     };

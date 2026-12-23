@@ -43,7 +43,10 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
   queueBagCommands(sim, hp, actions);
   trackStall(botState, px, pz);
 
-  const nearestEnemy = selectEnemy(sim, px, pz, botState.target?.seekEnemyId);
+  // Let ordinary detours change the target. Commit only after two round trips
+  // (A → B → A → B → A) without an intervening fight, pickup or recovery.
+  const pursuit = botState.target?.pursuit;
+  const nearestEnemy = selectEnemy(sim, px, pz, pursuit && pursuit.reversals >= 3 ? pursuit.id : undefined);
   // Gear that does not fit stays on the floor, else the bot asks for the same item on every step.
   const bagHasRoom = (sim.world.get(Inventory)?.items.length ?? 0) < INVENTORY_CAPACITY;
   const nearestItemDrop = bagHasRoom ? findNearestItemDrop(sim, px, pz) : null;
