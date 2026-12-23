@@ -16,7 +16,6 @@ import {
   authorizeOutpost2Exit,
   canTravelToHub,
   type HubTravelCheckResult,
-  OUTPOST_2_HUB_ID,
   signOutpostTelemetrySeal,
 } from '../../sectorProgress';
 
@@ -76,11 +75,6 @@ export function completeSector1PreExitBriefing(sim: Sim, loreId = 'log-sector-07
     recordLoreId(s1, 'log-sector-06');
   }
   return res;
-}
-
-/** Checks whether Outpost II (`hub_foundry`) is currently unlocked for transit. */
-export function canTravelToOutpost2(sim: Sim): HubTravelCheckResult {
-  return canTravelToHub(ensureSector1State(sim).progress, OUTPOST_2_HUB_ID);
 }
 
 /** Attempts to travel to a hub (`projection_sanctuary`, `hub_foundry`, etc.) enforcing `canTravelToHub`. */

@@ -8,9 +8,6 @@ import gsap from 'gsap';
 import { markUsed } from './libraryRegistry';
 import { isReducedMotion } from './reducedMotion';
 
-/** Organic logarithmic deceleration curve (kept for callers referencing cubic-bezier tokens). */
-export const LOG_EASE = [0.16, 1, 0.3, 1] as const;
-
 const DEFAULT_ROLL_DURATION_S = 0.22;
 
 const running = new WeakMap<HTMLElement, gsap.core.Tween>();

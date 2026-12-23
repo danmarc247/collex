@@ -98,13 +98,13 @@ describe('Dependency-aware impact & OPA verification plan', () => {
 });
 
 describe('Evidence reaching OPA', () => {
-  it('finds the enemy view unit consumer even with a cold Vitest cache', () => {
-    const input = buildImpactInput({ files: ['src/game/view/actors/enemyView.ts'] });
+  it('finds the unit consumer of a source file even with a cold Vitest cache', () => {
+    const input = buildImpactInput({ files: ['src/sim/level/calmOpening.ts'] });
     const plan = evaluateVerificationPlan(input);
     assert.ok(plan.required_checks.includes('unit_tests'));
     assert.ok(
       plan.supporting_evidence.some(
-        (e) => e.kind === 'dependency_cruiser' && e.paths?.includes('tests/unit/engine/enemyView.test.ts'),
+        (e) => e.kind === 'dependency_cruiser' && e.paths?.includes('tests/unit/sim/calmOpening.test.ts'),
       ),
     );
   }, 30000);

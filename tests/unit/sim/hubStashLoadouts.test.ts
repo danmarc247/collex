@@ -7,7 +7,6 @@ import {
   type LoadoutPreset,
   LoadoutPresetSchema,
   LoadoutPresetsSchema,
-  parseLoadoutPresets,
   saveLoadoutPreset,
 } from '../../../src/sim/economy/loadouts';
 import {
@@ -16,15 +15,12 @@ import {
   createEmptyStash,
   depositToStash,
   executeQuickPrep,
-  getActiveStashTab,
-  parseStashData,
   quickPrepSummary,
   STASH_SLOTS_PER_TAB,
   STASH_TABS,
   StashDataSchema,
   type StashItem,
   selectStashTab,
-  setItemLocked,
   withdrawFromStash,
 } from '../../../src/sim/economy/stash';
 import { generateItem, starterInventory } from '../../../src/sim/items';
@@ -52,7 +48,6 @@ describe('Hub Sector 1 Multi-Tab Stash Locker', () => {
 
     expect(selectStashTab(stash, 1)).toBe(true);
     expect(stash.activeTab).toBe(1);
-    expect(getActiveStashTab(stash)).toBe(stash.tabs[1]);
 
     expect(selectStashTab(stash, 2)).toBe(true);
     expect(stash.activeTab).toBe(2);
@@ -69,7 +64,9 @@ describe('Hub Sector 1 Multi-Tab Stash Locker', () => {
 
     const itemA = generateItem(rng, inv, { tier: 2, level: 1, kind: 'chest' });
     const itemB = generateItem(rng, inv, { tier: 3, level: 2, kind: 'weapon' });
-    const lockedItem = setItemLocked(generateItem(rng, inv, { tier: 1, level: 1, kind: 'boots' }), true);
+    const lockedItem = Object.assign(generateItem(rng, inv, { tier: 1, level: 1, kind: 'boots' }), {
+      locked: true,
+    });
     inv.items.push(itemA, itemB, lockedItem);
 
     // Locked item deposit is blocked and preserves inventory and stash
@@ -191,11 +188,6 @@ describe('Hub Sector 1 Multi-Tab Stash Locker', () => {
     const fromEmptyObj = StashDataSchema.parse({});
     expect(fromEmptyObj.tabs[1]?.every((s) => s === null)).toBe(true);
 
-    const fromLegacySave = parseStashData({ v: 1, seed: 7, run: { kills: 3 } });
-    expect(fromLegacySave.activeTab).toBe(0);
-    expect(fromLegacySave.tabs).toHaveLength(3);
-    expect(fromLegacySave.tabs[2]).toHaveLength(40);
-
     // Reject duplicate item ids across tabs
     const dupStash = createEmptyStash();
     if (dupStash.tabs[0]) dupStash.tabs[0][0] = unlockedForDeposit;
@@ -212,7 +204,9 @@ describe('Outpost-04 Quick-Prep & Bulk-Scrap Services', () => {
     const t1Weapon = generateItem(rng, inv, { tier: 1, level: 1, kind: 'weapon' });
     const t1Armor = generateItem(rng, inv, { tier: 1, level: 2, kind: 'chest' });
     const t1Prop = generateItem(rng, inv, { tier: 1, level: 1, kind: 'prop' });
-    const t1Locked = setItemLocked(generateItem(rng, inv, { tier: 1, level: 1, kind: 'gloves' }), true);
+    const t1Locked = Object.assign(generateItem(rng, inv, { tier: 1, level: 1, kind: 'gloves' }), {
+      locked: true,
+    });
     const t2Armor = generateItem(rng, inv, { tier: 2, level: 1, kind: 'boots' });
     for (const item of [t1Weapon, t1Armor, t1Prop]) item.junk = true;
     inv.items.push(t1Weapon, t1Armor, t1Prop, t1Locked, t2Armor);
@@ -325,7 +319,7 @@ describe('Calibration Bench 3-Slot Loadout Presets', () => {
     // Validate Zod persistence for presets
     const parsed = LoadoutPresetsSchema.parse(JSON.parse(JSON.stringify(presets)));
     expect(LoadoutPresetSchema.parse(parsed[0]).name).toBe('Arc Sniper');
-    expect(parseLoadoutPresets(undefined)).toEqual([null, null, null]);
+    expect(LoadoutPresetsSchema.parse(undefined)).toEqual([null, null, null]);
 
     // Swap to different gear and save preset 2
     const baton = generateItem(rng, inv, { tier: 2, level: 2, kind: 'weapon', weaponClass: 'baton' });

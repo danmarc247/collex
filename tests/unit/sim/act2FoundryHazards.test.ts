@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACT2_FOUNDRY_STEP_SECONDS,
-  ACT2_FOUNDRY_TICK_HZ,
   ACT2_FOUNDRY_ZONE_IDS,
   ACT2_HAZARD_BOUNDS,
   ACT2_ZONE_HAZARD_PROFILES,
@@ -149,8 +147,6 @@ describe('Sector II Outpost II (hub_foundry) Operations & Heat-Shield Calibratio
 
 describe('Sodium Lightbox Thermal Hazard & Outpost II Buff Mitigation', () => {
   it('uses an exact 1/60 s fixed step and defines all four Sector II zones', () => {
-    expect(ACT2_FOUNDRY_STEP_SECONDS).toBeCloseTo(1 / 60, 12);
-    expect(ACT2_FOUNDRY_TICK_HZ).toBe(60);
     expect(ACT2_FOUNDRY_ZONE_IDS).toEqual([
       'hub_foundry',
       'sodium_lightbox',

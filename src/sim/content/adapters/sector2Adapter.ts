@@ -30,7 +30,6 @@ import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
 import { sector2Travel } from '../../systems/flow/sectorTravel';
 import { alignHeatSink } from '../../systems/foundry/cooling';
 import {
-  authorizeFoundryTransit,
   authorizeOutpost3Exit,
   canTravelFromSector2ToHub,
   createSector2ProgressState,
@@ -50,7 +49,6 @@ import {
   Sector2ProgressSchema,
   type Sector2ProgressState,
   saveSector2FloorCheckpoint,
-  signFoundryTelemetrySeal,
   syncSector2ZoneFromSectorClearance,
 } from '../../systems/sector2Progress';
 import { Clock, Health } from '../../traits';
@@ -176,8 +174,6 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
   resetFloorCheckpointOnDeath: resetSector2FloorCheckpointOnDeath,
   markZoneInProgress: markSector2ZoneInProgress,
   syncZoneFromSectorClearance: syncSector2ZoneFromSectorClearance,
-  authorizeFoundryTransit,
-  signFoundryTelemetrySeal,
   authorizeOutpost3Exit,
   canTravelToHub: canTravelFromSector2ToHub,
   resolveFoundryArchetype: resolveFoundryArchetypeHelper,

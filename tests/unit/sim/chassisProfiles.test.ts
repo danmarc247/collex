@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ITEM_SLOTS, type ItemKind, STAT_KEYS, type Stats } from '../../../src/sim/items/types';
+import { STAT_KEYS, type Stats } from '../../../src/sim/items/types';
 import {
   CHASSIS_EARLY_MAX_DIVERGENCE_PCT,
   CHASSIS_ENDGAME_STAGE_LEVEL,
@@ -7,12 +7,8 @@ import {
   CHASSIS_PROFILE_IDS,
   CHASSIS_PROFILES,
   type ChassisProfileId,
-  ChassisProfileStateSchema,
-  canEquipItemForProfile,
   computeChassisProfileModifiers,
   computeReconfigureCost,
-  createChassisProfileState,
-  reconfigureChassisProfile,
   resolveProfileStage,
 } from '../../../src/sim/systems/chassisProfiles';
 
@@ -159,26 +155,6 @@ describe('chassisProfiles', () => {
     expect(computeChassisProfileModifiers('optic_marksman', 16).mechanics.critKillCooldownReset).toBe(true);
   });
 
-  it('enforces zero profile-specific items across all weapons, armor slots, and rig modules', () => {
-    const allKinds: readonly (ItemKind | string)[] = [
-      ...ITEM_SLOTS,
-      'lens',
-      'cue',
-      'prop',
-      'halberd',
-      'baton',
-      'shotgun',
-      'rifle',
-      'proptool',
-    ];
-
-    for (const profileId of CHASSIS_PROFILE_IDS) {
-      for (const kind of allKinds) {
-        expect(canEquipItemForProfile(profileId, kind)).toBe(true);
-      }
-    }
-  });
-
   it('makes reconfiguration free at Lv 1-10 and scales Scrip only (0 tape) at Lv 11+', () => {
     for (let lv = 1; lv <= 10; lv++) {
       expect(computeReconfigureCost(lv)).toEqual({ scrip: 0, tape: 0, free: true });
@@ -193,84 +169,5 @@ describe('chassisProfiles', () => {
       expect(cost.tape).toBe(0);
       prevScrip = cost.scrip;
     }
-  });
-
-  it('reconfigures free in Hub at Lv 1-10 and blocks switching outside Hub', () => {
-    const initial = createChassisProfileState('vanguard_breacher');
-    const currencies = { scrip: 0, tape: 0, redactions: 2 };
-
-    const blocked = reconfigureChassisProfile(initial, 'arc_technician', {
-      inHub: false,
-      characterLevel: 3,
-      currencies,
-    });
-    expect(blocked.ok).toBe(false);
-    expect(blocked.reason).toBe('outside_hub');
-    expect(blocked.state).toEqual(initial);
-    expect(blocked.currencies).toEqual(currencies);
-
-    const switched = reconfigureChassisProfile(initial, 'arc_technician', {
-      inHub: true,
-      characterLevel: 10,
-      currencies,
-    });
-    expect(switched.ok).toBe(true);
-    expect(switched.reason).toBeNull();
-    expect(switched.previousProfileId).toBe('vanguard_breacher');
-    expect(switched.state).toEqual({ activeProfileId: 'arc_technician', reconfigureCount: 1 });
-    expect(switched.currencies).toEqual(currencies);
-    expect(switched.cost).toEqual({ scrip: 0, tape: 0, free: true });
-  });
-
-  it('requires Hub and sufficient scrip (0 tape) at Lv 11+ and rejects already-active switches', () => {
-    const initial = createChassisProfileState('arc_technician');
-    const costLv12 = computeReconfigureCost(12);
-    expect(costLv12).toEqual({ scrip: 70, tape: 0, free: false });
-
-    const sameProfile = reconfigureChassisProfile(initial, 'arc_technician', {
-      inHub: true,
-      characterLevel: 12,
-      currencies: { scrip: 999, tape: 0, redactions: 3 },
-    });
-    expect(sameProfile.ok).toBe(false);
-    expect(sameProfile.reason).toBe('already_active');
-    expect(sameProfile.state).toEqual(initial);
-
-    const tooPoorScrip = reconfigureChassisProfile(initial, 'optic_marksman', {
-      inHub: true,
-      characterLevel: 12,
-      currencies: { scrip: costLv12.scrip - 1, tape: 5, redactions: 3 },
-    });
-    expect(tooPoorScrip.ok).toBe(false);
-    expect(tooPoorScrip.reason).toBe('insufficient_funds');
-    expect(tooPoorScrip.state).toEqual(initial);
-    expect(tooPoorScrip.currencies.scrip).toBe(costLv12.scrip - 1);
-
-    const wallet = { scrip: costLv12.scrip + 40, tape: 0, redactions: 5 };
-    const equippedGearSnapshot = {
-      weapon: 'sonic_pole_cannon',
-      chest: 'lead_apron',
-      lanyard: 'visitor_badge',
-    };
-
-    const switched = reconfigureChassisProfile(initial, 'optic_marksman', {
-      inHub: true,
-      characterLevel: 12,
-      currencies: wallet,
-    });
-    expect(switched.ok).toBe(true);
-    expect(switched.reason).toBeNull();
-    expect(switched.state).toEqual({ activeProfileId: 'optic_marksman', reconfigureCount: 1 });
-    expect(switched.currencies).toEqual({ scrip: 40, tape: 0, redactions: 5 });
-    // Input wallet and equipped gear remain untouched
-    expect(wallet).toEqual({ scrip: costLv12.scrip + 40, tape: 0, redactions: 5 });
-    expect(equippedGearSnapshot).toEqual({
-      weapon: 'sonic_pole_cannon',
-      chest: 'lead_apron',
-      lanyard: 'visitor_badge',
-    });
-
-    // Validated state round-trips through Zod schema
-    expect(ChassisProfileStateSchema.parse(switched.state)).toEqual(switched.state);
   });
 });

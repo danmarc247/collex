@@ -89,16 +89,6 @@ export const OUTPOST_04_STATION_STANDARD: Readonly<Record<HubStationKind, Outpos
     }),
   });
 
-/** Returns the standardized Decision A4 role and display metadata for an Outpost-04 station kind. */
-export function getOutpost04StationStandard(kind: HubStationKind): Outpost04StationStandard {
-  return OUTPOST_04_STATION_STANDARD[kind];
-}
-
-/** True when a legacy station kind (`vending`, `proptable`, `dubbing`) maps to a standardized A4 station. */
-export function isLegacyOutpost04StationReplaced(kind: HubStationKind): boolean {
-  return OUTPOST_04_STATION_STANDARD[kind].replacesLegacyKind !== null;
-}
-
 /**
  * Outpost I — Projection Sanctuary (48 x 36).
  * Round central rotunda with consoles on a ring, flooded cyan light-river channels,

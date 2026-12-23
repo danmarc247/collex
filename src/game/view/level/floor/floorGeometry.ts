@@ -69,11 +69,6 @@ function buildFloorRegion(
   return geo;
 }
 
-/** True hexagonal mesh of all floor cells of surface `kind`. Null when there are none. */
-export function buildFloorGeometry(level: Level, kind: number): THREE.BufferGeometry | null {
-  return buildFloorRegion(level, kind, 0, level.w, 0, level.h);
-}
-
 /** Partitions floor geometry of surface `kind` into spatial `chunkTiles x chunkTiles` chunks. */
 export function buildFloorChunks(level: Level, kind: number, chunkTiles = CHUNK_TILES): FloorChunkGeometry[] {
   const step = Math.max(1, Math.floor(chunkTiles));

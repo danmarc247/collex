@@ -6,7 +6,7 @@
  * pointer-move, wheel, and render-tick paths never trigger `getBoundingClientRect()` or
  * `clientWidth`/`clientHeight` reflows.
  *
- * `drawCanvasSparkline(ctx, samples, opts)` renders high-frequency telemetry directly to
+ * `createSparklineRing(capacity).draw(ctx, opts)` renders high-frequency telemetry directly to
  * Canvas2D with zero per-tick allocations and zero SVG DOM nodes.
  */
 
@@ -146,8 +146,6 @@ export interface SparklineOptions {
   threshold?: number;
   thresholdColor?: string;
   clear?: boolean;
-  start?: number;
-  count?: number;
 }
 
 const DEFAULT_STROKE = '#38bdf8';
@@ -300,21 +298,13 @@ function drawSparklineRange(
   if (started || validCount > 0) ctx.stroke();
 }
 
-export function drawCanvasSparkline(
-  ctx: CanvasSparklineContext,
-  samples: ArrayLike<number>,
-  opts: SparklineOptions = EMPTY_OPTS,
-): void {
-  drawSparklineRange(ctx, samples, opts, opts.start ?? 0, opts.count ?? samples.length);
-}
-
 export interface SparklineRing {
   readonly capacity: number;
   readonly length: number;
   readonly data: Float32Array;
   push(value: number): void;
   clear(): void;
-  draw(ctx: CanvasSparklineContext, opts?: Omit<SparklineOptions, 'start' | 'count'>): void;
+  draw(ctx: CanvasSparklineContext, opts?: SparklineOptions): void;
 }
 
 export function createSparklineRing(capacity: number): SparklineRing {
@@ -340,7 +330,7 @@ export function createSparklineRing(capacity: number): SparklineRing {
       head = 0;
       len = 0;
     },
-    draw(ctx: CanvasSparklineContext, opts: Omit<SparklineOptions, 'start' | 'count'> = EMPTY_OPTS): void {
+    draw(ctx: CanvasSparklineContext, opts: SparklineOptions = EMPTY_OPTS): void {
       const start = len < cap ? 0 : head;
       drawSparklineRange(ctx, data, opts, start, len);
     },

@@ -1,12 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { createEmptyLoadouts, saveLoadoutPreset } from '../../../src/sim/economy/loadouts';
-import {
-  createEmptyStash,
-  depositToStash,
-  StashDataSchema,
-  setItemLocked,
-} from '../../../src/sim/economy/stash';
+import { createEmptyStash, depositToStash, StashDataSchema } from '../../../src/sim/economy/stash';
 import { generateItem } from '../../../src/sim/items';
 import {
   createRarityPacingState,
@@ -163,7 +158,7 @@ describe('save migration and backward-compatible Zod contracts', () => {
     const stash = createEmptyStash();
     const dep = depositToStash(inv, stash, stashItem.id, { tab: 1, slot: 4 });
     expect(dep.ok).toBe(true);
-    setItemLocked(bagItem, true);
+    Object.assign(bagItem, { locked: true });
 
     const loadouts = createEmptyLoadouts();
     const savePreset = saveLoadoutPreset(loadouts, 0, inv, {

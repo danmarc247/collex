@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   capturesOverlayInput,
   createOverlayController,
-  isGameplayBoundOverlay,
-  isOverlayOpen,
   OVERLAY_KINDS,
   type OverlayEvent,
   type OverlayKind,
@@ -63,7 +61,6 @@ describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)',
     expect(ctrl.state).toBe('none');
     expect(ctrl.context).toEqual({ returnFocusEl: null, openedFrom: null });
     expect(ctrl.isOpen()).toBe(false);
-    expect(isOverlayOpen(ctrl.state)).toBe(false);
 
     expect(OVERLAY_KINDS).toEqual(expect.arrayContaining([...GAMEPLAY_BOUND]));
     for (const kind of OVERLAY_KINDS) {
@@ -72,7 +69,6 @@ describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)',
       expect(ctrl.state).toBe(kind);
       expect(ctrl.isOpen()).toBe(true);
       expect(ctrl.isOpen(kind)).toBe(true);
-      expect(isOverlayOpen(ctrl.state)).toBe(true);
 
       ctrl.send({ type: toggleType });
       expect(ctrl.state).toBe('none');
@@ -175,7 +171,6 @@ describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)',
     const ctrl = createOverlayController();
 
     for (const kind of GAMEPLAY_BOUND) {
-      expect(isGameplayBoundOverlay(kind)).toBe(true);
       ctrl.send({ type: 'OPEN', overlay: kind });
       expect(ctrl.state).toBe(kind);
       ctrl.send({ type: 'FLOW_LEFT_PLAY' });
@@ -184,7 +179,6 @@ describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)',
     }
 
     for (const kind of PERSISTENT_ACROSS_FLOW) {
-      expect(isGameplayBoundOverlay(kind)).toBe(false);
       ctrl.send({ type: 'OPEN', overlay: kind });
       expect(ctrl.state).toBe(kind);
       ctrl.send({ type: 'FLOW_LEFT_PLAY' });
@@ -192,7 +186,6 @@ describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)',
       ctrl.send({ type: 'CLOSE' });
     }
 
-    expect(isGameplayBoundOverlay('none')).toBe(false);
     ctrl.dispose();
   });
 

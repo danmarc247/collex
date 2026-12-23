@@ -10,10 +10,7 @@ import { createSim, destroySim } from '../../../src/sim/create';
 import { worldToHex } from '../../../src/sim/hex';
 import { buildLevel, validateLevel } from '../../../src/sim/level';
 import {
-  getFoundryNpcByStation,
-  getOutpost02StationStandard,
   HUB_FOUNDRY,
-  isLegacyOutpost02StationReplaced,
   OUTPOST_02_FOUNDRY_CAST,
   OUTPOST_02_STATION_STANDARD,
 } from '../../../src/sim/level/hubs/hub_foundry';
@@ -70,7 +67,7 @@ describe('Outpost II (hub_foundry) Decision A4 station standardization', () => {
     for (const station of level.stations) {
       const kind = station.kind as HubStationKind;
       const { col, row } = worldToHex(station.x, station.z);
-      const spec = getOutpost02StationStandard(kind);
+      const spec = OUTPOST_02_STATION_STANDARD[kind];
       expect([col, row], `${kind} cell coordinate`).toEqual([...spec.cell]);
     }
   });
@@ -91,18 +88,15 @@ describe('Outpost II (hub_foundry) Decision A4 station standardization', () => {
     expect(OUTPOST_02_STATION_STANDARD.dubbing.replacesLegacyKind).toBe('dubbing');
     expect(OUTPOST_02_STATION_STANDARD.dubbing.displayLabel).toContain('PROVING BAY');
 
-    expect(getOutpost02StationStandard('merchant').role).toBe('quartermaster');
-    expect(getOutpost02StationStandard('gaffer').role).toBe('optics_calibration');
-    expect(getOutpost02StationStandard('supervisor').panelTarget).toBe('hubBountyPanel');
-    expect(getOutpost02StationStandard('gate').role).toBe('warp_gate');
+    expect(OUTPOST_02_STATION_STANDARD.merchant.role).toBe('quartermaster');
+    expect(OUTPOST_02_STATION_STANDARD.gaffer.role).toBe('optics_calibration');
+    expect(OUTPOST_02_STATION_STANDARD.supervisor.panelTarget).toBe('hubBountyPanel');
+    expect(OUTPOST_02_STATION_STANDARD.gate.role).toBe('warp_gate');
 
-    expect(isLegacyOutpost02StationReplaced('vending')).toBe(true);
-    expect(isLegacyOutpost02StationReplaced('proptable')).toBe(true);
-    expect(isLegacyOutpost02StationReplaced('dubbing')).toBe(true);
-    expect(isLegacyOutpost02StationReplaced('merchant')).toBe(false);
-    expect(isLegacyOutpost02StationReplaced('gaffer')).toBe(false);
-    expect(isLegacyOutpost02StationReplaced('supervisor')).toBe(false);
-    expect(isLegacyOutpost02StationReplaced('gate')).toBe(false);
+    expect(OUTPOST_02_STATION_STANDARD.merchant.replacesLegacyKind).toBeNull();
+    expect(OUTPOST_02_STATION_STANDARD.gaffer.replacesLegacyKind).toBeNull();
+    expect(OUTPOST_02_STATION_STANDARD.supervisor.replacesLegacyKind).toBeNull();
+    expect(OUTPOST_02_STATION_STANDARD.gate.replacesLegacyKind).toBeNull();
   });
 
   test('binds the canonical Lore Bible Foundry NPC cast with unique callsigns and specialist roles', () => {
@@ -124,8 +118,8 @@ describe('Outpost II (hub_foundry) Decision A4 station standardization', () => {
       HubStationKind,
       { name: string; callsign: string },
     ][]) {
-      const cast = getFoundryNpcByStation(kind);
-      const std = getOutpost02StationStandard(kind);
+      const cast = OUTPOST_02_FOUNDRY_CAST[kind];
+      const std = OUTPOST_02_STATION_STANDARD[kind];
       expect(cast.npcName).toBe(expected.name);
       expect(cast.callsign).toBe(expected.callsign);
       expect(std.npcName).toBe(expected.name);

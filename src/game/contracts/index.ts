@@ -8,12 +8,10 @@
  * `src/game/hud/`, `src/game/view/`, `src/game/story/`, or `three`.
  */
 
-import type { Command, SceneId } from '../../sim/actions';
+import type { SceneId } from '../../sim/actions';
 import type { SimDebugAction } from '../../sim/debugSandbox';
-import type { SimEvent } from '../../sim/events';
 import type { Currencies, Item, ItemSlot, Stats, WeaponClass } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
-import type { Sim } from '../../sim/sim';
 import type { StockEntry } from '../../sim/traits';
 import type { MinimapPackEntry, MinimapRoomEntry, MinimapThreatEntry } from './minimapEntries';
 
@@ -58,35 +56,15 @@ export interface FrameInfo {
   azimuth: number;
 }
 
-/** Frame-level camera/screen feedback cue derived from simulation events. */
-export interface FeedbackCue {
-  /** Steps of hit-stop requested by events of this frame (0..4). */
-  hitStop: number;
-  /** Camera shake impulse 0..1. */
-  shake: number;
-  /** Screen flash 0..1 with 0xRRGGBB colour. */
-  flash: { amount: number; color: number };
-}
-
 /** Read-only simulation queries supplied to feedback evaluation without coupling layers. */
 export interface FeedbackOptions {
   /** True when the entity is an elite enemy (hits on elites count as heavy). */
   isElite?(entity: number): boolean;
 }
 
-import type { NarratorContract, StoryDialogChoice, StoryDialogLine, StoryDialogSnapshot } from './narration';
+import type { StoryDialogSnapshot } from './narration';
 
-export type { NarratorContract, StoryDialogChoice, StoryDialogLine, StoryDialogSnapshot } from './narration';
-
-/** View module lifecycle contract: read-only simulation observer updated once per rendered frame. */
-export interface ViewLifecycleContract {
-  /**
-   * @param sim read-only
-   * @param events simulation events since the previous rendered frame, in order
-   */
-  update(sim: Sim, events: readonly SimEvent[], frame: FrameInfo): void;
-  dispose(): void;
-}
+export type { StoryDialogChoice, StoryDialogLine, StoryDialogSnapshot } from './narration';
 
 export const HUD_FLOW_NAMES = ['title', 'playing', 'paused', 'dead'] as const;
 export type HudFlowName = (typeof HUD_FLOW_NAMES)[number];
@@ -110,14 +88,6 @@ export const HUD_UI_SOUNDS = [
   'lowHealth',
 ] as const;
 export type HudUiSoundName = (typeof HUD_UI_SOUNDS)[number];
-
-export const HUD_SCENE_IDS = [
-  'reference',
-  'hub',
-  'tenement',
-  'foundry',
-  'stacks',
-] as const satisfies readonly SceneId[];
 
 export const HUD_STATION_KINDS = [
   'merchant',
@@ -275,263 +245,6 @@ export type HudDebugAction =
   | { readonly type: 'trigger_collapse' }
   | { readonly type: 'trigger_flyby' }
   | { readonly type: 'set_decay'; readonly value: number | null };
-
-/** Discriminated action intent emitted by the HUD toward the composition root. */
-export type HudActionIntent =
-  | { readonly type: 'command'; readonly command: Command }
-  | { readonly type: 'flow'; readonly action: HudFlowAction }
-  | { readonly type: 'openStation'; readonly station: StationKind | null }
-  | { readonly type: 'toggleInventory'; readonly open?: boolean }
-  | { readonly type: 'settings'; readonly patch: Partial<HudSettingsSnapshot> }
-  | { readonly type: 'uiSound'; readonly name: HudUiSoundName }
-  | { readonly type: 'chooseStory'; readonly index: number }
-  | { readonly type: 'newTake' }
-  | { readonly type: 'debugAction'; readonly action: HudDebugAction };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
-}
-
-function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value is T {
-  return typeof value === 'string' && (allowed as readonly string[]).includes(value);
-}
-
-function isStoryDialogLine(value: unknown): value is StoryDialogLine {
-  return (
-    isRecord(value) &&
-    typeof value.speaker === 'string' &&
-    typeof value.line === 'string' &&
-    (value.card === undefined || typeof value.card === 'string')
-  );
-}
-
-function isStoryDialogChoice(value: unknown): value is StoryDialogChoice {
-  return isRecord(value) && isFiniteNumber(value.index) && typeof value.text === 'string';
-}
-
-/** Lightweight read-only type guard for `FloatTextEntry`. */
-export function isFloatTextEntry(value: unknown): value is FloatTextEntry {
-  return (
-    isRecord(value) &&
-    isFiniteNumber(value.id) &&
-    isFiniteNumber(value.x) &&
-    isFiniteNumber(value.y) &&
-    typeof value.text === 'string' &&
-    isOneOf(value.style, FLOAT_TEXT_STYLES)
-  );
-}
-
-/** Lightweight read-only type guard for `LootLabelEntry`. */
-export function isLootLabelEntry(value: unknown): value is LootLabelEntry {
-  return (
-    isRecord(value) &&
-    isFiniteNumber(value.id) &&
-    isFiniteNumber(value.x) &&
-    isFiniteNumber(value.y) &&
-    typeof value.name === 'string' &&
-    isFiniteNumber(value.tier)
-  );
-}
-
-/** Lightweight read-only type guard for `FrameInfo`. */
-export function isFrameInfo(value: unknown): value is FrameInfo {
-  return (
-    isRecord(value) &&
-    isFiniteNumber(value.tick) &&
-    isFiniteNumber(value.alpha) &&
-    isFiniteNumber(value.time) &&
-    isFiniteNumber(value.dt) &&
-    isFiniteNumber(value.azimuth) &&
-    isRecord(value.focus) &&
-    isFiniteNumber(value.focus.x) &&
-    isFiniteNumber(value.focus.z)
-  );
-}
-
-/** Lightweight read-only type guard for `FeedbackCue`. */
-export function isFeedbackCue(value: unknown): value is FeedbackCue {
-  return (
-    isRecord(value) &&
-    isFiniteNumber(value.hitStop) &&
-    isFiniteNumber(value.shake) &&
-    isRecord(value.flash) &&
-    isFiniteNumber(value.flash.amount) &&
-    isFiniteNumber(value.flash.color)
-  );
-}
-
-/** Lightweight read-only type guard for `FeedbackOptions`. */
-export function isFeedbackOptions(value: unknown): value is FeedbackOptions {
-  return isRecord(value) && (value.isElite === undefined || typeof value.isElite === 'function');
-}
-
-/** Lightweight read-only type guard for `StoryDialogSnapshot`. */
-export function isStoryDialogSnapshot(value: unknown): value is StoryDialogSnapshot {
-  return (
-    isRecord(value) &&
-    Array.isArray(value.lines) &&
-    value.lines.every(isStoryDialogLine) &&
-    Array.isArray(value.choices) &&
-    value.choices.every(isStoryDialogChoice)
-  );
-}
-
-/** Lightweight read-only structural type guard for `NarratorContract`. */
-export function isNarratorContract(value: unknown): value is NarratorContract {
-  return (
-    isRecord(value) &&
-    typeof value.update === 'function' &&
-    typeof value.greet === 'function' &&
-    typeof value.decay === 'function' &&
-    typeof value.save === 'function' &&
-    (value.conversation === undefined || typeof value.conversation === 'function') &&
-    (value.choose === undefined || typeof value.choose === 'function') &&
-    (value.ending === undefined || typeof value.ending === 'function') &&
-    (value.collapse === undefined || typeof value.collapse === 'function')
-  );
-}
-
-/** Lightweight read-only structural type guard for `ViewLifecycleContract`. */
-export function isViewLifecycleContract(value: unknown): value is ViewLifecycleContract {
-  return isRecord(value) && typeof value.update === 'function' && typeof value.dispose === 'function';
-}
-
-/** Lightweight read-only type guard for `HudActionIntent`. */
-export function isHudActionIntent(value: unknown): value is HudActionIntent {
-  if (!isRecord(value) || typeof value.type !== 'string') return false;
-  switch (value.type) {
-    case 'command':
-      return isRecord(value.command) && typeof value.command.type === 'string';
-    case 'flow':
-      return isOneOf(value.action, HUD_FLOW_ACTIONS);
-    case 'openStation':
-      return value.station === null || isOneOf(value.station, HUD_STATION_KINDS);
-    case 'toggleInventory':
-      return value.open === undefined || typeof value.open === 'boolean';
-    case 'settings':
-      return isRecord(value.patch);
-    case 'uiSound':
-      return isOneOf(value.name, HUD_UI_SOUNDS);
-    case 'chooseStory':
-      return isFiniteNumber(value.index) && Number.isInteger(value.index) && value.index >= 0;
-    case 'newTake':
-      return true;
-    case 'debugAction':
-      return isRecord(value.action) && typeof value.action.type === 'string';
-    default:
-      return false;
-  }
-}
-
-/** Lightweight read-only structural type guard for `HudVitalsView`. */
-export function isHudVitalsView(value: unknown): value is HudVitalsView {
-  if (!isRecord(value)) return false;
-  if (
-    !isFiniteNumber(value.hp) ||
-    !isFiniteNumber(value.hpMax) ||
-    !isFiniteNumber(value.energy) ||
-    !isFiniteNumber(value.energyMax) ||
-    !isFiniteNumber(value.compliance) ||
-    !isFiniteNumber(value.friction) ||
-    !isFiniteNumber(value.decay)
-  ) {
-    return false;
-  }
-  if (
-    value.character !== undefined &&
-    (!isRecord(value.character) || !isFiniteNumber(value.character.level))
-  ) {
-    return false;
-  }
-  return true;
-}
-
-/** Lightweight read-only structural type guard for `HudCurrenciesView`. */
-export function isHudCurrenciesView(value: unknown): value is HudCurrenciesView {
-  if (!isRecord(value)) return false;
-  if (!isOneOf(value.scene, HUD_SCENE_IDS)) return false;
-  if (typeof value.place !== 'string') return false;
-  if (!isFiniteNumber(value.depth) || !isFiniteNumber(value.streak) || !isFiniteNumber(value.stims)) {
-    return false;
-  }
-  if (
-    !isRecord(value.currencies) ||
-    !isFiniteNumber(value.currencies.scrip) ||
-    !isFiniteNumber(value.currencies.tape) ||
-    !isFiniteNumber(value.currencies.redactions)
-  ) {
-    return false;
-  }
-  return true;
-}
-
-/** Lightweight read-only structural type guard for `HudPromptView`. */
-export function isHudPromptView(value: unknown): value is HudPromptView {
-  if (!isRecord(value)) return false;
-  return (
-    value.prompt === null ||
-    (isRecord(value.prompt) &&
-      isOneOf(value.prompt.station, HUD_STATION_KINDS) &&
-      typeof value.prompt.text === 'string')
-  );
-}
-
-/** Lightweight read-only structural type guard for `HudReadonlySnapshot`. */
-export function isHudReadonlySnapshot(value: unknown): value is HudReadonlySnapshot {
-  if (!isRecord(value)) return false;
-  if (!isOneOf(value.flow, HUD_FLOW_NAMES)) return false;
-  if (!isHudVitalsView(value) || !isHudCurrenciesView(value) || !isHudPromptView(value)) return false;
-  if (!isFiniteNumber(value.kills) || !isFiniteNumber(value.azimuth) || !isFiniteNumber(value.fps)) {
-    return false;
-  }
-  if (!Array.isArray(value.items) || !isRecord(value.equipped) || !isRecord(value.sheet)) return false;
-  if (value.openStation !== null && !isOneOf(value.openStation, HUD_STATION_KINDS)) return false;
-  if (!isRecord(value.stock) || !isRecord(value.telemetry) || !isRecord(value.map)) return false;
-  if (
-    !isRecord(value.me) ||
-    !isFiniteNumber(value.me.x) ||
-    !isFiniteNumber(value.me.z) ||
-    !isFiniteNumber(value.me.angle)
-  ) {
-    return false;
-  }
-  if (!Array.isArray(value.dots) || !Array.isArray(value.barks)) return false;
-  if (!Array.isArray(value.floats) || !value.floats.every(isFloatTextEntry)) return false;
-  if (!Array.isArray(value.loot) || !value.loot.every(isLootLabelEntry)) return false;
-  if (
-    value.conversation !== undefined &&
-    value.conversation !== null &&
-    !isStoryDialogSnapshot(value.conversation)
-  ) {
-    return false;
-  }
-  if (
-    !isRecord(value.settings) ||
-    !isFiniteNumber(value.settings.master) ||
-    !isFiniteNumber(value.settings.effects) ||
-    !isFiniteNumber(value.settings.ambience) ||
-    (value.settings.music !== undefined && !isFiniteNumber(value.settings.music)) ||
-    (value.settings.muted !== undefined && typeof value.settings.muted !== 'boolean') ||
-    typeof value.settings.reducedMotion !== 'boolean' ||
-    typeof value.settings.subtitles !== 'boolean' ||
-    typeof value.settings.combatText !== 'boolean' ||
-    typeof value.settings.enemyNameplates !== 'boolean' ||
-    !isFiniteNumber(value.settings.textScale) ||
-    (value.settings.hudScale !== undefined && !isFiniteNumber(value.settings.hudScale)) ||
-    (value.settings.uiSkin !== undefined && typeof value.settings.uiSkin !== 'string') ||
-    (value.settings.compactHud !== undefined && typeof value.settings.compactHud !== 'boolean') ||
-    (value.settings.minimapOpacity !== undefined && !isFiniteNumber(value.settings.minimapOpacity)) ||
-    (value.settings.autoPickupScrip !== undefined && typeof value.settings.autoPickupScrip !== 'boolean') ||
-    !isOneOf(value.settings.quality, HUD_QUALITY_OPTIONS)
-  ) {
-    return false;
-  }
-  return true;
-}
 
 /**
  * Type-only re-exports for the transport-agnostic simulation seam (`./simTransport`).

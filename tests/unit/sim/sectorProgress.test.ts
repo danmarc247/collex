@@ -7,7 +7,6 @@ import {
   createSectorProgressState,
   getFloorCheckpoint,
   getSector1Overview,
-  isFinalSectorUnlocked,
   isZoneUnlocked,
   markZoneCleared,
   markZoneInProgress,
@@ -457,32 +456,5 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
     const badInput = { zones: { corroded_noir: { status: 'unknown_state' } } };
     expect(parseSectorProgress(badInput)).toBeNull();
     expect(parseSectorProgressOrDefault(badInput)).toEqual(createSectorProgressState());
-  });
-
-  test('Scenario: isFinalSectorUnlocked remains false until all required sectors are completed', () => {
-    const required = ['sector_1', 'sector_2', 'sector_3', 'sector_4', 'sector_5'];
-
-    expect(isFinalSectorUnlocked([], required)).toBe(false);
-    expect(isFinalSectorUnlocked(['sector_1', 'sector_2'], required)).toBe(false);
-    expect(isFinalSectorUnlocked(new Set(['sector_1', 'sector_2', 'sector_3', 'sector_4']), required)).toBe(
-      false,
-    );
-    expect(isFinalSectorUnlocked(['sector_1', 'sector_2', 'sector_3', 'sector_4', 'extra'], required)).toBe(
-      false,
-    );
-
-    // True only when all required sectors are present (regardless of order or extra entries)
-    expect(
-      isFinalSectorUnlocked(['sector_5', 'sector_3', 'sector_1', 'sector_4', 'sector_2'], required),
-    ).toBe(true);
-    expect(
-      isFinalSectorUnlocked(
-        new Set(['sector_1', 'sector_2', 'sector_3', 'sector_4', 'sector_5', 'bonus']),
-        new Set(required),
-      ),
-    ).toBe(true);
-
-    // Empty required set stays safely locked
-    expect(isFinalSectorUnlocked(['sector_1'], [])).toBe(false);
   });
 });

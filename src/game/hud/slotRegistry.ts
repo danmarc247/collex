@@ -6,8 +6,6 @@
 
 export type HudZoneSlot = 'tl' | 'tc' | 'tr' | 'bl' | 'bc' | 'br' | 'overlay';
 
-export const HUD_ZONE_SLOTS: readonly HudZoneSlot[] = ['tl', 'tc', 'tr', 'bl', 'bc', 'br', 'overlay'];
-
 const SLOT_INDEX: Record<HudZoneSlot, number> = {
   tl: 0,
   tc: 1,

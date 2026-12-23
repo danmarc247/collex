@@ -1,20 +1,18 @@
-/** What the title's deploy button and the dev jump start, over the whole campaign. */
+/** Starting a Zone by its id and by the dev jump, over the whole campaign. */
 import { describe, expect, test } from 'vitest';
-import { deployZoneById, jumpToZone, nextDeployment, zoneLabel } from '../../../src/game/deployZone';
+import { deployZoneById, jumpToZone, zoneLabel } from '../../../src/game/deployZone';
 import { ensureBuiltInSectorsRegistered } from '../../../src/sim/content';
 import { placeName } from '../../../src/sim/level';
 import { gateZones } from '../../../src/sim/systems/gateZones';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { makeSim, runState } from '../sim/helpers';
 
-describe.each(ROUTE)('deploy from the title in $name', (stop) => {
-  test.each([0, 1, 2, 3])('with %i Zones clear it starts the next one, else the last', (cleared) => {
+describe.each(ROUTE)('deploy by id in $name', (stop) => {
+  test.each([0, 1, 2])('with %i Zones clear the next one starts', (cleared) => {
     const sim = makeSim({ scene: 'hub', save: saveAt(stop.depth, { cleared }) });
-    const zone = stop.zones[Math.min(cleared, 2) as 0 | 1 | 2];
-    const next = nextDeployment(sim, stop.depth);
-    expect(next.label).toBe(zoneLabel(zone.id));
-    expect(next.label).not.toContain('_');
-    next.deploy();
+    const zone = stop.zones[cleared as 0 | 1 | 2];
+    expect(zoneLabel(zone.id)).not.toContain('_');
+    expect(deployZoneById(sim, zone.id)).toBe(true);
     expect(sim.level.tilesetId).toBe(zone.id);
   });
 });

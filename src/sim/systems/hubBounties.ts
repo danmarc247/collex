@@ -42,9 +42,7 @@ export {
 } from './hubBounties/generate';
 export {
   type BountyProgressResult,
-  type ClaimAllBountiesResult,
   type ClaimBountyResult,
-  claimAllCompletedBounties,
   claimBountyReward,
   recordBountyProgress,
 } from './hubBounties/progress';
@@ -52,10 +50,8 @@ export {
   BountyObjectiveKindSchema,
   BountyStatusSchema,
   HubBountiesSchema,
-  parseHubBountiesState,
   Sector1WingIndexSchema,
   ShiftBountySchema,
-  serializeHubBountiesState,
 } from './hubBounties/schema';
 export {
   type BossPhaseWarning,

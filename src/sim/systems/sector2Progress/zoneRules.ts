@@ -5,16 +5,10 @@ import type { Sector2LevelResolveOptions, Sector2ProgressState } from './types';
 import {
   SECTOR2_FIXED_ZONE_LEVELS,
   SECTOR2_ZONE_IDS,
-  SECTOR2_ZONE_MAX_FLOORS,
   SECTOR2_ZONE_SPECS,
   type Sector2ZoneId,
   type Sector2ZoneSpec,
 } from './zones.data';
-
-/** Returns the fixed floor count (`3 / 4 / 5`) for a Sector 2 zone. */
-export function getSector2ZoneFloorCount(zoneId: Sector2ZoneId): number {
-  return SECTOR2_ZONE_MAX_FLOORS[zoneId];
-}
 
 /** Returns the static canonical specification for a Sector 2 zone. */
 export function getSector2ZoneSpec(zoneId: Sector2ZoneId): Sector2ZoneSpec {

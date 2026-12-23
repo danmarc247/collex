@@ -1,12 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import {
-  authorizeFoundryTransit,
   authorizeOutpost3Exit,
   canTravelFromSector2ToHub,
   createSector2ProgressState,
   getSector2FloorCheckpoint,
   getSector2Overview,
-  getSector2ZoneFloorCount,
   getSector2ZoneSpec,
   isSector2ZoneUnlocked,
   markSector2ZoneCleared,
@@ -26,7 +24,6 @@ import {
   SECTOR2_ZONE_MAX_FLOORS,
   Sector2ProgressSchema,
   saveSector2FloorCheckpoint,
-  signFoundryTelemetrySeal,
   syncSector2ZoneFromSectorClearance,
 } from '../../../src/sim/systems/sector2Progress';
 
@@ -74,9 +71,9 @@ describe('Sector 2 progression, canonical levels, checkpoints, and Outpost III l
       amber_dew: 11,
     });
 
-    expect(getSector2ZoneFloorCount('sodium_lightbox')).toBe(3);
-    expect(getSector2ZoneFloorCount('ferrofluid_forge')).toBe(4);
-    expect(getSector2ZoneFloorCount('amber_dew')).toBe(5);
+    expect(SECTOR2_ZONE_MAX_FLOORS.sodium_lightbox).toBe(3);
+    expect(SECTOR2_ZONE_MAX_FLOORS.ferrofluid_forge).toBe(4);
+    expect(SECTOR2_ZONE_MAX_FLOORS.amber_dew).toBe(5);
 
     expect(getSector2ZoneSpec('sodium_lightbox')).toMatchObject({
       campaignZoneNumber: 4,
@@ -278,14 +275,17 @@ describe('Sector 2 progression, canonical levels, checkpoints, and Outpost III l
     });
 
     // Step 1: Foundry transit authorization alone stays awaiting_exit_lore
-    const afterTransit = authorizeFoundryTransit(third.state, { tick: 400 });
+    const afterTransit = authorizeOutpost3Exit(third.state, { foundryTransitAuthorized: true, tick: 400 });
     expect(afterTransit.changed).toBe(true);
     expect(afterTransit.authorized).toBe(false);
     expect(afterTransit.outpost3GateState).toBe('awaiting_exit_lore');
     expect(afterTransit.nextHubUnlocked).toBeNull();
 
     // Step 2: Signing foundry telemetry seal transitions to authorized_open and emits nextHubUnlocked
-    const afterSeal = signFoundryTelemetrySeal(afterTransit.state, { tick: 420 });
+    const afterSeal = authorizeOutpost3Exit(afterTransit.state, {
+      foundryTelemetrySealSigned: true,
+      tick: 420,
+    });
     expect(afterSeal.changed).toBe(true);
     expect(afterSeal.authorized).toBe(true);
     expect(afterSeal.outpost3GateState).toBe('authorized_open');
@@ -305,13 +305,18 @@ describe('Sector 2 progression, canonical levels, checkpoints, and Outpost III l
     });
 
     // Idempotent against duplicate calls
-    expect(signFoundryTelemetrySeal(afterSeal.state, { tick: 450 }).changed).toBe(false);
+    expect(
+      authorizeOutpost3Exit(afterSeal.state, { foundryTelemetrySealSigned: true, tick: 450 }).changed,
+    ).toBe(false);
     expect(markSector2ZoneCleared(afterSeal.state, 'amber_dew', { tick: 460 }).changed).toBe(false);
 
     // Reverse order (seal then transit) + single-call authorizeOutpost3Exit also work
-    const sealFirst = signFoundryTelemetrySeal(third.state, { tick: 500 });
+    const sealFirst = authorizeOutpost3Exit(third.state, { foundryTelemetrySealSigned: true, tick: 500 });
     expect(sealFirst.outpost3GateState).toBe('awaiting_exit_lore');
-    const transitSecond = authorizeFoundryTransit(sealFirst.state, { tick: 510 });
+    const transitSecond = authorizeOutpost3Exit(sealFirst.state, {
+      foundryTransitAuthorized: true,
+      tick: 510,
+    });
     expect(transitSecond.outpost3GateState).toBe('authorized_open');
     expect(transitSecond.nextHubUnlocked?.hubId).toBe('hub_gallery');
 

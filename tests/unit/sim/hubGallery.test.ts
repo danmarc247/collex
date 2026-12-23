@@ -7,10 +7,7 @@ import { createSim, destroySim } from '../../../src/sim/create';
 import { worldToHex } from '../../../src/sim/hex';
 import { buildLevel, validateLevel } from '../../../src/sim/level';
 import {
-  getGalleryNpcByStation,
-  getOutpost03StationStandard,
   HUB_GALLERY,
-  isLegacyOutpost03StationReplaced,
   OUTPOST_03_GALLERY_CAST,
   OUTPOST_03_STATION_STANDARD,
 } from '../../../src/sim/level/hubs/hub_gallery';
@@ -70,7 +67,7 @@ describe('Outpost III (hub_gallery) stations, cast & deterministic coordinates',
     for (const station of levelA.stations) {
       const kind = station.kind as HubStationKind;
       const { col, row } = worldToHex(station.x, station.z);
-      const spec = getOutpost03StationStandard(kind);
+      const spec = OUTPOST_03_STATION_STANDARD[kind];
       expect([col, row], `${kind} station cell coordinate`).toEqual([...spec.cell]);
 
       // NPC standing cell must be walkable floor adjacent (Manhattan distance 1) to the station.
@@ -84,17 +81,17 @@ describe('Outpost III (hub_gallery) stations, cast & deterministic coordinates',
   });
 
   test('maps all 7 standardized Outpost III stations (Transit Gate, Calibration Bench, Stash Vault, Bounty Board, Telemetry Wall, Supply Vendor, Modding Workbench)', () => {
-    expect(getOutpost03StationStandard('merchant').role).toBe('supply_vendor');
-    expect(getOutpost03StationStandard('merchant').panelTarget).toBe('station');
-    expect(getOutpost03StationStandard('merchant').displayLabel).toContain('SUPPLY VENDOR');
+    expect(OUTPOST_03_STATION_STANDARD.merchant.role).toBe('supply_vendor');
+    expect(OUTPOST_03_STATION_STANDARD.merchant.panelTarget).toBe('station');
+    expect(OUTPOST_03_STATION_STANDARD.merchant.displayLabel).toContain('SUPPLY VENDOR');
 
-    expect(getOutpost03StationStandard('gaffer').role).toBe('calibration_bench');
-    expect(getOutpost03StationStandard('gaffer').panelTarget).toBe('station');
-    expect(getOutpost03StationStandard('gaffer').displayLabel).toContain('CALIBRATION BENCH');
+    expect(OUTPOST_03_STATION_STANDARD.gaffer.role).toBe('calibration_bench');
+    expect(OUTPOST_03_STATION_STANDARD.gaffer.panelTarget).toBe('station');
+    expect(OUTPOST_03_STATION_STANDARD.gaffer.displayLabel).toContain('CALIBRATION BENCH');
 
-    expect(getOutpost03StationStandard('supervisor').role).toBe('bounty_board');
-    expect(getOutpost03StationStandard('supervisor').panelTarget).toBe('hubBountyPanel');
-    expect(getOutpost03StationStandard('supervisor').displayLabel).toContain('BOUNTY BOARD');
+    expect(OUTPOST_03_STATION_STANDARD.supervisor.role).toBe('bounty_board');
+    expect(OUTPOST_03_STATION_STANDARD.supervisor.panelTarget).toBe('hubBountyPanel');
+    expect(OUTPOST_03_STATION_STANDARD.supervisor.displayLabel).toContain('BOUNTY BOARD');
 
     expect(OUTPOST_03_STATION_STANDARD.vending.role).toBe('stash_vault');
     expect(OUTPOST_03_STATION_STANDARD.vending.panelTarget).toBe('stashPanel');
@@ -111,17 +108,14 @@ describe('Outpost III (hub_gallery) stations, cast & deterministic coordinates',
     expect(OUTPOST_03_STATION_STANDARD.dubbing.replacesLegacyKind).toBe('dubbing');
     expect(OUTPOST_03_STATION_STANDARD.dubbing.displayLabel).toContain('TELEMETRY WALL');
 
-    expect(getOutpost03StationStandard('gate').role).toBe('transit_gate');
-    expect(getOutpost03StationStandard('gate').panelTarget).toBe('station');
-    expect(getOutpost03StationStandard('gate').displayLabel).toContain('TRANSIT GATE');
+    expect(OUTPOST_03_STATION_STANDARD.gate.role).toBe('transit_gate');
+    expect(OUTPOST_03_STATION_STANDARD.gate.panelTarget).toBe('station');
+    expect(OUTPOST_03_STATION_STANDARD.gate.displayLabel).toContain('TRANSIT GATE');
 
-    expect(isLegacyOutpost03StationReplaced('vending')).toBe(true);
-    expect(isLegacyOutpost03StationReplaced('proptable')).toBe(true);
-    expect(isLegacyOutpost03StationReplaced('dubbing')).toBe(true);
-    expect(isLegacyOutpost03StationReplaced('merchant')).toBe(false);
-    expect(isLegacyOutpost03StationReplaced('gaffer')).toBe(false);
-    expect(isLegacyOutpost03StationReplaced('supervisor')).toBe(false);
-    expect(isLegacyOutpost03StationReplaced('gate')).toBe(false);
+    expect(OUTPOST_03_STATION_STANDARD.merchant.replacesLegacyKind).toBeNull();
+    expect(OUTPOST_03_STATION_STANDARD.gaffer.replacesLegacyKind).toBeNull();
+    expect(OUTPOST_03_STATION_STANDARD.supervisor.replacesLegacyKind).toBeNull();
+    expect(OUTPOST_03_STATION_STANDARD.gate.replacesLegacyKind).toBeNull();
   });
 
   test('binds the canonical Gallery NPC cast with unique callsigns, npcCells, and specialist roles', () => {
@@ -143,8 +137,8 @@ describe('Outpost III (hub_gallery) stations, cast & deterministic coordinates',
       HubStationKind,
       { name: string; callsign: string },
     ][]) {
-      const cast = getGalleryNpcByStation(kind);
-      const std = getOutpost03StationStandard(kind);
+      const cast = OUTPOST_03_GALLERY_CAST[kind];
+      const std = OUTPOST_03_STATION_STANDARD[kind];
       expect(cast.npcName).toBe(expected.name);
       expect(cast.callsign).toBe(expected.callsign);
       expect(std.npcName).toBe(expected.name);

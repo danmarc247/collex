@@ -4,7 +4,6 @@ import {
   animatePanelIn,
   animateScalar,
   cancelPanelMotion,
-  LOG_EASE,
   panelMotionStarted,
   rollCounter,
 } from '../../../src/engine/motion';
@@ -109,7 +108,6 @@ afterEach(() => {
 
 describe('motion.ts exports & animatePanelIn (GSAP-backed)', () => {
   test('preserves existing exports and tunes animatePanelIn to 180 ms expo.out with rapid cancellation', () => {
-    expect(LOG_EASE).toEqual([0.16, 1, 0.3, 1]);
     expect(typeof panelMotionStarted).toBe('function');
     expect(typeof cancelPanelMotion).toBe('function');
     expect(typeof animatePanelIn).toBe('function');

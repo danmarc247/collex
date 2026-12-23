@@ -22,11 +22,3 @@ export function gateZones(sim: Sim, hubDepth: number): GateZone[] {
     return [{ id: mod.id, label: mod.displayName ?? mod.id, level, ...at }];
   });
 }
-
-/** The Zone a plain "deploy" starts: the first open one that is not cleared, else the last open one. */
-export function suggestedZone<Z extends Pick<GateZone, 'unlocked' | 'status'>>(
-  zones: readonly Z[],
-): Z | undefined {
-  const open = zones.filter((z) => z.unlocked);
-  return open.find((z) => z.status !== 'cleared') ?? open.at(-1);
-}

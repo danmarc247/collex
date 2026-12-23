@@ -8,8 +8,6 @@ import { createEmptyStash, quickPrepSummary } from '../../../src/sim/economy/sta
 import { starterInventory } from '../../../src/sim/items';
 import { buildHub } from '../../../src/sim/level/hub';
 import {
-  getOutpost04StationStandard,
-  isLegacyOutpost04StationReplaced,
   OUTPOST_04_STATION_STANDARD,
   PROJECTION_SANCTUARY,
 } from '../../../src/sim/level/hubs/projection_sanctuary';
@@ -603,12 +601,9 @@ describe('Outpost-04 station standardization (Decision A4)', () => {
     expect(OUTPOST_04_STATION_STANDARD.dubbing.replacesLegacyKind).toBe('dubbing');
     expect(OUTPOST_04_STATION_STANDARD.dubbing.displayLabel).toContain('PROVING BAY');
 
-    expect(getOutpost04StationStandard('supervisor').panelTarget).toBe('hubBountyPanel');
-    expect(isLegacyOutpost04StationReplaced('vending')).toBe(true);
-    expect(isLegacyOutpost04StationReplaced('proptable')).toBe(true);
-    expect(isLegacyOutpost04StationReplaced('dubbing')).toBe(true);
-    expect(isLegacyOutpost04StationReplaced('merchant')).toBe(false);
-    expect(isLegacyOutpost04StationReplaced('gaffer')).toBe(false);
+    expect(OUTPOST_04_STATION_STANDARD.supervisor.panelTarget).toBe('hubBountyPanel');
+    expect(OUTPOST_04_STATION_STANDARD.merchant.replacesLegacyKind).toBeNull();
+    expect(OUTPOST_04_STATION_STANDARD.gaffer.replacesLegacyKind).toBeNull();
   });
 });
 

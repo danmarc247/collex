@@ -5,7 +5,6 @@ import { step } from '../../../src/sim/step';
 import {
   assignSkill,
   cancelSkillOnDodge,
-  canDodgeCancelSkill,
   castSkillSlot,
   createSkillLoadout,
   SKILL_DEFS,
@@ -408,7 +407,6 @@ describe('Skill execution engine (energy, phases, events, charges, dodge-cancel)
         evLog.push(...skillsStep(sim, loadout, idle));
       }
       expect(loadout.slots[0].phase).toBe('recovery');
-      expect(canDodgeCancelSkill(loadout)).toBe(true);
 
       // Dodge during recovery cancels skill to idle and enters player dodge.
       const dodgeAction = actions({ dodge: true, moveX: 1 });
@@ -427,7 +425,6 @@ describe('Skill execution engine (energy, phases, events, charges, dodge-cancel)
       }
       evLog.push(...skillsStep(sim, loadout, { skill2: true, aimX: 12, aimZ: 14 }));
       expect(loadout.slots[1].phase).toBe('windup');
-      expect(canDodgeCancelSkill(loadout)).toBe(false);
       expect(cancelSkillOnDodge(loadout)).toBe(false);
       expect(loadout.slots[1].phase).toBe('windup');
 

@@ -162,6 +162,3 @@ export function applyReducedMotionAttr(reduced: boolean, doc?: Document): void {
     root.setAttribute('data-reduced-motion', value);
   }
 }
-
-// Alias matching design.md naming
-export const listSkins = listUiSkins;

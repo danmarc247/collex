@@ -8,7 +8,6 @@ import { activeReview } from './contracts/reviews';
 import { registerStorageKeyLister } from './contracts/storageProbe';
 import { applyReducedMotionAttr, applyUiSkin, resolveSkinId } from './hud/skinRegistry';
 import { DEFAULT_SETTINGS, type Settings } from './hud/state';
-import { effectiveScale, hudViewScale } from './hud/viewportScale';
 import { parseLootFilter } from './lootFilter';
 import {
   createCharacterInSlot,
@@ -159,29 +158,6 @@ export function storeUiOptionsSync(
   } catch {
     return false;
   }
-}
-
-/**
- * Loads UI options synchronously and applies skin, scale, and reduced-motion attributes to
- * `document.documentElement` before the first rendered frame (zero theme flicker).
- */
-export function applyBootUiOptions(
-  storage?: Pick<Storage, 'getItem' | 'setItem'> | null,
-  doc?: Document,
-): Settings {
-  const opts = loadUiOptionsSync(storage);
-  const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
-  applyUiSkin(opts.uiSkin, targetDoc);
-  applyReducedMotionAttr(opts.reducedMotion, targetDoc);
-  const style = targetDoc?.documentElement?.style;
-  if (style && typeof style.setProperty === 'function') {
-    const win = targetDoc?.defaultView;
-    const view = win ? hudViewScale(win.innerWidth, win.innerHeight) : 1;
-    const scale = String(effectiveScale(view, opts.uiScale, opts.hudScale));
-    style.setProperty('--hud-scale', scale);
-    style.setProperty('--ui-hud-scale', scale);
-  }
-  return opts;
 }
 
 const quiet = async <T>(run: () => Promise<T>, fallback: T): Promise<T> => {

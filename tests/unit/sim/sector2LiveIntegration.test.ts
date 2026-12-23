@@ -12,8 +12,7 @@ import {
   isAct2PhaseWindowActive,
 } from '../../../src/sim/enemies/act2FoundryRoster';
 import {
-  resolveSector2BossCanonicalId,
-  resolveSector2BossProgressId,
+  resolveSector2BossInfo,
   SECTOR2_BOSS_PHASE_SHIFT_INVULN_TICKS,
   SECTOR2_ZONE_BOSS_PROFILES,
 } from '../../../src/sim/enemies/sector2Roster';
@@ -454,9 +453,9 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
     killEnemy(sim, affixedEnemy, false);
 
     // Boss ID canonical bridge
-    expect(resolveSector2BossProgressId('copper_oxide_prime')).toBe('copper_oxide_king');
-    expect(resolveSector2BossCanonicalId('copper_oxide_king')).toBe('copper_oxide_prime');
-    expect(resolveSector2BossCanonicalId('amber_hydra')).toBe('amber_manifold');
+    expect(resolveSector2BossInfo('copper_oxide_prime')?.progressBossId).toBe('copper_oxide_king');
+    expect(resolveSector2BossInfo('copper_oxide_king')?.canonicalBossId).toBe('copper_oxide_prime');
+    expect(resolveSector2BossInfo('amber_hydra')?.canonicalBossId).toBe('amber_manifold');
     expect(SECTOR2_ZONE_BOSS_PROFILES.sodium_lightbox.bossId).toBe('monolith_arbiter');
 
     // Live Cobalt Leviathan capstone boss: 66%/33% phase transitions, 48-tick invuln, 0 affixes, 6 capstone patterns, Tier 4 relic drops

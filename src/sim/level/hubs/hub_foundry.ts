@@ -209,21 +209,6 @@ export const OUTPOST_02_STATION_STANDARD: Readonly<Record<HubStationKind, Outpos
     }),
   });
 
-/** Returns the standardized Decision A4 role and display metadata for an Outpost-02 station kind. */
-export function getOutpost02StationStandard(kind: HubStationKind): Outpost02StationStandard {
-  return OUTPOST_02_STATION_STANDARD[kind];
-}
-
-/** True when a legacy station kind (`vending`, `proptable`, `dubbing`) maps to a standardized Outpost-02 A4 station. */
-export function isLegacyOutpost02StationReplaced(kind: HubStationKind): boolean {
-  return OUTPOST_02_STATION_STANDARD[kind].replacesLegacyKind !== null;
-}
-
-/** Returns the canonical Lore Bible Foundry NPC cast member stationed at `kind`. */
-export function getFoundryNpcByStation(kind: HubStationKind): FoundryNpcCastMember {
-  return OUTPOST_02_FOUNDRY_CAST[kind];
-}
-
 /**
  * Outpost II — Sodium Sanctuary (54 x 32).
  * Long industrial nave with a raised grated spine, three northern and three southern

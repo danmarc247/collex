@@ -113,62 +113,6 @@ export function createRarityPacingState(): RarityPacingState {
   };
 }
 
-export function parseRarityPacingState(raw: unknown): RarityPacingState | null {
-  const result = RarityPacingSchema.safeParse(raw);
-  return result.success ? result.data : null;
-}
-
-export function serializeRarityPacingState(state: RarityPacingState): RarityPacingState {
-  return RarityPacingSchema.parse(structuredClone(state));
-}
-
-/** Migrates missing or partial legacy save payloads into a valid RarityPacingState. */
-export function migrateRarityPacingState(raw: unknown): RarityPacingState {
-  const parsed = parseRarityPacingState(raw);
-  if (parsed) return parsed;
-  const defaults = createRarityPacingState();
-  if (!raw || typeof raw !== 'object') return defaults;
-
-  const record = raw as Record<string, unknown>;
-  const maxUnlockedTier = TierSchema.safeParse(record.maxUnlockedTier);
-  const actVFinaleCleared = typeof record.actVFinaleCleared === 'boolean' ? record.actVFinaleCleared : false;
-  const sector1MidMilestoneCleared =
-    typeof record.sector1MidMilestoneCleared === 'boolean' ? record.sector1MidMilestoneCleared : false;
-
-  const milestonesRaw =
-    record.bossMilestones && typeof record.bossMilestones === 'object'
-      ? (record.bossMilestones as Record<string, unknown>)
-      : {};
-  const bossMilestones = createBossMilestones();
-  for (const id of BOSS_MILESTONE_IDS) {
-    bossMilestones[id] = typeof milestonesRaw[id] === 'boolean' ? milestonesRaw[id] : false;
-  }
-
-  const pityParsed = PityStateSchema.safeParse(record.pity);
-  let pity: PityState = defaults.pity;
-  if (pityParsed.success) {
-    pity = pityParsed.data;
-  } else if (
-    typeof record.pityMisses === 'number' &&
-    Number.isInteger(record.pityMisses) &&
-    record.pityMisses >= 0
-  ) {
-    const fallbackChase = maxUnlockedTier.success ? maxUnlockedTier.data : defaults.maxUnlockedTier;
-    pity = { misses: record.pityMisses, chaseTier: fallbackChase };
-  }
-
-  const signatures = SignatureStateSchema.safeParse(record.signatures);
-
-  return RarityPacingSchema.parse({
-    maxUnlockedTier: maxUnlockedTier.success ? maxUnlockedTier.data : defaults.maxUnlockedTier,
-    pity,
-    bossMilestones,
-    sector1MidMilestoneCleared,
-    actVFinaleCleared,
-    signatures: signatures.success ? signatures.data : {},
-  });
-}
-
 function clampTier(value: number): Tier {
   if (!Number.isFinite(value) || value <= 1) return 1;
   if (value >= 6) return 6;

@@ -8,8 +8,6 @@
  */
 
 export {
-  ACT2_FOUNDRY_STEP_SECONDS,
-  ACT2_FOUNDRY_TICK_HZ,
   ACT2_FOUNDRY_ZONE_IDS,
   type Act2FoundryZoneId,
 } from './foundry/constants';

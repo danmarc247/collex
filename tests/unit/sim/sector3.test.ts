@@ -9,11 +9,7 @@ import {
   HUB_GALLERY_PORTAL_ANCHORS,
   HUB_GALLERY_TERMINALS,
 } from '../../../src/sim/zones/hubGallery';
-import {
-  activateTriptychMonolith,
-  createTriptychMonolithState,
-  isTriptychPathBlocked,
-} from '../../../src/sim/zones/opticZones';
+import { activateTriptychMonolith, createTriptychMonolithState } from '../../../src/sim/zones/opticZones';
 
 describe('Sector III live adapter integration (hub_gallery, triptych_monolith, polarized_prism)', () => {
   test('hub_gallery initializes safe-zone terminals and portals and steps via sector3Adapter', () => {
@@ -46,12 +42,12 @@ describe('Sector III live adapter integration (hub_gallery, triptych_monolith, p
     expect(rt?.triptych).not.toBeNull();
 
     let state = createTriptychMonolithState(91, { syncDurationTicks: 0 });
-    expect(isTriptychPathBlocked(state)).toBe(true);
+    expect(state.gate.blocksPath).toBe(true);
 
     for (const id of state.requiredSequence) {
       state = activateTriptychMonolith(state, id).state;
     }
-    expect(isTriptychPathBlocked(state)).toBe(false);
+    expect(state.gate.blocksPath).toBe(false);
     expect(state.gate.status).toBe('open');
   });
 

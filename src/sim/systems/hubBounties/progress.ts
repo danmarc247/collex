@@ -140,33 +140,3 @@ export function claimBountyReward(
     itemAddedToBag,
   };
 }
-
-export interface ClaimAllBountiesResult {
-  readonly state: HubBountiesState;
-  readonly claimedIds: readonly string[];
-  readonly totalScripAwarded: number;
-  readonly items: readonly Item[];
-}
-
-export function claimAllCompletedBounties(
-  state: HubBountiesState,
-  inv: InventoryState,
-): ClaimAllBountiesResult {
-  let current = state;
-  const claimedIds: string[] = [];
-  let totalScripAwarded = 0;
-  const items: Item[] = [];
-
-  for (const bounty of state.bounties) {
-    if (bounty.status !== 'completed') continue;
-    const res = claimBountyReward(current, bounty.id, inv);
-    if (res.ok) {
-      current = res.state;
-      claimedIds.push(bounty.id);
-      totalScripAwarded += res.scripAwarded;
-      if (res.item) items.push(res.item);
-    }
-  }
-
-  return { state: current, claimedIds, totalScripAwarded, items };
-}

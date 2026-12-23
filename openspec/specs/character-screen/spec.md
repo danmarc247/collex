@@ -80,16 +80,16 @@ When a bag item is hovered or focused, the screen SHALL show, for every stat tha
 - **WHEN** hover and focus leave the bag item
 - **THEN** the compare chart is empty and the radar shows two shapes
 
-### Requirement: XP ring
-The screen SHALL show the character level and XP progress to the next level as a ring with tabular numbers reading XP, XP needed and the percentage rounded down.
+### Requirement: XP bar
+The screen SHALL show the character level and a bar with the XP and the XP needed for the next level. The bar SHALL be filled by whole percent, rounded down.
 
 #### Scenario: Partial level
 - **WHEN** the character is level 3 with 78 of 149 XP
-- **THEN** the ring is 52 % full and reads LV 03, 78 / 149 and 52 %
+- **THEN** the bar is 52 % full and reads UNIT LV 3 and 78 / 149 XP
 
 #### Scenario: Level cap
 - **WHEN** the character is level 30
-- **THEN** the ring is full and reads MAX
+- **THEN** the bar is full and reads MAX
 
 ### Requirement: Posable avatar
 The avatar SHALL be an abstract 2D figure of named joints and segments placed by forward kinematics from joint angles, with the poses idle, aim, strike and guard. Segments that carry an equipped slot SHALL be highlighted. Hovering or focusing a slot card or a bag item SHALL ease the figure to that slot's pose and mark the slot's segments.

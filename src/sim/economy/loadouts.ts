@@ -51,12 +51,6 @@ export const LoadoutPresetsSchema: z.ZodType<(LoadoutPreset | null)[]> = z
   .length(LOADOUT_PRESET_COUNT)
   .default(createEmptyLoadouts);
 
-export function parseLoadoutPresets(raw: unknown): (LoadoutPreset | null)[] {
-  if (raw === undefined || raw === null) return createEmptyLoadouts();
-  const parsed = LoadoutPresetsSchema.safeParse(raw);
-  return parsed.success ? parsed.data : createEmptyLoadouts();
-}
-
 export function normalizeSkillBindings(skills?: readonly (string | null)[]): SkillSlotBindings {
   const s = skills ?? [];
   const norm = (idx: number): string | null => {

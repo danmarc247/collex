@@ -125,10 +125,6 @@ export const OPTIC_ZONE_SPECS: Readonly<Record<Sector3ZoneId, OpticZoneSpec>> = 
   }),
 });
 
-export function getOpticZoneSpec(zoneId: Sector3ZoneId): OpticZoneSpec {
-  return OPTIC_ZONE_SPECS[zoneId];
-}
-
 // ============================================================================
 // 1. BLOOM GALLERY — Deterministic Flora-Optic Foliage & Canopy Arches
 // ============================================================================
@@ -596,46 +592,6 @@ export function activateTriptychMonolith(
 }
 
 /**
- * Explicitly closes the light-wall gate and resets monolith alignment.
- */
-export function closeTriptychLightWall(state: TriptychMonolithZoneState): TriptychTransitionResult {
-  if (state.gate.status === 'closed' && state.nextSequenceIndex === 0) {
-    return { state, events: [], gateOpened: false };
-  }
-
-  const resetMonoliths = state.monoliths.map((m) => ({
-    ...m,
-    aligned: false,
-    activatedAtTick: null,
-    pulseIntensity: 0.25,
-  }));
-
-  return {
-    state: {
-      ...state,
-      nextSequenceIndex: 0,
-      monoliths: resetMonoliths,
-      gate: {
-        ...state.gate,
-        status: 'closed',
-        blocksPath: true,
-        openProgress: 0,
-        syncTicksRemaining: 0,
-        autoCloseTicksRemaining: null,
-      },
-    },
-    events: [
-      {
-        type: 'lightWallClosed',
-        gateId: state.gate.id,
-        tick: state.tick,
-      },
-    ],
-    gateOpened: false,
-  };
-}
-
-/**
  * Advances `triptych_monolith` light-wall synchronization and auto-close timers
  * deterministically in fixed 1/60 s steps.
  */
@@ -729,9 +685,4 @@ export function stepTriptychMonolithState(
     events: allEvents,
     gateOpened,
   };
-}
-
-/** True while the synchronized light-wall gate blocks player passage. */
-export function isTriptychPathBlocked(state: TriptychMonolithZoneState): boolean {
-  return state.gate.blocksPath;
 }

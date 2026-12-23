@@ -3,7 +3,6 @@
 import { buildSector3UnlockedHubs, resolveOutpost4Gate } from './gate';
 import type {
   AuthorizeOutpost4ExitOptions,
-  AuthorizeOutpost4Options,
   AuthorizeOutpost4Result,
   Outpost4UnlockedEvent,
   Sector3ProgressState,
@@ -80,22 +79,6 @@ function applyOutpost4PreExitGateFlags(
     events: nextHubUnlockedEvent ? [nextHubUnlockedEvent] : [],
     nextHubUnlocked: nextHubUnlockedEvent,
   };
-}
-
-/** Records Outpost III Sector 03 pre-exit briefing / transit authorization sign-off. */
-export function authorizeGalleryTransit(
-  state: Sector3ProgressState,
-  options: AuthorizeOutpost4Options = {},
-): AuthorizeOutpost4Result {
-  return applyOutpost4PreExitGateFlags(state, true, false, options.tick ?? 0);
-}
-
-/** Records completion of the Outpost III Optic Telemetry Seal. */
-export function signGalleryTelemetrySeal(
-  state: Sector3ProgressState,
-  options: AuthorizeOutpost4Options = {},
-): AuthorizeOutpost4Result {
-  return applyOutpost4PreExitGateFlags(state, false, true, options.tick ?? 0);
 }
 
 /**

@@ -8,7 +8,6 @@ import {
   STAT_KEYS,
   type StatKey,
   type Stats,
-  sheet,
 } from '../../../../sim/items';
 
 export type Equipped = InventoryState['equipped'];
@@ -38,11 +37,4 @@ export function sheetDeltas(before: Stats, after: Stats): StatDelta[] {
     if (Math.abs(d) > 1e-9) out.push({ stat: k, delta: d });
   }
   return out;
-}
-
-/** Deltas of the whole build when `item` is equipped, from the sim's `sheet`. Empty when it has no slot. */
-export function swapDeltas(equipped: Equipped, item: Item): StatDelta[] {
-  const next = swapped(equipped, item);
-  if (!next) return [];
-  return sheetDeltas(sheet(equipped), sheet(next));
 }

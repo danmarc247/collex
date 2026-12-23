@@ -87,19 +87,3 @@ export function canTravelToHub(state: SectorProgressState, hubId: HubId | string
     reason: `Unknown hub destination: ${hubId}`,
   };
 }
-
-/**
- * Pure read-only final-map lock invariant predicate.
- * Remains `false` until every sector in `requiredSectors` is present in `completedSectors`.
- */
-export function isFinalSectorUnlocked(
-  completedSectors: Iterable<string>,
-  requiredSectors: Iterable<string>,
-): boolean {
-  const required = Array.from(requiredSectors);
-  if (required.length === 0) {
-    return false;
-  }
-  const completed = new Set(completedSectors);
-  return required.every((sectorId) => completed.has(sectorId));
-}

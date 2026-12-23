@@ -1,14 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import {
-  BOSS_MILESTONE_IDS,
   createRarityPacingState,
-  migrateRarityPacingState,
   PITY_THRESHOLD,
-  parseRarityPacingState,
   RarityPacingSchema,
   recordBossMilestoneKill,
   recordDropForPity,
-  serializeRarityPacingState,
 } from '../../../src/sim/items/rarityPacing';
 import { rollTier } from '../../../src/sim/items/tier';
 import type { Tier } from '../../../src/sim/items/types';
@@ -65,10 +61,7 @@ describe('Deterministic bad-luck pity accumulator (recordDropForPity)', () => {
 
       for (let i = 0; i < 30; i++) {
         if (i === 12) {
-          const saved = serializeRarityPacingState(state);
-          const reloaded = parseRarityPacingState(JSON.parse(JSON.stringify(saved)));
-          expect(reloaded).not.toBeNull();
-          if (reloaded) state = reloaded;
+          state = RarityPacingSchema.parse(JSON.parse(JSON.stringify(state)));
         }
         const rolled = rollTier(rng, { level: 9, elite: false, friction: 0 });
         const pityOutcome = recordDropForPity(state.pity, rolled, 3);
@@ -109,26 +102,13 @@ describe('Boss milestones and their save format', () => {
     expect(finale.state.actVFinaleCleared).toBe(true);
   });
 
-  test('RarityPacingSchema validates, rejects malformed inputs, and migrates partial saves', () => {
+  test('RarityPacingSchema validates and rejects malformed inputs', () => {
     const fresh = createRarityPacingState();
-    expect(RarityPacingSchema.safeParse(fresh).success).toBe(true);
-    expect(parseRarityPacingState(serializeRarityPacingState(fresh))).toEqual(fresh);
+    expect(RarityPacingSchema.parse(fresh)).toEqual(fresh);
 
-    expect(parseRarityPacingState({ ...fresh, maxUnlockedTier: 7 })).toBeNull();
-    expect(parseRarityPacingState({ ...fresh, pity: { misses: -1, chaseTier: 3 } })).toBeNull();
-
-    const migratedEmpty = migrateRarityPacingState(null);
-    expect(migratedEmpty).toEqual(fresh);
-
-    const migratedPartial = migrateRarityPacingState({
-      maxUnlockedTier: 4,
-      pityMisses: 5,
-      bossMilestones: { inst2_foundry: true },
-    });
-    expect(migratedPartial.maxUnlockedTier).toBe(4);
-    expect(migratedPartial.pity).toEqual({ misses: 5, chaseTier: 4 });
-    for (const id of BOSS_MILESTONE_IDS) {
-      expect(migratedPartial.bossMilestones[id]).toBe(id === 'inst2_foundry');
-    }
+    expect(RarityPacingSchema.safeParse({ ...fresh, maxUnlockedTier: 7 }).success).toBe(false);
+    expect(RarityPacingSchema.safeParse({ ...fresh, pity: { misses: -1, chaseTier: 3 } }).success).toBe(
+      false,
+    );
   });
 });

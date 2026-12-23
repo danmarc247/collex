@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { noActions } from '../../../src/sim/actions';
+import { createSim, destroySim } from '../../../src/sim/create';
+import { step } from '../../../src/sim/step';
 import {
   type ChassisProfileId,
   computeReconfigureCost,
-  createChassisProfileState,
+  getActiveChassisProfile,
   getChassisRespecCost,
-  reconfigureChassisProfile,
   setActiveChassisProfile,
 } from '../../../src/sim/systems/chassisProfiles';
 import { damageEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
-import type { SimInternal } from '../../../src/sim/systems/internal';
+import { inventory, type SimInternal } from '../../../src/sim/systems/internal';
 import { Enemy, Health, Player, Position, Run } from '../../../src/sim/traits';
 import { hpOf, must, player, playerPos, playerRec, refSim } from './helpers';
 
@@ -27,8 +29,19 @@ function setupCombatSim(profileId: ChassisProfileId, level: number): SimInternal
   return sim;
 }
 
+function respec(scene: 'hub' | 'reference', level: number, scrip: number) {
+  const sim = createSim({ seed: 7, scene, skipPrologue: true }) as SimInternal;
+  const r = must(sim.world.get(Run));
+  sim.world.set(Run, { ...r, level });
+  inventory(sim.world).currencies.scrip = scrip;
+  step(sim, { ...noActions(), commands: [{ type: 'respec_chassis', profileId: 'arc_technician' }] });
+  const result = { profile: getActiveChassisProfile(sim), scrip: inventory(sim.world).currencies.scrip };
+  destroySim(sim);
+  return result;
+}
+
 describe('chassis respec cost alignment', () => {
-  it('aligns computeReconfigureCost and reconfigureChassisProfile with getChassisRespecCost (FREE <= Lv 10, 0 tape)', () => {
+  it('aligns computeReconfigureCost and the respec_chassis command with getChassisRespecCost (FREE <= Lv 10, 0 tape)', () => {
     for (let lv = 1; lv <= 10; lv++) {
       expect(getChassisRespecCost(lv)).toBe(0);
       expect(computeReconfigureCost(lv)).toEqual({ scrip: 0, tape: 0, free: true });
@@ -38,23 +51,10 @@ describe('chassis respec cost alignment', () => {
     expect(computeReconfigureCost(20)).toEqual({ scrip: 190, tape: 0, free: false });
     expect(computeReconfigureCost(30)).toEqual({ scrip: 340, tape: 0, free: false });
 
-    const state = createChassisProfileState('vanguard_breacher');
-    const freeAt10 = reconfigureChassisProfile(state, 'arc_technician', {
-      inHub: true,
-      characterLevel: 10,
-      currencies: { scrip: 0, tape: 0, redactions: 0 },
-    });
-    expect(freeAt10.ok).toBe(true);
-    expect(freeAt10.cost).toEqual({ scrip: 0, tape: 0, free: true });
-
-    const paidAt11 = reconfigureChassisProfile(state, 'optic_marksman', {
-      inHub: true,
-      characterLevel: 11,
-      currencies: { scrip: 55, tape: 0, redactions: 0 },
-    });
-    expect(paidAt11.ok).toBe(true);
-    expect(paidAt11.cost).toEqual({ scrip: 55, tape: 0, free: false });
-    expect(paidAt11.currencies).toEqual({ scrip: 0, tape: 0, redactions: 0 });
+    expect(respec('hub', 10, 0)).toEqual({ profile: 'arc_technician', scrip: 0 });
+    expect(respec('hub', 11, 55)).toEqual({ profile: 'arc_technician', scrip: 0 });
+    expect(respec('hub', 11, 54)).toEqual({ profile: 'vanguard_breacher', scrip: 54 });
+    expect(respec('reference', 3, 0)).toEqual({ profile: 'vanguard_breacher', scrip: 0 });
   });
 });
 

@@ -9,13 +9,7 @@ import {
   getCachedWalkableTiles,
 } from '../../flowState';
 import { must, run, type SimInternal } from '../../internal';
-import {
-  attemptBacktrackToFloor,
-  type BacktrackAttemptResult,
-  computeFloorDifficultyProfile,
-  deriveFloorSeed,
-  descendToNextFloor,
-} from '../../sectorFloorDescent';
+import { computeFloorDifficultyProfile, deriveFloorSeed, descendToNextFloor } from '../../sectorFloorDescent';
 import { buildSector1Floor } from './floor';
 
 /**
@@ -108,18 +102,4 @@ export function descendSector1Floor(sim: Sim): DescendSector1FloorResult {
     events,
     descent,
   };
-}
-
-/** Enforces strict one-way descent by rejecting any attempt to backtrack to an earlier floor. */
-export function attemptSector1Backtrack(sim: Sim, targetFloor: number): BacktrackAttemptResult {
-  const s1 = ensureSector1State(sim);
-  if (!s1.descent) {
-    return {
-      allowed: false,
-      targetFloor,
-      currentFloor: 0,
-      reason: 'FLOOR_NOT_REACHED',
-    };
-  }
-  return attemptBacktrackToFloor(s1.descent, targetFloor);
 }

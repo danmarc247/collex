@@ -14,9 +14,7 @@
  * and read-only ECS projection.
  */
 import * as THREE from 'three/webgpu';
-import { WEAPON_CLASSES, type WeaponClass } from '../../../sim/items';
-
-export const SECTOR1_WEAPON_CLASSES: readonly WeaponClass[] = WEAPON_CLASSES;
+import type { WeaponClass } from '../../../sim/items';
 
 export type WeaponMaterialKey =
   | 'gunmetal'

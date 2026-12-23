@@ -6,31 +6,31 @@ import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { damageEnemy, hurtPlayer } from '../../../src/sim/systems/combat';
 import {
-  attemptSector1Backtrack,
   authorizeSector1KrollTransit,
-  canTravelToOutpost2,
   completeSector1PreExitBriefing,
   deploySector1Zone,
   descendSector1Floor,
   extractSector1Zone,
   getSector1FloorDescent,
-  getSector1HudSnapshot,
   getSector1Progress,
   signSector1TelemetrySeal,
   travelToSectorHub,
 } from '../../../src/sim/systems/flow';
+import { ensureSector1State } from '../../../src/sim/systems/flowState';
 import {
   BOSS_SPAWN_MIN_DISTANCE_M,
   BOSS_SUMMON_TELEGRAPH_STEPS,
 } from '../../../src/sim/systems/sectorClearance';
-import { deriveFloorSeed } from '../../../src/sim/systems/sectorFloorDescent';
+import { attemptBacktrackToFloor, deriveFloorSeed } from '../../../src/sim/systems/sectorFloorDescent';
 import {
   AWAITING_EXIT_LORE_PROMPT,
+  canTravelToHub,
   OUTPOST_1_HUB_ID,
   OUTPOST_2_HUB_ID,
   type Sector1ZoneId,
 } from '../../../src/sim/systems/sectorProgress';
 import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
+import { must } from './helpers';
 
 const liveSims: SimInternal[] = [];
 
@@ -134,7 +134,7 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
     expect(descent1?.sealedFloors).toEqual([1]);
     expect(descent1?.currentFloorSeed).toBe(deriveFloorSeed(descent1?.zoneSeed ?? 0, 2));
     expect(sim.world.get(Run)?.exitOpen).toBe(false);
-    expect(attemptSector1Backtrack(sim, 1)).toEqual({
+    expect(attemptBacktrackToFloor(must(getSector1FloorDescent(sim)), 1)).toEqual({
       allowed: false,
       targetFloor: 1,
       currentFloor: 2,
@@ -246,7 +246,9 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
     expect(resumed.ok).toBe(true);
     expect(resumed.currentFloor).toBe(3);
     expect(getSector1FloorDescent(sim)?.sealedFloors).toEqual([1, 2]);
-    expect(attemptSector1Backtrack(sim, 2).reason).toBe('NO_BACKTRACKING_SEALED_FLOOR');
+    expect(attemptBacktrackToFloor(must(getSector1FloorDescent(sim)), 2).reason).toBe(
+      'NO_BACKTRACKING_SEALED_FLOOR',
+    );
 
     // Lethal damage (may trigger Emergency Capacitor cheat-death once) resets subdeck_media floor checkpoint to 1
     hurtPlayer(sim, 1e6, 0, 0, 0, null);
@@ -275,7 +277,7 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
     const sim = makeTestSim(303);
 
     expect(getSector1Progress(sim).outpost2GateState).toBe('locked_zones');
-    expect(canTravelToOutpost2(sim).allowed).toBe(false);
+    expect(canTravelToHub(getSector1Progress(sim), OUTPOST_2_HUB_ID).allowed).toBe(false);
 
     const zones: readonly Sector1ZoneId[] = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
     for (const zoneId of zones) {
@@ -291,7 +293,7 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
     expect(afterAll.zones.cyanotype_vault.status).toBe('cleared');
     expect(afterAll.outpost2GateState).toBe('awaiting_exit_lore');
     expect(afterAll.canAccessOutpost2).toBe(false);
-    expect(getSector1HudSnapshot(sim).unlockedLoreIds).toContain('log-sector-07');
+    expect(ensureSector1State(sim).unlockedLoreIds).toContain('log-sector-07');
 
     // Outpost II travel is gated with AWAITING_EXIT_LORE until briefing/authorization completes
     const blockedGate = travelToSectorHub(sim, OUTPOST_2_HUB_ID);
@@ -316,7 +318,7 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
     expect(authorized.authorized).toBe(true);
     expect(authorized.outpost2GateState).toBe('authorized_open');
     expect(getSector1Progress(sim).outpost2GateState).toBe('authorized_open');
-    expect(canTravelToOutpost2(sim).allowed).toBe(true);
+    expect(canTravelToHub(getSector1Progress(sim), OUTPOST_2_HUB_ID).allowed).toBe(true);
 
     const travelOutpost2 = travelToSectorHub(sim, OUTPOST_2_HUB_ID);
     expect(travelOutpost2.allowed).toBe(true);
@@ -387,12 +389,14 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
     liveSims.push(restoredAwaiting);
     applySector1Save(restoredAwaiting, parsedAwaiting);
     expect(getSector1Progress(restoredAwaiting).outpost2GateState).toBe('awaiting_exit_lore');
-    expect(canTravelToOutpost2(restoredAwaiting).reason).toBe('AWAITING_EXIT_LORE');
+    expect(canTravelToHub(getSector1Progress(restoredAwaiting), OUTPOST_2_HUB_ID).reason).toBe(
+      'AWAITING_EXIT_LORE',
+    );
 
     authorizeSector1KrollTransit(restoredAwaiting);
     signSector1TelemetrySeal(restoredAwaiting);
     expect(getSector1Progress(restoredAwaiting).outpost2GateState).toBe('authorized_open');
-    expect(canTravelToOutpost2(restoredAwaiting).allowed).toBe(true);
+    expect(canTravelToHub(getSector1Progress(restoredAwaiting), OUTPOST_2_HUB_ID).allowed).toBe(true);
 
     // Adaptive early-dev schema accepts full SectorProgressState shape under sector1Progress
     const adaptiveRaw = {
@@ -419,7 +423,7 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
       const extractRes = extractSector1Zone(sim);
       return {
         summary: summarize(sim),
-        hud: getSector1HudSnapshot(sim),
+        progress: getSector1Progress(sim),
         savedFloor: extractRes.savedFloor,
       };
     };

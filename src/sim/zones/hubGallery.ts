@@ -12,7 +12,6 @@ import { createRng, deriveSeed } from '../rng';
 import {
   createSector3ProgressState,
   isSector3ZoneUnlocked,
-  OUTPOST_3_HUB_ID,
   SECTOR3_ID,
   SECTOR3_ZONE_CONFIGS,
   SECTOR3_ZONE_IDS,
@@ -20,7 +19,6 @@ import {
   type Sector3ZoneId,
 } from '../systems/sector3Progress';
 
-export const HUB_GALLERY_ZONE_ID = OUTPOST_3_HUB_ID;
 export const HUB_GALLERY_DEFAULT_INTERACTION_RADIUS = 3.5;
 export const HUB_GALLERY_TERMINAL_COOLDOWN_TICKS = 30;
 

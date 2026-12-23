@@ -1,10 +1,13 @@
 import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import {
-  computeZoneTension,
   computeZoneTensionInto,
   createZoneTensionState,
+  type ZoneTensionInput,
 } from '../../../src/sim/systems/zoneTension';
+
+const computeZoneTension = (input: ZoneTensionInput) =>
+  computeZoneTensionInto(input, createZoneTensionState());
 
 const count = fc.integer({ min: -5, max: 500 });
 const input = fc.record({

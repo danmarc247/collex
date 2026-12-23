@@ -156,11 +156,6 @@ function buildWallRegion(
   return geo;
 }
 
-export function buildWallGeometry(level: Level, tileset?: TilesetSpec): THREE.BufferGeometry | null {
-  const heights = computeWallHeights(level, tileset);
-  return buildWallRegion(level, heights, 0, level.w, 0, level.h);
-}
-
 /** Partitions level wall geometry into spatial `chunkTiles x chunkTiles` chunks for frustum culling. */
 export function buildWallChunks(
   level: Level,

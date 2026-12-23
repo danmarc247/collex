@@ -1,6 +1,6 @@
 /** Where the rack and the pad stand, their colours and the slot grid. */
 
-import { WEAPON_CLASSES, type WeaponClass } from '../../../../sim/items';
+import { WEAPON_CLASSES } from '../../../../sim/items';
 import { MAX_RACK_CALIBRATION } from '../../../../sim/items/weaponRack';
 import type { HubRackPosition } from './types';
 
@@ -17,7 +17,6 @@ export const RIG_INSPECTION_PAD_RADIUS = 1.15;
 export const RIG_INSPECTION_PAD_PROXIMITY_RADIUS = 2.1;
 
 export const CALIBRATION_PIPS_PER_SLOT = MAX_RACK_CALIBRATION;
-export const HUB_WEAPON_SLOT_ORDER: readonly WeaponClass[] = WEAPON_CLASSES;
 
 export const HUB_WEAPON_COLORS = {
   steelFrame: 0x262b33,

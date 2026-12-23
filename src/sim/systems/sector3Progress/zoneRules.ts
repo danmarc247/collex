@@ -6,15 +6,9 @@ import {
   SECTOR3_FIXED_ZONE_LEVELS,
   SECTOR3_ZONE_CONFIGS,
   SECTOR3_ZONE_IDS,
-  SECTOR3_ZONE_MAX_FLOORS,
   type Sector3ZoneConfig,
   type Sector3ZoneId,
 } from './zones.data';
-
-/** Returns the fixed floor count (`3 / 4 / 5`) for a Sector 3 zone. */
-export function getSector3ZoneFloorCount(zoneId: Sector3ZoneId): number {
-  return SECTOR3_ZONE_MAX_FLOORS[zoneId];
-}
 
 /** Returns the static canonical configuration for a Sector 3 zone. */
 export function getSector3ZoneConfig(zoneId: Sector3ZoneId): Sector3ZoneConfig {

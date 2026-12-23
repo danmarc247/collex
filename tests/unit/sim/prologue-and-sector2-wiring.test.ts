@@ -6,9 +6,7 @@ import { step } from '../../../src/sim/step';
 import { damageEnemy, hurtPlayer } from '../../../src/sim/systems/combat';
 import {
   advancePrologueEvent,
-  attemptSector2Backtrack,
-  authorizeSector2FoundryTransit,
-  canTravelToOutpost3,
+  authorizeSector2Outpost3Exit,
   completePrologueHubBriefing,
   deploySector1Zone,
   deploySector2Zone,
@@ -20,20 +18,21 @@ import {
   getSector2HudSnapshot,
   getSector2Progress,
   isPrologueZone1Unlocked,
-  signSector2FoundryTelemetrySeal,
-  travelToSector2Hub,
 } from '../../../src/sim/systems/flow';
 import {
   createPrologueState,
   PROLOGUE_MOVE_THRESHOLD_METERS,
 } from '../../../src/sim/systems/prologueOnboarding';
 import {
+  canTravelFromSector2ToHub,
   createSector2ProgressState,
   OUTPOST_2_HUB_ID,
   OUTPOST_3_HUB_ID,
 } from '../../../src/sim/systems/sector2Progress';
 import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
+import { attemptBacktrackToFloor } from '../../../src/sim/systems/sectorFloorDescent';
 import { Enemy, Position, Run } from '../../../src/sim/traits';
+import { must } from './helpers';
 
 const liveSims: SimInternal[] = [];
 
@@ -45,6 +44,10 @@ function makeTestSim(seed = 42, skipPrologue?: boolean): SimInternal {
   }) as SimInternal;
   liveSims.push(sim);
   return sim;
+}
+
+function travelHub(sim: SimInternal, hubId: string): void {
+  step(sim, { ...noActions(), commands: [{ type: 'travel_hub', hubId: hubId as 'hub_foundry' }] });
 }
 
 function killAllLiveEnemies(sim: SimInternal): void {
@@ -225,7 +228,7 @@ describe('Prologue & Sector 2 live wiring (createSim + save + flow)', () => {
     // Initially ferrofluid_forge & amber_dew are locked, and Outpost III is locked
     expect(deploySector2Zone(sim, 'ferrofluid_forge')).toMatchObject({ ok: false, reason: 'zone_locked' });
     expect(deploySector2Zone(sim, 'amber_dew')).toMatchObject({ ok: false, reason: 'zone_locked' });
-    expect(canTravelToOutpost3(sim).allowed).toBe(false);
+    expect(canTravelFromSector2ToHub(getSector2Progress(sim), OUTPOST_3_HUB_ID).allowed).toBe(false);
 
     // Zone 4: sodium_lightbox (3 floors, Lv 7, Boss Lv 10)
     const z4 = deploySector2Zone(sim, 'sodium_lightbox');
@@ -244,7 +247,7 @@ describe('Prologue & Sector 2 live wiring (createSim + save + flow)', () => {
     expect(d12.ok).toBe(true);
     expect(d12.fromFloor).toBe(1);
     expect(d12.toFloor).toBe(2);
-    expect(attemptSector2Backtrack(sim, 1)).toEqual({
+    expect(attemptBacktrackToFloor(must(getSector2FloorDescent(sim)), 1)).toEqual({
       allowed: false,
       targetFloor: 1,
       currentFloor: 2,
@@ -276,23 +279,30 @@ describe('Prologue & Sector 2 live wiring (createSim + save + flow)', () => {
 
     // All 3 Sector 2 zones cleared -> Outpost III awaits pre-exit lore gate
     expect(getSector2Progress(sim).outpost3GateState).toBe('awaiting_exit_lore');
-    expect(canTravelToOutpost3(sim)).toMatchObject({ allowed: false, reason: 'AWAITING_EXIT_LORE' });
-    expect(travelToSector2Hub(sim, OUTPOST_3_HUB_ID).allowed).toBe(false);
+    expect(canTravelFromSector2ToHub(getSector2Progress(sim), OUTPOST_3_HUB_ID)).toMatchObject({
+      allowed: false,
+      reason: 'AWAITING_EXIT_LORE',
+    });
+    const stayed = sim.world.get(Run)?.depth;
+    travelHub(sim, OUTPOST_3_HUB_ID);
+    expect(sim.world.get(Run)?.depth).toBe(stayed);
 
     // Authorize Foundry Transit + Sign Foundry Telemetry Seal -> Outpost III unlocks
-    const transitRes = authorizeSector2FoundryTransit(sim);
+    const transitRes = authorizeSector2Outpost3Exit(sim, { foundryTransitAuthorized: true });
     expect(transitRes.authorized).toBe(false);
     expect(getSector2Progress(sim).outpost3GateState).toBe('awaiting_exit_lore');
 
-    const sealRes = signSector2FoundryTelemetrySeal(sim);
+    const sealRes = authorizeSector2Outpost3Exit(sim, {
+      foundryTransitAuthorized: true,
+      foundryTelemetrySealSigned: true,
+    });
     expect(sealRes.authorized).toBe(true);
     expect(sealRes.outpost3GateState).toBe('authorized_open');
     expect(sealRes.nextHubUnlocked?.hubId).toBe(OUTPOST_3_HUB_ID);
-    expect(canTravelToOutpost3(sim).allowed).toBe(true);
+    expect(canTravelFromSector2ToHub(getSector2Progress(sim), OUTPOST_3_HUB_ID).allowed).toBe(true);
 
     // Travel to Outpost III (`hub_gallery`, depth 2)
-    const travelRes = travelToSector2Hub(sim, OUTPOST_3_HUB_ID);
-    expect(travelRes.allowed).toBe(true);
+    travelHub(sim, OUTPOST_3_HUB_ID);
     expect(sim.world.get(Run)?.scene).toBe('hub');
     expect(sim.world.get(Run)?.depth).toBe(2);
   });

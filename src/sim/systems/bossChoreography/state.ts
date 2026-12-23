@@ -7,14 +7,12 @@ import type {
   BossAttackEffect,
   LiveBossAttackTelegraph,
   LiveBossChoreographyState,
-  PhaseShiftKnockbackImpulse,
   PhaseShiftRingTelegraph,
   Sector2BossAddSpawnRequest,
 } from './types';
 
 interface WorldBossStore {
   readonly bosses: Map<Entity, LiveBossChoreographyState>;
-  readonly pendingKnockbacks: PhaseShiftKnockbackImpulse[];
   readonly pendingAddSpawns: Sector2BossAddSpawnRequest[];
   readonly pendingAttackEffects: BossAttackEffect[];
 }
@@ -26,7 +24,6 @@ export function getWorldBossStore(world: World): WorldBossStore {
   if (!store) {
     store = {
       bosses: new Map<Entity, LiveBossChoreographyState>(),
-      pendingKnockbacks: [],
       pendingAddSpawns: [],
       pendingAttackEffects: [],
     };
@@ -80,13 +77,6 @@ export function getBossPhase(world: World, entity: Entity): BossPhase {
 
 // Most steps have no pending effects or live telegraphs. Never expose a mutable shared list.
 const EMPTY: readonly never[] = Object.freeze([]);
-
-/** Drains and returns all emitted `phaseShiftKnockback` impulses queued on `world`. */
-export function drainPhaseShiftKnockbacks(world: World): readonly PhaseShiftKnockbackImpulse[] {
-  const store = worldBossStores.get(world);
-  if (!store || store.pendingKnockbacks.length === 0) return EMPTY;
-  return store.pendingKnockbacks.splice(0, store.pendingKnockbacks.length);
-}
 
 /** Drains queued Sector 2 boss phase add-spawn requests for `enemies.ts`. */
 export function drainPendingBossAddSpawns(world: World): readonly Sector2BossAddSpawnRequest[] {

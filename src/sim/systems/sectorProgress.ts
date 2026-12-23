@@ -30,7 +30,7 @@ export {
   SectorProgressSchema,
   ZoneClearanceStatusSchema,
 } from './sectorProgress/schema';
-export { canTravelToHub, isFinalSectorUnlocked } from './sectorProgress/travel';
+export { canTravelToHub } from './sectorProgress/travel';
 export type {
   AuthorizeOutpost2ExitOptions,
   AuthorizeOutpost2Options,

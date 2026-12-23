@@ -21,7 +21,7 @@ import {
   TIER_NAMES,
   unequip,
 } from '../../../src/sim/items';
-import { BASES, baseIdsByKind, GEMS } from '../../../src/sim/items/bases';
+import { BASES, GEMS } from '../../../src/sim/items/bases';
 import { levelScale } from '../../../src/sim/items/tuning';
 import {
   INVENTORY_CAPACITY,
@@ -199,7 +199,7 @@ describe('seeded item generation', () => {
         'cut_to_black',
       ].sort(),
     );
-    expect(baseIdsByKind().weapon).toContain('rebar_halberd');
+    expect(BASES.filter((b) => b.kind === 'weapon').map((b) => b.id)).toContain('rebar_halberd');
   });
 
   test('tier names and colours', () => {

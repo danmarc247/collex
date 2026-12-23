@@ -5,7 +5,14 @@ import {
   type MusicIntensityState,
   type MusicLoopDriver,
 } from '../../../src/engine/audio/musicHook';
-import { computeZoneTension } from '../../../src/sim/systems/zoneTension';
+import {
+  computeZoneTensionInto,
+  createZoneTensionState,
+  type ZoneTensionInput,
+} from '../../../src/sim/systems/zoneTension';
+
+const computeZoneTension = (input: ZoneTensionInput) =>
+  computeZoneTensionInto(input, createZoneTensionState());
 
 describe('Within-Zone Tension Director', () => {
   test.each([3, 4, 5])(

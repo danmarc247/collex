@@ -93,7 +93,7 @@ describe('Sector II', () => {
     expect(sector2.resolveSector2BossInfo('amber_dew')?.canonicalBossId).toBe('amber_manifold');
     expect(sector2.resolveSector2BossInfo(' Copper-Oxide Prime ')).toBe(sector2.SECTOR2_BOSS_ALIAS_TABLE[1]);
     const zones = ['monolith_arbiter', 'copper_oxide_king', 'amber_hydra', 'cobalt_leviathan', 'vulc-9'];
-    expect(zones.map(sector2.resolveSector2ZoneIdForBoss)).toEqual([
+    expect(zones.map((id) => sector2.resolveSector2BossInfo(id)?.zoneId)).toEqual([
       'sodium_lightbox',
       'ferrofluid_forge',
       'amber_dew',

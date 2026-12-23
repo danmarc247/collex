@@ -8,7 +8,7 @@ import {
   deleteCharacterSlot,
   selectActiveSlot,
 } from '../../../contracts/rosterStorage';
-import { removeSaveCopies } from '../../../storage';
+import { clearSaveForSlot } from '../../../storage';
 import { h } from '../../dom';
 import { applyStyles } from '../applyStyles';
 import type { RosterView } from './view';
@@ -61,7 +61,7 @@ function slotActions(view: RosterView, i: number): HTMLElement {
       'CONFIRM',
       () => {
         if (!view.commit(i, (latest) => deleteCharacterSlot(latest, i))) return;
-        removeSaveCopies(i);
+        void clearSaveForSlot(i);
         view.pendingDeleteSlot = null;
         render();
       },

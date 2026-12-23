@@ -171,8 +171,3 @@ export const SLOT_POSE: Record<ItemSlot, PoseName> = {
   boots: 'stride',
   lanyard: 'idle',
 };
-
-/** Bones that carry a slot. */
-export function bonesOf(slot: ItemSlot): string[] {
-  return BONES.filter((b) => b.slot === slot).map((b) => b.id);
-}

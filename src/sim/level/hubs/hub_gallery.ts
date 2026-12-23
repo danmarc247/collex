@@ -222,21 +222,6 @@ export const OUTPOST_03_STATION_STANDARD: Readonly<Record<HubStationKind, Outpos
     }),
   });
 
-/** Returns the standardized Outpost-03 role and display metadata for a Gallery station kind. */
-export function getOutpost03StationStandard(kind: HubStationKind): Outpost03StationStandard {
-  return OUTPOST_03_STATION_STANDARD[kind];
-}
-
-/** True when a legacy station kind (`vending`, `proptable`, `dubbing`) maps to a standardized Outpost-03 station. */
-export function isLegacyOutpost03StationReplaced(kind: HubStationKind): boolean {
-  return OUTPOST_03_STATION_STANDARD[kind].replacesLegacyKind !== null;
-}
-
-/** Returns the canonical Lore Bible Gallery NPC cast member stationed at `kind`. */
-export function getGalleryNpcByStation(kind: HubStationKind): GalleryNpcCastMember {
-  return OUTPOST_03_GALLERY_CAST[kind];
-}
-
 /**
  * Outpost III — Optic Sanctuary (52 x 38).
  * Three linked panoramic galleries wrapping a reflecting central courtyard,

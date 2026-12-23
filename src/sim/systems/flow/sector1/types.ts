@@ -2,10 +2,9 @@ import type { Entity } from 'koota';
 import type {
   FloorDifficultyProfile,
   SectorFloorDescentEvent,
-  SectorFloorDescentHudSnapshot,
   SectorFloorDescentState,
 } from '../../sectorFloorDescent';
-import type { Sector1Overview, Sector1ZoneId, SectorProgressState } from '../../sectorProgress';
+import type { Sector1ZoneId, SectorProgressState } from '../../sectorProgress';
 
 export interface LiveSector1State {
   progress: SectorProgressState;
@@ -55,12 +54,4 @@ export interface ExtractSector1ZoneResult {
   readonly zoneId: Sector1ZoneId | null;
   readonly savedFloor: number | null;
   readonly progress: SectorProgressState;
-}
-
-export interface Sector1HudSnapshot {
-  readonly progress: Sector1Overview;
-  readonly activeZoneId: Sector1ZoneId | null;
-  readonly descent: SectorFloorDescentHudSnapshot | null;
-  readonly unlockedLoreIds: readonly string[];
-  readonly bossActive: boolean;
 }

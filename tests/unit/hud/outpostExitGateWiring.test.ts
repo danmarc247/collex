@@ -10,14 +10,13 @@ import { CHAPTERS, resolveGreetingKnot } from '../../../src/game/story/table';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { applySave, sectorProgressToSave, toSave } from '../../../src/sim/save';
 import type { Sim } from '../../../src/sim/sim';
+import { getSector1Progress } from '../../../src/sim/systems/flow';
+import { ensureSector1State } from '../../../src/sim/systems/flowState';
 import {
-  canTravelToOutpost2,
-  getSector1HudSnapshot,
-  getSector1Progress,
-} from '../../../src/sim/systems/flow';
-import {
+  canTravelToHub,
   createSectorProgressState,
   markZoneCleared,
+  OUTPOST_2_HUB_ID,
   type Sector1ZoneId,
 } from '../../../src/sim/systems/sectorProgress';
 
@@ -208,7 +207,7 @@ describe('Outpost II exit gate wiring & Sector 1 hub story fixes', () => {
     const sim = createTrackedSim({ seed: 7, scene: 'hub' });
     seedClearedSector1Zones(sim, ['corroded_noir', 'subdeck_media', 'cyanotype_vault']);
 
-    expect(canTravelToOutpost2(sim).allowed).toBe(false);
+    expect(canTravelToHub(getSector1Progress(sim), OUTPOST_2_HUB_ID).allowed).toBe(false);
     expect(getSector1Progress(sim).outpost2GateState).toBe('awaiting_exit_lore');
 
     const seenBeatIds = new Set<string>([
@@ -235,7 +234,7 @@ describe('Outpost II exit gate wiring & Sector 1 hub story fixes', () => {
     expect(seenBeatIds.has('supervisor_outpost2_authorization')).toBe(true);
     expect(getSector1Progress(sim).krollTransitAuthorized).toBe(true);
     expect(getSector1Progress(sim).telemetrySealSigned).toBe(false);
-    expect(canTravelToOutpost2(sim).allowed).toBe(false);
+    expect(canTravelToHub(getSector1Progress(sim), OUTPOST_2_HUB_ID).allowed).toBe(false);
 
     // Second interaction triggers supervisor_outpost2_telemetry_seal -> signs seal & unlocks Outpost II
     router.openHubStation('supervisor', false);
@@ -244,8 +243,8 @@ describe('Outpost II exit gate wiring & Sector 1 hub story fixes', () => {
     expect(getSector1Progress(sim).krollTransitAuthorized).toBe(true);
     expect(getSector1Progress(sim).telemetrySealSigned).toBe(true);
     expect(getSector1Progress(sim).outpost2GateState).toBe('authorized_open');
-    expect(canTravelToOutpost2(sim).allowed).toBe(true);
-    expect(getSector1HudSnapshot(sim).unlockedLoreIds).toContain('log-sector-07');
+    expect(canTravelToHub(getSector1Progress(sim), OUTPOST_2_HUB_ID).allowed).toBe(true);
+    expect(ensureSector1State(sim).unlockedLoreIds).toContain('log-sector-07');
     expect(onPersist).toHaveBeenCalled();
   });
 

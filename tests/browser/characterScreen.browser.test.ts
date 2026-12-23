@@ -140,6 +140,16 @@ describe('Unified Character & Gear screen', () => {
     expect(q('[data-testid=ucs-xp-bar]').getAttribute('aria-valuenow')).toBe('52');
   });
 
+  test.each([
+    { level: 3, xp: 148, xpNext: 149, text: '148 / 149 XP', filled: '99' },
+    { level: 30, xp: 0, xpNext: 149, text: 'MAX', filled: '100' },
+  ])('XP at level $level with $xp of $xpNext reads $text', async ({ text, filled, ...character }) => {
+    setup({ character: { ...character, weaponClass: 'baton', hasWeapon: false } });
+    hud.toggleInventory(true);
+    await expect.element(q('[data-testid=ucs-xp-text]')).toHaveTextContent(text);
+    expect(q('[data-testid=ucs-xp-bar]').getAttribute('aria-valuenow')).toBe(filled);
+  });
+
   test('Weapon swap on hover: ▲ +6 Damage and ▲ +10 Crit chance %, nothing else; leaving clears it', () => {
     const worn = makeItem(1, { stats: { damage: 24 }, affixes: [] });
     const found = makeItem(2, { stats: { damage: 30, critPct: 10 }, affixes: [] });

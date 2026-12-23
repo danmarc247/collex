@@ -72,10 +72,6 @@ describe('outpost services', () => {
     expect(outpost.canAffordServiceCost({ scrip: 99, tape: 1, redactions: 9 }, cost)).toBe(false);
     expect(outpost.canAffordServiceCost({ scrip: Number.NaN, tape: 2, redactions: 1 }, cost)).toBe(false);
   });
-
-  test('the persistence helper name is the same function', () => {
-    expect(outpost.parseOutpostServicesStateOrDefault).toBe(outpost.parseOutpostServicesState);
-  });
 });
 
 describe('Paradox crafting', () => {

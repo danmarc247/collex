@@ -11,7 +11,6 @@ export {
   type Sector3PackSpawnCandidate,
 } from './sector3Roster/affixes';
 export {
-  SECTOR3_AFFIX_IDS,
   SECTOR3_ZONE_AFFIX_POOLS,
   type Sector3ZoneAffixPool,
   type Sector3ZoneAffixWeight,

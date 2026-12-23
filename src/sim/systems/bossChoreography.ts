@@ -37,7 +37,6 @@ export {
 export { type RegisterLiveBossOptions, registerLiveBoss } from './bossChoreography/register';
 export {
   ACT2_TO_BASE_BOSS_PATTERN,
-  BOSS_PHASE_SHIFT_INVULN_SECONDS,
   BOSS_PHASE_SHIFT_INVULN_TICKS,
   BOSS_SPAWN_AHEAD_MAX_M,
   BOSS_SPAWN_AHEAD_MIN_M,
@@ -54,7 +53,6 @@ export {
   clearLiveBossState,
   drainPendingBossAddSpawns,
   drainPendingBossAttackEffects,
-  drainPhaseShiftKnockbacks,
   getActiveLiveBossTelegraphs,
   getActivePhaseShiftRings,
   getBossInvulnTicks,

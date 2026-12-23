@@ -76,29 +76,8 @@ export const StashDataSchema: z.ZodType<StashState> = z
   )
   .default(createEmptyStash);
 
-/**
- * Parses stash state from raw save or stash payload, initializing an empty 3-tab stash
- * when legacy data omits stash structure or when given null/undefined.
- */
-export function parseStashData(raw: unknown): StashState {
-  if (raw === undefined || raw === null) return createEmptyStash();
-  if (typeof raw === 'object' && 'stash' in raw) {
-    const nested = (raw as { stash?: unknown }).stash;
-    if (nested === undefined || nested === null) return createEmptyStash();
-    const parsed = StashDataSchema.safeParse(nested);
-    return parsed.success ? parsed.data : createEmptyStash();
-  }
-  const parsed = StashDataSchema.safeParse(raw);
-  return parsed.success ? parsed.data : createEmptyStash();
-}
-
 export function isItemLocked(item: Pick<StashItem, 'locked'> | null | undefined): boolean {
   return item?.locked === true;
-}
-
-export function setItemLocked(item: StashItem, locked: boolean): StashItem {
-  item.locked = locked;
-  return item;
 }
 
 /** Switches active stash tab (0..STASH_TABS-1). Returns false if out of bounds. */
@@ -106,11 +85,6 @@ export function selectStashTab(stash: StashState, tabIndex: number): boolean {
   if (!Number.isInteger(tabIndex) || tabIndex < 0 || tabIndex >= STASH_TABS) return false;
   stash.activeTab = tabIndex;
   return true;
-}
-
-/** Returns the 40-slot view for the currently active tab (or an empty tab if invalid). */
-export function getActiveStashTab(stash: StashState): readonly (StashItem | null)[] {
-  return stash.tabs[stash.activeTab] ?? [];
 }
 
 /** Finds a stashed item by id, returning its coordinates or null. */

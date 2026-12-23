@@ -9,26 +9,16 @@
 
 import { z } from 'zod';
 import { MAX_CALIBRATION } from './tuning';
-import { WEAPON_CLASS_NAMES, WEAPON_CLASSES, type WeaponClass } from './types';
+import { WEAPON_CLASSES, type WeaponClass } from './types';
 
 export const MIN_RACK_CALIBRATION = 0;
 export const MAX_RACK_CALIBRATION = MAX_CALIBRATION;
-export const SECTOR01_WEAPON_CLASSES = WEAPON_CLASSES;
-
 export type WeaponRackUnlocks = Readonly<Record<WeaponClass, boolean>>;
 export type WeaponRackCalibrations = Readonly<Record<WeaponClass, number>>;
 
 export interface WeaponRackState {
   readonly unlocked: WeaponRackUnlocks;
   readonly calibration: WeaponRackCalibrations;
-}
-
-export interface WeaponRackSlotSummary {
-  readonly weaponClass: WeaponClass;
-  readonly displayName: string;
-  readonly unlocked: boolean;
-  readonly calibration: number;
-  readonly maxCalibration: number;
 }
 
 export interface WeaponUnlockEvent {
@@ -114,42 +104,6 @@ export function createWeaponRackState(initial: CreateWeaponRackInput = {}): Weap
     unlocked: initial.unlocked ?? {},
     calibration: initial.calibration ?? {},
   });
-}
-
-/**
- * Parses unknown persisted data into a `WeaponRackState` using backward-compatible defaults.
- * Returns `null` when non-nullish input violates schema constraints (e.g., calibration > 15).
- */
-export function parseWeaponRack(raw: unknown): WeaponRackState | null {
-  if (raw === undefined || raw === null) {
-    return createWeaponRackState();
-  }
-  const parsed = WeaponRackSchema.safeParse(raw);
-  return parsed.success ? parsed.data : null;
-}
-
-/** Parses persisted weapon rack data, falling back to clean defaults if invalid or missing. */
-export function parseWeaponRackOrDefault(raw: unknown): WeaponRackState {
-  return parseWeaponRack(raw) ?? createWeaponRackState();
-}
-
-/** Returns whether `weaponClass` is unlocked on the rack. */
-export function isWeaponUnlocked(state: WeaponRackState, weaponClass: WeaponClass): boolean {
-  return state.unlocked[weaponClass];
-}
-
-/** Returns the current calibration level (`0..15`) for `weaponClass`. */
-export function getWeaponCalibration(state: WeaponRackState, weaponClass: WeaponClass): number {
-  return state.calibration[weaponClass];
-}
-
-/** Returns the number of unlocked Sector 01 weapon classes. */
-export function countUnlockedWeapons(state: WeaponRackState): number {
-  let count = 0;
-  for (const weaponClass of WEAPON_CLASSES) {
-    if (state.unlocked[weaponClass]) count += 1;
-  }
-  return count;
 }
 
 /** Builds a validated calibration pulse event payload for `0..15` upgrades. */
@@ -281,23 +235,4 @@ export function calibrateWeaponClass(
     pulse,
     upgraded: true,
   };
-}
-
-/** Returns ordered slot summaries for all 5 Sector 01 weapon classes. */
-export function listWeaponRackSlots(state: WeaponRackState): readonly WeaponRackSlotSummary[] {
-  return WEAPON_CLASSES.map((weaponClass) => ({
-    weaponClass,
-    displayName: WEAPON_CLASS_NAMES[weaponClass],
-    unlocked: state.unlocked[weaponClass],
-    calibration: state.calibration[weaponClass],
-    maxCalibration: MAX_RACK_CALIBRATION,
-  }));
-}
-
-/** Returns a validated plain JSON copy suitable for save persistence. */
-export function serializeWeaponRack(state: WeaponRackState): WeaponRackState {
-  return WeaponRackSchema.parse({
-    unlocked: { ...state.unlocked },
-    calibration: { ...state.calibration },
-  });
 }

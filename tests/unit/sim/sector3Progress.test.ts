@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import {
-  authorizeGalleryTransit,
   authorizeOutpost3ForSector3,
   authorizeOutpost4Exit,
   canTravelFromSector3ToHub,
@@ -9,7 +8,6 @@ import {
   getSector3FloorCheckpoint,
   getSector3Overview,
   getSector3ZoneConfig,
-  getSector3ZoneFloorCount,
   isSector3ZoneUnlocked,
   markSector3ZoneCleared,
   markSector3ZoneInProgress,
@@ -33,8 +31,6 @@ import {
   SECTOR3_ZONE_MAX_FLOORS,
   Sector3ProgressSchema,
   saveSector3FloorCheckpoint,
-  serializeSector3Progress,
-  signGalleryTelemetrySeal,
   syncSector3ZoneFromSectorClearance,
 } from '../../../src/sim/systems/sector3Progress';
 
@@ -92,9 +88,9 @@ describe('Sector 3 progression, canonical levels, checkpoints, Outpost IV gate, 
       polarized_prism: 'POLARIZED PRISM',
     });
 
-    expect(getSector3ZoneFloorCount('bloom_gallery')).toBe(3);
-    expect(getSector3ZoneFloorCount('triptych_monolith')).toBe(4);
-    expect(getSector3ZoneFloorCount('polarized_prism')).toBe(5);
+    expect(SECTOR3_ZONE_MAX_FLOORS.bloom_gallery).toBe(3);
+    expect(SECTOR3_ZONE_MAX_FLOORS.triptych_monolith).toBe(4);
+    expect(SECTOR3_ZONE_MAX_FLOORS.polarized_prism).toBe(5);
 
     expect(SECTOR3_ZONE_CONFIGS.bloom_gallery).toEqual(getSector3ZoneConfig('bloom_gallery'));
     expect(getSector3ZoneConfig('bloom_gallery')).toMatchObject({
@@ -320,14 +316,17 @@ describe('Sector 3 progression, canonical levels, checkpoints, Outpost IV gate, 
     });
 
     // Step 1: Gallery transit authorization alone stays awaiting_exit_lore
-    const afterTransit = authorizeGalleryTransit(third.state, { tick: 400 });
+    const afterTransit = authorizeOutpost4Exit(third.state, { galleryTransitAuthorized: true, tick: 400 });
     expect(afterTransit.changed).toBe(true);
     expect(afterTransit.authorized).toBe(false);
     expect(afterTransit.outpost4GateState).toBe('awaiting_exit_lore');
     expect(afterTransit.nextHubUnlocked).toBeNull();
 
     // Step 2: Signing optic telemetry seal transitions to authorized_open and emits nextHubUnlocked
-    const afterSeal = signGalleryTelemetrySeal(afterTransit.state, { tick: 420 });
+    const afterSeal = authorizeOutpost4Exit(afterTransit.state, {
+      galleryTelemetrySealSigned: true,
+      tick: 420,
+    });
     expect(afterSeal.changed).toBe(true);
     expect(afterSeal.authorized).toBe(true);
     expect(afterSeal.outpost4GateState).toBe('authorized_open');
@@ -347,13 +346,18 @@ describe('Sector 3 progression, canonical levels, checkpoints, Outpost IV gate, 
     });
 
     // Idempotent against duplicate calls
-    expect(signGalleryTelemetrySeal(afterSeal.state, { tick: 450 }).changed).toBe(false);
+    expect(
+      authorizeOutpost4Exit(afterSeal.state, { galleryTelemetrySealSigned: true, tick: 450 }).changed,
+    ).toBe(false);
     expect(markSector3ZoneCleared(afterSeal.state, 'polarized_prism', { tick: 460 }).changed).toBe(false);
 
     // Reverse order (seal then transit) + single-call completeSector3PreExitBriefing also work
-    const sealFirst = signGalleryTelemetrySeal(third.state, { tick: 500 });
+    const sealFirst = authorizeOutpost4Exit(third.state, { galleryTelemetrySealSigned: true, tick: 500 });
     expect(sealFirst.outpost4GateState).toBe('awaiting_exit_lore');
-    const transitSecond = authorizeGalleryTransit(sealFirst.state, { tick: 510 });
+    const transitSecond = authorizeOutpost4Exit(sealFirst.state, {
+      galleryTransitAuthorized: true,
+      tick: 510,
+    });
     expect(transitSecond.outpost4GateState).toBe('authorized_open');
     expect(transitSecond.nextHubUnlocked?.hubId).toBe('hub_bleach');
 
@@ -417,14 +421,13 @@ describe('Sector 3 progression, canonical levels, checkpoints, Outpost IV gate, 
     expect(legacy.unlockedHubs).toContain('hub_bleach');
     expect(legacy.floorCheckpoints).toEqual({ polarized_prism: 4 });
 
-    // Full JSON save round-trip via serializeSector3Progress -> parseSector3ProgressOrDefault
+    // Full JSON save round-trip into parseSector3ProgressOrDefault
     let state = createSector3ProgressState({ outpost3Authorized: true });
     state = markSector3ZoneCleared(state, 'bloom_gallery', { tick: 100 }).state;
     state = markSector3ZoneInProgress(state, 'triptych_monolith', { mapEmptied: false }).state;
     state = saveSector3FloorCheckpoint(state, 'triptych_monolith', 3);
 
-    const serialized = serializeSector3Progress(state);
-    expect(typeof serialized).toBe('string');
+    const serialized = JSON.stringify(state);
     const restoredFromJson = parseSector3ProgressOrDefault(serialized);
     expect(restoredFromJson).toEqual(state);
     expect(parseSector3Progress(JSON.parse(serialized))).toEqual(state);

@@ -10,14 +10,6 @@ export function scaledCooldownSteps(sim: SimInternal, baseSteps: number): number
   return skillCooldownSteps(sim.p.stats, baseSteps);
 }
 
-/** Returns true if no skill is active or the currently active skill permits dodge-canceling. */
-export function canDodgeCancelSkill(loadout: SkillLoadoutState): boolean {
-  if (!isValidSlotIndex(loadout.activeSlot)) return true;
-  const s = loadout.slots[loadout.activeSlot];
-  if (!s.skillId || s.phase === 'idle') return true;
-  return SKILL_DEFS[s.skillId].dodgeCancelable;
-}
-
 /**
  * Cancels the active skill when the player dodges, if that skill is dodge-cancelable.
  * Returns true if an active skill was canceled.

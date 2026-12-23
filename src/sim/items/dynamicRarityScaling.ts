@@ -1,10 +1,6 @@
-import type { Rng } from '../rng';
-import { TIERS } from './tuning';
 import type { Tier } from './types';
 
 export type DynamicDropSource = 'mob' | 'elite' | 'boss' | 'rare_chest' | 'vendor';
-export type DynamicEncounterSource = 'mob' | 'elite' | 'boss';
-
 export interface DynamicRarityTierMetadata {
   readonly tier: Tier;
   readonly label: string;
@@ -109,31 +105,6 @@ export interface DynamicRarityOptions {
   friction?: number;
 }
 
-export interface DynamicEncounterScalingOptions {
-  characterLevel: number;
-  sectorBand?: readonly [number, number];
-  floorIndex?: number;
-  source?: DynamicEncounterSource;
-}
-
-export interface DynamicEncounterScalingResult {
-  effectiveLevel: number;
-  itemLevel: number;
-  itemPowerMultiplier: number;
-  enemyHpMultiplier: number;
-  enemyDamageMultiplier: number;
-  xpRewardMultiplier: number;
-}
-
-export interface RarityProbabilityTableRow {
-  readonly level: number;
-  readonly maxEligibleTier: Tier;
-  readonly maxEligibleLabel: string;
-  readonly maxEligibleDesignation: string;
-  readonly probabilities: Record<Tier, number>;
-  readonly percentages: Record<Tier, string>;
-}
-
 function normalizeCharacterLevel(level: number): number {
   if (!Number.isFinite(level) || level <= 1) return 1;
   return Math.floor(level);
@@ -235,113 +206,4 @@ export function computeDynamicRarityDistribution(options: DynamicRarityOptions):
   }
 
   return shares;
-}
-
-/** Deterministically rolls a rarity tier from the dynamic distribution using `rng.next()`. */
-export function rollDynamicRarity(rng: Rng, options: DynamicRarityOptions): Tier {
-  const dist = computeDynamicRarityDistribution(options);
-  const roll = rng.next();
-  let cumulative = 0;
-  let lastEligible: Tier = 1;
-
-  for (const tier of TIERS) {
-    const prob = dist[tier];
-    if (prob > 0) {
-      lastEligible = tier;
-      cumulative += prob;
-      if (roll < cumulative) {
-        return tier;
-      }
-    }
-  }
-
-  return lastEligible;
-}
-
-const ENCOUNTER_SOURCE_FACTORS: Readonly<
-  Record<DynamicEncounterSource, { hp: number; damage: number; xp: number; ilvlBonus: number }>
-> = {
-  mob: { hp: 1.0, damage: 1.0, xp: 1.0, ilvlBonus: 0 },
-  elite: { hp: 2.4, damage: 1.35, xp: 2.5, ilvlBonus: 1 },
-  boss: { hp: 6.0, damage: 1.65, xp: 6.0, ilvlBonus: 2 },
-};
-
-/**
- * Computes smooth dynamic encounter and item-level scaling for an enemy or drop source,
- * optionally clamped to a sector level band.
- */
-export function computeDynamicEncounterScaling(
-  options: DynamicEncounterScalingOptions,
-): DynamicEncounterScalingResult {
-  const charLevel = normalizeCharacterLevel(options.characterLevel);
-  const floorIndex = normalizeFloorIndex(options.floorIndex);
-  const source = options.source ?? 'mob';
-  const sourceFactor = ENCOUNTER_SOURCE_FACTORS[source];
-
-  let effectiveLevel = charLevel;
-  if (options.sectorBand) {
-    const [rawA, rawB] = options.sectorBand;
-    const bandA = Number.isFinite(rawA) ? Math.max(1, Math.floor(rawA)) : 1;
-    const bandB = Number.isFinite(rawB) ? Math.max(1, Math.floor(rawB)) : bandA;
-    const bandMin = Math.min(bandA, bandB);
-    const bandMax = Math.max(bandA, bandB);
-    effectiveLevel = Math.max(bandMin, Math.min(bandMax, charLevel));
-  }
-
-  const floorOffset = Math.max(0, floorIndex - 1);
-  const itemLevel = Math.max(1, effectiveLevel + floorOffset + sourceFactor.ilvlBonus);
-
-  const ilvlDelta = itemLevel - 1;
-  const itemPowerMultiplier = 1 + 0.14 * ilvlDelta + 0.004 * ilvlDelta * ilvlDelta;
-
-  const effDelta = effectiveLevel - 1;
-  const levelHpScale = 1 + 0.16 * effDelta + 0.005 * effDelta * effDelta;
-  const levelDamageScale = 1 + 0.11 * effDelta + 0.0025 * effDelta * effDelta;
-  const levelXpScale = 1 + 0.12 * effDelta + 0.002 * effDelta * effDelta;
-
-  const enemyHpMultiplier = levelHpScale * sourceFactor.hp * (1 + floorOffset * 0.18);
-  const enemyDamageMultiplier = levelDamageScale * sourceFactor.damage * (1 + floorOffset * 0.1);
-  const xpRewardMultiplier = levelXpScale * sourceFactor.xp * (1 + floorOffset * 0.15);
-
-  return {
-    effectiveLevel,
-    itemLevel,
-    itemPowerMultiplier,
-    enemyHpMultiplier,
-    enemyDamageMultiplier,
-    xpRewardMultiplier,
-  };
-}
-
-/** Builds structured rarity probability rows across `levels` for HUD, debug, and reference inspection. */
-export function formatRarityProbabilityTable(
-  levels: readonly number[],
-  options: Omit<DynamicRarityOptions, 'characterLevel'> = {},
-): RarityProbabilityTableRow[] {
-  return levels.map((rawLevel) => {
-    const level = normalizeCharacterLevel(rawLevel);
-    const maxTier = maxEligibleTierForLevel(level);
-    const meta = DYNAMIC_RARITY_TIERS[maxTier];
-    const probabilities = computeDynamicRarityDistribution({
-      ...options,
-      characterLevel: level,
-    });
-    const percentages = {
-      1: `${(probabilities[1] * 100).toFixed(2)}%`,
-      2: `${(probabilities[2] * 100).toFixed(2)}%`,
-      3: `${(probabilities[3] * 100).toFixed(2)}%`,
-      4: `${(probabilities[4] * 100).toFixed(2)}%`,
-      5: `${(probabilities[5] * 100).toFixed(2)}%`,
-      6: `${(probabilities[6] * 100).toFixed(2)}%`,
-    } satisfies Record<Tier, string>;
-
-    return {
-      level,
-      maxEligibleTier: maxTier,
-      maxEligibleLabel: meta.label,
-      maxEligibleDesignation: meta.designation,
-      probabilities,
-      percentages,
-    };
-  });
 }

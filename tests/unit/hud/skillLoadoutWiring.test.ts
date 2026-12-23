@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createCameraRig } from '../../../src/game/camera';
 import { createHud, createHudStore } from '../../../src/game/hud';
-import { createOverlayController, isGameplayBoundOverlay } from '../../../src/game/hud/overlayMachine';
+import { createOverlayController } from '../../../src/game/hud/overlayMachine';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createHudSync } from '../../../src/game/hudSync';
 import { createSim, destroySim } from '../../../src/sim/create';
@@ -365,7 +365,6 @@ describe('Skill Loadout overlayMachine transitions', () => {
     const ctrl = createOverlayController();
     try {
       expect(ctrl.state).toBe('none');
-      expect(isGameplayBoundOverlay('skillLoadout')).toBe(true);
 
       ctrl.send({ type: 'TOGGLE_SKILL_LOADOUT' });
       expect(ctrl.state).toBe('skillLoadout');

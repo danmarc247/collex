@@ -86,10 +86,6 @@ export interface Sector3HubTravelCheckResult {
   readonly prompt?: string;
 }
 
-export interface AuthorizeOutpost4Options {
-  readonly tick?: number;
-}
-
 export interface AuthorizeOutpost4ExitOptions {
   readonly galleryTransitAuthorized?: boolean;
   readonly galleryTelemetrySealSigned?: boolean;

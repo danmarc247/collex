@@ -503,19 +503,3 @@ export function createProceduralWearNodes(
 ): ProceduralWearNodes {
   return TSL_TEXTURE_PRESETS[preset].create(options);
 }
-
-/**
- * Applies a procedural wear preset (or pre-built node pair) onto a `MeshStandardNodeMaterial`.
- * Returns the applied `{ preset, colorNode, roughnessNode }` for optional inspection or reuse.
- */
-export function applyProceduralWear(
-  material: THREE.MeshStandardNodeMaterial,
-  wear: ProceduralWearNodes | TslTexturePresetId,
-  options?: ProceduralWearOptions,
-): ProceduralWearNodes {
-  const nodes = typeof wear === 'string' ? createProceduralWearNodes(wear, options) : wear;
-  material.colorNode = nodes.colorNode;
-  material.roughnessNode = nodes.roughnessNode;
-  material.needsUpdate = true;
-  return nodes;
-}

@@ -1,9 +1,7 @@
 /** Sector III: rare affix weights per Zone. */
 
-import { ENEMY_AFFIX_IDS, type EnemyAffixId } from '../../systems/enemyAffixes';
+import type { EnemyAffixId } from '../../systems/enemyAffixes';
 import { SECTOR3_RARE_AFFIX_UNLOCK_LEVEL, type Sector3ZoneId } from './zones.data';
-
-export const SECTOR3_AFFIX_IDS: readonly EnemyAffixId[] = ENEMY_AFFIX_IDS;
 
 export interface Sector3ZoneAffixWeight {
   readonly id: EnemyAffixId;

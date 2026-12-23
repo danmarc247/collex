@@ -1,10 +1,8 @@
-/** Starts a Zone by its id, whatever Sector it belongs to, and finds the one a plain "deploy" means. */
+/** Starts a Zone by its id, whatever Sector it belongs to. */
 import { getSectorModule, getZoneModule } from '../sim/content/registry';
-import { deployToSector } from '../sim/deploy';
 import { PROLOGUE_ZONE_ID } from '../sim/level/prologueCorridor';
 import type { Sim } from '../sim/sim';
 import { authorizeSector3Outpost3, deployPrologueZone0, deployRegisteredZone } from '../sim/systems/flow';
-import { gateZones, suggestedZone } from '../sim/systems/gateZones';
 import { lateZone } from '../sim/systems/lateSectorProgress';
 import { createPrologueState } from '../sim/systems/prologueOnboarding';
 import { isGalleryZoneId } from '../sim/zones/galleryArena';
@@ -38,18 +36,4 @@ export function jumpToZone(sim: Sim, zoneId: string | null | undefined): boolean
   sim.prologue = createPrologueState({ skipPrologue: true });
   if (isGalleryZoneId(zoneId)) authorizeSector3Outpost3(sim);
   return deployRegisteredZone(sim, zoneId, { ignoreZoneLocks: true });
-}
-
-/** What the title's deploy button starts from the outpost at `hubDepth`: the next Zone that is not clear. */
-export function nextDeployment(sim: Sim, hubDepth: number): { label: string; deploy(): void } {
-  const zoneId =
-    suggestedZone(gateZones(sim, hubDepth))?.id ?? (hubDepth === 0 ? 'corroded_noir' : undefined);
-  return {
-    label: zoneId ? zoneLabel(zoneId) : 'SECTOR',
-    deploy() {
-      if (!zoneId || !deployZoneById(sim, zoneId)) {
-        deployToSector(sim, hubDepth === 0 ? 'tenement' : 'foundry');
-      }
-    },
-  };
 }

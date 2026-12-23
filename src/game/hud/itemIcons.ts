@@ -455,10 +455,6 @@ export function iconData(base: string, kind: ItemKind, weaponClass: WeaponClass 
   return (first && TABLE.get(first.id)) || SLOT_ICONS[kind];
 }
 
-export function slotIconData(slot: ItemSlot): IconData {
-  return SLOT_ICONS[slot];
-}
-
 /** Every icon of the set with a display name, in review order (for the review sheet and tests). */
 export const ICON_SET: readonly { name: string; data: IconData }[] = [
   ...BASES.map((b) => ({ name: b.name, data: TABLE.get(b.id) as IconData })),

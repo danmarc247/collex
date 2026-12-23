@@ -54,6 +54,3 @@ export function parseOutpostServicesState(raw: unknown, fallbackSeed = 1): Outpo
   }
   return data;
 }
-
-/** Alias for `parseOutpostServicesState` matching campaign persistence helper naming. */
-export const parseOutpostServicesStateOrDefault = parseOutpostServicesState;

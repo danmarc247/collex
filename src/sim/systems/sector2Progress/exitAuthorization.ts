@@ -3,7 +3,6 @@
 import { buildSector2UnlockedHubs, resolveOutpost3Gate } from './gate';
 import type {
   AuthorizeOutpost3ExitOptions,
-  AuthorizeOutpost3Options,
   AuthorizeOutpost3Result,
   Outpost3UnlockedEvent,
   Sector2ProgressState,
@@ -65,22 +64,6 @@ function applyOutpost3PreExitGateFlags(
     events: nextHubUnlockedEvent ? [nextHubUnlockedEvent] : [],
     nextHubUnlocked: nextHubUnlockedEvent,
   };
-}
-
-/** Records Outpost II Sector 02 transit authorization sign-off. */
-export function authorizeFoundryTransit(
-  state: Sector2ProgressState,
-  options: AuthorizeOutpost3Options = {},
-): AuthorizeOutpost3Result {
-  return applyOutpost3PreExitGateFlags(state, true, false, options.tick ?? 0);
-}
-
-/** Records completion of the Outpost II Foundry Telemetry Seal. */
-export function signFoundryTelemetrySeal(
-  state: Sector2ProgressState,
-  options: AuthorizeOutpost3Options = {},
-): AuthorizeOutpost3Result {
-  return applyOutpost3PreExitGateFlags(state, false, true, options.tick ?? 0);
 }
 
 /**

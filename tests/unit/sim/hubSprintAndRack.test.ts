@@ -1,21 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { WEAPON_CLASSES } from '../../../src/sim/items/types';
 import {
   CalibrationPulseSchema,
   calibrateWeaponClass,
-  countUnlockedWeapons,
   createCalibrationPulse,
   createWeaponRackState,
-  getWeaponCalibration,
-  isWeaponUnlocked,
-  listWeaponRackSlots,
   MAX_RACK_CALIBRATION,
   MIN_RACK_CALIBRATION,
-  parseWeaponRack,
-  parseWeaponRackOrDefault,
-  SECTOR01_WEAPON_CLASSES,
-  serializeWeaponRack,
   unlockWeaponClass,
   WeaponRackSchema,
 } from '../../../src/sim/items/weaponRack';
@@ -35,32 +28,24 @@ describe('Pure sim constraints for weaponRack', () => {
 
 describe('Physical Weapon Rack Unlock & Calibration Tracker (src/sim/items/weaponRack.ts)', () => {
   it('tracks all 5 Sector 01 weapon classes with clean defaults', () => {
-    expect(SECTOR01_WEAPON_CLASSES).toEqual(['halberd', 'baton', 'shotgun', 'rifle', 'proptool']);
+    expect(WEAPON_CLASSES).toEqual(['halberd', 'baton', 'shotgun', 'rifle', 'proptool']);
     expect(MIN_RACK_CALIBRATION).toBe(0);
     expect(MAX_RACK_CALIBRATION).toBe(15);
 
     const state = createWeaponRackState();
-    expect(countUnlockedWeapons(state)).toBe(0);
-    for (const weaponClass of SECTOR01_WEAPON_CLASSES) {
-      expect(isWeaponUnlocked(state, weaponClass)).toBe(false);
-      expect(getWeaponCalibration(state, weaponClass)).toBe(0);
+    for (const weaponClass of WEAPON_CLASSES) {
+      expect(state.unlocked[weaponClass]).toBe(false);
+      expect(state.calibration[weaponClass]).toBe(0);
     }
-
-    const slots = listWeaponRackSlots(state);
-    expect(slots).toHaveLength(5);
-    expect(slots.map((s) => s.weaponClass)).toEqual([...SECTOR01_WEAPON_CLASSES]);
-    expect(slots.every((s) => s.maxCalibration === 15 && !s.unlocked && s.calibration === 0)).toBe(true);
   });
 
   it('validates via WeaponRackSchema with backward-compatible defaults and rejects out-of-range calibration', () => {
     // Missing object / empty object defaults all 5 weapons cleanly
     expect(WeaponRackSchema.parse(undefined)).toEqual(createWeaponRackState());
     expect(WeaponRackSchema.parse({})).toEqual(createWeaponRackState());
-    expect(parseWeaponRack(undefined)).toEqual(createWeaponRackState());
-    expect(parseWeaponRack(null)).toEqual(createWeaponRackState());
 
     // Partial legacy save missing newer weapon classes (e.g. proptool) or calibration map
-    const partial = parseWeaponRack({
+    const partial = WeaponRackSchema.parse({
       unlocked: { halberd: true, shotgun: true },
       calibration: { halberd: 4 },
     });
@@ -85,8 +70,6 @@ describe('Physical Weapon Rack Unlock & Calibration Tracker (src/sim/items/weapo
     expect(WeaponRackSchema.safeParse({ calibration: { halberd: 16 } }).success).toBe(false);
     expect(WeaponRackSchema.safeParse({ calibration: { baton: -1 } }).success).toBe(false);
     expect(WeaponRackSchema.safeParse({ calibration: { rifle: 2.5 } }).success).toBe(false);
-    expect(parseWeaponRack({ calibration: { proptool: 99 } })).toBeNull();
-    expect(parseWeaponRackOrDefault({ calibration: { proptool: 99 } })).toEqual(createWeaponRackState());
   });
 
   it('unlocks weapon classes idempotently without mutating prior state', () => {
@@ -99,8 +82,8 @@ describe('Physical Weapon Rack Unlock & Calibration Tracker (src/sim/items/weapo
       newlyUnlocked: true,
       tick: 120,
     });
-    expect(isWeaponUnlocked(first.state, 'halberd')).toBe(true);
-    expect(isWeaponUnlocked(initial, 'halberd')).toBe(false);
+    expect(first.state.unlocked.halberd).toBe(true);
+    expect(initial.unlocked.halberd).toBe(false);
 
     // Second unlock of the same weapon class is idempotent
     const duplicate = unlockWeaponClass(first.state, 'halberd', 125);
@@ -111,7 +94,7 @@ describe('Physical Weapon Rack Unlock & Calibration Tracker (src/sim/items/weapo
       newlyUnlocked: false,
       tick: 125,
     });
-    expect(countUnlockedWeapons(duplicate.state)).toBe(1);
+    expect(Object.values(duplicate.state.unlocked).filter(Boolean)).toHaveLength(1);
   });
 
   it('calibrates weapons deterministically in [0, 15] and emits validated CalibrationPulseEvent payloads', () => {
@@ -141,12 +124,12 @@ describe('Physical Weapon Rack Unlock & Calibration Tracker (src/sim/items/weapo
       });
       state = res.state;
     }
-    expect(getWeaponCalibration(state, 'rifle')).toBe(13);
+    expect(state.calibration.rifle).toBe(13);
 
     // Multi-step upgrade clamps cleanly at 15 and sets atMax: true
     const capped = calibrateWeaponClass(state, 'rifle', 5, { tick: 200 });
     expect(capped.upgraded).toBe(true);
-    expect(getWeaponCalibration(capped.state, 'rifle')).toBe(15);
+    expect(capped.state.calibration.rifle).toBe(15);
     expect(capped.pulse).toEqual({
       type: 'calibrationPulse',
       weaponClass: 'rifle',
@@ -183,8 +166,7 @@ describe('Physical Weapon Rack Unlock & Calibration Tracker (src/sim/items/weapo
       tick: 42,
     });
 
-    // Plain JSON round-trip serialization
-    const serialized = serializeWeaponRack(capped.state);
-    expect(parseWeaponRack(JSON.parse(JSON.stringify(serialized)))).toEqual(capped.state);
+    // Plain JSON round-trip
+    expect(WeaponRackSchema.parse(JSON.parse(JSON.stringify(capped.state)))).toEqual(capped.state);
   });
 });

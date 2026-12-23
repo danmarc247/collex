@@ -1,41 +1,10 @@
-import type {
-  AuthorizeOutpost4ResultContract,
-  CampaignHubId,
-  Sector3HubTravelCheckResultContract,
-} from '../../../content/contracts';
-import { activeSector } from '../../../content/registry';
+import type { AuthorizeOutpost4ResultContract } from '../../../content/contracts';
 import type { Sim } from '../../../sim';
 import { Clock } from '../../../traits';
-import {
-  ensureSector3State,
-  loadLevel,
-  requireSector3Ops,
-  resolveHubDepth,
-  setSector3Progress,
-} from '../../flowState';
-import { must, type SimInternal } from '../../internal';
+import { ensureSector3State, requireSector3Ops, setSector3Progress } from '../../flowState';
+import { must } from '../../internal';
 
 export { authorizeSector3Outpost3 } from './state';
-
-/** Records Outpost III Sector 03 transit authorization sign-off on `sim`. */
-export function authorizeSector3GalleryTransit(sim: Sim): AuthorizeOutpost4ResultContract {
-  const s3 = ensureSector3State(sim);
-  const tick = must(sim.world.get(Clock)).tick;
-  const res = requireSector3Ops().authorizeGalleryTransit(s3.progress, { tick });
-  setSector3Progress(sim, s3, res.state);
-  s3.dirty = true;
-  return res;
-}
-
-/** Records completion of the Outpost III Optic Telemetry Seal on `sim`. */
-export function signSector3GalleryTelemetrySeal(sim: Sim): AuthorizeOutpost4ResultContract {
-  const s3 = ensureSector3State(sim);
-  const tick = must(sim.world.get(Clock)).tick;
-  const res = requireSector3Ops().signGalleryTelemetrySeal(s3.progress, { tick });
-  setSector3Progress(sim, s3, res.state);
-  s3.dirty = true;
-  return res;
-}
 
 /** Applies pre-exit Outpost IV authorization flags on `sim`. */
 export function authorizeSector3Outpost4Exit(
@@ -60,29 +29,4 @@ export function authorizeSector3Outpost4Exit(
 /** Completes the Outpost III pre-exit briefing, transitioning Outpost IV to `'authorized_open'` once all 3 Sector 3 zones clear. */
 export function completeSector3PreExitBriefing(sim: Sim): AuthorizeOutpost4ResultContract {
   return authorizeSector3Outpost4Exit(sim);
-}
-
-/** Checks whether Outpost IV (`hub_bleach`) is currently unlocked for transit. */
-export function canTravelToOutpost4(sim: Sim): Sector3HubTravelCheckResultContract {
-  const ops3 = requireSector3Ops();
-  return ops3.canTravelToHub(ensureSector3State(sim).progress, ops3.outpost4HubId);
-}
-
-/** Attempts to travel from Sector 3 to a hub (`projection_sanctuary`, `hub_foundry`, `hub_gallery`, `hub_bleach`, etc.). */
-export function travelToSector3Hub(
-  sim: Sim,
-  hubId: CampaignHubId | string,
-): Sector3HubTravelCheckResultContract {
-  const s = sim as SimInternal;
-  const s3 = ensureSector3State(s);
-  const ops3 = requireSector3Ops();
-  const check = ops3.canTravelToHub(s3.progress, hubId);
-  if (!check.allowed) {
-    return check;
-  }
-
-  activeSector(sim)?.travel?.checkpoint(sim);
-  const targetDepth = resolveHubDepth(hubId, 2);
-  loadLevel(s, 'hub', targetDepth);
-  return check;
 }

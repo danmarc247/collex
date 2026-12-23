@@ -18,7 +18,6 @@ import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
 import { sector3Travel } from '../../systems/flow/sectorTravel';
 import { stepSector3Behaviours } from '../../systems/sector3Behaviours';
 import {
-  authorizeGalleryTransit,
   authorizeOutpost3ForSector3,
   authorizeOutpost4Exit,
   canTravelFromSector3ToHub,
@@ -40,7 +39,6 @@ import {
   Sector3ProgressSchema,
   type Sector3ProgressState,
   saveSector3FloorCheckpoint,
-  signGalleryTelemetrySeal,
   syncSector3ZoneFromSectorClearance,
 } from '../../systems/sector3Progress';
 import { stepGalleryRuntime } from '../../zones/galleryRuntime';
@@ -152,7 +150,6 @@ function resolveGalleryArchetypeHelper(kind: string, speciesId?: string, elite =
 }
 
 export const sector3ProgressionOps: Sector3AdapterOps = {
-  outpost4HubId: OUTPOST_4_HUB_ID,
   createProgressState: createSector3ProgressState,
   parseProgressOrDefault: parseSector3ProgressOrDefault,
   authorizeOutpost3: authorizeOutpost3ForSector3,
@@ -166,8 +163,6 @@ export const sector3ProgressionOps: Sector3AdapterOps = {
   resetFloorCheckpointOnDeath: resetSector3FloorCheckpointOnDeath,
   markZoneInProgress: markSector3ZoneInProgress,
   syncZoneFromSectorClearance: syncSector3ZoneFromSectorClearance,
-  authorizeGalleryTransit,
-  signGalleryTelemetrySeal,
   authorizeOutpost4Exit,
   canTravelToHub: canTravelFromSector3ToHub,
   resolveGalleryArchetype: resolveGalleryArchetypeHelper,

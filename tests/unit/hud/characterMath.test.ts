@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import {
   affixRange,
+  type Equipped,
   fmt1,
   fmtSigned1,
-  levelLabel,
   radarDomain,
   radarValues,
-  swapDeltas,
+  sheetDeltas,
+  swapped,
   waterfall,
   weaponBaseDamage,
   xpProgress,
@@ -21,14 +22,9 @@ import {
   select,
 } from '../../../src/game/hud/character/d3Adapter';
 import { deriveModel } from '../../../src/game/hud/character/model';
-import {
-  BONES,
-  bonesOf,
-  forwardKinematics,
-  POSES,
-  SLOT_POSE,
-} from '../../../src/game/hud/character/skeleton';
+import { BONES, forwardKinematics, POSES, SLOT_POSE } from '../../../src/game/hud/character/skeleton';
 import { easeCubicOut } from '../../../src/game/hud/character/ticker';
+import { sheet } from '../../../src/sim/items';
 import type { Item, ItemSlot } from '../../../src/sim/items/types';
 
 function item(id: number, over: Partial<Item> = {}): Item {
@@ -136,10 +132,16 @@ describe('Stat radar', () => {
 });
 
 describe('Compare deltas', () => {
+  // The deltas the character screen shows: the sheet with the item swapped in against the sheet now.
+  const compare = (equipped: Equipped, hover: Item) => {
+    const next = swapped(equipped, hover);
+    return next ? sheetDeltas(sheet(equipped), sheet(next)) : [];
+  };
+
   test('Weapon swap: ▲ +6 Damage and ▲ +10 Crit chance %, nothing else', () => {
     const eq = { ...empty(), weapon: item(1, { stats: { damage: 24 } }) };
     const hover = item(2, { stats: { damage: 30, critPct: 10 } });
-    expect(swapDeltas(eq, hover)).toEqual([
+    expect(compare(eq, hover)).toEqual([
       { stat: 'damage', delta: 6 },
       { stat: 'critPct', delta: 10 },
     ]);
@@ -151,11 +153,11 @@ describe('Compare deltas', () => {
       weaponClass: null,
       affixes: [{ id: 'flat_armor', stat: 'armor', value: 5, paradox: false }],
     });
-    expect(swapDeltas(empty(), boots)).toEqual([{ stat: 'armor', delta: 5 }]);
+    expect(compare(empty(), boots)).toEqual([{ stat: 'armor', delta: 5 }]);
   });
 
   test('gems and the prop brick have no slot and no deltas', () => {
-    expect(swapDeltas(empty(), item(4, { kind: 'lens', stats: { critPct: 5 } }))).toEqual([]);
+    expect(compare(empty(), item(4, { kind: 'lens', stats: { critPct: 5 } }))).toEqual([]);
   });
 });
 
@@ -182,7 +184,6 @@ describe('XP ring', () => {
     const p = xpProgress(3, 78, 149);
     expect(p.pct).toBe(52);
     expect(p.frac).toBeCloseTo(78 / 149, 9);
-    expect(levelLabel(3)).toBe('LV 03');
   });
 
   test('Level cap: level 29 still gains XP and level 30 is full', () => {
@@ -222,6 +223,7 @@ describe('Avatar skeleton', () => {
 
   test('Slot pose: the weapon slot moves to strike and marks the weapon bone', () => {
     expect(SLOT_POSE.weapon).toBe('strike');
+    const bonesOf = (slot: ItemSlot) => BONES.filter((b) => b.slot === slot).map((b) => b.id);
     expect(bonesOf('weapon')).toEqual(['weapon']);
     expect(bonesOf('boots')).toEqual(['shinL', 'footL', 'shinR', 'footR']);
   });

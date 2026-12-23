@@ -9,11 +9,9 @@ import { walkable } from '../../../src/sim/nav';
 import { observeWorld } from '../../../src/sim/observations';
 import { step } from '../../../src/sim/step';
 import {
-  BOSS_PHASE_SHIFT_INVULN_SECONDS,
   BOSS_PHASE_SHIFT_INVULN_TICKS,
   BOSS_SPAWN_AHEAD_MAX_M,
   BOSS_SPAWN_AHEAD_MIN_M,
-  drainPhaseShiftKnockbacks,
   findBossSpawnAheadOfPlayer,
   getActiveLiveBossTelegraphs,
   getActivePhaseShiftRings,
@@ -60,7 +58,7 @@ describe('Live Boss Choreography: 3-phase transitions, 48-tick invuln, knockback
     expect(getBossPhase(sim.world, boss)).toBe(1);
     expect(isBossInvulnerable(sim.world, boss)).toBe(false);
     expect(BOSS_PHASE_SHIFT_INVULN_TICKS).toBe(48);
-    expect(BOSS_PHASE_SHIFT_INVULN_SECONDS).toBeCloseTo(0.8, 10);
+    expect(BOSS_PHASE_SHIFT_INVULN_TICKS / 60).toBeCloseTo(0.8, 10);
 
     // Non-lethal hit that leaves boss above 66% HP does not trigger phase shift
     const smallRaw = Math.round(maxHp * 0.1);
@@ -68,7 +66,7 @@ describe('Live Boss Choreography: 3-phase transitions, 48-tick invuln, knockback
     expect(dealt1).toBeGreaterThan(0);
     expect(getBossPhase(sim.world, boss)).toBe(1);
     expect(getBossInvulnTicks(sim.world, boss)).toBe(0);
-    expect(drainPhaseShiftKnockbacks(sim.world)).toHaveLength(0);
+    expect(getLiveBossState(sim.world, boss)?.phaseShiftHistory).toHaveLength(0);
 
     // Drop HP to/below 66% -> Phase 1 -> 2, 48 invulnTicks, knockback impulse + push on K-04
     const playerBeforeShift1 = { ...playerPos(sim) };
@@ -80,7 +78,7 @@ describe('Live Boss Choreography: 3-phase transitions, 48-tick invuln, knockback
     expect(isBossInvulnerable(sim.world, boss)).toBe(true);
     expect(getBossInvulnTicks(sim.world, boss)).toBe(48);
 
-    const impulses1 = drainPhaseShiftKnockbacks(sim.world);
+    const impulses1 = [...(getLiveBossState(sim.world, boss)?.phaseShiftHistory ?? [])];
     expect(impulses1).toHaveLength(1);
     expect(impulses1[0]).toMatchObject({
       zoneId: 'corroded_noir',
@@ -129,7 +127,7 @@ describe('Live Boss Choreography: 3-phase transitions, 48-tick invuln, knockback
     expect(isBossInvulnerable(sim.world, boss)).toBe(true);
     expect(getBossInvulnTicks(sim.world, boss)).toBe(48);
 
-    const impulses2 = drainPhaseShiftKnockbacks(sim.world);
+    const impulses2 = getLiveBossState(sim.world, boss)?.phaseShiftHistory.slice(1) ?? [];
     expect(impulses2).toHaveLength(1);
     expect(impulses2[0]).toMatchObject({
       zoneId: 'corroded_noir',
@@ -207,7 +205,7 @@ describe('Live Boss Choreography: 3-phase transitions, 48-tick invuln, knockback
       damageEnemy(sim, boss, Math.ceil(maxHp * 0.6), { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
       expect(hpOf(boss) / maxHp).toBeLessThanOrEqual(0.33);
       expect(getBossPhase(sim.world, boss)).toBe(3);
-      const knockbacks = drainPhaseShiftKnockbacks(sim.world);
+      const knockbacks = getLiveBossState(sim.world, boss)?.phaseShiftHistory ?? [];
       expect(knockbacks).toHaveLength(2);
       expect(knockbacks[0]?.zoneId).toBe(zoneId);
       expect(knockbacks[1]?.zoneId).toBe(zoneId);
@@ -250,7 +248,7 @@ describe('Live Boss Choreography: 3-phase transitions, 48-tick invuln, knockback
       damageEnemy(sim, boss, Math.ceil(maxHp * 0.6), { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
       run(sim, actions(), 10);
       return {
-        knockbacks: drainPhaseShiftKnockbacks(sim.world).map((kb) => ({
+        knockbacks: (getLiveBossState(sim.world, boss)?.phaseShiftHistory ?? []).map((kb) => ({
           ...kb,
           entity: kb.entity & 0xfffff,
         })),

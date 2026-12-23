@@ -103,7 +103,6 @@ export function onBossDamaged(
   const store = getWorldBossStore(sim.world);
   state.lastPhaseShiftKnockback = impulse;
   state.phaseShiftHistory.push(impulse);
-  store.pendingKnockbacks.push(impulse);
 
   state.activePhaseShiftRing = {
     kind: 'phase_shift_ring',

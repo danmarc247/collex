@@ -7,14 +7,12 @@ import { rollEnemyAffixes, SECTOR1_BARRED_AFFIXES } from '../../../src/sim/syste
 import {
   buildSector1ThreatDossier,
   capBountyRewards,
-  claimAllCompletedBounties,
   claimBountyReward,
   createHubBountiesState,
   generateShiftBounties,
   getWingDeploymentOptions,
   HubBountiesSchema,
   isValidSector1Wing,
-  parseHubBountiesState,
   recordBountyProgress,
   refreshShiftBounties,
   SECTOR1_RARE_AFFIXES,
@@ -22,7 +20,6 @@ import {
   SHIFT_BOUNTY_COUNT,
   selectActiveSector1RareAffixes,
   selectDeployWing,
-  serializeHubBountiesState,
   unlockWingCheckpoint,
   validateWingDeployment,
 } from '../../../src/sim/systems/hubBounties';
@@ -178,13 +175,15 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
 
       const startScrip = inv.currencies.scrip;
       const expectedScrip = state.bounties.reduce((sum, b) => sum + b.rewardScrip, 0);
-      const batch = claimAllCompletedBounties(state, inv);
+      let claimed = state;
+      for (const b of state.bounties) {
+        const res = claimBountyReward(claimed, b.id, inv);
+        expect(res).toMatchObject({ ok: true });
+        claimed = res.state;
+      }
 
-      expect(batch.claimedIds).toHaveLength(SHIFT_BOUNTY_COUNT);
-      expect(batch.totalScripAwarded).toBe(expectedScrip);
-      expect(batch.items).toHaveLength(SHIFT_BOUNTY_COUNT);
       expect(inv.currencies.scrip).toBe(startScrip + expectedScrip);
-      expect(batch.state.bounties.every((b) => b.status === 'claimed')).toBe(true);
+      expect(claimed.bounties.every((b) => b.status === 'claimed')).toBe(true);
     });
 
     it('refreshes shift bounties while preserving unlocked wing checkpoints', () => {
@@ -209,40 +208,29 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
       if (!first) throw new Error('expected bounty');
       state = recordBountyProgress(state, first.kind, first.target).state;
 
-      const json = serializeHubBountiesState(state);
-      const parsed = parseHubBountiesState(JSON.parse(JSON.stringify(json)));
-      expect(parsed).toEqual(state);
-      expect(HubBountiesSchema.safeParse(parsed).success).toBe(true);
-
-      // Invalid: selectedDeployWing > highestUnlockedWing
-      expect(
-        parseHubBountiesState({
-          ...json,
-          highestUnlockedWing: 1,
-          selectedDeployWing: 2,
-        }),
-      ).toBeNull();
+      const json = JSON.parse(JSON.stringify(state));
+      expect(HubBountiesSchema.parse(json)).toEqual(state);
 
       // Invalid: active bounty with progress === target
       expect(
-        parseHubBountiesState({
+        HubBountiesSchema.safeParse({
           ...json,
           bounties: state.bounties.map((b, i) =>
             i === 0 ? { ...b, status: 'active', progress: b.target } : b,
           ),
-        }),
-      ).toBeNull();
+        }).success,
+      ).toBe(false);
 
       // Invalid: duplicate bounty ids
       expect(
-        parseHubBountiesState({
+        HubBountiesSchema.safeParse({
           ...json,
           bounties: [state.bounties[0], state.bounties[0]],
-        }),
-      ).toBeNull();
+        }).success,
+      ).toBe(false);
 
       // Invalid: wing out of 1..5 bounds
-      expect(parseHubBountiesState({ ...json, highestUnlockedWing: 6 })).toBeNull();
+      expect(HubBountiesSchema.safeParse({ ...json, highestUnlockedWing: 6 }).success).toBe(false);
     });
   });
 

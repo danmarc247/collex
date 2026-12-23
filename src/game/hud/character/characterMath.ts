@@ -28,11 +28,10 @@ export {
   type StatDelta,
   sheetDeltas,
   slotOf,
-  swapDeltas,
   swapped,
 } from './characterMath/equipping';
 export { fmt1, fmtSigned1 } from './characterMath/format';
-export { levelLabel, type XpProgress, xpProgress } from './characterMath/levelProgress';
+export { type XpProgress, xpProgress } from './characterMath/levelProgress';
 export {
   RADAR_AXES,
   type RadarValues,

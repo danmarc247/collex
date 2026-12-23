@@ -3,7 +3,6 @@ import {
   type CanvasSparklineContext,
   createSparklineRing,
   createViewportCache,
-  drawCanvasSparkline,
   type ViewportRectLike,
 } from '../../../src/engine/viewportCache';
 
@@ -217,10 +216,17 @@ describe('createViewportCache', () => {
   });
 });
 
-describe('drawCanvasSparkline & createSparklineRing', () => {
+/** A ring that holds exactly `samples`. */
+function ringOf(samples: readonly number[]) {
+  const ring = createSparklineRing(samples.length);
+  for (const v of samples) ring.push(v);
+  return ring;
+}
+
+describe('createSparklineRing', () => {
   test('renders a polyline with Y-axis inversion, threshold line, and optional fill', () => {
     const { ctx, calls } = makeMockCanvasCtx(104, 24);
-    drawCanvasSparkline(ctx, [10, 20, 30], {
+    ringOf([10, 20, 30]).draw(ctx, {
       width: 104,
       height: 24,
       padding: 2,
@@ -258,23 +264,23 @@ describe('drawCanvasSparkline & createSparklineRing', () => {
 
   test('handles constant, single-sample, empty, and NaN-gapped series without throwing', () => {
     const empty = makeMockCanvasCtx(100, 20);
-    drawCanvasSparkline(empty.ctx, [], { width: 100, height: 20 });
+    ringOf([]).draw(empty.ctx, { width: 100, height: 20 });
     expect(empty.calls).toEqual([{ op: 'clearRect', args: [0, 0, 100, 20] }]);
 
     const single = makeMockCanvasCtx(100, 20);
-    drawCanvasSparkline(single.ctx, [16.6], { width: 100, height: 20, padding: 2 });
+    ringOf([16.6]).draw(single.ctx, { width: 100, height: 20, padding: 2 });
     expect(single.calls).toContainEqual({ op: 'moveTo', args: [2, 10] });
     expect(single.calls).toContainEqual({ op: 'lineTo', args: [98, 10] });
     expect(single.calls.some((c) => c.op === 'stroke')).toBe(true);
 
     const flat = makeMockCanvasCtx(104, 24);
-    drawCanvasSparkline(flat.ctx, [5, 5, 5], { width: 104, height: 24, padding: 2 });
+    ringOf([5, 5, 5]).draw(flat.ctx, { width: 104, height: 24, padding: 2 });
     expect(flat.calls).toContainEqual({ op: 'moveTo', args: [2, 12] });
     expect(flat.calls).toContainEqual({ op: 'lineTo', args: [52, 12] });
     expect(flat.calls).toContainEqual({ op: 'lineTo', args: [102, 12] });
 
     const gapped = makeMockCanvasCtx(104, 24);
-    drawCanvasSparkline(gapped.ctx, [0, Number.NaN, 10, 20], { width: 104, height: 24, padding: 2 });
+    ringOf([0, Number.NaN, 10, 20]).draw(gapped.ctx, { width: 104, height: 24, padding: 2 });
     const moveTos = gapped.calls.filter((c) => c.op === 'moveTo');
     expect(moveTos.length).toBe(2);
   });

@@ -9,11 +9,7 @@ import {
   SECONDARY_LANDMARKS,
 } from '../../../src/game/view/level/stations/landmarkAnchor';
 import { TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
-import {
-  buildWallChunks,
-  buildWallGeometry,
-  wallHeight,
-} from '../../../src/game/view/level/walls/wallGeometry';
+import { buildWallChunks, wallHeight } from '../../../src/game/view/level/walls/wallGeometry';
 import { type Level, Tile } from '../../../src/sim/level/schema';
 
 const PUBLIC_DIR = resolve(import.meta.dirname, '../../../public');
@@ -116,8 +112,8 @@ describe('Sector I tileset overhaul', () => {
     const level = makeMiniLevel(tiles, 3, 3);
     const ts = TILESETS.corroded_noir;
     const expectedH = wallHeight(level, 0, 0, ts);
-    const geo = buildWallGeometry(level, ts);
-    expect(geo).not.toBeNull();
+    const geo = buildWallChunks(level, ts)[0]?.geometry;
+    expect(geo).toBeDefined();
     if (!geo) return;
 
     const pos = geo.getAttribute('position');
@@ -161,9 +157,9 @@ describe('Sector I tileset overhaul', () => {
     for (const c of chunks) c.geometry.dispose();
   });
 
-  test('buildWallGeometry returns null when a level has zero non-walkable cells', () => {
+  test('buildWallChunks returns no chunk when a level has zero non-walkable cells', () => {
     const allFloor = makeMiniLevel([Tile.FLOOR, Tile.FLOOR, Tile.FLOOR, Tile.FLOOR], 2, 2);
-    expect(buildWallGeometry(allFloor, TILESETS.corroded_noir)).toBeNull();
+    expect(buildWallChunks(allFloor, TILESETS.corroded_noir)).toEqual([]);
   });
 
   test('Sector I zone secondary landmarks exist on disk and alternate deterministically', () => {

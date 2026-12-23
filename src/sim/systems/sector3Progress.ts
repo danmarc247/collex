@@ -24,11 +24,9 @@ export {
   syncSector3ZoneFromSectorClearance,
 } from './sector3Progress/clearance';
 export {
-  authorizeGalleryTransit,
   authorizeOutpost3ForSector3,
   authorizeOutpost4Exit,
   completeSector3PreExitBriefing,
-  signGalleryTelemetrySeal,
 } from './sector3Progress/exitAuthorization';
 export { getSector3Overview } from './sector3Progress/overview';
 export {
@@ -37,12 +35,10 @@ export {
   parseSector3Progress,
   parseSector3ProgressOrDefault,
   Sector3ProgressSchema,
-  serializeSector3Progress,
 } from './sector3Progress/schema';
 export { canTravelFromSector3ToHub } from './sector3Progress/travel';
 export type {
   AuthorizeOutpost4ExitOptions,
-  AuthorizeOutpost4Options,
   AuthorizeOutpost4Result,
   CreateSector3ProgressOptions,
   MarkSector3ZoneClearedOptions,
@@ -60,7 +56,6 @@ export type {
 } from './sector3Progress/types';
 export {
   getSector3ZoneConfig,
-  getSector3ZoneFloorCount,
   getSector3ZoneSpec,
   isSector3ZoneUnlocked,
   resolveSector3BossLevel,

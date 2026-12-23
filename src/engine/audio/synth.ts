@@ -246,8 +246,6 @@ export function levels(data: ArrayLike<number>): { peak: number; rms: number } {
   return { peak, rms: Math.sqrt(sum / Math.max(1, data.length)) };
 }
 
-export const toDb = (v: number) => (v > 0 ? 20 * Math.log10(v) : -Infinity);
-
 /** Transparent below 0.8, soft knee to 1: a last guard after the limiter. */
 export function softClipCurve(): Float32Array<ArrayBuffer> {
   const n = 2048;

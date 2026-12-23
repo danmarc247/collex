@@ -1,6 +1,6 @@
 /** Left column: rig preview, level and XP, chassis profile, core stats and the detailed stats drawer. */
 
-import { fmt1, formatChassisProfileLabel } from '../character/characterMath';
+import { fmt1, formatChassisProfileLabel, xpProgress } from '../character/characterMath';
 import type { deriveModel } from '../character/model';
 import { h, setAttr, setHidden, setText } from '../dom';
 import { createRollingText } from '../rollingText';
@@ -168,10 +168,11 @@ export function createCharacterColumn(ui: Ui) {
     rigFallbackStatus,
     extDrawerHost,
     update(s: HudState, m: ReturnType<typeof deriveModel>): void {
-      const xpNext = Math.max(1, m.info.xpNext);
-      const xpPct = Math.max(0, Math.min(100, Math.round((m.info.xp / xpNext) * 100)));
+      const { pct: xpPct, atCap } = xpProgress(m.info.level, m.info.xp, m.info.xpNext);
       setText(levelEl, `UNIT LV ${m.info.level}`);
-      xpRoll.set(Math.floor(m.info.xp), (v) => `${Math.floor(v)} / ${Math.round(xpNext)} XP`);
+      xpRoll.set(Math.floor(m.info.xp), (v) =>
+        atCap ? 'MAX' : `${Math.floor(v)} / ${Math.round(m.info.xpNext)} XP`,
+      );
       xpFillEl.style.width = `${xpPct}%`;
       setAttr(xpBarEl, 'aria-valuenow', String(xpPct));
       setText(chassisBadgeEl, `CHASSIS PROFILE: ${formatChassisProfileLabel(m.info.chassisProfileId)}`);

@@ -10,7 +10,7 @@
  */
 
 import { z } from 'zod';
-import { type Currencies, STAT_KEYS, type Stats } from '../items';
+import { STAT_KEYS, type Stats } from '../items';
 import type { Sim } from '../sim';
 import { Run } from '../traits';
 import type { SimInternal } from './internal';
@@ -198,34 +198,7 @@ export interface ReconfigureCost {
   readonly free: boolean;
 }
 
-export interface ChassisProfileState {
-  readonly activeProfileId: ChassisProfileId;
-  readonly reconfigureCount: number;
-}
-
-export interface ReconfigureChassisContext {
-  readonly inHub: boolean;
-  readonly characterLevel: number;
-  readonly currencies: Pick<Currencies, 'scrip' | 'tape'> & Partial<Pick<Currencies, 'redactions'>>;
-}
-
-export type ReconfigureRejectionReason = 'outside_hub' | 'already_active' | 'insufficient_funds';
-
-export interface ReconfigureChassisResult {
-  readonly ok: boolean;
-  readonly reason: ReconfigureRejectionReason | null;
-  readonly previousProfileId: ChassisProfileId;
-  readonly state: ChassisProfileState;
-  readonly currencies: Currencies;
-  readonly cost: ReconfigureCost;
-}
-
 export const ChassisProfileIdSchema: z.ZodType<ChassisProfileId> = z.enum(CHASSIS_PROFILE_IDS);
-
-export const ChassisProfileStateSchema: z.ZodType<ChassisProfileState> = z.object({
-  activeProfileId: ChassisProfileIdSchema,
-  reconfigureCount: z.number().int().min(0),
-});
 
 export function normalizeCharacterLevel(characterLevel: number): number {
   if (!Number.isFinite(characterLevel) || characterLevel < 1) return 1;
@@ -237,15 +210,6 @@ export function resolveProfileStage(characterLevel: number): ProfileTierStage {
   if (level >= CHASSIS_ENDGAME_STAGE_LEVEL) return 'endgame';
   if (level >= CHASSIS_MID_STAGE_LEVEL) return 'mid';
   return 'early';
-}
-
-export function createChassisProfileState(
-  initialProfileId: ChassisProfileId = 'vanguard_breacher',
-): ChassisProfileState {
-  return {
-    activeProfileId: initialProfileId,
-    reconfigureCount: 0,
-  };
 }
 
 function accumulateStats(target: Stats, source: Readonly<Stats>): void {
@@ -299,14 +263,6 @@ export function computeChassisProfileModifiers(
 }
 
 /**
- * Enforces the zero profile-specific items invariant: every weapon, armor piece,
- * and rig module can be equipped under any Chassis Profile.
- */
-export function canEquipItemForProfile(_profileId: ChassisProfileId, _itemKind: string): true {
-  return true;
-}
-
-/**
  * Locked Chassis Profile respec fee in Scrap:
  * - Free (`0`) for unit levels `1..10`
  * - Modest scaling Scrap fee (`Math.round(40 + (unitLevel - 10) * 15)`) for `unitLevel > 10`
@@ -320,76 +276,6 @@ export function getChassisRespecCost(unitLevel: number): number {
 export function computeReconfigureCost(characterLevel: number): ReconfigureCost {
   const scrip = getChassisRespecCost(characterLevel);
   return { scrip, tape: 0, free: scrip === 0 };
-}
-
-function normalizeCurrencies(
-  currencies: Pick<Currencies, 'scrip' | 'tape'> & Partial<Pick<Currencies, 'redactions'>>,
-): Currencies {
-  return {
-    scrip: Math.max(0, Math.floor(currencies.scrip)),
-    tape: Math.max(0, Math.floor(currencies.tape)),
-    redactions: Math.max(0, Math.floor(currencies.redactions ?? 0)),
-  };
-}
-
-export function reconfigureChassisProfile(
-  state: ChassisProfileState,
-  nextProfileId: ChassisProfileId,
-  context: ReconfigureChassisContext,
-): ReconfigureChassisResult {
-  const cost = computeReconfigureCost(context.characterLevel);
-  const currentCurrencies = normalizeCurrencies(context.currencies);
-
-  if (!context.inHub) {
-    return {
-      ok: false,
-      reason: 'outside_hub',
-      previousProfileId: state.activeProfileId,
-      state,
-      currencies: currentCurrencies,
-      cost,
-    };
-  }
-
-  if (state.activeProfileId === nextProfileId) {
-    return {
-      ok: false,
-      reason: 'already_active',
-      previousProfileId: state.activeProfileId,
-      state,
-      currencies: currentCurrencies,
-      cost,
-    };
-  }
-
-  if (currentCurrencies.scrip < cost.scrip || currentCurrencies.tape < cost.tape) {
-    return {
-      ok: false,
-      reason: 'insufficient_funds',
-      previousProfileId: state.activeProfileId,
-      state,
-      currencies: currentCurrencies,
-      cost,
-    };
-  }
-
-  const remainingCurrencies: Currencies = {
-    scrip: currentCurrencies.scrip - cost.scrip,
-    tape: currentCurrencies.tape - cost.tape,
-    redactions: currentCurrencies.redactions,
-  };
-
-  return {
-    ok: true,
-    reason: null,
-    previousProfileId: state.activeProfileId,
-    state: {
-      activeProfileId: nextProfileId,
-      reconfigureCount: state.reconfigureCount + 1,
-    },
-    currencies: remainingCurrencies,
-    cost,
-  };
 }
 
 interface LiveChassisProfileState {

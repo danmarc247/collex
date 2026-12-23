@@ -1,4 +1,4 @@
-import type { EffectId, ItemKind, ItemSlot, Stats, WeaponClass } from './types';
+import type { EffectId, ItemSlot, Stats, WeaponClass } from './types';
 
 export interface BaseDef {
   id: string;
@@ -155,21 +155,3 @@ export const GEMS: readonly GemDef[] = [
 export const GEM_BY_ID: ReadonlyMap<string, GemDef> = new Map(GEMS.map((g) => [g.id, g]));
 
 export const PROP_BRICK_BASE = 'prop_brick';
-
-/** Every base id by item kind, for icons and models. */
-export function baseIdsByKind(): Record<ItemKind, string[]> {
-  const out: Record<ItemKind, string[]> = {
-    weapon: [],
-    head: [],
-    chest: [],
-    gloves: [],
-    boots: [],
-    lanyard: [],
-    lens: [],
-    cue: [],
-    prop: [PROP_BRICK_BASE],
-  };
-  for (const b of BASES) out[b.kind].push(b.id);
-  for (const g of GEMS) out[g.kind].push(g.id);
-  return out;
-}

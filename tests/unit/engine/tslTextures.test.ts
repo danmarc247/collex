@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import type { Vec3Node } from '../../../src/engine/fx/tsl';
 import { usageCount } from '../../../src/engine/libraryRegistry';
 import {
-  applyProceduralWear,
   COLLEX_SURFACE_PALETTE,
   createBrushedMetalWearNode,
   createOilSlickGrimeNode,
@@ -88,21 +87,13 @@ describe('tslTextures adapter', () => {
       expect(nodes.preset).toBe(expectedId);
       expect((nodes.colorNode as unknown as { isNode?: boolean }).isNode).toBe(true);
       expect((nodes.roughnessNode as unknown as { isNode?: boolean }).isNode).toBe(true);
-
-      const mat = new THREE.MeshStandardNodeMaterial();
-      const applied = applyProceduralWear(mat, nodes);
-      expect(applied).toBe(nodes);
-      expect(mat.colorNode).toBe(nodes.colorNode);
-      expect(mat.roughnessNode).toBe(nodes.roughnessNode);
-      expect(mat.isMeshStandardNodeMaterial).toBe(true);
     }
   });
 
-  test('applyProceduralWear accepts preset IDs and custom world-space / uniform options', () => {
+  test('the preset factory accepts preset IDs and custom world-space / uniform options', () => {
     const uWetness = uniform(0.8);
-    const mat = new THREE.MeshStandardNodeMaterial();
 
-    const applied = applyProceduralWear(mat, 'wet-concrete-wear', {
+    const applied = createProceduralWearNodes('wet-concrete-wear', {
       position: positionWorld as unknown as Vec3Node,
       scale: 1.2,
       seed: 42,
@@ -114,8 +105,6 @@ describe('tslTextures adapter', () => {
     });
 
     expect(applied.preset).toBe('wet-concrete-wear');
-    expect(mat.colorNode).toBe(applied.colorNode);
-    expect(mat.roughnessNode).toBe(applied.roughnessNode);
     expect(usageCount('tsl-textures')).toBe(1);
   });
 

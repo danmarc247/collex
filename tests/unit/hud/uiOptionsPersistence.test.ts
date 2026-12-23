@@ -6,7 +6,7 @@ import { applyUiSkin, DEFAULT_UI_SKIN } from '../../../src/game/hud/skinRegistry
 import { DEFAULT_SETTINGS, type HudIntents, type Settings } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
 import {
-  applyBootUiOptions,
+  loadSettings,
   loadUiOptionsSync,
   storeUiOptionsSync,
   UI_OPTIONS_STORAGE_KEY,
@@ -252,7 +252,7 @@ afterEach(() => {
 });
 
 describe('UI Options localStorage Persistence & Boot Application (S-08)', () => {
-  test('persists valid options under collex.uiOptions.v1 and restores them identically', () => {
+  test('persists valid options under collex.uiOptions.v1 and restores them identically', async () => {
     const { html, doc } = installDom();
     const storage = new MemoryStorage();
 
@@ -274,13 +274,14 @@ describe('UI Options localStorage Persistence & Boot Application (S-08)', () => 
     const loaded = loadUiOptionsSync(storage);
     expect(loaded).toEqual(custom);
 
-    // Pre-first-frame boot application sets skin, scale, and reducedMotion on <html>
-    const booted = applyBootUiOptions(storage, doc as unknown as Document);
+    // Loading the settings applies the stored skin and reduced motion on <html>.
+    vi.stubGlobal('localStorage', storage);
+    vi.stubGlobal('document', doc);
+    const booted = await loadSettings();
     expect(booted.uiSkin).toBe('high-contrast-telemetry');
     expect(html.dataset.uiSkin).toBe('high-contrast-telemetry');
     expect(html.dataset.reducedMotion).toBe('true');
-    expect(html.style.getPropertyValue('--hud-scale')).toBe('1.15');
-    expect(html.style.getPropertyValue('--ui-hud-scale')).toBe('1.15');
+    vi.unstubAllGlobals();
   });
 
   test('falls back safely to DEFAULT_SETTINGS with industrial-noir on malformed or invalid payloads', () => {

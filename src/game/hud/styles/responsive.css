@@ -19,6 +19,13 @@
   align-items: stretch;
   gap: 12px;
 }
+/* Keeps clear of the 340 px clearance panel in the middle: a long balance moves the streak below. */
+@media (min-width: 1024px) {
+  .hud[data-hud-compact="true"] .zone-tl {
+    flex-wrap: wrap;
+    max-width: calc(50vw - 190px);
+  }
+}
 .hud[data-hud-compact="true"] .streak {
   transform-origin: left center; /* the kill pulse must not grow over the currencies */
   align-items: center;

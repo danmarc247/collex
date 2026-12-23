@@ -313,14 +313,6 @@ export interface Sector2ProgressionOps {
       readonly tick: number;
     },
   ): { readonly state: Sector2ProgressContract; readonly cleared: boolean };
-  authorizeFoundryTransit(
-    state: Sector2ProgressContract,
-    opts?: { readonly tick?: number },
-  ): AuthorizeOutpost3ResultContract;
-  signFoundryTelemetrySeal(
-    state: Sector2ProgressContract,
-    opts?: { readonly tick?: number },
-  ): AuthorizeOutpost3ResultContract;
   authorizeOutpost3Exit(
     state: Sector2ProgressContract,
     opts?: {
@@ -478,7 +470,6 @@ export interface AuthorizeOutpost4ResultContract {
 }
 
 export interface Sector3ProgressionOps {
-  readonly outpost4HubId: CampaignHubId;
   createProgressState(): Sector3ProgressContract;
   parseProgressOrDefault(raw: unknown): Sector3ProgressContract;
   authorizeOutpost3(state: Sector3ProgressContract): Sector3ProgressContract;
@@ -518,14 +509,6 @@ export interface Sector3ProgressionOps {
       readonly tick: number;
     },
   ): { readonly state: Sector3ProgressContract; readonly cleared: boolean };
-  authorizeGalleryTransit(
-    state: Sector3ProgressContract,
-    opts?: { readonly tick?: number },
-  ): AuthorizeOutpost4ResultContract;
-  signGalleryTelemetrySeal(
-    state: Sector3ProgressContract,
-    opts?: { readonly tick?: number },
-  ): AuthorizeOutpost4ResultContract;
   authorizeOutpost4Exit(
     state: Sector3ProgressContract,
     opts?: {

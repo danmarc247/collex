@@ -9,7 +9,7 @@ import { createOwnerLoop } from '../../src/engine/audio/ownerLoop';
 import { HUB_PLACES, PLACE_BEDS, PLACE_LAYERS } from '../../src/engine/audio/placeAmbience';
 import { SECTOR2_ALL_BOSS_IDS, SECTOR2_BASE_ENEMY_KINDS } from '../../src/engine/audio/sector2SoundSets';
 import { type AudioRoutingEvent, SOUNDS } from '../../src/engine/audio/sounds';
-import { levels, toDb } from '../../src/engine/audio/synth';
+import { levels } from '../../src/engine/audio/synth';
 import { createFlow } from '../../src/game/flow';
 import { watchPage } from '../../src/game/game/pageEvents';
 import type { SimEvent } from '../../src/sim/events';
@@ -313,6 +313,7 @@ async function offlineEngine(seconds: number) {
   return { ctx, engine };
 }
 
+const toDb = (v: number) => (v > 0 ? 20 * Math.log10(v) : -Infinity);
 const db = (v: number) => toDb(v).toFixed(1);
 /** Seconds before measuring: the native compressor starts with heavy gain reduction. */
 const WARM = 0.5;

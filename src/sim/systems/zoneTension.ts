@@ -283,13 +283,6 @@ export function computeZoneTensionInto(
   return out;
 }
 
-/**
- * Computes deterministic within-zone tension, band, and subtle visual/audio escalation hints.
- */
-export function computeZoneTension(input: ZoneTensionInput): ZoneTensionState {
-  return computeZoneTensionInto(input, createZoneTensionState());
-}
-
 function resetNeutralTensionState(out: MutableZoneTensionState): void {
   out.tension = 0;
   out.band = 'recon';

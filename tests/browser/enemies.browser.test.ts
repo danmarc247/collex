@@ -5,7 +5,7 @@ import { activateLevelAssets, loadCharacter } from '../../src/engine/assets/load
 import { QUALITY } from '../../src/engine/quality';
 import { createActorsView } from '../../src/game/view/actors';
 import { BOSS_MODELS } from '../../src/game/view/actors/bossModels';
-import { ACT2_AFFIX_RIM_COLORS, resolveAct2AffixRimHex } from '../../src/game/view/actors/enemyView';
+import { ACT2_AFFIX_RIM_COLORS } from '../../src/game/view/actors/enemyView';
 import {
   createPhaseShiftShockwaveRenderer,
   createSector2BossTelegraphRenderer,
@@ -161,10 +161,9 @@ describe('Sector 2 Enemies, Sector 2 Affix Rims, Cobalt Leviathan & Capstone Tel
   test('all 6 Sector 2 affixes resolve distinct rim colors and Sector 2 capstone telegraphs + phase rings render', async () => {
     const uniqueColors = new Set<number>();
     for (const affixId of ACT2_AFFIX_IDS) {
-      const hex = resolveAct2AffixRimHex(affixId);
-      expect(hex).toBe(ACT2_AFFIX_RIM_COLORS[affixId]);
+      const hex = ACT2_AFFIX_RIM_COLORS[affixId];
       expect(typeof hex).toBe('number');
-      if (hex !== null) uniqueColors.add(hex);
+      uniqueColors.add(hex);
     }
     expect(uniqueColors.size).toBe(ACT2_AFFIX_IDS.length);
 

@@ -1,7 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import {
   createHudSlotRegistry,
-  HUD_ZONE_SLOTS,
   type HudSlotWidget,
   type HudZoneSlot,
 } from '../../../src/game/hud/slotRegistry';
@@ -57,7 +56,7 @@ interface TestState {
 
 function createZones(): Record<HudZoneSlot, HTMLElement> {
   const zones = {} as Record<HudZoneSlot, HTMLElement>;
-  for (const slot of HUD_ZONE_SLOTS) {
+  for (const slot of ['tl', 'tc', 'tr', 'bl', 'bc', 'br', 'overlay'] as const) {
     zones[slot] = new StubElement(`zone-${slot}`) as unknown as HTMLElement;
   }
   return zones;

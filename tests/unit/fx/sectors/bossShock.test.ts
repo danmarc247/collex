@@ -6,7 +6,6 @@ import { observeWorld } from '../../../../src/sim/observations';
 import {
   drainPendingBossAddSpawns,
   drainPendingBossAttackEffects,
-  drainPhaseShiftKnockbacks,
   getActiveLiveBossTelegraphs,
   type RegisterLiveBossOptions,
   registerLiveBoss,
@@ -81,7 +80,7 @@ test('idle telegraph reads reuse immutable empty results across frames', () => {
   registerLiveBoss(sim, foe(sim, 'understudy', 9), { zoneId: 'white_void' });
   expect(earlyShockRings(observeWorld(sim).rings)).toBe(rings);
   expect(getActiveLiveBossTelegraphs(sim.world)).toBe(attacks);
-  for (const drain of [drainPendingBossAddSpawns, drainPendingBossAttackEffects, drainPhaseShiftKnockbacks]) {
+  for (const drain of [drainPendingBossAddSpawns, drainPendingBossAttackEffects]) {
     const empty = drain(sim.world);
     expect(empty).toHaveLength(0);
     expect(Object.isFrozen(empty)).toBe(true);

@@ -71,4 +71,3 @@ export {
   type Act2RewardDropProfile,
   type Act2Tier4RelicMeta,
 } from './act2FoundryRoster/rewards.data';
-export { ACT2_STEP_SECONDS } from './act2FoundryRoster/units';

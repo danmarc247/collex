@@ -1,26 +1,19 @@
 export { AFFIX_BY_ID, AFFIXES, affixPool, isConditional } from './affixes';
-export { BASE_BY_ID, BASES, baseIdsByKind, GEMS, PROP_BRICK_BASE } from './bases';
+export { BASE_BY_ID, BASES, GEMS, PROP_BRICK_BASE } from './bases';
 export { affixText, describeItem } from './describe';
 export type { DropContext, DropRoll } from './drops';
 export { type LootMult, NO_LOOT_MULT, rollDrops, starterInventory, wholeTimes } from './drops';
 export type {
   DynamicDropSource,
-  DynamicEncounterScalingOptions,
-  DynamicEncounterScalingResult,
-  DynamicEncounterSource,
   DynamicRarityOptions,
   DynamicRarityTierMetadata,
-  RarityProbabilityTableRow,
 } from './dynamicRarityScaling';
 export {
   capTierForLevel,
-  computeDynamicEncounterScaling,
   computeDynamicRarityDistribution,
   DYNAMIC_RARITY_TIERS,
   DYNAMIC_SOURCE_MULTIPLIERS,
-  formatRarityProbabilityTable,
   maxEligibleTierForLevel,
-  rollDynamicRarity,
 } from './dynamicRarityScaling';
 export type { GenOptions, IdSource } from './generate';
 export { affixCap, generateItem, makeGem, makePropBrick, rerollAffix, scaledBaseStats } from './generate';

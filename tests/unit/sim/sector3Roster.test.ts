@@ -6,7 +6,6 @@ import {
   resolveGalleryArchetypeForSpecies,
   resolveSector3NameplateEnergy,
   rollSector3EnemyAffixes,
-  SECTOR3_AFFIX_IDS,
   SECTOR3_BOSS_LEVEL_DELTA,
   SECTOR3_BOSS_PHASE_SHIFT_INVULN_SECONDS,
   SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
@@ -162,8 +161,7 @@ describe('Sector 3 3-Phase Gallery Zone Boss Profiles', () => {
 
 describe('Sector 3 12-Affix Pools, Progressive Rules, Anti-Clumping & Boss Exemption', () => {
   it('includes all 12 canonical affixes in every Sector 3 zone pool', () => {
-    expect(SECTOR3_AFFIX_IDS).toHaveLength(12);
-    expect(new Set(SECTOR3_AFFIX_IDS)).toEqual(new Set(ENEMY_AFFIX_IDS));
+    expect(ENEMY_AFFIX_IDS).toHaveLength(12);
 
     for (const zoneId of SECTOR3_ZONE_IDS) {
       const pool = SECTOR3_ZONE_AFFIX_POOLS[zoneId];

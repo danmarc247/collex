@@ -13,7 +13,6 @@ import {
   ACT2_ENEMY_STAT_BOUNDS,
   ACT2_REWARD_DROP_BOUNDS,
   ACT2_REWARD_PROFILES,
-  ACT2_STEP_SECONDS,
   ACT2_TIER4_RELIC_CATALOG,
   ACT2_ZONE_BOSS_IDS,
   ACT2_ZONE_BOSS_SPECS,
@@ -24,10 +23,6 @@ import {
 } from '../../../src/sim/enemies/act2FoundryRoster';
 
 describe('Sector II Foundry & Ferrofluid Enemy Roster', () => {
-  it('uses an exact 1/60s fixed simulation step', () => {
-    expect(ACT2_STEP_SECONDS).toBeCloseTo(1 / 60, 12);
-  });
-
   it('defines the four Sector II enemy archetypes with strictly bounded stats', () => {
     expect(ACT2_ENEMY_KINDS).toEqual([
       'foundry_smelter',

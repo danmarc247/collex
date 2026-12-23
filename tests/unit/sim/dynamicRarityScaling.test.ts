@@ -1,16 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import {
-  computeDynamicEncounterScaling,
   computeDynamicRarityDistribution,
   DYNAMIC_RARITY_TIERS,
   type DynamicDropSource,
-  formatRarityProbabilityTable,
   maxEligibleTierForLevel,
-  rollDynamicRarity,
 } from '../../../src/sim/items/dynamicRarityScaling';
 import { TIERS } from '../../../src/sim/items/tuning';
 import type { Tier } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 
 describe('DYNAMIC_RARITY_TIERS metadata', () => {
   test('exposes canonical 6-tier metadata with expected thresholds and multipliers', () => {
@@ -217,129 +213,5 @@ describe('computeDynamicRarityDistribution', () => {
     // Friction only boosts Tier 6; Tiers 2..5 remain unchanged when under the 0.85 non-Common cap.
     expect(highFriction[2]).toBeCloseTo(base[2], 9);
     expect(highFriction[6]).toBeCloseTo(base[6] * (1 + 40 * 0.015), 9);
-  });
-});
-
-describe('rollDynamicRarity', () => {
-  test('is deterministic for identical RNG seed and options', () => {
-    const options = { characterLevel: 26, source: 'elite' as const, floorIndex: 2, friction: 25 };
-    const rngA = createRng(1337);
-    const rngB = createRng(1337);
-
-    const rollsA = Array.from({ length: 100 }, () => rollDynamicRarity(rngA, options));
-    const rollsB = Array.from({ length: 100 }, () => rollDynamicRarity(rngB, options));
-    expect(rollsA).toEqual(rollsB);
-  });
-
-  test('never rolls a tier above maxEligibleTierForLevel', () => {
-    const rng = createRng(42);
-    for (const characterLevel of [1, 2, 3, 6, 12, 18, 25]) {
-      const cap = maxEligibleTierForLevel(characterLevel);
-      for (let i = 0; i < 150; i++) {
-        const rolled = rollDynamicRarity(rng, {
-          characterLevel,
-          source: 'boss',
-          floorIndex: 4,
-          friction: 80,
-        });
-        expect(rolled).toBeLessThanOrEqual(cap);
-        expect(rolled).toBeGreaterThanOrEqual(1);
-      }
-    }
-  });
-
-  test('Lv 1 and Lv 2 always roll Common across many draws', () => {
-    const rng = createRng(99);
-    for (const characterLevel of [1, 2]) {
-      for (let i = 0; i < 100; i++) {
-        expect(rollDynamicRarity(rng, { characterLevel, source: 'boss', floorIndex: 5, friction: 100 })).toBe(
-          1,
-        );
-      }
-    }
-  });
-});
-
-describe('computeDynamicEncounterScaling', () => {
-  test('computes baseline scaling at Lv 1 mob on floor 1', () => {
-    const res = computeDynamicEncounterScaling({ characterLevel: 1 });
-    expect(res).toEqual({
-      effectiveLevel: 1,
-      itemLevel: 1,
-      itemPowerMultiplier: 1,
-      enemyHpMultiplier: 1,
-      enemyDamageMultiplier: 1,
-      xpRewardMultiplier: 1,
-    });
-  });
-
-  test('scales monotonically with characterLevel and satisfies exact itemPowerMultiplier formula', () => {
-    let prev = computeDynamicEncounterScaling({ characterLevel: 1 });
-    for (let level = 2; level <= 35; level++) {
-      const curr = computeDynamicEncounterScaling({ characterLevel: level });
-      expect(curr.effectiveLevel).toBe(level);
-      expect(curr.itemLevel).toBe(level);
-      const expectedPower = 1 + 0.14 * (curr.itemLevel - 1) + 0.004 * (curr.itemLevel - 1) ** 2;
-      expect(curr.itemPowerMultiplier).toBeCloseTo(expectedPower, 9);
-      expect(curr.itemPowerMultiplier).toBeGreaterThan(prev.itemPowerMultiplier);
-      expect(curr.enemyHpMultiplier).toBeGreaterThan(prev.enemyHpMultiplier);
-      expect(curr.enemyDamageMultiplier).toBeGreaterThan(prev.enemyDamageMultiplier);
-      expect(curr.xpRewardMultiplier).toBeGreaterThan(prev.xpRewardMultiplier);
-      prev = curr;
-    }
-  });
-
-  test('clamps effectiveLevel to sectorBand while preserving floor and source bonuses', () => {
-    const overLeveled = computeDynamicEncounterScaling({
-      characterLevel: 20,
-      sectorBand: [1, 6],
-    });
-    expect(overLeveled.effectiveLevel).toBe(6);
-    expect(overLeveled.itemLevel).toBe(6);
-
-    const underLeveled = computeDynamicEncounterScaling({
-      characterLevel: 3,
-      sectorBand: [7, 12],
-    });
-    expect(underLeveled.effectiveLevel).toBe(7);
-    expect(underLeveled.itemLevel).toBe(7);
-
-    const mob = computeDynamicEncounterScaling({ characterLevel: 10, floorIndex: 1, source: 'mob' });
-    const elite = computeDynamicEncounterScaling({ characterLevel: 10, floorIndex: 1, source: 'elite' });
-    const boss = computeDynamicEncounterScaling({ characterLevel: 10, floorIndex: 3, source: 'boss' });
-
-    expect(elite.itemLevel).toBeGreaterThan(mob.itemLevel);
-    expect(elite.enemyHpMultiplier).toBeGreaterThan(mob.enemyHpMultiplier);
-    expect(elite.enemyDamageMultiplier).toBeGreaterThan(mob.enemyDamageMultiplier);
-    expect(elite.xpRewardMultiplier).toBeGreaterThan(mob.xpRewardMultiplier);
-
-    expect(boss.itemLevel).toBeGreaterThan(elite.itemLevel);
-    expect(boss.enemyHpMultiplier).toBeGreaterThan(elite.enemyHpMultiplier);
-    expect(boss.enemyDamageMultiplier).toBeGreaterThan(elite.enemyDamageMultiplier);
-    expect(boss.xpRewardMultiplier).toBeGreaterThan(elite.xpRewardMultiplier);
-  });
-});
-
-describe('formatRarityProbabilityTable', () => {
-  test('produces structured rows for HUD, debug, and inspection', () => {
-    const rows = formatRarityProbabilityTable([1, 3, 6, 12, 18, 25, 30]);
-    expect(rows).toHaveLength(7);
-
-    expect(rows[0]?.level).toBe(1);
-    expect(rows[0]?.maxEligibleTier).toBe(1);
-    expect(rows[0]?.maxEligibleLabel).toBe('Common');
-    expect(rows[0]?.maxEligibleDesignation).toBe('Issue');
-    expect(rows[0]?.percentages[1]).toBe('100.00%');
-    expect(rows[0]?.percentages[2]).toBe('0.00%');
-
-    expect(rows[5]?.level).toBe(25);
-    expect(rows[5]?.maxEligibleTier).toBe(6);
-    expect(rows[5]?.maxEligibleLabel).toBe('Artifact');
-    expect(rows[5]?.maxEligibleDesignation).toBe('Unredacted Paradox');
-
-    const lv30Row = rows[6];
-    expect(lv30Row?.level).toBe(30);
-    const sum = TIERS.reduce((acc, t) => acc + (lv30Row?.probabilities[t] ?? 0), 0);
-    expect(sum).toBeCloseTo(1.0, 9);
   });
 });

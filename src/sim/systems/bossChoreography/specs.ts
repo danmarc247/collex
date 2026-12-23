@@ -1,4 +1,4 @@
-import { BOSS_STEP_SECONDS, type BossPatternId, type BossPhase } from '../../ai/bossChoreography';
+import type { BossPatternId, BossPhase } from '../../ai/bossChoreography';
 import type { Act2BossPatternId } from '../../enemies/act2FoundryRoster';
 import { TILESET_ECOLOGIES } from '../../enemies/ecology';
 
@@ -9,7 +9,6 @@ export const ENTITY_ID_MASK = 0xfffff;
 
 /** `0.8 s` at 60 Hz fixed simulation rate. */
 export const BOSS_PHASE_SHIFT_INVULN_TICKS = 48;
-export const BOSS_PHASE_SHIFT_INVULN_SECONDS = BOSS_PHASE_SHIFT_INVULN_TICKS * BOSS_STEP_SECONDS;
 
 /** Locked boss spawn placement range ahead of K-04 on walkable floor (metres). */
 export const BOSS_SPAWN_AHEAD_MIN_M = 6;

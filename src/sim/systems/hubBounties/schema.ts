@@ -59,12 +59,3 @@ export const HubBountiesSchema: z.ZodType<HubBountiesState> = z
   .refine((s) => s.selectedDeployWing <= s.highestUnlockedWing, {
     message: 'selected deployment wing cannot exceed highest unlocked checkpoint',
   });
-
-export function parseHubBountiesState(raw: unknown): HubBountiesState | null {
-  const result = HubBountiesSchema.safeParse(raw);
-  return result.success ? result.data : null;
-}
-
-export function serializeHubBountiesState(state: HubBountiesState): HubBountiesState {
-  return HubBountiesSchema.parse(structuredClone(state));
-}

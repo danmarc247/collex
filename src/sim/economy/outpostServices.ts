@@ -82,7 +82,6 @@ export {
 export {
   createOutpostServicesState,
   parseOutpostServicesState,
-  parseOutpostServicesStateOrDefault,
 } from './outpostServices/state';
 export {
   buildOutpostTelemetrySnapshot,

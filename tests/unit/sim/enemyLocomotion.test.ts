@@ -8,7 +8,6 @@ import {
   type EnemyInertiaProfile,
   getEffectiveEnemyDecelRate,
   getEnemyInertiaProfile,
-  projectEnemyTangentialSlide,
   resolveEnemySurfaceTraction,
   stepEnemyHexMove,
   stepEnemyVelocityRamp,
@@ -209,22 +208,8 @@ describe('enemyLocomotion', () => {
     expect(Math.hypot(revVx, revVz)).toBeGreaterThan(0);
   });
 
-  test('projectEnemyTangentialSlide and computeEnemyHexCornerGlide prevent wall snagging', () => {
+  test('computeEnemyHexCornerGlide steers past a clipped corner', () => {
     const speed = ENEMY_INERTIA_PROFILES.standin.maxSpeed;
-    const graze30 = (30 * Math.PI) / 180;
-    const vx = Math.cos(graze30) * speed;
-    const vz = Math.sin(graze30) * speed;
-
-    // Grazing a horizontal wall (normal -z) preserves 100% of tangential x-speed.
-    const slid = projectEnemyTangentialSlide(vx, vz, 0, -1);
-    expect(slid.vx).toBeCloseTo(vx, 6);
-    expect(slid.vz).toBeCloseTo(0, 6);
-
-    // Moving away from wall normal keeps velocity untouched.
-    const away = projectEnemyTangentialSlide(vx, -vz, 0, -1);
-    expect(away.vx).toBeCloseTo(vx, 6);
-    expect(away.vz).toBeCloseTo(-vz, 6);
-
     // Corner-glide steers smoothly past a protruding vertex clip <= cornerGlideMaxOverlap.
     const radius = ENEMY_INERTIA_PROFILES.standin.radius; // 0.4
     const cornerX = 1.0;

@@ -239,14 +239,6 @@ const overlayMachine = overlaySetup.createMachine({
   },
 });
 
-export function isOverlayOpen(state: OverlayState): state is OverlayKind {
-  return state !== 'none';
-}
-
-export function isGameplayBoundOverlay(state: OverlayState): boolean {
-  return state !== 'none' && GAMEPLAY_BOUND_OVERLAYS.has(state);
-}
-
 export interface OverlayInputCheck {
   overlay: OverlayState;
   flow: FlowName;

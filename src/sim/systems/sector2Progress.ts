@@ -22,11 +22,7 @@ export {
   markSector2ZoneInProgress,
   syncSector2ZoneFromSectorClearance,
 } from './sector2Progress/clearance';
-export {
-  authorizeFoundryTransit,
-  authorizeOutpost3Exit,
-  signFoundryTelemetrySeal,
-} from './sector2Progress/exitAuthorization';
+export { authorizeOutpost3Exit } from './sector2Progress/exitAuthorization';
 export { getSector2Overview } from './sector2Progress/overview';
 export {
   createSector2ProgressState,
@@ -38,7 +34,6 @@ export {
 export { canTravelFromSector2ToHub } from './sector2Progress/travel';
 export type {
   AuthorizeOutpost3ExitOptions,
-  AuthorizeOutpost3Options,
   AuthorizeOutpost3Result,
   MarkSector2ZoneClearedOptions,
   MarkSector2ZoneInProgressOptions,
@@ -54,7 +49,6 @@ export type {
   Sector2ZoneOverviewEntry,
 } from './sector2Progress/types';
 export {
-  getSector2ZoneFloorCount,
   getSector2ZoneSpec,
   isSector2ZoneUnlocked,
   resolveSector2BossLevel,

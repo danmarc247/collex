@@ -80,10 +80,6 @@ export interface Sector2HubTravelCheckResult {
   readonly prompt?: string;
 }
 
-export interface AuthorizeOutpost3Options {
-  readonly tick?: number;
-}
-
 export interface AuthorizeOutpost3ExitOptions {
   readonly foundryTransitAuthorized?: boolean;
   readonly foundryTelemetrySealSigned?: boolean;

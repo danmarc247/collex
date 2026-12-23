@@ -17,7 +17,6 @@ import {
   HUB_GALLERY_PORTAL_ANCHORS,
   HUB_GALLERY_TERMINAL_COOLDOWN_TICKS,
   HUB_GALLERY_TERMINALS,
-  HUB_GALLERY_ZONE_ID,
   HUB_GALLERY_ZONE_PARAMS,
   interactWithHubGalleryTerminal,
   resolveHubGalleryPortalTraversal,
@@ -26,12 +25,10 @@ import {
 import {
   activateTriptychMonolith,
   BLOOM_GALLERY_COLOR_GRADING,
-  closeTriptychLightWall,
   createTriptychMonolithState,
   generateBloomGalleryLayout,
-  getOpticZoneSpec,
-  isTriptychPathBlocked,
   MIRROR_FLOOR_PHYSICS,
+  OPTIC_ZONE_SPECS,
   stepTriptychMonolithState,
 } from '../../../src/sim/zones/opticZones';
 
@@ -40,7 +37,7 @@ describe('Sector III — hub_gallery outpost (hubGallery.ts)', () => {
     const state = createHubGalleryState(42);
     const snapshot = getHubGallerySnapshot(state);
 
-    expect(HUB_GALLERY_ZONE_ID).toBe('hub_gallery');
+    expect(state.zoneId).toBe('hub_gallery');
     expect(HUB_GALLERY_ZONE_PARAMS.safeZone).toBe(true);
     expect(HUB_GALLERY_ZONE_PARAMS.enemySpawnDirectorActive).toBe(false);
     expect(snapshot.currentZone).toBe('hub_gallery');
@@ -158,35 +155,28 @@ describe('Sector III — bloom_gallery & triptych_monolith (opticZones.ts)', () 
   it('blocks triptych_monolith light wall until all 3 alignment monoliths are activated in correct sequence', () => {
     const state = createTriptychMonolithState(42);
     expect(state.gate.status).toBe('closed');
-    expect(isTriptychPathBlocked(state)).toBe(true);
+    expect(state.gate.blocksPath).toBe(true);
 
     // Out-of-order activation resets sequence and keeps gate closed
     const wrong = activateTriptychMonolith(state, 'right_panel');
     expect(wrong.gateOpened).toBe(false);
     expect(wrong.events[0]?.type).toBe('monolithSequenceReset');
-    expect(isTriptychPathBlocked(wrong.state)).toBe(true);
+    expect(wrong.state.gate.blocksPath).toBe(true);
 
     // Activate in correct sequence: left -> center -> right
     const step1 = activateTriptychMonolith(wrong.state, 'left_panel');
     expect(step1.events[0]?.type).toBe('monolithAligned');
-    expect(isTriptychPathBlocked(step1.state)).toBe(true);
+    expect(step1.state.gate.blocksPath).toBe(true);
 
     const step2 = activateTriptychMonolith(step1.state, 'center_panel');
     expect(step2.events[0]?.type).toBe('monolithAligned');
-    expect(isTriptychPathBlocked(step2.state)).toBe(true);
+    expect(step2.state.gate.blocksPath).toBe(true);
 
     const step3 = activateTriptychMonolith(step2.state, 'right_panel');
     expect(step3.gateOpened).toBe(true);
     expect(step3.state.gate.status).toBe('open');
-    expect(isTriptychPathBlocked(step3.state)).toBe(false);
+    expect(step3.state.gate.blocksPath).toBe(false);
     expect(step3.events.some((e) => e.type === 'lightWallOpened')).toBe(true);
-
-    // Explicit close re-locks the gate and resets monoliths
-    const closed = closeTriptychLightWall(step3.state);
-    expect(closed.state.gate.status).toBe('closed');
-    expect(isTriptychPathBlocked(closed.state)).toBe(true);
-    expect(closed.events.some((e) => e.type === 'lightWallClosed')).toBe(true);
-    expect(closed.state.monoliths.every((m) => !m.aligned)).toBe(true);
   });
 
   it('supports synchronized delay opening and timed auto-close in fixed steps', () => {
@@ -196,7 +186,7 @@ describe('Sector III — bloom_gallery & triptych_monolith (opticZones.ts)', () 
     const synced = activateTriptychMonolith(state, 'right_panel');
 
     expect(synced.state.gate.status).toBe('synchronizing');
-    expect(isTriptychPathBlocked(synced.state)).toBe(true);
+    expect(synced.state.gate.blocksPath).toBe(true);
     expect(synced.events.some((e) => e.type === 'lightWallSyncStarted')).toBe(true);
 
     // 4 steps: still synchronizing
@@ -208,18 +198,18 @@ describe('Sector III — bloom_gallery & triptych_monolith (opticZones.ts)', () 
     const after5 = stepTriptychMonolithState(after4.state, 1);
     expect(after5.state.gate.status).toBe('open');
     expect(after5.gateOpened).toBe(true);
-    expect(isTriptychPathBlocked(after5.state)).toBe(false);
+    expect(after5.state.gate.blocksPath).toBe(false);
     expect(after5.events.some((e) => e.type === 'lightWallOpened')).toBe(true);
 
     // 10 more steps: auto-closes and emits lightWallClosed
     const afterClose = stepTriptychMonolithState(after5.state, 10);
     expect(afterClose.state.gate.status).toBe('closed');
-    expect(isTriptychPathBlocked(afterClose.state)).toBe(true);
+    expect(afterClose.state.gate.blocksPath).toBe(true);
     expect(afterClose.events.some((e) => e.type === 'lightWallClosed')).toBe(true);
   });
 
   it('exposes canonical mirror-floor PBR physics for polarized_prism', () => {
-    const spec = getOpticZoneSpec('polarized_prism');
+    const spec = OPTIC_ZONE_SPECS.polarized_prism;
     expect(spec.mirrorFloor).toEqual(MIRROR_FLOOR_PHYSICS);
     expect(spec.mirrorFloor?.roughness).toBe(0.05);
     expect(spec.mirrorFloor?.metalness).toBe(0.95);

@@ -313,19 +313,6 @@ export function stepEnemyVelocityRamp(
 }
 
 /**
- * Projects enemy velocity onto the wall tangent whenever velocity pushes into the surface normal
- * (`dot(v, n) < 0`), preserving 100% of tangential glide speed with zero wall snagging.
- */
-export function projectEnemyTangentialSlide(
-  vx: number,
-  vz: number,
-  normalX: number,
-  normalZ: number,
-): Velocity2D {
-  return projectTangentialSlide(vx, vz, normalX, normalZ);
-}
-
-/**
  * Computes a deterministic lateral corner-glide nudge and steered velocity when brushing a
  * protruding hex corner within the archetype's `cornerGlideMaxOverlap` margin.
  */

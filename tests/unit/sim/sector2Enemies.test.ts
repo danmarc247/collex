@@ -6,7 +6,6 @@ import {
   isSector2ZoneId,
   resolveFoundryArchetypeForSpecies,
   rollSector2EnemyAffixes,
-  SECTOR2_AFFIX_IDS,
   SECTOR2_BOSS_LEVEL_DELTA,
   SECTOR2_BOSS_PHASE_SHIFT_INVULN_SECONDS,
   SECTOR2_BOSS_PHASE_SHIFT_INVULN_TICKS,
@@ -124,8 +123,7 @@ describe('Sector 2 3-Phase Foundry Zone Boss Profiles', () => {
 
 describe('Sector 2 12-Affix Pools, Lv 10 Rare Unlock, Anti-Clumping & Boss Exemption', () => {
   it('includes all 12 canonical affixes in every Sector 2 zone pool', () => {
-    expect(SECTOR2_AFFIX_IDS).toHaveLength(12);
-    expect(new Set(SECTOR2_AFFIX_IDS)).toEqual(new Set(ENEMY_AFFIX_IDS));
+    expect(ENEMY_AFFIX_IDS).toHaveLength(12);
 
     for (const zoneId of SECTOR2_ZONE_IDS) {
       const pool = SECTOR2_ZONE_AFFIX_POOLS[zoneId];

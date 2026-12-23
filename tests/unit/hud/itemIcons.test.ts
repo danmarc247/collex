@@ -3,7 +3,7 @@
  * Node only: the table is plain data, the DOM builder is covered by the browser test.
  */
 import { describe, expect, test } from 'vitest';
-import { ICON_SET, type IconData, iconData, slotIconData } from '../../../src/game/hud/itemIcons';
+import { ICON_SET, type IconData, iconData } from '../../../src/game/hud/itemIcons';
 import { BASES, GEMS, PROP_BRICK_BASE } from '../../../src/sim/items/bases';
 import { ITEM_SLOTS, WEAPON_CLASSES } from '../../../src/sim/items/types';
 
@@ -94,6 +94,13 @@ const itemKeys = [
   { base: PROP_BRICK_BASE, kind: 'prop', cls: null },
 ];
 
+/** The dashed drawing of an empty equipment slot, as the review sheet lists it. */
+const emptySlot = (slot: string) => {
+  const entry = ICON_SET.find((e) => e.data.key === `slot:${slot}`);
+  if (!entry) throw new Error(`no placeholder for ${slot}`);
+  return entry.data;
+};
+
 describe('item icons', () => {
   test('Every base has its own icon: each base, gem, cue and the brick has an entry and no two drawings match', () => {
     expect(itemKeys).toHaveLength(36);
@@ -106,7 +113,7 @@ describe('item icons', () => {
       seen.set(sig, k.base);
     }
     for (const slot of ITEM_SLOTS) {
-      const s = slotIconData(slot);
+      const s = emptySlot(slot);
       const sig = JSON.stringify([s.d, s.circles, s.accent]);
       expect(seen.has(sig)).toBe(false);
       seen.set(sig, slot);
@@ -130,7 +137,7 @@ describe('item icons', () => {
 
   test('Empty slot placeholder: every equipment slot has a dashed placeholder with no accent', () => {
     for (const slot of ITEM_SLOTS) {
-      const icon = slotIconData(slot);
+      const icon = emptySlot(slot);
       expect(icon.dashed).toBe(true);
       expect(icon.accent).toBeNull();
     }

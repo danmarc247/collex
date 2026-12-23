@@ -1,6 +1,3 @@
-export const ACT2_FOUNDRY_STEP_SECONDS = 1 / 60;
-export const ACT2_FOUNDRY_TICK_HZ = 60;
-
 export const ACT2_FOUNDRY_ZONE_IDS = [
   'hub_foundry',
   'sodium_lightbox',

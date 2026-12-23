@@ -41,7 +41,6 @@ export type {
   DescendSector1FloorResult,
   ExtractSector1ZoneResult,
   LiveSector1State,
-  Sector1HudSnapshot,
 } from './flow/sector1/types';
 export {
   ensureSector2State,

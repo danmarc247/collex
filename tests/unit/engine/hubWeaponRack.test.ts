@@ -4,7 +4,6 @@ import {
   CALIBRATION_PIPS_PER_SLOT,
   createHubWeaponRackRig,
   HUB_WEAPON_RACK_POSITION,
-  HUB_WEAPON_SLOT_ORDER,
   RIG_INSPECTION_PAD_POSITION,
   RIG_INSPECTION_PAD_PROXIMITY_RADIUS,
   RIG_INSPECTION_PAD_RADIUS,
@@ -34,7 +33,6 @@ describe('hubWeaponRack — 5 Sector 01 silhouettes & industrial rack geometry',
     expect(rig.group.name).toBe('hub_weapon_rack_and_pad');
     expect(rig.rackGroup.name).toBe('hub_weapon_rack');
     expect(rig.padGroup.name).toBe('hub_rig_inspection_pad');
-    expect(HUB_WEAPON_SLOT_ORDER).toEqual(WEAPON_CLASSES);
 
     for (const wc of WEAPON_CLASSES) {
       const slot = rig.slots[wc];

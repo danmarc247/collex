@@ -11,17 +11,11 @@ export {
   type Sector2PackSpawnCandidate,
 } from './sector2Roster/affixes';
 export {
-  SECTOR2_AFFIX_IDS,
   SECTOR2_ZONE_AFFIX_POOLS,
   type Sector2ZoneAffixPool,
   type Sector2ZoneAffixWeight,
 } from './sector2Roster/affixes.data';
-export {
-  resolveSector2BossCanonicalId,
-  resolveSector2BossInfo,
-  resolveSector2BossProgressId,
-  resolveSector2ZoneIdForBoss,
-} from './sector2Roster/bossAliases';
+export { resolveSector2BossInfo } from './sector2Roster/bossAliases';
 export {
   SECTOR2_BOSS_ALIAS_TABLE,
   type Sector2BossAliasEntry,

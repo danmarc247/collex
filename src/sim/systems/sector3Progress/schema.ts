@@ -168,9 +168,3 @@ export function parseSector3Progress(raw: unknown): Sector3ProgressState | null 
 export function parseSector3ProgressOrDefault(raw: unknown): Sector3ProgressState {
   return parseSector3Progress(raw) ?? createSector3ProgressState();
 }
-
-/** Serializes a `Sector3ProgressState` into deterministic JSON for save persistence. */
-export function serializeSector3Progress(state: Sector3ProgressState): string {
-  const normalized = Sector3ProgressSchema.parse(state);
-  return JSON.stringify(normalized);
-}

@@ -8,7 +8,6 @@ import {
   getSharedWeaponCache,
   isSector1WeaponClass,
   readEquippedWeaponClass,
-  SECTOR1_WEAPON_CLASSES,
   WEAPON_MOUNT_META,
 } from '../../../src/game/view/actors/weaponMounts';
 import type { WeaponClass } from '../../../src/sim/items/types';
@@ -29,7 +28,6 @@ describe('weaponMounts — 5 Sector 01 hard sci-fi weapon classes', () => {
     expect(rig.group.name).toBe('k04_weapon_mounts');
     expect(rig.currentWeapon()).toBeNull();
     expect(rig.group.children).toHaveLength(5);
-    expect(SECTOR1_WEAPON_CLASSES).toEqual(ALL_CLASSES);
 
     // Initially all 5 weapon slots are hidden.
     for (const wc of ALL_CLASSES) {

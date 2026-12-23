@@ -1,17 +1,21 @@
 import { describe, expect, test } from 'vitest';
 import {
   buildFloorChunks,
-  buildFloorGeometry,
   CHUNK_TILES as FLOOR_CHUNK_TILES,
   floorKinds,
 } from '../../../src/game/view/level/floor/floorGeometry';
 import {
   buildWallChunks,
-  buildWallGeometry,
   CHUNK_TILES as WALL_CHUNK_TILES,
 } from '../../../src/game/view/level/walls/wallGeometry';
 import { buildLevel } from '../../../src/sim/level';
 import { type Level, Surface, Tile } from '../../../src/sim/level/schema';
+
+/** The level as one chunk: what the split chunks are compared with. */
+const wholeWall = (level: Level) =>
+  buildWallChunks(level, undefined, Math.max(level.w, level.h))[0]?.geometry ?? null;
+const wholeFloor = (level: Level, kind: number) =>
+  buildFloorChunks(level, kind, Math.max(level.w, level.h))[0]?.geometry ?? null;
 
 function makeSmallLevel(w = 12, h = 12): Level {
   const tiles: number[] = [];
@@ -59,7 +63,7 @@ describe('spatial terrain chunking', () => {
 
   test('small level produces >= 1 chunk per terrain type with exact vertex/triangle parity', () => {
     const level = makeSmallLevel(12, 12);
-    const fullWall = buildWallGeometry(level);
+    const fullWall = wholeWall(level);
     const wallChunks = buildWallChunks(level);
     expect(fullWall).not.toBeNull();
     expect(wallChunks.length).toBe(1);
@@ -77,7 +81,7 @@ describe('spatial terrain chunking', () => {
     const kinds = floorKinds(level);
     expect(kinds.length).toBeGreaterThanOrEqual(1);
     for (const kind of kinds) {
-      const fullFloor = buildFloorGeometry(level, kind);
+      const fullFloor = wholeFloor(level, kind);
       const floorChunks = buildFloorChunks(level, kind);
       expect(fullFloor).not.toBeNull();
       expect(floorChunks.length).toBeGreaterThanOrEqual(1);
@@ -98,7 +102,7 @@ describe('spatial terrain chunking', () => {
 
   test('large sector splits into multiple spatially bounded wall and floor chunks with exact totals', () => {
     const level = buildLevel('tenement', 7, 0);
-    const fullWall = buildWallGeometry(level);
+    const fullWall = wholeWall(level);
     const wallChunks = buildWallChunks(level);
     expect(fullWall).not.toBeNull();
     expect(wallChunks.length).toBeGreaterThan(1);
@@ -129,7 +133,7 @@ describe('spatial terrain chunking', () => {
     const kinds = floorKinds(level);
     let totalFloorChunks = 0;
     for (const kind of kinds) {
-      const fullFloor = buildFloorGeometry(level, kind);
+      const fullFloor = wholeFloor(level, kind);
       const floorChunks = buildFloorChunks(level, kind);
       expect(fullFloor).not.toBeNull();
       expect(floorChunks.length).toBeGreaterThanOrEqual(1);
