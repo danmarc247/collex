@@ -3,6 +3,7 @@ import { createRng, deriveSeed } from '../rng';
 import type { LevelBuilder, Rect } from './builder';
 import { rectCenter } from './builder';
 import { generateRotCaveMask } from './rotAdapter';
+import { propLimit } from './scatterTuning';
 import { Tile } from './schema';
 import type { SectorTheme } from './tuning';
 import { LABYRINTH } from './tuning';
@@ -133,17 +134,38 @@ export function addCaveCover(
   ids: readonly number[],
   props: ReturnType<typeof import('./scatter').scatter>,
 ) {
+  if (!ids.length) return;
+  const limit = propLimit(b.tiles.reduce((n, t) => n + Number(t === Tile.FLOOR), 0));
+  // A drop can scatter 1.2 m from a jittered spawn into the second ring.
+  // Blocking that landing cell would force another draw from the loot stream.
+  const blocked = new Set<number>();
+  for (const { x, z } of b.lights) blocked.add(b.idx(Math.floor(x), Math.floor(z)));
+  for (const { x, z } of b.spawns) {
+    const col = Math.floor(x),
+      row = Math.floor(z);
+    for (let y = row - 2; y <= row + 2; y++)
+      for (let x = col - 2; x <= col + 2; x++) if (hexDistance(col, row, x, y) <= 2) blocked.add(b.idx(x, y));
+  }
   for (const id of ids) {
     const room = b.rooms[id];
     if (!room || props.targets(id, 0).islands < 3) continue;
     const c = rectCenter(room);
     let placed = 0;
     for (const sites of searches[c.y & 1] ?? []) {
+      if (b.props.length >= limit) return;
       for (const offset of sites) {
         const x = c.x + offset.x,
           y = c.y + offset.y;
         const i = b.idx(x, y);
-        if (b.roomOf[i] !== id || !b.isFloor(x, y) || b.lane[i] || b.keep[i] || b.occupied[i]) continue;
+        if (
+          blocked.has(i) ||
+          b.roomOf[i] !== id ||
+          !b.isFloor(x, y) ||
+          b.lane[i] ||
+          b.keep[i] ||
+          b.occupied[i]
+        )
+          continue;
         if (props.add(placed ? 'crate' : 'barrel', x, y, id % 4, 'island')) {
           placed++;
           break;

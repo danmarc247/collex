@@ -157,7 +157,6 @@ export function generateSector(
   const props = scatter(b, ecologyId ?? sectorTileset(theme, seed, depth), route.reverse(), rDeco);
   for (const room of rooms) if (room.template) stampTemplateProps(b, room, props.add);
   decorate(b, rooms, roles, props, p, theme, depth, rDeco);
-  addCaveCover(b, caves, props);
   props.finish();
   light(b, rooms, segments, p, rLight);
   try {
@@ -170,6 +169,8 @@ export function generateSector(
     throw e;
   }
 
+  // Cover must not reroll enemies, lights or the loot stream.
+  addCaveCover(b, caves, props);
   const level = b.toLevel(theme, seed, depth, start, exit);
   correctSpawnOffsets(level);
   return level;

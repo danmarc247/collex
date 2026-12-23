@@ -1,8 +1,9 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { hexDistance, worldToHex } from '../../../src/sim/hex';
 import { rectCenter } from '../../../src/sim/level/builder';
-import { validateLevel } from '../../../src/sim/level/index';
+import { buildLevel, validateLevel } from '../../../src/sim/level/index';
+import * as labyrinth from '../../../src/sim/level/labyrinth';
 
 test('Room with space for cover keeps the centre free and the exit connected', () => {
   const sim = createSim({ scene: 'tenement', seed: 3, skipPrologue: true });
@@ -22,5 +23,25 @@ test('Room with space for cover keeps the centre free and the exit connected', (
     expect(validateLevel(sim.level).errors).toEqual([]);
   } finally {
     destroySim(sim);
+  }
+});
+
+test('cover preserves the original light, prop and enemy rolls and leaves drop scatter clear', () => {
+  const level = buildLevel('stacks', 7, 1);
+  const skip = vi.spyOn(labyrinth, 'addCaveCover').mockImplementation(() => {});
+  try {
+    const base = buildLevel('stacks', 7, 1);
+    expect(level.spawns).toEqual(base.spawns);
+    expect(level.lights).toEqual(base.lights);
+    expect(level.props.slice(0, base.props.length)).toEqual(base.props);
+    const cover = level.props.slice(base.props.length);
+    expect(cover.length).toBeGreaterThan(0);
+    const spawns = level.spawns.map((p) => worldToHex(p.x, p.z));
+    for (const prop of cover) {
+      const { col, row } = worldToHex(prop.x, prop.z);
+      expect(spawns.some((s) => hexDistance(s.col, s.row, col, row) <= 2)).toBe(false);
+    }
+  } finally {
+    skip.mockRestore();
   }
 });
