@@ -1,7 +1,4 @@
-import type { NoiseSpecPart as NoiseSpec, SectorSoundDef as SoundDef } from './soundSetKit';
-import { bp, z } from './soundSetKit';
-
-const n = (noise: NoiseSpec, at = 0, gain = 1) => ({ noise, at, gain });
+import { bp, noiseLayer as n, type SectorSoundDef as SoundDef, z } from './soundSetKit';
 export const UI_SOUND_DEFS = {
   // --- UI ---------------------------------------------------------------------------------------
   ui_typing: {

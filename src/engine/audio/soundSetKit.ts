@@ -10,6 +10,7 @@ export interface ZzfxSpecPart {
   attack?: number;
   sustain?: number;
   release?: number;
+  /** 0 sine, 1 triangle, 2 saw, 3 tan, 4 noise, 5 square. */
   shape?: number;
   shapeCurve?: number;
   slide?: number;
@@ -24,6 +25,7 @@ export interface ZzfxSpecPart {
   sustainVolume?: number;
   decay?: number;
   tremolo?: number;
+  /** Hz, positive for high-pass and negative for low-pass. */
   filter?: number;
 }
 
@@ -71,6 +73,8 @@ export function fromTuple(tuple: ZzfxDesignTuple, extra: ZzfxSpecPart = {}): Zzf
 
 export const z = (zzfx: ZzfxSpecPart, at = 0, gain = 1): SoundLayerPart => ({ zzfx, at, gain });
 
+export const noiseLayer = (noise: NoiseSpecPart, at = 0, gain = 1): SoundLayerPart => ({ noise, at, gain });
+
 /** Filtered noise burst. The release fills whatever the attack leaves. */
 export const n = (
   color: NoiseSpecPart['color'],
@@ -82,7 +86,7 @@ export const n = (
   const noise: NoiseSpecPart = { color, dur, attack, release: Math.max(0.01, dur - attack), filter };
   if (opts.sweep !== undefined) noise.sweep = opts.sweep;
   if (opts.tremolo !== undefined) noise.tremolo = opts.tremolo;
-  return { noise, at: opts.at ?? 0, gain: opts.gain ?? 1 };
+  return noiseLayer(noise, opts.at, opts.gain);
 };
 
 export const bp = (freq: number, q = 1): FilterDef => ({ type: 'bandpass', freq, q });

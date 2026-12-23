@@ -8,7 +8,6 @@
   "src/engine/audio/sector3SoundSets.ts": 584,
   "src/engine/audio/sector4SoundSets.ts": 600,
   "src/engine/audio/sector5SoundSets.ts": 644,
-  "src/engine/audio/sounds.ts": 1722,
   "src/engine/materials/tslTextures.ts": 521,
   "src/engine/orbitalGlitchVariants.ts": 505,
   "src/engine/vfxRegistry.ts": 574,
