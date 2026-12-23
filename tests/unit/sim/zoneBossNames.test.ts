@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { sector2ProgressionOps } from '../../../src/sim/content/adapters/sector2Adapter';
+import { ACT2_CAPSTONE_BOSS_SPEC } from '../../../src/sim/enemies/act2FoundryRoster';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 import { generateShiftBounties } from '../../../src/sim/systems/hubBounties';
 
@@ -20,6 +22,16 @@ describe('Zone boss names agree with the Zone data', () => {
       ...table.matchAll(/^\| \*\*\d+\*\* \|.*?\| `(\w+)` \|.*\| \**([^|(*]+) \(Lv \d+\)\** \|$/gm),
     ];
     expect(rows).toHaveLength(16);
-    for (const [, zone = '', boss] of rows) expect(boss).toBe(TILESET_ECOLOGIES[zone]?.boss.name);
+    // The table names each Zone's final encounter. Amber Manifold belongs to
+    // the local roster, while the last Foundry floor summons the capstone.
+    const capstone = sector2ProgressionOps.buildBossMetadata('amber_dew', 1, 14);
+    expect(capstone.bossId).toBe(ACT2_CAPSTONE_BOSS_SPEC.id);
+    for (const [, zone = '', boss] of rows) {
+      const expected =
+        zone === capstone.zoneId
+          ? ACT2_CAPSTONE_BOSS_SPEC.name.toUpperCase()
+          : TILESET_ECOLOGIES[zone]?.boss.name;
+      expect(boss, zone).toBe(expected);
+    }
   });
 });
