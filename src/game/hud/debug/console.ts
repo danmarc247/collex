@@ -69,7 +69,7 @@ const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
 
 /** Focusable items for Arrow Up / Down inside the debug view. */
 const NAV_ITEMS =
-  'button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled]), summary, [data-node]';
+  'a[href], button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled]), summary, [data-node]';
 
 export interface DebugConsoleOptions {
   readonly dialog: ReturnType<typeof createDialog>;

@@ -28,10 +28,15 @@ export const mountReviewTab: DebugTabMount = ({ log }) => {
         log(answer);
       }
     };
-    const row = h('div', {}, h('strong', { text: r.issue }), h('span', { text: r.check }), jump, copy);
-    row.style.cssText =
-      'display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #444';
-    row.children[1]?.setAttribute('style', 'flex:1 1 240px');
+    const row = h(
+      'div',
+      { class: 'dbg-review-row' },
+      h('span', {}, h('strong', { text: r.issue }), r.check),
+      jump,
+      copy,
+    );
+    jump.setAttribute('aria-label', `Jump to ${r.issue} ${r.id}`);
+    copy.setAttribute('aria-label', `Copy keep for ${r.issue} ${r.id}`);
     el.append(row);
   }
   return { el };

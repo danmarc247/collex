@@ -227,3 +227,39 @@
   letter-spacing: 0.1em;
   color: #18e0d0;
 }
+
+.hud .dbg-review-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #444;
+}
+.hud .dbg-review-row strong {
+  margin-right: 10px;
+}
+.hud .dbg-review-row a {
+  text-decoration: none;
+}
+
+/* Keep the selected tab's controls on screen even at 640 × 360. */
+@media (max-height: 560px), (max-width: 760px) {
+  .hud .dlg-debug .dlg-body {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .hud .dlg-debug .dbg-tabs {
+    flex: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .hud .dlg-debug .dbg-tab {
+    flex: none;
+  }
+  .hud .dbg-review-row {
+    gap: 6px;
+    padding: 6px 0;
+  }
+}

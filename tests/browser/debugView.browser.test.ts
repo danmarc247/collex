@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { SURFACES } from '../../src/engine/assets/manifest';
 import { LOADED_LIBRARIES } from '../../src/engine/libraryRegistry';
@@ -9,6 +10,7 @@ import type { HudIntents, HudState } from '../../src/game/hud/state';
 let host: HTMLElement;
 let store: StoreApi<HudState>;
 let hud: Hud;
+let intents: HudIntents;
 let story: ReturnType<NonNullable<HudIntents['storyVisits']>>;
 
 const q = <T extends Element = HTMLElement>(sel: string): T => {
@@ -28,7 +30,7 @@ beforeEach(() => {
   host = document.createElement('div');
   document.body.append(host);
   story = null;
-  const intents: HudIntents = {
+  intents = {
     storyVisits: () => story,
     musicStatus: () => 'zone_amber_dew.mp3 · missing',
     command: () => {},
@@ -205,4 +207,38 @@ test('the Ink graph reads the current character and drops old highlights when th
   button.click();
   expect(second.classList.contains('visited')).toBe(false);
   expect(q('[data-testid=dbg-ink]').textContent).not.toContain('VISITS 0');
+});
+
+test.each([
+  [640, 360],
+  [1280, 720],
+])('REVIEW jumps are visible and arrow navigable at %i × %i', async (width, height) => {
+  await page.viewport(width, height);
+  store.setState({ flow: 'playing' });
+  await openTab('review');
+  await vi.waitFor(() => q('.dbg-content a[href]'));
+  const content = q('.dbg-content');
+  const first = q('.dbg-content a[href]');
+  const copy = q<HTMLButtonElement>('.dbg-content button');
+  const shots = import.meta.env.VITE_REVIEW_SHOTS;
+  if (shots) await page.screenshot({ path: `${shots}/review-${width}.png` });
+  expect(content.clientHeight).toBeGreaterThan(80);
+  expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth);
+  copy.focus();
+  copy.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+  expect(document.activeElement === first).toBe(true);
+});
+
+test('opens on Sandbox and reports command results with or without a game binding', async () => {
+  store.setState({ flow: 'playing' });
+  q<HTMLButtonElement>('[data-testid=debug-trigger]').click();
+  await vi.waitFor(() => q('[data-tab=sandbox].active'));
+  const button = q<HTMLButtonElement>('.dbg-content .dbg-btn');
+  button.click();
+  expect(q('.dbg-log').textContent).toContain('No live game binding');
+  intents.debugAction = () => 'Spawned a target';
+  const sound = vi.spyOn(intents, 'uiSound');
+  button.click();
+  expect(q('.dbg-log').textContent).toContain('Spawned a target');
+  expect(sound).toHaveBeenCalledWith('click');
 });
