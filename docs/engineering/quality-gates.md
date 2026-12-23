@@ -139,6 +139,29 @@ runs completed without a device loss. Frame p95 still ranged from 20.0 to 20.3 m
 above the 16.7 ms target. These measurements do not establish hardware WebGPU
 performance or acceptance on the reference laptop.
 
+## Kill streak and frame pacing on 23 December 2026
+
+On `6041fbd2`, a Chromium performance trace of the same Tenement fixture
+showed GSAP forcing layout of 90 dirty objects when the streak first appeared.
+With the pulse change in `07c4d8fa` the trace contained no script-forced layout.
+The attack callback fell from 32.1 to 26.5 ms in those two traces. Chromium
+still laid out the counters after the callback. The [live pulse test](../../tests/browser/kineticUi.browser.test.ts)
+and [reduced-motion test](../../tests/browser/reducedMotion.browser.test.ts)
+guard against reading computed styles to start a fresh pulse.
+
+Untraced measurements used three fresh processes per build on the same host
+and settings as the floor paint probe. Each reached 103 peak draws.
+
+| Build | Mean interval (ms) | Frame p95 (ms) | Worst frame (ms) | Worst simulation step (ms) |
+| --- | --- | --- | --- | --- |
+| `6041fbd2` | 17.22–17.23 | 22.7–23.0 | 42.5–45.2 | 6.2–6.7 |
+| `a67246e8` with the pulse change, before the disposal hook | 17.21–17.24 | 21.8–23.8 | 39.8–49.0 | 6.4–8.3 |
+
+Both builds averaged roughly 58 FPS. Neither met the 60 FPS, 33 ms hitch or
+4 ms simulation targets. A separate CPU profile attributed about 7.5 ms
+of the expensive attack callback to spawning world text. Some gaps above
+33 ms followed callbacks under 8 ms. The callback alone cannot explain them.
+
 ## Intermittent device loss on 23 December 2026
 
 On WSLg, Chromium using ANGLE OpenGL over Mesa D3D12 on an RTX 5090 sometimes
