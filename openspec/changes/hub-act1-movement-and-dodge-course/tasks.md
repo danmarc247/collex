@@ -5,6 +5,6 @@
 - [ ] 1.3 Add angled hex-bollard slalom posts with smooth tangential sliding colliders
 - [ ] 1.4 Implement deterministic timed sprint gate (`src/sim/systems/hubSprintGate.ts`) using tick-count measurement
 - [ ] 1.5 Create wall LED board best-tick persistence and display logic
-- [ ] 1.6 Implement dodge-afterimage trail effect for movement actions
+- [x] 1.6 Implement dodge-afterimage trail effect for movement actions
 - [ ] 1.7 Implement WebGPU/TSL shaders for lane markings and surface textures with `?forceWebGL=1` safety
 - [ ] 1.8 Write unit and integration tests covering all traction surfaces and sprint gate logic

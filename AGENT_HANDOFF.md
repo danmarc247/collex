@@ -48,7 +48,9 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 2. Old specs and Beads were cleared on 23 December: `sector-clearance-boss-summoning` and `debug-menu-vfx-catalog-and-triggers`
    are archived. Withdrawn as replaced by newer work: `class-arc-technician`, `class-corrosive-scavenger`,
    `class-optic-marksman`, `class-vanguard-breacher`, `rare-enemy-affix-system`, `arpg-campaign-and-build-depth` and
-   `avatar-pose-view`. Their last text is in Git at `2da1e1e3`.
+   `avatar-pose-view`. Their last text is in Git at `2da1e1e3`. Also withdrawn, with a note in the archive:
+   `sector1-level-progression` and `gorgeous-character-sheet-and-inventory`. Every open task has a bead. Beads that were
+   closed on code later removed in `f4c390ab` are open again (Collex-sada, Collex-43wa, Collex-8gab.9).
 3. `ship-own-fonts` (Collex-umqq) is built: all fonts are declared in `src/game/hud/fonts.css` and served with the game.
    Open: compare title and HUD before and after, then archive.
 
