@@ -20,7 +20,7 @@
 - [x] 4.2 Decompose skill catalogs, destructibles, and character math files into pure data tables and concise logic modules
 
 ## 5. Composable Simulation Phases and HUD Slot Registry
-- [ ] 5.1 Implement a typed registration registry for simulation phases with explicit execution order and `Disposable` lifecycle support
+- [x] 5.1 Implement a typed registration registry for simulation phases with explicit execution order and `Disposable` lifecycle support
 - [x] 5.2 Implement a typed widget slot registry for HUD components to eliminate direct hub wiring
 - [ ] 5.3 Run full verification suite including typecheck, linter, tests, and OpenSpec strict validation
 

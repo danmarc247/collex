@@ -6,6 +6,7 @@ import type {
   Sector2ProgressionOps,
   Sector3ProgressContract,
 } from './content/contracts';
+import { disposeSimPhases } from './phases';
 import './content/registerBuiltInSectors';
 import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from './content/registry';
 import {
@@ -234,6 +235,10 @@ export function createSim(opts: SimOptions): Sim {
 }
 
 export function destroySim(sim: Sim): void {
-  sim.world.destroy();
-  sim.events.length = 0;
+  try {
+    disposeSimPhases(sim.world);
+  } finally {
+    sim.world.destroy();
+    sim.events.length = 0;
+  }
 }

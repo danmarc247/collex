@@ -4,6 +4,7 @@ import type { HubModule, SectorModule, ZoneModule } from './contracts';
 type SectorStepHandler = (sim: Sim) => void;
 
 const sectorsById = new Map<string, SectorModule>();
+let orderedSectors: readonly SectorModule[] | undefined;
 const hubsById = new Map<string, HubModule>();
 const zonesById = new Map<string, ZoneModule>();
 const sectorStepHandlers = new Map<string, SectorStepHandler>();
@@ -81,6 +82,7 @@ export function registerSectorModule<TProgress = unknown>(
 
   unregisterSectorEntries(mod.id);
 
+  orderedSectors = undefined;
   sectorsById.set(mod.id, mod as SectorModule);
   hubsById.set(mod.hub.id, mod.hub);
   for (const zone of mod.zones) {
@@ -96,8 +98,11 @@ export function getSectorModule(id: string): SectorModule | undefined {
 }
 
 /** Returns all registered `SectorModule` instances sorted by `order` ascending. */
-export function listSectorModules(): SectorModule[] {
-  return [...sectorsById.values()].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+export function listSectorModules(): readonly SectorModule[] {
+  orderedSectors ??= Object.freeze(
+    [...sectorsById.values()].sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+  );
+  return orderedSectors;
 }
 
 /** Looks up a registered `HubModule` by its hub id. */
@@ -112,11 +117,14 @@ export function getZoneModule(zoneId: string): ZoneModule | undefined {
 
 /** Returns all registered `HubModule` instances sorted by `hubIndex` ascending. */
 export function listHubModules(): HubModule[] {
-  return [...hubsById.values()].sort((a, b) => a.hubIndex - b.hubIndex || a.id.localeCompare(b.id));
+  return [...hubsById.values()].sort(
+    (a, b) => a.hubIndex - b.hubIndex || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
 }
 
 /** Clears all registered sectors, hubs, zones, and sector ops (intended for isolated tests). */
 export function resetContentRegistry(): void {
+  orderedSectors = undefined;
   sectorsById.clear();
   hubsById.clear();
   zonesById.clear();

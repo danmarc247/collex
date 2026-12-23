@@ -115,6 +115,30 @@ describe('content sector registry', () => {
     resetContentRegistry();
   });
 
+  it('breaks equal sector and hub priorities by code unit regardless of locale', () => {
+    const base = createMockSector6Module();
+    for (const id of ['ä', 'z']) {
+      registerSectorModule({ ...base, id, hub: { ...base.hub, id, sectorId: id }, zones: [] });
+    }
+    expect(listSectorModules().map((sector) => sector.id)).toEqual(['z', 'ä']);
+    expect(listHubModules().map((hub) => hub.id)).toEqual(['z', 'ä']);
+  });
+
+  it('reuses a frozen sector order until replacement or reset', () => {
+    ensureBuiltInSectorsRegistered();
+    const first = listSectorModules();
+    expect(listSectorModules()).toBe(first);
+    expect(Object.isFrozen(first)).toBe(true);
+    const sixth = createMockSector6Module();
+    registerSectorModule(sixth);
+    expect(listSectorModules()).toEqual([...first, sixth]);
+    const replacement = createMockSector6Module();
+    registerSectorModule(replacement);
+    expect(listSectorModules().at(-1)).toBe(replacement);
+    resetContentRegistry();
+    expect(listSectorModules()).toEqual([]);
+  });
+
   it('registers built-in Sectors 1–5 idempotently in canonical order', () => {
     ensureBuiltInSectorsRegistered();
     ensureBuiltInSectorsRegistered();

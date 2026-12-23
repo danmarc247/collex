@@ -304,6 +304,14 @@ outside their adapters (gap 3).
 
 ### 6.1 Frame flow
 
+The [fixed step](src/sim/step.ts) calls optional [simulation phases](src/sim/phases.ts)
+after commands, movement, combat and world updates, in that order. Each world takes
+one schedule snapshot at the start of the tick. Within each stage, lower priority
+numbers run first and ties use the ID’s UTF-16 code units. New registrations take
+effect on the next tick. Disposal immediately cancels any pending turn. Destroying
+a world releases all callbacks in reverse order, even if a disposer throws.
+The content registry also caches sector order until registration or reset.
+
 `src/game/game.ts` creates the parts of the running game, connects them and disposes them. Each part
 is a `createX(deps)` in `src/game/game/` that owns its state; none of them imports `game.ts`:
 

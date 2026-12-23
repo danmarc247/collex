@@ -6,6 +6,7 @@ import { applyEconomyCommand, scrapValue } from './economy';
 import type { SimEvent } from './events';
 import { addItem, findOwned, INVENTORY_CAPACITY, removeItem } from './items';
 import { updateFlow } from './nav';
+import { runPhases, simulationSchedule } from './phases';
 import { type Sim, STEP } from './sim';
 import { syncAdrenalineMoveSpeed } from './systems/adrenalineSpeed';
 import { enemyAilmentStep } from './systems/ailmentCombos';
@@ -256,6 +257,7 @@ export function deployToSector(sim: Sim, scene: 'tenement' | 'foundry' | 'stacks
  */
 export function step(sim: Sim, actions: Actions, _dt?: number): void {
   const s = sim as SimInternal;
+  const phases = simulationSchedule(s.world);
   s.events.length = 0;
   s.traveled = false;
   const clock = must(s.world.get(Clock));
@@ -263,6 +265,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   if (s.paintDecaySteps) expirePaint(s, clock.tick + 1);
   copyPrev(s);
   commands(s, actions);
+  if (phases) runPhases(phases, 'commands', s, actions);
   if (s.statsDirty || hasEquipmentChanged(s)) refreshStats(s);
   else syncPassivesForLevel(s);
   // Before playerStep, so a decoy dropped this step keeps its full lifetime (gone at T + 121).
@@ -384,6 +387,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     const p = must(s.player.get(Position));
     updateFlow(s.nav, p.x, p.z);
   }
+  if (phases) runPhases(phases, 'movement', s, actions);
   npcStep(s, actions.openStation);
   const heard = s.events.length;
   const listeners = s.npcs;
@@ -395,6 +399,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   }
   explosionStep(s);
   stepFloorHazards(s, STEP);
+  if (phases) runPhases(phases, 'combat', s, actions);
   corpseStep(s);
   pickupStep(s, actions.autoPickupScrip !== false || actions.interact);
   if (s.player) {
@@ -489,4 +494,5 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   if (s.act2Hazards && run(s.world).flow === 'dead') {
     getSectorOps<Sector2ProgressionOps>('sector2')?.resetAct2HazardExposure(s);
   }
+  if (phases) runPhases(phases, 'world', s, actions);
 }
