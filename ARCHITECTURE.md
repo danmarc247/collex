@@ -1,9 +1,8 @@
 # ARCHITECTURE
 
-How Collex is put together: layers, modules, how they talk, where data lives, how the game is
-built, tested and (in future) delivered, and the rules that keep it modular. Every statement about
-the code names a file. The numbers come from `npm run arch:report` on the Build 138 working tree
-(HEAD `de0b97e`, 19 Dec 2026: 277 TypeScript files, 46,439 lines).
+Collex’s module boundaries, runtime data flow and release checks. The source inventory
+covers `0f35a5c4` on 23 December 2026. The corrected `npm run arch:report` counts
+1,251 TypeScript files and 193,958 physical lines in `src/`.
 
 ## 1. Purpose and how to read this file
 
@@ -11,7 +10,7 @@ Read it after `AGENTS.md` and before changing how modules connect. Sections 2 to
 is built and how it is verified; section 9 lists the rules a new module must follow; section 10
 lists where the code breaks those rules today; section 11 lays out the target domain folder
 structure and evolution roadmap; section 12 says how to keep this file true; section 13 lists
-where `AGENTS.md` or a skill disagrees with the code.
+repository conventions and runtime details.
 
 | Document | Holds | Wins when it disagrees with this file? |
 |---|---|---|
@@ -37,10 +36,11 @@ flowchart LR
   agents(["Coding agents: Claude Code, Codex, Antigravity"]) -->|"commits on main"| repo
   agents --> tools["npm scripts, Vitest, Playwright, OpenSpec, Beads"]
   tools --> repo
-  repo -.->|"no pipeline yet (section 8)"| host
+  repo -->|"push to main"| checks["GitHub Actions CI"]
+  repo -.->|"deployment is separate"| host
 ```
 
-The game is a static web app: no server, no accounts (`GAME.md`). Everything it needs at run time
+The game is a static web app with local saves (`GAME.md`). Everything it needs at run time
 comes from its own origin (`public/`, the Vite bundle) and the browser's IndexedDB
 (`src/game/storage.ts`). Visual and typographic decisions flow downstream from `MOOD.md` into
 `DESIGN.md` tokens, which govern both the HTML/CSS HUD and 3D world-space telemetry.
@@ -67,238 +67,152 @@ adapters report calls through `src/sim/usage.ts`, which exports only `markUsed`.
 The source scan and dependency graph reject direct simulation imports of the
 diagnostic store. No world reference enters the session counters.
 
+The arrows below point from importer to imported layer. Labels count imports,
+including type-only edges. Engine and simulation communicate through shared contracts.
+The dependency checker reports no layer violations on the measured revision.
+
 ```mermaid
-flowchart TD
-  design["Upstream Design Layer: MOOD.md -> DESIGN.md"] -.->|"tokens & art direction"| game
-  game["src/game: boot, loop, flow, views, HUD, story player, test hooks"]
-  engine["src/engine: renderer, post, input, audio, loaders, physics, nav, motion adapters"]
-  sim["src/sim: pure deterministic simulation, generators, hubs, tracery lore, schemas"]
-  types["src/types: .d.ts for untyped packages"]
-  buildts["src/build.ts: BUILD constant"]
-  story["story/*.ink"] -->|"npm run story:build"| pub["public/story/collex.json"]
-  game --> engine
-  game --> sim
-  game --> buildts
-  engine --> sim
-  game -->|"fetch at boot"| pub
-  scripts["scripts/*.mjs: assets, story, screenshots, arch report"] -.->|"writes"| pub
-  tests["tests/: unit, browser, e2e, bench"] -.->|"imports"| sim
-  tests -.-> engine
-  tests -.-> game
+flowchart LR
+  engine -->|15| shared
+  game -->|6| build_ts
+  game -->|203| engine
+  game -->|3| shared
+  game -->|736| sim
+  sim -->|18| shared
 ```
 
-Arrows point from importer to imported. No arrow may point upward: `src/sim` imports neither
-`src/engine` nor `src/game`, and `src/engine` does not import `src/game`. The import graph from
-`npm run arch:report` has zero layer boundary violations;
-`tests/unit/architecture/boundaries.test.ts` enforces this rule continuously.
-
-| Module | Responsibility | May import | Must not import | Entry file | Size (files / lines) |
-|---|---|---|---|---|---|
-| `src/build.ts` | build number constant (`BUILD`, `BUILD_LABEL`) | none | `src/*` | `src/build.ts` | 1 / 8 |
-| `src/sim` | game state in the koota ECS world, fixed 1/60 s step, level generation, 5 Outpost hubs, deterministic Tracery lore, items, economy, AI, save schema | koota, zod, pure-rand, simplex-noise, sutra, yuka, kompute, labyrinthos, rot-js, tracery-grammar (each via its adapter) | `three`, DOM, browser-only packages, `src/engine`, `src/game`, `Math.random`, `Date.now`, `performance.now` | `src/sim/step.ts` (`step`), `src/sim/create.ts` (`createSim`) | 68 / 12,392 |
-| `src/engine` | WebGPU renderer and post pipeline, quality tiers, input devices, audio, asset loader, TSL helpers, lazy Rapier & BVH physics adapters, pathfinding navmesh adapter, UI motion adapters, event bus | `src/sim` (types and pure helpers), `three/webgpu`, `three/tsl`, `three/addons`, its adapters' libraries | `src/game` | `src/engine/renderer.ts`, `src/engine/look.ts`, `src/engine/audio/index.ts` | 38 / 6,786 |
-| `src/game` | boot, frame loop, app flow & modal overlay machines, camera, view modules (chunked level, actors, lazy VRM loader, fx + `WorldTextLayer`), HTML HUD, story player, storage, test hooks | `src/sim`, `src/engine`, `src/build.ts`, `three/*` | nothing above it; views and HUD must not write game state | `src/game/boot.ts` (from `index.html`) | 163 / 27,068 |
-| `src/types` | type declarations for untyped packages | none | runtime code | - | 7 / 185 |
-| `story/` | ink sources of the four acts | ink `INCLUDE` | - | `story/collex.ink` | 9 / 3,029 |
-| `scripts/` | Node tools: asset fetch and build, asset lint, story build, screenshots, playtest, stable build, arch report, plan compiler | Node, dev dependencies | `src/` at run time (they read files, they do not import game code) | one file per tool | 19 files |
-| `tests/` | unit and Node integration, browser integration, e2e, benchmarks, goldens | everything | - | `vitest.config.ts`, `vitest.browser.config.ts`, `playwright.config.ts` | 65 `.ts` files |
+| Layer | Responsibility | Other source layers it imports | Files | Lines |
+|---|---|---|---:|---:|
+| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 603 | 88,170 |
+| `src/sim` | Deterministic ECS world and level generation | shared | 532 | 85,179 |
+| `src/engine` | Rendering, input, audio, assets and motion | shared | 107 | 20,104 |
+| `src/shared` | Vocabulary, protocols and session diagnostics | none | 4 | 396 |
+| `src/build.ts` | Build identity | none | 1 | 7 |
+| `src/types` | Ambient declarations | none | 4 | 102 |
 
 ## 4. Module catalogue (as built)
 
-Every folder two levels deep under `src/`. "Entry" is the folder's `index.ts`; a dash means the
-folder has none and callers import its files directly (gap 5).
+The report groups files by their first two path components under `src/`. A root
+row counts only files outside the listed subfolders. Entry identifies an `index.ts`
+in that folder. Named entry files also exist, including `sim/step.ts`,
+`sim/systems/trapsAndDestructibles.ts` and `game/boot.ts`.
 
-| Folder | Files | Lines | Responsibility | Public entry |
-|---|---:|---:|---|---|
-| `src/build.ts` | 1 | 8 | build number metadata | - |
-| `src/sim` (root files) | 15 | 2,086 | step order, sim creation, traits, events, actions, save schema, RNG, hex maths, flow-field nav, tuning, curves, debug sandbox | - (`step.ts`, `create.ts`, `traits.ts`, `events.ts`, `save.ts`) |
-| `src/sim/ai` | 3 | 400 | enemy intent rules (Sutra), steering (Yuka, Kompute) | - |
-| `src/sim/economy` | 2 | 382 | vendor commands: buy, sell, gamble, scrap, calibrate, reroll, socket | `index.ts` |
-| `src/sim/enemies` | 2 | 351 | species ecology and roster per tileset | - |
-| `src/sim/items` | 12 | 1,709 | item types, generation, affixes, tiers, drops, stats | `index.ts` |
-| `src/sim/level` | 21 | 4,473 | hex sector generator, 5 hand-authored Outpost hubs (`hub.ts`, `hubs/`), `rot-js` cave interiors, placement, schema, validation | `index.ts` |
-| `src/sim/lore` | 1 | 91 | deterministic Sector Zero telemetry dispatches and item provenance (`traceryLore.ts`) | - |
-| `src/sim/save` | 14 | 1209 | the parts of the save file: types, checks (`schema.ts`, `schemas/`), defaults, writing, restoring, reading old versions (section 7.3) | - (`src/sim/save.ts`) |
-| `src/sim/systems` | 12 | 2,900 | per-step systems: player, enemies, tactics, combat, projectiles, props, loot, paint, rating, flow (level load, interact) | - |
-| `src/sim/systems/flow` | 16 | 1115 | Zones of Sectors I to III, one folder per Sector: how a floor is built, start, next floor, way out, values for the HUD | - (`src/sim/systems/flowZone.ts`) |
-| `src/engine` (root files) | 13 | 1,739 | renderer, look and post pipeline, quality tiers, input, bus, flicker, motion adapters (gsap, motion, anime), inspector toggle, library registry | - |
-| `src/engine/assets` | 2 | 383 | GLB and texture loader, generated asset manifest | - |
-| `src/engine/audio` | 9 | 4,040 | audio engine: Tone and ZzFX boot, ambience layers, sound map, owner's music loops | `index.ts` |
-| `src/engine/fx` | 9 | 296 | TSL node helpers: glow, dither, wetness, ripples, billboards, line of sight | - |
-| `src/engine/materials` | 2 | 90 | shared node materials (additive, surface tint) | - |
-| `src/engine/navigation` | 1 | 93 | `three-pathfinding` navmesh zone adapter (`pathfinder.ts`) | - |
-| `src/engine/physics` | 2 | 145 | lazy Rapier WASM adapter (`rapier.ts`), per-chunk `three-mesh-bvh` adapter (`bvh.ts`) | - |
-| `src/game` (root files) | 26 | 2,782 | boot, composition root (`game.ts`), app flow (`flow.ts`), camera rig, collapse sequence, feedback, module registry, storage, HUD sync, test hook types | `boot.ts` |
-| `src/game/game` | 31 | 2,561 | the parts `game.ts` connects: start state, saving, input, simulation steps, level change, rendered frame, loop, HUD intents, test hooks (section 6.1) | - |
-| `src/game/hud` | 67 | 9,640 | HTML/CSS HUD, zustand store, `overlayMachine.ts` (XState v5 modal machine), character screen (`hud/character/`), minimap + fog of war (`hud/minimap/`), World Sector Atlas (`worldMap.ts`), inventory, stations, dialog, debug view (`hud/debug/`) | `index.ts` |
-| `src/game/hudSync` | 20 | 1,711 | the parts `hudSync.ts` connects, one per part of the HUD: they copy values out of the simulation, once per frame (section 6.2) | - |
-| `src/game/story` | 4 | 773 | inkjs story runtime and narrator | `index.ts` |
-| `src/game/view` | 81 | 14,556 | render views: `level/` (`32×32` chunked floor & walls with per-chunk BVH, lights, props, weather, air, atmosphere), `actors/` (hero, enemies, weapons, rig, lazy `vrmLoader.ts`), `fx/` (decals, drops, projectiles, particles, `WorldTextLayer` in `worldText.ts`), cursor, title sculpture | `level/index.ts`, `actors/index.ts`, `fx/index.ts`; contract in `types.ts` |
-| `src/types` | 4 | 102 | `.d.ts` for sutra, tracery-grammar, yuka, zzfx | - |
-
-A file `x.ts` next to a folder `x/` only names the exports; the parts are in the folder. Other modules import the file,
-never a part, and no part imports the file.
+| Folder | Files | Lines | Entry |
+|---|---:|---:|---|
+| `src/build.ts` | 1 | 7 | - |
+| `src/engine` | 29 | 5230 | - |
+| `src/engine/assets` | 7 | 2326 | - |
+| `src/engine/audio` | 56 | 11016 | `src/engine/audio/index.ts` |
+| `src/engine/fx` | 6 | 180 | - |
+| `src/engine/materials` | 6 | 1161 | - |
+| `src/engine/physics` | 1 | 42 | - |
+| `src/engine/sectors` | 2 | 149 | - |
+| `src/game` | 32 | 3466 | - |
+| `src/game/boot` | 3 | 121 | - |
+| `src/game/contracts` | 15 | 2450 | `src/game/contracts/index.ts` |
+| `src/game/finale` | 4 | 135 | - |
+| `src/game/game` | 39 | 3171 | - |
+| `src/game/hud` | 234 | 36657 | `src/game/hud/index.ts` |
+| `src/game/hudSync` | 21 | 1858 | - |
+| `src/game/sectors` | 6 | 222 | - |
+| `src/game/storage` | 3 | 158 | - |
+| `src/game/story` | 6 | 1452 | `src/game/story/index.ts` |
+| `src/game/view` | 232 | 36886 | - |
+| `src/game/worldUi` | 8 | 1594 | `src/game/worldUi/index.ts` |
+| `src/shared` | 4 | 396 | `src/shared/index.ts` |
+| `src/sim` | 23 | 3246 | - |
+| `src/sim/ai` | 37 | 5427 | - |
+| `src/sim/content` | 9 | 2119 | `src/sim/content/index.ts` |
+| `src/sim/economy` | 29 | 4396 | `src/sim/economy/index.ts` |
+| `src/sim/enemies` | 104 | 13715 | - |
+| `src/sim/items` | 38 | 5008 | `src/sim/items/index.ts` |
+| `src/sim/level` | 31 | 6523 | `src/sim/level/index.ts` |
+| `src/sim/lore` | 1 | 90 | - |
+| `src/sim/npc` | 31 | 4624 | - |
+| `src/sim/save` | 14 | 1228 | - |
+| `src/sim/spatial` | 1 | 203 | - |
+| `src/sim/systems` | 209 | 36899 | - |
+| `src/sim/zones` | 5 | 1701 | - |
+| `src/types` | 4 | 102 | - |
 
 ### 4.1 Folder dependencies
 
-Layer level (folders collapsed to their top-level layer, import statements per edge):
+The report finds three cycles when it groups imports by folder. Files in one
+folder can import different files in another without a circular file dependency.
+Dependency-cruiser checks the individual module graph separately.
 
-```mermaid
-flowchart LR
-  engine -->|14| sim
-  game -->|4| build_ts
-  game -->|95| engine
-  game -->|178| sim
-```
+- `engine`, `engine/physics`
+- `sim`, `sim/ai`, `sim/content`, `sim/economy`, `sim/enemies`, `sim/items`, `sim/level`, `sim/npc`, `sim/save`, `sim/spatial`, `sim/systems`, `sim/zones`
+- `game`, `game/boot`, `game/finale`, `game/game`, `game/hud`, `game/hudSync`, `game/storage`, `game/view`
 
-Simulation side (import statements per edge; every edge stays inside `src/sim`):
+There are 317 imports past a folder index, including deliberate type contracts.
+The full list and all edges are available from `npm run arch:report`.
+The report identifies 97 TypeScript files above 400 lines. These are the ten largest.
 
-```mermaid
-flowchart LR
-  root["sim root: step, traits, rng, hex, events"]
-  systems["sim/systems"]
-  level["sim/level"]
-  items["sim/items"]
-  economy["sim/economy"]
-  enemies["sim/enemies"]
-  ai["sim/ai"]
-  lore["sim/lore"]
-  root -->|19| systems
-  systems -->|45| root
-  root -->|9| level
-  level -->|14| root
-  root -->|9| items
-  items -->|7| root
-  root -->|2| economy
-  economy -->|5| root
-  root --> ai
-  ai -->|3| root
-  lore --> root
-  systems -->|6| level
-  systems -->|5| items
-  systems -->|2| ai
-  systems --> economy
-  systems --> enemies
-  economy -->|3| items
-  economy --> level
-  items -->|2| level
-  ai --> level
-  level -->|4| enemies
-  enemies -->|2| level
-```
+| File | Lines |
+|---|---:|
+| `src/sim/systems/enemies.ts` | 1741 |
+| `src/engine/audio/sounds.ts` | 1722 |
+| `src/sim/ai/bossChoreography.ts` | 1697 |
+| `src/sim/systems/act2FoundryHazards.ts` | 1688 |
+| `src/game/view/actors/index.ts` | 1501 |
+| `src/sim/level/generate.ts` | 1357 |
+| `src/sim/systems/skills.ts` | 1320 |
+| `src/sim/systems/bossChoreography.ts` | 1291 |
+| `src/sim/systems/combat.ts` | 1291 |
+| `src/sim/systems/flowState.ts` | 1118 |
 
-Engine side:
-
-```mermaid
-flowchart LR
-  eroot["engine root"]
-  audio["engine/audio"]
-  phys["engine/physics"]
-  nav["engine/navigation"]
-  mats["engine/materials"]
-  fx["engine/fx"]
-  sim["src/sim"]
-  audio -->|2| eroot
-  audio -->|10| sim
-  phys -->|2| eroot
-  phys -->|2| sim
-  nav --> eroot
-  mats --> fx
-  eroot -->|2| sim
-```
-
-Game side (engine and sim collapsed; red edges close a cycle inside `src/game`):
-
-```mermaid
-flowchart LR
-  groot["game root: boot, game.ts, flow, storage"]
-  hud["game/hud"]
-  view["game/view"]
-  story["game/story"]
-  engine["src/engine"]
-  sim["src/sim"]
-  buildts["src/build.ts"]
-  groot -->|9| hud
-  groot -->|7| view
-  groot --> story
-  groot --> buildts
-  hud -->|"librarySamples to flow"| groot
-  view -->|"actors to feedback"| groot
-  story -->|"narrator to modules"| groot
-  hud -->|"tilesets table"| view
-  view -->|"hud/state types"| hud
-  hud --> story
-  hud -->|3| buildts
-  groot -->|17| engine
-  hud -->|19| engine
-  view -->|59| engine
-  groot -->|26| sim
-  hud -->|67| sim
-  view -->|77| sim
-  story -->|8| sim
-  linkStyle 4,5,6,7,8 stroke:#d1123f
-```
-
-Folder cycles found: (1) `sim`, `sim/ai`, `sim/economy`, `sim/enemies`, `sim/items`, `sim/level`,
-`sim/systems`, because shared leaf modules (`rng.ts`, `hex.ts`, `curves.ts`, `events.ts`,
-`actions.ts`, `usage.ts`, `traits.ts`) live in the same root folder as the orchestrators
-(`step.ts`, `create.ts`); inside it sits a real two-folder cycle between `sim/level` and
-`sim/enemies` (`sim/lore` is an acyclic leaf depending only on `sim/rng.ts`). (2) `game`,
-`game/hud`, `game/story`, and `game/view`. Both cycles are tracked in section 10 (gaps 2 and 4).
-
-Files over 400 lines (`npm run arch:report`, 21 files under `src/`; CSS not counted):
-`engine/audio/sounds.ts` 1,334; `sim/level/generate.ts` 1,314; `engine/audio/layers.ts` 1,119;
-`engine/audio/engine.ts` 990; `game/view/actors/index.ts` 748;
-`game/view/actors/hero-rig.ts` 706; `game/view/level/tilesets.ts` 653;
-`sim/level/placement.ts` 575; `sim/systems/enemies.ts` 546; `game/view/actors/heroMesh.ts` 538;
-`sim/systems/player.ts` 522; `game/hud/debug/librarySamples.ts` 518; `game/story/index.ts` 513;
-`game/view/actors/hero-geo.ts` 472; `game/hud/debug/parsers.ts` 466;
-`game/hud/minimap/overlay.ts` 462; `sim/tuning.ts` 462; `game/view/fx/fx-tuning.ts` 411;
-`sim/systems/combat.ts` 411; `game/hud/debugAtlas.ts` 405.
+The [size check](scripts/file-size-check.ts) covers TypeScript, TSX and CSS.
+New files must stay within 500 lines. At this revision 67 files still have a
+higher [stored limit](engineering/file-size-limits.json).
 
 ## 5. Third-party libraries and their adapters
 
-Rule: one adapter file per library; everything else calls the adapter. `three`, `koota` and `zod`
-are the platform and are imported directly (within the layer rules). Versions and licences are
-from the installed `node_modules/*/package.json`; "callers" are from the import graph.
-`src/engine/libraryRegistry.ts` tracks runtime usage for the debug view.
+The [adapter policy](engineering/policies/library-adapters.json) lists approved
+files and directories. The dependency checker validates resolved modules and the
+source scan validates import specifiers. Renderer imports use `three/webgpu`,
+`three/tsl` or `three/addons/*`. Anime.js has no permitted imports. The game uses
+GSAP under the project’s documented licence exception.
 
-| Library | Version | Licence | Adapter | Called by |
-|---|---|---|---|---|
-| `koota` | 0.6.6 | ISC | core: `src/sim/traits.ts`, `src/sim/create.ts` | sim systems; views read stores (`game/view/fx/shared.ts`) |
-| `zod` | 4.6.7 | MIT | core: `src/sim/level/schema.ts`, `src/sim/save/schema.ts`, `src/sim/save/schemas/`, `src/game/storage.ts` | parse at load and boot |
-| `three` | 0.187.0 | MIT | core, only `three/webgpu`, `three/tsl`, `three/addons` | engine and game |
-| `pure-rand` | 8.4.2 | MIT | `src/sim/rng.ts` | sim (including `sim/lore/traceryLore.ts`); seeded view noise in `game/view/level/**` |
-| `simplex-noise` | 4.0.3 | MIT | `src/sim/level/generate.ts` | `sim/level/index.ts` |
-| `rot-js` | 2.2.1 | BSD-3-Clause | `src/sim/level/rotAdapter.ts` | `sim/level/labyrinth.ts` (hex caves; `withSeed` preserves determinism) |
-| `@homie-rocks/scatter` | 0.1.0 | Apache-2.0 | `src/sim/level/scatterAdapter.ts` | Prop placement disc claims, route clearance and spacing |
-| **`@yantra-core/sutra`** | 1.8.0 | **AGPL-3.0** | `src/sim/ai/sutraRules.ts` | `sim/systems/tactics.ts` |
-| `yuka` | 0.7.8 | MIT | `src/sim/ai/yukaAgent.ts` | `sim/systems/tactics.ts` |
-| `kompute` | 1.13.0 | MIT | `src/sim/ai/komputeSteering.ts` | debug view only (`adapter-only`) |
-| `tracery-grammar` | 2.8.4 | ISC | `src/sim/lore/traceryLore.ts` | pure sim lore/telemetry generator (`generateSectorLore`, `generateItemLore`) |
-| `three.quarks` | 0.18.0 | MIT | `src/game/view/fx/quarks.ts` | `game/game.ts` |
-| `@pixiv/three-vrm` | 3.6.1 | MIT | `src/game/view/actors/vrmLoader.ts` | lazy dynamic `import()` adapter; unused at runtime (no `.vrm` assets ship) |
-| `stats-gl` | 4.2.3 | MIT | `src/engine/statsOverlay.ts` | `game/game.ts` |
-| `@dimforge/rapier3d-compat` | 0.21.0 | Apache-2.0 | `src/engine/physics/rapier.ts` | lazy dynamic `import()` adapter; not loaded at boot (saves 4.3 MB WASM), invoked on demand from debug Library Lab |
-| `three-mesh-bvh` | 0.10.1 | MIT | `src/engine/physics/bvh.ts` | `game/game.ts` (`installBvh`), `game/view/level/index.ts` (per-chunk BVH build/dispose) |
-| `three-pathfinding` | 1.3.0 | MIT | `src/engine/navigation/pathfinder.ts` | `game/view/level/index.ts` (zone built from floor meshes; queries not yet wired) |
-| `d3` | 7.9.2 | ISC | `src/game/hud/inventoryViz.ts`, `src/game/hud/character/d3Adapter.ts` | `game/hud/inventory.ts`, `game/hud/character/*`; `d3` debug imports in `hud/debug/*` (gap 3) |
-| **`gsap`** | 3.15.1 | **GSAP Standard licence, not open source** | `src/engine/gsapUi.ts` | `game/hud/currencies.ts`, `game/hud/dialog.ts` |
-| `motion` | 15.0.3 | MIT | `src/engine/motion.ts` | `game/hud/index.ts`, `game/hud/dialog.ts` |
-| `animejs` | 5.1.0 | MIT | `src/engine/animeThree.ts` | `game/view/actors/index.ts` |
-| `@fontsource/noto-sans` | 5.3.1 | OFL-1.1 | `src/game/hud/index.ts` (CSS imports) | - |
-| `inkjs` | 2.4.0 | MIT | `src/game/story/index.ts` | `game/story/narrator.ts`, loaded by `game/registry.ts` |
-| `tone` | 15.1.22 | MIT | `src/engine/audio/boot.ts` | `engine/audio/index.ts` |
-| `zzfx` | 1.4.0 | MIT | `src/engine/audio/boot.ts` | `engine/audio/index.ts` |
-| `xstate` | 5.33.5 | MIT | `src/game/flow.ts`, `src/game/hud/overlayMachine.ts` | `game/game.ts` (`flow.ts`), modal HUD overlay state (`overlayMachine.ts`) |
-| `zustand` | 5.1.0 | MIT | `src/game/hud/index.ts` (`zustand/vanilla`) | `game/game.ts` |
-| `nanoevents` | 10.0.0 | MIT | `src/engine/bus.ts` | `game/game.ts`, `game/view/level/index.ts`, `engine/inspectorToggle.ts`, `game/hud/debug/inspectorTab.ts` |
-| `idb-keyval` | 6.3.0 | Apache-2.0 | `src/game/storage.ts` | `game/boot.ts`, `game/game.ts` |
+These versions and licence identifiers come from the installed package manifests.
+Use `npm run arch:report` for current callers and `src/engine/libraryRegistry.ts`
+for runtime diagnostics.
 
-Bold rows conflict with `AGENTS.md` rule 6 or with publishing the public repository without
-offering the game under AGPL terms; the owner decides (bead `Collex-reg`). The debug view's
-`game/hud/debug/librarySamples.ts` and `inkTab.ts` import libraries
-outside their adapters (gap 3).
+| Package | Version | Licence | Permitted adapter paths |
+|---|---|---|---|
+| `@fontsource/noto-sans` | 5.3.1 | OFL-1.1 | `src/game/hud/index.ts` |
+| `@homie-rocks/scatter` | 0.1.0 | Apache-2.0 | `src/sim/level/scatterAdapter.ts` |
+| `@yantra-core/sutra` | 1.8.0 | AGPL-3.0 | `src/sim/ai/sutraRules.ts`, `src/sim/npc/` |
+| `camera-controls` | 3.1.2 | MIT | `src/engine/cameraRig.ts` |
+| `d3` | 7.9.2 | ISC | Umbrella package. Source imports the individual modules below. |
+| `d3-ease` | 3.0.2 | BSD-3-Clause | No direct source import on this revision. |
+| `d3-force` | 3.0.1 | ISC | `src/game/hud/character/d3Adapter.ts`, `src/game/hud/debug/d3Graph.ts` |
+| `d3-interpolate` | 3.0.2 | ISC | `src/game/hud/character/d3Adapter.ts`, `src/game/hud/debug/d3Graph.ts` |
+| `d3-scale` | 4.0.3 | ISC | `src/game/hud/character/d3Adapter.ts`, `src/game/hud/debug/d3Graph.ts` |
+| `d3-selection` | 3.0.1 | ISC | `src/game/hud/character/d3Adapter.ts`, `src/game/hud/debug/d3Graph.ts` |
+| `d3-shape` | 3.2.1 | ISC | `src/game/hud/character/d3Adapter.ts`, `src/game/hud/debug/d3Graph.ts` |
+| `d3-zoom` | 3.0.1 | ISC | `src/game/hud/character/d3Adapter.ts`, `src/game/hud/debug/d3Graph.ts` |
+| `flatbush` | 4.10.0 | ISC | `src/sim/spatial/flatbushIndex.ts` |
+| `gsap` | 3.15.1 | Standard 'no charge' license: https://gsap.com/standard-license. | `src/engine/gsapUi.ts`, `src/engine/gsapThree.ts`, `src/engine/motion.ts` |
+| `idb-keyval` | 6.3.0 | Apache-2.0 | `src/game/storage.ts` |
+| `inkjs` | 2.4.0 | MIT | `src/game/story/index.ts` |
+| `koota` | 0.6.6 | ISC | Core library within layer rules |
+| `nanoevents` | 10.0.0 | MIT | `src/engine/bus.ts` |
+| `pure-rand` | 8.4.2 | MIT | `src/sim/rng.ts` |
+| `rot-js` | 2.2.1 | BSD-3-Clause | `src/sim/level/rotAdapter.ts` |
+| `simplex-noise` | 4.0.3 | MIT | `src/sim/level/generate.ts` |
+| `stats-gl` | 4.2.3 | MIT | `src/engine/statsOverlay.ts` |
+| `three` | 0.188.0 | MIT | See the WebGPU paths in the adapter policy and the entry rules below |
+| `three-mesh-bvh` | 0.10.1 | MIT | `src/engine/physics/bvh.ts` |
+| `three.quarks` | 0.18.0 | MIT | `src/game/view/fx/quarks.ts` |
+| `tone` | 15.1.22 | MIT | `src/engine/audio/boot.ts` |
+| `tracery-grammar` | 2.8.4 | ISC | `src/sim/lore/traceryLore.ts`, `src/sim/npc/` |
+| `tsl-textures` | 3.0.6 | MIT | `src/engine/materials/tslTextures.ts` |
+| `xstate` | 5.33.5 | MIT | `src/game/flow.ts`, `src/game/hud/overlayMachine.ts` |
+| `yuka` | 0.7.8 | MIT | `src/sim/ai/yukaAgent.ts`, `src/sim/npc/` |
+| `zod` | 4.6.7 | MIT | Core library within layer rules |
+| `zustand` | 5.1.0 | MIT | `src/game/hud/index.ts` |
+| `zzfx` | 1.4.0 | MIT | `src/engine/audio/boot.ts` |
 
 ## 6. Runtime communication
 
@@ -455,12 +369,8 @@ sequenceDiagram
   per chunk mesh, and `src/game/view/level/index.ts` builds/disposes a `three-mesh-bvh` bounds tree
   for each individual chunk mesh (`buildMeshBvh` / `disposeMeshBvh`) so culling and raycasting scale
   logarithmically across large sectors.
-- **Lazy Rapier & VRM Adapters**: Neither `@dimforge/rapier3d-compat` nor `@pixiv/three-vrm` is
-  loaded during normal boot or level transitions. `src/engine/physics/rapier.ts` (`loadRapier`)
-  dynamically imports `@dimforge/rapier3d-compat` only when `createRapierPhysics()` is invoked
-  (saving the 4.3 MB WASM payload at startup), and `src/game/view/actors/vrmLoader.ts`
-  (`loadVrmAvatar`) dynamically imports `@pixiv/three-vrm` on demand and remaps materials to
-  WebGPU-safe `MeshStandardNodeMaterial`.
+- Ground movement, line of sight and pathfinding use the simulation’s own grid.
+  The current package manifest includes neither a Rapier runtime nor a VRM loader.
 
 ### 6.5 Save and load
 
@@ -561,11 +471,13 @@ flowchart LR
 ```mermaid
 flowchart LR
   tc["tsc --noEmit"] --> lint["biome check"]
-  lint --> unit["vitest run (tests/unit)"]
+  lint --> arch["depcruise and source size limits"]
+  arch --> unit["vitest run (tests/unit)"]
   unit --> br["vitest browser (tests/browser, Chromium, SwiftShader)"]
   br --> build["vite build"]
   build --> e2e["playwright (tests/e2e on vite preview, forceWebGL)"]
   e2e --> os["openspec validate --all"]
+  os --> trace["npm run spec:trace"]
 ```
 
 Each step stops the chain on failure (`package.json`, script `verify`).
@@ -620,12 +532,13 @@ A new module follows all of these; `boundaries.test.ts` enforces the ones marked
 2. Numbers that a designer would tune live in the module's own `tuning.ts` (as `sim/items/tuning.ts`,
    `sim/level/tuning.ts`, `game/view/actors/tuning.ts` do).
 3. No reaching into another module's internal files; import its `index.ts` or contract file.
-4. Every third-party library sits behind one adapter file; nobody else imports it (T). A new
-   package is added to `ADAPTERS` in the test with its adapter, or to `CORE` by owner decision.
+4. Third-party imports follow the adapter policy in section 5 (T). Include new integrations
+   in that policy and update the CLI fixture when a package needs special resolution.
+
 5. `src/sim` imports neither `src/engine`, `src/game`, `three` nor browser-only packages (T), and
    has no `Math.random(` or `Date.now(` (T; `tests/unit/sim-purity.test.ts` also bans
    `performance.now` and DOM globals).
-6. `src/engine` never imports `src/game` (T). Nobody imports the bare `three` entry (T).
+6. `src/engine` imports neither `src/game` nor `src/sim` (T). Three.js uses the entries in section 5 (T).
 7. Views, HUD, audio and story read simulation state and events and never write them. Changes to
    game state travel as `Command`s into the next `step()`.
 8. Simulation systems talk through ECS traits and the `sim.events` list, not through the bus.
@@ -667,33 +580,15 @@ named at the end of its item.
    Station greetings use `src/game/contracts/greetings.ts`. The architecture checks reject
    direct view-to-HUD and HUD-to-story imports. HUD consumers of view metadata, including
    the world atlas and debug atlas, still read `game/view/level/tilesets.ts` (Collex-4y4).
-5. **Deep imports and folders without an entry.** 146 imports in `npm run arch:report` bypass an
-   `index.ts`: primarily `sim/level/schema.ts` and `sim/items/types.ts` (both acceptable as declared
-   contract files once rule 1 says so), plus `hud/state.ts`, `sim/items/*` into `hud/character/*`,
-   `engine/audio/api.ts`, `hud/introLoader.ts`, `engine/statsOverlay.ts`, `hud/strings.ts`,
-   `hud/minimap/data.ts`, `story/narrator.ts`, `engine/audio/musicPlayer.ts`,
-   `sim/level/rotAdapter.ts`, and `sim/level/tuning.ts`.
-   Folders with no `index.ts` at all: `sim/ai`, `sim/enemies`, `sim/lore`, `sim/systems`,
-   `engine/assets`, `engine/fx`, `engine/materials`, `engine/navigation`, `engine/physics`.
-   Fix: add entries, re-export, then extend the test with a deep-import rule. Bead `Collex-ryi`.
-6. **Files over 400 lines** (section 4.1 lists 21). Proposed splits: `engine/audio/sounds.ts` by
-   sound family; `engine/audio/layers.ts` into layer data and mixer; `engine/audio/engine.ts` into
-   context/bus, event-to-sound mapping, listener update; `sim/level/generate.ts` into macro layout,
-   rooms, elevation/moisture fields, decoration; `game/view/actors/index.ts`, `hero-rig.ts`, `heroMesh.ts`,
-   and `hero-geo.ts` into rig geometry, materials, pool, and sync; `game/view/level/tilesets.ts`
-   into data and lookups; `sim/level/placement.ts` into roster and position choice;
-   `sim/systems/enemies.ts`, `player.ts`, and `combat.ts` per state/phase; `game/story/index.ts`
-   into runtime and tag handling; `hud/minimap/overlay.ts` into state/fog and canvas renderer;
-   `sim/tuning.ts` per system. Bead `Collex-uoy`.
-7. **Dead or partial wiring.** `engine/bus.ts` declares `combat:burst` (one listener in
-   `game/game.ts`, no emitter: `game/game/present.ts` calls `burst` directly).
-   `game/view/actors/vrmLoader.ts` has no runtime caller (`adapter-only`). `engine/physics/rapier.ts`
-   is now properly lazy-loaded on demand (no longer stepped unused at boot), though live gameplay
-   still uses hex grid collision rather than Rapier queries. `three-pathfinding` builds a navmesh in
-   `game/view/level/index.ts` that is not yet queried by click-to-move or AI. `overlayMachine.ts`
-   is implemented and unit-tested, awaiting final integration into `src/game/hud/index.ts`.
-   `src/engine/libraryRegistry.ts` does not yet list `tracery-grammar`. Bead `Collex-dq2`.
-8. **No CI.** Nothing runs `npm run verify` or the boundary test on a push (section 8.2). Bead `Collex-wwz`.
+5. **Deep imports.** The report lists 317 references past an index. Check each against
+   the declared contracts before changing imports. See `Collex-ryi`.
+6. **Large files.** Section 4.1 lists the largest modules. Prioritize cohesive splits with
+   behavioral tests. The file-size gate also covers CSS. See `Collex-uoy`.
+7. **Runtime wiring.** The HUD uses the overlay machine and ordered widget registry.
+   Compare the runtime library list with section 5 before adding new debug samples.
+   See `Collex-dq2`.
+8. **Continuous integration.** The workflow now runs on pushes to main and pull requests.
+   Deployment is separate. Section 8.2 describes the jobs.
 
 ## 11. Target Domain Folder Structure & Evolution Roadmap
 
@@ -787,7 +682,7 @@ To keep that boundary enforceable by `tests/unit/architecture/boundaries.test.ts
 |---|---|---|
 | **1. Break cycles & standardize contracts** | Clear gaps 2, 4, 5 without breaking imports (gap 1 is closed) | Extract `rng`, `hex`, `curves`, `events`, `actions`, `schemas` into `src/core/`; move `tilesets` data out of `game/view/` so `hud/` stops importing `view/`. |
 | **2. Canonicalize OpenSpec specs** | Establish `openspec/specs/` truth from shipped changes | Archive completed `openspec/changes/*` into `openspec/specs/{world-generation,npc-generation,quest-system,dialogue-system,persistence}` as each feature stabilizes (`openspec-archive-change`). |
-| **3. Wire pending Build 138 bridges** | Eliminate partial/dead wiring (gap 7) | Wire `overlayMachine.ts` as the single modal controller in `src/game/hud/index.ts`; surface `traceryLore.ts` dispatches in Sector Zero terminals & item tooltips; connect `three-pathfinding` queries to click-to-move/macro navigation. |
+| **3. Check runtime wiring** | Keep the module graph current | Verify active consumers and retirement paths before adding new adapters. |
 | **4. Split domain modules & externalize `content/`** | Adopt the target domain layout cleanly | Group `sim/level` -> `world/`, `sim/enemies` + `sim/ai` + `view/actors` -> `characters/`, `game/story` + `sim/lore` -> `narrative/`, and `view/level` + `view/fx` -> `rendering/`, moving JSON/ink/hub definitions into `content/` validated by `src/core/schemas/`. |
 
 ## 12. How to keep this file current
@@ -808,27 +703,28 @@ To keep that boundary enforceable by `tests/unit/architecture/boundaries.test.ts
 - Update the commit id and file/line totals at the top whenever the generated sections are
   refreshed.
 
-## 13. Where skills and AGENTS.md disagree with the code
+## 13. Repository conventions and runtime details
 
-| Document | Says | Code |
-|---|---|---|
-| skill `hot-swap-modules` | systems are `create(ctx)` modules with `serialize`/`hydrate`, swapped through `registry.replace` | not built; `src/game/boot.ts` rebuilds all views through `game.hotSwapViews`; sim systems are plain functions in a fixed order in `src/sim/step.ts` |
-| skill `game-systems` | nanoevents carries one-shot events between systems | systems emit into `sim.events` (`src/sim/events.ts`); the bus carries only `level:built` and debug/stats messages |
-| skill `verify-game` | test hooks are absent from production builds | `src/game/boot.ts` exposes them with `?test=1` in any build; e2e relies on it |
-| `AGENTS.md`, Architecture in brief | hook list without `probe()` | `GameHooks.probe()` exists (`src/game/hooks.ts`) |
-| `AGENTS.md`, Default picks | navigation with `recast-navigation`, physics with Rapier | the simulation moves on its own flow field (`src/sim/nav.ts`) and hex collision; the `three-pathfinding` navmesh is built without live callers, and `rapier.ts` is lazy-loaded only on explicit debug demand |
-| `AGENTS.md` rule 6 | free and open source packages only | `gsap` (GSAP Standard licence) is installed and used (bead `Collex-reg`), alongside AGPL-3.0 `@yantra-core/sutra` |
-| `AGENTS.md` rule 12 | branch and pull request | the owner works on `main` (bead `Collex-jv3`) |
+- Simulation systems emit into `sim.events`. The presentation layer can use the engine bus.
+- The development and test hooks are described in section 6.6. Browser tests explicitly
+  enable test mode on the preview build.
+- The game uses its own navigation grid and collision logic. Package suggestions in
+  `AGENTS.md` are options for new functionality.
+- Work lands on `main`. CI also accepts pull requests from other contributors.
+- View replacement preserves the running simulation. Section 9 describes the teardown
+  contract and the limits of hot replacement.
 
 ## 14. System & Execution Relationship Maps
 
-### 14.1 Super-Quick Execution & Smooth Professional Movement Pipeline
+### 14.1 Input, simulation and presentation
 
-How a single player input achieves sub-2-frame responsiveness, zero-snag locomotion, and 60–120 FPS frame stability:
+The frame-rate target is 60 FPS. The [hardware measurements](docs/engineering/quality-gates.md)
+show remaining frame-time spikes and a reproducible device-loss case. The diagram
+shows the intended data flow. It makes no latency or frame-rate guarantee.
 
 ```mermaid
 flowchart LR
-  subgraph Input["1. Zero-Thrash Input (src/engine/input.ts)"]
+  subgraph Input["1. Input (src/engine/input.ts)"]
     KBD["WASD / 1-4 / Space / Gamepad"]
     PTR["Pointer (ResizeObserver cached bounds)"]
     BUF["8-Step Action Buffer (dodge, attack, skill)"]
@@ -855,10 +751,10 @@ flowchart LR
     CANCEL --> GHOST
   end
 
-  subgraph GPU["4. 60 FPS Render & HUD (src/engine/look.ts, src/game/hud/)"]
+  subgraph GPU["4. Render & HUD (src/engine/look.ts, src/game/hud/)"]
     INST["InstancedMesh Batches (<= 300 draw calls, mid tier)"]
     POOL["Pooled Particles, FlashLights & WorldText"]
-    HUD["Signature-Memoized D3 / GSAP HUD (0 layout thrash)"]
+    HUD["HUD updates, charts and motion"]
     CAM --> INST --> POOL --> HUD
   end
 ```
@@ -940,40 +836,46 @@ flowchart LR
 
 ---
 
-## 15. Five-Sector Lazy-Loading & GPU Memory Governance
+## 15. Sector assets and GPU memory
 
-To support all **5 Sectors** (5 Hub variants + 15 Zone tilesets + 1 Finale stage = 21 tileset configs, 73+ PBR surface sets, 472+ assets) within `GAME.md`'s hard GPU memory budgets (`low`: **256 MB**, `mid`: **512 MB**, `high`: **1 GB**) and download limits (boot `< 5 MB`, each further level `< 25 MB`), Collex separates **Resident Core** from **Lazy-Loaded Sector Bundles** and enforces **Sector-Scoped GPU Eviction**.
+### 15.1 Residency and loading
 
-### 15.1 Residency & Lazy-Loading Architecture
+The [level view](src/game/view/level/index.ts) resolves the current tileset against
+the [sector manifests](src/engine/sectors/manifests.ts). It sets the asset scope
+before loading. On a scope change it evicts inactive entries and checks the budget.
+The [sector loader](src/game/sectors/registry.ts) has its own dynamic imports and
+tests. The live level view uses the manifests directly.
 
 ```mermaid
-flowchart TB
-  BOOT["Resident Core ('core' scope)<br/>K-04 rig, shared weapons, HUD, sim loop,<br/>concrete_wall + rust PBR, registry metadata"]
-  REG["Sector Registry<br/>src/engine/sectors/registry.ts<br/>(zero eager Act II-V imports)"]
-
-  subgraph LAZY["Dynamic import() Code-Split Sector Chunks"]
-    I1["sector1.ts<br/>Outpost-04 + 3 Zones"]
-    I2["sector2.ts<br/>Foundry Hub + 3 Zones + Hazards"]
-    I3["sector3.ts<br/>Gallery Hub + 3 Zones"]
-    I4["sector4.ts<br/>Bleach Hub + 3 Zones"]
-    I5["sector5.ts<br/>Collapse Hub + 3 Zones + Finale"]
-  end
-
-  MEM["GPU Asset Residency Tracker<br/>src/engine/assets/memoryBudget.ts<br/>+ src/engine/assets/loader.ts"]
-  GPU["WebGPU / WebGL2 VRAM<br/>Bounded: Core + 1 Active Sector<br/>(~85-140 MB peak)"]
-
-  BOOT --> REG
-  REG -->|"dynamic import()"| I1 & I2 & I3 & I4 & I5
-  I1 & I2 & I3 & I4 & I5 -->|"setActiveAssetScope(sector-k)"| MEM
-  MEM -->|"evictInactiveSectorAssets() -> .dispose()"| GPU
+flowchart LR
+  LEVEL["Level view"] --> MATCH["Resolve tileset and scope"]
+  MATCH --> LOADER["Asset loader"]
+  LOADER --> CACHE["Surfaces, props, characters and animation clips"]
+  CACHE --> TRACKER["Residency tracker"]
+  MATCH -->|"scope change"| EVICT["Evict inactive scopes"]
+  EVICT --> TRACKER
+  TRACKER -->|"release resources"| GPU["Textures and geometry"]
 ```
 
-### 15.2 Measured Memory Footprint & Eviction Policy
+### 15.2 Footprint and eviction
 
-| Category | On-Disk (`public/assets` / `dist`) | Uncompressed Runtime / VRAM Risk | Policy |
-|---|---|---|---|
-| **PBR Surface Sets (`textures/`)** | 50 MB (73 sets, WebP) | ~16.8 MB VRAM/set (3× 1024² RGBA8 + mipmaps) → **~1.17 GB** if all retained | Tag by active Sector scope; evict & `.dispose()` inactive Sector textures on transition or at 80% tier budget |
-| **Prop GLBs (`props/`)** | 22 MB | Geometry + embedded textures accumulate in `propCache` | Scope-tagged in `loader.ts`; `.dispose()` geometry & textures on Sector switch |
-| **Characters / Enemies / Bosses** | 10.8 MB (`characters`, `enemies`, `bosses`) | Skinned rigs + clips | K-04 + base anims pinned `'core'`; Sector-specific bosses/variants evicted on switch |
-| **JS Bundles (`dist/assets/`)** | `index` 2.1 MB, `rapier` 4.1 MB (async), Act II–V rosters ~256 KB | Eager imports bloat boot chunk | `src/engine/sectors/sector1..5.ts` dynamically imported via `createSectorLoader()` so Vite splits 5 async chunks |
-| **Peak Active Residency** | `< 5 MB` boot / `< 25 MB` per level | **~85–140 MB VRAM** (Core + 1 Hub + 1 Active Zone) | Fits comfortably inside `low` (256 MB), `mid` (512 MB), and `high` (1 GB) tiers |
+The asset totals below count file bytes in `public/assets/` on the measured
+revision. They exclude workspace metadata. Compressed file size cannot establish
+peak VRAM use.
+
+| Directory | Files | MiB |
+|---|---:|---:|
+| `bosses/` | 6 | 1.74 |
+| `characters/` | 15 | 3.07 |
+| `enemies/` | 44 | 9.28 |
+| `landmarks/` | 45 | 3.52 |
+| `props/` | 95 | 18.78 |
+| `textures/` | 219 | 39.24 |
+| `weapons/` | 9 | 1.12 |
+
+The [loader](src/engine/assets/loader.ts) estimates texture bytes from dimensions
+and mipmaps, geometry bytes from buffers, and animation bytes from tracks. The
+[residency tracker](src/engine/assets/memoryBudget.ts) protects core assets.
+The [20-cycle soak](tests/unit/engine/memorySoak.test.ts) checks estimated costs
+and disposal. It does not sample the driver’s allocation counters. Verify actual
+device memory on the target hardware before signing off a tier.

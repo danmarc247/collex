@@ -17,7 +17,9 @@
  *   node scripts/arch-report.mjs <root> # report on <root>/src (for example a `git archive` copy)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { layerViolation } from './architecture-layers.ts';
+import { countLines } from './file-size-check.ts';
 
 // Piping into `head` closes stdout early; that is not an error.
 process.stdout.on('error', (err) => {
@@ -69,7 +71,7 @@ export function parseImports(text) {
 function resolveLocal(fromFile, spec) {
   const base = resolve(dirname(fromFile), spec);
   for (const c of [base, `${base}.ts`, join(base, 'index.ts')]) {
-    if (existsSync(c) && statSync(c).isFile()) return relative(SRC, c);
+    if (existsSync(c) && statSync(c).isFile()) return relative(SRC, c).split(sep).join('/');
   }
   return null;
 }
@@ -89,9 +91,9 @@ export function folderOf(srcRel) {
 const layerOf = (srcRel) => srcRel.split('/')[0];
 
 const files = walk(SRC).map((abs) => {
-  const rel = relative(SRC, abs);
+  const rel = relative(SRC, abs).split(sep).join('/');
   const text = readFileSync(abs, 'utf8');
-  return { abs, rel, lines: text.split('\n').length, imports: parseImports(text) };
+  return { abs, rel, lines: countLines(text), imports: parseImports(text) };
 });
 
 const folders = new Map();
@@ -111,12 +113,8 @@ for (const f of files) {
       const target = resolveLocal(f.abs, spec);
       if (!target) continue;
       const to = folderOf(target);
-      const fromLayer = layerOf(f.rel);
-      const toLayer = layerOf(target);
-      if (fromLayer === 'sim' && (toLayer === 'engine' || toLayer === 'game'))
-        violations.push({ file: f.rel, line, spec, rule: `sim imports ${toLayer}` });
-      if (fromLayer === 'engine' && toLayer === 'game')
-        violations.push({ file: f.rel, line, spec, rule: 'engine imports game' });
+      const rule = layerViolation(f.rel, target);
+      if (rule) violations.push({ file: f.rel, line, spec, rule });
       if (to !== from) {
         const key = `${from} -> ${to}`;
         edges.set(key, (edges.get(key) ?? 0) + 1);
@@ -128,6 +126,8 @@ for (const f of files) {
       }
     } else {
       const pkg = packageOf(spec);
+      if (layerOf(f.rel) === 'shared')
+        violations.push({ file: f.rel, line, spec, rule: `shared imports ${pkg}` });
       if (spec.startsWith('node:')) continue;
       const users = packages.get(pkg) ?? new Set();
       users.add(f.rel);

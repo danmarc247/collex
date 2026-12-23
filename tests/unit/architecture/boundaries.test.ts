@@ -15,8 +15,10 @@
  * no longer matches anything also fails, so the list only shrinks.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, test } from 'vitest';
+
+import { layerViolation } from '../../../scripts/architecture-layers';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const SRC = join(ROOT, 'src');
@@ -113,7 +115,7 @@ function packageOf(spec: string): string {
 function resolveLocal(fromAbs: string, spec: string): string | null {
   const base = resolve(dirname(fromAbs), spec);
   for (const c of [base, `${base}.ts`, join(base, 'index.ts')]) {
-    if (existsSync(c) && statSync(c).isFile()) return relative(ROOT, c);
+    if (existsSync(c) && statSync(c).isFile()) return relative(ROOT, c).split(sep).join('/');
   }
   return null;
 }
@@ -130,10 +132,10 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
     else violations.push(v);
   };
   for (const abs of walk(SRC)) {
-    const file = relative(ROOT, abs);
+    const file = relative(ROOT, abs).split(sep).join('/');
     const code = stripComments(readFileSync(abs, 'utf8'));
     const inSim = file.startsWith('src/sim/');
-    const inEngine = file.startsWith('src/engine/');
+
     for (const { spec, line } of imports(code)) {
       if (spec.startsWith('.')) {
         const target = resolveLocal(abs, spec);
@@ -141,14 +143,12 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
         const layer = target.split('/').slice(0, 2).join('/');
         if (inSim && target === 'src/shared/usage.ts' && file !== 'src/sim/usage.ts')
           report({ file, line, spec, target, rule: 'Simulation must use the write-only usage adapter' });
-        if (inSim && (layer === 'src/engine' || layer === 'src/game'))
-          report({ file, line, spec, target: layer, rule: '(a) src/sim imports another layer' });
-        if (file.startsWith('src/game/hud/') && target.startsWith('src/game/story/'))
-          report({ file, line, spec, target, rule: 'HUD must use the story contract' });
-        if (inEngine && layer === 'src/game')
-          report({ file, line, spec, target: layer, rule: '(b) src/engine imports src/game' });
+        const rule = layerViolation(file.slice(4), target.slice(4));
+        if (rule) report({ file, line, spec, target: layer, rule });
         continue;
       }
+      if (file.startsWith('src/shared/'))
+        report({ file, line, spec, target: spec, rule: 'shared imports a package' });
       if (spec.startsWith('node:')) continue;
       const pkg = packageOf(spec);
       if (
@@ -245,7 +245,7 @@ test('HUD screens do not import other screens', () => {
       file !== join(SRC, 'game/hud/dialog.ts') &&
       /\bcreateDialog\(\s*\{|\brole:\s*['"]dialog['"]|class:\s*['"]minimap-overlay['"]/.test(code),
   );
-  const ids = new Set(screens.map(({ file }) => relative(ROOT, file)));
+  const ids = new Set(screens.map(({ file }) => relative(ROOT, file).split(sep).join('/')));
   expect([...ids]).toEqual(
     expect.arrayContaining([
       'src/game/hud/menus/pause.ts',
@@ -260,7 +260,8 @@ test('HUD screens do not import other screens', () => {
     for (const { spec, line } of imports(code)) {
       if (!spec.startsWith('.')) continue;
       const target = resolveLocal(file, spec);
-      if (target && ids.has(target)) violations.push([relative(ROOT, file), line, target]);
+      if (target && ids.has(target))
+        violations.push([relative(ROOT, file).split(sep).join('/'), line, target]);
     }
   }
   expect(violations).toEqual([]);
