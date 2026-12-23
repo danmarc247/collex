@@ -18,6 +18,6 @@
 
 ## 4. Goldens and review
 
-- [ ] 4.1 Update `tests/golden/levels.json` after review of the new hashes (hubs and reference unchanged); run `npm run verify`
+- [x] 4.1 Update `tests/golden/levels.json` after review of the new hashes (hubs and reference unchanged); run `npm run verify`
 - [x] 4.2 Fixed-camera before and after captures for corroded_noir, ferrofluid_forge, white_void and triptych_monolith, plus prop counts per 100 floor cells for 20 seeds each
 - [x] 4.3 Owner signs off the amount and placement of clutter

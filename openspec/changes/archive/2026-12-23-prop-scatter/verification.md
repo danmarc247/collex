@@ -26,3 +26,13 @@
 | Yaw only on litter | `tests/unit/level/scatterLive.test.ts` | Collex-byr | PASS 2026-12-22 at 662895ab — Ninety levels yielded litter rotation in sixteenth turns below a full turn and no solid prop with yaw. |
 | Drawn rotated | `tests/browser/scatter.browser.test.ts` | Collex-byr | PASS 2026-12-22 at 26300688 — Chromium checked all instance matrix entries at 3π/8 and zero yaw alongside a quarter turn, sharing the material with unchanged mesh count. |
 | Old levels still load | `tests/browser/scatter.browser.test.ts` | Collex-byr | PASS 2026-12-22 at 26300688 — Chromium parsed a serialized reference level without yaw and verified the legacy rubble matrix for rot 1. |
+
+## Golden review on 23 December 2026
+
+Commit `f89d64c8` updated Tenement, Foundry and the two Stacks depths.
+All five hubs and the reference hash remained byte-identical. The full
+verification at `614720f0` passed 5,096 unit, 907 browser and 104 Playwright
+tests after restarting the preview stage on its original build. At `859b48a1`
+the six focused scatter, level and placement suites passed 80 tests. The
+four Chromium suites including scatter and level view passed 28 tests.
+No fixture needed regeneration during review.
