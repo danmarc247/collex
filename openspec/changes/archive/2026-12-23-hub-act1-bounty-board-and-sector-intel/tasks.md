@@ -7,4 +7,4 @@
 - [x] 3.1 Preserve wing selection in the simulation and keep Sector 01 travel at the gate.
 - [x] 3.2 Add integration tests for checkpoint unlocking, persistence and the absence of duplicate launch controls.
 - [x] 4.1 Implement accessible HTML/CSS overlay panel managed by `overlayMachine` with GSAP reveal and 12px font floor.
-- [ ] 4.2 Add browser/E2E test verifying overlay open, close on Escape, and typography compliance.
+- [x] 4.2 Add browser/E2E test verifying overlay open, close on Escape, and typography compliance.

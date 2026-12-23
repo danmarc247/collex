@@ -255,7 +255,7 @@ test('switching marked items after the first press cannot scrap unseen gear even
   expect(inv().currencies.scrip).toBe(before);
 });
 
-test.each(['stash', 'calibration'] as const)(
+test.each(['stash', 'calibration', 'bounty'] as const)(
   '%s dismissal with Escape and outside click restores gameplay focus',
   (kind) => {
     const canvas = document.createElement('canvas');
@@ -265,6 +265,7 @@ test.each(['stash', 'calibration'] as const)(
       for (const method of ['escape', 'backdrop']) {
         canvas.focus();
         if (kind === 'stash') router.openStash();
+        else if (kind === 'bounty') hud.toggleBounties(true);
         else hud.toggleCalibrationBench(true);
         expect(hud.getActiveOutpostPanel()).toBe(kind);
         expect(hud.capturesInput()).toBe(true);

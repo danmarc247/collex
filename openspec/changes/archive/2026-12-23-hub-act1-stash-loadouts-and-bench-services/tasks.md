@@ -9,4 +9,4 @@
 - [x] 1.7 Add unit tests in `stash.test.ts` for 3-tab persistence, transfers, and locked item validation
 - [x] 1.8 Add unit tests in `loadouts.test.ts` for preset save/apply and graceful missing item handling
 - [x] 1.9 Test service confirmation, persistence and dismissal in `hubStorage.browser.test.ts`
-- [ ] 1.10 Run verification checks and attach evidence
+- [x] 1.10 Run verification checks and attach evidence
