@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Item base stats scale with level and tier
-The base damage, armour and retention of an item SHALL be the base definition's value times (1 plus 0.18 times (item level minus 1)) times the tier multiplier, rounded and never below 1. Item level SHALL be clamped to 1 through 99 and stay fixed at the level the item dropped at. Tier multipliers SHALL be 1.00, 1.14, 1.32, 1.56, 1.88 and 2.35 for tiers 1 to 6. All other base stats SHALL be fixed per base.
+The base damage, armour and retention of an item SHALL be the base definition's value times (1 plus 0.18 times (item level minus 1)) times the tier multiplier, rounded and never below 1. Item level SHALL be clamped to 1 through 30 and stay fixed at the level the item dropped at. Tier multipliers SHALL be 1.00, 1.14, 1.32, 1.56, 1.88 and 2.35 for tiers 1 to 6. All other base stats SHALL be fixed per base.
 
 #### Scenario: Level one tier one is the base
 - **WHEN** a level 1 tier 1 Rebar Pole-Cannon is generated
@@ -17,7 +17,7 @@ The base damage, armour and retention of an item SHALL be the base definition's 
 
 #### Scenario: Level clamp
 - **WHEN** an item of level 150 is generated
-- **THEN** its level is 99 and its stats use level 99
+- **THEN** its level is 30 and its stats use level 30
 
 #### Scenario: Fixed stats do not scale
 - **WHEN** a Rebar Pole-Cannon of any level is generated

@@ -13,17 +13,26 @@ describe('debug panel', () => {
     const commands: Command[] = [];
     const flow = createFlow(false);
     const start = vi.fn();
+    const startFlyby = vi.fn();
     const debug = createDebugIntent({
       sim,
       flow,
-      rig: { startFlyby: vi.fn() },
+      rig: { startFlyby },
       command: (cmd) => commands.push(cmd),
       collapse: () => ({ start }),
       statsOverlay: () => ({ toggle: () => true }),
-      hero: () => ({ focus: { x: 0, z: 0 }, at: () => ({ x: 0, z: 0 }), pose: () => null }),
+      hero: () => ({ focus: { x: 0, z: 0 }, at: () => ({ x: 19, z: -7 }), pose: () => null }),
     });
-    return { commands, flow, start, debug };
+    return { commands, flow, start, startFlyby, debug };
   };
+
+  test('the camera fly-by uses the hero position without a simulation command', () => {
+    const { debug, flow, commands, startFlyby } = setup();
+    flow.send({ type: 'START' });
+    debug.act({ type: 'trigger_flyby' });
+    expect(startFlyby).toHaveBeenCalledExactlyOnceWith(19, -7);
+    expect(commands).toEqual([]);
+  });
 
   test('god mode toggles and tells the simulation', () => {
     const { debug, commands } = setup();
@@ -46,7 +55,7 @@ describe('debug panel', () => {
 
   test('debug deployment and collapse cannot bypass the character picker', () => {
     const { debug, flow, commands, start } = setup();
-    debug.act({ type: 'deploy_scene', scene: 'tenement' });
+    expect(debug.act({ type: 'deploy_scene', scene: 'tenement' })).toBe('Select a character first.');
     debug.act({ type: 'trigger_collapse' });
     expect(flow.state).toBe('title');
     expect(commands).toEqual([]);

@@ -51,6 +51,10 @@ describe('music slot choice', () => {
     expect(musicSlot(place({ title: true, credits: true }), 'menu')).toBe('credits');
   });
 
+  test('White Void uses its zone loop without an active boss', () => {
+    expect(musicSlot(place({ tileset: 'white_void' }), null)).toBe('zone_white_void');
+  });
+
   test('a boss starts within 30 m, holds to 45 m, and ends when it dies', () => {
     const at = (bossDistance: number, previous: string) =>
       musicSlot(place({ tileset: 'bloom_gallery', bossDistance }), previous);

@@ -7,6 +7,7 @@ import { ChassisProfileIdSchema } from '../systems/chassisProfiles';
 import { HubBountiesSchema } from '../systems/hubBounties';
 import { xpForLevel } from '../systems/rating';
 import { zoneSaveShape } from '../systems/zoneSave';
+import { XP } from '../tuning';
 import { Count, InventorySchema } from './schemas/inventory';
 import { PrologueSaveSchema } from './schemas/prologue';
 import { SectorProgressSaveSchema } from './schemas/sector1';
@@ -27,7 +28,7 @@ import type { ExtendedSaveData } from './types';
 
 /** Save format 2 adds character level and XP. Format 1 saves load as level 1 with 0 XP. */
 export const SAVE_VERSION = 2;
-export const MAX_LEVEL = 30;
+export const MAX_LEVEL = XP.maxLevel;
 
 const Rating = z.number().finite().min(0).max(100);
 const SaveIdListSchema = z.array(z.string().min(1));

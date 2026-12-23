@@ -22,7 +22,7 @@ Every enemy kill SHALL grant the player character XP equal to 18 plus 8 times th
 - **THEN** the gains are 26, 82 and 130 XP
 
 ### Requirement: Level curve
-The character SHALL have a level from 1 to 99, starting at 1 with 0 XP. Advancing from level L to L plus 1 SHALL need round(100 times 1.22 to the power (L minus 1)) XP. Surplus XP SHALL carry over, several levels MAY be gained by one kill, and no level above 99 SHALL be reached.
+The character SHALL have a level from 1 to 30, starting at 1 with 0 XP. Advancing from level L to L plus 1 SHALL need round(100 times 1.22 to the power (L minus 1)) XP. Surplus XP SHALL carry over, several levels MAY be gained by one kill, and no level above 30 SHALL be reached.
 
 #### Scenario: Thresholds
 - **WHEN** the XP needed for levels 1 to 10 is read
@@ -41,8 +41,8 @@ The character SHALL have a level from 1 to 99, starting at 1 with 0 XP. Advancin
 - **THEN** the level is 3 (100 and 122 spent), XP is 78 and 149 is needed
 
 #### Scenario: Cap
-- **WHEN** a player at level 99 gains XP
-- **THEN** the level stays 99
+- **WHEN** a player at level 30 gains XP
+- **THEN** the level stays 30
 
 #### Scenario: Four stand-ins to level 2
 - **WHEN** four level 1 stand-ins die at level 1 with 0 XP
@@ -91,4 +91,4 @@ An item SHALL keep the level it was generated at for ever. A dropped item SHALL 
 
 #### Scenario: Level range
 - **WHEN** an item is generated with a requested level of 0 or 150
-- **THEN** its level is 1 or 99
+- **THEN** its level is 1 or 30

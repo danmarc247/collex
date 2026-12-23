@@ -81,7 +81,7 @@ Each slot SHALL play one seamless loop with no stems, layers, intensity variants
 - **THEN** no music plays in Corroded Noir
 
 ### Requirement: Slot follows the game
-The game SHALL choose the slot each frame: `menu` on the title and roster, `credits` while the credits panel is open, the hub slot of the current Outpost, the zone slot of the current zone, its boss slot while that zone's boss is awake within 30 m (until it dies or the hero is more than 45 m away), and `won` once the Pale Sovereign is defeated until another level loads. The boss slot of the finale SHALL play through its whole fight. A refused finale SHALL play `refused` under its last words and at the prompt after the Collapse.
+Each frame the game SHALL select `menu` for the title or roster, `credits` for open credits, or the current hub or zone slot. An awake zone boss within 30 m SHALL take over until death or a distance above 45 m. The finale boss slot SHALL cover the whole fight. Defeat of the Pale Sovereign SHALL select `won` until the next level loads. Refusal SHALL select `refused` during the last words and again at the post-Collapse prompt.
 
 #### Scenario: Title and credits
 - **WHEN** the title screen shows and the CREDITS panel is opened, then closed
@@ -107,8 +107,8 @@ The game SHALL choose the slot each frame: `menu` on the title and roster, `cred
 - **WHEN** the finale ends with a refusal
 - **THEN** `refused.mp3` plays while the last words show, stops when the transition to the Collapse starts, and plays again at the `[START NEW TAKE]` prompt; `won.mp3` does not play
 
-#### Scenario: Endless floor
-- **WHEN** an endless Stacks floor uses the `white_void` tileset
+#### Scenario: White Void
+- **WHEN** the current zone uses the `white_void` tileset without an active boss
 - **THEN** `zone_white_void.mp3` plays there
 
 ### Requirement: Mix and silence rules

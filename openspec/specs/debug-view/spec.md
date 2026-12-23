@@ -41,7 +41,7 @@ The view SHALL offer seven tabs: SANDBOX / SUMMON, LIVE STATE, LIBRARIES & GRAPH
 - **THEN** the log reads "No live game binding"
 
 ### Requirement: Sandbox commands
-The sandbox tab SHALL send simulation commands for enemies, items, currencies, vitals, meters, events and scene deployment. Summon counts SHALL be limited to 1 to 30 and spawn on walkable ground 3.2 to 6.7 m (packs over 5: 3.5 to 10 m) around the player.
+After character selection the sandbox tab SHALL queue simulation commands for enemies, items, currencies, vitals, meters, events and scene deployment. Summon counts SHALL be limited to 1 to 30 and spawn on walkable ground 3.2 to 6.7 m (packs over 5: 3.5 to 10 m) around the player.
 
 #### Scenario: Command list
 - **WHEN** the sandbox tab is read
@@ -59,12 +59,20 @@ The sandbox tab SHALL send simulation commands for enemies, items, currencies, v
 - **WHEN** compliance +35 is pressed at compliance 80
 - **THEN** compliance is 100
 
+#### Scenario: Grant multiple levels
+- **WHEN** a level 1 character with 31 XP receives three sandbox levels
+- **THEN** each level grants the current XP threshold, leaving the character at level 4 with 31 XP. Further requests stop at level 30
+
 #### Scenario: Deploy from the title
 - **WHEN** a deploy button is pressed on the title screen
-- **THEN** the flow starts, the screen fades and the level is rebuilt for that scene
+- **THEN** the title stays open, the log asks the player to select a character and no deployment is queued
 
 ### Requirement: Game-side commands
-Besides the simulation commands the view SHALL send: toggle god mode (message "God Mode ENABLED" or "DISABLED"), toggle the stats overlay, trigger the collapse sequence (starting the flow from the title), trigger the zone entry fly-by, force the interface decay to 1 and restore automatic decay.
+Besides the simulation commands the view SHALL send: toggle god mode (message "God Mode ENABLED" or "DISABLED"), toggle the stats overlay, trigger the collapse sequence only after character selection, trigger the zone entry fly-by, force the interface decay to 1 and restore automatic decay.
+
+#### Scenario: Fly-by
+- **WHEN** the zone entry fly-by is triggered
+- **THEN** the camera starts its fly-by at the current hero position without sending a simulation command
 
 #### Scenario: God mode
 - **WHEN** TOGGLE GOD MODE is pressed twice
