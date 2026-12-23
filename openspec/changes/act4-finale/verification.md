@@ -102,3 +102,13 @@
 | The finale is told whatever happened on the way in | `tests/unit/story/spec.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
 | Granting Tier 5/6 Paradox rewards on boss defeat | `tests/unit/sim/finaleRewards.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
 | Triggering final ending transition sequence | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+
+## Integrated ending checks on 23 December 2026
+
+Playwright cases 15–18 passed in Chromium with WebGL 2 at `0513cb04`.
+
+- [Campaign end](../../../tests/e2e/campaign-end.spec.ts) covered the first visit, uninterrupted chapter 15, return to Outpost V and free roam.
+- [Final fight](../../../tests/e2e/campaign-final-fight.spec.ts) reached phases 1, 2 and 3 with full boss health. The player was invulnerable in this test. The closing dialogue hid the pickups until dismissal. The victory persisted without a manual save, and reload enabled the finale gate in Outpost V.
+- [Refusal](../../../tests/e2e/campaign-refusal.spec.ts) showed the warning, final words, cursor and Collapse. Reloading during Collapse resumed at Outpost V without replaying it. Re-entering the arena woke the boss.
+
+At `2f9cbd3a`, 91 tests passed across ending persistence, ending watch, Collapse sequence and timeline, new game, roster storage and finale runtime. These checks cover Collex-7si.3.2 and Collex-7si.3.4. The owner review remains separate.
