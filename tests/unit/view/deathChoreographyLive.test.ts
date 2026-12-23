@@ -90,13 +90,14 @@ describe('live death choreography wiring — WebGPU hygiene & integration', () =
   test('fx/index.ts and actors/index.ts use WebGPU-only Three imports without legacy WebGL or raw GLSL', () => {
     const fxSrc = readFileSync(resolve(process.cwd(), 'src/game/view/fx/index.ts'), 'utf8');
     const actorsSrc = readFileSync(resolve(process.cwd(), 'src/game/view/actors/index.ts'), 'utf8');
-    for (const src of [fxSrc, actorsSrc]) {
+    const deathPool = readFileSync(resolve(process.cwd(), 'src/game/view/fx/deathPool.ts'), 'utf8');
+    for (const src of [fxSrc, deathPool, actorsSrc]) {
       expect(src).not.toMatch(
         /WebGLRenderer|ShaderMaterial|RawShaderMaterial|EffectComposer|onBeforeCompile/,
       );
       expect(src).not.toMatch(/from\s+['"]three['"]/);
     }
-    expect(fxSrc).toContain("from './deathChoreography'");
+    expect(deathPool).toContain("from './deathChoreography'");
     expect(actorsSrc).toContain("from '../fx/deathChoreography'");
     expect(actorsSrc).toContain('BOSS_DEATH_ARCHETYPE_BY_MODEL');
   });
