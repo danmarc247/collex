@@ -46,7 +46,6 @@ export function createPlayLayer({
   const hints = createHints(() => overlay.isOpen() || minimap.isExpanded() || menusOpen());
   const actionDock = createActionDock(intents, { onToggleSkillLoadout });
   const floats = createFloats();
-  const hubNames = createHubNameplates();
   const enemyBars = createEnemyBars();
   const loot = createLoot((id, wx, wz) => {
     if (intents.pickupDrop) intents.pickupDrop(id, wx, wz);
@@ -70,6 +69,7 @@ export function createPlayLayer({
   );
   const br = h('div', { class: 'zone zone-br' });
   const overlayZone = h('div', { class: 'zone zone-overlay' });
+  const hubNames = createHubNameplates([tl, tc, tr], actionDock.el);
   playing.append(hubNames.el, loot.el, enemyBars.el, floats.el, bl, tl, tc, tr, bc, br);
   const slotRegistry = createHudSlotRegistry<HudState>({
     tl,
@@ -90,7 +90,6 @@ export function createPlayLayer({
     barks,
     actionDock,
     hints,
-    hubNames,
     enemyBars,
     floats,
     loot,
@@ -113,6 +112,7 @@ export function createPlayLayer({
         actionDock.rest();
       }
       slotRegistry.updateAll(s, prevHudState);
+      if (inPlay) hubNames.update(s);
       prevHudState = s;
     },
     dispose() {

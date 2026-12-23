@@ -153,6 +153,20 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await settled(effect).toBeHidden();
   await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Vesper Kroll');
   await settled(page.locator('.contact-beam')).toBeVisible();
+  const unobstructed = await page.locator('.hub-nameplate[data-guided]').evaluate((el) => {
+    const marker = el.getBoundingClientRect();
+    return [...document.querySelectorAll('.currencies, .minimap, .action-dock, .place')].every((panel) => {
+      const r = panel.getBoundingClientRect();
+      return (
+        !r.width ||
+        marker.right <= r.left ||
+        marker.left >= r.right ||
+        marker.top >= r.bottom ||
+        marker.bottom <= r.top
+      );
+    });
+  });
+  expect(unobstructed).toBe(true);
   await page.screenshot({ path: test.info().outputPath('guide.png') });
   await page.keyboard.press('KeyB');
   await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Pell Hargreave');

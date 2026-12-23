@@ -544,3 +544,48 @@ test('compact action glyphs keep the label and signal empty stims and dodge reco
   expect(observer.takeRecords()).toEqual([]);
   observer.disconnect();
 });
+
+test.each([
+  [640, 360],
+  [1280, 720],
+  [3840, 2160],
+])('guided crew label clears money, place, radar and dock at %ix%i', async (w, h) => {
+  await page.viewport(w, h);
+  await document.fonts.ready;
+  for (const [x, y, direction] of [
+    [-50, 100, '↖'],
+    [w + 25, 100, '↗'],
+    [w / 2, 80, '↑'],
+    [w / 2, h - 4, '↓'],
+  ] as const) {
+    playing({
+      scene: 'hub',
+      depth: 0,
+      place: 'OUTPOST-04 // PROJECTION SANCTUARY',
+      hubLabels: [
+        { kind: null, name: 'Ambient', x, y },
+        {
+          kind: 'supervisor',
+          name: 'Vesper Kroll',
+          speaker: true,
+          x,
+          y,
+          beamY: y + 42,
+          direction,
+          beamAngle: 0,
+        },
+      ],
+    });
+    const label = box('.hub-nameplate[data-guided]');
+    expect(label.bottom).toBeLessThanOrEqual(h);
+    for (const other of [
+      '.currencies',
+      '.place',
+      '.minimap',
+      '.action-dock',
+      '.hub-nameplate:not([data-guided])',
+    ]) {
+      if (shown(one(other))) expect.soft(overlaps(label, box(other)), `${direction} ${other}`).toBe(false);
+    }
+  }
+});

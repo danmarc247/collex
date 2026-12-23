@@ -4,7 +4,7 @@ import { operatorNames } from './operatorNames';
 import type { HudState } from './state';
 import { stationName } from './strings';
 
-export function createHubNameplates() {
+export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock?: HTMLElement) {
   const el = h('div', { class: 'hub-nameplates' });
   const beam = h('div', { class: 'contact-beam', 'aria-hidden': 'true', hidden: true });
   el.append(beam);
@@ -52,7 +52,13 @@ export function createHubNameplates() {
       if (!labels.length) return;
       // Measure together after text changes. Keep the top bar clear and stack crowded names.
       const width = el.clientWidth;
-      for (const [i, label] of labels.entries()) {
+      // Lay the guide out first without changing the order of the HUD snapshot or the DOM.
+      const guidedIndex = guide ? labels.indexOf(guide) : -1;
+      const order = (i: number) => (i === 0 && guidedIndex >= 0 ? guidedIndex : i <= guidedIndex ? i - 1 : i);
+      for (let n = 0; n < labels.length; n++) {
+        const i = order(n);
+        const label = labels[i];
+        if (!label) continue;
         const box = pool[i];
         if (!box) continue;
         box.w = box.plate.offsetWidth;
@@ -62,6 +68,20 @@ export function createHubNameplates() {
         if (label === guide && !label.direction && label.beamY !== undefined && label.y < 48 + box.h) {
           box.y = Math.ceil(label.beamY + 18);
         }
+        if (label === guide && dock) {
+          const origin = el.getBoundingClientRect();
+          let top = 4;
+          for (const panel of topPanels) {
+            const rect = panel.getBoundingClientRect();
+            if (rect.width && box.x + box.w > rect.left - origin.left && box.x < rect.right - origin.left)
+              top = Math.max(top, Math.ceil(rect.bottom - origin.top) + 8);
+          }
+          const bar = dock.getBoundingClientRect();
+          let bottom = origin.height - 4;
+          if (bar.width && box.x + box.w > bar.left - origin.left && box.x < bar.right - origin.left)
+            bottom = Math.min(bottom, Math.floor(bar.top - origin.top) - 8);
+          box.y = Math.max(top, Math.min(box.y, bottom - box.h));
+        }
         // Reserve the contact's silhouette and foot ring before stacking nearby labels.
         const clearContact = () => {
           if (guide?.beamY === undefined || guide.direction || label === guide) return;
@@ -69,8 +89,8 @@ export function createHubNameplates() {
           if (box.y + box.h > guide.y && box.y < guide.beamY + 18) box.y = Math.ceil(guide.beamY + 18);
         };
         clearContact();
-        for (let j = 0; j < i; j++) {
-          const other = pool[j];
+        for (let j = 0; j < n; j++) {
+          const other = pool[order(j)];
           if (
             !other ||
             box.x + box.w <= other.x ||
