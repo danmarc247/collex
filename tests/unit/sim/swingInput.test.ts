@@ -90,10 +90,13 @@ describe('Attack taps are remembered', () => {
     return null;
   }
 
-  test('Tap in the recovery: the next combo attack starts on the first allowed step', () => {
-    expect(nextSwingAfterTap(6)).toBe(6);
-    expect(player().combo).toBe(1);
-  });
+  test.each([4, 6, 8])(
+    'Tap %i steps before recovery ends starts the next swing on the first allowed step',
+    (remaining) => {
+      expect(nextSwingAfterTap(remaining)).toBe(remaining);
+      expect(player().combo).toBe(1);
+    },
+  );
 
   test('Old tap: 12 steps still count, 13 do not', () => {
     expect(nextSwingAfterTap(12)).toBe(12);

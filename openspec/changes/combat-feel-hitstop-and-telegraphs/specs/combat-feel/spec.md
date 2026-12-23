@@ -20,10 +20,10 @@ The view renderer SHALL apply a spring-damper directional micro-camera kick in r
 - **THEN** the camera position shifts leftward instantly and dampens back to baseline
 
 ### Requirement: Input Buffering and Dodge Cancel Frames
-The player action queue SHALL support input buffering (queueing attack or dodge inputs up to 8 frames before recovery ends) and allow dodge actions to cancel out of recovery frames during active cancel windows.
+The player action queue SHALL remember attack taps for 12 simulation steps as specified by `attack-intent`. An eligible dodge SHALL cancel wind-up immediately, wait until the first recovery step if pressed during the active phase, or cancel recovery immediately.
 
 #### Scenario: Buffered input executes immediately upon recovery end
-- **GIVEN** the player is in recovery frames from a sword swing
+- **GIVEN** the player is in recovery frames from a halberd swing
 - **WHEN** a follow-up attack is pressed 4 frames before recovery ends
 - **THEN** the next attack begins instantly on the very next available simulation step
 
