@@ -1,8 +1,8 @@
 # ARCHITECTURE
 
 Collex’s module boundaries, runtime data flow and release checks. The source inventory
-covers `67a3899b` on 23 December 2026. The `npm run arch:report` command counts
-1,391 TypeScript files and 195,634 physical lines in `src/`.
+covers `6041fbd2` on 23 December 2026. The `npm run arch:report` command counts
+1,394 TypeScript files and 195,750 physical lines in `src/`.
 
 ## 1. Purpose and how to read this file
 
@@ -77,13 +77,13 @@ flowchart LR
   game -->|6| build_ts
   game -->|201| engine
   game -->|3| shared
-  game -->|753| sim
+  game -->|752| sim
   sim -->|19| shared
 ```
 
 | Layer | Responsibility | Other source layers it imports | Files | Lines |
 |---|---|---|---:|---:|
-| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 627 | 88,678 |
+| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 630 | 88,794 |
 | `src/sim` | Deterministic ECS world and level generation | shared | 638 | 86,291 |
 | `src/engine` | Rendering, input, audio, assets and motion | shared | 117 | 20,160 |
 | `src/shared` | Vocabulary, protocols and session diagnostics | none | 4 | 396 |
@@ -107,15 +107,15 @@ in that folder. Named entry files also exist, including `sim/step.ts`,
 | `src/engine/materials` | 6 | 1161 | - |
 | `src/engine/physics` | 1 | 42 | - |
 | `src/engine/sectors` | 2 | 128 | - |
-| `src/game` | 32 | 3489 | - |
-| `src/game/boot` | 3 | 121 | - |
+| `src/game` | 32 | 3527 | - |
+| `src/game/boot` | 4 | 136 | - |
 | `src/game/contracts` | 15 | 2450 | `src/game/contracts/index.ts` |
 | `src/game/finale` | 4 | 135 | - |
-| `src/game/game` | 39 | 3172 | - |
-| `src/game/hud` | 248 | 36798 | `src/game/hud/index.ts` |
+| `src/game/game` | 41 | 3226 | - |
+| `src/game/hud` | 248 | 36806 | `src/game/hud/index.ts` |
 | `src/game/hudSync` | 21 | 1858 | - |
 | `src/game/sectors` | 7 | 470 | - |
-| `src/game/storage` | 3 | 158 | - |
+| `src/game/storage` | 3 | 159 | - |
 | `src/game/story` | 6 | 1452 | `src/game/story/index.ts` |
 | `src/game/view` | 241 | 36981 | - |
 | `src/game/worldUi` | 8 | 1594 | `src/game/worldUi/index.ts` |
@@ -146,7 +146,7 @@ Dependency-cruiser checks the individual module graph separately.
 - `sim`, `sim/ai`, `sim/content`, `sim/economy`, `sim/enemies`, `sim/items`, `sim/level`, `sim/npc`, `sim/save`, `sim/spatial`, `sim/systems`, `sim/zones`
 - `game`, `game/boot`, `game/finale`, `game/game`, `game/hud`, `game/hudSync`, `game/storage`, `game/view`
 
-There are 328 imports past a folder index, including deliberate type contracts.
+There are 327 imports past a folder index, including deliberate type contracts.
 The full list and all edges are available from `npm run arch:report`.
 The report identifies 87 TypeScript files above 400 lines. These are the ten largest.
 
@@ -579,7 +579,7 @@ named at the end of its item.
    Station greetings use `src/game/contracts/greetings.ts`. The architecture checks reject
    direct view-to-HUD and HUD-to-story imports. HUD consumers of view metadata, including
    the world atlas and debug atlas, still read `game/view/level/tilesets.ts` (Collex-4y4).
-5. **Deep imports.** The report lists 328 references past an index. Check each against
+5. **Deep imports.** The report lists 327 references past an index. Check each against
    the declared contracts before changing imports. See `Collex-ryi`.
 6. **Large files.** Section 4.1 lists the largest modules. Prioritize cohesive splits with
    behavioral tests. The file-size gate also covers CSS. See `Collex-uoy`.

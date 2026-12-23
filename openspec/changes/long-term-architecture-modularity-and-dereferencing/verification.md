@@ -2,9 +2,9 @@
 
 ## Scenario-to-Test Mapping
 
-- **Scenario S-01 (Simulation World Disposal Reclaims All Memory)** covers two live worlds with overlapping pack and attack schedules. A separate Node process with explicit GC checks 20 destroyed worlds and 60 associated caches against a live control. This checks reachability, not the operating system’s memory accounting.
+- **Scenario S-01 (Simulation World Disposal Reclaims All Memory)** covers two live worlds with overlapping pack and attack schedules. A separate Node process with explicit GC checks 20 destroyed worlds and their associated caches against a live control. This checks reachability, not the operating system’s memory accounting.
   The previous plan assumed that library call counts belonged to a world. Library Lab also counts boot and engine calls. `tests/unit/architecture/usage.test.ts` checks the write-only simulation API and the bounded session store. `tests/unit/architecture/adapterRules.test.ts` rejects direct access from the simulation.
-- **Scenario S-02 (Module Disposal Cleans Up All DOM and Global Listeners)** exercises 20 Chromium HUD, input, viewport and ticker lifetimes with inventory open at disposal. Listener registration must be matched by signal abortion or explicit removal and the viewport observer must disconnect. The independent sector residency soak tracks evictions and estimated memory.
+- **Scenario S-02 (Module Disposal Cleans Up All DOM and Global Listeners)** exercises 20 Chromium HUD, input, viewport and ticker lifetimes with inventory open at disposal. The test spies directly on the window, document and canvas. It requires at least one registration per target and an aborted signal for every registration. Resize observers must also disconnect. The independent sector residency soak tracks evictions and estimated memory.
 - **Scenario S-03 (Debug and Library Samples Route Through Adapters)** uses the same policy for source imports and resolved dependencies. The CLI fixture verifies approved imports and rejects all eleven unauthorized imports, including unresolved Anime.js and two private Three.js paths.
 - **Scenario S-04 (Large Rosters and Service Files Are Modularized)** covers the six roster entry points, outpost services, character math and environmental traps. The standalone skill catalog was split in `2abdaf74` and removed from the live tree in `f4c390ab`. The traps entry point preserves 51 public symbols. Its ten modules range from 102 to 336 lines, with balance tables in `traps/tuning.data.ts`. The 500-line check applies without an exception.
 - **Scenario S-05 (Registering Custom Simulation Phases and HUD Widgets)** covers widget order, nested registration, update-time mutations, external extensions, failed mounts and teardown via `tests/unit/hud/slotRegistry.test.ts`, `tests/unit/hud/skinRegistry.test.ts` and `tests/browser/hudLifecycle.browser.test.ts`. The live fixed step invokes ordered hooks after commands, movement, combat and world processing. Tests cover two worlds, mid-step registration, removal and reverse teardown after an exception. The collection probe keeps disposal handles alive to catch accidental retention.
@@ -75,3 +75,18 @@ Fifty pre-existing files still have a limit above 500. The largest is the
 - Generation (`0295b0d3`) preserved serialized levels for seeds 0 through 24 in Tenement, Foundry and Stacks at depths 1, 3, 7 and 15. All 300 matched. Level tests passed 284 with one skipped.
 - The debug gallery (`67d776e1`) uses the manifest's 73 preview paths and the renderer's wall selector. Eight unit and 13 Chromium tests passed. The generated asset gallery Markdown matched byte for byte.
 - Playing widgets and outpost panels (`bd0ce868`) passed 513 unit and 140 Chromium tests. The death pool (`67a3899b`) passed 200 unit and 11 Chromium tests. WebGL 2 and WebGPU matched the earlier draw and triangle counts in all four wall modes. These software renderer checks do not certify hardware frame pacing.
+
+### Listener and boot ownership (Collex-glur.20)
+
+Revision `6041fbd2` passed 1,219 unit tests and 101 Chromium checks. The first
+direct listener audit found two window key bindings and one resize handler
+without signals. A replaced boot still counted faults on both error channels.
+The tests now exercise controller cancellation, including all three successive
+pixel-density listeners after two display changes.
+
+`tests/browser/bootLifetime.browser.test.ts` holds the first view factory open
+with a recovery notice mounted. An abort releases the HUD immediately and
+disposes the late view on arrival. A failed factory removes the HUD and releases
+its shared resources once. Neither path persists an incomplete startup. The
+first-launch notice is independently cancellable. The boot controller releases
+a late audio context if the renderer fails before the game takes ownership.
