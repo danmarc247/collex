@@ -4,14 +4,14 @@
 //   GET /__dev/openspec  raw markdown of openspec/changes/* and openspec/specs/* (parsed in the page)
 //   GET /__dev/ink       raw text of story/*.ink (parsed in the page)
 //
-// Served by the Vite dev server and bundled into `public/dev/devdata.json` on every `vite build`
-// by default during development. Set `DEVDATA_SNAPSHOT=0` to omit the snapshot from a release build.
+// Live endpoints are development-only. DEVDATA_SNAPSHOT=1 emits a fresh internal
+// snapshot directly into the build output. Never publish an internal build.
 //
 // Safety: no request input reaches the file system or a process. `bd` runs through execFile with fixed
 // argument lists, files are read only from three fixed folders, names are filtered to plain file names,
 // and each result is cached for a few seconds.
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,7 +19,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STORY_DIR = join(ROOT, 'story');
 const CHANGES_DIR = join(ROOT, 'openspec', 'changes');
 const SPECS_DIR = join(ROOT, 'openspec', 'specs');
-const SNAPSHOT_FILE = join(ROOT, 'public', 'dev', 'devdata.json');
+const SNAPSHOT_FILE = 'dev/devdata.json';
 const CACHE_MS = 4000;
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const MAX_FILE_BYTES = 512 * 1024;
@@ -181,14 +181,34 @@ export async function collectAll() {
   };
 }
 
-/** Vite plugin: dev endpoints, and the build snapshot (enabled by default; opt out with DEVDATA_SNAPSHOT=0). */
-export function devDataPlugin() {
+export function devDataPlugin(collectSnapshot = collectAll) {
   const cache = new Map();
-  let command = 'serve';
+  const enabled = process.env.DEVDATA_SNAPSHOT === '1';
+  let config;
   return {
     name: 'collex-devdata',
-    configResolved(config) {
-      command = config.command;
+    config() {
+      return {
+        build: { copyPublicDir: false },
+        define: { 'import.meta.env.COLLEX_DEV_SNAPSHOT': JSON.stringify(enabled) },
+      };
+    },
+    configResolved(resolved) {
+      config = resolved;
+    },
+    // Vite empties the output in its pre-renderStart hook. Filter at copy time
+    // so even legacy snapshots in public/dev never enter a release artifact.
+    renderStart(options) {
+      if (config.command !== 'build' || !config.build.write) return;
+      const out = resolve(config.root, options.dir ?? config.build.outDir);
+      const excluded = ['dev', 'assets/project.json'];
+      for (const path of excluded) {
+        if (existsSync(join(out, path)))
+          throw new Error(`Clean stale build output before packaging: ${path}`);
+      }
+      if (!config.publicDir || !existsSync(config.publicDir)) return;
+      const blocked = new Set(excluded.map((path) => join(config.publicDir, path)));
+      cpSync(config.publicDir, out, { recursive: true, filter: (path) => !blocked.has(path) });
     },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
@@ -214,9 +234,12 @@ export function devDataPlugin() {
       });
     },
     async buildStart() {
-      if (command !== 'build' || process.env.DEVDATA_SNAPSHOT === '0') return;
-      mkdirSync(dirname(SNAPSHOT_FILE), { recursive: true });
-      writeFileSync(SNAPSHOT_FILE, JSON.stringify(await collectAll()));
+      if (config.command !== 'build' || !enabled) return;
+      this.emitFile({
+        type: 'asset',
+        fileName: SNAPSHOT_FILE,
+        source: JSON.stringify(await collectSnapshot()),
+      });
     },
   };
 }

@@ -1,8 +1,8 @@
 /**
  * Loads the dev-only data for the Beads, OpenSpec and ink tabs.
  *
- * Order: the dev-server endpoint `/__dev/<kind>` (scripts/vite-devdata.mjs), then the build
- * snapshot `dev/devdata.json` (written by default during dev builds; disable with DEVDATA_SNAPSHOT=0).
+ * Use live endpoints during development and a bundled snapshot only for
+ * explicitly enabled internal builds (DEVDATA_SNAPSHOT=1).
  * Same origin only. Returns `null` with a reason when neither exists, so the tab can show its empty state.
  */
 import type { DevDataSnapshot } from './parsers';
@@ -28,17 +28,20 @@ function loadSnapshot(): Promise<DevDataSnapshot | null> {
 }
 
 export async function loadDevData(kind: DevDataKind): Promise<DevDataResult> {
-  try {
-    return { ok: true, data: await getJson(`/__dev/${kind}`), from: `live /__dev/${kind}` };
-  } catch {
-    // Not a dev server: try the build snapshot.
-  }
-  const snap = await loadSnapshot();
-  if (snap && typeof snap === 'object' && kind in snap) {
-    return { ok: true, data: snap[kind], from: `snapshot ${snap.generatedAt ?? ''}`.trim() };
+  if (import.meta.env.DEV) {
+    try {
+      return { ok: true, data: await getJson(`/__dev/${kind}`), from: `live /__dev/${kind}` };
+    } catch {
+      // The development server may have no collector for this tab.
+    }
+  } else if (import.meta.env.COLLEX_DEV_SNAPSHOT) {
+    const snap = await loadSnapshot();
+    if (snap && typeof snap === 'object' && kind in snap) {
+      return { ok: true, data: snap[kind], from: `snapshot ${snap.generatedAt ?? ''}`.trim() };
+    }
   }
   return {
     ok: false,
-    reason: 'No data in this build: run `npm run dev`, or build without DEVDATA_SNAPSHOT=0.',
+    reason: 'No data in this build: run `npm run dev`, or use an internal build with DEVDATA_SNAPSHOT=1.',
   };
 }

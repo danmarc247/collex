@@ -59,6 +59,10 @@ npm run verify          # typecheck, lint, unit, browser, build, e2e, openspec
 - **Scene URLs:** `/?scene=tenement`, `/?scene=foundry`, `/?scene=stacks`, `/?scene=hub`, `/?scene=reference`
 - **Deterministic test mode:** `/?test=1&seed=7&scene=<id>&forceWebGL=1`
 
+Production builds exclude Beads, OpenSpec drafts and Ink source. Use `npm run dev` for live
+debug tabs. `DEVDATA_SNAPSHOT=1 npm run build` embeds private project data for internal
+review only. Never publish that output.
+
 ### Measuring combat performance
 
 Build once with `npm run build`. On a quiet machine with a graphical session, run the hardware tests with

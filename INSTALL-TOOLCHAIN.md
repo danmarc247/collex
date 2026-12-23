@@ -138,7 +138,7 @@ Represent simulation, engine, game, HUD, story, assets, engineering infrastructu
 | Story compilation | Ink sources, includes, compiler and build script produce `public/story/collex.json` |
 | Asset processing | Manifests, raw inputs, converters and versions produce optimized assets and the generated manifest |
 | Production build | Application, public files, generated inputs, Vite configuration and `BASE_PATH` produce `dist/` |
-| Development data | Inspect `scripts/vite-devdata.mjs`. With `DEVDATA_SNAPSHOT=1`, model Beads, OpenSpec and Ink snapshot generation explicitly. Account for a snapshot already present under `public/` |
+| Development data | Inspect `scripts/vite-devdata.mjs`. With `DEVDATA_SNAPSHOT=1`, model Beads, OpenSpec and Ink snapshot generation explicitly. Emit only to the internal build output. Exclude legacy `public/dev/` and Nx metadata from all copies |
 | End-to-end tests | Built game, preview server, browser, test files, seeds, configuration and goldens. Make the URL dependency explicit |
 | OpenSpec and traceability | Schemas, change artifacts, verification tables, referenced files and checker code |
 | OPA checks and tests | Policies, schemas, fixtures, evaluator and pinned OPA binary |

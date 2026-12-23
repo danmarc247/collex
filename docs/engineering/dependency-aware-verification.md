@@ -170,7 +170,8 @@ Compiler inputs include source, tests, scripts, root configurations and toolchai
 The e2e target requires the production build, which requires story compilation. Asset conversion
 remains explicit because it requires local raw downloads and writes tracked outputs. Build
 consumes the optimized public tree and generated manifest. Build caching stays disabled
-because snapshot builds read live Dolt state and may write public/dev/devdata.json. Unit,
+because internal builds with `DEVDATA_SNAPSHOT=1` read live Dolt state and emit
+`dev/devdata.json` into the output. Ordinary builds exclude legacy `public/dev/` files. Unit,
 browser, E2E, trace, asset and OPA targets also run uncached because of live fixtures,
 external binaries, browser state or side effects. Nx still records their file inputs.
 
