@@ -1,0 +1,22 @@
+# map-arrivals Specification
+
+## Purpose
+
+Define camera movement and orbital effects when the player enters a map, including reduced-motion behavior.
+
+## Requirements
+
+### Requirement: Map arrivals
+Live travel SHALL reveal the destination with an eased camera move and fading orbital glitch.
+
+#### Scenario: Opening
+- **WHEN** Zone 0 opens
+- **THEN** the camera makes a 360 degree orbit in three seconds and settles at gameplay zoom
+
+#### Scenario: Travel
+- **WHEN** a map finishes loading
+- **THEN** a varied glitch accompanies the sweep and hubs finish much faster than regular zones
+
+#### Scenario: Motion preferences
+- **WHEN** reduced motion or test mode is active
+- **THEN** arrivals snap into position without a sweep or glitch
