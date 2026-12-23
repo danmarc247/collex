@@ -85,8 +85,23 @@ export function rollAct5RewardDrop(
     return anyTierMatch.length > 0 ? rng.pick(anyTierMatch) : null;
   };
 
+  const awarded = new Set<string>();
   const toItemMeta = (tier: Tier): Act5RolledItemMeta => {
-    const relic = pickRelicForTier(tier);
+    let relic = pickRelicForTier(tier);
+    // Keep the same tier count and RNG draws, but spend repeat finale rolls on generic gear.
+    if (profileId === 'act5_finale_boss' && relic) {
+      if (awarded.has(relic.id)) {
+        relic =
+          ACT5_RELIC_CATALOG.find(
+            (other) =>
+              other.sourceBossId === ACT5_FINALE_BOSS_ID &&
+              other.tier === tier &&
+              other.minFriction <= friction &&
+              !awarded.has(other.id),
+          ) ?? null;
+      }
+      if (relic) awarded.add(relic.id);
+    }
     return {
       tier,
       relicId: relic ? relic.id : null,

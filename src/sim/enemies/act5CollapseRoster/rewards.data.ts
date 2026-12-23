@@ -1,11 +1,14 @@
 /** Sector V Paradox relics, stat catalysts and drop profiles. */
 
 import type { StatKey, Tier } from '../../items';
+import type { SkillId } from '../../systems/skillIds';
 import type { Act5FinaleBossId, Act5RewardProfileId, Act5ZoneBossId } from './ids';
 
 export interface Act5ParadoxRelicMeta {
   readonly id: string;
   readonly name: string;
+  readonly action: SkillId;
+  readonly base: string;
   readonly slot: 'weapon' | 'chest' | 'head' | 'lanyard';
   readonly tier: 5 | 6;
   readonly minFriction: number;
@@ -27,72 +30,86 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   {
     id: 'splintered_weaver_filament',
     name: 'Splintered Weaver Filament',
+    action: 'thread_run',
+    base: 'press_credentials',
     slot: 'lanyard',
     tier: 5,
     minFriction: 0,
     sourceBossId: 'splintered_weaver',
     paradoxAffixId: null,
-    summary: 'Converts synaptic tether pulses into reduced dash cooldown.',
+    summary: 'Thread Run shocks enemies along a dash and recovers energy for each hit.',
   },
   {
     id: 'celestial_parallax_gimbal',
     name: 'Celestial Parallax Gimbal',
+    action: 'prism_guard',
+    base: 'ranging_optic',
     slot: 'head',
     tier: 5,
     minFriction: 0,
     sourceBossId: 'celestial_parallax',
     paradoxAffixId: null,
-    summary: 'Projects an astrolabe micro-barrier that fires counter-bolts on shatter.',
+    summary: 'Prism Guard protects the wearer while firing three piercing bolts.',
   },
   {
     id: 'cortex_node_zero_carapace',
     name: 'Cortex Node Zero Carapace',
+    action: 'zero_hour',
+    base: 'utility_coat',
     slot: 'chest',
     tier: 5,
     minFriction: 0,
     sourceBossId: 'cortex_node_zero',
     paradoxAffixId: null,
-    summary: 'Stabilizes temporal distortion slow effects into bonus armor.',
+    summary: 'Zero Hour chills nearby enemies for a follow-up shatter.',
   },
   {
     id: 'interlocutor_cut_polearm',
     name: "Sovereign's Pale Pole-Cannon",
+    action: 'pale_divide',
+    base: 'boom_halberd',
     slot: 'weapon',
     tier: 5,
     minFriction: 0,
     sourceBossId: 'wet_room_interlocutor',
     paradoxAffixId: null,
-    summary: "Director's Cut finale pole-cannon radiating wet-room shockwave cleaves.",
+    summary: 'Pale Divide cleaves twice with burning shockwaves.',
   },
   {
     id: 'unredacted_wet_room_singularity',
     name: 'Unredacted Wet Room Singularity',
+    action: 'event_horizon',
+    base: 'conduit_halberd',
     slot: 'weapon',
     tier: 6,
     minFriction: 1,
     sourceBossId: 'wet_room_interlocutor',
     paradoxAffixId: 'paradox_crit_overload',
-    summary: 'Tier 6 Paradox pole-cannon breaking crit caps while amplifying resonance strikes.',
+    summary: 'Event Horizon pulls enemies inward in four pulses.',
   },
   {
     id: 'paradox_interlocutor_shroud',
     name: 'Paradox Sovereign Shroud',
+    action: 'phase_stitch',
+    base: 'kevlar_rig',
     slot: 'chest',
     tier: 6,
     minFriction: 25,
     sourceBossId: 'wet_room_interlocutor',
     paradoxAffixId: 'paradox_phase_tempo',
-    summary: 'Tier 6 Paradox carapace breaking cooldown caps at the cost of thin plating.',
+    summary: 'Phase Stitch chains three short invulnerable dashes.',
   },
   {
     id: 'paradox_astrolabe_crown',
     name: 'Unredacted Astrolabe Gimbal',
+    action: 'blood_orbit',
+    base: 'safety_goggles',
     slot: 'head',
     tier: 6,
     minFriction: 50,
     sourceBossId: 'celestial_parallax',
     paradoxAffixId: 'paradox_blood_resonance',
-    summary: 'Tier 6 Paradox cranial rig unlocking overcap leech and wide splatter geometry.',
+    summary: 'Blood Orbit restores energy as its burning arc circles the wearer.',
   },
 ] as const;
 

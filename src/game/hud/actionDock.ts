@@ -25,6 +25,13 @@ const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
 export const SKILL_DOCK_LABELS: Record<SkillId, string> = {
   arc_discharge: 'ARC',
   pneumatic_breach: 'BREACH',
+  thread_run: 'THREAD',
+  prism_guard: 'PRISM',
+  zero_hour: 'ZERO',
+  pale_divide: 'DIVIDE',
+  event_horizon: 'WELL',
+  phase_stitch: 'PHASE',
+  blood_orbit: 'ORBIT',
   rail_overwatch: 'RAIL',
   sodium_flare: 'FLARE',
   hydraulic_surge: 'SURGE',

@@ -6,6 +6,7 @@ import { createRng, deriveSeed } from '../rng';
 import { Clock } from '../traits';
 import { inventory, must, run, type SimInternal } from './internal';
 import { rarityPacingOf } from './rarityProgress';
+import { addSectorFiveRelics } from './sectorFiveRelics';
 
 /** `zone`: the Zone whose boss died. Changes `rolls`. */
 export function addSignatureRelic(
@@ -14,6 +15,7 @@ export function addSignatureRelic(
   zone: string,
   bossLevel: number,
 ): void {
+  addSectorFiveRelics(sim, rolls, zone, bossLevel);
   const pacing = rarityPacingOf(sim);
   const { seed } = must(sim.world.get(Clock));
   const { level: characterLevel, friction } = run(sim.world);

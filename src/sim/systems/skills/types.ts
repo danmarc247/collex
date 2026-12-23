@@ -35,6 +35,10 @@ export interface SkillDef {
   iframes?: number;
   /** Energy refunded per enemy hit. */
   energyOnHit?: number;
+  /** Reverse radial displacement toward the caster. */
+  pull?: boolean;
+  /** Rotate the cone once over its active phase, striking each target once. */
+  orbit?: boolean;
 }
 
 export interface SkillSlotState {

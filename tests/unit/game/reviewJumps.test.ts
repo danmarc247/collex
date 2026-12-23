@@ -86,7 +86,7 @@ test('all jumps load a distinct, reproducible live preset without a character', 
           'arc_discharge',
           'hydraulic_surge',
         ]);
-        expect(inventory(sim.world).items).toHaveLength(13);
+        expect(inventory(sim.world).items).toHaveLength(20);
       }
       if (review.id === 'skill') {
         const arc = getSkillLoadout(sim).slots.find((slot) => slot.skillId === 'arc_discharge');

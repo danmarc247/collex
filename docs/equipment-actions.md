@@ -1,13 +1,13 @@
 # Equipment actions
 
-As of 23 December 2026, 37 named equipment designs grant actions on fresh rolls. These counts exclude generated names, affixes, socket gems and legacy saves. Use **K** to put any unlocked action on 1–4. A duplicate grant unlocks the same action once. **Bind in K** marks a reserve action that leaves the current bar alone.
+As of 23 December 2026, 44 named equipment designs grant actions on fresh rolls. These counts exclude generated names, affixes, socket gems and legacy saves. Use **K** to put any unlocked action on 1–4. A duplicate grant unlocks the same action once. **Bind in K** marks a reserve action that leaves the current bar alone.
 
 | Tier | Named designs with actions | Actions on a weapon | Actions on other equipment |
 | --- | ---: | ---: | ---: |
 | Rare | 5 of 5 | 1–2 | 1 |
 | Epic | 22 of 22 | 2–3 | 1 |
-| Legendary | 5 of 5 | 2–4 | 1 |
-| Artifact | 5 of 5 | 3–4 | 1 |
+| Legendary | 9 of 9 | 2–4 | 1 |
+| Artifact | 8 of 8 | 3–4 | 1 |
 
 The action ranges also apply to procedural drops. A Rare armor or lanyard roll that previously missed its 50% skill roll now unlocks a reserve action. Promoting gear to Rare also supplies a missing action. Old inventory stays as saved. Socket gems remain passive even at Rare.
 
@@ -23,7 +23,7 @@ Each row gives the item and its action. Rare pieces keep their base stats. Legen
 | Boots | Last Train · Hydraulic Surge | Blue Monday · Hydraulic Surge + Industrial Cyan | False Start · Hydraulic Surge + Missed Mark |
 | Lanyard | Flash Permit · Sodium Flare | Plus One · Telemetry Ping + cardboard decoy | Payroll Guillotine · Rebar Sweep + Austerity |
 
-Try **Debug → REVIEW → action-gear** for all fifteen pieces and a standalone Afterimage cue. The four starting keys give you a sweep, a scan, a stagger and a dash.
+Try **Debug → REVIEW → action-gear** for all fifteen pieces, seven Sector V trophies and a standalone Afterimage cue. The four starting keys give you a sweep, a scan, a stagger and a dash.
 
 ## Epic relics
 
@@ -45,9 +45,18 @@ The 12 ordinary relics, six boss signatures and four Foundry relics inherit thei
 | Boots | Proxy Frame’s Sneakers, Blot Treads | Hydraulic Surge, Void Shutter |
 | Lanyard | Lifetime Pass, Crucible Calibration Lanyard | Telemetry Ping, Rig Overclock, Void Shutter |
 
-## Sector V catalog
+## Sector V trophies
 
-The Sector V reward path uses the catalog slot and generates gear separately. Its four Legendary and three Artifact entries bring the authored totals to nine and eight respectively. The seven catalog names below have no distinct skill assignment on the dropped item.
+Each zone boss drops its Legendary on a paying kill. Celestial Parallax also drops the Artifact at 50 friction. The Sovereign pays once per character. Its first victory always grants the Legendary pole-cannon. At positive friction it also guarantees at least one Artifact roll. At 25 friction both Sovereign Artifacts are eligible. Each can appear once in the payout, with further rolls giving ordinary gear of the same tier.
 
-- Legendary — Splintered Weaver Filament, Celestial Parallax Gimbal, Cortex Node Zero Carapace, Sovereign's Pale Pole-Cannon
-- Artifact — Unredacted Wet Room Singularity, Paradox Sovereign Shroud, Unredacted Astrolabe Gimbal
+| Boss | Minimum friction | Equipment | Exclusive action |
+| --- | ---: | --- | --- |
+| Splintered Weaver | 0 | Splintered Weaver Filament | Thread Run shocks enemies along a dash and refunds 6 energy per hit. |
+| Celestial Parallax | 0 | Celestial Parallax Gimbal | Prism Guard blocks damage for half a second and fires three piercing bolts. |
+| Cortex Node Zero | 0 | Cortex Node Zero Carapace | Zero Hour chills nearby foes for a heavy follow-up. |
+| Pale Sovereign | 0 | Sovereign's Pale Pole-Cannon | Pale Divide sends two burning cleaves through a crowd. |
+| Pale Sovereign | 1 | Unredacted Wet Room Singularity | Event Horizon pulls targets inward with four shock pulses. |
+| Pale Sovereign | 25 | Paradox Sovereign Shroud | Phase Stitch stores three short invulnerable dashes. |
+| Celestial Parallax | 50 | Unredacted Astrolabe Gimbal | Blood Orbit sweeps through a full turn and refunds 5 energy per target. |
+
+Equip the trophy and use **K** to bind its skill to 1–4. The two pole-cannons keep Rebar Sweep and replace one secondary action with their exclusive skill.

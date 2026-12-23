@@ -25,8 +25,8 @@ export function applyEnemySkillHit(
   const pos = must(e.get(Position));
   const amount = damageEnemy(sim, e, rawDamage, {
     crit: true,
-    dirX,
-    dirZ,
+    dirX: def.pull ? -dirX : dirX,
+    dirZ: def.pull ? -dirZ : dirZ,
     knockback: def.knockback,
     stagger: def.stagger,
     armorShare: def.channeled ? def.damageMult : 1,

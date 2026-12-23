@@ -66,7 +66,7 @@ export function executeSkillActiveStep(
   const pos = must(pe.get(Position));
   const baseDamage = sheetWeaponDamage(sim.p.stats, run(sim.world).level, P.weaponClass, sim.p.hasWeapon);
   const rawDamage = baseDamage * def.damageMult;
-  const angle = loadout.castAngle;
+  const angle = loadout.castAngle + (def.orbit ? (2 * Math.PI * s.phaseSteps) / def.activeSteps : 0);
 
   if (def.iframes && s.phaseSteps === 0) {
     P.iframes = Math.max(P.iframes, def.iframes);
@@ -122,7 +122,7 @@ export function executeSkillActiveStep(
     const cadence = def.tickIntervalSteps ?? 6;
     if (s.phaseSteps % cadence !== 0) return;
     loadout.hitEntities = [];
-  } else if (s.phaseSteps !== 0) {
+  } else if (!def.orbit && s.phaseSteps !== 0) {
     return;
   }
 
@@ -202,5 +202,6 @@ export function executeSkillActiveStep(
       applyProvingSkillHit(sim, loadout, slot, def, target, rawDamage, out);
     }
   }
-  damagePropsInArc(sim, pos.x, pos.z, angle, def.arc, def.range, rawDamage);
+  if (!def.orbit || s.phaseSteps === 0)
+    damagePropsInArc(sim, pos.x, pos.z, angle, def.orbit ? 2 * Math.PI : def.arc, def.range, rawDamage);
 }

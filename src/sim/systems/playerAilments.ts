@@ -21,6 +21,13 @@ export function weaponAilments(weapon: Pick<WeaponStats, 'staticPerHit'>): Ailme
 
 const SKILL_AILMENTS: Partial<Record<SkillId, AilmentBuildup>> = {
   arc_discharge: { shock: 45 },
+  thread_run: { shock: 50 },
+  prism_guard: { shock: 35 },
+  zero_hour: { cryo: 100 },
+  pale_divide: { burn: 52 },
+  event_horizon: { shock: 28 },
+  phase_stitch: { cryo: 55 },
+  blood_orbit: { burn: 100 },
   rail_overwatch: { shock: 45 },
   telemetry_ping: { shock: 45 },
   sodium_flare: { burn: 55 },

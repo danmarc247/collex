@@ -6,6 +6,7 @@ import { Clock } from '../traits';
 import { FINALE_ARENA } from './finaleTuning';
 import { inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
+import { makeSectorFiveRelic } from './sectorFiveRelics';
 
 /** The first kill pays directly, before the closing conversation can replace the level. */
 export function grantSovereignVictory(sim: SimInternal, pos: { x: number; z: number }): boolean {
@@ -16,12 +17,13 @@ export function grantSovereignVictory(sim: SimInternal, pos: { x: number; z: num
   const rng = createRng(deriveSeed(seed, 'sovereign_equipment'));
   for (const reward of payout.items) {
     const relic = ACT5_RELIC_CATALOG.find((entry) => entry.id === reward.relicId);
-    const item = generateItem(rng, inv, {
-      tier: reward.tier,
-      level: FINALE_ARENA.zoneLevel,
-      friction: payout.friction,
-      ...(relic ? { kind: relic.slot } : {}),
-    });
+    const item = relic
+      ? makeSectorFiveRelic(rng, inv, relic, FINALE_ARENA.zoneLevel)
+      : generateItem(rng, inv, {
+          tier: reward.tier,
+          level: FINALE_ARENA.zoneLevel,
+          friction: payout.friction,
+        });
     if (addItem(inv, item)) continue;
     inv.recovery ??= [];
     const shelf = inv.recovery;

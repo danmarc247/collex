@@ -100,7 +100,8 @@ export const reviews = [
     issue: 'Collex-t2cr',
     scene: 'tenement',
     level: 25,
-    check: 'Open the bag to inspect fifteen items. Try 1–4, then swap gear and check the skill bar.',
+    check:
+      'Inspect the fifteen builds and seven Sector V trophies in the bag. Try 1–4, then swap gear and check the skill bar.',
   },
   {
     ...outpost,

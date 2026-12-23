@@ -1,4 +1,5 @@
 import { noActions } from '../../sim/actions';
+import { ACT5_RELIC_CATALOG } from '../../sim/enemies/act5CollapseRoster';
 import { hexToWorld } from '../../sim/hex';
 import { addItem, BASE_BY_ID, equip, generateItem, makeGem } from '../../sim/items';
 import { ACTION_GEAR } from '../../sim/items/actionGear';
@@ -11,6 +12,7 @@ import { enterLevel } from '../../sim/systems/flow';
 import { ensureSector1State, setSector1Progress } from '../../sim/systems/flowState';
 import type { SimInternal } from '../../sim/systems/internal';
 import { readLateZoneHazards, setLateZoneHazards } from '../../sim/systems/lateZoneHazards';
+import { makeSectorFiveRelic } from '../../sim/systems/sectorFiveRelics';
 import { markZoneCleared } from '../../sim/systems/sectorProgress';
 import { Health, Inventory, Player, Position, PrevPosition } from '../../sim/traits';
 import type { Review } from '../contracts/reviews';
@@ -74,6 +76,7 @@ export function prepareReview(sim: Sim, review: Review) {
       addItem(inv, item);
       if (['Headcount', 'Blue Monday', 'Three Knocks'].includes(d.name)) equip(inv, item.id);
     }
+    for (const relic of ACT5_RELIC_CATALOG) addItem(inv, makeSectorFiveRelic(rng, inv, relic, review.level));
     addItem(inv, makeGem(rng, inv, 'cue', review.level, 3, 'cue_second_take'));
     actions.commands.push(
       { type: 'god_mode', on: true },

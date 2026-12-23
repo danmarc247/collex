@@ -1,0 +1,1 @@
+Use the paid kill guard for zone bosses and existing first victory payout for the finale. Keep tier counts and use generic equipment on duplicate finale draws. Store unique action IDs in ordinary gear grants. Use fixed-step delivery and the existing hit, ailment and cooldown systems.
