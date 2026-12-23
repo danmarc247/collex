@@ -184,8 +184,6 @@ for runtime diagnostics.
 | `@homie-rocks/scatter` | 0.1.0 | Apache-2.0 | `src/sim/level/scatterAdapter.ts` |
 | `@yantra-core/sutra` | 1.8.0 | AGPL-3.0 | `src/sim/ai/sutraRules.ts`, `src/sim/npc/` |
 | `camera-controls` | 3.1.2 | MIT | `src/engine/cameraRig.ts` |
-| `d3` | 7.9.2 | ISC | Umbrella package. Source imports the individual modules below. |
-| `d3-ease` | 3.0.2 | BSD-3-Clause | No direct source import on this revision. |
 | `d3-force` | 3.0.1 | ISC | `src/game/hud/character/d3Adapter.ts`, `src/game/hud/debug/d3Graph.ts` |
 | `d3-interpolate` | 3.0.2 | ISC | `src/game/hud/character/d3Adapter.ts`, `src/game/hud/debug/d3Graph.ts` |
 | `d3-scale` | 4.0.3 | ISC | `src/game/hud/character/d3Adapter.ts`, `src/game/hud/debug/d3Graph.ts` |

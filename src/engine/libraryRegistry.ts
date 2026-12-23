@@ -198,10 +198,10 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
   // UI, Data Viz & Motion
   {
     pkg: 'd3',
-    version: '7.9.2',
+    version: '3.x / 4.x',
     layer: 'UI, Data Viz & Motion',
-    role: '6-axis Combat Telemetry Radar Chart & interactive 3D-projected K-04 articulated avatar rig in Inventory',
-    module: 'src/game/hud/inventoryViz.ts',
+    role: 'Gear radar and comparison charts, Ink graph layout and zoom',
+    module: 'src/game/hud/character/d3Adapter.ts, src/game/hud/debug/d3Graph.ts',
     readsFrom: ['zustand'],
     feedsInto: [],
     wiring: 'game',

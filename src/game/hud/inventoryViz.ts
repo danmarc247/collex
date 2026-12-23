@@ -2,7 +2,7 @@
  * GEAR tab telemetry strip of the inventory: a compact posable K-04 figure, the stat radar (base, build
  * and the previewed swap) and the swap-delta chart for the hovered or focused bag item. The drawing
  * lives in `character/`; D3 comes in through its narrow sub-packages only (`d3-scale`, `d3-shape`,
- * `d3-selection`, `d3-interpolate`, `d3-ease`).
+ * `d3-selection`, `d3-interpolate`).
  */
 import { markUsed } from '../../engine/libraryRegistry';
 import type { ItemSlot } from '../../sim/items';

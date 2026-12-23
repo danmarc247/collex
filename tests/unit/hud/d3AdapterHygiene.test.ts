@@ -45,6 +45,21 @@ function collectImportSpecifiers(code: string): { spec: string; line: number }[]
 const ADAPTERS = ['src/game/hud/character/d3Adapter.ts', 'src/game/hud/debug/d3Graph.ts'];
 
 describe('D3 adapter hygiene', () => {
+  test('direct D3 packages and declarations match the adapters exactly', () => {
+    const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+    const used = new Set(
+      ADAPTERS.flatMap((path) =>
+        collectImportSpecifiers(stripComments(readFileSync(join(ROOT, path), 'utf8')))
+          .map(({ spec }) => spec)
+          .filter((spec) => spec.startsWith('d3-')),
+      ),
+    );
+    const direct = Object.keys(manifest.dependencies).filter((name) => /^d3(?:-|$)/.test(name));
+    const types = Object.keys(manifest.devDependencies).filter((name) => /^@types\/d3(?:-|$)/.test(name));
+    expect(direct.sort()).toEqual([...used].sort());
+    expect(types.sort()).toEqual([...used].sort().map((name) => `@types/${name}`));
+  });
+
   test("zero modules under src/ import from the 'd3' root barrel", () => {
     const violations: string[] = [];
     for (const absPath of walk(SRC)) {
