@@ -1,17 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import {
-  attemptSector3Backtrack,
   authorizeGalleryTransit,
   authorizeOutpost3ForSector3,
   authorizeOutpost4Exit,
   canTravelFromSector3ToHub,
   completeSector3PreExitBriefing,
   createSector3ProgressState,
-  createSector3ZoneRunState,
-  defeatSector3FinalFloorBoss,
-  deploySector3Zone,
-  descendSector3Floor,
-  extractSector3Zone,
   getSector3FloorCheckpoint,
   getSector3Overview,
   getSector3ZoneConfig,
@@ -24,8 +18,6 @@ import {
   OUTPOST_3_HUB_ID,
   OUTPOST_4_HUB_ID,
   OUTPOST4_AWAITING_EXIT_LORE_PROMPT,
-  onSector3HostileDefeated,
-  onSector3PlayerDeath,
   parseSector3Progress,
   parseSector3ProgressOrDefault,
   resetSector3FloorCheckpointOnDeath,
@@ -43,18 +35,10 @@ import {
   saveSector3FloorCheckpoint,
   serializeSector3Progress,
   signGalleryTelemetrySeal,
-  stepSector3ZoneRun,
   syncSector3ZoneFromSectorClearance,
 } from '../../../src/sim/systems/sector3Progress';
-import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
 
-const WALKABLE_TILES = [
-  { x: 0, z: 0, walkable: true },
-  { x: 12, z: 0, walkable: true },
-  { x: 16, z: 4, walkable: true },
-];
-
-describe('Sector 3 progression, canonical levels, descent, checkpoints, boss summon, Outpost IV gate, and JSON round-trip', () => {
+describe('Sector 3 progression, canonical levels, checkpoints, Outpost IV gate, and JSON round-trip', () => {
   test('Sector 3 zones start uncleared with canonical configs, Outpost III unauthorized, and Outpost IV locked', () => {
     const state = createSector3ProgressState();
 
@@ -157,16 +141,6 @@ describe('Sector 3 progression, canonical levels, descent, checkpoints, boss sum
     expect(isSector3ZoneUnlocked(state, 'triptych_monolith')).toBe(false);
     expect(isSector3ZoneUnlocked(state, 'polarized_prism')).toBe(false);
 
-    const lockedRun = createSector3ZoneRunState(state);
-    const outpostLockedDeploy = deploySector3Zone(lockedRun, {
-      zoneId: 'bloom_gallery',
-      zoneSeed: 301,
-      initialHostiles: 3,
-    });
-    expect(outpostLockedDeploy.ok).toBe(false);
-    expect(outpostLockedDeploy.reason).toBe('outpost3_locked');
-    expect(outpostLockedDeploy.descent).toBeNull();
-
     // Authorizing Outpost III unlocks bloom_gallery only
     state = authorizeOutpost3ForSector3(state);
     expect(state.outpost3Authorized).toBe(true);
@@ -179,16 +153,6 @@ describe('Sector 3 progression, canonical levels, descent, checkpoints, boss sum
     state = markSector3ZoneInProgress(state, 'bloom_gallery').state;
     expect(isSector3ZoneUnlocked(state, 'triptych_monolith')).toBe(false);
     expect(isSector3ZoneUnlocked(state, 'polarized_prism')).toBe(false);
-
-    const runState = createSector3ZoneRunState(state);
-    const lockedDeploy = deploySector3Zone(runState, {
-      zoneId: 'triptych_monolith',
-      zoneSeed: 302,
-      initialHostiles: 4,
-    });
-    expect(lockedDeploy.ok).toBe(false);
-    expect(lockedDeploy.reason).toBe('zone_locked');
-    expect(lockedDeploy.descent).toBeNull();
 
     // Clearing bloom_gallery boss unlocks triptych_monolith only
     state = markSector3ZoneCleared(state, 'bloom_gallery', { tick: 100 }).state;
@@ -272,135 +236,7 @@ describe('Sector 3 progression, canonical levels, descent, checkpoints, boss sum
     expect(cleared.state.zones.triptych_monolith.status).toBe('cleared');
   });
 
-  test('One-way floor descent (3/4/5 floors), sealed floor backtrack block, and 120-step final-floor boss summon', () => {
-    const runState = createSector3ZoneRunState();
-    const deploy = deploySector3Zone(runState, {
-      zoneId: 'bloom_gallery',
-      zoneSeed: 3777,
-      initialHostiles: 2,
-      playerPos: { x: 0, z: 0 },
-      walkableTiles: WALKABLE_TILES,
-    });
-
-    expect(deploy.ok).toBe(true);
-    expect(deploy.totalFloors).toBe(3);
-    expect(deploy.currentFloor).toBe(1);
-    expect(deploy.zoneLevel).toBe(13);
-    expect(deploy.bossLevel).toBe(16);
-    expect(deploy.bossName).toBe('ULTRAVIOLET CHOREOGRAPHER');
-    expect(runState.descent?.sealedFloors).toEqual([]);
-
-    // Cannot descend while hostiles remain
-    expect(descendSector3Floor(runState, 2)).toEqual([]);
-    expect(runState.descent?.currentFloor).toBe(1);
-
-    // Clear Floor 1 -> opens Descent Gate, boss remains dormant
-    onSector3HostileDefeated(runState);
-    onSector3HostileDefeated(runState);
-    expect(runState.descent?.descentGateOpen).toBe(true);
-    expect(runState.descent?.activeClearance.bossState).toBe('dormant');
-
-    // Stepping 150 ticks on non-final cleared floor never summons boss
-    stepSector3ZoneRun(runState, 150);
-    expect(runState.descent?.activeClearance.bossState).toBe('dormant');
-
-    // Descend 1 -> 2; Floor 1 is sealed and backtracking is rejected
-    const desc1to2 = descendSector3Floor(runState, 2);
-    expect(desc1to2[0]?.type).toBe('floorDescended');
-    expect(runState.descent?.currentFloor).toBe(2);
-    expect(runState.descent?.sealedFloors).toEqual([1]);
-    expect(attemptSector3Backtrack(runState, 1)).toEqual({
-      allowed: false,
-      targetFloor: 1,
-      currentFloor: 2,
-      reason: 'NO_BACKTRACKING_SEALED_FLOOR',
-    });
-    expect(attemptSector3Backtrack(runState, 3)).toEqual({
-      allowed: false,
-      targetFloor: 3,
-      currentFloor: 2,
-      reason: 'FLOOR_NOT_REACHED',
-    });
-
-    // Clear Floor 2 and descend 2 -> 3 (final floor)
-    onSector3HostileDefeated(runState);
-    onSector3HostileDefeated(runState);
-    descendSector3Floor(runState, 2);
-    expect(runState.descent?.currentFloor).toBe(3);
-    expect(runState.descent?.sealedFloors).toEqual([1, 2]);
-
-    // Clear Floor 3 hostiles -> enters exact 120-step boss summon telegraph
-    onSector3HostileDefeated(runState);
-    const telegraphEvents = onSector3HostileDefeated(runState);
-    expect(telegraphEvents[0]?.type).toBe('finalFloorBossTelegraphStarted');
-    expect(runState.descent?.floorStatus).toBe('boss_telegraphing');
-    expect(runState.descent?.activeClearance.bossSummonTelegraph).toBe(BOSS_SUMMON_TELEGRAPH_STEPS);
-    expect(BOSS_SUMMON_TELEGRAPH_STEPS).toBe(120);
-
-    // 119 steps -> still telegraphing
-    stepSector3ZoneRun(runState, 119);
-    expect(runState.descent?.floorStatus).toBe('boss_telegraphing');
-    expect(runState.descent?.activeClearance.bossSummonTelegraph).toBe(1);
-
-    // Step 120 -> summons final-floor boss
-    const summonEvents = stepSector3ZoneRun(runState, 1);
-    expect(summonEvents.some((e) => e.type === 'finalFloorBossSummoned')).toBe(true);
-    expect(runState.descent?.floorStatus).toBe('boss_active');
-    expect(runState.descent?.activeClearance.bossSummonTelegraph).toBe(0);
-
-    // Defeating final-floor boss opens extraction gate and marks zone cleared
-    const bossKill = defeatSector3FinalFloorBoss(runState);
-    expect(bossKill.ok).toBe(true);
-    expect(runState.descent?.extractionGateOpen).toBe(true);
-    expect(runState.progress.zones.bloom_gallery.status).toBe('cleared');
-    expect(isSector3ZoneUnlocked(runState.progress, 'triptych_monolith')).toBe(true);
-
-    // Verify 4-floor descent on triptych_monolith and 5-floor descent on polarized_prism
-    const deployZone2 = deploySector3Zone(runState, {
-      zoneId: 'triptych_monolith',
-      zoneSeed: 3888,
-      initialHostiles: 1,
-      playerPos: { x: 0, z: 0 },
-      walkableTiles: WALKABLE_TILES,
-    });
-    expect(deployZone2.ok).toBe(true);
-    expect(deployZone2.totalFloors).toBe(4);
-    for (let floor = 1; floor < 4; floor++) {
-      onSector3HostileDefeated(runState);
-      descendSector3Floor(runState, 1);
-    }
-    expect(runState.descent?.currentFloor).toBe(4);
-    expect(runState.descent?.sealedFloors).toEqual([1, 2, 3]);
-    onSector3HostileDefeated(runState);
-    stepSector3ZoneRun(runState, BOSS_SUMMON_TELEGRAPH_STEPS);
-    expect(defeatSector3FinalFloorBoss(runState).ok).toBe(true);
-
-    const deployZone3 = deploySector3Zone(runState, {
-      zoneId: 'polarized_prism',
-      zoneSeed: 3999,
-      initialHostiles: 1,
-      playerPos: { x: 0, z: 0 },
-      walkableTiles: WALKABLE_TILES,
-    });
-    expect(deployZone3.ok).toBe(true);
-    expect(deployZone3.totalFloors).toBe(5);
-    expect(deployZone3.zoneLevel).toBe(17);
-    expect(deployZone3.bossLevel).toBe(20);
-    for (let floor = 1; floor < 5; floor++) {
-      onSector3HostileDefeated(runState);
-      descendSector3Floor(runState, 1);
-    }
-    expect(runState.descent?.currentFloor).toBe(5);
-    expect(runState.descent?.sealedFloors).toEqual([1, 2, 3, 4]);
-    expect(attemptSector3Backtrack(runState, 4).reason).toBe('NO_BACKTRACKING_SEALED_FLOOR');
-    onSector3HostileDefeated(runState);
-    stepSector3ZoneRun(runState, BOSS_SUMMON_TELEGRAPH_STEPS);
-    const z3BossKill = defeatSector3FinalFloorBoss(runState);
-    expect(z3BossKill.ok).toBe(true);
-    expect(runState.progress.outpost4GateState).toBe('awaiting_exit_lore');
-  });
-
-  test('Extract checkpoint saves/resumes floor and player death resets active zone checkpoint to Floor 1', () => {
+  test('Floor checkpoints are clamped to the Zone and reset on their own', () => {
     let progress = markSector3ZoneCleared(
       createSector3ProgressState({ outpost3Authorized: true }),
       'bloom_gallery',
@@ -411,61 +247,12 @@ describe('Sector 3 progression, canonical levels, descent, checkpoints, boss sum
     progress = saveSector3FloorCheckpoint(progress, 'bloom_gallery', 99);
     expect(getSector3FloorCheckpoint(progress, 'bloom_gallery')).toBe(3);
 
-    const runState = createSector3ZoneRunState(progress);
-    const deploy1 = deploySector3Zone(runState, {
-      zoneId: 'triptych_monolith',
-      zoneSeed: 901,
-      initialHostiles: 1,
-    });
-    expect(deploy1.totalFloors).toBe(4);
-    expect(deploy1.currentFloor).toBe(1);
-
-    // Clear Floor 1 & 2 -> descend to Floor 3, then extract
-    onSector3HostileDefeated(runState);
-    descendSector3Floor(runState, 1);
-    onSector3HostileDefeated(runState);
-    descendSector3Floor(runState, 2);
-    expect(runState.descent?.currentFloor).toBe(3);
-
-    const extracted = extractSector3Zone(runState);
-    expect(extracted.ok).toBe(true);
-    expect(extracted.savedFloor).toBe(3);
-    expect(getSector3FloorCheckpoint(runState.progress, 'triptych_monolith')).toBe(3);
-    expect(runState.activeZoneId).toBeNull();
-
-    // Next deployment into triptych_monolith resumes directly at Floor 3 with Floors 1 & 2 sealed
-    const resumed = deploySector3Zone(runState, {
-      zoneId: 'triptych_monolith',
-      zoneSeed: 902,
-      initialHostiles: 2,
-    });
-    expect(resumed.ok).toBe(true);
-    expect(resumed.currentFloor).toBe(3);
-    expect(resumed.descent?.sealedFloors).toEqual([1, 2]);
-    expect(attemptSector3Backtrack(runState, 2).reason).toBe('NO_BACKTRACKING_SEALED_FLOOR');
-
-    // Player death resets triptych_monolith checkpoint back to Floor 1, preserving bloom_gallery checkpoint
-    const death = onSector3PlayerDeath(runState);
-    expect(death.ok).toBe(true);
-    expect(death.zoneId).toBe('triptych_monolith');
-    expect(death.resetFloor).toBe(1);
-    expect(getSector3FloorCheckpoint(runState.progress, 'triptych_monolith')).toBe(1);
-    expect(getSector3FloorCheckpoint(runState.progress, 'bloom_gallery')).toBe(3);
-
-    // Re-deploying after death starts back at Floor 1
-    const afterDeath = deploySector3Zone(runState, {
-      zoneId: 'triptych_monolith',
-      zoneSeed: 903,
-      initialHostiles: 2,
-    });
-    expect(afterDeath.currentFloor).toBe(1);
-    expect(afterDeath.descent?.sealedFloors).toEqual([]);
-
     // Direct death helper is also safe and isolated per zone
-    const manualSave = saveSector3FloorCheckpoint(runState.progress, 'triptych_monolith', 4);
+    const manualSave = saveSector3FloorCheckpoint(progress, 'triptych_monolith', 4);
     expect(getSector3FloorCheckpoint(manualSave, 'triptych_monolith')).toBe(4);
     const manualReset = resetSector3FloorCheckpointOnDeath(manualSave, 'triptych_monolith');
     expect(getSector3FloorCheckpoint(manualReset, 'triptych_monolith')).toBe(1);
+    expect(getSector3FloorCheckpoint(manualReset, 'bloom_gallery')).toBe(3);
   });
 
   test('Clearing 3rd Sector 3 zone enters awaiting_exit_lore; completing Pre-Exit Briefing opens Outpost IV (hub_bleach)', () => {

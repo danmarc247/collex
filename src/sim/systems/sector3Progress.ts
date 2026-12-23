@@ -1,12 +1,14 @@
 /**
  * Pure headless Sector 3 (`SECTOR III — GALLERY & OPTIC`) Zone Progression,
- * Canonical Fixed Levels (Lv 13 / 15 / 17), Fixed 3 / 4 / 5 Floor Descent,
- * Extract Checkpoints, Death Reset, 120-Step Boss Summon, and Outpost IV (`hub_bleach`)
+ * Canonical Fixed Levels (Lv 13 / 15 / 17), Fixed 3 / 4 / 5 Floor Counts,
+ * Floor Checkpoints and Outpost IV (`hub_bleach`)
  * Pre-Exit Briefing & Optic Telemetry Gate (`src/sim/systems/sector3Progress.ts`).
  *
  * Zero Three.js, zero DOM, zero wall-clock reads, zero unseeded randomness.
  * Mirrors `src/sim/systems/sector2Progress.ts` conventions for Sector III (`hub_gallery`):
  * `bloom_gallery` (3 floors, Lv 13) -> `triptych_monolith` (4 floors, Lv 15) -> `polarized_prism` (5 floors, Lv 17).
+ *
+ * A run through a Zone lives in `flow/sector3/`.
  *
  * The parts are in `sector3Progress/`; this file keeps the import path and the exports.
  */
@@ -65,24 +67,6 @@ export {
   resolveSector3BossLevel,
   resolveSector3ZoneLevel,
 } from './sector3Progress/zoneRules';
-export {
-  attemptSector3Backtrack,
-  type CreateSector3ZoneRunOptions,
-  createSector3ZoneRunState,
-  type DefeatSector3BossResult,
-  type DeploySector3ZoneOptions,
-  type DeploySector3ZoneResult,
-  defeatSector3FinalFloorBoss,
-  deploySector3Zone,
-  descendSector3Floor,
-  type ExtractSector3ZoneResult,
-  extractSector3Zone,
-  onSector3HostileDefeated,
-  onSector3PlayerDeath,
-  type Sector3PlayerDeathResult,
-  type Sector3ZoneRunState,
-  stepSector3ZoneRun,
-} from './sector3Progress/zoneRun';
 export {
   OUTPOST_3_HUB_ID,
   OUTPOST_4_HUB_ID,

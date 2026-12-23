@@ -1,15 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
-  attemptSector2Backtrack,
   authorizeFoundryTransit,
   authorizeOutpost3Exit,
   canTravelFromSector2ToHub,
   createSector2ProgressState,
-  createSector2ZoneRunState,
-  defeatSector2FinalFloorBoss,
-  deploySector2Zone,
-  descendSector2Floor,
-  extractSector2Zone,
   getSector2FloorCheckpoint,
   getSector2Overview,
   getSector2ZoneFloorCount,
@@ -21,8 +15,6 @@ import {
   OUTPOST_2_HUB_ID,
   OUTPOST_3_HUB_ID,
   OUTPOST3_AWAITING_EXIT_LORE_PROMPT,
-  onSector2HostileDefeated,
-  onSector2PlayerDeath,
   parseSector2Progress,
   parseSector2ProgressOrDefault,
   resetSector2FloorCheckpointOnDeath,
@@ -35,18 +27,10 @@ import {
   Sector2ProgressSchema,
   saveSector2FloorCheckpoint,
   signFoundryTelemetrySeal,
-  stepSector2ZoneRun,
   syncSector2ZoneFromSectorClearance,
 } from '../../../src/sim/systems/sector2Progress';
-import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
 
-const WALKABLE_TILES = [
-  { x: 0, z: 0, walkable: true },
-  { x: 12, z: 0, walkable: true },
-  { x: 16, z: 4, walkable: true },
-];
-
-describe('Sector 2 progression, canonical levels, descent, checkpoints, boss summon, and Outpost III lore gate', () => {
+describe('Sector 2 progression, canonical levels, checkpoints, and Outpost III lore gate', () => {
   test('Sector 2 zones start uncleared with canonical specs and Outpost III locked', () => {
     const state = createSector2ProgressState();
 
@@ -142,17 +126,6 @@ describe('Sector 2 progression, canonical levels, descent, checkpoints, boss sum
     expect(isSector2ZoneUnlocked(state, 'ferrofluid_forge')).toBe(false);
     expect(isSector2ZoneUnlocked(state, 'amber_dew')).toBe(false);
 
-    // Deploying to locked zones via Sector2ZoneRunState is blocked
-    const runState = createSector2ZoneRunState(state);
-    const lockedDeploy = deploySector2Zone(runState, {
-      zoneId: 'ferrofluid_forge',
-      zoneSeed: 202,
-      initialHostiles: 4,
-    });
-    expect(lockedDeploy.ok).toBe(false);
-    expect(lockedDeploy.reason).toBe('zone_locked');
-    expect(lockedDeploy.descent).toBeNull();
-
     // Clearing sodium_lightbox unlocks ferrofluid_forge only
     state = markSector2ZoneCleared(state, 'sodium_lightbox', { tick: 100 }).state;
     expect(isSector2ZoneUnlocked(state, 'sodium_lightbox')).toBe(true);
@@ -235,91 +208,7 @@ describe('Sector 2 progression, canonical levels, descent, checkpoints, boss sum
     expect(cleared.state.zones.ferrofluid_forge.status).toBe('cleared');
   });
 
-  test('One-way floor descent (3/4/5 floors), sealed floor backtrack block, and 120-step final-floor boss summon', () => {
-    const runState = createSector2ZoneRunState();
-    const deploy = deploySector2Zone(runState, {
-      zoneId: 'sodium_lightbox',
-      zoneSeed: 777,
-      initialHostiles: 2,
-      playerPos: { x: 0, z: 0 },
-      walkableTiles: WALKABLE_TILES,
-    });
-
-    expect(deploy.ok).toBe(true);
-    expect(deploy.totalFloors).toBe(3);
-    expect(deploy.currentFloor).toBe(1);
-    expect(deploy.zoneLevel).toBe(7);
-    expect(deploy.bossLevel).toBe(10);
-    expect(deploy.bossName).toBe('MONOLITH ARBITER');
-    expect(runState.descent?.sealedFloors).toEqual([]);
-
-    // Cannot descend while hostiles remain
-    expect(descendSector2Floor(runState, 2)).toEqual([]);
-    expect(runState.descent?.currentFloor).toBe(1);
-
-    // Clear Floor 1 -> opens Descent Gate, boss remains dormant
-    onSector2HostileDefeated(runState);
-    onSector2HostileDefeated(runState);
-    expect(runState.descent?.descentGateOpen).toBe(true);
-    expect(runState.descent?.activeClearance.bossState).toBe('dormant');
-
-    // Stepping 150 ticks on non-final cleared floor never summons boss
-    stepSector2ZoneRun(runState, 150);
-    expect(runState.descent?.activeClearance.bossState).toBe('dormant');
-
-    // Descend 1 -> 2; Floor 1 is sealed and backtracking is rejected
-    const desc1to2 = descendSector2Floor(runState, 2);
-    expect(desc1to2[0]?.type).toBe('floorDescended');
-    expect(runState.descent?.currentFloor).toBe(2);
-    expect(runState.descent?.sealedFloors).toEqual([1]);
-    expect(attemptSector2Backtrack(runState, 1)).toEqual({
-      allowed: false,
-      targetFloor: 1,
-      currentFloor: 2,
-      reason: 'NO_BACKTRACKING_SEALED_FLOOR',
-    });
-    expect(attemptSector2Backtrack(runState, 3)).toEqual({
-      allowed: false,
-      targetFloor: 3,
-      currentFloor: 2,
-      reason: 'FLOOR_NOT_REACHED',
-    });
-
-    // Clear Floor 2 and descend 2 -> 3 (final floor)
-    onSector2HostileDefeated(runState);
-    onSector2HostileDefeated(runState);
-    descendSector2Floor(runState, 2);
-    expect(runState.descent?.currentFloor).toBe(3);
-    expect(runState.descent?.sealedFloors).toEqual([1, 2]);
-
-    // Clear Floor 3 hostiles -> enters exact 120-step boss summon telegraph
-    onSector2HostileDefeated(runState);
-    const telegraphEvents = onSector2HostileDefeated(runState);
-    expect(telegraphEvents[0]?.type).toBe('finalFloorBossTelegraphStarted');
-    expect(runState.descent?.floorStatus).toBe('boss_telegraphing');
-    expect(runState.descent?.activeClearance.bossSummonTelegraph).toBe(BOSS_SUMMON_TELEGRAPH_STEPS);
-    expect(BOSS_SUMMON_TELEGRAPH_STEPS).toBe(120);
-
-    // 119 steps -> still telegraphing
-    stepSector2ZoneRun(runState, 119);
-    expect(runState.descent?.floorStatus).toBe('boss_telegraphing');
-    expect(runState.descent?.activeClearance.bossSummonTelegraph).toBe(1);
-
-    // Step 120 -> summons final-floor boss
-    const summonEvents = stepSector2ZoneRun(runState, 1);
-    expect(summonEvents.some((e) => e.type === 'finalFloorBossSummoned')).toBe(true);
-    expect(runState.descent?.floorStatus).toBe('boss_active');
-    expect(runState.descent?.activeClearance.bossSummonTelegraph).toBe(0);
-
-    // Defeating final-floor boss opens extraction gate and marks zone cleared
-    const bossKill = defeatSector2FinalFloorBoss(runState);
-    expect(bossKill.ok).toBe(true);
-    expect(runState.descent?.extractionGateOpen).toBe(true);
-    expect(runState.progress.zones.sodium_lightbox.status).toBe('cleared');
-    expect(isSector2ZoneUnlocked(runState.progress, 'ferrofluid_forge')).toBe(true);
-  });
-
-  test('Extract checkpoint saves/resumes floor and player death resets active zone checkpoint to Floor 1', () => {
+  test('Floor checkpoints are clamped to the Zone and reset on their own', () => {
     let progress = markSector2ZoneCleared(createSector2ProgressState(), 'sodium_lightbox').state;
     expect(getSector2FloorCheckpoint(progress, 'ferrofluid_forge')).toBe(1);
 
@@ -327,60 +216,12 @@ describe('Sector 2 progression, canonical levels, descent, checkpoints, boss sum
     progress = saveSector2FloorCheckpoint(progress, 'sodium_lightbox', 99);
     expect(getSector2FloorCheckpoint(progress, 'sodium_lightbox')).toBe(3);
 
-    const runState = createSector2ZoneRunState(progress);
-    const deploy1 = deploySector2Zone(runState, {
-      zoneId: 'ferrofluid_forge',
-      zoneSeed: 901,
-      initialHostiles: 1,
-    });
-    expect(deploy1.totalFloors).toBe(4);
-    expect(deploy1.currentFloor).toBe(1);
-
-    // Clear Floor 1 & 2 -> descend to Floor 3, then extract
-    onSector2HostileDefeated(runState);
-    descendSector2Floor(runState, 1);
-    onSector2HostileDefeated(runState);
-    descendSector2Floor(runState, 2);
-    expect(runState.descent?.currentFloor).toBe(3);
-
-    const extracted = extractSector2Zone(runState);
-    expect(extracted.ok).toBe(true);
-    expect(extracted.savedFloor).toBe(3);
-    expect(getSector2FloorCheckpoint(runState.progress, 'ferrofluid_forge')).toBe(3);
-    expect(runState.activeZoneId).toBeNull();
-
-    // Next deployment into ferrofluid_forge resumes directly at Floor 3
-    const resumed = deploySector2Zone(runState, {
-      zoneId: 'ferrofluid_forge',
-      zoneSeed: 902,
-      initialHostiles: 2,
-    });
-    expect(resumed.ok).toBe(true);
-    expect(resumed.currentFloor).toBe(3);
-    expect(resumed.descent?.sealedFloors).toEqual([1, 2]);
-
-    // Player death resets ferrofluid_forge checkpoint back to Floor 1, preserving sodium_lightbox checkpoint
-    const death = onSector2PlayerDeath(runState);
-    expect(death.ok).toBe(true);
-    expect(death.zoneId).toBe('ferrofluid_forge');
-    expect(death.resetFloor).toBe(1);
-    expect(getSector2FloorCheckpoint(runState.progress, 'ferrofluid_forge')).toBe(1);
-    expect(getSector2FloorCheckpoint(runState.progress, 'sodium_lightbox')).toBe(3);
-
-    // Re-deploying after death starts back at Floor 1
-    const afterDeath = deploySector2Zone(runState, {
-      zoneId: 'ferrofluid_forge',
-      zoneSeed: 903,
-      initialHostiles: 2,
-    });
-    expect(afterDeath.currentFloor).toBe(1);
-    expect(afterDeath.descent?.sealedFloors).toEqual([]);
-
     // Direct death helper is also safe and isolated per zone
-    const manualSave = saveSector2FloorCheckpoint(runState.progress, 'ferrofluid_forge', 4);
+    const manualSave = saveSector2FloorCheckpoint(progress, 'ferrofluid_forge', 4);
     expect(getSector2FloorCheckpoint(manualSave, 'ferrofluid_forge')).toBe(4);
     const manualReset = resetSector2FloorCheckpointOnDeath(manualSave, 'ferrofluid_forge');
     expect(getSector2FloorCheckpoint(manualReset, 'ferrofluid_forge')).toBe(1);
+    expect(getSector2FloorCheckpoint(manualReset, 'sodium_lightbox')).toBe(3);
   });
 
   test('Clearing 3rd Sector 2 zone enters awaiting_exit_lore; completing Outpost II lore opens Outpost III (hub_gallery)', () => {

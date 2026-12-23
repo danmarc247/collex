@@ -1,11 +1,13 @@
 /**
  * Pure headless Sector 2 Zone Progression, Canonical Fixed Levels (Lv 7 / 9 / 11),
- * Fixed 3 / 4 / 5 Floor Descent, Extract Checkpoints, Death Reset, 120-Step Boss Summon,
+ * Fixed 3 / 4 / 5 Floor Counts, Floor Checkpoints,
  * and Outpost III (`hub_gallery`) Pre-Exit Lore Gate (`src/sim/systems/sector2Progress.ts`).
  *
  * Zero Three.js, zero DOM, zero wall-clock reads, zero unseeded randomness.
  * Mirrors `src/sim/systems/sectorProgress.ts` conventions for Sector II (`hub_foundry`):
  * `sodium_lightbox` (3 floors, Lv 7) -> `ferrofluid_forge` (4 floors, Lv 9) -> `amber_dew` (5 floors, Lv 11).
+ *
+ * A run through a Zone lives in `flow/sector2/`.
  *
  * The parts are in `sector2Progress/`; this file keeps the import path and the exports.
  */
@@ -59,24 +61,6 @@ export {
   resolveSector2BossLevel,
   resolveSector2ZoneLevel,
 } from './sector2Progress/zoneRules';
-export {
-  attemptSector2Backtrack,
-  type CreateSector2ZoneRunOptions,
-  createSector2ZoneRunState,
-  type DefeatSector2BossResult,
-  type DeploySector2ZoneOptions,
-  type DeploySector2ZoneResult,
-  defeatSector2FinalFloorBoss,
-  deploySector2Zone,
-  descendSector2Floor,
-  type ExtractSector2ZoneResult,
-  extractSector2Zone,
-  onSector2HostileDefeated,
-  onSector2PlayerDeath,
-  type Sector2PlayerDeathResult,
-  type Sector2ZoneRunState,
-  stepSector2ZoneRun,
-} from './sector2Progress/zoneRun';
 export {
   OUTPOST_3_HUB_ID,
   OUTPOST3_AWAITING_EXIT_LORE_PROMPT,
