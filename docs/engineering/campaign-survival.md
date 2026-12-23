@@ -70,6 +70,48 @@ Revision `53af6b4b` · 9 campaigns
   and one exceeded 180. See [finale survival](finale-survival.md) and Collex-vofx.
   Phase timing needs a separate review before any balance changes.
 
+## Long first clears
+
+For the 12 first clears over three minutes, the table below compares each
+campaign fight with two isolated replays at `428b8fb4`. Both use the recorded
+character level, boss level, maximum health and worn gear. In the last column
+only the weapon changes to the one worn for the next Zone boss. It can include
+later calibration, affixes and sockets. This is a sensitivity test. It does
+not assume the later weapon was available or equippable on the first visit.
+
+The arena uses a damage-proof player, skills and a short starting distance.
+It excludes the journey and cannot measure survival. First contact and first
+HP loss are simulation steps at 60 Hz. Immunity counts steps that began with
+boss phase protection active. Earlier arena columns could reroll the boss level
+and health on the first step. Discard those columns when using older records.
+The campaign figures above come from live fights and are unaffected.
+
+| Seed | Weapon | Zone | Campaign (s) | Arena (s) | First hit | First HP loss | Immunity (s) | Later weapon (s) |
+|---:|---|---|---:|---:|---:|---:|---:|---:|
+| 11 | halberd | cyanotype_vault | 279.1 | 290.8 | 13 | 13 | 1.6 | 211.5 |
+| 11 | halberd | bloom_gallery | 221.9 | 199.4 | 13 | 13 | 1.6 | 66.4 |
+| 11 | shotgun | corroded_noir | 216.8 | 132.4 | 8 | 8 | 1.6 | 65.3 |
+| 11 | shotgun | cyanotype_vault | 287.6 | 314.0 | 8 | 8 | 1.6 | 219.6 |
+| 23 | halberd | cyanotype_vault | 246.5 | 311.0 | 13 | 13 | 1.6 | 219.1 |
+| 23 | halberd | bloom_gallery | 213.8 | 150.2 | 13 | 13 | 1.6 | 98.0 |
+| 23 | rifle | cyanotype_vault | 200.2 | 278.1 | 15 | 15 | 1.6 | 193.1 |
+| 23 | rifle | sodium_lightbox | 180.2 | 159.5 | 14 | 14 | 1.6 | 117.0 |
+| 23 | shotgun | cyanotype_vault | 286.1 | 321.5 | 8 | 8 | 1.6 | 176.1 |
+| 7 | halberd | cyanotype_vault | 197.3 | 257.6 | 13 | 13 | 1.6 | 250.2 |
+| 7 | rifle | sodium_lightbox | 211.1 | 173.1 | 15 | 15 | 1.6 | 147.8 |
+| 7 | shotgun | subdeck_media | 181.8 | 164.7 | 8 | 8 | 1.6 | 99.5 |
+
+All six long Cyanotype Vault fights still exceeded three minutes in the
+arena. First contact took at most a quarter of a second and phase protection
+accounted for about 1.6 seconds. With the next weapon five of six still ran
+long. All six characters were level 7 against a level 12 boss with 34,559 HP.
+Review that encounter and the level gap before increasing drop rates across
+the campaign. The later weapon shortened all 12 replays. In Bloom Gallery
+the seed 11 halberd time fell from 199.4 to 66.4 seconds. The other five
+non-Vault cases already finished inside three minutes with their original
+weapon in the arena. The difference includes positioning, other enemies and
+player safety. It does not isolate approach time in a live Zone.
+
 ## Repeat boss fights
 
 In 31 of 36 pairs, the same character beat the boss faster on a repeat visit.
@@ -114,4 +156,12 @@ for seed in 7 11 23; do
   done
 done
 node tests/unit/playthrough/campaign/batch.ts "$CAMPAIGN_OUT"/*.json
+```
+
+
+To repeat the isolated comparisons, run this from the checkout containing
+the corrected measurement code with the same JSON directory.
+
+```bash
+CAMPAIGN_REPLAY="$CAMPAIGN_OUT" npm test -- longFights.measure --silent=false
 ```
