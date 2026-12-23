@@ -55,20 +55,18 @@ Issues in Beads are:
 - Branch-aware issue tracking
 - Dolt-native three-way merge resolution
 
-## Get Started with Beads
+## Use Collex on another machine
 
-Try Beads in your own projects:
+Use Git credentials with access to this repository. On a fresh checkout run
+`bash scripts/setup.sh`. With dependencies already installed and no local
+database, `npx bd bootstrap --yes` alone downloads the shared Dolt history.
+The project includes the embedded Dolt engine.
 
-```bash
-# Install Beads
-curl -sSL https://raw.githubusercontent.com/steveyegge/beads/main/scripts/install.sh | bash
-
-# Initialize in your repo
-bd init
-
-# Create your first issue
-bd create "Try out Beads"
-```
+In an existing checkout run `npx bd dolt pull` before work, then
+`npx bd ready`. Use `npx bd dolt push` to publish issue changes when authorized.
+Git pulls of main and Dolt pulls sync separate data. Keep the live database
+and backups ignored. If sync fails, preserve local data and resolve the remote
+or credentials before retrying.
 
 ## Learn More
 

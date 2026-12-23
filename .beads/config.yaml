@@ -73,5 +73,4 @@
 
 sync:
     remote: "git+https://github.com/danmarc247/collex"
-
 events-journal: true

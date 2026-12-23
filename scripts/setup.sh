@@ -14,9 +14,9 @@ fi
 node_modules/.bin/bd version
 npm run tools:setup
 if [[ ! -e .claude/skills ]]; then bash scripts/link-skills.sh; fi
-# Never merge a stale JSONL export into an existing Dolt database.
+# Clone the shared Dolt history once. Existing databases sync explicitly with bd dolt pull.
 if [[ -z "${CI:-}" && -f .beads/metadata.json && ! -d .beads/embeddeddolt && ! -d .beads/dolt ]]; then
-  node_modules/.bin/bd init --quiet --non-interactive --skip-agents --skip-hooks --init-if-missing
+  node_modules/.bin/bd bootstrap --yes
 fi
 if [[ ! -x /usr/bin/google-chrome ]] && [[ ! -x '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' ]]; then
   node_modules/.bin/playwright install chromium

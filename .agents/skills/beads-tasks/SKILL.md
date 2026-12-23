@@ -81,7 +81,7 @@ Use it for facts a future session would otherwise rediscover: a package quirk, a
 ## Sync
 
 - The first `npx bd dolt push --yes` adopts the git `origin` as Dolt remote and writes `refs/dolt/data` plus a branch `__dolt_remote_info__` there. It also commits `.beads/config.yaml`.
-- A fresh local clone initializes Beads with `npx bd init --quiet --non-interactive --skip-agents --skip-hooks --init-if-missing` (done by `scripts/setup.sh`). The command is safe to repeat.
+- On a fresh local clone, `scripts/setup.sh` runs `npx bd bootstrap --yes` to clone the configured Dolt remote. Verify with `npx bd ready`.
 - Before starting in a long-lived checkout: `npx bd dolt pull`.
 - Two clones that both created beads merged cleanly on pull and push.
 - Cloud sessions: `bd dolt push` writes `refs/dolt/data` and the branch `__dolt_remote_info__`. A session that may push only to its own branch does not run it without the owner's permission. Instead run `npx bd export --include-memories -o .beads/issues.jsonl`, commit that file in the bead and say so. Bootstrap leaves existing Dolt data untouched. Check export freshness before any explicit recovery import. Without `--include-memories` the file carries beads only.
@@ -95,7 +95,7 @@ Use it for facts a future session would otherwise rediscover: a package quirk, a
 
 ## Setup facts
 
-- `scripts/setup.sh` initializes with `--skip-agents --skip-hooks`. Without `--skip-agents`, `bd init` appends about 80 lines to `AGENTS.md` (pushing it past its size limit) and writes `.claude/settings.json`, `.codex/` and `.cursor/` files. Without `--skip-hooks` it installs five git hooks and sets `core.hooksPath`. Do not rerun `bd init` or `bd setup` with other flags.
+- `scripts/setup.sh` uses `bd bootstrap` for this repository. Without `--skip-agents`, `bd init` appends about 80 lines to `AGENTS.md` (pushing it past its size limit) and writes `.claude/settings.json`, `.codex/` and `.cursor/` files. Without `--skip-hooks` it installs five git hooks and sets `core.hooksPath`. Do not rerun `bd init` or `bd setup` with other flags.
 - Usage metrics are switched off with `npx bd metrics off` in setup.
 - `bd sql` does not work with the embedded database. To query it directly see the `dolt-data` skill.
 - Committed: `.beads/config.yaml`, `.beads/metadata.json`, `.beads/.gitignore`, `.beads/README.md`. Never commit `.beads/embeddeddolt/`.
