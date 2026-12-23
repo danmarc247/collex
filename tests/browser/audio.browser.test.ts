@@ -484,3 +484,36 @@ test('dialogue follows the effects slider and respects pause', async () => {
     }
   }
 });
+
+test('moving past an audible light reuses only the departing voice and resets on travel', async () => {
+  const { AudioGraph } = await import('../../src/engine/audio/audioGraph');
+  const { LightVoices } = await import('../../src/engine/audio/lightVoices');
+  const { blendCharacter, zoneWeights } = await import('../../src/engine/audio/layers');
+  const ctx = new OfflineAudioContext(2, 4800, 48000);
+  const limiter = new DynamicsCompressorNode(ctx);
+  const graph = new AudioGraph(
+    ctx,
+    {
+      connectFrom: (src) => src.connect(limiter),
+      connectTo: (dst) => limiter.connect(dst),
+      dispose: () => limiter.disconnect(),
+    },
+    blendCharacter(zoneWeights(mixOf('street'))),
+  );
+  try {
+    const pool = new LightVoices(ctx, graph.lightVoices, () => false);
+    const count = AUDIO_TUNING.lightVoices;
+    const lamps = Array.from({ length: count + 1 }, (_, x) => ({ ...(lights[0] as LevelLight), x, z: 0 }));
+    pool.setScene(lamps);
+    pool.update(listener(1, 0, 0), 0, 0);
+    const ids = () => graph.lightVoices.map((v) => v.light);
+    expect(ids()).toEqual(lamps.slice(0, count).map((l) => l.x));
+    pool.update(listener(17, count, 0), AUDIO_TUNING.lightReassign, 0);
+    expect(ids()).toEqual([count, ...lamps.slice(1, count).map((l) => l.x)]);
+    pool.setScene([]);
+    expect(ids()).toEqual(Array(count).fill(-1));
+  } finally {
+    graph.dispose();
+    limiter.disconnect();
+  }
+});
