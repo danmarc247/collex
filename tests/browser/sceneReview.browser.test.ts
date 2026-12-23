@@ -13,8 +13,9 @@ import { hexToWorld } from '../../src/sim/hex';
 import { sectorSeed } from '../../src/sim/level/generate';
 import { labyrinthActive, labyrinthRooms } from '../../src/sim/level/labyrinth';
 import { authorizeSector3Outpost3, deploySector3Zone } from '../../src/sim/systems/flow';
-import { Player, Position, PrevPosition } from '../../src/sim/traits';
-import { actions, equipWeapon, makeSim, must, placePlayer, run } from '../unit/sim/helpers';
+import { Player, Position, PrevPosition, Tactic } from '../../src/sim/traits';
+import { spawnTacticsPack } from '../unit/fixtures/tacticsPack';
+import { actions, equipWeapon, invulnerable, makeSim, must, placePlayer, run } from '../unit/sim/helpers';
 
 const shots = import.meta.env.VITE_REVIEW_SHOTS;
 test.skipIf(!shots)(
@@ -77,6 +78,22 @@ test.skipIf(!shots).each(['bloom_gallery', 'triptych_monolith', 'polarized_prism
     run(sim, actions(), 10);
     const focus = must(must(sim.player).get(Position));
     await capture(sim, focus, zone);
+  },
+  90000,
+);
+
+test.skipIf(!shots)(
+  'review two active packs from the tactics replay',
+  async () => {
+    const sim = makeSim({ scene: 'reference', seed: 7 });
+    const focus = { x: 12, z: 12 };
+    placePlayer(sim, focus.x, focus.z);
+    invulnerable(sim);
+    const pack = spawnTacticsPack(sim, focus.x, focus.z);
+    run(sim, actions(), 60);
+    const intents = pack.map((enemy) => must(enemy.get(Tactic)).intent);
+    expect(new Set(intents).size).toBeGreaterThan(1);
+    await capture(sim, focus, 'tactics');
   },
   90000,
 );

@@ -2,6 +2,7 @@
  * Live enemy tactics (openspec/changes/enemy-tactics-live): Sutra intents, cadence, Yuka steering,
  * determinism and budget. One test (or more) per spec scenario, named after it.
  */
+
 import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
@@ -9,6 +10,7 @@ import { step } from '../../../src/sim/step';
 import { TACTICS, tacticsBegin } from '../../../src/sim/systems/tactics';
 import { Enemy, Health, Position, PrevPosition, Tactic, Velocity } from '../../../src/sim/traits';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
+import { spawnTacticsPack } from '../fixtures/tacticsPack';
 import { actions, invulnerable, makeSim, must, placePlayer, refSim, run, spawn, tick } from './helpers';
 
 const PX = 12;
@@ -281,28 +283,9 @@ describe('Movement through Yuka steering', () => {
 });
 
 describe('Deterministic and within budget', () => {
-  const KINDS = ['standin', 'runner', 'enforcer', 'heretic', 'drone', 'standin'] as const;
-
   function packRun(): string {
     const sim = arena(7);
-    const out: Entity[] = [];
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const d = 4 + (i % 4) * 1.5;
-      out.push(
-        spawn(
-          sim,
-          KINDS[i % KINDS.length] as (typeof KINDS)[number],
-          PX + Math.sin(a) * d,
-          PZ + Math.cos(a) * d,
-          {
-            awake: true,
-            pack: 1 + (i % 2),
-            elite: i === 2,
-          },
-        ),
-      );
-    }
+    const out = spawnTacticsPack(sim, PX, PZ);
     const a = actions({ attack: true });
     for (let t = 0; t < 300; t++) {
       a.moveX = Math.sin(t / 30);

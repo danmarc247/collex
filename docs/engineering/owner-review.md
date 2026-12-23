@@ -36,7 +36,7 @@ Reply with the numbers to accept, or “yes except …”. Each picture opens at
 The opening, map and skill captures come from the WebGL 2 Playwright run at
 `614720f0`, except for the 22 December orbital comparison. The merchant and
 Tenement fixtures use `859b48a1` with the review tests. To refresh them, run
-`VITE_REVIEW_SHOTS=../../docs/engineering/media/decisions npm run test:browser -- caveReview outpostServices`.
+`VITE_REVIEW_SHOTS=../../docs/engineering/media/decisions npm run test:browser -- sceneReview outpostServices`.
 The merchant fixture uses a funded test inventory. The cave fixture places the
 camera and character at the centre of a room selected by the generator.
 The kit comparison shows the 22 December alternatives. The White Void image
@@ -47,4 +47,4 @@ arrival motion, dialogue and late Sector sounds.
 The console capture shows a player with no gear to recalibrate. The separate
 [training bay capture](media/decisions/proving-bay.png) shows a halberd hit
 and the damage readout. Reproduce both with
-`VITE_REVIEW_SHOTS=../../docs/engineering/media/decisions npm run test:browser -- browser/hud.browser caveReview`.
+`VITE_REVIEW_SHOTS=../../docs/engineering/media/decisions npm run test:browser -- browser/hud.browser sceneReview`.

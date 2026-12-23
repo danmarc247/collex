@@ -22,4 +22,10 @@
 | Boss surges faster | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 |
 | Strike timing is unchanged | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 |
 | Same seed, same tactics | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 |
-| Step budget with a full sector awake | `TACTICS_BUDGET=1 npm test -- unit/sim/tactics.test --silent=false` | Collex-tbf | 2026-12-23, 600 enemies, 60 warmup and 300 timed steps. Mean 3.87 ms with one campaign running, 4.70 ms under heavier concurrent load. |
+| Step budget with a full sector awake | `tests/unit/sim/tactics.test.ts` | Collex-tbf | 2026-12-23, 600 enemies, 60 warmup and 300 timed steps. Mean 3.87 ms with one campaign running, 4.70 ms under heavier concurrent load. |
+
+Run `TACTICS_BUDGET=1 npm test -- unit/sim/tactics.test --silent=false` to include the timing assertion.
+
+## Rendered evidence · 23 December 2026
+
+[Two active packs](../../../docs/engineering/media/decisions/tactics.png) share the seed 7 replay's twelve starting positions. The capture holds the player still for 60 steps and checks that multiple intents are active. It illustrates the encounter only. The 600-enemy timing above runs separately without rendering. Reproduce the capture with `VITE_REVIEW_SHOTS=../../docs/engineering/media/decisions npm run test:browser -- sceneReview -t 'active packs'`.
