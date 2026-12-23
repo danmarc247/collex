@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
  * The JavaScript a first visit downloads before any game code can run: the entry chunk and
  * everything it imports statically. Raise the budget only with a reason in the commit.
  */
-const BUDGET_GZIP_BYTES = 1_000_000;
+const BUDGET_GZIP_BYTES = 960_000;
 
 describe('boot bundle', () => {
   it('stays within the size budget and leaves the debug Inspector and console out', async () => {
@@ -40,6 +40,9 @@ describe('boot bundle', () => {
     ).toEqual([]);
     expect(modules.filter((id) => id.endsWith('/hud/debug/console.ts'))).toEqual([]);
     expect(modules.filter((id) => id.includes('/node_modules/d3-'))).toEqual([]);
+    expect(
+      modules.filter((id) => /\/node_modules\/(three-mesh-bvh|three\.quarks|quarks\.core)\//.test(id)),
+    ).toEqual([]);
     expect(gzip).toBeLessThanOrEqual(BUDGET_GZIP_BYTES);
   }, 120_000);
 });

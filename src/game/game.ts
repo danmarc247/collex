@@ -3,7 +3,6 @@ import { gameBus } from '../engine/bus';
 import { createInput } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
-import { installBvh } from '../engine/physics/bvh';
 import { pickTier, type Quality } from '../engine/quality';
 import { createStatsOverlay } from '../engine/statsOverlay';
 import type { Command } from '../sim/actions';
@@ -56,7 +55,6 @@ import { createHudSync } from './hudSync';
 import { createLootPresentation } from './lootPresentation';
 import { createPlaceDownloads } from './placeDownloads';
 import { createGroundCursor } from './view/cursor';
-import { createQuarksFx } from './view/fx/quarks';
 import { createTitleSculpture } from './view/titleSculpture';
 import type { ViewContext } from './view/types';
 
@@ -78,7 +76,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const { sim, session, save, useSaves } = createStartState(opts);
   /* ---------- rendering ---------- */
   const loot = createLootPresentation(sim, () => settings.current.lootFilter.rules);
-  installBvh();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x07090c);
   const rig = createCameraRig(1);
@@ -221,8 +218,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const orbitalTransition = testMode ? null : lazyTransition();
   orbitalTransition?.setEnabled(!settings.current.reduceFlashing);
   const zonePreload = createZonePreloadOverlay(!testMode);
-  const quarksFx = createQuarksFx(scene);
-  const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
+  const quarksFx = modules.createParticles?.(scene) ?? null;
+  const offBurst = gameBus.on('combat:burst', (b) => quarksFx?.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
   const offInspector = bindInspectorToggle(renderer, !testMode);
   const collapse = createCollapseController(collapseSound(audio, () => settings.current));
@@ -474,7 +471,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       orbitalTransition?.dispose();
       zonePreload.dispose();
       placeDownloads?.dispose();
-      quarksFx.dispose();
+      quarksFx?.dispose();
       persist();
       viewport.dispose();
       window.removeEventListener('collex:vfx-preview', onVfxPreview);

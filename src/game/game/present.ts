@@ -44,7 +44,7 @@ export function createPresent(deps: {
   levels: LevelViews;
   tension: ZoneTension;
   cursor: GroundCursor;
-  particles: QuarksFx;
+  particles: QuarksFx | null;
   statsOverlay: Pick<StatsOverlay, 'update'>;
   /** Decay of the interface for this much Friction, 0..1 each. */
   decay(friction: number): number;
@@ -102,6 +102,7 @@ export function createPresent(deps: {
   };
 
   const updateParticles = (events: readonly SimEvent[], dt: number): void => {
+    if (!particles) return;
     for (const ev of events) {
       if (ev.type === 'hit') {
         particles.burst(ev.x, 1.0, ev.z, ev.crit ? 0xff2442 : 0x18e0d0, ev.crit ? 22 : 10);

@@ -19,11 +19,10 @@ export default defineConfig({
           groups: [
             {
               name: 'vendor-three',
-              // Keep level-only textures, asset loaders and the debug Inspector in their lazy chunks.
+              // Keep BVH, particles, level-only textures, asset loaders and the debug Inspector in their lazy chunks.
               test: (id: string) =>
-                /[\\/]node_modules[\\/](?:three|three-mesh-bvh|three\.quarks|camera-controls)[\\/]/.test(
-                  id,
-                ) && !/[\\/]examples[\\/]jsm[\\/](?:inspector|loaders|libs)[\\/]/.test(id),
+                /[\\/]node_modules[\\/](?:three|camera-controls)[\\/]/.test(id) &&
+                !/[\\/]examples[\\/]jsm[\\/](?:inspector|loaders|libs)[\\/]/.test(id),
               priority: 40,
             },
             {

@@ -59,7 +59,7 @@ export function createZoneTension(deps: {
   controls: PostControls;
   rig: Pick<CameraRig, 'addShake'>;
   screenFlash: FlashLimiter;
-  particles: Pick<QuarksFx, 'burst'>;
+  particles: Pick<QuarksFx, 'burst'> | null;
   musicDriver: MusicLoopDriver | null;
   audio?: Pick<AudioEngine, 'notifyTensionState'> | null;
   reducedMotion(): boolean;
@@ -85,7 +85,7 @@ export function createZoneTension(deps: {
     screenFlash.flash(calm ? 0.14 : 0.24, 0x9e112b);
     screenFlash.addPulse(calm ? 0.15 : 0.45);
     if (!calm) deps.rig.addShake(0.16);
-    deps.particles.burst(x, 1.25, z, 0xff2442, calm ? 10 : 18);
+    deps.particles?.burst(x, 1.25, z, 0xff2442, calm ? 10 : 18);
   };
 
   /** A boss announces itself, starts without announcement, or reaches its next phase. */

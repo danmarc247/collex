@@ -158,3 +158,9 @@ Recreate the five HUD sizes, two character layouts and map from the project root
 mkdir -p review/scales
 VITE_SHOTS="$PWD/review/scales" npm run test:browser -- tests/browser/{hudPolish,characterScreen,minimap}.browser.test.ts
 ```
+
+## Startup JavaScript on 23 December 2026
+
+The [production bundle test](../../tests/unit/build/bundleBudget.test.ts) sums gzip bytes for the entry and its static imports. Moving particle setup into the module registry and letting the first level geometry install its BVH reduced this total from 990,561 bytes at `93ad6ad8` to 941,145 bytes. The regression limit is now 960,000 bytes.
+
+A fresh Chromium profile at 50 Mbit/s with 12 ms emulated latency recorded 941,479 same-origin JavaScript body bytes at the flashing notice, and 1,367,818 at the character roster. The registry requests the deferred dependencies alongside the level modules after confirmation. Neither checkpoint measures the full first playable level or its five-second target.

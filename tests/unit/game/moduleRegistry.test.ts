@@ -37,6 +37,7 @@ describe('loadModules', () => {
     expect(fetch).toHaveBeenCalledWith('/x/story/collex.json');
     expect(m.narrator).toEqual({ json: '{}', seed: 7, saved: 'saved' });
     expect(m.views).toHaveLength(2);
+    expect(m.createParticles).toBe((await import('../../../src/game/view/fx/quarks')).createQuarksFx);
   });
 
   test('a module that fails is reported and left out, the rest still load', async () => {

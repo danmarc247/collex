@@ -28,7 +28,7 @@ async function optional<T>(name: string, opts: RegistryOptions, load: () => Prom
 
 /** Every module download starts at once; the order of `views` stays level first, actors second. */
 export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
-  const [audio, level, actors, narrator, places] = await Promise.all([
+  const [audio, level, actors, narrator, places, particles] = await Promise.all([
     optional<AudioEngine>('audio', opts, async () => (await import('../engine/audio')).createAudioEngine()),
     optional('level view', opts, () => import('./view/level')),
     optional('actors view', opts, () => import('./view/actors')),
@@ -41,6 +41,7 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
       return createNarrator(await response.text(), opts.seed, await opts.story);
     }),
     optional('place files', opts, () => import('./view/level/placeFiles')),
+    optional('particles', opts, () => import('./view/fx/quarks')),
   ]);
   const views: ViewFactory[] = [];
   if (level) {
@@ -60,5 +61,11 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
       return { update: (s, e, f) => view.update(s, e, f), dispose: () => {} };
     });
   }
-  return { views, audio, narrator, placeFiles: places?.placeFiles };
+  return {
+    views,
+    audio,
+    narrator,
+    createParticles: particles?.createQuarksFx,
+    placeFiles: places?.placeFiles,
+  };
 }
