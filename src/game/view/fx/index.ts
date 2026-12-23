@@ -10,7 +10,7 @@ import type { BossAttackInstance, BossPatternId } from '../../../sim/ai/bossChor
 import type { SimEvent } from '../../../sim/events';
 import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/sim';
-import { getActiveLiveBossTelegraphs } from '../../../sim/systems/bossChoreography';
+
 import { AuraMarks } from './auraMarks';
 import {
   type BossTelegraphActivateOptions,
@@ -35,13 +35,13 @@ import { drawDecoys } from './decoys';
 import { Drops } from './drops';
 import { BLEED, CAPACITY, PAINT_COLOR, PAL, TELEGRAPH } from './fx-tuning';
 import { FlashLights } from './lights';
+import { isSector2BossDeathArchetype, LiveBossTelegraphs } from './liveBossTelegraphs';
 import { Particles } from './particles';
 import { Projectiles } from './projectiles';
 import { PROP_FX_MATERIAL } from './propFxMaterial';
 import { PropScuffs } from './propScuffs';
 import { createQuarksFx, type QuarksFx } from './quarks';
 import { SectorFx } from './sectors';
-import { earlyShockRings } from './sectors/bossShock';
 import { type CameraBasis, CosmeticRng } from './shared';
 import { SpriteBatch } from './sprites';
 import { Telegraphs } from './telegraphs';
@@ -64,17 +64,6 @@ export interface ActorLookup {
   /** True while the entity can still strike (alive, winding up or striking). */
   canStrike(entity: number): boolean;
   player: { x: number; z: number; ok: boolean };
-}
-
-function isSector2BossDeathArchetype(archetype: string | undefined): boolean {
-  return (
-    archetype === 'cobalt_leviathan' ||
-    archetype === 'monolith_arbiter' ||
-    archetype === 'copper_oxide_king' ||
-    archetype === 'copper_oxide_prime' ||
-    archetype === 'amber_hydra' ||
-    archetype === 'amber_manifold'
-  );
 }
 
 export class Fx {
@@ -105,8 +94,7 @@ export class Fx {
 
   private readonly deaths: DeathPool;
   private readonly propScuffs = new PropScuffs();
-  private hadLiveSector1Telegraph = false;
-  private hadLiveSector2Telegraph = false;
+  private readonly liveBoss: LiveBossTelegraphs;
   private disposed = false;
   private readonly cancelCheck = (ent: number): void => {
     if (this.look && !this.look.canStrike(ent)) this.telegraphs.cancel(ent, this.time);
@@ -141,6 +129,7 @@ export class Fx {
     this.phaseShiftRings = createPhaseShiftShockwaveRenderer({
       resolution: bossTelegraphOptions?.resolution,
     });
+    this.liveBoss = new LiveBossTelegraphs(this.bossTelegraphs, this.sector2Telegraphs, this.phaseShiftRings);
     this.projectiles = new Projectiles(propMaterial);
     this.drops = new Drops(tintedMaterial, 128, cap.beams);
     this.lights = new FlashLights(cap.lights);
@@ -215,41 +204,7 @@ export class Fx {
   syncLiveBossState(sim: Sim, time: number): void {
     if (this.disposed) return;
     this.time = time;
-    this.phaseShiftRings.sync(earlyShockRings(sim.world));
-
-    const liveTelegraphs = getActiveLiveBossTelegraphs(sim.world);
-    const active = liveTelegraphs[0] ?? null;
-    if (!active) {
-      if (this.hadLiveSector1Telegraph) {
-        this.bossTelegraphs.clear();
-        this.hadLiveSector1Telegraph = false;
-      }
-      if (this.hadLiveSector2Telegraph) {
-        this.sector2Telegraphs.clear();
-        this.hadLiveSector2Telegraph = false;
-      }
-      return;
-    }
-
-    const isSector2 =
-      Boolean(active.capstonePattern) ||
-      Boolean(active.sector2ZoneId) ||
-      isSector2BossDeathArchetype(active.bossArchetype);
-    if (isSector2) {
-      this.sector2Telegraphs.syncLiveTelegraph(active);
-      this.hadLiveSector2Telegraph = true;
-      if (this.hadLiveSector1Telegraph) {
-        this.bossTelegraphs.clear();
-        this.hadLiveSector1Telegraph = false;
-      }
-    } else {
-      this.bossTelegraphs.syncAttack(active.attack, active.progress);
-      this.hadLiveSector1Telegraph = true;
-      if (this.hadLiveSector2Telegraph) {
-        this.sector2Telegraphs.clear();
-        this.hadLiveSector2Telegraph = false;
-      }
-    }
+    this.liveBoss.sync(sim.world);
   }
 
   /** Turns this frame's events into effects. `time` is FrameInfo.time. */
@@ -502,11 +457,7 @@ export class Fx {
     this.deaths.clear();
     this.particles.clear();
     this.telegraphs.clear();
-    this.bossTelegraphs.clear();
-    this.sector2Telegraphs.clear();
-    this.phaseShiftRings.sync(null);
-    this.hadLiveSector1Telegraph = false;
-    this.hadLiveSector2Telegraph = false;
+    this.liveBoss.clear();
     this.trails.clear();
     this.projectiles.clear();
     this.lights.clear();

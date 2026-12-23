@@ -33,7 +33,6 @@
   "src/game/view/actors/weaponMounts.ts": 630,
   "src/game/view/fx/deathChoreography.ts": 594,
   "src/game/view/fx/fx-tuning.ts": 532,
-  "src/game/view/fx/index.ts": 536,
   "src/game/view/level/tilesets.ts": 655,
   "src/game/view/zones/galleryOpticView.ts": 614,
   "src/sim/content/contracts.ts": 546,

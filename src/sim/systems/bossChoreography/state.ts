@@ -71,45 +71,52 @@ export function getBossPhase(world: World, entity: Entity): BossPhase {
   return worldBossStores.get(world)?.bosses.get(entity)?.phase ?? 1;
 }
 
+// Most steps have no pending effects or live telegraphs. Never expose a mutable shared list.
+const EMPTY: readonly never[] = Object.freeze([]);
+
 /** Drains and returns all emitted `phaseShiftKnockback` impulses queued on `world`. */
-export function drainPhaseShiftKnockbacks(world: World): PhaseShiftKnockbackImpulse[] {
+export function drainPhaseShiftKnockbacks(world: World): readonly PhaseShiftKnockbackImpulse[] {
   const store = worldBossStores.get(world);
-  if (!store || store.pendingKnockbacks.length === 0) return [];
+  if (!store || store.pendingKnockbacks.length === 0) return EMPTY;
   return store.pendingKnockbacks.splice(0, store.pendingKnockbacks.length);
 }
 
 /** Drains queued Sector 2 boss phase add-spawn requests for `enemies.ts`. */
-export function drainPendingBossAddSpawns(world: World): Sector2BossAddSpawnRequest[] {
+export function drainPendingBossAddSpawns(world: World): readonly Sector2BossAddSpawnRequest[] {
   const store = worldBossStores.get(world);
-  if (!store || store.pendingAddSpawns.length === 0) return [];
+  if (!store || store.pendingAddSpawns.length === 0) return EMPTY;
   return store.pendingAddSpawns.splice(0, store.pendingAddSpawns.length);
 }
 
 /** Drains queued boss attack hit/vortex effects for `enemies.ts`. */
-export function drainPendingBossAttackEffects(world: World): BossAttackEffect[] {
+export function drainPendingBossAttackEffects(world: World): readonly BossAttackEffect[] {
   const store = worldBossStores.get(world);
-  if (!store || store.pendingAttackEffects.length === 0) return [];
+  if (!store || store.pendingAttackEffects.length === 0) return EMPTY;
   return store.pendingAttackEffects.splice(0, store.pendingAttackEffects.length);
 }
 
 /** Returns active phase-shift shockwave ring telegraphs for all living bosses in `world`. */
-export function getActivePhaseShiftRings(world: World): PhaseShiftRingTelegraph[] {
+export function getActivePhaseShiftRings(world: World): readonly PhaseShiftRingTelegraph[] {
   const store = worldBossStores.get(world);
-  if (!store) return [];
-  const rings: PhaseShiftRingTelegraph[] = [];
+  if (!store) return EMPTY;
+  let rings: PhaseShiftRingTelegraph[] | undefined;
   for (const st of store.bosses.values()) {
-    if (st.activePhaseShiftRing?.active) rings.push(st.activePhaseShiftRing);
+    if (!st.activePhaseShiftRing?.active) continue;
+    rings ??= [];
+    rings.push(st.activePhaseShiftRing);
   }
-  return rings;
+  return rings ?? EMPTY;
 }
 
 /** Returns active attack telegraphs for all living bosses in `world`. */
-export function getActiveLiveBossTelegraphs(world: World): LiveBossAttackTelegraph[] {
+export function getActiveLiveBossTelegraphs(world: World): readonly LiveBossAttackTelegraph[] {
   const store = worldBossStores.get(world);
-  if (!store) return [];
-  const list: LiveBossAttackTelegraph[] = [];
+  if (!store) return EMPTY;
+  let list: LiveBossAttackTelegraph[] | undefined;
   for (const st of store.bosses.values()) {
-    if (st.activeAttackTelegraph?.active) list.push(st.activeAttackTelegraph);
+    if (!st.activeAttackTelegraph?.active) continue;
+    list ??= [];
+    list.push(st.activeAttackTelegraph);
   }
-  return list;
+  return list ?? EMPTY;
 }

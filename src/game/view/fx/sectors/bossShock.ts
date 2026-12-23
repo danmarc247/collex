@@ -18,7 +18,10 @@ const INK = 0x18222e;
 const isLate = (r: PhaseShiftRingTelegraph) => r.bossArchetype !== undefined && r.sector2ZoneId === undefined;
 
 /** Rings of Sectors I and II, which have a renderer of their own. */
-export const earlyShockRings = (world: World) => getActivePhaseShiftRings(world).filter((r) => !isLate(r));
+export function earlyShockRings(world: World) {
+  const rings = getActivePhaseShiftRings(world);
+  return rings.length ? rings.filter((r) => !isLate(r)) : rings;
+}
 
 export function bossShock(f: SectorFrame, whiteFloor: boolean): void {
   for (const r of getActivePhaseShiftRings(f.sim.world)) {

@@ -5,6 +5,7 @@ import {
   createPhaseShiftShockwaveRenderer,
   SECTOR1_PHASE_SHIFT_RING_STYLES,
 } from '../../../src/game/view/fx/bossTelegraphs';
+import { LiveBossTelegraphs } from '../../../src/game/view/fx/liveBossTelegraphs';
 import { walkable } from '../../../src/sim/nav';
 import { step } from '../../../src/sim/step';
 import {
@@ -322,4 +323,41 @@ describe('Phase-shift shockwave ring telegraphs (WebGPU bossTelegraphs.ts)', () 
     expect(renderer.disposed).toBe(true);
     expect(pool.disposed).toBe(true);
   });
+});
+
+test('live boss sync leaves manual previews alone and clears each departed sector once', () => {
+  const sim = refSim(42);
+  const calls: string[] = [];
+  const view = new LiveBossTelegraphs(
+    { syncAttack: () => calls.push('first'), clear: () => calls.push('clear first') },
+    { syncLiveTelegraph: () => calls.push('second'), clear: () => calls.push('clear second') },
+    {
+      sync: (rings) => {
+        if (!rings) calls.push('reset rings');
+      },
+    },
+  );
+  view.sync(sim.world);
+  expect(calls).toEqual([]);
+  invulnerable(sim);
+  placePlayer(sim, 12, 12);
+  const boss = spawn(sim, 'understudy', 12, 15, { awake: true });
+  registerLiveBoss(sim, boss, { zoneId: 'corroded_noir', seed: 42 });
+  const state = must(getLiveBossState(sim.world, boss));
+  for (let i = 0; i < 120 && !state.activeAttackTelegraph?.active; i++) step(sim, actions());
+  const first = must(state.activeAttackTelegraph);
+  view.sync(sim.world);
+  state.activeAttackTelegraph = { ...first, bossArchetype: 'amber_hydra' };
+  view.sync(sim.world);
+  view.sync(sim.world);
+  state.activeAttackTelegraph = null;
+  view.sync(sim.world);
+  view.sync(sim.world);
+  expect(calls).toEqual(['first', 'second', 'clear first', 'second', 'clear second']);
+  state.activeAttackTelegraph = first;
+  view.sync(sim.world);
+  view.clear();
+  state.activeAttackTelegraph = null;
+  view.sync(sim.world);
+  expect(calls.slice(5)).toEqual(['first', 'clear first', 'clear second', 'reset rings']);
 });

@@ -2,7 +2,14 @@
 import { afterEach, expect, test } from 'vitest';
 import { DECAL } from '../../../../src/game/view/fx/decals';
 import { earlyShockRings, SHOCK } from '../../../../src/game/view/fx/sectors/bossShock';
-import { type RegisterLiveBossOptions, registerLiveBoss } from '../../../../src/sim/systems/bossChoreography';
+import {
+  drainPendingBossAddSpawns,
+  drainPendingBossAttackEffects,
+  drainPhaseShiftKnockbacks,
+  getActiveLiveBossTelegraphs,
+  type RegisterLiveBossOptions,
+  registerLiveBoss,
+} from '../../../../src/sim/systems/bossChoreography';
 import { damageEnemy } from '../../../../src/sim/systems/combat';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { Health } from '../../../../src/sim/traits';
@@ -58,4 +65,25 @@ test('a boss of Sector I keeps its own ring', () => {
   const view = breakPhase(sim, 'corroded_noir');
   expect(earlyShockRings(sim.world)).toHaveLength(1);
   expect(waves(view.draw(sim))).toHaveLength(0);
+});
+
+test('idle telegraph reads reuse immutable empty results across frames', () => {
+  const sim = lateArena('white_void');
+  const rings = earlyShockRings(sim.world);
+  const attacks = getActiveLiveBossTelegraphs(sim.world);
+  expect(rings).toHaveLength(0);
+  expect(attacks).toHaveLength(0);
+  expect(earlyShockRings(sim.world)).toBe(rings);
+  expect(getActiveLiveBossTelegraphs(sim.world)).toBe(attacks);
+  expect(Object.isFrozen(rings)).toBe(true);
+  expect(Object.isFrozen(attacks)).toBe(true);
+  registerLiveBoss(sim, foe(sim, 'understudy', 9), { zoneId: 'white_void' });
+  expect(earlyShockRings(sim.world)).toBe(rings);
+  expect(getActiveLiveBossTelegraphs(sim.world)).toBe(attacks);
+  for (const drain of [drainPendingBossAddSpawns, drainPendingBossAttackEffects, drainPhaseShiftKnockbacks]) {
+    const empty = drain(sim.world);
+    expect(empty).toHaveLength(0);
+    expect(Object.isFrozen(empty)).toBe(true);
+    expect(drain(sim.world)).toBe(empty);
+  }
 });
