@@ -25,13 +25,21 @@ test('seed 23 Amber Dew: the bot gets past the bend between two distant packs', 
   // Replay the crossing in both directions. A single change in nearest target
   // is normal. Reversing along the same two routes repeatedly is not.
   const targets = [];
-  for (const z of [22.76, 20.5, 22.76, 20.5, 22.76, 20.5, 22.76, 20.5]) {
+  for (let tick = 0; tick < 240; tick++) {
+    const z = tick % 40 < 20 ? 22.76 : 20.5;
     player.set(Position, { x: 28.36, z });
     stepAutoplayBot(sim, bot);
     targets.push(bot.target?.pursuit?.id);
   }
-  expect(targets.slice(0, 2)).toEqual([first, second]);
-  expect(new Set(targets.slice(-3)).size).toBe(1);
+  expect(targets.filter((_, i) => i % 20 === 0).slice(0, 6)).toEqual([
+    first,
+    second,
+    first,
+    second,
+    first,
+    second,
+  ]);
+  expect(new Set(targets.slice(-40)).size).toBe(1);
   for (let i = 0; i < 600; i++) {
     step(sim, stepAutoplayBot(sim, bot));
     const pos = must(player.get(Position));
@@ -56,4 +64,20 @@ test('pursuit yields to combat range, an awake threat or a defeated destination'
   expect(target()).toBe(nearer);
   sought.destroy();
   expect(target()).toBe(nearer);
+});
+
+test('a moving player may cross the same two approach routes repeatedly', () => {
+  const sim = makeSim({ scene: 'hub', seed: 23, save: saveAt(1, { level: 11, cleared: 2 }) });
+  deployZone(sim, 'amber_dew');
+  for (const e of [...sim.world.query(Enemy)]) e.destroy();
+  const left = spawn(sim, 'runner', 10, 10);
+  const right = spawn(sim, 'runner', 12, 10);
+  const bot = createAutoplayBotState();
+  const player = must(sim.player);
+  for (let tick = 0; tick < 240; tick++) {
+    const onLeft = tick % 40 < 20;
+    player.set(Position, { x: onLeft ? 10.9 : 11.1, z: 70 - tick / 10 });
+    stepAutoplayBot(sim, bot);
+    expect(bot.target?.pursuit?.id).toBe(onLeft ? left : right);
+  }
 });

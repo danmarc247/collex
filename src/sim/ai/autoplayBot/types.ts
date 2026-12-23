@@ -2,12 +2,22 @@
 
 export type AutoplayMode = 'EXPLORE' | 'COMBAT' | 'LOOT' | 'BACKTRACK' | 'EXTRACT';
 
+export interface Pursuit {
+  id: number;
+  previous?: number;
+  reversals: number;
+  originX: number;
+  originZ: number;
+  ticks: number;
+  committed: boolean;
+}
+
 export interface AutoplayTarget {
   x: number;
   z: number;
   label: string;
   cell?: number;
-  pursuit?: { id: number; previous?: number; reversals: number };
+  pursuit?: Pursuit;
 }
 
 export interface AutoplayBotState {

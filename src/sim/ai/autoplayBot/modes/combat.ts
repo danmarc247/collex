@@ -2,10 +2,10 @@
 
 import { cellAt } from '../../../nav';
 import { isOnPrologueRoute } from '../../../systems/prologueOnboarding';
-import { COMBAT_ENGAGE_RADIUS, DODGE_THREAT_RADIUS } from '../limits.data';
+import { COMBAT_ENGAGE_RADIUS, DODGE_THREAT_RADIUS, STALL_TICK_LIMIT } from '../limits.data';
 import { findIncomingProjectileThreat } from '../search';
 import { steerAlongPath } from '../steering';
-import type { AutoplayTarget } from '../types';
+import type { Pursuit } from '../types';
 import type { BotView } from '../view';
 
 /** Dodges, attacks or closes in on a nearby or awake enemy. True when there is one. */
@@ -85,10 +85,22 @@ export function fightNearbyEnemy(view: BotView): boolean {
   return false;
 }
 
-/** Track only consecutive reversals between the same two sleeping enemies. */
-function nextPursuit(last: AutoplayTarget['pursuit'], id: number) {
-  if (last?.id === id) return last;
-  return { id, previous: last?.id, reversals: last?.previous === id ? last.reversals + 1 : 0 };
+// Two distant routes can cross many times during a perfectly good approach.
+// Only break a loop after three seconds in a three-metre radius and at least
+// two round trips between the same enemies. Combat or a new mode ends pursuit.
+function nextPursuit(last: Pursuit | undefined, id: number, x: number, z: number): Pursuit {
+  if (last?.committed && last.id === id) return last;
+  if (!last || last.committed || Math.hypot(x - last.originX, z - last.originZ) > 3) {
+    return { id, originX: x, originZ: z, ticks: 1, reversals: 0, committed: false };
+  }
+  if (last.id !== id) {
+    last.reversals = last.previous === id ? last.reversals + 1 : 0;
+    last.previous = last.id;
+    last.id = id;
+  }
+  last.ticks++;
+  last.committed = last.ticks >= 3 * STALL_TICK_LIMIT && last.reversals >= 3;
+  return last;
 }
 
 /** Walks to any remaining distant enemy in the zone. True when there is one. */
@@ -100,7 +112,7 @@ export function seekDistantEnemy(view: BotView): boolean {
     botState.target = {
       x: nearestEnemy.x,
       z: nearestEnemy.z,
-      pursuit: nextPursuit(botState.target?.pursuit, nearestEnemy.entityId),
+      pursuit: nextPursuit(botState.target?.pursuit, nearestEnemy.entityId, px, pz),
       label: `SEEK_HOSTILE#${nearestEnemy.entityId}`,
       cell: enemyCell,
     };
