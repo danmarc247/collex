@@ -51,6 +51,10 @@ export function createRigPreview(
       container: rigBox,
       width: 280,
       height: 196,
+      onRendererFailure() {
+        rigViewport = null;
+        if (!isDisposed()) setHidden(rigFallback, false);
+      },
       reducedMotion: state?.settings.reducedMotion,
     });
     setHidden(rigFallback, true);

@@ -1,3 +1,4 @@
+import { WebGPURenderer } from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
@@ -562,4 +563,23 @@ test.each([0.85, 1.3])('1280px sheet columns stay readable at text scale %s', as
   }
   expect(right).toBeLessThanOrEqual(1280);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(1280);
+});
+
+test('the inventory returns to the silhouette if its dedicated renderer cannot start', async () => {
+  setup({ equipped: { ...noGear(), weapon: makeItem(1) } });
+  const init = vi
+    .spyOn(WebGPURenderer.prototype, 'init')
+    .mockRejectedValueOnce(Error('No available graphics context'));
+  try {
+    hud.toggleInventory(true);
+    expect(init).toHaveBeenCalledOnce();
+  } finally {
+    init.mockRestore();
+  }
+  await vi.waitFor(() => expect(host.querySelector('[data-testid=rig-viewport]')).toBeNull());
+  expect(shown('[data-testid=rig-viewport-fallback]')).toBe(true);
+  hud.toggleInventory(false);
+  hud.toggleInventory(true);
+  expect(host.querySelector('[data-testid=rig-viewport]')).toBeNull();
+  expect(shown('[data-testid=rig-viewport-fallback]')).toBe(true);
 });

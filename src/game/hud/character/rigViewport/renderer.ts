@@ -14,6 +14,14 @@ function detectForceWebGL(explicit?: boolean): boolean {
   }
 }
 
+async function release(renderer: RigViewportRenderer): Promise<void> {
+  try {
+    await renderer.dispose?.();
+  } catch (error) {
+    console.warn('Could not release the character preview renderer', error);
+  }
+}
+
 /** `width` and `height` are the size the renderer starts with. */
 export function createPreviewRenderer(
   options: RigViewportOptions,
@@ -21,12 +29,14 @@ export function createPreviewRenderer(
   width: number,
   height: number,
   isDisposed: () => boolean,
+  fail: () => void,
 ) {
   const forceWebGL = detectForceWebGL(options.forceWebGL);
   let renderCount = 0;
   let backend: 'webgpu' | 'webgl2' | 'headless' = 'headless';
   let renderer: RigViewportRenderer | null = null;
   let rendererInitStarted = false;
+  let active = false;
 
   const initRendererOnce = (): void => {
     if (rendererInitStarted || !canvas || isDisposed()) return;
@@ -35,10 +45,11 @@ export function createPreviewRenderer(
 
     const finishSetup = (r: RigViewportRenderer): void => {
       if (isDisposed()) {
-        r.dispose?.();
+        void release(r);
         return;
       }
       renderer = r;
+      renderer.frameAutoUpdate = active;
       const pr = finiteOr(
         options.pixelRatio,
         typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1,
@@ -48,53 +59,55 @@ export function createPreviewRenderer(
       backend = r.backend?.isWebGPUBackend ? 'webgpu' : 'webgl2';
     };
 
-    if (options.createRenderer) {
-      void options
-        .createRenderer(targetCanvas, forceWebGL)
-        .then(finishSetup)
-        .catch(() => {
-          backend = 'headless';
-        });
-      return;
-    }
-
-    try {
-      const webgpuRenderer = new THREE.WebGPURenderer({
+    const initialize = async (): Promise<void> => {
+      if (options.createRenderer) {
+        finishSetup(await options.createRenderer(targetCanvas, forceWebGL));
+        return;
+      }
+      const gpu = new THREE.WebGPURenderer({
         canvas: targetCanvas,
         antialias: false,
         forceWebGL,
         powerPreference: 'high-performance',
       });
-      void webgpuRenderer
-        .init()
-        .then(() => finishSetup(webgpuRenderer as unknown as RigViewportRenderer))
-        .catch(() => {
-          backend = 'headless';
-        });
-    } catch {
-      backend = 'headless';
-    }
+      gpu.onDeviceLost = fail;
+      gpu.onError = fail;
+      try {
+        await gpu.init();
+      } catch (error) {
+        void release(gpu as unknown as RigViewportRenderer);
+        throw error;
+      }
+      finishSetup(gpu as unknown as RigViewportRenderer);
+    };
+    void initialize().catch(fail);
   };
 
   return {
-    initOnce: initRendererOnce,
+    setActive(open: boolean): void {
+      active = open;
+      if (renderer) renderer.frameAutoUpdate = open;
+      if (open) initRendererOnce();
+    },
     draw(scene: THREE.Scene, camera: THREE.Camera): void {
       if (renderer) {
         try {
           renderer.render(scene, camera);
           renderCount += 1;
         } catch {
-          // Ignore headless render target failures in mocked environments
+          fail();
         }
       }
     },
     resize(w: number, h: number): void {
+      width = w;
+      height = h;
       renderer?.setSize?.(w, h, false);
     },
     backend: () => backend,
     renderCount: () => renderCount,
     dispose(): void {
-      renderer?.dispose?.();
+      if (renderer) void release(renderer);
       renderer = null;
     },
   };

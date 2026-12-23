@@ -14,7 +14,8 @@ export interface RigViewportRenderer {
   render(scene: THREE.Object3D, camera: THREE.Camera): void;
   setSize?(width: number, height: number, updateStyle?: boolean): void;
   setPixelRatio?(value: number): void;
-  dispose?(): void;
+  frameAutoUpdate?: boolean;
+  dispose?(): void | Promise<void>;
   readonly backend?: { isWebGPUBackend?: boolean };
 }
 
@@ -24,6 +25,8 @@ export interface RigViewportOptions {
   height?: number;
   pixelRatio?: number;
   forceWebGL?: boolean;
+  /** Called after a failed renderer has released the viewport and its frame loop. */
+  onRendererFailure?: () => void;
   reducedMotion?: boolean;
   autoStart?: boolean;
   orbit?: RigOrbitOptions;

@@ -84,7 +84,18 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     options.container.appendChild(el);
   }
 
-  const preview = createPreviewRenderer(options, canvas, width, height, () => disposed);
+  const preview = createPreviewRenderer(
+    options,
+    canvas,
+    width,
+    height,
+    () => disposed,
+    () => {
+      if (disposed) return;
+      dispose();
+      options.onRendererFailure?.();
+    },
+  );
   const input = createOrbitInput(orbit, () => active && !disposed);
 
   const tick = (dtSeconds: number): boolean => {
@@ -148,11 +159,12 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
       if (active) return;
       active = true;
       if (el) el.dataset.rigActive = '1';
-      preview.initOnce();
+      preview.setActive(true);
       orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
       scheduleNextLoop();
     } else {
       active = false;
+      preview.setActive(false);
       input.releaseKeys();
       if (el) el.dataset.rigActive = '0';
       cancelLoop();

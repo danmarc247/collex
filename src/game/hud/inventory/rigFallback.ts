@@ -3,25 +3,8 @@
 import { svg } from '../dom';
 
 export function canMountRigCanvas(): boolean {
-  if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
-    return false;
-  }
-  const probe = document.createElement('canvas') as Partial<HTMLCanvasElement>;
-  if (typeof probe.getContext !== 'function') return false;
-  try {
-    const gl = (probe.getContext('webgl2') ?? probe.getContext('webgl')) as {
-      getExtension?: (name: string) => { loseContext?: () => void } | null;
-    } | null;
-    if (gl) {
-      gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
-      return true;
-    }
-  } catch {
-    // Ignore probe context failure and fall back to WebGPU / 2D check.
-  }
-  return (
-    typeof navigator !== 'undefined' && 'gpu' in navigator && Boolean((navigator as { gpu?: unknown }).gpu)
-  );
+  // The actual renderer selects the backend. A disposable probe would allocate a second context.
+  return typeof document !== 'undefined' && typeof document.createElement('canvas').getContext === 'function';
 }
 
 export function createRigFallbackSilhouette(): SVGElement {
