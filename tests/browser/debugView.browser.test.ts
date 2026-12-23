@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
+import { SURFACES } from '../../src/engine/assets/manifest';
 import { LOADED_LIBRARIES } from '../../src/engine/libraryRegistry';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { buildInkGraph, parseSpecMarkdown, parseTasks } from '../../src/game/hud/debug/parsers';
@@ -125,10 +126,14 @@ describe('Debug view tabs without dev data', () => {
       { timeout: 5000 },
     );
     expect(q('[data-tab=asset_gallery]').textContent).toBe('ASSET GALLERY');
-    const weapons = [...host.querySelectorAll<HTMLButtonElement>('.dbgx-ag-pill')].find((el) =>
-      el.textContent?.startsWith('WEAPONS'),
+    q<HTMLButtonElement>('[data-gallery-cat="TEXTURES"]').click();
+    const images = [...host.querySelectorAll<HTMLImageElement>('.dbgx-ag-grid img')];
+    expect(images.map((img) => new URL(img.src).pathname).sort()).toEqual(
+      Object.values(SURFACES)
+        .map(({ color }) => new URL(import.meta.env.BASE_URL + color, document.baseURI).pathname)
+        .sort(),
     );
-    weapons?.click();
+    q<HTMLButtonElement>('[data-gallery-cat="WEAPONS"]').click();
     expect(q('.dbgx-ag-grid').textContent).toContain('WEAPON GLB');
     await openTab('libraries');
     await vi.waitFor(() => expect(q('[data-testid=dbg-lib-profiler] table')).toBeTruthy(), { timeout: 5000 });

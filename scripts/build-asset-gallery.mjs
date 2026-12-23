@@ -27,7 +27,7 @@ async function importTsData(relPath, transform = (s) => s) {
   return import(url);
 }
 
-/** Extracts a balanced-brace block starting at `prefix` (e.g. `function wallSurfaceFor`). */
+/** Extracts a balanced-brace block starting at `prefix` (e.g. `export const props =`). */
 function extractBlock(jsSource, prefix) {
   const start = jsSource.indexOf(prefix);
   if (start === -1) throw new Error(`Missing "${prefix}"`);
@@ -97,10 +97,7 @@ for (const n of [1, 2, 3, 4, 5]) {
 const { TILESET_FLOOR } = await importTsData('src/game/view/level/floor/floorSurfaces.ts', (js) =>
   js.replace(/import \* as THREE from ['"]three\/webgpu['"];?/, 'const THREE = { Color: class {} };'),
 );
-const { wallSurfaceFor } = await importTsData(
-  'src/game/view/level/index.ts',
-  (js) => `export ${extractBlock(js, 'function wallSurfaceFor')}`,
-);
+const { wallSurfaceFor } = await importTsData('src/game/view/level/walls/wallSurface.ts');
 const { WEAPON_GLBS } = await importTsData('src/game/view/actors/weaponModels.ts');
 const { ENEMY_ARCHETYPE_GLBS, enemyGlbFor } = await importTsData('src/game/view/actors/enemyModels.ts');
 const { BOSS_SIZE } = await importTsData('src/game/view/actors/tuning.ts');
