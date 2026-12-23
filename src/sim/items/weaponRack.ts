@@ -49,8 +49,6 @@ export interface CalibrationPulseEvent {
   readonly tick: number;
 }
 
-export type WeaponRackEvent = WeaponUnlockEvent | CalibrationPulseEvent;
-
 export const WeaponClassSchema = z.enum(WEAPON_CLASSES);
 
 export const CalibrationLevelSchema = z.number().int().min(MIN_RACK_CALIBRATION).max(MAX_RACK_CALIBRATION);

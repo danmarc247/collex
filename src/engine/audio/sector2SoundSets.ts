@@ -94,7 +94,6 @@ export const SECTOR2_BASE_ENEMY_KINDS = [
   'sodium_arc_drone',
   'slag_brute',
 ] as const;
-export type Sector2BaseEnemyKind = (typeof SECTOR2_BASE_ENEMY_KINDS)[number];
 
 export const SECTOR2_CAPSTONE_BOSS_ID = 'cobalt_leviathan' as const;
 export const SECTOR2_ZONE_BOSS_IDS = [

@@ -22,14 +22,6 @@ export const STATUS = {
   rippleSeconds: 1.1,
 } as const;
 
-/** Colours of one Sector: they have to stand out against its floor. */
-export interface StatusColors {
-  readonly shell: number;
-  readonly lamp: number;
-  readonly hot: number;
-  readonly ripple: number;
-}
-
 /** Lamp that is off. */
 export const DARK_LAMP = 0.12;
 

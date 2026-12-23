@@ -2,10 +2,10 @@
 /**
  * Deterministic Hard-Surface Sci-Fi GLB Forge for Collex.
  *
- * Generates 15 multi-part, PBR-authored, meshopt-compressed GLB assets:
+ * Generates 14 multi-part, PBR-authored, meshopt-compressed GLB assets:
  *  - 5 Industrial Weapons   -> public/assets/weapons/*.glb   (<= 2,500 tris each)
  *  - 6 Boss Archetypes      -> public/assets/bosses/*.glb    (<= 4,000 tris each)
- *  - 4 Architectural Landmarks -> public/assets/landmarks/*.glb (<= 3,000 tris each)
+ *  - 3 Architectural Landmarks -> public/assets/landmarks/*.glb (<= 3,000 tris each)
  *
  * Use --only=studies to rebuild two unused landmark studies under assets-src/raw/.
  *
@@ -1574,65 +1574,6 @@ function buildSubdeckNumberedColumn() {
   return f;
 }
 
-function buildFinaleSplitMonolith() {
-  const f = new PartForge('finale_split_monolith');
-  // Towering sunlit concrete split monoliths with crimson-rimmed circular portals & wet stained threshold (ref-71, 5.0m tall)
-  f.chamferBox('threshold_plinth', 'weatheredConcrete', 5.6, 0.18, 1.42, 0.025, { p: [0, 0.09, 0] });
-  f.box('waterline_stain', 'sootStain', 5.44, 0.08, 1.32, { p: [0, 0.2, 0] });
-  f.box('threshold_step', 'concreteLight', 5.16, 0.06, 1.18, { p: [0, 0.25, 0] });
-  f.box('overhead_lintel', 'concretePale', 5.2, 0.32, 0.72, { p: [0, 4.84, 0] });
-  for (const lx of [-2.4, 0, 2.4]) {
-    f.box('lintel_cleats', 'darkIron', 0.18, 0.24, 0.76, { p: [lx, 4.78, 0] });
-  }
-
-  // Twin split sunlit-concrete monolith slabs pierced symmetrically by circular portal cutouts
-  for (const s of [-1, 1]) {
-    const holeX = 0.0;
-    const holeY = 2.48;
-    const holeR = 0.72;
-    f.extrude(
-      'split_monoliths',
-      'concretePale',
-      [
-        [-1.08, 0],
-        [1.08, 0],
-        [0.98, 4.5],
-        [-1.02, 4.5],
-      ],
-      0.56,
-      0,
-      [
-        (path) => {
-          path.absarc(holeX, holeY, holeR, 0, Math.PI * 2, true);
-        },
-      ],
-      { p: [s * 1.44, 0.24, 0] },
-    );
-    // Base soot splash & iron anchor gussets grounding each concrete slab into the wet threshold
-    f.box('slab_soot_base', 'sootStain', 2.2, 0.18, 0.62, { p: [s * 1.44, 0.34, 0] });
-    for (const gx of [-0.95, 0.95]) {
-      f.box('slab_anchor_plates', 'rust', 0.14, 0.28, 0.68, { p: [s * 1.44 + gx, 0.38, 0] });
-    }
-
-    // Stepped concentric portal trim rings: weathered concrete collar + dark iron reveal + matte crimson rim & hairline inner slit
-    const portalCenter = [s * 1.44, 0.24 + holeY, 0];
-    f.torus('portal_outer_ring', 'concreteLight', holeR + 0.08, 0.055, 5, 22, { p: portalCenter });
-    f.torus('portal_inner_frame', 'darkIron', holeR + 0.01, 0.042, 5, 22, { p: portalCenter });
-    for (const zOff of [-0.28, 0.28]) {
-      f.torus('crimson_portal_trim', 'crimsonTrim', holeR - 0.018, 0.024, 5, 22, {
-        p: [portalCenter[0], portalCenter[1], zOff],
-      });
-    }
-    f.torus('crimson_portal_rim', 'emCrimson', holeR - 0.032, 0.014, 5, 22, {
-      p: [portalCenter[0], portalCenter[1], 0.29],
-    });
-  }
-  // Central threshold iron drainage channel & matte architectural crimson seam (replaces wide neon bar)
-  f.box('threshold_channel', 'darkIron', 0.22, 0.04, 1.38, { p: [0, 0.27, 0] });
-  f.box('threshold_seam', 'crimsonTrim', 0.08, 0.02, 1.38, { p: [0, 0.295, 0] });
-  return f;
-}
-
 // ---------------------------------------------------------------------------
 // Asset Catalog
 // ---------------------------------------------------------------------------
@@ -1692,7 +1633,7 @@ const CATALOG = [
     roughnessFactor: 0.78,
     metallicFactor: 0.42,
   },
-  // Four packaged landmarks and two authoring studies
+  // Three packaged landmarks and two authoring studies
   {
     category: 'landmarks',
     id: 'patch_bay_console',
@@ -1704,7 +1645,6 @@ const CATALOG = [
   { category: 'landmarks', id: 'bloom_panel_wall', study: true, build: buildBloomPanelWall, standing: true },
   { category: 'landmarks', id: 'voronoi_coral_column', build: buildVoronoiCoralColumn, standing: true },
   { category: 'landmarks', id: 'subdeck_numbered_column', build: buildSubdeckNumberedColumn, standing: true },
-  { category: 'landmarks', id: 'finale_split_monolith', build: buildFinaleSplitMonolith, standing: true },
 ];
 
 // ---------------------------------------------------------------------------

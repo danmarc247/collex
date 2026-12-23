@@ -59,7 +59,6 @@ const lp = (freq: number, q = 0.7): FilterDef => ({ type: 'lowpass', freq, q });
 const hp = (freq: number, q = 0.7): FilterDef => ({ type: 'highpass', freq, q });
 
 export const SECTOR1_BASE_ENEMY_KINDS = ['standin', 'runner', 'drone', 'enforcer', 'heretic'] as const;
-export type Sector1BaseEnemyKind = (typeof SECTOR1_BASE_ENEMY_KINDS)[number];
 
 export const SECTOR1_RARE_AFFIX_IDS = [
   'thermal_slag',
@@ -69,7 +68,6 @@ export const SECTOR1_RARE_AFFIX_IDS = [
   'pack_commander',
   'volatile_sump',
 ] as const;
-export type Sector1RareAffixId = (typeof SECTOR1_RARE_AFFIX_IDS)[number];
 
 export const SECTOR1_ENEMY_SOUNDS: Record<string, Sector1SoundDef> = {
   // --- Proxy Frame (standin) -------------------------------------------------------------------------------

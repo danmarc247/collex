@@ -45,8 +45,6 @@ export const OUTPOST2_NPC_IDS = [
   'armor_smith',
 ] as const;
 
-export type Outpost2NpcId = (typeof OUTPOST2_NPC_IDS)[number];
-
 export const HUB_STATION_ACTIVITIES = ['shop_merchant', 'bench_calibration', 'board_bounties'] as const;
 
 export type HubStationActivity = (typeof HUB_STATION_ACTIVITIES)[number];

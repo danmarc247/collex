@@ -29,7 +29,6 @@ import type { CameraBasis } from './shared';
 import { viewTime } from './shared';
 
 export const SHAPE = { dot: 0, streak: 1, bolt: 2, ring: 3, drop: 4, puff: 5 } as const;
-export type ShapeId = (typeof SHAPE)[keyof typeof SHAPE];
 
 type F = Node<'float'>;
 

@@ -3,7 +3,7 @@ import type { NavGrid } from './nav';
 export type { NavGrid } from './nav';
 
 import type { World } from 'koota';
-import type { Actions, SceneId } from './actions';
+import type { SceneId } from './actions';
 import type { SimEvent } from './events';
 import type { InventoryState } from './items';
 import type { Level } from './level';
@@ -104,5 +104,3 @@ export interface SimSummary {
   /** Sector bosses whose one-time reward is paid. */
   bossMilestones: string[];
 }
-
-export type StepFn = (sim: Sim, actions: Actions, dt?: number) => void;

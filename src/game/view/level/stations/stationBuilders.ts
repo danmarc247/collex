@@ -471,13 +471,3 @@ export function instantiateOperatorRig(
 
   return { root, headPivot, phase };
 }
-
-/** Disposes all cached Hub I station and operator templates and clears the loader caches. */
-export function disposeHubStationAssetCache(): void {
-  const stationEntries = [...stationTemplateCache.values()];
-  const operatorEntries = [...operatorTemplateCache.values()];
-  stationTemplateCache.clear();
-  operatorTemplateCache.clear();
-  for (const p of stationEntries) void p.then((tpl) => tpl?.dispose());
-  for (const p of operatorEntries) void p.then((tpl) => tpl?.dispose());
-}

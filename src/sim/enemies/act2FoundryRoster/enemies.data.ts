@@ -223,18 +223,3 @@ export const ACT2_ENEMY_ROSTER: Readonly<Record<Act2EnemyKind, Act2EnemyArchetyp
     },
   },
 };
-
-export const ACT2_ENEMY_ALIASES: Readonly<Record<string, Act2EnemyKind>> = {
-  foundry_smelter: 'foundry_smelter',
-  'foundry smelter': 'foundry_smelter',
-  smelter: 'foundry_smelter',
-  ferrofluid_hound: 'ferrofluid_hound',
-  'ferrofluid hound': 'ferrofluid_hound',
-  hound: 'ferrofluid_hound',
-  sodium_arc_drone: 'sodium_arc_drone',
-  'sodium-arc drone': 'sodium_arc_drone',
-  'sodium arc drone': 'sodium_arc_drone',
-  slag_brute: 'slag_brute',
-  'slag brute': 'slag_brute',
-  brute: 'slag_brute',
-};

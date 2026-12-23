@@ -14,16 +14,6 @@ export const BOSS_MILESTONE_IDS = [
 
 export type BossMilestoneId = (typeof BOSS_MILESTONE_IDS)[number];
 
-/** Narrative designations per rarity tier, preserving TIER_NAMES for UI backward compatibility. */
-export const TIER_DESIGNATIONS: Record<Tier, string> = {
-  1: 'Issue',
-  2: 'Field-Modified',
-  3: 'Contraband',
-  4: 'Auteur Prototype',
-  5: 'Socketed Rig Frame',
-  6: 'Unredacted Paradox',
-};
-
 /**
  * Items without the chase tier after which the next one is given. A help against bad luck only: lower
  * numbers would push the shares per zone above the table in `rarityByZone.test.ts`.

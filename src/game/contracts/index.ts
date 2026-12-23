@@ -287,19 +287,6 @@ export type HudActionIntent =
   | { readonly type: 'newTake' }
   | { readonly type: 'debugAction'; readonly action: HudDebugAction };
 
-/** Callback sink contract through which HUD widgets emit user action intents. */
-export interface HudIntentsContract {
-  command(cmd: Command): void;
-  flow(action: HudFlowAction): void;
-  openStation(station: StationKind | null): void;
-  toggleInventory(open?: boolean): void;
-  settings(patch: Partial<HudSettingsSnapshot>): void;
-  uiSound(name: HudUiSoundName): void;
-  chooseStory?(index: number): void;
-  newTake?(): void;
-  debugAction?(action: HudDebugAction): string;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

@@ -9,10 +9,6 @@ const sinP = (deg: number) => Math.sin(DEG(deg));
 /** Camera x (and z) offset from the focus at the default azimuth and distance. */
 const HOME = Math.cos(DEG(50)) * 15.5 * Math.SQRT1_2;
 
-/** Advances the rig in fixed steps with the focus held still. */
-function _settle(rig: ReturnType<typeof createCameraRig>, focus: { x: number; z: number }, steps: number) {
-  for (let i = 0; i < steps; i++) rig.update(focus, null, STEP, i * STEP);
-}
 /** Distance from the look-at point implied by the camera height and the pitch of the rig. */
 const distanceOf = (rig: ReturnType<typeof createCameraRig>, deg: number) =>
   rig.camera.position.y / sinP(deg);

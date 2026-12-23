@@ -112,7 +112,7 @@ export class Drops {
   count = 0;
 
   constructor(
-    private material: (tinted: THREE.InstancedBufferAttribute) => THREE.Material,
+    material: (tinted: THREE.InstancedBufferAttribute) => THREE.Material,
     capacity: number,
     beamCapacity: number,
   ) {

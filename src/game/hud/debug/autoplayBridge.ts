@@ -23,9 +23,6 @@ export interface AutoplayTelemetrySnapshot {
   stallTicks: number;
 }
 
-/** Backwards-compatible alias for `AutoplayTelemetrySnapshot`. */
-export type AutoplayTelemetry = AutoplayTelemetrySnapshot;
-
 export function formatAutoplayTarget(t: AutoplayTelemetrySnapshot): string {
   if (t.targetX === null || t.targetZ === null) return t.targetLabel || 'NONE';
   return `${t.targetLabel} (${t.targetX.toFixed(1)}, ${t.targetZ.toFixed(1)})`;

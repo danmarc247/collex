@@ -6,8 +6,6 @@ import { CAMERA, createCameraRig } from '../../../src/game/camera';
 const DEG = THREE.MathUtils.degToRad;
 const STEP = 1 / 60;
 const sinP = (deg: number) => Math.sin(DEG(deg));
-/** Camera x (and z) offset from the focus at the default azimuth and distance. */
-const _HOME = Math.cos(DEG(50)) * 15.5 * Math.SQRT1_2;
 
 /** Advances the rig in fixed steps with the focus held still. */
 function settle(rig: ReturnType<typeof createCameraRig>, focus: { x: number; z: number }, steps: number) {
