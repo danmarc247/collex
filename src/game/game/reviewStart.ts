@@ -33,7 +33,8 @@ export function prepareReview(sim: Sim, review: Review) {
   if (review.level > 1) actions.commands.push({ type: 'level_up', levels: review.level - 1 });
   if (review.weapon !== 'halberd')
     actions.commands.push({ type: 'spawn_item', tier: 2, weaponClass: review.weapon, equip: true });
-  actions.commands.push({ type: 'full_heal' });
+  // Zone 0 starts with no stims. The sandbox heal would grant a full stack.
+  if (!('zone' in review)) actions.commands.push({ type: 'full_heal' });
   step(sim, actions);
   if ('room' in review) {
     const room = sim.level.rooms.find((r) => r.id === review.room);

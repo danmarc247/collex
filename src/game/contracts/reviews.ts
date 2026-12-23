@@ -37,6 +37,13 @@ export const reviews = [
     check: 'Compare the previous two turns in six seconds.',
   },
   {
+    ...outpost,
+    id: 'tutorial',
+    issue: 'Collex-okz1',
+    zone: 'zone0_prologue',
+    check: 'Follow both bends, dodge at the seam, defeat three hostiles and equip the vest to open the exit.',
+  },
+  {
     ...floor,
     id: 'white_void',
     hazard: 'white_void',

@@ -63,7 +63,12 @@ test('all jumps load a distinct, reproducible live preset without a character', 
       ]);
       if ('room' in review)
         expect(sim.world.queryFirst(Player, Position)?.get(Position)).toMatchObject(hexToWorld(52, 119));
-      if ('zone' in review) expect(sim.level.zoneId).toBe(review.zone);
+      if ('zone' in review) {
+        expect(sim.level.zoneId).toBe(review.zone);
+        expect(inventory(sim.world).stims, review.id).toBe(0);
+        expect(sim.world.query(Enemy).length).toBe(3);
+        expect(sim.prologue?.prologueCompleted).toBe(false);
+      }
       expect(inventory(sim.world).equipped.weapon?.weaponClass ?? null).toBe(review.weapon);
       if (review.scene === 'foundry') expect(sim.world.query(Enemy).length).toBeGreaterThan(0);
     } finally {

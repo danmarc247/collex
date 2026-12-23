@@ -74,6 +74,27 @@ describe('guaranteed first drop', () => {
     expect(getPrologueState(sim).step).toBe('pickup_and_equip');
   });
 
+  it('All hostiles die in one step: a single explosion awards one vest', () => {
+    const sim = prologue();
+    advancePrologueEvent(sim, { type: 'move', distanceMeters: 4 });
+    advancePrologueEvent(sim, { type: 'dash' });
+    const pack = hostiles(sim);
+    expect(pack).toHaveLength(3);
+    const centre = pack[0]?.get(Position);
+    if (!centre) throw new Error('Missing prologue pack');
+    for (const enemy of pack) {
+      enemy.set(Position, { x: centre.x, z: centre.z });
+      enemy.set(Health, { hp: 1, max: 1 });
+    }
+    sim.pendingExplosions.push({ x: centre.x, z: centre.z });
+    step(sim, noActions());
+    expect(hostiles(sim)).toHaveLength(0);
+    expect(vests(sim)).toHaveLength(1);
+    expect(getPrologueState(sim).step).toBe('pickup_and_equip');
+    step(sim, noActions());
+    expect(gear(sim)).toHaveLength(1);
+  });
+
   for (const early of [1, 2, 3]) {
     it(`Hostiles killed before the dash: ${early} early`, () => {
       const sim = prologue();
