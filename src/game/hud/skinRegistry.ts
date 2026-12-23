@@ -33,6 +33,9 @@ const BUILTIN_IDS = new Set<string>(BUILTIN_SKINS.map((s) => s.id));
 const registry = new Map<string, UiSkinDefinition>(BUILTIN_SKINS.map((s) => [s.id, s]));
 const appliedCustomProps = new WeakMap<Document, Set<string>>();
 
+let skins: readonly UiSkinDefinition[] = Object.freeze([...registry.values()]);
+const appliedSkin = new WeakMap<HTMLElement, UiSkinDefinition>();
+
 let activeSkinId: string = DEFAULT_UI_SKIN;
 
 function getTargetDocument(doc?: Document): Document | null {
@@ -79,7 +82,7 @@ export function resolveSkinId(id: string | null | undefined): string {
 
 /** Lists all currently registered skins (built-ins followed by custom skins). */
 export function listUiSkins(): readonly UiSkinDefinition[] {
-  return Array.from(registry.values());
+  return skins;
 }
 
 /** Returns the currently active skin id (reading `document.documentElement.dataset.uiSkin` when available). */
@@ -108,19 +111,16 @@ export function registerUiSkin(def: UiSkinDefinition): () => void {
     ...(def.tokens ? { tokens: { ...def.tokens } } : {}),
   };
   registry.set(id, normalized);
+  skins = Object.freeze([...registry.values()]);
 
   // If this skin is currently active, refresh its custom token overrides immediately.
-  if (activeSkinId === id) {
-    const targetDoc = getTargetDocument();
-    if (targetDoc?.documentElement) {
-      applyCustomTokenOverrides(targetDoc, normalized.tokens);
-    }
-  }
+  if (activeSkinId === id) applyUiSkin(id);
 
   return () => {
     if (BUILTIN_IDS.has(id)) return;
     if (registry.get(id) !== normalized) return;
     registry.delete(id);
+    skins = Object.freeze([...registry.values()]);
     if (activeSkinId === id) {
       applyUiSkin(DEFAULT_UI_SKIN);
     }
@@ -137,13 +137,15 @@ export function applyUiSkin(id: string | null | undefined, doc?: Document): stri
   const def = registry.get(resolved);
   const targetDoc = getTargetDocument(doc);
   const root = targetDoc?.documentElement;
-  if (targetDoc && root) {
+  if (targetDoc && root && def) {
+    if (appliedSkin.get(root) === def && root.dataset?.uiSkin === resolved) return resolved;
     if (root.dataset) {
       root.dataset.uiSkin = resolved;
     } else if (typeof root.setAttribute === 'function') {
       root.setAttribute('data-ui-skin', resolved);
     }
-    applyCustomTokenOverrides(targetDoc, def?.tokens);
+    applyCustomTokenOverrides(targetDoc, def.tokens);
+    appliedSkin.set(root, def);
   }
   return resolved;
 }
@@ -155,7 +157,7 @@ export function applyReducedMotionAttr(reduced: boolean, doc?: Document): void {
   if (!root) return;
   const value = reduced ? 'true' : 'false';
   if (root.dataset) {
-    root.dataset.reducedMotion = value;
+    if (root.dataset.reducedMotion !== value) root.dataset.reducedMotion = value;
   } else if (typeof root.setAttribute === 'function') {
     root.setAttribute('data-reduced-motion', value);
   }

@@ -10,7 +10,7 @@ import {
 import { createControls } from './controlsScreen';
 import { createDialog, type Dialog } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
-import { listUiSkins } from './skinRegistry';
+import { listUiSkins, resolveSkinId } from './skinRegistry';
 import type { HudIntents, HudState, Settings } from './state';
 import { STR } from './strings';
 import type { Ui } from './ui';
@@ -185,7 +185,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   const customTabCleanups = new Map<string, () => void>();
   let activeTabId = 'display';
   let lastState: HudState | null = null;
-  let lastSkinSignature = '';
+  let lastSkins = listUiSkins();
   let disposed = false;
 
   const controls = createControls(intents);
@@ -266,14 +266,11 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
 
   const syncSkinOptions = (): void => {
     const skins = listUiSkins();
-    const sig = skins.map((s) => `${s.id}:${s.label}`).join('|');
-    if (sig === lastSkinSignature) return;
-    lastSkinSignature = sig;
-    const sel = inputs.uiSkin as HTMLSelectElement | undefined;
-    if (!sel) return;
-    const prevVal = sel.value;
+    if (skins === lastSkins) return;
+    lastSkins = skins;
+    const sel = inputs.uiSkin as HTMLSelectElement;
     sel.replaceChildren(...skins.map((s) => h('option', { value: s.id, text: s.label })));
-    if (prevVal) sel.value = prevVal;
+    sel.value = resolveSkinId(lastState?.settings.uiSkin);
   };
 
   const syncTabVisibility = (): void => {
@@ -505,13 +502,48 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     ),
   );
 
+  const syncControls = (v: Settings) => {
+    const syncSlider = (key: string, value: number, min = 0, max = 1) => {
+      const input = inputs[key] as HTMLInputElement;
+      const val = clamp(value, min, max);
+      if (input.valueAsNumber !== val) input.value = String(val);
+      syncRangeFill(input, val, min, max);
+      setText(outputs[key] as HTMLElement, `${String(Math.round(val * 100))}%`);
+    };
+    for (const k of ['master', 'effects', 'ambience', 'music', 'shakeScale', 'flashScale'] as const) {
+      syncSlider(k, Number.isFinite(v[k]) ? v[k] : 0);
+    }
+    syncSlider('hudScale', Number.isFinite(v.hudScale) ? v.hudScale : v.textScale, 0.85, 1.3);
+    syncSlider('minimapOpacity', Number.isFinite(v.minimapOpacity) ? v.minimapOpacity : 0.95, 0.2, 1);
+
+    (inputs.reducedMotion as HTMLInputElement).checked = v.reducedMotion;
+    (inputs.reduceFlashing as HTMLInputElement).checked = v.reduceFlashing;
+    (inputs.subtitles as HTMLInputElement).checked = v.subtitles;
+    (inputs.combatText as HTMLInputElement).checked = v.combatText;
+    (inputs.enemyNameplates as HTMLInputElement).checked = v.enemyNameplates;
+    (inputs.compactHud as HTMLInputElement).checked = Boolean(v.compactHud);
+    (inputs.hudAutoFade as HTMLInputElement).checked = v.hudAutoFade !== false;
+    (inputs.autoPickupScrip as HTMLInputElement).checked = v.autoPickupScrip !== false;
+    (inputs.muted as HTMLInputElement).checked = Boolean(v.muted);
+
+    for (const key of ['paintDecay', 'hubNameplates', 'quality', 'uiSkin', 'uiScale'] as const) {
+      const select = inputs[key] as HTMLSelectElement;
+      const value = key === 'uiSkin' ? resolveSkinId(v.uiSkin) : String(v[key]);
+      if (select.value !== value) select.value = value;
+    }
+    controls.update(v);
+  };
   syncTabVisibility();
 
   return {
     dialog,
     setOpen(o: boolean) {
+      if (o === dialog.isOpen()) return;
       if (!o) cancelCapture();
-      else syncSkinOptions();
+      else {
+        syncSkinOptions();
+        if (lastState) syncControls(lastState.settings);
+      }
       dialog.setOpen(o);
       controls.show(o && activeTabId === 'controls');
     },
@@ -522,43 +554,11 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     registerTab: registerLocalTab,
     listTabs: () => tabs.map((t) => ({ id: t.id, label: t.label })),
     update(s: HudState) {
+      const changed = lastState?.settings !== s.settings;
       lastState = s;
-      const v = s.settings;
       syncSkinOptions();
-
-      const syncSlider = (key: string, value: number, min = 0, max = 1) => {
-        const input = inputs[key] as HTMLInputElement;
-        const val = clamp(value, min, max);
-        if (document.activeElement !== input || input.value === '') input.value = String(val);
-        syncRangeFill(input, val, min, max);
-        setText(outputs[key] as HTMLElement, `${String(Math.round(val * 100))}%`);
-      };
-      for (const k of ['master', 'effects', 'ambience', 'music', 'shakeScale', 'flashScale'] as const) {
-        syncSlider(k, Number.isFinite(v[k]) ? v[k] : 0);
-      }
-      syncSlider('hudScale', Number.isFinite(v.hudScale) ? v.hudScale : v.textScale, 0.85, 1.3);
-      syncSlider('minimapOpacity', Number.isFinite(v.minimapOpacity) ? v.minimapOpacity : 0.95, 0.2, 1);
-
-      (inputs.reducedMotion as HTMLInputElement).checked = v.reducedMotion;
-      (inputs.reduceFlashing as HTMLInputElement).checked = v.reduceFlashing;
-      (inputs.subtitles as HTMLInputElement).checked = v.subtitles;
-      (inputs.combatText as HTMLInputElement).checked = v.combatText;
-      (inputs.enemyNameplates as HTMLInputElement).checked = v.enemyNameplates;
-      (inputs.compactHud as HTMLInputElement).checked = Boolean(v.compactHud);
-      (inputs.hudAutoFade as HTMLInputElement).checked = v.hudAutoFade !== false;
-      (inputs.autoPickupScrip as HTMLInputElement).checked = v.autoPickupScrip !== false;
-      (inputs.muted as HTMLInputElement).checked = Boolean(v.muted);
-
-      for (const key of ['paintDecay', 'hubNameplates', 'quality', 'uiSkin', 'uiScale'] as const) {
-        const select = inputs[key] as HTMLSelectElement;
-        if (select.value !== String(v[key])) select.value = String(v[key]);
-      }
-
-      controls.update(v);
-      // Update any mounted custom tabs
-      for (const tab of tabs) {
-        tab.update?.(s);
-      }
+      if (changed) syncControls(s.settings);
+      for (const tab of tabs) tab.update?.(s);
     },
     dispose() {
       if (disposed) return;
