@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change npc-routines. Update Purpose after archive.
+How the people of the game see, hear and react to the player, in the same way for every seed.
 
 ## Requirements
 

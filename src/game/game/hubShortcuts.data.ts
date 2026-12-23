@@ -6,5 +6,6 @@ export const HUB_SHORTCUTS: readonly HubShortcutBinding[] = [
   { id: 'hub-gaffer', label: 'Dr. Maren Solis / Calibration', code: 'KeyG', target: 'gaffer' },
   { id: 'hub-supervisor', label: 'Vesper Kroll / Bounties', code: 'KeyB', target: 'supervisor' },
   { id: 'hub-stash', label: 'Stash Locker', code: 'KeyT', target: 'stash' },
+  { id: 'hub-telemetry', label: 'Telemetry Wall', code: 'KeyL', target: 'telemetry' },
   { id: 'hub-proving-bay', label: 'Proving Bay Mode Cycle', code: 'KeyP', target: 'proving_bay' },
 ];

@@ -12,14 +12,17 @@ import {
   materialEmissive,
   max,
   mix,
+  modelPosition,
   normalView,
   normalWorld,
   positionViewDirection,
+  positionWorld,
   pow,
   userData,
 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import type { Node } from 'three/webgpu';
+import { ailmentFlags, ailmentSurface } from './ailmentSurface';
 import type { BossModelSpec } from './bossSpecs';
 
 type F = Node<'float'>;
@@ -46,21 +49,30 @@ function edgeLight(tint: number, gain: F): V {
 
 /**
  * Gives a material read from a boss file its look. The meshes that use it carry `userData.flash`,
- * 0 to 1, the light of a hit.
+ * 0 to 1, the light of a hit, and `userData.ailments`, the sum of the active ailment flags.
  */
 export function shadeBoss(material: THREE.MeshStandardNodeMaterial, spec: BossModelSpec): void {
   const look = BOSS_SHADING;
   const flash = userData('flash', 'float') as unknown as F;
   let light = materialEmissive.add(edgeLight(spec.accentColor, flash.mul(look.hitEdge).add(spec.edge) as F));
   light = light.add(flash.mul(look.hitBody));
+  // Patterns of a figure of 1.8 m, stretched to the height of the boss and carried along with it.
+  const size = spec.targetHeight / 1.8;
+  const from = positionWorld.sub(modelPosition).div(size) as unknown as V;
+  const sum = userData('ailments', 'float') as unknown as F;
+  const around = from.x.add(from.z.mul(0.7)) as F;
+  const ailing = ailmentSurface(ailmentFlags(sum), around, positionWorld.y.div(size) as F);
+  light = light.add(ailing.light);
+  let body = materialColor as unknown as V;
   const glows = material.emissive.getHex() !== 0;
   if (!glows && spec.floor === 'dark') {
     const own = materialColor as unknown as V;
     const dark = clamp(float(1).sub(max(own.x, own.y, own.z).div(look.liftUpTo)), 0, 1);
     material.metalness = look.body.metalness;
     material.roughness = look.body.roughness;
-    material.colorNode = own.add(dark.mul(look.body.lift));
+    body = own.add(dark.mul(look.body.lift)) as unknown as V;
     light = light.add(dark.mul(look.body.fill));
   }
+  material.colorNode = ailing.tint(body);
   material.emissiveNode = light;
 }

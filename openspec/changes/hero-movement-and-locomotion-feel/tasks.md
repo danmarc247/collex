@@ -10,8 +10,8 @@
 - [x] 2.1 Smooth continuous ground clicks in the fixed-step simulation and verify same-step directional cancellation and legacy replay compatibility.
 - [ ] 2.2 Add `step_ferrofluid` procedural foley and alternating `'l'`/`'r'` stride pitch/speed modulation in `src/engine/audio/sounds.ts` and `src/engine/audio/engine.ts`.
 - [ ] 2.3 Update `Afterimages` (`src/game/view/actors/afterimage.ts`) to spawn at deterministic dodge-phase `stateSteps` (`1, 4, 7, 10`) on `mid+` tiers (`three/tsl` `MeshBasicNodeMaterial`), suppressed on `low`/`minimal`.
-- [ ] 2.4 Add damped turn-bank & acceleration `rig.lean` (`reducedMotion`-safe), smooth stop-plant stride blend, and foot IK grounding polish in `src/game/view/actors/index.ts`, `animate.ts`, and `hero-rig.ts`.
-- [ ] 2.5 Expose `dodgeCooldown`, `dodgeCooldownMax`, and `dodgeReady` in `src/game/hud/state.ts` and `src/game/hudSync.ts`, and render the WCAG-AA dodge cooldown indicator in the HUD.
+- [x] 2.4 Slight lean of K-04 into turns and acceleration (`src/game/view/actors/heroLean.ts`), none with reduced motion; the stop stays grounded. Debug → REVIEW `hero-lean`.
+- [x] 2.5 Show `dodgeCooldownPct` on the dodge button (`src/game/hud/actionDock.ts`) with the sweep of the skill buttons, beside the dimmed button and its icon.
 
 ## 3. Scenario Tests & Verification
 - [ ] 3.1 Unit test `tests/unit/sim/heroLocomotion.test.ts`: snappy start & dry stop, micro-turn speed retention vs. 180-deg pivot, diagonal wall tangential slide & hex-corner glide, 8-step buffered dodge attack-cancel, dodge energy/i-frames/cooldown, string-pulled click-to-move & instant WASD override, wet asphalt momentum, ferrofluid/ochre drag, cyan paint boost, and alternating L/R stride `step` events.

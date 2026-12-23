@@ -25,7 +25,7 @@ as the final encounter there. A floor boss alone does not count as a Zone clear.
 | **4** | **II — Foundry & Ferrofluid** | Outpost II (`hub_foundry`) | `sodium_lightbox` | 3 | **Lv 7** | Lv 7 → Lv 9 | MONOLITH ARBITER (Lv 10) |
 | **5** | **II — Foundry & Ferrofluid** | Outpost II | `ferrofluid_forge` | 4 | **Lv 9** | Lv 9 → Lv 11 | COPPER-OXIDE PRIME (Lv 12) |
 | **6** | **II — Foundry & Ferrofluid** | Outpost II | `amber_dew` | 5 | **Lv 11** | Lv 11 → Lv 13 | COBALT LEVIATHAN (Lv 14) |
-| **7** | **III — Gallery & Optic** | Outpost III (`hub_gallery`) | `bloom_gallery` | 3 | **Lv 13** | Lv 13 → Lv 15 | ULTRAVIOLET CHOREOGRAPHER (Lv 16) |
+| **7** | **III — Gallery & Optic** | Outpost III (`hub_gallery`) | `bloom_gallery` | 3 | **Lv 13** | Lv 13 → Lv 15 | ULTRAVIOLET REGULATOR (Lv 16) |
 | **8** | **III — Gallery & Optic** | Outpost III | `triptych_monolith` | 4 | **Lv 15** | Lv 15 → Lv 17 | THE THREE-PANEL WARDEN (Lv 18) |
 | **9** | **III — Gallery & Optic** | Outpost III | `polarized_prism` | 5 | **Lv 17** | Lv 17 → Lv 19 | RUBY CHEVRON PRIME (Lv 20) |
 | **10** | **IV — Blueprint & Bleached** | Outpost IV (`hub_bleach`) | `white_void` | 3 | **Lv 19** | Lv 19 → Lv 21 | ALABASTER CORAL (Lv 22) |

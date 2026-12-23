@@ -1,26 +1,6 @@
-import type { ItemSlot, StatKey, Tier, WeaponClass } from './types';
-
-export type AffixGroup = 'flat' | 'plain' | 'conditional' | 'refund' | 'paradox';
-
-export type AffixCondition = 'targetStaggered' | 'targetElite' | 'rifleStill' | 'inPaint' | 'afterDodge';
-
-export interface AffixDef {
-  id: string;
-  stat: StatKey;
-  group: AffixGroup;
-  /** Condition required for conditional affixes to contribute to stats. */
-  condition?: AffixCondition;
-  kinds: readonly ItemSlot[];
-  /** Weapon classes it is limited to (weapons only). */
-  classes?: readonly WeaponClass[];
-  /** Roll range at level 1 (and the normal cap before level scaling). */
-  min: number;
-  max: number;
-  /** Growth per item level. */
-  perLevel: number;
-  /** Tooltip text; {v} is the value. */
-  text: string;
-}
+import type { AffixDef, AffixGroup } from './affixTypes';
+import { RESIST_AFFIXES } from './resistAffixes.data';
+import type { ItemSlot, Tier, WeaponClass } from './types';
 
 const ARMOR: readonly ItemSlot[] = ['head', 'chest', 'gloves', 'boots', 'lanyard'];
 const ALL: readonly ItemSlot[] = ['weapon', ...ARMOR];
@@ -343,6 +323,8 @@ export const AFFIXES: readonly AffixDef[] = [
     perLevel: 0.02,
     text: '{v}% of damage returned as Retention',
   },
+
+  ...RESIST_AFFIXES,
 ];
 
 export const AFFIX_BY_ID: ReadonlyMap<string, AffixDef> = new Map(AFFIXES.map((d) => [d.id, d]));
@@ -362,6 +344,7 @@ export function affixPool(
 ): AffixDef[] {
   return AFFIXES.filter(
     (d) =>
+      !d.ownStream &&
       d.kinds.includes(kind) &&
       (!d.classes || (weaponClass !== null && d.classes.includes(weaponClass))) &&
       (groups ? groups.includes(d.group) : d.group !== 'paradox') &&

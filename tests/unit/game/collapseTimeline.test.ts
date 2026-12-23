@@ -10,7 +10,7 @@ const camera = () =>
     updateProjectionMatrix: vi.fn(),
     lookAt: vi.fn(),
   }) as unknown as THREE.PerspectiveCamera;
-const post = () => ({ collapse: 0, collapseSnap: 0, collapseTime: 0, fade: 0 }) as unknown as PostControls;
+const post = () => ({ collapse: 0, collapseSnap: 0, collapseTime: 0 }) as unknown as PostControls;
 const focus = { x: 0, z: 0 };
 
 function stubAudio() {
@@ -68,7 +68,6 @@ describe('collapse timeline', () => {
     c.update(23.99, cam, controls, focus);
     expect(cam.fov).toBeGreaterThan(160);
     expect(cam.fov).toBeLessThan(180);
-    expect(controls.fade).toBe(0);
   });
 
   test('snap, then black hold, then prompt at the exact boundaries', () => {
@@ -80,7 +79,7 @@ describe('collapse timeline', () => {
     expect(controls.collapseSnap).toBeCloseTo(0.5);
     c.update(COLLAPSE.snapDuration / 2 + 0.001, camera(), controls, focus);
     expect(c.phase).toBe('hold');
-    expect(controls.fade).toBe(1);
+    expect(controls.collapseSnap).toBe(1);
     expect(controls.collapse).toBe(0);
     c.update(COLLAPSE.holdDuration - 0.01, camera(), controls, focus);
     expect(c.phase).toBe('hold');
@@ -133,7 +132,7 @@ test('3600 headless frames read neither clock and land on the exact collapse bou
     advance(2160);
     const end = [cam.fov, controls.collapse];
     advance(33);
-    const snap = [c.phase, controls.fade];
+    const snap = [c.phase, controls.collapseSnap];
     advance(659);
     const before = c.phase;
     advance(1);

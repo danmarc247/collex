@@ -22,6 +22,22 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'hero-lean',
+    issue: 'Collex-4d00',
+    check:
+      'Run in circles, reverse and stop. Judge the slight lean into turns, forward when starting and back when stopping. With Reduced motion on, the hero stays upright.',
+  },
+  {
+    ...outpost,
+    id: 'species-size',
+    issue: 'Collex-6jn.6',
+    scene: 'tenement',
+    level: 12,
+    check:
+      'Fight the packs of the floor. Judge size and speed: small quick swarms, slow heavy enemies, large elites. Check that hits and floor marks fit the bodies.',
+  },
+  {
+    ...outpost,
     id: 'coat',
     issue: 'Collex-72m',
     weapon: 'rifle',
@@ -254,6 +270,24 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'combo-effects',
+    issue: 'Collex-iaxi',
+    scene: 'tenement',
+    level: 12,
+    weapon: 'baton',
+    check:
+      'Eight enemies carry burn, poison, shock or cold. Judge the four patterns. Then use skills 1 to 4 (burn, poison, shock, cold) on them: two ailments on one enemy set off a combo. Judge each effect and its sound, and the floor mark of the slag cloud (burn on a poisoned enemy).',
+  },
+  {
+    ...outpost,
+    id: 'item-texts',
+    issue: 'Collex-u4as',
+    level: 24,
+    check:
+      'Open the bag. Four paradox items name their gain and their price; three armour pieces show a burn, poison or shock resistance. Equip some and check the comparison.',
+  },
+  {
+    ...outpost,
     id: 'calm-opening',
     issue: 'Collex-y82n.2',
     look: 'corroded_noir',
@@ -269,6 +303,56 @@ export const reviews = [
     look: 'amber_dew',
     check:
       'Fight in Amber Dew at level 5, then load a level 10 character in Debug → Sandbox and return. Judge whether enemies far above the character are out of reach and enemies of a similar level fair.',
+  },
+  {
+    ...outpost,
+    id: 'loot-filter',
+    issue: 'Collex-7jn.4.2',
+    scene: 'tenement',
+    level: 12,
+    check:
+      'Twelve items of all tiers lie around you. Open Pause → Settings → Loot filter, try the presets and an own rule, then compare names, light beams and sounds. Decide whether Artifacts, paradox items and the first item of a type stay always visible.',
+  },
+  {
+    ...outpost,
+    id: 'telemetry-wall',
+    issue: 'Collex-q5vp.16',
+    check:
+      'You stand at the telemetry wall of Outpost I. Check the three lit plaques, then open it with F or L and read the panel.',
+  },
+  {
+    ...outpost,
+    id: 'hub-crew',
+    issue: 'Collex-2dt.4.1',
+    check:
+      'Walk through Outpost I and watch the crew for a minute. Judge whether they walk, stop and work naturally and stand where you can talk to them.',
+  },
+  {
+    ...outpost,
+    id: 'outpost-iii',
+    issue: 'Collex-8868.9',
+    level: 30,
+    depth: 2,
+    check:
+      'Try the shop and the optics bench of Outpost III: make and tune a lens, insert it into the Tier 5 chest and take it out. Judge order, wording and prices.',
+  },
+  {
+    ...outpost,
+    id: 'outpost-v-closed',
+    issue: 'Collex-8868.9',
+    level: 30,
+    depth: 4,
+    check:
+      'You have no ENTROPY. Open the bench of Outpost V and judge whether the hint makes clear how to earn it.',
+  },
+  {
+    ...outpost,
+    id: 'outpost-v',
+    issue: 'Collex-8868.9',
+    level: 30,
+    depth: 4,
+    check:
+      'You carry 40 ENTROPY. Use the shop and the bench of Outpost V: calibrate, imbue the Tier 5 chest, reforge the Tier 6 chest and forge a new item. Judge order, wording and prices.',
   },
   {
     ...outpost,

@@ -212,6 +212,13 @@ With no weapon equipped the player SHALL fight with baton timings and half of th
 - **WHEN** an equip command names an item id that is not in the bag
 - **THEN** nothing changes
 
+### Requirement: A swing keeps its weapon
+A swing that has not struck yet SHALL keep the weapon it began with: its strike SHALL use that weapon's class, damage, stats and effects, and its phase lengths SHALL not change. The next attack SHALL use the new weapon.
+
+#### Scenario: Swap during the wind-up
+- **WHEN** the player starts a swing and equips a weapon of another class before it strikes
+- **THEN** the strike comes at the planned step with the damage and reach of the first weapon, and the next attack uses the new one
+
 ### Requirement: Lens gems
 A lens gem socketed in a Rig Frame SHALL add its small stat bonus to the sheet and its effect to the effect set. When more than one paint effect is active the order of precedence SHALL be Industrial Cyan, Monochrome Bleach, Sodium Overdrive.
 

@@ -2,12 +2,13 @@ import { noActions } from '../../sim/actions';
 import { debugTravel } from '../../sim/debugTravel';
 import { ACT5_RELIC_CATALOG } from '../../sim/enemies/act5CollapseRoster';
 import { hexToWorld } from '../../sim/hex';
-import { addItem, BASE_BY_ID, equip, generateItem, makeGem } from '../../sim/items';
+import { addItem, BASE_BY_ID, BASES, equip, generateItem, makeGem } from '../../sim/items';
 import { ACTION_GEAR } from '../../sim/items/actionGear';
 import { LevelBuilder, rectCenter } from '../../sim/level/builder';
 import { Surface } from '../../sim/level/schema';
 import { createRng } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
+import { ENEMY_AILMENT_IDS, getEnemyAilmentState } from '../../sim/systems/ailmentCombos';
 import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
 import { enterLevel } from '../../sim/systems/flow';
 import { ensureSector1State, setSector1Progress } from '../../sim/systems/flowState';
@@ -15,10 +16,12 @@ import type { SimInternal } from '../../sim/systems/internal';
 import { readLateZoneHazards, setLateZoneHazards } from '../../sim/systems/lateZoneHazards';
 import { makeSectorFiveRelic } from '../../sim/systems/sectorFiveRelics';
 import { markZoneCleared } from '../../sim/systems/sectorProgress';
-import { Health, Inventory, Player, Position, PrevPosition } from '../../sim/traits';
+import { Enemy, Health, Inventory, Player, Position, PrevPosition } from '../../sim/traits';
 import type { Review } from '../contracts/reviews';
 import { localSession } from '../contracts/simTransport';
 import { deployZoneById, jumpToZone } from '../deployZone';
+import { packItemTexts } from './reviewGear';
+import { prepareOutpostReview } from './reviewOutpost';
 
 /** Sector I opens its Zones in order, so the ones before count as cleared. */
 function openSectorOneZone(sim: Sim, zoneId: string): boolean {
@@ -29,6 +32,21 @@ function openSectorOneZone(sim: Sim, zoneId: string): boolean {
   );
   setSector1Progress(sim as SimInternal, state, progress);
   return deployZoneById(sim, zoneId);
+}
+
+const COMBO_SKILLS = ['sodium_flare', 'rebar_sweep', 'arc_discharge', 'cryo_vent'] as const;
+
+/** Every enemy carries one ailment that lasts until a combo uses it up, and survives a long look. */
+function ailEveryEnemy(sim: Sim): void {
+  [...sim.world.query(Enemy, Health)].forEach((enemy, i) => {
+    enemy.set(Health, { hp: 4000, max: 4000 });
+    const id = ENEMY_AILMENT_IDS[i % ENEMY_AILMENT_IDS.length];
+    if (!id) return;
+    const slot = getEnemyAilmentState(sim, enemy).slots[id];
+    slot.active = true;
+    slot.stacks = 1;
+    slot.remainingSteps = 60 * 60 * 30;
+  });
 }
 
 export function prepareReview(sim: Sim, review: Review) {
@@ -91,11 +109,38 @@ export function prepareReview(sim: Sim, review: Review) {
       { type: 'assign_skill', slot: 3, skillId: 'hydraulic_surge' },
     );
   }
+  if (review.id === 'loot-filter') {
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw Error('Missing review inventory');
+    // One of each type in the bag, so that no drop is shown just for being the first of its type.
+    const rng = createRng(review.seed);
+    for (const { id, kind } of BASES)
+      addItem(inv, generateItem(rng, inv, { kind, base: id, tier: 2, level: review.level }));
+    actions.commands.push(
+      { type: 'clear_enemies' },
+      ...([1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 6] as const).map(
+        (tier) => ({ type: 'spawn_item', tier }) as const,
+      ),
+    );
+  }
+  if (review.id === 'item-texts') {
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw Error('Missing review inventory');
+    packItemTexts(inv, review.seed, review.level);
+  }
   if (review.id === 'burst') {
     actions.commands.push(
       { type: 'clear_enemies' },
       { type: 'god_mode', on: true },
       { type: 'spawn_enemy', kind: 'standin', count: 30, radius: 2 },
+    );
+  }
+  if (review.id === 'combo-effects') {
+    actions.commands.push(
+      { type: 'clear_enemies' },
+      { type: 'god_mode', on: true },
+      { type: 'spawn_enemy', kind: 'standin', count: 4, radius: 3 },
+      { type: 'spawn_enemy', kind: 'enforcer', count: 4, radius: 3 },
     );
   }
   if (review.level > 1) actions.commands.push({ type: 'level_up', levels: review.level - 1 });
@@ -104,6 +149,23 @@ export function prepareReview(sim: Sim, review: Review) {
   // Zone 0 starts with no stims. The sandbox heal would grant a full stack.
   if (!('zone' in review)) actions.commands.push({ type: 'full_heal' });
   localSession(sim).stepFrame(actions);
+  if (review.id === 'combo-effects') {
+    ailEveryEnemy(sim);
+    // The weapon grants the four skills that build up ailments.
+    const weapon = sim.world.get(Inventory)?.equipped.weapon;
+    if (!weapon) throw Error('Missing review weapon');
+    weapon.grantedSkills = [...COMBO_SKILLS];
+    localSession(sim).stepFrame({
+      ...noActions(),
+      commands: COMBO_SKILLS.map((skillId, slot) => ({ type: 'assign_skill' as const, slot, skillId })),
+    });
+  }
+  const spot = prepareOutpostReview(sim, review, sim.world.get(Inventory));
+  if (spot) {
+    const hero = sim.world.queryFirst(Player, Position);
+    hero?.set(Position, spot);
+    hero?.set(PrevPosition, spot);
+  }
   if (review.id === 'health') {
     const hero = sim.world.queryFirst(Player, Health);
     const health = hero?.get(Health);

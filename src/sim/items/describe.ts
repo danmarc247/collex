@@ -1,5 +1,6 @@
 import { AFFIX_BY_ID } from './affixes';
 import { EFFECT_TEXT, STAT_LABEL, STRINGS } from './flavor';
+import { paradoxSpec } from './paradoxDownsides';
 import { calibratedStats, DETECTION_METRES } from './stats';
 import { TIER_NAMES } from './tuning';
 import { type Affix, type Item, STAT_KEYS, type StatKey } from './types';
@@ -23,13 +24,15 @@ function statLine(key: StatKey, v: number): string {
   return FLAT.includes(key) ? `${sign}${shown} ${STAT_LABEL[key]}` : `${sign}${shown}% ${STAT_LABEL[key]}`;
 }
 
-/** Text of one affix with its rolled value, conditions included. */
+/** Text of one affix with its rolled value, conditions and the price of a paradox affix included. */
 export function affixText(af: Affix): string {
   const def = AFFIX_BY_ID.get(af.id);
   const text = def
     ? def.text.replace('{v}', String(af.value)).replace('{m}', reach(af.value))
     : statLine(af.stat, af.value);
-  return af.paradox ? `${text} ${STRINGS.paradox}` : text;
+  const spec = paradoxSpec(af.id);
+  const both = spec ? `${spec.name}: ${text}, ${spec.doubleEdged.downsideSummary}` : text;
+  return af.paradox ? `${both} ${STRINGS.paradox}` : both;
 }
 
 /** Tooltip text: base stats (calibrated), affixes, effects, calibration and sockets. */

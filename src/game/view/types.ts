@@ -13,7 +13,7 @@ export interface HubOperatorAnchor {
 }
 
 export interface HubCrewAnchor {
-  id: import('../../sim/npc/hubRoutines').HubRoutineNpcId;
+  id: import('../../sim/npc/crewCast').HubCrewId;
   x: number;
   z: number;
 }

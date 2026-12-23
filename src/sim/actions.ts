@@ -1,9 +1,9 @@
 import type { Actions as Input, Command as Request } from '../shared/input';
-import type { RequestAt } from './economy/outpostServices/crafting/kit';
+import type { OutpostCraftOrder } from './economy/outpostServices/crafting/kit';
 import type { ProvingMode } from './systems/provingBay/modes.data';
 
 export type { DebugCommand, GodModeCommand, SceneId } from '../shared/input';
-export type Command = Request<RequestAt<'bleach'>, ProvingMode>;
+export type Command = Request<OutpostCraftOrder, ProvingMode>;
 export type Actions = Input<Command>;
 
 export function noActions(): Actions {

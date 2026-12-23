@@ -868,6 +868,51 @@ describe('Unarmed fallback and weapon swap', () => {
     expect(inv(sim).items.some((i) => i.id === halberd.id)).toBe(true);
   });
 
+  /** Starts a swing with `from`, equips `to` after `at` steps, and logs until both would be over. */
+  function swapDuringSwing(from: WeaponClass, to: WeaponClass, at: number) {
+    const sim = refSim();
+    clearArmor(sim);
+    const next = customItem({
+      id: 9001,
+      kind: 'weapon',
+      base: `test_${to}`,
+      name: 'Next weapon',
+      weaponClass: to,
+      stats: { damage: 500, critPct: 1000 },
+    });
+    equipCustomWeapon(sim, from, { damage: 24, critPct: -1000 });
+    inv(sim).items.push(next);
+    placePlayer(sim, 12, 12);
+    invulnerable(sim);
+    const target = spawn(sim, 'standin', 12, 13.5, { level: 50 });
+    const log = run(sim, pressUp(), at);
+    log.push(...run(sim, actions({ commands: [{ type: 'equip', itemId: 9001 }] }), 1));
+    const swapped = playerRec(sim).weaponClass;
+    log.push(...run(sim, idle(), 60));
+    return { sim, log, target, swapped };
+  }
+
+  test('A swap in the wind-up leaves the swing alone', () => {
+    const { sim, log, target, swapped } = swapDuringSwing('halberd', 'shotgun', 5);
+    expect(swapped).toBe('shotgun');
+    expect(ofType(log, 'shot')).toEqual([]);
+    const [swing] = ofType(log, 'swing');
+    expect(must(swing).ev).toMatchObject({ weapon: 'halberd', range: WEAPONS.halberd.range[0] });
+    const hits = ofType(log, 'hit').filter((h) => h.ev.target === (target as number));
+    expect(hits.map((h) => [h.ev.amount, h.ev.crit])).toEqual([[24, false]]);
+    // The next attack uses the new weapon and its sheet.
+    expect(sim.p.stats.damage).toBe(500);
+    const after = run(sim, pressUp(), 10);
+    expect(ofType(after, 'swing')).toEqual([]);
+    expect(must(ofType(after, 'shot')[0]).ev.weapon).toBe('shotgun');
+  });
+
+  test('A shot that has begun is fired after a swap to a melee weapon', () => {
+    const { log } = swapDuringSwing('rifle', 'baton', 3);
+    expect(ofType(log, 'swing')).toEqual([]);
+    expect(ofType(log, 'shot').map((s) => s.ev.weapon)).toEqual(['rifle']);
+  });
+
   test('Unarmed floor', () => {
     const sim = refSim();
     inv(sim).equipped.weapon = null;

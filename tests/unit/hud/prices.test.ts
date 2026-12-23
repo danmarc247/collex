@@ -14,8 +14,6 @@ import {
 } from '../../../src/game/hud/prices';
 import type { HudState } from '../../../src/game/hud/state';
 import { calibrateCost, rerollCost } from '../../../src/sim/economy';
-import { createOutpostServicesState } from '../../../src/sim/economy/outpostServices';
-import { reforgeAtFoundry } from '../../../src/sim/economy/reforgeCeiling';
 import {
   DYNAMIC_RARITY_TIERS,
   generateItem,
@@ -26,6 +24,9 @@ import {
   type Tier,
 } from '../../../src/sim/items';
 import { createRng } from '../../../src/sim/rng';
+import { Run } from '../../../src/sim/traits';
+import { inv, runState } from '../sim/helpers';
+import { atOutpost, fillPurse, give, HUB_DEPTH, raiseStanding, use } from '../sim/outpostPlay';
 
 const createInventory = (): InventoryState => ({
   items: [],
@@ -78,16 +79,20 @@ describe('missing amounts', () => {
 
 describe('rarity limits', () => {
   test('reforge: the panel refuses exactly what the furnace refuses, and names the level', () => {
+    const sim = atOutpost(HUB_DEPTH.hub_foundry);
+    raiseStanding(sim, 'hub_foundry', 2);
     for (const tier of [1, 2, 3, 4] as const) {
       for (let level = 1; level <= 30; level++) {
-        const inv = createInventory();
-        const item = generateItem(rng, inv, { level: 8, tier, kind: 'chest', friction: 0 });
-        inv.items.push(item);
-        const services = createOutpostServicesState(7, 2);
-        services.hubs.hub_foundry.standingTier = 2;
+        sim.world.set(Run, { ...runState(sim), level });
+        fillPurse(sim);
+        const item = give(sim, tier);
         const promised = reforgeOffer(at(level), item).blocked;
-        const done = reforgeAtFoundry(services, inv, item.id, level);
-        expect(promised === null, `tier ${tier}, level ${level}: ${promised}`).toBe(done);
+        const request = { recipeId: 'foundry_smelt_reforge', itemId: item.id } as const;
+        const answer = use(sim, { type: 'outpost_craft', hubId: 'hub_foundry', request });
+        expect(answer.action, `tier ${tier}, level ${level}: ${promised}`).toBe(
+          promised ? 'denied' : 'craft',
+        );
+        inv(sim).items.pop();
       }
     }
     expect(reforgeOffer(at(RARE - 1), gear(2)).blocked).toBe(`Rare only from level ${RARE}`);

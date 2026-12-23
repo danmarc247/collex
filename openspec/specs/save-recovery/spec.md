@@ -46,17 +46,6 @@ After two failed writes in a row the HUD SHALL show a warning that progress is n
 - **WHEN** a write succeeds while the warning is shown
 - **THEN** the warning disappears
 
-### Requirement: Save on leaving and on floor change
-The game SHALL start a save on `pagehide` and after every floor change, in addition to the times of `saves-settings`.
-
-#### Scenario: Tab closed
-- **WHEN** a `pagehide` event fires during play
-- **THEN** a save write has started before the handler returns
-
-#### Scenario: Next floor
-- **WHEN** the player enters floor 2 of a Zone
-- **THEN** the stored save names that Zone and floor 2
-
 ### Requirement: Resume the last floor
 When a save names an unfinished campaign Zone, selecting that character SHALL resume the saved floor directly with all its enemies back. The pause menu SHALL offer a return to the outpost. XP, items and currency already earned SHALL stay. A death and every ending of the finale SHALL clear the resume point. An unfinished prologue SHALL follow `prologue-onboarding` instead, which returns the player to the corridor start after death and reload.
 

@@ -3,23 +3,18 @@ import * as THREE from 'three/webgpu';
 import type { WeaponClass } from '../../../sim/items';
 import type { WeaponRackState } from '../../../sim/items/weaponRack';
 import type { DebriefBeaconsSnapshot } from '../../../sim/npc/hubProgression';
-import {
-  createHubRoutinesSim,
-  type HubRoutineBarkEvent,
-  type HubRoutinesSnapshot,
-  stepHubRoutines,
-} from '../../../sim/npc/hubRoutines';
 import { observeWorld } from '../../../sim/observations';
-import { type Sim, STEP } from '../../../sim/sim';
+import type { Sim } from '../../../sim/sim';
+import { clearedSector1Zones } from '../../contracts/telemetryWall';
 import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';
 import type { FrameInfo, ViewContext } from '../types';
 import { crewLabels } from './crewLabels';
 import { createDebriefFeed } from './hubDebriefs';
 import { createHubLandmarksRig, type HubLandmarksRig, SECTOR_01_WING_COUNT } from './hubLandmarks';
+import { createHubTelemetryWall } from './hubTelemetryWall';
 import { createHubWeaponRackRig, type HubWeaponRackRig } from './hubWeaponRack';
 
 interface SimHubBridge {
-  readonly hubRoutines?: HubRoutinesSnapshot;
   readonly debriefs?: DebriefBeaconsSnapshot;
   readonly weaponRack?: WeaponRackState;
   readonly telemetryWall?: { readonly wingsCleared: number; readonly bossDefeated: boolean };
@@ -30,7 +25,6 @@ interface OutpostHubMount {
   dispose(): void;
 }
 
-const EMPTY_ROUTINE_BARKS: readonly HubRoutineBarkEvent[] = Object.freeze([]);
 const HUB_SHADOW_RADIUS_SQ = 13 * 13;
 
 function collectShadowCasters(root: THREE.Object3D): THREE.Mesh[] {
@@ -50,9 +44,10 @@ function setShadowCasters(casters: readonly THREE.Mesh[], enabled: boolean): voi
   }
 }
 
-export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed: number): OutpostHubMount {
+export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): OutpostHubMount {
   const landmarks: HubLandmarksRig = createHubLandmarksRig(group);
   const weaponRack: HubWeaponRackRig = createHubWeaponRackRig(group);
+  const telemetryWall = createHubTelemetryWall(group);
   const npcView: HubNpcView = createHubNpcView(group);
 
   const copyCrew = crewLabels(npcView, ctx);
@@ -61,7 +56,6 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed
   const slotShadowCasters = npcView.slots.map((slot) => collectShadowCasters(slot.bodyGroup));
   const slotShadowsEnabled = npcView.slots.map(() => true);
 
-  const routinesSim = createHubRoutinesSim(seed);
   const readDebriefs = createDebriefFeed();
   const scratchUnlocked: Record<WeaponClass, boolean> = {
     halberd: false,
@@ -82,15 +76,6 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed
     calibration: scratchCalibration,
   };
   const scratchPlayerPos = { x: 0, z: 0 };
-  const mutableRoutinesSnap = {
-    seed: routinesSim.seed,
-    tick: routinesSim.tick,
-    elapsedS: 0,
-    shiftCycle: routinesSim.shiftCycle,
-    npcs: routinesSim.npcs as unknown as HubRoutinesSnapshot['npcs'],
-    recentBarks: EMPTY_ROUTINE_BARKS,
-  };
-  let lastRoutineTick = -1;
 
   return {
     update(s: Sim, frame: FrameInfo) {
@@ -144,6 +129,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed
         }
         rackState = scratchRackState;
       }
+      telemetryWall.sync(clearedSector1Zones(s));
       weaponRack.sync(rackState, scratchPlayerPos, frame.time * 2.4);
       const rackDx = weaponRack.rackGroup.position.x - frame.focus.x;
       const rackDz = weaponRack.rackGroup.position.z - frame.focus.z;
@@ -153,27 +139,10 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed
         setShadowCasters(rackShadowCasters, wantRackShadows);
       }
 
-      let routinesSnap = bridge.hubRoutines;
-      if (!routinesSnap) {
-        if (frame.tick !== lastRoutineTick) {
-          lastRoutineTick = frame.tick;
-          stepHubRoutines(routinesSim, {
-            playerX: scratchPlayerPos.x,
-            playerZ: scratchPlayerPos.z,
-            dt: STEP,
-            kband: 0, // Outpost-04 dialogue stays grounded even at high friction.
-          });
-          mutableRoutinesSnap.tick = routinesSim.tick;
-          mutableRoutinesSnap.elapsedS = routinesSim.tick * STEP;
-          mutableRoutinesSnap.shiftCycle = routinesSim.shiftCycle;
-        }
-        routinesSnap = mutableRoutinesSnap;
-      }
-
       const debriefsSnap =
         bridge.debriefs ??
         readDebriefs(s, sectorsCleared, deaths, know, wingsCleared, bossDefeated, run?.depth ?? 0);
-      npcView.sync(routinesSnap, debriefsSnap, frame.dt);
+      npcView.sync(observeWorld(s).npcs, debriefsSnap, frame.dt);
       copyCrew();
       for (let i = 0; i < npcView.slots.length; i++) {
         const slot = npcView.slots[i];
@@ -191,6 +160,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed
     dispose() {
       landmarks.dispose();
       weaponRack.dispose();
+      telemetryWall.dispose();
       npcView.dispose();
     },
   };

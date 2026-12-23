@@ -6,24 +6,33 @@ import {
   createHubNpcView,
   disposeSharedHubNpcCache,
   getSharedHubNpcCache,
-  HUB_NPC_IDS,
   HUB_NPC_PROFILES,
+  type HubNpcPose,
 } from '../../../src/game/view/actors/hubNpcView';
+import { AMBIENT_CREW_IDS, HUB_CREW_CAST, HUB_CREW_IDS } from '../../../src/sim/npc/crewCast';
+import { HUB_NPC_ROLES } from '../../../src/sim/npc/hubNpcs';
 import {
   clearOperatorDebrief,
   createDebriefTracker,
   snapshotDebriefBeacons,
   unlockOperatorDebrief,
 } from '../../../src/sim/npc/hubProgression';
-import {
-  AMBIENT_CREW_IDS,
-  createHubRoutinesSim,
-  HUB_TRIAD_IDS,
-  type HubRoutinesSnapshot,
-  snapshotHubRoutines,
-  stepHubRoutines,
-} from '../../../src/sim/npc/hubRoutines';
+import { createCrew } from '../../../src/sim/npc/routines';
+import { observeWorld } from '../../../src/sim/observations';
 import { readModuleSource } from '../fixtures/moduleSource';
+import { actions, makeSim, placePlayer, run } from '../sim/helpers';
+
+const AMBIENT = HUB_CREW_CAST.filter((c) => (AMBIENT_CREW_IDS as readonly string[]).includes(c.look));
+const poses = (over: Record<string, Partial<HubNpcPose>> = {}): HubNpcPose[] =>
+  HUB_CREW_CAST.map(({ npcId }, i) => ({
+    id: npcId,
+    x: 3 * i,
+    z: 5,
+    yaw: 0.4 * i,
+    state: 'idle_console',
+    braced: false,
+    ...over[npcId],
+  }));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -58,22 +67,22 @@ describe('hubNpcView — three/webgpu-only import & architecture hygiene', () =>
   });
 });
 
-describe('hubNpcView — 6 pre-allocated NPC rigs & distinct hard sci-fi silhouettes', () => {
-  test('pre-allocates distinct silhouettes for pell, solis, kroll and 3 ambient crew using shared cache', () => {
+describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhouettes', () => {
+  test('pre-allocates distinct silhouettes for pell, solis, kroll and 4 bystanders using shared cache', () => {
     const parent = new THREE.Group();
     const view = createHubNpcView(parent);
 
     expect(parent.children).toContain(view.group);
     expect(view.group.name).toBe('hub_npcs');
-    expect(view.slots).toHaveLength(6);
+    expect(view.slots).toHaveLength(7);
     expect(view.visibleCount()).toBe(0);
     expect(view.activeBeaconCount()).toBe(0);
-    expect(view.slots.map((s) => s.id)).toEqual([...HUB_NPC_IDS]);
+    expect(view.slots.map((s) => ({ npcId: s.npcId, look: s.id }))).toEqual(HUB_CREW_CAST);
 
     const cache = getSharedHubNpcCache();
     const silhouetteVertexCounts = new Set<number>();
 
-    for (const id of HUB_TRIAD_IDS) {
+    for (const id of HUB_NPC_ROLES) {
       const slot = view.getSlot(id);
       expect(slot.category).toBe('triad');
       expect(slot.root.visible).toBe(false);
@@ -85,8 +94,8 @@ describe('hubNpcView — 6 pre-allocated NPC rigs & distinct hard sci-fi silhoue
       expect(slot.beaconMat?.emissive.getHex()).toBe(BEACON_COLOR_HEX);
     }
 
-    for (const id of AMBIENT_CREW_IDS) {
-      const slot = view.getSlot(id);
+    for (const { npcId } of AMBIENT) {
+      const slot = view.getSlot(npcId);
       expect(slot.category).toBe('ambient');
       expect(slot.root.visible).toBe(false);
       expect(slot.beaconGroup).toBeNull();
@@ -141,17 +150,17 @@ describe('hubNpcView — 6 pre-allocated NPC rigs & distinct hard sci-fi silhoue
       expect(slot.bodyGroup.scale.z).toBeCloseTo(profile.bodyScale[2]);
     }
 
-    // Verify distinct merged silhouette geometries across the 6 NPC roles
-    expect(new Set(Object.values(cache.geometries.silhouettes)).size).toBe(6);
-    expect(new Set(Object.values(cache.geometries.accents)).size).toBe(6);
+    // Verify distinct merged silhouette geometries across the 6 looks
+    expect(new Set(Object.values(cache.geometries.silhouettes)).size).toBe(HUB_CREW_IDS.length);
+    expect(new Set(Object.values(cache.geometries.accents)).size).toBe(HUB_CREW_IDS.length);
     expect(silhouetteVertexCounts.size).toBeGreaterThanOrEqual(4);
 
     // Second view shares cached geometries & body materials without duplicating cache
     const view2 = createHubNpcView();
     expect(getSharedHubNpcCache()).toBe(cache);
-    expect(view2.getSlot('pell').bodyGroup).not.toBe(view.getSlot('pell').bodyGroup);
-    expect((view2.getSlot('pell').equipmentGroup.children[0] as THREE.Mesh).geometry).toBe(
-      (view.getSlot('pell').equipmentGroup.children[0] as THREE.Mesh).geometry,
+    expect(view2.getSlot('quartermaster').bodyGroup).not.toBe(view.getSlot('quartermaster').bodyGroup);
+    expect((view2.getSlot('quartermaster').equipmentGroup.children[0] as THREE.Mesh).geometry).toBe(
+      (view.getSlot('quartermaster').equipmentGroup.children[0] as THREE.Mesh).geometry,
     );
 
     view.dispose();
@@ -159,79 +168,97 @@ describe('hubNpcView — 6 pre-allocated NPC rigs & distinct hard sci-fi silhoue
   });
 });
 
-describe('hubNpcView — read-only sync, smooth position & facing updates', () => {
-  test('places all 6 NPCs read-only from routinesSnap and smoothly interpolates position and shortest-arc yaw', () => {
+describe('hubNpcView — follows the Npc trait of the simulation', () => {
+  test('knows a figure for every person an outpost can hold', () => {
+    const ids = new Set(HUB_CREW_CAST.map((c) => c.npcId));
+    const crew = [3, 4, 5].flatMap((seed) => createCrew(seed, { x: 0, z: 0 }).map((c) => c.id));
+    for (const id of [...HUB_NPC_ROLES, ...crew]) expect(ids.has(id), id).toBe(true);
+    expect(ids.size).toBe(new Set([...HUB_NPC_ROLES, ...crew]).size);
+  });
+
+  test.each([3, 4, 5])('seed %i: everybody stands and walks where the simulation has them', (seed) => {
+    const sim = makeSim({ scene: 'hub', seed });
     const view = createHubNpcView();
-    const sim = createHubRoutinesSim(7, { shiftCycle: 'alpha' });
-    const debriefs = snapshotDebriefBeacons(createDebriefTracker());
-
-    const snap0 = snapshotHubRoutines(sim);
-    view.sync(snap0, debriefs, 1 / 60);
-
-    expect(view.visibleCount()).toBe(6);
-    for (const npc of snap0.npcs) {
-      const slot = view.getSlot(npc.id);
-      expect(slot.root.visible).toBe(true);
-      expect(slot.root.position.x).toBeCloseTo(npc.x, 5);
-      expect(slot.root.position.z).toBeCloseTo(npc.z, 5);
-      expect(slot.root.rotation.y).toBeCloseTo(npc.facingYaw, 5);
-    }
-
-    // Advance sim long enough for Pell to leave dwell & move toward next waypoint
-    for (let i = 0; i < 240; i++) {
-      stepHubRoutines(sim, { playerX: 23.5, playerZ: 17.5, dt: 1 / 60 });
-    }
-    const snapMoved = snapshotHubRoutines(sim);
-    const pellMoved = snapMoved.npcs.find((n) => n.id === 'pell');
-    expect(pellMoved).toBeDefined();
-
-    const pellSlot = view.getSlot('pell');
-    const prevX = pellSlot.root.position.x;
-    const prevZ = pellSlot.root.position.z;
-
-    // Single small dtS step interpolates smoothly between prev and target
-    view.sync(snapMoved, debriefs, 1 / 60);
-    if (pellMoved && Math.hypot(pellMoved.x - prevX, pellMoved.z - prevZ) > 0.05) {
-      const interpDist = Math.hypot(pellSlot.root.position.x - prevX, pellSlot.root.position.z - prevZ);
-      const totalDist = Math.hypot(pellMoved.x - prevX, pellMoved.z - prevZ);
-      expect(interpDist).toBeGreaterThan(0);
-      expect(interpDist).toBeLessThan(totalDist);
-    }
-
-    // Repeated frames converge closely to target pose
-    for (let f = 0; f < 45; f++) {
-      view.sync(snapMoved, debriefs, 1 / 60);
-    }
-    expect(pellSlot.root.position.x).toBeCloseTo(pellMoved?.x ?? 0, 2);
-    expect(pellSlot.root.position.z).toBeCloseTo(pellMoved?.z ?? 0, 2);
-    expect(pellSlot.root.rotation.y).toBeCloseTo(pellMoved?.facingYaw ?? 0, 2);
-
-    // Null snapshot hides all slots cleanly
-    view.sync(null, null, 1 / 60);
-    expect(view.visibleCount()).toBe(0);
-    expect(view.activeBeaconCount()).toBe(0);
-
+    const check = () => {
+      const { npcs } = observeWorld(sim);
+      view.sync(npcs, null, 1);
+      expect(view.visibleCount()).toBe(npcs.length);
+      expect(npcs).toHaveLength(5 + (seed % 3));
+      for (const npc of npcs) {
+        const { root } = view.getSlot(npc.id);
+        expect(root.visible).toBe(true);
+        expect(root.position.x).toBeCloseTo(npc.x, 5);
+        expect(root.position.z).toBeCloseTo(npc.z, 5);
+        expect(Math.cos(root.rotation.y - npc.yaw)).toBeCloseTo(1, 5);
+      }
+      return npcs.map((n) => [n.x, n.z]);
+    };
+    const before = check();
+    run(sim, actions(), 90);
+    expect(check()).not.toEqual(before);
     view.dispose();
   });
 
-  test('interpolates facing yaw via shortest arc across +-PI boundary without wrapping the long way', () => {
+  test('drawing the crew leaves the simulation as it was', () => {
+    const drawn = makeSim({ scene: 'hub', seed: 7 });
+    const plain = makeSim({ scene: 'hub', seed: 7 });
     const view = createHubNpcView();
-    const sim = createHubRoutinesSim(19, { shiftCycle: 'alpha' });
-    const baseSnap = snapshotHubRoutines(sim);
+    for (const sim of [drawn, plain]) placePlayer(sim, sim.level.start.x, sim.level.start.z);
+    for (let i = 0; i < 120; i++) {
+      run(drawn, actions(), 1);
+      view.sync(observeWorld(drawn).npcs, null, 1 / 60);
+      run(plain, actions(), 1);
+    }
+    expect(observeWorld(drawn).npcs).toEqual(observeWorld(plain).npcs);
+    view.dispose();
+  });
 
-    const makeFacingSnap = (facingYaw: number): HubRoutinesSnapshot => ({
-      ...baseSnap,
-      npcs: baseSnap.npcs.map((n) => (n.id === 'kroll' ? { ...n, facingYaw } : n)),
-    });
+  test('glides to a new place, and hides whoever is not there', () => {
+    const view = createHubNpcView();
+    view.sync(poses(), null, 1 / 60);
+    const { root } = view.getSlot('quartermaster');
+    const there = poses({ quartermaster: { x: 1, state: 'walk' } });
+    view.sync(there, null, 1 / 60);
+    expect(root.position.x).toBeGreaterThan(0);
+    expect(root.position.x).toBeLessThan(1);
+    for (let f = 0; f < 60; f++) view.sync(there, null, 1 / 60);
+    expect(root.position.x).toBeCloseTo(1, 2);
 
-    view.sync(makeFacingSnap(Math.PI - 0.1), null, 1 / 60);
-    const krollSlot = view.getSlot('kroll');
-    expect(krollSlot.root.rotation.y).toBeCloseTo(Math.PI - 0.1, 4);
+    view.sync(there.slice(1), null, 1 / 60);
+    expect(root.visible).toBe(false);
+    view.sync(null, null, 1 / 60);
+    expect(view.visibleCount()).toBe(0);
+    expect(view.activeBeaconCount()).toBe(0);
+    view.dispose();
+  });
 
-    // Cross from +(PI - 0.1) to -(PI - 0.1): shortest delta is +0.2 rad through PI, not -6.08 rad through 0
-    view.sync(makeFacingSnap(-Math.PI + 0.1), null, 1 / 60);
-    expect(Math.abs(krollSlot.root.rotation.y)).toBeGreaterThan(2.9);
+  test('turns the short way round', () => {
+    const view = createHubNpcView();
+    view.sync(poses({ telemetry_archivist: { yaw: Math.PI - 0.1 } }), null, 1 / 60);
+    const { root } = view.getSlot('telemetry_archivist');
+    expect(root.rotation.y).toBeCloseTo(Math.PI - 0.1, 4);
+    view.sync(poses({ telemetry_archivist: { yaw: -Math.PI + 0.1 } }), null, 1 / 60);
+    expect(Math.abs(root.rotation.y)).toBeGreaterThan(2.9);
+    view.dispose();
+  });
 
+  test('walking, bracing and cowering look different from standing', () => {
+    const view = createHubNpcView();
+    const look = (over: Partial<HubNpcPose>) => {
+      view.sync(poses(), null, 1);
+      view.sync(poses({ sweeper_0: over }), null, 1 / 60);
+      const { rotation, scale } = view.getSlot('sweeper_0').bodyGroup;
+      return { lean: rotation.x, height: scale.y };
+    };
+    const stands = look({});
+    const walks = look({ x: 9.3, state: 'walk' });
+    const braces = look({ braced: true });
+    const cowers = look({ braced: true, state: 'cower' });
+    expect(stands.lean).toBe(0);
+    expect(walks.lean).toBeGreaterThan(0);
+    expect(braces.lean).toBeLessThan(0);
+    expect(cowers.height).toBeLessThan(braces.height);
+    expect(braces.height).toBeLessThan(stands.height);
     view.dispose();
   });
 });
@@ -239,30 +266,29 @@ describe('hubNpcView — read-only sync, smooth position & facing updates', () =
 describe('hubNpcView — diegetic pulsing overhead ! debrief beacons', () => {
   test('toggles and pulses overhead ! diamond beacons on pell, solis, and kroll from debriefsSnap', () => {
     const view = createHubNpcView();
-    const sim = createHubRoutinesSim(11, { shiftCycle: 'alpha' });
-    const routinesSnap = snapshotHubRoutines(sim);
+    const crew = poses();
 
     let tracker = createDebriefTracker();
-    view.sync(routinesSnap, snapshotDebriefBeacons(tracker), 1 / 60);
+    view.sync(crew, snapshotDebriefBeacons(tracker), 1 / 60);
     expect(view.activeBeaconCount()).toBe(0);
-    expect(view.getSlot('pell').beaconGroup?.visible).toBe(false);
-    expect(view.getSlot('solis').beaconGroup?.visible).toBe(false);
-    expect(view.getSlot('kroll').beaconGroup?.visible).toBe(false);
+    expect(view.getSlot('quartermaster').beaconGroup?.visible).toBe(false);
+    expect(view.getSlot('optics_tech').beaconGroup?.visible).toBe(false);
+    expect(view.getSlot('telemetry_archivist').beaconGroup?.visible).toBe(false);
 
     // Unlock unread debriefs on pell and kroll
     tracker = unlockOperatorDebrief(tracker, 'pell', 'post_run_requisition_1', { runIndex: 1 });
     tracker = unlockOperatorDebrief(tracker, 'kroll', 'post_run_telemetry_sync', { runIndex: 1 });
     const activeDebriefs = snapshotDebriefBeacons(tracker);
 
-    view.sync(routinesSnap, activeDebriefs, 1 / 60);
+    view.sync(crew, activeDebriefs, 1 / 60);
     expect(view.activeBeaconCount()).toBe(2);
-    expect(view.getSlot('pell').beaconGroup?.visible).toBe(true);
-    expect(view.getSlot('solis').beaconGroup?.visible).toBe(false);
-    expect(view.getSlot('kroll').beaconGroup?.visible).toBe(true);
+    expect(view.getSlot('quartermaster').beaconGroup?.visible).toBe(true);
+    expect(view.getSlot('optics_tech').beaconGroup?.visible).toBe(false);
+    expect(view.getSlot('telemetry_archivist').beaconGroup?.visible).toBe(true);
 
     // Capture initial beacon state and step several frames to verify deterministic pulse/bob/spin
-    const pellBeacon = view.getSlot('pell').beaconGroup;
-    const pellBeaconMat = view.getSlot('pell').beaconMat;
+    const pellBeacon = view.getSlot('quartermaster').beaconGroup;
+    const pellBeaconMat = view.getSlot('quartermaster').beaconMat;
     expect(pellBeacon).not.toBeNull();
     expect(pellBeaconMat).not.toBeNull();
     const y0 = pellBeacon?.position.y ?? 0;
@@ -270,7 +296,7 @@ describe('hubNpcView — diegetic pulsing overhead ! debrief beacons', () => {
     const emissive0 = pellBeaconMat?.emissiveIntensity ?? 0;
 
     for (let i = 0; i < 12; i++) {
-      view.sync(routinesSnap, activeDebriefs, 1 / 60);
+      view.sync(crew, activeDebriefs, 1 / 60);
     }
 
     expect(pellBeacon?.position.y).not.toBeCloseTo(y0, 4);
@@ -280,14 +306,14 @@ describe('hubNpcView — diegetic pulsing overhead ! debrief beacons', () => {
 
     // Clear pell debrief -> only kroll remains active
     tracker = clearOperatorDebrief(tracker, 'pell', { runIndex: 1 });
-    view.sync(routinesSnap, snapshotDebriefBeacons(tracker), 1 / 60);
+    view.sync(crew, snapshotDebriefBeacons(tracker), 1 / 60);
     expect(view.activeBeaconCount()).toBe(1);
-    expect(view.getSlot('pell').beaconGroup?.visible).toBe(false);
-    expect(view.getSlot('kroll').beaconGroup?.visible).toBe(true);
+    expect(view.getSlot('quartermaster').beaconGroup?.visible).toBe(false);
+    expect(view.getSlot('telemetry_archivist').beaconGroup?.visible).toBe(true);
 
     // Ambient crew never display overhead beacons
-    for (const ambientId of AMBIENT_CREW_IDS) {
-      expect(view.getSlot(ambientId).beaconGroup).toBeNull();
+    for (const { npcId } of AMBIENT) {
+      expect(view.getSlot(npcId).beaconGroup).toBeNull();
     }
 
     view.dispose();
@@ -297,7 +323,6 @@ describe('hubNpcView — diegetic pulsing overhead ! debrief beacons', () => {
 describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
   test('performs zero mesh, geometry, material, or scene-graph allocations across repeated sync() calls', () => {
     const view = createHubNpcView();
-    const sim = createHubRoutinesSim(42, { shiftCycle: 'alpha' });
     let tracker = createDebriefTracker();
     tracker = unlockOperatorDebrief(tracker, 'solis', 'ch02b_solis_calibration', { runIndex: 1 });
     const debriefs = snapshotDebriefBeacons(tracker);
@@ -320,8 +345,7 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
     const geoCountBefore = cacheBefore.uniqueGeometries.size;
 
     for (let i = 0; i < 120; i++) {
-      stepHubRoutines(sim, { playerX: 23.5, playerZ: 17.5, dt: 1 / 60 });
-      view.sync(snapshotHubRoutines(sim), debriefs, 1 / 60);
+      view.sync(poses({ quartermaster: { x: i * 0.02 } }), debriefs, 1 / 60);
     }
 
     expect(addSpy).not.toHaveBeenCalled();
@@ -349,16 +373,15 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
     const viewB = createHubNpcView(parent);
     const cache = getSharedHubNpcCache();
 
-    const sim = createHubRoutinesSim(5, { shiftCycle: 'beta' });
-    const routinesSnap = snapshotHubRoutines(sim);
+    const crew = poses();
     let tracker = createDebriefTracker();
     tracker = unlockOperatorDebrief(tracker, 'pell', 'post_run_requisition_1', { runIndex: 1 });
     tracker = unlockOperatorDebrief(tracker, 'solis', 'ch02b_solis_calibration', { runIndex: 1 });
     const debriefsSnap = snapshotDebriefBeacons(tracker);
 
-    viewA.sync(routinesSnap, debriefsSnap, 1 / 60);
-    viewB.sync(routinesSnap, debriefsSnap, 1 / 60);
-    expect(viewA.visibleCount()).toBe(6);
+    viewA.sync(crew, debriefsSnap, 1 / 60);
+    viewB.sync(crew, debriefsSnap, 1 / 60);
+    expect(viewA.visibleCount()).toBe(7);
     expect(viewA.activeBeaconCount()).toBe(2);
 
     const spyGeoDispose = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
@@ -372,27 +395,27 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
 
     // Only the 3 triad-owned beacon materials on viewA should be disposed; 0 shared geometries
     expect(spyGeoDispose).not.toHaveBeenCalled();
-    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_TRIAD_IDS.length);
+    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_NPC_ROLES.length);
 
     // Idempotent second dispose & safe post-dispose sync
     viewA.dispose();
-    viewA.sync(routinesSnap, debriefsSnap, 1 / 60);
+    viewA.sync(crew, debriefsSnap, 1 / 60);
     expect(viewA.visibleCount()).toBe(0);
     expect(viewA.activeBeaconCount()).toBe(0);
-    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_TRIAD_IDS.length);
+    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_NPC_ROLES.length);
 
     // Sibling viewB remains intact
     expect(parent.children).toContain(viewB.group);
-    expect(viewB.visibleCount()).toBe(6);
+    expect(viewB.visibleCount()).toBe(7);
     expect(viewB.activeBeaconCount()).toBe(2);
 
     viewB.dispose();
-    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_TRIAD_IDS.length * 2);
+    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_NPC_ROLES.length * 2);
 
     const expectedSharedGeos = cache.uniqueGeometries.size;
     const expectedSharedMats = Object.keys(cache.materials).length;
     disposeSharedHubNpcCache();
     expect(spyGeoDispose).toHaveBeenCalledTimes(expectedSharedGeos);
-    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_TRIAD_IDS.length * 2 + expectedSharedMats);
+    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_NPC_ROLES.length * 2 + expectedSharedMats);
   });
 });

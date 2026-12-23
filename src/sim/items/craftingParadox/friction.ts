@@ -1,17 +1,11 @@
-/** When Friction switches Paradox affixes on, and how much it scales them. */
+/** How much Friction raises the rolls of Paradox affixes. */
 
 import { linear } from '../../curves';
 import { clampFriction, roundFixed } from './numbers';
 
-/** Returns true when `friction` satisfies the Tier 6 Paradox activation threshold. */
-export function isParadoxFrictionEligible(friction: number, minFriction = 1): boolean {
-  const clamped = clampFriction(friction);
-  return clamped > 0 && clamped >= minFriction;
-}
-
 /**
  * Deterministic Friction multiplier (`0` at `friction <= 0`; `1.0`..`1.5` for `friction` in `1..100`).
- * Scales both Paradox affix potency and double-edged backlash consistently.
+ * It raises the rolled value when the affix is made; the downside is fixed.
  */
 export function paradoxFrictionScale(friction: number): number {
   const clamped = clampFriction(friction);

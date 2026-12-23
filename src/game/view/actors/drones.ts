@@ -6,8 +6,10 @@ import {
   cos,
   dot,
   float,
+  floor,
   instancedDynamicBufferAttribute,
   length,
+  max,
   mix,
   normalLocal,
   normalView,
@@ -19,8 +21,10 @@ import {
   smoothstep,
   step,
   uniform,
+  varying,
   vec2,
   vec3,
+  vec4,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
@@ -28,6 +32,7 @@ import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
 import { ENEMY, ENEMY_STATS } from '../../../sim/tuning';
 import { hash01, lerpAngle } from '../fx/shared';
+import { ailmentFlags, ailmentSurface } from './ailmentSurface';
 import type { CloakView } from './cloak';
 import type { EnemyKits, FlyingKitOutline } from './kits';
 import { GeoBuilder } from './prop-geo';
@@ -125,7 +130,7 @@ export interface DroneOutlines extends FlyingKitOutline {
 
 export class Drones {
   readonly mesh: THREE.InstancedMesh;
-  /** Per-instance packed vec4: (coreGlow, phaseSeed, undulateAmp, lifeVis). */
+  /** Per-instance packed vec4: (coreGlow, phaseSeed below 8 plus 8 times the ailment flags, undulateAmp, lifeVis). */
   private readonly inst: THREE.InstancedBufferAttribute;
   private readonly uTime = uniform(0);
   private readonly mtx = new THREE.Matrix4();
@@ -136,7 +141,7 @@ export class Drones {
   count = 0;
   /** Draws the named enemies that fly; the others are the drones of this file. */
   kits: EnemyKits | null = null;
-  private readonly at = { x: 0, z: 0, lift: 0, scale: 1, hidden: 0 };
+  private readonly at = { x: 0, z: 0, lift: 0, scale: 1, hidden: 0, ailments: 0 };
 
   constructor(
     capacity: number,
@@ -146,7 +151,8 @@ export class Drones {
     this.inst = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     const param = instancedDynamicBufferAttribute(this.inst, 'vec4') as unknown as Node<'vec4'>;
     const coreGlow = param.x as unknown as F;
-    const phaseSeed = param.y as unknown as F;
+    const ailments = floor(param.y.div(8)) as F;
+    const phaseSeed = param.y.sub(ailments.mul(8)) as F;
     const undulateAmp = param.z as unknown as F;
     const lifeVis = param.w as unknown as F;
 
@@ -201,7 +207,22 @@ export class Drones {
     const breathGlow = float(0.85).add(sin(phase).mul(0.15)) as F;
     const tipFade = smoothstep(-0.56, -0.04, positionGeometry.y) as F;
 
-    m.colorNode = mix(c, color(0xf5faff) as unknown as V3, isBell.mul(0.25));
+    // The bell is about half a metre high: the pattern is drawn as on the chest of a figure.
+    const flags = varying(ailmentFlags(ailments)) as unknown as Node<'vec4'>;
+    const ailing = ailmentSurface(
+      flags,
+      positionGeometry.x.add(positionGeometry.z.mul(0.7)) as F,
+      positionGeometry.y.add(0.6) as F,
+    );
+    // The pale, clear bell would swallow any pattern: it goes dim under an ailment and solid under the pattern.
+    const body = float(1).sub(isTrack) as F;
+    const dim = float(1).sub(
+      clamp(dot(flags, vec4(1, 1, 1, 1)), 0, 1)
+        .mul(body)
+        .mul(0.7),
+    ) as F;
+    const pale = mix(c, color(0xf5faff) as unknown as V3, isBell.mul(0.25)) as unknown as V3;
+    m.colorNode = ailing.tint(pale.mul(dim) as unknown as V3);
     m.roughnessNode = mix(float(0.16), float(0.45), isTrack);
     m.metalnessNode = float(0.0);
 
@@ -219,8 +240,10 @@ export class Drones {
     m.emissiveNode = bellEmissive
       .mul(isBell)
       .add(tendrilEmissive.mul(isTendril))
+      .mul(dim)
       .add(coreEmissive.mul(isCore))
-      .add(trackEmissive.mul(isTrack));
+      .add(trackEmissive.mul(isTrack))
+      .add(ailing.light.mul(body).mul(lifeVis));
 
     const bellAlpha = clamp(float(0.26).add(fres.mul(0.62)), 0, 0.92).mul(lifeVis) as F;
     const tendrilAlpha = clamp(float(0.2).add(fres.mul(0.45)), 0, 0.78)
@@ -229,11 +252,12 @@ export class Drones {
     const coreAlpha = float(0.92).mul(lifeVis) as F;
     const trackAlpha = lifeVis;
 
-    m.opacityNode = bellAlpha
+    const clear = bellAlpha
       .mul(isBell)
       .add(tendrilAlpha.mul(isTendril))
       .add(coreAlpha.mul(isCore))
-      .add(trackAlpha.mul(isTrack));
+      .add(trackAlpha.mul(isTrack)) as unknown as F;
+    m.opacityNode = max(clear, ailing.cover.mul(body).mul(0.85).mul(lifeVis));
 
     this.mesh = new THREE.InstancedMesh(geo, m, capacity);
     this.mesh.name = 'drones';
@@ -289,13 +313,14 @@ export class Drones {
       const y = DRONE.hover + Math.sin(time * DRONE.bobRate + seed * 6.28) * DRONE.bob;
       this.e.set(pitch, yaw, roll);
       this.q.setFromEuler(this.e);
-      const elite = row.enemy.elite ? 1.12 : 1;
+      const elite = (row.enemy.elite ? 1.12 : 1) * row.size;
       const frozen = row.enemy.state === 'frozen';
       this.at.x = x;
       this.at.z = z;
       this.at.lift = frozen ? 0 : y - DRONE.hover;
       this.at.scale = elite;
       this.at.hidden = this.cloaks?.hidden(ent) ?? 0;
+      this.at.ailments = row.ailments;
       const behind = outlines?.mayShowDrone(!!row.enemy.awake, dist2, this.at.hidden) ? outlines : undefined;
       if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, frozen ? 'frozen' : 'live', behind)) {
         dressed++;
@@ -314,7 +339,7 @@ export class Drones {
           : state === 'strike'
             ? DRONE.eyeWindup
             : DRONE.eyeIdle * (0.85 + 0.15 * Math.sin(time * 5 + seed * 9));
-      inst[base + 1] = seed * Math.PI * 2;
+      inst[base + 1] = row.ailments * 8 + seed * Math.PI * 2;
       inst[base + 2] = state === 'windup' || state === 'strike' ? 1.25 : 1.0;
       inst[base + 3] = 1 - this.at.hidden;
       n++;
@@ -339,6 +364,7 @@ export class Drones {
       this.at.lift = 0;
       this.at.scale = 1;
       this.at.hidden = 0;
+      this.at.ailments = 0;
       if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, 'dead')) {
         dressed++;
         continue;

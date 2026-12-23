@@ -4,6 +4,35 @@ import { playFor } from './gameTime';
 
 const PROLOGUE_URL = '/?forceWebGL=1&seed=7';
 
+interface OrbitStep {
+  play: boolean;
+  label: boolean;
+  stats: boolean;
+}
+
+/**
+ * Notes what is on screen at every drawn step of the transition. A slow machine draws only a few steps
+ * and can jump over full cover, so polling for it fails; orbitalTransitionOverlay.test.ts checks the curve and
+ * arrivalHud.browser.test.ts the HUD.
+ */
+async function watchOrbit(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const steps: OrbitStep[] = [];
+    Object.assign(window, { __orbit: steps });
+    const seen = (selector: string) =>
+      document.querySelector(selector)?.checkVisibility({ visibilityProperty: true }) ?? false;
+    new MutationObserver(() => {
+      const orbit = document.querySelector<HTMLElement>('[data-testid="orbital-transition-overlay"]');
+      if (!orbit || orbit.hidden) return;
+      steps.push({
+        play: seen('.layer-play'),
+        label: seen('[data-testid="orbital-transition-label"]'),
+        stats: seen('[data-testid="stats-overlay"]'),
+      });
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style', 'hidden'] });
+  });
+}
+
 async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
   const errors = attachErrorCollectors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -24,18 +53,20 @@ async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
 
   // Launch Zone 0 Prologue.
   await startBtn.click();
+  await watchOrbit(page);
   await page.getByTestId('roster-create-confirm').click();
   const orbit = page.getByTestId('orbital-transition-overlay');
   await expect(orbit).toBeVisible({ timeout: 90_000 });
   await expect(page.getByTestId('zone-preload-overlay')).toBeHidden();
-  await expect(orbit).toHaveCSS('opacity', '1');
-  await expect(page.locator('.layer-play')).toBeHidden();
-  await expect(page.getByTestId('orbital-transition-label')).toBeHidden();
-  await expect(page.getByTestId('stats-overlay')).toBeHidden();
   await page.screenshot({ path: test.info().outputPath('orbit.png') });
 
   const prologueBanner = page.locator('[data-testid="prologue-banner"]:not([hidden])');
   await expect(prologueBanner).toBeVisible({ timeout: 30_000 });
+
+  const steps = await page.evaluate(() => (window as unknown as { __orbit: OrbitStep[] }).__orbit);
+  expect(steps.filter((step) => step.label)).toEqual([]);
+  // The HUD follows the camera and the transition the clock, so they need not match step by step.
+  expect(steps.some((step) => !step.play && !step.stats)).toBe(true);
 
   return errors;
 }

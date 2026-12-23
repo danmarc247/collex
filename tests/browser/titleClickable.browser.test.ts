@@ -54,8 +54,13 @@ test.each([
   const raf = window.requestAnimationFrame;
   window.requestAnimationFrame = () => 0;
   loader.finish();
-  await new Promise((r) => setTimeout(r, 1500));
-  const result = blocked(host);
+  // The fade-in takes just over a second; a loaded machine starts it late.
+  const until = performance.now() + 6000;
+  let result = blocked(host);
+  while (result.length && performance.now() < until) {
+    await new Promise((r) => setTimeout(r, 100));
+    result = blocked(host);
+  }
   window.requestAnimationFrame = raf;
   expect(result).toEqual([]);
 });

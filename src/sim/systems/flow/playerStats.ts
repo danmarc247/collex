@@ -1,4 +1,5 @@
 import { conditionalStats, ITEM_SLOTS, type ItemSlot, itemEffects, STAT_KEYS, type Stats } from '../../items';
+import { combatDownsides } from '../../items/paradoxDownsides';
 import { Body, Facing, Health, IsPlayer, Player, Position, PrevPosition, Velocity } from '../../traits';
 import { PLAYER, RIFLE_STILL } from '../../tuning';
 import { equipmentSheet } from '../buildSheet';
@@ -13,6 +14,7 @@ import {
   SURVIVAL_PASSIVE_IDS,
   type SurvivalPassiveId,
 } from '../survivalPassives';
+import { holdSwing } from '../swingWeapon';
 
 interface EquipmentSnapshot {
   items: (unknown | null)[];
@@ -82,6 +84,12 @@ export function hasEquipmentChanged(sim: SimInternal): boolean {
   return false;
 }
 
+/** Whether the weapon slot holds another item than the current sheet was built with. */
+function weaponChanged(sim: SimInternal): boolean {
+  const snap = equipmentSnapshots.get(sim.world);
+  return !!snap && snap.items[ITEM_SLOTS.indexOf('weapon')] !== inventory(sim.world).equipped.weapon;
+}
+
 /** Updates survival passive unlocks when player level changes without resetting `sim.p.effects` or custom stats. */
 export function syncPassivesForLevel(sim: SimInternal): void {
   const snap = equipmentSnapshots.get(sim.world);
@@ -138,6 +146,7 @@ export function ensurePlayer(sim: SimInternal): void {
 export function refreshStats(sim: SimInternal): void {
   sim.statsDirty = false;
   const inv = inventory(sim.world);
+  if (weaponChanged(sim)) holdSwing(sim);
   sim.p.stats = equipmentSheet(inv.equipped, inv.sovereignCatalysts);
   syncChassisProfileStats(sim);
   const eq = inv.equipped;
@@ -148,6 +157,7 @@ export function refreshStats(sim: SimInternal): void {
     paint: conditionalStats(eq, { inPaint: true }),
     dodge: conditionalStats(eq, { stepsSinceDodge: 0 }),
   };
+  sim.p.downsides = combatDownsides(eq);
   // Frame conditions on the sheet: an open after-dodge window carries over to the new sheet.
   if (sim.p.dodgeBonus) addStats(sim.p.stats, sim.p.cond.dodge, 1);
   const passiveState = getPassiveSkillsState(sim);

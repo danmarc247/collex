@@ -1,7 +1,8 @@
 import type { Rng } from '../rng';
 import type { SkillId } from '../systems/skillIds';
 import { applyActionGear } from './actionGear';
-import { type AffixDef, type AffixGroup, affixPool } from './affixes';
+import { affixPool } from './affixes';
+import type { AffixDef, AffixGroup } from './affixTypes';
 import { BASE_BY_ID, type BaseDef, basesFor, GEMS, type GemDef, PROP_BRICK_BASE } from './bases';
 import {
   BRICK_NAME,
@@ -16,6 +17,7 @@ import {
   T6_NAMES,
   TELLS,
 } from './flavor';
+import { withResistance } from './resistRoll';
 import { computeValue } from './stats';
 import { rollTier } from './tier';
 import {
@@ -323,7 +325,8 @@ export function generateItem(rng: Rng, inv: IdSource, opts: GenOptions): Item {
     base = pickBase(rng, kind, tier, opts);
   }
 
-  const affixes = rollAffixes(rng, kind, base.weaponClass, tier, level);
+  const rolled = rollAffixes(rng, kind, base.weaponClass, tier, level);
+  const affixes = withResistance({ id, base: base.id, kind, tier, level, affixes: rolled }, makeAffix);
   let name: string;
   let flavor: string;
   switch (tier) {

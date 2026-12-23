@@ -304,7 +304,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'medusa_tracked',
     'uv_performer',
     'medusa_tracked',
-    'ULTRAVIOLET CHOREOGRAPHER',
+    'ULTRAVIOLET REGULATOR',
   ),
   triptych_monolith: buildEcology(
     'triptych_monolith',

@@ -75,7 +75,7 @@ export function createPresent(deps: {
     terminal.update(frame.time);
   };
 
-  /** Flash, colour shift, fade and focus of the finished picture. */
+  /** Flash, colour shift and focus of the finished picture. */
   const updateScreen = (at: Point, friction: number, dt: number): void => {
     const settings = deps.settings.current;
     flash.update(dt, settings.reduceFlashing);
@@ -84,7 +84,6 @@ export function createPresent(deps: {
     c.shift = Math.min(1, flash.pulse + friction * 0.25 + tensionShift);
     c.flash = flash.level;
     c.flashColor.setHex(flash.color);
-    levels.fade(dt);
     focusPoint.set(at.x, 0.9, at.z);
     c.focus = rig.camera.position.distanceTo(focusPoint);
   };

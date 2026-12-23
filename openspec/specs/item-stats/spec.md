@@ -71,7 +71,7 @@ The player SHALL have six equipment slots (weapon, head, chest, gloves, boots, l
 - **THEN** nothing changes
 
 ### Requirement: Salvage and value
-Salvaging an item SHALL yield Tape & Bolts (the `tape` currency) equal to round((1 plus 0.75 times level) times the tier yield) plus its calibration level, at least 1, with tier yields 2, 4, 8, 15, 28 and 50. An item's sale value SHALL be its computed value as in the tier rules; the shop price SHALL be that value times the buy markup rounded up.
+Salvaging an item SHALL yield Alloy & Bolts (the `tape` currency) equal to round((1 plus 0.75 times level) times the tier yield) plus its calibration level, at least 1, with tier yields 2, 4, 8, 15, 28 and 50. An item's sale value SHALL be its computed value as in the tier rules; the shop price SHALL be that value times the buy markup rounded up.
 
 #### Scenario: Tier yields
 - **WHEN** level 1 items of tiers 1 to 6 with calibration 0 are salvaged
@@ -84,3 +84,10 @@ Salvaging an item SHALL yield Tape & Bolts (the `tape` currency) equal to round(
 #### Scenario: Value recomputed after changes
 - **WHEN** an item is calibrated, rerolled or socketed
 - **THEN** its value is recomputed from tier, level, affix count and calibration
+
+### Requirement: Rarity colours
+The six tiers SHALL have one colour each, defined once as `TIER_COLORS` in `src/sim/items/tuning.ts`. Every surface that shows a tier SHALL take its colour from there and SHALL also show the tier without colour.
+
+#### Scenario: Colour of each tier
+- **WHEN** the tier colours are read
+- **THEN** Common is `#E8E8E8`, Uncommon `#36D96A`, Rare `#3B8CFF`, Epic `#B455FF`, Legendary `#FF8A1F` and Artifact `#FF2442`

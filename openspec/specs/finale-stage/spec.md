@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change act4-finale. Update Purpose after archive.
+The finale of the story in `wet_room_finale`: its gate, stage, phases, the choice to fight or refuse, and what each ending leaves behind. The boss itself is defined in `sector5-enemies-and-finale-boss`, the Collapse in `collapse-ending`.
 
 ## Requirements
 
@@ -55,7 +55,7 @@ Anselm Tern SHALL be drawn seated on the command chair, and no lamp post SHALL s
 - **THEN** all closing lines stand in one talk, no loot name and no victory banner is visible, and both appear once it is closed
 
 ### Requirement: Phase machine
-The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign, Silence and Ending in the order given by the table of `design.md`. Address SHALL start when the player is within 10 m of the chair or at step 300, whichever is first; attack actions SHALL be ignored during Address and Pivot. Phase changes SHALL depend only on the tick, the player's actions and story flags passed in as values, so that a run is deterministic per seed and input list.
+The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign and Ending in this order. Silence can interrupt Ensemble and Sovereign or follow the pivot, and leads to the last words and Ending unless an attack breaks it. Address SHALL start when the player is within 10 m of the chair or at step 300, whichever is first; attack actions SHALL be ignored during Address and Pivot. Phase changes SHALL depend only on the tick, the player's actions and story flags passed in as values, so that a run is deterministic per seed and input list.
 
 #### Scenario: Address by distance
 - **WHEN** the player walks north at 6 m/s from 16 m south of the chair
@@ -108,7 +108,7 @@ When the player raises the halberd at the pivot, the 12 operatives SHALL wake at
 - **THEN** the phase is Sovereign, the final boss is awake and `chapter_16_sovereign_rises` plays
 
 ### Requirement: The final boss
-The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale Sovereign), with the health phases, rewards and 300-step core countdown of the change `sector5-enemies-and-finale-boss`. Anselm Tern SHALL stay seated and never fight. A refusal at the pivot or in any later phase SHALL end the fight without defeat and without boss rewards.
+The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale Sovereign), with the health phases, rewards and 300-step core countdown of the spec `sector5-enemies-and-finale-boss`. Anselm Tern SHALL stay seated and never fight. A refusal at the pivot or in any later phase SHALL end the fight without defeat and without boss rewards.
 
 #### Scenario: The arbitrator does not fight
 - **WHEN** the Sovereign phase runs

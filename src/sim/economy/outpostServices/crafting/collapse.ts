@@ -139,6 +139,7 @@ export function craftAtCollapse(bench: CraftBench, req: RequestAt<'collapse'>): 
         return failCraft(hubId, req.recipeId, 'friction_required', progress.standingTier);
       }
       spendServiceCost(inv.currencies, cost);
+      freezeReturns(item);
       const nonParadox = item.affixes.filter((a) => !a.paradox);
       item.affixes = [...paradoxAffixes, ...nonParadox];
       recomputeValue(item);

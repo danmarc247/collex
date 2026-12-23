@@ -21,9 +21,14 @@ const zones = TARGET.map(([zone]) => zone);
 const count = createRarityCount();
 
 describe('rarity from zone to zone', () => {
-  test.each([7, 11, 23])('one character clears nine zones, seed %i', { timeout: 60_000 }, (seed) => {
-    count.run(zones, seed);
-  });
+  // Three games were too few: chance alone moved a zone by 3 points.
+  test.each([1, 2, 3, 4, 5, 6, 7, 11, 23])(
+    'one character clears nine zones, seed %i',
+    { timeout: 60_000 },
+    (seed) => {
+      count.run(zones, seed);
+    },
+  );
 
   test.each(TARGET)('%s: about %i percent above Common', (zone, percent) => {
     expect(count.items(zone)).toBeGreaterThan(100);

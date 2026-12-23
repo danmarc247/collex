@@ -117,7 +117,7 @@ describe('enemy ailment combos & status tracker', () => {
     }
 
     expect(hpOf(enemy)).toBeCloseTo(startHp - def.dotPerStack * 2, 6);
-    const tickEvents = sim.events.filter((e) => (e as { type: string }).type === 'enemyAilmentTick');
+    const tickEvents = sim.events.filter((e) => e.type === 'enemyAilmentTick');
     expect(tickEvents).toHaveLength(2);
   });
 
@@ -208,7 +208,7 @@ describe('enemy ailment combos & status tracker', () => {
       enemyAilmentStep(sim);
     }
     expect(hpOf(bystander)).toBeCloseTo(bystanderHpBefore - def.cloudDamagePerTick, 6);
-    expect(sim.events.some((e) => (e as { type: string }).type === 'slagCloudTick')).toBe(true);
+    expect(sim.events.some((e) => e.type === 'slagCloudTick')).toBe(true);
 
     // Advance until cloud expires and destroys its ECS entity.
     for (let i = 0; i < def.cloudDurationSteps - def.cloudTickIntervalSteps; i++) {
@@ -216,7 +216,7 @@ describe('enemy ailment combos & status tracker', () => {
     }
     expect(getVolatileSlagClouds(sim)).toHaveLength(0);
     expect(sim.world.query(VolatileSlagCloud)).toHaveLength(0);
-    expect(sim.events.some((e) => (e as { type: string }).type === 'slagCloudExpire')).toBe(true);
+    expect(sim.events.some((e) => e.type === 'slagCloudExpire')).toBe(true);
   });
 
   it('detonates Burn + Cryo into Thermal Shock regardless of application order', () => {

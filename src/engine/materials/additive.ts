@@ -7,6 +7,16 @@
  */
 import * as THREE from 'three/webgpu';
 
+/**
+ * Seen from both sides in one draw call. By default the renderer draws a transparent two-sided mesh
+ * twice, back sides first. That only matters where a back side is seen through a front side of the
+ * same mesh; flat quads never show both, and sums of light have no order.
+ */
+export function bothSidesAtOnce(mat: THREE.Material): void {
+  mat.side = THREE.DoubleSide;
+  mat.forceSinglePass = true;
+}
+
 export function createAdditiveMaterial(name: string): THREE.MeshBasicNodeMaterial {
   const mat = new THREE.MeshBasicNodeMaterial();
   mat.name = name;
@@ -15,6 +25,6 @@ export function createAdditiveMaterial(name: string): THREE.MeshBasicNodeMateria
   mat.depthWrite = false;
   mat.fog = false;
   mat.toneMapped = true;
-  mat.side = THREE.DoubleSide;
+  bothSidesAtOnce(mat);
   return mat;
 }

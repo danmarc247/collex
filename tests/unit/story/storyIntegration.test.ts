@@ -580,7 +580,6 @@ describe('5.4 Collapse sequence: read ending() and call collapse() for echo line
     shift: 0,
     flash: 0,
     flashColor: new THREE.Color(),
-    fade: 0,
     focus: 10,
     collapse: 0,
     collapseSnap: 0,

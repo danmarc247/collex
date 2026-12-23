@@ -23,7 +23,7 @@ import {
 import { applyHubStorageCommand } from './systems/hubStorage';
 import { emit, inventory, run, type SimInternal } from './systems/internal';
 import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop } from './systems/loot';
-import { creditOutpost4Calibration } from './systems/outpostIVServices';
+import { creditOutpostCalibration } from './systems/outpostCommands';
 import {
   assignSkillToSlot,
   dropForeignChassisSkills,
@@ -165,7 +165,7 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
     updateNear(sim);
     if (simCommand(sim, cmd)) continue;
     const applied = trade(sim, cmd);
-    if (applied && cmd.type === 'calibrate') creditOutpost4Calibration(sim);
+    if (applied && cmd.type === 'calibrate') creditOutpostCalibration(sim);
     sim.statsDirty = true;
   }
 }

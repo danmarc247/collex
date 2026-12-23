@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { Paint } from '../../../src/sim/events';
-import type { Stats } from '../../../src/sim/items/types';
 import {
   AILMENT_DEFS,
   AILMENT_IDS,
@@ -21,12 +20,6 @@ import { paintCell } from '../../../src/sim/systems/paint';
 import { Health, Run } from '../../../src/sim/traits';
 import { DODGE } from '../../../src/sim/tuning';
 import { hpOf, must, player, playerPos, playerRec, refSim } from './helpers';
-
-type ResistStats = Stats & {
-  resistBurnPct?: number;
-  resistPoisonPct?: number;
-  resistShockPct?: number;
-};
 
 describe('ailment system', () => {
   it('defines burn, poison, and shock in AILMENT_DEFS with valid positive bounds', () => {
@@ -105,7 +98,7 @@ describe('ailment system', () => {
 
   it('scales incoming buildup by resistance and clamps resistance multiplier to [0.1, 1.5]', () => {
     const sim = refSim(7);
-    const stats = sim.p.stats as ResistStats;
+    const stats = sim.p.stats;
 
     stats.resistShockPct = 50;
     expect(applyAilmentBuildup(sim, 'shock', AILMENT_DEFS.shock.threshold)).toBe(false);

@@ -171,8 +171,12 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
     // 2. Outpost crafting (scrip -> tape, smelt gear, reforge at Standing Tier 2+) & restock
     const tapeBeforeCraft = sim.world.get(Inventory)?.currencies.tape ?? 0;
     runCommands(sim, [
-      { type: 'outpost_craft', hubId: 'hub_foundry', recipeId: 'foundry_scrip_to_tape' },
-      { type: 'outpost_craft', hubId: 'hub_foundry', recipeId: 'foundry_smelt_gear', itemId: 91001 },
+      { type: 'outpost_craft', hubId: 'hub_foundry', request: { recipeId: 'foundry_scrip_to_tape' } },
+      {
+        type: 'outpost_craft',
+        hubId: 'hub_foundry',
+        request: { recipeId: 'foundry_smelt_gear', itemId: 91001 },
+      },
       { type: 'outpost_restock', hubId: 'hub_foundry' },
     ]);
     expect(sim.world.get(Inventory)?.currencies.tape).toBeGreaterThan(tapeBeforeCraft);

@@ -10,6 +10,9 @@ Planned test targets (created when implementation begins — see `tasks.md` 3.1�
 | Buildup crosses threshold and activates Burn | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — activates burn when buildup crosses threshold and decrements remainingSteps on step |
 | Partial buildup decays back to zero after decay delay | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — decays partial buildup back to zero after decayDelaySteps |
 | Resistance reduces incoming buildup deterministically | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — scales incoming buildup by resistance and clamps resistance multiplier to [0.1, 1.5] |
+| Worn resistance slows build-up | `tests/unit/sim/resistAffixes.test.ts` | Collex-k0q9.2 | Vitest passed 2026-12-23 |
+| Other rolls stay the same | `tests/unit/sim/resistAffixes.test.ts` | Collex-k0q9.2 | Vitest passed 2026-12-23 |
+| Saved items load | `tests/unit/sim/resistAffixes.test.ts` | Collex-k0q9.2 | Vitest passed 2026-12-23 |
 | Active Burn deals deterministic DoT on tick cadence and expires into immunity | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — deals deterministic burn DoT on tick cadence, expires into immunity, and ignores buildup during immunity |
 | Active Shock amplifies incoming hit damage | `tests/unit/sim/ailmentEffects.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Active Poison reduces stim healing efficiency | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — reduces healing and leech efficiency by 40% while poison is active and deals poison DoT |

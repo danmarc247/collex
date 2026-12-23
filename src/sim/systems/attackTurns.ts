@@ -6,7 +6,7 @@ import { DODGE, type EnemyStats } from '../tuning';
 import { bossCanReach, bossMarkNear } from './bossAttackRange';
 import { getActiveLiveBossTelegraphs, getLiveBossState } from './bossChoreography';
 import { getEnemyLiveState } from './combat';
-import { resolveEffectiveEnemyStats } from './enemyStats';
+import { enemyStatsOf } from './enemies/species';
 import { type EnemyExtra, must, type SimInternal } from './internal';
 import { MARKED_ATTACK_RANGE, type MarkedAttacks, markedAttacksFor } from './markedAttacks';
 
@@ -102,7 +102,7 @@ export function prepareMarkedAttacks(
     if (!running && (E.state !== 'chase' || E.attackCooldown > 1)) continue;
     const pos = must(e.get(Position));
     const live = getEnemyLiveState(sim.world, e);
-    const S = resolveEffectiveEnemyStats(E, live, sim.sector2EntityMeta?.[e as number]?.archetypeId);
+    const S = enemyStatsOf(sim, e, E, live);
     if (running) {
       const near = Math.max(MARKED_ATTACK_RANGE, S.reach, S.keepMax > 0 ? S.engage : 0);
       if (Math.hypot(player.x - pos.x, player.z - pos.z) <= near) marked.addRunning();

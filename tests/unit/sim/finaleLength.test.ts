@@ -3,7 +3,8 @@ import { describe, expect, test } from 'vitest';
 import type { WeaponClass } from '../../../src/sim/items/types';
 import { type FinaleTimes, finaleTimes } from './finaleFight';
 
-const SEEDS = [1, 2, 3, 4, 5];
+/** The length of one fight varies by a factor of two, so the middle of five fights was mostly chance. */
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 const median = (values: number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1] as number;
 
 /**
@@ -26,6 +27,6 @@ describe('the last fight', () => {
         expect(median(runs.map((r) => r.phases[phase])), `phase ${phase + 1}`).toBeGreaterThanOrEqual(30);
       }
     },
-    120_000,
+    240_000,
   );
 });

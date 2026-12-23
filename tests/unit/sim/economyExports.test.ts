@@ -35,11 +35,6 @@ describe('outpost services', () => {
     expect(Object.keys(outpost.OUTPOST_SERVICES_BY_ID)).toEqual([...outpost.OUTPOST_SERVICE_IDS]);
   });
 
-  test('calibration pips 1 to 15 need tiers 1 to 4', () => {
-    const tiers = Array.from({ length: 15 }, (_, i) => outpost.calibrationTierForPip(i + 1));
-    expect(tiers).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4]);
-  });
-
   test('schemas accept known values and reject unknown ones', () => {
     const accepts = (schema: { safeParse(v: unknown): { success: boolean } }, ...values: unknown[]) =>
       values.map((v) => schema.safeParse(v).success);
@@ -75,8 +70,7 @@ describe('outpost services', () => {
 });
 
 describe('Paradox crafting', () => {
-  test('caps, calibration gains and slot kinds', () => {
-    expect([paradox.NORMAL_RESIST_CAP_PCT, paradox.PARADOX_RESIST_CAP_PCT]).toEqual([75, 90]);
+  test('calibration gains and slot kinds', () => {
     expect([paradox.RIG_CALIBRATION_ARMOR_PER_LEVEL, paradox.RIG_CALIBRATION_SHIELD_PER_LEVEL]).toEqual([
       10, 20,
     ]);
@@ -96,7 +90,6 @@ describe('Paradox crafting', () => {
     expect(paradox.LensEffectSchema.safeParse('missed_mark').success).toBe(false);
     expect(paradox.CueEffectSchema.safeParse('sodium_overdrive').success).toBe(false);
     expect(paradox.SocketSlotKindSchema.safeParse('gem').success).toBe(false);
-    expect(paradox.CapBreakKindSchema.safeParse('resistPct').success).toBe(true);
     expect(paradox.ParadoxDownsideStatSchema.safeParse('selfDamagePctOnCrit').success).toBe(true);
     expect(paradox.ParadoxDownsideStatSchema.safeParse('damage').success).toBe(false);
     for (const spec of paradox.PARADOX_AFFIX_CATALOG) {
@@ -137,25 +130,5 @@ describe('Paradox crafting', () => {
     const cost = { scrip: 5, tape: 1, redactions: 0 };
     expect(paradox.canAffordSocketCost({ scrip: 5, tape: 1, redactions: 0 }, cost)).toBe(true);
     expect(paradox.canAffordSocketCost({ scrip: 5, tape: 0, redactions: 0 }, cost)).toBe(false);
-  });
-
-  test('a Paradox affix without a catalog entry falls back by its stat and needs Friction', () => {
-    const affix = (stat: string) => ({ id: `custom_${stat}`, stat, value: 12, paradox: true });
-    const item = { affixes: [affix('critPct'), affix('cooldownPct'), affix('damage')] } as unknown as Item;
-    const at = (friction: number) =>
-      paradox
-        .resolveItemParadoxModifiers(item, friction)
-        .map((m) => [m.active, m.breaksCap, m.upsideValue, m.downsideStat, m.downsideValue]);
-    expect(at(100)).toEqual([
-      [true, 'critPct', 12, 'damageTakenPct', 27],
-      [true, 'cooldownPct', 12, 'energyRegenPct', -22],
-      [true, null, 12, 'armor', -15],
-    ]);
-    expect(at(0)).toEqual([
-      [false, null, 0, 'damageTakenPct', 0],
-      [false, null, 0, 'energyRegenPct', 0],
-      [false, null, 0, 'armor', 0],
-    ]);
-    expect(paradox.resolveItemParadoxModifiers(null, 50)).toEqual([]);
   });
 });

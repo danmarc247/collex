@@ -4,8 +4,6 @@ import {
   buildOutpostTelemetrySnapshot,
   buyOutpostVendorOffer,
   CALIBRATION_TIER_SPECS,
-  calculateOutpostServiceCalibrationCost,
-  calibrateAtOutpostService,
   completeHubSupplyTask,
   createOutpostServicesState,
   executeOutpostRecipe,
@@ -23,7 +21,7 @@ import {
   triggerOutpostRestock,
   unlockOutpostsForSector,
 } from '../../../src/sim/economy/outpostServices';
-import { generateItem, makePropBrick } from '../../../src/sim/items';
+import { generateItem } from '../../../src/sim/items';
 import { resolveFramePairSynergy } from '../../../src/sim/items/craftingParadox';
 import { type InventoryState, ITEM_SLOTS } from '../../../src/sim/items/types';
 import { createRng } from '../../../src/sim/rng';
@@ -86,88 +84,10 @@ describe('Outpost II–V service catalog, unlocks, and Zod persistence', () => {
   });
 });
 
-describe('Outpost II–V Calibration Tiers & scrip/tape/redaction costs', () => {
-  test('enforces per-outpost calibration tier ceilings (5 / 9 / 15 / 15) and deducts multi-currency costs', () => {
-    const state = createOutpostServicesState(101, 5);
-    const inv = makeInventory({ scrip: 50_000, tape: 500, redactions: 100 });
-    const rng = createRng(101);
-    const weapon = generateItem(rng, inv, { kind: 'weapon', level: 5, tier: 4 });
-    inv.items.push(weapon);
-
-    expect(getUnlockedCalibrationTier(state, 'hub_foundry')).toBe(1);
-    expect(getOutpostMaxCalibrationPip(state, 'hub_foundry')).toBe(5);
-    expect(getOutpostMaxCalibrationPip(state, 'hub_gallery')).toBe(9);
-    expect(getOutpostMaxCalibrationPip(state, 'hub_bleach')).toBe(15);
-    expect(getOutpostMaxCalibrationPip(state, 'hub_collapse')).toBe(15);
-
-    // Foundry calibrates 0 -> 5 (scrip + tape, 0 redactions), refuses pip 6
-    const cost0to5 = calculateOutpostServiceCalibrationCost('hub_foundry', 0, 5, weapon.level, weapon.tier);
-    expect(cost0to5.scrip).toBeGreaterThan(0);
-    expect(cost0to5.tape).toBe(5);
-    expect(cost0to5.redactions).toBe(0);
-
-    const res1 = calibrateAtOutpostService(state, inv, 'hub_foundry', weapon.id, 5);
-    expect(res1.ok).toBe(true);
-    expect(weapon.calibration).toBe(5);
-
-    const blockedFoundry = calibrateAtOutpostService(state, inv, 'hub_foundry', weapon.id, 1);
-    expect(blockedFoundry.ok).toBe(false);
-    expect(blockedFoundry.reason).toBe('exceeds_hub_calibration_tier');
-
-    // Gallery calibrates 5 -> 9
-    const res2 = calibrateAtOutpostService(state, inv, 'hub_gallery', weapon.id, 4);
-    expect(res2.ok).toBe(true);
-    expect(res2.calibrationTier).toBe(2);
-    expect(weapon.calibration).toBe(9);
-
-    // Bleach calibrates 9 -> 12 at the standard Alloy price
-    const redBefore = inv.currencies.redactions;
-    const cost9to12 = calculateOutpostServiceCalibrationCost('hub_bleach', 9, 3, weapon.level, weapon.tier);
-    expect(cost9to12).toMatchObject({ redactions: 0, scrip: 0, tape: expect.any(Number) });
-    expect(cost9to12.tape).toBeGreaterThan(0);
-    const res3 = calibrateAtOutpostService(state, inv, 'hub_bleach', weapon.id, 3);
-    expect(res3.ok).toBe(true);
-    expect(inv.currencies.redactions).toBe(redBefore);
-    expect(weapon.calibration).toBe(12);
-
-    // Collapse calibrates 12 -> 15 (2 redactions per pip at tier 4)
-    const cost12to15 = calculateOutpostServiceCalibrationCost(
-      'hub_collapse',
-      12,
-      3,
-      weapon.level,
-      weapon.tier,
-    );
-    expect(cost12to15.redactions).toBe(6);
-    const res4 = calibrateAtOutpostService(state, inv, 'hub_collapse', weapon.id, 3);
-    expect(res4.ok).toBe(true);
-    expect(weapon.calibration).toBe(15);
-    expect(res4.multiplier).toBe(1.9);
-
-    const atCap = calibrateAtOutpostService(state, inv, 'hub_collapse', weapon.id, 1);
-    expect(atCap.ok).toBe(false);
-    expect(atCap.reason).toBe('max_calibration');
-  });
-
-  test('guards locked items, locked outposts, non-calibratable props, and insufficient currencies', () => {
-    const state = createOutpostServicesState(19, 2);
-    const inv = makeInventory({ scrip: 10, tape: 0, redactions: 0 });
-    const rng = createRng(19);
-    const helm = generateItem(rng, inv, { kind: 'head', level: 2, tier: 2 });
-    const brick = makePropBrick(rng, inv, 2);
-    inv.items.push(helm, brick);
-
-    expect(calibrateAtOutpostService(state, inv, 'hub_gallery', helm.id, 1).reason).toBe('outpost_locked');
-    expect(calibrateAtOutpostService(state, inv, 'hub_foundry', brick.id, 1).reason).toBe('not_calibratable');
-
-    helm.locked = true;
-    expect(calibrateAtOutpostService(state, inv, 'hub_foundry', helm.id, 1).reason).toBe('item_locked');
-
-    helm.locked = false;
-    expect(calibrateAtOutpostService(state, inv, 'hub_foundry', helm.id, 1).reason).toBe(
-      'insufficient_currencies',
-    );
-  });
+test('calibration tiers of the outposts stand for +5, +9, +15 and +15', () => {
+  const state = createOutpostServicesState(101, 4);
+  expect(OUTPOST_SERVICE_HUB_IDS.map((id) => getOutpostMaxCalibrationPip(state, id))).toEqual([5, 9, 15, 0]);
+  expect(getUnlockedCalibrationTier(state, 'hub_foundry')).toBe(1);
 });
 
 describe('Specialized vendor stock tiers and unique hub restock cycles', () => {

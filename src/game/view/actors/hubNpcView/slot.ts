@@ -1,6 +1,6 @@
 /** Builds one person: body, accent and beacon. */
 import * as THREE from 'three/webgpu';
-import type { HubRoutineNpcId } from '../../../../sim/npc/hubRoutines';
+import type { HubCrewId } from '../../../../sim/npc/crewCast';
 import { BEACON_BASE_Y, BEACON_COLOR_HEX, BEACON_EMISSIVE_BASE, HUB_NPC_PROFILES } from './profiles.data';
 import type { HubNpcRuntimeSlot, HubNpcSharedMaterialKey, SharedHubNpcCache } from './types';
 
@@ -18,7 +18,7 @@ function makeMesh(
 }
 
 function accentMaterialFor(
-  id: HubRoutineNpcId,
+  id: HubCrewId,
   mats: Readonly<Record<HubNpcSharedMaterialKey, THREE.MeshStandardNodeMaterial>>,
 ): THREE.MeshStandardNodeMaterial {
   switch (id) {
@@ -37,10 +37,10 @@ function accentMaterialFor(
   }
 }
 
-export function createNpcSlot(id: HubRoutineNpcId, cache: SharedHubNpcCache): HubNpcRuntimeSlot {
+export function createNpcSlot(npcId: string, id: HubCrewId, cache: SharedHubNpcCache): HubNpcRuntimeSlot {
   const profile = HUB_NPC_PROFILES[id];
   const root = new THREE.Group();
-  root.name = `hub_npc_${id}`;
+  root.name = `hub_npc_${npcId}`;
   root.visible = false;
 
   const bodyGroup = new THREE.Group();
@@ -98,6 +98,7 @@ export function createNpcSlot(id: HubRoutineNpcId, cache: SharedHubNpcCache): Hu
   }
 
   return {
+    npcId,
     id,
     category: profile.category,
     root,

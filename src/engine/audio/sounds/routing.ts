@@ -188,6 +188,12 @@ export function eventKeys(e: AudioRoutingEvent): string[] {
       return e.archetype
         ? [`affix:${e.affix}:${e.archetype}`, `affix:${e.affix}`, 'affix']
         : [`affix:${e.affix}`, 'affix'];
+    case 'ailmentCombo':
+      return [`ailmentCombo:${e.combo}`];
+    case 'hazard':
+      return [`hazard:${e.kind}`];
+    case 'outpost_service':
+      return [`outpost_service:${e.action}`];
     case 'passiveProc':
       return [`passiveProc:${e.passiveId}:${e.phase}`];
     case 'step': {

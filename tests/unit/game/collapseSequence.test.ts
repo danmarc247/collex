@@ -1,4 +1,4 @@
-/** The Collapse as the game runs it: 1/60 s per frame (specs/collapse-sequence-test of act4-finale). */
+/** The Collapse as the game runs it: 1/60 s per frame (openspec/specs/collapse-ending). */
 import type * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { PostControls } from '../../../src/engine/look';
@@ -13,7 +13,7 @@ function sequence(started = true) {
     updateProjectionMatrix: vi.fn(),
     lookAt: vi.fn(),
   } as unknown as THREE.PerspectiveCamera;
-  const controls = { collapse: 0, collapseSnap: 0, collapseTime: 0, fade: 0 } as unknown as PostControls;
+  const controls = { collapse: 0, collapseSnap: 0, collapseTime: 0 } as unknown as PostControls;
   const c = createCollapseController();
   if (started) c.start();
   let frame = 0;
@@ -86,7 +86,7 @@ describe('checkpoints of the Collapse', () => {
     const s = sequence(false);
     s.to(600);
     expect(s.c.phase).toBe('idle');
-    expect(s.controls).toEqual({ collapse: 0, collapseSnap: 0, collapseTime: 0, fade: 0 });
+    expect(s.controls).toEqual({ collapse: 0, collapseSnap: 0, collapseTime: 0 });
   });
 
   test('Pullback end', () => {
@@ -110,7 +110,7 @@ describe('checkpoints of the Collapse', () => {
   test('Hold begins', () => {
     const s = sequence();
     s.begins('hold', 2913);
-    expect(s.controls).toMatchObject({ collapseSnap: 1, fade: 1 });
+    expect(s.controls).toMatchObject({ collapse: 0, collapseSnap: 1 });
   });
 
   test('Prompt at 59.55 s', () => sequence().begins('prompt', 3573));

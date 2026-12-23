@@ -522,6 +522,7 @@
 | Splatter stat shows in paint | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Unarmed damage | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Class changes with the weapon | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
+| Swap during the wind-up | `tests/unit/rulebook/weapons.test.ts` | Collex-gad.3.2 | Vitest passed 2026-12-23 |
 | Unarmed floor | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Swap needs the item | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Lens effects | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |

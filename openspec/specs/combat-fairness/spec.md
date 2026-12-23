@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change combat-fairness-limits. Update Purpose after archive.
+Keep hits readable and survivable: how long an attack warns, how much one hit may take and how many marked attacks run at once. Hits from enemies above the character follow `level-gap`.
 
 ## Requirements
 

@@ -1,6 +1,7 @@
 /** Particle and ring cues of single events, kept out of the event switch in index.ts. */
 import type { SimEvent } from '../../../sim/events';
 import { PAL } from './fx-tuning';
+import type { FlashLights } from './lights';
 import type { Particles } from './particles';
 import type { Trails } from './trails';
 
@@ -24,6 +25,24 @@ export function relicCue(
   const n = Math.max(1, Math.round(Math.hypot(dx, dz) / SPARK_SPACING));
   for (let i = 0; i <= n; i++) {
     particles.burst('sparks', e.x + (dx * i) / n, 0.25, e.z + (dz * i) / n, 0, PAL.cyan, amount * 0.25);
+  }
+}
+
+export function abilityCue(
+  e: Extract<SimEvent, { type: 'enemy_ability' }>,
+  trails: Trails,
+  particles: Particles,
+  lights: FlashLights,
+  amount: number,
+  time: number,
+): void {
+  const color = e.action === 'chain_arc' || e.action === 'lunge' ? PAL.cyan : PAL.amber;
+  const sparks = e.action === 'chain_arc' ? 'staticSparks' : 'sparks';
+  particles.burst(sparks, e.x, 0.75, e.z, 0, color, amount * 0.85);
+  if (e.action === 'armor_slam' || e.action === 'crucible') trails.shock('slam', e.x, e.z, 2.0, time);
+  if (typeof e.tx === 'number' && typeof e.tz === 'number' && e.action === 'chain_arc') {
+    lights.flash('static', e.tx, e.tz, time);
+    particles.burst('staticSparks', e.tx, 0.8, e.tz, 0, PAL.cyan, amount * 0.7);
   }
 }
 

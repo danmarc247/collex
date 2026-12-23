@@ -28,6 +28,17 @@
   - Add `ailmentBuildup`, `ailmentApply`, `ailmentTick`, `ailmentExpire`, `ailmentCleanse` variants to `SimEvent`.
 - **`src/sim/items/types.ts`** & **`src/sim/items/affixes.ts`** (incremental):
   - Add `resistBurnPct`, `resistPoisonPct`, `resistShockPct` to `STAT_KEYS` with default `0` in stats aggregation.
+  - Rolls (`resistAffixes.data.ts`, `resistRoll.ts`), modest first values:
+
+    | Resistance | Slots | Level 1 roll | Level 30 roll |
+    |---|---|---|---|
+    | Burn | chest, gloves, boots | 6 to 12 % | 8 to 15 % |
+    | Poison | head, chest, lanyard | 6 to 12 % | 8 to 15 % |
+    | Shock | head, gloves, boots | 6 to 12 % | 8 to 15 % |
+
+    At most three worn pieces carry the same one, so gear alone reaches 46 % at level 30, near the middle Foundry heat shield (45 %) and far below the 90 % limit. Burn resistance also lowers heat from Foundry hazards, whose code already read this stat.
+  - A resistance replaces the last flat or plain affix, so affix counts and sale values stay the same. Its seed comes from the item (id, base, tier, level, rolled affixes), so the loot stream does not move. A comparison of 20,000 generated items before and after: 2,017 changed, all tier 2+ armour, each in exactly one affix.
+  - Rerolls and crafting cannot give a resistance; they can replace one.
 - **`src/sim/summary.ts`** & **`src/sim/debugSandbox.ts`**:
   - Expose `ailments` in `SimSummary.player` for `window.__game.snapshot()`.
   - Add a debug command `{ type: 'apply_ailment', ailment: AilmentId, amount: number }` so Playwright/Chromium tests and the Tab debug console can trigger ailments deterministically.

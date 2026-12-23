@@ -13,6 +13,7 @@ import { foundryZoneFor, isFoundryGround } from '../../zones/foundryGround';
 import { registerLiveBoss } from '../bossChoreography';
 import { beginCampaignFloor } from '../campaignXp';
 import { spawnEnemy } from '../combat';
+import { setSpecies } from '../enemies/species';
 import { emit, inventory, must, run, type SimInternal } from '../internal';
 import { lateFloorPlan, setLateSectorRun } from '../lateSectorRun';
 import { resetNpcs } from '../npcs';
@@ -208,6 +209,7 @@ export function enterLevel(
       guard: transitioningZone ? false : kind === 'elite' || kind === 'boss',
       angle: sim.rng.spawn.range(-Math.PI, Math.PI),
     });
+    setSpecies(sim, e, s.species);
     // Sector II bosses follow from their metadata below
     if (s.kind === 'understudy' && !resolvedFoundryZone)
       registerLiveBoss(sim, e, { zoneId: built.tilesetId });

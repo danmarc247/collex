@@ -8,6 +8,7 @@ import type { BossModelSpec } from './bossModels';
 import type { CastMember } from './cast';
 import type { CharacterRig } from './character';
 import type { SciFiChassis } from './enemyMesh';
+import type { HeroLean } from './heroLean';
 import type { HeroVisual } from './heroMesh';
 import type { KitBody } from './kits';
 import type { Role } from './roles';
@@ -23,6 +24,8 @@ export interface Actor {
   rig: CharacterRig;
   kind: EnemyKind | null;
   elite: boolean;
+  /** Size factor of the species. A corpse keeps it. */
+  size: number;
   /** Figure height in metres. */
   height: number;
   seed: number;
@@ -30,11 +33,14 @@ export interface Actor {
   weapon: THREE.Object3D | null;
   ornament: THREE.Object3D | null;
   heroVisual?: HeroVisual | null;
+  heroLean?: HeroLean;
   sciFiChassis?: SciFiChassis | null;
   /** The same object as `sciFiChassis` when this is a named enemy. */
   kit: KitBody | null;
   bossSpec?: BossModelSpec | null;
   bossVisual?: BossFigure | null;
+  /** Sum of the active `AILMENT_BIT` flags; 0 for everyone but living enemies. */
+  ailments: number;
   flashT0: number;
   flinchT0: number;
   mem: EnemyAnimMemory;

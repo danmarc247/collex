@@ -73,9 +73,10 @@ export function createCrowdDraw(
       const f = Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
       a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
       a.bossVisual?.hit(a.flashT0, frame.time, ctx.reduceFlashing === true);
+      a.bossVisual?.setAilments(a.ailments);
       const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
-      a.rig.lean.rotation.x = -FLINCH.lean * fl * fl;
-      a.rig.lean.rotation.z = a.deathTilt;
+      a.rig.lean.rotation.x = -FLINCH.lean * fl * fl + (a.heroLean?.pitch ?? 0);
+      a.rig.lean.rotation.z = a.deathTilt + (a.heroLean?.roll ?? 0);
     }
   }
 
@@ -88,7 +89,7 @@ export function createCrowdDraw(
       const cloaked: number = a.corpse ? 0 : (a.rig.mesh.userData.dissolve ?? 0);
       if (a.sciFiChassis) {
         const lit = a.corpse ? 0 : hitFlashes.read(a, a.flashT0, time, ctx.reduceFlashing === true);
-        batches.pushFigure(a.sciFiChassis.parts, cloaked, a.seed, lit);
+        batches.pushFigure(a.sciFiChassis.parts, cloaked, a.seed, lit, a.ailments);
       }
       if (cloaked > CLOAK.gearAbove) continue;
       if (a.weapon) pushNode(a.weapon);
@@ -106,7 +107,7 @@ export function createCrowdDraw(
     const a = actors.get(entity);
     if (!a) return;
     const sk = (a.kind && a.kind !== 'drone' ? a.kind : 'standin') as SkinnedEnemy;
-    const baseScale = figureScale(a.meshId, figureSize(sk, a.elite));
+    const baseScale = figureScale(a.meshId, figureSize(sk, a.elite) * a.size);
     const dissolveScale = a.bossVisual || a.sciFiChassis ? Math.max(0.05, df.ditherReveal) : 1;
     a.rig.root.position.set(a.x + df.jitterX, 0, a.z + df.jitterZ);
     // A boss falls by its own clip; squashed and tilted are only the figures that have none.

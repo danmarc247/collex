@@ -3,6 +3,8 @@ import type { TraitRecord } from 'koota';
 import type { getEnemyLiveState } from '../../sim/systems/combat';
 import type { Enemy } from '../../sim/traits';
 import { ENEMY_STATS } from '../../sim/tuning';
+import { enemyLabel } from '../enemyLabel';
+import { UNNAMED_BOSS_NAME } from '../hud/bossHudState';
 import { bossDisplayName } from '../hud/bossName';
 
 export type LiveState = ReturnType<typeof getEnemyLiveState>;
@@ -45,10 +47,10 @@ export function barName(
   boss: boolean,
   tilesetId: string | undefined,
 ): string {
-  if (boss) return bossDisplayName(live?.archetypeId, tilesetId, 'THE UNDERSTUDY');
+  if (boss) return bossDisplayName(live?.archetypeId, tilesetId, UNNAMED_BOSS_NAME);
   const label =
     live?.archetypeId && live.archetypeId !== 'understudy'
-      ? live.archetypeId.replaceAll('_', ' ').toUpperCase()
-      : E.kind.toUpperCase();
+      ? enemyLabel(live.archetypeId)
+      : enemyLabel(E.kind);
   return E.elite ? `ELITE ${label}` : label;
 }

@@ -306,13 +306,12 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       expect(commands).toContainEqual({
         type: 'outpost_craft',
         hubId: 'hub_foundry',
-        recipeId: 'foundry_scrip_to_tape',
+        request: { recipeId: 'foundry_scrip_to_tape' },
       });
       expect(commands).toContainEqual({
         type: 'outpost_craft',
         hubId: 'hub_foundry',
-        recipeId: 'foundry_smelt_reforge',
-        itemId: 401,
+        request: { recipeId: 'foundry_smelt_reforge', itemId: 401 },
       });
 
       store.setState({ openStation: 'gate' });

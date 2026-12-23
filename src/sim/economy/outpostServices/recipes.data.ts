@@ -180,8 +180,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     serviceId: 'collapse_paradox_forge',
     kind: 'paradox',
     label: 'Paradox Frame Overclock (Tier 6)',
-    description:
-      'Recompiles a Tier 5 Rig Frame into a Tier 6 Unredacted Paradox item (requires Friction > 0).',
+    description: 'Turns a Tier 5 item into a Tier 6 Paradox item with one Paradox module.',
     minSector: 5,
     minStandingTier: 1,
     minFriction: 1,
@@ -193,7 +192,8 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     serviceId: 'collapse_paradox_forge',
     kind: 'paradox',
     label: 'Fabricate Unredacted Paradox',
-    description: 'Manifests a fresh Tier 6 Unredacted Paradox item gated on active Friction.',
+    description:
+      'Makes a new Tier 6 Paradox item. The more ENTROPY you carry, the stronger its Paradox modules.',
     minSector: 5,
     minStandingTier: 2,
     minFriction: 10,
@@ -205,7 +205,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     serviceId: 'collapse_paradox_forge',
     kind: 'paradox',
     label: 'Reforge Paradox Affixes',
-    description: `Rewrites Paradox affixes on a Tier 6 item using active Friction and ${CURRENCY_NAMES.redactions}.`,
+    description: 'Replaces the Paradox modules of a Tier 6 item with new ones.',
     minSector: 5,
     minStandingTier: 1,
     minFriction: 1,

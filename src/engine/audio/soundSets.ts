@@ -1,4 +1,6 @@
 /** All sound sets that live in modules of their own, in the order in which they are merged. */
+import { COMBO_EVENT_SOUNDS, COMBO_SOUNDS } from './comboSounds';
+import { HAZARD_EVENT_SOUNDS, HAZARD_SOUNDS } from './hazardSounds';
 import { LEVEL_UP_EVENT_SOUNDS, LEVEL_UP_SOUNDS } from './levelUpSound';
 import { PASSIVE_EVENT_SOUNDS, PASSIVE_SOUNDS } from './passiveSounds';
 import { RARITY_EVENT_SOUNDS, RARITY_SOUNDS } from './raritySounds';
@@ -10,6 +12,8 @@ import { SECTOR4_EVENT_SOUNDS, SECTOR4_SOUNDS } from './sector4SoundSets';
 import { SECTOR5_EVENT_SOUNDS, SECTOR5_SOUNDS } from './sector5SoundSets';
 
 export const SET_SOUNDS = {
+  ...COMBO_SOUNDS,
+  ...HAZARD_SOUNDS,
   ...LEVEL_UP_SOUNDS,
   ...PASSIVE_SOUNDS,
   ...RARITY_SOUNDS,
@@ -22,6 +26,8 @@ export const SET_SOUNDS = {
 };
 
 export const SET_EVENT_SOUNDS = {
+  ...COMBO_EVENT_SOUNDS,
+  ...HAZARD_EVENT_SOUNDS,
   ...LEVEL_UP_EVENT_SOUNDS,
   ...PASSIVE_EVENT_SOUNDS,
   ...RARITY_EVENT_SOUNDS,

@@ -6,22 +6,24 @@ import type { DamageCause, DamageSource } from '../sim/systems/damageCause';
 import { readDamageHistory, readKillingBlow } from '../sim/systems/damageHistory';
 import { ENEMY_AFFIX_POOL } from '../sim/systems/enemyAffixes';
 import { deathHint } from './deathHint';
+import { enemyLabel } from './enemyLabel';
+import { UNNAMED_BOSS_NAME } from './hud/bossHudState';
 import { bossDisplayName } from './hud/bossName';
 import type { DeathRecapState } from './hud/state';
 import { STR } from './hud/strings';
 
 const MAX_ROWS = 3;
 
-/** As on the nameplate over an enemy. */
-const words = (id: string) => id.replaceAll('_', ' ').toUpperCase();
 const affixName = (id: string) =>
-  ((ENEMY_AFFIX_POOL as Record<string, { label: string } | undefined>)[id]?.label ?? words(id)).toUpperCase();
+  (
+    (ENEMY_AFFIX_POOL as Record<string, { label: string } | undefined>)[id]?.label ?? enemyLabel(id)
+  ).toUpperCase();
 
 function sourceName(source: DamageSource, tilesetId: string | undefined): string {
-  if (source.rank === 'boss') return bossDisplayName(source.id, tilesetId, words(source.id));
+  if (source.rank === 'boss') return bossDisplayName(source.id, tilesetId, UNNAMED_BOSS_NAME);
   // Ground fire of a Zone is stored as "act2_hazard:<zone>".
   const id = source.id.split(':')[0] ?? source.id;
-  const name = STR.dead.sources[id] ?? words(id);
+  const name = STR.dead.sources[id] ?? enemyLabel(id);
   return source.rank === 'elite' ? STR.dead.elite(name) : name;
 }
 

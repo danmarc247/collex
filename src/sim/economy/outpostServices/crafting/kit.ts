@@ -54,6 +54,13 @@ export type OutpostCraftRequest =
       readonly friction: number;
     };
 
+/** What the simulation decides itself, never the one who orders. */
+type DecidedBySim = 'level' | 'friction' | 'gemBaseId' | 'kind' | 'weaponClass';
+type WithoutDecided<Request> = Request extends unknown ? Omit<Request, DecidedBySim> : never;
+
+/** A recipe as the player orders it. */
+export type OutpostCraftOrder = WithoutDecided<OutpostCraftRequest>;
+
 export type OutpostCraftFailureReason =
   | 'outpost_locked'
   | 'wrong_outpost'

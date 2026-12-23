@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change overlay-word-reveal. Update Purpose after archive.
+Text in overlays appears word by word with a soft tone, and at once for players who want less motion.
 
 ## Requirements
 

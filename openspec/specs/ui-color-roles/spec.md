@@ -36,7 +36,7 @@ Ink, accent, rarity and status colours SHALL reach a contrast of 4.5 to 1 on the
 - **THEN** it reaches the minimum of its skin
 
 ### Requirement: Serif and glitch signature
-The title, loader, Zone reveal and safety notice SHALL use the Bodoni Moda serif in both skins. The loader and travel glitch SHALL keep their crimson and cyan split. Only the settings for reduced motion and reduced flashing SHALL calm the glitch effects.
+The title, loader, Zone reveal and safety notice SHALL use the Bodoni Moda serif in both skins. Other interface text SHALL use Inter, and readings and codes IBM Plex Mono. The loader and travel glitch SHALL keep their crimson and cyan split. Only the settings for reduced motion and reduced flashing SHALL calm the glitch effects.
 
 #### Scenario: Signature in both skins
 - **WHEN** the title is shown in Industrial Noir and in High-Contrast Telemetry

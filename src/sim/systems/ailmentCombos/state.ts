@@ -68,7 +68,7 @@ export function getWorldState(sim: Sim): EnemyAilmentWorldState {
 }
 
 export function emitEnemyAilment(sim: Sim, ev: EnemyAilmentSimEvent): void {
-  emit(sim, ev as unknown as Parameters<typeof emit>[1]);
+  emit(sim, ev);
 }
 
 export function isLivingEnemy(sim: Sim, enemy: Entity): boolean {

@@ -148,7 +148,6 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
         controls.collapse = p;
         controls.collapseSnap = 0;
         controls.collapseTime = elapsed;
-        controls.fade = 0;
 
         // Camera pullback (0..12s) + FOV inversion (12..25s) + corridor rush (25..48s).
         const pull = Math.min(1, elapsed / 12);
@@ -178,13 +177,11 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
         controls.collapse = 1;
         controls.collapseSnap = sp;
         controls.collapseTime = elapsed;
-        controls.fade = 0;
         if (sp > 0.85) hardMuteAudio();
       } else {
         hardMuteAudio();
         controls.collapse = 0;
         controls.collapseSnap = 1;
-        controls.fade = 1;
         const next = elapsed >= holdEnd ? 'prompt' : 'hold';
         const reached = next === 'prompt' && phase !== 'prompt';
         phase = next;

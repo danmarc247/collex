@@ -132,8 +132,11 @@ export class FigureBatches {
     if (part.color && mesh.instanceColor) mesh.setColorAt(i, part.color);
   }
 
-  /** Draws the parts of a figure of which `hidden` (0 to 1) is gone; `lit` (0 to 1): light of a hit. */
-  pushFigure(parts: readonly FigurePart[], hidden: number, seed: number, lit = 0): void {
+  /**
+   * Draws the parts of a figure of which `hidden` (0 to 1) is gone. `lit` (0 to 1): light of a hit,
+   * `ailments`: sum of the active flags.
+   */
+  pushFigure(parts: readonly FigurePart[], hidden: number, seed: number, lit = 0, ailments = 0): void {
     let open: JointedBatch | null = null;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i] as FigurePart;
@@ -143,7 +146,7 @@ export class FigureBatches {
         this.push(part);
         continue;
       }
-      if (body !== open && !body.open(lit)) return;
+      if (body !== open && !body.open(lit, ailments)) return;
       open = body;
       const world = part.node.matrixWorld;
       body.place(part.key, part.local ? _m.multiplyMatrices(world, part.local) : world, part.color);

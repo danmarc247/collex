@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change photosensitive-safety. Update Purpose after archive.
+Keep flashes, flicker and full-screen effects within limits that are safe for photosensitive players.
 
 ## Requirements
 

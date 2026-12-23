@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change enemy-placement. Update Purpose after archive.
+Decide how many enemies a generated floor holds, where their packs stand and which roles form a pack, so that pressure rises along the route and the start stays safe.
 
 ## Requirements
 

@@ -15,7 +15,7 @@ import {
   SHATTER_IMPACT_THRESHOLD,
 } from '../ailmentCombos';
 import { addStagger } from '../bossAilmentLimits';
-import { isBossInvulnerable, onBossDamaged } from '../bossChoreography';
+import { isBossInvulnerable } from '../bossChoreography';
 import { getActiveChassisProfileModifiers } from '../chassisProfiles';
 import { moveEnemy } from '../collide';
 import { absorbEnemyDamage, isEnemyImmune } from '../combatHooks';
@@ -27,6 +27,7 @@ import { damageShareAgainst } from '../levelGap';
 import { leechLife, siphonLife } from '../playerRecovery';
 import { applyCombatAilmentToEnemy, resolveCombatTilesetId } from './ailments';
 import { emitAudioEvent } from './audio';
+import { checkBossPhase } from './bossPhase';
 import {
   ARC_CHAIN_RADIUS_METERS,
   ARC_HARMONIC_RADIUS_METERS,
@@ -37,7 +38,8 @@ import {
   VANGUARD_CLOSE_RANGE_METERS,
   VANGUARD_MOMENTUM_DECAY_STEPS,
 } from './chassis';
-import { bossEventIds, killEnemy } from './death';
+import { critRecoil } from './critRecoil';
+import { killEnemy } from './death';
 import { getEnemyLiveState } from './enemyState';
 import { condDamagePct, critChance, critMult } from './hitModifiers';
 import { wakePack } from './spawn';
@@ -225,7 +227,10 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     });
   }
   if (o.leech) leechLife(sim, amount);
-  if (crit && !o.forceCrit && !o.delayed && !o.secondary) siphonLife(sim, 'crit');
+  if (crit && !o.forceCrit && !o.delayed && !o.secondary) {
+    siphonLife(sim, 'crit');
+    critRecoil(sim, amount);
+  }
   if (!E.awake) wakePack(sim, E.pack);
 
   // Arc Technician mid/endgame: Conductive Relay arc chain + Harmonic Overload stack detonation.
@@ -434,21 +439,6 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       }
     }
   }
-  if (E.kind === 'understudy') {
-    const curHealth = e.get(Health);
-    if (curHealth) {
-      const phaseShift = onBossDamaged(sim, e, curHealth.hp, curHealth.max);
-      if (phaseShift) {
-        emitAudioEvent(sim, {
-          type: 'phase',
-          ...bossEventIds(sim, e, s2Meta?.archetypeId ?? live?.archetypeId),
-          phase: phaseShift.toPhase,
-          invulnTicks: phaseShift.invulnTicks,
-          x: phaseShift.originX,
-          z: phaseShift.originZ,
-        });
-      }
-    }
-  }
+  checkBossPhase(sim, e);
   return amount;
 }

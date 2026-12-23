@@ -1,4 +1,5 @@
 /** Colour, size and life of the rings that run outward on the floor, per cause. */
+import { AILMENT_COLOR } from './ailments/colors.data';
 import { PAL } from './fx-tuning';
 
 export const SHOCK = {
@@ -13,4 +14,12 @@ export const SHOCK = {
   deflect: { color: 0x9ab4c8, radius: 1.3, life: 0.35, gain: 2 },
   /** Emergency Capacitor held the hero at a killing hit. */
   lastStand: { color: PAL.amber, radius: 3, life: 0.8, gain: 2.6 },
+  /**
+   * Combos on enemies: the ring ends where the damage ends. `rest`: also when it only fades.
+   */
+  overload: { color: PAL.blue, radius: 1, life: 0.4, gain: 3, rest: 1 },
+  volatileSlag: { color: AILMENT_COLOR.slag, radius: 1, life: 0.5, gain: 1.6, rest: 1 },
+  thermalShock: { color: 0xf0d8c0, radius: 1, life: 0.55, gain: 1.6, rest: 1 },
+  corrosiveMelt: { color: AILMENT_COLOR.poison, radius: 1, life: 0.6, gain: 1.6, rest: 1 },
+  shatter: { color: AILMENT_COLOR.cryo, radius: 1, life: 0.3, gain: 2.4, rest: 1 },
 } as const;

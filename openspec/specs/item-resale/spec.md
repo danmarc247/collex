@@ -2,12 +2,17 @@
 
 ## Purpose
 
-TBD - created by archiving change limit-item-resale. Update Purpose after archive.
+Keep bought, won, forged and improved items from being sold or scrapped for more than they cost.
 
 ## Requirements
 
 ### Requirement: Acquisition limits
 Purchased, vending and forged items SHALL sell for at most the lesser of same-level Common value and half the paid Scrip equivalent rounded down. Scrap SHALL be capped at same-level Common yield. Previews SHALL match settlement.
+
+#### Scenario: Vending pull
+
+- **WHEN** gear from a vending pull is sold, also after a save and reload
+- **THEN** the proceeds do not exceed the cost of the pull
 
 #### Scenario: Acquired gear
 - **WHEN** a player buys, wins or forges gear worth 200 Scrip at Common quality for a cost equivalent to 101 Scrip and sells it on the next step

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change hero-k04-rebuild. Update Purpose after archive.
+The body of Unit K-04: budget, silhouette, grounded feet and hands, and the names of the weapon classes.
 
 ## Requirements
 

@@ -36,6 +36,9 @@ export const STAT_KEYS = [
   'detection', // UI Clarity: each point adds DETECTION_METRES to the pickup reach
   'stillCritPct', // crit damage while standing still (rifles)
   'staggerPct', // stagger build-up
+  'resistBurnPct', // slower burn build-up, less heat from vents
+  'resistPoisonPct', // slower poison build-up
+  'resistShockPct', // slower shock build-up
 ] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 export type Stats = Partial<Record<StatKey, number>>;

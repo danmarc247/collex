@@ -18,6 +18,7 @@ import { createModalBackdrop } from './dialog';
 import { h, setAttr, setHidden, setText } from './dom';
 import { initialHudState } from './initialState';
 import { createInventory } from './inventory';
+import { lootFilterTab } from './lootFilterScreen';
 import { createStackView } from './menu/stackView';
 import { createDead } from './menus/dead';
 import { createDeferredTitle } from './menus/deferredTitle';
@@ -113,6 +114,7 @@ export function createHud(
     setSettings(false);
     rerender();
   });
+  settings.registerTab(lootFilterTab);
   const inventory = createInventory(ui, intents, () => {
     ui.sound('close');
     setInventory(false);

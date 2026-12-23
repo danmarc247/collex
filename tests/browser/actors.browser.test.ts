@@ -21,6 +21,8 @@ import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { EnemyKind } from '../../src/shared/worldVocab';
 import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
+import { ELITE_SIZE, speciesBody } from '../../src/sim/enemies/speciesBody';
+import { speciesById } from '../../src/sim/enemies/tilesets';
 import type { SimEvent } from '../../src/sim/events';
 import { worldToHex } from '../../src/sim/hex';
 import { BASES } from '../../src/sim/items/bases';
@@ -31,8 +33,12 @@ import type { Sim } from '../../src/sim/sim';
 import { deployToSector, step } from '../../src/sim/step';
 import { applyAilmentBuildup, cleanseAilment, summarizeAilments } from '../../src/sim/systems/ailments';
 import { setActiveChassisProfile } from '../../src/sim/systems/chassisProfiles';
+import { setSpecies } from '../../src/sim/systems/enemies/species';
 import { dodgeStepDistance } from '../../src/sim/systems/heroLocomotion';
+import type { SimInternal } from '../../src/sim/systems/internal';
 import {
+  Body,
+  Corpse,
   Drop,
   Enemy,
   Facing,
@@ -47,6 +53,11 @@ import {
 } from '../../src/sim/traits';
 import { DODGE, PLAYER } from '../../src/sim/tuning/player';
 import { makeItem } from './characterItem';
+
+function must<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error('missing');
+  return value;
+}
 
 /** A hand-filled world: the view only reads traits, so a real simulation is not needed here. */
 function fakeSim(world: World): Sim {
@@ -1171,5 +1182,73 @@ test('dodge motion keeps the hips over the simulated body in every direction', a
 
       expect.soft(Math.max(...offsets), String(angle)).toBeLessThan(PLAYER.radius);
     }
+  });
+});
+
+// openspec: hero-movement-and-locomotion-feel, "Turning and accelerating apply damped rig lean".
+test('K-04 leans into a turn and into acceleration, not with reduced motion, and the state stays untouched', async () => {
+  const leaned = async (reducedMotion: boolean) => {
+    ctx.reducedMotion = reducedMotion;
+    let most = { pitch: 0, roll: 0 };
+    await withView(async (view, sim, world) => {
+      const p = spawnPlayer(world);
+      const drive = (yaw: number, speed: number) => {
+        p.set(Player, { state: 'move', speed });
+        p.set(Velocity, { x: Math.sin(yaw) * speed, z: Math.cos(yaw) * speed });
+        p.set(Facing, { angle: yaw, prev: yaw });
+        const before = JSON.stringify([p.get(Player), p.get(Velocity), p.get(Facing), p.get(Position)]);
+        view.update(sim, [], frame());
+        expect(JSON.stringify([p.get(Player), p.get(Velocity), p.get(Facing), p.get(Position)])).toBe(before);
+        const { x, z } = must(must(view.group.getObjectByName('k04_body')).parent?.parent).rotation;
+        most = {
+          pitch: Math.abs(x) > Math.abs(most.pitch) ? x : most.pitch,
+          roll: Math.abs(z) > Math.abs(most.roll) ? z : most.roll,
+        };
+      };
+      for (let i = 0; i < 5; i++) drive(0, 0);
+      for (let i = 0; i < 10; i++) drive(0, 7.8);
+      for (let i = 1; i <= 10; i++) drive(i * 0.15, 7.8);
+    });
+    return most;
+  };
+  try {
+    const on = await leaned(false);
+    expect(on.pitch).toBeGreaterThan(0.02);
+    expect(on.roll).toBeLessThan(-0.01);
+    expect(await leaned(true)).toEqual({ pitch: 0, roll: 0 });
+  } finally {
+    ctx.reducedMotion = false;
+  }
+});
+
+// openspec: species-speed-and-size, "Drawn at the scale of the registry".
+test('a species is drawn at its registry scale, as an elite and as a corpse too', async () => {
+  await withView(async (view, sim, world) => {
+    spawnPlayer(world);
+    const height = () => {
+      const figure = view.group.children.find((c) => Math.abs(c.position.x - 3) < 1e-6);
+      return must(figure).scale.x;
+    };
+    const plain = spawnEnemy(world, 'runner', 3, 0);
+    view.update(sim, [], frame());
+    const usual = height();
+    plain.destroy();
+    view.update(sim, [], frame());
+
+    const e = spawnEnemy(world, 'runner', 3, 0);
+    e.add(Body({ radius: 0.35 }));
+    setSpecies(sim as SimInternal, e, 'Noir_mite');
+    view.update(sim, [], frame());
+    const { size } = speciesBody(speciesById('Noir_mite'));
+    expect(height()).toBeCloseTo(usual * size, 6);
+
+    e.set(Enemy, { elite: true });
+    view.update(sim, [], frame());
+    expect(height()).toBeCloseTo(usual * size * ELITE_SIZE, 6);
+
+    e.remove(Enemy);
+    e.add(Corpse({ kind: 'runner', steps: 200 }));
+    view.update(sim, [], frame());
+    expect(height()).toBeCloseTo(usual * size * ELITE_SIZE, 6);
   });
 });

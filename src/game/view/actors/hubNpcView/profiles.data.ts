@@ -1,11 +1,5 @@
 /** Who is drawn, in which colours and size, and how the beacon moves. */
-import {
-  HUB_ROUTINE_NPC_IDS,
-  type HubNpcCategory,
-  type HubRoutineNpcId,
-} from '../../../../sim/npc/hubRoutines';
-
-export const HUB_NPC_IDS = HUB_ROUTINE_NPC_IDS;
+import type { HubCrewId, HubNpcCategory } from '../../../../sim/npc/crewCast';
 
 export const BEACON_BASE_Y = 2.38;
 export const BEACON_BOB_AMPLITUDE = 0.08;
@@ -15,7 +9,7 @@ export const BEACON_EMISSIVE_PULSE = 1.15;
 export const BEACON_COLOR_HEX = 0xffc857;
 
 export interface HubNpcVisualProfile {
-  readonly id: HubRoutineNpcId;
+  readonly id: HubCrewId;
   readonly category: HubNpcCategory;
   readonly bodyScale: readonly [number, number, number];
   readonly accentHex: number;
@@ -23,7 +17,7 @@ export interface HubNpcVisualProfile {
   readonly trimHex: number;
 }
 
-export const HUB_NPC_PROFILES: Readonly<Record<HubRoutineNpcId, HubNpcVisualProfile>> = Object.freeze({
+export const HUB_NPC_PROFILES: Readonly<Record<HubCrewId, HubNpcVisualProfile>> = Object.freeze({
   pell: Object.freeze({
     id: 'pell',
     category: 'triad',

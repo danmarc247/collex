@@ -17,10 +17,5 @@ export const ROAMING_TUNING = {
   smallCorridorTurnRateRadPerSec: 6.5,
   roomPackDefaultSpacingM: 2.6,
   roomPackBoundaryPull: 1.2,
-  wholeMapArrivalRadiusM: 0.5,
   entrySafeBufferM: 10,
-  entryPerimeterRadiusM: 18,
-  entryPerimeterMaxScouts: 2,
 } as const;
-
-export const COMMON_SCOUT_KINDS = ['runner', 'drone', 'standin'] as const;

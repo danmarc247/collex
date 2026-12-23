@@ -706,7 +706,7 @@
 
 = g10
 {shuffle:
-- My friend. Kept the unindexed laugh reel safe inside the locked drawer alongside the canopy. #speaker:dubbing #line:greet_dubbing_021
+- My friend. Kept the unindexed laugh recording safe inside the locked drawer alongside the canopy. #speaker:dubbing #line:greet_dubbing_021
 - Let us capture one acoustic waveform that Central's predictive table never synthesized. #speaker:dubbing #line:greet_dubbing_022
 }
 -> DONE
@@ -1120,7 +1120,7 @@
 {shuffle:
 - Odd detail on this morning's spur crate: three coolant batches arrived stamped with identical serial hashes. #speaker:merchant #line:greet_foundry_merchant_010
 - You check the shelf labels like you expect the alloy tags to peel off. #speaker:merchant #line:greet_foundry_merchant_011
-- State your requisition, Unit. Pretend my rack did not already stage your exact Chassis Profile sizing. #speaker:merchant #line:greet_foundry_merchant_012
+- State your requisition, Unit. Pretend my rack did not already set out your exact Chassis Profile sizing. #speaker:merchant #line:greet_foundry_merchant_012
 }
 -> DONE
 
@@ -1151,7 +1151,7 @@
 = g5
 {shuffle:
 - Whenever the relay diode above my bay blinks amber, Retention is polling your restock tier remotely. #speaker:merchant #line:greet_foundry_merchant_022
-- The supply rack stages whatever countermeasure the next Foundry wing is tuned to test. #speaker:merchant #line:greet_foundry_merchant_023
+- The supply rack sets out whatever countermeasure the next Foundry wing is tuned to test. #speaker:merchant #line:greet_foundry_merchant_023
 - Keep your voice low near the freight chute. Acoustic pickup bounces straight up the shaft. #speaker:merchant #line:greet_foundry_merchant_024
 }
 -> DONE
@@ -1199,7 +1199,7 @@
 = g11
 {shuffle:
 - Empty the forward rack if you need it, K-04. Rather clear stock for you than hand it back to Retention. #speaker:merchant #line:greet_foundry_merchant_040
-- Keep the thermal seals tight past Amber Dew. Nobody deserves to melt inside a staged boiler. #speaker:merchant #line:greet_foundry_merchant_041
+- Keep the thermal seals tight past Amber Dew. Nobody deserves to melt inside a sealed boiler. #speaker:merchant #line:greet_foundry_merchant_041
 }
 -> DONE
 
@@ -1337,7 +1337,7 @@
 = g11
 {shuffle:
 - Goggles off today, K-04. Nothing left in this foundry worth shielding my eyes from. #speaker:gaffer #line:greet_foundry_gaffer_037
-- Forty shifts rigging heat lamps inside a hollow boiler stage. Glad it is you holding the breaker. #speaker:gaffer #line:greet_foundry_gaffer_038
+- Forty shifts rigging heat lamps inside a hollow boiler shell. Glad it is you holding the breaker. #speaker:gaffer #line:greet_foundry_gaffer_038
 - Carry the spare crucible baffle. Keep upright all the way down to Sub-Level 00. #speaker:gaffer #line:greet_foundry_gaffer_039
 }
 -> DONE
@@ -1551,7 +1551,7 @@
 
 = g7
 {shuffle:
-- Heft this calibration mallet. Honest steel feels twice as dense as Retention's hollow composite props. #speaker:proptable #line:greet_foundry_proptable_015
+- Heft this calibration mallet. Honest steel feels twice as dense as Retention's hollow composite struts. #speaker:proptable #line:greet_foundry_proptable_015
 - Armor repair is just listening to metal until it tells you where the stress fracture started. #speaker:proptable #line:greet_foundry_proptable_016
 }
 -> DONE

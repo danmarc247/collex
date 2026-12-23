@@ -237,7 +237,7 @@ export const ACT3_CAPSTONE_ATTACK_SPECS: Readonly<Record<Act3BossPatternId, Act3
 export const ACT3_ZONE_BOSS_SPECS: Readonly<Record<Act3ZoneBossId, Act3ZoneBossSpec>> = {
   ultraviolet_choreographer: {
     id: 'ultraviolet_choreographer',
-    name: 'Ultraviolet Choreographer',
+    name: 'Ultraviolet Regulator',
     tilesetId: 'bloom_gallery',
     tacticalBehavior: 'uv_prism_lattice',
     maxHp: 1380,

@@ -1,5 +1,5 @@
 import type { StationKind } from '../../sim/level';
-import { NPC_METADATA } from '../../sim/npc/hubRoutines/schedules.data';
+import { NPC_METADATA } from '../../sim/npc/crewCast';
 
 export const operatorNames: Partial<Record<StationKind, string>> = {
   merchant: NPC_METADATA.pell.displayName,

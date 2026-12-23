@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change sector1-progressive-lore-and-hub-exit-gate. Update Purpose after archive.
+What Outpost I tells after each cleared Zone of Sector I, and when its gate to Outpost II opens.
 
 ## Requirements
 

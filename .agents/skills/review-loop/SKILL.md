@@ -38,7 +38,7 @@ All with tools already in the stack; each step was run in testing.
 
 ## Sign-off
 
-- Look and feel changes merge only after the owner approves them. An agent never approves its own look or feel change and never updates golden screenshots for one without that approval.
+- For now (owner, 23 Dec 2026) look, feel and sound changes merge and close without the owner's look once they are built and tested. Record them as "accepted without the owner's look for now", never as seen or approved, and keep the Debug → REVIEW jump so the owner can reopen them. Tuning that depends on a playtest still waits for one.
 - Purely internal changes (refactor, tests, tooling) merge on green checks.
 - If the owner rejects, record the reason with `npx bd remember` when it is a lasting preference ("no screen shake on pickups"), so no later session proposes it again.
 

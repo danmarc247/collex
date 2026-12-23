@@ -232,8 +232,7 @@ describe('Outpost II furnace', () => {
             {
               type: 'outpost_craft',
               hubId: 'hub_foundry',
-              recipeId: 'foundry_smelt_reforge',
-              itemId: item.id,
+              request: { recipeId: 'foundry_smelt_reforge', itemId: item.id },
             },
           ],
         }),

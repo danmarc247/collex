@@ -1,5 +1,6 @@
 import { Enemy } from '../traits';
 import { registerAilmentCombatHooks } from './ailmentCombos';
+import { checkBossPhase } from './combat/bossPhase';
 import { bossEventIds, killEnemy } from './combat/death';
 import { getEnemyLiveState } from './combat/enemyState';
 import { wakePack } from './combat/spawn';
@@ -7,7 +8,7 @@ import { sectorIdentity } from './combatHooks';
 import { registerEnemyDescription } from './damageHistory';
 import { must } from './internal';
 
-registerAilmentCombatHooks({ wakePack, killEnemy });
+registerAilmentCombatHooks({ wakePack, killEnemy, checkBossPhase });
 registerEnemyDescription((sim, e) => {
   const E = must(e.get(Enemy));
   const live = getEnemyLiveState(sim.world, e);

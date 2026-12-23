@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change survival-passive-skills-system. Update Purpose after archive.
+The passive skills that keep the player alive: when they trigger, what they do and how the HUD shows it.
 
 ## Requirements
 

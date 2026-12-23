@@ -118,7 +118,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       inputVelZ,
       currentVelX: vel.x,
       currentVelZ: vel.z,
-      gearThermalResistPct: (s.p.stats as Partial<Record<string, number>>).resistBurnPct ?? 0,
+      gearThermalResistPct: s.p.stats.resistBurnPct ?? 0,
       dodging: P.state === 'dodge',
     });
     if (hazardRes) {

@@ -284,7 +284,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     version: '2.8.4',
     layer: 'Audio & Narrative',
     role: 'Seeded field encounters, operator barks and lore',
-    module: 'src/sim/lore/traceryLore.ts, src/sim/npc/hubRoutines/barks.ts, src/sim/npc/fieldEncounters.ts',
+    module: 'src/sim/lore/traceryLore.ts, src/sim/npc/fieldEncounters.ts',
     readsFrom: [],
     feedsInto: ['koota'],
     wiring: 'game',

@@ -30,7 +30,13 @@ export const PROMPTS_OUTPOST2: Record<StationKind, StationPrompt> = {
   exit: { station: 'exit', text: 'F  Leave the sector' },
 };
 
+/** The wall belongs to Kroll's wing. L is its key in every outpost (`hubShortcuts.data.ts`). */
+export const TELEMETRY_WALL_PROMPT: StationPrompt = {
+  station: 'supervisor',
+  text: 'F  Read the telemetry wall [L]',
+};
+
 export const EXIT_LOCKED_PROMPT: StationPrompt = {
   station: 'exit',
-  text: 'Exit sealed. The scene is not finished.',
+  text: 'Exit sealed. The sector is not finished.',
 };

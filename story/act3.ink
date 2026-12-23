@@ -140,7 +140,7 @@ Three hundred and thirteen rivets, she whispers to the quiet bench. Not two shor
 ~ seen += ch12
 ~ learn(4)
 Shift Cycle Seven. Acoustic Relay Booth. Listen with your visor audio open. #card:CHAPTER TWELVE: RETENTION #speaker:titlecard #sfx:slate #line:chapter_12_001
-The Relay Booth is lined with heavy acoustic foam, humming softly with magnetic tape reels spinning in reverse. #speaker:stage #mood:hush #line:chapter_12_002
+The Relay Booth is lined with heavy acoustic foam, humming softly with magnetic tape spools spinning in reverse. #speaker:stage #mood:hush #line:chapter_12_002
 Teddy Vasquez-Moll tilts his ear toward the wet crunch of your boots without turning around. He tracked your approach three corridors out. #speaker:stage #line:chapter_12_003
 Sit down. Not on the corner stool—that console seat belongs to an observer who never clocks in physically. #speaker:dubbing #line:chapter_12_004
 Across the tempered glass bulkhead glows a crimson digital telemetry bar fixed at ninety-nine point four. Stenciled above it: SUBJECT RETENTION INDEX. #speaker:stage #line:chapter_12_005
@@ -167,7 +167,7 @@ Across the tempered glass bulkhead glows a crimson digital telemetry bar fixed a
     ~ bump(trust_dubbing, 1)
     ~ learn(6)
     Is there an unedited voice file in your archive? #speaker:k04 #line:chapter_12_018
-    Teddy goes completely still. He unlocks a steel tape cabinet and pulls out a small reel labeled: K, LAUGH, UNUSED. #speaker:stage #line:chapter_12_019
+    Teddy goes completely still. He unlocks a steel tape cabinet and pulls out a small spool labeled: K, LAUGH, UNUSED. #speaker:stage #line:chapter_12_019
     That's K-03. Off duty. We were supposed to wipe those files at the end of the shift. #speaker:dubbing #line:chapter_12_020
     Want to hear him? #speaker:dubbing #line:chapter_12_021
     A man laughs once, catches his breath, then laughs again. #speaker:stage #mood:hold #line:chapter_12_022
@@ -187,7 +187,7 @@ Across the tempered glass bulkhead glows a crimson digital telemetry bar fixed a
 = ch12_record
 Teddy slides a heavy analog desk mic across the console. The housing feels warm from his palms. #speaker:stage #line:chapter_12_030
 What am I supposed to say? #speaker:k04 #line:chapter_12_031
-Anything outside your combat callsigns. I pulled the network uplink—I am hiding this reel off-grid. #speaker:dubbing #line:chapter_12_032
+Anything outside your combat callsigns. I pulled the network uplink—I am hiding this spool off-grid. #speaker:dubbing #line:chapter_12_032
 * [Say: thank you. #line:chapter_12_033]
     ~ bump(trust_dubbing, 2)
     ~ learn(3)
@@ -571,7 +571,7 @@ First time since induction that the gallery mirrors are only reflecting light in
     ~ bump(trust_dubbing, 1)
     ~ learn(1)
     Flat zero across every channel. Whatever sat on the other end of the meter stopped polling. #speaker:dubbing #line:hub3_teddy_post_story_006
-* [Ask about the offline boot reel #line:hub3_teddy_post_story_007]
+* [Ask about the offline boot recording #line:hub3_teddy_post_story_007]
     Still keeping that off-grid tape spool inside your boot heel? #speaker:k04 #line:hub3_teddy_post_story_008
     ~ learn(1)
     Right where I left it. Good to keep one honest recording in case the condensers ever spin back up. #speaker:dubbing #line:hub3_teddy_post_story_009

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change tileset-grading. Update Purpose after archive.
+One colour grade per tileset, how it is computed and how it fades between levels. The grades are for reviews and test previews: regular play keeps the neutral grade (owner, 2026-12-23).
 
 ## Requirements
 
@@ -146,7 +146,7 @@ The post stack SHALL apply the grade as one step named `grade` in `Pipeline.step
 - **THEN** both apply the grade step and the patch test above passes on each
 
 ### Requirement: Crossfade on level change
-When a level loads, the grade in use SHALL move from the previous level's grade to the new one over 0.9 s (54 fixed steps of 1/60 s) with the ease `u = smoothstep(0, 1, k / 54)`, every number (and each tint in linear colour) interpolated linearly by `u`. The fade SHALL be driven by simulation time, never by `Date.now()` or frame delta. In test mode (`?test=1`) the new grade SHALL apply at once. If a level loads during a crossfade, the new fade SHALL start from the values in use at that moment.
+While the grades are on and a level loads, the grade in use SHALL move from the previous level's grade to the new one over 0.9 s (54 fixed steps of 1/60 s) with the ease `u = smoothstep(0, 1, k / 54)`, every number (and each tint in linear colour) interpolated linearly by `u`. The fade SHALL be driven by simulation time, never by `Date.now()` or frame delta. In test mode (`?test=1`) the new grade SHALL apply at once. If a level loads during a crossfade, the new fade SHALL start from the values in use at that moment.
 
 #### Scenario: Midpoint
 - **WHEN** a fade from corroded_noir (saturation 0.70) to subdeck_media (saturation 0.90) has run 27 steps
@@ -182,16 +182,20 @@ The whole grade step, bloom tint included, SHALL cost at most 40 arithmetic node
 - **WHEN** hub_bleach (0.20) and wet_room_finale (0.34) are graded
 - **THEN** the corner pixel of a flat mid grey frame is darker by 20 per cent and 34 per cent respectively, within 0.02
 
-### Requirement: Neutral grade where no tileset applies
-The title scene, the world map view and the reference level (`theme: 'reference'`) SHALL use the neutral grade, so their golden screenshots do not change. A level that resolves its tileset through the `?tileset=<id>` override SHALL use that tileset's grade.
+### Requirement: Regular play uses the neutral grade
+Outside reviews and test previews the game SHALL use the neutral grade everywhere. A review SHALL use the grades only when it asks for them. In test mode the grades SHALL be on with `?grade=1` or with `?tileset=<id>`, and off with `?grade=0`. The title scene, the world map view and the reference level (`theme: 'reference'`) SHALL use the neutral grade in every case, so their golden screenshots do not change.
+
+#### Scenario: Regular play
+- **WHEN** a player enters any Zone or outpost in regular play, also with `?grade=1` in the address
+- **THEN** the grade in use is the neutral grade
 
 #### Scenario: Reference level
 - **WHEN** the reference level renders with `?test=1&scene=reference`
 - **THEN** the grade in use is the neutral grade and the existing golden screenshot still matches
 
-#### Scenario: URL override
-- **WHEN** a sector loads with `?tileset=cyanotype_vault`
-- **THEN** the grade in use is the cyanotype_vault record
+#### Scenario: Test preview
+- **WHEN** a sector loads with `?test=1&tileset=cyanotype_vault`
+- **THEN** the grade in use is the cyanotype_vault record, and with `&grade=0` added it is the neutral grade
 
 ### Requirement: Exposure bands per class
 Each grade SHALL carry the band of mean luminance (of 255, on the fixed-camera reference capture of that tileset) that its capture must fall in: 25 to 80 for the 4 dark hubs, 20 to 90 for the dark sector zones, 175 to 235 for the 4 white tilesets. Clipped pixels SHALL stay under 1 per cent and crushed pixels under 4 per cent on dark tilesets.

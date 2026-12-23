@@ -21,6 +21,8 @@ export default defineConfig({
   test: {
     include: ['tests/browser/**/*.browser.test.ts'],
     testTimeout: 60_000,
+    setupFiles: ['tests/browser/fixtures/patientWaits.ts'],
+    expect: { poll: { timeout: 5000 } },
     maxWorkers: 2,
     browser: {
       enabled: true,

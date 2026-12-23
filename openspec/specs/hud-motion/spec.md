@@ -36,15 +36,13 @@ A change of place name or depth SHALL play a banner entrance (0.55 s fall-in of 
 - **THEN** the counter stays hidden and no pulse plays
 
 ### Requirement: Character motion
-A hit on an enemy rig SHALL squash and stretch its root scale and settle back (amplitude 0.11 and 150 ms, or 0.18 and 220 ms on a critical hit, ease outExpo). A spawn pop-in SHALL start at 0.65 times the target scale in x and z and 1.2 in y and settle over 280 ms. These motions SHALL change only the render object, never simulation state.
 
-#### Scenario: Crit squash
-- **WHEN** a critical hit lands on an enemy
-- **THEN** the root scale pulses by 18 percent over 220 ms and returns to its base scale
+A spawn pop-in SHALL start at 0.65 times the target scale in x and z and 1.2 in y and settle over 280 ms. This motion and the hit squash of `feedback-effects` SHALL change only the render object, never simulation state.
 
-#### Scenario: Normal hit
-- **WHEN** a normal hit lands
-- **THEN** the pulse is 11 percent over 150 ms
+#### Scenario: Spawn
+
+- **WHEN** an enemy spawns while motion is allowed
+- **THEN** its root scale starts at 0.65, 1.2 and 0.65 times the target and settles within 280 ms, and the simulation snapshot is unaffected
 
 ### Requirement: Scalar tween helper
 The motion module SHALL offer a tween for any number (duration in seconds, the curve [0.16, 1, 0.3, 1]) that jumps straight to the end value when motion is skipped.
@@ -52,6 +50,20 @@ The motion module SHALL offer a tween for any number (duration in seconds, the c
 #### Scenario: Skipped
 - **WHEN** a scalar tween is started in test mode
 - **THEN** the callback receives the end value once and no frames run
+
+### Requirement: Rolling counters
+
+The counters for health, Scrip, XP, compliance and friction SHALL roll to a new value and SHALL change only the shown text. In test mode and with reduced motion they SHALL show the new value at once.
+
+#### Scenario: Scrip changes
+
+- **WHEN** Scrip rises while motion is allowed
+- **THEN** the shown number rolls up to the new value and the HUD store holds the new value from the start
+
+#### Scenario: Motion skipped
+
+- **WHEN** Scrip rises in test mode or with reduced motion
+- **THEN** the exact new value shows at once
 
 ### Requirement: Test mode and reduced motion
 In test mode (`?test=1`) all interface and character motion SHALL be skipped so that screenshots are deterministic. The panel entrance and the screen motion SHALL also be skipped when the HUD root has the reduced-motion class (the in-game setting) or the OS prefers reduced motion. The kinetic dialog, title, banner and streak motions SHALL be skipped for test mode and the OS preference.

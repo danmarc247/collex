@@ -1,6 +1,7 @@
 /** Drawer below the paperdoll: put gems into the Lens and Cue socket of a frame, or take them out. */
 
 import { ITEM_SLOTS, type Item } from '../../../sim/items';
+import { EFFECT_TEXT } from '../../../sim/items/flavor';
 import { clear, h, setHidden } from '../dom';
 import { isGem } from '../itemActions';
 import { itemSig } from '../itemview';
@@ -120,7 +121,7 @@ export function createSocketDrawer(ui: Ui, intents: HudIntents, getState: () => 
         affixesBox.append(h('span', { text: `${STAT_LABELS[a.stat]} ${fmtDelta(a.value)}` }));
       }
       for (const fx of frame.effects) {
-        affixesBox.append(h('span', { text: `EFFECT: ${fx.replace(/_/g, ' ').toUpperCase()}` }));
+        affixesBox.append(h('span', { text: `EFFECT: ${EFFECT_TEXT[fx] ?? fx}` }));
       }
       socketDrawer.append(affixesBox);
     }

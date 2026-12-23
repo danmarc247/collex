@@ -1,6 +1,8 @@
 import { linear } from '../curves';
 import { RIFLE_STILL } from '../tuning';
-import { AFFIX_BY_ID, type AffixCondition, isConditional } from './affixes';
+import { AFFIX_BY_ID, isConditional } from './affixes';
+import type { AffixCondition } from './affixTypes';
+import { sheetDownside } from './paradoxDownsides';
 import {
   CALIBRATED_STATS,
   CALIBRATION_BONUS,
@@ -90,7 +92,7 @@ export function calibratedStats(item: Item): Stats {
 }
 
 /**
- * Total stats of everything equipped: calibrated base stats, active affixes and socketed gems.
+ * Total stats of everything equipped: calibrated base stats, active affixes with their price, and gems.
  * Conditional affixes are excluded unless `conditions` is provided and their condition holds.
  */
 export function sheet(equipped: InventoryState['equipped'], conditions?: StatConditions): Stats {
@@ -102,6 +104,8 @@ export function sheet(equipped: InventoryState['equipped'], conditions?: StatCon
     for (const [k, v] of Object.entries(calibratedStats(item)) as [StatKey, number][]) add(out, k, v);
     for (const af of item.affixes) {
       if (isAffixActive(af.id, resolved)) add(out, af.stat, af.value);
+      const down = sheetDownside(af.id);
+      if (down) add(out, down.stat, down.value);
     }
     if (item.sockets) {
       for (const gem of [item.sockets.lens, item.sockets.cue]) {

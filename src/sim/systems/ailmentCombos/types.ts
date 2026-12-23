@@ -1,13 +1,19 @@
-/** Enemy elemental ailment identifiers. */
-export type EnemyAilmentId = 'burn' | 'poison' | 'shock' | 'cryo';
+import type {
+  ComboDetonationId,
+  ComboDetonationResult,
+  ComboTriggerKind,
+  EnemyAilmentId,
+} from '../../../shared/ailments';
+
+export type {
+  ComboDetonationId,
+  ComboDetonationResult,
+  ComboTriggerKind,
+  EnemyAilmentId,
+  EnemyAilmentSimEvent,
+} from '../../../shared/ailments';
 
 export const ENEMY_AILMENT_IDS: readonly EnemyAilmentId[] = ['burn', 'poison', 'shock', 'cryo'] as const;
-
-/** Trigger kinds capable of participating in elemental combo detonations. */
-export type ComboTriggerKind = EnemyAilmentId | 'impact';
-
-/** Cross-elemental combo detonation identifiers. */
-export type ComboDetonationId = 'thermal_shock' | 'overload' | 'volatile_slag' | 'corrosive_melt' | 'shatter';
 
 export const COMBO_DETONATION_IDS: readonly ComboDetonationId[] = [
   'overload',
@@ -85,21 +91,6 @@ export interface EnemyAilmentsSnapshot {
   corrosiveMeltSteps: number;
 }
 
-export interface ComboDetonationResult {
-  combo: ComboDetonationId;
-  label: string;
-  entity: number;
-  trigger: ComboTriggerKind;
-  consumed: readonly EnemyAilmentId[];
-  x: number;
-  z: number;
-  radius: number;
-  damage: number;
-  affectedEntities: number[];
-  cooldownSteps: number;
-  cloudEntity?: number;
-}
-
 export interface ApplyEnemyAilmentResult {
   applied: boolean;
   activated: boolean;
@@ -118,60 +109,3 @@ export interface VolatileSlagCloudSnapshot {
   damagePerTick: number;
   sourceEntity: number;
 }
-
-export type EnemyAilmentSimEvent =
-  | {
-      type: 'enemyAilmentBuildup';
-      entity: number;
-      ailment: EnemyAilmentId;
-      buildup: number;
-      threshold: number;
-      source?: string;
-    }
-  | {
-      type: 'enemyAilmentApply';
-      entity: number;
-      ailment: EnemyAilmentId;
-      stacks: number;
-      durationSteps: number;
-    }
-  | {
-      type: 'enemyAilmentTick';
-      entity: number;
-      ailment: EnemyAilmentId;
-      stacks: number;
-      damage: number;
-    }
-  | {
-      type: 'enemyAilmentExpire';
-      entity: number;
-      ailment: EnemyAilmentId;
-    }
-  | ({ type: 'ailmentCombo' } & ComboDetonationResult)
-  | {
-      type: 'slagCloudSpawn';
-      cloudEntity: number;
-      sourceEntity: number;
-      x: number;
-      z: number;
-      radius: number;
-      durationSteps: number;
-      damagePerTick: number;
-    }
-  | {
-      type: 'slagCloudTick';
-      cloudEntity: number;
-      x: number;
-      z: number;
-      radius: number;
-      damage: number;
-      affectedEntities: number[];
-    }
-  | {
-      type: 'slagCloudExpire';
-      cloudEntity: number;
-      x: number;
-      z: number;
-    };
-
-/** Persistent corrosive/thermal AoE hazard spawned by Poison + Burn Volatile Slag combos. */

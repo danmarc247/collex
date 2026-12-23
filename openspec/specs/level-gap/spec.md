@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change level-gap-difficulty. Update Purpose after archive.
+Make enemies far above the character clearly too hard: they take less damage, hit harder, warn longer and pay less XP. The ordinary level difference factor of XP is in `xp-leveling`.
 
 ## Requirements
 

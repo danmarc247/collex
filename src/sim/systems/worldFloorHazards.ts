@@ -7,8 +7,8 @@ import { ailmentIncomingDamageMult, applyAilmentBuildup } from './ailments';
 import { moveCircle } from './collide';
 import { damageEnemy, hurtPlayer } from './combat';
 import {
-  areFloorHazardsEnabledForScene,
   ensureWorldFloorHazardsState,
+  levelHasFloorHazards,
   resolveLevelTilesetId,
 } from './floorHazardState';
 import { hazardHit } from './hazardTicks';
@@ -63,7 +63,7 @@ function blast(sim: SimInternal, at: { x: number; z: number; radius: number; dam
 
 /**
  * Steps per-world deterministic floor hazards for Sector 2+ combat zones.
- * Zero-allocation no-op when `r.flow !== 'playing'` or `!areFloorHazardsEnabledForScene(...)`.
+ * Zero-allocation no-op when `r.flow !== 'playing'` or `!levelHasFloorHazards(...)`.
  */
 export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: string | null): void {
   const s = sim as SimInternal;
@@ -71,7 +71,7 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
   if (r.flow !== 'playing') return;
 
   const tilesetId = tilesetIdOverride ?? resolveLevelTilesetId(r.scene, s.level) ?? '';
-  if (!areFloorHazardsEnabledForScene(r.scene, tilesetId)) return;
+  if (!levelHasFloorHazards(s.level, r.scene, tilesetId)) return;
 
   const state = ensureWorldFloorHazardsState(s, r.scene, tilesetId);
   // Canisters and pipes that were struck since the last hazard step.

@@ -1,0 +1,84 @@
+/* Loot filter editor (Options). Spacing, text and colours come from size.css and skinTokens.css. */
+.hud .loot-filter p,
+.hud .loot-filter ul,
+.hud .loot-filter ol {
+  margin: 0;
+}
+.hud .loot-intro {
+  color: var(--ui-ink-soft);
+}
+.hud .loot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-sm);
+}
+.hud .loot-filter .btn[aria-pressed="true"] {
+  border-color: var(--ui-accent-primary);
+  background-image: linear-gradient(var(--ui-accent-primary), var(--ui-accent-primary));
+  background-repeat: no-repeat;
+  background-position: bottom;
+  background-size: 100% calc(3 * var(--ui-px));
+}
+.hud .loot-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  padding: 0;
+  list-style: none;
+}
+.hud .loot-rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  padding: var(--sp-sm) var(--sp-md);
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border-subtle);
+}
+.hud .loot-rule.is-off {
+  border-style: dashed;
+}
+.hud .loot-rule.is-off .loot-rule-text strong {
+  text-decoration: line-through;
+}
+.hud .loot-rule-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2xs);
+}
+.hud .loot-rule-text span {
+  color: var(--ui-ink-soft);
+  font-size: var(--fs-sm);
+}
+.hud .loot-rule-text .loot-count {
+  color: var(--ui-primary-ink);
+  font-family: var(--ui-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.hud .loot-rule .set-row label {
+  flex: none;
+}
+.hud .loot-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  padding-top: var(--sp-sm);
+  border-top: 1px solid var(--ui-border-subtle);
+}
+.hud .loot-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(200 * var(--ui-px)), 1fr));
+  gap: var(--sp-2xs) var(--sp-md);
+  padding: var(--sp-sm) 0 0 var(--sp-sm);
+}
+.hud .loot-options .set-row {
+  justify-content: flex-end;
+  gap: var(--sp-sm);
+}
+.hud .loot-always {
+  padding: var(--sp-sm) var(--sp-md);
+  border-left: 2px solid var(--ui-accent-warn);
+}
+.hud .loot-always ul {
+  padding-left: var(--sp-lg);
+}

@@ -2,34 +2,12 @@
 
 ## Purpose
 
-Show the actions available to the player and their current state.
+Show what the player can do and their current state: action dock, bars, nameplates, subtitles, loot labels, conversations and panels beside the game.
 
 ## Requirements
 
-### Requirement: Hotbar
-The hotbar SHALL sit at the bottom centre during play and show five slots: LMB (named after the equipped weapon class in capitals, BATON when none), RMB ATTACK, SPC DODGE, Q STIM and I GEAR; the Q and I slots SHALL be clickable and act as the key does.
-
-#### Scenario: Weapon name
-- **WHEN** a shotgun is equipped
-- **THEN** the first slot reads SHOTGUN
-
-#### Scenario: Click
-- **WHEN** the STIM slot is clicked
-- **THEN** a useStim command is sent as if Q was pressed
-
-### Requirement: Hotbar dimming and badges
-The DODGE slot SHALL dim while energy is below 25 and the STIM slot while no stim is left; the STIM badge SHALL always show the stim count and the GEAR badge SHALL show the number of carried items only when it is above 0.
-
-#### Scenario: Low energy
-- **WHEN** energy is 22
-- **THEN** the dodge slot has the class hb-dim
-
-#### Scenario: Empty bag
-- **WHEN** the player carries no items
-- **THEN** the GEAR badge is hidden
-
 ### Requirement: Controls hint strip
-A strip along the bottom edge SHALL list the ten hints "LMB move / attack", "RMB or Shift+LMB attack", "WASD move", "Space dodge", "F interact", "Q stim", "I inventory", "Z/X or MMB rotate", "Wheel zoom" and "Esc pause", is hidden from screen readers, and SHALL be hidden when the window is 600 px high or less.
+A strip along the bottom edge SHALL list the ten hints "LMB move / attack", "RMB or Shift+LMB attack", "WASD move", "Space dodge", "F interact", "Q stim", "I inventory", "Z/X or MMB rotate", "Wheel zoom" and "Esc pause", SHALL be hidden from screen readers, SHALL disappear after the first movement or the first open panel, and SHALL be hidden when the window is 600 px high or less.
 
 #### Scenario: Normal window
 - **WHEN** the window is 900 px high during play
@@ -72,27 +50,43 @@ A small "N fps" text SHALL appear beside the minimap only when the game option s
 - **WHEN** showFps is on at 59.6 fps
 - **THEN** the text reads "60 fps"
 
-### Requirement: Enemy health bars
-A bar SHALL float above every awake living enemy that is the boss, an elite or damaged, within 18 m of the focus, at most 16 at a time, anchored 2.05 m above ground (2.4 m for elites); elite bars SHALL show "ELITE KIND" above the fill and ordinary bars only the fill.
+### Requirement: Enemy nameplates
 
-#### Scenario: Damaged grunt
-- **WHEN** an awake non-elite enemy has 40 of 50 hp and is 10 m away
-- **THEN** a bar with an 80 percent fill and no name shows over it
+An enemy within 14 m of the player SHALL have a nameplate with its level in the colour of its threat, its name and its health, anchored 2.05 m above ground (2.4 m for elites, whose name starts with ELITE). Casters and shielded enemies SHALL have a second bar that fills while their next attack gets ready. At most 12 nameplates SHALL show, chosen by priority, without covering each other or the minimap. The enemy nameplate setting SHALL hide them.
 
-#### Scenario: Undamaged grunt
-- **WHEN** a non-elite enemy is at full health
-- **THEN** it has no bar
+#### Scenario: Full health
+
+- **WHEN** a common enemy at full health is 10 m away
+- **THEN** its nameplate shows with a full bar
+
+#### Scenario: Far enemy
+
+- **WHEN** an enemy is more than 14 m away
+- **THEN** it has no nameplate
+
+#### Scenario: Crowd
+
+- **WHEN** 20 enemies stand within 14 m
+- **THEN** at most 12 nameplates show
 
 ### Requirement: Boss bar
-While the Understudy is awake within 18 m, a bar named "THE UNDERSTUDY" SHALL show at the top centre with its health percent, and no floating bar SHALL be drawn over the boss; it SHALL hide when the boss is gone or out of range.
+
+While a boss on the floor is awake or hurt, a panel at the top centre SHALL show the name of that boss, its health, stagger, phase and state, at any distance and also when enemy nameplates are off. It SHALL hide when the boss is gone. The bar over the boss's head is specified in `boss-motion-and-edge-light`.
 
 #### Scenario: Boss fight
-- **WHEN** the Understudy has 60 percent hp
-- **THEN** the top bar fill is 60 percent
+
+- **WHEN** a boss has 60 percent health
+- **THEN** the health bar is filled to 60 percent
+
+#### Scenario: Name
+
+- **WHEN** the bosses of two campaign Zones are fought
+- **THEN** each panel shows the name of that Zone's boss
 
 #### Scenario: Boss dead
-- **WHEN** the Understudy dies
-- **THEN** the boss bar is hidden
+
+- **WHEN** the boss dies
+- **THEN** the panel is hidden
 
 ### Requirement: Barks
 A bark event SHALL show "speaker" and "line" in a stack above the hotbar when the Subtitles setting is on. Each row SHALL last 6 s, or 3.5 s when further lines wait, and outside a fight at most 2 rows SHALL show, 1 in a low window, so that the stack ends below the player's figure and leaves the floor around it in view. No line SHALL be dropped.
@@ -117,7 +111,7 @@ An item drop within 14 m of the focus SHALL show a label with the item name, its
 - **THEN** it has no label
 
 ### Requirement: Floating texts
-Floating numbers and pickup texts SHALL use pooled elements that are reused, hidden when released, and positioned by a translate in pixels; a new text SHALL play a 0.16 s pop-in. Their spawn, size and lifetime are defined by the feedback-effects capability.
+Floating numbers and pickup texts SHALL use pooled elements that are reused, hidden when released, and positioned by a translate in pixels; a new text SHALL play a 0.16 s pop-in. `feedback-effects` defines which events spawn them; damage numbers in the world are in `world-combat-text`.
 
 #### Scenario: Reuse
 - **WHEN** a text expires and another spawns in the same frame
@@ -178,12 +172,21 @@ Small buttons SHALL be visibly smaller than normal buttons, and keyboard focus S
 - **WHEN** a button has keyboard focus and is not hovered
 - **THEN** it shows an outline and keeps its resting background
 
+### Requirement: Refused actions answer
+
+Pressing a control that is disabled or cannot be paid for, or the stim slot without a stim, SHALL show a refusal for 180 ms (border colour, and a shake unless motion is reduced) and play the `deny` sound. It SHALL change nothing else.
+
+#### Scenario: Empty stim slot
+
+- **WHEN** the player clicks the Q slot with 0 stims
+- **THEN** the slot shows the refusal, `deny` plays and no command is sent
+
 ### Requirement: Title screen controls are reachable
-The title screen SHALL keep the start, deploy and settings buttons reachable and its content uncut at 1280x720 and 640x360, with text of at least 12 px, and SHALL NOT blur the live canvas behind it.
+The title screen SHALL keep the character slots, Settings and Credits reachable and its content uncut at 1280x720 and 640x360, with text of at least 12 px, and SHALL NOT blur the live canvas behind it.
 
 #### Scenario: Short window
 - **WHEN** the title screen is open at 640x360
-- **THEN** the start, deploy and settings buttons can each be scrolled fully into view
+- **THEN** every character slot, Settings and Credits can each be scrolled fully into view
 
 #### Scenario: Standard window
 - **WHEN** the title screen is open at 1280x720
@@ -238,11 +241,26 @@ A station panel SHALL start below the place title and end above the action dock 
 - **THEN** it uses the full height of the window
 
 ### Requirement: Unified Single-Bar Action and 4-Skill Dock
-The HUD SHALL render core combat actions (`LMB`, `RMB`, `SPC`), the 4 configurable skill slots (`1`–`4`), Stim (`Q`), and compact inventory/skill-loadout utility buttons (`I`, `K`) inside a single horizontal dock in `zone-bc` with an integrated top vitals rail.
+The HUD SHALL render core combat actions (`LMB`, `RMB`, `SPC`), the 4 configurable skill slots (`1`–`4`), Stim (`Q`), and compact inventory/skill-loadout utility buttons (`I`, `K`) inside a single horizontal dock in `zone-bc` with an integrated top vitals rail. `LMB` SHALL name the equipped weapon class (SONIC, BATON, CANNON, RIFLE or LIGHT, and UNARMED without a weapon). A click on `Q`, `I` or `K` SHALL act as the key does. `SPC` SHALL dim while energy is below 25 or the dodge cools down. The badge on `I` SHALL show the number of carried items only when it is above 0. The skill slots are specified in `item-skill-bar`.
 
 #### Scenario: Core actions and 4 configurable skills share one horizontal row
 - **WHEN** the HUD mounts in playing mode
 - **THEN** all core action slots, skill slots `0..3`, stim slot, and `[I]`/`[K]` utility buttons render inside one `.action-dock` container in `zone-bc` with total dock height `<= 68px` at standard desktop scale before high-resolution zoom
+
+#### Scenario: Weapon name
+
+- **WHEN** a shotgun is equipped
+- **THEN** the first slot reads CANNON
+
+#### Scenario: Low energy
+
+- **WHEN** energy is 22
+- **THEN** the dodge slot is dimmed
+
+#### Scenario: Empty bag
+
+- **WHEN** the player carries no items
+- **THEN** the badge on `I` is hidden
 
 #### Scenario: Skill slot displays cooldown, energy insufficiency, and empty-slot configurator trigger
 - **WHEN** a configurable skill slot has `energyCost` greater than current player energy

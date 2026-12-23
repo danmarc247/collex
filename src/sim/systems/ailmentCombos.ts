@@ -9,7 +9,11 @@ export {
   SHATTER_IMPACT_THRESHOLD,
 } from './ailmentCombos/definitions.data';
 export { enemyActionSpeedMult, enemyIncomingDamageMult, enemyMoveSpeedMult } from './ailmentCombos/modifiers';
-export { getVolatileSlagClouds, summarizeEnemyAilments } from './ailmentCombos/snapshot';
+export {
+  getVolatileSlagClouds,
+  readEnemyAilmentBits,
+  summarizeEnemyAilments,
+} from './ailmentCombos/snapshot';
 export { getEnemyAilmentState, resetEnemyAilments, setEnemyAilmentResists } from './ailmentCombos/state';
 export { enemyAilmentStep } from './ailmentCombos/step';
 export {

@@ -1,30 +1,13 @@
 import type { Command } from '../../actions';
 import { activeSector } from '../../content/registry';
-import {
-  awardOutpostStanding,
-  executeOutpostRecipe,
-  isOutpostUnlocked,
-  OUTPOST_TRADE_STANDING_GAIN,
-  restock,
-  restockContext,
-  restockPrice,
-  triggerOutpostRestock,
-} from '../../economy';
-import { reforgeAtFoundry } from '../../economy/reforgeCeiling';
+import { awardOutpostStanding, isOutpostUnlocked, OUTPOST_TRADE_STANDING_GAIN } from '../../economy';
 import { MAX_STIMS, removeItem } from '../../items';
 import { Health, Position } from '../../traits';
 import { deployFinale, deployZoneFromGate, mayTravelToHub } from '../campaignGate';
-import {
-  leaveSector,
-  loadLevel,
-  requireSector2Ops,
-  resolveHubDepth,
-  restockLevel,
-  vendorStock,
-} from '../flowState';
+import { leaveSector, loadLevel, requireSector2Ops, resolveHubDepth } from '../flowState';
 import { emit, inventory, must, run, type SimInternal } from '../internal';
 import { spawnDrops } from '../loot';
-import { outpost4Command } from '../outpostIVServices';
+import { outpostCommand } from '../outpostCommands';
 import { injectStim, stimHelps } from '../playerRecovery';
 import { PROVING_MODES, setProvingMode } from '../provingBay';
 import { preserveTrainingStim } from '../provingBay/playerSafety';
@@ -249,86 +232,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       }
       return true;
     }
-    case 'outpost_craft': {
-      const r = run(sim.world);
-      if (
-        cmd.hubId !== 'hub_foundry' ||
-        r.flow !== 'playing' ||
-        r.scene !== 'hub' ||
-        r.depth !== 1 ||
-        !sim.outpostServices ||
-        !isOutpostUnlocked(sim.outpostServices, 'hub_foundry')
-      ) {
-        emit(sim, {
-          type: 'outpost_service',
-          hubId: 'hub_foundry',
-          action: 'denied',
-          recipeId: cmd.recipeId,
-        });
-        return true;
-      }
-      const inv = inventory(sim.world);
-      let anyOk = false;
-      if (cmd.recipeId === 'foundry_scrip_to_tape') {
-        anyOk = executeOutpostRecipe(
-          sim.outpostServices,
-          inv,
-          'hub_foundry',
-          { recipeId: 'foundry_scrip_to_tape' },
-          r.level,
-        ).ok;
-      } else if (cmd.recipeId === 'foundry_smelt_gear') {
-        const ids =
-          cmd.itemIds && cmd.itemIds.length > 0 ? cmd.itemIds : cmd.itemId !== undefined ? [cmd.itemId] : [];
-        for (const itemId of ids) {
-          const res = executeOutpostRecipe(
-            sim.outpostServices,
-            inv,
-            'hub_foundry',
-            { recipeId: 'foundry_smelt_gear', itemId },
-            r.level,
-          );
-          if (res.ok) anyOk = true;
-        }
-      } else if (cmd.recipeId === 'foundry_smelt_reforge' && cmd.itemId !== undefined) {
-        anyOk = reforgeAtFoundry(sim.outpostServices, inv, cmd.itemId, r.level);
-      }
-      if (anyOk) sim.statsDirty = true;
-      emit(sim, {
-        type: 'outpost_service',
-        hubId: 'hub_foundry',
-        action: anyOk ? 'craft' : 'denied',
-        recipeId: cmd.recipeId,
-      });
-      return true;
-    }
-    case 'outpost_restock': {
-      const r = run(sim.world);
-      if (
-        cmd.hubId !== 'hub_foundry' ||
-        r.flow !== 'playing' ||
-        r.scene !== 'hub' ||
-        r.depth !== 1 ||
-        !sim.outpostServices ||
-        !isOutpostUnlocked(sim.outpostServices, 'hub_foundry')
-      ) {
-        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
-        return true;
-      }
-      const stock = vendorStock(sim);
-      const inv = inventory(sim.world);
-      const price = stock.restockPrice ?? restockPrice(restockLevel(sim));
-      if (inv.currencies.scrip < price) {
-        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
-        return true;
-      }
-      inv.currencies.scrip -= price;
-      triggerOutpostRestock(sim.outpostServices, 'hub_foundry');
-      restock(sim.rng.loot, stock, inv, restockContext(r, restockLevel(sim)));
-      emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'restock' });
-      return true;
-    }
     default:
-      return outpost4Command(sim, cmd);
+      return outpostCommand(sim, cmd);
   }
 }

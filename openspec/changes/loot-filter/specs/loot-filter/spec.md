@@ -113,7 +113,7 @@ There SHALL be four presets: `all` (no rules; the default), `tier2` (hide tier 1
 - **THEN** the preset is `all` and nothing is hidden
 
 ### Requirement: Editor screen
-Settings SHALL have a "Loot filter" button that pushes the editor screen. The editor SHALL list the rules in order, allow add, delete, move up, move down, enable and disable, and edit of every condition and action, using only buttons, selects and checkboxes reachable by keyboard and gamepad. It SHALL show the safety rules as a fixed note at the end of the list.
+Options SHALL have a "Loot filter" tab that holds the editor. Every edit SHALL be saved at once. The editor SHALL describe each rule by its conditions and action and list the rules in order, allow add, delete, move up, move down, enable and disable, and edit of every condition and action, using only buttons and checkboxes reachable by keyboard and gamepad. It SHALL show the safety rules as a fixed note at the end of the list.
 
 #### Scenario: Reorder by keyboard
 - **WHEN** focus is on "Move up" of rule 2 and Enter is pressed
@@ -121,7 +121,14 @@ Settings SHALL have a "Loot filter" button that pushes the editor screen. The ed
 
 #### Scenario: Back closes
 - **WHEN** Escape is pressed in the editor
-- **THEN** the editor pops, settings is the top screen, and the rules were saved
+- **THEN** Options closes, the menu below it is the top screen, and the rules were saved
+
+### Requirement: Presets keep own rules safe
+Choosing a preset SHALL ask once before it replaces the player's own rules.
+
+#### Scenario: Preset over own rules
+- **WHEN** the list is "Custom" and a preset is pressed once
+- **THEN** the rules stay and the button asks; a second press replaces them
 
 ### Requirement: Match counts in the editor
 Beside each rule the editor SHALL show how many of the 100 sample drops (generated from seed 7 at the player's level) and of the bag's items it matches.

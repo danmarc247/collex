@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change progressive-rarity-unlock-pacing. Update Purpose after archive.
+Decide which item tiers a character may meet at which level, how fast the shares of higher tiers rise, and how bad luck and first boss kills are compensated.
 
 ## Requirements
 
@@ -37,7 +37,7 @@ At character levels 1 and 2 the game SHALL neither give nor show any item above 
 
 #### Scenario: First shop visit is Common
 - **GIVEN** a level 1 character
-- **WHEN** Merchant-09 is restocked on 200 seeds and the Vending Machine is pulled 200 times
+- **WHEN** the `merchant` station is restocked on 200 seeds and the Vending Machine is pulled 200 times
 - **THEN** every item is tier 1
 
 #### Scenario: First bounty board is Common
@@ -113,7 +113,7 @@ The simulation SHALL persist per-boss first-kill flags. The first kill of each c
 - **THEN** loot drops roll through standard boss tier weights plus deterministic pity without forcing the first-kill guarantee
 
 ### Requirement: Vendor Restock and Gamble Tier Gating
-Vendor restocks and Vending Machine pulls SHALL give no gear or gem above the current ceiling. The Vending Machine SHALL give tier 1 items while the ceiling is tier 1. The Gaffer and the Script Supervisor, whose gems are tier 3, SHALL have no stock below a tier 3 ceiling.
+Vendor restocks and Vending Machine pulls SHALL give no gear or gem above the current ceiling. The Vending Machine SHALL give tier 1 items while the ceiling is tier 1. The stations `gaffer` and `supervisor`, whose gems are tier 3, SHALL have no stock below a tier 3 ceiling.
 
 #### Scenario: Shops follow the ceiling
 - **WHEN** all vendors are restocked at ceilings 1, 2 and 3

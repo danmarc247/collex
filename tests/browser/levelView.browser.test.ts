@@ -21,7 +21,7 @@ import type { Level } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
 import { step } from '../../src/sim/step';
 import { summarize } from '../../src/sim/summary';
-import { Inventory, Player, Position, Run } from '../../src/sim/traits';
+import { Inventory, Npc, Player, Position, Run } from '../../src/sim/traits';
 
 /** 16 x 16 hand-made level: walls around, a flooded corner, a grate, a few props and 3 lights. */
 function tinyLevel(): Level {
@@ -97,6 +97,8 @@ function tinyLevel(): Level {
 function fakeSim(level: Level): Sim {
   const world = createWorld();
   world.add(Run);
+  if (level.theme === 'hub')
+    world.spawn(Npc({ id: 'quartermaster', x: 14.5, z: 10.5, state: 'idle_console' }));
   return {
     level,
     world,
@@ -534,7 +536,12 @@ describe('level view', () => {
       expect(landmarks).toBeDefined();
       expect(rack).toBeDefined();
       expect(npcs).toBeDefined();
-      expect(npcs?.children.some((c) => c.visible)).toBe(true);
+      // The crew stands where the simulation has it, and nobody else is drawn.
+      const seen = () => npcs?.children.filter((c) => c.visible).map((c) => [c.userData.npcId, c.position.x]);
+      expect(seen()).toEqual([['quartermaster', 14.5]]);
+      sim.world.queryFirst(Npc)?.set(Npc, { x: 19.5, state: 'walk' });
+      view.update(sim, [], frame(9500, level.start.x, level.start.z));
+      expect(seen()).toEqual([['quartermaster', 19.5]]);
 
       const r = await renderOnce();
       expect(r.tris).toBeGreaterThan(0);

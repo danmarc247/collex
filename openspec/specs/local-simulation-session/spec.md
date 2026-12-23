@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change local-simulation-and-sector-boundaries. Update Purpose after archive.
+The one local session that runs the simulation, checks player requests and hands plain data to the view, in the browser and in Node.
 
 ## Requirements
 

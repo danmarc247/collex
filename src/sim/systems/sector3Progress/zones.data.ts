@@ -56,7 +56,7 @@ export const SECTOR3_ZONE_CONFIGS: Readonly<Record<Sector3ZoneId, Sector3ZoneCon
     floors: SECTOR3_ZONE_MAX_FLOORS.bloom_gallery,
     fixedZoneLevel: SECTOR3_FIXED_ZONE_LEVELS.bloom_gallery,
     bossId: 'ultraviolet_choreographer',
-    bossName: 'ULTRAVIOLET CHOREOGRAPHER',
+    bossName: 'ULTRAVIOLET REGULATOR',
     fixedBossLevel: SECTOR3_FIXED_ZONE_LEVELS.bloom_gallery + BOSS_LEVEL_DELTA,
   }),
   triptych_monolith: Object.freeze({

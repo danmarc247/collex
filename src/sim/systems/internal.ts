@@ -1,11 +1,18 @@
 import type { Entity, World } from 'koota';
 import type { SimEvent } from '../events';
-import { type EffectId, type InventoryState, STAT_KEYS, type Stats } from '../items';
+import { type EffectId, type InventoryState, STAT_KEYS, type Stats, type WeaponClass } from '../items';
+import { type CombatDownsides, noDownsides } from '../items/paradoxDownsides';
 import type { HubNpcSim } from '../npc/hubNpcs';
 import type { Rng } from '../rng';
 import type { Sim } from '../sim';
 import { Inventory, Run } from '../traits';
 import type { DamageSource } from './damageCause';
+
+/** The weapon a running swing began with (swingWeapon.ts). */
+export interface HeldSwing {
+  readonly weaponClass: WeaponClass;
+  readonly sheet: Pick<PlayerScratch, 'stats' | 'cond' | 'downsides' | 'effects' | 'hasWeapon'>;
+}
 
 export interface PlayerScratch {
   /** Direction of the running attack, fixed when it starts. */
@@ -16,6 +23,8 @@ export interface PlayerScratch {
   windup: number;
   active: number;
   recover: number;
+  /** The weapon of the running attack, when another one was equipped during its wind-up. */
+  swing: HeldSwing | null;
   dodgeX: number;
   dodgeZ: number;
   dodgeScale: number;
@@ -39,6 +48,8 @@ export interface PlayerScratch {
    * so hits and frames read them without allocating. They are not part of `stats` (see dodgeBonus).
    */
   cond: CondStats;
+  /** What worn paradox affixes cost outside the stat sheet. */
+  downsides: CombatDownsides;
   /** Steps since the last dodge started; -1 before the first dodge. */
   sinceDodge: number;
   /** True while `cond.dodge` is added into `stats` (the after-dodge window is open). */
@@ -190,6 +201,7 @@ export function newPlayerScratch(): PlayerScratch {
     windup: 0,
     active: 0,
     recover: 0,
+    swing: null,
     dodgeX: 0,
     dodgeZ: 1,
     dodgeScale: 1,
@@ -205,6 +217,7 @@ export function newPlayerScratch(): PlayerScratch {
     stillFriction: 0,
     energyGain: 0,
     cond: { elite: {}, staggered: {}, still: {}, paint: {}, dodge: {} },
+    downsides: noDownsides(),
     sinceDodge: -1,
     dodgeBonus: false,
     dodgeBufferSteps: 0,

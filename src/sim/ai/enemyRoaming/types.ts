@@ -1,14 +1,8 @@
-/** Names of the roaming behaviours, their phases, enemy rarities and patrol modes. */
+/** Shared shapes of the roaming behaviours. */
 
 export interface Vec2XZ {
   readonly x: number;
   readonly z: number;
 }
-
-export type RoamingBehavior = 'fixed_post' | 'small_corridor' | 'room_pack' | 'whole_map';
-
-export type EnemyRarity = 'common' | 'rare' | 'elite' | 'boss';
-
-export type RareSpawnPolicy = 'never' | 'standard' | 'elevated';
 
 export type PatrolMode = 'ping_pong' | 'loop';

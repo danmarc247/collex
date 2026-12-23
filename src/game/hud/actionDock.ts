@@ -226,6 +226,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   let lastWeapon = '';
   const rmb = makeCoreBtn('RMB', 'ALT', 'ad-core');
   const dodge = makeCoreBtn('SPC', 'DASH', 'ad-core');
+  const dodgeSweep = h('span', { class: 'ad-skill-sweep', 'aria-hidden': 'true' });
+  dodge.el.append(dodgeSweep);
 
   const sepLeft = h('span', { class: 'ad-sep', 'aria-hidden': 'true' });
 
@@ -406,6 +408,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         setAttr(lmb.el, 'title', weapon);
       }
       dimDodge(s.dodgeCooling || s.energy < DODGE.cost);
+      setStyle(dodgeSweep, '--cd-deg', `${Math.round(s.dodgeCooldownPct * 3.6)}deg`);
+      setAttr(dodge.el, 'data-on-cooldown', String(s.dodgeCooling));
 
       // 4 configurable skill slots
       const rawSlots = s.skills?.slots ?? [];

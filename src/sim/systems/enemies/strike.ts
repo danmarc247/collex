@@ -21,6 +21,7 @@ import { paintAt } from '../paint';
 import { getSmelterHeatMap } from './foundry';
 import { initializeLiveEnemies } from './initialize';
 import { type EnemyRec, STEP_S, TAU } from './shared';
+import { speciesSize } from './species';
 import { smelterLanes } from './windup';
 
 function inArc(
@@ -106,9 +107,10 @@ function lungeHits(
   fac: { angle: number },
   ex: EnemyExtra,
   S: EnemyStats,
+  size: number,
 ): boolean {
   return (
-    Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius + player.r &&
+    Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius * size + player.r &&
     inArc(player.x, player.z, player.r, ex.tx, ex.tz, fac.angle, S.arc, S.reach)
   );
 }
@@ -130,6 +132,7 @@ export function strikeStep(
   const arch = live?.archetypeId ?? s2Meta?.archetypeId;
   const dmg = attackDamage(E, ex, live, arch);
   const first = E.stateSteps === 0;
+  const size = speciesSize(sim.world, e);
   const sin = Math.sin(fac.angle);
   const cos = Math.cos(fac.angle);
 
@@ -187,7 +190,7 @@ export function strikeStep(
     const def = ACT2_ENEMY_ROSTER.ferrofluid_hound;
     const mech = def.mechanic;
     const speedMult = mech.kind === 'ferrofluid_lunge' ? mech.lungeSpeedMult : 2.35;
-    const lungeStep = def.speed * speedMult * STEP_S;
+    const lungeStep = def.speed * speedMult * size * STEP_S;
     if (first) {
       emit(sim, {
         type: 'enemy_ability',
@@ -200,7 +203,7 @@ export function strikeStep(
       });
     }
     moveEnemy(sim.nav, pos, sin * lungeStep, cos * lungeStep, radius);
-    if (!ex.struck && player && lungeHits(player, pos, fac, ex, S)) {
+    if (!ex.struck && player && lungeHits(player, pos, fac, ex, S, size)) {
       ex.struck = true;
       hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, def.knockback, live);
     }
@@ -259,7 +262,7 @@ export function strikeStep(
     if (first) {
       const def = ACT2_ENEMY_ROSTER.slag_brute;
       const mech = def.mechanic;
-      const slamRadius = mech.kind === 'slag_slam' ? mech.slamRadius : S.reach;
+      const slamRadius = S.reach;
       const slamDamageMult = mech.kind === 'slag_slam' ? mech.slamDamageMult : 1.35;
       const shredDuration = mech.kind === 'slag_slam' ? mech.hazardDurationSteps : 180;
       emit(sim, {
@@ -292,9 +295,9 @@ export function strikeStep(
       }
       break;
     case 'lunge': {
-      const step = ENEMY.lungeDistance / S.active;
+      const step = (ENEMY.lungeDistance * size) / S.active;
       moveEnemy(sim.nav, pos, sin * step, cos * step, radius);
-      if (!ex.struck && player && lungeHits(player, pos, fac, ex, S)) {
+      if (!ex.struck && player && lungeHits(player, pos, fac, ex, S, size)) {
         ex.struck = true;
         hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
       }

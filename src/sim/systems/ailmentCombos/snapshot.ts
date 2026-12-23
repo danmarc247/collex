@@ -1,11 +1,20 @@
 import type { Entity } from 'koota';
+import { AILMENT_BIT } from '../../../shared/ailments';
 import type { Sim } from '../../sim';
 import { must } from '../internal';
 import { VolatileSlagCloud } from './cloud';
 import { ENEMY_AILMENT_DEFS } from './definitions.data';
 import { enemyActionSpeedMult, enemyIncomingDamageMult, enemyMoveSpeedMult } from './modifiers';
 import { createEnemyAilmentRecord, getWorldState, r4 } from './state';
-import type { EnemyAilmentsSnapshot, VolatileSlagCloudSnapshot } from './types';
+import { ENEMY_AILMENT_IDS, type EnemyAilmentsSnapshot, type VolatileSlagCloudSnapshot } from './types';
+
+/** The active ailments of an enemy as the sum of their flags. Creates no record. */
+export function readEnemyAilmentBits(sim: Sim, enemy: Entity): number {
+  const slots = getWorldState(sim).enemies.get(enemy)?.slots;
+  let bits = 0;
+  if (slots) for (const id of ENEMY_AILMENT_IDS) if (slots[id].active) bits |= AILMENT_BIT[id];
+  return bits;
+}
 
 /** Returns snapshots of all active Volatile Slag clouds in the simulation world. */
 export function getVolatileSlagClouds(sim: Sim): VolatileSlagCloudSnapshot[] {

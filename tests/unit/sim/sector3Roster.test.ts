@@ -44,7 +44,7 @@ describe('Sector 3 Gallery Progression Table, Archetypes & Ecology', () => {
       zoneNumber: 7,
       fixedZoneLevel: 13,
       canonicalBossLevel: 16,
-      bossName: 'ULTRAVIOLET CHOREOGRAPHER',
+      bossName: 'ULTRAVIOLET REGULATOR',
       rareAffixesActiveAtZoneEntry: true,
       epicDropsActiveAtZoneEntry: true,
       legendaryDropUnlockInZone: false,

@@ -8,9 +8,9 @@
   - Test: Integration test confirming draw calls stay `<= 300` and light count remains stable during resolution scaling.
 - [x] 1.4 Implement luminance and exposure measurement utility for reference screenshots
   - Test: Automated image analysis test confirming mean luminance within `35–55 / 255` with minimal clipping/crushing.
-- [ ] 1.5 Implement computed font size floor verification across all seven HUD overlays
+- [x] 1.5 Implement computed font size floor verification across all seven HUD overlays
   - Test: DOM inspection test verifying font floor `>= 12px` at `1280×720` and `3840×2160`.
-- [ ] 1.6 Implement banned film-set terminology string scan across UI and dialogue assets
+- [x] 1.6 Implement banned film-set terminology string scan across UI and dialogue assets
   - Test: Static analysis test verifying zero occurrences of banned terms in Sector I UI strings.
 - [ ] 1.7 Configure automated owner review screenshot gallery generation pipeline
   - Test: Integration script test verifying automated captures for hub, Proving Bay, combat, and boss phases.

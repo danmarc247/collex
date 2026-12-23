@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change npc-routines. Update Purpose after archive.
+The daily shifts of operators and crew in the outposts, without ever keeping the player from a vendor.
 
 ## Requirements
 

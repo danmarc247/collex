@@ -59,6 +59,9 @@ const STAT_POWER_WEIGHTS: Record<StatKey, number> = {
   detection: 2,
   stillCritPct: 2,
   staggerPct: 2.5,
+  resistBurnPct: 1.5,
+  resistPoisonPct: 1.5,
+  resistShockPct: 1.5,
 };
 
 type SkillCarrier = {

@@ -234,10 +234,10 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     const enemies: EnemyBarView[] = [
       { id: 1, x: 100, y: 200, pct: 90, elite: false, boss: false, name: 'DRONE', level: 8 },
       { id: 2, x: 220, y: 200, pct: 80, elite: false, boss: false, name: 'GUARD', level: 9 },
-      { id: 3, x: 340, y: 200, pct: 70, elite: false, boss: false, name: 'STANDIN', level: 10 },
+      { id: 3, x: 340, y: 200, pct: 70, elite: false, boss: false, name: 'PROXY FRAME', level: 10 },
       { id: 4, x: 460, y: 200, pct: 60, elite: true, boss: false, name: 'ELITE ENFORCER', level: 11 },
       { id: 5, x: 580, y: 200, pct: 50, elite: true, boss: false, name: 'ELITE WARDEN', level: 12 },
-      { id: 99, x: 640, y: 100, pct: 75, elite: true, boss: true, name: 'THE UNDERSTUDY', level: 13 },
+      { id: 99, x: 640, y: 100, pct: 75, elite: true, boss: true, name: 'UNREGISTERED UNIT', level: 13 },
     ];
 
     enemyBars.update(
@@ -287,7 +287,7 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
         energyPct: 42,
       },
       { id: 12, x: 450, y: 220, pct: 100, elite: false, boss: false, name: 'SHIELDED', shieldPct: 0 },
-      { id: 13, x: 600, y: 120, pct: 90, elite: true, boss: true, name: 'THE UNDERSTUDY', energyPct: 55 },
+      { id: 13, x: 600, y: 120, pct: 90, elite: true, boss: true, name: 'UNREGISTERED UNIT', energyPct: 55 },
     ];
 
     enemyBars.update(makeHudState({ enemyBars: enemies }));
@@ -382,7 +382,7 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     const enemies: EnemyBarView[] = [
       { id: 1, x: 200, y: 240, pct: 70, elite: false, boss: false, name: 'TROOPER', level: 10 },
       { id: 2, x: 350, y: 240, pct: 55, elite: true, boss: false, name: 'CAPTAIN', level: 11 },
-      { id: 3, x: 640, y: 80, pct: 82, elite: true, boss: true, name: 'THE UNDERSTUDY', level: 13 },
+      { id: 3, x: 640, y: 80, pct: 82, elite: true, boss: true, name: 'UNREGISTERED UNIT', level: 13 },
     ];
 
     enemyBars.update(
@@ -409,7 +409,7 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     expect(layer?.hidden).toBe(true);
     expect(root.querySelectorAll('[data-testid=enemy-nameplate]').filter((c) => !c.hidden)).toHaveLength(0);
     expect(bossBar?.hidden).toBe(false);
-    expect(root.querySelector('.boss-name')?.textContent).toBe('THE UNDERSTUDY');
+    expect(root.querySelector('.boss-name')?.textContent).toBe('UNREGISTERED UNIT');
 
     // Toggle back ON: overhead nameplates render again cleanly.
     enemyBars.update(

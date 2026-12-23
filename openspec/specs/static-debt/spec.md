@@ -2,23 +2,28 @@
 
 ## Purpose
 
-Define how gameplay accumulates and spends static debt.
+Define how hits build up static debt, how a full charge detonates around the player, and what the Arc Technician chassis and the `static_debt` relic change about it.
 
 ## Requirements
 
 ### Requirement: Building static debt
-A baton hit on an enemy SHALL add 12 static debt (WEAPONS.baton.staticPerHit); every other weapon class SHALL add none.
+A baton hit on an enemy SHALL add 12 static debt (WEAPONS.baton.staticPerHit); every other weapon class SHALL add none. The relic effect `static_debt` SHALL add 8 more for each enemy hit with any weapon, shots included; a shot SHALL charge once per enemy and step, however many pellets land.
 
 #### Scenario: Baton hits
 - **WHEN** one baton swing hits 3 enemies
 - **THEN** staticDebt rises by 36
 
 #### Scenario: Halberd
-- **WHEN** a halberd swing hits an enemy
+- **WHEN** a halberd swing hits an enemy and the `static_debt` relic is not held
 - **THEN** staticDebt does not change
 
+#### Scenario: Relic with a shotgun
+
+- **WHEN** the `static_debt` relic is held and several pellets of one shot hit the same enemy in one step
+- **THEN** staticDebt rises by 8
+
 ### Requirement: Detonation
-When static debt reaches 100 at the end of a swing's hit resolution, the player SHALL reset it to 0 and emit a static event at the player position with radius 3.5 m.
+When static debt reaches 100 after the hits of a swing or a shot, the player SHALL reset it to 0 and emit a static event at the player position with radius 3.5 m.
 
 #### Scenario: Ninth hit
 - **WHEN** debt is 96 and a baton hit adds 12
@@ -38,6 +43,25 @@ A detonation SHALL hit every enemy within 3.5 m of the player for 3 times the cu
 #### Scenario: Crit
 - **WHEN** the crit roll succeeds for a target (base chance 12 percent plus critPct)
 - **THEN** its damage is multiplied by 1.75 plus critDamagePct and the hit event has crit true
+
+### Requirement: Arc Technician chassis
+
+With the Arc Technician chassis, a detonation SHALL also refund 8 energy from character level 6 on, up to the maximum. From level 16 on its radius SHALL be 1.35 times as large and its damage 1.35 times as high.
+
+#### Scenario: Level 6
+
+- **WHEN** a level 6 Arc Technician detonates a full charge at 20 of 100 energy
+- **THEN** energy rises to 28 and the radius stays 3.5 m
+
+#### Scenario: Level 16
+
+- **WHEN** a level 16 Arc Technician detonates a full charge
+- **THEN** the radius is 4.725 m and each target takes 4.05 times the weapon damage before crits
+
+#### Scenario: Other chassis
+
+- **WHEN** a character with another chassis detonates
+- **THEN** no energy is refunded and radius and damage are the plain values
 
 ### Requirement: What it does not damage
 A detonation SHALL NOT damage the player, props or barrels.

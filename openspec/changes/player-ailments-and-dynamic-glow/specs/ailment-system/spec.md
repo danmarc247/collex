@@ -33,6 +33,23 @@ Applying ailment buildup to the player SHALL scale `rawBuildup` by the player's 
 - **THEN** `snapshot().player.ailments.shock.active` remains `false`
 - **AND** `snapshot().player.ailments.shock.buildup` equals `0.5 * AILMENT_DEFS.shock.threshold`
 
+### Requirement: Ailment Resistances on Gear
+`resistBurnPct`, `resistPoisonPct` and `resistShockPct` SHALL be item stats that add up over worn gear. Armour of tier 2 and higher SHALL have a 20 percent chance that its last flat or plain affix is a resistance allowed for its slot, valued 6 to 12 percent with a growth of 0.01 per item level. The roll SHALL come from the item's own facts and SHALL NOT draw from the loot stream. Weapons and tier 1 gear SHALL NOT carry one. Item text SHALL name the ailment and the value.
+
+#### Scenario: Worn resistance slows build-up
+- **GIVEN** the player wears one item with a burn, poison or shock resistance of `v` percent and no other resistance
+- **WHEN** `50` raw buildup of that ailment is applied
+- **THEN** its buildup is `50 * (1 - v / 100)` and the item text reads `+v%` with the name of the resistance
+
+#### Scenario: Other rolls stay the same
+- **GIVEN** an item with a refund, a plain and a conditional affix
+- **WHEN** it gains a resistance
+- **THEN** only the plain affix is replaced, and the pool for ordinary rolls, rerolls and crafting holds no resistance
+
+#### Scenario: Saved items load
+- **WHEN** an item saved before resistances existed, or one that carries a resistance, is loaded
+- **THEN** it is unchanged
+
 ### Requirement: Active Ticks, Stacking, and Combat Modifiers
 While active, `ailmentStep` SHALL decrement `remainingSteps` each fixed step, tick every `tickIntervalSteps`, cap stacks at `maxStacks` while refreshing duration on re-trigger, and apply per-ailment modifiers: `burn` deals `dotPerStack * stacks` HP damage; `poison` deals `dotPerStack * stacks` HP damage and cuts healing/leech by `40%`; `shock` amplifies incoming hit damage by `20%` per stack (cap `60%`) and drains energy on pulse.
 

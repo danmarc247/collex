@@ -2,6 +2,7 @@ import { createNoise2D } from 'simplex-noise';
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { sectorTileset } from '../enemies/tilesets';
 import { createRng, deriveSeed, type Rng } from '../rng';
+import { openArenas } from './arenaCover';
 import { LevelBuilder, rectCenter } from './builder';
 import { carveCorridor, carveRoom, stampTemplateProps, stampTemplateTiles } from './generate/carve';
 import {
@@ -171,6 +172,7 @@ export function generateSector(
 
   // Cover must not reroll enemies, lights or the loot stream.
   addCaveCover(b, caves, props);
+  openArenas(b);
   const level = b.toLevel(theme, seed, depth, start, exit);
   correctSpawnOffsets(level);
   return level;

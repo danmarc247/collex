@@ -2,12 +2,12 @@
 
 ## Purpose
 
-TBD - created by archiving change menu-screen-stack. Update Purpose after archive.
+Keep the menus in one stack that owns focus, Escape and the pause of the simulation. The overlay machine (`xstate-overlay-machines`) chooses the panel that lies on top of the title, pause or death screen or of the running game.
 
 ## Requirements
 
 ### Requirement: One screen stack
-All menu screens (`title`, `pause`, `dead`, `settings`, `inventory`, `station`, `worldMap`, `confirm`, `debug`) SHALL be opened and closed through one stack of screen ids. The stack SHALL offer `push(id)`, `pop()`, `replace(id)` and `clear()` as pure functions of the stack value. The stack depth SHALL be at most 4, and pushing an id that is already in the stack SHALL move nothing and leave the stack as it was.
+The title, pause and death screens, every overlay of `xstate-overlay-machines` and the confirm screens SHALL be held in one stack of screen ids. The stack SHALL offer `push(id)`, `pop()`, `replace(id)` and `clear()` as pure functions of the stack value. The stack depth SHALL be at most 4, and pushing an id that is already in the stack SHALL move nothing and leave the stack as it was.
 
 #### Scenario: Push and pop
 - **WHEN** the stack is `[title]`, `push('settings')` runs, then `pop()` runs
@@ -113,7 +113,7 @@ A screen SHALL be registered as `{ id, root, pausesSim, rootless }` plus callbac
 - **THEN** no file under `src/game/hud/` that defines a screen imports another screen-defining file
 
 ### Requirement: Simulation pause follows the stack
-The simulation SHALL be paused while any screen with `pausesSim: true` is in the stack. `pause`, `settings`, `dead`, `confirm` and `title` SHALL pause; `inventory`, `station`, `worldMap` and `debug` SHALL keep today's behaviour (checked and recorded in task 1.1 before the change).
+The simulation SHALL be paused while any screen with `pausesSim: true` is in the stack. `pause`, `settings`, `dead`, `confirm` and `title` SHALL pause. The panels that open during play, such as `inventory`, `station`, `localMap`, `worldMap` and `debug`, SHALL NOT.
 
 #### Scenario: Pause pauses
 - **WHEN** the stack is `[pause, settings]`
@@ -123,23 +123,23 @@ The simulation SHALL be paused while any screen with `pausesSim: true` is in the
 - **WHEN** the stack goes from `[pause]` to empty
 - **THEN** the simulation advances again on the next frame
 
-### Requirement: Motion and reduced motion
-A push or a pop SHALL animate for at most 190 ms with the existing `kinetic-editorial-ui` entrance. Under reduced motion and in test mode (`?test=1`) a push or pop SHALL take effect in the same frame, with no animation frame pending. A pop SHALL never wait for an animation before returning focus.
+### Requirement: Focus does not wait for motion
+A push or a pop SHALL use the screen motion and the times of `hud-motion`. Under reduced motion and in test mode (`?test=1`) a push or pop SHALL take effect in the same frame, with no animation frame pending. A pop SHALL never wait for an animation before returning focus.
 
 #### Scenario: Normal motion budget
 - **WHEN** a screen is pushed with reduced motion off
-- **THEN** the entrance has ended within 190 ms and focus was in the screen from the first frame
+- **THEN** focus is in the screen from the first frame
 
 #### Scenario: Reduced motion
 - **WHEN** reduced motion is on and a screen is pushed
 - **THEN** the screen is visible, focused and fully opaque in the same frame
 
 ### Requirement: Look limits
-Every screen on the stack SHALL keep the game's tech-glitch interface look with restrained accents: a `#000000` panel, 1 px hairline borders, at most one accent colour per screen from crimson `#FF2442` or cyan `#18E0D0` on a 2 px rail, a 2 px cyan focus ring, no `box-shadow`, no `border-radius`, no gradient and no more than 2 accent-coloured elements in the resting state of one screen apart from the focus ring.
+Every screen on the stack SHALL keep the game's tech-glitch interface look with restrained accents: a `#000000` panel, 1 px hairline borders, at most one accent colour per screen on a 2 px rail, a 2 px focus ring in the focus colour of the skin (`ui-color-roles`), no `box-shadow`, no `border-radius`, no gradient and no more than 2 accent-coloured elements in the resting state of one screen apart from the focus ring.
 
 #### Scenario: Focus ring
 - **WHEN** a control in the top screen has keyboard focus
-- **THEN** its computed outline is 2 px solid `#18E0D0`
+- **THEN** its computed outline is 2 px solid in the `--ui-border-focus` colour of the skin
 
 #### Scenario: No glow
 - **WHEN** the computed styles of every screen root and every button inside the stack are read

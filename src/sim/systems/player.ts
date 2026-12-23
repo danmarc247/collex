@@ -28,22 +28,19 @@ import { damageEnemy, hitProvingTarget } from './combat';
 import { playerMoveMult } from './combatHooks';
 import { footfalls } from './footfalls';
 import { slowedByCoolant } from './hazardStrikes';
-import {
-  dodgeStepDistance,
-  LOCOMOTION_TUNING,
-  SURFACE_TRACTION,
-  type SurfaceTraction,
-  stepVelocityRamp,
-} from './heroLocomotion';
+import { dodgeStepDistance, stepVelocityRamp } from './heroLocomotion';
 import { addStats, angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
-import { paintAt, splatArc } from './paint';
+import { splatArc } from './paint';
 import { provingAilments, weaponAilments } from './playerAilments';
 import { healPlayer } from './playerRecovery';
+import { playerTraction } from './playerTraction';
 import { breakPropsInRadius, damagePropsInArc } from './props';
 import { addFriction } from './rating';
+import { noteThirdHit } from './relics/mirrorClause';
 import { burstSecondTake } from './relics/secondTake';
 import { dischargeStaticDebt, staticPerHit } from './relics/staticDebt';
 import { attackWanted, clearAttackTap, dodgeStarts, stepAttackTap } from './swingInput';
+import { strikeWithSwingWeapon } from './swingWeapon';
 import { weaponDamage } from './weaponDamage';
 
 export { weaponDamage };
@@ -51,34 +48,9 @@ export { weaponDamage };
 const STEP_S = 1 / 60;
 const STREAK_SPEED_PER_KILL = 3;
 const STREAK_SPEED_CAP = 36;
-const DECEL_SCALE = LOCOMOTION_TUNING.decelSteps / PLAYER.decelSteps;
 const DODGE_SHATTER_PAD = 0.35;
 const DODGE_SHATTER_EXCLUDE: readonly PropKind[] = ['barrel_red'];
 const FOUNDRY_SLIP_BLEND = 0.75;
-
-/** Resolves floor paint into a player traction profile matching tuning and dry-stop rules. */
-function playerTraction(sim: SimInternal, x: number, z: number): SurfaceTraction {
-  const paint = paintAt(sim, x, z);
-  if (paint === Paint.CYAN) {
-    return {
-      speedMult: PAINT_RULES.cyanPlayerBoost,
-      accelMult: SURFACE_TRACTION.cyan_paint.accelMult,
-      decelMult: SURFACE_TRACTION.cyan_paint.decelMult * DECEL_SCALE,
-    };
-  }
-  if (paint === Paint.OCHRE) {
-    return {
-      speedMult: PAINT_RULES.ochreSlow,
-      accelMult: SURFACE_TRACTION.ferrofluid.accelMult,
-      decelMult: SURFACE_TRACTION.ferrofluid.decelMult * DECEL_SCALE,
-    };
-  }
-  return {
-    speedMult: SURFACE_TRACTION.concrete.speedMult,
-    accelMult: SURFACE_TRACTION.concrete.accelMult,
-    decelMult: SURFACE_TRACTION.concrete.decelMult * DECEL_SCALE,
-  };
-}
 
 export { weaponLevelMult };
 
@@ -110,6 +82,7 @@ function startAttack(
   sim.p.active = attackScale(sim, W.active[k]);
   sim.p.recover = attackScale(sim, W.recover[k]);
   P.attackSteps = sim.p.windup + sim.p.active + sim.p.recover;
+  sim.p.swing = null;
   P.state = 'attack';
   P.stateSteps = 0;
   clearAttackTap(sim);
@@ -258,6 +231,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
     const width = Math.min(arc, Math.PI * 2 - 0.01);
     splatArc(sim, pos.x, pos.z, range * PAINT_RULES.streakAt, angle - width / 2, width, paint);
   }
+  if (k === 2) noteThirdHit(sim, P.weaponClass, { angle, arc, range });
   dischargeStaticDebt(sim, P, pos);
 }
 
@@ -287,7 +261,10 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   if (P.iframes > 0) P.iframes--;
   if (P.dodgeCooldown > 0) P.dodgeCooldown--;
   if (sim.p.comboWindow > 0) sim.p.comboWindow--;
-  const regen = P.state !== 'dodge' ? PLAYER.energyRegenPerSecond * STEP_S : 0;
+  const regen =
+    P.state !== 'dodge'
+      ? PLAYER.energyRegenPerSecond * STEP_S * Math.max(0, 1 + sim.p.downsides.energyRegenPct / 100)
+      : 0;
   P.energy = Math.min(P.energyMax, P.energy + regen + sim.p.energyGain);
   sim.p.energyGain = 0;
 
@@ -443,7 +420,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   // Attack phases.
   if (P.state === 'attack') {
     fac.angle = turnToward(fac.angle, sim.p.attackAngle, PLAYER.turnRate * STEP_S);
-    if (P.stateSteps === sim.p.windup) strike(sim, pe, P, pos);
+    if (P.stateSteps === sim.p.windup) strikeWithSwingWeapon(sim, pe, P, () => strike(sim, pe, P, pos));
     if (P.stateSteps >= P.attackSteps) {
       P.state = 'idle';
       P.stateSteps = 0;

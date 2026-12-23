@@ -16,7 +16,6 @@ import { isBossInvulnerable } from '../bossChoreography';
 import { getEnemyLiveState, stepPlayerArmorShred, wakePack } from '../combat';
 import { stepDeathBlasts } from '../deathBlastHits';
 import { advanceSlowed } from '../enemyPace';
-import { resolveEffectiveEnemyStats } from '../enemyStats';
 import { slowedByCoolant } from '../hazardStrikes';
 import { emit, must, run, type SimInternal, turnToward } from '../internal';
 import { paintAt } from '../paint';
@@ -27,6 +26,7 @@ import { initializeLiveEnemies, syncSector2LiveMeta } from './initialize';
 import { ensureRoamingEntry, roamingHeadingToFacing, stepRoomPacks } from './roaming';
 import { separate, separationFor } from './separation';
 import { type EnemyRec, STEP_S } from './shared';
+import { enemyStatsOf } from './species';
 import { strikeStep } from './strike';
 import { beginWindup, phaseSteps } from './windup';
 
@@ -122,7 +122,7 @@ export function enemyStep(sim: SimInternal): void {
     rs[i] = radius;
     const rawLive = getEnemyLiveState(world, e);
     const s2Meta = sim.sector2EntityMeta?.[e as number];
-    const S = resolveEffectiveEnemyStats(E, rawLive, s2Meta?.archetypeId);
+    const S = enemyStatsOf(sim, e, E, rawLive);
     const ex = sim.enemyExtra.get(e);
     if (!ex) continue;
     const vel = must(e.get(Velocity));

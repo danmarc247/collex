@@ -69,7 +69,7 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
   bloom_gallery: {
     zoneId: 'bloom_gallery',
     bossId: 'ultraviolet_choreographer',
-    bossName: TILESET_ECOLOGIES.bloom_gallery?.boss.name ?? 'ULTRAVIOLET CHOREOGRAPHER',
+    bossName: TILESET_ECOLOGIES.bloom_gallery?.boss.name ?? 'ULTRAVIOLET REGULATOR',
     archetype: TILESET_BOSS_ARCHETYPES.bloom_gallery ?? 'chrome_dreadnought',
     baseKind: 'understudy',
     isBoss: true,

@@ -15,7 +15,6 @@ import type { PlaceDownloads } from '../placeDownloads';
 import { resolveTileset } from '../view/level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../view/types';
 import type { HeroPosition } from './heroPosition';
-import { GAME } from './tuning.data';
 import type { WorldTerminal } from './worldTerminal';
 import type { ZoneTension } from './zoneTension';
 
@@ -31,8 +30,6 @@ export interface LevelViews {
   /** What the views are told about the frame; the caller fills it in before `update()`. */
   readonly frame: FrameInfo;
   update(events: readonly SimEvent[]): void;
-  /** Moves the fade to black toward its goal. */
-  fade(dt: number): void;
   /** The level's part of the scene, once there is one. */
   group(): THREE.Object3D | null;
   /** Builds the views for the level the simulation is in now. */
@@ -69,7 +66,6 @@ export function createLevelViews(deps: {
   let built = false;
   let warming = false;
   let travelling = false;
-  let fadeGoal = 0;
   let disposed = false;
   let released = false;
   function releaseFactories() {
@@ -197,7 +193,6 @@ export function createLevelViews(deps: {
     updateViews([]);
     await warm();
     if (disposed) return;
-    fadeGoal = 0;
     downloads?.shown(sim, { onTitle: false, hasProgress: true });
   }
 
@@ -209,9 +204,6 @@ export function createLevelViews(deps: {
       await loadingScreen.show(label, 'GENERATING SECTOR GEOMETRY', ctx.reduceFlashing);
       if (disposed) return;
       deps.overlay?.stop();
-      // Never arm the distortion shader for a plain fade or an instant transition.
-      fadeGoal = ctx.testMode || ctx.reduceFlashing || ctx.reducedMotion || isReducedMotion() ? 0 : 1;
-      pipeline.controls.fade = fadeGoal;
       work?.();
       // A reload must not undo the travel or bring the tutorial back. Building blocks the page, so save first.
       if (work) await deps.persist().catch(reportError);
@@ -221,9 +213,6 @@ export function createLevelViews(deps: {
       if (disposed) return;
       await loadingScreen.setProgress(92, 'SYNCHRONIZING ENTITIES');
       if (disposed) return;
-      // The opaque overlay does the visible fade; end the shader fade so its stripes never show.
-      fadeGoal = 0;
-      pipeline.controls.fade = 0;
       loadingScreen.finish();
       arrive();
     } catch (reason) {
@@ -232,8 +221,6 @@ export function createLevelViews(deps: {
     } finally {
       travelling = false;
       rebuilding = false;
-      fadeGoal = 0;
-      pipeline.controls.fade = 0;
     }
   }
 
@@ -252,11 +239,6 @@ export function createLevelViews(deps: {
     },
     frame,
     update: updateViews,
-    fade(dt) {
-      const c = pipeline.controls;
-      c.fade += (fadeGoal - c.fade) * Math.min(1, dt / GAME.fade);
-      if (Math.abs(fadeGoal - c.fade) < 0.002) c.fade = fadeGoal;
-    },
     group() {
       if (!group && !rebuilding) group = findGroup();
       return group;

@@ -190,6 +190,7 @@ export function createActorLifecycle({
       rig,
       kind,
       elite: false,
+      size: 1,
       height: PLAYER_HEIGHT * sizeMul,
       seed,
       weaponKey: '',
@@ -197,6 +198,7 @@ export function createActorLifecycle({
       ornament: null,
       sciFiChassis,
       kit,
+      ailments: 0,
       flashT0: -1e9,
       flinchT0: -1e9,
       mem: {

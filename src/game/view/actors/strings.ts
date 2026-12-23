@@ -8,7 +8,7 @@ import type { DropKind } from '../../../sim/traits';
 export const floatText = {
   hit: (amount: number): string => String(Math.max(1, Math.round(amount))),
   pickup: (what: DropKind, amount: number, itemName: string | null): string => {
-    if (what === 'item') return itemName ?? 'Unlabelled prop';
+    if (what === 'item') return itemName ?? 'Unlabelled item';
     const n = Math.max(1, Math.round(amount));
     if (what === 'stim') return n > 1 ? `+${n} stims` : '+1 stim';
     const name =

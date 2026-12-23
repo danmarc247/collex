@@ -116,7 +116,7 @@ These have no value in code. The specs describe the rule in words.
 12. Save timing.
 13. Orbit-drag pixels-to-angle sensitivity.
 14. Pitch binding.
-15. Weapon swap during an attack.
+15. Weapon swap during an attack: decided. A swing keeps the weapon it began with, so equipping never changes a hit that is already on its way (`src/sim/systems/swingWeapon.ts`).
 16. Extra Friction sources (sparing targets, standing still during a boss speech, breaking quest props).
 17. The frame clamp of 0.1 s (a scaffold value).
 

@@ -9,18 +9,19 @@ import { getWorldState, isLivingEnemy, r2 } from './state';
 export interface AilmentCombatHooks {
   wakePack: (sim: SimInternal, pack: number) => void;
   killEnemy: (sim: SimInternal, enemy: Entity, crit: boolean) => void;
+  checkBossPhase: (sim: SimInternal, enemy: Entity) => void;
 }
 
 let combatHooks: AilmentCombatHooks | null = null;
 
-/** Registers combat lifecycle hooks (`wakePack`, `killEnemy`) without introducing a circular module import. */
+/** Registers combat lifecycle hooks (`wakePack`, `killEnemy`, `checkBossPhase`) without introducing a circular module import. */
 export function registerAilmentCombatHooks(hooks: AilmentCombatHooks): void {
   combatHooks = hooks;
 }
 
 /**
  * Applies deterministic elemental/combo damage directly to a living enemy, emitting `hit`,
- * waking its pack if asleep, and transitioning to a corpse if fatal.
+ * waking its pack if asleep, and transitioning to a corpse if fatal. A boss can change its phase.
  */
 export function applyElementalDamage(sim: SimInternal, enemy: Entity, rawAmount: number): number {
   if (!isLivingEnemy(sim, enemy)) return 0;
@@ -65,7 +66,7 @@ export function applyElementalDamage(sim: SimInternal, enemy: Entity, rawAmount:
       enemy.add(Corpse({ kind: E.kind, steps: 180 }));
     }
     getWorldState(sim).enemies.delete(enemy);
-  }
+  } else combatHooks?.checkBossPhase(sim, enemy);
   return dmg;
 }
 

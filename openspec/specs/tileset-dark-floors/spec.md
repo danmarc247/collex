@@ -37,10 +37,3 @@ Floor materials SHALL use scanned OpenGL normal maps, ORM roughness/AO, crisp he
 #### Scenario: Solid opaque floor material properties
 - **WHEN** `createFloorMaterial` builds any tileset floor
 - **THEN** `mat.transparent` is `false` and `mat.normalNode` incorporates the scanned normal map attenuated inside puddle masks and paint coverage
-
-### Requirement: Draw-call and WebGL 2 fallback budgets
-Wiring per-tileset floor sets and chiaroscuro lighting SHALL keep the reference level view (`tests/browser/levelView.browser.test.ts`) at or below `110` draw calls, within per-tier `GAME.md` budgets (`150` low / `300` mid / `600` high), and boot cleanly with `?forceWebGL=1`.
-
-#### Scenario: Reference level draw-call budget
-- **WHEN** the reference `LevelView` renders with the wired `TILESET_FLOOR` and chiaroscuro lighting under `?forceWebGL=1`
-- **THEN** total draw calls stay at or below `110` with zero runtime errors and zero shader timeouts

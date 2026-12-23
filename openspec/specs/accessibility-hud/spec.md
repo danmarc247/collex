@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define controller navigation, persistent bindings, text contrast and size, non-color cues and assistive announcements for the HUD.
+Define controller navigation, text contrast and size, non-colour cues, assistive announcements and the automated accessibility check for the HUD. Rebinding of keys and buttons is specified in `input-bindings`.
 
 ## Requirements
 
@@ -12,13 +12,6 @@ The game MUST provide complete gamepad navigation supporting d-pad and analog st
 - **GIVEN** the player is on any HUD menu, shop, or inventory screen
 - **WHEN** the player presses d-pad or moves the analog stick
 - **THEN** focus moves reliably to the adjacent interactive element with a visible highlight indicator.
-
-### Requirement: Customizable Rebinding
-The game MUST support full key and button rebinding for both keyboard and connected gamepads with persistent storage.
-#### Scenario: Rebinding Action
-- **GIVEN** the player opens the settings and selects an action to rebind
-- **WHEN** the player presses a new key or gamepad button
-- **THEN** the binding updates successfully and persists across sessions.
 
 ### Requirement: WCAG AA and Text Floor
 All HUD text, buttons, and UI elements MUST maintain WCAG AA contrast ratios and enforce a minimum font size floor of 12px.
@@ -40,3 +33,18 @@ DOM-based HUD overlays and interactive elements MUST expose ARIA live regions an
 - **GIVEN** a notification or critical gameplay event occurs in the HUD
 - **WHEN** the UI updates
 - **THEN** an ARIA live region announces the event text to screen-readers.
+
+### Requirement: Automated accessibility check
+The end-to-end suite SHALL run `@axe-core/playwright` on gameplay, pause, settings, controls, inventory, character tab, one station panel and the title at 1280x720 and 640x360 with `?test=1&forceWebGL=1`, and SHALL fail on any violation of impact `serious` or `critical`. The result of every other impact SHALL be written to the test report. The check SHALL include the rules for name, role, value, focus order, colour contrast and `aria-hidden` focus.
+
+#### Scenario: Clean screens
+- **WHEN** the axe check runs on the 8 screens at both sizes
+- **THEN** 16 scans finish with 0 serious or critical violations
+
+#### Scenario: A violation fails the run
+- **WHEN** a button without an accessible name is added to the settings screen
+- **THEN** the axe test fails and names the button
+
+#### Scenario: Report
+- **WHEN** the suite finishes
+- **THEN** the report lists the minor and moderate findings, if any, per screen and size

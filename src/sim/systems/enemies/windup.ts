@@ -8,6 +8,7 @@ import { attackDamage } from '../enemyStats';
 import { type EnemyExtra, emit, type SimInternal } from '../internal';
 import { warnStepsAgainst } from '../levelGap';
 import { type EnemyRec, TAU } from './shared';
+import { speciesSize } from './species';
 
 export function phaseSteps(E: EnemyRec, S: EnemyStats) {
   if (E.kind === 'understudy') return BOSS_ATTACKS[E.attack] ?? BOSS_ATTACKS[0];
@@ -78,8 +79,8 @@ export function beginWindup(
       tele(pos.x, pos.z, S.arc, S.reach, steps);
       break;
     case 'slam':
-      ex.tx = pos.x + sin * ENEMY.slamOffset;
-      ex.tz = pos.z + cos * ENEMY.slamOffset;
+      ex.tx = pos.x + sin * ENEMY.slamOffset * speciesSize(sim.world, e);
+      ex.tz = pos.z + cos * ENEMY.slamOffset * speciesSize(sim.world, e);
       tele(ex.tx, ex.tz, TAU, S.reach, steps);
       break;
     case 'canister':

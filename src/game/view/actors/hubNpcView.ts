@@ -3,7 +3,7 @@
  * (`src/game/view/actors/hubNpcView.ts`).
  *
  * Pre-allocates distinct hard sci-fi operator silhouettes for the Named Hub Triad
- * (`pell`, `solis`, `kroll`) and the 3 Ambient Outpost Crew (`sump_sweeper`,
+ * (`pell`, `solis`, `kroll`) and up to 4 bystanders in 3 looks (`sump_sweeper`,
  * `offshift_runner`, `crate_courier`), backed by shared cached merged `BufferGeometry`
  * and `MeshStandardNodeMaterial` instances (`three/webgpu` + `three/tsl` +
  * `three/addons/utils/BufferGeometryUtils.js`, `?forceWebGL=1` safe).
@@ -13,9 +13,9 @@
  *    1 merged emissive accent with `castShadow = false`) -> 3 total draw calls incl. shadow pass.
  *  - Each triad NPC adds 1 merged `!` debrief beacon (`castShadow = false`) -> <= 4 total draw calls.
  *
- * Projects read-only `HubRoutinesSnapshot` and `DebriefBeaconsSnapshot` state into:
+ * Projects the `Npc` trait of the simulation and `DebriefBeaconsSnapshot` state into:
  *  - Smooth position and shortest-arc facing orientation per NPC
- *  - Subtle state-driven locomotion / idle breathing motion
+ *  - Walking, idle breathing, bracing and cowering
  *  - Diegetic pulsing overhead `!` beacon diamonds above `pell` / `solis` / `kroll`
  *    whenever `debriefsSnap` reports unread operator debrief dialogue
  *
@@ -32,9 +32,14 @@ export {
   BEACON_EMISSIVE_BASE,
   BEACON_EMISSIVE_PULSE,
   BEACON_PULSE_SPEED,
-  HUB_NPC_IDS,
   HUB_NPC_PROFILES,
   type HubNpcVisualProfile,
 } from './hubNpcView/profiles.data';
-export type { HubNpcSharedMaterialKey, HubNpcSlot, HubNpcView, SharedHubNpcCache } from './hubNpcView/types';
+export type {
+  HubNpcPose,
+  HubNpcSharedMaterialKey,
+  HubNpcSlot,
+  HubNpcView,
+  SharedHubNpcCache,
+} from './hubNpcView/types';
 export { createHubNpcView } from './hubNpcView/view';

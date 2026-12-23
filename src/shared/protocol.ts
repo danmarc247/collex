@@ -1,8 +1,9 @@
 /**
  * Shared simulation-to-engine protocol contracts (skill flags, item references, sim events).
  *
- * Zero external or layer dependencies beyond `./worldVocab`.
+ * Zero external or layer dependencies beyond `./worldVocab` and `./ailments`.
  */
+import type { EnemyAilmentSimEvent } from './ailments';
 import type {
   EnemyKind,
   FinaleCue,
@@ -200,7 +201,7 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
     }
   | {
       type: 'outpost_service';
-      hubId: 'hub_foundry' | 'hub_bleach';
+      hubId: 'hub_foundry' | 'hub_gallery' | 'hub_bleach' | 'hub_collapse';
       action:
         | 'restock_tier'
         | 'repair'
@@ -212,6 +213,8 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
         | 'denied';
       tier?: number;
       recipeId?: string;
+      /** Why a denied service was refused. */
+      reason?: string;
     }
   | {
       type: 'aggro' | 'attack' | 'hurt' | 'move' | 'phase';
@@ -232,6 +235,7 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
       x?: number;
       z?: number;
     }
+  | EnemyAilmentSimEvent
   | { type: 'finale'; cue: FinaleCue }
   | { type: 'affix'; affix: string; archetype?: string; x?: number; z?: number };
 

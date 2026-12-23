@@ -100,7 +100,13 @@ const { TILESET_FLOOR } = await importTsData('src/game/view/level/floor/floorSur
 const { wallSurfaceFor } = await importTsData('src/game/view/level/walls/wallSurface.ts');
 const { WEAPON_GLBS } = await importTsData('src/game/view/actors/weaponModels.ts');
 const { ENEMY_ARCHETYPE_GLBS, enemyGlbFor } = await importTsData('src/game/view/actors/enemyModels.ts');
-const { BOSS_SIZE } = await importTsData('src/game/view/actors/tuning.ts');
+const { ELITE_SIZE, KIND_SIZE } = await importTsData('src/sim/enemies/speciesBody.ts');
+const { BOSS_SIZE } = await importTsData('src/game/view/actors/tuning.ts', (js) =>
+  js.replace(
+    /import .* from '[./]*sim\/enemies\/speciesBody';/,
+    `const ELITE_SIZE = ${JSON.stringify(ELITE_SIZE)}, KIND_SIZE = ${JSON.stringify(KIND_SIZE)};`,
+  ),
+);
 const { bossSpecForTileset, bossSpecForSector } = await importTsData(
   'src/game/view/actors/bossSpecs.ts',
   (js) =>

@@ -3,6 +3,7 @@ import type { Entity, TraitRecord } from 'koota';
 import type { ObservationHeader, ObservedEntity, ObservedMotion } from '../shared/observations';
 import type { InventoryState } from './items';
 import type { Sim } from './sim';
+import { getVolatileSlagClouds, readEnemyAilmentBits } from './systems/ailmentCombos';
 import { getAilmentState } from './systems/ailments';
 import {
   getActiveLiveBossTelegraphs,
@@ -13,6 +14,7 @@ import {
 } from './systems/bossChoreography';
 import { getActiveChassisProfile } from './systems/chassisProfiles';
 import { type EnemyLiveState, getEnemyLiveState } from './systems/combat/enemyState';
+import { speciesSize } from './systems/enemies/species';
 import { readEnemyAuras } from './systems/enemyAuras';
 import { must, type SimInternal } from './systems/internal';
 import { readLateZoneHazards } from './systems/lateZoneHazards';
@@ -29,6 +31,7 @@ import {
   Facing,
   Health,
   Inventory,
+  Npc,
   Player,
   Position,
   PrevPosition,
@@ -43,6 +46,10 @@ type Vitals = { readonly health: TraitRecord<typeof Health> | null };
 export interface ObservedEnemy extends ObservedMotion, Vitals {
   readonly enemy: TraitRecord<typeof Enemy>;
   readonly radius: number;
+  /** Size factor of the species on top of the size of the kind. */
+  readonly size: number;
+  /** Sum of the `AILMENT_BIT` flags that are active. */
+  readonly ailments: number;
   readonly phase: ReturnType<typeof getBossPhase>;
   readonly invulnerable: number;
   readonly attackProgress: number | null;
@@ -55,11 +62,14 @@ export interface WorldObservation extends ObservationHeader {
   readonly ailments: ReturnType<typeof getAilmentState>;
   readonly chassis: ReturnType<typeof getActiveChassisProfile>;
   readonly auras: ReturnType<typeof readEnemyAuras>;
+  readonly slagClouds: ReturnType<typeof getVolatileSlagClouds>;
   readonly rings: ReturnType<typeof getActivePhaseShiftRings>;
   readonly telegraphs: ReturnType<typeof getActiveLiveBossTelegraphs>;
   readonly run: TraitRecord<typeof Run> | null;
   readonly inventory: InventoryState | null;
   readonly stock: TraitRecord<typeof VendorStock> | null;
+  /** Crew of the outpost and people of the field encounters. */
+  readonly npcs: readonly TraitRecord<typeof Npc>[];
   readonly players: readonly (ObservedMotion & Vitals & { readonly player: TraitRecord<typeof Player> })[];
   readonly enemies: readonly ObservedEnemy[];
   readonly corpses: readonly (ObservedMotion & { readonly corpse: TraitRecord<typeof Corpse> })[];
@@ -159,6 +169,8 @@ function project(sim: Sim): WorldObservation {
       enemy,
       health: e.get(Health) ?? null,
       radius: e.get(Body)?.radius ?? 0.45,
+      size: speciesSize(world, e),
+      ailments: readEnemyAilmentBits(sim, e),
       live: live
         ? {
             ...live,
@@ -180,6 +192,7 @@ function project(sim: Sim): WorldObservation {
     ailments: copyRecord(getAilmentState(sim)),
     chassis: getActiveChassisProfile(sim),
     auras: readEnemyAuras(world),
+    slagClouds: getVolatileSlagClouds(sim),
     rings: copyRecord(getActivePhaseShiftRings(world)),
     telegraphs: copyRecord(getActiveLiveBossTelegraphs(world)),
     tick: clock?.tick ?? 0,
@@ -190,6 +203,7 @@ function project(sim: Sim): WorldObservation {
     run: world.get(Run) ?? null,
     inventory: copyRecord(world.get(Inventory) ?? null),
     stock: copyRecord(world.get(VendorStock) ?? null),
+    npcs: Array.from(world.query(Npc), (e) => must(e.get(Npc))),
     players: Array.from(world.query(Player, Position), (e) => ({
       ...motion(e),
       player: must(e.get(Player)),

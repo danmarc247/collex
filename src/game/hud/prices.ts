@@ -3,8 +3,9 @@
  * Costs, limits and levels come from the simulation; nothing here has a number of its own.
  */
 import { calibrateCost, rerollCost } from '../../sim/economy';
+import { type CraftRefusal, craftRefusal } from '../../sim/economy/craftAccess';
+import type { OutpostRecipeId, OutpostVendorOffer, StandingTier } from '../../sim/economy/outpostServices';
 import { OUTPOST_RECIPE_CATALOG } from '../../sim/economy/outpostServices/recipes.data';
-import { reforgeUnlockLevel } from '../../sim/economy/reforgeCeiling';
 import { GAFFER_TIER, SUPERVISOR_TIER } from '../../sim/economy/tuning';
 import {
   DYNAMIC_RARITY_TIERS,
@@ -14,6 +15,7 @@ import {
   MAX_STIMS,
   TIER_NAMES,
 } from '../../sim/items';
+import type { OutpostServices } from '../contracts/outpostServices';
 import type { HudState } from './state';
 import { STR } from './strings';
 
@@ -58,7 +60,7 @@ export const offer = (s: Wallet, cost: Cost, refusal: string | null = null): Off
   blocked: refusal ?? missingText(s, cost),
 });
 
-const bagRefusal = (s: Pick<HudState, 'items'>): string | null =>
+export const bagRefusal = (s: Pick<HudState, 'items'>): string | null =>
   s.items.length >= INVENTORY_CAPACITY ? 'Bag full' : null;
 
 export const buyOffer = (s: HudState, price: number, currency: Currency): Offer =>
@@ -76,17 +78,45 @@ export const calibrateOffer = (s: HudState, item: Item): Offer =>
 
 export const rerollOffer = (s: HudState, item: Item): Offer => offer(s, { scrip: rerollCost(item) });
 
+const levelOf = (s: HudState): number => s.character?.level ?? 1;
+const needsStanding = (tier: StandingTier) => `Needs Standing Tier ${tier}`;
+const needsLevel = (tier: Item['tier'], level: number) => `${TIER_NAMES[tier]} only from level ${level}`;
+
+function refusalText(r: CraftRefusal): string {
+  if (r.reason === 'standing_too_low') return needsStanding(r.standing);
+  if (r.reason === 'friction_required') return STR.outposts.needsFriction(r.friction);
+  return needsLevel(r.tier, r.level);
+}
+
+/** A recipe of an outpost. `cost` replaces the listed price where it depends on the item. */
+export function craftOffer(
+  s: HudState,
+  standingTier: StandingTier,
+  id: OutpostRecipeId,
+  o: { item?: Item; cost?: Cost; refusal?: string | null } = {},
+): Offer {
+  const closed = craftRefusal(id, { standingTier, friction: s.friction, level: levelOf(s) }, o.item);
+  return offer(s, o.cost ?? OUTPOST_RECIPE_CATALOG[id].baseCost, closed ? refusalText(closed) : o.refusal);
+}
+
 /** Reforge at the furnace of Outpost II. */
-export function reforgeOffer(s: HudState, item: Item): Offer {
-  const recipe = OUTPOST_RECIPE_CATALOG.foundry_smelt_reforge;
-  const level = reforgeUnlockLevel(item, s.character?.level ?? 1);
-  const refusal =
-    (s.outpost2?.standingTier ?? 1) < recipe.minStandingTier
-      ? `Needs Standing Tier ${recipe.minStandingTier}`
-      : level !== null
-        ? `${TIER_NAMES[(item.tier + 1) as Item['tier']]} only from level ${level}`
-        : null;
-  return offer(s, recipe.baseCost, refusal);
+export const reforgeOffer = (s: HudState, item: Item): Offer =>
+  craftOffer(s, s.outpost2?.standingTier ?? 1, 'foundry_smelt_reforge', { item });
+
+export const restockOffer = (s: HudState, price: number): Offer => offer(s, { scrip: price });
+
+/** Goods in the shop of Outposts III to V. */
+export function outpostOffer(s: HudState, at: OutpostServices, goods: OutpostVendorOffer): Offer {
+  const { price, currency, item } = goods;
+  if (goods.sold) return { cost: {}, blocked: 'Sold out until the next restock' };
+  if (at.standingTier < goods.minStandingTier)
+    return { cost: { [currency]: price }, blocked: needsStanding(goods.minStandingTier) };
+  if (!goods.unlocked)
+    return {
+      cost: { [currency]: price },
+      blocked: needsLevel(item.tier, DYNAMIC_RARITY_TIERS[item.tier].unlockLevel),
+    };
+  return buyOffer(s, price, currency);
 }
 
 /** Why a vendor has nothing to sell. */

@@ -1,14 +1,6 @@
-import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { page } from 'vitest/browser';
-import { applyLook, createPipeline } from '../../src/engine/look';
-import { QUALITY } from '../../src/engine/quality';
-import { createCameraRig } from '../../src/game/camera';
 import { createProvingReadout } from '../../src/game/hud/provingReadout';
 import { createProvingFeed } from '../../src/game/hudSync/proving';
-import { createActorsView } from '../../src/game/view/actors';
-import { createLevelView } from '../../src/game/view/level';
-import type { SimInternal } from '../../src/sim/create';
 import { hexToWorld } from '../../src/sim/hex';
 import { sectorSeed } from '../../src/sim/level/generate';
 import { labyrinthActive, labyrinthRooms } from '../../src/sim/level/labyrinth';
@@ -16,6 +8,7 @@ import { authorizeSector3Outpost3, deploySector3Zone } from '../../src/sim/syste
 import { Player, Position, PrevPosition, Tactic } from '../../src/sim/traits';
 import { spawnTacticsPack } from '../unit/fixtures/tacticsPack';
 import { actions, equipWeapon, invulnerable, makeSim, must, placePlayer, run } from '../unit/sim/helpers';
+import { capture } from './fixtures/captureScene';
 
 const shots = import.meta.env.VITE_REVIEW_SHOTS;
 test.skipIf(!shots)(
@@ -97,43 +90,3 @@ test.skipIf(!shots)(
   },
   90000,
 );
-
-async function capture(sim: SimInternal, focus: { x: number; z: number }, name: string) {
-  await page.viewport(1280, 720);
-  const renderer = new THREE.WebGPURenderer({ forceWebGL: true });
-  await renderer.init();
-  renderer.setSize(1280, 720);
-  applyLook(renderer);
-  const margin = document.body.style.margin;
-  document.body.style.margin = '0';
-  document.body.append(renderer.domElement);
-  const scene = new THREE.Scene();
-  const rig = createCameraRig(16 / 9, { testMode: true });
-  const quality = QUALITY.mid;
-  const ctx = { scene, renderer, quality, camera: rig.camera, testMode: true, reducedMotion: false };
-  const pipeline = createPipeline(renderer, scene, rig.camera, quality);
-  const level = createLevelView(ctx, sim);
-  const actors = createActorsView(ctx, sim);
-  try {
-    await Promise.all([level.ready, actors.ready, actors.prepare(sim)]);
-    rig.snap(focus.x, focus.z);
-    for (let tick = 1; tick <= 4; tick++) {
-      const frame = { focus, alpha: 1, time: tick / 60, tick, dt: 1 / 60, azimuth: rig.azimuth };
-      rig.update(focus, null, frame.dt, frame.time);
-      level.update(sim, sim.events, frame);
-      actors.update(sim, sim.events, frame);
-      await new Promise(requestAnimationFrame);
-      pipeline.render();
-    }
-    expect(renderer.info.render.drawCalls).toBeGreaterThan(0);
-    await page.screenshot({ path: `${shots}/${name}.png` });
-  } finally {
-    actors.dispose();
-    level.dispose();
-
-    rig.dispose();
-    renderer.domElement.remove();
-    document.body.style.margin = margin;
-    renderer.dispose();
-  }
-}

@@ -62,7 +62,7 @@ export function enemyPose(frame: SectorFrame, e: number): EnemyPose | null {
   pose.radius = row.radius;
   pose.elite = !!row.enemy.elite;
   const kind = row.enemy.kind ?? 'standin';
-  pose.height = kind === 'drone' ? 0.8 : PLAYER_HEIGHT * ENEMY_SIZE[kind];
+  pose.height = (kind === 'drone' ? 0.8 : PLAYER_HEIGHT * ENEMY_SIZE[kind]) * row.size;
   pose.middle = kind === 'drone' ? DRONE_HOVER : pose.height / 2;
   return pose;
 }

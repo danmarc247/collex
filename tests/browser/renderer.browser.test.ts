@@ -52,6 +52,33 @@ test('renderer boots on the WebGL 2 fallback and draws through the pipeline', as
   renderer.dispose();
 });
 
+test('the end of the Collapse is pure black without any other fade', async () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 36;
+  const renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  await renderer.init();
+  applyLook(renderer);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xffffff);
+  const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 50);
+  const pipeline = createPipeline(renderer, scene, camera, { bloom: true, fxaa: true });
+  const brightest = async () => {
+    await new Promise(requestAnimationFrame);
+    pipeline.render();
+    const copy = document.createElement('canvas');
+    copy.width = 64;
+    copy.height = 36;
+    const g = copy.getContext('2d') as CanvasRenderingContext2D;
+    g.drawImage(canvas, 0, 0);
+    return Math.max(...g.getImageData(0, 0, 64, 36).data.filter((_, i) => i % 4 !== 3));
+  };
+  expect(await brightest()).toBeGreaterThan(100);
+  pipeline.controls.collapseSnap = 1;
+  expect(await brightest()).toBe(0);
+  renderer.dispose();
+});
+
 test('the scene pass takes its MSAA samples from the tier, not from the renderer', async () => {
   const canvas = document.createElement('canvas');
   canvas.width = 160;

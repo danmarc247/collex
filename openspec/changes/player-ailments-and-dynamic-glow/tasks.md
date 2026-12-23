@@ -2,7 +2,7 @@
 
 ## 1. Ailment System (`src/sim/`)
 - [ ] 1.1 Define `AilmentId`, `AilmentSlot`, `Ailments` trait in `src/sim/traits.ts`, attach in `src/sim/create.ts`, and reset on hub/respawn in `src/sim/systems/flow.ts`.
-- [ ] 1.2 Add `resistBurnPct`, `resistPoisonPct`, `resistShockPct` to `STAT_KEYS` in `src/sim/items/types.ts` and aggregate in stats calculation.
+- [x] 1.2 Add `resistBurnPct`, `resistPoisonPct`, `resistShockPct` to `STAT_KEYS` in `src/sim/items/types.ts` and aggregate in stats calculation.
 - [ ] 1.3 Implement `src/sim/systems/ailments.ts` (`AILMENT_DEFS`, `applyAilmentBuildup`, `ailmentStep`, `cleanseAilment`, `shedBurnOnDodge`, `ailmentIncomingDamageMult`, `ailmentHealMult`), wire into `src/sim/step.ts`, `src/sim/systems/combat.ts`, `src/sim/systems/player.ts`, and add `SimEvent` variants in `src/sim/events.ts`.
 - [x] 1.4 Expose `ailments` in `src/sim/summary.ts` (`snapshot().player.ailments`) and add `apply_ailment` debug command in `src/sim/debugSandbox.ts`.
 

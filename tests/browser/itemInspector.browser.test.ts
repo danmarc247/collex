@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { createHud, createHudStore } from '../../src/game/hud';
 import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
 import { generateItem, starterInventory, type Tier } from '../../src/sim/items';
@@ -86,11 +87,44 @@ test('Range contains the value on 1,000 seeded items selected in the live bag', 
           const bounds = /^ \[(\d+)–(\d+)\]$/.exec(range?.textContent ?? '');
           expect(Number(bounds?.[1])).toBeLessThanOrEqual(affix.value);
           expect(Number(bounds?.[2])).toBeGreaterThanOrEqual(affix.value);
+          const [low, high] = [Number(bounds?.[1]), Number(bounds?.[2])];
+          const share = high > low ? (affix.value - low) / (high - low) : 1;
+          const bar = range?.parentElement?.querySelector<HTMLElement>('.tt-roll');
+          expect(Number(bar?.style.getPropertyValue('--roll'))).toBeCloseTo(share, 2);
           seen++;
         }
       }
     }
     expect(seen).toBeGreaterThan(1000);
+  } finally {
+    hud.dispose();
+    host.remove();
+  }
+});
+
+test('Roll bar: its filled part is as long as the roll is high, beside the written range', async () => {
+  const { host, store, hud } = mount();
+  try {
+    await page.viewport(1280, 720);
+    // At level 1 this affix rolls 2 to 5; a value from an old save without a table entry gets no bar.
+    const affix = (id: string, value: number) => ({ id, stat: 'damage' as const, value, paradox: false });
+    const items = [
+      makeItem(1, { level: 1, affixes: [affix('flat_damage', 2)] }),
+      makeItem(2, { level: 1, affixes: [affix('flat_damage', 5), affix('gone', 3)] }),
+    ];
+    store.setState({ flow: 'playing', settings: { ...DEFAULT_SETTINGS, reducedMotion: true }, items });
+    hud.toggleInventory(true);
+    const bars = (id: number) => {
+      host.querySelector<HTMLElement>(`.bag [data-item-id="${id}"]`)?.click();
+      return [...host.querySelectorAll<HTMLElement>(`.ucs-compare-pane[data-item-id="${id}"] .tt-roll`)];
+    };
+    const filled = (bar?: HTMLElement) =>
+      Number.parseFloat(getComputedStyle(bar as HTMLElement, '::before').width) / (bar?.clientWidth ?? 0);
+    expect(filled(bars(1)[0])).toBeCloseTo(0, 1);
+    expect(bars(2)).toHaveLength(1);
+    expect(bars(2)[0]?.clientWidth).toBeGreaterThan(60);
+    expect(filled(bars(2)[0])).toBeCloseTo(1, 1);
+    expect(bars(2)[0]?.getAttribute('aria-hidden')).toBe('true');
   } finally {
     hud.dispose();
     host.remove();

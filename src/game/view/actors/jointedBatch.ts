@@ -5,16 +5,19 @@
  * texture, one row per figure, four texels per joint) holds the place and the colour of each joint.
  * A crowd of one kind therefore costs one draw call and one for its shadow, however many parts it
  * has. A joint without an entry shrinks to a point: a cloaked plate, or a crest the figure lacks.
- * The fourth value of the colour is 0 without an entry, else 1 plus the light of a hit.
+ * The fourth value of the colour is 0 without an entry, else 1 plus the light of a hit (0 to 1) plus
+ * twice the sum of the ailment flags.
  */
 import {
   attribute,
   cross,
   dot,
   Fn,
+  floor,
   instanceIndex,
   int,
   ivec2,
+  mix,
   normalLocal,
   positionGeometry,
   reference,
@@ -26,6 +29,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { ailmentFlags, ailmentSurface } from './ailmentSurface';
 import type { Finish } from './finish';
 import { HIT_FLASH } from './hitFlash';
 
@@ -95,7 +99,12 @@ function createMaterial(
 
   const finish = varying(joint.y);
   const tint = varying(texel(3).xyz);
-  const struck = varying(texel(3).w.sub(1).max(0));
+  const extra = texel(3).w.sub(1).max(0);
+  const ailments = floor(extra.div(2));
+  const struck = varying(extra.sub(ailments.mul(2)));
+  // The joints are shifted against each other, so a pattern does not repeat on both arms.
+  const around = varying(positionGeometry.x.add(positionGeometry.z.mul(0.7)).add(joint.x.mul(0.13)));
+  const body = ailmentSurface(varying(ailmentFlags(ailments)), around, varying(place.y));
   const optic = finish.greaterThan(1.5);
   const plate = finish.greaterThan(0.5);
   const value = (name: 'roughness' | 'metalness') => {
@@ -108,16 +117,16 @@ function createMaterial(
     light('color', 'optic'),
     select(plate, light('color', 'plate'), light('color', 'dark')),
   );
-  m.colorNode = tint.mul(base);
+  m.colorNode = body.tint(tint.mul(base));
   // `select` has no type that covers both a colour and a vector.
   const glow = select(
     optic,
     tint.mul(OPTIC_GLOW),
     select(plate, light('emissive', 'plate'), light('emissive', 'dark')),
   ) as unknown as ReturnType<typeof vec3>;
-  m.emissiveNode = glow.add(vec3(...HIT_FLASH.color).mul(struck));
-  m.roughnessNode = value('roughness');
-  m.metalnessNode = value('metalness');
+  m.emissiveNode = glow.add(vec3(...HIT_FLASH.color).mul(struck)).add(body.light);
+  m.roughnessNode = mix(value('roughness'), 0.4, body.ice);
+  m.metalnessNode = mix(value('metalness'), 0, body.ice);
   return m;
 }
 
@@ -132,7 +141,8 @@ export class JointedBatch {
   private readonly width: number;
   private readonly taken: Uint8Array;
   private figures = 0;
-  private lit = 0;
+  /** Light of a hit and ailments of the figure that is open, as one number of the table. */
+  private extra = 0;
 
   constructor(
     key: string,
@@ -180,12 +190,13 @@ export class JointedBatch {
   }
 
   /**
-   * Starts the next figure, still without parts, with the light `lit` (0 to 1) of a hit on it.
+   * Starts the next figure, still without parts, with the light `lit` (0 to 1) of a hit on it and the
+   * sum of its ailment flags.
    * Returns false when there is no room for it.
    */
-  open(lit = 0): boolean {
+  open(lit = 0, ailments = 0): boolean {
     if (this.figures >= this.capacity) return false;
-    this.lit = lit;
+    this.extra = lit + ailments * 2;
     const from = this.figures++ * this.width;
     this.data.fill(0, from, from + this.width);
     this.taken.fill(0);
@@ -209,7 +220,7 @@ export class JointedBatch {
     d[o + 12] = color?.r ?? 1;
     d[o + 13] = color?.g ?? 1;
     d[o + 14] = color?.b ?? 1;
-    d[o + 15] = 1 + this.lit;
+    d[o + 15] = 1 + this.extra;
   }
 
   /** The number of parts `key` drawn this frame. */
@@ -221,6 +232,15 @@ export class JointedBatch {
 
   /** Light of a hit on the parts `key` of a figure, for tests and debugging. */
   light(key: string, figure = 0): number {
+    return this.extraOf(key, figure) % 2;
+  }
+
+  /** Sum of the ailment flags on the parts `key` of a figure, for tests and debugging. */
+  ailments(key: string, figure = 0): number {
+    return Math.floor(this.extraOf(key, figure) / 2);
+  }
+
+  private extraOf(key: string, figure: number): number {
     const s = this.slots.get(key);
     if (!s || figure >= this.figures) return 0;
     return Math.max(0, (this.data[figure * this.width + s.first * TEXELS * 4 + 15] as number) - 1);

@@ -20,8 +20,7 @@ export type AilmentId = 'burn' | 'poison' | 'shock';
 
 export const AILMENT_IDS: readonly AilmentId[] = ['burn', 'poison', 'shock'] as const;
 
-export type ResistStatKey = 'resistBurnPct' | 'resistPoisonPct' | 'resistShockPct';
-type StatsWithResists = Partial<Record<StatKey | ResistStatKey, number>>;
+export type ResistStatKey = Extract<StatKey, 'resistBurnPct' | 'resistPoisonPct' | 'resistShockPct'>;
 
 export interface AilmentDef {
   readonly id: AilmentId;
@@ -195,8 +194,7 @@ function emitAilment(sim: Sim, ev: AilmentSimEvent): void {
 }
 
 function getResistPct(sim: SimInternal, key: ResistStatKey): number {
-  const stats = sim.p.stats as StatsWithResists;
-  const v = stats[key];
+  const v = sim.p.stats[key];
   return typeof v === 'number' && Number.isFinite(v) ? v : 0;
 }
 

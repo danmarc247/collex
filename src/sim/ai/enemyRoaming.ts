@@ -1,13 +1,12 @@
 /**
- * Pure simulation enemy roaming behaviors, entry-zone density caps, and rare-spawn restrictions.
+ * Pure simulation enemy roaming behaviors.
  *
  * Implements:
  * - `fixed_post`: tactical anchor guarding with scan sweeps, <= 6 m leash, and smooth return-to-post.
  * - `small_corridor`: 2-4 waypoint patrol spanning 6-14 m with fluid heading turns and endpoint dwell.
  * - `room_pack`: loose territorial pack spacing with instant shared squad aggro propagation.
- * - `whole_map`: sector-wide waypoint navigation avoiding entry congestion and roamer clustering.
- * - Entry-zone safety caps: >= 10 m safe buffer (0 enemies) and <= 2 common scouts in perimeter.
- * - Deterministic `rareSpawnPolicy` enforcement across entry zones, hubs, and forbidden maps/zones.
+ *
+ * Where enemies stand is decided by `level/placement.ts`; nothing here moves a pack out of its room.
  *
  * Zero Three.js, zero DOM, zero wall-clock time, zero ambient RNG.
  *
@@ -38,38 +37,5 @@ export {
   type SmallCorridorStepResult,
   stepSmallCorridor,
 } from './enemyRoaming/smallCorridor';
-export {
-  isCommonScoutCandidate,
-  isRareOrEliteCandidate,
-  resolveRareSpawnPolicy,
-  validateAndEnforceSpawns,
-} from './enemyRoaming/spawnRules';
-export type {
-  RejectedSpawnRecord,
-  SpawnCandidate,
-  SpawnEnforcementOptions,
-  SpawnEvaluationResult,
-  SpawnValidationStats,
-  SpawnViolationReason,
-  SubstitutedSpawnRecord,
-  ZoneKind,
-  ZoneSpawnMetadata,
-} from './enemyRoaming/spawnTypes';
-export { COMMON_SCOUT_KINDS, ROAMING_STEP_S, ROAMING_TUNING } from './enemyRoaming/tuning.data';
-export type {
-  EnemyRarity,
-  PatrolMode,
-  RareSpawnPolicy,
-  RoamingBehavior,
-  Vec2XZ,
-} from './enemyRoaming/types';
-export {
-  createWholeMapRoamerState,
-  filterSafeGlobalWaypoints,
-  pickNextWholeMapWaypoint,
-  stepWholeMapRoamers,
-  type WholeMapOptions,
-  type WholeMapRoamerConfig,
-  type WholeMapRoamerState,
-  type WholeMapWaypoint,
-} from './enemyRoaming/wholeMap';
+export { ROAMING_STEP_S, ROAMING_TUNING } from './enemyRoaming/tuning.data';
+export type { PatrolMode, Vec2XZ } from './enemyRoaming/types';

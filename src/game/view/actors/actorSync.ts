@@ -17,6 +17,7 @@ import type { SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer } from './animate';
 import { bossSpecForTileset } from './bossModels';
 import type { CloakView } from './cloak';
+import { HeroLean } from './heroLean';
 import { attachHeroMesh, syncHeroAilmentGlow } from './heroMesh';
 import type { KitBody } from './kits';
 import type { OrnamentLibrary } from './ornaments';
@@ -144,6 +145,7 @@ export function createActorSync({
       if (!a) {
         a = newActor(ent, 'player', 'player', 'auditor', null, 1);
         a.heroVisual = attachHeroMesh(a.rig);
+        a.heroLean = new HeroLean();
         actors.set(ent, a);
       }
       roster.playerActor = a;
@@ -180,6 +182,8 @@ export function createActorSync({
       playerAnimParams.seed = a.seed;
       playerAnimParams.figureHeight = a.height;
       animatePlayer(a.rig, playerAnimParams);
+      if (ctx.reducedMotion) a.heroLean?.rest();
+      else a.heroLean?.follow(vx, vz, face, frame.dt, state === 'dodge' || state === 'dead');
 
       const hpMax = row.health?.max ?? 0;
       const hpVal = row.health?.hp ?? 0;
@@ -226,8 +230,9 @@ export function createActorSync({
       if (!inRange(a, ent, row.position.x ?? 0, row.position.z ?? 0, frame)) continue;
       const elite = !!row.enemy.elite;
       if (!a) {
-        a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, figureSize(sk, elite));
+        a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, figureSize(sk, elite) * row.size);
         a.elite = elite;
+        a.size = row.size;
         if (sk === 'understudy') {
           a.ornament = ornaments.bossCrown();
           a.rig.root.add(a.ornament);
@@ -244,7 +249,7 @@ export function createActorSync({
       if (a.elite !== elite) {
         // Promoted on wake (Friction): grow and take the rim + calligraphic filigree.
         a.elite = elite;
-        a.rig.root.scale.setScalar(figureScale(a.meshId, figureSize(sk, elite)));
+        a.rig.root.scale.setScalar(figureScale(a.meshId, figureSize(sk, elite) * a.size));
         a.weaponKey = '';
         if (elite && !a.ornament && sk !== 'understudy') {
           a.ornament = ornaments.eliteFiligree();
@@ -256,6 +261,7 @@ export function createActorSync({
       }
       a.seen = roster.frameNo;
       a.corpse = false;
+      a.ailments = row.ailments;
       a.deathFinished = false;
       a.deathTilt = 0;
       a.deathFlash = -1;
@@ -318,6 +324,7 @@ export function createActorSync({
       }
       a.seen = roster.frameNo;
       a.corpse = true;
+      a.ailments = 0;
       const steps = row.corpse.steps ?? 0;
       const elapsed = ENEMY.corpseSteps - steps + alpha;
       a.x = row.position.x ?? a.x;

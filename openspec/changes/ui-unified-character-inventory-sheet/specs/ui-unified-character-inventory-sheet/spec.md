@@ -9,7 +9,7 @@ The HUD SHALL present Character stats, Paperdoll equipment, Augmentation sockets
 
 #### Scenario: Unified sheet fits 1280x720 and 4K viewports within frame budget under forceWebGL
 - **WHEN** the unified sheet is opened under `?test=1&forceWebGL=1` at 1280×720 and 3840×2160 viewports
-- **THEN** no column overflows horizontally outside the dialog, all text respects the 12 px minimum floor, and frame time stays within the 16.6 ms mid-tier budget (no frame over 33 ms)
+- **THEN** no column overflows horizontally outside the dialog, chart labels stay inside their box and clear of their values, all text respects the 12 px minimum floor, and frame time stays within the 16.6 ms mid-tier budget (no frame over 33 ms)
 
 ### Requirement: Left Column — Live K-04 Rig, Progression, Chassis Profile & Detailed Stats Drawer
 The Left Column SHALL display the live K-04 rig preview (with 2D SVG fallback), Unit Level and XP progress, the active Chassis Profile badge (never using the word "class" in player-facing copy), core attributes, and a collapsible Detailed Stats Drawer.
@@ -63,6 +63,13 @@ The Right Column SHALL render a grid/list-toggleable 40-cell bag with Filter (`A
 #### Scenario: Marking bag items as junk and invoking Quick-Salvage converts unlocked junk into Tape and Bolts
 - **WHEN** the player marks an unlocked bag item with `toggle_junk`, attempts `toggle_junk` on a locked item, and invokes `salvage_junk` followed by `step(1)`
 - **THEN** the locked item remains protected and un-junked, all unlocked junk items are removed and converted into Tape & Bolts, and the currency footer updates Scrip, Tape & Bolts, and Redactions totals
+
+### Requirement: Affix Roll Bars
+Each affix with a known range SHALL show that range in numbers and, below it, a bar filled as far as the roll lies between the lowest and the highest value.
+
+#### Scenario: Affix roll bar shows how high the roll is
+- **WHEN** an item with an affix from the affix table is shown in the item view
+- **THEN** the affix line shows its range in numbers and a bar whose filled share is (value − lowest) / (highest − lowest), and an affix without a table entry shows neither
 
 ### Requirement: Skinnable Design Tokens and Extension Registry
 The sheet SHALL style all rarity borders, panel chrome, and typography via `skinTokens.css` CSS custom properties and SHALL expose a tab/drawer extension registry (`sheetRegistry.ts`) so future panels plug in without modifying core sheet code.

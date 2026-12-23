@@ -18,7 +18,6 @@ import {
   sin,
   smoothstep,
   uniform,
-  vec2,
   vec3,
   vec4,
 } from 'three/tsl';
@@ -36,7 +35,7 @@ import type { Quality } from './quality';
  *
  * Stack order (each step is switched by the quality tier):
  *   scene -> ambient occlusion -> bloom (+ lens ghosts) -> depth of field
- *         -> colour-channel split -> grain -> vignette, flash, fade -> anti-aliasing
+ *         -> colour-channel split -> grain -> vignette, flash -> anti-aliasing
  */
 export const LOOK = {
   toneMapping: THREE.ACESFilmicToneMapping,
@@ -72,8 +71,6 @@ export interface PostControls {
   /** Additive screen flash 0..1 and its colour. */
   flash: number;
   flashColor: THREE.Color;
-  /** 0..1 fade to black (level change, death). */
-  fade: number;
   /** Distance from the camera to the point that stays sharp, metres. */
   focus: number;
   /** finale collapse Sequence progress 0..1 (0 = off, 1 = optical whiteout at 48s). */
@@ -90,7 +87,7 @@ export interface Pipeline {
   render(): void;
   /**
    * Compiles every shader the frame can need: all materials now in the scene, for the target the
-   * scene is really drawn to, and both output graphs. Call behind the loading fade.
+   * scene is really drawn to, and both output graphs. Call behind the loading screen.
    */
   warm(): Promise<void>;
   controls: PostControls;
@@ -125,7 +122,6 @@ export function createPipeline(
   const uShift = uniform(LOOK.rgbShiftBase);
   const uFlash = uniform(0);
   const uFlashColor = uniform(new THREE.Color(0xffffff));
-  const uFade = uniform(0);
   const uFocus = uniform(21);
   const uCollapse = uniform(0);
   const uCollapseSnap = uniform(0);
@@ -177,9 +173,9 @@ export function createPipeline(
   }
 
   // Two output graphs share the scene/AO/bloom/DoF prefix:
-  // - `restOutput` skips `rgbShift` (and its RTT pass + 3 texture samples) as well as warp,
+  // - `restOutput` skips `rgbShift` (and its RTT pass + 3 texture samples) as well as
   //   collapse and snap math when all effect uniforms are 0 (identical pixels at rest).
-  // - `effectOutput` runs `rgbShift` and gates each warp/collapse/snap block behind a uniform `If`
+  // - `effectOutput` runs `rgbShift` and gates each collapse/snap block behind a uniform `If`
   //   so combat shifts never pay for collapse/snap trigonometry.
   steps.push('shift');
   if (quality.grain) steps.push('grain');
@@ -191,30 +187,13 @@ export function createPipeline(
   const vig = float(1).sub(smoothstep(0.38, edge ?? 0.88, d).mul(grade?.vignette ?? LOOK.vignette));
 
   const restBase: V4 = quality.grain ? v4(film(out, float(LOOK.grain))) : out;
-  const restFaded = vec4(restBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)), 1);
+  const restPicture = vec4(restBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)), 1);
 
-  const warpPulse = uFade.mul(float(1).sub(uFade)).mul(4);
-  const effectiveShift = uShift.add(warpPulse.mul(0.01));
-  const shifted = v4(rgbShift(out, effectiveShift, 0.6));
+  const shifted = v4(rgbShift(out, uShift, 0.6));
   const effectBase: V4 = quality.grain ? v4(film(shifted, float(LOOK.grain))) : shifted;
 
-  const effectFaded = Fn(() => {
+  const effectPicture = Fn(() => {
     const color = effectBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)).toVar();
-
-    // Crisp monochrome horizontal scan-slice grid overlay strictly during Zone transitions.
-    If(warpPulse.greaterThan(0), () => {
-      const pixCell = screenUV.mul(vec2(64, 36)).floor();
-      const glitchBand = sin(pixCell.y.mul(19.7).add(uFade.mul(42)))
-        .mul(0.5)
-        .add(0.5);
-      const pixGate = smoothstep(0.76, 0.97, glitchBand).mul(warpPulse);
-      const pixTint = mix(
-        vec3(0.92, 0.92, 0.94),
-        vec3(1.0, 0.14, 0.26),
-        smoothstep(0.72, 0.9, sin(pixCell.x.mul(7.3)).mul(0.5).add(0.5)),
-      );
-      color.addAssign(pixTint.mul(pixGate.mul(0.16)));
-    });
 
     // finale collapse Sequence (Design Bible Section 9):
     // Phase A (Sodium Burn -> arterial crimson), Phase B (monochrome slit & edge bleed), Phase C (optical whiteout).
@@ -269,10 +248,6 @@ export function createPipeline(
       color.assign(mix(color, snapColor, smoothstep(0.0, 0.02, uCollapseSnap)));
     });
 
-    If(uFade.greaterThan(0), () => {
-      color.assign(mix(color, vec3(0, 0, 0), uFade));
-    });
-
     return vec4(color, 1);
   })();
 
@@ -282,12 +257,12 @@ export function createPipeline(
     // FXAA needs tone-mapped sRGB input: convert here and switch off the pipeline's own transform.
     restPipeline.outputColorTransform = false;
     effectPipeline.outputColorTransform = false;
-    restOutput = v4(fxaa(renderOutput(restFaded)));
-    effectOutput = v4(fxaa(renderOutput(effectFaded)));
+    restOutput = v4(fxaa(renderOutput(restPicture)));
+    effectOutput = v4(fxaa(renderOutput(effectPicture)));
     steps.push('fxaa');
   } else {
-    restOutput = v4(restFaded);
-    effectOutput = v4(effectFaded);
+    restOutput = v4(restPicture);
+    effectOutput = v4(effectPicture);
   }
   restPipeline.outputNode = restOutput;
   effectPipeline.outputNode = effectOutput;
@@ -304,7 +279,6 @@ export function createPipeline(
     shift: 0,
     flash: 0,
     flashColor: new THREE.Color(0xffffff),
-    fade: 0,
     focus: 21,
     collapse: 0,
     collapseSnap: 0,
@@ -341,13 +315,11 @@ export function createPipeline(
         LOOK.rgbShiftBase + controls.shift * 0.012 + controls.collapse * controls.collapse * 0.42;
       uFlash.value = controls.flash;
       uFlashColor.value.copy(controls.flashColor);
-      uFade.value = controls.fade;
       uFocus.value = controls.focus;
       uCollapse.value = controls.collapse;
       uCollapseSnap.value = controls.collapseSnap;
       uCollapseTime.value = controls.collapseTime;
-      const wantEffect =
-        uShift.value > 0 || controls.fade > 0 || controls.collapse > 0 || controls.collapseSnap > 0;
+      const wantEffect = uShift.value > 0 || controls.collapse > 0 || controls.collapseSnap > 0;
       (wantEffect ? effectPipeline : restPipeline).render();
     },
   };

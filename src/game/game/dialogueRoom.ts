@@ -1,5 +1,5 @@
 import { hexToWorld } from '../../sim/hex';
-import { HUB_ROUTINE_NPC_IDS } from '../../sim/npc/hubRoutines';
+import { HUB_CREW_IDS } from '../../sim/npc/crewCast';
 import { formatSpeakerDisplayName } from '../hud/conversation';
 import { h } from '../hud/dom';
 import type { StoryConversation } from '../hud/state';
@@ -49,10 +49,10 @@ export async function dialogueRoom(ctx: Pick<ViewContext, 'camera' | 'scene'>) {
   if (pell >= 0) roster.splice(14, 0, ...roster.splice(pell, 1));
   const slots = roster.map(([id, knots], i) => {
     const role =
-      HUB_ROUTINE_NPC_IDS.find((r) => r === id || (r === 'pell' && id === 'merchant')) ??
-      HUB_ROUTINE_NPC_IDS[i % HUB_ROUTINE_NPC_IDS.length] ??
+      HUB_CREW_IDS.find((r) => r === id || (r === 'pell' && id === 'merchant')) ??
+      HUB_CREW_IDS[i % HUB_CREW_IDS.length] ??
       'pell';
-    const slot = createNpcSlot(role, getSharedHubNpcCache());
+    const slot = createNpcSlot(id, role, getSharedHubNpcCache());
     const { x, z } = hexToWorld(4 + 4 * (i % 5), 4 + 4 * Math.floor(i / 5));
     slot.root.position.set(x, 0, z);
     slot.root.visible = true;

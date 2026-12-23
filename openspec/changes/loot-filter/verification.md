@@ -22,9 +22,10 @@
 | Strict preset | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 |
 | Custom after edit | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 |
 | Default | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at 80c6db36 — Default hides nothing |
-| Reorder by keyboard | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
-| Back closes | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
-| Live counts | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
+| Reorder by keyboard | `tests/browser/lootFilter.browser.test.ts` | Collex-7jn | Chromium passed 2026-12-23 — Enter on Move up of rule 2 made it rule 1, focus on the same button of the moved rule |
+| Back closes | `tests/browser/lootFilter.browser.test.ts` | Collex-7jn | Chromium passed 2026-12-23 — Escape hid Options, the pause menu was on top, the added rule was in the settings |
+| Preset over own rules | `tests/browser/lootFilter.browser.test.ts` | Collex-7jn | Chromium passed 2026-12-23 — the first press kept the own rule, the second replaced it |
+| Live counts | `tests/browser/lootFilter.browser.test.ts` | Collex-7jn | Chromium passed 2026-12-23 — the row showed the tier 1 share of the 100 seed 7 drops and "2 of 3" of the bag, and followed an edit and a changed bag |
 | Round trip | `tests/browser/saveSettings.browser.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at b21d3e5b — a three-rule filter retains its order after reload from local storage or IndexedDB |
 | Old settings | `tests/browser/saveSettings.browser.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at b21d3e5b — legacy settings keep volumes and quality while defaulting the filter |
 | Malformed filter | `tests/browser/saveSettings.browser.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at b21d3e5b — an invalid tier resets only the filter in either storage backend |

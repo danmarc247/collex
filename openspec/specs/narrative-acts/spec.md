@@ -2,38 +2,16 @@
 
 ## Purpose
 
-Coordinate outpost conversations, zone intercoms, gate scenes and endings with player choices and campaign progress across Sectors II–V.
+What the people of the outposts and the field intercom say across Sectors II to V, and how it follows progress, choices and the ending. Chapters, their unlock rules and the four endings are defined in `story`.
 
 ## Requirements
 
-### Requirement: Outpost Hub Operator Triads
-The system SHALL manage operator triads in Outposts 02 through 05 via Ink story nodes.
-#### Scenario: Operator triad dialog branch
-- **GIVEN** player is at Outpost 02 hub operator triad
-- **WHEN** player interacts with the operator triad
-- **THEN** Ink story branches into Compliance and Friction choices
-- **AND** state updates deterministically
+### Requirement: Answers raise Compliance or Friction
+An answer in a conversation MAY raise Compliance or Friction. The narrator SHALL collect the gains and hand them to the simulation once, as values, so that the meters of the game follow the story.
 
-### Requirement: Compliance vs Friction Faction Branching
-The system SHALL track faction allegiance based on player choices across Sectors II and III.
-#### Scenario: Faction choice selection
-- **GIVEN** player is presented with faction dialogue
-- **WHEN** player selects Compliance or Friction dialogue option
-- **THEN** faction meter updates and locks subsequent node options accordingly
-
-### Requirement: Field Intercom Dispatches
-The system SHALL trigger field intercom dispatches during regional exploration.
-#### Scenario: Intercom dispatch activation
-- **GIVEN** player enters proximity of field intercom node
-- **WHEN** intercom dispatch signal is triggered
-- **THEN** Ink dispatch message plays via HUD text store
-
-### Requirement: Sector V Three Endings
-The system SHALL resolve Sector V into one of three distinct endings: quiet, courtesy, or audit.
-#### Scenario: Ending resolution
-- **GIVEN** player reaches final Ink choice node in Sector V
-- **WHEN** final choice is submitted
-- **THEN** story resolves to quiet, courtesy, or audit based on accumulated faction and choice flags
+#### Scenario: A defiant answer
+- **WHEN** the player picks an answer that raises Friction
+- **THEN** the gain is handed to the simulation once, and picking no further answer hands over nothing more
 
 ### Requirement: Outposts III to V speak with their own cast
 Every station of Outposts III, IV and V SHALL greet the player with a knot written for that outpost (`greet_gallery_*`, `greet_bleach_*`, `greet_collapse_*`). Each outpost SHALL have an arrival scene and a scene after each cleared zone, with three answers each.

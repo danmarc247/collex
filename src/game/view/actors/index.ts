@@ -17,6 +17,7 @@ import { createActorSync } from './actorSync';
 import type { ActorsDebug } from './actorsDebug';
 import { createAffixOverlays } from './affixOverlays';
 import { Afterimages, isAfterimageTier } from './afterimage';
+import { ailmentTime } from './ailmentSurface';
 import { enemyClips } from './anim-table';
 import { type BossArchetypeId, bossSpecForTileset, loadBossModel } from './bossModels';
 import { CharacterRig, RigPool } from './character';
@@ -312,6 +313,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       sim = s;
       cloaks.update(s, frame.dt);
       viewTime.value = frame.time;
+      ailmentTime.value = ctx.reducedMotion || ctx.reduceFlashing ? 0 : frame.time;
       cam.update(ctx.camera);
       let levelChanged = s.level !== level;
       for (const e of events) if (e.type === 'level') levelChanged = true;

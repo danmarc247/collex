@@ -9,7 +9,7 @@ import { calibrateOffer, offer, offerText, reforgeOffer } from '../prices';
 import { returnsText } from '../returnsNote';
 import { STR } from '../strings';
 import { itemRow, offerButton, priceTags, refusalLine, type StationCtx, section } from './common';
-import { buildOutpost4Bench } from './outpost4';
+import { buildOutpostBench } from './outpostBench';
 
 function buildFoundryCraftSection(c: StationCtx): HTMLElement {
   const { s, ui, intents } = c;
@@ -58,7 +58,7 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
       intents.command({
         type: 'outpost_craft',
         hubId: 'hub_foundry',
-        recipeId: 'foundry_scrip_to_tape',
+        request: { recipeId: 'foundry_scrip_to_tape' },
       }),
     {
       key: 'outpost2:craft:scrip-to-tape',
@@ -87,8 +87,7 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
         intents.command({
           type: 'outpost_craft',
           hubId: 'hub_foundry',
-          recipeId: 'foundry_smelt_gear',
-          itemId: it.id,
+          request: { recipeId: 'foundry_smelt_gear', itemId: it.id },
         }),
       {
         key: `outpost2:smelt:${it.id}`,
@@ -109,8 +108,7 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
           intents.command({
             type: 'outpost_craft',
             hubId: 'hub_foundry',
-            recipeId: 'foundry_smelt_reforge',
-            itemId: it.id,
+            request: { recipeId: 'foundry_smelt_reforge', itemId: it.id },
           }),
         {
           key: `outpost2:reforge:${it.id}`,
@@ -135,7 +133,10 @@ export function buildPropTable(c: StationCtx): HTMLElement[] {
     const btns = itemActionButtons({ ui, intents, s }, it, `p:${it.id}`).filter((b) =>
       /:(scrap|cal)$/.test(b.dataset.key ?? ''),
     );
-    const note = isCalibratableItem(it) ? `Calibrate: ${offerText(calibrateOffer(s, it))}` : undefined;
+    const note =
+      !s.outpostServices && isCalibratableItem(it)
+        ? `Calibrate: ${offerText(calibrateOffer(s, it))}`
+        : undefined;
     bag.append(itemRow(it, btns, note));
   }
   const frames = ownedFrames(s);
@@ -200,9 +201,11 @@ export function buildPropTable(c: StationCtx): HTMLElement[] {
   if (s.depth === 1 || s.outpost2) {
     out.push(buildFoundryCraftSection(c));
   }
-  out.push(...buildOutpost4Bench(c));
+  out.push(...buildOutpostBench(c));
+  out.push(section(STR.proptable.bag, bag));
+  // The optics bench of Outpost III has its own rows for sockets.
+  if (s.outpostServices?.hubId === 'hub_gallery') return out;
   out.push(
-    section(STR.proptable.bag, bag),
     section(
       STR.proptable.sockets,
       h('h4', { text: STR.proptable.pickFrame }),

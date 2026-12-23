@@ -16,6 +16,7 @@ import { extractSocketGem, insertSocketGem, isItemLockedForCrafting } from '../.
 import { canAffordServiceCost, spendServiceCost } from '../currency';
 import { OUTPOST_CRAFT_STANDING_GAIN } from '../ids';
 import { awardOutpostStanding } from '../standing';
+import { synthesizedGemTier } from './gemTier';
 import {
   type CraftBench,
   craftRngFor,
@@ -38,7 +39,7 @@ export function craftAtGallery(bench: CraftBench, req: RequestAt<'gallery'>): Ou
       }
       const gemKind = req.recipeId === 'gallery_synthesize_lens' ? 'lens' : 'cue';
       const rng = craftRngFor(state, hubId, req.recipeId, inv.nextId);
-      const gemTier: Tier = progress.standingTier >= 3 ? 4 : 3;
+      const gemTier = synthesizedGemTier(progress.standingTier);
       const gemLevel = clampLevel(req.level ?? sectorLevel);
       spendServiceCost(inv.currencies, cost);
       const gem = makeGem(rng, inv, gemKind, gemLevel, gemTier, req.gemBaseId);

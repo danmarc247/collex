@@ -66,15 +66,18 @@ Any uncaught error, unhandled rejection, boot failure or device loss SHALL abort
 - **THEN** `error` keeps the first message
 
 ### Requirement: Title menu
-The title screen SHALL offer DEPLOY TO ZONE, ENTER OUTPOST-04 and SETTINGS, a hint line and the build label. ENTER OUTPOST-04 SHALL start play where the save left off; DEPLOY TO ZONE SHALL do the same, except that in the hub it SHALL first travel to the tenement sector with a fade; SETTINGS SHALL open the settings dialog.
 
-#### Scenario: Deploy from hub
-- **WHEN** DEPLOY TO ZONE is pressed while the run is in the hub
-- **THEN** the sim deploys to tenement, the screen fades and play starts
+The title screen SHALL offer the character slots, Settings and Credits, a hint line and the build label, and SHALL have no other way to start play (`character-entry`). Settings SHALL open the settings dialog.
 
-#### Scenario: Enter outpost
-- **WHEN** ENTER OUTPOST-04 is pressed
-- **THEN** play starts in the current scene and the audio context is unlocked
+#### Scenario: Ways into the game
+
+- **WHEN** the title screen is shown
+- **THEN** play can be started only from a character slot
+
+#### Scenario: Settings
+
+- **WHEN** Settings is activated and closed again
+- **THEN** the title screen shows with the focus back on Settings
 
 ### Requirement: Start in test mode
 In test mode the flow SHALL begin in the playing state, skipping the title screen; otherwise it SHALL begin on the title.

@@ -542,10 +542,10 @@ describe('Species health for ordinary enemies', () => {
 describe('Placement keeps other streams', () => {
   test('Layout unchanged (hashes pinned before the placement change)', () => {
     const before: Record<string, string> = {
-      'tenement/7/0': '75f8d397', // growing-sectors: side 170; updated for Collex-p5pw PROP_RULES breakable flags
-      'foundry/7/0': 'c1b9c14a', // side 180
+      'tenement/7/0': 'b9a059e7', // side 170; Collex-3yyr: cover in arenas leaves room for guards
+      'foundry/7/0': '8ea11b8b', // side 180
       'stacks/7/6': '9b311344', // capped side 196
-      'stacks/11/5': 'bce48583',
+      'stacks/11/5': '1436c8a8',
     };
     for (const [name, hash] of Object.entries(before)) {
       const [t, s, d] = name.split('/');

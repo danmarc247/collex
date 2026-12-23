@@ -46,6 +46,21 @@
 .hud .tt-range {
   white-space: nowrap;
 }
+/* Where an affix rolled between its lowest and highest value; the range beside it says it in numbers. */
+.hud .tt-roll {
+  display: block;
+  height: calc(4 * var(--ui-px));
+  max-width: calc(220 * var(--ui-px));
+  margin: var(--sp-2xs) 0;
+  background: var(--ui-border-subtle);
+}
+.hud .tt-roll::before {
+  content: "";
+  display: block;
+  width: calc(100% * var(--roll, 0));
+  height: 100%;
+  background: var(--ui-accent-primary);
+}
 /* Under the damage per second of the sheet: what the figure leaves out. */
 .hud .ucs-damage-note {
   margin: 0;

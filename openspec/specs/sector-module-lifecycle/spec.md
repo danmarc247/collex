@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change local-simulation-and-sector-boundaries. Update Purpose after archive.
+One contract that every Sector module fulfils for travel, progress, saves and loading.
 
 ## Requirements
 

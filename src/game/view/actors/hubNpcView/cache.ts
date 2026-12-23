@@ -1,6 +1,6 @@
 /** Geometry and materials of all persons, built once and shared. */
 import type * as THREE from 'three/webgpu';
-import { HUB_ROUTINE_NPC_IDS, type HubRoutineNpcId } from '../../../../sim/npc/hubRoutines';
+import { HUB_CREW_IDS, type HubCrewId } from '../../../../sim/npc/crewCast';
 import { mergeBakedParts } from './bake';
 import { createSharedMaterials } from './materials';
 import { buildRolePartLists, createPrimitiveTemplates } from './parts';
@@ -25,12 +25,12 @@ export function getSharedHubNpcCache(): SharedHubNpcCache {
   const materials = createSharedMaterials();
   const templates = createPrimitiveTemplates();
 
-  const silhouettes = {} as Record<HubRoutineNpcId, THREE.BufferGeometry>;
-  const accents = {} as Record<HubRoutineNpcId, THREE.BufferGeometry>;
+  const silhouettes = {} as Record<HubCrewId, THREE.BufferGeometry>;
+  const accents = {} as Record<HubCrewId, THREE.BufferGeometry>;
 
   let beacon: THREE.BufferGeometry;
   try {
-    for (const id of HUB_ROUTINE_NPC_IDS) {
+    for (const id of HUB_CREW_IDS) {
       const { opaque, accent } = buildRolePartLists(id, templates);
       silhouettes[id] = trackGeo(
         uniqueGeometries,

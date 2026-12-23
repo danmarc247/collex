@@ -266,13 +266,14 @@ export class WorldTextLayer {
     slot.visible = true;
     slot.born = time;
     slot.style = style;
-    slot.life = style === 'boss' ? 1.85 : isBanner ? 1.45 : style === 'crit' ? 1.05 : 0.78;
+    slot.life =
+      style === 'boss' ? 1.85 : isBanner ? 1.45 : style === 'crit' ? 1.05 : style === 'ailment' ? 0.9 : 0.78;
     slot.baseX = x + spread * 0.28;
     slot.unstackedY = y + (isBanner ? 0.65 : 0.25);
     slot.baseY = Math.max(slot.unstackedY, clearY);
     slot.baseZ = z + spreadZ * 0.28;
     slot.vx = spread * (style === 'crit' ? 1.25 : 0.75);
-    slot.vy = style === 'crit' ? 2.55 : isBanner ? 1.35 : 1.9;
+    slot.vy = style === 'crit' ? 2.55 : isBanner ? 1.35 : style === 'ailment' ? 0.5 : 1.9;
     slot.vz = spreadZ * 0.6;
 
     const h = style === 'boss' ? 1.08 : isBanner ? 0.88 : style === 'crit' ? 0.86 : 0.62;

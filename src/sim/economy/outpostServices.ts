@@ -8,19 +8,14 @@
  */
 
 export {
-  calculateOutpostServiceCalibrationCost,
-  calibrateAtOutpostService,
-  calibrationTierForPip,
   getOutpostMaxCalibrationPip,
   getUnlockedCalibrationTier,
-  type OutpostCalibrationCostBreakdown,
-  type OutpostCalibrationFailureReason,
-  type OutpostServiceCalibrationResult,
 } from './outpostServices/calibration';
 export { CALIBRATION_TIER_SPECS, type CalibrationTierSpec } from './outpostServices/calibration.data';
 export { executeOutpostRecipe } from './outpostServices/crafting';
 export type {
   OutpostCraftFailureReason,
+  OutpostCraftOrder,
   OutpostCraftRequest,
   OutpostCraftResult,
 } from './outpostServices/crafting/kit';

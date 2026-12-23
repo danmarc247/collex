@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { TELEMETRY_WALL_SPOT } from '../../../src/game/contracts/telemetryWall';
 import { createHubAccess, type HubAccess } from '../../../src/game/game/hubAccess';
 import { createHudStore, type Hud } from '../../../src/game/hud';
 import type { Command } from '../../../src/sim/actions';
@@ -8,7 +9,7 @@ import type { Sim } from '../../../src/sim/sim';
 import { deployPrologueZone0, travelToSectorHub } from '../../../src/sim/systems/flow';
 import { loadLevel } from '../../../src/sim/systems/flowState';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Run } from '../../../src/sim/traits';
+import { Player, Position, Run } from '../../../src/sim/traits';
 import { must } from '../sim/helpers';
 
 describe('stations and shortcuts of the outpost', () => {
@@ -138,6 +139,23 @@ describe('stations and shortcuts of the outpost', () => {
     talk = null;
     access.talkShown(talk);
     expect(store.getState().openStation).toBe('merchant');
+  });
+
+  test('the telemetry wall opens with the interact key in front of it, and with L in every outpost', () => {
+    hud.toggleTelemetryWall.mockClear();
+    expect(access.openNearStation()).toBe(false);
+    press('KeyL');
+    expect(hud.toggleTelemetryWall).toHaveBeenCalledTimes(1);
+    sim.world.queryFirst(Player)?.set(Position, { x: TELEMETRY_WALL_SPOT.x, z: TELEMETRY_WALL_SPOT.z + 0.8 });
+    expect(access.openNearStation()).toBe(true);
+    expect(hud.toggleTelemetryWall).toHaveBeenCalledTimes(2);
+    expect(hud.toggleTelemetryWall).toHaveBeenLastCalledWith(true);
+    loadLevel(sim as SimInternal, 'hub', 2);
+    press('KeyL');
+    expect(hud.toggleTelemetryWall).toHaveBeenCalledTimes(3);
+    loadLevel(sim as SimInternal, 'tenement', 1);
+    press('KeyL');
+    expect(hud.toggleTelemetryWall).toHaveBeenCalledTimes(3);
   });
 
   test('a new level closes every panel; talks of the save are known', () => {

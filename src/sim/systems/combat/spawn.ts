@@ -157,7 +157,7 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
       const mult = (live?.baseHpMult ?? getEnemyBaseHpMult(sim.world, e)) * (live?.affixHpMult ?? 1);
       const max = Math.max(1, Math.round(enemyMaxHp(E.kind, E.level, true) * mult));
       e.set(Health, { hp: Math.round((h.hp / h.max) * max), max });
-      e.set(Body, { radius: ENEMY_STATS[E.kind].radius * ENEMY.eliteRadius });
+      e.set(Body, { radius: must(e.get(Body)).radius * ENEMY.eliteRadius });
     }
     e.set(Enemy, E);
     const p = must(e.get(Position));

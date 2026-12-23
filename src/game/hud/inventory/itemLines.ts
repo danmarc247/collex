@@ -36,6 +36,10 @@ export function itemLines(item: Item): HTMLElement {
       if (range.known) {
         const shown = `${fmtNum(range.min)}–${fmtNum(range.max)}`;
         li.append(h('span', { class: 'tt-range', 'data-affix-range': affix.id, text: ` [${shown}]` }));
+        // The same as a picture: how far the roll is from the lowest to the highest value.
+        li.append(
+          h('span', { class: 'tt-roll', 'aria-hidden': 'true', style: `--roll: ${range.t.toFixed(3)}` }),
+        );
       }
     }
     ul.append(li);

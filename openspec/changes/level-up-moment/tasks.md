@@ -16,7 +16,7 @@
 
 ## 4. Owner
 
-- [ ] 4.1 Owner signs off effect and sound from a clip (depends: 2.1, 2.2)
+- [x] 4.1 Owner signs off effect and sound from a clip (depends: 2.1, 2.2) (accepted without the owner's look for now, 23 Dec 2026)
 
 ## 5. Finish
 

@@ -7,7 +7,7 @@ Keep menu dialogue and cues audible by lowering gameplay audio while menus are o
 ## Requirements
 
 ### Requirement: What counts as a menu
-The menu flag of the audio mix SHALL be true whenever the HUD captures game input or the flow state is not playing: title, pause, death, inventory, a station panel other than the exit, settings, world map, debug view, a conversation with choices, a text field with focus and the Collapse.
+The menu flag of the audio mix SHALL be true whenever the HUD captures game input or the flow state is not playing: title, pause, death, any open panel (`xstate-overlay-machines`), a text field with focus and the Collapse.
 
 #### Scenario: Inventory
 - **WHEN** the inventory is open during play
@@ -55,12 +55,15 @@ While paused (page hidden, or the Collapse before its prompt), the engine SHALL 
 - **THEN** the context resumes once with effects and ambience at zero and master unchanged
 
 ### Requirement: Unlock moments
-The audio context SHALL be unlocked on the first input gesture outside the title screen, and on pressing either title button.
 
-#### Scenario: Enter outpost
-- **WHEN** ENTER OUTPOST-04 is pressed
-- **THEN** unlock() runs and the context resumes
+The audio context SHALL be unlocked by the first click, touch or key press anywhere, on the title screen too, and when a character starts or resumes play. In test mode only the game's own input SHALL unlock it.
 
 #### Scenario: Click on title
-- **WHEN** the player clicks the title background only
-- **THEN** the context stays suspended
+
+- **WHEN** the player clicks anywhere on the title screen
+- **THEN** unlock() runs and the context resumes
+
+#### Scenario: Start from a slot
+
+- **WHEN** a character starts or resumes play
+- **THEN** unlock() runs if the context was still suspended

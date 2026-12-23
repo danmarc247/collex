@@ -101,6 +101,8 @@ export interface BossFigure {
   readonly watch: BossWatch;
   /** Once per frame; for the arguments see `BossHits`. */
   hit(struckAt: number, now: number, calm: boolean): void;
+  /** Sum of the active ailment flags. */
+  setAilments(sum: number): void;
   dispose(): void;
 }
 
@@ -121,6 +123,7 @@ export function createBossFigure(
     if (!mesh.isMesh) return;
     mesh.castShadow = castShadow;
     mesh.userData.flash = 0;
+    mesh.userData.ailments = 0;
     meshes.push(mesh);
   });
   group.scale.setScalar(rigScale > 0 ? 1 / rigScale : 1);
@@ -141,6 +144,9 @@ export function createBossFigure(
     hit(struckAt, now, calm) {
       const flash = hits.read(struckAt, now, calm);
       for (const mesh of meshes) mesh.userData.flash = flash;
+    },
+    setAilments(sum) {
+      for (const mesh of meshes) mesh.userData.ailments = sum;
     },
     dispose() {
       outline?.dispose();

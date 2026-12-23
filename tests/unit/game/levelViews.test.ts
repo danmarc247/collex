@@ -30,7 +30,6 @@ describe('level change', () => {
     persist: () => Promise<void> = async () => void log.push('save'),
   ) => {
     const scene = new THREE.Scene();
-    const controls = { fade: 0 };
     const onFatal = vi.fn();
     const ctx = { testMode: false, reducedMotion: false, reduceFlashing: false };
     const play = vi.fn();
@@ -39,7 +38,7 @@ describe('level change', () => {
       sim,
       scene,
       rig: { snap: say('camera'), startFlyby: say('fly-by') },
-      pipeline: { controls, warm },
+      pipeline: { warm },
       ctx,
       overlay: { play, stop: vi.fn() },
       modules: {
@@ -67,15 +66,14 @@ describe('level change', () => {
       persist,
       onFatal,
     } as unknown as Deps);
-    return { levels, controls, onFatal, ctx, play, show };
+    return { levels, onFatal, ctx, play, show };
   };
 
   test('travel: loading screen, work, save, then the new views before the screen goes away', async () => {
-    const { levels, controls } = setup();
+    const { levels } = setup();
     expect(levels.built).toBe(false);
     const done = levels.travel('SECTOR I', say('work'));
     expect(levels).toMatchObject({ rebuilding: true, travelling: true });
-    expect(controls.fade).toBe(0); // Keep the outgoing image until the cover is opaque.
     await done;
     const build = ['make view', 'terminal placed', 'sound', 'camera', 'update view', 'warm'];
     expect(log).toEqual([
@@ -90,7 +88,6 @@ describe('level change', () => {
       'fly-by',
     ]);
     expect(levels).toMatchObject({ rebuilding: false, travelling: false, warming: false, built: true });
-    expect(controls.fade).toBe(0);
   });
 
   test('the loading screen covers every pending compile before the arrival animation', async () => {
@@ -98,7 +95,7 @@ describe('level change', () => {
     const compiling = new Promise<void>((resolve) => {
       finish = resolve;
     });
-    const { levels, play, controls } = setup(() => compiling);
+    const { levels, play } = setup(() => compiling);
     const done = levels.travel('Outpost');
     try {
       await vi.waitFor(() => expect(levels.warming).toBe(true));
@@ -106,14 +103,12 @@ describe('level change', () => {
       expect(log).toContain('update view');
       expect(log).not.toContain('screen off');
       expect(play).not.toHaveBeenCalled();
-      expect(controls.fade).toBe(1);
     } finally {
       finish();
       await done;
     }
     expect(log).toContain('screen off');
     expect(play).toHaveBeenCalledOnce();
-    expect(controls.fade).toBe(0);
     levels.dispose();
   });
 
@@ -138,9 +133,9 @@ describe('level change', () => {
   });
 
   test.each(['testMode', 'reducedMotion', 'reduceFlashing', 'systemMotion', 'testUrl'] as const)(
-    '%s bypasses distortion through the whole zone swap',
+    '%s changes the zone without the arrival overlay',
     async (key) => {
-      const { levels, controls, ctx, play, show } = setup();
+      const { levels, ctx, play, show } = setup();
       if (key === 'systemMotion')
         vi.stubGlobal('window', {
           location: { search: '' },
@@ -148,11 +143,6 @@ describe('level change', () => {
         });
       else if (key === 'testUrl') vi.stubGlobal('window', { location: { search: '?test=1' } });
       else ctx[key] = true;
-      const fades: number[] = [];
-      Object.defineProperty(controls, 'fade', {
-        get: () => fades.at(-1) ?? 0,
-        set: (v: number) => fades.push(v),
-      });
       await levels.travel('Zone 0', () => {
         deployPrologueZone0(sim);
       });
@@ -160,8 +150,6 @@ describe('level change', () => {
       expect(sim.level.zoneId).toBe('zone0_prologue');
       expect(log).toContain('screen off');
       expect(play).not.toHaveBeenCalled();
-      expect(fades.length).toBeGreaterThan(0);
-      expect(new Set(fades)).toEqual(new Set([0]));
     },
   );
 
@@ -201,13 +189,12 @@ describe('level change', () => {
   });
 
   test('a level that cannot be built ends the game with a reason, not with a black screen', async () => {
-    const { levels, controls, onFatal } = setup(async () => {
+    const { levels, onFatal } = setup(async () => {
       throw new Error('no shader');
     });
     await levels.travel('SECTOR I');
     expect(onFatal).toHaveBeenCalledWith(new Error('no shader'));
     expect(levels).toMatchObject({ rebuilding: false, travelling: false, warming: false });
-    expect(controls.fade).toBe(0);
     expect(log).toContain('dispose view');
   });
 

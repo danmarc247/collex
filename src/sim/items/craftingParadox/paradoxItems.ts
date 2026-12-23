@@ -1,7 +1,8 @@
 /** Rolling Paradox affixes and whole Tier 6 items. */
 
 import type { Rng } from '../../rng';
-import { type AffixDef, affixPool } from '../affixes';
+import { affixPool } from '../affixes';
+import type { AffixDef } from '../affixTypes';
 import { type GenOptions, generateItem } from '../generate';
 import { recomputeValue } from '../stats';
 import { clampLevel, levelScale, PARADOX_COUNT, PARADOX_FACTOR } from '../tuning';
@@ -9,7 +10,6 @@ import type { Affix, InventoryState, Item, ItemSlot, StatKey, WeaponClass } from
 import { paradoxFrictionScale } from './friction';
 import { clampFriction, isGearSlot } from './numbers';
 import { PARADOX_AFFIX_BY_ID, PARADOX_AFFIX_CATALOG } from './paradoxAffixes.data';
-import { type ActiveParadoxModifier, resolveItemParadoxModifiers } from './paradoxProfile';
 
 /** Builds a valid Tier 6 Paradox `Affix` entry (`paradox: true`). */
 export function createParadoxAffix(id: string, value: number, stat?: StatKey): Affix {
@@ -104,7 +104,6 @@ export type GenerateTier6ParadoxItemResult =
       readonly ok: true;
       readonly item: Item;
       readonly paradoxAffixes: readonly Affix[];
-      readonly doubleEdgedModifiers: readonly ActiveParadoxModifier[];
     }
   | {
       readonly ok: false;
@@ -132,7 +131,7 @@ export function generateTier6ParadoxItem(
   });
 
   if (!isGearSlot(item.kind)) {
-    return { ok: true, item, paradoxAffixes: [], doubleEdgedModifiers: [] };
+    return { ok: true, item, paradoxAffixes: [] };
   }
 
   const nonParadox = item.affixes.filter((a) => !a.paradox);
@@ -166,11 +165,9 @@ export function generateTier6ParadoxItem(
   }
   recomputeValue(item);
 
-  const doubleEdgedModifiers = resolveItemParadoxModifiers(item, friction);
   return {
     ok: true,
     item,
     paradoxAffixes: generatedParadox,
-    doubleEdgedModifiers,
   };
 }

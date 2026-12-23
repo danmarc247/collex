@@ -47,3 +47,13 @@
   vertical-align: middle;
   margin-right: var(--sp-sm);
 }
+
+/* A service can cost three currencies: its prices stack beside the button instead of squeezing the text. */
+.row-service .row-main {
+  flex: 1 1 60%;
+}
+.row-service .row-prices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}

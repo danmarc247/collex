@@ -86,10 +86,10 @@ The bench is functional. The drawer is locked, and I seem to have lost what I lo
 - -> DONE
 
 === renewed_teddy ===
-Teddy Vasquez-Moll has a reel on the machine with no label. He keeps his hand over it, as if it might be cold. #speaker:stage #mood:hush #line:renewed_teddy_001
+Teddy Vasquez-Moll has a spool on the machine with no label. He keeps his hand over it, as if it might be cold. #speaker:stage #mood:hush #line:renewed_teddy_001
 Unit K-04, first contact. Say something for level. No, that is fine. I seem to have you already. #speaker:teddy #line:renewed_teddy_002
 The wall is functional. Rain on every channel. I turned it down and it was still there. #speaker:teddy #line:renewed_teddy_003
-* [Ask what is on the reel #line:renewed_teddy_004]
+* [Ask what is on the spool #line:renewed_teddy_004]
     What is on the tape? #speaker:k04 #line:renewed_teddy_005
     ~ bump(trust_dubbing, 1)
     Two people laughing, years apart. I would not wipe that. I could not tell you who they are. #speaker:teddy #line:renewed_teddy_006

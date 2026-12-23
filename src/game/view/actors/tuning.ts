@@ -4,6 +4,7 @@
  * Changing a value here is a feel change (skill game-feel): it needs a clip and the owner's eye.
  */
 import type { CharacterId } from '../../../engine/assets/manifest';
+import { ELITE_SIZE, KIND_SIZE } from '../../../sim/enemies/speciesBody';
 import type { EnemyKind } from '../../../sim/level';
 
 /** Height the player stands at, in metres (GAME.md, Look, Scale). */
@@ -13,13 +14,7 @@ export const PLAYER_HEIGHT = 1.7;
  * Size of each enemy kind relative to the player's 1.7 m. The final scale of a model is
  * PLAYER_HEIGHT / CHARACTERS[mesh].height * this factor (* ELITE_SCALE for elites).
  */
-export const ENEMY_SIZE: Record<Exclude<EnemyKind, 'drone'>, number> = {
-  standin: 0.9,
-  runner: 0.95,
-  enforcer: 1.24,
-  heretic: 1.04,
-  understudy: 2.45,
-};
+export const ENEMY_SIZE: Readonly<Record<Exclude<EnemyKind, 'drone'>, number>> = KIND_SIZE;
 
 /** Which character mesh each enemy kind wears. The understudy borrows the enforcer's costume. */
 export const ENEMY_MESH: Record<Exclude<EnemyKind, 'drone'>, CharacterId> = {
@@ -30,7 +25,7 @@ export const ENEMY_MESH: Record<Exclude<EnemyKind, 'drone'>, CharacterId> = {
   understudy: 'enforcer',
 };
 
-export const ELITE_SCALE = 1.52;
+export const ELITE_SCALE = ELITE_SIZE;
 /** How large a boss is drawn, as a share of the height in its file: at the end of a Zone, and as the guard of a floor. */
 export const BOSS_SIZE = { zone: 1.25, floor: 1.2 } as const;
 

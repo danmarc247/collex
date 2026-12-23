@@ -2,9 +2,9 @@
 
 - [x] 1.1 Implement logarithmic locomotion ramps, turn-arc steering, and tangential wall sliding in `src/sim/ai/enemyLocomotion.ts` with archetype inertia profiles.
 - [x] 1.2 Implement archetype profiles (`standin`, `runner`, `enforcer`, `heretic`, `drone`) in locomotion config.
-- [ ] 2.1 Implement `fixed_post` roaming behavior with 6m leash and scan sweeps in `src/sim/ai/enemyRoaming.ts`.
-- [ ] 2.2 Implement `small_corridor` waypoint patrol with 6-14m range and endpoint dwell pauses.
+- [x] 2.1 Implement `fixed_post` roaming behavior with 6m leash and scan sweeps in `src/sim/ai/enemyRoaming.ts`.
+- [x] 2.2 Implement `small_corridor` waypoint patrol with 6-14m range and endpoint dwell pauses.
 - [x] 2.3 Implement `room_pack` territorial spacing and shared squad aggro propagation.
-- [ ] 2.4 Implement `whole_map` sector-wide waypoint navigation avoiding entry crowding.
-- [ ] 3.1 Implement entry-zone safe buffer (`>= 10 m`, zero enemies) and soft perimeter cap (`<= 2` scouts).
-- [ ] 3.2 Implement deterministic `rareSpawnPolicy` restriction checking for entry zones, hubs, and `allowRareSpawns: false` maps.
+- [x] 2.4 Dropped: whole-map roaming. Nothing in the game called it, and roaming packs would break the guarded route and the pack distances of `enemy-placement`. Code and tests removed.
+- [x] 3.1 Covered by `enemy-placement`: 12 m without enemies around the start and none in sight within 20 m (`src/sim/level/placementTuning.ts`). The unused spawn check was removed.
+- [x] 3.2 Dropped: rare-spawn policy. Nothing called it and no map set `allowRareSpawns`. The start room gets no packs, and `calmOpening.ts` keeps elites away in the first Zone. Code and tests removed.

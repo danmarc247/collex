@@ -1,5 +1,5 @@
 import type { StationKind } from '../../sim/level';
-import { NPC_METADATA } from '../../sim/npc/hubRoutines/schedules.data';
+import { NPC_METADATA } from '../../sim/npc/crewCast';
 import type { ShiftIntroStateId } from '../../sim/npc/shiftIntro';
 import { PLAYER } from '../../sim/tuning';
 import type { CameraRig } from '../camera';

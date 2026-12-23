@@ -2,27 +2,35 @@
 
 ## Purpose
 
-Help players orient themselves using the radar and map overlay.
+Help players orient themselves with the corner radar and the tactical map overlay: explored ground, markers, waypoints and the way to the objective. The sector atlas is specified in `world-sector-atlas`.
 
 ## Requirements
 
 ### Requirement: Radar and overlay modes
-The circular corner radar SHALL centre on the player and rotate with the camera. Its zoom controls SHALL select 2.2, 3.4 or 5 pixels per metre. The tactical overlay SHALL stay north-up.
+The circular corner radar SHALL centre on the player and rotate with the camera. Its `[+]` and `[-]` controls SHALL step through 2.2, 3.4 and 5 pixels per metre and redraw the radar at once. The tactical overlay SHALL stay north-up.
 
 #### Scenario: Radar
 - **WHEN** the HUD starts
 - **THEN** the radar uses 3.4 pixels per metre with a ring inset of 16 CSS pixels
 
+#### Scenario: Radar zoom
+
+- **WHEN** the player activates `[+]` or `[-]` on the corner radar
+- **THEN** the scale moves one step within 2.2, 3.4 and 5 pixels per metre, stops at either end, and the visible range changes with it
+
 ### Requirement: Toggling the overlay
-Pressing M SHALL toggle the overlay while the flow state is playing and no inventory, settings, world map or debug atlas is open; a click on the minimap SHALL toggle it too. The player SHALL keep moving and fighting while it is open.
+
+While the flow state is playing, M or a click on the radar SHALL toggle the overlay. When another panel is open, the overlay SHALL replace it. The simulation SHALL keep running while the overlay is open, but the HUD captures movement and attacks, so the player stands still.
 
 #### Scenario: M in play
+
 - **WHEN** M is pressed during play with no panel open
 - **THEN** the overlay opens with the hex coordinates and room count
 
 #### Scenario: M with inventory open
+
 - **WHEN** M is pressed while the inventory is open
-- **THEN** nothing toggles
+- **THEN** the inventory closes and the overlay opens in its place
 
 ### Requirement: Exploration cache
 The HUD SHALL keep explored terrain until the level changes and rebuild the cache when the map revision or size changes.
@@ -56,12 +64,33 @@ The radar SHALL draw a translucent heading cone with a half-angle of 0.45 radian
 - **WHEN** the player faces east on an unrotated camera
 - **THEN** the cone points right
 
-### Requirement: Exit pointer
-A custom waypoint SHALL take priority over a provider objective, which in turn takes priority over an open exit.
+### Requirement: Skinnable map colours
+
+The radar frame, disc, heading cone and waypoint SHALL take their colours from the `--map-*` CSS tokens. The canvas palette SHALL be cached and SHALL NOT read styles every frame.
+
+#### Scenario: Token override
+
+- **WHEN** `--map-frame-border`, `--map-disc-bg` or `--map-waypoint-color` is overridden on the HUD root
+- **THEN** the page elements and the cached canvas palette both use the new values
+
+### Requirement: Guidance priority and rim pointer
+
+A custom waypoint SHALL take priority over a provider objective, which in turn takes priority over an open exit. A target beyond the radar SHALL have a chevron on the rim at its bearing and its distance in metres. Placing a pin SHALL NOT remove the objective behind it.
 
 #### Scenario: Exit far away
+
 - **WHEN** the open exit is beyond the radar with no other guidance active
 - **THEN** a rim chevron points toward it
+
+#### Scenario: Distance
+
+- **WHEN** the active target is 42 m away and beyond the radar
+- **THEN** the readout shows `42 m`
+
+#### Scenario: Pin over objective
+
+- **WHEN** an objective is active and the player places and later clears a pin
+- **THEN** guidance follows the pin first and then the objective again
 
 ### Requirement: Dial and readout
 The radar SHALL show the player’s hex, heading and visited room count.
@@ -168,8 +197,41 @@ M SHALL toggle a centred north-up overlay of min(60 % of window width, window he
 - **WHEN** the window is 640 by 360 px
 - **THEN** the overlay map is 240 px square, the legend is visible and the corner radar keeps its position
 
+### Requirement: Overlay display modes, header and legend filter
+
+The overlay SHALL offer a full panel and a transparent display mode; switching SHALL keep pan, zoom and waypoint, and play continues in both. Its header SHALL show the Sector and Zone name with the clearance percentage, or visited of total rooms in an Outpost. Each legend category SHALL be a toggle that hides or shows its markers and reports its state through `aria-pressed`.
+
+#### Scenario: Switch the display mode
+
+- **WHEN** the overlay is open and the player switches the display mode
+- **THEN** it changes between `panel` and `transparent` with the same pan, zoom and waypoint, and the game is not paused
+
+#### Scenario: Header
+
+- **WHEN** the overlay is shown in a combat Zone
+- **THEN** the header names the Sector and Zone and shows the live clearance percentage
+
+#### Scenario: Filter a category
+
+- **WHEN** the player activates a legend category
+- **THEN** its `aria-pressed` state flips and its markers are hidden or restored on the next redraw
+
+### Requirement: Marker providers
+
+`registerMapMarkerProvider(provider)` SHALL let other systems supply typed markers to the radar and the overlay and SHALL return a function that unregisters them. Markers SHALL follow their visibility mode (`visible`, `revealed` or `always`) and the legend filter. A provider that throws SHALL be skipped without affecting other markers.
+
+#### Scenario: Register and unregister
+
+- **WHEN** a provider returns a marker in a revealed cell and is later disposed
+- **THEN** the marker and its legend category appear on both maps and then disappear
+
+#### Scenario: Hidden cell and failing provider
+
+- **WHEN** one provider returns a `visible` marker in an unrevealed cell and another throws
+- **THEN** the first marker is not drawn, the failing provider is skipped and all other markers are drawn
+
 ### Requirement: Waypoint
-A click or focused Enter at view centre SHALL pin only revealed floor hexes, snapping to their centres. The waypoint SHALL show on the overlay and the radar; outside the radar radius a hollow arrow on the rim SHALL point at it. It SHALL clear when the player comes within 3.5 m for an ordinary pin or the movement arrival radius for a travel destination, on Delete, Backspace or the clear button, on a click on the same hex, and on a level change.
+A click or focused Enter at view centre SHALL pin only revealed floor hexes, snapping to their centres. The waypoint SHALL show on the overlay and the radar; outside the radar radius a hollow arrow on the rim SHALL point at it. It SHALL clear when the player comes within 3.5 m for an ordinary pin or the movement arrival radius of 0.45 m for a travel destination, on Delete, Backspace or the clear button, on a click on the same hex, and on a level change.
 
 #### Scenario: Snap to hex
 - **WHEN** the player clicks world point x 30.2, z 20.1 on revealed floor
@@ -180,7 +242,7 @@ A click or focused Enter at view centre SHALL pin only revealed floor hexes, sna
 - **THEN** the rim arrow is at rim angle pi/2 rad (6 o'clock)
 
 #### Scenario: Reached
-- **WHEN** the player comes within 1.0 m of the waypoint
+- **WHEN** the player comes within 3.5 m of a pin that has no travel order
 - **THEN** the waypoint is cleared on both maps
 
 #### Scenario: Unrevealed hex

@@ -6,6 +6,7 @@ import { panelMotionStarted } from '../../src/engine/motion';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { registerSheetTab } from '../../src/game/hud/character/sheetRegistry';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
+import { hudViewScale } from '../../src/game/hud/viewportScale';
 import type { Command } from '../../src/sim/actions';
 import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
@@ -290,6 +291,84 @@ describe('Unified Character & Gear screen', () => {
       await page.viewport(1280, 720);
     }
   });
+
+  test.each([
+    [1280, 720],
+    [3840, 2160],
+  ] as const)(
+    'full sheet at %ix%i: three columns side by side, and changes stay in the frame budget',
+    async (w, h) => {
+      await page.viewport(w, h);
+      try {
+        const affixes = Array.from({ length: 5 }, (_, i) => ({
+          id: 'flat_damage',
+          stat: 'damage' as const,
+          value: 5 + i * 2,
+          paradox: false,
+        }));
+        const items = Array.from({ length: 40 }, (_, i) =>
+          makeItem(i + 10, { affixes, tier: 5, sockets: { lens: null, cue: null } }),
+        );
+        setup({ items, equipped: { ...noGear(), weapon: makeItem(1, { affixes }) } });
+        hud.toggleInventory(true);
+        q('[data-testid=detailed-stats-toggle]').click();
+        q('.bag [data-item-id="10"]').click();
+        // The scale follows a resize one frame later; every size below depends on it.
+        await expect
+          .poll(() => q('.hud').style.getPropertyValue('--hud-scale'))
+          .toBe(String(hudViewScale(w, h)));
+        const panel = q('[data-testid=inventory-panel]');
+        const box = panel.getBoundingClientRect();
+        const columns = ['character', 'paperdoll', 'bag'].map((name) => q(`[data-testid=inv-col-${name}]`));
+        columns.forEach((column, i) => {
+          const r = column.getBoundingClientRect();
+          expect.soft(r.left, column.className).toBeGreaterThanOrEqual(box.left);
+          expect.soft(r.right, column.className).toBeLessThanOrEqual(box.right);
+          expect.soft(column.scrollWidth, column.className).toBeLessThanOrEqual(column.clientWidth + 1);
+          const next = columns[i + 1]?.getBoundingClientRect();
+          if (next) expect.soft(r.right, column.className).toBeLessThanOrEqual(next.left + 1);
+        });
+        expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth + 1);
+        expect(smallText()).toEqual([]);
+        // Chart labels stay inside their box and off their own value.
+        for (const label of panel.querySelectorAll<SVGTextElement>('.inv-viz-box svg text')) {
+          if (!label.textContent) continue;
+          const r = label.getBoundingClientRect();
+          const around = (label.closest('.inv-viz-box') as HTMLElement).getBoundingClientRect();
+          expect.soft(r.left, label.textContent).toBeGreaterThanOrEqual(around.left);
+          expect.soft(r.right, label.textContent).toBeLessThanOrEqual(around.right);
+        }
+        const names = [...panel.querySelectorAll('.cs-radar .cs-axis')];
+        const values = [...panel.querySelectorAll('.cs-radar .cs-axis-val')];
+        expect(names).toHaveLength(6);
+        names.forEach((name, i) => {
+          const [a, b] = [name, values[i] as Element].map((el) => el.getBoundingClientRect());
+          const shared = Math.min(a?.bottom ?? 0, b?.bottom ?? 0) - Math.max(a?.top ?? 0, b?.top ?? 0);
+          expect.soft(shared / (a?.height ?? 1), name.textContent ?? '').toBeLessThan(0.35);
+        });
+        const roll = q('.ucs-compare-pane .tt-roll:last-child');
+        roll.scrollIntoView({ block: 'center' });
+        const shots: string | undefined = import.meta.env.VITE_SHOTS;
+        if (shots) await page.screenshot({ path: `${shots}/item-view-${w}x${h}.png` });
+
+        // The sheet's own work per frame, style and layout included. The software renderer of the
+        // tests says nothing about the picture's frame time, so only this part has a limit here.
+        const work: number[] = [];
+        for (let i = 0; i < 30; i++) {
+          await new Promise(requestAnimationFrame);
+          const start = performance.now();
+          store.setState({ hp: 50 + (i % 40), energy: i, items: i % 10 ? items : [...items] });
+          void panel.offsetHeight;
+          work.push(performance.now() - start);
+        }
+        work.sort((a, b) => a - b);
+        expect(work[15], 'median').toBeLessThanOrEqual(16.6);
+        expect(work[28], 'p95').toBeLessThanOrEqual(33);
+      } finally {
+        await page.viewport(1280, 720);
+      }
+    },
+  );
 
   test('Small viewport text sizes: core stat tiles stay within panel width at text size 0.85 and 1.3', async () => {
     await page.viewport(640, 360);

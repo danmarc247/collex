@@ -48,6 +48,13 @@ export function areFloorHazardsEnabledForScene(sceneId: string, tilesetId?: stri
   return true;
 }
 
+/** The arena of the last fight: the Sovereign brings all its danger. Other floors may share its tileset. */
+const FINAL_ARENA = 'wet_room_finale';
+
+export function levelHasFloorHazards(level: Level, sceneId: string, tilesetId: string | null): boolean {
+  return level.zoneId !== FINAL_ARENA && areFloorHazardsEnabledForScene(sceneId, tilesetId);
+}
+
 interface WorldFloorHazardsEntry {
   levelRef: Level;
   sceneId: string;
@@ -67,12 +74,12 @@ export function resolveLevelTilesetId(sceneId: string, level: Level): string | n
 
 /**
  * Returns the live per-world floor hazards simulation state when active for the current Sector 2+
- * scene, or `null` when floor hazards are disabled (hubs, Sector 1 zones, or uninitialized).
+ * scene, or `null` when floor hazards are disabled (hubs, Sector 1 zones, the final arena, or uninitialized).
  */
 export function getWorldFloorHazardsState(sim: Sim, tilesetIdOverride?: string | null): TrapSimState | null {
   const r = run(sim.world);
   const tilesetId = tilesetIdOverride ?? resolveLevelTilesetId(r.scene, sim.level);
-  if (!areFloorHazardsEnabledForScene(r.scene, tilesetId)) return null;
+  if (!levelHasFloorHazards(sim.level, r.scene, tilesetId)) return null;
   const entry = worldFloorHazards.get(sim.world);
   if (!entry || entry.levelRef !== sim.level || entry.sceneId !== r.scene) return null;
   return entry.trapState;

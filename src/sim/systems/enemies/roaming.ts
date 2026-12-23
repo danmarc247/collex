@@ -13,10 +13,12 @@ import {
 import { type Room, roomAt, roomInMetres } from '../../level';
 import { cellAt } from '../../nav';
 import { Enemy, Facing, Position } from '../../traits';
-import { ENEMY_STATS, type EnemyStats } from '../../tuning';
+import type { EnemyStats } from '../../tuning';
+import { getEnemyLiveState } from '../combat';
 import { createEnemyMap } from '../enemyMap';
 import { type EnemyExtra, must, type SimInternal } from '../internal';
 import { type EnemyRec, ID_MASK, STEP_S } from './shared';
+import { enemyStatsOf } from './species';
 
 type RoamingEntry =
   | { kind: 'fixed_post'; state: FixedPostState; entrySafe: boolean }
@@ -161,7 +163,8 @@ export function stepRoomPacks(sim: SimInternal, list: readonly Entity[], n: numb
     if (!ex) continue;
     const pos = must(e.get(Position));
     const fac = must(e.get(Facing));
-    const entry = ensureRoamingEntry(sim, e, E, ENEMY_STATS[E.kind], ex, pos, fac);
+    const stats = enemyStatsOf(sim, e, E, getEnemyLiveState(sim.world, e));
+    const entry = ensureRoamingEntry(sim, e, E, stats, ex, pos, fac);
     if (entry.kind === 'room_pack') {
       entry.state = { ...entry.state, position: { x: pos.x, z: pos.z } };
       let group = roomPackGroups.get(E.pack);

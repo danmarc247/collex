@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change path-routing. Update Purpose after archive.
+One routing system that answers how to get from here to there, for the map line and for travel to a waypoint.
 
 ## Requirements
 

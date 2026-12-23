@@ -13,10 +13,10 @@ import {
   saveWarning,
   title,
 } from './strings/menus';
-import { outpost2, outpost4 } from './strings/outposts';
+import { outpost2, outposts } from './strings/outposts';
 import { controlsHelp, hud } from './strings/playing';
 import { dubbing, gate, merchant, proptable, supervisor, vending } from './strings/services';
-import { flashNotice, settings } from './strings/settings';
+import { flashNotice, lootFilter, settings } from './strings/settings';
 import {
   greetings,
   outpost2Greetings,
@@ -98,6 +98,7 @@ export const STR = {
   dead,
   flashNotice,
   settings,
+  lootFilter,
   hud,
   controlsHelp,
   inventory,
@@ -115,7 +116,7 @@ export const STR = {
   dubbing,
   gate,
   outpost2,
-  outpost4,
+  outposts,
   supervisor,
   costs: CURRENCY_NAMES,
 } as const;
@@ -156,6 +157,9 @@ export const STAT_LABELS: Record<StatKey, string> = {
   detection: 'UI clarity',
   stillCritPct: 'Standing crit %',
   staggerPct: 'Stagger %',
+  resistBurnPct: 'Burn resistance %',
+  resistPoisonPct: 'Poison resistance %',
+  resistShockPct: 'Shock resistance %',
 };
 
 /** Format a number for the stat sheet: integers plain, others to one decimal. */

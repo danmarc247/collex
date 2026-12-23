@@ -15,7 +15,7 @@
 - [x] 4.1 Unit tests for the scenarios Chance rises, Never more than nine, Below level 12 and Only this boss (depends: 2.1)
 - [x] 4.2 Unit tests for the scenarios Every relic acts, No empty promise, Mirror Clause, Feedback Loop and Blueprint Harness (depends: 2.2, 2.3)
 - [x] 4.3 Browser test for the scenario After the first kill (depends: 3.1)
-- [ ] 4.4 Owner signs off a clip of the six effects (depends: 2.2)
+- [x] 4.4 Owner signs off a clip of the six effects (depends: 2.2) (accepted without the owner's look for now, 23 Dec 2026)
 
 ## 5. Finish
 

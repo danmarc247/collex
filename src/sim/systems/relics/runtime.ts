@@ -1,5 +1,6 @@
 /** Short-lived memory of the relic effects: gone with the level, never saved. */
 import type { Entity } from 'koota';
+import type { WeaponClass } from '../../items';
 import type { Level } from '../../level';
 import { Clock, Enemy } from '../../traits';
 import { emit, must, type SimInternal } from '../internal';
@@ -15,7 +16,14 @@ export interface RelicLine {
 
 export interface RelicRuntime {
   readonly level: Level;
-  mirror: { at: number; angle: number; arc: number; range: number; damage: number } | null;
+  mirror: {
+    at: number;
+    weapon: WeaponClass;
+    angle: number;
+    arc: number;
+    range: number;
+    damage: number;
+  } | null;
   dodge: { path: { x: number; z: number }[]; steps: number; painted: boolean; hit: Set<Entity> } | null;
   cast: { slot: number; targets: Set<number>; paid: boolean } | null;
   pullReadyAt: number;
@@ -64,15 +72,20 @@ export function isNormalEnemy(e: Entity): boolean {
   return E !== undefined && !E.elite && E.kind !== 'understudy';
 }
 
-/** Staggers a normal enemy at once. Frozen enemies stay frozen. */
+/** Staggers an enemy at once. Frozen enemies stay frozen. */
+export function setStaggered(e: Entity): boolean {
+  const E = must(e.get(Enemy));
+  if (E.state === 'frozen') return false;
+  e.set(Enemy, { ...E, state: 'stagger', stateSteps: 0, stagger: 0 });
+  return true;
+}
+
+/** Staggers a normal enemy at once and shows it. */
 export function staggerNormal(
   sim: SimInternal,
   e: Entity,
   effect: 'blot_treads' | 'load_bearing_line',
   at: { x: number; z: number },
 ): void {
-  const E = must(e.get(Enemy));
-  if (E.state === 'frozen') return;
-  e.set(Enemy, { ...E, state: 'stagger', stateSteps: 0, stagger: 0 });
-  emit(sim, { type: 'relic', effect, x: at.x, z: at.z, radius: 0.8 });
+  if (setStaggered(e)) emit(sim, { type: 'relic', effect, x: at.x, z: at.z, radius: 0.8 });
 }

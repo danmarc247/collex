@@ -83,12 +83,13 @@ export function hurtPlayer(
   if (!opts?.tick && inGrace(sim)) return false;
   const attackerLevel = opts?.attackerLevel ?? (source ? enemyFightLevel(sim, source) : undefined);
   const gapLevel = opts?.gapLevel ?? opts?.attackerLevel ?? (source ? gapLevelOf(sim, source) : undefined);
-  // shock first, then the limit: one hit stays survivable for a shocked player too
+  // shock and paradox items first, then the limit: one hit stays survivable with them too
   const hit = limitHit(
     raw *
       gapDamageTaken(gapTo(sim, gapLevel)) *
       playerDamageMult(sim, source) *
-      ailmentIncomingDamageMult(sim),
+      ailmentIncomingDamageMult(sim) *
+      (1 + sim.p.downsides.damageTakenPct / 100),
     h.max,
     run(sim.world).level,
     attackerLevel,

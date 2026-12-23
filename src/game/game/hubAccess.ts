@@ -3,9 +3,10 @@
 import type { Command, SceneId } from '../../sim/actions';
 import { listSectorModules } from '../../sim/content/registry';
 import type { StationKind } from '../../sim/level';
-import { observeRun } from '../../sim/observations';
+import { observeRun, observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import { completePrologueHubBriefing } from '../../sim/systems/flow';
+import { nearTelemetryWall } from '../contracts/telemetryWall';
 import type { Hud } from '../hud';
 import { createHubInteractionRouter } from '../hud/hubInteractionRouter';
 import { createHubShortcutRegistry } from '../hud/hubShortcuts';
@@ -103,7 +104,12 @@ export function createHubAccess(deps: {
   return {
     seenBeatIds,
     openNearStation() {
-      const near = observeRun(sim)?.nearStation ?? '';
+      const run = observeRun(sim);
+      const near = run?.nearStation ?? '';
+      if (near === '' && run) {
+        const at = observeWorld(sim).players[0]?.position;
+        return at && nearTelemetryWall(run, at) ? router.openTelemetryWall() : false;
+      }
       if (near === '' || near === 'exit') return false;
       router.openHubStation(near, false);
       return true;

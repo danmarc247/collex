@@ -98,7 +98,7 @@ describe('Sector 3 progression, canonical levels, checkpoints, Outpost IV gate, 
       floors: 3,
       fixedZoneLevel: 13,
       bossId: 'ultraviolet_choreographer',
-      bossName: 'ULTRAVIOLET CHOREOGRAPHER',
+      bossName: 'ULTRAVIOLET REGULATOR',
       fixedBossLevel: 16,
     });
     expect(getSector3ZoneConfig('triptych_monolith')).toMatchObject({

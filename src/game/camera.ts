@@ -26,7 +26,7 @@ export const CAMERA = {
   distance: 15.5,
   distanceMin: 9,
   distanceMax: 25,
-  /** Follow smoothing time in seconds (GAME.md lists 0.1-0.2 s; 0.08 s kept for crisp lock & tests). */
+  /** Follow smoothing time in seconds (GAME.md allows 0.08-0.2 s; the shortest keeps the lock crisp). */
   smoothTime: 0.08,
   /** Zoom distance smoothing time in seconds. */
   zoomSmoothTime: 0.1,

@@ -1,6 +1,6 @@
 /** The basic shapes and which of them each person is made of. */
 import * as THREE from 'three/webgpu';
-import type { HubRoutineNpcId } from '../../../../sim/npc/hubRoutines';
+import type { HubCrewId } from '../../../../sim/npc/crewCast';
 import type { PartPlacement, PbrPartStyle } from './bake';
 
 const PBR_STYLES = {
@@ -96,7 +96,7 @@ export function createPrimitiveTemplates(): PrimitiveTemplates {
 }
 
 export function buildRolePartLists(
-  id: HubRoutineNpcId,
+  id: HubCrewId,
   t: PrimitiveTemplates,
 ): { opaque: PartPlacement[]; accent: PartPlacement[] } {
   const suitStyle =

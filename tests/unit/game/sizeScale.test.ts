@@ -12,7 +12,12 @@ const FILES = [
     (name) => `styles/${name}.css`,
   ),
   ...['storyPages.css', 'skillLoadoutPanel.css', 'skillNumbers.css', 'worldMap.css', 'stashPanel/styles.ts'],
-  ...['character/characterScreen.css', 'inventory/comparison.css', 'stations/sidePanel.css'],
+  ...[
+    'lootFilter.css',
+    'character/characterScreen.css',
+    'inventory/comparison.css',
+    'stations/sidePanel.css',
+  ],
   ...inFolder('character/styles', '.css'),
   ...inFolder('menus', '.css'),
   ...inFolder('menus', '.ts'),

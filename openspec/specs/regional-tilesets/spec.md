@@ -39,7 +39,7 @@ The game SHALL define 21 tilesets: 5 hubs and 16 sector tilesets, grouped in 5 s
 | V | hub_collapse | splintered_web, astrolabe_abyss, synaptic_cortex, wet_room_finale (final stage) |
 
 ### Requirement: Which tileset a level gets
-A level's tileset SHALL follow from its theme, seed and depth: hubs cycle through the five hub tilesets by depth, tenement picks subdeck_media for an even seed and corroded_noir for an odd one, foundry picks ferrofluid_forge for an even seed and sodium_lightbox for an odd one, and stacks picks entry (depth plus seed and 255) modulo 14 of the fixed rotation below. Any other theme SHALL use corroded_noir.
+A level that names its tileset, as every campaign Zone does, SHALL use it. Otherwise the tileset SHALL follow from the level's theme, seed and depth: hubs cycle through the five hub tilesets by depth, tenement picks subdeck_media for an even seed and corroded_noir for an odd one, foundry picks ferrofluid_forge for an even seed and sodium_lightbox for an odd one, and stacks picks entry (depth plus seed and 255) modulo 14 of the fixed rotation below. Any other theme SHALL use corroded_noir.
 
 #### Scenario: Hub at depth 0
 - **WHEN** the hub level is shown

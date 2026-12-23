@@ -4,7 +4,7 @@ import { itemActionButtons } from '../itemActions';
 import { buyOffer, offer, stimOffer } from '../prices';
 import { STR } from '../strings';
 import { itemRow, offerButton, priceTag, refusalLine, type StationCtx, section, stockList } from './common';
-import { buildOutpost4Shop } from './outpost4';
+import { buildOutpostShop } from './outpostShop';
 
 /** What each restock tier gives; a test compares it with the rules of the simulation. */
 export const RESTOCK_TIER_EFFECTS = {
@@ -135,7 +135,7 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
   if (s.depth === 1 || s.outpost2) {
     sections.push(...buildOutpost2MerchantSections(c));
   }
-  sections.push(...buildOutpost4Shop(c));
+  sections.push(...buildOutpostShop(c));
   sections.push(
     section(STR.merchant.stock, stimRow, stockList(c, 'merchant', s.stock.merchant)),
     section(STR.merchant.sellBag, bag),

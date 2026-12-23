@@ -23,8 +23,8 @@ interface Trail {
   life: number;
   gain: number;
   inner: number;
-  /** A ring that keeps its size and only fades. */
-  still: boolean;
+  /** Size of a ring that only fades, 0 to 1 of its full size. 0: it runs outward. */
+  still: number;
 }
 
 const POOL = 96;
@@ -51,7 +51,7 @@ export class Trails {
         life: 1,
         gain: 1,
         inner: 0.4,
-        still: false,
+        still: 0,
       });
     }
   }
@@ -98,7 +98,7 @@ export class Trails {
     t.life = s.life;
     t.gain = s.gain;
     t.inner = 0.06;
-    t.still = still;
+    t.still = still ? ('rest' in s ? s.rest : 0.5) : 0;
     this.list.push(t);
   }
 
@@ -136,7 +136,7 @@ export class Trails {
         s.shape = DECAL.ring;
         s.arc = Math.PI * 2;
         // Ease-out expansion, ring fades and thins as it grows.
-        const e = t.still ? 0.5 : 1 - (1 - u) * (1 - u);
+        const e = t.still || 1 - (1 - u) * (1 - u);
         s.fill = 0.12 + 0.86 * e;
         s.inner = t.inner * (1.6 - u);
         s.alpha = 1 - u;

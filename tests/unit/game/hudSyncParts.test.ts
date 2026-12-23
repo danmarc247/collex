@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { CameraRig } from '../../../src/game/camera';
+import { TELEMETRY_WALL_SPOT } from '../../../src/game/contracts/telemetryWall';
+import { HUB_SHORTCUTS } from '../../../src/game/game/hubShortcuts.data';
+import { UNNAMED_BOSS_NAME } from '../../../src/game/hud/bossHudState';
 import type { EnemyScan } from '../../../src/game/hudSync/enemies';
 import {
   barLevel,
@@ -118,10 +121,10 @@ describe('enemy bars', () => {
   });
 
   test('names: the model when there is one, with ELITE in front, and the fallback for a boss', () => {
-    expect(barName(E, undefined, false, undefined)).toBe('STANDIN');
+    expect(barName(E, undefined, false, undefined)).toBe('PROXY FRAME');
     const model = live({ archetypeId: 'paper_guard' });
     expect(barName({ ...E, elite: true }, model, false, undefined)).toBe('ELITE PAPER GUARD');
-    expect(barName(E, undefined, true, undefined)).toBe('THE UNDERSTUDY');
+    expect(barName(E, undefined, true, undefined)).toBe(UNNAMED_BOSS_NAME);
   });
 });
 
@@ -187,14 +190,21 @@ describe('minimap', () => {
 });
 
 describe('station prompt', () => {
-  const at = (nearStation: string, exitOpen = false, depth = 0) =>
-    stationPrompt({ nearStation, exitOpen, depth, scene: 'hub' } as Parameters<typeof stationPrompt>[0]);
+  const at = (nearStation: string, exitOpen = false, depth = 0, pos = { x: 0, z: 0 }) =>
+    stationPrompt({ nearStation, exitOpen, depth, scene: 'hub' } as Parameters<typeof stationPrompt>[0], pos);
 
   test('nothing in reach, a sealed exit, an open one, and the other names in Outpost II', () => {
     expect(at('')).toBeNull();
-    expect(at('exit')?.text).toBe('Exit sealed. The scene is not finished.');
+    expect(at('exit')?.text).toBe('Exit sealed. The sector is not finished.');
     expect(at('exit', true)?.text).toBe('F  Leave the sector');
     expect(at('merchant')?.text).not.toBe(at('merchant', false, 1)?.text);
+  });
+
+  test('the telemetry wall names its shortcut, and a station in reach comes first', () => {
+    const key = HUB_SHORTCUTS.find((s) => s.target === 'telemetry')?.code.replace('Key', '');
+    expect(at('', false, 0, TELEMETRY_WALL_SPOT)?.text).toBe(`F  Read the telemetry wall [${key}]`);
+    expect(at('', false, 1, TELEMETRY_WALL_SPOT)).toBeNull();
+    expect(at('supervisor', false, 0, TELEMETRY_WALL_SPOT)?.text).toContain('Talk to');
   });
 });
 

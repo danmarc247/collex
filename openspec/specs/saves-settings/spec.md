@@ -18,9 +18,9 @@ The game SHALL persist data in IndexedDB under the keys `collex.save.v1` (run), 
 - **THEN** it is treated as no story state
 
 ### Requirement: Settings content and validation
-Settings SHALL hold master, effects and ambience volumes (0 to 1), reducedMotion, subtitles, textScale (0.5 to 2) and quality (auto, minimal, low, mid, high, ultra). A stored value that fails validation SHALL be ignored and replaced by the defaults.
+Settings SHALL hold, among the options of the settings screen, the master, effects, ambience and music volumes (0 to 1), reducedMotion, subtitles, the text size (0.85 to 1.3; stored values from 0.5 to 2 are accepted and limited to that range) and quality (auto, minimal, low, mid, high, ultra). A stored value that fails validation SHALL be ignored and replaced by the defaults.
 
-Defaults: master 0.8, effects 0.9, ambience 0.8, reducedMotion false, subtitles true, textScale 1, quality ultra. When nothing valid is stored, reducedMotion SHALL start true if the OS prefers reduced motion.
+Defaults: master 0.8, effects 0.9, ambience 0.8, music 0.7, reducedMotion false, subtitles true, textScale 1, quality ultra. When nothing valid is stored, reducedMotion SHALL start true if the OS prefers reduced motion.
 
 #### Scenario: Invalid stored settings
 - **WHEN** the stored settings hold master 3 or an unknown quality
@@ -64,12 +64,12 @@ A save SHALL be JSON with `v` 2, the seed, the inventory, the run counters, the 
 
 | Part | Content and limits |
 |---|---|
-| inventory | bag of at most 40 items, six equipped slots, stims at most 5, Scrip, Tape and Redactions, next item id |
+| inventory | bag of at most 40 items, six equipped slots, stims at most 5, Scrip, Alloy & Bolts and Cipher Keys, next item id |
 | run counters | kills, deaths, sectorsCleared, bestDepth, compliance (0 to 100), friction (0 to 100), fellFor |
 | character | level 1 to 30 and XP below the next threshold until the cap. Writes at level 30 store 0 XP. Valid legacy level values from 31 through 99 migrate to 30 |
 
 ### Requirement: When the game saves
-The game SHALL write the run save (and the story state when the narrator has one) every 12 seconds of play, when the tab becomes hidden and when the game is disposed. A hidden tab during play SHALL also pause the game. Test mode SHALL never load or write saves.
+The game SHALL write the run save (and the story state when the narrator has one) every 12 seconds of play, after every floor change, when the tab becomes hidden, on `pagehide` and when the game is disposed. A hidden tab during play SHALL also pause the game. Test mode SHALL never load or write saves.
 
 #### Scenario: Autosave interval
 - **WHEN** 12 seconds of play pass outside test mode
@@ -78,6 +78,16 @@ The game SHALL write the run save (and the story state when the narrator has one
 #### Scenario: Tab hidden
 - **WHEN** the tab becomes hidden while playing
 - **THEN** a save is written and the flow goes to paused
+
+#### Scenario: Tab closed
+
+- **WHEN** a `pagehide` event fires during play
+- **THEN** a save write has started before the handler returns
+
+#### Scenario: Next floor
+
+- **WHEN** the player enters floor 2 of a Zone
+- **THEN** the stored save names that Zone and floor 2
 
 #### Scenario: Test mode ignores saves
 - **WHEN** the game boots with `?test=1`

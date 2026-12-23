@@ -5,30 +5,19 @@ import {
   CUE_MODIFIER_PROFILES,
   calculateSocketExtractCost,
   calculateSocketInsertCost,
-  computeOvercritCascade,
   computeRigCalibrationDefense,
-  createParadoxAffix,
-  evaluateEffectiveCooldownPct,
-  evaluateEffectiveCritChancePct,
-  evaluateParadoxCombatStats,
   extractSocketGem,
   generateParadoxAffixes,
   generateTier6ParadoxItem,
   hasSocketSupport,
   insertSocketGem,
-  isParadoxFrictionEligible,
   LENS_EFFECT_IDS,
   LENS_MODIFIER_PROFILES,
-  NORMAL_COOLDOWN_CAP_PCT,
-  NORMAL_CRIT_CHANCE_CAP_PCT,
   PARADOX_AFFIX_CATALOG,
-  PARADOX_COOLDOWN_CAP_PCT,
-  PARADOX_CRIT_CHANCE_CAP_PCT,
   ParadoxAffixSpecSchema,
   paradoxFrictionScale,
   rerollAffixWithDubbing,
   resolveEquippedPairSynergies,
-  resolveEquippedParadoxProfile,
   resolveEquippedSocketProfile,
   resolveFramePairSynergy,
   resolveFrameSocketProfile,
@@ -37,8 +26,7 @@ import {
   SocketCostSchema,
 } from '../../../src/sim/items/craftingParadox';
 import { generateItem, makeGem } from '../../../src/sim/items/generate';
-import { sheet } from '../../../src/sim/items/stats';
-import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS, type Item } from '../../../src/sim/items/types';
+import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS } from '../../../src/sim/items/types';
 import { createRng } from '../../../src/sim/rng';
 
 function makeInventory(
@@ -94,9 +82,6 @@ describe('Lens Gem & Cue Core socket modifier profiles', () => {
     expect(profile.energyRegenPct).toBe(-30);
     expect(CUE_MODIFIER_PROFILES.cut_to_black.critDamagePct).toBe(120);
     expect(CUE_MODIFIER_PROFILES.cut_to_black.energyRegenPct).toBe(-30);
-
-    const combat = evaluateParadoxCombatStats(sheet(inv.equipped), inv.equipped, 0);
-    expect(combat.energyRegenMult).toBe(0.7);
   });
 });
 
@@ -419,13 +404,11 @@ describe('Rig Calibration 0-15 defense scaling and Dubbing affix rerolls', () =>
   });
 });
 
-describe('Tier 6 Paradox affix generation, friction gating & double-edged modifiers', () => {
+describe('Tier 6 Paradox affix generation, friction gating', () => {
   test('validates Paradox catalog specs and blocks Tier 6 Paradox generation at friction 0', () => {
     for (const spec of PARADOX_AFFIX_CATALOG) {
       expect(ParadoxAffixSpecSchema.safeParse(spec).success).toBe(true);
     }
-    expect(isParadoxFrictionEligible(0)).toBe(false);
-    expect(isParadoxFrictionEligible(1)).toBe(true);
     expect(paradoxFrictionScale(0)).toBe(0);
     expect(paradoxFrictionScale(100)).toBe(1.5);
 
@@ -460,117 +443,6 @@ describe('Tier 6 Paradox affix generation, friction gating & double-edged modifi
       expect(a.item.tier).toBe(6);
       expect(a.item.sockets).toEqual({ lens: null, cue: null });
       expect(a.paradoxAffixes.some((af) => af.id === 'overcapped_singularity' && af.paradox)).toBe(true);
-      expect(a.doubleEdgedModifiers.every((m) => m.active)).toBe(true);
     }
-  });
-
-  test('gates double-edged Paradox modifiers strictly on Friction thresholds and scales downsides', () => {
-    const { inv, rng } = makeInventory(55);
-    const helm: Item = {
-      ...generateItem(rng, inv, { kind: 'head', tier: 6, level: 25, friction: 80 }),
-      affixes: [
-        createParadoxAffix('overcapped_singularity', 133), // minFriction: 1, +damageTakenPct
-        createParadoxAffix('temporal_breach', 30), // minFriction: 15, -energyRegenPct
-      ],
-    };
-    const boots: Item = {
-      ...generateItem(rng, inv, { kind: 'boots', tier: 6, level: 25, friction: 80 }),
-      affixes: [
-        createParadoxAffix('redacted_plating', 14), // minFriction: 40, -moveSpeedPct, breaks resist cap
-      ],
-    };
-    inv.equipped.head = helm;
-    inv.equipped.boots = boots;
-
-    // Friction 0: all paradox double-edged modifiers dormant.
-    const f0 = resolveEquippedParadoxProfile(inv.equipped, 0);
-    expect(f0.active).toBe(false);
-    expect(f0.breaksCritCap).toBe(false);
-    expect(f0.breaksCooldownCap).toBe(false);
-    expect(f0.breaksResistCap).toBe(false);
-    expect(f0.downsides).toEqual({
-      armor: 0,
-      retention: 0,
-      moveSpeedPct: 0,
-      energyRegenPct: 0,
-      damageTakenPct: 0,
-      selfDamagePctOnCrit: 0,
-    });
-
-    // Friction 10: only overcapped_singularity (minFriction 1) activates.
-    const f10 = resolveEquippedParadoxProfile(inv.equipped, 10);
-    expect(f10.active).toBe(true);
-    expect(f10.breaksCritCap).toBe(true);
-    expect(f10.breaksCooldownCap).toBe(false);
-    expect(f10.breaksResistCap).toBe(false);
-    expect(f10.downsides.damageTakenPct).toBeGreaterThan(0);
-    expect(f10.downsides.energyRegenPct).toBe(0);
-
-    // Friction 60: all three activate and penalties scale higher than at friction 10.
-    const f60 = resolveEquippedParadoxProfile(inv.equipped, 60);
-    expect(f60.breaksCritCap).toBe(true);
-    expect(f60.breaksCooldownCap).toBe(true);
-    expect(f60.breaksResistCap).toBe(true);
-    expect(f60.downsides.damageTakenPct).toBeGreaterThan(f10.downsides.damageTakenPct);
-    expect(f60.downsides.energyRegenPct).toBeLessThan(0);
-    expect(f60.downsides.moveSpeedPct).toBeLessThan(0);
-  });
-
-  test('Overcapped Singularity breaks 100% crit cap (145%) and triggers deterministic overcrit cascade', () => {
-    const { inv, rng } = makeInventory(64);
-    const weapon = generateItem(rng, inv, {
-      kind: 'weapon',
-      weaponClass: 'rifle',
-      tier: 6,
-      level: 25,
-      friction: 50,
-    });
-    weapon.affixes = [createParadoxAffix('overcapped_singularity', 133)]; // 12 base + 133 = 145% crit chance!
-    inv.equipped.weapon = weapon;
-
-    // Without crit cap break, crit chance clamps at 100%.
-    expect(evaluateEffectiveCritChancePct({ critPct: 133 }, false)).toBe(NORMAL_CRIT_CHANCE_CAP_PCT);
-    expect(evaluateEffectiveCooldownPct({ cooldownPct: 80 }, false)).toBe(NORMAL_COOLDOWN_CAP_PCT);
-    expect(evaluateEffectiveCooldownPct({ cooldownPct: 80 }, true)).toBe(80);
-    expect(evaluateEffectiveCooldownPct({ cooldownPct: 95 }, true)).toBe(PARADOX_COOLDOWN_CAP_PCT);
-
-    // With friction > 0, Overcapped Singularity breaks the 100% cap -> 145% effective crit chance.
-    const evalActive = evaluateParadoxCombatStats(sheet(inv.equipped), inv.equipped, 50);
-    expect(evalActive.effectiveCritChancePct).toBe(145);
-    expect(evalActive.effectiveCritChancePct).toBeGreaterThan(NORMAL_CRIT_CHANCE_CAP_PCT);
-    expect(evalActive.effectiveCritChancePct).toBeLessThanOrEqual(PARADOX_CRIT_CHANCE_CAP_PCT);
-    expect(evalActive.critChanceCapped).toBe(false);
-
-    // Deterministic overcrit cascade calculation at 145% crit, 2.0x crit multiplier, 100 base damage.
-    const det = computeOvercritCascade(100, evalActive.effectiveCritChancePct, 2.0);
-    expect(det.guaranteedCritTiers).toBe(1);
-    expect(det.excessCritChancePct).toBe(45);
-    expect(det.isOvercrit).toBe(true);
-    expect(det.cascadeMultiplier).toBe(2.0);
-    expect(det.finalDamage).toBe(200);
-    expect(det.expectedDamage).toBe(245); // 0.55 * 200 + 0.45 * 300 = 245
-
-    // Seeded roll cascade triggers tier-2 overcrit (300 damage) deterministically when roll < 45%.
-    let sawTier2 = false;
-    let sawTier1 = false;
-    const rollRng = createRng(42);
-    for (let i = 0; i < 30; i++) {
-      const hit = computeOvercritCascade(100, 145, 2.0, rollRng);
-      if (hit.triggeredTiers === 2) {
-        sawTier2 = true;
-        expect(hit.cascadeMultiplier).toBe(3.0);
-        expect(hit.finalDamage).toBe(300);
-      } else if (hit.triggeredTiers === 1) {
-        sawTier1 = true;
-        expect(hit.finalDamage).toBe(200);
-      }
-    }
-    expect(sawTier2).toBe(true);
-    expect(sawTier1).toBe(true);
-
-    // At friction 0, crit cap override is dormant and clamps back to 100%.
-    const evalDormant = evaluateParadoxCombatStats(sheet(inv.equipped), inv.equipped, 0);
-    expect(evalDormant.effectiveCritChancePct).toBe(NORMAL_CRIT_CHANCE_CAP_PCT);
-    expect(evalDormant.critChanceCapped).toBe(true);
   });
 });

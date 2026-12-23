@@ -153,6 +153,7 @@ export class EnemyKits {
       readonly lift: number;
       readonly scale: number;
       readonly hidden: number;
+      readonly ailments: number;
     },
     turn: THREE.Quaternion,
     time: number,
@@ -173,7 +174,7 @@ export class EnemyKits {
     const parts = this.droneParts(kit);
     for (let i = 0; i < parts.length; i++)
       moved(kit.parts[i] as KitPart, t, parts[i]?.local as THREE.Matrix4);
-    this.batches.pushFigure(parts, at.hidden, hash01(ent));
+    this.batches.pushFigure(parts, at.hidden, hash01(ent), 0, at.ailments);
     // The part matrices are shared scratch space. Consume them before the next drone.
     outline?.pushKit(parts, at.x, y - (kit.middle - kit.lowest) * at.scale, at.z);
     return true;

@@ -1,6 +1,6 @@
 /** Moves the persons and their beacons, once per frame, without creating objects. */
 import * as THREE from 'three/webgpu';
-import { HUB_ROUTINE_NPC_IDS, type HubRoutineNpcId, type HubTriadId } from '../../../../sim/npc/hubRoutines';
+import { HUB_CREW_CAST, type HubTriadId } from '../../../../sim/npc/crewCast';
 import { getSharedHubNpcCache } from './cache';
 import {
   BEACON_BASE_Y,
@@ -8,13 +8,16 @@ import {
   BEACON_EMISSIVE_BASE,
   BEACON_EMISSIVE_PULSE,
   BEACON_PULSE_SPEED,
+  HUB_NPC_PROFILES,
 } from './profiles.data';
 import { createNpcSlot } from './slot';
-import type { HubNpcRuntimeSlot, HubNpcView } from './types';
+import type { HubNpcPose, HubNpcRuntimeSlot, HubNpcView } from './types';
 
 const POS_SMOOTH_RATE = 18;
 const YAW_SMOOTH_RATE = 16;
 const TELEPORT_SNAP_DISTANCE = 4.0;
+/** The smoothed figure trails a walking person by about 0.08 m, and a standing one by nothing. */
+const WALK_LAG = 0.02;
 
 function normalizeYaw(yaw: number): number {
   return Math.atan2(Math.sin(yaw), Math.cos(yaw));
@@ -27,10 +30,22 @@ function shortestAngleDelta(from: number, to: number): number {
   return d;
 }
 
+/** Walk, breathe, brace against a noise or cower: a rigid figure leans and shrinks towards its feet. */
+function pose(slot: HubNpcRuntimeSlot, npc: HubNpcPose, lag: number, dt: number): void {
+  const { bodyGroup } = slot;
+  const cowers = npc.state === 'cower';
+  const walks = !cowers && lag > WALK_LAG;
+  slot.animPhase += dt * (walks ? 8.5 : 2.2);
+  bodyGroup.position.y = walks
+    ? Math.abs(Math.sin(slot.animPhase)) * 0.035
+    : Math.sin(slot.animPhase) * 0.012;
+  bodyGroup.rotation.x = cowers ? 0.3 : npc.braced ? -0.1 : walks ? 0.06 : 0;
+  bodyGroup.scale.y = HUB_NPC_PROFILES[slot.id].bodyScale[1] * (cowers ? 0.74 : npc.braced ? 0.93 : 1);
+}
+
 /**
- * Creates a pre-allocated Outpost-04 Living NPC & Debrief Beacon 3D View covering all 3
- * Named Hub Triad operators (`pell`, `solis`, `kroll`) and 3 Ambient Outpost Crew
- * (`sump_sweeper`, `offshift_runner`, `crate_courier`).
+ * Creates a pre-allocated Outpost-04 crew view: the 3 operators and up to 4 bystanders. It only
+ * follows the `Npc` trait of the simulation; who is absent there is hidden here.
  */
 export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
   const cache = getSharedHubNpcCache();
@@ -41,12 +56,11 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
     parent.add(group);
   }
 
-  const slots: HubNpcRuntimeSlot[] = HUB_ROUTINE_NPC_IDS.map((id) => createNpcSlot(id, cache));
-  const slotById = {} as Record<HubRoutineNpcId, HubNpcRuntimeSlot>;
-  for (const slot of slots) {
-    slotById[slot.id] = slot;
-    group.add(slot.root);
-  }
+  const slots: HubNpcRuntimeSlot[] = HUB_CREW_CAST.map(({ npcId, look }) =>
+    createNpcSlot(npcId, look, cache),
+  );
+  const slotById = new Map(slots.map((slot) => [slot.npcId, slot]));
+  for (const slot of slots) group.add(slot.root);
 
   let syncGen = 0;
   let visibleCountCached = 0;
@@ -56,15 +70,17 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
   return {
     group,
     slots,
-    getSlot(id) {
-      return slotById[id];
+    getSlot(npcId) {
+      const slot = slotById.get(npcId);
+      if (!slot) throw new Error(`No figure for ${npcId}`);
+      return slot;
     },
-    sync(routinesSnap, debriefsSnap, dtS = 1 / 60) {
+    sync(npcs, debriefsSnap, dtS = 1 / 60) {
       if (disposed) return;
 
       const safeDt = typeof dtS === 'number' && Number.isFinite(dtS) && dtS > 0 ? dtS : 0;
 
-      if (!routinesSnap || !Array.isArray(routinesSnap.npcs)) {
+      if (!npcs) {
         for (const slot of slots) {
           slot.root.visible = false;
           slot.initialized = false;
@@ -84,22 +100,22 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
       const posAlpha = safeDt > 0 ? 1 - Math.exp(-POS_SMOOTH_RATE * safeDt) : 0;
       const yawAlpha = safeDt > 0 ? 1 - Math.exp(-YAW_SMOOTH_RATE * safeDt) : 0;
 
-      for (const npcSnap of routinesSnap.npcs) {
-        const slot = slotById[npcSnap.id as keyof typeof slotById];
+      for (const npc of npcs) {
+        const slot = slotById.get(npc.id);
         if (!slot) continue;
 
         slot.lastSeenGen = syncGen;
         slot.root.visible = true;
         visible += 1;
 
-        const targetYaw = normalizeYaw(npcSnap.facingYaw);
-        const dx = npcSnap.x - slot.currentX;
-        const dz = npcSnap.z - slot.currentZ;
+        const targetYaw = normalizeYaw(npc.yaw);
+        const dx = npc.x - slot.currentX;
+        const dz = npc.z - slot.currentZ;
         const dist = Math.hypot(dx, dz);
 
         if (!slot.initialized || safeDt >= 0.5 || dist > TELEPORT_SNAP_DISTANCE) {
-          slot.currentX = npcSnap.x;
-          slot.currentZ = npcSnap.z;
+          slot.currentX = npc.x;
+          slot.currentZ = npc.z;
           slot.currentYaw = targetYaw;
           slot.initialized = true;
         } else {
@@ -113,16 +129,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
         slot.root.position.set(slot.currentX, 0, slot.currentZ);
         slot.root.rotation.y = slot.currentYaw;
 
-        // Deterministic cosmetic gait / breathing motion (zero allocations).
-        const isMoving = npcSnap.state === 'moving';
-        slot.animPhase += safeDt * (isMoving ? 8.5 : 2.2);
-        if (isMoving) {
-          slot.bodyGroup.position.y = Math.abs(Math.sin(slot.animPhase)) * 0.035;
-          slot.bodyGroup.rotation.x = 0.06;
-        } else {
-          slot.bodyGroup.position.y = Math.sin(slot.animPhase) * 0.012;
-          slot.bodyGroup.rotation.x = 0;
-        }
+        pose(slot, npc, dist, safeDt);
 
         // Diegetic pulsing overhead `!` beacon diamond for triad operators (`pell`, `solis`, `kroll`).
         let beaconActive = false;
@@ -143,9 +150,9 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
           }
         }
 
-        slot.root.userData.npcId = npcSnap.id;
-        slot.root.userData.category = npcSnap.category;
-        slot.root.userData.state = npcSnap.state;
+        slot.root.userData.npcId = npc.id;
+        slot.root.userData.category = slot.category;
+        slot.root.userData.state = npc.state;
         slot.root.userData.beaconActive = beaconActive;
       }
 

@@ -5,7 +5,15 @@
  */
 
 export type HubShortcutTarget =
-  'merchant' | 'gaffer' | 'supervisor' | 'stash' | 'proving_bay' | 'warp_gate' | 'weapon_rack' | 'hologram';
+  | 'merchant'
+  | 'gaffer'
+  | 'supervisor'
+  | 'stash'
+  | 'telemetry'
+  | 'proving_bay'
+  | 'warp_gate'
+  | 'weapon_rack'
+  | 'hologram';
 
 export interface HubShortcutBinding {
   readonly id: string;

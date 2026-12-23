@@ -45,6 +45,10 @@ The simulation SHALL buffer `dodge` inputs for `DODGE.bufferSteps` (`8` steps) a
 - **THEN** `energy` drops by `DODGE.cost`, `iframes` starts at `DODGE.iframes`, and `dodgeCooldown > 0`
 - **AND** the HUD store reports `dodgeCooldownPct > 0` until cooldown reaches `0`
 
+#### Scenario: Dodge button shows the remaining cooldown
+- **WHEN** half of the dodge cooldown is left
+- **THEN** the sweep of the skill buttons covers half of the dodge button, the button is dimmed and shows its cooling icon, and all three signs end with the cooldown
+
 ### Requirement: Directional input and smooth ground clicks
 Holding the left mouse button SHALL update the ground target continuously. Browser and headless simulation SHALL use the same deterministic hex field to skip intermediate centres when the player has clearance. Directional input SHALL cancel the target on the same step. Orders without the smoothing flag SHALL retain their original route for replay compatibility.
 
@@ -83,12 +87,12 @@ During `Player.state === 'dodge'`, the actors view SHALL spawn pose-frozen `Afte
 - **AND** `afterimages` count remains `0` on `low` tier
 
 ### Requirement: Locomotion Animation Blending, Lean, and Foot Grounding
-The hero actor view SHALL match walk/run/strafe clip playback rate to ground speed (`HERO_LOCO`), lean `rig.lean` laterally into turn angular velocity and forward into acceleration (disabled under `reducedMotion`), blend stride reach to zero during stop-plant deceleration, and maintain `HeroSkeleton` 2-bone leg IK foot grounding (`lowestContact`) without mutating ECS state.
+The hero actor view SHALL match walk/run/strafe clip playback rate to ground speed (`HERO_LOCO`), lean `rig.lean` towards the acceleration of the body: to the inner side of a turn, forward when starting and back when stopping, by at most 5 degrees, damped, upright at a steady speed and in a dodge (disabled under `reducedMotion`), blend stride reach to zero during stop-plant deceleration, and maintain `HeroSkeleton` 2-bone leg IK foot grounding (`lowestContact`) without mutating ECS state.
 
 #### Scenario: Turning and accelerating apply damped rig lean without mutating ECS state
 - **GIVEN** Unit K-04 runs and turns sharply in `ActorsView` with `reducedMotion: false`
 - **WHEN** `ActorsView.update()` runs over `10` rendered frames
-- **THEN** `rig.lean.rotation.z` and `rig.lean.rotation.x` respond proportionally to turn rate and acceleration, and return to `0` when `reducedMotion: true`
+- **THEN** `rig.lean.rotation.z` and `rig.lean.rotation.x` respond to turn rate and acceleration and stay within 5 degrees, and are `0` when `reducedMotion: true`
 - **AND** `snapshot().player` before and after rendering is deeply identical
 
 #### Scenario: Foot IK grounding keeps planted sole at floor height across walk and stop-plant

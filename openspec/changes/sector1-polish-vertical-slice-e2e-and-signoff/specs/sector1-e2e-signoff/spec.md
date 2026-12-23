@@ -77,8 +77,8 @@ All seven Sector I UI overlays SHALL maintain a computed font floor of `>= 12px`
 
 #### Scenario: UI text scan confirms zero occurrences of banned film-set terms
 - **GIVEN** the complete string content across all UI overlays and dialogue trees
-- **WHEN** an automated text scan searches for banned film-set terms (e.g. slate, director, action, cut)
-- **THEN** zero occurrences are found
+- **WHEN** an automated text scan searches for banned film-set terms (e.g. slate, director, reel, stage)
+- **THEN** zero occurrences are found, apart from listed lines that another spec prescribes or that use a word in its everyday sense; "action" and "cut" are allowed in their everyday sense
 
 ### Requirement: Owner Review Package and Traceability Validation
 The release sign-off workflow SHALL generate an automated fixed-camera screenshot gallery, verify the `dist-stable/` build, and pass `npm run spec:trace` with zero errors.

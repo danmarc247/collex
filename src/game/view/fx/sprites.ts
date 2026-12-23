@@ -25,6 +25,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { bothSidesAtOnce } from '../../../engine/materials/additive';
 import type { CameraBasis } from './shared';
 import { viewTime } from './shared';
 
@@ -58,7 +59,7 @@ export class SpriteBatch {
     mat.name = `fx_sprites_${name}`;
     mat.transparent = true;
     mat.depthWrite = false;
-    mat.side = THREE.DoubleSide;
+    bothSidesAtOnce(mat);
     if (additive) mat.blending = THREE.AdditiveBlending;
     const col = instancedDynamicBufferAttribute(this.colorAttr, 'vec4') as unknown as Node<'vec4'>;
     const par = instancedDynamicBufferAttribute(this.paramAttr, 'vec4') as unknown as Node<'vec4'>;

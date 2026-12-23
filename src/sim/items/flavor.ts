@@ -240,6 +240,9 @@ export const STAT_LABEL: Record<StatKey, string> = {
   detection: 'UI Clarity',
   stillCritPct: 'Crit Damage while still',
   staggerPct: 'Stagger Build-up',
+  resistBurnPct: 'Burn Resistance',
+  resistPoisonPct: 'Poison Resistance',
+  resistShockPct: 'Shock Resistance',
 };
 
 export const STRINGS = {

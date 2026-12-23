@@ -141,7 +141,7 @@ export function createHudSync(
         chassis,
         inv.sovereignCatalysts,
       );
-      patch.prompt = stationPrompt(run);
+      patch.prompt = stationPrompt(run, focus);
       patch.stock = inventory.stock(stock);
       patch.telemetry = characterFeed.record(run);
       patch.map = minimap.map(sim);

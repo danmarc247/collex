@@ -101,8 +101,8 @@ export function itemActionButtons(
         },
       ),
     );
-    // Outpost IV already shows calibration for the selected item.
-    if (!s.outpost4 && isCalibratableItem(item)) {
+    // The benches of Outposts III to V already show calibration for the picked item.
+    if (!s.outpostServices && isCalibratableItem(item)) {
       const o = calibrateOffer(s, item);
       const text = `${STR.actions.calibrate} ${item.calibration}/${MAX_CAL}`;
       const opts = offerOpts(text, o);

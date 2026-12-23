@@ -1,4 +1,5 @@
 /** Mirror Clause: the third combo hit repeats once from the opposite side for half damage. */
+import type { WeaponClass } from '../../items';
 import { Body, Enemy, Player, Position } from '../../traits';
 import { WEAPONS } from '../../tuning';
 import { damageEnemy } from '../combat';
@@ -9,18 +10,20 @@ import { RELIC_RULES } from './tuning';
 
 const RULE = RELIC_RULES.mirror;
 
-/** Remembers the swing of a third combo hit made in this step. */
-export function noteThirdHit(sim: SimInternal): void {
+/** Remembers the swing of a third combo hit. Only strikes call it, so an echo never echoes itself. */
+export function noteThirdHit(
+  sim: SimInternal,
+  weapon: WeaponClass,
+  swing: { readonly angle: number; readonly arc: number; readonly range: number },
+): void {
   if (!sim.p.effects.has('mirror_clause')) return;
-  const swing = sim.events.find((ev) => ev.type === 'swing');
-  const P = must(must(sim.player).get(Player));
-  if (!swing || P.combo !== 2) return;
   relicRuntime(sim).mirror = {
     at: tickOf(sim) + RULE.delaySteps,
+    weapon,
     angle: swing.angle + Math.PI,
     arc: swing.arc,
     range: swing.range,
-    damage: weaponDamage(sim) * WEAPONS[P.weaponClass].mult[2] * RULE.damageShare,
+    damage: weaponDamage(sim) * WEAPONS[weapon].mult[2] * RULE.damageShare,
   };
 }
 
@@ -33,11 +36,11 @@ export function mirrorStep(sim: SimInternal): void {
   const P = must(pe.get(Player));
   if (P.state === 'dead') return;
   const pos = must(pe.get(Position));
-  const { knockback, stagger } = WEAPONS[P.weaponClass];
+  const { knockback, stagger } = WEAPONS[m.weapon];
   emit(sim, {
     type: 'swing',
     entity: pe as number,
-    weapon: P.weaponClass,
+    weapon: m.weapon,
     x: pos.x,
     z: pos.z,
     angle: m.angle,

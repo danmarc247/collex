@@ -1,6 +1,7 @@
 import type { SkillActionFlags } from './protocol';
 import type { EnemyKind, ItemSlot, SceneId, StationKind, Tier, WeaponClass } from './worldVocab';
 
+type OutpostHubId = 'hub_foundry' | 'hub_gallery' | 'hub_bleach' | 'hub_collapse';
 type ChassisProfileId = 'vanguard_breacher' | 'arc_technician' | 'optic_marksman';
 
 /**
@@ -106,19 +107,14 @@ export type Command<CraftRequest, ProvingMode> =
   | { type: 'outpost2_buy_consumable'; itemId: string }
   | { type: 'outpost2_repair' }
   | { type: 'outpost2_calibrate_shield'; tier: 1 | 2 | 3 }
-  /** Outpost II crafting bench & vendor restock commands. */
+  /** Services of Outposts II to V (`systems/outpostCommands.ts`). Refused in any other outpost. */
   | {
-      type: 'outpost_craft';
-      hubId: 'hub_foundry';
-      recipeId: 'foundry_smelt_gear' | 'foundry_scrip_to_tape' | 'foundry_smelt_reforge';
-      itemId?: number;
-      itemIds?: number[];
+      type: 'outpost_buy';
+      hubId: 'hub_gallery' | 'hub_bleach' | 'hub_collapse';
+      offerIndex: number;
     }
-  | { type: 'outpost_restock'; hubId: 'hub_foundry' }
-  /** Outpost IV (`hub_bleach`): shop, recipes, restock (`systems/outpostIVServices.ts`). */
-  | { type: 'outpost4_buy'; offerIndex: number }
-  | { type: 'outpost4_craft'; request: CraftRequest }
-  | { type: 'outpost4_restock' }
+  | { type: 'outpost_craft'; hubId: OutpostHubId; request: CraftRequest }
+  | { type: 'outpost_restock'; hubId: OutpostHubId }
   /** Deploy into a Sector 1 zone from the gate of Outpost-04; locked zones are refused. */
   | {
       type: 'deploy_sector1_zone';

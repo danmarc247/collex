@@ -2,12 +2,12 @@
 
 ## Purpose
 
-TBD - created by archiving change growing-sectors. Update Purpose after archive.
+Set how large a generated sector is and how its rooms, enemy totals and density follow progress. The totals of campaign floors and the pack rules are in `enemy-placement`.
 
 ## Requirements
 
 ### Requirement: Sector side follows progress
-A sector SHALL be a square whose side depends on progress: Tenement Row 170 cells, Foundry Vaults 180 cells, Stacks floor 0 186 cells and every deeper Stacks floor 196 cells, the capped side: the side at which the Stacks spawn target reaches the spawn cap. No sector SHALL exceed 320 cells a side.
+A sector SHALL be a square whose side depends on progress: Tenement Row 170 cells, Foundry Vaults 180 cells, Stacks floor 0 186 cells and every deeper Stacks floor 196 cells, the capped side: the side at which the Stacks spawn target reaches the spawn cap. The level schema SHALL accept levels up to 320 cells a side, and no sector SHALL exceed that.
 
 #### Scenario: First sector is the smallest
 - **WHEN** a Tenement Row sector is generated for seed 7
@@ -20,6 +20,13 @@ A sector SHALL be a square whose side depends on progress: Tenement Row 170 cell
 #### Scenario: Stacks stop growing at the cap
 - **WHEN** Stacks floors 0 to 14 are generated for seed 7
 - **THEN** floor 0 is 186 cells a side and every floor from 1 on is 196 cells a side
+
+### Requirement: Larger sectors have more rooms
+A larger sector SHALL have more rooms, in proportion to its area, with room size limits unchanged.
+
+#### Scenario: Room count follows area
+- **WHEN** sectors of a smaller and a larger size are generated for the same theme and seed
+- **THEN** the larger sector has more rooms, and its largest room is no larger than the theme's room limit
 
 ### Requirement: Totals rise with progress
 The spawn target of a Stacks floor SHALL be min(600, ceil(floor cells / 100 x theme density)); that of a campaign floor is the range in `enemy-placement`, "Campaign floor total". Over seeds 1 to 40 the median spawn total SHALL be 165 to 185 in Tenement Row, 180 to 198 in Foundry Vaults and 520 to 599 on Stacks floor 0, and on the Stacks the median SHALL not fall from one floor to the next and SHALL be 600 from the capped floor on.
@@ -59,8 +66,20 @@ Spawns added to reach the area target SHALL follow the route-pressure bands of n
 - **THEN** it passes with at least 3 kills
 
 ### Requirement: Sectors stay valid and inside budgets
-Every sector SHALL pass level validation on the first attempt, and generating the largest sector SHALL stay inside the generation budget of `GAME.md`.
+
+Every sector SHALL pass level validation on the first attempt with the exit reachable from the start. Generating the largest sector, one simulation step with every enemy in it awake, and its draw calls, triangles and texture memory per frame SHALL stay inside the budgets of `GAME.md` and `quality-tiers`.
 
 #### Scenario: Still valid
+
 - **WHEN** 300 seeds per theme are generated
 - **THEN** every level passes validation on the first attempt
+
+#### Scenario: Step budget
+
+- **WHEN** the largest sector runs with every enemy awake
+- **THEN** the mean step time is within the step budget on the benchmark
+
+#### Scenario: Frame budgets
+
+- **WHEN** the largest sector of each theme is shown at the mid tier from the standard cameras
+- **THEN** draw calls and triangles are within the mid tier budget

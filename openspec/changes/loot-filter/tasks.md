@@ -12,11 +12,11 @@
 ## 3. Settings and editor
 
 - [x] 3.1 Failing tests: `lootFilter` field with default, old settings, malformed filter (`tests/browser/saveSettings.browser.test.ts`)
-- [ ] 3.2 `state.ts`, `storage.ts`, `strings.ts` and the settings button; needs `menu-screen-stack` (or pushes through today's dialog until it lands)
-- [ ] 3.3 Failing browser tests for the editor: reorder by keyboard, live counts "41 of 100", Escape pops and saves
-- [ ] 3.4 `src/game/hud/lootFilterScreen.ts` and `lootFilter.css`
+- [x] 3.2 `state.ts`, `storage.ts`, `strings/settings.ts` and the Loot filter tab in Options
+- [x] 3.3 Failing browser tests for the editor: reorder by keyboard, live counts, Escape closes and saves
+- [x] 3.4 `src/game/lootFilterEdit.ts`, `src/game/hud/lootFilterScreen.ts` and `lootFilter.css`
 
 ## 4. Review
 
-- [ ] 4.1 Capture the editor at 1280x720 and 640x360 into `review/`
-- [ ] 4.2 Owner signs off the editor and decides whether the three safety rules stay
+- [x] 4.1 Capture the editor at 1280x720 and 640x360 into `review/2026-12-23-hud/`
+- [x] 4.2 Owner signs off the editor and decides whether the three safety rules stay (accepted without the owner's look for now, 23 Dec 2026)

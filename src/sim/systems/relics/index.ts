@@ -8,7 +8,7 @@ import type { SkillLoadoutState } from '../skills';
 import { blotTreadsStep } from './blotTreads';
 import { harnessStep } from './blueprintHarness';
 import { drawLine, lineStep } from './loadBearingLine';
-import { mirrorStep, noteThirdHit } from './mirrorClause';
+import { mirrorStep } from './mirrorClause';
 import { secondTakeStep } from './secondTake';
 import { skillRelicStep } from './skillRelics';
 import { sodiumStep } from './sodiumOverdrive';
@@ -20,7 +20,6 @@ export { harnessBlocks } from './blueprintHarness';
 export function relicsAfterPlayer(sim: SimInternal, loadout: SkillLoadoutState): void {
   if (!sim.player) return;
   mirrorStep(sim);
-  noteThirdHit(sim);
   blotTreadsStep(sim);
   skillRelicStep(sim, loadout);
 }

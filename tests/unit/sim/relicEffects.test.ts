@@ -166,8 +166,9 @@ describe('Every relic acts', () => {
     },
   );
 
-  test('the table covers all signature relics', () => {
-    for (const r of SIGNATURE_RELICS) expect(TRIGGER[r.effect], r.id).toBeDefined();
+  // Those of Sectors II to IV: sectorRelics.test.ts.
+  test('the table covers all signature relics of Sector I', () => {
+    for (const r of SIGNATURE_RELICS.slice(0, 6)) expect(TRIGGER[r.effect], r.id).toBeDefined();
   });
 });
 
@@ -390,4 +391,23 @@ describe('Effects that were only promised', () => {
     expect(cooldown(null)).toEqual({ amber: false, cd: 0 });
     expect(cooldown('sodium_overdrive')).toEqual({ amber: true, cd: RELIC_RULES.sodium.steps });
   });
+});
+
+test('Mirror Clause answers a third hit once, not its own echo', () => {
+  const sim = arena('mirror_clause');
+  dummy(sim, HOME.x, HOME.z + 1.5);
+  const log = [...fullCombo(sim), ...run(sim, actions(), 120)];
+  expect(relicEvents(log, 'mirror_clause')).toHaveLength(1);
+});
+
+test('Mirror Clause echoes the weapon of the swing after a swap in the wind-up', () => {
+  const sim = arena('mirror_clause');
+  invulnerable(sim);
+  const aim = { aimX: HOME.x, aimZ: HOME.z + 3 };
+  let steps = 0;
+  while (playerRec(sim).combo !== 2 && steps++ < 200) run(sim, actions({ attack: true, ...aim }), 1);
+  equipWeapon(sim, 'rifle');
+  const log = run(sim, actions(aim), 60);
+  const swings = log.flatMap(({ ev }) => (ev.type === 'swing' ? [ev.weapon] : []));
+  expect(swings).toEqual(['halberd', 'halberd']);
 });

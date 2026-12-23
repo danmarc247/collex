@@ -166,9 +166,7 @@ export function createLevelView(
 
   // Outpost-04 Hub Landmarks, Physical Weapon Rack, and Living NPC View (zero overhead in combat sectors).
   const outpostHub =
-    level.theme === 'hub' && tileset.id === 'projection_sanctuary'
-      ? createOutpostHubMount(ctx, group, level.seed)
-      : null;
+    level.theme === 'hub' && tileset.id === 'projection_sanctuary' ? createOutpostHubMount(ctx, group) : null;
 
   // Outpost II (`hub_foundry`) 3-zone Foundry holographic diorama & conduits.
   const foundryHub: FoundryHubLandmarksRig | null =

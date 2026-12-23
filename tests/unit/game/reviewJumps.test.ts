@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { type Review, resolveReview, reviews } from '../../../src/game/contracts/reviews';
+import { clearedSector1Zones, nearTelemetryWall } from '../../../src/game/contracts/telemetryWall';
 import { createStartState } from '../../../src/game/game/startState';
 import type { GameOptions } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
@@ -7,9 +8,12 @@ import { resolveTileset } from '../../../src/game/view/level/tilesets';
 import { noActions } from '../../../src/sim/actions';
 import { destroySim } from '../../../src/sim/create';
 import { hexToWorld } from '../../../src/sim/hex';
+import { BASES, describeItem } from '../../../src/sim/items';
+import { observeWorld } from '../../../src/sim/observations';
 import { step } from '../../../src/sim/step';
-import { inventory, run } from '../../../src/sim/systems/internal';
+import { inventory, run, type SimInternal } from '../../../src/sim/systems/internal';
 import { LATE_HAZARDS, readLateZoneHazards } from '../../../src/sim/systems/lateZoneHazards';
+import { outpostServices } from '../../../src/sim/systems/outpostCommands';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
 import { Enemy, Health, Player, Position } from '../../../src/sim/traits';
 
@@ -92,6 +96,18 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         const arc = getSkillLoadout(sim).slots.find((slot) => slot.skillId === 'arc_discharge');
         expect(arc?.sourceItemId).toBe(inventory(sim.world).equipped.weapon?.id);
       }
+      if (review.id === 'combo-effects') {
+        const seen = observeWorld(sim).enemies.map((e) => e.ailments);
+        expect(seen.sort((a, b) => a - b)).toEqual([1, 1, 2, 2, 4, 4, 8, 8]);
+        const skills = getSkillLoadout(sim).slots.map((slot) => slot.skillId);
+        expect(skills).toEqual(['sodium_flare', 'rebar_sweep', 'arc_discharge', 'cryo_vent']);
+      }
+      if (review.id === 'loot-filter') {
+        const tiers = observeWorld(sim).drops.flatMap(({ drop }) => (drop.item ? [drop.item.tier] : []));
+        expect(tiers.sort()).toEqual([1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 6]);
+        const owned = new Set(inventory(sim.world).items.map((item) => item.base));
+        expect(BASES.filter((base) => !owned.has(base.id))).toEqual([]);
+      }
       if (review.id === 'burst') expect(sim.world.query(Enemy).length).toBe(30);
       if (review.id === 'health') {
         const hero = sim.world.queryFirst(Player, Health);
@@ -133,5 +149,51 @@ test('review storage never touches real browser data', async () => {
   } finally {
     vi.unstubAllGlobals();
     vi.resetModules();
+  }
+});
+test('the item text jump packs four paradox items and all three resistances', () => {
+  const review = reviews.find((r) => r.id === 'item-texts');
+  const opts = { review, settings: DEFAULT_SETTINGS, seed: 61, scene: 'stacks', testMode: false };
+  const { sim } = createStartState(opts as unknown as GameOptions);
+  try {
+    const lines = inventory(sim.world).items.flatMap((item) => describeItem(item).lines);
+    for (const name of ['Burn', 'Poison', 'Shock'])
+      expect(
+        lines.some((line) => line.endsWith(`% ${name} Resistance`)),
+        name,
+      ).toBe(true);
+    expect(inventory(sim.world).items.filter((item) => item.tier === 6)).toHaveLength(4);
+  } finally {
+    destroySim(sim);
+  }
+});
+test('the outpost jumps bring what the wall and the benches need', () => {
+  const start = (id: Review['id']) => {
+    const review = reviews.find((r) => r.id === id);
+    const opts = { review, settings: DEFAULT_SETTINGS, seed: 61, scene: 'stacks', testMode: false };
+    return createStartState(opts as unknown as GameOptions).sim as SimInternal;
+  };
+  const wall = start('telemetry-wall');
+  try {
+    expect(clearedSector1Zones(wall)).toHaveLength(3);
+    const at = wall.world.queryFirst(Player, Position)?.get(Position);
+    expect(at && nearTelemetryWall(run(wall.world), at)).toBe(true);
+  } finally {
+    destroySim(wall);
+  }
+  for (const [id, hubId, friction] of [
+    ['outpost-iii', 'hub_gallery', 0],
+    ['outpost-v-closed', 'hub_collapse', 0],
+    ['outpost-v', 'hub_collapse', 40],
+  ] as const) {
+    const sim = start(id);
+    try {
+      expect(outpostServices(sim), id).toMatchObject({ hubId, standingTier: 3 });
+      expect(run(sim.world).friction, id).toBe(friction);
+      const bag = inventory(sim.world).items.map((i) => `${i.kind}${i.tier}`);
+      expect(bag, id).toEqual(expect.arrayContaining(['chest5', 'chest6', 'lens3', 'cue3']));
+    } finally {
+      destroySim(sim);
+    }
   }
 });

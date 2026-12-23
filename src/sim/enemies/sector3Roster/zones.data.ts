@@ -51,7 +51,7 @@ export const SECTOR3_ZONE_LEVEL_TABLE: Readonly<Record<Sector3ZoneId, Sector3Zon
     fixedZoneLevel: 13,
     expectedExitLevelRange: [14, 15],
     canonicalBossLevel: 16,
-    bossName: 'ULTRAVIOLET CHOREOGRAPHER',
+    bossName: 'ULTRAVIOLET REGULATOR',
     rareAffixesActiveAtZoneEntry: true,
     epicDropsActiveAtZoneEntry: true,
     legendaryDropUnlockInZone: false,

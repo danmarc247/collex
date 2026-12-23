@@ -97,7 +97,7 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 
 #### Scenario: Sector entry unlocks chapter 1
 - **WHEN** `due` is called on a fresh director with the scene `tenement` at tick 600
-- **THEN** the first line carries the card `CHAPTER ONE: TAKE FORTY-ONE`
+- **THEN** the first line carries the card `CHAPTER ONE: CYCLE FORTY-ONE`
 
 #### Scenario: Chapter 2 needs a cleared sector or a death
 - **WHEN** the merchant station opens at the hub with 0 sectors cleared and 0 deaths
@@ -356,6 +356,13 @@ The story text SHALL be science fiction only, English, deadpan, and SHALL contai
 #### Scenario: No music and no URLs
 - **WHEN** the ink sources are scanned for the words music, song, melody and the string http
 - **THEN** none appear
+
+### Requirement: No film wording for the player
+Interface texts, names and story lines SHALL NOT use film-set or production words. The few prescribed exceptions, such as the button "[START NEW TAKE]" and the cards of chapters 13 and 17, SHALL be listed in `tests/unit/story/playerWording.test.ts`. Item texts follow the stricter list of `item-flavor`.
+
+#### Scenario: Texts are scanned
+- **WHEN** all texts the player can read are scanned for film words
+- **THEN** only the listed exceptions are found
 
 ### Requirement: Campaign reveal
 The game SHALL keep the first two sectors grounded regardless of knowledge and reserve staging clues for Sector III onward.

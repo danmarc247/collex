@@ -52,7 +52,7 @@ import { createTalkWatch, finishPellDebrief } from './talkWatch';
 
 export { isHubOperator };
 
-export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
+export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties';
 
 export { EXTENDED_ACTIVITY_TO_STATION, type ExtendedStationActivityInput } from './stationTalk';
 

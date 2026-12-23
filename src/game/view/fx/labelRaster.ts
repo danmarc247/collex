@@ -1,4 +1,4 @@
-export type WorldTextStyle = 'hit' | 'crit' | 'hurt' | 'event' | 'boss' | 'loot';
+export type WorldTextStyle = 'hit' | 'crit' | 'hurt' | 'event' | 'boss' | 'loot' | 'ailment';
 
 export const CANVAS_W = 512;
 export const CANVAS_H = 128;
@@ -15,6 +15,7 @@ const FONT: Record<WorldTextStyle, string> = {
   boss: '700 44px "IBM Plex Mono", "Inter", sans-serif',
   event: BANNER_FONT,
   loot: BANNER_FONT,
+  ailment: BANNER_FONT,
 };
 
 /** Resolve font faces during loading. Always paint live text with the current font at spawn. */
@@ -32,6 +33,7 @@ const STYLE_COLOR: Record<WorldTextStyle, { fg: string; stroke: string; pill?: s
   event: { fg: '#F5F5F7', stroke: '#000000', pill: 'rgba(0,0,0,0.88)', border: '#18E0D0' },
   boss: { fg: '#FFFFFF', stroke: '#000000', pill: 'rgba(0,0,0,0.92)', border: '#FF2442' },
   loot: { fg: '#FFFFFF', stroke: '#000000', pill: 'rgba(0,0,0,0.88)', border: '#FF8A1F' },
+  ailment: { fg: '#F5F5F7', stroke: '#000000' },
 };
 
 export function rasterLabel(
@@ -43,7 +45,7 @@ export function rasterLabel(
 ): void {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   const spec = STYLE_COLOR[style];
-  const fg = accentHex && style === 'loot' ? accentHex : spec.fg;
+  const fg = accentHex && (style === 'loot' || style === 'ailment') ? accentHex : spec.fg;
   const border = accentHex ?? spec.border;
 
   const isBanner = isBannerStyle(style);

@@ -7,7 +7,8 @@ Show nearby threats, local routes and sector destinations at the appropriate map
 ## Requirements
 
 ### Requirement: Navigation map triad structure
-The HUD SHALL expose three coordinated navigation scales: an always-on circular radar in the top-right corner, a `[M]` Local Fog-of-War Hex Map overlay, and a `[N]` World Sector Atlas modal. Both overlays SHALL read HUD store and registry data only and SHALL NEVER mutate simulation state.
+
+The HUD SHALL expose three coordinated navigation scales: an always-on circular radar in the top-right corner and a `[M]` tactical map overlay (both specified in `minimap`), and a `[N]` World Sector Atlas modal. The atlas SHALL open only while playing; opening it replaces another open panel (`xstate-overlay-machines`). Both overlays SHALL read HUD store and registry data only and SHALL NEVER mutate simulation state.
 
 #### Scenario: Mutual exclusion between M and N overlays
 - **WHEN** `[M]` opens the Local Map and the player then presses `N`, or `[N]` opens the World Sector Atlas and the player presses `M`

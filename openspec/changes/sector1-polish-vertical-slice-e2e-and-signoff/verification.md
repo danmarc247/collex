@@ -12,8 +12,8 @@
 | Point light count remains stable across resolution scaling | `tests/browser/resolutionLights.browser.test.ts` | Collex-sign.4 | Vitest Chromium passed 2026-12-22 at 5ceb9c46 — Pooled point lights survive adaptive scaling and repeated 0.5 to 1.0 boundary checks |
 | Reference shot luminance falls within acceptable range | `scripts/exposure.ts`, `tests/unit/build/exposure.test.ts` | Collex-7tlk | PASS 2026-12-23. Mean 44.47 of 255 at a3b8f76e lies inside 35–55 under owner decision 22. |
 | Highlight clipping and shadow crushing stay below thresholds | `scripts/exposure.ts`, `tests/unit/build/exposure.test.ts` | Collex-7tlk | PASS 2026-12-23 at a3b8f76e. Highlights clipped 0.0015%, shadows crushed 14.04%. |
-| Computed font size meets minimum threshold across all overlays | Planned check in `tests/unit/hud/cssFontFloor.test.ts` | Collex-sign.6 | Pending execution |
-| UI text scan confirms zero occurrences of banned film-set terms | Planned check in `tests/unit/hud/strings.test.ts` | Collex-sign.6 | Pending execution |
+| Computed font size meets minimum threshold across all overlays | `tests/browser/overlayFontFloor.browser.test.ts` | Collex-vvw8.5 | PASS 2026-12-23, working tree on 0a4fdfd0. Seven overlays at 1280x720 and 3840x2160; speaker notes in conversations were 11.67 px and are fixed. |
+| UI text scan confirms zero occurrences of banned film-set terms | `tests/unit/story/playerWording.test.ts` | Collex-vvw8.6 | PASS 2026-12-23, working tree on 0a4fdfd0. Exceptions with reasons are listed in the test: six story lines and the button `[START NEW TAKE]`. |
 | Automated screenshot gallery captures key vertical slice moments | Planned check in `scripts/gallery.mjs` | Collex-sign.7 | Pending execution |
 | Build verification and spec traceability checks pass with zero errors | `scripts/spec-trace-check.ts` | Collex-sign.8 | npm run build and npm run spec:trace passed 2026-12-22 at 80c6db36 with zero trace errors and no new regressions. |
 
@@ -26,7 +26,3 @@ Run `node scripts/exposure.ts docs/engineering/media/decisions/reference-hero.pn
 The command exits with status 1 for this image. Both unit checks of the
 measurement and boundary conditions passed. The exposure guard stays
 open. No Zone lighting or global exposure setting changed.
-
-The Playwright HUD vocabulary check at a3b8f76e covered four terms on
-seven screens. It does not check all the terms in this proposal or scan
-dialogue assets, so task 1.6 remains open.

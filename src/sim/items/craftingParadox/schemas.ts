@@ -27,9 +27,6 @@ export const CraftingConsumablesSchema = z.object({
 });
 export type CraftingConsumables = z.infer<typeof CraftingConsumablesSchema>;
 
-export type CapBreakKind = 'critPct' | 'cooldownPct' | 'resistPct';
-export const CapBreakKindSchema: z.ZodType<CapBreakKind> = z.enum(['critPct', 'cooldownPct', 'resistPct']);
-
 export type ParadoxDownsideStat =
   'armor' | 'retention' | 'moveSpeedPct' | 'energyRegenPct' | 'damageTakenPct' | 'selfDamagePctOnCrit';
 
@@ -43,7 +40,6 @@ export const ParadoxDownsideStatSchema: z.ZodType<ParadoxDownsideStat> = z.enum(
 ]);
 
 export const DoubleEdgedTradeoffSchema = z.object({
-  upsideSummary: z.string().min(1),
   downsideStat: ParadoxDownsideStatSchema,
   downsideValue: z.number().finite(),
   downsideSummary: z.string().min(1),
@@ -58,7 +54,6 @@ export const ParadoxAffixSpecSchema = z.object({
   min: z.number().finite(),
   max: z.number().finite(),
   perLevel: z.number().finite().min(0),
-  breaksCap: CapBreakKindSchema.nullable(),
   minFriction: z.number().min(1).max(100),
   doubleEdged: DoubleEdgedTradeoffSchema,
 });

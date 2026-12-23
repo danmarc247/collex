@@ -68,7 +68,7 @@ High-frequency telemetry sparklines updated at `>= 10 Hz` SHALL render into a po
 - **THEN** DOM SVG child element count stays constant (`0` new SVG nodes created per tick)
 
 ### Requirement: Instanced Rendering Within 300 Draw Calls
-Core hub and combat scenes SHALL stay within the mid-tier limit of `GAME.md`, `<= 300` draw calls (`renderer.info.render.drawCalls <= 300`) by batching enemy chassis parts (`enemyMesh.ts`), attached enemy weapons, drones, drops, decals, and sprites into shared `InstancedMesh` batches rather than per-entity `Mesh` hierarchies.
+Core hub and combat scenes SHALL stay within the mid-tier limit of `GAME.md`, `<= 300` draw calls (`renderer.info.render.drawCalls <= 300`) by batching enemy chassis parts (`enemyMesh.ts`), attached enemy weapons, drones, drops, decals, and sprites into shared `InstancedMesh` batches rather than per-entity `Mesh` hierarchies. The limits of the other tiers are 150 (low) and 600 (high). The reference level view SHALL stay at or below 110 draw calls.
 
 #### Scenario: Hub and combat scenes stay at or below 300 draw calls
 - **GIVEN** the game boots into `hub`, `tenement`, `foundry`, or `stacks` with `?test=1&seed=7&forceWebGL=1`
@@ -79,6 +79,10 @@ Core hub and combat scenes SHALL stay within the mid-tier limit of `GAME.md`, `<
 - **GIVEN** a combat scene is active at baseline draw-call count
 - **WHEN** 30 mixed enemies (`standin`, `runner`, `enforcer`, `heretic`, `drone`) are spawned in view and rendered
 - **THEN** total `snapshot().drawCalls` remains `<= 300`
+
+#### Scenario: Reference level view
+- **WHEN** the reference level renders in `LevelView` with `?forceWebGL=1`
+- **THEN** it needs at most 110 draw calls and no error occurs
 
 ### Requirement: Zero Per-Frame Allocations in View Sync
 Steady-state `sync()` and `update()` paths in `game.ts`, `actors/index.ts`, `labels.ts`, `weapons.ts`, `hudSync.ts`, and `hud/index.ts` SHALL reuse scratch `Vector3`, `Matrix4`, `Quaternion`, `Color`, action objects, and output arrays in place without per-frame heap allocations.

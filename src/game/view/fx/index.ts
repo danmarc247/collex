@@ -12,6 +12,7 @@ import type { EnemyKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
 
+import { AilmentFx } from './ailments';
 import { AuraMarks } from './auraMarks';
 import {
   type BossTelegraphActivateOptions,
@@ -23,7 +24,7 @@ import {
   type PhaseShiftShockwaveRenderer,
   type Sector2BossTelegraphRenderer,
 } from './bossTelegraphs';
-import { hazardCue, relicCue } from './cues';
+import { abilityCue, hazardCue, relicCue } from './cues';
 import type { BossDeathArchetype, DeathChoreographyFrame } from './deathChoreography';
 import {
   type DeathChoreographyCallbacks,
@@ -88,6 +89,7 @@ export class Fx {
   readonly worldText: WorldTextLayer;
   readonly quarks: QuarksFx;
   readonly sectors: SectorFx;
+  private readonly ailments: AilmentFx;
   private rng = new CosmeticRng(7);
   private countMul: number;
   private time = 0;
@@ -138,6 +140,7 @@ export class Fx {
     this.lights = new FlashLights(cap.lights);
     this.worldText = new WorldTextLayer(quality.tier === 'low' ? 18 : 36);
     this.quarks = createQuarksFx(this.group);
+    this.ailments = new AilmentFx(this.trails, this.particles, this.lights, this.worldText);
 
     this.deaths = new DeathPool(deathOptions);
     this.group.add(
@@ -388,18 +391,14 @@ export class Fx {
         case 'hazard':
           hazardCue(e, this.trails, P, m, time);
           break;
-        case 'enemy_ability': {
-          const color = e.action === 'chain_arc' || e.action === 'lunge' ? PAL.cyan : PAL.amber;
-          P.burst(e.action === 'chain_arc' ? 'staticSparks' : 'sparks', e.x, 0.75, e.z, 0, color, m * 0.85);
-          if (e.action === 'armor_slam' || e.action === 'crucible') {
-            this.trails.shock('slam', e.x, e.z, 2.0, time);
-          }
-          if (typeof e.tx === 'number' && typeof e.tz === 'number' && e.action === 'chain_arc') {
-            this.lights.flash('static', e.tx, e.tz, time);
-            P.burst('staticSparks', e.tx, 0.8, e.tz, 0, PAL.cyan, m * 0.7);
-          }
+        case 'enemy_ability':
+          abilityCue(e, this.trails, P, this.lights, m, time);
           break;
-        }
+        case 'ailmentCombo':
+        case 'slagCloudTick':
+        case 'enemyAilmentApply':
+          this.ailments.on(e, m, time, this.deaths.reducedMotion);
+          break;
         case 'affix':
           if (typeof e.x === 'number' && typeof e.z === 'number') {
             const isStatic = e.affix === 'ferrofluid_surge' || e.affix === 'shielded';
@@ -441,6 +440,7 @@ export class Fx {
     this.decalsAdd.begin();
     this.deaths.update(dt, time, this.countMul, this);
     this.sectors.update(sim, alpha, time);
+    this.ailments.update(sim, alpha, time, this.decalsAlpha);
     this.auraMarks.update(sim, alpha, this.decalsAlpha);
     this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
     this.propScuffs.update(time, this.decalsAlpha);
@@ -462,6 +462,7 @@ export class Fx {
   }
 
   clear(): void {
+    this.ailments.clear();
     this.propScuffs.clear();
     this.deaths.clear();
     this.particles.clear();

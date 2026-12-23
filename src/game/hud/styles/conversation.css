@@ -22,6 +22,9 @@
   flex-direction: column;
   gap: var(--sp-sm);
 }
+.story-dlg small {
+  font-size: var(--fs-xs);
+}
 .story-line {
   margin: 0;
   font-size: var(--fs-md);
