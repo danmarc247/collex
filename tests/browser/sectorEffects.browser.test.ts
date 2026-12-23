@@ -249,3 +249,52 @@ test.each(['drone', 'arbiter'] as const)('the %s warning renders before release'
     if (captures) renderer.setSize(320, 180);
   }
 });
+
+const reviewShots = import.meta.env.VITE_REVIEW_SHOTS;
+test.skipIf(!reviewShots)('review late floor warnings beside their active effects', async () => {
+  await page.viewport(1024, 800);
+  const sheet = document.createElement('canvas');
+  sheet.width = 960;
+  sheet.height = 720;
+  const g = sheet.getContext('2d');
+  if (!g) throw new Error('Missing capture canvas');
+  document.body.append(sheet);
+  const s = stage();
+  try {
+    for (const [i, [zone, spec]] of Object.entries(LATE_HAZARDS).entries()) {
+      const sim = lateArena(zone);
+      try {
+        setLateZoneHazards(sim, true);
+        run(sim, 1);
+        const { x, z } = playerPos(sim);
+        const hazards = readLateZoneHazards(sim)?.hazards;
+        if (!hazards) throw new Error(`Missing hazards for ${zone}`);
+        hazards.splice(0, hazards.length, {
+          x,
+          z,
+          room: 0,
+          phase: 'warning',
+          steps: spec.warnSteps - 1,
+          cycle: 0,
+          hit: false,
+        });
+        const left = (i % 3) * 320;
+        const top = Math.floor(i / 3) * 360;
+        await s.draw(sim);
+        g.drawImage(canvas, left, top);
+        run(sim, 1);
+        await s.draw(sim);
+        g.drawImage(canvas, left, top + 180);
+        g.fillStyle = '#e9e3cf';
+        g.font = '14px monospace';
+        g.fillText(zone.replaceAll('_', ' '), left + 10, top + 18);
+      } finally {
+        sim.world.destroy();
+      }
+    }
+    await page.screenshot({ path: `${reviewShots}/late-hazards.png`, element: sheet });
+  } finally {
+    s.dispose();
+    sheet.remove();
+  }
+});

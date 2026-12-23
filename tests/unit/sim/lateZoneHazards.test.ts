@@ -164,6 +164,17 @@ describe('late zone hazards', () => {
     expect(slow).toBeLessThan(walked() * 0.7);
   });
 
+  test('Splintered Web returns to idle after exactly 180 active steps', () => {
+    const sim = zone('splintered_web');
+    const h = must(all(sim)[0]);
+    ready(sim, h);
+    for (let tick = 1; tick <= 180; tick++) {
+      put(sim, h.x, h.z);
+      expect(lossInStep(sim) > 0).toBe(tick === 1);
+      expect(h.phase).toBe(tick === 180 ? 'idle' : 'active');
+    }
+  });
+
   test('ring beam: hits exactly once, when the ring arrives', () => {
     const sim = zone('astrolabe_abyss');
     const h = must(all(sim)[0]);
@@ -186,14 +197,18 @@ describe('late zone hazards', () => {
     const { spec } = must(readLateZoneHazards(sim));
     ready(sim, h);
     let pulses = 0;
-    let shock = false;
+    const buildup: number[] = [];
     for (let i = 0; i < spec.activeSteps + 20; i++) {
       put(sim, h.x, h.z);
-      if (lossInStep(sim) > 0) pulses++;
-      shock ||= getAilmentState(sim).shock.buildup > 0;
+      const before = getAilmentState(sim).shock.buildup;
+      if (lossInStep(sim) > 0) {
+        pulses++;
+        buildup.push(getAilmentState(sim).shock.buildup - before);
+      }
     }
     expect(pulses).toBe(LATE_HAZARD_TUNING.surgePulses);
-    expect(shock).toBe(true);
+    expect(buildup).toHaveLength(3);
+    for (const gain of buildup) expect(gain).toBeGreaterThan(0);
   });
 
   test('two runs with the same seed match', () => {
