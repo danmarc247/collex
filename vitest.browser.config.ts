@@ -22,6 +22,7 @@ export default defineConfig({
       headless: true,
       screenshotFailures: false,
       provider: playwright({
+        contextOptions: process.env.VITE_GLYPH_SHOTS ? { deviceScaleFactor: 2 } : undefined,
         launchOptions: {
           channel:
             process.env.COLLEX_BROWSER_CHANNEL ??

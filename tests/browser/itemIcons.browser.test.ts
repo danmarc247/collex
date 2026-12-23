@@ -167,3 +167,85 @@ test('the debug item sheet lists every named drawing once at three sizes', async
     }
   }
 });
+
+const captures: string | undefined = import.meta.env.VITE_GLYPH_SHOTS;
+async function capture(name: string, el: HTMLElement) {
+  if (!captures) return;
+  await document.fonts.ready;
+  await page.screenshot({ path: `${captures}/${name}.png`, element: el });
+}
+
+test('title symbol keeps the COLLEX heading and the merchant keeps its title', async () => {
+  if (captures) await page.viewport(1360, 960);
+  store.setState((s) => ({ flow: 'title', settings: { ...s.settings, reducedMotion: true } }));
+  await vi.waitFor(() => expect(q('.dlg-title-screen .logo').textContent).toBe('COLLEX'));
+  expect(host.querySelector('.wave-glyph')).toBeNull();
+  expect(q('.title-meta-row [data-icon=collex]').getAttribute('aria-hidden')).toBe('true');
+  await capture('title', q('.dlg-title-screen'));
+  store.setState({ flow: 'playing', openStation: 'merchant', depth: 0 });
+  const header = q('[data-testid=station-panel] .dlg-header');
+  expect(header.querySelector('.dlg-title')?.textContent).toBe('QUARTERMASTER-09 // SUPPLY');
+  const icon = q('[data-testid=station-panel] [data-icon="station:merchant"]');
+  expect(icon.getBoundingClientRect().width).toBe(24);
+  store.setState({ hp: 92 });
+  expect(header.contains(icon)).toBe(true);
+  await capture('merchant', q('[data-testid=station-panel]'));
+  store.setState({ openStation: null });
+  await capture('hotbar', q('[data-testid=action-dock]'));
+});
+
+test('the GLYPHS tab renders 30 named drawings at three sizes without fetching assets', async () => {
+  if (captures) await page.viewport(1360, 1400);
+  q<HTMLButtonElement>('[data-testid=debug-trigger]').click();
+  const button = await vi.waitFor(() => q<HTMLButtonElement>('[data-tab=glyphs]'));
+  await document.fonts.ready;
+  const start = performance.now();
+  button.click();
+  const sheet = await vi.waitFor(() => q('[data-testid=glyph-sheet]'));
+  const rows = sheet.querySelectorAll('[data-glyph-row]');
+  expect(rows).toHaveLength(30);
+  expect(new Set([...rows].map((r) => r.getAttribute('data-glyph-row'))).size).toBe(30);
+  for (const row of rows) {
+    expect(row.textContent?.trim()).toBeTruthy();
+    expect([...row.querySelectorAll('svg')].map((el) => el.getAttribute('height'))).toEqual([
+      '24',
+      '48',
+      '96',
+    ]);
+    for (const el of row.querySelectorAll('svg')) {
+      expect(el.getAttribute('stroke-width')).toBe('1.25');
+      expect(el.getAttribute('stroke')).toBe('currentColor');
+      expect(el.getAttribute('aria-hidden')).toBe('true');
+      expect(el.getAttribute('focusable')).toBe('false');
+      expect(el.querySelector('linearGradient,radialGradient,filter,image')).toBeNull();
+      expect(el.querySelectorAll('[fill="currentColor"]').length).toBeLessThanOrEqual(1);
+    }
+  }
+  expect(q('[data-icon=wordmark]').querySelectorAll('g')).toHaveLength(6);
+  expect(q('[data-icon="map:unexplored"] path').hasAttribute('stroke-dasharray')).toBe(true);
+  expect(
+    performance
+      .getEntriesByType('resource')
+      .filter((e) => e.startTime >= start)
+      .map((e) => e.name),
+  ).toEqual([]);
+  const logo = q<SVGSVGElement>('[data-icon=wordmark]');
+  expect(logo.getAttribute('viewBox')).toBe('0 0 144 24');
+  const [upper, lower] = logo.querySelectorAll('path');
+  if (!upper || !lower) throw Error('Missing wordmark halves');
+  expect(upper.getBBox().x).toBe(6);
+  expect(lower.getBBox().x).toBe(4);
+  expect(upper.getBBox().y + upper.getBBox().height + 0.625).toBe(13.5);
+  expect(lower.getBBox().y - 0.625).toBe(14.5);
+  if (captures) {
+    // Isolate the entire review grid from the scrolling debug console for the capture.
+    const copy = sheet.cloneNode(true) as HTMLElement;
+    copy.style.cssText = 'position:relative;z-index:2147483647';
+    document.body.append(copy);
+    try {
+      await capture('sheet', copy);
+    } finally {
+      copy.remove();
+    }
+  }
+});

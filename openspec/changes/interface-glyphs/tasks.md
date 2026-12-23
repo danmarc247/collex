@@ -1,9 +1,9 @@
 ## 1. Table and builder
 
-- [ ] 1.1 Failing unit tests `tests/unit/hud/glyphs.test.ts`: counts (1, 1, 8, 6, 7), live area, one stroke, one accent, distinct station and map glyphs, fallback for an unknown station kind
-- [ ] 1.2 `src/game/hud/glyphs.ts` and `glyphs.css`: table and builder on top of `buildIcon`; draw the 8 station glyphs
-- [ ] 1.3 Draw the 6 map glyphs and the 7 hotbar glyphs (4 slot, 3 state)
-- [ ] 1.4 Draw the symbol and the wordmark (6 letters, one glitch cut)
+- [x] 1.1 Failing unit tests `tests/unit/hud/glyphs.test.ts`: counts (1, 1, 8, 6, 7), live area, one stroke, one accent, distinct station and map glyphs, fallback for an unknown station kind
+- [x] 1.2 `src/game/hud/glyphs.ts` and `debug/glyphs.css`: table and builder on top of `buildIcon`; draw the 8 station glyphs
+- [x] 1.3 Draw the 6 map glyphs and the 7 hotbar glyphs (4 slot, 3 state)
+- [x] 1.4 Draw the symbol and the wordmark (6 letters, one glitch cut)
 
 ## 2. Redraws
 
@@ -17,6 +17,6 @@
 
 ## 4. Review
 
-- [ ] 4.1 `src/game/hud/debug/glyphsTab.ts` and its entry in `debugAtlas.ts`: the 30-row sheet
+- [x] 4.1 `src/game/hud/debug/glyphsTab.ts` and its entry in `debug/console.ts`: the 30-row sheet
 - [ ] 4.2 Capture the sheet and the title, one station and the hotbar at 2x into `review/`
 - [ ] 4.3 Owner signs off the glyph set and decides whether the wordmark replaces the Bodoni text

@@ -259,6 +259,7 @@ function matchesSimpleSelector(el: MiniElement, selector: string): boolean {
 interface MiniDoc {
   body: MiniElement;
   activeElement: MiniElement | null;
+  createElementNS(ns: string, tag: string): MiniElement;
   createElement(tag: string): MiniElement;
 }
 
@@ -280,6 +281,7 @@ function installDom(opts: { search?: string; storage?: RosterStorageLike } = {})
   const doc: MiniDoc = {
     body: null as unknown as MiniElement,
     activeElement: null,
+    createElementNS: (_ns: string, tag: string) => new MiniElement(tag, doc),
     createElement(tag: string) {
       return new MiniElement(tag, doc);
     },

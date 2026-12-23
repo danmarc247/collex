@@ -47,6 +47,7 @@ class StubClassList {
 interface StubDoc {
   activeElement: StubElement | null;
   body: StubElement;
+  createElementNS(ns: string, tag: string): StubElement;
   createElement(tag: string): StubElement;
   querySelector(sel: string): StubElement | null;
   querySelectorAll(sel: string): StubElement[];
@@ -305,6 +306,7 @@ function installDom(opts: { search?: string; reducedMotion?: boolean } = {}) {
     get body() {
       return body;
     },
+    createElementNS: (_ns: string, tag: string) => new StubElement(tag, doc),
     createElement: (tag: string) => new StubElement(tag, doc),
     querySelector: (sel: string) => body.querySelector(sel),
     querySelectorAll: (sel: string) => body.querySelectorAll(sel),
@@ -312,6 +314,7 @@ function installDom(opts: { search?: string; reducedMotion?: boolean } = {}) {
   doc = {
     activeElement: body,
     body,
+    createElementNS: (_ns: string, tag: string) => new StubElement(tag, doc),
     createElement: (tag: string) => new StubElement(tag, doc),
     querySelector: (sel: string) => body.querySelector(sel),
     querySelectorAll: (sel: string) => body.querySelectorAll(sel),

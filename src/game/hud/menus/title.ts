@@ -4,6 +4,7 @@ import './title.css';
 import { BUILD_LABEL } from '../../../build';
 import { createDialog } from '../dialog';
 import { h } from '../dom';
+import { glyph, symbolGlyph } from '../glyphs';
 import { getOutpostBootLines } from '../introLoader';
 import type { HudIntents } from '../state';
 import { STR } from '../strings';
@@ -37,14 +38,8 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     textAlign: 'left',
   });
 
-  const waveGlyph = h('div', { class: 'wave-glyph', 'aria-hidden': 'true' });
-  waveGlyph.innerHTML =
-    '<svg viewBox="0 0 96 20" width="56" height="12" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M2 10 C6 2, 12 2, 16 10 C20 18, 26 18, 30 10 L36 10 L36 3 L48 3 L48 17 L60 17 L60 10 L68 10 L76 3 L84 17 L92 10"/></svg>';
-  applyStyles(waveGlyph, {
-    color: '#18E0D0',
-    display: 'inline-flex',
-    alignItems: 'center',
-  });
+  const symbol = glyph(symbolGlyph);
+  symbol.classList.add('title-symbol');
 
   const outpostBadge = h('span', {
     class: 'title-outpost-pill',
@@ -63,7 +58,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     padding: '2px 8px',
   });
 
-  const metaRow = h('div', { class: 'title-meta-row' }, waveGlyph, outpostBadge);
+  const metaRow = h('div', { class: 'title-meta-row' }, symbol, outpostBadge);
   applyStyles(metaRow, {
     display: 'flex',
     flexWrap: 'wrap',

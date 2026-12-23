@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { glyph, mapGlyphs } from '../../src/game/hud/glyphs';
 import { buildIcon, ICON_SET } from '../../src/game/hud/itemIcons';
 
 const pairs = [
@@ -10,18 +11,21 @@ const keys = [...pairs.flat(), 'cable_truncheon', 'steel_toe_treads', 'prop_bric
 async function raster(key: string) {
   const entry = ICON_SET.find(({ data }) => data.key === key);
   if (!entry) throw new Error(`Missing drawing ${key}`);
-  const svg = buildIcon(entry.data, 24);
+  return rasterSvg(buildIcon(entry.data, 24), 24);
+}
+
+async function rasterSvg(svg: SVGElement, size: number) {
   const img = new Image();
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
   await img.decode();
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 24;
+  canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Cannot rasterise icon');
   ctx.drawImage(img, 0, 0);
-  const pixels = ctx.getImageData(0, 0, 24, 24).data;
+  const pixels = ctx.getImageData(0, 0, size, size).data;
   // Weight the edges by opacity so anti-aliasing does not turn a hairline into two full pixels.
-  return Array.from({ length: 576 }, (_, i) => (pixels[4 * i + 3] ?? 0) / 255);
+  return Array.from({ length: size * size }, (_, i) => (pixels[4 * i + 3] ?? 0) / 255);
 }
 
 test.each(keys)('%s reads at 24 pixels', async (key) => {
@@ -39,6 +43,10 @@ test.each(keys)('%s reads at 24 pixels', async (key) => {
 test.each(pairs)('%s differs from %s at 24 pixels', async (a, b) => {
   const left = await raster(a);
   const right = await raster(b);
+  expect(difference(left, right)).toBeGreaterThanOrEqual(0.12);
+});
+
+function difference(left: number[], right: number[]) {
   let diff = 0,
     union = 0;
   for (const [i, p] of left.entries()) {
@@ -46,5 +54,11 @@ test.each(pairs)('%s differs from %s at 24 pixels', async (a, b) => {
     diff += Math.abs(p - q);
     union += Math.max(p, q);
   }
-  expect(diff / union).toBeGreaterThanOrEqual(0.12);
+  return diff / union;
+}
+
+test('map outlines differ by at least 12% of the ink at 16 pixels', async () => {
+  const masks = await Promise.all(Object.values(mapGlyphs).map((data) => rasterSvg(glyph(data, 16), 16)));
+  for (const [i, left] of masks.entries())
+    for (const right of masks.slice(i + 1)) expect(difference(left, right)).toBeGreaterThanOrEqual(0.12);
 });

@@ -1565,8 +1565,8 @@
   min-height: 38px;
 }
 
-.hud .wave-glyph {
-  color: rgba(255, 255, 255, 0.85);
+.hud .title-symbol {
+  color: #18e0d0;
 }
 
 .hud .dlg-title-screen .logo {
@@ -2029,7 +2029,7 @@ body.intro-active .hud .dlg-title-screen {
   opacity: 0;
   pointer-events: none;
 }
-body.intro-active .hud .dlg-title-screen .wave-glyph,
+body.intro-active .hud .dlg-title-screen .title-symbol,
 body.intro-active .hud .dlg-title-screen .logo,
 body.intro-active .hud .dlg-title-screen .tagline,
 body.intro-active .hud .dlg-title-screen .menu-buttons,
@@ -2041,7 +2041,7 @@ body.intro-active .hud .dlg-title-screen .build-label {
 body.intro-reveal .hud .dlg-title-screen {
   animation: collex-log-fade 420ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
 }
-body.intro-reveal .hud .dlg-title-screen .wave-glyph,
+body.intro-reveal .hud .dlg-title-screen .title-symbol,
 body.intro-reveal .hud .dlg-title-screen .logo {
   animation: collex-log-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
 }

@@ -23,3 +23,8 @@
     --side-bottom: 8px;
   }
 }
+
+.dlg-title > .glyph {
+  vertical-align: middle;
+  margin-right: 8px;
+}

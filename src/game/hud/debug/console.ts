@@ -10,6 +10,7 @@
  * see ./types.ts), loaded with a dynamic import when first opened and disposed when the tab
  * changes or the view closes, so a closed debug view does no work.
  */
+
 import { BUILD_LABEL } from '../../../build';
 import { worldToHex } from '../../../sim/hex';
 import type { Tier, WeaponClass } from '../../../sim/items';
@@ -23,6 +24,7 @@ import {
   dispatchAutoplayToggle,
   formatAutoplayTarget,
 } from './autoplayBridge';
+import { mountGlyphsTab } from './glyphsTab';
 import { createMusicControls } from './musicControls';
 import type { DebugStoreCreator, DebugTabInstance, DebugTabMount } from './types';
 import { wallSwitch } from './wallSwitch';
@@ -38,6 +40,7 @@ export type DebugTab =
   | 'asset_gallery'
   | 'vfx'
   | 'item_icons'
+  | 'glyphs'
   | 'beads'
   | 'openspec'
   | 'ink'
@@ -53,6 +56,7 @@ const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
   assets: () => import('./atlasTabs').then((m) => m.mountAssetsTab),
   asset_gallery: () => import('./assetGalleryTab').then((m) => m.mountAssetGalleryTab),
   vfx: () => import('./vfxTab').then((m) => m.mountVfxTab),
+  glyphs: async () => mountGlyphsTab,
   item_icons: () => import('./itemIconsTab').then((m) => m.mountItemIconsTab),
   beads: () => import('./beadsTab').then((m) => m.mountBeadsTab),
   openspec: () => import('./openspecTab').then((m) => m.mountOpenSpecTab),
@@ -95,6 +99,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
     ['asset_gallery', 'ASSET GALLERY'],
     ['vfx', 'VFX CATALOG'],
     ['item_icons', 'ITEM ICONS'],
+    ['glyphs', 'GLYPHS'],
   ];
 
   const tabBar = h('div', { class: 'dbg-tabs' });

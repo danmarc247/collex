@@ -1,0 +1,6 @@
+.glyph-sheet [data-glyph-row="wordmark"] {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 24px 48px 96px;
+  overflow-x: auto;
+}

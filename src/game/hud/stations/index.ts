@@ -2,6 +2,7 @@
 import type { StationKind } from '../../../sim/level';
 import { createDialog, keepFocus } from '../dialog';
 import { clear, h, setHidden, setStyle, setText } from '../dom';
+import { glyph, stationGlyph } from '../glyphs';
 import { itemSig } from '../itemview';
 import type { HudIntents, HudState } from '../state';
 import { STR, stationTitle } from '../strings';
@@ -167,7 +168,8 @@ export function createStationPanel(
       }
       lastKind = kind;
       lastDepth = s.depth;
-      setText(dialog.titleEl, stationTitle(kind, s.depth));
+      clear(dialog.titleEl);
+      dialog.titleEl.append(glyph(stationGlyph(kind)), h('span', { text: stationTitle(kind, s.depth) }));
       dialog.el.dataset.station = kind;
       dialog.el.dataset.hubDepth = String(s.depth);
       sig = '';
