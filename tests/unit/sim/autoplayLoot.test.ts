@@ -54,3 +54,17 @@ test('oscillating on one approach yields to other loot and retries when the orig
   placePlayer(sim, 15, 12);
   expect(stepAutoplayBot(sim, bot).commands).toContainEqual({ type: 'pickup_item', dropEntityId: first });
 });
+
+test('a direct pickup approach does not inherit the previous target’s remaining route', () => {
+  const sim = refSim();
+  const bot = createAutoplayBotState();
+  placePlayer(sim, 5, 5);
+  gear(sim, 19, 5);
+  stepAutoplayBot(sim, bot);
+  expect(bot.cachedPath.length).toBeGreaterThan(0);
+  const close = gear(sim, 5, 9);
+  stepAutoplayBot(sim, bot);
+  expect(bot.target?.label).toBe(`DROP#${close}`);
+  expect(bot.cachedPath).toHaveLength(0);
+  expect(bot.dropApproaches.get(close)?.shortestPath).toBe(Infinity);
+});

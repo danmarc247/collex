@@ -23,20 +23,22 @@ export function steerAlongPath(
   const directDx = goalX - px;
   const directDz = goalZ - pz;
   const directDist = Math.hypot(directDx, directDz);
-  if (directDist < 1e-4) return { moveX: 0, moveZ: 0 };
-
-  // Fast path: clear line of sight at short-to-medium range with no blacklisted detours or active hazards.
-  if (
-    directDist <= 10 &&
-    bot.blacklistedCells.size === 0 &&
-    !segmentHitsHazard(px, pz, goalX, goalZ, hazards) &&
-    isLineClear(nav, px, pz, goalX, goalZ)
-  ) {
-    return { moveX: directDx / directDist, moveZ: directDz / directDist };
-  }
-
   const startCell = cellAt(nav, px, pz);
-  if (startCell < 0 || goalCell < 0 || startCell === goalCell) {
+  if (
+    directDist < 1e-4 ||
+    startCell < 0 ||
+    goalCell < 0 ||
+    startCell === goalCell ||
+    (directDist <= 10 &&
+      bot.blacklistedCells.size === 0 &&
+      !segmentHitsHazard(px, pz, goalX, goalZ, hazards) &&
+      isLineClear(nav, px, pz, goalX, goalZ))
+  ) {
+    // Loot progress and stall recovery must never read a waypoint from the previous route.
+    bot.cachedPath.length = 0;
+    bot.cachedGoalCell = -1;
+    bot.repathCooldown = 0;
+    if (directDist < 1e-4) return { moveX: 0, moveZ: 0 };
     return { moveX: directDx / directDist, moveZ: directDz / directDist };
   }
 
