@@ -1,0 +1,85 @@
+import type { Entity } from 'koota';
+import type { Sim } from '../../sim';
+import { Corpse, Enemy, Health, Position } from '../../traits';
+import { opensCore } from '../finaleHold';
+import { emit, must, type SimInternal } from '../internal';
+import { getWorldState, isLivingEnemy, r2 } from './state';
+
+export interface AilmentCombatHooks {
+  wakePack: (sim: SimInternal, pack: number) => void;
+  killEnemy: (sim: SimInternal, enemy: Entity, crit: boolean) => void;
+}
+
+let combatHooks: AilmentCombatHooks | null = null;
+
+/** Registers combat lifecycle hooks (`wakePack`, `killEnemy`) without introducing a circular module import. */
+export function registerAilmentCombatHooks(hooks: AilmentCombatHooks): void {
+  combatHooks = hooks;
+}
+
+/**
+ * Applies deterministic elemental/combo damage directly to a living enemy, emitting `hit`,
+ * waking its pack if asleep, and transitioning to a corpse if fatal.
+ */
+export function applyElementalDamage(sim: SimInternal, enemy: Entity, rawAmount: number): number {
+  if (!isLivingEnemy(sim, enemy)) return 0;
+  const dmg = r2(Math.max(0, rawAmount));
+  if (dmg <= 0) return 0;
+
+  const E = must(enemy.get(Enemy));
+  const h = must(enemy.get(Health));
+  const pos = must(enemy.get(Position));
+
+  h.hp -= dmg;
+  if (h.hp <= 0 && opensCore(sim.world, enemy)) h.hp = 1;
+  enemy.set(Health, h);
+  const killed = h.hp <= 0;
+
+  emit(sim, {
+    type: 'hit',
+    target: enemy as number,
+    x: pos.x,
+    z: pos.z,
+    amount: dmg,
+    crit: false,
+    player: false,
+    killed,
+  });
+
+  if (!E.awake) {
+    if (combatHooks) {
+      combatHooks.wakePack(sim, E.pack);
+    } else {
+      E.awake = true;
+      E.state = 'chase';
+      enemy.set(Enemy, E);
+    }
+  }
+  if (killed) {
+    if (combatHooks) {
+      combatHooks.killEnemy(sim, enemy, false);
+    } else {
+      emit(sim, { type: 'death', entity: enemy as number, kind: E.kind, x: pos.x, z: pos.z, elite: E.elite });
+      enemy.remove(Enemy, Health);
+      enemy.add(Corpse({ kind: E.kind, steps: 180 }));
+    }
+    getWorldState(sim).enemies.delete(enemy);
+  }
+  return dmg;
+}
+
+export function enemiesInRadiusSorted(sim: Sim, x: number, z: number, radius: number): Entity[] {
+  const r2Dist = radius * radius;
+  const hits: Entity[] = [];
+  for (const candidate of sim.world.query(Enemy, Position, Health)) {
+    if (!isLivingEnemy(sim, candidate)) continue;
+    const cp = must(candidate.get(Position));
+    const dx = cp.x - x;
+    const dz = cp.z - z;
+    if (dx * dx + dz * dz <= r2Dist) {
+      hits.push(candidate);
+    }
+  }
+  hits.sort((a, b) => (a as number) - (b as number));
+  return hits;
+}
