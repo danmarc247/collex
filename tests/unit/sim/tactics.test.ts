@@ -340,10 +340,17 @@ describe('Deterministic and within budget', () => {
     invulnerable(sim);
     const a = actions();
     for (let t = 0; t < 60; t++) step(sim, a);
+    const checkBudget = process.env.TACTICS_BUDGET === '1';
+    const start = checkBudget ? performance.now() : 0;
     for (let t = 0; t < 300; t++) {
       a.moveX = Math.sin(t / 40);
       a.moveZ = Math.cos(t / 40);
       step(sim, a);
+    }
+    if (checkBudget) {
+      const meanMs = (performance.now() - start) / 300;
+      console.info('Full sector tactics', { enemies: n, meanMs });
+      expect(meanMs).toBeLessThan(4);
     }
     let alive = 0;
     for (const e of sim.world.query(Enemy, Position)) {

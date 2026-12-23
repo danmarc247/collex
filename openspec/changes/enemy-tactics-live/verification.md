@@ -22,4 +22,4 @@
 | Boss surges faster | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 |
 | Strike timing is unchanged | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 |
 | Same seed, same tactics | `tests/unit/sim/tactics.test.ts` | Collex-tbf | Vitest passed 2026-12-22 |
-| Step budget with a full sector awake | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-tbf | Pending |
+| Step budget with a full sector awake | `TACTICS_BUDGET=1 npm test -- unit/sim/tactics.test --silent=false` | Collex-tbf | 2026-12-23, 600 enemies, 60 warmup and 300 timed steps. Mean 3.87 ms with one campaign running, 4.70 ms under heavier concurrent load. |
