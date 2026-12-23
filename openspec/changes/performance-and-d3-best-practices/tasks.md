@@ -1,9 +1,9 @@
 # Tasks: Performance and D3 Best Practices
 
 ## 1. D3 & HUD Hygiene (`src/game/hud/`, `src/engine/input.ts`)
-- [ ] 1.1 Route `src/game/hud/debug/librarySamples.ts` through `src/game/hud/character/d3Adapter.ts` (remove `'d3'` barrel import) and convert `waterfall.ts` combo steps and `itemCards.ts` / `inventory.ts` lists to keyed `.join()` updates that preserve DOM node identity.
+- [x] 1.1 Route library samples through the narrow D3 adapter. Use a keyed D3 join for combo steps and key inventory buttons by item ID in `inventory/bagCells.ts`. The current bag loads before D3 and replaces the retired standalone item cards.
 - [x] 1.2 Eliminate per-frame `select(this)` queries and scratch array/Set allocations in `avatar.ts`, `radar.ts`, `waterfall.ts`, and `compareChart.ts` by caching enter selections and only updating dynamic geometry attributes during tweens.
-- [ ] 1.3 Add signature memoization in `inventoryViz.ts`, `characterScreen.ts`, `xpRing.ts`, and `inventory.ts` (removing per-tick `Object.entries(s.sheet)` string building), and pause `Ticker` (`ticker.ts`) + `libraryLab.ts` timers on tab switch, panel close, flow exit, and `visibilitychange`.
+- [x] 1.3 Memoize the unified sheet and preview in `inventory/characterUpdates.ts` and `inventory/panel.ts`. Stop hidden sheet animations and Library Lab polling on tab switch, close, flow exit and document visibility changes.
 - [x] 1.4 Eliminate layout thrashing (`getBoundingClientRect` in `src/engine/input.ts` and `src/game/hud/minimap/overlay.ts`, per-frame `clientWidth`/`clientHeight` reads in `game.ts` and `actors/index.ts`) via `ResizeObserver` caching, and add a Canvas2D / pre-baked `<path>` high-frequency sparkline helper.
 
 ## 2. Three.js WebGPU / WebGL2 60 FPS Optimizations (`src/engine/`, `src/game/view/`)

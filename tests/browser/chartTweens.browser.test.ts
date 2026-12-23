@@ -3,7 +3,7 @@ import { createAvatar } from '../../src/game/hud/character/avatar';
 import { waterfall } from '../../src/game/hud/character/characterMath/damageWaterfall';
 import { createCompareChart } from '../../src/game/hud/character/compareChart';
 import { createRadar } from '../../src/game/hud/character/radar';
-import type { Ticker } from '../../src/game/hud/character/ticker';
+import { createTicker, type Ticker } from '../../src/game/hud/character/ticker';
 import { createWaterfall } from '../../src/game/hud/character/waterfall';
 import { generateItem } from '../../src/sim/items/generate';
 import { createRng } from '../../src/sim/rng';
@@ -107,4 +107,26 @@ test('reordered swap deltas keep the arrow and bar with their stat', () => {
   expect(fill?.style.left).toBe('25%');
   chart.update(null, [], stats);
   expect(chart.el.querySelector('.cs-cmp-row')).toBeNull();
+});
+
+test('Combo steps keep their nodes when values change and trailing steps disappear', () => {
+  const ticker = createTicker(document.createElement('div'));
+  try {
+    const view = createWaterfall(ticker);
+    const hit = waterfall({ damage: 20 }, 20, 11, 'halberd', true);
+    view.update(hit, null, [10, 20, 30]);
+    const steps = () => [...view.el.querySelectorAll('.cs-combo-step')];
+    const before = steps();
+    expect(before).toHaveLength(3);
+    view.update(hit, null, [20, 40]);
+    expect(steps()).toHaveLength(2);
+    expect(steps()[0]).toBe(before[0]);
+    expect(steps()[1]).toBe(before[1]);
+    expect(before[0]?.querySelector('.cs-combo-val')?.textContent).toContain('20');
+    expect(before[0]?.querySelector<HTMLElement>('.cs-combo-bar')?.style.width).toBe('50%');
+    view.update(hit, null, []);
+    expect(steps()).toHaveLength(0);
+  } finally {
+    ticker.dispose();
+  }
 });

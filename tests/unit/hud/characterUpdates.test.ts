@@ -1,7 +1,9 @@
 import { expect, test, vi } from 'vitest';
 import { DEFAULT_CHARACTER } from '../../../src/game/hud/character/characterMath';
 import { createCharacterUpdates } from '../../../src/game/hud/inventory/characterUpdates';
-import { equipmentSig } from '../../../src/game/hud/itemview';
+import { equipmentSig, itemSig } from '../../../src/game/hud/itemview';
+import { generateItem } from '../../../src/sim/items/generate';
+import { createRng } from '../../../src/sim/rng';
 import { createAilmentState, summarizeAilments } from '../../../src/sim/systems/ailments';
 
 test('chart inputs and detailed stats invalidate independently, including in-place changes', () => {
@@ -35,4 +37,23 @@ test('chart inputs and detailed stats invalidate independently, including in-pla
   tick();
   expect(charts).toHaveBeenCalledTimes(3);
   expect(column).toHaveBeenCalledTimes(5);
+});
+
+test('sheet keys track same-ID replacements, changed rolls and socket contents', () => {
+  const rng = createRng(7);
+  const bag = { nextId: 1 };
+  const frame = generateItem(rng, bag, { tier: 5, level: 7, kind: 'weapon' });
+  const lens = generateItem(rng, bag, { tier: 3, level: 7, kind: 'lens' });
+  frame.sockets = { lens, cue: null };
+  const key = itemSig(frame);
+  expect(itemSig(structuredClone(frame))).toBe(key);
+  expect(itemSig({ ...frame, name: 'Other weapon' })).not.toBe(key);
+  expect(itemSig({ ...frame, stats: { ...frame.stats, damage: 999 } })).not.toBe(key);
+  lens.calibration++;
+  expect(itemSig(frame)).not.toBe(key);
+  const changed = itemSig(frame);
+  const roll = frame.affixes[0];
+  if (!roll) throw new Error('Expected a rolled affix');
+  roll.value++;
+  expect(itemSig(frame)).not.toBe(changed);
 });

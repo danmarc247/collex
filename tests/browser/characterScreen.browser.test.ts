@@ -2,10 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
-import { waterfall } from '../../src/game/hud/character/characterMath/damageWaterfall';
 import { registerSheetTab } from '../../src/game/hud/character/sheetRegistry';
-import { createTicker } from '../../src/game/hud/character/ticker';
-import { createWaterfall } from '../../src/game/hud/character/waterfall';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
 import type { Command } from '../../src/sim/actions';
 import { noActions } from '../../src/sim/actions';
@@ -19,25 +16,7 @@ import { CHASSIS_PROFILE_IDS } from '../../src/sim/systems/chassisProfiles';
 import { Inventory } from '../../src/sim/traits';
 import { PLAYER, WEAPONS, XP } from '../../src/sim/tuning';
 
-function makeItem(id: number, over: Partial<Item> = {}): Item {
-  return {
-    id,
-    kind: 'weapon',
-    base: 'rebar_halberd',
-    name: `Rebar Halberd ${id}`,
-    tier: 3,
-    level: 11,
-    weaponClass: 'halberd',
-    stats: { damage: 20 },
-    affixes: [{ id: 'flat_damage', stat: 'damage', value: 4, paradox: false }],
-    effects: [],
-    sockets: null,
-    calibration: 0,
-    flavor: '',
-    value: 20,
-    ...over,
-  };
-}
+import { makeItem } from './characterItem';
 
 const noGear = (): Record<ItemSlot, Item | null> => ({
   weapon: null,
@@ -285,27 +264,35 @@ describe('Unified Character & Gear screen', () => {
   });
 });
 
-test('Combo steps keep their nodes when values change and trailing steps disappear', () => {
-  const ticker = createTicker(host);
-  try {
-    const view = createWaterfall(ticker);
-    host.append(view.el);
-    const hit = waterfall({ damage: 20 }, 20, 11, 'halberd', true);
-    view.update(hit, null, [10, 20, 30]);
-    const steps = () => [...view.el.querySelectorAll('.cs-combo-step')];
-    const before = steps();
-    expect(before).toHaveLength(3);
-    view.update(hit, null, [20, 40]);
-    expect(steps()).toHaveLength(2);
-    expect(steps()[0]).toBe(before[0]);
-    expect(steps()[1]).toBe(before[1]);
-    expect(before[0]?.querySelector('.cs-combo-val')?.textContent).toContain('20');
-    expect(before[0]?.querySelector<HTMLElement>('.cs-combo-bar')?.style.width).toBe('50%');
-    view.update(hit, null, []);
-    expect(steps()).toHaveLength(0);
-  } finally {
-    ticker.dispose();
-  }
+test('bag controls retain focus, identity and current item details across edits', () => {
+  const item = makeItem(9);
+  setup({ items: [item] });
+  hud.toggleInventory(true);
+  const slot = q('.doll [data-slot=weapon]');
+  const cell = q('[data-key="bag:9"]');
+  cell.focus();
+  const observer = new MutationObserver(() => {});
+  observer.observe(q('.bag'), { subtree: true, attributes: true, childList: true });
+  store.setState({ currencies: { ...store.getState().currencies, scrip: 17 } });
+  expect(observer.takeRecords()).toHaveLength(0);
+  observer.disconnect();
+  store.setState({ items: [makeItem(7, { tier: 5 }), { ...item, locked: true, calibration: 2 }] });
+  expect(q('[data-key="bag:9"]')).toBe(cell);
+  expect(document.activeElement).toBe(cell);
+  expect(cell.querySelector('.cell-cal')?.textContent).toBe('+2');
+  expect(cell.dataset.locked).toBe('true');
+  store.setState({ items: [{ ...item, locked: true, calibration: 2, name: 'Updated halberd', tier: 4 }] });
+  expect(cell.dataset.tier).toBe('4');
+  expect(q('.inspector').textContent).toContain('Updated halberd');
+  expect(q('.cs-compare-sub').textContent).toContain('Updated halberd');
+  expect(q('.doll [data-slot=weapon]')).toBe(slot);
+  q('[data-testid=bag-view-toggle]').click();
+  expect(q('[data-key="bag:9"]')).toBe(cell);
+  expect(host.querySelectorAll('.bag .cell-empty')).toHaveLength(0);
+  cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  expect(commands).toEqual([{ type: 'equip', itemId: 9 }]);
+  store.setState({ items: [] });
+  expect(cell.isConnected).toBe(false);
 });
 
 test('Open character sheet pauses on hidden, resumes on visible and settles on close', async () => {
@@ -467,8 +454,11 @@ test('keyboard navigation returns from a registered tab to character and gear to
     mount: () => document.createElement('div'),
   });
   try {
-    setup({ items: [makeItem(9)] });
+    setup({ items: [makeItem(9)] }, false);
     hud.toggleInventory(true);
+    const panel = q('[data-testid=inventory-panel]');
+    store.setState({ equipped: { ...noGear(), weapon: makeItem(8) } });
+    expect(panel.dataset.csAnim).toBe('1');
     const main = q<HTMLElement>('[data-testid=sheet-tab-character-gear]');
     const inspection = q<HTMLElement>('[data-testid=sheet-tab-inspection]');
     main.focus();
@@ -476,6 +466,7 @@ test('keyboard navigation returns from a registered tab to character and gear to
     expect(document.activeElement).toBe(inspection);
     expect(inspection.getAttribute('aria-selected')).toBe('true');
     expect(shown('.bag')).toBe(false);
+    expect(panel.dataset.csAnim).toBe('0');
     await userEvent.keyboard('{ArrowLeft}');
     expect(document.activeElement).toBe(main);
     for (const key of ['{Enter}', ' ']) {

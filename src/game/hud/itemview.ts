@@ -6,9 +6,14 @@ import { h } from './dom';
 import { cssColor, tierPips, tierShape } from './icons';
 
 export function itemSig(it: Item): string {
-  // Benches can reroll an affix in place, so its value is part of the signature.
-  const affixes = it.affixes.map((a) => `${a.id}${a.value}`).join('/');
-  return `${it.id}.${it.calibration}.${affixes}.${it.sockets?.lens?.id ?? 0}.${it.sockets?.cue?.id ?? 0}`;
+  // IDs are local to a run. Replacing a snapshot can reuse one for different gear.
+  let key = `${it.id}:${it.kind}:${it.base}:${it.weaponClass}:${it.name}:${it.tier}:${it.level}:${it.calibration}`;
+  for (const stat in it.stats) key += `/${stat}=${it.stats[stat as keyof Item['stats']]}`;
+  for (const a of it.affixes) key += `/${a.id}:${a.stat}=${a.value}:${a.paradox}`;
+  for (const effect of it.effects) key += `/${effect}`;
+  if (it.sockets)
+    key += `/lens:${it.sockets.lens ? itemSig(it.sockets.lens) : '-'}/cue:${it.sockets.cue ? itemSig(it.sockets.cue) : '-'}`;
+  return key;
 }
 
 export function equipmentSig(equipped: Record<ItemSlot, Item | null>): string {

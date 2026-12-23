@@ -5,11 +5,11 @@ import { onSheetRegistryChange } from '../character/sheetRegistry';
 import { createTicker } from '../character/ticker';
 import { createDialog, keepFocus } from '../dialog';
 import { h } from '../dom';
-import { equipmentSig, itemSig } from '../itemview';
+import { equipmentSig } from '../itemview';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
-import { renderBag } from './bagCells';
+import { bagSignature, createBagCells } from './bagCells';
 import { createBagColumn } from './bagColumn';
 import { createBagToolbar } from './bagToolbar';
 import type { CellActions, Inspected } from './cellActions';
@@ -41,7 +41,8 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   const vizPlace = h('div', { class: 'inv-viz-place' });
 
   let state: HudState | null = null;
-  let sig = '';
+  let bagKey: string | undefined;
+  let dollKey: string | undefined;
   let preview: Item | null = null;
   let equipmentKey = '';
   let disposed = false;
@@ -82,8 +83,9 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   });
   const toolbar = createBagToolbar(ui, intents, bag, getState, () => {
     if (!state) return;
-    sig = '';
-    build(state);
+    const restore = keepFocus(dialog.body);
+    renderBag(state);
+    restore();
   });
   const bagColumn = createBagColumn(toolbar.el, bag);
   const inspector = createInspector(bagColumn.inspector, {
@@ -109,6 +111,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     },
   };
 
+  const renderBag = createBagCells(bag, toolbar, cellActions, getState);
   const primaryPanel = h(
     'div',
     {
@@ -130,7 +133,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     extDrawerHost: column.extDrawerHost,
     getState,
     onSelect() {
-      syncRigActivity();
+      syncSheetActivity();
       refreshModel();
     },
   });
@@ -142,8 +145,10 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     if (!disposed) tabs.mountExtensions();
   });
 
-  function syncRigActivity(): void {
-    rig.setRunning(!disposed && dialog.isOpen() && tabs.isPrimary());
+  function syncSheetActivity(): void {
+    const active = !disposed && dialog.isOpen() && tabs.isPrimary();
+    ticker.setOpen(active);
+    rig.setRunning(active);
   }
 
   function refreshModel(): void {
@@ -176,12 +181,23 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     }
   }
 
-  function build(s: HudState): void {
+  function syncCells(s: HudState): void {
+    const nextBag = bagSignature(s.items);
+    const nextDoll = `${equipmentKey}|${sockets.selectedId()}`;
+    if (nextBag === bagKey && nextDoll === dollKey) return;
     const restore = keepFocus(dialog.body);
-    renderDoll(doll, s, cellActions);
-    renderBag(bag, s, toolbar, cellActions);
-    bagColumn.showCounts(s);
-    toolbar.sync();
+    if (nextDoll !== dollKey) {
+      dollKey = nextDoll;
+      renderDoll(doll, s, cellActions);
+    }
+    if (nextBag !== bagKey) {
+      bagKey = nextBag;
+      renderBag(s);
+      toolbar.sync();
+      const inspectedId = selectedBagId ?? preview?.id;
+      if (inspectedId !== undefined && !s.items.some((i) => i.id === inspectedId)) inspect(null);
+      else if (preview) preview = s.items.find((item) => item.id === preview?.id) ?? null;
+    }
     restore();
   }
 
@@ -193,8 +209,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (o && !dialog.isOpen()) tabs.refresh();
       if (o) void charts.load();
       dialog.setOpen(o);
-      ticker.setOpen(o);
-      syncRigActivity();
+      syncSheetActivity();
       if (!o) {
         selectedBagId = null;
         preview = null;
@@ -205,21 +220,9 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (disposed) return;
       state = s;
       if (!dialog.isOpen()) return;
+      bagColumn.showCounts(s);
       equipmentKey = equipmentSig(s.equipped);
-      const next = [
-        equipmentKey,
-        s.items.map((it) => `${itemSig(it)}.${it.locked ? 'L' : 'U'}.${it.junk ? 'J' : 'N'}`).join(','),
-        `${Math.floor(s.currencies.scrip)}.${Math.floor(s.currencies.tape)}.${Math.floor(s.currencies.redactions)}`,
-        toolbar.filter(),
-        toolbar.sort(),
-        toolbar.viewMode(),
-      ].join('|');
-      if (next !== sig) {
-        sig = next;
-        build(s);
-        const inspectedId = selectedBagId ?? preview?.id;
-        if (inspectedId !== undefined && !s.items.some((i) => i.id === inspectedId)) inspect(null);
-      }
+      syncCells(s);
       rig.sync(s);
       refreshModel();
       sockets.render();
