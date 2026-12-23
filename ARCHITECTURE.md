@@ -1,8 +1,8 @@
 # ARCHITECTURE
 
 Collex’s module boundaries, runtime data flow and release checks. The source inventory
-covers `6041fbd2` on 23 December 2026. The `npm run arch:report` command counts
-1,394 TypeScript files and 195,750 physical lines in `src/`.
+covers `cef4f946` on 23 December 2026. The `npm run arch:report` command counts
+1,404 TypeScript files and 195,981 physical lines in `src/`.
 
 ## 1. Purpose and how to read this file
 
@@ -73,7 +73,7 @@ The dependency checker reports no layer violations on the measured revision.
 
 ```mermaid
 flowchart LR
-  engine -->|16| shared
+  engine -->|17| shared
   game -->|6| build_ts
   game -->|201| engine
   game -->|3| shared
@@ -83,9 +83,9 @@ flowchart LR
 
 | Layer | Responsibility | Other source layers it imports | Files | Lines |
 |---|---|---|---:|---:|
-| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 630 | 88,794 |
-| `src/sim` | Deterministic ECS world and level generation | shared | 638 | 86,291 |
-| `src/engine` | Rendering, input, audio, assets and motion | shared | 117 | 20,160 |
+| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 633 | 88,925 |
+| `src/sim` | Deterministic ECS world and level generation | shared | 643 | 86,307 |
+| `src/engine` | Rendering, input, audio, assets and motion | shared | 119 | 20,244 |
 | `src/shared` | Vocabulary, protocols and session diagnostics | none | 4 | 396 |
 | `src/build.ts` | Build identity | none | 1 | 7 |
 | `src/types` | Ambient declarations | none | 4 | 102 |
@@ -100,9 +100,9 @@ in that folder. Named entry files also exist, including `sim/step.ts`,
 | Folder | Files | Lines | Entry |
 |---|---:|---:|---|
 | `src/build.ts` | 1 | 7 | - |
-| `src/engine` | 29 | 5230 | - |
+| `src/engine` | 29 | 5247 | - |
 | `src/engine/assets` | 8 | 2375 | - |
-| `src/engine/audio` | 65 | 11044 | `src/engine/audio/index.ts` |
+| `src/engine/audio` | 67 | 11111 | `src/engine/audio/index.ts` |
 | `src/engine/fx` | 6 | 180 | - |
 | `src/engine/materials` | 6 | 1161 | - |
 | `src/engine/physics` | 1 | 42 | - |
@@ -112,12 +112,12 @@ in that folder. Named entry files also exist, including `sim/step.ts`,
 | `src/game/contracts` | 15 | 2450 | `src/game/contracts/index.ts` |
 | `src/game/finale` | 4 | 135 | - |
 | `src/game/game` | 41 | 3226 | - |
-| `src/game/hud` | 248 | 36806 | `src/game/hud/index.ts` |
+| `src/game/hud` | 250 | 36923 | `src/game/hud/index.ts` |
 | `src/game/hudSync` | 21 | 1858 | - |
 | `src/game/sectors` | 7 | 470 | - |
 | `src/game/storage` | 3 | 159 | - |
 | `src/game/story` | 6 | 1452 | `src/game/story/index.ts` |
-| `src/game/view` | 241 | 36981 | - |
+| `src/game/view` | 242 | 36995 | - |
 | `src/game/worldUi` | 8 | 1594 | `src/game/worldUi/index.ts` |
 | `src/shared` | 4 | 396 | `src/shared/index.ts` |
 | `src/sim` | 23 | 2710 | - |
@@ -126,12 +126,12 @@ in that folder. Named entry files also exist, including `sim/step.ts`,
 | `src/sim/economy` | 29 | 4396 | `src/sim/economy/index.ts` |
 | `src/sim/enemies` | 104 | 13717 | - |
 | `src/sim/items` | 38 | 5008 | `src/sim/items/index.ts` |
-| `src/sim/level` | 43 | 6641 | `src/sim/level/index.ts` |
+| `src/sim/level` | 45 | 6638 | `src/sim/level/index.ts` |
 | `src/sim/lore` | 1 | 90 | - |
 | `src/sim/npc` | 31 | 4624 | - |
 | `src/sim/save` | 14 | 1228 | - |
 | `src/sim/spatial` | 1 | 203 | - |
-| `src/sim/systems` | 289 | 37711 | - |
+| `src/sim/systems` | 292 | 37730 | - |
 | `src/sim/tuning` | 6 | 554 | - |
 | `src/sim/zones` | 5 | 1701 | - |
 | `src/types` | 4 | 102 | - |
@@ -155,16 +155,16 @@ The report identifies 87 TypeScript files above 400 lines. These are the ten lar
 | `src/game/hud/skillLoadoutPanel.ts` | 797 |
 | `src/game/view/actors/heroMesh.ts` | 789 |
 | `src/sim/npc/hubInteractionRouter.ts` | 780 |
-| `src/engine/audio/engine.ts` | 744 |
 | `src/sim/zones/opticZones.ts` | 737 |
 | `src/engine/audio/placeAmbience.ts` | 729 |
 | `src/game/hud/statusChips.ts` | 729 |
 | `src/sim/systems/sectorFloorDescent.ts` | 719 |
 | `src/game/contracts/rosterStorage.ts` | 713 |
 | `src/sim/systems/sector4Behaviours.ts` | 708 |
+| `src/game/hud/introLoader.ts` | 683 |
 
 The [size check](scripts/file-size-check.ts) covers TypeScript, TSX and CSS.
-New files must stay within 500 lines. At this revision 50 files still have a
+New files must stay within 500 lines. At this revision 46 files still have a
 higher [stored limit](engineering/file-size-limits.json).
 
 ## 5. Third-party libraries and their adapters

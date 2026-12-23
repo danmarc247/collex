@@ -90,3 +90,40 @@ disposes the late view on arrival. A failed factory removes the HUD and releases
 its shared resources once. Neither path persists an incomplete startup. The
 first-launch notice is independently cancellable. The boot controller releases
 a late audio context if the renderer fails before the game takes ownership.
+
+### Remaining entry points and data tables (Collex-glur.21)
+
+The dependency check at `cef4f946` passed for 1,496 modules and 6,863 edges.
+The size gate covered 1,472 TypeScript and CSS sources. No source exceeded
+800 lines. The 46 remaining historical limits over 500 lines are recorded
+in `engineering/file-size-limits.json`. New files have a 500-line limit.
+
+| Entry | Lines | Verification |
+| --- | ---: | --- |
+| `src/sim/level/placement.ts` | 454 | `a16524e2` reproduced 300 levels byte for byte. 287 level tests passed and one was skipped. Nearest-cell selection matched a full sort in 500 generated cases. |
+| `src/game/view/fx/index.ts` | 487 | `172d410a` passed 224 unit and 11 Chromium tests. Peak draws and triangles matched across eight WebGL 2 and WebGPU wall modes. Idle telegraphs and pending effect drains return immutable empty arrays. |
+| `src/game/hud/index.ts` | 492 | `a67246e8` passed 513 unit and 140 Chromium tests. Input capture precedes widget handlers, which share the HUD abort signal. |
+| `src/engine/audio/engine.ts` | 483 | `34a9af5b` passed 135 unit and 30 Chromium tests. Listener travel preserves the voice slots of retained lights. The nearest six matched a stable full sort in 500 generated cases. |
+
+The audio graph comparison used two renders of the original engine and one
+of the extracted engine across eight zones, six seconds per zone at 48 kHz
+stereo. Worst RMS differences were 1.24e-7 between controls and 1.21e-7
+across the split. Worst absolute sample differences were 9.56e-7 and 9.62e-7.
+The final selector then reused storage between calls. For 10,000 selections
+from 64 lights the median of 13 Node runs fell from 16.46 ms to 5.16 ms.
+This microbenchmark excludes Web Audio scheduling and playback.
+
+Revision `cef4f946` separates the skill and ailment tables in
+`definitions.data.ts` from the ECS trait, progression gates and type guard.
+All 150 focused tests passed. Replaying 60 fights and 15 campaigns reproduced
+the saved results byte for byte.
+
+### Integrated verification checkpoint
+
+The full `npm run verify` on `bf904bfb` passed 5,069 unit tests, 880 Chromium
+integration tests and all 104 Playwright cases. Two unit tests were skipped
+and one was marked todo. This checkpoint predates the final splits above.
+Strict validation on `34a9af5b` passed 186 items. All five scenarios in this
+change had passing evidence, with no new gaps against the project baseline.
+
+The subsequent shared-checkout unit run started at `cef4f946` passed 5,079 tests with two skips and one todo. The combat-label experiment began during that run, so the fixed-revision checkpoint above remains the integrated reference.
