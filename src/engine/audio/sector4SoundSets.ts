@@ -16,7 +16,7 @@ import {
   z,
 } from './soundSetKit';
 
-/** Signature cues, as specified in `openspec/changes/sectors4-5-enemy-sound-sets/design.md`. */
+/** Signature cues, as specified in `openspec/specs/sectors4-5-enemy-sound-sets/spec.md`. */
 export const SECTOR4_DESIGN_ZZFX_TUPLES = {
   drafting_aggro: [1.1, 0.1, 440, 0.05, 0.05, 0.2, 1, 2],
   drafting_attack: [1.8, 0.08, 880, 0.03, 0.08, 0.15, 2, 3],

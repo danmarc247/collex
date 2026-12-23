@@ -14,3 +14,5 @@ check the three flight paths and the 16 m range.
 | Elite enemy spawns with volatile affix | `tests/unit/sim/sector4Behaviours.test.ts` | Collex-2kl4 | PASS 2026-12-23 on the live game step (Collex-2kl4). The blast comes a fixed time after death. |
 | Capstone Boss transitions to Phase 2 at HP threshold | `tests/unit/sim/sector4Behaviours.test.ts` | Collex-2kl4 | PASS 2026-12-23 on the live game step (Collex-2kl4). In all three Zones each new stage gives immunity, clears hazards and calls helpers. |
 | Turning beams show the floor they will pass | `tests/unit/fx/sectors/sector4Effects.test.ts` | Collex-dj57 | Vitest passed 2026-12-23 — every point the four beams touch lies inside the marked floor, in all three zones |
+
+Full verification (2026-12-23, f1d76ab7): type check, lint, architecture, unit, browser, build, OpenSpec and trace checks passed. Playwright passed 105 of 105 on a clean copy.

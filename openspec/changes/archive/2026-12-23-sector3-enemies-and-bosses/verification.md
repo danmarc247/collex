@@ -13,3 +13,5 @@
 | Determinism check across identical seed runs | `tests/unit/sim/sector3Behaviours.test.ts` | Collex-2kl4 | PASS 2026-12-23 on the live game step (Collex-2kl4). Two runs with seed 42 match after 1,000 steps. |
 | A wall is seen where it blocks | `tests/unit/fx/sectors/sector3Effects.test.ts` | Collex-dj57 | Vitest passed 2026-12-23 — one column stands on every floor cell the barrier closes, and all are gone when the way is free |
 | A cloaked enemy stays fair | `tests/unit/actors/cloak.test.ts` | Collex-dj57 | Vitest passed 2026-12-23 — fully visible in the 30 steps before every hit |
+
+Full verification (2026-12-23, f1d76ab7): type check, lint, architecture, unit, browser, build, OpenSpec and trace checks passed. Playwright passed 105 of 105 on a clean copy.

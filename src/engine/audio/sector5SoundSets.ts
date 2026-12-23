@@ -17,7 +17,7 @@ import {
   z,
 } from './soundSetKit';
 
-/** Signature cues, as specified in `openspec/changes/sectors4-5-enemy-sound-sets/design.md`. */
+/** Signature cues, as specified in `openspec/specs/sectors4-5-enemy-sound-sets/spec.md`. */
 export const SECTOR5_DESIGN_ZZFX_TUPLES = {
   weaver_blink: [1.2, 0.15, 1200, 0.05, 0.08, 0.2, 2, 4],
   arbiter_barrage: [1.6, 0.3, 540, 0.1, 0.15, 0.3, 1, 2],

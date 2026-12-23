@@ -10,4 +10,4 @@
 - [x] 3.2 Closing dialogue, saved ending and return to Outpost V (`src/game/endingWatch.ts`, `tests/e2e/campaign-end.spec.ts`).
 - [x] 3.3 Unit tests for the three enemies and the boss phases (`tests/unit/sim/sector5Behaviours.test.ts`, `tests/unit/sim/finaleRuntime.test.ts`).
 - [x] 3.4 Tests for the finale HUD, rewards and the full rendered fight (`tests/browser/finaleHud.browser.test.ts`, `tests/browser/finaleRewards.browser.test.ts`, `tests/e2e/campaign-final-fight.spec.ts`).
-- [ ] 3.5 Run `npm run verify` and verify clean build, lint, and test pass with attached screenshot.
+- [x] 3.5 Run `npm run verify` and verify clean build, lint, and test pass with attached screenshot.

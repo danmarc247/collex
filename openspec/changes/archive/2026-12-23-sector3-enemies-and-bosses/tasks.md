@@ -11,4 +11,4 @@
 - [x] 1.8a Draw every state that blocks, hurts or protects from the simulation state (`src/game/view/fx/sectors/sector3.ts`)
 - [x] 1.8b The owner accepted the merged enemy kits and effects of Sectors III to V on 23 December 2026 (`AGENT_HANDOFF.md`, "Branches are merged").
 - [x] 1.9 Browser tests for enemy meshes, effects and telegraphs (`tests/browser/enemyKits.browser.test.ts`, `tests/browser/sectorEffects.browser.test.ts`)
-- [ ] 1.10 Run `npm run verify` and attach verification evidence
+- [x] 1.10 Run `npm run verify` and attach verification evidence

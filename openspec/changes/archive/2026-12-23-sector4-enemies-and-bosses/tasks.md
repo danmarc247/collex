@@ -11,4 +11,4 @@
 - [x] 2.5 The owner accepted the merged enemy kits and effects of Sectors III to V on 23 December 2026 (`AGENT_HANDOFF.md`, "Branches are merged").
 - [x] 3.1 Wire enemies and bosses into the live step and view (`src/sim/content/adapters/sector4Adapter.ts`, `src/game/view/fx/sectors/sector4.ts`)
 - [x] 3.2 Browser tests under WebGL 2 (`tests/browser/enemyKits.browser.test.ts`, `tests/browser/sectorEffects.browser.test.ts`, `tests/browser/lateModels.browser.test.ts`)
-- [ ] 3.3 Run npm run verify and attach test and verification evidence
+- [x] 3.3 Run npm run verify and attach test and verification evidence

@@ -16,3 +16,5 @@ original warning against every projectile endpoint.
 | Granting Tier 5/6 Paradox rewards on boss defeat | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7tlk | PASS 2026-12-22 at 69d48966 — Owner approved first-defeat payout 2026-12-22. Five items and currency arrived on step 300. Friction gated tier 6 and critical damage. Reload, equipment refresh, full bag and repeat victory passed. |
 | Triggering final ending transition sequence | `tests/e2e/campaign-final-fight.spec.ts`, `tests/e2e/campaign-end.spec.ts` | Collex-2kl4 | PASS 2026-12-23 at 206f6350 in the 105-test Playwright run. The closing dialogue plays, the ending is saved and a reload stands in Outpost V. |
 | Every bolt of a barrage has a lane | `tests/unit/fx/sectors/sector5Effects.test.ts` | Collex-dj57 | Vitest passed 2026-12-23 — eight marked lanes for the whole warning, and every bolt flies along one |
+
+Full verification (2026-12-23, f1d76ab7): type check, lint, architecture, unit, browser, build, OpenSpec and trace checks passed. Playwright passed 105 of 105 on a clean copy. Rewards: `docs/engineering/media/decisions/finale-rewards-1280-after.png`.

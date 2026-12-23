@@ -15,4 +15,4 @@
 
 - [x] 3.1 Document the scale in DESIGN.md
 - [x] 3.2 Add before and after pictures and a REVIEW jump for the owner
-- [ ] 3.3 Run npm run verify and attach a screenshot
+- [x] 3.3 Run npm run verify and attach a screenshot

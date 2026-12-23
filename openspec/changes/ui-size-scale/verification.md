@@ -10,3 +10,5 @@
 | Buttons at each size | `tests/browser/dialogSizes.browser.test.ts` | Collex-oyn4.7 | PASS (2026-12-23, 0edb37be) Eight dialogs at four sizes |
 
 The owner can compare the result through Debug, REVIEW, Collex-8zjd. Pictures before and after are in `docs/engineering/media/decisions/sizes-*.png`.
+
+Full verification (2026-12-23, f1d76ab7): type check, lint, architecture, unit, browser, build, OpenSpec and trace checks passed. Playwright passed 105 of 105 on a clean copy.
