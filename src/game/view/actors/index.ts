@@ -507,7 +507,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     const shouldPreloadBoss =
       sim.level.spawns.some((sp) => sp.kind === 'understudy') || hasUnderstudyEntity(sim.world);
     const [templates, initialBossTemplate] = await Promise.all([
-      Promise.all(ALL_CHARACTERS.map((id) => loadCharacter(id))),
+      Promise.all(ALL_CHARACTERS.map((id) => loadCharacter(id, 'core'))),
       shouldPreloadBoss ? loadBossModel(initialBossSpec) : Promise.resolve(null),
     ]);
     if (disposed) return;

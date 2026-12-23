@@ -5,6 +5,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
 import { registerAssetLoaderStatsProvider } from '../libraryProfiler';
 import type { TierName } from '../quality';
+import { createAssetCache } from './assetCache';
 import { floatGeometry } from './floatGeometry';
 import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from './manifest';
 import {
@@ -48,15 +49,15 @@ export interface PropTemplate {
 const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const textureLoader = new THREE.TextureLoader();
 
-const surfaces = new Map<SurfaceId, Promise<SurfaceMaps>>();
-const characters = new Map<CharacterId, Promise<CharacterTemplate>>();
-const anims = new Map<string, Promise<THREE.AnimationClip[]>>();
-const propCache = new Map<string, Promise<PropTemplate | null>>();
+const residencyTracker = createAssetResidencyTracker('mid');
+const surfaces = createAssetCache<SurfaceId, SurfaceMaps>(residencyTracker, 'surface');
+const characters = createAssetCache<CharacterId, CharacterTemplate>(residencyTracker, 'character');
+const anims = createAssetCache<string, THREE.AnimationClip[]>(residencyTracker, 'anim');
+const propCache = createAssetCache<string, PropTemplate | null>(residencyTracker, 'prop', () => null);
 
 const CORE_PINNED_SURFACES = new Set<SurfaceId>(['concrete_wall', 'rust']);
 const CORE_PINNED_CHARACTERS = new Set<string>(['auditor', 'hero', 'player']);
 const CORE_PINNED_ANIMS = new Set<string>([CHARACTERS.auditor.anim]);
-const residencyTracker = createAssetResidencyTracker('mid');
 let activeAssetScope: AssetScope | undefined;
 
 function resolveSurfaceScope(id: SurfaceId, scope?: AssetScope): AssetScope {
@@ -179,7 +180,9 @@ export function setActiveAssetScope(scope: AssetScope): void {
 
 /** Evicts and disposes all non-core assets outside the given active Sector scope. */
 export function evictInactiveSectorAssets(activeScope: AssetScope): EvictionResult {
-  return residencyTracker.evictInactiveScopes(activeScope);
+  const result = residencyTracker.evictInactiveScopes(activeScope);
+  for (const cache of [surfaces, characters, anims, propCache]) cache.abandonInactive(activeScope);
+  return result;
 }
 
 /** Enforces the active tier VRAM budget, evicting inactive scopes first and LRU non-core entries if needed. */
@@ -210,38 +213,29 @@ async function texture(path: string, srgb: boolean): Promise<THREE.Texture> {
 
 /** PBR maps of one surface set. Cached; colour is sRGB, normal and ORM are data. */
 export function loadSurface(id: SurfaceId, scope?: AssetScope): Promise<SurfaceMaps> {
-  const entryKey = `surface:${id}`;
-  const targetScope = resolveSurfaceScope(id, scope);
-  let p = surfaces.get(id);
-  if (p) {
-    residencyTracker.touch(entryKey);
-    residencyTracker.setScope(entryKey, targetScope);
-    return p;
-  }
-
-  const s = SURFACES[id];
-  p = Promise.all([texture(s.color, true), texture(s.normal, false), texture(s.orm, false)]).then(
-    ([color, normal, orm]) => {
-      const maps: SurfaceMaps = { color, normal, orm, tile: s.tile };
-      const estimatedBytes =
-        estimateTextureBytes(color) + estimateTextureBytes(normal) + estimateTextureBytes(orm);
-      residencyTracker.register({
-        key: entryKey,
-        kind: 'surface',
-        scope: targetScope,
-        estimatedBytes,
-        dispose: () => {
-          if (surfaces.get(id) === p) surfaces.delete(id);
-          color.dispose();
-          normal.dispose();
-          orm.dispose();
-        },
-      });
-      return maps;
-    },
-  );
-  surfaces.set(id, p);
-  return p;
+  return surfaces.load(id, resolveSurfaceScope(id, scope), async () => {
+    const s = SURFACES[id];
+    const maps = [texture(s.color, true), texture(s.normal, false), texture(s.orm, false)] as const;
+    const [color, normal, orm] = await Promise.all(maps).catch((error) => {
+      // Report failure immediately, including when another map is still downloading.
+      for (const map of maps)
+        void map.then(
+          (tex) => tex.dispose(),
+          () => {},
+        );
+      throw error;
+    });
+    const bytes = estimateTextureBytes(color) + estimateTextureBytes(normal) + estimateTextureBytes(orm);
+    return {
+      value: { color, normal, orm, tile: s.tile },
+      estimatedBytes: bytes,
+      dispose() {
+        color.dispose();
+        normal.dispose();
+        orm.dispose();
+      },
+    };
+  });
 }
 
 /** Surface sets the kit and wall details use in every level. */
@@ -250,7 +244,7 @@ export const COMMON_SURFACES: readonly SurfaceId[] = ['concrete_wall', 'rust', '
 /**
  * Starts the downloads every level needs (all character rigs and the common surfaces) so they run
  * while the rest of the game starts. Later loadCharacter/loadSurface calls share these promises.
- * A failure is left to that later call, which gets the same rejection.
+ * A failed preload leaves its slot available for the next request.
  */
 export function preloadCoreAssets(): void {
   for (const id of Object.keys(CHARACTERS) as CharacterId[]) loadCharacter(id, 'core').catch(() => {});
@@ -259,71 +253,46 @@ export function preloadCoreAssets(): void {
 
 /** Shared animation clips of one rig family. Cached and tracked by AssetResidencyTracker. */
 export function loadAnim(family: string, scope?: AssetScope): Promise<THREE.AnimationClip[]> {
-  const entryKey = `anim:${family}`;
-  const targetScope = resolveAnimScope(family, scope);
-  let p = anims.get(family);
-  if (p) {
-    residencyTracker.touch(entryKey);
-    residencyTracker.setScope(entryKey, targetScope);
-    return p;
-  }
-
-  const a = ANIMS[family];
-  if (!a) return Promise.reject(new Error(`unknown animation family: ${family}`));
-
-  p = gltfLoader.loadAsync(url(a.file)).then((g) => {
-    const clips = g.animations;
-    residencyTracker.register({
-      key: entryKey,
-      kind: 'anim',
-      scope: targetScope,
-      estimatedBytes: estimateAnimBytes(clips, a.bytes),
-      dispose: () => {
-        if (anims.get(family) === p) anims.delete(family);
-      },
-    });
-    return clips;
+  return anims.load(family, resolveAnimScope(family, scope), async () => {
+    const a = ANIMS[family];
+    if (!a) throw new Error(`unknown animation family: ${family}`);
+    const { animations } = await gltfLoader.loadAsync(url(a.file));
+    return { value: animations, estimatedBytes: estimateAnimBytes(animations, a.bytes) };
   });
-  anims.set(family, p);
-  return p;
+}
+
+function disposeScene(scene: THREE.Object3D): void {
+  const { geometries, materials, textures } = collectSceneResources(scene);
+  for (const geo of geometries) geo.dispose();
+  for (const tex of textures) tex.dispose();
+  for (const mat of materials) mat.dispose();
 }
 
 /** Mesh template plus the shared clips of its rig family. Cached; clone with cloneCharacter(). */
 export function loadCharacter(id: CharacterId, scope?: AssetScope): Promise<CharacterTemplate> {
-  const entryKey = `character:${id}`;
   const targetScope = resolveCharacterScope(id, scope);
   const c = CHARACTERS[id];
-  let p = characters.get(id);
-  if (p) {
-    residencyTracker.touch(entryKey);
-    residencyTracker.setScope(entryKey, targetScope);
-    if (c) void loadAnim(c.anim, targetScope);
-    return p;
+  const cached = characters.get(id, targetScope);
+  if (cached) {
+    anims.get(c.anim, resolveAnimScope(c.anim, targetScope));
+    return cached;
   }
-
-  p = Promise.all([gltfLoader.loadAsync(url(c.file)), loadAnim(c.anim, targetScope)]).then(([g, clips]) => {
-    const template: CharacterTemplate = {
-      scene: g.scene,
-      clips,
-      height: c.height,
-    };
-    residencyTracker.register({
-      key: entryKey,
-      kind: 'character',
-      scope: targetScope,
-      estimatedBytes: estimateSceneBytes(g.scene, c.bytes),
-      dispose: () => {
-        if (characters.get(id) === p) characters.delete(id);
-        const { geometries, materials, textures } = collectSceneResources(g.scene);
-        for (const geo of geometries) geo.dispose();
-        for (const tex of textures) tex.dispose();
-        for (const mat of materials) mat.dispose();
-      },
+  return characters.load(id, targetScope, async () => {
+    const model = gltfLoader.loadAsync(url(c.file));
+    const [{ scene }, clips] = await Promise.all([model, loadAnim(c.anim, targetScope)]).catch((error) => {
+      // Only the model belongs to this request. Other characters share the clips.
+      void model.then(
+        ({ scene }) => disposeScene(scene),
+        () => {},
+      );
+      throw error;
     });
-    return template;
+    return {
+      value: { scene, clips, height: c.height },
+      estimatedBytes: estimateSceneBytes(scene, c.bytes),
+      dispose: () => disposeScene(scene),
+    };
   });
-  characters.set(id, p);
-  return p;
 }
 
 /** Independent skinned copy of a template (own skeleton, shared geometry). */
@@ -338,114 +307,101 @@ export function loadPropModel(
   scope?: AssetScope,
 ): Promise<PropTemplate | null> {
   const key = `${name}:${targetHeight}`;
-  const entryKey = `prop:${key}`;
-  const targetScope: AssetScope = scope ?? activeAssetScope ?? 'core';
-  let p = propCache.get(key);
-  if (p) {
-    residencyTracker.touch(entryKey);
-    residencyTracker.setScope(entryKey, targetScope);
-    return p;
-  }
+  return propCache.load(key, scope ?? activeAssetScope ?? 'core', () =>
+    gltfLoader
+      .loadAsync(url(`assets/props/${name}.glb`))
+      .then((g) => {
+        g.scene.updateMatrixWorld(true);
+        const meshes: THREE.Mesh[] = [];
+        g.scene.traverse((o) => {
+          if (o instanceof THREE.Mesh && o.geometry) meshes.push(o);
+        });
+        if (meshes.length === 0) return { value: null, estimatedBytes: 0 };
 
-  p = gltfLoader
-    .loadAsync(url(`assets/props/${name}.glb`))
-    .then((g) => {
-      g.scene.updateMatrixWorld(true);
-      const meshes: THREE.Mesh[] = [];
-      g.scene.traverse((o) => {
-        if (o instanceof THREE.Mesh && o.geometry) meshes.push(o);
-      });
-      if (meshes.length === 0) return null;
-
-      let geo: THREE.BufferGeometry | null = null;
-      if (meshes.length === 1) {
-        const single = meshes[0] as THREE.Mesh;
-        geo = floatGeometry(single.geometry.clone());
-        geo.applyMatrix4(single.matrixWorld);
-        if (!geo.getAttribute('normal')) geo.computeVertexNormals();
-      } else {
-        const parts: THREE.BufferGeometry[] = [];
-        for (const mesh of meshes) {
-          const part = floatGeometry(
-            mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(),
-          );
-          part.applyMatrix4(mesh.matrixWorld);
-          if (!part.getAttribute('normal')) part.computeVertexNormals();
-          if (!part.getAttribute('uv')) {
-            const count = part.getAttribute('position').count;
-            part.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
-          }
-          for (const attrName of Object.keys(part.attributes)) {
-            if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
-              part.deleteAttribute(attrName);
+        let geo: THREE.BufferGeometry | null = null;
+        if (meshes.length === 1) {
+          const single = meshes[0] as THREE.Mesh;
+          geo = floatGeometry(single.geometry.clone());
+          geo.applyMatrix4(single.matrixWorld);
+          if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+        } else {
+          const parts: THREE.BufferGeometry[] = [];
+          for (const mesh of meshes) {
+            const part = floatGeometry(
+              mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(),
+            );
+            part.applyMatrix4(mesh.matrixWorld);
+            if (!part.getAttribute('normal')) part.computeVertexNormals();
+            if (!part.getAttribute('uv')) {
+              const count = part.getAttribute('position').count;
+              part.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
             }
+            for (const attrName of Object.keys(part.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+                part.deleteAttribute(attrName);
+              }
+            }
+            parts.push(part);
           }
-          parts.push(part);
+          geo = mergeGeometries(parts, false);
+          for (const part of parts) part.dispose();
         }
-        geo = mergeGeometries(parts, false);
-        for (const part of parts) part.dispose();
-      }
-      if (!geo) return null;
+        if (!geo) return { value: null, estimatedBytes: 0 };
 
-      geo.computeBoundingBox();
-      const box = geo.boundingBox;
-      if (box) {
-        const size = new THREE.Vector3();
-        const center = new THREE.Vector3();
-        box.getSize(size);
-        box.getCenter(center);
-        const scale = targetHeight / Math.max(0.1, size.y);
-        geo.translate(-center.x, -box.min.y, -center.z);
-        geo.scale(scale, scale, scale);
-      }
-      geo.computeBoundingSphere();
-
-      let chosenMat: THREE.MeshStandardMaterial | null = null;
-      for (const mesh of meshes) {
-        const raw = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-        if (!raw) continue;
-        const std = raw as THREE.MeshStandardMaterial;
-        if (!chosenMat) chosenMat = std;
-        if (std.map || std.normalMap || std.roughnessMap) {
-          chosenMat = std;
-          break;
+        geo.computeBoundingBox();
+        const box = geo.boundingBox;
+        if (box) {
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          const scale = targetHeight / Math.max(0.1, size.y);
+          geo.translate(-center.x, -box.min.y, -center.z);
+          geo.scale(scale, scale, scale);
         }
-      }
-      const map = chosenMat?.map ?? null;
-      const normalMap = chosenMat?.normalMap ?? null;
-      const roughnessMap = chosenMat?.roughnessMap ?? null;
-      const metalnessMap = chosenMat?.metalnessMap ?? null;
-      const emissiveMap = chosenMat?.emissiveMap ?? null;
-      const roughness = typeof chosenMat?.roughness === 'number' ? chosenMat.roughness : 0.78;
-      const metalness = typeof chosenMat?.metalness === 'number' ? chosenMat.metalness : 0.25;
-      const template: PropTemplate = {
-        geometry: geo,
-        map,
-        normalMap,
-        roughnessMap,
-        metalnessMap,
-        emissiveMap,
-        roughness,
-        metalness,
-      };
-      const uniqueMaps = collectPropMaps(template);
-      let estimatedBytes = estimateGeometryBytes(geo);
-      for (const m of uniqueMaps) estimatedBytes += estimateTextureBytes(m);
+        geo.computeBoundingSphere();
 
-      residencyTracker.register({
-        key: entryKey,
-        kind: 'prop',
-        scope: targetScope,
-        estimatedBytes,
-        dispose: () => {
-          if (propCache.get(key) === p) propCache.delete(key);
-          geo.dispose();
-          for (const m of uniqueMaps) m.dispose();
-        },
-      });
-      return template;
-    })
-    .catch(() => null);
-  propCache.set(key, p);
-  return p;
+        let chosenMat: THREE.MeshStandardMaterial | null = null;
+        for (const mesh of meshes) {
+          const raw = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+          if (!raw) continue;
+          const std = raw as THREE.MeshStandardMaterial;
+          if (!chosenMat) chosenMat = std;
+          if (std.map || std.normalMap || std.roughnessMap) {
+            chosenMat = std;
+            break;
+          }
+        }
+        const map = chosenMat?.map ?? null;
+        const normalMap = chosenMat?.normalMap ?? null;
+        const roughnessMap = chosenMat?.roughnessMap ?? null;
+        const metalnessMap = chosenMat?.metalnessMap ?? null;
+        const emissiveMap = chosenMat?.emissiveMap ?? null;
+        const roughness = typeof chosenMat?.roughness === 'number' ? chosenMat.roughness : 0.78;
+        const metalness = typeof chosenMat?.metalness === 'number' ? chosenMat.metalness : 0.25;
+        const template: PropTemplate = {
+          geometry: geo,
+          map,
+          normalMap,
+          roughnessMap,
+          metalnessMap,
+          emissiveMap,
+          roughness,
+          metalness,
+        };
+        const uniqueMaps = collectPropMaps(template);
+        let estimatedBytes = estimateGeometryBytes(geo);
+        for (const m of uniqueMaps) estimatedBytes += estimateTextureBytes(m);
+
+        return {
+          value: template,
+          estimatedBytes,
+          dispose() {
+            geo.dispose();
+            for (const m of uniqueMaps) m.dispose();
+          },
+        };
+      })
+      .catch(() => ({ value: null, estimatedBytes: 0 })),
+  );
 }

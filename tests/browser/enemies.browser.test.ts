@@ -1,7 +1,7 @@
 import { createWorld } from 'koota';
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { loadCharacter } from '../../src/engine/assets/loader';
+import { activateLevelAssets, loadCharacter } from '../../src/engine/assets/loader';
 import { QUALITY } from '../../src/engine/quality';
 import { createActorsView } from '../../src/game/view/actors';
 import { BOSS_MODELS } from '../../src/game/view/actors/bossModels';
@@ -90,6 +90,7 @@ describe('Sector 2 Enemies, Act 2 Affix Rims, Cobalt Leviathan & Capstone Telegr
     expect(BOSS_MODELS.amber_dew.id).toBe('boss_02_cobalt_leviathan');
     const bossResp = await fetch('/assets/bosses/boss_02_cobalt_leviathan.glb');
     expect(bossResp.ok).toBe(true);
+    activateLevelAssets('sector-2', 'mid');
     const enforcerGltf = await loadCharacter('enforcer');
     expect(enforcerGltf).not.toBeNull();
 
@@ -133,6 +134,9 @@ describe('Sector 2 Enemies, Act 2 Affix Rims, Cobalt Leviathan & Capstone Telegr
 
     const view = createActorsView(ctx, sim);
     await view.ready;
+    // The actor pool keeps shared geometry across floor changes, even without boot preloading.
+    activateLevelAssets('sector-3', 'mid');
+    expect((await loadCharacter('enforcer')) === enforcerGltf).toBe(true);
 
     const frame: FrameInfo = {
       tick: 1,
