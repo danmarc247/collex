@@ -13,6 +13,8 @@ Report crashes and device losses separately. Leave deferred Beads until after re
 Check live assignments with `npx bd list --status in_progress --limit 0` before using the older session notes below.
 Run Playwright E2E at most once per hour across the shared checkout.
 
+Debug is available by default outside test mode. Add a deterministic REVIEW jump for each ready open playtest and remove it when decided. Keep review characters isolated from saves and settings. See the [review guide](docs/engineering/owner-review.md).
+
 The 09:21 CET Playwright run on 23 December passed all 104 checks at
 `a3b8f76e` in 24 minutes. Use a dedicated free port. At `e56e7603`, the
 full rerun passed 5,133 unit and 917 Chromium tests, with five unit skips,
@@ -23,7 +25,7 @@ checks passed. At `4fef5b4b`, 188 strict spec validations passed and
 
 The [latest nine campaigns](docs/engineering/campaign-survival.md) at `b550374d` had seven
 finishes, five navigation timeouts and 18 deaths. Two characters exhausted their retries in
-Sodium Lightbox. The reachable cooling station fix alone did not resolve this. Collex-6suc
+Sodium Lightbox. Both failed again at `9e850eb0` with five deaths each and no timeouts in that Zone. The reachable cooling station fix alone did not resolve this. Collex-6suc
 tracks enemy pursuit. The seed 7 rifle rerun cleared both Synaptic Cortex visits after Collex-3b5m. See the [equipment trials](docs/engineering/equipment-scaling.md)
 before changing combat values. The owner allows skilled unarmed victories and has reserved balance approval.
 The [illustrated decision list](docs/engineering/owner-review.md) records 23 responses.

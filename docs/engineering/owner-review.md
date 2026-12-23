@@ -2,6 +2,8 @@
 
 Press **Tab** or **F9** in live play, open **REVIEW**, and select **JUMP**. No debug flag is needed. A separate tab shows the flashing-light notice and starts a temporary character with saving off. Close that tab to return to the original game or choose **Back to title**. Use **Copy keep** for a short response.
 
+See the REVIEW tab at [640×360](media/decisions/review-640.png) and [1280×720](media/decisions/review-1280.png). Use the arrow keys to reach JUMP and COPY KEEP.
+
 | Check | What to try |
 | --- | --- |
 | #10 | Move through the middle of Tenement room 33, seed 3. Check cover and the open routes. |

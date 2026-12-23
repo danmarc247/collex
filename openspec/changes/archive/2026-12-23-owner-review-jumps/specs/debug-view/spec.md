@@ -17,3 +17,18 @@ The debug view SHALL be a dialog titled with the build label, toggled by Tab or 
 #### Scenario: Escape closes first
 - **WHEN** the view is open over other overlays and Escape is pressed
 - **THEN** the debug view closes before anything else
+
+### Requirement: Tabs
+The view SHALL open on SANDBOX / SUMMON with REVIEW next to it. It SHALL also offer AUTO-PLAY, LIVE STATE, LIBRARY LAB, BEADS, OPENSPEC, INK GRAPH, INSPECTOR, 16 TILESETS, 5 OUTPOSTS, ENEMY ECOLOGY, TEXTURES & SHADERS, ASSET GALLERY, VFX CATALOG, ITEM ICONS and GLYPHS. A log line at the bottom SHALL show the last command result. On compact displays the tabs SHALL scroll horizontally to leave room for the active panel.
+
+#### Scenario: Default tab
+- **WHEN** the view is opened the first time
+- **THEN** the sandbox tab is active
+
+#### Scenario: Log after command
+- **WHEN** a sandbox button is pressed
+- **THEN** the log line shows the message returned by the game and a click sound plays
+
+#### Scenario: No game binding
+- **WHEN** a button is pressed and the HUD has no debug handler
+- **THEN** the log reads "No live game binding"
