@@ -1,5 +1,41 @@
 # Equipment and encounter measurements
 
+## Latest decision · keep the current tuning
+
+The Sovereign was hitting the player. Shield recovery covered almost
+all the damage. There was also a separate warning bug. The rotating beam
+dealt damage and rendered on both sides, but the shared danger query saw
+an empty line. `40d429c3` publishes the full diameter. This changes how
+the bot reacts without changing human damage, timing or gear.
+
+The table repeats the three matched finale saves after that fix. Each
+cell shows current → isolated trial. Damage is cumulative in units of
+maximum HP, including damage subsequently healed or absorbed by
+replenished shields. Times and damage are medians. Each attempt starts
+fresh, with no retries. A timeout is a 600-second limit.
+
+| Loadout | Wins / deaths / timeouts | Seconds | Health | Shield |
+|---|---|---:|---:|---:|
+| Empty | 0/0/3 → 0/1/2 | 600 → 600 | 1.32 → 3.39 | 4.55 → 0.86 |
+| Ten levels old | 0/0/3 → 0/2/1 | 600 → 415 | 3.83 → 5.21 | 3.80 → 1.57 |
+| Earned | 3/0/0 → 3/0/0 | 121 → 133 | 0.00 → 2.02 | 0.86 → 0.60 |
+| Earned, ignoring marks | 3/0/0 → 3/0/0 | 119 → 129 | 0.00 → 2.81 | 1.32 → 0.62 |
+
+The [trial curves](../../openspec/changes/equipment-and-encounter-scaling/design.md)
+increased damage taken, but all three equipped characters still won while
+ignoring marks. The rifle clear grew from 245 to 273 seconds. Across
+the 15 first-clear Zone bosses, the reacting shotgun won all 15 and the
+mark-blind shotgun lost only in Corroded Noir. Ignoring marks cost
+2.46 health bars at Frost Monolith against 2.02 in the finale. These
+values still miss the goal of a clearly hardest finale.
+
+In the level 30 Zone arena all three empty characters died and all
+three equipped characters won. Empty characters still cleared the pack
+and elite in median times of 15 and 35 seconds, compared with 0.67 and
+0.23 seconds equipped. No gear gate was added. These scripted runs
+cannot establish human difficulty or rule out a skilled unarmed clear.
+The remaining sections record the earlier experiments.
+
 ## Where power comes from
 
 The empty-hand columns include level passives. The starter column uses the

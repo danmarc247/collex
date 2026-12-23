@@ -17,3 +17,22 @@ Use a small matched comparison with the usual mortal player that takes some hits
 ## Risks / Trade-offs
 
 Longer fights can disguise low pressure. Keep timing and health evidence separate. A single bot cannot establish human difficulty. Require the owner's experience of warning clarity and challenge before integration. Keep unapproved candidates out of the shipped tuning and use the original curves as rollback.
+
+## Isolated trial after the beam correction
+
+For a level L use p = clamp((L − 14) / 16, 0, 1). The current multipliers
+are 1. In the trial, use attacker level for direct hits and player level
+for recovery. Multiply ordinary and elite direct hits by 1 + 0.5p and
+boss direct hits by 1 + 0.8p. When p is positive, cap the attacker level
+passed to the existing hit limiter at the player level so higher-level
+hits retain the warning-based limits. Multiply overshield regeneration
+and kinetic siphon gain by 1 − 0.7p.
+
+For the Sovereign only, test 75 recovery steps between specials instead
+of 90 and multiply ring and beam damage by 2.35 before rounding and
+applying the boss curve. Keep HP and windups unchanged. The core opens
+at zero health. The third phase cannot add offensive pressure after that.
+
+The candidate remains outside the game. It increased rifle fight length
+and still let every equipped character ignore the finale warnings and win.
+Recheck warning floors and human readability before integrating any successor.

@@ -49,6 +49,12 @@ within pickup range. The seed 7 Synaptic Cortex drop was reachable from
 the recorded coordinates with a fresh route. The coordinates alone did
 not reproduce the full campaign's navigation history.
 
+At `221aeb15`, seed 7 rifle cleared Synaptic Cortex twice and finished
+all 20 encounters without a death or navigation timeout. Seed 23 shotgun
+had no timeout in the first four Zones but died five times in Sodium
+Lightbox. That run never reached the old Splintered Web detour, so the
+second route still lacks a full campaign confirmation.
+
 ## Earlier complete run
 
 **All nine characters cleared every Zone and the finale.** Each reached level 27

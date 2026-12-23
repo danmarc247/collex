@@ -9,3 +9,9 @@
 | Measure reactions in every boss fight | `tests/unit/sim/zoneBossFairness.test.ts`, `tests/unit/playthrough/campaign/scriptedPlayer.test.ts`, `tests/unit/playthrough/scaling/scaling.measure.test.ts` | Collex-tfcf | PASS 2026-12-23 for the warning and reaction measurements in `tests/unit/playthrough/scaling/route.measure.test.ts`. All 64 attempts produced outcomes. The trial misses the progression goal, with higher pressure at Frost Monolith than the finale. Keep integration open. |
 
 See the [stat audit and matched trial results](../../../docs/engineering/equipment-scaling.md).
+
+At `40d429c3`, the shared beam test checks both endpoints and the area
+outside the moving beam. Repeating 12 finale trials per version after the
+fix still gave the mark-blind earned sets three wins each. The new
+comparison supersedes the earlier finale measurements. Approval, retry
+evidence and campaign verification of any selected curves remain open.
