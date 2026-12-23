@@ -7,6 +7,7 @@ export function rigClips(
   clips: readonly THREE.AnimationClip[],
   bones: readonly THREE.Bone[],
   unused?: ReadonlySet<string>,
+  inPlaceDodges = false,
 ) {
   const identity = new Set<string>();
   for (const { name, scale } of bones) {
@@ -22,7 +23,21 @@ export function rigClips(
             track.getValueSize() !== 3 ||
             !track.values.every((value) => value === 1))),
     );
-    if (tracks.length === clip.tracks.length) {
+    const dodge = inPlaceDodges && clip.name.startsWith('Dodge_');
+    if (dodge) {
+      for (const [index, track] of tracks.entries()) {
+        if (track.name !== 'root.position' && track.name !== 'hips.position') continue;
+        // Both tracks carry baked horizontal displacement. Keep the vertical pose
+        // and starting offset through the fade back to locomotion.
+        const fixed = track.clone();
+        for (let i = 3; i < fixed.values.length; i += 3) {
+          fixed.values[i] = fixed.values[0] ?? 0;
+          fixed.values[i + 2] = fixed.values[2] ?? 0;
+        }
+        tracks[index] = fixed;
+      }
+    }
+    if (!dodge && tracks.length === clip.tracks.length) {
       result.set(clip.name, clip);
     } else {
       const compact = new THREE.AnimationClip(clip.name, clip.duration, tracks);

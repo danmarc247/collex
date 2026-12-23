@@ -44,6 +44,7 @@ import {
   Run,
   Velocity,
 } from '../../src/sim/traits';
+import { DODGE, PLAYER } from '../../src/sim/tuning/player';
 import { makeItem } from './characterItem';
 
 /** A hand-filled world: the view only reads traits, so a real simulation is not needed here. */
@@ -1040,3 +1041,36 @@ test.skipIf(!reviewShots)(
     }
   },
 );
+
+test('dodge motion keeps the hips over the simulated body in every direction', async () => {
+  await withView(async (view, sim, world) => {
+    const p = spawnPlayer(world, 'rifle');
+    for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      let x = 0,
+        z = 0;
+      const offsets = [];
+      for (let i = -12; i < DODGE.steps + 8; i++) {
+        const rolling = i >= 0 && i < DODGE.steps;
+        const distance = rolling ? dodgeStepDistance(i, 1) : 0;
+        p.set(PrevPosition, { x, z });
+        const dx = Math.sin(angle) * distance,
+          dz = Math.cos(angle) * distance;
+        x += dx;
+        z += dz;
+        p.set(Position, { x, z });
+        p.set(Player, {
+          state: rolling ? 'dodge' : 'idle',
+          stateSteps: rolling ? i : 0,
+          speed: distance * 60,
+        });
+        p.set(Velocity, { x: dx * 60, z: dz * 60 });
+        view.update(sim, i === 0 ? [{ type: 'dodge', x, z, angle }] : [], frame());
+        if (i < 0) continue;
+        const hips = at(view, 'k04_hips');
+        offsets.push(Math.hypot(hips.x - x, hips.z - z));
+      }
+
+      expect.soft(Math.max(...offsets), String(angle)).toBeLessThan(PLAYER.radius);
+    }
+  });
+});

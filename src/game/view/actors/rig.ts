@@ -221,7 +221,12 @@ export function mergeCharacter(template: CharacterTemplate, id?: CharacterId): M
   scene.updateMatrixWorld(true);
 
   const crowd = id === 'standin' || id === 'enforcer' || id === 'runner' || id === 'heretic';
-  const clips = rigClips(template.clips, bones, crowd ? unusedCrowdControls(bones, sIdx, sW) : undefined);
+  const clips = rigClips(
+    template.clips,
+    bones,
+    crowd ? unusedCrowdControls(bones, sIdx, sW) : undefined,
+    id === 'auditor',
+  );
 
   return { scene, geometry, map, clips, height, sourceMeshes: meshes.length, triangles: iCount / 3 };
 }

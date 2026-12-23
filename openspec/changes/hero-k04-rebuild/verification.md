@@ -44,3 +44,7 @@ checks total distance and deceleration with and without a distance bonus.
 Owner review 20 on 23 December 2026 — Playtest pending. Check the shorter walking stride.
 
 Owner review 23 on 23 December 2026 — Approved. Keep the smoother joint bend during a dodge.
+
+## Dodge alignment · Collex-enmh
+
+On 23 December the actor fixture exposed a second horizontal translation in both root and hip tracks. K-04's hips ended up as much as 1.79 m from the simulated position on a backward dodge. The hero now uses private in-place copies of the four dodge clips. Vertical travel, rotations, timing and simulation stay intact. The four-direction Chromium test checks the 0.4 m radius throughout the dodge and eight recovery steps. Fifteen unit and 31 Chromium tests passed. Three opt-in shots were skipped in that run. Compare the separate fixed-camera capture [before](../../../docs/engineering/media/decisions/dodge.png) and [after](../../../docs/engineering/media/decisions/dodge-centered.png).

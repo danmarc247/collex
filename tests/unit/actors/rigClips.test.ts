@@ -59,3 +59,13 @@ test('only discards unweighted control branches with no attachments or deform de
   expect(clips.get('Idle')?.tracks).toEqual(tracks.slice(1, 5));
   expect(idle.tracks).toHaveLength(6);
 });
+
+test('dodge travel belongs to the simulation, with vertical bounce and shared source intact', () => {
+  const values = [0, 1, 0, 0.2, 0.6, 0.5, 0.4, 1, 1];
+  const track = new THREE.VectorKeyframeTrack('hips.position', [0, 0.5, 1], values);
+  const clip = new THREE.AnimationClip('Dodge_Left', 1, [track]);
+  const baked = rigClips([clip], [bone('hips')], undefined, true).get(clip.name);
+  expect(baked?.tracks[0]?.values).toEqual(new Float32Array([0, 1, 0, 0, 0.6, 0, 0, 1, 0]));
+  expect(track.values).toEqual(new Float32Array(values));
+  expect(rigClips([clip], [bone('hips')]).get(clip.name)).toBe(clip);
+});
