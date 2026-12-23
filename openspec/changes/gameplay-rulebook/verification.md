@@ -134,7 +134,7 @@
 | Price in Redactions | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Not enough Redactions | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Purchase | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Telemetry log | Planned check in `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Pending |
+| Telemetry log | `tests/browser/hud.browser.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Chromium verified deaths 2, sectors 3 and depth 6, then a refresh after another death. |
 | Gamble pays the price | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Brick rate | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Tier 1 only at the lowest ceiling | `tests/unit/rulebook/economy-stations.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — the first two vending ceilings permit only Common then only Uncommon gear |

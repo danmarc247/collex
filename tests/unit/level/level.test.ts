@@ -63,6 +63,7 @@ describe('Levels are validated data', () => {
   test('Hub passes the schema', () => {
     for (let depth = 0; depth < 5; depth++) {
       const hub = shared('hub', 7, depth);
+      if (depth === 0) expect([hub.w, hub.h]).toEqual([48, 36]);
       assert(LevelSchema.safeParse(hub).success, `depth ${depth}: LevelSchema.safeParse(hub).success`);
       expect(validateLevel(hub)).toEqual({ ok: true, errors: [] });
       const kinds = hub.stations.map((s) => s.kind).sort();

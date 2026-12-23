@@ -60,7 +60,7 @@ A lens gem or cue core SHALL fit into the matching socket of an Apex Frame (a ti
 - **THEN** the frame's lens socket holds the gem and the gem left the inventory
 
 ### Requirement: Currency and item names in panels
-Panels SHALL name the currencies Scrip, Alloy & Bolts (cost lines; the currency strip says TAPE & BOLTS) and Cipher Keys (cost lines; the strip says REDACTIONS), and the six tiers Common, Uncommon, Rare, Epic, Legendary and Artifact. Sim ids stay scrip, tape and redactions.
+Panels SHALL name the currencies Scrip, Alloy & Bolts and Cipher Keys on price tags and in the currency strip, and the six tiers Common, Uncommon, Rare, Epic, Legendary and Artifact. Sim ids stay scrip, tape and redactions.
 
 #### Scenario: Cost line
 - **WHEN** a cue core costing 3 Redactions is shown in the supervisor panel

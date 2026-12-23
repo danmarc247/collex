@@ -41,7 +41,7 @@
 | Save round trip | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Save round trip: written, parsed by the schema and loaded into a new simulation, inventory and counters are equal |
 | Broken save is ignored | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Broken save is ignored: a save with friction 140 fails the schema and a fresh run starts |
 | Stepping is exact | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — step(120) advances exactly 120 ticks without presenting |
-| Station ids and panel titles | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
+| Station ids and panel titles | `tests/browser/outpostContracts.browser.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Chromium checked seven Outpost I panel titles and the untitled exit. |
 | Buy from the merchant | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Cannot afford | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Cannot afford |
 | Sell | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Sell |
@@ -52,7 +52,7 @@
 | Calibration cap | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Calibration cap |
 | Reroll | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Reroll |
 | Socket a lens | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Socket a lens |
-| Cost line | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
+| Cost line | `tests/browser/outpostContracts.browser.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Chromium checked the supervisor buy action for a 3 Cipher Keys cue core. |
 | Ids unchanged | `tests/unit/sim/saveMigration.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — currency ids survive serialization and default hydration |
 | Bars follow the store | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Equip from the inventory | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
@@ -61,7 +61,7 @@
 | Start from the title | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Deploy from the title | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — deploy from the title sends exactly one deploy intent |
 | Death screen | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — dead screen respawn and pause menu actions |
-| Text size options | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Text size options | `tests/browser/outpostContracts.browser.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Chromium exercised the slider and checked the HUD root at 0.85, 1, 1.15 and 1.3. |
 | Quality options | `tests/browser/hudPolish.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — quality defaults to ultra and exposes all six choices in order |
 | Reduced motion class | `tests/browser/hudPolish.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — reduced motion stops label jitter immediately at high and mid decay |
 | Labels leak | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix |
@@ -69,7 +69,7 @@
 | Pause by Escape | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Esc pauses while playing and resumes while paused |
 | Station closes first | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — station panel: gate travel, vending gamble, esc closes via intent |
 | Float cap | `tests/unit/engine/labelsZeroAlloc.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — the 25th damage number retires the oldest and a burst keeps only the newest 24 |
-| Minimap range | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Minimap range | `tests/unit/game/hudSyncParts.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. The radar feed includes an awake enemy at 26 m and excludes one at 30 m. |
 | Hub passes the schema | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Malformed level is rejected | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Same seed, same level | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
@@ -84,7 +84,7 @@
 | Layouts differ | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — fifty tenement seeds vary the layout, protect the start and guard the exit · fifty foundry seeds vary the layout, protect the start and guard the exit · fifty stacks seeds vary the layout, protect the start and guard the exit |
 | Guarded exit | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — fifty tenement seeds vary the layout, protect the start and guard the exit · fifty foundry seeds vary the layout, protect the start and guard the exit · fifty stacks seeds vary the layout, protect the start and guard the exit |
 | Clear start | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — fifty tenement seeds vary the layout, protect the start and guard the exit · fifty foundry seeds vary the layout, protect the start and guard the exit · fifty stacks seeds vary the layout, protect the start and guard the exit |
-| Hub grid | Planned check in `tests/unit/level/level.test.ts` | Collex-zpr | Pending |
+| Hub grid | `tests/unit/level/level.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Outpost I dimensions, zero spawns and seven station kinds. |
 | Same roll, same item | `tests/unit/items/items.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Tier shapes the item | `tests/unit/items/items.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Artifact unlocks at level 25 | `tests/unit/rulebook/rating.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 781e7313 — Tier 6 weight is linear in Friction at level 25: Friction 25 and 50 give 0.00055 and 0.0007 |

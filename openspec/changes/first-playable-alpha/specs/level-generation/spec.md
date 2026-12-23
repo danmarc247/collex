@@ -78,5 +78,5 @@ A generated sector SHALL have one start room, one exit room with the exit statio
 - **THEN** no spawn lies within 8 m of the start point and none is in the start room
 
 #### Scenario: Hub grid
-- **WHEN** the hub is built
-- **THEN** its grid is 40 by 30 cells, it has no spawns and its seven stations are merchant, gaffer, supervisor, vending, proptable, dubbing and gate
+- **WHEN** Outpost I is built
+- **THEN** its grid is 48 by 36 cells, it has no spawns and its seven stations are merchant, gaffer, supervisor, vending, proptable, dubbing and gate

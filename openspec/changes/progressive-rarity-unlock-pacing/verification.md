@@ -18,7 +18,7 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 | Shares never fall with level | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.2 | Vitest passed 2026-12-22 |
 | Slow rise from zone to zone | `tests/unit/sim/rarityByZone.test.ts` | Collex-sejq | Passes (suite passed 2026-12-22) |
 | Slow rise through Sectors 4 and 5 | `tests/unit/sim/rarityByLateZone.test.ts` | Collex-sejq | Passes (suite passed 2026-12-22) |
-| Better Common item shows no green | Planned check in `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-lmux | Pending implementation |
+| Better Common item shows no green | `tests/browser/hud.browser.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Chromium verified the signed +7 damage gain and excluded Uncommon green from the inspector. |
 | Dry-spell counter increments on missed chase tier and triggers guaranteed pity drop | `tests/unit/sim/rarityProgress.test.ts` | Collex-sejq.3 | Vitest passed 2026-12-22 |
 | Pity counter resets on chase tier drop and replays identically per seed | `tests/unit/sim/rarityProgress.test.ts` | Collex-sejq.3 | Vitest passed 2026-12-22 |
 | First kill of a sector boss guarantees its milestone tier | `tests/unit/sim/rarityProgress.test.ts` | Collex-sejq.4 | Vitest passed 2026-12-22 |
@@ -27,5 +27,5 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 | Shops follow the ceiling | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.5 | Vitest passed 2026-12-22 |
 | Vending gamble cannot roll locked tiers | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.5 | Vitest passed 2026-12-22 |
 | Drop beams and polygon ground rings escalate monotonically across Tiers 1 to 6 | `tests/unit/fx/dropGlow.test.ts` | Collex-sejq.6 | Passes (suite passed 2026-12-22) |
-| Tier 3 plus drops and first tier unlocks trigger world callouts, HUD toast, and tier audio | Planned check in `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-lmux | Pending implementation |
+| Tier 3 plus drops and first tier unlocks trigger world callouts, HUD toast, and tier audio | `tests/unit/hud/rarityUnlockNotice.test.ts`, `tests/unit/fx/worldText.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Separate checks for the HUD unlock notice, unlock and tier sound resolution, and tier 3â€“6 banner text and colours. |
 | WebGL 2 fallback renders escalating drop beams cleanly without mutating ECS state | `tests/browser/dropBeams.browser.test.ts` | Collex-sejq.11 | Vitest passed 2026-12-22 |

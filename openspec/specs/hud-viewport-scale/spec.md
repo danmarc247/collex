@@ -26,7 +26,7 @@ The HUD SHALL derive a view scale `s_view` from the window's inner size in CSS p
 - **THEN** the result is 1.3 every time and no global state is read
 
 ### Requirement: Effective HUD scale
-`--hud-scale` on the HUD root SHALL equal `base * textScale`, where `base` is `s_view` when the Interface scale setting is `auto` and the chosen number (0.8 to 2.0 in steps of 0.1) otherwise, and `textScale` is the existing text size setting (0.85, 1, 1.15 or 1.3). The product SHALL be clamped to 0.7 to 2.6. The HUD SHALL update the variable on `resize` at most once per animation frame and only when the value changes.
+`--hud-scale` on the HUD root SHALL equal `base * textScale`, where `base` is `s_view` when the Interface scale setting is `auto` and the chosen number (0.8 to 2.0 in steps of 0.1) otherwise, and `textScale` is the existing text size setting (0.85 through 1.3 in steps of 0.05). The product SHALL be clamped to 0.7 to 2.6. The HUD SHALL update the variable on `resize` at most once per animation frame and only when the value changes.
 
 #### Scenario: Auto at 1920x1080
 - **WHEN** the window is 1920x1080, interface scale is Auto and text size is Normal (1)

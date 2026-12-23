@@ -126,14 +126,26 @@ describe('enemy bars', () => {
 });
 
 describe('minimap', () => {
-  test('dots are read again after the interval, not in every frame', () => {
+  test('Minimap range includes the 26 m boundary but excludes an enemy at 30 m', () => {
     const map = createMinimapFeed();
+    map.begin(minimapSim(), [], 0);
+    const enemy = { awake: true, elite: false, pack: 1 };
+    for (const x of [26, 30]) map.enemy(x, enemy, { x, z: 0 }, false, x * x);
+    expect(map.dots).toEqual([{ x: 26, z: 0, kind: 'enemy' }]);
+  });
+
+  function minimapSim() {
     const level = { w: 1, h: 1, tiles: [], rooms: [], stations: [] };
-    const sim = {
+    return {
       level,
       nav: { w: 1, h: 1, walk: new Uint8Array(1) },
       world: { get: () => undefined, query: () => [] },
     } as unknown as Sim;
+  }
+
+  test('dots are read again after the interval, not in every frame', () => {
+    const map = createMinimapFeed();
+    const sim = minimapSim();
     const frame = (dt: number, at: { x: number; z: number }) => {
       const isNew = map.begin(sim, [], dt);
       map.enemy(1, { awake: true, elite: false, pack: 1 }, at, false, 0);

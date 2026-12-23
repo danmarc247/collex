@@ -41,8 +41,8 @@ Title, pause and death screens SHALL be keyboard-operable. The title screen SHAL
 - **THEN** the screen shows kills, depth, best depth, last zone and streak, and REDEPLOY sends a respawn intent
 
 #### Scenario: Text size options
-- **WHEN** the text size select is read
-- **THEN** it offers 0.85, 1, 1.15 and 1.3 and the HUD root scale follows the chosen value
+- **WHEN** the text size slider is read
+- **THEN** it ranges from 0.85 to 1.3 in steps of 0.05 and the HUD root scale follows the chosen value
 
 #### Scenario: Quality options
 - **WHEN** the quality select is read
