@@ -65,7 +65,7 @@ export function chain(joints: readonly THREE.Vector3[], bones: readonly number[]
       if (d < bestD) {
         bestD = d;
         best = i;
-        bestS = (at[i] as number) + t * Math.sqrt(len2);
+        bestS = (at[i] as number) + tc * Math.sqrt(len2);
       }
     }
     // Shared weight around the joints at both ends of that segment.
@@ -73,11 +73,11 @@ export function chain(joints: readonly THREE.Vector3[], bones: readonly number[]
     const jB = at[best + 1] as number;
     const b = bones[best] as number;
     if (best > 0 && bestS - jA < blend) {
-      const w = 0.5 + 0.5 * smooth01(-blend, blend, bestS - jA);
+      const w = smooth01(-blend, blend, bestS - jA);
       return [b, w, bones[best - 1] as number, 1 - w];
     }
     if (best + 1 < bones.length && jB - bestS < blend) {
-      const w = 0.5 + 0.5 * smooth01(-blend, blend, jB - bestS);
+      const w = smooth01(-blend, blend, jB - bestS);
       return [b, w, bones[best + 1] as number, 1 - w];
     }
     return [b, 1, b, 0];

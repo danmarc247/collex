@@ -33,6 +33,7 @@ Reply with the numbers to accept, or “yes except …”. Each picture opens at
 | 20 | Keep K-04’s shorter walking stride after checking it in motion? [Foot measurements](../../openspec/changes/hero-k04-rebuild/verification.md) | ![K-04 walking at 2 m/s](media/decisions/walk.png) |
 | 21 | Keep the six Sector IV and V floor warnings shown above their effects for an in-game playtest? | ![Warning and effect pairs](media/decisions/late-hazards.png) |
 | 22 | Brighten only the reference arena to meet the exposure budget? The current mean is 44.47 against a minimum of 90. | ![Reference camera](media/decisions/reference-hero.png) |
+| 23 | Keep the smoother joint bend during a dodge? [Earlier poses](media/decisions/dodge-before.png) | ![K-04 dodging at steps 3, 8 and 13](media/decisions/dodge.png) |
 
 ## Evidence
 

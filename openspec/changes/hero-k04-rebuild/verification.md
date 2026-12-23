@@ -26,3 +26,13 @@ found no remaining “halberd” references.
 sample the rifle walk at 1.0, 1.2 and 1.4 seconds. Run
 `VITE_REVIEW_SHOTS=../../docs/engineering/media/decisions npm run test:browser -- actors.browser`
 to regenerate the strip. All 30 cases passed with capture enabled.
+
+## Joint weights during a dodge
+
+The shared skinning helper jumped from 25% to 75% influence across a joint.
+It now splits the weight evenly at the seam and clamps the projection to
+the nearest segment. Two numerical tests cover straight and bent joints.
+The capture command above passed all 31 actor cases and also sampled dodge
+steps 3, 8 and 13 [before](../../../docs/engineering/media/decisions/dodge-before.png)
+and [after](../../../docs/engineering/media/decisions/dodge.png). The broad
+silhouette still looks stiff. Panel movement and owner review remain open.
