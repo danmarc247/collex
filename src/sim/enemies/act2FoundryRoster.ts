@@ -22,14 +22,7 @@ export {
   type Act2AffixCategory,
   type Act2AffixDef,
 } from './act2FoundryRoster/affixes.data';
-export {
-  type Act2BossPhaseTransition,
-  evaluateAct2BossPhaseTransition,
-  resolveAct2BossId,
-  resolveAct2BossPhase,
-  resolveAct2CapstoneAttack,
-  type ScaledAct2BossAttackPlan,
-} from './act2FoundryRoster/bosses';
+export { resolveAct2BossId } from './act2FoundryRoster/bosses';
 export {
   ACT2_BOSS_PHASE_THRESHOLDS,
   ACT2_BOSS_STAT_BOUNDS,
@@ -45,11 +38,6 @@ export {
   type Act2CapstoneBossSpec,
   type Act2ZoneBossSpec,
 } from './act2FoundryRoster/bosses.data';
-export {
-  type ComputedAct2EnemyStats,
-  computeAct2EnemyStats,
-  resolveAct2EnemyKind,
-} from './act2FoundryRoster/enemies';
 export {
   ACT2_ENEMY_ROSTER,
   ACT2_ENEMY_STAT_BOUNDS,

@@ -18,13 +18,8 @@ import {
   ACT2_ZONE_BOSS_IDS,
   ACT2_ZONE_BOSS_SPECS,
   applyAct2ShieldAbsorption,
-  computeAct2EnemyStats,
-  evaluateAct2BossPhaseTransition,
   isAct2PhaseWindowActive,
   resolveAct2Affix,
-  resolveAct2BossPhase,
-  resolveAct2CapstoneAttack,
-  resolveAct2EnemyKind,
   rollAct2RewardDrop,
 } from '../../../src/sim/enemies/act2FoundryRoster';
 
@@ -81,7 +76,7 @@ describe('Act II Foundry & Ferrofluid Enemy Roster', () => {
     }
   });
 
-  it('defines specialized Foundry & Ferrofluid mechanics and alias resolution', () => {
+  it('defines specialized Foundry & Ferrofluid mechanics', () => {
     const smelter = ACT2_ENEMY_ROSTER.foundry_smelter;
     expect(smelter.mechanic.kind).toBe('thermal_crucible');
     if (smelter.mechanic.kind === 'thermal_crucible') {
@@ -113,12 +108,6 @@ describe('Act II Foundry & Ferrofluid Enemy Roster', () => {
       expect(brute.mechanic.slamDamageMult).toBeGreaterThan(1);
       expect(brute.mechanic.hazardSlowPct).toBeGreaterThan(0);
     }
-
-    expect(resolveAct2EnemyKind('Smelter')).toBe('foundry_smelter');
-    expect(resolveAct2EnemyKind('Ferrofluid Hound')).toBe('ferrofluid_hound');
-    expect(resolveAct2EnemyKind('sodium-arc drone')).toBe('sodium_arc_drone');
-    expect(resolveAct2EnemyKind('BRUTE')).toBe('slag_brute');
-    expect(resolveAct2EnemyKind('unknown')).toBeUndefined();
   });
 });
 
@@ -161,30 +150,19 @@ describe('Act II Ferrofluid/Thermal & Rare Affix Packs', () => {
     expect(resolveAct2Affix('thermal crucible')?.id).toBe('thermal_crucible');
   });
 
-  it('computes scaled elite stats, shielded damage absorption, and phased windows deterministically', () => {
-    const baseStats = computeAct2EnemyStats('slag_brute', { level: 1 });
-    const shieldedStats = computeAct2EnemyStats('slag_brute', { affix: 'shielded', level: 3 });
-
-    expect(baseStats.elite).toBe(false);
-    expect(baseStats.shield).toBe(0);
-
-    expect(shieldedStats.elite).toBe(true);
-    expect(shieldedStats.affix?.id).toBe('shielded');
-    expect(shieldedStats.hp).toBeGreaterThan(baseStats.hp);
-    expect(shieldedStats.shield).toBe(Math.round(shieldedStats.hp * ACT2_AFFIX_DEFS.shielded.shieldRatio));
-    expect(shieldedStats.ferroArmor).toBe(ACT2_AFFIX_DEFS.shielded.ferroArmorBonus);
-
+  it('absorbs damage with shields and opens phased windows deterministically', () => {
+    const shielded = { hp: 480, shield: 168, armor: 24 };
     // Shield absorbs incoming mitigated damage before HP depletion.
     const partialHit = applyAct2ShieldAbsorption({
-      hp: shieldedStats.hp,
-      shield: shieldedStats.shield,
+      hp: shielded.hp,
+      shield: shielded.shield,
       rawDamage: 80,
-      armor: shieldedStats.armor,
+      armor: shielded.armor,
     });
     expect(partialHit.shieldAbsorbed).toBe(partialHit.mitigatedDamage);
     expect(partialHit.hpDamage).toBe(0);
-    expect(partialHit.nextHp).toBe(shieldedStats.hp);
-    expect(partialHit.nextShield).toBe(shieldedStats.shield - partialHit.mitigatedDamage);
+    expect(partialHit.nextHp).toBe(shielded.hp);
+    expect(partialHit.nextShield).toBe(shielded.shield - partialHit.mitigatedDamage);
 
     // Overflow beyond remaining shield hits HP.
     const overflowHit = applyAct2ShieldAbsorption({
@@ -245,53 +223,10 @@ describe('Act II Zone Mini-Bosses & Capstone Boss 3-Phase Choreography', () => {
     }
   });
 
-  it('defines Capstone Boss (Cobalt Leviathan) 3-phase thresholds, transitions, and escalating attack cadence', () => {
+  it('defines Capstone Boss (Cobalt Leviathan) escalating damage and attack cadence', () => {
     expect(ACT2_CAPSTONE_BOSS_SPEC.id).toBe(ACT2_CAPSTONE_BOSS_ID);
     expect(ACT2_CAPSTONE_BOSS_SPEC.maxHp).toBeGreaterThanOrEqual(ACT2_BOSS_STAT_BOUNDS.minCapstoneHp);
     expect(ACT2_CAPSTONE_BOSS_SPEC.maxHp).toBeLessThanOrEqual(ACT2_BOSS_STAT_BOUNDS.maxCapstoneHp);
-
-    const maxHp = ACT2_CAPSTONE_BOSS_SPEC.maxHp;
-    expect(resolveAct2BossPhase(maxHp, maxHp)).toBe(1);
-    expect(resolveAct2BossPhase(Math.ceil(maxHp * 0.67), maxHp)).toBe(1);
-    expect(resolveAct2BossPhase(Math.floor(maxHp * 0.66), maxHp)).toBe(2);
-    expect(resolveAct2BossPhase(Math.ceil(maxHp * 0.34), maxHp)).toBe(2);
-    expect(resolveAct2BossPhase(Math.floor(maxHp * 0.33), maxHp)).toBe(3);
-    expect(resolveAct2BossPhase(0, maxHp)).toBe(3);
-
-    // Crossing from Phase 1 into Phase 2 triggers invulnerability + smelter adds + ferro surge hazard.
-    const toPhase2 = evaluateAct2BossPhaseTransition(
-      Math.round(maxHp * 0.7),
-      Math.round(maxHp * 0.64),
-      maxHp,
-    );
-    expect(toPhase2.transitioned).toBe(true);
-    expect(toPhase2.previousPhase).toBe(1);
-    expect(toPhase2.nextPhase).toBe(2);
-    expect(toPhase2.invulnerabilitySteps).toBeGreaterThan(0);
-    expect(toPhase2.invulnerabilitySteps).toBeLessThanOrEqual(ACT2_BOSS_STAT_BOUNDS.maxInvulnerabilitySteps);
-    expect(toPhase2.addSpawnCount).toBe(2);
-    expect(toPhase2.addKind).toBe('foundry_smelter');
-    expect(toPhase2.arenaHazard).toBe('ferro_surge_channels');
-
-    // Crossing from Phase 2 into Phase 3 triggers longer invulnerability + hound adds + meltdown hazard.
-    const toPhase3 = evaluateAct2BossPhaseTransition(
-      Math.round(maxHp * 0.4),
-      Math.round(maxHp * 0.31),
-      maxHp,
-    );
-    expect(toPhase3.transitioned).toBe(true);
-    expect(toPhase3.previousPhase).toBe(2);
-    expect(toPhase3.nextPhase).toBe(3);
-    expect(toPhase3.invulnerabilitySteps).toBeGreaterThan(toPhase2.invulnerabilitySteps);
-    expect(toPhase3.addSpawnCount).toBe(3);
-    expect(toPhase3.addKind).toBe('ferrofluid_hound');
-    expect(toPhase3.arenaHazard).toBe('crucible_meltdown');
-
-    // Staying inside the same phase produces no transition window.
-    const samePhase = evaluateAct2BossPhaseTransition(maxHp, Math.round(maxHp * 0.8), maxHp);
-    expect(samePhase.transitioned).toBe(false);
-    expect(samePhase.invulnerabilitySteps).toBe(0);
-    expect(samePhase.addSpawnCount).toBe(0);
 
     // Phase choreography escalates damageMultiplier and tightens cadence across Phases 1 -> 2 -> 3.
     const p1 = ACT2_CAPSTONE_BOSS_SPEC.phases[1];
@@ -303,20 +238,7 @@ describe('Act II Zone Mini-Bosses & Capstone Boss 3-Phase Choreography', () => {
     expect(p3.cadenceMultiplier).toBeLessThan(p2.cadenceMultiplier);
 
     for (const phase of [1, 2, 3] as const) {
-      const seqLen = ACT2_CAPSTONE_BOSS_SPEC.phases[phase].attackSequence.length;
-      expect(seqLen).toBeGreaterThanOrEqual(3);
-      for (let i = 0; i < seqLen; i++) {
-        const plan = resolveAct2CapstoneAttack(phase, i);
-        expect(plan.windupSteps).toBeGreaterThanOrEqual(ACT2_BOSS_STAT_BOUNDS.minWindupSteps);
-        expect(plan.windupSteps).toBeLessThanOrEqual(ACT2_BOSS_STAT_BOUNDS.maxWindupSteps);
-        expect(plan.activeSteps).toBeGreaterThanOrEqual(ACT2_BOSS_STAT_BOUNDS.minActiveSteps);
-        expect(plan.activeSteps).toBeLessThanOrEqual(ACT2_BOSS_STAT_BOUNDS.maxActiveSteps);
-        expect(plan.recoverySteps).toBeGreaterThanOrEqual(ACT2_BOSS_STAT_BOUNDS.minRecoverySteps);
-        expect(plan.recoverySteps).toBeLessThanOrEqual(ACT2_BOSS_STAT_BOUNDS.maxRecoverySteps);
-        expect(plan.cooldownSteps).toBeGreaterThanOrEqual(ACT2_BOSS_STAT_BOUNDS.minCooldownSteps);
-        expect(plan.cooldownSteps).toBeLessThanOrEqual(ACT2_BOSS_STAT_BOUNDS.maxCooldownSteps);
-        expect(plan.damage).toBeGreaterThan(0);
-      }
+      expect(ACT2_CAPSTONE_BOSS_SPEC.phases[phase].attackSequence.length).toBeGreaterThanOrEqual(3);
     }
   });
 });

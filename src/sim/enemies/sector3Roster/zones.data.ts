@@ -1,6 +1,5 @@
 /** Sector III: ids, unlock levels and the level table of its three Zones. */
 
-import { BOSS_PHASE_THRESHOLDS } from '../../ai/bossChoreography';
 import { BOSS_LEVEL_DELTA } from '../../systems/enemyLevelScaling';
 
 export const SECTOR3_ID = 3 as const;
@@ -18,15 +17,10 @@ export const SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS = 48;
 export const SECTOR3_BOSS_PHASE_SHIFT_INVULN_SECONDS =
   SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS * SECTOR3_STEP_SECONDS;
 
-export const SECTOR3_BOSS_PHASE_THRESHOLDS = BOSS_PHASE_THRESHOLDS;
 export const SECTOR3_BOSS_LEVEL_DELTA = BOSS_LEVEL_DELTA;
 
 /** Campaign milestone constants from `docs/engineering/campaign-zone-level-table.md`. */
 export const SECTOR3_RARE_AFFIX_UNLOCK_LEVEL = 10;
-export const SECTOR3_EPIC_DROP_UNLOCK_LEVEL = 12;
-export const SECTOR3_KEYSTONE_UNLOCK_LEVEL = 16;
-export const SECTOR3_LEGENDARY_DROP_UNLOCK_LEVEL = 18;
-
 export type Sector3ZoneHazardSignature =
   'uv_aperture_bloom' | 'triptych_laser_corridor' | 'polarized_beam_grid';
 

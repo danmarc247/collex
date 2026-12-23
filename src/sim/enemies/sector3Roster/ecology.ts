@@ -2,11 +2,7 @@
 
 import type { Act3EnemyKind } from '../act3GalleryRoster';
 import type { ScaleTier, SpeciesSpec } from '../ecology';
-import {
-  SECTOR3_GALLERY_ARCHETYPES,
-  type Sector3AttackRole,
-  type Sector3ResolvedNameplateEnergy,
-} from './ecology.data';
+import { SECTOR3_GALLERY_ARCHETYPES, type Sector3ResolvedNameplateEnergy } from './ecology.data';
 
 /** Maps any Sector 3 ecology species (`SpeciesSpec`) to its Gallery tactical archetype. */
 export function resolveGalleryArchetypeForSpecies(species: SpeciesSpec): Act3EnemyKind {
@@ -23,12 +19,6 @@ export function resolveGalleryArchetypeForSpecies(species: SpeciesSpec): Act3Ene
     case 'understudy':
       return species.tier === 'heavy' || species.tier === 'elite' ? 'monolith_warden' : 'refractive_sentinel';
   }
-}
-
-/** Resolves the tactical attack role for a Gallery archetype and scale tier. */
-export function resolveSector3AttackRole(archetypeId: Act3EnemyKind, tier: ScaleTier): Sector3AttackRole {
-  if (tier === 'elite') return 'elite';
-  return SECTOR3_GALLERY_ARCHETYPES[archetypeId].attackRole;
 }
 
 /** Resolves overlay nameplate energy/shield metadata scaled by tier and max HP. */

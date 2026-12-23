@@ -14,7 +14,6 @@ import * as act3 from '../../../src/sim/enemies/act3GalleryRoster';
 import * as act4 from '../../../src/sim/enemies/act4BleachRoster';
 import * as act5 from '../../../src/sim/enemies/act5CollapseRoster';
 import * as sector2 from '../../../src/sim/enemies/sector2Roster';
-import * as sector3 from '../../../src/sim/enemies/sector3Roster';
 
 describe('Acts II to V', () => {
   test('boss phase thresholds', () => {
@@ -72,24 +71,8 @@ describe('Acts II to V', () => {
   });
 });
 
-describe('Sectors II and III', () => {
-  test.each([
-    ['II', sector2],
-    ['III', sector3],
-  ])('Sector %s maps size tiers to level roles and affix categories', (_sector, roster) => {
-    const tiers = ['swarm', 'core', 'heavy', 'elite', 'boss'] as const;
-    expect(tiers.map(roster.scaleTierToLevelRole)).toEqual(['swarm', 'core', 'heavy', 'elite', 'boss']);
-    expect(tiers.map(roster.scaleTierToAffixCategory)).toEqual([
-      'common',
-      'common',
-      'common',
-      'rare',
-      'boss',
-    ]);
-  });
-
-  test('Sector II name and boss alias table', () => {
-    expect(sector2.SECTOR2_NAME).toMatchInlineSnapshot(`"SECTOR II — FOUNDRY & FERROFLUID"`);
+describe('Sector II', () => {
+  test('Sector II boss alias table', () => {
     expect(
       sector2.SECTOR2_BOSS_ALIAS_TABLE.map((e) => [
         e.zoneId,

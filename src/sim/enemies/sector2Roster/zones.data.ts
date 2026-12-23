@@ -1,11 +1,7 @@
 /** Sector II: ids, unlock levels and the level table of its three Zones. */
 
-import { BOSS_PHASE_THRESHOLDS } from '../../ai/bossChoreography';
 import { BOSS_LEVEL_DELTA } from '../../systems/enemyLevelScaling';
 
-export const SECTOR2_ID = 2 as const;
-export const SECTOR2_CODE = 'II' as const;
-export const SECTOR2_NAME = 'SECTOR II — FOUNDRY & FERROFLUID' as const;
 export const SECTOR2_HUB_ID = 'hub_foundry' as const;
 
 export const SECTOR2_ZONE_IDS = ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'] as const;
@@ -18,13 +14,10 @@ export const SECTOR2_BOSS_PHASE_SHIFT_INVULN_TICKS = 48;
 export const SECTOR2_BOSS_PHASE_SHIFT_INVULN_SECONDS =
   SECTOR2_BOSS_PHASE_SHIFT_INVULN_TICKS * SECTOR2_STEP_SECONDS;
 
-export const SECTOR2_BOSS_PHASE_THRESHOLDS = BOSS_PHASE_THRESHOLDS;
 export const SECTOR2_BOSS_LEVEL_DELTA = BOSS_LEVEL_DELTA;
 
 /** Campaign milestone constants from `docs/engineering/campaign-zone-level-table.md`. */
 export const SECTOR2_RARE_AFFIX_UNLOCK_LEVEL = 10;
-export const SECTOR2_EPIC_DROP_UNLOCK_LEVEL = 12;
-
 export type Sector2ZoneHazardSignature =
   'thermal_crucible' | 'ferrofluid_viscosity' | 'condensation_resonance';
 
