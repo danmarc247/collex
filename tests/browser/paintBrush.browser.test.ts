@@ -126,6 +126,7 @@ test('no texture upload for 60 idle frames and exactly one after a splat', () =>
   const layer = new PaintLayer(148, 148);
   try {
     expect(layer.canvas.width).toBeLessThanOrEqual(512);
+    expect(layer.canvas.getContext('2d')?.getContextAttributes().willReadFrequently).toBe(true);
     const version = layer.texture.version;
     for (let i = 0; i < 60; i++) layer.flush();
     expect(layer.texture.version).toBe(version);

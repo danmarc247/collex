@@ -35,7 +35,9 @@ export class PaintLayer {
     this.canvas = document.createElement('canvas');
     this.canvas.width = Math.max(4, Math.ceil(w * this.ppm));
     this.canvas.height = Math.max(4, Math.ceil(h * this.ppm));
-    const g = this.canvas.getContext('2d');
+    // Combat copies this canvas into a texture after every dirty frame. CPU raster avoids
+    // a synchronous GPU raster flush on the first burst of splats in Chromium.
+    const g = this.canvas.getContext('2d', { willReadFrequently: true });
     if (!g) throw new Error('paint layer: 2D canvas unavailable');
     this.g = g;
     this.texture = new THREE.CanvasTexture(this.canvas);

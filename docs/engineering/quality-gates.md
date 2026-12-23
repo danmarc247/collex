@@ -104,6 +104,22 @@ The WSLg RTX 5090 retry with both optimizations averaged 60 FPS before spawning,
 35.7 ms and the worst frame took 163 ms. Peak draws remained at 103. The 60 FPS
 combat target remains open. Concurrent workloads varied across runs.
 
+### First combat burst on 23 December 2026
+
+A Chromium trace showed a 59 ms GPU raster flush on the first kill burst.
+The [floor paint layer](../../src/game/view/level/paint/paintLayer.ts) now requests a
+readback-friendly 2D context before any splats. The canvas still uploads once per
+dirty frame. No renderer flags or quality settings changed.
+
+On WSLg with an RTX 5090, WebGL 2, mid quality and 640 × 360, the seed 7
+[Tenement crowd fixture](../../tests/e2e/crowd-performance.spec.ts) ran 150 attack
+frames after 65 warm-up frames and 60 crowd frames. Each probe used a fresh Chromium
+process. Worst frames on `649f715c` took 86.8 and 93.4 ms. With only the paint
+change they took 42.9, 41.8 and 39.3 ms. Peak draws remained at 103. All three
+runs completed without a device loss. Frame p95 still ranged from 20.0 to 20.3 ms,
+above the 16.7 ms target. These measurements do not establish hardware WebGPU
+performance or acceptance on the reference laptop.
+
 ## Finale rewards on 23 December 2026
 
 The [Chromium fixture](../../tests/browser/finaleRewards.browser.test.ts) isolates the
