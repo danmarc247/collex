@@ -89,14 +89,16 @@ export function createHudSlotRegistry<TState>(
   zones: Record<HudZoneSlot, HTMLElement>,
 ): HudSlotRegistry<TState> {
   const byId = new Map<string, HudSlotWidget<TState>>();
-  const ordered: HudSlotWidget<TState>[] = [];
+  // Copy on registration changes only. A dispatch can finish on the previous order.
+  let ordered: HudSlotWidget<TState>[] = [];
+  let disposed = false;
 
   const unregister = (id: string): boolean => {
     const widget = byId.get(id);
     if (!widget) return false;
     byId.delete(id);
     const idx = ordered.indexOf(widget);
-    if (idx >= 0) ordered.splice(idx, 1);
+    if (idx >= 0) ordered = ordered.toSpliced(idx, 1);
     try {
       widget.dispose();
     } finally {
@@ -106,6 +108,7 @@ export function createHudSlotRegistry<TState>(
   };
 
   const register = (widget: HudSlotWidget<TState>): (() => void) => {
+    if (disposed) throw new Error('HUD slot registry is disposed');
     if (!widget.id) {
       throw new Error('HUD widget id must be a non-empty string');
     }
@@ -129,20 +132,25 @@ export function createHudSlotRegistry<TState>(
       }
     }
 
+    // A custom element can synchronously register more widgets when it connects.
     byId.set(widget.id, widget);
-    ordered.splice(insertIndex, 0, widget);
-    mountInZone(zone, widget, ordered, insertIndex);
-
-    return () => {
-      if (byId.get(widget.id) === widget) {
-        unregister(widget.id);
-      }
+    ordered = ordered.toSpliced(insertIndex, 0, widget);
+    const off = () => {
+      if (byId.get(widget.id) === widget) unregister(widget.id);
     };
+    try {
+      mountInZone(zone, widget, ordered, insertIndex);
+      return off;
+    } catch (error) {
+      off();
+      throw error;
+    }
   };
 
   const updateAll = (state: TState, prev: TState | null): void => {
-    for (const widget of [...ordered]) {
-      if (byId.get(widget.id) === widget) {
+    const snapshot = ordered;
+    for (const widget of snapshot) {
+      if (snapshot === ordered || byId.get(widget.id) === widget) {
         widget.update(state, prev);
       }
     }
@@ -152,9 +160,10 @@ export function createHudSlotRegistry<TState>(
     ordered.map((w) => ({ id: w.id, slot: w.slot, order: w.order }));
 
   const dispose = (): void => {
-    const snapshot = [...ordered].reverse();
+    disposed = true;
+    const snapshot = ordered.toReversed();
     byId.clear();
-    ordered.length = 0;
+    ordered = [];
 
     let firstError: unknown;
     let hasError = false;

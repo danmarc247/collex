@@ -21,13 +21,10 @@ import { isReducedMotion } from '../../engine/reducedMotion';
 import type { Sector2ZoneIdContract } from '../../sim/content/contracts';
 import { createActionDock } from './actionDock';
 import { createBarks } from './barks';
-import { createBars, createMeters } from './bars';
-import { createBossHud } from './bossHud';
 import { createCollapseOverlay } from './collapse';
 import type { Hud, OutpostPanelCallbacks } from './contracts';
 import { createControlsHelp } from './controlsHelp';
 import { createConversation } from './conversation';
-import { createCurrencies, createPlace, createStreak } from './currencies';
 import { debugViewAvailable } from './debugAccess';
 import { createDebugAtlas } from './debugAtlas';
 import { createModalBackdrop } from './dialog';
@@ -52,11 +49,9 @@ import {
   type OverlayState,
 } from './overlayMachine';
 import type { Part } from './part';
-import { createPrologueBanner } from './prologueBanner';
+import { registerPlayWidgets } from './playWidgets';
 import { createPrompt } from './prompt';
-import { createProvingReadout } from './provingReadout';
 import { CALM_SCREEN_MOTION, screenMotionStyle } from './screenMotion';
-import { createSectorClearanceHud } from './sectorClearanceHud';
 import { createSettings } from './settings';
 import { createSkillLoadoutPanel } from './skillLoadoutPanel';
 import { applyReducedMotionAttr, applyUiSkin } from './skinRegistry';
@@ -64,7 +59,6 @@ import { createHudSlotRegistry } from './slotRegistry';
 import { createStashPanel } from './stashPanel';
 import { type CalibrationBenchPanel, createCalibrationBenchPanel } from './stations/calibrationBench';
 import { createStationPanel } from './stations/index';
-import { createStatusChips } from './statusChips';
 import { createTelemetryWallPanel } from './telemetryWallPanel';
 import { createUi } from './ui';
 import { createWorldMap } from './worldMap';
@@ -119,12 +113,6 @@ export function createHud(
 
   // Playing layer (always mounted, hidden outside play and pause).
   const decayFx = createDecayFx();
-  const statusChips = createStatusChips();
-  const bars = createBars();
-  const meters = createMeters();
-  const currencies = createCurrencies();
-  const place = createPlace();
-  const streak = createStreak();
   const minimap = createMinimap({ onOpenAtlas: () => openAtlas(), onTravel: intents.travelToWaypoint });
   const prompt = createPrompt();
   const conversation = createConversation(ui, intents, { backdropEl: backdrop.el });
@@ -148,18 +136,10 @@ export function createHud(
   const fps = h('div', { class: 'fps', hidden: true });
 
   const playing = h('div', { class: 'layer-play' });
-  const bl = h('div', { class: 'zone zone-bl' }, statusChips.el, bars.el, meters.el);
-  const tl = h('div', { class: 'zone zone-tl' }, currencies.el, streak.el);
-  const tc = h('div', { class: 'zone zone-tc' }, place.el);
-  const sectorClearance = createSectorClearanceHud(tc);
-  const bossHud = createBossHud(tc);
-  const prologueBanner = createPrologueBanner(() => intents.skipPrologue?.());
-  tc.append(prologueBanner.el);
-  const provingReadout = createProvingReadout();
-  setStyle(provingReadout.el, 'position', 'static');
-  setStyle(provingReadout.el, 'top', 'auto');
-  setStyle(provingReadout.el, 'right', 'auto');
-  const tr = h('div', { class: 'zone zone-tr' }, minimap.el, fps, provingReadout.el);
+  const bl = h('div', { class: 'zone zone-bl' });
+  const tl = h('div', { class: 'zone zone-tl' });
+  const tc = h('div', { class: 'zone zone-tc' });
+  const tr = h('div', { class: 'zone zone-tr' }, minimap.el, fps);
   const bc = h(
     'div',
     { class: 'zone zone-bc' },
@@ -182,62 +162,10 @@ export function createHud(
     overlay: overlayZone,
   });
   let prevHudState: HudState | null = null;
-  const statusChipsPart: Part = {
-    el: statusChips.el,
-    update: (s) => statusChips.update(s.ailments, s.passives, s.sector2 ?? null),
-    dispose: () => statusChips.dispose(),
-  };
-  let prevBoss: HudState['boss'];
-  let prevSectorClearance: HudState['sectorClearance'];
-  let prevProving: HudState['proving'] = null;
-  const provingPart: Part = {
-    el: provingReadout.el,
-    update: (s) => {
-      const next = s.proving ?? null;
-      if (next === prevProving) return;
-      prevProving = next;
-      if (next === null) {
-        provingReadout.setVisible(false);
-      } else {
-        provingReadout.update(next);
-        provingReadout.setVisible(true);
-      }
-    },
-    dispose: () => provingReadout.dispose(),
-  };
-  const sectorClearancePart: Part = {
-    el: sectorClearance.el,
-    update: (s) => {
-      const next = s.sectorClearance ?? null;
-      if (next === prevSectorClearance) return;
-      prevSectorClearance = next;
-      sectorClearance.update(next);
-    },
-    dispose: () => sectorClearance.dispose(),
-  };
-  const bossHudPart: Part = {
-    el: bossHud.el,
-    update: (s) => {
-      const next = s.boss ?? null;
-      if (next === prevBoss) return;
-      prevBoss = next;
-      bossHud.update(next);
-    },
-    dispose: () => bossHud.dispose(),
-  };
+  registerPlayWidgets(slotRegistry, intents);
   const parts: Part[] = [
     decayFx,
-    statusChipsPart,
-    bars,
-    meters,
-    currencies,
-    place,
-    sectorClearancePart,
-    bossHudPart,
-    prologueBanner,
-    streak,
     minimap,
-    provingPart,
     prompt,
     conversation,
     barks,
@@ -783,11 +711,14 @@ export function createHud(
     return true;
   }
 
+  let disposed = false;
   const unsubscribe = store.subscribe(render);
   render(store.getState());
 
   return {
     dispose() {
+      if (disposed) return;
+      disposed = true;
       unsubscribe();
       unsubscribeOverlay();
       overlay.dispose();
@@ -801,25 +732,25 @@ export function createHud(
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('click', onDocumentClick, true);
       }
-      slotRegistry.dispose();
-      title.dispose();
-      settings.dispose();
-      barks.dispose?.();
-      minimap.dispose?.();
-      conversation.dispose?.();
-      statusChips.dispose();
-      actionDock.dispose();
-      skillLoadoutPanel.dispose();
-      sectorClearance.dispose();
-      bossHud.dispose();
-      provingReadout.dispose();
-      stashPanel.dispose();
-      hubBountyPanel.dispose();
-      telemetryWallPanel.dispose();
-      calibrationBenchPanel.dispose();
-      debugAtlas.dispose();
-      for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
-      el.remove();
+      try {
+        slotRegistry.dispose();
+      } finally {
+        title.dispose();
+        settings.dispose();
+        inventory.dispose();
+        barks.dispose?.();
+        minimap.dispose?.();
+        conversation.dispose?.();
+        actionDock.dispose();
+        skillLoadoutPanel.dispose();
+        stashPanel.dispose();
+        hubBountyPanel.dispose();
+        telemetryWallPanel.dispose();
+        calibrationBenchPanel.dispose();
+        debugAtlas.dispose();
+        for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
+        el.remove();
+      }
     },
     menuAction(action) {
       if (!settings.isCapturingKeybind())
@@ -839,9 +770,13 @@ export function createHud(
     },
     registerWidget(widget) {
       const off = slotRegistry.register(widget);
-      const current = store.getState();
-      widget.update(current, null);
-      return off;
+      try {
+        widget.update(store.getState(), null);
+        return off;
+      } catch (error) {
+        off();
+        throw error;
+      }
     },
     listWidgets() {
       return slotRegistry.listWidgets();

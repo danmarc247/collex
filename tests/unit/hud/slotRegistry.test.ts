@@ -98,6 +98,49 @@ function makeWidget(
 }
 
 describe('createHudSlotRegistry', () => {
+  test('nested registration during DOM connection survives and failed connections roll back', () => {
+    const zones = createZones();
+    const registry = createHudSlotRegistry<TestState>(zones);
+    const zone = zones.tc as unknown as StubElement;
+    const nested = makeWidget('nested', 'tc', 2);
+    const append = zone.appendChild.bind(zone);
+    const mount = vi.spyOn(zone, 'appendChild').mockImplementationOnce((child) => {
+      append(child);
+      registry.register(nested);
+      return child;
+    });
+    registry.register(makeWidget('first', 'tc', 1));
+    expect(registry.listWidgets().map((w) => w.id)).toEqual(['first', 'nested']);
+    mount.mockImplementationOnce(() => {
+      throw new Error('cannot mount');
+    });
+    expect(() => registry.register(makeWidget('late', 'tc', 3))).toThrow('cannot mount');
+    registry.register(makeWidget('late', 'tc', 3));
+    expect(childIds(zones.tc)).toEqual(['first', 'nested', 'late']);
+    registry.dispose();
+    expect(nested.disposeSpy).toHaveBeenCalledOnce();
+  });
+
+  test('an update skips removed widgets and defers newly registered ones to the next dispatch', () => {
+    const registry = createHudSlotRegistry<TestState>(createZones());
+    const first = makeWidget('first', 'tc', 1);
+    const removed = makeWidget('removed', 'tc', 2);
+    const added = makeWidget('added', 'tc', 3);
+    registry.register(first);
+    const off = registry.register(removed);
+    first.updateSpy.mockImplementationOnce(() => {
+      off();
+      registry.register(added);
+    });
+    registry.updateAll({ hp: 80, floor: 2 }, null);
+    expect(removed.updateSpy).not.toHaveBeenCalled();
+    expect(added.updateSpy).not.toHaveBeenCalled();
+    registry.updateAll({ hp: 70, floor: 2 }, null);
+    expect(added.updateSpy).toHaveBeenCalledOnce();
+    registry.dispose();
+    expect(() => registry.register(makeWidget('late', 'tc', 1))).toThrow(/disposed/i);
+  });
+
   test('mounts widget elements into target zone in ascending order regardless of registration sequence', () => {
     const zones = createZones();
     const registry = createHudSlotRegistry<TestState>(zones);

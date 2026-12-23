@@ -21,7 +21,7 @@
 
 ## 5. Composable Simulation Phases and HUD Slot Registry
 - [ ] 5.1 Implement a typed registration registry for simulation phases with explicit execution order and `Disposable` lifecycle support
-- [ ] 5.2 Implement a typed widget slot registry for HUD components to eliminate direct hub wiring
+- [x] 5.2 Implement a typed widget slot registry for HUD components to eliminate direct hub wiring
 - [ ] 5.3 Run full verification suite including typecheck, linter, tests, and OpenSpec strict validation
 
 ## 6. Shared files and size check (order in `design.md` section 6)

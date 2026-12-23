@@ -47,6 +47,13 @@ comes from its own origin (`public/`, the Vite bundle) and the browser's Indexed
 
 ## 3. Layers and the dependency rule
 
+The [play widget registrations](src/game/hud/playWidgets.ts) set the order of ten
+built-in readouts in four HUD zones. Extensions such as the finale refusal notice
+use the same registry. Registration changes replace the ordered list, so ordinary
+HUD updates reuse it. Removing a widget skips its pending update. New registrations
+join the next dispatch. Inventory owns its ticker, charts, tabs and rig preview.
+HUD teardown calls the inventory disposer even when another widget fails.
+
 Each simulation world owns its enemy steering buffers, pack rallies and marked-attack
 scheduler through weak keys. The enemy loop prepares those buffers once per step.
 Sector abilities use the same world's scheduler so a second simulation cannot displace

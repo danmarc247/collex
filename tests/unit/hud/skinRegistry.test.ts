@@ -439,6 +439,19 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
     const store = createHudStore();
     const hud = createHud(host as unknown as HTMLElement, store, makeIntents());
 
+    const builtins = hud.listWidgets();
+    expect(builtins.map(({ id }) => id)).toEqual([
+      'play.currencies',
+      'play.streak',
+      'play.place',
+      'play.clearance',
+      'play.boss',
+      'play.prologue',
+      'play.proving',
+      'play.status',
+      'play.bars',
+      'play.meters',
+    ]);
     const widgetEl = new StubElement('div', doc);
     widgetEl.setAttribute('data-testid', 'custom-telemetry-widget');
     const widgetUpdate = vi.fn();
@@ -468,7 +481,7 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
     });
 
     try {
-      expect(hud.listWidgets()).toEqual([{ id: 'custom-telemetry', slot: 'br', order: 10 }]);
+      expect(hud.listWidgets()).toEqual([...builtins, { id: 'custom-telemetry', slot: 'br', order: 10 }]);
       expect(host.querySelector('[data-testid=custom-telemetry-widget]')).not.toBeNull();
       expect(listOptionsTabs().some((t) => t.id === 'telemetry-ext')).toBe(true);
       expect(host.querySelector('[data-testid=options-tab-telemetry-ext]')).not.toBeNull();
@@ -511,7 +524,7 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
       // Clean disposal of widget and custom tab
       unregisterWidget();
       expect(widgetDispose).toHaveBeenCalledTimes(1);
-      expect(hud.listWidgets()).toEqual([]);
+      expect(hud.listWidgets()).toEqual(builtins);
       expect(host.querySelector('[data-testid=custom-telemetry-widget]')).toBeNull();
 
       unregisterTab();

@@ -19,7 +19,7 @@
   "src/game/hud/floats.ts": 577,
   "src/game/hud/hubInteractionRouter.ts": 681,
   "src/game/hud/hud.css": 2374,
-  "src/game/hud/index.ts": 896,
+  "src/game/hud/index.ts": 831,
   "src/game/hud/introLoader.ts": 687,
   "src/game/hud/itemIcons.ts": 516,
   "src/game/hud/minimap/overlay.ts": 680,
