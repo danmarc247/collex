@@ -30,3 +30,7 @@
 | Reduced motion | `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — With reduced motion enabled settings was focused and fully opaque with no active animation immediately on opening |
 | Focus ring | `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Chromium computed a solid 2px rgb(24, 224, 208) outline on the keyboard-focused Settings button with default skin |
 | No glow | `tests/browser/screenMotion.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at de70e1dd — Chromium inspected mounted dialog roots, the map and their buttons including selected inventory and loadout controls. Computed shadows were none and radii were zero |
+
+## Focused verification on 23 December 2026
+
+At `c6b3e6a1`, The pure reducer and screen types in `menu/stack.ts` passed the menu stack unit and browser tests. The overlay machine is still in use, so its migration remains open.

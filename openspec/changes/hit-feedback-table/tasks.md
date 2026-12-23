@@ -1,6 +1,6 @@
 ## 1. Table and reducer (tests first)
 
-- [ ] 1.1 Failing unit tests in `tests/unit/feedback/feedbackTable.test.ts` for every scenario of `specs/hit-feedback/spec.md` (row values, max combine, clamps, refractory, reduced motion, scale)
+- [x] 1.1 Failing unit tests in `tests/unit/feedback/feedbackTable.test.ts` for every scenario of `specs/hit-feedback/spec.md` (row values, max combine, clamps, refractory, reduced motion, scale)
 - [x] 1.2 `src/game/feedback.ts`: add `pulse` to `FeedbackRow`, `PULSE` rows (hurt 0.6, hitHeavy 0.35), and the owner's chosen numbers
 - [x] 1.3 `src/game/feedback.ts`: pure `applyFeedback(state, fb, opts)` returning the next hit-stop remainder, shake impulse, flash and pulse; no DOM, no time source
 

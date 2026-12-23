@@ -1,7 +1,7 @@
 ## 1. Measure and decide
 
-- [ ] 1.1 Measure the navmesh build in `src/game/view/level/index.ts` on a 148 by 148 sector (ms and heap) and write it into bead Collex-meq
-- [ ] 1.2 Owner confirms the decision in `design.md` (remove, and travel yes or no)
+Task 1.1 was superseded. Revision `8bda10ed` removed the unused navmesh before its build time and heap use were measured.
+- [x] 1.2 Owner confirms the decision in `design.md` (remove, and travel yes or no)
 
 ## 2. Route query (tests first)
 
@@ -19,3 +19,7 @@
 
 - [x] 4.1 Delete `src/engine/navigation/pathfinder.ts` and its call, the registry rows and the debug sample; remove `three-pathfinding` from `package.json`; `npm run verify` stays green
 - [x] 4.2 Owner approved dashed routes and NO ROUTE on 2026-12-22
+
+## 5. Reference hardware
+
+- [ ] 5.1 Confirm the 176 × 176 grid meets the 2 ms field and 0.3 ms descent budgets on the reference laptop (Collex-9sqa).

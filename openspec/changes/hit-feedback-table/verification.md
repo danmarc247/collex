@@ -24,3 +24,7 @@ The owner approved the five-cue preview on 2026-12-22. The loop uses the shared 
 | Flash off | `tests/unit/feedback/feedbackTable.test.ts`, `tests/unit/game/screenFeedback.test.ts` | Collex-9gu | PASS 2026-12-22 at 3c670af0 — Zero flash removes hurt opacity and retains 0.6 pulse in both table and screen handler. |
 | Bad saved value | `tests/unit/feedback/feedbackTable.test.ts` | Collex-9gu | PASS 2026-12-22 at 3c670af0 — Old settings default to 1. Stored scales of 3 and -1 clamp to 1 and 0 without disturbing master volume. |
 | Elite hit | `tests/unit/game/screenFeedback.test.ts` | Collex-9gu | PASS 2026-12-22 at 1952c81a — The handler reads the elite trait before actors are built. A noncritical elite hit gives two steps, 0.22 shake and pulse 0.35. |
+
+## Focused verification on 23 December 2026
+
+At `c6b3e6a1`, The feedback table and screen feedback unit tests and the feedback browser suite passed. These cover the table values, combination rules, scaling, cooldowns and elite lookup. The fixed-camera clip remains separate.

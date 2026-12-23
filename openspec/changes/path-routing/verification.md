@@ -21,3 +21,7 @@
 | Travel and arrive | `tests/unit/sim/waypointTravel.test.ts` | Collex-7tlk | PASS 2026-12-22 at df8d7434 — Walked 30 clear hexes at normal speed within 260 steps. The move order cleared within 0.45 m. Playwright also checked map opening and closing. |
 | Enemy wakes | `tests/unit/sim/waypointTravel.test.ts` | Collex-7tlk | PASS 2026-12-22 at df8d7434 — An awake enemy within 10 m cancelled travel. Hits and manual input cancelled it too. The map retained the pin until arrival. |
 | Too far | `tests/browser/minimapRoute.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at df8d7434 — A 500-hex route displayed NO ROUTE and issued no order. |
+
+## Focused verification on 23 December 2026
+
+At `c6b3e6a1`, The navigation, movement, route query, waypoint and travel unit tests and the minimap route browser tests passed. The owner decision is recorded in the design. The reference-machine budget remains open under Collex-9sqa.
