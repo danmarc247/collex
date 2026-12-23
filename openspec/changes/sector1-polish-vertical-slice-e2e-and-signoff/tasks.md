@@ -7,7 +7,7 @@
 - [ ] 1.3 Add draw call monitoring and point light stability assertions in renderer loop
   - Test: Integration test confirming draw calls stay `<= 300` and light count remains stable during resolution scaling.
 - [ ] 1.4 Implement luminance and exposure measurement utility for reference screenshots
-  - Test: Automated image analysis test confirming mean luminance within `90–160 / 255` with minimal clipping/crushing.
+  - Test: Automated image analysis test confirming mean luminance within `35–55 / 255` with minimal clipping/crushing.
 - [ ] 1.5 Implement computed font size floor verification across all seven HUD overlays
   - Test: DOM inspection test verifying font floor `>= 12px` at `1280×720` and `3840×2160`.
 - [ ] 1.6 Implement banned film-set terminology string scan across UI and dialogue assets

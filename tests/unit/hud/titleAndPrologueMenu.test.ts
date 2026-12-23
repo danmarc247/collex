@@ -359,6 +359,7 @@ describe('Character menu', () => {
     el.querySelector('[data-testid=roster-create-cancel]')?.click();
     expect(intents.flow).not.toHaveBeenCalled();
     el.querySelector('[data-testid=roster-create-0]')?.click();
+    expect(el.querySelector('[data-testid=chassis-title]')?.textContent).toContain('CHOOSE CHASSIS PROFILE');
     expect(el.querySelector('[data-testid=class-guide]')?.textContent).toContain('stagger');
     el.querySelector('[data-testid=roster-profile-arc_technician]')?.click();
     expect(el.querySelector('[data-testid=class-guide]')?.textContent).toContain('Dodge');

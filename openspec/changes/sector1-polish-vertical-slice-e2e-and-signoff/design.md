@@ -16,7 +16,7 @@
 - Automated execution of `window.__game.bench(60)` to measure simulation step execution time (`simStepMs`), frame render latency (`p95`), and WebGPU draw call counts.
 
 ### Quality & Compliance Guards
-- Automated visual luminance checks (90–160 / 255 mean luminance range) and computed CSS font size validation (`>= 12px` across all 7 overlays).
+- Automated visual luminance checks (35–55 / 255 mean luminance range) and computed CSS font size validation (`>= 12px` across all 7 overlays).
 - Text scan ensuring zero banned film-set terminology in Act I UI strings.
 
 ## AGENTS.md Compliance

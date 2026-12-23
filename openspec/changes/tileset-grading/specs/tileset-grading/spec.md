@@ -204,4 +204,4 @@ Each grade SHALL carry the band of mean luminance (of 255, on the fixed-camera r
 
 #### Reference: Exposure bands per class
 
-These bands replace the `GAME.md` guard (mean 90 to 160) for graded captures only until the owner decides how `GAME.md` is to read, because ref-12 and `tileset-dark-floors` ask for near-black frames.
+These bands govern graded captures. The exposure guard in `GAME.md` applies only to the reference hero shot.

@@ -100,6 +100,6 @@ describe('rarity limits', () => {
       );
       expect(emptyStockText(at(RARE), station)).toBe('Sold out.');
     }
-    expect(emptyStockText(at(1), 'merchant')).toBe('Sold out.');
+    expect(emptyStockText(at(1), 'merchant')).toBe('No gear in stock.');
   });
 });

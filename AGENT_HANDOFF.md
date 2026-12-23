@@ -26,8 +26,8 @@ finishes, five navigation timeouts and 18 deaths. Two characters exhausted their
 Sodium Lightbox. The reachable cooling station fix alone did not resolve this. Collex-6suc
 tracks enemy pursuit. The seed 7 rifle rerun cleared both Synaptic Cortex visits after Collex-3b5m. See the [equipment trials](docs/engineering/equipment-scaling.md)
 before changing combat values. The owner allows skilled unarmed victories and has reserved balance approval.
-The [illustrated decision list](docs/engineering/owner-review.md) covers 22 decisions.
-The reference shot at `a3b8f76e` was outside the exposure budget. Recheck
+The [illustrated decision list](docs/engineering/owner-review.md) records 23 responses.
+The owner kept the dark reference at `a3b8f76e`. It passes the revised 35–55 guard. Recheck
 with `node scripts/exposure.ts docs/engineering/media/decisions/reference-hero.png`.
 Sector IV and V floor hazards remain opt-in for review.
 The movement course checklist was reopened after confirming that the lane is absent from the live game.

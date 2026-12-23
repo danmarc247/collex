@@ -34,5 +34,5 @@ None. (`regional-tilesets` in `as-built-baseline` stays true: the grade is a sep
 - New: `src/game/view/level/grades.ts` (table), `src/engine/grade.ts` (types, CPU reference maths, crossfade), tests.
 - Changed: `src/engine/look.ts` (one step, uniforms in `PostControls`), `src/game/view/level/index.ts` (tell the pipeline which grade the level has), debug view TILESETS tab (swatch of the grade).
 - No simulation change, no new package, no new asset.
-- Look change: needs the owner's sign-off (AGENTS.md rule 13). Open question for the owner: the `GAME.md` exposure guard (mean luminance 90 to 160 of 255) contradicts ref-12 and `tileset-dark-floors`; this change keeps its own bands (see the spec) until the owner decides.
+- Look change: needs the owner's sign-off (AGENTS.md rule 13). The owner accepted the dark reference on 23 December. Tile-specific bands remain separate.
 - Source bead: `Collex-yxq`.

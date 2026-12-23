@@ -42,7 +42,7 @@ function callsignField(view: RosterView): HTMLElement {
 
 function profileChoice(view: RosterView): HTMLElement {
   const { ui, render } = view;
-  const profileRow = h('div', { role: 'group', 'aria-label': 'Class' });
+  const profileRow = h('div', { role: 'group', 'aria-label': 'Chassis profile' });
   applyStyles(profileRow, {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
@@ -141,7 +141,10 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
     border: '1px solid #18E0D0',
   });
 
-  const creatorTitle = h('div', { text: `CHOOSE CLASS  //  SLOT 0${slotIdx + 1}` });
+  const creatorTitle = h('div', {
+    'data-testid': 'chassis-title',
+    text: `CHOOSE CHASSIS PROFILE  //  SLOT 0${slotIdx + 1}`,
+  });
   applyStyles(creatorTitle, {
     color: '#18E0D0',
     fontSize: '0.75rem',

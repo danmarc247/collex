@@ -7,3 +7,5 @@
 | Restock tier text | `tests/unit/hud/merchantRestockTier.test.ts` + `tests/browser/hubServices.browser.test.ts` | Collex-rtwp | PASS (2026-12-22, rev 40d8c70) — `vitest run tests/unit/hud/merchantRestockTier.test.ts`; `vitest run -c vitest.browser.config.ts tests/browser/hubServices.browser.test.ts` |
 
 Owner review 6 on 23 December 2026 — Change approved once applied. Say “No gear in stock.” when stims are still available.
+
+Decision 6 applied. The empty gear row now says “No gear in stock.” The funded stim remains enabled in the Chromium merchant test.

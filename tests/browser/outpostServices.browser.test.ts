@@ -215,6 +215,8 @@ describe('Outpost IV', () => {
 test('Outpost II merchant offers repair and restock without phantom consumables', async () => {
   arrive(1, 8);
   show(1, 'merchant');
+  expect(document.querySelector('[data-testid=stock-empty-merchant]')?.textContent).toBe('No gear in stock.');
+  expect(document.querySelector<HTMLButtonElement>('[data-testid=buy-stim]')?.disabled).toBe(false);
   for (const button of buttons()) button.click();
   const commands = sent.map((c) => c.type);
   expect(commands).toContain('outpost2_upgrade_restock');

@@ -14,3 +14,5 @@
 - Owner sign-off on chiaroscuro darkness vs GAME.md exposure guard — Manual WebGPU & ?forceWebGL=1 fixed-camera gallery review — Collex-5df — Owner approved the visual design on 2026-12-22 (Collex-qy1a). Backend capture checks remain separate.
 
 Owner review 22 on 23 December 2026 — Change approved once applied. Keep the dark image and adjust the reference exposure guard around mean 44.
+
+Decision 22 applied. The reference passed at mean 44.47 with 14.04% crushed and 0.0015% clipped. Lighting is unchanged.

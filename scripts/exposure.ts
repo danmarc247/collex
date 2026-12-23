@@ -17,7 +17,7 @@ export function measureExposure(pixels: Uint8Array) {
 }
 
 export function referenceInBudget({ mean, crushed, clipped }: ReturnType<typeof measureExposure>) {
-  return mean >= 90 && mean <= 160 && crushed < 2 && clipped < 1;
+  return mean >= 35 && mean <= 55 && crushed < 18 && clipped < 1;
 }
 
 if (import.meta.main) {

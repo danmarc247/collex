@@ -46,7 +46,7 @@ Three sentences every feature is tested against. A feature that serves none of t
 - Post stack, in order: ambient occlusion (optional), bloom (subtle), colour grading LUT (optional), antialiasing.
 - Palette (5 to 8 hex colours): night `#07090c`, wet concrete `#2a2e33`, sodium amber `#ffb347`, industrial cyan `#18e0d0`, neon magenta `#ff2e88`, arterial crimson `#d1123f`, ochre oil `#c8922a`, ultraviolet `#7a3cff`
 - Scale: 1 unit = 1 m. Player height 1.7 m. Field of view 44 to 60 degrees.
-- Exposure guard on the reference shot: mean luminance 90 to 160 of 255, clipped pixels under 1 %, crushed pixels under 2 %.
+- Exposure guard on the reference shot: mean luminance 35 to 55 of 255, clipped pixels under 1 %, crushed pixels under 18 %. The owner retained the dark reference on 23 December (mean 44.47, 14.04 % crushed).
 
 ### Performance (skill `performance-budgets`)
 

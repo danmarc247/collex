@@ -97,5 +97,5 @@ export function emptyStockText(s: HudState, station: string): string {
     if ((s.character?.level ?? 1) < unlockLevel)
       return `Nothing for you yet. Sells ${TIER_NAMES[tier]} modules from level ${unlockLevel}.`;
   }
-  return 'Sold out.';
+  return station === 'merchant' ? 'No gear in stock.' : 'Sold out.';
 }

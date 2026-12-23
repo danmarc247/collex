@@ -55,17 +55,17 @@ The rendering engine SHALL maintain `drawCalls <= 300` (the mid-tier limit of `G
 - **THEN** active `PointLight` count remains completely stable without leaks
 
 ### Requirement: Exposure and Luminance Quality Guard
-Reference screenshot capture SHALL maintain mean luminance within `90–160 / 255` with `< 1%` clipped highlights and `< 2%` crushed shadows.
+Reference screenshot capture SHALL maintain mean luminance within `35–55 / 255` with `< 1%` clipped highlights and `< 18%` crushed shadows.
 
 #### Scenario: Reference shot luminance falls within acceptable range
-- **GIVEN** reference screenshots captured across Outpost-04 and Sector 01
+- **GIVEN** the fixed reference hero camera with HUD hidden
 - **WHEN** image mean luminance is calculated across pixels
-- **THEN** mean luminance falls strictly within the `90–160 / 255` range
+- **THEN** mean luminance falls within the inclusive `35–55 / 255` range
 
 #### Scenario: Highlight clipping and shadow crushing stay below thresholds
 - **GIVEN** reference screenshot pixel histograms
 - **WHEN** clipped highlights and crushed shadows are quantified
-- **THEN** clipped highlights are `< 1%` and crushed shadows are `< 2%`
+- **THEN** clipped highlights are `< 1%` and crushed shadows are `< 18%`
 
 ### Requirement: Typography Floor and Banned Terminology Guard
 All seven Act I UI overlays SHALL maintain a computed font floor of `>= 12px` at `1280×720` and `3840×2160` resolutions, and the UI SHALL contain zero banned film-set terms.
