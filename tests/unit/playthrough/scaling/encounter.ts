@@ -23,9 +23,10 @@ interface Trial {
   weapon: WeaponClass;
   kind: 'pack' | 'elite' | 'boss' | 'finale';
   earned: Equipment;
+  reactToMarks?: boolean;
 }
 
-export function encounter({ level, seed, profile, weapon, kind, earned }: Trial) {
+export function encounter({ level, seed, profile, weapon, kind, earned, reactToMarks = true }: Trial) {
   const sim = createSim({ scene: 'reference', seed }) as SimInternal;
   try {
     equipProfile(sim, level, weapon, profile, earned);
@@ -63,6 +64,7 @@ export function encounter({ level, seed, profile, weapon, kind, earned }: Trial)
       e.get(Health)?.max,
     ]);
     const p = new ScriptedPlayer(sim, weapon);
+    p.reactToMarks = reactToMarks;
     const recorder = new Recorder(sim);
     let dealt = 0;
     let result: 'won' | 'dead' | 'timeout' = 'timeout';
@@ -96,6 +98,7 @@ export function encounter({ level, seed, profile, weapon, kind, earned }: Trial)
       profile,
       weapon,
       kind,
+      reactToMarks,
       stats,
       enemies,
       result,

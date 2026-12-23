@@ -27,3 +27,30 @@ test.each([1, 10, 20, 27, 30])(
     expect(original.weapon?.calibration).toBe(0);
   },
 );
+
+test('changing one item contribution at a time changes live combat and its preview', () => {
+  const sim = refSim();
+  const bag = inv(sim);
+  equipProfile(sim, 30, 'rifle', 'high', bag.equipped);
+  const kit = structuredClone(bag.equipped);
+  const read = () => {
+    equipProfile(sim, 30, 'rifle', 'earned', kit);
+    const p = power(sim);
+    expect(p.damage).toBeCloseTo(weaponDamage(sim));
+    expect(p.armor).toBeCloseTo(sim.p.stats.armor ?? 0);
+    return p;
+  };
+  const weapon = kit.weapon;
+  if (!weapon?.sockets?.lens) throw Error('Missing socketed test weapon');
+  const full = read();
+  weapon.calibration = 0;
+  const base = read();
+  expect(full.damage).toBeGreaterThan(base.damage);
+  weapon.affixes.push({ id: 'flat_damage', stat: 'damage', value: 5, paradox: false });
+  const affixed = read();
+  expect(affixed.damage).toBeGreaterThan(base.damage);
+  weapon.sockets.lens.stats.armor = (weapon.sockets.lens.stats.armor ?? 0) + 10;
+  expect(read().armor).toBeCloseTo(affixed.armor + 10);
+  kit.chest = null;
+  expect(read().armor).toBeLessThan(affixed.armor + 10);
+});

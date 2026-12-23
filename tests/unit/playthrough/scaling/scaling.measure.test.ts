@@ -23,6 +23,18 @@ test.skipIf(!directory)('compare earned gear with empty and outdated kits', { ti
       for (const profile of ['empty', 'old', 'earned'] as const) {
         const result = encounter({ seed, weapon, profile, kind, level: 30, earned: meeting.equipped });
         console.log('TRIAL', JSON.stringify(result));
+        if (profile === 'earned' && (kind === 'boss' || kind === 'finale')) {
+          const control = encounter({
+            seed,
+            weapon,
+            profile,
+            kind,
+            level: 30,
+            earned: meeting.equipped,
+            reactToMarks: false,
+          });
+          console.log('CONTROL', JSON.stringify(control));
+        }
       }
     }
   }

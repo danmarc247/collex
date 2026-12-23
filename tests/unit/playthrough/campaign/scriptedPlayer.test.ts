@@ -210,3 +210,13 @@ test('campaign records the operatives and three sovereign phases without countin
   );
   expect(text).toContain(ticks.map((n) => (n / 60).toFixed(1)).join(' / '));
 }, 30000);
+
+test('ignoring attack warnings leaves combat enabled without reacting to marks', () => {
+  const sim = refSim();
+  const p = new ScriptedPlayer(sim, 'halberd');
+  p.reactToMarks = false;
+  const { x, z } = at(sim);
+  p.watch({ x, z, range: 2, arc: Math.PI * 2, angle: 0, steps: 60 });
+  for (let i = 0; i < 14; i++) p.play();
+  expect(p.strikesIn()).toBeNull();
+});

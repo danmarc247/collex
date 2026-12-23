@@ -44,6 +44,8 @@ export class ScriptedPlayer {
   readonly bot: AutoplayBotState = createAutoplayBotState();
   /** False: fights with the weapon alone. */
   skills = true;
+  /** Comparison control. Ordinary attacks and projectile avoidance still run. */
+  reactToMarks = true;
   private marks = new MarkWatch();
   private bagSize = -1;
   /** Step since when an enemy is near and out of reach. */
@@ -84,6 +86,7 @@ export class ScriptedPlayer {
   }
 
   strikesIn(): number | null {
+    if (!this.reactToMarks) return null;
     const { x, z } = this.position();
     return this.marks.strikesIn(this.sim, x, z);
   }
@@ -108,7 +111,7 @@ export class ScriptedPlayer {
     if (!view) return actions;
     this.useBag(actions);
     const pushing = this.isHeld(view);
-    if (!pushing && this.leaveMark(view)) return actions;
+    if (this.reactToMarks && !pushing && this.leaveMark(view)) return actions;
 
     const dodge = view.canDodge;
     // The bot dodges at every wind-up. This player has the marks for that, and dodges only shots.
@@ -129,7 +132,7 @@ export class ScriptedPlayer {
     actions.skill3 = skill;
     actions.skill4 = skill;
     if (this.strikesIn() !== null) this.rollThrough(view);
-    else if (!pushing) this.stayOut(view);
+    else if (this.reactToMarks && !pushing) this.stayOut(view);
     return actions;
   }
 
