@@ -12,9 +12,9 @@ import { getSectorOps } from '../../sim/content/registry';
 import type { Currencies } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import { ACT2_OPERATOR_IDS, resolveOperatorInteraction } from '../../sim/npc/hubInteractionRouter';
-import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import { shiftGreeting } from '../../sim/npc/shiftIntro';
+import { observeInventory, observeRun } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import {
   CHASSIS_PROFILES,
@@ -26,7 +26,6 @@ import {
   normalizeCharacterLevel,
 } from '../../sim/systems/chassisProfiles';
 import { getSector1Progress } from '../../sim/systems/flow';
-import { Inventory, Run } from '../../sim/traits';
 import { resolveGreetingKnot } from '../contracts/greetings';
 import type { Narrator } from '../contracts/narrator';
 import {
@@ -155,8 +154,8 @@ export function buildCalibrationBenchViewModel(
   sim: Sim,
   statusMessage: string | null = null,
 ): CalibrationBenchViewModel {
-  const run = sim.world.get(Run);
-  const inv = sim.world.get(Inventory);
+  const run = observeRun(sim);
+  const inv = observeInventory(sim);
   const activeProfileId = getActiveChassisProfile(sim);
   return {
     activeProfileId,
@@ -181,8 +180,8 @@ export function applyCalibrationBenchRespec(options: {
   readonly storage?: RosterStorageLike | null;
 }): CalibrationRespecResult {
   const { sim, profileId, storage } = options;
-  const run = sim.world.get(Run);
-  const inv = sim.world.get(Inventory);
+  const run = observeRun(sim);
+  const inv = observeInventory(sim);
   const previousProfileId = getActiveChassisProfile(sim);
   const unitLevel = normalizeCharacterLevel(run?.level ?? 1);
   const scripCost = getChassisRespecCost(unitLevel);
@@ -247,7 +246,7 @@ export function applyCalibrationBenchRespec(options: {
   localSession(sim).transact({ type: 'respec_chassis', profileId });
 
   const nextProfileId = getActiveChassisProfile(sim);
-  const remainingScrip = Math.max(0, Math.floor(sim.world.get(Inventory)?.currencies.scrip ?? 0));
+  const remainingScrip = Math.max(0, Math.floor(observeInventory(sim)?.currencies.scrip ?? 0));
   if (nextProfileId !== profileId) {
     return {
       ok: false,
@@ -305,7 +304,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     }
 
     if (!hasSectorProgress) {
-      const clearedCount = sim.world.get(Run)?.sectorsCleared ?? 0;
+      const clearedCount = observeRun(sim)?.sectorsCleared ?? 0;
       for (let i = 0; i < SECTOR1_ZONES_BY_CLEAR_COUNT.length && i < clearedCount; i++) {
         const zoneId = SECTOR1_ZONES_BY_CLEAR_COUNT[i];
         if (zoneId) clearedZones.add(zoneId);
@@ -326,10 +325,10 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const applyBeatSimSideEffects = (beatId: string): void => {
-    if (signForBeat(sim, beatId)) deps.onPersist?.();
+    if (localSession(sim).storyBeat(beatId)) deps.onPersist?.();
   };
 
-  repairSignatures(sim, seenBeatIds);
+  localSession(sim).restoreStory(seenBeatIds);
 
   const openCalibrationBench = (): boolean => {
     if (!isHubActive()) return false;
@@ -349,7 +348,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   const runHubCommand = (command: Command): boolean => {
     if (!isHubActive()) return false;
     const { ok } = localSession(sim).transact(command);
-    const inv = sim.world.get(Inventory);
+    const inv = observeInventory(sim);
     if (inv) deps.onScripChanged?.({ ...inv.currencies });
     if (ok) deps.onPersist?.();
     return ok;
@@ -390,7 +389,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const greetWithKnot = (station: StationKind, inkKnot?: string): void => {
-    const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    const hubDepth = observeRun(sim)?.depth ?? 0;
     const resolvedKnot =
       inkKnot ?? (isHubActive() ? (resolveGreetingKnot(station, hubDepth) ?? undefined) : undefined);
     if (deps.greetOperator) {
@@ -414,7 +413,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     openedByShortcut = false,
     sourceStation?: StationKind,
   ): void => {
-    const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    const hubDepth = observeRun(sim)?.depth ?? 0;
     if (
       activity === 'shield_calibration' ||
       (hubDepth === 1 && sourceStation === 'gaffer' && activity === 'bench_calibration')
@@ -459,7 +458,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     // A postponed question can route another contact straight to their service. The visit still counts.
     if (sim.shiftIntro && isHubActive()) sim.shiftIntro = shiftGreeting(sim.shiftIntro, station);
-    const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    const hubDepth = observeRun(sim)?.depth ?? 0;
     if (isHubActive() && deps.resumeTalk && hasConversation()) {
       // A closed talk still waits for its answer: here it comes back, elsewhere it must not cost a talk.
       const next = afterTalk(station, openedByShortcut, hubDepth);
@@ -488,7 +487,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       const resolution = resolveOperatorInteraction(station, {
         seenBeatIds,
         clearedZones,
-        deaths: sim.world.get(Run)?.deaths ?? 0,
+        deaths: observeRun(sim)?.deaths ?? 0,
         hubDepth,
         ending,
       });
@@ -593,7 +592,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       return result;
     }
 
-    const inv = sim.world.get(Inventory);
+    const inv = observeInventory(sim);
     if (inv) {
       deps.onScripChanged?.({ ...inv.currencies });
     }

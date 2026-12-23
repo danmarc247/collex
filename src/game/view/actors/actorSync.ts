@@ -1,33 +1,14 @@
-import type { Entity } from 'koota';
 import { pulseHitSquash } from '../../../engine/gsapThree';
 import type { SimEvent } from '../../../sim/events';
 import type { WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
+import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-import {
-  AILMENT_DEFS,
-  AILMENT_IDS,
-  type AilmentsSnapshot,
-  getAilmentState,
-} from '../../../sim/systems/ailments';
-import { getActiveChassisProfile } from '../../../sim/systems/chassisProfiles';
-import {
-  Corpse,
-  Enemy,
-  type EnemyAnim,
-  Facing,
-  Health,
-  Inventory,
-  IsPlayer,
-  Player,
-  type PlayerAnim,
-  Position,
-  PrevPosition,
-  Velocity,
-} from '../../../sim/traits';
+import { AILMENT_DEFS, AILMENT_IDS, type AilmentsSnapshot } from '../../../sim/systems/ailments';
+import type { EnemyAnim, PlayerAnim } from '../../../sim/traits';
 import { ENEMY } from '../../../sim/tuning';
 import type { ActorLookup, Fx } from '../fx';
-import { eid, lerpAngle, storeOf } from '../fx/shared';
+import { lerpAngle } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, ViewContext } from '../types';
 import type { ActorLifecycle } from './actorLifecycle';
@@ -148,24 +129,17 @@ export function createActorSync({
   }
 
   function syncEntities(s: Sim, frame: FrameInfo): void {
-    const w = s.world;
+    const snapshot = observeWorld(s);
     roster.frameNo++;
-    const pos = storeOf(w, Position);
-    const prev = storeOf(w, PrevPosition);
-    const fac = storeOf(w, Facing);
-    const en = storeOf(w, Enemy);
-    const co = storeOf(w, Corpse);
-    const pl = storeOf(w, Player);
-    const hp = storeOf(w, Health);
-    const vel = storeOf(w, Velocity);
     const alpha = frame.alpha;
 
     // Player.
-    const players = w.query(IsPlayer, Position);
+    const players = snapshot.players;
     lookup.player.ok = false;
     for (let k = 0; k < players.length; k++) {
-      const ent = players[k] as unknown as number;
-      const id = eid(ent);
+      const row = players[k];
+      if (!row) continue;
+      const ent = row.id;
       let a = actors.get(ent);
       if (!a) {
         a = newActor(ent, 'player', 'player', 'auditor', null, 1);
@@ -174,31 +148,31 @@ export function createActorSync({
       }
       roster.playerActor = a;
       a.seen = roster.frameNo;
-      const x1 = pos.x[id] ?? 0;
-      const z1 = pos.z[id] ?? 0;
-      a.x = (prev.x[id] ?? x1) + (x1 - (prev.x[id] ?? x1)) * alpha;
-      a.z = (prev.z[id] ?? z1) + (z1 - (prev.z[id] ?? z1)) * alpha;
-      const face = lerpAngle(fac.prev[id] ?? 0, fac.angle[id] ?? 0, alpha);
+      const x1 = row.position.x ?? 0;
+      const z1 = row.position.z ?? 0;
+      a.x = (row.previous.x ?? x1) + (x1 - (row.previous.x ?? x1)) * alpha;
+      a.z = (row.previous.z ?? z1) + (z1 - (row.previous.z ?? z1)) * alpha;
+      const face = lerpAngle(row.facing?.prev ?? 0, row.facing?.angle ?? 0, alpha);
       a.rig.root.position.set(a.x, 0, a.z);
       a.rig.root.rotation.y = face;
       lookup.player.x = a.x;
       lookup.player.z = a.z;
       lookup.player.ok = true;
-      const wc = (pl.weaponClass[id] ?? 'halberd') as WeaponClass;
-      const equipped = w.get(Inventory)?.equipped;
+      const wc = (row.player.weaponClass ?? 'halberd') as WeaponClass;
+      const equipped = snapshot.inventory?.equipped;
       setWeapon(a, equipped ? (equipped.weapon?.weaponClass ?? '') : wc, 1);
-      const vx = vel.x[id] ?? (x1 - (prev.x[id] ?? x1)) * 60;
-      const vz = vel.z[id] ?? (z1 - (prev.z[id] ?? z1)) * 60;
-      const state = (pl.state[id] ?? 'idle') as PlayerAnim;
+      const vx = row.velocity?.x ?? (x1 - (row.previous.x ?? x1)) * 60;
+      const vz = row.velocity?.z ?? (z1 - (row.previous.z ?? z1)) * 60;
+      const state = (row.player.state ?? 'idle') as PlayerAnim;
       if (state === 'dodge' && Number.isNaN(a.dodgeAngle)) a.dodgeAngle = lastDodge.angle;
       if (state !== 'dodge') a.dodgeAngle = Number.NaN;
       playerAnimParams.state = state;
-      playerAnimParams.steps = (pl.stateSteps[id] ?? 0) + alpha;
+      playerAnimParams.steps = (row.player.stateSteps ?? 0) + alpha;
       playerAnimParams.weapon = equipped?.weapon?.weaponClass ?? wc;
       playerAnimParams.unarmed = !!equipped && !equipped.weapon;
-      playerAnimParams.combo = pl.combo[id] ?? 0;
-      playerAnimParams.attackSteps = pl.attackSteps[id] ?? 0;
-      playerAnimParams.speed = pl.speed[id] ?? Math.hypot(vx, vz);
+      playerAnimParams.combo = row.player.combo ?? 0;
+      playerAnimParams.attackSteps = row.player.attackSteps ?? 0;
+      playerAnimParams.speed = row.player.speed ?? Math.hypot(vx, vz);
       playerAnimParams.facing = face;
       const moveAngle = Math.atan2(vx, vz);
       playerAnimParams.moveAngle = moveAngle;
@@ -207,9 +181,9 @@ export function createActorSync({
       playerAnimParams.figureHeight = a.height;
       animatePlayer(a.rig, playerAnimParams);
 
-      const hpMax = hp.max[id] ?? 0;
-      const hpVal = hp.hp[id] ?? 0;
-      const ailmentState = getAilmentState(s);
+      const hpMax = row.health?.max ?? 0;
+      const hpVal = row.health?.hp ?? 0;
+      const ailmentState = snapshot.ailments;
       for (let i = 0; i < AILMENT_IDS.length; i++) {
         const aid = AILMENT_IDS[i] as (typeof AILMENT_IDS)[number];
         const src = ailmentState?.[aid];
@@ -223,7 +197,7 @@ export function createActorSync({
       playerGlowInput.hpRatio = hpMax > 0 ? hpVal / hpMax : 1;
       playerGlowInput.time = frame.time;
       playerGlowInput.playerState = state;
-      playerGlowInput.staticDebt = pl.staticDebt[id] ?? 0;
+      playerGlowInput.staticDebt = row.player.staticDebt ?? 0;
       playerGlowInput.qualityTier = ctx.quality.tier;
       playerGlowInput.reducedMotion = ctx.reducedMotion;
       ctx.effectPreview?.tint(playerGlowInput);
@@ -233,23 +207,24 @@ export function createActorSync({
       playerGlowRig.light.visible = true;
       playerGlowRig.sync(playerGlowPos, glowState, a.heroVisual?.mesh ?? null);
       syncHeroAilmentGlow(a.heroVisual?.mesh, glowState);
-      a.heroVisual?.loadout.sync(getActiveChassisProfile(s), equipped);
+      a.heroVisual?.loadout.sync(snapshot.chassis, equipped);
     }
     if (!lookup.player.ok) {
       playerGlowRig.light.visible = false;
     }
 
     // Skinned enemies (drones are instanced separately).
-    const enemies = w.query(Enemy, Position);
+    const enemies = snapshot.enemies;
     for (let k = 0; k < enemies.length; k++) {
-      const ent = enemies[k] as unknown as number;
-      const id = eid(ent);
-      const kind = (en.kind[id] ?? 'standin') as EnemyKind;
+      const row = enemies[k];
+      if (!row) continue;
+      const ent = row.id;
+      const kind = (row.enemy.kind ?? 'standin') as EnemyKind;
       if (kind === 'drone') continue;
       const sk = kind as SkinnedEnemy;
       let a = actors.get(ent);
-      if (!inRange(a, ent, pos.x[id] ?? 0, pos.z[id] ?? 0, frame)) continue;
-      const elite = !!en.elite[id];
+      if (!inRange(a, ent, row.position.x ?? 0, row.position.z ?? 0, frame)) continue;
+      const elite = !!row.enemy.elite;
       if (!a) {
         a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, figureSize(sk, elite));
         a.elite = elite;
@@ -289,26 +264,26 @@ export function createActorSync({
         a.ornament.visible = true;
         a.ornament.scale.setScalar(1);
       }
-      const x1 = pos.x[id] ?? 0;
-      const z1 = pos.z[id] ?? 0;
-      a.x = (prev.x[id] ?? x1) + (x1 - (prev.x[id] ?? x1)) * alpha;
-      a.z = (prev.z[id] ?? z1) + (z1 - (prev.z[id] ?? z1)) * alpha;
+      const x1 = row.position.x ?? 0;
+      const z1 = row.position.z ?? 0;
+      a.x = (row.previous.x ?? x1) + (x1 - (row.previous.x ?? x1)) * alpha;
+      a.z = (row.previous.z ?? z1) + (z1 - (row.previous.z ?? z1)) * alpha;
       a.rig.root.position.set(a.x, 0, a.z);
-      a.rig.root.rotation.y = lerpAngle(fac.prev[id] ?? 0, fac.angle[id] ?? 0, alpha);
+      a.rig.root.rotation.y = lerpAngle(row.facing?.prev ?? 0, row.facing?.angle ?? 0, alpha);
       a.rig.mesh.userData.elite = elite ? 1 : 0;
-      a.rig.mesh.userData.dissolve = cloaks.hidden(enemies[k] as Entity);
+      a.rig.mesh.userData.dissolve = cloaks.hidden(ent);
       if (!a.bossVisual) {
         setWeapon(a, a.kit ? '' : ENEMY_WEAPON_KEY[sk], sk === 'understudy' ? 1.7 : 1);
       }
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
-      const state = (en.state[id] ?? 'idle') as EnemyAnim;
-      if (state === 'windup' && (en.stateSteps[id] ?? 0) === 0) a.windup = 0;
+      const state = (row.enemy.state ?? 'idle') as EnemyAnim;
+      if (state === 'windup' && (row.enemy.stateSteps ?? 0) === 0) a.windup = 0;
       enemyAnimParams.kind = sk;
       enemyAnimParams.state = state;
-      enemyAnimParams.steps = (en.stateSteps[id] ?? 0) + alpha;
-      enemyAnimParams.awake = !!en.awake[id];
-      enemyAnimParams.speed = en.speed[id] ?? 0;
-      enemyAnimParams.attack = en.attack[id] ?? 0;
+      enemyAnimParams.steps = (row.enemy.stateSteps ?? 0) + alpha;
+      enemyAnimParams.awake = !!row.enemy.awake;
+      enemyAnimParams.speed = row.enemy.speed ?? 0;
+      enemyAnimParams.attack = row.enemy.attack ?? 0;
       enemyAnimParams.windup = a.windup;
       enemyAnimParams.seed = a.seed;
       enemyAnimParams.figureHeight = a.height;
@@ -318,20 +293,21 @@ export function createActorSync({
       a.rig.speedNow = speedMul;
       if (a.bossVisual) {
         const { motion, watch } = a.bossVisual;
-        motion.follow(watch.read(w, enemies[k] as Entity, enemyAnimParams, frame.tick + alpha));
+        motion.follow(watch.read(row, enemyAnimParams, frame.tick + alpha));
       }
     }
 
     // Corpses: same entity as the enemy was; play the death on the same figure, then dissolve.
-    const corpses = w.query(Corpse, Position);
+    const corpses = snapshot.corpses;
     for (let k = 0; k < corpses.length; k++) {
-      const ent = corpses[k] as unknown as number;
-      const id = eid(ent);
-      const kind = (co.kind[id] ?? 'standin') as EnemyKind;
+      const row = corpses[k];
+      if (!row) continue;
+      const ent = row.id;
+      const kind = (row.corpse.kind ?? 'standin') as EnemyKind;
       if (kind === 'drone') continue;
       const sk = kind as SkinnedEnemy;
       let a = actors.get(ent);
-      if (!inRange(a, ent, pos.x[id] ?? 0, pos.z[id] ?? 0, frame)) continue;
+      if (!inRange(a, ent, row.position.x ?? 0, row.position.z ?? 0, frame)) continue;
       if (!a) {
         a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, figureSize(sk, false));
         actors.set(ent, a);
@@ -342,12 +318,12 @@ export function createActorSync({
       }
       a.seen = roster.frameNo;
       a.corpse = true;
-      const steps = co.steps[id] ?? 0;
+      const steps = row.corpse.steps ?? 0;
       const elapsed = ENEMY.corpseSteps - steps + alpha;
-      a.x = pos.x[id] ?? a.x;
-      a.z = pos.z[id] ?? a.z;
+      a.x = row.position.x ?? a.x;
+      a.z = row.position.z ?? a.z;
       a.rig.root.position.set(a.x, 0, a.z);
-      a.rig.root.rotation.y = fac.angle[id] ?? a.rig.root.rotation.y;
+      a.rig.root.rotation.y = row.facing?.angle ?? a.rig.root.rotation.y;
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
       animateDeath(a.rig, elapsed, a.seed, a.kit?.style);
       a.rig.speedNow = 1;

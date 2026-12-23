@@ -11,6 +11,7 @@ import type { LevelViews } from './levelViews';
 import type { WorldTerminal } from './worldTerminal';
 
 export interface SimSteps {
+  purchase(command: Extract<Command, { type: 'buy' | 'buyback' }>): boolean;
   run(actions: Actions): void;
   /** Everything that happened since the last call. The array is used again after the next call. */
   takeEvents(): readonly SimEvent[];
@@ -40,6 +41,11 @@ export function createSimSteps(deps: {
   };
 
   return {
+    purchase(command) {
+      const { ok } = session.transact(command, (event) => fresh.push(event));
+      if (ok) deps.persist();
+      return ok;
+    },
     run(a) {
       a.commands.push(...finaleCommands(sim, modules.narrator));
       if (queue.length > 0) {
@@ -49,7 +55,10 @@ export function createSimSteps(deps: {
       if (a.interact && !hubAccess.openNearStation() && terminal.tryActivate()) a.interact = false;
       if (deps.autoPickupScrip) a.autoPickupScrip = deps.autoPickupScrip();
       if (deps.openStation) a.openStation = deps.openStation();
-      for (const e of session.stepFrame(a)) {
+      const { events, targetCleared } = session.advance(a);
+      a.commands.length = 0;
+      if (targetCleared) a.moveTo = null;
+      for (const e of events) {
         fresh.push(e);
         if (e.type === 'playerDeath') deps.persist(); // closing the game now must not undo the death
         if (e.type === 'level') onLevel(e);

@@ -8,7 +8,7 @@ import type {
 } from './content/contracts';
 import { disposeSimPhases } from './phases';
 import './content/registerBuiltInSectors';
-import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from './content/registry';
+import { ensureDefaultSectorsRegistered, getSectorOps } from './content/registry';
 import {
   createOutpostServicesState,
   type OutpostServicesState,
@@ -23,6 +23,7 @@ import { buildNav } from './nav';
 import { createShiftIntro } from './npc/shiftIntro';
 import { createRng, deriveSeed } from './rng';
 import type { ExtendedSaveData } from './save';
+import { canonicalSave, restoreSectorRecords } from './save/sectorRecords';
 import type { Sim, SimOptions } from './sim';
 import { applyPaidEnemies } from './systems/campaignXp';
 import {
@@ -100,7 +101,7 @@ export function createSim(opts: SimOptions): Sim {
   const world = createWorld();
   world.add(Clock({ seed, tick: 0 }), Run({ scene, depth: 0 }), Inventory, VendorStock, PaintGrid);
   const loot = createRng(deriveSeed(seed, 'loot'));
-  const save = opts.save as ExtendedSaveData | undefined;
+  const save = opts.save ? canonicalSave(opts.save as ExtendedSaveData) : undefined;
   const invState = save ? structuredClone(save.inventory) : starterInventory(loot);
   world.set(Inventory, invState);
   const started = must(world.get(Run));
@@ -172,19 +173,7 @@ export function createSim(opts: SimOptions): Sim {
   applyPaidEnemies(sim, save?.paidEnemies);
   initHubStorage(sim, save);
   initRarityPacing(sim, save);
-  const saveRecord = save as Record<string, unknown> | undefined;
-  const savedById = save?.sectorProgressById;
-  for (const mod of listSectorModules()) {
-    const rawProgress =
-      savedById?.[mod.id] ??
-      (mod.legacySaveKey ? saveRecord?.[mod.legacySaveKey] : undefined) ??
-      (mod.id === 'sector1' ? save?.sector1Progress : undefined);
-    const progress = rawProgress !== undefined ? mod.parseProgress(rawProgress) : mod.createInitialProgress();
-    mod.writeToSim?.(sim, progress);
-    if (sim.sectorProgressById) {
-      sim.sectorProgressById[mod.id] = progress;
-    }
-  }
+  restoreSectorRecords(sim, save);
   if (save) {
     if (save.finaleBossDefeated) recordFinaleBossDefeated(sim);
     const s1 = ensureSector1State(sim);

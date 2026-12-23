@@ -1,5 +1,4 @@
-import type { World } from 'koota';
-import { getActiveLiveBossTelegraphs } from '../../../sim/systems/bossChoreography';
+import type { WorldObservation } from '../../../sim/observations';
 import type {
   BossTelegraphRenderer,
   PhaseShiftShockwaveRenderer,
@@ -27,9 +26,9 @@ export class LiveBossTelegraphs {
     private readonly rings: Pick<PhaseShiftShockwaveRenderer, 'sync'>,
   ) {}
 
-  sync(world: World): void {
-    this.rings.sync(earlyShockRings(world));
-    const active = getActiveLiveBossTelegraphs(world)[0];
+  sync(world: WorldObservation): void {
+    this.rings.sync(earlyShockRings(world.rings));
+    const active = world.telegraphs[0];
     let current: 1 | 2 | null = null;
     if (active) {
       if (

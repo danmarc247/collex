@@ -1,4 +1,5 @@
 import { getSectorManifest } from '../../engine/sectors/manifests';
+import { ACT5_ENEMY_KINDS } from '../../sim/enemies/act5CollapseRoster/enemyKinds';
 import type { LoadedSectorBundle, SectorProps } from './types';
 
 export const props = {
@@ -57,11 +58,10 @@ export const props = {
 
 /** Attach gameplay metadata to this sector’s visual assets on activation. */
 export async function loadSectorBundle(loadedAtOrder = 0): Promise<LoadedSectorBundle> {
-  const rosterModule = await import('../../sim/enemies/act5CollapseRoster');
   return {
     manifest: getSectorManifest(5),
     props,
     loadedAtOrder,
-    rosterModule: rosterModule as unknown as Record<string, unknown>,
+    rosterModule: { ACT5_ENEMY_KINDS },
   };
 }

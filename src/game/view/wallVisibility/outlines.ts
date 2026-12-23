@@ -5,10 +5,9 @@
  */
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../sim/level';
+import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-import { Enemy } from '../../../sim/traits';
 import type { FigureBatches, FigurePart } from '../actors/figureBatches';
-import { eid, storeOf } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import { wallHeight } from '../level/walls/wallGeometry';
 import { BEHIND_TINT, createFigureBehind, createMarkerBehind, DRAW_ORDER } from './behindMaterials';
@@ -94,11 +93,15 @@ class WallOutlines {
 
   finish(sim: Sim, actors: readonly OutlineActor[]): void {
     for (const m of this.copies.values()) m.visible = false;
-    const en = storeOf(sim.world, Enemy);
+    const snapshot = observeWorld(sim);
     for (const a of actors) {
       const player = a.type === 'player';
       if (!player && (a.type !== 'enemy' || a.corpse || !a.onScreen)) continue;
-      if (!player && !mayShow(!!en.awake[eid(a.ent)], a.dist2, a.rig.mesh.userData.dissolve)) continue;
+      if (
+        !player &&
+        !mayShow(!!observedEnemy(snapshot, a.ent)?.enemy.awake, a.dist2, a.rig.mesh.userData.dissolve)
+      )
+        continue;
       const covered = this.covered(this.eye, a.x, a.z);
       // Attach the skinned silhouette before level warm-up, even when spawn is unobstructed.
       if (a.heroVisual) this.copy(a.heroVisual.mesh, this.tints.player, covered);

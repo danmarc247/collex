@@ -34,7 +34,8 @@ export function runAutoplayZone(sim: Sim, options?: RunAutoplayZoneOptions): Run
 
   for (let i = 0; i < maxSteps; i++) {
     const actions = stepAutoplayBot(sim, bot);
-    step(sim, actions);
+    if (options?.advance) options.advance(actions);
+    else step(sim, actions);
     steps++;
     observeEvents(sim, bot);
 

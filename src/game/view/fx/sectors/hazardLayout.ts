@@ -34,12 +34,19 @@ const RAY_STEP = 0.25;
 
 /** Reads the layout of every hazard, again only when the level or its hazards change. */
 export class HazardLayouts {
-  private readonly known = new WeakMap<LateHazard, HazardLayout>();
+  private readonly known = new WeakMap<Sim['level'], Map<string, HazardLayout>>();
 
   constructor(private readonly lamps: number) {}
 
-  of(sim: Sim, zone: LateZoneHazards, h: LateHazard): HazardLayout {
-    const known = this.known.get(h);
+  of(sim: Sim, zone: Pick<LateZoneHazards, 'spec'>, h: LateHazard): HazardLayout {
+    // A new snapshot can replace the hazard every tick. Its position and footprint stay fixed.
+    let cache = this.known.get(sim.level);
+    if (!cache) {
+      cache = new Map();
+      this.known.set(sim.level, cache);
+    }
+    const key = `${zone.spec.kind}:${zone.spec.radius}:${h.x}:${h.z}`;
+    const known = cache.get(key);
     if (known) return known;
     const { spec } = zone;
     const { nav } = sim as SimInternal;
@@ -52,7 +59,7 @@ export class HazardLayouts {
       plates: spec.kind === 'drafting_grid' ? plates(h, spec.radius).filter((s) => free(s.x, s.z)) : [],
       rays: spec.kind === 'glare_flash' ? rays(sim, h, spec.radius) : [],
     };
-    this.known.set(h, layout);
+    cache.set(key, layout);
     return layout;
   }
 }

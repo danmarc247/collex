@@ -1,5 +1,6 @@
 import type { CampaignSector, SECTOR_CATALOG } from '../../shared/sectorCatalog';
 import type { Sim } from '../sim';
+import type { SectorTravel, SectorZoneClearanceStatus, SectorZoneProgress } from './sectorTravel';
 
 /** Built-in campaign sector identifiers (Sectors I through V). */
 export type SectorId = CampaignSector['sectorId'];
@@ -11,14 +12,7 @@ export type AnySectorId = SectorId | (string & {});
 export type CampaignHubId = CampaignSector['hubTileset'];
 
 /** Clearance status of a single campaign zone. */
-export type SectorZoneClearanceStatus = 'uncleared' | 'in_progress' | 'cleared';
-
-/** Per-zone clearance state shared across campaign sectors. */
-export interface SectorZoneProgress {
-  readonly status: SectorZoneClearanceStatus;
-  readonly bossDefeated: boolean;
-  readonly mapEmptied: boolean;
-}
+export type { SectorZoneClearanceStatus, SectorZoneProgress };
 
 /** Outpost transit gate state shared across Sectors I–III. */
 export type SectorTransitGateState = 'locked_zones' | 'awaiting_exit_lore' | 'authorized_open';
@@ -86,6 +80,7 @@ export interface SectorModule<TProgress = unknown> {
   readonly order: number;
   readonly displayName: string;
   readonly hub: HubModule;
+  readonly travel?: SectorTravel;
   readonly zones: readonly ZoneModule[];
   readonly bossArchetypeId: string;
   readonly legacySaveKey?: string;

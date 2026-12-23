@@ -1,9 +1,3 @@
-/**
- * Small shared pieces of the effects layer: the deterministic view clock uniform (the TSL `time`
- * node follows the wall clock, which test mode forbids), a seeded cosmetic PRNG, and the camera
- * basis used to face billboards.
- */
-import { type ExtractStore, getStore, type Trait, type World } from 'koota';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 
@@ -26,11 +20,6 @@ export class CosmeticRng {
   range(a: number, b: number): number {
     return a + (b - a) * this.next();
   }
-}
-
-/** Koota entity id (index into SoA stores) of a packed entity number. */
-export function eid(entity: number): number {
-  return entity & 0xfffff;
 }
 
 /** Integer hash to 0..1, for stable per-entity choices. */
@@ -65,23 +54,4 @@ export function lerpAngle(a: number, b: number, t: number): number {
   if (d > Math.PI) d -= Math.PI * 2;
   if (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
-}
-
-const registered = new WeakMap<World, Set<Trait>>();
-
-/**
- * SoA store of a trait, registering the trait in the world first if no entity ever had it
- * (koota's getStore throws for unregistered traits). Read-only use.
- */
-export function storeOf<T extends Trait>(world: World, trait: T): ExtractStore<T> {
-  let set = registered.get(world);
-  if (!set) {
-    set = new Set();
-    registered.set(world, set);
-  }
-  if (!set.has(trait)) {
-    world.query(trait);
-    set.add(trait);
-  }
-  return getStore(world, trait);
 }

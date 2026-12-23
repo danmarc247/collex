@@ -1,12 +1,6 @@
 /** Ids of the Sector IV enemies, affixes, bosses and reward profiles. */
 
-export const ACT4_ENEMY_KINDS = [
-  'drafting_drone',
-  'cryo_lock_warden',
-  'vellum_phantom',
-  'monochrome_auditor',
-] as const;
-export type Act4EnemyKind = (typeof ACT4_ENEMY_KINDS)[number];
+export { ACT4_ENEMY_KINDS, type Act4EnemyKind } from './enemyKinds';
 
 export const ACT4_AFFIX_IDS = [
   'refracted',

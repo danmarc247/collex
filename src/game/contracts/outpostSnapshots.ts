@@ -33,6 +33,7 @@ import {
   snapshotDebriefBeacons,
   syncDebriefsFromProgress,
 } from '../../sim/npc/hubProgression';
+import { observeClock, observeInventory, observeRun, observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import { getAilmentState } from '../../sim/systems/ailments';
 import { getSector1Progress } from '../../sim/systems/flow';
@@ -44,7 +45,6 @@ import {
   type Sector1ThreatDossier,
   type Sector1WingIndex,
 } from '../../sim/systems/hubBounties';
-import { Clock, Inventory, Run, VendorStock } from '../../sim/traits';
 
 export interface OutpostStashViewModel {
   readonly stash: StashState;
@@ -113,9 +113,9 @@ export function buildStashPanelViewModel(
   fallbackPresets?: readonly (LoadoutPreset | null)[],
 ): OutpostStashViewModel {
   const simOut = sim as unknown as SimWithOutpost;
-  const inv = sim.world.get(Inventory);
-  const run = sim.world.get(Run);
-  const stock = sim.world.get(VendorStock);
+  const inv = observeInventory(sim);
+  const run = observeRun(sim);
+  const stock = observeWorld(sim).stock;
   const stash = simOut.stash ?? simOut.hubLoop?.hubStorage?.stash ?? fallbackStash ?? createEmptyStash();
   const presets = simOut.loadouts ?? simOut.presets ?? fallbackPresets ?? createEmptyLoadouts();
   const ailments = getAilmentState(sim);
@@ -250,7 +250,7 @@ export const OUTPOST_02_OPERATOR_DIRECTORY: readonly Outpost2OperatorDescriptor[
  * Builds a live Outpost II (`hub_foundry`) service snapshot from `sim` via the content registry.
  */
 export function buildOutpost2ServiceSnapshot(sim: Sim): Outpost2ServiceHudStateContract | null {
-  const run = sim.world.get(Run);
+  const run = observeRun(sim);
   if (run?.scene !== 'hub' || run.depth !== 1) return null;
   const ops2 = getSectorOps<Sector2ProgressionOps>('sector2');
   return ops2?.getOutpost2HubHudState(sim) ?? null;
@@ -267,8 +267,8 @@ export function buildHubBountiesSnapshot(sim: Sim): {
   hubDepth: number;
 } {
   const simOut = sim as unknown as SimWithOutpost;
-  const run = sim.world.get(Run);
-  const clock = sim.world.get(Clock);
+  const run = observeRun(sim);
+  const clock = observeClock(sim);
   const hubDepth = run?.depth ?? 0;
   const sector1 = getSector1Progress(sim);
   let clearedZonesCount = 0;
@@ -314,7 +314,7 @@ export function buildTelemetryWallSnapshot(
   hubDepth: number;
 } {
   const simOut = sim as unknown as SimWithOutpost;
-  const run = sim.world.get(Run);
+  const run = observeRun(sim);
   const hubDepth = run?.depth ?? 0;
   const sector1 = getSector1Progress(sim);
   const clearedZoneIds = SECTOR_01_ZONE_IDS.filter((id) => sector1.zones[id].status === 'cleared');

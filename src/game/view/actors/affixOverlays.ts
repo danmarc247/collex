@@ -1,12 +1,8 @@
-import type { Entity } from 'koota';
 import * as THREE from 'three/webgpu';
 import { ACT2_AFFIX_DEFS, isAct2PhaseWindowActive } from '../../../sim/enemies/act2FoundryRoster';
 import type { EnemyKind } from '../../../sim/level';
+import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-import { getBossInvulnTicks } from '../../../sim/systems/bossChoreography';
-import { getEnemyLiveState } from '../../../sim/systems/combat';
-import { Body, Enemy, Position, PrevPosition } from '../../../sim/traits';
-import { eid, storeOf } from '../fx/shared';
 import type { FrameInfo, ViewContext } from '../types';
 import type { Actor } from './actorState';
 import { bossCage, SHELL_RADIUS } from './bossFigure';
@@ -88,12 +84,8 @@ export function createAffixOverlays(
   const act2TmpColor = new THREE.Color();
 
   function syncAct2AffixOverlays(s: Sim, frame: FrameInfo): void {
-    const w = s.world;
-    const pos = storeOf(w, Position);
-    const prev = storeOf(w, PrevPosition);
-    const en = storeOf(w, Enemy);
-    const body = storeOf(w, Body);
-    const metaMap = s.sector2EntityMeta;
+    const snapshot = observeWorld(s);
+
     const alpha = frame.alpha;
     const t = Number.isFinite(frame.time) ? frame.time : 0;
 
@@ -101,22 +93,22 @@ export function createAffixOverlays(
     let shieldCount = 0;
     let phaseCount = 0;
 
-    const enemies = w.query(Enemy, Position);
+    const enemies = snapshot.enemies;
     for (let i = 0; i < enemies.length; i++) {
-      const ent = enemies[i] as unknown as number;
-      const id = eid(ent);
-      const kind = (en.kind[id] ?? 'standin') as EnemyKind;
-      if (en.state[id] === 'dead') continue;
+      const row = enemies[i];
+      if (!row) continue;
+      const ent = row.id;
+      const kind = (row.enemy.kind ?? 'standin') as EnemyKind;
+      if (row.enemy.state === 'dead') continue;
 
-      const x1 = pos.x[id] ?? 0;
-      const z1 = pos.z[id] ?? 0;
-      const x = (prev.x[id] ?? x1) + (x1 - (prev.x[id] ?? x1)) * alpha;
-      const z = (prev.z[id] ?? z1) + (z1 - (prev.z[id] ?? z1)) * alpha;
-      const radius = body.radius[id] ?? 0.45;
-      const elite = !!en.elite[id];
+      const x1 = row.position.x ?? 0;
+      const z1 = row.position.z ?? 0;
+      const x = (row.previous.x ?? x1) + (x1 - (row.previous.x ?? x1)) * alpha;
+      const z = (row.previous.z ?? z1) + (z1 - (row.previous.z ?? z1)) * alpha;
+      const radius = row.radius;
+      const elite = !!row.enemy.elite;
 
-      const meta = metaMap?.[ent];
-      const live = getEnemyLiveState(w, enemies[i] as Entity) as
+      const live = row.live as
         | Partial<{
             shieldPool: number;
             phasedActive: boolean;
@@ -125,7 +117,7 @@ export function createAffixOverlays(
           }>
         | undefined;
 
-      const invulnTicks = kind === 'understudy' ? getBossInvulnTicks(w, enemies[i] as Entity) : 0;
+      const invulnTicks = row.invulnerable;
       const isBossInvuln = invulnTicks > 0;
 
       if (isBossInvuln) {
@@ -167,7 +159,7 @@ export function createAffixOverlays(
         }
       }
 
-      const affixes = meta?.act2Affixes ?? live?.act2Affixes;
+      const affixes = live?.act2Affixes;
       if (!affixes || affixes.length === 0) continue;
 
       const primary = affixes[0];
@@ -202,7 +194,7 @@ export function createAffixOverlays(
       ) {
         const sScale = Math.max(0.85, radius * 1.65);
         act2TmpPos.set(x, 0.95, z);
-        act2TmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t * 1.1 + id);
+        act2TmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t * 1.1 + (ent & 0xfffff));
         act2TmpScale.set(sScale, sScale, sScale);
         act2TmpMatrix.compose(act2TmpPos, act2TmpQuat, act2TmpScale);
         act2ShieldBatch.setMatrixAt(shieldCount, act2TmpMatrix);
@@ -219,7 +211,7 @@ export function createAffixOverlays(
         if (windowActive && phaseCount < ACT2_OVERLAY_CAP) {
           const pScale = Math.max(0.75, radius * 1.35);
           act2TmpPos.set(x, 0.9, z);
-          act2TmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -t * 1.9 + id);
+          act2TmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -t * 1.9 + (ent & 0xfffff));
           act2TmpScale.set(pScale, 1, pScale);
           act2TmpMatrix.compose(act2TmpPos, act2TmpQuat, act2TmpScale);
           act2PhaseBatch.setMatrixAt(phaseCount, act2TmpMatrix);

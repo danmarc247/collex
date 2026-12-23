@@ -1,11 +1,12 @@
 import { prepareReview } from './reviewStart';
+
 /** The simulation a page load starts with: from the save, or new, at the place the address asks for. */
 
-import { createSim } from '../../sim/create';
 import { parseSave } from '../../sim/save';
 import type { Sim } from '../../sim/sim';
 import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
 import { type CharacterSession, createCharacterSession } from '../characterSession';
+import { startLocalSession } from '../contracts/simTransport';
 import { jumpToZone } from '../deployZone';
 import { getActiveSlot, loadRoster } from '../rosterStorage';
 import { paintDuration } from './paintDecay';
@@ -36,7 +37,7 @@ export function createStartState(opts: GameOptions): StartState {
   const useSaves = !review && (opts.useSaves ?? !testMode);
   const save = useSaves ? parseSave(opts.rawSave) : null;
   const seed = review?.seed ?? save?.seed ?? opts.seed;
-  const sim = createSim({
+  const sim = startLocalSession({
     seed,
     paintDecaySteps: paintDuration(opts.settings.paintDecay, testMode, globalThis.location?.search),
     scene: review?.scene ?? opts.scene ?? 'hub',

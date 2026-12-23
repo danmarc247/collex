@@ -1,18 +1,14 @@
+import { observeWorld } from '../../sim/observations';
 /**
  * The only pass over the enemies that the HUD makes per frame. It counts them and fills the enemy bars, the
  * boss on the floor, the last hostiles for the pings and the minimap lists, so no other module queries enemies.
  */
 
-import type { Entity, TraitRecord } from 'koota';
 import type { Sim } from '../../sim/sim';
-import { getBossPhase } from '../../sim/systems/bossChoreography';
-import { getEnemyLiveState } from '../../sim/systems/combat';
-import { Enemy, Health, Position } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import { BOSS_STAGGER_MAX, type BossHudState } from '../hud/bossHudState';
 import { bossBarHeight } from '../hud/bossName';
 import type { EnemyBarView } from '../hud/floats';
-import { eid, storeOf } from '../view/fx/shared';
 import { barLevel, barName, energyPercent, hasEnergyBar, healthPercent } from './enemyBars';
 import type { MinimapSource } from './minimap';
 import type { Project } from './project';
@@ -44,30 +40,11 @@ export interface EnemyScan {
 const MAX_STRAGGLERS = 5;
 const BAR_RANGE2 = HUD_SYNC.enemyBarRange ** 2;
 
-type EnemyRead = Pick<
-  TraitRecord<typeof Enemy>,
-  'kind' | 'state' | 'stateSteps' | 'pack' | 'elite' | 'level' | 'awake' | 'stagger' | 'attackCooldown'
->;
-
 export function createEnemyPass(
   project: Project,
   minimap: Pick<MinimapSource, 'enemy'>,
   nameplatesEnabled: (() => boolean) | undefined,
 ) {
-  // The enemy being looked at, refilled for each one.
-  const E: EnemyRead = {
-    kind: 'standin',
-    state: 'idle',
-    stateSteps: 0,
-    pack: 0,
-    elite: false,
-    level: 1,
-    awake: false,
-    stagger: 0,
-    attackCooldown: 0,
-  };
-  const p = { x: 0, z: 0 };
-  const h = { hp: 0, max: 0 };
   const pool: EnemyBarView[] = [];
   const bars: EnemyBarView[] = [];
   const boss: ActiveBoss = {
@@ -140,39 +117,18 @@ export function createEnemyPass(
       player: { x: number; z: number },
       vp: Viewport,
     ): EnemyScan {
-      const { world } = sim;
       scan.alive = 0;
       scan.stragglerCount = 0;
       boss.id = -1;
       bars.length = 0;
       const allBars = nameplatesEnabled ? nameplatesEnabled() : true;
-      const living = world.query(Enemy, Position, Health);
-      const en = storeOf(world, Enemy);
-      const at = storeOf(world, Position);
-      const health = storeOf(world, Health);
-      // `entity.get` builds a new object per trait, enemy and frame, so one object of each kind is refilled.
-      for (let n = 0; n < living.length; n++) {
-        const e = living[n] as Entity;
-        const id = e as number;
-        const i = eid(id);
-        h.hp = health.hp[i] ?? 0;
-        h.max = health.max[i] ?? 0;
-        E.state = en.state[i] ?? 'dead';
-        if (h.hp <= 0 || E.state === 'dead') continue;
-        E.kind = en.kind[i] ?? 'standin';
-        E.elite = en.elite[i] ?? false;
-        E.awake = en.awake[i] ?? false;
-        E.pack = en.pack[i] ?? 0;
-        E.level = en.level[i] ?? 0;
-        E.stagger = en.stagger[i] ?? 0;
-        E.stateSteps = en.stateSteps[i] ?? 0;
-        E.attackCooldown = en.attackCooldown[i] ?? 0;
-        p.x = at.x[i] ?? 0;
-        p.z = at.z[i] ?? 0;
+      for (const row of observeWorld(sim).enemies) {
+        const { id, enemy: E, position: p, health: h } = row;
+        if (!h || h.hp <= 0 || E.state === 'dead') continue;
         scan.alive++;
         addStraggler(id, p.x, p.z);
         const isBoss = E.kind === 'understudy';
-        const live = getEnemyLiveState(world, e);
+        const live = row.live ?? undefined;
         if (isBoss && boss.id === -1 && (E.awake || h.hp < h.max)) {
           boss.id = id;
           boss.hp = Math.max(0, h.hp);
@@ -181,7 +137,7 @@ export function createEnemyPass(
           boss.stagger = boss.staggered
             ? BOSS_STAGGER_MAX
             : Math.max(0, Math.min(BOSS_STAGGER_MAX, Math.round(E.stagger)));
-          boss.phase = getBossPhase(world, e);
+          boss.phase = row.phase;
           boss.state = E.state;
           boss.archetypeId = live?.archetypeId;
         }

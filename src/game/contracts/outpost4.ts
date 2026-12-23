@@ -1,8 +1,9 @@
 /** What the services of Outpost IV show. Null anywhere else. */
+
+import { observeRun } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import type { SimInternal } from '../../sim/systems/internal';
 import { type Outpost4Services, outpost4Services } from '../../sim/systems/outpostIVServices';
-import { Run } from '../../sim/traits';
 
 export type { Outpost4Services };
 
@@ -11,7 +12,7 @@ export function createOutpost4Feed(): (sim: Sim) => Outpost4Services | null {
   let shown: Outpost4Services | null = null;
   let key = '';
   return (sim) => {
-    const r = sim.world.get(Run);
+    const r = observeRun(sim);
     if (r?.scene !== 'hub' || r.flow !== 'playing') {
       key = '';
       shown = null;

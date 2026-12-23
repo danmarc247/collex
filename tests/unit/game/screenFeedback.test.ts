@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { createWorld } from 'koota';
 import { describe, expect, test, vi } from 'vitest';
 import { FEEDBACK } from '../../../src/game/feedback';
 import { createScreenFeedback } from '../../../src/game/game/screenFeedback';
+import { createSim, destroySim } from '../../../src/sim/create';
 import type { SimEvent } from '../../../src/sim/events';
 import { Enemy } from '../../../src/sim/traits';
 
@@ -151,11 +151,12 @@ test('boss death requests four steps, white 0.3 before the accessibility cap and
   expect(Array.from({ length: 5 }, () => feedback.holds(1 / 60))).toEqual([true, true, true, true, false]);
 });
 test('noncritical hit looks up elite status in the world before any actor is built', () => {
-  const world = createWorld();
+  const sim = createSim({ seed: 7 });
+  const { world } = sim;
   try {
     const e = world.spawn(Enemy({ elite: true }));
     const addShake = vi.fn();
-    const feedback = createScreenFeedback({ rig: { addShake }, world, reducedMotion: () => false });
+    const feedback = createScreenFeedback({ rig: { addShake }, sim, reducedMotion: () => false });
     feedback.handle([hit({ target: e })]);
     expect(addShake).toHaveBeenCalledWith(0.22);
     expect(feedback.flash.pulse).toBe(0.35);
@@ -168,7 +169,7 @@ test('noncritical hit looks up elite status in the world before any actor is bui
     feedback.handle([hit({ target: e })]);
     expect(addShake).toHaveBeenLastCalledWith(0.08);
   } finally {
-    world.destroy();
+    destroySim(sim);
   }
 });
 

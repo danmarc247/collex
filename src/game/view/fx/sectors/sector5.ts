@@ -1,21 +1,17 @@
+import { observeWorld, type WorldObservation } from '../../../../sim/observations';
 /**
- * Draws the enemy and elite abilities of Sector V from `readSector5Behaviours`: the weaver's tether,
+ * Draws the enemy and elite abilities of Sector V from the frame snapshot: the weaver's tether,
  * the hound's landing and its slow field, the arbiter's shield and barrage, the anomaly stacks on the
  * player and the devices of the elite affixes.
  */
-import type { Entity } from 'koota';
+
 import * as THREE from 'three/webgpu';
 import {
   ACT5_ENEMY_ROSTER,
   ACT5_TEMPORAL_DISTORTION_DURATION_STEPS,
 } from '../../../../sim/enemies/act5CollapseRoster';
 import { BARRAGE_LENGTH, type BarrageAim, barrageAngle } from '../../../../sim/systems/arbiterBarrage';
-import {
-  readSector5Behaviours,
-  SECTOR5_BEHAVIOUR,
-  type Sector5Behaviours,
-  type Sector5EnemyState,
-} from '../../../../sim/systems/sector5Behaviours';
+import { SECTOR5_BEHAVIOUR, type Sector5EnemyState } from '../../../../sim/systems/sector5Behaviours';
 import { Afterglow } from './afterglow';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
 import { HardwareBatch } from './hardwareBatch';
@@ -60,7 +56,7 @@ export class Sector5Effects implements SectorEffects {
   readonly group = new THREE.Group();
   readonly hardware: HardwareBatch<Part>;
   readonly energy: PartBatch<EnergyPart>;
-  private readonly aims = new Map<Entity, { x: number; z: number }>();
+  private readonly aims = new Map<number, { x: number; z: number }>();
   private readonly tethers = new Afterglow<{ x: number; z: number; y: number; yaw: number }>(
     SECTOR5_LOOK.tetherSeconds,
   );
@@ -78,7 +74,7 @@ export class Sector5Effects implements SectorEffects {
   update(f: SectorFrame): void {
     this.hardware.begin();
     this.energy.begin();
-    const s = readSector5Behaviours(f.sim);
+    const s = observeWorld(f.sim).effects.collapse;
     if (s) {
       this.fields(f, s);
       for (const b of s.blasts)
@@ -104,7 +100,7 @@ export class Sector5Effects implements SectorEffects {
     this.energy.end();
   }
 
-  private enemy(f: SectorFrame, e: Entity, st: Sector5EnemyState): void {
+  private enemy(f: SectorFrame, e: number, st: Sector5EnemyState): void {
     const pose = enemyPose(f, e);
     if (!pose) {
       this.aims.delete(e);
@@ -127,7 +123,7 @@ export class Sector5Effects implements SectorEffects {
     if (st.affix) this.affix(f, st, pose);
   }
 
-  private tether(f: SectorFrame, e: Entity, st: Sector5EnemyState, pose: EnemyPose): void {
+  private tether(f: SectorFrame, e: number, st: Sector5EnemyState, pose: EnemyPose): void {
     if (st.tether) {
       this.aims.set(e, { x: st.tether.x, z: st.tether.z });
       const yaw = Math.atan2(st.tether.x - pose.x, st.tether.z - pose.z);
@@ -179,7 +175,7 @@ export class Sector5Effects implements SectorEffects {
   }
 
   /** Rings that close in on an anchor while the field slows whoever stands in it. */
-  private fields(f: SectorFrame, s: Sector5Behaviours): void {
+  private fields(f: SectorFrame, s: NonNullable<WorldObservation['effects']['collapse']>): void {
     for (const field of s.fields) {
       const left = Math.max(0, field.remainingSteps - f.alpha) / ACT5_TEMPORAL_DISTORTION_DURATION_STEPS;
       f.marks.ring(field.x, field.y, field.radiusMeters, VIOLET, 0.9, SECTOR5_LOOK.fieldLine);
@@ -197,7 +193,7 @@ export class Sector5Effects implements SectorEffects {
   }
 
   /** One shard per stack circles the player; they sink while the stacks run out. */
-  private anomaly(f: SectorFrame, s: Sector5Behaviours): void {
+  private anomaly(f: SectorFrame, s: NonNullable<WorldObservation['effects']['collapse']>): void {
     if (!f.player) return;
     const fade = Math.min(1, s.anomalyFade / 60);
     for (let i = 0; i < s.anomalyStacks; i++) {

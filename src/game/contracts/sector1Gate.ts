@@ -1,4 +1,6 @@
 /** What the gate of Outpost-04 shows: the Sector I zones with their locks and the way to Outpost II. */
+
+import { observeClock } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import { getSector1Progress, isOutpost2Open, isPrologueZone1Unlocked } from '../../sim/systems/flow';
 import { resolveZoneFloorCount } from '../../sim/systems/sectorFloorDescent';
@@ -12,7 +14,6 @@ import {
   type Sector1ZoneId,
   type ZoneClearanceStatus,
 } from '../../sim/systems/sectorProgress';
-import { Clock } from '../../sim/traits';
 
 export interface Sector1GateZone {
   readonly id: Sector1ZoneId;
@@ -35,7 +36,7 @@ export interface Sector1GateState {
 
 export function buildSector1GateState(sim: Sim): Sector1GateState {
   const progress = getSector1Progress(sim);
-  const seed = sim.world.get(Clock)?.seed ?? 0;
+  const seed = observeClock(sim)?.seed ?? 0;
   const prologueDone = isPrologueZone1Unlocked(sim);
   const zones = SECTOR1_ZONE_IDS.map(
     (id): Sector1GateZone => ({

@@ -2,6 +2,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { DECAL } from '../../../../src/game/view/fx/decals';
 import { earlyShockRings, SHOCK } from '../../../../src/game/view/fx/sectors/bossShock';
+import { observeWorld } from '../../../../src/sim/observations';
 import {
   drainPendingBossAddSpawns,
   drainPendingBossAttackEffects,
@@ -45,7 +46,7 @@ test.each([
 ] as const)('%s: one wave runs outwards to the edge of the push and is gone', (zone, arena) => {
   const sim = arena(zone as never);
   const view = breakPhase(sim, zone);
-  expect(earlyShockRings(sim.world)).toHaveLength(0);
+  expect(earlyShockRings(observeWorld(sim).rings)).toHaveLength(0);
   const seen: number[] = [];
   let steps = 0;
   for (; steps < 60; steps++) {
@@ -63,22 +64,22 @@ test.each([
 test('a boss of Sector I keeps its own ring', () => {
   const sim = lateArena('corroded_noir');
   const view = breakPhase(sim, 'corroded_noir');
-  expect(earlyShockRings(sim.world)).toHaveLength(1);
+  expect(earlyShockRings(observeWorld(sim).rings)).toHaveLength(1);
   expect(waves(view.draw(sim))).toHaveLength(0);
 });
 
 test('idle telegraph reads reuse immutable empty results across frames', () => {
   const sim = lateArena('white_void');
-  const rings = earlyShockRings(sim.world);
+  const rings = earlyShockRings(observeWorld(sim).rings);
   const attacks = getActiveLiveBossTelegraphs(sim.world);
   expect(rings).toHaveLength(0);
   expect(attacks).toHaveLength(0);
-  expect(earlyShockRings(sim.world)).toBe(rings);
+  expect(earlyShockRings(observeWorld(sim).rings)).toBe(rings);
   expect(getActiveLiveBossTelegraphs(sim.world)).toBe(attacks);
   expect(Object.isFrozen(rings)).toBe(true);
   expect(Object.isFrozen(attacks)).toBe(true);
   registerLiveBoss(sim, foe(sim, 'understudy', 9), { zoneId: 'white_void' });
-  expect(earlyShockRings(sim.world)).toBe(rings);
+  expect(earlyShockRings(observeWorld(sim).rings)).toBe(rings);
   expect(getActiveLiveBossTelegraphs(sim.world)).toBe(attacks);
   for (const drain of [drainPendingBossAddSpawns, drainPendingBossAttackEffects, drainPhaseShiftKnockbacks]) {
     const empty = drain(sim.world);

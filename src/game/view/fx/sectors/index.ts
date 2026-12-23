@@ -3,9 +3,8 @@
  * Everything exists from the start, so the loading warm-up compiles it before a fight begins.
  */
 import * as THREE from 'three/webgpu';
+import { observeWorld } from '../../../../sim/observations';
 import type { Sim } from '../../../../sim/sim';
-import { readSector4Behaviours } from '../../../../sim/systems/sector4Behaviours';
-import { Clock } from '../../../../sim/traits';
 import type { DecalBatch } from '../decals';
 import { bossShock } from './bossShock';
 import { playerPosition, type SectorFrame } from './frame';
@@ -43,12 +42,12 @@ export class SectorFx {
       sim,
       alpha,
       time,
-      tick: sim.world.get(Clock)?.tick ?? 0,
+      tick: observeWorld(sim).tick,
       calm: this.calm,
       marks: this.marks,
       player: playerPosition(sim, alpha),
     };
-    const whiteFloor = readSector4Behaviours(sim) !== undefined;
+    const whiteFloor = observeWorld(sim).effects.bleach !== null;
     this.decals.lightFloor.value = whiteFloor ? 1 : 0;
     this.hazards.update(frame);
     this.sector3.update(frame);

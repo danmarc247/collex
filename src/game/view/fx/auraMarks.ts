@@ -1,12 +1,5 @@
-/**
- * Ground marks of enemy burn auras: the rim of the hazard marker at the radius that burns, for as
- * long as the aura is active and the player is close to it (spec combat-fairness). It moves with the enemy and never fills, so it
- * does not read as an attack that is about to land.
- */
-import type { Entity } from 'koota';
+import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-import { readEnemyAuras } from '../../../sim/systems/enemyAuras';
-import { Player, Position, PrevPosition } from '../../../sim/traits';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import { TELEGRAPH } from './fx-tuning';
 
@@ -32,13 +25,14 @@ export class AuraMarks {
     s.shape = DECAL.disk;
     s.fill = 0;
     s.stripes = 1;
-    const player = sim.world.queryFirst(Player, Position)?.get(Position);
+    const frame = observeWorld(sim);
+    const player = frame.players[0]?.position;
     if (!player) return;
-    for (const aura of readEnemyAuras(sim.world)) {
+    for (const aura of frame.auras) {
       const seen = auraVisibility(Math.hypot(aura.x - player.x, aura.z - player.z) - aura.radius);
       if (seen <= 0) continue;
       s.alpha = TELEGRAPH.alpha * AURA_ALPHA * seen;
-      const prev = (aura.entity as unknown as Entity).get(PrevPosition);
+      const prev = observedEnemy(frame, aura.entity)?.previous;
       s.x = prev ? prev.x + (aura.x - prev.x) * alpha : aura.x;
       s.z = prev ? prev.z + (aura.z - prev.z) * alpha : aura.z;
       s.sx = aura.radius;

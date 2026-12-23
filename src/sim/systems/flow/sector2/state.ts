@@ -1,6 +1,7 @@
 import type { Sector2ProgressContract, Sector2ProgressionOps } from '../../../content/contracts';
 import { getSectorOps } from '../../../content/registry';
-import { type ExtendedSaveData, registerSector2SaveBridge } from '../../../save';
+import { registerSector2SaveBridge } from '../../../save/liveBridges';
+import type { ExtendedSaveData } from '../../../save/types';
 import type { Sim } from '../../../sim';
 import type { LiveSector2State } from './types';
 

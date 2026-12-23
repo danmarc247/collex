@@ -1,5 +1,4 @@
-import type { Sim } from '../../../sim/sim';
-import { Decoy, Position } from '../../../sim/traits';
+import type { WorldObservation } from '../../../sim/observations';
 import { DODGE } from '../../../sim/tuning';
 import type { CameraBasis } from './shared';
 import { SHAPE, type SpriteBatch } from './sprites';
@@ -17,10 +16,8 @@ const parts = [
   [0.18, -0.5, 0.21],
 ] as const;
 
-export function drawDecoys(world: Sim['world'], cam: CameraBasis, batch: SpriteBatch): void {
-  for (const entity of world.query(Decoy, Position)) {
-    const p = entity.get(Position);
-    const life = entity.get(Decoy)?.steps ?? 0;
+export function drawDecoys(decoys: WorldObservation['decoys'], cam: CameraBasis, batch: SpriteBatch): void {
+  for (const { position: p, steps: life } of decoys) {
     if (!p || life <= 0) continue;
     const alpha = Math.min(1, life / (DODGE.decoySteps * 0.2));
     batch.billboard(cam, p.x, 0.96, p.z, 1.35, 0, 0.05, 0.85, 1, 0.36 * alpha, SHAPE.ring, 0, 0);

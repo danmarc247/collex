@@ -3,6 +3,7 @@ import { deriveModel } from '../../../src/game/hud/character/model';
 import { createCharacterFeed } from '../../../src/game/hudSync/character';
 import type { SimInternal } from '../../../src/sim/create';
 import type { Item, ItemSlot, Stats, WeaponClass } from '../../../src/sim/items/types';
+import { observeWorld } from '../../../src/sim/observations';
 import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../src/sim/sheetNumbers';
 import {
   CHASSIS_PROFILE_IDS,
@@ -182,7 +183,7 @@ test.each(['standard', 'friction'] as const)(
 );
 
 function readModel(sim: SimInternal, feed = createCharacterFeed()) {
-  const v = feed.vitals(sim.world);
+  const v = feed.vitals(observeWorld(sim));
   const bag = inv(sim);
   const character = feed.character(
     runState(sim),

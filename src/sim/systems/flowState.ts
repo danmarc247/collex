@@ -59,6 +59,7 @@ export type {
   Sector2HudSnapshot,
 } from './flow/sector2/types';
 export {
+  authorizeSector3Outpost3,
   ensureSector3State,
   liveSector3States,
   requireSector3Ops,

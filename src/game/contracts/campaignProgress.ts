@@ -10,12 +10,12 @@ import type {
 } from '../../sim/content/contracts';
 import { getSectorModule, getSectorOps } from '../../sim/content/registry';
 import type { SignatureState } from '../../sim/items/signatureDrops';
+import { observeRun } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import { isPostFinaleFreeroam } from '../../sim/systems/campaignOver';
 import { getSector1Progress, isOutpost2Open, isPrologueZone1Unlocked } from '../../sim/systems/flow';
 import { isLateZoneOpen, LATE_ZONES, type LateSectorProgress } from '../../sim/systems/lateSectorProgress';
 import { isZoneUnlocked } from '../../sim/systems/sectorProgress';
-import { Run } from '../../sim/traits';
 import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from './sector1Gate';
 
 export interface CampaignProgress {
@@ -33,7 +33,7 @@ export interface CampaignProgress {
 
 export function buildCampaignProgress(sim: Sim): CampaignProgress {
   const sector1 = getSector1Progress(sim);
-  const run = sim.world.get(Run);
+  const run = observeRun(sim);
   const hubDepth = run?.scene === 'hub' ? run.depth : -1;
   const reached = Math.max(run?.outpost ?? 0, hubDepth);
   const freeRoam = isPostFinaleFreeroam(sim);
@@ -113,7 +113,7 @@ export function createCampaignFeed(): CampaignFeed {
     read(sim) {
       const next = buildCampaignProgress(sim);
       if (!campaign || !sameProgress(campaign, next)) campaign = next;
-      const run = sim.world.get(Run);
+      const run = observeRun(sim);
       const gate = run?.scene === 'hub' && run.depth === 0 ? buildSector1GateState(sim) : null;
       if (!sameSector1Gate(sector1Gate, gate)) sector1Gate = gate;
       return { campaign, sector1Gate };

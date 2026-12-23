@@ -1,15 +1,3 @@
-/**
- * Bioluminescent Medusa Drones (EnemyKind 'drone', ref-26.jpg): not skinned. One InstancedMesh of
- * a translucent milky-white / ice-blue Fresnel-rimmed medusa bell with segmented trailing tendrils,
- * a pinpoint star-flare core, and a crisp 1px arterial-crimson (#FF2442) CV tracking frame.
- *
- * Vertex attribute `flag` partitions anatomy inside one shared geometry & material (1 draw call):
- *  - 0: translucent bell dome + ruffled rim (Fresnel rim + GPU sinusoidal bell undulation)
- *  - 1: segmented trailing tendrils (tapered translucency + phase-lagged GPU sway)
- *  - 2: pinpoint star-flare core (brightens via per-instance attribute during wind-up / strike)
- *  - 3: crisp 1px arterial-crimson (#FF2442) CV tracking frame (rigid, high-contrast)
- */
-import type { Entity } from 'koota';
 import {
   abs,
   attribute,
@@ -36,10 +24,10 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-import { Corpse, Enemy, Facing, Position, PrevPosition, Velocity } from '../../../sim/traits';
 import { ENEMY, ENEMY_STATS } from '../../../sim/tuning';
-import { eid, hash01, lerpAngle, storeOf } from '../fx/shared';
+import { hash01, lerpAngle } from '../fx/shared';
 import type { CloakView } from './cloak';
 import type { EnemyKits, FlyingKitOutline } from './kits';
 import { GeoBuilder } from './prop-geo';
@@ -268,34 +256,31 @@ export class Drones {
     outlines?: DroneOutlines,
   ): number {
     this.uTime.value = time;
-    const w = sim.world;
-    const pos = storeOf(w, Position);
-    const prev = storeOf(w, PrevPosition);
-    const fac = storeOf(w, Facing);
-    const vel = storeOf(w, Velocity);
-    const en = storeOf(w, Enemy);
-    const co = storeOf(w, Corpse);
+    const snapshot = observeWorld(sim);
     const inst = this.inst.array as Float32Array;
     const cap = this.inst.count;
     let n = 0;
     let dressed = 0;
-    this.kits?.forgetDrones((ent) => w.has(ent as unknown as Entity));
+    this.kits?.forgetDrones(
+      (ent) => !!observedEnemy(snapshot, ent) || snapshot.corpses.some((c) => c.id === ent),
+    );
     const hide2 = hideDist * hideDist;
-    const alive = w.query(Enemy, Position);
+    const alive = snapshot.enemies;
     for (let k = 0; k < alive.length && n < cap; k++) {
-      const ent = alive[k] as unknown as number;
-      const id = eid(ent);
-      if (en.kind[id] !== 'drone') continue;
-      const x1 = pos.x[id] ?? 0;
-      const z1 = pos.z[id] ?? 0;
-      const x = (prev.x[id] ?? x1) + (x1 - (prev.x[id] ?? x1)) * alpha;
-      const z = (prev.z[id] ?? z1) + (z1 - (prev.z[id] ?? z1)) * alpha;
+      const row = alive[k];
+      if (!row) continue;
+      const ent = row.id;
+      if (row.enemy.kind !== 'drone') continue;
+      const x1 = row.position.x ?? 0;
+      const z1 = row.position.z ?? 0;
+      const x = (row.previous.x ?? x1) + (x1 - (row.previous.x ?? x1)) * alpha;
+      const z = (row.previous.z ?? z1) + (z1 - (row.previous.z ?? z1)) * alpha;
       const dist2 = (x - focusX) ** 2 + (z - focusZ) ** 2;
       if (dist2 > hide2) continue;
       const seed = hash01(ent);
-      const yaw = lerpAngle(fac.prev[id] ?? 0, fac.angle[id] ?? 0, alpha);
-      const vx = vel.x[id] ?? 0;
-      const vz = vel.z[id] ?? 0;
+      const yaw = lerpAngle(row.facing?.prev ?? 0, row.facing?.angle ?? 0, alpha);
+      const vx = row.velocity?.x ?? 0;
+      const vz = row.velocity?.z ?? 0;
       // Bank: pitch into forward speed, roll into sideways speed (in the drone's frame).
       const fwd = vx * Math.sin(yaw) + vz * Math.cos(yaw);
       const side = vx * Math.cos(yaw) - vz * Math.sin(yaw);
@@ -304,14 +289,14 @@ export class Drones {
       const y = DRONE.hover + Math.sin(time * DRONE.bobRate + seed * 6.28) * DRONE.bob;
       this.e.set(pitch, yaw, roll);
       this.q.setFromEuler(this.e);
-      const elite = en.elite[id] ? 1.12 : 1;
-      const frozen = en.state[id] === 'frozen';
+      const elite = row.enemy.elite ? 1.12 : 1;
+      const frozen = row.enemy.state === 'frozen';
       this.at.x = x;
       this.at.z = z;
       this.at.lift = frozen ? 0 : y - DRONE.hover;
       this.at.scale = elite;
-      this.at.hidden = this.cloaks?.hidden(alive[k] as Entity) ?? 0;
-      const behind = outlines?.mayShowDrone(!!en.awake[id], dist2, this.at.hidden) ? outlines : undefined;
+      this.at.hidden = this.cloaks?.hidden(ent) ?? 0;
+      const behind = outlines?.mayShowDrone(!!row.enemy.awake, dist2, this.at.hidden) ? outlines : undefined;
       if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, frozen ? 'frozen' : 'live', behind)) {
         dressed++;
         continue;
@@ -319,8 +304,8 @@ export class Drones {
       this.mtx.compose(this.v.set(x, y, z), this.q, this.s.setScalar(DRONE.scale * elite));
       behind?.pushDrone(this.mtx, x, y - 0.45 * elite, z);
       this.mesh.setMatrixAt(n, this.mtx);
-      const state = en.state[id];
-      const steps = en.stateSteps[id] ?? 0;
+      const state = row.enemy.state;
+      const steps = row.enemy.stateSteps ?? 0;
       const wind = ENEMY_STATS.drone.windup;
       const base = n * 4;
       inst[base] =
@@ -334,19 +319,20 @@ export class Drones {
       inst[base + 3] = 1 - this.at.hidden;
       n++;
     }
-    const dead = w.query(Corpse, Position);
+    const dead = snapshot.corpses;
     for (let k = 0; k < dead.length && n < cap; k++) {
-      const ent = dead[k] as unknown as number;
-      const id = eid(ent);
-      if (co.kind[id] !== 'drone') continue;
-      const elapsed = ENEMY.corpseSteps - (co.steps[id] ?? 0) + alpha;
+      const row = dead[k];
+      if (!row) continue;
+      const ent = row.id;
+      if (row.corpse.kind !== 'drone') continue;
+      const elapsed = ENEMY.corpseSteps - (row.corpse.steps ?? 0) + alpha;
       if (elapsed > DRONE.deadSteps) continue;
       const seed = hash01(ent);
-      const x = pos.x[id] ?? 0;
-      const z = pos.z[id] ?? 0;
+      const x = row.position.x ?? 0;
+      const z = row.position.z ?? 0;
       const f = Math.min(1, elapsed / DRONE.fallSteps);
       const y = DRONE.hover * (1 - f * f) + 0.12 * f * f;
-      this.e.set(f * (1.2 + seed), (fac.angle[id] ?? 0) + f * 3 * seed, f * 0.9);
+      this.e.set(f * (1.2 + seed), (row.facing?.angle ?? 0) + f * 3 * seed, f * 0.9);
       this.q.setFromEuler(this.e);
       this.at.x = x;
       this.at.z = z;

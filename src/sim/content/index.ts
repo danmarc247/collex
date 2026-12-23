@@ -38,3 +38,4 @@ export {
   registerSectorModule,
   resetContentRegistry,
 } from './registry';
+export type { DeploymentOptions, SectorTravel, ZoneStatus } from './sectorTravel';

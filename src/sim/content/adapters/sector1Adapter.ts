@@ -8,12 +8,15 @@ import {
   prologueDropPoint,
 } from '../../level/prologueCorridor';
 import type { Sim } from '../../sim';
+import { sector1Travel } from '../../systems/flow/sectorTravel';
 import {
+  canTravelToHub,
   createSectorProgressState,
   OUTPOST_2_HUB_ID,
   type Outpost2GateState,
   parseSectorProgressOrDefault,
   SECTOR1_ZONE_IDS,
+  SECTOR1_ZONE_LABELS,
   type Sector1ZoneId,
   SectorProgressSchema,
   type SectorProgressState,
@@ -128,12 +131,14 @@ const SECTOR1_ZONES: readonly ZoneModule[] = [
     sectorId: SECTOR_CATALOG[1].sectorId,
     tilesetId: zoneId,
     targetLevel: SECTOR1_TARGET_LEVELS[zoneId],
+    displayName: SECTOR1_ZONE_LABELS[zoneId],
   })),
 ];
 
 export const sector1Adapter: SectorModule<SectorProgressState> = {
   id: SECTOR_CATALOG[1].sectorId,
   order: SECTOR_CATALOG[1].id,
+  travel: sector1Travel,
   displayName: 'SECTOR I — PROJECTION SANCTUARY',
   hub: {
     id: SECTOR_CATALOG[1].hubTileset,
@@ -143,7 +148,10 @@ export const sector1Adapter: SectorModule<SectorProgressState> = {
     nextSectorGate: {
       targetHubId: OUTPOST_2_HUB_ID,
       isUnlocked(sim: Sim): boolean {
-        return (readSector1ProgressFromSim(sim) ?? createSectorProgressState()).canAccessOutpost2;
+        return canTravelToHub(
+          readSector1ProgressFromSim(sim) ?? createSectorProgressState(),
+          OUTPOST_2_HUB_ID,
+        ).allowed;
       },
     },
   },

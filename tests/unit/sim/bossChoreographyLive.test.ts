@@ -6,6 +6,7 @@ import {
 } from '../../../src/game/view/fx/bossTelegraphs';
 import { LiveBossTelegraphs } from '../../../src/game/view/fx/liveBossTelegraphs';
 import { walkable } from '../../../src/sim/nav';
+import { observeWorld } from '../../../src/sim/observations';
 import { step } from '../../../src/sim/step';
 import {
   BOSS_PHASE_SHIFT_INVULN_SECONDS,
@@ -329,7 +330,7 @@ test('live boss sync leaves manual previews alone and clears each departed secto
       },
     },
   );
-  view.sync(sim.world);
+  view.sync(observeWorld(sim));
   expect(calls).toEqual([]);
   invulnerable(sim);
   placePlayer(sim, 12, 12);
@@ -338,18 +339,18 @@ test('live boss sync leaves manual previews alone and clears each departed secto
   const state = must(getLiveBossState(sim.world, boss));
   for (let i = 0; i < 120 && !state.activeAttackTelegraph?.active; i++) step(sim, actions());
   const first = must(state.activeAttackTelegraph);
-  view.sync(sim.world);
+  view.sync(observeWorld(sim));
   state.activeAttackTelegraph = { ...first, bossArchetype: 'amber_hydra' };
-  view.sync(sim.world);
-  view.sync(sim.world);
+  view.sync(observeWorld(sim));
+  view.sync(observeWorld(sim));
   state.activeAttackTelegraph = null;
-  view.sync(sim.world);
-  view.sync(sim.world);
+  view.sync(observeWorld(sim));
+  view.sync(observeWorld(sim));
   expect(calls).toEqual(['first', 'second', 'clear first', 'second', 'clear second']);
   state.activeAttackTelegraph = first;
-  view.sync(sim.world);
+  view.sync(observeWorld(sim));
   view.clear();
   state.activeAttackTelegraph = null;
-  view.sync(sim.world);
+  view.sync(observeWorld(sim));
   expect(calls.slice(5)).toEqual(['first', 'clear first', 'clear second', 'reset rings']);
 });

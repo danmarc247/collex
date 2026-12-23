@@ -1,6 +1,6 @@
 /** Puts the progress of a save back into a simulation. */
 import type { Sector2ProgressContract, Sector3ProgressContract } from '../content/contracts';
-import { ensureDefaultSectorsRegistered, listSectorModules } from '../content/registry';
+import { ensureDefaultSectorsRegistered } from '../content/registry';
 import { type OutpostServicesState, parseOutpostServicesState } from '../economy/outpostServices';
 import type { Sim } from '../sim';
 import { applyPaidEnemies } from '../systems/campaignXp';
@@ -16,6 +16,7 @@ import { Clock } from '../traits';
 import { liveSector1Restorers, liveSector2Restorers, liveSector3Restorers } from './liveBridges';
 import { parseRegisteredSectorOrDefault } from './schemas/sectors';
 import { sectorProgressFromSave } from './sector1Progress';
+import { canonicalSave, restoreSectorRecords } from './sectorRecords';
 import type { ExtendedSaveData, ResolvedSaveData } from './types';
 
 /** Restores persisted `sectorProgress` / `sector1Progress`, floor checkpoints, `outpost2GateState`, and lore into a live `Sim`. */
@@ -112,6 +113,7 @@ export function applySave(
   readonly finaleBossDefeated: boolean;
 } {
   ensureDefaultSectorsRegistered();
+  if (save) save = canonicalSave(save);
   applyPaidEnemies(sim, save?.paidEnemies);
   if (save?.chassisProfile && Object.hasOwn(CHASSIS_PROFILES, save.chassisProfile)) {
     setActiveChassisProfile(sim, save.chassisProfile);
@@ -119,30 +121,17 @@ export function applySave(
   const sector1Progress = applySector1Save(sim, save);
   const sector2Progress = applySector2Save(sim, save);
   const sector3Progress = applySector3Save(sim, save);
-  const saveRecord = save as Record<string, unknown> | null | undefined;
-  for (const mod of listSectorModules()) {
-    if (mod.id === 'sector1' || mod.id === 'sector2' || mod.id === 'sector3') continue;
-    const raw =
-      save?.sectorProgressById?.[mod.id] ??
-      (mod.legacySaveKey && saveRecord ? saveRecord[mod.legacySaveKey] : undefined);
-    const parsed = raw !== undefined ? mod.parseProgress(raw) : mod.createInitialProgress();
-    mod.writeToSim?.(sim, parsed);
-  }
+  restoreSectorRecords(sim, save, {
+    sector1: sector1Progress,
+    sector2: sector2Progress,
+    sector3: sector3Progress,
+  });
   const simExt = sim as Sim & {
     outpostServices?: OutpostServicesState;
   };
   if (save?.outpostServices) {
     const clockSeed = sim.world.get(Clock)?.seed ?? save.seed;
     simExt.outpostServices = parseOutpostServicesState(save.outpostServices, clockSeed);
-  }
-  for (const mod of listSectorModules()) {
-    if (!mod.restoreTransientState) continue;
-    const rawTransient =
-      save?.sectorTransientStateById?.[mod.id] ??
-      (mod.id === 'sector2' && save?.outpost2Hub ? { outpost2Hub: save.outpost2Hub } : undefined);
-    if (rawTransient !== undefined) {
-      mod.restoreTransientState(sim, rawTransient);
-    }
   }
   applyZoneFields(sim, save);
   return {

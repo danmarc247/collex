@@ -25,5 +25,5 @@ export interface GameModules {
   audio: AudioEngine | null;
   narrator: Narrator | null;
   /** Files a place needs, for downloads ahead of time. */
-  placeFiles?: (place: TilesetId, tier: TierName) => Promise<string[]>;
+  placeFiles?: (place: TilesetId, tier: TierName, phase?: 'title' | 'level') => Promise<string[]>;
 }

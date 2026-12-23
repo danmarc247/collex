@@ -1,4 +1,5 @@
 import { getSectorManifest } from '../../engine/sectors/manifests';
+import { SECTOR1_ENEMY_KINDS } from '../../sim/enemies/roster';
 import type { LoadedSectorBundle, SectorProps } from './types';
 
 export const props = {
@@ -47,11 +48,10 @@ export const props = {
 
 /** Attach gameplay metadata to this sector’s visual assets on activation. */
 export async function loadSectorBundle(loadedAtOrder = 0): Promise<LoadedSectorBundle> {
-  const rosterModule = await import('../../sim/enemies/roster');
   return {
     manifest: getSectorManifest(1),
     props,
     loadedAtOrder,
-    rosterModule: rosterModule as unknown as Record<string, unknown>,
+    rosterModule: { SECTOR1_ENEMY_KINDS },
   };
 }

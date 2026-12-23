@@ -9,6 +9,7 @@ import type { Quality } from '../../../engine/quality';
 import type { BossAttackInstance, BossPatternId } from '../../../sim/ai/bossChoreography';
 import type { SimEvent } from '../../../sim/events';
 import type { EnemyKind } from '../../../sim/level';
+import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
 
 import { AuraMarks } from './auraMarks';
@@ -204,7 +205,7 @@ export class Fx {
   syncLiveBossState(sim: Sim, time: number): void {
     if (this.disposed) return;
     this.time = time;
-    this.liveBoss.sync(sim.world);
+    this.liveBoss.sync(observeWorld(sim));
   }
 
   /** Turns this frame's events into effects. `time` is FrameInfo.time. */
@@ -440,7 +441,7 @@ export class Fx {
     this.phaseShiftRings.update(time);
     this.trails.update(time, this.decalsAdd);
     this.drops.update(sim, alpha, time, this.decalsAdd);
-    drawDecoys(sim.world, cam, this.spritesAdd);
+    drawDecoys(observeWorld(sim).decoys, cam, this.spritesAdd);
     this.projectiles.update(sim, alpha, time, cam, this.spritesAdd);
     this.particles.update(dt, cam, this.spritesAdd, this.spritesAlpha);
     this.quarks.update(Math.max(0, dt));

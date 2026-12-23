@@ -2,24 +2,21 @@
  * What the outpost gates allow: the way to the next outpost, the Zones of the own Sector, and the finale.
  * The gate panels show the same answers.
  */
-import { getSectorModule, getZoneModule } from '../content/registry';
+
+import {
+  activeSector,
+  getSectorModule,
+  getZoneModule,
+  listSectorModules,
+  sectorAtDepth,
+} from '../content/registry';
+import type { DeploymentOptions } from '../content/sectorTravel';
 import type { Sim } from '../sim';
 import { Run } from '../traits';
 import { type FinaleGateCondition, finaleGateMissing } from './finale';
 import { enterFinale } from './finaleRuntime';
-import {
-  ensureSector2State,
-  ensureSector3State,
-  isOutpost2Open,
-  isPostFinaleFreeroam,
-  requireSector2Ops,
-  requireSector3Ops,
-  resolveHubDepth,
-} from './flowState';
-import { deploySector3Zone } from './flowZone';
+import { isPostFinaleFreeroam, resolveHubDepth } from './flowState';
 import { must } from './internal';
-import { deployLateZone } from './lateSectorFlow';
-import { lateProgress, lateZone } from './lateSectorProgress';
 
 /** What only the story knows about the way to the finale. */
 export interface FinaleStory {
@@ -33,12 +30,12 @@ export interface FinaleStory {
 /** True when the outpost at this hub depth was reached before, or its Sector is complete and signed. */
 export function isOutpostOpen(sim: Sim, depth: number): boolean {
   if (depth <= (sim.world.get(Run)?.outpost ?? 0)) return true;
-  if (depth === 1) return isOutpost2Open(sim);
-  if (depth === 2)
-    return requireSector2Ops().canTravelToHub(ensureSector2State(sim).progress, 'hub_gallery').allowed;
-  if (depth === 3)
-    return requireSector3Ops().canTravelToHub(ensureSector3State(sim).progress, 'hub_bleach').allowed;
-  return depth === 4 && lateProgress(sim, 'sector4').canAccessOutpost5 === true;
+  const target = sectorAtDepth(depth);
+  if (!target) return false;
+  return listSectorModules().some(({ hub }) => {
+    const gate = hub.nextSectorGate;
+    return gate?.targetHubId === target.hub.id && gate.isUnlocked(sim);
+  });
 }
 
 /** True when `travel_hub` may lead there: an open outpost, or one the player is at or past right now. */
@@ -48,18 +45,23 @@ export function mayTravelToHub(sim: Sim, hubId: string): boolean {
   if (depth === 0) return false;
   const r = must(sim.world.get(Run));
   if (isOutpostOpen(sim, depth) || (r.scene === 'hub' && r.depth >= depth)) return true;
-  if (depth === 1) return r.scene === 'foundry' || Boolean(ensureSector2State(sim).activeZoneId);
-  return depth === 2 && Boolean(ensureSector3State(sim).activeZoneId);
+  return (depth === 1 && r.scene === 'foundry') || activeSector(sim)?.hub.id === hubId;
 }
 
-/** Starts a Zone of Sectors III to V, only from the outpost of its own Sector. */
-export function deployZoneFromGate(sim: Sim, zoneId: string): boolean {
+/** Start a playable zone using its registered rules. Title and dev entry need no current hub. */
+export function deployRegisteredZone(sim: Sim, zoneId: string, options?: DeploymentOptions): boolean {
+  const zone = getZoneModule(zoneId);
+  if (!zone || zone.isPrologue || zone.isBossArena) return false;
+  return getSectorModule(zone.sectorId)?.travel?.deploy(sim, zoneId, options) ?? false;
+}
+
+/** Normal commands can only deploy from the registered home outpost. */
+export function deployZoneFromGate(sim: Sim, zoneId: string, floorIndex?: number): boolean {
   const r = must(sim.world.get(Run));
-  const sectorId = getZoneModule(zoneId)?.sectorId ?? '';
-  const hub = getSectorModule(sectorId)?.hub;
-  if (r.scene !== 'hub' || !hub || resolveHubDepth(hub.id) !== r.depth) return false;
-  if (lateZone(zoneId)) return deployLateZone(sim, zoneId).ok;
-  return sectorId === 'sector3' && deploySector3Zone(sim, zoneId as 'bloom_gallery').ok;
+  const zone = getZoneModule(zoneId);
+  if (!zone || r.scene !== 'hub' || r.flow !== 'playing' || sectorAtDepth(r.depth)?.id !== zone.sectorId)
+    return false;
+  return deployRegisteredZone(sim, zoneId, { floorIndex });
 }
 
 /** What keeps the gate to the finale shut; empty when it is open. */

@@ -12,6 +12,7 @@
 
 export {
   deployFinale,
+  deployRegisteredZone,
   deployZoneFromGate,
   type FinaleStory,
   finaleMissing,

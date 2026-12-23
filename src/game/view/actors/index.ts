@@ -1,27 +1,13 @@
-/**
- * Actors view: draws everything that moves. The player, skinned enemies, drones, hub vendors and
- * extras, weapon props, dodge afterimages, and (through ../fx) projectiles, loot with beams,
- * telegraphs, swing trails, particles, shock rings and light flashes. It also produces HUD labels.
- *
- * Reads the ECS (koota stores of src/sim/traits.ts) and events; never writes to the world.
- * Survives level changes: on a `level` event (or a new sim.level) it drops all entity visuals into
- * the rig pools and rebuilds from the world.
- *
- * Update order inside update(): events -> entity sync (spawn/remove) -> animation state machines
- * -> mixers (crowd LOD) -> materials (flash, dissolve) -> shadows -> fx -> labels.
- */
-import type { Entity } from 'koota';
 import * as THREE from 'three/webgpu';
 import { loadCharacter } from '../../../engine/assets/loader';
 import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
 import type { SimEvent } from '../../../sim/events';
-import type { EnemyKind } from '../../../sim/level';
+import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-import { Corpse, Drop, Enemy, Player } from '../../../sim/traits';
 import type { FeedbackOptions, FloatTextEntry, LootLabelEntry } from '../../contracts';
 import { type ActorLookup, Fx } from '../fx';
 import type { BossDeathArchetype } from '../fx/deathChoreography';
-import { CameraBasis, eid, storeOf, viewTime } from '../fx/shared';
+import { CameraBasis, viewTime } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { createWallOutlines } from '../wallVisibility/outlines';
@@ -89,20 +75,12 @@ const BOSS_DEATH_ARCHETYPE_BY_MODEL: Readonly<Record<BossArchetypeId, BossDeathA
 
 const ALL_CHARACTERS = Object.keys(CHARACTERS) as CharacterId[];
 
-function hasUnderstudyEntity(world: Sim['world']): boolean {
-  const en = storeOf(world, Enemy);
-  const enemies = world.query(Enemy);
-  for (let i = 0; i < enemies.length; i++) {
-    const id = eid(enemies[i] as unknown as number);
-    if (en.kind[id] === 'understudy') return true;
-  }
-  const co = storeOf(world, Corpse);
-  const corpses = world.query(Corpse);
-  for (let i = 0; i < corpses.length; i++) {
-    const id = eid(corpses[i] as unknown as number);
-    if (co.kind[id] === 'understudy') return true;
-  }
-  return false;
+function hasUnderstudyEntity(sim: Sim): boolean {
+  const frame = observeWorld(sim);
+  return (
+    frame.enemies.some((e) => e.enemy.kind === 'understudy') ||
+    frame.corpses.some((c) => c.corpse.kind === 'understudy')
+  );
 }
 
 export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
@@ -220,7 +198,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const ready = (async () => {
     const initialBossSpec = roster.activeBossSpec;
     const shouldPreloadBoss =
-      sim.level.spawns.some((sp) => sp.kind === 'understudy') || hasUnderstudyEntity(sim.world);
+      sim.level.spawns.some((sp) => sp.kind === 'understudy') || hasUnderstudyEntity(sim);
     const [templates, initialBossTemplate] = await Promise.all([
       Promise.all(ALL_CHARACTERS.map((id) => loadCharacter(id, 'core'))),
       shouldPreloadBoss ? loadBossModel(initialBossSpec) : Promise.resolve(null),
@@ -284,14 +262,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     kind(entity) {
       const a = actors.get(entity);
       if (a) return a.kind;
-      const en = storeOf(sim.world, Enemy);
-      const k = en.kind[eid(entity)];
-      return (k as EnemyKind | undefined) ?? null;
+      return observedEnemy(observeWorld(sim), entity)?.enemy.kind ?? null;
     },
     canStrike(entity) {
-      const e = entity as unknown as Entity;
-      if (!sim.world.has(e) || !e.has(Enemy)) return false;
-      const st = storeOf(sim.world, Enemy).state[eid(entity)];
+      const st = observedEnemy(observeWorld(sim), entity)?.enemy.state;
       return st === 'windup' || st === 'strike';
     },
     player: { x: 0, z: 0, ok: false },
@@ -315,8 +289,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     lifecycle,
   });
   function itemName(ent: number): string {
-    const dr = storeOf(sim.world, Drop);
-    const it = dr.item[eid(ent)] as { name?: string } | null | undefined;
+    const it = observeWorld(sim).drops.find((d) => d.id === ent)?.drop.item;
     return it?.name ?? UNNAMED_ITEM;
   }
 
@@ -357,7 +330,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         afterimages?.update(
           roster.playerActor?.rig ?? null,
           roster.playerActor
-            ? storeOf(s.world, Player).state[eid(roster.playerActor.ent)] === 'dodge' ||
+            ? observeWorld(s).players[0]?.player.state === 'dodge' ||
                 ctx.effectPreview?.dodging(frame.tick) === true
             : false,
           frame.tick,

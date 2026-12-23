@@ -1,9 +1,9 @@
 import { pellRequisitionTopic } from '../../sim/npc/hubProgression';
+import { observeRun } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
-import { Run } from '../../sim/traits';
 
 export function finishPellDebrief(sim: Sim, seen: Set<string>, persist?: () => void): void {
-  const run = sim.world.get(Run);
+  const run = observeRun(sim);
   if (run?.depth !== 0 || run.sectorsCleared <= 0) return;
   const topic = pellRequisitionTopic(run.sectorsCleared);
   if (seen.has(topic)) return;

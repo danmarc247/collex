@@ -4,7 +4,11 @@ import type {
   SimTransport,
   SimTransportHudSnapshot,
 } from '../../../src/game/contracts';
-import { createLocalSimTransport, type HudReadonlySnapshot } from '../../../src/game/contracts/simTransport';
+import {
+  createLocalSimTransport,
+  type HudReadonlySnapshot,
+  playerCommands,
+} from '../../../src/game/contracts/simTransport';
 import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
@@ -254,4 +258,59 @@ test('Safe hub transactions reject privileged commands and preserve the clock', 
   expect(sim.world.get(Clock)?.tick).toBe(before);
   adapter.dispose();
   expect(adapter.transact({ type: 'stash_tab', tab: 1 }).ok).toBe(false);
+});
+
+test('player input cannot grant debug rewards or perform trusted finale transitions', () => {
+  const seen: string[] = [];
+  const enqueue = playerCommands((command) => seen.push(command.type));
+  enqueue({ type: 'grant_currencies', scrip: 1 });
+  enqueue({ type: 'god_mode', on: true });
+  enqueue({ type: 'finale', say: 'raise' });
+  enqueue({ type: 'quick_prep' });
+  expect(seen).toEqual(['quick_prep']);
+});
+
+test('paused merchant transactions check distance and funds and return each result once', () => {
+  const sim = trackSim(createSim({ seed: 7, scene: 'hub' }));
+  const adapter = createLocalSimTransport(sim);
+  const merchant = sim.level.stations.find((s) => s.kind === 'merchant');
+  const player = sim.world.queryFirst(IsPlayer, Position);
+  const inv = sim.world.get(Inventory);
+  if (!merchant || !player || !inv) throw Error('missing hub fixture');
+  const tick = sim.world.get(Clock)?.tick;
+  const buy = { type: 'buy', station: 'merchant', index: -1 } as const;
+  inv.stims = 0;
+  inv.currencies.scrip = 10000;
+  player.set(Position, { x: merchant.x + 20, z: merchant.z });
+  expect(adapter.transact(buy).ok).toBe(false);
+  player.set(Position, { x: merchant.x, z: merchant.z });
+  expect(adapter.transact(buy).ok).toBe(true);
+  expect(inv.stims).toBe(1);
+  expect(inv.currencies.scrip).toBeLessThan(10000);
+  inv.currencies.scrip = 0;
+  expect(adapter.transact(buy).ok).toBe(false);
+  expect(adapter.transact({ type: 'grant_currencies', scrip: 1 }).ok).toBe(false);
+  expect(inv.stims).toBe(1);
+  expect(inv.currencies.scrip).toBe(0);
+  expect(sim.world.get(Clock)?.tick).toBe(tick);
+  expect(adapter.stepFrame(noActions()).filter((e) => e.type === 'vendor')).toEqual([]);
+});
+
+test('one local clock preserves replay input and reports when a move order ends', () => {
+  const sim = trackSim(createSim({ seed: 7, scene: 'hub' }));
+  const adapter = createLocalSimTransport(sim);
+  const input = noActions();
+  input.moveX = 1;
+  input.moveTo = { x: 100, z: 100 };
+  input.commands.push({ type: 'grant_currencies', scrip: 1 });
+  const before = structuredClone(input);
+  const tick = sim.world.get(Clock)?.tick ?? 0;
+  const result = adapter.advance(input);
+  expect(result.targetCleared).toBe(true);
+  expect(input).toEqual(before);
+  expect(adapter.getWorldSnapshot().tick).toBe(tick + 1);
+  const saved = adapter.save();
+  adapter.dispose();
+  expect(() => adapter.save()).toThrow('disposed');
+  expect(saved.inventory.currencies.scrip).toBe(sim.world.get(Inventory)?.currencies.scrip);
 });

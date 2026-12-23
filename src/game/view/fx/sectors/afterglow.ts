@@ -1,13 +1,10 @@
-/** Short trace of something the simulation has already forgotten: a pulse, a tether, a shot. */
-import type { Entity } from 'koota';
-
 export class Afterglow<T> {
-  private readonly items = new Map<Entity, { at: number; what: T }>();
+  private readonly items = new Map<number, { at: number; what: T }>();
 
   /** `seconds` is how long a trace stays. */
   constructor(private readonly seconds: number) {}
 
-  add(e: Entity, time: number, what: T): void {
+  add(e: number, time: number, what: T): void {
     this.items.set(e, { at: time, what });
   }
 

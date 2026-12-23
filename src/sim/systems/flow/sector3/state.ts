@@ -1,6 +1,7 @@
 import type { Sector3ProgressContract, Sector3ProgressionOps } from '../../../content/contracts';
 import { getSectorOps } from '../../../content/registry';
-import { type ExtendedSaveData, registerSector3SaveBridge } from '../../../save';
+import { registerSector3SaveBridge } from '../../../save/liveBridges';
+import type { ExtendedSaveData } from '../../../save/types';
 import type { Sim } from '../../../sim';
 import type { LiveSector3State } from './types';
 
@@ -59,4 +60,15 @@ export function ensureSector3State(sim: Sim): LiveSector3State {
     );
   }
   return state;
+}
+
+/** Authorizes Outpost III (`hub_gallery`) entry on `sim`'s Sector 3 progression, unlocking `bloom_gallery`. */
+export function authorizeSector3Outpost3(sim: Sim): Sector3ProgressContract {
+  const s3 = ensureSector3State(sim);
+  const next = requireSector3Ops().authorizeOutpost3(s3.progress);
+  if (next !== s3.progress) {
+    setSector3Progress(sim, s3, next);
+    s3.dirty = true;
+  }
+  return s3.progress;
 }

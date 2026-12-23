@@ -2,6 +2,8 @@
  * The simple player of the campaign measurement: leaves marked areas, attacks the nearest enemy, heals
  * below 40 %, puts on what is better and takes the open exit. Moving and fighting come from the autoplay bot.
  */
+
+import { localSession } from '../../../../src/game/contracts/simTransport';
 import { type Actions, noActions } from '../../../../src/sim/actions';
 import { COMBAT_ENGAGE_RADIUS } from '../../../../src/sim/ai/autoplayBot/limits.data';
 import { lookAround } from '../../../../src/sim/ai/autoplayBot/lookAround';
@@ -18,7 +20,6 @@ import type { AutoplayBotState } from '../../../../src/sim/ai/autoplayBot/types'
 import type { BotView } from '../../../../src/sim/ai/autoplayBot/view';
 import type { WeaponClass } from '../../../../src/sim/items';
 import { cellAt } from '../../../../src/sim/nav';
-import { step } from '../../../../src/sim/step';
 import { UNOWNED_MARK } from '../../../../src/sim/systems/deathBlasts';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { Clock, Health, Inventory, Position } from '../../../../src/sim/traits';
@@ -46,6 +47,7 @@ export class ScriptedPlayer {
   skills = true;
   /** Comparison control. Ordinary attacks and projectile avoidance still run. */
   reactToMarks = true;
+  onTick?: (events: readonly import('../../../../src/sim/events').SimEvent[]) => void;
   private marks = new MarkWatch();
   private bagSize = -1;
   /** Step since when an enemy is near and out of reach. */
@@ -64,7 +66,8 @@ export class ScriptedPlayer {
   }
 
   run(actions: Actions): void {
-    step(this.sim, actions);
+    const events = localSession(this.sim).stepFrame(actions);
+    this.onTick?.(events);
     this.marks.observe(this.sim);
     observeEvents(this.sim, this.bot);
   }

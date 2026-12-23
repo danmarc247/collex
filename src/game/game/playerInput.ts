@@ -1,9 +1,9 @@
 /** Turns keyboard, mouse and gamepad into the actions of the next simulation step, once per rendered frame. */
 import type { InputState } from '../../engine/input';
 import { type Actions, type Command, noActions } from '../../sim/actions';
+import { observeTargets } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import { cancelTravel } from '../../sim/systems/waypointTravel';
-import { Enemy, Position } from '../../sim/traits';
 import { PLAYER } from '../../sim/tuning/player';
 import { createAttackLock, type LockTarget } from '../attackLock';
 import { CAMERA, type CameraRig } from '../camera';
@@ -74,11 +74,8 @@ export function createPlayerInput(deps: {
   const lock = createAttackLock();
   // Query only when a lock needs to be resolved, never during ordinary ground movement.
   const enemies: Iterable<LockTarget> = {
-    *[Symbol.iterator]() {
-      for (const e of sim.world.query(Enemy, Position)) {
-        const pos = e.get(Position);
-        if (pos) yield { id: e as number, x: pos.x, z: pos.z };
-      }
+    [Symbol.iterator]() {
+      return observeTargets(sim, 'enemy');
     },
   };
   let talkingPress = false;
@@ -132,7 +129,7 @@ export function createPlayerInput(deps: {
   /** Looks up what is under the cursor and shows it: enemies before stations. */
   const readHovered = (): Hovered & { enemy: LockTarget | null } => {
     const { inside } = input.pointer;
-    const enemy = inside ? enemyNear(sim.world, aim.x, aim.z, 1.45) : null;
+    const enemy = inside ? enemyNear(sim, aim.x, aim.z, 1.45) : null;
     const operator =
       inside &&
       !enemy &&
@@ -151,7 +148,7 @@ export function createPlayerInput(deps: {
       cursor.x = at.x;
       cursor.z = at.z;
     }
-    return { enemy, station, gear: operator ? null : gearNear(sim.world, aim.x, aim.z, 1.6) };
+    return { enemy, station, gear: operator ? null : gearNear(sim, aim.x, aim.z, 1.6) };
   };
 
   const pause = (): void => {
@@ -195,7 +192,7 @@ export function createPlayerInput(deps: {
         hover: under.enemy,
         cursor: aim,
         hero: focus,
-        reach: attackRange(sim.world),
+        reach: attackRange(sim),
         enemies,
       });
       if (issueOrder || attack || walking || input.pressed('stim') || pad.stimPressed) cancelTravel(actions);

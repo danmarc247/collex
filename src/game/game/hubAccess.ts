@@ -3,9 +3,9 @@
 import type { Command, SceneId } from '../../sim/actions';
 import { listSectorModules } from '../../sim/content/registry';
 import type { StationKind } from '../../sim/level';
+import { observeRun } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import { completePrologueHubBriefing } from '../../sim/systems/flow';
-import { Run } from '../../sim/traits';
 import type { Hud } from '../hud';
 import { createHubInteractionRouter } from '../hud/hubInteractionRouter';
 import { createHubShortcutRegistry } from '../hud/hubShortcuts';
@@ -103,7 +103,7 @@ export function createHubAccess(deps: {
   return {
     seenBeatIds,
     openNearStation() {
-      const near = sim.world.get(Run)?.nearStation ?? '';
+      const near = observeRun(sim)?.nearStation ?? '';
       if (near === '' || near === 'exit') return false;
       router.openHubStation(near, false);
       return true;

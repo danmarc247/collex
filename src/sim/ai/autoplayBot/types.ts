@@ -50,6 +50,7 @@ export interface AutoplayBotState {
 }
 
 export interface RunAutoplayZoneOptions {
+  advance?: (actions: import('../../actions').Actions) => void;
   maxSteps?: number;
   botState?: AutoplayBotState;
 }

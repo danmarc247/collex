@@ -1,9 +1,13 @@
 /** The whole campaign in order: prologue, five Sectors, the levels up to the last gate, the finale. */
+import {
+  destroyLocalSession,
+  localSession,
+  startLocalSession,
+} from '../../../../src/game/contracts/simTransport';
 import type { Command } from '../../../../src/sim/actions';
 import { runAutoplayZone } from '../../../../src/sim/ai/autoplayBot';
-import { createSim, destroySim } from '../../../../src/sim/create';
 import type { WeaponClass } from '../../../../src/sim/items';
-import { signForBeat } from '../../../../src/sim/npc/operatorSignatures';
+import { parseSave } from '../../../../src/sim/save';
 import { finaleMissing } from '../../../../src/sim/systems/campaignGate';
 import { advancePrologueEvent, deployPrologueZone0 } from '../../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
@@ -40,9 +44,11 @@ export function gateTo(zoneId: string): Command {
 
 /** A new character that has walked through the prologue. */
 export function newCharacter(seed: number, weapon: WeaponClass): ScriptedPlayer {
-  const sim = createSim({ seed, scene: 'hub', skipPrologue: false }) as SimInternal;
+  const sim = startLocalSession({ seed, scene: 'hub', skipPrologue: false }) as SimInternal;
   deployPrologueZone0(sim, seed);
-  if (!runAutoplayZone(sim, { maxSteps: PROLOGUE_STEPS }).cleared) throw new Error('the prologue has no end');
+  const transport = localSession(sim);
+  if (!runAutoplayZone(sim, { maxSteps: PROLOGUE_STEPS, advance: (a) => transport.stepFrame(a) }).cleared)
+    throw new Error('the prologue has no end');
   // The first talk in Outpost-04 opens the gate to Sector I.
   advancePrologueEvent(sim, { type: 'complete_hub_briefing' });
   return new ScriptedPlayer(sim, weapon);
@@ -51,7 +57,7 @@ export function newCharacter(seed: number, weapon: WeaponClass): ScriptedPlayer 
 /** The operator signs, and the gate takes the player to the next outpost. */
 function travelOn(p: ScriptedPlayer, stop: RouteStop): boolean {
   if (!stop.next) return true;
-  for (const beat of SIGNATURES[stop.depth] ?? []) signForBeat(p.sim, beat);
+  for (const beat of SIGNATURES[stop.depth] ?? []) localSession(p.sim).storyBeat(beat);
   const hubId = stop.next as 'hub_foundry';
   p.play((a) => a.commands.push({ type: 'travel_hub', hubId }));
   return p.sim.world.get(Run)?.depth === stop.depth + 1;
@@ -67,11 +73,13 @@ export function playCampaign(
   seed: number,
   weapon: WeaponClass,
   tell: (row: ZoneRow) => void = () => {},
+  replay?: { onTick: NonNullable<ScriptedPlayer['onTick']>; reloadAfter: number },
 ): CampaignResult {
-  const p = newCharacter(seed, weapon);
+  let p = newCharacter(seed, weapon);
+  p.onTick = replay?.onTick;
   const rows: ZoneRow[] = [];
   const stop = (stopped: string | null): CampaignResult => {
-    destroySim(p.sim);
+    destroyLocalSession(p.sim);
     return { seed, weapon, rows, stopped };
   };
   const play = (zone: string, name = zone): boolean => {
@@ -83,6 +91,14 @@ export function playCampaign(
   for (const outpost of ROUTE) {
     for (const { id } of outpost.zones) if (!play(id)) return stop(`${id} could not be cleared`);
     if (!travelOn(p, outpost)) return stop(`the gate of ${outpost.name} stayed shut`);
+    if (replay && outpost.depth === replay.reloadAfter) {
+      const save = parseSave(JSON.parse(JSON.stringify(localSession(p.sim).save())));
+      if (!save) return stop('invalid campaign save');
+      const depth = p.sim.world.get(Run)?.depth;
+      destroyLocalSession(p.sim);
+      p = new ScriptedPlayer(startLocalSession({ seed, scene: 'hub', depth, save }) as SimInternal, weapon);
+      p.onTick = replay.onTick;
+    }
   }
   const last = ROUTE.at(-1)?.zones ?? [];
   for (let i = 0; i < MAX_REPEATS && finaleMissing(p.sim, TOLD).includes('level'); i++) {

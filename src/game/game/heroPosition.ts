@@ -1,6 +1,7 @@
 /** Where the hero is on screen: between the last two simulation steps. */
+
+import { observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
-import { Facing, Player, Position, PrevPosition } from '../../sim/traits';
 import type { Point } from './targets';
 
 export interface HeroPosition {
@@ -17,18 +18,18 @@ export function createHeroPosition(sim: Sim): HeroPosition {
   return {
     focus,
     at(alpha) {
-      const e = sim.world.queryFirst(Player, Position);
-      const p = e?.get(Position);
+      const e = observeWorld(sim).players[0];
+      const p = e?.position;
       if (!e || !p) return focus;
-      const q = e.get(PrevPosition) ?? p;
+      const q = e.previous;
       focus.x = q.x + (p.x - q.x) * alpha;
       focus.z = q.z + (p.z - q.z) * alpha;
       return focus;
     },
     pose() {
-      const e = sim.world.queryFirst(Player, Position, Facing);
-      const p = e?.get(Position);
-      const f = e?.get(Facing);
+      const e = observeWorld(sim).players[0];
+      const p = e?.position;
+      const f = e?.facing;
       return p && f ? { x: p.x, z: p.z, angle: f.angle } : null;
     },
   };

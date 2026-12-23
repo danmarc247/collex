@@ -1,8 +1,7 @@
+import type { WorldObservation } from '../../sim/observations';
 /** Name labels of dropped items near the player. The same pass tells the minimap about the drops. */
 
-import type { Sim } from '../../sim/sim';
 import { CURRENCY_VACUUM_RADIUS } from '../../sim/systems/loot';
-import { Drop, Position } from '../../sim/traits';
 import { PICKUP } from '../../sim/tuning';
 import type { CameraRig } from '../camera';
 import type { LootLabel } from '../hud/state';
@@ -53,13 +52,10 @@ export function createLootLabels(
     /** Same array every frame. */
     labels,
     nearbyScrip: 0,
-    read(world: Sim['world'], rig: CameraRig, player: { x: number; z: number }, vp: Viewport): void {
+    read(world: WorldObservation, rig: CameraRig, player: { x: number; z: number }, vp: Viewport): void {
       labels.length = 0;
       this.nearbyScrip = 0;
-      world.query(Drop, Position).forEach((e) => {
-        const d = e.get(Drop);
-        const p = e.get(Position);
-        if (!d || !p) return;
+      world.drops.forEach(({ id: e, drop: d, position: p }) => {
         const d2 = (p.x - player.x) ** 2 + (p.z - player.z) ** 2;
         minimap.drop(p, d2);
         if (d.what === 'scrip' && d.age >= PICKUP.minAge && d2 <= CURRENCY_VACUUM_RADIUS ** 2)

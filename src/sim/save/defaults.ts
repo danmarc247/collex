@@ -20,6 +20,7 @@ import { cloneRecords, isPlainRecord, type SectorRecords } from './records';
 import { parseRegisteredSectorOrDefault } from './schemas/sectors';
 import { createDefaultLoadouts, createDefaultStash } from './schemas/storage';
 import { createDefaultSectorProgressSave } from './sector1Progress';
+import { canonicalSave } from './sectorRecords';
 import type { ExtendedSaveData, ResolvedInventoryState, ResolvedSaveData, SectorProgressSave } from './types';
 
 /** Hydrates optional `locked` and `grantedSkills` fields on a saved item and any socketed gems. */
@@ -95,6 +96,7 @@ function resolveProgressById(
 
 /** Hydrates all optional Section/Hub extension fields with deterministic safe defaults. */
 export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
+  save = canonicalSave(save);
   const inventory = resolveInventory(save.inventory);
   const stash = resolveStash(save.stash);
   const loadouts = save.loadouts ? structuredClone(save.loadouts) : createDefaultLoadouts();

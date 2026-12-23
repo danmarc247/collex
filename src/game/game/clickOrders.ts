@@ -1,8 +1,8 @@
 /** What a click with the left button makes the hero do: walk, attack, pick up, talk. Some orders wait until he is there. */
 import type { Actions, Command } from '../../sim/actions';
+import { observeTargets } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import { MANUAL_GEAR_PICKUP_RADIUS } from '../../sim/systems/loot';
-import { Drop, Position } from '../../sim/traits';
 import { attackRange, type DropTarget, type Point } from './targets';
 
 /** What lies under the cursor. */
@@ -66,12 +66,8 @@ export function createClickOrders(deps: {
   const pickUpNow = (dropEntityId: number): void => command({ type: 'pickup_item', dropEntityId });
 
   const placeOf = (entityId: number): Point | null => {
-    let place: Point | null = null;
-    sim.world.query(Drop, Position).forEach((e) => {
-      const p = (e as number) === entityId ? e.get(Position) : undefined;
-      if (p) place = { x: p.x, z: p.z };
-    });
-    return place;
+    for (const target of observeTargets(sim, 'gear')) if (target.id === entityId) return target;
+    return null;
   };
 
   return {
@@ -83,7 +79,7 @@ export function createClickOrders(deps: {
       if (enemy) {
         actions.aimX = enemy.x;
         actions.aimZ = enemy.z;
-        if (distance(enemy) <= attackRange(sim.world)) {
+        if (distance(enemy) <= attackRange(sim)) {
           cancel();
           return true;
         }

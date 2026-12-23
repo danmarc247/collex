@@ -33,7 +33,9 @@ export function createPlaceDownloads(
       });
       const request = ++generation;
       files.setPaused(true);
-      void Promise.allSettled(places.map((place) => placeFiles(place, tier))).then((results) => {
+      void Promise.allSettled(
+        places.map((place) => placeFiles(place, tier, now.onTitle ? 'title' : 'level')),
+      ).then((results) => {
         if (request !== generation) return;
         // A missing speculative chunk must not prevent travel or other prefetches.
         files.want(results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])));

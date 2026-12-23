@@ -18,7 +18,18 @@ const HUBS: ReadonlySet<TilesetId> = new Set(SECTORS.map((s) => s.hub));
 
 const sitePath = (path: string): string => path.replace(/^\/?(public\/)?/, '');
 
-export async function placeFiles(id: TilesetId, tier: TierName): Promise<string[]> {
+export async function placeFiles(
+  id: TilesetId,
+  tier: TierName,
+  phase: 'title' | 'level' = 'level',
+): Promise<string[]> {
+  // Before character selection either the tutorial or a saved outpost can win.
+  // Warm the player, common skeleton and stand-in first. Never fetch both sets of scenery.
+  if (phase === 'title') {
+    const { auditor, standin } = CHARACTERS;
+    const animation = ANIMS[auditor.anim];
+    return [auditor.file, ...(animation ? [animation.file] : []), standin.file].map(sitePath);
+  }
   const tileset = TILESETS[id];
   const files: string[] = [];
   for (const c of Object.values(CHARACTERS)) files.push(c.file);

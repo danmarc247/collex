@@ -2,6 +2,7 @@
 import type { AudioEngine } from '../../../engine/audio/api';
 import type { Command } from '../../../sim/actions';
 import { createShiftIntro } from '../../../sim/npc/shiftIntro';
+import { observeRun } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
 import { setActiveChassisProfile } from '../../../sim/systems/chassisProfiles';
 import {
@@ -11,7 +12,6 @@ import {
   travelToSectorHub,
 } from '../../../sim/systems/flow';
 import { createPrologueState } from '../../../sim/systems/prologueOnboarding';
-import { Run } from '../../../sim/traits';
 import type { CharacterSession } from '../../characterSession';
 import { DEBUG_SLOT_ID } from '../../contracts/debugAccess';
 import { zoneLabel } from '../../deployZone';
@@ -37,7 +37,7 @@ export function createFlowIntents(deps: {
   levels(): Pick<LevelViews, 'built' | 'travel'>;
 }): FlowIntents {
   const { sim, testMode, flow, session, saving, audio } = deps;
-  const run = () => sim.world.get(Run);
+  const run = () => observeRun(sim);
   const travel = (label: string, work?: () => void) => deps.levels().travel(label, work);
 
   const playCharacter = (): void => {

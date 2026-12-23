@@ -25,8 +25,8 @@ import { findSectorForTileset } from '../../../engine/sectors/manifests';
 import type { SimEvent } from '../../../sim/events';
 import { hexWorldBounds } from '../../../sim/hex';
 import type { PropKind } from '../../../sim/level';
+import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-import { Run } from '../../../sim/traits';
 import { createSectorLoader, type SectorLoader } from '../../sectors/registry';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { createGalleryLevelView } from '../zones/galleryLevelView';
@@ -350,7 +350,7 @@ export function createLevelView(
         if (e) handle(e);
       }
       paint.flush();
-      const run = s.world.get(Run);
+      const run = observeWorld(s).run;
       syncUniforms(uniforms, frame, ctx.reducedMotion, run?.exitOpen ?? false);
       walls?.update(ctx.camera.position, frame);
       computeFlickerLevels(level, frame.tick, ctx.reducedMotion, levels, ctx.reduceFlashing);

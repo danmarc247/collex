@@ -1,7 +1,5 @@
 import type * as THREE from 'three/webgpu';
-import { getAilmentState } from '../sim/systems/ailments';
-import { getActiveChassisProfile } from '../sim/systems/chassisProfiles';
-import { Inventory, Run, VendorStock } from '../sim/traits';
+import { observeWorld } from '../sim/observations';
 import { createPassivesFeed } from './combatHudFeed';
 import { createCampaignFeed } from './contracts/campaignProgress';
 import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from './contracts/sector1Gate';
@@ -92,10 +90,8 @@ export function createHudSync(
       sector2.reset();
     },
     build(sim, events, rig, focus, vp, dt, outpostHud) {
-      const world = sim.world;
-      const run = world.get(Run);
-      const inv = world.get(Inventory);
-      const stock = world.get(VendorStock);
+      const world = observeWorld(sim);
+      const { run, inventory: inv, stock } = world;
       if (!run || !inv || !stock) return {};
       const inOutpost = run.scene === 'hub';
 
@@ -106,8 +102,8 @@ export function createHudSync(
       const scan = enemies.read(sim, run.level, rig, focus, vp);
       loot.read(world, rig, focus, vp);
       minimap.finish(sim, run.exitOpen, focus, scan);
-      const chassis = getActiveChassisProfile(sim);
-      const ailments = getAilmentState(sim);
+      const chassis = world.chassis;
+      const ailments = world.ailments;
       const clearanceNow = clearance.read(sim, run, scan, levelChanged);
 
       const panelHud = outpostHud !== undefined ? outpostHud : boundHud;

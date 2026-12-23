@@ -1,5 +1,5 @@
 /**
- * Draws the floor hazards of the zones in Sectors IV and V from `readLateZoneHazards`.
+ * Draws the floor hazards of the zones in Sectors IV and V from the frame snapshot.
  *
  * All zones share one look, unlike any attack marker: metal housings set into the floor around the
  * circle and a plain double line. During the warning their lamps light up one after another, like a
@@ -7,6 +7,7 @@
  * differ from zone to zone.
  */
 import * as THREE from 'three/webgpu';
+import { observeWorld } from '../../../../sim/observations';
 import {
   isMarkedSquare,
   LATE_HAZARD_TUNING,
@@ -14,7 +15,6 @@ import {
   type LateHazardKind,
   type LateHazardSpec,
   type LateZoneHazards,
-  readLateZoneHazards,
 } from '../../../../sim/systems/lateZoneHazards';
 import type { SectorEffects, SectorFrame } from './frame';
 import { HardwareBatch } from './hardwareBatch';
@@ -104,7 +104,7 @@ export class ZoneHazardEffects implements SectorEffects {
   update(f: SectorFrame): void {
     this.hardware.begin();
     this.energy.begin();
-    const zone = readLateZoneHazards(f.sim);
+    const zone = observeWorld(f.sim).effects.zone;
     if (zone)
       for (const h of zone.hazards)
         if (f.player && Math.hypot(h.x - f.player.x, h.z - f.player.z) <= HAZARD_LOOK.seenWithin)
@@ -113,7 +113,7 @@ export class ZoneHazardEffects implements SectorEffects {
     this.energy.end();
   }
 
-  private hazard(f: SectorFrame, zone: LateZoneHazards, h: LateHazard): void {
+  private hazard(f: SectorFrame, zone: Pick<LateZoneHazards, 'spec'>, h: LateHazard): void {
     const { spec } = zone;
     // Steps in this phase at the moment that is drawn; alpha 1 is right after the last step.
     const now = Math.max(0, h.steps - 1 + f.alpha);

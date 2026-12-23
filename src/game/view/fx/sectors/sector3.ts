@@ -1,18 +1,15 @@
+import { observeWorld } from '../../../../sim/observations';
 /**
- * Draws the enemy, elite and boss abilities of Sector III from `readSector3Behaviours`:
+ * Draws the enemy, elite and boss abilities of Sector III from the frame snapshot:
  * wall columns, the triple beam and its emitters, death flares, mirror plates that turn shots away,
  * charged prisms, immunity shells, the devices of the elite affixes and the player's weak spot after
  * an ambush. Cloaks are part of the figure and live in `actors/cloak.ts`.
  */
-import type { Entity } from 'koota';
+
 import * as THREE from 'three/webgpu';
 import { ACT3_ENEMY_ROSTER } from '../../../../sim/enemies/act3GalleryRoster';
 import { hexToWorld } from '../../../../sim/hex';
-import {
-  readSector3Behaviours,
-  type Sector3Barrier,
-  type Sector3EnemyState,
-} from '../../../../sim/systems/sector3Behaviours';
+import type { Sector3Barrier, Sector3EnemyState } from '../../../../sim/systems/sector3Behaviours';
 import { TELEGRAPH } from '../fx-tuning';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
 import { HardwareBatch } from './hardwareBatch';
@@ -91,7 +88,7 @@ export class Sector3Effects implements SectorEffects {
   update(f: SectorFrame): void {
     this.hardware.begin();
     this.energy.begin();
-    const s = readSector3Behaviours(f.sim);
+    const s = observeWorld(f.sim).effects.gallery;
     if (s) {
       for (const b of s.barriers) this.wall(f, b);
       for (const b of s.flares)
@@ -118,7 +115,7 @@ export class Sector3Effects implements SectorEffects {
     }
   }
 
-  private enemy(f: SectorFrame, e: Entity, st: Sector3EnemyState): void {
+  private enemy(f: SectorFrame, e: number, st: Sector3EnemyState): void {
     const pose = enemyPose(f, e);
     if (!pose) return;
     if (st.beam) this.tripleBeam(f, st.beam);

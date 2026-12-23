@@ -1,9 +1,6 @@
-import {
-  type ExtendedSaveData,
-  registerSector1SaveBridge,
-  sectorProgressFromSave,
-  sectorProgressToSave,
-} from '../../../save';
+import { registerSector1SaveBridge } from '../../../save/liveBridges';
+import { sectorProgressFromSave, sectorProgressToSave } from '../../../save/sector1Progress';
+import type { ExtendedSaveData } from '../../../save/types';
 import type { Sim } from '../../../sim';
 import { createSectorProgressState, type SectorProgressState } from '../../sectorProgress';
 import type { LiveSector1State } from './types';

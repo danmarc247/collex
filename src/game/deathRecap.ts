@@ -1,10 +1,10 @@
 /** Says what killed the player, for the death screen. Read once, when the player dies. */
 
+import { observeWorld } from '../sim/observations';
 import type { Sim } from '../sim/sim';
 import type { DamageCause, DamageSource } from '../sim/systems/damageCause';
 import { readDamageHistory, readKillingBlow } from '../sim/systems/damageHistory';
 import { ENEMY_AFFIX_POOL } from '../sim/systems/enemyAffixes';
-import { Health, Player } from '../sim/traits';
 import { deathHint } from './deathHint';
 import { bossDisplayName } from './hud/bossName';
 import type { DeathRecapState } from './hud/state';
@@ -35,7 +35,7 @@ export function buildDeathRecap(sim: Sim): DeathRecapState | null {
   const blow = readKillingBlow(sim);
   if (!blow) return null;
   const tilesetId = sim.level.tilesetId;
-  const maxHp = Math.max(1, sim.world.queryFirst(Player, Health)?.get(Health)?.max ?? 1);
+  const maxHp = Math.max(1, observeWorld(sim).players[0]?.health?.max ?? 1);
   const share = (amount: number) => Math.round((amount / maxHp) * 100);
 
   // One row per source and kind, however often it hit.

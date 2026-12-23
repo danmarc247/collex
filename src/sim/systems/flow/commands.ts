@@ -1,4 +1,5 @@
 import type { Command } from '../../actions';
+import { activeSector } from '../../content/registry';
 import {
   awardOutpostStanding,
   executeOutpostRecipe,
@@ -14,28 +15,19 @@ import { MAX_STIMS, removeItem } from '../../items';
 import { Health, Position } from '../../traits';
 import { deployFinale, deployZoneFromGate, mayTravelToHub } from '../campaignGate';
 import {
-  ensureSector1State,
-  ensureSector2State,
-  ensureSector3State,
   leaveSector,
   loadLevel,
   requireSector2Ops,
-  requireSector3Ops,
   resolveHubDepth,
   restockLevel,
-  setSector1Progress,
-  setSector2Progress,
-  setSector3Progress,
   vendorStock,
 } from '../flowState';
-import { deploySector1Zone, deploySector2Zone } from '../flowZone';
 import { emit, inventory, must, run, type SimInternal } from '../internal';
 import { spawnDrops } from '../loot';
 import { outpost4Command } from '../outpostIVServices';
 import { injectStim, stimHelps } from '../playerRecovery';
 import { PROVING_MODES, setProvingMode } from '../provingBay';
 import { preserveTrainingStim } from '../provingBay/playerSafety';
-import { saveFloorCheckpoint } from '../sectorProgress';
 import { respawn, travel } from './travel';
 
 /** Commands the economy does not own. Returns true when handled here. */
@@ -94,13 +86,13 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       return true;
     case 'deploy_sector1_zone': {
       const r = run(sim.world);
-      if (r.scene === 'hub' && r.depth === 0) deploySector1Zone(sim, cmd.zoneId);
+      if (r.scene === 'hub' && r.depth === 0) deployZoneFromGate(sim, cmd.zoneId);
       return true;
     }
     case 'deploy_sector2_zone': {
       const r = run(sim.world);
       if (r.scene === 'hub' && r.depth === 1) {
-        deploySector2Zone(sim, cmd.zoneId, { floorIndex: cmd.floorIndex });
+        deployZoneFromGate(sim, cmd.zoneId, cmd.floorIndex);
       }
       return true;
     }
@@ -113,54 +105,11 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
     case 'travel_hub': {
       const r = run(sim.world);
       if (r.flow !== 'playing') return true;
-      const s1 = ensureSector1State(sim);
-      const s2 = ensureSector2State(sim);
-      const s3 = ensureSector3State(sim);
-      const ops2 = requireSector2Ops();
       if (!mayTravelToHub(sim, cmd.hubId)) {
         emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
         return true;
       }
-      if (s1.activeZoneId && s1.descent) {
-        setSector1Progress(
-          sim,
-          s1,
-          saveFloorCheckpoint(s1.progress, s1.activeZoneId, s1.descent.currentFloor),
-        );
-        s1.dirty = true;
-        s1.activeZoneId = null;
-        s1.descent = null;
-        s1.bossEntity = null;
-        s1.lastDescentEvents = [];
-      }
-      if (s2.activeZoneId && s2.descent) {
-        setSector2Progress(
-          sim,
-          s2,
-          ops2.saveFloorCheckpoint(s2.progress, s2.activeZoneId, s2.descent.currentFloor),
-        );
-        s2.dirty = true;
-        s2.activeZoneId = null;
-        s2.descent = null;
-        s2.zoneLevel = null;
-        s2.bossLevel = null;
-        s2.bossEntity = null;
-        s2.lastDescentEvents = [];
-      }
-      if (s3.activeZoneId && s3.descent) {
-        setSector3Progress(
-          sim,
-          s3,
-          requireSector3Ops().saveFloorCheckpoint(s3.progress, s3.activeZoneId, s3.descent.currentFloor),
-        );
-        s3.dirty = true;
-        s3.activeZoneId = null;
-        s3.descent = null;
-        s3.zoneLevel = null;
-        s3.bossLevel = null;
-        s3.bossEntity = null;
-        s3.lastDescentEvents = [];
-      }
+      activeSector(sim)?.travel?.checkpoint(sim);
       if (r.scene !== 'hub') {
         leaveSector(sim, false);
       }

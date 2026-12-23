@@ -4,6 +4,7 @@ import { HUB_COLLAPSE } from '../../level/hubs/hub_collapse';
 import { LATE_ZONE_NAMES } from '../../level/tuning';
 import { buildWetRoomFinale } from '../../level/wetRoomFinale';
 import type { Sim } from '../../sim';
+import { lateTravel } from '../../systems/flow/sectorTravel';
 import { stepSector5Behaviours } from '../../systems/sector5Behaviours';
 import {
   ZONE_CLEARANCE_STATUSES,
@@ -180,6 +181,7 @@ const SECTOR5_ZONES: readonly ZoneModule[] = SECTOR5_ZONE_IDS.map<ZoneModule>((z
 export const sector5Adapter: SectorModule<Sector5ProgressState> = {
   id: SECTOR_CATALOG[5].sectorId,
   order: SECTOR_CATALOG[5].id,
+  travel: lateTravel(SECTOR_CATALOG[5].sectorId),
   displayName: 'SECTOR V — COLLAPSE SANCTUARY',
   hub: {
     id: SECTOR_CATALOG[5].hubTileset,

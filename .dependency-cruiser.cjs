@@ -28,6 +28,18 @@ module.exports = {
 	forbidden: [
 		...adapterRules,
 		{
+			name: 'game-uses-local-session',
+			severity: 'error',
+			from: { path: '^src/game/', pathNot: '^src/game/contracts/simTransport\\.ts$' },
+			to: { path: '^src/sim/(step|commands|npc/operatorSignatures)\\.ts$' },
+		},
+		{
+			name: 'presentation-uses-observations',
+			severity: 'error',
+			from: { path: '^src/game/', pathNot: '^src/game/(contracts/simTransport|game/reviewStart)\\.ts$' },
+			to: { path: '^src/sim/traits(\\.ts|/)', dependencyTypesNot: ['type-only'] },
+		},
+		{
 			name: 'sim-usage-write-only',
 			severity: 'error',
 			from: { path: '^src/sim/', pathNot: '^src/sim/usage\\.ts$' },

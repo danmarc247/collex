@@ -9,8 +9,8 @@ import {
   type HubRoutinesSnapshot,
   stepHubRoutines,
 } from '../../../sim/npc/hubRoutines';
+import { observeWorld } from '../../../sim/observations';
 import { type Sim, STEP } from '../../../sim/sim';
-import { Inventory, IsPlayer, Position, Run } from '../../../sim/traits';
 import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';
 import type { FrameInfo, ViewContext } from '../types';
 import { crewLabels } from './crewLabels';
@@ -95,7 +95,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed
   return {
     update(s: Sim, frame: FrameInfo) {
       const bridge = s as Sim & SimHubBridge;
-      const run = s.world.get(Run);
+      const run = observeWorld(s).run;
       const sectorsCleared = run?.sectorsCleared ?? 0;
       const deaths = run?.deaths ?? 0;
       const know = run?.friction ?? 0;
@@ -105,8 +105,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed
       const bossDefeated = bridge.telemetryWall?.bossDefeated ?? sectorsCleared >= SECTOR_01_WING_COUNT;
       landmarks.syncDiorama(wingsCleared, bossDefeated, frame.dt, ctx.reduceFlashing);
 
-      const playerEntity = s.world.queryFirst(IsPlayer, Position);
-      const playerPosComp = playerEntity?.get(Position);
+      const playerPosComp = observeWorld(s).players[0]?.position;
       scratchPlayerPos.x = playerPosComp ? playerPosComp.x : frame.focus.x;
       scratchPlayerPos.z = playerPosComp ? playerPosComp.z : frame.focus.z;
 
@@ -123,7 +122,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed
         scratchCalibration.rifle = 0;
         scratchCalibration.proptool = 0;
 
-        const inv = s.world.get(Inventory);
+        const inv = observeWorld(s).inventory;
         if (inv) {
           const equipped = inv.equipped.weapon;
           if (equipped?.weaponClass) {

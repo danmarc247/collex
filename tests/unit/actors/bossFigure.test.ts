@@ -11,13 +11,14 @@ import {
 import { bossSpecForSector } from '../../../src/game/view/actors/bossModels';
 import { BOSS_CLIPS, BOSS_MOTION } from '../../../src/game/view/actors/bossMotion';
 import type { CharacterRig } from '../../../src/game/view/actors/character';
+import { observedEnemy, observeWorld } from '../../../src/sim/observations';
 import {
   getLiveBossState,
   type LiveBossAttackTelegraph,
   registerLiveBoss,
 } from '../../../src/sim/systems/bossChoreography';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
-import type { SimInternal } from '../../../src/sim/systems/internal';
+import { must, type SimInternal } from '../../../src/sim/systems/internal';
 import { refSim } from '../sim/helpers';
 
 const chase = { state: 'chase', steps: 0, speed: 0, attack: 0, windup: 0 } as const;
@@ -37,7 +38,7 @@ test('it follows a Sector attack from the warning over the blow back to rest', (
   const cast = (now: number, progress: number | null) => {
     live.activeAttackTelegraph =
       progress === null ? null : ({ progress, active: true } as unknown as LiveBossAttackTelegraph);
-    return watch.read(sim.world, boss, chase, now).cast;
+    return watch.read(must(observedEnemy(observeWorld(sim), Number(boss))), chase, now).cast;
   };
   expect(cast(0, null)).toBeNull();
   expect(cast(1, 0.2)).toMatchObject({ progress: 0.2, struck: -1 });
@@ -55,15 +56,15 @@ test('it follows a Sector attack from the warning over the blow back to rest', (
 test('it counts the steps since the last phase change', () => {
   const { sim, boss, live } = bossInArena();
   const watch = new BossWatch();
-  expect(watch.read(sim.world, boss, chase, 0).shifted).toBe(-1);
+  expect(watch.read(must(observedEnemy(observeWorld(sim), Number(boss))), chase, 0).shifted).toBe(-1);
   live.invulnTicks = 48;
-  expect(watch.read(sim.world, boss, chase, 10).shifted).toBe(0);
+  expect(watch.read(must(observedEnemy(observeWorld(sim), Number(boss))), chase, 10).shifted).toBe(0);
   live.invulnTicks = 28;
-  expect(watch.read(sim.world, boss, chase, 30).shifted).toBe(20);
+  expect(watch.read(must(observedEnemy(observeWorld(sim), Number(boss))), chase, 30).shifted).toBe(20);
   live.invulnTicks = 0;
-  watch.read(sim.world, boss, chase, 60);
+  watch.read(must(observedEnemy(observeWorld(sim), Number(boss))), chase, 60);
   live.invulnTicks = 48;
-  expect(watch.read(sim.world, boss, chase, 900).shifted).toBe(0);
+  expect(watch.read(must(observedEnemy(observeWorld(sim), Number(boss))), chase, 900).shifted).toBe(0);
   sim.world.destroy();
 });
 

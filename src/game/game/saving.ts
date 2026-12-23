@@ -1,7 +1,8 @@
 /** Starting and saving the character: on request, every few seconds, and when the page is left. */
-import { toSave } from '../../sim/save';
+
 import type { Sim } from '../../sim/sim';
 import { type CharacterSession, persistCharacter, reloadAndStart } from '../characterSession';
+import { localSession } from '../contracts/simTransport';
 import type { Flow } from '../flow';
 import type { GameModules } from '../modules';
 import { GAME } from './tuning.data';
@@ -35,7 +36,7 @@ export function createSaving(deps: {
     sinceSave = 0;
     if (!deps.useSaves) return;
     const seen = deps.seenBeatIds();
-    const data = () => (seen.size > 0 ? toSave(sim, { seenBeatIds: [...seen] }) : toSave(sim));
+    const data = () => localSession(sim).save(seen.size > 0 ? { seenBeatIds: [...seen] } : undefined);
     // Start the write synchronously for pagehide. Report overlapping results in request order.
     const write = persistCharacter(session, data, modules.narrator).catch(() => false);
     reported = Promise.all([reported, write]).then(([, ok]) => {

@@ -18,7 +18,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { layerViolation } from '../../../scripts/architecture-layers';
+import { layerViolation, presentationViolation } from '../../../scripts/architecture-layers';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const SRC = join(ROOT, 'src');
@@ -136,6 +136,8 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
     const code = stripComments(readFileSync(abs, 'utf8'));
     const inSim = file.startsWith('src/sim/');
 
+    const violation = presentationViolation(file.slice(4), code);
+    if (violation) report({ file, line: 1, spec: 'world', target: 'ECS', rule: violation });
     for (const { spec, line } of imports(code)) {
       if (spec.startsWith('.')) {
         const target = resolveLocal(abs, spec);
@@ -271,4 +273,21 @@ test('frame presentation stays independent of full simulation snapshots', () => 
   // A summary walks every paint cell and enemy. Only explicit snapshots need that work.
   const presentation = readFileSync(join(SRC, 'game/game/present.ts'), 'utf8');
   expect(presentation).not.toContain('sim/summary');
+});
+
+test('Enforced module boundaries reject clock bypasses and sector-private imports', () => {
+  expect(layerViolation('game/hud/panel.ts', 'sim/step.ts')).toBeTruthy();
+  expect(layerViolation('game/hud/panel.ts', 'sim/commands.ts')).toBeTruthy();
+  expect(layerViolation('game/sectors/sector1.ts', 'game/sectors/sector2.ts')).toBeTruthy();
+  expect(
+    layerViolation('sim/content/adapters/sector1Adapter.ts', 'sim/content/adapters/sector2Adapter.ts'),
+  ).toBeTruthy();
+  expect(
+    layerViolation('sim/systems/flow/sector1/state.ts', 'sim/systems/flow/sector3/state.ts'),
+  ).toBeTruthy();
+  expect(layerViolation('game/sectors/sector1.ts', 'shared/sectorCatalog.ts')).toBeUndefined();
+  expect(layerViolation('game/contracts/simTransport.ts', 'sim/step.ts')).toBeUndefined();
+  expect(presentationViolation('game/view/actors/index.ts', 'sim.world.query(Enemy)')).toBeTruthy();
+  expect(presentationViolation('game/worldUi/menu.ts', 'sim?.world?.get(Run)')).toBeTruthy();
+  expect(presentationViolation('game/hud/gear.ts', 'observeInventory(sim)')).toBeUndefined();
 });

@@ -15,6 +15,7 @@ import { entityIndex } from '../../entityIndex';
 import { HUB_GALLERY } from '../../level/hubs/hub_gallery';
 import type { Sim } from '../../sim';
 import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
+import { sector3Travel } from '../../systems/flow/sectorTravel';
 import { stepSector3Behaviours } from '../../systems/sector3Behaviours';
 import {
   authorizeGalleryTransit,
@@ -252,6 +253,7 @@ export const sector3ProgressionOps: Sector3AdapterOps = {
 export const sector3Adapter: SectorModule<Sector3ProgressState> = {
   id: SECTOR_CATALOG[3].sectorId,
   order: SECTOR_CATALOG[3].id,
+  travel: sector3Travel,
   displayName: SECTOR3_NAME,
   hub: {
     id: SECTOR_CATALOG[3].hubTileset,
@@ -261,7 +263,10 @@ export const sector3Adapter: SectorModule<Sector3ProgressState> = {
     nextSectorGate: {
       targetHubId: OUTPOST_4_HUB_ID,
       isUnlocked(sim: Sim): boolean {
-        return (readSector3ProgressFromSim(sim) ?? createSector3ProgressState()).canAccessOutpost4;
+        return canTravelFromSector3ToHub(
+          readSector3ProgressFromSim(sim) ?? createSector3ProgressState(),
+          OUTPOST_4_HUB_ID,
+        ).allowed;
       },
     },
   },

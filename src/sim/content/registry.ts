@@ -114,6 +114,15 @@ export function listSectorModules(): readonly SectorModule[] {
   return orderedSectors;
 }
 
+/** Hub indices are one-based, while play and save data use zero-based depths. */
+export function sectorAtDepth(depth: number): SectorModule | undefined {
+  return listSectorModules().find((mod) => mod.hub.hubIndex === depth + 1);
+}
+
+export function activeSector(sim: Sim): SectorModule | undefined {
+  return listSectorModules().find((mod) => mod.travel?.active(sim));
+}
+
 /** Looks up a registered `HubModule` by its hub id. */
 export function getHubModule(hubId: string): HubModule | undefined {
   return hubsById.get(hubId);

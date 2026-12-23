@@ -1,9 +1,9 @@
 /** The player for the HUD: health and energy each frame, and the figures of the run, copied only on a change. */
 import type { TraitRecord } from 'koota';
 import type { InventoryState, WeaponClass } from '../../sim/items';
-import type { Sim } from '../../sim/sim';
+import type { WorldObservation } from '../../sim/observations';
 import type { ChassisProfileId } from '../../sim/systems/chassisProfiles';
-import { Facing, Health, Player, Position, type Run } from '../../sim/traits';
+import type { Run } from '../../sim/traits';
 import type { HudState } from '../hud/state';
 
 type RunValues = TraitRecord<typeof Run>;
@@ -34,7 +34,7 @@ export function createCharacterFeed() {
 
   return {
     /** The result is reused. Without a player it holds the values of an empty body. */
-    vitals(world: Sim['world']): Vitals {
+    vitals(world: WorldObservation): Vitals {
       vitals.hp = 0;
       vitals.hpMax = 1;
       vitals.energy = 0;
@@ -42,11 +42,11 @@ export function createCharacterFeed() {
       vitals.dodgeCooling = false;
       vitals.angle = 0;
       vitals.weaponClass = 'baton';
-      const player = world.queryFirst(Player, Position);
+      const player = world.players[0];
       if (player === undefined) return vitals;
-      const h = player.get(Health);
-      const P = player.get(Player);
-      const f = player.get(Facing);
+      const h = player.health;
+      const P = player.player;
+      const f = player.facing;
       if (h) {
         vitals.hp = h.hp;
         vitals.hpMax = h.max;

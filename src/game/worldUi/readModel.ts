@@ -1,6 +1,6 @@
 import { type Item, type ItemSlot, TIER_COLORS, TIER_NAMES, type Tier } from '../../sim/items';
+import { observeTerminal } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
-import { Health, Inventory, Player, Run } from '../../sim/traits';
 import type { TerminalEquippedEntry, TerminalReadModel } from './types';
 
 const SLOT_ORDER: readonly { readonly slot: ItemSlot; readonly label: string }[] = [
@@ -58,10 +58,7 @@ function resolveObjectiveSummary(sectorsCleared: number, level: number): string 
  * Defensive against partial or invalid simulation inputs; never mutates ECS state.
  */
 export function buildTerminalReadModel(sim: Sim | null | undefined): TerminalReadModel {
-  const run = sim?.world?.get?.(Run);
-  const inv = sim?.world?.get?.(Inventory);
-  const playerEntity = sim?.world?.queryFirst?.(Player, Health);
-  const health = playerEntity?.get?.(Health);
+  const { run, inv, health } = observeTerminal(sim);
 
   const clearanceLevel = clampInt(run?.level, 1, 30, 1);
   const xp = clampInt(Math.floor(run?.xp ?? 0), 0, 1_000_000, 0);

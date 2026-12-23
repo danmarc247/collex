@@ -1,8 +1,9 @@
+import { observeElite } from '../../sim/observations';
+
 /** What hits, explosions and stims do to the screen: shake, flash, and the short freeze of a heavy hit. */
 
-import type { Entity, World } from 'koota';
 import type { SimEvent } from '../../sim/events';
-import { Enemy } from '../../sim/traits';
+import type { Sim } from '../../sim/sim';
 import type { CameraRig } from '../camera';
 import { applyFeedback, feedbackFor } from '../feedback';
 import { createFlashLimiter, type FlashLimiter } from '../flashLimiter';
@@ -17,7 +18,7 @@ export interface ScreenFeedback {
 export function createScreenFeedback(deps: {
   rig: Pick<CameraRig, 'addShake'>;
   reducedMotion(): boolean;
-  world?: World;
+  sim?: Sim;
   testMode?: boolean;
   scales?(): { shakeScale: number; flashScale: number };
 }): ScreenFeedback {
@@ -26,8 +27,7 @@ export function createScreenFeedback(deps: {
   let freeze = { remaining: 0, refractory: 0 };
   const idle = feedbackFor([], false);
   const isElite = (id: number) => {
-    const entity = id as Entity;
-    return deps.world?.has(entity) === true && entity.get(Enemy)?.elite === true;
+    return deps.sim ? observeElite(deps.sim, id) : false;
   };
   const reduced = () => deps.testMode || deps.reducedMotion();
   return {

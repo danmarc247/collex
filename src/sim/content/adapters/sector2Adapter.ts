@@ -27,6 +27,7 @@ import {
   upgradeOutpost2RestockTier,
 } from '../../systems/act2FoundryHazards';
 import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
+import { sector2Travel } from '../../systems/flow/sectorTravel';
 import { alignHeatSink } from '../../systems/foundry/cooling';
 import {
   authorizeFoundryTransit,
@@ -413,6 +414,7 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
 export const sector2Adapter: SectorModule<Sector2ProgressState> = {
   id: SECTOR_CATALOG[2].sectorId,
   order: SECTOR_CATALOG[2].id,
+  travel: sector2Travel,
   displayName: 'SECTOR II — SODIUM FOUNDRY',
   hub: {
     id: SECTOR_CATALOG[2].hubTileset,
@@ -422,7 +424,10 @@ export const sector2Adapter: SectorModule<Sector2ProgressState> = {
     nextSectorGate: {
       targetHubId: OUTPOST_3_HUB_ID,
       isUnlocked(sim: Sim): boolean {
-        return (readSector2ProgressFromSim(sim) ?? createSector2ProgressState()).canAccessOutpost3;
+        return canTravelFromSector2ToHub(
+          readSector2ProgressFromSim(sim) ?? createSector2ProgressState(),
+          OUTPOST_3_HUB_ID,
+        ).allowed;
       },
     },
   },

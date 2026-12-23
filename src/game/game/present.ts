@@ -3,8 +3,8 @@ import * as THREE from 'three/webgpu';
 import type { Pipeline } from '../../engine/look';
 import type { StatsOverlay } from '../../engine/statsOverlay';
 import type { SimEvent } from '../../sim/events';
+import { observeWorld, withObservationFrame } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
-import { Clock, Run } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
@@ -111,38 +111,39 @@ export function createPresent(deps: {
     particles.update(dt);
   };
 
-  return (alpha, dt) => {
-    const tick = sim.world.get(Clock)?.tick ?? 0;
-    const at = hero.at(alpha);
-    const time = Math.max(0, (tick - 1 + alpha) / 60);
-    const events = deps.steps.takeEvents();
-    const audible = deps.loot?.begin(events) ?? events;
-    deps.feedback.handle(events);
+  return (alpha, dt) =>
+    withObservationFrame(sim, () => {
+      const tick = observeWorld(sim).tick;
+      const at = hero.at(alpha);
+      const time = Math.max(0, (tick - 1 + alpha) / 60);
+      const events = deps.steps.takeEvents();
+      const audible = deps.loot?.begin(events) ?? events;
+      deps.feedback.handle(events);
 
-    const playing = flow.state === 'playing';
-    const captured = hud.capturesInput() || terminal.captured;
-    rig.setFocusOverride(terminal.framing);
-    rig.update(at, playing && !captured ? playerInput.aim : null, dt, time);
-    const friction = (sim.world.get(Run)?.friction ?? 0) / 100;
-    const decay = deps.decay(friction);
-    levels.frame.damagePrefix = events.length ? labelsFor(decay).floatPrefix : '';
-    updateLevel(events, at, tick, alpha, dt);
-    tension.update(at, dt);
-    grade?.(sim.level, tick, flow.state === 'title' || hud.worldMapOpen());
-    updateScreen(at, friction, dt);
-    deps.sound(audible, at, tick, dt);
-    deps.story(events, at, dt);
-    deps.showHud(events, at, decay, dt);
-    const bypass =
-      !playing || hud.capturesInput() || terminal.captured || deps.settings.current.reducedMotion;
-    const opacity = showArrivalHud(bypass ? 1 : levels.built ? rig.arrivalProgress : 0);
-    updateCursor(playing, time, opacity);
-    deps.showTitle(flow.state === 'title' && !testMode);
-    updateParticles(events, dt);
+      const playing = flow.state === 'playing';
+      const captured = hud.capturesInput() || terminal.captured;
+      rig.setFocusOverride(terminal.framing);
+      rig.update(at, playing && !captured ? playerInput.aim : null, dt, time);
+      const friction = (observeWorld(sim).run?.friction ?? 0) / 100;
+      const decay = deps.decay(friction);
+      levels.frame.damagePrefix = events.length ? labelsFor(decay).floatPrefix : '';
+      updateLevel(events, at, tick, alpha, dt);
+      tension.update(at, dt);
+      grade?.(sim.level, tick, flow.state === 'title' || hud.worldMapOpen());
+      updateScreen(at, friction, dt);
+      deps.sound(audible, at, tick, dt);
+      deps.story(events, at, dt);
+      deps.showHud(events, at, decay, dt);
+      const bypass =
+        !playing || hud.capturesInput() || terminal.captured || deps.settings.current.reducedMotion;
+      const opacity = showArrivalHud(bypass ? 1 : levels.built ? rig.arrivalProgress : 0);
+      updateCursor(playing, time, opacity);
+      deps.showTitle(flow.state === 'title' && !testMode);
+      updateParticles(events, dt);
 
-    // One frame is several passes (shadows, scene, post); count them all.
-    renderer.info.reset();
-    if (!levels.warming) pipeline.render();
-    deps.statsOverlay.update(opacity);
-  };
+      // One frame is several passes (shadows, scene, post); count them all.
+      renderer.info.reset();
+      if (!levels.warming) pipeline.render();
+      deps.statsOverlay.update(opacity);
+    });
 }

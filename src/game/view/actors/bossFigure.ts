@@ -1,7 +1,5 @@
-/** The figure of a boss: a copy of its model on the rig of its actor, moved by what the boss does. */
-import type { Entity, World } from 'koota';
 import * as THREE from 'three/webgpu';
-import { getBossInvulnTicks, getLiveBossState } from '../../../sim/systems/bossChoreography';
+import type { ObservedEnemy } from '../../../sim/observations';
 import { mergeBossOutline } from '../wallVisibility/bossOutline';
 import { type BossModelSpec, type BossModelTemplate, cloneBossModel } from './bossModels';
 import { BOSS_MOTION, BossMotion, type BossSigns } from './bossMotion';
@@ -20,8 +18,8 @@ export class BossWatch {
   private invuln = 0;
 
   /** Once per frame; `now` is the simulation time in steps. */
-  read(world: World, boss: Entity, own: OwnState, now: number): BossSigns {
-    const invuln = getBossInvulnTicks(world, boss);
+  read(boss: ObservedEnemy, own: OwnState, now: number): BossSigns {
+    const invuln = boss.invulnerable;
     if (invuln > this.invuln) this.shiftAt = now;
     this.invuln = invuln;
     return {
@@ -31,7 +29,7 @@ export class BossWatch {
       attack: own.attack,
       windup: own.windup,
       shifted: this.shiftAt < 0 ? -1 : now - this.shiftAt,
-      cast: this.cast(getLiveBossState(world, boss)?.activeAttackTelegraph?.progress, now),
+      cast: this.cast(boss.attackProgress ?? undefined, now),
       dead: -1,
     };
   }

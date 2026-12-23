@@ -164,26 +164,34 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
     }
     updateNear(sim);
     if (simCommand(sim, cmd)) continue;
-    const r = run(sim.world);
-    const applied = applyEconomyCommand(cmd, {
-      inv: inventory(sim.world),
-      stock: vendorStock(sim),
-      rng: sim.rng.loot,
-      near: r.nearStation,
-      events: sim.events,
-      level: restockLevel(sim),
-      characterLevel: Math.max(1, r.level),
-      friction: r.friction,
-    });
+    const applied = trade(sim, cmd);
     if (applied && cmd.type === 'calibrate') creditOutpost4Calibration(sim);
     sim.statsDirty = true;
   }
+}
+
+function trade(sim: SimInternal, cmd: Actions['commands'][number]): boolean {
+  const r = run(sim.world);
+  return applyEconomyCommand(cmd, {
+    inv: inventory(sim.world),
+    stock: vendorStock(sim),
+    rng: sim.rng.loot,
+    near: r.nearStation,
+    events: sim.events,
+    level: restockLevel(sim),
+    characterLevel: Math.max(1, r.level),
+    friction: r.friction,
+  });
 }
 
 /** Only synchronous panel operations can run while the simulation clock is stopped. */
 export function transactHub(sim: SimInternal, command: Actions['commands'][number]): boolean {
   const state = run(sim.world);
   if (state.scene !== 'hub' || state.flow === 'dead') return false;
+  if (command.type === 'buy' || command.type === 'buyback') {
+    updateNear(sim);
+    return trade(sim, command);
+  }
   if (command.type === 'respec_chassis') {
     if (getActiveChassisProfile(sim) === command.profileId) return false;
     const actions = noActions();

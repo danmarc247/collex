@@ -5,11 +5,11 @@ import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { createStatsOverlay } from '../engine/statsOverlay';
 import type { Command } from '../sim/actions';
-import { destroySim } from '../sim/create';
 import { STEP } from '../sim/sim';
 import { createCameraRig } from './camera';
 import { takeStartRequest } from './characterSession';
 import { createCollapseController } from './collapse';
+import { destroyLocalSession, playerCommands } from './contracts/simTransport';
 import { enterZone, zoneLabel } from './deployZone';
 import { createRefusalNotice } from './finale/refusalNotice';
 import { createFlow } from './flow';
@@ -138,7 +138,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (playerInput.actions.waypointTravel) playerInput.pause();
     },
     travelToWaypoint: (point) => playerInput.travel(point),
-    command,
+    command: playerCommands(command, (cmd) => steps.purchase(cmd)),
     ...createFlowIntents({
       openDebug: () => hud.openDebug(),
       ...controls,
@@ -238,7 +238,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     openNearStation: () => room?.interact() ?? hubAccess.openNearStation(),
   });
   const feedback = createScreenFeedback({
-    world: sim.world,
+    sim,
     rig,
     testMode,
     scales: () => settings.current,
@@ -473,7 +473,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       collapse.dispose();
       score?.dispose();
       audio?.dispose();
-      destroySim(sim);
+      destroyLocalSession(sim);
     },
   };
 

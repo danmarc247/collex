@@ -1,12 +1,11 @@
 /** What the sound engine hears about the game: volumes from the settings, events, and the mix for the place of the hero. */
 import type { AudioEngine, AudioMix, ListenerState } from '../../engine/audio/api';
 import type { MusicLoopDriver } from '../../engine/audio/musicHook';
-import type { SimInternal } from '../../sim/create';
 import type { SimEvent } from '../../sim/events';
 import { worldToHex } from '../../sim/hex';
 import type { Zone } from '../../sim/level';
+import { observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
-import { Enemy, Health, Position, Run } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { Settings } from '../hud/state';
 import type { Point } from './targets';
@@ -59,27 +58,21 @@ export function createAudioMix(deps: {
     mix.bossDistance = Infinity;
     mix.capstoneBoss = false;
     const range2 = GAME.combatRange ** 2;
-    sim.world.query(Enemy, Position).forEach((e) => {
-      const E = e.get(Enemy);
-      const q = e.get(Position);
+    observeWorld(sim).enemies.forEach(({ enemy: E, position: q, health, boss, capstone }) => {
       if (!E?.awake || !q) return;
       const distance2 = (q.x - hero.x) ** 2 + (q.z - hero.z) ** 2;
       if (distance2 < range2) awake++;
-      const meta = (sim as SimInternal).sector2EntityMeta?.[Number(e)];
-      if (
-        (meta?.isBoss || E.kind === 'understudy' || E.pack === 9999 || (E as { boss?: boolean }).boss) &&
-        (e.get(Health)?.hp ?? 0) > 0 &&
-        distance2 < (mix.bossDistance ?? Infinity) ** 2
-      ) {
+
+      if (boss && (health?.hp ?? 0) > 0 && distance2 < (mix.bossDistance ?? Infinity) ** 2) {
         mix.bossDistance = Math.sqrt(distance2);
-        mix.capstoneBoss = meta?.isCapstone ?? false;
+        mix.capstoneBoss = capstone;
       }
     });
     return awake;
   };
 
   return (hero) => {
-    const r = sim.world.get(Run);
+    const r = observeWorld(sim).run;
     markRoom(hero);
     const baseCombat = Math.min(1, awakeNear(hero) / 8);
     const rumbleCombat = Math.min(0.65, deps.rumble() * 0.5);

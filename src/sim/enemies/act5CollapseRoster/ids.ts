@@ -1,7 +1,6 @@
 /** Ids of the Sector V enemies, affixes, bosses and reward profiles. */
 
-export const ACT5_ENEMY_KINDS = ['synaptic_weaver', 'astrolabe_arbiter', 'void_fracture_hound'] as const;
-export type Act5EnemyKind = (typeof ACT5_ENEMY_KINDS)[number];
+export { ACT5_ENEMY_KINDS, type Act5EnemyKind } from './enemyKinds';
 
 export const ACT5_AFFIX_IDS = [
   'paradox_tethered',

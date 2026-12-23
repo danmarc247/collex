@@ -1,13 +1,5 @@
-/**
- * How far cloaked enemies of Sectors III and IV have faded. The cloak hides an enemy that is still
- * far away. It opens early enough that the figure is complete for at least half a second before its
- * attack can land, even when the player runs towards it.
- */
-import type { Entity } from 'koota';
+import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-import { readSector3Behaviours } from '../../../sim/systems/sector3Behaviours';
-import { readSector4Behaviours } from '../../../sim/systems/sector4Behaviours';
-import { Enemy, Player, Position } from '../../../sim/traits';
 import { ENEMY_STATS, PLAYER } from '../../../sim/tuning';
 
 export const CLOAK = {
@@ -39,22 +31,23 @@ export function revealDistance(kind: Kind): number {
 }
 
 export class CloakView {
-  private readonly amount = new Map<Entity, number>();
+  private readonly amount = new Map<number, number>();
 
   /** Once per frame. */
   update(sim: Sim, dt: number): void {
-    for (const e of this.amount.keys()) if (!sim.world.has(e)) this.amount.delete(e);
-    const enemies = readSector3Behaviours(sim)?.enemies ?? readSector4Behaviours(sim)?.enemies;
+    const snapshot = observeWorld(sim);
+    for (const e of this.amount.keys()) if (!observedEnemy(snapshot, e)) this.amount.delete(e);
+    const enemies = snapshot.effects.gallery?.enemies ?? snapshot.effects.bleach?.enemies;
     if (!enemies) {
       this.amount.clear();
       return;
     }
-    const player = sim.world.queryFirst(Player, Position)?.get(Position);
+    const player = snapshot.players[0]?.position;
     for (const [e, st] of enemies) {
       const now = this.amount.get(e) ?? 0;
       const far =
         st.cloaked && !!player && Math.hypot(player.x - st.x, player.z - st.z) > revealDistance(st.kind);
-      const state = far && sim.world.has(e) ? e.get(Enemy)?.state : undefined;
+      const state = far ? observedEnemy(snapshot, Number(e))?.enemy.state : undefined;
       const hides = far && state !== 'windup' && state !== 'strike' && state !== 'dead';
       if (!hides && now === 0) continue;
       const rate = (CLOAK.hidden * dt * 60) / (hides ? CLOAK.hideSteps : CLOAK.revealSteps);
@@ -65,7 +58,7 @@ export class CloakView {
   }
 
   /** Share of the figure that is gone, 0 to `CLOAK.hidden`. */
-  hidden(e: Entity): number {
+  hidden(e: number): number {
     return this.amount.get(e) ?? 0;
   }
 }

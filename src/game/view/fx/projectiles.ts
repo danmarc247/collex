@@ -9,12 +9,13 @@
  * Rendering only reads; positions interpolate between steps by frame.alpha.
  */
 import * as THREE from 'three/webgpu';
+import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-import { Position, PrevPosition, Projectile, type ProjectileKind, Velocity } from '../../../sim/traits';
+import type { ProjectileKind } from '../../../sim/traits';
 import { ENEMY } from '../../../sim/tuning';
 import { ENEMY_WEAPONS } from '../actors/weapons';
 import { PROJECTILE } from './fx-tuning';
-import { type CameraBasis, eid, hash01, storeOf } from './shared';
+import { type CameraBasis, hash01 } from './shared';
 import { SHAPE, type SpriteBatch } from './sprites';
 
 const MAX_TRACERS = 48;
@@ -59,27 +60,24 @@ export class Projectiles {
   }
 
   update(sim: Sim, alpha: number, time: number, cam: CameraBasis, add: SpriteBatch): void {
-    const w = sim.world;
-    const pos = storeOf(w, Position);
-    const prev = storeOf(w, PrevPosition);
-    const pr = storeOf(w, Projectile);
-    const vel = storeOf(w, Velocity);
+    const snapshot = observeWorld(sim);
     let nCan = 0;
     for (const t of this.tracers) t.alive = false;
-    const ents = w.query(Projectile, Position);
+    const ents = snapshot.projectiles;
     this.count = ents.length;
     for (let k = 0; k < ents.length; k++) {
-      const ent = ents[k] as unknown as number;
-      const id = eid(ent);
-      const kind = (pr.kind[id] ?? 'zap') as ProjectileKind;
-      const x1 = pos.x[id] ?? 0;
-      const z1 = pos.z[id] ?? 0;
-      const x0 = prev.x[id] ?? x1;
-      const z0 = prev.z[id] ?? z1;
+      const row = ents[k];
+      if (!row) continue;
+      const ent = row.id;
+      const kind = (row.projectile.kind ?? 'zap') as ProjectileKind;
+      const x1 = row.position.x ?? 0;
+      const z1 = row.position.z ?? 0;
+      const x0 = row.previous.x ?? x1;
+      const z0 = row.previous.z ?? z1;
       const x = x0 + (x1 - x0) * alpha;
       const z = z0 + (z1 - z0) * alpha;
-      let dx = vel.x?.[id] ?? 0;
-      let dz = vel.z?.[id] ?? 0;
+      let dx = row.velocity?.x ?? 0;
+      let dz = row.velocity?.z ?? 0;
       if (Math.abs(dx) + Math.abs(dz) < 1e-5) {
         dx = x1 - x0;
         dz = z1 - z0;
@@ -195,12 +193,12 @@ export class Projectiles {
             seed,
             p.hot,
           );
-          this.track(id, x, z, time);
+          this.track(ent, x, z, time);
           break;
         }
         case 'canister': {
           const p = PROJECTILE.canister;
-          const ttl = pr.ttl[id] ?? 0;
+          const ttl = row.projectile.ttl ?? 0;
           const a = Math.min(1, Math.max(0, 1 - ttl / ENEMY.canisterSteps));
           const h = 0.6 + 4 * p.arc * a * (1 - a);
           rgb(p.color, this.col);

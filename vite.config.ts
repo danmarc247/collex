@@ -54,8 +54,12 @@ export default defineConfig({
               priority: 20,
             },
             {
-              name: 'sim-sectors',
-              test: /[\\/]src[\\/]sim[\\/]enemies[\\/](?:act[2-5]|sector[23])/,
+              // Group only synchronous combat entry points. The per-sector enemy lists stay in the
+              // lazy sector chunks. Matching their entire directories would also pull those into boot.
+              name: 'sim-combat',
+              entriesAware: true,
+              entriesAwareMergeThreshold: 0,
+              test: /[\\/]src[\\/]sim[\\/]enemies[\\/](?:act[2-5]|sector[23])\w*Roster\.ts$/,
               priority: 10,
             },
           ],

@@ -1,3 +1,4 @@
+import { observeWorld } from '../../sim/observations';
 /** What the minimap shows: rooms, dots, crates, remembered threats and awake packs. */
 
 import type { SimEvent } from '../../sim/events';
@@ -5,7 +6,6 @@ import type { StationKind } from '../../sim/level';
 import { pellRequisitionTopic } from '../../sim/npc/hubProgression';
 import type { Sim } from '../../sim/sim';
 import { shouldRevealStragglerPings } from '../../sim/systems/sectorClearance';
-import { Clock, Position, PropEntity, Run } from '../../sim/traits';
 import {
   createThreatMemory,
   type MinimapFeed,
@@ -127,7 +127,7 @@ export function createMinimapFeed() {
       const changed = readEvents(events);
       const { level } = sim;
       const levelChanged = level !== lastLevel;
-      feed.tick = sim.world.get(Clock)?.tick ?? 0;
+      feed.tick = observeWorld(sim).tick;
       if (lastNav !== sim.nav || revision !== sim.nav.walkRevision) {
         lastNav = sim.nav;
         revision = sim.nav.walkRevision;
@@ -148,7 +148,7 @@ export function createMinimapFeed() {
         };
       }
       timer += dt;
-      const run = level.theme === 'hub' ? sim.world.get(Run) : undefined;
+      const run = level.theme === 'hub' ? observeWorld(sim).run : undefined;
       const unread =
         run?.depth === 0 &&
         run.sectorsCleared > 0 &&
@@ -209,9 +209,7 @@ export function createMinimapFeed() {
       if (cratesDirty) {
         cratesDirty = false;
         crates.length = 0;
-        sim.world.query(PropEntity, Position).forEach((e) => {
-          const prop = e.get(PropEntity);
-          const p = e.get(Position);
+        observeWorld(sim).props.forEach(({ prop, position: p }) => {
           if (prop?.kind === 'crate' && p) crates.push({ x: p.x, z: p.z });
         });
       }

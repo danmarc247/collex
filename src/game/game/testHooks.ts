@@ -3,10 +3,10 @@ import type * as THREE from 'three/webgpu';
 import type { Pipeline } from '../../engine/look';
 import type { Backend } from '../../engine/renderer';
 import { type Actions, noActions } from '../../sim/actions';
+import { observeClock, observeRun, observeWorld } from '../../sim/observations';
 import { type Sim, STEP } from '../../sim/sim';
 import { summarize } from '../../sim/summary';
 import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../../sim/systems/flow';
-import { Clock, Enemy, Position, Run } from '../../sim/traits';
 import { CAMERA_NAMES, type CameraName, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Probe } from '../hooks';
@@ -55,13 +55,10 @@ function waitForFrame(signal?: AbortSignal): Promise<number> {
 
 function nearestEnemy(sim: Sim, from: Point): Probe['enemy'] {
   let nearest: Probe['enemy'] = null;
-  sim.world.query(Enemy, Position).forEach((e) => {
-    const E = e.get(Enemy);
-    const q = e.get(Position);
-    if (!E || !q) return;
+  for (const { enemy: E, position: q } of observeWorld(sim).enemies) {
     const dist = Math.hypot(q.x - from.x, q.z - from.z);
     if (!nearest || dist < nearest.dist) nearest = { x: q.x, z: q.z, dist, awake: E.awake };
-  });
+  }
   return nearest;
 }
 
@@ -118,7 +115,7 @@ export function createTestHooks(deps: {
   let presentedTick = 0;
   const presentSteps = (): void => {
     deps.fatalSignal?.throwIfAborted();
-    const tick = sim.world.get(Clock)?.tick ?? 0;
+    const tick = observeClock(sim)?.tick ?? 0;
     const dt = Math.max(1, tick - presentedTick) * STEP;
     presentedTick = tick;
     present(1, dt);
@@ -196,7 +193,7 @@ export function createTestHooks(deps: {
           z,
           dist: Math.hypot(x - at.x, z - at.z),
         })),
-        exitOpen: sim.world.get(Run)?.exitOpen ?? false,
+        exitOpen: observeRun(sim)?.exitOpen ?? false,
         openStation: deps.store.getState().openStation,
         worldTerminal: deps.terminal.probe(at),
       };

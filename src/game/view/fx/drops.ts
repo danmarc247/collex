@@ -27,12 +27,13 @@ import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { Tier } from '../../../sim/items';
 import { TIER_COLORS } from '../../../sim/items/index';
+import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-import { Drop, type DropKind, Position, Run } from '../../../sim/traits';
+import type { DropKind } from '../../../sim/traits';
 import { GeoBuilder } from '../actors/prop-geo';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import { BEAM, DROP, dropTierVisual, FALLBACK_TIER_COLORS, TIER_RING_SIDES } from './fx-tuning';
-import { eid, hash01, storeOf, viewTime } from './shared';
+import { hash01, viewTime } from './shared';
 
 type F = Node<'float'>;
 
@@ -196,27 +197,26 @@ export class Drops {
 
   /** Reads all Drop entities; writes items, beams and ground rings. */
   update(sim: Sim, alpha: number, time: number, decals: DecalBatch): void {
-    const w = sim.world;
-    const pos = storeOf(w, Position);
-    const dr = storeOf(w, Drop);
-    const run = w.get(Run);
+    const snapshot = observeWorld(sim);
+    const run = snapshot.run;
     const compliance = run ? run.compliance : 0;
     const gain = BEAM.base + (compliance / 100) * BEAM.complianceGain;
     for (const k of this.kinds.values()) k.count = 0;
     this.nBeams = 0;
     for (const d of this.items) this.itemPool.push(d);
     this.items.length = 0;
-    const ents = w.query(Drop, Position);
+    const ents = snapshot.drops;
     this.count = ents.length;
     for (let n = 0; n < ents.length; n++) {
-      const ent = ents[n] as unknown as number;
-      const id = eid(ent);
-      const what = (dr.what[id] ?? 'scrip') as DropKind;
-      const tier = (dr.tier[id] ?? 0) as number;
-      const age = (dr.age[id] ?? 0) + alpha;
+      const row = ents[n];
+      if (!row) continue;
+      const ent = row.id;
+      const what = (row.drop.what ?? 'scrip') as DropKind;
+      const tier = (row.drop.tier ?? 0) as number;
+      const age = (row.drop.age ?? 0) + alpha;
       const seed = hash01(ent);
-      let x = pos.x[id] ?? 0;
-      let z = pos.z[id] ?? 0;
+      let x = row.position.x ?? 0;
+      let z = row.position.z ?? 0;
       // Pop-out arc: slide in from a seeded side, up and down with a bounce.
       let y = DROP.restHeight;
       const k = Math.min(1, age / DROP.arcSteps);

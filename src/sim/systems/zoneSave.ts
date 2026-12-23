@@ -1,16 +1,13 @@
-/**
- * What a save keeps about campaign Zones being played, for `save.ts` and `create.ts`. The resume point
- * needs the live Sector states, which themselves import `save.ts`; so `resumePoint.ts` registers here.
- */
+/** Persistent fields for campaign zone runs. The registered sector owns its resume policy. */
+
 import { z } from 'zod';
+import type { ResumePoint } from '../content/sectorTravel';
 import type { Sim } from '../sim';
 import { type PaidEnemies, paidEnemiesToSave } from './campaignXp';
+import { applyResumePoint, playedFloor } from './resumePoint';
 import { applyZoneRuns, type ZoneRuns, ZoneRunsSchema, zoneRunsToSave } from './zoneRuns';
 
-export interface ResumePoint {
-  zoneId: string;
-  floor: number;
-}
+export type { ResumePoint };
 
 export interface ZoneSaveFields {
   /** Enemies of open Zone runs that already gave their reward. */
@@ -34,21 +31,10 @@ export const zoneSaveShape = {
     .catch(undefined),
 };
 
-interface ResumeSource {
-  playedFloor(sim: Sim): ResumePoint | undefined;
-  applyResumePoint(sim: Sim, point: ResumePoint | undefined): void;
-}
-
-let source: ResumeSource | null = null;
-
-export function registerResumeSource(next: ResumeSource): void {
-  source = next;
-}
-
 export function zoneFieldsToSave(sim: Sim): ZoneSaveFields {
   const paidEnemies = paidEnemiesToSave(sim);
   const zoneRuns = zoneRunsToSave(sim);
-  const resume = source?.playedFloor(sim);
+  const resume = playedFloor(sim);
   return {
     ...(paidEnemies ? { paidEnemies } : {}),
     ...(zoneRuns ? { zoneRuns } : {}),
@@ -59,5 +45,5 @@ export function zoneFieldsToSave(sim: Sim): ZoneSaveFields {
 /** Call after the Sector progress is loaded: the resume point becomes a floor checkpoint in it. */
 export function applyZoneFields(sim: Sim, save: ZoneSaveFields | null | undefined): void {
   applyZoneRuns(sim, save?.zoneRuns);
-  source?.applyResumePoint(sim, save?.resume);
+  applyResumePoint(sim, save?.resume);
 }

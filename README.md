@@ -74,7 +74,7 @@ review only. Never publish that output.
 
 The production title walkthrough records cumulative browser transfers at the roster, when the first Zone becomes playable, and three seconds later. Look for `Cold start download` in the E2E log. Each JSON attachment includes the document and completed resources, counts repeat transfers, and separates cache hits and unmeasurable responses. Browser transfer sizes include estimated overhead and depend on the server’s compression. The asset manifest alone cannot establish the first-view download.
 
-Measured on 23 December 2026 with `vite preview`: 3.7 MB in 66 requests at the title (limit 5 MB in `GAME.md`) and 12.8 MB in total when the first Zone is playable.
+Measured on 23 December 2026 with `vite preview`: 2.87 MB in 63 requests at the title (limit 5 MB in `GAME.md`) and 12.60 MB in total when the first Zone is playable. Cold visits to Sectors II–V transferred 6.32–7.11 MB each, including startup.
 
 ### Measuring combat performance
 

@@ -20,6 +20,7 @@ import {
 } from '../../../src/sim/items/weaponRack';
 import { aggregateTelemetryWall, recordExtractionRun } from '../../../src/sim/npc/hubProgression';
 import {
+  applySave,
   createDefaultSectorProgressSave,
   DEFAULT_ITEM_LOCKED,
   parseSave,
@@ -341,4 +342,43 @@ test('currency ids survive serialization and default hydration', () => {
   const raw = JSON.parse(JSON.stringify(toSave(sim)));
   expect(raw.inventory.currencies).toEqual(expected);
   expect(parseSaveWithDefaults(raw)?.inventory.currencies).toEqual(expected);
+});
+
+test('Compatible save conversion preserves uninstalled sectors without sharing records across worlds', () => {
+  const input = {
+    ...toSave(makeTestSim()),
+    sectorProgressById: {
+      archive: { floors: [1, 2] },
+      sector1: { ...createDefaultSectorProgressSave(), clearedZones: ['corroded_noir'] },
+    },
+    sectorTransientStateById: { archive: { door: 'open' } },
+  };
+  const save = parseSave(input);
+  if (!save) throw Error('invalid fixture');
+  const a = createSim({ seed: 17, save }) as SimInternal;
+  const b = makeTestSim();
+  liveSims.push(a);
+  const written = toSave(a, {});
+  expect(written.sectorProgressById?.archive).toEqual({ floors: [1, 2] });
+  expect(written.sectorTransientStateById?.archive).toEqual({ door: 'open' });
+  expect(toSave(b, {}).sectorProgressById?.archive).toBeUndefined();
+  if (written.sectorProgressById?.archive) written.sectorProgressById.archive.floors = [];
+  expect(toSave(a, {}).sectorProgressById?.archive).toEqual({ floors: [1, 2] });
+  applySave(b, save);
+  expect(toSave(b, {}).sectorProgressById?.archive).toEqual({ floors: [1, 2] });
+  applySave(b, null);
+  expect(toSave(b, {}).sectorProgressById?.archive).toBeUndefined();
+});
+
+test('named legacy fields win over stale generic duplicates in both restore paths', () => {
+  const save = {
+    ...toSave(makeTestSim()),
+    sectorProgress: { ...createDefaultSectorProgressSave(), clearedZones: ['corroded_noir'] },
+    sectorProgressById: { sector1: { ...createDefaultSectorProgressSave(), clearedZones: [] } },
+  };
+  const sim = createSim({ seed: 17, save }) as SimInternal;
+  liveSims.push(sim);
+  expect(toSave(sim, {}).sectorProgress?.clearedZones).toEqual(['corroded_noir']);
+  expect(applySave(makeTestSim(), save).sector1Progress.zones.corroded_noir.status).toBe('cleared');
+  expect(parseSaveWithDefaults(save)?.sectorProgressById.sector1?.clearedZones).toEqual(['corroded_noir']);
 });

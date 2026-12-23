@@ -1,9 +1,9 @@
 /** The story in a rendered frame: lines that are said, and the Collapse Sequence after a refusal. */
 import type { Pipeline } from '../../engine/look';
 import type { SimEvent } from '../../sim/events';
+import { observeClock } from '../../sim/observations';
 import { type Sim, STEP } from '../../sim/sim';
 import { FINALE_ARENA } from '../../sim/systems/finaleTuning';
-import { Clock } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { CollapseController } from '../collapse';
 import { createCollapseTrigger, rememberRefusal } from '../endingWatch';
@@ -41,11 +41,11 @@ export function createStoryFrame(deps: {
       if (!deps.testMode) rememberRefusal(modules.narrator?.ending?.());
       if (deps.useSaves ?? !deps.testMode) deps.persist();
     } else if (refusal === 'start' && collapse.phase === 'idle') {
-      if (sim.level?.zoneId === FINALE_ARENA.zoneId) closedAt = sim.world.get(Clock)?.tick;
+      if (sim.level?.zoneId === FINALE_ARENA.zoneId) closedAt = observeClock(sim)?.tick;
       else collapse.start();
     }
     if (closedAt !== undefined) {
-      const elapsed = (sim.world.get(Clock)?.tick ?? closedAt) - closedAt;
+      const elapsed = (observeClock(sim)?.tick ?? closedAt) - closedAt;
       if (collapse.phase !== 'idle' || elapsed >= 180) {
         closedAt = undefined;
         collapse.refusalStep = undefined;

@@ -1,8 +1,8 @@
-import { SECTOR_CATALOG } from '../../shared/sectorCatalog';
 /**
  * Rules for the Zones of Sectors IV and V: order, floors, levels, clearing and resume floors.
  * The state itself belongs to the sector modules, which also parse and save it.
  */
+import { SECTOR_CATALOG } from '../../shared/sectorCatalog';
 import { getSectorModule, getZoneModule } from '../content/registry';
 import type { Sim } from '../sim';
 import type { ZoneProgress } from './sectorProgress';

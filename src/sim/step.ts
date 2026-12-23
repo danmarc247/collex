@@ -16,7 +16,6 @@ import { finaleActions, finaleHoldsEnemies } from './systems/finaleRuntime';
 import {
   hasEquipmentChanged,
   interactStep,
-  loadLevel,
   refreshStats,
   stepPrologue,
   syncPassivesForLevel,
@@ -67,12 +66,7 @@ function copyPrev(sim: SimInternal): void {
   );
 }
 
-/** Deploys straight into a sector (e.g. from the title screen), bypassing hub gate proximity. */
-export function deployToSector(sim: Sim, scene: 'tenement' | 'foundry' | 'stacks', depth = 0): void {
-  const s = sim as SimInternal;
-  s.events.length = 0;
-  loadLevel(s, scene, scene === 'stacks' ? Math.max(1, depth) : depth);
-}
+export { deployToSector } from './deploy';
 
 /**
  * One fixed simulation step (1/60 s; `dt` is ignored). Clears `sim.events` first, consumes

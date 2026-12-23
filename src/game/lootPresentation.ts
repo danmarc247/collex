@@ -1,7 +1,7 @@
 import type { SimEvent } from '../sim/events';
 import type { Item } from '../sim/items';
+import { observeInventory, observeWorld } from '../sim/observations';
 import type { Sim } from '../sim/sim';
-import { Drop, Inventory } from '../sim/traits';
 import { createLootFilterCache, type LootAction, type LootRule } from './lootFilter';
 
 export interface LootDecisions {
@@ -11,7 +11,7 @@ export interface LootDecisions {
 /** One presentation pass before view, audio and HUD. The original events still reach gameplay and story. */
 export function createLootPresentation(sim: Sim, getRules: () => readonly LootRule[]) {
   const owned = new Set<string>();
-  const inv = sim.world.get(Inventory);
+  const inv = observeInventory(sim);
   if (inv) {
     for (const item of inv.items) owned.add(item.base);
     for (const item of Object.values(inv.equipped)) if (item) owned.add(item.base);
@@ -36,9 +36,8 @@ export function createLootPresentation(sim: Sim, getRules: () => readonly LootRu
         cache.setRules(next);
       }
       live.clear();
-      for (const entity of sim.world.query(Drop)) {
-        const item = entity.get(Drop)?.item;
-        if (item) live.set(entity, item);
+      for (const { id, drop } of observeWorld(sim).drops) {
+        if (drop.item) live.set(id, drop.item);
       }
       // A pickup in the same frame has already removed its drop from the world.
       for (const e of events)

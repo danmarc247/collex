@@ -2,8 +2,8 @@ import type {
   AuthorizeOutpost4ResultContract,
   CampaignHubId,
   Sector3HubTravelCheckResultContract,
-  Sector3ProgressContract,
 } from '../../../content/contracts';
+import { activeSector } from '../../../content/registry';
 import type { Sim } from '../../../sim';
 import { Clock } from '../../../traits';
 import {
@@ -15,16 +15,7 @@ import {
 } from '../../flowState';
 import { must, type SimInternal } from '../../internal';
 
-/** Authorizes Outpost III (`hub_gallery`) entry on `sim`'s Sector 3 progression, unlocking `bloom_gallery`. */
-export function authorizeSector3Outpost3(sim: Sim): Sector3ProgressContract {
-  const s3 = ensureSector3State(sim);
-  const next = requireSector3Ops().authorizeOutpost3(s3.progress);
-  if (next !== s3.progress) {
-    setSector3Progress(sim, s3, next);
-    s3.dirty = true;
-  }
-  return s3.progress;
-}
+export { authorizeSector3Outpost3 } from './state';
 
 /** Records Outpost III Sector 03 transit authorization sign-off on `sim`. */
 export function authorizeSector3GalleryTransit(sim: Sim): AuthorizeOutpost4ResultContract {
@@ -90,21 +81,7 @@ export function travelToSector3Hub(
     return check;
   }
 
-  if (s3.activeZoneId && s3.descent) {
-    setSector3Progress(
-      s,
-      s3,
-      ops3.saveFloorCheckpoint(s3.progress, s3.activeZoneId, s3.descent.currentFloor),
-    );
-    s3.dirty = true;
-  }
-  s3.activeZoneId = null;
-  s3.descent = null;
-  s3.zoneLevel = null;
-  s3.bossLevel = null;
-  s3.bossEntity = null;
-  s3.lastDescentEvents = [];
-
+  activeSector(sim)?.travel?.checkpoint(sim);
   const targetDepth = resolveHubDepth(hubId, 2);
   loadLevel(s, 'hub', targetDepth);
   return check;

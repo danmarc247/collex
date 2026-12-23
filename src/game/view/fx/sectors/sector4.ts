@@ -1,19 +1,15 @@
+import { observeWorld, type WorldObservation } from '../../../../sim/observations';
 /**
- * Draws the enemy, elite and boss abilities of Sector IV from `readSector4Behaviours`: freezing
+ * Draws the enemy, elite and boss abilities of Sector IV from the frame snapshot: freezing
  * pulses, energy drains, the ice on a chilled player, floor charges and turning beams of the bosses,
  * shields and the devices of the elite affixes. The floors here are white, so the energy is dark and
  * covers the floor instead of glowing on it.
  */
-import type { Entity } from 'koota';
+
 import * as THREE from 'three/webgpu';
 import { ACT4_ENEMY_ROSTER } from '../../../../sim/enemies/act4BleachRoster';
 import type { Volley } from '../../../../sim/systems/draftingVolley';
-import {
-  readSector4Behaviours,
-  SECTOR4_BEHAVIOUR,
-  type Sector4Behaviours,
-  type Sector4EnemyState,
-} from '../../../../sim/systems/sector4Behaviours';
+import { SECTOR4_BEHAVIOUR, type Sector4EnemyState } from '../../../../sim/systems/sector4Behaviours';
 import { toWorld } from '../../../../sim/systems/sectorBehaviourKit';
 import { Afterglow } from './afterglow';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
@@ -76,7 +72,7 @@ export class Sector4Effects implements SectorEffects {
   readonly hardware: HardwareBatch<Part>;
   readonly energy: PartBatch<EnergyPart>;
   private readonly pulses = new Afterglow<{ x: number; z: number }>(SECTOR4_LOOK.pulseSeconds);
-  private readonly pulsing = new Set<Entity>();
+  private readonly pulsing = new Set<number>();
 
   constructor(metal: THREE.Material, glass: THREE.Material) {
     this.group.name = 'sector4_effects';
@@ -91,7 +87,7 @@ export class Sector4Effects implements SectorEffects {
   update(f: SectorFrame): void {
     this.hardware.begin();
     this.energy.begin();
-    const s = readSector4Behaviours(f.sim);
+    const s = observeWorld(f.sim).effects.bleach;
     if (s) {
       for (const b of s.blasts) {
         deathBlast(f, this.hardware, b, progressOf(b.steps - f.alpha, b.warnSteps), HOT);
@@ -115,7 +111,12 @@ export class Sector4Effects implements SectorEffects {
     this.energy.end();
   }
 
-  private enemy(f: SectorFrame, s: Sector4Behaviours, e: Entity, st: Sector4EnemyState): void {
+  private enemy(
+    f: SectorFrame,
+    s: NonNullable<WorldObservation['effects']['bleach']>,
+    e: number,
+    st: Sector4EnemyState,
+  ): void {
     const pose = enemyPose(f, e);
     if (!pose) {
       this.pulsing.delete(e);
@@ -143,7 +144,7 @@ export class Sector4Effects implements SectorEffects {
     if (st.affix) this.affix(f, s, st, pose, pulse, near);
   }
 
-  private warden(f: SectorFrame, e: Entity, st: Sector4EnemyState, pose: EnemyPose): void {
+  private warden(f: SectorFrame, e: number, st: Sector4EnemyState, pose: EnemyPose): void {
     if (st.shield > 0) {
       const r = pose.radius + 0.3;
       this.hardware.put('front', {
@@ -197,7 +198,7 @@ export class Sector4Effects implements SectorEffects {
 
   private affix(
     f: SectorFrame,
-    s: Sector4Behaviours,
+    s: NonNullable<WorldObservation['effects']['bleach']>,
     st: Sector4EnemyState,
     pose: EnemyPose,
     pulse: number,
@@ -300,7 +301,7 @@ export class Sector4Effects implements SectorEffects {
   }
 
   /** Ice around the player's feet grows with the chill; frozen, it closes and stands higher. */
-  private ice(f: SectorFrame, s: Sector4Behaviours): void {
+  private ice(f: SectorFrame, s: NonNullable<WorldObservation['effects']['bleach']>): void {
     if (!f.player) return;
     const frozen = s.frozenSteps > 0;
     if (!frozen && s.chill < SECTOR4_LOOK.chillFrom) return;

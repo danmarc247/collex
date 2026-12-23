@@ -1,10 +1,10 @@
 /** What the gates of Outposts II to V show: their Zones, the ways out, and at Outpost V the finale. */
 import { getSectorModule, listSectorModules } from '../../sim/content/registry';
+import { observeRun } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import { type FinaleStory, finaleMissing, isOutpostOpen } from '../../sim/systems/campaignGate';
 import type { FinaleGateCondition } from '../../sim/systems/finale';
 import { type GateZone, gateZones } from '../../sim/systems/gateZones';
-import { Run } from '../../sim/traits';
 import type { Narrator } from './narrator';
 
 export interface OutpostGateWay {
@@ -40,7 +40,7 @@ export function finaleStory(narrator: Narrator | null | undefined): FinaleStory 
 
 /** Null everywhere but in Outposts II to V. */
 export function buildOutpostGateState(sim: Sim, story: () => FinaleStory): OutpostGateState | null {
-  const r = sim.world.get(Run);
+  const r = observeRun(sim);
   if (r?.scene !== 'hub' || r.depth < 1) return null;
   const sector = getSectorModule(`sector${r.depth + 1}`);
   if (!sector) return null;

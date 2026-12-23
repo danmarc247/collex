@@ -3,9 +3,11 @@ import type {
   CampaignHubId,
   Sector2HubTravelCheckResultContract,
 } from '../../../content/contracts';
+import { activeSector } from '../../../content/registry';
 import type { Sim } from '../../../sim';
 import { Clock } from '../../../traits';
 import {
+  authorizeSector3Outpost3,
   ensureSector2State,
   loadLevel,
   requireSector2Ops,
@@ -13,7 +15,6 @@ import {
   setSector2Progress,
 } from '../../flowState';
 import { must, type SimInternal } from '../../internal';
-import { authorizeSector3Outpost3 } from '../sector3/hub';
 
 /** Records Outpost II Sector 02 transit authorization sign-off on `sim`. */
 export function authorizeSector2FoundryTransit(sim: Sim): AuthorizeOutpost3ResultContract {
@@ -88,21 +89,7 @@ export function travelToSector2Hub(
     return check;
   }
 
-  if (s2.activeZoneId && s2.descent) {
-    setSector2Progress(
-      s,
-      s2,
-      ops2.saveFloorCheckpoint(s2.progress, s2.activeZoneId, s2.descent.currentFloor),
-    );
-    s2.dirty = true;
-  }
-  s2.activeZoneId = null;
-  s2.descent = null;
-  s2.zoneLevel = null;
-  s2.bossLevel = null;
-  s2.bossEntity = null;
-  s2.lastDescentEvents = [];
-
+  activeSector(sim)?.travel?.checkpoint(sim);
   if (s.act2Hazards) {
     requireSector2Ops().resetAct2HazardExposure(s);
   }

@@ -248,7 +248,7 @@ sequenceDiagram
   participant RAF as requestAnimationFrame
   participant Loop as game/loop.ts, game/present.ts
   participant Input as engine/input.ts
-  participant Sim as sim/step.ts
+  participant Sim as Local session (contracts/simTransport.ts)
   participant Views as game/view modules
   participant Audio as engine/audio
   participant Store as HUD store (zustand)
@@ -257,14 +257,26 @@ sequenceDiagram
   Loop->>Input: readInput: held, pressed, pointer, gamepad
   Input-->>Loop: Actions (move, aim, attack, dodge, interact) plus queued Commands
   loop while accumulator >= 1/60 s, at most 3 steps
-    Loop->>Sim: step(sim, actions)
-    Sim-->>Loop: sim.events (SimEvent list of this step)
+    Loop->>Sim: stepFrame(actions)
+    Sim-->>Loop: ordered copy of tick events
   end
-  Loop->>Views: update(sim, events, frame with alpha)
+  Loop->>Views: update within one observation frame
   Loop->>Audio: handle(events), update(listener, mix)
   Loop->>Store: setState(patch from hudSync.build)
   Loop->>Pipe: render()
 ```
+
+[The local session](src/game/contracts/simTransport.ts) is shared per world. Gameplay, review
+and test steps use the same fixed clock. A tick consumes the pending command queue before
+the current actions. A paused hub can submit a storage or chassis transaction and receive
+its sequence number and success flag immediately, without advancing combat. Player controls
+filter privileged commands. Story and review code submit trusted actions separately.
+
+[Observation frames](src/sim/observations.ts) project ECS state once for synchronous presentation.
+The scope ends even when a view throws. Outside it, controls can query current values after
+travel or a paused transaction. Each world snapshot subscriber tracks removals independently
+using packed entity IDs. [Shared types](src/shared/observations.ts) describe the serializable
+data. The local view layer still receives the simulation handle for level metadata and queries.
 
 Debug console actions and god mode travel the same way: queued as `Command`s, applied inside
 `step()`; `present()` no longer writes god-mode health or energy.
@@ -435,7 +447,18 @@ xstate flow actor (`src/game/flow.ts`), and the xstate overlay controller
   `generateItemLore`) combines `tracery-grammar` with `createRng` (`src/sim/rng.ts`) inside pure
   `src/sim/` to emit deterministic Sector Zero telemetry dispatches and hardware provenance notes.
 
+[The sector catalog](src/shared/sectorCatalog.ts) owns the built-in hub and zone IDs.
+[Registered sector modules](src/sim/content/registry.ts) pair these identities with their
+[travel operations](src/sim/content/sectorTravel.ts). The common dispatcher consults the
+registered owner for deployment, extraction and checkpoints. The prologue has separate rules.
+A sixth playable sector exists only in the registration test.
+
 ### 7.3 Save format
+
+[Sector record conversion](src/sim/save/sectorRecords.ts) normalizes named fields before
+module restore. Explicit legacy fields win over duplicates in the map, with `sectorProgress`
+taking priority over `sector1Progress`. Unknown progress and transient records are copied
+per world and preserved on write. The first three sectors retain their legacy save fields.
 
 `src/sim/save.ts` is the entry; the parts are in `src/sim/save/`. `write.ts` turns the simulation into a save,
 `parse.ts` checks a stored one and brings old versions up to date, `restore.ts` puts it back. A new field needs one
@@ -543,7 +566,7 @@ A new module follows all of these; `boundaries.test.ts` enforces the ones marked
    `performance.now` and DOM globals).
 6. `src/engine` imports neither `src/game` nor `src/sim` (T). Three.js uses the entries in section 5 (T).
 7. Views, HUD, audio and story read simulation state and events and never write them. Changes to
-   game state travel as `Command`s into the next `step()`.
+   game state go through the local session by tick or validated paused transaction.
 8. Simulation systems talk through ECS traits and the `sim.events` list, not through the bus.
    The bus (`engine/bus.ts`) is for presentation and debug messages only.
 9. View modules implement `View` (`src/game/view/types.ts`) and are created by a `ViewFactory`
@@ -842,6 +865,10 @@ flowchart LR
 ## 15. Sector assets and GPU memory
 
 ### 15.1 Residency and loading
+
+The eager enemy kind lists supply stable identifiers. Sector metadata loads on demand.
+Run `node scripts/sectorLoading.ts` to inspect the production dependency graph and entry
+size. Browser transfer checks use cold contexts and count resources separately from JS size.
 
 The [level view](src/game/view/level/index.ts) resolves the current tileset against
 the [sector manifests](src/engine/sectors/manifests.ts). Each mount selects a memory budget before loading or evicting assets.

@@ -4,9 +4,9 @@ import { ensureDefaultSectorsRegistered, getSectorModule, getSectorOps } from '.
 import type { LoadoutPreset } from '../../sim/economy/loadouts';
 import type { StashState } from '../../sim/economy/stash';
 import { HUB_OPERATOR_IDS } from '../../sim/npc/hubProgression';
+import { observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import type { AilmentState } from '../../sim/systems/ailments';
-import { Clock, Inventory, Run, VendorStock } from '../../sim/traits';
 import { type SimWithOutpost, toSeenBeatList } from '../contracts/outpostSnapshots';
 
 /** Changes whenever the stash panel has something new to show: stash, presets, bag, scrip, ailments. */
@@ -17,9 +17,9 @@ export function stashKey(
   ailmentState: AilmentState,
 ): string {
   const simOut = sim as unknown as SimWithOutpost;
-  const inv = sim.world.get(Inventory);
-  const run = sim.world.get(Run);
-  const stock = sim.world.get(VendorStock);
+  const inv = observeWorld(sim).inventory;
+  const run = observeWorld(sim).run;
+  const stock = observeWorld(sim).stock;
   const stash = simOut.stash ?? simOut.hubLoop?.hubStorage?.stash ?? fallbackStash;
   const presets = simOut.loadouts ?? simOut.presets ?? fallbackPresets;
 
@@ -71,8 +71,8 @@ export function stashKey(
 /** The same for the bounty board. */
 export function bountiesKey(sim: Sim): string {
   const simOut = sim as unknown as SimWithOutpost;
-  const run = sim.world.get(Run);
-  const clock = sim.world.get(Clock);
+  const run = observeWorld(sim).run;
+  const clock = observeWorld(sim);
   ensureDefaultSectorsRegistered();
   const zoneSig = getSectorModule('sector1')?.getHudSummary(sim).clearanceKey ?? '';
   const zone2Sig = getSectorModule('sector2')?.getHudSummary(sim).clearanceKey ?? '';
@@ -107,7 +107,7 @@ export function telemetryKey(
   seenBeatIds: ReadonlySet<string> | readonly string[] | undefined,
 ): string {
   const simOut = sim as unknown as SimWithOutpost;
-  const run = sim.world.get(Run);
+  const run = observeWorld(sim).run;
   ensureDefaultSectorsRegistered();
   const zoneSig = getSectorModule('sector1')?.getHudSummary(sim).clearanceKey ?? '';
   const zone2Sig = getSectorModule('sector2')?.getHudSummary(sim).clearanceKey ?? '';

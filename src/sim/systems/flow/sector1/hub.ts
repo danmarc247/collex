@@ -1,4 +1,5 @@
 import type { CampaignHubId } from '../../../content/contracts';
+import { activeSector } from '../../../content/registry';
 import type { Sim } from '../../../sim';
 import { Clock } from '../../../traits';
 import {
@@ -16,7 +17,6 @@ import {
   canTravelToHub,
   type HubTravelCheckResult,
   OUTPOST_2_HUB_ID,
-  saveFloorCheckpoint,
   signOutpostTelemetrySeal,
 } from '../../sectorProgress';
 
@@ -92,15 +92,7 @@ export function travelToSectorHub(sim: Sim, hubId: CampaignHubId | string): HubT
     return check;
   }
 
-  if (s1.activeZoneId && s1.descent) {
-    setSector1Progress(s, s1, saveFloorCheckpoint(s1.progress, s1.activeZoneId, s1.descent.currentFloor));
-    s1.dirty = true;
-  }
-  s1.activeZoneId = null;
-  s1.descent = null;
-  s1.bossEntity = null;
-  s1.lastDescentEvents = [];
-
+  activeSector(sim)?.travel?.checkpoint(sim);
   const targetDepth = resolveHubDepth(hubId, 0);
   loadLevel(s, 'hub', targetDepth);
   return check;

@@ -2,20 +2,11 @@
  * What a death costs: Scrip and the floor checkpoint of the Zone. Booked once, when the player dies,
  * so that a save made on the death screen already holds it. The way back to the outpost only moves the player.
  */
+
+import { activeSector } from '../content/registry';
 import { Run } from '../traits';
-import {
-  liveSector1States,
-  liveSector2States,
-  liveSector3States,
-  requireSector2Ops,
-  requireSector3Ops,
-  setSector1Progress,
-  setSector2Progress,
-  setSector3Progress,
-} from './flowState';
 import { inventory, run, type SimInternal } from './internal';
 import { registerDeathBooking } from './playerDeath';
-import { resetFloorCheckpointOnDeath } from './sectorProgress';
 
 /** A death costs no Scrip below this Unit Level. */
 const PENALTY_FROM_LEVEL = 20;
@@ -33,25 +24,13 @@ export function deathCost(world: object): number {
   return booked.get(world) ?? 0;
 }
 
+export function observedDeathCost(sim: Pick<SimInternal, 'world'>): number {
+  return deathCost(sim.world);
+}
+
 function bookDeath(sim: SimInternal): void {
   if (booked.has(sim.world)) return;
-  const s1 = liveSector1States.get(sim.world);
-  if (s1?.activeZoneId) {
-    setSector1Progress(sim, s1, resetFloorCheckpointOnDeath(s1.progress, s1.activeZoneId));
-    s1.dirty = true;
-  }
-  const s2 = liveSector2States.get(sim.world);
-  if (s2?.activeZoneId) {
-    const ops = requireSector2Ops();
-    setSector2Progress(sim, s2, ops.resetFloorCheckpointOnDeath(s2.progress, s2.activeZoneId));
-    s2.dirty = true;
-  }
-  const s3 = liveSector3States.get(sim.world);
-  if (s3?.activeZoneId) {
-    const ops = requireSector3Ops();
-    setSector3Progress(sim, s3, ops.resetFloorCheckpointOnDeath(s3.progress, s3.activeZoneId));
-    s3.dirty = true;
-  }
+  activeSector(sim)?.travel?.onDeath(sim);
   const r = run(sim.world);
   const inv = inventory(sim.world);
   const penalty = computeDeathPenalty(r.level, inv.currencies.scrip);

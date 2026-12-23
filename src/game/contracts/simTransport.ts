@@ -5,11 +5,17 @@
  * readonly-snapshot boundary so local execution (`LocalSimTransport`) can later swap to a
  * remote server transport (hybrid offline/online) without rewriting HUD code.
  */
+import type { CommandResult, TickResult } from '../../shared/input';
 import type { Actions, Command } from '../../sim/actions';
 import { transactHub } from '../../sim/commands';
+import { createSim, destroySim } from '../../sim/create';
+import { isDebugCommand } from '../../sim/debugSandbox';
 import type { SimEvent } from '../../sim/events';
 import { placeName } from '../../sim/level';
-import type { Sim } from '../../sim/sim';
+import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
+import { createWorldObserver, type WorldObservation } from '../../sim/observations';
+import { type ExtendedSaveData, type SaveExtras, toSave } from '../../sim/save';
+import type { Sim, SimOptions } from '../../sim/sim';
 import { step } from '../../sim/step';
 import { type ChassisProfileId, getActiveChassisProfile } from '../../sim/systems/chassisProfiles';
 import type { SimInternal } from '../../sim/systems/internal';
@@ -50,9 +56,15 @@ export interface SimTransport {
   readonly mode: SimTransportMode;
   /** Trusted game and review queue. Never accepts raw panel input. */
   dispatchCommand(cmd: Command): void;
-  transact(cmd: Command): { readonly id: number; readonly ok: boolean };
+  /** Trusted story callbacks, deliberately separate from player commands. */
+  storyBeat(beatId: string): boolean;
+  restoreStory(seen: ReadonlySet<string>): void;
+  transact(cmd: Command, receive?: (event: SimEvent) => void): CommandResult;
+  save(extras?: SaveExtras): ExtendedSaveData;
+  advance(actions: Actions, dt?: number): TickResult<SimEvent>;
   stepFrame(actions: Actions, dt?: number): readonly SimEvent[];
   getHudSnapshot(): HudReadonlySnapshot;
+  getWorldSnapshot(): WorldObservation;
   dispose(): void;
 }
 
@@ -138,9 +150,23 @@ export function createLocalSimTransport(sim: Sim, options?: LocalSimTransportOpt
 
   return {
     mode: 'local',
+    getWorldSnapshot: createWorldObserver(sim),
 
-    transact(cmd) {
-      return { id: ++transactionId, ok: !disposed && transactHub(sim as SimInternal, cmd) };
+    storyBeat(beatId) {
+      return !disposed && signForBeat(sim, beatId);
+    },
+
+    restoreStory(seen) {
+      if (!disposed) repairSignatures(sim, seen);
+    },
+
+    transact(cmd, receive) {
+      const id = ++transactionId;
+      if (disposed) return { id, ok: false };
+      const offset = sim.events.length;
+      const ok = transactHub(sim as SimInternal, cmd);
+      for (const event of sim.events.splice(offset)) receive?.(event);
+      return { id, ok };
     },
 
     dispatchCommand(cmd: Command): void {
@@ -148,18 +174,25 @@ export function createLocalSimTransport(sim: Sim, options?: LocalSimTransportOpt
       pendingCommands.push(cmd);
     },
 
-    stepFrame(actions: Actions, dt?: number): readonly SimEvent[] {
-      if (disposed) return EMPTY_EVENTS;
-      if (pendingCommands.length > 0) {
-        const queued = pendingCommands.splice(0, pendingCommands.length);
-        if (actions.commands.length === 0) {
-          actions.commands.push(...queued);
-        } else {
-          actions.commands.unshift(...queued);
-        }
-      }
-      step(sim, actions, dt);
-      return sim.events.length === 0 ? EMPTY_EVENTS : sim.events.slice();
+    save(extras) {
+      if (disposed) throw new Error('Cannot save a disposed simulation');
+      return extras ? toSave(sim, extras) : toSave(sim);
+    },
+
+    advance(actions, dt) {
+      if (disposed) return { events: EMPTY_EVENTS, targetCleared: false };
+      const commands = pendingCommands.splice(0);
+      commands.push(...actions.commands);
+      const input = { ...actions, commands };
+      step(sim, input, dt);
+      return {
+        events: sim.events.length === 0 ? EMPTY_EVENTS : sim.events.slice(),
+        targetCleared: !!actions.moveTo && !input.moveTo,
+      };
+    },
+
+    stepFrame(actions, dt) {
+      return this.advance(actions, dt).events;
     },
 
     getHudSnapshot(): HudReadonlySnapshot {
@@ -183,4 +216,35 @@ export function localSession(sim: Sim): SimTransport {
     sessions.set(sim, session);
   }
   return session;
+}
+
+/** Start or restore the world before the first review or gameplay command. */
+export function startLocalSession(options: SimOptions): Sim {
+  const sim = createSim(options);
+  localSession(sim);
+  return sim;
+}
+
+export function destroyLocalSession(sim: Sim): void {
+  sessions.get(sim)?.dispose();
+  sessions.delete(sim);
+  destroySim(sim);
+}
+
+/** Only ordinary gameplay input may enter from a HUD control. Story and review use their own queues. */
+export function playerCommands(
+  enqueue: (command: Command) => void,
+  purchase?: (cmd: Extract<Command, { type: 'buy' | 'buyback' }>) => void,
+): (command: Command) => void {
+  return (command) => {
+    if (
+      isDebugCommand(command) ||
+      command.type === 'god_mode' ||
+      command.type === 'finale' ||
+      command.type === 'apply_ailment'
+    )
+      return;
+    if (purchase && (command.type === 'buy' || command.type === 'buyback')) purchase(command);
+    else enqueue(command);
+  };
 }

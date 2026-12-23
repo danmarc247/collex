@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import type { AudioEngine } from '../../engine/audio/api';
 import type { MusicLoopDriver } from '../../engine/audio/musicHook';
 import type { PostControls } from '../../engine/look';
+import { observeClock, observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import {
   type BossPhase,
@@ -13,7 +14,6 @@ import {
   type TensionBand,
   type ZoneTensionState,
 } from '../../sim/systems/zoneTension';
-import { Clock, Enemy, Position } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { FlashLimiter } from '../flashLimiter';
 import type { QuarksFx } from '../view/fx/quarks';
@@ -41,16 +41,7 @@ export interface ZoneTension {
 
 /** Where the boss stands, or `fallback` without one. */
 function bossPosition(sim: Sim, fallback: Point): Point {
-  const enemies = sim.world.query(Enemy, Position);
-  for (let i = 0; i < enemies.length; i++) {
-    const e = enemies[i];
-    if (!e) continue;
-    const E = e.get(Enemy);
-    const pos = e.get(Position);
-    if (!E || !pos) continue;
-    if (E.kind === 'understudy' || E.pack === 9999 || (E as { boss?: boolean }).boss) return pos;
-  }
-  return fallback;
+  return observeWorld(sim).enemies.find((e) => e.boss)?.position ?? fallback;
 }
 
 export function createZoneTension(deps: {
@@ -125,7 +116,7 @@ export function createZoneTension(deps: {
           x: hero.x,
           z: hero.z,
           azimuth: 0,
-          tick: sim.world.get(Clock)?.tick ?? 0,
+          tick: observeClock(sim)?.tick ?? 0,
         });
         audioInitialized = true;
       }

@@ -2,10 +2,10 @@ import { sectorTileset } from '../../sim/enemies/tilesets';
 import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level';
 import { generateItemLore, generateSectorLore } from '../../sim/lore/traceryLore';
+import { observeClock, observeRun } from '../../sim/observations';
 import { createRng, deriveSeed } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
 import { getSector1FloorDescent } from '../../sim/systems/flowZone';
-import { Clock, Run } from '../../sim/traits';
 import { isFoundryGround } from '../../sim/zones/foundryGround';
 import type { FinaleFacts, Narrator } from '../contracts/narrator';
 import { createFinalePlayer } from './finaleCues';
@@ -129,7 +129,7 @@ export function selectIntercomKnot(sim: Sim, events: readonly SimEvent[]): strin
     }
   }
 
-  const run = sim.world.get(Run);
+  const run = observeRun(sim);
   if (!run || run.scene === 'hub') return null;
   const levelMeta = sim.level as unknown as { zoneId?: string; tilesetId?: string };
   const simExt = sim as unknown as { readonly act2Hazards?: { readonly zoneId?: string } | null };
@@ -280,8 +280,8 @@ export function createNarrator(
     return knot ? director.speakKnot(knot, ctx) : [];
   };
   const context = (sim: Sim): StoryContext | null => {
-    const run = sim.world.get(Run);
-    const clock = sim.world.get(Clock);
+    const run = observeRun(sim);
+    const clock = observeClock(sim);
     if (!run || !clock) return null;
     return {
       scene: run.scene,

@@ -1,6 +1,6 @@
 import type * as THREE from 'three/webgpu';
+import { observeRun, observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
-import { Player, Position, Run } from '../../sim/traits';
 import { TerminalPresentationController } from './presentation';
 import { buildTerminalReadModel } from './readModel';
 import { ComplianceTerminalView, type ComplianceTerminalViewOptions } from './terminalView';
@@ -191,8 +191,8 @@ export class TerminalInteractionController {
   update(sim: Sim, ctx: TerminalUpdateContext): void {
     if (this.disposed) return;
 
-    const run = sim.world.get(Run);
-    const playerPos = sim.world.queryFirst(Player, Position)?.get(Position);
+    const run = observeRun(sim);
+    const playerPos = observeWorld(sim).players[0]?.position;
     const dist = playerPos ? this.view.distanceTo(playerPos.x, playerPos.z) : Number.POSITIVE_INFINITY;
 
     this.suppressedByStation = Boolean(run?.nearStation);
