@@ -64,8 +64,8 @@ const NAMEPLATE_CSS = `
   line-height: 1;
   letter-spacing: 0.04em;
   padding: 1px 4px;
-  background: #0a0a0c;
-  border: 1px solid #3a3d45;
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border-subtle);
   white-space: nowrap;
   flex: 0 0 auto;
 }
@@ -76,7 +76,7 @@ const NAMEPLATE_CSS = `
   letter-spacing: 0.08em;
   line-height: 1.1;
   color: var(--amber, #FFB347);
-  text-shadow: 0 1px 2px #000000;
+  text-shadow: 0 1px 2px var(--ui-surface-base);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -90,8 +90,8 @@ const NAMEPLATE_CSS = `
 .ebar-energy-track {
   width: 100%;
   height: 3px;
-  background: #05070a;
-  border: 1px solid #2b3542;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-faint);
   overflow: hidden;
 }
 .ebar-energy-fill {
@@ -118,16 +118,16 @@ const NAMEPLATE_CSS = `
   line-height: 1;
   letter-spacing: 0.06em;
   padding: 2px 5px;
-  background: #0a0a0c;
-  border: 1px solid #3a3d45;
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border-subtle);
   white-space: nowrap;
 }
 .boss-energy-track {
   width: 100%;
   height: 4px;
   margin-top: 3px;
-  background: #05070a;
-  border: 1px solid #2b3542;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-faint);
   overflow: hidden;
 }
 .boss-energy-fill {

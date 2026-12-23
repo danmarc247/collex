@@ -48,8 +48,8 @@ export function createRadar(ticker: Ticker, opts: { size?: number; label?: strin
     .attr('y1', '0')
     .attr('x2', '1')
     .attr('y2', '1');
-  grad.append('stop').attr('offset', '0').attr('stop-color', '#ff2442');
-  grad.append('stop').attr('offset', '1').attr('stop-color', '#18e0d0');
+  grad.append('stop').attr('offset', '0').attr('stop-color', 'var(--ui-accent-danger)');
+  grad.append('stop').attr('offset', '1').attr('stop-color', 'var(--ui-accent-primary)');
 
   const g = svg.append('g').attr('transform', `translate(${size / 2},${size / 2})`);
   const n = RADAR_AXES.length;

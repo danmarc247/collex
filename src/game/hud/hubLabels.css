@@ -9,7 +9,7 @@
   top: 0;
   left: 0;
   padding: 4px 8px;
-  background: rgb(10 12 16 / 88%);
+  background: color-mix(in srgb, var(--ui-surface-base) 88%, transparent);
   border-bottom: 2px solid var(--ochre);
   color: var(--ink);
   font: 600 max(12px, 0.85em) var(--font-mono);
@@ -24,22 +24,22 @@
 
 .hub-nameplate[data-role="crew"] {
   border: none;
-  background: rgb(9 14 19 / 72%);
-  color: #b7c1ca;
+  background: color-mix(in srgb, var(--ui-surface-base) 72%, transparent);
+  color: var(--ui-ink-soft);
   font-weight: 400;
   font-size: max(12px, 0.78em);
 }
 .hub-nameplate[data-role="speaker"] {
   border: 1px solid var(--cyan);
   border-left-width: 4px;
-  background: #06242a;
-  color: #a7fff5;
+  background: var(--ui-primary-deep);
+  color: var(--ui-primary-ink);
 }
 .hub-nameplate[data-guided] {
-  border-color: #ffe193;
-  background: #ffe193;
-  color: #181410;
-  box-shadow: 0 0 16px #ffbd4259;
+  border-color: var(--ui-warn-ink);
+  background: var(--ui-warn-ink);
+  color: var(--ui-on-accent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--ui-accent-warn) 35%, transparent);
 }
 .contact-beam {
   position: absolute;
@@ -50,24 +50,24 @@
   background: linear-gradient(
     90deg,
     transparent,
-    #ffca514f 32%,
-    #ffdf84bc 49%,
-    #fff8ccff 50%,
-    #ffca514f 68%,
+    color-mix(in srgb, var(--ui-accent-warn) 31%, transparent) 32%,
+    color-mix(in srgb, var(--ui-warn-ink) 74%, transparent) 49%,
+    var(--ui-warn-ink) 50%,
+    color-mix(in srgb, var(--ui-accent-warn) 31%, transparent) 68%,
     transparent
   );
-  mask-image: linear-gradient(transparent, black 62%, #000e);
+  mask-image: linear-gradient(transparent, black 62%, var(--ui-surface-panel));
 }
 .contact-beam::after {
   content: "";
   position: absolute;
   inset: auto 0 -10px;
   height: 18px;
-  border: 2px solid #fff4bf;
+  border: 2px solid var(--ui-warn-ink);
   border-radius: 50%;
   box-shadow:
-    0 0 12px #ffc24a,
-    inset 0 0 10px #ffc24a;
+    0 0 12px var(--ui-accent-warn),
+    inset 0 0 10px var(--ui-accent-warn);
 }
 
 /* When the contact leaves the view, taper the light away from the edge arrow. */

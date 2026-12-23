@@ -10,6 +10,7 @@
  *
  * Strictly read-only: never imports `three` or ECS modules and never mutates input state.
  */
+
 import {
   AILMENT_DEFS,
   AILMENT_IDS,
@@ -26,6 +27,7 @@ import {
 } from '../../sim/systems/survivalPassives';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import type { Sector2HazardHudState } from './state';
+import { AILMENT_ACCENT_COLOR, PASSIVE_ACCENT_COLOR } from './statusChipColors';
 
 const STEPS_PER_SECOND = 60;
 
@@ -77,23 +79,6 @@ interface PassiveChipRef {
   readonly cooldown: HTMLElement;
 }
 
-const AILMENT_ACCENT_COLOR: Readonly<Record<AilmentId, string>> = Object.freeze({
-  burn: '#ffb347',
-  poison: '#a3e635',
-  shock: '#18e0d0',
-});
-
-const PASSIVE_ACCENT_COLOR: Readonly<Record<SurvivalPassiveId, string>> = Object.freeze({
-  emergency_capacitor: '#18e0d0',
-  reactive_carapace: '#ffb347',
-  kinetic_siphon: '#a3e635',
-  thermal_grounding: '#7dd3fc',
-  evade_phase: '#18e0d0',
-  adrenaline_surge: '#ffb347',
-  auto_stim_injector: '#a3e635',
-  reinforced_bulkhead: '#7dd3fc',
-});
-
 function safeNonNeg(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 }
@@ -135,7 +120,7 @@ function applyRootChrome(el: HTMLElement): void {
   setStyle(el, 'font-variant-numeric', 'tabular-nums');
 }
 
-function applyInlineTextStyle(el: HTMLElement, color = '#f5f5f7'): void {
+function applyInlineTextStyle(el: HTMLElement, color = 'var(--ui-ink)'): void {
   setStyle(el, 'font-size', '12px');
   setStyle(el, 'line-height', '1.2');
   setStyle(el, 'font-variant-numeric', 'tabular-nums');
@@ -181,7 +166,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       'data-testid': `ailment-chip-${id}-buildup`,
       text: '',
     });
-    applyInlineTextStyle(buildup, '#d6d8df');
+    applyInlineTextStyle(buildup, 'var(--ui-ink-soft)');
     setHidden(buildup, true);
 
     const timer = h('span', {
@@ -189,7 +174,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       'data-testid': `ailment-chip-${id}-timer`,
       text: '',
     });
-    applyInlineTextStyle(timer, '#f5f5f7');
+    applyInlineTextStyle(timer, 'var(--ui-ink)');
     setHidden(timer, true);
 
     const immune = h('span', {
@@ -197,8 +182,8 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       'data-testid': `ailment-chip-${id}-immune`,
       text: 'IMMUNE',
     });
-    applyInlineTextStyle(immune, '#0a0a0c');
-    setStyle(immune, 'background', '#d6d8df');
+    applyInlineTextStyle(immune, 'var(--ui-on-accent)');
+    setStyle(immune, 'background', 'var(--ui-ink-soft)');
     setStyle(immune, 'padding', '1px 4px');
     setStyle(immune, 'border-radius', '0');
     setStyle(immune, 'font-weight', '700');
@@ -219,7 +204,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     setStyle(barTrack, 'right', '0');
     setStyle(barTrack, 'bottom', '0');
     setStyle(barTrack, 'height', '2px');
-    setStyle(barTrack, 'background', '#262830');
+    setStyle(barTrack, 'background', 'var(--ui-border-faint)');
     setStyle(barTrack, 'border-radius', '0');
 
     const chipEl = h(
@@ -284,7 +269,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       'data-testid': `passive-chip-${id}-cooldown`,
       text: '',
     });
-    applyInlineTextStyle(cooldown, '#c8c8d2');
+    applyInlineTextStyle(cooldown, 'var(--ui-ink-soft)');
     setHidden(cooldown, true);
 
     const chipEl = h(
@@ -336,7 +321,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       'data-testid': `${testid}-detail`,
       text: '',
     });
-    applyInlineTextStyle(detail, '#d6d8df');
+    applyInlineTextStyle(detail, 'var(--ui-ink-soft)');
     const root = h(
       'div',
       {
@@ -349,7 +334,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       code,
       detail,
     );
-    setStyle(root, 'background', '#0a0a0c');
+    setStyle(root, 'background', 'var(--ui-surface-elevated)');
     setHidden(root, true);
     sector2Row.append(root);
     return { root, glyph, code, detail };
@@ -419,25 +404,25 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
         setStyle(ref.glyph, 'color', accent);
         setStyle(ref.code, 'color', accent);
         setStyle(ref.root, 'border-color', accent);
-        setStyle(ref.root, 'background', '#121318');
+        setStyle(ref.root, 'background', 'var(--ui-surface-raised)');
       } else if (isImmune) {
         setText(ref.glyph, '◇');
-        setStyle(ref.glyph, 'color', '#d6d8df');
-        setStyle(ref.code, 'color', '#f5f5f7');
-        setStyle(ref.root, 'border-color', '#8c909c');
-        setStyle(ref.root, 'background', '#0a0a0c');
+        setStyle(ref.glyph, 'color', 'var(--ui-ink-soft)');
+        setStyle(ref.code, 'color', 'var(--ui-ink)');
+        setStyle(ref.root, 'border-color', 'var(--ui-border-strong)');
+        setStyle(ref.root, 'background', 'var(--ui-surface-elevated)');
       } else if (buildupVal > 0) {
         setText(ref.glyph, '◐');
         setStyle(ref.glyph, 'color', accent);
-        setStyle(ref.code, 'color', '#f5f5f7');
-        setStyle(ref.root, 'border-color', '#5a5e6b');
-        setStyle(ref.root, 'background', '#0a0a0c');
+        setStyle(ref.code, 'color', 'var(--ui-ink)');
+        setStyle(ref.root, 'border-color', 'var(--ui-border-strong)');
+        setStyle(ref.root, 'background', 'var(--ui-surface-elevated)');
       } else {
         setText(ref.glyph, '○');
-        setStyle(ref.glyph, 'color', '#b4b4be');
-        setStyle(ref.code, 'color', '#d6d8df');
-        setStyle(ref.root, 'border-color', '#4a4e58');
-        setStyle(ref.root, 'background', '#0a0a0c');
+        setStyle(ref.glyph, 'color', 'var(--ui-ink-soft)');
+        setStyle(ref.code, 'color', 'var(--ui-ink-soft)');
+        setStyle(ref.root, 'border-color', 'var(--ui-border-mid)');
+        setStyle(ref.root, 'background', 'var(--ui-surface-elevated)');
       }
 
       if (active && stacksVal > 0) {
@@ -478,7 +463,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
         barPct = clampPct((remainingSteps / AILMENT_DEFS[id].durationSteps) * 100);
       } else if (isImmune) {
         barPct = clampPct((immunitySteps / AILMENT_DEFS[id].immunitySteps) * 100);
-        barColor = '#d6d8df';
+        barColor = 'var(--ui-ink-soft)';
       }
       setStyle(ref.barFill, 'width', `${barPct}%`);
       setStyle(ref.barFill, 'background', barColor);
@@ -573,21 +558,21 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
         setText(ref.glyph, '●');
         setStyle(ref.glyph, 'color', accent);
         setStyle(ref.code, 'color', accent);
-        setStyle(ref.detail, 'color', '#f5f5f7');
+        setStyle(ref.detail, 'color', 'var(--ui-ink)');
         setStyle(ref.root, 'border-color', accent);
-        setStyle(ref.root, 'background', '#12151c');
+        setStyle(ref.root, 'background', 'var(--ui-surface-raised)');
       } else if (onCooldown) {
         setText(ref.glyph, '◷');
-        setStyle(ref.glyph, 'color', '#c8c8d2');
-        setStyle(ref.code, 'color', '#c8c8d2');
-        setStyle(ref.root, 'border-color', '#4a4e58');
-        setStyle(ref.root, 'background', '#0a0a0c');
+        setStyle(ref.glyph, 'color', 'var(--ui-ink-soft)');
+        setStyle(ref.code, 'color', 'var(--ui-ink-soft)');
+        setStyle(ref.root, 'border-color', 'var(--ui-border-mid)');
+        setStyle(ref.root, 'background', 'var(--ui-surface-elevated)');
       } else {
         setText(ref.glyph, '○');
-        setStyle(ref.glyph, 'color', '#a8abb5');
-        setStyle(ref.code, 'color', '#c8ccd4');
+        setStyle(ref.glyph, 'color', 'var(--ui-ink-soft)');
+        setStyle(ref.code, 'color', 'var(--ui-ink-soft)');
         setStyle(ref.root, 'border-color', 'transparent');
-        setStyle(ref.root, 'background', 'rgba(0, 0, 0, 0.6)');
+        setStyle(ref.root, 'background', 'color-mix(in srgb, var(--ui-surface-base) 60%, transparent)');
       }
 
       if (detailText.length > 0) {
@@ -640,7 +625,8 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       const surgePct = clampPct(
         (Number.isFinite(sector2.ferrofluidSurgeLevel) ? sector2.ferrofluidSurgeLevel : 0) * 100,
       );
-      const accent = sector2.ferrofluidSurgePhase === 'high_surge' ? '#ffb347' : '#18e0d0';
+      const accent =
+        sector2.ferrofluidSurgePhase === 'high_surge' ? 'var(--ui-accent-warn)' : 'var(--ui-accent-primary)';
       setText(surgeChip.code, phaseLabel);
       setText(surgeChip.detail, `${surgePct}%`);
       setStyle(surgeChip.glyph, 'color', accent);
@@ -659,10 +645,10 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     setAttr(viscosityChip.root, 'data-speed-pct', String(speedPct));
     setText(viscosityChip.code, slowed ? 'VISCOSITY' : 'TRACTION');
     setText(viscosityChip.detail, slowed ? `${speedPct}% SPD` : '100% SPD');
-    const viscAccent = slowed ? '#ffb347' : '#d6d8df';
+    const viscAccent = slowed ? 'var(--ui-accent-warn)' : 'var(--ui-ink-soft)';
     setStyle(viscosityChip.glyph, 'color', viscAccent);
-    setStyle(viscosityChip.code, 'color', slowed ? '#ffb347' : '#f5f5f7');
-    setStyle(viscosityChip.root, 'border-color', slowed ? '#ffb347' : '#4a4e58');
+    setStyle(viscosityChip.code, 'color', slowed ? 'var(--ui-accent-warn)' : 'var(--ui-ink)');
+    setStyle(viscosityChip.root, 'border-color', slowed ? 'var(--ui-accent-warn)' : 'var(--ui-border-mid)');
 
     const resonancePct = clampPct(
       (Number.isFinite(sector2.resonanceIntensity) ? sector2.resonanceIntensity : 0) * 100,
@@ -678,15 +664,15 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
         );
         setText(landmarkChip.code, 'BAFFLE');
         setText(landmarkChip.detail, `-${shieldPct}% HEAT`);
-        setStyle(landmarkChip.glyph, 'color', '#7dd3fc');
-        setStyle(landmarkChip.code, 'color', '#7dd3fc');
-        setStyle(landmarkChip.root, 'border-color', '#7dd3fc');
+        setStyle(landmarkChip.glyph, 'color', 'var(--ui-status-cold)');
+        setStyle(landmarkChip.code, 'color', 'var(--ui-status-cold)');
+        setStyle(landmarkChip.root, 'border-color', 'var(--ui-status-cold)');
       } else {
         setText(landmarkChip.code, 'RESONANCE');
         setText(landmarkChip.detail, `${resonancePct}%`);
-        setStyle(landmarkChip.glyph, 'color', '#ffb347');
-        setStyle(landmarkChip.code, 'color', '#ffb347');
-        setStyle(landmarkChip.root, 'border-color', '#ffb347');
+        setStyle(landmarkChip.glyph, 'color', 'var(--ui-accent-warn)');
+        setStyle(landmarkChip.code, 'color', 'var(--ui-accent-warn)');
+        setStyle(landmarkChip.root, 'border-color', 'var(--ui-accent-warn)');
       }
     }
 

@@ -2,7 +2,7 @@
   visibility: hidden;
 }
 .refusal-text {
-  color: #b7eee8;
+  color: var(--ui-primary-ink);
   font: 600 clamp(12px, 1.6vw, 22px) / 1.6 var(--font-mono, monospace);
   white-space: pre-wrap;
   text-align: center;

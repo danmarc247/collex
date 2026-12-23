@@ -6,8 +6,8 @@
   transform: translateX(-50%);
   width: max-content;
   max-width: 90%;
-  background: #101015;
-  color: #ffce75;
+  background: var(--ui-surface-raised);
+  color: var(--ui-warn-ink);
   border: 1px solid currentColor;
   padding: 6px 12px;
   pointer-events: none;

@@ -20,7 +20,7 @@
   font-size: max(var(--font-min, 12px), 0.86em);
   letter-spacing: 0.1em;
   border: 1px solid var(--cs-line);
-  background: #000;
+  background: var(--ui-surface-base);
   color: var(--cs-dim);
   padding: var(--sp-xs) var(--sp-sm);
   border-radius: 0;

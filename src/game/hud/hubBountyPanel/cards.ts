@@ -1,22 +1,14 @@
 /** Card of one shift bounty and card of one Rare affix. */
 
-import { TIER_NAMES, type Tier } from '../../../sim/items';
+import { TIER_NAMES } from '../../../sim/items';
 import type { BountyStatus, RareAffixIntel, ShiftBounty } from '../../../sim/systems/hubBounties';
 import { h, setStyle } from '../dom';
+import { tierVar } from '../rarity';
 
 const BOUNTY_STATUS_LABELS: Readonly<Record<BountyStatus, string>> = Object.freeze({
   active: 'ACTIVE',
   completed: 'COMPLETED',
   claimed: 'CLAIMED',
-});
-
-const TIER_ACCENT_HEX: Readonly<Record<Tier, string>> = Object.freeze({
-  1: '#f5f5f7',
-  2: '#4ade80',
-  3: '#60a5fa',
-  4: '#c084fc',
-  5: '#fb923c',
-  6: '#ff6b81',
 });
 
 export function renderBountyCard(bounty: ShiftBounty, onClaim: (bountyId: string) => void): HTMLElement {
@@ -25,7 +17,7 @@ export function renderBountyCard(bounty: ShiftBounty, onClaim: (bountyId: string
   const pct = Math.max(0, Math.min(100, Math.round((safeProgress / safeTarget) * 100)));
   const statusLabel = BOUNTY_STATUS_LABELS[bounty.status];
   const tierName = TIER_NAMES[bounty.rewardTier] ?? `Tier ${bounty.rewardTier}`;
-  const tierColor = TIER_ACCENT_HEX[bounty.rewardTier] ?? '#f5f5f7';
+  const tierColor = tierVar(bounty.rewardTier);
 
   const fillEl = h('div', {
     class: 'hub-bounty-progress-fill',

@@ -10,7 +10,7 @@
   position: fixed;
   inset: 0;
   z-index: 999;
-  background: #000000;
+  background: var(--ui-surface-base);
   display: grid;
   place-items: center;
   pointer-events: auto;
@@ -19,7 +19,7 @@
   pointer-events: auto;
   background: transparent;
   border: none;
-  color: #e6edf3;
+  color: var(--ui-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 18px;
   letter-spacing: 0.22em;
@@ -29,7 +29,7 @@
 }
 .collapse-prompt:hover,
 .collapse-prompt:focus-visible {
-  color: #18e0d0;
+  color: var(--ui-accent-primary);
   outline: none;
 }
 @keyframes collapse-blink {

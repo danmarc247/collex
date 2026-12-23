@@ -121,10 +121,10 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
     width: 'min(440px, 100%, calc(100vw - 32px))',
     marginTop: '14px',
     padding: '12px 18px',
-    background: 'rgba(5, 6, 8, 0.92)',
-    border: '1px solid #3A3D45',
-    borderLeft: '3px solid #18E0D0',
-    color: '#F5F5F7',
+    background: 'var(--ui-surface-panel)',
+    border: '1px solid var(--ui-border-subtle)',
+    borderLeft: '3px solid var(--ui-accent-primary)',
+    color: 'var(--ui-ink)',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     pointerEvents: 'auto',
     boxSizing: 'border-box',
@@ -140,7 +140,7 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
     fontWeight: '600',
     letterSpacing: '0.08em',
     textTransform: 'uppercase',
-    color: '#18E0D0',
+    color: 'var(--ui-accent-primary)',
   });
 
   const skipBtn = h('button', {
@@ -152,8 +152,8 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
   });
   applyStyles(skipBtn, {
     background: 'transparent',
-    border: '1px solid #3A3D45',
-    color: '#C8CCD4',
+    border: '1px solid var(--ui-border-subtle)',
+    color: 'var(--ui-ink-soft)',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     fontSize: '0.75rem',
     letterSpacing: '0.04em',
@@ -184,7 +184,7 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
     fontSize: '0.875rem',
     fontWeight: '600',
     letterSpacing: '0.04em',
-    color: '#F5F5F7',
+    color: 'var(--ui-ink)',
     lineHeight: '1.35',
   });
 
@@ -195,7 +195,7 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
   applyStyles(progressFill, {
     height: '100%',
     width: '0%',
-    background: '#18E0D0',
+    background: 'var(--ui-accent-primary)',
     transition: 'width 140ms ease-out',
   });
 
@@ -214,7 +214,7 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
   applyStyles(progressTrack, {
     width: '100%',
     height: '4px',
-    background: '#1B1E24',
+    background: 'var(--ui-surface-raised)',
     overflow: 'hidden',
   });
 

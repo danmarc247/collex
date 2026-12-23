@@ -226,15 +226,15 @@ describe('createZonePreloadOverlay', () => {
 
     const root = doc.querySelector('[data-testid="zone-preload-overlay"]');
     expect(root).not.toBeNull();
-    expect(root?.style.background).toBe('#000000');
+    expect(root?.style.background).toBe('var(--ui-surface-base)');
     expect(root?.style.zIndex).toBe('9500');
     expect(root?.getAttribute('data-state')).toBe('visible');
     expect(getRafCount()).toBe(2);
 
     const card = root?.querySelector('.zone-preload-card');
-    expect(card?.style.border).toBe('1px solid #3A3D45');
-    expect(card?.style.borderTop).toBe('2px solid #FF2442');
-    expect(card?.style.borderBottom).toBe('2px solid #18E0D0');
+    expect(card?.style.border).toBe('1px solid var(--ui-border-subtle)');
+    expect(card?.style.borderTop).toBe('2px solid var(--ui-danger-fill)');
+    expect(card?.style.borderBottom).toBe('2px solid var(--ui-accent-primary)');
 
     const dest = root?.querySelector('[data-testid="zone-preload-destination"]');
     const pct = root?.querySelector('[data-testid="zone-preload-percent"]');

@@ -167,6 +167,25 @@ Fixed-level items (items do **not** scale with player level; Unit K-04 levels `1
 | 5 | Legendary | `#FF8A1F` | `{colors.rarity.legendary}` |
 | 6 | Artifact (extremely rare) | `#FF2442` | `{colors.rarity.artifact}` |
 
+### Interface colour roles and skins
+Interface styles never name a colour directly. They use the `--ui-*` roles in `src/game/hud/skinTokens.css`, and `tests/unit/game/colorRoles.test.ts` rejects direct colours. Both skins define every role:
+
+| Role | Industrial Noir | High-Contrast Telemetry |
+|---|---|---|
+| Surface: base, elevated, raised | `#000000`, `#0A0A0C`, `#14161B` | `#000000`, `#0B0D12`, `#14161B` |
+| Border: faint, subtle, mid, strong | `#2A2D35`, `#3A3D45`, `#4A4E58`, `#6B707D` | `#9AA4B5`, `#C8D0DC`, `#DCE2EC`, `#FFFFFF` |
+| Ink: full, soft, muted | `#F5F5F7`, `#C4C7D0`, `#8C8C94` | `#FFFFFF`, `#FFFFFF`, `#DCE2EC` |
+| Primary, warning, danger | `#18E0D0`, `#FFB347`, `#FF2442` | `#00FFFF`, `#FFD60A`, `#FF7A90` (red fills `#FF5C72`) |
+| Lowest text contrast | 4.5 to 1 | 7 to 1 |
+
+- Primary, warning and danger also have `-ink` (light text), `-line` (dark line) and `-deep` (dark fill).
+- Item tiers use `tierVar()` in `src/game/hud/rarity.ts`. Industrial Noir repeats `TIER_COLORS`, so bag and world agree.
+- For a transparent tint write `color-mix(in srgb, var(--ui-ink) 22%, transparent)`.
+- Canvas drawing (minimap, loader, travel effect) keeps fixed colours, because a canvas cannot read roles.
+- **Signature:** the Bodoni Moda serif and the crimson and cyan glitch belong to both skins. A skin changes colours, never these. Only reduced motion and reduced flashing calm the glitch.
+
+[Compare both skins before and after](docs/engineering/media/decisions/color-roles.jpg).
+
 ### Five-Sector Regional Color Grading
 Each of the 5 Sectors (16 Zone tilesets + 5 Outpost-04 Hub variants in `src/game/view/level/tilesets.ts`) grades its key light, normal-mapped PBR surface set, and focal accents distinctly — never a uniform tint swap. The key light is a warm sodium lamp pulled 18% towards the zone accent. Near-black floors show mostly reflected light, so Triptych Monolith, Polarized Prism, Synaptic Cortex, Outpost V and Bloom Gallery name their own light (`lights/keyTints.ts`):
 

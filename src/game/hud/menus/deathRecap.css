@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: var(--sp-sm);
   padding-bottom: var(--sp-md);
-  border-bottom: 1px solid #262930;
+  border-bottom: 1px solid var(--ui-border-faint);
   text-align: left;
 }
 .death-recap[hidden] {
@@ -15,14 +15,14 @@
   text-wrap: pretty;
 }
 .death-recap-blow {
-  color: #f5f5f7;
+  color: var(--ui-ink);
 }
 .death-recap-head {
-  color: #9aa3ad;
+  color: var(--ui-ink-soft);
   font-size: max(var(--font-min, 12px), 0.85em);
 }
 .death-recap-hint {
-  color: #18e0d0;
+  color: var(--ui-accent-primary);
 }
 .hud .dlg-dead .menu-buttons {
   flex: none;

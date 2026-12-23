@@ -17,7 +17,7 @@ export function createDead(ui: Ui, intents: HudIntents) {
     labelId: 'dlg-dead',
   });
   applyStyles(dialog.el, {
-    background: '#000000',
+    background: 'var(--ui-surface-base)',
     boxShadow: 'none',
   });
   const stats = h('dl', { class: 'run-stats', 'data-testid': 'death-stats' });

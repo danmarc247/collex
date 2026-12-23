@@ -6,10 +6,13 @@
   --ui-surface-base: #000000;
   --ui-surface-panel: rgba(0, 0, 0, 0.94);
   --ui-surface-elevated: #0a0a0c;
+  --ui-surface-raised: #14161b;
   --ui-surface-scrim: rgba(0, 0, 0, 0.72);
 
   /* Borders */
+  --ui-border-faint: #2a2d35;
   --ui-border-subtle: #3a3d45;
+  --ui-border-mid: #4a4e58;
   --ui-border-strong: #6b707d;
   --ui-border-focus: #18e0d0;
   --ui-focus-width: 2px;
@@ -24,19 +27,35 @@
 
   /* Semantic ink & accents */
   --ui-ink: #f5f5f7;
+  --ui-ink-soft: #c4c7d0;
   --ui-ink-muted: #8c8c94;
+  --ui-on-accent: #000000;
   --ui-accent-primary: #18e0d0;
   --ui-accent-secondary: #ffb347;
   --ui-accent-warn: #ffb347;
   --ui-accent-danger: #ff2442;
+  --ui-danger-fill: #ff2442;
+  --ui-accent-violet: #b088ff;
+
+  /* Each accent as light text, a dark line and a dark fill */
+  --ui-primary-ink: #a5f3eb;
+  --ui-primary-line: #1b6660;
+  --ui-primary-deep: #071918;
+  --ui-warn-ink: #ffd799;
+  --ui-warn-line: #9e6b1e;
+  --ui-warn-deep: #2b1d07;
+  --ui-danger-soft: #ff6b81;
+  --ui-danger-ink: #ffd6dc;
+  --ui-danger-line: #7a1d2c;
+  --ui-danger-deep: #330710;
 
   /* Rarity tokens */
-  --ui-rarity-common: #d4d7de;
-  --ui-rarity-uncommon: #4ade80;
-  --ui-rarity-rare: #38bdf8;
-  --ui-rarity-epic: #c084fc;
-  --ui-rarity-legendary: #ffb347;
-  --ui-rarity-paradox: #ff2442;
+  --ui-rarity-common: #e8e8e8;
+  --ui-rarity-uncommon: #36d96a;
+  --ui-rarity-rare: #3b8cff;
+  --ui-rarity-epic: #b455ff;
+  --ui-rarity-legendary: #ff8a1f;
+  --ui-rarity-artifact: #ff2442;
 
   /* Status tokens */
   --ui-status-hp: #ff2442;
@@ -45,6 +64,8 @@
   --ui-status-burn: #ff7a33;
   --ui-status-poison: #6ee755;
   --ui-status-shock: #38bdf8;
+  --ui-status-cold: #7dd3fc;
+  --ui-status-cold-line: #2563eb;
 
   /* Spacing, radii & motion */
   --ui-space-unit: 4px;
@@ -71,37 +92,57 @@
   --ui-surface-base: #000000;
   --ui-surface-panel: #000000;
   --ui-surface-elevated: #0b0d12;
+  --ui-surface-raised: #14161b;
   --ui-surface-scrim: rgba(0, 0, 0, 0.88);
 
   /* High-contrast borders & thicker focus ring */
+  --ui-border-faint: #9aa4b5;
   --ui-border-subtle: #c8d0dc;
+  --ui-border-mid: #dce2ec;
   --ui-border-strong: #ffffff;
   --ui-border-focus: #00ffff;
   --ui-focus-width: 3px;
 
   /* High-contrast ink & accents */
   --ui-ink: #ffffff;
+  --ui-ink-soft: #ffffff;
   --ui-ink-muted: #dce2ec;
+  --ui-on-accent: #000000;
   --ui-accent-primary: #00ffff;
   --ui-accent-secondary: #ffd60a;
   --ui-accent-warn: #ffd60a;
-  --ui-accent-danger: #ff4d6d;
+  --ui-accent-danger: #ff7a90;
+  --ui-danger-fill: #ff5c72;
+  --ui-accent-violet: #d0b3ff;
+
+  --ui-primary-ink: #e0ffff;
+  --ui-primary-line: #00d5d5;
+  --ui-primary-deep: #001a1a;
+  --ui-warn-ink: #fff3b0;
+  --ui-warn-line: #d9b600;
+  --ui-warn-deep: #1a1500;
+  --ui-danger-soft: #ffa3b3;
+  --ui-danger-ink: #ffffff;
+  --ui-danger-line: #ff7a90;
+  --ui-danger-deep: #1f0006;
 
   /* High-contrast rarity tokens */
   --ui-rarity-common: #ffffff;
   --ui-rarity-uncommon: #6dff9b;
-  --ui-rarity-rare: #66e0ff;
+  --ui-rarity-rare: #8abaff;
   --ui-rarity-epic: #e0aaff;
-  --ui-rarity-legendary: #ffd60a;
-  --ui-rarity-paradox: #ff5c8a;
+  --ui-rarity-legendary: #ffa552;
+  --ui-rarity-artifact: #ff7fa8;
 
   /* High-contrast status tokens */
-  --ui-status-hp: #ff4d6d;
+  --ui-status-hp: #ff7a90;
   --ui-status-energy: #00ffff;
   --ui-status-xp: #ffd60a;
   --ui-status-burn: #ff9f1c;
   --ui-status-poison: #80ff72;
   --ui-status-shock: #66e0ff;
+  --ui-status-cold: #b3e8ff;
+  --ui-status-cold-line: #6ea8ff;
 
   /* WCAG AAA: never auto-fade peripheral HUD under high-contrast skin */
   --ui-hud-idle-opacity: 1;
@@ -137,7 +178,7 @@
   --magenta: var(--ui-accent-danger);
   --crimson: var(--ui-status-hp);
   --ochre: var(--ui-status-xp);
-  --uv: var(--ui-rarity-epic);
+  --uv: var(--ui-accent-violet);
   --ink: var(--ui-ink);
   --muted: var(--ui-ink-muted);
   --font-display: var(--ui-font-display);

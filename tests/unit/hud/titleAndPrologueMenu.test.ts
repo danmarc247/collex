@@ -330,7 +330,7 @@ describe('Character menu', () => {
 
     expect(el.style.width).toBe('var(--dlg-lg)');
     expect(el.style.padding).toBe('var(--sp-xl) var(--sp-xl)');
-    expect(el.style.backgroundColor).toBe('rgba(5, 6, 8, 0.92)');
+    expect(el.style.backgroundColor).toBe('var(--ui-surface-panel)');
 
     // Header copy & testids preserved
     expect(el.querySelector('[data-testid=title-outpost-badge]')?.textContent).toBe(

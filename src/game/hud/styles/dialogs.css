@@ -4,7 +4,7 @@
   font: inherit;
   position: absolute;
   background: var(--night);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   box-shadow: none;
   display: flex;
   flex-direction: column;
@@ -18,7 +18,7 @@
   top: -1px;
   width: calc(24 * var(--ui-px));
   height: 2px;
-  background: var(--crimson);
+  background: var(--ui-danger-fill);
 }
 .dlg-header {
   display: flex;
@@ -26,7 +26,7 @@
   justify-content: space-between;
   gap: var(--sp-md);
   padding: var(--sp-sm) var(--sp-lg);
-  border-bottom: 1px solid #3a3d45;
+  border-bottom: 1px solid var(--ui-border-subtle);
   background: var(--concrete-2);
 }
 .dlg-title {
@@ -64,7 +64,7 @@
 .dlg-title-screen {
   text-align: center;
   padding: var(--sp-xl) var(--sp-lg);
-  border-color: #3a3d45;
+  border-color: var(--ui-border-subtle);
 }
 .dlg-title-screen .dlg-body {
   align-items: center;
@@ -126,7 +126,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .hud kbd {
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   border-bottom-width: 2px;
   padding: 0 var(--sp-sm);
   background: var(--night);

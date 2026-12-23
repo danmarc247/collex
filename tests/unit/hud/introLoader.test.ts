@@ -468,7 +468,7 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
     const title = createTitle(ui, intents, vi.fn());
     body.append(title.el as unknown as StubElement);
 
-    expect((title.el as unknown as StubElement).style.background).toBe('#000000');
+    expect((title.el as unknown as StubElement).style.background).toBe('var(--ui-surface-base)');
     expect((title.el as unknown as StubElement).style.boxShadow).toBe('none');
 
     const logo = (title.el as unknown as StubElement).querySelector('.logo');

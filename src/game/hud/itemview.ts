@@ -1,9 +1,10 @@
 /** Item presentation: signature, tier colour and tier badge. */
 
 import { ITEM_SLOTS, type Item, type ItemSlot } from '../../sim/items';
-import { TIER_COLORS, TIER_NAMES } from '../../sim/items/index';
+import { TIER_NAMES } from '../../sim/items/index';
 import { h } from './dom';
-import { cssColor, tierPips, tierShape } from './icons';
+import { tierPips, tierShape } from './icons';
+import { tierVar } from './rarity';
 
 export function itemSig(it: Item): string {
   // IDs are local to a run. Replacing a snapshot can reuse one for different gear.
@@ -27,7 +28,7 @@ export function equipmentSig(equipped: Record<ItemSlot, Item | null>): string {
 }
 
 export function tierCss(item: Item): string {
-  return cssColor(TIER_COLORS[item.tier]);
+  return tierVar(item.tier);
 }
 
 export function tierName(item: Item): string {

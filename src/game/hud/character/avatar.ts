@@ -6,8 +6,8 @@
  */
 
 import type { Item, ItemSlot } from '../../../sim/items';
-import { TIER_COLORS } from '../../../sim/items';
-import { cssColor, tierPips } from '../icons';
+import { tierPips } from '../icons';
+import { tierVar } from '../rarity';
 import { STR } from '../strings';
 import { interpolateNumberArray, select } from './d3Adapter';
 import { BONES, forwardKinematics, POSES, type PoseName, SLOT_POSE } from './skeleton';
@@ -148,14 +148,14 @@ export function createAvatar(
     for (const { b, line, joint } of segments) {
       const item = b.slot ? equipped?.[b.slot] : null;
       line.classed('eq', !!item).classed('marked', b.slot === marked);
-      joint?.classed('eq', !!item).style('fill', () => (item ? cssColor(TIER_COLORS[item.tier]) : null));
+      joint?.classed('eq', !!item).style('fill', () => (item ? tierVar(item.tier) : null));
     }
     headRing.classed('eq', !!equipped?.head).classed('marked', marked === 'head');
     for (const { slot, g, tier } of labels) {
       const item = equipped?.[slot];
       g.classed('eq', !!item).classed('marked', slot === marked);
       tier
-        .attr('style', item ? `fill:${cssColor(TIER_COLORS[item.tier])}` : null)
+        .attr('style', item ? `fill:${tierVar(item.tier)}` : null)
         .text(item ? `${tierPips(item.tier)} T${item.tier}` : '—');
     }
   }

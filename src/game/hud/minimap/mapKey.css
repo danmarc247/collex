@@ -13,7 +13,7 @@
   display: grid;
   gap: 5px;
   padding: 6px;
-  background: #000;
+  background: var(--ui-surface-base);
   max-height: min(42vh, 360px);
   overflow: auto;
 }

@@ -7,7 +7,7 @@
 }
 .hud .inv-viz-box {
   border: 1px solid var(--cs-line);
-  background: #000;
+  background: var(--ui-surface-base);
   min-width: 0;
 }
 

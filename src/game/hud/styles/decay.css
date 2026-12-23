@@ -5,7 +5,11 @@
   opacity: 0;
   pointer-events: none;
   mix-blend-mode: screen;
-  background: repeating-linear-gradient(0deg, rgba(24, 224, 208, 0.07) 0 1px, transparent 1px 3px);
+  background: repeating-linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--ui-accent-primary) 7%, transparent) 0 1px,
+    transparent 1px 3px
+  );
 }
 .decay-fx.decay-on {
   opacity: calc(var(--decay) * 0.9);

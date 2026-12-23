@@ -29,27 +29,27 @@ const BARS_LEVEL_CSS = `
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.08em;
-  color: #f5f5f7;
-  background: #0a0a0c;
-  border: 1px solid #3a3d45;
+  color: var(--ui-ink);
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border-subtle);
   padding: 2px 6px;
   white-space: nowrap;
 }
 .bar-thermal .bar-fill {
-  background: repeating-linear-gradient(90deg, #ffb347 0 6px, #c97f1d 6px 8px);
+  background: repeating-linear-gradient(90deg, var(--ui-accent-warn) 0 6px, var(--ui-warn-line) 6px 8px);
 }
 .bar-thermal.is-overheated .bar-fill {
-  background: repeating-linear-gradient(90deg, #ff2442 0 6px, #a30e32 6px 8px);
+  background: repeating-linear-gradient(90deg, var(--ui-danger-fill) 0 6px, var(--ui-danger-line) 6px 8px);
 }
 .bar-thermal.is-overheated .bar-label,
 .bar-thermal.is-overheated .bar-num {
-  color: #ff8a9c;
+  color: var(--ui-danger-soft);
 }
 .bar-heat-shield .bar-fill {
-  background: repeating-linear-gradient(90deg, #7dd3fc 0 6px, #2563eb 6px 8px);
+  background: repeating-linear-gradient(90deg, var(--ui-status-cold) 0 6px, var(--ui-status-cold-line) 6px 8px);
 }
 .bar-heat-shield .bar-label {
-  color: #7dd3fc;
+  color: var(--ui-status-cold);
 }
 `;
 

@@ -3,8 +3,8 @@
   pointer-events: auto;
   width: min(var(--dlg-md), 86vw);
   background: var(--night);
-  border: 1px solid #3a3d45;
-  border-left: 2px solid var(--crimson);
+  border: 1px solid var(--ui-border-subtle);
+  border-left: 2px solid var(--ui-danger-fill);
   padding: var(--sp-lg) var(--sp-lg);
   box-shadow: none;
   display: flex;
@@ -42,7 +42,7 @@
   pointer-events: auto;
   text-align: left;
   background: var(--night);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   color: var(--ink);
   padding: var(--sp-sm) var(--sp-md);
   cursor: pointer;

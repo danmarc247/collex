@@ -1,7 +1,7 @@
 /* compare chart */
 .hud .cs-compare {
   border: 1px solid var(--cs-line);
-  background: #000;
+  background: var(--ui-surface-base);
   padding: var(--sp-sm) var(--sp-sm);
   display: flex;
   flex-direction: column;

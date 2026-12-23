@@ -1,9 +1,9 @@
 /** One item button, used by the locker and by the bag, and where the focus goes after a move. */
 
 import type { StashItem } from '../../../sim/economy/stash';
-import { TIER_COLORS, TIER_NAMES } from '../../../sim/items';
+import { TIER_NAMES } from '../../../sim/items';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from '../dom';
-import { cssColor } from '../icons';
+import { tierVar } from '../rarity';
 
 interface SlotRefs {
   readonly btn: HTMLButtonElement;
@@ -74,7 +74,7 @@ export function renderSlot(refs: SlotRefs, item: StashItem | null, label: string
   setAttr(refs.btn, 'data-tier', item ? String(item.tier) : null);
   setAttr(refs.btn, 'data-locked', locked ? 'true' : 'false');
   setAttr(refs.btn, 'aria-label', label);
-  setStyle(refs.tierBar, 'background', item ? cssColor(TIER_COLORS[item.tier]) : '#262830');
+  setStyle(refs.tierBar, 'background', item ? tierVar(item.tier) : 'var(--ui-border-faint)');
   setText(refs.tierTag, item ? `T${item.tier}` : '');
   setText(refs.nameEl, item ? item.name : 'EMPTY');
   setHidden(refs.lockBadge, !locked);

@@ -7,7 +7,7 @@
   --screen-out: 110ms;
   --screen-open: collex-screen-in;
   --screen-close: collex-screen-out;
-  --screen-light: #b9fff8;
+  --screen-light: var(--ui-primary-ink);
   --screen-light-open: collex-screen-light-in;
   --screen-light-close: collex-screen-light-out;
 }

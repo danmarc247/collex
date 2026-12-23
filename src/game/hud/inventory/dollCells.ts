@@ -6,10 +6,11 @@ import { clear, h } from '../dom';
 import { tierPips } from '../icons';
 import { itemIcon, slotIcon } from '../itemIcons';
 import { tierCss, tierName } from '../itemview';
+import { tierVar } from '../rarity';
 import type { HudState } from '../state';
 import { STR } from '../strings';
 import type { CellActions } from './cellActions';
-import { rarityVar, shortName, socketPipsText } from './itemText';
+import { shortName, socketPipsText } from './itemText';
 
 export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions): void {
   const { ui, intents, sockets, inspect } = actions;
@@ -35,7 +36,7 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
 
     if (it) {
       cell.style.setProperty('--tier', tierCss(it));
-      cell.style.setProperty('--rarity-color', rarityVar(it.tier));
+      cell.style.setProperty('--rarity-color', tierVar(it.tier));
       const mainRow = h(
         'div',
         { class: 'ucs-slot-main' },

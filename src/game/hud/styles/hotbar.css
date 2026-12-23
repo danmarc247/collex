@@ -7,7 +7,7 @@
   padding: 6px 10px;
   background: var(--night);
   backdrop-filter: none;
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
 }
 .hb-slot {
@@ -16,7 +16,7 @@
   min-height: 48px;
   padding: var(--grid-unit) var(--grid-gap);
   background: var(--night);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   color: var(--ink);
   display: flex;
   flex-direction: column;
@@ -65,5 +65,5 @@
 }
 .hb-dim {
   opacity: 0.48;
-  border-color: #2a2d34;
+  border-color: var(--ui-border-faint);
 }

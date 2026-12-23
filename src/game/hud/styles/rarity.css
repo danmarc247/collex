@@ -7,26 +7,26 @@
   letter-spacing: 0.1em;
 }
 .hud .t1 .tier-tag {
-  background: #e8e8e8;
-  color: #000000;
+  background: var(--ui-rarity-common);
+  color: var(--ui-on-accent);
 }
 .hud .t2 .tier-tag {
-  background: #36d96a;
-  color: #000000;
+  background: var(--ui-rarity-uncommon);
+  color: var(--ui-on-accent);
 }
 .hud .t3 .tier-tag {
-  background: #3b8cff;
-  color: #000000;
+  background: var(--ui-rarity-rare);
+  color: var(--ui-on-accent);
 }
 .hud .t4 .tier-tag {
-  background: #b455ff;
-  color: #000000;
+  background: var(--ui-rarity-epic);
+  color: var(--ui-on-accent);
 }
 .hud .t5 .tier-tag {
-  background: #ff8a1f;
-  color: #000000;
+  background: var(--ui-rarity-legendary);
+  color: var(--ui-on-accent);
 }
 .hud .t6 .tier-tag {
-  background: #ff2442;
-  color: #000000;
+  background: var(--ui-rarity-artifact);
+  color: var(--ui-on-accent);
 }

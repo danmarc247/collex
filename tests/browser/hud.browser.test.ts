@@ -204,7 +204,7 @@ describe('HUD', () => {
     probe.style.color = 'var(--ui-rarity-uncommon)';
     q('.inspector').append(probe);
     const uncommon = getComputedStyle(probe).color;
-    expect(uncommon).toBe('rgb(74, 222, 128)');
+    expect(uncommon).toBe('rgb(54, 217, 106)');
     const gain = q('.ucs-delta-row[data-delta-stat="damage"]');
     expect(gain.textContent).toContain('+7');
     for (const el of document.querySelectorAll('.inspector *:not(i)')) {

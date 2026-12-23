@@ -3,7 +3,7 @@
   margin: 0;
 }
 .hud .cs-wf-axis line {
-  stroke: rgba(255, 255, 255, 0.08);
+  stroke: var(--ui-border-faint);
   stroke-width: 0.5;
 }
 .hud .cs-wf-axis text {
@@ -25,8 +25,8 @@
   font-variant-numeric: tabular-nums;
 }
 .hud .cs-wf-bar {
-  fill: rgba(255, 255, 255, 0.22);
-  stroke: rgba(255, 255, 255, 0.5);
+  fill: color-mix(in srgb, var(--ui-ink) 22%, transparent);
+  stroke: var(--ui-border-strong);
   stroke-width: 0.5;
 }
 .hud .cs-wf-base .cs-wf-bar {
@@ -38,7 +38,7 @@
   stroke-width: 0.9;
 }
 .hud .cs-wf-total .cs-wf-bar {
-  fill: rgba(255, 255, 255, 0.9);
+  fill: color-mix(in srgb, var(--ui-ink) 90%, transparent);
   stroke: none;
 }
 .hud .cs-wf-total .cs-wf-label,
@@ -46,7 +46,7 @@
   fill: var(--ink);
 }
 .hud .cs-wf-link {
-  stroke: rgba(255, 255, 255, 0.35);
+  stroke: var(--ui-border-mid);
   stroke-width: 0.5;
   stroke-dasharray: 1 1.5;
 }

@@ -42,7 +42,7 @@ function createHeaderRow(active: CharacterSlot | null): HTMLElement {
     gap: 'var(--sp-sm)',
     fontSize: 'var(--fs-xs)',
     letterSpacing: '0.1em',
-    color: active ? '#18E0D0' : '#8C8C94',
+    color: active ? 'var(--ui-accent-primary)' : 'var(--ui-ink-muted)',
   });
   return headerRow;
 }
@@ -70,8 +70,8 @@ function createSchemaWarning(view: RosterView): HTMLElement {
     alignItems: 'center',
     gap: 'var(--sp-sm)',
     padding: 'var(--sp-sm) var(--sp-sm)',
-    border: '1px solid #FF2442',
-    color: '#F5F5F7',
+    border: '1px solid var(--ui-danger-fill)',
+    color: 'var(--ui-ink)',
     fontSize: 'var(--fs-xs)',
   });
   return warningRow;
@@ -134,8 +134,8 @@ export function createTitleRosterSection(
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--sp-sm)',
-    background: 'rgba(10, 11, 14, 0.85)',
-    border: '1px solid #2A2E36',
+    background: 'color-mix(in srgb, var(--ui-surface-base) 85%, transparent)',
+    border: '1px solid var(--ui-border-faint)',
     padding: 'var(--sp-md) var(--sp-md)',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     fontSize: 'var(--fs-xs)',

@@ -17,9 +17,9 @@ function callsignField(view: RosterView): HTMLElement {
   });
   (callsignInput as HTMLInputElement).value = view.draftCallsign;
   applyStyles(callsignInput, {
-    background: '#0A0A0C',
-    border: '1px solid #3A3D45',
-    color: '#F5F5F7',
+    background: 'var(--ui-surface-elevated)',
+    border: '1px solid var(--ui-border-subtle)',
+    color: 'var(--ui-ink)',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     fontSize: 'var(--fs-xs)',
     padding: 'var(--sp-xs) var(--sp-sm)',
@@ -35,7 +35,7 @@ function callsignField(view: RosterView): HTMLElement {
     justifyContent: 'space-between',
     gap: 'var(--sp-sm)',
     fontSize: 'var(--fs-xs)',
-    color: '#8C8C94',
+    color: 'var(--ui-ink-muted)',
   });
   return callsignRow;
 }
@@ -66,7 +66,7 @@ function profileChoice(view: RosterView): HTMLElement {
     applyStyles(profBtn, {
       padding: 'var(--sp-sm)',
       fontSize: 'var(--fs-xs)',
-      borderColor: selected ? '#18E0D0' : '#3A3D45',
+      borderColor: selected ? 'var(--ui-accent-primary)' : 'var(--ui-border-subtle)',
     });
     profileRow.append(profBtn);
   }
@@ -105,7 +105,7 @@ function formButtons(view: RosterView, slotIdx: number): HTMLElement {
   applyStyles(initBtn, {
     padding: 'var(--sp-sm) var(--sp-md)',
     fontSize: 'var(--fs-xs)',
-    borderColor: '#18E0D0',
+    borderColor: 'var(--ui-accent-primary)',
   });
   const cancelBtn = ui.button(
     'CANCEL',
@@ -137,8 +137,8 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
     flexDirection: 'column',
     gap: 'var(--sp-sm)',
     padding: 'var(--sp-sm)',
-    background: '#000000',
-    border: '1px solid #18E0D0',
+    background: 'var(--ui-surface-base)',
+    border: '1px solid var(--ui-accent-primary)',
   });
 
   const creatorTitle = h('div', {
@@ -146,7 +146,7 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
     text: `CHOOSE CHASSIS PROFILE  //  SLOT 0${slotIdx + 1}`,
   });
   applyStyles(creatorTitle, {
-    color: '#18E0D0',
+    color: 'var(--ui-accent-primary)',
     fontSize: 'var(--fs-xs)',
     letterSpacing: '0.1em',
   });
@@ -160,7 +160,7 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
     'data-testid': 'class-guide',
     text: `${styles[view.draftProfile]} Switch for free with Dr. Solis through level 10.`,
   });
-  applyStyles(summary, { margin: '0', lineHeight: '1.5', color: '#D5DBE1' });
+  applyStyles(summary, { margin: '0', lineHeight: '1.5', color: 'var(--ui-ink-soft)' });
   creator.append(creatorTitle, callsignField(view), profileChoice(view), summary, formButtons(view, slotIdx));
   return creator;
 }

@@ -1,6 +1,7 @@
-import { TIER_COLORS, TIER_NAMES, type Tier } from '../../sim/items';
+import { TIER_NAMES, type Tier } from '../../sim/items';
 import { h, setAttr, setStyle, setText } from './dom';
-import { cssColor, tierPips, tierShape } from './icons';
+import { tierPips, tierShape } from './icons';
+import { tierVar } from './rarity';
 import type { LootLabel } from './state';
 
 interface LootNodeRefs {
@@ -15,7 +16,7 @@ interface LootNodeRefs {
 /** A pooled button can switch between full and compact while its item stays on the ground. */
 function paintLootLabel(node: HTMLElement, r: LootNodeRefs, l: LootLabel) {
   const tier = Math.max(1, Math.min(6, Math.round(l.tier))) as Tier;
-  const color = cssColor(TIER_COLORS[tier]);
+  const color = tierVar(tier);
   r.id = l.id;
   r.worldX = l.worldX;
   r.worldZ = l.worldZ;

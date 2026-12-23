@@ -22,19 +22,19 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     labelId: 'dlg-title',
   });
   applyStyles(dialog.el, {
-    background: '#000000',
-    backgroundColor: 'rgba(5, 6, 8, 0.92)',
+    background: 'var(--ui-surface-base)',
+    backgroundColor: 'var(--ui-surface-panel)',
     width: 'var(--dlg-lg)',
     maxWidth: 'none',
     // The menu is taller than a small window: scroll instead of running off the page.
     overflowX: 'hidden',
     overflowY: 'auto',
     padding: 'var(--sp-xl) var(--sp-xl)',
-    borderColor: '#3A3D45',
-    borderTop: '2px solid #FF2442',
-    borderBottom: '2px solid #18E0D0',
+    borderColor: 'var(--ui-border-subtle)',
+    borderTop: '2px solid var(--ui-danger-fill)',
+    borderBottom: '2px solid var(--ui-accent-primary)',
     boxShadow: 'none',
-    color: '#F5F5F7',
+    color: 'var(--ui-ink)',
     textAlign: 'left',
   });
 
@@ -53,8 +53,8 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     fontWeight: '500',
     letterSpacing: '0.12em',
     textTransform: 'uppercase',
-    color: '#050608',
-    background: '#F5F5F7',
+    color: 'var(--ui-on-accent)',
+    background: 'var(--ui-ink)',
     padding: 'var(--sp-2xs) var(--sp-sm)',
   });
 
@@ -75,7 +75,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     paddingLeft: '0',
     margin: 'var(--sp-xs) 0 0',
     lineHeight: '1.05',
-    color: '#F5F5F7',
+    color: 'var(--ui-ink)',
     textShadow: 'none',
   });
 
@@ -90,7 +90,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     fontWeight: '500',
     letterSpacing: '0.18em',
     textTransform: 'uppercase',
-    color: '#18E0D0',
+    color: 'var(--ui-accent-primary)',
     margin: 'var(--sp-xs) 0 0',
   });
 
@@ -99,7 +99,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     fontSize: 'var(--fs-xs)',
     letterSpacing: '0.12em',
-    color: '#8C8C94',
+    color: 'var(--ui-ink-muted)',
     textShadow: 'none',
     margin: 'var(--sp-2xs) 0 0',
   });
@@ -119,9 +119,9 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     fontSize: 'var(--fs-xs)',
     letterSpacing: '0.1em',
-    background: 'rgba(10, 12, 16, 0.72)',
-    border: '1px solid #2A2E36',
-    color: '#C8CCD4',
+    background: 'color-mix(in srgb, var(--ui-surface-base) 72%, transparent)',
+    border: '1px solid var(--ui-border-faint)',
+    color: 'var(--ui-ink-soft)',
   });
 
   const showCredits = () => {
@@ -184,7 +184,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     lineHeight: '1.35',
     letterSpacing: '0.04em',
     fontVariantNumeric: 'tabular-nums',
-    color: '#8C8C94',
+    color: 'var(--ui-ink-muted)',
     textAlign: 'left',
   });
   for (const line of bootLines) {
@@ -204,7 +204,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   applyStyles(hintEl, {
     margin: '0',
     fontSize: 'var(--fs-xs)',
-    color: '#8C8C94',
+    color: 'var(--ui-ink-muted)',
   });
 
   const buildLabelEl = h('p', {
@@ -215,7 +215,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   applyStyles(buildLabelEl, {
     margin: '0',
     fontSize: 'var(--fs-xs)',
-    color: '#8C8C94',
+    color: 'var(--ui-ink-muted)',
     whiteSpace: 'nowrap',
   });
 
@@ -236,7 +236,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     flexDirection: 'column',
     gap: 'var(--sp-sm)',
     paddingTop: 'var(--sp-md)',
-    borderTop: '1px solid #22252C',
+    borderTop: '1px solid var(--ui-border-faint)',
     width: '100%',
   });
 

@@ -2,7 +2,7 @@
   position: absolute;
   inset: 0;
   z-index: 30;
-  background: rgba(0, 0, 0, 0.72);
+  background: color-mix(in srgb, var(--ui-surface-base) 72%, transparent);
   pointer-events: none;
 }
 .hud[data-overlay="station"] .dlg-backdrop,

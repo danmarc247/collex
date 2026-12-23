@@ -7,17 +7,17 @@
   margin: 0 auto;
 }
 .hud .cs-xp-track {
-  fill: rgba(255, 255, 255, 0.1);
+  fill: color-mix(in srgb, var(--ui-ink) 10%, transparent);
 }
 .hud .cs-xp-fill {
   fill: var(--ink);
 }
 .hud .cs-xp-ticks line {
-  stroke: rgba(255, 255, 255, 0.2);
+  stroke: var(--ui-border-faint);
   stroke-width: 0.75;
 }
 .hud .cs-xp-ticks line.long {
-  stroke: rgba(255, 255, 255, 0.4);
+  stroke: var(--ui-border-strong);
 }
 .hud .cs-xp-ticks line.lit {
   stroke: var(--cs-cyan);
@@ -49,7 +49,7 @@
   border: 1px solid var(--cs-line);
 }
 .hud .cs-fig {
-  background: #000;
+  background: var(--ui-surface-base);
   padding: var(--sp-xs) var(--sp-sm) var(--sp-xs);
   display: flex;
   flex-direction: column;

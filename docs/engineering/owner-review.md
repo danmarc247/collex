@@ -18,6 +18,7 @@ See the REVIEW tab at [640×360](media/decisions/review-640.png) and [1280×720]
 | Collex-72m | Run and press Space. Compare the [old hem](media/decisions/dodge-centered.png) and the [five-joint hem](media/decisions/dodge-coat.png) as the coat settles. |
 | Collex-8zjd | Open Pause, Settings, Skills and a station. Compare Settings at 4K [before](media/decisions/sizes-settings-before.png) and [after](media/decisions/sizes-settings-after.png), and conversation [before](media/decisions/sizes-conversation-before.png) and [after](media/decisions/sizes-conversation-after.png). |
 | Collex-zopz | Judge the light in Polarized Prism, Triptych Monolith, Bloom Gallery, Synaptic Cortex and Outpost V. Compare them [before and after](media/decisions/key-light.jpg). |
+| Collex-zyyb | Switch the UI skin in Settings, Options. Compare the bag, a station and the skills in both skins, also [before and after](media/decisions/color-roles.jpg). |
 | Collex-l1p7.4 | Compare the three chassis and remove equipment in the character sheet. |
 
 The owner reviewed all 23 pictures on 23 December. Conditional approval takes effect when the described change lands. Motion and sound still need the indicated playtests.

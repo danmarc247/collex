@@ -63,8 +63,9 @@
   position: relative;
   border: 1px solid var(--cs-line);
   background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.06) 0.6px, transparent 0.8px) 0 0 / 8px 8px,
-    #000;
+    radial-gradient(circle, color-mix(in srgb, var(--ui-ink) 6%, transparent) 0.6px, transparent 0.8px) 0 0 /
+    8px 8px,
+    var(--ui-surface-base);
   padding: var(--sp-sm) var(--sp-md) var(--sp-md);
   min-width: 0;
   display: flex;
@@ -79,7 +80,12 @@
   right: -1px;
   top: -1px;
   height: 1px;
-  background: linear-gradient(90deg, var(--cs-crimson), rgba(255, 255, 255, 0.2) 45%, var(--cs-cyan));
+  background: linear-gradient(
+    90deg,
+    var(--cs-crimson),
+    color-mix(in srgb, var(--ui-ink) 20%, transparent) 45%,
+    var(--cs-cyan)
+  );
   opacity: 0.85;
 }
 /* corner ticks */

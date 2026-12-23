@@ -1,7 +1,7 @@
 # Verification Traceability: sector4-enemies-and-bosses
 
 
-The [drone warning captures](../../../docs/engineering/combat-warnings.md)
+The [drone warning captures](../../../../docs/engineering/combat-warnings.md)
 show the 36° west-facing cone on `780f8148`. The rendering and simulation tests
 check the three flight paths and the 16 m range.
 

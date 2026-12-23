@@ -25,14 +25,14 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--amber);
-  text-shadow: 0 1px 2px #000000;
+  text-shadow: 0 1px 2px var(--ui-surface-base);
   white-space: nowrap;
 }
 .ebar-track {
   width: 100%;
   height: 5px;
   background: var(--night);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   overflow: hidden;
 }
 .ebar-elite .ebar-track {
@@ -41,7 +41,7 @@
 }
 .ebar-fill {
   height: 100%;
-  background: var(--crimson);
+  background: var(--ui-danger-fill);
   transition: width 0.08s linear;
 }
 .ebar-elite .ebar-fill {
@@ -55,8 +55,8 @@
   width: min(460px, 64vw);
   padding: 10px 16px;
   background: var(--night);
-  border: 1px solid #3a3d45;
-  border-top: 2px solid var(--crimson);
+  border: 1px solid var(--ui-border-subtle);
+  border-top: 2px solid var(--ui-danger-fill);
   box-shadow: none;
 }
 .boss-name {
@@ -72,11 +72,11 @@
   width: 100%;
   height: 8px;
   background: var(--concrete-2);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
 }
 .boss-fill {
   height: 100%;
-  background: repeating-linear-gradient(90deg, var(--crimson) 0 6px, #b8182e 6px 8px);
+  background: repeating-linear-gradient(90deg, var(--ui-danger-fill) 0 6px, var(--ui-danger-line) 6px 8px);
   box-shadow: none;
   transition: width 0.1s linear;
 }

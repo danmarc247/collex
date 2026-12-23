@@ -14,7 +14,7 @@ import {
   STASH_TABS,
   type StashItem,
 } from '../../../src/sim/economy/stash';
-import { generateItem, starterInventory, TIER_COLORS } from '../../../src/sim/items';
+import { generateItem, starterInventory } from '../../../src/sim/items';
 import { createRng } from '../../../src/sim/rng';
 
 class StubClassList {
@@ -386,8 +386,7 @@ describe('createStashPanel', () => {
     const tierBar0 = asStub(rootEl.querySelector('[data-testid="stash-slot-tier-bar-0"]'));
     const name0 = asStub(rootEl.querySelector('[data-testid="stash-slot-name-0"]'));
     const lock0 = asStub(rootEl.querySelector('[data-testid="stash-slot-lock-0"]'));
-    const expectedT5Color = `#${(TIER_COLORS[5] & 0xffffff).toString(16).padStart(6, '0')}`;
-    expect(tierBar0.style.getPropertyValue('background')).toBe(expectedT5Color);
+    expect(tierBar0.style.getPropertyValue('background')).toBe('var(--ui-rarity-legendary)');
     expect(name0.textContent).toBe('Auteur Halberd');
     expect(lock0.hidden).toBe(false);
     expect(lock0.textContent).toBe('LOCKED');

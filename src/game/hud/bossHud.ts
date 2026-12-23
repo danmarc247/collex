@@ -43,10 +43,10 @@ const BOSS_HUD_CSS = `
   gap: 6px;
   padding: 7px 12px 9px;
   text-align: left;
-  background: #000000;
-  color: #f5f5f7;
-  border: 1px solid #3a3d45;
-  border-top: 2px solid #ff2442;
+  background: var(--ui-surface-base);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-border-subtle);
+  border-top: 2px solid var(--ui-danger-fill);
   border-radius: 0;
   pointer-events: none;
   user-select: none;
@@ -65,11 +65,11 @@ const BOSS_HUD_CSS = `
   box-sizing: border-box;
 }
 .boss-hud.is-staggered {
-  border-top-color: #ffb347;
+  border-top-color: var(--ui-accent-warn);
 }
 .boss-hud.is-enraged {
-  border-top-color: #ff2442;
-  border-color: #6b1d29;
+  border-top-color: var(--ui-danger-fill);
+  border-color: var(--ui-danger-line);
 }
 .boss-hud-header {
   display: flex;
@@ -83,7 +83,7 @@ const BOSS_HUD_CSS = `
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #f5f5f7;
+  color: var(--ui-ink);
 }
 .boss-hud-meta {
   display: flex;
@@ -102,42 +102,42 @@ const BOSS_HUD_CSS = `
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border: 1px solid #3a3d45;
-  background: #0a0a0c;
-  color: #a8aab3;
+  border: 1px solid var(--ui-border-subtle);
+  background: var(--ui-surface-elevated);
+  color: var(--ui-ink-soft);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
 }
 .boss-hud-pip.is-passed {
-  border-color: #666a75;
-  background: #141418;
-  color: #d6d8df;
+  border-color: var(--ui-border-strong);
+  background: var(--ui-surface-raised);
+  color: var(--ui-ink-soft);
 }
 .boss-hud-pip.is-active {
-  border-color: #f5f5f7;
-  background: #f5f5f7;
-  color: #000000;
+  border-color: var(--ui-ink);
+  background: var(--ui-ink);
+  color: var(--ui-on-accent);
 }
 .boss-hud.is-enraged .boss-hud-pip.is-active {
-  border-color: #ff2442;
-  background: #ff2442;
-  color: #000000;
+  border-color: var(--ui-danger-fill);
+  background: var(--ui-danger-fill);
+  color: var(--ui-on-accent);
 }
 .boss-hud.is-staggered .boss-hud-pip.is-active {
-  border-color: #ffb347;
-  background: #ffb347;
-  color: #000000;
+  border-color: var(--ui-accent-warn);
+  background: var(--ui-accent-warn);
+  color: var(--ui-on-accent);
 }
 .boss-hud-status {
   display: inline-flex;
   align-items: center;
   min-height: 18px;
   padding: 1px 7px;
-  border: 1px solid #3a3d45;
-  background: #0a0a0c;
-  color: #f5f5f7;
+  border: 1px solid var(--ui-border-subtle);
+  background: var(--ui-surface-elevated);
+  color: var(--ui-ink);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   font-weight: 600;
@@ -146,14 +146,14 @@ const BOSS_HUD_CSS = `
   line-height: 1.2;
 }
 .boss-hud.is-enraged .boss-hud-status {
-  border-color: #ff4d67;
-  background: #3a0710;
-  color: #ffd6dc;
+  border-color: var(--ui-danger-soft);
+  background: var(--ui-danger-deep);
+  color: var(--ui-danger-ink);
 }
 .boss-hud.is-staggered .boss-hud-status {
-  border-color: #ffb347;
-  background: #ffb347;
-  color: #000000;
+  border-color: var(--ui-accent-warn);
+  background: var(--ui-accent-warn);
+  color: var(--ui-on-accent);
 }
 .boss-hud-bar-group,
 .boss-hud-stagger-group {
@@ -172,45 +172,45 @@ const BOSS_HUD_CSS = `
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #b4b6be;
+  color: var(--ui-ink-soft);
 }
 .boss-hud-bar-value {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   font-weight: 600;
-  color: #f5f5f7;
+  color: var(--ui-ink);
 }
 .boss-hud-hp-track {
   width: 100%;
   height: 12px;
   padding: 1px;
-  background: #000000;
-  border: 1px solid #3a3d45;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-subtle);
 }
 .boss-hud-hp-fill {
   height: 100%;
   width: 100%;
-  background: repeating-linear-gradient(90deg, #ff2442 0 6px, #a30e32 6px 8px);
+  background: repeating-linear-gradient(90deg, var(--ui-danger-fill) 0 6px, var(--ui-danger-line) 6px 8px);
   transition: width 140ms linear;
 }
 .boss-hud.is-staggered .boss-hud-hp-fill {
-  background: repeating-linear-gradient(90deg, #ffb347 0 6px, #c47d1a 6px 8px);
+  background: repeating-linear-gradient(90deg, var(--ui-accent-warn) 0 6px, var(--ui-warn-line) 6px 8px);
 }
 .boss-hud-stagger-track {
   width: 100%;
   height: 6px;
   padding: 1px;
-  background: #000000;
-  border: 1px solid #3a3d45;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-subtle);
 }
 .boss-hud-stagger-fill {
   height: 100%;
   width: 0%;
-  background: #ffb347;
+  background: var(--ui-accent-warn);
   transition: width 120ms linear;
 }
 .boss-hud.is-staggered .boss-hud-stagger-fill {
-  background: #18e0d0;
+  background: var(--ui-accent-primary);
 }
 @media (prefers-reduced-motion: reduce) {
   .boss-hud-hp-fill,

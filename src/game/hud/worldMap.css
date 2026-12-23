@@ -14,14 +14,14 @@
   gap: var(--sp-md);
   padding: var(--sp-sm) var(--sp-md);
   margin-bottom: var(--sp-md);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--ui-border-faint);
+  background: color-mix(in srgb, var(--ui-ink) 3%, transparent);
 }
 .hud .wm-pill-live {
-  color: #18e0d0;
+  color: var(--ui-accent-primary);
 }
 .hud .wm-pill-boss {
-  color: #ff2442;
+  color: var(--ui-accent-danger);
 }
 .hud .wm-grid {
   display: grid;
@@ -32,8 +32,8 @@
   padding-right: var(--sp-xs);
 }
 .hud .wm-sector {
-  border: 1px solid #3a3d45;
-  background: #000000;
+  border: 1px solid var(--ui-border-subtle);
+  background: var(--ui-surface-base);
   padding: var(--sp-md);
   display: flex;
   flex-direction: column;
@@ -42,8 +42,8 @@
 .hud .wm-sector-title {
   font-size: var(--fs-xs);
   letter-spacing: 0.18em;
-  color: #ffffff;
-  border-bottom: 1px solid #3a3d45;
+  color: var(--ui-ink);
+  border-bottom: 1px solid var(--ui-border-subtle);
   padding-bottom: var(--sp-xs);
 }
 .hud .wm-chain {
@@ -53,9 +53,9 @@
 }
 .hud .wm-node {
   text-align: left;
-  background: #000000;
-  color: #f5f5f7;
-  border: 1px solid #3a3d45;
+  background: var(--ui-surface-base);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-border-subtle);
   border-left-width: 3px;
   padding: var(--sp-sm) var(--sp-sm);
   cursor: pointer;
@@ -67,15 +67,15 @@
     border-color 120ms ease;
 }
 .hud .wm-node:hover {
-  background: #14161b;
-  border-color: #f5f5f7;
+  background: var(--ui-surface-raised);
+  border-color: var(--ui-ink);
 }
 .hud .wm-node.is-active {
-  background: #14161b;
-  border-color: #18e0d0;
+  background: var(--ui-surface-raised);
+  border-color: var(--ui-accent-primary);
 }
 .hud .wm-node-finale {
-  border-right: 2px solid #ff2442;
+  border-right: 2px solid var(--ui-danger-fill);
 }
 .hud .wm-node-top {
   display: grid;
@@ -97,7 +97,7 @@
 .hud .wm-tag {
   font-size: var(--fs-xs);
   padding: 1px var(--sp-xs);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid var(--ui-border-subtle);
 }
 .hud .wm-zone-tags {
   grid-column: 2;

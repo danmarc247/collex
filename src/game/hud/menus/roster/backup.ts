@@ -26,7 +26,7 @@ export function createRosterBackup(view: RosterView) {
     applyStyles(backupStatusEl, {
       fontSize: 'var(--fs-xs)',
       letterSpacing: '0.08em',
-      color: backupStatus?.tone === 'error' ? '#FF2442' : '#18E0D0',
+      color: backupStatus?.tone === 'error' ? 'var(--ui-accent-danger)' : 'var(--ui-accent-primary)',
     });
 
     const exportBackupBtn = ui.button(
@@ -64,9 +64,9 @@ export function createRosterBackup(view: RosterView) {
       padding: 'var(--sp-xs) var(--sp-sm)',
       fontSize: 'var(--fs-xs)',
       letterSpacing: '0.08em',
-      background: 'rgba(10, 12, 16, 0.72)',
-      border: '1px solid #2A2E36',
-      color: '#8C8C94',
+      background: 'color-mix(in srgb, var(--ui-surface-base) 72%, transparent)',
+      border: '1px solid var(--ui-border-faint)',
+      color: 'var(--ui-ink-muted)',
     });
 
     const importBackupBtn = ui.button(
@@ -90,9 +90,9 @@ export function createRosterBackup(view: RosterView) {
       padding: 'var(--sp-xs) var(--sp-sm)',
       fontSize: 'var(--fs-xs)',
       letterSpacing: '0.08em',
-      background: 'rgba(10, 12, 16, 0.72)',
-      border: '1px solid #2A2E36',
-      color: '#8C8C94',
+      background: 'color-mix(in srgb, var(--ui-surface-base) 72%, transparent)',
+      border: '1px solid var(--ui-border-faint)',
+      color: 'var(--ui-ink-muted)',
     });
 
     const backupActions = h(
@@ -115,7 +115,7 @@ export function createRosterBackup(view: RosterView) {
       alignItems: 'center',
       gap: 'var(--sp-sm)',
       paddingTop: 'var(--sp-sm)',
-      borderTop: '1px solid #1E2128',
+      borderTop: '1px solid var(--ui-border-faint)',
     });
     return rosterFooter;
   }
@@ -149,7 +149,7 @@ export function createRosterBackup(view: RosterView) {
     applyStyles(downloadBtn, {
       padding: 'var(--sp-xs) var(--sp-sm)',
       fontSize: 'var(--fs-xs)',
-      borderColor: '#18E0D0',
+      borderColor: 'var(--ui-accent-primary)',
     });
     const closeBtn = ui.button(
       'CLOSE',
@@ -196,7 +196,7 @@ export function createRosterBackup(view: RosterView) {
     applyStyles(restoreBtn, {
       padding: 'var(--sp-xs) var(--sp-sm)',
       fontSize: 'var(--fs-xs)',
-      borderColor: '#18E0D0',
+      borderColor: 'var(--ui-accent-primary)',
     });
     const cancelBtn = ui.button(
       'CANCEL',
@@ -230,15 +230,15 @@ export function createRosterBackup(view: RosterView) {
       flexDirection: 'column',
       gap: 'var(--sp-sm)',
       padding: 'var(--sp-sm)',
-      background: '#000000',
-      border: '1px solid #2A2E36',
+      background: 'var(--ui-surface-base)',
+      border: '1px solid var(--ui-border-faint)',
     });
 
     const panelTitle = h('div', {
       text: backupMode === 'export' ? 'ROSTER BACKUP JSON' : 'PASTE ROSTER BACKUP JSON',
     });
     applyStyles(panelTitle, {
-      color: '#18E0D0',
+      color: 'var(--ui-accent-primary)',
       fontSize: 'var(--fs-xs)',
       letterSpacing: '0.1em',
     });
@@ -258,9 +258,9 @@ export function createRosterBackup(view: RosterView) {
     }
     applyStyles(textarea, {
       width: '100%',
-      background: '#0A0A0C',
-      border: '1px solid #3A3D45',
-      color: '#F5F5F7',
+      background: 'var(--ui-surface-elevated)',
+      border: '1px solid var(--ui-border-subtle)',
+      color: 'var(--ui-ink)',
       fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
       fontSize: 'var(--fs-xs)',
       padding: 'var(--sp-sm) var(--sp-sm)',

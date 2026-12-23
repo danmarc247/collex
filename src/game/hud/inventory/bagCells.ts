@@ -7,11 +7,12 @@ import { tierPips } from '../icons';
 import { isGem, ownedFrames } from '../itemActions';
 import { itemIcon } from '../itemIcons';
 import { itemSig, tierCss, tierName } from '../itemview';
+import { tierVar } from '../rarity';
 import type { HudState } from '../state';
 import { STR } from '../strings';
 import type { BagToolbar } from './bagToolbar';
 import type { CellActions } from './cellActions';
-import { BAG_FILTER_LABELS, rarityVar, shortName } from './itemText';
+import { BAG_FILTER_LABELS, shortName } from './itemText';
 
 function appearance(item: Item): string {
   return `${item.base}|${item.kind}|${item.weaponClass}|${item.tier}|${item.level}|${item.calibration}|${!!item.locked}|${!!item.junk}|${item.name}`;
@@ -73,7 +74,7 @@ function paintCell(cell: HTMLButtonElement, it: Item, bagViewMode: 'grid' | 'lis
   setAttr(cell, 'data-junk', it.junk ? 'true' : null);
   cell.replaceChildren();
   cell.style.setProperty('--tier', tierCss(it));
-  cell.style.setProperty('--rarity-color', rarityVar(it.tier));
+  cell.style.setProperty('--rarity-color', tierVar(it.tier));
   cell.append(itemIcon(it, 24));
   cell.append(h('span', { class: 'cell-name', text: bagViewMode === 'list' ? it.name : shortName(it.name) }));
   cell.append(h('span', { class: 'cell-ilv', text: `ILV ${it.level}` }));

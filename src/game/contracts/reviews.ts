@@ -146,6 +146,13 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'colors',
+    issue: 'Collex-zyyb',
+    check:
+      'Open Settings, Options, and switch the UI skin. Compare the bag, a station and the skills in both skins.',
+  },
+  {
+    ...outpost,
     id: 'light-prism',
     issue: 'Collex-zopz',
     level: 16,

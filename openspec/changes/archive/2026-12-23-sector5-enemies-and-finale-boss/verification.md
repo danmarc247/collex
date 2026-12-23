@@ -1,7 +1,7 @@
 # Verification Traceability: sector5-enemies-and-finale-boss
 
 
-The [Arbiter warning captures](../../../docs/engineering/combat-warnings.md)
+The [Arbiter warning captures](../../../../docs/engineering/combat-warnings.md)
 show the eight full-length lanes on `780f8148`. The sidestep test checks the
 original warning against every projectile endpoint.
 

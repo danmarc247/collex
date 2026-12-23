@@ -14,10 +14,10 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   flex-direction: column;
   gap: 6px;
   padding: 6px 10px 8px;
-  background: #000000;
-  color: #f5f5f7;
-  border: 1px solid #3a3d45;
-  border-top: 2px solid #18e0d0;
+  background: var(--ui-surface-base);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-border-subtle);
+  border-top: 2px solid var(--ui-accent-primary);
   border-radius: 0;
   pointer-events: none;
   user-select: none;
@@ -46,14 +46,14 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   box-sizing: border-box;
 }
 .sector-clearance-hud.is-cleanup {
-  border-top-color: #ffb347;
+  border-top-color: var(--ui-accent-warn);
 }
 .sector-clearance-hud.is-telegraphing {
-  border-top-color: #ff2442;
-  border-color: #7a1929;
+  border-top-color: var(--ui-danger-fill);
+  border-color: var(--ui-danger-line);
 }
 .sector-clearance-hud.is-exit-unlocked {
-  border-top-color: #18e0d0;
+  border-top-color: var(--ui-accent-primary);
 }
 .sc-bar-group {
   display: flex;
@@ -67,7 +67,7 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   justify-content: space-between;
   gap: 4px 8px;
   padding-bottom: 6px;
-  border-bottom: 1px solid #2b2e36;
+  border-bottom: 1px solid var(--ui-border-faint);
 }
 .sc-floor-descent[hidden],
 .sc-descent-pill[hidden],
@@ -90,9 +90,9 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   display: inline-flex;
   align-items: center;
   padding: 1px 7px;
-  background: #0a0a0c;
-  color: #f5f5f7;
-  border: 1px solid #3a3d45;
+  background: var(--ui-surface-elevated);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-border-subtle);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
@@ -101,17 +101,17 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   text-transform: uppercase;
 }
 .sc-floor-descent.is-final-floor .sc-floor-badge {
-  background: #1a070b;
-  color: #ffd6dc;
-  border-color: #ff4d67;
+  background: var(--ui-danger-deep);
+  color: var(--ui-danger-ink);
+  border-color: var(--ui-danger-soft);
 }
 .sc-descent-pill {
   display: inline-flex;
   align-items: center;
   padding: 3px 8px;
-  background: #18e0d0;
-  color: #000000;
-  border: 1px solid #18e0d0;
+  background: var(--ui-accent-primary);
+  color: var(--ui-on-accent);
+  border: 1px solid var(--ui-accent-primary);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
@@ -123,9 +123,9 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   display: inline-flex;
   align-items: center;
   padding: 3px 8px;
-  background: #ffb347;
-  color: #000000;
-  border: 1px solid #18e0d0;
+  background: var(--ui-accent-warn);
+  color: var(--ui-on-accent);
+  border: 1px solid var(--ui-accent-primary);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
@@ -140,7 +140,7 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #c4c7d0;
+  color: var(--ui-ink-soft);
 }
 .sc-bar-head {
   display: flex;
@@ -155,7 +155,7 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #f5f5f7;
+  color: var(--ui-ink);
 }
 .sc-remaining-value {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -163,23 +163,23 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #c4c7d0;
+  color: var(--ui-ink-soft);
 }
 .sc-track {
   width: 100%;
   height: 8px;
   padding: 1px;
-  background: #000000;
-  border: 1px solid #3a3d45;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-subtle);
 }
 .sc-fill {
   height: 100%;
   width: 0%;
-  background: repeating-linear-gradient(90deg, #18e0d0 0 8px, #0d9488 8px 10px);
+  background: repeating-linear-gradient(90deg, var(--ui-accent-primary) 0 8px, var(--ui-primary-line) 8px 10px);
   transition: width 120ms linear;
 }
 .sector-clearance-hud.is-cleanup .sc-fill {
-  background: repeating-linear-gradient(90deg, #ffb347 0 8px, #c47d1a 8px 10px);
+  background: repeating-linear-gradient(90deg, var(--ui-accent-warn) 0 8px, var(--ui-warn-line) 8px 10px);
 }
 /* No box of its own: hidden badges must not leave an empty row. */
 .sc-badges {
@@ -191,9 +191,9 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   justify-content: space-between;
   gap: 8px;
   padding: 3px 8px;
-  background: #ffb347;
-  color: #000000;
-  border: 1px solid #ffb347;
+  background: var(--ui-accent-warn);
+  color: var(--ui-on-accent);
+  border: 1px solid var(--ui-accent-warn);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   font-weight: 600;
@@ -207,9 +207,9 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   gap: 12px;
   padding: 5px 8px;
   text-align: left;
-  background: #8c0d20;
-  color: #ffffff;
-  border: 1px solid #ff4d67;
+  background: var(--ui-danger-line);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-danger-soft);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   font-weight: 600;
@@ -218,9 +218,9 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
 }
 .sc-telegraph-countdown {
   padding: 2px 8px;
-  background: #000000;
-  color: #ffffff;
-  border: 1px solid #ff4d67;
+  background: var(--ui-surface-base);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-danger-soft);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -230,9 +230,9 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   align-items: center;
   justify-content: center;
   padding: 4px 8px;
-  background: #18e0d0;
-  color: #000000;
-  border: 1px solid #18e0d0;
+  background: var(--ui-accent-primary);
+  color: var(--ui-on-accent);
+  border: 1px solid var(--ui-accent-primary);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   font-weight: 600;
@@ -246,10 +246,10 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  background: #000000;
-  color: #f5f5f7;
-  border: 1px solid #3a3d45;
-  border-top: 2px solid #f5f5f7;
+  background: var(--ui-surface-base);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-border-subtle);
+  border-top: 2px solid var(--ui-ink);
   border-radius: 0;
   box-sizing: border-box;
   font-family: "Inter", "Noto Sans", system-ui, sans-serif;
@@ -263,14 +263,14 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   justify-content: space-between;
   gap: 10px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #2b2e36;
+  border-bottom: 1px solid var(--ui-border-faint);
 }
 .s1o-kicker {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #c4c7d0;
+  color: var(--ui-ink-soft);
 }
 .s1o-summary {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -278,7 +278,7 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #f5f5f7;
+  color: var(--ui-ink);
 }
 .s1o-zone-list {
   display: flex;
@@ -291,29 +291,29 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
-  background: #0a0a0c;
-  border: 1px solid #2b2e36;
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border-faint);
 }
 .s1o-zone-row.is-cleared {
-  border-color: #157f77;
+  border-color: var(--ui-primary-line);
 }
 .s1o-zone-row.is-in-progress {
-  border-color: #9e6b1e;
+  border-color: var(--ui-warn-line);
 }
 .s1o-zone-name {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #f5f5f7;
+  color: var(--ui-ink);
 }
 .s1o-zone-badge {
   display: inline-flex;
   align-items: center;
   padding: 3px 8px;
-  border: 1px solid #4a4e59;
-  background: #141418;
-  color: #d4d6de;
+  border: 1px solid var(--ui-border-mid);
+  background: var(--ui-surface-raised);
+  color: var(--ui-ink-soft);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   font-weight: 700;
@@ -322,42 +322,42 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   white-space: nowrap;
 }
 .s1o-zone-row.is-cleared .s1o-zone-badge {
-  background: #18e0d0;
-  border-color: #18e0d0;
-  color: #000000;
+  background: var(--ui-accent-primary);
+  border-color: var(--ui-accent-primary);
+  color: var(--ui-on-accent);
 }
 .s1o-zone-row.is-in-progress .s1o-zone-badge {
-  background: #ffb347;
-  border-color: #ffb347;
-  color: #000000;
+  background: var(--ui-accent-warn);
+  border-color: var(--ui-accent-warn);
+  color: var(--ui-on-accent);
 }
 .s1o-outpost-gate {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 8px 10px;
-  background: #3a0710;
-  color: #ffd6dc;
-  border: 1px solid #ff4d67;
+  background: var(--ui-danger-deep);
+  color: var(--ui-danger-ink);
+  border: 1px solid var(--ui-danger-soft);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   line-height: 1.4;
 }
 .s1o-outpost-gate.is-awaiting-exit-lore {
-  background: #141108;
-  color: #ffb347;
-  border: 1px solid #ffb347;
-  border-left: 3px solid #18e0d0;
+  background: var(--ui-warn-deep);
+  color: var(--ui-accent-warn);
+  border: 1px solid var(--ui-accent-warn);
+  border-left: 3px solid var(--ui-accent-primary);
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
 }
 .s1o-outpost-gate.is-awaiting-exit-lore .s1o-outpost-remaining {
-  color: #18e0d0;
+  color: var(--ui-accent-primary);
 }
 .s1o-outpost-gate.is-unlocked {
-  background: #18e0d0;
-  color: #000000;
-  border-color: #18e0d0;
+  background: var(--ui-accent-primary);
+  color: var(--ui-on-accent);
+  border-color: var(--ui-accent-primary);
 }
 .s1o-outpost-status {
   font-size: 12px;

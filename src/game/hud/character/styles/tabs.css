@@ -1,9 +1,9 @@
 .hud .dlg-inventory {
-  --cs-line: rgba(255, 255, 255, 0.14);
-  --cs-line-2: rgba(255, 255, 255, 0.32);
-  --cs-dim: rgba(255, 255, 255, 0.5);
-  --cs-cyan: #18e0d0;
-  --cs-crimson: #ff2442;
+  --cs-line: var(--ui-border-faint);
+  --cs-line-2: var(--ui-border-mid);
+  --cs-dim: var(--ui-ink-muted);
+  --cs-cyan: var(--ui-accent-primary);
+  --cs-crimson: var(--ui-accent-danger);
   width: min(86em, calc(100vw - 32px));
   height: min(56em, calc(100dvh - 32px));
 }
@@ -34,7 +34,7 @@
 .hud .inv-tab.is-active {
   color: var(--ink);
   border-color: var(--cs-line-2);
-  background: #000;
+  background: var(--ui-surface-base);
   border-top-color: var(--cs-crimson);
 }
 .hud .inv-tab:focus-visible {

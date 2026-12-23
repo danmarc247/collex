@@ -2,7 +2,7 @@
 .slc-left-out {
   grid-column: 1 / -1;
   padding: var(--sp-sm) var(--sp-sm);
-  border-left: 2px solid var(--skin-border, var(--ui-border, #3a3d45));
+  border-left: 2px solid var(--ui-border-subtle);
 }
 .slc-left-out ul {
   margin: var(--sp-xs) 0 0;
@@ -12,7 +12,7 @@
   flex-wrap: wrap;
   gap: var(--sp-2xs) var(--sp-lg);
   font-size: var(--fs-xs);
-  color: var(--skin-text, var(--ui-text, #f5f5f7));
+  color: var(--ui-ink);
 }
 /* The numbers can fill the pane: the slot buttons stay at its lower edge, over the 12px padding and 1px more (the dialog can sit on half a pixel). */
 .slc-actions {
@@ -20,6 +20,6 @@
   bottom: calc(-1px - var(--sp-md));
   z-index: 1;
   padding: var(--sp-sm) 0 calc(1px + var(--sp-md));
-  background: var(--skin-surface-elevated, var(--ui-surface-elevated, #0c0d11));
-  border-top: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
+  background: var(--ui-surface-elevated);
+  border-top: 1px solid var(--ui-border-subtle);
 }

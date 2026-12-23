@@ -22,7 +22,7 @@ export function createPause(
     labelId: 'dlg-pause',
   });
   applyStyles(dialog.el, {
-    background: '#000000',
+    background: 'var(--ui-surface-base)',
     boxShadow: 'none',
   });
   const outpost = ui.button(

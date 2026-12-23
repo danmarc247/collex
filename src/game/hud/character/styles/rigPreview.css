@@ -1,7 +1,7 @@
 /* 3D K-04 rig preview container + 2D silhouette fallback */
 .hud .inv-rig-preview {
   border: 1px solid var(--cs-line);
-  background: #000;
+  background: var(--ui-surface-base);
   margin-bottom: var(--sp-sm);
   display: flex;
   flex-direction: column;
@@ -55,7 +55,7 @@
 .hud .inv-rig-fallback-svg .inv-rig-torso {
   stroke: var(--cs-cyan);
   stroke-width: 1.4;
-  fill: rgba(24, 224, 208, 0.08);
+  fill: color-mix(in srgb, var(--ui-accent-primary) 8%, transparent);
 }
 .hud .inv-rig-fallback-svg .inv-rig-limb {
   stroke: var(--ink);

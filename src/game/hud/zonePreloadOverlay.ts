@@ -190,8 +190,8 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
       position: 'fixed',
       inset: '0',
       zIndex: '9500',
-      background: '#000000',
-      color: '#F5F5F7',
+      background: 'var(--ui-surface-base)',
+      color: 'var(--ui-ink)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -212,7 +212,8 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
       right: '0',
       top: '0',
       height: '2px',
-      background: 'linear-gradient(90deg, transparent 0%, rgba(24, 224, 208, 0.35) 50%, transparent 100%)',
+      background:
+        'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--ui-accent-primary) 35%, transparent) 50%, transparent 100%)',
       pointerEvents: 'none',
     });
 
@@ -220,10 +221,10 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
     card.className = 'zone-preload-card';
     applyStyles(card, {
       width: 'min(560px, 100%)',
-      background: '#050608',
-      border: '1px solid #3A3D45',
-      borderTop: '2px solid #FF2442',
-      borderBottom: '2px solid #18E0D0',
+      background: 'var(--ui-surface-base)',
+      border: '1px solid var(--ui-border-subtle)',
+      borderTop: '2px solid var(--ui-danger-fill)',
+      borderBottom: '2px solid var(--ui-accent-primary)',
       padding: '24px 28px',
       display: 'flex',
       flexDirection: 'column',
@@ -255,7 +256,7 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
       width: '7px',
       height: '7px',
       display: 'inline-block',
-      background: '#FF2442',
+      background: 'var(--ui-danger-fill)',
     });
 
     const kicker = document.createElement('span');
@@ -266,8 +267,8 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
       fontSize: '0.6875rem',
       fontWeight: '500',
       letterSpacing: '0.16em',
-      color: '#000000',
-      background: '#F5F5F7',
+      color: 'var(--ui-on-accent)',
+      background: 'var(--ui-ink)',
       padding: '2px 8px',
       textTransform: 'uppercase',
     });
@@ -284,7 +285,7 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
       fontWeight: '500',
       letterSpacing: '0.14em',
       fontVariantNumeric: 'tabular-nums',
-      color: '#18E0D0',
+      color: 'var(--ui-accent-primary)',
     });
 
     header.append(kickerWrap, percentEl);
@@ -299,7 +300,7 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
       fontSize: 'clamp(1.25rem, 2.4vw, 1.85rem)',
       letterSpacing: '0.12em',
       lineHeight: '1.15',
-      color: '#F5F5F7',
+      color: 'var(--ui-ink)',
       margin: '0',
       textTransform: 'uppercase',
     });
@@ -309,8 +310,8 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
     applyStyles(track, {
       width: '100%',
       height: '4px',
-      background: '#14161B',
-      border: '1px solid #3A3D45',
+      background: 'var(--ui-surface-raised)',
+      border: '1px solid var(--ui-border-subtle)',
       overflow: 'hidden',
       position: 'relative',
     });
@@ -321,7 +322,7 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
     applyStyles(barFillEl, {
       height: '100%',
       width: `${DEFAULT_INITIAL_PERCENT}%`,
-      background: 'linear-gradient(90deg, #FF2442 0%, #18E0D0 100%)',
+      background: 'linear-gradient(90deg, var(--ui-danger-fill) 0%, var(--ui-accent-primary) 100%)',
       transition: 'width 180ms cubic-bezier(0.22, 1, 0.36, 1)',
     });
     track.append(barFillEl);
@@ -343,7 +344,7 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
       fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
       fontSize: '0.75rem',
       letterSpacing: '0.12em',
-      color: '#8C8C94',
+      color: 'var(--ui-ink-muted)',
       textTransform: 'uppercase',
     });
 
@@ -354,7 +355,7 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
       fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
       fontSize: '0.6875rem',
       letterSpacing: '0.14em',
-      color: '#18E0D0',
+      color: 'var(--ui-accent-primary)',
       textTransform: 'uppercase',
     });
 

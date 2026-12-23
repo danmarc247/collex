@@ -2,7 +2,7 @@
 .btn {
   background: var(--night);
   color: var(--ink);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   border-bottom-width: 2px;
   padding: var(--sp-md) var(--sp-lg);
   letter-spacing: 0.14em;

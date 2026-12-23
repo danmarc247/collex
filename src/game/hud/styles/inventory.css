@@ -26,7 +26,7 @@
   aspect-ratio: 1;
   min-width: 0;
   background: var(--night);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   border-bottom: 3px solid var(--tier, #3a3d45);
   color: var(--ink);
   display: flex;
@@ -46,7 +46,7 @@
 }
 .cell-empty {
   cursor: default;
-  border-bottom-color: #3a3d45;
+  border-bottom-color: var(--ui-border-subtle);
 }
 .slot {
   aspect-ratio: auto;
@@ -76,7 +76,7 @@
   grid-column: 1 / -1;
 }
 .inspector {
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   background: var(--night);
   padding: var(--sp-md);
   min-height: 120px;
@@ -109,7 +109,7 @@
   margin: var(--sp-sm) 0;
 }
 .tt-compare {
-  border-top: 1px solid #3a3d45;
+  border-top: 1px solid var(--ui-border-subtle);
   padding-top: var(--sp-sm);
   margin-top: var(--sp-sm);
 }
@@ -135,5 +135,5 @@
   gap: var(--sp-sm);
   margin-top: var(--sp-md);
   padding-top: var(--sp-sm);
-  border-top: 1px solid #3a3d45;
+  border-top: 1px solid var(--ui-border-subtle);
 }

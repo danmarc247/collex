@@ -517,13 +517,12 @@ describe('Skill Loadout Configurator — provider registry, standalone panel, an
     }
   });
 
-  test('skillLoadoutPanel.css consumes --skin-* / --ui-* tokens and respects >= 12px font floor', () => {
+  test('skillLoadoutPanel.css takes its colours from the --ui-* roles and respects >= 12px font floor', () => {
     const cssPath = resolve(import.meta.dirname, '../../../src/game/hud/skillLoadoutPanel.css');
     const css = readFileSync(cssPath, 'utf8');
-    expect(css).toContain('var(--skin-surface');
-    expect(css).toContain('var(--skin-accent');
-    expect(css).toContain('var(--skin-keycap');
-    expect(css).toContain('var(--ui-surface');
+    expect(css).toContain('var(--ui-surface-base)');
+    expect(css).toContain('var(--ui-accent-primary)');
+    expect(css).not.toContain('--skin-');
     expect(css).toContain('prefers-reduced-motion: reduce');
 
     for (const match of css.matchAll(/font-size\s*:\s*([^;{}]+);/gi)) {

@@ -25,7 +25,7 @@
 }
 .hud .title-roster-creator .btn-on {
   color: var(--cyan);
-  background: #102629;
+  background: var(--ui-primary-deep);
 }
 body.intro-reveal .hud .dlg-title-screen .title-roster,
 body.intro-reveal .hud .dlg-title-screen .title-footer {

@@ -13,9 +13,9 @@
  */
 import './itemIcons.css';
 import type { Item, ItemKind, ItemSlot, WeaponClass } from '../../sim/items';
-import { BASES, GEMS, ITEM_SLOTS, PROP_BRICK_BASE, TIER_COLORS } from '../../sim/items';
+import { BASES, GEMS, ITEM_SLOTS, PROP_BRICK_BASE } from '../../sim/items';
 import { svg } from './dom';
-import { cssColor } from './icons';
+import { tierVar } from './rarity';
 import { STR } from './strings';
 
 export interface IconCircle {
@@ -503,10 +503,7 @@ export function buildIcon(data: IconData, sizePx: number): SVGElement {
 /** The icon of an item, coloured by its tier (through the --icon-tier custom property). */
 export function itemIcon(item: Item, sizePx: number): SVGElement {
   const el = buildIcon(iconData(item.base, item.kind, item.weaponClass), sizePx);
-  (el as SVGElement & ElementCSSInlineStyle).style.setProperty(
-    '--icon-tier',
-    cssColor(TIER_COLORS[item.tier]),
-  );
+  (el as SVGElement & ElementCSSInlineStyle).style.setProperty('--icon-tier', tierVar(item.tier));
   return el;
 }
 

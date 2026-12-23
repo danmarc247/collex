@@ -18,7 +18,7 @@ function emptySlot(view: RosterView, i: number): HTMLElement[] {
   const emptyLabel = h('span', { text: `0${i + 1}` });
   applyStyles(emptyLabel, {
     pointerEvents: 'none',
-    color: '#8C8C94',
+    color: 'var(--ui-ink-muted)',
     fontSize: 'var(--fs-xs)',
     letterSpacing: '0.08em',
   });
@@ -76,8 +76,8 @@ function slotActions(view: RosterView, i: number): HTMLElement {
       flex: '1',
       padding: 'var(--sp-xs) var(--sp-sm)',
       fontSize: 'var(--fs-xs)',
-      borderColor: '#FF2442',
-      color: '#FF2442',
+      borderColor: 'var(--ui-danger-fill)',
+      color: 'var(--ui-accent-danger)',
     });
     const cancelBtn = ui.button(
       'CANCEL',
@@ -116,7 +116,7 @@ function slotActions(view: RosterView, i: number): HTMLElement {
     applyStyles(deleteBtn, {
       padding: 'var(--sp-xs) var(--sp-sm)',
       fontSize: 'var(--fs-xs)',
-      color: '#8C8C94',
+      color: 'var(--ui-ink-muted)',
     });
     actionsRow.append(deleteBtn);
   }
@@ -160,7 +160,7 @@ function occupiedSlot(view: RosterView, slot: CharacterSlot, i: number, isSelect
   const line1 = h('span', { text: `${slot.callsign} · LV ${slot.unitLevel}` });
   const line2 = h('span', { text: `${profileName}` });
   applyStyles(line2, {
-    color: isSelected ? '#18E0D0' : '#8C8C94',
+    color: isSelected ? 'var(--ui-accent-primary)' : 'var(--ui-ink-muted)',
     fontSize: 'var(--fs-xs)',
   });
   selectBtn.replaceChildren(line1, line2);
@@ -185,8 +185,8 @@ export function createSlotCard(view: RosterView, i: number): HTMLElement {
     cursor: 'pointer',
     gap: 'var(--sp-sm)',
     padding: 'var(--sp-xs) var(--sp-xs) var(--sp-xs) var(--sp-md)',
-    background: isSelected ? '#101619' : '#000000',
-    border: `1px solid ${isSelected ? '#18E0D0' : '#3A3D45'}`,
+    background: isSelected ? 'var(--ui-surface-raised)' : 'var(--ui-surface-base)',
+    border: `1px solid ${isSelected ? 'var(--ui-accent-primary)' : 'var(--ui-border-subtle)'}`,
     minWidth: '0',
   });
   card.append(...(slot ? occupiedSlot(view, slot, i, isSelected) : emptySlot(view, i)));

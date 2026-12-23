@@ -7,7 +7,7 @@
   max-width: calc(100vw - 16px);
   background: var(--ui-surface-panel, rgba(0, 0, 0, 0.94));
   border: 1px solid var(--ui-border-subtle, #3a3d45);
-  border-top: 2px solid var(--ui-status-hp, #ff2442);
+  border-top: 2px solid var(--ui-danger-fill);
   border-bottom: 1px solid var(--ui-accent-primary, #18e0d0);
   pointer-events: auto;
   user-select: none;
@@ -40,7 +40,7 @@
   position: relative;
   flex: 1 1 auto;
   height: 6px;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
   overflow: hidden;
 }
 .hud .ad-rail-fill {
@@ -49,7 +49,7 @@
   transition: width var(--ui-motion-fast, 120ms) linear;
 }
 .hud .ad-rail-hp {
-  background: var(--ui-status-hp, #ff2442);
+  background: var(--ui-danger-fill);
 }
 .hud .ad-rail-en {
   background: var(--ui-status-energy, #18e0d0);
@@ -64,12 +64,12 @@
 }
 /* Below 30 % health: broken bar and inverted number, so that the warning does not rest on colour. */
 .hud .ad-rail-group-hp.is-low .ad-rail-hp {
-  background: repeating-linear-gradient(90deg, var(--ui-status-hp, #ff2442) 0 4px, transparent 4px 7px);
+  background: repeating-linear-gradient(90deg, var(--ui-danger-fill) 0 4px, transparent 4px 7px);
 }
 :where(.hud) .ad-rail-group-hp.is-low .ad-rail-num {
-  background: var(--ui-status-hp, #ff2442);
+  background: var(--ui-danger-fill);
   box-shadow: 0 0 0 2px var(--ui-status-hp, #ff2442);
-  color: #000;
+  color: var(--ui-on-accent);
   font-weight: 700;
   animation: ad-low-health 1.2s steps(1) infinite;
 }
@@ -135,7 +135,7 @@
   color: var(--ui-ink-muted, #8c8c94);
 }
 .hud .ad-skill[data-insufficient-energy="true"] {
-  border-bottom-color: var(--ui-accent-danger, #ff2442);
+  border-bottom-color: var(--ui-danger-fill);
   opacity: 0.72;
 }
 .hud .ad-dim {
@@ -190,7 +190,10 @@
 .hud .ad-skill-sweep {
   position: absolute;
   inset: 0;
-  background: conic-gradient(rgba(0, 0, 0, 0.72) var(--cd-deg, 0deg), transparent 0deg);
+  background: conic-gradient(
+    color-mix(in srgb, var(--ui-surface-base) 72%, transparent) var(--cd-deg, 0deg),
+    transparent 0deg
+  );
   pointer-events: none;
   z-index: 1;
 }
@@ -203,13 +206,13 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--ui-ink, #f5f5f7);
-  background: rgba(0, 0, 0, 0.45);
+  background: color-mix(in srgb, var(--ui-surface-base) 45%, transparent);
   z-index: 3;
 }
 .hud .ad-meters {
   display: flex;
   height: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
 }
 .hud .ad-meter-half {
   flex: 1 1 50%;
@@ -229,7 +232,7 @@
   background: var(--ui-accent-secondary, #ffb347);
 }
 .hud .ad-meter-fric {
-  background: var(--ui-accent-danger, #ff2442);
+  background: var(--ui-danger-fill);
 }
 
 /* 640x360 and narrow viewport compaction: zero overlap with corner zones */
@@ -276,7 +279,7 @@
   max-width: min(320px, 70vw);
   overflow-wrap: anywhere;
   padding: 6px 10px;
-  background: #000;
+  background: var(--ui-surface-base);
   color: var(--ui-ink, #f5f5f7);
   border: 1px solid var(--ui-accent-primary, #18e0d0);
   font: 13px / 1.35 var(--ui-font-mono);

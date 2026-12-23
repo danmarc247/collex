@@ -41,8 +41,9 @@ export const WEAPON_DOCK_LABELS: Record<WeaponClass, string> = {
   rifle: 'RIFLE',
   proptool: 'LIGHT',
 };
-const TUTORIAL_PULSE_BORDER = '#18e0d0';
-const TUTORIAL_PULSE_SHADOW = '0 0 12px rgba(24, 224, 208, 0.75), inset 0 0 8px rgba(24, 224, 208, 0.3)';
+const TUTORIAL_PULSE_BORDER = 'var(--ui-accent-primary)';
+const TUTORIAL_PULSE_SHADOW =
+  '0 0 12px color-mix(in srgb, var(--ui-accent-primary) 75%, transparent), inset 0 0 8px color-mix(in srgb, var(--ui-accent-primary) 30%, transparent)';
 
 export interface ActionDockOptions {
   readonly onToggleSkillLoadout?: () => void;

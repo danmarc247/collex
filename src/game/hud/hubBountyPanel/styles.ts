@@ -13,10 +13,10 @@ export const HUB_BOUNTY_PANEL_CSS = `
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
-  background: #000000;
-  color: #f5f5f7;
-  border: 1px solid #4a4e58;
-  border-top: 3px solid #18e0d0;
+  background: var(--ui-surface-base);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-border-mid);
+  border-top: 3px solid var(--ui-accent-primary);
   border-radius: 0;
   box-sizing: border-box;
   overflow: hidden;
@@ -35,7 +35,7 @@ export const HUB_BOUNTY_PANEL_CSS = `
   box-sizing: border-box;
 }
 .hub-bounty-panel :focus-visible {
-  outline: 2px solid #18e0d0;
+  outline: 2px solid var(--ui-accent-primary);
   outline-offset: 2px;
 }
 .hub-bounty-header {
@@ -44,8 +44,8 @@ export const HUB_BOUNTY_PANEL_CSS = `
   justify-content: space-between;
   gap: 16px;
   padding: 14px 18px;
-  background: #0a0a0c;
-  border-bottom: 1px solid #3a3d45;
+  background: var(--ui-surface-elevated);
+  border-bottom: 1px solid var(--ui-border-subtle);
   flex-wrap: wrap;
 }
 .hub-bounty-title-wrap {
@@ -60,7 +60,7 @@ export const HUB_BOUNTY_PANEL_CSS = `
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #f5f5f7;
+  color: var(--ui-ink);
 }
 .hub-bounty-shift-meta {
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
@@ -68,14 +68,14 @@ export const HUB_BOUNTY_PANEL_CSS = `
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #b4b6be;
+  color: var(--ui-ink-soft);
 }
 .hub-bounty-close {
   min-height: 36px;
   padding: 6px 14px;
-  border: 1px solid #525663;
-  background: #000000;
-  color: #f5f5f7;
+  border: 1px solid var(--ui-border-mid);
+  background: var(--ui-surface-base);
+  color: var(--ui-ink);
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
   font-weight: 700;
@@ -85,8 +85,8 @@ export const HUB_BOUNTY_PANEL_CSS = `
   border-radius: 0;
 }
 .hub-bounty-close:hover {
-  border-color: #18e0d0;
-  background: #0b1c1c;
+  border-color: var(--ui-accent-primary);
+  background: var(--ui-primary-deep);
 }
 .hub-bounty-body {
   display: grid;
@@ -111,15 +111,15 @@ export const HUB_BOUNTY_PANEL_CSS = `
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  background: #0a0a0c;
-  border: 1px solid #3a3d45;
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border-subtle);
 }
 .hub-bounty-section-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  border-bottom: 1px solid #2b2d34;
+  border-bottom: 1px solid var(--ui-border-faint);
   padding-bottom: 6px;
   flex-wrap: wrap;
 }
@@ -130,13 +130,13 @@ export const HUB_BOUNTY_PANEL_CSS = `
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #f5f5f7;
+  color: var(--ui-ink);
 }
 .hub-bounty-section-sub {
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
   font-weight: 600;
-  color: #b4b6be;
+  color: var(--ui-ink-soft);
 }
 .hub-bounty-list {
   display: flex;
@@ -148,16 +148,16 @@ export const HUB_BOUNTY_PANEL_CSS = `
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  background: #000000;
-  border: 1px solid #3a3d45;
-  border-left: 3px solid #60a5fa;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-subtle);
+  border-left: 3px solid var(--ui-status-cold);
 }
 .hub-bounty-card[data-status="completed"] {
-  border-left-color: #18e0d0;
-  border-color: #1f6b66;
+  border-left-color: var(--ui-accent-primary);
+  border-color: var(--ui-primary-line);
 }
 .hub-bounty-card[data-status="claimed"] {
-  border-left-color: #8c8c94;
+  border-left-color: var(--ui-border-strong);
   opacity: 0.92;
 }
 .hub-bounty-card-top {
@@ -169,16 +169,16 @@ export const HUB_BOUNTY_PANEL_CSS = `
 .hub-bounty-card-title {
   font-size: 14px;
   font-weight: 700;
-  color: #f5f5f7;
+  color: var(--ui-ink);
   letter-spacing: 0.04em;
 }
 .hub-bounty-status {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border: 1px solid #4a4e58;
-  background: #121318;
-  color: #f5f5f7;
+  border: 1px solid var(--ui-border-mid);
+  background: var(--ui-surface-raised);
+  color: var(--ui-ink);
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
   font-weight: 700;
@@ -187,19 +187,19 @@ export const HUB_BOUNTY_PANEL_CSS = `
   white-space: nowrap;
 }
 .hub-bounty-status[data-status="completed"] {
-  border-color: #18e0d0;
-  background: #18e0d0;
-  color: #000000;
+  border-color: var(--ui-accent-primary);
+  background: var(--ui-accent-primary);
+  color: var(--ui-on-accent);
 }
 .hub-bounty-status[data-status="claimed"] {
-  border-color: #8c8c94;
-  background: #111216;
-  color: #d0d2da;
+  border-color: var(--ui-border-strong);
+  background: var(--ui-surface-raised);
+  color: var(--ui-ink-soft);
 }
 .hub-bounty-desc {
   margin: 0;
   font-size: 13px;
-  color: #d0d2da;
+  color: var(--ui-ink-soft);
 }
 .hub-bounty-progress-row {
   display: flex;
@@ -210,26 +210,26 @@ export const HUB_BOUNTY_PANEL_CSS = `
   flex: 1 1 auto;
   height: 10px;
   padding: 1px;
-  background: #000000;
-  border: 1px solid #3a3d45;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-subtle);
 }
 .hub-bounty-progress-fill {
   height: 100%;
   width: 0%;
-  background: #60a5fa;
+  background: var(--ui-status-cold);
 }
 .hub-bounty-card[data-status="completed"] .hub-bounty-progress-fill {
-  background: #18e0d0;
+  background: var(--ui-accent-primary);
 }
 .hub-bounty-card[data-status="claimed"] .hub-bounty-progress-fill {
-  background: #8c8c94;
+  background: var(--ui-ink-muted);
 }
 .hub-bounty-progress-num {
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #f5f5f7;
+  color: var(--ui-ink);
   white-space: nowrap;
 }
 .hub-bounty-card-foot {
@@ -249,24 +249,24 @@ export const HUB_BOUNTY_PANEL_CSS = `
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border: 1px solid #3a3d45;
-  background: #121318;
-  color: #f5f5f7;
+  border: 1px solid var(--ui-border-subtle);
+  background: var(--ui-surface-raised);
+  color: var(--ui-ink);
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 .hub-bounty-badge-scrip {
-  border-color: #ffb347;
-  color: #ffb347;
+  border-color: var(--ui-accent-warn);
+  color: var(--ui-accent-warn);
 }
 .hub-bounty-claim-btn {
   min-height: 32px;
   padding: 4px 12px;
-  border: 1px solid #18e0d0;
-  background: #18e0d0;
-  color: #000000;
+  border: 1px solid var(--ui-accent-primary);
+  background: var(--ui-accent-primary);
+  color: var(--ui-on-accent);
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
   font-weight: 700;
@@ -276,21 +276,21 @@ export const HUB_BOUNTY_PANEL_CSS = `
   border-radius: 0;
 }
 .hub-bounty-claim-btn:hover:not(:disabled) {
-  background: #7ef2e8;
+  background: var(--ui-primary-ink);
 }
 .hub-bounty-claim-btn:disabled,
 .hub-bounty-claim-btn[aria-disabled="true"] {
-  border-color: #3a3d45;
-  background: #121318;
-  color: #a8aab3;
+  border-color: var(--ui-border-subtle);
+  background: var(--ui-surface-raised);
+  color: var(--ui-ink-soft);
   cursor: not-allowed;
 }
 .hub-bounty-panel .hub-bounty-notice {
   margin: 0;
   padding: 6px 10px;
-  border: 1px solid #3a3d45;
-  background: #0a0a0c;
-  color: #d6d8df;
+  border: 1px solid var(--ui-border-subtle);
+  background: var(--ui-surface-elevated);
+  color: var(--ui-ink-soft);
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
 }
@@ -306,24 +306,24 @@ export const HUB_BOUNTY_PANEL_CSS = `
   justify-content: space-between;
   gap: 10px;
   padding: 8px 12px;
-  border: 1px solid #3a3d45;
-  border-left: 3px solid #60a5fa;
-  background: #000000;
-  color: #f5f5f7;
+  border: 1px solid var(--ui-border-subtle);
+  border-left: 3px solid var(--ui-status-cold);
+  background: var(--ui-surface-base);
+  color: var(--ui-ink);
   text-align: left;
   cursor: pointer;
   border-radius: 0;
   font-size: 13px;
 }
 .hub-bounty-wing-btn:hover:not([aria-disabled="true"]) {
-  border-color: #18e0d0;
-  background: #091818;
+  border-color: var(--ui-accent-primary);
+  background: var(--ui-primary-deep);
 }
 .hub-bounty-wing-btn[aria-disabled="true"] {
-  border-color: #2b2d34;
-  border-left-color: #3a3d45;
-  background: #070709;
-  color: #a8aab3;
+  border-color: var(--ui-border-faint);
+  border-left-color: var(--ui-border-subtle);
+  background: var(--ui-surface-base);
+  color: var(--ui-ink-soft);
   cursor: not-allowed;
 }
 .hub-bounty-rarity-box {
@@ -331,20 +331,20 @@ export const HUB_BOUNTY_PANEL_CSS = `
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  background: #000000;
-  border: 1px solid #3a3d45;
-  border-left: 3px solid #ffb347;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-subtle);
+  border-left: 3px solid var(--ui-accent-warn);
 }
 .hub-bounty-rarity-ceiling {
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 13px;
   font-weight: 700;
-  color: #ffb347;
+  color: var(--ui-accent-warn);
 }
 .hub-bounty-rarity-milestone {
   margin: 0;
   font-size: 13px;
-  color: #e4e6ed;
+  color: var(--ui-ink);
 }
 .hub-bounty-affixes {
   display: flex;
@@ -356,9 +356,9 @@ export const HUB_BOUNTY_PANEL_CSS = `
   flex-direction: column;
   gap: 4px;
   padding: 8px 10px;
-  background: #000000;
-  border: 1px solid #3a3d45;
-  border-left: 3px solid #ff6b81;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-subtle);
+  border-left: 3px solid var(--ui-danger-soft);
 }
 .hub-bounty-affix-head {
   display: flex;
@@ -370,32 +370,32 @@ export const HUB_BOUNTY_PANEL_CSS = `
 .hub-bounty-affix-name {
   font-size: 13px;
   font-weight: 700;
-  color: #f5f5f7;
+  color: var(--ui-ink);
 }
 .hub-bounty-affix-tag {
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
   font-weight: 700;
-  color: #ff8a9c;
+  color: var(--ui-danger-soft);
 }
 .hub-bounty-affix-summary {
   margin: 0;
   font-size: 12px;
-  color: #d0d2da;
+  color: var(--ui-ink-soft);
 }
 .hub-bounty-affix-counter {
   margin: 0;
   font-size: 12px;
-  color: #7ee8df;
+  color: var(--ui-primary-ink);
 }
 .hub-bounty-boss-box {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  background: #000000;
-  border: 1px solid #6b1d29;
-  border-left: 3px solid #ff6b81;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-danger-line);
+  border-left: 3px solid var(--ui-danger-soft);
 }
 .hub-bounty-silhouette {
   flex: 0 0 42px;
@@ -415,27 +415,27 @@ export const HUB_BOUNTY_PANEL_CSS = `
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #f5f5f7;
+  color: var(--ui-ink);
 }
 .hub-bounty-boss-status {
   padding: 2px 8px;
-  border: 1px solid #ff6b81;
-  background: #3a0710;
-  color: #ffd6dc;
+  border: 1px solid var(--ui-danger-soft);
+  background: var(--ui-danger-deep);
+  color: var(--ui-danger-ink);
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
 }
 .hub-bounty-boss-status.is-defeated {
-  border-color: #18e0d0;
-  background: #062a28;
-  color: #a5f3eb;
+  border-color: var(--ui-accent-primary);
+  background: var(--ui-primary-deep);
+  color: var(--ui-primary-ink);
 }
 .hub-bounty-boss-meta {
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
-  color: #c8cad4;
+  color: var(--ui-ink-soft);
 }
 .hub-bounty-boss-phases {
   display: flex;
@@ -444,29 +444,29 @@ export const HUB_BOUNTY_PANEL_CSS = `
 }
 .hub-bounty-boss-phase {
   padding: 6px 8px;
-  background: #0a0a0c;
-  border: 1px solid #2b2d34;
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border-faint);
 }
 .hub-bounty-boss-phase-head {
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 12px;
   font-weight: 700;
-  color: #ffb347;
+  color: var(--ui-accent-warn);
 }
 .hub-bounty-boss-phase-warn {
   margin: 2px 0 0;
   font-size: 12px;
-  color: #d8dae2;
+  color: var(--ui-ink-soft);
 }
 .hub-bounty-boss-note {
   margin: 0;
   font-size: 12px;
-  color: #b4b6be;
+  color: var(--ui-ink-soft);
 }
 .hub-bounty-empty {
   padding: 10px 12px;
-  border: 1px dashed #3a3d45;
-  color: #b4b6be;
+  border: 1px dashed var(--ui-border-subtle);
+  color: var(--ui-ink-soft);
   font-size: 13px;
 }
 `;

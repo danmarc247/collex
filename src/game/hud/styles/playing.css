@@ -66,31 +66,31 @@
 .bar-track {
   height: 16px;
   background: var(--night);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   padding: 2px;
 }
 .bar-fill {
   height: 100%;
   width: 100%;
-  background: var(--crimson);
+  background: var(--ui-danger-fill);
   transition: width 0.12s linear;
 }
 .bar-energy .bar-fill {
   background: var(--cyan);
 }
 .bar-hp .bar-fill {
-  background: repeating-linear-gradient(90deg, var(--crimson) 0 6px, #a30e32 6px 8px);
+  background: repeating-linear-gradient(90deg, var(--ui-danger-fill) 0 6px, var(--ui-danger-line) 6px 8px);
 }
 .bar-energy .bar-fill {
-  background: repeating-linear-gradient(90deg, var(--cyan) 0 6px, #0fa89c 6px 8px);
+  background: repeating-linear-gradient(90deg, var(--cyan) 0 6px, var(--ui-primary-line) 6px 8px);
 }
 .meters {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px;
-  background: rgba(7, 9, 12, 0.92);
+  background: var(--ui-surface-panel);
   padding: 4px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--ui-border-faint);
 }
 .meter-left .meter-head {
   flex-direction: row;
@@ -101,7 +101,7 @@
 .meter-track {
   height: 4px;
   background: var(--night);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   display: flex;
 }
 .meter-left .meter-track {
@@ -115,18 +115,18 @@
   background: var(--amber);
 }
 .meter-friction {
-  background: var(--magenta);
+  background: var(--ui-danger-fill);
 }
 .meter-label,
 .meter-num {
   font-size: max(var(--font-min), 0.86em);
-  color: #c8ccd4;
+  color: var(--ui-ink-soft);
 }
 .stims {
   display: flex;
   align-items: center;
   gap: var(--grid-gap);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   background: var(--night);
   padding: var(--grid-unit) var(--grid-gap);
   align-self: flex-start;
@@ -148,7 +148,7 @@
   flex-direction: column;
   gap: 3px;
   background: var(--night);
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   border-left: 2px solid var(--amber);
   padding: 5px 10px;
 }
@@ -164,7 +164,7 @@
   color: var(--ochre);
 }
 .cur-redactions {
-  color: #c9cdd2;
+  color: var(--ui-ink-soft);
 }
 .cur-val {
   min-width: 4ch;
@@ -180,7 +180,7 @@
 }
 .streak {
   background: var(--night);
-  border: 1px solid var(--crimson);
+  border: 1px solid var(--ui-danger-fill);
   padding: 3px 10px;
   display: flex;
   gap: 8px;
@@ -202,7 +202,7 @@
   letter-spacing: 0.2em;
   font-size: 1.15em;
   text-transform: uppercase;
-  text-shadow: 0 1px 2px #000000;
+  text-shadow: 0 1px 2px var(--ui-surface-base);
 }
 .place-depth {
   font-size: max(var(--font-min), 0.86em);
@@ -254,7 +254,7 @@
 .bark {
   background: var(--night);
   padding: 3px 12px;
-  border: 1px solid #3a3d45;
+  border: 1px solid var(--ui-border-subtle);
   border-left: 2px solid var(--cyan);
   animation: bark-life 6s linear both;
   max-width: 100%;
@@ -314,12 +314,12 @@
 .float {
   font-weight: 700;
   text-shadow:
-    0 1px 0 #000000,
-    0 0 2px #000000;
+    0 1px 0 var(--ui-surface-base),
+    0 0 2px var(--ui-surface-base);
   font-family: var(--font-mono);
 }
 .float-hit {
-  color: #fff;
+  color: var(--ui-ink);
 }
 .float-crit {
   color: var(--amber);
@@ -355,8 +355,8 @@
 }
 .loot:hover,
 .loot:focus-visible {
-  background: rgba(16, 22, 25, 0.96);
-  border-color: #18e0d0;
+  background: var(--ui-surface-panel);
+  border-color: var(--ui-accent-primary);
 }
 .loot-pips {
   letter-spacing: -0.1em;
