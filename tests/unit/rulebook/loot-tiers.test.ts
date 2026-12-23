@@ -650,7 +650,7 @@ describe('Item kinds, bases and exotics', () => {
 /* ---------- Requirement: Rig Frames and sockets ---------- */
 
 describe('Rig Frames and sockets', () => {
-  test('Gem stats: Sodium Overdrive, Chromatic Shearing, Cyan, Bleach, Missed Mark, Budget Cut, Second Take, Cut to Black at levels 1, 10, 30', () => {
+  test('Gem stats: Sodium Overdrive, Chromatic Shearing, Cyan, Bleach, Missed Mark, Austerity, Afterimage, Blackout at levels 1, 10, 30', () => {
     const rng = createRng(SEED);
     const inv = freshInv();
     const cases: [string, 'lens' | 'cue', string, [number, number, number]][] = [

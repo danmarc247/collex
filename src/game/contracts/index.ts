@@ -15,7 +15,7 @@ import type { Currencies, Item, ItemSlot, Stats, WeaponClass } from '../../sim/i
 import type { StationKind } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
 import type { StockEntry } from '../../sim/traits';
-import { HUD_UI_SOUNDS, type HudUiSoundName } from './uiSounds';
+import type { MinimapPackEntry, MinimapRoomEntry, MinimapThreatEntry } from './minimapEntries';
 
 export const FLOAT_TEXT_STYLES = ['hit', 'crit', 'hurt', 'pickup', 'compliance', 'friction'] as const;
 export type FloatTextStyle = (typeof FLOAT_TEXT_STYLES)[number];
@@ -96,7 +96,19 @@ export type HudFlowAction = (typeof HUD_FLOW_ACTIONS)[number];
 export const HUD_QUALITY_OPTIONS = ['auto', 'minimal', 'low', 'mid', 'high', 'ultra'] as const;
 export type HudQualityOption = (typeof HUD_QUALITY_OPTIONS)[number];
 
-export { HUD_UI_SOUNDS, type HudUiSoundName } from './uiSounds';
+export const HUD_UI_SOUNDS = [
+  'typing',
+  'word',
+  'hover',
+  'click',
+  'open',
+  'close',
+  'deny',
+  'equip',
+  'tab',
+  'lowHealth',
+] as const;
+export type HudUiSoundName = (typeof HUD_UI_SOUNDS)[number];
 
 export const HUD_SCENE_IDS = [
   'reference',
@@ -150,28 +162,7 @@ export interface MinimapDotEntry {
   readonly station?: StationKind;
 }
 
-export interface MinimapRoomEntry {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-  readonly kind: string;
-  readonly anchor: boolean;
-}
-
-export interface MinimapThreatEntry {
-  readonly id: number;
-  readonly x: number;
-  readonly z: number;
-  readonly kind: 'elite' | 'boss';
-}
-
-export interface MinimapPackEntry {
-  readonly id: number;
-  readonly x: number;
-  readonly z: number;
-  readonly n: number;
-}
+export type { MinimapPackEntry, MinimapRoomEntry, MinimapThreatEntry } from './minimapEntries';
 
 export interface MinimapFeedSnapshot {
   readonly rooms: readonly MinimapRoomEntry[];

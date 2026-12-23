@@ -1,13 +1,13 @@
 import type { EffectId, StatKey, Tier } from './types';
 
-/** Player-facing item text. Placeholders: {n} serial, {n2} second serial, {k} crew code, {t} take number. */
+/** Player-facing item text. Placeholders: {n} serial, {n2} second serial, {k} crew code, {t} batch number. */
 
 export const T2_PREFIXES = [
   'Taped',
   'Patched',
   'Scavenged',
   'Rewired',
-  'Re-Gaffed',
+  'Re-Soldered',
   'Hand-Labelled',
   'Reclaimed',
   'Shimmed',
@@ -24,14 +24,14 @@ export const T3_PREFIXES = [
   'Defector\u2019s',
 ];
 
-export const T5_SUFFIX = ['Take {t}', 'Cut {t}', 'Reel {t}', 'Slate {t}'];
+export const T5_SUFFIX = ['Batch {t}', 'Lot {t}', 'Series {t}', 'Unit {t}'];
 export const T6_NAMES = [
   '{base} of the Unpaid Intern',
   '{base} [REDACTED]',
-  '{base} (Unscripted)',
-  'Focal Length: {base}',
-  'Off-Camera {base}',
-  '{base} of No Fixed Scene',
+  '{base} (Unregistered)',
+  'Null Index: {base}',
+  'Off-Grid {base}',
+  '{base} of No Fixed Address',
 ];
 
 export const TELLS: Record<Tier, string[]> = {
@@ -57,56 +57,56 @@ export const TELLS: Record<Tier, string[]> = {
   ],
   3: [
     'Margin note: "Wait for {k} to clear the doorway before popping smoke."',
-    'Script note: "{k} drops this at the line. Do not improvise."',
-    'Margin note: "Cell leader enters stage left, exits stage left. Same door."',
-    'Script note, page {n}: "The defector is supposed to lose this. Make it look hard."',
-    'Handwritten: "Cue {k} on the second whistle. Not the first."',
-    'Script note: "Dissent beat. Keep it under 90 seconds."',
-    'Margin note: "If {k} asks, you never saw this prop."',
-    'Rehearsal note: "Defectors get the good gear so the audience believes it."',
+    'Courier note: "{k} drops this at the line. Do not improvise."',
+    'Margin note: "Cell leader goes in by the left door, comes out by the left door. Same door."',
+    'Order sheet, page {n}: "The defector is supposed to lose this. Make it look hard."',
+    'Handwritten: "Signal {k} on the second whistle. Not the first."',
+    'Order sheet: "Dissent drill. Keep it under 90 seconds."',
+    'Margin note: "If {k} asks, you never saw this unit."',
+    'Briefing note: "Defectors get the good gear so the district believes it."',
   ],
   4: [
-    'Equipping this changes how the vendors greet you. Scene {n} has been rewritten around it.',
-    'Credited in the end titles. Nobody can find the title sequence.',
-    'A signature prop. The merchant looks at it, then at you, then at a clipboard.',
-    'Billed above the title. The vendors stand up when you carry it.',
-    'It has a call sheet of its own. You are on it.',
+    'Equipping this changes how the vendors greet you. Price list {n} has been rewritten around it.',
+    'Listed in the asset register. Nobody can find the register.',
+    'A signature piece. The merchant looks at it, then at you, then at a clipboard.',
+    'Logged above your own rank. The vendors stand up when you carry it.',
+    'It has a duty roster of its own. You are on it.',
     'The Optics Technician lowers his goggles to inspect it. He says nothing and charges more.',
   ],
   5: [
-    'A Rig Frame: brushed titanium, bolted together with duct tape. Take {t} of the shot.',
-    'The frame hums at the pitch of a rehearsal bell. Reel {t}.',
-    'Director\u2019s note on the frame: "More of this, less of that." Take {t}.',
+    'A Rig Frame: brushed titanium, bolted together with duct tape. Batch {t} of the run.',
+    'The frame hums at the pitch of a shift bell. Series {t}.',
+    'Inspector\u2019s note on the frame: "More of this, less of that." Batch {t}.',
     'Duct tape over titanium. The sockets are labelled LENS and CUE in a very steady hand.',
-    'Three linked sockets, one of them already apologizing. Slate {t}.',
+    'Three linked sockets, one of them already apologizing. Lot {t}.',
   ],
   6: [
-    'The tooltip rewrites itself while you read it. The last version was kinder.',
-    'This item was cut from the final edit. It is still here.',
-    'Serial number: [REDACTED]. Scene: [REDACTED]. Status: unscripted.',
-    'Nobody wrote this. Nobody is credited. It fits your hand exactly.',
-    'It flickers between a model and a wireframe cube. The cube looks more honest.',
-    'You were not supposed to find this. The crew pretends they did not see.',
+    'The data plate updates while you read it. The last version was kinder.',
+    'This unit was struck from the inventory. It is still here.',
+    'Serial number: [REDACTED]. Origin: [REDACTED]. Status: unregistered.',
+    'Nobody ordered this. Nobody signed for it. It fits your hand exactly.',
+    'It flickers between two alloys. The second one is not on any chart.',
+    'You were not supposed to find this. The patrol pretends it did not see.',
   ],
 };
 
 export const GEM_TELLS: Record<string, string[]> = {
   lens: [
-    'A cracked stage light, repurposed. The label still says "do not look directly".',
+    'A cracked floodlight, repurposed. The label still says "do not look directly".',
     'Ground glass from a prism cart. Smudged with a thumbprint from {k}.',
-    'Shader mod, hand-polished. Sticker on the back: "Colour is a choice."',
+    'Filter insert, hand-polished. Sticker on the back: "Colour is a choice."',
   ],
   cue: [
-    'A cue card sealed in resin. The stage direction has been crossed out twice.',
-    'A clipboard page folded into a cube. Cue {k}, written very small.',
-    'Timing chip from a talkback pack. Someone has written "LATE" on it.',
+    'An order chip sealed in resin. The instruction has been crossed out twice.',
+    'A clipboard page folded into a cube. Signal {k}, written very small.',
+    'Timing chip from a radio pack. Someone has written "LATE" on it.',
   ],
 };
 
-export const BRICK_NAME = 'Prop Brick';
+export const BRICK_NAME = 'Foam Brick';
 export const BRICK_TELLS = [
   'Painted foam. It is not worth anything. When picked up, it plays a very small sad trombone.',
-  'A prop brick. The trombone sound when you pick it up is technically a sound effect.',
+  'A foam brick. The trombone inside is smaller than you would expect.',
   'Worthless. The vending machine seems proud of it. Sad trombone.',
 ];
 
@@ -123,16 +123,16 @@ export interface RelicDef {
 
 export const RELICS: readonly RelicDef[] = [
   {
-    name: 'The Boom Operator\u2019s Regret',
+    name: 'The Signal Rigger\u2019s Regret',
     base: 'boom_halberd',
     effect: 'cardboard_decoy',
     flavor: 'Dash leaves a cardboard decoy that draws aggro for 2 seconds. It has your haircut.',
   },
   {
-    name: 'Continuity Error',
+    name: 'Checksum Error',
     base: 'conduit_halberd',
     effect: 'cardboard_decoy',
-    flavor: 'It was in the previous shot, and now it is in your hand. Nobody will confirm either.',
+    flavor: 'It was in the last inventory, and now it is in your hand. Nobody will confirm either.',
   },
   {
     name: 'Static Debt Collector',
@@ -147,16 +147,16 @@ export const RELICS: readonly RelicDef[] = [
     flavor: 'Every strike comes with a printed apology. The receipt is on the floor.',
   },
   {
-    name: 'Hero Prop Slug Gun',
+    name: 'Decommissioned Slug Gun',
     base: 'pneumatic_shotgun',
     effect: 'cardboard_decoy',
-    flavor: 'Used in the finale of a scene that has not been shot yet. The decoy it leaves is very good.',
+    flavor: 'Retired after an incident that has not been filed yet. The decoy it leaves is very good.',
   },
   {
     name: 'Focal Length: Adequate',
     base: 'telephoto_rifle',
     effect: 'cardboard_decoy',
-    flavor: 'The lens was calibrated for a different actor. It works anyway.',
+    flavor: 'The lens was calibrated for a different eye. It works anyway.',
   },
   {
     name: 'Union Megaphone',
@@ -165,22 +165,22 @@ export const RELICS: readonly RelicDef[] = [
     flavor: 'Broadcasts a charge into whatever you shout at. Overtime is not included.',
   },
   {
-    name: 'Stunt Double\u2019s Visor',
+    name: 'Body Double\u2019s Visor',
     base: 'ranging_optic',
     effect: 'cardboard_decoy',
     flavor: 'The rim is scuffed on the inside, as if worn by someone who also gets hit for you.',
   },
   {
-    name: 'Last Reel Overcoat',
+    name: 'Last Shift Overcoat',
     base: 'utility_coat',
     effect: 'cardboard_decoy',
-    flavor: 'Pockets full of unspent scenes. The vendors treat you like a lead.',
+    flavor: 'Pockets full of unspent ration slips. The vendors treat you like a regular.',
   },
   {
-    name: 'Best Boy\u2019s Grips',
+    name: 'Line Rigger\u2019s Grips',
     base: 'rigging_gloves',
     effect: 'static_debt',
-    flavor: 'Hold anything for long enough and it becomes a cue. Your grip is credited.',
+    flavor: 'Hold anything for long enough and it becomes a tool. Your grip is on file.',
   },
   {
     name: 'Proxy Frame\u2019s Sneakers',
@@ -192,7 +192,7 @@ export const RELICS: readonly RelicDef[] = [
     name: 'Lifetime Pass',
     base: 'visitor_pass',
     effect: 'cardboard_decoy',
-    flavor: 'Valid for the duration of the production. The expiry date is also the production date.',
+    flavor: 'Valid for the lifetime of the holder. The expiry date is already printed.',
   },
 ];
 
@@ -205,9 +205,9 @@ export const EFFECT_TEXT: Record<EffectId, string> = {
   industrial_cyan: 'Industrial Cyan: your paint is cyan and speeds you up.',
   monochrome_bleach: 'Monochrome Bleach: your paint is white and kills raise more Compliance.',
   missed_mark: 'Missed Mark: enemies that hit your dodge shadow freeze and apologize.',
-  budget_cut: 'Budget Cut: 5 kills in 3 s turn the next pack into painted cardboard (fragile).',
-  second_take: 'Second Take: every 4 s, a slain normal enemy returns as a decoy that bursts into paint.',
-  cut_to_black: 'Cut to Black: crit kills leave a black void tile.',
+  budget_cut: 'Austerity: 5 kills in 3 s turn the next pack into painted cardboard (fragile).',
+  second_take: 'Afterimage: every 4 s, a slain normal enemy returns as a decoy that bursts into paint.',
+  cut_to_black: 'Blackout: crit kills leave a black void tile.',
   cardboard_decoy: 'Dodge leaves a cardboard decoy that draws aggro for 2 seconds.',
   static_debt: 'Static Debt: hits with any weapon build extra charge that detonates in blue sparks.',
   mirror_clause:
@@ -226,7 +226,7 @@ export const STAT_LABEL: Record<StatKey, string> = {
   damage: 'Damage',
   damagePct: 'Damage',
   armor: 'Armor',
-  retention: 'Audience Retention',
+  retention: 'Retention',
   caffeine: 'Caffeine',
   critPct: 'Crit Chance',
   critDamagePct: 'Crit Damage',

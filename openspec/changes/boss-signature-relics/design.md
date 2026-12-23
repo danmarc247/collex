@@ -25,7 +25,7 @@ A fixed 20 % leaves about 1 player in 9 without a relic after 10 kills. The risi
 Options: remove them from items, or build what their text says. Removing them would take away the only effect of four relics and two gems the players already own, so they are built, small:
 
 - **Static Debt**: 8 debt per enemy hit with any weapon. Pellets of one shot count once per enemy.
-- **Second Take**: a slain normal enemy becomes a decoy for 60 steps that ends in a splash of paint, at most every 240 steps. Without the pause every pack would chase its own dead.
+- **Afterimage**: a slain normal enemy becomes a decoy for 60 steps that ends in a splash of paint, at most every 240 steps. Without the pause every pack would chase its own dead.
 - **Sodium Overdrive**: every crit leaves amber. A normal enemy standing in amber cannot start an attack for 45 steps, at most every 180 steps. Bosses and elites are not blinded, as with the other relics.
 
 ## Decision: effects live in `src/sim/systems/relics/`

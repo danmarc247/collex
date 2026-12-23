@@ -22,7 +22,7 @@ export const STAT_KEYS = [
   'damage', // flat weapon damage
   'damagePct',
   'armor', // flat damage reduction rating
-  'retention', // max HP ("Audience Retention")
+  'retention', // max HP ("Retention")
   'caffeine', // max energy
   'critPct', // crit chance
   'critDamagePct',

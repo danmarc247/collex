@@ -13,7 +13,7 @@ The simulation SHALL support socketing Lens Gems into gear slots, applying speci
 ### Requirement: Cue Core Socket Modifiers
 The simulation SHALL support Cue Cores (`missed_mark`, `budget_cut`, `second_take`, `cut_to_black`) providing high-risk high-reward operational modifiers such as critical multi spikes or resource drain on miss.
 
-#### Scenario: Equipping Cut to Black Cue Core grants massive crit multiplier with resource penalty
+#### Scenario: Equipping Blackout Cue Core grants massive crit multiplier with resource penalty
 - **GIVEN** a player entity with a compatible core slot
 - **WHEN** `cut_to_black` Cue Core is equipped and 3 simulation steps run
 - **THEN** critical multiplier increases by 120.0% while ability energy regeneration is reduced by 30.0%.

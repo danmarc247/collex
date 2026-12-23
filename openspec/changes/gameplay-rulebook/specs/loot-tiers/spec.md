@@ -155,7 +155,7 @@ Tier 5 and tier 6 items SHALL be Rig Frames with one lens socket and one cue soc
 
 #### Scenario: Gem stats
 - **WHEN** the gems are generated at levels 1, 10 and 30
-- **THEN** Sodium Overdrive gives damage percent 5, 10, 20; Chromatic Shearing crit chance 3, 5, 9; Industrial Cyan and Monochrome Bleach damage percent 4, 8, 16; Missed Mark dodge cooldown 4, 7, 13; Budget Cut and Second Take dodge cooldown 3, 6, 12; Cut to Black crit chance 3, 5, 9
+- **THEN** Sodium Overdrive gives damage percent 5, 10, 20; Chromatic Shearing crit chance 3, 5, 9; Industrial Cyan and Monochrome Bleach damage percent 4, 8, 16; Missed Mark dodge cooldown 4, 7, 13; Austerity and Afterimage dodge cooldown 3, 6, 12; Blackout crit chance 3, 5, 9
 
 #### Scenario: Frame gets its sockets
 - **WHEN** a tier 5 chest is generated

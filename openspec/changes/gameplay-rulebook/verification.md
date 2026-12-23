@@ -104,7 +104,7 @@
 | Example C, a Contraband halberd at level 5 | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Example D, shotgun | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Example E, rifle on the foundry boss | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Example F, Budget Cut fragile pack | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
+| Example F, Austerity fragile pack | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Example G, Chromatic Shearing against armour | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Example H, Static Debt detonation | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Example I, unarmed against the boss | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -532,9 +532,9 @@
 | Cue effects | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Missed Mark freezes | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Boss is immune to Missed Mark | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Budget Cut arms after five fast kills | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
+| Austerity arms after five fast kills | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Six kills do not arm twice | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Cut to Black leaves a void | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
+| Blackout leaves a void | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Decoy lifetime | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Decoy draws aggro | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Out of range ignores the decoy | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |

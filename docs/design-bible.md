@@ -78,7 +78,7 @@ Equipment in **Collex** is both a deep ARPG stat puzzle and a piece of physical 
 ### Armor slots and visuals
 
 - **Headgear (optics / visors):** Governs crit, detection radius, and _UI Clarity_. Higher-tier visors literally peel back visual illusions (showing enemy hitboxes or cue marks early).
-- **Chest (rig / outerwear):** Governs base Armor, _Audience Retention_ (HP), and socket capacity for **Cue Cores**.
+- **Chest (rig / outerwear):** Governs base Armor, _Retention_ (HP), and socket capacity for **Cue Cores**.
 - **Gloves (grips):** Governs attack speed, weapon swap speed, and _Splatter Spread_.
 - **Boots (treads):** Governs move speed, dodge-cancel distance, and interaction with floor slurry (e.g., _Frictionless Skate_ vs. _Grounded Anchor_).
 - **Talisman / lanyard:** Neck-slot badge holding access clearances and passive narrative multipliers (e.g., _Visitor Pass_, _Press Credentials_, _Unpaid Intern_).
@@ -122,7 +122,7 @@ Every Tier 5 item is a **Rig Frame** with **3 linked sockets**:
 | **Lens Gem** | _Sodium Overdrive_ | Converts Physical to Burn. Every crit leaves a permanent blinding amber smear on the floor texture. |
 | **Lens Gem** | _Chromatic Shearing_ | Splits attacks into RGB trails hitting 0.15s apart; screen slightly double-visions during kill streaks. |
 | **Cue Core** | _Missed Mark_ | If an enemy swings at your empty dodge-shadow, they freeze for 1.8s, apologizing via crackling intercom. |
-| **Cue Core** | _Budget Cut_ | Killing 5 enemies in 3s despawns the next wave's armor, replacing it with painted cardboard (_+65% Fragile dmg_). |
+| **Cue Core** | _Austerity_ | Killing 5 enemies in 3s despawns the next wave's armor, replacing it with painted cardboard (_+65% Fragile dmg_). |
 
 ### Tier 6: Solipsist / Unredacted _(prismatic corrupted, endgame breakdown)_
 
@@ -132,10 +132,10 @@ Dropped only when you **deliberately disobey** scripted objectives (killing ques
 - **Visual state:** Inventory icons jitter between hyper-detailed 3D models and raw wireframe cubes; tooltip words black out or rewrite themselves while hovered.
 - **Example build 1, the "Dripping Canvas" berserker:**
   - _Weapon:_ **Rebar of the Unpaid Intern** (2H halberd): `+240% Splash Radius; Attacks spray permanent physics sludge that boosts slide speed by +80%.`
-  - _Sockets:_ **Lens:** _Industrial Cyan_ + **Cue Core:** _Second Take_ (resurrects slain trash mobs as translucent stand-ins that burst into paint when bumped).
+  - _Sockets:_ **Lens:** _Industrial Cyan_ + **Cue Core:** _Afterimage_ (resurrects slain trash mobs as translucent stand-ins that burst into paint when bumped).
 - **Example build 2, the "Dead Air" sniper:**
   - _Weapon:_ **Telephoto Rifle "Focal Length: God"**: `+180% Crit Damage while standing completely still for >4s. Stillness forces nearby actors to nervously check their watches (+30% vulnerability).`
-  - _Sockets:_ **Lens:** _Monochrome Bleach_ + **Cue Core:** _Cut to Black_ (headshots turn the enemy's floor tile into a dead black void).
+  - _Sockets:_ **Lens:** _Monochrome Bleach_ + **Cue Core:** _Blackout_ (headshots turn the enemy's floor tile into a dead black void).
 
 ## 6. Upgrades, crafting and economy
 

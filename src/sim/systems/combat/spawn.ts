@@ -125,7 +125,7 @@ export function spawnZoneBossAheadOfPlayer(
 }
 
 /**
- * Wakes every sleeping member of a pack (elite promotion by Friction, Budget Cut fragility)
+ * Wakes every sleeping member of a pack (elite promotion by Friction, Austerity fragility)
  * and naturally communicates with nearby unalerted packs (bounded radius & seeded randomness
  * so adjacent packs can chain-pull organically without pulling the entire map).
  */

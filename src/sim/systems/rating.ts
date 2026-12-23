@@ -90,7 +90,7 @@ export function addFriction(sim: SimInternal, delta: number, reason: string): vo
   if (r.friction !== before) emit(sim, { type: 'friction', delta: r.friction - before, reason });
 }
 
-/** Kill bookkeeping: counters, XP/leveling, streak, Compliance and the Budget Cut cue. */
+/** Kill bookkeeping: counters, XP/leveling, streak, Compliance and the Austerity cue. */
 export function onKill(
   sim: SimInternal,
   enemyLevel = 1,

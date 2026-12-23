@@ -144,7 +144,7 @@ export const Enemy = trait({
   elite: false,
   level: 1,
   awake: false,
-  /** Budget Cut: armour replaced by painted cardboard. */
+  /** Austerity: armour replaced by painted cardboard. */
   fragile: false,
   /** Stagger build-up, 0..100. */
   stagger: 0,
@@ -203,5 +203,5 @@ export const Drop = trait({
 export const PropEntity = trait({ index: 0, kind: 'crate', hp: 1 });
 
 /** Cardboard decoy left by a dodge (relic effect). */
-/** `bursts`: a Second Take, which ends in a splash of paint. */
+/** `bursts`: a Afterimage, which ends in a splash of paint. */
 export const Decoy = trait({ steps: 0, bursts: false });

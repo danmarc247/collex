@@ -9,7 +9,7 @@
 ## 3. Weapons
 - [x] 3.1 Tests cover every scenario in specs/weapons/spec.md (`tests/unit/rulebook/weapons.test.ts`: 63 scenarios, 2 expected failures; mismatches in bead `Collex-nob`)
 - [ ] 3.2 Decide weapon swap during an attack and write the rule
-- [ ] 3.3 Decide the Prop-Tool unique mechanics and the Second Take effect
+- [ ] 3.3 Decide the Prop-Tool unique mechanics and the Afterimage effect
 
 ## 4. Damage model
 - [x] 4.1 Tests cover every scenario in specs/damage-model/spec.md, including worked examples A to K (`tests/unit/rulebook/damage-model.test.ts`: 64 scenarios, 1 expected failure left (health rises with retention, owner decision); 20 Dec 2026: other mismatches settled, code wins; mismatches in bead `Collex-nob`)

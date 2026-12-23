@@ -103,7 +103,7 @@ export const PARADOX_AFFIX_CATALOG: readonly ParadoxAffixSpec[] = [
       upsideSummary: 'Massive raw weapon amplification',
       downsideStat: 'retention',
       downsideValue: -25,
-      downsideSummary: '-25 max Audience Retention while Paradox resonance is active',
+      downsideSummary: '-25 max Retention while Paradox resonance is active',
     },
   },
   {

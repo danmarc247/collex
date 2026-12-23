@@ -350,7 +350,7 @@ describe('Effects that were only promised', () => {
     expect(playerRec(sim).staticDebt).toBe(0);
   });
 
-  test('Second Take: slain trash leaves one decoy that bursts into paint', () => {
+  test('Afterimage: slain trash leaves one decoy that bursts into paint', () => {
     const sim = arena('second_take');
     invulnerable(sim);
     const log = must(TRIGGER.second_take)(sim);
@@ -369,7 +369,7 @@ describe('Effects that were only promised', () => {
     );
   });
 
-  test('Second Take: elites do not come back', () => {
+  test('Afterimage: elites do not come back', () => {
     const sim = arena('second_take');
     killEnemy(sim, spawn(sim, 'enforcer', HOME.x + 6, HOME.z, { elite: true }), false);
     run(sim, actions(), 1);

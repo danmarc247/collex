@@ -103,7 +103,7 @@ export const ACT5_STAT_CATALYST_CATALOG: readonly Act5StatCatalystMeta[] = [
     stat: 'retention',
     permanentBonus: 35,
     minFriction: 0,
-    description: 'Permanently increases Audience Retention (Max HP) by 35.',
+    description: 'Permanently increases Retention (Max HP) by 35.',
   },
   {
     id: 'catalyst_signal_collapse_damage',

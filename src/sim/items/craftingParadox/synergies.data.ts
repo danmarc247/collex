@@ -78,7 +78,7 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
     'harmonic',
     { splatterPct: 18, attackSpeedPct: 8, leechPct: 2 },
     { thermalConversionPct: 10 },
-    'Second Take decoys detonate in amber paint that returns Retention on hit.',
+    'Afterimage decoys detonate in amber paint that returns Retention on hit.',
   ),
   makeSynergy(
     'eclipse_burn',
@@ -88,7 +88,7 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
     'signature',
     { critDamagePct: 35, attackSpeedPct: 10, splatterPct: 20 },
     { thermalConversionPct: 15, energyRegenPct: 10 },
-    'Signature pair: amber crits superheat Cut to Black void tiles and offset energy drain.',
+    'Signature pair: amber crits superheat Blackout void tiles and offset energy drain.',
   ),
 
   // Chromatic Shearing pairs
@@ -104,13 +104,13 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
   ),
   makeSynergy(
     'razor_props',
-    'Razor Props',
+    'Razor Foam',
     'chromatic_shearing',
     'budget_cut',
     'harmonic',
     { damagePct: 14, critPct: 5, staggerPct: 15 },
     {},
-    'Multi-hit shearing shatters fragile Budget Cut packs in a single volley.',
+    'Multi-hit shearing shatters fragile Austerity packs in a single volley.',
   ),
   makeSynergy(
     'double_exposure',
@@ -120,7 +120,7 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
     'signature',
     { attackSpeedPct: 12, critPct: 8, critDamagePct: 25 },
     { overcritDamagePct: 20 },
-    'Signature pair: sheared attacks echo through Second Take decoys for cascading crits.',
+    'Signature pair: sheared attacks echo through Afterimage decoys for cascading crits.',
   ),
   makeSynergy(
     'prism_void',
@@ -152,11 +152,11 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
     'harmonic',
     { moveSpeedPct: 8, attackSpeedPct: 8, scripPct: 12 },
     {},
-    'Sprint speed across cyan paint chains packs directly into Budget Cut windows.',
+    'Sprint speed across cyan paint chains packs directly into Austerity windows.',
   ),
   makeSynergy(
     'wet_rehearsal',
-    'Wet Rehearsal',
+    'Wet Drill',
     'industrial_cyan',
     'second_take',
     'harmonic',
@@ -172,7 +172,7 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
     'harmonic',
     { critDamagePct: 25, moveSpeedPct: 10, attackSpeedPct: 6 },
     { energyRegenPct: 5 },
-    'Cyan acceleration keeps pressure high despite Cut to Black energy draw.',
+    'Cyan acceleration keeps pressure high despite Blackout energy draw.',
   ),
 
   // Monochrome Bleach pairs
@@ -198,7 +198,7 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
   ),
   makeSynergy(
     'ghost_reel',
-    'Ghost Reel',
+    'Ghost Signal',
     'monochrome_bleach',
     'second_take',
     'harmonic',

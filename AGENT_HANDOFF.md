@@ -22,7 +22,8 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
   and has not been rerun. The next full run may start at 14:38.
 - That run predates `cbf79d43` (last hostiles on the radar and map), `ead68cf3` (VFX previews) and `1c65305c` (word reveal).
   Those three passed the type check, lint, build, architecture check, trace check and their related unit and browser tests.
-  The full unit and browser suites last ran at `d2263aeb`.
+  At `25ad8d63` the full browser suite passed, and the full unit suite found two regressions: a runtime import in the
+  contracts index and the particle library in the first download. Both are fixed in the commit that changed the item texts.
 - Give E2E its own free port and export `COLLEX_E2E_PORT` for the build as well as the tests, because it also selects
   the build folder. Without it the server answers 404.
 - Browser tests that depend on timing can fail while the machine is loaded. Rerun such a file alone before changing code.
@@ -36,6 +37,10 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
   text had promised this before it was drawn.
 - Every effect in the Debug menu's VFX tab now plays (`src/game/game/vfxPreview.ts`). Four listed effects that never
   existed were removed.
+
+- Item texts hold no film wording in any Sector (owner decision of 23 December: `DESIGN.md` applies). Cue cores are now
+  Austerity, Afterimage and Blackout, with unchanged ids, and `src/sim/items/renamedItems.ts` updates the names of saved
+  items. The scan of story and dialogue texts remains open in Collex-vvw8.6.
 
 ### Next steps
 
@@ -54,8 +59,6 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 
 ### Waiting for the owner
 
-- Film words: `DESIGN.md` bans them until Sector II, but the item flavour spec prescribes Take, Cut, Reel and Slate.
-  The question is recorded on Collex-vvw8.6.
 - Look, sound and balance checks are listed in the [review guide](docs/engineering/owner-review.md). The colour grade
   per tileset is on in its REVIEW jumps and off in regular play.
 

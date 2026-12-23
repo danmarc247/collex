@@ -378,16 +378,16 @@ const GEMS_ICONS: IconData[] = [
   icon('cue_missed_mark', `${HEX}${CORE}M9.5 10.5H14.5M12 10.5V14.5`, {
     accent: { d: rect(13.75, 13.25, 1.5, 1.5) },
   }),
-  // Budget Cut: three falling bars.
+  // Austerity: three falling bars.
   icon('cue_budget_cut', `${HEX}${CORE}${rect(8.75, 9, 1.5, 6)}${rect(11.25, 11, 1.5, 4)}`, {
     accent: { d: rect(13.75, 13, 1.5, 2) },
   }),
-  // Second Take: a clapperboard with a tally of two.
+  // Afterimage: a clapperboard with a tally of two.
   icon(
     'cue_second_take',
     `${HEX}${CORE}${rect(8.5, 11, 7, 4.5)}M8.5 11V9.5L15.25 8V9.5L8.5 11M10.5 10.5L11.25 9M13 10L13.75 8.5M11 12.5V14M13 12.5V14`,
   ),
-  // Cut to Black: the void tile it leaves.
+  // Blackout: the void tile it leaves.
   icon('cue_cut_to_black', `${HEX}${CORE}`, {
     accent: { d: 'M12 9L14.6 10.5V13.5L12 15L9.4 13.5V10.5Z' },
   }),
@@ -463,7 +463,7 @@ export function slotIconData(slot: ItemSlot): IconData {
 export const ICON_SET: readonly { name: string; data: IconData }[] = [
   ...BASES.map((b) => ({ name: b.name, data: TABLE.get(b.id) as IconData })),
   ...GEMS.map((g) => ({ name: g.name, data: TABLE.get(g.id) as IconData })),
-  { name: 'Prop Brick', data: BRICK },
+  { name: 'Foam Brick', data: BRICK },
   ...ITEM_SLOTS.map((s) => ({ name: `${STR.slots[s]} (empty)`, data: SLOT_ICONS[s] })),
 ].filter((e) => e.data !== undefined);
 

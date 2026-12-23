@@ -545,7 +545,7 @@ describe('Requirement: Target defence', () => {
   test('Fragile stays on the pack', () => {
     const sim = fresh();
     const pack = [0, 1, 2, 3, 4].map((i) => tough(spawn(sim, 'standin', 6 + i, 6, { pack: 100 })));
-    sim.fragileNext = true; // what Budget Cut sets after five kills
+    sim.fragileNext = true; // what Austerity sets after five kills
     wakePack(sim, 100);
     expect(pack.every((e) => enemyOf(e).fragile)).toBe(true);
     // One pack member dies; the other four keep the 1.65 factor.
@@ -988,7 +988,7 @@ describe('Requirement: Worked damage examples', () => {
     expect(RIFLE_STILL.fullSteps).toBe(240);
   });
 
-  test('Example F, Budget Cut fragile pack', () => {
+  test('Example F, Austerity fragile pack', () => {
     const sim = fresh();
     bareHands(sim);
     weapon(sim, 'halberd', { damage: 24 });

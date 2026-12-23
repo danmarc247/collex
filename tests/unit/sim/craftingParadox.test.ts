@@ -78,7 +78,7 @@ describe('Lens Gem & Cue Core socket modifier profiles', () => {
     expect(LENS_MODIFIER_PROFILES.sodium_overdrive.thermalConversionPct).toBe(25);
   });
 
-  test('Cut to Black Cue Core grants +120.0% crit multiplier and -30.0% energy regeneration', () => {
+  test('Blackout Cue Core grants +120.0% crit multiplier and -30.0% energy regeneration', () => {
     const { inv, rng } = makeInventory(11);
     const frame = generateItem(rng, inv, { kind: 'head', tier: 5, level: 12 });
     const cue = makeGem(rng, inv, 'cue', 12, 3, 'cue_cut_to_black');

@@ -1,6 +1,7 @@
 /** Zod schemas and saved-item types shared by save serialization and stash persistence. */
 
 import { z } from 'zod';
+import { presentItemName } from './renamedItems';
 import { type EffectId, ITEM_SLOTS, type Item, STAT_KEYS, WEAPON_CLASSES } from './types';
 
 export const DEFAULT_ITEM_LOCKED = false;
@@ -21,11 +22,7 @@ const StatsSchema = z.partialRecord(z.enum(STAT_KEYS), z.number().finite());
 /** Unknown effect ids are kept (the sim ignores them, the HUD shows them as text). */
 const EffectSchema = z.custom<EffectId>((v) => typeof v === 'string' && v.length > 0 && v.length < 64);
 
-/** Items keep their name in the save. An item saved under an earlier name shows its present one. */
-const RENAMED_ITEMS: ReadonlyMap<string, string> = new Map([
-  ['Stand-In\u2019s Sneakers', 'Proxy Frame\u2019s Sneakers'],
-]);
-const NameSchema = z.string().transform((name) => RENAMED_ITEMS.get(name) ?? name);
+const NameSchema = z.string().transform(presentItemName);
 
 const AffixSchema = z.object({
   id: z.string(),

@@ -361,7 +361,7 @@ describe('rating & entropy — bounds, streak, decay, and triggers', () => {
       id: 9502,
       kind: 'lanyard',
       base: 'cut_lanyard',
-      name: 'Budget Cut Lanyard',
+      name: 'Austerity Lanyard',
       effects: ['budget_cut'],
     });
     refreshStats(sim);

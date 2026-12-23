@@ -110,7 +110,7 @@ These have no value in code. The specs describe the rule in words.
 6. Gating of conditional affixes (crit vs staggered, damage vs elites, armour in paint, move speed after dodge).
 7. Use of the boss tier multiplier (no boss flag in the drop roll).
 8. Whether the foundry boss is an elite.
-9. Effect of the Second Take cue core.
+9. Effect of the Afterimage cue core.
 10. Unique mechanics of the Prop-Tool.
 11. Trigger for the `fellFor` counter.
 12. Save timing.

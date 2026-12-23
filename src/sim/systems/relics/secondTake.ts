@@ -1,4 +1,4 @@
-/** Second Take: slain trash stands up again as a harmless decoy that bursts into paint. */
+/** Afterimage: slain trash stands up again as a harmless decoy that bursts into paint. */
 import { Paint } from '../../events';
 import { Decoy, Position } from '../../traits';
 import { emit, type SimInternal } from '../internal';

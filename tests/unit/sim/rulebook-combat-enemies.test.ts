@@ -827,7 +827,7 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
     expect(runState(sBoth).compliance).toBeCloseTo(2.0, 5);
   });
 
-  test('cue cores: Missed Mark, Budget Cut, and Cut to Black', () => {
+  test('cue cores: Missed Mark, Austerity, and Blackout', () => {
     // Missed Mark freezes standin for 108 steps, boss immune.
     const sMark = refSim();
     const markGem = makeGem(sMark.rng.loot, inv(sMark), 'cue', 1, 3, 'cue_missed_mark');
@@ -849,7 +849,7 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
     step(sMark, actions());
     expect(must(standin.get(Enemy)).state).toBe('chase');
 
-    // Budget Cut: 5 kills within 180 steps arms fragileNext; next waking pack is fragile and clears arming.
+    // Austerity: 5 kills within 180 steps arms fragileNext; next waking pack is fragile and clears arming.
     const sCut = refSim();
     const cutGem = makeGem(sCut.rng.loot, inv(sCut), 'cue', 1, 3, 'cue_budget_cut');
     const rigCut = generateItem(sCut.rng.loot, inv(sCut), { tier: 5, level: 1, kind: 'chest' });
@@ -882,7 +882,7 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
     }
     expect(sCut.fragileNext).toBe(true);
 
-    // Cut to Black: crit kill turns cell to Paint.VOID and later splats do not overwrite it.
+    // Blackout: crit kill turns cell to Paint.VOID and later splats do not overwrite it.
     const sVoid = refSim();
     const voidGem = makeGem(sVoid.rng.loot, inv(sVoid), 'cue', 1, 3, 'cue_cut_to_black');
     const rigVoid = generateItem(sVoid.rng.loot, inv(sVoid), { tier: 5, level: 1, kind: 'chest' });

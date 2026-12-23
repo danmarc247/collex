@@ -121,7 +121,7 @@ function rollGrantedSkills(rng: Rng, kind: ItemSlot, wc: WeaponClass | null, tie
   return [rng.pick(ARMOR_UTILITY_SKILLS[kind])];
 }
 
-function fill(rng: Rng, template: string, vars: Record<string, string> = {}): string {
+export function fill(rng: Rng, template: string, vars: Record<string, string> = {}): string {
   return template.replace(/\{(\w+)\}/g, (m, key: string) => {
     if (key in vars) return vars[key] as string;
     switch (key) {

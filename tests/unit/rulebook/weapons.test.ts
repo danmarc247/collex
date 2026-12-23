@@ -1029,7 +1029,7 @@ describe('Cue cores', () => {
     expect(must(boss.get(Enemy)).state).not.toBe('frozen');
   });
 
-  test('Budget Cut arms after five fast kills', () => {
+  test('Austerity arms after five fast kills', () => {
     const sim = refSim();
     socketChest(sim, 'cue_budget_cut', 'cue');
     for (let k = 0; k < 5; k++) {
@@ -1069,7 +1069,7 @@ describe('Cue cores', () => {
     expect(sim.fragileNext).toBe(true);
   });
 
-  test('Cut to Black leaves a void', () => {
+  test('Blackout leaves a void', () => {
     const sim = refSim();
     socketChest(sim, 'cue_cut_to_black', 'cue');
     sim.p.stats.critPct = 1000;

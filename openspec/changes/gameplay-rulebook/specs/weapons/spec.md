@@ -244,7 +244,7 @@ A cue core socketed in a Rig Frame SHALL add its small stat bonus and its effect
 
 #### Scenario: Cue effects
 - **WHEN** the four cue cores are described
-- **THEN** Missed Mark freezes an enemy whose strike meets the player's dodge iframes for 108 steps with a bark, bosses immune (+4 dodge cooldown reduction at level 1); Budget Cut makes the next pack that wakes after 5 kills within 180 steps fragile (+3 dodge cooldown reduction); Second Take is reserved and has no effect yet (+3 dodge cooldown reduction); Cut to Black turns the cell of a critical kill into a void tile no paint can overwrite (+3 crit chance)
+- **THEN** Missed Mark freezes an enemy whose strike meets the player's dodge iframes for 108 steps with a bark, bosses immune (+4 dodge cooldown reduction at level 1); Austerity makes the next pack that wakes after 5 kills within 180 steps fragile (+3 dodge cooldown reduction); Afterimage is reserved and has no effect yet (+3 dodge cooldown reduction); Blackout turns the cell of a critical kill into a void tile no paint can overwrite (+3 crit chance)
 
 #### Scenario: Missed Mark freezes
 - **WHEN** a stand-in's strike lands during the player's iframes with Missed Mark socketed
@@ -254,16 +254,16 @@ A cue core socketed in a Rig Frame SHALL add its small stat bonus and its effect
 - **WHEN** the understudy's strike lands during iframes
 - **THEN** it is not frozen
 
-#### Scenario: Budget Cut arms after five fast kills
-- **WHEN** five enemies die within 180 steps with Budget Cut socketed and then a new pack wakes
+#### Scenario: Austerity arms after five fast kills
+- **WHEN** five enemies die within 180 steps with Austerity socketed and then a new pack wakes
 - **THEN** every enemy of that pack is fragile and the arming is spent
 
 #### Scenario: Six kills do not arm twice
 - **WHEN** ten kills happen within 360 steps
 - **THEN** the arming happens after the fifth kill and again after the tenth, never twice per five
 
-#### Scenario: Cut to Black leaves a void
-- **WHEN** a critical kill happens with Cut to Black and the cell is floor
+#### Scenario: Blackout leaves a void
+- **WHEN** a critical kill happens with Blackout and the cell is floor
 - **THEN** the cell's paint value is void and later splats do not change it
 
 ### Requirement: Relic effects

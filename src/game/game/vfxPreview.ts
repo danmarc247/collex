@@ -2,7 +2,8 @@
 import type { BossPatternId } from '../../sim/ai/bossChoreography';
 import type { SimEvent } from '../../sim/events';
 import { createEffectPreview, type EffectPreview, type GlowPreview } from '../view/actors/effectPreview';
-import { hitBurst, type QuarksFx } from '../view/fx/quarks';
+import { hitBurst } from '../view/fx/hitBurst';
+import type { QuarksFx } from '../view/fx/quarks';
 import type { ViewContext } from '../view/types';
 import type { Transition } from './orbitalTransition';
 import type { ScreenFeedback } from './screenFeedback';

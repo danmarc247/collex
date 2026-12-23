@@ -107,7 +107,7 @@ export const AFFIXES: readonly AffixDef[] = [
     min: 8,
     max: 20,
     perLevel: 0.15,
-    text: '+{v} Audience Retention',
+    text: '+{v} Retention',
   },
   {
     id: 'caffeine',
@@ -321,7 +321,7 @@ export const AFFIXES: readonly AffixDef[] = [
     min: 20,
     max: 20,
     perLevel: 0.15,
-    text: '+{v} Audience Retention',
+    text: '+{v} Retention',
   },
   {
     id: 'paradox_armor',

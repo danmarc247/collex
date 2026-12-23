@@ -143,7 +143,7 @@ Enemy armour SHALL be a flat subtraction from each attack. An attack that hits i
 - **THEN** the amount is 2.8
 
 #### Scenario: Fragile stays on the pack
-- **WHEN** a pack of 5 is made fragile by Budget Cut
+- **WHEN** a pack of 5 is made fragile by Austerity
 - **THEN** all five take the 1.65 factor until they die
 
 ### Requirement: Conditional affixes
@@ -276,7 +276,7 @@ Tests SHALL reproduce these examples exactly. All use character level 1, no dama
 - **WHEN** a Telephoto Rifle round (sheet 32, share 0.55, armour 6) hits moving, after 120 still steps and after 240 still steps without crits
 - **THEN** the amounts are 11.6, 24.8 and 38
 
-#### Scenario: Example F, Budget Cut fragile pack
+#### Scenario: Example F, Austerity fragile pack
 - **WHEN** a halberd attack 1 hits a normal and a fragile enforcer without crits
 - **THEN** the amounts are 20.0 and 39.6
 
