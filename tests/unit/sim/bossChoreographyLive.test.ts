@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import {
@@ -31,6 +29,7 @@ import { circleFree } from '../../../src/sim/systems/collide';
 import { damageEnemy, spawnZoneBossAheadOfPlayer } from '../../../src/sim/systems/combat';
 import { must } from '../../../src/sim/systems/internal';
 import { Body, Enemy, Facing, Health, Position } from '../../../src/sim/traits';
+import { readModuleSource } from '../fixtures/moduleSource';
 import {
   actions,
   hpOf,
@@ -262,14 +261,8 @@ describe('Live Boss Choreography: 3-phase transitions, 48-tick invuln, knockback
 
     expect(runSequence(101)).toEqual(runSequence(101));
 
-    for (const relPath of [
-      '../../../src/sim/systems/bossChoreography.ts',
-      '../../../src/sim/systems/combat.ts',
-      ...readdirSync(resolve(import.meta.dirname, '../../../src/sim/systems/combat'))
-        .filter((name) => name.endsWith('.ts'))
-        .map((name) => `../../../src/sim/systems/combat/${name}`),
-    ]) {
-      const raw = readFileSync(resolve(import.meta.dirname, relPath), 'utf8');
+    for (const file of ['src/sim/systems/bossChoreography.ts', 'src/sim/systems/combat.ts']) {
+      const raw = readModuleSource(file);
       const codeOnly = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
       expect(/\bfrom\s+['"]three\b/.test(codeOnly)).toBe(false);
       expect(/\b(window|document|Math\.random|Date\.now)\b/.test(codeOnly)).toBe(false);

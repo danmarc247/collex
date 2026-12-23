@@ -53,3 +53,9 @@ A replay visited each of the 15 zones from its outpost, one world at a time. Eac
 ### Simulation tuning and impact checks (6.3, Collex-glur.17)
 
 On 23 December 2026 all serialized tuning exports matched `81036947` exactly after the move into player, weapons, enemies, world and progression modules with one shared angle conversion. The balance policy and semantic dependency tests both exposed gaps when values moved behind re-exports. They now follow the new files, including the stillness threshold in `tuning/progression.ts`. All 50 OPA tests, 25 focused impact tests and 2,114 workflow and simulation tests passed. No tuning value changed. The 57-line save entry already delegates to save modules. The 244-line creation sequence stays intact per design §7.6.
+
+### Enemy and boss modules (6.4, Collex-glur.18)
+
+- `12576574` separates spawn, roaming, warning, strike and crowd work. Both the 60 seeded fights and 15 campaign zones matched their earlier runs. The 2,026 simulation tests include independent separation buffers and forced collection across 20 disposed worlds. All four benchmarks passed.
+- `5d94a2c1` splits Foundry hazards into twelve modules. All 69 declarations and five imports matched the original. Twenty seeds ran 600 steps in each of four locations, matching the original step results, HUD snapshots and final states. The 43 focused unit and ten Chromium tests passed.
+- On 23 December 2026 both choreography entries were split against `5d94a2c1`. All 131 declaration syntax trees matched. Fifty seeds ran both boss sequencers for 1,200 ticks with identical events, snapshots and public runtime exports. Typecheck, lint, dependency and size checks, 230 focused unit tests and 53 Chromium tests passed. Source guards follow the module folders.
