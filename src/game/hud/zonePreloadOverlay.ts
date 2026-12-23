@@ -9,6 +9,7 @@
  * Zero-overhead no-op when `enabled === false` (e.g. `?test=1`).
  */
 import { isReducedMotion } from '../../engine/reducedMotion';
+import { createWordReveal } from './wordReveal';
 
 export interface ZonePreloadOverlay {
   show(destinationLabel: string, initialStatus?: string, reduceFlashing?: boolean): Promise<void>;
@@ -87,11 +88,12 @@ const NOOP_OVERLAY: ZonePreloadOverlay = {
   dispose() {},
 };
 
-export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
+export function createZonePreloadOverlay(enabled: boolean, tone: () => void = () => {}): ZonePreloadOverlay {
   if (!enabled || typeof document === 'undefined') {
     return NOOP_OVERLAY;
   }
 
+  const reveal = createWordReveal(tone);
   let disposed = false;
   let root: HTMLDivElement | null = null;
   let styleEl: HTMLStyleElement | null = null;
@@ -405,7 +407,11 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
         pointerEvents: 'auto',
       });
 
-      if (destinationEl) destinationEl.textContent = destinationLabel;
+      if (destinationEl) {
+        destinationEl.textContent = destinationLabel;
+        // Outside the HUD: ask for the setting of the whole page.
+        if (!isReducedMotion()) reveal.say(destinationEl);
+      }
       applyProgressVisuals(DEFAULT_INITIAL_PERCENT, initialStatus ?? DEFAULT_INITIAL_STATUS);
 
       // Cover the outgoing map before rebuilding the scene underneath it.
@@ -448,6 +454,7 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      reveal.dispose();
       clearFadeTimer();
       for (const cancel of Array.from(activeFrameCleanups)) {
         cancel();

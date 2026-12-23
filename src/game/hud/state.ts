@@ -19,7 +19,7 @@ import type { ProvingMode } from '../../sim/systems/provingBay';
 import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills';
 import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
-import type { FloatTextEntry, LootLabelEntry } from '../contracts';
+import type { FloatTextEntry, HudUiSoundName, LootLabelEntry } from '../contracts';
 import type { CampaignProgress } from '../contracts/campaignProgress';
 import type { Outpost4Services } from '../contracts/outpost4';
 import type { OutpostGateState } from '../contracts/outpostGate';
@@ -288,9 +288,7 @@ export interface HudIntents {
   toggleInventory(open?: boolean): void;
   settings(patch: Partial<Settings>): void;
   dialogueVoice?(name: string | null, glyph?: string): void;
-  uiSound(
-    name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab' | 'lowHealth',
-  ): void;
+  uiSound(name: HudUiSoundName): void;
   chooseStory?(index: number): void;
   storyVisits?(): { visitCount(path: string): number } | null;
   runStorySample?(storyJson: string): Promise<string>;

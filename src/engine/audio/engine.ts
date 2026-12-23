@@ -29,7 +29,7 @@ import {
 } from './sounds';
 import { attenuation, clamp01, mulberry32, panFor } from './spatial';
 import type { BuildSamples } from './synth';
-import { createUiCues } from './uiCues';
+import { createUiCues, type UiSoundName } from './uiCues';
 
 export type { LimiterPort } from './audioGraph';
 export interface EngineDeps {
@@ -282,7 +282,7 @@ export class AudioEngineCore implements AudioEngine {
   }
 
   private readonly uiCue = createUiCues();
-  ui(name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab' | 'lowHealth'): void {
+  ui(name: UiSoundName): void {
     if (this.disposed || !this._unlocked || this.paused) return;
     try {
       const cue = this.uiCue(name, this.context.currentTime, this.frameCount);

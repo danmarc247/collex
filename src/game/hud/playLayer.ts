@@ -15,8 +15,8 @@ import { registerPlayWidgets } from './playWidgets';
 import { createPrompt } from './prompt';
 import { createHudSlotRegistry } from './slotRegistry';
 import type { HudIntents, HudState } from './state';
-
 import type { Ui } from './ui';
+import { createWordReveal } from './wordReveal';
 
 interface PlayLayerOptions {
   debugTrigger: HTMLElement;
@@ -43,7 +43,8 @@ export function createPlayLayer({
   const minimap = createMinimap({ onOpenAtlas: openAtlas, onTravel: intents.travelToWaypoint });
   const prompt = createPrompt();
   const conversation = createConversation(ui, intents, { backdropEl: backdrop.el });
-  const barks = createBarks(() => conversation.isOpen());
+  const reveal = createWordReveal(() => intents.uiSound('word'));
+  const barks = createBarks(() => conversation.isOpen(), reveal);
   const collapseOverlay = createCollapseOverlay(intents);
   const hints = createHints(() => overlay.isOpen() || minimap.isExpanded() || menusOpen());
   const actionDock = createActionDock(intents, { onToggleSkillLoadout });
@@ -83,7 +84,7 @@ export function createPlayLayer({
     overlay: overlayZone,
   });
   let prevHudState: HudState | null = null;
-  registerPlayWidgets(slotRegistry, intents);
+  registerPlayWidgets(slotRegistry, intents, reveal);
   const parts: Part[] = [
     decayFx,
     minimap,
@@ -119,6 +120,7 @@ export function createPlayLayer({
     },
     dispose() {
       barks.dispose?.();
+      reveal.dispose();
       minimap.dispose?.();
       conversation.dispose?.();
       actionDock.dispose();

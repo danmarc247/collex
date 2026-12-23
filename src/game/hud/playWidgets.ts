@@ -9,9 +9,14 @@ import { createSectorClearanceHud } from './sectorClearanceHud';
 import type { HudSlotRegistry, HudZoneSlot } from './slotRegistry';
 import type { HudIntents, HudState } from './state';
 import { createStatusChips } from './statusChips';
+import type { WordReveal } from './wordReveal';
 
 /** The registry owns the lifetime and DOM order of the persistent play readouts. */
-export function registerPlayWidgets(registry: HudSlotRegistry<HudState>, intents: HudIntents): void {
+export function registerPlayWidgets(
+  registry: HudSlotRegistry<HudState>,
+  intents: HudIntents,
+  reveal: WordReveal,
+): void {
   function add(slot: HudZoneSlot, order: number, name: string, part: Part) {
     registry.register({
       slot,
@@ -26,7 +31,7 @@ export function registerPlayWidgets(registry: HudSlotRegistry<HudState>, intents
   }
 
   const statusChips = createStatusChips();
-  const sectorClearance = createSectorClearanceHud();
+  const sectorClearance = createSectorClearanceHud(null, reveal);
   const bossHud = createBossHud();
   const provingReadout = createProvingReadout();
   setStyle(provingReadout.el, 'position', 'static');
@@ -78,14 +83,14 @@ export function registerPlayWidgets(registry: HudSlotRegistry<HudState>, intents
 
   add('tl', 10, 'currencies', createCurrencies());
   add('tl', 20, 'streak', createStreak());
-  add('tc', 10, 'place', createPlace());
+  add('tc', 10, 'place', createPlace(reveal));
   add('tc', 20, 'clearance', sectorClearancePart);
   add('tc', 30, 'boss', bossHudPart);
   add(
     'tc',
     40,
     'prologue',
-    createPrologueBanner(() => intents.skipPrologue?.()),
+    createPrologueBanner(() => intents.skipPrologue?.(), reveal),
   );
   add('tr', 10, 'proving', provingPart);
   add('bl', 10, 'status', statusChipsPart);

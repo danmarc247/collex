@@ -15,6 +15,7 @@ import type { Currencies, Item, ItemSlot, Stats, WeaponClass } from '../../sim/i
 import type { StationKind } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
 import type { StockEntry } from '../../sim/traits';
+import { HUD_UI_SOUNDS, type HudUiSoundName } from './uiSounds';
 
 export const FLOAT_TEXT_STYLES = ['hit', 'crit', 'hurt', 'pickup', 'compliance', 'friction'] as const;
 export type FloatTextStyle = (typeof FLOAT_TEXT_STYLES)[number];
@@ -95,18 +96,7 @@ export type HudFlowAction = (typeof HUD_FLOW_ACTIONS)[number];
 export const HUD_QUALITY_OPTIONS = ['auto', 'minimal', 'low', 'mid', 'high', 'ultra'] as const;
 export type HudQualityOption = (typeof HUD_QUALITY_OPTIONS)[number];
 
-export const HUD_UI_SOUNDS = [
-  'typing',
-  'hover',
-  'click',
-  'open',
-  'close',
-  'deny',
-  'equip',
-  'tab',
-  'lowHealth',
-] as const;
-export type HudUiSoundName = (typeof HUD_UI_SOUNDS)[number];
+export { HUD_UI_SOUNDS, type HudUiSoundName } from './uiSounds';
 
 export const HUD_SCENE_IDS = [
   'reference',

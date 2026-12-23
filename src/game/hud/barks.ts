@@ -6,6 +6,7 @@ import { fightNear } from './fightNear';
 import type { Part } from './part';
 import type { HudState } from './state';
 import { createStoryLineQueue, roomBelowFigure, STORY_LINES, type StoryMoment } from './storyLineQueue';
+import { isCovered, SILENT_REVEAL } from './wordReveal';
 import './barks.css';
 
 export const BARK_LIFETIME_MS = STORY_LINES.lifeMs;
@@ -42,7 +43,7 @@ function makeRow(l: Line): HTMLElement {
 }
 
 /** `talkOpen`: whether the conversation panel is on screen; it was updated before this part. */
-export function createBarks(talkOpen: () => boolean = () => false): BarksPart {
+export function createBarks(talkOpen: () => boolean = () => false, reveal = SILENT_REVEAL): BarksPart {
   const el = h('div', { class: 'barks', 'aria-live': 'polite', role: 'log', 'aria-label': 'subtitles' });
   const queue = createStoryLineQueue<Line>();
   const rows = new Map<Line, HTMLElement>();
@@ -66,6 +67,7 @@ export function createBarks(talkOpen: () => boolean = () => false): BarksPart {
       const row = makeRow(line);
       rows.set(line, row);
       el.append(row);
+      reveal.say(row.lastElementChild as HTMLElement, el);
     }
     clearTimeout(timer);
     const next = queue.nextChangeMs();
@@ -79,7 +81,8 @@ export function createBarks(talkOpen: () => boolean = () => false): BarksPart {
       setHidden(el, !s.settings.subtitles);
       // The Collapse hides the panel, not the story lines.
       const talk = talkOpen() && (s.collapsePhase ?? 'idle') === 'idle' ? s.conversation : null;
-      moment = talk ? 'talk' : fightNear(s) ? 'fight' : 'calm';
+      // Behind the loading screen or the flight of the camera a line would pass unread: it waits.
+      moment = talk || isCovered(el) ? 'talk' : fightNear(s) ? 'fight' : 'calm';
       setAttr(el, 'data-fight', String(moment === 'fight'));
       const live = new Set<number>();
       for (const b of s.barks) {

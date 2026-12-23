@@ -3,6 +3,7 @@
 import { BOSS_SUMMON_ALERT_TEXT, SECTOR_CLEARANCE_STEP_SECONDS } from '../../../sim/systems/sectorClearance';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from '../dom';
 import { detachNode } from '../scopedStyle';
+import { SILENT_REVEAL } from '../wordReveal';
 import { createFloorDescent } from './floorDescent';
 import { clampPct, sanitizeCount } from './numbers';
 import { applyVisible, cleanupScopedStyleIfUnused, mountClearanceStyle } from './styleNode';
@@ -15,7 +16,10 @@ const EXIT_UNLOCKED_TEXT = 'EXIT GATE UNLOCKED';
  * Creates the top-center Sector Clearance Gauge HUD widget and attaches it to `root`.
  * Yields cleanly to `bossHud.ts` while `bossState === 'boss_active'`.
  */
-export function createSectorClearanceHud(root?: HTMLElement | null): SectorClearanceHud {
+export function createSectorClearanceHud(
+  root?: HTMLElement | null,
+  reveal = SILENT_REVEAL,
+): SectorClearanceHud {
   const injectedStyle = mountClearanceStyle(root);
 
   const floor = createFloorDescent((shown) =>
@@ -174,18 +178,22 @@ export function createSectorClearanceHud(root?: HTMLElement | null): SectorClear
     toggleClass(el, 'is-cleanup', cleanupOn);
 
     const telegraphOn = snap.bossState === 'telegraphing';
+    const announced = telegraphOn && telegraphBannerEl.hidden;
     setHidden(telegraphBannerEl, !telegraphOn);
     toggleClass(el, 'is-telegraphing', telegraphOn);
     if (telegraphOn) {
       const steps = sanitizeCount(snap.bossSummonTelegraph);
       const seconds = (steps * SECTOR_CLEARANCE_STEP_SECONDS).toFixed(1);
       setText(telegraphTextEl, snap.telegraphAlert ?? BOSS_SUMMON_ALERT_TEXT);
+      if (announced) reveal.say(telegraphTextEl);
       setText(telegraphCountdownEl, `${seconds}S`);
       setAttr(telegraphCountdownEl, 'data-steps', String(steps));
     }
 
     const exitUnlockedOn = Boolean(snap.exitGateUnlocked);
+    const opened = exitUnlockedOn && exitBadgeEl.hidden;
     setHidden(exitBadgeEl, !exitUnlockedOn);
+    if (opened) reveal.say(exitBadgeEl);
     toggleClass(el, 'is-exit-unlocked', exitUnlockedOn);
   }
 

@@ -2,6 +2,13 @@ import { expect, test } from 'vitest';
 import { SOUNDS } from '../../../src/engine/audio/sounds';
 import { createUiCues } from '../../../src/engine/audio/uiCues';
 
+test('the tone of a word in an overlay text is soft: above the typing ticks, below a menu click', () => {
+  const word = SOUNDS.ui_word?.gain ?? 0;
+  expect(word).toBeGreaterThan(SOUNDS.ui_typing?.gain ?? 1);
+  expect(word).toBeLessThan((SOUNDS.ui_click?.gain ?? 0) / 2);
+  expect(createUiCues()('word', 1, new Map())).toBe('ui_word');
+});
+
 test('terminal ticks are quieter than hover and do not pile up when the animation catches up', () => {
   const cue = createUiCues();
   const counts = new Map<string, number>();

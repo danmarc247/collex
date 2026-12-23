@@ -75,6 +75,18 @@ class StubElement {
     return this.attrs.get(name) ?? null;
   }
 
+  replaceChildren(...nodes: (StubElement | string)[]): void {
+    this.textContent = '';
+    for (const node of nodes) {
+      if (node instanceof StubElement) this.append(node);
+      else {
+        const text = new StubElement('#text');
+        text.textContent = node;
+        this.append(text);
+      }
+    }
+  }
+
   append(...nodes: StubElement[]): void {
     for (const node of nodes) {
       node.remove();

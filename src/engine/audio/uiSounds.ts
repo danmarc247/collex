@@ -9,6 +9,15 @@ export const UI_SOUND_DEFS = {
     delay: 0,
     maxPerFrame: 1,
   },
+  /** One word of a text over the game: a round, low "boop" below the menu clicks. */
+  ui_word: {
+    layers: [z({ freq: 410, attack: 0.004, sustain: 0.01, release: 0.05, shape: 0 })],
+    gain: 0.09,
+    pitchVar: 0.03,
+    reverb: 0,
+    delay: 0,
+    maxPerFrame: 1,
+  },
   ui_hover: {
     layers: [z({ freq: 1080, release: 0.018, shape: 0 })],
     gain: 0.055,

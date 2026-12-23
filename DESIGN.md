@@ -182,6 +182,7 @@ Interface styles never name a colour directly. They use the `--ui-*` roles in `s
 - Item tiers use `tierVar()` in `src/game/hud/rarity.ts`. Industrial Noir repeats `TIER_COLORS`, so bag and world agree.
 - For a transparent tint write `color-mix(in srgb, var(--ui-ink) 22%, transparent)`.
 - Canvas drawing (minimap, loader, travel effect) keeps fixed colours, because a canvas cannot read roles.
+- **Overlay texts:** place names, story lines, notifications, tasks and alerts appear word by word (55 ms a word, 0.9 s at most), each word with a soft low tone. Conversations type letter by letter and take about twice as long. Reduced motion shows the text at once, without the tone. Use `createWordReveal`.
 - **Signature:** the Bodoni Moda serif and the crimson and cyan glitch belong to both skins. A skin changes colours, never these. Only reduced motion and reduced flashing calm the glitch.
 
 [Compare both skins before and after](docs/engineering/media/decisions/color-roles.jpg).

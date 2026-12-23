@@ -1,5 +1,6 @@
 export const UI_SOUNDS = {
   typing: 'ui_typing',
+  word: 'ui_word',
   hover: 'ui_hover',
   click: 'ui_click',
   open: 'ui_open',
@@ -10,11 +11,13 @@ export const UI_SOUNDS = {
   lowHealth: 'ui_low_health',
 } as const;
 
+export type UiSoundName = keyof typeof UI_SOUNDS;
+
 /** Menus can stay open on a single simulation tick. Use the audio clock for hover instead. */
 export function createUiCues() {
   let lastTyping = -Infinity;
   let lastHover = -Infinity;
-  return (name: keyof typeof UI_SOUNDS, now: number, counts: Map<string, number>) => {
+  return (name: UiSoundName, now: number, counts: Map<string, number>) => {
     // A slow frame can reveal several characters. Never stack their transients.
     if (name === 'typing') {
       if (now - lastTyping < 0.01) return;

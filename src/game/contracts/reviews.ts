@@ -198,6 +198,14 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'overlay-words',
+    issue: 'Collex-1sis',
+    zone: 'zone0_prologue',
+    check:
+      'On arrival, watch the title, the story lines and the task appear word by word and judge the soft tone.',
+  },
+  {
+    ...outpost,
     id: 'grade-noir',
     issue: 'Collex-4zd.4.2',
     look: 'corroded_noir',

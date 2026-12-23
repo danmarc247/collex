@@ -1,0 +1,25 @@
+/* Whole words fade in one after another. Blocks of one word each, so opacity also runs while the page is busy. */
+.said-word {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  animation: said-word-in 90ms ease-out both;
+  animation-delay: var(--said-at, 0ms);
+}
+/* Not to be seen yet: every word stays at its start. */
+.said-waiting .said-word {
+  animation-play-state: paused;
+}
+@keyframes said-word-in {
+  from {
+    opacity: 0;
+  }
+}
+.hud.reduced-motion .said-word {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .said-word {
+    animation: none;
+  }
+}

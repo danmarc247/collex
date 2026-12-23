@@ -1,5 +1,6 @@
 import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
+import type { UiSoundName } from './uiCues';
 
 export interface AudioVolumes {
   /** 0..1 each. The owner's music loops use a separate bus upstream of master. */
@@ -62,7 +63,7 @@ export interface AudioEngine {
   handle(events: readonly SimEvent[], listener: ListenerState): void;
   /** UI sounds outside the simulation. */
   dialogueVoice?(name: string | null, glyph?: string): void;
-  ui(name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab' | 'lowHealth'): void;
+  ui(name: UiSoundName): void;
   setPaused(paused: boolean): void;
   /** For tests and the debug overlay: names of ambience layers currently audible. */
   debug(): { layers: number; audible: string[]; context: string };

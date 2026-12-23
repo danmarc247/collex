@@ -217,7 +217,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const statsOverlay = createStatsOverlay(renderer, !testMode);
   const orbitalTransition = testMode ? null : lazyTransition();
   orbitalTransition?.setEnabled(!settings.current.reduceFlashing);
-  const zonePreload = createZonePreloadOverlay(!testMode);
+  const zonePreload = createZonePreloadOverlay(!testMode, () => audio?.ui('word'));
   const quarksFx = modules.createParticles?.(scene) ?? null;
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx?.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());

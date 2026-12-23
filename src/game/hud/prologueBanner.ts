@@ -14,6 +14,7 @@ import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import type { Part } from './part';
 import type { HudState, PrologueBannerState } from './state';
 import { STR } from './strings';
+import { SILENT_REVEAL } from './wordReveal';
 
 export type { PrologueBannerState };
 
@@ -104,7 +105,7 @@ function resolveBannerView(prologue: PrologueBannerState): BannerView {
   }
 }
 
-export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
+export function createPrologueBanner(onSkip?: () => void, reveal = SILENT_REVEAL): PrologueBannerPart {
   const el = h('section', {
     class: 'prologue-banner',
     'data-testid': 'prologue-banner',
@@ -222,6 +223,8 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
   setHidden(el, true);
 
   let disposed = false;
+  /** The task on the card; its counter may change without the text appearing anew. */
+  let task = '';
 
   return {
     el,
@@ -240,6 +243,7 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
       setAttr(el, 'data-active', visible ? 'true' : 'false');
       if (!visible || !prologue) {
         setAttr(el, 'data-step', null);
+        task = '';
         return;
       }
 
@@ -250,6 +254,10 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
       setAttr(el, 'data-on-route', onRoute ? 'true' : 'false');
       setText(stepEl, view.stepLabel);
       setText(headlineEl, onRoute ? STR.prologue.routeHeadline : view.headline);
+      if (task !== `${step}|${onRoute}`) {
+        task = `${step}|${onRoute}`;
+        reveal.say(headlineEl);
+      }
       setAttr(progressTrack, 'aria-valuenow', String(view.progressPct));
       setStyle(progressFill, 'width', `${view.progressPct}%`);
     },

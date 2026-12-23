@@ -7,6 +7,7 @@ import type { CurrencyKey } from './icons';
 import { currencyIcon } from './icons';
 import type { Part } from './part';
 import { STR } from './strings';
+import { SILENT_REVEAL } from './wordReveal';
 
 export type CurrenciesPart = Omit<Part, 'update'> & { update(s: HudCurrenciesView): void };
 
@@ -41,7 +42,7 @@ export function createCurrencies(): CurrenciesPart {
 }
 
 /** Place name and depth, top-centre; fades in whenever it changes. */
-export function createPlace(): CurrenciesPart {
+export function createPlace(reveal = SILENT_REVEAL): CurrenciesPart {
   const name = h('div', { class: 'place-name' });
   const depth = h('div', { class: 'place-depth' });
   const el = h('div', { class: 'place', 'data-hud-region': 'place', 'aria-live': 'polite' }, name, depth);
@@ -62,6 +63,7 @@ export function createPlace(): CurrenciesPart {
         void el.offsetWidth;
         el.classList.add('place-in');
         animatePlaceBanner(el);
+        reveal.say(name);
       }
     },
   };
