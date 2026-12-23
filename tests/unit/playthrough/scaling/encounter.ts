@@ -1,0 +1,87 @@
+/** A short, mortal equipment comparison. No gear pickups or equipment changes mid-fight. */
+import { createSim, destroySim, type SimInternal } from '../../../../src/sim/create';
+import type { WeaponClass } from '../../../../src/sim/items';
+import { spawnEnemy } from '../../../../src/sim/systems/combat';
+import { initializeLiveEnemies } from '../../../../src/sim/systems/enemies';
+import { enterFinale, finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
+import { must } from '../../../../src/sim/systems/internal';
+import { Enemy, Health, Position, Run } from '../../../../src/sim/traits';
+import { Recorder } from '../campaign/record';
+import { ScriptedPlayer } from '../campaign/scriptedPlayer';
+import { type Equipment, equipProfile, type Profile, power } from './loadouts';
+
+interface Trial {
+  level: number;
+  seed: number;
+  profile: Profile;
+  weapon: WeaponClass;
+  kind: 'pack' | 'elite' | 'finale';
+  earned: Equipment;
+}
+
+export function encounter({ level, seed, profile, weapon, kind, earned }: Trial) {
+  const sim = createSim({ scene: 'reference', seed }) as SimInternal;
+  try {
+    equipProfile(sim, level, weapon, profile, earned);
+    const stats = power(sim);
+    if (kind === 'finale') {
+      enterFinale(sim, { freeRoam: false, chapterTold: true, sovereignRisen: false });
+    } else {
+      const { x, z } = must(sim.player?.get(Position));
+      for (const [i, species] of (['runner', 'standin', 'enforcer', 'heretic'] as const).entries()) {
+        spawnEnemy(sim, species, x + 3 + i, z + i - 1.5, {
+          pack: 10,
+          elite: kind === 'elite',
+          level,
+          awake: true,
+        });
+      }
+    }
+    initializeLiveEnemies(sim);
+    const enemies = [...sim.world.query(Enemy)].map((e) => [
+      e.get(Enemy)?.kind,
+      e.get(Enemy)?.level,
+      e.get(Health)?.max,
+    ]);
+    const p = new ScriptedPlayer(sim, weapon);
+    const recorder = new Recorder(sim);
+    let dealt = 0;
+    let result: 'won' | 'dead' | 'timeout' = 'timeout';
+    const cap = 60 * (kind === 'finale' ? 600 : 120);
+    for (let i = 0; i < cap; i++) {
+      p.play((a) => {
+        a.commands = a.commands.filter((c) => c.type === 'useStim');
+      });
+      recorder.afterStep();
+      for (const ev of sim.events) if (ev.type === 'hit' && !ev.player) dealt += ev.amount;
+      if (sim.world.get(Run)?.flow === 'dead') {
+        result = 'dead';
+        break;
+      }
+      if (kind === 'finale' ? finaleRuntime(sim)?.finale.core != null : sim.world.query(Enemy).length === 0) {
+        result = 'won';
+        break;
+      }
+    }
+    const { steps, lost, absorbed, stims, bosses } = recorder.record;
+    const hp = Object.values(lost).reduce((a, b) => a + b, 0) - absorbed;
+    return {
+      level,
+      seed,
+      profile,
+      weapon,
+      kind,
+      stats,
+      enemies,
+      result,
+      steps,
+      dealt,
+      hp,
+      shield: absorbed,
+      stims,
+      boss: bosses.at(-1)?.pressure,
+    };
+  } finally {
+    destroySim(sim);
+  }
+}
