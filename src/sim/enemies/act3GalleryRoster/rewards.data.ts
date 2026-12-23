@@ -63,14 +63,6 @@ export interface Act3RewardDropProfile {
   readonly relicPoolIds: readonly string[];
 }
 
-export const ACT3_REWARD_DROP_BOUNDS = {
-  minTier: 3 as Tier,
-  maxTier: 5 as Tier,
-  maxGuaranteedItems: 5,
-  maxScrip: 750,
-  maxTape: 60,
-} as const;
-
 export const ACT3_REWARD_PROFILES: Readonly<Record<Act3RewardProfileId, Act3RewardDropProfile>> = {
   act3_common: {
     id: 'act3_common',

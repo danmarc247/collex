@@ -27,12 +27,12 @@ The simulation and engine SHALL implement the multi-phase Wet Room Finale Capsto
 #### Scenario: Phase 1 wet room containment breach and resonance shockwaves
 - **Given** the Pale Sovereign entering Phase 1,
 - **When** boss health crosses 75%,
-- **Then** it pulses periodic resonance shockwaves across the chamber floor, requiring timed jumps over energy rings.
+- **Then** it pulses periodic resonance shockwaves across the chamber floor, and a dodge carries the player through a ring unhurt.
 
-#### Scenario: Phase 2 dimensional folding and void shard summons
+#### Scenario: Phase 2 folded room and sweeping lasers
 - **Given** the Pale Sovereign entering Phase 2,
 - **When** boss health crosses 40%,
-- **Then** it folds dimensional geometry, summoning void fracture hound packs while casting sweeping laser sweeps.
+- **Then** it announces that the room folds and sweeps lasers across the floor, each drawn with the area it hits.
 
 #### Scenario: Phase 3 terminal core exposure and final overload
 - **Given** the Pale Sovereign entering Phase 3,
@@ -50,7 +50,7 @@ The game SHALL grant Tier 5/6 Paradox reward payouts on the first defeat of the 
 #### Scenario: Triggering final ending transition sequence
 - **Given** completion of the final boss countdown and reward payout,
 - **When** the end sequence state triggers,
-- **Then** the game fades out to the credits / endgame summary screen without stalling or dropping frames.
+- **Then** the closing dialogue plays, the ending is saved at once, and the character returns to Outpost V for free roam.
 
 ### Requirement: Sector V abilities SHALL be visible while they act
 Every ability of an enemy, elite or boss of Sector V that blocks, hurts, slows or drains the player, or that makes a hit do nothing, SHALL be drawn from the simulation state: for as long as the state lasts and not longer, and with the size the simulation tests. Shape or motion SHALL carry the meaning, not colour alone. An attack marker SHALL never be covered by another effect.

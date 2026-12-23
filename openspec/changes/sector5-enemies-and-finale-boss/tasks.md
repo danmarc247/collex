@@ -2,12 +2,12 @@
 - [x] 1.2 Implement astrolabe arbiter kinetic shielding and orbital barrage systems in `src/sim/systems/sector5Behaviours.ts`.
 - [x] 1.3 Implement void fracture hound pounce and temporal distortion field in `src/sim/systems/sector5Behaviours.ts`.
 - [x] 1.4 Draw every state of the three enemies and the elites (`src/game/view/fx/sectors/sector5.ts`).
-- [ ] 1.5 Owner approves the pictures of the abilities (`review/2026-12-22-sector-effects/`).
-- [ ] 2.1 Implement Wet Room Capstone Boss multi-phase state machine and arena shockwave hazards in `src/sim/boss/wetRoomBoss.ts`.
-- [ ] 2.2 Implement TSL shaders and visual materials for void fractures, arbiter shields, and boss core phases in `src/engine/shaders/bossMaterials.ts`.
-- [ ] 2.3 Implement boss arena orchestration, multi-bar HP HUD, and state transitions in `src/game/scenes/WetRoomFinale.ts`.
+- [x] 1.5 The owner accepted the merged enemy kits and effects of Sectors III to V on 23 December 2026 (`AGENT_HANDOFF.md`, "Branches are merged").
+- [x] 2.1 Implement the phases, rings and lasers of the Pale Sovereign in `src/sim/systems/finaleSovereign.ts` and `finaleRuntime.ts`.
+- [x] 2.2 Draw shields, fields and boss attacks from the simulation state (`src/game/view/fx/sectors/sector5.ts` and the shared boss telegraphs).
+- [x] 2.3 Run the arena and its HUD (`src/sim/systems/finaleRuntime.ts`, `tests/browser/finaleHud.browser.test.ts`).
 - [x] 3.1 Implement Tier 5/6 Paradox reward payout generation and inventory integration in `src/sim/systems/sovereignVictory.ts`.
-- [ ] 3.2 Implement final ending transition sequence and credits flow in `src/game/scenes/EndingTransition.ts`.
-- [ ] 3.3 Write unit tests covering synaptic weavers, arbiters, hounds, and boss phases (`tests/sim/sector5.test.ts`).
-- [ ] 3.4 Write browser tests covering Wet Room boss rendering and reward screen (`tests/browser/sector5.browser.test.ts`).
+- [x] 3.2 Closing dialogue, saved ending and return to Outpost V (`src/game/endingWatch.ts`, `tests/e2e/campaign-end.spec.ts`).
+- [x] 3.3 Unit tests for the three enemies and the boss phases (`tests/unit/sim/sector5Behaviours.test.ts`, `tests/unit/sim/finaleRuntime.test.ts`).
+- [x] 3.4 Tests for the finale HUD, rewards and the full rendered fight (`tests/browser/finaleHud.browser.test.ts`, `tests/browser/finaleRewards.browser.test.ts`, `tests/e2e/campaign-final-fight.spec.ts`).
 - [ ] 3.5 Run `npm run verify` and verify clean build, lint, and test pass with attached screenshot.

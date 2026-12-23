@@ -86,6 +86,28 @@ describe('Drafting drone', () => {
     expect(most).toBeGreaterThanOrEqual(3);
   });
 
+  test('aims ahead of a player who walks across its line, on either side', () => {
+    /** The z part of the first marked direction, with the player walking along z. */
+    const marked = (moveZ: number): number => {
+      const sim = arena();
+      const p = { ...playerPos(sim) };
+      const drone = foe(sim, 'drone', 7);
+      for (let i = 0; i < 300; i++) {
+        heal(sim);
+        step(sim, { ...noActions(), moveZ });
+        const mark = sim.events.find((ev) => ev.type === 'telegraph' && ev.archetype === 'drafting_drone');
+        if (mark?.type === 'telegraph') return Math.cos(mark.angle ?? Number.NaN);
+        // The same spot every step: only the walking speed differs between the runs.
+        sim.player?.set(Position, p);
+        pin(drone, p.x + 7, p.z);
+      }
+      return Number.NaN;
+    };
+    expect(marked(0)).toBeCloseTo(0, 2);
+    expect(marked(1)).toBeGreaterThan(0.1);
+    expect(marked(-1)).toBeLessThan(-0.1);
+  });
+
   test('a swarm shares one budget of volleys', () => {
     const sim = arena();
     const p = playerPos(sim);

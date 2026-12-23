@@ -9,6 +9,6 @@
 - [x] 1.7 Implement Capstone Boss multi-stage beam-split telegraph mechanics in `src/sim`
 - [x] 1.8 Add unit test suite verifying enemy roster behaviors and determinism
 - [x] 1.8a Draw every state that blocks, hurts or protects from the simulation state (`src/game/view/fx/sectors/sector3.ts`)
-- [ ] 1.8b Owner approves the pictures of the abilities (`review/2026-12-22-sector-effects/`)
-- [ ] 1.9 Add browser test suite verifying enemy meshes, TSL refraction, and laser telegraphs
+- [x] 1.8b The owner accepted the merged enemy kits and effects of Sectors III to V on 23 December 2026 (`AGENT_HANDOFF.md`, "Branches are merged").
+- [x] 1.9 Browser tests for enemy meshes, effects and telegraphs (`tests/browser/enemyKits.browser.test.ts`, `tests/browser/sectorEffects.browser.test.ts`)
 - [ ] 1.10 Run `npm run verify` and attach verification evidence

@@ -193,15 +193,3 @@ export const ACT5_ENEMY_ROSTER: Readonly<Record<Act5EnemyKind, Act5EnemyArchetyp
     },
   },
 };
-
-export const ACT5_ENEMY_ALIASES: Readonly<Record<string, Act5EnemyKind>> = {
-  synaptic_weaver: 'synaptic_weaver',
-  'synaptic weaver': 'synaptic_weaver',
-  weaver: 'synaptic_weaver',
-  astrolabe_arbiter: 'astrolabe_arbiter',
-  'astrolabe arbiter': 'astrolabe_arbiter',
-  arbiter: 'astrolabe_arbiter',
-  void_fracture_hound: 'void_fracture_hound',
-  'void fracture hound': 'void_fracture_hound',
-  hound: 'void_fracture_hound',
-};

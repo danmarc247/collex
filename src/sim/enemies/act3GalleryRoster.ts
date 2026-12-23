@@ -9,9 +9,6 @@
  */
 
 export {
-  type Act3OpticMitigationInput,
-  type Act3OpticMitigationResult,
-  applyAct3OpticMitigation,
   isAct3PrismShieldPulseActive,
   resolveAct3Affix,
   rollAct3EliteAffix,
@@ -35,14 +32,10 @@ export {
   stepAct3BeamSplitState,
 } from './act3GalleryRoster/beamSplit';
 export {
-  type Act3BossPhaseTransition,
   type Act3ZoneBossRefractionTransition,
-  evaluateAct3BossPhaseTransition,
   evaluateAct3ZoneBossRefractionTransition,
   resolveAct3BossPhase,
-  resolveAct3CapstoneAttack,
   resolveAct3ZoneBossRefractionStage,
-  type ScaledAct3BossAttackPlan,
 } from './act3GalleryRoster/bosses';
 export {
   ACT3_BOSS_PHASE_THRESHOLDS,
@@ -61,20 +54,6 @@ export {
   type Act3ZoneBossRefractionStage,
   type Act3ZoneBossSpec,
 } from './act3GalleryRoster/bosses.data';
-export {
-  type Act3EncounterSimInput,
-  type Act3EncounterSimState,
-  type Act3SimCapstoneBossState,
-  type Act3SimEnemyEntity,
-  type Act3SimZoneBossState,
-  createAct3EncounterSim,
-} from './act3GalleryRoster/encounterState';
-export { stepAct3EncounterSim } from './act3GalleryRoster/encounterStep';
-export {
-  type ComputedAct3EnemyStats,
-  computeAct3EnemyStats,
-  resolveAct3EnemyKind,
-} from './act3GalleryRoster/enemies';
 export {
   ACT3_ENEMY_ROSTER,
   ACT3_ENEMY_STAT_BOUNDS,
@@ -109,13 +88,7 @@ export {
   evaluateAct3SentinelDeflection,
 } from './act3GalleryRoster/refractiveSentinel';
 export {
-  type Act3RolledItemMeta,
-  type Act3RolledRewardMetadata,
-  rollAct3RewardDrop,
-} from './act3GalleryRoster/rewards';
-export {
   ACT3_RELIC_CATALOG,
-  ACT3_REWARD_DROP_BOUNDS,
   ACT3_REWARD_PROFILES,
   type Act3RelicMeta,
   type Act3RewardDropProfile,
@@ -123,6 +96,5 @@ export {
 export {
   ACT3_BEAM_SPLIT_CONVERGING_COUNT,
   ACT3_BEAM_SPLIT_TELEGRAPH_STEPS,
-  ACT3_STEP_SECONDS,
 } from './act3GalleryRoster/timing';
 export { normalizeAngleRad } from './geometry';

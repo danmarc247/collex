@@ -17,13 +17,7 @@ export {
   type Act5AffixCategory,
   type Act5AffixDef,
 } from './act5CollapseRoster/affixes.data';
-export {
-  type Act5FinalePhaseTransition,
-  evaluateAct5FinalePhaseTransition,
-  resolveAct5FinaleAttack,
-  resolveAct5FinaleBossPhase,
-  type ScaledAct5FinaleAttackPlan,
-} from './act5CollapseRoster/bosses';
+export { resolveAct5FinaleBossPhase } from './act5CollapseRoster/bosses';
 export {
   ACT5_BOSS_STAT_BOUNDS,
   ACT5_FINALE_ATTACK_SPECS,
@@ -39,19 +33,6 @@ export {
   type Act5FinaleTelegraphShape,
   type Act5ZoneBossSpec,
 } from './act5CollapseRoster/bosses.data';
-export {
-  type Act5EncounterSimInput,
-  type Act5EncounterSimState,
-  type Act5SimEnemyEntity,
-  type Act5SimFinaleBossState,
-  createAct5EncounterSim,
-} from './act5CollapseRoster/encounterState';
-export { stepAct5EncounterSim } from './act5CollapseRoster/encounterStep';
-export {
-  type ComputedAct5EnemyStats,
-  computeAct5EnemyStats,
-  resolveAct5EnemyKind,
-} from './act5CollapseRoster/enemies';
 export {
   ACT5_ENEMY_ROSTER,
   ACT5_ENEMY_STAT_BOUNDS,
@@ -96,11 +77,6 @@ export {
   type Act5StatCatalystMeta,
 } from './act5CollapseRoster/rewards.data';
 export {
-  type Act5SingularityTerminalState,
-  createAct5SingularityState,
-  stepAct5SingularityState,
-} from './act5CollapseRoster/singularity';
-export {
   type Act5SweepingLaserState,
   createAct5SweepingLaser,
   stepAct5SweepingLaser,
@@ -112,7 +88,6 @@ export {
 } from './act5CollapseRoster/synapticWeaver';
 export {
   ACT5_SINGULARITY_COUNTDOWN_STEPS,
-  ACT5_STEP_SECONDS,
   ACT5_TEMPORAL_DISTORTION_DURATION_STEPS,
 } from './act5CollapseRoster/timing';
 export {

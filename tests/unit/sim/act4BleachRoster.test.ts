@@ -3,150 +3,29 @@ import {
   ACT4_AFFIX_DEFS,
   ACT4_AFFIX_IDS,
   ACT4_AFFIX_STAT_BOUNDS,
-  ACT4_AUDITOR_DRAIN_CHECK_STEPS,
   ACT4_BOSS_STAT_BOUNDS,
   ACT4_CAPSTONE_ATTACK_SPECS,
-  ACT4_CAPSTONE_BOSS_ID,
-  ACT4_CAPSTONE_BOSS_SPEC,
-  ACT4_DRAFTING_FIRE_INTERVAL_STEPS,
   ACT4_ELITE_STAT_MULTIPLIERS,
-  ACT4_ENEMY_KINDS,
   ACT4_ENEMY_ROSTER,
-  ACT4_ENEMY_STAT_BOUNDS,
   ACT4_OVEREXPOSURE_BEAM_COUNT,
   ACT4_OVEREXPOSURE_TELEGRAPH_STEPS,
-  ACT4_RELIC_CATALOG,
-  ACT4_REWARD_DROP_BOUNDS,
-  ACT4_REWARD_PROFILES,
-  ACT4_STEP_SECONDS,
   ACT4_ZONE_BOSS_IDS,
   ACT4_ZONE_BOSS_SPECS,
   ACT4_ZONE_BOSS_THRESHOLDS,
-  applyAct4BleachMitigation,
-  computeAct4EnemyStats,
-  createAct4EncounterSim,
   createAct4OverexposureSweepState,
-  createAct4VolatileDeathBurst,
-  evaluateAct4BossPhaseTransition,
   evaluateAct4CryoLockPulse,
   evaluateAct4CryoShieldBlock,
-  evaluateAct4DraftingDroneVolley,
-  evaluateAct4MonochromeAuditStep,
   evaluateAct4ZoneBossTransition,
-  isAct4BleachPulseActive,
   resolveAct4Affix,
-  resolveAct4BossPhase,
-  resolveAct4CapstoneAttack,
-  resolveAct4EnemyKind,
   resolveAct4VellumPhantomAmbush,
   resolveAct4ZoneBossStage,
   rollAct4EliteAffix,
-  rollAct4RewardDrop,
-  stepAct4EncounterSim,
   stepAct4OverexposureSweepState,
-  stepAct4VolatileDeathBurst,
 } from '../../../src/sim/enemies/act4BleachRoster';
 
 const DEG = Math.PI / 180;
 
 describe('Act IV Bleached Space Enemy Roster', () => {
-  it('uses an exact 1/60s fixed simulation step', () => {
-    expect(ACT4_STEP_SECONDS).toBeCloseTo(1 / 60, 12);
-    expect(ACT4_OVEREXPOSURE_TELEGRAPH_STEPS * ACT4_STEP_SECONDS).toBeCloseTo(1.5, 12);
-    expect(ACT4_DRAFTING_FIRE_INTERVAL_STEPS).toBe(60);
-    expect(ACT4_AUDITOR_DRAIN_CHECK_STEPS).toBe(30);
-  });
-
-  it('defines the four Act IV enemy archetypes with bounded stats and alias resolution', () => {
-    expect(ACT4_ENEMY_KINDS).toEqual([
-      'drafting_drone',
-      'cryo_lock_warden',
-      'vellum_phantom',
-      'monochrome_auditor',
-    ]);
-
-    for (const kind of ACT4_ENEMY_KINDS) {
-      const def = ACT4_ENEMY_ROSTER[kind];
-      expect(def.id).toBe(kind);
-      expect(def.name.length).toBeGreaterThan(0);
-      expect(def.silhouette.length).toBeGreaterThan(0);
-      expect(def.baseColor.startsWith('#')).toBe(true);
-
-      expect(def.hp).toBeGreaterThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.minHp);
-      expect(def.hp).toBeLessThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.maxHp);
-      expect(def.damage).toBeGreaterThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.minDamage);
-      expect(def.damage).toBeLessThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.maxDamage);
-      expect(def.armor).toBeGreaterThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.minArmor);
-      expect(def.armor).toBeLessThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.maxArmor);
-      expect(def.speed).toBeGreaterThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.minSpeed);
-      expect(def.speed).toBeLessThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.maxSpeed);
-      expect(def.radius).toBeGreaterThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.minRadius);
-      expect(def.radius).toBeLessThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.maxRadius);
-      expect(def.attackRange).toBeGreaterThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.minRange);
-      expect(def.attackRange).toBeLessThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.maxRange);
-      expect(def.attackCooldown).toBeGreaterThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.minCooldown);
-      expect(def.attackCooldown).toBeLessThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.maxCooldown);
-      expect(def.aggroRadius).toBeGreaterThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.minAggroRadius);
-      expect(def.aggroRadius).toBeLessThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.maxAggroRadius);
-      expect(def.telegraphSteps).toBeLessThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.maxTelegraphSteps);
-
-      if (def.role === 'ranged') {
-        expect(def.telegraphSteps).toBeGreaterThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.minRangedTelegraphSteps);
-        expect(def.keepMin).toBeGreaterThan(0);
-        expect(def.keepMax).toBeGreaterThan(def.keepMin);
-        expect(def.projectileSpeed).toBeGreaterThan(0);
-        expect(def.projectileRadius).toBeGreaterThan(0);
-      } else {
-        expect(def.telegraphSteps).toBeGreaterThanOrEqual(ACT4_ENEMY_STAT_BOUNDS.minTelegraphSteps);
-        expect(def.keepMin).toBe(0);
-        expect(def.keepMax).toBe(0);
-        expect(def.projectileSpeed).toBe(0);
-      }
-    }
-
-    expect(resolveAct4EnemyKind('Drafting Drone')).toBe('drafting_drone');
-    expect(resolveAct4EnemyKind('Cryo-Lock Warden')).toBe('cryo_lock_warden');
-    expect(resolveAct4EnemyKind('vellum phantom')).toBe('vellum_phantom');
-    expect(resolveAct4EnemyKind('AUDITOR')).toBe('monochrome_auditor');
-    expect(resolveAct4EnemyKind('unknown')).toBeUndefined();
-  });
-
-  it('fires Drafting Drone projectile volleys toward predicted player velocity trajectory after 60 fixed steps', () => {
-    const volleyMoving = evaluateAct4DraftingDroneVolley({
-      droneX: 0,
-      droneY: 0,
-      playerX: 12,
-      playerY: 0,
-      playerVx: 0,
-      playerVy: 6,
-    });
-    const volleyStill = evaluateAct4DraftingDroneVolley({
-      droneX: 0,
-      droneY: 0,
-      playerX: 12,
-      playerY: 0,
-      playerVx: 0,
-      playerVy: 0,
-    });
-
-    expect(volleyMoving.leadSeconds).toBeGreaterThan(0);
-    expect(volleyMoving.predictedY).toBeGreaterThan(0);
-    expect(volleyMoving.aimAngleRad).toBeGreaterThan(volleyStill.aimAngleRad);
-    expect(volleyMoving.projectiles).toHaveLength(3);
-    expect(volleyMoving.projectiles[1]?.vy).toBeGreaterThan(0);
-
-    // Advance deterministic sim by 60 fixed steps with moving player and verify drone spawns volley
-    let sim = createAct4EncounterSim(42);
-    expect(sim.projectiles).toHaveLength(0);
-    for (let s = 0; s < ACT4_DRAFTING_FIRE_INTERVAL_STEPS; s++) {
-      sim = stepAct4EncounterSim(sim, { moveX: 0, moveY: 1, fire: false });
-    }
-    expect(sim.stepCount).toBe(60);
-    expect(sim.projectiles.length).toBeGreaterThanOrEqual(3);
-    const centerShot = sim.projectiles[1];
-    expect(centerShot?.vy).toBeGreaterThan(0);
-  });
-
   it('blocks frontal hits with Cryo-Lock Warden shield and applies distance-scaled cryo pulse buildup', () => {
     const warden = ACT4_ENEMY_ROSTER.cryo_lock_warden;
     expect(warden.mechanic.kind).toBe('cryo_lock_denial');
@@ -215,43 +94,6 @@ describe('Act IV Bleached Space Enemy Roster', () => {
     expect(outOfRange.ambushed).toBe(false);
     expect(outOfRange.nextCloaked).toBe(true);
   });
-
-  it('drains player resource meter over 30 steps inside Monochrome Auditor field while regenerating barrier', () => {
-    let playerResource = 100;
-    let auditorBarrier = 80;
-
-    for (let step = 0; step < ACT4_AUDITOR_DRAIN_CHECK_STEPS; step++) {
-      const res = evaluateAct4MonochromeAuditStep({
-        auditorX: 3,
-        auditorY: 0,
-        auditorBarrier,
-        playerX: 0,
-        playerY: 0,
-        playerResource,
-      });
-      expect(res.inDrainField).toBe(true);
-      expect(res.drainedAmount).toBeGreaterThan(0);
-      expect(res.barrierRegenerated).toBeGreaterThan(0);
-      playerResource = res.nextPlayerResource;
-      auditorBarrier = res.nextAuditorBarrier;
-    }
-
-    expect(playerResource).toBeLessThan(100);
-    expect(auditorBarrier).toBeGreaterThan(80);
-
-    const outside = evaluateAct4MonochromeAuditStep({
-      auditorX: 15,
-      auditorY: 0,
-      auditorBarrier: 80,
-      playerX: 0,
-      playerY: 0,
-      playerResource: 100,
-    });
-    expect(outside.inDrainField).toBe(false);
-    expect(outside.drainedAmount).toBe(0);
-    expect(outside.nextPlayerResource).toBe(100);
-    expect(outside.nextAuditorBarrier).toBe(80);
-  });
 });
 
 describe('Act IV Bleach & Overexposure Rare Affix Packs', () => {
@@ -296,81 +138,6 @@ describe('Act IV Bleach & Overexposure Rare Affix Packs', () => {
 
     expect(rollAct4EliteAffix(42, 'white_void').id).toBe(rollAct4EliteAffix(42, 'white_void').id);
   });
-
-  it('triggers a delayed deterministic explosive burst in radius when a volatile elite reaches 0 HP', () => {
-    const volatileAffix = ACT4_AFFIX_DEFS.volatile;
-    const stats = computeAct4EnemyStats('drafting_drone', { affix: 'volatile', level: 2 });
-    expect(stats.elite).toBe(true);
-    expect(stats.affix?.id).toBe('volatile');
-
-    let burst = createAct4VolatileDeathBurst({
-      sourceId: 'elite_drone_0',
-      x: 4,
-      y: 0,
-      baseDamage: stats.damage,
-      affix: volatileAffix,
-    });
-    expect(burst).not.toBeNull();
-    if (!burst) return;
-
-    const targets = [
-      { id: 'inside', x: 6.5, y: 0, radius: 0.45 },
-      { id: 'outside', x: 14, y: 0, radius: 0.45 },
-    ] as const;
-
-    for (let s = 1; s < burst.totalDelaySteps; s++) {
-      const stepRes = stepAct4VolatileDeathBurst(burst, targets);
-      burst = stepRes.state;
-      expect(stepRes.detonatedThisStep).toBe(false);
-      expect(stepRes.hits).toHaveLength(0);
-      expect(burst.detonated).toBe(false);
-    }
-
-    const detonateRes = stepAct4VolatileDeathBurst(burst, targets);
-    expect(detonateRes.detonatedThisStep).toBe(true);
-    expect(detonateRes.state.detonated).toBe(true);
-    expect(detonateRes.hits).toHaveLength(1);
-    expect(detonateRes.hits[0]?.targetId).toBe('inside');
-    expect(detonateRes.hits[0]?.damage).toBe(burst.damage);
-  });
-
-  it('cycles Bleached Stasis invulnerability pulses and applies Reinforced damage reduction', () => {
-    const stasis = ACT4_AFFIX_DEFS.bleached_stasis;
-    expect(isAct4BleachPulseActive(stasis, 12)).toBe(true);
-    const pulseHit = applyAct4BleachMitigation({
-      hp: 400,
-      shield: 120,
-      rawDamage: 100,
-      armor: 16,
-      affix: stasis,
-      stepIndex: 12,
-      incomingStatusKind: 'arc_shock',
-      incomingStatusBuildup: 24,
-    });
-    expect(pulseHit.invulnerable).toBe(true);
-    expect(pulseHit.hpDamage).toBe(0);
-    expect(pulseHit.reflectedStatusKind).toBe('arc_shock');
-    expect(pulseHit.reflectedStatusBuildup).toBe(24);
-
-    const reinforced = ACT4_AFFIX_DEFS.reinforced;
-    const hitWithoutDr = applyAct4BleachMitigation({
-      hp: 400,
-      shield: 0,
-      rawDamage: 100,
-      armor: 10,
-      affix: null,
-      stepIndex: 60,
-    });
-    const hitWithReinforced = applyAct4BleachMitigation({
-      hp: 400,
-      shield: 0,
-      rawDamage: 100,
-      armor: 10,
-      affix: reinforced,
-      stepIndex: 60,
-    });
-    expect(hitWithReinforced.mitigatedDamage).toBeLessThan(hitWithoutDr.mitigatedDamage);
-  });
 });
 
 describe('Act IV Zone Bosses & Capstone Boss 3-Phase Choreography', () => {
@@ -408,70 +175,6 @@ describe('Act IV Zone Bosses & Capstone Boss 3-Phase Choreography', () => {
     expect(transition.summonCount).toBe(3);
   });
 
-  it('transitions Capstone Boss (Ink Colossus) to Phase 2 at 50% HP, clears hazards, and spawns drafting drones', () => {
-    expect(ACT4_CAPSTONE_BOSS_SPEC.id).toBe(ACT4_CAPSTONE_BOSS_ID);
-    const maxHp = ACT4_CAPSTONE_BOSS_SPEC.maxHp;
-    expect(maxHp).toBeGreaterThanOrEqual(ACT4_BOSS_STAT_BOUNDS.minCapstoneHp);
-    expect(maxHp).toBeLessThanOrEqual(ACT4_BOSS_STAT_BOUNDS.maxCapstoneHp);
-
-    expect(resolveAct4BossPhase(maxHp, maxHp)).toBe(1);
-    expect(resolveAct4BossPhase(Math.floor(maxHp * 0.51), maxHp)).toBe(1);
-    expect(resolveAct4BossPhase(Math.floor(maxHp * 0.5), maxHp)).toBe(2);
-    expect(resolveAct4BossPhase(Math.floor(maxHp * 0.25), maxHp)).toBe(3);
-
-    const toPhase2 = evaluateAct4BossPhaseTransition(
-      Math.floor(maxHp * 0.52),
-      Math.floor(maxHp * 0.5),
-      maxHp,
-    );
-    expect(toPhase2.transitioned).toBe(true);
-    expect(toPhase2.previousPhase).toBe(1);
-    expect(toPhase2.nextPhase).toBe(2);
-    expect(toPhase2.clearsExistingHazards).toBe(true);
-    expect(toPhase2.addKind).toBe('drafting_drone');
-    expect(toPhase2.addSpawnCount).toBeGreaterThanOrEqual(2);
-    expect(toPhase2.arenaHazard).toBe('overexposure_grid');
-
-    const toPhase3 = evaluateAct4BossPhaseTransition(
-      Math.floor(maxHp * 0.3),
-      Math.floor(maxHp * 0.24),
-      maxHp,
-    );
-    expect(toPhase3.transitioned).toBe(true);
-    expect(toPhase3.previousPhase).toBe(2);
-    expect(toPhase3.nextPhase).toBe(3);
-    expect(toPhase3.clearsExistingHazards).toBe(true);
-    expect(toPhase3.invulnerabilitySteps).toBeGreaterThan(toPhase2.invulnerabilitySteps);
-    expect(toPhase3.addKind).toBe('vellum_phantom');
-    expect(toPhase3.arenaHazard).toBe('cryo_void_collapse');
-
-    for (const phase of [1, 2, 3] as const) {
-      const seq = ACT4_CAPSTONE_BOSS_SPEC.phases[phase].attackSequence;
-      expect(seq.length).toBeGreaterThanOrEqual(3);
-      for (let i = 0; i < seq.length; i++) {
-        const plan = resolveAct4CapstoneAttack(phase, i);
-        expect(plan.windupSteps).toBeGreaterThanOrEqual(ACT4_BOSS_STAT_BOUNDS.minWindupSteps);
-        expect(plan.windupSteps).toBeLessThanOrEqual(ACT4_BOSS_STAT_BOUNDS.maxWindupSteps);
-        expect(plan.damage).toBeGreaterThan(0);
-      }
-    }
-
-    // Verify full sim harness clears existing hazards and spawns drafting drones when crossing 50% HP
-    const baseSim = createAct4EncounterSim(7);
-    const halfHpSim = {
-      ...baseSim,
-      capstoneBoss: {
-        ...baseSim.capstoneBoss,
-        hp: Math.floor(maxHp * 0.5) + 10,
-      },
-    };
-    const crossedSim = stepAct4EncounterSim(halfHpSim, { moveX: 0, moveY: 0, fire: true });
-    expect(crossedSim.capstoneBoss.phase).toBe(2);
-    expect(crossedSim.hazards.some((h) => h.id === 'initial_ink_line_0')).toBe(false);
-    expect(crossedSim.hazards.some((h) => h.kind === 'overexposure_grid')).toBe(true);
-    expect(crossedSim.enemies.some((e) => e.id.startsWith('boss_add_p2_drafting_drone_'))).toBe(true);
-  });
-
   it('completes Capstone Boss 90-step overexposure sweep telegraph and fires 4 rotating beams', () => {
     let sweep = createAct4OverexposureSweepState({
       phase: 2,
@@ -501,67 +204,5 @@ describe('Act IV Zone Bosses & Capstone Boss 3-Phase Choreography', () => {
     expect(fireRes.hits).toHaveLength(1);
     expect(fireRes.hits[0]?.targetId).toBe('in_beam');
     expect(fireRes.hits[0]?.damage).toBeGreaterThan(0);
-  });
-});
-
-describe('Act IV Tier 5 Reward Drop Metadata', () => {
-  it('validates Tier 5 relic catalog, reward profile bounds, and deterministic rolls', () => {
-    expect(ACT4_RELIC_CATALOG).toHaveLength(4);
-    for (const relic of ACT4_RELIC_CATALOG) {
-      expect(relic.tier).toBe(5);
-      expect(relic.name.length).toBeGreaterThan(0);
-      expect(relic.summary.length).toBeGreaterThan(0);
-    }
-
-    for (const profile of Object.values(ACT4_REWARD_PROFILES)) {
-      expect(profile.minItemTier).toBeGreaterThanOrEqual(ACT4_REWARD_DROP_BOUNDS.minTier);
-      expect(profile.maxItemTier).toBeLessThanOrEqual(ACT4_REWARD_DROP_BOUNDS.maxTier);
-      expect(profile.maxItemTier).toBeGreaterThanOrEqual(profile.minItemTier);
-      expect(profile.guaranteedItemCount).toBeLessThanOrEqual(ACT4_REWARD_DROP_BOUNDS.maxGuaranteedItems);
-      expect(profile.scripMax).toBeLessThanOrEqual(ACT4_REWARD_DROP_BOUNDS.maxScrip);
-      expect(profile.tapeMax).toBeLessThanOrEqual(ACT4_REWARD_DROP_BOUNDS.maxTape);
-    }
-
-    const capA = rollAct4RewardDrop('act4_capstone_boss', 42, { bossId: 'ink_colossus' });
-    const capB = rollAct4RewardDrop('act4_capstone_boss', 42, { bossId: 'ink_colossus' });
-    expect(capA).toEqual(capB);
-    expect(capA.items.length).toBeGreaterThanOrEqual(3);
-    expect(capA.items.every((item) => item.tier === 5)).toBe(true);
-    expect(
-      capA.items.some((item) => item.tier === 5 && item.relicId === 'ink_colossus_overexposure_cannon'),
-    ).toBe(true);
-
-    const zoneA = rollAct4RewardDrop('act4_zone_boss', 99, { bossId: 'alabaster_coral' });
-    const zoneB = rollAct4RewardDrop('act4_zone_boss', 99, { bossId: 'alabaster_coral' });
-    expect(zoneA).toEqual(zoneB);
-    expect(zoneA.items.some((item) => item.tier === 5 && item.relicId === 'alabaster_coral_aperture')).toBe(
-      true,
-    );
-  });
-});
-
-describe('Act IV Deterministic Simulation Compliance', () => {
-  it('produces identical enemy positions, HP, resources, and telegraph timers across 1,000 steps with seed 42', () => {
-    let runA = createAct4EncounterSim(42);
-    let runB = createAct4EncounterSim(42);
-
-    for (let step = 0; step < 1000; step++) {
-      const action = {
-        moveX: step % 120 < 60 ? 1 : -0.5,
-        moveY: step % 90 < 45 ? 0.5 : -1,
-        fire: step % 4 === 0,
-      };
-      runA = stepAct4EncounterSim(runA, action, ACT4_STEP_SECONDS);
-      runB = stepAct4EncounterSim(runB, action, ACT4_STEP_SECONDS);
-    }
-
-    expect(runA.stepCount).toBe(1000);
-    expect(runA).toEqual(runB);
-    expect(runA.enemies.map((e) => ({ id: e.id, x: e.x, y: e.y, hp: e.hp, t: e.attackTimerSteps }))).toEqual(
-      runB.enemies.map((e) => ({ id: e.id, x: e.x, y: e.y, hp: e.hp, t: e.attackTimerSteps })),
-    );
-    expect(runA.zoneBoss).toEqual(runB.zoneBoss);
-    expect(runA.capstoneBoss.telegraphTimerSteps).toBe(runB.capstoneBoss.telegraphTimerSteps);
-    expect(runA.capstoneBoss.hp).toBe(runB.capstoneBoss.hp);
   });
 });

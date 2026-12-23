@@ -230,19 +230,3 @@ export const ACT4_ENEMY_ROSTER: Readonly<Record<Act4EnemyKind, Act4EnemyArchetyp
     },
   },
 };
-
-export const ACT4_ENEMY_ALIASES: Readonly<Record<string, Act4EnemyKind>> = {
-  drafting_drone: 'drafting_drone',
-  'drafting drone': 'drafting_drone',
-  drone: 'drafting_drone',
-  cryo_lock_warden: 'cryo_lock_warden',
-  'cryo-lock warden': 'cryo_lock_warden',
-  'cryo lock warden': 'cryo_lock_warden',
-  warden: 'cryo_lock_warden',
-  vellum_phantom: 'vellum_phantom',
-  'vellum phantom': 'vellum_phantom',
-  phantom: 'vellum_phantom',
-  monochrome_auditor: 'monochrome_auditor',
-  'monochrome auditor': 'monochrome_auditor',
-  auditor: 'monochrome_auditor',
-};

@@ -229,20 +229,3 @@ export const ACT3_ENEMY_ROSTER: Readonly<Record<Act3EnemyKind, Act3EnemyArchetyp
     },
   },
 };
-
-export const ACT3_ENEMY_ALIASES: Readonly<Record<string, Act3EnemyKind>> = {
-  refractive_sentinel: 'refractive_sentinel',
-  'refractive sentinel': 'refractive_sentinel',
-  sentinel: 'refractive_sentinel',
-  prism_caster: 'prism_caster',
-  'prism projector': 'prism_caster',
-  projector: 'prism_caster',
-  'prism caster': 'prism_caster',
-  caster: 'prism_caster',
-  optic_stalker: 'optic_stalker',
-  'optic stalker': 'optic_stalker',
-  stalker: 'optic_stalker',
-  monolith_warden: 'monolith_warden',
-  'monolith warden': 'monolith_warden',
-  warden: 'monolith_warden',
-};

@@ -1,45 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACT5_AFFIX_DEFS,
-  ACT5_AFFIX_IDS,
-  ACT5_AFFIX_STAT_BOUNDS,
   ACT5_BOSS_STAT_BOUNDS,
-  ACT5_ELITE_STAT_MULTIPLIERS,
-  ACT5_ENEMY_KINDS,
   ACT5_ENEMY_ROSTER,
-  ACT5_ENEMY_STAT_BOUNDS,
   ACT5_FINALE_ATTACK_SPECS,
   ACT5_FINALE_BOSS_ID,
   ACT5_FINALE_BOSS_SPEC,
   ACT5_RELIC_CATALOG,
   ACT5_REWARD_DROP_BOUNDS,
   ACT5_REWARD_PROFILES,
-  ACT5_SINGULARITY_COUNTDOWN_STEPS,
   ACT5_STAT_CATALYST_CATALOG,
-  ACT5_STEP_SECONDS,
-  ACT5_TEMPORAL_DISTORTION_DURATION_STEPS,
   ACT5_ZONE_BOSS_IDS,
   ACT5_ZONE_BOSS_SPECS,
-  computeAct5EnemyStats,
   computeAct5PlayerSpeedWithDistortion,
-  createAct5EncounterSim,
   createAct5ResonanceShockwave,
-  createAct5SingularityState,
   createAct5SweepingLaser,
   evaluateAct5ArbiterShieldHit,
-  evaluateAct5FinalePhaseTransition,
   evaluateAct5HoundPounce,
   evaluateAct5WeaverBlinkAndTether,
-  resolveAct5Affix,
-  resolveAct5EnemyKind,
-  resolveAct5FinaleAttack,
-  resolveAct5FinaleBossPhase,
   resolveAct5FinaleVictoryPayout,
-  rollAct5EliteAffix,
   rollAct5RewardDrop,
-  stepAct5EncounterSim,
   stepAct5ResonanceShockwave,
-  stepAct5SingularityState,
   stepAct5SweepingLaser,
   stepAct5TemporalDistortionFields,
 } from '../../../src/sim/enemies/act5CollapseRoster';
@@ -59,63 +39,6 @@ describe('final boss name', () => {
 });
 
 describe('Act V Signal Collapse Enemy Roster', () => {
-  it('uses an exact 1/60s fixed simulation step, 60-step distortion, and 300-step singularity countdown', () => {
-    expect(ACT5_STEP_SECONDS).toBeCloseTo(1 / 60, 12);
-    expect(ACT5_TEMPORAL_DISTORTION_DURATION_STEPS).toBe(60);
-    expect(ACT5_TEMPORAL_DISTORTION_DURATION_STEPS * ACT5_STEP_SECONDS).toBeCloseTo(1.0, 12);
-    expect(ACT5_SINGULARITY_COUNTDOWN_STEPS).toBe(300);
-    expect(ACT5_SINGULARITY_COUNTDOWN_STEPS * ACT5_STEP_SECONDS).toBeCloseTo(5.0, 12);
-  });
-
-  it('defines the three Act V enemy archetypes with bounded stats and case-insensitive aliases', () => {
-    expect(ACT5_ENEMY_KINDS).toEqual(['synaptic_weaver', 'astrolabe_arbiter', 'void_fracture_hound']);
-
-    for (const kind of ACT5_ENEMY_KINDS) {
-      const def = ACT5_ENEMY_ROSTER[kind];
-      expect(def.id).toBe(kind);
-      expect(def.name.length).toBeGreaterThan(0);
-      expect(def.silhouette.length).toBeGreaterThan(0);
-      expect(def.baseColor.startsWith('#')).toBe(true);
-
-      expect(def.hp).toBeGreaterThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.minHp);
-      expect(def.hp).toBeLessThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.maxHp);
-      expect(def.damage).toBeGreaterThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.minDamage);
-      expect(def.damage).toBeLessThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.maxDamage);
-      expect(def.armor).toBeGreaterThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.minArmor);
-      expect(def.armor).toBeLessThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.maxArmor);
-      expect(def.speed).toBeGreaterThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.minSpeed);
-      expect(def.speed).toBeLessThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.maxSpeed);
-      expect(def.radius).toBeGreaterThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.minRadius);
-      expect(def.radius).toBeLessThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.maxRadius);
-      expect(def.attackRange).toBeGreaterThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.minRange);
-      expect(def.attackRange).toBeLessThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.maxRange);
-      expect(def.attackCooldown).toBeGreaterThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.minCooldown);
-      expect(def.attackCooldown).toBeLessThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.maxCooldown);
-      expect(def.aggroRadius).toBeGreaterThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.minAggroRadius);
-      expect(def.aggroRadius).toBeLessThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.maxAggroRadius);
-      expect(def.telegraphSteps).toBeLessThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.maxTelegraphSteps);
-
-      if (def.role === 'ranged') {
-        expect(def.telegraphSteps).toBeGreaterThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.minRangedTelegraphSteps);
-        expect(def.keepMin).toBeGreaterThan(0);
-        expect(def.keepMax).toBeGreaterThan(def.keepMin);
-        expect(def.projectileSpeed).toBeGreaterThan(0);
-        expect(def.projectileRadius).toBeGreaterThan(0);
-      } else {
-        expect(def.telegraphSteps).toBeGreaterThanOrEqual(ACT5_ENEMY_STAT_BOUNDS.minTelegraphSteps);
-        expect(def.keepMin).toBe(0);
-        expect(def.keepMax).toBe(0);
-        expect(def.projectileSpeed).toBe(0);
-      }
-    }
-
-    expect(resolveAct5EnemyKind('Weaver')).toBe('synaptic_weaver');
-    expect(resolveAct5EnemyKind('Synaptic Weaver')).toBe('synaptic_weaver');
-    expect(resolveAct5EnemyKind('arbiter')).toBe('astrolabe_arbiter');
-    expect(resolveAct5EnemyKind('Void Fracture Hound')).toBe('void_fracture_hound');
-    expect(resolveAct5EnemyKind('unknown_archetype')).toBeUndefined();
-  });
-
   it('executes deterministic Synaptic Weaver teleport blink when distance exceeds threshold and stacks anomaly buildup', () => {
     const weaver = ACT5_ENEMY_ROSTER.synaptic_weaver;
     expect(weaver.mechanic.kind).toBe('synaptic_tether');
@@ -255,48 +178,6 @@ describe('Act V Signal Collapse Enemy Roster', () => {
   });
 });
 
-describe('Act V Paradox / Collapse Affix Packs', () => {
-  it('validates all 6 Paradox/Collapse affixes, deterministic rolling, and computed elite stats', () => {
-    expect(ACT5_AFFIX_IDS).toHaveLength(6);
-
-    for (const id of ACT5_AFFIX_IDS) {
-      const def = ACT5_AFFIX_DEFS[id];
-      expect(def.id).toBe(id);
-      expect(def.hpMult).toBeGreaterThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.minHpMult);
-      expect(def.hpMult).toBeLessThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.maxHpMult);
-      expect(def.damageMult).toBeGreaterThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.minDamageMult);
-      expect(def.damageMult).toBeLessThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.maxDamageMult);
-      expect(def.radiusMult).toBeGreaterThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.minRadiusMult);
-      expect(def.radiusMult).toBeLessThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.maxRadiusMult);
-      expect(def.speedMult).toBeGreaterThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.minSpeedMult);
-      expect(def.speedMult).toBeLessThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.maxSpeedMult);
-      expect(def.armorBonus).toBeLessThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.maxArmorBonus);
-      expect(def.shieldRatio).toBeLessThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.maxShieldRatio);
-      expect(def.deathExplosionRadius).toBeLessThanOrEqual(ACT5_AFFIX_STAT_BOUNDS.maxDeathExplosionRadius);
-    }
-
-    expect(resolveAct5Affix('paradox-tethered')?.id).toBe('paradox_tethered');
-    expect(resolveAct5Affix('ASTRA BARRIER')?.id).toBe('astrolabe_bastion');
-    expect(resolveAct5Affix('Temporal Fracture')?.id).toBe('temporal_fracture');
-
-    const rolledA = rollAct5EliteAffix(77, 'astrolabe_abyss');
-    const rolledB = rollAct5EliteAffix(77, 'astrolabe_abyss');
-    expect(rolledA).toEqual(rolledB);
-
-    const eliteStats = computeAct5EnemyStats('astrolabe_arbiter', {
-      elite: true,
-      affix: 'astrolabe_bastion',
-      level: 3,
-    });
-    expect(eliteStats.elite).toBe(true);
-    expect(eliteStats.affix?.id).toBe('astrolabe_bastion');
-    expect(eliteStats.hp).toBeGreaterThan(
-      ACT5_ENEMY_ROSTER.astrolabe_arbiter.hp * ACT5_ELITE_STAT_MULTIPLIERS.hp * 0.9,
-    );
-    expect(eliteStats.shield).toBeGreaterThan(0);
-  });
-});
-
 describe('Wet Room Finale Capstone Boss & Zone Boss Choreography', () => {
   it('validates Zone Bosses and Finale Boss stat bounds', () => {
     expect(ACT5_ZONE_BOSS_IDS).toEqual(['splintered_weaver', 'celestial_parallax', 'cortex_node_zero']);
@@ -318,47 +199,6 @@ describe('Wet Room Finale Capstone Boss & Zone Boss Choreography', () => {
       expect(spec.windupSteps).toBeLessThanOrEqual(ACT5_BOSS_STAT_BOUNDS.maxWindupSteps);
       expect(spec.activeSteps).toBeGreaterThanOrEqual(ACT5_BOSS_STAT_BOUNDS.minActiveSteps);
       expect(spec.activeSteps).toBeLessThanOrEqual(ACT5_BOSS_STAT_BOUNDS.maxActiveSteps);
-    }
-  });
-
-  it('transitions at 75% (Phase 1 resonance shockwaves), 40% (Phase 2 dimensional folding), and 0% (Phase 3 singularity)', () => {
-    const maxHp = ACT5_FINALE_BOSS_SPEC.maxHp;
-    expect(resolveAct5FinaleBossPhase(maxHp, maxHp)).toBe(0);
-    expect(resolveAct5FinaleBossPhase(Math.floor(maxHp * 0.75), maxHp)).toBe(1);
-    expect(resolveAct5FinaleBossPhase(Math.floor(maxHp * 0.4), maxHp)).toBe(2);
-    expect(resolveAct5FinaleBossPhase(0, maxHp)).toBe(3);
-
-    // Phase 1: crossing 75% activates containment breach resonance shockwaves
-    const t1 = evaluateAct5FinalePhaseTransition(Math.round(maxHp * 0.78), Math.round(maxHp * 0.74), maxHp);
-    expect(t1.transitioned).toBe(true);
-    expect(t1.previousPhase).toBe(0);
-    expect(t1.nextPhase).toBe(1);
-    expect(t1.resonanceShockwavesActive).toBe(true);
-    expect(t1.dimensionalFoldActive).toBe(false);
-    expect(t1.singularityExposed).toBe(false);
-
-    // Phase 2: crossing 40% folds dimensional geometry, summons void fracture hounds, and activates sweeping lasers
-    const t2 = evaluateAct5FinalePhaseTransition(Math.round(maxHp * 0.45), Math.round(maxHp * 0.39), maxHp);
-    expect(t2.transitioned).toBe(true);
-    expect(t2.previousPhase).toBe(1);
-    expect(t2.nextPhase).toBe(2);
-    expect(t2.dimensionalFoldActive).toBe(true);
-    expect(t2.sweepingLasersActive).toBe(true);
-    expect(t2.addKind).toBe('void_fracture_hound');
-    expect(t2.addSpawnCount).toBe(3);
-
-    // Phase 3: reaching 0% exposes terminal singularity for 300-step countdown interval
-    const t3 = evaluateAct5FinalePhaseTransition(Math.round(maxHp * 0.05), 0, maxHp);
-    expect(t3.transitioned).toBe(true);
-    expect(t3.previousPhase).toBe(2);
-    expect(t3.nextPhase).toBe(3);
-    expect(t3.singularityExposed).toBe(true);
-    expect(t3.singularityCountdownSteps).toBe(300);
-
-    for (const phase of [0, 1, 2, 3] as const) {
-      const plan = resolveAct5FinaleAttack(phase, 0);
-      expect(plan.damage).toBeGreaterThan(0);
-      expect(plan.windupSteps).toBeGreaterThanOrEqual(ACT5_BOSS_STAT_BOUNDS.minWindupSteps);
     }
   });
 
@@ -388,25 +228,6 @@ describe('Wet Room Finale Capstone Boss & Zone Boss Choreography', () => {
       laser = res.laser;
     }
     expect(laserHit).toBe(true);
-  });
-
-  it('runs the Phase 3 exposed singularity for exactly 300 steps before triggering final victory sequence', () => {
-    let sing = createAct5SingularityState();
-    expect(sing.exposed).toBe(true);
-    expect(sing.countdownStepsRemaining).toBe(300);
-
-    for (let s = 1; s < 300; s++) {
-      sing = stepAct5SingularityState(sing, 2);
-      expect(sing.countdownStepsRemaining).toBe(300 - s);
-      expect(sing.victoryTriggered).toBe(false);
-      expect(sing.endingSequenceReady).toBe(false);
-    }
-
-    sing = stepAct5SingularityState(sing, 2);
-    expect(sing.countdownStepsRemaining).toBe(0);
-    expect(sing.overloaded).toBe(true);
-    expect(sing.victoryTriggered).toBe(true);
-    expect(sing.endingSequenceReady).toBe(true);
   });
 });
 
@@ -445,31 +266,5 @@ describe('Act V Friction-Gated Tier 5-6 Paradox Reward Drop Metadata', () => {
     const eliteWithFriction = rollAct5RewardDrop('act5_elite', 99, { friction: 60 });
     expect(eliteWithFriction.tier6Unlocked).toBe(true);
     expect(eliteWithFriction.triggersEndingTransition).toBe(false);
-  });
-});
-
-describe('Act V Deterministic Simulation Compliance', () => {
-  it('produces identical state across 1,000 steps and triggers victory payout + ending after Phase 3', () => {
-    let runA = createAct5EncounterSim(42, { friction: 40 });
-    let runB = createAct5EncounterSim(42, { friction: 40 });
-
-    for (let step = 0; step < 1000; step++) {
-      const action = {
-        moveX: step % 120 < 60 ? 1 : -0.5,
-        moveY: step % 90 < 45 ? 0.5 : -1,
-        fire: true,
-        jump: step % 45 === 0,
-      };
-      runA = stepAct5EncounterSim(runA, action, ACT5_STEP_SECONDS);
-      runB = stepAct5EncounterSim(runB, action, ACT5_STEP_SECONDS);
-    }
-
-    expect(runA.stepCount).toBe(1000);
-    expect(runA).toEqual(runB);
-    expect(runA.finaleBoss.hp).toBe(0);
-    expect(runA.finaleBoss.phase).toBe(3);
-    expect(runA.finaleBoss.singularity?.victoryTriggered).toBe(true);
-    expect(runA.victoryPayout?.tier6Unlocked).toBe(true);
-    expect(runA.endingTransitionTriggered).toBe(true);
   });
 });

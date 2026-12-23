@@ -282,20 +282,32 @@ describe('finale in the running simulation', () => {
   });
 
   test('below 75 percent the shockwave runs out, can be dodged, and is shown', () => {
-    const sim = finaleSim({ sovereignRisen: true });
-    sim.god = false;
-    run(sim, ATTACK, 1);
-    hurtBossTo(sim, 0.74);
-    let shown = 0;
-    const log = run(sim, ATTACK, 260, () => {
-      const p = must(player(sim).get(Health));
-      player(sim).set(Health, { hp: p.max, max: p.max });
-      placePlayer(sim, FINALE_CHAIR.x, FINALE_CHAIR.z + 15);
-      if (getActiveLiveBossTelegraphs(sim.world).some((t) => t.attack.shape === 'halo_ring')) shown++;
-    });
-    expect(cues(log)).toContain('sovereign_floor_rings');
-    expect(shown).toBeGreaterThan(40);
-    expect(log.some(({ ev }) => ev.type === 'hit' && ev.player)).toBe(true);
+    /** The steps with a hit on the player, who stands in the ring's way and dodges at step `dodgeAt`. */
+    const rings = (dodgeAt: number): number[] => {
+      const sim = finaleSim({ sovereignRisen: true });
+      sim.god = false;
+      run(sim, ATTACK, 1);
+      hurtBossTo(sim, 0.74);
+      const hits: number[] = [];
+      let shown = 0;
+      let said = false;
+      for (let i = 0; i < 260; i++) {
+        const log = run(sim, i === dodgeAt ? actions({ dodge: true }) : actions(), 1);
+        if (log.some(({ ev }) => ev.type === 'hit' && ev.player)) hits.push(i);
+        said ||= cues(log).includes('sovereign_floor_rings');
+        const p = must(player(sim).get(Health));
+        player(sim).set(Health, { hp: p.max, max: p.max });
+        placePlayer(sim, FINALE_CHAIR.x, FINALE_CHAIR.z + 15);
+        if (getActiveLiveBossTelegraphs(sim.world).some((t) => t.attack.shape === 'halo_ring')) shown++;
+      }
+      expect(said).toBe(true);
+      expect(shown).toBeGreaterThan(40);
+      return hits;
+    };
+    const standing = rings(-1);
+    const first = must(standing[0]);
+    expect(rings(first - 3)).not.toContain(first);
+    expect(rings(first - 3).filter((at) => at < first + 20)).toEqual([]);
   });
 
   test('at 40 percent the lasers sweep, and are shown', () => {

@@ -2,13 +2,9 @@
 
 import {
   ACT4_BOSS_PHASE_THRESHOLDS,
-  ACT4_BOSS_STAT_BOUNDS,
-  ACT4_CAPSTONE_ATTACK_SPECS,
   ACT4_CAPSTONE_BOSS_SPEC,
   ACT4_ZONE_BOSS_SPECS,
   ACT4_ZONE_BOSS_THRESHOLDS,
-  type Act4BossAttackSpec,
-  type Act4BossPatternId,
   type Act4BossPhase,
   type Act4CapstoneArenaHazard,
   type Act4ZoneBossStage,
@@ -117,43 +113,5 @@ export function evaluateAct4BossPhaseTransition(
     addSpawnCount: transitioned ? targetSpec.addSpawnCount : 0,
     addKind: transitioned ? targetSpec.addKind : null,
     arenaHazard: targetSpec.arenaHazard,
-  };
-}
-
-export interface ScaledAct4BossAttackPlan {
-  readonly phase: Act4BossPhase;
-  readonly patternId: Act4BossPatternId;
-  readonly spec: Act4BossAttackSpec;
-  readonly windupSteps: number;
-  readonly activeSteps: number;
-  readonly recoverySteps: number;
-  readonly cooldownSteps: number;
-  readonly damage: number;
-}
-
-/** Resolves the deterministic attack pattern and phase-scaled timings for a Capstone sequence index. */
-export function resolveAct4CapstoneAttack(
-  phase: Act4BossPhase,
-  sequenceIndex: number,
-): ScaledAct4BossAttackPlan {
-  const phaseSpec = ACT4_CAPSTONE_BOSS_SPEC.phases[phase];
-  const idx = Math.abs(Math.floor(sequenceIndex)) % phaseSpec.attackSequence.length;
-  const patternId = phaseSpec.attackSequence[idx] ?? 'high_voltage_ink_arc';
-  const spec = ACT4_CAPSTONE_ATTACK_SPECS[patternId];
-  const cadence = phaseSpec.cadenceMultiplier;
-  const windupSteps =
-    spec.shape === 'beam_sweep' || spec.shape === 'cataclysm'
-      ? spec.windupSteps
-      : Math.max(ACT4_BOSS_STAT_BOUNDS.minWindupSteps, Math.round(spec.windupSteps * cadence));
-
-  return {
-    phase,
-    patternId,
-    spec,
-    windupSteps,
-    activeSteps: spec.activeSteps,
-    recoverySteps: Math.max(ACT4_BOSS_STAT_BOUNDS.minRecoverySteps, Math.round(spec.recoverySteps * cadence)),
-    cooldownSteps: Math.max(ACT4_BOSS_STAT_BOUNDS.minCooldownSteps, Math.round(spec.cooldownSteps * cadence)),
-    damage: Math.round(ACT4_CAPSTONE_BOSS_SPEC.baseDamage * spec.damageMult * phaseSpec.damageMultiplier),
   };
 }
