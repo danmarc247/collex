@@ -34,57 +34,52 @@ const AffixSchema = z.object({
   paradox: z.boolean(),
 });
 
+/** Older saves can have both marks. Protection takes precedence over salvage. */
+function protectLockedItem(item: SavedItem): SavedItem {
+  return item.locked && item.junk ? { ...item, junk: false } : item;
+}
+
 export const ItemSchema: z.ZodType<SavedItem> = z.lazy(() =>
-  z.object({
-    id: z.number().int().positive(),
-    kind: z.enum([...ITEM_SLOTS, 'lens', 'cue', 'prop']),
-    base: z.string(),
-    name: NameSchema,
-    tier: TierSchema,
-    level: z.number().int().min(0),
-    weaponClass: z.enum(WEAPON_CLASSES).nullable(),
-    stats: StatsSchema,
-    affixes: z.array(AffixSchema),
-    effects: z.array(EffectSchema),
-    sockets: z.object({ lens: ItemSchema.nullable(), cue: ItemSchema.nullable() }).nullable(),
-    calibration: z.number().int().min(0).max(15),
-    flavor: z.string(),
-    value: z.number().finite().min(0),
-    resale: z
-      .object({ scrip: z.number().int().nonnegative(), tape: z.number().int().nonnegative() })
-      .optional(),
-    locked: z.boolean().optional(),
-    junk: z.boolean().optional(),
-    grantedSkills: z.array(z.string().min(1)).optional(),
-  }),
+  z
+    .object({
+      id: z.number().int().positive(),
+      kind: z.enum([...ITEM_SLOTS, 'lens', 'cue', 'prop']),
+      base: z.string(),
+      name: NameSchema,
+      tier: TierSchema,
+      level: z.number().int().min(0),
+      weaponClass: z.enum(WEAPON_CLASSES).nullable(),
+      stats: StatsSchema,
+      affixes: z.array(AffixSchema),
+      effects: z.array(EffectSchema),
+      sockets: z.object({ lens: ItemSchema.nullable(), cue: ItemSchema.nullable() }).nullable(),
+      calibration: z.number().int().min(0).max(15),
+      flavor: z.string(),
+      value: z.number().finite().min(0),
+      resale: z
+        .object({ scrip: z.number().int().nonnegative(), tape: z.number().int().nonnegative() })
+        .optional(),
+      locked: z.boolean().optional(),
+      junk: z.boolean().optional(),
+      grantedSkills: z.array(z.string().min(1)).optional(),
+    })
+    .transform(protectLockedItem),
 );
 
-export const SavedItemWithDefaultsSchema: z.ZodType<ResolvedSavedItem> = z.lazy(() =>
-  z.object({
-    id: z.number().int().positive(),
-    kind: z.enum([...ITEM_SLOTS, 'lens', 'cue', 'prop']),
-    base: z.string(),
-    name: NameSchema,
-    tier: TierSchema,
-    level: z.number().int().min(0),
-    weaponClass: z.enum(WEAPON_CLASSES).nullable(),
-    stats: StatsSchema,
-    affixes: z.array(AffixSchema),
-    effects: z.array(EffectSchema),
-    sockets: z
-      .object({
-        lens: SavedItemWithDefaultsSchema.nullable(),
-        cue: SavedItemWithDefaultsSchema.nullable(),
-      })
-      .nullable(),
-    calibration: z.number().int().min(0).max(15),
-    flavor: z.string(),
-    value: z.number().finite().min(0),
-    resale: z
-      .object({ scrip: z.number().int().nonnegative(), tape: z.number().int().nonnegative() })
-      .optional(),
-    locked: z.boolean().default(DEFAULT_ITEM_LOCKED),
-    junk: z.boolean().optional(),
-    grantedSkills: z.array(z.string().min(1)).default(() => []),
-  }),
-);
+/** Resolve each socket from the validated tree without a second copy of the item schema. */
+export function withItemDefaults(item: SavedItem): ResolvedSavedItem {
+  return {
+    ...protectLockedItem(item),
+    locked: item.locked ?? DEFAULT_ITEM_LOCKED,
+    grantedSkills: item.grantedSkills ?? [...DEFAULT_ITEM_GRANTED_SKILLS],
+    sockets: item.sockets
+      ? {
+          lens: item.sockets.lens ? withItemDefaults(item.sockets.lens) : null,
+          cue: item.sockets.cue ? withItemDefaults(item.sockets.cue) : null,
+        }
+      : null,
+  };
+}
+
+export const SavedItemWithDefaultsSchema: z.ZodType<ResolvedSavedItem> =
+  ItemSchema.transform(withItemDefaults);

@@ -1,7 +1,7 @@
 import type { Actions } from './actions';
 import { applyDebugCommand, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand, scrapValue } from './economy';
-import { addItem, findOwned, INVENTORY_CAPACITY, removeItem } from './items';
+import { addItem, findOwned, INVENTORY_CAPACITY, removeItem, toggleItemLock } from './items';
 import { applyAilmentBuildup } from './systems/ailments';
 import {
   CHASSIS_PROFILES,
@@ -113,12 +113,7 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
       continue;
     }
     if (cmd.type === 'toggle_lock') {
-      const inv = inventory(sim.world);
-      const item = findOwned(inv, cmd.itemId);
-      if (item) {
-        item.locked = !item.locked;
-        if (item.locked) item.junk = false;
-      }
+      toggleItemLock(inventory(sim.world), cmd.itemId);
       continue;
     }
     if (cmd.type === 'toggle_junk') {

@@ -77,10 +77,13 @@ describe('toggle_lock and locked item economy guards', () => {
 
     const ctx = makeCtx(state, rng, '');
     expect(bagItem.locked).toBeUndefined();
+    bagItem.junk = true;
     expect(applyEconomyCommand({ type: 'toggle_lock', itemId: bagItem.id }, ctx)).toBe(true);
     expect(bagItem.locked).toBe(true);
+    expect(bagItem.junk).toBe(false);
     expect(applyEconomyCommand({ type: 'toggle_lock', itemId: bagItem.id }, ctx)).toBe(true);
     expect(bagItem.locked).toBe(false);
+    expect(bagItem.junk).toBe(false);
 
     expect(applyEconomyCommand({ type: 'toggle_lock', itemId: equippedWeapon.id }, ctx)).toBe(true);
     expect(equippedWeapon.locked).toBe(true);

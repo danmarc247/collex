@@ -46,3 +46,12 @@ export function findOwned(inv: InventoryState, itemId: number): Item | null {
   }
   return null;
 }
+
+/** Protecting an item cancels any queued junk selection, even after unlocking. */
+export function toggleItemLock(inv: InventoryState, itemId: number): boolean {
+  const item = findOwned(inv, itemId);
+  if (!item) return false;
+  item.locked = !item.locked;
+  if (item.locked) item.junk = false;
+  return true;
+}

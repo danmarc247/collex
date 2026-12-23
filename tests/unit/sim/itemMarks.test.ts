@@ -3,7 +3,7 @@ import { createSim, destroySim } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
 import { ItemSchema, SavedItemWithDefaultsSchema } from '../../../src/sim/items/itemSchema';
 import { createRng } from '../../../src/sim/rng';
-import { parseSave, parseSaveWithDefaults, toSave } from '../../../src/sim/save';
+import { parseSave, parseSaveWithDefaults, resolveItemDefaults, toSave } from '../../../src/sim/save';
 import { Inventory } from '../../../src/sim/traits';
 
 test('junk and lock marks survive save and reload', () => {
@@ -29,4 +29,36 @@ test('junk and lock marks survive save and reload', () => {
   destroySim(again);
   expect(SavedItemWithDefaultsSchema.parse(stored.inventory.items[0]).junk).toBe(true);
   expect(ItemSchema.parse(stored.inventory.items[2])).not.toHaveProperty('junk');
+});
+
+test('legacy saves cannot leave a protected item marked for salvage, including a socketed lens', () => {
+  const sim = createSim({ seed: 7, scene: 'hub' });
+  try {
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw new Error('no inventory');
+    const rng = createRng(3);
+    const frame = generateItem(rng, inv, { kind: 'chest', tier: 5, level: 20 });
+    const lens = generateItem(rng, inv, { kind: 'lens', tier: 3, level: 20 });
+    const marks = { locked: true, junk: true };
+    frame.sockets = { lens: { ...lens, ...marks }, cue: null };
+    const stored = toSave(sim);
+    stored.inventory.items = [{ ...frame, ...marks }];
+    const raw = stored.inventory.items[0];
+    if (!raw) throw new Error('missing frame');
+    for (const item of [
+      parseSave(stored)?.inventory.items[0],
+      parseSaveWithDefaults(stored)?.inventory.items[0],
+      SavedItemWithDefaultsSchema.parse(raw),
+      resolveItemDefaults(raw),
+    ]) {
+      expect(item).toMatchObject({
+        locked: true,
+        junk: false,
+        sockets: { lens: { locked: true, junk: false } },
+      });
+    }
+    expect(raw).toMatchObject({ ...marks, sockets: { lens: marks } });
+  } finally {
+    destroySim(sim);
+  }
 });

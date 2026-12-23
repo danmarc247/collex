@@ -21,6 +21,7 @@ import {
   rerollAffix,
   type Tier,
   tierWeights,
+  toggleItemLock,
   unequip,
 } from '../items';
 import { freezeReturns, limitPurchase, scrapValue } from '../items/resale';
@@ -374,13 +375,6 @@ function socket(frameId: number, gemId: number, ctx: EconomyCtx): boolean {
   return true;
 }
 
-function toggleLock(itemId: number, ctx: EconomyCtx): boolean {
-  const item = findOwned(ctx.inv, itemId);
-  if (!item) return false;
-  item.locked = !item.locked;
-  return true;
-}
-
 function guardLockedDrop(itemId: number, ctx: EconomyCtx): boolean {
   const item = findOwned(ctx.inv, itemId);
   if (item?.locked === true) {
@@ -431,7 +425,7 @@ export function applyEconomyCommand(cmd: Command, ctx: EconomyCtx): boolean {
     case 'socket':
       return socket(cmd.frameId, cmd.gemId, ctx);
     case 'toggle_lock':
-      return toggleLock(cmd.itemId, ctx);
+      return toggleItemLock(ctx.inv, cmd.itemId);
     case 'drop':
       return guardLockedDrop(cmd.itemId, ctx);
     default:

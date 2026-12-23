@@ -24,7 +24,7 @@ export {
 } from './dynamicRarityScaling';
 export type { GenOptions, IdSource } from './generate';
 export { affixCap, generateItem, makeGem, makePropBrick, rerollAffix, scaledBaseStats } from './generate';
-export { addItem, equip, findOwned, removeItem, unequip } from './inventory';
+export { addItem, equip, findOwned, removeItem, toggleItemLock, unequip } from './inventory';
 export { type RarityStatus, rarityStatusFor } from './rarityStatus';
 export {
   calibratedStats,

@@ -8,12 +8,7 @@ import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from 
 import { createOutpostServicesState, parseOutpostServicesState } from '../economy/outpostServices';
 import type { StashState } from '../economy/stash';
 import type { InventoryState } from '../items';
-import {
-  DEFAULT_ITEM_GRANTED_SKILLS,
-  DEFAULT_ITEM_LOCKED,
-  type ResolvedSavedItem,
-  type SavedItem,
-} from '../items/itemSchema';
+import { type ResolvedSavedItem, type SavedItem, withItemDefaults } from '../items/itemSchema';
 import { createRarityPacingState } from '../items/rarityPacing';
 import { createWeaponRackState } from '../items/weaponRack';
 import { aggregateTelemetryWall } from '../npc/hubProgression';
@@ -29,17 +24,7 @@ import type { ExtendedSaveData, ResolvedInventoryState, ResolvedSaveData, Sector
 
 /** Hydrates optional `locked` and `grantedSkills` fields on a saved item and any socketed gems. */
 export function resolveItemDefaults(item: SavedItem): ResolvedSavedItem {
-  return {
-    ...structuredClone(item),
-    sockets: item.sockets
-      ? {
-          lens: item.sockets.lens ? resolveItemDefaults(item.sockets.lens) : null,
-          cue: item.sockets.cue ? resolveItemDefaults(item.sockets.cue) : null,
-        }
-      : null,
-    locked: item.locked ?? DEFAULT_ITEM_LOCKED,
-    grantedSkills: [...(item.grantedSkills ?? DEFAULT_ITEM_GRANTED_SKILLS)],
-  };
+  return withItemDefaults(structuredClone(item));
 }
 
 function resolveInventory(inv: InventoryState): ResolvedInventoryState {
