@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import { LOOK } from '../../src/engine/look';
 import { BOSS_TELEGRAPH_PATTERNS, createBossTelegraphRenderer } from '../../src/game/view/fx/bossTelegraphs';
 import { PAL } from '../../src/game/view/fx/fx-tuning';
@@ -21,6 +22,7 @@ camera.up.set(0, 0, -1);
 camera.lookAt(0, 0, 0);
 
 beforeAll(async () => {
+  if (import.meta.env.VITE_REVIEW_SHOTS) await page.viewport(W + 32, H + 32);
   canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -98,6 +100,15 @@ describe.each(BOSS_TELEGRAPH_PATTERNS)('%s', (pattern) => {
       telegraphs.activate(pattern, { originX: 0, originZ: 0, angle: 0, rangeMeters: 6, progress: 1 });
       telegraphs.update(0.4);
       const marked = await shoot(scene);
+      const shots = import.meta.env.VITE_REVIEW_SHOTS;
+      if (
+        shots &&
+        _name === 'dark floor' &&
+        light === 1.6 &&
+        (pattern === 'cleave_sweep' || pattern === 'halo_charge')
+      ) {
+        await page.screenshot({ element: canvas, path: `${shots}/${pattern}.png` });
+      }
       const best = places(telegraphs.lines).map(([x = 0, y = 0]) => {
         let top = 1;
         for (let dy = -4; dy <= 4; dy++)
