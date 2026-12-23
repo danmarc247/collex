@@ -8,6 +8,8 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ## Release work on 23 December 2026
 
+**Debug quick start (Collex-ws16.1, f4bd0edf)** — DEBUG on the title permanently replaces slot 1 and starts an unequipped Vanguard at Outpost I. Tab → Sandbox offers 21 presets and 22 campaign destinations. Review links open temporary characters. See the [controls](docs/engineering/media/debug-quick-start.png). Clean export typecheck and 38 unit tests passed, plus 66 focused Chromium checks and a live occupied-slot run. The wider unit failures passed on rerun.
+
 Work on `main`. The owner accepts 50–55 FPS for now and has postponed further frame-rate tuning.
 Report crashes and device losses separately. Leave deferred Beads until after release.
 Check live assignments with `npx bd list --status in_progress --limit 0` before using the older session notes below.

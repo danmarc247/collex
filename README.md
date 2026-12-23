@@ -59,6 +59,12 @@ npm run verify          # typecheck, lint, unit, browser, build, e2e, openspec
 - **Scene URLs:** `/?scene=tenement`, `/?scene=foundry`, `/?scene=stacks`, `/?scene=hub`, `/?scene=reference`
 - **Deterministic test mode:** `/?test=1&seed=7&scene=<id>&forceWebGL=1`
 
+**Debug quick start permanently overwrites slot 1.** Choose **DEBUG · OVERWRITE SLOT 1** on the title screen to start in Outpost I with a level 1 Vanguard Breacher and no equipment. The other five slots stay intact.
+
+In **Sandbox**, select a level in a class row to replace the equipped gear and active skills. The bag stays untouched. The four action slots use your configured keys. Empty slots indicate that the build has fewer than four distinct skills. Use **+1**, **+5**, **+10** or **MAX** to grant levels while keeping gear. Campaign jumps keep the current character. The dialogue room and other review links open separate, save-free sessions.
+
+[View the quick setup controls](docs/engineering/media/debug-quick-start.png)
+
 Debug is always available during live play. Press **Tab** or **F9** or select **DBG**, then choose **REVIEW** and **JUMP**. Each check opens a temporary character in a new tab. Direct links such as `?review=talk` work too. Automated test mode hides Debug.
 
 Production builds exclude Beads, OpenSpec drafts and Ink source. Use `npm run dev` for live project data in the debug tabs. `DEVDATA_SNAPSHOT=1 npm run build` embeds private project data for internal
