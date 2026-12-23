@@ -34,7 +34,7 @@ function tableRow(row: ZoneRow): string {
   const count = (end: string) => row.tries.filter((t) => t.end === end).length;
   const steps = row.tries.reduce((n, t) => n + t.steps, 0);
   return `| ${[
-    row.zone + (row.helped ? ' (helped)' : ''),
+    row.zone,
     `${row.levelIn} to ${row.levelOut}`,
     count('dead'),
     count('lost'),

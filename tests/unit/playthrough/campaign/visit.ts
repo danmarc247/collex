@@ -26,8 +26,6 @@ export interface ZoneRow {
   levelIn: number;
   levelOut: number;
   tries: Try[];
-  /** The player could not die in the last try, because the five before it failed. */
-  helped: boolean;
   /** The last boss fight again in an empty arena, in seconds; null when there was none or no end. */
   arena: { skills: number | null; weaponOnly: number | null };
 }
@@ -88,23 +86,19 @@ function backToOutpost(p: ScriptedPlayer, end: Try['end']): void {
   p.play((a) => a.commands.push(end === 'dead' ? { type: 'respawn' } : { type: 'travel', to: 'hub' }));
 }
 
-/** Up to five tries. If all fail, a sixth with a player who cannot die, so that the campaign goes on. */
+/** A failed zone ends the measurement. Later zones must never inherit gear from an assisted clear. */
 export function playZone(p: ScriptedPlayer, zone: string, gate: () => Command): ZoneRow {
   const row: ZoneRow = {
     zone,
     levelIn: levelOf(p),
     levelOut: 0,
     tries: [],
-    helped: false,
     arena: { skills: null, weaponOnly: null },
   };
-  while (row.tries.at(-1)?.end !== 'clear' && row.tries.length <= MAX_TRIES) {
+  while (row.tries.at(-1)?.end !== 'clear' && row.tries.length < MAX_TRIES) {
     visitOutpost(p);
-    row.helped = row.tries.length === MAX_TRIES;
-    if (row.helped) p.play((a) => a.commands.push({ type: 'god_mode', on: true }));
     const attempt = tryZone(p, gate());
     row.tries.push(attempt);
-    p.play((a) => a.commands.push({ type: 'god_mode', on: false }));
     if (attempt.end === 'refused') break;
     if (attempt.end !== 'clear') backToOutpost(p, attempt.end);
   }

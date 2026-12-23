@@ -3,14 +3,14 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { destroySim } from '../../../../src/sim/create';
 import { generateItem, type WeaponClass } from '../../../../src/sim/items';
 import { cellAt } from '../../../../src/sim/nav';
-import { spawnEnemy } from '../../../../src/sim/systems/combat';
+import { hurtPlayer, spawnEnemy } from '../../../../src/sim/systems/combat';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { spawnDrops } from '../../../../src/sim/systems/loot';
-import { Enemy, Health, Inventory, Position } from '../../../../src/sim/traits';
+import { Enemy, Health, Inventory, Position, Run } from '../../../../src/sim/traits';
 import { must, refSim } from '../../sim/helpers';
 import { gateTo, newCharacter } from './campaign';
 import { ScriptedPlayer } from './scriptedPlayer';
-import { tryZone } from './visit';
+import { playZone, tryZone } from './visit';
 
 let open: SimInternal[] = [];
 afterEach(() => {
@@ -39,6 +39,23 @@ describe('scripted player', () => {
     expect(first.kills).toBeGreaterThan(5);
     expect(first.floor).toBe(1);
     expect(minute()).toEqual(first);
+  });
+
+  test('a failed campaign stops after five mortal visits without switching on invulnerability', () => {
+    const p = newCharacter(7, 'halberd');
+    open.push(p.sim);
+    const play = p.play.bind(p);
+    p.play = (before) => {
+      play((actions) => {
+        before?.(actions);
+        for (const command of actions.commands) {
+          if (command.type === 'god_mode' && command.on) throw new Error('assisted campaign attempt');
+        }
+      });
+      if (p.sim.world.get(Run)?.scene !== 'hub') hurtPlayer(p.sim, 1e6, 0, 0, 0, null);
+    };
+    const row = playZone(p, 'corroded_noir', () => gateTo('corroded_noir'));
+    expect(row.tries.map((attempt) => attempt.end)).toEqual(Array(5).fill('dead'));
   });
 
   test('a locked zone is refused at the gate', () => {
