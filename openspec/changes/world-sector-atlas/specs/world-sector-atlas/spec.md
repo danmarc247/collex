@@ -20,21 +20,33 @@ The World Sector Atlas (`[N]`) SHALL render 5 Sector columns (`SECTORS` I throug
 
 #### Scenario: Zone and Outpost card telemetry
 - **WHEN** any Zone node and Outpost node are inspected in the atlas DOM
-- **THEN** each Zone node displays a primary accent swatch matching `TILESETS[id].primaryAccent`, its label, a `FINALE` / `HIGH-KEY` / `NOIR` tag, and its Sector Boss name and floor mode; each Outpost node displays `◇ HUB`, its label, and its tileset id
+- **THEN** each Zone node displays a primary accent swatch matching `TILESETS[id].primaryAccent`, its label, a `FINALE` / `HIGH-KEY` / `NOIR` tag, and its boss name or travel hint. Each Outpost node displays `◇ HUB` and its label. Tileset ids remain available in the DOM without appearing in player text
 
 ### Requirement: Active sector beacon and legend
 The atlas SHALL display a triad legend (`● ACTIVE SECTOR`, `◇ OUTPOST HUB`, `■ COMBAT ZONE`, `◆ SECTOR BOSS`) and SHALL mark exactly the active tileset node (or the Sector I Outpost when in the hub without a `?tileset=` override) with `is-active`.
 
 #### Scenario: Active zone via URL parameter
-- **WHEN** the page is loaded with `?tileset=polarized_prism` and `[N]` is opened
+- **WHEN** the page is loaded with `?tileset=polarized_prism&dev=1` and `[N]` is opened
 - **THEN** only the `polarized_prism` node carries the `is-active` class
 
 ### Requirement: One-click sector deployment
-Activating any Outpost or Zone node in the World Sector Atlas SHALL emit the `click` UI sound and navigate with updated `scene` and `tileset` query parameters (`hub` for Outpost nodes; `tenement` for Sector I, `foundry` for Sectors II–V), preserving unrelated URL parameters.
+In live play the atlas SHALL send the same commands as the outpost gates, close on departure and preserve the current page. It SHALL restrict Zone deployment to the correct outpost and honor Zone, operator and finale requirements. With `?dev=1`, it SHALL allow inspection of any node by setting the scene and tileset query parameters while preserving unrelated parameters.
 
 #### Scenario: Deploy to a Sector III zone
-- **WHEN** a Sector III Zone node is activated while `?seed=7` is present in the URL
-- **THEN** the deployment target sets `scene=foundry`, `tileset=<zone-id>`, and preserves `seed=7`
+- **WHEN** a developer selects a Sector III Zone with `?seed=7&dev=1`
+- **THEN** the destination has `scene=foundry`, the chosen tileset, seed 7 and the developer override
+
+#### Scenario: Live gate deployment
+- **WHEN** a character at Outpost III, IV or V selects an unlocked Zone in that Sector
+- **THEN** the atlas sends the gate command for that Zone without a page reload
+
+#### Scenario: Unsigned transfer
+- **WHEN** an operator still has to sign a transfer after the Sector is clear
+- **THEN** the next Outpost remains locked until the operator signs
+
+#### Scenario: Last gate
+- **WHEN** an Outpost V character meets the last outstanding finale condition with the atlas open
+- **THEN** the finale becomes available and deployment uses the current story facts
 
 ### Requirement: Triad input capture and dialog accessibility
 While the World Sector Atlas is open, it SHALL present `role="dialog"` and `aria-modal="true"`, trap `Tab` focus inside its interactive nodes, and cause `hud.capturesInput()` to return `true` so combat actions do not fire behind the atlas.

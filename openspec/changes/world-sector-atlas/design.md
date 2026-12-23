@@ -9,11 +9,11 @@ Unify the three navigation views—Circular Radar (`src/game/hud/minimap/radar.t
 
 ## Modules Touched
 
-- `src/game/hud/worldMap.ts`: Atlas dialog, 5-column Sector grid, node rendering, URL deployment helper (`buildDeploySearch` extracted for pure unit testing).
+- `src/game/hud/worldMap.ts`: Atlas dialog, 5-column Sector grid, node rendering, URL deployment helper (`buildDeployUrl` extracted for pure unit testing).
 - `src/game/hud/index.ts`: Mutual exclusion between `[M]` Local Map and `[N]` World Sector Atlas.
 - `src/game/hud/minimap.ts` & `src/game/hud/minimap/overlay.ts`: Optional `[ATLAS N]` header trigger linking Local Map directly to World Sector Atlas.
 - `src/game/hud/hud.css`: `.dlg-world-map`, `.wm-grid`, `.wm-sector`, `.wm-node`, `.wm-swatch`, `.wm-tag` styles.
 
-## Trade-offs
+## Travel
 
-- **URL query deployment vs in-process scene reload:** Keeping `?scene=<id>&tileset=<id>` deployment ensures clean GPU resource teardown and deterministic seed/tileset initialization across all 21 tilesets without leaking stale level meshes. Extracting URL construction into a pure helper lets unit tests verify every Sector-to-scene mapping without triggering page navigation.
+The HUD reads campaign progress and the current gate report. Live clicks issue gate commands without reloading. The final gate supplies current story facts and remaining conditions. Only `?dev=1` enables direct URL inspection of every node.

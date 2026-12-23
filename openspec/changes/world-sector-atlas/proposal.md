@@ -16,15 +16,15 @@ Players need seamless spatial orientation at three scales: immediate combat surr
 - `world-sector-atlas`: Navigation Map Triad coordination, 5-Sector / 5-Outpost / 16-Zone World Sector Atlas presentation, active sector tracking, and 1-click sector deployment.
 
 ### Modified Capabilities
-None (`minimap-plus` and `as-built-baseline/world-map` remain intact; this change defines the unified triad and remaining integration).
+- `boot-and-loader` distinguishes live gate commands from developer URL deployment.
 
 ## Out of scope
 
 - Changing simulation level generation, save-format progression locks, or adding an in-world quest objective marker (out of scope per `minimap-plus`).
-- Editing `src/sim/` travel rules beyond existing URL parameter deployment (`?scene=<id>&tileset=<id>`).
+- Changing the simulation rules for gate access.
 
 ## Impact
 
 - Code: `src/game/hud/worldMap.ts`, `src/game/hud/index.ts`, `src/game/hud/minimap.ts`, `src/game/hud/minimap/overlay.ts`, `src/game/hud/hud.css`, `src/game/view/level/tilesets.ts`, `src/sim/enemies/ecology.ts`.
 - No new packages, no new assets.
-- Tests to add: `tests/unit/hud/worldAtlas.test.ts`, `tests/browser/worldAtlas.browser.test.ts`.
+- Tests to add: `tests/unit/hud/worldMap.test.ts`, `tests/browser/worldAtlas.browser.test.ts`.
