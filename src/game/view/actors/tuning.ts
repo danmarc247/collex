@@ -94,9 +94,9 @@ export const LOCO = {
 export const HERO_LOCO = {
   walkRunSplit: 2.5,
   /** Stride warp for walking (and backing up) and for running and strafing. */
-  stride: { walk: 2.2, run: 1 },
+  stride: { walk: 0.85, back: 2.2, run: 1 },
   clipSpeed: {
-    Walking_A: 1.62,
+    Walking_A: 1.45,
     Walking_Backwards: 1.75,
     Running_A: 5.2,
     Running_Strafe_Left: 4.25,

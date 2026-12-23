@@ -824,3 +824,34 @@ test('disposed actor views release player references and ignore repeated teardow
     dispose.mockRestore();
   });
 });
+
+test.each([1.25, 1.5, 2, 2.5, 7.8])('K-04 keeps planted toes within 10 cm at %s m/s', async (speed) => {
+  await withView(async (view, sim, world) => {
+    const p = spawnPlayer(world);
+    p.set(Player, { state: 'move', speed });
+    p.set(Velocity, { x: 0, z: speed });
+    const planted = new Map<string, THREE.Vector3>();
+    let contacts = 0;
+    let drift = 0;
+    // Allow one second for the idle blend, then track four seconds in world space.
+    for (let i = 0; i < 300; i++) {
+      p.set(PrevPosition, { x: 0, z: (i * speed) / 60 });
+      p.set(Position, { x: 0, z: ((i + 1) * speed) / 60 });
+      view.update(sim, [], frame());
+      if (i < 60) continue;
+      for (const name of ['k04_toesl', 'k04_toesr']) {
+        const toe = at(view, name);
+        // Same rest offset as soleHeight, with a 3 cm contact band.
+        if (toe.y - 0.013 > 0.03) {
+          if (planted.delete(name)) contacts++;
+          continue;
+        }
+        const start = planted.get(name);
+        if (!start) planted.set(name, toe);
+        else drift = Math.max(drift, Math.hypot(toe.x - start.x, toe.z - start.z));
+      }
+    }
+    expect(contacts).toBeGreaterThan(3);
+    expect(drift).toBeLessThan(0.1);
+  });
+});

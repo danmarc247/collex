@@ -6,3 +6,18 @@
 | Grounded states | `tests/browser/actors.browser.test.ts` | Collex-r5w | Vitest passed 2026-12-22 at 80c6db36 — K-04 keeps the soles on the floor in every state and never sinks |
 | Two-handed grip | `tests/browser/actors.browser.test.ts` | Collex-r5w | Vitest passed 2026-12-22 at 80c6db36 — two-handed weapons keep the left hand on the fore-grip; one-handed ones let it go |
 | Labels | `tests/browser/actors.browser.test.ts` | Collex-r5w | Vitest passed 2026-12-22 at 80c6db36 — no medieval names: weapon class labels and item base names follow the industrial set |
+
+## Forward motion and dialogue, 23 December
+
+The Chromium actor harness tracks both toes in world space within 3 cm of
+rest height for four seconds after a one-second warmup. At 2 m/s the
+previous walk moved a planted toe 44 cm. Reducing the forward walk stride
+from 2.2 to 0.85 and its native clip speed from 1.62 to 1.45 m/s reduced
+that to 9.1 cm. At 1.25, 1.5 and 2.5 m/s the peaks were 8.7, 8.1 and
+8.8 cm. The 7.8 m/s run stayed at 1.6 cm. All 29 actor tests passed.
+Reverse motion retains its original stride. These samples cover forward
+motion only. Coat stiffness and owner review remain open.
+
+Story revision `51a24678` replaced the old weapon term with “pole-cannon”
+in dialogue and stage directions. A case-insensitive search of `story/`
+found no remaining “halberd” references.

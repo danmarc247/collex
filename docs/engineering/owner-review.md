@@ -30,6 +30,7 @@ Reply with the numbers to accept, or “yes except …”. Each picture opens at
 | 17 | Keep the compact action dock and skill bar mirror? | [![Action dock](media/decisions/ui_improved_tactical_hud.png)](media/decisions/ui_improved_skill_loadout_configurator.png) |
 | 18 | Keep reward labels separated from the finale banner at [640](media/finale-rewards-640-after.png) and 1280 pixels wide? | ![Rewards](media/finale-rewards-1280-after.png) |
 | 19 | Keep the three target presets above gear recalibration, with a check beside the active preset? | ![Training console](media/decisions/proving-console.png) |
+| 20 | Keep K-04’s shorter walking stride after checking it in motion? [Foot measurements](../../openspec/changes/hero-k04-rebuild/verification.md) | ![Earlier K-04 coat reference](media/k04-coat-after.png) |
 
 ## Evidence
 

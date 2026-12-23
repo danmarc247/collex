@@ -6,11 +6,11 @@
 - [x] 1.5 Verlet coat-tails with leg, floor and tether constraints
 - [x] 1.6 Afterimages clone the hero figure
 - [x] 1.7 Browser tests for budget, grounding, death, grip, coat, names, afterimages
-- [ ] 1.8 Re-verify foot sliding after the last locomotion calibration (stride walk 2.2, run 1; clip speeds in HERO_LOCO) with the capture harness
+- [x] 1.8 Measure planted-foot drift in the browser capture harness after walk and run calibration
 - [ ] 1.9 Coat panels read as rigid boards in spins and dodges: more rope segments or narrower panels
 - [ ] 1.10 Owner sign-off on look and feel (gallery and clip, skill review-loop)
 
 ## 2. Weapons and names
 - [x] 2.1 Industrial weapon props (weapons.ts), guns along the slot's +X
 - [x] 2.2 Display names: WEAPON_CLASS_NAMES, hotbar label, three halberd base names
-- [ ] 2.3 Story text still says halberd (story/*.ink): owner decision on wording
+- [x] 2.3 Check the story uses pole-cannon for the industrial weapon

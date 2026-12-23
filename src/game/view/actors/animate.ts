@@ -103,7 +103,7 @@ export interface PlayerAnimInput {
 }
 
 export function animatePlayer(rig: CharacterRig, s: PlayerAnimInput): void {
-  // K-04 runs on long legs (hero-rig.ts): lengthened stride and its own clip speeds while moving.
+  // K-04 runs on long legs (hero-rig.ts): clip-specific stride and its own clip speeds while moving.
   rig.stride = 1;
   switch (s.state) {
     case 'move': {
@@ -111,16 +111,10 @@ export function animatePlayer(rig: CharacterRig, s: PlayerAnimInput): void {
         rig.play(PLAYER_IDLE[s.weapon], BLEND.base);
         break;
       }
-      rig.stride = s.speed > HERO_LOCO.walkRunSplit ? HERO_LOCO.stride.run : HERO_LOCO.stride.walk;
-      locomotion(
-        rig,
-        s.speed,
-        s.figureHeight,
-        sideOf(s.moveAngle, s.facing),
-        LOCOMOTION.walk,
-        LOCOMOTION.run,
-        HERO_LOCO,
-      );
+      const side = sideOf(s.moveAngle, s.facing);
+      const { stride, walkRunSplit } = HERO_LOCO;
+      rig.stride = s.speed > walkRunSplit ? stride.run : side === 'back' ? stride.back : stride.walk;
+      locomotion(rig, s.speed, s.figureHeight, side, LOCOMOTION.walk, LOCOMOTION.run, HERO_LOCO);
       break;
     }
     case 'attack': {
