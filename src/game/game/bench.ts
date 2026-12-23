@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import type { Pipeline } from '../../engine/look';
 import { type BenchCounts, type BenchResult, stats } from '../hooks';
+import type { Viewport } from './viewport';
 
 function countScene(
   scene: THREE.Scene,
@@ -29,6 +30,7 @@ function countScene(
 
 export async function runBench(deps: {
   frames: number;
+  viewport: Pick<Viewport, 'scale'>;
   nextFrame(): Promise<unknown>;
   step(): void;
   present(): void;
@@ -61,6 +63,7 @@ export async function runBench(deps: {
     last = t1;
   }
   return {
+    adaptiveScale: deps.viewport.scale,
     simStepMs: stats(simStep),
     renderedFrames,
     peakDrawCalls,

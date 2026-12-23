@@ -17,6 +17,8 @@ export interface BenchStats {
 }
 
 export interface BenchResult {
+  /** Resolution governor multiplier after the final frame, before the tier and device pixel ratio. */
+  adaptiveScale: number;
   /** Time in the fixed step, excluding render sync and draw submission. */
   simStepMs: BenchStats;
   /** Requested frames for which the renderer submitted at least one draw. */

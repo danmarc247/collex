@@ -96,6 +96,7 @@ for (const [place, query] of PLACES)
     ] as const) {
       const sample = r[phase];
       console.log(`crowd-performance, ${place}, ${phase}`, {
+        adaptiveScale: sample.adaptiveScale,
         peakDrawCalls: sample.peakDrawCalls,
         buffer: [sample.counts?.width, sample.counts?.height],
         fps: Math.round(1000 / sample.frameMs.mean),
@@ -107,6 +108,7 @@ for (const [place, query] of PLACES)
         cpuP95: sample.cpuMs.p95,
         simP95: sample.simStepMs.p95,
       });
+      expect.soft(sample.adaptiveScale, phase).toBe(1);
       expect.soft(sample.renderedFrames, phase).toBe(frames);
       expect.soft(sample.peakDrawCalls, phase).toBeLessThanOrEqual(300);
       if (hardware) {

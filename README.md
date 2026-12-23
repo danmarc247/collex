@@ -70,6 +70,11 @@ COLLEX_PERF=1 npm run e2e -- tests/e2e/crowd-performance.spec.ts tests/e2e/secto
 On WSLg with Mesa D3D12, set `GALLIUM_DRIVER=d3d12` and select the adapter with
 `MESA_D3D12_DEFAULT_ADAPTER_NAME` if needed. Check the printed renderer name.
 The hardware run uses a visible browser at 640 × 360 and rejects software rendering.
+Check `adaptiveScale` alongside the drawing buffer dimensions. Test mode holds the multiplier
+at 1 even when the quality tier caps the pixel ratio below 1. In a live development
+session, wait for `window.__game.ready` and use `(await window.__game.bench(0)).adaptiveScale`
+to read the current value. Positive frame counts add simulation steps and renders alongside
+the live loop, which can advance play and affect the measured scale.
 Compare the 95th percentile frame interval with the 16.6 ms target and the simulation
 step with 4 ms. Average FPS alone can hide hitches. Default verification uses SwiftShader
 for reproducible screenshots and draw counts. Its timings cannot establish GPU performance.

@@ -124,14 +124,17 @@ test('benchmark excludes a skipped presentation even when the previous frame dre
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicNodeMaterial());
   scene.add(mesh);
   let step = 0;
+  const viewport = { scale: 1 };
   try {
     const result = await runBench({
       frames: 3,
+      viewport,
       nextFrame: () => new Promise(requestAnimationFrame),
       step: () => {
         step++;
       },
       present: () => {
+        if (step === 3) viewport.scale = 0.6;
         if (step !== 2) renderer.render(scene, camera);
       },
       scene,
@@ -140,6 +143,8 @@ test('benchmark excludes a skipped presentation even when the previous frame dre
     });
     expect(step).toBe(3);
     expect(result.renderedFrames).toBe(2);
+    expect(result.adaptiveScale).toBe(0.6);
+    expect(result.counts?.pixelRatio).toBe(1);
   } finally {
     mesh.geometry.dispose();
     mesh.material.dispose();

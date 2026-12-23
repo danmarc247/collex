@@ -14,6 +14,7 @@ export function createPendingHooks(): GameHooks {
     setActions: () => {},
     setCamera: async () => {},
     bench: async () => ({
+      adaptiveScale: 1,
       simStepMs: stats([]),
       renderedFrames: 0,
       peakDrawCalls: 0,

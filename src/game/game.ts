@@ -10,7 +10,6 @@ import type { Command } from '../sim/actions';
 import { getZoneModule } from '../sim/content/registry';
 import { destroySim } from '../sim/create';
 import { STEP } from '../sim/sim';
-import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../sim/systems/flow';
 import { createCameraRig } from './camera';
 import { takeStartRequest } from './characterSession';
 import { createCollapseController } from './collapse';
@@ -427,6 +426,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   return {
     ...createTestHooks({
+      viewport,
       sim,
       scene,
       renderer,
@@ -453,15 +453,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         else deployZoneById(sim, zoneId);
       });
       return true;
-    },
-    prologueState() {
-      return getPrologueHudState(sim);
-    },
-    sector2State() {
-      return getSector2HudSnapshot(sim);
-    },
-    sector3State() {
-      return getSector3HudSnapshot(sim);
     },
     setMusicDriver: tension.setMusicDriver,
     async hotSwapViews(next) {

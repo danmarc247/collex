@@ -1,8 +1,11 @@
 # Verification Traceability: performance-and-d3-best-practices
 
-Planned test targets (created when implementation begins — see `tasks.md` 3.1–3.3):
-- Unit & bench suites: `d3Hygiene.test.ts`, `perf.bench.ts`
-- Browser & E2E suites: `perfHygiene.browser.test.ts`, `perf.spec.ts`
+On 23 December 2026 the resolution governor passed ten unit checks. Chromium ran
+60 flashes while the render scale reached 0.6 and recovered to 1 without linking
+more shaders. `tests/browser/renderer.browser.test.ts` also checks that the benchmark
+reports the final scale independently of pixel ratio. A production WebGL 2 probe
+reported scale 1 at pixel ratio 0.85 for all three phases with no runtime faults
+(Collex-yrdn.8). The fight averaged 56.9 FPS and missed the frame-time target.
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|

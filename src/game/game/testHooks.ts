@@ -5,6 +5,7 @@ import type { Backend } from '../../engine/renderer';
 import { type Actions, noActions } from '../../sim/actions';
 import { type Sim, STEP } from '../../sim/sim';
 import { summarize } from '../../sim/summary';
+import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../../sim/systems/flow';
 import { Clock, Enemy, Position, Run } from '../../sim/traits';
 import { CAMERA_NAMES, type CameraName, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
@@ -19,9 +20,22 @@ import type { Present } from './present';
 import type { SimSteps } from './simSteps';
 import type { Point } from './targets';
 import type { Game, HudStore } from './types';
+import type { Viewport } from './viewport';
 import type { WorldTerminal } from './worldTerminal';
 
-type TestHooks = Pick<Game, 'snapshot' | 'step' | 'frame' | 'setActions' | 'setCamera' | 'bench' | 'probe'>;
+type TestHooks = Pick<
+  Game,
+  | 'snapshot'
+  | 'step'
+  | 'frame'
+  | 'setActions'
+  | 'setCamera'
+  | 'bench'
+  | 'probe'
+  | 'prologueState'
+  | 'sector2State'
+  | 'sector3State'
+>;
 
 const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 
@@ -43,6 +57,7 @@ export function createTestHooks(deps: {
   renderer: THREE.WebGPURenderer;
   backend: Backend;
   pipeline: Pipeline;
+  viewport: Pick<Viewport, 'scale'>;
   rig: Pick<CameraRig, 'setNamed'>;
   store: HudStore;
   flow: Flow;
@@ -122,6 +137,7 @@ export function createTestHooks(deps: {
     },
     bench: (frames) =>
       runBench({
+        viewport: deps.viewport,
         frames,
         nextFrame,
         step: () => steps.run(nextActions()),
@@ -130,6 +146,15 @@ export function createTestHooks(deps: {
         renderer,
         pipeline,
       }),
+    prologueState() {
+      return getPrologueHudState(sim);
+    },
+    sector2State() {
+      return getSector2HudSnapshot(sim);
+    },
+    sector3State() {
+      return getSector3HudSnapshot(sim);
+    },
     probe() {
       const at = hero.at(1);
       return {
