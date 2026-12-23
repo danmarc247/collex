@@ -1,5 +1,5 @@
 /**
- * world-sector-atlas scenarios that need a real DOM (openspec/changes/world-sector-atlas).
+ * world-sector-atlas scenarios that need a real DOM (openspec/specs/world-sector-atlas).
  * The whole HUD is mounted so the `[M]` / `[N]` key wiring and `capturesInput()` are the real ones.
  */
 

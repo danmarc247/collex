@@ -19,13 +19,7 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 
 ### Test state
 
-- Last full Playwright run: 104 of 105 at `ecfb9d7a` on a clean copy (13:25–13:38 CET, 23 December). The one failure was
-  `tests/e2e/menu-stack.spec.ts`, which compared the notation of the scrim colour. The test was corrected in `ead68cf3`
-  and has not been rerun. The next full run may start at 14:38.
-- That run predates `cbf79d43` (last hostiles on the radar and map), `ead68cf3` (VFX previews) and `1c65305c` (word reveal).
-  Those three passed the type check, lint, build, architecture check, trace check and their related unit and browser tests.
-  At `25ad8d63` the full browser suite passed, and the full unit suite found two regressions: a runtime import in the
-  contracts index and the particle library in the first download. Both are fixed in the commit that changed the item texts.
+- On 23 December 2026, `npm run verify` passed on an isolated copy of `baa735af` with the Cryo Vent test fixture from `db41f658`. The Outpost-04 transition test also captured screenshots at 1440 × 900 after its two-zone check. The run passed 5,313 unit tests, 1,010 Chromium tests, the production build, all 105 Playwright cases and all 177 OpenSpec validations. Five unit tests and ten browser tests were skipped. One unit test was marked todo.
 - Give E2E its own free port and export `COLLEX_E2E_PORT` for the build as well as the tests, because it also selects
   the build folder. Without it the server answers 404.
 - Browser tests that depend on timing can fail while the machine is loaded. Rerun such a file alone before changing code.
@@ -50,11 +44,7 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 
 ### Next steps
 
-1. Run the full unit and browser suites, then E2E from 14:38. A green run supplies the E2E evidence that these changes
-   wait for: `tileset-key-light` (Collex-y8sq.7), `ui-color-roles` (Collex-54gp.9), `item-granted-active-skills`,
-   `tileset-dark-floors`, `death-recap`, `honest-item-and-skill-numbers`, `world-sector-atlas`,
-   `sector1-progressive-lore`, `grittify-brutalist-look`, the accessibility change (Collex-miu8.11) and the xstate
-   change (Collex-hfo1.6). Check each remaining task before ticking it.
+1. Collex-q5vp.16 still needs a player-accessible view of all three Outpost-04 boss plaques. The signed and unsigned gate captures are in the Sector 1 verification record.
 2. Old specs and Beads were cleared on 23 December: `sector-clearance-boss-summoning` and `debug-menu-vfx-catalog-and-triggers`
    are archived. Withdrawn as replaced by newer work: `class-arc-technician`, `class-corrosive-scavenger`,
    `class-optic-marksman`, `class-vanguard-breacher`, `rare-enemy-affix-system`, `arpg-campaign-and-build-depth` and
@@ -140,6 +130,7 @@ The movement course checklist was reopened after confirming that the lane is abs
 
 1. **Zone 0 (Prologue Corridor), Hub 1 (Outpost-04) & Sector 1 — Complete & Polished:**
    - Linear Level 1 corridor (`prologue_corridor`, 3 enemies, well-spaced tutorial prompts, hard-coded white Common loot drop, pickup, exit to Hub 1); Title Menu New Game starts in Zone 0 (`88679fc`).
+   - Zone 0 checks the tutorial vest by item on pickup and equip. The prologue tests and both tutorial UI cases passed. Review both bends, the vest and the exit in [the prologue record](openspec/changes/archive/2026-12-23-prologue-onboarding-zone/verification.md).
    - Outpost-04 standardized on Pell Hargreave / Dr. Maren Solis / Vesper Kroll + Stash/Bounty/Telemetry panels + Calibration Bench.
    - Sequential 3-Zone unlock (`corroded_noir` → `subdeck_media` → `cyanotype_vault`), fixed 3/4/5 floors, checkpoints, death reset, 3-phase `ochre_sovereign` boss, `zoneTension.ts`, 12-affix progression, destructible furniture (`furniture_break_*` + debris + Scrip), escalating drop glow (`DROP_TIER_VISUALS[1..6]`) & D-minor/D5 harmonic drop/enemy/boss audio (`7cc1b57`, `d444477`).
    - All 6 Sector 0/1 Playwright E2E suites green (`19/19 PASS`, `88679fc`).

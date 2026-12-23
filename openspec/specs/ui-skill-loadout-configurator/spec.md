@@ -65,5 +65,5 @@ Changes made in the configurator SHALL immediately update the live action dock a
 - **THEN** the live action dock immediately reflects the new slot order on the next frame, and the reloaded `Sim` restores the exact same `1`–`4` slot bindings for all still-eligible skills
 
 #### Scenario: Configurator respects skinTokens CSS variables and custom skill category provider
-- **WHEN** custom `--skin-*` CSS custom properties are defined on `:root` and a third-party skill category provider is registered via `registerSkillCategoryProvider`
-- **THEN** the configurator panel consumes the `--skin-*` token values and renders the custom category tab/section and its skills without modifying `skillLoadoutPanel.ts`
+- **WHEN** custom `--ui-*` CSS custom properties are defined on `:root` and a third-party skill category provider is registered via `registerSkillCategoryProvider`
+- **THEN** the configurator panel consumes the `--ui-*` token values and renders the custom category tab/section and its skills without modifying `skillLoadoutPanel.ts`

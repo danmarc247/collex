@@ -99,15 +99,15 @@ In test mode the flow SHALL begin in the playing state, skipping the title scree
 - **THEN** the override is ignored and tilesets resolve normally
 
 ### Requirement: Deploying from the atlas
-Choosing a zone in the world atlas SHALL reload the page with scene and tileset parameters set on the current URL, keeping the other parameters.
+The atlas SHALL dispatch live gate commands without a page reload. Only the developer override SHALL use URL deployment and preserve unrelated query parameters.
 
 #### Scenario: Deploy
-- **WHEN** the player deploys to a tenement tileset from the atlas on `?seed=7`
-- **THEN** the page reloads with seed 7, scene and tileset set
+- **WHEN** a character selects an open Tenement Zone from Outpost-04
+- **THEN** the atlas sends the Sector I deployment command and the address stays unchanged
 
 #### Scenario: Other parameters
-- **WHEN** the URL already has `forceWebGL=1`
-- **THEN** it stays after the reload
+- **WHEN** a developer activates a Zone with `?dev=1&forceWebGL=1`
+- **THEN** the destination preserves the renderer override
 
 ### Requirement: Character startup
 Normal startup SHALL retire incompatible characters once and introduce a title, where only the owner's `menu.mp3` may play as music, with deferred character selection.
