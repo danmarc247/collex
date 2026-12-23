@@ -409,6 +409,23 @@ describe('rulebook 1: game-loop — level change & command queue', () => {
     expect(sim.events[0]).toEqual({ type: 'level', scene: 'hub', depth: 0 });
   });
 
+  test('only respawn crosses the death screen, even if salvage follows in the same batch', () => {
+    const sim = makeSim({ scene: 'tenement' });
+    const item = customItem({ id: 8801, kind: 'prop', base: 'brick', name: 'Brick', value: 10 });
+    item.junk = true;
+    inv(sim).items.push(item);
+    player(sim).set(Health, { hp: 1 });
+    hurtPlayer(sim, 100, 0, 0, 0, null);
+    expect(runState(sim).flow).toBe('dead');
+    const queue = actions({ commands: [{ type: 'respawn' }, { type: 'salvage_junk' }] });
+    step(sim, queue);
+    expect(runState(sim)).toMatchObject({ scene: 'hub', flow: 'playing' });
+    expect(queue.commands).toHaveLength(0);
+    expect(inv(sim).items.some((i) => i.id === item.id)).toBe(true);
+    step(sim, actions({ commands: [{ type: 'salvage_junk' }] }));
+    expect(inv(sim).items.some((i) => i.id === item.id)).toBe(false);
+  });
+
   test('command queue preserves order (sell then buy), ignores commands when dead, refuses out-of-range, and empties', () => {
     const sim = makeSim({ scene: 'hub' });
     standAt(sim, 'merchant');

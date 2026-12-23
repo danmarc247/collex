@@ -217,6 +217,10 @@ for runtime diagnostics.
 
 ### 6.1 Frame flow
 
+The [command dispatcher](src/sim/commands.ts) drains the input batch in order.
+A batch processed while dead accepts only respawn among gameplay commands, even
+after respawn restores play. Debug commands remain available in every state.
+
 The [fixed step](src/sim/step.ts) calls optional [simulation phases](src/sim/phases.ts)
 after commands, movement, combat and world updates, in that order. Each world takes
 one schedule snapshot at the start of the tick. Within each stage, lower priority

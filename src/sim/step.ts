@@ -1,44 +1,32 @@
 import type { Actions } from './actions';
+import { applyCommands } from './commands';
 import type { Sector2ProgressionOps } from './content/contracts';
 import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from './content/registry';
-import { applyDebugCommand, godStep, isDebugCommand } from './debugSandbox';
-import { applyEconomyCommand, scrapValue } from './economy';
+import { godStep } from './debugSandbox';
 import type { SimEvent } from './events';
-import { addItem, findOwned, INVENTORY_CAPACITY, removeItem } from './items';
 import { updateFlow } from './nav';
 import { runPhases, simulationSchedule } from './phases';
 import { type Sim, STEP } from './sim';
 import { syncAdrenalineMoveSpeed } from './systems/adrenalineSpeed';
 import { enemyAilmentStep } from './systems/ailmentCombos';
 import { ailmentStep, applyAilmentBuildup } from './systems/ailments';
-import {
-  CHASSIS_PROFILES,
-  getActiveChassisProfile,
-  getChassisRespecCost,
-  normalizeCharacterLevel,
-  setActiveChassisProfile,
-} from './systems/chassisProfiles';
 import { corpseStep } from './systems/combat';
 import { enemyStep } from './systems/enemies';
-import { finaleActions, finaleHoldsEnemies, finaleSay } from './systems/finaleRuntime';
+import { finaleActions, finaleHoldsEnemies } from './systems/finaleRuntime';
 import {
   hasEquipmentChanged,
   interactStep,
   loadLevel,
   refreshStats,
-  restockLevel,
-  simCommand,
   stepPrologue,
   syncPassivesForLevel,
   updateNear,
-  vendorStock,
 } from './systems/flow';
 import { hazardDamageStep } from './systems/hazardTicks';
-import { applyHubStorageCommand, recordHubBountyEvents } from './systems/hubStorage';
+import { recordHubBountyEvents } from './systems/hubStorage';
 import { emit, inventory, must, run, type SimInternal } from './systems/internal';
 import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
 import { npcStep } from './systems/npcs';
-import { creditOutpost4Calibration } from './systems/outpostIVServices';
 import { expirePaint } from './systems/paint';
 import { pendingHitStep } from './systems/pendingHits';
 import { decoyStep, playerStep, stimStep } from './systems/player';
@@ -48,14 +36,7 @@ import { explosionStep } from './systems/props';
 import { type ProvingPlayerInput, stepProvingBay } from './systems/provingBay';
 import { ratingStep } from './systems/rating';
 import { relicsAfterPlayer, relicsAtStepEnd } from './systems/relics';
-import {
-  assignSkillToSlot,
-  dropForeignChassisSkills,
-  getSkillLoadout,
-  type SkillSlotIndex,
-  skillsStep,
-  swapSkillSlots,
-} from './systems/skills';
+import { getSkillLoadout, skillsStep } from './systems/skills';
 import { getPassiveSkillsState, onSurvivalDodge, survivalPassiveStep } from './systems/survivalPassives';
 import { checkTravel } from './systems/waypointTravel';
 import { stepFloorHazards } from './systems/worldFloorHazards';
@@ -67,10 +48,6 @@ export type { SimSummary } from './sim';
 export { STEP } from './sim';
 
 const worldPrevInteract = new WeakMap<object, boolean>();
-
-function isSkillSlot(slot: number): slot is SkillSlotIndex {
-  return Number.isInteger(slot) && slot >= 0 && slot < 4;
-}
 
 /** Copies current transforms into the previous ones, for render interpolation. */
 function copyPrev(sim: SimInternal): void {
@@ -87,161 +64,6 @@ function copyPrev(sim: SimInternal): void {
     },
     { changeDetection: 'never' },
   );
-}
-
-function commands(sim: SimInternal, actions: Actions): void {
-  if (actions.commands.length === 0) return;
-  const queue = actions.commands.splice(0, actions.commands.length);
-  for (const cmd of queue) {
-    // Debug console commands apply in any flow state, as the console always could.
-    if (cmd.type === 'god_mode') {
-      sim.god = cmd.on;
-      continue;
-    }
-    if (isDebugCommand(cmd)) {
-      applyDebugCommand(sim, cmd);
-      sim.statsDirty = true;
-      continue;
-    }
-    const flow = run(sim.world).flow;
-    if (flow === 'dead' && cmd.type !== 'respawn') continue;
-    if (cmd.type === 'finale') {
-      finaleSay(sim, cmd.say);
-      continue;
-    }
-    if (cmd.type === 'apply_ailment') {
-      applyAilmentBuildup(sim, cmd.ailment, cmd.amount);
-      continue;
-    }
-    if (cmd.type === 'assign_skill') {
-      if (sim.statsDirty || hasEquipmentChanged(sim)) refreshStats(sim);
-      else syncPassivesForLevel(sim);
-      if (isSkillSlot(cmd.slot)) {
-        assignSkillToSlot(sim, cmd.slot, cmd.skillId);
-      }
-      continue;
-    }
-    if (cmd.type === 'swap_skill_slots') {
-      if (sim.statsDirty || hasEquipmentChanged(sim)) refreshStats(sim);
-      else syncPassivesForLevel(sim);
-      if (isSkillSlot(cmd.a) && isSkillSlot(cmd.b)) {
-        swapSkillSlots(getSkillLoadout(sim), cmd.a, cmd.b);
-      }
-      continue;
-    }
-    if (cmd.type === 'socket') {
-      const inv = inventory(sim.world);
-      const frame = findOwned(inv, cmd.frameId);
-      const gem = inv.items.find((it) => it.id === cmd.gemId);
-      if (!frame?.sockets || !gem || (gem.kind !== 'lens' && gem.kind !== 'cue')) {
-        emit(sim, { type: 'vendor', station: 'proptable', action: 'denied', item: null });
-        continue;
-      }
-      const old = frame.sockets[gem.kind];
-      removeItem(inv, cmd.gemId);
-      gem.junk = false;
-      frame.sockets[gem.kind] = gem;
-      if (old) addItem(inv, old);
-      emit(sim, { type: 'vendor', station: 'proptable', action: 'socket', item: frame });
-      sim.statsDirty = true;
-      continue;
-    }
-    if (cmd.type === 'unsocket') {
-      const inv = inventory(sim.world);
-      const frame = findOwned(inv, cmd.frameId);
-      if (!frame?.sockets || (cmd.socketSlot !== 'lens' && cmd.socketSlot !== 'cue')) {
-        continue;
-      }
-      const gem = frame.sockets[cmd.socketSlot];
-      if (!gem || inv.items.length >= INVENTORY_CAPACITY) {
-        continue;
-      }
-      frame.sockets[cmd.socketSlot] = null;
-      addItem(inv, gem);
-      emit(sim, { type: 'vendor', station: 'proptable', action: 'socket', item: frame });
-      sim.statsDirty = true;
-      continue;
-    }
-    if (cmd.type === 'toggle_lock') {
-      const inv = inventory(sim.world);
-      const item = findOwned(inv, cmd.itemId);
-      if (item) {
-        item.locked = !item.locked;
-        if (item.locked) item.junk = false;
-      }
-      continue;
-    }
-    if (cmd.type === 'toggle_junk') {
-      const inv = inventory(sim.world);
-      const item = inv.items.find((it) => it.id === cmd.itemId);
-      if (!item) continue;
-      if (item.locked === true) {
-        item.junk = false;
-        emit(sim, { type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before marking as junk.' });
-        continue;
-      }
-      item.junk = !item.junk;
-      continue;
-    }
-    if (cmd.type === 'salvage_junk') {
-      const inv = inventory(sim.world);
-      const kept: typeof inv.items = [];
-      let salvagedCount = 0;
-      let tapeGain = 0;
-      for (const item of inv.items) {
-        if (item.junk === true && item.locked !== true) {
-          salvagedCount += 1;
-          tapeGain += item.kind === 'prop' ? 1 : scrapValue(item);
-          emit(sim, { type: 'vendor', station: 'proptable', action: 'scrap', item });
-        } else {
-          kept.push(item);
-        }
-      }
-      if (salvagedCount > 0) {
-        inv.items = kept;
-        inv.currencies.tape += tapeGain;
-        sim.statsDirty = true;
-      }
-      continue;
-    }
-    if (cmd.type === 'respec_chassis') {
-      const r = run(sim.world);
-      if (r.scene !== 'hub') continue;
-      if (!Object.hasOwn(CHASSIS_PROFILES, cmd.profileId)) continue;
-      if (getActiveChassisProfile(sim) === cmd.profileId) continue;
-      const unitLevel = normalizeCharacterLevel(r.level);
-      const scripCost = getChassisRespecCost(unitLevel);
-      const inv = inventory(sim.world);
-      const availableScrip = Math.max(0, Math.floor(inv.currencies.scrip));
-      if (scripCost > 0) {
-        if (availableScrip < scripCost) continue;
-        inv.currencies.scrip = Math.max(0, availableScrip - scripCost);
-      }
-      setActiveChassisProfile(sim, cmd.profileId);
-      dropForeignChassisSkills(sim);
-      continue;
-    }
-    if (applyHubStorageCommand(sim, cmd)) continue;
-    if (cmd.type === 'pickup_item') {
-      pickupNearestItemDrop(sim, MANUAL_GEAR_PICKUP_RADIUS, cmd.dropEntityId);
-      continue;
-    }
-    updateNear(sim);
-    if (simCommand(sim, cmd)) continue;
-    const r = run(sim.world);
-    const applied = applyEconomyCommand(cmd, {
-      inv: inventory(sim.world),
-      stock: vendorStock(sim),
-      rng: sim.rng.loot,
-      near: r.nearStation,
-      events: sim.events,
-      level: restockLevel(sim),
-      characterLevel: Math.max(1, r.level),
-      friction: r.friction,
-    });
-    if (applied && cmd.type === 'calibrate') creditOutpost4Calibration(sim);
-    sim.statsDirty = true;
-  }
 }
 
 /** Deploys straight into a sector (e.g. from the title screen), bypassing hub gate proximity. */
@@ -264,7 +86,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   s.world.set(Clock, { seed: clock.seed, tick: clock.tick + 1 });
   if (s.paintDecaySteps) expirePaint(s, clock.tick + 1);
   copyPrev(s);
-  commands(s, actions);
+  applyCommands(s, actions);
   if (phases) runPhases(phases, 'commands', s, actions);
   if (s.statsDirty || hasEquipmentChanged(s)) refreshStats(s);
   else syncPassivesForLevel(s);
