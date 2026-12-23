@@ -6,7 +6,13 @@
 | Load sector async chunk | Planned check in `tests/unit/engine/residencyManifest.test.ts` | Collex-lmux | Pending |
 | Evict inactive sector VRAM | `tests/unit/engine/assetMemoryBudget.test.ts`, `tests/browser/levelView.browser.test.ts` | Collex-q3a1 | PASS (2026-12-23, d6b6ed7f+local) Low mounted with 512 MiB before the fix. Chromium now selects the correct budget for all five tiers. Scope changes dispose inactive resources once. |
 | Preload and compile before render | Planned check in `tests/unit/engine/residencyManifest.test.ts` | Collex-lmux | Pending |
-| Monitor cache stats and verify zero leaks | Planned check in `tests/unit/engine/residencyManifest.test.ts` | Collex-lmux | Pending |
+| Monitor cache stats and verify zero leaks | `tests/browser/assetMemorySoak.browser.test.ts`, `tests/unit/engine/memorySoak.test.ts` | Collex-9fjm.5 | PASS (2026-12-23, 0827c305+local) Chromium rendered a prop and three surface maps for each of five sectors over four rounds. All 20 unloads restored the original texture and geometry counts, estimated bytes per scope and asset counts. Core map identity survived every unload. |
+
+## Scope of the memory check
+
+Run `npm run test:browser -- assetMemorySoak` with the Playwright provider. The test uses WebGL 2 and the same loader counters shown by the debug asset gallery. It checks actual renderer allocations alongside the estimates, with a persistent lit mesh as the baseline. This isolates the loader from unrelated gameplay objects. It does not measure total driver memory or a full campaign playthrough.
+
+The cold-start actor test in `tests/browser/enemies.browser.test.ts` checks that the Enforcer template survives travel without relying on an earlier core preload. The nine cases in `tests/unit/engine/assetRecovery.test.ts` cover retries, overlapping requests and late completion after eviction.
 
 ## Original test plan
 
