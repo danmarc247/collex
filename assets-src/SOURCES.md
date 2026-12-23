@@ -171,7 +171,7 @@ One line per source file or pack. Add the line in the same PR as the asset.
 | public/assets/enemies/{grit_conduit_stalker,grit_rebar_juggernaut,grit_slag_crawler,grit_static_wraith}.glb | Collex enemies: shapes and textures computed in code, built by `scripts/forge-enemies-grit.mjs`, skeleton and clips by `scripts/rig-actors.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-enemies-grit | 2026-12-19 |
 | public/assets/landmarks/{biome_amber_resin_pillar,biome_armillary_ring,biome_corroded_pylon,biome_cyanotype_arch,biome_ferrofluid_vat,biome_prism_spire,biome_sodium_pa_stack,biome_violet_truss}.glb | Collex landmarks: shapes and textures computed in code, built by `scripts/forge-biomes-a.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-biomes-a | 2026-12-19 |
 | public/assets/landmarks/{biome_astrolabe_arch,biome_finale_water_curb,biome_frost_gold_spire,biome_hub_projection_frame,biome_hub_terminal_bank,biome_synaptic_node_pylon,biome_tensile_web_pylon,biome_vellum_totem}.glb | Collex landmarks: shapes and textures computed in code, built by `scripts/forge-biomes-b.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-biomes-b | 2026-12-19 |
-| public/assets/landmarks/{bloom_panel_wall,finale_split_monolith,patch_bay_console,subdeck_numbered_column,triptych_monolith,voronoi_coral_column}.glb | Collex landmarks: shapes and textures computed in code, built by `scripts/forge-scifi-glbs.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-scifi-glbs | 2026-12-19 |
+| public/assets/landmarks/{finale_split_monolith,subdeck_numbered_column,triptych_monolith,voronoi_coral_column}.glb | Collex landmarks: shapes and textures computed in code, built by `scripts/forge-scifi-glbs.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-scifi-glbs | 2026-12-19 |
 | public/assets/landmarks/{grit_arch_bulkhead_door,grit_arch_buttress,grit_arch_catwalk_pylon,grit_arch_drain_culvert}.glb | Collex landmarks: shapes and textures computed in code, built by `scripts/forge-arch-grit.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-arch-grit | 2026-12-19 |
 | public/assets/landmarks/{grit_concrete_sluice,grit_rebar_obelisk,grit_transformer_bank,grit_ventilation_shaft}.glb | Collex landmarks: shapes and textures computed in code, built by `scripts/forge-landmarks-grit.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-landmarks-grit | 2026-12-19 |
 | public/assets/props/{grit_b2_breaker_cabinet,grit_b2_exhaust_manifold,grit_b2_oil_drum_cluster,grit_b2_rebar_barricade}.glb | Collex props: shapes and textures computed in code, built by `scripts/forge-props-grit-b2.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-props-grit-b2 | 2026-12-19 |
@@ -182,6 +182,15 @@ One line per source file or pack. Add the line in the same PR as the asset.
 | public/assets/props/{scifi_cable_spool,scifi_conduit_pipe_bundle,scifi_cryo_canister,scifi_floor_monitor,scifi_holo_beacon,scifi_patch_cable_rack,scifi_vent_grate_box,scifi_warning_bollard}.glb | Collex props: shapes and textures computed in code, built by `scripts/forge-props-scifi.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-props-scifi | 2026-12-19 |
 | public/assets/weapons/{arc_baton,industrial_multitool,pneumatic_shotgun,rail_rifle,sonic_pole_cannon}.glb | Collex weapons: shapes and textures computed in code, built by `scripts/forge-scifi-glbs.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-scifi-glbs | 2026-12-19 |
 | public/assets/weapons/{grit_conduit_maul,grit_rebar_driver,grit_rivet_scattergun,grit_slag_cutter}.glb | Collex weapons: shapes and textures computed in code, built by `scripts/forge-weapons-grit.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-weapons-grit | 2026-12-19 |
+
+## Landmark studies
+
+The original Collex studies `bloom_panel_wall` and `patch_bay_console` have no game consumer.
+Run `node scripts/forge-scifi-glbs.mjs --only=studies` to recreate both under
+`assets-src/raw/studies/` for local review. They use the same AGPL-3.0 project source
+as the four packaged landmarks from this forge. To reproduce the former packaged files,
+run `node scripts/bake-landmark-materials.mjs assets-src/raw/studies assets-src/raw/studies`
+after generation to bake the surface properties into the vertex attributes.
 
 ## Runtime synthesis
 

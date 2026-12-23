@@ -1,5 +1,6 @@
 /** Run after regenerating untextured landmarks. The anchor shader consumes the
- * same linear vertex data it would otherwise bake at load time. */
+ * same linear vertex data it would otherwise bake at load time.
+ * Usage: node scripts/bake-landmark-materials.mjs [destination [source]] */
 import assert from 'node:assert/strict';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -12,7 +13,7 @@ await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-const source = 'public/assets/landmarks';
+const source = process.argv[3] ?? 'public/assets/landmarks';
 const dest = process.argv[2] ?? source;
 await mkdir(dest, { recursive: true });
 const primitives = (root) => root.listMeshes().flatMap((mesh) => mesh.listPrimitives());

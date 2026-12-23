@@ -2,10 +2,12 @@
 /**
  * Deterministic Hard-Surface Sci-Fi GLB Forge for Collex.
  *
- * Generates 17 multi-part, PBR-authored, meshopt-compressed GLB assets:
+ * Generates 15 multi-part, PBR-authored, meshopt-compressed GLB assets:
  *  - 5 Industrial Weapons   -> public/assets/weapons/*.glb   (<= 2,500 tris each)
- *  - 6 Boss Archetypes      -> public/assets/bosses/*.glb    (<= 6,000 tris each)
- *  - 6 Architectural Landmarks -> public/assets/landmarks/*.glb (<= 3,000 tris each)
+ *  - 6 Boss Archetypes      -> public/assets/bosses/*.glb    (<= 4,000 tris each)
+ *  - 4 Architectural Landmarks -> public/assets/landmarks/*.glb (<= 3,000 tris each)
+ *
+ * Use --only=studies to rebuild two unused landmark studies under assets-src/raw/.
  *
  * Every asset binds strictly to DESIGN.md color tokens and MOOD.md art direction
  * (brutalist chiaroscuro, couture-sci-fi silhouettes, zero medieval tropes).
@@ -1690,10 +1692,16 @@ const CATALOG = [
     roughnessFactor: 0.78,
     metallicFactor: 0.42,
   },
-  // 6 Architectural Landmarks
-  { category: 'landmarks', id: 'patch_bay_console', build: buildPatchBayConsole, standing: true },
+  // Four packaged landmarks and two authoring studies
+  {
+    category: 'landmarks',
+    id: 'patch_bay_console',
+    study: true,
+    build: buildPatchBayConsole,
+    standing: true,
+  },
   { category: 'landmarks', id: 'triptych_monolith', build: buildTriptychMonolith, standing: true },
-  { category: 'landmarks', id: 'bloom_panel_wall', build: buildBloomPanelWall, standing: true },
+  { category: 'landmarks', id: 'bloom_panel_wall', study: true, build: buildBloomPanelWall, standing: true },
   { category: 'landmarks', id: 'voronoi_coral_column', build: buildVoronoiCoralColumn, standing: true },
   { category: 'landmarks', id: 'subdeck_numbered_column', build: buildSubdeckNumberedColumn, standing: true },
   { category: 'landmarks', id: 'finale_split_monolith', build: buildFinaleSplitMonolith, standing: true },
@@ -1850,7 +1858,9 @@ async function exportAndOptimize(entry, io, tmpDir, weaponAtlas) {
   await doc.transform(weld());
 
   const rawPath = path.join(tmpDir, `${entry.id}.raw.glb`);
-  const outDir = path.join(OUT_ROOT, entry.category);
+  const outDir = entry.study
+    ? path.join(ROOT, 'assets-src', 'raw', 'studies')
+    : path.join(OUT_ROOT, entry.category);
   const outPath = path.join(outDir, `${entry.id}.glb`);
   fs.mkdirSync(outDir, { recursive: true });
   await io.write(rawPath, doc);
@@ -1923,7 +1933,9 @@ process.on('exit', () => fs.rmSync(tmpDir, { recursive: true, force: true }));
 const onlyArg = process.argv.find((a) => a.startsWith('--only='))?.split('=')[1];
 const onlyIdx = process.argv.indexOf('--only');
 const onlyCat = onlyArg ?? (onlyIdx !== -1 ? process.argv[onlyIdx + 1] : null);
-const targets = onlyCat ? CATALOG.filter((e) => e.category === onlyCat) : CATALOG;
+const targets = CATALOG.filter((entry) =>
+  entry.study ? onlyCat === 'studies' : !onlyCat || entry.category === onlyCat,
+);
 if (onlyCat && targets.length === 0) {
   throw new Error(`No catalog entries matched --only=${onlyCat}`);
 }

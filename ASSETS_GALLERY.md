@@ -13,9 +13,9 @@
 | Weapons | `public/assets/weapons/` | 9 | 1149.6 KB | Industrial sci-fi hardware (Meshopt GLB) |
 | Sector Bosses | `public/assets/bosses/` | 6 | 1778.4 KB | 5 Sector Sovereigns + Finale Sovereign |
 | Enemy Archetypes and Parts | `public/assets/enemies/` | 44 | 9.28 MB | Hard-surface & bio-mechanical combat units |
-| Biome Landmarks | `public/assets/landmarks/` | 47 | 3.61 MB | Monumental focal structures per sector |
+| Biome Landmarks | `public/assets/landmarks/` | 45 | 3.52 MB | Monumental focal structures per sector |
 | Environment Props | `public/assets/props/` | 95 | 18.78 MB | Environment and sector props |
-| **Total Packaged Assets** | `public/assets/` | **435 files** | **76.84 MB** | WebGPU + WebGL 2 compatible |
+| **Total Packaged Assets** | `public/assets/` | **433 files** | **76.75 MB** | WebGPU + WebGL 2 compatible |
 
 ## 2. Scanned PBR Surface Library (`public/assets/textures/`)
 
@@ -245,7 +245,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `winged_eye_swarm.glb` | `drone` | 0.90m | 2 bindings | 236.3 KB |
 | `wire_scribble_phantom.glb` | `runner` | 1.70m | 2 bindings | 261.1 KB |
 
-### 5.5 Biome Landmarks (47 GLBs in `public/assets/landmarks/`)
+### 5.5 Biome Landmarks (45 GLBs in `public/assets/landmarks/`)
 
 | File | Assigned Tilesets | Size |
 |---|---|---:|
@@ -267,7 +267,6 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `biome_tensile_web_pylon.glb` | `splintered_web` | 40.0 KB |
 | `biome_vellum_totem.glb` | `schematic_vellum` | 68.9 KB |
 | `biome_violet_truss.glb` | Supplemental architectural landmark | 37.1 KB |
-| `bloom_panel_wall.glb` | Supplemental architectural landmark | 29.7 KB |
 | `bloom_petal_fan.glb` | Supplemental architectural landmark | 82.5 KB |
 | `ferrofluid_poles.glb` | Supplemental architectural landmark | 92.9 KB |
 | `finale_split_monolith.glb` | Supplemental architectural landmark | 45.7 KB |
@@ -284,7 +283,6 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `outpost_collapse_mast.glb` | `hub_collapse` | 82.0 KB |
 | `outpost_foundry_ladle.glb` | `hub_foundry` | 66.3 KB |
 | `outpost_gallery_iris.glb` | `hub_gallery` | 109.3 KB |
-| `patch_bay_console.glb` | Supplemental architectural landmark | 57.2 KB |
 | `prism_tower.glb` | Supplemental architectural landmark | 90.9 KB |
 | `sodium_lamp_rack.glb` | Supplemental architectural landmark | 61.8 KB |
 | `subdeck_numbered_column.glb` | `subdeck_media` | 38.1 KB |
