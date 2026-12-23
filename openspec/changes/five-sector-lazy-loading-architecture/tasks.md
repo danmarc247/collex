@@ -2,8 +2,8 @@
 
 ## 1. Lazy-Loading Sector Registry & Code Splitting
 
-- [ ] 1.1 Implement static Sector manifests and dynamic-import loader in `src/engine/sectors/registry.ts`
-- [ ] 1.2 Create the 5 self-contained Sector modules (`src/engine/sectors/sector1.ts` through `sector5.ts`) with Vite async chunk splitting
+- [x] 1.1 Implement static manifests in `src/engine/sectors/manifests.ts` and the dynamic loader in `src/game/sectors/registry.ts`
+- [x] 1.2 Create the 5 self-contained Sector modules (`src/game/sectors/sector1.ts` through `sector5.ts`) with Vite async chunk splitting
 
 ## 2. GPU Memory Governance, Preload & Soak Verification
 

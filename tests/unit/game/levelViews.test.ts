@@ -234,13 +234,16 @@ describe('level change', () => {
     const ready = new Promise<void>((r) => {
       resolve = r;
     });
+    const aborted = vi.fn();
     const result = levels.build([
-      async () => {
+      async (_ctx, _sim, signal) => {
+        signal?.addEventListener('abort', aborted);
         await ready;
         return view;
       },
     ]);
     levels.dispose();
+    expect(aborted).toHaveBeenCalledOnce();
     resolve();
     await result;
     expect(view.dispose).toHaveBeenCalledTimes(1);

@@ -1,14 +1,14 @@
 /**
  * The files a place needs, from the same tables the level and figure views read. For downloads
- * ahead of time: nothing is loaded here.
+ * ahead of time, import only the matching table. Model and image fetches run in the prefetcher.
  */
 import { ANIMS, CHARACTERS, SURFACES } from '../../../engine/assets/manifest';
 import type { TierName } from '../../../engine/quality';
+import { findSectorForTileset, importSectorChunk } from '../../sectors/registry';
 import { bossSpecForTileset } from '../actors/bossModels';
 import { kitsOfZone } from '../actors/kits/table';
 import { neededSets } from './index';
 import { TILESET_LANDMARKS } from './murals';
-import { propSpecsFor } from './props/tilesetProps';
 import { SECONDARY_LANDMARKS } from './stations/landmarkAnchor';
 import { HUB_I_STATION_ASSETS } from './stations/stationBuilders';
 import { SECTORS, TILESETS, type TilesetId } from './tilesets';
@@ -18,7 +18,7 @@ const HUBS: ReadonlySet<TilesetId> = new Set(SECTORS.map((s) => s.hub));
 
 const sitePath = (path: string): string => path.replace(/^\/?(public\/)?/, '');
 
-export function placeFiles(id: TilesetId, tier: TierName): string[] {
+export async function placeFiles(id: TilesetId, tier: TierName): Promise<string[]> {
   const tileset = TILESETS[id];
   const files: string[] = [];
   for (const c of Object.values(CHARACTERS)) files.push(c.file);
@@ -28,7 +28,12 @@ export function placeFiles(id: TilesetId, tier: TierName): string[] {
     files.push(color, normal, orm);
   }
   if (TIER[tier].detail) {
-    for (const [, name] of propSpecsFor(tileset)) files.push(`assets/props/${name}.glb`);
+    const sector = findSectorForTileset(id);
+    if (!sector) throw new Error(`No sector for ${id}`);
+    const { props } = await importSectorChunk(sector.id);
+    const specs = props[id];
+    if (!specs) throw new Error(`No prop mapping for ${id}`);
+    for (const [, name] of specs) files.push(`assets/props/${name}.glb`);
     // Which of the two landmarks stands there depends on the seed of the floor.
     for (const glb of [TILESET_LANDMARKS[id].landmarkGlb, SECONDARY_LANDMARKS[id]]) if (glb) files.push(glb);
   }

@@ -7,6 +7,7 @@ import { calmFlickerLevel, flickerLevel } from '../../src/engine/flicker';
 import { QUALITY } from '../../src/engine/quality';
 import { createSettingsIntent } from '../../src/game/game/intents/settings';
 import { createHudStore } from '../../src/game/hud';
+import { createSectorLoader, SECTOR_MANIFESTS } from '../../src/game/sectors/registry';
 import { createLevelView, type LevelView } from '../../src/game/view/level';
 import { FLOOR_SETS, TILESET_FLOOR } from '../../src/game/view/level/floor/floorSurfaces';
 import { TILESET_IDS } from '../../src/game/view/level/tilesets';
@@ -165,6 +166,24 @@ async function cycle(level: Level, check?: (view: LevelView, sim: Sim) => Promis
 }
 
 describe('level view', () => {
+  test('mounting each sector activates only its own chunk before revealing the level', async () => {
+    const sectors = createSectorLoader();
+    for (const sector of SECTOR_MANIFESTS) {
+      const sim = fakeSim({ ...tinyLevel(), tilesetId: sector.zoneTilesets[0] });
+      const view = createLevelView(ctx, sim, sectors);
+      try {
+        expect(view.group.visible).toBe(false);
+        await view.ready;
+        expect(sectors.getActiveId()).toBe(sector.id);
+        expect(sectors.getLoadedIds()).toEqual([sector.id]);
+        expect(view.group.visible).toBe(true);
+      } finally {
+        view.dispose();
+        sim.world.destroy();
+      }
+    }
+  }, 60000);
+
   test('each mount applies the selected GPU memory budget even inside the same sector', async () => {
     const level = tinyLevel();
     for (const [tier, budgetMB] of [

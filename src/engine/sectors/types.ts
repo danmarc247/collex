@@ -18,24 +18,3 @@ export interface SectorManifest {
   readonly surfacePrefixes: readonly string[];
   readonly propPrefixes: readonly string[];
 }
-
-export interface LoadedSectorBundle {
-  readonly manifest: SectorManifest;
-  readonly loadedAtOrder: number;
-  readonly rosterModule: Record<string, unknown>;
-  readonly hazardsModule?: Record<string, unknown>;
-}
-
-export interface SectorLoaderOptions {
-  readonly onEvict?: (evictedId: SectorId) => void;
-}
-
-export interface SectorLoader {
-  load(id: SectorId): Promise<LoadedSectorBundle>;
-  preload(id: SectorId): Promise<void>;
-  unload(id: SectorId): boolean;
-  unloadExcept(activeId: SectorId): SectorId[];
-  getLoadedIds(): SectorId[];
-  isLoaded(id: SectorId): boolean;
-  getActiveId(): SectorId | null;
-}

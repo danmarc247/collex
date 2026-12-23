@@ -102,10 +102,11 @@ export function createLevelViews(deps: {
   let cancelPending: (() => void) | undefined;
   async function prepareViews(): Promise<View[] | null> {
     const ready: View[] = [];
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     const cancel = () => {
-      if (cancelled) return;
-      cancelled = true;
+      if (signal.aborted) return;
+      controller.abort();
       for (const view of ready) view.dispose();
       ready.length = 0;
     };
@@ -113,13 +114,13 @@ export function createLevelViews(deps: {
     try {
       const result = await Promise.all(
         modules.views.map(async (make) => {
-          const view = await make(ctx, sim);
-          if (cancelled) view.dispose();
+          const view = await make(ctx, sim, signal);
+          if (signal.aborted) view.dispose();
           else ready.push(view);
           return view;
         }),
       );
-      return cancelled ? null : result;
+      return signal.aborted ? null : result;
     } catch (reason) {
       cancel();
       if (disposed) return null;

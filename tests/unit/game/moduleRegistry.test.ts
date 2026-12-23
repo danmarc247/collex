@@ -9,8 +9,9 @@ vi.mock('../../../src/engine/audio', () => ({
     return { kind: 'audio' };
   },
 }));
+const levels = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock('../../../src/game/view/level', () => ({
-  createLevelView: () => ({ ready: Promise.resolve() }),
+  createLevelView: levels.create,
 }));
 const actors = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock('../../../src/game/view/actors', () => ({ createActorsView: actors.create }));
@@ -87,4 +88,23 @@ describe('loadModules', () => {
     factory.release?.();
     expect(dispose).toHaveBeenCalledTimes(1);
   });
+});
+
+test('aborting a level factory releases its view while the sector chunk is still pending', async () => {
+  const dispose = vi.fn();
+  let resolve!: () => void;
+  const ready = new Promise<void>((finish) => {
+    resolve = finish;
+  });
+  levels.create.mockReturnValueOnce({ ready, dispose });
+  const [make] = await loadViews({ warn: vi.fn() });
+  if (!make) throw new Error('missing level factory');
+  const controller = new AbortController();
+  const preparing = make({} as never, {} as never, controller.signal);
+  controller.abort();
+  const count = dispose.mock.calls.length;
+  resolve();
+  await expect(preparing).rejects.toMatchObject({ name: 'AbortError' });
+  expect(count).toBe(1);
+  expect(dispose).toHaveBeenCalledOnce();
 });

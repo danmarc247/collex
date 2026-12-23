@@ -862,13 +862,24 @@ The [Chromium soak test](tests/browser/assetMemorySoak.browser.test.ts) checks
 loader estimates and renderer geometry and texture counts after 20 unloads.
 It does not measure total driver memory.
 
-The [sector loader](src/game/sectors/registry.ts) has its own dynamic imports and
-tests. The live level view uses the manifests directly.
+Each set of view factories shares a [sector loader](src/game/sectors/registry.ts).
+During level preparation it imports the destination sector alongside floor and
+landmark downloads. The five chunks hold the prop mappings for all 21 places.
+The loader releases inactive bundle references on travel. JavaScript modules
+can stay in the browser module cache. Simulation code can also reach the
+rosters independently.
+
+[Background downloads](src/game/placeDownloads.ts) read the next likely place's
+mapping without changing the active sector. A pause, a newer destination or
+shutdown invalidates pending lists. Data Saver prevents speculative imports.
+Only the on-demand debug gallery and content checks need the full prop catalog.
 
 ```mermaid
 flowchart LR
   LEVEL["Level view"] --> MATCH["Resolve tileset and scope"]
-  MATCH --> LOADER["Asset loader"]
+  MATCH --> CHUNK["Import one sector prop table"]
+  CHUNK --> LOADER["Asset loader"]
+  MATCH --> LOADER
   LOADER --> CACHE["Surfaces, props, characters and animation clips"]
   CACHE --> TRACKER["Residency tracker"]
   MATCH -->|"scope change"| EVICT["Evict inactive scopes"]

@@ -3,6 +3,7 @@
  * shown, so it costs no frame time and nothing can pop in; the normal loaders find the files later.
  */
 export interface FilePrefetcher {
+  readonly enabled: boolean;
   /** Replaces what is still waiting. Files already fetched are left out. */
   want(paths: readonly string[]): void;
   /** While paused no new download starts: the files of the current place go first. */
@@ -50,6 +51,7 @@ export function createFilePrefetcher(opts: FilePrefetchOptions): FilePrefetcher 
   };
 
   return {
+    enabled,
     want(paths) {
       if (!enabled) return;
       waiting = [...new Set(paths)].filter((path) => !done.has(path));

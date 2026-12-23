@@ -179,3 +179,14 @@ describe('createSectorLoader', () => {
     expect(loader.isLoaded(1)).toBe(true);
   });
 });
+
+test('each async sector carries exactly its own playable prop tables', async () => {
+  const loader = createSectorLoader();
+  for (const manifest of SECTOR_MANIFESTS) {
+    const bundle = await loader.load(manifest.id);
+    const places = [manifest.hubTileset, ...manifest.zoneTilesets];
+    if (manifest.finaleTileset) places.push(manifest.finaleTileset);
+    expect(Object.keys(bundle.props).sort()).toEqual(places.sort());
+    for (const place of places) expect(bundle.props[place]).toHaveLength(8);
+  }
+});

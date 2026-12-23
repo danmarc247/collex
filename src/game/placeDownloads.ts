@@ -21,18 +21,33 @@ export function createPlaceDownloads(
   opts: FilePrefetchOptions,
 ): PlaceDownloads {
   const files = createFilePrefetcher(opts);
+  let generation = 0;
+  let disposed = false;
   return {
     shown(sim, now) {
-      if (!placeFiles) return;
+      if (disposed || !placeFiles || !files.enabled) return;
       const places = nextPlaces({
         ...now,
         place: resolveTileset(sim.level).id,
         clearedZones: new Set(listSectorModules().flatMap((m) => m.getHudSummary(sim).clearedZones)),
       });
-      files.want(places.flatMap((place) => placeFiles(place, tier)));
-      files.setPaused(false);
+      const request = ++generation;
+      files.setPaused(true);
+      void Promise.allSettled(places.map((place) => placeFiles(place, tier))).then((results) => {
+        if (request !== generation) return;
+        // A missing speculative chunk must not prevent travel or other prefetches.
+        files.want(results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])));
+        files.setPaused(false);
+      });
     },
-    pause: () => files.setPaused(true),
-    dispose: () => files.dispose(),
+    pause() {
+      generation++;
+      files.setPaused(true);
+    },
+    dispose() {
+      disposed = true;
+      generation++;
+      files.dispose();
+    },
   };
 }

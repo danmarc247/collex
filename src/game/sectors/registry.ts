@@ -1,10 +1,5 @@
 import { findSectorForTileset, getSectorManifest, SECTOR_MANIFESTS } from '../../engine/sectors/manifests';
-import type {
-  LoadedSectorBundle,
-  SectorId,
-  SectorLoader,
-  SectorLoaderOptions,
-} from '../../engine/sectors/types';
+import type { LoadedSectorBundle, SectorId, SectorLoader, SectorLoaderOptions } from './types';
 
 export type {
   LoadedSectorBundle,
@@ -12,10 +7,11 @@ export type {
   SectorLoader,
   SectorLoaderOptions,
   SectorManifest,
-} from '../../engine/sectors/types';
+} from './types';
 export { findSectorForTileset, getSectorManifest, SECTOR_MANIFESTS };
 
 interface SectorChunkModule {
+  readonly props: LoadedSectorBundle['props'];
   loadSectorBundle(loadedAtOrder?: number): Promise<LoadedSectorBundle>;
 }
 
@@ -23,7 +19,7 @@ interface SectorChunkModule {
  * Explicit switch-based dynamic import so Vite statically splits all 5 Sector chunks
  * (`sector1-*.js` .. `sector5-*.js`) without pulling Sectors II-V into boot.
  */
-function importSectorChunk(id: SectorId): Promise<SectorChunkModule> {
+export function importSectorChunk(id: SectorId): Promise<SectorChunkModule> {
   switch (id) {
     case 1:
       return import('./sector1');

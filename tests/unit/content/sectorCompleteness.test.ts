@@ -106,9 +106,9 @@ describe('Sectors I to V: nothing is missing', () => {
     expect([...missing]).toEqual([]);
   });
 
-  test.each(PLACES)('%s prefetch files exist and fit the level download budget', (place) => {
+  test.each(PLACES)('%s prefetch files exist and fit the level download budget', async (place) => {
     for (const tier of ['low', 'mid', 'high'] as const) {
-      const files = placeFiles(place, tier);
+      const files = await placeFiles(place, tier);
       expect(files.length).toBeGreaterThan(0);
       const bytes = files.reduce(
         (total, file) => total + fs.statSync(path.join(ROOT, 'public', file)).size,

@@ -44,5 +44,22 @@ describe('boot bundle', () => {
       modules.filter((id) => /\/node_modules\/(three-mesh-bvh|three\.quarks|quarks\.core)\//.test(id)),
     ).toEqual([]);
     expect(gzip).toBeLessThanOrEqual(BUDGET_GZIP_BYTES);
+
+    // Check built edges too. A static catalog import in a lazy view would bypass the boot check.
+    const sectorChunks = [...chunks.values()].filter((c) =>
+      c.moduleIds.some((id) => /\/game\/sectors\/sector[1-5]\.ts$/.test(id)),
+    );
+    expect(sectorChunks).toHaveLength(5);
+    const asyncTargets = new Set([...chunks.values()].flatMap((c) => c.dynamicImports));
+    const gameplay = new Set(boot);
+    for (const chunk of chunks.values()) {
+      if (chunk.moduleIds.some((id) => /\/game\/view\/level\/(index|placeFiles)\.ts$/.test(id)))
+        gameplay.add(chunk.fileName);
+    }
+    for (const name of gameplay) for (const dep of chunks.get(name)?.imports ?? []) gameplay.add(dep);
+    for (const chunk of sectorChunks) {
+      expect(asyncTargets.has(chunk.fileName), chunk.fileName).toBe(true);
+      expect(gameplay.has(chunk.fileName), chunk.fileName).toBe(false);
+    }
   }, 120_000);
 });

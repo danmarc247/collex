@@ -10,7 +10,7 @@ export type { Narrator, StoryDialogState };
 
 /** Builds a view for the current level. May load assets first. */
 export interface ViewFactory {
-  (ctx: ViewContext, sim: Sim): View | Promise<View>;
+  (ctx: ViewContext, sim: Sim, signal?: AbortSignal): View | Promise<View>;
   /** Release shared resources only when this factory leaves the game. */
   release?(): void;
 }
@@ -25,5 +25,5 @@ export interface GameModules {
   audio: AudioEngine | null;
   narrator: Narrator | null;
   /** Files a place needs, for downloads ahead of time. */
-  placeFiles?: (place: TilesetId, tier: TierName) => string[];
+  placeFiles?: (place: TilesetId, tier: TierName) => Promise<string[]>;
 }

@@ -1,0 +1,54 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createPlaceDownloads } from '../../../src/game/placeDownloads';
+import { createSim, destroySim } from '../../../src/sim/create';
+import type { Sim } from '../../../src/sim/sim';
+
+let sim: Sim;
+const title = { onTitle: true, hasProgress: true };
+beforeEach(() => {
+  sim = createSim({ scene: 'hub', seed: 7 });
+});
+afterEach(() => {
+  destroySim(sim);
+  vi.unstubAllGlobals();
+});
+
+test('data saver stops speculative sector imports as well as file transfers', () => {
+  vi.stubGlobal('navigator', { connection: { saveData: true } });
+  const list = vi.fn(async () => ['test.glb']);
+  const downloads = createPlaceDownloads(list, 'mid', { base: '/', fetchFile: vi.fn() });
+  downloads.shown(sim, title);
+  downloads.dispose();
+  expect(list).not.toHaveBeenCalled();
+});
+
+test.each(['pause', 'dispose', 'supersede'] as const)(
+  'delayed sector imports cannot restart old downloads after %s',
+  async (action) => {
+    let finish!: (files: string[]) => void;
+    const delayed = new Promise<string[]>((resolve) => {
+      finish = resolve;
+    });
+    const list = vi.fn(async () => ['new.glb']).mockReturnValueOnce(delayed);
+    const fetchFile = vi.fn(async (_url: string) => new Response('ok'));
+    const downloads = createPlaceDownloads(list, 'mid', { base: '/game/', fetchFile });
+    downloads.shown(sim, title);
+    expect(list).toHaveBeenCalledOnce();
+    if (action === 'supersede') downloads.shown(sim, title);
+    else downloads[action]();
+    finish(['old.glb']);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchFile.mock.calls.map(([url]) => url)).toEqual(action === 'supersede' ? ['/game/new.glb'] : []);
+    downloads.dispose();
+  },
+);
+
+test('a missing tutorial chunk leaves the other title prefetch available', async () => {
+  const list = vi.fn(async () => ['hub.glb']).mockRejectedValueOnce(new Error('offline'));
+  const fetchFile = vi.fn(async (_url: string) => new Response('ok'));
+  const downloads = createPlaceDownloads(list, 'mid', { base: '/', fetchFile });
+  downloads.shown(sim, { onTitle: true, hasProgress: false });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(fetchFile.mock.calls.map(([url]) => url)).toEqual(['/hub.glb']);
+  downloads.dispose();
+});

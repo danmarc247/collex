@@ -1,5 +1,6 @@
 import type { AudioEngine } from '../engine/audio/api';
 import type { GameModules, Narrator, ViewFactory } from './modules';
+import { createSectorLoader } from './sectors/registry';
 
 /**
  * The one list of pluggable modules. Each is loaded with a dynamic import so heavy systems
@@ -63,14 +64,21 @@ export async function loadViews(opts: Pick<RegistryOptions, 'warn'>): Promise<Vi
   ]);
   const views: ViewFactory[] = [];
   if (level) {
-    views.push(async (ctx, sim) => {
-      const view = level.createLevelView(ctx, sim);
+    const sectors = createSectorLoader();
+    views.push(async (ctx, sim, signal) => {
+      signal?.throwIfAborted();
+      const view = level.createLevelView(ctx, sim, sectors);
+      const cancel = () => view.dispose();
+      signal?.addEventListener('abort', cancel, { once: true });
       try {
         await view.ready;
+        signal?.throwIfAborted();
         return view;
       } catch (error) {
-        view.dispose();
+        if (!signal?.aborted) view.dispose();
         throw error;
+      } finally {
+        signal?.removeEventListener('abort', cancel);
       }
     });
   }

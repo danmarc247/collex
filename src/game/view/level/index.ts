@@ -27,6 +27,7 @@ import { hexWorldBounds } from '../../../sim/hex';
 import type { PropKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/sim';
 import { Run } from '../../../sim/traits';
+import { createSectorLoader, type SectorLoader } from '../../sectors/registry';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { createGalleryLevelView } from '../zones/galleryLevelView';
 import { createLitter } from './air/litter';
@@ -54,7 +55,6 @@ import { createOutpostHubMount } from './outpostHubMount';
 import { PaintLayer } from './paint/paintLayer';
 import { createPrologueMarkers, isPrologueCorridorLevel } from './prologueMarkers';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
-import { propSpecsFor } from './props/tilesetProps';
 import { createLandmarkAnchor, type LandmarkAnchorPart } from './stations/landmarkAnchor';
 import { createPortalVortex } from './stations/portalVortex';
 import { createStations, prefetchStationAssets, type StationsPart } from './stations/stationsView';
@@ -107,7 +107,11 @@ export function neededSets(tileset: TilesetSpec): SurfaceId[] {
   return [...sets].sort();
 }
 
-export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
+export function createLevelView(
+  ctx: ViewContext,
+  sim: Sim,
+  sectors: SectorLoader = createSectorLoader(),
+): LevelView {
   const level = sim.level;
   const tileset = resolveTileset(level);
   const sector = findSectorForTileset(tileset.id);
@@ -237,20 +241,31 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     );
   };
 
+  const prepareProps = async () => {
+    if (!sector) throw new Error(`No sector for ${tileset.id}`);
+    sectors.unloadExcept(sector.id);
+    const bundle = await sectors.load(sector.id);
+    const specs = bundle.props[tileset.id];
+    if (!specs) throw new Error(`No prop mapping for ${tileset.id}`);
+    if (disposed || !tier.detail) return [];
+    return Promise.all(
+      specs.map(async ([kind, name, height, tint]) => ({
+        kind,
+        tint,
+        template: await loadPropModel(name, height, scope),
+      })),
+    );
+  };
+
   const build = async () => {
-    // Photorealistic CC0 Poly Haven PBR props (WebP + meshopt optimized, instanced in 1 draw call per kind).
-    // Prop and station models download beside the surfaces, not after them.
-    const propSpecs = tier.detail ? propSpecsFor(tileset) : [];
-    const pendingProps = Promise.all(propSpecs.map(([, name, h]) => loadPropModel(name, h)));
     prefetchStationAssets(level);
-    const [loadedProps] = await Promise.all([pendingProps, prepareLandmark(), prepareSurfaces()]);
+    const [loadedProps] = await Promise.all([prepareProps(), prepareLandmark(), prepareSurfaces()]);
     if (disposed) return;
     if (!floor || !walls || !kitMat) throw new Error('level view: incomplete surface preparation');
     const instantReveal = ctx.testMode || ctx.reducedMotion;
     if (instantReveal) propReveal = 1;
     const propOverrides: Partial<Record<PropKind, PropOverride>> = {};
-    propSpecs.forEach(([kind, , , tint], idx) => {
-      const tpl = loadedProps[idx];
+    loadedProps.forEach(({ kind, tint, template: tpl }) => {
       if (!tpl) return;
       const mat = new THREE.MeshStandardNodeMaterial({
         color: tint,
