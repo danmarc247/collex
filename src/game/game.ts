@@ -270,7 +270,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     reducedMotion: () => settings.current.reducedMotion,
     collapsing: () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
   });
-  const offPreview = bindVfxPreview(orbitalTransition, tension, focus);
+  const offPreview = bindVfxPreview(ctx, orbitalTransition, tension, focus, feedback, quarksFx);
   const setVolumes = () => applyVolumes(audio, tension.musicDriver, settings.current);
   setVolumes();
   const mixFor = createAudioMix({

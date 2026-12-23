@@ -238,7 +238,7 @@ describe('Debug Menu VFX Tab (vfxTab.ts)', () => {
     };
 
   test('renders all VFX_REGISTRY entries including all 14 CW/CCW orbital glitch variants', () => {
-    expect(VFX_REGISTRY.length).toBeGreaterThanOrEqual(38);
+    expect(VFX_REGISTRY.length).toBeGreaterThanOrEqual(35);
     expect(ORBITAL_GLITCH_VARIANTS).toHaveLength(14);
 
     const log = vi.fn();
@@ -379,7 +379,7 @@ describe('Debug Menu VFX Tab (vfxTab.ts)', () => {
     tab.dispose?.();
   });
 
-  test('handles TOGGLE states, active badge, apply_ailment command, and CLEAR ALL TOGGLES', () => {
+  test('handles TOGGLE states, active badge, and CLEAR ALL TOGGLES without touching the simulation', () => {
     const controller = createVfxPreviewController();
     const onToggle = vi.fn();
     controller.onToggle(onToggle);
@@ -401,12 +401,12 @@ describe('Debug Menu VFX Tab (vfxTab.ts)', () => {
     expect(burnBtn?.getAttribute('aria-pressed')).toBe('false');
     expect(activeBadge?.textContent).toBe('0 ACTIVE');
 
-    // Toggle burn ON -> dispatches collex:vfx-preview + emits apply_ailment
+    // Toggle burn ON -> dispatches collex:vfx-preview + sends no command to the simulation
     burnBtn?.click();
     expect(burnBtn?.textContent).toBe('ACTIVE');
     expect(burnBtn?.getAttribute('aria-pressed')).toBe('true');
     expect(activeBadge?.textContent).toBe('1 ACTIVE');
-    expect(command).toHaveBeenCalledWith({ type: 'apply_ailment', ailment: 'burn', amount: 100 });
+    expect(command).not.toHaveBeenCalled();
     expect(received[0]).toEqual({
       id: 'ailment_burn_glow',
       category: 'ailment_glow',
@@ -418,7 +418,7 @@ describe('Debug Menu VFX Tab (vfxTab.ts)', () => {
     lowHpBtn?.click();
     expect(lowHpBtn?.textContent).toBe('ACTIVE');
     expect(activeBadge?.textContent).toBe('2 ACTIVE');
-    expect(command).toHaveBeenCalledTimes(1);
+    expect(command).not.toHaveBeenCalled();
     expect(received[1]).toEqual({
       id: 'ailment_low_hp_glow',
       category: 'ailment_glow',
@@ -438,6 +438,18 @@ describe('Debug Menu VFX Tab (vfxTab.ts)', () => {
       { id: 'ailment_low_hp_glow', category: 'ailment_glow', mode: 'toggle', active: false },
     ]);
 
+    tab.dispose?.();
+  });
+
+  test('an effect that belongs to a place has no button and names the place', () => {
+    const tab = mountCtrl(createVfxPreviewController())({ log: vi.fn() });
+    const fixed = VFX_REGISTRY.filter((e) => e.seenAt);
+    expect(fixed.length).toBeGreaterThan(0);
+    for (const entry of fixed) {
+      const card = tab.el.querySelector(`[data-vfx-id="${entry.id}"]`);
+      expect(card?.querySelector('[data-vfx-action]')).toBeNull();
+      expect(card?.querySelector('.dbgx-vfx-place')?.textContent).toBe(`SEE IT: ${entry.seenAt}`);
+    }
     tab.dispose?.();
   });
 

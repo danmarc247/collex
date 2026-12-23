@@ -27,16 +27,10 @@ const EXPECTED_CORE_IDS_BY_CATEGORY: Readonly<
     'boss_death_climax',
     'rare_death_burst',
   ],
-  boss_telegraph: ['boss_slam_ring', 'boss_cone_sweep', 'boss_molten_hazard', 'boss_summon_beacon'],
-  locomotion_fx: ['dodge_afterimage_burst', 'sprint_gate_laser'],
-  hub_vfx: ['hub_tactical_hologram', 'hub_calibration_spark', 'hub_debrief_beacon', 'hub_rig_inspection_pad'],
-  environment_fx: [
-    'hub_skylight_rain',
-    'hub_steam_vents',
-    'fluorescent_flicker_surge',
-    'floor_descent_transition',
-    'zone_tension_climax',
-  ],
+  boss_telegraph: ['boss_slam_ring', 'boss_cone_sweep', 'boss_ground_fissure', 'boss_piercing_lance'],
+  locomotion_fx: ['dodge_afterimage_burst'],
+  hub_vfx: ['hub_tactical_hologram', 'hub_debrief_beacon', 'hub_rig_inspection_pad'],
+  environment_fx: ['hub_skylight_rain', 'hub_steam_vents', 'floor_descent_transition', 'zone_tension_climax'],
 };
 
 describe('VFX Debug Registry', () => {

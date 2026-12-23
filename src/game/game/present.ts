@@ -10,7 +10,7 @@ import type { Flow } from '../flow';
 import type { Hud } from '../hud';
 import { createArrivalHud } from '../hud/arrival';
 import type { GroundCursor } from '../view/cursor';
-import type { QuarksFx } from '../view/fx/quarks';
+import { hitBurst, type QuarksFx } from '../view/fx/quarks';
 import type { HeroPosition } from './heroPosition';
 import { createLevelGrade } from './levelGrade';
 import type { LevelViews } from './levelViews';
@@ -104,9 +104,7 @@ export function createPresent(deps: {
   const updateParticles = (events: readonly SimEvent[], dt: number): void => {
     if (!particles) return;
     for (const ev of events) {
-      if (ev.type === 'hit') {
-        particles.burst(ev.x, 1.0, ev.z, ev.crit ? 0xff2442 : 0x18e0d0, ev.crit ? 22 : 10);
-      }
+      if (ev.type === 'hit') hitBurst(particles, ev);
     }
     particles.update(dt);
   };

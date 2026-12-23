@@ -226,6 +226,7 @@ export function createActorSync({
       playerGlowInput.staticDebt = pl.staticDebt[id] ?? 0;
       playerGlowInput.qualityTier = ctx.quality.tier;
       playerGlowInput.reducedMotion = ctx.reducedMotion;
+      ctx.effectPreview?.tint(playerGlowInput);
       playerGlowPos.x = a.x;
       playerGlowPos.z = a.z;
       const glowState = computePlayerGlowState(playerGlowInput);

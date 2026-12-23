@@ -9,7 +9,7 @@
 
 ## 2. Integration and Verification
 
-- [ ] 2.1 Integrate overlay machine with `src/game/flow.ts` and verify game flow integration tests pass with `npm test`.
+- [x] 2.1 Integrate overlay machine with `src/game/flow.ts` and verify game flow integration tests pass with `npm test`.
 - [ ] 2.2 Run `npm run verify` and ensure all tests, typechecks, lints, and spec traces pass successfully.
 
 ## Workflow follow-up

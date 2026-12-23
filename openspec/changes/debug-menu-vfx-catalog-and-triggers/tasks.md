@@ -5,6 +5,6 @@
 - [x] 1.3 Register player ailment glows, hit/crit bursts, and dodge afterimages in `vfxRegistry.ts`.
 - [x] 1.4 Register boss telegraphs, calibration sparks, and hub micro-FX in `vfxRegistry.ts`.
 - [x] 2.1 Build `src/game/hud/debug/vfxTab.ts` rendering registry entries with filter chips and search.
-- [ ] 2.2 Implement live trigger and toggle button handlers for previewing visual effects in the Debug Menu.
-- [ ] 3.1 Implement permanent completeness unit test verifying all subsystem VFX IDs are registered in `vfxRegistry.ts`.
-- [ ] 3.2 Validate OpenSpec changes successfully via `openspec validate`.
+- [x] 2.2 Implement live trigger and toggle button handlers for previewing visual effects in the Debug Menu.
+- [x] 3.1 Implement permanent completeness unit test verifying all subsystem VFX IDs are registered in `vfxRegistry.ts`.
+- [x] 3.2 Validate OpenSpec changes successfully via `openspec validate`.

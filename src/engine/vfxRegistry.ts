@@ -33,6 +33,8 @@ export interface VfxEntry {
   readonly category: VfxCategory;
   readonly mode: VfxMode;
   readonly description: string;
+  /** Part of a place and always on there: no button, the menu names the place. */
+  readonly seenAt?: string;
   readonly reducedMotionSafe: boolean;
   readonly tags: readonly string[];
 }
@@ -193,6 +195,7 @@ const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
     category: 'combat_fx',
     mode: 'trigger',
     description: 'Proving Bay target emissive impact flash and kinetic recoil feedback.',
+    seenAt: 'Outpost I, Proving Bay: hit a dummy',
     reducedMotionSafe: true,
     tags: Object.freeze(['combat', 'proving_bay', 'dummy', 'flash', 'hit']),
   }),
@@ -237,22 +240,22 @@ const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
     tags: Object.freeze(['boss', 'telegraph', 'cone', 'cleave', 'sweep', 'arc']),
   }),
   Object.freeze({
-    id: 'boss_molten_hazard',
-    label: 'Boss Molten Hazard',
+    id: 'boss_ground_fissure',
+    label: 'Boss Ground Fissure',
     category: 'boss_telegraph',
     mode: 'toggle',
-    description: 'Persistent foundry/boss molten floor hazard perimeter with thermal boundary markers.',
+    description: 'Jagged branches of the floor hazard a boss is about to split open.',
     reducedMotionSafe: true,
-    tags: Object.freeze(['boss', 'telegraph', 'molten', 'hazard', 'zone', 'fire']),
+    tags: Object.freeze(['boss', 'telegraph', 'fissure', 'hazard', 'zone']),
   }),
   Object.freeze({
-    id: 'boss_summon_beacon',
-    label: 'Boss Summon Beacon',
+    id: 'boss_piercing_lance',
+    label: 'Boss Piercing Lance',
     category: 'boss_telegraph',
-    mode: 'trigger',
-    description: 'Vertical reinforcement beacon pulse signaling incoming boss encounter add spawns.',
+    mode: 'toggle',
+    description: 'Long beams marking the lines of an incoming boss lance.',
     reducedMotionSafe: true,
-    tags: Object.freeze(['boss', 'telegraph', 'summon', 'beacon', 'spawn']),
+    tags: Object.freeze(['boss', 'telegraph', 'lance', 'beam', 'line']),
   }),
 
   // Locomotion FX
@@ -265,15 +268,6 @@ const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
     reducedMotionSafe: false,
     tags: Object.freeze(['locomotion', 'dodge', 'roll', 'afterimage', 'trail', 'ghost']),
   }),
-  Object.freeze({
-    id: 'sprint_gate_laser',
-    label: 'Sprint Gate Laser',
-    category: 'locomotion_fx',
-    mode: 'toggle',
-    description: 'Outpost-04 movement course laser timing gate beam and trip-state indicator.',
-    reducedMotionSafe: true,
-    tags: Object.freeze(['locomotion', 'sprint', 'gate', 'laser', 'course']),
-  }),
 
   // Hub VFX
   Object.freeze({
@@ -283,24 +277,17 @@ const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
     mode: 'toggle',
     description:
       'Central rotunda Sector 01 tactical hologram diorama with wing status nodes and threat core.',
+    seenAt: 'Outpost I, rotunda',
     reducedMotionSafe: true,
     tags: Object.freeze(['hub', 'rotunda', 'hologram', 'diorama', 'sector_01']),
-  }),
-  Object.freeze({
-    id: 'hub_calibration_spark',
-    label: 'Calibration Bench Spark',
-    category: 'hub_vfx',
-    mode: 'trigger',
-    description: 'Gaffer calibration bench electric weld spark shower and diagnostic flash.',
-    reducedMotionSafe: true,
-    tags: Object.freeze(['hub', 'calibration', 'bench', 'spark', 'gaffer']),
   }),
   Object.freeze({
     id: 'hub_debrief_beacon',
     label: 'Hub Debrief Beacon',
     category: 'hub_vfx',
     mode: 'toggle',
-    description: 'Supervisor wing holographic debrief terminal beacon and uplink column.',
+    description: 'Pulsing marker above a crew member who has a debrief for the player.',
+    seenAt: 'Outpost I, above a crew member with news',
     reducedMotionSafe: true,
     tags: Object.freeze(['hub', 'debrief', 'beacon', 'supervisor', 'ultraviolet']),
   }),
@@ -310,6 +297,7 @@ const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
     category: 'hub_vfx',
     mode: 'toggle',
     description: 'Proving Bay rig inspection floor projection grid and alignment ring.',
+    seenAt: 'Outpost I, Proving Bay',
     reducedMotionSafe: true,
     tags: Object.freeze(['hub', 'rig', 'inspection', 'pad', 'proving_bay']),
   }),
@@ -321,6 +309,7 @@ const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
     category: 'environment_fx',
     mode: 'toggle',
     description: 'Outpost-04 skylight rain streaks, shaft mist, and wet grate puddle ripples.',
+    seenAt: 'Outpost I, under the skylight',
     reducedMotionSafe: true,
     tags: Object.freeze(['environment', 'hub', 'rain', 'skylight', 'wetness', 'ripples']),
   }),
@@ -330,17 +319,9 @@ const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
     category: 'environment_fx',
     mode: 'toggle',
     description: 'Pressurized industrial steam plumes rising from flooded Outpost-04 floor grates.',
+    seenAt: 'Outpost I, floor grates',
     reducedMotionSafe: true,
     tags: Object.freeze(['environment', 'hub', 'steam', 'vents', 'fog', 'atmosphere']),
-  }),
-  Object.freeze({
-    id: 'fluorescent_flicker_surge',
-    label: 'Fluorescent Flicker Surge',
-    category: 'environment_fx',
-    mode: 'trigger',
-    description: 'Overhead industrial lightbox ballast surge triggering synchronized strobe/dying flicker.',
-    reducedMotionSafe: false,
-    tags: Object.freeze(['environment', 'lighting', 'fluorescent', 'flicker', 'strobe', 'ballast']),
   }),
   Object.freeze({
     id: 'floor_descent_transition',

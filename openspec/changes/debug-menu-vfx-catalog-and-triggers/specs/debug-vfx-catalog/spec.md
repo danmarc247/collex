@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Authoritative VFX Registry Definitions
-The system SHALL provide a single typed registry in `src/engine/vfxRegistry.ts` containing all visual effects grouped by category (`orbital_glitch`, `ailment_glow`, `combat_fx`, `boss_telegraph`, `locomotion_fx`, `hub_vfx`, `environment_fx`), exposing `{ id, label, category, mode, description, reducedMotionSafe }` for each entry.
+The system SHALL provide a single typed registry in `src/engine/vfxRegistry.ts` containing all visual effects grouped by category (`orbital_glitch`, `ailment_glow`, `combat_fx`, `boss_telegraph`, `locomotion_fx`, `hub_vfx`, `environment_fx`), exposing `{ id, label, category, mode, description, reducedMotionSafe }` for each entry. An effect that is a fixed part of a place SHALL also name that place in `seenAt`. The registry SHALL list only effects the game has.
 
 #### Scenario: Registry Structure Loaded
 - **WHEN** the VFX registry module is imported
@@ -32,18 +32,18 @@ The system SHALL register player ailment glows (`burn`, `poison`, `shock`, `low_
 - **THEN** hit and crit burst particle systems execute a preview playback.
 
 ### Requirement: Boss Telegraph and Environment Effect Registration
-The system SHALL register boss slam/cone/hazard telegraphs, calibration bench sparks, and hub hologram/steam/rain micro-FX within the registry.
+The system SHALL register the four boss warnings (slam ring, cone sweep, piercing lance, ground fissure) and the hub hologram, steam and rain micro-FX within the registry.
 
 #### Scenario: Boss Telegraph Presence
 - **WHEN** querying boss telegraph entries
-- **THEN** slam, cone, and hazard telegraph visual effects are fully registered.
+- **THEN** slam ring, cone sweep, piercing lance and ground fissure are registered.
 
 #### Scenario: Environment Micro FX Presence
 - **WHEN** querying hub and environment categories
-- **THEN** calibration bench sparks and hub hologram/steam/rain micro-FX are registered.
+- **THEN** the hub hologram, steam and rain micro-FX are registered and each names the place where it is seen.
 
 ### Requirement: Debug Menu VFX Tab and Filtering Controls
-The system SHALL render every registry entry inside the in-game Debug Menu (`Tab` / `F9`) in `src/game/hud/debug/vfxTab.ts` with category filter chips, search box, live trigger/toggle buttons, and `>= 12px` Swiss-brutalist typography.
+The system SHALL render every registry entry inside the in-game Debug Menu (`Tab` / `F9`) in `src/game/hud/debug/vfxTab.ts` with category filter chips, search box, live trigger/toggle buttons (the place instead of a button for an entry with `seenAt`), and `>= 12px` Swiss-brutalist typography.
 
 #### Scenario: Category Filtering and Search
 - **WHEN** interacting with filter chips or typing in the search box in the VFX tab

@@ -357,7 +357,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         afterimages?.update(
           roster.playerActor?.rig ?? null,
           roster.playerActor
-            ? storeOf(s.world, Player).state[eid(roster.playerActor.ent)] === 'dodge'
+            ? storeOf(s.world, Player).state[eid(roster.playerActor.ent)] === 'dodge' ||
+                ctx.effectPreview?.dodging(frame.tick) === true
             : false,
           frame.tick,
           frame.time,
@@ -366,6 +367,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.setReducedMotion(ctx.reducedMotion, ctx.reduceFlashing);
       fx.setBossArchetype(BOSS_DEATH_ARCHETYPE_BY_MODEL[roster.activeBossSpec.id] ?? 'ochre_sovereign');
       fx.onEvents(events, frame.time, lookup);
+      ctx.effectPreview?.draw(fx, { tick: frame.tick, time: frame.time, lookup });
       fx.syncLiveBossState(s, frame.time);
       fx.setWorldTextEnabled(ctx.combatText ?? true);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);

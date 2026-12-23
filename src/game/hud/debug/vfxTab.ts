@@ -33,12 +33,6 @@ export interface VfxPreviewEventDetail {
 
 type FilterCategory = 'ALL' | VfxCategory;
 
-const AILMENT_COMMAND_BY_ID: Readonly<Record<string, 'burn' | 'poison' | 'shock'>> = {
-  ailment_burn_glow: 'burn',
-  ailment_poison_glow: 'poison',
-  ailment_shock_glow: 'shock',
-};
-
 const defaultPreviewController = createVfxPreviewController();
 
 function ensureVfxStyles(): void {
@@ -140,6 +134,10 @@ function ensureVfxStyles(): void {
   justify-content: space-between;
   gap: 8px;
 }
+.hud .dbgx-vfx-place {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
 .hud .dbgx-vfx-btn {
   min-width: 96px;
   text-align: center;
@@ -238,6 +236,19 @@ export function createVfxTabMount(
         chip(entry.reducedMotionSafe ? 'REDUCED SAFE' : 'MOTION FX', 'muted-chip'),
       );
 
+      const about = [
+        head,
+        h('div', { class: 'dbgx-vfx-title', text: entry.label }),
+        h('div', { class: 'dbgx-vfx-id mono', text: entry.id }),
+        h('p', { class: 'dbgx-vfx-desc', text: entry.description }),
+        h('div', { class: 'dbgx-vfx-tags mono', text: entry.tags.join(' · ') }),
+      ];
+      if (entry.seenAt) {
+        const place = h('div', { class: 'dbgx-vfx-footer dbgx-vfx-place', text: `SEE IT: ${entry.seenAt}` });
+        card.append(...about, place);
+        return card;
+      }
+
       const actionBtn = h('button', {
         type: 'button',
         class: entry.mode === 'trigger' ? 'dbg-btn accent dbgx-vfx-btn' : 'dbg-btn dbgx-vfx-btn',
@@ -284,12 +295,6 @@ export function createVfxTabMount(
             mode: entry.mode,
             active: nextActive,
           });
-          if (nextActive && entry.category === 'ailment_glow') {
-            const ailment = AILMENT_COMMAND_BY_ID[entry.id];
-            if (ailment) {
-              ctx.intents?.command({ type: 'apply_ailment', ailment, amount: 100 });
-            }
-          }
           ctx.intents?.uiSound('click');
           ctx.log(`Toggled VFX: ${entry.label} (${entry.id}) -> ${nextActive ? 'ACTIVE' : 'OFF'}`);
           syncStateUi();
@@ -298,14 +303,7 @@ export function createVfxTabMount(
 
       const footer = h('div', { class: 'dbgx-vfx-footer' }, actionBtn, countBadge ?? null);
 
-      card.append(
-        head,
-        h('div', { class: 'dbgx-vfx-title', text: entry.label }),
-        h('div', { class: 'dbgx-vfx-id mono', text: entry.id }),
-        h('p', { class: 'dbgx-vfx-desc', text: entry.description }),
-        h('div', { class: 'dbgx-vfx-tags mono', text: entry.tags.join(' · ') }),
-        footer,
-      );
+      card.append(...about, footer);
 
       cardControls.set(entry.id, { card, btn: actionBtn, countBadge, mode: entry.mode });
       return card;

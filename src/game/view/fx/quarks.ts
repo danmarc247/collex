@@ -42,6 +42,14 @@ interface PooledBurst {
   seq: number;
 }
 
+/** The burst of a hit: small and cyan, larger and red for a critical one. */
+export function hitBurst(
+  particles: Pick<QuarksFx, 'burst'> | null,
+  at: { x: number; z: number; crit: boolean },
+): void {
+  particles?.burst(at.x, 1.0, at.z, at.crit ? 0xff2442 : 0x18e0d0, at.crit ? 22 : 10);
+}
+
 export function createQuarksFx(parent: THREE.Object3D): QuarksFx {
   // Quarks unregisters emitters whose root is not a Scene on the first update.
   // The actor effects group is still detached while its constructor runs.

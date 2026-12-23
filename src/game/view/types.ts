@@ -34,6 +34,8 @@ export interface ViewContext {
   reduceFlashing?: boolean;
   /** Toggle for 3D floating combat numbers and special event text (Settings). */
   combatText?: boolean;
+  /** Effects the Debug menu asks for. */
+  effectPreview?: import('./actors/effectPreview').EffectPreview;
 }
 
 /** A view module: built for one level, updated once per rendered frame, disposed on level change. */

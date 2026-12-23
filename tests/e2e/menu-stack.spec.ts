@@ -10,7 +10,10 @@ test('keyboard navigation dismisses one screen and releases pointer input to the
   await page.keyboard.press('Escape');
   await frame();
   await expect(root).toHaveAttribute('data-menu-stack', 'pause');
-  await expect(scrim).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.72)');
+  await expect(scrim).toHaveCSS(
+    'background-color',
+    /^(rgba\(0, 0, 0, 0\.72\)|color\(srgb 0 0 0 \/ 0\.72\))$/,
+  );
   await expect(page.getByTestId('pause-resume')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   const opener = page.getByTestId('pause-settings');
