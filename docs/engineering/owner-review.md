@@ -28,7 +28,7 @@ The owner reviewed all 23 pictures on 23 December. Conditional approval takes ef
 | 7 | **[Applied and approved](media/decisions/station-260.png). Allow more panel width at very large text sizes.**<br>Original question · Keep the scrolling side panel clear of the action dock at high text scale? | ![Panel](media/station-260-after.png) |
 | 8 | **Approved. Keep the reduced glow.**<br>Original question · Keep the reduced glow on bright floors with the current warning contrast? | ![White floor](media/walls/white-outline.png) |
 | 9 | **Approved. Use clear kits with metal in Sector IV.**<br>Original question · Keep the clear enemy kits with metal in Sector IV? | ![Kit alternatives](media/decisions/kits.jpg) |
-| 10 | **Review again. Compare the [original](media/decisions/cave.png) with the added cover in REVIEW. Paths remain passable. Campaign replay pending.**<br>Original question · Keep the open centre and protected paths through cave rooms? | ![Tenement seed 3, room 33](media/decisions/cave-cover.png) |
+| 10 | **Review again. Compare the [original](media/decisions/cave.png) with the added cover in REVIEW. Seed 7 cleared all 15 Zones and the finale.**<br>Original question · Keep the open centre and protected paths through cave rooms? | ![Tenement seed 3, room 33](media/decisions/cave-cover.png) |
 
 ## Opening and finale
 

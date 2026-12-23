@@ -1,5 +1,7 @@
 # Campaign survival on 23 December 2026
 
+**Cave cover replay at `59ea43e0`.** One seed 7 rifle character completed all 15 Zones, four repeats and the Wet Room finale, with one Corroded Noir death and no navigation timeouts. The run took 355 minutes of simulated play, including a 164-second final boss fight. This confirms one complete route after the cover change. It does not settle the earlier Sodium Lightbox failures on other seeds.
+
 **Seven of nine runs finished at `b550374d`.** The seed 11 shotgun and seed 23
 halberd characters each died five times in Sodium Lightbox. The other seven
 cleared all 15 Zones, reached level 27, repeated four Zones to reach level 30
