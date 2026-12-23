@@ -1,0 +1,89 @@
+# Campaign survival on 23 December 2026
+
+**All nine characters cleared every Zone and the finale.** Each reached level 27
+after the 15 Zones, then played four repeat Zones to enter the finale at level 30.
+Across 209 attempts there were 180 clears, six deaths and 23 navigation timeouts.
+No single hit cost more than 34.4% of maximum health, rounded to one decimal place.
+
+The simulation starts a new character, plays the prologue, shops, equips drops,
+uses healing and goes through the gates. The player can die. A Zone gets at most
+five tries. The script supplies story decisions and signatures, including chapter 15
+and knowledge 90. It does not measure dialogue, reading time, visual clarity or
+human skill. The separate invulnerable arena comparisons are excluded.
+
+The first table counts all visits including repeats. Minutes are simulated time inside
+Zones, including retries. A lost attempt reached the one-hour limit or spent three
+minutes without landing a hit or entering a new floor. The second table excludes
+repeat visits. It gives median total minutes per Zone and median seconds for defeated
+Zone bosses, excluding floor bosses. Damage totals use fractions of maximum health at
+the time of each hit. The final column excludes shield absorption.
+
+Revision `53af6b4b` · 9 campaigns
+
+| Seed | Weapon | Deaths | Lost | Repeats | Minutes | Result |
+|---:|---|---:|---:|---:|---:|---|
+| 11 | halberd | 1 | 1 | 4 | 440.3 | Finished |
+| 11 | rifle | 0 | 3 | 4 | 355.5 | Finished |
+| 11 | shotgun | 0 | 4 | 4 | 475.0 | Finished |
+| 23 | halberd | 1 | 2 | 4 | 447.9 | Finished |
+| 23 | rifle | 0 | 0 | 4 | 381.1 | Finished |
+| 23 | shotgun | 3 | 3 | 4 | 512.8 | Finished |
+| 7 | halberd | 0 | 1 | 4 | 418.4 | Finished |
+| 7 | rifle | 1 | 3 | 4 | 355.8 | Finished |
+| 7 | shotgun | 0 | 6 | 4 | 496.9 | Finished |
+
+| Zone | Entry level | Cleared | Deaths | Lost | Minutes | Boss (s) | Most damage including shields | Largest HP hit |
+|---|---|---:|---:|---:|---:|---:|---|---:|
+| corroded_noir | 1 | 9/9 | 2 | 0 | 25.4 | 86 | rorschach_auditor (boss), melee (36%) | 27.8% |
+| subdeck_media | 3 | 9/9 | 0 | 0 | 28.6 | 146 | deck05_sovereign (boss), melee (49%) | 33.3% |
+| cyanotype_vault | 5 | 9/9 | 0 | 2 | 36.1 | 200 | prussian_architect (boss), melee (51%) | 34.4% |
+| sodium_lightbox | 7 | 9/9 | 4 | 0 | 25.4 | 151 | overheating, hazard (45%) | 16.5% |
+| ferrofluid_forge | 9 | 9/9 | 0 | 1 | 28.4 | 110 | copper_oxide_king (boss), melee (64%) | 23.5% |
+| amber_dew | 11 | 9/9 | 0 | 0 | 41.4 | 104 | overheating, hazard (43%) | 19.8% |
+| bloom_gallery | 13 | 9/9 | 0 | 0 | 19.2 | 148 | chrome_dreadnought (boss), melee (83%) | 20.9% |
+| triptych_monolith | 15 | 9/9 | 0 | 0 | 23.6 | 108 | chrome_dreadnought (boss), melee (83%) | 16.3% |
+| polarized_prism | 17 | 9/9 | 0 | 3 | 27.4 | 87 | chrome_dreadnought (boss), melee (79%) | 18.9% |
+| white_void | 19 | 9/9 | 0 | 3 | 15.2 | 83 | alabaster_coral (boss), melee (84%) | 12.9% |
+| schematic_vellum | 21 | 9/9 | 0 | 3 | 17.6 | 77 | compass_vector (boss), melee (77%) | 15.9% |
+| frost_monolith | 23 | 9/9 | 0 | 6 | 22.7 | 77 | ink_colossus (boss), melee (84%) | 12.3% |
+| splintered_web | 24 | 9/9 | 0 | 1 | 14.3 | 68 | splintered_weaver (boss), melee (62%) | 6.3% |
+| astrolabe_abyss | 25 | 9/9 | 0 | 0 | 17.7 | 72 | celestial_parallax (boss), melee (66%) | 9.7% |
+| synaptic_cortex | 26 | 9/9 | 0 | 3 | 21.7 | 69 | cortex_node_zero (boss), melee (58%) | 9.0% |
+| wet_room_finale | 30 | 9/9 | 0 | 0 | 2.0 | 68 | pale_sovereign (boss), melee (94%) | 0.3% |
+
+## What still needs attention
+
+- At `2ecac6af` both seed 23 rifle and halberd runs died five times in Amber Dew.
+  In the first floor replay the bot alternated between two enemies across a wall.
+  It now stays with a target after repeated reversals without progress. Both runs
+  cleared on their first attempt. No damage or enemy tuning changed.
+- Four of the six deaths were burns in Sodium Lightbox. The other two were melee
+  deaths in Corroded Noir. The 23 navigation timeouts ended with a nearby hostile
+  (15), distant hostile (1), backtrack (1) or drop (6). These are the bot's last
+  actions. Collex-6suc and Collex-3b5m track the causes.
+- Of 135 first-pass Zone bosses, 109 fell within 60–180 seconds, 12 took longer
+  and 14 took less time. Six of nine Cyanotype Vault fights exceeded 180 seconds.
+  On repeats 25 of 36 fell in under a minute. Collex-11yk and Collex-kkv5 track
+  the two timing questions. The range is a screening threshold. The owner previously
+  accepted some shorter fights in the separate scripted test.
+- The Pale Sovereign took 36.9–199.6 seconds. Three fights fell below 60 seconds
+  and one exceeded 180. See [finale survival](finale-survival.md) and Collex-vofx.
+  Phase timing needs a separate review before any balance changes.
+
+## Reproduce the comparison
+
+Use a clean checkout of the measured revision. Each invocation writes a JSON file
+and a Markdown report. Run the summary command with the reporting tool from
+`d929f5e6` or later. It rejects mixed revisions, duplicate seed and weapon pairs,
+unfinished records and runs that claim success without clearing the finale.
+
+```bash
+export CAMPAIGN_COMMIT="$(git rev-parse --short HEAD)"
+export CAMPAIGN_OUT="$PWD/test-results/campaign/$CAMPAIGN_COMMIT"
+for seed in 7 11 23; do
+  for weapon in halberd rifle shotgun; do
+    CAMPAIGN_RUN="$seed:$weapon" npx vitest run tests/unit/playthrough/campaign/campaign.measure.test.ts || exit 1
+  done
+done
+node tests/unit/playthrough/campaign/batch.ts "$CAMPAIGN_OUT"/*.json
+```

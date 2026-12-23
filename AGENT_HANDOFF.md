@@ -17,11 +17,10 @@ The last complete verification at `bf904bfb` passed 5,069 unit, 880 Chromium and
 At `0513cb04`, 5,080 unit tests and 897 Chromium tests passed. The runner received SIGTERM after
 101 E2E passes. The three Zone 0 tutorial cases and the final spec checks were still outstanding in that run.
 
-The [campaign measurement](tests/unit/playthrough/campaign/campaign.measure.test.ts) at `2ecac6af` finished
-seven of nine runs. Both seed 23 failures stalled in Amber Dew after the first floor boss.
-`7f7c31d4` stabilizes pursuit around bends. Use `35850bd7` or later for damage and boss timing evidence.
-Earlier reports could merge two health losses into one, guess the source of shield damage and
-mislabel a floor boss when a run stopped early.
+The [campaign comparison](docs/engineering/campaign-survival.md) at `53af6b4b` finished all
+nine runs. Earlier runs at `2ecac6af` stopped twice in Amber Dew. The bot now detects repeated
+reversals without progress. Use `35850bd7` or later for per-hit health and shield evidence.
+The 23 remaining navigation timeouts are tracked in Collex-6suc and Collex-3b5m.
 
 ## 1. Sender, Receiver, Trigger (historical snapshot)
 
