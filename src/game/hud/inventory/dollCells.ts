@@ -5,7 +5,7 @@ import { ITEM_SLOTS } from '../../../sim/items';
 import { clear, h } from '../dom';
 import { tierPips } from '../icons';
 import { itemIcon, slotIcon } from '../itemIcons';
-import { tierBadge, tierCss } from '../itemview';
+import { tierCss, tierName } from '../itemview';
 import type { HudState } from '../state';
 import { STR } from '../strings';
 import type { CellActions } from './cellActions';
@@ -46,16 +46,17 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
         mainRow.append(
           h('span', {
             class: 'ucs-slot-pips',
+            'aria-hidden': 'true',
             'data-testid': `slot-socket-pips-${slot}`,
             text: socketPipsText(it),
           }),
         );
       }
       cell.append(mainRow);
-      // Keep the visible slot, level and abbreviation in the native button name.
-      cell.append(
-        h('span', { class: 'slot-details', text: `${it.name}, ${tierBadge(it).textContent ?? ''}` }),
-      );
+      const socketsText = it.sockets
+        ? `, Lens: ${it.sockets.lens?.name ?? 'empty'}, Cue: ${it.sockets.cue?.name ?? 'empty'}`
+        : '';
+      cell.append(h('span', { class: 'slot-details', text: `${it.name}, ${tierName(it)}${socketsText}` }));
       cell.append(h('span', { class: 'cell-pips', 'aria-hidden': 'true', text: tierPips(it.tier) }));
       if (it.calibration > 0) cell.append(h('span', { class: 'cell-cal', text: `+${it.calibration}` }));
     } else {

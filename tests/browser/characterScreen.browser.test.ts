@@ -512,3 +512,54 @@ test('keyboard navigation returns from a registered tab to character and gear to
     dispose();
   }
 });
+
+test('calibrated gear names its Lens and Cue as each socket changes', async () => {
+  const lens = makeItem(3, { kind: 'lens', name: 'Amber', weaponClass: null });
+  const cue = makeItem(4, { kind: 'cue', name: 'Echo', weaponClass: null });
+  const chest = makeItem(2, {
+    kind: 'chest',
+    name: 'Rig Frame',
+    weaponClass: null,
+    tier: 5,
+    calibration: 3,
+    sockets: { lens, cue },
+  });
+  setup({ equipped: { ...noGear(), chest } });
+  hud.toggleInventory(true);
+  const slot = () => q('.doll [data-slot=chest]');
+  const pips = () => q('[data-testid=slot-socket-pips-chest]');
+  expect(slot().style.getPropertyValue('--rarity-color')).toContain('--ui-rarity-legendary');
+  expect(slot().querySelector('.cell-cal')?.textContent).toBe('+3');
+  expect(pips().textContent).toBe('●●');
+  await expect
+    .element(slot(), { timeout: 1000 })
+    .toHaveAccessibleName(/Rig Frame.*Legendary.*Lens: Amber.*Cue: Echo/i);
+  store.setState({ equipped: { ...noGear(), chest: { ...chest, sockets: { lens: null, cue } } } });
+  expect(pips().textContent).toBe('○●');
+  await expect.element(slot(), { timeout: 1000 }).toHaveAccessibleName(/Lens: empty.*Cue: Echo/i);
+  expect(commands).toEqual([]);
+});
+
+test.each([0.85, 1.3])('1280px sheet columns stay readable at text scale %s', async (textScale) => {
+  await page.viewport(1280, 720);
+  setup({
+    settings: { ...DEFAULT_SETTINGS, reducedMotion: true, textScale, hudScale: textScale },
+    equipped: { ...noGear(), weapon: makeItem(1) },
+    items: [makeItem(2, { tier: 5, calibration: 3 })],
+  });
+  hud.toggleInventory(true);
+  q('.bag-item').focus();
+  await document.fonts.ready;
+  expect(smallText()).toEqual([]);
+  const columns = ['character', 'paperdoll', 'bag'].map((name) => q(`[data-testid=inv-col-${name}]`));
+  let right = 0;
+  for (const column of columns) {
+    const rect = column.getBoundingClientRect();
+    expect(rect.left).toBeGreaterThanOrEqual(right);
+    expect(rect.width).toBeGreaterThan(0);
+    expect(column.scrollWidth, column.className).toBeLessThanOrEqual(column.clientWidth);
+    right = rect.right;
+  }
+  expect(right).toBeLessThanOrEqual(1280);
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(1280);
+});
