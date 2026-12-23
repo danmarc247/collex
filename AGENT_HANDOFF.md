@@ -15,11 +15,51 @@ Run Playwright E2E at most once per hour across the shared checkout.
 
 Debug is available by default outside test mode. Add a deterministic REVIEW jump for each ready open playtest and remove it when decided. Keep review characters isolated from saves and settings. See the [review guide](docs/engineering/owner-review.md).
 
-The last full Playwright run passed 105 of 105 at `f1d76ab7` on a clean copy
-(21.9 minutes, ended 12:23 CET on 23 December). Give E2E its own free port and export
-`COLLEX_E2E_PORT` for the build as well as the tests, because it also selects the build folder.
-Without it the server answers 404. The key light change `27a388fa` landed after that run
-and still needs its own E2E (Collex-y8sq.7).
+### Test state
+
+- Last full Playwright run: 104 of 105 at `ecfb9d7a` on a clean copy (13:25–13:38 CET, 23 December). The one failure was
+  `tests/e2e/menu-stack.spec.ts`, which compared the notation of the scrim colour. The test was corrected in `ead68cf3`
+  and has not been rerun. The next full run may start at 14:38.
+- That run predates `cbf79d43` (last hostiles on the radar and map), `ead68cf3` (VFX previews) and `1c65305c` (word reveal).
+  Those three passed the type check, lint, build, architecture check, trace check and their related unit and browser tests.
+  The full unit and browser suites last ran at `d2263aeb`.
+- Give E2E its own free port and export `COLLEX_E2E_PORT` for the build as well as the tests, because it also selects
+  the build folder. Without it the server answers 404.
+- Browser tests that depend on timing can fail while the machine is loaded. Rerun such a file alone before changing code.
+
+### New since midday
+
+- Overlay texts (zone names, objectives, prompts, barks, loading screen) appear word by word with the quiet `ui_word`
+  tone. The code is `src/game/hud/wordReveal.ts`. Reduced motion shows the text at once, and test mode has reduced
+  motion on. The owner judges pace and tone through Debug → REVIEW → `overlay-words` (Collex-1sis, Collex-b19b.5).
+- The radar and map mark the last hostiles of a floor through the fog (`src/game/hud/minimap/enemyPings.ts`). The HUD
+  text had promised this before it was drawn.
+- Every effect in the Debug menu's VFX tab now plays (`src/game/game/vfxPreview.ts`). Four listed effects that never
+  existed were removed.
+
+### Next steps
+
+1. Run the full unit and browser suites, then E2E from 14:38. A green run supplies the E2E evidence that these changes
+   wait for: `tileset-key-light` (Collex-y8sq.7), `ui-color-roles` (Collex-54gp.9), `item-granted-active-skills`,
+   `tileset-dark-floors`, `death-recap`, `honest-item-and-skill-numbers`, `world-sector-atlas`,
+   `sector1-progressive-lore`, `grittify-brutalist-look`, the accessibility change (Collex-miu8.11) and the xstate
+   change (Collex-hfo1.6). Check each remaining task before ticking it.
+2. Archive `sector-clearance-boss-summoning` and `debug-menu-vfx-catalog-and-triggers`. After archiving, replace the
+   "TBD" purpose in the new spec, add one `../` to relative links in the moved files, and run `tests/unit/workflow`.
+3. Build `ship-own-fonts` (Collex-umqq). `index.html` still loads Bodoni Moda, Inter and IBM Plex Mono from Google's
+   server, and only Noto Sans is bundled. The plan is to bundle them through the `@fontsource` packages with the same
+   family names and weights (Bodoni as a variable font with its optical size axis) and to remove the Google links.
+   The written change is parked on this machine in `~/.cache/collex/ship-own-fonts`, because the trace check rejects
+   a change in `openspec/changes/` whose evidence is still pending. Move it back together with the code.
+
+### Waiting for the owner
+
+- Film words: `DESIGN.md` bans them until Sector II, but the item flavour spec prescribes Take, Cut, Reel and Slate.
+  The question is recorded on Collex-vvw8.6.
+- Look, sound and balance checks are listed in the [review guide](docs/engineering/owner-review.md). The colour grade
+  per tileset is on in its REVIEW jumps and off in regular play.
+
+### Campaign and balance evidence
 
 Three campaigns at `4441a529` (seeds 7, 11 and 23) finished with one death and three navigation
 timeouts. The wider [nine-run sample](docs/engineering/campaign-survival.md) at `b550374d` had seven finishes. Collex-6suc
@@ -31,15 +71,15 @@ with `node scripts/exposure.ts docs/engineering/media/decisions/reference-hero.p
 Sector IV and V floor hazards remain opt-in for review.
 The movement course checklist was reopened after confirming that the lane is absent from the live game.
 
-## 1. Sender, Receiver, Trigger (historical snapshot)
+## 1. Sender, Receiver, Trigger
 
 | | |
 |---|---|
-| **Sender** | T3 Code / Antigravity Lead (unblock & triage pass after multi-day marathon) |
-| **Receiver** | Any agent opening the Collex workspace next (T3 Code, Claude Code, Codex, Antigravity, Gemini CLI, Cursor) |
-| **Written** | 21 Dec 2026, 20:55 CET |
-| **Baseline Commit** | `544a2a2` + unblock/triage commit on `main` (`src/build.ts`: `BUILD = 149`) |
-| **Working Tree** | Clean (`git status --short` empty). **0 open `[bug]` beads.** **1 active `in_progress` bead (`Collex-ayxs`, AGENTS.md size budget).** |
+| **Sender** | Claude Code lead session in T3 Code |
+| **Receiver** | Any agent that opens the Collex workspace next |
+| **Written** | 23 December 2026, 13:50 CET |
+| **Code state** | `1c65305c` on `main`, followed by the commit of this file |
+| **Active work** | `npx bd list --status in_progress --limit 0` (23 beads, many of them waiting for the owner or for hardware measurements) |
 
 ---
 
