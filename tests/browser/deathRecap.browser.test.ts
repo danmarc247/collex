@@ -1,4 +1,5 @@
 import axe from 'axe-core';
+import gsap from 'gsap';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '../../src/game/base.css';
@@ -52,7 +53,24 @@ async function die(recap: DeathRecapState | null) {
   store.setState({ flow: 'playing' });
   store.setState({ deathRecap: recap });
   store.setState({ flow: 'dead', scene: 'foundry', kills: 212, place: 'SODIUM LIGHTBOX', depth: 2 });
-  await new Promise((r) => setTimeout(r, 800));
+  await expect
+    .poll(
+      () => {
+        const screen = one('dead-screen');
+        const button = one('death-respawn');
+        const body = screen?.querySelector('.dlg-body');
+        return !!(
+          screen &&
+          body &&
+          button &&
+          document.activeElement === button &&
+          !gsap.getTweensOf([screen, body, button]).length
+        );
+      },
+      { timeout: 5000 },
+    )
+    .toBe(true);
+  await document.fonts.ready;
 }
 
 test.each([
@@ -117,8 +135,15 @@ test('Way on in a small window: Enter redeploys at once, and the keyboard can sc
   expect(document.activeElement).toBe(one('death-respawn'));
   await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
   expect(document.activeElement).toBe(text);
+  if (!text) throw new Error('missing scroll region');
+  expect(text.scrollHeight - text.clientHeight).toBeGreaterThan(20);
+  expect(text.scrollTop).toBe(0);
   await userEvent.keyboard('{End}');
-  await expect.poll(() => text?.scrollTop ?? 0).toBeGreaterThan(20);
+  // Native keyboard scrolling can take several compositor frames alongside the rendering suites.
+  await expect
+    .poll(() => text.scrollHeight - text.clientHeight - text.scrollTop, { timeout: 5000 })
+    .toBeLessThanOrEqual(1);
+  expect(document.activeElement).toBe(text);
   await userEvent.keyboard('{Tab}');
   expect(document.activeElement).toBe(one('death-respawn'));
   expect(flow).not.toHaveBeenCalled();
