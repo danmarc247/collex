@@ -21,8 +21,8 @@ All `execFileSync` calls invoking `.tools/bin/opa` (`scripts/impact-plan.ts`, `s
 - **THEN** shared weapon and hub NPC geometries/materials are disposed and `renderer.info.memory` returns to baseline
 
 ### Requirement: Current health scales when max health increases via retention
-Increasing max health via retention SHALL increase current health consistently with `tests/unit/rulebook/damage-model.test.ts`.
+When equipping retention raises maximum health, a full-health player SHALL stay full. Injured and dead players SHALL gain no health, as specified by `xp-leveling`.
 
 #### Scenario: Health rises with retention updates current health to 120
-- **WHEN** retention raises max health from 100 to 120
-- **THEN** `tests/unit/rulebook/damage-model.test.ts` passes as a normal `test` (not `test.fails`)
+- **WHEN** a player at 100 of 100 health equips gear that raises maximum health to 120
+- **THEN** current and maximum health are both 120

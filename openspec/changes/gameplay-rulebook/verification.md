@@ -53,8 +53,8 @@
 | Affixes are not calibrated | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Cap [id: damage-model-calibration-raises-base-stats-cap] | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Calibration of armour and retention | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Sum of four items | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Health rises with retention | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
+| Sum of four items | `tests/unit/rulebook/damage-model.test.ts`, `tests/unit/sim/levelPersistence.test.ts` | Collex-wpal | Vitest passed 2026-12-23 |
+| Health rises with retention | `tests/unit/rulebook/damage-model.test.ts`, `tests/unit/sim/levelPersistence.test.ts` | Collex-wpal | Vitest passed 2026-12-23 |
 | Unequip lowers the maximum | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Percentages add before multiplying | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Stage two and defence | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -425,9 +425,9 @@
 | Merchant leans after death | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Reference values [id: progression-save-data-reference-values] | Planned check in `tests/unit/rulebook/progression.test.ts` | Collex-gad | Pending |
 | Save round trip | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Broken save is ignored | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
+| Broken save is ignored | `tests/unit/rulebook/progression.test.ts`, `tests/unit/game/saveCopies.test.ts` | Collex-wpal | Vitest passed 2026-12-23 |
 | Duplicate ids are rejected | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Load starts in the hub | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
+| Load starts in the hub | `tests/unit/rulebook/progression.test.ts`, `tests/unit/sim/zoneRuns.test.ts` | Collex-wpal | Vitest passed 2026-12-23 |
 | Blocked storage | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Reference values [id: rating-compliance-gain-from-kills-and-streaks-reference-values] | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Streak raises Compliance | `tests/unit/rulebook/rating.test.ts` | Collex-gad | Vitest passed 2026-12-22 |

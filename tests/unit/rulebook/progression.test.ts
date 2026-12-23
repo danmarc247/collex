@@ -873,13 +873,11 @@ describe('Save data', () => {
     expect(inv(loaded).nextId).toBe(inv(sim).nextId);
   });
 
-  test('Broken save is ignored: a save with friction 140 fails the schema and a fresh run starts', () => {
+  test('Broken save is ignored: the parser rejects friction 140', () => {
     const sim = makeSim({ scene: 'tenement' });
     const broken = structuredClone(toSave(sim));
     broken.run.friction = 140;
     expect(parseSave(broken)).toBeNull();
-    const fresh = createSim({ seed: 7 }) as Sim;
-    expect(runState(fresh)).toMatchObject({ scene: 'hub', friction: 0, sectorsCleared: 0, kills: 0 });
   });
 
   test('Duplicate ids are rejected: two items sharing an id make the schema reject the save', () => {
@@ -894,9 +892,10 @@ describe('Save data', () => {
     expect(parseSave(save)).toBeNull();
   });
 
-  test('Load starts in the hub: a save made in the foundry loads into the hub with freshly stocked vendors', () => {
+  test('Load starts in the hub: a foundry save without a resume point loads into the hub with freshly stocked vendors', () => {
     const made = makeSim({ scene: 'foundry' });
     const save = parseSave(JSON.parse(JSON.stringify(toSave(made))));
+    expect(must(save)).not.toHaveProperty('resume');
     const loaded = createSim({ seed: 7, save: must(save) }) as Sim;
     expect(runState(loaded).scene).toBe('hub');
     expect(vendorStock(loaded).merchant.length).toBeGreaterThan(0);

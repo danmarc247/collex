@@ -68,7 +68,7 @@ Each level gained SHALL raise the player's maximum health by 12, fill health and
 - **THEN** the halberd's level and stats are unchanged
 
 ### Requirement: Maximum health
-Maximum health SHALL always be 100 plus 12 times (level minus 1) plus the retention stat, at least 1, whenever it is computed: on a level-up, when equipment changes, when the hub is entered and when a save is loaded. Changing equipment SHALL NOT heal the player; health SHALL only be lowered to the new maximum when it would exceed it.
+Maximum health SHALL always be 100 plus 12 times (level minus 1) plus the retention stat, at least 1, whenever it is computed: on a level-up, when equipment changes, when the hub is entered and when a save is loaded. When equipment raises the maximum, a full-health player SHALL stay full. Injured players SHALL gain no health from equipment. Current health SHALL be capped at the new maximum and dead players SHALL stay dead.
 
 #### Scenario: Level bonus survives equipment and the hub
 - **WHEN** the character reaches level 3, equips a chest piece with 30 retention and then enters the hub

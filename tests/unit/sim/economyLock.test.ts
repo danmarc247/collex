@@ -127,6 +127,20 @@ describe('toggle_lock and locked item economy guards', () => {
     ).toBe(true);
   });
 
+  test('Salvage obsolete fixed-level item', () => {
+    const { inv: state, rng } = makeInventory();
+    const item = generateItem(rng, state, { kind: 'chest', level: 10, tier: 1 });
+    state.items.push(item);
+    const ctx = { ...makeCtx(state, rng, 'proptable'), characterLevel: 30 };
+    const before = { ...state.currencies };
+    const payout = scrapValue(item);
+    expect(payout).toBeGreaterThan(0);
+    expect(applyEconomyCommand({ type: 'scrap', itemId: item.id }, ctx)).toBe(true);
+    expect(item.level).toBe(10);
+    expect(state.items).toHaveLength(0);
+    expect(state.currencies).toEqual({ ...before, tape: before.tape + payout });
+  });
+
   test('scrap refuses locked bag gear and prop bricks, then succeeds after unlock', () => {
     const { inv: state, rng } = makeInventory(23);
     const armor = generateItem(rng, state, { kind: 'chest', level: 5, tier: 4 });

@@ -9,7 +9,7 @@ Collex requires a deeply engaging, deterministic ARPG loot and progression syste
 1. **Canonical 6-Tier ARPG Rarity Color Ramp (`src/sim/items/tuning.ts`):**
    - Establish strict hex colors for rarity: `Common` (`#E8E8E8`), `Uncommon` (`#36D96A`), `Rare` (`#3B8CFF`), `Epic` (`#B455FF`), `Legendary` (`#FF8A1F`), and `Artifact` (`#FF2442`).
 2. **Fixed-Level Progression & Salvage Model:**
-   - Items never scale with player level; Unit K-04 levels `1-99` via accrued XP, discarding or salvaging obsolete items for Scrip, Alloy, and Cipher Keys.
+   - Items never scale with player level; Unit K-04 levels `1-30` via accrued XP, discarding or salvaging obsolete items for Tape at the Prop Table.
 3. **Complex Progressive Affix Generation & Stat Curves (`src/sim/items/generate.ts`, `src/sim/items/stats.ts`):**
    - Arche-inspired stat and conditional affix generation paired with incremental curve calculations in pure simulation code (`src/sim`).
 

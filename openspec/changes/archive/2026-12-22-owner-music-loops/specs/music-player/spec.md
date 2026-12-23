@@ -76,7 +76,7 @@ Each slot SHALL play one seamless loop with no stems, layers, intensity variants
 - **THEN** no music plays in Corroded Noir
 
 ### Requirement: Slot follows the game
-The game SHALL choose the slot each frame: `menu` on the title and roster, `credits` while the credits panel is open, the hub slot of the current Outpost, the zone slot of the current zone, its boss slot while that zone's boss is awake within 30 m (until it dies or the hero is more than 45 m away), and `won` once the Pale Sovereign is defeated until another level loads. The boss slot of the finale SHALL play through its whole fight. A refused finale SHALL be silent from the refusal through the Collapse.
+Each frame the game SHALL select `menu` on the title and roster, `credits` while the credits panel is open, the current hub or zone slot, its boss slot while that zone's boss is awake within 30 m (until it dies or the hero is more than 45 m away), and `won` once the Pale Sovereign is defeated until another level loads. The boss slot of the finale SHALL play through its whole fight. A refused finale SHALL be silent from the refusal through the Collapse.
 
 #### Scenario: Title and credits
 - **WHEN** the title screen shows and the CREDITS panel is opened, then closed

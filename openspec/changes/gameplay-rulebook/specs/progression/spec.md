@@ -303,7 +303,7 @@ A respawn command in the dead flow SHALL return the player to the hub with full 
 - **THEN** the merchant stock is biased toward armour calibrated to 1
 
 ### Requirement: Save data
-Owned things and run counters SHALL be saved as plain JSON under one version, validated on load, and ignored when invalid. A save SHALL hold the version (2), the master seed, the whole inventory and the run counters. Scene, depth, tick, paint, enemies and vendor stock SHALL NOT be saved: a load starts in the hub and restocks. Settings and story state SHALL be stored under their own keys.
+A version 2 save SHALL store the master seed, inventory, run counters and any campaign resume point as validated JSON. The game SHALL rebuild the floor from the resume point under `save-recovery`. Live enemies, tick, paint and vendor stock SHALL NOT be serialized. Invalid saves SHALL follow the backup and export rules of `save-recovery`. Settings and story state SHALL use separate keys.
 
 #### Scenario: Reference values <!-- scenario-id: progression-save-data-reference-values -->
 - **WHEN** the values of this requirement are read
@@ -325,14 +325,14 @@ Validity rules: at most 40 bag items; stims 0 to 5; calibration 0 to 15; tier 1 
 
 #### Scenario: Broken save is ignored
 - **WHEN** a save fails the schema, for example with friction 140
-- **THEN** a fresh run starts
+- **THEN** the parser rejects it and the slot loads the newest valid backup if available, otherwise preserving the data until the player chooses export or a fresh start
 
 #### Scenario: Duplicate ids are rejected
 - **WHEN** two items share an id
 - **THEN** the schema rejects the save
 
 #### Scenario: Load starts in the hub
-- **WHEN** a save made in the foundry is loaded
+- **WHEN** a foundry save without a campaign resume point is loaded
 - **THEN** the scene is hub and the vendors are freshly stocked
 
 #### Scenario: Blocked storage

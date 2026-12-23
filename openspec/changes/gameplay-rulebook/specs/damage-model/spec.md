@@ -43,10 +43,10 @@ Each calibration level SHALL add 6 percent of the base value of damage, armour a
 - **THEN** its sheet armour is 12.8 and its retention is 32.0
 
 ### Requirement: The stat sheet
-The stat sheet SHALL be the sum, over the six equipped items, of calibrated base stats, affix values and the stats of socketed gems. Every stat is added up unconditionally; percentage stats add together and are applied once. The player's maximum health SHALL be 100 plus the retention total, and maximum energy 100 plus the caffeine total. The sheet SHALL be recomputed after any equipment, socket or calibration change.
+The stat sheet SHALL be the sum, over the six equipped items, of calibrated base stats, affix values and the stats of socketed gems. Every stat is added up unconditionally; percentage stats add together and are applied once. The player's maximum health SHALL be max(1, 100 + 12 × (level − 1) + retention), and maximum energy 100 plus the caffeine total. The sheet SHALL be recomputed after any equipment, socket or calibration change.
 
 #### Scenario: Sum of four items
-- **WHEN** a Rebar Pole-Cannon, Utility Coat, Plastic Visor and Rubber Treads, all level 1 tier 1, are equipped
+- **WHEN** at character level 1 a Rebar Pole-Cannon, Utility Coat, Plastic Visor and Rubber Treads, all level 1 tier 1, are equipped
 - **THEN** the sheet shows damage 24, armour 14, retention 20, detection 1, move speed 3, attack speed -25, splatter 10 and maximum health 120
 
 #### Scenario: Health rises with retention
