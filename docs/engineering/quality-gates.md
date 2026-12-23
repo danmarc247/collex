@@ -269,3 +269,19 @@ A fresh Chromium profile at 50 Mbit/s with 12 ms emulated latency recorded 941,4
 ## Finale pacing
 
 [Survival and boss timing](finale-survival.md) records mortal runs, checkpoint retries and the separate continuous attack benchmark.
+
+## Live gameplay regressions
+
+Run `npm run test:browser -- liveGameplay`. The [six checks](../../tests/browser/liveGameplay.browser.test.ts)
+passed on 23 December 2026 against the game at `32b20253`. They use seed 7,
+the production view registry, a 320 × 180 CSS canvas and WebGL 2.
+
+| Bead | What the running game demonstrated |
+| --- | --- |
+| Collex-qca0 | In Bloom Gallery an elite gained its affix and the boss triggered immunity and reinforcements below 75% health. |
+| Collex-g8eb | Foundry vent and wire models tracked trap counts. Active vents drew steam, armed wires had arcs and striking a pipe exposed a coolant pool. |
+| Collex-i11j | The HUD displayed all 46 lines of a synthetic conversation in order across 12 pages. Escape preserved the mandatory choice on the final page. |
+| Collex-0dlg | Hiding and restoring each outline pass at the same tick changed and restored framebuffer pixels for the player, enemies and attack markers. [Wall comparisons](wall-visibility.md) cover the remaining visual review. |
+| Collex-hwbs | On second visits to Synaptic Cortex and Splintered Web, isolated Enforcers approached a stationary player from over 6 m to within 3 m in at most 1,500 steps. |
+
+These checks cover gameplay and rendering. The owner still judges legibility and appearance.
