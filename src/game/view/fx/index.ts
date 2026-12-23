@@ -223,7 +223,7 @@ export class Fx {
     this.drops = new Drops(tintedMaterial, 128, cap.beams);
     this.lights = new FlashLights(cap.lights);
     this.worldText = new WorldTextLayer(quality.tier === 'low' ? 18 : 36);
-    this.quarks = createQuarksFx(this.group as unknown as THREE.Scene);
+    this.quarks = createQuarksFx(this.group);
 
     this.deathGroup.name = 'fx_death_choreography';
     this.deathCoreGeo = new THREE.IcosahedronGeometry(0.45, 1);

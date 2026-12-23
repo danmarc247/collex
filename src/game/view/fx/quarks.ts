@@ -42,7 +42,10 @@ interface PooledBurst {
   seq: number;
 }
 
-export function createQuarksFx(scene: THREE.Scene): QuarksFx {
+export function createQuarksFx(parent: THREE.Object3D): QuarksFx {
+  // Quarks unregisters emitters whose root is not a Scene on the first update.
+  // The actor effects group is still detached while its constructor runs.
+  const scene = parent instanceof THREE.Scene ? parent : new THREE.Scene();
   const batchRenderer = new BatchedParticleRenderer();
   batchRenderer.name = 'quarks-particles';
   scene.add(batchRenderer as unknown as THREE.Object3D);
@@ -80,10 +83,10 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
   }
   // Prime each system's one-time render registration during startup so hot bursts never call updateSystem/addSystem.
   batchRenderer.update(0);
-  for (let i = 0; i < pool.length; i++) {
-    pool[i]?.sys.stop();
-  }
+  for (const slot of pool) slot.sys.stop();
+  if (scene !== parent) parent.add(...scene.children);
 
+  let activeCount = 0;
   let seqCounter = 0;
   let disposed = false;
 
@@ -115,6 +118,7 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
     slot.sys.restart();
 
     slot.ttl = BURST_TTL;
+    if (!slot.active) activeCount++;
     slot.active = true;
     slot.seq = ++seqCounter;
   }
@@ -122,9 +126,8 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
   return {
     burst,
     update(dt) {
-      if (disposed) return;
+      if (disposed || activeCount === 0) return;
       const safeDt = Math.min(dt, 0.05);
-      batchRenderer.update(safeDt);
       for (let i = 0; i < pool.length; i++) {
         const slot = pool[i];
         if (!slot?.active) continue;
@@ -133,9 +136,12 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
           slot.sys.stop();
           slot.sys.emitter.visible = false;
           slot.active = false;
+          activeCount--;
           slot.ttl = 0;
         }
       }
+      // Collect once after the final stop so no stale instances remain while idle.
+      batchRenderer.update(safeDt);
     },
     dispose() {
       if (disposed) return;

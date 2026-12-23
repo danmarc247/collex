@@ -5,7 +5,7 @@ import { BatchedParticleRenderer, type ColorRange, ParticleSystem } from 'three.
 import { describe, expect, test, vi } from 'vitest';
 import { createQuarksFx, MAX_QUARKS_POOL } from '../../../src/game/view/fx/quarks';
 
-function findBatchRenderer(scene: THREE.Scene): BatchedParticleRenderer {
+function findBatchRenderer(scene: THREE.Object3D): BatchedParticleRenderer {
   const found = scene.children.find((child) => child.name === 'quarks-particles') as
     | BatchedParticleRenderer
     | undefined;
@@ -163,4 +163,46 @@ describe('quarksFx pooled ParticleSystem bursts', () => {
       sceneRemoveSpy.mockRestore();
     }
   });
+});
+
+test('the actor effects group keeps its systems when primed before mounting', () => {
+  const group = new THREE.Group();
+  const pool = createQuarksFx(group);
+  const scene = new THREE.Scene();
+  scene.add(group);
+  try {
+    const renderer = findBatchRenderer(group);
+    expect(renderer.systemToBatchIndex.size).toBe(MAX_QUARKS_POOL);
+    pool.burst(0, 0, 0, 0xff0000, 8);
+    pool.update(1 / 60);
+    expect([...renderer.systemToBatchIndex.keys()].some((s) => s.particleNum === 8)).toBe(true);
+  } finally {
+    pool.dispose();
+  }
+});
+
+test('idle ticks skip the batch and the last expiration clears drawn instances before sleeping', () => {
+  const scene = new THREE.Scene();
+  const fx = createQuarksFx(scene);
+  const renderer = findBatchRenderer(scene);
+  const update = vi.spyOn(renderer, 'update');
+  const instances = () =>
+    (renderer.batches[0]?.geometry as THREE.InstancedBufferGeometry | undefined)?.instanceCount;
+  try {
+    for (let i = 0; i < 60; i++) fx.update(1 / 60);
+    expect(update).not.toHaveBeenCalled();
+    for (let wave = 0; wave < 2; wave++) {
+      for (let i = 0; i < MAX_QUARKS_POOL + 1; i++) fx.burst(i, 1, 1, 0xabcdef, 3);
+      fx.update(1 / 60);
+      expect(instances()).toBeGreaterThan(0);
+      for (let i = 0; i < 40; i++) fx.update(1 / 60);
+      expect(instances()).toBe(0);
+      update.mockClear();
+      for (let i = 0; i < 60; i++) fx.update(1 / 60);
+      expect(update).not.toHaveBeenCalled();
+    }
+  } finally {
+    update.mockRestore();
+    fx.dispose();
+  }
 });

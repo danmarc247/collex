@@ -22,6 +22,7 @@ const look: ActorLookup = {
 };
 
 const events: SimEvent[] = [
+  { type: 'propBreak', kind: 'telescreen#0', x: 0, z: 0 },
   { type: 'hit', target: 1, x: 0, z: 0, amount: 42, crit: true, player: false, killed: true },
   { type: 'hit', target: 1, x: 1, z: 0, amount: 7, crit: false, player: true, killed: false },
   { type: 'death', entity: 2, kind: 'understudy', x: 1, z: 0, elite: true },
@@ -85,12 +86,19 @@ async function cycle(): Promise<void> {
   const cam = new CameraBasis();
   cam.update(camera);
   fx.onEvents(events, 0, look);
+  const batch = fx.group.getObjectByName('quarks-particles')
+    ?.children[0] as THREE.Mesh<THREE.InstancedBufferGeometry>;
+  let sparks = 0;
+  batch.onAfterRender = () => {
+    sparks = Math.max(sparks, batch.geometry.instanceCount);
+  };
   for (let i = 0; i < 4; i++) {
     fx.update(sim, 0, 0.1 + i * 0.05, 1 / 60, cam);
     await new Promise(requestAnimationFrame);
     renderer.render(scene, camera);
   }
   fx.dispose();
+  expect(sparks).toBe(10);
   propMaterial.dispose();
   for (const m of tinted) m.dispose();
   await new Promise(requestAnimationFrame);
