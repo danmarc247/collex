@@ -25,14 +25,13 @@ import type { Outpost4Services } from '../contracts/outpost4';
 import type { OutpostGateState } from '../contracts/outpostGate';
 import type { Sector1GateState } from '../contracts/sector1Gate';
 import { DEFAULT_LOOT_FILTER, type LootFilter } from '../lootFilter';
-import type { BossHudInput } from './bossHud';
+import type { BossHudState } from './bossHudState';
 import type { CharacterInfo } from './character/characterMath';
 import type { MinimapFeed } from './minimap/data';
 import type { ProvingReadoutInput } from './provingReadout';
 import type { SectorClearanceHudInput } from './sectorClearanceHud';
 import type { SkillBarViewModel } from './skillBarModel';
 
-export type BossHudState = NonNullable<BossHudInput>;
 export type ProvingReadoutState = NonNullable<ProvingReadoutInput>;
 export type Sector2HazardHudState = Sector2HazardHudStateContract;
 export type Outpost2ServiceHudState = Outpost2ServiceHudStateContract;

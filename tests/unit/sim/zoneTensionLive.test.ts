@@ -11,6 +11,7 @@ import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { deployToSector, step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
+import { BOSS_PHASE_SHIFT_INVULN_TICKS, getLiveBossState } from '../../../src/sim/systems/bossChoreography';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { deploySector1Zone, getSector1FloorDescent } from '../../../src/sim/systems/flow';
 import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
@@ -247,19 +248,26 @@ describe('Live Zone Tension & MusicHook State Transitions', () => {
     const phase1Tension = stateBuf.tension;
     expect(phase1Tension).toBe(0.96);
 
-    const bossHealth = boss.get(Health);
-    if (!bossHealth) throw new Error('expected boss Health');
+    const max = boss.get(Health)?.max;
+    if (!max) throw new Error('expected boss Health');
+    // A real hit, because the phase belongs to the fight and not to the health value.
+    const hitTo = (share: number): void => {
+      const live = getLiveBossState(sim.world, boss);
+      if (live) live.invulnTicks = 0;
+      boss.set(Health, { hp: Math.floor(max * share) + 1, max });
+      damageEnemy(sim, boss, 1, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
+    };
 
-    // Push boss to Phase 2 (< 66% HP)
-    boss.set(Health, { hp: Math.max(1, Math.floor(bossHealth.max * 0.5)), max: bossHealth.max });
+    // The fight changes at 66 percent; the tension follows in the same step.
+    hitTo(0.655);
     syncLive();
     expect(inputBuf.bossPhase).toBe(2);
     const phase2Tension = stateBuf.tension;
     expect(phase2Tension).toBe(0.98);
     expect(phase2Tension).toBeGreaterThan(phase1Tension);
 
-    // Push boss to Phase 3 (< 33% HP) -> absolute peak tension 1.0
-    boss.set(Health, { hp: Math.max(1, Math.floor(bossHealth.max * 0.2)), max: bossHealth.max });
+    // Phase 3 from 33 percent: the highest tension
+    hitTo(0.32);
     syncLive();
     expect(inputBuf.bossPhase).toBe(3);
     const phase3Tension = stateBuf.tension;
@@ -267,6 +275,7 @@ describe('Live Zone Tension & MusicHook State Transitions', () => {
     expect(phase3Tension).toBeGreaterThan(phase2Tension);
 
     // 5. Defeat Zone Boss -> Extraction Relief & musicHook Victory transition.
+    for (let i = 0; i < BOSS_PHASE_SHIFT_INVULN_TICKS; i++) step(sim, noActions());
     killAllLiveEnemies(sim);
     step(sim, noActions());
     expect(descent.floorStatus).toBe('zone_cleared');

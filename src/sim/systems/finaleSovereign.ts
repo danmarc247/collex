@@ -103,6 +103,8 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
     st.rest = spec.invulnerabilityStepsOnEntry;
     live.invulnTicks = spec.invulnerabilityStepsOnEntry;
   } else if (live.invulnTicks > 0) live.invulnTicks--;
+  // The finale counts from 0 (sealed); everything that shows a boss phase counts from 1.
+  live.phase = Math.min(3, st.phase + 1) as LiveBossChoreographyState['phase'];
   live.activeAttackTelegraph = null;
   if (phase === 0) return false;
 

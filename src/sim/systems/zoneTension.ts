@@ -7,9 +7,9 @@
  */
 
 import type { BossPhase, TensionBand } from '../../shared/worldVocab';
-import { resolveSector1BossPhase } from '../ai/bossChoreography';
 import type { Sim } from '../sim';
 import { Enemy, Health, Run } from '../traits';
+import { getBossPhase } from './bossChoreography';
 import { getSector1FloorDescent } from './flow';
 
 export type { BossPhase, TensionBand };
@@ -330,9 +330,7 @@ export function sampleLiveZoneTension(
   const descent = getSector1FloorDescent(sim);
   let aliveEnemies = 0;
   let awakeEnemies = 0;
-  let hasBoss = false;
-  let bossHp = 0;
-  let bossMaxHp = 1;
+  let bossPhase: BossPhase | null = null;
 
   const enemies = sim.world.query(Enemy, Health);
   for (let i = 0; i < enemies.length; i++) {
@@ -345,9 +343,7 @@ export function sampleLiveZoneTension(
     if (E.awake) awakeEnemies++;
     const isBoss = E.kind === 'understudy' || E.pack === 9999 || Boolean((E as { boss?: boolean }).boss);
     if (isBoss && (descent?.floorStatus === 'boss_active' || E.awake || h.hp < h.max)) {
-      hasBoss = true;
-      bossHp = Math.max(0, h.hp);
-      bossMaxHp = Math.max(1, h.max);
+      bossPhase = getBossPhase(sim.world, e);
     }
   }
 
@@ -364,7 +360,7 @@ export function sampleLiveZoneTension(
       initialHostiles > 0 ? clamp01((initialHostiles - remainingHostiles) / initialHostiles) : 1;
     inputOut.awakeEnemies = awakeEnemies;
     inputOut.bossState = descent.activeClearance.bossState;
-    inputOut.bossPhase = hasBoss ? resolveSector1BossPhase(bossHp, bossMaxHp) : 1;
+    inputOut.bossPhase = bossPhase ?? 1;
   } else {
     const depth = Math.max(1, r?.depth ?? 1);
     const defaultTotalFloors = scene === 'tenement' ? 3 : scene === 'foundry' ? 4 : 5;
@@ -377,12 +373,12 @@ export function sampleLiveZoneTension(
     inputOut.clearanceRatio =
       initialHostiles > 0 ? clamp01((initialHostiles - aliveEnemies) / initialHostiles) : 1;
     inputOut.awakeEnemies = awakeEnemies;
-    inputOut.bossState = hasBoss
+    inputOut.bossState = bossPhase
       ? 'boss_active'
       : aliveEnemies === 0 && r?.exitOpen && r?.flow !== 'dead'
         ? 'defeated'
         : 'dormant';
-    inputOut.bossPhase = hasBoss ? resolveSector1BossPhase(bossHp, bossMaxHp) : 1;
+    inputOut.bossPhase = bossPhase ?? 1;
   }
 
   computeZoneTensionInto(inputOut, stateOut);

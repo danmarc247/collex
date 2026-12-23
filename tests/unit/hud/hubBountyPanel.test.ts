@@ -398,7 +398,7 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     panel.dispose();
   });
 
-  test('renders Sector 01 Threat Dossier: active Rare affixes, VULC-9 phase warnings, and rarity milestone', () => {
+  test('renders Sector 01 Threat Dossier: active Rare affixes, boss phase warnings, and rarity milestone', () => {
     const { body } = installDom();
     const panel = createHubBountyPanel({}, body as unknown as HTMLElement);
     const root = panel.el as unknown as StubElement;
@@ -429,7 +429,7 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     );
     expect(root.querySelector('[data-testid=hub-bounty-boss-status]')?.textContent).toBe('ACTIVE THREAT');
     const silhouette = root.querySelector('[data-testid=hub-bounty-boss-silhouette]');
-    expect(silhouette?.getAttribute('data-silhouette')).toBe(SECTOR1_CAPSTONE_BOSS.silhouetteId);
+    expect(silhouette?.getAttribute('data-silhouette')).toBe(SECTOR1_CAPSTONE_BOSS.zoneId);
     expect(silhouette?.hidden).toBe(false);
 
     for (const p of SECTOR1_CAPSTONE_BOSS.phaseWarnings) {

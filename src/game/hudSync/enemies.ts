@@ -4,11 +4,12 @@
  */
 
 import type { Entity, TraitRecord } from 'koota';
-import { SECTOR1_BOSS_STAGGER_MAX } from '../../sim/ai/bossChoreography';
 import type { Sim } from '../../sim/sim';
+import { getBossPhase } from '../../sim/systems/bossChoreography';
 import { getEnemyLiveState } from '../../sim/systems/combat';
 import { Enemy, Health, Position } from '../../sim/traits';
 import type { CameraRig } from '../camera';
+import { BOSS_STAGGER_MAX, type BossHudState } from '../hud/bossHudState';
 import { bossBarHeight } from '../hud/bossName';
 import type { EnemyBarView } from '../hud/floats';
 import { eid, storeOf } from '../view/fx/shared';
@@ -25,7 +26,7 @@ export interface ActiveBoss {
   maxHp: number;
   stagger: number;
   staggered: boolean;
-  stateSteps: number;
+  phase: BossHudState['phase'];
   state: string;
   archetypeId: string | undefined;
 }
@@ -75,7 +76,7 @@ export function createEnemyPass(
     maxHp: 1,
     stagger: 0,
     staggered: false,
-    stateSteps: 0,
+    phase: 1,
     state: 'idle',
     archetypeId: undefined,
   };
@@ -178,9 +179,9 @@ export function createEnemyPass(
           boss.maxHp = Math.max(1, h.max);
           boss.staggered = E.state === 'stagger';
           boss.stagger = boss.staggered
-            ? SECTOR1_BOSS_STAGGER_MAX
-            : Math.max(0, Math.min(SECTOR1_BOSS_STAGGER_MAX, Math.round(E.stagger)));
-          boss.stateSteps = E.stateSteps;
+            ? BOSS_STAGGER_MAX
+            : Math.max(0, Math.min(BOSS_STAGGER_MAX, Math.round(E.stagger)));
+          boss.phase = getBossPhase(world, e);
           boss.state = E.state;
           boss.archetypeId = live?.archetypeId;
         }

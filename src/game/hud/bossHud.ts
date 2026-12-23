@@ -1,29 +1,16 @@
 /**
- * Read-only Sector 01 Boss HUD Banner (`VULC-9 SLAG CONSTRUCT`).
- *
- * Renders a Swiss-brutalist top-center encounter banner from `Sector1BossSnapshot`
- * without mutating ECS or simulation state:
- *  - Boss name & status tag (`INTRO`, `PHASE 1..3`, `STAGGERED`, `ENRAGED`)
- *  - Smooth HP bar + numeric HP readout
- *  - Stagger gauge bar (`0..100`) with vulnerability readout
- *  - 3 phase pips highlighting the active phase (`1`, `2`, `3`)
- *  - Clean `show`/`hide` driven by `active && !defeated`
+ * The boss bar at the top of the screen: name and status tag, health, stagger gauge and three phase pips.
+ * It shows while a boss is active and not defeated, and only reads the state it is given.
  */
-import {
-  SECTOR1_BOSS_NAME,
-  SECTOR1_BOSS_STAGGER_MAX,
-  type Sector1BossPhase,
-  type Sector1BossSnapshot,
-} from '../../sim/ai/bossChoreography';
+import { BOSS_STAGGER_MAX, type BossHudState, UNNAMED_BOSS_NAME } from './bossHudState';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from './scopedStyle';
 
-export type BossHudBossSlice = Sector1BossSnapshot['boss'];
-export type BossHudInput = Sector1BossSnapshot | BossHudBossSlice | null | undefined;
+export type BossHudInput = BossHudState | null | undefined;
 
 export interface BossHud {
   readonly el: HTMLElement;
-  update(snap: BossHudInput): void;
+  update(boss: BossHudInput): void;
   setVisible(on: boolean): void;
   dispose(): void;
 }
@@ -220,14 +207,8 @@ const BOSS_HUD_CSS = `
 }
 `;
 
-function resolveBossSlice(snap: BossHudInput): BossHudBossSlice | null {
-  if (!snap) return null;
-  if ('boss' in snap) return snap.boss;
-  return snap;
-}
-
 function resolveStatusTag(
-  phase: Sector1BossPhase,
+  phase: BossHudState['phase'],
   status: string,
   staggered: boolean,
   enraged: boolean,
@@ -239,8 +220,8 @@ function resolveStatusTag(
 }
 
 /**
- * Creates the top-center Sector 01 Boss HUD banner and attaches it to `root`.
- * Callers drive updates purely via `update(snap)` and `setVisible(on)`.
+ * Creates the boss bar and attaches it to `root`.
+ * Callers drive updates purely via `update(boss)` and `setVisible(on)`.
  */
 export function createBossHud(root?: HTMLElement | null): BossHud {
   const injectedStyle = mountScopedStyle(BOSS_HUD_STYLE_TESTID, BOSS_HUD_CSS, root);
@@ -248,7 +229,7 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
   const nameEl = h('span', {
     class: 'boss-hud-name',
     'data-testid': 'boss-hud-name',
-    text: SECTOR1_BOSS_NAME,
+    text: UNNAMED_BOSS_NAME,
   });
 
   const pipEls = ([1, 2, 3] as const).map((phaseNum) =>
@@ -311,7 +292,7 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
   const staggerValueEl = h('span', {
     class: 'boss-hud-bar-value',
     'data-testid': 'boss-hud-stagger-value',
-    text: `0 / ${SECTOR1_BOSS_STAGGER_MAX}`,
+    text: `0 / ${BOSS_STAGGER_MAX}`,
   });
   const staggerFillEl = h('div', {
     class: 'boss-hud-stagger-fill',
@@ -325,7 +306,7 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
       role: 'progressbar',
       'aria-label': 'Boss Stagger',
       'aria-valuemin': 0,
-      'aria-valuemax': SECTOR1_BOSS_STAGGER_MAX,
+      'aria-valuemax': BOSS_STAGGER_MAX,
       'aria-valuenow': 0,
     },
     staggerFillEl,
@@ -371,16 +352,15 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
     setStyle(el, 'display', visible ? 'flex' : 'none');
   }
 
-  function update(snap: BossHudInput): void {
+  function update(boss: BossHudInput): void {
     if (disposed) return;
-    const boss = resolveBossSlice(snap);
     const visible = Boolean(boss?.active && !boss.defeated);
     setVisible(visible);
 
     if (!boss) return;
 
     const bossName =
-      typeof boss.name === 'string' && boss.name.trim().length > 0 ? boss.name : SECTOR1_BOSS_NAME;
+      typeof boss.name === 'string' && boss.name.trim().length > 0 ? boss.name : UNNAMED_BOSS_NAME;
     setText(nameEl, bossName);
 
     const maxHp = Number.isFinite(boss.maxHp) && boss.maxHp > 0 ? boss.maxHp : 1;
@@ -394,13 +374,12 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
     setAttr(hpTrackEl, 'data-percent', String(hpPct));
 
     const stagger = Number.isFinite(boss.staggerGauge)
-      ? Math.max(0, Math.min(SECTOR1_BOSS_STAGGER_MAX, Math.round(boss.staggerGauge)))
+      ? Math.max(0, Math.min(BOSS_STAGGER_MAX, Math.round(boss.staggerGauge)))
       : 0;
     const isStaggered = Boolean(boss.staggered || boss.status === 'staggered');
     const isEnraged = Boolean(boss.enraged);
 
-    setText(staggerLabelEl, isStaggered ? 'STAGGER // 1.5X VULN' : 'STAGGER');
-    setText(staggerValueEl, `${stagger} / ${SECTOR1_BOSS_STAGGER_MAX}`);
+    setText(staggerValueEl, `${stagger} / ${BOSS_STAGGER_MAX}`);
     setStyle(staggerFillEl, 'width', `${stagger}%`);
     setAttr(staggerTrackEl, 'aria-valuenow', String(stagger));
 

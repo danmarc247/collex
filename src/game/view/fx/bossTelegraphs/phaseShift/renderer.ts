@@ -3,7 +3,6 @@
 import * as THREE from 'three/webgpu';
 import { TELEGRAPH } from '../../fx-tuning';
 import { type AnimatedMeshLine, createAnimatedMeshLine } from '../../meshLines';
-import { MIN_FILL_SCALE } from '../floor/pool';
 import { writeRingPositions } from '../linePositions';
 import { finiteOr } from '../numbers';
 import { resolvePhaseShiftProgress, resolvePhaseShiftStyle } from './describe';
@@ -17,6 +16,8 @@ import type {
   PhaseShiftShockwaveRenderer,
   PhaseShiftShockwaveRendererOptions,
 } from './types';
+
+const MIN_FILL_SCALE = 0.001;
 
 interface PhaseShiftSlot {
   readonly root: THREE.Group;

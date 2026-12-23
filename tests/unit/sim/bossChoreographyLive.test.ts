@@ -1,7 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import {
-  createBossTelegraphPool,
   createPhaseShiftShockwaveRenderer,
   SECTOR1_PHASE_SHIFT_RING_STYLES,
 } from '../../../src/game/view/fx/bossTelegraphs';
@@ -275,7 +274,6 @@ describe('Phase-shift shockwave ring telegraphs (WebGPU bossTelegraphs.ts)', () 
   test('renders crisp zone-specific phase-shift shockwave rings for all 3 Sector 1 Zone Bosses', () => {
     const parent = new THREE.Group();
     const renderer = createPhaseShiftShockwaveRenderer({ parent, resolution: [1280, 720] });
-    const pool = createBossTelegraphPool(parent);
 
     expect(renderer.capacity).toBeGreaterThanOrEqual(3);
     expect(renderer.activeCount()).toBe(0);
@@ -311,17 +309,11 @@ describe('Phase-shift shockwave ring telegraphs (WebGPU bossTelegraphs.ts)', () 
       expect(boundary.material.color.getHex()).toBe(SECTOR1_PHASE_SHIFT_RING_STYLES[zoneId].outerColor);
     }
 
-    // Also compatible with BossTelegraphPool.sync()
-    pool.sync(rings, []);
-    expect(pool.activeCount()).toBe(3);
-
     renderer.sync(null);
     expect(renderer.activeCount()).toBe(0);
 
     renderer.dispose();
-    pool.dispose();
     expect(renderer.disposed).toBe(true);
-    expect(pool.disposed).toBe(true);
   });
 });
 

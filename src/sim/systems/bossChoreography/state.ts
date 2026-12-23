@@ -1,6 +1,7 @@
 import type { Entity, World } from 'koota';
-import type { BossPhase } from '../../ai/bossChoreography';
+import { type BossPhase, resolveBossPhase } from '../../ai/bossChoreography';
 import { LATE_ZONE_BOSS_PROFILES } from '../../enemies/lateZoneBosses';
+import { Health } from '../../traits';
 import { SECTOR1_ZONE_BOSS_SPECS } from './specs';
 import type {
   BossAttackEffect,
@@ -66,9 +67,15 @@ export function getBossInvulnTicks(world: World, entity: Entity): number {
   return worldBossStores.get(world)?.bosses.get(entity)?.invulnTicks ?? 0;
 }
 
-/** Current boss HP phase (`1 | 2 | 3`) for a boss entity. */
+/**
+ * The phase the fight of a boss is in. The boss bar, the tension and the music all read it here, so they
+ * change together with the fight. Before the first step of the fight the health decides.
+ */
 export function getBossPhase(world: World, entity: Entity): BossPhase {
-  return worldBossStores.get(world)?.bosses.get(entity)?.phase ?? 1;
+  const live = worldBossStores.get(world)?.bosses.get(entity);
+  if (live) return live.phase;
+  const health = world.has(entity) ? entity.get(Health) : undefined;
+  return health ? resolveBossPhase(health.hp, health.max) : 1;
 }
 
 // Most steps have no pending effects or live telegraphs. Never expose a mutable shared list.

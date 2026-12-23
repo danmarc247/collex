@@ -1,6 +1,7 @@
 /** Rare affixes and the boss of Sector I, as the threat dossier shows them. */
+import { BOSS_PHASE_THRESHOLDS } from '../../ai/bossChoreography';
 import type { Tier } from '../../items';
-import type { Sector1WingIndex } from './wings.data';
+import { SECTOR1_ZONE_BOSS_SPECS } from '../bossChoreography/specs';
 
 export const SECTOR1_RARE_AFFIX_IDS = [
   'thermal_slag',
@@ -91,55 +92,44 @@ export interface BossPhaseWarning {
 }
 
 export interface CapstoneBossSummary {
-  readonly bossId: 'vulc9_slag_construct';
-  readonly archetype: 'ochre_sovereign';
+  readonly zoneId: 'cyanotype_vault';
   readonly title: string;
   readonly subtitle: string;
-  readonly silhouetteId: 'vulc9_slag_construct';
-  readonly arenaWing: Sector1WingIndex;
   readonly arenaName: string;
-  readonly baseHp: number;
-  readonly introWindupSteps: number;
-  readonly staggerWindowSteps: number;
-  readonly staggerDamageMultiplier: number;
   readonly guaranteedRewardTier: Tier;
   readonly phaseWarnings: readonly BossPhaseWarning[];
   readonly tacticalNote: string;
 }
 
+const PHASE_2 = Math.round(BOSS_PHASE_THRESHOLDS.phase2MaxRatio * 100);
+const PHASE_3 = Math.round(BOSS_PHASE_THRESHOLDS.phase3MaxRatio * 100);
+
+/** The boss of the last Zone of Sector I. Name, limits and attacks are those of the live fight. */
 export const SECTOR1_CAPSTONE_BOSS: CapstoneBossSummary = {
-  bossId: 'vulc9_slag_construct',
-  archetype: 'ochre_sovereign',
-  title: 'VULC-9 SLAG CONSTRUCT',
-  subtitle: 'SECTOR 01 CAPSTONE // OCHRE SOVEREIGN CLASS',
-  silhouetteId: 'vulc9_slag_construct',
-  arenaWing: 5,
-  arenaName: 'Boss Vault',
-  baseHp: 1000,
-  introWindupSteps: 120,
-  staggerWindowSteps: 180,
-  staggerDamageMultiplier: 1.5,
+  zoneId: 'cyanotype_vault',
+  title: SECTOR1_ZONE_BOSS_SPECS.cyanotype_vault.bossName,
+  subtitle: 'LAST BOSS OF SECTOR 01',
+  arenaName: 'Cyanotype Vault',
   guaranteedRewardTier: 3,
   phaseWarnings: [
     {
       phase: 1,
-      hpRange: '100% - 65% HP',
-      title: 'Slag Slam Choreography',
-      warning: '60-step heavy slam telegraphs. Parry or dodge through impact to build stagger gauge.',
+      hpRange: `100% - ${PHASE_2}% HP`,
+      title: 'Fissures and Sweeps',
+      warning: 'Cracks run through the floor in lines. A wide sweep hits everything in front of it.',
     },
     {
       phase: 2,
-      hpRange: '65% - 30% HP',
-      title: 'Thermal Floor Zones & Arc Barrages',
-      warning: 'Ignites arena slag zones and sweeps arc volleys across mid-range lanes.',
+      hpRange: `${PHASE_2}% - ${PHASE_3}% HP`,
+      title: 'Rings',
+      warning: 'It attacks faster, hits harder and adds rings that spread around it.',
     },
     {
       phase: 3,
-      hpRange: '< 30% HP',
-      title: 'Enraged Overdrive & Add Wave',
-      warning: 'Attack cadence accelerates by 30% and 3 slag add units deploy into the vault.',
+      hpRange: `${PHASE_3}% HP and below`,
+      title: 'Lance',
+      warning: 'It is at its fastest and adds a long, narrow beam aimed at you.',
     },
   ],
-  tacticalNote:
-    'Fill the stagger gauge by parrying or dodging heavy slams to trigger a 180-step 1.5x vulnerability phase.',
-} as const;
+  tacticalNote: `At ${PHASE_2}% and ${PHASE_3}% health it cannot be hurt for a moment and pushes you away. Fill its stagger gauge to interrupt it.`,
+};

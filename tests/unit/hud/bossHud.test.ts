@@ -1,12 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createBossHud } from '../../../src/game/hud/bossHud';
-import {
-  createSector1BossEncounter,
-  SECTOR1_BOSS_NAME,
-  type Sector1BossSnapshot,
-  snapshotSector1BossEncounter,
-  stepSector1BossEncounter,
-} from '../../../src/sim/ai/bossChoreography';
+import { type BossHudState, UNNAMED_BOSS_NAME } from '../../../src/game/hud/bossHudState';
 
 class StubClassList {
   private readonly set = new Set<string>();
@@ -132,14 +126,20 @@ function installDom(withHead = true) {
   return { doc, head, body };
 }
 
-function makeBossSnap(patch: Partial<Sector1BossSnapshot['boss']> = {}): Sector1BossSnapshot {
-  const base = snapshotSector1BossEncounter(createSector1BossEncounter({ seed: 7 }));
+function makeBossSnap(patch: Partial<BossHudState> = {}): BossHudState {
   return {
-    ...base,
-    boss: {
-      ...base.boss,
-      ...patch,
-    },
+    id: 'corroded_noir',
+    name: UNNAMED_BOSS_NAME,
+    active: false,
+    defeated: false,
+    hp: 1000,
+    maxHp: 1000,
+    phase: 0,
+    status: 'dormant',
+    staggerGauge: 0,
+    staggered: false,
+    enraged: false,
+    ...patch,
   };
 }
 
@@ -162,7 +162,7 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
     expect(el.getAttribute('data-visible')).toBe('false');
     expect(el.getAttribute('aria-hidden')).toBe('true');
     expect(el.style.getPropertyValue('display')).toBe('none');
-    expect(el.querySelector('[data-testid=boss-hud-name]')?.textContent).toBe(SECTOR1_BOSS_NAME);
+    expect(el.querySelector('[data-testid=boss-hud-name]')?.textContent).toBe(UNNAMED_BOSS_NAME);
 
     // Scoped <style> injected once into document.head (never duplicated or inside el).
     const styles = head?.querySelectorAll('[data-testid=boss-hud-style]') ?? [];
@@ -295,7 +295,7 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
     expect(pip(2)?.getAttribute('aria-current')).toBe('step');
     expect(pip(3)?.getAttribute('data-active')).toBe('false');
 
-    // Staggered window overrides status tag to STAGGERED and exposes 1.5X vulnerability label.
+    // Staggered window overrides status tag to STAGGERED ; the label promises no damage bonus, the fight has none.
     hud.update(
       makeBossSnap({
         active: true,
@@ -311,9 +311,7 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
     expect(el.classList.contains('is-staggered')).toBe(true);
     expect(staggerText()).toBe('100 / 100');
     expect(staggerFillWidth()).toBe('100%');
-    expect(el.querySelector('[data-testid=boss-hud-stagger-label]')?.textContent).toBe(
-      'STAGGER // 1.5X VULN',
-    );
+    expect(el.querySelector('[data-testid=boss-hud-stagger-label]')?.textContent).toBe('STAGGER');
 
     // Phase 3 non-enraged vs enraged.
     hud.update(
@@ -350,7 +348,7 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
 
     // Direct boss slice input is also accepted and clamped cleanly.
     hud.update({
-      ...makeBossSnap().boss,
+      ...makeBossSnap(),
       active: true,
       phase: 1,
       hp: 1400,
@@ -365,46 +363,9 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
     hud.dispose();
   });
 
-  test('reads live Sector1BossEncounter snapshots without mutating sim state', () => {
+  test('calls after dispose do nothing', () => {
     const { body } = installDom();
     const hud = createBossHud(body as unknown as HTMLElement);
-    const el = hud.el as unknown as StubElement;
-    const sim = createSector1BossEncounter({ seed: 7 });
-
-    // Before threshold: dormant.
-    stepSector1BossEncounter(sim, { playerX: 10, playerZ: 0 });
-    const dormantSnap = snapshotSector1BossEncounter(sim);
-    hud.update(dormantSnap);
-    expect(el.hidden).toBe(true);
-
-    // Cross threshold -> intro (phase 0).
-    stepSector1BossEncounter(sim, { playerX: 22, playerZ: 0 });
-    const introSnap = snapshotSector1BossEncounter(sim);
-    const introBefore = structuredClone(introSnap);
-    hud.update(introSnap);
-    expect(introSnap).toEqual(introBefore);
-    expect(el.hidden).toBe(false);
-    expect(el.querySelector('[data-testid=boss-hud-status]')?.textContent).toBe('INTRO');
-
-    // Finish 120-step intro -> Phase 1.
-    for (let i = 0; i < 120; i++) {
-      stepSector1BossEncounter(sim, { playerX: 24, playerZ: 0 });
-    }
-    hud.update(snapshotSector1BossEncounter(sim));
-    expect(el.querySelector('[data-testid=boss-hud-status]')?.textContent).toBe('PHASE 1');
-
-    // Drop HP below 30% -> Phase 3 ENRAGED.
-    stepSector1BossEncounter(sim, { playerX: 24, playerZ: 0, incomingDamage: 720 });
-    hud.update(snapshotSector1BossEncounter(sim));
-    expect(el.querySelector('[data-testid=boss-hud-status]')?.textContent).toBe('ENRAGED');
-    expect(el.querySelector('[data-testid=boss-hud-pip-3]')?.getAttribute('data-active')).toBe('true');
-
-    // Fatal hit -> defeated -> HUD hides cleanly.
-    stepSector1BossEncounter(sim, { playerX: 24, playerZ: 0, incomingDamage: 500 });
-    hud.update(snapshotSector1BossEncounter(sim));
-    expect(el.hidden).toBe(true);
-
-    // Post-dispose calls are safe no-ops.
     hud.dispose();
     expect(() => hud.update(makeBossSnap({ active: true }))).not.toThrow();
     expect(() => hud.setVisible(true)).not.toThrow();

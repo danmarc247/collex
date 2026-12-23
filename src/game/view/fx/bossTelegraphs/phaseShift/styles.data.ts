@@ -2,7 +2,9 @@
 
 import type { Sector1ZoneBossId } from '../../../../../sim/systems/bossChoreography';
 import { PAL } from '../../fx-tuning';
-import { FLOOR_TELEGRAPH_PALETTE } from '../floor/types';
+
+const BRIGHT_CRIMSON = 0xff2442;
+const MOLTEN = 0xff6a1f;
 
 export const PHASE_SHIFT_RING_POOL_SIZE = 4;
 export const PHASE_SHIFT_RING_SEGMENTS = 64;
@@ -23,18 +25,18 @@ export const SECTOR1_PHASE_SHIFT_RING_STYLES: Readonly<
 > = {
   corroded_noir: {
     zoneId: 'corroded_noir',
-    outerColor: FLOOR_TELEGRAPH_PALETTE.crimsonBright,
+    outerColor: BRIGHT_CRIMSON,
     pulseColor: PAL.white,
-    fillColor: FLOOR_TELEGRAPH_PALETTE.crimson,
+    fillColor: PAL.crimson,
     defaultRadiusMeters: 6.5,
     dashSpeed: 3.2,
     pulseSpeed: 8.5,
   },
   subdeck_media: {
     zoneId: 'subdeck_media',
-    outerColor: FLOOR_TELEGRAPH_PALETTE.amber,
-    pulseColor: FLOOR_TELEGRAPH_PALETTE.crimsonBright,
-    fillColor: FLOOR_TELEGRAPH_PALETTE.moltenCore,
+    outerColor: PAL.amber,
+    pulseColor: BRIGHT_CRIMSON,
+    fillColor: MOLTEN,
     defaultRadiusMeters: 6.8,
     dashSpeed: 3.6,
     pulseSpeed: 9.2,

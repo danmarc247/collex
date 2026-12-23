@@ -8,17 +8,6 @@
  * The parts are in `bossTelegraphs/`; this file keeps the import path and the exports.
  */
 
-export { createBossTelegraphPool } from './bossTelegraphs/floor/pool';
-export {
-  type BossTelegraphPool,
-  FLOOR_TELEGRAPH_MIN_WINDUP_STEPS,
-  FLOOR_TELEGRAPH_PALETTE,
-  FLOOR_TELEGRAPH_SEGMENTS,
-  type FloorHazardInput,
-  type FloorTelegraphInput,
-  type FloorTelegraphKind,
-  POOL_SIZE,
-} from './bossTelegraphs/floor/types';
 export { createBossTelegraphRenderer } from './bossTelegraphs/patterns/renderer';
 export { BOSS_TELEGRAPH_PATTERNS, BOSS_TELEGRAPH_STYLE } from './bossTelegraphs/patterns/style.data';
 export type {

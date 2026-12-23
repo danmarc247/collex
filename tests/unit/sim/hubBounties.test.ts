@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rarityStatusFor, starterInventory } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY } from '../../../src/sim/items/types';
 import { createRng } from '../../../src/sim/rng';
+import { SECTOR1_ZONE_BOSS_SPECS } from '../../../src/sim/systems/bossChoreography';
 import {
   buildSector1ThreatDossier,
   capBountyRewards,
@@ -15,7 +16,6 @@ import {
   parseHubBountiesState,
   recordBountyProgress,
   refreshShiftBounties,
-  SECTOR1_CAPSTONE_BOSS,
   SECTOR1_RARE_AFFIXES,
   SECTOR1_WINGS,
   SHIFT_BOUNTY_COUNT,
@@ -287,11 +287,21 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
       expect(dossierA.allRareAffixes).toHaveLength(SECTOR1_RARE_AFFIXES.length);
       expect(new Set(dossierA.activeRareAffixes.map((a) => a.id)).size).toBe(3);
 
-      // Capstone Boss summary matches Sector 01 boss spec
-      expect(dossierA.capstoneBoss.bossId).toBe(SECTOR1_CAPSTONE_BOSS.bossId);
-      expect(dossierA.capstoneBoss.title).toBe('VULC-9 SLAG CONSTRUCT');
-      expect(dossierA.capstoneBoss.silhouetteId).toBe('vulc9_slag_construct');
-      expect(dossierA.capstoneBoss.baseHp).toBe(1000);
+      // The dossier describes the boss the player meets, not one the game does not have.
+      const live = SECTOR1_ZONE_BOSS_SPECS.cyanotype_vault;
+      expect(dossierA.capstoneBoss.title).toBe(live.bossName);
+      expect(dossierA.capstoneBoss.phaseWarnings.map((w) => w.hpRange)).toEqual([
+        '100% - 66% HP',
+        '66% - 33% HP',
+        '33% HP and below',
+      ]);
+      expect(JSON.stringify(dossierA.capstoneBoss)).not.toMatch(/VULC-9|1\.5x|parry|add wave/i);
+      // The warnings name these attacks. If this changes, rewrite the texts in threats.data.ts.
+      expect(live.phasePatterns).toEqual({
+        1: ['ground_fissure', 'cleave_sweep'],
+        2: ['ground_fissure', 'cleave_sweep', 'halo_charge'],
+        3: ['ground_fissure', 'cleave_sweep', 'halo_charge', 'piercing_lance'],
+      });
       expect(dossierA.capstoneBoss.phaseWarnings).toHaveLength(3);
       expect(dossierA.capstoneBoss.defeated).toBe(false);
 

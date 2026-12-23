@@ -1,20 +1,14 @@
 /** The boss bar: a new object only when one of the shown values has changed. */
 import {
-  resolveSector1BossPhase,
-  SECTOR1_BOSS_ID,
-  SECTOR1_BOSS_NAME,
-  SECTOR1_BOSS_VULNERABILITY_MULT,
-  type Sector1BossPhase,
-  type Sector1BossStatus,
-} from '../../sim/ai/bossChoreography';
-import { ENEMY } from '../../sim/tuning';
+  type BossHudState,
+  type BossHudStatus,
+  UNNAMED_BOSS_ID,
+  UNNAMED_BOSS_NAME,
+} from '../hud/bossHudState';
 import { bossDisplayName } from '../hud/bossName';
-import type { BossHudState } from '../hud/state';
 import type { ActiveBoss } from './enemies';
 
-const NO_HAZARD_ZONES = Object.freeze([]);
-
-function bossStatus(state: string, staggered: boolean): Sector1BossStatus {
+function bossStatus(state: string, staggered: boolean): BossHudStatus {
   if (staggered) return 'staggered';
   switch (state) {
     case 'windup':
@@ -35,8 +29,8 @@ export function createBossFeed() {
   let lastMaxHp = -1;
   let lastStagger = -1;
   let lastStaggered = false;
-  let lastPhase: Sector1BossPhase = 0;
-  let lastStatus: Sector1BossStatus = 'dormant';
+  let lastPhase: BossHudState['phase'] = 0;
+  let lastStatus: BossHudStatus = 'dormant';
   let lastArchetype = '';
 
   const reset = (): void => {
@@ -57,7 +51,7 @@ export function createBossFeed() {
         if (shown !== null) reset();
         return shown;
       }
-      const phase = resolveSector1BossPhase(boss.hp, boss.maxHp);
+      const phase = boss.phase;
       const status = bossStatus(boss.state, boss.staggered);
       const archetype = boss.archetypeId ?? '';
       if (
@@ -81,26 +75,19 @@ export function createBossFeed() {
       lastPhase = phase;
       lastStatus = status;
       lastArchetype = archetype;
-      const id = boss.archetypeId && boss.archetypeId !== 'understudy' ? boss.archetypeId : SECTOR1_BOSS_ID;
+      const id = boss.archetypeId && boss.archetypeId !== 'understudy' ? boss.archetypeId : UNNAMED_BOSS_ID;
       shown = {
-        id: id as typeof SECTOR1_BOSS_ID,
-        name: bossDisplayName(boss.archetypeId, tilesetId, SECTOR1_BOSS_NAME) as typeof SECTOR1_BOSS_NAME,
+        id,
+        name: bossDisplayName(boss.archetypeId, tilesetId, UNNAMED_BOSS_NAME),
         active: true,
         defeated: false,
-        gateLocked: true,
         hp: boss.hp,
         maxHp: boss.maxHp,
         phase,
         status,
-        remainingIntroSteps: 0,
         staggerGauge: boss.stagger,
         staggered: boss.staggered,
-        remainingStaggerSteps: boss.staggered ? Math.max(0, ENEMY.staggerSteps - boss.stateSteps) : 0,
-        vulnerabilityMultiplier: boss.staggered ? SECTOR1_BOSS_VULNERABILITY_MULT : 1,
         enraged: phase === 3,
-        hazardZonesActive: false,
-        hazardZones: NO_HAZARD_ZONES,
-        currentTelegraph: null,
       };
       return shown;
     },

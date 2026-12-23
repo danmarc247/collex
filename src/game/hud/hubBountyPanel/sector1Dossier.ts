@@ -43,7 +43,7 @@ function fillBossBox(bossBoxEl: HTMLElement, capstoneBoss: Sector1ThreatDossier[
       h('span', {
         class: 'hub-bounty-silhouette',
         'data-testid': 'hub-bounty-boss-silhouette',
-        'data-silhouette': capstoneBoss.silhouetteId,
+        'data-silhouette': capstoneBoss.zoneId,
         role: 'img',
         'aria-label': `${capstoneBoss.title} tactical silhouette`,
       }),
@@ -56,7 +56,7 @@ function fillBossBox(bossBoxEl: HTMLElement, capstoneBoss: Sector1ThreatDossier[
     ),
     h('div', {
       class: 'hub-bounty-boss-meta',
-      text: `${capstoneBoss.subtitle} · WING ${capstoneBoss.arenaWing} (${capstoneBoss.arenaName}) · DROP: TIER ${capstoneBoss.guaranteedRewardTier} ${rewardTierName.toUpperCase()}`,
+      text: `${capstoneBoss.subtitle} · ${capstoneBoss.arenaName} · DROP: TIER ${capstoneBoss.guaranteedRewardTier} ${rewardTierName.toUpperCase()}`,
     }),
     phasesContainer,
     h('p', { class: 'hub-bounty-boss-note', text: capstoneBoss.tacticalNote }),

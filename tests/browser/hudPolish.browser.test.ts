@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud, initialHudState } from '../../src/game/hud';
+import { type BossHudState, UNNAMED_BOSS_ID, UNNAMED_BOSS_NAME } from '../../src/game/hud/bossHudState';
 import { tierPips, tierShape } from '../../src/game/hud/icons';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
-import { SECTOR1_BOSS_ID, SECTOR1_BOSS_NAME } from '../../src/sim/ai/bossChoreography';
 import { AILMENT_DEFS } from '../../src/sim/systems/ailments';
 import {
   createSectorClearanceState,
@@ -101,21 +101,19 @@ const burning = Object.fromEntries(
   ]),
 ) as unknown as HudState['ailments'];
 
-const boss = {
-  id: SECTOR1_BOSS_ID,
-  name: SECTOR1_BOSS_NAME,
+const boss: BossHudState = {
+  id: UNNAMED_BOSS_ID,
+  name: UNNAMED_BOSS_NAME,
   active: true,
   defeated: false,
   hp: 1430,
   maxHp: 2400,
   phase: 2,
-  status: 'phase_2',
+  status: 'active',
   staggerGauge: 62,
   staggered: false,
-  vulnerabilityMultiplier: 1,
   enraged: false,
-  hazardZones: [],
-} as unknown as HudState['boss'];
+};
 
 const barks = [
   {
