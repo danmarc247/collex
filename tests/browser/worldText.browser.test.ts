@@ -1,9 +1,8 @@
-import { del } from 'idb-keyval';
 import * as THREE from 'three/webgpu';
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { createHud, createHudStore } from '../../src/game/hud';
-import { DEFAULT_SETTINGS, type HudIntents, type Settings } from '../../src/game/hud/state';
+import type { HudIntents, Settings } from '../../src/game/hud/state';
 import { loadSettings, storeSettings } from '../../src/game/storage';
 import { createPropMaterial } from '../../src/game/view/actors/prop-geo';
 import { type ActorLookup, Fx } from '../../src/game/view/fx';
@@ -11,8 +10,8 @@ import { WorldTextLayer } from '../../src/game/view/fx/worldText';
 import { createSim, destroySim } from '../../src/sim/create';
 import type { SimEvent } from '../../src/sim/events';
 import { enterFinale, finaleRuntime } from '../../src/sim/systems/finaleRuntime';
+import { isolateSettingsStorage } from './fixtures/settingsStorage';
 
-const SETTINGS_KEY = 'collex.settings.v1';
 const ACCENT = [0xff, 0x24, 0x42];
 
 let renderer: THREE.WebGPURenderer;
@@ -39,10 +38,6 @@ beforeAll(async () => {
   camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 100);
   camera.position.set(0, 3, 9);
   camera.lookAt(0, 1.5, 0);
-});
-
-afterEach(async () => {
-  await del(SETTINGS_KEY);
 });
 
 afterAll(() => {
@@ -175,12 +170,14 @@ describe('WorldTextLayer on the WebGL 2 fallback', () => {
 });
 
 describe('combatText setting', () => {
+  isolateSettingsStorage();
   /** The wiring of game.ts and the actors view: HUD intent, then store, then the layer. */
   function boot(fx: Fx, settings: Settings) {
     const host = document.createElement('div');
     document.body.append(host);
     const store = createHudStore();
     let current = settings;
+    let saved = Promise.resolve();
     const intents: HudIntents = {
       command: () => {},
       flow: () => {},
@@ -190,7 +187,7 @@ describe('combatText setting', () => {
         current = { ...current, ...patch };
         store.setState({ settings: current });
         fx.setWorldTextEnabled(current.combatText);
-        void storeSettings(current);
+        saved = storeSettings(current);
       },
       uiSound: () => {},
     };
@@ -201,6 +198,7 @@ describe('combatText setting', () => {
       host.querySelector<HTMLInputElement>('[data-testid=set-combatText]') as HTMLInputElement;
     return {
       box,
+      saved: () => saved,
       openSettings: async () => {
         await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
         host.querySelector<HTMLButtonElement>('[data-testid=title-settings]')?.click();
@@ -243,7 +241,7 @@ describe('combatText setting', () => {
         expect(visibleCount(fx)).toBe(0);
 
         // reload while it is off: the stored value is read back and the layer starts disabled
-        await storeSettings({ ...DEFAULT_SETTINGS, combatText: false });
+        await app.saved();
         const reloaded = await loadSettings();
         expect(reloaded.combatText).toBe(false);
         const second = boot(fx, reloaded);
@@ -260,7 +258,7 @@ describe('combatText setting', () => {
         expect(fx.worldText.group.visible).toBe(true);
         fx.onEvents([plainHit], 0.2, look);
         expect(visibleCount(fx)).toBe(1);
-        await new Promise((r) => setTimeout(r, 50));
+        await app.saved();
         expect((await loadSettings()).combatText).toBe(true);
       } finally {
         app.dispose();

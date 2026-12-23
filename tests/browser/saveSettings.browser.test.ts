@@ -14,6 +14,7 @@ import {
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { generateItem } from '../../src/sim/items';
 import { parseSave, toSave } from '../../src/sim/save';
+import { isolateSettingsStorage, SETTINGS_KEY } from './fixtures/settingsStorage';
 
 // Real IndexedDB: the keys below are the ones the game reads back after a reload.
 // The storage layer's get and set are wrapped so one call can be made to fail (blocked storage).
@@ -21,7 +22,7 @@ vi.mock('idb-keyval', async (orig) => {
   const actual = await orig<typeof import('idb-keyval')>();
   return { ...actual, get: vi.fn(actual.get), set: vi.fn(actual.set) };
 });
-const SETTINGS_KEY = 'collex.settings.v1';
+isolateSettingsStorage();
 const SAVE_KEY = 'collex.save.v1';
 const STORY_KEY = 'collex.story.v1';
 
@@ -30,8 +31,6 @@ const osReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').
 
 afterEach(async () => {
   vi.clearAllMocks();
-  localStorage.removeItem('collex.uiOptions.v1');
-  await del(SETTINGS_KEY);
   await del(SAVE_KEY);
   await del(STORY_KEY);
 });

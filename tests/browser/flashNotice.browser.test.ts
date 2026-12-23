@@ -1,18 +1,13 @@
-import { del } from 'idb-keyval';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { showFlashNotice } from '../../src/game/hud/flashNotice';
 import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
 import { hasStoredSettings, loadSettings, storeSettings } from '../../src/game/storage';
+import { isolateSettingsStorage } from './fixtures/settingsStorage';
 
-async function forget(): Promise<void> {
-  localStorage.removeItem('collex.uiOptions.v1');
-  await del('collex.settings.v1');
-}
-beforeEach(forget);
-afterEach(async () => {
+isolateSettingsStorage();
+afterEach(() => {
   document.querySelector('.flash-notice')?.remove();
-  await forget();
 });
 
 const notice = () => document.querySelector<HTMLElement>('[data-testid=flash-notice]');
