@@ -2,12 +2,12 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Complete mapping across 21 tilesets | tests/unit/level/tilesetProps.test.ts | Collex-5df | vitest unit pass (suite passed 2026-12-22) |
-| Mean-normalized tinting | tests/unit/level/tilesetProps.test.ts, tests/browser/levelView.browser.test.ts | Collex-5df | vitest unit + browser pass (suite passed 2026-12-22) |
-| Retain and release lifecycle | tests/unit/level/tilesetProps.test.ts | Collex-5df | vitest unit pass (suite passed 2026-12-22) |
-| Dark vs high-key biome contrast | tests/browser/levelView.browser.test.ts, tests/browser/renderer.browser.test.ts | Collex-5df | vitest browser pass (suite passed 2026-12-22) |
-| Solid opaque floor material properties | tests/unit/level/tilesetProps.test.ts | Collex-5df | vitest unit pass (suite passed 2026-12-22) |
-| Reference level draw-call budget | tests/browser/levelView.browser.test.ts | Collex-5df | vitest browser pass (suite passed 2026-12-22) |
+| Complete mapping across 21 tilesets | `tests/unit/view/floorSurfaces.test.ts` | Collex-5df | PASS (2026-12-23) All 21 places have a registered scan; the three Zones of every Sector differ. |
+| Mean-normalized tinting | `tests/browser/floorTileset.browser.test.ts` | Collex-5df | PASS (2026-12-23) The mean of all 16 shipped colour maps was measured in Chromium and matches the stored value within a quarter. |
+| Retain and release lifecycle | `tests/browser/assetMemorySoak.browser.test.ts`, `tests/unit/engine/assetMemoryBudget.test.ts` | Collex-5df | PASS (2026-12-23) 20 Sector unloads restored texture counts and estimates. |
+| Dark vs high-key biome contrast | `tests/unit/view/floorSurfaces.test.ts` | Collex-5df | PASS (2026-12-23) Black void without fog; environment light below half of White Void and a weaker fill. |
+| Solid opaque floor material properties | `tests/unit/view/floorSurfaces.test.ts` | Collex-5df | PASS (2026-12-23) 21 of 21 floors are opaque, do not move vertices and use the scanned normal map. |
+| Reference level draw-call budget | `tests/browser/levelView.browser.test.ts` | Collex-5df | PASS (2026-12-23) At most 110 draw calls. |
 
 ## Additional checks outside the current scenarios
 

@@ -1,15 +1,10 @@
 /** The threat dossier of a wing: active rare affixes and the boss. */
 import { capTierForLevel, type RarityStatus, rarityStatusFor } from '../../items';
 import { createRng, deriveSeed } from '../../rng';
+import type { EnemyAffixId } from '../enemyAffixes';
 import { getWingDeploymentOptions, type Sector1DeploymentOption } from './deployment';
-import {
-  type CapstoneBossSummary,
-  RARE_AFFIX_BY_ID,
-  type RareAffixIntel,
-  SECTOR1_CAPSTONE_BOSS,
-  SECTOR1_RARE_AFFIXES,
-  type Sector1RareAffixId,
-} from './threats.data';
+import { type RareAffixIntel, SECTOR1_RARE_AFFIXES } from './enemyTraits';
+import { type CapstoneBossSummary, SECTOR1_CAPSTONE_BOSS } from './threats.data';
 import type { HubBountiesState } from './types';
 import type { Sector1WingIndex } from './wings.data';
 
@@ -18,7 +13,7 @@ export interface ThreatDossierInput {
   readonly level?: number;
   readonly sectorsCleared?: number;
   readonly sector1BossDefeated?: boolean;
-  readonly activeAffixIds?: readonly Sector1RareAffixId[];
+  readonly activeAffixIds?: readonly EnemyAffixId[];
   readonly activeAffixCount?: number;
 }
 
@@ -39,7 +34,7 @@ export interface Sector1ThreatDossier {
 }
 
 /**
- * Deterministically selects `count` active Sector 01 Rare enemy affixes for `(seed, runCount)`.
+ * The traits a shift's dossier explains: `count` of those Sector I has, fixed per seed and run.
  */
 export function selectActiveSector1RareAffixes(seed: number, runCount: number, count = 3): RareAffixIntel[] {
   const clampedCount = Math.max(1, Math.min(SECTOR1_RARE_AFFIXES.length, Math.floor(count)));
@@ -56,8 +51,9 @@ export function buildSector1ThreatDossier(
   state: HubBountiesState,
   input: ThreatDossierInput = {},
 ): Sector1ThreatDossier {
-  const activeRareAffixes = input.activeAffixIds
-    ? input.activeAffixIds.map((id) => RARE_AFFIX_BY_ID[id])
+  const named = input.activeAffixIds;
+  const activeRareAffixes = named
+    ? SECTOR1_RARE_AFFIXES.filter((trait) => named.includes(trait.id))
     : selectActiveSector1RareAffixes(state.seed, state.runCount, input.activeAffixCount ?? 3);
 
   const level = input.level ?? 1;

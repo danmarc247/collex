@@ -1,25 +1,25 @@
 ## ADDED Requirements
 
-### Requirement: Per-tileset Poly Haven floor surface registry
-A `TILESET_FLOOR` table SHALL map every entry in `TILESETS` (all 21 tilesets across 5 Sectors) to a `FloorSetId` in `FLOOR_SETS` (the 12 CC0 Poly Haven / scanned 1K WebP sets), scale repeat, and surface motif (`standard`, `honeycomb`, `chalk_cell`, `hairline`). Floor albedo SHALL normalize the scanned color map by `FloorSetAsset.mean` before applying the tileset tint.
+### Requirement: Per-tileset floor surface registry
+A `TILESET_FLOOR` table SHALL map every entry in `TILESETS` (16 Zones and 5 Outposts) to one of the scanned 1K WebP sets in `FLOOR_SETS`, a target tint, a finish and a motif (`none`, `honeycomb`, `chalk_cells`). The three Zones of a Sector SHALL use different scans. Floor albedo SHALL normalize the scanned color map by `FloorSetAsset.mean` before applying the tint.
 
 #### Scenario: Complete mapping across 21 tilesets
 - **WHEN** `TILESET_FLOOR` is read for every key of `TILESETS`
-- **THEN** all 21 tilesets resolve to a valid `FloorSetId` in `FLOOR_SETS`, and adjacent Sector biomes use distinct physical texture sets rather than sharing one `concrete_floor` scan
+- **THEN** all 21 tilesets resolve to a registered scan, and the three Zones of each Sector use three different scans
 
 #### Scenario: Mean-normalized tinting
-- **WHEN** a floor material is built for `ph_slate` and `ph_terrazzo` with the same target tint
-- **THEN** both normalize against `FLOOR_SETS[id].mean` so brightness does not collapse on dark scans or blow out on pale scans
+- **WHEN** a floor material is built from a dark scan such as `ph_slate` and a pale scan such as `ph_rough_concrete`
+- **THEN** the stored mean of each scan matches the shipped picture, so the floor reaches the brightness of its tint within a quarter
 
-### Requirement: Refcounted on-demand floor texture loading
-`retainFloorSet` SHALL load only the active tileset's `color`, `normal`, and `orm` WebP maps on demand and expose a `ready` promise awaited by `LevelView.ready`. `releaseFloorSet` SHALL dispose GPU `Texture` buffers when the last user releases the set while retaining decoded image cache entries.
+### Requirement: On-demand floor texture loading
+A level SHALL load only the floor scan of its own place, through the shared surface loader, before it is revealed. Leaving a Sector SHALL release the GPU textures of its scans.
 
 #### Scenario: Retain and release lifecycle
-- **WHEN** a level retains `ph_hangar_concrete`, awaits `ready`, and disposes its `LevelView`
-- **THEN** `releaseFloorSet('ph_hangar_concrete')` decrements the reference count to 0 and disposes its three GPU textures without throwing
+- **WHEN** the player leaves a Sector whose floor scan is loaded
+- **THEN** its colour, normal and ORM textures are disposed once, and the memory counters return to the values before the load
 
 ### Requirement: Chiaroscuro dark-biome lighting and solid opaque void
-For tilesets with `whiteMode: false`, ambient hemisphere fill and `scene.environmentIntensity` SHALL stay low enough that unlit hexes recede into deep shadow while normal-mapped wet puddles and PCF key/local pool lights define floor relief (`DESIGN.md`, `MOOD.md` `ref-12`). Unwalkable exterior space and wall tops SHALL remain pure `#000000` matte void (`ref-77`), and `whiteMode: true` tilesets SHALL retain high-key alabaster lighting (`ref-20`).
+For tilesets with `whiteMode: false`, ambient hemisphere fill and `scene.environmentIntensity` SHALL stay low enough that unlit floor recedes into deep shadow while normal-mapped wet puddles and PCF key/local pool lights define floor relief (`DESIGN.md`, `MOOD.md` `ref-12`). Unwalkable exterior space and wall tops SHALL remain pure `#000000` matte void (`ref-77`), and `whiteMode: true` tilesets SHALL retain high-key alabaster lighting (`ref-20`).
 
 #### Scenario: Dark vs high-key biome contrast
 - **WHEN** `corroded_noir` (`whiteMode: false`) and `white_void` (`whiteMode: true`) are rendered in `LevelView`

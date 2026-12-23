@@ -3,6 +3,7 @@ import { rarityStatusFor, starterInventory } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY } from '../../../src/sim/items/types';
 import { createRng } from '../../../src/sim/rng';
 import { SECTOR1_ZONE_BOSS_SPECS } from '../../../src/sim/systems/bossChoreography';
+import { rollEnemyAffixes, SECTOR1_BARRED_AFFIXES } from '../../../src/sim/systems/enemyAffixes';
 import {
   buildSector1ThreatDossier,
   capBountyRewards,
@@ -314,13 +315,30 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
       // Explicit active affixes override & defeated state
       const explicit = buildSector1ThreatDossier(state, {
         level: 6,
-        activeAffixIds: ['thermal_slag', 'pack_commander'],
+        activeAffixIds: ['thermal_slag', 'reactive_plating'],
         sector1BossDefeated: true,
         sectorsCleared: 1,
       });
-      expect(explicit.activeRareAffixes.map((a) => a.id)).toEqual(['thermal_slag', 'pack_commander']);
+      expect(explicit.activeRareAffixes.map((a) => a.id)).toEqual(['thermal_slag', 'reactive_plating']);
       expect(explicit.capstoneBoss.defeated).toBe(true);
       expect(explicit.rarityStatus.unlockCeiling).toBe(3);
+
+      // The board names exactly the traits that enemies of Sector I roll, with their real numbers.
+      const rolled = new Set(
+        Array.from({ length: 3000 }, (_, enemyId) =>
+          rollEnemyAffixes({
+            seed: 7,
+            enemyId,
+            unitLevel: 14,
+            category: 'common',
+            barred: SECTOR1_BARRED_AFFIXES,
+          }),
+        ).flat(),
+      );
+      expect(SECTOR1_RARE_AFFIXES.map((a) => a.id).sort()).toEqual([...rolled].sort());
+      const text = (id: string) => SECTOR1_RARE_AFFIXES.find((a) => a.id === id)?.summary;
+      expect(text('thermal_slag')).toBe('+12% damage, +5% health. Its hits build up Burn.');
+      expect(text('reactive_plating')).toBe('+22% health, -5% speed, +18 armor.');
 
       // selectActiveSector1RareAffixes clamps safely
       expect(selectActiveSector1RareAffixes(7, 42, 99)).toHaveLength(SECTOR1_RARE_AFFIXES.length);

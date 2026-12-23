@@ -31,6 +31,7 @@ export {
   selectActiveSector1RareAffixes,
   type ThreatDossierInput,
 } from './hubBounties/dossier';
+export { type RareAffixIntel, SECTOR1_RARE_AFFIXES } from './hubBounties/enemyTraits';
 export {
   type CreateHubBountiesOptions,
   capBountyRewards,
@@ -59,11 +60,7 @@ export {
 export {
   type BossPhaseWarning,
   type CapstoneBossSummary,
-  type RareAffixIntel,
   SECTOR1_CAPSTONE_BOSS,
-  SECTOR1_RARE_AFFIX_IDS,
-  SECTOR1_RARE_AFFIXES,
-  type Sector1RareAffixId,
 } from './hubBounties/threats.data';
 export {
   BOUNTY_OBJECTIVE_KINDS,

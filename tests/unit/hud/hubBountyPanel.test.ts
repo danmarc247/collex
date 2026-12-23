@@ -407,7 +407,7 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     const dossier = buildSector1ThreatDossier(state, {
       level: 4,
       sectorsCleared: 0,
-      activeAffixIds: ['thermal_slag', 'arc_charged', 'pack_commander'],
+      activeAffixIds: ['thermal_slag', 'arc_capacitor', 'reactive_plating'],
     });
     panel.update(state, dossier, dossier.deployment.options);
 
@@ -419,8 +419,8 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     );
 
     expect(root.querySelector('[data-testid=hub-bounty-affix-thermal_slag]')).not.toBeNull();
-    expect(root.querySelector('[data-testid=hub-bounty-affix-arc_charged]')).not.toBeNull();
-    expect(root.querySelector('[data-testid=hub-bounty-affix-pack_commander]')).not.toBeNull();
+    expect(root.querySelector('[data-testid=hub-bounty-affix-arc_capacitor]')).not.toBeNull();
+    expect(root.querySelector('[data-testid=hub-bounty-affix-reactive_plating]')).not.toBeNull();
 
     const bossBox = root.querySelector('[data-testid=hub-bounty-boss]');
     expect(bossBox).not.toBeNull();
