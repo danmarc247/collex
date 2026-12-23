@@ -55,6 +55,20 @@ had no timeout in the first four Zones but died five times in Sodium
 Lightbox. That run never reached the old Splintered Web detour, so the
 second route still lacks a full campaign confirmation.
 
+## Seed 11 shotgun after the route correction
+
+At `e56e7603`, the character cleared all 15 Zones, four repeats and
+the finale in 25 attempts. Cyanotype Vault took one attempt. Sodium
+Lightbox took five, with two burn deaths, one elite melee death and
+one timeout. A second timeout occurred on a repeat of Astrolabe Abyss.
+This one run does not replace the nine-run comparison.
+
+The level 30 shotgun character reached the Sovereign with 1,031 HP,
+392 armour and 474 shield. The boss fight lasted 43.7 seconds. Eight
+rings and three sweeps connected, costing 37.9% of maximum health in
+shield and zero HP. The old summary grouped these as melee. `9a63a41e`
+corrects the attack labels. No balance value changed.
+
 ## Safe route replay
 
 Revision `5326f755` lets the bot reconsider a previously stalled crossing

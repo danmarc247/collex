@@ -69,6 +69,31 @@ use granted skills. The separate weapon-only arena in the
 [campaign report](campaign-survival.md) measures
 timing with incoming damage disabled and provides no survival evidence.
 
+## What protects against Foundry heat
+
+At `22ba8a62`, the ailment code reads burn, poison and shock resistance,
+but none of these fields belongs to the ordinary item stat list. The
+ailment unit test injects them directly. A successful resistance test
+therefore says nothing about whether an item can supply the stat.
+The separate Outpost II calibration provides real heat resistance.
+
+Two saved entries replayed once per condition. Both spent one step at
+the hub before entering Sodium Lightbox. The shielded character bought
+two stock upgrades and a tier III calibration through normal commands
+for 545 Scrip total. The shield started with 7,200 steps (120 seconds)
+and 65% thermal resistance. The control spent the same step without
+buying anything. Both started from the same save for each seed.
+
+| Entry | Control | With tier III shield |
+|---|---|---|
+| 11, shotgun | Burn death, floor 2, 1,314 s | Burn death, floor 2, 605 s |
+| 23, halberd | Clear, 1,561 s | Clear, 1,622 s |
+
+A shorter attempt does not establish that buying protection caused
+a death. The action changes subsequent combat and movement. These
+saves show no clear-rate improvement. The earlier immediate-departure
+[route comparison](campaign-survival.md) used a different starting tick.
+
 ## Limits
 
 The script sees ordinary telegraph events after 12 simulation ticks. It
