@@ -3,7 +3,7 @@
 import type * as THREE from 'three/webgpu';
 import type { TierName } from '../../../../engine/quality';
 import { MAX_CALIBRATION, TIER_COLORS, type WeaponClass } from '../../../../sim/items';
-import type { AilmentsSnapshot } from '../../../../sim/systems/ailments';
+import { AILMENT_IDS, type AilmentsSnapshot } from '../../../../sim/systems/ailments';
 import type { PlayerAnim } from '../../../../sim/traits';
 import {
   computePlayerGlowState,
@@ -60,6 +60,8 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
   const { couture, weaponRig, glowRig, rimLight, orbit } = parts;
 
   // Mutable snapshot state (copied by value into scalars to remain read-only and allocation-free per tick)
+  const stacks = new Map<string, number>();
+  const armor = ARMOR_PREVIEW_SLOTS.map((slot) => ({ slot, tier: 0, calibration: 0 }));
   let latestAilments: AilmentsSnapshot | null = null;
   let latestHpRatio = 1;
   let latestPlayerState: PlayerAnim | string = 'idle';
@@ -100,10 +102,11 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
     rimLight.color.setHex(lastGlowState.lightHex);
   };
 
-  function sync(state: RigViewportSyncState): void {
+  function sync(state: RigViewportSyncState): boolean {
     // 1. Live weapon silhouette swap (O(1), zero allocations)
     const nextWeapon = resolveWeaponClass(state);
-    weaponRig.syncWeapon(nextWeapon);
+    let changed = nextWeapon !== weaponRig.currentWeapon();
+    if (changed) weaponRig.syncWeapon(nextWeapon);
 
     // 2. Read-only armor slot accents & calibration glow
     const eq = state.equipped;
@@ -115,16 +118,25 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
       if (eq.weapon.calibration > peakCal) peakCal = eq.weapon.calibration;
     }
 
-    for (const slot of ARMOR_PREVIEW_SLOTS) {
+    for (const cached of armor) {
+      const slot = cached.slot;
       const item = eq?.[slot] ?? null;
-      const mesh = couture.slotMeshes[slot];
-      const mat = couture.slotMaterials[slot];
       if (item) {
         eqCount += 1;
+        if (item.calibration > peakCal) peakCal = item.calibration;
+      }
+      const tier = item?.tier ?? 0;
+      const calibration = item?.calibration ?? 0;
+      const mesh = couture.slotMeshes[slot];
+      if (cached.tier === tier && cached.calibration === calibration && mesh.visible === !!item) continue;
+      cached.tier = tier;
+      cached.calibration = calibration;
+      changed = true;
+      const mat = couture.slotMaterials[slot];
+      if (item) {
         mesh.visible = true;
         const tierHex = TIER_COLORS[item.tier] ?? TIER_COLORS[1];
         const calRatio = clamp(item.calibration / MAX_CALIBRATION, 0, 1);
-        if (item.calibration > peakCal) peakCal = item.calibration;
         mat.color.setHex(tierHex);
         mat.emissive.setHex(tierHex);
         mat.emissiveIntensity = clamp(0.12 + calRatio * 0.45, 0, 0.7);
@@ -133,19 +145,41 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
       }
     }
 
-    maxCalibration = clamp(peakCal, 0, MAX_CALIBRATION);
+    const nextCalibration = clamp(peakCal, 0, MAX_CALIBRATION);
+    if (maxCalibration !== nextCalibration) changed = true;
+    maxCalibration = nextCalibration;
     equippedSlotsCount = eqCount;
 
     // 3. Read-only ailment & HP telemetry
     latestAilments = state.ailments ?? null;
-    latestHpRatio = resolveHpRatio(state);
-    latestPlayerState = state.playerState ?? 'idle';
-    latestStaticDebt = Number.isFinite(state.staticDebt) ? (state.staticDebt as number) : 0;
-    latestQualityTier = state.qualityTier;
-    if (typeof state.reducedMotion === 'boolean') {
-      latestReducedMotion = state.reducedMotion;
-      orbit.setReducedMotion(state.reducedMotion);
+    for (const id of AILMENT_IDS) {
+      const ailment = latestAilments?.[id];
+      const count = ailment?.active ? ailment.stacks : 0;
+      if (stacks.get(id) !== count) {
+        stacks.set(id, count);
+        changed = true;
+      }
     }
+    const hp = resolveHpRatio(state);
+    const anim = state.playerState ?? 'idle';
+    const debt = Number.isFinite(state.staticDebt) ? (state.staticDebt as number) : 0;
+    const reduced = state.reducedMotion ?? latestReducedMotion;
+    if (
+      hp !== latestHpRatio ||
+      anim !== latestPlayerState ||
+      debt !== latestStaticDebt ||
+      state.qualityTier !== latestQualityTier ||
+      reduced !== latestReducedMotion
+    ) {
+      changed = true;
+    }
+    latestHpRatio = hp;
+    latestPlayerState = anim;
+    latestStaticDebt = debt;
+    latestQualityTier = state.qualityTier;
+    latestReducedMotion = reduced;
+    if (state.reducedMotion !== undefined) orbit.setReducedMotion(reduced);
+    return changed;
   }
 
   return {

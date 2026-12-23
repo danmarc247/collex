@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { createRigViewport, type RigViewport } from '../../src/game/hud/character/rigViewport';
+import { createAilmentState, summarizeAilments } from '../../src/sim/systems/ailments';
 import { makeItem } from './characterItem';
 
 let viewport: RigViewport | undefined;
@@ -20,6 +21,9 @@ test('WebGL 2 rig renders a dragged orbit, switches the weapon mesh and pauses o
   await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(0), { timeout: 10000 });
   expect(rig.getTelemetry().backend).toBe('webgl2');
   expect(rig.weaponRig.slots.halberd.visible).toBe(true);
+  const first = rig.getTelemetry().renderCount;
+  await new Promise(requestAnimationFrame);
+  expect(rig.getTelemetry().renderCount).toBe(first);
   const yaw = rig.orbit.yaw;
   const drag = (type: string, clientX: number) =>
     rig.el?.dispatchEvent(new PointerEvent(type, { pointerId: 8, clientX, pointerType: 'mouse' }));
@@ -27,6 +31,7 @@ test('WebGL 2 rig renders a dragged orbit, switches the weapon mesh and pauses o
   drag('pointermove', 120);
   drag('pointerup', 120);
   expect(rig.orbit.yaw).not.toBe(yaw);
+  await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(first));
   const before = rig.getTelemetry().renderCount;
   rig.sync({ equipped: { weapon: makeItem(2, { weaponClass: 'rifle' }) } });
   await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(before));
@@ -147,4 +152,64 @@ test('a renderer disposal failure is reported without an unhandled rejection', a
   } finally {
     warn.mockRestore();
   }
+});
+
+test('a still reduced-motion rig redraws only when its visible state changes', async () => {
+  const render = vi.fn();
+  const rig = createRigViewport({
+    container: document.body,
+    reducedMotion: true,
+    scheduleFrame: () => 1,
+    cancelFrame: () => {},
+    createRenderer: async () => ({ render }),
+  });
+  viewport = rig;
+  const tick = () => rig.tick(1 / 60);
+  rig.sync({ equipped: { chest: makeItem(1, { kind: 'chest' }) } });
+  rig.setActive(true);
+  tick();
+  expect(render).not.toHaveBeenCalled();
+  await vi.waitFor(() => expect(rig.getTelemetry().backend).toBe('webgl2'));
+  tick();
+  expect(render).toHaveBeenCalledTimes(1);
+  render.mockClear();
+  for (let i = 0; i < 60; i++) {
+    rig.sync({ equipped: { chest: makeItem(1, { kind: 'chest' }) } });
+    tick();
+  }
+  expect(render).not.toHaveBeenCalled();
+  const ailments = summarizeAilments(createAilmentState());
+  const hurt = { weaponClass: 'rifle', hpRatio: 0.1, ailments } as const;
+  for (const change of [
+    () => rig.orbit.dragDelta(20, 10),
+    () => rig.sync({ equipped: { chest: makeItem(1, { kind: 'chest', tier: 5 }) } }),
+    () => rig.sync({ equipped: { chest: makeItem(1, { kind: 'chest', tier: 5, calibration: 2 }) } }),
+    () => rig.sync({ weaponClass: 'rifle' }),
+    () => rig.sync(hurt),
+    () => {
+      ailments.burn.active = true;
+      ailments.burn.stacks = 1;
+      rig.sync(hurt);
+    },
+    () => {
+      ailments.burn.stacks++;
+      rig.sync(hurt);
+    },
+    () => rig.resize(300, 240),
+    () => rig.canvas?.dispatchEvent(new Event('webglcontextrestored')),
+    () => {
+      rig.setActive(false);
+      rig.setActive(true);
+    },
+  ]) {
+    change();
+    tick();
+    tick();
+    expect(render).toHaveBeenCalledTimes(1);
+    render.mockClear();
+  }
+  rig.sync({ reducedMotion: false });
+  tick();
+  tick();
+  expect(render).toHaveBeenCalledTimes(2);
 });

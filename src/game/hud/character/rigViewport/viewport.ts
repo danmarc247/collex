@@ -49,6 +49,9 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
   let lastNowMs = -1;
   let elapsedTime = 0;
   let tickCount = 0;
+  let dirty = true;
+  let drawnYaw = Number.NaN;
+  let drawnPitch = Number.NaN;
 
   const scheduleFrameFn =
     options.scheduleFrame ??
@@ -107,12 +110,18 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     input.step(dt);
 
     orbit.stepDampedOrbit(dt);
+    // Keep polling input while a static preview reuses its last composited frame.
+    const still = appearance.reducedMotion();
+    if (still && !dirty && drawnYaw === orbit.yaw && drawnPitch === orbit.pitch) return true;
+    drawnYaw = orbit.yaw;
+    drawnPitch = orbit.pitch;
     orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
 
-    couture.rigGroup.position.y = appearance.reducedMotion() ? 0 : Math.sin(elapsedTime * 1.8) * 0.012;
+    couture.rigGroup.position.y = still ? 0 : Math.sin(elapsedTime * 1.8) * 0.012;
 
-    appearance.applyGlowAtTime(elapsedTime);
+    if (!still) appearance.applyGlowAtTime(elapsedTime);
     preview.draw(scene, camera);
+    dirty = preview.renderCount() === 0;
 
     return true;
   };
@@ -145,12 +154,21 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
   if (el) {
     abortController = new AbortController();
     input.bind(el, abortController.signal);
+    canvas?.addEventListener(
+      'webglcontextrestored',
+      () => {
+        dirty = true;
+      },
+      { signal: abortController.signal },
+    );
   }
 
   const sync = (state: RigViewportSyncState): void => {
     if (disposed) return;
-    appearance.sync(state);
-    appearance.applyGlowAtTime(elapsedTime);
+    if (appearance.sync(state)) {
+      dirty = true;
+      appearance.applyGlowAtTime(elapsedTime);
+    }
   };
 
   const setActive = (open: boolean): void => {
@@ -158,6 +176,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     if (open) {
       if (active) return;
       active = true;
+      dirty = true;
       if (el) el.dataset.rigActive = '1';
       preview.setActive(true);
       orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
@@ -175,6 +194,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     if (disposed) return;
     const w = Math.max(1, Math.floor(finiteOr(nextW, width)));
     const h = Math.max(1, Math.floor(finiteOr(nextH, height)));
+    dirty = true;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     if (canvas) {
