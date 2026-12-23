@@ -22,4 +22,4 @@
 
 ## 5. Finish
 
-- [ ] 5.1 Run `npm run verify` and attach a screenshot or the test output (depends: 1.1, 1.2, 2.1, 2.2, 3.1, 3.2, 3.3, 4.1)
+- [x] 5.1 Run `npm run verify` and attach a screenshot or the test output (depends: 1.1, 1.2, 2.1, 2.2, 3.1, 3.2, 3.3, 4.1)

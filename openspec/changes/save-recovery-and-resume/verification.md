@@ -23,3 +23,18 @@
 | Duplicate item ids | `tests/unit/game/saveCopies.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 7a54b7d4 — duplicate bag ids trigger backup recovery |
 | Level and XP survive | `tests/unit/game/saveCopies.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 7a54b7d4 — level seven and 55 XP restore combat health and the next threshold |
 | Invalid level or XP | `tests/unit/game/saveCopies.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 7a54b7d4 — level 0, XP 0 · level 100, XP 0 · level 3.5, XP 0 · level 7, XP 1000000 · XP at the exact next-level boundary is invalid |
+
+## Integrated run on 23 December 2026
+
+A clean checkout of `fccc1595` passed `npm run verify` in one run. TypeScript,
+Biome, module boundaries, file size limits, the production build and the trace
+baseline passed. Vite still warned about large chunks. The subsequent
+`npm run bench` used the same checkout.
+
+```text
+Unit        4996 passed | 2 skipped | 1 todo
+Chromium     849 passed
+Playwright   104 passed (17.8m)
+OpenSpec     186 passed, 0 failed
+Bench          4 passed
+```

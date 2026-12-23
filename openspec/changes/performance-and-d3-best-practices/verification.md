@@ -35,3 +35,18 @@ when the document hides or its tab unmounts.
 | Adaptive scale changes keep RenderPipeline node graph compiled | `tests/browser/resolutionLights.browser.test.ts` | Collex-lmux | Vitest Chromium passed 2026-12-22 at 5ceb9c46 — Adaptive resizing to 0.6 and back after warmup, zero node builds and shader links |
 | Vitest bench enforces HUD sync and D3 memoization budgets | `tests/bench/perf.bench.ts` | Collex-yrdn.9 | Vitest bench passed 2026-12-23 — HUD sync averaged 0.0145 ms with 60 awake enemies. The 1,000 unchanged updates averaged 0.679 ms including equipment and preview signatures, with zero chart or column redraws. |
 | Playwright bench gate passes 16.6 ms p95 and 300 draw calls on WebGL 2 | `tests/e2e/sector1Bench.spec.ts` | Collex-8xyg | Playwright passed the software criterion on 2026-12-23 at cefce59f. SwiftShader at 160 × 90 with 30 enemies rendered all 60 frames. CPU p95 was 9.1 ms against the 12 ms allowance, frame p95 was 176.5 ms, and peak draws were 90. Hardware pacing is still outside budget, see Collex-imn7. |
+
+## Integrated run on 23 December 2026
+
+A clean checkout of `fccc1595` passed `npm run verify` in one run. TypeScript,
+Biome, module boundaries, file size limits, the production build and the trace
+baseline passed. Vite still warned about large chunks. The subsequent
+`npm run bench` used the same checkout.
+
+```text
+Unit        4996 passed | 2 skipped | 1 todo
+Chromium     849 passed
+Playwright   104 passed (17.8m)
+OpenSpec     186 passed, 0 failed
+Bench          4 passed
+```
