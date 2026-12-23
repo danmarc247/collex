@@ -41,6 +41,7 @@ export function createStartState(opts: GameOptions): StartState {
     paintDecaySteps: paintDuration(opts.settings.paintDecay, testMode, globalThis.location?.search),
     scene: review?.scene ?? opts.scene ?? 'hub',
     skipPrologue: !!review || testMode || Boolean(save),
+    ...(review && 'depth' in review ? { depth: review.depth } : {}),
     ...(!review && opts.depth != null ? { depth: opts.depth } : {}),
     ...(save ? { save } : {}),
   });

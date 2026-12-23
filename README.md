@@ -21,10 +21,10 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
   - **Armor & Modules:** Headgear (optics/visors), Chest (carapace/rig), Gloves (grips), Boots (treads), and ID Lanyards.
   - **Progression:** Six escalating item tiers—from Standard Issue and Field-Modified hardware up to Contraband, Prototype Relics, socketable three-slot **Apex Frames** (**Optic Modules** + **Core Modules**), and unstable **Paradox Anomaly** items.
 - **Outpost-04 (Hub) & Economy:**
-  - Between deployments, return to **Outpost-04** (with 5 distinct Installment Hub variants).
+  - Between deployments, return to **Outpost-04** (with 5 distinct Sector Hub variants).
   - Trade **Scrip**, salvage unwanted gear into **Alloy & Bolts**, and spend **Cipher Keys** across **Quartermaster-09**, **Optics Lab**, **Telemetry Archive**, **Calibration Bench** (`+1` to `+15`), **Reforge Terminal** (module recalibration), and the **Fabricator**.
 - **Semi-Procedural Hex Zones & Endless Depths:**
-  - Deterministic seeded generation across **16 Regional Hex Tilesets** grouped into **5 Installments**, viewed from a circling, zoomable top-down camera with solid opaque terrain framed by pure `#000000` architectural voids.
+  - Deterministic seeded generation across **16 Regional Hex Tilesets** grouped into **5 Sectors**, viewed from a circling, zoomable top-down camera with solid opaque terrain framed by pure `#000000` architectural voids.
 - **Interactive Branching Narrative:**
   - A full non-linear sci-fi story written in ink (`story/*.ink`, powered by `inkjs`) woven into terminal broadcasts, outpost conversations, and escalating telemetry.
 

@@ -10,6 +10,7 @@ import * as THREE from 'three/webgpu';
 import { BLOOM_GALLERY_COLOR_GRADING } from '../../../../sim/zones/opticZones';
 import type { TilesetSpec } from '../tilesets';
 import { ATMOSPHERE, KEY_LIGHT } from '../tuning';
+import { keyTint } from './keyTints';
 
 /**
  * How far from the focus (metres on the ground) something can stand and still throw a shadow
@@ -39,11 +40,9 @@ export class KeyLight {
     const keyColor = new THREE.Color(isWhite ? 0xf6f8fc : KEY_LIGHT.color);
     const grade = tileset?.id === 'bloom_gallery' ? BLOOM_GALLERY_COLOR_GRADING : null;
     if (grade) keyColor.set(grade.keyLightHex);
-    else if (tileset && !isWhite) {
-      // Subtle 18% tint toward regional accent so each Sector grades shadows distinctly.
-      keyColor.lerp(new THREE.Color(tileset.primaryAccent), 0.18);
-    }
-    const keyIntensity = isWhite ? 2.85 : 3.55;
+    const tint = tileset && !isWhite && !grade ? keyTint(tileset) : null;
+    if (tint) keyColor.lerp(new THREE.Color(tint.color), tint.mix);
+    const keyIntensity = isWhite ? 2.85 : 3.55 * (tint?.strength ?? 1);
     this.sun = new THREE.DirectionalLight(keyColor, keyIntensity);
     this.sun.name = 'key-sodium';
     this.sun.castShadow = true;

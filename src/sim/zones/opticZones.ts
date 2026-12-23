@@ -46,7 +46,7 @@ export const MIRROR_FLOOR_PHYSICS: MirrorFloorPhysicsSpec = Object.freeze({
 export const BLOOM_GALLERY_COLOR_GRADING: OpticColorGrading = Object.freeze({
   zoneId: 'bloom_gallery',
   ambientHex: '#211038',
-  keyLightHex: '#ff48c4',
+  keyLightHex: '#d468e2',
   rimLightHex: '#3ef4d8',
   fogHex: '#180c2c',
   fogDensity: 0.022,

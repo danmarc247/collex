@@ -15,11 +15,11 @@ A monumental, rain-drenched brutalist installation crossed with a razor-sharp Sw
   - `#0A0A0C` "obsidian panel" → `{colors.surface}` — chamfered modal shells & data panes
   - `#2A2E33` "wet brutalist concrete" → `{colors.biomes.noirGround}` — baseline walkable hex slabs
   - `#F5F5F7` "galvanized chalk" → `{colors.ink}` — crisp editorial type, 1px vector hairlines, K-04 ceramic shell
-  - `#F4F4F6` "bleached vellum" → `{colors.biomes.highKeyPaper}` — Installment IV high-key white biomes
+  - `#F4F4F6` "bleached vellum" → `{colors.biomes.highKeyPaper}` — Sector IV high-key white biomes
   - `#FF2442` "arterial crimson" → `{colors.accent.crimson}` — threats, boss crowns, K-04 pauldron, broadcast pills, Artifact loot
   - `#18E0D0` "telemetry cyan" → `{colors.accent.cyan}` — player focus, exit beacons, radar vectors, sub-deck media reflections
   - `#FFB347` "sodium floodlight" → `{colors.accent.sodiumAmber}` — Foundry key light & industrial highlights
-  - `#B088FF` "gallery ultraviolet" → `{colors.accent.ultraviolet}` — Installment III bloom monoliths & Epic loot
+  - `#B088FF` "gallery ultraviolet" → `{colors.accent.ultraviolet}` — Sector III bloom monoliths & Epic loot
   - Standard ARPG Loot Ramp → `{colors.rarity.common}` `#E8E8E8` → `{colors.rarity.uncommon}` `#36D96A` → `{colors.rarity.rare}` `#3B8CFF` → `{colors.rarity.epic}` `#B455FF` → `{colors.rarity.legendary}` `#FF8A1F` → `{colors.rarity.artifact}` `#FF2442`
 - **Contrast:** Extreme chiaroscuro. Unlit spaces fall cleanly to pure `#000000`; illuminated planes, white backlit triptychs, and specular rain rims cut cleanly through darkness so top-down combat silhouettes read in under 100 ms.
 - **Saturation:** Severely restrained on architecture (near-achromatic concrete, slate, oxidized iron, alabaster paper) so concentrated, high-saturation hits (arterial crimson, electric cyan, rarity drops, combat paint splatters) strike with physical violence.
@@ -77,16 +77,16 @@ All **79 reference images** in `style-refs/` (cataloged in [`style-refs/NOTES.md
 ### 3. Terrain Readability, Lighting & Surface Language (`DESIGN.md` → `Colors`, `Elevation & Depth`, `Shapes`)
 - **`ref-77.jpg`** *(Critical Terrain Directive)*: 100% solid opaque richly textured ground plane framed by sculpted rims dropping into pure `#000000` matte void — killed translucent floors and undercity completely.
 - **`ref-05.jpg`, `ref-07.png`, `ref-31.jpg`**: Corroded brutalist concrete, hairline-cracked matte slabs, and damp underground parking-deck concrete with numbered columns and cellular blue-white media walls — baseline for Poly Haven PBR surface sets.
-- **`ref-06.png`, `ref-12.jpg`**: Pitch-black darkness pierced by blown-out white and arterial crimson light sources, vertical grainy specular streaks, and fine silver-halide film grain — governs chiaroscuro `KeyLight` (`hemiIntensity: 0.38`) and rain sheen.
+- **`ref-06.png`, `ref-12.jpg`**: Pitch-black darkness pierced by blown-out white and arterial crimson light sources, vertical grainy specular streaks, and fine silver-halide film grain — governs chiaroscuro `KeyLight` (`hemiIntensity: 0.62`) and rain sheen.
 - **`ref-08.jpg`**: Violent abstract-expressionist scraped pigment (crimson, emerald, chalk white, violet, black) — governs permanent floor combat paint splatter (`PaintLayer`).
 - **`ref-14.jpg`, `ref-18.jpg`**: Stepped cantilevered brutalist terraces, hairline CAD ribs, and dual-scale wet hexagonal honeycomb steel grating — governs hex wall stepping and `GRATE` floors.
 - **`ref-09.jpg`, `ref-17.jpg`, `ref-19.jpg`**: Monumental black-box rooms with giant backlit monochrome scanline walls, multi-panel lilac/ice-white bloom walls, and three-panel white triptychs reflecting in dark mirror floors.
 - **`ref-15.jpg`, `ref-16.jpg`**: Shaved-head operators at angled modular patch-bay consoles under gooseneck task lamps inside a dark projection sanctuary — governs Outpost-04 Hub stations (`stationsView.ts`).
 - **`ref-21.jpg`, `ref-22.jpg`, `ref-35.jpg`**: Voronoi ivory-bone ceramic lattices, Turing reaction-diffusion floor medallions, and counter-rotating grainy chromatic arc-rings — governs portals (`portalVortex.ts`), boss arenas, and high-tier relic emblems.
 
-### 4. Regional Biome Ecosystems & Quality Benchmarks (`DESIGN.md` → `Five-Installment Regional Color Grading`)
+### 4. Regional Biome Ecosystems & Quality Benchmarks (`DESIGN.md` → `Five-Sector Regional Color Grading`)
 - **`ref-02.jpg`, `ref-03.jpg`, `ref-04.jpg`**: Crimson/ice-cyan turbulence, deep cobalt vertical shaft, and sodium-amber/verdigris mullioned lightbox — atmosphere grading for Stacks, Tenement, and Foundry.
-- **`ref-20.jpg`, `ref-28.jpg`, `ref-40.jpg`**: High-key alabaster white void (`#F4F4F6`) with stippled point-cloud contours, architectural vellum drafting schematics (black/crimson/cyan arcs), and frosted pale stone with molten gold circuit veins — governs Installment IV (`white_void`, `schematic_vellum`, `frost_monolith`).
+- **`ref-20.jpg`, `ref-28.jpg`, `ref-40.jpg`**: High-key alabaster white void (`#F4F4F6`) with stippled point-cloud contours, architectural vellum drafting schematics (black/crimson/cyan arcs), and frosted pale stone with molten gold circuit veins — governs Sector IV (`white_void`, `schematic_vellum`, `frost_monolith`).
 - **`ref-25.jpg`, `ref-27.jpg`, `ref-29.jpg`, `ref-33.jpg`, `ref-36.jpg`, `ref-38.jpg`, `ref-39.jpg`**: Astrolabe obsidian rings (`astrolabe_abyss`), synaptic gold-sparked obsidian (`synaptic_cortex`), molten honey-gold dew (`amber_dew`), Prussian-blue cyanotype (`cyanotype_vault`), copper-rust ferrofluid waves (`ferrofluid_forge`), polarized ruby-turquoise crystal (`polarized_prism`), and gunmetal micro-tower density.
 - **`ref-61.jpg`–`ref-64.jpg`**: Zone lighting and landmark quality bars (champagne-white ribbon sweeps, mirror-black armillary hall, deep teal wireframe telemetry tunnel, ember-cracked obsidian silhouette).
 - **`ref-71.jpg`** *(Final End Game Scene)*: Monumental concrete hall pierced by towering split monoliths with concentric crimson-rimmed circular cutouts opening onto real daylight sky, calm water, green horizon, and birds — governs `wet_room_finale`.
@@ -105,7 +105,7 @@ All **79 reference images** in `style-refs/` (cataloged in [`style-refs/NOTES.md
 - **No Cartoon or Medieval Fantasy Assets:** Zero rounded toy proportions, zero swords, shields, axes, or medieval armor silhouettes.
 - **No Blurry/Washed-Out Rendering:** Never wash out shadows with high ambient hemisphere fill (`1.15` flat grey), cloudy fog/haze overlay sheets, resting chromatic aberration, or half-res blurry FXAA on high tiers.
 - **No Generic Neon-Purple SaaS / Mainstream Sci-Fi Clichés:** Zero rounded pill cards, drop-shadow neon glow boxes, glossy plastic cyberpunk armor, clean sterile spaceship panels, glowing blue power-tubes, or cheesy glitch spam. Leave mainstream sci-fi behind in favor of harsh, weathered, tactile brutalist grit (`Collex-2hx`).
-- **No Early Meta-Fiction / Film-Set Framing:** Zero "movie", "cut", "take", "director", or "greenroom" references anywhere in UI or Installments I–II.
+- **No Early Meta-Fiction / Film-Set Framing:** Zero "movie", "cut", "take", "director", or "greenroom" references anywhere in UI or Sectors I–II.
 
 ## Agent Instructions
 

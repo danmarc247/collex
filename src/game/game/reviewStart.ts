@@ -13,6 +13,7 @@ import { jumpToZone } from '../deployZone';
 
 export function prepareReview(sim: Sim, review: Review) {
   if ('zone' in review && !jumpToZone(sim, review.zone)) throw Error('Missing review zone');
+  if ('look' in review && !jumpToZone(sim, review.look)) throw Error('Missing review tileset');
   const actions = noActions();
   if ('hazard' in review) {
     if (!jumpToZone(sim, review.hazard)) throw Error('Missing hazard zone');

@@ -3,6 +3,7 @@ import { resolveReview, reviews } from '../../../src/game/contracts/reviews';
 import { createStartState } from '../../../src/game/game/startState';
 import type { GameOptions } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
+import { resolveTileset } from '../../../src/game/view/level/tilesets';
 import { noActions } from '../../../src/sim/actions';
 import { destroySim } from '../../../src/sim/create';
 import { hexToWorld } from '../../../src/sim/hex';
@@ -59,9 +60,11 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         review.seed,
         null,
         false,
-        'hazard' in review ? 'foundry' : 'zone' in review ? 'tenement' : review.scene,
+        'hazard' in review || 'look' in review ? 'foundry' : 'zone' in review ? 'tenement' : review.scene,
         review.level,
       ]);
+      if ('look' in review) expect(sim.level.tilesetId).toBe(review.look);
+      if (review.id === 'light-collapse') expect(resolveTileset(sim.level).id).toBe('hub_collapse');
       if (review.id === 'skill') {
         const arc = getSkillLoadout(sim).slots.find((slot) => slot.skillId === 'arc_discharge');
         expect(arc?.sourceItemId).toBe(inventory(sim.world).equipped.weapon?.id);

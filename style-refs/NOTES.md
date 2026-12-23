@@ -179,13 +179,13 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 
 ## `ref-41.jpg` — Enemy Reference (Ultraviolet Kinetic Performer / Gallery Dancer)
 - **Visual:** Agile contemporary stage performer in stark white rehearsal wear, bathed in saturated ultraviolet/electric-violet light with projected hexagonal/polygonal UV glyphs washing over body and backdrop.
-- **Game Translation:** Signature agile enemy treatment for Installment III (`bloom_gallery` / `triptych_monolith`) — stark white-garbed kinetic figures bathed in ultraviolet projection light with sweeping theatrical attack poses.
+- **Game Translation:** Signature agile enemy treatment for Sector III (`bloom_gallery` / `triptych_monolith`) — stark white-garbed kinetic figures bathed in ultraviolet projection light with sweeping theatrical attack poses.
 
 ## Shader Reference Note (`https://www.shadertoy.com/view/NcffRB`)
 - Owner shared as a visual shader mood/motion inspiration (adapted to Collex's Master Palette System with re-tinted/skewed regional colors, implemented cleanly from scratch in Three.js TSL).
 
 ## Zone Entry Fly-By Transition (`https://www.shadertoy.com/view/ffByzK` Inspiration)
-- Entering any Zone triggers a short cinematic camera fly-by swoop descending through the Zone's active regional tileset architecture (stepped hex vaults, chasm clouds, landmark walls, and Installment/Zone Swiss telemetry chyron) before smoothly locking onto K-04.
+- Entering any Zone triggers a short cinematic camera fly-by swoop descending through the Zone's active regional tileset architecture (stepped hex vaults, chasm clouds, landmark walls, and Sector/Zone Swiss telemetry chyron) before smoothly locking onto K-04.
 
 ## Shader Reference Note (`https://www.shadertoy.com/view/scSyzz`)
 - Owner shared as a regional tileset shader mood/pattern inspiration (implemented cleanly from scratch in Three.js TSL, color-graded to the matching tileset's sub-palette).
@@ -215,12 +215,12 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 - **Industrial Weapons (`ref-49`):** Zero medieval shapes — heavy **acoustic sonic pole-cannon** with speaker cone, mixer faders, ochre/gunmetal housing, and cyan arc emitters; twin-chamber pneumatic cannon; optical telephoto rail-rifle; high-voltage arc-baton; rigged stage floodlight.
 
 ## `ref-55.jpg` – `ref-60.jpg` — The 6 Boss Archetypes
-1. **`ref-55.jpg` (Ochre/Gold Biomechanical Sovereign):** Chitinous gold/obsidian cybernetic titan with glowing amber dorsal filaments & swept blades (Installment II).
-2. **`ref-56.jpg` (Cobalt Mechanical Leviathan):** Colossal blue-lit ribbed serpent-machinery & circular astrolabe gears (Installment I / Observatory).
-3. **`ref-57.jpg` (Chrome Swept-Fin Dreadnought):** Gleaming brushed-chrome automaton with towering vertical stabilizer fins & crimson/amber exhaust arcs (Installment III / Prism).
-4. **`ref-58.jpg` (High-Voltage Ink Colossus):** Pitch-black graphic silhouette discharging jagged magenta & acid-green lightning bolts (Installment III / Bloom).
-5. **`ref-59.jpg` (Four-Armed Masked Wraith):** Tall gaunt multi-armed figure with white angular mask, single red optic, tattered rose-crimson mantle & hanging gold chains (Installment IV / White Void).
-6. **`ref-60.jpg` (Pale Monochrome Sovereign):** Shaved-head pale cybernetic titan with matte-black jawplate, bronze cranial crest, and horizontal glowing slit optics (Installment V Finale).
+1. **`ref-55.jpg` (Ochre/Gold Biomechanical Sovereign):** Chitinous gold/obsidian cybernetic titan with glowing amber dorsal filaments & swept blades (Sector II).
+2. **`ref-56.jpg` (Cobalt Mechanical Leviathan):** Colossal blue-lit ribbed serpent-machinery & circular astrolabe gears (Sector I / Observatory).
+3. **`ref-57.jpg` (Chrome Swept-Fin Dreadnought):** Gleaming brushed-chrome automaton with towering vertical stabilizer fins & crimson/amber exhaust arcs (Sector III / Prism).
+4. **`ref-58.jpg` (High-Voltage Ink Colossus):** Pitch-black graphic silhouette discharging jagged magenta & acid-green lightning bolts (Sector III / Bloom).
+5. **`ref-59.jpg` (Four-Armed Masked Wraith):** Tall gaunt multi-armed figure with white angular mask, single red optic, tattered rose-crimson mantle & hanging gold chains (Sector IV / White Void).
+6. **`ref-60.jpg` (Pale Monochrome Sovereign):** Shaved-head pale cybernetic titan with matte-black jawplate, bronze cranial crest, and horizontal glowing slit optics (Sector V Finale).
 
 ## `ref-61.jpg` – `ref-65.jpg` — Zone Quality Benchmarks & End Boss
 - **`ref-61.jpg`:** Flowing luminous white/champagne-gold translucent ribbon sweeps + dark reflective sphere + cyan optical flare.

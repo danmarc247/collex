@@ -144,6 +144,51 @@ export const reviews = [
     check:
       'Open Pause, Settings, Skills and a station. Check padding, width and button height at your screen size.',
   },
+  {
+    ...outpost,
+    id: 'light-prism',
+    issue: 'Collex-zopz',
+    level: 16,
+    weapon: 'rifle',
+    look: 'polarized_prism',
+    check: 'In Polarized Prism, judge the ruby light and check that attack warnings stand out.',
+  },
+  {
+    ...outpost,
+    id: 'light-triptych',
+    issue: 'Collex-zopz',
+    level: 14,
+    weapon: 'rifle',
+    look: 'triptych_monolith',
+    check: 'In Triptych Monolith, judge the darker floor and the white light.',
+  },
+  {
+    ...outpost,
+    id: 'light-bloom',
+    issue: 'Collex-zopz',
+    level: 12,
+    weapon: 'rifle',
+    look: 'bloom_gallery',
+    check: 'In Bloom Gallery, judge the lilac light that replaces magenta.',
+  },
+  {
+    ...outpost,
+    id: 'light-cortex',
+    issue: 'Collex-zopz',
+    level: 24,
+    weapon: 'rifle',
+    look: 'synaptic_cortex',
+    check: 'In Synaptic Cortex, judge the neutral light on the dark floor.',
+  },
+  {
+    ...outpost,
+    id: 'light-collapse',
+    issue: 'Collex-zopz',
+    level: 24,
+    weapon: 'rifle',
+    depth: 4,
+    check: 'In Outpost V, judge the neutral light on the dark floor.',
+  },
 ] as const;
 export type Review = (typeof reviews)[number];
 export function resolveReview(search: string) {

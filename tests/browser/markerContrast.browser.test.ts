@@ -48,6 +48,13 @@ const GROUNDS = {
   'cyan paint': PAL.cyan,
   'white paint': 0xe8e8e8,
   'dark floor': 0x17191d,
+  // Lit floors of the tilesets with their own key light (lights/keyTints.ts), measured in the finished picture.
+  'triptych floor': 0x454545,
+  'prism floor': 0x82352d,
+  'bright prism floor': 0xbf6a52,
+  'cortex floor': 0x3c3438,
+  'outpost V floor': 0x434142,
+  'bloom floor': 0x453882,
 } as const;
 
 type Picture = (x: number, z: number) => number;

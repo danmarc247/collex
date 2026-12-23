@@ -18,7 +18,7 @@ A regional tileset SHALL fix, for the whole level, its label, white-mode flag, b
 - **THEN** the simulation summaries after the same steps are equal
 
 ### Requirement: Twenty-one tilesets
-The game SHALL define 21 tilesets: 5 hubs and 16 sector tilesets, grouped in 5 installments.
+The game SHALL define 21 tilesets: 5 hubs and 16 sector tilesets, grouped in 5 sectors.
 
 #### Scenario: Count
 - **WHEN** the tileset registry is read
@@ -30,7 +30,7 @@ The game SHALL define 21 tilesets: 5 hubs and 16 sector tilesets, grouped in 5 i
 
 #### Reference: Twenty-one tilesets
 
-| Installment | Hub | Sector tilesets |
+| Sector | Hub | Sector tilesets |
 |---|---|---|
 | I | projection_sanctuary | corroded_noir, subdeck_media, cyanotype_vault |
 | II | hub_foundry | sodium_lightbox, ferrofluid_forge, amber_dew |

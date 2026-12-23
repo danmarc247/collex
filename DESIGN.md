@@ -140,7 +140,7 @@ Collex is a dark, rain-slicked top-down science-fiction action RPG set in **Sect
 
 Over this stark physical world sits a razor-sharp Swiss monochrome telemetry HUD (`Inter` + `IBM Plex Mono` + `Bodoni Moda` display titles) fused with chamfered dual-tone broadcast frames (arterial crimson `#FF2442` and electric ice-cyan `#18E0D0`), 1px vector hairlines, and kinetic GSAP/D3 data visualizations.
 
-**Narrative & Framing Rule:** Collex is **100% pure hard sci-fi** from boot through Installments I–II. Zero film-set, movie, "cut", "take", "director", "audience", or "greenroom" terminology may appear anywhere in UI, HUD, code, or early dialogue, and zero hints of unreality may surface early.
+**Narrative & Framing Rule:** Collex is **100% pure hard sci-fi** from boot through Sectors I–II. Zero film-set, movie, "cut", "take", "director", "audience", or "greenroom" terminology may appear anywhere in UI, HUD, code, or early dialogue, and zero hints of unreality may surface early.
 
 ## Colors
 
@@ -156,7 +156,7 @@ The color system enforces **extreme figure-ground separation**: near-monochrome 
   - **Ultraviolet (`#B088FF`):** Optic/Gallery biome accents and Epic-tier energy.
 
 ### Standard 6-Tier ARPG Item Rarity Scale
-Fixed-level items (items do **not** scale with player level; Unit K-04 levels `1–99` via XP and salvages older gear for crafting resources) strictly use the canonical ARPG color ramp (`src/sim/items/tuning.ts`):
+Fixed-level items (items do **not** scale with player level; Unit K-04 levels `1–30` via XP and salvages older gear for crafting resources) strictly use the canonical ARPG color ramp (`src/sim/items/tuning.ts`):
 
 | Tier | Name | Hex | Token |
 |---|---|---|---|
@@ -167,14 +167,14 @@ Fixed-level items (items do **not** scale with player level; Unit K-04 levels `1
 | 5 | Legendary | `#FF8A1F` | `{colors.rarity.legendary}` |
 | 6 | Artifact (extremely rare) | `#FF2442` | `{colors.rarity.artifact}` |
 
-### Five-Installment Regional Color Grading
-Each of the 5 Installments (16 Zone tilesets + 5 Outpost-04 Hub variants in `src/game/view/level/tilesets.ts`) grades its key light, normal-mapped PBR surface set, and focal accents distinctly — never a uniform tint swap:
+### Five-Sector Regional Color Grading
+Each of the 5 Sectors (16 Zone tilesets + 5 Outpost-04 Hub variants in `src/game/view/level/tilesets.ts`) grades its key light, normal-mapped PBR surface set, and focal accents distinctly — never a uniform tint swap. The key light is a warm sodium lamp pulled 18% towards the zone accent. Near-black floors show mostly reflected light, so Triptych Monolith, Polarized Prism, Synaptic Cortex, Outpost V and Bloom Gallery name their own light (`lights/keyTints.ts`):
 
-1. **Installment I — Surface & Sub-Deck:** Corroded monochrome concrete, cobalt rain, damp media-wall cyan-white (`#2A2E33`, `#102854`, `#18E0D0`).
-2. **Installment II — Foundry & Ferrofluid:** Hairline-cracked slabs, oxidized copper-rust, molten sodium amber (`#7A361C`, `#FFB347`, `#C87D1A`).
-3. **Installment III — Gallery & Optic:** Mirror-black floors, backlit white/lilac triptych monoliths, ruby-turquoise polarized prism (`#000000`, `#B088FF`, `#FF2442`, `#18E0D0`).
-4. **Installment IV — Blueprint & Bleached Space:** High-key alabaster paper (`#F4F4F6`), crisp black ink geometry (`#000000`), crimson/cyan drafting arcs, molten gold frost seams.
-5. **Installment V — Signal Collapse:** Pitch-black void, taut white tensile filaments, cerulean/amber astrolabe rings, culminating in the sunlit concrete-and-water Finale hall (`ref-71.jpg`).
+1. **Sector I — Surface & Sub-Deck:** Corroded monochrome concrete, cobalt rain, damp media-wall cyan-white (`#2A2E33`, `#102854`, `#18E0D0`).
+2. **Sector II — Foundry & Ferrofluid:** Hairline-cracked slabs, oxidized copper-rust, molten sodium amber (`#7A361C`, `#FFB347`, `#C87D1A`).
+3. **Sector III — Gallery & Optic:** Mirror-black floors, backlit white/lilac triptych monoliths, ruby-turquoise polarized prism (`#000000`, `#B088FF`, `#FF2442`, `#18E0D0`).
+4. **Sector IV — Blueprint & Bleached Space:** High-key alabaster paper (`#F4F4F6`), crisp black ink geometry (`#000000`), crimson/cyan drafting arcs, molten gold frost seams.
+5. **Sector V — Signal Collapse:** Pitch-black void, taut white tensile filaments, cerulean/amber astrolabe rings, culminating in the sunlit concrete-and-water Finale hall (`ref-71.jpg`).
 
 ## Typography
 
@@ -196,7 +196,7 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
 - **Navigation Map Triad:**
   1. **Mini-Map (Always-On HUD):** Circular 1px vector radar (`ref-10.png` + `ref-78.jpg` 60-tick compass ring, FOV sight cone, off-radar cyan exit beacon).
   2. **Local Map (`[M]`):** Translucent `480×480` fog-of-war hex sector overlay with zoom/pan.
-  3. **World Sector Atlas (`[N]`):** 5-Installment interconnected grid showing all 5 Outposts, 16 Zones, Boss intel, palette swatches, and 1-click deployment.
+  3. **World Sector Atlas (`[N]`):** 5-Sector interconnected grid showing all 5 Outposts, 16 Zones, Boss intel, palette swatches, and 1-click deployment.
 - **Inventory & Character Screen (`[I]`):** Three-column layout combining an interactive D3 6-axis Combat Telemetry Radar + drag-to-rotate articulated K-04 rig preview, equipped paper-doll slots, 40-cell bag, and live stat comparison inspector.
 
 ### Size scale
@@ -218,9 +218,11 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
 
 ## Elevation & Depth
 
+![Five tilesets before and after their own key light](docs/engineering/media/decisions/key-light.jpg)
+
 - **World Terrain:** 100% solid opaque hex slabs and stepped brutalist wall prisms with pure `#000000` matte void on wall tops and unwalkable exterior space (`ref-77.jpg`). **No translucent floors; no distracting undercity visible through the ground.**
-- **Chiaroscuro Lighting:** Low noir hemisphere fill (`0.38` in dark biomes, `0.92` in high-key white biomes) paired with a strong regional shadow-casting key light (`3.55`, PCF shadows snapped to light-space texels) so Poly Haven normal maps and dynamic shadows define depth.
-- **Post-Processing Restraint:** Crisp Retina DPR (adaptive for smooth 60fps), `ACESFilmicToneMapping` (`exposure: 1.05`), tight high-threshold bloom (`strength: 0.22`, `threshold: 0.94`), zero resting chromatic blur, zero murky fog sheets. Pixelation + horizontal glitch-slice shader activates **only** during `uFade` Zone warp transitions.
+- **Chiaroscuro Lighting:** Low noir hemisphere fill (`0.62` in dark biomes, `0.92` in high-key white biomes) paired with a strong regional shadow-casting key light (`3.55`, PCF shadows snapped to light-space texels) so Poly Haven normal maps and dynamic shadows define depth.
+- **Post-Processing Restraint:** Crisp Retina DPR (adaptive for smooth 60fps), `ACESFilmicToneMapping` (`exposure: 1.0`), tight high-threshold bloom (`strength: 0.16`, `threshold: 0.96`), zero resting chromatic blur, zero murky fog sheets. Pixelation + horizontal glitch-slice shader activates **only** during `uFade` Zone warp transitions.
 - **UI Z-Order:** Canvas (`0`) → Playing HUD (`10`) → Expanded Local Map (`35`) → Modal Dialogs / World Atlas (`50`) → `Tab` Debug Sandbox (`60`) → Intro Loader (`100`).
 
 ## Shapes
@@ -258,7 +260,7 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
 - **Don't** render translucent floors or a visible undercity beneath walkable terrain — unwalkable space is solid `#000000` matte void.
 - **Don't** fall back on glossy/clean mainstream sci-fi clichés (plastic armor, sterile glowing panels, neon-wash ambient light, generic cyberpunk tubes) — keep every material weathered, brutalist, gritty, and tactile (`MOOD.md`, `Collex-2hx`).
 - **Don't** use chunky cartoon or medieval meshes/weapons anywhere in the game.
-- **Don't** use film-set / movie / "cut" / "take" / "director" / "greenroom" terminology or leak early unreality hints in UI, docs, or Installments I–II.
+- **Don't** use film-set / movie / "cut" / "take" / "director" / "greenroom" terminology or leak early unreality hints in UI, docs, or Sectors I–II.
 - **Don't** reference other games or franchises in code, docs, commits, or game text.
 - **Don't** generate or source music. The owner supplies one `.mp3` loop per slot, 42 slots (`CUSTOM_MUSIC.md`).
 - **Don't** link `style-refs/` from `README.md`.

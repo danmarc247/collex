@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { QUALITY } from '../../../src/engine/quality';
 import { KeyLight } from '../../../src/game/view/level/lights/keyLight';
 import { KEY_LIGHT } from '../../../src/game/view/level/tuning';
@@ -19,7 +19,7 @@ test.each(Object.entries(QUALITY).map(([tier, q]) => [tier, q.shadowMapSize] as 
 );
 
 import { applyAtmosphere } from '../../../src/game/view/level/atmosphere/sky';
-import { TILESETS } from '../../../src/game/view/level/tilesets';
+import { TILESET_IDS, TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
 import { BLOOM_GALLERY_COLOR_GRADING as grade } from '../../../src/sim/zones/opticZones';
 
 test('Bloom Gallery uses its key, rim, ambient and fog palette and restores fog on exit', () => {
@@ -35,4 +35,37 @@ test('Bloom Gallery uses its key, rim, ambient and fog palette and restores fog 
   restore();
   expect(scene.fog).toBeNull();
   light.dispose();
+});
+
+describe('key light per tileset', () => {
+  const lamp = new THREE.Color(KEY_LIGHT.color);
+  const sun = (id: TilesetId) => {
+    const light = new KeyLight(new THREE.Object3D(), 1024, TILESETS[id]);
+    light.dispose();
+    return light.sun;
+  };
+
+  test.each(['triptych_monolith', 'synaptic_cortex', 'hub_collapse'] as const)(
+    '%s is lit almost neutrally',
+    (id) => {
+      const { color } = sun(id);
+      expect(Math.abs(color.r - color.b)).toBeLessThan((lamp.r - lamp.b) / 3);
+    },
+  );
+
+  test('Polarized Prism is lit ruby red', () => {
+    const { color } = sun('polarized_prism');
+    expect(color.r).toBeGreaterThanOrEqual(2 * color.g);
+    expect(color.r).toBeGreaterThanOrEqual(2 * color.b);
+  });
+
+  const own = ['triptych_monolith', 'synaptic_cortex', 'hub_collapse', 'polarized_prism', 'bloom_gallery'];
+  test.each(TILESET_IDS.filter((id) => !TILESETS[id].whiteMode && !own.includes(id)))(
+    '%s keeps the sodium lamp with a slight pull towards its accent',
+    (id) => {
+      const { color, intensity } = sun(id);
+      expect(color).toEqual(lamp.clone().lerp(new THREE.Color(TILESETS[id].primaryAccent), 0.18));
+      expect(intensity).toBe(3.55);
+    },
+  );
 });
