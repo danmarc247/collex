@@ -1,5 +1,18 @@
 # Campaign survival on 23 December 2026
 
+**Three of three runs finished at `4441a529`.** Seed 7 rifle, seed 11 shotgun and seed 23 halberd each
+cleared all 15 Zones, four repeats and the Wet Room finale. This includes Sodium Lightbox, where the
+shotgun and halberd characters had stopped before. The only death was in Corroded Noir.
+
+| Run | Deaths | Navigation timeouts | Time in Zones | Sovereign fight |
+|---|---:|---:|---:|---:|
+| Seed 7, rifle | 1 | 0 | 353.8 min | 118 s |
+| Seed 11, shotgun | 0 | 2 (Corroded Noir, Polarized Prism) | 494.8 min | 122 s |
+| Seed 23, halberd | 0 | 1 (Sodium Lightbox) | 418.6 min | 112 s |
+
+Three runs are too few to give a failure rate. Burns still cause the most damage in Sodium Lightbox
+for the rifle and the halberd. The nine-run comparison below stays the wider sample.
+
 **Cave cover replay at `59ea43e0`.** One seed 7 rifle character completed all 15 Zones, four repeats and the Wet Room finale, with one Corroded Noir death and no navigation timeouts. The run took 355 minutes of simulated play, including a 164-second final boss fight. This confirms one complete route after the cover change. At `9e850eb0`, both targeted retries again failed in Sodium Lightbox. The seed 11 shotgun spent 40.0 simulated minutes there and the seed 23 halberd spent 25.5. Both entered at level 7, reached level 8, suffered five deaths and had zero timeouts there. Hazard burn led damage in both runs. These are targeted checks of known failures, so they stay outside the nine-run totals.
 
 **Seven of nine runs finished at `b550374d`.** The seed 11 shotgun and seed 23

@@ -14,7 +14,7 @@ Unit K-04 currently has primary weapon attacks (`LMB`/`RMB`), a dodge roll (`Spa
 3. **Deterministic Fixed-Step Skill Engine**:
    - Implement `src/sim/systems/skills.ts` running at `1/60 s` with `SKILL_DEFS` (energy cost, cooldown steps, multi-charge stacks, `windup`/`active`/`recovery` phases, dodge-cancelability) and `SimEvent` emissions (`skillCast`, `skillHit`, `skillReady`).
 4. **HUD `1-2-3-4` Skill Bar**:
-   - Render clickable slots `1`–`4` in `src/game/hud/hotbar.ts` with radial cooldown sweeps, charge badges, energy-dim state, and tooltips naming the granting equipped item.
+   - Render clickable slots `1`–`4` in `src/game/hud/actionDock.ts` with radial cooldown sweeps, charge badges, energy-dim state, and tooltips naming the granting equipped item.
 
 ## Out of Scope
 

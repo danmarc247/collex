@@ -45,7 +45,7 @@
 ### 4. HUD & View Integration (`src/game/hud/` & `src/game/hudSync.ts`)
 - **`src/game/hud/state.ts`** & **`src/game/hudSync.ts`**:
   - Copy a fixed 4-element `HudSkillSlot[]` array (`skillId`, `name`, `sourceItemName`, `sourceSlot`, `charges`, `maxCharges`, `cooldownPct`, `energyCost`, `ready`, `activePhase`) once per frame into `HudState` without mutating ECS state.
-- **`src/game/hud/hotbar.ts`** & **`src/game/hud/hud.css`**:
-  - Render clickable `1`–`4` skill slots with a CSS `conic-gradient` radial cooldown sweep, charge badge (`hidden` when `maxCharges <= 1`), `hb-dim` energy-insufficient state, and accessible hover/focus tooltip naming the skill, cost, and granting item.
+- **`src/game/hud/actionDock.ts`** & **`src/game/hud/actionDock.css`**:
+  - Render clickable `1`–`4` skill slots with a CSS `conic-gradient` radial cooldown sweep, charge badge (`hidden` when `maxCharges <= 1`), `ad-insufficient` energy-insufficient state, and accessible hover/focus tooltip naming the skill, cost, and granting item.
 - **`src/game/hud/inventory.ts`** & **`src/game/hud/character/characterScreen.ts`**:
   - Provide slot assignment/swap controls issuing `assignSkill` / `swapSkillSlots` commands across `1`–`4`.

@@ -58,10 +58,10 @@ The fixed-step (`1/60 s`) skill engine (`src/sim/systems/skills.ts`) SHALL evalu
 - **AND** `snapshot().player.skills` is deeply identical between both simulations
 
 ### Requirement: HUD Active Skill Bar and Tooltips
-The HUD (`src/game/hud/hotbar.ts`) SHALL display slots `1`–`4` over the canvas with a radial cooldown sweep, charge badges when `maxCharges > 1`, an energy-dim state when `energy < energyCost`, and accessible hover/focus tooltips showing the granting item name. HUD synchronization SHALL remain one-way read-only.
+The HUD (`src/game/hud/actionDock.ts`) SHALL display slots `1`–`4` over the canvas with a radial cooldown sweep, charge badges when `maxCharges > 1`, an energy-dim state when `energy < energyCost`, and accessible hover/focus tooltips showing the granting item name. HUD synchronization SHALL remain one-way read-only.
 
 #### Scenario: HUD skill bar shows radial cooldown, charge badge, energy-dim, and granting tooltip
 - **GIVEN** the game boots with `?test=1&seed=7&forceWebGL=1` with equipped items granting skills in slots `1`–`4`
 - **WHEN** slot `1` is on cooldown, slot `2` has `maxCharges > 1`, and energy drops below slot `3`'s cost
-- **THEN** slot `1` shows a radial cooldown sweep, slot `2` displays its charge count badge, and slot `3` carries the `hb-dim` class
+- **THEN** slot `1` shows a radial cooldown sweep, slot `2` displays its charge count badge, and slot `3` carries the `ad-insufficient` class
 - **AND** focusing or hovering a slot displays a tooltip naming the equipped item that grants that skill

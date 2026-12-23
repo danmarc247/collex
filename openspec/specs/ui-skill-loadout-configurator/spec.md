@@ -7,7 +7,7 @@ Let players inspect skill effects and change their active skill slots from the k
 ## Requirements
 
 ### Requirement: Configurator overlay toggle and HUD entry point
-The HUD SHALL provide a Skill Loadout Configurator modal overlay registered in `overlayMachine` under `'skillLoadout'`, toggled by pressing `[K]` during `'playing'` flow or clicking a `[K] SKILLS` button on `hotbar.ts`, with mutual exclusion against all other overlays, `Escape` and backdrop dismissal, and `capturesInput()` parity.
+The HUD SHALL provide a Skill Loadout Configurator modal overlay registered in `overlayMachine` under `'skillLoadout'`, toggled by pressing `[K]` during `'playing'` flow or clicking a `[K] SKILLS` button on `actionDock.ts`, with mutual exclusion against all other overlays, `Escape` and backdrop dismissal, and `capturesInput()` parity.
 
 #### Scenario: Toggle configurator via hotkey and HUD button
 - **WHEN** the game is in `'playing'` flow with no overlay open and the player presses `KeyK` or clicks the `[K] SKILLS` hotbar button
