@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { type BossPatternId, createBossAttackInstance } from '../../../src/sim/ai/bossChoreography';
-import { marked, prepareMarkedAttacks } from '../../../src/sim/systems/attackTurns';
+import { prepareMarkedAttacks } from '../../../src/sim/systems/attackTurns';
 import { bossCanReach, bossMarkNear } from '../../../src/sim/systems/bossAttackRange';
 import { registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import { Enemy } from '../../../src/sim/traits';
@@ -26,7 +26,7 @@ function canStartThird(distance: number, pattern?: BossPatternId, awake = true) 
     return e;
   });
   const list = [boss, ...escorts];
-  prepareMarkedAttacks(sim, list, list.length, { x: 0, z: 0, r: 0.4 }, [], 100);
+  const marked = prepareMarkedAttacks(sim, list, list.length, { x: 0, z: 0, r: 0.4 }, [], 100);
   marked.offer(7, false, 0);
   return marked.take(7, false);
 }
@@ -84,3 +84,18 @@ test.each(['sodium_lightbox', 'triptych_monolith', 'white_void', 'synaptic_corte
     expect(bossCanReach(state, 50)).toBe(false);
   },
 );
+
+test('two worlds can schedule attacks on the same tick without sharing offers or cooldowns', () => {
+  const first = refSim();
+  const second = refSim();
+  const a = prepareMarkedAttacks(first, [], 0, null, [], 100);
+  a.offer(7, false, 0);
+  const b = prepareMarkedAttacks(second, [], 0, null, [], 100);
+  b.offer(8, false, 0);
+  expect(a.take(7, false)).toBe(true);
+  expect(b.take(8, false)).toBe(true);
+  expect(prepareMarkedAttacks(first, [], 0, null, [], 101)).toBe(a);
+  a.offer(7, false, 0);
+  expect(a.take(7, false)).toBe(false);
+  expect(b.isOpen(100)).toBe(true);
+});

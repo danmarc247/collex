@@ -406,19 +406,18 @@ describe('attacker limit', () => {
   });
 
   test('a boss and its adds attack although all places are taken, and count', () => {
-    const { world } = refSim();
     const m = new MarkedAttacks();
-    m.begin(world, 100, 0);
+    m.begin(100, 0);
     for (let i = 0; i < MAX_MARKED_ATTACKS; i++) m.addRunning();
     m.offer(5, false, 0);
     expect(m.take(5, false)).toBe(false);
     expect(m.take(9, true)).toBe(true);
 
     // the start of the boss also opens the gap for the others
-    m.begin(world, 101, 0);
+    m.begin(101, 0);
     m.offer(5, false, 0);
     expect(m.take(5, false)).toBe(false);
-    m.begin(world, 100 + MARK_GAP_STEPS, 0);
+    m.begin(100 + MARK_GAP_STEPS, 0);
     m.offer(5, false, 3);
     m.offer(6, false, 8);
     m.offer(7, false, 8);

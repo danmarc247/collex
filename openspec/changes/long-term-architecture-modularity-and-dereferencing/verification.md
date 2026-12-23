@@ -2,7 +2,7 @@
 
 ## Scenario-to-Test Mapping
 
-- **Scenario S-01 (Simulation World Disposal Reclaims All Memory)**: Planned unit test (`tests/unit/sim-memory-dereferencing.test.ts`) verifying weak reference cleanup and zero cross-world leaks across multiple simulated worlds.
+- **Scenario S-01 (Simulation World Disposal Reclaims All Memory)** covers two live worlds with overlapping pack and attack schedules. A separate Node process with explicit GC checks 20 destroyed worlds and 60 associated caches against a live control. This checks reachability, not the operating system’s memory accounting.
 - **Scenario S-02 (Module Disposal Cleans Up All DOM and Global Listeners)**: Planned unit test (`tests/unit/resource-lifecycle.test.ts`) verifying `AbortController` signal abortion and 20-cycle asset residency soak test stability in `AssetResidencyTracker`.
 - **Scenario S-03 (Debug and Library Samples Route Through Adapters)** uses the same policy for source imports and resolved dependencies. The CLI fixture verifies approved imports and rejects all eleven unauthorized imports, including unresolved Anime.js and two private Three.js paths.
 - **Scenario S-04 (Large Rosters and Service Files Are Modularized)**: `npm run architecture:check` runs the size check (tests: `tests/unit/module-size-budget.test.ts`): a new file in `src/` has at most 500 lines, a larger one has a stored limit in `engineering/file-size-limits.json` that only goes down. Rosters, outpost services and character math are split; `trapsAndDestructibles.ts` is still open (task 4.2).
@@ -15,7 +15,7 @@ export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH" && npx openspec validate 
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Simulation World Disposal Reclaims All Memory | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending |
+| Simulation World Disposal Reclaims All Memory | `tests/unit/sim/worldCollection.test.ts`, `tests/unit/sim/tactics.test.ts`, `tests/unit/sim/bossAttackRange.test.ts` | Collex-glur.3 | PASS (2026-12-23, bb550031+local) Heap inspection traced the retained final world to the marked-attack scheduler. All 80 weak references cleared after isolation. |
 | Module Disposal Cleans Up All DOM and Global Listeners | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending |
 | Debug and Library Samples Route Through Adapters | `tests/unit/architecture/adapterRules.test.ts`, `tests/unit/architecture/boundaries.test.ts`, `tests/browser/debugView.browser.test.ts` | Collex-glur.8 | PASS (2026-12-23, b6e57003+local) Library Lab runs through the adapters. The graph check passed for 1,331 modules and 6,010 dependencies. |
 | Large Rosters and Service Files Are Modularized | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending |

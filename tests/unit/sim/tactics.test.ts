@@ -6,7 +6,7 @@ import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
-import { TACTICS } from '../../../src/sim/systems/tactics';
+import { TACTICS, tacticsBegin } from '../../../src/sim/systems/tactics';
 import { Enemy, Health, Position, PrevPosition, Tactic, Velocity } from '../../../src/sim/traits';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
 import { actions, invulnerable, makeSim, must, placePlayer, refSim, run, spawn, tick } from './helpers';
@@ -83,6 +83,18 @@ describe('Tactical intent from the Sutra rule tree', () => {
     expect(distTo(member, PX, PZ)).toBeGreaterThan(9);
     run(sim, idle, TACTICS.cadence + 1);
     expect(intent(member)).toBe('rally_pack');
+  });
+
+  test('preparing another world cannot replace the first pack rally or neighbour grid', () => {
+    const first = arena();
+    const second = arena();
+    const elite = spawn(first, 'enforcer', 19, 12, { awake: true, elite: true, pack: 5 });
+    const member = spawn(first, 'standin', 19, 13, { awake: true, pack: 5 });
+    elite.set(Tactic, { ...tactic(elite), intent: 'rally_pack' });
+    const frame = tacticsBegin(first, [elite, member], 2);
+    tacticsBegin(second, [], 0);
+    const result = frame.tacticsIntent(member, 1, must(member.get(Enemy)), pos(member), 7, 1, 0);
+    expect(result).toMatchObject({ intent: 'rally_pack', allies: 1, ax: 19, az: 12 });
   });
 
   test('Wounded heretic retreats', () => {

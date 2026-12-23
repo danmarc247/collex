@@ -47,6 +47,13 @@ comes from its own origin (`public/`, the Vite bundle) and the browser's Indexed
 
 ## 3. Layers and the dependency rule
 
+Each simulation world owns its enemy steering buffers, pack rallies and marked-attack
+scheduler through weak keys. The enemy loop prepares those buffers once per step.
+Sector abilities use the same world's scheduler so a second simulation cannot displace
+a pending attack. The [collection test](tests/unit/sim/worldCollection.test.ts) runs
+Node with explicit garbage collection in a child process. It checks 20 destroyed
+worlds and their tactics, attack and skill caches while one control world stays live.
+
 ```mermaid
 flowchart TD
   design["Upstream Design Layer: MOOD.md -> DESIGN.md"] -.->|"tokens & art direction"| game

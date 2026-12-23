@@ -8,7 +8,7 @@ import { getActiveLiveBossTelegraphs, getLiveBossState } from './bossChoreograph
 import { getEnemyLiveState } from './combat';
 import { resolveEffectiveEnemyStats } from './enemyStats';
 import { type EnemyExtra, must, type SimInternal } from './internal';
-import { MARKED_ATTACK_RANGE, MarkedAttacks } from './markedAttacks';
+import { MARKED_ATTACK_RANGE, type MarkedAttacks, markedAttacksFor } from './markedAttacks';
 
 export interface Target {
   x: number;
@@ -18,7 +18,6 @@ export interface Target {
 
 /** Share of its speed at which an enemy circles while it waits for its turn to attack. */
 const HELD_STRAFE = 0.5;
-export const marked = new MarkedAttacks();
 
 /** Who an enemy at `pos` is after: the nearest decoy in aggro range, else the player. */
 export function targetFrom(
@@ -43,7 +42,7 @@ export const attackReach = (S: EnemyStats, target: Target, radius: number) =>
   S.keepMax > 0 ? S.engage : S.engage + target.r + radius * 0.5;
 
 /** The marker of a thrown canister stays until it lands, after the throw itself is over. */
-function countCanisters(sim: SimInternal, player: Target): void {
+function countCanisters(marked: MarkedAttacks, sim: SimInternal, player: Target): void {
   for (const p of sim.world.query(Projectile)) {
     const { kind, fromPlayer } = must(p.get(Projectile));
     const to = sim.projExtra.get(p);
@@ -53,7 +52,7 @@ function countCanisters(sim: SimInternal, player: Target): void {
 }
 
 /** Counts the marked abilities of one enemy that still run and forgets those that are over. */
-function countAbilities(ex: EnemyExtra | undefined, tick: number): number {
+function countAbilities(marked: MarkedAttacks, ex: EnemyExtra | undefined, tick: number): number {
   if (!ex?.markedUntil) return 0;
   const left = ex.markedUntil.filter((until) => until >= tick);
   ex.markedUntil = left.length > 0 ? left : undefined;
@@ -69,19 +68,20 @@ export function prepareMarkedAttacks(
   player: Target | null,
   decoys: readonly Target[],
   tick: number,
-): void {
+): MarkedAttacks {
+  const marked = markedAttacksFor(sim.world);
   const bossMarks = getActiveLiveBossTelegraphs(sim.world);
   let nearMarks = 0;
   if (player) for (const m of bossMarks) if (bossMarkNear(m, player.x, player.z)) nearMarks++;
-  marked.begin(sim.world, tick, nearMarks);
-  if (!player) return;
-  countCanisters(sim, player);
+  marked.begin(tick, nearMarks);
+  if (!player) return marked;
+  countCanisters(marked, sim, player);
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
     const E = must(e.get(Enemy));
     if (!E.awake || E.state === 'dead') continue;
     const ex = sim.enemyExtra.get(e);
-    const abilities = countAbilities(ex, tick);
+    const abilities = countAbilities(marked, ex, tick);
     const running = E.state === 'windup' || E.state === 'strike';
     // A boss can start without warning after the escorts take their turns. Keep its place
     // between attacks without restarting the gap or counting a live telegraph twice.
@@ -116,6 +116,7 @@ export function prepareMarkedAttacks(
     if (dist < 1.5 || lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z))
       marked.offer(e as number, E.elite, ex?.held ?? 0);
   }
+  return marked;
 }
 
 /**

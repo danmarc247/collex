@@ -11,30 +11,31 @@ export const MARKED_ATTACK_RANGE = 8;
 /** Steps between two attack starts. */
 export const MARK_GAP_STEPS = 15;
 
-/** When the last marked attack started, per world. */
-const starts = new WeakMap<World, { tick: number; bossMarks: number }>();
+const turns = new WeakMap<World, MarkedAttacks>();
 
-/** One simulation step: fill it before the enemy loop, then ask once per attack start. */
+export function markedAttacksFor(world: World): MarkedAttacks {
+  let marked = turns.get(world);
+  if (!marked) {
+    marked = new MarkedAttacks();
+    turns.set(world, marked);
+  }
+  return marked;
+}
+
+/** One scheduler per world, shared by enemy attacks and sector abilities. */
 export class MarkedAttacks {
-  private world: World | null = null;
-  private record = { tick: Number.NEGATIVE_INFINITY, bossMarks: 0 };
-  private tick = 0;
+  private lastStart = Number.NEGATIVE_INFINITY;
+  private bossMarks = 0;
+  private tick = -1;
   private running = 0;
   private next = 0;
   private nextFirst = false;
   private nextHeld = -1;
 
   /** `bossMarks`: marked attacks that bosses run outside the enemy loop. */
-  begin(world: World, tick: number, bossMarks: number): void {
-    let record = starts.get(world);
-    if (!record) {
-      record = { tick: Number.NEGATIVE_INFINITY, bossMarks: 0 };
-      starts.set(world, record);
-    }
-    if (bossMarks > record.bossMarks) record.tick = tick;
-    record.bossMarks = bossMarks;
-    this.world = world;
-    this.record = record;
+  begin(tick: number, bossMarks: number): void {
+    if (bossMarks > this.bossMarks) this.lastStart = tick;
+    this.bossMarks = bossMarks;
     this.tick = tick;
     this.running = bossMarks;
     this.next = 0;
@@ -43,8 +44,8 @@ export class MarkedAttacks {
   }
 
   /** False when `begin` did not run in this step, for example while a scene holds the enemies. */
-  isOpen(world: World, tick: number): boolean {
-    return this.world === world && this.tick === tick;
+  isOpen(tick: number): boolean {
+    return this.tick === tick;
   }
 
   addRunning(): void {
@@ -68,10 +69,10 @@ export class MarkedAttacks {
     if (!exempt) {
       if (this.nextHeld < 0 || this.next !== entity) return false;
       if (this.running >= MAX_MARKED_ATTACKS) return false;
-      if (this.tick - this.record.tick < MARK_GAP_STEPS) return false;
+      if (this.tick - this.lastStart < MARK_GAP_STEPS) return false;
     }
     this.running++;
-    this.record.tick = this.tick;
+    this.lastStart = this.tick;
     return true;
   }
 }

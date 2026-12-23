@@ -6,8 +6,8 @@
  */
 import type { Entity } from 'koota';
 import { Clock, Enemy } from '../traits';
-import { marked } from './attackTurns';
 import { must, type SimInternal } from './internal';
+import { markedAttacksFor } from './markedAttacks';
 
 /**
  * Whether the marked ability of `e` may start now; if so, it counts for `steps`. Bosses and their
@@ -17,7 +17,8 @@ import { must, type SimInternal } from './internal';
 export function startMarkedAbility(sim: SimInternal, e: Entity, steps: number, range?: number): boolean {
   const ex = must(sim.enemyExtra.get(e));
   const tick = must(sim.world.get(Clock)).tick;
-  if (!marked.isOpen(sim.world, tick)) return false;
+  const marked = markedAttacksFor(sim.world);
+  if (!marked.isOpen(tick)) return false;
   const exempt = e.get(Enemy)?.kind === 'understudy' || ex.bossAdd === true;
   if (marked.take(e as number, exempt)) {
     ex.abilityAsk = undefined;

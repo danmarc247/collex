@@ -44,7 +44,7 @@ import {
 } from '../traits';
 import { BARKS, BOSS_ATTACKS, ENEMY, ENEMY_STATS, type EnemyStats, PAINT_RULES } from '../tuning';
 import { applyAilmentBuildup } from './ailments';
-import { attackReach, marked, prepareMarkedAttacks, type Target, targetFrom, waitWish } from './attackTurns';
+import { attackReach, prepareMarkedAttacks, type Target, targetFrom, waitWish } from './attackTurns';
 import {
   drainPendingBossAddSpawns,
   drainPendingBossAttackEffects,
@@ -91,7 +91,7 @@ import { slowedByCoolant } from './hazardStrikes';
 import { minWarnSteps } from './hitLimits';
 import { angleDiff, type EnemyExtra, emit, must, run, type SimInternal, turnToward } from './internal';
 import { paintAt } from './paint';
-import { steerChase, steerOut, type TacticRec, tacticsBegin, tacticsIntent } from './tactics';
+import { type TacticRec, tacticsBegin } from './tactics';
 
 const STEP_S = 1 / 60;
 const TAU = Math.PI * 2;
@@ -1210,8 +1210,8 @@ export function enemyStep(sim: SimInternal): void {
   const n = list.length;
   ensure(n);
   const tick = must(world.get(Clock)).tick;
-  tacticsBegin(sim, list, n);
-  prepareMarkedAttacks(sim, list, n, player, decoys, tick);
+  const { tacticsIntent, steerChase, steerOut } = tacticsBegin(sim, list, n);
+  const marked = prepareMarkedAttacks(sim, list, n, player, decoys, tick);
 
   // Prepare and step sleeping room_pack groups cleanly via enemyRoaming.ts.
   const roomPackGroups = new Map<

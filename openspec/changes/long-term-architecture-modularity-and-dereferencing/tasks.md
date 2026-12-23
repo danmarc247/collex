@@ -3,7 +3,7 @@
 ## 1. Zero Module-Level Mutable State in Simulation
 - [x] 1.1 Refactor `src/sim/systems/tactics.ts` to replace `rallyByPack` module-level `Map` with ECS component traits or `WeakMap<World, T>`
 - [ ] 1.2 Refactor `src/sim/usage.ts` to replace module-level `usage` cache with `WeakMap<World, T>` instance storage
-- [ ] 1.3 Add unit tests verifying zero cross-world state leakage and 100% garbage collection after simulation world destruction
+- [x] 1.3 Add unit tests verifying zero cross-world state leakage and 100% garbage collection after simulation world destruction
 
 ## 2. Uniform AbortController and Disposable Resource Lifecycle
 - [x] 2.1 Standardize `src/engine/input.ts`, `viewportCache.ts`, and `ticker.ts` to use `AbortController` signals for all DOM and global listeners

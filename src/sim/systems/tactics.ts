@@ -46,347 +46,351 @@ const CELL = TACTICS.allyRadius;
 export type TacticRec = NonNullable<ReturnType<typeof readTactic>>;
 const readTactic = (e: Entity) => e.get(Tactic);
 
-/* Scratch buffers of the awake enemies of this step, reused between steps. */
-let ax = new Float64Array(256);
-let az = new Float64Array(256);
-/** Body radius per awake slot. */
-let ar = new Float64Array(256);
-let anext = new Int32Array(256);
-/** Enemy-list index to awake slot, -1 for sleeping or dead. */
-let slotOf = new Int32Array(256);
-let ahead = new Int32Array(0);
-let gw = 0;
-let gh = 0;
-let awakeN = 0;
-/** Largest body radius among the awake enemies of this step (bounds the contact query). */
-let maxR = 0;
-/** Pack id to the awake slot of its rallying elite, keyed per World so destroyed sims are GC'd. */
-const rallyByWorld = new WeakMap<World, Map<number, number>>();
-let activeRally: Map<number, number> | null = null;
+const byWorld = new WeakMap<World, ReturnType<typeof createTactics>>();
 
-function getRallyByPack(world: World): Map<number, number> {
-  let map = rallyByWorld.get(world);
-  if (!map) {
-    map = new Map<number, number>();
-    rallyByWorld.set(world, map);
+/** Snapshot the awake enemies for this step. No scratch storage is shared between worlds. */
+export function tacticsBegin(sim: SimInternal, list: readonly Entity[], n: number) {
+  let tactics = byWorld.get(sim.world);
+  if (!tactics) {
+    tactics = createTactics();
+    byWorld.set(sim.world, tactics);
   }
-  return map;
-}
-const steer = new YukaSteering();
-const flow = { x: 0, z: 0 };
-const ctx = {
-  kind: 'standin',
-  elite: false,
-  dist: 0,
-  attackRange: 0,
-  hpRatio: 1,
-  nearbyAllies: 0,
-  alerted: false,
-  packRally: false,
-} as { -readonly [K in keyof Omit<TacticalContext, 'intent'>]-?: Omit<TacticalContext, 'intent'>[K] };
-
-/** Result of `steerChase`: desired direction (length 0..1), speed multiplier, face the target. */
-export const steerOut = { x: 0, z: 0, speed: 1, face: false };
-
-function grow(n: number): void {
-  if (ax.length >= n) return;
-  const m = Math.max(n, ax.length * 2);
-  ax = new Float64Array(m);
-  az = new Float64Array(m);
-  ar = new Float64Array(m);
-  anext = new Int32Array(m);
-  slotOf = new Int32Array(m);
+  tactics.begin(sim, list, n);
+  return tactics;
 }
 
-const cellX = (x: number) => Math.min(gw - 1, Math.max(0, Math.floor(x / CELL)));
-const cellZ = (z: number) => Math.min(gh - 1, Math.max(0, Math.floor(z / CELL)));
+function createTactics() {
+  const rallyByPack = new Map<number, number>();
+  /* Scratch buffers of the awake enemies of this step, reused between steps. */
+  let ax = new Float64Array(256);
+  let az = new Float64Array(256);
+  /** Body radius per awake slot. */
+  let ar = new Float64Array(256);
+  let anext = new Int32Array(256);
+  /** Enemy-list index to awake slot, -1 for sleeping or dead. */
+  let slotOf = new Int32Array(256);
+  let ahead = new Int32Array(0);
+  let gw = 0;
+  let gh = 0;
+  let awakeN = 0;
+  /** Largest body radius among the awake enemies of this step (bounds the contact query). */
+  let maxR = 0;
+  const steer = new YukaSteering();
+  const flow = { x: 0, z: 0 };
+  const ctx = {
+    kind: 'standin',
+    elite: false,
+    dist: 0,
+    attackRange: 0,
+    hpRatio: 1,
+    nearbyAllies: 0,
+    alerted: false,
+    packRally: false,
+  } as { -readonly [K in keyof Omit<TacticalContext, 'intent'>]-?: Omit<TacticalContext, 'intent'>[K] };
 
-/**
- * Collects the awake enemies of this step (positions at the start of the step) into a spatial
- * hash, and finds the packs whose elite is rallying. Call once per step before the enemy loop.
- */
-export function tacticsBegin(sim: SimInternal, list: readonly Entity[], n: number): void {
-  grow(n);
-  awakeN = 0;
-  const rallyByPack = getRallyByPack(sim.world);
-  rallyByPack.clear();
-  activeRally = rallyByPack;
-  maxR = 0;
-  for (let i = 0; i < n; i++) {
-    const e = list[i] as Entity;
-    const E = must(e.get(Enemy));
-    if (!E.awake || E.state === 'dead') {
-      slotOf[i] = -1;
-      continue;
+  /** Result of `steerChase`: desired direction (length 0..1), speed multiplier, face the target. */
+  const steerOut = { x: 0, z: 0, speed: 1, face: false };
+
+  function grow(n: number): void {
+    if (ax.length >= n) return;
+    const m = Math.max(n, ax.length * 2);
+    ax = new Float64Array(m);
+    az = new Float64Array(m);
+    ar = new Float64Array(m);
+    anext = new Int32Array(m);
+    slotOf = new Int32Array(m);
+  }
+
+  const cellX = (x: number) => Math.min(gw - 1, Math.max(0, Math.floor(x / CELL)));
+  const cellZ = (z: number) => Math.min(gh - 1, Math.max(0, Math.floor(z / CELL)));
+
+  /**
+   * Collects the awake enemies of this step (positions at the start of the step) into a spatial
+   * hash, and finds the packs whose elite is rallying. Call once per step before the enemy loop.
+   */
+  function begin(sim: SimInternal, list: readonly Entity[], n: number): void {
+    grow(n);
+    awakeN = 0;
+    rallyByPack.clear();
+    maxR = 0;
+    for (let i = 0; i < n; i++) {
+      const e = list[i] as Entity;
+      const E = must(e.get(Enemy));
+      if (!E.awake || E.state === 'dead') {
+        slotOf[i] = -1;
+        continue;
+      }
+      const p = must(e.get(Position));
+      const s = awakeN++;
+      slotOf[i] = s;
+      ax[s] = p.x;
+      az[s] = p.z;
+      const r = must(e.get(Body)).radius;
+      ar[s] = r;
+      if (r > maxR) maxR = r;
+      if (E.elite && readTactic(e)?.intent === 'rally_pack') rallyByPack.set(E.pack, s);
     }
-    const p = must(e.get(Position));
-    const s = awakeN++;
-    slotOf[i] = s;
-    ax[s] = p.x;
-    az[s] = p.z;
-    const r = must(e.get(Body)).radius;
-    ar[s] = r;
-    if (r > maxR) maxR = r;
-    if (E.elite && readTactic(e)?.intent === 'rally_pack') rallyByPack.set(E.pack, s);
+    gw = Math.ceil(sim.nav.w / CELL) + 1;
+    gh = Math.ceil(sim.nav.h / CELL) + 1;
+    if (ahead.length !== gw * gh) ahead = new Int32Array(gw * gh);
+    ahead.fill(-1);
+    for (let s = 0; s < awakeN; s++) {
+      const c = cellZ(az[s] as number) * gw + cellX(ax[s] as number);
+      anext[s] = ahead[c] as number;
+      ahead[c] = s;
+    }
   }
-  gw = Math.ceil(sim.nav.w / CELL) + 1;
-  gh = Math.ceil(sim.nav.h / CELL) + 1;
-  if (ahead.length !== gw * gh) ahead = new Int32Array(gw * gh);
-  ahead.fill(-1);
-  for (let s = 0; s < awakeN; s++) {
-    const c = cellZ(az[s] as number) * gw + cellX(ax[s] as number);
-    anext[s] = ahead[c] as number;
-    ahead[c] = s;
-  }
-}
 
-/** Visits the awake slots within `radius` of (x, z), skipping `self`. */
-function forNear(x: number, z: number, radius: number, self: number, fn: (s: number) => void): void {
-  const r2 = radius * radius;
-  const cx = cellX(x);
-  const cz = cellZ(z);
-  for (let oz = -1; oz <= 1; oz++) {
-    const zz = cz + oz;
-    if (zz < 0 || zz >= gh) continue;
-    for (let ox = -1; ox <= 1; ox++) {
-      const xx = cx + ox;
-      if (xx < 0 || xx >= gw) continue;
-      for (let s = ahead[zz * gw + xx] as number; s !== -1; s = anext[s] as number) {
-        if (s === self) continue;
-        const dx = (ax[s] as number) - x;
-        const dz = (az[s] as number) - z;
-        if (dx * dx + dz * dz <= r2) fn(s);
+  /** Visits the awake slots within `radius` of (x, z), skipping `self`. */
+  function forNear(x: number, z: number, radius: number, self: number, fn: (s: number) => void): void {
+    const r2 = radius * radius;
+    const cx = cellX(x);
+    const cz = cellZ(z);
+    for (let oz = -1; oz <= 1; oz++) {
+      const zz = cz + oz;
+      if (zz < 0 || zz >= gh) continue;
+      for (let ox = -1; ox <= 1; ox++) {
+        const xx = cx + ox;
+        if (xx < 0 || xx >= gw) continue;
+        for (let s = ahead[zz * gw + xx] as number; s !== -1; s = anext[s] as number) {
+          if (s === self) continue;
+          const dx = (ax[s] as number) - x;
+          const dz = (az[s] as number) - z;
+          if (dx * dx + dz * dz <= r2) fn(s);
+        }
       }
     }
   }
-}
 
-let allyCount = 0;
-const countAlly = () => {
-  allyCount++;
-};
+  let allyCount = 0;
+  const countAlly = () => {
+    allyCount++;
+  };
 
-/** True when the enemy evaluates its intent on this tick. */
-export function tacticDue(e: Entity, T: TacticRec, tick: number): boolean {
-  return (
-    T.evalTick < 0 || ((tick + ((e as number) & ID_MASK)) % TACTICS.cadence === 0 && T.evalTick !== tick)
-  );
-}
-
-/**
- * Returns the enemy's cached intent record, re-evaluating it through the Sutra rule tree when
- * due. `i` is the enemy's index in the list given to `tacticsBegin`.
- */
-export function tacticsIntent(
-  e: Entity,
-  i: number,
-  E: { kind: TacticalContext['kind']; elite: boolean; pack: number },
-  pos: { x: number; z: number },
-  dist: number,
-  attackRange: number,
-  tick: number,
-): TacticRec {
-  const T = must(readTactic(e));
-  if (!tacticDue(e, T, tick)) return T;
-  const self = slotOf[i] as number;
-  if (T.wakeTick < 0) T.wakeTick = tick;
-  allyCount = 0;
-  forNear(pos.x, pos.z, TACTICS.allyRadius, self, countAlly);
-  const h = must(e.get(Health));
-  const rally = E.elite ? undefined : activeRally?.get(E.pack);
-  ctx.kind = E.kind;
-  ctx.elite = E.elite;
-  ctx.dist = dist;
-  ctx.attackRange = attackRange;
-  ctx.hpRatio = h.max > 0 ? h.hp / h.max : 1;
-  ctx.nearbyAllies = allyCount;
-  ctx.alerted = tick - T.wakeTick >= TACTICS.rallySteps || h.hp < h.max;
-  ctx.packRally = rally !== undefined && rally !== self;
-  T.intent = evaluateTacticalIntent(ctx);
-  T.evalTick = tick;
-  T.evals++;
-  T.allies = allyCount;
-  if (ctx.packRally && rally !== undefined) {
-    T.ax = ax[rally] as number;
-    T.az = az[rally] as number;
+  /** True when the enemy evaluates its intent on this tick. */
+  function tacticDue(e: Entity, T: TacticRec, tick: number): boolean {
+    return (
+      T.evalTick < 0 || ((tick + ((e as number) & ID_MASK)) % TACTICS.cadence === 0 && T.evalTick !== tick)
+    );
   }
-  e.set(Tactic, T);
-  return T;
-}
 
-/**
- * Chase movement for the cached intent, through Yuka steering. Writes `steerOut`.
- * `reach` is the melee engage distance (as in the attack check), `los` the line of sight.
- */
-export function steerChase(
-  sim: SimInternal,
-  e: Entity,
-  i: number,
-  E: { kind: TacticalContext['kind']; elite: boolean },
-  S: EnemyStats,
-  ex: EnemyExtra,
-  T: TacticRec,
-  pos: { x: number; z: number },
-  target: { x: number; z: number },
-  dist: number,
-  los: boolean,
-  reach: number,
-  onPlayer = true,
-): void {
-  steerOut.speed = 1;
-  steerOut.face = false;
-  steer.begin(pos.x, pos.z);
-  const ranged = S.keepMax > 0;
-  const dx = target.x - pos.x;
-  const dz = target.z - pos.z;
-  let moving = true;
-  switch (T.intent) {
-    case 'retreat':
-      steer.flee(target.x, target.z, TACTICS.retreatPanic);
-      break;
-    case 'kite':
-      steer.flee(target.x, target.z, (ranged ? S.keepMin : reach) + TACTICS.kitePad);
-      steerOut.face = ranged;
-      break;
-    case 'rally_pack':
-      if (E.elite) {
-        moving = false;
-        steerOut.face = true;
-      } else {
-        const a = ((e as number) & ID_MASK) * GOLDEN;
-        steer.arrive(
-          T.ax + Math.sin(a) * TACTICS.rallyRing,
-          T.az + Math.cos(a) * TACTICS.rallyRing,
-          TACTICS.rallyTolerance,
-        );
-      }
-      break;
-    case 'flank':
-      if (los && dist > 1e-6) {
-        const k = (TACTICS.flankOffset * ex.side) / dist;
-        steer.seek(target.x - dz * k, target.z + dx * k);
-      } else moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
-      break;
-    case 'boss_surge':
-      steerOut.speed = TACTICS.surgeSpeed;
-      moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
-      break;
-    default:
-      moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
-  }
-  if (moving && (steer.out.x !== 0 || steer.out.z !== 0)) {
-    // One neighbour pass: Yuka separation neighbours and the bodies this enemy touches.
+  /**
+   * Returns the enemy's cached intent record, re-evaluating it through the Sutra rule tree when
+   * due. `i` is the enemy's index in the list given to `tacticsBegin`.
+   */
+  function tacticsIntent(
+    e: Entity,
+    i: number,
+    E: { kind: TacticalContext['kind']; elite: boolean; pack: number },
+    pos: { x: number; z: number },
+    dist: number,
+    attackRange: number,
+    tick: number,
+  ): TacticRec {
+    const T = must(readTactic(e));
+    if (!tacticDue(e, T, tick)) return T;
     const self = slotOf[i] as number;
-    yx = pos.x;
-    yz = pos.z;
-    yr = self >= 0 ? (ar[self] as number) : 0;
-    contacts = 0;
-    forNear(pos.x, pos.z, Math.max(TACTICS.sepRadius, yr + maxR + CROWD.contactGap), self, gather);
-    if (T.intent !== 'retreat' && T.intent !== 'kite') yieldToCrowd();
-    if (steer.out.x !== 0 || steer.out.z !== 0) steer.separate(TACTICS.sepWeight);
-  }
-  steerOut.x = steer.out.x;
-  steerOut.z = steer.out.z;
-}
-
-/* Scratch state of the neighbour pass of `steerChase` (module-level: the callback does not allocate). */
-let yx = 0;
-let yz = 0;
-let yr = 0;
-const SEP2 = TACTICS.sepRadius * TACTICS.sepRadius;
-/** Unit directions to the touching neighbours of the enemy being steered. */
-const MAX_CONTACTS = 16;
-const cux = new Float64Array(MAX_CONTACTS);
-const cuz = new Float64Array(MAX_CONTACTS);
-let contacts = 0;
-const gather = (s: number) => {
-  const ox = (ax[s] as number) - yx;
-  const oz = (az[s] as number) - yz;
-  const d2 = ox * ox + oz * oz;
-  if (d2 <= SEP2) steer.addNeighbor(ax[s] as number, az[s] as number);
-  const touch = yr + (ar[s] as number) + CROWD.contactGap;
-  if (d2 >= touch * touch || d2 < 1e-18 || contacts >= MAX_CONTACTS) return;
-  const d = Math.sqrt(d2);
-  cux[contacts] = ox / d;
-  cuz[contacts] = oz / d;
-  contacts++;
-};
-
-/**
- * Crowd yield: an enemy does not walk into an awake neighbour it touches. The part of its wanted
- * direction that points into each touching neighbour is removed, so it slides around the body in
- * front (the crowd wraps around the target instead of compressing); if it still heads into a
- * touching body, or too little slide is left, it holds and queues behind. Neighbour positions are
- * those of the start of the step, so the result does not depend on the order enemies move in.
- */
-function yieldToCrowd(): void {
-  const out = steer.out;
-  const want = Math.hypot(out.x, out.z);
-  for (let c = 0; c < contacts; c++) {
-    const into = out.x * (cux[c] as number) + out.z * (cuz[c] as number);
-    if (into <= 0) continue;
-    out.x -= into * (cux[c] as number);
-    out.z -= into * (cuz[c] as number);
-  }
-  const len = Math.hypot(out.x, out.z);
-  let blocked = len < CROWD.minSlide * want;
-  for (let c = 0; c < contacts && !blocked; c++) {
-    if (out.x * (cux[c] as number) + out.z * (cuz[c] as number) > CROWD.blockedDot) blocked = true;
-  }
-  if (blocked) {
-    out.x = 0;
-    out.z = 0;
-  }
-}
-
-/**
- * Advance / strike / surge: ranged kinds hold their distance band (drones strafe), melee kinds
- * close in; the flow field routes around walls when the target is the player and not in sight.
- * Returns false when the enemy holds still.
- */
-function approach(
-  sim: SimInternal,
-  S: EnemyStats,
-  kind: TacticalContext['kind'],
-  ex: EnemyExtra,
-  intent: TacticRec['intent'],
-  pos: { x: number; z: number },
-  target: { x: number; z: number },
-  dist: number,
-  los: boolean,
-  reach: number,
-  onPlayer: boolean,
-): boolean {
-  const ranged = S.keepMax > 0;
-  const dx = target.x - pos.x;
-  const dz = target.z - pos.z;
-  if (ranged && los && dist <= S.keepMax) {
-    steerOut.face = true;
-    if (dist < S.keepMin) {
-      steer.flee(target.x, target.z, S.keepMin + TACTICS.kitePad);
-      return true;
+    if (T.wakeTick < 0) T.wakeTick = tick;
+    allyCount = 0;
+    forNear(pos.x, pos.z, TACTICS.allyRadius, self, countAlly);
+    const h = must(e.get(Health));
+    const rally = E.elite ? undefined : rallyByPack.get(E.pack);
+    ctx.kind = E.kind;
+    ctx.elite = E.elite;
+    ctx.dist = dist;
+    ctx.attackRange = attackRange;
+    ctx.hpRatio = h.max > 0 ? h.hp / h.max : 1;
+    ctx.nearbyAllies = allyCount;
+    ctx.alerted = tick - T.wakeTick >= TACTICS.rallySteps || h.hp < h.max;
+    ctx.packRally = rally !== undefined && rally !== self;
+    T.intent = evaluateTacticalIntent(ctx);
+    T.evalTick = tick;
+    T.evals++;
+    T.allies = allyCount;
+    if (ctx.packRally && rally !== undefined) {
+      T.ax = ax[rally] as number;
+      T.az = az[rally] as number;
     }
-    if (kind === 'drone' && dist > 1e-6) {
-      steer.seek(pos.x + (dz / dist) * ex.side, pos.z - (dx / dist) * ex.side, 0.6);
-      return true;
-    }
-    return false;
+    e.set(Tactic, T);
+    return T;
   }
-  if (dist <= (ranged ? 0 : reach * 0.8)) return false;
-  if (dist < 3 && (dist < 1.5 || los)) {
-    if (intent === 'strike') steer.arrive(target.x, target.z, ranged ? 0 : reach * 0.8);
-    else steer.seek(target.x, target.z);
-  } else if (!onPlayer) {
-    // The flow field leads to the player; a decoy (always within aggro range) is sought directly.
-    if (dist <= 1e-6) return false;
-    steer.seek(target.x, target.z);
-  } else if (
-    (kind === 'understudy' && bossDirection(sim.nav, pos.x, pos.z, flow)) ||
-    descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)
-  ) {
-    steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
-  } else if (los && dist > 1e-6) {
-    steer.seek(target.x, target.z);
-  } else return false;
-  return true;
+
+  /**
+   * Chase movement for the cached intent, through Yuka steering. Writes `steerOut`.
+   * `reach` is the melee engage distance (as in the attack check), `los` the line of sight.
+   */
+  function steerChase(
+    sim: SimInternal,
+    e: Entity,
+    i: number,
+    E: { kind: TacticalContext['kind']; elite: boolean },
+    S: EnemyStats,
+    ex: EnemyExtra,
+    T: TacticRec,
+    pos: { x: number; z: number },
+    target: { x: number; z: number },
+    dist: number,
+    los: boolean,
+    reach: number,
+    onPlayer = true,
+  ): void {
+    steerOut.speed = 1;
+    steerOut.face = false;
+    steer.begin(pos.x, pos.z);
+    const ranged = S.keepMax > 0;
+    const dx = target.x - pos.x;
+    const dz = target.z - pos.z;
+    let moving = true;
+    switch (T.intent) {
+      case 'retreat':
+        steer.flee(target.x, target.z, TACTICS.retreatPanic);
+        break;
+      case 'kite':
+        steer.flee(target.x, target.z, (ranged ? S.keepMin : reach) + TACTICS.kitePad);
+        steerOut.face = ranged;
+        break;
+      case 'rally_pack':
+        if (E.elite) {
+          moving = false;
+          steerOut.face = true;
+        } else {
+          const a = ((e as number) & ID_MASK) * GOLDEN;
+          steer.arrive(
+            T.ax + Math.sin(a) * TACTICS.rallyRing,
+            T.az + Math.cos(a) * TACTICS.rallyRing,
+            TACTICS.rallyTolerance,
+          );
+        }
+        break;
+      case 'flank':
+        if (los && dist > 1e-6) {
+          const k = (TACTICS.flankOffset * ex.side) / dist;
+          steer.seek(target.x - dz * k, target.z + dx * k);
+        } else moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
+        break;
+      case 'boss_surge':
+        steerOut.speed = TACTICS.surgeSpeed;
+        moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
+        break;
+      default:
+        moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
+    }
+    if (moving && (steer.out.x !== 0 || steer.out.z !== 0)) {
+      // One neighbour pass: Yuka separation neighbours and the bodies this enemy touches.
+      const self = slotOf[i] as number;
+      yx = pos.x;
+      yz = pos.z;
+      yr = self >= 0 ? (ar[self] as number) : 0;
+      contacts = 0;
+      forNear(pos.x, pos.z, Math.max(TACTICS.sepRadius, yr + maxR + CROWD.contactGap), self, gather);
+      if (T.intent !== 'retreat' && T.intent !== 'kite') yieldToCrowd();
+      if (steer.out.x !== 0 || steer.out.z !== 0) steer.separate(TACTICS.sepWeight);
+    }
+    steerOut.x = steer.out.x;
+    steerOut.z = steer.out.z;
+  }
+
+  /* Scratch state of the neighbour pass of `steerChase` (module-level: the callback does not allocate). */
+  let yx = 0;
+  let yz = 0;
+  let yr = 0;
+  const SEP2 = TACTICS.sepRadius * TACTICS.sepRadius;
+  /** Unit directions to the touching neighbours of the enemy being steered. */
+  const MAX_CONTACTS = 16;
+  const cux = new Float64Array(MAX_CONTACTS);
+  const cuz = new Float64Array(MAX_CONTACTS);
+  let contacts = 0;
+  const gather = (s: number) => {
+    const ox = (ax[s] as number) - yx;
+    const oz = (az[s] as number) - yz;
+    const d2 = ox * ox + oz * oz;
+    if (d2 <= SEP2) steer.addNeighbor(ax[s] as number, az[s] as number);
+    const touch = yr + (ar[s] as number) + CROWD.contactGap;
+    if (d2 >= touch * touch || d2 < 1e-18 || contacts >= MAX_CONTACTS) return;
+    const d = Math.sqrt(d2);
+    cux[contacts] = ox / d;
+    cuz[contacts] = oz / d;
+    contacts++;
+  };
+
+  /**
+   * Crowd yield: an enemy does not walk into an awake neighbour it touches. The part of its wanted
+   * direction that points into each touching neighbour is removed, so it slides around the body in
+   * front (the crowd wraps around the target instead of compressing); if it still heads into a
+   * touching body, or too little slide is left, it holds and queues behind. Neighbour positions are
+   * those of the start of the step, so the result does not depend on the order enemies move in.
+   */
+  function yieldToCrowd(): void {
+    const out = steer.out;
+    const want = Math.hypot(out.x, out.z);
+    for (let c = 0; c < contacts; c++) {
+      const into = out.x * (cux[c] as number) + out.z * (cuz[c] as number);
+      if (into <= 0) continue;
+      out.x -= into * (cux[c] as number);
+      out.z -= into * (cuz[c] as number);
+    }
+    const len = Math.hypot(out.x, out.z);
+    let blocked = len < CROWD.minSlide * want;
+    for (let c = 0; c < contacts && !blocked; c++) {
+      if (out.x * (cux[c] as number) + out.z * (cuz[c] as number) > CROWD.blockedDot) blocked = true;
+    }
+    if (blocked) {
+      out.x = 0;
+      out.z = 0;
+    }
+  }
+
+  /**
+   * Advance / strike / surge: ranged kinds hold their distance band (drones strafe), melee kinds
+   * close in; the flow field routes around walls when the target is the player and not in sight.
+   * Returns false when the enemy holds still.
+   */
+  function approach(
+    sim: SimInternal,
+    S: EnemyStats,
+    kind: TacticalContext['kind'],
+    ex: EnemyExtra,
+    intent: TacticRec['intent'],
+    pos: { x: number; z: number },
+    target: { x: number; z: number },
+    dist: number,
+    los: boolean,
+    reach: number,
+    onPlayer: boolean,
+  ): boolean {
+    const ranged = S.keepMax > 0;
+    const dx = target.x - pos.x;
+    const dz = target.z - pos.z;
+    if (ranged && los && dist <= S.keepMax) {
+      steerOut.face = true;
+      if (dist < S.keepMin) {
+        steer.flee(target.x, target.z, S.keepMin + TACTICS.kitePad);
+        return true;
+      }
+      if (kind === 'drone' && dist > 1e-6) {
+        steer.seek(pos.x + (dz / dist) * ex.side, pos.z - (dx / dist) * ex.side, 0.6);
+        return true;
+      }
+      return false;
+    }
+    if (dist <= (ranged ? 0 : reach * 0.8)) return false;
+    if (dist < 3 && (dist < 1.5 || los)) {
+      if (intent === 'strike') steer.arrive(target.x, target.z, ranged ? 0 : reach * 0.8);
+      else steer.seek(target.x, target.z);
+    } else if (!onPlayer) {
+      // The flow field leads to the player; a decoy (always within aggro range) is sought directly.
+      if (dist <= 1e-6) return false;
+      steer.seek(target.x, target.z);
+    } else if (
+      (kind === 'understudy' && bossDirection(sim.nav, pos.x, pos.z, flow)) ||
+      descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)
+    ) {
+      steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
+    } else if (los && dist > 1e-6) {
+      steer.seek(target.x, target.z);
+    } else return false;
+    return true;
+  }
+
+  return { begin, tacticsIntent, steerChase, steerOut };
 }
