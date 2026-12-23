@@ -43,3 +43,9 @@ On 23 December 2026 the 1,501-line actor entry at `b12b3687` became a 453-line c
 ### HUD entry points (6.2, Collex-glur.16)
 
 The existing game and HUD sync coordinators are 498 and 186 lines. The CSS split at `a2bad017` preserved all four production stylesheets byte for byte. Seven text modules now hold panel and outpost copy, with the original named exports and property order in `strings.ts`. On 23 December 2026 the full serialized vocabulary, including formatter source with normalized whitespace, compared byte for byte against `a2bad017`. Typecheck, lint, dependency and size checks, 902 unit tests and 128 Chromium tests passed.
+
+### Campaign flow split (6.3, Collex-glur.17)
+
+On 23 December 2026 a syntax-tree comparison against `a362a565` matched all 99 declarations and registrations verbatim. The 203 imported bindings retained their sources, including the direct re-export of `computeDeathPenalty`. The three public flow entries keep their exports and sector registration order. Sector folders now own their types, live state, hub transitions and boss steps. Level entry and command dispatch each stay in one ordered function for this move.
+
+A replay visited each of the 15 zones from its outpost, one world at a time. Each ran 240 ticks with autoplay and seeded stim, unequip and respawn commands. The per-zone hashes matched over every tick's summary, events and draws from combat, loot and spawn, plus the final save. Typecheck, lint, dependency and size checks, and 2,070 simulation, finale and architecture tests passed.
