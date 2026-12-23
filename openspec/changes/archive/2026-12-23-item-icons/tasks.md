@@ -10,7 +10,7 @@
 
 - [x] 2.1 Failing browser tests: inventory cell shows the icon and keeps its label; icons are decorative; no per-frame work
 - [x] 2.2 Inventory cells, equipment slots and vendor entries show the icon (`itemIcons.css` holds the rules)
-- [x] 2.3 Item tooltip shows the icon at 48 px
+- [x] 2.3 The current inspector shows the icon at 32 px alongside the tier name. The review sheet retains its 48 px sample.
 
 ## 3. Review
 
