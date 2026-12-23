@@ -576,7 +576,7 @@ describe('inventory.ts bagLogic & rigViewport wiring', () => {
     inv.dispose();
   });
 
-  test('lazily mounts rigViewport when WebGL canvas is available, pauses on close and tab switch, and disposes cleanly', () => {
+  test('lazily mounts rigViewport when WebGL canvas is available, pauses on close and tab switch, and disposes cleanly', async () => {
     installStubDom(true);
     registerSheetTab({ id: 'codex', label: 'CODEX', mount: () => undefined });
     const intents: HudIntents = {
@@ -596,6 +596,11 @@ describe('inventory.ts bagLogic & rigViewport wiring', () => {
     // Open -> lazily mounts rigViewport, hides 2D fallback, marks active
     inv.setOpen(true);
     inv.update(makeState([makeItem(1)]));
+    inv.setOpen(false);
+    await import('../../../src/game/hud/character/rigViewport');
+    expect(el.querySelector('[data-testid="rig-viewport"]')).toBeNull();
+    inv.setOpen(true);
+    await vi.waitFor(() => expect(el.querySelector('[data-testid="rig-viewport"]')).not.toBeNull());
     const rigEl = el.querySelector('[data-testid="rig-viewport"]');
     expect(rigEl).not.toBeNull();
     expect(rigEl?.getAttribute('data-rig-active')).toBe('1');
@@ -615,4 +620,13 @@ describe('inventory.ts bagLogic & rigViewport wiring', () => {
     inv.dispose();
     expect(el.querySelector('[data-testid="rig-viewport"]')).toBeNull();
   });
+});
+
+// This stub has DOM nodes but no GPU. Exercise the real viewport with its headless renderer.
+vi.mock(import('../../../src/game/hud/character/rigViewport/renderer'), async (original) => {
+  const { createPreviewRenderer } = await original();
+  return {
+    createPreviewRenderer: (options, _canvas, width, height, disposed, fail) =>
+      createPreviewRenderer(options, null, width, height, disposed, fail),
+  };
 });

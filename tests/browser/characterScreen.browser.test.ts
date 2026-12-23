@@ -584,7 +584,7 @@ test('the inventory returns to the silhouette if its dedicated renderer cannot s
     .mockRejectedValueOnce(Error('No available graphics context'));
   try {
     hud.toggleInventory(true);
-    expect(init).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(init).toHaveBeenCalledOnce());
   } finally {
     init.mockRestore();
   }

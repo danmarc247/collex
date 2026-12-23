@@ -1,7 +1,7 @@
 /** Live 3D preview of the rig: created on the first opening, drawn only while its tab is visible. */
 
 import { ITEM_SLOTS, WEAPON_CLASS_NAMES } from '../../../sim/items';
-import { createRigViewport, type RigViewport } from '../character/rigViewport';
+import type { RigViewport } from '../character/rigViewport';
 import { setHidden, setText } from '../dom';
 import type { HudState } from '../state';
 import type { CharacterColumn } from './characterColumn';
@@ -13,6 +13,7 @@ export function createRigPreview(
   getState: () => HudState | null,
 ) {
   let rigViewport: RigViewport | null = null;
+  let running = false;
   let rigMountAttempted = false;
 
   function syncRigPreview(s: HudState): void {
@@ -39,11 +40,17 @@ export function createRigPreview(
     }
   }
 
-  function ensureRigViewport(): void {
+  async function ensureRigViewport(): Promise<void> {
     if (isDisposed() || rigViewport || rigMountAttempted) return;
     rigMountAttempted = true;
     if (!canMountRigCanvas()) {
       setHidden(rigFallback, false);
+      return;
+    }
+    const { createRigViewport } = await import('../character/rigViewport');
+    if (isDisposed()) return;
+    if (!running) {
+      rigMountAttempted = false;
       return;
     }
     const state = getState();
@@ -59,13 +66,20 @@ export function createRigPreview(
     });
     setHidden(rigFallback, true);
     if (state) syncRigPreview(state);
+    rigViewport.setActive(true);
   }
 
   return {
     sync: syncRigPreview,
     setRunning(shouldRun: boolean): void {
+      running = shouldRun;
       if (shouldRun) {
-        ensureRigViewport();
+        if (!rigViewport && !rigMountAttempted)
+          void ensureRigViewport().catch((err) => {
+            if (isDisposed()) return;
+            setHidden(rigFallback, false);
+            console.warn('Rig preview unavailable', err);
+          });
         rigViewport?.setActive(true);
         const state = getState();
         if (state) syncRigPreview(state);

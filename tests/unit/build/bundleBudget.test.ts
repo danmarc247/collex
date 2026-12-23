@@ -43,6 +43,7 @@ describe('boot bundle', () => {
     expect(
       modules.filter((id) => /\/node_modules\/(three-mesh-bvh|three\.quarks|quarks\.core)\//.test(id)),
     ).toEqual([]);
+    expect(modules.filter((id) => id.includes('/character/rigViewport/'))).toEqual([]);
     expect(gzip).toBeLessThanOrEqual(BUDGET_GZIP_BYTES);
 
     // Check built edges too. A static catalog import in a lazy view would bypass the boot check.
