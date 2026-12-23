@@ -8,7 +8,7 @@ Planned test targets (created when implementation begins — see `tasks.md` 3.1�
 |---|---|---|---|
 | Simulation rejects three, engine, game, and browser globals | `tests/unit/sim-purity.test.ts` | Collex-7tlk | PASS 2026-12-22 at 8590ec3a — Simulation purity and architecture tests passed. Dependency-cruiser found no engine, game or Three imports in simulation. |
 | Engine never imports game modules or sim mutators | `tests/unit/architecture/boundaries.test.ts` | Collex-7tlk | PASS 2026-12-22 at 8590ec3a — Dependency-cruiser and OPA found zero engine imports of game or simulation. Policy fixtures rejected both. |
-| View layer has zero HUD imports and zero sim mutations | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
+| View layer has zero HUD imports and zero sim mutations | `tests/unit/architecture/boundaries.test.ts`, `tests/browser/levelView.browser.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Dependency-cruiser found no view imports of HUD. The view source scan found no simulation entry points or ECS writes. Hub render updates preserved run data. |
 | HUD has zero direct sim, view, or story imports | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
 | Three imports in HUD are restricted to isolated preview adapter | `tests/unit/architecture/boundaries.test.ts` | Collex-7tlk | PASS 2026-12-22 at 8590ec3a — The hud-three-preview-only rule caught both debug imports before extraction. Dependency-cruiser and OPA passed after extraction. Library Lab passed in Chromium. |
 | Composition root wires all five layers unidirectionally | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |

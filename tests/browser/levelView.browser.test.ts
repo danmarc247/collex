@@ -12,13 +12,16 @@ import { createLevelView, type LevelView } from '../../src/game/view/level';
 import { FLOOR_SETS, TILESET_FLOOR } from '../../src/game/view/level/floor/floorSurfaces';
 import { TILESET_IDS } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
+import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import type { SimEvent } from '../../src/sim/events';
+import { WEAPON_CLASSES } from '../../src/sim/items';
 import { buildLevel } from '../../src/sim/level';
 import type { Level } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
+import { step } from '../../src/sim/step';
 import { summarize } from '../../src/sim/summary';
-import { Run } from '../../src/sim/traits';
+import { Inventory, Player, Position, Run } from '../../src/sim/traits';
 
 /** 16 x 16 hand-made level: walls around, a flooded corner, a grate, a few props and 3 lights. */
 function tinyLevel(): Level {
@@ -168,6 +171,50 @@ async function cycle(level: Level, check?: (view: LevelView, sim: Sim) => Promis
 }
 
 describe('level view', () => {
+  test('Outpost-04 rack replays the same unlocks and calibration after fixed steps', async () => {
+    async function replay() {
+      const sim = createSim({ scene: 'hub', seed: 7 });
+      const view = createLevelView(ctx, sim);
+      try {
+        await view.ready;
+        const inv = sim.world.get(Inventory);
+        const weapon = inv?.equipped.weapon;
+        if (!inv || !weapon?.weaponClass) throw new Error('Expected a starter weapon');
+        const index = WEAPON_CLASSES.indexOf(weapon.weaponClass);
+        const table = sim.level.stations.find((s) => s.kind === 'proptable');
+        const hero = sim.world.queryFirst(Player, Position);
+        if (!table || !hero) throw new Error('Missing calibration station or player');
+        hero.set(Position, { x: table.x, z: table.z + 1.2 });
+        const { x, z } = sim.level.start;
+        aim(x, z);
+        inv.currencies.tape = 100;
+        const history = [];
+        for (let tick = 1; tick <= 3; tick++) {
+          const actions = noActions();
+          if (tick > 1) actions.commands.push({ type: 'calibrate', itemId: weapon.id });
+          step(sim, actions, 1 / 60);
+          view.update(sim, sim.events, frame(tick, x, z));
+          await renderOnce();
+          const bays = view.group.getObjectByName('hub_rack_slot_bays');
+          const pips = view.group.getObjectByName('hub_rack_calibration_pips');
+          const unlocks = Array.from(bays?.userData.unlockAttr.array as Float32Array);
+          const levels = Array.from(pips?.userData.stateAttr.array as Float32Array);
+          expect(unlocks[index]).toBeGreaterThan(0);
+          expect(unlocks).toContain(0);
+          expect(weapon.calibration).toBe(tick - 1);
+          expect(levels.slice(index * 15, index * 15 + 15).filter((v) => v === 1)).toHaveLength(tick - 1);
+          history.push({ unlocks, levels });
+        }
+        return history;
+      } finally {
+        view.dispose();
+        destroySim(sim);
+      }
+    }
+    expect(await replay()).toEqual(await replay());
+    expect(errors).toEqual([]);
+  }, 60_000);
+
   test('mounting each sector activates only its own chunk before revealing the level', async () => {
     const sectors = createSectorLoader();
     for (const sector of SECTOR_MANIFESTS) {
