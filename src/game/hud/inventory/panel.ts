@@ -93,6 +93,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     intents,
     getState,
     openSockets: sockets.open,
+    compare: characterUpdates.compare,
   });
   let selectedBagId: number | null = null;
   const cellActions: CellActions = {
@@ -167,7 +168,6 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   }
 
   function showInspection(target: Inspected): void {
-    inspector.show(target);
     const s = state;
     if (target?.kind === 'bag' && s) {
       const it = s.items.find((i) => i.id === target.id) ?? null;
@@ -179,9 +179,10 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       setPreview(null);
       charts.focusSlot(target?.slot ?? null);
     }
+    inspector.show(target);
   }
 
-  function syncCells(s: HudState): void {
+  function syncCells(s: HudState): (() => void) | undefined {
     const nextBag = bagSignature(s.items);
     const nextDoll = `${equipmentKey}|${sockets.selectedId()}`;
     if (nextBag === bagKey && nextDoll === dollKey) return;
@@ -198,7 +199,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (inspectedId !== undefined && !s.items.some((i) => i.id === inspectedId)) inspect(null);
       else if (preview) preview = s.items.find((item) => item.id === preview?.id) ?? null;
     }
-    restore();
+    return restore;
   }
 
   return {
@@ -222,9 +223,11 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (!dialog.isOpen()) return;
       bagColumn.showCounts(s);
       equipmentKey = equipmentSig(s.equipped);
-      syncCells(s);
+      const restore = syncCells(s);
       rig.sync(s);
       refreshModel();
+      // Restoring a moved cell fires focus and reads the comparison immediately.
+      restore?.();
       sockets.render();
       inspector.render();
       tabs.update(s);

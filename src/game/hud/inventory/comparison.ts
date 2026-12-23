@@ -6,7 +6,7 @@
 import { type Affix, affixText, type Item } from '../../../sim/items';
 import { conditionalAffixes, type LoadoutPreview } from '../../../sim/systems/loadoutPreview';
 import { fmt1, type StatDelta, sheetDeltas, swapped } from '../character/characterMath';
-import { projectEquipment } from '../character/model';
+import { type CharacterModel, projectEquipment } from '../character/model';
 import type { HudState } from '../state';
 import { weaponAilmentText } from '../targetAilments';
 
@@ -67,11 +67,15 @@ function without(list: readonly Affix[], other: readonly Affix[]): Affix[] {
 }
 
 /** The comparison for `item`, or null when it goes into no slot (modules, the prop brick). */
-export function compareItem(s: Pick<HudState, 'equipped' | 'character'>, item: Item): ItemComparison | null {
+export function compareItem(
+  s: Pick<HudState, 'equipped' | 'character'>,
+  item: Item,
+  model?: CharacterModel,
+): ItemComparison | null {
   const replacement = swapped(s.equipped, item);
   if (!replacement) return null;
-  const current = projectEquipment(s.equipped, s.character);
-  const preview = projectEquipment(replacement, s.character);
+  const current = model?.numbers ?? projectEquipment(s.equipped, s.character);
+  const preview = model?.preview?.numbers ?? projectEquipment(replacement, s.character);
   const now = conditionalAffixes(s.equipped);
   const then = conditionalAffixes(replacement);
   const ailmentNow = weaponAilmentText(current.weaponClass);
@@ -84,7 +88,7 @@ export function compareItem(s: Pick<HudState, 'equipped' | 'character'>, item: I
       const after = read(preview);
       return { key, label, before, after, delta: after - before, afterText: text(preview) };
     }),
-    stats: sheetDeltas(current.stats, preview.stats),
+    stats: model?.preview?.deltas ?? sheetDeltas(current.stats, preview.stats),
     conditional: [
       ...without(then, now).map((a) => ({ text: affixText(a), gained: true })),
       ...ailmentChange(ailmentThen, true),

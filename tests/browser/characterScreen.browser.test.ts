@@ -648,3 +648,27 @@ test.each(['keyboard', 'controller'])('%s can reach and lock cargo in a full inv
   else hud.menuAction('back');
   expect(panel.hidden).toBe(true);
 });
+
+test('moving a focused item to the top of the bag refreshes both comparisons', () => {
+  const item = makeItem(2, { tier: 2, stats: { damage: 30 }, affixes: [] });
+  const other = makeItem(3, { tier: 4 });
+  setup({
+    items: [other, item],
+    equipped: { ...noGear(), weapon: makeItem(1, { stats: { damage: 24 }, affixes: [] }) },
+  });
+  hud.toggleInventory(true);
+  const cell = q('[data-key="bag:2"]');
+  expect(cell).not.toBe(q('.bag-item'));
+  cell.dispatchEvent(new MouseEvent('mouseenter'));
+  cell.focus();
+  const after = () => q('[data-cmp-value=hit] .ucs-cmp-after').textContent;
+  const before = after();
+  item.tier = 5;
+  item.stats.damage = 59;
+  store.setState({ items: [other, item] });
+  expect(q('.bag-item')).toBe(cell);
+  expect(document.activeElement).toBe(cell);
+  expect(q('.inv-viz .cs-cmp-row').textContent).toContain('+35');
+  expect(after()).not.toBe(before);
+  expect(q('.inspector [data-delta-stat=damage]').textContent).toContain('+35');
+});

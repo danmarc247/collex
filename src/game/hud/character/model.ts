@@ -78,26 +78,33 @@ export function deriveModel(
   const base = radarValues({}, 0, info.level, info.weaponClass, false);
   const wc = s.equipped.weapon?.weaponClass ?? info.weaponClass;
   const combo = WEAPONS[wc].mult.map((m) => cur.wf.expected * m);
-  const swappedEq = previewItem ? swapped(s.equipped, previewItem) : null;
-  const p = swappedEq ? build(swappedEq, info) : null;
-  const preview =
-    previewItem && p
-      ? {
-          item: previewItem,
-          stats: p.stats,
-          numbers: p.numbers,
-          waterfall: p.wf,
-          deltas: sheetDeltas(cur.stats, p.stats),
-        }
-      : null;
-  return {
+  const baseModel: CharacterModel = {
     info,
     equipped: s.equipped,
     stats: cur.stats,
     numbers: cur.numbers,
     current: cur.wf,
-    radar: { base, build: cur.radar, preview: p?.radar ?? null },
-    preview,
+    radar: { base, build: cur.radar, preview: null },
+    preview: null,
     combo,
+  };
+  return previewItem ? withPreview(baseModel, previewItem) : baseModel;
+}
+
+/** Reuse the equipped build when the pointer moves between bag cells. */
+export function withPreview(base: CharacterModel, item: Item): CharacterModel {
+  const replacement = swapped(base.equipped, item);
+  if (!replacement) return base;
+  const p = build(replacement, base.info);
+  return {
+    ...base,
+    radar: { ...base.radar, preview: p.radar },
+    preview: {
+      item,
+      stats: p.stats,
+      numbers: p.numbers,
+      waterfall: p.wf,
+      deltas: sheetDeltas(base.stats, p.stats),
+    },
   };
 }

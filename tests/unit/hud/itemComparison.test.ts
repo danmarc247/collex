@@ -1,7 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 import { affixRange } from '../../../src/game/hud/character/characterMath';
 import { deriveModel } from '../../../src/game/hud/character/model';
+import { createCharacterUpdates } from '../../../src/game/hud/inventory/characterUpdates';
 import { compareItem, hitText, type ItemComparison } from '../../../src/game/hud/inventory/comparison';
+import { equipmentSig } from '../../../src/game/hud/itemview';
 import { skillNumbers } from '../../../src/game/hud/skillNumbers';
 import {
   resolveSkillCategories,
@@ -255,5 +257,38 @@ test.each([29, 30])('level %i only projects the displayed loadouts', (level) => 
     expect(preview).not.toHaveBeenCalled();
   } finally {
     preview.mockRestore();
+  }
+});
+
+test('hover projects just the replacement and shares it with the inspector', () => {
+  const state = { ...worn({ weapon: gear('weapon') }), hp: 100, hpMax: 100, energyMax: 50, friction: 0 };
+  const column = vi.fn();
+  const updates = createCharacterUpdates(vi.fn(), column);
+  const draw = (item: Item | null) => updates.update(state, item, equipmentSig(state.equipped));
+  const weapon = gear('weapon', { stats: { damage: 35 } });
+  const project = vi.spyOn(loadouts, 'previewLoadout');
+  try {
+    draw(null);
+    project.mockClear();
+    draw(weapon);
+    const first = updates.compare(state, weapon);
+    expect(project).toHaveBeenCalledTimes(1);
+    draw(null);
+    expect(project).toHaveBeenCalledTimes(1);
+    expect(column).toHaveBeenCalledTimes(1);
+    weapon.stats.damage = 55;
+    draw(weapon);
+    const next = updates.compare(state, weapon);
+    expect(project).toHaveBeenCalledTimes(2);
+    expect(next).not.toEqual(first);
+    expect(next).toEqual(compareItem(state, weapon));
+    state.equipped.weapon = gear('weapon', { stats: { damage: 50 } });
+    draw(weapon);
+    expect(updates.compare(state, weapon)).toEqual(compareItem(state, weapon));
+    expect(column).toHaveBeenCalledTimes(2);
+    draw(null);
+    expect(updates.compare(state, weapon)).toEqual(compareItem(state, weapon));
+  } finally {
+    project.mockRestore();
   }
 });

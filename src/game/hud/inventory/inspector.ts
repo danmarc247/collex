@@ -11,7 +11,7 @@ import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
 import type { Inspected } from './cellActions';
-import { compareItem } from './comparison';
+import type { ItemComparison } from './comparison';
 import { renderComparison } from './comparisonView';
 import { itemLines } from './itemLines';
 
@@ -37,6 +37,7 @@ interface InspectorOptions {
   readonly ui: Ui;
   readonly intents: HudIntents;
   getState(): HudState | null;
+  compare(state: HudState, item: Item): ItemComparison | null;
   openSockets(frameId: number): void;
 }
 
@@ -148,7 +149,7 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
     }
     inspector.append(compareGrid);
 
-    const comparison = equippedSlot ? null : compareItem(s, item);
+    const comparison = equippedSlot ? null : options.compare(s, item);
     if (comparison) inspector.append(renderComparison(comparison));
     inspector.append(actionBar(actionButtons(item, s, equippedSlot ? (inspected?.slot ?? null) : null)));
     restore();
