@@ -51,6 +51,7 @@ export class CharacterRig {
   costume: THREE.SkinnedMesh | null = null;
   /** Stride lengthening asked by the locomotion state (read by the hero skeleton; 1 = as authored). */
   stride = 1;
+  plantFeet = false;
 
   constructor(merged: MergedCharacter, material: THREE.Material) {
     const c = cloneMerged(merged, material);
@@ -185,6 +186,7 @@ export class CharacterRig {
     this.acc = 0;
     this.speedNow = 1;
     this.stride = 1;
+    this.plantFeet = false;
     this.lean.rotation.set(0, 0, 0);
     this.root.visible = true;
     this.root.scale.setScalar(1);

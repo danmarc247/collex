@@ -16,7 +16,7 @@ import { type Actor, type ActorRoster, ENEMY_WEAPON_KEY } from './actorState';
 import { createActorSync } from './actorSync';
 import type { ActorsDebug } from './actorsDebug';
 import { createAffixOverlays } from './affixOverlays';
-import { Afterimages } from './afterimage';
+import { Afterimages, isAfterimageTier } from './afterimage';
 import { enemyClips } from './anim-table';
 import { type BossArchetypeId, bossSpecForTileset, loadBossModel } from './bossModels';
 import { CharacterRig, RigPool } from './character';
@@ -236,8 +236,12 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         return rig;
       });
     }
-    if (ctx.quality.tier !== 'low') {
-      afterimages = new Afterimages(merged.get('auditor') as MergedCharacter, ghostMaterial);
+    if (isAfterimageTier(ctx.quality.tier)) {
+      afterimages = new Afterimages(
+        merged.get('auditor') as MergedCharacter,
+        ghostMaterial,
+        ctx.quality.tier,
+      );
       group.add(afterimages.group);
     }
     loaded = true;

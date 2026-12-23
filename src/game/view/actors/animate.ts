@@ -106,6 +106,7 @@ export interface PlayerAnimInput {
 export function animatePlayer(rig: CharacterRig, s: PlayerAnimInput): void {
   // K-04 runs on long legs (hero-rig.ts): clip-specific stride and its own clip speeds while moving.
   rig.stride = 1;
+  rig.plantFeet = s.state === 'idle' || (s.state === 'move' && s.speed < LOCO.still);
   switch (s.state) {
     case 'move': {
       if (s.speed < LOCO.still) {

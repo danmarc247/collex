@@ -21,7 +21,7 @@ export const DODGE_AFTERIMAGE_STEPS = [1, 4, 7, 10] as const;
 
 type N = Node<'float'>;
 
-function isAfterimageTier(tier: TierName): boolean {
+export function isAfterimageTier(tier: TierName): boolean {
   return tier === 'mid' || tier === 'high' || tier === 'ultra';
 }
 

@@ -355,7 +355,7 @@ export class HeroSkeleton {
   }
 
   /** Copies the source pose onto the hero and runs the solvers. `dt` advances the coat (0 holds it). */
-  update(dt: number): void {
+  update(dt: number, plantFeet = false): void {
     this.stride += (this.strideTarget - this.stride) * (1 - Math.exp(-dt / HERO_BODY.strideBlend));
     const n = HERO_BONES.length;
     for (let i = 0; i < n; i++)
@@ -381,7 +381,8 @@ export class HeroSkeleton {
     const B = HERO_BODY;
     const hipsShare = sh.y / this.srcRest.hips;
     const standing = smoothstep(B.standingHips - 0.05, B.standingHips + 0.05, hipsShare);
-    const want = standing * Math.min(Math.max(0, this.srcLift()) * B.liftScale, B.maxLift);
+    // A fading run clip can still be airborne after the player has stopped.
+    const want = plantFeet ? 0 : standing * Math.min(Math.max(0, this.srcLift()) * B.liftScale, B.maxLift);
     // Lying: the hero's torso is longer than the source's, so the same joint angles leave one end
     // in the air. Tilt the whole body about the pelvis until upper and lower body both rest.
     const lying = 1 - smoothstep(B.lying[0], B.lying[1], hipsShare);

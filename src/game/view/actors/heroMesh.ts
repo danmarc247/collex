@@ -605,7 +605,7 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
       hero.grip = g ? { axis: new THREE.Vector3(...g.axis), dist: g.dist } : null;
     }
     hero.strideTarget = rig.stride;
-    hero.update(dt);
+    hero.update(dt, rig.plantFeet);
     mesh.userData.flash = rig.mesh.userData.flash ?? 0;
     gear.castShadow = mesh.castShadow = rig.mesh.castShadow;
   };

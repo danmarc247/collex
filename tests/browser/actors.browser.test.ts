@@ -494,6 +494,30 @@ test('hub mounts Proving Bay dummies on walkable courtyard floor and disposes th
   }
 });
 
+test.each(['low', 'minimal', 'mid', 'ultra'] as const)('six live dodge frames on %s', async (tier) => {
+  const sim = createSim({ seed: 7, scene: 'tenement' });
+  const view = createActorsView({ ...ctx, quality: QUALITY[tier] }, sim);
+  const errors = vi.spyOn(console, 'error');
+  try {
+    await view.ready;
+    const counts = [];
+    for (let i = 0; i < 6; i++) {
+      step(sim, { ...noActions(), dodge: i === 0, moveX: 1 });
+      view.update(sim, sim.events, frame());
+      await render();
+      counts.push(view.debug().afterimages);
+    }
+    expect(view.debug().playerClip).toMatch(/^Dodge_/);
+    if (tier === 'low' || tier === 'minimal') expect(Math.max(...counts)).toBe(0);
+    else expect(counts[5]).toBeGreaterThan(0);
+    expect(errors).not.toHaveBeenCalled();
+  } finally {
+    errors.mockRestore();
+    view.dispose();
+    destroySim(sim);
+  }
+});
+
 test('mid tier leaves dodge afterimages that fade', async () => {
   const world = createWorld();
   world.add(Run);
@@ -589,7 +613,7 @@ test('both coat tails keep their local pose after a turn and teleport at reset',
   });
 });
 
-test('K-04 does not sink and settles after the run-to-idle blend', async () => {
+test('K-04 stays grounded through all 12 stop frames after a full run', async () => {
   await withView(async (view, sim, world) => {
     const p = spawnPlayer(world, 'halberd');
     p.set(Player, { state: 'move', speed: 7.8 });
@@ -606,8 +630,7 @@ test('K-04 does not sink and settles after the run-to-idle blend', async () => {
       view.update(sim, [], frame());
       const height = soleHeight(view);
       expect.soft(height, `stop frame ${i}`).toBeGreaterThanOrEqual(-0.02);
-      // Known overshoot during the first four frames. The stricter proposal remains open.
-      if (i >= 4) expect.soft(height, `stop frame ${i}`).toBeLessThanOrEqual(0.05);
+      expect.soft(height, `stop frame ${i}`).toBeLessThanOrEqual(0.05);
     }
   });
 });
