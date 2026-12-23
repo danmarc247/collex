@@ -19,6 +19,7 @@ import { smallText } from '../shared/smallText';
 const VIEWPORTS = [
   [1280, 720],
   [1920, 1080],
+  [960, 540],
   [640, 360],
 ] as const;
 
