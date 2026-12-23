@@ -14,6 +14,8 @@ import {
 } from '../../src/sim/systems/sectorClearance';
 import { SURVIVAL_PASSIVE_IDS } from '../../src/sim/systems/survivalPassives';
 
+import { smallText } from '../shared/smallText';
+
 const VIEWPORTS = [
   [1280, 720],
   [1920, 1080],
@@ -154,6 +156,29 @@ afterEach(async () => {
   hud.dispose();
   host.remove();
   await page.viewport(1280, 720);
+});
+
+test('compact menus keep visible text at 12 CSS pixels even at minimum text size', async () => {
+  await page.viewport(640, 360);
+  playing({
+    settings: { ...initialHudState().settings, reducedMotion: true, hudScale: 0.85, textScale: 0.85 },
+  });
+  await expect.poll(() => one('.hud').style.getPropertyValue('--hud-scale')).toBe('0.7');
+  const readable = async (id: string) => {
+    await expect.poll(() => host.querySelector(`[data-testid="${id}"]`)?.checkVisibility()).toBe(true);
+    expect(smallText(), id).toEqual([]);
+  };
+  store.setState({ flow: 'paused' });
+  await readable('pause-settings');
+  one('[data-testid=pause-settings]').click();
+  await readable('options-tab-controls');
+  one('[data-testid=options-tab-controls]').click();
+  await readable('bind-stim');
+  one('[data-testid=settings-close]').click();
+  store.setState({ flow: 'playing', openStation: 'merchant' });
+  await readable('station-greeting');
+  store.setState({ flow: 'title', openStation: null });
+  await readable('title-roster');
 });
 
 describe('HUD regions', () => {
@@ -428,6 +453,7 @@ test.each([
       expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
       expect(shown(one('.place-depth'))).toBe(false);
     }
+    expect(smallText()).toEqual([]);
     const shots: string | undefined = import.meta.env.VITE_SHOTS;
     if (shots && textScale === 1) await page.screenshot({ path: `${shots}/hud-${w}.png` });
     const regions = [...host.querySelectorAll<HTMLElement>('[data-hud-region]')];

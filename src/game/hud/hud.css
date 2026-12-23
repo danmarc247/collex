@@ -41,7 +41,7 @@
   z-index: 10;
   pointer-events: none;
   font-family: var(--font-body);
-  font-size: calc(14px * var(--hud-scale));
+  font-size: max(var(--font-min), 14px * var(--hud-scale));
   color: var(--ink);
   line-height: 1.4;
   text-transform: none;
@@ -449,11 +449,11 @@
 }
 .float-compliance {
   color: var(--amber);
-  font-size: 0.9em;
+  font-size: max(var(--font-min, 12px), 0.9em);
 }
 .float-friction {
   color: var(--magenta);
-  font-size: 0.9em;
+  font-size: max(var(--font-min, 12px), 0.9em);
 }
 .loot {
   display: inline-flex;
@@ -482,7 +482,7 @@
 }
 .loot-hint {
   font-family: var(--font-mono);
-  font-size: 0.86em;
+  font-size: max(var(--font-min, 12px), 0.86em);
   color: var(--cyan);
   opacity: 0.85;
 }
@@ -562,7 +562,7 @@
   background: var(--concrete-2);
 }
 .dlg-title {
-  font-size: 0.95em;
+  font-size: max(var(--font-min, 12px), 0.95em);
 }
 .dlg-body {
   padding: 12px 14px;
@@ -573,7 +573,7 @@
   min-height: 0;
 }
 .dlg h3 {
-  font-size: 0.88em;
+  font-size: max(var(--font-min, 12px), 0.88em);
   color: var(--muted);
   margin-bottom: 6px;
 }
@@ -641,7 +641,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 5px 16px;
-  font-size: 0.95em;
+  font-size: max(var(--font-min, 12px), 0.95em);
   line-height: 1.45;
 }
 .run-stats dt,
@@ -902,7 +902,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.88em;
+  font-size: max(var(--font-min, 12px), 0.88em);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -933,7 +933,7 @@
 .tt-delta {
   display: flex;
   gap: 8px;
-  font-size: 0.94em;
+  font-size: max(var(--font-min, 12px), 0.94em);
 }
 .tt-delta.up .tt-delta-val {
   color: var(--cyan);
@@ -1465,7 +1465,7 @@
 .hud .place-name {
   font-family: var(--font-display);
   font-weight: 300;
-  font-size: 0.95em;
+  font-size: max(var(--font-min, 12px), 0.95em);
   letter-spacing: 0.34em;
   color: #ffffff;
   text-shadow: 0 1px 2px #000000;

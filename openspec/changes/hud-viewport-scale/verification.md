@@ -9,7 +9,7 @@
 | Auto at 1920x1080 | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 1.3 scale and 18.2 px type. |
 | Text size multiplies | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 1.3 at 720p. |
 | Override replaces the derived part | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 1.2 scale and 16.8 px type. |
-| Product clamp | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 2.6 maximum. |
+| Product clamp | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 0.7 minimum and 2.6 maximum. The smallest root text remains 12 px. |
 | Resize writes once per frame | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 20 resize events produced zero style mutations. |
 | Saved and restored | `tests/browser/saveSettings.browser.test.ts`, `tests/browser/hudScale.browser.test.ts`, `tests/browser/hud.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 14 choices, 1.4 persisted in local storage and IndexedDB and multiplied by 1.15. |
 | Old save | `tests/browser/saveSettings.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. Auto preserved existing volume. |

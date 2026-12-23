@@ -9,7 +9,7 @@
   min-height: 3.6em;
 }
 .hud .cs-compare-sub {
-  font-size: 0.9em;
+  font-size: max(var(--font-min, 12px), 0.9em);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -24,7 +24,7 @@
   grid-template-columns: 1em 3.2em minmax(0, 1fr) minmax(4em, 0.8fr);
   align-items: center;
   gap: 4px;
-  font-size: 0.9em;
+  font-size: max(var(--font-min, 12px), 0.9em);
   font-variant-numeric: tabular-nums;
 }
 .hud .cs-cmp-val {

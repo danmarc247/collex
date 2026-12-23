@@ -1,22 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import { smallText } from '../shared/smallText';
 import { bootTestMode } from './gameBoot';
 
 const hub = '/?test=1&forceWebGL=1&seed=7&scene=hub';
 async function scan(page: Page, info: TestInfo, screen: string) {
   const size = page.viewportSize();
   const label = `${screen}-${size?.width}x${size?.height}`;
-  const small = await page.evaluate(() => {
-    const found = new Set<string>();
-    for (const el of document.querySelectorAll<HTMLElement>('body *')) {
-      if (![...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())) continue;
-      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      const style = getComputedStyle(el);
-      if (Number.parseFloat(style.fontSize) < 12)
-        found.add(`${el.tagName}.${el.className} ${style.fontSize}`);
-    }
-    return [...found];
-  });
+  const small = await page.evaluate(smallText);
   expect.soft(small, label).toEqual([]);
   const results = await new AxeBuilder({ page })
     .options({ rules: { 'focus-order-semantics': { enabled: true } } })

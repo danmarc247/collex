@@ -8,6 +8,7 @@ afterEach(async () => {
   await page.viewport(1280, 720);
 });
 test.each([
+  [640, 360, 'auto', 0.85, 0.7, 'compact'],
   [640, 360, 'auto', 1, 0.8, 'compact'],
   [1280, 720, 'auto', 1, 1, 'full'],
   [1280, 720, 'auto', 1.3, 1.3, 'compact'],
@@ -38,7 +39,7 @@ test.each([
     const root = host.querySelector<HTMLElement>('.hud');
     if (!root) throw new Error('HUD missing');
     expect(root.style.getPropertyValue('--hud-scale')).toBe(String(scale));
-    expect(parseFloat(getComputedStyle(root).fontSize)).toBeCloseTo(scale * 14);
+    expect(parseFloat(getComputedStyle(root).fontSize)).toBeCloseTo(Math.max(12, scale * 14));
     expect(root.dataset.hud).toBe(layout);
     const select = host.querySelector<HTMLSelectElement>('[data-testid=set-uiScale]');
     expect(select?.value).toBe(String(uiScale));
@@ -57,7 +58,7 @@ test.each([
     await page.viewport(1920, 1080);
     await expect
       .poll(() => root.style.getPropertyValue('--hud-scale'))
-      .toBe(String(Math.round((uiScale === 'auto' ? 1.3 : uiScale) * textScale * 100) / 100));
+      .toBe(String(Math.round((uiScale === 'auto' ? 1.3 : uiScale) * textScale * 1000) / 1000));
   } finally {
     hud.dispose();
     host.remove();

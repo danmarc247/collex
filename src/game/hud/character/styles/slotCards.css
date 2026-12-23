@@ -70,7 +70,7 @@
   letter-spacing: 0.12em;
 }
 .hud .cs-card-name {
-  font-size: 0.92em;
+  font-size: max(var(--font-min, 12px), 0.92em);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -95,7 +95,7 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(5.5em, 0.9fr);
   align-items: center;
   gap: 6px;
-  font-size: 0.9em;
+  font-size: max(var(--font-min, 12px), 0.9em);
 }
 .hud .cs-affix-name {
   color: var(--cs-dim);

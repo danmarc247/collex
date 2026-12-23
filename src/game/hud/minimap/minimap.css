@@ -62,7 +62,7 @@
   color: var(--map-neutral-color);
   border: 1px solid var(--map-panel-border);
   border-radius: 0;
-  font-size: calc(12px * var(--hud-scale, 1));
+  font-size: max(12px, 12px * var(--hud-scale, 1));
   line-height: 1;
   cursor: pointer;
 }
@@ -84,7 +84,7 @@
   background: rgba(10, 10, 12, 0.9);
   border: 1px solid var(--map-waypoint-color);
   color: var(--map-waypoint-color);
-  font-size: calc(12px * var(--hud-scale, 1));
+  font-size: max(12px, 12px * var(--hud-scale, 1));
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
   line-height: 1.2;
@@ -103,7 +103,7 @@
   background: rgba(10, 10, 12, 0.88);
   border: 1px solid var(--map-panel-border);
   font-family: "IBM Plex Mono", ui-monospace, monospace;
-  font-size: calc(12px * var(--hud-scale, 1));
+  font-size: max(12px, 12px * var(--hud-scale, 1));
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
   line-height: 1.25;
@@ -150,7 +150,7 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  font-size: calc(12px * var(--hud-scale, 1));
+  font-size: max(12px, 12px * var(--hud-scale, 1));
   letter-spacing: 0.16em;
   color: rgba(255, 255, 255, 0.78);
   font-variant-numeric: tabular-nums;
@@ -199,7 +199,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: calc(12px * var(--hud-scale, 1));
+  font-size: max(12px, 12px * var(--hud-scale, 1));
   letter-spacing: 0.1em;
   color: rgba(255, 255, 255, 0.72);
   text-transform: uppercase;
@@ -247,7 +247,7 @@
   gap: 4px;
 }
 .hud .mmo-zoom {
-  font-size: calc(12px * var(--hud-scale, 1));
+  font-size: max(12px, 12px * var(--hud-scale, 1));
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
   color: rgba(255, 255, 255, 0.78);
@@ -255,7 +255,7 @@
   text-align: center;
 }
 .hud .mmo-btn {
-  font-size: calc(12px * var(--hud-scale, 1));
+  font-size: max(12px, 12px * var(--hud-scale, 1));
   letter-spacing: 0.12em;
   padding: 2px var(--grid-gap, 8px);
   min-width: 24px;

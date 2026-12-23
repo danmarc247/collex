@@ -139,7 +139,8 @@ at (12, −8). The camera, lighting and halberd pose are fixed. Owner review is 
 On 23 December 2026, the Chromium component tests measured eight HUD regions at
 640×360 through 3840×2160. The white background isolates the HUD from the scene.
 Auto scale follows the smaller viewport dimension. **Interface scale** overrides
-the base and **Text size** multiplies it. Compact HUD can also be forced manually.
+the base and **Text size** multiplies it. Text stays at least 12 CSS pixels even
+when the combined scale reaches 0.7. Compact HUD can also be forced manually.
 Owner review of the new layout remains open.
 
 ![Compact HUD at 640×360 with six-digit balances and 99 stims](media/scale/hud-640.png)

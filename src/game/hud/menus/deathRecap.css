@@ -19,7 +19,7 @@
 }
 .death-recap-head {
   color: #9aa3ad;
-  font-size: 0.85em;
+  font-size: max(var(--font-min, 12px), 0.85em);
 }
 .death-recap-hint {
   color: #18e0d0;

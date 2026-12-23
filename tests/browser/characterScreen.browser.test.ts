@@ -15,6 +15,7 @@ import { buildSheet } from '../../src/sim/systems/buildSheet';
 import { CHASSIS_PROFILE_IDS } from '../../src/sim/systems/chassisProfiles';
 import { Inventory } from '../../src/sim/traits';
 import { PLAYER, WEAPONS, XP } from '../../src/sim/tuning';
+import { smallText } from '../shared/smallText';
 
 import { makeItem } from './characterItem';
 
@@ -250,6 +251,7 @@ describe('Unified Character & Gear screen', () => {
       hud.toggleInventory(true);
       await expect.poll(() => q('.hud').style.getPropertyValue('--hud-scale')).toBe(String(scale));
       const panel = q('[data-testid=inventory-panel]');
+      expect(smallText()).toEqual([]);
       const shots: string | undefined = import.meta.env.VITE_SHOTS;
       if (shots) await page.screenshot({ path: `${shots}/character-${w}.png` });
       const rect = panel.getBoundingClientRect();
