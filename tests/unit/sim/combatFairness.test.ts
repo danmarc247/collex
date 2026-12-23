@@ -124,13 +124,17 @@ describe('death explosions', () => {
 });
 
 describe('minimum warning', () => {
-  const ROSTER: { kind: EnemyKind; archetype?: 'ferrofluid_hound' | 'sodium_arc_drone' | 'slag_brute' }[] = [
+  const ROSTER: {
+    kind: EnemyKind;
+    archetype?: 'foundry_smelter' | 'ferrofluid_hound' | 'sodium_arc_drone' | 'slag_brute';
+  }[] = [
     { kind: 'standin' },
     { kind: 'runner' },
     { kind: 'enforcer' },
     { kind: 'heretic' },
     { kind: 'drone' },
     { kind: 'understudy' },
+    { kind: 'heretic', archetype: 'foundry_smelter' },
     { kind: 'runner', archetype: 'ferrofluid_hound' },
     { kind: 'drone', archetype: 'sodium_arc_drone' },
     { kind: 'enforcer', archetype: 'slag_brute' },

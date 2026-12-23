@@ -10,7 +10,7 @@ import {
   SECTOR5_BEHAVIOUR,
   type Sector5Zone,
 } from '../../../../src/sim/systems/sector5Behaviours';
-import { Position, Projectile } from '../../../../src/sim/traits';
+import { Position, Projectile, Velocity } from '../../../../src/sim/traits';
 import { covers, type DrawnFrame, drawer, foe, lateArena, type Mark, playerPos, run } from './arena';
 
 const cleanup: (() => void)[] = [];
@@ -102,6 +102,39 @@ test('Void Fracture Hound: the landing circle for the whole warning, then the sl
 const zoneOf0 = (sim: SimInternal) => readSector5Behaviours(sim)?.fields.length ?? 0;
 
 describe('Astrolabe Arbiter', () => {
+  test('the original eight lanes still cover the bolt endpoints after the player sidesteps', () => {
+    const { sim, view } = scene('astrolabe_abyss');
+    const e = foe(sim, 'heretic', 5);
+    run(sim, 1);
+    const st = stateOf(sim, e);
+    st.shield = 0;
+    st.barrageArmed = false;
+    st.barrageAsked = true;
+    for (let i = 0; i < 120 && !st.barrageIn; i++) run(sim, 1);
+    expect(st.barrageIn).toBeGreaterThanOrEqual(BARRAGE_WARN_STEPS);
+    const first = of(view.draw(sim), DECAL.line);
+    expect(first).toHaveLength(8);
+    const pos = playerPos(sim);
+    expect(covers(must(first[0]), pos.x, pos.z)).toBe(true);
+    sim.player?.set(Position, { x: pos.x, z: pos.z + 1.6 });
+    run(sim, st.barrageIn - 1);
+    const last = of(view.draw(sim), DECAL.line);
+    expect(last.map((m) => [m.x, m.z, m.angle, m.sz])).toEqual(first.map((m) => [m.x, m.z, m.angle, m.sz]));
+    run(sim, 1);
+    const bolts = [...sim.world.query(Projectile, Velocity)].filter((b) => b.get(Projectile)?.kind === 'zap');
+    expect(bolts).toHaveLength(8);
+    const lanes = new Set<number>();
+    for (const bolt of bolts) {
+      const { sx, sz, total } = must(sim.projExtra.get(bolt));
+      const { x, z } = must(bolt.get(Velocity));
+      const index = first.findIndex((m) => covers(m, sx + (x * total) / 60, sz + (z * total) / 60));
+      expect(index).toBeGreaterThanOrEqual(0);
+      expect(must(first[index]).sx).toBeCloseTo(must(bolt.get(Projectile)).radius);
+      lanes.add(index);
+    }
+    expect(lanes.size).toBe(8);
+  });
+
   test('a broken shield is followed by eight marked lanes, and every bolt flies along one', () => {
     const { sim, view } = scene('astrolabe_abyss');
     const e = foe(sim, 'heretic', 5);
@@ -111,7 +144,9 @@ describe('Astrolabe Arbiter', () => {
     expect(view.fx.sector5.hardware.countOf('plate')).toBe(4);
     st.shield = 0;
     st.barrageArmed = false;
-    st.barrageIn = BARRAGE_WARN_STEPS;
+    st.barrageAsked = true;
+    for (let i = 0; i < 120 && !st.barrageIn; i++) run(sim, 1);
+    const at = must(st.barrageAim);
     let lanes: Mark[] = [];
     let warned = 0;
     for (let i = 0; i < 40 && st.barrageIn > 0; i++) {
@@ -121,10 +156,10 @@ describe('Astrolabe Arbiter', () => {
       warned++;
       run(sim, 1);
     }
-    expect(warned).toBe(24);
+    expect(warned).toBe(st.barrageWarnSteps);
+    expect(warned).toBeGreaterThanOrEqual(BARRAGE_WARN_STEPS);
     const bolts = [...sim.world.query(Projectile, Position)].map((p) => must(p.get(Position)));
     expect(bolts.length).toBeGreaterThanOrEqual(8);
-    const at = must(e.get(Position));
     for (const b of bolts) {
       const a = Math.atan2(b.x - at.x, b.z - at.z);
       const off = lanes.map((l) => Math.abs(Math.atan2(Math.sin(l.angle - a), Math.cos(l.angle - a))));

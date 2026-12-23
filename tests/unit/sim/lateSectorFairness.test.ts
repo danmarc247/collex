@@ -1,10 +1,10 @@
 /** Spec combat-fairness for the abilities that Sectors III to V run next to the normal attacks. */
 import type { Entity } from 'koota';
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { noActions } from '../../../src/sim/actions';
-import { destroySim } from '../../../src/sim/create';
+import { ACT4_ENEMY_ROSTER } from '../../../src/sim/enemies/act4BleachRoster';
+import type { SimEvent } from '../../../src/sim/events';
 import type { EnemyKind } from '../../../src/sim/level';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
 import { getActiveLiveBossTelegraphs, registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
@@ -22,20 +22,15 @@ import {
 import { forceSector3Affix } from '../../../src/sim/systems/sector3Behaviours';
 import { forceSector4Affix, readSector4Behaviours } from '../../../src/sim/systems/sector4Behaviours';
 import { forceSector5Affix, readSector5Behaviours } from '../../../src/sim/systems/sector5Behaviours';
+import * as passives from '../../../src/sim/systems/survivalPassives';
 import { Enemy, Health, Position, Projectile, Run } from '../../../src/sim/traits';
-import { PLAYER } from '../../../src/sim/tuning';
+import { ENEMY, ENEMY_STATS, PLAYER } from '../../../src/sim/tuning';
 import { must, refSim, runState } from './helpers';
 
 const LEVEL = 30;
-const sims: Sim[] = [];
-afterEach(() => {
-  for (const s of sims.splice(0)) destroySim(s);
-});
-
 /** The flat reference level as a late zone, without enemies of its own. */
 function arena(zone: string): SimInternal {
   const sim = refSim(7) as SimInternal;
-  sims.push(sim);
   sim.level.tilesetId = zone;
   for (const e of [...sim.world.query(Enemy)]) e.destroy();
   return sim;
@@ -223,6 +218,97 @@ describe('marked attack limit', () => {
 });
 
 describe('minimum warning', () => {
+  const attacks = [
+    ['bloom_gallery', 'runner', 2],
+    ['bloom_gallery', 'drone', 5],
+    ['bloom_gallery', 'enforcer', 2],
+    ['bloom_gallery', 'heretic', 5],
+    ['bloom_gallery', 'standin', 1],
+    ['white_void', 'runner', 2],
+    ['white_void', 'drone', 9],
+    ['white_void', 'enforcer', 2],
+    ['white_void', 'heretic', 5],
+    ['white_void', 'standin', 1],
+    ['synaptic_cortex', 'runner', 5],
+    ['synaptic_cortex', 'drone', 6],
+    ['synaptic_cortex', 'enforcer', 2],
+    ['synaptic_cortex', 'heretic', 5],
+    ['synaptic_cortex', 'standin', 1],
+  ] as const;
+  test.each(
+    attacks.flatMap(([zone, kind, distance]) =>
+      [false, true].map((elite) => ({ zone, kind, distance, elite })),
+    ),
+  )('Roster check: $zone $kind elite=$elite covers the actual impact', ({ zone, kind, distance, elite }) => {
+    const sim = arena(zone);
+    const enemy = foe(sim, kind, distance, 0, elite);
+    const incoming = vi.spyOn(passives, 'applySurvivalIncomingDamage');
+    onTestFinished(() => {
+      incoming.mockRestore();
+    });
+    const at = { ...playerPos(sim) };
+    const marks: { start: number; mark: Extract<SimEvent, { type: 'telegraph' }> }[] = [];
+    let hits = 0;
+    for (let t = 0; t < 480; t++) {
+      const level = must(enemyFightLevel(sim, enemy));
+      const max = PLAYER.baseHp + PLAYER.levelHp * (level - 1);
+      sim.world.set(Run, { ...runState(sim), level });
+      sim.p.stats.armor = 0;
+      sim.player?.set(Health, { hp: max, max });
+      sim.player?.set(Position, at);
+      incoming.mockClear();
+      step(sim, noActions());
+      for (const ev of sim.events) {
+        // A tether or chill pulse can begin while a damaging projectile is still in flight.
+        if (
+          ev.type === 'telegraph' &&
+          ev.entity === (enemy as number) &&
+          ev.archetype !== 'synaptic_weaver' &&
+          ev.archetype !== 'cryo_lock_warden'
+        )
+          marks.push({ start: t, mark: ev });
+      }
+      for (const [, input] of incoming.mock.calls) {
+        hits++;
+        const minimum = input.rawDamage > max * 0.08 ? 30 : 18;
+        // A canister lands on the last tick of its advertised flight.
+        const volley = ACT4_ENEMY_ROSTER.drafting_drone;
+        const { start, mark } = must(
+          marks.findLast(({ start, mark }) => {
+            if (t - start < mark.steps - 1) return false;
+            // An earlier zap can arrive during the next volley. A volley bolt
+            // starts at the marked origin and cannot cover that distance instantly.
+            if (mark.archetype !== 'drafting_drone') return true;
+            const distance = Math.hypot(at.x - mark.x, at.z - mark.z) - 0.4 - volley.projectileRadius;
+            return t - start - mark.steps + 1 >= Math.floor((distance * 60) / volley.projectileSpeed);
+          }),
+        );
+        const elapsed = t - start;
+        const active =
+          kind === 'drone'
+            ? Math.ceil(
+                (60 * mark.range) /
+                  (mark.archetype === 'drafting_drone' ? volley.projectileSpeed : ENEMY.zapSpeed),
+              )
+            : ENEMY_STATS[kind].active;
+        expect(elapsed).toBeGreaterThanOrEqual(minimum);
+        expect(mark.steps).toBeGreaterThanOrEqual(minimum);
+        expect(elapsed).toBeLessThanOrEqual(mark.steps + active);
+        const dx = at.x - mark.x,
+          dz = at.z - mark.z;
+        const d = Math.hypot(dx, dz);
+        expect(d).toBeLessThanOrEqual(mark.range + 0.4);
+        if (d > 0.4) {
+          const diff = Math.atan2(dx, dz) - mark.angle;
+          expect(Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff)))).toBeLessThanOrEqual(
+            mark.arc / 2 + Math.asin(0.4 / d),
+          );
+        }
+      }
+    }
+    expect(hits).toBeGreaterThan(0);
+  });
+
   const warnings = (zone: string, kind: EnemyKind, dist: number, action: string) => {
     const sim = arena(zone);
     const e = foe(sim, kind, dist, 0);
@@ -309,8 +395,12 @@ describe('upper limit for one hit', () => {
     const e = foe(sim, 'heretic', 5, 0);
     watch(sim, 1);
     const st = must(readSector5Behaviours(sim)?.enemies.get(e));
-    st.barrageIn = 1;
-    watch(sim, 1);
+    st.shield = 0;
+    st.barrageAsked = true;
+    st.barrageArmed = false;
+    for (let i = 0; i < 120 && !st.barrageIn; i++) watch(sim, 1);
+    expect(st.barrageIn).toBeGreaterThanOrEqual(18);
+    watch(sim, st.barrageIn);
     const bolts = [...sim.world.query(Projectile)];
     expect(bolts.length).toBeGreaterThanOrEqual(8);
     for (const b of bolts) expect(sim.projExtra.get(b)?.level).toBe(LEVEL);

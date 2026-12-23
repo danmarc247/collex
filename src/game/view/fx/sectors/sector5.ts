@@ -9,6 +9,7 @@ import {
   ACT5_ENEMY_ROSTER,
   ACT5_TEMPORAL_DISTORTION_DURATION_STEPS,
 } from '../../../../sim/enemies/act5CollapseRoster';
+import { BARRAGE_LENGTH, type BarrageAim, barrageAngle } from '../../../../sim/systems/arbiterBarrage';
 import {
   readSector5Behaviours,
   SECTOR5_BEHAVIOUR,
@@ -48,8 +49,6 @@ export const SECTOR5_LOOK = {
   fieldLine: 0.1,
   /** Seconds a tether stays visible after it has struck. */
   tetherSeconds: 0.16,
-  /** Length of the lanes that show where the bolts of a barrage leave. */
-  barrageLane: 5,
 } as const;
 
 const TEAL = 0x18e0d0;
@@ -113,7 +112,7 @@ export class Sector5Effects implements SectorEffects {
     }
     this.tether(f, e, st, pose);
     if (st.pounce) this.pounce(f, pose, st.pounce);
-    if (st.barrageIn > 0) this.barrage(f, st, pose);
+    if (st.barrageAim) this.barrage(f, st, st.barrageAim);
     // Hot lamps: breaking this shield is answered with a barrage.
     const answers =
       st.barrageArmed && (st.archetype === 'astrolabe_arbiter' || st.affix?.id === 'astrolabe_bastion');
@@ -172,19 +171,11 @@ export class Sector5Effects implements SectorEffects {
       });
   }
 
-  /** One lane per bolt, aimed as the bolts will be: the first at the player. */
-  private barrage(f: SectorFrame, st: Sector5EnemyState, pose: EnemyPose): void {
+  /** The warning and projectiles use the same origin and facing throughout the attack. */
+  private barrage(f: SectorFrame, st: Sector5EnemyState, aim: BarrageAim): void {
     const p = progressOf(st.barrageIn - f.alpha, st.barrageWarnSteps);
-    const first = f.player ? Math.atan2(f.player.x - pose.x, f.player.z - pose.z) : 0;
     for (let i = 0; i < BOLTS; i++)
-      f.marks.attackLane(
-        pose.x,
-        pose.z,
-        first + (i * Math.PI * 2) / BOLTS,
-        SECTOR5_LOOK.barrageLane,
-        ARBITER.projectileRadius * 2,
-        p,
-      );
+      f.marks.attackLane(aim.x, aim.z, barrageAngle(aim, i), BARRAGE_LENGTH, ARBITER.projectileRadius * 2, p);
   }
 
   /** Rings that close in on an anchor while the field slows whoever stands in it. */

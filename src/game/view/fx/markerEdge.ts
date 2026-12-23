@@ -60,7 +60,8 @@ export function markerEdge(d: F, size: F): { rim: F; dark: F } {
     const a = float(at as number) as F;
     return smoothstep(a.sub(soft), a.add(soft), d) as F;
   };
-  const inside = smoothstep(-0.001, 0.012, d) as F;
+  // Outside a sector the angular distance clamps to zero. Keep that whole region transparent.
+  const inside = smoothstep(0, 0.012, d) as F;
   const rim = from(e.line).mul(float(1).sub(from(rimEnd))) as F;
   const all = inside.mul(float(1).sub(from(rimEnd.add(e.line) as F))) as F;
   return { rim, dark: all.sub(rim).clamp(0, 1) as F };

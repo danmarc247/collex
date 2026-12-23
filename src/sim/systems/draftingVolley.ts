@@ -17,6 +17,8 @@ export interface Volley {
   steps: number;
   readonly warnSteps: number;
   readonly damage: number;
+  readonly angle: number;
+  readonly arc: number;
   readonly bolts: ReturnType<typeof evaluateAct4DraftingDroneVolley>['projectiles'];
 }
 
@@ -64,7 +66,7 @@ export function stepVolley(
   if (st.cooldown > 0 || dist > def.attackRange || !canSpend(s.volleys, tick)) return;
   if (!lineOfSight(sim.nav, sim.level, st.x, st.z, pp.x, pp.z)) return;
   const vel = sim.player?.get(Velocity) ?? { x: 0, z: 0 };
-  const { projectiles: bolts } = evaluateAct4DraftingDroneVolley({
+  const { projectiles: bolts, aimAngleRad } = evaluateAct4DraftingDroneVolley({
     droneX: st.x,
     droneY: st.z,
     playerX: pp.x,
@@ -78,9 +80,10 @@ export function stepVolley(
   if (!startMarkedAbility(sim, e, steps)) return;
   spend(s.volleys, tick);
   st.cooldown = def.attackCooldown + steps;
-  st.volley = { steps, warnSteps: steps, damage, bolts };
-  const angles = bolts.map((b) => b.angleRad);
-  const [low, high] = [Math.min(...angles), Math.max(...angles)];
+  // The outside lanes can straddle ±π. The predicted aim is already their exact centre.
+  const angle = toWorld(aimAngleRad);
+  const arc = bolts.length * SPREAD;
+  st.volley = { steps, warnSteps: steps, damage, bolts, angle, arc };
   emit(sim, {
     type: 'telegraph',
     entity: e as number,
@@ -88,8 +91,8 @@ export function stepVolley(
     archetype: 'drafting_drone',
     x: st.x,
     z: st.z,
-    angle: toWorld((low + high) / 2),
-    arc: high - low + SPREAD,
+    angle,
+    arc,
     range: def.attackRange,
     steps,
   });

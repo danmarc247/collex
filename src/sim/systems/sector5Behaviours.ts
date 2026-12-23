@@ -27,7 +27,7 @@ import type { Sim } from '../sim';
 import { Body, Clock, Enemy, Health, Player, Position } from '../traits';
 import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
-import { BARRAGE_WARN_STEPS, stepBarrage } from './arbiterBarrage';
+import { BARRAGE_WARN_STEPS, type BarrageState, stepBarrage } from './arbiterBarrage';
 import { type BossPhase, resolveBossPhaseFromRatio } from './bossChoreography';
 import { circleFree, moveCircle } from './collide';
 import { enemyDamage, hurtPlayer } from './combat';
@@ -112,7 +112,7 @@ interface Aim {
   readonly z: number;
 }
 
-export interface Sector5EnemyState {
+export interface Sector5EnemyState extends BarrageState {
   /** Null for zone bosses and stand-ins. */
   readonly archetype: Act5EnemyKind | null;
   readonly kind: EnemyKind;
@@ -130,12 +130,6 @@ export interface Sector5EnemyState {
   sinceHit: number;
   /** The next break of the shield causes a barrage. */
   barrageArmed: boolean;
-  /** The shield broke; its barrage waits for its turn. */
-  barrageAsked: boolean;
-  /** Steps until the barrage; 0 when none is coming. */
-  barrageIn: number;
-  /** Full length of that warning. */
-  barrageWarnSteps: number;
   bossPhase: BossPhase;
   x: number;
   z: number;
@@ -248,6 +242,7 @@ function track(
     sinceHit: 0,
     barrageArmed: true,
     barrageAsked: false,
+    barrageAim: null,
     barrageIn: 0,
     barrageWarnSteps: BARRAGE_WARN_STEPS,
     bossPhase: resolveBossPhaseFromRatio(h.hp / Math.max(1, h.max)),

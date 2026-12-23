@@ -271,7 +271,7 @@ test('three muzzles light up before a drafting drone fires its volley', () => {
 
 test('the cone of a volley lies where the bolts will fly, from the first step to the last', () => {
   const { sim, view } = scene();
-  foe(sim, 'drone', 8);
+  const e = foe(sim, 'drone', 9, true);
   let warning: { angle: number; arc: number; range: number; steps: number } | undefined;
   let frames = 0;
   let last = -1;
@@ -290,6 +290,14 @@ test('the cone of a volley lies where the bolts will fly, from the first step to
     const c = must(cones[0]);
     expect(Math.cos(c.angle - warning.angle)).toBeCloseTo(1, 5);
     expect(c.arc).toBeCloseTo(warning.arc, 5);
+    const volley = must(stateOf(sim, e).volley);
+    for (const bolt of volley.bolts) {
+      expect((bolt.speed * bolt.remainingSteps) / 60 + bolt.radius).toBeLessThanOrEqual(warning.range);
+      const yaw = Math.PI / 2 - bolt.angleRad;
+      expect(Math.acos(Math.cos(c.angle - yaw))).toBeLessThanOrEqual(c.arc / 2);
+    }
+    expect(c.arc).toBeCloseTo(Math.PI / 5, 5); // Three 12 degree lanes, including across the angle wrap.
+    expect(Math.sin(c.angle)).toBeLessThan(-0.95);
     expect(c.sx).toBeCloseTo(warning.range, 5);
     expect(c.fill).toBeGreaterThan(last);
     last = c.fill;

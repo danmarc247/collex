@@ -7,7 +7,7 @@ import { startMarkedAbility } from './abilityTurns';
 import { enemyDamage } from './combat';
 import { minWarnSteps } from './hitLimits';
 import { emit, type SimInternal } from './internal';
-import { spawnHostileBolt, toWorld } from './sectorBehaviourKit';
+import { spawnHostileBolt } from './sectorBehaviourKit';
 
 /** Shortest warning; a hard barrage warns longer. */
 export const BARRAGE_WARN_STEPS = 24;
@@ -16,16 +16,35 @@ const MECHANIC = ACT5_ENEMY_ROSTER.astrolabe_arbiter.mechanic;
 if (MECHANIC.kind !== 'astrolabe_aegis') throw new Error('astrolabe_arbiter has no astrolabe_aegis mechanic');
 const AEGIS = MECHANIC;
 
+const ARBITER = ACT5_ENEMY_ROSTER.astrolabe_arbiter;
+const FLIGHT_STEPS = Math.round((ARBITER.attackRange / AEGIS.barrageProjectileSpeed) * 60);
+export const BARRAGE_LENGTH = (FLIGHT_STEPS * AEGIS.barrageProjectileSpeed) / 60 + ARBITER.projectileRadius;
+
+export interface BarrageAim {
+  readonly x: number;
+  readonly z: number;
+  readonly angle: number;
+  readonly damage: number;
+}
+
+export function barrageAngle(aim: BarrageAim, index: number): number {
+  return aim.angle - (index * Math.PI * 2) / AEGIS.barrageProjectileCount;
+}
+
 /** The part of a Sector V enemy that the barrage uses. */
-interface BarrageArbiter {
+interface BarrageArbiter extends BarrageState {
   readonly kind: EnemyKind;
   readonly floorDamage: number;
   readonly affix: object | null;
   readonly x: number;
   readonly z: number;
   readonly level: number;
+}
+
+export interface BarrageState {
   /** The shield broke; the barrage waits for its turn. */
   barrageAsked: boolean;
+  barrageAim: BarrageAim | null;
   /** Steps until the barrage; 0 when none is coming. */
   barrageIn: number;
   /** Full length of that warning. */
@@ -33,14 +52,19 @@ interface BarrageArbiter {
 }
 
 export function stepBarrage(sim: SimInternal, e: Entity, st: BarrageArbiter): void {
+  if (st.barrageIn > 0) {
+    if (--st.barrageIn === 0 && st.barrageAim) {
+      fireBarrage(sim, e, st.barrageAim);
+      st.barrageAim = null;
+    }
+    return;
+  }
+  if (!st.barrageAsked) return;
   const damage = enemyDamage(st.kind, st.level, st.affix !== null) * st.floorDamage * AEGIS.barrageDamageMult;
-  if (st.barrageAsked && st.barrageIn === 0) warnBarrage(sim, e, st, damage);
-  else if (st.barrageIn > 0 && --st.barrageIn === 0) fireBarrage(sim, e, st, damage);
-}
-
-function warnBarrage(sim: SimInternal, e: Entity, st: BarrageArbiter, damage: number): void {
   const steps = Math.max(BARRAGE_WARN_STEPS, minWarnSteps(damage, st.level));
   if (!startMarkedAbility(sim, e, steps)) return;
+  const pp = sim.player?.get(Position);
+  st.barrageAim = { x: st.x, z: st.z, angle: pp ? Math.atan2(pp.x - st.x, pp.z - st.z) : 0, damage };
   st.barrageAsked = false;
   st.barrageIn = steps;
   st.barrageWarnSteps = steps;
@@ -58,19 +82,17 @@ function warnBarrage(sim: SimInternal, e: Entity, st: BarrageArbiter, damage: nu
   });
 }
 
-function fireBarrage(sim: SimInternal, e: Entity, st: BarrageArbiter, damage: number): void {
-  const pp = sim.player?.get(Position) ?? { x: st.x, z: st.z + 1 };
-  const base = Math.atan2(pp.z - st.z, pp.x - st.x);
+function fireBarrage(sim: SimInternal, e: Entity, aim: BarrageAim): void {
   for (let i = 0; i < AEGIS.barrageProjectileCount; i++) {
     spawnHostileBolt(sim, e, {
-      x: st.x,
-      z: st.z,
-      angle: toWorld(base + (i * Math.PI * 2) / AEGIS.barrageProjectileCount),
+      x: aim.x,
+      z: aim.z,
+      angle: barrageAngle(aim, i),
       speed: AEGIS.barrageProjectileSpeed,
-      damage,
-      radius: ACT5_ENEMY_ROSTER.astrolabe_arbiter.projectileRadius,
-      ttl: Math.round((ACT5_ENEMY_ROSTER.astrolabe_arbiter.attackRange / AEGIS.barrageProjectileSpeed) * 60),
+      damage: aim.damage,
+      radius: ARBITER.projectileRadius,
+      ttl: FLIGHT_STEPS,
     });
   }
-  emit(sim, { type: 'enemy_ability', archetype: 'astrolabe_arbiter', action: 'barrage', x: st.x, z: st.z });
+  emit(sim, { type: 'enemy_ability', archetype: 'astrolabe_arbiter', action: 'barrage', x: aim.x, z: aim.z });
 }

@@ -6,6 +6,7 @@
 import type { Entity } from 'koota';
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import { revealForWarmup } from '../../src/engine/warmup';
 import { DecalBatch } from '../../src/game/view/fx/decals';
 import { SectorFx } from '../../src/game/view/fx/sectors';
@@ -13,8 +14,8 @@ import type { EnemyKind } from '../../src/sim/level';
 import type { SimInternal } from '../../src/sim/systems/internal';
 import { LATE_HAZARDS, readLateZoneHazards, setLateZoneHazards } from '../../src/sim/systems/lateZoneHazards';
 import { forceSector3Affix } from '../../src/sim/systems/sector3Behaviours';
-import { forceSector4Affix } from '../../src/sim/systems/sector4Behaviours';
-import { forceSector5Affix } from '../../src/sim/systems/sector5Behaviours';
+import { forceSector4Affix, readSector4Behaviours } from '../../src/sim/systems/sector4Behaviours';
+import { forceSector5Affix, readSector5Behaviours } from '../../src/sim/systems/sector5Behaviours';
 import { Position, PrevPosition } from '../../src/sim/traits';
 import { foe, galleryArena, lateArena, playerPos, run } from '../unit/fx/sectors/arena';
 
@@ -68,9 +69,9 @@ function stage() {
       restore();
       await render();
     },
-    async draw(sim: SimInternal) {
-      const p = playerPos(sim);
-      camera.position.set(p.x, 14, p.z + 9);
+    async draw(sim: SimInternal, overview?: { x: number; z: number }) {
+      const p = overview ?? playerPos(sim);
+      camera.position.set(p.x, overview ? 40 : 14, p.z + (overview ? 0.01 : 9));
       camera.lookAt(p.x, 0, p.z);
       time += 1 / 60;
       decals.begin();
@@ -203,4 +204,48 @@ test('dispose gives all geometries back', async () => {
   const second = await cycle();
   expect(second.geometries).toBe(first.geometries);
   expect(second.textures).toBe(first.textures);
+});
+
+test.each(['drone', 'arbiter'] as const)('the %s warning renders before release', async (kind) => {
+  const captures = import.meta.env.VITE_WARNING_SHOTS;
+  if (captures) {
+    await page.viewport(1100, 720);
+    renderer.setSize(960, 540);
+  }
+  const s = stage();
+  const drone = kind === 'drone';
+  const sim = lateArena(drone ? 'white_void' : 'astrolabe_abyss');
+  try {
+    const e = foe(sim, drone ? 'drone' : 'heretic', drone ? 9 : 5, drone);
+    run(sim, 1);
+    const arbiter = readSector5Behaviours(sim)?.enemies.get(e);
+    if (arbiter) {
+      arbiter.shield = 0;
+      arbiter.barrageArmed = false;
+      arbiter.barrageAsked = true;
+    }
+    const remaining = () =>
+      arbiter?.barrageIn ?? readSector4Behaviours(sim)?.enemies.get(e)?.volley?.steps ?? 0;
+    for (let i = 0; i < 120 && !remaining(); i++) run(sim, 1);
+    expect(remaining()).toBeGreaterThanOrEqual(18);
+    const center = e.get(Position);
+    if (!center) throw new Error('missing attacker');
+    run(sim, remaining() - 3);
+    await s.draw(sim, { x: center.x, z: center.z });
+    expect(s.covered()).toBeGreaterThan(0.001);
+    if (drone) {
+      // The target is west. The eastern half of the same disk must be clear of stripes.
+      const copy = document.createElement('canvas');
+      const g = copy.getContext('2d');
+      if (!g) throw new Error('missing pixel reader');
+      g.drawImage(canvas, 0, 0, 160, 90);
+      const pixel = (x: number) => Array.from(g.getImageData(x, 45, 1, 1).data);
+      expect(pixel(100)).toEqual(pixel(0));
+      expect(pixel(60)).not.toEqual(pixel(0));
+    }
+    if (captures) await page.screenshot({ path: `${captures}/${kind}.png`, element: canvas });
+  } finally {
+    s.dispose();
+    if (captures) renderer.setSize(320, 180);
+  }
 });

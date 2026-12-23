@@ -120,7 +120,7 @@ runs completed without a device loss. Frame p95 still ranged from 20.0 to 20.3 m
 above the 16.7 ms target. These measurements do not establish hardware WebGPU
 performance or acceptance on the reference laptop.
 
-## Intermittent hub device loss on 23 December 2026
+## Intermittent device loss on 23 December 2026
 
 On WSLg, Chromium using ANGLE OpenGL over Mesa D3D12 on an RTX 5090 sometimes
 lost the WebGL 2 context shortly after entering the hub. To reproduce, start a
@@ -135,6 +135,18 @@ cache disabled, the first hub page completed and the second lost its context.
 Six pairs of standalone WebGL 2 canvases completed the same number of frames.
 The cause remains open in `Collex-mbmv`. A successful software-rendered run
 does not clear the hardware release gate.
+
+On `dabb25f0`, two repetitions of the 50-enemy Tenement attack probe in
+the same browser averaged 17.22 and 16.89 ms per frame. Their p95 intervals
+were 20.9 and 20.2 ms, with 103 peak draws and no game faults. A third page
+lost its device before the benchmark. This also happens outside the hub.
+
+## Attack warnings on 23 December 2026
+
+The [before and after captures](combat-warnings.md) compare the Drafting
+Drone’s firing cone and the Arbiter’s eight lanes. The Chromium fixture
+checks both the warning and a point outside the attack. Owner playtesting
+is still required.
 
 ## Finale rewards on 23 December 2026
 

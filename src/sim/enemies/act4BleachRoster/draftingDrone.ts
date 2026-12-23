@@ -68,6 +68,8 @@ export function evaluateAct4DraftingDroneVolley(input: {
   const aimDy = predictedY - input.droneY;
   const aimAngleRad = normalizeAngleRad(Math.atan2(aimDy, aimDx));
 
+  // End the bolt inside the advertised attack cone, including the collision radius.
+  const remainingSteps = Math.max(1, Math.floor(((def.attackRange - radius) * 60) / speed));
   const centerOffset = (volleyCount - 1) * 0.5;
   const projectiles: Act4DraftingProjectile[] = [];
   for (let idx = 0; idx < volleyCount; idx++) {
@@ -82,7 +84,7 @@ export function evaluateAct4DraftingDroneVolley(input: {
       speed,
       radius,
       damage: baseDamage,
-      remainingSteps: 120,
+      remainingSteps,
     });
   }
 

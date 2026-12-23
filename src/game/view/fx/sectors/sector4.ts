@@ -47,7 +47,6 @@ const CRYO = ACT4_ENEMY_ROSTER.cryo_lock_warden.mechanic;
 const AUDIT = ACT4_ENEMY_ROSTER.monochrome_auditor.mechanic;
 if (CRYO.kind !== 'cryo_lock_denial' || AUDIT.kind !== 'monochrome_audit') throw new Error('Act IV roster');
 const DRONE = ACT4_ENEMY_ROSTER.drafting_drone;
-const VOLLEY_SPREAD = DRONE.mechanic.kind === 'drafting_suppression' ? DRONE.mechanic.volleySpreadRad : 0;
 const PULSE_RADIUS = CRYO.pulseRadiusMeters;
 const DRAIN_RADIUS = AUDIT.drainAuraRadiusMeters;
 /** Cooldown left when a pulse goes off; a pulse that was broken off has more. */
@@ -192,10 +191,7 @@ export class Sector4Effects implements SectorEffects {
   private volley(f: SectorFrame, v: Volley, progress: number): void {
     const from = v.bolts[0];
     if (!from) return;
-    const angles = v.bolts.map((b) => b.angleRad);
-    const [low, high] = [Math.min(...angles), Math.max(...angles)];
-    const arc = high - low + VOLLEY_SPREAD;
-    f.marks.attackSector(from.x, from.y, toWorld((low + high) / 2), DRONE.attackRange, arc, progress);
+    f.marks.attackSector(from.x, from.y, v.angle, DRONE.attackRange, v.arc, progress);
   }
 
   private affix(
