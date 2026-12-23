@@ -14,7 +14,12 @@ export function createCurrencies(): CurrenciesPart {
   const keys: CurrencyKey[] = ['scrip', 'tape', 'redactions'];
   const names = { scrip: STR.hud.scrip, tape: STR.hud.tape, redactions: STR.hud.redactions };
   const vals = {} as Record<CurrencyKey, HTMLElement>;
-  const el = h('div', { class: 'currencies', role: 'group', 'aria-label': 'currencies' });
+  const el = h('div', {
+    class: 'currencies',
+    'data-hud-region': 'currencies',
+    role: 'group',
+    'aria-label': 'currencies',
+  });
   for (const k of keys) {
     const v = h('span', { class: 'cur-val', text: '0' });
     vals[k] = v;
@@ -39,7 +44,7 @@ export function createCurrencies(): CurrenciesPart {
 export function createPlace(): CurrenciesPart {
   const name = h('div', { class: 'place-name' });
   const depth = h('div', { class: 'place-depth' });
-  const el = h('div', { class: 'place', 'aria-live': 'polite' }, name, depth);
+  const el = h('div', { class: 'place', 'data-hud-region': 'place', 'aria-live': 'polite' }, name, depth);
   let last = '';
   return {
     el,
@@ -67,7 +72,7 @@ export function createStreak(): CurrenciesPart {
   const num = h('span', { class: 'streak-num', text: '0' });
   const el = h(
     'div',
-    { class: 'streak', hidden: true },
+    { class: 'streak', 'data-hud-region': 'streak', hidden: true },
     h('span', { class: 'streak-label', text: STR.hud.streak }),
     num,
   );

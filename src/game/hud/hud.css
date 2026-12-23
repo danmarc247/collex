@@ -132,9 +132,10 @@
 .zone-bl {
   left: 24px;
   bottom: 24px;
-  width: min(350px, 38vw);
+  width: min(350px, max(142px, 50vw - 380px));
 }
 .zone-tl {
+  anchor-name: --hud-balances;
   left: 24px;
   top: 24px;
   align-items: flex-start;
@@ -1672,12 +1673,13 @@
   color: #000000;
 }
 
-/* ============================================================================
- * WIP DEBUG & WORLD ATLAS INSPECTOR ([DBG] / F9)
- * ============================================================================ */
+/* Development inspector */
 .hud .dbg-trigger {
   position: fixed;
-  top: 184px;
+  top: max(184px, 160px * var(--hud-scale));
+  @supports (top: anchor(bottom)) {
+    top: calc(anchor(--hud-balances bottom, 176px) + 8px);
+  }
   left: 24px;
   transform: none;
   z-index: 40;
@@ -2208,11 +2210,11 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 .hud[data-hud-compact="true"] .zone-bl {
   left: 12px;
   bottom: 12px;
-  width: min(280px, calc(50vw - 350px * var(--hud-scale)));
+  width: min(280px, max(142px, 50vw - 364px));
 }
-/* Vitals & compliance/friction are integrated into the unified Action Dock in compact mode */
-.hud[data-hud-compact="true"] .zone-bl .bars,
-.hud[data-hud-compact="true"] .zone-bl .meters {
+/* The unified dock already shows vitals and both meters at every size. */
+.hud .zone-bl .bars,
+.hud .zone-bl .meters {
   display: none;
 }
 .hud[data-hud-compact="true"] .zone-tl {
@@ -2220,8 +2222,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   top: 12px;
   flex-direction: row;
   align-items: stretch;
-}
-.hud[data-hud-compact="true"] .zone-tl {
   gap: 12px;
 }
 .hud[data-hud-compact="true"] .streak {
@@ -2254,7 +2254,8 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 .hud[data-hud-compact="true"] .currencies .cur-name {
   display: none;
 }
-.hud[data-hud-compact="true"] .hints {
+.hud[data-hud-compact="true"] .hints,
+.hud .zone-bc:has(.prompt:not([hidden]), .story-dlg:not([hidden]), .bark) .hints {
   display: none;
 }
 
@@ -2265,249 +2266,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 }
 .hud[data-hud-autofade="true"][data-hud-context="combat"] .zone-tl:hover {
   opacity: 1;
-}
-
-/* Variant A — Unified Integrated Telemetry Console Dock */
-.hud .action-dock {
-  display: flex;
-  flex-direction: column;
-  /* May be wider than the text column of `.zone-bc`, which keeps it centred. */
-  width: max-content;
-  max-width: calc(100vw - 16px);
-  background: var(--ui-surface-panel, rgba(0, 0, 0, 0.94));
-  border: 1px solid var(--ui-border-subtle, #3a3d45);
-  border-top: 2px solid var(--ui-status-hp, #ff2442);
-  border-bottom: 1px solid var(--ui-accent-primary, #18e0d0);
-  pointer-events: auto;
-  user-select: none;
-}
-.hud .ad-vitals {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 16px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--ui-border-subtle, #3a3d45);
-  font-family: var(--ui-font-mono);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.hud .ad-lv {
-  color: var(--ui-accent-secondary, #ffb347);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  flex-shrink: 0;
-}
-.hud .ad-rail-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1 1 0;
-  min-width: 0;
-}
-.hud .ad-rail-track {
-  position: relative;
-  flex: 1 1 auto;
-  height: 6px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-.hud .ad-rail-fill {
-  height: 100%;
-  width: 100%;
-  transition: width var(--ui-motion-fast, 120ms) linear;
-}
-.hud .ad-rail-hp {
-  background: var(--ui-status-hp, #ff2442);
-}
-.hud .ad-rail-en {
-  background: var(--ui-status-energy, #18e0d0);
-}
-.hud .ad-rail-thrm {
-  background: var(--ui-status-burn, #ff7a33);
-}
-.hud .ad-rail-num {
-  color: var(--ui-ink, #f5f5f7);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-/* Below 30 % health: broken bar and inverted number, so that the warning does not rest on colour. */
-.hud .ad-rail-group-hp.is-low .ad-rail-hp {
-  background: repeating-linear-gradient(90deg, var(--ui-status-hp, #ff2442) 0 4px, transparent 4px 7px);
-}
-.hud .ad-rail-group-hp.is-low .ad-rail-num {
-  background: var(--ui-status-hp, #ff2442);
-  box-shadow: 0 0 0 2px var(--ui-status-hp, #ff2442);
-  color: #000;
-  font-weight: 700;
-  animation: ad-low-health 1.2s steps(1) infinite;
-}
-@keyframes ad-low-health {
-  50% {
-    background: transparent;
-    color: var(--ui-ink, #f5f5f7);
-  }
-}
-.hud .ad-row {
-  display: flex;
-  align-items: stretch;
-  gap: var(--ui-dock-gap, 4px);
-  padding: var(--ui-dock-pad, 4px 6px);
-}
-.hud .ad-sep {
-  width: 1px;
-  background: var(--ui-border-subtle, #3a3d45);
-  margin: 2px 2px;
-  flex-shrink: 0;
-}
-.hud .ad-slot {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-shrink: 0;
-  height: 40px;
-  min-width: var(--ui-dock-slot-w, 48px);
-  padding: 3px 5px;
-  background: var(--ui-surface-elevated, #0a0a0c);
-  border: 1px solid var(--ui-border-subtle, #3a3d45);
-  color: var(--ui-ink, #f5f5f7);
-  font-family: var(--ui-font-mono);
-  font-size: 12px;
-  line-height: 1;
-  overflow: hidden;
-}
-.hud .ad-click {
-  cursor: pointer;
-}
-.hud .ad-click:hover,
-.hud .ad-click:focus-visible {
-  border-color: var(--ui-border-focus, #18e0d0);
-  outline: none;
-}
-.hud .ad-skill {
-  min-width: var(--ui-dock-skill-w, 78px);
-  border-bottom: 2px solid var(--ui-accent-primary, #18e0d0);
-}
-.hud .ad-skill[data-empty="true"] {
-  border-style: dashed;
-  border-bottom-width: 1px;
-  color: var(--ui-ink-muted, #8c8c94);
-}
-.hud .ad-skill[data-insufficient-energy="true"] {
-  border-bottom-color: var(--ui-accent-danger, #ff2442);
-  opacity: 0.72;
-}
-.hud .ad-dim {
-  opacity: 0.48;
-}
-.hud .ad-key {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ui-accent-secondary, #ffb347);
-  z-index: 2;
-}
-.hud .ad-cost {
-  position: absolute;
-  top: 3px;
-  right: 4px;
-  font-size: 12px;
-  color: var(--ui-accent-primary, #18e0d0);
-  z-index: 2;
-}
-.hud .ad-skill[data-insufficient-energy="true"] .ad-cost {
-  color: var(--ui-accent-danger, #ff2442);
-}
-.hud .ad-label,
-.hud .ad-skill-code {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  z-index: 2;
-}
-.hud .ad-badge,
-.hud .ad-skill-charges {
-  position: absolute;
-  top: 2px;
-  right: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ui-accent-primary, #18e0d0);
-  z-index: 2;
-}
-.hud .ad-skill-charges {
-  top: auto;
-  bottom: 3px;
-}
-.hud .ad-skill-sweep {
-  position: absolute;
-  inset: 0;
-  background: conic-gradient(rgba(0, 0, 0, 0.72) var(--cd-deg, 0deg), transparent 0deg);
-  pointer-events: none;
-  z-index: 1;
-}
-.hud .ad-skill-cd {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ui-ink, #f5f5f7);
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 3;
-}
-.hud .ad-meters {
-  display: flex;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.08);
-}
-.hud .ad-meter-half {
-  flex: 1 1 50%;
-  display: flex;
-  overflow: hidden;
-}
-.hud .ad-meter-half-l {
-  justify-content: flex-end;
-  border-right: 1px solid var(--ui-border-subtle, #3a3d45);
-}
-.hud .ad-meter-fill {
-  height: 100%;
-  width: 0%;
-  transition: width var(--ui-motion-fast, 120ms) linear;
-}
-.hud .ad-meter-comp {
-  background: var(--ui-accent-secondary, #ffb347);
-}
-.hud .ad-meter-fric {
-  background: var(--ui-accent-danger, #ff2442);
-}
-
-/* 640x360 and narrow viewport compaction: zero overlap with corner zones */
-@media (max-width: 780px), (max-height: 440px) {
-  .hud .ad-vitals {
-    height: 16px;
-    padding: 0 5px;
-    gap: 5px;
-  }
-  .hud .ad-slot {
-    height: 34px;
-    min-width: 38px;
-    padding: 2px 4px;
-  }
-  .hud .ad-skill {
-    min-width: 46px;
-  }
-  .hud .ad-cost {
-    display: none;
-  }
-  .hud .ad-skill-charges {
-    top: 2px;
-    bottom: auto;
-  }
 }
 
 /* At 720p the logo and two flavour lines give way so that the whole title screen fits without scrolling. */
@@ -2521,8 +2279,8 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 }
 /* No room beside the dock: status chips stack above it. */
 @media (max-width: 1000px), (max-height: 440px) {
-  .hud[data-hud-compact="true"] .zone-bl {
-    bottom: calc(82px * var(--hud-scale));
+  .hud[data-hud] .zone-bl {
+    bottom: 86px;
     width: 142px;
   }
 }

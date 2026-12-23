@@ -6,6 +6,7 @@ import { parseSave } from '../sim/save';
 import { registerStorageKeyLister } from './contracts/storageProbe';
 import { applyReducedMotionAttr, applyUiSkin, resolveSkinId } from './hud/skinRegistry';
 import { DEFAULT_SETTINGS, type Settings } from './hud/state';
+import { effectiveScale, hudViewScale } from './hud/viewportScale';
 import { parseLootFilter } from './lootFilter';
 import {
   createCharacterInSlot,
@@ -48,8 +49,9 @@ export const SettingsSchema = z.object({
   paintDecay: z.enum(['off', 'slow', 'fast']).default(DEFAULT_SETTINGS.paintDecay),
   hubNameplates: z.enum(['always', 'contextual']).default(DEFAULT_SETTINGS.hubNameplates),
   enemyNameplates: z.boolean().default(DEFAULT_SETTINGS.enemyNameplates),
+  uiScale: z.union([z.literal('auto'), z.number().min(0.8).max(2).multipleOf(0.1)]).default('auto'),
   textScale: z.number().min(0.5).max(2).default(DEFAULT_SETTINGS.textScale),
-  hudScale: z.number().min(0.85).max(1.25).optional(),
+  hudScale: z.number().min(0.85).max(1.3).optional(),
   uiSkin: z.string().min(1).default(DEFAULT_SETTINGS.uiSkin),
   compactHud: z.boolean().default(DEFAULT_SETTINGS.compactHud),
   hudAutoFade: z.boolean().default(DEFAULT_SETTINGS.hudAutoFade),
@@ -77,7 +79,7 @@ function defaultSettingsForEnv(): Settings {
 }
 
 function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings {
-  const hudScale = clamp(data.hudScale ?? data.textScale, 0.85, 1.25);
+  const hudScale = clamp(data.hudScale ?? data.textScale, 0.85, 1.3);
   const base: Settings = {
     bindings: parseBindings(data.bindings ?? data.keybinds),
     padBindings: data.padBindings,
@@ -96,6 +98,7 @@ function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings
     paintDecay: data.paintDecay,
     hubNameplates: data.hubNameplates,
     enemyNameplates: data.enemyNameplates,
+    uiScale: data.uiScale,
     textScale: hudScale,
     hudScale,
     uiSkin: resolveSkinId(data.uiSkin),
@@ -177,7 +180,9 @@ export function applyBootUiOptions(
   applyReducedMotionAttr(opts.reducedMotion, targetDoc);
   const style = targetDoc?.documentElement?.style;
   if (style && typeof style.setProperty === 'function') {
-    const scale = String(clamp(opts.hudScale, 0.85, 1.25));
+    const win = targetDoc?.defaultView;
+    const view = win ? hudViewScale(win.innerWidth, win.innerHeight) : 1;
+    const scale = String(effectiveScale(view, opts.uiScale, opts.hudScale));
     style.setProperty('--hud-scale', scale);
     style.setProperty('--ui-hud-scale', scale);
   }

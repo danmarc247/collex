@@ -14,12 +14,6 @@
   overflow: hidden;
   flex: 1;
 }
-@media (min-width: 2400px) and (min-height: 1300px) {
-  .hud .dlg-inventory {
-    font-size: 1.6em;
-  }
-}
-
 /* tabs */
 .hud .inv-tabs {
   display: flex;

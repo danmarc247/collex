@@ -1,11 +1,5 @@
-/**
- * Unified tabbed Options dialog:
- * - Display & Skin (quality, UI scale 85%–125%, UI skin selector, compact HUD, reduced motion)
- * - Gameplay (enemy nameplates, damage numbers, minimap opacity, auto-pickup scrip, subtitles)
- * - Audio (mute toggle, master, SFX, ambience, music sliders)
- * - Controls (interactive live keybind table with capture mode, conflict resolution, and Reset Defaults)
- * Plus an extensible Options Tab Registry (`registerOptionsTab` / `listOptionsTabs`).
- */
+/** Display, gameplay, audio, controls and registered extensions share one Options dialog. */
+
 import {
   ACTION_NAMES,
   type ActionName,
@@ -20,6 +14,7 @@ import { listUiSkins } from './skinRegistry';
 import type { HudIntents, HudState, Settings } from './state';
 import { STR } from './strings';
 import type { Ui } from './ui';
+import { interfaceScales } from './viewportScale';
 
 export interface OptionsTabContext {
   readonly ui: Ui;
@@ -217,7 +212,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     input.addEventListener('input', () => {
       const value = Number(input.value);
       if (key === 'hudScale') {
-        const clamped = clamp(value, 0.85, 1.25);
+        const clamped = clamp(value, 0.85, 1.3);
         intents.settings({ hudScale: clamped, textScale: clamped });
       } else {
         intents.settings({ [key]: value } as Partial<Settings>);
@@ -253,7 +248,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   };
 
   const makeSelect = (
-    key: 'quality' | 'uiSkin' | 'hubNameplates' | 'paintDecay',
+    key: 'uiScale' | 'quality' | 'uiSkin' | 'hubNameplates' | 'paintDecay',
     label: string,
     options: readonly (readonly [string, string])[],
   ) => {
@@ -262,7 +257,8 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     for (const [v, t] of options) sel.append(h('option', { value: v, text: t }));
     sel.addEventListener('change', () => {
       ui.sound('tab');
-      intents.settings({ [key]: sel.value });
+      const value = key === 'uiScale' && sel.value !== 'auto' ? Number(sel.value) : sel.value;
+      intents.settings({ [key]: value });
     });
     inputs[key] = sel;
     return h('div', { class: 'set-row' }, h('label', { for: id, text: label }), sel);
@@ -408,7 +404,8 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     'div',
     { class: 'opt-group' },
     makeSelect('quality', STR.settings.quality, STR.settings.qualities),
-    makeRange('hudScale', STR.settings.hudScale, 0.85, 1.25, 0.05),
+    makeSelect('uiScale', STR.settings.uiScale, interfaceScales),
+    makeRange('hudScale', STR.settings.hudScale, 0.85, 1.3, 0.05),
     makeSelect(
       'uiSkin',
       STR.settings.uiSkin,
@@ -539,7 +536,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       for (const k of ['master', 'effects', 'ambience', 'music', 'shakeScale', 'flashScale'] as const) {
         syncSlider(k, Number.isFinite(v[k]) ? v[k] : 0);
       }
-      syncSlider('hudScale', Number.isFinite(v.hudScale) ? v.hudScale : v.textScale, 0.85, 1.25);
+      syncSlider('hudScale', Number.isFinite(v.hudScale) ? v.hudScale : v.textScale, 0.85, 1.3);
       syncSlider('minimapOpacity', Number.isFinite(v.minimapOpacity) ? v.minimapOpacity : 0.95, 0.2, 1);
 
       (inputs.reducedMotion as HTMLInputElement).checked = v.reducedMotion;
@@ -552,9 +549,9 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       (inputs.autoPickupScrip as HTMLInputElement).checked = v.autoPickupScrip !== false;
       (inputs.muted as HTMLInputElement).checked = Boolean(v.muted);
 
-      for (const key of ['paintDecay', 'hubNameplates', 'quality', 'uiSkin'] as const) {
+      for (const key of ['paintDecay', 'hubNameplates', 'quality', 'uiSkin', 'uiScale'] as const) {
         const select = inputs[key] as HTMLSelectElement;
-        if (select.value !== v[key]) select.value = v[key];
+        if (select.value !== String(v[key])) select.value = String(v[key]);
       }
 
       controls.update(v);

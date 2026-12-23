@@ -1,10 +1,13 @@
 /** Synchronizes the HUD and its mutually exclusive overlays through overlayMachine. */
+
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { activeTriggerEl, isFormFieldTarget, isInsideNode } from './focusTargets';
 import { createSaveWarning } from './saveWarning';
+import { bindHudScale } from './scaleBinding';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from './state';
 import './skinTokens.css';
 import './hud.css';
+import './actionDock.css';
 import './menu/stack.css';
 import './skillLoadoutPanel.css';
 import '@fontsource/noto-sans/latin-400.css';
@@ -223,6 +226,7 @@ export function createHud(
 
   const overlay = createOverlayController();
   const ac = new AbortController();
+  const syncScale = bindHudScale(el, ac.signal);
   let handleKeyDown: ((e: KeyboardEvent) => void) | null = null;
   let handleDocClick: ((e: Event) => void) | null = null;
   const onWindowKeyDown = (e: KeyboardEvent) => handleKeyDown?.(e);
@@ -745,16 +749,12 @@ export function createHud(
     const inPlay = s.flow === 'playing' || s.flow === 'paused';
     setHidden(playing, !inPlay);
     toggleClass(el, 'is-paused', s.flow === 'paused');
-    const rawScale = Number.isFinite(s.settings.hudScale) ? s.settings.hudScale : s.settings.textScale;
-    const clampedScale = Math.max(0.85, Math.min(1.25, Number.isFinite(rawScale) ? rawScale : 1));
-    setStyle(el, '--hud-scale', String(clampedScale));
-    setStyle(el, '--ui-hud-scale', String(clampedScale));
+    syncScale(s.settings);
     const mmOpacity = Math.max(
       0.2,
       Math.min(1, Number.isFinite(s.settings.minimapOpacity) ? s.settings.minimapOpacity : 0.95),
     );
     setStyle(el, '--ui-minimap-opacity', String(mmOpacity));
-    setAttr(el, 'data-hud-compact', s.settings.compactHud ? 'true' : 'false');
     setAttr(el, 'data-hud-autofade', s.settings.hudAutoFade !== false ? 'true' : 'false');
     setAttr(el, 'data-hud-context', s.scene === 'hub' ? 'hub' : 'combat');
     const appliedSkin = applyUiSkin(s.settings.uiSkin);

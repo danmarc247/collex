@@ -82,9 +82,11 @@ export interface Settings {
   paintDecay: 'off' | 'slow' | 'fast';
   hubNameplates: 'always' | 'contextual';
   enemyNameplates: boolean;
+  /** Base HUD size, independent of the text multiplier. */
+  uiScale: 'auto' | number;
   /** Legacy text scale alias (synced with `hudScale`). */
   textScale: number;
-  /** Responsive HUD scale factor clamped to [0.85, 1.25]. */
+  /** Text size multiplier shared with older saves. */
   hudScale: number;
   /** Active semantic UI skin id (e.g. 'industrial-noir', 'high-contrast-telemetry'). */
   uiSkin: string;
@@ -314,10 +316,11 @@ export const DEFAULT_SETTINGS: Settings = {
   paintDecay: 'off',
   hubNameplates: 'always',
   enemyNameplates: true,
+  uiScale: 'auto',
   textScale: 1,
   hudScale: 1,
   uiSkin: 'industrial-noir',
-  compactHud: true,
+  compactHud: false,
   hudAutoFade: true,
   minimapOpacity: 0.95,
   autoPickupScrip: true,

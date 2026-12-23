@@ -481,7 +481,7 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
           flow: 'playing',
           settings: {
             ...prev.settings,
-            hudScale: 1.5, // should clamp to 1.25
+            hudScale: 1.5, // should clamp to 1.3
             compactHud: true,
             minimapOpacity: 0.5,
             uiSkin: 'high-contrast-telemetry',
@@ -493,7 +493,7 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
       expect(tabUpdate).toHaveBeenCalled();
 
       const hudRoot = host.querySelector('[data-testid=hud-root]');
-      expect(hudRoot?.style.getPropertyValue('--hud-scale')).toBe('1.25');
+      expect(hudRoot?.style.getPropertyValue('--hud-scale')).toBe('1.3');
       expect(hudRoot?.getAttribute('data-hud-compact')).toBe('true');
       expect(hudRoot?.style.getPropertyValue('--ui-minimap-opacity')).toBe('0.5');
       expect(hudRoot?.getAttribute('data-ui-skin')).toBe('high-contrast-telemetry');

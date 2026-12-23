@@ -12,7 +12,7 @@ describe('changing settings', () => {
       hudScale: 1.1,
       textScale: 1.1,
     });
-    expect(mergeSettings(DEFAULT_SETTINGS, { textScale: 2 })).toMatchObject({ hudScale: 1.25, textScale: 2 });
+    expect(mergeSettings(DEFAULT_SETTINGS, { textScale: 2 })).toMatchObject({ hudScale: 1.3, textScale: 2 });
     expect(mergeSettings(DEFAULT_SETTINGS, { textScale: 0.5 })).toMatchObject({
       hudScale: 0.85,
       textScale: 0.5,

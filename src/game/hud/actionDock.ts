@@ -202,10 +202,20 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   const thrmTrack = h('div', { class: 'ad-rail-track' }, thrmFill);
   const thrmWrap = h('div', { class: 'ad-rail-group ad-rail-group-thrm', hidden: true }, thrmTrack, thrmText);
 
-  const vitalsRail = h('div', { class: 'ad-vitals', 'aria-label': 'Vitals' }, lvEl, hpWrap, enWrap, thrmWrap);
+  const vitalsRail = h(
+    'div',
+    { class: 'ad-vitals', 'data-hud-region': 'bars', 'aria-label': 'Vitals' },
+    lvEl,
+    hpWrap,
+    enWrap,
+    thrmWrap,
+  );
 
   // --- Main Unified Row: Core Actions | 4 Configurable Skills | Stim | Utility Stubs ---------
   const lmb = makeCoreBtn('LMB', 'BATON', 'ad-core');
+  const shortName = h('span', { class: 'ad-label ad-weapon-short' });
+  lmb.el.append(shortName);
+  let lastWeapon = '';
   const rmb = makeCoreBtn('RMB', 'ALT', 'ad-core');
   const dodge = makeCoreBtn('SPC', 'DASH', 'ad-core');
 
@@ -264,6 +274,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
   const stim = makeCoreBtn('Q', 'STIM', 'ad-stim', () => intents.command({ type: 'useStim' }));
   stim.el.setAttribute('data-testid', 'hud-stims');
+  stim.el.setAttribute('data-hud-region', 'stims');
   stim.badgeEl.hidden = false;
   setText(stim.badgeEl, '0');
 
@@ -278,7 +289,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     rmb.el,
     dodge.el,
     sepLeft,
-    ...skillBtns.map((b) => b.el),
+    h('div', { class: 'ad-hotbar', 'data-hud-region': 'hotbar' }, ...skillBtns.map((b) => b.el)),
     sepRight,
     stim.el,
     bag.el,
@@ -290,7 +301,12 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   const fricFill = h('div', { class: 'ad-meter-fill ad-meter-fric' });
   const metersRail = h(
     'div',
-    { class: 'ad-meters', role: 'group', 'aria-label': 'Compliance and Friction' },
+    {
+      class: 'ad-meters',
+      'data-hud-region': 'meters',
+      role: 'group',
+      'aria-label': 'Compliance and Friction',
+    },
     h('div', { class: 'ad-meter-half ad-meter-half-l' }, compFill),
     h('div', { class: 'ad-meter-half ad-meter-half-r' }, fricFill),
   );
@@ -359,7 +375,12 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       // Core actions
       const wc = s.equipped.weapon?.weaponClass;
       setText(lmb.nameEl, WEAPON_DOCK_LABELS[wc ?? 'baton']);
-      setAttr(lmb.el, 'title', WEAPON_CLASS_NAMES[wc ?? 'baton']);
+      const weapon = s.equipped.weapon?.name || WEAPON_CLASS_NAMES[wc ?? 'baton'];
+      if (weapon !== lastWeapon) {
+        lastWeapon = weapon;
+        setText(shortName, weapon.length > 10 ? `${weapon.slice(0, 9)}…` : weapon);
+        setAttr(lmb.el, 'title', weapon);
+      }
       toggleClass(dodge.el, 'ad-dim', s.energy < DODGE.cost);
 
       // 4 configurable skill slots

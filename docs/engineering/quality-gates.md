@@ -133,3 +133,25 @@ at (12, −8). The camera, lighting and halberd pose are fixed. Owner review is 
 | Before | After |
 |---|---|
 | ![Right coat tail folding toward the left leg](media/k04-coat-before.png) | ![Both coat tails falling separately behind the legs](media/k04-coat-after.png) |
+
+## HUD viewport scale
+
+On 23 December 2026, the Chromium component tests measured eight HUD regions at
+640×360 through 3840×2160. The white background isolates the HUD from the scene.
+Auto scale follows the smaller viewport dimension. **Interface scale** overrides
+the base and **Text size** multiplies it. Compact HUD can also be forced manually.
+Owner review of the new layout remains open.
+
+![Compact HUD at 640×360 with six-digit balances and 99 stims](media/scale/hud-640.png)
+
+Compare the [1080p HUD](media/scale/hud-1920.png) and [4K HUD](media/scale/hud-3840.png).
+The character sheet [scrolls at 640×360](media/scale/character-640.png) and
+[fits at 4K](media/scale/character-3840.png). The [4K map](media/scale/fog-3840.png)
+uses a test floor with a wall separating the visible area from unexplored cells.
+
+Recreate the five HUD sizes, two character layouts and map from the project root.
+
+```bash
+mkdir -p review/scales
+VITE_SHOTS="$PWD/review/scales" npm run test:browser -- tests/browser/{hudPolish,characterScreen,minimap}.browser.test.ts
+```

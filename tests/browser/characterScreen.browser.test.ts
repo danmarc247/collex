@@ -240,11 +240,37 @@ describe('Unified Character & Gear screen', () => {
     expect(waterfall()).toBe('60.0');
   });
 
+  test.each([
+    [640, 360, 0.8],
+    [3840, 2160, 1.9],
+  ] as const)('character dialog fits %ix%i at Auto scale', async (w, h, scale) => {
+    await page.viewport(w, h);
+    try {
+      setup();
+      hud.toggleInventory(true);
+      await expect.poll(() => q('.hud').style.getPropertyValue('--hud-scale')).toBe(String(scale));
+      const panel = q('[data-testid=inventory-panel]');
+      const shots: string | undefined = import.meta.env.VITE_SHOTS;
+      if (shots) await page.screenshot({ path: `${shots}/character-${w}.png` });
+      const rect = panel.getBoundingClientRect();
+      expect(rect.height).toBeLessThanOrEqual(h - 16);
+      expect(rect.width).toBeLessThanOrEqual(w - 16);
+      if (w === 3840) {
+        expect(rect.width / w).toBeGreaterThanOrEqual(0.55);
+        expect(rect.width / w).toBeLessThanOrEqual(0.85);
+      }
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(w);
+      expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(h);
+    } finally {
+      await page.viewport(1280, 720);
+    }
+  });
+
   test('Small viewport text sizes: core stat tiles stay within panel width at text size 0.85 and 1.3', async () => {
     await page.viewport(640, 360);
     for (const textScale of [0.85, 1.3]) {
       setup({
-        settings: { ...DEFAULT_SETTINGS, reducedMotion: true, textScale },
+        settings: { ...DEFAULT_SETTINGS, reducedMotion: true, textScale, hudScale: textScale },
         equipped: { ...noGear(), weapon: makeItem(1) },
       });
       hud.toggleInventory(true);

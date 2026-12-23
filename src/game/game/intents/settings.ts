@@ -19,7 +19,7 @@ export function mergeSettings(settings: Settings, patch: Partial<Settings>): Set
   if ('padBindings' in patch) next.padBindings = parsePadBindings(patch.padBindings);
   if (patch.hudScale !== undefined && patch.textScale === undefined) next.textScale = patch.hudScale;
   else if (patch.textScale !== undefined && patch.hudScale === undefined) {
-    next.hudScale = Math.max(0.85, Math.min(1.25, patch.textScale));
+    next.hudScale = Math.max(0.85, Math.min(1.3, patch.textScale));
   }
   return next;
 }

@@ -39,6 +39,7 @@ const overlaps = (a: DOMRect, b: DOMRect) =>
   Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
 
 const REGIONS = [
+  '.dbg-trigger',
   '.currencies',
   '.streak',
   '.place',
@@ -158,6 +159,7 @@ afterEach(async () => {
 describe('HUD regions', () => {
   test.each(VIEWPORTS)('busy combat has no overlapping region at %ix%i', async (w, h) => {
     await page.viewport(w, h);
+    await expect.poll(() => one('.hud').dataset.hud).toBe(w === 640 ? 'compact' : 'full');
     playing({
       ailments: burning,
       passives: passives(8, 3),
@@ -182,6 +184,7 @@ describe('HUD regions', () => {
 
   test.each(VIEWPORTS)('the boss panel sits below the place name at %ix%i', async (w, h) => {
     await page.viewport(w, h);
+    await expect.poll(() => one('.hud').dataset.hud).toBe(w === 640 ? 'compact' : 'full');
     playing({ boss, sectorClearance: clearance({ bossState: 'boss_active' }) });
     expect(shown(one('.boss-hud'))).toBe(true);
     expect(box('.boss-hud').top).toBeGreaterThanOrEqual(box('.place').bottom);
@@ -208,6 +211,7 @@ describe('HUD regions', () => {
 describe('Conversation', () => {
   test.each(VIEWPORTS)('Conversation with subtitles: no box over the panel at %ix%i', async (w, h) => {
     await page.viewport(w, h);
+    await expect.poll(() => one('.hud').dataset.hud).toBe(w === 640 ? 'compact' : 'full');
     const line = 'Caustic condensate down there eats untreated rubber seals inside twenty minutes.';
     playing({
       scene: 'hub',
@@ -376,48 +380,91 @@ test('reduced motion stops label jitter immediately at high and mid decay', () =
 });
 
 test.each([
-  [640, 360],
-  [1280, 720],
-  [1920, 1080],
-  [2560, 1440],
-  [3840, 2160],
-])('busy HUD with six-digit balances and 99 stims fits %ix%i', async (w, h) => {
-  await page.viewport(w, h);
-  playing({
-    currencies: { scrip: 999999, tape: 888888, redactions: 777777 },
-    stims: 99,
-    streak: 99,
-    place: 'CORRODED NOIR',
-    sectorClearance: clearance(),
-    equipped: {
-      ...initialHudState().equipped,
-      weapon: {
-        id: 123,
-        kind: 'weapon',
-        base: 'rebar_halberd',
-        name: 'Boom-Pole Sonic Cannon',
-        tier: 3,
-        level: 5,
-        weaponClass: 'halberd',
-        stats: { damage: 12 },
-        affixes: [],
-        effects: [],
-        sockets: null,
-        calibration: 0,
-        flavor: '',
-        value: 20,
+  [640, 360, 1, 0.8],
+  [1280, 720, 1, 1],
+  [1920, 1080, 1, 1.3],
+  [2560, 1440, 1, 1.5],
+  [3840, 2160, 1, 1.9],
+  [1280, 720, 0.85, 0.85],
+  [1280, 720, 1.3, 1.3],
+] as const)(
+  'busy HUD with six-digit balances and 99 stims fits %ix%i at text size %f',
+  async (w, h, textScale, scale) => {
+    await page.viewport(w, h);
+    await expect.poll(() => one('.hud').dataset.hud).toBe(w === 640 ? 'compact' : 'full');
+    playing({
+      settings: { ...initialHudState().settings, reducedMotion: true, hudScale: textScale, textScale },
+      currencies: { scrip: 999999, tape: 888888, redactions: 777777 },
+      stims: 99,
+      streak: 99,
+      place: 'CORRODED NOIR',
+      sectorClearance: clearance(),
+      equipped: {
+        ...initialHudState().equipped,
+        weapon: {
+          id: 123,
+          kind: 'weapon',
+          base: 'rebar_halberd',
+          name: 'Boom-Pole Sonic Cannon',
+          tier: 3,
+          level: 5,
+          weaponClass: 'halberd',
+          stats: { damage: 12 },
+          affixes: [],
+          effects: [],
+          sockets: null,
+          calibration: 0,
+          flavor: '',
+          value: 20,
+        },
       },
-    },
-  });
-  expect(one('[data-testid=hud-stims]').textContent).toContain('99');
-  expect(regionProblems()).toEqual([]);
-  expect(overlaps(box('.place'), box('.currencies'))).toBe(false);
-  expect(host.querySelectorAll('.ad-skill')).toHaveLength(4);
-  for (const slot of host.querySelectorAll('.ad-skill')) {
-    for (const other of ['.ad-meters', '[data-testid=hud-stims]'])
-      expect(overlaps(slot.getBoundingClientRect(), box(other))).toBe(false);
-  }
-});
+    });
+    await expect.poll(() => one('.hud').style.getPropertyValue('--hud-scale')).toBe(String(scale));
+    await document.fonts.ready;
+    if (one('.hud').dataset.hud === 'compact') {
+      const label = one('.ad-weapon-short');
+      expect(shown(label)).toBe(true);
+      expect(label.textContent).toBe('Boom-Pole…');
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+      expect(shown(one('.place-depth'))).toBe(false);
+    }
+    const shots: string | undefined = import.meta.env.VITE_SHOTS;
+    if (shots && textScale === 1) await page.screenshot({ path: `${shots}/hud-${w}.png` });
+    const regions = [...host.querySelectorAll<HTMLElement>('[data-hud-region]')];
+    expect(regions.map((el) => el.dataset.hudRegion).sort()).toEqual([
+      'bars',
+      'currencies',
+      'hotbar',
+      'meters',
+      'minimap',
+      'place',
+      'stims',
+      'streak',
+    ]);
+    for (const [i, el] of regions.entries()) {
+      if (!shown(el)) continue;
+      const rect = el.getBoundingClientRect();
+      expect(rect.left).toBeGreaterThanOrEqual(0);
+      expect(rect.top).toBeGreaterThanOrEqual(0);
+      expect(rect.right).toBeLessThanOrEqual(w);
+      expect(rect.bottom).toBeLessThanOrEqual(h);
+      for (const other of regions.slice(i + 1).filter(shown)) {
+        expect(
+          overlaps(rect, other.getBoundingClientRect()),
+          `${el.dataset.hudRegion} and ${other.dataset.hudRegion}`,
+        ).toBe(false);
+      }
+    }
+    expect(one('[data-testid=hud-stims]').textContent).toContain('99');
+    expect(regionProblems()).toEqual([]);
+    expect(overlaps(box('.place'), box('.currencies'))).toBe(false);
+    expect(host.querySelectorAll('.ad-skill')).toHaveLength(4);
+    for (const slot of host.querySelectorAll('.ad-skill')) {
+      for (const other of ['.ad-meters', '[data-testid=hud-stims]'])
+        expect(overlaps(slot.getBoundingClientRect(), box(other))).toBe(false);
+    }
+  },
+);
 
 test('active ailments and all six item tiers retain distinct shapes without colour', () => {
   host.style.filter = 'grayscale(1)';

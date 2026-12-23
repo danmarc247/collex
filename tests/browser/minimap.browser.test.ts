@@ -4,6 +4,7 @@
  * HUD to check that the waypoint sends no intent.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { createInput } from '../../src/engine/input';
 import { createHud, createHudStore, initialHudState } from '../../src/game/hud';
 import { createMinimap, type MinimapPart } from '../../src/game/hud/minimap';
@@ -11,6 +12,7 @@ import type { MinimapFeed } from '../../src/game/hud/minimap/data';
 import { dotIcon, drawIcon, ICON_KINDS } from '../../src/game/hud/minimap/icons';
 import { registerMapMarkerProvider } from '../../src/game/hud/minimap/registry';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
+import { hudViewScale } from '../../src/game/hud/viewportScale';
 import { hexToWorld } from '../../src/sim/hex';
 
 const W = 60;
@@ -119,6 +121,30 @@ describe('visited rooms', () => {
 });
 
 describe('classic fog of war', () => {
+  test('4K tactical map fits the Auto HUD and distinguishes explored floor from fog', async () => {
+    await page.viewport(3840, 2160);
+    try {
+      host.style.setProperty('--hud-scale', String(hudViewScale(innerWidth, innerHeight)));
+      await drawn(state({ me: { ...at(6, 6), angle: 0 } }));
+      mm.setExpanded(true);
+      await drawn(state({ me: { ...at(26, 30), angle: 0 } }));
+      expect(mm.fogState(6, 6)).toBe(1);
+      expect(mm.fogState(28, 30)).toBe(2);
+      expect(mm.fogState(33, 30)).toBe(0);
+      const canvas = document.querySelector('[data-testid=minimap-overlay-canvas]');
+      if (!canvas) throw new Error('missing tactical map');
+      const box = canvas.getBoundingClientRect();
+      expect(box.width).toBeGreaterThan(0);
+      expect(Math.min(box.top, box.left)).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(innerWidth);
+      expect(box.bottom).toBeLessThanOrEqual(innerHeight);
+      const shots: string | undefined = import.meta.env.VITE_SHOTS;
+      if (shots) await page.screenshot({ path: `${shots}/fog-3840.png` });
+    } finally {
+      await page.viewport(1280, 720);
+    }
+  });
+
   test('A wall hides what is behind it', async () => {
     await drawn(state({ me: { ...at(26, 30), angle: 0 } }));
     expect(mm.fogState(28, 30)).toBe(2);

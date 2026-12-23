@@ -120,7 +120,13 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     hidden: true,
     text: '',
   });
-  const radarWrap = h('div', { class: 'minimap-radar-wrap' }, canvas, zoomControls, wptDistEl);
+  const radarWrap = h(
+    'div',
+    { class: 'minimap-radar-wrap', 'data-hud-region': 'minimap' },
+    canvas,
+    zoomControls,
+    wptDistEl,
+  );
 
   const hexEl = h('span', { class: 'mm-hex', 'data-testid': 'minimap-hex', text: 'HEX 000·000' });
   const subEl = h('span', { class: 'mm-sub', 'data-testid': 'minimap-sub', text: 'HDG 000° · RM 0/0' });

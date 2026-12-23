@@ -440,6 +440,12 @@ describe('HUD', () => {
     const sub = q<HTMLInputElement>('[data-testid=set-subtitles]');
     sub.click();
     expect(calls.settings).toContainEqual({ subtitles: false });
+    const scale = q<HTMLSelectElement>('[data-testid=set-uiScale]');
+    expect(scale.options).toHaveLength(14);
+    expect(scale.value).toBe('auto');
+    scale.value = '1.4';
+    scale.dispatchEvent(new Event('change'));
+    expect(calls.settings.at(-1)).toEqual({ uiScale: 1.4 });
     const size = q<HTMLInputElement>('[data-testid=set-hudScale]');
     size.value = '1.2';
     size.dispatchEvent(new Event('input'));

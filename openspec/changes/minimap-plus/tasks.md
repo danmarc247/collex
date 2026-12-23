@@ -20,6 +20,6 @@
 
 ## 4. Review
 - [x] 4.1 Capture radar and overlay before and after at 1280x720 and 640x360 (pre-fog build); compare with ref-10, ref-11, ref-30, ref-78
-- [ ] 4.1b Capture the fog-of-war build and 4K (captures failed: dev server kept reloading while other agents edited)
+- [x] 4.1b Capture the fog-of-war build and 4K (Chromium, 2026-12-23, `review/scales/fog-3840.png` with visible, remembered and unseen cells)
 - [x] 4.2 Run typecheck, biome, unit, browser and `openspec validate --all`
 - [x] 4.3 Owner signs off the look (owner approved current visuals 2026-12-22, Collex-qy1a)

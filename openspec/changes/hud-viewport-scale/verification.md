@@ -2,23 +2,25 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Worked examples | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Clamps | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Narrow window uses the smaller axis | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Pure | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Auto at 1920x1080 | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Text size multiplies | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Override replaces the derived part | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Product clamp | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Resize writes once per frame | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Saved and restored | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Old save | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Invalid value | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Thresholds at the five sizes | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Large text can trigger compact | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Weapon name does not overflow | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| No overlap at five sizes | `tests/browser/hudPolish.browser.test.ts` | Collex-8r0 | Vitest passed 2026-12-22 at 29809a55 — busy HUD with six-digit balances and 99 stims fits 640x360 · busy HUD with six-digit balances and 99 stims fits 1280x720 · busy HUD with six-digit balances and 99 stims fits 1920x1080 · busy HUD with six-digit balances and 99 stims fits 2560x1440 · busy HUD with six-digit balances and 99 stims fits 3840x2160 |
-| No overlap at text sizes | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| The reported case | `tests/browser/hudPolish.browser.test.ts` | Collex-8r0 | Vitest passed 2026-12-22 at 29809a55 — busy HUD with six-digit balances and 99 stims fits 640x360 |
-| Character screen at 4K | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| Character screen at 640x360 | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
+| Worked examples | `tests/unit/hud/viewportScale.test.ts` | Collex-8r0 | PASS 2026-12-23. Five reference sizes matched. |
+| Clamps | `tests/unit/hud/viewportScale.test.ts` | Collex-8r0 | PASS 2026-12-23. Lower and upper limits held. |
+| Narrow window uses the smaller axis | `tests/unit/hud/viewportScale.test.ts` | Collex-8r0 | PASS 2026-12-23. Height constrained the scale. |
+| Pure | `tests/unit/hud/viewportScale.test.ts` | Collex-8r0 | PASS 2026-12-23. 1,000 calls without a DOM. |
+| Auto at 1920x1080 | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 1.3 scale and 18.2 px type. |
+| Text size multiplies | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 1.3 at 720p. |
+| Override replaces the derived part | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 1.2 scale and 16.8 px type. |
+| Product clamp | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 2.6 maximum. |
+| Resize writes once per frame | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 20 resize events produced zero style mutations. |
+| Saved and restored | `tests/browser/saveSettings.browser.test.ts`, `tests/browser/hudScale.browser.test.ts`, `tests/browser/hud.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 14 choices, 1.4 persisted in local storage and IndexedDB and multiplied by 1.15. |
+| Old save | `tests/browser/saveSettings.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. Auto preserved existing volume. |
+| Invalid value | `tests/browser/saveSettings.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 5 rejected and defaults restored. |
+| Thresholds at the five sizes | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. Logical thresholds and currency visibility matched. |
+| Large text can trigger compact | `tests/browser/hudScale.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 1.3 triggered compact mode. |
+| Weapon name does not overflow | `tests/browser/hudPolish.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. Boom-Pole… fits the slot. |
+| No overlap at five sizes | `tests/browser/hudPolish.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. Eight regions measured at all five sizes. |
+| No overlap at text sizes | `tests/browser/hudPolish.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. 0.85 and 1.3 checked at 720p. |
+| The reported case | `tests/browser/hudPolish.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. Place, currencies, hotbar, meters and stims remained separate. |
+| Character screen at 4K | `tests/browser/characterScreen.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. Width within 55–85%, no page overflow. |
+| Character screen at 640x360 | `tests/browser/characterScreen.browser.test.ts` | Collex-8r0 | PASS 2026-12-23. Fits inside 624×344 with internal scrolling. |
+
+See the [layout captures and reproduction steps](../../../docs/engineering/quality-gates.md#hud-viewport-scale). Owner review is open.

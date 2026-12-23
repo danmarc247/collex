@@ -43,6 +43,7 @@ function open(station: StationKind, hudScale: number): (sel: string) => HTMLElem
 
 describe('side panel', () => {
   test.each([
+    ['merchant', 0.85],
     ['merchant', 1],
     ['gate', 1],
     ['proptable', 1],

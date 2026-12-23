@@ -37,6 +37,22 @@ afterEach(async () => {
 });
 
 describe('settings', () => {
+  test('interface scale defaults to Auto for old saves and survives a reload independently of text', async () => {
+    const { uiScale, ...old } = DEFAULT_SETTINGS;
+    expect(uiScale).toBe('auto');
+    await set(SETTINGS_KEY, { ...old, master: 0.4 });
+    expect(await loadSettings()).toMatchObject({ uiScale: 'auto', master: 0.4 });
+    await storeSettings({ ...old, uiScale: 1.4, textScale: 1.15, hudScale: 1.15 });
+    expect(await loadSettings()).toMatchObject({ uiScale: 1.4, textScale: 1.15 });
+    localStorage.removeItem('collex.uiOptions.v1');
+    expect(await loadSettings()).toMatchObject({ uiScale: 1.4, textScale: 1.15 });
+  });
+
+  test('out-of-range interface scale falls back to default settings', async () => {
+    await set(SETTINGS_KEY, { ...DEFAULT_SETTINGS, uiScale: 5, master: 0.4 });
+    expect(await loadSettings()).toMatchObject({ uiScale: 'auto', master: DEFAULT_SETTINGS.master });
+  });
+
   test('a stored settings object is read back under collex.settings.v1', async () => {
     const s = { ...DEFAULT_SETTINGS, master: 0.5, subtitles: false };
     await storeSettings(s);
