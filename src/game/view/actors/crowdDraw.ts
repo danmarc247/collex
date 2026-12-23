@@ -1,0 +1,128 @@
+import * as THREE from 'three/webgpu';
+import type { DeathChoreographyFrame } from '../fx/deathChoreography';
+import type { FrameInfo, ViewContext } from '../types';
+import { type Actor, figureScale } from './actorState';
+import type { SkinnedEnemy } from './anim-table';
+import { CLOAK } from './cloak';
+import type { FigureBatches, FigurePart } from './figureBatches';
+import { CROWD, FLASH_TIME, FLINCH, figureSize } from './tuning';
+
+const SHADOW_RANGE2 = 18 * 18;
+function byDistance(a: { dist2: number; type: string }, b: { dist2: number; type: string }): number {
+  if (a.type === 'player') return -1;
+  if (b.type === 'player') return 1;
+  return a.dist2 - b.dist2;
+}
+
+export function createCrowdDraw(
+  ctx: ViewContext,
+  group: THREE.Group,
+  actors: ReadonlyMap<number, Actor>,
+  batches: FigureBatches,
+) {
+  const nodePart = { key: '', node: group as THREE.Object3D, local: null, color: null };
+  const sorted: Actor[] = [];
+  const viewProj = new THREE.Matrix4();
+  const viewFrustum = new THREE.Frustum();
+  const viewSphere = new THREE.Sphere(new THREE.Vector3(), CROWD.viewRadius);
+  function runMixers(frame: FrameInfo, frameNo: number): void {
+    // Crowd detail: on-screen characters animate every frame up to the tier's budget (nearest
+    // first), further on-screen ones every `farEvery` frames, off-screen ones rarely.
+    sorted.length = 0;
+    for (const a of actors.values()) sorted.push(a);
+    if (sorted.length > 1) sorted.sort(byDistance);
+    const hide2 = CROWD.hideDistance * CROWD.hideDistance;
+    viewProj.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse);
+    viewFrustum.setFromProjectionMatrix(viewProj, ctx.camera.coordinateSystem, ctx.camera.reversedDepth);
+    let full = 0;
+    let shadows = 0;
+    for (const a of sorted) {
+      const speed = a.rig.speedNow;
+      const hidden = a.dist2 > hide2 && a.type !== 'player';
+      // A hidden figure leaves the scene graph, so it costs no matrix update and no culling test.
+      if (hidden) {
+        if (a.rig.root.parent) a.rig.root.removeFromParent();
+      } else if (!a.rig.root.parent) group.add(a.rig.root);
+      const inShadowRange = a.type === 'player' || a.dist2 <= SHADOW_RANGE2;
+      const castShadow = !hidden && inShadowRange && shadows < ctx.quality.shadowCasters;
+      if (castShadow) shadows++;
+      if (castShadow !== a.castingShadow) {
+        a.castingShadow = castShadow;
+        a.rig.mesh.castShadow = castShadow;
+        if (a.bossVisual) {
+          for (const m of a.bossVisual.meshes) m.castShadow = castShadow;
+        }
+        if (a.weapon) a.weapon.castShadow = castShadow;
+      }
+      viewSphere.center.set(a.x, 1, a.z);
+      const onScreen = a.type === 'player' || (!hidden && viewFrustum.intersectsSphere(viewSphere));
+      a.onScreen = onScreen;
+      const detailed = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
+      if (detailed) full++;
+      const every = onScreen ? CROWD.farEvery : CROWD.offscreenEvery;
+      const acc = a.rig.acc + frame.dt;
+      if (hidden || (!detailed && (frameNo + a.frameSkip) % every !== 0)) {
+        a.rig.acc = Math.min(0.5, acc);
+        continue;
+      }
+      a.rig.acc = 0;
+      a.rig.update(acc, speed);
+      // Hit flash and flinch.
+      const f = Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
+      a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
+      a.bossVisual?.hit(a.flashT0, frame.time, ctx.reduceFlashing === true);
+      const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
+      a.rig.lean.rotation.x = -FLINCH.lean * fl * fl;
+      a.rig.lean.rotation.z = a.deathTilt;
+    }
+  }
+
+  /** Writes the instanced parts of every figure in view, nearest first. */
+  function drawFigures(time: number): void {
+    for (const a of sorted) {
+      if (a.type === 'player' || !a.onScreen || !a.rig.root.visible) continue;
+      a.kit?.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live');
+      a.rig.root.updateMatrixWorld(true);
+      const cloaked: number = a.corpse ? 0 : (a.rig.mesh.userData.dissolve ?? 0);
+      if (a.sciFiChassis) batches.pushFigure(a.sciFiChassis.parts, cloaked, a.seed);
+      if (cloaked > CLOAK.gearAbove) continue;
+      if (a.weapon) pushNode(a.weapon);
+      if (a.ornament?.visible) pushNode(a.ornament);
+    }
+    batches.end();
+  }
+  function pushNode(node: THREE.Object3D): void {
+    nodePart.key = node.name;
+    nodePart.node = node;
+    batches.push(nodePart satisfies FigurePart);
+  }
+
+  const applyDeathToActor = (entity: number, df: Readonly<DeathChoreographyFrame>): void => {
+    const a = actors.get(entity);
+    if (!a) return;
+    const sk = (a.kind && a.kind !== 'drone' ? a.kind : 'standin') as SkinnedEnemy;
+    const baseScale = figureScale(a.meshId, figureSize(sk, a.elite));
+    const dissolveScale = a.bossVisual || a.sciFiChassis ? Math.max(0.05, df.ditherReveal) : 1;
+    a.rig.root.position.set(a.x + df.jitterX, 0, a.z + df.jitterZ);
+    // A boss falls by its own clip; squashed and tilted are only the figures that have none.
+    const bend = a.bossVisual ? 0 : 1;
+    const size = baseScale * dissolveScale;
+    a.rig.root.scale.set(
+      size * (1 + (df.scaleX - 1) * bend),
+      size * (1 + (df.scaleY - 1) * bend),
+      size * (1 + (df.scaleZ - 1) * bend),
+    );
+    a.deathTilt = df.tiltRad * bend;
+    a.deathFlash = df.emissiveStrength;
+    a.rig.lean.rotation.z = a.deathTilt;
+    a.rig.mesh.userData.flash = df.emissiveStrength;
+    a.rig.mesh.userData.dissolve = 1 - df.ditherReveal;
+    if (a.ornament) {
+      a.ornament.scale.setScalar(Math.max(0.05, df.ditherReveal));
+      a.ornament.visible = df.ditherReveal > 0.02;
+    }
+    if (a.bossVisual || a.sciFiChassis) a.rig.root.visible = df.ditherReveal > 0.02;
+  };
+
+  return { sorted, runMixers, drawFigures, applyDeathToActor };
+}

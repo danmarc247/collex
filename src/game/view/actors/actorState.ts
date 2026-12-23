@@ -1,0 +1,75 @@
+import type * as THREE from 'three/webgpu';
+import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
+import type { EnemyKind } from '../../../sim/level';
+import type { SkinnedEnemy } from './anim-table';
+import type { EnemyAnimMemory } from './animate';
+import type { BossFigure } from './bossFigure';
+import type { BossModelSpec } from './bossModels';
+import type { CastMember } from './cast';
+import type { CharacterRig } from './character';
+import type { SciFiChassis } from './enemyMesh';
+import type { HeroVisual } from './heroMesh';
+import type { KitBody } from './kits';
+import type { Role } from './roles';
+import { PLAYER_HEIGHT } from './tuning';
+
+export type ActorType = 'player' | 'enemy' | 'cast';
+
+export interface Actor {
+  ent: number;
+  type: ActorType;
+  role: Role;
+  meshId: CharacterId;
+  rig: CharacterRig;
+  kind: EnemyKind | null;
+  elite: boolean;
+  /** Figure height in metres. */
+  height: number;
+  seed: number;
+  weaponKey: string;
+  weapon: THREE.Object3D | null;
+  ornament: THREE.Object3D | null;
+  heroVisual?: HeroVisual | null;
+  sciFiChassis?: SciFiChassis | null;
+  /** The same object as `sciFiChassis` when this is a named enemy. */
+  kit: KitBody | null;
+  bossSpec?: BossModelSpec | null;
+  bossVisual?: BossFigure | null;
+  flashT0: number;
+  flinchT0: number;
+  mem: EnemyAnimMemory;
+  windup: number;
+  dodgeAngle: number;
+  corpse: boolean;
+  deathStep: number;
+  deathTilt: number;
+  deathFlash: number;
+  deathFinished: boolean;
+  seen: number;
+  dist2: number;
+  x: number;
+  z: number;
+  cast: CastMember | null;
+  frameSkip: number;
+  castingShadow: boolean;
+  onScreen: boolean;
+}
+
+export const ENEMY_WEAPON_KEY: Record<SkinnedEnemy, string> = {
+  standin: 'enemy:standin',
+  runner: 'enemy:runner',
+  enforcer: 'enemy:enforcer',
+  heretic: 'enemy:heretic',
+  understudy: 'enemy:understudy',
+};
+
+export function figureScale(meshId: CharacterId, mul: number): number {
+  return (PLAYER_HEIGHT / CHARACTERS[meshId].height) * mul;
+}
+
+export interface ActorRoster {
+  frameNo: number;
+  activeBossSpec: BossModelSpec;
+  castKeys: number[];
+  playerActor: Actor | null;
+}

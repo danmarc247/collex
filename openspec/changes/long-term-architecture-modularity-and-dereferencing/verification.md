@@ -35,3 +35,7 @@ npx openspec validate long-term-architecture-modularity-and-dereferencing --stri
 ### Combat module split (6.4, Collex-glur.18)
 
 On 23 December 2026 the 1,291-line combat module at `2c58c6f1` became a 54-line public entry and ten modules of at most 453 lines. A parser comparison matched all 48 declarations and registration statements verbatim after stripping export wrappers, with the same 112 source bindings. A replay of seeds 1–60 across Tenement, Stacks and Foundry (180 ticks each, attacks, dodges and direct enemy hits) produced byte-identical public export names, events and final summaries. Typecheck, lint, architecture and all 2,112 simulation and workflow tests passed. The boss choreography source guard now follows the combat modules.
+
+### Actor view split (6.4, Collex-glur.18)
+
+On 23 December 2026 the 1,501-line actor entry at `b12b3687` became a 453-line coordinator. Separate modules own actor state, rig lifetime, simulation reads, crowd drawing, combat overlays and the Proving Bay display. Typecheck, lint, architecture, 227 unit tests and 86 Chromium tests passed. The WebGL 2 draw counts and triangle counts matched the pre-split baseline in every wall mode. Software WebGPU matched those counts too. With a crowd and boss, solid peaked at 111 draws and 278,386 triangles, outline at 113 and 287,354, and both cut modes at 111 and 342,964. This checks rendering work, not target-device frame pacing.
