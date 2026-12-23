@@ -19,3 +19,19 @@ dist-stable/
 engineering/semantics/generated/
 .nx/
 .vite-browser/
+
+# Secrets and per-machine settings (AGENTS.md rule 10)
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Local tool output
+*.log
+coverage/
+.vitest-attachments/
+*.tsbuildinfo
+
+# Agent worktrees inside the checkout
+.worktrees/
+.claude/worktrees/
