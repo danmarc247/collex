@@ -82,6 +82,13 @@ export const reviews = [
   { ...outpost, id: 'talk', issue: '#16', check: 'Press B for Kroll, listen to the typing and try Skip.' },
   {
     ...outpost,
+    id: 'skill',
+    issue: 'Collex-yvd4',
+    weapon: 'baton',
+    check: 'Hover over ARC on the dock and compare its granting item with the equipped baton.',
+  },
+  {
+    ...outpost,
     id: 'health',
     issue: 'Collex-g4g8',
     check: 'Check the striped low-health bar, then press Q to heal and compare the normal display.',

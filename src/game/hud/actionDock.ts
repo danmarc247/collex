@@ -10,17 +10,12 @@
  * travel through `HudIntents` or `ActionDockOptions` callbacks.
  */
 import { WEAPON_CLASS_NAMES, type WeaponClass } from '../../sim/items';
-import {
-  SKILL_DEFS,
-  type SkillId,
-  type SkillLoadoutState,
-  type SkillSlotIndex,
-} from '../../sim/systems/skills';
+import { SKILL_DEFS, type SkillId, type SkillSlotIndex } from '../../sim/systems/skills';
 import { DODGE } from '../../sim/tuning';
 import { dockGlyph } from './dockGlyphs';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import type { Part } from './part';
-import type { SkillBarSlotSource, SkillBarViewModel } from './skillBarModel';
+import { grantingItemName, type SkillBarSlotSource } from './skillBarModel';
 import type { HudIntents, HudState } from './state';
 
 import { FINALE_VITALS } from './strings';
@@ -76,6 +71,7 @@ interface SkillBtnRefs {
   readonly sweepEl: HTMLElement;
   readonly cdEl: HTMLElement;
   readonly chargesEl: HTMLElement;
+  readonly tooltip: HTMLElement;
   hasSkill: boolean;
 }
 
@@ -96,14 +92,6 @@ function makeCoreBtn(key: string, label: string, extraClass: string, onClick?: (
   );
   if (onClick) el.addEventListener('click', onClick);
   return { el, nameEl, badgeEl };
-}
-
-function readSlotArray(skills: HudState['skills']): readonly (SkillBarSlotSource | null | undefined)[] {
-  if (!skills) return [];
-  if ('slots' in skills && Array.isArray((skills as SkillBarViewModel).slots)) {
-    return (skills as SkillBarViewModel).slots;
-  }
-  return (skills as SkillLoadoutState).slots ?? [];
 }
 
 function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined): {
@@ -134,7 +122,9 @@ function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined): {
   const code = ('code' in raw && raw.code ? raw.code : undefined) ?? raw.skillId.slice(0, 4).toUpperCase();
   const name = ('name' in raw && raw.name ? raw.name : undefined) ?? def?.name ?? raw.skillId;
   const energyCost =
-    ('energyCost' in raw && typeof raw.energyCost === 'number' ? raw.energyCost : undefined) ??
+    ('energyCost' in raw && typeof raw.energyCost === 'number' && Number.isFinite(raw.energyCost)
+      ? Math.max(0, raw.energyCost)
+      : undefined) ??
     def?.energyCost ??
     0;
   const cooldownSteps =
@@ -148,8 +138,14 @@ function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined): {
       : cooldownSteps > 0 && maxCd > 0
         ? Math.max(0, Math.min(1, cooldownSteps / maxCd))
         : 0;
-  const charges = typeof raw.charges === 'number' ? raw.charges : (def?.maxCharges ?? 0);
-  const maxCharges = typeof raw.maxCharges === 'number' ? raw.maxCharges : (def?.maxCharges ?? 0);
+  const maxCharges =
+    typeof raw.maxCharges === 'number' && Number.isFinite(raw.maxCharges)
+      ? Math.max(0, Math.floor(raw.maxCharges))
+      : (def?.maxCharges ?? 0);
+  const charges =
+    typeof raw.charges === 'number' && Number.isFinite(raw.charges)
+      ? Math.min(maxCharges, Math.max(0, Math.floor(raw.charges)))
+      : maxCharges;
   return {
     skillId: raw.skillId,
     name,
@@ -262,6 +258,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       sweepEl,
       cdEl,
       chargesEl,
+      tooltip: h('span', { class: 'ad-skill-tip', role: 'tooltip' }),
       hasSkill: false,
     };
     btn.addEventListener('click', () => {
@@ -294,7 +291,11 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     rmb.el,
     dodge.el,
     sepLeft,
-    h('div', { class: 'ad-hotbar', 'data-hud-region': 'hotbar' }, ...skillBtns.map((b) => b.el)),
+    h(
+      'div',
+      { class: 'ad-hotbar', 'data-hud-region': 'hotbar' },
+      ...skillBtns.flatMap((b) => [b.el, b.tooltip]),
+    ),
     sepRight,
     stim.el,
     bag.el,
@@ -389,7 +390,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       dimDodge(s.dodgeCooling || s.energy < DODGE.cost);
 
       // 4 configurable skill slots
-      const rawSlots = readSlotArray(s.skills);
+      const rawSlots = s.skills?.slots ?? [];
+      const equipped = s.skills && 'equipped' in s.skills ? s.skills.equipped : s.equipped;
       const energyNow =
         s.skills && 'energy' in s.skills && typeof s.skills.energy === 'number' ? s.skills.energy : s.energy;
 
@@ -399,7 +401,9 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         btn.hasSkill = !isEmpty;
         setAttr(btn.el, 'data-empty', isEmpty ? 'true' : 'false');
         setAttr(btn.el, 'data-skill-id', info.skillId);
-        setAttr(btn.el, 'title', info.title);
+        const source = grantingItemName(rawSlots[btn.index], equipped);
+        const description = source ? `${info.title} · Granted by ${source}` : info.title;
+        setText(btn.tooltip, description);
         setText(btn.nameEl, info.skillId ? (SKILL_DOCK_LABELS[info.skillId] ?? info.code) : '+');
 
         const insufficient = !isEmpty && info.energyCost > energyNow;
@@ -427,7 +431,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
           setText(btn.chargesEl, String(info.charges));
         }
         setAttr(btn.el, 'aria-label', isEmpty ? `Skill slot ${btn.index + 1}` : null);
-        setAttr(btn.el, 'aria-description', isEmpty ? null : `Skill slot ${btn.index + 1}: ${info.name}`);
+        setAttr(btn.el, 'aria-description', isEmpty ? null : `Skill slot ${btn.index + 1}: ${description}`);
       }
 
       // Stim & utility buttons

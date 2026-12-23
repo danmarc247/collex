@@ -9,6 +9,7 @@ import { hexToWorld } from '../../../src/sim/hex';
 import { step } from '../../../src/sim/step';
 import { inventory, run } from '../../../src/sim/systems/internal';
 import { LATE_HAZARDS, readLateZoneHazards } from '../../../src/sim/systems/lateZoneHazards';
+import { getSkillLoadout } from '../../../src/sim/systems/skills';
 import { Enemy, Health, Player, Position } from '../../../src/sim/traits';
 
 test('review links require debug access, never test mode or unknown names', () => {
@@ -61,6 +62,10 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         'hazard' in review ? 'foundry' : 'zone' in review ? 'tenement' : review.scene,
         review.level,
       ]);
+      if (review.id === 'skill') {
+        const arc = getSkillLoadout(sim).slots.find((slot) => slot.skillId === 'arc_discharge');
+        expect(arc?.sourceItemId).toBe(inventory(sim.world).equipped.weapon?.id);
+      }
       if (review.id === 'health') {
         const hero = sim.world.queryFirst(Player, Health);
         const h = hero?.get(Health);

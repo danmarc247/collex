@@ -380,8 +380,10 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
       skills: { energy: 100, slots: [{ skillId: 'cryo_vent' }] } as unknown as HudState['skills'],
     });
     const slot = (dock.el as unknown as FakeEl).querySelector('[data-testid="skill-slot-0"]');
-    expect(slot?.getAttribute('title')).toContain('Cryo-Aerosol Vent');
-    expect(slot?.getAttribute('aria-description')).toBe('Skill slot 1: Cryo-Aerosol Vent');
+    expect((dock.el as unknown as FakeEl).querySelector('[role=tooltip]')?.textContent).toContain(
+      'Cryo-Aerosol Vent',
+    );
+    expect(slot?.getAttribute('aria-description')).toContain('Skill slot 1: Cryo-Aerosol Vent');
     dock.dispose();
   });
 

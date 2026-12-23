@@ -399,8 +399,8 @@ describe('HUD wiring for StatusChips & SkillBar', () => {
     }
   });
 
-  test('createHud mounts status-chips in zone-bl above bars and skill-bar in zone-bc above hotbar, updates live, and disposes cleanly', () => {
-    const { head, body, doc } = installDom();
+  test('createHud mounts status-chips in zone-bl above bars and action dock in zone-bc, updates live, and disposes cleanly', () => {
+    const { body, doc } = installDom();
     const host = new StubElement('div', doc);
     body.append(host);
 
@@ -487,7 +487,7 @@ describe('HUD wiring for StatusChips & SkillBar', () => {
       const skillSlot0 = host.querySelector('[data-testid=skill-slot-0]');
       expect(skillSlot0?.getAttribute('data-skill-id')).toBe('arc_discharge');
       expect(host.querySelector('[data-testid=skill-name-0]')?.textContent).toBe('ARC');
-      expect(skillSlot0?.getAttribute('title')).toContain('Arc Discharge');
+      expect(skillSlot0?.getAttribute('aria-description')).toContain('Granted by Arc-Baton');
       skillSlot0?.click();
       expect(activateSkill).toHaveBeenCalledWith(0);
     } finally {
@@ -495,8 +495,8 @@ describe('HUD wiring for StatusChips & SkillBar', () => {
     }
 
     expect(host.querySelector('[data-testid=status-chips]')).toBeNull();
-    expect(host.querySelector('[data-testid=skill-bar]')).toBeNull();
-    expect(head.querySelectorAll('[data-testid=skill-bar-style]')).toHaveLength(0);
+    expect(host.querySelector('[data-testid=action-dock]')).toBeNull();
+    expect(host.querySelector('[data-testid=skill-slot-0]')).toBeNull();
   });
 });
 

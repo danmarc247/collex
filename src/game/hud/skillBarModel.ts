@@ -4,7 +4,6 @@ import type { ChassisProfileId } from '../../sim/systems/chassisProfiles';
 import type {
   SkillEligibilityResult,
   SkillId,
-  SkillLoadoutState,
   SkillPhase,
   SkillSlotState,
   SkillSourceSlot,
@@ -46,8 +45,23 @@ export interface SkillBarViewModel {
   readonly slots: readonly (SkillBarSlotSource | null | undefined)[];
   readonly energy?: number;
   readonly activeSlot?: number;
-  readonly itemNames?: Readonly<Record<number, string>> | ReadonlyMap<number, string>;
   readonly equipped?: Partial<Record<ItemSlot, SkillBarEquippedItemRef | null>>;
 }
 
-export type SkillBarInput = SkillBarViewModel | SkillLoadoutState | null | undefined;
+/** Resolve the exact source, even when two pieces of equipment grant the same skill. */
+export function grantingItemName(
+  slot: SkillBarSlotSource | null | undefined,
+  equipped: SkillBarViewModel['equipped'],
+): string | undefined {
+  if (!slot?.skillId) return;
+  if ('sourceItemName' in slot && slot.sourceItemName) return slot.sourceItemName;
+  const id = slot.sourceItemId;
+  if (!equipped || id == null) return;
+  for (const key in equipped) {
+    const item = equipped[key as ItemSlot];
+    if (!item) continue;
+    if (item.id === id) return item.name;
+    if (item.sockets?.lens?.id === id) return item.sockets.lens.name;
+    if (item.sockets?.cue?.id === id) return item.sockets.cue.name;
+  }
+}

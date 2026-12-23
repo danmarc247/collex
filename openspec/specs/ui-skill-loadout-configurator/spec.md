@@ -58,11 +58,11 @@ Selecting any skill in the configurator (locked or unlocked) SHALL render its ic
 - **THEN** the inspector displays the skill's icon/glyph, Energy cost, cooldown, range/AoE, damage and ailment/paint tags, and all active augmentation modifier nodes (including active Chassis Profile perks/keystones and an extensible hook for future passive/rune modifiers)
 
 ### Requirement: Live hotbar sync, save persistence, skinning, and provider extensibility
-Changes made in the configurator SHALL immediately update the live in-game `skillBar.ts` hotbar and `Sim` active skill slots on the next frame, SHALL persist across `toSave()` and `applySave()` reloads, SHALL style via `skinTokens.css` CSS custom properties with noir fallbacks, and SHALL support registering new skill categories and modifier providers without modifying core panel code.
+Changes made in the configurator SHALL immediately update the live action dock and `Sim` active skill slots on the next frame, SHALL persist across `toSave()` and `applySave()` reloads, SHALL style via `skinTokens.css` CSS custom properties with noir fallbacks, and SHALL support registering new skill categories and modifier providers without modifying core panel code.
 
 #### Scenario: Live hotbar updates immediately and persists across save and reload
 - **WHEN** the player rebinds slots `1`–`4` in the configurator, advances one frame, exports save JSON via `toSave(sim)`, and hydrates a fresh `Sim` via `applySave()`
-- **THEN** the live `skillBar.ts` DOM immediately reflects the new slot order on the next frame, and the reloaded `Sim` restores the exact same `1`–`4` slot bindings for all still-eligible skills
+- **THEN** the live action dock immediately reflects the new slot order on the next frame, and the reloaded `Sim` restores the exact same `1`–`4` slot bindings for all still-eligible skills
 
 #### Scenario: Configurator respects skinTokens CSS variables and custom skill category provider
 - **WHEN** custom `--skin-*` CSS custom properties are defined on `:root` and a third-party skill category provider is registered via `registerSkillCategoryProvider`

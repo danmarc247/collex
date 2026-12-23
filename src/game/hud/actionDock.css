@@ -86,6 +86,7 @@
   padding: var(--ui-dock-pad, 4px 6px);
 }
 .hud .ad-hotbar {
+  position: relative;
   display: flex;
   gap: inherit;
 }
@@ -263,4 +264,26 @@
   .hud .action-dock {
     zoom: var(--dock-zoom);
   }
+}
+
+.hud .ad-skill-tip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 28px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(320px, 70vw);
+  overflow-wrap: anywhere;
+  padding: 6px 10px;
+  background: #000;
+  color: var(--ui-ink, #f5f5f7);
+  border: 1px solid var(--ui-accent-primary, #18e0d0);
+  font: 13px / 1.35 var(--ui-font-mono);
+  z-index: 4;
+  pointer-events: none;
+}
+.hud .ad-skill:hover + .ad-skill-tip,
+.hud .ad-hotbar:not(:has(.ad-skill:hover)) .ad-skill:focus + .ad-skill-tip {
+  display: block;
 }

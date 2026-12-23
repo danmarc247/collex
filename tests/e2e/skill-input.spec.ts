@@ -30,6 +30,9 @@ test('a click on the dock casts that slot, and Space still belongs to the dodge 
   await waitForGame(page, 90_000);
   await page.evaluate(() => window.__game?.frame());
   const before = await page.evaluate(() => window.__game?.snapshot().player?.energy);
+  await slot(page, 0).hover();
+  await expect(page.locator('.ad-skill-tip:visible')).toContainText(/Granted by .+/);
+  await page.screenshot({ path: test.info().outputPath('skill-tooltip.png') });
   await slot(page, 0).click();
   await page.evaluate(() => window.__game?.frame());
   await expect(slot(page, 0)).toHaveAttribute('data-on-cooldown', 'true');

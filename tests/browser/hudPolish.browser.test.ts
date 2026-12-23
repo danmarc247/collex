@@ -592,3 +592,48 @@ test.each([
     }
   }
 });
+
+test('the live dock shows cooldown, charges, energy and the granting gear on hover and focus', async () => {
+  await page.viewport(640, 360);
+  const skills = {
+    energy: 1,
+    equipped: { weapon: { id: 41, name: 'Factory Baton', sockets: { lens: { id: 42, name: 'Blue Lens' } } } },
+    slots: [
+      { skillId: 'arc_discharge', sourceItemId: 41, cooldownSteps: 90, cooldownPct: 0.5 },
+      { skillId: 'cryo_vent', sourceItemId: 42, charges: 2, maxCharges: 3 },
+      { skillId: 'rebar_sweep', energyCost: 24 },
+      null,
+    ],
+  } as const;
+  const before = structuredClone(skills);
+  playing({ skills });
+  const first = one('[data-testid=skill-slot-0]');
+  const second = one('[data-testid=skill-slot-1]');
+  expect(one('[data-testid=skill-slot-0] .ad-skill-sweep').style.getPropertyValue('--cd-deg')).toBe('180deg');
+  expect(one('[data-testid=skill-slot-1] .ad-skill-charges').textContent).toBe('2');
+  expect(one('[data-testid=skill-slot-2]').classList.contains('ad-insufficient')).toBe(true);
+  first.focus();
+  const tip = () => [...host.querySelectorAll<HTMLElement>('[role=tooltip]')].filter(shown);
+  expect(tip().map((el) => el.textContent)).toEqual([expect.stringContaining('Factory Baton')]);
+  expect(first.getAttribute('aria-description')).toContain('Factory Baton');
+  first.blur();
+  await page.getByTestId('skill-slot-1').hover();
+  expect(tip().map((el) => el.textContent)).toEqual([expect.stringContaining('Blue Lens')]);
+  expect(second.getAttribute('aria-description')).toContain('Blue Lens');
+  expect(tip()[0]?.getBoundingClientRect().bottom).toBeLessThanOrEqual(box('.action-dock').top);
+  const shots = import.meta.env.VITE_SKILL_SHOTS;
+  if (shots) await page.screenshot({ path: `${shots}/skill-tooltip.png` });
+  expect(skills).toEqual(before);
+  playing({
+    skills: {
+      slots: [
+        { skillId: 'arc_discharge', charges: 99, maxCharges: 3, cooldownSteps: NaN, energyCost: Infinity },
+      ],
+    },
+  });
+  expect(one('[data-testid=skill-slot-0] .ad-skill-charges').textContent).toBe('3');
+  expect(first.getAttribute('data-on-cooldown')).toBe('false');
+  expect(first.getAttribute('aria-description')).not.toMatch(/Infinity|NaN|Factory Baton/);
+  expect(second.getAttribute('data-empty')).toBe('true');
+  expect(second.getAttribute('aria-description')).toBeNull();
+});
