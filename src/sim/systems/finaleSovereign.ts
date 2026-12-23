@@ -186,17 +186,36 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
     const beam = (laser: Act5SweepingLaserState, progress: number) => {
       const dx = Math.cos(laser.angleRad);
       const dz = Math.sin(laser.angleRad);
-      // Two opposite beams are one line through the Sovereign.
+      // A single diameter represents both opposing rays. Publish its endpoints
+      // for containment queries as well as the renderer's angle and range.
+      const originX = laser.originX - dx * laser.rangeMeters;
+      const originZ = laser.originY - dz * laser.rangeMeters;
+      const angle = Math.atan2(dx, dz);
+      const rangeMeters = laser.rangeMeters * 2;
       publish(
         st,
         live,
         {
           pattern: 'piercing_lance',
           shape: 'beam',
-          originX: laser.originX - dx * laser.rangeMeters,
-          originZ: laser.originY - dz * laser.rangeMeters,
-          angle: Math.atan2(dx, dz),
-          rangeMeters: laser.rangeMeters * 2,
+          originX,
+          originZ,
+          angle,
+          rangeMeters,
+          segments: [
+            {
+              kind: 'beam_ray',
+              index: 0,
+              startX: originX,
+              startZ: originZ,
+              endX: laser.originX + dx * laser.rangeMeters,
+              endZ: laser.originY + dz * laser.rangeMeters,
+              angle,
+              arcRad: 0,
+              radiusMeters: rangeMeters,
+              widthMeters: laser.beamWidthMeters,
+            },
+          ],
           widthMeters: laser.beamWidthMeters,
         },
         progress,

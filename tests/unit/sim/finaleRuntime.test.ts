@@ -1,6 +1,7 @@
 import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
 import type { Actions } from '../../../src/sim/actions';
+import { isPointInBossAttack } from '../../../src/sim/ai/bossChoreography';
 import type { SimInternal } from '../../../src/sim/create';
 import { generateItem, INVENTORY_CAPACITY } from '../../../src/sim/items';
 import { RECOVERY_CAPACITY } from '../../../src/sim/items/types';
@@ -282,7 +283,30 @@ describe('finale in the running simulation', () => {
     hurtBossTo(sim, 0.39);
     let beams = 0;
     const log = run(sim, ATTACK, 400, () => {
-      if (getActiveLiveBossTelegraphs(sim.world).some((t) => t.attack.shape === 'beam')) beams++;
+      const beam = getActiveLiveBossTelegraphs(sim.world).find((t) => t.attack.shape === 'beam');
+      if (!beam) return;
+      beams++;
+      const laser = must(rt(sim).attacks.special?.laser);
+      const dx = Math.cos(laser.angleRad);
+      const dz = Math.sin(laser.angleRad);
+      for (const side of [-1, 1]) {
+        const end = side * laser.rangeMeters;
+        expect(isPointInBossAttack(beam.attack, laser.originX + dx * end, laser.originY + dz * end, 0)).toBe(
+          true,
+        );
+        expect(
+          isPointInBossAttack(
+            beam.attack,
+            laser.originX + dx * (end + side),
+            laser.originY + dz * (end + side),
+            0,
+          ),
+        ).toBe(false);
+      }
+      const outside = laser.beamWidthMeters / 2 + 0.01;
+      expect(
+        isPointInBossAttack(beam.attack, laser.originX - dz * outside, laser.originY + dx * outside, 0),
+      ).toBe(false);
     });
     expect(cues(log)).toContain('sovereign_folds_room');
     expect(beams).toBeGreaterThan(60);
