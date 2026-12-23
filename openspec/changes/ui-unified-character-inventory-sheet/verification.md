@@ -9,7 +9,7 @@ Implemented unit verification suite:
 | Unified sheet fits 1280x720 and 4K viewports within frame budget under forceWebGL | Planned check in `tests/unit/hud/unifiedCharacterSheet.test.ts` | Collex-lmux | Pending browser/e2e wave |
 | Left column displays rig preview, progression, Chassis Profile badge, and core attributes | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Toggling the Detailed Stats Drawer expands and collapses derived combat metrics | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
-| Closing the sheet pauses the 3D rig viewport render loop | Planned check in `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
+| Closing the sheet pauses the 3D rig viewport render loop | `tests/browser/rigViewport.browser.test.ts` | Collex-8e33 | PASS 2026-12-23 at b4003668 — Closing stopped draws, including when renderer initialization completed after closing. Reopening resumed updates. |
 | Paperdoll displays all 6 equipment slots with rarity borders, item level, and socket pips | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Clicking a socketed paperdoll slot opens the inline Augmentation Socket Drawer | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Socketing and unsocketing an augmentation updates ECS state deterministically in one step | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
