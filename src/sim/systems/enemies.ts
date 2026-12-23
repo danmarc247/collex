@@ -1,4 +1,4 @@
-import type { Entity, World } from 'koota';
+import type { Entity } from 'koota';
 import { isPointInBossAttack } from '../ai/bossChoreography';
 import {
   ENEMY_INERTIA_PROFILES,
@@ -69,6 +69,7 @@ import {
 } from './combat';
 import { liveEnemies } from './combat/enemyState';
 import { stepDeathBlasts } from './deathBlastHits';
+import { createEnemyMap } from './enemyMap';
 
 export { type EnemyLiveState, getEnemyLiveState };
 
@@ -121,16 +122,7 @@ type RoamingEntry =
   | { kind: 'small_corridor'; state: SmallCorridorState; entrySafe: boolean }
   | { kind: 'room_pack'; state: RoomPackMemberState; entrySafe: boolean };
 
-const roamingByWorld = new WeakMap<World, Map<Entity, RoamingEntry>>();
-
-function getRoamingMap(world: World): Map<Entity, RoamingEntry> {
-  let map = roamingByWorld.get(world);
-  if (!map) {
-    map = new Map<Entity, RoamingEntry>();
-    roamingByWorld.set(world, map);
-  }
-  return map;
-}
+const getRoamingMap = createEnemyMap<RoamingEntry>().ensure;
 
 function enemyRoleAndCategory(
   kind: EnemyKind,
@@ -174,16 +166,7 @@ function computeAffixAggregate(affixes: readonly EnemyAffixId[]): {
   return { hpMult, damageMult, speedMult, armorBonus };
 }
 
-const smelterHeatByWorld = new WeakMap<World, Map<Entity, number>>();
-
-function getSmelterHeatMap(world: World): Map<Entity, number> {
-  let map = smelterHeatByWorld.get(world);
-  if (!map) {
-    map = new Map<Entity, number>();
-    smelterHeatByWorld.set(world, map);
-  }
-  return map;
-}
+const getSmelterHeatMap = createEnemyMap<number>().ensure;
 
 function computeAct2AffixAggregate(affixes: readonly Act2AffixId[]): {
   hpMult: number;
@@ -1100,14 +1083,6 @@ export function enemyStep(sim: SimInternal): void {
   stepPlayerArmorShred(sim);
 
   const world = sim.world;
-  const heatMap = smelterHeatByWorld.get(world);
-  if (heatMap && heatMap.size > 0) {
-    for (const ent of heatMap.keys()) {
-      if (!world.has(ent) || !ent.has(Enemy)) {
-        heatMap.delete(ent);
-      }
-    }
-  }
   const pe = sim.player;
   const r = run(world);
   const pp = pe ? must(pe.get(Position)) : null;

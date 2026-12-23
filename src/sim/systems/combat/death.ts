@@ -23,7 +23,7 @@ import { siphonLife } from '../playerRecovery';
 import { inActivePrologue } from '../prologueStep';
 import { killXp, onKill } from '../rating';
 import { emitAudioEvent } from './audio';
-import { clearEnemyLiveState, getEnemyLiveState } from './enemyState';
+import { getEnemyLiveState } from './enemyState';
 import { enemyDamage } from './spawn';
 
 /** Ids of a boss sound event: its model id as `kind`, and the id of its own sound set where it has one. */
@@ -133,7 +133,6 @@ export function killEnemy(
   e.remove(Enemy, Health, Body, Velocity);
   e.add(Corpse({ kind: E.kind, steps: ENEMY.corpseSteps }));
   sim.enemyExtra.delete(e);
-  clearEnemyLiveState(sim.world, e);
   clearLiveBossState(sim.world, e);
   if (extra?.guard) {
     sim.guards--;

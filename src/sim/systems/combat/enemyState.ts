@@ -4,6 +4,7 @@ import type { Act2AffixId, Act2EnemyKind } from '../../enemies/act2FoundryRoster
 import { Enemy } from '../../traits';
 import type { EnemyAffixCategory, EnemyAffixId } from '../enemyAffixes';
 import type { EnemyLevelRole } from '../enemyLevelScaling';
+import { createEnemyMap } from '../enemyMap';
 import type { SimInternal } from '../internal';
 
 export interface EnemyLiveState {
@@ -29,26 +30,9 @@ export interface EnemyLiveState {
   slamArmorShredSteps?: number;
 }
 
-const enemyLiveByWorld = new WeakMap<World, Map<Entity, EnemyLiveState>>();
-const enemyBaseHpMultByWorld = new WeakMap<World, Map<Entity, number>>();
-
-function getWorldLiveMap(world: World): Map<Entity, EnemyLiveState> {
-  let map = enemyLiveByWorld.get(world);
-  if (!map) {
-    map = new Map<Entity, EnemyLiveState>();
-    enemyLiveByWorld.set(world, map);
-  }
-  return map;
-}
-
-export function getWorldBaseHpMultMap(world: World): Map<Entity, number> {
-  let map = enemyBaseHpMultByWorld.get(world);
-  if (!map) {
-    map = new Map<Entity, number>();
-    enemyBaseHpMultByWorld.set(world, map);
-  }
-  return map;
-}
+const enemyLiveByWorld = createEnemyMap<EnemyLiveState>();
+const enemyBaseHpMultByWorld = createEnemyMap<number>();
+export const getWorldBaseHpMultMap = enemyBaseHpMultByWorld.ensure;
 
 /** Read a whole roster with one world lookup. The live map stays owned by combat. */
 export function liveEnemies(world: World): ReadonlyMap<Entity, EnemyLiveState> | undefined {
@@ -60,7 +44,7 @@ export function getEnemyLiveState(world: World, e: Entity): EnemyLiveState | und
 }
 
 export function setEnemyLiveState(world: World, e: Entity, state: EnemyLiveState): void {
-  getWorldLiveMap(world).set(e, state);
+  enemyLiveByWorld.ensure(world).set(e, state);
 }
 
 export function getEnemyBaseHpMult(world: World, e: Entity): number {

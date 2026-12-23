@@ -92,6 +92,25 @@ pixel of two shared hits with independently rendered labels and checks replaceme
 of one hit with a different style. The full fight captures varied between runs.
 The hardware retry lost its graphics device, so these counts establish no FPS gain.
 
+### Enemy lifetime and spawn checks
+
+A seed 11 simulation visited Tenement and returned to the hub 20 times without
+destroying the world. The hub contained zero enemies but retained 174 combat
+records after one trip and 3,480 after 20. With cleanup on removal of the
+Enemy trait, the count returned to zero after each sampled return. The
+[lifetime tests](../../tests/unit/sim/enemyLifetime.test.ts) cover direct
+destruction, trait removal and repeated travel. Each game creates a fresh
+world and destroys it at teardown. Reusing a world after Koota resets its
+subscriptions would require registering the cleanup callbacks again.
+
+On the reference map, eight of 64 elite enforcers had affixes at seed 11
+with a level-30 player. Over 60 initialization checks without spawns, position reads
+fell from 480 to zero. The median of 11 runs of 10,000 checks fell from
+23.75 ms to 7.01 ms. This measures initialization alone. The
+[spawn regression](../../tests/unit/sim/enemyLiveScalingAffixes.test.ts)
+also moves two existing enemies and checks that a new arrival uses the updated
+positions for cluster limits.
+
 ### Enemy animation work
 
 The four enemy rigs now bind 46 tracks for Idle, down from 82 after the earlier
