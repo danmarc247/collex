@@ -1,6 +1,6 @@
 /**
  * The debug view as the HUD sees it: its button and its dialog. What is inside comes from
- * ./debug/console.ts and is loaded when the view is first opened, because players never open it.
+ * ./debug/console.ts and is loaded when the view is first opened.
  */
 import { BUILD_LABEL } from '../../build';
 import type { createDebugConsole } from './debug/console';

@@ -549,7 +549,7 @@ test.each([
   [640, 360],
   [1280, 720],
   [3840, 2160],
-])('guided crew label clears money, place, radar and dock at %ix%i', async (w, h) => {
+])('guided crew label clears DBG, money, place, radar and dock at %ix%i', async (w, h) => {
   await page.viewport(w, h);
   await document.fonts.ready;
   for (const [x, y, direction] of [
@@ -576,10 +576,13 @@ test.each([
         },
       ],
     });
+    const shots = import.meta.env.VITE_GUIDE_SHOTS;
+    if (shots && direction === '↖' && w === 1280) await page.screenshot({ path: `${shots}/guide-hud.png` });
     const label = box('.hub-nameplate[data-guided]');
     expect(label.bottom).toBeLessThanOrEqual(h);
     for (const other of [
       '.currencies',
+      '.dbg-trigger',
       '.place',
       '.minimap',
       '.action-dock',

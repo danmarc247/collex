@@ -19,6 +19,7 @@ import type { HudIntents, HudState } from './state';
 import type { Ui } from './ui';
 
 interface PlayLayerOptions {
+  debugTrigger: HTMLElement;
   ui: Ui;
   intents: HudIntents;
   backdrop: ModalBackdrop;
@@ -28,6 +29,7 @@ interface PlayLayerOptions {
   onToggleSkillLoadout: () => void;
 }
 export function createPlayLayer({
+  debugTrigger,
   ui,
   intents,
   backdrop,
@@ -69,7 +71,7 @@ export function createPlayLayer({
   );
   const br = h('div', { class: 'zone zone-br' });
   const overlayZone = h('div', { class: 'zone zone-overlay' });
-  const hubNames = createHubNameplates([tl, tc, tr], actionDock.el);
+  const hubNames = createHubNameplates([tl, tc, tr, debugTrigger], actionDock.el);
   playing.append(hubNames.el, loot.el, enemyBars.el, floats.el, bl, tl, tc, tr, bc, br);
   const slotRegistry = createHudSlotRegistry<HudState>({
     tl,

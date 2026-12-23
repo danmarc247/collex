@@ -82,7 +82,9 @@ export function createHud(
     onDismiss: () => dismissActiveOverlay('backdrop'),
   });
 
+  const debugAtlas = createDebugAtlas(intents, createDebugStore);
   const playLayer = createPlayLayer({
+    debugTrigger: debugAtlas.triggerBtn,
     ui,
     intents,
     backdrop,
@@ -150,7 +152,6 @@ export function createHud(
   const openSettingsFromPause = () => setSettings(true);
   const pause = createPause(ui, intents, openSettingsFromPause, controlsHelp.el);
   const dead = createDead(ui, intents);
-  const debugAtlas = createDebugAtlas(intents, createDebugStore);
   const worldMap = createWorldMap(intents);
   el.append(
     decayFx.el,

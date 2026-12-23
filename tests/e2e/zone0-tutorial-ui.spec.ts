@@ -153,20 +153,7 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await settled(effect).toBeHidden();
   await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Vesper Kroll');
   await settled(page.locator('.contact-beam')).toBeVisible();
-  const unobstructed = await page.locator('.hub-nameplate[data-guided]').evaluate((el) => {
-    const marker = el.getBoundingClientRect();
-    return [...document.querySelectorAll('.currencies, .minimap, .action-dock, .place')].every((panel) => {
-      const r = panel.getBoundingClientRect();
-      return (
-        !r.width ||
-        marker.right <= r.left ||
-        marker.left >= r.right ||
-        marker.top >= r.bottom ||
-        marker.bottom <= r.top
-      );
-    });
-  });
-  expect(unobstructed).toBe(true);
+  await checkGuideClearance(page);
   await page.screenshot({ path: test.info().outputPath('guide.png') });
   await page.keyboard.press('KeyB');
   await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Pell Hargreave');
@@ -182,6 +169,7 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await settled(closeBoard).toBeHidden();
   await settled(page.locator('.bark:visible').first()).toBeHidden();
   await settled(page.locator('.contact-beam')).toBeVisible();
+  await checkGuideClearance(page);
   await page.screenshot({ path: test.info().outputPath('pell.png') });
   await page.keyboard.press('KeyV');
   await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Start Sector I');
@@ -189,3 +177,23 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
 
   expect(errors).toEqual([]);
 });
+
+async function checkGuideClearance(page: Page): Promise<void> {
+  await expect(page.getByTestId('debug-trigger')).toBeVisible();
+  const unobstructed = await page.locator('.hub-nameplate[data-guided]').evaluate((el) => {
+    const marker = el.getBoundingClientRect();
+    return [...document.querySelectorAll('.currencies, .minimap, .action-dock, .place, .dbg-trigger')].every(
+      (panel) => {
+        const r = panel.getBoundingClientRect();
+        return (
+          !r.width ||
+          marker.right <= r.left ||
+          marker.left >= r.right ||
+          marker.top >= r.bottom ||
+          marker.bottom <= r.top
+        );
+      },
+    );
+  });
+  expect(unobstructed).toBe(true);
+}
