@@ -21,6 +21,8 @@ export function createCompareChart(): CompareChart {
   const sub = h('p', { class: 'cs-compare-sub muted' });
   const list = h('div', { class: 'cs-compare-rows', role: 'list' });
   el.append(head, sub, list);
+  const cells = new WeakMap<HTMLDivElement, { arrow: HTMLElement; value: HTMLElement; fill: HTMLElement }>();
+  const root = select(list);
   const x = scaleLinear().domain([-1, 1]).range([0, 100]).clamp(true);
 
   return {
@@ -33,34 +35,37 @@ export function createCompareChart(): CompareChart {
           : `${item.name} → ${STR.slots[item.kind as keyof typeof STR.slots] ?? item.kind}`
         : 'Hover or focus a cargo item to see what it changes.';
       const rows = item ? deltas : [];
-      select(list)
+      root
         .selectAll<HTMLDivElement, StatDelta>('div.cs-cmp-row')
         .data(rows, (d) => d.stat)
         .join((enter) => {
           const r = enter.append('div').attr('class', 'cs-cmp-row').attr('role', 'listitem');
-          r.append('span').attr('class', 'cs-cmp-arrow').attr('aria-hidden', 'true');
-          r.append('span').attr('class', 'cs-cmp-val');
-          r.append('span').attr('class', 'cs-cmp-stat');
-          const bar = r.append('span').attr('class', 'cs-cmp-bar').attr('aria-hidden', 'true');
-          bar.append('span').attr('class', 'cs-cmp-zero');
-          bar.append('span').attr('class', 'cs-cmp-fill');
+          r.each(function (d) {
+            const arrow = h('span', { class: 'cs-cmp-arrow', 'aria-hidden': 'true' });
+            const value = h('span', { class: 'cs-cmp-val' });
+            const stat = h('span', { class: 'cs-cmp-stat', text: STAT_LABELS[d.stat] });
+            const bar = h('span', { class: 'cs-cmp-bar', 'aria-hidden': 'true' });
+            const fill = h('span', { class: 'cs-cmp-fill' });
+            bar.append(h('span', { class: 'cs-cmp-zero' }), fill);
+            this.append(arrow, value, stat, bar);
+            cells.set(this, { arrow, value, fill });
+          });
           return r;
         })
         .attr('class', (d) => `cs-cmp-row ${d.delta > 0 ? 'up' : 'down'}`)
         .attr('data-stat', (d) => d.stat)
         .each(function (d) {
-          const r = select(this);
-          r.select('.cs-cmp-arrow').text(d.delta > 0 ? '▲' : '▼');
-          r.select('.cs-cmp-val').text(fmtDelta(d.delta));
-          r.select('.cs-cmp-stat').text(STAT_LABELS[d.stat]);
+          const cell = cells.get(this);
+          if (!cell) throw new Error('Missing comparison row');
+          cell.arrow.textContent = d.delta > 0 ? '▲' : '▼';
+          cell.value.textContent = fmtDelta(d.delta);
           const b = before[d.stat] ?? 0;
           const ref = Math.max(Math.abs(b), Math.abs(b + d.delta), 1e-9);
           const share = d.delta / ref;
           const a = x(Math.min(0, share));
           const z = x(Math.max(0, share));
-          r.select<HTMLSpanElement>('.cs-cmp-fill')
-            .style('left', `${a}%`)
-            .style('width', `${Math.max(1, z - a)}%`);
+          cell.fill.style.left = `${a}%`;
+          cell.fill.style.width = `${Math.max(1, z - a)}%`;
         });
     },
   };

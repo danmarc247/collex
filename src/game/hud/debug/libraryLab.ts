@@ -336,7 +336,27 @@ export const mountLibraryLab: DebugTabMount = (ctx) => {
     body,
   );
   el.dataset.testid = 'dbg-lab';
-  refreshCounts();
-  const timer = window.setInterval(refreshCounts, 1000);
-  return { el, dispose: () => window.clearInterval(timer) };
+  let timer: number | undefined;
+  function stopCounts(): void {
+    if (timer === undefined) return;
+    window.clearInterval(timer);
+    timer = undefined;
+  }
+  function syncCounts(): void {
+    if (document.visibilityState === 'hidden') {
+      stopCounts();
+    } else if (timer === undefined) {
+      refreshCounts();
+      timer = window.setInterval(refreshCounts, 1000);
+    }
+  }
+  document.addEventListener('visibilitychange', syncCounts);
+  syncCounts();
+  return {
+    el,
+    dispose() {
+      document.removeEventListener('visibilitychange', syncCounts);
+      stopCounts();
+    },
+  };
 };

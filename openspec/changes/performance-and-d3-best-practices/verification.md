@@ -7,6 +7,14 @@ reports the final scale independently of pixel ratio. A production WebGL 2 probe
 reported scale 1 at pixel ratio 0.85 for all three phases with no runtime faults
 (Collex-yrdn.8). The fight averaged 56.9 FPS and missed the frame-time target.
 
+The [character sheet and combat captures](../../../docs/engineering/quality-gates.md#character-sheet-and-combat-verification)
+show the fixtures. Chromium observed zero selector calls during 12 animated frames
+after caching the avatar bones, radar dots, bar geometry and comparison cells.
+The same probe previously counted 648 calls. `tests/browser/chartTweens.browser.test.ts`
+also replaces the preview during a tween and reorders the comparison stats.
+`tests/browser/debugView.browser.test.ts` checks that the Library Lab timer stops
+when the document hides or its tab unmounts.
+
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | D3 visualizations use narrow adapter and keyed join without DOM rebuild | `tests/unit/hud/d3AdapterHygiene.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — zero modules under src/ import from the 'd3' root barrel · d3-* sub-packages are only imported in d3Adapter.ts · librarySamples.ts routes D3 imports through ../character/d3Adapter · d3Adapter.ts exports narrow D3 symbols required by librarySamples.ts |
@@ -26,4 +34,4 @@ reported scale 1 at pixel ratio 0.85 for all three phases with no runtime faults
 | Sustained over-budget frames step resolution scale down smoothly | `tests/unit/engine/adaptiveResolution.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 5ceb9c46 — Sustained over-budget frames step resolution scale down smoothly |
 | Adaptive scale changes keep RenderPipeline node graph compiled | `tests/browser/resolutionLights.browser.test.ts` | Collex-lmux | Vitest Chromium passed 2026-12-22 at 5ceb9c46 — Adaptive resizing to 0.6 and back after warmup, zero node builds and shader links |
 | Vitest bench enforces HUD sync and D3 memoization budgets | `tests/bench/perf.bench.ts` | Collex-yrdn.9 | Vitest bench passed 2026-12-23 — HUD sync averaged 0.0167 ms with 60 awake enemies. The 1,000 unchanged updates averaged 0.448 ms including equipment and preview signatures, with zero chart or column redraws. |
-| Playwright bench gate passes 16.6 ms p95 and 300 draw calls on WebGL 2 | `tests/e2e/sector1Bench.spec.ts` | Collex-8xyg | Pending hardware acceptance. The 160×90 software run on 22 December reached 125 calls but took 264 ms at p95. The 23 December hardware fight probe at 640×360 reached 103 calls and 21.2 ms at p95. |
+| Playwright bench gate passes 16.6 ms p95 and 300 draw calls on WebGL 2 | `tests/e2e/sector1Bench.spec.ts` | Collex-8xyg | Playwright passed the software criterion on 2026-12-23 at cefce59f. SwiftShader at 160 × 90 with 30 enemies rendered all 60 frames. CPU p95 was 9.1 ms against the 12 ms allowance, frame p95 was 176.5 ms, and peak draws were 90. Hardware pacing is still outside budget, see Collex-imn7. |

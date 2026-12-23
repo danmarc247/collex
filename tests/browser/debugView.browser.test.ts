@@ -81,6 +81,33 @@ describe('Debug view tabs without dev data', () => {
     expect(host.querySelectorAll('[data-lib]').length).toBeGreaterThan(10);
   });
 
+  test('Library Lab runs one counter timer only while visible and mounted', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const start = vi.spyOn(window, 'setInterval');
+    const stop = vi.spyOn(window, 'clearInterval');
+    const timers = () =>
+      start.mock.calls.flatMap(([, ms], i) => (ms === 1000 ? [start.mock.results[i]?.value] : []));
+    await openTab('libraries');
+    await vi.waitFor(() => q('[data-testid=dbg-lab]'), { timeout: 5000 });
+    expect(timers()).toHaveLength(0);
+    const change = (state: DocumentVisibilityState) => {
+      visibility.mockReturnValue(state);
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    change('visible');
+    change('visible');
+    expect(timers()).toHaveLength(1);
+    change('hidden');
+    expect(stop).toHaveBeenCalledWith(timers()[0]);
+    change('visible');
+    expect(timers()).toHaveLength(2);
+    await openTab('beads');
+    expect(stop).toHaveBeenCalledWith(timers()[1]);
+    change('hidden');
+    change('visible');
+    expect(timers()).toHaveLength(2);
+  });
+
   test('closing the view disposes the active tab', async () => {
     await openTab('beads');
     await vi.waitFor(() => q('[data-testid=dbg-beads-empty]'), { timeout: 5000 });

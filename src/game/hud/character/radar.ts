@@ -113,27 +113,26 @@ export function createRadar(ticker: Ticker, opts: { size?: number; label?: strin
   let shown: ArrayLike<number> = new Float64Array(n * 3);
   let first = true;
 
-  const pathOf = (radii: ArrayLike<number>, off: number) =>
-    ring(RADAR_AXES.map((_, i): [number, number] => [angle(i), unit(radii[off + i] ?? 0)])) ?? '';
-
-  function draw(radii: ArrayLike<number>, previewOn: boolean): void {
+  const polar = RADAR_AXES.map((_, i): [number, number] => [angle(i), 0]);
+  const markers = RADAR_AXES.map((_, i) => {
+    const a = angle(i) - Math.PI / 2;
+    const rect = dots.append('rect').attr('width', 3).attr('height', 3);
+    return { rect, cx: Math.cos(a), cy: Math.sin(a) };
+  });
+  function pathOf(radii: ArrayLike<number>, off: number): string {
+    for (let i = 0; i < n; i++) (polar[i] as [number, number])[1] = unit(radii[off + i] ?? 0);
+    return ring(polar) ?? '';
+  }
+  function draw(radii: ArrayLike<number>): void {
     shown = radii;
     basePath.attr('d', pathOf(radii, 0));
     buildPath.attr('d', pathOf(radii, n));
-    previewPath.attr('d', pathOf(radii, 2 * n)).attr('opacity', previewOn ? 1 : 0);
-    const pts = RADAR_AXES.map((_, i) => {
-      const a = angle(i) - Math.PI / 2;
-      const rr = unit(radii[n + i] ?? 0);
-      return { x: Math.cos(a) * rr, y: Math.sin(a) * rr };
-    });
-    dots
-      .selectAll<SVGRectElement, { x: number; y: number }>('rect')
-      .data(pts)
-      .join('rect')
-      .attr('x', (d) => d.x - 1.5)
-      .attr('y', (d) => d.y - 1.5)
-      .attr('width', 3)
-      .attr('height', 3);
+    previewPath.attr('d', pathOf(radii, 2 * n));
+    let i = n;
+    for (const { rect, cx, cy } of markers) {
+      const rr = unit(radii[i++] ?? 0);
+      rect.attr('x', cx * rr - 1.5).attr('y', cy * rr - 1.5);
+    }
   }
 
   return {
@@ -159,14 +158,14 @@ export function createRadar(ticker: Ticker, opts: { size?: number; label?: strin
       title.text(
         `${opts.label ?? 'Stat radar'}: ${RADAR_AXES.map((a, i) => `${a} ${(fmtAxis[i] ?? String)(v.build[i] ?? 0)}`).join(', ')}`,
       );
-      const previewOn = v.preview !== null;
+      previewPath.attr('opacity', v.preview ? 1 : 0);
       if (first) {
         first = false;
-        draw(target, previewOn);
+        draw(target);
         return;
       }
       const interp = interpolateNumberArray(Float64Array.from(shown), target);
-      ticker.run(id, interp, (radii) => draw(radii, previewOn), 460);
+      ticker.run(id, interp, draw, 460);
     },
   };
 }

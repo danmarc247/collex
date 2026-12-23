@@ -53,12 +53,13 @@ export function createWaterfall(ticker: Ticker): WaterfallView {
   // Shown bar ends: [from0, to0, from1, to1, ..., totalTo, previewX].
   let shown: ArrayLike<number> = new Float64Array(rows * 2 + 1);
   let first = true;
-  let last: { cur: Waterfall; prev: Waterfall | null } | null = null;
-
-  function draw(v: ArrayLike<number>): void {
-    shown = v;
-    if (!last) return;
-    const { cur, prev } = last;
+  const nodes = new WeakMap<
+    SVGGElement,
+    { bar: SVGRectElement; link: SVGLineElement; label: SVGTextElement; value: SVGTextElement }
+  >();
+  const geometry: { bar: SVGRectElement; link: SVGLineElement }[] = [];
+  function bindRows(cur: Waterfall, prev: Waterfall | null): void {
+    geometry.length = 0;
     const data = [
       ...cur.segments.map((s, i) => ({
         key: s.key,
@@ -73,53 +74,66 @@ export function createWaterfall(ticker: Ticker): WaterfallView {
       .data(data, (d) => d.key)
       .join((enter) => {
         const r = enter.append('g').attr('class', (d) => `cs-wf-row cs-wf-${d.key}`);
-        r.append('text').attr('class', 'cs-wf-label').attr('x', 0);
-        r.append('rect').attr('class', 'cs-wf-bar');
-        r.append('line').attr('class', 'cs-wf-link');
-        r.append('text').attr('class', 'cs-wf-val').attr('x', W).attr('text-anchor', 'end');
+        r.append('text')
+          .attr('class', 'cs-wf-label')
+          .attr('y', ROW * 0.62)
+          .attr('x', 0);
+        r.append('rect')
+          .attr('class', 'cs-wf-bar')
+          .attr('y', 4)
+          .attr('height', ROW - 8);
+        r.append('line')
+          .attr('class', 'cs-wf-link')
+          .attr('y1', ROW - 4)
+          .attr('y2', (d) => (d.key === 'total' ? ROW - 4 : ROW + 4));
+        r.append('text')
+          .attr('class', 'cs-wf-val')
+          .attr('y', ROW * 0.62)
+          .attr('x', W)
+          .attr('text-anchor', 'end');
+        r.each(function () {
+          nodes.set(this, {
+            bar: this.querySelector('.cs-wf-bar') as SVGRectElement,
+            link: this.querySelector('.cs-wf-link') as SVGLineElement,
+            label: this.querySelector('.cs-wf-label') as SVGTextElement,
+            value: this.querySelector('.cs-wf-val') as SVGTextElement,
+          });
+        });
         return r;
       })
       .attr('transform', (d) => `translate(0,${d.i * ROW + (d.key === 'total' ? 6 : 0)})`)
       .each(function (d) {
-        const row = select(this);
-        const a = v[d.i * 2] ?? 0;
-        const b = v[d.i * 2 + 1] ?? 0;
-        const x0 = x(Math.min(a, b));
-        const x1 = x(Math.max(a, b));
-        row
-          .select('text.cs-wf-label')
-          .attr('y', ROW * 0.62)
-          .text(d.label);
-        row
-          .select('rect.cs-wf-bar')
-          .attr('x', x0)
-          .attr('y', 4)
-          .attr('width', Math.max(0.5, x1 - x0))
-          .attr('height', ROW - 8);
-        // Connector from this bar's end down to the next row.
-        row
-          .select('line.cs-wf-link')
-          .attr('x1', x(b))
-          .attr('x2', x(b))
-          .attr('y1', ROW - 4)
-          .attr('y2', d.key === 'total' ? ROW - 4 : ROW + 4);
-        row
-          .select('text.cs-wf-val')
-          .attr('y', ROW * 0.62)
-          .text(d.text);
+        const row = nodes.get(this);
+        if (!row) throw new Error('Missing waterfall row');
+        geometry.push(row);
+        row.label.textContent = d.label;
+        row.value.textContent = d.text;
       });
-    const px = v[rows * 2] ?? 0;
-    marker.attr('opacity', prev ? 1 : 0).attr('transform', `translate(${x(px)},0)`);
+    marker.attr('opacity', prev ? 1 : 0);
     if (prev) {
       const d = prev.expected - cur.expected;
       markerText.text(`${fmt1(prev.expected)} (${d >= 0 ? '▲' : '▼'} ${fmtSigned1(d)})`);
     }
   }
 
+  function draw(v: ArrayLike<number>): void {
+    shown = v;
+    let i = 0;
+    for (const { bar, link } of geometry) {
+      const a = x(v[i++] ?? 0),
+        b = x(v[i++] ?? 0);
+      bar.setAttribute('x', String(Math.min(a, b)));
+      bar.setAttribute('width', String(Math.max(0.5, Math.abs(b - a))));
+      link.setAttribute('x1', String(b));
+      link.setAttribute('x2', String(b));
+    }
+    marker.attr('transform', `translate(${x(v[rows * 2] ?? 0)},0)`);
+  }
+
   return {
     el,
     update(cur, prev, combo = []) {
-      last = { cur, prev };
+      bindRows(cur, prev);
       const top = Math.max(1e-9, ...combo);
       const steps = select(comboEl)
         .selectAll<HTMLSpanElement, number>('span.cs-combo-step')
@@ -174,7 +188,7 @@ export function createWaterfall(ticker: Ticker): WaterfallView {
         draw(target);
         return;
       }
-      ticker.run(id, interpolateNumberArray(Float64Array.from(shown), target), (v) => draw(v), 420);
+      ticker.run(id, interpolateNumberArray(Float64Array.from(shown), target), draw, 420);
     },
   };
 }

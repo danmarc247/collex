@@ -46,6 +46,24 @@ the manual Scrip prompt and the final selectable drop at 640 × 360, 1100 × 620
 
 ![Tenement Row after the HUD adjustment, with the player and both status badges visible](media/tenement-crowd-lirm.png)
 
+### Character sheet and combat verification
+
+The unified sheet below comes from the WebGL 2 menu test on `cefce59f` at
+1280 × 720. It shows the starter loadout, radar, six equipment slots and empty bag.
+The lower part of the radar sits below the scroll area at this height.
+
+![K-04 character sheet with starter gear and the stat radar](media/character-sheet-cefce59f.png)
+
+For the [combat fixture](media/tenement-crowd-lirm.png), a new run at `3f319117`
+on the same WSLg host averaged 57.3 FPS over 150 attacking frames. The p95 times
+were 20.3 ms between frames, 8.1 ms on the CPU and 1.5 ms in simulation.
+The worst interval reached 88.1 ms. The run recorded 103 peak draws, zero faults
+and a final adaptive scale of 1. Hardware acceptance remains open.
+
+The separate 30-enemy software check at `cefce59f` completed all 60 frames with
+90 peak draws. SwiftShader CPU p95 was 9.1 ms, within the 12 ms software limit.
+Its 176.5 ms frame p95 describes the software renderer only.
+
 ### Sector I draw budget
 
 Run `VITE_GRADE_WEBGPU=1 npm run test:browser -- tests/browser/fightDraws.browser.test.ts`

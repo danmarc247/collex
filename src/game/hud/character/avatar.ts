@@ -10,7 +10,7 @@ import { TIER_COLORS } from '../../../sim/items';
 import { cssColor, tierPips } from '../icons';
 import { STR } from '../strings';
 import { interpolateNumberArray, select } from './d3Adapter';
-import { BONES, bonesOf, forwardKinematics, type Placed, POSES, type PoseName, SLOT_POSE } from './skeleton';
+import { BONES, forwardKinematics, POSES, type PoseName, SLOT_POSE } from './skeleton';
 import type { Ticker } from './ticker';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -100,115 +100,98 @@ export function createAvatar(
   let current: PoseName = 'idle';
   let angles: ArrayLike<number> = Float64Array.from(BONES.map((b) => POSES.idle[b.id] ?? 0));
 
-  function drawLeaders(placed: Map<string, Placed>): void {
-    if (!callouts) return;
-    const top = 26;
-    const step = (groundY - top - 10) / 2;
-    const data = CALLOUTS.map((c) => {
-      const p = placed.get(c.bone) as Placed;
-      const bx = (p.x0 + p.x1) / 2;
-      const by = (p.y0 + p.y1) / 2;
-      const ly = top + c.row * step;
-      const lx = c.side === 'l' ? 4 : W - 4;
-      const knee = c.side === 'l' ? 62 : W - 62;
-      const it = equipped?.[c.slot] ?? null;
-      return { ...c, bx, by, lx, ly, knee, it };
-    });
-    leaders
-      .selectAll<SVGGElement, (typeof data)[number]>('g')
-      .data(data, (d) => d.slot)
-      .join((enter) => {
-        const g = enter.append('g');
-        g.append('polyline');
-        g.append('circle').attr('r', 1.4);
-        g.append('text').attr('class', 'cs-av-lab-slot');
-        g.append('text').attr('class', 'cs-av-lab-tier');
-        return g;
+  // The skeleton and its SVG nodes are fixed for the lifetime of this view.
+  const local: Record<string, number> = {};
+  const placed = forwardKinematics(bonesScaled, local, root, -90);
+  function poseOf(id: string) {
+    const pose = placed.get(id);
+    if (!pose) throw new Error(`Missing avatar bone ${id}`);
+    return pose;
+  }
+  const head = poseOf('head');
+  const segments = bonesScaled.map((b) => {
+    const line = bones
+      .append('line')
+      .attr('data-bone', b.id)
+      .attr('class', `cs-bone${b.minor ? ' minor' : ''}${b.id === 'weapon' ? ' weapon' : ''}`);
+    const joint =
+      b.minor || b.id === 'head' ? null : joints.append('rect').attr('width', 3.5).attr('height', 3.5);
+    return { b, p: poseOf(b.id), line, joint };
+  });
+  const labels = callouts
+    ? CALLOUTS.map((c) => {
+        const g = leaders.append('g').attr('class', 'cs-av-leader').attr('data-slot', c.slot);
+        const lx = c.side === 'l' ? 4 : W - 4;
+        const ly = 26 + (c.row * (groundY - 36)) / 2;
+        const knee = c.side === 'l' ? 62 : W - 62;
+        const anchor = c.side === 'l' ? 'start' : 'end';
+        const prefix = `${lx},${ly + 3} ${knee},${ly + 3} `;
+        const path = g.append('polyline');
+        const dot = g.append('circle').attr('r', 1.4);
+        g.append('text')
+          .attr('class', 'cs-av-lab-slot')
+          .attr('x', lx)
+          .attr('y', ly)
+          .attr('text-anchor', anchor)
+          .text(STR.slots[c.slot].toUpperCase());
+        const tier = g
+          .append('text')
+          .attr('class', 'cs-av-lab-tier')
+          .attr('x', lx)
+          .attr('y', ly + 12)
+          .attr('text-anchor', anchor);
+        return { slot: c.slot, p: poseOf(c.bone), g, prefix, path, dot, tier };
       })
-      .attr('class', (d) => `cs-av-leader${d.it ? ' eq' : ''}${d.slot === marked ? ' marked' : ''}`)
-      .attr('data-slot', (d) => d.slot)
+    : [];
+  const degrees: { node: SVGTextElement; p: ReturnType<typeof poseOf> }[] = [];
+  function refreshSlots(): void {
+    for (const { b, line, joint } of segments) {
+      const item = b.slot ? equipped?.[b.slot] : null;
+      line.classed('eq', !!item).classed('marked', b.slot === marked);
+      joint?.classed('eq', !!item).style('fill', () => (item ? cssColor(TIER_COLORS[item.tier]) : null));
+    }
+    headRing.classed('eq', !!equipped?.head).classed('marked', marked === 'head');
+    for (const { slot, g, tier } of labels) {
+      const item = equipped?.[slot];
+      g.classed('eq', !!item).classed('marked', slot === marked);
+      tier
+        .attr('style', item ? `fill:${cssColor(TIER_COLORS[item.tier])}` : null)
+        .text(item ? `${tierPips(item.tier)} T${item.tier}` : '—');
+    }
+  }
+  function bindReadouts(): void {
+    degrees.length = 0;
+    const chain = marked && callouts ? segments.filter(({ b }) => b.slot === marked) : [];
+    readouts
+      .selectAll<SVGTextElement, (typeof segments)[number]>('text')
+      .data(chain, (d) => d.b.id)
+      .join('text')
       .each(function (d) {
-        const g = select(this);
-        const anchor = d.side === 'l' ? 'start' : 'end';
-        g.select('polyline').attr('points', `${d.lx},${d.ly + 3} ${d.knee},${d.ly + 3} ${d.bx},${d.by}`);
-        g.select('circle').attr('cx', d.bx).attr('cy', d.by);
-        g.select('text.cs-av-lab-slot')
-          .attr('x', d.lx)
-          .attr('y', d.ly)
-          .attr('text-anchor', anchor)
-          .text(STR.slots[d.slot].toUpperCase());
-        g.select('text.cs-av-lab-tier')
-          .attr('x', d.lx)
-          .attr('y', d.ly + 12)
-          .attr('text-anchor', anchor)
-          .attr('style', d.it ? `fill:${cssColor(TIER_COLORS[d.it.tier])}` : null)
-          .text(d.it ? `${tierPips(d.it.tier)} T${d.it.tier}` : '—');
+        degrees.push({ node: this, p: d.p });
       });
   }
-
   function draw(a: ArrayLike<number>): void {
     angles = a;
-    const map: Record<string, number> = {};
-    BONES.forEach((b, i) => {
-      map[b.id] = a[i] ?? 0;
-    });
-    const placed = forwardKinematics(bonesScaled, map, root, -90);
-    const markedBones = marked ? new Set(bonesOf(marked)) : new Set<string>();
-    const data = bonesScaled.map((b) => {
-      const p = placed.get(b.id) as Placed;
-      const item = b.slot && equipped ? equipped[b.slot] : null;
-      return { b, p, item };
-    });
-    bones
-      .selectAll<SVGLineElement, (typeof data)[number]>('line')
-      .data(data, (d) => d.b.id)
-      .join('line')
-      .attr('x1', (d) => d.p.x0)
-      .attr('y1', (d) => d.p.y0)
-      .attr('x2', (d) => d.p.x1)
-      .attr('y2', (d) => d.p.y1)
-      .attr('data-bone', (d) => d.b.id)
-      .attr('class', (d) =>
-        [
-          'cs-bone',
-          d.b.minor ? 'minor' : '',
-          d.b.id === 'weapon' ? 'weapon' : '',
-          d.item ? 'eq' : '',
-          markedBones.has(d.b.id) ? 'marked' : '',
-        ]
-          .filter(Boolean)
-          .join(' '),
-      );
-    const jointData = data.filter((d) => !d.b.minor && d.b.id !== 'head');
-    joints
-      .selectAll<SVGRectElement, (typeof data)[number]>('rect')
-      .data(jointData, (d) => d.b.id)
-      .join('rect')
-      .attr('x', (d) => d.p.x0 - 1.75)
-      .attr('y', (d) => d.p.y0 - 1.75)
-      .attr('width', 3.5)
-      .attr('height', 3.5)
-      .attr('class', (d) => (d.item ? 'eq' : ''))
-      .style('fill', (d) => (d.item ? cssColor(TIER_COLORS[d.item.tier]) : null));
-    const head = placed.get('head');
-    if (head) {
-      headRing
-        .attr('cx', (head.x0 + head.x1 * 2) / 3)
-        .attr('cy', (head.y0 + head.y1 * 2) / 3)
-        .classed('eq', !!equipped?.head)
-        .classed('marked', marked === 'head');
+    let i = 0;
+    for (const b of bonesScaled) local[b.id] = a[i++] ?? 0;
+    forwardKinematics(bonesScaled, local, root, -90, placed);
+    for (const { line, joint, p } of segments) {
+      line.attr('x1', p.x0).attr('y1', p.y0).attr('x2', p.x1).attr('y2', p.y1);
+      joint?.attr('x', p.x0 - 1.75).attr('y', p.y0 - 1.75);
     }
-
-    // Joint angle readouts on the marked chain.
-    const rd = marked && callouts ? data.filter((d) => markedBones.has(d.b.id)) : [];
-    readouts
-      .selectAll<SVGTextElement, (typeof rd)[number]>('text')
-      .data(rd, (d) => d.b.id)
-      .join('text')
-      .attr('x', (d) => d.p.x0 + 5)
-      .attr('y', (d) => d.p.y0 - 3)
-      .text((d) => `${Math.round((((d.p.abs % 360) + 540) % 360) - 180)}°`);
-    drawLeaders(placed);
+    headRing.attr('cx', (head.x0 + head.x1 * 2) / 3).attr('cy', (head.y0 + head.y1 * 2) / 3);
+    for (const { node, p } of degrees) {
+      node.setAttribute('x', String(p.x0 + 5));
+      node.setAttribute('y', String(p.y0 - 3));
+      const text = `${Math.round((((p.abs % 360) + 540) % 360) - 180)}°`;
+      if (node.textContent !== text) node.textContent = text;
+    }
+    for (const { p, path, prefix, dot } of labels) {
+      const bx = (p.x0 + p.x1) / 2,
+        by = (p.y0 + p.y1) / 2;
+      path.attr('points', `${prefix}${bx},${by}`);
+      dot.attr('cx', bx).attr('cy', by);
+    }
   }
 
   function setPose(p: PoseName): void {
@@ -219,11 +202,13 @@ export function createAvatar(
     ticker.run(id, interpolateNumberArray(Float64Array.from(angles), target), (v) => draw(v), 520);
   }
 
+  refreshSlots();
   setPose('idle');
   return {
     el,
     update(eq) {
       equipped = eq;
+      refreshSlots();
       const worn = (Object.keys(eq) as ItemSlot[]).filter((s) => eq[s]);
       title.text(
         `K-04 figure, pose ${current}. Equipped: ${worn.map((s) => STR.slots[s]).join(', ') || 'nothing'}`,
@@ -233,6 +218,8 @@ export function createAvatar(
     focus(slot) {
       if (slot === marked) return;
       marked = slot;
+      refreshSlots();
+      bindReadouts();
       el.dataset.marked = slot ?? '';
       setPose(slot ? SLOT_POSE[slot] : 'idle');
       draw(angles);

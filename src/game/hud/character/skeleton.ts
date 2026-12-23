@@ -27,21 +27,30 @@ export interface Placed {
 
 export type Angles = Record<string, number>;
 
-/** Places a chain of bones from local angles. Parents must come before children in `bones`. */
+/** Places a chain of bones from local angles. Parents precede children. Reuse an output map only with the same skeleton. */
 export function forwardKinematics(
   bones: readonly Bone[],
   angles: Angles,
   root: { x: number; y: number },
   rootAngle = 0,
+  out = new Map<string, Placed>(),
 ): Map<string, Placed> {
-  const out = new Map<string, Placed>();
   for (const b of bones) {
     const p = b.parent ? out.get(b.parent) : null;
     const x0 = p ? p.x1 : root.x;
     const y0 = p ? p.y1 : root.y;
     const abs = (p ? p.abs : rootAngle) + (angles[b.id] ?? 0);
     const r = (abs * Math.PI) / 180;
-    out.set(b.id, { id: b.id, x0, y0, x1: x0 + Math.cos(r) * b.len, y1: y0 + Math.sin(r) * b.len, abs });
+    let pose = out.get(b.id);
+    if (!pose) {
+      pose = { id: b.id, x0, y0, x1: 0, y1: 0, abs };
+      out.set(b.id, pose);
+    }
+    pose.x0 = x0;
+    pose.y0 = y0;
+    pose.x1 = x0 + Math.cos(r) * b.len;
+    pose.y1 = y0 + Math.sin(r) * b.len;
+    pose.abs = abs;
   }
   return out;
 }
