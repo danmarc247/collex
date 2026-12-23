@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { OUT_FILE } from '../../../scripts/story-build.mjs';
+import { createStoryIntent } from '../../../src/game/game/intents/story';
 import { formatSpeakerDisplayName } from '../../../src/game/hud/conversation';
 import { createNarrator, selectIntercomKnot } from '../../../src/game/story/narrator';
 import {
@@ -12,7 +13,10 @@ import {
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { StationKind } from '../../../src/sim/level/schema';
 import { ACT2_OPERATOR_BEATS, resolveOperatorInteraction } from '../../../src/sim/npc/hubInteractionRouter';
+import { parseSave, toSave } from '../../../src/sim/save';
+import { step } from '../../../src/sim/step';
 import { Clock } from '../../../src/sim/traits';
+import { actions, makeSim, must, runState } from '../sim/helpers';
 import { walk } from './helpers';
 
 const compiledStoryJson = readFileSync(resolve(OUT_FILE), 'utf8');
@@ -238,4 +242,25 @@ describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction s
       resolveOperatorInteraction('proptable', { ...progress, seenBeatIds: ['post_story_hub2_odalys'] }),
     ).toMatchObject({ mode: 'activity', activity: 'foundry_forge', purelyFunctional: true, knot: null });
   });
+});
+
+test.each([0, 1])('Act II supervisor choice %i updates the saved player meters once', (index) => {
+  const sim = makeSim({ seed: 23, scene: 'hub', depth: 1 });
+  sim.world.set(Clock, { tick: 1200 });
+  const narrator = createNarrator(compiledStoryJson, 23, null);
+  narrator.greet(
+    sim,
+    'supervisor',
+    must(ACT2_OPERATOR_BEATS.find((b) => b.id === 'hub2_supervisor_arrival')).inkKnot,
+  );
+  const input = actions();
+  const answer = createStoryIntent({ modules: { narrator }, command: (cmd) => input.commands.push(cmd) });
+  answer(index);
+  const expected = index === 0 ? { compliance: 3, friction: 0 } : { compliance: 0, friction: 4 };
+  expect(runState(sim)).toMatchObject({ compliance: 0, friction: 0 });
+  step(sim, input);
+  step(sim, input);
+  expect(runState(sim)).toMatchObject(expected);
+  const save = must(parseSave(JSON.parse(JSON.stringify(toSave(sim)))));
+  expect(runState(makeSim({ scene: 'hub', save }))).toMatchObject(expected);
 });

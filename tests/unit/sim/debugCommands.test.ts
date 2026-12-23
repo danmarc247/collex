@@ -83,3 +83,19 @@ describe('Debug actions and god mode are step() commands', () => {
     expect(runState(sim).flow).toBe('dead');
   });
 });
+
+test('queued story meter deltas persist and accumulate before a reset', () => {
+  const sim = refSim();
+  step(
+    sim,
+    actions({
+      commands: [
+        { type: 'meters', frictionDelta: 15, complianceDelta: 80 },
+        { type: 'meters', frictionDelta: 3, complianceDelta: 35 },
+      ],
+    }),
+  );
+  expect(runState(sim)).toMatchObject({ friction: 18, compliance: 100 });
+  step(sim, actions({ commands: [{ type: 'meters', reset: true }] }));
+  expect(runState(sim)).toMatchObject({ friction: 0, compliance: 0 });
+});

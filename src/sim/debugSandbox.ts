@@ -21,7 +21,7 @@ import { spawnDrops } from './systems/loot';
 import { splatBlob } from './systems/paint';
 import { createPrologueState } from './systems/prologueOnboarding';
 import { grantXp } from './systems/rating';
-import { Enemy, Health, Player, Position } from './traits';
+import { Enemy, Health, Player, Position, Run } from './traits';
 
 /** Kept for the HUD's `DebugAction` union. */
 export type SimDebugAction = DebugCommand;
@@ -42,6 +42,19 @@ const DEBUG_TYPES: ReadonlySet<string> = new Set<DebugCommand['type']>([
 
 export function isDebugCommand(cmd: Command): cmd is DebugCommand {
   return DEBUG_TYPES.has(cmd.type);
+}
+
+function projectMeters(
+  current: { compliance: number; friction: number },
+  cmd: Extract<DebugCommand, { type: 'meters' }>,
+) {
+  const change = (value: number, delta = 0) => (cmd.reset ? 0 : Math.max(0, Math.min(100, value + delta)));
+  const compliance = change(current.compliance, cmd.complianceDelta);
+  const friction = change(current.friction, cmd.frictionDelta);
+  const message = cmd.reset
+    ? 'Reset Compliance & Friction to 0'
+    : `Meters -> Compliance ${Math.round(compliance)}, Friction ${Math.round(friction)}`;
+  return { compliance, friction, message };
 }
 
 /**
@@ -67,12 +80,8 @@ export function describeDebugCommand(sim: Sim, cmd: DebugCommand): string {
       return `Granted currencies (S:${inv.currencies.scrip + (cmd.scrip ?? 0)} T:${inv.currencies.tape + (cmd.tape ?? 0)} R:${inv.currencies.redactions + (cmd.redactions ?? 0)})`;
     case 'level_up':
       return `Leveled up to LVL ${r.level + Math.max(1, cmd.levels ?? 1)}`;
-    case 'meters': {
-      if (cmd.reset) return 'Reset Compliance & Friction to 0';
-      const c = Math.max(0, Math.min(100, r.compliance + (cmd.complianceDelta ?? 0)));
-      const f = Math.max(0, Math.min(100, r.friction + (cmd.frictionDelta ?? 0)));
-      return `Meters -> Compliance ${Math.round(c)}, Friction ${Math.round(f)}`;
-    }
+    case 'meters':
+      return projectMeters(r, cmd).message;
     case 'full_heal':
       return 'Full HP, Energy & Stims restored';
     case 'open_exit':
@@ -202,15 +211,9 @@ export function applyDebugCommand(s: SimInternal, action: DebugCommand): string 
     }
 
     case 'meters': {
-      if (action.reset) {
-        r.compliance = 0;
-        r.friction = 0;
-        return 'Reset Compliance & Friction to 0';
-      }
-      if (action.complianceDelta)
-        r.compliance = Math.max(0, Math.min(100, r.compliance + action.complianceDelta));
-      if (action.frictionDelta) r.friction = Math.max(0, Math.min(100, r.friction + action.frictionDelta));
-      return `Meters -> Compliance ${Math.round(r.compliance)}, Friction ${Math.round(r.friction)}`;
+      const { compliance, friction, message } = projectMeters(r, action);
+      s.world.set(Run, { compliance, friction });
+      return message;
     }
 
     case 'full_heal': {
