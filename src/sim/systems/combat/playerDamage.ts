@@ -111,7 +111,7 @@ export function hurtPlayer(
   if (!opts?.tick) noteHit(sim, amount, h.max);
   const killed = dmgRes.killed;
   const by = source ? describeEnemy(sim, source) : { id: 'unknown' };
-  recordDamage(sim, opts?.cause ?? { kind: 'melee', source: by }, amount, killed);
+  recordDamage(sim, opts?.cause ?? { kind: 'melee', source: by }, amount, killed, dmgRes.absorbedByShield);
   emit(sim, {
     type: 'hit',
     target: pe as number,

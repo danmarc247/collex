@@ -36,7 +36,36 @@ interface Loss extends DamageCause {
 const byWorld = new WeakMap<object, { losses: Loss[]; killedBy: KillingBlow | null }>();
 const tickOf = (sim: Sim) => must(sim.world.get(Clock)).tick;
 
-export function recordDamage(sim: SimInternal, cause: DamageCause, amount: number, killed: boolean): void {
+interface DamageSample {
+  cause: DamageCause;
+  amount: number;
+  absorbed: number;
+}
+
+const captures = new WeakMap<object, { tick: number; hits: DamageSample[] }>();
+
+/** Opt-in measurements need individual hits before the recap merges them.
+ * Keep at most one step, even if a measurement stops consuming samples. */
+export function captureDamage(sim: Sim): DamageSample[] {
+  const hits: DamageSample[] = [];
+  captures.set(sim.world, { tick: tickOf(sim), hits });
+  return hits;
+}
+
+export function recordDamage(
+  sim: SimInternal,
+  cause: DamageCause,
+  amount: number,
+  killed: boolean,
+  absorbed = 0,
+): void {
+  const capture = captures.get(sim.world);
+  if (capture && (amount > 0 || absorbed > 0)) {
+    const now = tickOf(sim);
+    if (capture.tick !== now) capture.hits.length = 0;
+    capture.tick = now;
+    capture.hits.push({ cause, amount, absorbed });
+  }
   if (amount <= 0) return;
   const tick = tickOf(sim);
   const s = byWorld.get(sim.world) ?? { losses: [], killedBy: null };

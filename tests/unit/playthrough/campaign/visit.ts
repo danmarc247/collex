@@ -103,7 +103,7 @@ export function playZone(p: ScriptedPlayer, zone: string, gate: () => Command): 
     if (attempt.end !== 'clear') backToOutpost(p, attempt.end);
   }
   row.levelOut = levelOf(p);
-  const meeting = row.tries.at(-1)?.bosses.at(-1)?.meeting;
+  const meeting = row.tries.at(-1)?.bosses.findLast((fight) => fight.zoneBoss)?.meeting;
   // The Pale Sovereign follows its own rules and only exists in the finale.
   if (meeting && zone !== FINALE_ZONE) {
     const seed = p.sim.world.get(Clock)?.seed ?? 0;

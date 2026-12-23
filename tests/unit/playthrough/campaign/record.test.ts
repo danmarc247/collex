@@ -1,0 +1,90 @@
+import { expect, test } from 'vitest';
+import { noActions } from '../../../../src/sim/actions';
+import { step } from '../../../../src/sim/step';
+import { hurtPlayer } from '../../../../src/sim/systems/combat';
+import { hazardCause } from '../../../../src/sim/systems/damageCause';
+import { readDamageHistory, recordDamage } from '../../../../src/sim/systems/damageHistory';
+import { getPassiveSkillsState } from '../../../../src/sim/systems/survivalPassives';
+import { Enemy, Health } from '../../../../src/sim/traits';
+import { saveAt } from '../../fixtures/campaignRoute';
+import { deployZone, descend, killAll, summonBoss } from '../../fixtures/campaignRun';
+import { makeSim, must, player, refSim, spawn } from '../../sim/helpers';
+import { Recorder } from './record';
+import { campaignTable } from './report';
+
+test('a shielded hit keeps its hazard source and does not count as lost health', () => {
+  const sim = refSim();
+  const max = must(player(sim).get(Health)).max;
+  const state = getPassiveSkillsState(sim);
+  state.overShield = 50;
+  const recorder = new Recorder(sim);
+  recorder.afterStep();
+  hurtPlayer(sim, 10, 0, 0, 0, null, { cause: hazardCause('vent') });
+  const absorbed = 50 - state.overShield;
+  expect(absorbed).toBeGreaterThan(0);
+  // A recharge in this same step must not erase the hit.
+  state.overShield = 50;
+  recorder.afterStep();
+  expect(recorder.record.absorbed).toBeCloseTo(absorbed / max);
+  expect(recorder.record.lost).toEqual({ 'vent, hazard': absorbed / max });
+  expect(recorder.record.biggest.share).toBe(0);
+  expect(readDamageHistory(sim)).toEqual([]);
+});
+
+test('same-step hits merge for the recap but remain individual for the health limit', () => {
+  const sim = refSim();
+  const max = must(player(sim).get(Health)).max;
+  const recorder = new Recorder(sim);
+  recordDamage(sim, hazardCause('vent'), 0.3 * max, false);
+  recordDamage(sim, hazardCause('vent'), 0.4 * max, false);
+  recorder.afterStep();
+  recorder.afterStep();
+  expect(readDamageHistory(sim)).toHaveLength(1);
+  expect(recorder.record.lost['vent, hazard']).toBeCloseTo(0.7);
+  expect(recorder.record.biggest.share).toBeCloseTo(0.4);
+});
+
+test('losing after a floor boss cannot produce a zone boss time', () => {
+  const sim = refSim();
+  for (const e of [...sim.world.query(Enemy)]) e.destroy();
+  sim.events.length = 0;
+  const boss = spawn(sim, 'understudy', 1, 1, { awake: true });
+  const recorder = new Recorder(sim);
+  recorder.afterStep();
+  for (let i = 0; i < 60; i++) recorder.afterStep();
+  boss.destroy();
+  recorder.afterStep();
+  const table = campaignTable(
+    {
+      seed: 23,
+      weapon: 'rifle',
+      stopped: 'amber_dew could not be cleared',
+      rows: [
+        {
+          zone: 'amber_dew',
+          levelIn: 11,
+          levelOut: 11,
+          tries: [{ ...recorder.record, end: 'dead' }],
+          arena: { skills: null, weaponOnly: null },
+        },
+      ],
+    },
+    'fixture',
+  );
+  expect(table).toContain('| dead | 0.0 | 0.0 | none | 1 |');
+});
+
+test('the summoned final-floor boss counts as a zone boss', () => {
+  const sim = makeSim({ scene: 'hub', seed: 23, save: saveAt(0) });
+  deployZone(sim, 'corroded_noir');
+  for (let i = 0; i < 2; i++) {
+    killAll(sim);
+    step(sim, noActions());
+    descend(sim);
+  }
+  const boss = summonBoss(sim);
+  boss.set(Enemy, { awake: true });
+  const recorder = new Recorder(sim);
+  recorder.afterStep();
+  expect(recorder.record.bosses).toMatchObject([{ zoneBoss: true }]);
+});

@@ -1,13 +1,10 @@
 /** Counts what happens to the player during one visit of a zone. */
 import type { Entity } from 'koota';
-import {
-  type DamageEntry,
-  readDamageHistory,
-  readKillingBlow,
-} from '../../../../src/sim/systems/damageHistory';
+import { captureDamage, type DamageEntry, readKillingBlow } from '../../../../src/sim/systems/damageHistory';
+import { finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
-import { getPassiveSkillsState } from '../../../../src/sim/systems/survivalPassives';
-import { Clock, Enemy, Health } from '../../../../src/sim/traits';
+import { Enemy, Health } from '../../../../src/sim/traits';
+import { descentOf } from '../../fixtures/campaignRun';
 
 import { type BossMeeting, meetBoss } from './bossGear';
 
@@ -15,11 +12,12 @@ export interface BiggestHit {
   /** Share of maximum health, 0 to 1. */
   share: number;
   source: string;
-  /** Health before the hit, as a share. */
+  /** Health before the step, as a share. */
   from: number;
 }
 
 export interface BossFight {
+  zoneBoss: boolean;
   floor: number;
   steps: number;
   dead: boolean;
@@ -61,14 +59,16 @@ const nameOf = (c: Pick<DamageEntry, 'kind' | 'source' | 'by'>): string => {
 
 export class Recorder {
   readonly record = newRecord();
-  private before = new Map<string, number>();
+  private readonly hits;
   private healthBefore = 1;
-  private shieldBefore = 0;
   private boss: Entity | null = null;
   /** Steps since an enemy was last hit or a level was entered. */
   idle = 0;
 
-  constructor(private readonly sim: SimInternal) {}
+  constructor(private readonly sim: SimInternal) {
+    this.hits = captureDamage(sim);
+    this.healthBefore = this.health() / this.maxHealth();
+  }
 
   afterStep(): void {
     const { sim, record } = this;
@@ -106,50 +106,24 @@ export class Recorder {
       const E = e.get(Enemy);
       if (E?.kind !== 'understudy' || !E.awake) continue;
       this.boss = e;
-      record.bosses.push({ floor: record.floor, steps: 0, dead: false, meeting: meetBoss(sim, e) });
+      const zoneBoss = descentOf(sim)?.floorStatus === 'boss_active' || finaleRuntime(sim)?.boss === e;
+      record.bosses.push({ zoneBoss, floor: record.floor, steps: 0, dead: false, meeting: meetBoss(sim, e) });
       return;
     }
   }
 
   private watchHealth(): void {
-    const { sim } = this;
-    const now = sim.world.get(Clock)?.tick ?? 0;
-    const seen = new Map<string, number>();
     const max = this.maxHealth();
-    for (const entry of readDamageHistory(sim)) {
-      const name = nameOf(entry);
-      const key = `${name}@${entry.from}`;
-      seen.set(key, entry.amount);
-      if (entry.to !== now) continue;
-      const hit = entry.amount - (this.before.get(key) ?? 0);
-      if (hit <= 0) continue;
-      this.note(name, hit / max);
-    }
-    this.watchShield(max);
-    this.before = seen;
-    this.healthBefore = this.health() / max;
-  }
-
-  /** The damage history only knows lost health, so hits on a shield are read from the shield itself. */
-  private watchShield(max: number): void {
-    const { sim, record } = this;
-    const { overShield, capacitorShield } = getPassiveSkillsState(sim);
-    const shield = overShield + capacitorShield;
-    const lost = (this.shieldBefore - shield) / max;
-    this.shieldBefore = shield;
-    if (lost <= 0 || !sim.events.some((ev) => ev.type === 'hit' && ev.player)) return;
-    const by = sim.events.find(
-      (ev) => ev.type === 'attack' || (ev.type === 'boss' && ev.action === 'attack'),
-    );
-    const who = by && 'kind' in by ? ('archetype' in by && by.archetype) || by.kind : 'unknown';
-    record.absorbed += lost;
-    this.note(`${who}, on the shield`, lost);
-  }
-
-  private note(source: string, share: number): void {
     const { record } = this;
-    record.lost[source] = (record.lost[source] ?? 0) + share;
-    if (share > record.biggest.share) record.biggest = { share, source, from: this.healthBefore };
+    for (const { cause, amount, absorbed } of this.hits) {
+      const source = nameOf(cause);
+      record.absorbed += absorbed / max;
+      record.lost[source] = (record.lost[source] ?? 0) + (amount + absorbed) / max;
+      const share = amount / max;
+      if (share > record.biggest.share) record.biggest = { share, source, from: this.healthBefore };
+    }
+    this.hits.length = 0;
+    this.healthBefore = this.health() / max;
   }
 
   private health = (): number => this.playerHealth()?.hp ?? 0;
