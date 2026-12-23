@@ -19,6 +19,7 @@ import {
   SCENE_KNOTS,
   BARK_TUNING as T,
 } from './table';
+import { tagValue } from './tag';
 
 export interface StoryContext {
   scene: SceneId;
@@ -120,18 +121,13 @@ const ACTIVE: ReadonlySet<string> = new Set([
 
 const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
 
-function tagValue(tags: readonly string[] | null | undefined, key: string): string | undefined {
-  if (!tags) return undefined;
-  for (const tag of tags) {
-    const t = tag.trim();
-    if (t.startsWith(`${key}:`)) return t.slice(key.length + 1).trim();
-  }
-  return undefined;
+export function newStory(json: string) {
+  return new Story(json);
 }
 
 export function createStoryDirector(storyJson: string | object, seed: number): StoryDirector {
   markUsed('inkjs');
-  const story = new Story(typeof storyJson === 'string' ? storyJson : JSON.stringify(storyJson));
+  const story = newStory(typeof storyJson === 'string' ? storyJson : JSON.stringify(storyJson));
   const inkSeed = deriveSeed(seed, 'story.ink') & 0x7fffffff;
   story.state.storySeed = inkSeed;
   story.state.previousRandom = 0;

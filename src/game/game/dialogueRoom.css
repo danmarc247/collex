@@ -1,0 +1,53 @@
+.dialogue-room {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 45;
+  font: 12px var(--font-mono, monospace);
+  color: #e3fcff;
+}
+.dialogue-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 6px;
+  background: #071018d9;
+  white-space: nowrap;
+  font-size: 10px;
+}
+.dialogue-name.near {
+  background: #84e4e6;
+  color: #071018;
+}
+.dialogue-tools {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: auto;
+  background: #08121af5;
+  padding: 8px;
+  border: 1px solid #467681;
+  z-index: 1;
+  width: max-content;
+  max-width: 90vw;
+}
+.dialogue-tools :is(select, button) {
+  color: inherit;
+  background: #152733;
+  border: 1px solid #426476;
+  padding: 6px;
+  max-width: 25vw;
+  font: inherit;
+  cursor: pointer;
+}
+.dialogue-tools button {
+  background: #84e4e6;
+  color: #071018;
+}

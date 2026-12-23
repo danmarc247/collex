@@ -29,6 +29,7 @@ export function refusalPhase(step: number | undefined) {
 }
 
 export function createHudFrame(deps: {
+  rehearsal?: (() => import('../hud/state').StoryConversation | null) | undefined;
   sim: Sim;
   viewport: Viewport['cssSize'];
   store: HudStore;
@@ -56,7 +57,8 @@ export function createHudFrame(deps: {
     else delete patch.openStation;
     patch.flow = flow.state;
     patch.decay = decay;
-    const conversation = modules.narrator?.conversation?.() ?? null;
+    const conversation = deps.rehearsal ? deps.rehearsal() : (modules.narrator?.conversation?.() ?? null);
+    if (deps.rehearsal) patch.sectorClearance = null;
     patch.conversation = finaleConversation(sim, conversation);
     patch.refusalNotice = refusalNoticeView(sim, conversation);
     const step = collapse.refusalStep;

@@ -8,6 +8,13 @@ const floor = { ...outpost, issue: '#21', level: 24, weapon: 'rifle' } as const;
 export const reviews = [
   {
     ...outpost,
+    id: 'dialogue-room',
+    issue: 'Dialogue room',
+    scene: 'reference',
+    check: 'Approach any speaker in Corroded Noir. Select a hub and story state to test dialogue.',
+  },
+  {
+    ...outpost,
     id: 'burst',
     issue: 'Collex-6qcg',
     scene: 'tenement',

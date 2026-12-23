@@ -30,6 +30,8 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 
 ### New since midday
 
+- Debug → REVIEW → Dialogue room starts beside Pell in Corroded Noir. All 29 people share the room. Change the sector and story state before a talk. See [dialogue testing](docs/story/chapters.md#testing-conversations). Early story text and gating follow DESIGN.md through Sector II. Collex-j9ym.
+
 - Debug → REVIEW → `burst` puts 30 stand-ins around an invulnerable hero. Sweep with the halberd to judge the timing and readability of single world-space damage labels (Collex-6qcg). Combat benchmarks allow 17.5 ms p95 frame intervals. CPU and 33 ms hitch limits stay unchanged.
 
 - Overlay texts (zone names, objectives, prompts, barks, loading screen) appear word by word with the quiet `ui_word`

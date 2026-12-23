@@ -14,6 +14,7 @@ export function inPrologueCorridor(sim: Sim, run: RunValues): boolean {
 }
 
 export function placeText(sim: Sim, run: RunValues): string {
+  if (run.scene === 'reference' && sim.level.tilesetId === 'corroded_noir') return 'DIALOGUE ROOM';
   return inPrologueCorridor(sim, run)
     ? 'ZONE 0 // PROLOGUE CORRIDOR'
     : placeName(run.scene, run.depth, sim.level.tilesetId);

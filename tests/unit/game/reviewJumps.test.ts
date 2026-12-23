@@ -72,6 +72,11 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         review.level,
       ]);
       if ('look' in review) expect(sim.level.tilesetId).toBe(review.look);
+      if (review.id === 'dialogue-room') {
+        expect(resolveTileset(sim.level).id).toBe('corroded_noir');
+        expect(sim.world.query(Enemy).length).toBe(0);
+        expect(sim.level.rooms).toHaveLength(1);
+      }
       if (review.id === 'grade-sodium') expect(resolveTileset(sim.level).id).toBe('sodium_lightbox');
       if (review.id === 'light-collapse') expect(resolveTileset(sim.level).id).toBe('hub_collapse');
       if (review.id === 'skill') {

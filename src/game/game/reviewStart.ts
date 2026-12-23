@@ -1,11 +1,13 @@
 import { noActions } from '../../sim/actions';
 import { hexToWorld } from '../../sim/hex';
 import { addItem, equip, generateItem } from '../../sim/items';
-import { rectCenter } from '../../sim/level/builder';
+import { LevelBuilder, rectCenter } from '../../sim/level/builder';
+import { Surface } from '../../sim/level/schema';
 import { createRng } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
 import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
+import { enterLevel } from '../../sim/systems/flow';
 import { ensureSector1State, setSector1Progress } from '../../sim/systems/flowState';
 import type { SimInternal } from '../../sim/systems/internal';
 import { readLateZoneHazards, setLateZoneHazards } from '../../sim/systems/lateZoneHazards';
@@ -26,6 +28,17 @@ function openSectorOneZone(sim: Sim, zoneId: string): boolean {
 }
 
 export function prepareReview(sim: Sim, review: Review) {
+  if (review.id === 'dialogue-room') {
+    const b = new LevelBuilder(26, 26);
+    const room = { x: 1, y: 1, w: 24, h: 24 };
+    b.fillRect(room, Surface.ASPHALT);
+    b.enclose();
+    b.rooms.push({ ...room, id: 0, kind: 'start', zone: 'street', anchor: true });
+    const level = b.toLevel('reference', 7, 0, { x: 20.5, z: 13.5 }, { x: 0, z: 0 });
+    level.tilesetId = 'corroded_noir';
+    enterLevel(sim as SimInternal, level, 'reference', 0);
+    return;
+  }
   if ('zone' in review && !jumpToZone(sim, review.zone)) throw Error('Missing review zone');
   if ('look' in review && !jumpToZone(sim, review.look) && !openSectorOneZone(sim, review.look))
     throw Error('Missing review tileset');

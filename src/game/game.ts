@@ -3,7 +3,6 @@ import { gameBus } from '../engine/bus';
 import { createInput } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
-import { pickTier, type Quality } from '../engine/quality';
 import { createStatsOverlay } from '../engine/statsOverlay';
 import type { Command } from '../sim/actions';
 import { destroySim } from '../sim/create';
@@ -37,6 +36,7 @@ import { createSaving } from './game/saving';
 import { createScreenFeedback } from './game/screenFeedback';
 import { createSimSteps } from './game/simSteps';
 import { loadStartPanels } from './game/startPanels';
+import { startQuality } from './game/startQuality';
 import { startSession } from './game/startSession';
 import { createStartState } from './game/startState';
 import { createStoryFrame } from './game/storyFrame';
@@ -67,14 +67,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   opts.fatalSignal?.throwIfAborted();
   const { canvas, renderer, testMode, modules } = opts;
   const settings: LiveSettings = { current: opts.settings };
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  const quality: Quality = pickTier(
-    testMode,
-    settings.current.quality,
-    { backend: opts.backend, memoryGB: nav.deviceMemory, cores: nav.hardwareConcurrency },
-    opts.quality,
-  );
-
+  const quality = startQuality(opts);
   /* ---------- simulation ---------- */
   const { sim, session, save, useSaves } = createStartState(opts);
   /* ---------- rendering ---------- */
@@ -137,6 +130,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     statsOverlay: () => statsOverlay,
     hero: () => hero,
   });
+  const room =
+    opts.review?.id === 'dialogue-room'
+      ? await (await import('./game/dialogueRoom')).dialogueRoom(ctx)
+      : null;
   const intents: HudIntents = {
     stopWaypointTravel: () => {
       if (playerInput.actions.waypointTravel) playerInput.pause();
@@ -171,8 +168,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     musicStatus: () => score?.status() ?? 'silent',
     dialogueVoice: (name, glyph) => audio?.dialogueVoice?.(name, glyph),
     uiSound: (name) => audio?.ui(name),
-    postponeStory: () => hubAccess.talkPostponed(),
-    chooseStory: createStoryIntent({ modules, command }),
+    postponeStory: room?.close ?? (() => hubAccess.talkPostponed()),
+    chooseStory: room?.choose ?? createStoryIntent({ modules, command }),
     storyVisits: () => {
       const current = modules.narrator;
       return current?.visitCount ? { visitCount: current.visitCount.bind(current) } : null;
@@ -242,7 +239,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     hud,
     terminal,
     command,
-    openNearStation: () => hubAccess.openNearStation(),
+    openNearStation: () => room?.interact() ?? hubAccess.openNearStation(),
   });
   const feedback = createScreenFeedback({
     world: sim.world,
@@ -362,8 +359,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         );
       },
     }),
-    story: createStoryFrame({ sim, ...saveMode, modules, collapse, rig, pipeline, hudSync: sync, persist }),
+    story: room
+      ? (_, at) => room.update(at, flow.state === 'playing' && !hud.capturesInput())
+      : createStoryFrame({ sim, ...saveMode, modules, collapse, rig, pipeline, hudSync: sync, persist }),
     showHud: createHudFrame({
+      rehearsal: room?.conversation,
       sim,
       viewport: viewport.cssSize,
       store,
@@ -447,6 +447,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     dispose() {
       if (disposed) return;
       disposed = true;
+      room?.dispose();
       offUiAudio();
       tension.dispose();
       offBurst();
