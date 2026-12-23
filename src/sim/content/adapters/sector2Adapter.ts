@@ -26,6 +26,7 @@ import {
   upgradeOutpost2RestockTier,
 } from '../../systems/act2FoundryHazards';
 import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
+import { alignHeatSink } from '../../systems/foundry/cooling';
 import {
   authorizeFoundryTransit,
   authorizeOutpost3Exit,
@@ -360,6 +361,7 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
     const haz = (sim as SimWithSector2Progress).act2Hazards;
     if (haz) {
       transitionAct2Zone(haz, zoneId, seed);
+      alignHeatSink(haz, sim.nav, sim.level.start);
     }
   },
   upgradeOutpost2RestockTier(sim, credits) {
