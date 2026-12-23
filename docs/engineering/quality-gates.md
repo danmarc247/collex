@@ -316,3 +316,24 @@ Firefox can open its own menu on Shift + right-click. The game suggests R
 when available. The test simulates the Shift gesture to exercise the hint,
 then holds R and sends a browser right-click. The canvas receives the attack
 input, cancels the context menu event and releases the button.
+
+## Hazard placement on 23 December 2026
+
+The [placement tests](../../tests/unit/sim/floorHazardPlacement.test.ts) check
+one route search per level, clearance, all four quarters of the route, stable
+room ordering and a blocked nearest room with two equidistant alternatives.
+The [strike tests](../../tests/unit/sim/hazardStrikes.test.ts) cover the six
+canisters and four coolant pipes, including fuses and blast limits.
+
+A separate Node comparison against `3954937f` rebuilt the same hazards with
+the old and new placement routines on seeds 1–60. All 240 serialized states
+matched. The table gives median milliseconds for placement alone on seed 1
+over 17 runs per version, alternating execution order. Campaign simulations
+were running concurrently, so these timings describe this comparison only.
+
+| Level | Rooms | Before | After |
+| --- | ---: | ---: | ---: |
+| Foundry | 1,550 | 9.51 | 2.77 |
+| Stacks depth 0 | 476 | 6.53 | 1.99 |
+| Stacks depth 6 | 340 | 9.98 | 3.29 |
+| Stacks depth 14 | 470 | 7.95 | 3.47 |

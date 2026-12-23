@@ -93,40 +93,75 @@ function pointsOn(line: HazardLine): { x: number; z: number }[] {
   }));
 }
 
+type Point = { x: number; z: number };
+
+/** Most samples lie in other rooms. Preserve the exact radial test near the clearance boundary. */
+function clearOf(taken: readonly Point[], p: Point, gap: number): boolean {
+  for (const t of taken) {
+    const dx = p.x - t.x;
+    if (Math.abs(dx) >= gap) continue;
+    const dz = p.z - t.z;
+    if (Math.abs(dz) < gap && Math.hypot(dx, dz) < gap) return false;
+  }
+  return true;
+}
+
+interface Candidate {
+  room: Room;
+  x: number;
+  z: number;
+  distance: number;
+}
+
+interface Placement {
+  route: ReturnType<typeof levelRoute>;
+  rooms: Candidate[];
+}
+
+const nearer = (a: Candidate, b: Candidate) => a.distance - b.distance || a.room.id - b.room.id;
+
+/** Usually the closest room fits. Only order the rest after a miss, preserving seeded tie breaks. */
+function* nearest(rooms: Candidate[], spot: Point) {
+  let first: Candidate | undefined;
+  for (const candidate of rooms) {
+    candidate.distance = Math.hypot(candidate.x - spot.x, candidate.z - spot.z);
+    if (!first || nearer(candidate, first) < 0) first = candidate;
+  }
+  if (!first) return;
+  yield first;
+  rooms.sort(nearer);
+  for (const candidate of rooms) if (candidate !== first) yield candidate;
+}
+
 /**
  * Jets and tripwires in turn at even distances along the way from the start to the exit, each in the
  * nearest room where it fits, so that the player meets one every so often. None reaches the start and
  * none crosses another.
  */
-function placeAlongRoute(level: Level, state: TrapSimState, rng: Rng): void {
-  const route = levelRoute(level);
+function placeAlongRoute(level: Level, state: TrapSimState, rng: Rng, { route, rooms }: Placement): void {
   const total = MAX_LEVEL_VENTS + MAX_LEVEL_PYLONS;
-  const free = level.rooms
-    .filter((r) => r.kind !== 'start' && r.kind !== 'vendor' && r.w >= 3 && r.h >= 3)
-    .map((room) => ({ room, ...roomInMetres(room) }))
-    .filter((r) => Math.hypot(r.x - level.start.x, r.z - level.start.z) >= START_SAFE_RADIUS + 2);
-  const taken: { x: number; z: number }[] = [];
-  const isClear = (line: HazardLine) =>
-    pointsOn(line).every(
+  const free = rooms.filter(
+    (r) => Math.hypot(r.x - level.start.x, r.z - level.start.z) >= START_SAFE_RADIUS + 2,
+  );
+  const taken: Point[] = [];
+  const isClear = (samples: Point[]) =>
+    samples.every(
       (p) =>
         Math.hypot(p.x - level.start.x, p.z - level.start.z) >= LINE_START_GAP + 0.25 &&
-        taken.every((t) => Math.hypot(p.x - t.x, p.z - t.z) >= LINE_GAP + 0.25),
+        clearOf(taken, p, LINE_GAP + 0.25),
     );
   for (let i = 0; i < total; i++) {
     const spot = route[Math.floor(((i + 0.5) / total) * route.length)];
     if (!spot) return;
     const jet = state.pressureVents.length / MAX_LEVEL_VENTS <= state.arcPylons.length / MAX_LEVEL_PYLONS;
-    free.sort(
-      (a, b) =>
-        Math.hypot(a.x - spot.x, a.z - spot.z) - Math.hypot(b.x - spot.x, b.z - spot.z) ||
-        a.room.id - b.room.id,
-    );
-    for (let k = 0; k < free.length; k++) {
-      const { room } = free[k] as (typeof free)[number];
+    for (const candidate of nearest(free, spot)) {
+      const { room } = candidate;
       const line = jet ? jetInRoom(level, room) : wireInRoom(level, room);
-      if (!line || !isClear(line)) continue;
-      free.splice(k, 1);
-      taken.push(...pointsOn(line));
+      if (!line) continue;
+      const samples = pointsOn(line);
+      if (!isClear(samples)) continue;
+      free.splice(free.indexOf(candidate), 1);
+      taken.push(...samples);
       if (jet)
         addPressureVent(state, {
           id: `vent_${room.id}_${state.pressureVents.length}`,
@@ -167,9 +202,7 @@ function cellsAtWall(level: Level, room: Room): { x: number; z: number }[] {
  * Canisters and coolant pipes, each kind at even distances along the way to the exit, against a wall
  * of the nearest room that has a free place. They do not block the way, so none stands in the open.
  */
-function placeAtWalls(level: Level, state: TrapSimState, rng: Rng): void {
-  const route = levelRoute(level);
-  const rooms = level.rooms.filter((r) => r.kind !== 'start' && r.kind !== 'vendor' && r.w >= 3 && r.h >= 3);
+function placeAtWalls(level: Level, state: TrapSimState, rng: Rng, { route, rooms }: Placement): void {
   const taken = [
     ...state.pressureVents.flatMap((v) => pointsOn({ ...v, length: v.range })),
     ...state.arcPylons.flatMap((p) => {
@@ -188,16 +221,12 @@ function placeAtWalls(level: Level, state: TrapSimState, rng: Rng): void {
   const isFree = (p: { x: number; z: number }) =>
     Math.hypot(p.x - level.start.x, p.z - level.start.z) >= LINE_START_GAP &&
     Math.hypot(p.x - level.exit.x, p.z - level.exit.z) >= START_SAFE_RADIUS &&
-    taken.every((t) => Math.hypot(p.x - t.x, p.z - t.z) >= WALL_ITEM_GAP);
+    clearOf(taken, p, WALL_ITEM_GAP);
   const place = (total: number, add: (room: Room, x: number, z: number, i: number) => void) => {
     for (let i = 0; i < total; i++) {
       const spot = route[Math.floor(((i + 0.5) / total) * route.length)];
       if (!spot) return;
-      const near = rooms
-        .map((room) => ({ room, ...roomInMetres(room) }))
-        .map(({ room, x, z }) => ({ room, d: Math.hypot(x - spot.x, z - spot.z) }))
-        .sort((a, b) => a.d - b.d || a.room.id - b.room.id);
-      for (const { room } of near) {
+      for (const { room } of nearest(rooms, spot)) {
         const cells = cellsAtWall(level, room).filter(isFree);
         const cell = cells[rng.int(0, Math.max(0, cells.length - 1))];
         if (!cell) continue;
@@ -219,7 +248,14 @@ export function buildWorldFloorHazardsState(level: Level, sceneId: string, tiles
   const sector = resolveHazardSectorNumber(sceneId, level.depth);
   const state = createTrapSimState({ seed, sector });
 
-  placeAlongRoute(level, state, rng);
-  placeAtWalls(level, state, rng);
+  const rooms = level.rooms
+    .filter((r) => r.kind !== 'start' && r.kind !== 'vendor' && r.w >= 3 && r.h >= 3)
+    .map((room) => {
+      const { x, z } = roomInMetres(room);
+      return { room, x, z, distance: 0 };
+    });
+  const placement = { route: levelRoute(level), rooms };
+  placeAlongRoute(level, state, rng, placement);
+  placeAtWalls(level, state, rng, placement);
   return state;
 }

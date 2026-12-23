@@ -1,11 +1,13 @@
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { noActions } from '../../../src/sim/actions';
-import { createSim } from '../../../src/sim/create';
-import { worldToHex } from '../../../src/sim/hex';
+import { createSim, destroySim } from '../../../src/sim/create';
+import { hexToWorld, worldToHex } from '../../../src/sim/hex';
+import * as levels from '../../../src/sim/level';
 import { levelRoute } from '../../../src/sim/level/route';
-import { Tile } from '../../../src/sim/level/schema';
+import { Tile, ZONES } from '../../../src/sim/level/schema';
 import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
+import { buildWorldFloorHazardsState } from '../../../src/sim/systems/floorHazardPlacement';
 import { getWorldFloorHazardsState } from '../../../src/sim/systems/floorHazardState';
 
 const onFloor = (sim: Sim, x: number, z: number) => {
@@ -34,6 +36,7 @@ test.each(LEVELS)(
   '%s, seed %i: steam jets and tripwires lie on open floor in the whole level',
   (scene, seed) => {
     const sim = createSim({ seed, scene });
+    onTestFinished(() => destroySim(sim));
     step(sim, noActions());
     const state = getWorldFloorHazardsState(sim);
     expect(state).not.toBeNull();
@@ -53,6 +56,7 @@ test.each(LEVELS)(
   '%s, seed %i: hazards are spread along the way from the start to the exit',
   (scene, seed) => {
     const sim = createSim({ seed, scene });
+    onTestFinished(() => destroySim(sim));
     step(sim, noActions());
     const state = getWorldFloorHazardsState(sim);
     if (!state) throw new Error('no hazards');
@@ -97,6 +101,7 @@ test.each([...LEVELS, ['foundry', 4] as const])(
   '%s, seed %i: no hazard reaches the start, and no two hazards cross',
   (scene, seed) => {
     const sim = createSim({ seed, scene });
+    onTestFinished(() => destroySim(sim));
     step(sim, noActions());
     const state = getWorldFloorHazardsState(sim);
     if (!state) throw new Error('no hazards');
@@ -113,3 +118,50 @@ test.each([...LEVELS, ['foundry', 4] as const])(
     });
   },
 );
+
+test('one route serves every hazard and room order cannot change a seeded placement', () => {
+  const level = levels.buildLevel('foundry', 1, 0);
+  const route = vi.spyOn(levels, 'levelRoute');
+  try {
+    const first = buildWorldFloorHazardsState(level, 'foundry', 'foundry');
+    expect(route).toHaveBeenCalledTimes(1);
+    expect(first.pressureVents[0]?.id).toBe('vent_591_0');
+    expect(first.coolantConduits.at(-1)?.id).toBe('coolant_3_3');
+    const reversed = { ...level, rooms: [...level.rooms].reverse() };
+    expect(buildWorldFloorHazardsState(reversed, 'foundry', 'foundry')).toEqual(first);
+  } finally {
+    route.mockRestore();
+  }
+});
+
+test('a blocked closest room falls back to the lower id at equal distance', () => {
+  const w = 282;
+  const h = 21;
+  const tiles = Array<number>(w * h).fill(Tile.FLOOR);
+  // The straight 280-cell route puts its first sample at (11, 10).
+  tiles[12 * w + 11] = Tile.WALL;
+  const room = (id: number, row: number): levels.Room => ({
+    id,
+    x: 9,
+    y: row - 2,
+    w: 5,
+    h: 5,
+    kind: 'combat',
+    zone: ZONES[0],
+    anchor: false,
+  });
+  const level = {
+    ...levels.buildLevel('foundry', 1, 0),
+    w,
+    h,
+    tiles,
+    start: hexToWorld(1, 10),
+    exit: hexToWorld(280, 10),
+    rooms: [room(1, 12), room(9, 2), room(2, 18)],
+    props: [],
+    stations: [],
+  };
+  const state = buildWorldFloorHazardsState(level, 'foundry', 'foundry');
+  expect(state.pressureVents[0]?.id).toBe('vent_2_0');
+  expect(state.arcPylons[0]?.id).toBe('pylon_9_0');
+});
