@@ -29,6 +29,19 @@ describe('death recap', () => {
     expect(recap?.hint).toContain('Dodge');
   });
 
+  test.each([
+    ['shockwave', 'expanding ring'],
+    ['laser', 'sweeping beam'],
+  ] as const)('a fatal %s gives the matching dodge hint', (sourceKind, warning) => {
+    const sim = calm(1);
+    const boss = spawn(sim, 'understudy', 13, 12, { awake: false });
+    hurtPlayer(sim, 84, 13, 12, 0, boss, { sourceKind });
+    const recap = buildDeathRecap(sim);
+    expect(recap?.sentence).toContain(sourceKind);
+    expect(recap?.rows[0]?.name).toContain(sourceKind);
+    expect(recap?.hint).toContain(warning);
+  });
+
   test('Single source: one row, however often it hit', () => {
     const sim = calm(60);
     hazard(sim, 30, 'slag');

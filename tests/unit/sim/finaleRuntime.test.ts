@@ -10,6 +10,7 @@ import { parseSave, toSave } from '../../../src/sim/save';
 import { enemyAilmentStep } from '../../../src/sim/systems/ailmentCombos';
 import { getActiveLiveBossTelegraphs } from '../../../src/sim/systems/bossChoreography';
 import { applyCombatAilmentToEnemy, damageEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
+import { readDamageHistory } from '../../../src/sim/systems/damageHistory';
 import { setSplatScale } from '../../../src/sim/systems/finaleHold';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
 import { offeredResume, resumeFloor } from '../../../src/sim/systems/flow';
@@ -258,6 +259,26 @@ describe('finale in the running simulation', () => {
     run(sim, ATTACK, 60);
     expect(phase(sim)).toBe('ensemble');
     expect(enemies(sim).map((e) => must(e.get(Position)))).not.toEqual(before);
+  });
+
+  test.each([
+    [0.74, 'shockwave'],
+    [0.39, 'laser'],
+  ] as const)('reports the Sovereign at %s health as a %s hit in damage history', (health, kind) => {
+    const sim = finaleSim({ sovereignRisen: true });
+    sim.god = false;
+    run(sim, ATTACK, 1);
+    hurtBossTo(sim, health);
+    run(sim, actions(), 240, () => {
+      player(sim).set(Health, { hp: 10000, max: 10000 });
+      placePlayer(sim, FINALE_CHAIR.x, FINALE_CHAIR.z + 10);
+    });
+    expect(readDamageHistory(sim)).toContainEqual(
+      expect.objectContaining({
+        kind,
+        source: expect.objectContaining({ id: 'pale_sovereign', rank: 'boss' }),
+      }),
+    );
   });
 
   test('below 75 percent the shockwave runs out, can be dodged, and is shown', () => {

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Damage history
-The simulation SHALL record every loss of player health of the last 600 steps with its step, amount after mitigation, source name and kind (melee, projectile, explosion, hazard, ailment). Losses from the same source and kind within 30 steps SHALL be merged into one entry. At most 32 entries SHALL be kept. The record SHALL not change the outcome of the simulation.
+The simulation SHALL record every loss of player health of the last 600 steps with its step, amount after mitigation, source name and kind (melee, projectile, explosion, hazard, ailment, shockwave, laser). Losses from the same source and kind within 30 steps SHALL be merged into one entry. At most 32 entries SHALL be kept. The record SHALL not change the outcome of the simulation.
 
 #### Scenario: Mixed damage
 - **WHEN** the player takes a melee hit, steps in a hazard and burns within 600 steps

@@ -66,12 +66,16 @@ export const dead = {
   rowValue: (amount: number, share: number) => `${amount} · ${share} %`,
   kinds: {
     melee: 'melee hit',
+    shockwave: 'shockwave',
+    laser: 'sweeping laser',
     projectile: 'shot',
     explosion: 'explosion',
     hazard: 'hazard',
     ailment: 'ailment',
   },
   hints: {
+    shockwave: `Dodge through the expanding ring. ${DODGE_PROTECTS}`,
+    laser: `Dodge across the sweeping beam. ${DODGE_PROTECTS}`,
     melee: `Dodge as the blow lands. ${DODGE_PROTECTS}`,
     projectile: `Shots do not turn: step out of their line. ${DODGE_PROTECTS}`,
     explosion: `Get out of its reach before it blows. ${DODGE_PROTECTS}`,

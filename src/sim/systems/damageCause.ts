@@ -1,5 +1,5 @@
 /** What hurt the player, as the death recap names it. */
-export type DamageKind = 'melee' | 'projectile' | 'explosion' | 'hazard' | 'ailment';
+export type DamageKind = 'melee' | 'shockwave' | 'laser' | 'projectile' | 'explosion' | 'hazard' | 'ailment';
 
 /** Who or what did the damage. The interface turns the id into a name. */
 export interface DamageSource {

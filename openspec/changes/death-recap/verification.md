@@ -28,3 +28,13 @@ The HUD fixture shows the same three damage sources at
 [1280 × 720](../../../docs/engineering/media/death-1280.png) and
 [640 × 360](../../../docs/engineering/media/death-640.png).
 At the smaller size the run counters scroll into view while Redeploy stays in place.
+
+## Finale attribution · 23 December 2026
+
+At `e56e7603`, the seed 11 shotgun campaign logged 11 Sovereign specials
+as melee. Two live regressions reproduced this at 74% and 39% boss
+health. `tests/unit/sim/finaleRuntime.test.ts` now verifies the boss ID,
+rank and attack kind for both cases. `tests/unit/game/deathRecap.test.ts`
+checks the fatal sentence, breakdown and dodge hint for each attack.
+All 64 focused unit checks and 10 Chromium recap checks passed. Collex-9eri
+changes attribution only. The existing owner review remains separate.

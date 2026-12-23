@@ -236,7 +236,9 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
 
   if (hit && !special.struck) {
     const knockback = (special.kind === 'laser' ? LASER : RING).knockbackMeters;
-    if (hurtPlayer(sim, Math.round(damage), at.x, at.z, knockback, boss)) special.struck = true;
+    const sourceKind = special.kind === 'laser' ? 'laser' : 'shockwave';
+    if (hurtPlayer(sim, Math.round(damage), at.x, at.z, knockback, boss, { sourceKind }))
+      special.struck = true;
   }
   if (!st.special) st.rest = Math.round(FINALE_ARENA.specialRestSteps * spec.cadenceMultiplier);
   return released;

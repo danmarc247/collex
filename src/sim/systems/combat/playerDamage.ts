@@ -5,7 +5,7 @@ import { BARKS, PLAYER } from '../../tuning';
 import { ailmentIncomingDamageMult, applyAilmentBuildup } from '../ailments';
 import { moveCircle } from '../collide';
 import { playerDamageMult } from '../combatHooks';
-import type { DamageCause } from '../damageCause';
+import type { DamageCause, DamageKind } from '../damageCause';
 import { describeEnemy, recordDamage } from '../damageHistory';
 import { inGrace, limitHit, noteHit } from '../hitLimits';
 import { emit, must, run, type SimInternal } from '../internal';
@@ -41,7 +41,9 @@ export interface HurtPlayerOpts {
   warnSteps?: number;
   /** One tick of a lasting hazard: neither stopped by the grace period nor starting it. */
   tick?: boolean;
-  /** For the death recap; default: a melee hit of `source`. */
+  /** Classify a direct hit while retaining the attacking entity as the source. */
+  sourceKind?: DamageKind;
+  /** Explicit attribution for indirect damage takes priority. */
   cause?: DamageCause;
 }
 
@@ -128,7 +130,7 @@ export function hurtPlayer(
   const by = source ? describeEnemy(sim, source) : { id: 'unknown' };
   recordDamage(
     sim,
-    opts?.cause ?? { kind: 'melee', source: by },
+    opts?.cause ?? { kind: opts?.sourceKind ?? 'melee', source: by },
     amount,
     killed,
     dmgRes.absorbedByShield,
