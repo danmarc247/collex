@@ -10,7 +10,7 @@ import type { Flow } from '../flow';
 import type { OrbitalTransitionOverlay } from '../hud/orbitalTransitionOverlay';
 import type { ZonePreloadOverlay } from '../hud/zonePreloadOverlay';
 import type { HudSync } from '../hudSync';
-import type { GameModules } from '../modules';
+import type { GameModules, ViewFactory } from '../modules';
 import type { PlaceDownloads } from '../placeDownloads';
 import { resolveTileset } from '../view/level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../view/types';
@@ -36,7 +36,7 @@ export interface LevelViews {
   /** The level's part of the scene, once there is one. */
   group(): THREE.Object3D | null;
   /** Builds the views for the level the simulation is in now. */
-  build(): Promise<void>;
+  build(next?: ViewFactory[]): Promise<void>;
   /** Shows the loading screen, does `work` (which changes the level) and builds the views. */
   travel(label: string, work?: () => void): Promise<void>;
   dispose(): void;
@@ -98,17 +98,78 @@ export function createLevelViews(deps: {
     }
   };
 
-  async function build(): Promise<void> {
-    rebuilding = true;
-    built = true;
-    downloads?.pause();
-    group = null;
-    deps.tension.levelChanged();
+  // A sibling may still resolve after another factory failed or the session ended.
+  let cancelPending: (() => void) | undefined;
+  async function prepareViews(): Promise<View[] | null> {
+    const ready: View[] = [];
+    let cancelled = false;
+    const cancel = () => {
+      if (cancelled) return;
+      cancelled = true;
+      for (const view of ready) view.dispose();
+      ready.length = 0;
+    };
+    cancelPending = cancel;
+    try {
+      const result = await Promise.all(
+        modules.views.map(async (make) => {
+          const view = await make(ctx, sim);
+          if (cancelled) view.dispose();
+          else ready.push(view);
+          return view;
+        }),
+      );
+      return cancelled ? null : result;
+    } catch (reason) {
+      cancel();
+      if (disposed) return null;
+      throw reason;
+    } finally {
+      if (cancelPending === cancel) cancelPending = undefined;
+    }
+  }
+
+  function clearViews(): void {
+    cancelPending?.();
     for (const v of views) v.dispose();
     views = [];
+    group = null;
+  }
+
+  async function build(next?: ViewFactory[]): Promise<void> {
+    if (disposed) return;
+    if (next && rebuilding) throw new Error('Cannot replace views during a level transition');
+    rebuilding = true;
+    try {
+      await rebuild(next);
+    } catch (reason) {
+      // A partial scene cannot be played. Drop its shared actor pool as well.
+      clearViews();
+      if (!disposed) for (const make of modules.views) make.release?.();
+      throw reason;
+    } finally {
+      rebuilding = false;
+    }
+  }
+
+  async function rebuild(next?: ViewFactory[]): Promise<void> {
+    built = true;
+    downloads?.pause();
+    deps.tension.levelChanged();
+    clearViews();
+    if (next) {
+      for (const make of modules.views) if (!next.includes(make)) make.release?.();
+      modules.views = next;
+    }
     terminal.remove();
     deps.hudSync.reset();
-    views = await Promise.all(modules.views.map((make) => make(ctx, sim)));
+    const prepared = await prepareViews();
+    if (!prepared) return;
+    if (disposed) {
+      for (const view of prepared) view.dispose();
+      return;
+    }
+    views = prepared;
     group = findGroup();
     terminal.place();
     modules.audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights, resolveTileset(sim.level).id);
@@ -120,7 +181,7 @@ export function createLevelViews(deps: {
     frame.dt = 0;
     updateViews([]);
     await warm();
-    rebuilding = false;
+    if (disposed) return;
     fadeGoal = 0;
     downloads?.shown(sim, { onTitle: false, hasProgress: true });
   }
@@ -142,6 +203,7 @@ export function createLevelViews(deps: {
       await loadingScreen.setProgress(52, 'COMPILING MATERIALS & LIGHTING');
       if (disposed) return;
       await build();
+      if (disposed) return;
       await loadingScreen.setProgress(92, 'SYNCHRONIZING ENTITIES');
       if (disposed) return;
       // The opaque overlay does the visible fade; end the shader fade so its stripes never show.
@@ -187,8 +249,10 @@ export function createLevelViews(deps: {
     build,
     travel,
     dispose() {
+      if (disposed) return;
       disposed = true;
-      for (const v of views) v.dispose();
+      clearViews();
+      for (const make of modules.views) make.release?.();
     },
   };
 }

@@ -17,7 +17,11 @@ export interface RegistryOptions {
   warn(name: string, reason: unknown): void;
 }
 
-async function optional<T>(name: string, opts: RegistryOptions, load: () => Promise<T>): Promise<T | null> {
+async function optional<T>(
+  name: string,
+  opts: Pick<RegistryOptions, 'warn'>,
+  load: () => Promise<T>,
+): Promise<T | null> {
   try {
     return await load();
   } catch (reason) {
@@ -28,10 +32,9 @@ async function optional<T>(name: string, opts: RegistryOptions, load: () => Prom
 
 /** Every module download starts at once; the order of `views` stays level first, actors second. */
 export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
-  const [audio, level, actors, narrator, places, particles] = await Promise.all([
+  const [audio, views, narrator, places, particles] = await Promise.all([
     optional<AudioEngine>('audio', opts, async () => (await import('../engine/audio')).createAudioEngine()),
-    optional('level view', opts, () => import('./view/level')),
-    optional('actors view', opts, () => import('./view/actors')),
+    loadViews(opts),
     optional<Narrator>('story', opts, async () => {
       const [{ createNarrator }, response] = await Promise.all([
         import('./story/narrator'),
@@ -43,24 +46,6 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
     optional('place files', opts, () => import('./view/level/placeFiles')),
     optional('particles', opts, () => import('./view/fx/quarks')),
   ]);
-  const views: ViewFactory[] = [];
-  if (level) {
-    views.push(async (ctx, sim) => {
-      const view = level.createLevelView(ctx, sim);
-      await view.ready;
-      return view;
-    });
-  }
-  if (actors) {
-    // Created once and kept: it rebuilds itself when the level changes.
-    let kept: ReturnType<typeof actors.createActorsView> | null = null;
-    views.push(async (ctx, sim) => {
-      kept ??= actors.createActorsView(ctx, sim);
-      const view = kept;
-      await Promise.all([view.ready, view.prepareBoss(sim), view.prepare(sim)]);
-      return { update: (s, e, f) => view.update(s, e, f), dispose: () => {} };
-    });
-  }
   return {
     views,
     audio,
@@ -68,4 +53,46 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
     createParticles: particles?.createQuarksFx,
     placeFiles: places?.placeFiles,
   };
+}
+
+/** HMR replaces only the view factories. Keep audio and story in the live session. */
+export async function loadViews(opts: Pick<RegistryOptions, 'warn'>): Promise<ViewFactory[]> {
+  const [level, actors] = await Promise.all([
+    optional('level view', opts, () => import('./view/level')),
+    optional('actors view', opts, () => import('./view/actors')),
+  ]);
+  const views: ViewFactory[] = [];
+  if (level) {
+    views.push(async (ctx, sim) => {
+      const view = level.createLevelView(ctx, sim);
+      try {
+        await view.ready;
+        return view;
+      } catch (error) {
+        view.dispose();
+        throw error;
+      }
+    });
+  }
+  if (actors) {
+    // Created once and kept: it rebuilds itself when the level changes.
+    let kept: ReturnType<typeof actors.createActorsView> | null = null;
+    const factory: ViewFactory = async (ctx, sim) => {
+      kept ??= actors.createActorsView(ctx, sim);
+      const view = kept;
+      try {
+        await Promise.all([view.ready, view.prepareBoss(sim), view.prepare(sim)]);
+      } catch (error) {
+        if (kept === view) factory.release?.();
+        throw error;
+      }
+      return { update: (s, e, f) => view.update(s, e, f), dispose: () => {} };
+    };
+    factory.release = () => {
+      kept?.dispose();
+      kept = null;
+    };
+    views.push(factory);
+  }
+  return views;
 }

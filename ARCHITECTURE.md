@@ -605,8 +605,10 @@ A new module follows all of these; `boundaries.test.ts` enforces the ones marked
 9. View modules implement `View` (`src/game/view/types.ts`) and are created by a `ViewFactory`
    listed in `src/game/registry.ts`; heavy modules load with dynamic `import()`. Hot swap as built:
    `boot.ts` accepts HMR updates of `registry.ts`, `view/level/index.ts` and
-   `view/actors/index.ts` and calls `game.hotSwapViews`, which disposes and rebuilds all views
-   without touching the simulation. The per-system `create/serialize/hydrate` contract in the
+   `view/actors/index.ts` and passes only the new view factories to `game.hotSwapViews`.
+   Audio, story and simulation stay live. Each floor drops its own views. A factory with
+   retained resources, such as the actor pool, releases them on replacement or session
+   shutdown. Failed builds discard completed views and dispose late arrivals. The per-system `create/serialize/hydrate` contract in the
    `hot-swap-modules` skill is not implemented.
 
 ## 10. Gaps between the code and these rules

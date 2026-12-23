@@ -456,8 +456,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     setMusicDriver: tension.setMusicDriver,
     async hotSwapViews(next) {
-      modules.views = next;
-      await levels.build();
+      await levels.build(next);
     },
     dispose() {
       disposed = true;

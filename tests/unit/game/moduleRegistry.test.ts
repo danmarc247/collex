@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { loadModules } from '../../../src/game/registry';
+import { loadModules, loadViews } from '../../../src/game/registry';
 
 const fail = vi.hoisted(() => ({ audio: false }));
 
@@ -40,6 +40,16 @@ describe('loadModules', () => {
     expect(m.createParticles).toBe((await import('../../../src/game/view/fx/quarks')).createQuarksFx);
   });
 
+  test('a view reload leaves audio, story and saves alone', async () => {
+    respond(true);
+    fail.audio = true;
+    const warn = vi.fn();
+    const next = await loadViews({ warn });
+    expect(next).toHaveLength(2);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   test('a module that fails is reported and left out, the rest still load', async () => {
     respond(false);
     fail.audio = true;
@@ -73,5 +83,8 @@ describe('loadModules', () => {
     expect(prepareBoss).toHaveBeenCalledTimes(2);
     expect(prepare).toHaveBeenCalledTimes(2);
     expect(dispose).not.toHaveBeenCalled();
+    factory.release?.();
+    factory.release?.();
+    expect(dispose).toHaveBeenCalledTimes(1);
   });
 });

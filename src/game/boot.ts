@@ -10,7 +10,7 @@ import { hasStartRequest } from './characterSession';
 import { createGame, type Game } from './game';
 import { showFlashNotice } from './hud/flashNotice';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
-import { loadModules } from './registry';
+import { loadModules, loadViews } from './registry';
 import { getActiveSlot, loadRoster } from './rosterStorage';
 import {
   adoptLegacySave,
@@ -160,14 +160,12 @@ if (import.meta.hot) {
   import.meta.hot.accept(['./registry.ts', './view/level/index.ts', './view/actors/index.ts'], async () => {
     if (!activeGame) return;
     try {
-      const next = await loadModules({
-        testMode,
-        seed,
-        story: null,
-        base: import.meta.env.BASE_URL,
-        warn: (name, reason) => console.warn(`hot-swap module ${name} unavailable`, reason),
+      const next = await loadViews({
+        warn(name, cause) {
+          throw new Error(`hot-swap module ${name} unavailable`, { cause });
+        },
       });
-      await activeGame.hotSwapViews(next.views);
+      await activeGame.hotSwapViews(next);
     } catch (err) {
       console.warn('hot-swap failed, reloading', err);
       import.meta.hot?.invalidate();

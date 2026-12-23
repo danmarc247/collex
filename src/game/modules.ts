@@ -9,7 +9,11 @@ import type { View, ViewContext } from './view/types';
 export type { Narrator, StoryDialogState };
 
 /** Builds a view for the current level. May load assets first. */
-export type ViewFactory = (ctx: ViewContext, sim: Sim) => View | Promise<View>;
+export interface ViewFactory {
+  (ctx: ViewContext, sim: Sim): View | Promise<View>;
+  /** Release shared resources only when this factory leaves the game. */
+  release?(): void;
+}
 
 /**
  * Everything the game loop plugs in. Each entry can be swapped or left out: the loop runs

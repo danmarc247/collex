@@ -184,7 +184,77 @@ describe('level change', () => {
     expect(onFatal).toHaveBeenCalledWith(new Error('no shader'));
     expect(levels).toMatchObject({ rebuilding: false, travelling: false, warming: false });
     expect(controls.fade).toBe(0);
+    expect(log).toContain('dispose view');
   });
+
+  test('a retained factory survives floor changes and releases once per swap or shutdown', async () => {
+    const { levels } = setup();
+    const make = () => Object.assign(() => ({ update: vi.fn(), dispose: vi.fn() }), { release: vi.fn() });
+    const old = make(),
+      next = make();
+    await levels.build([old]);
+    await levels.build();
+    expect(old.release).not.toHaveBeenCalled();
+    await levels.build([next]);
+    expect(old.release).toHaveBeenCalledTimes(1);
+    expect(next.release).not.toHaveBeenCalled();
+    levels.dispose();
+    levels.dispose();
+    expect(next.release).toHaveBeenCalledTimes(1);
+  });
+
+  test('shutdown during preparation disposes the late view without mounting it', async () => {
+    const { levels } = setup();
+    const view = { update: vi.fn(), dispose: vi.fn() };
+    let resolve!: () => void;
+    const ready = new Promise<void>((r) => {
+      resolve = r;
+    });
+    const result = levels.build([
+      async () => {
+        await ready;
+        return view;
+      },
+    ]);
+    levels.dispose();
+    resolve();
+    await result;
+    expect(view.dispose).toHaveBeenCalledTimes(1);
+    expect(view.update).not.toHaveBeenCalled();
+    expect(log).not.toContain('terminal placed');
+    expect(log).not.toContain('warm');
+  });
+
+  test('a rejected view reports immediately and releases both ready and late siblings', async () => {
+    const { levels } = setup();
+    const ready = { update: vi.fn(), dispose: vi.fn() };
+    const late = { update: vi.fn(), dispose: vi.fn() };
+    let finish!: () => void;
+    const pending = new Promise<void>((r) => {
+      finish = r;
+    });
+    const result = levels.build([
+      () => ready,
+      async () => {
+        await pending;
+        return late;
+      },
+      () => {
+        throw new Error('invalid kit');
+      },
+    ]);
+    try {
+      await expect(result).rejects.toThrow('invalid kit');
+      expect(ready.dispose).toHaveBeenCalledTimes(1);
+      expect(levels.rebuilding).toBe(false);
+    } finally {
+      finish();
+    }
+    await vi.waitFor(() => expect(late.dispose).toHaveBeenCalledTimes(1));
+    expect(log).not.toContain('terminal placed');
+    levels.dispose();
+    expect(ready.dispose).toHaveBeenCalledTimes(1);
+  }, 1500);
 
   test('nothing travels after dispose', async () => {
     const { levels } = setup();
