@@ -9,7 +9,8 @@ import {
 } from '../../engine/input';
 import { createControls } from './controlsScreen';
 import { createDialog, type Dialog } from './dialog';
-import { h, setAttr, setHidden, setStyle, setText } from './dom';
+import { h, setAttr, setHidden } from './dom';
+import { clamp, syncSettingsFields } from './settingsFields';
 import { listUiSkins, resolveSkinId } from './skinRegistry';
 import type { HudIntents, HudState, Settings } from './state';
 import { STR } from './strings';
@@ -134,15 +135,6 @@ export function computeReboundKeybinds(
     }
   }
   return overrides;
-}
-
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
-
-/** Tells the slider track how far to fill (`--fill`, read by hud.css). */
-function syncRangeFill(input: HTMLInputElement, value: number, min: number, max: number): void {
-  setStyle(input, '--fill', `${Math.round(((value - min) / (max - min)) * 100)}%`);
 }
 
 function detachEl(el: HTMLElement): void {
@@ -506,34 +498,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
 
   const syncControls = (v: Settings) => {
     syncedSettings = v;
-    const syncSlider = (key: string, value: number, min = 0, max = 1) => {
-      const input = inputs[key] as HTMLInputElement;
-      const val = clamp(value, min, max);
-      if (input.valueAsNumber !== val) input.value = String(val);
-      syncRangeFill(input, val, min, max);
-      setText(outputs[key] as HTMLElement, `${String(Math.round(val * 100))}%`);
-    };
-    for (const k of ['master', 'effects', 'ambience', 'music', 'shakeScale', 'flashScale'] as const) {
-      syncSlider(k, Number.isFinite(v[k]) ? v[k] : 0);
-    }
-    syncSlider('hudScale', Number.isFinite(v.hudScale) ? v.hudScale : v.textScale, 0.85, 1.3);
-    syncSlider('minimapOpacity', Number.isFinite(v.minimapOpacity) ? v.minimapOpacity : 0.95, 0.2, 1);
-
-    (inputs.reducedMotion as HTMLInputElement).checked = v.reducedMotion;
-    (inputs.reduceFlashing as HTMLInputElement).checked = v.reduceFlashing;
-    (inputs.subtitles as HTMLInputElement).checked = v.subtitles;
-    (inputs.combatText as HTMLInputElement).checked = v.combatText;
-    (inputs.enemyNameplates as HTMLInputElement).checked = v.enemyNameplates;
-    (inputs.compactHud as HTMLInputElement).checked = Boolean(v.compactHud);
-    (inputs.hudAutoFade as HTMLInputElement).checked = v.hudAutoFade !== false;
-    (inputs.autoPickupScrip as HTMLInputElement).checked = v.autoPickupScrip !== false;
-    (inputs.muted as HTMLInputElement).checked = Boolean(v.muted);
-
-    for (const key of ['paintDecay', 'hubNameplates', 'quality', 'uiSkin', 'uiScale'] as const) {
-      const select = inputs[key] as HTMLSelectElement;
-      const value = key === 'uiSkin' ? resolveSkinId(v.uiSkin) : String(v[key]);
-      if (select.value !== value) select.value = value;
-    }
+    syncSettingsFields(v, inputs, outputs);
     controls.update(v);
   };
   syncTabVisibility();
