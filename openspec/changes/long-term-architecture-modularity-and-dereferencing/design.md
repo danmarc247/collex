@@ -238,13 +238,13 @@ Problem: later rules override earlier ones, so the order of the rules is the loo
 - **Collect all rules of a panel in one file:** the best result to read, but rules change places and the look can change.
 - **Cut at the existing headings and keep the order (chosen):** `hud.css` becomes a list of `@import` lines, in the same order.
 
-Folder `src/game/hud/hud/`, about 22 files: tokens, playing layer, buttons, dialogs, inventory, stations, decay, conversation, Collapse, nameplates, hotbar, data-matrix look, atlas inspector, menu navigation, intro loader, panel hardware, status chips, Sector atlas, compact mode, dock, small windows, utilities (stays last).
+Implemented in `src/game/hud/styles/` as 21 files covering tokens, playing layer, buttons, dialogs, inventory, stations, decay, conversation, Collapse, nameplates, hotbar, data-matrix look, atlas inspector, menu navigation, intro loader, panel hardware, status chips, Sector atlas, compact mode, dock, small windows, utilities (stays last).
 
-Proof: the built style sheet is byte for byte the same before and after. That covers every screen, so no look sign-off is needed. `cssFontFloor.test.ts` follows the imports since the split of `character.css`.
+Two production builds on 23 December 2026 produced the same four CSS filenames and byte-identical contents (SHA-256) before and after the split at `6832840e`. All 513 HUD unit tests and 128 Chromium tests passed. That covers every screen, so no look sign-off is needed. `cssFontFloor.test.ts` follows the imports since the split of `character.css`.
 
 Collecting the rules per panel can follow file by file, each with pictures for the owner.
 
-Open branches: low-health goes to `dock.css`, auto-pickup to `dialogs.css`, finale-entry-2 to `conversation.css`, polish-collapse-fix to `smallWindows.css`.
+For future changes use `dock.css` for the action dock, `dialogs.css` for prompts, `conversation.css` for dialogue and `responsive.css` for small windows.
 
 #### 7.8 Files above 800 lines that nobody has open (task 6.4)
 

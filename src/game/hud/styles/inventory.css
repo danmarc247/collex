@@ -1,0 +1,139 @@
+/* inventory */
+.dlg-inventory {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(1000px, calc(100vw - 32px));
+  z-index: 50;
+}
+.inv-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.doll {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.bag {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+}
+.cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  background: var(--night);
+  border: 1px solid #3a3d45;
+  border-bottom: 3px solid var(--tier, #3a3d45);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px;
+  font-size: max(var(--font-min), 0.86em);
+  cursor: pointer;
+  position: relative;
+  border-radius: 0;
+  overflow: hidden;
+}
+.cell:hover {
+  background: var(--concrete);
+}
+.cell-empty {
+  cursor: default;
+  border-bottom-color: #3a3d45;
+}
+.slot {
+  aspect-ratio: auto;
+  min-height: 68px;
+  font-size: max(var(--font-min), 0.86em);
+}
+.slot-name {
+  font-size: max(var(--font-min), 0.86em);
+  color: var(--muted);
+}
+.cell-name {
+  font-weight: 700;
+}
+.cell-pips {
+  color: var(--tier, var(--ink));
+  letter-spacing: -0.15em;
+  font-size: max(var(--font-min), 0.9em);
+}
+.cell-cal {
+  position: absolute;
+  right: 2px;
+  top: 1px;
+  color: var(--amber);
+  font-size: max(var(--font-min), 0.9em);
+}
+.bag-empty {
+  grid-column: 1 / -1;
+}
+.inspector {
+  border: 1px solid #3a3d45;
+  background: var(--night);
+  padding: 10px;
+  min-height: 120px;
+}
+.tt-title {
+  font-weight: 700;
+  font-size: 1.05em;
+  margin-bottom: 4px;
+}
+.tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: max(var(--font-min, 12px), 0.88em);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.tier-pips {
+  letter-spacing: -0.12em;
+}
+.tt-lines {
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tt-flavor {
+  font-style: italic;
+  color: var(--muted);
+  margin: 8px 0;
+}
+.tt-compare {
+  border-top: 1px solid #3a3d45;
+  padding-top: 6px;
+  margin-top: 6px;
+}
+.tt-compare-head {
+  font-size: max(var(--font-min), 0.86em);
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+.tt-delta {
+  display: flex;
+  gap: 8px;
+  font-size: max(var(--font-min, 12px), 0.94em);
+}
+.tt-delta.up .tt-delta-val {
+  color: var(--cyan);
+}
+.tt-delta.down .tt-delta-val {
+  color: var(--crimson);
+}
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #3a3d45;
+}

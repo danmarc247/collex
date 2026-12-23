@@ -1,0 +1,134 @@
+/* Compact HUD mode: tightens padding/gaps and caps zone widths to avoid overlap */
+.hud[data-hud-compact="true"] .zone {
+  gap: var(--ui-space-unit, 4px);
+}
+.hud[data-hud-compact="true"] .zone-bl {
+  left: 12px;
+  bottom: 12px;
+  width: min(280px, max(142px, 50vw - 408px));
+}
+/* The unified dock already shows vitals and both meters at every size. */
+.hud .zone-bl .bars,
+.hud .zone-bl .meters {
+  display: none;
+}
+.hud[data-hud-compact="true"] .zone-tl {
+  left: 12px;
+  top: 12px;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+}
+.hud[data-hud-compact="true"] .streak {
+  transform-origin: left center; /* the kill pulse must not grow over the currencies */
+  align-items: center;
+  padding: 2px 10px;
+}
+.hud[data-hud-compact="true"] .streak-num {
+  font-size: 1.15em;
+}
+.hud[data-hud-compact="true"] .zone-tc {
+  top: 10px;
+  width: min(480px, calc(100vw - 312px));
+}
+.hud[data-hud-compact="true"] .zone-tr {
+  right: 12px;
+  top: 12px;
+}
+.hud[data-hud-compact="true"] .zone-bc {
+  bottom: 10px;
+  width: min(640px, 92vw);
+}
+.hud[data-hud-compact="true"] .currencies {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+}
+.hud[data-hud-compact="true"] .currencies .cur-name {
+  display: none;
+}
+.hud[data-hud-compact="true"] .hints,
+.hud .zone-bc:has(.prompt:not([hidden]), .story-dlg:not([hidden]), .bark) .hints {
+  display: none;
+}
+
+/* Context-aware idle auto-fade (disabled under high-contrast-telemetry via --ui-hud-idle-opacity: 1) */
+.hud[data-hud-autofade="true"][data-hud-context="combat"] .zone-tl {
+  opacity: var(--ui-hud-idle-opacity, 0.58);
+  transition: opacity var(--ui-motion-fast, 120ms) ease;
+}
+.hud[data-hud-autofade="true"][data-hud-context="combat"] .zone-tl:hover {
+  opacity: 1;
+}
+
+/* At 720p the logo and two flavour lines give way so that the whole title screen fits without scrolling. */
+@media (max-height: 800px) {
+  .hud .dlg-title-screen .logo {
+    font-size: 3rem;
+  }
+  .hud .title-boot-telemetry li:nth-child(n + 3) {
+    display: none;
+  }
+}
+/* No room beside the dock: status chips stack above it. */
+@media (max-width: 1124px), (max-height: 440px) {
+  .hud[data-hud] .zone-bl {
+    bottom: 86px;
+    width: 142px;
+  }
+}
+/* 640x360 and other small windows: the top centre column drops below the corner readouts. */
+@media (max-width: 780px), (max-height: 440px) {
+  .hud[data-hud-compact="true"] .zone-tc {
+    top: 46px;
+  }
+  .hud .place-name {
+    padding: 2px 8px;
+    letter-spacing: 0.06em;
+  }
+  .hud .barks {
+    bottom: 114px;
+    max-width: calc(100vw - 328px);
+  }
+  .hud .bark:not(:last-child) {
+    display: none;
+  }
+  .hud .story-dlg {
+    box-sizing: border-box;
+    max-height: calc(100dvh - 84px);
+    padding: 10px 14px;
+  }
+  .hud .story-lines {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .hud[data-overlay="station"]:not([data-collapse="on"]) .barks {
+    visibility: hidden;
+  }
+  .hud .dlg-title-screen .logo {
+    font-size: 2rem;
+  }
+  .hud .dlg-title-screen .tagline,
+  .hud .dlg-title-screen .title-boot-telemetry {
+    display: none;
+  }
+}
+/* Short but wide enough: roster and launch buttons side by side, so the launch button needs no scroll. */
+@media (max-height: 600px) and (min-width: 600px) {
+  .hud .dlg-title-screen .dlg-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .hud .dlg-title-screen .title-footer {
+    grid-column: 1 / -1;
+  }
+  .hud .dlg-title-screen .title-roster-grid {
+    grid-template-columns: 1fr;
+  }
+  .hud .dlg-title-screen .menu-buttons .btn {
+    white-space: normal;
+  }
+}

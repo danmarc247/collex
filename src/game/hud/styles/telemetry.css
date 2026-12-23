@@ -1,0 +1,114 @@
+/* ============================================================================
+ * CLINICAL SWISS MONOCHROME DATA-MATRIX OVERRIDE (ref-10, ref-11, ref-23, ref-30, ref-37)
+ * ============================================================================ */
+
+.hud .currencies,
+.hud .bars,
+.hud .vitals,
+.hud .stims,
+.hud .stim-box,
+.hud .hotbar,
+.hud .streak,
+.hud .streak-box {
+  background: #000000;
+  border: 1px solid #3a3d45;
+  border-left: 2px solid rgba(245, 245, 247, 0.72);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.hud .cur-val,
+.hud .bar-num,
+.hud .stim-num,
+.hud .streak-num {
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.hud .cur-name,
+.hud .bar-label,
+.hud .meter-label,
+.hud .stim-label,
+.hud .place-name,
+.hud .place-sub {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: max(var(--font-min), 0.86em);
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.hud .meter-label,
+.hud .meter-num {
+  color: #c8ccd4;
+}
+
+.hud[data-decay="high"]:not(.reduced-motion) .bar-label {
+  animation: label-jitter 2.4s steps(1) infinite;
+}
+
+.hud .place-name {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: max(var(--font-min, 12px), 0.95em);
+  letter-spacing: 0.34em;
+  color: #ffffff;
+  text-shadow: 0 1px 2px #000000;
+}
+
+.hud .bar-track {
+  background: #000000;
+  border: 1px solid #3a3d45;
+  height: 7px;
+}
+
+.hud .bar-hp .bar-fill {
+  background: repeating-linear-gradient(90deg, #f5f5f7 0 3px, transparent 3px 5px);
+  box-shadow: none;
+}
+
+.hud .bar-energy .bar-fill,
+.hud .bar-en .bar-fill {
+  background: repeating-linear-gradient(90deg, rgba(245, 245, 247, 0.68) 0 2px, transparent 2px 4px);
+  box-shadow: none;
+}
+
+.hud .bar-hp.low .bar-fill {
+  background: repeating-linear-gradient(90deg, #ff2442 0 3px, transparent 3px 5px);
+}
+
+.hud .hb-lbl,
+.hud .hb-badge {
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+}
+
+.hud .hb-badge {
+  background: #ff2442;
+  color: #000000;
+  padding: 0 3px;
+}
+
+.hud .hotbar-slot {
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  min-width: 68px;
+}
+
+.hud .hotbar-slot:hover,
+.hud .hotbar-slot.active {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+.hud .hotbar-slot:hover .hb-key,
+.hud .hotbar-slot:hover .hb-lbl,
+.hud .hotbar-slot.active .hb-key,
+.hud .hotbar-slot.active .hb-lbl {
+  color: #000000;
+}

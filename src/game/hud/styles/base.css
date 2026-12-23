@@ -1,0 +1,115 @@
+/* COLLEX HUD — Clinical Swiss Monochrome Data-Matrix Design System (ref-10, ref-11, ref-23, ref-30, ref-37). */
+:root {
+  --grid-unit: 4px;
+  --grid-gap: 8px;
+  --font-min: 12px;
+}
+.hud {
+  --grid-unit: 4px;
+  --grid-gap: 8px;
+  --font-min: 12px;
+  --night: var(--ui-surface-base, #000000);
+  --glass: var(--ui-surface-panel, rgba(0, 0, 0, 0.94));
+  --glass-strong: var(--ui-surface-base, #000000);
+  --border-neon: var(--ui-border-subtle, #3a3d45);
+  --concrete: var(--ui-surface-elevated, #1c1c1e);
+  --concrete-2: var(--ui-surface-elevated, #0a0a0c);
+  --amber: var(--ui-accent-secondary, #ffb347);
+  --cyan: var(--ui-accent-primary, #18e0d0);
+  --magenta: var(--ui-accent-danger, #ff2442);
+  --crimson: var(--ui-status-hp, #ff2442);
+  --ochre: var(--ui-status-xp, #c8a258);
+  --uv: var(--ui-rarity-epic, #b088ff);
+  --ink: var(--ui-ink, #f5f5f7);
+  --muted: var(--ui-ink-muted, #8c8c94);
+  --font-serif: "Bodoni Moda", "Didot", Georgia, serif;
+  --font-display: var(--ui-font-display, "Inter", "Noto Sans", system-ui, sans-serif);
+  --font-body: var(--ui-font-body, "Inter", "Noto Sans", system-ui, sans-serif);
+  --font-mono: var(
+    --ui-font-mono,
+    "IBM Plex Mono",
+    ui-monospace,
+    "SFMono-Regular",
+    Menlo,
+    Consolas,
+    monospace
+  );
+  --hud-scale: var(--ui-hud-scale, 1);
+  --decay: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  font-family: var(--font-body);
+  font-size: max(var(--font-min), 14px * var(--hud-scale));
+  color: var(--ink);
+  line-height: 1.4;
+  text-transform: none;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+.hud *,
+.hud *::before,
+.hud *::after {
+  box-sizing: border-box;
+}
+.hud button,
+.hud input,
+.hud select {
+  pointer-events: auto;
+  font: inherit;
+}
+.hud h1,
+.hud h2,
+.hud h3,
+.hud h4,
+.hud p,
+.hud ul,
+.hud dl,
+.hud dd {
+  margin: 0;
+  padding: 0;
+}
+.hud ul {
+  list-style: none;
+}
+.hud .muted {
+  color: var(--muted);
+}
+.hud .small {
+  font-size: max(var(--font-min), 0.86em);
+}
+.hud h1,
+.hud h2,
+.hud h3,
+.hud h4,
+.bar-label,
+.meter-label,
+.btn,
+.slot-name,
+.stim-label,
+.streak-label,
+.cur-name,
+.place-name {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+}
+.hud :focus-visible {
+  outline: var(--ui-focus-width, 2px) solid var(--ui-border-focus, var(--cyan));
+  outline-offset: 2px;
+}
+.mono,
+.bar-num,
+.cur-val,
+.stim-num,
+.streak-num,
+.meter-num,
+.price,
+.fps,
+.set-val,
+.hud kbd,
+.hud dd {
+  font-family: var(--font-mono);
+}

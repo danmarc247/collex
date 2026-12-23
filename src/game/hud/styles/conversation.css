@@ -1,0 +1,63 @@
+/* ---------- interactive story conversation ---------- */
+.story-dlg {
+  pointer-events: auto;
+  width: min(640px, 86vw);
+  background: var(--night);
+  border: 1px solid #3a3d45;
+  border-left: 2px solid var(--crimson);
+  padding: 14px 18px;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.story-speaker {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--amber);
+  font-weight: 700;
+}
+.story-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.story-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.story-tag {
+  color: var(--cyan);
+  font-weight: 700;
+}
+.story-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.story-choice {
+  pointer-events: auto;
+  text-align: left;
+  background: var(--night);
+  border: 1px solid #3a3d45;
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 13px;
+}
+.story-choice:hover,
+.story-choice:focus-visible {
+  background: var(--concrete-2);
+  border-color: var(--cyan);
+  outline: none;
+}
+.story-num {
+  color: var(--amber);
+  font-weight: 700;
+}

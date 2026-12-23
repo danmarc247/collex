@@ -1,0 +1,75 @@
+/* ---------- Design System matte void framing, typography & enemy HP bars ---------- */
+.zone-tr {
+  right: 24px;
+  top: 24px;
+}
+.zone-tc {
+  top: 24px;
+  gap: 12px;
+}
+.hud .zone-tc > .prologue-banner {
+  text-align: left;
+}
+.hud .zone-tc > .boss-hud,
+.hud .zone-tc > .sector-clearance-hud {
+  position: static;
+  top: auto;
+  left: auto;
+  transform: none;
+}
+.zone-bc {
+  bottom: 20px;
+}
+.bars,
+.currencies,
+.stims,
+.dlg-screen {
+  background: var(--night);
+  backdrop-filter: none;
+  border: 1px solid var(--border-neon);
+  box-shadow: none;
+}
+.bars {
+  padding: 14px 16px;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.currencies {
+  padding: 12px 16px;
+  border-left: 2px solid var(--amber);
+}
+.stims {
+  padding: 10px 14px;
+}
+.dlg-title-screen {
+  padding: 36px 44px;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}
+.logo {
+  font-size: 3.4em;
+  letter-spacing: 0.26em;
+  color: var(--ink);
+  text-shadow: none;
+}
+.btn-big {
+  padding: 14px 26px;
+  font-size: 1.08em;
+  border-color: var(--ink);
+  background: var(--night);
+  box-shadow: none;
+}
+.btn-big:hover {
+  background: var(--ink);
+  color: var(--night);
+  box-shadow: none;
+}
+.float-new {
+  animation: float-pop 0.16s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes float-pop {
+  0% {
+    scale: 1.55;
+  }
+  100% {
+    scale: 1;
+  }
+}

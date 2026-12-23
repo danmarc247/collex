@@ -1,0 +1,69 @@
+/* ---------- ARPG Action Hotbar ---------- */
+.hotbar {
+  display: flex;
+  gap: var(--grid-gap);
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  background: var(--night);
+  backdrop-filter: none;
+  border: 1px solid #3a3d45;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
+}
+.hb-slot {
+  position: relative;
+  min-width: 68px;
+  min-height: 48px;
+  padding: var(--grid-unit) var(--grid-gap);
+  background: var(--night);
+  border: 1px solid #3a3d45;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: auto;
+  cursor: default;
+}
+.hb-click {
+  cursor: pointer;
+}
+.hb-click:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--night);
+}
+.hb-key {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--amber);
+  letter-spacing: 0.12em;
+}
+.hb-name {
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+.hb-click:hover .hb-key,
+.hb-click:hover .hb-name {
+  color: var(--night);
+}
+.hb-badge {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.1;
+  font-weight: 700;
+  color: var(--night);
+}
+.hb-dim {
+  opacity: 0.48;
+  border-color: #2a2d34;
+}
