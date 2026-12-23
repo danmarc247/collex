@@ -8,8 +8,6 @@ import {
   createWorldMap,
   formatZoneTag,
   hexCss,
-  isHubUnlocked,
-  isZoneUnlocked,
   sceneForSector,
   sectorDispatch,
 } from '../../../src/game/hud/worldMap';
@@ -634,20 +632,5 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     expect(params.get('scene')).toBe('foundry');
     expect(params.get('tileset')).toBe('wet_room_finale');
     expect(params.get('dev')).toBe('1');
-  });
-
-  test('pure lock helpers evaluate sector and zone progression deterministically', () => {
-    const inst1Zones: TilesetId[] = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
-    expect(isHubUnlocked(1)).toBe(true);
-    expect(isHubUnlocked(2)).toBe(false);
-    expect(isHubUnlocked(2, { outpost2Authorized: true })).toBe(true);
-    expect(isHubUnlocked(3, { outpost2Authorized: true })).toBe(false);
-    expect(isHubUnlocked(5, {}, true)).toBe(true);
-
-    expect(isZoneUnlocked(1, 0, inst1Zones)).toBe(true);
-    expect(isZoneUnlocked(1, 1, inst1Zones)).toBe(false);
-    expect(isZoneUnlocked(1, 1, inst1Zones, { clearedZones: ['corroded_noir'] })).toBe(true);
-    expect(isZoneUnlocked(1, 2, inst1Zones, { clearedZones: ['corroded_noir'] })).toBe(false);
-    expect(isZoneUnlocked(1, 2, inst1Zones, { clearedZones: ['corroded_noir', 'subdeck_media'] })).toBe(true);
   });
 });

@@ -276,3 +276,26 @@ test('after the first kill, the atlas shows only known bosses and follows relic 
   store.setState({ campaign: progress });
   expect(host.querySelector('.wm-relics')).toBeNull();
 });
+
+test('late deployment uses a live command and follows final gate changes while the atlas is open', () => {
+  const url = window.location.href;
+  store.setState({ scene: 'hub', depth: 3, campaign: { ...campaign(['white_void']), outpost4Open: true } });
+  key('n');
+  const node = (id: string) => q<HTMLButtonElement>(`[data-testid=world-map] [data-tileset=${id}]`);
+  node('white_void').click();
+  expect(commands).toEqual([{ type: 'deploy_zone', zoneId: 'white_void' }]);
+  expect(atlasOpen()).toBe(false);
+  const gate = { depth: 4, sector: 'Sector V', zones: [], back: [], onward: null };
+  const story = { chapter15Told: true, knowledge: 90 };
+  store.setState({
+    depth: 4,
+    outpostGate: { ...gate, finale: { missing: ['knowledge'], story: { ...story, knowledge: 89 } } },
+  });
+  key('n');
+  expect(node('wet_room_finale').disabled).toBe(true);
+  store.setState({ outpostGate: { ...gate, finale: { missing: [], story } } });
+  node('wet_room_finale').click();
+  expect(commands.at(-1)).toEqual({ type: 'deploy_finale', ...story });
+  expect(window.location.href).toBe(url);
+  expect(hud.capturesInput()).toBe(false);
+});

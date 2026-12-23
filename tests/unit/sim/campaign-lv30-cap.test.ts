@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { isHubUnlocked, isZoneUnlocked, type WorldMapUnlockState } from '../../../src/game/hud/worldMap';
+import { buildCampaignProgress } from '../../../src/game/contracts/campaignProgress';
+import { atlasHubAccess, atlasZoneAccess } from '../../../src/game/hud/worldMap';
 import { SECTORS, type TilesetId } from '../../../src/game/view/level/tilesets';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { DYNAMIC_RARITY_TIERS } from '../../../src/sim/items/dynamicRarityScaling';
@@ -180,29 +181,19 @@ describe('Post-Finale Lv 30 Freeroam Unlock (CAP30-01)', () => {
   });
 
   test('worldMap unlocks all 5 Sectors, 5 Outposts, and 16 Zones when finaleBossDefeated is true (without devOverride)', () => {
-    const lockedState: WorldMapUnlockState = {
-      clearedZones: [],
-      outpost2Authorized: false,
-      finaleBossDefeated: false,
-    };
-    expect(isHubUnlocked(1, lockedState, false)).toBe(true);
-    expect(isHubUnlocked(2, lockedState, false)).toBe(false);
-    expect(isHubUnlocked(5, lockedState, false)).toBe(false);
-
-    const freeroamState: WorldMapUnlockState = {
-      clearedZones: [],
-      outpost2Authorized: false,
-      finaleBossDefeated: true,
-    };
-
+    const sim = makeSim(7, 'hub');
+    const place = () => ({ scene: 'hub' as const, depth: 0, campaign: buildCampaignProgress(sim) });
+    expect(atlasHubAccess('hub_collapse', place()).locked).toBe(true);
+    recordFinaleBossDefeated(sim);
+    const open = place();
     let unlockedHubs = 0;
     let unlockedZones = 0;
     for (const group of SECTORS) {
-      expect(isHubUnlocked(group.sector, freeroamState, false)).toBe(true);
+      expect(atlasHubAccess(group.hub, open).locked).toBe(false);
       unlockedHubs++;
       const allZones: TilesetId[] = [...group.zones, ...(group.finale ? [group.finale] : [])];
-      for (const [zoneIdx] of allZones.entries()) {
-        expect(isZoneUnlocked(group.sector, zoneIdx, allZones, freeroamState, false)).toBe(true);
+      for (const id of allZones) {
+        expect(atlasZoneAccess(id, open).locked, id).toBe(false);
         unlockedZones++;
       }
     }

@@ -18,14 +18,6 @@ import { h } from './dom';
 import { createMapKey } from './minimap/mapKey';
 import type { HudIntents, HudState } from './state';
 
-export interface WorldMapCampaignState {
-  readonly clearedZones?: readonly string[];
-  readonly outpost2Authorized?: boolean;
-  readonly finaleBossDefeated?: boolean;
-}
-
-export type WorldMapUnlockState = WorldMapCampaignState;
-
 export interface WorldMapOptions {
   readonly devOverride?: boolean;
 }
@@ -36,34 +28,6 @@ export function isDevOverrideActive(search?: string, explicitOverride?: boolean)
   if (explicitOverride) return true;
   const query = search ?? (typeof window !== 'undefined' && window.location ? window.location.search : '');
   return new URLSearchParams(query).get('dev') === '1';
-}
-
-export function isHubUnlocked(
-  sector: number,
-  campaign?: WorldMapCampaignState,
-  devOverride?: boolean,
-): boolean {
-  if (devOverride || campaign?.finaleBossDefeated) return true;
-  if (sector === 1) return true;
-  if (sector === 2) return Boolean(campaign?.outpost2Authorized);
-  return false;
-}
-
-export function isZoneUnlocked(
-  sector: number,
-  zoneIdx: number,
-  allZones: readonly TilesetId[],
-  campaign?: WorldMapCampaignState,
-  devOverride?: boolean,
-): boolean {
-  if (devOverride || campaign?.finaleBossDefeated) return true;
-  if (sector !== 1 && sector !== 2) return false;
-  if (sector === 2 && !campaign?.outpost2Authorized) return false;
-  if (zoneIdx <= 0) return true;
-  const prevZone = allZones[zoneIdx - 1];
-  if (!prevZone) return false;
-  const clearedSet = new Set(campaign?.clearedZones ?? []);
-  return clearedSet.has(prevZone);
 }
 
 export function sectorDispatch(sector: number, idx = 0): string {
@@ -90,7 +54,7 @@ function forceTileset(scene: string, tileset: TilesetId): void {
   window.location.search = buildDeployUrl(window.location.search, scene, tileset);
 }
 
-const OUTPOST_NAMES = ['Outpost-04', 'Outpost II'] as const;
+const OUTPOST_NAMES = ['Outpost-04', 'Outpost II', 'Outpost III', 'Outpost IV', 'Outpost V'] as const;
 
 /** What the atlas may do with a node: the same rules as the gate of the outpost the player stands in. */
 export interface AtlasNodeAccess {
@@ -101,12 +65,18 @@ export interface AtlasNodeAccess {
   readonly note: string | null;
 }
 
-type AtlasPlace = Pick<HudState, 'scene' | 'depth' | 'campaign'>;
+type AtlasPlace = Pick<HudState, 'scene' | 'depth' | 'campaign' | 'outpostGate'>;
 
 const LOCKED: AtlasNodeAccess = { locked: true, command: null, note: null };
 const HERE: AtlasNodeAccess = { locked: false, command: null, note: 'You are here' };
 
-const TRAVEL_HUBS = ['projection_sanctuary', 'hub_foundry', 'hub_gallery'] as const;
+const TRAVEL_HUBS = [
+  'projection_sanctuary',
+  'hub_foundry',
+  'hub_gallery',
+  'hub_bleach',
+  'hub_collapse',
+] as const;
 const SECTOR1_ZONES = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'] as const;
 const SECTOR2_ZONES = ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'] as const;
 
@@ -118,24 +88,36 @@ export function atlasHubAccess(hub: TilesetId, place: AtlasPlace): AtlasNodeAcce
   if (inHub && place.depth === depth) return HERE;
   if (depth === 1 && !place.campaign?.outpost2Open) return LOCKED;
   if (depth === 2 && !place.campaign?.outpost3Open) return LOCKED;
+  if (depth === 3 && !place.campaign?.outpost4Open) return LOCKED;
+  if (depth === 4 && !place.campaign?.outpost5Open) return LOCKED;
   if (!inHub) return { locked: false, command: null, note: 'Travel from an outpost' };
   return { locked: false, command: { type: 'travel_hub', hubId }, note: null };
 }
 
 export function atlasZoneAccess(zone: TilesetId, place: AtlasPlace): AtlasNodeAccess {
   if (place.campaign?.currentZone === zone) return HERE;
-  if (!place.campaign?.openZones.includes(zone)) return LOCKED;
+  const group = SECTORS.find((g) => g.finale === zone || g.zones.some((id) => id === zone));
+  if (!group) return LOCKED;
+  const depth = group.sector - 1;
+  const gate = place.outpostGate?.depth === depth ? place.outpostGate : null;
+  const finale = group.finale === zone;
+  const unlocked = finale
+    ? gate?.finale?.missing.length === 0
+    : (gate?.zones.find((z) => z.id === zone)?.unlocked ?? place.campaign?.openZones.includes(zone));
+  if (!unlocked && !place.campaign?.freeRoam) return LOCKED;
+  if (place.scene !== 'hub' || place.depth !== depth)
+    return { locked: false, command: null, note: `Deploy at ${OUTPOST_NAMES[depth]}` };
+  if (finale) {
+    if (!gate?.finale || gate.finale.missing.length) return LOCKED;
+    return { locked: false, command: { type: 'deploy_finale', ...gate.finale.story }, note: null };
+  }
   const zone1 = SECTOR1_ZONES.find((id) => id === zone);
   const zone2 = SECTOR2_ZONES.find((id) => id === zone);
-  const command: Command | null = zone1
+  const command: Command = zone1
     ? { type: 'deploy_sector1_zone', zoneId: zone1 }
     : zone2
       ? { type: 'deploy_sector2_zone', zoneId: zone2 }
-      : null;
-  if (!command) return LOCKED;
-  const depth = zone1 ? 0 : 1;
-  if (place.scene !== 'hub' || place.depth !== depth)
-    return { locked: false, command: null, note: `Deploy at ${OUTPOST_NAMES[depth]}` };
+      : { type: 'deploy_zone', zoneId: zone };
   return { locked: false, command, note: null };
 }
 
@@ -188,6 +170,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
       scene: activeScene,
       depth: lastState?.depth ?? 0,
       campaign: lastState?.campaign,
+      outpostGate: lastState?.outpostGate,
     };
     const travel = (access: AtlasNodeAccess, scene: string, tileset: TilesetId): void => {
       if (devUnlocked) {
@@ -355,7 +338,8 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
         lastState.scene !== s.scene ||
         lastState.depth !== s.depth ||
         lastState.character?.level !== s.character?.level ||
-        lastState.campaign !== s.campaign;
+        lastState.campaign !== s.campaign ||
+        lastState.outpostGate !== s.outpostGate;
       lastState = s;
       if (changed && open) render();
     },
