@@ -173,7 +173,7 @@ A dodge SHALL last 15 steps (0.25 s) and cover 7.8 m along the move intent (the 
 Distance variants: 7.8 m base, 8.268 m with +6 percent, 8.502 m with +9 percent, 8.736 m with +12 percent.
 
 ### Requirement: Dodge invulnerability, cooldown and cancel
-A dodge SHALL grant 12 steps (0.2 s) of invulnerability starting in the step it fires, so the last 3 steps of the 15-step roll are vulnerable. After a dodge the next one SHALL wait 37 steps from the start of the first (15 roll steps plus 22), the 22 shortened by the cooldown percentage down to a floor of 20 percent of the 22 (rounded). A dodge SHALL cancel the recovery phase of an attack but not its wind-up or active phase.
+A dodge SHALL grant 12 steps (0.2 s) of invulnerability starting in the step it fires, so the last 3 steps of the 15-step roll are vulnerable. After a dodge the next one SHALL wait 37 steps from the start of the first (15 roll steps plus 22), the 22 shortened by the cooldown percentage down to a floor of 20 percent of the 22 (rounded). A dodge SHALL cancel the wind-up and the recovery of an attack at once. Pressed in the active part, it SHALL start on the first recovery step.
 
 #### Scenario: Iframes cover the first 12 steps
 - **WHEN** a strike lands on the player in step 11 of a dodge (the start step is step 0) and another in step 12
@@ -191,9 +191,13 @@ A dodge SHALL grant 12 steps (0.2 s) of invulnerability starting in the step it 
 - **WHEN** a halberd first-combo attack (12 wind-up, 4 active, 14 recovery steps) is in step 20 and the dodge action fires
 - **THEN** the state becomes dodge and the attack is dropped
 
-#### Scenario: No cancel in wind-up
+#### Scenario: Cancel wind-up
 - **WHEN** the dodge action fires in step 6 of that attack
-- **THEN** the dodge does not start and the attack continues
+- **THEN** the state becomes dodge and the swing deals no damage
+
+#### Scenario: Press in the active part
+- **WHEN** the dodge action fires on the first active step of that attack
+- **THEN** the hit still lands and the dodge starts on the first recovery step
 
 #### Reference: Dodge invulnerability, cooldown and cancel
 

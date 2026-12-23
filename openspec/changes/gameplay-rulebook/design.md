@@ -127,7 +127,7 @@ These have no value in code. The specs describe the rule in words.
 | Field of view | `GAME.md`: 50 to 60 degrees | 46 degrees | code, flagged |
 | Click-to-move arrival | alpha: within 0.5 m | 0.3 m | code |
 | Conditional affixes | alpha: conditional | summed into the sheet unconditionally (only the rifle stillness crit is gated) | spec rule is kept; scenarios will fail until code gates them |
-| Boss tier multiplier | tier table | `TIER_BOSS_MULT` exists, `rollDrops` has no boss flag | inert, listed |
+| Boss tier multiplier | tier table | boss drops go through `bossItems.ts` with a boss flag; `TIER_BOSS_MULT` is gone | resolved (Collex-gad.6.2) |
 | Foundry boss | brief: boss | generated with elite true (x2.6 health, x1.4 damage; 4514 health, 52.1 damage at level 3) | code, to confirm |
 | Boss attack order | code comment lists sweep first | cycle starts with the slam | actual behaviour |
 | Respawn cost | alpha: silent | nothing below Unit Level 20, then 10 percent of Scrip, floored; no XP | code, kept by the coordinator on 22 Dec 2026 (Collex-vq9n) |

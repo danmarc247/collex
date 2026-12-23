@@ -221,10 +221,11 @@ Input SHALL be a data table from action names to key codes and mouse buttons. Th
 | Move left | A, ArrowLeft | |
 | Move right | D, ArrowRight | |
 | Attack | left mouse button, J | held to chain |
-| Dodge | Space, Left Shift | pressed |
+| Dodge | Space | pressed |
+| Stand still while attacking | Left Shift | held |
 | Interact | F, E | pressed |
 | Use stim | Q | pressed |
-| Inventory | I, Tab | pressed |
+| Inventory | I | pressed; C opens the same sheet through the HUD |
 | Rotate camera left | Z | held |
 | Rotate camera right | X | held |
 | Pause | Escape | pressed; closes a panel first |

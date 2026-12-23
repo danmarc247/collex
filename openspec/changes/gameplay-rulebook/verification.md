@@ -353,8 +353,9 @@
 | Iframes cover the first 12 steps | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — iframes protect step 11 of a dodge and expire by step 12 |
 | Cooldown spacing | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — cooldown spacing: 37 steps base, 34 with 12% cooldown, 19 at 80% floor |
 | Cooldown stat shortens spacing | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — cooldown spacing: 37 steps base, 34 with 12% cooldown, 19 at 80% floor |
-| Cancel recovery | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — dodge cancels halberd recovery (step 20) but not wind-up (step 6) |
-| No cancel in wind-up | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — dodge cancels halberd recovery (step 20) but not wind-up (step 6) |
+| Cancel recovery | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-23 — dodge cancels halberd wind-up (step 6) and recovery (step 20) |
+| Cancel wind-up | `tests/unit/sim/rulebook-loop-movement.test.ts`, `tests/unit/sim/swingInput.test.ts` | Collex-gad | Vitest passed 2026-12-23 — dodge cancels halberd wind-up (step 6) and recovery (step 20) · Early press: the wind-up is cancelled and the swing never lands |
+| Press in the active part | `tests/unit/sim/swingInput.test.ts` | Collex-gad | Vitest passed 2026-12-23 — Press during the active part: the dodge starts on the first recovery step |
 | Dodge costs 20 | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — energy: dodge costs 20, refused below 20, no regen while rolling, kills add 10, caffeine raises cap |
 | Refusal below cost | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — energy: dodge costs 20, refused below 20, no regen while rolling, kills add 10, caffeine raises cap |
 | Kills refill | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — energy: dodge costs 20, refused below 20, no regen while rolling, kills add 10, caffeine raises cap |

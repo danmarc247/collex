@@ -5,45 +5,33 @@ description: Use when adding a new game system module, or when making code reloa
 
 # System modules and hot swap
 
-The hot-swap pattern below follows the Vite HMR API. It was not executed during stack testing: try it on one module first and note the result in the PR.
+Describes the code as built. Read `src/game/boot.ts` (last block) and `src/game/game/levelViews.ts` before changing it.
 
 ## Module shape
 
-One system per file:
+One factory per file. It returns the running part and undoes everything in `dispose()`:
 
 ```ts
-export function create(ctx: GameContext) {
-  // set up using ctx.world, ctx.scene, ctx.physics, ctx.bus
+export function createThing(deps: ThingDeps) {
   return {
     update(dt: number) {},
-    dispose() {},                       // remove listeners, scene objects, physics bodies
-    serialize?(): unknown {},           // only transient state not already in the ECS
-    hydrate?(data: unknown) {},
+    dispose() {}, // listeners, scene objects, GPU resources
   };
 }
 ```
 
 - State that must survive belongs in the ECS world or a store, not in module variables.
-- Heavy systems are separate chunks: `const { create } = await import('./physics-system')`.
+- Modules have no `serialize`, `hydrate` or registry of running instances. Do not add them.
+- Heavy systems are separate chunks behind a dynamic `import()`.
 
-## Hot swap
+## What swaps
 
-1. The renderer, physics world, audio context and ECS world live in one root module that is never hot-replaced.
-2. A registry maps system id to its running instance and offers `replace(id, instance, state)`, which calls `hydrate(state)` on the new instance.
-3. Each system module ends with:
+`boot.ts` accepts changes that reach `registry.ts`, `view/level/index.ts` or `view/actors/index.ts`. It loads the views again and calls `game.hotSwapViews(next)`, which rebuilds all views for the same simulation. The ECS world, the renderer and the HUD stay.
 
-```ts
-if (import.meta.hot) {
-  import.meta.hot.dispose((data) => { data.state = system.serialize?.(); system.dispose(); });
-  import.meta.hot.accept((next) => {
-    if (next) registry.replace(id, next.create(ctx), import.meta.hot!.data.state);
-  });
-}
-```
-
-4. When a change touches the root module or a trait definition, call `import.meta.hot.invalidate()` to force a full reload, then restore from the last save.
-5. After a material edit, rebuild the material and set `needsUpdate = true`. Never leave two instances of one system running: `dispose()` must undo everything `create()` did.
+- A failed swap calls `import.meta.hot.invalidate()`, which reloads the page.
+- Any other changed module reloads the page. The character is saved when the page is left (`storage/leaveSave.ts`).
+- Edits in `src/sim` never swap: the running world would keep the old systems.
 
 ## Check
 
-After a hot swap, `window.__game.snapshot()` must equal the snapshot from before the edit, apart from what the edit intended to change.
+After a swap `window.__game.snapshot()` must equal the snapshot from before the edit, apart from what the edit intended to change. Two instances of one view must never run at once.

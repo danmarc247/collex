@@ -25,7 +25,7 @@ Which test goes where, and benchmarks (not part of this loop): skill `test-strat
 window.__game = { ready, error, snapshot(), step(n), frame(), setActions(a), setCamera(name), bench(frames) };
 ```
 
-- Present with `?test=1` or in dev builds. Not in production builds.
+- Present with `?test=1` in every build, also the production build that `npm run e2e` tests, and always in dev (`src/game/boot.ts`).
 - `snapshot()` returns plain JSON: seed, tick, flow state, entity summary, backend, draw calls, triangles.
 - In test mode the frame loop does not advance the simulation; only `step(n)` and `frame()` do. With a wall-clock loop, two identical runs produced different step counts and different screenshots.
 - `step(n)` is synchronous and touches the simulation only. `await frame()` steps once, waits for the next animation frame and renders once. `await setCamera(name)` renders once too. Take screenshots only after one of these has resolved.
