@@ -226,11 +226,7 @@ export function createPlayerInput(deps: {
     },
     castSlot: (slot) => skills.click(slot),
     pickUp: orders.pickUp,
-    travel({ x, z }) {
-      orders.cancel();
-      actions.moveTo = { x, z };
-      actions.waypointTravel = true;
-    },
+    travel: orders.travel,
     pause,
     halt,
     release() {

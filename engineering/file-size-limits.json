@@ -31,7 +31,7 @@
   "src/game/hud/statusChips.ts": 729,
   "src/game/hud/strings.ts": 540,
   "src/game/story/index.ts": 584,
-  "src/game/view/actors/hero-rig.ts": 705,
+  "src/game/view/actors/hero-rig.ts": 660,
   "src/game/view/actors/heroMesh.ts": 789,
   "src/game/view/actors/index.ts": 1502,
   "src/game/view/actors/provingDummies.ts": 552,

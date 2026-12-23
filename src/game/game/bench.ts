@@ -4,6 +4,8 @@ import type { Pipeline } from '../../engine/look';
 import { type BenchCounts, type BenchResult, stats } from '../hooks';
 import type { Viewport } from './viewport';
 
+const drawingBuffer = new THREE.Vector2();
+
 function countScene(
   scene: THREE.Scene,
   renderer: THREE.WebGPURenderer,
@@ -15,7 +17,7 @@ function countScene(
     objects++;
     if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned++;
   });
-  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  const size = renderer.getDrawingBufferSize(drawingBuffer);
   return {
     objects,
     skinned,

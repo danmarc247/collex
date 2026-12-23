@@ -24,6 +24,8 @@ export interface ClickOrders {
   ): boolean;
   /** Carries out the waiting order once the hero is close enough. */
   arrive(): void;
+  /** Replace the current click order with a map destination. */
+  travel(point: Point): void;
   /** Takes back walking and waiting. */
   cancel(): void;
   /** Click on the name of an item, with its position when the caller knows it. */
@@ -48,10 +50,13 @@ export function createClickOrders(deps: {
 }): ClickOrders {
   const { sim, focus, actions, command } = deps;
   let goal: Goal | null = null;
+  const destination = { x: 0, z: 0 };
 
   const distance = (p: Point): number => Math.hypot(p.x - focus.x, p.z - focus.z);
   const walkTo = (p: Point, next: Goal | null): void => {
-    actions.moveTo = { x: p.x, z: p.z };
+    destination.x = p.x;
+    destination.z = p.z;
+    actions.moveTo = destination;
     goal = next;
   };
   const cancel = (): void => {
@@ -105,6 +110,10 @@ export function createClickOrders(deps: {
       cancel();
       if (reached.kind === 'station') deps.useStation();
       else pickUpNow(reached.entityId);
+    },
+    travel(point) {
+      walkTo(point, null);
+      actions.waypointTravel = true;
     },
     cancel,
     pickUp(entityId, x, z) {

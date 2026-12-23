@@ -8,7 +8,7 @@
 
 ## 2. Three.js WebGPU / WebGL2 60 FPS Optimizations (`src/engine/`, `src/game/view/`)
 - [ ] 2.1 Batch enemy chassis attachments (`src/game/view/actors/enemyMesh.ts`) and enemy weapons (`src/game/view/actors/weapons.ts`) into shared `InstancedMesh` pools so hub and combat scenes with 30+ enemies stay at `<= 300` draw calls.
-- [ ] 2.2 Remove per-frame heap allocations in `src/game/view/actors/labels.ts` (`.slice()`), `weapons.ts` (scratch `Vector3`/`Quaternion`), `game.ts` (`actions.moveTo` reuse, `bench` `Vector2`), and `hud/index.ts` (`{ ...s }` spread).
+- [x] 2.2 Remove per-frame heap allocations in `src/game/view/actors/labels.ts` (`.slice()`), `weapons.ts` (scratch `Vector3`/`Quaternion`), `game.ts` (`actions.moveTo` reuse, `bench` `Vector2`), and `hud/index.ts` (`{ ...s }` spread).
 - [x] 2.3 Pool `ParticleSystem` instances inside `src/game/view/fx/quarks.ts` (zero `new ParticleSystem` / `new THREE.Color` / `dispose` during combat hits) and verify `FlashLights` and `LightPool` keep scene `PointLight` count invariant.
 - [x] 2.4 Verify `createAdaptiveResolution` (`src/engine/adaptiveResolution.ts`) steps smoothly to `0.6` without triggering `RenderPipeline` (`src/engine/look.ts`) graph recompilation, and surface `adaptiveScale` in `window.__game.bench()`.
 

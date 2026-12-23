@@ -14,6 +14,7 @@
  * Pure render-side code: reads the KayKit bones, writes only its own bones.
  */
 import * as THREE from 'three/webgpu';
+import { advanceCoat, createLegCapsule, type LegCapsule, type Rope, updateLegCapsules } from './heroCoat';
 import { HERO_BODY, HERO_COAT } from './tuning';
 
 /** KayKit deform bones mirrored by the hero, parents first. */
@@ -69,28 +70,31 @@ interface Fk {
   parent: number[];
 }
 
-interface Rope {
-  /** Bind-space points 0..COAT_SEGS (the chain's joints and its tip). */
-  bind: THREE.Vector3[];
-  /** Simulated world-space points and their previous positions. */
-  pts: THREE.Vector3[];
-  prev: THREE.Vector3[];
-  len: number[];
-  first: number;
-  ok: boolean;
-}
-
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
 const _v3 = new THREE.Vector3();
 const _pa = new THREE.Vector3();
 const _pb = new THREE.Vector3();
-const _seg = new THREE.Vector3();
+
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
 const _dq = new THREE.Quaternion();
 const _s = new THREE.Vector3();
+// Separate from FK temporaries: joint positions and foot orientation must survive nested FK calls.
+const ik = {
+  root: new THREE.Vector3(),
+  middle: new THREE.Vector3(),
+  tip: new THREE.Vector3(),
+  direction: new THREE.Vector3(),
+  pole: new THREE.Vector3(),
+  elbow: new THREE.Vector3(),
+  upper: new THREE.Quaternion(),
+  lower: new THREE.Quaternion(),
+  target: new THREE.Vector3(),
+  foot: new THREE.Quaternion(),
+  forward: new THREE.Vector3(),
+};
 const UP = new THREE.Vector3(0, 1, 0);
 
 function smoothstep(a: number, b: number, x: number): number {
@@ -169,7 +173,7 @@ export class HeroSkeleton {
   private readonly hipsBindInv = new THREE.Matrix4();
   private readonly rootWorld = new THREE.Matrix4();
   private readonly rootWorldInv = new THREE.Matrix4();
-  private readonly legs: { a: number; b: number; r: number }[] = [];
+  private readonly legs: LegCapsule[] = [];
   /** Sole points in their bone's frame: heel under the ankle, toe tip past the toes joint. */
   private readonly heel = new THREE.Vector3();
   private readonly tip = new THREE.Vector3();
@@ -294,6 +298,7 @@ export class HeroSkeleton {
       }
       this.ropes.push({
         bind: pts,
+        targets: pts.map(() => new THREE.Vector3()),
         pts: pts.map((p) => p.clone()),
         prev: pts.map((p) => p.clone()),
         len,
@@ -305,8 +310,8 @@ export class HeroSkeleton {
     this.slotR = this.bones[idx('handslotr')] as THREE.Bone;
     this.slotL = this.bones[idx('handslotl')] as THREE.Bone;
     for (const s of SIDES) {
-      this.legs.push({ a: idx(`upperleg${s}`), b: idx(`lowerleg${s}`), r: C.thighR });
-      this.legs.push({ a: idx(`lowerleg${s}`), b: idx(`foot${s}`), r: C.shinR });
+      this.legs.push(createLegCapsule(idx(`upperleg${s}`), idx(`lowerleg${s}`), C.thighR));
+      this.legs.push(createLegCapsule(idx(`lowerleg${s}`), idx(`foot${s}`), C.shinR));
     }
 
     // Unit conversion and rest heights for the ground solve.
@@ -436,16 +441,16 @@ export class HeroSkeleton {
 
   /** Tilts the body about the pelvis so its upper and lower contacts lie at the same height. */
   private settle(weight: number): void {
-    const up = new THREE.Vector3();
-    const lo = new THREE.Vector3();
+    const up = _pa;
+    const lo = _pb;
     const hu = this.lowest(true, up);
     const hl = this.lowest(false, lo);
-    const d = up.clone().sub(lo);
+    const d = up.sub(lo);
     d.y = 0;
     const run = d.length();
     if (run < 0.2) return;
     const angle = Math.atan2(hu - hl, run) * weight;
-    const axis = new THREE.Vector3(0, 1, 0).cross(d).normalize();
+    const axis = _v.copy(UP).cross(d).normalize();
     const delta = _dq.setFromAxisAngle(axis, angle);
     // Rotate the hips bone about the pelvis: orientation and position (relative to the pivot).
     applyWorldDelta(this.bones[1] as THREE.Bone, this.fk, 1, delta);
@@ -461,17 +466,15 @@ export class HeroSkeleton {
     const C = HERO_BODY.contact;
     for (const s of SIDES) {
       const iA = this.i(`upperarm${s}`);
-      const sh = posOf(fk, iA, new THREE.Vector3());
-      for (const [joint, r] of [
-        [`hand${s}`, C.hand],
-        [`lowerarm${s}`, C.elbow],
-      ] as const) {
-        const p = posOf(fk, this.i(joint), new THREE.Vector3());
+      const sh = posOf(fk, iA, _pa);
+      for (let contact = 0; contact < 2; contact++) {
+        const r = contact === 0 ? C.hand : C.elbow;
+        const p = posOf(fk, this.i(contact === 0 ? `hand${s}` : `lowerarm${s}`), _pb);
         if (p.y >= r) continue;
         const v = p.sub(sh);
         const L = v.length();
         const y = Math.max(-L, r - sh.y);
-        const h = new THREE.Vector3(v.x, 0, v.z);
+        const h = _v.set(v.x, 0, v.z);
         if (h.lengthSq() < 1e-8) h.set(1, 0, 0);
         h.setLength(Math.sqrt(Math.max(0, L * L - y * y)));
         const want = h.setY(y);
@@ -519,7 +522,7 @@ export class HeroSkeleton {
     const w = 1 - Math.min(1, Math.max(0, (off - B.gripHold[0]) / (B.gripHold[1] - B.gripHold[0])));
     if (w <= 0.001) return;
     // The palm (left slot) is rigid in the forearm's frame, so it is the chain's end effector.
-    const target = posOf(this.fk, this.i('handslotr'), new THREE.Vector3()).addScaledVector(
+    const target = posOf(this.fk, this.i('handslotr'), ik.target).addScaledVector(
       _v.copy(gripAxis).applyQuaternion(quatOf(this.fk, this.i('handslotr'), _q)),
       dist,
     );
@@ -541,31 +544,32 @@ export class HeroSkeleton {
   ): void {
     const fk = this.fk;
     const n = HERO_BONES.length;
-    const A = posOf(fk, iA, new THREE.Vector3());
-    const B0 = posOf(fk, iB, new THREE.Vector3());
-    const C0 = posOf(fk, iC, new THREE.Vector3());
+    const A = posOf(fk, iA, ik.root);
+    const B0 = posOf(fk, iB, ik.middle);
+    const C0 = posOf(fk, iC, ik.tip);
     const l1 = A.distanceTo(B0);
     const l2 = B0.distanceTo(C0);
-    const toT = target.clone().sub(A);
+    const toT = ik.direction.subVectors(target, A);
     const d = Math.min(l1 + l2 - 1e-4, Math.max(Math.abs(l1 - l2) + 1e-4, toT.length()));
     const dir = toT.normalize();
-    const pole = B0.clone().sub(A);
+    const pole = ik.pole.subVectors(B0, A);
     pole.addScaledVector(dir, -pole.dot(dir));
     if (pole.lengthSq() < 1e-6) pole.copy(fallback).addScaledVector(dir, -fallback.dot(dir));
     pole.normalize();
     const cosA = Math.min(1, Math.max(-1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)));
-    const elbow = A.clone()
+    const elbow = ik.elbow
+      .copy(A)
       .addScaledVector(dir, l1 * cosA)
       .addScaledVector(pole, l1 * Math.sqrt(1 - cosA * cosA));
     const bA = this.bones[iA] as THREE.Bone;
     const bB = this.bones[iB] as THREE.Bone;
-    const qA0 = bA.quaternion.clone();
-    const qB0 = bB.quaternion.clone();
-    _q2.setFromUnitVectors(B0.sub(A).normalize(), elbow.clone().sub(A).normalize());
+    const qA0 = ik.upper.copy(bA.quaternion);
+    const qB0 = ik.lower.copy(bB.quaternion);
+    _q2.setFromUnitVectors(B0.sub(A).normalize(), elbow.sub(A).normalize());
     applyWorldDelta(bA, fk, iA, _q2);
     fkInto(this.bones, fk, this.identity, iA, n);
-    const B1 = posOf(fk, iB, new THREE.Vector3());
-    const C1 = posOf(fk, iC, new THREE.Vector3());
+    const B1 = posOf(fk, iB, ik.middle);
+    const C1 = posOf(fk, iC, ik.tip);
     const reach = A.addScaledVector(dir, d);
     _q2.setFromUnitVectors(C1.sub(B1).normalize(), reach.sub(B1).normalize());
     applyWorldDelta(bB, fk, iB, _q2);
@@ -586,22 +590,21 @@ export class HeroSkeleton {
     const fk = this.fk;
     const src = this.srcFk;
     const n = HERO_BONES.length;
-    const fwd = _v3
-      .set(0, 0, 1)
-      .applyQuaternion(quatOf(fk, 1, _q))
-      .clone();
+    // Preserve the straight-knee pole used by the original rig. Its quaternion decomposition
+    // wrote the hip translation into the same vector before rotating it.
+    const kneePole = posOf(fk, 1, ik.forward).applyQuaternion(quatOf(fk, 1, _q));
     for (const s of SIDES) {
       const iH = this.i(`upperleg${s}`);
       const iK = this.i(`lowerleg${s}`);
       const iF = this.i(`foot${s}`);
-      const off = posOf(src, iF, new THREE.Vector3())
+      const off = posOf(src, iF, _pb)
         .sub(posOf(src, iH, _v))
         .multiplyScalar(this.legRatio);
       off.x *= this.stride;
       off.z *= this.stride;
-      const target = posOf(fk, iH, new THREE.Vector3()).add(off);
-      const footQ = quatOf(fk, iF, new THREE.Quaternion());
-      this.twoBone(iH, iK, iF, target, 1, fwd);
+      const target = posOf(fk, iH, ik.target).add(off);
+      const footQ = quatOf(fk, iF, ik.foot);
+      this.twoBone(iH, iK, iF, target, 1, kneePole);
       // Foot keeps its world orientation from the clip.
       quatOf(fk, iK, _q2);
       (this.bones[iF] as THREE.Bone).quaternion.copy(_q2.invert().multiply(footQ));
@@ -621,57 +624,9 @@ export class HeroSkeleton {
       .multiply(this.hipsBindInv);
     const step = Math.min(dt, 1 / 30);
     const floor = this.rootWorld.elements[13] + C.floor;
+    updateLegCapsules(this.legs, fk.rel, this.rootWorld);
     for (const rope of this.ropes) {
-      const targets = rope.bind.map((b) => b.clone().applyMatrix4(toWorld));
-      const anchor = targets[0] as THREE.Vector3;
-      if (!rope.ok || (rope.pts[0] as THREE.Vector3).distanceToSquared(anchor) > 1) {
-        rope.pts.forEach((p, k) => {
-          p.copy(targets[k] as THREE.Vector3);
-          (rope.prev[k] as THREE.Vector3).copy(p);
-        });
-        rope.ok = true;
-      }
-      if (step > 0) {
-        const keep = C.damping ** (step * 60);
-        for (let k = 1; k <= COAT_SEGS; k++) {
-          const p = rope.pts[k] as THREE.Vector3;
-          const q = rope.prev[k] as THREE.Vector3;
-          _v.subVectors(p, q).multiplyScalar(keep);
-          q.copy(p);
-          p.add(_v);
-          p.y -= C.gravity * step * step;
-          const stiff = 1 - (1 - (C.stiffness[k - 1] as number)) ** (step * 60);
-          p.lerp(targets[k] as THREE.Vector3, stiff);
-        }
-      }
-      (rope.pts[0] as THREE.Vector3).copy(anchor);
-      for (let it = 0; it < C.iterations; it++) {
-        for (let k = 1; k <= COAT_SEGS; k++) {
-          const p = rope.pts[k] as THREE.Vector3;
-          const prev = rope.pts[k - 1] as THREE.Vector3;
-          _v.subVectors(p, prev);
-          p.copy(prev).addScaledVector(_v, (rope.len[k - 1] as number) / (_v.length() || 1e-6));
-          for (const cap of this.legs) {
-            _pa.setFromMatrixPosition(fk.rel[cap.a] as THREE.Matrix4).applyMatrix4(this.rootWorld);
-            _pb.setFromMatrixPosition(fk.rel[cap.b] as THREE.Matrix4).applyMatrix4(this.rootWorld);
-            _seg.subVectors(_pb, _pa);
-            const t = Math.min(
-              1,
-              Math.max(0, _v2.subVectors(p, _pa).dot(_seg) / Math.max(1e-9, _seg.lengthSq())),
-            );
-            _v3.copy(_pa).addScaledVector(_seg, t);
-            _v2.subVectors(p, _v3);
-            const dist = _v2.length();
-            if (dist < cap.r && dist > 1e-6) p.copy(_v3).addScaledVector(_v2, cap.r / dist);
-          }
-          if (p.y < floor) p.y = floor;
-          // Tether: the cloth never strays further than this from where the hips would hold it.
-          const tgt = targets[k] as THREE.Vector3;
-          const lim = C.tether[k - 1] as number;
-          const off = _v.subVectors(p, tgt).length();
-          if (off > lim) p.copy(tgt).addScaledVector(_v, lim / off);
-        }
-      }
+      advanceCoat(rope, this.legs, toWorld, step, floor);
       // Bones follow the rope.
       for (let k = 0; k < COAT_SEGS; k++) {
         const bi = rope.first + k;

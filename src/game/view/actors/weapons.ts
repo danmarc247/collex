@@ -350,13 +350,16 @@ export const ENEMY_WEAPONS: Partial<Record<EnemyKind, () => THREE.BufferGeometry
   understudy: signalMast,
 };
 
+const mountPosition = new THREE.Vector3();
+const mountRotation = new THREE.Quaternion();
+const mountScale = new THREE.Vector3();
+
 function mountInSlot<T extends THREE.Object3D>(obj: T, key: string, slot: THREE.Object3D, mul: number): T {
   obj.name = `weapon_${key}`;
   slot.updateWorldMatrix(true, false);
-  const s = new THREE.Vector3();
-  slot.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), s);
+  slot.matrixWorld.decompose(mountPosition, mountRotation, mountScale);
   // Metres in world space at the actor's current size (attach after the root is scaled).
-  obj.scale.setScalar(mul / Math.max(1e-4, s.x));
+  obj.scale.setScalar(mul / Math.max(1e-4, mountScale.x));
   slot.add(obj);
   return obj;
 }

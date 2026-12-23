@@ -34,6 +34,31 @@ function setupPointer() {
   return { sim, player, cursor, input, focus };
 }
 
+test('held movement reuses a private destination across cancellation and waypoint travel', () => {
+  const { player, cursor, input } = setupPointer();
+  player.read(0);
+  const target = player.actions.moveTo;
+  expect(target).toEqual(cursor);
+  expect(target).not.toBe(cursor);
+  input.leftPressed = false;
+  for (let i = 0; i < 60; i++) {
+    cursor.z += 0.1;
+    player.read(0);
+    expect(player.actions.moveTo).toBe(target);
+    expect(target).toEqual(cursor);
+  }
+  player.halt();
+  expect(player.actions.moveTo).toBeNull();
+  const waypoint = Object.freeze({ x: 7, z: 12 });
+  player.travel(waypoint);
+  expect(player.actions.moveTo).toBe(target);
+  expect(target).toEqual(waypoint);
+  player.read(0);
+  expect(player.actions.waypointTravel).toBeFalsy();
+  expect(player.actions.moveTo).toBe(target);
+  expect(target).toEqual(cursor);
+});
+
 test.each([true, false])('ground click walks toward the cursor without swinging (still held %s)', (held) => {
   const { sim, player, cursor, focus, input } = setupPointer();
   input.leftHeld = held;
