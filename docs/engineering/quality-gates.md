@@ -77,6 +77,8 @@ The limits are 135 calls and 500,000 triangles on mid and 150 calls and 200,000
 triangles on low. The test observes the batched wall outline and the live boss mesh
 during rendering, rejects backend fallback and waits for submitted WebGPU work.
 
+Compare the [four wall modes](wall-visibility.md) for covered attacks, moving edges and draw budgets on both backends.
+
 ### Combat label uploads
 
 In the same seed 7 fight, Chromium with SwiftShader rendered all 150 attack frames

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { CAMERA } from '../../../../src/game/camera';
+import { TILESETS } from '../../../../src/game/view/level/tilesets';
 import { buildWallChunks, CHUNK_TILES, wallHeight } from '../../../../src/game/view/level/walls/wallGeometry';
 import { BodyBlobs } from '../../../../src/game/view/wallVisibility/bodyBlobs';
 import { CUT, cutWeight } from '../../../../src/game/view/wallVisibility/cutRule';
@@ -8,7 +9,7 @@ import { cutStrength } from '../../../../src/game/view/wallVisibility/cutStrengt
 import { wallVisibilityFrom } from '../../../../src/game/view/wallVisibility/mode';
 import { mayShow, SEEN } from '../../../../src/game/view/wallVisibility/outlines';
 import { isBehindWall } from '../../../../src/game/view/wallVisibility/sight';
-import { HEX_DIRS, hexToWorld, worldToHex } from '../../../../src/sim/hex';
+import { HEX_DIRS, HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../../../../src/sim/hex';
 import { buildLevel, cellIndex, type Level, Tile } from '../../../../src/sim/level';
 
 const flat = Math.cos(CAMERA.pitch) * CAMERA.distance;
@@ -134,40 +135,78 @@ describe('wall visibility', () => {
     expect(cutStrength(0, 'cut', level, top, eyeOver(open.x, open.z), open, 1 / 60)).toBe(1);
   });
 
-  it('opens no view into a room next door: every floor cell that comes into sight is close by on foot', () => {
-    const level = buildLevel('tenement', 7, 1, 'corroded_noir');
-    const top = wallHeight(level, 0, 0);
-    let shown = 0;
-    let far = 0;
-    for (let i = 0; i < level.tiles.length; i += 41) {
-      if (level.tiles[i] !== Tile.FLOOR) continue;
-      const p = hexToWorld(i % level.w, Math.floor(i / level.w));
-      const eye = eyeOver(p.x, p.z);
-      const covered = (flat / eye.y) * top;
-      const topAt = (x: number, z: number) => {
-        const c = worldToHex(x, z);
-        const w = hexToWorld(c.col, c.row);
-        const dx = w.x - p.x;
-        const dz = w.z - p.z;
-        return top + (CUT.edge - top) * cutWeight(dx * dirX + dz * dirZ, dx * dirZ - dz * dirX, covered);
-      };
-      const near = walkFrom(level, i, 12);
-      for (let row = 0; row < level.h; row++) {
-        for (let col = 0; col < level.w; col++) {
-          const k = cellIndex(level, col, row);
-          if (level.tiles[k] !== Tile.FLOOR) continue;
-          const c = hexToWorld(col, row);
-          if (Math.hypot(c.x - p.x, c.z - p.z) > 9) continue;
-          if (!isBehindWall(level, top, eye, c.x, 0, c.z)) continue;
-          if (isBehindWall(level, top, eye, c.x, 0, c.z, topAt)) continue;
-          shown++;
-          if (!near.has(k)) far++;
-        }
+  it('slides through an occlusion edge in both directions without oscillating at rest', () => {
+    const level = buildLevel('foundry', 7, 1, 'ferrofluid_forge');
+    const top = wallHeight(level, 0, 0, TILESETS.ferrofluid_forge);
+    const covered = (p: { x: number; z: number }) => isBehindWall(level, top, eyeOver(p.x, p.z), p.x, 1, p.z);
+    const i = level.tiles.findIndex((tile, i) => {
+      const x = i % level.w,
+        z = Math.floor(i / level.w);
+      return (
+        tile === Tile.FLOOR &&
+        x + 1 < level.w &&
+        level.tiles[i + 1] === Tile.FLOOR &&
+        !covered(hexToWorld(x, z)) &&
+        covered(hexToWorld(x + 1, z))
+      );
+    });
+    expect(i).toBeGreaterThanOrEqual(0);
+    const start = hexToWorld(i % level.w, Math.floor(i / level.w));
+    let now = 0;
+    for (const direction of [1, -1]) {
+      for (let tick = 0; tick < 45; tick++) {
+        const along = Math.min(1, tick / 20);
+        const p = { x: start.x + HEX_W * (direction === 1 ? along : 1 - along), z: start.z };
+        const next = cutStrength(now, 'cut-hidden', level, top, eyeOver(p.x, p.z), p, 1 / 60);
+        expect(Math.abs(next - now)).toBeLessThanOrEqual(1 / 12 + 1e-8);
+        if (tick >= 33) expect(next).toBe(direction === 1 ? 1 : 0);
+        now = next;
       }
     }
-    expect(shown).toBeGreaterThan(100);
-    expect(far).toBe(0);
   });
+
+  it.each(['corroded_noir', 'ferrofluid_forge', 'white_void'] as const)(
+    'every floor cell revealed by a cut in %s stays nearby on foot',
+    (zone) => {
+      const level = buildLevel(zone === 'corroded_noir' ? 'tenement' : 'foundry', 7, 1, zone);
+      const top = wallHeight(level, 0, 0, TILESETS[zone]);
+      const radius = 9;
+      const rows = Math.ceil(radius / HEX_ROW),
+        cols = Math.ceil(radius / HEX_W) + 1;
+      let shown = 0;
+      let far = 0;
+      for (let i = 0; i < level.tiles.length; i += 41) {
+        if (level.tiles[i] !== Tile.FLOOR) continue;
+        const p = hexToWorld(i % level.w, Math.floor(i / level.w));
+        const eye = eyeOver(p.x, p.z);
+        const covered = (flat / eye.y) * top;
+        const topAt = (x: number, z: number) => {
+          const c = worldToHex(x, z);
+          const w = hexToWorld(c.col, c.row);
+          const dx = w.x - p.x;
+          const dz = w.z - p.z;
+          return top + (CUT.edge - top) * cutWeight(dx * dirX + dz * dirZ, dx * dirZ - dz * dirX, covered);
+        };
+        const near = walkFrom(level, i, 12);
+        const r = Math.floor(i / level.w),
+          q = i % level.w;
+        for (let row = Math.max(0, r - rows); row <= Math.min(level.h - 1, r + rows); row++) {
+          for (let col = Math.max(0, q - cols); col <= Math.min(level.w - 1, q + cols); col++) {
+            const k = cellIndex(level, col, row);
+            if (level.tiles[k] !== Tile.FLOOR) continue;
+            const c = hexToWorld(col, row);
+            if (Math.hypot(c.x - p.x, c.z - p.z) > radius) continue;
+            if (!isBehindWall(level, top, eye, c.x, 0, c.z)) continue;
+            if (isBehindWall(level, top, eye, c.x, 0, c.z, topAt)) continue;
+            shown++;
+            if (!near.has(k)) far++;
+          }
+        }
+      }
+      expect(shown).toBeGreaterThan(100);
+      expect(far).toBe(0);
+    },
+  );
 
   it('draws 50 covered enemies in one call', () => {
     const blobs = new BodyBlobs(new THREE.MeshBasicNodeMaterial());

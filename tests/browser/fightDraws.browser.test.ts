@@ -6,17 +6,23 @@ import { createCameraRig } from '../../src/game/camera';
 import { createActorsView } from '../../src/game/view/actors';
 import { createLevelView } from '../../src/game/view/level';
 import { resolveTileset } from '../../src/game/view/level/tilesets';
+import { setWallVisibility, WALL_VISIBILITY, wallVisibility } from '../../src/game/view/wallVisibility/mode';
 import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { step } from '../../src/sim/step';
 import { Enemy, Player, Position } from '../../src/sim/traits';
 
 const backends = import.meta.env.VITE_GRADE_WEBGPU === '1' ? ['WebGL 2', 'WebGPU'] : ['WebGL 2'];
-const cases = backends.flatMap((backend) => (['low', 'mid'] as const).map((tier) => ({ backend, tier })));
+const compare = import.meta.env.VITE_WALL_COST === '1';
+const cases = backends.flatMap((backend) =>
+  compare
+    ? WALL_VISIBILITY.map((mode) => ({ backend, tier: 'mid' as const, mode }))
+    : (['low', 'mid'] as const).map((tier) => ({ backend, tier, mode: wallVisibility() })),
+);
 
 test.each(cases)(
-  'Sector I $tier crowd, combat labels and boss fit the $backend render budget',
-  async ({ backend, tier }) => {
+  'Sector I $tier $mode crowd, combat labels and boss fit the $backend render budget',
+  async ({ backend, tier, mode }) => {
     const renderer = new THREE.WebGPURenderer({ forceWebGL: backend === 'WebGL 2' });
     const faults: unknown[] = [];
     renderer.onDeviceLost = (info) => faults.push(info);
@@ -32,6 +38,8 @@ test.each(cases)(
     const pipeline = createPipeline(renderer, scene, rig.camera, quality);
     const sim = createSim({ scene: 'tenement', seed: 7, skipPrologue: true });
     sim.level.tilesetId = 'corroded_noir';
+    const previous = wallVisibility();
+    setWallVisibility(mode);
     const level = createLevelView(ctx, sim);
     const actors = createActorsView(ctx, sim);
     // Three reports failed pipeline creation via console.error even with onError set.
@@ -45,6 +53,8 @@ test.each(cases)(
       const focus = sim.world.queryFirst(Player)?.get(Position);
       if (!focus) throw new Error('player not found');
       rig.snap(focus.x, focus.z);
+      let previousFrame = 0;
+      const intervals: number[] = [];
       let peak = 0;
       let bossPeak = 0;
       let bossRendered = false;
@@ -75,6 +85,11 @@ test.each(cases)(
         // Measure the full mid-tier fight, and the crowd, hit burst and boss on low.
         if (tick < 65 || (tier === 'low' && tick !== 65 && tick !== 161 && tick !== 216)) continue;
         await new Promise(requestAnimationFrame);
+        if (compare && tick >= 95 && tick < 216) {
+          const now = performance.now();
+          if (previousFrame) intervals.push(now - previousFrame);
+          previousFrame = now;
+        }
         bossRendered = false;
         scene.traverseVisible((object) => {
           if (object.name === 'crown_horns')
@@ -103,7 +118,24 @@ test.each(cases)(
       }
       expect(faults).toEqual([]);
       expect(errors).not.toHaveBeenCalled();
-      expect(outlineRendered).toBe(true);
+      expect(outlineRendered).toBe(mode === 'outline');
+      if (compare) {
+        expect(intervals).toHaveLength(120);
+        intervals.sort((a, b) => a - b);
+        console.log(
+          'WALL_COST',
+          JSON.stringify({
+            backend,
+            mode,
+            tier,
+            peak,
+            bossPeak,
+            triangles,
+            medianMs: intervals[59],
+            p95Ms: intervals[113],
+          }),
+        );
+      }
       console.info('Sector I render budget', { backend, tier, peak, bossPeak, triangles });
       expect(bossPeak).toBeGreaterThan(0);
       expect(triangles).toBeGreaterThan(0);
@@ -111,6 +143,7 @@ test.each(cases)(
       expect(peak).toBeGreaterThan(0);
       expect(peak).toBeLessThanOrEqual(tier === 'low' ? 150 : 135);
     } finally {
+      setWallVisibility(previous);
       errors.mockRestore();
       actors.dispose();
       level.dispose();
