@@ -10,6 +10,7 @@ import { scrapValue } from '../../sim/items/resale';
 import type { StationKind } from '../../sim/level';
 import { h } from './dom';
 import { calibrateOffer, costText, type Offer, offerText, rerollOffer } from './prices';
+import { returnsNote } from './returnsNote';
 import type { HudIntents, HudState } from './state';
 import { STR } from './strings';
 import type { Ui } from './ui';
@@ -110,9 +111,9 @@ export function itemActionButtons(
           key: `${keyPrefix}:cal`,
           cls: 'btn-small',
           ...opts,
-          title: opts.title ?? 'Upgrades do not increase sale or scrap returns.',
         }),
         offerNote(o),
+        returnsNote(item),
       );
     }
   }

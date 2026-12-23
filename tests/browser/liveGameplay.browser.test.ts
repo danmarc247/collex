@@ -328,5 +328,6 @@ test.each([
       expect(distance).toBeLessThanOrEqual(3);
     });
   },
-  45000,
+  // Takes 35 s alone on the owner's Mac: a whole zone is built and drawn in software.
+  90000,
 );

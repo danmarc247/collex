@@ -143,11 +143,16 @@ describe('Outpost IV', () => {
     }
     expect(press('outpost4-craft-bleach_declassify_redaction')).toMatchObject({ action: 'craft' });
     expect(press('outpost4-scrub-0')).toMatchObject({ recipeId: 'bleach_affix_scrub' });
+    const returns = () => host.querySelector('[data-testid="returns-note"]')?.textContent ?? '';
+    const limits = returns();
+    expect(limits).toContain(`${item.value} Scrip`);
     expect(press('outpost4-calibrate')).toMatchObject({ action: 'calibrate' });
     expect(item.calibration).toBe(1);
     show(3, 'proptable');
     expect(press('outpost4-ascend')).toMatchObject({ recipeId: 'bleach_frame_ascend' });
     expect(item.tier).toBe(5);
+    show(3, 'proptable');
+    expect(returns(), 'the first improvement fixes the returns').toBe(limits);
   });
 
   test('a refused service is disabled and says why', () => {

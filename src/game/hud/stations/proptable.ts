@@ -6,6 +6,7 @@ import type { Item } from '../../../sim/items';
 import { h } from '../dom';
 import { isGem, itemActionButtons, ownedFrames } from '../itemActions';
 import { calibrateOffer, offer, offerText, reforgeOffer } from '../prices';
+import { returnsText } from '../returnsNote';
 import { STR } from '../strings';
 import { itemRow, offerButton, priceTags, refusalLine, type StationCtx, section } from './common';
 import { buildOutpost4Bench } from './outpost4';
@@ -99,7 +100,7 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
     let note: string | undefined;
     if (isCalibratableItem(it)) {
       const reforge = reforgeOffer(s, it);
-      note = `Reforge: ${offerText(reforge)}`;
+      note = `Reforge: ${offerText(reforge)} ${returnsText(it)}`;
       const reforgeBtn = offerButton(
         c,
         'REFORGE',

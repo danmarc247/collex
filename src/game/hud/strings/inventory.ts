@@ -21,6 +21,8 @@ export const actions = {
   sell: 'SELL',
   scrap: 'SCRAP',
   calibrate: 'CALIBRATE',
+  returnsFixed: (scrip: number, alloy: number) =>
+    `Improving never raises its return: at most ${scrip} Scrip sold or ${alloy} Alloy scrapped.`,
   reroll: (n: number) => `REROLL AFFIX ${n}`,
   socket: (frame: string) => `SOCKET INTO ${frame}`,
   buy: 'BUY',

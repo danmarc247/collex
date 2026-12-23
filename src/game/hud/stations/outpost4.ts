@@ -4,6 +4,7 @@ import { isCalibratableItem } from '../../../sim/economy/outpost';
 import { type Item, MAX_CALIBRATION } from '../../../sim/items';
 import type { Outpost4Services } from '../../contracts/outpost4';
 import { h } from '../dom';
+import { returnsNote } from '../returnsNote';
 import { fmtNum, STAT_LABELS, STR } from '../strings';
 import { itemRow, priceTag, type StationCtx, section } from './common';
 
@@ -165,7 +166,7 @@ export function buildOutpost4Bench(c: StationCtx): HTMLElement[] {
     );
     services.append(row(name, T.scrubNote, [...tags(scrub.baseCost), go]));
   });
-  out.push(section(T.pick, picks), section(T.services(item.name), services));
+  out.push(section(T.pick, picks), section(T.services(item.name), returnsNote(item), services));
   return out;
 }
 
