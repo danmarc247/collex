@@ -63,3 +63,15 @@ On 23 December 2026 all serialized tuning exports matched `81036947` exactly aft
 ### Audio modules (6.4, Collex-glur.18)
 
 The split at `741002b6` preserved serialized values and order for all 282 sound definitions, 492 event bindings, light and tension tables, and generated ZzFX arrays. The ambience scheduler continues to use the engine's existing context, random stream, noise buffers and buses. An offline Chromium comparison on 23 December rendered six seconds of stereo audio at 48 kHz in each of eight zones. Raw sample hashes varied even between runs of the original engine. The maximum channel RMS difference was 1.37 × 10⁻⁷ between two original renders and 1.34 × 10⁻⁷ between original and refactored renders. All reported peak and RMS levels matched to 0.1 dB.
+
+### Final module and dependency checks (6.4, Collex-glur.18)
+
+At `67a3899b` the size gate covered 1,459 source files. None exceeded 800 lines.
+Fifty pre-existing files still have a limit above 500. The largest is the
+797-line skill panel. The module dependency check found no cycles or layer violations.
+
+- The level view delegates outpost mounting and cleanup to the module extracted in `df80c558`. The entry is now 426 lines.
+- Ailments (`23d36c73`) passed 204 tests and reproduced 60 fights and 15 campaign runs. Skills (`afd7020b`) passed 112 tests and reproduced all 15 campaign runs. Syntax tree comparisons matched 55 and 54 declarations respectively.
+- Generation (`0295b0d3`) preserved serialized levels for seeds 0 through 24 in Tenement, Foundry and Stacks at depths 1, 3, 7 and 15. All 300 matched. Level tests passed 284 with one skipped.
+- The debug gallery (`67d776e1`) uses the manifest's 73 preview paths and the renderer's wall selector. Eight unit and 13 Chromium tests passed. The generated asset gallery Markdown matched byte for byte.
+- Playing widgets and outpost panels (`bd0ce868`) passed 513 unit and 140 Chromium tests. The death pool (`67a3899b`) passed 200 unit and 11 Chromium tests. WebGL 2 and WebGPU matched the earlier draw and triangle counts in all four wall modes. These software renderer checks do not certify hardware frame pacing.

@@ -1,8 +1,8 @@
 # ARCHITECTURE
 
 Collex’s module boundaries, runtime data flow and release checks. The source inventory
-covers `0f35a5c4` on 23 December 2026. The corrected `npm run arch:report` counts
-1,251 TypeScript files and 193,958 physical lines in `src/`.
+covers `67a3899b` on 23 December 2026. The `npm run arch:report` command counts
+1,391 TypeScript files and 195,634 physical lines in `src/`.
 
 ## 1. Purpose and how to read this file
 
@@ -73,19 +73,19 @@ The dependency checker reports no layer violations on the measured revision.
 
 ```mermaid
 flowchart LR
-  engine -->|15| shared
+  engine -->|16| shared
   game -->|6| build_ts
-  game -->|203| engine
+  game -->|201| engine
   game -->|3| shared
-  game -->|736| sim
-  sim -->|18| shared
+  game -->|753| sim
+  sim -->|19| shared
 ```
 
 | Layer | Responsibility | Other source layers it imports | Files | Lines |
 |---|---|---|---:|---:|
-| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 603 | 88,170 |
-| `src/sim` | Deterministic ECS world and level generation | shared | 532 | 85,179 |
-| `src/engine` | Rendering, input, audio, assets and motion | shared | 107 | 20,104 |
+| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 627 | 88,678 |
+| `src/sim` | Deterministic ECS world and level generation | shared | 638 | 86,291 |
+| `src/engine` | Rendering, input, audio, assets and motion | shared | 117 | 20,160 |
 | `src/shared` | Vocabulary, protocols and session diagnostics | none | 4 | 396 |
 | `src/build.ts` | Build identity | none | 1 | 7 |
 | `src/types` | Ambient declarations | none | 4 | 102 |
@@ -101,37 +101,38 @@ in that folder. Named entry files also exist, including `sim/step.ts`,
 |---|---:|---:|---|
 | `src/build.ts` | 1 | 7 | - |
 | `src/engine` | 29 | 5230 | - |
-| `src/engine/assets` | 7 | 2326 | - |
-| `src/engine/audio` | 56 | 11016 | `src/engine/audio/index.ts` |
+| `src/engine/assets` | 8 | 2375 | - |
+| `src/engine/audio` | 65 | 11044 | `src/engine/audio/index.ts` |
 | `src/engine/fx` | 6 | 180 | - |
 | `src/engine/materials` | 6 | 1161 | - |
 | `src/engine/physics` | 1 | 42 | - |
-| `src/engine/sectors` | 2 | 149 | - |
-| `src/game` | 32 | 3466 | - |
+| `src/engine/sectors` | 2 | 128 | - |
+| `src/game` | 32 | 3489 | - |
 | `src/game/boot` | 3 | 121 | - |
 | `src/game/contracts` | 15 | 2450 | `src/game/contracts/index.ts` |
 | `src/game/finale` | 4 | 135 | - |
-| `src/game/game` | 39 | 3171 | - |
-| `src/game/hud` | 234 | 36657 | `src/game/hud/index.ts` |
+| `src/game/game` | 39 | 3172 | - |
+| `src/game/hud` | 248 | 36798 | `src/game/hud/index.ts` |
 | `src/game/hudSync` | 21 | 1858 | - |
-| `src/game/sectors` | 6 | 222 | - |
+| `src/game/sectors` | 7 | 470 | - |
 | `src/game/storage` | 3 | 158 | - |
 | `src/game/story` | 6 | 1452 | `src/game/story/index.ts` |
-| `src/game/view` | 232 | 36886 | - |
+| `src/game/view` | 241 | 36981 | - |
 | `src/game/worldUi` | 8 | 1594 | `src/game/worldUi/index.ts` |
 | `src/shared` | 4 | 396 | `src/shared/index.ts` |
-| `src/sim` | 23 | 3246 | - |
-| `src/sim/ai` | 37 | 5427 | - |
+| `src/sim` | 23 | 2710 | - |
+| `src/sim/ai` | 45 | 5589 | - |
 | `src/sim/content` | 9 | 2119 | `src/sim/content/index.ts` |
 | `src/sim/economy` | 29 | 4396 | `src/sim/economy/index.ts` |
-| `src/sim/enemies` | 104 | 13715 | - |
+| `src/sim/enemies` | 104 | 13717 | - |
 | `src/sim/items` | 38 | 5008 | `src/sim/items/index.ts` |
-| `src/sim/level` | 31 | 6523 | `src/sim/level/index.ts` |
+| `src/sim/level` | 43 | 6641 | `src/sim/level/index.ts` |
 | `src/sim/lore` | 1 | 90 | - |
 | `src/sim/npc` | 31 | 4624 | - |
 | `src/sim/save` | 14 | 1228 | - |
 | `src/sim/spatial` | 1 | 203 | - |
-| `src/sim/systems` | 209 | 36899 | - |
+| `src/sim/systems` | 289 | 37711 | - |
+| `src/sim/tuning` | 6 | 554 | - |
 | `src/sim/zones` | 5 | 1701 | - |
 | `src/types` | 4 | 102 | - |
 
@@ -145,25 +146,25 @@ Dependency-cruiser checks the individual module graph separately.
 - `sim`, `sim/ai`, `sim/content`, `sim/economy`, `sim/enemies`, `sim/items`, `sim/level`, `sim/npc`, `sim/save`, `sim/spatial`, `sim/systems`, `sim/zones`
 - `game`, `game/boot`, `game/finale`, `game/game`, `game/hud`, `game/hudSync`, `game/storage`, `game/view`
 
-There are 317 imports past a folder index, including deliberate type contracts.
+There are 328 imports past a folder index, including deliberate type contracts.
 The full list and all edges are available from `npm run arch:report`.
-The report identifies 97 TypeScript files above 400 lines. These are the ten largest.
+The report identifies 87 TypeScript files above 400 lines. These are the ten largest.
 
 | File | Lines |
 |---|---:|
-| `src/sim/systems/enemies.ts` | 1741 |
-| `src/engine/audio/sounds.ts` | 1722 |
-| `src/sim/ai/bossChoreography.ts` | 1697 |
-| `src/sim/systems/act2FoundryHazards.ts` | 1688 |
-| `src/game/view/actors/index.ts` | 1501 |
-| `src/sim/level/generate.ts` | 1357 |
-| `src/sim/systems/skills.ts` | 1320 |
-| `src/sim/systems/bossChoreography.ts` | 1291 |
-| `src/sim/systems/combat.ts` | 1291 |
-| `src/sim/systems/flowState.ts` | 1118 |
+| `src/game/hud/skillLoadoutPanel.ts` | 797 |
+| `src/game/view/actors/heroMesh.ts` | 789 |
+| `src/sim/npc/hubInteractionRouter.ts` | 780 |
+| `src/engine/audio/engine.ts` | 744 |
+| `src/sim/zones/opticZones.ts` | 737 |
+| `src/engine/audio/placeAmbience.ts` | 729 |
+| `src/game/hud/statusChips.ts` | 729 |
+| `src/sim/systems/sectorFloorDescent.ts` | 719 |
+| `src/game/contracts/rosterStorage.ts` | 713 |
+| `src/sim/systems/sector4Behaviours.ts` | 708 |
 
 The [size check](scripts/file-size-check.ts) covers TypeScript, TSX and CSS.
-New files must stay within 500 lines. At this revision 67 files still have a
+New files must stay within 500 lines. At this revision 50 files still have a
 higher [stored limit](engineering/file-size-limits.json).
 
 ## 5. Third-party libraries and their adapters
@@ -578,7 +579,7 @@ named at the end of its item.
    Station greetings use `src/game/contracts/greetings.ts`. The architecture checks reject
    direct view-to-HUD and HUD-to-story imports. HUD consumers of view metadata, including
    the world atlas and debug atlas, still read `game/view/level/tilesets.ts` (Collex-4y4).
-5. **Deep imports.** The report lists 317 references past an index. Check each against
+5. **Deep imports.** The report lists 328 references past an index. Check each against
    the declared contracts before changing imports. See `Collex-ryi`.
 6. **Large files.** Section 4.1 lists the largest modules. Prioritize cohesive splits with
    behavioral tests. The file-size gate also covers CSS. See `Collex-uoy`.

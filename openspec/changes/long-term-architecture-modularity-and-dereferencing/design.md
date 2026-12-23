@@ -59,7 +59,7 @@ Second question, how strictly limits follow a shrinking file:
 
 ### 7. Plan for the big shared files (22 Dec 2026)
 
-`game.ts`, `hudSync.ts`, `flowZone.ts` and `save.ts` are done (7.1 to 7.4); the rest is a plan. Files at the start: `game.ts` (1,781 lines), `hudSync.ts` (1,500), `step.ts` (499), `create.ts` (235), `save.ts` (1,104), `flowState.ts` (1,128), `flowZone.ts` (995), `flowHub.ts` (986), `flowBoss.ts` (418) and `hud.css` (2,731). `boot.ts` is done: address settings, crash path and waiting test hooks are in `boot/`.
+`game.ts`, `hudSync.ts`, `flowZone.ts` and `save.ts` were the first four splits. The sections below preserve the original design decisions. See `verification.md` for the final file sizes and test results. Files at the start: `game.ts` (1,781 lines), `hudSync.ts` (1,500), `step.ts` (499), `create.ts` (235), `save.ts` (1,104), `flowState.ts` (1,128), `flowZone.ts` (995), `flowHub.ts` (986), `flowBoss.ts` (418) and `hud.css` (2,731). `boot.ts` is done: address settings, crash path and waiting test hooks are in `boot/`.
 
 Every file keeps its path and its exports and gets a folder of the same name. Each step is one commit that moves one concern.
 
@@ -223,7 +223,7 @@ Task 5.1 asks for a registry in which phases register themselves with a priority
 - **Registry:** a new phase needs no edit in `step.ts`, but the order of the rules is then spread over many files, and it costs a lookup in every step. Sectors already have one, `onStep`.
 - **A visible list (recommended):** the order stands in one place, and a new phase is one line. Branches that each add a line there merge without trouble.
 
-If the owner agrees, 5.1 changes to "phases are named functions, called from one ordered list". **To decide before the start.**
+The shipped implementation keeps the fixed sequence and exposes four ordered extension points per world. Task 5.1 retains the typed registry and explicit disposal.
 
 Proof as in 7.3. auto-pickup adds one command (`commands.ts`), campaign-end changes one condition (`foundryHazards.ts`), enemy-ailments adds one call to the list and has already moved the adrenaline speed to `systems/adrenalineSpeed.ts`.
 
@@ -259,6 +259,6 @@ Pure moves, checked by a tool: every declaration word for word the same, every i
 | `src/sim/npc/hubRoutines.ts` | 895 | 10 modules, the largest 240 |
 | `src/game/view/actors/hubNpcView.ts` | 954 | 8 modules, the largest 292 |
 
-`src/game/hud/character/character.css` (977 lines) is a list of 12 imports from `character/styles/`, cut at its headings in the old order; the built sheet is the same byte for byte. `hud.css` can go the same way (7.7), and `cssFontFloor.test.ts` follows imports already.
+`src/game/hud/character/character.css` (977 lines) is a list of 12 imports from `character/styles/`, cut at its headings in the old order; the built sheet is the same byte for byte. `hud.css` follows the same pattern (7.7), and `cssFontFloor.test.ts` follows imports already.
 
 Left out: files the game does not use (`Collex-dcke`) and files another branch has open.
