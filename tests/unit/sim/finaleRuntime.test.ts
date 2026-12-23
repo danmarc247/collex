@@ -263,7 +263,7 @@ describe('finale in the running simulation', () => {
     const sim = finaleSim({ sovereignRisen: true });
     sim.god = false;
     run(sim, ATTACK, 1);
-    hurtBossTo(sim, 0.7);
+    hurtBossTo(sim, 0.74);
     let shown = 0;
     const log = run(sim, ATTACK, 260, () => {
       const p = must(player(sim).get(Health));

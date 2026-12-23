@@ -14,8 +14,6 @@ export const FINALE = {
   coreSteps: 300,
   /** A swing already under way when the core opens is not an answer. */
   coreIgnoreAttackSteps: 60,
-  ringsBelow: 0.73,
-  foldAt: 0.4,
   playerHurtBelow: 0.3,
   stillLineSteps: [180, 330] as readonly number[],
   gateLevel: 30,

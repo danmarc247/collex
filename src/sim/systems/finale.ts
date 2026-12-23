@@ -5,6 +5,7 @@
  * plays the returned cues. A cue names a moment, not a text; `src/game/story/finaleCues.ts` maps it to ink.
  */
 import { FINALE_CUES, type FinaleCue } from '../../shared/worldVocab';
+import { ACT5_FINALE_PHASE_THRESHOLDS } from '../enemies/act5CollapseRoster';
 import { FINALE, FINALE_GATE_ZONES } from './finaleTuning';
 
 const STEPS_PER_SECOND = 60;
@@ -155,10 +156,15 @@ function stepSovereign(s: FinaleState, input: FinaleInput, cues: FinaleCue[]): v
     cues.push('sovereign_core');
     return;
   }
-  if (!s.saidFold && input.bossHealth <= FINALE.foldAt) {
+  if (!s.saidFold && input.bossHealth <= ACT5_FINALE_PHASE_THRESHOLDS.phase2FoldRatio) {
     s.saidFold = true;
     cues.push('sovereign_folds_room');
-  } else if (!s.saidRings && !s.saidFold && input.bossShockwave && input.bossHealth < FINALE.ringsBelow) {
+  } else if (
+    !s.saidRings &&
+    !s.saidFold &&
+    input.bossShockwave &&
+    input.bossHealth <= ACT5_FINALE_PHASE_THRESHOLDS.phase1BreachRatio
+  ) {
     s.saidRings = true;
     cues.push('sovereign_floor_rings');
   }

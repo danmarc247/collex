@@ -127,8 +127,8 @@ describe('finale: ensemble and sovereign', () => {
     run(s, 1);
     const f = { attack: true };
     expect(run(s, 3, { ...f, bossHealth: 0.8, bossShockwave: true })).toEqual([]);
-    expect(run(s, 3, { ...f, bossHealth: 0.74 })).toEqual([]);
-    expect(run(s, 3, { ...f, bossHealth: 0.72, bossShockwave: true })).toEqual(['sovereign_floor_rings']);
+    expect(run(s, 3, { ...f, bossHealth: 0.75 })).toEqual([]);
+    expect(run(s, 3, { ...f, bossHealth: 0.75, bossShockwave: true })).toEqual(['sovereign_floor_rings']);
     expect(run(s, 3, { ...f, bossHealth: 0.4 })).toEqual(['sovereign_folds_room']);
     expect(run(s, 3, { ...f, bossHealth: 0.4, playerHealth: 0.29 })).toEqual(['sovereign_player_hurt']);
     expect(run(s, 3, { ...f, bossHealth: 0.4, playerHealth: 0.2 })).toEqual([]);

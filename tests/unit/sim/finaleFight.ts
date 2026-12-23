@@ -14,7 +14,7 @@ export interface FinaleTimes {
   readonly phases: readonly [number, number, number];
 }
 
-/** Count live combat phases. The floor-rings dialogue cue follows the actual breach. */
+/** Count live combat phases. Use the same phase boundaries as the attacks. */
 export class FinaleClock {
   readonly ticks: [number, number, number, number] = [0, 0, 0, 0];
 

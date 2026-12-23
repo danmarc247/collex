@@ -38,8 +38,8 @@ The [timing fighter](../../tests/unit/sim/scriptedFighter.ts) attacks continuous
 invulnerability. The existing fixtures use level 29 for the finale and zone-specific gear for each
 of the 15 earlier bosses. Both experiments count combat steps at 60 Hz with the
 [live phase resolver](../../src/sim/enemies/act5CollapseRoster/bosses.ts). The breach occurs at 75%
-health and the fold at 40%. The 73% dialogue threshold previously used for timing delays the measured
-start of rings.
+health and the fold at 40%. The old 73% dialogue threshold also delayed the measured
+start of rings. Dialogue now shares the live attack thresholds.
 
 | Weapon | Sovereign median (s) | Longest earlier median (s) | Earlier zone |
 | --- | ---: | ---: | --- |
