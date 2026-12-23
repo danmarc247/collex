@@ -26,6 +26,7 @@ import {
 } from './autoplayBridge';
 import { mountGlyphsTab } from './glyphsTab';
 import { createMusicControls } from './musicControls';
+import { quickStart } from './quickStart';
 import type { DebugStoreCreator, DebugTabInstance, DebugTabMount } from './types';
 import { wallSwitch } from './wallSwitch';
 
@@ -207,9 +208,12 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
     window.addEventListener(AUTOPLAY_STATE_EVENT, onAutoplayState, { signal: listeners.signal });
   }
 
+  const quick = quickStart(fire, close);
   function renderSandboxTab(): HTMLElement {
     const wrap = h('div', { class: 'dbg-section' });
 
+    wrap.append(quick.el);
+    if (lastState) quick.update(lastState);
     // 1. Enemies & Swarms
     wrap.append(h('h4', { class: 'dbg-group-title', text: 'SUMMON ENEMIES, SWARMS, ELITES & BOSSES' }));
     const enemyGrid = h(
@@ -447,6 +451,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
     update(s: HudState) {
       lastState = s;
       if (!open) return;
+      if (activeTab === 'sandbox') quick.update(s);
       if (activeTab === 'state') updateLiveFields(s);
       else instance?.update?.(s);
     },

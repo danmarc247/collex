@@ -4,3 +4,5 @@ export function debugViewAvailable(
 ): boolean {
   return new URLSearchParams(search).get('test') !== '1';
 }
+
+export const DEBUG_SLOT_ID = 'debug-slot-1';

@@ -121,11 +121,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   applyReducedMotionAttr(settings.current.reducedMotion);
   applyVolumes(audio, () => undefined, settings.current);
 
+  const controls = { sim, flow, command };
   const debug = createDebugIntent({
-    sim,
-    flow,
+    ...controls,
     rig,
-    command,
     collapse: () => collapse,
     statsOverlay: () => statsOverlay,
     hero: () => hero,
@@ -141,13 +140,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     travelToWaypoint: (point) => playerInput.travel(point),
     command,
     ...createFlowIntents({
-      sim,
+      openDebug: () => hud.openDebug(),
+      ...controls,
       testMode,
-      flow,
       session,
       saving,
       audio,
-      command,
       levels: () => levels,
     }),
     openStation: (station) => hubAccess.setPanel(station),
@@ -231,14 +229,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const playerInput = createPlayerInput({
     reviewWalk: opts.review?.id === 'walk',
     ctx,
-    sim,
+    ...controls,
     input,
     rig,
     hero,
-    flow,
     hud,
     terminal,
-    command,
     openNearStation: () => room?.interact() ?? hubAccess.openNearStation(),
   });
   const feedback = createScreenFeedback({

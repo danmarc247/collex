@@ -2,6 +2,7 @@
 
 import './title.css';
 import { BUILD_LABEL } from '../../../build';
+import { debugViewAvailable } from '../debugAccess';
 import { createDialog } from '../dialog';
 import { h } from '../dom';
 import { glyph, symbolGlyph } from '../glyphs';
@@ -162,6 +163,23 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     },
     () => intents.flow('start'),
   );
+  if (debugViewAvailable()) {
+    const debug = ui.button(
+      'DEBUG · OVERWRITE SLOT 1',
+      async () => {
+        if (debug.disabled) return;
+        debug.disabled = true;
+        try {
+          await rosterSection.startDebug();
+        } finally {
+          debug.disabled = false;
+        }
+      },
+      { key: 'title:debug', testid: 'title-debug', cls: 'btn-small', sound: 'open' },
+    );
+    applyStyles(debug, { order: '5', gridColumn: '1 / -1', color: 'var(--ui-danger-fill)' });
+    menuButtons.append(debug);
+  }
   applyStyles(rosterSection, {
     order: '1',
     maxWidth: '100%',

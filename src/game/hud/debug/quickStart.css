@@ -1,0 +1,51 @@
+.hud .dbg-quick {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.hud .dbg-quick-row {
+  display: grid;
+  grid-template-columns: minmax(124px, 1.8fr) 1.4fr repeat(6, 1fr);
+  gap: 5px;
+  align-items: stretch;
+}
+.hud .dbg-quick-row strong {
+  align-self: center;
+  font-size: 12px;
+}
+.hud .dbg-quick-row small {
+  display: block;
+  opacity: 0.72;
+  font-weight: 400;
+}
+.hud .dbg-quick-row .dbg-btn {
+  min-width: 0;
+  text-align: center;
+  white-space: normal;
+  padding: 6px 3px;
+}
+.hud .dbg-quick-row [aria-pressed="true"] {
+  background: var(--ui-accent-primary);
+  color: var(--ui-on-accent);
+}
+.hud .dbg-quick-row.dbg-travel {
+  grid-template-columns: minmax(100px, 1fr) repeat(4, 1.6fr);
+}
+.hud .dbg-quick summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-size: 12px;
+}
+@media (max-width: 800px) {
+  .hud .dbg-quick-row,
+  .hud .dbg-quick-row.dbg-travel {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hud .dbg-quick-row strong {
+    grid-column: 1 / -1;
+  }
+  .hud .dbg-quick-row small {
+    display: inline;
+    margin-left: 8px;
+  }
+}

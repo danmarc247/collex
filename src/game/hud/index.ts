@@ -446,6 +446,9 @@ export function createHud(
     registerOptionsTab(tab) {
       return settings.registerTab(tab);
     },
+    openDebug() {
+      overlay.send({ type: 'TOGGLE_DEBUG', open: true });
+    },
     toggleInventory(open) {
       if (store.getState().flow !== 'playing') return;
       setInventory(open ?? !overlay.isOpen('inventory'));

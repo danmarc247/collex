@@ -1,16 +1,20 @@
 /** The roster on the title screen: heading, slots, the form for a new unit and the backup. */
 
 import { CHASSIS_PROFILES } from '../../../../sim/systems/chassisProfiles';
+import { DEBUG_SLOT_ID } from '../../../contracts/debugAccess';
 import {
   type CharacterSlot,
+  createCharacterInSlot,
   DEFAULT_CHARACTER_CALLSIGN,
   DEFAULT_CHASSIS_PROFILE,
+  deleteCharacterSlot,
   getActiveSlot,
   loadRoster,
   MAX_CHARACTER_SLOTS,
   resetRoster,
   saveRoster,
 } from '../../../contracts/rosterStorage';
+import { removeSaveCopies } from '../../../storage';
 import { keepFocus } from '../../dialog';
 import { h } from '../../dom';
 import type { Ui } from '../../ui';
@@ -81,7 +85,7 @@ export function createTitleRosterSection(
   ui: Ui,
   onActiveSlotChange?: (slot: CharacterSlot | null, creating: boolean) => void,
   launch?: () => void,
-): HTMLElement & { refreshRoster(): void } {
+): HTMLElement & { refreshRoster(): void; startDebug(): Promise<void> } {
   let storageError = '';
   const view: RosterView = {
     commit(index, change) {
@@ -195,6 +199,21 @@ export function createTitleRosterSection(
 
   render();
   return Object.assign(section, {
+    async startDebug() {
+      if (view.roster.schemaWarning || !view.launch) return;
+      const created = view.commit(0, (latest) =>
+        createCharacterInSlot(deleteCharacterSlot(latest, 0), 0, {
+          id: DEBUG_SLOT_ID,
+          callsign: 'DEBUG',
+          chassisProfile: DEFAULT_CHASSIS_PROFILE,
+        }),
+      );
+      if (!created) return;
+      await removeSaveCopies(0);
+      const current = getActiveSlot(loadRoster());
+      if (current?.id === DEBUG_SLOT_ID && current.lastPlayedAt === view.roster.slots[0]?.lastPlayedAt)
+        view.launch();
+    },
     refreshRoster() {
       storageError = '';
       view.roster = loadRoster();

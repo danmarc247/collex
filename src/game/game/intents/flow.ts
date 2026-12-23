@@ -13,6 +13,7 @@ import {
 import { createPrologueState } from '../../../sim/systems/prologueOnboarding';
 import { Run } from '../../../sim/traits';
 import type { CharacterSession } from '../../characterSession';
+import { DEBUG_SLOT_ID } from '../../contracts/debugAccess';
 import { zoneLabel } from '../../deployZone';
 import type { Flow } from '../../flow';
 import type { HudIntents } from '../../hud/state';
@@ -32,6 +33,7 @@ export function createFlowIntents(deps: {
   audio: AudioEngine | null;
   command(cmd: Command): void;
   // Created after the HUD, which needs these intents.
+  openDebug?(): void;
   levels(): Pick<LevelViews, 'built' | 'travel'>;
 }): FlowIntents {
   const { sim, testMode, flow, session, saving, audio } = deps;
@@ -50,6 +52,14 @@ export function createFlowIntents(deps: {
     } else if (!resume) {
       const chosen = getActiveSlot(loadRoster());
       if (chosen) setActiveChassisProfile(sim, chosen.chassisProfile);
+      if (chosen?.id === DEBUG_SLOT_ID && chosen.fresh) {
+        sim.shiftIntro = createShiftIntro({ skipIntro: true });
+        sim.prologue = createPrologueState({ skipPrologue: true });
+        void travel('DEBUG // OUTPOST I', () => {
+          travelToSectorHub(sim, 'projection_sanctuary');
+        }).then(() => deps.openDebug?.());
+        return;
+      }
       sim.shiftIntro = createShiftIntro({ skipIntro: testMode });
       void travel('SECTOR I // ZONE 0 PROLOGUE', () => void deployPrologueZone0(sim));
     } else if (!deps.levels().built) {

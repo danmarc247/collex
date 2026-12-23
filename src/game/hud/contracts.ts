@@ -31,6 +31,7 @@ export interface Hud {
   registerWidget(widget: HudSlotWidget<HudState>): () => void;
   listWidgets(): readonly HudSlotWidgetDescriptor[];
   registerOptionsTab(tab: OptionsTabDefinition): () => void;
+  openDebug(): void;
   toggleInventory(open?: boolean): void;
   toggleSkillLoadout(open?: boolean): void;
   toggleStash(open?: boolean): void;
