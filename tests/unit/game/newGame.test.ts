@@ -207,7 +207,9 @@ describe('a new character owns only the issue weapon', () => {
     newUnit(1);
     const session = createCharacterSession({ hasSave: true, loadedSlot });
     expect(session.plan()).toBe('reload');
-    session.recordProgress({ unitLevel: 12, sectorClearedCount: 1 });
+    session.recordProgress({ unitLevel: 12, sectorClearedCount: 1, chassisProfile: 'optic_marksman' });
+    expect(loadRoster().slots[0]?.chassisProfile).toBe('optic_marksman');
+    expect(loadRoster().slots[1]?.chassisProfile).toBe('vanguard_breacher');
     expect(loadRoster().slots[1]?.unitLevel).toBe(1);
     expect(loadRoster().slots[0]?.unitLevel).toBe(12);
     saveRoster(deleteCharacterSlot(loadRoster(), 0));

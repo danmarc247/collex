@@ -499,21 +499,31 @@ export function markSlotHasSave(slotIndex: number, storage?: RosterStorageLike |
   );
 }
 
-/** Copies a character's level and cleared sectors into its slot, which the title screen shows. */
+/** Copies a character’s class, level and cleared sectors into its slot, which the title screen shows. */
 export function recordSlotProgress(
   slotIndex: number,
-  progress: { readonly unitLevel: number; readonly sectorClearedCount: number },
+  progress: {
+    readonly unitLevel: number;
+    readonly sectorClearedCount: number;
+    readonly chassisProfile?: ChassisProfileId;
+  },
   storage?: RosterStorageLike | null,
 ): CharacterRosterState {
   assertValidSlotIndex(slotIndex);
   const roster = loadRoster(storage);
   const existing = roster.slots[slotIndex];
   const { unitLevel, sectorClearedCount } = progress;
-  if (!existing || (existing.unitLevel === unitLevel && existing.sectorClearedCount === sectorClearedCount)) {
+  const chassisProfile = progress.chassisProfile ?? existing?.chassisProfile ?? DEFAULT_CHASSIS_PROFILE;
+  if (
+    !existing ||
+    (existing.chassisProfile === chassisProfile &&
+      existing.unitLevel === unitLevel &&
+      existing.sectorClearedCount === sectorClearedCount)
+  ) {
     return roster;
   }
   const slots = roster.slots.map((s, i) =>
-    i === slotIndex && s ? { ...s, unitLevel, sectorClearedCount } : s,
+    i === slotIndex && s ? { ...s, unitLevel, sectorClearedCount, chassisProfile } : s,
   );
   return persistRoster({ ...roster, slots }, storage);
 }

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { DEBUG_WEAPONS } from '../../../src/shared/debugBuilds';
 import { SECTOR_CATALOG } from '../../../src/shared/sectorCatalog';
 import { type DebugCommand, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
@@ -22,6 +23,9 @@ test('all 21 builds switch in place, including a downgrade to naked', () => {
         expect(getActiveChassisProfile(sim)).toBe(profile);
         expect(run(sim.world)).toMatchObject({ level, xp: 0, xpNext: xpForLevel(level) });
         const gear = Object.values(inventory(sim.world).equipped).filter((x) => !!x);
+        expect(inventory(sim.world).equipped.weapon?.weaponClass).toBe(
+          level === 1 ? undefined : DEBUG_WEAPONS[profile],
+        );
         expect(gear.length).toBe(level === 1 ? 0 : level === 5 ? 3 : 6);
         expect(gear.every((x) => x.level === level)).toBe(true);
         const skills = getSkillLoadout(sim)

@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { reviews } from '../../src/game/contracts/reviews';
 import { quickStart } from '../../src/game/hud/debug/quickStart';
+import { initialHudState } from '../../src/game/hud/initialState';
 import { createTitle } from '../../src/game/hud/menus/title';
 import type { HudIntents } from '../../src/game/hud/state';
 import { createUi } from '../../src/game/hud/ui';
@@ -69,4 +70,17 @@ test('one click per build, campaign destination and review', () => {
   }
   expect(close).toHaveBeenCalledTimes(22);
   for (const r of reviews) expect(el.querySelector(`a[href*="review=${r.id}"]`)).toBeTruthy();
+});
+
+test('quick setup respects remapped action keys and tracks swaps without changing loadouts', () => {
+  const { el, update } = quickStart(vi.fn(), vi.fn());
+  const s = initialHudState();
+  s.settings = { ...s.settings, bindings: { ...s.settings.bindings, skill1: ['KeyG'] } };
+  const slots = [{ skillId: 'cryo_vent' as const }, { skillId: 'arc_discharge' as const }];
+  s.skills = { slots };
+  update(s);
+  expect(el.textContent).toContain('G · CRYO VENT');
+  slots.reverse();
+  update(s);
+  expect(el.textContent).toContain('G · ARC DISCHARGE');
 });

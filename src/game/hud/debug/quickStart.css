@@ -36,7 +36,11 @@
   padding: 8px 0;
   font-size: 12px;
 }
+.hud .dbg-quick-row.dbg-grants {
+  grid-template-columns: minmax(124px, 1.8fr) repeat(4, 0.7fr) 1.3fr 1fr 1.9fr;
+}
 @media (max-width: 800px) {
+  .hud .dbg-quick-row.dbg-grants,
   .hud .dbg-quick-row,
   .hud .dbg-quick-row.dbg-travel {
     grid-template-columns: repeat(4, minmax(0, 1fr));

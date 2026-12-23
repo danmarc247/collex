@@ -7,7 +7,7 @@ import { formatBindingCode } from '../settings';
 import type { DebugAction, HudState } from '../state';
 import './quickStart.css';
 
-const label = (s: string) => s.replaceAll('_', ' ').toUpperCase();
+const label = (s: string) => s.replace(/[_-]/g, ' ').toUpperCase();
 export function quickStart(fire: (action: DebugAction) => void, close: () => void) {
   const el = h('section', { class: 'dbg-quick', 'aria-label': 'Quick setup' });
   const header = (text: string) => h('h4', { class: 'dbg-group-title', text });
@@ -57,9 +57,9 @@ export function quickStart(fire: (action: DebugAction) => void, close: () => voi
     );
     el.append(line);
   }
-  const other = row('SPECIAL');
-  other.classList.add('dbg-travel');
-  other.append(jump('zone0_prologue', 'PROLOGUE'), jump(SECTOR_CATALOG[5].finaleTileset, 'FINALE'));
+
+  plus.classList.add('dbg-grants');
+  plus.append(jump('zone0_prologue', 'PROLOGUE'), jump(SECTOR_CATALOG[5].finaleTileset, 'FINALE'));
   const rooms = h('details', {}, h('summary', { text: 'ALL REVIEW ROOMS ↗ · TEMPORARY CHARACTERS' }));
   const links = h('div', { class: 'dbg-grid' });
   for (const r of reviews) {
@@ -73,15 +73,28 @@ export function quickStart(fire: (action: DebugAction) => void, close: () => voi
       text: `${label(r.id)} ↗`,
       title: r.check,
     });
-    if (r.id === 'dialogue-room') other.append(link);
+    if (r.id === 'dialogue-room') plus.append(link);
     else links.append(link);
   }
   rooms.append(links);
-  el.append(other, rooms);
+  el.append(rooms);
   let previous = '';
+  let lastBindings: HudState['settings']['bindings'] | undefined;
+  const actions = ['skill1', 'skill2', 'skill3', 'skill4'] as const;
+  const lastIds: (string | null | undefined)[] = [];
+  let previousCharacter: HudState['character'];
   function update(s: HudState) {
     const c = s.character;
-    const keys = (['skill1', 'skill2', 'skill3', 'skill4'] as const).map((action, i) => {
+    if (
+      previousCharacter === c &&
+      lastBindings === s.settings.bindings &&
+      actions.every((_, i) => lastIds[i] === s.skills?.slots[i]?.skillId)
+    )
+      return;
+    previousCharacter = c;
+    lastBindings = s.settings.bindings;
+    const keys = actions.map((action, i) => {
+      lastIds[i] = s.skills?.slots[i]?.skillId;
       const key = s.settings.bindings[action]?.[0];
       return `${key ? formatBindingCode(key) : 'Unbound'} · ${label(s.skills?.slots[i]?.skillId ?? '—')}`;
     });

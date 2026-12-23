@@ -25,7 +25,11 @@ export interface CharacterSession {
   /** True once: at the first save of a character that was created on the title screen. */
   takeFirstSave(): boolean;
   /** Keeps the level shown on the title screen current. Call only for the slot of `saveTarget()`. */
-  recordProgress(progress: { unitLevel: number; sectorClearedCount: number }): void;
+  recordProgress(progress: {
+    unitLevel: number;
+    sectorClearedCount: number;
+    chassisProfile?: CharacterSlot['chassisProfile'];
+  }): void;
 }
 
 /** Tells two characters apart that were created in the same slot, one after the other. */
@@ -100,7 +104,11 @@ export async function persistCharacter(
   if (target === 'none') return;
   const save = data();
   const writes: Promise<boolean>[] = [target === null ? storeSave(save) : storeSaveForSlot(target, save)];
-  session.recordProgress({ unitLevel: save.run.level, sectorClearedCount: save.run.sectorsCleared });
+  session.recordProgress({
+    chassisProfile: save.chassisProfile,
+    unitLevel: save.run.level,
+    sectorClearedCount: save.run.sectorsCleared,
+  });
   // A slot can still hold the story of its last owner, so a new character's first save replaces it.
   const first = session.takeFirstSave();
   const story = narrator?.save() ?? (first ? NEW_STORY : pendingStory.get(session));

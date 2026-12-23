@@ -57,6 +57,7 @@ export function createFlowIntents(deps: {
         sim.prologue = createPrologueState({ skipPrologue: true });
         void travel('DEBUG // OUTPOST I', () => {
           travelToSectorHub(sim, 'projection_sanctuary');
+          deps.command({ type: 'debug_build', profile: chosen.chassisProfile, level: 1 });
         }).then(() => deps.openDebug?.());
         return;
       }
