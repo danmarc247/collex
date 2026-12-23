@@ -14,7 +14,7 @@ Sector I (`projection_sanctuary`, `corroded_noir`, `subdeck_media`, `cyanotype_v
 - **THEN** the returned `PropTemplate` carries merged normalized geometry and any available normal/roughness/metalness/emissive maps
 
 ### Requirement: First Act architectural wall differentiation and watertight black ceilings
-Sector I tilesets SHALL select distinct scanned CC0 concrete wall surfaces (`ph_extra_ribbed_concrete_wall`, `ph_b7_chipped_concrete`, `ph_b5_concrete_wall_007`, `acg_b6_Concrete033`), encode normalized vertical height in wall geometry `aExpose.x`, render restrained brutalist architectural trim per Act I `wallMode` on vertical faces, and keep all non-walkable ceilings (`Tile.WALL` and `Tile.VOID`) solid unlit `#000000` with full depth write.
+Sector I tilesets SHALL select distinct scanned CC0 concrete wall surfaces (`ph_extra_ribbed_concrete_wall`, `ph_b7_chipped_concrete`, `ph_b5_concrete_wall_007`, `acg_b6_concrete033`), encode normalized vertical height in wall geometry `aExpose.x`, render restrained brutalist architectural trim per Act I `wallMode` on vertical faces, and keep all non-walkable ceilings (`Tile.WALL` and `Tile.VOID`) solid unlit `#000000` with full depth write.
 
 #### Scenario: Distinct Act I wall scans
 - **WHEN** wall surfaces are resolved for `projection_sanctuary`, `corroded_noir`, `subdeck_media`, and `cyanotype_vault`

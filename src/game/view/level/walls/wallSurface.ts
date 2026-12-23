@@ -6,7 +6,7 @@ export function wallSurfaceFor(tileset: TilesetSpec): SurfaceId {
   if (tileset.id === 'projection_sanctuary') return 'ph_extra_ribbed_concrete_wall';
   if (tileset.id === 'corroded_noir') return 'ph_b7_chipped_concrete';
   if (tileset.id === 'subdeck_media') return 'ph_b5_concrete_wall_007';
-  if (tileset.id === 'cyanotype_vault') return 'acg_b6_Concrete033';
+  if (tileset.id === 'cyanotype_vault') return 'acg_b6_concrete033';
   if (
     tileset.wallMode === 'ferrofluid_iron' ||
     tileset.wallMode === 'amber_spore' ||

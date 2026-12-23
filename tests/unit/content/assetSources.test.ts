@@ -94,3 +94,7 @@ describe('assets-src/SOURCES.md', () => {
     expect(without.map((row) => row.line)).toEqual([]);
   });
 });
+
+test('shipped asset filenames use lower snake case', () => {
+  expect(FILES.filter((file) => !/\/[a-z0-9]+(?:_[a-z0-9]+)*\.[a-z0-9]+$/.test(file))).toEqual([]);
+});

@@ -82,9 +82,9 @@ if (targets.length === 0) {
 
 for (const id of targets) {
   const outPaths = {
-    color: join(outDir, `acg_b3_${id}_color.webp`),
-    orm: join(outDir, `acg_b3_${id}_orm.webp`),
-    normal: join(outDir, `acg_b3_${id}_normal.webp`),
+    color: join(outDir, `acg_b3_${id.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()}_color.webp`),
+    orm: join(outDir, `acg_b3_${id.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()}_orm.webp`),
+    normal: join(outDir, `acg_b3_${id.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()}_normal.webp`),
   };
 
   if (!force && only.size === 0 && Object.values(outPaths).every((p) => existsSync(p))) {

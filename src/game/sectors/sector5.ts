@@ -35,7 +35,7 @@ export const props = {
   ],
   synaptic_cortex: [
     ['crate', 'ph_b3_metal_tool_chest', 0.82, 0xc0b8a8],
-    ['barrel', 'ph_Barrel_01', 1.05, 0xb8b0a0],
+    ['barrel', 'ph_barrel_01', 1.05, 0xb8b0a0],
     ['barrel_red', 'ph_barrel_stove', 1.08, 0xc85434],
     ['dumpster', 'ph_b3_industrial_storage_cart', 1.28, 0xaea698],
     ['ac_unit', 'ph_b3_portable_generator', 0.78, 0xb8b0a0],
@@ -45,13 +45,13 @@ export const props = {
   ],
   wet_room_finale: [
     ['crate', 'ph_b6_plastic_crate_01', 0.85, 0xb6b8be],
-    ['barrel', 'ph_Barrel_02', 1.05, 0xb0b2b8],
+    ['barrel', 'ph_barrel_02', 1.05, 0xb0b2b8],
     ['barrel_red', 'ph_b3_fire_hydrant', 0.92, 0xc82c3e],
     ['dumpster', 'ph_trashbag', 0.78, 0xa6a8ae],
     ['ac_unit', 'ph_b5_modular_industrial_pipes_01', 1.32, 0xb4b6bc],
     ['terminal', 'ph_b3_korean_public_payphone_01', 1.1, 0xc0c4cc],
     ['floodlight_stand', 'ph_street_lamp_01', 2.2, 0xc6cad2],
-    ['rubble', 'ph_b5_WetFloorSign_01', 0.78, 0xbec0c2],
+    ['rubble', 'ph_b5_wet_floor_sign_01', 0.78, 0xbec0c2],
   ],
 } satisfies SectorProps;
 

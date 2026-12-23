@@ -183,7 +183,7 @@ const failures = [];
 const built = [];
 
 for (const id of IDS) {
-  const outGlb = join(OUT_DIR, `ph_b8_${id}.glb`);
+  const outGlb = join(OUT_DIR, `ph_b8_${id.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()}.glb`);
   const rawDir = join('assets-src', 'raw', 'polyhaven', id);
   const gltfPath = join(rawDir, `${id}.gltf`);
 

@@ -157,7 +157,7 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
     ],
-    farSurfaces: ['metal_floor', 'ph_b5_rusty_metal_05', 'acg_b3_Metal025'],
+    farSurfaces: ['metal_floor', 'ph_b5_rusty_metal_05', 'acg_b3_metal025'],
     distantLandmarks: [
       {
         key: 'ph_b3_portable_welding_cart',
@@ -210,7 +210,7 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
     ],
-    farSurfaces: ['acg_b4_Concrete038', 'acg_b5_Tiles125', 'ph_b6_dirty_tiles'],
+    farSurfaces: ['acg_b4_concrete038', 'acg_b5_tiles125', 'ph_b6_dirty_tiles'],
     distantLandmarks: [
       {
         key: 'ph_b3_industrial_storage_cart',
@@ -249,8 +249,8 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
       {
-        key: 'ph_Barrel_02',
-        path: 'assets/props/ph_Barrel_02.glb',
+        key: 'ph_barrel_02',
+        path: 'assets/props/ph_barrel_02.glb',
         byteSize: 160_344,
         kind: 'model',
       },
@@ -263,7 +263,7 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
     ],
-    farSurfaces: ['linoleum', 'acg_b4_Plaster004', 'ph_b7_interior_tiles'],
+    farSurfaces: ['linoleum', 'acg_b4_plaster004', 'ph_b7_interior_tiles'],
     distantLandmarks: [
       {
         key: 'ph_b3_fire_hydrant',
@@ -272,8 +272,8 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
       {
-        key: 'ph_Barrel_01',
-        path: 'assets/props/ph_Barrel_01.glb',
+        key: 'ph_barrel_01',
+        path: 'assets/props/ph_barrel_01.glb',
         byteSize: 342_348,
         kind: 'model',
       },
@@ -322,7 +322,7 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
     ],
-    farSurfaces: ['acg_b7_CorrugatedSteel005', 'acg_b7_DiamondPlate006C', 'ph_b7_chipped_concrete'],
+    farSurfaces: ['acg_b7_corrugated_steel005', 'acg_b7_diamond_plate006c', 'ph_b7_chipped_concrete'],
     distantLandmarks: [
       {
         key: 'ph_b3_hand_truck',

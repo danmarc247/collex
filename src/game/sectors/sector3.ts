@@ -15,7 +15,7 @@ export const props = {
   ],
   bloom_gallery: [
     ['crate', 'ph_b3_hand_truck', 1.3, 0xbab2cc],
-    ['barrel', 'ph_Barrel_01', 1.05, 0xb4acc6],
+    ['barrel', 'ph_barrel_01', 1.05, 0xb4acc6],
     ['barrel_red', 'ph_small_lpg_tank', 0.95, 0xc83854],
     ['dumpster', 'ph_b5_steel_frame_shelves_02', 1.52, 0xb2aac4],
     ['ac_unit', 'ph_exterior_aircon_unit', 1.1, 0xb8b0ca],
@@ -25,7 +25,7 @@ export const props = {
   ],
   triptych_monolith: [
     ['crate', 'ph_b3_hand_truck', 1.32, 0xbec0c8],
-    ['barrel', 'ph_Barrel_02', 1.05, 0xb8bac2],
+    ['barrel', 'ph_barrel_02', 1.05, 0xb8bac2],
     ['barrel_red', 'ph_b3_portable_welding_cart', 1.38, 0xc2c4cc],
     ['dumpster', 'ph_b5_steel_frame_shelves_02', 1.52, 0xb0b2ba],
     ['ac_unit', 'ph_utility_box_02', 1.15, 0xbabcc4],

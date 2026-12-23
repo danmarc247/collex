@@ -15,7 +15,7 @@ export const props = {
   ],
   white_void: [
     ['crate', 'ph_b3_hand_truck', 1.3, 0xd6d4da],
-    ['barrel', 'ph_Barrel_02', 1.05, 0xd2d0d6],
+    ['barrel', 'ph_barrel_02', 1.05, 0xd2d0d6],
     ['barrel_red', 'ph_small_lpg_tank', 0.95, 0xc83850],
     ['dumpster', 'ph_metal_trash_can', 0.95, 0xceccd2],
     ['ac_unit', 'ph_utility_box_01', 1.15, 0xd4d2d8],
@@ -35,7 +35,7 @@ export const props = {
   ],
   frost_monolith: [
     ['crate', 'ph_b3_metal_tool_chest', 0.84, 0xc8d0da],
-    ['barrel', 'ph_Barrel_01', 1.05, 0xc4ccd6],
+    ['barrel', 'ph_barrel_01', 1.05, 0xc4ccd6],
     ['barrel_red', 'ph_small_lpg_tank', 0.95, 0xc84c42],
     ['dumpster', 'ph_metal_trash_can', 0.95, 0xc0c8d2],
     ['ac_unit', 'ph_b5_old_military_compressor', 1.02, 0xc6ced8],

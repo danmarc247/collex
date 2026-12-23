@@ -15,7 +15,7 @@ export const props = {
   ],
   sodium_lightbox: [
     ['crate', 'ph_b3_metal_tool_chest', 0.82, 0xc6c0b6],
-    ['barrel', 'ph_Barrel_02', 1.05, 0xc2bab0],
+    ['barrel', 'ph_barrel_02', 1.05, 0xc2bab0],
     ['barrel_red', 'ph_b3_fire_hydrant', 0.92, 0xc84038],
     ['dumpster', 'ph_b3_hand_truck', 1.32, 0xbcb6ac],
     ['ac_unit', 'ph_exterior_aircon_unit', 1.1, 0xc0bab0],

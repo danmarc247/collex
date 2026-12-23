@@ -111,7 +111,7 @@ const failures = [];
 const built = [];
 
 for (const id of IDS) {
-  const outGlb = join(OUT_DIR, `ph_${id}.glb`);
+  const outGlb = join(OUT_DIR, `ph_${id.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()}.glb`);
   if (!explicitIds && existsSync(outGlb)) {
     console.log(`[polyhaven] ${id}: ${outGlb} present, skipping`);
     continue;
