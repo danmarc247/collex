@@ -229,6 +229,23 @@ describe('finale in the running simulation', () => {
     expect(isPostFinaleFreeroam(sim)).toBe(false);
   });
 
+  test.each([
+    { friction: 14, allowed: false },
+    { friction: 15, allowed: true },
+  ])(
+    'Silence at Friction $friction starts only on the 480th idle step when allowed',
+    ({ friction, allowed }) => {
+      for (const sovereignRisen of [false, true]) {
+        const sim = finaleSim({ chapterTold: true, sovereignRisen }, friction);
+        const combat = sovereignRisen ? 'sovereign' : 'ensemble';
+        run(sim, actions(), 479);
+        expect(phase(sim)).toBe(combat);
+        run(sim, actions(), 1);
+        expect(phase(sim)).toBe(allowed ? 'silence' : combat);
+      }
+    },
+  );
+
   test('Silence holds the enemies, an attack lets them go on', () => {
     const sim = finaleSim({ chapterTold: true });
     run(sim, actions(), 481);

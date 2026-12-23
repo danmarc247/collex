@@ -21,7 +21,7 @@
 - [x] 3.1 `src/game/game/storyFrame.ts` and `src/game/collapse.ts` start the Collapse 180 steps after the final conversation closes in `wet_room_finale`; HUD melt to `>` in `src/game/hud/collapse.ts`
 - [x] 3.2 `src/game/storage.ts`: no ending deletes a save; every ending is saved the moment it is reached (`src/game/endingWatch.ts`); keep `endings` (unique list); title keeps the existing character roster and + NEW CHARACTER (owner decision 2026-12-22); every ending unlocks free roam (`recordStoryOver`)
 - [x] 3.3 `tests/unit/game/collapseSequence.test.ts`: the checkpoints of `specs/collapse-sequence-test/spec.md` with an injected dt of 1/60 s
-- [ ] 3.4 Play both ends in a real browser with `?test=1&seed=7&forceWebGL=1`: `tests/e2e/campaign-end.spec.ts` (victory), `tests/e2e/campaign-final-fight.spec.ts` (all three phases) and `tests/e2e/campaign-refusal.spec.ts` (refusal, Collapse, reload)
+- [x] 3.4 (WebGL 2 on `8b588bec`, Playwright cases 15–18 passed on 23 December 2026) Play both ends in a real browser with `?test=1&seed=7&forceWebGL=1`: `tests/e2e/campaign-end.spec.ts` (victory), `tests/e2e/campaign-final-fight.spec.ts` (all three phases) and `tests/e2e/campaign-refusal.spec.ts` (refusal, Collapse, reload)
 
 ## 4. Review
 
