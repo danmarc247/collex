@@ -70,11 +70,39 @@ Revision `53af6b4b` · 9 campaigns
   and one exceeded 180. See [finale survival](finale-survival.md) and Collex-vofx.
   Phase timing needs a separate review before any balance changes.
 
+## Repeat boss fights
+
+In 31 of 36 pairs, the same character beat the boss faster on a repeat visit.
+All 36 repeats started the boss fight at a higher player level with the same
+boss maximum health. The clearest difference was the second return to Splintered
+Web, where the median fell from 68.1 to 35.2 seconds.
+
+Each row pairs a repeat clear with that character's original clear. Times and
+player levels are medians at each visit. The second Splintered Web repeat uses
+the original nine fights again. Failed attempts and floor bosses are excluded.
+
+| Zone | Repeat | Pairs | First (s) | Repeat (s) | Faster | Repeat under 60 s | Player level | Boss HP changed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| splintered_web | 1 | 9 | 68.1 | 52.6 | 6/9 | 5/9 | 25 → 28 | 0/9 |
+| astrolabe_abyss | 1 | 9 | 71.6 | 45.5 | 9/9 | 6/9 | 26 → 29 | 0/9 |
+| synaptic_cortex | 1 | 9 | 68.8 | 54.7 | 7/9 | 6/9 | 27 → 29 | 0/9 |
+| splintered_web | 2 | 9 | 68.1 | 35.2 | 9/9 | 8/9 | 25 → 30 | 0/9 |
+
+The equipped weapon was unchanged in 15 pairs, including calibration and
+affixes. Eleven of those repeats were faster. The other gear, skills and routes
+could still change. These runs cannot attribute the difference to level alone.
+
+Of the 14 first clears under a minute, eight were in Sector V, four in Sector IV
+and two in Sector II. The two Foundry cases were shotguns in Ferrofluid Forge
+and Amber Dew. A general increase in boss health would also lengthen the 12
+first clears already over three minutes. Keep current tuning and review the
+required repeat route separately from first-pass difficulty.
+
 ## Reproduce the comparison
 
 Use a clean checkout of the measured revision. Each invocation writes a JSON file
-and a Markdown report. Run the summary command with the reporting tool from
-`d929f5e6` or later. It rejects mixed revisions, duplicate seed and weapon pairs,
+and a Markdown report. Run the summary command with the current reporting tool
+against the recorded JSON files. It rejects mixed revisions, duplicate seed and weapon pairs,
 unfinished records and runs that claim success without clearing the finale.
 
 ```bash

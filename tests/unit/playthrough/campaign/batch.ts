@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CampaignResult } from './campaign';
+import type { BossFight } from './record';
 import type { ZoneRow } from './visit';
 
 type Measurement = CampaignResult & { commit: string };
@@ -40,6 +41,62 @@ function zoneLine(zone: string, rows: ZoneRow[]): string {
     total ? `${name} (${Math.round((100 * damage) / total)}%)` : '—',
     `${(top * 100).toFixed(1)}%`,
   ].join(' | ')} |`;
+}
+
+interface Pair {
+  first: BossFight;
+  repeat: BossFight;
+}
+
+/** Match by character and visit number. A second repeat still compares with the original clear. */
+function repeatLines(runs: Measurement[]): string[] {
+  const groups = new Map<string, Pair[]>();
+  for (const { rows } of runs) {
+    const originals = new Map<string, BossFight>();
+    const visits = new Map<string, number>();
+    for (const row of rows) {
+      const clear = row.tries.at(-1);
+      if (clear?.end !== 'clear') continue;
+      const fight = clear.bosses.findLast((b) => b.zoneBoss && b.dead);
+      if (!row.zone.endsWith(' again')) {
+        if (fight) originals.set(row.zone, fight);
+        continue;
+      }
+      const zone = row.zone.slice(0, -' again'.length);
+      const first = originals.get(zone);
+      if (!first || !fight) throw new Error(`Missing first clear or repeat boss in ${zone}`);
+      const visit = (visits.get(zone) ?? 0) + 1;
+      visits.set(zone, visit);
+      const key = `${zone} | ${visit}`;
+      const pairs = groups.get(key) ?? [];
+      pairs.push({ first, repeat: fight });
+      groups.set(key, pairs);
+    }
+  }
+  if (!groups.size) return [];
+  const lines = [
+    '',
+    '| Zone | Repeat | Pairs | First (s) | Repeat (s) | Faster | Repeat under 60 s | Player level | Boss HP changed |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|',
+  ];
+  for (const [key, pairs] of groups) {
+    const seconds = (side: keyof Pair) => median(pairs.map((p) => p[side].steps / 60)).toFixed(1);
+    const level = (side: keyof Pair) => median(pairs.map((p) => p[side].meeting.playerLevel));
+    const share = (check: (pair: Pair) => boolean) => `${pairs.filter(check).length}/${pairs.length}`;
+    lines.push(
+      `| ${[
+        key,
+        pairs.length,
+        seconds('first'),
+        seconds('repeat'),
+        share((p) => p.repeat.steps < p.first.steps),
+        share((p) => p.repeat.steps < 3600),
+        `${level('first')} → ${level('repeat')}`,
+        share((p) => p.repeat.meeting.bossHealth !== p.first.meeting.bossHealth),
+      ].join(' | ')} |`,
+    );
+  }
+  return lines;
 }
 
 export function campaignBatch(runs: Measurement[]): string {
@@ -98,6 +155,7 @@ export function campaignBatch(runs: Measurement[]): string {
     '| Zone | Entry level | Cleared | Deaths | Lost | Minutes | Boss (s) | Most damage including shields | Largest HP hit |',
     '|---|---|---:|---:|---:|---:|---:|---|---:|',
     ...[...zones].map(([zone, rows]) => zoneLine(zone, rows)),
+    ...repeatLines(runs),
   ].join('\n');
 }
 

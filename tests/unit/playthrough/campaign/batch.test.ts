@@ -48,3 +48,27 @@ test('rejects duplicate attempts, unfinished output and mixed code versions', ()
   expect(() => campaignBatch([{ ...a, rows: [...a.rows, ...a.rows] }])).toThrow(/duplicate zone/i);
   expect(() => campaignBatch([])).toThrow(/empty/i);
 });
+
+test('pairs each repeat with the same character’s first clear and excludes failed attempts', () => {
+  function visit(seconds: number, end: Try['end'] = 'clear'): Try {
+    return {
+      ...newRecord(),
+      end,
+      bosses: [
+        { zoneBoss: false, dead: true, steps: 60 },
+        { zoneBoss: true, dead: true, steps: seconds * 60, meeting: { playerLevel: 14, bossHealth: 500 } },
+      ] as Try['bosses'],
+    };
+  }
+  const a = run(7, [visit(90)]);
+  const b = run(11, [visit(25)]);
+  const original = a.rows[0];
+  if (!original) throw new Error('Missing fixture');
+  const repeat = (tries: Try[]) => ({ ...original, zone: 'amber_dew again', tries });
+  a.rows.push(repeat([visit(2, 'lost'), visit(60)]), repeat([visit(30)]));
+  b.rows.push(repeat([visit(40)]), repeat([visit(4, 'dead')]));
+  const text = campaignBatch([a, b]);
+  expect(text).toContain('| amber_dew | 1 | 2 | 57.5 | 50.0 | 1/2 | 1/2 | 14 → 14 | 0/2 |');
+  expect(text).toContain('| amber_dew | 2 | 1 | 90.0 | 30.0 | 1/1 | 1/1 | 14 → 14 | 0/1 |');
+  expect(() => campaignBatch([{ ...a, rows: [repeat([visit(30)])] }])).toThrow(/first clear/i);
+});
