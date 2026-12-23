@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createConversation } from '../../../src/game/hud/conversation';
 import { bindBackdropDismiss, createDialog, createModalBackdrop } from '../../../src/game/hud/dialog';
@@ -387,7 +388,6 @@ describe('modal backdrop & dialog dismissal (src/game/hud/dialog.ts)', () => {
 
   test('createDialog integrates onBackdropDismiss, focus capture/restoration, Tab trap, and Arrow traversal without leaking listeners', () => {
     const { doc, body } = installDom();
-    const removeDocSpy = vi.spyOn(doc, 'removeEventListener');
 
     const trigger = h('button', { type: 'button', text: 'Open Panel' });
     const btnA = h('button', { type: 'button', text: 'First' });
@@ -412,6 +412,7 @@ describe('modal backdrop & dialog dismissal (src/game/hud/dialog.ts)', () => {
     // Opening captures trigger focus, focuses first button, and activates backdrop dismissal.
     dialog.setOpen(true);
     expect(dialog.isOpen()).toBe(true);
+    expect(getEventListeners(doc, 'click')).toHaveLength(1);
     expect(doc.activeElement).toBe(btnA);
 
     // Inner click does not dismiss.
@@ -437,7 +438,7 @@ describe('modal backdrop & dialog dismissal (src/game/hud/dialog.ts)', () => {
     dialog.setOpen(false);
     expect(dialog.isOpen()).toBe(false);
     expect(doc.activeElement).toBe(trigger);
-    expect(removeDocSpy).toHaveBeenCalledWith('click', expect.any(Function), true);
+    expect(getEventListeners(doc, 'click')).toHaveLength(0);
 
     doc.dispatchEvent(makeClickEvent(body));
     expect(onBackdropDismiss).toHaveBeenCalledTimes(1);
@@ -455,7 +456,6 @@ describe('modal backdrop & dialog dismissal (src/game/hud/dialog.ts)', () => {
 
   test('createConversation routes backdrop clicks through shared dialog helper and cleans up listeners', () => {
     const { doc, body } = installDom();
-    const removeDocSpy = vi.spyOn(doc, 'removeEventListener');
     const backdrop = createModalBackdrop(body as unknown as HTMLElement);
     backdrop.setOpen(true);
 
@@ -516,6 +516,7 @@ describe('modal backdrop & dialog dismissal (src/game/hud/dialog.ts)', () => {
 
     part.update(state);
     expect(part.isOpen()).toBe(true);
+    expect(getEventListeners(doc, 'click')).toHaveLength(1);
     expect((backdrop.el as unknown as StubElement).listenerCount('click')).toBe(2);
 
     // Direct backdrop click dismisses conversation and detaches both document and backdrop listeners.
@@ -524,7 +525,7 @@ describe('modal backdrop & dialog dismissal (src/game/hud/dialog.ts)', () => {
     expect(convEl.hidden).toBe(true);
     expect(chosen).toEqual([0]);
     expect(sounds).toContain('close');
-    expect(removeDocSpy).toHaveBeenCalledWith('click', expect.any(Function), true);
+    expect(getEventListeners(doc, 'click')).toHaveLength(0);
     expect((backdrop.el as unknown as StubElement).listenerCount('click')).toBe(1);
 
     part.dispose?.();
