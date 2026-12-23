@@ -130,3 +130,43 @@ test('Boss model is ready before the fight', async () => {
   actors.dispose();
   destroySim(sim);
 }, 90_000);
+
+test('overlapping boss preparations park only the latest copy and a hub cancels pending work', async () => {
+  const sim = createSim({ seed: 7, scene: 'tenement' });
+  const hub = createSim({ seed: 7, scene: 'hub' });
+  const actors = createActorsView(ctx, sim);
+  const copies = () => actors.group.children.filter((child) => child.name === 'boss-warmup');
+  try {
+    await actors.ready;
+    await Promise.all([actors.prepareBoss(sim), actors.prepareBoss(sim)]);
+    expect.soft(copies().length).toBe(1);
+    await Promise.all([actors.prepareBoss(sim), actors.prepareBoss(hub)]);
+    expect(copies().length).toBe(0);
+  } finally {
+    actors.dispose();
+    destroySim(sim);
+    destroySim(hub);
+  }
+});
+
+test('disposing the actor view detaches the warm-up copy and releases its skeletons', async () => {
+  const sim = createSim({ seed: 7, scene: 'tenement' });
+  const actors = createActorsView(ctx, sim);
+  try {
+    await Promise.all([actors.ready, actors.prepareBoss(sim)]);
+    const copy = actors.group.getObjectByName('boss-warmup');
+    expect(copy).toBeDefined();
+    const skeletons = new Set<THREE.Skeleton>();
+    copy?.traverse((node) => {
+      if (node instanceof THREE.SkinnedMesh) skeletons.add(node.skeleton);
+    });
+    expect(skeletons.size).toBeGreaterThan(0);
+    for (const skeleton of skeletons) skeleton.computeBoneTexture();
+    actors.dispose();
+    expect.soft(copy?.parent === null).toBe(true);
+    for (const skeleton of skeletons) expect(skeleton.boneTexture === null).toBe(true);
+  } finally {
+    if (actors.group.parent) actors.dispose();
+    destroySim(sim);
+  }
+});

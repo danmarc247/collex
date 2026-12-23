@@ -809,3 +809,18 @@ test('K-04 dynamic player light and ailment emissive glow track live ailments an
     destroySim(sim);
   }
 });
+
+test('disposed actor views release player references and ignore repeated teardown', async () => {
+  await withView(async (view, sim, world) => {
+    spawnPlayer(world);
+    view.update(sim, [], frame());
+    expect(view.debug().playerClip).not.toBe('');
+    const batch = view.group.getObjectByName('act2_affix_rim_batch') as THREE.InstancedMesh;
+    const dispose = vi.spyOn(batch, 'dispose');
+    view.dispose();
+    view.dispose();
+    expect.soft(view.debug().playerClip).toBe('');
+    expect(dispose).toHaveBeenCalledTimes(1);
+    dispose.mockRestore();
+  });
+});

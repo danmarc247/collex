@@ -419,7 +419,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       };
     },
     dispose(): void {
+      if (disposed) return;
       disposed = true;
+      sorted.length = 0;
       lifecycle.dispose();
       pool.dispose();
       playerGlowRig.dispose();

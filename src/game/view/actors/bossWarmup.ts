@@ -17,18 +17,36 @@ import {
 export function createBossWarmup(
   group: THREE.Group,
   onLoaded: (spec: BossModelSpec, model: BossModelTemplate | null) => boolean,
-): (sim: Sim) => Promise<void> {
+) {
   let copy: THREE.Group | null = null;
-  return async (sim) => {
+  let generation = 0;
+  let disposed = false;
+
+  function clear(): void {
+    generation++;
     copy?.removeFromParent();
     copy = null;
+  }
+
+  async function prepare(sim: Sim): Promise<void> {
+    if (disposed) return;
+    clear();
     if (sim.level.theme === 'hub') return;
+    const request = generation;
     const spec = bossSpecForTileset(resolveTileset(sim.level).id);
     const model = await loadBossModel(spec);
-    if (!onLoaded(spec, model) || !model) return;
+    if (request !== generation || !onLoaded(spec, model) || !model) return;
     copy = cloneBossModel(model);
     copy.name = 'boss-warmup';
     copy.visible = false;
     group.add(copy);
+  }
+
+  return {
+    prepare,
+    dispose() {
+      disposed = true;
+      clear();
+    },
   };
 }

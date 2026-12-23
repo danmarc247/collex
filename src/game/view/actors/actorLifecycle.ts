@@ -105,7 +105,7 @@ export function createActorLifecycle({
     return null;
   }
 
-  const prepareBoss = createBossWarmup(group, (spec, tpl) => {
+  const warmup = createBossWarmup(group, (spec, tpl) => {
     if (!disposed) resolvedBossTemplates.set(spec.id, tpl);
     return !disposed;
   });
@@ -253,7 +253,7 @@ export function createActorLifecycle({
   }
 
   return {
-    prepareBoss,
+    prepareBoss: warmup.prepare,
     syncBossVisual,
     requestBossTemplate,
     release,
@@ -265,6 +265,7 @@ export function createActorLifecycle({
     },
     dispose() {
       disposed = true;
+      warmup.dispose();
       for (const a of actors.values()) {
         if (a.weapon) a.weapon.removeFromParent();
         if (a.ornament) a.ornament.removeFromParent();
@@ -275,6 +276,8 @@ export function createActorLifecycle({
         a.rig.dispose();
       }
       actors.clear();
+      roster.playerActor = null;
+      roster.castKeys.length = 0;
       resolvedBossTemplates.clear();
       pendingBossLoads.clear();
       disposeBossModelCache();
