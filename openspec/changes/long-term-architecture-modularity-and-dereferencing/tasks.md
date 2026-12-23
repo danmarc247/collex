@@ -17,7 +17,7 @@
 
 ## 4. Data-vs-Logic Decomposition for Large Modules
 - [x] 4.1 Decompose monolithic roster and outpost service modules into declarative `*.data.ts` tables and focused behavioral files under 500 lines
-- [ ] 4.2 Decompose skill catalogs, destructibles, and character math files into pure data tables and concise logic modules
+- [x] 4.2 Decompose skill catalogs, destructibles, and character math files into pure data tables and concise logic modules
 
 ## 5. Composable Simulation Phases and HUD Slot Registry
 - [ ] 5.1 Implement a typed registration registry for simulation phases with explicit execution order and `Disposable` lifecycle support

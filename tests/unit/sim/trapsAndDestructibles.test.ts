@@ -519,12 +519,13 @@ describe('environmental traps and destructible cover system', () => {
         activeSteps: 10,
       });
       addArcPylon(state, { id: 'ap1', ax: 12, az: 2, bx: 12, bz: 8 });
-      addDestructibleCover(state, { id: 'cov1', x: 9, z: 6, tier: 'industrial_crate' });
+      addDestructibleCover(state, { id: 'cov1', x: 9, z: 6, tier: 'industrial_crate', hp: 40 });
       const u1 = addTrapUnit(state, { id: 'u1', kind: 'player', x: 7, z: 5, hp: 500 });
       addTrapUnit(state, { id: 'u2', kind: 'enemy', x: 13, z: 5, hp: 500 });
 
       resolveProjectileShot(state, {
         id: 'p1',
+        ignoreUnitId: u1.id,
         originX: 4,
         originZ: 5,
         dirX: 1,
@@ -534,7 +535,8 @@ describe('environmental traps and destructible cover system', () => {
       });
       damageCoolantConduit(state, 'cc1', 100);
       const initEvents = [...state.events];
-      const stepEvents = stepManyTraps(state, 40);
+      const { fuseSteps, chainFuseSteps } = HAZARD_TUNING.slag;
+      const stepEvents = stepManyTraps(state, fuseSteps + chainFuseSteps);
       u1.x = 13;
       const crossEvents = stepTrapsAndDestructibles(state);
       return { state, events: [...initEvents, ...stepEvents, ...crossEvents] };
@@ -543,6 +545,13 @@ describe('environmental traps and destructible cover system', () => {
     it('produces identical state and debris/loot events for the same seed', () => {
       const a = runScenario(99);
       const b = runScenario(99);
+      expect(a.events.filter((e) => e.type === 'slagDetonated').map((e) => e.canisterId)).toEqual([
+        's1',
+        's2',
+      ]);
+      expect(a.events.map((e) => e.type)).toEqual(
+        expect.arrayContaining(['debrisDispersed', 'lootDrop', 'arcPylonTriggered']),
+      );
       expect(a.events).toEqual(b.events);
       expect(a.state.units).toEqual(b.state.units);
       expect(a.state.covers).toEqual(b.state.covers);
