@@ -17,6 +17,7 @@ import {
   computeFloorDifficultyProfile,
   resolveZoneFloorCount,
 } from '../../../src/sim/systems/sectorFloorDescent';
+import { assignSkillToSlot } from '../../../src/sim/systems/skills';
 import { inv, must } from './helpers';
 import { alive, equipFighter, type Fighter, fightStep } from './scriptedFighter';
 
@@ -54,6 +55,8 @@ export function fightSeconds(
     for (const item of Object.values(bag.equipped)) if (item) item.grantedSkills = [];
     must(bag.equipped.head).grantedSkills = [skills];
     refreshStats(sim);
+    // A Rare helmet can carry a reserve action that is never bound automatically.
+    if (!assignSkillToSlot(sim, 0, skills)) throw Error('Could not bind Cryo Vent for the cold comparison');
   }
   const floors = resolveZoneFloorCount(seed, zoneId);
   const profile = computeFloorDifficultyProfile(floors, floors, zoneId);
