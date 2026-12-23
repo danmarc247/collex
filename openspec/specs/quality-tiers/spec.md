@@ -11,7 +11,7 @@ The game SHALL define five quality tiers, minimal, low, mid, high and ultra, eac
 
 #### Scenario: Table values
 - **WHEN** the quality table is read
-- **THEN** it holds the values above
+- **THEN** it holds the values in the five device tiers reference below
 
 #### Scenario: Tiers are ordered
 - **WHEN** the tiers are compared from minimal to ultra
@@ -22,10 +22,10 @@ The game SHALL define five quality tiers, minimal, low, mid, high and ultra, eac
 | Tier | Resolution scale | Shadow map | Point lights | Rain streaks | Shadow casters | Bloom |
 |---|---|---|---|---|---|---|
 | minimal | 0.75 | 512 | 2 | 0 | 4 | off |
-| low | 0.80 | 512 | 4 | 450 | 6 | off |
-| mid | 0.85 | 512 | 4 | 300 | 4 | on |
-| high | 0.95 | 1024 | 5 | 450 | 6 | on |
-| ultra | 1.00 | 1024 | 6 | 650 | 8 | on |
+| low | 0.80 | 1024 | 4 | 450 | 6 | off |
+| mid | 0.85 | 1024 | 4 | 300 | 4 | on |
+| high | 0.95 | 2048 | 5 | 450 | 6 | on |
+| ultra | 1.00 | 2048 | 6 | 650 | 8 | on |
 
 Ambient occlusion, depth of field, flares, grain and anti-aliasing are off in every tier.
 

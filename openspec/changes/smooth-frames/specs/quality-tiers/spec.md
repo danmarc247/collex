@@ -5,7 +5,7 @@ The game SHALL define five quality tiers, minimal, low, mid, high and ultra, eac
 
 #### Scenario: Table values
 - **WHEN** the quality table is read
-- **THEN** it holds the values above
+- **THEN** it holds the values in the five device tiers reference below
 
 #### Scenario: Tiers are ordered
 - **WHEN** the tiers are compared from minimal to ultra
@@ -24,18 +24,18 @@ The game SHALL define five quality tiers, minimal, low, mid, high and ultra, eac
 | Tier | Resolution scale | Shadow map | Point lights | Rain streaks | Shadow casters | Bloom |
 |---|---|---|---|---|---|---|
 | minimal | 0.75 | 512 | 2 | 0 | 4 | off |
-| low | 0.80 | 512 | 4 | 450 | 6 | off |
-| mid | 0.85 | 512 | 4 | 300 | 4 | on |
-| high | 0.95 | 1024 | 5 | 450 | 6 | on |
-| ultra | 1.00 | 1024 | 6 | 650 | 8 | on |
+| low | 0.80 | 1024 | 4 | 450 | 6 | off |
+| mid | 0.85 | 1024 | 4 | 300 | 4 | on |
+| high | 0.95 | 2048 | 5 | 450 | 6 | on |
+| ultra | 1.00 | 2048 | 6 | 650 | 8 | on |
 
 | Tier | MSAA samples | FXAA | Pixel ratio cap | Device pixels | Frame budget |
 |---|---|---|---|---|---|
 | minimal | 0 | off | 1.00 | 1,000,000 | 16.6 ms |
 | low | 0 | on | 1.25 | 1,400,000 | 16.6 ms |
 | mid | 0 | on | 1.50 | 2,100,000 | 16.6 ms |
-| high | 4 | off | 1.75 | 3,700,000 | 8.3 ms |
-| ultra | 4 | off | 1.75 | 4,100,000 | 8.3 ms |
+| high | 4 | off | 1.75 | 2,200,000 | 8.3 ms |
+| ultra | 4 | off | 1.75 | 2,500,000 | 8.3 ms |
 
 Each tier fixes resolution scale, shadow map size, point light pool, rain streak count, shadow-casting characters, the post switches bloom, ambient occlusion, depth of field, flares, grain and fast anti-aliasing, the scene pass MSAA samples, a pixel ratio cap, a device-pixel budget and a frame budget.
 
@@ -64,7 +64,7 @@ A tier named in the URL SHALL be used, also in a test run. Otherwise a test run 
 
 #### Scenario: Big screen
 - **WHEN** the ultra tier renders a 2560 x 1440 CSS pixel canvas on a 2x display
-- **THEN** the base pixel ratio is below 1.1 and the frame has at most 4,100,000 device pixels
+- **THEN** the base pixel ratio is below 1.1 and the frame has at most 2,500,000 device pixels
 
 #### Reference: Tier choice
 

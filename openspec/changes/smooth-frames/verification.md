@@ -2,7 +2,7 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Table values | Planned check in `tests/unit/engine/quality.test.ts` | Collex-ukb | Pending |
+| Table values | `tests/unit/engine/quality.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. All eleven fields checked for each tier, including revised shadow and pixel budgets. |
 | Tiers are ordered | `tests/unit/engine/quality.test.ts` | Collex-ukb | Vitest passed 2026-12-22 at 5ceb9c46 — Tiers are ordered |
 | One anti-aliasing per tier | `tests/unit/engine/quality.test.ts` | Collex-ukb | Vitest passed 2026-12-22 at 80c6db36 — no tier runs both |
 | Scene pass samples follow the tier | `tests/browser/renderer.browser.test.ts` | Collex-ukb | Vitest Chromium passed 2026-12-22 at 5ceb9c46 — The scene pass takes its MSAA samples from the tier, not from the renderer |

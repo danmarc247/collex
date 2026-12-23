@@ -10,7 +10,7 @@ The simulation SHALL define ECS traits for `Ailments`, `SkillLoadout`, `PassiveS
 - **THEN** all trait states for ailments, skill loadouts, passive skills, and hub services are initialized or reset deterministically
 
 ### Requirement: Action Contracts
-The simulation SHALL support action intents for `skill1` through `skill4`, `assignSkill`, `swapSkillSlots`, `toggle_lock`, `stash_deposit`, `stash_withdraw`, `save_loadout`, `apply_loadout`, `quick_prep`, `select_proving_mode`, and `apply_ailment`.
+The simulation SHALL support action intents for `skill1` through `skill4`, `assignSkill`, `swapSkillSlots`, `toggle_lock`, `stash_deposit`, `stash_withdraw`, `loadout_save`, `loadout_apply`, `quick_prep`, `select_proving_mode`, and `apply_ailment`.
 
 #### Scenario: Process skill and inventory actions
 - **WHEN** action intents such as `skill1` or `stash_deposit` are passed into `step()`
@@ -48,5 +48,5 @@ The simulation SHALL isolate trait updates so that rendering and UI stores never
 The simulation SHALL allow saving and applying skill loadouts through specific action commands.
 
 #### Scenario: Save and apply loadouts
-- **WHEN** `save_loadout` and `apply_loadout` actions are processed
+- **WHEN** `loadout_save` and `loadout_apply` actions are processed
 - **THEN** active skill slots update to match the designated loadout configuration

@@ -13,7 +13,7 @@ Planned test targets (created when implementation begins — see `tasks.md` 3.1�
 | Active Burn deals deterministic DoT on tick cadence and expires into immunity | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — deals deterministic burn DoT on tick cadence, expires into immunity, and ignores buildup during immunity |
 | Active Shock amplifies incoming hit damage | `tests/unit/sim/ailmentEffects.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Active Poison reduces stim healing efficiency | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — reduces healing and leech efficiency by 40% while poison is active and deals poison DoT |
-| Dodge roll extinguishes active Burn | Planned check in `tests/unit/sim/ailments.test.ts` | Collex-lmux | Pending implementation |
+| Dodge roll extinguishes active Burn | `tests/unit/sim/act1LiveStep.test.ts` | Collex-vj0o | Vitest passed 2026-12-23. Two dodges separated by cooldown clear burn and emit the dodge cleanse event. |
 | Stim cleanses active Poison and grants immunity | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — cleanses active poison on stim and grants immunitySteps |
 | Identical seeds and actions yield identical ailment state | `tests/unit/sim/ailments.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — is strictly deterministic across identical seeds and action sequences |
 | Player PointLight exists once and never casts shadows | `tests/unit/engine/playerGlow.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — owns one persistent k04_player_light with castShadow === false and syncs in place |

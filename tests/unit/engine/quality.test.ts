@@ -80,3 +80,27 @@ test('Tiers are ordered', () => {
     expect(tier.shadowMapSize).toBeGreaterThanOrEqual(previous.shadowMapSize);
   }
 });
+
+test('Table values across the five device tiers', () => {
+  const values = Object.values(QUALITY).map((q) => [
+    q.tier,
+    q.resolutionScale,
+    q.shadowMapSize,
+    q.pointLights,
+    q.rainStreaks,
+    q.shadowCasters,
+    q.bloom,
+    q.msaaSamples,
+    q.fxaa,
+    q.pixelRatioCap,
+    q.maxPixels,
+    q.frameBudgetMs,
+  ]);
+  expect(values).toEqual([
+    ['minimal', 0.75, 512, 2, 0, 4, false, 0, false, 1, 1_000_000, 16.6],
+    ['low', 0.8, 1024, 4, 450, 6, false, 0, true, 1.25, 1_400_000, 16.6],
+    ['mid', 0.85, 1024, 4, 300, 4, true, 0, true, 1.5, 2_100_000, 16.6],
+    ['high', 0.95, 2048, 5, 450, 6, true, 4, false, 1.75, 2_200_000, 8.3],
+    ['ultra', 1, 2048, 6, 650, 8, true, 4, false, 1.75, 2_500_000, 8.3],
+  ]);
+});
