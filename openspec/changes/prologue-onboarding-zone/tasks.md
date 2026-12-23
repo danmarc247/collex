@@ -18,16 +18,16 @@ Write the failing test first in every task.
 
 ## 3. Longer, bent map with spaced steps
 
-- [ ] 3.1 Rebuild `buildPrologueCorridorLevel` with the layout in design.md, lights, edge props and a lane that follows the bends; switch off field encounters there; remove `PROLOGUE_CORRIDOR_SPEC`; test route length, corners, validity, determinism, distances, sleeping hostiles and no field encounters. (depends: 1.2)
-- [ ] 3.2 Add step places and the "place reached" flags; gate prompts and the dash step by place; test each spacing scenario. (depends: 3.1)
-- [ ] 3.3 Make `src/game/view/level/prologueMarkers.ts` read places and directions from the level; update its browser test. (depends: 3.1)
+- [x] 3.1 Rebuild `buildPrologueCorridorLevel` with the layout in design.md, lights, edge props and a lane that follows the bends; switch off field encounters there; remove `PROLOGUE_CORRIDOR_SPEC`; test route length, corners, validity, determinism, distances, sleeping hostiles and no field encounters. (depends: 1.2)
+- [x] 3.2 Add step places and the "place reached" flags; gate prompts and the dash step by place; test each spacing scenario. (depends: 3.1)
+- [x] 3.3 Make `src/game/view/level/prologueMarkers.ts` read places and directions from the level; update its browser test. (depends: 3.1)
 
 ## 4. HUD (after the UI polish work lands)
 
-- [ ] 4.1 Show the route line between places in `prologueBanner.ts` and replace "PROCEED EAST" in `strings.ts`; test the voice scenario. (depends: 3.2)
-- [ ] 4.2 Remove the pause menu's outpost button during the prologue and keep Skip Tutorial; test both. (depends: 1.4)
+- [x] 4.1 Show the route line between places in `prologueBanner.ts` and replace "PROCEED EAST" in `strings.ts`; test the voice scenario. (depends: 3.2)
+- [x] 4.2 Remove the pause menu's outpost button during the prologue and keep Skip Tutorial; test both. (depends: 1.4)
 
 ## 5. Verification
 
-- [ ] 5.1 Update the e2e tutorial test and the autoplay test, and play the whole tutorial in the browser with `?forceWebGL=1`. (depends: 1.4, 1.5, 2.3, 3.3, 4.1, 4.2)
+- [x] 5.1 Update the e2e tutorial test and the autoplay test, and play the whole tutorial in the browser with `?forceWebGL=1`. (depends: 1.4, 1.5, 2.3, 3.3, 4.1, 4.2)
 - [ ] 5.2 Update `AGENT_HANDOFF.md` section 4, run `npm run verify`, and attach screenshots of both corners, the drop and the exit for the owner's sign-off. (depends: 5.1)
