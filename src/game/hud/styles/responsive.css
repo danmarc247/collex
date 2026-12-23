@@ -137,3 +137,8 @@
 body:has(> .review-banner) .hud .zone-bc {
   bottom: 30px;
 }
+@media (max-width: 1124px), (max-height: 440px) {
+  body:has(> .review-banner) .hud[data-hud] .zone-bl {
+    bottom: 106px;
+  }
+}
