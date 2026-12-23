@@ -4,13 +4,19 @@ import { createRng } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
 import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
-import { Inventory } from '../../sim/traits';
+import { readLateZoneHazards, setLateZoneHazards } from '../../sim/systems/lateZoneHazards';
+import { Inventory, Player, Position, PrevPosition } from '../../sim/traits';
 import type { Review } from '../contracts/reviews';
 import { jumpToZone } from '../deployZone';
 
 export function prepareReview(sim: Sim, review: Review) {
   if ('zone' in review && !jumpToZone(sim, review.zone)) throw Error('Missing review zone');
   const actions = noActions();
+  if ('hazard' in review) {
+    if (!jumpToZone(sim, review.hazard)) throw Error('Missing hazard zone');
+    setLateZoneHazards(sim, true);
+    actions.commands.push({ type: 'clear_enemies' });
+  }
   if ('profile' in review) setActiveChassisProfile(sim, review.profile);
   if ('profile' in review || review.scene === 'foundry') {
     const inv = sim.world.get(Inventory);
@@ -27,4 +33,12 @@ export function prepareReview(sim: Sim, review: Review) {
     actions.commands.push({ type: 'spawn_item', tier: 2, weaponClass: review.weapon, equip: true });
   actions.commands.push({ type: 'full_heal' });
   step(sim, actions);
+  if ('hazard' in review) {
+    const hazard = readLateZoneHazards(sim)?.hazards[0];
+    const hero = sim.world.queryFirst(Player, Position);
+    if (!hazard || !hero) throw Error(`No review position in ${review.hazard}`);
+    const at = { x: hazard.x, z: hazard.z };
+    hero.set(Position, at);
+    hero.set(PrevPosition, at);
+  }
 }

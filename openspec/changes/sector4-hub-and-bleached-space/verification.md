@@ -40,3 +40,5 @@ Planned test targets:
 - Cryo-lock freezing hazard and thermal refraction pacing — Planned unit test (bleachedZones) — TBD — Pending implementation
 
 Owner review 21 on 23 December 2026 — Review again. Distinguish the Astrolabe Abyss effect from its warning before enabling all six for playtesting only.
+
+Collex-cy1p · Decision 21. Debug → REVIEW starts at the first floor device with enemies cleared. All six seed 7 worlds warn and complete a cycle within 420 steps. Six WebGL 2 checks passed with the capture enabled, including the first active amber frame and no additional shader compilation. Owner playtest pending.

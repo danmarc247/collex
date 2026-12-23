@@ -1,8 +1,8 @@
 # Verification Traceability: sector5-hub-and-collapse-zones
 
 The [six hazard pairs](../../../docs/engineering/media/decisions/late-hazards.png)
-show the last warning frame above the first effect frame. The WebGL 2
-test isolates the effects layer. Only the test world enables these
+show the last warning frame above the effect (step 30 for Astrolabe, step 1 elsewhere). The WebGL 2
+test isolates the effects layer. Only tests and isolated REVIEW presets enable these
 hazards. They remain off during normal play until visual review. Hub
 collapse and Wet Room conduction are separate outstanding mechanics.
 
@@ -24,3 +24,5 @@ and sectorTransitions. Six Chromium checks passed with
 | A ring beam hits once | `tests/unit/sim/lateZoneHazards.test.ts` | Collex-cdp0.3 | Passed 2026-12-22 at commit 94ff7e6: `npx vitest run tests/unit/sim/lateZoneHazards.test.ts` (20 of 20) |
 
 Owner review 21 on 23 December 2026 — Review again. Distinguish the Astrolabe Abyss effect from its warning before enabling all six for playtesting only.
+
+Collex-cy1p · Decision 21. Debug → REVIEW starts at the first floor device with enemies cleared. All six seed 7 worlds warn and complete a cycle within 420 steps. Six WebGL 2 checks passed with the capture enabled, including the first active amber frame and no additional shader compilation. Owner playtest pending.

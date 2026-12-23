@@ -80,7 +80,7 @@ function stage() {
       return render();
     },
     /** Share of the picture that is not background. */
-    covered(): number {
+    covered(amber = false): number {
       const copy = document.createElement('canvas');
       copy.width = 160;
       copy.height = 90;
@@ -91,8 +91,10 @@ function stage() {
       let n = 0;
       for (let i = 0; i < 160 * 90; i++)
         if (
-          Math.abs(at(i, 0) - at(0, 0)) + Math.abs(at(i, 1) - at(0, 1)) + Math.abs(at(i, 2) - at(0, 2)) >
-          24
+          amber
+            ? at(i, 0) > at(i, 2) + 60 && at(i, 0) > 120
+            : Math.abs(at(i, 0) - at(0, 0)) + Math.abs(at(i, 1) - at(0, 1)) + Math.abs(at(i, 2) - at(0, 2)) >
+              24
         )
           n++;
       return n / (160 * 90);
@@ -181,9 +183,12 @@ test('each floor hazard is visible in every phase and compiles nothing', async (
     expect(quiet, `${zone} idle`).toBeGreaterThan(0.01);
     Object.assign(h, { phase: 'warning', steps: spec.warnSteps - 1 });
     expect(await s.draw(sim)).toBeLessThanOrEqual(idle + 1);
+    if (spec.kind === 'ring_beam') expect(s.covered(true)).toBeLessThan(0.001);
     run(sim, 1);
     expect(await s.draw(sim)).toBeLessThanOrEqual(idle + 1);
     expect(s.covered(), `${zone} effect`).toBeGreaterThan(quiet);
+    if (spec.kind === 'ring_beam')
+      expect(s.covered(true), 'active amber on the first step').toBeGreaterThan(0.003);
     sim.world.destroy();
   }
   expect(linked).toBe(warm);
@@ -282,7 +287,7 @@ test.skipIf(!reviewShots)('review late floor warnings beside their active effect
         const top = Math.floor(i / 3) * 360;
         await s.draw(sim);
         g.drawImage(canvas, left, top);
-        run(sim, 1);
+        run(sim, spec.kind === 'ring_beam' ? 30 : 1);
         await s.draw(sim);
         g.drawImage(canvas, left, top + 180);
         g.fillStyle = '#e9e3cf';

@@ -3,9 +3,12 @@ import { resolveReview, reviews } from '../../../src/game/contracts/reviews';
 import { createStartState } from '../../../src/game/game/startState';
 import type { GameOptions } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
+import { noActions } from '../../../src/sim/actions';
 import { destroySim } from '../../../src/sim/create';
+import { step } from '../../../src/sim/step';
 import { inventory, run } from '../../../src/sim/systems/internal';
-import { Enemy } from '../../../src/sim/traits';
+import { LATE_HAZARDS, readLateZoneHazards } from '../../../src/sim/systems/lateZoneHazards';
+import { Enemy, Player, Position } from '../../../src/sim/traits';
 
 test('review links require debug access, never test mode or unknown names', () => {
   expect(resolveReview('?review=walk', false)).toBeUndefined();
@@ -15,6 +18,9 @@ test('review links require debug access, never test mode or unknown names', () =
 });
 test('all jumps load a distinct, reproducible live preset without a character', () => {
   expect(new Set(reviews.map((r) => r.id)).size).toBe(reviews.length);
+  expect(reviews.flatMap((r) => ('hazard' in r ? [r.hazard] : [])).sort()).toEqual(
+    Object.keys(LATE_HAZARDS).sort(),
+  );
   for (const review of reviews) {
     const opts = {
       review,
@@ -29,11 +35,29 @@ test('all jumps load a distinct, reproducible live preset without a character', 
     } as unknown as GameOptions;
     const { sim, seed, save, useSaves } = createStartState(opts);
     try {
+      if ('hazard' in review) {
+        expect(sim.level.tilesetId).toBe(review.hazard);
+        const hazard = readLateZoneHazards(sim)?.hazards[0];
+        expect(hazard).toBeDefined();
+        expect(sim.world.queryFirst(Player, Position)?.get(Position)).toMatchObject({
+          x: hazard?.x,
+          z: hazard?.z,
+        });
+        expect(sim.world.query(Enemy).length).toBe(0);
+        const actions = noActions();
+        let warned = false;
+        for (let i = 0; i < 420; i++) {
+          step(sim, actions);
+          warned ||= hazard?.phase === 'warning';
+        }
+        expect(warned, review.id).toBe(true);
+        expect(hazard?.cycle, review.id).toBeGreaterThan(0);
+      } else expect(readLateZoneHazards(sim)).toBeUndefined();
       expect([seed, save, useSaves, sim.level.theme, run(sim.world).level], review.id).toEqual([
         7,
         null,
         false,
-        'zone' in review ? 'tenement' : review.scene,
+        'hazard' in review ? 'foundry' : 'zone' in review ? 'tenement' : review.scene,
         review.level,
       ]);
       if ('zone' in review) expect(sim.level.zoneId).toBe(review.zone);

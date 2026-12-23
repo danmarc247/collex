@@ -61,6 +61,10 @@ const TINT: Readonly<Record<LateHazardKind, Tint>> = {
   synaptic_surge: { lamp: 0xff5ad0, on: 1.35, line: 0xff9ae2, core: 1 },
 };
 
+// The amber perimeter stays lit throughout the sweep, including the first step
+// while the damaging band is still smaller than the central projector.
+const RING_ACTIVE: Tint = { lamp: 0xff932d, on: 1.35, line: 0xffb646, core: 0.18 };
+
 /** What an effect needs to draw itself. */
 interface Scene {
   readonly f: SectorFrame;
@@ -118,7 +122,7 @@ export class ZoneHazardEffects implements SectorEffects {
       h,
       spec,
       at: this.layouts.of(f.sim, zone, h),
-      tint: TINT[spec.kind],
+      tint: spec.kind === 'ring_beam' && h.phase === 'active' ? RING_ACTIVE : TINT[spec.kind],
       now,
       warn: h.phase === 'warning' ? progressOf(spec.warnSteps - now, spec.warnSteps) : 0,
       trace: h.phase === 'idle' && h.cycle > 0 ? Math.max(0, 1 - now / HAZARD_LOOK.traceSteps) : 0,
@@ -304,7 +308,7 @@ export class ZoneHazardEffects implements SectorEffects {
         z: s.h.z + Math.cos(a) * r + Math.sin(a) * (r + width) * Math.tan(half),
         yaw: a + Math.PI / 2,
         // as long as the outer edge needs, so that no gap opens between two pieces
-        scale: [width * 2, 0.4, 2 * (r + width) * Math.tan(half)],
+        scale: [width * 2, 0.8, 2 * (r + width) * Math.tan(half)],
         color: s.tint.lamp,
         glow: 1.4,
         core: s.tint.core,
