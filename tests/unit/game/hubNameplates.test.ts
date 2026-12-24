@@ -91,12 +91,12 @@ test('guidance follows a moving talkable NPC even in contextual mode and clears 
   ];
   const labels = (always: boolean, guide?: 'kroll_briefing' | 'gear_draw') =>
     read([], true, '', always, {} as CameraRig, { w: 400, h: 400 }, crew, undefined, false, guide);
-  expect(labels(false, 'kroll_briefing')[0]).toMatchObject({ speaker: true, beamY: 200 });
+  expect(labels(false, 'kroll_briefing')[0]).toMatchObject({ speaker: true, footY: 200 });
   crew[0] = { id: 'kroll', x: 230, z: 0 };
   expect(labels(false, 'kroll_briefing')[0]?.x).toBe(230);
   expect(labels(false, 'gear_draw')).toHaveLength(0);
   expect(labels(true)[1]?.speaker).toBe(false);
-  expect(labels(true)[0]?.beamY).toBeUndefined();
+  expect(labels(true)[0]?.footY).toBeUndefined();
 });
 
 test('after Pell, contextual mode keeps the gate beam on screen and points to distant gates', () => {
@@ -115,7 +115,7 @@ test('after Pell, contextual mode keeps the gate beam on screen and points to di
       false,
       'gate_deploy',
     );
-  expect(labels()).toMatchObject([{ kind: 'gate', beamY: 200, direction: '→' }]);
+  expect(labels()).toMatchObject([{ kind: 'gate', footY: 200, direction: '→' }]);
   gate.x = 200;
-  expect(labels()).toMatchObject([{ kind: 'gate', beamY: 200, direction: '' }]);
+  expect(labels()).toMatchObject([{ kind: 'gate', footY: 200, direction: '' }]);
 });

@@ -1,12 +1,7 @@
 import type { Station, StationKind } from '../../sim/level';
-import type { HubCrewAnchor, ViewContext } from '../view/types';
+import { crewServices } from '../contracts/shiftContact';
+import type { ViewContext } from '../view/types';
 import type { Point } from './targets';
-
-export const crewServices: Partial<Record<HubCrewAnchor['id'], StationKind>> = {
-  pell: 'merchant',
-  solis: 'gaffer',
-  kroll: 'supervisor',
-};
 
 /** Test the pointer ray from the ground to head height against each upright body. */
 export function operatorTarget(

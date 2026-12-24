@@ -3,16 +3,10 @@ import { HUB_CREW_CAST, NPC_METADATA } from '../../sim/npc/crewCast';
 import { PLAYER } from '../../sim/tuning';
 import type { ShiftIntroStateId } from '../../sim/world/shiftIntro';
 import type { CameraRig } from '../camera';
-import { crewServices } from '../game/operatorTarget';
+import { crewServices, shiftContact } from '../contracts/shiftContact';
 import type { HubLabel } from '../hud/state';
 import type { Project } from './project';
 import type { HudSyncOptions, Viewport } from './types';
-
-const contacts: Partial<Record<ShiftIntroStateId, StationKind>> = {
-  kroll_briefing: 'supervisor',
-  gear_draw: 'merchant',
-  gate_deploy: 'gate',
-};
 
 export function createHubLabels(project: Project, pointer: HudSyncOptions['pointer']) {
   const pool: HubLabel[] = [];
@@ -32,7 +26,7 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
   ) => {
     labels.length = 0;
     if (!inHub) return labels;
-    const target = beat ? (contacts[beat] ?? null) : null;
+    const target = shiftContact(beat);
     const moving = target && crew?.some((person) => crewServices[person.id] === target);
     for (let i = 0; i < stations.length + (crew?.length ?? 0); i++) {
       const anchor = stations[i] ?? crew?.[i - stations.length];
@@ -71,15 +65,13 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
       label.name = name;
       label.idleLine = idleLine;
       label.speaker = Boolean(service);
-      label.beamY = guided ? base.y : undefined;
-      label.beamAngle = undefined;
+      label.footY = guided ? base.y : undefined;
       label.kind = kind;
       label.x = left;
       label.y = outside ? Math.max(100, Math.min(vp.h - 100, y)) : y;
       label.direction = outside ? (left < 0 ? '←' : left > vp.w ? '→' : y > vp.h ? '↓' : '↑') : '';
       if (guided && outside) {
         const angle = Math.atan2(base.y - vp.h / 2, left - vp.w / 2);
-        label.beamAngle = angle + Math.PI / 2;
         label.direction =
           ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][(Math.round(angle / (Math.PI / 4)) + 8) % 8] ?? '';
       }

@@ -184,12 +184,10 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await settled(effect).not.toHaveAttribute('data-glitch-variant', opening ?? '');
   await settled(effect).toBeHidden();
   await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Vesper Kroll');
-  await settled(page.locator('.contact-beam')).toBeVisible();
   await checkGuideClearance(page);
   await page.screenshot({ path: test.info().outputPath('guide.png') });
   await page.keyboard.press('KeyB');
   await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Pell Hargreave');
-  await settled(page.locator('.contact-beam')).toBeVisible();
   const talk = page.getByTestId('story-dialog');
   await settled(talk).toBeVisible();
   await page.keyboard.press('Escape');
@@ -200,12 +198,10 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await closeBoard.click();
   await settled(closeBoard).toBeHidden();
   await settled(page.locator('.bark:visible').first()).toBeHidden();
-  await settled(page.locator('.contact-beam')).toBeVisible();
   await checkGuideClearance(page);
   await page.screenshot({ path: test.info().outputPath('pell.png') });
   await page.keyboard.press('KeyV');
   await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Start Sector I');
-  await settled(page.locator('.contact-beam')).toBeVisible();
 
   expect(errors).toEqual([]);
 });

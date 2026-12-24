@@ -589,9 +589,8 @@ test.each([
           speaker: true,
           x,
           y,
-          beamY: y + 42,
+          footY: y + 42,
           direction,
-          beamAngle: 0,
         },
       ],
     });

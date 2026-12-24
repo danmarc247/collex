@@ -17,6 +17,7 @@ import {
   setSector1Progress,
 } from '../../sim/systems';
 import { cellAt } from '../../sim/world/nav';
+import { createShiftIntro, shiftTravel } from '../../sim/world/shiftIntro';
 import type { Sim } from '../../sim/world/sim';
 import { INSPECTION_PAD_SPOT } from '../contracts/inspectionPad';
 import type { Review } from '../contracts/reviews';
@@ -73,6 +74,15 @@ export function prepareOutpostReview(
   if (review.id === 'telemetry-wall') {
     lightTelemetryWall(sim as SimInternal);
     return { x: TELEMETRY_WALL_SPOT.x, z: TELEMETRY_WALL_SPOT.z + 1 };
+  }
+  if (review.id === 'contact-light') {
+    sim.shiftIntro = shiftTravel(createShiftIntro(), true, true);
+    // On the way from the lift to Kroll, close enough to see the light at once.
+    const { start, stations } = sim.level;
+    const kroll = must(stations.find((s) => s.kind === 'supervisor'));
+    const share = 1 - 5 / Math.hypot(start.x - kroll.x, start.z - kroll.z);
+    const spot = { x: start.x + (kroll.x - start.x) * share, z: start.z + (kroll.z - start.z) * share };
+    return sim.nav.walk[cellAt(sim.nav, spot.x, spot.z)] === 1 ? spot : null;
   }
   if (review.id === 'field-supplies') return prepareFieldSupplies(sim as SimInternal);
   if (review.id === 'heat-warning') {

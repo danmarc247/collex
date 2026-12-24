@@ -17,4 +17,11 @@ export const operatorReviews = [
     check:
       'Outposts II to V use the stations and operators of Outpost-04 in the colours of their Sector; here the white Outpost IV. Judge whether the dark models read well. Click a person: the hero walks over and the station opens.',
   },
+  {
+    ...outpost,
+    id: 'contact-light',
+    issue: 'Collex-1emk',
+    check:
+      'A new character arrives. A warm spotlight stands behind Vesper Kroll, with a ring of light round the feet. Walk round and check that the person is never covered by the light. Talk to Kroll: the light goes out, then comes up on Pell, then on the gate. With Reduced motion on, it stands still.',
+  },
 ] as const;

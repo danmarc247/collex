@@ -172,8 +172,8 @@ export interface LootLabel extends LootLabelEntry {
 export interface HubLabel {
   idleLine?: string;
   speaker?: boolean;
-  beamY?: number;
-  beamAngle?: number;
+  /** Screen height of the feet of the person or gate a new character should go to next. */
+  footY?: number;
   direction?: string;
   kind: StationKind | null;
   name: string;

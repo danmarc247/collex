@@ -25,7 +25,7 @@ test('Outpost II Hub boots with zero page errors and steps cleanly', async ({ pa
     flow: 'playing',
   });
   expect(snap?.player).not.toBeNull();
-  await expect(page.locator('.contact-beam')).toBeHidden();
+  await expect(page.locator('.hub-nameplate[data-guided]')).toBeHidden();
   await expect(page.locator('.hub-nameplate[data-guided]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

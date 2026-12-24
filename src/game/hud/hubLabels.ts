@@ -6,18 +6,13 @@ import { stationName } from './strings';
 
 export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock?: HTMLElement) {
   const el = h('div', { class: 'hub-nameplates' });
-  const beam = h('div', { class: 'contact-beam', 'aria-hidden': 'true', hidden: true });
-  el.append(beam);
   const panelRects: DOMRect[] = [];
   const pool: { plate: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
   return {
     el,
     update(s: HudState) {
       const labels = s.hubLabels ?? [];
-      const guide = labels.find((label) => label.beamY !== undefined);
-      setHidden(beam, !guide);
-      setAttr(beam, 'data-edge', guide?.direction || null);
-      if (guide && !guide.direction) setStyle(beam, 'transform', `translate(${guide.x}px,${guide.beamY}px)`);
+      const guide = labels.find((label) => label.footY !== undefined);
       for (let i = 0; i < Math.max(pool.length, labels.length); i++) {
         let item = pool[i];
         if (!item) {
@@ -75,8 +70,8 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
         box.h = box.plate.offsetHeight;
         box.x = Math.round(Math.max(4, Math.min(width - box.w - 4, label.x - box.w / 2)));
         box.y = Math.max(48, Math.round(label.y) - box.h);
-        if (label === guide && !label.direction && label.beamY !== undefined && label.y < 48 + box.h) {
-          box.y = Math.ceil(label.beamY + 18);
+        if (label === guide && !label.direction && label.footY !== undefined && label.y < 48 + box.h) {
+          box.y = Math.ceil(label.footY + 18);
         }
         let top = 4;
         for (const rect of panelRects) {
@@ -92,9 +87,9 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
         box.y = Math.max(top, box.y);
         // Reserve the contact's silhouette and foot ring before stacking nearby labels.
         const clearContact = () => {
-          if (guide?.beamY === undefined || guide.direction || label === guide) return;
+          if (guide?.footY === undefined || guide.direction || label === guide) return;
           if (box.x + box.w <= guide.x - 34 || box.x >= guide.x + 34) return;
-          if (box.y + box.h > guide.y && box.y < guide.beamY + 18) box.y = Math.ceil(guide.beamY + 18);
+          if (box.y + box.h > guide.y && box.y < guide.footY + 18) box.y = Math.ceil(guide.footY + 18);
         };
         clearContact();
         for (let j = 0; j < n; j++) {
@@ -114,13 +109,6 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
       }
       for (let i = 0; i < labels.length; i++) {
         const box = pool[i];
-        if (box && labels[i] === guide && guide?.direction) {
-          setStyle(
-            beam,
-            'transform',
-            `translate(${box.x + box.w / 2}px,${box.y + box.h / 2}px) rotate(${guide.beamAngle}rad)`,
-          );
-        }
         if (box) setStyle(box.plate, 'transform', `translate(${box.x}px,${box.y}px)`);
       }
     },

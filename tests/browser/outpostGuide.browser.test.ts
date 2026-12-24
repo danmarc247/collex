@@ -35,7 +35,6 @@ test('Foundry guidance names Philippa, Pell, then the Sector II gate even in con
     const guided = hud.el.querySelectorAll('[data-guided]');
     expect(guided.length).toBe(name ? 1 : 0);
     if (name) expect(guided[0]?.textContent).toContain(name);
-    expect(hud.el.querySelector<HTMLElement>('.contact-beam')?.hidden).toBe(!name);
   }
 });
 

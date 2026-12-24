@@ -37,6 +37,7 @@ import { createSteam } from './air/steam';
 import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
+import { createContactLight } from './contactLight';
 import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFinaleHall } from './finaleHall';
 import { createFloorMask } from './floor/floorMask';
@@ -184,6 +185,7 @@ export function createLevelView(
 
   // Dedicated Zone 0 Prologue Corridor diegetic floor chevrons & beat threshold bands.
   const prologueMarkers = isPrologueCorridorLevel(level) ? createPrologueMarkers(group, level) : null;
+  const contactLight = createContactLight(ctx, group, level, sim);
 
   // Textured parts arrive asynchronously.
   let floor: FloorPart | null = null;
@@ -410,6 +412,7 @@ export function createLevelView(
       });
       lightWalls?.update(uniforms.airTime.value, calm);
       outpostHub?.update(s, frame);
+      contactLight?.update(s, frame);
       if (foundryHub) {
         const s2Zones = s.sector2Progress?.zones;
         let cleared = 0;
@@ -432,6 +435,7 @@ export function createLevelView(
       disposed = true;
       offLandmarks();
       prologueMarkers?.dispose();
+      contactLight?.dispose();
       finaleHall?.dispose();
       groundHazards.dispose();
       pointOfInterest?.dispose();
