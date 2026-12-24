@@ -44,21 +44,6 @@ Every boss SHALL carry a light along its outline that is visible without any lam
 - **WHEN** a boss of a dark zone stands in weak light
 - **THEN** its body is clearly brighter than black, while the boss of Sector IV stays dark
 
-### Requirement: Signs on a boss fit its drawn size
-The health bar and the immunity cage of a boss SHALL fit the size in which it is drawn, for the boss of a Zone and for the larger boss of a floor. A hit SHALL show on the boss itself, at most three times a second, and weaker with reduced flashing.
-
-#### Scenario: Hits
-- **WHEN** a boss is hit ten times a second
-- **THEN** it lights up at most three times a second, and less brightly with reduced flashing
-
-#### Scenario: Bar over the head
-- **WHEN** a boss is drawn at normal size or as an elite
-- **THEN** its health bar hangs 0.15 to 0.6 m over its head
-
-#### Scenario: Immunity cage
-- **WHEN** a boss cannot be hurt during a phase change
-- **THEN** a wire cage encloses its whole figure and the boss stays visible in it
-
 ### Requirement: Size of bosses
 The boss of a Zone SHALL NOT be drawn smaller than the guard of a floor of the same Sector. The drawn width of a boss SHALL stay within 0.4 m of the area in which it takes hits.
 
@@ -69,3 +54,14 @@ The boss of a Zone SHALL NOT be drawn smaller than the guard of a floor of the s
 #### Scenario: Width and hit area
 - **WHEN** a boss is drawn at rest
 - **THEN** half its width differs from the radius of its hit area by less than 0.4 m
+
+### Requirement: Cage and hit light fit the drawn boss
+The immunity cage of a boss SHALL fit the size in which it is drawn, for the boss of a Zone and for the larger boss of a floor. A hit SHALL show on the boss itself, at most three times a second, and weaker with reduced flashing.
+
+#### Scenario: Hits
+- **WHEN** a boss is hit ten times a second
+- **THEN** it lights up at most three times a second, and less brightly with reduced flashing
+
+#### Scenario: Immunity cage
+- **WHEN** a boss cannot be hurt during a phase change
+- **THEN** a wire cage encloses its whole figure and the boss stays visible in it
