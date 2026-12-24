@@ -7,6 +7,7 @@
 import { animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
 import { animatePanelIn, cancelPanelMotion } from '../../engine/motion';
 import { focusFirst, h, setAttr, setHidden, trapTab } from './dom';
+import { createOutsidePress } from './outsidePress';
 
 export interface Dialog {
   el: HTMLElement;
@@ -219,8 +220,12 @@ export function bindBackdropDismiss(
   const handledEvents = new WeakSet<Event>();
   const isOpen = opts.isOpen ?? (() => !dialogEl.hidden);
 
+  const listeners = new AbortController();
+  const press = createOutsidePress(isOpen, listeners.signal);
+
   const dismissOnce = (e: Event) => {
     if (disposed || !isOpen() || e.defaultPrevented || handledEvents.has(e)) return;
+    if (!press.dismisses(e, dialogEl)) return;
     handledEvents.add(e);
     onDismiss();
   };
@@ -238,7 +243,6 @@ export function bindBackdropDismiss(
     dismissOnce(e);
   };
 
-  const listeners = new AbortController();
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('click', onDocumentClick, { capture: true, signal: listeners.signal });
   }

@@ -20,6 +20,10 @@ Escape, a click on the backdrop and the key of the panel SHALL close the active 
 - **WHEN** the player presses the Escape key while an overlay such as `settings` is open
 - **THEN** only that overlay closes; opened during play, the game goes on, and opened from the pause screen, the pause screen is shown again.
 
+#### Scenario: Press that opened the window
+- **WHEN** a mouse press on a station, person or gate opens a window and the button is released beside that window
+- **THEN** the window stays open; only a press that begins beside an open window closes it
+
 ### Requirement: Test Inspection Hook
 The HUD root SHALL carry the state of the machine in `data-overlay`. `hud.capturesInput()` SHALL be true while any overlay is open or the flow is not playing.
 

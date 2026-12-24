@@ -5,6 +5,7 @@ import { activeTriggerEl, isFormFieldTarget, isInsideNode } from './focusTargets
 import { hudPanelOfKey } from './hudKeys';
 import { menuInput } from './menu/menuInput';
 import type { createStackView } from './menu/stackView';
+import { createOutsidePress } from './outsidePress';
 import type { OverlayController, OverlayState } from './overlayMachine';
 import type { createPlayLayer } from './playLayer';
 import type { OptionsDialogController } from './settings';
@@ -70,6 +71,7 @@ export function captureOverlayInput(signal: AbortSignal) {
     const hotbarGearBtn = actionDock.gearBtn;
     const hotbarSkillsBtn = actionDock.skillsBtn;
     const debugKeysOn = debugViewAvailable();
+    const press = createOutsidePress(() => overlay.state, signal);
     // Sync overlayMachine when sub-widgets close/toggle via their own internal buttons.
     minimap.el.addEventListener(
       'click',
@@ -167,7 +169,7 @@ export function captureOverlayInput(signal: AbortSignal) {
       ) {
         return;
       }
-      dismissActiveOverlay('backdrop');
+      if (press.dismisses(e, activeEl)) dismissActiveOverlay('backdrop');
     };
 
     handleKeyDown = (e: KeyboardEvent) => {
