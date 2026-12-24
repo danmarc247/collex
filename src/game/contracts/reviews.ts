@@ -121,6 +121,15 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'sector-relics',
+    issue: 'Collex-7nnw',
+    scene: 'tenement',
+    level: 24,
+    check:
+      'You wear five of the nine relics of Sectors II to IV; the other four are in the bag. Read each text, then fight: dodge through an attack, run 8 m and hit, pause and hit, use a stim, and try the shotgun at a wall and the rifle for the ice columns. Judge whether each one changes how you fight and shows its own floor mark.',
+  },
+  {
+    ...outpost,
     id: 'skill',
     issue: 'Collex-yvd4',
     weapon: 'baton',
@@ -390,6 +399,23 @@ export const reviews = [
     look: 'astrolabe_abyss',
     graded: true,
     check: 'In Astrolabe Abyss, judge the cold violet shadows.',
+  },
+  {
+    ...outpost,
+    id: 'finale-daylight',
+    issue: 'Collex-19u.2.3',
+    level: 30,
+    weapon: 'rifle',
+    look: 'wet_room_finale',
+    check:
+      'In the last arena, walk round the chair and turn the camera. Judge the slabs with their round openings onto daylight, and check that enemies and warnings on the dark floor stand out as before.',
+  },
+  {
+    ...outpost,
+    id: 'slow-notice',
+    issue: 'Collex-bwbi',
+    check:
+      'Read the question at the top, open the pause menu and answer it there with keyboard or controller. A review stores no answer: LOWER QUALITY only reloads it.',
   },
 ] as const;
 export type Review = (typeof reviews)[number];

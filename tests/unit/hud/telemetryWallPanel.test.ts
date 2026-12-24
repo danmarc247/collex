@@ -12,7 +12,6 @@ import {
   formatTicksAsShiftDuration,
   HUB_OPERATOR_DIRECTORY,
   HUB_OPERATOR_IDS,
-  recordExtractionRun,
   SECTOR_01_ZONE_DIRECTORY,
   SECTOR_01_ZONE_IDS,
   snapshotDebriefBeacons,
@@ -389,11 +388,11 @@ describe('Outpost-04 Telemetry & Trophy Wall HUD Panel (src/game/hud/telemetryWa
     expect(ticksText()).toBe('NO EXTRACTION LOGGED');
 
     // Record run with rare kills, fastest extraction, and Sector 01 Zone Boss defeat
-    const updatedWall = recordExtractionRun(emptyWall, {
-      clearedZoneId: 'cyanotype_vault',
-      raresNeutralizedDelta: 4,
+    const updatedWall = aggregateTelemetryWall({
+      clearedZones: ['cyanotype_vault'],
+      raresNeutralized: 4,
       bossDefeated: true,
-      extractionTicks: 10800, // 180s = 03:00.00
+      fastestExtractionTicks: 10800, // 180s = 03:00.00
     });
     const wallSnapshotBefore = structuredClone(updatedWall);
     panel.update(updatedWall);
@@ -538,17 +537,16 @@ describe('Outpost-04 Telemetry & Trophy Wall HUD Panel (src/game/hud/telemetryWa
   });
 });
 
-test('saved zone clearance, boss plaque and best extraction survive a slower run', () => {
+test('saved zone clearance, boss plaque and best extraction survive the save', () => {
   const sim = createSim({ scene: 'hub', seed: 7 });
   const { body } = installDom();
   const panel = createTelemetryWallPanel({ onClose: () => {}, root: body as unknown as HTMLElement });
   try {
-    const first = recordExtractionRun(aggregateTelemetryWall({}), {
-      clearedZoneId: 'corroded_noir',
+    const wall = aggregateTelemetryWall({
+      clearedZones: ['corroded_noir', 'subdeck_media'],
       bossDefeated: true,
-      extractionTicks: 7200,
+      extractionTicksHistory: [7200, 8000],
     });
-    const wall = recordExtractionRun(first, { clearedZoneId: 'subdeck_media', extractionTicks: 8000 });
     const restored = parseSave(
       JSON.parse(JSON.stringify(toSave(sim, { telemetryWall: wall }))),
     )?.telemetryWall;

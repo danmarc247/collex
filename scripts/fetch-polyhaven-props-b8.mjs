@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Batch 8: Fetches 8 additional curated CC0 industrial/brutalist/urban PBR props
+ * Batch 8: Fetches one additional curated CC0 industrial/brutalist/urban PBR prop
  * from the Poly Haven API (1K glTF) and packs them into optimized
  * WebP+meshopt-compressed GLBs under public/assets/props/ph_b8_<id>.glb.
  *
@@ -26,16 +26,7 @@ const ERROR_STEPS = [0.005, 0.01, 0.02, 0.04, 0.08, 0.15, 0.3, 0.6, 1.0];
 const UA = process.env.ASSET_FETCH_UA ?? 'collex-asset-fetch/1.0 (https://github.com/danmarc247/collex)';
 const OUT_DIR = process.env.PROPS_OUT ?? join('public', 'assets', 'props');
 
-const BATCH8_IDS = [
-  'plastic_crate_02',
-  'plastic_jerrycan',
-  'metal_jerrycan_green',
-  'street_lamp_02',
-  'modular_electricity_poles',
-  'old_military_compressor',
-  'steel_frame_shelves_03',
-  'plastic_crate_03',
-];
+const BATCH8_IDS = ['plastic_crate_02'];
 
 const explicitIds = process.argv.length > 2;
 const IDS = explicitIds ? process.argv.slice(2) : BATCH8_IDS;

@@ -8,7 +8,7 @@ import {
   type InputState,
   mapSkillActions,
 } from '../../../src/engine/input';
-import { type Command, emptyActions, noActions, resetActions } from '../../../src/sim/actions';
+import { type Command, noActions } from '../../../src/sim/actions';
 
 const win = new EventTarget();
 const body = {};
@@ -55,37 +55,12 @@ afterEach(() => {
 });
 
 describe('src/sim/actions.ts skill & command extensions', () => {
-  test('noActions() and emptyActions() default skill1..skill4 to false', () => {
+  test('noActions() defaults skill1..skill4 to false', () => {
     const a = noActions();
     expect(a.skill1).toBe(false);
     expect(a.skill2).toBe(false);
     expect(a.skill3).toBe(false);
     expect(a.skill4).toBe(false);
-
-    const b = emptyActions();
-    expect(b).toEqual(a);
-  });
-
-  test('resetActions() zeroes all movement, combat, skill1..skill4, moveTo, and commands', () => {
-    const a = noActions();
-    a.moveX = 1;
-    a.moveZ = -1;
-    a.aimX = 5;
-    a.aimZ = 8;
-    a.attack = true;
-    a.dodge = true;
-    a.interact = true;
-    a.openStation = 'merchant';
-    a.skill1 = true;
-    a.skill2 = true;
-    a.skill3 = true;
-    a.skill4 = true;
-    a.moveTo = { x: 3, z: 4 };
-    a.commands.push({ type: 'toggle_lock', itemId: 42 });
-
-    const returned = resetActions(a);
-    expect(returned).toBe(a);
-    expect(a).toEqual(noActions());
   });
 
   test('Command union accepts assign_skill, swap_skill_slots, toggle_lock, and apply_ailment', () => {

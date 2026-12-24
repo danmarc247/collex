@@ -12,7 +12,6 @@ import {
   createHubGalleryState,
   HUB_GALLERY_PORTAL_ANCHORS,
   HUB_GALLERY_TERMINALS,
-  interactWithHubGalleryTerminal,
   stepHubGalleryState,
 } from '../../src/sim/zones/hubGallery';
 import {
@@ -73,13 +72,7 @@ describe('Sector III Hub & Gallery Optic Views (?forceWebGL=1)', () => {
     expect(hubView.portalCount).toBe(HUB_GALLERY_PORTAL_ANCHORS.length);
     expect(hubView.portalCount).toBe(3);
 
-    // Interact with a safe-zone terminal and step hub state
-    const rearmDef = HUB_GALLERY_TERMINALS[0];
-    expect(rearmDef).toBeDefined();
-    if (!rearmDef) throw new Error('Expected at least one hub_gallery terminal');
-    const interaction = interactWithHubGalleryTerminal(initialHub, rearmDef.id, rearmDef.cell);
-    expect(interaction.ok).toBe(true);
-    const steppedHub = stepHubGalleryState(interaction.state, 5);
+    const steppedHub = stepHubGalleryState(initialHub, 5);
 
     hubView.update(steppedHub, 1.25);
 

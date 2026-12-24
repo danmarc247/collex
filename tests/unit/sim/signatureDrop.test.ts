@@ -1,4 +1,4 @@
-/** Spec boss-signature-relics, requirement "Known source": in the running game. */
+/** Specs boss-signature-relics ("Known source") and sector-signature-relics: drops in the running game. */
 import { afterEach, expect, test } from 'vitest';
 import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
@@ -7,6 +7,7 @@ import { parseSave, toSave } from '../../../src/sim/save';
 import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { killEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
+import { deploySector2Zone } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { rarityPacingOf } from '../../../src/sim/systems/rarityProgress';
 import { Drop, Enemy, Run } from '../../../src/sim/traits';
@@ -33,9 +34,11 @@ const relicsOnFloor = (sim: SimInternal) =>
     return item?.effects.some((x) => OWN.has(x)) ? [item] : [];
   });
 
-/** Clears Corroded Noir with a character of `level`; returns the signature relics and the boss's level. */
-function beatFirstBoss(sim: SimInternal, level: number) {
-  deployZone(sim, 'corroded_noir');
+/** Clears a Zone with a character of `level`; returns the signature relics and the boss's level. */
+function beatBoss(sim: SimInternal, level: number, zone = 'corroded_noir') {
+  if (zone === 'ferrofluid_forge' || zone === 'amber_dew')
+    deploySector2Zone(sim, zone, { ignoreZoneLocks: true });
+  else deployZone(sim, zone);
   for (;;) {
     killAll(sim);
     const d = must(descentOf(sim));
@@ -53,7 +56,7 @@ function beatFirstBoss(sim: SimInternal, level: number) {
 
 test('Below level 12: the kill only counts; at level 12 a full chance pays, at the level of the boss', () => {
   const low = hub();
-  expect(beatFirstBoss(low, 7).relics).toEqual([]);
+  expect(beatBoss(low, 7).relics).toEqual([]);
   expect(rarityPacingOf(low).signatures).toEqual({ corroded_noir: { kills: 1, misses: 1, found: [] } });
 
   const high = hub();
@@ -61,7 +64,7 @@ test('Below level 12: the kill only counts; at level 12 a full chance pays, at t
     ...rarityPacingOf(high),
     signatures: { corroded_noir: { kills: 10, misses: 10, found: [] } },
   };
-  const { relics, bossLevel } = beatFirstBoss(high, 12);
+  const { relics, bossLevel } = beatBoss(high, 12);
   expect(relics).toHaveLength(1);
   const relic = must(relics[0]);
   expect(relic).toMatchObject({ tier: 4, level: bossLevel });
@@ -74,9 +77,24 @@ test('Below level 12: the kill only counts; at level 12 a full chance pays, at t
   expect(rarityPacingOf(hub(saved)).signatures.corroded_noir).toEqual(record);
 });
 
+test.each(SIGNATURE_RELICS.slice(6).map((r) => [r.zone, r] as const))(
+  'the boss of %s pays its own relic at a full chance',
+  (zone, own) => {
+    const sim = hub();
+    sim.rarityPacing = {
+      ...rarityPacingOf(sim),
+      signatures: { [zone]: { kills: 10, misses: 10, found: [] } },
+    };
+    const { relics } = beatBoss(sim, 30, zone);
+    expect(relics).toHaveLength(1);
+    expect(relics[0]).toMatchObject({ tier: 4, name: own.name, effects: [own.effect] });
+    expect(rarityPacingOf(sim).signatures[zone]).toEqual({ kills: 11, misses: 0, found: [own.id] });
+  },
+);
+
 test('an older save without the counters loads with none', () => {
   const sim = hub();
-  beatFirstBoss(sim, 7);
+  beatBoss(sim, 7);
   const save = JSON.parse(JSON.stringify(toSave(sim)));
   delete save.rarityPacing.signatures;
   expect(rarityPacingOf(hub(must(parseSave(save)))).signatures).toEqual({});

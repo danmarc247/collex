@@ -16,7 +16,7 @@
 ### 1. Simulation (`src/sim/` — zero `three`, zero DOM)
 
 - **`src/sim/tuning.ts`**:
-  - Refine `PLAYER` locomotion constants: `startSnapShare: 0.58` (step-1 burst), `accelSteps: 3`, `decelSteps: 3`, `stopEpsilon: 0.05`, `pivotBrakeMult: 2.2` (sharp reversal > 90 deg), `cornerGlideNudge: 0.14`, `turnRate: 42`.
+  - Refine `PLAYER` locomotion constants: `startSnapShare: 0.58` (step-1 burst), `accelSteps: 3`, `decelSteps: 3`, `stopEpsilon: 0.05`, `pivotBrakeMult: 2.2` (sharp reversal > 90 deg), `turnRate: 42`.
   - Add `DODGE.bufferSteps = 8` (`~133 ms` input buffer across active attack frames and late cooldowns) and `DODGE.cooldownMax` helper reference.
   - Add `SURFACE_TRACTION` table keyed by `Surface` (`ASPHALT`: `decelMult: 0.78, accelMult: 0.96, speedMult: 1.0`; `CONCRETE`: `1 / 1 / 1`; `GRATE`: `1 / 1 / 1`; `LINOLEUM`: `0.92 / 1.0 / 1.04`; `FLOODED`: `1.15 / 0.85 / 0.88`; `PLYWOOD`: `1 / 1 / 1`) plus `FERROFLUID_TRACTION` (`speedMult: 0.68, accelMult: 0.65, decelMult: 1.25`) and `PAINT_TRACTION` (`CYAN`: `speedMult: 1.25, accelMult: 1.2`; `OCHRE`: `speedMult: 0.6, accelMult: 0.68, decelMult: 1.2`).
 - **`src/sim/actions.ts` & `src/sim/systems/internal.ts`**:
@@ -25,8 +25,7 @@
 - **`src/sim/events.ts`**:
   - Extend `step` `SimEvent` with `foot: 'l' | 'r'`, `speed: number`, and `ferrofluid: boolean` so audio and FX stay synchronized to alternating left/right stride phases.
 - **`src/sim/systems/collide.ts`**:
-  - Update `moveCircle` to accept an optional `outNormal?: { nx: number; nz: number; hit: boolean }` output parameter populated from the resolved hex edge/corner push vector (`pushCircleOutOfHex`).
-  - Keep existing callers compatible and export `slideAlongWall` / corner-probe helpers so `playerStep` projects residual velocity onto the wall tangent `v - min(0, dot(v, n)) * n` and applies a deterministic corner-glide nudge when brushing a hex vertex by `<= 0.25` m with clear tangential space.
+  - `moveCircle` pushes the circle out of the exact hexagon (`pushCircleOutOfHex`), which keeps the motion along the wall and past a vertex. A separate corner-glide nudge was withdrawn on 2026-12-23 (Collex-vgu4): it was never called, and a live test shows it is not needed.
 - **`src/sim/systems/player.ts`**:
   - **Asymmetric ramps & micro-turn blend**:
     - On start from near-rest (`speed < stopEpsilon`), immediately jump to `startSnapShare * top` on step 1, ramping to `top` within `accelSteps` (`3` steps).
@@ -69,7 +68,7 @@ Input (WASD / LMB hold / Dodge buffer)
   -> step() -> playerStep():
        - WASD instant override or hex field steering
        - Surface/Paint traction + asymmetric accel/pivot/dry-stop
-       - moveCircle() normal -> tangential slide & hex-corner nudge
+       - moveCircle() -> slide along walls and past corners
        - 8-step dodge buffer + attack-recovery cancel + i-frames
        - Alternating L/R stride phase -> SimEvent 'step' / 'dodge'
   -> ActorsView (lean, stop-plant, foot IK, TSL afterimages) + AudioEngine (foley) + HudSync (dodge cooldown)

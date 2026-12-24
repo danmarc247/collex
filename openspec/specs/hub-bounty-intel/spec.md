@@ -29,11 +29,11 @@ The HUD overlay MUST display active Rare enemy affixes detected in Sector 01, th
 - **THEN** tactical silhouette and phase warnings for the Capstone Boss are displayed
 
 ### Requirement: Sector 01 checkpoint selection
-The legacy wing selection MUST survive a save round trip. Sector 01 travel starts at the Outpost-04 gate. The bounty board MUST NOT offer a duplicate deployment selector.
+The wing checkpoint and selection of an existing save MUST survive a save round trip; no play changes them. Sector 01 travel starts at the Outpost-04 gate. The bounty board MUST NOT offer a duplicate deployment selector.
 
 #### Scenario: Wing 2 checkpoint persists without a second travel control
-- **WHEN** Wing 2 checkpoint is reached and saved
-- **THEN** the saved model allows selecting Wing 2 while the bounty board shows no Wing 2 launch button
+- **WHEN** a save with the Wing 2 checkpoint is loaded and saved again
+- **THEN** it still holds the Wing 2 checkpoint, and the bounty board shows no Wing 2 launch button
 
 #### Scenario: Default deployment to Wing 1
 - **WHEN** no checkpoints are unlocked beyond Wing 1

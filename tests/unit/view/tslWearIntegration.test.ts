@@ -124,14 +124,13 @@ describe('Sector 1 procedural tsl-textures wear integration', () => {
 
   test('fires markUsed("tsl-textures") for Sector 1 wall materials when detail is enabled', () => {
     const maps = makeDummyMaps();
-    const uniforms = createLevelUniforms();
 
     expect(usageCount('tsl-textures')).toBe(0);
 
     for (const id of SECTOR1_TILESETS) {
       const ts = TILESETS[id];
       const before = usageCount('tsl-textures');
-      const mat = createWallMaterial(maps, uniforms, true, ts);
+      const mat = createWallMaterial(maps, true, ts);
       expect(usageCount('tsl-textures')).toBe(before + 1);
       expect(mat.isMeshStandardNodeMaterial).toBe(true);
       expect((mat.colorNode as unknown as { isNode?: boolean })?.isNode).toBe(true);
@@ -162,7 +161,7 @@ describe('Sector 1 procedural tsl-textures wear integration', () => {
         tileset: ts,
         surface: { look: surfaceLook, mean: floorMeanColor(surfaceLook.set) },
       });
-      const wallMat = createWallMaterial(maps, uniforms, false, ts);
+      const wallMat = createWallMaterial(maps, false, ts);
       floorMat.dispose();
       wallMat.dispose();
     }
@@ -180,7 +179,7 @@ describe('Sector 1 procedural tsl-textures wear integration', () => {
         tileset: ts,
         surface: { look: surfaceLook, mean: floorMeanColor(surfaceLook.set) },
       });
-      const wallMat = createWallMaterial(maps, uniforms, true, ts);
+      const wallMat = createWallMaterial(maps, true, ts);
       floorMat.dispose();
       wallMat.dispose();
     }
@@ -221,7 +220,7 @@ describe('Sector 1 procedural tsl-textures wear integration', () => {
         tileset: ts,
         surface: { look: surfaceLook, mean: floorMeanColor(surfaceLook.set) },
       });
-      const wallMat = createWallMaterial(maps, uniforms, true, ts);
+      const wallMat = createWallMaterial(maps, true, ts);
 
       for (const node of [
         floorMat.colorNode,

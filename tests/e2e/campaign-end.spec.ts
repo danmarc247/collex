@@ -135,8 +135,8 @@ test('chapter 15 heard without a break: the panel with the open button follows a
   const enter = page.getByTestId('gate-finale');
   await expect(enter).toBeEnabled();
 
-  // The button names the arena as its place title does, and as people call it, in one line on a small screen.
-  await expect(enter).toHaveText('ENTER // SUB-LEVEL 00, THE WET ROOM (LV 30)');
+  // The button names the arena exactly as its place title does, in one line on a small screen.
+  await expect(enter).toHaveText('ENTER // SUB-LEVEL 00 // CONDENSER PLENUM (LV 30)');
   await page.setViewportSize({ width: 640, height: 360 });
   await frame(page);
   const height = (id: string) => page.getByTestId(id).evaluate((el) => el.getBoundingClientRect().height);

@@ -57,7 +57,7 @@ const PATTERNS = ROWS.flatMap((row) => row.patterns.map((p) => ({ line: row.line
 
 describe('assets-src/SOURCES.md', () => {
   test('every file under public/assets has a line', () => {
-    expect(FILES.length).toBeGreaterThan(400);
+    expect(FILES.length).toBeGreaterThan(200);
     expect(FILES.filter((file) => !PATTERNS.some(({ re }) => re.test(file)))).toEqual([]);
   });
 

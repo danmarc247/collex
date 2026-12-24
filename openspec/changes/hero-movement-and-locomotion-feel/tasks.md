@@ -1,8 +1,8 @@
 # Tasks: Hero Movement and Locomotion Feel
 
 ## 1. Pure Simulation Locomotion (`src/sim/`)
-- [ ] 1.1 Update `src/sim/tuning.ts` with asymmetric `PLAYER` ramp/pivot/corner-glide constants, `DODGE.bufferSteps`, `SURFACE_TRACTION`, `FERROFLUID_TRACTION`, and `PAINT_TRACTION`; extend `Actions` (`src/sim/actions.ts`), `PlayerScratch` (`src/sim/systems/internal.ts`), and `step` `SimEvent` (`src/sim/events.ts`).
-- [ ] 1.2 Upgrade `moveCircle` in `src/sim/systems/collide.ts` to report resolved hex contact normals and export tangential slide + hex-vertex corner-glide helpers.
+- [ ] 1.1 Update `src/sim/tuning.ts` with asymmetric `PLAYER` ramp/pivot constants, `DODGE.bufferSteps`, `SURFACE_TRACTION`, `FERROFLUID_TRACTION`, and `PAINT_TRACTION`; extend `Actions` (`src/sim/actions.ts`), `PlayerScratch` (`src/sim/systems/internal.ts`), and `step` `SimEvent` (`src/sim/events.ts`).
+- [x] 1.2 `moveCircle` in `src/sim/systems/collide.ts` slides along walls and past corners against the exact hexagon. The separate corner-glide helper was withdrawn on 2026-12-23 (Collex-vgu4).
 - [ ] 1.3 Upgrade `playerStep` in `src/sim/systems/player.ts` for snappy step-1 acceleration, dry-floor zero-overshoot stop, speed-preserving micro-turns, sharp reversal pivots, tangential wall/corner sliding, and surface/paint/ferrofluid traction with alternating `'l'`/`'r'` stride `step` events.
 - [ ] 1.4 Implement 8-step `dodgeBufferSteps` and attack-recovery cancel in `src/sim/systems/player.ts`, plus pure-sim `lineOfSight` string-pulling for `moveTo` and instant WASD override; expose `dodgeCooldown`, `dodgeCooldownMax`, `iframes`, and `dodgeBufferSteps` in `src/sim/summary.ts`.
 
@@ -14,6 +14,6 @@
 - [x] 2.5 Show `dodgeCooldownPct` on the dodge button (`src/game/hud/actionDock.ts`) with the sweep of the skill buttons, beside the dimmed button and its icon.
 
 ## 3. Scenario Tests & Verification
-- [ ] 3.1 Unit test `tests/unit/sim/heroLocomotion.test.ts`: snappy start & dry stop, micro-turn speed retention vs. 180-deg pivot, diagonal wall tangential slide & hex-corner glide, 8-step buffered dodge attack-cancel, dodge energy/i-frames/cooldown, string-pulled click-to-move & instant WASD override, wet asphalt momentum, ferrofluid/ochre drag, cyan paint boost, and alternating L/R stride `step` events.
+- [ ] 3.1 Unit test `tests/unit/sim/heroLocomotion.test.ts`: snappy start & dry stop, micro-turn speed retention vs. 180-deg pivot, sliding along diagonal walls and past a corner, 8-step buffered dodge attack-cancel, dodge energy/i-frames/cooldown, string-pulled click-to-move & instant WASD override, wet asphalt momentum, ferrofluid/ochre drag, cyan paint boost, and alternating L/R stride `step` events.
 - [ ] 3.2 Browser test `tests/browser/heroLocomotion.browser.test.ts`: verify TSL afterimage ghost spawning on `mid`+ vs `0` on `low` (`?forceWebGL=1`), damped `rig.lean` response with `reducedMotion` off/on, read-only render sync (no ECS mutation), `HeroSkeleton` foot IK grounding during walk/stop-plant, and HUD `dodgeCooldownPct` state sync.
 - [ ] 3.3 Run `npm run verify` and capture fixed-camera screenshots and gameplay clip of dodge afterimages, corner-sliding, and lean/stop-plant for owner review; reconcile `verification.md`.

@@ -13,6 +13,7 @@ import { gapDamageTaken, gapLevelOf, gapTo } from '../levelGap';
 import { paintAt } from '../paint';
 import { playerDies } from '../playerDeath';
 import { interceptTrainingDeath } from '../provingBay/playerSafety';
+import { noteEvaded } from '../relics/sector/notes';
 import { applySurvivalIncomingDamage, getPassiveSkillsState } from '../survivalPassives';
 import { emitAudioEvent } from './audio';
 import { bossEventIds } from './death';
@@ -69,6 +70,7 @@ export function hurtPlayer(
   const h = must(pe.get(Health));
   if (P.state === 'dead' || h.hp <= 0) return false;
   if (P.iframes > 0) {
+    if (P.state === 'dodge' && !opts?.tick) noteEvaded(sim);
     if (source && sim.p.effects.has('missed_mark') && sim.world.has(source) && source.has(Enemy)) {
       const E = must(source.get(Enemy));
       if (E.kind !== 'understudy' && E.state !== 'frozen') {

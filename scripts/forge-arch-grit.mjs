@@ -2,12 +2,9 @@
 /**
  * Deterministic Brutalist Architectural Landmark GLB Forge for Collex (`Collex-2hx`).
  *
- * Generates 4 validated, Meshopt + WebP compressed architectural landmark GLBs in
+ * Generates a validated, Meshopt + WebP compressed architectural landmark GLB in
  * `public/assets/landmarks/`:
- *  1. grit_arch_buttress.glb      — sloped cast-concrete brutalist wall buttress with bolted iron tie-plates & rain streak recesses
- *  2. grit_arch_catwalk_pylon.glb — elevated rusted steel gantry/catwalk support pylon with caged access ladder & concrete footing
- *  3. grit_arch_bulkhead_door.glb — heavy sealed industrial blast bulkhead frame with manual iron wheel lock & weathered hazard bars
- *  4. grit_arch_drain_culvert.glb — recessed brutalist storm-drain culvert arch with heavy iron bar grating & dark waterline stain
+ *  1. grit_arch_drain_culvert.glb — recessed brutalist storm-drain culvert arch with heavy iron bar grating & dark waterline stain
  *
  * Budget & conventions (`MOOD.md` + `DESIGN.md` + `Collex-2hx`):
  *  - <= 2,500 tris each, 1 shared 512x512 4x4 PBR + normal + pinpoint hooded-diode emissive atlas
@@ -76,7 +73,6 @@ const TRI_BUDGET = 2500;
 const ATLAS_SIZE = 512;
 
 const ALONG_X = [0, 0, -Math.PI / 2];
-const ALONG_Z = [Math.PI / 2, 0, 0];
 
 // ---------------------------------------------------------------------------
 // Single 4x4 Brutalist PBR + Normal + Pinpoint-Diode Atlas (`grit_arch_atlas`)
@@ -550,10 +546,6 @@ class GritArchForge {
     return this.add(part, mat, new THREE.CylinderGeometry(rTop, rBot, h, seg, 1), xform);
   }
 
-  torus(part, mat, r, tube, radialSeg = 4, tubularSeg = 10, xform) {
-    return this.add(part, mat, new THREE.TorusGeometry(r, tube, radialSeg, tubularSeg), xform);
-  }
-
   extrude(part, mat, pts, depth, bevel = 0, xform) {
     const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
     const g = new THREE.ExtrudeGeometry(shape, {
@@ -566,25 +558,6 @@ class GritArchForge {
     });
     g.translate(0, 0, -depth / 2);
     return this.add(part, mat, g, xform);
-  }
-
-  tube(part, mat, pts, radius, tubularSeg = 8, radialSeg = 5, closed = false, xform) {
-    const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-    return this.add(part, mat, new THREE.TubeGeometry(curve, tubularSeg, radius, radialSeg, closed), xform);
-  }
-
-  strut(part, mat, a, b, r, seg = 6, openEnded = true) {
-    const va = new THREE.Vector3(...a);
-    const vb = new THREE.Vector3(...b);
-    const dir = new THREE.Vector3().subVectors(vb, va);
-    const len = dir.length();
-    if (len < 1e-5) return this;
-    const mid = new THREE.Vector3().addVectors(va, vb).multiplyScalar(0.5);
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-    const g = new THREE.CylinderGeometry(r, r, len, seg, 1, openEnded);
-    g.applyQuaternion(q);
-    g.translate(mid.x, mid.y, mid.z);
-    return this.add(part, mat, g);
   }
 
   hoodedDiode(part, diodeMat, pos, rot = [0, 0, 0]) {
@@ -653,336 +626,7 @@ class GritArchForge {
 }
 
 // ---------------------------------------------------------------------------
-// 1. grit_arch_buttress — Sloped cast-concrete brutalist wall buttress
-// ---------------------------------------------------------------------------
-function buildGritArchButtress() {
-  const f = new GritArchForge('grit_arch_buttress');
-
-  // Heavy cast-concrete footing & damp waterline base plinth
-  f.chamferBox('footing_pad', 'castConcrete', 2.86, 0.24, 2.66, 0.035, { p: [0, 0.12, 0.06] });
-  f.box('footing_wet_skirt', 'waterlineStain', 2.48, 0.28, 2.28, { p: [0, 0.36, 0] });
-
-  // Main rear vertical concrete wall spine (-Z) with stepped crown coping
-  f.chamferBox('wall_spine_lower', 'weatheredConcrete', 2.38, 1.95, 0.72, 0.03, { p: [0, 1.44, -0.72] });
-  f.chamferBox('wall_spine_upper', 'castConcrete', 2.28, 1.85, 0.66, 0.03, { p: [0, 3.24, -0.74] });
-  f.chamferBox('crown_coping', 'castConcrete', 2.54, 0.22, 1.12, 0.03, { p: [0, 4.22, -0.52] });
-
-  // Twin massive sloped brutalist concrete buttress fins projecting toward +Z
-  for (const bx of [-0.72, 0.72]) {
-    f.extrude(
-      'buttress_fin',
-      'castConcrete',
-      [
-        [-0.46, 0.44],
-        [1.18, 0.44],
-        [1.06, 1.12],
-        [0.64, 2.62],
-        [0.18, 4.14],
-        [-0.46, 4.14],
-      ],
-      0.48,
-      0.025,
-      { p: [bx, 0, 0], r: [0, -Math.PI / 2, 0] },
-    );
-
-    // Rain-streak recessed vertical channel carved into front slope & outer flank
-    f.box('rain_recess_back', 'voidSoot', 0.22, 2.86, 0.08, {
-      p: [bx, 2.22, 0.72],
-      r: [-0.26, 0, 0],
-    });
-    f.box('rain_streak_stain', 'waterlineStain', 0.28, 1.56, 0.1, {
-      p: [bx, 1.18, 0.99],
-      r: [-0.24, 0, 0],
-    });
-    // Drip overhang sill cap at top of rain recess + iron weep scupper at bottom
-    f.box('drip_lip', 'weatheredConcrete', 0.36, 0.12, 0.24, { p: [bx, 3.68, 0.36] });
-    f.cyl('weep_scupper', 'rustedIron', 0.045, 0.045, 0.22, 6, { p: [bx, 0.54, 1.14], r: ALONG_Z });
-  }
-
-  // Deep central rain-streak alcove & soot shadow flute between the twin fins
-  f.box('center_recess_wall', 'weatheredConcrete', 0.96, 3.6, 0.38, { p: [0, 2.28, -0.22] });
-  for (const rx of [-0.24, 0.24]) {
-    f.box('center_rain_flute', 'voidSoot', 0.16, 3.2, 0.12, { p: [rx, 2.22, -0.02] });
-    f.box('center_rain_stain', 'waterlineStain', 0.22, 1.35, 0.14, { p: [rx, 1.06, 0.0] });
-  }
-  f.box('center_drip_sill', 'castConcrete', 0.98, 0.18, 0.34, { p: [0, 3.88, -0.02] });
-  f.box('center_mid_tie_beam', 'weatheredConcrete', 1.96, 0.26, 0.44, { p: [0, 2.15, 0.22] });
-
-  // Bolted iron tie-plates clamping the sloped concrete joints + hex bolts
-  for (const bx of [-0.72, 0.72]) {
-    // Lower base shoe tie-plate
-    f.box('footing_tie_plate', 'darkIron', 0.62, 0.34, 0.24, { p: [bx, 0.56, 1.12] });
-    for (const dx of [-0.2, 0.2]) {
-      f.cyl('shoe_bolt', 'rustedIron', 0.028, 0.028, 0.08, 6, { p: [bx + dx, 0.56, 1.24], r: ALONG_Z });
-    }
-    // Mid-elevation outer cheek tie-plates
-    for (const [py, pz] of [
-      [1.48, 0.38],
-      [2.86, -0.06],
-    ]) {
-      const sideX = bx < 0 ? bx - 0.27 : bx + 0.27;
-      f.box('flank_tie_plate', 'scarredSteel', 0.06, 0.44, 0.52, { p: [sideX, py, pz] });
-      for (const dz of [-0.16, 0.16]) {
-        f.cyl('flank_bolt', 'rustedIron', 0.024, 0.024, 0.08, 6, {
-          p: [sideX + (bx < 0 ? -0.03 : 0.03), py, pz + dz],
-          r: ALONG_X,
-        });
-      }
-    }
-  }
-
-  // Central horizontal bolted iron tie-plate + chipped hazard bar + tension rods
-  f.box('center_tie_plate', 'darkIron', 1.28, 0.38, 0.1, { p: [0, 2.15, 0.46] });
-  f.box('center_hazard_bar', 'hazardEnamel', 0.88, 0.09, 0.05, { p: [0, 2.15, 0.52] });
-  for (const tx of [-0.52, 0.52]) {
-    for (const ty of [2.03, 2.27]) {
-      f.cyl('center_plate_bolt', 'rustedIron', 0.026, 0.026, 0.07, 6, {
-        p: [tx, ty, 0.52],
-        r: ALONG_Z,
-      });
-    }
-  }
-  // Diagonal iron tension rods bridging footing to mid tie-beam
-  for (const rx of [-0.38, 0.38]) {
-    f.strut('tension_rod', 'rebarSteel', [rx, 0.5, 1.06], [rx, 2.04, 0.48], 0.028, 6);
-    f.box('turnbuckle', 'rustedIron', 0.09, 0.18, 0.09, { p: [rx, 1.28, 0.77], r: [-0.36, 0, 0] });
-  }
-
-  // Rear concrete tie-beam & survey datum plate + pinpoint hooded amber diode
-  f.box('rear_tie_plate', 'darkIron', 1.62, 0.24, 0.08, { p: [0, 2.48, -1.08] });
-  f.box('buttress_datum_plate', 'surveyPlate', 0.42, 0.46, 0.06, { p: [0, 3.35, -0.39] });
-  f.hoodedDiode('buttress_diode', 'diodeAmber', [0, 3.68, -0.37], [0, 0, 0]);
-  return f;
-}
-
-// ---------------------------------------------------------------------------
-// 2. grit_arch_catwalk_pylon — Elevated rusted steel gantry/catwalk pylon
-// ---------------------------------------------------------------------------
-function buildGritArchCatwalkPylon() {
-  const f = new GritArchForge('grit_arch_catwalk_pylon');
-
-  // Heavy cast-concrete stepped footing + damp base stain
-  f.chamferBox('pylon_footing', 'castConcrete', 2.34, 0.32, 2.24, 0.04, { p: [0, 0.16, 0] });
-  f.chamferBox('pylon_plinth', 'waterlineStain', 1.76, 0.24, 1.66, 0.03, { p: [0, 0.42, 0] });
-
-  // 4 corner baseplates + anchor bolts + battered rusted-steel pylon columns
-  const botCorners = [
-    [-0.64, -0.58],
-    [0.64, -0.58],
-    [-0.64, 0.58],
-    [0.64, 0.58],
-  ];
-  const topCorners = [
-    [-0.48, -0.44],
-    [0.48, -0.44],
-    [-0.48, 0.44],
-    [0.48, 0.44],
-  ];
-  for (let i = 0; i < 4; i++) {
-    const [bx, bz] = botCorners[i];
-    const [tx, tz] = topCorners[i];
-    f.box('base_shoe', 'scarredSteel', 0.26, 0.08, 0.26, { p: [bx, 0.56, bz] });
-    f.cyl('shoe_anchor_bolt', 'rustedIron', 0.025, 0.025, 0.08, 6, {
-      p: [bx + (bx < 0 ? -0.07 : 0.07), 0.62, bz + (bz < 0 ? -0.07 : 0.07)],
-    });
-    f.strut(
-      'pylon_leg',
-      i % 2 === 0 ? 'darkIron' : 'rustedIron',
-      [bx, 0.56, bz],
-      [tx, 3.68, tz],
-      0.072,
-      6,
-      false,
-    );
-  }
-
-  // Horizontal steel tie-girders & diagonal X-bracing across 2 structural bays
-  for (const [hy, hw, hd] of [
-    [1.62, 1.26, 1.14],
-    [2.68, 1.14, 1.02],
-  ]) {
-    for (const sz of [-hd / 2, hd / 2]) {
-      f.box('bay_girder_x', 'darkIron', hw, 0.1, 0.09, { p: [0, hy, sz] });
-    }
-    for (const sx of [-hw / 2, hw / 2]) {
-      f.box('bay_girder_z', 'rustedIron', 0.09, 0.1, hd, { p: [sx, hy, 0] });
-    }
-  }
-  // X-braces on left (-X), right (+X), and back (-Z) bays
-  f.strut('brace_back_a', 'rustedIron', [-0.6, 0.64, -0.55], [0.55, 1.62, -0.52], 0.026, 5);
-  f.strut('brace_back_b', 'scarredSteel', [0.6, 0.64, -0.55], [-0.55, 1.62, -0.52], 0.026, 5);
-  f.strut('brace_back_c', 'rustedIron', [-0.55, 1.62, -0.52], [0.5, 2.68, -0.47], 0.026, 5);
-  f.strut('brace_back_d', 'scarredSteel', [0.55, 1.62, -0.52], [-0.5, 2.68, -0.47], 0.026, 5);
-  for (const sx of [-1, 1]) {
-    const xb = sx * 0.61;
-    const xm = sx * 0.54;
-    const xt = sx * 0.49;
-    f.strut('brace_side_a', 'rustedIron', [xb, 0.64, -0.52], [xm, 1.62, 0.48], 0.024, 5);
-    f.strut('brace_side_b', 'darkIron', [xb, 0.64, 0.52], [xm, 1.62, -0.48], 0.024, 5);
-    f.strut('brace_side_c', 'rustedIron', [xm, 1.62, -0.48], [xt, 2.68, 0.43], 0.024, 5);
-    f.strut('brace_side_d', 'darkIron', [xm, 1.62, 0.48], [xt, 2.68, -0.43], 0.024, 5);
-  }
-
-  // Elevated cantilevered steel gantry/catwalk cross-deck (y = 3.68..3.88)
-  for (const gz of [-0.46, 0.46]) {
-    f.box('cantilever_ibeam', 'darkIron', 2.94, 0.18, 0.14, { p: [0, 3.68, gz] });
-  }
-  for (const sx of [-0.88, 0.88]) {
-    f.strut('cantilever_knee', 'scarredSteel', [sx * 0.58, 2.7, 0.44], [sx * 1.38, 3.6, 0.44], 0.042, 6);
-    f.strut('cantilever_knee', 'scarredSteel', [sx * 0.58, 2.7, -0.44], [sx * 1.38, 3.6, -0.44], 0.042, 6);
-  }
-  f.box('catwalk_deck', 'surveyPlate', 3.06, 0.08, 1.26, { p: [0, 3.81, 0] });
-  f.box('catwalk_toe_f', 'hazardEnamel', 3.06, 0.1, 0.05, { p: [0, 3.89, 0.61] });
-  f.box('catwalk_toe_b', 'rustedIron', 3.06, 0.1, 0.05, { p: [0, 3.89, -0.61] });
-
-  // Upper catwalk steel pipe guardrails (opening in front center for ladder landing)
-  for (const rx of [-1.48, -0.85, -0.32, 0.32, 0.85, 1.48]) {
-    f.cyl('rail_post', 'scarredSteel', 0.022, 0.022, 0.92, 6, { p: [rx, 4.3, -0.6] });
-    if (Math.abs(rx) > 0.35) {
-      f.cyl('rail_post', 'scarredSteel', 0.022, 0.022, 0.92, 6, { p: [rx, 4.3, 0.6] });
-    }
-  }
-  f.box('top_rail_back', 'rustedIron', 3.02, 0.045, 0.045, { p: [0, 4.74, -0.6] });
-  f.box('mid_rail_back', 'darkIron', 3.02, 0.036, 0.036, { p: [0, 4.32, -0.6] });
-  for (const sideSign of [-1, 1]) {
-    f.box('top_rail_front', 'rustedIron', 1.16, 0.045, 0.045, { p: [sideSign * 0.93, 4.74, 0.6] });
-    f.box('mid_rail_front', 'darkIron', 1.16, 0.036, 0.036, { p: [sideSign * 0.93, 4.32, 0.6] });
-    f.box('top_rail_end', 'rustedIron', 0.045, 0.045, 1.24, { p: [sideSign * 1.48, 4.74, 0] });
-  }
-
-  // Caged access ladder climbing +Z flank from y = 0.48 up to catwalk landing
-  const lz = 0.72;
-  for (const lx of [-0.24, 0.24]) {
-    f.cyl('ladder_rail', 'darkIron', 0.024, 0.024, 3.85, 6, { p: [lx, 2.4, lz] });
-  }
-  for (let r = 0; r < 10; r++) {
-    f.cyl('ladder_rung', 'rustedIron', 0.017, 0.017, 0.48, 6, {
-      p: [0, 0.68 + r * 0.34, lz],
-      r: ALONG_X,
-    });
-  }
-  // Safety cage hoops + vertical cage guard bars
-  for (const cy of [2.05, 2.65, 3.25, 3.85]) {
-    f.torus('cage_hoop', 'rustedIron', 0.34, 0.018, 4, 10, {
-      p: [0, cy, lz + 0.22],
-      r: [Math.PI / 2, 0, 0],
-    });
-  }
-  for (const [cx, cz] of [
-    [-0.31, lz + 0.34],
-    [0.31, lz + 0.34],
-    [0, lz + 0.56],
-  ]) {
-    f.cyl('cage_stringer', 'darkIron', 0.016, 0.016, 2.02, 5, { p: [cx, 3.04, cz] });
-  }
-
-  // Vertical braided power conduit riser + junction box + pinpoint hooded amber diode
-  f.tube(
-    'pylon_conduit',
-    'braidedCable',
-    [
-      [-0.42, 0.54, 0.48],
-      [-0.4, 2.1, 0.44],
-      [-0.38, 3.74, 0.36],
-    ],
-    0.036,
-    6,
-    5,
-  );
-  f.box('pylon_junction_box', 'surveyPlate', 0.34, 0.44, 0.18, { p: [-0.95, 4.18, 0.5] });
-  f.hoodedDiode('pylon_diode', 'diodeAmber', [-0.95, 4.46, 0.52], [0, 0, 0]);
-  return f;
-}
-
-// ---------------------------------------------------------------------------
-// 3. grit_arch_bulkhead_door — Heavy sealed industrial blast bulkhead frame
-// ---------------------------------------------------------------------------
-function buildGritArchBulkheadDoor() {
-  const f = new GritArchForge('grit_arch_bulkhead_door');
-
-  // Cast-concrete threshold apron + oil/waterline stain + floor seal trench
-  f.chamferBox('threshold_pad', 'castConcrete', 3.46, 0.22, 1.86, 0.035, { p: [0, 0.11, 0] });
-  f.box('threshold_stain', 'waterlineStain', 2.48, 0.06, 1.54, { p: [0, 0.23, 0.08] });
-  f.box('seal_trench', 'voidSoot', 2.04, 0.04, 0.34, { p: [0, 0.24, 0.18] });
-
-  // Massive brutalist concrete bunker surround frame (jamb piers + angled lintel hood)
-  for (const sx of [-1.26, 1.26]) {
-    f.chamferBox('jamb_wet_base', 'waterlineStain', 0.68, 0.96, 1.38, 0.03, { p: [sx, 0.7, -0.04] });
-    f.chamferBox('jamb_pier_upper', 'weatheredConcrete', 0.64, 2.38, 1.26, 0.035, { p: [sx, 2.36, -0.04] });
-    // Armored iron jamb bumper & corner collar
-    f.box('jamb_armor', 'darkIron', 0.14, 2.94, 0.94, { p: [sx - Math.sign(sx) * 0.28, 1.72, 0.06] });
-  }
-  f.chamferBox('lintel_beam', 'castConcrete', 3.28, 0.64, 1.34, 0.035, { p: [0, 3.52, -0.02] });
-  f.box('lintel_drip_hood', 'weatheredConcrete', 2.96, 0.18, 0.36, { p: [0, 3.24, 0.64] });
-  f.box('recess_shadow_cavity', 'voidSoot', 2.04, 2.96, 0.68, { p: [0, 1.72, -0.22] });
-
-  // Heavy sealed industrial blast bulkhead door leaf (recessed inside concrete frame)
-  f.chamferBox('bulkhead_leaf', 'darkIron', 1.88, 2.78, 0.24, 0.03, { p: [0, 1.64, 0.04] });
-  f.box('bulkhead_armor_plate', 'scarredSteel', 1.56, 2.36, 0.08, { p: [0, 1.64, 0.17] });
-  f.box('leaf_waterline_grime', 'waterlineStain', 1.86, 0.56, 0.26, { p: [0, 0.54, 0.04] });
-
-  // Horizontal structural blast ribs & bolted perimeter frame
-  for (const ry of [0.84, 2.44]) {
-    f.box('door_blast_rib', 'darkIron', 1.78, 0.14, 0.12, { p: [0, ry, 0.21] });
-    for (const bx of [-0.74, -0.37, 0.37, 0.74]) {
-      f.cyl('rib_bolt', 'rustedIron', 0.024, 0.024, 0.06, 6, { p: [bx, ry, 0.28], r: ALONG_Z });
-    }
-  }
-  // Vertical locking dog-bars radiating from center gearbox to jamb pockets
-  for (const sx of [-1, 1]) {
-    f.cyl('lock_bar_horiz', 'rebarSteel', 0.03, 0.03, 0.68, 6, { p: [sx * 0.64, 1.64, 0.26], r: ALONG_X });
-    f.box('jamb_dog_lug', 'rustedIron', 0.18, 0.2, 0.16, { p: [sx * 0.94, 1.64, 0.24] });
-    f.cyl('hinge_knuckle', 'darkIron', 0.07, 0.07, 0.32, 6, { p: [-0.92, ryPos(sx), 0.16] });
-  }
-  // Additional vertical locking rods up/down
-  for (const sy of [-1, 1]) {
-    f.cyl('lock_bar_vert', 'rebarSteel', 0.028, 0.028, 0.86, 6, { p: [0, 1.64 + sy * 0.82, 0.26] });
-    f.box('top_bot_dog_lug', 'rustedIron', 0.22, 0.18, 0.16, { p: [0, 1.64 + sy * 1.32, 0.22] });
-  }
-
-  // Prominent manual cast-iron spoked lock wheel mounted on center gearbox
-  const wy = 1.64;
-  const wz = 0.44;
-  f.cyl('gearbox_hub', 'darkIron', 0.26, 0.28, 0.14, 8, { p: [0, wy, 0.26], r: ALONG_Z });
-  f.cyl('wheel_shaft', 'scarredSteel', 0.055, 0.055, 0.2, 8, { p: [0, wy, 0.36], r: ALONG_Z });
-  f.torus('wheel_lock_rim', 'rustedIron', 0.4, 0.042, 5, 12, { p: [0, wy, wz] });
-  f.cyl('wheel_center_cap', 'darkIron', 0.095, 0.095, 0.1, 8, { p: [0, wy, wz], r: ALONG_Z });
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    f.cyl('wheel_spoke', 'rustedIron', 0.022, 0.022, 0.74, 5, {
-      p: [0, wy, wz],
-      r: [0, 0, a],
-    });
-  }
-  f.cyl('wheel_spin_handle', 'scarredSteel', 0.022, 0.022, 0.14, 6, {
-    p: [0.36, wy + 0.18, wz + 0.07],
-    r: ALONG_Z,
-  });
-
-  // Weathered chipped hazard bars across lintel header & lower kick-guard
-  f.box('lintel_hazard_bar', 'hazardEnamel', 2.08, 0.18, 0.08, { p: [0, 3.44, 0.65] });
-  for (const hx of [-1.02, 1.02]) {
-    f.box('hazard_end_cap', 'darkIron', 0.12, 0.22, 0.12, { p: [hx, 3.44, 0.65] });
-  }
-  f.box('lower_hazard_bar', 'hazardEnamel', 1.48, 0.11, 0.07, { p: [0, 0.46, 0.21] });
-  // Protective knee-high iron crash bollards flanking doorway (+Z)
-  for (const bx of [-1.24, 1.24]) {
-    f.cyl('crash_bollard', 'darkIron', 0.09, 0.1, 0.72, 6, { p: [bx, 0.54, 0.74] });
-    f.cyl('bollard_band', 'hazardEnamel', 0.096, 0.096, 0.12, 6, { p: [bx, 0.74, 0.74] });
-  }
-
-  // Survey datum plate & pinpoint hooded crimson lock diode on right concrete jamb
-  f.box('bulkhead_datum_plate', 'surveyPlate', 0.36, 0.48, 0.06, { p: [1.26, 2.24, 0.61] });
-  f.hoodedDiode('bulkhead_diode', 'diodeCrimson', [1.26, 2.58, 0.63], [0, 0, 0]);
-  return f;
-}
-
-function ryPos(sx) {
-  return sx < 0 ? 1.04 : 2.24;
-}
-
-// ---------------------------------------------------------------------------
-// 4. grit_arch_drain_culvert — Recessed brutalist storm-drain culvert arch
+// 1. grit_arch_drain_culvert — Recessed brutalist storm-drain culvert arch
 // ---------------------------------------------------------------------------
 function buildGritArchDrainCulvert() {
   const f = new GritArchForge('grit_arch_drain_culvert');
@@ -1088,12 +732,7 @@ function buildGritArchDrainCulvert() {
 // ---------------------------------------------------------------------------
 // Catalog + Export -> Atlas Inject -> Optimize (Meshopt + WebP) -> Validate
 // ---------------------------------------------------------------------------
-const CATALOG = [
-  { id: 'grit_arch_buttress', build: buildGritArchButtress },
-  { id: 'grit_arch_catwalk_pylon', build: buildGritArchCatwalkPylon },
-  { id: 'grit_arch_bulkhead_door', build: buildGritArchBulkheadDoor },
-  { id: 'grit_arch_drain_culvert', build: buildGritArchDrainCulvert },
-];
+const CATALOG = [{ id: 'grit_arch_drain_culvert', build: buildGritArchDrainCulvert }];
 
 async function exportWithGLTFExporter(scene) {
   const exporter = new GLTFExporter();

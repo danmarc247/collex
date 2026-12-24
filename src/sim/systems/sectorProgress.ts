@@ -20,7 +20,6 @@ export {
   authorizeOutpost2Exit,
   signOutpostTelemetrySeal,
 } from './sectorProgress/exitAuthorization';
-export { getSector1Overview } from './sectorProgress/overview';
 export {
   createSectorProgressState,
   HubIdSchema,
@@ -40,8 +39,6 @@ export type {
   MarkZoneInProgressOptions,
   MarkZoneResult,
   NextHubUnlockedEvent,
-  Sector1Overview,
-  Sector1ZoneOverviewEntry,
   SectorClearanceProgressInput,
   SectorProgressEvent,
   SectorProgressState,

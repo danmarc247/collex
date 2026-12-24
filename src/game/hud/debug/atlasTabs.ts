@@ -70,7 +70,7 @@ function renderTilesetsTab(): HTMLElement {
         ),
         h('div', {
           class: 'muted small mono',
-          text: `floor:${ts.floorMode} | wall:${ts.wallMode} | chasm:${ts.chasmMode} | enemy:${ts.enemyTreatment} | mode:${ts.whiteMode ? 'HIGH-KEY WHITE' : 'NOIR'}`,
+          text: `floor:${ts.floorMode} | wall:${ts.wallMode} | enemy:${ts.enemyTreatment} | mode:${ts.whiteMode ? 'HIGH-KEY WHITE' : 'NOIR'}`,
         }),
       );
       wrap.append(row);
@@ -101,7 +101,7 @@ function renderHubsTab(): HTMLElement {
         ),
         h('div', {
           class: 'muted small mono',
-          text: `Paired with ${group.name} | floor:${ts.floorMode} | wall:${ts.wallMode} | chasm:${ts.chasmMode}`,
+          text: `Paired with ${group.name} | floor:${ts.floorMode} | wall:${ts.wallMode}`,
         }),
       ),
     );

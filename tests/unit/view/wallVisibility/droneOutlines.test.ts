@@ -2,8 +2,7 @@ import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { Drones } from '../../../../src/game/view/actors/drones';
 import { DecalBatch } from '../../../../src/game/view/fx/decals';
-import { setWallVisibility, wallVisibility } from '../../../../src/game/view/wallVisibility/mode';
-import { createWallOutlines } from '../../../../src/game/view/wallVisibility/outlines';
+import { WallOutlines } from '../../../../src/game/view/wallVisibility/outlines';
 import { worldToHex } from '../../../../src/sim/hex';
 import { cellIndex, Tile } from '../../../../src/sim/level';
 import { Enemy, Position, PrevPosition } from '../../../../src/sim/traits';
@@ -21,17 +20,20 @@ test('drone silhouettes follow the live pose and never reveal sleeping, distant 
   let hidden = 0;
   const drones = new Drones(4, { hidden: () => hidden });
   const markers = new DecalBatch(2, false, 'test');
-  const outlines = createWallOutlines(group, { shape: () => undefined }, drones.mesh.geometry, markers);
-  const prior = wallVisibility();
+  const outlines = new WallOutlines(group, {
+    batches: { shape: () => undefined },
+    droneGeometry: drones.mesh.geometry,
+    markers,
+    bossLines: [],
+  });
   function draw(distance = 11) {
     const focus = { x: x - distance, z };
-    const behind = outlines.begin(sim.level, eye);
-    drones.update(sim, 0.5, 1, focus.x, focus.z, 40, behind);
-    behind?.finish(sim, []);
+    outlines.begin(sim.level, eye);
+    drones.update(sim, 0.5, 1, focus.x, focus.z, 40, outlines);
+    outlines.finish(sim, []);
     return group.getObjectByName('enemies_behind_wall') as THREE.InstancedMesh | undefined;
   }
   try {
-    setWallVisibility('outline');
     drone.set(Enemy, { awake: true });
     expect(draw(18)?.count).toBe(1);
     hidden = 0.01;
@@ -43,13 +45,9 @@ test('drone silhouettes follow the live pose and never reveal sleeping, distant 
     expect(draw(18.01)?.count).toBe(0);
     drone.set(PrevPosition, { x: x - 0.4, z });
     expect(draw(18.1)?.count).toBe(1);
-    setWallVisibility('solid');
-    expect(draw()).toBeUndefined();
-    setWallVisibility('outline');
     hidden = 0.5;
     expect(draw()?.count).toBe(0);
   } finally {
-    setWallVisibility(prior);
     outlines.dispose();
     markers.dispose();
     drones.dispose();

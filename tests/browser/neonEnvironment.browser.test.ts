@@ -1,11 +1,13 @@
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { createNeonEnvironment } from '../../src/game/view/level/atmosphere/environment';
+import { watchCubeLevels } from './fixtures/cubeLevels';
 
 test('the fallback can sample the prefiltered environment on shiny and rough surfaces', async () => {
   const renderer = new THREE.WebGPURenderer({ forceWebGL: true });
   await renderer.init();
   renderer.setSize(64, 64);
+  const levels = watchCubeLevels(renderer.getContext() as WebGL2RenderingContext);
   const scene = new THREE.Scene();
   const env = createNeonEnvironment(renderer);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10);
@@ -20,6 +22,9 @@ test('the fallback can sample the prefiltered environment on shiny and rough sur
       renderer.render(scene, camera);
       expect(renderer.info.render.drawCalls).toBeGreaterThan(0);
     }
+    // Firefox warns about each level that is sampled before a pass has written it (Collex-52z7).
+    expect(levels.sampled).toBeGreaterThan(0);
+    expect(levels.unwritten).toEqual([]);
   } finally {
     geometry.dispose();
     material.dispose();

@@ -2,7 +2,7 @@
 /**
  * Sector I–III Biome Landmark GLB Forge for Collex (`Collex-at7.1`–`9`).
  *
- * Generates 8 multi-part, PBR-authored, meshopt-compressed GLB landmarks in
+ * Generates 7 multi-part, PBR-authored, meshopt-compressed GLB landmarks in
  * `public/assets/landmarks/biome_*.glb` (<= 3,000 tris each, ground-centered pivot):
  *  1. biome_corroded_pylon.glb      (ref-05/12: corroded_noir)
  *  2. biome_cyanotype_arch.glb      (ref-03/33: cyanotype_vault)
@@ -10,8 +10,7 @@
  *  4. biome_ferrofluid_vat.glb      (ref-36:    ferrofluid_forge)
  *  5. biome_amber_resin_pillar.glb  (ref-29:    amber_dew)
  *  6. biome_armillary_ring.glb      (ref-62:    bloom_gallery / hub_gallery)
- *  7. biome_violet_truss.glb        (ref-19:    triptych_monolith)
- *  8. biome_prism_spire.glb         (ref-38:    polarized_prism)
+ *  7. biome_prism_spire.glb         (ref-38:    polarized_prism)
  *
  * Export pipeline: Three.js `GLTFExporter` -> `gltf-transform optimize --compress meshopt`
  * -> `gltf-transform validate` (0 errors).
@@ -880,87 +879,7 @@ function buildArmillaryRing() {
 }
 
 // ---------------------------------------------------------------------------
-// 7. biome_violet_truss (ref-19 — Triptych Monolith Gallery Truss)
-// ---------------------------------------------------------------------------
-function buildVioletTruss() {
-  const f = new PartForge('biome_violet_truss');
-
-  // Freestanding riveted dark-iron gallery ceiling truss rig (5.2m wide)
-  const spanHalf = 2.4;
-  const towerH = 3.7;
-
-  // Twin slender dark-iron vertical box-truss stanchions on weathered concrete anchor pads
-  for (const sx of [-spanHalf, spanHalf]) {
-    f.chamferBox('base_plates', 'weatheredConcrete', 0.68, 0.12, 0.68, 0.02, { p: [sx, 0.06, 0] });
-    f.box('base_gussets', 'rust', 0.52, 0.06, 0.52, { p: [sx, 0.14, 0] });
-    for (const cx of [-0.16, 0.16]) {
-      for (const cz of [-0.16, 0.16]) {
-        f.cyl('tower_chords', 'darkIron', 0.03, 0.03, towerH, 6, { p: [sx + cx, 0.12 + towerH / 2, cz] });
-      }
-    }
-    for (const ty of [0.95, 1.9, 2.85, 3.68]) {
-      f.box('tower_bracing', 'oxidizedSteel', 0.36, 0.045, 0.36, { p: [sx, ty, 0] });
-    }
-  }
-
-  // Overhead horizontal 4-chord gallery ceiling space-frame truss
-  const yBot = 3.76;
-  const yTop = 4.24;
-  const zHalf = 0.22;
-  const beamLen = 5.4;
-  for (const cy of [yBot, yTop]) {
-    for (const cz of [-zHalf, zHalf]) {
-      f.cyl('overhead_chords', 'darkIron', 0.038, 0.038, beamLen, 6, {
-        p: [0, cy, cz],
-        r: [0, 0, Math.PI / 2],
-      });
-    }
-  }
-
-  // Diagonal web struts along front, back, and underside of overhead truss
-  const bays = 8;
-  const dx = beamLen / bays;
-  for (let i = 0; i < bays; i++) {
-    const x0 = -beamLen / 2 + i * dx;
-    const x1 = x0 + dx;
-    for (const cz of [-zHalf, zHalf]) {
-      f.strut('truss_webs', 'oxidizedSteel', [x0, yBot, cz], [x1, yTop, cz], 0.018, 5, true);
-      f.strut('truss_webs', 'oxidizedSteel', [x0, yTop, cz], [x1, yBot, cz], 0.018, 5, true);
-    }
-    f.box('truss_crossbars', 'rust', 0.045, 0.04, zHalf * 2 + 0.06, { p: [x0, yBot, 0] });
-  }
-  f.box('truss_crossbars', 'rust', 0.045, 0.04, zHalf * 2 + 0.06, { p: [beamLen / 2, yBot, 0] });
-
-  // Heavy steel cable tray + draped power feeder along overhead beam (replaces glowing neon tube)
-  f.box('cable_tray', 'darkIron', 4.6, 0.06, 0.16, { p: [0, yBot - 0.03, 0] });
-  f.tube(
-    'feeder_cable',
-    'rubber',
-    [
-      [-2.35, 0.4, -0.18],
-      [-2.35, 3.7, -0.16],
-      [-1.0, 3.74, -0.05],
-      [1.0, 3.74, 0.05],
-      [2.35, 3.7, 0.16],
-    ],
-    0.024,
-    16,
-    5,
-  );
-
-  // 5 Caged industrial Fresnel par-cans clamped under truss with dim recessed filament lenses
-  for (const lx of [-1.8, -0.9, 0, 0.9, 1.8]) {
-    f.cyl('rig_cans', 'darkIron', 0.07, 0.08, 0.2, 8, { p: [lx, yBot - 0.15, 0.16], r: [0.32, 0, 0] });
-    f.cyl('rig_lens', 'emVioletSubtle', 0.052, 0.052, 0.02, 8, {
-      p: [lx, yBot - 0.23, 0.19],
-      r: [0.32, 0, 0],
-    });
-  }
-  return f;
-}
-
-// ---------------------------------------------------------------------------
-// 8. biome_prism_spire (ref-38 — Polarized Prism)
+// 7. biome_prism_spire (ref-38 — Polarized Prism)
 // ---------------------------------------------------------------------------
 function buildPrismSpire() {
   const f = new PartForge('biome_prism_spire');
@@ -1058,7 +977,6 @@ const CATALOG = [
   { id: 'biome_ferrofluid_vat', build: buildFerrofluidVat },
   { id: 'biome_amber_resin_pillar', build: buildAmberResinPillar },
   { id: 'biome_armillary_ring', build: buildArmillaryRing },
-  { id: 'biome_violet_truss', build: buildVioletTruss },
   { id: 'biome_prism_spire', build: buildPrismSpire },
 ];
 

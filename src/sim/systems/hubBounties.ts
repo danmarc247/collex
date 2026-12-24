@@ -8,23 +8,13 @@
  *  - Zod persistence schema (`HubBountiesSchema`)
  *  - Sector 01 Threat Dossier builder (active Rare enemy affixes, Capstone Boss threat summary,
  *    current Progressive Rarity Tier unlock ceiling & next milestone)
- *  - Direct Sector 01 Wing checkpoint deployment validation (`1..5`)
+ *  - The five wings with the saved checkpoint and selection, for display
  *
  * The parts are in `hubBounties/`; this file keeps the import path and the exports.
  */
 
 export { SECTOR1_ZONE_BOSS_NAMES, SHIFT_BOUNTY_COUNT } from './hubBounties/bounties.data';
-export {
-  getSector1WingSpec,
-  getWingDeploymentOptions,
-  isValidSector1Wing,
-  type Sector1DeploymentOption,
-  type SelectDeployWingResult,
-  selectDeployWing,
-  unlockWingCheckpoint,
-  validateWingDeployment,
-  type WingDeploymentValidation,
-} from './hubBounties/deployment';
+export { getWingDeploymentOptions, type Sector1DeploymentOption } from './hubBounties/deployment';
 export {
   buildSector1ThreatDossier,
   type Sector1ThreatDossier,
@@ -67,7 +57,6 @@ export {
   type ShiftBounty,
 } from './hubBounties/types';
 export {
-  SECTOR1_WING_COUNT,
   SECTOR1_WING_INDICES,
   SECTOR1_WINGS,
   type Sector1WingIndex,

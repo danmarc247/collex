@@ -9,7 +9,6 @@ import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
 import type { Narrator } from '../../src/game/modules';
 import { loadViews } from '../../src/game/registry';
 import { wallHeight } from '../../src/game/view/level/walls/wallGeometry';
-import { wallVisibility } from '../../src/game/view/wallVisibility/mode';
 import { isBehindWall } from '../../src/game/view/wallVisibility/sight';
 import { ensureBuiltInSectorsRegistered } from '../../src/sim/content/registerBuiltInSectors';
 import { hexToWorld } from '../../src/sim/hex';
@@ -191,7 +190,6 @@ test('a 46-line transmission survives HUD updates and offers its choice only on 
 
 test('the default view draws the player silhouette and enemy warning pass behind a wall', async () => {
   await running('foundry', async (game, sim, scene, _hud, canvas) => {
-    expect(wallVisibility()).toBe('outline');
     const flat = Math.cos(CAMERA.pitch) * CAMERA.distance;
     const top = wallHeight(sim.level, 0, 0);
     const cell = sim.nav.walk.findIndex((walk, i) => {

@@ -2,14 +2,11 @@
 
 ## ADDED Requirements
 
-### Requirement: Hub Weapon Rack Pure Sim State and Persistence
-The simulation SHALL maintain unlock flags and calibration levels (0 to 15) for the five Sector 01 weapon classes (Halberd, Baton, Shotgun, Rifle, Proptool) in pure sim data structures validated by Zod and persisted via save state.
-#### Scenario: Unlocking a weapon class in sim
-- **WHEN** K-04 acquires a weapon unlock event in `src/sim/items/weaponRack.ts`
-- **THEN** the corresponding weapon class unlock state becomes true and persists across saves with backward-compatible defaults.
-#### Scenario: Calibrating a weapon in sim
-- **WHEN** a player upgrades a weapon's calibration level up to 15 in the simulation
-- **THEN** the calibration level increments deterministically and validates within range `[0, 15]`.
+### Requirement: Weapon rack state
+The rack SHALL show the weapon classes and calibration levels of the weapons K-04 carries in the bag and the weapon slot. The rack fields of an existing save SHALL load with defaults for missing classes and SHALL accept only calibration levels from 0 to 15.
+#### Scenario: Old rack state in a save
+- **WHEN** a save without rack fields, or with only some weapon classes, is loaded
+- **THEN** the missing classes are locked at calibration 0, and a level outside 0 to 15 is rejected
 
 ### Requirement: Physical Hub Weapon Rack Rendering
 The game engine SHALL render a physical Weapon Rack prop in Outpost-04 using WebGPU/TSL instanced meshes that reflect unlocked weapon silhouettes with neon neon highlights and locked slots as dark placeholders, supporting `?forceWebGL=1`.
@@ -39,7 +36,7 @@ Upgrading a weapon's calibration level SHALL generate instant `rollCounter` styl
 - **THEN** the HUD renders a floating stat delta indicator showing the attribute increase.
 
 ### Requirement: Deterministic Pure Sim Execution
-All weapon rack unlock and calibration logic in `src/sim` SHALL remain completely pure, deterministic, and free of `Math.random()`, `Date.now()`, or DOM references, running entirely in fixed simulation steps.
+The rack state in `src/sim` SHALL remain completely pure, deterministic, and free of `Math.random()`, `Date.now()`, or DOM references, running entirely in fixed simulation steps.
 #### Scenario: Deterministic simulation step execution
 - **WHEN** simulation steps run with fixed 1/60s deltas across multiple runs with the same seed and input list
 - **THEN** weapon rack unlock states and calibration metrics yield identical results.

@@ -8,7 +8,7 @@ import { type SectorIndex, TILESET_IDS, TILESETS, type TilesetId } from '../../.
 import { h } from '../../dom';
 import { chip } from '../ui';
 import { type GalleryItem, hexCss } from './categories';
-import { EXTRA_CHARACTERS, EXTRA_ENEMIES, EXTRA_LANDMARKS, EXTRA_PROPS, EXTRA_WEAPONS } from './extras';
+import { EXTRA_CHARACTERS, EXTRA_LANDMARKS, EXTRA_PROPS } from './extras';
 export function appendModels(items: GalleryItem[]): void {
   // Reverse maps
   const landmarkTilesets = new Map<string, TilesetId[]>();
@@ -86,14 +86,6 @@ export function appendModels(items: GalleryItem[]): void {
       heightLabel: `${spec.targetHeight.toFixed(2)}m`,
       note: `Archetype: ${id}`,
     })),
-    ...EXTRA_ENEMIES.filter((e) => !(e.id in ENEMY_ARCHETYPE_GLBS)).map((e) => ({
-      id: e.id,
-      filename: e.filename,
-      path: `/assets/enemies/${e.filename}`,
-      role: e.role,
-      heightLabel: 'RESERVE',
-      note: e.note,
-    })),
   ].sort((a, b) => a.filename.localeCompare(b.filename));
 
   for (const enemy of enemyEntries) {
@@ -159,27 +151,15 @@ export function appendModels(items: GalleryItem[]): void {
   }
 
   // 6. WEAPONS
-  const seenWeapons = new Set<string>();
   const weaponEntries: { file: string; wc: string; label: string; meta: string; path: string }[] = [];
   for (const [wc, spec] of Object.entries(WEAPON_GLBS)) {
     const file = spec.glb.split('/').pop() ?? spec.glb;
-    seenWeapons.add(file);
     weaponEntries.push({
       file,
       wc,
       label: spec.label,
       meta: `Class: ${wc} | Grip: [${spec.gripOffset.join(', ')}]`,
       path: spec.glb,
-    });
-  }
-  for (const w of EXTRA_WEAPONS) {
-    if (seenWeapons.has(w.filename)) continue;
-    weaponEntries.push({
-      file: w.filename,
-      wc: w.weaponClass,
-      label: w.label,
-      meta: `Class: ${w.weaponClass} | ${w.note}`,
-      path: `/assets/weapons/${w.filename}`,
     });
   }
   for (const weapon of weaponEntries.sort((a, b) => a.file.localeCompare(b.file))) {
@@ -249,25 +229,11 @@ export function appendModels(items: GalleryItem[]): void {
   const allProps = new Set<string>([...propSlots.keys(), ...EXTRA_PROPS]);
   for (const file of [...allProps].sort((a, b) => a.localeCompare(b))) {
     const slots = [...(propSlots.get(file) ?? [])];
-    const family = file.startsWith('ph_')
-      ? 'POLY HAVEN CC0'
-      : file.startsWith('grit_')
-        ? 'GRIT INDUSTRIAL'
-        : 'SCI-FI CUSTOM';
-    const standaloneNote = file.startsWith('grit_drop_')
-      ? 'Armor / equipment drop GLB'
-      : file.startsWith('grit_pickup_')
-        ? 'Loot / pickup GLB'
-        : file.startsWith('grit_station_')
-          ? 'Outpost station console GLB'
-          : file.startsWith('grit_')
-            ? 'Industrial noir architectural prop'
-            : file.startsWith('ph_')
-              ? 'Standalone Poly Haven CC0 prop'
-              : 'Standalone sci-fi kit prop';
+    const family = file.startsWith('ph_') ? 'POLY HAVEN CC0' : 'GRIT INDUSTRIAL';
+    const note = slots.length ? `Slots: ${slots.join(', ')}` : 'Outpost station console GLB';
     items.push({
       category: 'PROPS',
-      searchText: `${file} ${family} ${slots.join(' ')} ${standaloneNote} prop glb`.toLowerCase(),
+      searchText: `${file} ${family} ${note} prop glb`.toLowerCase(),
       render: () =>
         h(
           'div',
@@ -277,7 +243,7 @@ export function appendModels(items: GalleryItem[]): void {
           h('div', { class: 'dbgx-ag-title', text: file }),
           h('div', {
             class: 'dbgx-ag-meta',
-            text: `Path: /assets/props/${file}\n${slots.length ? `Slots: ${slots.join(', ')}` : standaloneNote}`,
+            text: `Path: /assets/props/${file}\n${note}`,
           }),
         ),
     });

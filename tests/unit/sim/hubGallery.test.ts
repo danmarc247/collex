@@ -229,7 +229,7 @@ describe('Outpost III reactive hub3_* Ink knots in story/act3.ink', () => {
       const narrator = createNarrator(compiledStoryJson, 19, null);
 
       const bloomLines = narrator.greet(sim, 'gaffer', 'hub3_solis_bloom_clear');
-      expect(bloomLines.map((l) => l.line).join(' ')).toMatch(/Ultraviolet Choreographer/i);
+      expect(bloomLines.map((l) => l.line).join(' ')).toMatch(/Ultraviolet Regulator/i);
       completeConversation(narrator, 0);
 
       sim.world.set(Clock, { tick: 1460 });

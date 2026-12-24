@@ -6,7 +6,6 @@ import { createCameraRig } from '../../src/game/camera';
 import { createActorsView } from '../../src/game/view/actors';
 import { createLevelView } from '../../src/game/view/level';
 import { resolveTileset } from '../../src/game/view/level/tilesets';
-import { setWallVisibility, WALL_VISIBILITY, wallVisibility } from '../../src/game/view/wallVisibility/mode';
 import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { step } from '../../src/sim/step';
@@ -15,14 +14,12 @@ import { Enemy, Player, Position } from '../../src/sim/traits';
 const backends = import.meta.env.VITE_GRADE_WEBGPU === '1' ? ['WebGL 2', 'WebGPU'] : ['WebGL 2'];
 const compare = import.meta.env.VITE_WALL_COST === '1';
 const cases = backends.flatMap((backend) =>
-  compare
-    ? WALL_VISIBILITY.map((mode) => ({ backend, tier: 'mid' as const, mode }))
-    : (['low', 'mid'] as const).map((tier) => ({ backend, tier, mode: wallVisibility() })),
+  (compare ? (['mid'] as const) : (['low', 'mid'] as const)).map((tier) => ({ backend, tier })),
 );
 
 test.each(cases)(
-  'Sector I $tier $mode crowd, combat labels and boss fit the $backend render budget',
-  async ({ backend, tier, mode }) => {
+  'Sector I $tier crowd, combat labels and boss fit the $backend render budget',
+  async ({ backend, tier }) => {
     const renderer = new THREE.WebGPURenderer({ forceWebGL: backend === 'WebGL 2' });
     const faults: unknown[] = [];
     renderer.onDeviceLost = (info) => faults.push(info);
@@ -38,8 +35,6 @@ test.each(cases)(
     const pipeline = createPipeline(renderer, scene, rig.camera, quality);
     const sim = createSim({ scene: 'tenement', seed: 7, skipPrologue: true });
     sim.level.tilesetId = 'corroded_noir';
-    const previous = wallVisibility();
-    setWallVisibility(mode);
     const level = createLevelView(ctx, sim);
     const actors = createActorsView(ctx, sim);
     // Three reports failed pipeline creation via console.error even with onError set.
@@ -118,7 +113,7 @@ test.each(cases)(
       }
       expect(faults).toEqual([]);
       expect(errors).not.toHaveBeenCalled();
-      expect(outlineRendered).toBe(mode === 'outline');
+      expect(outlineRendered).toBe(true);
       if (compare) {
         expect(intervals).toHaveLength(120);
         intervals.sort((a, b) => a - b);
@@ -126,7 +121,6 @@ test.each(cases)(
           'WALL_COST',
           JSON.stringify({
             backend,
-            mode,
             tier,
             peak,
             bossPeak,
@@ -143,7 +137,6 @@ test.each(cases)(
       expect(peak).toBeGreaterThan(0);
       expect(peak).toBeLessThanOrEqual(tier === 'low' ? 150 : 135);
     } finally {
-      setWallVisibility(previous);
       errors.mockRestore();
       actors.dispose();
       level.dispose();

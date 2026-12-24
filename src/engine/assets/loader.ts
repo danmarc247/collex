@@ -10,11 +10,11 @@ import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from '.
 import {
   type AssetMemoryStats,
   type AssetScope,
-  createAssetResidencyTracker,
   type EvictionResult,
   estimateGeometryVramBytes,
   estimateTextureVramBytes,
 } from './memoryBudget';
+import { residencyTracker } from './residency';
 
 export type { AssetMemoryStats, AssetScope, EvictionResult } from './memoryBudget';
 
@@ -48,7 +48,6 @@ export interface PropTemplate {
 const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const textureLoader = new THREE.TextureLoader();
 
-const residencyTracker = createAssetResidencyTracker('mid');
 const surfaces = createAssetCache<SurfaceId, SurfaceMaps>(residencyTracker, 'surface');
 const characters = createAssetCache<CharacterId, CharacterTemplate>(residencyTracker, 'character');
 const anims = createAssetCache<string, THREE.AnimationClip[]>(residencyTracker, 'anim');

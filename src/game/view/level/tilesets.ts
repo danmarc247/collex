@@ -1,8 +1,8 @@
 /**
  * Modular Regional Hex Tileset Registry (21 visual ecosystems: 5 Sector Hubs + 15 Zones + 1 Finale, grounded in style-refs/).
  *
- * Each tileset defines its own floor treatment, stepped hex wall geometry/shader, skybox/chasm
- * backdrop, landmark projection walls, portal pattern, lighting contrast, and matched enemy
+ * Each tileset defines its own floor treatment, stepped hex wall geometry/shader,
+ * landmark projection walls, portal pattern, lighting contrast, and matched enemy
  * treatment — never just a uniform color tint swap.
  *
  * Supports `?tileset=<id>` URL override for instant inspection of any of the 21 tilesets.
@@ -109,16 +109,6 @@ export type WallStyleMode =
   | 'cyanotype_wall' // ref-33: deep Prussian-blue walls with chalk-white exposed polygonal seams
   | 'triptych_white'; // ref-19: blinding ice-white 3-panel triptych screens divided by black mullions
 
-export type ChasmStyleMode =
-  | 'ink_crimson_cyan' // ref-02: billowing painterly ice-cyan & arterial crimson clouds
-  | 'cobalt_beam' // ref-03: midnight-cobalt storm clouds + piercing vertical white shaft
-  | 'sodium_mullion' // ref-04: sodium-amber & dark verdigris clouds behind black architectural mullions
-  | 'splintered_filaments' // ref-23: pitch-black void laced with taut white radial tensile lines
-  | 'white_cloud' // ref-20: bright alabaster void with magenta/ochre cellular point clouds
-  | 'split_astrolabe' // ref-25: split cerulean-violet & warm ochre-amber sky + concentric white rings
-  | 'synaptic_bokeh' // ref-27: obsidian void with iridescent horizontally-streaked chromatic orbs
-  | 'amber_bokeh'; // ref-29: deep warm-black void filled with glowing honey-gold bokeh spheres
-
 export type EnemyTreatment =
   | 'sheared_noir' // ref-13: stark monochrome chiaroscuro + horizontal scan-band shear
   | 'filigree_monolith' // ref-24 + ref-32: monochrome + orbiting stark black/white filigree & horns
@@ -136,9 +126,8 @@ export interface TilesetSpec {
   readonly ambientScale: number;
   readonly floorMode: FloorPatternMode;
   readonly wallMode: WallStyleMode;
-  readonly chasmMode: ChasmStyleMode;
   readonly enemyTreatment: EnemyTreatment;
-  /** Primary & secondary accent colors used by shaders, wall conduits, and chasm highlights. */
+  /** Primary & secondary accent colors used by shaders, and wall conduits. */
   readonly primaryAccent: number;
   readonly secondaryAccent: number;
   /** Floor base tint & wall slab tint. */
@@ -163,7 +152,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.36,
     floorMode: 'light_river',
     wallMode: 'waterfall_projection',
-    chasmMode: 'ink_crimson_cyan',
     enemyTreatment: 'ink_silhouette',
     primaryAccent: 0x18e0d0,
     secondaryAccent: 0xc82458,
@@ -184,7 +172,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.36,
     floorMode: 'light_river',
     wallMode: 'scanline_monolith',
-    chasmMode: 'sodium_mullion',
     enemyTreatment: 'filigree_monolith',
     primaryAccent: 0xe89830,
     secondaryAccent: 0x228e84,
@@ -205,7 +192,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.34,
     floorMode: 'light_river',
     wallMode: 'lilac_bloom',
-    chasmMode: 'ink_crimson_cyan',
     enemyTreatment: 'ink_silhouette',
     primaryAccent: 0x9c74e4,
     secondaryAccent: 0x18b8ac,
@@ -226,7 +212,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 1.85,
     floorMode: 'schematic_draft',
     wallMode: 'vellum_ink',
-    chasmMode: 'white_cloud',
     enemyTreatment: 'ink_silhouette',
     primaryAccent: 0xd41c34,
     secondaryAccent: 0x1888b8,
@@ -247,7 +232,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.28,
     floorMode: 'triptych_mirror',
     wallMode: 'triptych_white',
-    chasmMode: 'splintered_filaments',
     enemyTreatment: 'ink_silhouette',
     primaryAccent: 0xf0f0f2,
     secondaryAccent: 0xff2442,
@@ -268,7 +252,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.32,
     floorMode: 'honeycomb_noir',
     wallMode: 'corroded_conduit',
-    chasmMode: 'cobalt_beam',
     enemyTreatment: 'sheared_noir',
     primaryAccent: 0xe6e8ec,
     secondaryAccent: 0xff2442,
@@ -289,7 +272,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.38,
     floorMode: 'subdeck_caustic',
     wallMode: 'cellular_media',
-    chasmMode: 'cobalt_beam',
     enemyTreatment: 'sheared_noir',
     primaryAccent: 0x5caed8,
     secondaryAccent: 0xc89228,
@@ -310,7 +292,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.38,
     floorMode: 'hairline_slab',
     wallMode: 'scanline_monolith',
-    chasmMode: 'sodium_mullion',
     enemyTreatment: 'filigree_monolith',
     primaryAccent: 0xe4e8ec,
     secondaryAccent: 0xea982e,
@@ -331,7 +312,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.34,
     floorMode: 'ferrofluid_wave',
     wallMode: 'ferrofluid_iron',
-    chasmMode: 'amber_bokeh',
     enemyTreatment: 'filigree_monolith',
     primaryAccent: 0xc84e14,
     secondaryAccent: 0x9aa2aa,
@@ -352,7 +332,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.26,
     floorMode: 'voronoi_web',
     wallMode: 'cad_wireframe',
-    chasmMode: 'splintered_filaments',
     enemyTreatment: 'filigree_monolith',
     primaryAccent: 0xf0f2f5,
     secondaryAccent: 0x7e8896,
@@ -373,7 +352,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.34,
     floorMode: 'mirror_bloom',
     wallMode: 'lilac_bloom',
-    chasmMode: 'ink_crimson_cyan',
     enemyTreatment: 'medusa_tracked',
     primaryAccent: 0xb088ff,
     secondaryAccent: 0x4a70c8,
@@ -394,7 +372,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 1.85,
     floorMode: 'white_pointcloud',
     wallMode: 'white_stipple',
-    chasmMode: 'white_cloud',
     enemyTreatment: 'ink_silhouette',
     primaryAccent: 0x9c487c,
     secondaryAccent: 0x8e8638,
@@ -415,7 +392,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.34,
     floorMode: 'astrolabe_rings',
     wallMode: 'astrolabe_dark',
-    chasmMode: 'split_astrolabe',
     enemyTreatment: 'medusa_tracked',
     primaryAccent: 0xe6ecf4,
     secondaryAccent: 0xc88a36,
@@ -436,7 +412,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.32,
     floorMode: 'synaptic_ridges',
     wallMode: 'synaptic_web',
-    chasmMode: 'synaptic_bokeh',
     enemyTreatment: 'medusa_tracked',
     primaryAccent: 0xe4c694,
     secondaryAccent: 0x18c4d0,
@@ -457,7 +432,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 1.95,
     floorMode: 'schematic_draft',
     wallMode: 'vellum_ink',
-    chasmMode: 'white_cloud',
     enemyTreatment: 'ink_silhouette',
     primaryAccent: 0xd41c34,
     secondaryAccent: 0x1888b8,
@@ -478,7 +452,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.34,
     floorMode: 'amber_resin',
     wallMode: 'amber_spore',
-    chasmMode: 'amber_bokeh',
     enemyTreatment: 'medusa_tracked',
     primaryAccent: 0xc87d1a,
     secondaryAccent: 0xd8a84c,
@@ -499,7 +472,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.38,
     floorMode: 'cyanotype_mosaic',
     wallMode: 'cyanotype_wall',
-    chasmMode: 'cobalt_beam',
     enemyTreatment: 'sheared_noir',
     primaryAccent: 0xdce8f5,
     secondaryAccent: 0x102854,
@@ -520,7 +492,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.3,
     floorMode: 'triptych_mirror',
     wallMode: 'triptych_white',
-    chasmMode: 'ink_crimson_cyan',
     enemyTreatment: 'ink_silhouette',
     primaryAccent: 0xf2f2f5,
     secondaryAccent: 0x883cd0,
@@ -541,7 +512,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.34,
     floorMode: 'mirror_bloom',
     wallMode: 'waterfall_projection',
-    chasmMode: 'ink_crimson_cyan',
     enemyTreatment: 'filigree_monolith',
     primaryAccent: 0x18e0d0,
     secondaryAccent: 0xff2442,
@@ -562,7 +532,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 1.75,
     floorMode: 'hairline_slab',
     wallMode: 'amber_spore',
-    chasmMode: 'white_cloud',
     enemyTreatment: 'ink_silhouette',
     primaryAccent: 0xd8a030,
     secondaryAccent: 0x8ea4c4,
@@ -583,7 +552,6 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     ambientScale: 0.28,
     floorMode: 'triptych_mirror',
     wallMode: 'scanline_monolith',
-    chasmMode: 'splintered_filaments',
     enemyTreatment: 'filigree_monolith',
     primaryAccent: 0xf5f5f7,
     secondaryAccent: 0xff2442,

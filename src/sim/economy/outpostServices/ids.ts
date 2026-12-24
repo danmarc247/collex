@@ -52,4 +52,3 @@ export interface CurrencyCost {
 export const OUTPOST_TRADE_STANDING_GAIN = 35;
 export const OUTPOST_CRAFT_STANDING_GAIN = 25;
 export const OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP = 15;
-export const OUTPOST_SUPPLY_TASK_DEFAULT_GAIN = 100;

@@ -12,7 +12,7 @@ import { strikeHazardAt } from './hazardStrikes';
 import { must, type SimInternal } from './internal';
 import { splatBlob } from './paint';
 import { damageProp } from './props';
-import { harnessBlocks, relicShotHit } from './relics';
+import { bounceShot, columnStops, harnessBlocks, relicShotHit } from './relics';
 
 const STEP_S = 1 / 60;
 
@@ -83,6 +83,10 @@ export function projectileStep(sim: SimInternal): void {
       pos.z += (vel.z * STEP_S) / n;
       const c = cellAt(sim.nav, pos.x, pos.z);
       if (c < 0 || sim.level.tiles[c] === Tile.WALL) {
+        if (pr.fromPlayer && bounceShot(sim, ex, pos, vel, STEP_S / n)) {
+          e.set(Velocity, vel);
+          continue;
+        }
         dead = true;
         break;
       }
@@ -175,7 +179,7 @@ export function projectileStep(sim: SimInternal): void {
           }
         }
       } else if (pe) {
-        if (sim.nav.walk[c] !== 1) {
+        if (sim.nav.walk[c] !== 1 || columnStops(sim, pos.x, pos.z, pr.radius)) {
           dead = true;
           break;
         }

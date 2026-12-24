@@ -1,7 +1,6 @@
 /**
- * Pure simulation rules for Rig Frame Lens + Cue socketing, pair synergy resolution,
- * Rig Calibration defense curves, Dubbing affix rerolls, and Tier 6 Unredacted Paradox
- * affix generation. What those affixes cost is in `paradoxDownsides.ts`.
+ * Pure simulation rules for Rig Frame Lens + Cue socketing, pair synergy resolution
+ * and Tier 6 Unredacted Paradox affix generation. What those affixes cost is in `paradoxDownsides.ts`.
  *
  * Pure TypeScript: zero Three.js, zero DOM, zero wall-clock timers, zero ambient RNG.
  *
@@ -13,16 +12,9 @@ export {
   type CueEffectId,
   LENS_EFFECT_IDS,
   type LensEffectId,
-  RIG_CALIBRATION_ARMOR_PER_LEVEL,
-  RIG_CALIBRATION_SHIELD_PER_LEVEL,
   SOCKET_SLOT_KINDS,
   type SocketSlotKind,
 } from './craftingParadox/constants';
-export {
-  type DubbingRerollFailureReason,
-  type DubbingRerollResult,
-  rerollAffixWithDubbing,
-} from './craftingParadox/dubbing';
 export { paradoxFrictionScale } from './craftingParadox/friction';
 export {
   isCueEffectId,
@@ -30,12 +22,6 @@ export {
   resolveGemCueEffect,
   resolveGemLensEffect,
 } from './craftingParadox/gemEffects';
-export {
-  CUE_MODIFIER_PROFILES,
-  type CueModifierProfile,
-  LENS_MODIFIER_PROFILES,
-  type LensModifierProfile,
-} from './craftingParadox/gemEffects.data';
 export { roundFixed } from './craftingParadox/numbers';
 export {
   PARADOX_AFFIX_BY_ID,
@@ -51,12 +37,6 @@ export {
   generateTier6ParadoxItem,
 } from './craftingParadox/paradoxItems';
 export {
-  computeRigCalibrationDefense,
-  type RigCalibrationDefenseResult,
-} from './craftingParadox/rigCalibration';
-export {
-  type CraftingConsumables,
-  CraftingConsumablesSchema,
   CueEffectSchema,
   type DoubleEdgedTradeoff,
   DoubleEdgedTradeoffSchema,
@@ -69,16 +49,10 @@ export {
   SocketSlotKindSchema,
 } from './craftingParadox/schemas';
 export {
-  type ResolvedSocketProfile,
-  resolveEquippedSocketProfile,
-  resolveFrameSocketProfile,
-} from './craftingParadox/socketProfile';
-export {
   calculateSocketExtractCost,
   calculateSocketInsertCost,
   canAffordSocketCost,
   extractSocketGem,
-  hasSocketSupport,
   insertSocketGem,
   isItemLockedForCrafting,
   type SocketActionFailureReason,
@@ -88,8 +62,6 @@ export {
   type SocketInsertResult,
 } from './craftingParadox/sockets';
 export {
-  type EquippedPairSynergySummary,
-  resolveEquippedPairSynergies,
   resolveFramePairSynergy,
   resolvePairSynergy,
 } from './craftingParadox/synergies';

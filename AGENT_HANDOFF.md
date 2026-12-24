@@ -124,71 +124,21 @@ The movement course checklist was reopened after confirming that the lane is abs
 
 ---
 
-## 3. Where Everything Lives (21 December snapshot)
+## 3. In flight: sessions and file areas
 
-| Area | Location / Command | State on 21 Dec 2026 |
-|---|---|---|
-| **Work queue & memory** | `npx bd ready`, `npx bd list --status=open`, `npx bd memories` | **0 open `[bug]` beads** (closed 4 verified stale `in_progress` toolchain beads: `Collex-2tv`, `Collex-cp2f`, `Collex-r660`, `Collex-6qns`). 57 curated memories. |
-| **Specifications** | `openspec/specs/` (37 capabilities), `openspec/changes/` (112 active, 42 archived) | `openspec validate --all`: **149/149 PASS**. `spec-trace-check.ts --all --baseline`: **PASS** (`newRegressions: []`). 4 completed audit changes archived 21 Dec. |
-| **Exported Antigravity Docs** | `docs/session-artifacts/` (see `README.md` inside) | 8 planning/strategy/walkthrough docs exported into the repo with explicit **`ACTIVE` / `IMPLEMENTED` / `SUPERSEDED`** banners on line 1 of every file. |
-| **Engineering & Design Docs** | `GAME.md`, `ARCHITECTURE.md`, `DESIGN.md`, `MOOD.md`, `docs/engineering/` | Includes `arpg-terminology-map.md`, `arpg-inspiration-idea-bank.md` (8-game idea bank, brainstorm-only), `campaign-zone-level-table.md`. |
-| **Architecture Guardrails** | `npm run architecture:check` (`.dependency-cruiser.cjs`) | **0 errors, 0 warnings** across `492` modules / `2,213` dependencies. `flow.ts` split (`3,281 → 101 L` facade + `flowState/Zone/Boss/Hub.ts`). |
-| **Lint & Build** | `npm run lint`, `npm run typecheck`, `npm run build` | `biome check src/`: **442 files, 0 issues**. `tsc --noEmit` & `vite build` clean (`~3.75 s`), vendor chunks split. |
-| **5-Graph Semantic Change Model (P0–P5)** | `engineering/semantics/`, `engineering/policies/`, `scripts/{semantic-deps,semantic-registry,impact-plan,evidence-collect,evidence-reconcile,prediction-observatory,observe-ci}.ts` | Live: Friction pilot graph, symbol-level `npm run impact -- --symbol ... --explain`, 7-state evidence ledger, OPA Rego v1 (**47/47 OPA tests PASS**), all OPA CLI calls guarded by `OPA_EVAL_TIMEOUT_MS = 15_000`. |
-| **3D Actors & Assets** | `public/assets/`, `scripts/rig-actors.mjs` | **38/38** actor GLBs rigged, skinned & animated (6 clips each, `gltf-transform validate` 0 errors, `20/20` Chromium `actors.browser.test.ts`). **0 SHA-256 binary duplicates** (`-2.41 MB` saved). |
-| **Shell PATH Note (macOS)** | `export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"` | Prefix shell commands with this when running `node`/`npm`/`bd`/`opa` in non-login subshells. |
+The lead session and its helpers share this checkout on `main`; the first part of this file names the
+helpers and their areas. Read the live claims with `npx bd list --status in_progress --limit 0`. If this
+file and Beads disagree, Beads is right: fix this file in the same commit.
 
----
-
-## 4. What Is Shipped & Verified (Major Milestones)
-
-1. **Zone 0 (Prologue Corridor), Hub 1 (Outpost-04) & Sector 1 — Complete & Polished:**
-   - Linear Level 1 corridor (`prologue_corridor`, 3 enemies, well-spaced tutorial prompts, hard-coded white Common loot drop, pickup, exit to Hub 1); Title Menu New Game starts in Zone 0 (`88679fc`).
-   - Zone 0 checks the tutorial vest by item on pickup and equip. The prologue tests and both tutorial UI cases passed. Review both bends, the vest and the exit in [the prologue record](openspec/changes/archive/2026-12-23-prologue-onboarding-zone/verification.md).
-   - Outpost-04 standardized on Pell Hargreave / Dr. Maren Solis / Vesper Kroll + Stash/Bounty/Telemetry panels + Calibration Bench.
-   - Sequential 3-Zone unlock (`corroded_noir` → `subdeck_media` → `cyanotype_vault`), fixed 3/4/5 floors, checkpoints, death reset, 3-phase `ochre_sovereign` boss, `zoneTension.ts`, 12-affix progression, destructible furniture (`furniture_break_*` + debris + Scrip), escalating drop glow (`DROP_TIER_VISUALS[1..6]`) & D-minor/D5 harmonic drop/enemy/boss audio (`7cc1b57`, `d444477`).
-   - All 6 Sector 0/1 Playwright E2E suites green (`19/19 PASS`, `88679fc`).
-2. **Sector 2 (*Foundry & Ferrofluid*) — 100% Complete & Verified (`faea30d`):**
-   - Outpost II (`hub_foundry`), 3 Foundry Zones (Lv 8–12), `act2FoundryHazards.ts`, Foundry enemy roster + `cobalt_leviathan` (Lv 15), Sector 2 audio, Outpost II services, Sector II Ink narrative, `6/6` `tests/e2e/sector2-foundry.spec.ts`. Closed `Collex-7vtc`, `Collex-nyuc`, `Collex-7ek8.{1,3,4}`, `Collex-swlg.1`.
-3. **Skinnable & Expandable In-Game UI Overhaul (`ac82707`–`0bacaa4`):**
-   - `skinTokens.css` + `skinRegistry.ts` (`industrial-noir`, `high-contrast-telemetry`), `slotRegistry.ts`, 4-tab live Options menu (`collex.uiOptions.v1`).
-   - Corner Minimap + `[M]` dual-mode Large Map + clickable custom Waypoint Pins (`3.5 m` auto-clear, rim chevron, `registerMapMarkerProvider`).
-   - Unified 3-column Character/Paperdoll Gear/Inline Augmentation Socket Drawer/Bag Inventory Sheet (`[C]`/`[I]`) + `sheetRegistry.ts`.
-   - `[K]` Skill Loadout Configurator (`skillLoadoutPanel.ts`, `skillProviderRegistry.ts`, persisted in save).
-   - `tests/e2e/ui-menus-and-hud.spec.ts` (`5/5 PASS`).
-4. **Autonomous Playthrough Bot (`1989798`, `88679fc`):**
-   - Pure deterministic `src/sim/ai/autoplayBot.ts` + lazy-loaded `src/game/debug/autoplayBridge.ts` (Debug Window `AUTO-PLAY` toggle, Zone 0, Sector 1, and hazard-aware Sector 2).
-5. **Audit & Cleanup Wave (`0d0b440`, `6374db6` — all 4 epics closed):**
-   - `Collex-bprl` (OPA 15s timeouts, shared GPU weapon/NPC cache disposal, full-HP retention equip fix), `Collex-bmxk` (7 dead files removed, 0 asset duplicates, `sector3Roster.ts` wired into `sector3Adapter.ts`), `Collex-t55t` (4 new core unit test suites + 6 OpenSpecs archived + trace baseline refreshed), `Collex-2jpx` (`flow.ts` split into 4 acyclic submodules + `sim/items` & `sim/level` barrel bypasses eliminated).
-
----
-
-### In flight: sessions and file areas
-
-One session works on the project, directly on `main`. No files are reserved. Read the live
-claims with `npx bd list --status in_progress --limit 0`. The assignments and test queues of
-22 December are in the git history of this file.
-
-Still valid from that day:
+## 4. Worth knowing
 
 - Heavy test runs share `flock .git/collex-verify.lock`. Jobs that measure time need a quiet machine.
 - `/tmp` is a 16 GB memory disk. Put exports, builds and pictures in `~/.cache/collex/<name>/`.
 - New files in `src/` have at most 500 lines, and larger stored files may not grow (`npm run size:check`).
-- `node scripts/spec-beads-bridge.ts reconcile <change>` writes `tasks.md` unless `--dry-run` is given, and unticks tasks whose beads are open.
-
----
-
-## 5. High-Priority Open Directions (Check `npx bd ready`)
-
-- All five Sectors and the finale are reachable. Track campaign retries and boss pacing in `Collex-zm63` and `Collex-vofx`. The [zone table](docs/engineering/campaign-zone-level-table.md) gives the expected levels.
-- **Mechanics Game Wiki (`Collex-kmbd`)** — The player guide lives in `docs/wiki/index.md`. Run `npm run wiki:check` to validate it. The in-game viewer remains a future idea.
-- **Owner Visual Sign-Offs (`Collex-34x`):** Only the owner approves look/feel changes; never close sign-off beads autonomously.
-
----
-
-## 6. Operational Gotchas for Next Agent
-
-1. **Port `4173` vs `5173` vs `4174`:** `4173` is reserved for `vite preview` (`strictPort`) used by `npm run e2e` — never leave a persistent server on `4173`. `5173` is `npm run dev`; `4174` is `collex-stable`.
-2. **Do NOT run `npm run plan -- sync` blindly on hand-ticked OpenSpec changes** (`Collex-n862` — it can untick hand-checked tasks). Prefer `node scripts/spec-beads-bridge.ts` and `npm run evidence:reconcile -- --dry-run`.
-3. **WebGPU + WebGL 2 parity:** Automated tests and headless screenshots run with `?forceWebGL=1` (`AGENTS.md` rule 2). Never import `WebGLRenderer`, `ShaderMaterial`, `RawShaderMaterial`, `onBeforeCompile`, `EffectComposer`, or raw GLSL.
-4. **Keep this file honest:** Update Sections 1, 3, 4, and 5 whenever a major milestone lands or an owner decision changes. If this file and Beads ever disagree, Beads is right — fix this file in the same commit.
+- `node scripts/spec-beads-bridge.ts reconcile <change>` writes `tasks.md` unless `--dry-run` is given, and unticks tasks
+  whose beads are open. `--preserve-checked` keeps the ticks.
+- Ports: 5173 is `npm run dev`; 4173 is `vite preview` for `npm run e2e`, so leave no server running there; 4174 is the
+  stable copy from `scripts/build-stable.sh`.
+- The player guide is `docs/wiki/index.md`; `npm run wiki:check` validates it. The expected level per Zone is in the
+  [zone table](docs/engineering/campaign-zone-level-table.md).
+- The idea bank `docs/engineering/arpg-inspiration-idea-bank.md` is brainstorming only; nothing in it is planned.

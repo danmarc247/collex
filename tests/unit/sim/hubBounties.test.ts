@@ -12,16 +12,11 @@ import {
   generateShiftBounties,
   getWingDeploymentOptions,
   HubBountiesSchema,
-  isValidSector1Wing,
   recordBountyProgress,
   refreshShiftBounties,
   SECTOR1_RARE_AFFIXES,
-  SECTOR1_WINGS,
   SHIFT_BOUNTY_COUNT,
   selectActiveSector1RareAffixes,
-  selectDeployWing,
-  unlockWingCheckpoint,
-  validateWingDeployment,
 } from '../../../src/sim/systems/hubBounties';
 import { readModuleSource } from '../fixtures/moduleSource';
 
@@ -187,9 +182,7 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
     });
 
     it('refreshes shift bounties while preserving unlocked wing checkpoints', () => {
-      let state = createHubBountiesState(7, 0);
-      state = unlockWingCheckpoint(state, 3);
-      state = selectDeployWing(state, 3).state;
+      const state = createHubBountiesState(7, 0, { highestUnlockedWing: 3, selectedDeployWing: 3 });
 
       const refreshed = refreshShiftBounties(state, 1, { level: 3 });
       expect(refreshed.runCount).toBe(1);
@@ -201,9 +194,7 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
 
   describe('Zod persistence schema (HubBountiesSchema)', () => {
     it('round-trips valid HubBountiesState and rejects corrupted state', () => {
-      let state = createHubBountiesState(42, 42);
-      state = unlockWingCheckpoint(state, 2);
-      state = selectDeployWing(state, 2).state;
+      let state = createHubBountiesState(42, 42, { highestUnlockedWing: 2, selectedDeployWing: 2 });
       const first = state.bounties[0];
       if (!first) throw new Error('expected bounty');
       state = recordBountyProgress(state, first.kind, first.target).state;
@@ -333,8 +324,8 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
     });
   });
 
-  describe('Direct Wing checkpoint deployment validation (1..5)', () => {
-    it('defaults deployment to Wing 1 and enables launching into unlocked checkpoints up to Wing 5', () => {
+  describe('Saved wing checkpoint (1..5)', () => {
+    it('starts at Wing 1 and lists the saved checkpoint and selection', () => {
       const state0 = createHubBountiesState(7, 0);
       expect(state0.highestUnlockedWing).toBe(1);
       expect(state0.selectedDeployWing).toBe(1);
@@ -348,41 +339,9 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
         [5, false, false],
       ]);
 
-      // Locked Wing 2 cannot be selected before checkpoint unlock
-      const lockedAttempt = selectDeployWing(state0, 2);
-      expect(lockedAttempt.ok).toBe(false);
-      expect(lockedAttempt.reason).toBe('checkpoint_locked');
-      expect(lockedAttempt.wing).toBe(1);
-
-      // Unlock Wing 2 checkpoint -> Wing 2 can be selected directly
-      const state1 = unlockWingCheckpoint(state0, 2);
-      expect(state1.highestUnlockedWing).toBe(2);
-      const deploy2 = selectDeployWing(state1, 2);
-      expect(deploy2.ok).toBe(true);
-      expect(deploy2.wing).toBe(2);
-      expect(deploy2.state.selectedDeployWing).toBe(2);
-
-      // Unlocking an earlier wing does not regress highestUnlockedWing
-      expect(unlockWingCheckpoint(deploy2.state, 1)).toBe(deploy2.state);
-
-      // Direct validation across 1..5 and out-of-range inputs
-      expect(isValidSector1Wing(1)).toBe(true);
-      expect(isValidSector1Wing(5)).toBe(true);
-      expect(isValidSector1Wing(0)).toBe(false);
-      expect(isValidSector1Wing(6)).toBe(false);
-      expect(isValidSector1Wing(2.5)).toBe(false);
-
-      expect(validateWingDeployment(2, 0)).toMatchObject({ ok: false, reason: 'invalid_wing' });
-      expect(validateWingDeployment(2, 6)).toMatchObject({ ok: false, reason: 'invalid_wing' });
-      expect(validateWingDeployment(2, 3)).toMatchObject({ ok: false, reason: 'checkpoint_locked' });
-      expect(validateWingDeployment(5, 5)).toMatchObject({
-        ok: true,
-        resolvedWing: 5,
-        wingSpec: SECTOR1_WINGS[4],
-      });
-
-      expect(() => unlockWingCheckpoint(state0, 0)).toThrow(RangeError);
-      expect(() => unlockWingCheckpoint(state0, 6)).toThrow(RangeError);
+      const saved = createHubBountiesState(7, 0, { highestUnlockedWing: 2, selectedDeployWing: 2 });
+      expect(getWingDeploymentOptions(saved).filter((o) => o.unlocked)).toHaveLength(2);
+      expect(getWingDeploymentOptions(saved)[1]).toMatchObject({ isLatestCheckpoint: true, selected: true });
     });
   });
 

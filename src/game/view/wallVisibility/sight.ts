@@ -17,7 +17,7 @@ export interface Eye {
   z: number;
 }
 
-/** @param wallTop height of the walls @param topAt height of the column at a place, if not all are equal */
+/** @param wallTop height of the walls */
 export function isBehindWall(
   level: Level,
   wallTop: number,
@@ -25,7 +25,6 @@ export function isBehindWall(
   x: number,
   y: number,
   z: number,
-  topAt?: (x: number, z: number) => number,
 ): boolean {
   const dx = eye.x - x;
   const dz = eye.z - z;
@@ -37,7 +36,7 @@ export function isBehindWall(
   for (let t = 0; t < end; t += STEP) {
     const px = x + (dx / flat) * t;
     const pz = z + (dz / flat) * t;
-    if (isWall(level, px, pz) && (!topAt || y + (rise / flat) * t < topAt(px, pz))) return true;
+    if (isWall(level, px, pz)) return true;
   }
   return false;
 }

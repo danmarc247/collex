@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { residencyTracker } from '../../../src/engine/assets/residency';
 import { createFlow } from '../../../src/game/flow';
 import { createHeroPosition } from '../../../src/game/game/heroPosition';
 import { createLevelViews } from '../../../src/game/game/levelViews';
@@ -196,6 +197,24 @@ describe('level change', () => {
     expect(onFatal).toHaveBeenCalledWith(new Error('no shader'));
     expect(levels).toMatchObject({ rebuilding: false, travelling: false, warming: false });
     expect(log).toContain('dispose view');
+  });
+
+  test('assets of places left behind go after the new place has loaded and before it is drawn', async () => {
+    const { levels } = setup();
+    const enter = vi.spyOn(residencyTracker, 'enterPlace').mockImplementation(() => void log.push('enter'));
+    const evict = vi.spyOn(residencyTracker, 'evictOldPlaces').mockImplementation(() => {
+      log.push('release');
+      return { evictedCount: 0, freedBytes: 0 };
+    });
+    try {
+      await levels.build();
+      expect(enter).toHaveBeenCalledWith('projection_sanctuary');
+      const order = ['enter', 'make view', 'release', 'update view', 'warm'];
+      expect(log.filter((x) => order.includes(x))).toEqual(order);
+    } finally {
+      enter.mockRestore();
+      evict.mockRestore();
+    }
   });
 
   test('a retained factory survives floor changes and releases once per swap or shutdown', async () => {

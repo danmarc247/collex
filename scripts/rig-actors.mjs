@@ -39,11 +39,6 @@ export const DRONE_RIG_FILES = new Set([
   'chrome_mylar_tripod.glb',
   'medusa_drone.glb',
   'winged_eye_swarm.glb',
-  'grit_b2_boiler_drone.glb',
-  'grit_b2_iron_leech.glb',
-  'grit_b3_rivet_hound.glb',
-  'grit_b3_wire_swarm.glb',
-  'grit_slag_crawler.glb',
 ]);
 
 export const REQUIRED_CLIPS = ['Idle', 'Walk', 'Run', 'Attack', 'Hit_A', 'Death_A'];

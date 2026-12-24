@@ -6,15 +6,17 @@ import {
   walkableTilesFromNavGrid,
 } from '../sectorClearance';
 
-const cachedLevelWalkableTiles = new WeakMap<object, WalkableTileCandidate[]>();
+/** Broken cover and moving barriers change the floor, so the tiles count for one revision of the grid. */
+const cachedTiles = new WeakMap<object, { revision: number; tiles: WalkableTileCandidate[] }>();
 
 export function getCachedWalkableTiles(sim: SimInternal): WalkableTileCandidate[] {
-  let cached = cachedLevelWalkableTiles.get(sim.level);
-  if (!cached) {
-    cached = walkableTilesFromNavGrid(sim.nav);
-    cachedLevelWalkableTiles.set(sim.level, cached);
+  const revision = sim.nav.walkRevision ?? 0;
+  let cached = cachedTiles.get(sim.nav);
+  if (cached?.revision !== revision) {
+    cached = { revision, tiles: walkableTilesFromNavGrid(sim.nav) };
+    cachedTiles.set(sim.nav, cached);
   }
-  return cached;
+  return cached.tiles;
 }
 
 export function collectLiveHostiles(sim: SimInternal): HostileTrackingInput[] {

@@ -17,8 +17,8 @@ The simulation SHALL drive player ground velocity with an asymmetric acceleratio
 - **THEN** the `30`-degree micro-turn retains `>= 90%` of top speed
 - **AND** the `180`-degree reversal brakes and re-accelerates west faster than a naive linear clamp
 
-### Requirement: Tangential Hex-Wall Corner-Sliding
-When player movement collides with a blocked hex cell or solid prop, `moveCircle` SHALL return the contact normal and `playerStep` SHALL project residual velocity onto the clear wall tangent and apply a deterministic corner-glide nudge around hex vertices so Unit K-04 never snags or stalls when brushing wall edges.
+### Requirement: Sliding along walls and past corners
+When player movement meets a blocked hex cell or solid prop, `moveCircle` SHALL push K-04 out of it against the exact hexagon, so that the motion along the wall remains and K-04 never snags or stalls when brushing a corner.
 
 #### Scenario: Diagonal wall contact preserves tangential glide speed
 - **GIVEN** Unit K-04 approaches a straight row of blocked hex walls at a `30`-degree grazing angle
@@ -28,7 +28,7 @@ When player movement collides with a blocked hex cell or solid prop, `moveCircle
 #### Scenario: Brushing a hex wall corner glides smoothly past without snagging
 - **GIVEN** Unit K-04 moves parallel to a corridor wall and clips the vertex of a protruding wall hex by `<= 0.25` m
 - **WHEN** `step()` advances for `20` steps
-- **THEN** the corner-glide nudge steers K-04 around the vertex into the open corridor with positive net forward progress
+- **THEN** K-04 moves forward on every step, passes the vertex into the open corridor and never overlaps the wall
 
 ### Requirement: Input-Buffered Dodge-Roll, Cancel Windows, and Cooldown
 The simulation SHALL buffer `dodge` inputs for `DODGE.bufferSteps` (`8` steps) and trigger immediately upon entering attack recovery (`windup + active`) or when `dodgeCooldown` hits `0` with `energy >= DODGE.cost`, granting `DODGE.iframes` steps, and exposing `dodgeCooldown`, `dodgeCooldownMax`, `iframes`, and `dodgeBufferSteps` in `snapshot().player` and the HUD store.

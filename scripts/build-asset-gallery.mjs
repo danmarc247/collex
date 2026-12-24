@@ -339,10 +339,6 @@ for (const c of characterFiles) {
     push(
       `| \`${c.file}\` | Shared Skeletal Animation Bank | — | ${clips} locomotion, combat & interaction clips | ${fmtKb(c.bytes)} |`,
     );
-  } else if (c.file === 'hero_k04_couture.glb') {
-    push(
-      `| \`${c.file}\` | \`unit_k04_hero\` | 1.73m | Couture-sci-fi Unit K-04 hero GLB (ceramic visor, carapace coat, alloy pauldron) | ${fmtKb(c.bytes)} |`,
-    );
   } else {
     const roleNote =
       id === 'actor' ? 'Base humanoid rig backing Unit K-04 skeleton' : 'Base humanoid skeletal unit rig';

@@ -11,7 +11,7 @@ On Sector 1 initialization at 0/3 cleared zones, the simulation MUST set `outpos
 
 #### Scenario: Fresh session boots with 0/3 initial lore and locked gate
 - **WHEN** a new Sector 1 session initializes with zero cleared zones and zero deaths
-- **THEN** `outpost2GateState` MUST be `'locked_zones'`, `canAccessOutpost2` MUST be `false`, `'log-sector-01'` MUST be unlocked, and `getOperatorBeaconStates` MUST report unread arrival beats for `supervisor`, `merchant`, and `gaffer` without exposing post-zone-1 beats.
+- **THEN** `outpost2GateState` MUST be `'locked_zones'`, `canAccessOutpost2` MUST be `false`, `'log-sector-01'` MUST be unlocked, and `getNextUnreadBeat` MUST return the arrival beat for `supervisor`, `merchant`, and `gaffer` without exposing post-zone-1 beats.
 
 ### Requirement: Progressive Zone Lore Unlocks Across 1/3 and 2/3 Clearances (S-02)
 Clearing each Sector 1 combat zone MUST deterministically unlock that zone's Codex telemetry logs, operator debrief `'!'` beats, and Outpost-04 hologram node and plaque milestone while keeping `outpost2GateState` in `'locked_zones'` until all three zones are cleared.

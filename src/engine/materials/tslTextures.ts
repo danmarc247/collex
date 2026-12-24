@@ -495,11 +495,3 @@ export const TSL_TEXTURE_PRESETS: Readonly<Record<TslTexturePresetId, TslTexture
     create: createVoronoiCracksNode,
   },
 });
-
-/** Builds procedural wear `colorNode` and `roughnessNode` for any named preset ID. */
-export function createProceduralWearNodes(
-  preset: TslTexturePresetId,
-  options: ProceduralWearOptions = {},
-): ProceduralWearNodes {
-  return TSL_TEXTURE_PRESETS[preset].create(options);
-}

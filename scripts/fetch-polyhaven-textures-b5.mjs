@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 /**
- * Fetches 6 additional CC0 1K PBR surface texture sets from the Poly Haven API
- * (`Diffuse` + `arm` + `nor_gl`) aligned with MOOD.md (Batch 5:
- * corroded iron, weathered concrete, stained masonry, dark gravel/asphalt, rusted steel plate, damp stone)
- * and packs them into
+ * Fetches the CC0 1K PBR surface texture set `concrete_wall_007` (weathered concrete) from the Poly Haven API
+ * (`Diffuse` + `arm` + `nor_gl`) and packs it into
  * `public/assets/textures/ph_b5_<id>_{color,orm,normal}.webp`.
  *
  * Follows `.agents/skills/assets-sourcing/SKILL.md`:
@@ -22,23 +20,7 @@ import sharp from 'sharp';
 const UA = 'collex-asset-fetch/1.0';
 const DELAY_MS = 1050;
 
-/**
- * 6 NEW Poly Haven texture IDs not already present (verified against Poly Haven API):
- * 1. rusty_metal_05 (corroded iron / rusted steel plate)
- * 2. concrete_wall_007 (weathered concrete)
- * 3. brick_wall_001 (stained masonry)
- * 4. asphalt_02 (dark gravel / asphalt)
- * 5. green_metal_rust (rusted steel plate)
- * 6. mossy_stone_wall (damp stone)
- */
-export const B5_TEXTURE_IDS = [
-  'rusty_metal_05',
-  'concrete_wall_007',
-  'brick_wall_001',
-  'asphalt_02',
-  'green_metal_rust',
-  'mossy_stone_wall',
-];
+export const B5_TEXTURE_IDS = ['concrete_wall_007'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const outDir = join('public', 'assets', 'textures');

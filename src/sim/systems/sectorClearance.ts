@@ -7,6 +7,16 @@
  */
 
 import { hexToWorld } from '../hex';
+import {
+  BOSS_SPAWN_MIN_DISTANCE_M,
+  type BossSpawnSelection,
+  selectBossSpawnTile,
+  type WalkableTileCandidate,
+  type WorldPoint,
+} from './bossSpawnTile';
+
+export type { BossSpawnSelection, WalkableTileCandidate, WorldPoint };
+export { BOSS_SPAWN_MIN_DISTANCE_M, selectBossSpawnTile };
 
 export const SECTOR_CLEARANCE_TICK_HZ = 60;
 export const SECTOR_CLEARANCE_STEP_SECONDS = 1 / SECTOR_CLEARANCE_TICK_HZ;
@@ -18,9 +28,6 @@ export const BOSS_SUMMON_TELEGRAPH_STEPS = 120;
 export const STRAGGLER_PING_MIN_HOSTILES = 1;
 export const STRAGGLER_PING_MAX_HOSTILES = 5;
 
-/** Minimum Euclidean distance in metres from K-04 for the summoned boss spawn tile. */
-export const BOSS_SPAWN_MIN_DISTANCE_M = 8;
-
 /** Floor telegraph beacon radius in metres during the 2-second summon countdown. */
 export const BOSS_TELEGRAPH_BEACON_RADIUS_M = 2.2;
 
@@ -30,28 +37,6 @@ export const BOSS_SUMMON_FOLEY_CUE = 'sector_boss_summon_alarm';
 export type LocalBossState = 'dormant' | 'telegraphing' | 'boss_active' | 'defeated';
 
 export type ClearanceHudMode = 'clearance' | 'telegraph' | 'boss_banner' | 'exit_unlocked';
-
-export interface WorldPoint {
-  readonly x: number;
-  readonly z: number;
-}
-
-export interface WalkableTileCandidate {
-  readonly x: number;
-  readonly z: number;
-  readonly col?: number;
-  readonly row?: number;
-  readonly walkable?: boolean;
-}
-
-export interface BossSpawnSelection {
-  readonly x: number;
-  readonly z: number;
-  readonly col?: number;
-  readonly row?: number;
-  readonly distanceM: number;
-  readonly usedFallback: boolean;
-}
 
 export interface HostileTrackingInput {
   readonly id: number | string;
@@ -218,79 +203,6 @@ export function walkableTilesFromNavGrid(nav: {
     }
   }
   return tiles;
-}
-
-function compareTileTieBreak(a: WalkableTileCandidate, b: WalkableTileCandidate): number {
-  if (a.z !== b.z) return a.z - b.z;
-  return a.x - b.x;
-}
-
-/**
- * Selects a guaranteed walkable boss spawn tile `>= minDistanceM` from K-04.
- * Picks the nearest walkable tile meeting the threshold deterministically; if no
- * walkable tile is at least `minDistanceM` away, falls back to the farthest walkable tile.
- */
-export function selectBossSpawnTile(
-  walkableTiles: readonly WalkableTileCandidate[],
-  playerPos: WorldPoint,
-  minDistanceM = BOSS_SPAWN_MIN_DISTANCE_M,
-): BossSpawnSelection {
-  let bestAtOrBeyond: { tile: WalkableTileCandidate; dist: number } | null = null;
-  let farthest: { tile: WalkableTileCandidate; dist: number } | null = null;
-
-  for (const tile of walkableTiles) {
-    if (tile.walkable === false) continue;
-    if (!Number.isFinite(tile.x) || !Number.isFinite(tile.z)) continue;
-
-    const dist = Math.hypot(tile.x - playerPos.x, tile.z - playerPos.z);
-
-    if (
-      farthest === null ||
-      dist > farthest.dist ||
-      (dist === farthest.dist && compareTileTieBreak(tile, farthest.tile) < 0)
-    ) {
-      farthest = { tile, dist };
-    }
-
-    if (dist >= minDistanceM) {
-      if (
-        bestAtOrBeyond === null ||
-        dist < bestAtOrBeyond.dist ||
-        (dist === bestAtOrBeyond.dist && compareTileTieBreak(tile, bestAtOrBeyond.tile) < 0)
-      ) {
-        bestAtOrBeyond = { tile, dist };
-      }
-    }
-  }
-
-  if (bestAtOrBeyond !== null) {
-    return {
-      x: bestAtOrBeyond.tile.x,
-      z: bestAtOrBeyond.tile.z,
-      ...(bestAtOrBeyond.tile.col !== undefined ? { col: bestAtOrBeyond.tile.col } : {}),
-      ...(bestAtOrBeyond.tile.row !== undefined ? { row: bestAtOrBeyond.tile.row } : {}),
-      distanceM: bestAtOrBeyond.dist,
-      usedFallback: false,
-    };
-  }
-
-  if (farthest !== null) {
-    return {
-      x: farthest.tile.x,
-      z: farthest.tile.z,
-      ...(farthest.tile.col !== undefined ? { col: farthest.tile.col } : {}),
-      ...(farthest.tile.row !== undefined ? { row: farthest.tile.row } : {}),
-      distanceM: farthest.dist,
-      usedFallback: true,
-    };
-  }
-
-  return {
-    x: playerPos.x,
-    z: playerPos.z,
-    distanceM: 0,
-    usedFallback: true,
-  };
 }
 
 function refreshClearanceTelemetry(state: SectorClearanceState): void {

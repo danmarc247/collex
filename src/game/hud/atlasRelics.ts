@@ -1,4 +1,4 @@
-/** Only a defeated boss reveals its two relics. The roll belongs to the boss, not each item. */
+/** Only a defeated boss reveals its relics. The roll belongs to the boss, not each item. */
 import { DYNAMIC_RARITY_TIERS } from '../../sim/items/dynamicRarityScaling';
 import {
   SIGNATURE_TIER,

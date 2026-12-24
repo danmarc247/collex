@@ -22,6 +22,7 @@ import { localSession } from '../contracts/simTransport';
 import { deployZoneById, jumpToZone } from '../deployZone';
 import { packItemTexts } from './reviewGear';
 import { prepareOutpostReview } from './reviewOutpost';
+import { packSectorRelics, RELIC_REVIEW_FIGHT } from './reviewRelics';
 
 /** Sector I opens its Zones in order, so the ones before count as cleared. */
 function openSectorOneZone(sim: Sim, zoneId: string): boolean {
@@ -127,6 +128,12 @@ export function prepareReview(sim: Sim, review: Review) {
     const inv = sim.world.get(Inventory);
     if (!inv) throw Error('Missing review inventory');
     packItemTexts(inv, review.seed, review.level);
+  }
+  if (review.id === 'sector-relics') {
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw Error('Missing review inventory');
+    packSectorRelics(inv, review.seed, review.level);
+    actions.commands.push(...RELIC_REVIEW_FIGHT);
   }
   if (review.id === 'burst') {
     actions.commands.push(

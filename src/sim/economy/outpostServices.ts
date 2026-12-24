@@ -1,6 +1,6 @@
 /**
  * Pure simulation rules for Outpost II–V Hub Services, Escalating Vendor Stock Tiers,
- * Calibration Tiers (1–4), Specialized Crafting Benches, and Telemetry Terminals.
+ * Calibration Tiers (1–4) and Specialized Crafting Benches.
  *
  * Pure TypeScript: zero Three.js, zero DOM, zero wall-clock reads, zero ambient RNG.
  *
@@ -34,7 +34,6 @@ export {
   OUTPOST_RECIPE_IDS,
   OUTPOST_SERVICE_HUB_IDS,
   OUTPOST_SERVICE_IDS,
-  OUTPOST_SUPPLY_TASK_DEFAULT_GAIN,
   OUTPOST_TRADE_STANDING_GAIN,
   type OutpostRecipeId,
   type OutpostServiceHubId,
@@ -67,10 +66,8 @@ export {
 } from './outpostServices/services.data';
 export {
   awardOutpostStanding,
-  completeHubSupplyTask,
   isOutpostUnlocked,
   type StandingUpdateResult,
-  type SupplyTaskResult,
   standingTierForPoints,
   unlockOutpostsForSector,
 } from './outpostServices/standing';
@@ -78,16 +75,6 @@ export {
   createOutpostServicesState,
   parseOutpostServicesState,
 } from './outpostServices/state';
-export {
-  buildOutpostTelemetrySnapshot,
-  type OutpostHazardIndicator,
-  type OutpostIntelLog,
-  type OutpostTelemetryEntry,
-  type OutpostTelemetrySnapshot,
-  type TelemetryQueryContext,
-  type TelemetrySectorStatus,
-  type TelemetrySeverity,
-} from './outpostServices/telemetry';
 export {
   buyOutpostVendorOffer,
   generateOutpostVendorStock,

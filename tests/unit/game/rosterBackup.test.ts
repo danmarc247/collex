@@ -18,7 +18,6 @@ import {
   loadAccountLedger,
   loadRoster,
   type RosterStorageLike,
-  resetAccountLedger,
   resetRoster,
   saveAccountLedger,
   saveRoster,
@@ -360,10 +359,6 @@ describe('SharedAccountLedger persistence', () => {
 
     const reloaded = loadAccountLedger(storage);
     expect(reloaded).toEqual(saved);
-
-    const reset = resetAccountLedger(storage);
-    expect(reset).toEqual(createEmptyAccountLedger());
-    expect(loadAccountLedger(storage)).toEqual(createEmptyAccountLedger());
   });
 });
 
@@ -391,7 +386,7 @@ describe('createTitle roster backup/restore controls', () => {
 
     // Wipe storage back to empty before opening Title screen
     resetRoster(storage);
-    resetAccountLedger(storage);
+    storage.store.delete(ACCOUNT_LEDGER_STORAGE_KEY);
 
     const doc = installMiniDom(storage);
     const intents = makeIntents();

@@ -7,9 +7,7 @@ import {
   createEmptyRoster,
   DEFAULT_CHARACTER_CALLSIGN,
   deleteCharacterSlot,
-  exportRosterJson,
   getActiveSlot,
-  importRosterJson,
   loadRoster,
   MAX_CHARACTER_SLOTS,
   ROSTER_SCHEMA_VERSION,
@@ -451,7 +449,7 @@ describe('rosterStorage', () => {
     expect(getActiveSlot(emptyAgain)).toBeNull();
   });
 
-  test('enforces slot bounds, prevents overwrite of occupied slot, and supports JSON backup', () => {
+  test('enforces slot bounds, and prevents overwrite of occupied slot', () => {
     let roster = createEmptyRoster();
     expect(() => createCharacterInSlot(roster, -1)).toThrow(RangeError);
     expect(() => createCharacterInSlot(roster, 6)).toThrow(RangeError);
@@ -461,17 +459,6 @@ describe('rosterStorage', () => {
       chassisProfile: 'optic_marksman',
     });
     expect(() => createCharacterInSlot(roster, 2)).toThrow(/occupied/i);
-
-    const exported = exportRosterJson(roster);
-    const imported = importRosterJson(exported);
-    expect(imported.activeSlotIndex).toBe(2);
-    expect(imported.slots[2]?.callsign).toBe('NODE-03');
-    expect(imported.slots[2]?.chassisProfile).toBe('optic_marksman');
-
-    expect(() => importRosterJson('{bad')).toThrow();
-    expect(() =>
-      importRosterJson(JSON.stringify({ schemaVersion: 2, activeSlotIndex: null, slots: [] })),
-    ).toThrow();
   });
 
   test('global localStorage integration works transparently when storage argument is omitted', () => {

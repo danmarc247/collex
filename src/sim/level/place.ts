@@ -9,7 +9,7 @@ const ZONE_NAMES: Readonly<Record<string, string>> = {
 };
 
 /** Name of the last arena; the interface changes there. */
-export const FINALE_PLACE = 'SUB-LEVEL 00 // CONDENSER PLENUM';
+export const FINALE_PLACE = LATE_ZONE_NAMES.wet_room_finale;
 
 /**
  * Display name of the place a run is in. A hub carries the label of its sector

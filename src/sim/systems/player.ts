@@ -38,6 +38,7 @@ import { breakPropsInRadius, damagePropsInArc } from './props';
 import { addFriction } from './rating';
 import { noteThirdHit } from './relics/mirrorClause';
 import { burstSecondTake } from './relics/secondTake';
+import { noteWeaponHit } from './relics/sector/notes';
 import { dischargeStaticDebt, staticPerHit } from './relics/staticDebt';
 import { attackWanted, clearAttackTap, dodgeStarts, stepAttackTap } from './swingInput';
 import { strikeWithSwingWeapon } from './swingWeapon';
@@ -173,6 +174,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
       if (da > arc / 2 + Math.asin(Math.min(1, r / d))) continue;
     }
     hits++;
+    noteWeaponHit(sim, e, ep);
     const len = d || 1;
     const amount = shearing ? base * SHEARING.share : base;
     damageEnemy(sim, e, amount, {

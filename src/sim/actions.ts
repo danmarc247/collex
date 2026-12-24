@@ -24,24 +24,3 @@ export function noActions(): Actions {
     commands: [],
   };
 }
-
-export const emptyActions = noActions;
-
-export function resetActions(actions: Actions): Actions {
-  actions.moveX = 0;
-  actions.moveZ = 0;
-  actions.aimX = 0;
-  actions.aimZ = 0;
-  actions.attack = false;
-  actions.dodge = false;
-  actions.interact = false;
-  actions.openStation = null;
-  actions.skill1 = false;
-  actions.skill2 = false;
-  actions.skill3 = false;
-  actions.skill4 = false;
-  delete actions.waypointTravel;
-  actions.moveTo = null;
-  actions.commands.length = 0;
-  return actions;
-}

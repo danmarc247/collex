@@ -76,6 +76,42 @@ describe('the real-time loop', () => {
     expect(run).toHaveBeenCalledWith(expect.objectContaining({ attack: false, moveX: 0, moveTo: null }));
   });
 
+  test('only frames in which the game is played count for the slow-game notice', () => {
+    const speed = vi.fn();
+    const state = { collapsing: false, captured: false };
+    const flow = createFlow(true);
+    const levels = { built: true, rebuilding: false };
+    const { frame } = setup({
+      slowGame: { frame: speed },
+      flow,
+      levels,
+      collapsing: () => state.collapsing,
+      hud: { capturesInput: () => state.captured },
+      playerInput: { read() {}, pause() {}, release() {}, takeLatched() {}, actions: {} },
+    });
+    const played = () => {
+      frame(70);
+      return speed.mock.lastCall;
+    };
+    expect(played()).toEqual([70, true]);
+    levels.rebuilding = true;
+    expect(played()).toEqual([70, false]);
+    levels.rebuilding = false;
+    state.captured = true;
+    expect(played()).toEqual([70, false]);
+    state.captured = false;
+    state.collapsing = true;
+    expect(played()).toEqual([70, false]);
+    state.collapsing = false;
+    vi.stubGlobal('document', { visibilityState: 'hidden' });
+    expect(played()).toEqual([70, false]);
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+    flow.send({ type: 'PAUSE' });
+    expect(played()).toEqual([70, false]);
+    flow.send({ type: 'RESUME' });
+    expect(played()).toEqual([70, true]);
+  });
+
   test('runs whole steps of 1/60 s and hands the rest to the picture', () => {
     const { run, present, frame } = setup();
     frame(10);

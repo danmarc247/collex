@@ -43,43 +43,19 @@ export const LOCOMOTION_TUNING = {
   turnSpeedRetention: 0.94,
   /** Angular turn rate in rad/s for direction rotation. */
   turnRateRadPerSec: 42,
-  /** Maximum lateral corner-glide positional nudge in metres per step. */
-  cornerGlideNudge: 0.14,
-  /** Maximum corner clip depth in metres eligible for automatic corner-glide. */
-  cornerGlideMaxOverlap: 0.25,
-  /** Distance in metres between alternating footstep triggers. */
-  strideDistance: 0.95,
   dodgeBufferSteps: DODGE_BUFFER_STEPS,
   surfaces: SURFACE_TRACTION,
 } as const;
-
-export type FootSide = 'l' | 'r';
 
 export interface Velocity2D {
   readonly vx: number;
   readonly vz: number;
 }
 
-export interface CornerGlideResult {
-  readonly active: boolean;
-  readonly nudgeX: number;
-  readonly nudgeZ: number;
-  readonly vx: number;
-  readonly vz: number;
-  readonly clipDepth: number;
-}
-
 export interface DodgeBufferResult {
   readonly triggerDodge: boolean;
   readonly cancelAttack: boolean;
   readonly bufferSteps: number;
-}
-
-export interface StrideStepResult {
-  readonly triggered: boolean;
-  readonly foot: FootSide | null;
-  readonly nextFoot: FootSide;
-  readonly strideAccum: number;
 }
 
 /**
@@ -252,79 +228,6 @@ export function projectTangentialSlide(vx: number, vz: number, normalX: number, 
 }
 
 /**
- * Computes a deterministic lateral corner-glide nudge and steered velocity when brushing a
- * protruding hex corner by `<= 0.25` m, eliminating doorframe/wall snagging.
- */
-export function computeHexCornerGlide(
-  px: number,
-  pz: number,
-  vx: number,
-  vz: number,
-  cornerX: number,
-  cornerZ: number,
-  radius: number,
-): CornerGlideResult {
-  const speed = Math.hypot(vx, vz);
-  if (speed <= 1e-6 || radius <= 0) {
-    return { active: false, nudgeX: 0, nudgeZ: 0, vx, vz, clipDepth: 0 };
-  }
-
-  const dirX = vx / speed;
-  const dirZ = vz / speed;
-  const toCornerX = cornerX - px;
-  const toCornerZ = cornerZ - pz;
-  const forward = toCornerX * dirX + toCornerZ * dirZ;
-  const dist = Math.hypot(toCornerX, toCornerZ);
-
-  // Only assist when approaching or grazing the vertex within contact reach.
-  if (forward < -radius * 0.25 || dist > radius + LOCOMOTION_TUNING.cornerGlideMaxOverlap) {
-    return { active: false, nudgeX: 0, nudgeZ: 0, vx, vz, clipDepth: 0 };
-  }
-
-  const perpX = -dirZ;
-  const perpZ = dirX;
-  const lateral = (px - cornerX) * perpX + (pz - cornerZ) * perpZ;
-  const absLateral = Math.abs(lateral);
-  const clipDepth = radius - absLateral;
-
-  // Dead-center hits (|lateral| ~ 0) or non-overlapping trajectories do not auto-glide.
-  if (absLateral <= 1e-6 || clipDepth <= 0 || clipDepth > LOCOMOTION_TUNING.cornerGlideMaxOverlap) {
-    return { active: false, nudgeX: 0, nudgeZ: 0, vx, vz, clipDepth: 0 };
-  }
-
-  const sign = lateral > 0 ? 1 : -1;
-  const clearX = sign * perpX;
-  const clearZ = sign * perpZ;
-  const nudgeMag = Math.min(clipDepth + 0.02, LOCOMOTION_TUNING.cornerGlideNudge);
-
-  const steerWeight = Math.max(LOCOMOTION_TUNING.cornerGlideNudge * 2, clipDepth / Math.max(radius, 1e-4));
-  let steeredX = dirX + clearX * steerWeight;
-  let steeredZ = dirZ + clearZ * steerWeight;
-
-  // If already intersecting the corner circle, also strip any inward radial velocity component.
-  if (dist > 1e-6 && dist <= radius) {
-    const outNx = (px - cornerX) / dist;
-    const outNz = (pz - cornerZ) / dist;
-    const projected = projectTangentialSlide(steeredX, steeredZ, outNx, outNz);
-    steeredX = projected.vx;
-    steeredZ = projected.vz;
-  }
-
-  const sLen = Math.hypot(steeredX, steeredZ);
-  const outVx = sLen > 1e-6 ? (steeredX / sLen) * speed : clearX * speed;
-  const outVz = sLen > 1e-6 ? (steeredZ / sLen) * speed : clearZ * speed;
-
-  return {
-    active: true,
-    nudgeX: clearX * nudgeMag,
-    nudgeZ: clearZ * nudgeMag,
-    vx: outVx,
-    vz: outVz,
-    clipDepth,
-  };
-}
-
-/**
  * Updates the 8-step dodge input buffer and evaluates whether a dodge triggers immediately
  * or cancels out of attack recovery.
  */
@@ -347,50 +250,6 @@ export function stepDodgeBuffer(
     triggerDodge: false,
     cancelAttack: false,
     bufferSteps: nextBuffer,
-  };
-}
-
-/**
- * Accumulates stride distance at the current ground speed and emits alternating `'l'`/`'r'`
- * footstep triggers once each `strideDistance` threshold is crossed.
- */
-export function stepAlternatingStride(
-  strideAccum: number,
-  speed: number,
-  dtS: number = LOCOMOTION_STEP_S,
-  lastFoot: FootSide = 'r',
-  strideDistance: number = LOCOMOTION_TUNING.strideDistance,
-): StrideStepResult {
-  if (!Number.isFinite(speed) || !Number.isFinite(dtS) || speed <= 1e-4 || dtS <= 0 || strideDistance <= 0) {
-    return {
-      triggered: false,
-      foot: null,
-      nextFoot: lastFoot,
-      strideAccum: 0,
-    };
-  }
-
-  let nextAccum = Math.max(0, strideAccum) + speed * dtS;
-  if (nextAccum < strideDistance) {
-    return {
-      triggered: false,
-      foot: null,
-      nextFoot: lastFoot,
-      strideAccum: nextAccum,
-    };
-  }
-
-  let foot: FootSide = lastFoot;
-  while (nextAccum >= strideDistance) {
-    nextAccum -= strideDistance;
-    foot = foot === 'l' ? 'r' : 'l';
-  }
-
-  return {
-    triggered: true,
-    foot,
-    nextFoot: foot,
-    strideAccum: nextAccum,
   };
 }
 

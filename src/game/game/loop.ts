@@ -14,6 +14,7 @@ import type { Present } from './present';
 import type { Saving } from './saving';
 import type { ScreenFeedback } from './screenFeedback';
 import type { SimSteps } from './simSteps';
+import type { SlowGame } from './slowGame';
 import { GAME } from './tuning.data';
 import type { Viewport } from './viewport';
 import type { WorldTerminal } from './worldTerminal';
@@ -35,6 +36,7 @@ export function createLoop(deps: {
   /** Commands that wait for the next step. */
   queue: readonly Command[];
   viewport: Viewport;
+  slowGame?: SlowGame;
   statsOverlay: Pick<StatsOverlay, 'setNote'>;
   autoplay: Autoplay;
   terminal: Pick<WorldTerminal, 'captured' | 'hover' | 'click'>;
@@ -104,6 +106,16 @@ export function createLoop(deps: {
     else if (viewport.adapt(frameMs)) deps.statsOverlay.setNote(`res ${Math.round(viewport.scale * 100)}%`);
   };
 
+  const watchSpeed = (frameMs: number): void => {
+    const played =
+      document.visibilityState === 'visible' &&
+      flow.state === 'playing' &&
+      !levels.rebuilding &&
+      !hud.capturesInput() &&
+      !deps.collapsing?.();
+    deps.slowGame?.frame(frameMs, played);
+  };
+
   const frame = (now: number): void => {
     if (deps.disposed() || deps.fatalSignal?.aborted) return;
     const elapsed = Math.max(0, (now - lastTime) / 1000);
@@ -114,6 +126,7 @@ export function createLoop(deps: {
       void levels.travel(placeLabel(theme, depth, zoneId));
     }
     adaptResolution(now - lastTime);
+    watchSpeed(now - lastTime);
     lastTime = now;
     fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
     if (input.gesture && audio && !audio.unlocked && flow.state !== 'title') void audio.unlock();

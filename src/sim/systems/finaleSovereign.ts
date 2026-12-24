@@ -1,6 +1,6 @@
 /**
- * The Pale Sovereign's own attacks in the finale: a shockwave below 75 percent health and a sweeping laser
- * below 40 percent. Its body and melee are those of the `understudy`. The attacks are shown through the
+ * The Pale Sovereign's own attacks in the finale: a shockwave and a ground fissure below 75 percent health,
+ * and a sweeping laser as well below 40 percent. Its body and melee are those of the `understudy`. The attacks are shown through the
  * boss telegraphs the view already draws.
  */
 import type { Entity } from 'koota';
@@ -17,18 +17,20 @@ import {
   stepAct5ResonanceShockwave,
   stepAct5SweepingLaser,
 } from '../enemies/act5CollapseRoster';
-import { Body, Enemy, Health, Player, Position } from '../traits';
+import { Body, Clock, Enemy, Health, Player, Position } from '../traits';
 import { type LiveBossChoreographyState, registerLiveBoss } from './bossChoreography';
 import { enemyDamage, hurtPlayer } from './combat';
+import { createFissure, type FissureAttack, stepFissure } from './finaleFissure';
 import { FINALE_ARENA } from './finaleTuning';
 import { emit, must, type SimInternal } from './internal';
 
 interface SpecialAttack {
-  readonly kind: 'ring' | 'laser';
+  readonly kind: 'ring' | 'laser' | 'fissure';
   /** Steps of warning left; 0 while it runs. */
   windup: number;
   ring: Act5ResonanceShockwaveRing | null;
   laser: Act5SweepingLaserState | null;
+  fissure: FissureAttack | null;
   /** One attack hits once. */
   struck: boolean;
 }
@@ -36,7 +38,7 @@ interface SpecialAttack {
 export interface SovereignAttacks {
   special: SpecialAttack | null;
   rest: number;
-  /** Special attacks so far: every second one in the folded room is a laser. */
+  /** Special attacks so far; they follow `ORDER`. */
   specials: number;
   phase: Act5FinaleBossPhase;
   telegraphIndex: number;
@@ -89,6 +91,12 @@ function publish(
 
 const RING = ACT5_FINALE_ATTACK_SPECS.resonance_shockwave_ring;
 const LASER = ACT5_FINALE_ATTACK_SPECS.dimensional_fold_laser_sweep;
+/** The turn of the special attacks once the rings have begun (1), in the folded room (2) and at the end (3). */
+const ORDER = {
+  1: ['ring', 'ring', 'fissure'],
+  2: ['laser', 'ring', 'laser', 'ring', 'fissure'],
+  3: ['ring'],
+} as const;
 
 /** Shockwave and laser of the Pale Sovereign. Returns true in the step a shockwave leaves it. */
 export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, boss: Entity): boolean {
@@ -110,10 +118,9 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
 
   if (!st.special) {
     if (st.rest-- > 0) return false;
-    const kind = phase === 2 && st.specials % 2 === 0 ? 'laser' : 'ring';
-    st.specials++;
+    const kind = ORDER[phase][st.specials++ % ORDER[phase].length] ?? 'ring';
     const windup = Math.round((kind === 'laser' ? LASER : RING).windupSteps * spec.cadenceMultiplier);
-    st.special = { kind, windup, ring: null, laser: null, struck: false };
+    st.special = { kind, windup, ring: null, laser: null, fissure: null, struck: false };
   }
 
   const special = st.special;
@@ -129,7 +136,20 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
   let released = false;
   let hit = false;
 
-  if (special.kind === 'ring') {
+  if (special.kind === 'fissure') {
+    special.fissure ??= createFissure(live.phase, must(sim.world.get(Clock)).seed, st.specials, at, pos);
+    const { attack } = special.fissure;
+    const res = stepFissure(special.fissure, { x: pos.x, z: pos.z, radius: player.radius });
+    if (res.hit && !special.struck) {
+      const raw = enemyDamage('understudy', must(boss.get(Enemy)).level, false) * attack.damageMultiplier;
+      special.struck = hurtPlayer(sim, Math.round(raw), at.x, at.z, attack.knockbackMeters, boss, {
+        sourceKind: 'hazard',
+        warnSteps: attack.windupTicks,
+      });
+    }
+    if (res.done) st.special = null;
+    else publish(st, live, attack, res.progress);
+  } else if (special.kind === 'ring') {
     if (!special.ring) {
       const total = Math.round(RING.windupSteps * spec.cadenceMultiplier);
       publish(

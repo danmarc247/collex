@@ -1,4 +1,4 @@
-/** Schemas and types of socket costs, consumables and Paradox affixes. */
+/** Schemas and types of socket costs and Paradox affixes. */
 
 import { z } from 'zod';
 import { ITEM_SLOTS, STAT_KEYS } from '../types';
@@ -21,11 +21,6 @@ export const SocketCostSchema = z.object({
   redactions: z.number().int().min(0),
 });
 export type SocketCost = z.infer<typeof SocketCostSchema>;
-
-export const CraftingConsumablesSchema = z.object({
-  dubbing: z.number().int().min(0),
-});
-export type CraftingConsumables = z.infer<typeof CraftingConsumablesSchema>;
 
 export type ParadoxDownsideStat =
   'armor' | 'retention' | 'moveSpeedPct' | 'energyRegenPct' | 'damageTakenPct' | 'selfDamagePctOnCrit';

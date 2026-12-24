@@ -352,6 +352,11 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       expect(commands).toEqual([]);
 
       store.setState({ outpostGate: { ...last, finale: { missing: [], story } } });
+      // The same name as on arrival, in one line like the buttons of the Zones.
+      expect(button()?.textContent).toBe('ENTER // SUB-LEVEL 00 // CONDENSER PLENUM (LV 30)');
+      expect(button()?.offsetHeight).toBe(
+        host.querySelector<HTMLElement>('[data-testid^=gate-zone-]')?.offsetHeight,
+      );
       button()?.click();
       expect(commands).toEqual([{ type: 'deploy_finale', ...story }]);
     });

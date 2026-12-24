@@ -2,14 +2,13 @@
 /**
  * Deterministic Brutalist-Industrial Prop GLB Forge for Collex (`Collex-2hx`, batch 2).
  *
- * Generates 4 validated, Meshopt + WebP compressed gritty industrial props
+ * Generates 3 validated, Meshopt + WebP compressed gritty industrial props
  * in `public/assets/props/grit_b2_*.glb` (<= 2,500 tris each, 1 material, +Y up, minY = 0):
  *  1. grit_b2_rebar_barricade.glb  — cast-concrete jersey barrier with fractured edge & protruding twisted rebar rods
  *  2. grit_b2_oil_drum_cluster.glb — 3 dented, oil-stained steel industrial drums with rusted rims & strapped iron pallet base
  *  3. grit_b2_breaker_cabinet.glb  — heavy bolted cast-iron electrical breaker box on concrete feet with armored conduits & single pinpoint amber diode
- *  4. grit_b2_exhaust_manifold.glb — low industrial floor exhaust duct manifold with louvered iron vents & soot-darkened flange bolts
  *
- * Uses the single-material 256x256 distressed PBR atlas pattern (`scripts/forge-props-scifi.mjs`)
+ * Uses the single-material 256x256 distressed PBR atlas pattern
  * aligned with `MOOD.md` and `DESIGN.md` (zero glossy sci-fi panels or neon glow).
  */
 import { execFileSync } from 'node:child_process';
@@ -1125,127 +1124,12 @@ function buildBreakerCabinet() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. grit_b2_exhaust_manifold.glb
-// Low industrial floor exhaust duct manifold with louvered iron vents &
-// soot-darkened flange bolts
-// ---------------------------------------------------------------------------
-function buildExhaustManifold() {
-  const f = new PartForge('grit_b2_exhaust_manifold');
-  const baseW = 1.48;
-  const baseD = 1.02;
-
-  // Cast-concrete & soot-stained floor curb + corner anchor pads
-  f.chamferBox('floor_curb', 'sootConcrete', baseW, 0.085, baseD, 0.012, { p: [0, 0.0425, 0] });
-  for (const ax of [-baseW / 2 + 0.07, baseW / 2 - 0.07]) {
-    for (const az of [-baseD / 2 + 0.07, baseD / 2 - 0.07]) {
-      f.box('anchor_pads', 'rawConcrete', 0.18, 0.095, 0.18, { p: [ax, 0.0475, az] });
-      f.box('anchor_brackets', 'heavyRust', 0.1, 0.028, 0.1, { p: [ax, 0.105, az] });
-      f.cyl('anchor_bolts', 'boltSteel', 0.016, 0.016, 0.032, 6, { p: [ax, 0.125, az] });
-    }
-  }
-
-  // Heavy central cast-iron plenum housing (low-profile, y = 0.085..0.50)
-  f.chamferBox('plenum_core', 'castIron', 1.24, 0.34, 0.62, 0.014, { p: [0, 0.255, -0.08] });
-
-  // Bolted top inspection hatch & soot-darkened flange bolts
-  f.chamferBox('top_hatch', 'oxidizedSteel', 0.68, 0.045, 0.38, 0.008, { p: [0, 0.445, -0.08] });
-  f.box('hatch_rib', 'heavyRust', 0.62, 0.022, 0.04, { p: [0, 0.475, -0.08] });
-  for (const bx of [-0.28, 0, 0.28]) {
-    for (const bz of [-0.23, 0.07]) {
-      f.cyl('hatch_flange_bolts', 'boltSteel', 0.015, 0.015, 0.024, 6, { p: [bx, 0.476, bz] });
-    }
-  }
-
-  // Twin angled front exhaust cowls with deep soot cavities & louvered iron vents
-  for (const sx of [-0.36, 0.36]) {
-    // Angled cowl surround
-    f.chamferBox('exhaust_cowls', 'oxidizedSteel', 0.54, 0.29, 0.36, 0.012, {
-      p: [sx, 0.235, 0.29],
-      r: [0.16, 0, 0],
-    });
-    // Bolted front flange frame
-    f.box('cowl_flange_top', 'castIron', 0.56, 0.036, 0.04, {
-      p: [sx, 0.365, 0.455],
-      r: [0.16, 0, 0],
-    });
-    f.box('cowl_flange_bot', 'castIron', 0.56, 0.036, 0.04, {
-      p: [sx, 0.115, 0.495],
-      r: [0.16, 0, 0],
-    });
-    for (const side of [-1, 1]) {
-      f.box('cowl_flange_sides', 'castIron', 0.038, 0.28, 0.04, {
-        p: [sx + side * 0.26, 0.24, 0.475],
-        r: [0.16, 0, 0],
-      });
-    }
-
-    // Soot-blackened interior duct throat
-    f.box('duct_throat', 'voidSoot', 0.45, 0.22, 0.05, {
-      p: [sx, 0.24, 0.435],
-      r: [0.16, 0, 0],
-    });
-
-    // 4 heavy angled louvered iron vent slats per cowl
-    for (let v = 0; v < 4; v++) {
-      f.box('louver_slats', v % 2 === 0 ? 'boltSteel' : 'oxidizedSteel', 0.45, 0.02, 0.044, {
-        p: [sx, 0.165 + v * 0.05, 0.465 - v * 0.008],
-        r: [0.58, 0, 0],
-      });
-    }
-
-    // 4 soot-darkened flange bolts on each front cowl collar
-    for (const bx of [sx - 0.22, sx + 0.22]) {
-      for (const by of [0.125, 0.355]) {
-        f.cyl('cowl_flange_bolts', 'boltSteel', 0.015, 0.015, 0.028, 6, {
-          p: [bx, by, by > 0.2 ? 0.47 : 0.51],
-          r: [Math.PI / 2 + 0.16, 0, 0],
-        });
-      }
-    }
-  }
-
-  // Center stiffening gusset web between the two front exhaust cowls
-  f.box('center_divider', 'heavyRust', 0.08, 0.28, 0.32, { p: [0, 0.24, 0.3] });
-
-  // Heavy cylindrical flanged exhaust trunk stubbing out rear (-Z)
-  f.cyl('rear_trunk_pipe', 'castIron', 0.165, 0.165, 0.22, 12, { p: [0, 0.27, -0.45], r: ALONG_Z });
-  f.cyl('rear_flange_collar', 'heavyRust', 0.22, 0.22, 0.042, 12, { p: [0, 0.27, -0.54], r: ALONG_Z });
-  f.cyl('rear_pipe_bore', 'voidSoot', 0.135, 0.135, 0.03, 12, { p: [0, 0.27, -0.555], r: ALONG_Z });
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    f.cyl('rear_flange_bolts', 'boltSteel', 0.016, 0.016, 0.028, 6, {
-      p: [Math.cos(a) * 0.195, 0.27 + Math.sin(a) * 0.195, -0.562],
-      r: ALONG_Z,
-    });
-  }
-
-  // Side pressure-relief louver housing & weighted damper counterweight lever
-  f.box('side_louver_box', 'castIron', 0.06, 0.22, 0.32, { p: [-0.64, 0.26, -0.08] });
-  f.box('side_louver_void', 'voidSoot', 0.02, 0.16, 0.26, { p: [-0.665, 0.26, -0.08] });
-  for (let s = 0; s < 3; s++) {
-    f.box('side_louver_slats', 'oxidizedSteel', 0.036, 0.018, 0.25, {
-      p: [-0.675, 0.2 + s * 0.055, -0.08],
-      r: [0, 0, -0.45],
-    });
-  }
-
-  // Right-side damper axle & counterweight arm with chipped ochre warning tip
-  f.cyl('damper_axle', 'oxidizedSteel', 0.026, 0.026, 0.09, 8, { p: [0.65, 0.3, -0.06], r: ALONG_X });
-  f.box('damper_arm', 'heavyRust', 0.02, 0.032, 0.22, { p: [0.68, 0.34, 0.01], r: [-0.35, 0, 0] });
-  f.cyl('damper_weight', 'boltSteel', 0.042, 0.042, 0.045, 8, { p: [0.68, 0.38, 0.11], r: ALONG_X });
-  f.box('damper_stencil', 'hazardOchre', 0.12, 0.065, 0.014, { p: [0.44, 0.34, -0.395] });
-
-  return f;
-}
-
-// ---------------------------------------------------------------------------
 // Catalog
 // ---------------------------------------------------------------------------
 const CATALOG = [
   { id: 'grit_b2_rebar_barricade', build: buildRebarBarricade, emissive: false },
   { id: 'grit_b2_oil_drum_cluster', build: buildOilDrumCluster, emissive: false },
   { id: 'grit_b2_breaker_cabinet', build: buildBreakerCabinet, emissive: true },
-  { id: 'grit_b2_exhaust_manifold', build: buildExhaustManifold, emissive: false },
 ];
 
 // ---------------------------------------------------------------------------

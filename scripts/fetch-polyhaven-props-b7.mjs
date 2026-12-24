@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Batch 7: Fetches 8 additional curated CC0 industrial/brutalist/urban PBR props
+ * Batch 7: Fetches 7 additional curated CC0 industrial/brutalist/urban PBR props
  * from the Poly Haven API (1K glTF) and packs them into optimized
  * WebP+meshopt-compressed GLBs under public/assets/props/ph_b7_<id>.glb.
  *
@@ -33,7 +33,6 @@ const BATCH7_IDS = [
   'jug_01',
   'brass_blowtorch',
   'can_rusted',
-  'crowbar_01',
   'bench_vice_01',
 ];
 

@@ -23,10 +23,12 @@ export interface AssetResidencyEntry {
   scope: AssetScope;
   estimatedBytes: number;
   lastUsedOrder: number;
+  /** Running number of the place that used it last. */
+  lastPlace: number;
   dispose: () => void;
 }
 
-export type AssetResidencyEntryInput = Omit<AssetResidencyEntry, 'lastUsedOrder'> & {
+export type AssetResidencyEntryInput = Omit<AssetResidencyEntry, 'lastUsedOrder' | 'lastPlace'> & {
   lastUsedOrder?: number;
 };
 
@@ -55,6 +57,13 @@ export interface AssetResidencyTracker {
   has(key: string): boolean;
   evictScope(scope: AssetScope, options?: { forceCore?: boolean }): EvictionResult;
   evictInactiveScopes(activeScope: AssetScope): EvictionResult;
+  /** The player goes to a place. Another floor of the same place keeps the count. */
+  enterPlace(id: string): void;
+  /**
+   * Releases what neither this place nor the one before it used. Call it once the new place has
+   * asked for its assets, so shared ones are kept. The place before stays for a quick way back.
+   */
+  evictOldPlaces(): EvictionResult;
   enforceBudget(activeScope: AssetScope): EvictionResult;
   getStats(): AssetMemoryStats;
 }
@@ -97,6 +106,8 @@ function sanitizeBytes(bytes: number): number {
 export function createAssetResidencyTracker(tier: TierName): AssetResidencyTracker {
   let currentTier: TierName = tier;
   let nextOrder = 1;
+  let placeId: string | undefined;
+  let place = 0;
   let totalEvictions = 0;
   let totalFreedBytes = 0;
   const entries = new Map<string, AssetResidencyEntry>();
@@ -146,6 +157,7 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
         scope: resolvedScope,
         estimatedBytes: sanitizeBytes(entryInput.estimatedBytes),
         lastUsedOrder: order,
+        lastPlace: place,
         dispose: entryInput.dispose,
       });
     },
@@ -154,6 +166,7 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
       const entry = entries.get(key);
       if (!entry) return false;
       entry.lastUsedOrder = nextOrder++;
+      entry.lastPlace = place;
       return true;
     },
 
@@ -183,6 +196,16 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
 
     evictInactiveScopes(activeScope: AssetScope): EvictionResult {
       return evictMatching((entry) => entry.scope !== 'core' && entry.scope !== activeScope);
+    },
+
+    enterPlace(id: string): void {
+      if (id === placeId) return;
+      placeId = id;
+      place += 1;
+    },
+
+    evictOldPlaces(): EvictionResult {
+      return evictMatching((entry) => entry.scope !== 'core' && entry.lastPlace < place - 1);
     },
 
     enforceBudget(activeScope: AssetScope): EvictionResult {

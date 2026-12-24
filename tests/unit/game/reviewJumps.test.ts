@@ -9,6 +9,7 @@ import { noActions } from '../../../src/sim/actions';
 import { destroySim } from '../../../src/sim/create';
 import { hexToWorld } from '../../../src/sim/hex';
 import { BASES, describeItem } from '../../../src/sim/items';
+import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import { observeWorld } from '../../../src/sim/observations';
 import { step } from '../../../src/sim/step';
 import { inventory, run, type SimInternal } from '../../../src/sim/systems/internal';
@@ -20,6 +21,7 @@ import { Enemy, Health, Player, Position } from '../../../src/sim/traits';
 const SECTOR_ONE = ['corroded_noir', 'cyanotype_vault'];
 
 function expectedTheme(review: Review) {
+  if (review.id === 'finale-daylight') return 'stacks';
   if ('look' in review) return SECTOR_ONE.includes(review.look) ? 'tenement' : 'foundry';
   if ('hazard' in review) return 'foundry';
   return 'zone' in review ? 'tenement' : review.scene;
@@ -107,6 +109,14 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         expect(tiers.sort()).toEqual([1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 6]);
         const owned = new Set(inventory(sim.world).items.map((item) => item.base));
         expect(BASES.filter((base) => !owned.has(base.id))).toEqual([]);
+      }
+      if (review.id === 'sector-relics') {
+        const own = SIGNATURE_RELICS.slice(6).map((r) => r.effect);
+        const { items, equipped } = inventory(sim.world);
+        const worn = Object.values(equipped).flatMap((item) => item?.effects ?? []);
+        expect([...items.flatMap((item) => item.effects), ...worn].sort()).toEqual([...own].sort());
+        expect(worn).toHaveLength(5);
+        expect(sim.world.query(Enemy).length).toBe(17);
       }
       if (review.id === 'burst') expect(sim.world.query(Enemy).length).toBe(30);
       if (review.id === 'health') {

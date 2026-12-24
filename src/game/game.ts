@@ -35,6 +35,7 @@ import { createPresent } from './game/present';
 import { createSaving } from './game/saving';
 import { createScreenFeedback } from './game/screenFeedback';
 import { createSimSteps } from './game/simSteps';
+import { createSlowGame } from './game/slowGame';
 import { loadStartPanels } from './game/startPanels';
 import { startQuality } from './game/startQuality';
 import { startSession } from './game/startSession';
@@ -393,6 +394,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     audio,
     queue,
     viewport,
+    slowGame: createSlowGame({ store, tier: quality.tier, review: opts.review?.id }),
     statsOverlay,
     autoplay,
     terminal,

@@ -1,25 +1,34 @@
 import { describe, expect, test } from 'vitest';
 import { Paint } from '../../../src/sim/events';
+import { HEX_R, hexToWorld } from '../../../src/sim/hex';
 import { Surface } from '../../../src/sim/level/schema';
 import { step } from '../../../src/sim/step';
+import { circleFree } from '../../../src/sim/systems/collide';
 import {
-  computeHexCornerGlide,
   DODGE_BUFFER_STEPS,
   dodgeStepDistance,
-  type FootSide,
   getSurfaceTraction,
   LOCOMOTION_STEP_S,
   LOCOMOTION_TUNING,
   projectTangentialSlide,
   resolveLocomotionSurface,
   SURFACE_TRACTION,
-  stepAlternatingStride,
   stepDodgeBuffer,
   stepVelocityRamp,
 } from '../../../src/sim/systems/heroLocomotion';
 import { Velocity } from '../../../src/sim/traits';
 import { DODGE, PLAYER } from '../../../src/sim/tuning';
-import { actions, equipWeapon, must, placePlayer, player, playerRec, refSim, run } from './helpers';
+import {
+  actions,
+  equipWeapon,
+  must,
+  placePlayer,
+  player,
+  playerPos,
+  playerRec,
+  refSim,
+  run,
+} from './helpers';
 
 const DT = LOCOMOTION_STEP_S;
 const MAX_SPEED = LOCOMOTION_TUNING.baseSpeed;
@@ -174,45 +183,22 @@ describe('heroLocomotion', () => {
     expect(projectTangentialSlide(vx, vz, 0, 0)).toEqual({ vx, vz });
   });
 
-  test('computeHexCornerGlide steers cleanly past <= 0.25 m vertex clips without snagging', () => {
-    const radius = 0.4;
-    const cornerX = 1.0;
-    const cornerZ = 0.25; // clipDepth = 0.4 - 0.25 = 0.15 m <= 0.25 m
-    let px = 0.45;
-    let pz = 0.0;
-    const vx = MAX_SPEED;
-    const vz = 0;
-    let activeCount = 0;
-
-    for (let step = 0; step < 20; step++) {
-      const glide = computeHexCornerGlide(px, pz, vx, vz, cornerX, cornerZ, radius);
-      if (glide.active) {
-        activeCount++;
-        expect(glide.clipDepth).toBeCloseTo(0.15, 3);
+  test('running along a wall and clipping a corner by up to 0.25 m carries K-04 past it', () => {
+    for (const clip of [0.05, 0.15, 0.25]) {
+      const sim = refSim(7);
+      const wall = hexToWorld(12, 12);
+      sim.nav.walk[12 * sim.nav.w + 12] = 0;
+      placePlayer(sim, wall.x - 1.2, wall.z - (HEX_R + PLAYER.radius - clip));
+      let last = playerPos(sim).x;
+      for (let i = 0; i < 20; i++) {
+        step(sim, actions({ moveX: 1 }));
+        const { x, z } = playerPos(sim);
+        expect(x, `clip ${clip}, step ${i}`).toBeGreaterThan(last);
+        expect(circleFree(sim.nav, x, z, PLAYER.radius - 1e-3)).toBe(true);
+        last = x;
       }
-      px += glide.vx * DT + glide.nudgeX;
-      pz += glide.vz * DT + glide.nudgeZ;
-
-      // Enforce hard circle-vs-vertex boundary to verify zero penetration.
-      const dx = px - cornerX;
-      const dz = pz - cornerZ;
-      const dist = Math.hypot(dx, dz);
-      if (dist < radius) {
-        px = cornerX + (dx / dist) * radius;
-        pz = cornerZ + (dz / dist) * radius;
-      }
+      expect(last).toBeGreaterThan(wall.x + 0.5);
     }
-
-    expect(activeCount).toBeGreaterThan(0);
-    // Cleared past the protruding vertex with strong net forward progress into open corridor (-z side).
-    expect(px).toBeGreaterThan(cornerX + 1.0);
-    expect(pz).toBeLessThan(cornerZ - radius);
-
-    // Dead-center impact or wide clearance does not trigger corner-glide.
-    const deadCenter = computeHexCornerGlide(0.5, 0.25, MAX_SPEED, 0, cornerX, cornerZ, radius);
-    expect(deadCenter.active).toBe(false);
-    const wideClear = computeHexCornerGlide(0.5, -0.5, MAX_SPEED, 0, cornerX, cornerZ, radius);
-    expect(wideClear.active).toBe(false);
   });
 
   test('stepDodgeBuffer buffers for 8 steps, cancels immediately into attack recovery, and expires cleanly', () => {
@@ -251,44 +237,12 @@ describe('heroLocomotion', () => {
     });
   });
 
-  test('stepAlternatingStride emits deterministic alternating l/r footstep triggers and resets on stop', () => {
-    let accum = 0;
-    let lastFoot: FootSide = 'r';
-    const feet: FootSide[] = [];
-    const speed = MAX_SPEED * SURFACE_TRACTION.cyan_paint.speedMult;
-
-    for (let i = 0; i < 40; i++) {
-      const stride = stepAlternatingStride(accum, speed, DT, lastFoot);
-      accum = stride.strideAccum;
-      lastFoot = stride.nextFoot;
-      if (stride.triggered && stride.foot) {
-        feet.push(stride.foot);
-      }
-    }
-
-    expect(feet.length).toBeGreaterThanOrEqual(4);
-    for (let i = 0; i < feet.length; i++) {
-      expect(feet[i]).toBe(i % 2 === 0 ? 'l' : 'r');
-    }
-
-    // Stopping resets accumulator cleanly without firing.
-    const stopped = stepAlternatingStride(accum, 0, DT, lastFoot);
-    expect(stopped).toEqual({
-      triggered: false,
-      foot: null,
-      nextFoot: lastFoot,
-      strideAccum: 0,
-    });
-  });
-
   test('is bit-for-bit deterministic across repeated simulation runs', () => {
     const runSequence = () => {
       let vx = 0;
       let vz = 0;
       let px = 0.5;
       let pz = 0;
-      let accum = 0;
-      let lastFoot: FootSide = 'r';
       let buffer = 0;
       const trace: string[] = [];
 
@@ -297,18 +251,12 @@ describe('heroLocomotion', () => {
         const wishZ = step >= 6 && step < 12 ? 0.5 : 0;
         const traction = step < 15 ? SURFACE_TRACTION.concrete : SURFACE_TRACTION.wet_asphalt;
         ({ vx, vz } = stepVelocityRamp(vx, vz, wishX, wishZ, MAX_SPEED, traction, DT));
-        const glide = computeHexCornerGlide(px, pz, vx, vz, 1.3, 0.25, 0.4);
-        const slid = projectTangentialSlide(glide.vx, glide.vz, 0, -1);
-        px += slid.vx * DT + glide.nudgeX;
-        pz += slid.vz * DT + glide.nudgeZ;
+        const slid = projectTangentialSlide(vx, vz, 0, -1);
+        px += slid.vx * DT;
+        pz += slid.vz * DT;
         const dodge = stepDodgeBuffer(buffer, step === 4, false, step === 9);
         buffer = dodge.bufferSteps;
-        const stride = stepAlternatingStride(accum, Math.hypot(slid.vx, slid.vz), DT, lastFoot);
-        accum = stride.strideAccum;
-        lastFoot = stride.nextFoot;
-        trace.push(
-          `${step}:${px.toFixed(6)},${pz.toFixed(6)}:${dodge.triggerDodge ? 'D' : buffer}:${stride.foot ?? '-'}`,
-        );
+        trace.push(`${step}:${px.toFixed(6)},${pz.toFixed(6)}:${dodge.triggerDodge ? 'D' : buffer}`);
       }
       return trace;
     };

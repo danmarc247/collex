@@ -24,7 +24,7 @@ function collectAllActorGlbs(): string[] {
     paths.add(path.join('public', arch.path.replace(/^\//, '')));
   }
 
-  // 2. All enemy GLBs on disk (includes grit_* variants)
+  // 2. All enemy GLBs on disk
   const enemiesDir = path.join(ROOT, 'public/assets/enemies');
   for (const f of fs.readdirSync(enemiesDir)) {
     if (f.endsWith('.glb')) paths.add(`public/assets/enemies/${f}`);
@@ -54,8 +54,8 @@ describe('Actor Mesh Rig & Animation Bar (Collex-arb)', () => {
     });
   });
 
-  it('covers all enemy, boss, and operator GLBs (>= 37 models)', () => {
-    expect(actorGlbs.length).toBeGreaterThanOrEqual(37);
+  it('covers all enemy, boss, and operator GLBs (>= 26 models)', () => {
+    expect(actorGlbs.length).toBeGreaterThanOrEqual(26);
   });
 
   it.each(actorGlbs)(

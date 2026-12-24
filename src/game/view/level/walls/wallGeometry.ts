@@ -20,7 +20,6 @@ import {
   hexToWorld,
 } from '../../../../sim/hex';
 import { cellIndex, type Level, Tile } from '../../../../sim/level';
-import { nearFloor } from '../../wallVisibility/nearFloor';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
 
@@ -59,14 +58,12 @@ function buildWallRegion(
   colEnd: number,
   rowStart: number,
   rowEnd: number,
-  cells: Uint8Array | null = null,
 ): THREE.BufferGeometry | null {
   const pos: number[] = [];
   const nrm: number[] = [];
   const uv: number[] = [];
   const exp: number[] = [];
   const idx: number[] = [];
-  const cell: number[] = [];
 
   const tile = (col: number, row: number) =>
     col < 0 || row < 0 || col >= level.w || row >= level.h
@@ -114,8 +111,7 @@ function buildWallRegion(
       // Vertical wall sides on edges bordering walkable Tile.FLOOR.
       for (let d = 0; d < 6; d++) {
         const [dc, dr] = dirs[d] as readonly [number, number];
-        const inner = tile(col + dc, row + dr) !== Tile.FLOOR;
-        if (inner && !cells?.[cellIndex(level, col, row)]) continue;
+        if (tile(col + dc, row + dr) !== Tile.FLOOR) continue;
 
         const dNext = (d + 1) % 6;
         const ax = c.x + (HEX_CORNER_X[d] as number);
@@ -134,12 +130,10 @@ function buildWallRegion(
           nrm.push(nx, 0, nz);
         }
         // aExpose: x = normalized wall height (0 floor -> 1 ceiling lip), y = horizontal face param (0..1).
-        if (inner) for (let k = 0; k < 4; k++) exp.push(2, 0.5, 0, 0);
-        else exp.push(0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0);
+        exp.push(0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0);
         uv.push(u0, 0, u1, 0, u1, h, u0, h);
         idx.push(sv, sv + 1, sv + 2, sv, sv + 2, sv + 3);
       }
-      if (cells) while (cell.length < (pos.length / 3) * 2) cell.push(c.x, c.z);
     }
   }
 
@@ -149,7 +143,6 @@ function buildWallRegion(
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('aExpose', new THREE.Float32BufferAttribute(exp, 4));
-  if (cells) geo.setAttribute('aCell', new THREE.Float32BufferAttribute(cell, 2));
   geo.setIndex(idx);
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
@@ -161,12 +154,9 @@ export function buildWallChunks(
   level: Level,
   tileset?: TilesetSpec,
   chunkTiles = CHUNK_TILES,
-  /** Adds `aCell` (column centre) and the faces between wall cells, for columns that can sink. */
-  cells = false,
 ): WallChunkGeometry[] {
   const step = Math.max(1, Math.floor(chunkTiles));
   const heights = computeWallHeights(level, tileset);
-  const near = cells ? nearFloor(level) : null;
   const chunks: WallChunkGeometry[] = [];
   const cols = Math.ceil(level.w / step);
   const rows = Math.ceil(level.h / step);
@@ -176,7 +166,7 @@ export function buildWallChunks(
     for (let cx = 0; cx < cols; cx++) {
       const colStart = cx * step;
       const colEnd = Math.min(level.w, colStart + step);
-      const geometry = buildWallRegion(level, heights, colStart, colEnd, rowStart, rowEnd, near);
+      const geometry = buildWallRegion(level, heights, colStart, colEnd, rowStart, rowEnd);
       if (geometry) chunks.push({ cx, cz, geometry });
     }
   }

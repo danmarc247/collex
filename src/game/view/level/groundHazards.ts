@@ -16,13 +16,18 @@ export interface GroundHazards {
 }
 
 /** `tilesetId` is the resolved look of the level; hubs and Sector I get nothing. */
-export function createGroundHazards(group: THREE.Object3D, level: Level, tilesetId: string): GroundHazards {
+export function createGroundHazards(
+  group: THREE.Object3D,
+  level: Level,
+  tilesetId: string,
+  paleWalls = false,
+): GroundHazards {
   const foundry =
     level.theme === 'foundry' && isFoundryGround('foundry', level.tilesetId)
       ? createFoundryHazardView(group)
       : null;
   const floor = areFloorHazardsEnabledForScene(level.theme, tilesetId)
-    ? [createFloorHazardView(group), createBreakableHazardView(group)]
+    ? [createFloorHazardView(group), createBreakableHazardView(group, paleWalls)]
     : [];
   return {
     update(sim, events, frame, reducedMotion) {

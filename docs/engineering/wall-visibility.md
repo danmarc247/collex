@@ -1,37 +1,34 @@
-# Wall visibility review
+# Wall visibility
 
-Keep the current outline mode for playtesting. In the Forge it preserves the attack path, the player and nearby enemies while leaving the wall in place. The attack ring in White Void looks faint and needs a contrast check. The owner still has the final visual decision.
-
-## Visual comparison
-
-These 1280 × 720 WebGL 2 captures come from the 22 December trial at `9dc0ef1a`, seed 7, high quality. The fixture placed the player behind a wall and hid most HUD elements. They predate the change to drone silhouettes in `1f5108ce`. The two cut modes produced byte-identical frames at the covered positions in the Forge and White Void, so each pair links to one image.
-
-| Scene | Solid | Outline | Cut | Cut while covered |
-|---|---|---|---|---|
-| Corroded Noir | [Solid](media/walls/noir-solid.png) | [Outline](media/walls/noir-outline.png) | [Cut](media/walls/noir-cut.png) | [Conditional](media/walls/noir-cut-hidden.png) |
-| Ferrofluid Forge | [Solid](media/walls/forge-solid.png) | [Outline](media/walls/forge-outline.png) | [Cut](media/walls/forge-cut.png) | [Conditional](media/walls/forge-cut.png) |
-| White Void | [Solid](media/walls/white-solid.png) | [Outline](media/walls/white-outline.png) | [Cut](media/walls/white-cut.png) | [Conditional](media/walls/white-cut.png) |
+Walls stay solid. What they cover shows through as an outline: the player in blue, enemies in red, attack marks in their own shape. This is the only wall display (owner, 23 December 2026). The earlier trial modes and their switch are gone.
 
 ![The player, an attack line and nearby enemies remain visible behind a large wall in the Forge](media/walls/forge-outline.png)
 
-Select a mode with `?walls=solid`, `?walls=outline`, `?walls=cut` or `?walls=cut-hidden`. A live switch in the debug panel takes effect on the next frame.
+## What shows through a wall
 
-## Cost on 23 December 2026
+| Covered thing | How it is drawn |
+|---|---|
+| Player, enemies, drones | One flat silhouette each, only while a wall covers them |
+| Attack marks on the floor | The same marks once more, darkened a little and with a steady rim |
+| Warning lines of Zone bosses | The same lines once more, only while a wall covers part of them |
+| Blast warning of a slag canister | Its rim and its growing disc once more, fainter |
 
-The [fight fixture](../../tests/browser/fightDraws.browser.test.ts) on game revision `1f5108ce` ran alone in Chromium with software Vulkan, 160 × 90, mid quality, seed 7. Both renderer backends passed all four variants with the same peak draw and triangle counts. The fixture spawned 50 extra enemies, attacked, then added a boss at tick 216. The boss rendered in each case and its peak draw count equalled the overall peak.
+Bosses of Sector II and the rings of a phase change also leave a mark on the floor. That mark already shows through, so their lines are not drawn twice.
 
-| Mode | Peak draws | Peak triangles | WebGL 2 p95 | WebGPU p95 |
-|---|---:|---:|---:|---:|
-| Solid | 111 | 278,386 | 16.9 ms | 17.7 ms |
-| Outline | 113 | 287,354 | 16.9 ms | 17.0 ms |
-| Cut | 111 | 342,964 | 16.8 ms | 18.0 ms |
-| Cut while covered | 111 | 342,964 | 16.8 ms | 19.7 ms |
+In the pale Zones of Sector IV the walls are light grey, and a glowing red ring looked faint there. On pale walls the marks therefore turn dark red and their rim is nearly solid.
 
-Each p95 uses 120 consecutive animation-frame intervals from ticks 95 through 215. All medians rounded to 16.7 ms. Browser scheduling and software rendering limit this comparison. A single sample per configuration cannot establish a hardware FPS ranking. Relative to solid walls, outlines added 8,968 peak triangles and two calls. Lowering columns added 64,578 triangles for newly exposed sides.
+![The attack ring behind the pale walls of White Void](media/walls/white-ring.png)
 
-```bash
-VITE_GRADE_WEBGPU=1 VITE_WALL_COST=1 npm run test:browser -- fightDraws --reporter=verbose --silent=false
-npm test -- tests/unit/view/wallVisibility
-```
+In the last arena the walls are only a low curb, so they cover no more than feet.
 
-The [visibility tests](../../tests/unit/view/wallVisibility/wallVisibility.test.ts) walk across an occlusion edge in both directions. The conditional cut moved at most 1/12 of its range per tick and stayed still after settling. Across sampled floor cells in all three zones, each newly exposed floor centre within nine metres was reachable in at most twelve hex steps. This check covers seed 7 and samples every 41st cell. It cannot rule out every possible sightline in other layouts.
+The code lives in `src/game/view/wallVisibility/`. Walls are drawn first of all solid things. What they cover is drawn right after them, and only where a wall is nearer to the camera.
+
+## Measured contrast
+
+[The browser test](../../tests/browser/wallMarks.browser.test.ts) puts each mark behind a wall, draws the picture with and without it and compares the brightness of the changed pixels. A tenth of them reach at least the ratio below. The test asks for more than 3:1. Measured on 23 December 2026 with WebGL 2, mid quality, seed 7, 1280 × 720.
+
+| Mark | Dark walls | Pale walls (White Void) |
+|---|---:|---:|
+| Attack ring | 7.8 (Corroded Noir) | 4.7 |
+| Boss lance | 14.0 (Corroded Noir) | 5.4 |
+| Canister warning | 3.9 (Ferrofluid Forge) | 4.8 |

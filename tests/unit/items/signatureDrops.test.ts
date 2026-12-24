@@ -1,5 +1,6 @@
 /** Spec boss-signature-relics, requirement "Known source": the rule on its own. */
 import { describe, expect, test } from 'vitest';
+import { SECTOR_CATALOG } from '../../../src/shared/sectorCatalog';
 import { generateItem, ITEM_SLOTS } from '../../../src/sim/items';
 import { BASE_BY_ID } from '../../../src/sim/items/bases';
 import { RELICS } from '../../../src/sim/items/flavor';
@@ -12,11 +13,14 @@ import {
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import { createRng } from '../../../src/sim/rng';
 
-const ZONES = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
+const zonesOf = (id: 1 | 2 | 3 | 4) => SECTOR_CATALOG[id].zoneTilesets;
 
-test('every Sector I boss owns exactly two relics on real bases, and no normal relic shares their effect', () => {
-  for (const zone of ZONES) expect(signatureRelicsOf(zone)).toHaveLength(2);
-  expect(new Set(SIGNATURE_RELICS.map((r) => r.id)).size).toBe(6);
+test('two relics per boss in Sector I, one in Sectors II to IV, on real bases with effects of their own', () => {
+  for (const zone of zonesOf(1)) expect(signatureRelicsOf(zone)).toHaveLength(2);
+  for (const zone of ([2, 3, 4] as const).flatMap((id) => [...zonesOf(id)]))
+    expect(signatureRelicsOf(zone), zone).toHaveLength(1);
+  for (const key of ['id', 'effect', 'name'] as const)
+    expect(new Set(SIGNATURE_RELICS.map((r) => r[key])).size).toBe(15);
   for (const r of SIGNATURE_RELICS) {
     expect(BASE_BY_ID.has(r.base)).toBe(true);
     expect(RELICS.some((o) => o.effect === r.effect || o.name === r.name)).toBe(false);

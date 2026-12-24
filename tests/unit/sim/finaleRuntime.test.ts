@@ -345,6 +345,54 @@ describe('finale in the running simulation', () => {
     expect(beams).toBeGreaterThan(60);
   });
 
+  test('below 75 percent a ground fissure is shown for 30 steps or more and strikes only where it was shown', () => {
+    /** Steps with a hit by the first fissure on a player at `dist` in front of it, or beside every crack. */
+    const fissure = (inside: boolean) => {
+      const sim = finaleSim({ sovereignRisen: true });
+      sim.god = false;
+      run(sim, ATTACK, 1);
+      hurtBossTo(sim, 0.74);
+      let shown = 0;
+      let hit = 0;
+      let warned = 0;
+      const segments = new Set<string>();
+      for (let i = 0; i < 1000; i++) {
+        const mark = getActiveLiveBossTelegraphs(sim.world).find((t) => t.attack.shape === 'fissure')?.attack;
+        const boss = must(must(rt(sim).boss).get(Position));
+        const crack = must(
+          mark?.segments[0] ?? { startX: boss.x, startZ: boss.z, endX: boss.x, endZ: boss.z },
+        );
+        const spot = inside
+          ? { x: (crack.startX + crack.endX) / 2, z: (crack.startZ + crack.endZ) / 2 }
+          : { x: 2 * boss.x - crack.endX, z: 2 * boss.z - crack.endZ };
+        if (mark) placePlayer(sim, spot.x, spot.z);
+        const log = run(sim, ATTACK, 1);
+        const p = must(player(sim).get(Health));
+        player(sim).set(Health, { hp: p.max, max: p.max });
+        if (!mark) {
+          if (shown > 0) break;
+          continue;
+        }
+        shown++;
+        segments.add(JSON.stringify(mark.segments));
+        const struck = readDamageHistory(sim).at(-1);
+        if (log.some(({ ev }) => ev.type === 'hit' && ev.player) && struck?.kind === 'hazard') {
+          hit++;
+          warned ||= shown;
+        }
+      }
+      return { shown, hit, warned, places: segments.size };
+    };
+    const inside = fissure(true);
+    expect(inside.shown).toBeGreaterThan(30);
+    expect(inside.places).toBe(1);
+    expect(inside.hit).toBe(1);
+    expect(inside.warned).toBeGreaterThanOrEqual(30);
+    const beside = fissure(false);
+    expect(beside.shown).toBeGreaterThan(30);
+    expect(beside.hit).toBe(0);
+  });
+
   test('leaving the arena ends it', () => {
     const sim = finaleSim({ chapterTold: true });
     run(sim, ATTACK, 5);

@@ -16,7 +16,7 @@ import {
 import { outpost2, outposts } from './strings/outposts';
 import { controlsHelp, hud } from './strings/playing';
 import { dubbing, gate, merchant, proptable, supervisor, vending } from './strings/services';
-import { flashNotice, lootFilter, settings } from './strings/settings';
+import { flashNotice, lootFilter, settings, slowGame } from './strings/settings';
 import {
   greetings,
   outpost2Greetings,
@@ -97,6 +97,7 @@ export const STR = {
   pause,
   dead,
   flashNotice,
+  slowGame,
   settings,
   lootFilter,
   hud,

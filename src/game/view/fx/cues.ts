@@ -3,6 +3,7 @@ import type { SimEvent } from '../../../sim/events';
 import { PAL } from './fx-tuning';
 import type { FlashLights } from './lights';
 import type { Particles } from './particles';
+import { sectorRelicCue } from './sectorRelicCue';
 import type { Trails } from './trails';
 
 const SPARK_SPACING = 0.8;
@@ -14,7 +15,9 @@ export function relicCue(
   particles: Particles,
   amount: number,
   time: number,
+  calm: boolean,
 ): void {
+  if (sectorRelicCue(e, trails, particles, amount, time, calm)) return;
   const amber = e.effect === 'sodium_overdrive';
   if (!e.line) {
     trails.shock(amber ? 'slam' : 'static', e.x, e.z, e.radius, time);

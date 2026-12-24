@@ -42,29 +42,6 @@ export interface MarkZoneResult {
   readonly nextHubUnlocked: NextHubUnlockedEvent | null;
 }
 
-export interface Sector1ZoneOverviewEntry {
-  readonly zoneId: Sector1ZoneId;
-  readonly label: string;
-  readonly status: ZoneClearanceStatus;
-  readonly bossDefeated: boolean;
-  readonly mapEmptied: boolean;
-}
-
-export interface Sector1Overview {
-  readonly zones: readonly Sector1ZoneOverviewEntry[];
-  readonly clearedCount: number;
-  readonly inProgressCount: number;
-  readonly unclearedCount: number;
-  readonly totalCount: number;
-  readonly remainingZoneIds: readonly Sector1ZoneId[];
-  readonly allCleared: boolean;
-  readonly outpost2GateState: Outpost2GateState;
-  readonly krollTransitAuthorized: boolean;
-  readonly telemetrySealSigned: boolean;
-  readonly canAccessOutpost2: boolean;
-  readonly summaryLabel: string;
-}
-
 export interface HubTravelCheckResult {
   readonly allowed: boolean;
   readonly hubId: HubId | string;

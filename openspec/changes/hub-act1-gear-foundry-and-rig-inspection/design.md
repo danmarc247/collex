@@ -4,7 +4,7 @@
 1. **Pure Sim State** (`src/sim/items/weaponRack.ts`):
    - Defines Zod schema for weapon unlocks (`Record<WeaponClass, boolean>`) and calibration levels (`Record<WeaponClass, number>` spanning `0..15`).
    - Integrated into `save.ts` with backward-compatible defaults.
-   - Pure-sim functions update unlock flags and calibration levels deterministically without touching `three` or DOM.
+   - The rack view reads owned weapons and their calibration; nothing writes a second set of flags.
 
 2. **Hub Weapon Rack View** (`src/game/view/level/hubWeaponRack.ts`):
    - Instanced WebGPU/TSL meshes (`three/webgpu`, `three/tsl`) rendering 5 silhouette models for Halberd, Baton, Shotgun, Rifle, and Proptool.

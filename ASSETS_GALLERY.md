@@ -7,77 +7,31 @@
 
 | Category | Directory / Source | Count | Disk Footprint | Notes |
 |---|---|---:|---:|---|
-| Scanned PBR Texture Sets | `public/assets/textures/` | 73 (219 maps) | 39.24 MB | CC0 Color + OpenGL Normal + packed ORM (1K WebP) |
+| Scanned PBR Texture Sets | `public/assets/textures/` | 27 (81 maps) | 12.20 MB | CC0 Color + OpenGL Normal + packed ORM (1K WebP) |
 | Sectors & Tilesets | `src/game/view/level/tilesets.ts` | 5 / 21 | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |
-| Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 15 GLBs (+ Unit K-04 rig) | 3.07 MB | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |
-| Weapons | `public/assets/weapons/` | 9 | 1149.6 KB | Industrial sci-fi hardware (Meshopt GLB) |
+| Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 14 GLBs (+ Unit K-04 rig) | 2.80 MB | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |
+| Weapons | `public/assets/weapons/` | 5 | 483.6 KB | Industrial sci-fi hardware (Meshopt GLB) |
 | Sector Bosses | `public/assets/bosses/` | 6 | 1778.4 KB | 5 Sector Sovereigns + Finale Sovereign |
-| Enemy Archetypes and Parts | `public/assets/enemies/` | 44 | 9.28 MB | Hard-surface & bio-mechanical combat units |
-| Biome Landmarks | `public/assets/landmarks/` | 44 | 3.48 MB | Monumental focal structures per sector |
-| Environment Props | `public/assets/props/` | 95 | 18.78 MB | Environment and sector props |
-| **Total Packaged Assets** | `public/assets/` | **432 files** | **76.71 MB** | WebGPU + WebGL 2 compatible |
+| Enemy Archetypes and Parts | `public/assets/enemies/` | 32 | 5.91 MB | Hard-surface & bio-mechanical combat units |
+| Biome Landmarks | `public/assets/landmarks/` | 37 | 2.55 MB | Monumental focal structures per sector |
+| Environment Props | `public/assets/props/` | 67 | 15.74 MB | Environment and sector props |
+| **Total Packaged Assets** | `public/assets/` | **242 files** | **41.41 MB** | WebGPU + WebGL 2 compatible |
 
 ## 2. Scanned PBR Surface Library (`public/assets/textures/`)
 
-Color map previews across all **73** PBR texture sets (219 WebP maps: `_color`, `_normal`, `_orm`):
+Color map previews across all **27** PBR texture sets (81 WebP maps: `_color`, `_normal`, `_orm`):
 
 | Color Map Preview | Surface ID | Tile Scale | Maps | Set Size | Assigned Floor / Wall Tilesets |
 |---|---|---:|---|---:|---|
-| ![acg_b3_asphalt022](public/assets/textures/acg_b3_asphalt022_color.webp) | `acg_b3_asphalt022` | 3m | `color / normal / orm` | 961.2 KB | Kit / Architectural detail |
-| ![acg_b3_concrete041a](public/assets/textures/acg_b3_concrete041a_color.webp) | `acg_b3_concrete041a` | 2.5m | `color / normal / orm` | 520.2 KB | Kit / Architectural detail |
-| ![acg_b3_grate002](public/assets/textures/acg_b3_grate002_color.webp) | `acg_b3_grate002` | 2.5m | `color / normal / orm` | 316.6 KB | Kit / Architectural detail |
-| ![acg_b3_metal025](public/assets/textures/acg_b3_metal025_color.webp) | `acg_b3_metal025` | 2.5m | `color / normal / orm` | 612.5 KB | Kit / Architectural detail |
-| ![acg_b3_plaster001](public/assets/textures/acg_b3_plaster001_color.webp) | `acg_b3_plaster001` | 3m | `color / normal / orm` | 541.8 KB | Kit / Architectural detail |
-| ![acg_b3_rock038](public/assets/textures/acg_b3_rock038_color.webp) | `acg_b3_rock038` | 3.5m | `color / normal / orm` | 1182.1 KB | Kit / Architectural detail |
-| ![acg_b4_asphalt030](public/assets/textures/acg_b4_asphalt030_color.webp) | `acg_b4_asphalt030` | 2m | `color / normal / orm` | 1037.6 KB | Kit / Architectural detail |
-| ![acg_b4_bricks039](public/assets/textures/acg_b4_bricks039_color.webp) | `acg_b4_bricks039` | 2m | `color / normal / orm` | 1041.5 KB | Kit / Architectural detail |
-| ![acg_b4_concrete038](public/assets/textures/acg_b4_concrete038_color.webp) | `acg_b4_concrete038` | 2m | `color / normal / orm` | 930.1 KB | Kit / Architectural detail |
-| ![acg_b4_metal035](public/assets/textures/acg_b4_metal035_color.webp) | `acg_b4_metal035` | 2m | `color / normal / orm` | 29.4 KB | Kit / Architectural detail |
-| ![acg_b4_metal036](public/assets/textures/acg_b4_metal036_color.webp) | `acg_b4_metal036` | 2m | `color / normal / orm` | 39.1 KB | Kit / Architectural detail |
-| ![acg_b4_plaster004](public/assets/textures/acg_b4_plaster004_color.webp) | `acg_b4_plaster004` | 2m | `color / normal / orm` | 821.2 KB | Kit / Architectural detail |
-| ![acg_b5_concrete039](public/assets/textures/acg_b5_concrete039_color.webp) | `acg_b5_concrete039` | 2m | `color / normal / orm` | 743.4 KB | Kit / Architectural detail |
-| ![acg_b5_metal037](public/assets/textures/acg_b5_metal037_color.webp) | `acg_b5_metal037` | 2m | `color / normal / orm` | 190.3 KB | Kit / Architectural detail |
-| ![acg_b5_paving_stones120](public/assets/textures/acg_b5_paving_stones120_color.webp) | `acg_b5_paving_stones120` | 2m | `color / normal / orm` | 969.4 KB | Kit / Architectural detail |
-| ![acg_b5_plaster005](public/assets/textures/acg_b5_plaster005_color.webp) | `acg_b5_plaster005` | 2m | `color / normal / orm` | 665.5 KB | Kit / Architectural detail |
-| ![acg_b5_rock045](public/assets/textures/acg_b5_rock045_color.webp) | `acg_b5_rock045` | 2m | `color / normal / orm` | 1037.5 KB | Kit / Architectural detail |
-| ![acg_b5_tiles125](public/assets/textures/acg_b5_tiles125_color.webp) | `acg_b5_tiles125` | 2m | `color / normal / orm` | 365.3 KB | Kit / Architectural detail |
-| ![acg_b6_bricks055](public/assets/textures/acg_b6_bricks055_color.webp) | `acg_b6_bricks055` | 2m | `color / normal / orm` | 677.7 KB | Kit / Architectural detail |
 | ![acg_b6_concrete033](public/assets/textures/acg_b6_concrete033_color.webp) | `acg_b6_concrete033` | 2m | `color / normal / orm` | 717.8 KB | Wall: `cyanotype_vault` |
-| ![acg_b6_grate001](public/assets/textures/acg_b6_grate001_color.webp) | `acg_b6_grate001` | 2m | `color / normal / orm` | 579.2 KB | Kit / Architectural detail |
-| ![acg_b6_metal032](public/assets/textures/acg_b6_metal032_color.webp) | `acg_b6_metal032` | 2m | `color / normal / orm` | 18.4 KB | Kit / Architectural detail |
-| ![acg_b6_rock035](public/assets/textures/acg_b6_rock035_color.webp) | `acg_b6_rock035` | 2m | `color / normal / orm` | 1063.6 KB | Kit / Architectural detail |
-| ![acg_b7_asphalt016](public/assets/textures/acg_b7_asphalt016_color.webp) | `acg_b7_asphalt016` | 2m | `color / normal / orm` | 906.9 KB | Kit / Architectural detail |
-| ![acg_b7_bricks075a](public/assets/textures/acg_b7_bricks075a_color.webp) | `acg_b7_bricks075a` | 2m | `color / normal / orm` | 545.6 KB | Kit / Architectural detail |
-| ![acg_b7_concrete025](public/assets/textures/acg_b7_concrete025_color.webp) | `acg_b7_concrete025` | 2m | `color / normal / orm` | 1219.7 KB | Kit / Architectural detail |
-| ![acg_b7_corrugated_steel005](public/assets/textures/acg_b7_corrugated_steel005_color.webp) | `acg_b7_corrugated_steel005` | 2m | `color / normal / orm` | 338.9 KB | Kit / Architectural detail |
-| ![acg_b7_diamond_plate006c](public/assets/textures/acg_b7_diamond_plate006c_color.webp) | `acg_b7_diamond_plate006c` | 2m | `color / normal / orm` | 768.0 KB | Kit / Architectural detail |
-| ![acg_b7_rust004](public/assets/textures/acg_b7_rust004_color.webp) | `acg_b7_rust004` | 2m | `color / normal / orm` | 615.5 KB | Kit / Architectural detail |
-| ![acg_extra_concrete042c](public/assets/textures/acg_extra_concrete042c_color.webp) | `acg_extra_concrete042c` | 2.5m | `color / normal / orm` | 644.0 KB | Kit / Architectural detail |
-| ![acg_extra_diamond_plate008c](public/assets/textures/acg_extra_diamond_plate008c_color.webp) | `acg_extra_diamond_plate008c` | 2m | `color / normal / orm` | 506.9 KB | Kit / Architectural detail |
-| ![acg_extra_metal024](public/assets/textures/acg_extra_metal024_color.webp) | `acg_extra_metal024` | 2.5m | `color / normal / orm` | 366.4 KB | Kit / Architectural detail |
-| ![acg_extra_tiles140](public/assets/textures/acg_extra_tiles140_color.webp) | `acg_extra_tiles140` | 2m | `color / normal / orm` | 254.4 KB | Kit / Architectural detail |
 | ![asphalt](public/assets/textures/asphalt_color.webp) | `asphalt` | 2m | `color / normal / orm` | 1148.6 KB | Floor: `bloom_gallery` |
 | ![concrete_floor](public/assets/textures/concrete_floor_color.webp) | `concrete_floor` | 2m | `color / normal / orm` | 572.6 KB | Kit / Architectural detail |
 | ![concrete_wall](public/assets/textures/concrete_wall_color.webp) | `concrete_wall` | 2m | `color / normal / orm` | 537.5 KB | Kit / Architectural detail |
 | ![linoleum](public/assets/textures/linoleum_color.webp) | `linoleum` | 2m | `color / normal / orm` | 255.0 KB | Kit / Architectural detail |
 | ![metal_floor](public/assets/textures/metal_floor_color.webp) | `metal_floor` | 1m | `color / normal / orm` | 14.4 KB | Kit / Architectural detail |
 | ![ph_antiskid](public/assets/textures/ph_antiskid_color.webp) | `ph_antiskid` | 1.5m | `color / normal / orm` | 225.9 KB | Floor: `synaptic_cortex`<br>Wall: `splintered_web`, `astrolabe_abyss` |
-| ![ph_b5_asphalt_02](public/assets/textures/ph_b5_asphalt_02_color.webp) | `ph_b5_asphalt_02` | 2m | `color / normal / orm` | 1075.4 KB | Kit / Architectural detail |
-| ![ph_b5_brick_wall_001](public/assets/textures/ph_b5_brick_wall_001_color.webp) | `ph_b5_brick_wall_001` | 2m | `color / normal / orm` | 524.0 KB | Kit / Architectural detail |
 | ![ph_b5_concrete_wall_007](public/assets/textures/ph_b5_concrete_wall_007_color.webp) | `ph_b5_concrete_wall_007` | 2m | `color / normal / orm` | 238.4 KB | Wall: `subdeck_media` |
-| ![ph_b5_green_metal_rust](public/assets/textures/ph_b5_green_metal_rust_color.webp) | `ph_b5_green_metal_rust` | 2m | `color / normal / orm` | 70.8 KB | Kit / Architectural detail |
-| ![ph_b5_mossy_stone_wall](public/assets/textures/ph_b5_mossy_stone_wall_color.webp) | `ph_b5_mossy_stone_wall` | 2m | `color / normal / orm` | 810.8 KB | Kit / Architectural detail |
-| ![ph_b5_rusty_metal_05](public/assets/textures/ph_b5_rusty_metal_05_color.webp) | `ph_b5_rusty_metal_05` | 2m | `color / normal / orm` | 278.7 KB | Kit / Architectural detail |
-| ![ph_b6_castle_wall_slates](public/assets/textures/ph_b6_castle_wall_slates_color.webp) | `ph_b6_castle_wall_slates` | 2m | `color / normal / orm` | 877.1 KB | Kit / Architectural detail |
-| ![ph_b6_concrete_floor_worn_02](public/assets/textures/ph_b6_concrete_floor_worn_02_color.webp) | `ph_b6_concrete_floor_worn_02` | 2m | `color / normal / orm` | 569.7 KB | Kit / Architectural detail |
-| ![ph_b6_damaged_plaster](public/assets/textures/ph_b6_damaged_plaster_color.webp) | `ph_b6_damaged_plaster` | 2m | `color / normal / orm` | 539.1 KB | Kit / Architectural detail |
-| ![ph_b6_dirty_tiles](public/assets/textures/ph_b6_dirty_tiles_color.webp) | `ph_b6_dirty_tiles` | 2m | `color / normal / orm` | 135.4 KB | Kit / Architectural detail |
-| ![ph_b6_grey_stone_path](public/assets/textures/ph_b6_grey_stone_path_color.webp) | `ph_b6_grey_stone_path` | 2m | `color / normal / orm` | 601.2 KB | Kit / Architectural detail |
-| ![ph_b6_rusty_painted_metal](public/assets/textures/ph_b6_rusty_painted_metal_color.webp) | `ph_b6_rusty_painted_metal` | 2m | `color / normal / orm` | 103.8 KB | Kit / Architectural detail |
-| ![ph_b7_asphalt_01](public/assets/textures/ph_b7_asphalt_01_color.webp) | `ph_b7_asphalt_01` | 2m | `color / normal / orm` | 880.7 KB | Kit / Architectural detail |
 | ![ph_b7_chipped_concrete](public/assets/textures/ph_b7_chipped_concrete_color.webp) | `ph_b7_chipped_concrete` | 2m | `color / normal / orm` | 530.6 KB | Wall: `corroded_noir` |
-| ![ph_b7_cliff_side](public/assets/textures/ph_b7_cliff_side_color.webp) | `ph_b7_cliff_side` | 2m | `color / normal / orm` | 542.3 KB | Kit / Architectural detail |
-| ![ph_b7_interior_tiles](public/assets/textures/ph_b7_interior_tiles_color.webp) | `ph_b7_interior_tiles` | 2m | `color / normal / orm` | 173.7 KB | Kit / Architectural detail |
 | ![ph_concrete_damaged](public/assets/textures/ph_concrete_damaged_color.webp) | `ph_concrete_damaged` | 2.5m | `color / normal / orm` | 271.6 KB | Floor: `splintered_web`<br>Wall: `hub_gallery`, `hub_collapse`, `bloom_gallery`, `synaptic_cortex`, `triptych_monolith`, `polarized_prism` |
 | ![ph_concrete_tiles](public/assets/textures/ph_concrete_tiles_color.webp) | `ph_concrete_tiles` | 2m | `color / normal / orm` | 204.7 KB | Wall: `hub_bleach`, `white_void`, `schematic_vellum`, `frost_monolith` |
 | ![ph_cracked_concrete](public/assets/textures/ph_cracked_concrete_color.webp) | `ph_cracked_concrete` | 3.5m | `color / normal / orm` | 467.6 KB | Floor: `sodium_lightbox`, `cyanotype_vault`, `frost_monolith` |
@@ -162,7 +116,6 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `enforcer.glb` | `enforcer` | 2.17m | Base humanoid skeletal unit rig | 134.1 KB |
 | `gaffer.glb` | `gaffer` | 2.20m | Base humanoid skeletal unit rig | 95.6 KB |
 | `heretic.glb` | `heretic` | 2.17m | Base humanoid skeletal unit rig | 104.5 KB |
-| `hero_k04_couture.glb` | `unit_k04_hero` | 1.73m | Couture-sci-fi Unit K-04 hero GLB (ceramic visor, carapace coat, alloy pauldron) | 278.0 KB |
 | `merchant.glb` | `merchant` | 2.31m | Base humanoid skeletal unit rig | 102.0 KB |
 | `op_optics_tech.glb` | `op_optics_tech` | — | Base humanoid skeletal unit rig | 235.1 KB |
 | `op_quartermaster.glb` | `op_quartermaster` | — | Base humanoid skeletal unit rig | 247.8 KB |
@@ -171,15 +124,11 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `standin.glb` | `standin` | 2.17m | Base humanoid skeletal unit rig | 117.5 KB |
 | `supervisor.glb` | `supervisor` | 2.19m | Base humanoid skeletal unit rig | 97.8 KB |
 
-### 5.2 Weapons (9 GLBs in `public/assets/weapons/`)
+### 5.2 Weapons (5 GLBs in `public/assets/weapons/`)
 
 | File | Weapon Class | Display Label | Grip Offset `[x, y, z]` | Size |
 |---|---|---|---|---:|
 | `arc_baton.glb` | `baton` | Arc-Baton | `[0, 0, 0]` | 93.5 KB |
-| `grit_conduit_maul.glb` | `—` | — | `—` | 166.3 KB |
-| `grit_rebar_driver.glb` | `—` | — | `—` | 175.0 KB |
-| `grit_rivet_scattergun.glb` | `—` | — | `—` | 165.8 KB |
-| `grit_slag_cutter.glb` | `—` | — | `—` | 158.9 KB |
 | `industrial_multitool.glb` | `proptool` | Rigged Floodlight | `[0, 0, 0]` | 93.3 KB |
 | `pneumatic_shotgun.glb` | `shotgun` | Pneumatic Cannon | `[0.25, 0, 0]` | 92.1 KB |
 | `rail_rifle.glb` | `rifle` | Rail-Rifle | `[0.26, 0, 0]` | 98.6 KB |
@@ -196,7 +145,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `boss_05_masked_wraith.glb` | **MASKED WRAITH** | Sector 5 | 2.80m | `#FFB347` | 261.0 KB |
 | `boss_06_pale_sovereign.glb` | **PALE SOVEREIGN** | Sector V Finale (`wet_room_finale`) | 3.20m | `#D4F4FF` | 276.2 KB |
 
-### 5.4 Enemy Archetypes and Parts (44 GLBs in `public/assets/enemies/`)
+### 5.4 Enemy Archetypes and Parts (32 GLBs in `public/assets/enemies/`)
 
 | File | Role | Target Height | Assigned Tilesets & Roles | Size |
 |---|---|---:|---|---:|
@@ -208,18 +157,6 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `crt_goggle_automaton.glb` | `standin` | 1.70m | 13 bindings | 347.8 KB |
 | `cyber_skull_husk.glb` | `heretic` | 1.75m | 19 bindings | 370.8 KB |
 | `four_armed_enforcer.glb` | `enforcer` | 2.10m | 2 bindings | 297.9 KB |
-| `grit_b2_boiler_drone.glb` | `—` | — | Reserve archetype | 289.7 KB |
-| `grit_b2_cinder_sentinel.glb` | `—` | — | Reserve archetype | 367.3 KB |
-| `grit_b2_iron_leech.glb` | `—` | — | Reserve archetype | 209.2 KB |
-| `grit_b2_welder_husk.glb` | `—` | — | Reserve archetype | 370.6 KB |
-| `grit_b3_ash_stalker.glb` | `—` | — | Reserve archetype | 349.3 KB |
-| `grit_b3_furnace_warden.glb` | `—` | — | Reserve archetype | 263.6 KB |
-| `grit_b3_rivet_hound.glb` | `—` | — | Reserve archetype | 326.4 KB |
-| `grit_b3_wire_swarm.glb` | `—` | — | Reserve archetype | 319.6 KB |
-| `grit_conduit_stalker.glb` | `—` | — | Reserve archetype | 253.9 KB |
-| `grit_rebar_juggernaut.glb` | `—` | — | Reserve archetype | 268.8 KB |
-| `grit_slag_crawler.glb` | `—` | — | Reserve archetype | 220.7 KB |
-| `grit_static_wraith.glb` | `—` | — | Reserve archetype | 211.4 KB |
 | `head_tank_trooper.glb` | `enforcer` | 1.95m | 2 bindings | 268.1 KB |
 | `hex_dome_trooper.glb` | `enforcer` | 1.90m | 15 bindings | 363.8 KB |
 | `medusa_drone.glb` | `drone` | 1.20m | 17 bindings | 292.6 KB |
@@ -245,7 +182,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `winged_eye_swarm.glb` | `drone` | 0.90m | 2 bindings | 236.3 KB |
 | `wire_scribble_phantom.glb` | `runner` | 1.70m | 2 bindings | 261.1 KB |
 
-### 5.5 Biome Landmarks (44 GLBs in `public/assets/landmarks/`)
+### 5.5 Biome Landmarks (37 GLBs in `public/assets/landmarks/`)
 
 | File | Assigned Tilesets | Size |
 |---|---|---:|
@@ -260,23 +197,16 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `biome_finale_water_curb.glb` | Supplemental architectural landmark | 30.3 KB |
 | `biome_frost_gold_spire.glb` | `frost_monolith` | 34.7 KB |
 | `biome_hub_projection_frame.glb` | `projection_sanctuary` | 38.6 KB |
-| `biome_hub_terminal_bank.glb` | Supplemental architectural landmark | 51.4 KB |
 | `biome_prism_spire.glb` | `polarized_prism` | 49.1 KB |
 | `biome_sodium_pa_stack.glb` | `sodium_lightbox` | 61.4 KB |
 | `biome_synaptic_node_pylon.glb` | `synaptic_cortex` | 43.3 KB |
 | `biome_tensile_web_pylon.glb` | `splintered_web` | 40.0 KB |
 | `biome_vellum_totem.glb` | `schematic_vellum` | 68.9 KB |
-| `biome_violet_truss.glb` | Supplemental architectural landmark | 37.1 KB |
 | `bloom_petal_fan.glb` | Supplemental architectural landmark | 82.5 KB |
 | `ferrofluid_poles.glb` | Supplemental architectural landmark | 92.9 KB |
 | `frost_fracture_cluster.glb` | Supplemental architectural landmark | 70.4 KB |
-| `grit_arch_bulkhead_door.glb` | Supplemental architectural landmark | 170.3 KB |
-| `grit_arch_buttress.glb` | Supplemental architectural landmark | 164.3 KB |
-| `grit_arch_catwalk_pylon.glb` | Supplemental architectural landmark | 177.4 KB |
 | `grit_arch_drain_culvert.glb` | Supplemental architectural landmark | 160.9 KB |
 | `grit_concrete_sluice.glb` | Supplemental architectural landmark | 167.7 KB |
-| `grit_rebar_obelisk.glb` | Supplemental architectural landmark | 167.3 KB |
-| `grit_transformer_bank.glb` | Supplemental architectural landmark | 183.2 KB |
 | `grit_ventilation_shaft.glb` | Supplemental architectural landmark | 176.2 KB |
 | `outpost_bleach_fold.glb` | `hub_bleach` | 61.9 KB |
 | `outpost_collapse_mast.glb` | `hub_collapse` | 82.0 KB |
@@ -294,26 +224,16 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `web_tension_ring.glb` | Supplemental architectural landmark | 79.5 KB |
 | `wet_room_chair.glb` | `wet_room_finale` | 66.7 KB |
 
-### 5.6 Environment & Sector Props (95 GLBs in `public/assets/props/`)
+### 5.6 Environment & Sector Props (67 GLBs in `public/assets/props/`)
 
 | File | Family | Tileset Slot Assignments | Size |
 |---|---|---|---:|
 | `grit_b2_breaker_cabinet.glb` | Sci-Fi Custom | 4 tileset slots (terminal, dumpster) | 53.6 KB |
-| `grit_b2_exhaust_manifold.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 51.1 KB |
 | `grit_b2_oil_drum_cluster.glb` | Sci-Fi Custom | 4 tileset slots (dumpster, barrel, barrel_red) | 53.7 KB |
 | `grit_b2_rebar_barricade.glb` | Sci-Fi Custom | 2 tileset slots (rubble) | 48.0 KB |
-| `grit_drop_coat_bundle.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 37.2 KB |
-| `grit_drop_helmet_shell.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 45.6 KB |
-| `grit_drop_pauldron_plate.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 53.9 KB |
-| `grit_drop_relay_core.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 43.5 KB |
 | `grit_noir_callbox.glb` | Sci-Fi Custom | 1 tileset slots (terminal) | 47.9 KB |
 | `grit_noir_conduit_junction.glb` | Sci-Fi Custom | 1 tileset slots (ac_unit) | 52.9 KB |
-| `grit_noir_grate_hatch.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 50.8 KB |
 | `grit_noir_sump_pump.glb` | Sci-Fi Custom | 1 tileset slots (dumpster) | 51.3 KB |
-| `grit_pickup_alloy_ingot.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 36.7 KB |
-| `grit_pickup_cipher_module.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 37.0 KB |
-| `grit_pickup_scrip_case.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 38.8 KB |
-| `grit_pickup_stim_injector.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 38.0 KB |
 | `grit_station_salvage_press.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 166.8 KB |
 | `grit_station_supply_locker.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 162.1 KB |
 | `grit_station_telemetry_rack.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 177.3 KB |
@@ -332,7 +252,6 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `ph_b4_can_rusted.glb` | Poly Haven CC0 | 1 tileset slots (rubble) | 329.3 KB |
 | `ph_b4_cement_bag.glb` | Poly Haven CC0 | 2 tileset slots (rubble) | 117.6 KB |
 | `ph_b4_cleaner_tin_01.glb` | Poly Haven CC0 | 1 tileset slots (rubble) | 266.9 KB |
-| `ph_b4_crowbar_01.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 227.3 KB |
 | `ph_b4_worn_metal_rack.glb` | Poly Haven CC0 | 1 tileset slots (dumpster) | 234.3 KB |
 | `ph_b5_drawer_cabinet.glb` | Poly Haven CC0 | 2 tileset slots (dumpster) | 160.8 KB |
 | `ph_b5_drill_press_01.glb` | Poly Haven CC0 | 1 tileset slots (ac_unit) | 309.8 KB |
@@ -354,12 +273,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `ph_b7_jug_01.glb` | Poly Haven CC0 | 1 tileset slots (barrel_red) | 104.1 KB |
 | `ph_b7_pliers.glb` | Poly Haven CC0 | 1 tileset slots (terminal) | 251.8 KB |
 | `ph_b7_screwdriver.glb` | Poly Haven CC0 | 2 tileset slots (rubble) | 193.9 KB |
-| `ph_b8_metal_jerrycan_green.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 402.1 KB |
 | `ph_b8_plastic_crate_02.glb` | Poly Haven CC0 | 1 tileset slots (crate) | 226.6 KB |
-| `ph_b8_plastic_crate_03.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 421.2 KB |
-| `ph_b8_plastic_jerrycan.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 384.4 KB |
-| `ph_b8_steel_frame_shelves_03.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 191.8 KB |
-| `ph_b8_street_lamp_02.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 187.2 KB |
 | `ph_barrel_01.glb` | Poly Haven CC0 | 5 tileset slots (barrel) | 334.3 KB |
 | `ph_barrel_02.glb` | Poly Haven CC0 | 5 tileset slots (barrel) | 156.6 KB |
 | `ph_barrel_03.glb` | Poly Haven CC0 | 2 tileset slots (barrel) | 87.1 KB |
@@ -367,14 +281,10 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `ph_concrete_road_barrier_02.glb` | Poly Haven CC0 | 2 tileset slots (rubble) | 136.2 KB |
 | `ph_concrete_road_barrier.glb` | Poly Haven CC0 | 2 tileset slots (rubble) | 407.4 KB |
 | `ph_exterior_aircon_unit.glb` | Poly Haven CC0 | 2 tileset slots (ac_unit) | 291.9 KB |
-| `ph_fire_alarm.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 231.9 KB |
 | `ph_flood_light_single.glb` | Poly Haven CC0 | 5 tileset slots (floodlight_stand) | 439.7 KB |
 | `ph_industrial_pipe_lamp.glb` | Poly Haven CC0 | 2 tileset slots (floodlight_stand) | 104.1 KB |
-| `ph_korean_fire_extinguisher_01.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 221.7 KB |
 | `ph_metal_trash_can.glb` | Poly Haven CC0 | 6 tileset slots (dumpster) | 481.5 KB |
-| `ph_plastic_container.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 72.0 KB |
 | `ph_propane_tank.glb` | Poly Haven CC0 | 4 tileset slots (barrel) | 97.2 KB |
-| `ph_security_camera_02.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 152.6 KB |
 | `ph_security_light.glb` | Poly Haven CC0 | 5 tileset slots (floodlight_stand) | 399.6 KB |
 | `ph_small_lpg_tank.glb` | Poly Haven CC0 | 7 tileset slots (barrel_red) | 414.7 KB |
 | `ph_steel_frame_shelves_01.glb` | Poly Haven CC0 | 1 tileset slots (crate) | 67.3 KB |
@@ -385,12 +295,4 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `ph_utility_box_02.glb` | Poly Haven CC0 | 7 tileset slots (ac_unit) | 216.0 KB |
 | `ph_vintage_spacecraft_instrument.glb` | Poly Haven CC0 | 2 tileset slots (terminal) | 145.0 KB |
 | `ph_water_manhole_cover.glb` | Poly Haven CC0 | 2 tileset slots (rubble) | 360.5 KB |
-| `scifi_cable_spool.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 28.0 KB |
-| `scifi_conduit_pipe_bundle.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 24.3 KB |
-| `scifi_cryo_canister.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 24.0 KB |
-| `scifi_floor_monitor.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 22.2 KB |
-| `scifi_holo_beacon.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 23.3 KB |
-| `scifi_patch_cable_rack.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 25.5 KB |
-| `scifi_vent_grate_box.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 24.8 KB |
-| `scifi_warning_bollard.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 16.2 KB |
 

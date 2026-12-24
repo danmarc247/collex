@@ -28,7 +28,6 @@ import { mountGlyphsTab } from './glyphsTab';
 import { createMusicControls } from './musicControls';
 import { quickStart } from './quickStart';
 import type { DebugStoreCreator, DebugTabInstance, DebugTabMount } from './types';
-import { wallSwitch } from './wallSwitch';
 
 export type DebugTab =
   | 'sandbox'
@@ -306,7 +305,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
       log(`AUTO-PLAY ${next ? 'ENABLED' : 'DISABLED'}`);
       intents?.uiSound('click');
     });
-    vitalGrid.append(autoplayBtn, wallSwitch(log));
+    vitalGrid.append(autoplayBtn);
     sandboxAutoplayBtn = autoplayBtn;
     const autoplayReadout = h('div', {
       class: 'mono small muted',
@@ -379,7 +378,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
         text: '[DONE] Couture-Sci-Fi Unit K-04 Rig + Acoustic Sonic Pole-Cannon + Tab Live Sandbox Console',
       }),
       h('li', {
-        text: '[NEXT] Solid Opaque Ground (Remove Undercity) + 6-12x Macro Hex Maps + 6 Layout Archetypes (Maze/Prairie/Cave)',
+        text: '[DONE] Solid Opaque Ground, Pure Black Outside + 6-12x Macro Hex Maps + 6 Layout Archetypes (Maze/Prairie/Cave)',
       }),
       h('li', {
         text: '[COMING SOON] Bespoke per-tileset furniture, 10-30 instanced swarm creatures, 6 Boss rigs & Finale scene',

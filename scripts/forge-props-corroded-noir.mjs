@@ -2,12 +2,11 @@
 /**
  * Deterministic `corroded_noir` (Tileset #1) Field-Encounter & Industrial Prop GLB Forge.
  *
- * Generates 4 validated, Meshopt + WebP compressed gritty brutalist props
+ * Generates 3 validated, Meshopt + WebP compressed gritty brutalist props
  * in `public/assets/props/grit_noir_*.glb` (<= 2,200 tris each, 1 material, +Y up, minY = 0):
  *  1. grit_noir_callbox.glb          — wall/post-mounted armored Directorate intercom call-box with corroded iron hood, coiled handset & single pinpoint amber ring diode
- *  2. grit_noir_grate_hatch.glb      — heavy bolted cast-iron sump-drain floor hatch with hexagonal bar grating, lock hasp & soot-stained concrete rim
- *  3. grit_noir_sump_pump.glb        — battered industrial dewatering sump pump with oxidized steel housing, intake hose manifold & pressure gauge
- *  4. grit_noir_conduit_junction.glb — brutalist concrete-and-iron high-voltage floor conduit junction box with armored cable risers & rusted rivets
+ *  2. grit_noir_sump_pump.glb        — battered industrial dewatering sump pump with oxidized steel housing, intake hose manifold & pressure gauge
+ *  3. grit_noir_conduit_junction.glb — brutalist concrete-and-iron high-voltage floor conduit junction box with armored cable risers & rusted rivets
  *
  * Uses the single-material 256x256 distressed PBR atlas pattern (`scripts/forge-props-grit-b2.mjs`)
  * aligned with `MOOD.md`, `DESIGN.md`, `Collex-2hx`, and `act1-hub-and-corroded-noir`.
@@ -748,145 +747,7 @@ function buildNoirCallbox() {
 }
 
 // ---------------------------------------------------------------------------
-// 2. grit_noir_grate_hatch.glb
-// Heavy bolted cast-iron sump-drain floor hatch with hexagonal bar grating,
-// lock hasp & soot-stained concrete rim
-// ---------------------------------------------------------------------------
-function buildNoirGrateHatch() {
-  const f = new PartForge('grit_noir_grate_hatch');
-  const rimW = 1.24;
-  const rimH = 0.085;
-  const innerW = 0.88;
-
-  // Deep pitch-black sump pit floor slab inside the collar (minY = 0)
-  f.box('sump_pit_void', 'voidSoot', innerW + 0.04, 0.03, innerW + 0.04, { p: [0, 0.015, 0] });
-
-  // Soot-stained concrete rim apron (4 beveled curb bars framing the open sump pit)
-  const sideThick = (rimW - innerW) / 2;
-  const offset = innerW / 2 + sideThick / 2;
-  f.chamferBox('rim_north', 'sootConcrete', rimW, rimH, sideThick, 0.012, { p: [0, rimH / 2, -offset] });
-  f.chamferBox('rim_south', 'sootConcrete', rimW, rimH, sideThick, 0.012, { p: [0, rimH / 2, offset] });
-  f.chamferBox('rim_west', 'rawConcrete', sideThick, rimH, innerW, 0.012, { p: [-offset, rimH / 2, 0] });
-  f.chamferBox('rim_east', 'rawConcrete', sideThick, rimH, innerW, 0.012, { p: [offset, rimH / 2, 0] });
-
-  // Heavy cast-iron bolted outer curb frame sitting atop concrete rim
-  const frameBar = 0.075;
-  const frameY = rimH + 0.02;
-  const fOff = innerW / 2 + frameBar / 2 - 0.01;
-  f.box('frame_n', 'castIron', innerW + frameBar * 2 - 0.02, 0.04, frameBar, { p: [0, frameY, -fOff] });
-  f.box('frame_s', 'castIron', innerW + frameBar * 2 - 0.02, 0.04, frameBar, { p: [0, frameY, fOff] });
-  f.box('frame_w', 'castIron', frameBar, 0.04, innerW - 0.02, { p: [-fOff, frameY, 0] });
-  f.box('frame_e', 'castIron', frameBar, 0.04, innerW - 0.02, { p: [fOff, frameY, 0] });
-
-  // 4 rusted corner reinforcement gusset plates + 12 perimeter anchor bolts
-  for (const cx of [-fOff, fOff]) {
-    for (const cz of [-fOff, fOff]) {
-      f.box('corner_plates', 'heavyRust', 0.14, 0.044, 0.14, { p: [cx, frameY + 0.002, cz] });
-    }
-  }
-  const boltCoords = [-0.42, -0.14, 0.14, 0.42];
-  for (const b of boltCoords) {
-    f.cyl('frame_bolts', 'boltSteel', 0.013, 0.013, 0.02, 6, { p: [b, frameY + 0.024, -fOff] });
-    f.cyl('frame_bolts', 'boltSteel', 0.013, 0.013, 0.02, 6, { p: [b, frameY + 0.024, fOff] });
-  }
-  for (const b of [-0.22, 0.22]) {
-    f.cyl('frame_bolts', 'boltSteel', 0.013, 0.013, 0.02, 6, { p: [-fOff, frameY + 0.024, b] });
-    f.cyl('frame_bolts', 'boltSteel', 0.013, 0.013, 0.02, 6, { p: [fOff, frameY + 0.024, b] });
-  }
-
-  // Inner hatch leaf perimeter collar
-  const leafHalf = innerW / 2 - 0.02;
-  const leafY = rimH + 0.012;
-  f.box('leaf_rim_n', 'oxidizedSteel', leafHalf * 2, 0.032, 0.034, { p: [0, leafY, -leafHalf + 0.017] });
-  f.box('leaf_rim_s', 'oxidizedSteel', leafHalf * 2, 0.032, 0.034, { p: [0, leafY, leafHalf - 0.017] });
-  f.box('leaf_rim_w', 'oxidizedSteel', 0.034, 0.032, leafHalf * 2 - 0.068, {
-    p: [-leafHalf + 0.017, leafY, 0],
-  });
-  f.box('leaf_rim_e', 'oxidizedSteel', 0.034, 0.032, leafHalf * 2 - 0.068, {
-    p: [leafHalf - 0.017, leafY, 0],
-  });
-
-  // Hexagonal bar grating inside the hatch leaf (honeycomb of crisp iron bars)
-  const hexR = 0.145;
-  const hexDx = hexR * 1.5;
-  const hexDz = hexR * Math.sqrt(3);
-  const edgeMap = new Map();
-  const addHexEdge = (ax, az, bx, bz) => {
-    const q = (v) => Math.round(v * 1000);
-    const k1 = `${q(ax)},${q(az)}|${q(bx)},${q(bz)}`;
-    const k2 = `${q(bx)},${q(bz)}|${q(ax)},${q(az)}`;
-    if (edgeMap.has(k1) || edgeMap.has(k2)) return;
-    edgeMap.set(k1, [ax, az, bx, bz]);
-  };
-
-  for (let col = -2; col <= 2; col++) {
-    for (let row = -2; row <= 2; row++) {
-      const cx = col * hexDx;
-      const cz = row * hexDz + (Math.abs(col) % 2 === 1 ? hexDz * 0.5 : 0);
-      if (Math.abs(cx) > leafHalf - 0.06 || Math.abs(cz) > leafHalf - 0.06) continue;
-      for (let i = 0; i < 6; i++) {
-        const a0 = (i * Math.PI) / 3;
-        const a1 = ((i + 1) * Math.PI) / 3;
-        const p0x = Math.max(-leafHalf + 0.02, Math.min(leafHalf - 0.02, cx + Math.cos(a0) * hexR));
-        const p0z = Math.max(-leafHalf + 0.02, Math.min(leafHalf - 0.02, cz + Math.sin(a0) * hexR));
-        const p1x = Math.max(-leafHalf + 0.02, Math.min(leafHalf - 0.02, cx + Math.cos(a1) * hexR));
-        const p1z = Math.max(-leafHalf + 0.02, Math.min(leafHalf - 0.02, cz + Math.sin(a1) * hexR));
-        if (Math.hypot(p1x - p0x, p1z - p0z) > 0.03) {
-          addHexEdge(p0x, p0z, p1x, p1z);
-        }
-      }
-    }
-  }
-
-  let barIdx = 0;
-  for (const [ax, az, bx, bz] of edgeMap.values()) {
-    const mx = (ax + bx) * 0.5;
-    const mz = (az + bz) * 0.5;
-    const len = Math.hypot(bx - ax, bz - az);
-    const yaw = -Math.atan2(bz - az, bx - ax);
-    f.box('hex_grate_bars', barIdx % 3 === 0 ? 'heavyRust' : 'castIron', len + 0.014, 0.024, 0.018, {
-      p: [mx, leafY + 0.002, mz],
-      r: [0, yaw, 0],
-    });
-    barIdx++;
-  }
-
-  // Twin heavy barrel hinges along rear (-Z) edge
-  for (const hx of [-0.26, 0.26]) {
-    f.box('hinge_leaves', 'heavyRust', 0.09, 0.022, 0.09, { p: [hx, frameY + 0.022, -fOff + 0.01] });
-    f.cyl('hinge_pins', 'boltSteel', 0.018, 0.018, 0.11, 8, {
-      p: [hx, frameY + 0.034, -leafHalf],
-      r: ALONG_X,
-    });
-  }
-
-  // Front (+Z) heavy lock hasp, staple loop, padlock & chipped crimson lockout tag
-  f.box('hasp_base', 'castIron', 0.12, 0.022, 0.09, { p: [0, frameY + 0.024, fOff + 0.005] });
-  f.box('hasp_strap', 'oxidizedSteel', 0.06, 0.018, 0.14, { p: [0, frameY + 0.04, fOff - 0.035] });
-  f.torus('hasp_staple', 'boltSteel', 0.022, 0.007, 4, 8, {
-    p: [0, frameY + 0.044, fOff - 0.005],
-    r: [0, Math.PI / 2, 0],
-  });
-  f.chamferBox('padlock_body', 'heavyRust', 0.056, 0.062, 0.026, 0.006, {
-    p: [0.02, frameY + 0.042, fOff + 0.035],
-    r: [1.15, 0, -0.2],
-  });
-  f.torus('padlock_shackle', 'boltSteel', 0.02, 0.006, 4, 8, {
-    p: [0.015, frameY + 0.048, fOff + 0.01],
-    r: [1.15, 0, -0.2],
-  });
-  f.box('lockout_tag', 'crimsonStencil', 0.14, 0.01, 0.05, { p: [-0.24, frameY + 0.025, fOff] });
-  f.box('hazard_tag', 'hazardOchre', 0.14, 0.01, 0.05, { p: [0.24, frameY + 0.025, fOff] });
-
-  // Recessed T-bar pull handle near front-left of grate leaf
-  f.box('pull_plate', 'castIron', 0.12, 0.016, 0.055, { p: [-0.22, leafY + 0.016, leafHalf - 0.07] });
-  f.box('pull_bar', 'boltSteel', 0.09, 0.016, 0.016, { p: [-0.22, leafY + 0.032, leafHalf - 0.07] });
-
-  return f;
-}
-
-// ---------------------------------------------------------------------------
-// 3. grit_noir_sump_pump.glb
+// 2. grit_noir_sump_pump.glb
 // Battered industrial dewatering sump pump with oxidized steel housing,
 // intake hose manifold & pressure gauge
 // ---------------------------------------------------------------------------
@@ -1018,7 +879,7 @@ function buildNoirSumpPump() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. grit_noir_conduit_junction.glb
+// 3. grit_noir_conduit_junction.glb
 // Brutalist concrete-and-iron high-voltage floor conduit junction box with
 // armored cable risers & rusted rivets
 // ---------------------------------------------------------------------------
@@ -1172,7 +1033,6 @@ function buildNoirConduitJunction() {
 // ---------------------------------------------------------------------------
 const CATALOG = [
   { id: 'grit_noir_callbox', build: buildNoirCallbox, emissive: true },
-  { id: 'grit_noir_grate_hatch', build: buildNoirGrateHatch, emissive: false },
   { id: 'grit_noir_sump_pump', build: buildNoirSumpPump, emissive: false },
   { id: 'grit_noir_conduit_junction', build: buildNoirConduitJunction, emissive: false },
 ];

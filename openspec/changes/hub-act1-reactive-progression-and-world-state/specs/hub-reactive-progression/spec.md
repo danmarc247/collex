@@ -28,12 +28,3 @@ Outpost-04 SHALL feature an interactive telemetry and trophy wall board displayi
 #### Scenario: Capstone boss plaque updates
 - **WHEN** the capstone boss of Sector 01 is defeated and saved
 - **THEN** the telemetry board displays the permanent capstone boss defeat plaque and fastest extraction tick count.
-
-### Requirement: Staging Environmental Evolution
-Outpost-04 environment SHALL deterministically evolve as player lifetime `deaths`, `runs`, and `know()` accumulation increase.
-#### Scenario: Supply crates stack after runs
-- **WHEN** lifetime run count increases past threshold milestones
-- **THEN** identical-batch supply crates visibly accumulate beside Pell's workstation.
-#### Scenario: Chronometer and countermeasure gear update
-- **WHEN** player `know()` and death count surpass Sector 1 progression thresholds
-- **THEN** the frozen wall chronometer displays accumulated shift duration and countermeasure gear is highlighted on the staging rack.

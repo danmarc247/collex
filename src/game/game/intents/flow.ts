@@ -12,8 +12,9 @@ import {
   travelToSectorHub,
 } from '../../../sim/systems/flow';
 import { createPrologueState } from '../../../sim/systems/prologueOnboarding';
-import type { CharacterSession } from '../../characterSession';
+import { type CharacterSession, reloadAndStart } from '../../characterSession';
 import { DEBUG_SLOT_ID } from '../../contracts/debugAccess';
+import { activeReview } from '../../contracts/reviews';
 import { zoneLabel } from '../../deployZone';
 import type { Flow } from '../../flow';
 import type { HudIntents } from '../../hud/state';
@@ -22,7 +23,7 @@ import { getActiveSlot, loadRoster } from '../../rosterStorage';
 import type { LevelViews } from '../levelViews';
 import type { Saving } from '../saving';
 
-export type FlowIntents = Required<Pick<HudIntents, 'flow' | 'newTake' | 'skipPrologue'>>;
+export type FlowIntents = Required<Pick<HudIntents, 'flow' | 'newTake' | 'restart' | 'skipPrologue'>>;
 
 export function createFlowIntents(deps: {
   sim: Sim;
@@ -86,6 +87,12 @@ export function createFlowIntents(deps: {
     flow: act,
     newTake() {
       if (!testMode) location.reload();
+    },
+    restart() {
+      if (testMode) return;
+      // A review has no character to go on with; its address starts it again.
+      if (activeReview) location.reload();
+      else void reloadAndStart(saving.persist());
     },
     skipPrologue() {
       sim.prologue = createPrologueState({ skipPrologue: true });

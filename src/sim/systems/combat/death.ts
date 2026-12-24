@@ -23,6 +23,7 @@ import { killPaint, paintCell, splatKill } from '../paint';
 import { siphonLife } from '../playerRecovery';
 import { inActivePrologue } from '../prologueStep';
 import { killXp, onKill } from '../rating';
+import { noteKill } from '../relics/sector/notes';
 import { emitAudioEvent } from './audio';
 import { getEnemyLiveState } from './enemyState';
 import { enemyDamage } from './spawn';
@@ -54,6 +55,7 @@ export function killEnemy(
   const liveAtDeath = getEnemyLiveState(sim.world, e);
   const s2Meta = sim.sector2EntityMeta?.[e as number];
   const archetype = liveAtDeath?.archetypeId ?? s2Meta?.archetypeId;
+  noteKill(sim, e, pos);
   emit(sim, {
     type: 'death',
     entity: e as number,

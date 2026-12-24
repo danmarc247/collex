@@ -6,7 +6,7 @@ Following every hex centre can make the hero zigzag. Movement, dodge feedback an
 
 ## What Changes
 
-- **Crisp Motion & Hex Corner-Sliding (`src/sim/`)**: Asymmetric snap-start acceleration and zero-overshoot dry braking, direction-preserving micro-turns, sharp reversal pivots, and tangential velocity projection + hex-vertex corner-glide in `moveCircle` so K-04 never snags on 60/120-degree wall corners.
+- **Crisp Motion & Hex Corner-Sliding (`src/sim/`)**: Asymmetric snap-start acceleration and zero-overshoot dry braking, direction-preserving micro-turns, sharp reversal pivots, and exact circle-against-hexagon pushes in `moveCircle` so K-04 never snags on 60/120-degree wall corners.
 - **Input-Buffered Dodge & TSL Ghost Trail (`src/sim/`, `src/game/`)**: 8-step dodge input buffer across attack active frames and late cooldowns, attack-recovery cancel window, energy/i-frame/cooldown telemetry in `snapshot()` and HUD cooldown indicator, plus dodge-phase-locked `three/tsl` Fresnel afterimages on `mid+` tiers.
 - **Ground clicks** use deterministic hex shortcuts in the simulation. Directional input takes priority immediately.
 - **Surface Traction, Paint Synergies & Stride Foley (`src/sim/`, `src/engine/audio/`)**: `SURFACE_TRACTION` table (wet asphalt subtle momentum, cyan paint speed/accel boost, ferrofluid & ochre drag) and alternating left/right stride-phase `step` events driving procedural Web Audio foley.
@@ -15,7 +15,7 @@ Following every hex centre can make the hero zigzag. Movement, dodge feedback an
 ## Capabilities
 
 ### New Capabilities
-- `hero-locomotion`: Deterministic crisp player movement ramps, tangential hex-wall corner-sliding, input-buffered dodge-rolls with TSL afterimages and HUD cooldown, hybrid WASD + smooth click-to-move, surface/paint traction with stride-synced foley, and lean/IK locomotion blending.
+- `hero-locomotion`: Deterministic crisp player movement ramps, sliding along hex walls, input-buffered dodge-rolls with TSL afterimages and HUD cooldown, hybrid WASD + smooth click-to-move, surface/paint traction with stride-synced foley, and lean/IK locomotion blending.
 
 ### Modified Capabilities
 - None.

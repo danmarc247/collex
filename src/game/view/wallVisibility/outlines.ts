@@ -1,18 +1,21 @@
 /**
- * `?walls=outline`: the player, enemies within SEEN metres that are awake, and attack markers show
- * through the walls that cover them. At most three draw calls (player, all enemies, all markers),
- * plus one per covered boss with a shared skin; none for what is not covered.
+ * Walls never fade and never sink (owner, 23 Dec 2026). Instead the player, awake enemies within SEEN
+ * metres and attack markers show through the walls that cover them. At most three draw calls (player,
+ * all enemies, all markers), plus one per covered boss with a shared skin and one per covered boss line;
+ * none for what is not covered.
  */
+import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../sim/level';
 import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
 import type { FigureBatches, FigurePart } from '../actors/figureBatches';
+import { HALL, isFinaleArena } from '../level/finaleHall/layout';
 import { resolveTileset } from '../level/tilesets';
 import { wallHeight } from '../level/walls/wallGeometry';
 import { BEHIND_TINT, createFigureBehind, createMarkerBehind, DRAW_ORDER } from './behindMaterials';
 import { BodyBlobs } from './bodyBlobs';
-import { wallVisibility } from './mode';
+import { BossLinesBehind } from './bossLinesBehind';
 import { isBehindWall } from './sight';
 
 /** Enemies farther away than this stay hidden, in metres. */
@@ -41,6 +44,8 @@ export interface OutlineSources {
   readonly batches: Pick<FigureBatches, 'shape'>;
   readonly droneGeometry: THREE.BufferGeometry;
   readonly markers: { readonly mesh: THREE.InstancedMesh; readonly isAttack: THREE.Node<'float'> };
+  /** Warning lines of bosses that have no floor marker. */
+  readonly bossLines: ConstructorParameters<typeof BossLinesBehind>[0];
 }
 
 /** An enemy the player may know about: awake, near, and no part of it faded by a cloak (0 none .. 1 gone). */
@@ -48,7 +53,7 @@ export function mayShow(awake: boolean, dist2: number, faded = 0): boolean {
   return awake && faded <= 0 && dist2 <= SEEN * SEEN;
 }
 
-class WallOutlines {
+export class WallOutlines {
   private readonly tints = {
     player: [
       createFigureBehind(BEHIND_TINT.dark.player, false),
@@ -62,6 +67,8 @@ class WallOutlines {
   private readonly enemies = new BodyBlobs(this.tints.enemy[0]);
   private readonly copies = new Map<THREE.Mesh, THREE.Mesh>();
   private readonly marker: THREE.InstancedMesh;
+  private readonly bossLines: BossLinesBehind;
+  private readonly onWhite = uniform(0);
   private readonly eye = new THREE.Vector3();
   private level: Level | null = null;
   private wallTop = 0;
@@ -74,7 +81,7 @@ class WallOutlines {
     const { mesh, isAttack } = from.markers;
     this.marker = new THREE.InstancedMesh(
       mesh.geometry,
-      createMarkerBehind(mesh.material as THREE.NodeMaterial, isAttack),
+      createMarkerBehind(mesh.material as THREE.NodeMaterial, this.onWhite, isAttack),
       mesh.instanceMatrix.count,
     );
     this.marker.instanceMatrix = mesh.instanceMatrix;
@@ -83,8 +90,10 @@ class WallOutlines {
     this.marker.renderOrder = DRAW_ORDER.behind;
     this.marker.count = 0;
     parent.add(this.enemies.mesh, this.marker);
+    this.bossLines = new BossLinesBehind(from.bossLines, this.onWhite);
   }
 
+  /** Before the figures of a frame are placed; `finish` after them. */
   begin(level: Level, eye: THREE.Vector3): void {
     if (level !== this.level) this.enter(level);
     this.eye.copy(eye);
@@ -119,13 +128,15 @@ class WallOutlines {
     const { mesh } = this.from.markers;
     this.marker.count = mesh.count;
     this.marker.visible = mesh.visible && mesh.count > 0;
+    this.bossLines.update(this.level as Level, this.wallTop, this.eye);
   }
 
   private enter(level: Level): void {
     this.level = level;
     const tileset = resolveTileset(level);
-    this.wallTop = wallHeight(level, 0, 0, tileset);
+    this.wallTop = isFinaleArena(level) ? HALL.curb : wallHeight(level, 0, 0, tileset);
     this.white = tileset.whiteMode ? 1 : 0;
+    this.onWhite.value = this.white;
     this.enemies.mesh.material = this.tints.enemy[this.white] as THREE.Material;
     // Figures of the last level are gone; their copies must not keep them alive.
     for (const m of this.copies.values()) m.removeFromParent();
@@ -190,38 +201,9 @@ class WallOutlines {
     for (const m of this.copies.values()) m.removeFromParent();
     this.copies.clear();
     this.enemies.dispose();
+    this.bossLines.dispose();
     this.marker.removeFromParent();
     (this.marker.material as THREE.Material).dispose();
     for (const t of [...this.tints.player, ...this.tints.enemy]) t.dispose();
   }
-}
-
-export interface OutlineView {
-  begin(level: Level, eye: THREE.Vector3): WallOutlines | undefined;
-  dispose(): void;
-}
-
-/** Builds the outlines when the mode first asks for them, and removes them when it changes. */
-export function createWallOutlines(
-  parent: THREE.Object3D,
-  batches: OutlineSources['batches'],
-  droneGeometry: THREE.BufferGeometry,
-  markers: OutlineSources['markers'],
-): OutlineView {
-  let live: WallOutlines | null = null;
-  return {
-    begin(level, eye) {
-      if (wallVisibility() === 'outline') {
-        live ??= new WallOutlines(parent, { batches, droneGeometry, markers });
-        live.begin(level, eye);
-        return live;
-      }
-      if (live) {
-        live.dispose();
-        live = null;
-      }
-      return undefined;
-    },
-    dispose: () => live?.dispose(),
-  };
 }

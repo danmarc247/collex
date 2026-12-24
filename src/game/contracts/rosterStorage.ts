@@ -565,32 +565,6 @@ export function updateActiveSlotChassisProfile(
   );
 }
 
-/** Serializes the normalized roster to JSON for backup export. */
-export function exportRosterJson(roster: CharacterRosterState): string {
-  return JSON.stringify(normalizeRosterShape(roster), null, 2);
-}
-
-/** Parses and validates a JSON roster backup string. Throws on invalid JSON or incompatible schema. */
-export function importRosterJson(json: string): CharacterRosterState {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(json);
-  } catch {
-    throw new Error('Invalid roster JSON backup');
-  }
-  const parsed = RosterEnvelopeSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new Error('Incompatible roster backup schema');
-  }
-  const slots = parsed.data.slots.map((slot) => (slot ? cloneSlot(slot) : null));
-  const activeSlotIndex = normalizeActiveSlotIndex(slots, parsed.data.activeSlotIndex);
-  return {
-    schemaVersion: ROSTER_SCHEMA_VERSION,
-    activeSlotIndex,
-    slots,
-  };
-}
-
 function normalizeNonNegativeInt(value: number): number {
   if (!Number.isFinite(value) || value < 0) return 0;
   return Math.floor(value);
@@ -672,11 +646,6 @@ export function saveAccountLedger(
     }
   }
   return normalized;
-}
-
-/** Resets the persisted shared account ledger to zero balances and empty codex unlocks. */
-export function resetAccountLedger(storage?: RosterStorageLike | null): SharedAccountLedger {
-  return saveAccountLedger(createEmptyAccountLedger(), storage);
 }
 
 /** Reads the roster and the shared account ledger for a backup. */

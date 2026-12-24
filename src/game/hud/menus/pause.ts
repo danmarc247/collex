@@ -14,6 +14,7 @@ export function createPause(
   intents: HudIntents,
   openSettings: () => void,
   controlsHelp: HTMLElement,
+  notice?: HTMLElement,
 ) {
   const dialog = createDialog({
     title: STR.pause.heading,
@@ -50,6 +51,7 @@ export function createPause(
       }),
       outpost,
     ),
+    ...(notice ? [notice] : []),
     h('h3', { text: STR.pause.controls }),
     controlsHelp,
     h('p', { class: 'build-label', text: BUILD_LABEL }),

@@ -1,6 +1,4 @@
 /** The wings of Sector I that the board can send a player to. */
-export const SECTOR1_WING_COUNT = 5;
-
 export const SECTOR1_WING_INDICES = [1, 2, 3, 4, 5] as const;
 export type Sector1WingIndex = (typeof SECTOR1_WING_INDICES)[number];
 

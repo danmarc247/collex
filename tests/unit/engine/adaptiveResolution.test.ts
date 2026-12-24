@@ -77,6 +77,41 @@ describe('adaptive resolution (spec smooth-frames)', () => {
     expect(c.scale).toBe(1);
   });
 
+  test('a computer that is always slower than 250 ms a frame still scales down (spec slow-game-notice)', () => {
+    for (const ms of [300, 900, 4000]) {
+      const c = createAdaptiveResolution({ budgetMs: 16.6 });
+      for (let i = 0; i < 60; i++) c.update(ms);
+      expect(c.scale, `${ms} ms`).toBeCloseTo(0.6);
+    }
+  });
+
+  test('frames on both sides of 250 ms scale down too', () => {
+    const c = createAdaptiveResolution({ budgetMs: 16.6 });
+    for (let i = 0; i < 60; i++) c.update(i % 2 ? 200 : 300);
+    expect(c.scale).toBeCloseTo(0.6);
+  });
+
+  test('two long frames in a row, as around a level load, change nothing', () => {
+    const c = createAdaptiveResolution({ budgetMs: 16.6 });
+    for (let round = 0; round < 10; round++) {
+      run(c, VSYNC, 1);
+      expect(c.update(3000)).toBe(false);
+      expect(c.update(700)).toBe(false);
+    }
+    run(c, VSYNC, 1);
+    expect(c.scale).toBe(1);
+  });
+
+  test('long frames before a reset do not count with those after it', () => {
+    const c = createAdaptiveResolution({ budgetMs: 16.6 });
+    for (let i = 0; i < 20; i++) {
+      c.update(900);
+      c.update(900);
+      c.reset();
+    }
+    expect(c.scale).toBe(1);
+  });
+
   test('a 120 Hz display is judged against the 8.3 ms budget', () => {
     const c = createAdaptiveResolution({ budgetMs: 8.3 });
     run(c, 1000 / 120, 3);

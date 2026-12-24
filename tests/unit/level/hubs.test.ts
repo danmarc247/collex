@@ -305,7 +305,7 @@ describe('Each hub announces its own name', () => {
     assert.equal(new Set([0, 1, 2, 3, 4].map((d) => placeName('hub', d))).size, 5, 'five hubs, five names');
   });
 
-  test('the finale uses the Wet Room label without renaming ordinary Stacks floors', () => {
+  test('the finale has its own name without renaming ordinary Stacks floors', () => {
     assert.equal(placeName('stacks', 0, 'wet_room_finale'), 'SUB-LEVEL 00 // CONDENSER PLENUM');
     assert.equal(placeName('stacks', 3, 'bloom_gallery'), 'THE STACKS // FLOOR 3');
   });

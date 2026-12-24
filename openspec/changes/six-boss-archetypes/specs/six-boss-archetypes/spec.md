@@ -23,11 +23,22 @@ The Sector V Finale boss (`THE PALE SOVEREIGN`, `ref-65` & `ref-66`) SHALL rende
 - **THEN** a visible `TelegraphLayer` warning geometry renders along the exact impact trajectory before damage resolves
 
 ### Requirement: Sunlit split-monolith Finale chamber
-When the active tileset is the Sector V Finale (`wet_room_finale`, `ref-71`), `LevelView` SHALL construct monumental brutalist split monoliths with concentric crimson-rimmed circular apertures, calm geometric water channels, horizon greenery, drifting aerial silhouettes, and directional sunlight bands synchronized with `createTakramAtmosphere`.
+The last arena (`wet_room_finale`, `ref-71`) SHALL open onto daylight as a backdrop behind its dark, flooded floor and the chair: split concrete slabs with round, crimson-rimmed openings, and behind them a painted view of water, shore, sunlit sky and still birds. The backdrop SHALL stand on every quality tier, in no other place, and outside the walkable floor.
 
-#### Scenario: Finale landmark presence and daylight scatter
-- **WHEN** `LevelView` builds a level with the Sector V Finale tileset (`?forceWebGL=1`)
-- **THEN** `createTakramAtmosphere` reports `active: true`, the split-monolith landmark group is mounted in the level scene, and total draw calls remain within the active quality tier budget
+#### Scenario: Backdrop belongs to the last arena
+- **WHEN** the arena is drawn on the low tier and then left
+- **THEN** the backdrop was there, its geometry is freed, and no other place has one
+
+### Requirement: The Finale backdrop leaves the fight as it is
+The backdrop of the last arena SHALL NOT change the light on the floor, the fight, its marks or their contrast. Parts between the camera and the arena SHALL sink out of view. The backdrop SHALL NOT blink or flash, and SHALL stand still with reduced motion.
+
+#### Scenario: Daylight behind an unchanged floor
+- **WHEN** the arena is drawn on the mid tier with `?forceWebGL=1`, from the chair and from eight places near its wall, with and without the backdrop
+- **THEN** daylight shows beyond the floor, no pixel of the walkable floor differs by more than 2 of 255 steps, and the backdrop adds two draw calls within the tier budget
+
+#### Scenario: Calm light
+- **WHEN** the backdrop is drawn twice, one second apart
+- **THEN** without edge smoothing no pixel differs by more than 8 of 255 steps, with it at most 20 pixels of a 480 × 270 picture do, and none differs at all with reduced motion
 
 ### Requirement: Pure hard sci-fi presentation
 All boss names, telegraph identifiers, UI callouts, and Finale chamber descriptions across all 6 archetypes SHALL use 100% hard science-fiction terminology with zero theatrical or film-set words and zero names of other games.

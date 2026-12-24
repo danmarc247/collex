@@ -35,6 +35,7 @@ import { createPlayLayer } from './playLayer';
 import { bindRootPresentation } from './rootPresentation';
 import { createSettings } from './settings';
 import { createSkillLoadoutPanel } from './skillLoadoutPanel';
+import { createSlowNotice } from './slowNotice';
 import { createStationPanel } from './stations/index';
 import { createUi } from './ui';
 import { createWorldMap } from './worldMap';
@@ -147,7 +148,9 @@ export function createHud(
   });
   const controlsHelp = createControlsHelp();
   const openSettingsFromPause = () => setSettings(true);
-  const pause = createPause(ui, intents, openSettingsFromPause, controlsHelp.el);
+  const slowNotice = createSlowNotice(ui, intents);
+  slotRegistry.register(slowNotice.widget);
+  const pause = createPause(ui, intents, openSettingsFromPause, controlsHelp.el, slowNotice.menuEl);
   const dead = createDead(ui, intents);
   const worldMap = createWorldMap(intents);
   el.append(

@@ -1,4 +1,4 @@
-/** Ids of Lens and Cue effects and what a calibration level adds. */
+/** Ids of Lens and Cue effects. */
 
 export const LENS_EFFECT_IDS = [
   'sodium_overdrive',
@@ -13,6 +13,3 @@ export type CueEffectId = (typeof CUE_EFFECT_IDS)[number];
 
 export const SOCKET_SLOT_KINDS = ['lens', 'cue'] as const;
 export type SocketSlotKind = (typeof SOCKET_SLOT_KINDS)[number];
-
-export const RIG_CALIBRATION_ARMOR_PER_LEVEL = 10;
-export const RIG_CALIBRATION_SHIELD_PER_LEVEL = 20;

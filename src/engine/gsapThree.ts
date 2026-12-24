@@ -2,7 +2,7 @@
  * GSAP Three.js Character & Object3D Animation Adapter (`gsap@3.15.1`).
  *
  * Drives crisp, organic logarithmic/elastic secondary motion on Three.js `Object3D`s
- * (character hit squash-and-stretch, spawn pop-in, weapon impact recoil, loot bounce)
+ * (hit squash-and-stretch)
  * without touching simulation state. Skipped under reduced motion (HUD setting, OS preference) and
  * `?test=1`; the end scale is still set at once.
  */
@@ -42,35 +42,6 @@ export function pulseHitSquash(obj: THREE.Object3D, baseScale: number, crit: boo
       y: baseScale,
       z: baseScale,
       duration: crit ? 0.22 : 0.15,
-      ease: 'expo.out',
-      onComplete: () => {
-        if (activeTweens.get(obj) === tween) activeTweens.delete(obj);
-      },
-    },
-  );
-  activeTweens.set(obj, tween);
-}
-
-/** Organic logarithmic pop-in for newly spawned characters, bosses, or loot props. */
-export function pulseSpawnPop(obj: THREE.Object3D, targetScale: number): void {
-  markUsed('gsap');
-  stopExisting(obj);
-  if (isReducedMotion()) {
-    obj.scale.set(targetScale, targetScale, targetScale);
-    return;
-  }
-  const tween = gsap.fromTo(
-    obj.scale,
-    {
-      x: targetScale * 0.65,
-      y: targetScale * 1.2,
-      z: targetScale * 0.65,
-    },
-    {
-      x: targetScale,
-      y: targetScale,
-      z: targetScale,
-      duration: 0.28,
       ease: 'expo.out',
       onComplete: () => {
         if (activeTweens.get(obj) === tween) activeTweens.delete(obj);

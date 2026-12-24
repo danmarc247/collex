@@ -4,7 +4,6 @@ import { describe, expect, test } from 'vitest';
 import {
   ACT1_OPERATOR_BEATS,
   getNextUnreadBeat,
-  getOperatorBeaconStates,
   HUB_OPERATOR_IDS,
   type HubDialogueProgress,
   type HubOperatorId,
@@ -20,6 +19,10 @@ function makeProgress(overrides: Partial<HubDialogueProgress> = {}): HubDialogue
     ...overrides,
   };
 }
+
+/** The next scene each operator has to tell, as the overhead beacons use it. */
+const nextBeats = (progress: HubDialogueProgress) =>
+  HUB_OPERATOR_IDS.map((id) => getNextUnreadBeat(id, progress)?.id ?? null);
 
 describe('Hub NPC Interaction Router (Outpost-04 Sector I)', () => {
   test('maps every Hub operator to their dedicated station activity', () => {
@@ -62,7 +65,7 @@ describe('Hub NPC Interaction Router (Outpost-04 Sector I)', () => {
     }
   });
 
-  test('initial arrival returns each operator initial beat and lights all three beacons', () => {
+  test('initial arrival returns each operator initial beat and leaves all three with something to say', () => {
     const progress = makeProgress();
 
     const merchantBeat = getNextUnreadBeat('merchant', progress);
@@ -76,11 +79,11 @@ describe('Hub NPC Interaction Router (Outpost-04 Sector I)', () => {
     expect(supervisorBeat?.id).toBe('supervisor_sector01_briefing');
     expect(supervisorBeat?.inkKnot).toBe('ch01_kroll_briefing');
 
-    expect(getOperatorBeaconStates(progress)).toEqual({
-      merchant: { hasUnread: true, unreadCount: 1, nextBeatId: 'merchant_arrival' },
-      gaffer: { hasUnread: true, unreadCount: 1, nextBeatId: 'gaffer_rig_calibration' },
-      supervisor: { hasUnread: true, unreadCount: 1, nextBeatId: 'supervisor_sector01_briefing' },
-    });
+    expect(nextBeats(progress)).toEqual([
+      'merchant_arrival',
+      'gaffer_rig_calibration',
+      'supervisor_sector01_briefing',
+    ]);
   });
 
   test('resolves to dialogue mode with fallbackActivity when unread beat exists, then auto-hands off to activity mode once exhausted', () => {
@@ -108,25 +111,17 @@ describe('Hub NPC Interaction Router (Outpost-04 Sector I)', () => {
       });
     }
 
-    expect(getOperatorBeaconStates(exhausted)).toEqual({
-      merchant: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-      gaffer: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-      supervisor: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-    });
+    expect(nextBeats(exhausted)).toEqual([null, null, null]);
   });
 
-  test('lights merchant beacon after first death and keeps gaffer/supervisor extinguished', () => {
+  test('after the first death only the merchant has something new to say', () => {
     const progress = makeProgress({
       seenBeatIds: new Set(['merchant_arrival', 'gaffer_rig_calibration', 'supervisor_sector01_briefing']),
       clearedZones: new Set<string>(),
       deaths: 1,
     });
 
-    expect(getOperatorBeaconStates(progress)).toEqual({
-      merchant: { hasUnread: true, unreadCount: 1, nextBeatId: 'merchant_post_first_death' },
-      gaffer: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-      supervisor: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-    });
+    expect(nextBeats(progress)).toEqual(['merchant_post_first_death', null, null]);
 
     const merchantInteract = resolveOperatorInteraction('merchant', progress);
     expect(merchantInteract.mode).toBe('dialogue');
@@ -141,13 +136,6 @@ describe('Hub NPC Interaction Router (Outpost-04 Sector I)', () => {
       seenBeatIds: ['merchant_arrival'],
       clearedZones: ['corroded_noir', 'subdeck_media'],
       deaths: 1,
-    });
-
-    const beacons = getOperatorBeaconStates(progress);
-    expect(beacons.merchant).toEqual({
-      hasUnread: true,
-      unreadCount: 3,
-      nextBeatId: 'merchant_post_subdeck_media',
     });
 
     expect(getNextUnreadBeat('merchant', progress)?.id).toBe('merchant_post_subdeck_media');
@@ -191,11 +179,6 @@ describe('Hub NPC Interaction Router (Outpost-04 Sector I)', () => {
       clearedZones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
     });
     expect(getNextUnreadBeat('supervisor', allThreeZones)?.id).toBe('supervisor_outpost2_authorization');
-    expect(getOperatorBeaconStates(allThreeZones).supervisor).toEqual({
-      hasUnread: true,
-      unreadCount: 2,
-      nextBeatId: 'supervisor_outpost2_authorization',
-    });
 
     const afterAuth = makeProgress({
       seenBeatIds: [...seenEarlier, 'supervisor_outpost2_authorization'],
@@ -258,12 +241,7 @@ describe('Hub NPC Interaction Router (Outpost-04 Sector I)', () => {
     ]);
 
     expect(seen.size).toBe(ACT1_OPERATOR_BEATS.length);
-    const finalBeacons = getOperatorBeaconStates({ seenBeatIds: seen, clearedZones: cleared, deaths });
-    expect(finalBeacons).toEqual({
-      merchant: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-      gaffer: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-      supervisor: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-    });
+    expect(nextBeats({ seenBeatIds: seen, clearedZones: cleared, deaths })).toEqual([null, null, null]);
   });
 
   test('hubInteractionRouter source has zero three/DOM/random/wall-clock or window/document references', () => {

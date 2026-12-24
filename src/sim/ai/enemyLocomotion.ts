@@ -2,7 +2,6 @@ import { ENEMY_ROSTER, type Sector1EnemyKind } from '../enemies/roster';
 import type { NavGrid } from '../sim';
 import { moveEnemy } from '../systems/collide';
 import {
-  type CornerGlideResult,
   getSurfaceTraction,
   LOCOMOTION_STEP_S,
   projectTangentialSlide,
@@ -47,10 +46,9 @@ export interface EnemyInertiaProfile {
   readonly microTurnMaxRad: number;
   /** Braking rate multiplier during sharp direction reversals (> 90 deg). */
   readonly pivotBrakeMult: number;
-  /** Maximum protruding corner clip depth (m) eligible for automatic corner-glide. */
-  readonly cornerGlideMaxOverlap: number;
-  /** Maximum lateral corner-glide positional nudge (m/step). */
-  readonly cornerGlideNudge: number;
+  /** Not read any more. Still set by the understudy profile in `systems/enemies/step.ts`; remove both together. */
+  readonly cornerGlideMaxOverlap?: number;
+  readonly cornerGlideNudge?: number;
   /** True for hovering archetypes unaffected by ground surface drag. */
   readonly flying: boolean;
 }
@@ -81,8 +79,6 @@ export const ENEMY_INERTIA_PROFILES = {
     turnSpeedRetention: 0.9,
     microTurnMaxRad: 30 * DEG,
     pivotBrakeMult: 1.8,
-    cornerGlideMaxOverlap: 0.24,
-    cornerGlideNudge: 0.12,
     flying: ENEMY_ROSTER.standin.flying,
   },
   runner: {
@@ -97,8 +93,6 @@ export const ENEMY_INERTIA_PROFILES = {
     turnSpeedRetention: 0.94,
     microTurnMaxRad: 35 * DEG,
     pivotBrakeMult: 2.1,
-    cornerGlideMaxOverlap: 0.25,
-    cornerGlideNudge: 0.14,
     flying: ENEMY_ROSTER.runner.flying,
   },
   enforcer: {
@@ -113,8 +107,6 @@ export const ENEMY_INERTIA_PROFILES = {
     turnSpeedRetention: 0.82,
     microTurnMaxRad: 22 * DEG,
     pivotBrakeMult: 1.4,
-    cornerGlideMaxOverlap: 0.22,
-    cornerGlideNudge: 0.1,
     flying: ENEMY_ROSTER.enforcer.flying,
   },
   heretic: {
@@ -129,8 +121,6 @@ export const ENEMY_INERTIA_PROFILES = {
     turnSpeedRetention: 0.88,
     microTurnMaxRad: 28 * DEG,
     pivotBrakeMult: 1.65,
-    cornerGlideMaxOverlap: 0.24,
-    cornerGlideNudge: 0.12,
     flying: ENEMY_ROSTER.heretic.flying,
   },
   drone: {
@@ -145,8 +135,6 @@ export const ENEMY_INERTIA_PROFILES = {
     turnSpeedRetention: 0.95,
     microTurnMaxRad: 35 * DEG,
     pivotBrakeMult: 1.75,
-    cornerGlideMaxOverlap: 0.25,
-    cornerGlideNudge: 0.14,
     flying: ENEMY_ROSTER.drone.flying,
   },
 } as const satisfies Record<EnemyLocomotionArchetype, EnemyInertiaProfile>;
@@ -310,78 +298,6 @@ export function stepEnemyVelocityRamp(
   }
 
   return { vx: nextDirX * nextSpeed, vz: nextDirZ * nextSpeed };
-}
-
-/**
- * Computes a deterministic lateral corner-glide nudge and steered velocity when brushing a
- * protruding hex corner within the archetype's `cornerGlideMaxOverlap` margin.
- */
-export function computeEnemyHexCornerGlide(
-  px: number,
-  pz: number,
-  vx: number,
-  vz: number,
-  cornerX: number,
-  cornerZ: number,
-  radius: number,
-  archetype: EnemyLocomotionArchetype | EnemyInertiaProfile = 'standin',
-): CornerGlideResult {
-  const speed = Math.hypot(vx, vz);
-  if (speed <= 1e-6 || radius <= 0) {
-    return { active: false, nudgeX: 0, nudgeZ: 0, vx, vz, clipDepth: 0 };
-  }
-
-  const profile = getEnemyInertiaProfile(archetype);
-  const dirX = vx / speed;
-  const dirZ = vz / speed;
-  const toCornerX = cornerX - px;
-  const toCornerZ = cornerZ - pz;
-  const forward = toCornerX * dirX + toCornerZ * dirZ;
-  const dist = Math.hypot(toCornerX, toCornerZ);
-
-  if (forward < -radius * 0.25 || dist > radius + profile.cornerGlideMaxOverlap) {
-    return { active: false, nudgeX: 0, nudgeZ: 0, vx, vz, clipDepth: 0 };
-  }
-
-  const perpX = -dirZ;
-  const perpZ = dirX;
-  const lateral = (px - cornerX) * perpX + (pz - cornerZ) * perpZ;
-  const absLateral = Math.abs(lateral);
-  const clipDepth = radius - absLateral;
-
-  if (absLateral <= 1e-6 || clipDepth <= 0 || clipDepth > profile.cornerGlideMaxOverlap) {
-    return { active: false, nudgeX: 0, nudgeZ: 0, vx, vz, clipDepth: 0 };
-  }
-
-  const sign = lateral > 0 ? 1 : -1;
-  const clearX = sign * perpX;
-  const clearZ = sign * perpZ;
-  const nudgeMag = Math.min(clipDepth + 0.02, profile.cornerGlideNudge);
-
-  const steerWeight = Math.max(profile.cornerGlideNudge * 2, clipDepth / Math.max(radius, 1e-4));
-  let steeredX = dirX + clearX * steerWeight;
-  let steeredZ = dirZ + clearZ * steerWeight;
-
-  if (dist > 1e-6 && dist <= radius) {
-    const outNx = (px - cornerX) / dist;
-    const outNz = (pz - cornerZ) / dist;
-    const projected = projectTangentialSlide(steeredX, steeredZ, outNx, outNz);
-    steeredX = projected.vx;
-    steeredZ = projected.vz;
-  }
-
-  const sLen = Math.hypot(steeredX, steeredZ);
-  const outVx = sLen > 1e-6 ? (steeredX / sLen) * speed : clearX * speed;
-  const outVz = sLen > 1e-6 ? (steeredZ / sLen) * speed : clearZ * speed;
-
-  return {
-    active: true,
-    nudgeX: clearX * nudgeMag,
-    nudgeZ: clearZ * nudgeMag,
-    vx: outVx,
-    vz: outVz,
-    clipDepth,
-  };
 }
 
 /**

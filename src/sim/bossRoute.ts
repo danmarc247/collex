@@ -1,44 +1,69 @@
 /** A separate path for arena enemies that cannot fit through a one-cell passage.
- * Reserve all six neighbours for a boss's body. If the player hugs a wall,
- * approach the nearest reachable cell instead of steering into the wall.
+ * Reserve all six neighbours for a boss's body. If the player stands where the boss
+ * cannot go, approach the nearest cell of the boss's own area instead of a wall.
  */
-import { freeSteps } from './bodyRoom';
 import { HEX_DIRS, hexToWorld } from './hex';
-import { cellAt, descend, fillField, UNREACHABLE } from './nav';
+import { type BossRoutes, cellAt, descend, fillField, UNREACHABLE } from './nav';
+import { openFloor } from './openFloor';
 import type { NavGrid } from './sim';
 import { NAV } from './tuning';
 
-function wideGrid(nav: NavGrid): NavGrid {
-  const walk = nav.walk.map((open, i) =>
-    open && freeSteps(nav, i % nav.w, Math.floor(i / nav.w)) === 63 ? 1 : 0,
-  );
-  return { ...nav, walk, dist: new Uint16Array(walk.length).fill(UNREACHABLE), target: -1 };
+/** The cell the boss stands on, or its open neighbour closest to the player after a push. 0: none. */
+function areaAt(nav: NavGrid, { floor }: BossRoutes, start: number): number {
+  const own = floor.area[start] as number;
+  if (own) return own;
+  const row = Math.floor(start / nav.w);
+  let area = 0;
+  let cost = UNREACHABLE;
+  for (const [dc, dr] of HEX_DIRS[row & 1] ?? []) {
+    const c = (start % nav.w) + dc;
+    if (c < 0 || c >= nav.w) continue;
+    const cell = (row + dr) * nav.w + c;
+    const d = nav.dist[cell] ?? UNREACHABLE;
+    if (d >= cost || !floor.area[cell]) continue;
+    cost = d;
+    area = floor.area[cell] as number;
+  }
+  return area;
+}
+
+/** The way through one area to its cell closest to the player. */
+function routeThrough(nav: NavGrid, { floor, byArea }: BossRoutes, area: number): NavGrid {
+  let route = byArea.get(area);
+  if (!route) {
+    const walk = Uint8Array.from(floor.area, (a) => (a === area ? 1 : 0));
+    route = { ...nav, walk, dist: new Uint16Array(walk.length).fill(UNREACHABLE), target: -1 };
+    byArea.set(area, route);
+  }
+  if (route.target === nav.target) return route;
+  route.target = nav.target;
+  let goal = route.walk[nav.target] ? nav.target : -1;
+  if (goal < 0) {
+    let cost = UNREACHABLE;
+    for (let i = 0; i < route.walk.length; i++) {
+      const d = nav.dist[i] ?? UNREACHABLE;
+      if (route.walk[i] && d < cost) {
+        goal = i;
+        cost = d;
+      }
+    }
+  }
+  if (goal >= 0) fillField(route, goal, route.dist, NAV.maxCost);
+  else route.dist.fill(UNREACHABLE);
+  return route;
 }
 
 export function bossDirection(nav: NavGrid, x: number, z: number, out: { x: number; z: number }): boolean {
   const start = cellAt(nav, x, z);
   if (start < 0 || nav.target < 0) return false;
-  let wide = nav.bossRoute;
-  if (!wide || wide.walk.length !== nav.walk.length) {
-    wide = wideGrid(nav);
-    nav.bossRoute = wide;
+  let routes = nav.bossRoute;
+  if (!routes || routes.floor.area.length !== nav.walk.length) {
+    routes = { floor: openFloor(nav), byArea: new Map() };
+    nav.bossRoute = routes;
   }
-  if (wide.target !== nav.target) {
-    wide.target = nav.target;
-    let goal = nav.target;
-    if (!wide.walk[goal]) {
-      let cost = UNREACHABLE;
-      for (let i = 0; i < wide.walk.length; i++) {
-        const d = nav.dist[i] ?? UNREACHABLE;
-        if (wide.walk[i] && d < cost) {
-          goal = i;
-          cost = d;
-        }
-      }
-    }
-    if (wide.walk[goal]) fillField(wide, goal, wide.dist, NAV.maxCost);
-    else wide.dist.fill(UNREACHABLE);
-  }
+  const area = areaAt(nav, routes, start);
+  if (!area) return false;
+  const wide = routeThrough(nav, routes, area);
   if (wide.walk[start]) return descend(wide, wide.dist, x, z, out);
   // A push or a temporary barrier may leave the boss outside its clearance field.
   const row = Math.floor(start / nav.w);

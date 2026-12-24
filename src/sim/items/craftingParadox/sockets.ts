@@ -64,11 +64,6 @@ export type SocketExtractResult =
       readonly cost: SocketCost | null;
     };
 
-/** Returns true if an item is a gear piece capable of holding Lens/Cue sockets (Tier 5–6 Rig Frame). */
-export function hasSocketSupport(item: Pick<Item, 'kind' | 'tier' | 'sockets'> | null | undefined): boolean {
-  return Boolean(item && isGearSlot(item.kind) && item.sockets !== null);
-}
-
 /** Returns true if an item is protected by the player lock flag (`locked: true`). */
 export function isItemLockedForCrafting(item: Pick<Item, 'locked'> | null | undefined): boolean {
   return item?.locked === true;

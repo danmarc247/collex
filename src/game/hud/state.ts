@@ -179,6 +179,8 @@ export interface HubLabel {
 /** View model of the HUD. Written once per frame by the game; the HUD reads nothing else. */
 export interface HudState {
   saveWarning?: boolean;
+  /** The game stayed slow: the tier to offer, or null when there is no lower one. */
+  slowGame?: { readonly lower: 'low' | 'minimal' | null };
   flow: FlowName;
   scene: SceneId;
   /** Display name of the place, for example "TENEMENT ROW" or "THE STACKS // FLOOR 3". */
@@ -313,6 +315,8 @@ export interface HudIntents {
   /** The story dialog was closed before the last answer. */
   postponeStory?(): void;
   newTake?(): void;
+  /** Saves, loads the page again and goes on with this character. */
+  restart?(): void;
   activateSkill?(slotIndex: SkillSlotIndex): void;
   pickupDrop?(dropEntityId: number, worldX?: number, worldZ?: number): void;
   skipPrologue?(): void;

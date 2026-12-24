@@ -35,15 +35,6 @@ A change of place name or depth SHALL play a banner entrance (0.55 s fall-in of 
 - **WHEN** the streak rises from 1 to 2
 - **THEN** the counter stays hidden and no pulse plays
 
-### Requirement: Character motion
-
-A spawn pop-in SHALL start at 0.65 times the target scale in x and z and 1.2 in y and settle over 280 ms. This motion and the hit squash of `feedback-effects` SHALL change only the render object, never simulation state.
-
-#### Scenario: Spawn
-
-- **WHEN** an enemy spawns while motion is allowed
-- **THEN** its root scale starts at 0.65, 1.2 and 0.65 times the target and settles within 280 ms, and the simulation snapshot is unaffected
-
 ### Requirement: Scalar tween helper
 The motion module SHALL offer a tween for any number (duration in seconds, the curve [0.16, 1, 0.3, 1]) that jumps straight to the end value when motion is skipped.
 

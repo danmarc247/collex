@@ -18,7 +18,7 @@ import type { HubStationKind } from '../../../src/sim/level/hubs/types';
 import { LevelSchema } from '../../../src/sim/level/schema';
 import {
   ACT2_OPERATOR_BEATS,
-  getOutpost2BeaconStates,
+  getNextUnreadBeat,
   resolveOperatorInteraction,
 } from '../../../src/sim/npc/hubInteractionRouter';
 import { step } from '../../../src/sim/step';
@@ -228,15 +228,9 @@ describe('Outpost II reactive hub2_* Ink knots in story/act2.ink', () => {
   test('ACT2_OPERATOR_BEATS routes Outpost II beacons & zone-clear progressions at hubDepth 1', () => {
     expect(ACT2_OPERATOR_BEATS.length).toBeGreaterThanOrEqual(HUB2_KNOTS.length);
     const seen = new Set<string>();
-    const initialBeacons = getOutpost2BeaconStates({
-      seenBeatIds: seen,
-      clearedZones: [],
-      deaths: 0,
-      hubDepth: 1,
-    });
-    expect(initialBeacons.merchant.hasUnread).toBe(true);
-    expect(initialBeacons.gaffer.hasUnread).toBe(true);
-    expect(initialBeacons.supervisor.hasUnread).toBe(true);
+    const arrival = { seenBeatIds: seen, clearedZones: [], deaths: 0, hubDepth: 1 };
+    for (const id of ['merchant', 'gaffer', 'supervisor'])
+      expect(getNextUnreadBeat(id, arrival)).not.toBeNull();
 
     const firstMerchant = resolveOperatorInteraction('merchant', {
       seenBeatIds: seen,

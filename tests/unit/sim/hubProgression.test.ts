@@ -1,25 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  advanceHubShiftIntro,
   aggregateTelemetryWall,
   clearOperatorDebrief,
-  computeStagingEvolution,
   createDebriefTracker,
-  createHubProgression,
   DebriefTrackerSchema,
   formatTicksAsShiftDuration,
   HUB_OPERATOR_DIRECTORY,
   HUB_OPERATOR_IDS,
   HubTelemetryWallSchema,
-  recordExtractionRun,
   SECTOR_01_TOTAL_ZONES,
   SECTOR_01_WING_IDS,
   SECTOR_01_ZONE_DIRECTORY,
   SECTOR_01_ZONE_IDS,
-  STAGING_EVOLUTION_CONSTANTS,
-  StagingEvolutionSchema,
   snapshotDebriefBeacons,
-  snapshotHubProgression,
   syncDebriefsFromProgress,
   unlockOperatorDebrief,
 } from '../../../src/sim/npc/hubProgression';
@@ -29,37 +22,6 @@ const BANNED_FILM_TERMS =
   /\b(movie|film|director|greenroom|gaffer|take|cut|audience|actor|cast|rehearsal|script|soundstage|clapper|backstage|cinema)\b/i;
 
 describe('Outpost-04 Hub Progression, Debrief Beacons & Telemetry Wall (src/sim/npc/hubProgression.ts)', () => {
-  describe('ShiftIntro Hub Integration', () => {
-    it('starts in arrival_lift by default and unlocks hub modules upon completion', () => {
-      let state = createHubProgression();
-      const s0 = snapshotHubProgression(state);
-      expect(s0.shiftIntro.beat).toBe('arrival_lift');
-      expect(s0.hubModulesUnlocked).toBe(false);
-
-      state = advanceHubShiftIntro(state, 'arrived');
-      state = advanceHubShiftIntro(state, 'talked_kroll');
-      state = advanceHubShiftIntro(state, 'equipped_or_drawn');
-      state = advanceHubShiftIntro(state, 'entered_gate');
-
-      const sEnd = snapshotHubProgression(state);
-      expect(sEnd.shiftIntro.beat).toBe('complete');
-      expect(sEnd.shiftIntro.skipped).toBe(false);
-      expect(sEnd.hubModulesUnlocked).toBe(true);
-      expect(Object.isFrozen(sEnd)).toBe(true);
-    });
-
-    it('immediately completes shiftIntro and unlocks hub modules when skipIntro is true (?test=1)', () => {
-      const state = createHubProgression({ skipIntro: true });
-      const snap = snapshotHubProgression(state);
-      expect(snap.shiftIntro.beat).toBe('complete');
-      expect(snap.shiftIntro.skipped).toBe(true);
-      expect(snap.hubModulesUnlocked).toBe(true);
-
-      // Post-complete events are strict no-ops.
-      expect(advanceHubShiftIntro(state, 'arrived')).toBe(state);
-    });
-  });
-
   describe('Operator Debrief Beacons (pell, solis, kroll)', () => {
     it('initializes with no unread dialogue, no overhead ! markers, and no minimap pins', () => {
       const tracker = createDebriefTracker();
@@ -187,7 +149,7 @@ describe('Outpost-04 Hub Progression, Debrief Beacons & Telemetry Wall (src/sim/
       expect(HubTelemetryWallSchema.safeParse(wall).success).toBe(true);
     });
 
-    it('clamps wingsCleared to 0..5, derives from save.run.sectorsCleared, and updates boss plaque on extraction', () => {
+    it('clamps wingsCleared to 0..5, derives from save.run.sectorsCleared, and updates the boss plaque', () => {
       const fromSave = aggregateTelemetryWall({
         save: {
           run: {
@@ -218,11 +180,11 @@ describe('Outpost-04 Hub Progression, Debrief Beacons & Telemetry Wall (src/sim/
       });
       expect(initialWall.wingsCleared).toBe(2);
 
-      const updated = recordExtractionRun(initialWall, {
-        clearedWingId: 'wing_05_capstone',
-        raresNeutralizedDelta: 2,
+      const updated = aggregateTelemetryWall({
+        clearedWingIds: ['wing_05_capstone', 'wing_01_intake', 'wing_03_sump'],
+        raresNeutralized: 5,
         bossDefeated: true,
-        extractionTicks: 2700,
+        fastestExtractionTicks: 2700,
       });
 
       expect(updated.wingsCleared).toBe(3);
@@ -232,14 +194,6 @@ describe('Outpost-04 Hub Progression, Debrief Beacons & Telemetry Wall (src/sim/
       expect(updated.bossPlaqueTitle).toContain('NEUTRALIZED');
       expect(updated.fastestExtractionTicks).toBe(2700);
       expect(formatTicksAsShiftDuration(2700)).toBe('00:45.00');
-
-      // Slower subsequent extraction preserves the fastest tick record.
-      const slower = recordExtractionRun(updated, {
-        clearedWingId: 'wing_02_conduit',
-        extractionTicks: 5100,
-      });
-      expect(slower.wingsCleared).toBe(4);
-      expect(slower.fastestExtractionTicks).toBe(2700);
     });
 
     it('validates minimal payloads and rejects invalid wingsCleared or negative counters via HubTelemetryWallSchema', () => {
@@ -298,99 +252,17 @@ describe('Outpost-04 Hub Progression, Debrief Beacons & Telemetry Wall (src/sim/
       expect(z1.clearedZoneIds).toEqual(['corroded_noir']);
       expect(z1.zoneProgressLabel).toBe('SECTOR 01 // 1/3 ZONES CLEARED');
 
-      const z2 = recordExtractionRun(z1, {
-        clearedZoneId: 'subdeck_media',
-        raresNeutralizedDelta: 1,
-        extractionTicks: 2400,
-      });
+      const z2 = aggregateTelemetryWall({ clearedZones: ['subdeck_media', 'corroded_noir'] });
       expect(z2.zonesCleared).toBe(2);
       expect(z2.clearedZoneIds).toEqual(['corroded_noir', 'subdeck_media']);
       expect(z2.zoneProgressLabel).toBe('SECTOR 01 // 2/3 ZONES CLEARED');
 
-      const z3 = recordExtractionRun(z2, {
-        clearedZoneId: 'cyanotype_vault',
-        bossDefeated: true,
-        extractionTicks: 1800,
-      });
+      const z3 = aggregateTelemetryWall({ clearedZones: [...SECTOR_01_ZONE_IDS], bossDefeated: true });
       expect(z3.zonesCleared).toBe(3);
       expect(z3.clearedZoneIds).toEqual(['corroded_noir', 'subdeck_media', 'cyanotype_vault']);
       expect(z3.bossDefeated).toBe(true);
       expect(z3.bossPlaqueTitle).toContain('NEUTRALIZED');
       expect(HubTelemetryWallSchema.safeParse(z3).success).toBe(true);
-    });
-  });
-
-  describe('Deterministic Environmental Evolution ("The Staging Shows")', () => {
-    it('starts clean at (deaths=0, runs=0, know=0) with zero anomalies active', () => {
-      const state = computeStagingEvolution({ deaths: 0, runs: 0, know: 0 });
-      expect(state.stackedCrateCount).toBe(0);
-      expect(state.identicalBatchAnomaly).toBe(false);
-      expect(state.chronometerFrozen).toBe(false);
-      expect(state.chronometerDisplay).toBe('04:04');
-      expect(state.countermeasureHighlight).toBe(false);
-      expect(state.countermeasureTier).toBe(0);
-      expect(state.knowledgeBand).toBe(0);
-      expect(StagingEvolutionSchema.safeParse(state).success).toBe(true);
-      expect(Object.isFrozen(state)).toBe(true);
-    });
-
-    it('stacks identical-batch supply crates deterministically across run milestones', () => {
-      const expectedByRuns: readonly [number, number][] = [
-        [0, 0],
-        [1, 1],
-        [2, 2],
-        [3, 2],
-        [4, 3],
-        [7, 4],
-        [10, 5],
-        [15, 6],
-        [40, 6],
-      ];
-
-      for (const [runs, expectedCrates] of expectedByRuns) {
-        const evo = computeStagingEvolution({ deaths: 0, runs, know: 0 });
-        expect(evo.stackedCrateCount).toBe(expectedCrates);
-        expect(evo.identicalBatchSerial).toBe(STAGING_EVOLUTION_CONSTANTS.crateBatchSerial);
-        expect(evo.identicalBatchAnomaly).toBe(expectedCrates >= 2);
-      }
-    });
-
-    it('freezes wall chronometer with accumulated shift duration and highlights post-death countermeasures', () => {
-      const afterOneDeath = computeStagingEvolution({ deaths: 1, runs: 1, know: 10 });
-      expect(afterOneDeath.countermeasureHighlight).toBe(true);
-      expect(afterOneDeath.countermeasureTier).toBe(1);
-      expect(afterOneDeath.chronometerFrozen).toBe(false);
-
-      const act1Threshold = computeStagingEvolution({ deaths: 2, runs: 5, know: 28 });
-      expect(act1Threshold.chronometerFrozen).toBe(true);
-      expect(act1Threshold.knowledgeBand).toBe(1);
-      expect(act1Threshold.accumulatedShiftMinutes).toBe(5 * 14 + 2 * 9);
-      expect(act1Threshold.chronometerDisplay).toContain('04:04');
-      expect(act1Threshold.accumulatedShiftLabel).toContain('01H 28M');
-      expect(act1Threshold.countermeasureHighlight).toBe(true);
-      expect(act1Threshold.countermeasureTier).toBe(1);
-
-      const highProgression = computeStagingEvolution({ deaths: 6, runs: 15, know: 72 });
-      expect(highProgression.knowledgeBand).toBe(2);
-      expect(highProgression.countermeasureTier).toBe(3);
-      expect(highProgression.stackedCrateCount).toBe(6);
-      expect(highProgression.chronometerFrozen).toBe(true);
-    });
-
-    it('is strictly deterministic without Math.random or Date.now', () => {
-      const randomSpy = vi.spyOn(Math, 'random');
-      const dateNowSpy = vi.spyOn(Date, 'now');
-
-      try {
-        const a = computeStagingEvolution({ deaths: 3, runs: 8, know: 42 });
-        const b = computeStagingEvolution({ deaths: 3, runs: 8, know: 42 });
-        expect(a).toEqual(b);
-        expect(randomSpy).not.toHaveBeenCalled();
-        expect(dateNowSpy).not.toHaveBeenCalled();
-      } finally {
-        randomSpy.mockRestore();
-        dateNowSpy.mockRestore();
-      }
     });
   });
 

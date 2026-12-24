@@ -83,7 +83,7 @@ The limits are 135 calls and 500,000 triangles on mid and 150 calls and 200,000
 triangles on low. The test observes the batched wall outline and the live boss mesh
 during rendering, rejects backend fallback and waits for submitted WebGPU work.
 
-Compare the [four wall modes](wall-visibility.md) for covered attacks, moving edges and draw budgets on both backends.
+[Wall visibility](wall-visibility.md) describes how walls show what they cover.
 
 ### Combat label uploads
 
@@ -329,7 +329,7 @@ the production view registry, a 320 × 180 CSS canvas and WebGL 2.
 | Collex-qca0 | In Bloom Gallery an elite gained its affix and the boss triggered immunity and reinforcements below 75% health. |
 | Collex-g8eb | Foundry vent and wire models tracked trap counts. Active vents drew steam, armed wires had arcs and striking a pipe exposed a coolant pool. |
 | Collex-i11j | The HUD displayed all 46 lines of a synthetic conversation in order across 12 pages. Escape preserved the mandatory choice on the final page. |
-| Collex-0dlg | Hiding and restoring each outline pass at the same tick changed and restored framebuffer pixels for the player, enemies and attack markers. [Wall comparisons](wall-visibility.md) cover the remaining visual review. |
+| Collex-0dlg | Hiding and restoring each outline pass at the same tick changed and restored framebuffer pixels for the player, enemies and attack markers. The outline is the only wall display ([wall visibility](wall-visibility.md)). |
 | Collex-hwbs | On second visits to Synaptic Cortex and Splintered Web, isolated Enforcers approached a stationary player from over 6 m to within 3 m in at most 1,500 steps. |
 
 These checks cover gameplay and rendering. The owner still judges legibility and appearance.

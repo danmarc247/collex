@@ -384,7 +384,7 @@ Before you deploy, note the corridor clearance spec on the schematic: eighty cen
 * [Request Bloom Gallery dossier #line:hub3_philippa_arrival_007]
     What opposition is flagged inside Bloom Gallery? #speaker:k04 #line:hub3_philippa_arrival_008
     ~ learn(1)
-    Refractive sentinel frames and an ultraviolet prism controller designated Ultraviolet Choreographer. Expect sweeping beam grids. #speaker:supervisor #line:hub3_philippa_arrival_009
+    Refractive sentinel frames and an ultraviolet prism controller designated Ultraviolet Regulator. Expect sweeping beam grids. #speaker:supervisor #line:hub3_philippa_arrival_009
 * [Deploy to Bloom Gallery #line:hub3_philippa_arrival_010]
     Coordinates received. Moving to the transit bulkhead. #speaker:k04 #line:hub3_philippa_arrival_011
     Keep your transponder live once you cross the threshold, Unit. The magenta glare drops passive ping strength by half. #speaker:supervisor #line:hub3_philippa_arrival_012
@@ -392,7 +392,7 @@ Before you deploy, note the corridor clearance spec on the schematic: eighty cen
 
 === hub3_solis_bloom_clear ===
 Dr. Maren Solis wipes lilac ash from her vernier jaw with an oiled cloth, studying a cracked prism lens pulled from Bloom Gallery. #speaker:stage #mood:hush #line:hub3_solis_bloom_clear_001
-Bloom Gallery is clear and Ultraviolet Choreographer is offline, Unit K-04. Your optical baffles held clean through the lattice sweeps. #speaker:gaffer #line:hub3_solis_bloom_clear_002
+Bloom Gallery is clear and Ultraviolet Regulator is offline, Unit K-04. Your optical baffles held clean through the lattice sweeps. #speaker:gaffer #line:hub3_solis_bloom_clear_002
 I inspected the blind glass behind the gallery murals on your visor playback: those are not decorative mirrors. They are recessed observation apertures tuned straight to 400-nanometre tracking optics. #speaker:gaffer #line:hub3_solis_bloom_clear_003
 * [Record the observation apertures #line:hub3_solis_bloom_clear_004]
     ~ bump(trust_solis, 2)
@@ -412,7 +412,7 @@ I inspected the blind glass behind the gallery murals on your visor playback: th
 === hub3_odalys_bloom_clear ===
 Odalys Frame clamps a scorched sentinel forearm into the Modding Workbench vice, measuring its thread pitch with a brass gauge. #speaker:stage #line:hub3_odalys_bloom_clear_001
 Fourteen threads per centimetre, left-hand pitch. Bloom Gallery is dark, K-04, and your shoulder plating absorbed the worst of the beam shear. #speaker:proptable #line:hub3_odalys_bloom_clear_002
-Look at the torque bolts I pulled out of Ultraviolet Choreographer's servo knee: exact same custom thread pitch I milled for Unit K-03's left brace. #speaker:proptable #line:hub3_odalys_bloom_clear_003
+Look at the torque bolts I pulled out of Ultraviolet Regulator's servo knee: exact same custom thread pitch I milled for Unit K-03's left brace. #speaker:proptable #line:hub3_odalys_bloom_clear_003
 * [Match the bolt serials #line:hub3_odalys_bloom_clear_004]
     ~ k03_hash_matched = true
     ~ bump(trust_proptable, 2)

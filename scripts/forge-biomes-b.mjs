@@ -2,7 +2,7 @@
 /**
  * Deterministic Sector IV-V & Outpost Hub Landmark GLB Forge for Collex.
  *
- * Generates 8 validated, Meshopt-compressed architectural landmark GLBs
+ * Generates 7 validated, Meshopt-compressed architectural landmark GLBs
  * (<= 3,000 tris each, ground-centered pivot) using Three.js GLTFExporter
  * and gltf-transform optimize + validate:
  *  - biome_vellum_totem.glb         (ref-28: pure-white drafting monolith + black/crimson/cyan compass rings)
@@ -12,7 +12,6 @@
  *  - biome_synaptic_node_pylon.glb  (ref-27: glossy dark folded organic spire + warm gold node beacons)
  *  - biome_finale_water_curb.glb    (ref-71: crisp brutalist stepped concrete water-channel curb & crimson trim)
  *  - biome_hub_projection_frame.glb (ref-16: tall thin-mullioned Outpost-04 projection wall frame)
- *  - biome_hub_terminal_bank.glb    (ref-15: multi-bay modular technician console rack + cyan/white LEDs)
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -90,7 +89,6 @@ const MATERIAL_SPECS = {
     emissive: '#E0223C',
     emissiveIntensity: 1.45,
   },
-  emAmber: { hex: '#E59A38', roughness: 0.3, metalness: 0.12, emissive: '#E59A38', emissiveIntensity: 1.4 },
   emGold: { hex: '#D8A240', roughness: 0.28, metalness: 0.18, emissive: '#D89E38', emissiveIntensity: 1.45 },
   emMagenta: {
     hex: '#C8286C',
@@ -822,128 +820,6 @@ function buildHubProjectionFrame() {
 }
 
 // ---------------------------------------------------------------------------
-// 8. biome_hub_terminal_bank (ref-15: heavy modular technician console rack)
-// ---------------------------------------------------------------------------
-function buildHubTerminalBank() {
-  const f = new PartForge('biome_hub_terminal_bank');
-  // Weathered concrete sub-pad + dark-iron base plinth + bolted floor cable tray
-  f.chamferBox('plinth', 'weatheredConcrete', 2.98, 0.14, 1.2, 0.02, { p: [0, 0.07, 0] });
-  f.box('cable_tray', 'darkIron', 2.64, 0.045, 0.24, { p: [0, 0.16, 0.36] });
-
-  // 4-bay modular angled technician console bank
-  const bays = [
-    { x: -1.04, z: 0.04, yaw: 0.26 },
-    { x: -0.35, z: -0.08, yaw: 0 },
-    { x: 0.35, z: -0.08, yaw: 0 },
-    { x: 1.04, z: 0.04, yaw: -0.26 },
-  ];
-
-  for (let b = 0; b < bays.length; b++) {
-    const bay = bays[b];
-    const cosY = Math.cos(bay.yaw);
-    const sinY = Math.sin(bay.yaw);
-    const toWorld = (lx, ly, lz) => [bay.x + lx * cosY + lz * sinY, ly, bay.z - lx * sinY + lz * cosY];
-
-    f.chamferBox('rack_cabinets', 'darkIron', 0.64, 1.24, 0.44, 0.012, {
-      p: [bay.x, 0.76, bay.z],
-      r: [0, bay.yaw, 0],
-    });
-    f.chamferBox('desk_shelves', 'oxidizedSteel', 0.64, 0.06, 0.42, 0.008, {
-      p: toWorld(0, 0.76, 0.28),
-      r: [0.16, bay.yaw, 0],
-    });
-    f.box('faceplates', 'obsidian', 0.56, 0.66, 0.04, {
-      p: toWorld(0, 1.16, 0.12),
-      r: [-0.28, bay.yaw, 0],
-    });
-
-    // Mostly physical brass/steel patch jacks & rotary knobs, with sparse pinpoint status diodes
-    for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 4; col++) {
-        const lx = -0.18 + col * 0.12;
-        const ly = 1.38 - row * 0.14;
-        const lz = 0.08 + row * 0.04;
-        const isLed = row === 0 && (b + col) % 3 === 0;
-        const mat = isLed
-          ? col === 3
-            ? 'emAmber'
-            : 'emCyan'
-          : (row + col) % 2 === 0
-            ? 'goldTrim'
-            : 'oxidizedSteel';
-        f.cyl(
-          isLed ? 'led_matrix' : 'rotary_dials',
-          mat,
-          isLed ? 0.009 : 0.015,
-          isLed ? 0.009 : 0.015,
-          0.025,
-          6,
-          {
-            p: toWorld(lx, ly, lz),
-            r: [Math.PI / 2 - 0.28, bay.yaw, 0],
-          },
-        );
-      }
-    }
-  }
-
-  // Deterministic looping rubber patch-cable bundles across the multi-bay faceplates
-  const cableRoutes = [
-    [
-      [-1.12, 1.24, 0.22],
-      [-0.86, 0.88, 0.38],
-      [-0.45, 1.1, 0.14],
-    ],
-    [
-      [-0.42, 1.38, 0.1],
-      [-0.02, 0.84, 0.34],
-      [0.32, 1.24, 0.12],
-    ],
-    [
-      [0.24, 1.1, 0.16],
-      [0.64, 0.82, 0.36],
-      [1.08, 1.38, 0.18],
-    ],
-    [
-      [-0.95, 1.0, 0.28],
-      [-0.18, 0.78, 0.36],
-      [0.48, 1.0, 0.16],
-    ],
-    [
-      [-0.2, 1.24, 0.12],
-      [0.45, 0.84, 0.34],
-      [0.95, 1.1, 0.24],
-    ],
-  ];
-  for (const pts of cableRoutes) {
-    f.tube('patch_cables', 'rubber', pts, 0.013, 14, 5);
-  }
-
-  // Twin cantilevered oxidized-steel gooseneck task lamps
-  for (const sx of [-1, 1]) {
-    f.tube(
-      'gooseneck_lamps',
-      'oxidizedSteel',
-      [
-        [sx * 0.68, 1.44, -0.14],
-        [sx * 0.64, 1.72, 0.04],
-        [sx * 0.44, 1.74, 0.26],
-        [sx * 0.36, 1.62, 0.3],
-      ],
-      0.016,
-      12,
-      5,
-    );
-    f.cone('lamp_hoods', 'darkIron', 0.08, 0.12, 8, {
-      p: [sx * 0.35, 1.59, 0.3],
-      r: [0.22, 0, sx * -0.22],
-    });
-    f.sphere('lamp_bulbs', 'emAmber', 0.036, 6, 5, { p: [sx * 0.34, 1.54, 0.3] });
-  }
-  return f;
-}
-
-// ---------------------------------------------------------------------------
 // Catalog & Export Pipeline (Three.js GLTFExporter + gltf-transform optimize/validate)
 // ---------------------------------------------------------------------------
 const CATALOG = [
@@ -954,7 +830,6 @@ const CATALOG = [
   { id: 'biome_synaptic_node_pylon', build: buildSynapticNodePylon },
   { id: 'biome_finale_water_curb', build: buildFinaleWaterCurb },
   { id: 'biome_hub_projection_frame', build: buildHubProjectionFrame },
-  { id: 'biome_hub_terminal_bank', build: buildHubTerminalBank },
 ];
 
 function createMaterialCache() {

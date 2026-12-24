@@ -54,8 +54,8 @@ function expectSize(got: THREE.Vector3, want: THREE.Vector3): void {
 
 describe('models keep the shape of their files', () => {
   test('there are files to check', () => {
-    expect(LANDMARKS.length).toBeGreaterThan(40);
-    expect(PROPS.length).toBeGreaterThan(90);
+    expect(LANDMARKS.length).toBeGreaterThan(30);
+    expect(PROPS.length).toBeGreaterThan(60);
     expect(STATIONS).toHaveLength(4);
     expect(OPERATORS).toHaveLength(3);
   });

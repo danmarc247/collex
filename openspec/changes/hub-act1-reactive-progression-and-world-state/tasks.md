@@ -6,6 +6,7 @@
 - [ ] 2.2 Render diegetic overhead `!` markers and HUD minimap pins for active operator debriefs.
 - [x] 3.1 Implement unit test for telemetry and trophy wall data aggregation (wing clears, rare kills, boss plaque, extraction ticks) from `save.ts`.
 - [x] 3.2 Render interactive telemetry board UI inside Outpost-04.
-- [x] 4.1 Implement unit test for deterministic environmental staging evolution based on `deaths`, `runs`, and `know()`.
-- [ ] 4.2 Update Outpost-04 renderer/scene loader to reflect supply crate stacking, chronometer readout, and countermeasure gear highlights.
+
+Withdrawn on 2026-12-23 (Collex-vgu4): 4.1 and 4.2, the staging evolution. The calculation was never called by the game and has been removed.
+
 - [ ] 5.1 Run `npm run verify` and attach verification summary screenshot evidence.

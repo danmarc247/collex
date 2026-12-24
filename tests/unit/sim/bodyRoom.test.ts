@@ -226,3 +226,18 @@ test('large enemies detour around a one-cell doorway and refresh the route when 
   expect(bossDirection(nav, start.x, start.z, dir)).toBe(true);
   expect(dir.x).toBeCloseTo(1);
 });
+
+test('a boss approaches a player behind a gap from its own room, past a pocket it cannot enter', () => {
+  // A wall with a one-cell gap. Behind it stands the player, next to an open pocket.
+  const nav = room((col, row) => (col === 10 && row !== 8) || (col > 14 && row > 10));
+  const player = hexToWorld(12, 8);
+  updateFlow(nav, player.x, player.z);
+  const pos = hexToWorld(4, 15);
+  const dir = { x: 0, z: 0 };
+  for (let i = 0; i < 200 && bossDirection(nav, pos.x, pos.z, dir); i++) {
+    pos.x += 0.1 * dir.x;
+    pos.z += 0.1 * dir.z;
+  }
+  const { x, z } = hexToWorld(8, 8);
+  expect(Math.hypot(pos.x - x, pos.z - z)).toBeLessThan(1.5);
+});

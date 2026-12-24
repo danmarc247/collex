@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 /**
- * Fetches 6 additional CC0 1K PBR surface texture sets from the Poly Haven API
- * (`Diffuse` + `arm` + `nor_gl`) aligned with Batch 7:
- * dark industrial concrete, rusty corrugated steel, weathered stone, damp brick, cracked tarmac, grimy floor tiles
- * and packs them into
+ * Fetches the CC0 1K PBR surface texture set `chipped_concrete` (dark industrial concrete) from the Poly Haven API
+ * (`Diffuse` + `arm` + `nor_gl`) and packs it into
  * `public/assets/textures/ph_b7_<id>_{color,orm,normal}.webp`.
  *
  * Follows `.agents/skills/assets-sourcing/SKILL.md`:
@@ -22,23 +20,7 @@ import sharp from 'sharp';
 const UA = 'collex-asset-fetch/1.0';
 const DELAY_MS = 1050;
 
-/**
- * 6 NEW Poly Haven texture IDs not already present:
- * 1. chipped_concrete (dark industrial concrete)
- * 2. rusty_corrugated_iron (rusty corrugated steel)
- * 3. cliff_side (weathered stone)
- * 4. brick_wall_001 (damp brick)
- * 5. asphalt_01 (cracked tarmac)
- * 6. interior_tiles (grimy floor tiles)
- */
-export const B7_TEXTURE_IDS = [
-  'chipped_concrete',
-  'rusty_corrugated_iron',
-  'cliff_side',
-  'brick_wall_001',
-  'asphalt_01',
-  'interior_tiles',
-];
+export const B7_TEXTURE_IDS = ['chipped_concrete'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const outDir = join('public', 'assets', 'textures');

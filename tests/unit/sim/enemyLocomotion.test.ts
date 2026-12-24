@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import {
-  computeEnemyHexCornerGlide,
   ENEMY_INERTIA_PROFILES,
   ENEMY_LOCOMOTION_ARCHETYPES,
   ENEMY_LOCOMOTION_STEP_S,
@@ -206,49 +205,6 @@ describe('enemyLocomotion', () => {
     }
     expect(revVx).toBeLessThan(-ENEMY_INERTIA_PROFILES.standin.maxSpeed * 0.7);
     expect(Math.hypot(revVx, revVz)).toBeGreaterThan(0);
-  });
-
-  test('computeEnemyHexCornerGlide steers past a clipped corner', () => {
-    const speed = ENEMY_INERTIA_PROFILES.standin.maxSpeed;
-    // Corner-glide steers smoothly past a protruding vertex clip <= cornerGlideMaxOverlap.
-    const radius = ENEMY_INERTIA_PROFILES.standin.radius; // 0.4
-    const cornerX = 1.0;
-    const cornerZ = 0.25; // clipDepth = 0.4 - 0.25 = 0.15 <= 0.24
-    let px = 0.45;
-    let pz = 0.0;
-    let curVx = speed;
-    let curVz = 0;
-    let activeCount = 0;
-
-    for (let step = 0; step < 30; step++) {
-      const glide = computeEnemyHexCornerGlide(px, pz, curVx, curVz, cornerX, cornerZ, radius, 'standin');
-      if (glide.active) {
-        activeCount++;
-        expect(glide.clipDepth).toBeGreaterThan(0);
-        expect(glide.clipDepth).toBeLessThanOrEqual(ENEMY_INERTIA_PROFILES.standin.cornerGlideMaxOverlap);
-      }
-      curVx = glide.vx;
-      curVz = glide.vz;
-      px += curVx * DT + glide.nudgeX;
-      pz += curVz * DT + glide.nudgeZ;
-
-      const dx = px - cornerX;
-      const dz = pz - cornerZ;
-      const dist = Math.hypot(dx, dz);
-      if (dist < radius && dist > 1e-6) {
-        px = cornerX + (dx / dist) * radius;
-        pz = cornerZ + (dz / dist) * radius;
-      }
-    }
-
-    expect(activeCount).toBeGreaterThan(0);
-    expect(px).toBeGreaterThan(cornerX + 0.5);
-    expect(pz).toBeLessThan(cornerZ - radius);
-
-    // Dead-center impact does not engage corner-glide.
-    expect(
-      computeEnemyHexCornerGlide(0.5, cornerZ, speed, 0, cornerX, cornerZ, radius, 'standin').active,
-    ).toBe(false);
   });
 
   test('stepEnemyHexMove slides tangentially along hex wall edges with zero penetration or snagging', () => {

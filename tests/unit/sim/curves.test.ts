@@ -1,19 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import {
-  CURVE_MAX,
-  geometric,
-  geometricLevelsAffordable,
-  geometricSum,
-  levelsAffordable,
-  linear,
-  linearLevelsAffordable,
-  linearSum,
-  polynomial,
-  rounded,
-  softCapped,
-  stepped,
-} from '../../../src/sim/curves';
+import { CURVE_MAX, geometric, linear, polynomial, rounded, stepped } from '../../../src/sim/curves';
 import {
   calibrateCost,
   gamblePrice,
@@ -74,21 +61,13 @@ describe('curves: totality and examples', () => {
             geometric(a, b, c),
             polynomial(a, b, c, a),
             stepped(a, b, c, a),
-            softCapped(a, b, c),
-            geometricSum(a, b, c, a),
-            linearSum(a, b, c, a),
             rounded(a),
           ];
           for (const v of all) {
             expect(Number.isNaN(v)).toBe(false);
             expect(v).toBeLessThanOrEqual(CURVE_MAX);
           }
-          for (const v of [
-            linear(a, b, c),
-            geometric(a, b, c),
-            geometricSum(a, b, c, a),
-            linearSum(a, b, c, a),
-          ]) {
+          for (const v of [linear(a, b, c), geometric(a, b, c)]) {
             expect(v).toBeGreaterThanOrEqual(0);
           }
         }
@@ -97,21 +76,6 @@ describe('curves: totality and examples', () => {
   test('linear honours a floor', () => {
     expect(linear(1, -0.02, 99, 0.3)).toBe(0.3);
     expect(linear(1, -0.02, 10, 0.3)).toBeCloseTo(0.8, 12);
-  });
-
-  test('worked cost example: five levels from step 2 at 100 * 1.5^n', () => {
-    // 225 + 337.5 + 506.25 + 759.375 + 1139.0625
-    expect(geometricSum(100, 1.5, 2, 5)).toBeCloseTo(2967.1875, 9);
-    expect(geometricLevelsAffordable(3000, 100, 1.5, 2)).toBe(5);
-    expect(geometricLevelsAffordable(2967, 100, 1.5, 2)).toBe(4);
-    expect(linearSum(10, 5, 0, 4)).toBe(10 + 15 + 20 + 25);
-  });
-
-  test('soft cap', () => {
-    expect(softCapped(50, 100, 200)).toBe(50);
-    expect(softCapped(100, 100, 200)).toBe(100);
-    expect(softCapped(1e6, 100, 200)).toBeLessThanOrEqual(200);
-    expect(softCapped(300, 100, 100)).toBe(100);
   });
 });
 
@@ -132,81 +96,6 @@ describe('curves: properties', () => {
           expect(stepped(b, s, lo, 3)).toBeLessThanOrEqual(stepped(b, s, hi, 3));
           const g = 1 + (s % 1);
           expect(geometric(b, g, lo)).toBeLessThanOrEqual(geometric(b, g, hi));
-        },
-      ),
-    );
-  });
-
-  test('soft cap is monotonic, identity under the knee and below the cap', () => {
-    fc.assert(
-      fc.property(
-        fc.double({ min: 0, max: 1e5, noNaN: true }),
-        fc.double({ min: 0, max: 1e5, noNaN: true }),
-        fc.double({ min: 0, max: 500, noNaN: true }),
-        fc.double({ min: 1, max: 500, noNaN: true }),
-        (a, b, knee, room) => {
-          const cap = knee + room;
-          const [lo, hi] = a <= b ? [a, b] : [b, a];
-          expect(softCapped(lo, knee, cap)).toBeLessThanOrEqual(softCapped(hi, knee, cap));
-          expect(softCapped(hi, knee, cap)).toBeLessThanOrEqual(cap);
-          if (lo <= knee) expect(softCapped(lo, knee, cap)).toBe(lo);
-        },
-      ),
-    );
-  });
-
-  test('closed-form sums equal the loop sums', () => {
-    fc.assert(
-      fc.property(
-        fc.double({ min: 1, max: 500, noNaN: true }),
-        fc.double({ min: 1, max: 1.5, noNaN: true }),
-        fc.integer({ min: 0, max: 30 }),
-        fc.integer({ min: 0, max: 30 }),
-        (base, growth, from, n) => {
-          let loop = 0;
-          for (let i = from; i < from + n; i++) loop += geometric(base, growth, i);
-          const closed = geometricSum(base, growth, from, n);
-          expect(Math.abs(closed - loop)).toBeLessThanOrEqual(1e-9 * Math.max(1, loop));
-          let lloop = 0;
-          for (let i = from; i < from + n; i++) lloop += linear(base, growth, i);
-          const lclosed = linearSum(base, growth, from, n);
-          expect(Math.abs(lclosed - lloop)).toBeLessThanOrEqual(1e-9 * Math.max(1, lloop));
-        },
-      ),
-    );
-  });
-
-  test('affordable levels never exceed the budget and are maximal', () => {
-    fc.assert(
-      fc.property(
-        fc.double({ min: 1, max: 200, noNaN: true }),
-        fc.double({ min: 1, max: 1.4, noNaN: true }),
-        fc.integer({ min: 0, max: 40 }),
-        fc.double({ min: 0, max: 1e5, noNaN: true }),
-        (base, growth, from, budget) => {
-          const k = geometricLevelsAffordable(budget, base, growth, from);
-          expect(geometricSum(base, growth, from, k)).toBeLessThanOrEqual(budget);
-          expect(geometricSum(base, growth, from, k + 1)).toBeGreaterThan(budget);
-          const m = linearLevelsAffordable(budget, base, growth, from);
-          expect(linearSum(base, growth, from, m)).toBeLessThanOrEqual(budget);
-          expect(linearSum(base, growth, from, m + 1)).toBeGreaterThan(budget);
-        },
-      ),
-    );
-  });
-
-  test('affordable levels grow with the budget; zero budget buys nothing', () => {
-    expect(geometricLevelsAffordable(0, 10, 1.2, 0)).toBe(0);
-    expect(levelsAffordable(5, (k) => k * 10)).toBe(0);
-    fc.assert(
-      fc.property(
-        fc.double({ min: 0, max: 1e6, noNaN: true }),
-        fc.double({ min: 0, max: 1e6, noNaN: true }),
-        (a, b) => {
-          const [lo, hi] = a <= b ? [a, b] : [b, a];
-          expect(geometricLevelsAffordable(lo, 100, 1.22, 0)).toBeLessThanOrEqual(
-            geometricLevelsAffordable(hi, 100, 1.22, 0),
-          );
         },
       ),
     );

@@ -37,8 +37,8 @@ import { createSteam } from './air/steam';
 import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
-import { createUndercity } from './atmosphere/undercity';
 import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
+import { createFinaleHall } from './finaleHall';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
 import { createFloor, type FloorPart } from './floor/floorView';
@@ -120,12 +120,6 @@ export function createLevelView(
   }
   const restoreAtmosphere = applyAtmosphere(ctx.scene, env?.texture ?? null, tileset);
   const takramAtmo = createTakramAtmosphere(ctx.scene, ctx.camera, tileset, tier.detail);
-  // Undercity chasm below combat sectors (1 draw call on low tier, 2 on mid+, 0 in hubs/minimal).
-  const undercity =
-    level.theme !== 'hub' && level.theme !== 'reference' && ctx.quality.tier !== 'minimal'
-      ? createUndercity(level, uniforms, tileset, { includePiers: tier.detail })
-      : null;
-  if (undercity) for (const m of undercity.meshes) group.add(m);
 
   const key = new KeyLight(group, ctx.quality.shadowMapSize, tileset);
   const pool = new LightPool(
@@ -172,7 +166,10 @@ export function createLevelView(
   const foundryHub: FoundryHubLandmarksRig | null =
     level.theme === 'hub' && tileset.id === 'hub_foundry' ? createFoundryHubLandmarksRig(group) : null;
 
-  const groundHazards = createGroundHazards(group, level, tileset.id);
+  // Daylight behind the slabs of the last arena (nothing in any other level).
+  const finaleHall = createFinaleHall(group, level, uniforms);
+
+  const groundHazards = createGroundHazards(group, level, tileset.id, tileset.whiteMode);
 
   // Sector III hub landmarks and gallery zone mechanics (nothing outside Sector III).
   const gallery = createGalleryLevelView(group, level);
@@ -216,7 +213,8 @@ export function createLevelView(
       return m;
     };
     floor = createFloor(level, maps, paint, uniforms, tier.detail, tileset, tier.chunkTiles);
-    walls = createWalls(level, get(wallSurfaceFor(tileset)), uniforms, tier.detail, tileset, tier.chunkTiles);
+    walls = createWalls(level, get(wallSurfaceFor(tileset)), tier.detail, tileset, tier.chunkTiles);
+    if (walls.mesh) finaleHall?.lowerWalls(walls.mesh.material as THREE.MeshStandardNodeMaterial);
     kitMat = createKitMaterial(
       'props',
       { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
@@ -350,7 +348,6 @@ export function createLevelView(
       paint.flush();
       const run = observeWorld(s).run;
       syncUniforms(uniforms, frame, ctx.reducedMotion, run?.exitOpen ?? false);
-      walls?.update(ctx.camera.position, frame);
       computeFlickerLevels(level, frame.tick, ctx.reducedMotion, levels, ctx.reduceFlashing);
       pool.update(levels, frame.focus.x, frame.focus.z, frame.dt);
       fixtures.setLevels(levels);
@@ -389,6 +386,7 @@ export function createLevelView(
     dispose() {
       disposed = true;
       prologueMarkers?.dispose();
+      finaleHall?.dispose();
       groundHazards.dispose();
       gallery?.dispose();
       foundryHub?.dispose();
@@ -396,7 +394,6 @@ export function createLevelView(
       group.removeFromParent();
       restoreAtmosphere();
       takramAtmo.dispose();
-      undercity?.dispose();
       if (floor) for (const m of floor.meshes) disposeMeshBvh(m.geometry);
       if (walls) for (const m of walls.meshes) disposeMeshBvh(m.geometry);
       env?.dispose();

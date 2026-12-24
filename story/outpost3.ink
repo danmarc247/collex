@@ -436,7 +436,7 @@
 - Relay BG-07, Bloom Gallery. Ultraviolet lamps on a nine-second sweep. Do not look for the lamp. Look for the floor it misses. #speaker:intercom #line:intercom_sector3_bloom_001
 - Refractive Sentinels ahead. The front plate returns what you give it. Walk round and give it from behind. #speaker:intercom #line:intercom_sector3_bloom_002
 - Bloom Gallery to Unit K-04. Your reflection has reached the end of the hall. Please catch up. #speaker:intercom #line:intercom_sector3_bloom_003
-- Ultraviolet Choreographer active on the centre floor. It counts before it turns. Count with it. #speaker:intercom #line:intercom_sector3_bloom_004
+- Ultraviolet Regulator active on the centre floor. It counts before it turns. Count with it. #speaker:intercom #line:intercom_sector3_bloom_004
 }
 -> DONE
 

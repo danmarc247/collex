@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import { compileStory } from '../../../scripts/story-build.mjs';
 import {
   getNextUnreadBeat,
-  getOperatorBeaconStates,
   getPostStoryBeatForNpc,
   HUB_OPERATOR_IDS,
   type HubDialogueProgress,
@@ -31,6 +30,10 @@ function makeProgress(overrides: Partial<HubDialogueProgress> = {}): HubDialogue
 
 const PEOPLE = ['pell', 'sunil', 'odalys', 'teddy', 'ludo', 'philippa'];
 const STATIONS = ['merchant', 'vending', 'proptable', 'dubbing', 'gate', 'supervisor'];
+
+/** The next scene each operator has to tell, as the overhead beacons use it. */
+const nextBeats = (progress: HubDialogueProgress) =>
+  HUB_OPERATOR_IDS.map((id) => getNextUnreadBeat(id, progress)?.id ?? null);
 
 describe('closing scenes in every outpost', () => {
   test.each([
@@ -121,11 +124,11 @@ describe('Post-Finale NPC Mode: post-story conversation -> purely functional (ze
       }
     }
 
-    expect(getOperatorBeaconStates(postFinale)).toEqual({
-      merchant: { hasUnread: true, unreadCount: 1, nextBeatId: 'post_story_merchant' },
-      gaffer: { hasUnread: true, unreadCount: 1, nextBeatId: 'post_story_gaffer' },
-      supervisor: { hasUnread: true, unreadCount: 1, nextBeatId: 'post_story_supervisor' },
-    });
+    expect(nextBeats(postFinale)).toEqual([
+      'post_story_merchant',
+      'post_story_gaffer',
+      'post_story_supervisor',
+    ]);
   });
 
   test('post-finale with unseen post-story beat routes Outpost II cast and generic hub NPCs to deterministic post-story dialogue beats', () => {
@@ -214,11 +217,7 @@ describe('Post-Finale NPC Mode: post-story conversation -> purely functional (ze
     });
 
     // Beacons: merchant extinguished, gaffer & supervisor still showing their post-story beats
-    expect(getOperatorBeaconStates(partialExhausted)).toEqual({
-      merchant: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-      gaffer: { hasUnread: true, unreadCount: 1, nextBeatId: 'post_story_gaffer' },
-      supervisor: { hasUnread: true, unreadCount: 1, nextBeatId: 'post_story_supervisor' },
-    });
+    expect(nextBeats(partialExhausted)).toEqual([null, 'post_story_gaffer', 'post_story_supervisor']);
 
     // Exhaust all remaining triad NPCs -> all beacons extinguished and all purely functional
     const allTriadExhausted = makeProgress({
@@ -240,11 +239,7 @@ describe('Post-Finale NPC Mode: post-story conversation -> purely functional (ze
       });
     }
 
-    expect(getOperatorBeaconStates(allTriadExhausted)).toEqual({
-      merchant: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-      gaffer: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-      supervisor: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-    });
+    expect(nextBeats(allTriadExhausted)).toEqual([null, null, null]);
   });
 
   test('syncHubNpcPostFinaleMode suppresses ambient lore barks for purely functional operators while keeping proximity states active', () => {

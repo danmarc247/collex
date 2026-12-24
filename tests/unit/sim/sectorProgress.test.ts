@@ -6,7 +6,6 @@ import {
   canTravelToHub,
   createSectorProgressState,
   getFloorCheckpoint,
-  getSector1Overview,
   isZoneUnlocked,
   markZoneCleared,
   markZoneInProgress,
@@ -16,7 +15,6 @@ import {
   parseSectorProgressOrDefault,
   resetFloorCheckpointOnDeath,
   SECTOR1_ZONE_IDS,
-  SECTOR1_ZONE_LABELS,
   SectorProgressSchema,
   saveFloorCheckpoint,
   signOutpostTelemetrySeal,
@@ -40,17 +38,6 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
         mapEmptied: false,
       });
     }
-
-    const overview = getSector1Overview(state);
-    expect(overview.clearedCount).toBe(0);
-    expect(overview.inProgressCount).toBe(0);
-    expect(overview.unclearedCount).toBe(3);
-    expect(overview.totalCount).toBe(3);
-    expect(overview.remainingZoneIds).toEqual(['corroded_noir', 'subdeck_media', 'cyanotype_vault']);
-    expect(overview.allCleared).toBe(false);
-    expect(overview.outpost2GateState).toBe('locked_zones');
-    expect(overview.canAccessOutpost2).toBe(false);
-    expect(overview.summaryLabel).toBe('0 / 3 ZONES CLEARED');
   });
 
   test('Scenario: Zone transitions to in_progress and cleared only upon map emptied and boss defeated', () => {
@@ -145,44 +132,6 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
     });
   });
 
-  test('Scenario: Overview reports accurate labels, counts, and remaining zones', () => {
-    const initial = createSectorProgressState();
-    const afterOne = markZoneCleared(initial, 'corroded_noir', { tick: 60 }).state;
-
-    const overview = getSector1Overview(afterOne);
-    expect(overview.clearedCount).toBe(1);
-    expect(overview.inProgressCount).toBe(0);
-    expect(overview.unclearedCount).toBe(2);
-    expect(overview.totalCount).toBe(3);
-    expect(overview.remainingZoneIds).toEqual(['subdeck_media', 'cyanotype_vault']);
-    expect(overview.allCleared).toBe(false);
-    expect(overview.canAccessOutpost2).toBe(false);
-    expect(overview.summaryLabel).toBe('1 / 3 ZONES CLEARED');
-    expect(overview.zones).toEqual([
-      {
-        zoneId: 'corroded_noir',
-        label: SECTOR1_ZONE_LABELS.corroded_noir,
-        status: 'cleared',
-        bossDefeated: true,
-        mapEmptied: true,
-      },
-      {
-        zoneId: 'subdeck_media',
-        label: SECTOR1_ZONE_LABELS.subdeck_media,
-        status: 'uncleared',
-        bossDefeated: false,
-        mapEmptied: false,
-      },
-      {
-        zoneId: 'cyanotype_vault',
-        label: SECTOR1_ZONE_LABELS.cyanotype_vault,
-        status: 'uncleared',
-        bossDefeated: false,
-        mapEmptied: false,
-      },
-    ]);
-  });
-
   test('Scenario: Travel to Outpost II rejected when any Sector 1 zone remains uncleared or in_progress', () => {
     let state = createSectorProgressState();
     expect(canTravelToHub(state, OUTPOST_1_HUB_ID)).toEqual({
@@ -253,14 +202,6 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
       prompt: AWAITING_EXIT_LORE_PROMPT,
     });
 
-    const overviewAwaiting = getSector1Overview(third.state);
-    expect(overviewAwaiting.clearedCount).toBe(3);
-    expect(overviewAwaiting.remainingZoneIds).toEqual([]);
-    expect(overviewAwaiting.allCleared).toBe(true);
-    expect(overviewAwaiting.outpost2GateState).toBe('awaiting_exit_lore');
-    expect(overviewAwaiting.canAccessOutpost2).toBe(false);
-    expect(overviewAwaiting.summaryLabel).toBe('3 / 3 ZONES CLEARED');
-
     // Step 1: Kroll transit authorization alone is not enough
     const afterKroll = authorizeKrollTransit(third.state, { tick: 400 });
     expect(afterKroll.changed).toBe(true);
@@ -301,10 +242,6 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
       remainingZoneIds: [],
       reason: null,
     });
-
-    const overviewOpen = getSector1Overview(afterSeal.state);
-    expect(overviewOpen.outpost2GateState).toBe('authorized_open');
-    expect(overviewOpen.canAccessOutpost2).toBe(true);
 
     // Re-clearing an already-cleared zone or re-signing does not duplicate nextHubUnlocked
     const duplicateClear = markZoneCleared(afterSeal.state, 'cyanotype_vault', { tick: 450 });

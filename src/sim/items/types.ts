@@ -59,7 +59,16 @@ export type SignatureEffectId =
   | 'feedback_loop' // gloves: a skill that hits many gets cooldown back
   | 'dead_channel' // head: standing still makes the next skill pull
   | 'load_bearing_line' // rifle: a crit leaves a line that staggers
-  | 'blueprint_harness'; // chest: heavy losses block projectiles
+  | 'blueprint_harness' // chest: heavy losses block projectiles
+  | 'clean_acquittal' // head: an evaded attack readies the dodge
+  | 'opposite_poles' // gloves: a hit pulls a second enemy into the first
+  | 'overflow_valve' // lanyard: a slain enemy passes its ailments on
+  | 'uv_reserve' // baton: after a pause the next hit reaches behind the target
+  | 'three_party_accord' // chest: three attacks on three enemies stagger them all
+  | 'return_angle' // shotgun: shots bounce off a wall once
+  | 'blank_allowance' // gloves: a stim erases enemy shots and pushes enemies away
+  | 'plotted_course' // boots: a long run makes the next hit throw an enemy
+  | 'frost_escrow'; // rifle: a slain enemy leaves a column of ice that stops enemy shots
 
 /** Special rule ids implemented by systems. Unknown ids are ignored by the sim and shown as text. */
 export type EffectId =

@@ -220,6 +220,23 @@ export const EFFECT_TEXT: Record<EffectId, string> = {
     'Load-Bearing Line: a critical hit leaves a line to the target for 2 s. It staggers each normal enemy that crosses it once.',
   blueprint_harness:
     'Blueprint Harness: losing 30 % of your maximum health within 1 s blocks projectiles for 1.5 s. Once every 10 s.',
+  clean_acquittal:
+    'Clean Acquittal: when an attack passes through your dodge, you can dodge again at once. Once every 3 s.',
+  opposite_poles:
+    'Opposite Poles: a weapon hit on a normal enemy pulls the nearest other one within 4 m into it and staggers both. Once every 2.5 s.',
+  overflow_valve:
+    'Overflow Valve: a slain enemy passes its ailments to the nearest enemy within 4 m. Once every 1.5 s. What was passed on is not passed on again.',
+  uv_reserve:
+    'Ultraviolet Reserve: after 1.5 s without a weapon hit or skill, your next weapon hit also strikes up to 3 enemies within 6 m behind the target for half damage.',
+  three_party_accord:
+    'Three-Party Accord: three attacks within 3 s that each have a different nearest target stagger those three, unless they are elites or bosses. Once every 3 s.',
+  return_angle: 'Return Angle: your shots bounce off a wall once.',
+  blank_allowance:
+    'Blank Allowance: a stim erases enemy shots within 6 m and pushes normal enemies within 4 m away by 3 m.',
+  plotted_course:
+    'Plotted Course: after you run 8 m without stopping, your next weapon hit throws a normal enemy 4 m and staggers the normal enemies it passes.',
+  frost_escrow:
+    'Frost Escrow: every 2 s, a slain normal enemy leaves a column of ice for 3 s that stops enemy shots. Yours pass. At most 2 stand at once.',
 };
 
 export const STAT_LABEL: Record<StatKey, string> = {

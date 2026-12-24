@@ -1,13 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  calibrationStatMultiplier,
-  OUTPOST04_MAX_CALIBRATION,
-  outpostCalibrationPipScripCost,
-  outpostItemEconomy,
-  scaleStatsForCalibration,
-} from '../../../src/sim/economy/outpost';
+import { calibrationStatMultiplier, outpostItemEconomy } from '../../../src/sim/economy/outpost';
 import { computeValue } from '../../../src/sim/items/stats';
 import type { InventoryState, Item } from '../../../src/sim/items/types';
 
@@ -57,23 +51,9 @@ describe('Sector 01 pure-sim module purity', () => {
 });
 
 describe('Outpost-04 Calibration Economy (src/sim/economy/outpost.ts)', () => {
-  it('prices each pip higher than the last, more for higher tier and level, nothing at the cap', () => {
-    for (let pip = 1; pip < OUTPOST04_MAX_CALIBRATION; pip++) {
-      expect(outpostCalibrationPipScripCost(pip, 1, 1)).toBeGreaterThan(
-        outpostCalibrationPipScripCost(pip - 1, 1, 1),
-      );
-    }
-    expect(outpostCalibrationPipScripCost(0, 1, 2)).toBeGreaterThan(outpostCalibrationPipScripCost(0, 1, 1));
-    expect(outpostCalibrationPipScripCost(0, 5, 1)).toBeGreaterThan(outpostCalibrationPipScripCost(0, 1, 1));
-    expect(outpostCalibrationPipScripCost(15, 1, 1)).toBe(0);
-  });
-
   it('scales calibrated stats by 6% per pip and prices the item for sale and scrap', () => {
     expect(calibrationStatMultiplier(5)).toBe(1.3);
-    expect(scaleStatsForCalibration({ damage: 20, critPct: 10 }, 15)).toEqual({
-      damage: 38,
-      critPct: 10,
-    });
+    expect(calibrationStatMultiplier(15)).toBe(1.9);
 
     const chest = makeOutpostRig(emptyInv());
     const econ = outpostItemEconomy(chest);

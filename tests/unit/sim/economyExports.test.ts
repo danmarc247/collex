@@ -25,8 +25,7 @@ describe('outpost services', () => {
       outpost.OUTPOST_TRADE_STANDING_GAIN,
       outpost.OUTPOST_CRAFT_STANDING_GAIN,
       outpost.OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP,
-      outpost.OUTPOST_SUPPLY_TASK_DEFAULT_GAIN,
-    ]).toEqual([35, 25, 15, 100]);
+    ]).toEqual([35, 25, 15]);
   });
 
   test('services are found by id as well as by hub', () => {
@@ -70,10 +69,7 @@ describe('outpost services', () => {
 });
 
 describe('Paradox crafting', () => {
-  test('calibration gains and slot kinds', () => {
-    expect([paradox.RIG_CALIBRATION_ARMOR_PER_LEVEL, paradox.RIG_CALIBRATION_SHIELD_PER_LEVEL]).toEqual([
-      10, 20,
-    ]);
+  test('slot kinds', () => {
     expect(paradox.SOCKET_SLOT_KINDS).toEqual(['lens', 'cue']);
   });
 

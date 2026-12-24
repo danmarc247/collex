@@ -8,12 +8,8 @@ import {
   recordBossMilestoneKill,
   recordDropForPity,
 } from '../../../src/sim/items/rarityPacing';
-import {
-  calibrateWeaponClass,
-  createWeaponRackState,
-  unlockWeaponClass,
-} from '../../../src/sim/items/weaponRack';
-import { aggregateTelemetryWall, recordExtractionRun } from '../../../src/sim/npc/hubProgression';
+import { createWeaponRackState } from '../../../src/sim/items/weaponRack';
+import { aggregateTelemetryWall } from '../../../src/sim/npc/hubProgression';
 import {
   applySave,
   createDefaultSectorProgressSave,
@@ -167,9 +163,7 @@ describe('save migration and backward-compatible Zod contracts', () => {
     });
     expect(savePreset.ok).toBe(true);
 
-    let weaponRack = createWeaponRackState();
-    weaponRack = unlockWeaponClass(weaponRack, 'halberd', 10).state;
-    weaponRack = calibrateWeaponClass(weaponRack, 'halberd', 5, { tick: 12 }).state;
+    const weaponRack = createWeaponRackState({ unlocked: { halberd: true }, calibration: { halberd: 5 } });
 
     let hubBounties = createHubBountiesState(77, 2, { highestUnlockedWing: 3, selectedDeployWing: 2 });
     const targetKind = hubBounties.bounties[0]?.kind;
@@ -177,16 +171,11 @@ describe('save migration and backward-compatible Zod contracts', () => {
       hubBounties = recordBountyProgress(hubBounties, targetKind, 1).state;
     }
 
-    let telemetryWall = aggregateTelemetryWall({
-      clearedWingIds: ['wing_01_intake'],
-      raresNeutralized: 4,
+    const telemetryWall = aggregateTelemetryWall({
+      clearedWingIds: ['wing_01_intake', 'wing_02_conduit'],
+      raresNeutralized: 6,
       bossDefeated: false,
-      fastestExtractionTicks: 4200,
-    });
-    telemetryWall = recordExtractionRun(telemetryWall, {
-      clearedWingId: 'wing_02_conduit',
-      raresNeutralizedDelta: 2,
-      extractionTicks: 3900,
+      fastestExtractionTicks: 3900,
     });
 
     let rarityPacing = createRarityPacingState();

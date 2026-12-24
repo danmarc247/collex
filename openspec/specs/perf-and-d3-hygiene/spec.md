@@ -59,14 +59,6 @@ Input handlers (`src/engine/input.ts`), the tactical map overlay (`minimap/overl
 - **WHEN** the viewport resizes and `ResizeObserver` fires
 - **THEN** subsequent pointer coordinates project accurately against the updated dimensions
 
-### Requirement: Canvas2D and Pre-Baked Geometry for High-Frequency Sparklines
-High-frequency telemetry sparklines updated at `>= 10 Hz` SHALL render into a pooled Canvas2D surface from a fixed-capacity ring buffer or mutate a single pre-baked SVG `<path>` `d` attribute, never creating or joining per-sample SVG elements.
-
-#### Scenario: High-frequency sparkline redraws allocate zero new SVG elements
-- **GIVEN** a telemetry sparkline fed with 120 samples per second
-- **WHEN** 60 frames of new samples are pushed and drawn
-- **THEN** DOM SVG child element count stays constant (`0` new SVG nodes created per tick)
-
 ### Requirement: Instanced Rendering Within 300 Draw Calls
 Core hub and combat scenes SHALL stay within the mid-tier limit of `GAME.md`, `<= 300` draw calls (`renderer.info.render.drawCalls <= 300`) by batching enemy chassis parts (`enemyMesh.ts`), attached enemy weapons, drones, drops, decals, and sprites into shared `InstancedMesh` batches rather than per-entity `Mesh` hierarchies. The limits of the other tiers are 150 (low) and 600 (high). The reference level view SHALL stay at or below 110 draw calls.
 

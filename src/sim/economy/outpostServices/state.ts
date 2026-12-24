@@ -14,7 +14,6 @@ function createHubProgress(hubId: OutpostServiceHubId, unlocked: boolean): Outpo
     restockCycle: 0,
     tradesCompleted: 0,
     craftsCompleted: 0,
-    supplyTasksCompleted: [],
     purchasedOfferIndices: [],
   };
 }

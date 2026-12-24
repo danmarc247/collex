@@ -1,26 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import {
-  CraftingConsumablesSchema,
   CUE_EFFECT_IDS,
-  CUE_MODIFIER_PROFILES,
   calculateSocketExtractCost,
   calculateSocketInsertCost,
-  computeRigCalibrationDefense,
   extractSocketGem,
   generateParadoxAffixes,
   generateTier6ParadoxItem,
-  hasSocketSupport,
   insertSocketGem,
   LENS_EFFECT_IDS,
-  LENS_MODIFIER_PROFILES,
   PARADOX_AFFIX_CATALOG,
   ParadoxAffixSpecSchema,
   paradoxFrictionScale,
-  rerollAffixWithDubbing,
-  resolveEquippedPairSynergies,
-  resolveEquippedSocketProfile,
   resolveFramePairSynergy,
-  resolveFrameSocketProfile,
   resolvePairSynergy,
   SOCKET_PAIR_SYNERGIES,
   SocketCostSchema,
@@ -46,44 +37,6 @@ function makeInventory(
   };
   return { inv, rng };
 }
-
-describe('Lens Gem & Cue Core socket modifier profiles', () => {
-  test('Sodium Overdrive provides +15.0% attack speed and 25.0% thermal conversion without float drift', () => {
-    const { inv, rng } = makeInventory(7);
-    const frame = generateItem(rng, inv, { kind: 'weapon', tier: 5, level: 10 });
-    const lens = makeGem(rng, inv, 'lens', 10, 3, 'lens_sodium_overdrive');
-    inv.items.push(lens);
-    inv.equipped.weapon = frame;
-
-    const res = insertSocketGem(inv, frame.id, lens.id);
-    expect(res.ok).toBe(true);
-
-    const profile = resolveEquippedSocketProfile(inv.equipped);
-    expect(profile.lensEffects).toEqual(['sodium_overdrive']);
-    expect(profile.attackSpeedPct).toBe(15);
-    expect(profile.thermalConversionPct).toBe(25);
-    expect(LENS_MODIFIER_PROFILES.sodium_overdrive.attackSpeedPct).toBe(15);
-    expect(LENS_MODIFIER_PROFILES.sodium_overdrive.thermalConversionPct).toBe(25);
-  });
-
-  test('Blackout Cue Core grants +120.0% crit multiplier and -30.0% energy regeneration', () => {
-    const { inv, rng } = makeInventory(11);
-    const frame = generateItem(rng, inv, { kind: 'head', tier: 5, level: 12 });
-    const cue = makeGem(rng, inv, 'cue', 12, 3, 'cue_cut_to_black');
-    inv.items.push(cue);
-    inv.equipped.head = frame;
-
-    const res = insertSocketGem(inv, frame.id, cue.id);
-    expect(res.ok).toBe(true);
-
-    const profile = resolveEquippedSocketProfile(inv.equipped);
-    expect(profile.cueEffects).toEqual(['cut_to_black']);
-    expect(profile.critDamagePct).toBe(120);
-    expect(profile.energyRegenPct).toBe(-30);
-    expect(CUE_MODIFIER_PROFILES.cut_to_black.critDamagePct).toBe(120);
-    expect(CUE_MODIFIER_PROFILES.cut_to_black.energyRegenPct).toBe(-30);
-  });
-});
 
 describe('Socket insertion, extraction, cost calculation, and locked-item protection', () => {
   test('calculates deterministic insert & extract costs scaling with tier, level, and replacement', () => {
@@ -260,8 +213,6 @@ describe('Socket insertion, extraction, cost calculation, and locked-item protec
     const cue2 = makeGem(rng, inv, 'cue', 4, 3, 'cue_second_take');
     inv.items.push(t3, t5, notAGem, cue1, cue2);
 
-    expect(hasSocketSupport(t3)).toBe(false);
-    expect(hasSocketSupport(t5)).toBe(true);
     expect(insertSocketGem(inv, t3.id, cue1.id)).toEqual({ ok: false, reason: 'no_sockets', cost: null });
     expect(insertSocketGem(inv, t5.id, notAGem.id)).toEqual({
       ok: false,
@@ -333,74 +284,6 @@ describe('Lens + Cue pair synergy resolution', () => {
     expect(resolveFramePairSynergy(weapon)?.id).toBe('double_exposure');
     expect(resolveFramePairSynergy(weapon)?.grade).toBe('signature');
     expect(resolveFramePairSynergy(chest)?.id).toBe('cyan_ghost');
-
-    const equippedSynergies = resolveEquippedPairSynergies(inv.equipped);
-    expect(equippedSynergies.synergies.map((s) => s.id)).toEqual(['double_exposure', 'cyan_ghost']);
-    expect(equippedSynergies.stats.attackSpeedPct).toBe(12);
-    expect(equippedSynergies.stats.moveSpeedPct).toBe(10);
-    expect(equippedSynergies.extra.overcritDamagePct).toBe(20);
-    expect(equippedSynergies.extra.energyRegenPct).toBe(10);
-
-    const frameProfile = resolveFrameSocketProfile(weapon);
-    expect(frameProfile.synergies.map((s) => s.id)).toEqual(['double_exposure']);
-    expect(frameProfile.multiHitCount).toBe(3);
-  });
-});
-
-describe('Rig Calibration 0-15 defense scaling and Dubbing affix rerolls', () => {
-  test('scales base armor by +150 and max shield by +300 from level 0 to level 15', () => {
-    const lv0 = computeRigCalibrationDefense(0, 20, 50);
-    expect(lv0).toEqual({
-      calibration: 0,
-      bonusArmor: 0,
-      bonusMaxShield: 0,
-      totalArmor: 20,
-      totalMaxShield: 50,
-    });
-
-    const lv15 = computeRigCalibrationDefense(15, 20, 50);
-    expect(lv15).toEqual({
-      calibration: 15,
-      bonusArmor: 150,
-      bonusMaxShield: 300,
-      totalArmor: 170,
-      totalMaxShield: 350,
-    });
-  });
-
-  test('rerolls affixes deterministically with seed 42, consumes 1 dubbing, and respects lock protection', () => {
-    const makePair = () => {
-      const { inv, rng } = makeInventory(42);
-      const item = generateItem(rng, inv, { kind: 'weapon', tier: 3, level: 8, weaponClass: 'halberd' });
-      const consumables = CraftingConsumablesSchema.parse({ dubbing: 3 });
-      return { rng, item, consumables };
-    };
-
-    const run1 = makePair();
-    const run2 = makePair();
-    const prevId1 = run1.item.affixes[0]?.id;
-
-    const r1 = rerollAffixWithDubbing(run1.rng, run1.item, 0, run1.consumables);
-    const r2 = rerollAffixWithDubbing(run2.rng, run2.item, 0, run2.consumables);
-
-    expect(r1.ok).toBe(true);
-    expect(r2.ok).toBe(true);
-    if (r1.ok && r2.ok) {
-      expect(r1.newAffix).toEqual(r2.newAffix);
-      expect(r1.newAffix.id).not.toBe(prevId1);
-      expect(r1.remainingDubbing).toBe(2);
-    }
-
-    // Locked item refuses dubbing reroll without consuming dubbing.
-    run1.item.locked = true;
-    const lockedRes = rerollAffixWithDubbing(run1.rng, run1.item, 0, run1.consumables);
-    expect(lockedRes).toEqual({ ok: false, reason: 'item_locked', remainingDubbing: 2 });
-
-    // Zero dubbing refuses reroll.
-    run1.item.locked = false;
-    run1.consumables.dubbing = 0;
-    const emptyRes = rerollAffixWithDubbing(run1.rng, run1.item, 0, run1.consumables);
-    expect(emptyRes).toEqual({ ok: false, reason: 'insufficient_dubbing', remainingDubbing: 0 });
   });
 });
 

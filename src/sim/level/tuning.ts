@@ -42,7 +42,7 @@ export const LATE_ZONE_NAMES = Object.freeze({
   splintered_web: 'SPLINTERED WEB',
   astrolabe_abyss: 'ASTROLABE ABYSS',
   synaptic_cortex: 'SYNAPTIC CORTEX',
-  wet_room_finale: 'THE WET ROOM',
+  wet_room_finale: 'SUB-LEVEL 00 // CONDENSER PLENUM',
 });
 
 /** GAME.md palette, as light colours. */

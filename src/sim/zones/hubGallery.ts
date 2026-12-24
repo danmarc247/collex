@@ -1,14 +1,13 @@
 /**
  * Pure simulation Outpost III (`hub_gallery` — Optic Sanctuary) zone definition,
- * safe-zone parameters, re-arming & lore telemetry terminals, and bi-directional
- * portal anchors to the Sector III Gallery & Optic combat zones.
+ * safe-zone parameters, terminals, and portal anchors to the Sector III Gallery & Optic
+ * combat zones. Services run through `systems/outpostCommands.ts`, travel through the gate.
  *
  * Pure TypeScript: zero Three.js, zero DOM, zero wall-clock reads, zero unseeded randomness.
  */
 
 import { HUB_GALLERY, OUTPOST_03_GALLERY_CAST, OUTPOST_03_STATION_STANDARD } from '../level/hubs/hub_gallery';
 import type { HubStationKind } from '../level/hubs/types';
-import { createRng, deriveSeed } from '../rng';
 import {
   createSector3ProgressState,
   isSector3ZoneUnlocked,
@@ -20,7 +19,6 @@ import {
 } from '../systems/sector3Progress';
 
 export const HUB_GALLERY_DEFAULT_INTERACTION_RADIUS = 3.5;
-export const HUB_GALLERY_TERMINAL_COOLDOWN_TICKS = 30;
 
 export type HubGalleryTerminalKind =
   | 'rearm_supply'
@@ -88,9 +86,6 @@ export interface HubGalleryTerminalRuntimeState {
   readonly id: string;
   readonly kind: HubGalleryTerminalKind;
   readonly active: boolean;
-  readonly useCount: number;
-  readonly lastUsedTick: number | null;
-  readonly cooldownTicks: number;
 }
 
 export interface HubGalleryPortalRuntimeState {
@@ -99,7 +94,6 @@ export interface HubGalleryPortalRuntimeState {
   readonly bidirectional: true;
   readonly unlocked: boolean;
   readonly active: boolean;
-  readonly lastTraversedTick: number | null;
 }
 
 export interface HubGalleryState {
@@ -108,35 +102,8 @@ export interface HubGalleryState {
   readonly tick: number;
   readonly safeZone: true;
   readonly enemySpawnDirectorActive: false;
-  readonly telemetrySignature: string;
   readonly terminals: readonly HubGalleryTerminalRuntimeState[];
   readonly portals: readonly HubGalleryPortalRuntimeState[];
-  readonly loreTelemetryLogs: readonly string[];
-}
-
-export interface HubGalleryTerminalInteractionEffects {
-  readonly ammoRefilled: boolean;
-  readonly healthRestored: boolean;
-  readonly loreTelemetryLogged: boolean;
-  readonly telemetryEntryId: string | null;
-}
-
-export interface HubGalleryTerminalInteractionResult {
-  readonly ok: boolean;
-  readonly state: HubGalleryState;
-  readonly terminal: HubGalleryTerminalDef | null;
-  readonly effects: HubGalleryTerminalInteractionEffects;
-  readonly reason: string | null;
-}
-
-export interface HubGalleryPortalTraversalResult {
-  readonly allowed: boolean;
-  readonly direction: 'outbound' | 'return';
-  readonly fromZoneId: 'hub_gallery' | Sector3ZoneId;
-  readonly toZoneId: 'hub_gallery' | Sector3ZoneId;
-  readonly destinationCell: readonly [number, number];
-  readonly state: HubGalleryState;
-  readonly reason: string | null;
 }
 
 export interface HubGallerySnapshot {
@@ -318,25 +285,6 @@ export const HUB_GALLERY_PORTAL_ANCHORS: readonly HubGalleryPortalAnchor[] = Obj
   }),
 ]);
 
-export function getHubGalleryTerminalById(terminalId: string): HubGalleryTerminalDef | null {
-  return HUB_GALLERY_TERMINALS.find((t) => t.id === terminalId) ?? null;
-}
-
-export function getHubGalleryPortalAnchor(targetZoneId: Sector3ZoneId): HubGalleryPortalAnchor {
-  const anchor = HUB_GALLERY_PORTAL_ANCHORS.find((p) => p.targetZoneId === targetZoneId);
-  if (!anchor) {
-    throw new Error(`Unknown Sector 3 portal target zone: ${targetZoneId}`);
-  }
-  return anchor;
-}
-
-function buildDeterministicTelemetrySignature(seed: number): string {
-  const rng = createRng(deriveSeed(seed, 'hub_gallery:telemetry_signature'));
-  const band = rng.int(400, 480);
-  const channel = rng.int(1000, 9999);
-  return `OPTIC-${band}NM-${channel}`;
-}
-
 /**
  * Initializes deterministic Outpost III (`hub_gallery`) simulation state.
  * Safe terminals are active and enemy spawn directors are strictly inactive.
@@ -348,9 +296,6 @@ export function createHubGalleryState(seed: number, progress?: Sector3ProgressSt
     id: def.id,
     kind: def.kind,
     active: def.activeInSafeZone,
-    useCount: 0,
-    lastUsedTick: null,
-    cooldownTicks: 0,
   }));
 
   const portals: HubGalleryPortalRuntimeState[] = HUB_GALLERY_PORTAL_ANCHORS.map((anchor) => {
@@ -361,7 +306,6 @@ export function createHubGalleryState(seed: number, progress?: Sector3ProgressSt
       bidirectional: true,
       unlocked,
       active: unlocked,
-      lastTraversedTick: null,
     };
   });
 
@@ -371,10 +315,8 @@ export function createHubGalleryState(seed: number, progress?: Sector3ProgressSt
     tick: 0,
     safeZone: true,
     enemySpawnDirectorActive: false,
-    telemetrySignature: buildDeterministicTelemetrySignature(seed),
     terminals,
     portals,
-    loreTelemetryLogs: [],
   };
 }
 
@@ -404,179 +346,7 @@ export function syncHubGalleryPortalsWithProgress(
  */
 export function stepHubGalleryState(state: HubGalleryState, steps = 1): HubGalleryState {
   const count = Math.max(0, Math.floor(steps));
-  if (count === 0) return state;
-
-  let current = state;
-  for (let i = 0; i < count; i++) {
-    const nextTerminals = current.terminals.map((t) =>
-      t.cooldownTicks > 0 ? { ...t, cooldownTicks: t.cooldownTicks - 1 } : t,
-    );
-    current = {
-      ...current,
-      tick: current.tick + 1,
-      safeZone: true,
-      enemySpawnDirectorActive: false,
-      terminals: nextTerminals,
-    };
-  }
-  return current;
-}
-
-/**
- * Interacts with a safe-zone re-arming or lore telemetry terminal in `hub_gallery`.
- */
-export function interactWithHubGalleryTerminal(
-  state: HubGalleryState,
-  terminalId: string,
-  playerCell: readonly [number, number],
-): HubGalleryTerminalInteractionResult {
-  const def = getHubGalleryTerminalById(terminalId);
-  const emptyEffects: HubGalleryTerminalInteractionEffects = {
-    ammoRefilled: false,
-    healthRestored: false,
-    loreTelemetryLogged: false,
-    telemetryEntryId: null,
-  };
-  if (!def) {
-    return {
-      ok: false,
-      state,
-      terminal: null,
-      effects: emptyEffects,
-      reason: `Unknown hub_gallery terminal: ${terminalId}`,
-    };
-  }
-
-  const runtime = state.terminals.find((t) => t.id === terminalId);
-  if (!runtime?.active) {
-    return {
-      ok: false,
-      state,
-      terminal: def,
-      effects: emptyEffects,
-      reason: `Terminal ${terminalId} is inactive`,
-    };
-  }
-
-  const dx = playerCell[0] - def.cell[0];
-  const dy = playerCell[1] - def.cell[1];
-  const distSq = dx * dx + dy * dy;
-  if (distSq > def.interactionRadius * def.interactionRadius) {
-    return {
-      ok: false,
-      state,
-      terminal: def,
-      effects: emptyEffects,
-      reason: `Player out of range for terminal ${terminalId}`,
-    };
-  }
-
-  if (runtime.cooldownTicks > 0) {
-    return {
-      ok: false,
-      state,
-      terminal: def,
-      effects: emptyEffects,
-      reason: `Terminal ${terminalId} cooling down (${runtime.cooldownTicks} ticks remaining)`,
-    };
-  }
-
-  const telemetryEntryId = def.providesLoreTelemetry
-    ? `${state.telemetrySignature}:${def.kind}:${runtime.useCount + 1}`
-    : null;
-
-  const nextTerminals = state.terminals.map((t) =>
-    t.id === terminalId
-      ? {
-          ...t,
-          useCount: t.useCount + 1,
-          lastUsedTick: state.tick,
-          cooldownTicks: HUB_GALLERY_TERMINAL_COOLDOWN_TICKS,
-        }
-      : t,
-  );
-
-  const nextLoreLogs =
-    telemetryEntryId !== null ? [...state.loreTelemetryLogs, telemetryEntryId] : state.loreTelemetryLogs;
-
-  return {
-    ok: true,
-    state: {
-      ...state,
-      terminals: nextTerminals,
-      loreTelemetryLogs: nextLoreLogs,
-    },
-    terminal: def,
-    effects: {
-      ammoRefilled: def.restoresAmmo,
-      healthRestored: def.restoresHealth,
-      loreTelemetryLogged: telemetryEntryId !== null,
-      telemetryEntryId,
-    },
-    reason: null,
-  };
-}
-
-/**
- * Resolves bi-directional portal travel between `hub_gallery` and a Sector III optic zone.
- */
-export function resolveHubGalleryPortalTraversal(
-  state: HubGalleryState,
-  targetZoneId: Sector3ZoneId,
-  direction: 'outbound' | 'return',
-  progress?: Sector3ProgressState,
-): HubGalleryPortalTraversalResult {
-  const syncedState = progress ? syncHubGalleryPortalsWithProgress(state, progress) : state;
-  const anchor = getHubGalleryPortalAnchor(targetZoneId);
-  const portalRuntime = syncedState.portals.find((p) => p.targetZoneId === targetZoneId);
-
-  if (direction === 'return') {
-    const nextPortals = syncedState.portals.map((p) =>
-      p.targetZoneId === targetZoneId ? { ...p, lastTraversedTick: syncedState.tick } : p,
-    );
-    return {
-      allowed: true,
-      direction: 'return',
-      fromZoneId: targetZoneId,
-      toZoneId: 'hub_gallery',
-      destinationCell: anchor.returnCell,
-      state: {
-        ...syncedState,
-        portals: nextPortals,
-      },
-      reason: null,
-    };
-  }
-
-  if (!portalRuntime?.unlocked || !portalRuntime.active) {
-    return {
-      allowed: false,
-      direction: 'outbound',
-      fromZoneId: 'hub_gallery',
-      toZoneId: targetZoneId,
-      destinationCell: anchor.hubCell,
-      state: syncedState,
-      reason: anchor.requiresPreviousZoneId
-        ? `Clear ${anchor.requiresPreviousZoneId} before traversing to ${targetZoneId}.`
-        : `Outpost III transit authorization required before traversing to ${targetZoneId}.`,
-    };
-  }
-
-  const nextPortals = syncedState.portals.map((p) =>
-    p.targetZoneId === targetZoneId ? { ...p, lastTraversedTick: syncedState.tick } : p,
-  );
-  return {
-    allowed: true,
-    direction: 'outbound',
-    fromZoneId: 'hub_gallery',
-    toZoneId: targetZoneId,
-    destinationCell: anchor.hubCell,
-    state: {
-      ...syncedState,
-      portals: nextPortals,
-    },
-    reason: null,
-  };
+  return count === 0 ? state : { ...state, tick: state.tick + count };
 }
 
 /**

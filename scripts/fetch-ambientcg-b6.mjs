@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * Fetches 6 harsh, weathered, gritty CC0 1K-JPG PBR surface texture sets from ambientCG API v3
- * (Batch 6: `acg_b6_*.webp` — corroded iron, cracked concrete, dark gravel/asphalt,
- * stained masonry, rusted grate, weathered stone) and packs them into 1024px WebP.
+ * Fetches the CC0 1K-JPG PBR surface texture set `Concrete033` (cracked concrete) from ambientCG API v3
+ * and packs it into `acg_b6_concrete033_*.webp` (1024px WebP).
  *
  * CRITICAL: Missing AmbientOcclusion defaults to 255 (white / no occlusion), NEVER 0!
  *
@@ -19,7 +18,7 @@ const RES = '1K-JPG';
 const SIZE = 1024;
 const MAPS = ['Color', 'NormalGL', 'AmbientOcclusion', 'Roughness', 'Metalness'];
 
-export const B6_AMBIENTCG_IDS = ['Metal032', 'Concrete033', 'Asphalt022', 'Bricks055', 'Grate001', 'Rock035'];
+export const B6_AMBIENTCG_IDS = ['Concrete033'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rawRoot = join('assets-src', 'raw', 'ambientcg');

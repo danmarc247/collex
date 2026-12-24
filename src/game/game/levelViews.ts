@@ -1,5 +1,6 @@
 /** The views of the current level, and the change from one level to the next behind the loading screen. */
 import type * as THREE from 'three/webgpu';
+import { residencyTracker } from '../../engine/assets/residency';
 import type { Pipeline } from '../../engine/look';
 import { isReducedMotion } from '../../engine/reducedMotion';
 import { revealForWarmup } from '../../engine/warmup';
@@ -174,6 +175,7 @@ export function createLevelViews(deps: {
     released = false;
     terminal.remove();
     deps.hudSync.reset();
+    residencyTracker.enterPlace(resolveTileset(sim.level).id);
     const prepared = await prepareViews();
     if (!prepared) return;
     if (disposed) {
@@ -181,6 +183,8 @@ export function createLevelViews(deps: {
       return;
     }
     views = prepared;
+    // Before the first draw uploads the new textures, so the old ones never add to the peak.
+    residencyTracker.evictOldPlaces();
     group = findGroup();
     terminal.place();
     modules.audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights, resolveTileset(sim.level).id);

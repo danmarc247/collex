@@ -26,7 +26,7 @@ All **16 Zone Tilesets** (plus the 5 `Outpost-04` Hub variants) derive from one 
   - Telemetry Cyan (`#18E0D0` / `#D4F4FF`) — projection rivers, cellular media walls, Hub sanctuary.
   - Sodium Amber / Ochre (`#FFB347` / `#C8A258`) — Sector II lightboxes, ferrofluid, golden spores.
   - Ultraviolet (`#B088FF`) — Sector III bloom walls & triptych overhead rigs.
-  - Prussian Cobalt (`#102854`) — cyanotype vaults & storm chasms.
+  - Prussian Cobalt (`#102854`) — cyanotype vaults.
 
 ### Clinical Swiss UI & Typography
 - **Title Display:** `Bodoni Moda` (editorial serif) centered over a live, breathing 3D Splintered-Web tensile sculpture (`#000` void).
@@ -39,7 +39,7 @@ All **16 Zone Tilesets** (plus the 5 `Outpost-04` Hub variants) derive from one 
 ## 3. Campaign Structure: 5 Sectors & 16 Regional Hex Tilesets
 
 Every regional tileset is a **complete self-contained ecosystem** owning its own:
-1. Hexagonal floor & stepped brutalist wall shaders + skybox/chasm backdrop
+1. Hexagonal floor & stepped brutalist wall shaders; pure `#000000` outside the floor
 2. Signature props, "furniture", and focal projection/landmark walls
 3. Visually matched enemies (sheared monochrome humanoids, filigree elites, symmetrical Rorschach horned bosses, red-tracked translucent medusa anomalies, or pure ink silhouettes)
 4. Variations of friendly operators, modular consoles, portals, and stations
@@ -51,28 +51,28 @@ Every regional tileset is a **complete self-contained ecosystem** owning its own
 ### Sector I — Surface & Sub-Deck *(3 Zones)*
 | # | Tileset ID | Zone Look & Ecosystem | Matched Enemies |
 |---|---|---|---|
-| 1 | `corroded_noir` | Xerox-corroded monochrome concrete, dual-scale hexagonal honeycomb rain grating, pitch-black shadows sliced by grainy white & crimson vertical streaks, midnight-cobalt storm chasm + vertical beam | Horizontally-sheared monochrome humanoids + red-tracked medusa drones |
+| 1 | `corroded_noir` | Xerox-corroded monochrome concrete, dual-scale hexagonal honeycomb rain grating, pitch-black shadows sliced by grainy white & crimson vertical streaks | Horizontally-sheared monochrome humanoids + red-tracked medusa drones |
 | 2 | `subdeck_media` | Underground parking-deck concrete, yellow-banded numbered structural hex columns, damp scuffed floor lit by floor-to-ceiling cellular blue-white LED media walls | Sheared monochrome humanoids + sub-deck enforcers |
-| 3 | `cyanotype_vault` | Analog Prussian-blue cyanotype photogram hex cavities outlined in rough chalk-white polygonal borders, deep indigo rain chasm | Sheared monochrome humanoids + cobalt-rimmed drones |
+| 3 | `cyanotype_vault` | Analog Prussian-blue cyanotype photogram hex cavities outlined in rough chalk-white polygonal borders | Sheared monochrome humanoids + cobalt-rimmed drones |
 
 ### Sector II — Foundry & Ferrofluid *(3 Zones)*
 | # | Tileset ID | Zone Look & Ecosystem | Matched Enemies |
 |---|---|---|---|
-| 4 | `sodium_lightbox` | Pale hairline-cracked architectural concrete hex slabs, monumental monochrome vertical-scanline light walls, sodium-amber & oxidized dark-verdigris mullioned lightbox chasm | Stark chiaroscuro sheared figures + black-and-white filigree Elites |
+| 4 | `sodium_lightbox` | Pale hairline-cracked architectural concrete hex slabs, monumental monochrome vertical-scanline light walls | Stark chiaroscuro sheared figures + black-and-white filigree Elites |
 | 5 | `ferrofluid_forge` | Dark oxidized iron hexes crossed by rhythmic copper-rust & brushed-silver anisotropic ferrofluid flow-field wave channels, harsh crimson/white flares | Filigree Elites + heavy horned Rorschach bruisers |
-| 6 | `amber_dew` | Molten honey-gold & espresso-black glossy resin hexes, refractive amber droplets, radial golden spore filaments & warm bokeh chasm | Golden-rimmed translucent medusa anomalies + dark silhouettes |
+| 6 | `amber_dew` | Molten honey-gold & espresso-black glossy resin hexes, refractive amber droplets, radial golden spore filaments | Golden-rimmed translucent medusa anomalies + dark silhouettes |
 
 ### Sector III — Gallery & Optic *(3 Zones)*
 | # | Tileset ID | Zone Look & Ecosystem | Matched Enemies |
 |---|---|---|---|
-| 7 | `bloom_gallery` | Mirror-black hex floors, thin-mullioned multi-panel backlit lilac/periwinkle/ice-white organic bloom walls, crimson & ice-cyan turbulent ink-cloud chasm | Pure pitch-black silhouettes + translucent medusa swarms |
+| 7 | `bloom_gallery` | Mirror-black hex floors, thin-mullioned multi-panel backlit lilac/periwinkle/ice-white organic bloom walls | Pure pitch-black silhouettes + translucent medusa swarms |
 | 8 | `triptych_monolith` | Mirror-black gallery floor with concentric grainy chromatic arc-rings, blinding ice-white 3-panel triptych screens with dissolving black particle flocks, whisper of violet overhead | Pure pitch-black backlit silhouettes + dissolving ink-ash flocks |
 | 9 | `polarized_prism` | Polarized-microscopy glossy ruby-crimson faceted hex plates over pitch black, sliced by incandescent electric-turquoise & fiery-amber chevron light prisms | Prismatic filigree Elites + sheared silhouettes |
 
 ### Sector IV — Blueprint & Bleached Space *(3 Zones)*
 | # | Tileset ID | Zone Look & Ecosystem | Matched Enemies |
 |---|---|---|---|
-| 10 | `white_void` | High-key alabaster-white `#f2f2f5` hex slabs with hairline cracks, white fog, dusty magenta & olive-ochre cellular point-cloud chasm, glossy ivory Voronoi coral-bone sculptures | Stark pitch-black ink silhouettes & calligraphic filigree Elites |
+| 10 | `white_void` | High-key alabaster-white `#f2f2f5` hex slabs with hairline cracks, white fog, glossy ivory Voronoi coral-bone sculptures | Stark pitch-black ink silhouettes & calligraphic filigree Elites |
 | 11 | `schematic_vellum` | Crisp pure-white drafting-vellum hex floor inked with razor-thin black, crimson, and cyan CAD projection arcs & compass rings, crisp black-ink wall edges | Pitch-black calligraphic filigree silhouettes moving across a live blueprint |
 | 12 | `frost_monolith` | Snow-frosted pale stone-grey brutalist hex ruins surrounded by white frosted spires, cracked open with glowing molten-gold circuit veins | Gold-veined monochrome bruisers + stark ink silhouettes |
 
@@ -80,7 +80,7 @@ Every regional tileset is a **complete self-contained ecosystem** owning its own
 | # | Tileset ID | Zone Look & Ecosystem | Matched Enemies |
 |---|---|---|---|
 | 13 | `splintered_web` | Matte `#0a0a0c` stepped CAD-wireframe hex vaults laced with living animated white radial tensile filaments & pulsing Voronoi fracture seams | Fractured tensile-web silhouettes + filigree Elites |
-| 14 | `astrolabe_abyss` | Obsidian hexes etched with concentric hairline white astrolabe rings & radial triangulation rays, split cerulean-violet & golden-ochre cloud chasm with drifting white flocks | Red-tracked translucent medusa anomalies + sheared humanoids |
+| 14 | `astrolabe_abyss` | Obsidian hexes etched with concentric hairline white astrolabe rings & radial triangulation rays | Red-tracked translucent medusa anomalies + sheared humanoids |
 | 15 | `synaptic_cortex` | Glossy obsidian folded hex ridges dusted with warm gold micro-sparks, glowing white synaptic node-webs, iridescent horizontally-streaked chromatic bokeh orbs | Bioluminescent medusa swarms + horned Rorschach Elites |
 | 16 | `wet_room_finale` | **Sector V Final Boss Stage:** Flooded mirror-black concrete hall hexes, monumental split-monolith cutouts opening onto sunlit sky and calm water (`ref-71.jpg`), concentric grainy arc-ring arena floor | Full Ensemble & End Boss climax (`ref-65`, `ref-66`) |
 
@@ -95,23 +95,23 @@ Every regional tileset is a **complete self-contained ecosystem** owning its own
 ---
 
 ## 5. Zone Entry Fly-By Sequence
-- Every time K-04 enters a new Zone, the camera performs a dramatic real-time architectural fly-by descending across the Zone's active hex tileset (stepped monoliths, skybox chasm, and glowing landmark walls) paired with a crisp Swiss monochrome Sector/Zone chyron before locking onto K-04 (skipped automatically in `?test=1` automated runs).
+- Every time K-04 enters a new Zone, the camera performs a dramatic real-time architectural fly-by descending across the Zone's active hex tileset (stepped monoliths and glowing landmark walls) paired with a crisp Swiss monochrome Sector/Zone chyron before locking onto K-04 (skipped automatically in `?test=1` automated runs).
 
 ---
 
 ## 6. Performance & 5 Levels of Visual Detail
 - Shaders are kept **subtle, selective, and fast** (no heavy raymarch loops; focal-panel projection gating).
 - Settings expose **5 Detail Levels** (always defaulting to **Ultra High**):
-  1. **Minimal (Shaders Off)** — bare crisp hex geometry, zero rain/chasm/wall shaders.
+  1. **Minimal (Shaders Off)** — bare crisp hex geometry, zero rain/wall shaders.
   2. **Low (Reduced Shaders)** — lightweight lighting & base hex floor.
-  3. **Medium** — standard hex shaders, light pool, rain, undercity piers.
+  3. **Medium** — standard hex shaders, light pool, rain.
   4. **High** — full regional shaders, focal-panel projections, bloom, reflections.
   5. **Ultra High (Default)** — full 5-tier quality across all 16 Zone tilesets & 5 Hub variants.
 
 ### 5 Distinct Hub Variants (`Outpost-04` per Sector)
 - **Hub I (`projection_sanctuary`):** Ice-cyan light rivers & cascading magenta/gold projection walls.
-- **Hub II (`hub_foundry`):** Sodium-amber light rivers, monochrome scanline monoliths & mullioned lightbox chasm.
-- **Hub III (`hub_gallery`):** Ultraviolet/lilac bloom projection panels & crimson/cyan ink chasm.
+- **Hub II (`hub_foundry`):** Sodium-amber light rivers, monochrome scanline monoliths.
+- **Hub III (`hub_gallery`):** Ultraviolet/lilac bloom projection panels.
 - **Hub IV (`hub_bleach`):** High-key alabaster/vellum white sanctuary with crisp black/crimson drafting lines.
 - **Hub V (`hub_collapse`):** Stark pitch-black mirror hall, blinding white triptych screens & taut tensile filaments.
 

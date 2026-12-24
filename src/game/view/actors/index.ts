@@ -10,7 +10,7 @@ import type { BossDeathArchetype } from '../fx/deathChoreography';
 import { CameraBasis, viewTime } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../types';
-import { createWallOutlines } from '../wallVisibility/outlines';
+import { WallOutlines } from '../wallVisibility/outlines';
 import { createActorLifecycle } from './actorLifecycle';
 import { type Actor, type ActorRoster, ENEMY_WEAPON_KEY } from './actorState';
 import { createActorSync } from './actorSync';
@@ -158,7 +158,12 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     material: ornaments.material,
     capacity: FIGURE_CAP,
   });
-  const outlines = createWallOutlines(group, batches, drones.mesh.geometry, fx.decalsAlpha);
+  const outlines = new WallOutlines(group, {
+    batches,
+    droneGeometry: drones.mesh.geometry,
+    markers: fx.decalsAlpha,
+    bossLines: fx.bossTelegraphs.lines,
+  });
   const kits = new EnemyKits(batches, FIGURE_CAP, (clips) => {
     const runner = merged.get(ENEMY_MESH.runner);
     for (const c of clips) runner?.clips.set(c.name, c);
@@ -351,13 +356,13 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.syncLiveBossState(s, frame.time);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
       batches.begin();
-      const behind = outlines.begin(s.level, ctx.camera.position);
-      drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance, behind);
+      outlines.begin(s.level, ctx.camera.position);
+      drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance, outlines);
       if (loaded) {
         fx.forEachActiveDeath(applyDeathToActor);
         drawFigures(frame.time);
       }
-      behind?.finish(s, sorted);
+      outlines.finish(s, sorted);
       proving.sync(s);
       labels.onEvents(events, frame.time, lookup.player);
       const { x: wpx, y: hpx } = ctx.renderer.getSize(labelSize);

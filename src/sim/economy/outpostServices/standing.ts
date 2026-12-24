@@ -1,8 +1,7 @@
-/** Unlocking outposts, standing with them and supply tasks. */
+/** Unlocking outposts and standing with them. */
 
 import {
   OUTPOST_SERVICE_HUB_IDS,
-  OUTPOST_SUPPLY_TASK_DEFAULT_GAIN,
   type OutpostServiceHubId,
   STANDING_THRESHOLDS,
   type StandingTier,
@@ -101,56 +100,5 @@ export function awardOutpostStanding(
     newTier: progress.standingTier,
     standingPoints: progress.standingPoints,
     unlockedTierUp: progress.standingTier > prevTier,
-  };
-}
-
-export interface SupplyTaskResult extends StandingUpdateResult {
-  readonly taskId: string;
-  readonly alreadyCompleted: boolean;
-}
-
-/**
- * Records completion of a named hub supply task for `hubId`, awarding standing once per `taskId`.
- */
-export function completeHubSupplyTask(
-  state: OutpostServicesState,
-  hubId: OutpostServiceHubId,
-  taskId: string,
-  standingReward = OUTPOST_SUPPLY_TASK_DEFAULT_GAIN,
-): SupplyTaskResult {
-  const progress = state.hubs[hubId];
-  if (!isOutpostUnlocked(state, hubId)) {
-    return {
-      ok: false,
-      reason: 'outpost_locked',
-      hubId,
-      taskId,
-      alreadyCompleted: false,
-      previousTier: progress.standingTier,
-      newTier: progress.standingTier,
-      standingPoints: progress.standingPoints,
-      unlockedTierUp: false,
-    };
-  }
-  if (progress.supplyTasksCompleted.includes(taskId)) {
-    return {
-      ok: true,
-      hubId,
-      taskId,
-      alreadyCompleted: true,
-      previousTier: progress.standingTier,
-      newTier: progress.standingTier,
-      standingPoints: progress.standingPoints,
-      unlockedTierUp: false,
-    };
-  }
-  const update = awardOutpostStanding(state, hubId, standingReward, 'supply');
-  if (update.ok) {
-    progress.supplyTasksCompleted.push(taskId);
-  }
-  return {
-    ...update,
-    taskId,
-    alreadyCompleted: false,
   };
 }

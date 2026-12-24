@@ -361,7 +361,7 @@ export class Fx {
           this.worldText.spawn('STATIC BURST', e.x, 1.85, e.z, 'event', time, this.rng.next(), '#18E0D0');
           break;
         case 'relic':
-          relicCue(e, this.trails, P, m, time);
+          relicCue(e, this.trails, P, m, time, this.deaths.reducedMotion);
           break;
         case 'drop':
           P.burst('glint', e.x, 0.4, e.z, 0, e.tier > 0 ? -1 : PAL.amber, m * 0.6);

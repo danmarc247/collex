@@ -1,4 +1,5 @@
 /** Gate panel of Outposts II to V: the Zones of the Sector, the way onward or the finale, and the ways back. */
+import { FINALE_PLACE } from '../../../sim/level/place';
 import type { FinaleGateCondition } from '../../../sim/systems/finale';
 import { FINALE } from '../../../sim/systems/finaleTuning';
 import type { GateZone } from '../../../sim/systems/gateZones';
@@ -68,7 +69,7 @@ export function buildOutpostGate(c: StationCtx, gate: OutpostGateState): HTMLEle
     const last = h('div', { class: 'gate', 'data-testid': 'gate-last' });
     last.append(
       ui.button(
-        `ENTER // SUB-LEVEL 00, THE WET ROOM (LV ${FINALE.gateLevel})`,
+        `ENTER // ${FINALE_PLACE} (LV ${FINALE.gateLevel})`,
         () => intents.command({ type: 'deploy_finale', ...story }),
         { key: 'gate:finale', testid: 'gate-finale', cls: 'btn-big', disabled: missing.length > 0 },
       ),

@@ -63,6 +63,19 @@ export const lootFilter = {
   },
 } as const;
 
+export const slowGame = {
+  label: 'Game speed',
+  offer: (tier: string) =>
+    `The game is running slowly on this computer. Lower the graphics quality to ${tier}? The game saves and reloads.`,
+  lowest:
+    'The game is running slowly at the lowest graphics quality. Check that hardware acceleration is on in the browser settings.',
+  tiers: { low: 'Low', minimal: 'Minimal' },
+  lower: 'LOWER QUALITY',
+  later: 'NOT NOW',
+  close: 'OK',
+  hint: 'Keyboard or controller: answer in the pause menu.',
+} as const;
+
 export const settings = {
   heading: 'OPTIONS',
   tabs: {

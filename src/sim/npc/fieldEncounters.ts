@@ -1,21 +1,18 @@
 import { createSutra } from '@yantra-core/sutra';
-import tracery from 'tracery-grammar';
 import * as YUKA from 'yuka';
 import type { SimEvent } from '../events';
-import { createRng, deriveSeed } from '../rng';
 import { markUsed } from '../usage';
 import { createSense, hearEvent, type Sense, type SightGrid, seeStep } from './perception';
 
-export const INTERCOM_STATES = ['idle', 'ringing', 'answered'] as const;
+export const INTERCOM_STATES = ['idle', 'ringing'] as const;
 export type IntercomState = (typeof INTERCOM_STATES)[number];
 
-export const SUMP_MECHANIC_STATES = ['guarded', 'weapon_lowered_wait', 'trusted_trade', 'completed'] as const;
+export const SUMP_MECHANIC_STATES = ['guarded', 'weapon_lowered_wait', 'trusted_trade'] as const;
 export type SumpMechanicState = (typeof SUMP_MECHANIC_STATES)[number];
 
 export const FIELD_ENCOUNTER_CONSTANTS = {
   fixedStepS: 1 / 60,
   intercomRingRadius: 4.5,
-  intercomLineCount: 3,
   mechanicPatienceRadius: 3.5,
   mechanicAttackAlertRadius: 6.0,
   mechanicNoticeRadius: 6.0,
@@ -24,7 +21,6 @@ export const FIELD_ENCOUNTER_CONSTANTS = {
   maxTurnForce: 5.5,
   intercomAssetId: 'ph_b3_korean_public_payphone_01.glb',
   mechanicLandmarkAssetId: 'grit_ventilation_shaft.glb',
-  mechanicRewardItem: 'cipher_key',
 } as const;
 
 export interface IntercomAnchor {
@@ -63,8 +59,6 @@ export interface IntercomSnapshot {
   readonly z: number;
   readonly distanceToPlayer: number;
   readonly state: IntercomState;
-  readonly transmissionLines: readonly string[];
-  readonly answeredTick: number;
 }
 
 export interface SumpMechanicSnapshot {
@@ -79,10 +73,6 @@ export interface SumpMechanicSnapshot {
   readonly patienceSteps: number;
   readonly patienceRequiredSteps: number;
   readonly patienceProgress: number;
-  readonly rewardUnlocked: boolean;
-  readonly rewardClaimed: boolean;
-  readonly rewardItem: typeof FIELD_ENCOUNTER_CONSTANTS.mechanicRewardItem;
-  readonly claimedTick: number;
 }
 
 export interface FieldEncountersSnapshot {
@@ -91,23 +81,6 @@ export interface FieldEncountersSnapshot {
   readonly elapsedS: number;
   readonly intercoms: readonly IntercomSnapshot[];
   readonly mechanics: readonly SumpMechanicSnapshot[];
-}
-
-export interface IntercomInteractResult {
-  readonly ok: boolean;
-  readonly intercomId: string;
-  readonly state: IntercomState;
-  readonly lines: readonly string[];
-  readonly alreadyAnswered: boolean;
-  readonly reason?: 'not_found' | 'out_of_range' | 'already_answered';
-}
-
-export interface MechanicTradeResult {
-  readonly ok: boolean;
-  readonly mechanicId: string;
-  readonly state: SumpMechanicState;
-  readonly reward: typeof FIELD_ENCOUNTER_CONSTANTS.mechanicRewardItem | null;
-  readonly reason?: 'not_found' | 'not_ready' | 'already_claimed';
 }
 
 const DEFAULT_INTERCOMS: readonly IntercomAnchor[] = [
@@ -119,105 +92,12 @@ const DEFAULT_MECHANICS: readonly SumpMechanicAnchor[] = [
   { id: 'sump_mechanic_01', x: 18.0, z: 28.0, defaultYaw: 0 },
 ];
 
-const INTERCOM_TRANSMISSION_GRAMMAR: Record<string, string[]> = {
-  line1Origin: [
-    'CARRIER LOCK #channel# // #station# — #line1Status#.',
-    'RELAY #channel# [#station#]: #line1Status#.',
-  ],
-  line2Origin: [
-    '#hazardSubject# #hazardAction# #sectorRef#.',
-    'Sensor sweep logs #hazardSubject# #hazardAction# #sectorRef#.',
-  ],
-  line3Origin: ['#directiveLead# #directiveOrder#', 'PROTOCOL #code#: #directiveOrder#'],
-  channel: ['B3-07', 'D9-14', 'K4-02', 'N6-31', 'R1-88', 'V8-05'],
-  code: ['CN-11', 'DR-04', 'MK-72', 'SP-09', 'TX-40', 'VX-19'],
-  station: [
-    'Bulkhead Call-Box 03',
-    'Drainage Spine Relay',
-    'Foundry Sump Junction',
-    'Sub-Deck Transit Pillar',
-    'Sodium Corridor Terminal',
-    'Intake Manifold Post',
-  ],
-  line1Status: [
-    'copper trunk degraded under corrosive condensate',
-    '240V arc interference detected along armored conduit',
-    'barometric hatch lock holding at 38 kPa differential',
-    'sodium ballast pulsing on fourteen-second fault cycle',
-    'backplane impedance spiked after upper sump surge',
-  ],
-  hazardSubject: [
-    'Unregistered chassis patrols',
-    'Pressurized ferric slurry',
-    'Standing condensate pools',
-    'Autonomic sentry sweepers',
-    'Residual voltage leaks',
-  ],
-  hazardAction: [
-    'converging near the grated intake of',
-    'flooding the lower concrete lip of',
-    'sweeping the blind corridor past',
-    'arcing across oxidized floor bolts in',
-    'tripping acoustic relays beside',
-  ],
-  sectorRef: [
-    'Foundry Sump 14',
-    'Lower Hex Basin',
-    'Ventilation Shaft 09',
-    'Overflow Conduit C',
-    'Sector One Cistern',
-  ],
-  directiveLead: [
-    'Maintain perimeter discipline, Unit K-04.',
-    'Verify grate clearances before cycling valve locks.',
-    'Do not discharge ordnance near pressurized sump seals.',
-    'Route salvage cipher keys through Outpost-04 vault.',
-  ],
-  directiveOrder: [
-    'Hold low profile until sodium floodlights cycle dark.',
-    'Keep dry seals intact along sub-deck grates.',
-    'Acknowledge mechanical lockouts before forcing bulkhead doors.',
-    'Forward telemetry checksum on next uplink.',
-  ],
-};
-
-function generateSingleTransmissionLine(
-  seed: number,
-  intercomId: string,
-  lineIndex: number,
-  rule: string,
-): string {
-  markUsed('tracery-grammar');
-  const lineSeed = deriveSeed(seed, `field-intercom-${intercomId}-line-${lineIndex}`);
-  const rng = createRng(lineSeed);
-  tracery.setRng(() => rng.next());
-  const grammar = tracery.createGrammar(INTERCOM_TRANSMISSION_GRAMMAR);
-  grammar.addModifiers(tracery.baseEngModifiers);
-  return grammar.flatten(rule);
-}
-
-/**
- * Generates 3 deterministic gritty hard sci-fi transmission lines for a wall intercom call-box
- * using `tracery-grammar` + `pure-rand`.
- */
-export function generateIntercomTransmission(
-  seed: number,
-  intercomId: string,
-): readonly [string, string, string] {
-  const line1 = generateSingleTransmissionLine(seed, intercomId, 0, '#line1Origin#');
-  const line2 = generateSingleTransmissionLine(seed, intercomId, 1, '#line2Origin#');
-  const line3 = generateSingleTransmissionLine(seed, intercomId, 2, '#line3Origin#');
-  return Object.freeze([line1, line2, line3] as const);
-}
-
 interface IntercomEntity {
   readonly id: string;
   readonly x: number;
   readonly z: number;
   distanceToPlayer: number;
   state: IntercomState;
-  transmissionLines: readonly string[];
-  answeredTick: number;
 }
 
 interface SumpMechanicEntity {
@@ -234,9 +114,6 @@ interface SumpMechanicEntity {
   distanceToPlayer: number;
   state: SumpMechanicState;
   patienceSteps: number;
-  rewardUnlocked: boolean;
-  rewardClaimed: boolean;
-  claimedTick: number;
 }
 
 export interface FieldEncountersSim {
@@ -255,7 +132,6 @@ interface MechanicSutraEvalResult {
 function buildMechanicSutraTree() {
   const rules = createSutra();
 
-  rules.addCondition('isCompleted', (d) => Boolean(d.rewardClaimed));
   rules.addCondition('isAttackedNearGrate', (d) => Boolean(d.attackedNearGrate));
   rules.addCondition(
     'isTrustedTrade',
@@ -269,13 +145,6 @@ function buildMechanicSutraTree() {
     (d) => !d.attackedNearGrate && Boolean(d.inPatienceRange) && (d.patienceSteps as number) > 0,
   );
 
-  rules.on('set_completed', (_d, _n, gs) => {
-    const out = gs as MechanicSutraEvalResult;
-    if (!out.resolved) {
-      out.nextState = 'completed';
-      out.resolved = true;
-    }
-  });
   rules.on('set_guarded', (_d, _n, gs) => {
     const out = gs as MechanicSutraEvalResult;
     if (!out.resolved) {
@@ -299,7 +168,6 @@ function buildMechanicSutraTree() {
   });
 
   const order: readonly [condition: string, action: string][] = [
-    ['isCompleted', 'set_completed'],
     ['isAttackedNearGrate', 'set_guarded'],
     ['isTrustedTrade', 'set_trusted_trade'],
     ['isWeaponLoweredWait', 'set_weapon_lowered_wait'],
@@ -325,8 +193,6 @@ function createIntercomEntity(anchor: IntercomAnchor): IntercomEntity {
     z: anchor.z,
     distanceToPlayer: Number.POSITIVE_INFINITY,
     state: 'idle',
-    transmissionLines: Object.freeze([]),
-    answeredTick: -1,
   };
 }
 
@@ -363,9 +229,6 @@ function createMechanicEntity(
     distanceToPlayer: Number.POSITIVE_INFINITY,
     state: 'guarded',
     patienceSteps: 0,
-    rewardUnlocked: false,
-    rewardClaimed: false,
-    claimedTick: -1,
   };
 }
 
@@ -490,31 +353,22 @@ function stepSingleTick(
       mech.heardAttack ||
       (playerAttacked && mech.distanceToPlayer <= FIELD_ENCOUNTER_CONSTANTS.mechanicAttackAlertRadius);
 
-    if (!mech.rewardClaimed) {
-      if (attackedNearGrate) {
-        mech.patienceSteps = 0;
-        mech.rewardUnlocked = false;
-      } else if (inPatienceRange) {
-        if (hasPellTip) {
-          mech.patienceSteps = FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceSteps;
-        } else if (mech.patienceSteps < FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceSteps) {
-          mech.patienceSteps += 1;
-        }
+    if (attackedNearGrate) {
+      mech.patienceSteps = 0;
+    } else if (inPatienceRange) {
+      if (hasPellTip) {
+        mech.patienceSteps = FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceSteps;
+      } else if (mech.patienceSteps < FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceSteps) {
+        mech.patienceSteps += 1;
       }
     }
 
-    const nextState = evaluateMechanicState({
-      rewardClaimed: mech.rewardClaimed,
+    mech.state = evaluateMechanicState({
       attackedNearGrate,
       inPatienceRange,
       patienceSteps: mech.patienceSteps,
       hasPellTip,
     });
-
-    mech.state = nextState;
-    if (nextState === 'trusted_trade' || nextState === 'completed') {
-      mech.rewardUnlocked = true;
-    }
   }
 }
 
@@ -530,107 +384,6 @@ export function stepFieldEncounters(sim: FieldEncountersSim, input: StepFieldEnc
   }
 }
 
-/**
- * Interacts with a wall intercom call-box. Transitions `'ringing'` (or `'idle'` within range) to
- * `'answered'` and returns 3 deterministic hard sci-fi transmission lines.
- */
-export function interactFieldEncounter(sim: FieldEncountersSim, intercomId: string): IntercomInteractResult {
-  const box = sim.intercoms.find((item) => item.id === intercomId);
-  if (!box) {
-    return Object.freeze({
-      ok: false,
-      intercomId,
-      state: 'idle',
-      lines: Object.freeze([]),
-      alreadyAnswered: false,
-      reason: 'not_found',
-    });
-  }
-
-  if (box.state === 'answered') {
-    return Object.freeze({
-      ok: false,
-      intercomId: box.id,
-      state: box.state,
-      lines: box.transmissionLines,
-      alreadyAnswered: true,
-      reason: 'already_answered',
-    });
-  }
-
-  const canAnswer =
-    box.state === 'ringing' ||
-    (box.state === 'idle' && box.distanceToPlayer <= FIELD_ENCOUNTER_CONSTANTS.intercomRingRadius);
-
-  if (!canAnswer) {
-    return Object.freeze({
-      ok: false,
-      intercomId: box.id,
-      state: box.state,
-      lines: Object.freeze([]),
-      alreadyAnswered: false,
-      reason: 'out_of_range',
-    });
-  }
-
-  const lines = generateIntercomTransmission(sim.seed, box.id);
-  box.state = 'answered';
-  box.transmissionLines = lines;
-  box.answeredTick = sim.tick;
-
-  return Object.freeze({
-    ok: true,
-    intercomId: box.id,
-    state: box.state,
-    lines,
-    alreadyAnswered: false,
-  });
-}
-
-export function claimMechanicTrade(sim: FieldEncountersSim, mechanicId: string): MechanicTradeResult {
-  const mech = sim.mechanics.find((item) => item.id === mechanicId);
-  if (!mech) {
-    return Object.freeze({
-      ok: false,
-      mechanicId,
-      state: 'guarded',
-      reward: null,
-      reason: 'not_found',
-    });
-  }
-
-  if (mech.rewardClaimed || mech.state === 'completed') {
-    return Object.freeze({
-      ok: false,
-      mechanicId: mech.id,
-      state: mech.state,
-      reward: null,
-      reason: 'already_claimed',
-    });
-  }
-
-  if (mech.state !== 'trusted_trade' || !mech.rewardUnlocked) {
-    return Object.freeze({
-      ok: false,
-      mechanicId: mech.id,
-      state: mech.state,
-      reward: null,
-      reason: 'not_ready',
-    });
-  }
-
-  mech.rewardClaimed = true;
-  mech.state = 'completed';
-  mech.claimedTick = sim.tick;
-
-  return Object.freeze({
-    ok: true,
-    mechanicId: mech.id,
-    state: mech.state,
-    reward: FIELD_ENCOUNTER_CONSTANTS.mechanicRewardItem,
-  });
-}
-
 export function snapshotFieldEncounters(sim: FieldEncountersSim): FieldEncountersSnapshot {
   const intercoms = Object.freeze(
     sim.intercoms.map((box) =>
@@ -641,8 +394,6 @@ export function snapshotFieldEncounters(sim: FieldEncountersSim): FieldEncounter
         z: box.z,
         distanceToPlayer: box.distanceToPlayer,
         state: box.state,
-        transmissionLines: box.transmissionLines,
-        answeredTick: box.answeredTick,
       }),
     ),
   );
@@ -664,10 +415,6 @@ export function snapshotFieldEncounters(sim: FieldEncountersSim): FieldEncounter
           1,
           Math.max(0, mech.patienceSteps / FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceSteps),
         ),
-        rewardUnlocked: mech.rewardUnlocked,
-        rewardClaimed: mech.rewardClaimed,
-        rewardItem: FIELD_ENCOUNTER_CONSTANTS.mechanicRewardItem,
-        claimedTick: mech.claimedTick,
       }),
     ),
   );

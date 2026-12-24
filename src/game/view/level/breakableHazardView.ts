@@ -3,7 +3,8 @@
  * that a broken pipe leaves. Reads the trap state only.
  *
  * A canister about to blow up marks the reach of its blast on the floor: a rim, and a disc that grows to it.
- * Neither blinks. Where a wall hides them, both still show faintly: walls are solid black and never fade. A canister glows through the ring around its middle: amber, red and restless once it is damaged. The pool is
+ * Neither blinks. Where a wall hides them, both still show faintly: walls are solid black and never fade.
+ * A canister glows through the ring around its middle: amber, red and restless once it is damaged. The pool is
  * pale frost, not the cyan of the paint that makes the player faster; it shrinks before it dries up.
  */
 import { mx_noise_float, positionWorld, smoothstep, uniform, uv, vec3 } from 'three/tsl';
@@ -12,6 +13,7 @@ import type { Sim } from '../../../sim/sim';
 import { getWorldFloorHazardsState } from '../../../sim/systems/floorHazardState';
 import type { CoolantPool } from '../../../sim/systems/trapsAndDestructibles';
 import type { FrameInfo } from '../types';
+import { BEHIND_MARKER, BEHIND_TINT, DRAW_ORDER, drawBehindWalls } from '../wallVisibility/behindMaterials';
 import { buildBrokenPipe, buildCoolantPipe, buildSlagCanister, CANISTER_GLOW } from './breakableHazardParts';
 import { createHazardMetal } from './hazardMetal';
 
@@ -34,7 +36,8 @@ export interface BreakableHazardView {
   dispose(): void;
 }
 
-export function createBreakableHazardView(parent: THREE.Object3D): BreakableHazardView {
+/** @param paleWalls Sector IV: the red marker would be lost on its light walls, so it turns dark there. */
+export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = false): BreakableHazardView {
   const group = new THREE.Group();
   group.name = 'breakable_hazards';
   parent.add(group);
@@ -53,13 +56,14 @@ export function createBreakableHazardView(parent: THREE.Object3D): BreakableHaza
     new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: 0xff3c14, opacity });
   const rimMat = warn(0.85);
   const fillMat = warn(0.24);
-  // The same marker where something stands in front of it.
+  // The same marker where a wall stands in front of it.
   const behind = (opacity: number) => {
     const m = warn(opacity);
-    m.depthFunc = THREE.GreaterDepth;
+    if (paleWalls) m.color.setHex(BEHIND_TINT.white.enemy);
+    drawBehindWalls(m);
     return m;
   };
-  const rimBehindMat = behind(0.45);
+  const rimBehindMat = behind(paleWalls ? BEHIND_MARKER.whiteRim : BEHIND_MARKER.dark);
   const fillBehindMat = behind(0.16);
   // Vapour: a low, wide mist that drifts over the pool.
   const mist = new THREE.MeshBasicNodeMaterial({
@@ -93,8 +97,14 @@ export function createBreakableHazardView(parent: THREE.Object3D): BreakableHaza
   const rims = batch('slag_warning', ring, rimMat, MAX_CANISTERS, 2);
   const round = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
   const fills = batch('slag_warning_fill', round, fillMat, MAX_CANISTERS, 2);
-  const rimsBehind = batch('slag_warning_behind', ring, rimBehindMat, MAX_CANISTERS, 2);
-  const fillsBehind = batch('slag_warning_fill_behind', round, fillBehindMat, MAX_CANISTERS, 2);
+  const rimsBehind = batch('slag_warning_behind', ring, rimBehindMat, MAX_CANISTERS, DRAW_ORDER.behind);
+  const fillsBehind = batch(
+    'slag_warning_fill_behind',
+    round,
+    fillBehindMat,
+    MAX_CANISTERS,
+    DRAW_ORDER.behind,
+  );
   const wall = new THREE.CylinderGeometry(1, 0.8, 1, 24, 1, true).translate(0, 0.5, 0);
   const mists = batch('coolant_mist', wall, mist, MAX_PIPES, 4);
   const empty: never[] = [];

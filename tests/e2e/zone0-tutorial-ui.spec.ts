@@ -65,8 +65,9 @@ async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
 
   const steps = await page.evaluate(() => (window as unknown as { __orbit: OrbitStep[] }).__orbit);
   expect(steps.filter((step) => step.label)).toEqual([]);
-  // The HUD follows the camera and the transition the clock, so they need not match step by step.
-  expect(steps.some((step) => !step.play && !step.stats)).toBe(true);
+  // Whether a hidden HUD gets drawn at all depends on the machine: GitHub can jump from the first picture past the
+  // moment it returns. arrivalHud.browser.test.ts checks that with a clock of its own; here nothing may stay behind.
+  expect(steps.filter((step) => !step.play && step.stats)).toEqual([]);
 
   return errors;
 }

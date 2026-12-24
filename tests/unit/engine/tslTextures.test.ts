@@ -9,7 +9,6 @@ import {
   COLLEX_SURFACE_PALETTE,
   createBrushedMetalWearNode,
   createOilSlickGrimeNode,
-  createProceduralWearNodes,
   createVoronoiCracksNode,
   createWetConcreteWearNode,
   TSL_TEXTURE_PRESETS,
@@ -93,7 +92,7 @@ describe('tslTextures adapter', () => {
   test('the preset factory accepts preset IDs and custom world-space / uniform options', () => {
     const uWetness = uniform(0.8);
 
-    const applied = createProceduralWearNodes('wet-concrete-wear', {
+    const applied = TSL_TEXTURE_PRESETS['wet-concrete-wear'].create({
       position: positionWorld as unknown as Vec3Node,
       scale: 1.2,
       seed: 42,
@@ -125,7 +124,7 @@ describe('tslTextures adapter', () => {
       crackStrength: 0.4,
       wearColor: COLLEX_SURFACE_PALETTE.ochreOil,
     });
-    const viaFactory = createProceduralWearNodes('oil-slick-grime', { seed: 7 });
+    const viaFactory = TSL_TEXTURE_PRESETS['oil-slick-grime'].create({ seed: 7 });
 
     for (const nodeSet of [metal, oil, cracks, viaFactory]) {
       expect((nodeSet.colorNode as unknown as { isNode?: boolean }).isNode).toBe(true);
@@ -163,7 +162,7 @@ describe('tslTextures adapter', () => {
     expect(src).not.toMatch(/from\s+['"]three['"]/);
 
     for (const id of Object.keys(TSL_TEXTURE_PRESETS) as TslTexturePresetId[]) {
-      const nodes = createProceduralWearNodes(id);
+      const nodes = TSL_TEXTURE_PRESETS[id].create();
       const colorCtors = collectNodeConstructors(nodes.colorNode);
       const roughCtors = collectNodeConstructors(nodes.roughnessNode);
       for (const ctor of [...colorCtors, ...roughCtors]) {

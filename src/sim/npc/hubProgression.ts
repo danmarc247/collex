@@ -1,6 +1,5 @@
 /**
- * Pure headless Outpost-04 Hub Progression, Debrief Beacons, Telemetry Trophy Wall,
- * and Environmental Evolution (`src/sim/npc/hubProgression.ts`).
+ * Pure headless Outpost-04 debrief beacons and telemetry trophy wall (`src/sim/npc/hubProgression.ts`).
  *
  * Zero Three.js, zero DOM, 100% deterministic with zero randomness or wall-clock reads:
  *  - **Operator Debrief Beacons**: tracks unread Ink chapter and post-run debriefs
@@ -9,9 +8,6 @@
  *    `subdeck_media`, `cyanotype_vault`, `0..3`) alongside legacy wing compatibility (`0..5`),
  *    rare neutralizations, Sector 01 boss defeat plaques, and fastest extraction tick count,
  *    validated by `HubTelemetryWallSchema`.
- *  - **Environmental Evolution**: deterministic Outpost-04 supply crate stacking,
- *    frozen bulkhead chronometer state, and post-death countermeasure rack highlights
- *    derived solely from `(deaths, runs, know)`.
  *
  * The parts are in `hubProgression/`; this file keeps the import path and the exports.
  */
@@ -43,29 +39,10 @@ export {
 } from './hubProgression/operators.data';
 export { closingTalkWaits, postStoryDebriefs } from './hubProgression/postStory';
 export {
-  advanceHubShiftIntro,
-  createHubProgression,
-  type HubProgressionOptions,
-  type HubProgressionSnapshot,
-  type HubProgressionState,
-  snapshotHubProgression,
-} from './hubProgression/progression';
-export {
-  type CountermeasureTier,
-  computeStagingEvolution,
-  type KnowledgeBand,
-  STAGING_EVOLUTION_CONSTANTS,
-  type StagingEvolutionInput,
-  StagingEvolutionSchema,
-  type StagingEvolutionState,
-} from './hubProgression/staging';
-export {
   aggregateTelemetryWall,
-  type ExtractionRunUpdate,
   formatTicksAsShiftDuration,
   type HubTelemetryWall,
   HubTelemetryWallSchema,
-  recordExtractionRun,
   type TelemetryWallInput,
 } from './hubProgression/telemetryWall';
 export {

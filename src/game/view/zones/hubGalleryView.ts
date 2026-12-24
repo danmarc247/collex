@@ -378,9 +378,8 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
     for (const rig of terminalRigs) {
       const runtime = state.terminals.find((t) => t.id === rig.id);
       const isActive = runtime?.active ?? false;
-      const onCooldown = (runtime?.cooldownTicks ?? 0) > 0;
-      rig.uReady.value = isActive && !onCooldown ? 1.0 : 0.25;
-      rig.uPulse.value = isActive ? (onCooldown ? 0.55 : 1.05) : 0.15;
+      rig.uReady.value = isActive ? 1.0 : 0.25;
+      rig.uPulse.value = isActive ? 1.05 : 0.15;
       rig.beaconMesh.rotation.y = safeTime * 1.4;
     }
 

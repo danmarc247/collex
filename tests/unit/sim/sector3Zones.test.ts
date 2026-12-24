@@ -15,12 +15,10 @@ import {
   createHubGalleryState,
   getHubGallerySnapshot,
   HUB_GALLERY_PORTAL_ANCHORS,
-  HUB_GALLERY_TERMINAL_COOLDOWN_TICKS,
   HUB_GALLERY_TERMINALS,
   HUB_GALLERY_ZONE_PARAMS,
-  interactWithHubGalleryTerminal,
-  resolveHubGalleryPortalTraversal,
   stepHubGalleryState,
+  syncHubGalleryPortalsWithProgress,
 } from '../../../src/sim/zones/hubGallery';
 import {
   activateTriptychMonolith,
@@ -51,80 +49,13 @@ describe('Sector III — hub_gallery outpost (hubGallery.ts)', () => {
     expect(snapshot.portalAnchors.find((p) => p.targetZoneId === 'polarized_prism')?.unlocked).toBe(false);
   });
 
-  it('supports re-arming & lore telemetry terminal interactions with range checks and fixed-step cooldowns', () => {
-    let state = createHubGalleryState(42);
-    const rearmDef = HUB_GALLERY_TERMINALS.find((t) => t.kind === 'rearm_supply');
-    const loreDef = HUB_GALLERY_TERMINALS.find((t) => t.kind === 'lore_telemetry');
-    expect(rearmDef).toBeDefined();
-    expect(loreDef).toBeDefined();
-    if (!rearmDef || !loreDef) return;
-
-    // Out-of-range check
-    const farAttempt = interactWithHubGalleryTerminal(state, rearmDef.id, [45, 35]);
-    expect(farAttempt.ok).toBe(false);
-    expect(farAttempt.effects.ammoRefilled).toBe(false);
-
-    // In-range re-arming succeeds
-    const rearmRes = interactWithHubGalleryTerminal(state, rearmDef.id, rearmDef.cell);
-    expect(rearmRes.ok).toBe(true);
-    expect(rearmRes.effects.ammoRefilled).toBe(true);
-    expect(rearmRes.effects.healthRestored).toBe(true);
-    state = rearmRes.state;
-
-    // Immediate reuse blocked by cooldown
-    const blocked = interactWithHubGalleryTerminal(state, rearmDef.id, rearmDef.cell);
-    expect(blocked.ok).toBe(false);
-
-    // Step past cooldown ticks
-    state = stepHubGalleryState(state, HUB_GALLERY_TERMINAL_COOLDOWN_TICKS);
-    expect(state.tick).toBe(HUB_GALLERY_TERMINAL_COOLDOWN_TICKS);
-    expect(state.enemySpawnDirectorActive).toBe(false);
-
-    const retry = interactWithHubGalleryTerminal(state, rearmDef.id, rearmDef.cell);
-    expect(retry.ok).toBe(true);
-    state = retry.state;
-
-    // Lore telemetry terminal logs deterministic telemetry entry
-    const loreRes = interactWithHubGalleryTerminal(state, loreDef.id, loreDef.cell);
-    expect(loreRes.ok).toBe(true);
-    expect(loreRes.effects.loreTelemetryLogged).toBe(true);
-    expect(loreRes.state.loreTelemetryLogs).toHaveLength(1);
-  });
-
-  it('enforces sequential portal unlocks outbound while always permitting bi-directional return to hub_gallery', () => {
-    let progress = createSector3ProgressState({ outpost3Authorized: true });
-    let state = createHubGalleryState(7, progress);
-
-    const bloomOut = resolveHubGalleryPortalTraversal(state, 'bloom_gallery', 'outbound', progress);
-    expect(bloomOut.allowed).toBe(true);
-    expect(bloomOut.toZoneId).toBe('bloom_gallery');
-    state = bloomOut.state;
-
-    const triptychLocked = resolveHubGalleryPortalTraversal(state, 'triptych_monolith', 'outbound', progress);
-    expect(triptychLocked.allowed).toBe(false);
-
-    // Clear bloom_gallery -> unlocks triptych_monolith portal
-    progress = markSector3ZoneCleared(progress, 'bloom_gallery', { tick: 120 }).state;
-    const triptychUnlocked = resolveHubGalleryPortalTraversal(
-      state,
-      'triptych_monolith',
-      'outbound',
-      progress,
-    );
-    expect(triptychUnlocked.allowed).toBe(true);
-    expect(triptychUnlocked.toZoneId).toBe('triptych_monolith');
-
-    // Return traversal from any Sector 3 zone back to hub_gallery is always allowed
-    const returnTrip = resolveHubGalleryPortalTraversal(
-      triptychUnlocked.state,
-      'polarized_prism',
-      'return',
-      progress,
-    );
-    expect(returnTrip.allowed).toBe(true);
-    expect(returnTrip.fromZoneId).toBe('polarized_prism');
-    expect(returnTrip.toZoneId).toBe('hub_gallery');
-    expect(returnTrip.destinationCell).toEqual(HUB_GALLERY_ZONE_PARAMS.spawnCell);
+  it('opens the next portal once the zone before it is cleared, and counts fixed steps', () => {
+    const progress = createSector3ProgressState({ outpost3Authorized: true });
+    const cleared = markSector3ZoneCleared(progress, 'bloom_gallery', { tick: 120 }).state;
+    const state = syncHubGalleryPortalsWithProgress(createHubGalleryState(7, progress), cleared);
+    expect(state.portals.map((p) => p.unlocked)).toEqual([true, true, false]);
+    expect(stepHubGalleryState(state, 30).tick).toBe(30);
+    expect(stepHubGalleryState(state, 0)).toBe(state);
   });
 });
 
@@ -378,9 +309,7 @@ describe('Sector III — Full Determinism Check', () => {
     const runAll = (seed: number) => {
       // 1. hub_gallery
       let hub = createHubGalleryState(seed);
-      hub = interactWithHubGalleryTerminal(hub, 'hub_gallery_rearm_supply', [5, 15]).state;
       hub = stepHubGalleryState(hub, 45);
-      hub = interactWithHubGalleryTerminal(hub, 'hub_gallery_lore_telemetry', [40, 32]).state;
 
       // 2. bloom_gallery
       const bloom = generateBloomGalleryLayout(seed);

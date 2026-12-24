@@ -10,8 +10,8 @@ The simulation SHALL provide a deterministic Tracery grammar adapter (`src/sim/l
 - **When** the tracery lore adapter generates a station log
 - **Then** the resulting text matches the expected deterministic string exactly.
 
-### Requirement: Hub I and Field NPC Generation
-The simulation SHALL generate procedural NPC callsigns, division tags, and ambient barks (`src/sim/npc/hubNpcs.ts`, `src/sim/npc/fieldEncounters.ts`) reflecting a `corroded_noir` tone for Hub I.
+### Requirement: Hub I NPC Generation
+The simulation SHALL generate procedural NPC callsigns, division tags, and ambient barks (`src/sim/npc/hubNpcs.ts`) reflecting a `corroded_noir` tone for Hub I.
 
 #### Scenario: Generating NPC callsigns and barks
 - **Given** a simulation PRNG seeded with value `67890`

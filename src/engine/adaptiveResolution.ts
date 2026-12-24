@@ -45,6 +45,12 @@ export const ADAPTIVE_DEFAULTS: Omit<AdaptiveConfig, 'budgetMs'> = {
   smoothing: 0.1,
 };
 
+/** A longer frame is a stall (tab switch, breakpoint, level load), unless slow frames led up to it. */
+const STALL_MS = 250;
+/** From this many frames over `SLOW_MS` in a row on, the computer itself is slow. */
+const SLOW_RUN = 3;
+const SLOW_MS = 100;
+
 export interface AdaptiveResolution {
   /** Current scale, floor..1. */
   readonly scale: number;
@@ -67,11 +73,12 @@ export function createAdaptiveResolution(
   let refresh = 1000 / 60;
   let over = 0;
   let under = 0;
+  let slowRun = 0;
   let wait = c.underSeconds;
   /** Seconds since the last step up; Infinity when there was none. */
   let sinceUp = Number.POSITIVE_INFINITY;
 
-  const reset = () => {
+  const forget = () => {
     smoothed = Math.max(c.budgetMs, refresh);
     over = 0;
     under = 0;
@@ -87,13 +94,18 @@ export function createAdaptiveResolution(
     get refreshMs() {
       return refresh;
     },
-    reset,
-    update(frameMs) {
-      // A stall (tab switch, breakpoint, level load) says nothing about the frame cost.
-      if (!(frameMs > 0) || frameMs > 250) {
-        reset();
+    reset() {
+      forget();
+      slowRun = 0;
+    },
+    update(intervalMs) {
+      slowRun = intervalMs > SLOW_MS ? slowRun + 1 : 0;
+      // A stall says nothing about the frame cost.
+      if (!(intervalMs > 0) || (intervalMs > STALL_MS && slowRun < SLOW_RUN)) {
+        forget();
         return false;
       }
+      const frameMs = Math.min(intervalMs, STALL_MS);
       // Refresh interval: follows a shorter frame at once, and drifts back up slowly, capped at
       // 60 Hz (16.67 ms) so a GPU stuck at 30 fps never tricks the governor into a 30 Hz target.
       refresh = Math.min(frameMs, Math.min(1000 / 60, refresh + (frameMs - refresh) * 0.002));

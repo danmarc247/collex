@@ -44,7 +44,7 @@ The simulation SHALL trigger a 120-step (2 s) deterministic `bossSummonTelegraph
 - **THEN** the local sector boss is spawned at a guaranteed walkable tile `>= 8 m` from K-04
 
 ### Requirement: Boss Spawn Tile Selection
-The simulation SHALL select a guaranteed walkable spawn tile `>= 8 m` from K-04, falling back to the farthest walkable tile if the room is smaller.
+The simulation SHALL select a guaranteed walkable spawn tile `>= 8 m` from K-04, falling back to the farthest walkable tile if the room is smaller. Where such a tile exists, it SHALL be on open floor that fits the boss and from which the boss can reach K-04.
 
 #### Scenario: Spawn tile at sufficient distance
 - **WHEN** calculating boss spawn tile in a large room
@@ -53,6 +53,10 @@ The simulation SHALL select a guaranteed walkable spawn tile `>= 8 m` from K-04,
 #### Scenario: Fallback spawn tile in small room
 - **WHEN** calculating boss spawn tile in a small room without 8 m distance
 - **THEN** the farthest walkable tile is selected as spawn position
+
+#### Scenario: Room for the boss
+- **WHEN** a boss spawns in any Zone where open floor of its size with a way to K-04 exists
+- **THEN** it stands on such floor and not in a corridor it cannot leave
 
 ### Requirement: Exit Gate Lock
 The simulation SHALL lock the sector exit/extraction gate during clearance and boss fight, unlocking immediately upon local boss defeat.

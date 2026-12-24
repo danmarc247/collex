@@ -43,7 +43,6 @@ export interface OutpostHubProgress {
   restockCycle: number;
   tradesCompleted: number;
   craftsCompleted: number;
-  supplyTasksCompleted: string[];
   purchasedOfferIndices: number[];
 }
 
@@ -55,7 +54,6 @@ export const OutpostHubProgressSchema: z.ZodType<OutpostHubProgress> = z.object(
   restockCycle: z.number().int().min(0),
   tradesCompleted: z.number().int().min(0),
   craftsCompleted: z.number().int().min(0),
-  supplyTasksCompleted: z.array(z.string().min(1)),
   purchasedOfferIndices: z.array(z.number().int().min(0)),
 });
 

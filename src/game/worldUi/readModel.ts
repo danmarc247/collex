@@ -1,4 +1,5 @@
 import { type Item, type ItemSlot, TIER_COLORS, TIER_NAMES, type Tier } from '../../sim/items';
+import { FINALE_PLACE } from '../../sim/level/place';
 import { observeTerminal } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import type { TerminalEquippedEntry, TerminalReadModel } from './types';
@@ -44,7 +45,7 @@ function toTierHex(tier: Tier): string {
 
 function resolveObjectiveSummary(sectorsCleared: number, level: number): string {
   if (level >= 30 && sectorsCleared >= 15) {
-    return 'CLEARANCE MAXED. REPLAY SECTORS OR PROCEED TO WET ROOM FINALE.';
+    return `REPLAY SECTORS OR ENTER ${FINALE_PLACE}.`;
   }
   if (sectorsCleared === 0) {
     return 'DEPLOY VIA EAST WARP GATE. CLEAR SECTOR 01 CORRODED NOIR.';

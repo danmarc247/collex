@@ -10,11 +10,15 @@ import { harnessStep } from './blueprintHarness';
 import { drawLine, lineStep } from './loadBearingLine';
 import { mirrorStep } from './mirrorClause';
 import { secondTakeStep } from './secondTake';
+import { sectorRelicsAtStepEnd } from './sector';
+import { noteWeaponHit } from './sector/notes';
 import { skillRelicStep } from './skillRelics';
 import { sodiumStep } from './sodiumOverdrive';
 import { chargeFromShot } from './staticDebt';
 
 export { harnessBlocks } from './blueprintHarness';
+export { columnStops } from './sector/bleach';
+export { bounceShot } from './sector/gallery';
 
 /** After the player moved, attacked and cast, before the enemies act. */
 export function relicsAfterPlayer(sim: SimInternal, loadout: SkillLoadoutState): void {
@@ -31,6 +35,7 @@ export function relicsAtStepEnd(sim: SimInternal): void {
   secondTakeStep(sim);
   sodiumStep(sim);
   harnessStep(sim);
+  sectorRelicsAtStepEnd(sim);
 }
 
 /** A projectile of the player hit an enemy at `at`. */
@@ -40,6 +45,7 @@ export function relicShotHit(
   kind: string,
   at: { x: number; z: number },
 ): void {
+  noteWeaponHit(sim, target, at);
   if (kind === 'round' && sim.p.effects.has('load_bearing_line')) {
     // The newest hit event of this enemy belongs to this shot, until the charge below goes off.
     const hit = sim.events.findLast((ev) => ev.type === 'hit' && ev.target === (target as number));

@@ -177,16 +177,6 @@ export interface HubNpcActivityInteraction {
 
 export type HubNpcInteractionResolution = HubNpcDialogueInteraction | HubNpcActivityInteraction;
 
-export interface OperatorBeaconState {
-  readonly hasUnread: boolean;
-  readonly unreadCount: number;
-  readonly nextBeatId: string | null;
-}
-
-export type OperatorBeaconStates = Record<HubOperatorId, OperatorBeaconState>;
-
-export type Outpost2BeaconStates = Record<Act2OperatorId, OperatorBeaconState>;
-
 export const ACT2_OPERATOR_TO_ACTIVITY: Readonly<Record<Act2OperatorId, ExtendedHubStationActivity>> =
   Object.freeze({
     merchant: 'shop_merchant',
@@ -684,96 +674,4 @@ export function resolveOperatorInteraction(
     activity,
     allowRevisitDialogue: true,
   };
-}
-
-/**
- * Computes overhead `!` beacon states across all Outpost II (`hub_foundry`) speaking operators
- * (`merchant`, `gaffer`, `supervisor`, `proptable`, `dubbing`, `gate`) from current progress.
- */
-export function getOutpost2BeaconStates(progress: HubDialogueProgress): Outpost2BeaconStates {
-  const seenSet = toReadonlySet(progress.seenBeatIds);
-  if (isStoryOver(progress.ending)) {
-    const result = {} as Outpost2BeaconStates;
-    for (const operatorId of ACT2_OPERATOR_IDS) {
-      const postStoryBeat = resolvePostStoryBeat(operatorId, 1);
-      const unread = !seenSet.has(postStoryBeat.id);
-      result[operatorId] = {
-        hasUnread: unread,
-        unreadCount: unread ? 1 : 0,
-        nextBeatId: unread ? postStoryBeat.id : null,
-      };
-    }
-    return result;
-  }
-
-  const clearedSet = toReadonlySet(progress.clearedZones);
-  const deaths = normalizeDeaths(progress.deaths);
-  const result = {} as Outpost2BeaconStates;
-  for (const operatorId of ACT2_OPERATOR_IDS) {
-    const eligible = getEligibleUnreadAct2BeatsForNpc(operatorId, seenSet, clearedSet, deaths);
-    const nextBeat = eligible[0] ?? null;
-    result[operatorId] = {
-      hasUnread: eligible.length > 0,
-      unreadCount: eligible.length,
-      nextBeatId: nextBeat ? nextBeat.id : null,
-    };
-  }
-  return result;
-}
-
-/**
- * Computes overhead `!` beacon states across the core operator triad (`merchant`, `gaffer`, `supervisor`)
- * for the requested hub depth (`0` = Outpost-04, `1` = Outpost II).
- */
-export function getOperatorBeaconStates(
-  progress: HubDialogueProgress,
-  hubDepthOverride?: number,
-): OperatorBeaconStates {
-  const hubDepth = hubDepthOverride ?? progress.hubDepth ?? 0;
-  if (hubDepth === 1) {
-    const out2 = getOutpost2BeaconStates(progress);
-    return {
-      merchant: out2.merchant,
-      gaffer: out2.gaffer,
-      supervisor: out2.supervisor,
-    };
-  }
-  if (hubDepth > 1) {
-    return {
-      merchant: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-      gaffer: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-      supervisor: { hasUnread: false, unreadCount: 0, nextBeatId: null },
-    };
-  }
-
-  const seenSet = toReadonlySet(progress.seenBeatIds);
-
-  if (isStoryOver(progress.ending)) {
-    const result = {} as OperatorBeaconStates;
-    for (const operatorId of HUB_OPERATOR_IDS) {
-      const postStoryBeat = getPostStoryBeatForNpc(operatorId);
-      const unread = !seenSet.has(postStoryBeat.id);
-      result[operatorId] = {
-        hasUnread: unread,
-        unreadCount: unread ? 1 : 0,
-        nextBeatId: unread ? postStoryBeat.id : null,
-      };
-    }
-    return result;
-  }
-
-  const clearedSet = toReadonlySet(progress.clearedZones);
-  const deaths = normalizeDeaths(progress.deaths);
-
-  const result = {} as OperatorBeaconStates;
-  for (const operatorId of HUB_OPERATOR_IDS) {
-    const eligible = getEligibleUnreadBeatsForOperator(operatorId, seenSet, clearedSet, deaths);
-    const nextBeat = eligible[0] ?? null;
-    result[operatorId] = {
-      hasUnread: eligible.length > 0,
-      unreadCount: eligible.length,
-      nextBeatId: nextBeat ? nextBeat.id : null,
-    };
-  }
-  return result;
 }

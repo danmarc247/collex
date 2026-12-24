@@ -1,11 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { externalTitle } from '../../../scripts/player-terminology.ts';
-import {
-  createSector1OverviewChecklist,
-  createSectorClearanceHud,
-  SECTOR_1_ZONE_IDS,
-  type Sector1OverviewSnapshot,
-} from '../../../src/game/hud/sectorClearanceHud';
+import { createSectorClearanceHud } from '../../../src/game/hud/sectorClearanceHud';
 import {
   BOSS_SUMMON_ALERT_TEXT,
   createSectorClearanceState,
@@ -187,7 +182,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Sector Clearance HUD & Sector 1 Zone Overview Checklist', () => {
+describe('Sector Clearance HUD', () => {
   test('scoped CSS obeys >= 12px typography floor and contains no external references or film-set terms', () => {
     const source = readModuleSource('src/game/hud/sectorClearanceHud.ts');
     const cssMatch = source.match(/const SECTOR_CLEARANCE_HUD_CSS = `([\s\S]*?)`;/);
@@ -214,20 +209,19 @@ describe('Sector Clearance HUD & Sector 1 Zone Overview Checklist', () => {
     expect(source).not.toMatch(externalTitle);
   });
 
-  test('mounts scoped <style> once across both widgets and removes it only after last widget disposes', () => {
+  test('mounts scoped <style> once and removes it only after the last gauge disposes', () => {
     const { head, body } = installDom(true);
     const clearanceHud = createSectorClearanceHud(body as unknown as HTMLElement);
-    const overviewHud = createSector1OverviewChecklist(body as unknown as HTMLElement);
+    const second = createSectorClearanceHud(body as unknown as HTMLElement);
 
     expect(head?.querySelectorAll('[data-testid=sector-clearance-hud-style]') ?? []).toHaveLength(1);
-    expect(body.querySelectorAll('[data-testid=sector-clearance-hud]')).toHaveLength(1);
-    expect(body.querySelectorAll('[data-testid=sector1-overview]')).toHaveLength(1);
+    expect(body.querySelectorAll('[data-testid=sector-clearance-hud]')).toHaveLength(2);
 
     clearanceHud.dispose();
-    // Style remains while overview checklist is still mounted.
+    // Style remains while the other gauge is still mounted.
     expect(head?.querySelectorAll('[data-testid=sector-clearance-hud-style]') ?? []).toHaveLength(1);
 
-    overviewHud.dispose();
+    second.dispose();
     expect(head?.querySelectorAll('[data-testid=sector-clearance-hud-style]') ?? []).toHaveLength(0);
   });
 
@@ -380,103 +374,6 @@ describe('Sector Clearance HUD & Sector 1 Zone Overview Checklist', () => {
     expect(el.hidden).toBe(true);
   });
 
-  test('createSector1OverviewChecklist displays X / 3 ZONES CLEARED, per-zone badges, and Outpost II lock status', () => {
-    const { body } = installDom();
-    const checklist = createSector1OverviewChecklist(body as unknown as HTMLElement);
-    const el = checklist.el as unknown as StubElement;
-
-    const summary = () => el.querySelector('[data-testid=sector1-overview-summary]')?.textContent;
-    const zoneBadge = (id: string) => el.querySelector(`[data-testid=sector1-zone-badge-${id}]`)?.textContent;
-    const zoneRow = (id: string) => el.querySelector(`[data-testid=sector1-zone-row-${id}]`);
-    const outpostStatus = () => el.querySelector('[data-testid=sector1-outpost2-status]')?.textContent;
-    const outpostRemaining = () => el.querySelector('[data-testid=sector1-outpost2-remaining]')?.textContent;
-    const outpostBadge = () => el.querySelector('[data-testid=sector1-outpost2-badge]');
-
-    expect(el.hidden).toBe(true);
-
-    // 1. All 3 zones uncleared (0 / 3).
-    const initialOverview: Sector1OverviewSnapshot = {
-      zones: [
-        { id: 'corroded_noir', label: 'CORRODED NOIR', status: 'uncleared', bossDefeated: false },
-        { id: 'subdeck_media', label: 'SUB-DECK MEDIA', status: 'uncleared', bossDefeated: false },
-        { id: 'cyanotype_vault', label: 'CYANOTYPE VAULT', status: 'uncleared', bossDefeated: false },
-      ],
-      clearedCount: 0,
-      totalCount: 3,
-      remainingZoneIds: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
-      canAccessOutpost2: false,
-    };
-
-    checklist.update(initialOverview);
-    expect(el.hidden).toBe(false);
-    expect(summary()).toBe('SECTOR 01: 0 / 3 ZONES CLEARED');
-    for (const zid of SECTOR_1_ZONE_IDS) {
-      expect(zoneBadge(zid)).toBe('UNCLEARED');
-      expect(zoneRow(zid)?.getAttribute('data-status')).toBe('uncleared');
-    }
-    expect(outpostBadge()?.getAttribute('data-locked')).toBe('true');
-    expect(outpostStatus()).toBe('OUTPOST II: LOCKED');
-    expect(outpostRemaining()).toContain('corroded_noir');
-    expect(outpostRemaining()).toContain('subdeck_media');
-    expect(outpostRemaining()).toContain('cyanotype_vault');
-
-    // 2. One cleared, one in progress, one uncleared (1 / 3).
-    checklist.update({
-      zones: [
-        { zoneId: 'corroded_noir', status: 'cleared', localBossDefeated: true },
-        { zoneId: 'subdeck_media', status: 'in_progress', localBossDefeated: false },
-        { zoneId: 'cyanotype_vault', status: 'uncleared', localBossDefeated: false },
-      ],
-      clearedCount: 1,
-      totalCount: 3,
-      remainingZoneIds: ['subdeck_media', 'cyanotype_vault'],
-      canAccessOutpost2: false,
-    });
-    expect(summary()).toBe('SECTOR 01: 1 / 3 ZONES CLEARED');
-    expect(zoneBadge('corroded_noir')).toBe('CLEARED');
-    expect(zoneRow('corroded_noir')?.getAttribute('data-boss-defeated')).toBe('true');
-    expect(zoneRow('corroded_noir')?.classList.contains('is-cleared')).toBe(true);
-    expect(zoneBadge('subdeck_media')).toBe('IN PROGRESS');
-    expect(zoneRow('subdeck_media')?.classList.contains('is-in-progress')).toBe(true);
-    expect(zoneBadge('cyanotype_vault')).toBe('UNCLEARED');
-    expect(outpostBadge()?.getAttribute('data-locked')).toBe('true');
-    expect(outpostRemaining()).not.toContain('corroded_noir');
-    expect(outpostRemaining()).toContain('subdeck_media');
-    expect(outpostRemaining()).toContain('cyanotype_vault');
-
-    // 3. All 3 zones cleared -> Outpost II unlocked.
-    checklist.update({
-      zones: [
-        { id: 'corroded_noir', status: 'cleared', bossDefeated: true },
-        { id: 'subdeck_media', status: 'cleared', bossDefeated: true },
-        { id: 'cyanotype_vault', status: 'cleared', bossDefeated: true },
-      ],
-      clearedCount: 3,
-      totalCount: 3,
-      remainingZoneIds: [],
-      canAccessOutpost2: true,
-    });
-    expect(summary()).toBe('SECTOR 01: 3 / 3 ZONES CLEARED');
-    for (const zid of SECTOR_1_ZONE_IDS) {
-      expect(zoneBadge(zid)).toBe('CLEARED');
-    }
-    expect(outpostBadge()?.getAttribute('data-locked')).toBe('false');
-    expect(outpostBadge()?.classList.contains('is-unlocked')).toBe(true);
-    expect(outpostStatus()).toBe('OUTPOST II: UNLOCKED');
-
-    // 4. Null hides, setVisible toggles, dispose cleans up.
-    checklist.update(null);
-    expect(el.hidden).toBe(true);
-    checklist.setVisible(true);
-    expect(el.hidden).toBe(false);
-    checklist.setVisible(false);
-    expect(el.hidden).toBe(true);
-
-    checklist.dispose();
-    checklist.setVisible(true);
-    expect(el.hidden).toBe(true);
-  });
-
   test('hides floor descent badge when floorDescent is omitted and displays multi-floor descent transitions without DOM thrashing', () => {
     const { body } = installDom();
     const hud = createSectorClearanceHud(body as unknown as HTMLElement);
@@ -613,84 +510,5 @@ describe('Sector Clearance HUD & Sector 1 Zone Overview Checklist', () => {
     expect(el.getAttribute('data-has-floor-descent')).toBe('false');
 
     hud.dispose();
-  });
-
-  test('renders Outpost II gate state transitions: locked_zones -> awaiting_exit_lore -> authorized_open', () => {
-    const { body } = installDom();
-    const checklist = createSector1OverviewChecklist(body as unknown as HTMLElement);
-    const el = checklist.el as unknown as StubElement;
-
-    const outpostBadge = () => el.querySelector('[data-testid=sector1-outpost2-badge]');
-    const outpostStatus = () => el.querySelector('[data-testid=sector1-outpost2-status]')?.textContent;
-    const outpostRemaining = () => el.querySelector('[data-testid=sector1-outpost2-remaining]')?.textContent;
-
-    // 1. locked_zones: 2 / 3 cleared, 1 remaining.
-    checklist.update({
-      zones: [
-        { id: 'corroded_noir', status: 'cleared', bossDefeated: true },
-        { id: 'subdeck_media', status: 'cleared', bossDefeated: true },
-        { id: 'cyanotype_vault', status: 'uncleared', bossDefeated: false },
-      ],
-      clearedCount: 2,
-      totalCount: 3,
-      remainingZoneIds: ['cyanotype_vault'],
-      canAccessOutpost2: false,
-      outpost2GateState: 'locked_zones',
-    });
-
-    expect(outpostBadge()?.getAttribute('data-locked')).toBe('true');
-    expect(outpostBadge()?.getAttribute('data-gate-state')).toBe('locked_zones');
-    expect(outpostBadge()?.classList.contains('is-unlocked')).toBe(false);
-    expect(outpostBadge()?.classList.contains('is-awaiting-exit-lore')).toBe(false);
-    expect(outpostStatus()).toBe('OUTPOST II: LOCKED');
-    expect(outpostRemaining()).toContain('cyanotype_vault');
-
-    // 2. awaiting_exit_lore: all 3 zones cleared, awaiting Kroll transit authorization.
-    const blockPrompt = 'REPORT TO VESPER KROLL // ARCHIVE CONSOLE FOR TRANSIT CLEARANCE';
-    checklist.update({
-      zones: [
-        { id: 'corroded_noir', status: 'cleared', bossDefeated: true },
-        { id: 'subdeck_media', status: 'cleared', bossDefeated: true },
-        { id: 'cyanotype_vault', status: 'cleared', bossDefeated: true },
-      ],
-      clearedCount: 3,
-      totalCount: 3,
-      remainingZoneIds: [],
-      canAccessOutpost2: false,
-      outpost2GateState: 'awaiting_exit_lore',
-      outpost2BlockPrompt: blockPrompt,
-    });
-
-    expect(outpostBadge()?.getAttribute('data-locked')).toBe('true');
-    expect(outpostBadge()?.getAttribute('data-gate-state')).toBe('awaiting_exit_lore');
-    expect(outpostBadge()?.getAttribute('title')).toBe(blockPrompt);
-    expect(outpostBadge()?.classList.contains('is-unlocked')).toBe(false);
-    expect(outpostBadge()?.classList.contains('is-awaiting-exit-lore')).toBe(true);
-    expect(outpostStatus()).toBe('OUTPOST II: AWAITING KROLL TRANSIT AUTHORIZATION [!]');
-    expect(outpostRemaining()).toBe(blockPrompt);
-
-    // 3. authorized_open: transit authorized by Kroll -> unlocked & ready.
-    checklist.update({
-      zones: [
-        { id: 'corroded_noir', status: 'cleared', bossDefeated: true },
-        { id: 'subdeck_media', status: 'cleared', bossDefeated: true },
-        { id: 'cyanotype_vault', status: 'cleared', bossDefeated: true },
-      ],
-      clearedCount: 3,
-      totalCount: 3,
-      remainingZoneIds: [],
-      canAccessOutpost2: true,
-      outpost2GateState: 'authorized_open',
-    });
-
-    expect(outpostBadge()?.getAttribute('data-locked')).toBe('false');
-    expect(outpostBadge()?.getAttribute('data-gate-state')).toBe('authorized_open');
-    expect(outpostBadge()?.hasAttribute('title')).toBe(false);
-    expect(outpostBadge()?.classList.contains('is-unlocked')).toBe(true);
-    expect(outpostBadge()?.classList.contains('is-awaiting-exit-lore')).toBe(false);
-    expect(outpostStatus()).toBe('OUTPOST II: TRANSIT AUTHORIZED — READY');
-    expect(outpostRemaining()).toBe('ALL ZONES CLEARED — TRANSIT AUTHORIZED');
-
-    checklist.dispose();
   });
 });

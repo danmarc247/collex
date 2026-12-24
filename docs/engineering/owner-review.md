@@ -67,7 +67,7 @@ Tenement fixtures use `859b48a1` with the review tests. To refresh them, run
 The merchant fixture uses a funded test inventory. The cave fixture places the
 camera and character at the centre of a room selected by the generator.
 The kit comparison shows the 22 December alternatives. The White Void image
-also shows an experimental wall outline. Question 8 concerns the glow only.
+also shows the wall outline of that day; its marks have since become darker. Question 8 concerns the glow only.
 Separate play and listening checks remain open for the Foundry, flicker,
 arrival motion, dialogue and late Sector sounds.
 

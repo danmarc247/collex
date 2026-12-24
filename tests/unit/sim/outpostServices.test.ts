@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
   awardOutpostStanding,
-  buildOutpostTelemetrySnapshot,
   buyOutpostVendorOffer,
   CALIBRATION_TIER_SPECS,
-  completeHubSupplyTask,
   createOutpostServicesState,
   executeOutpostRecipe,
   generateOutpostVendorStock,
@@ -77,6 +75,14 @@ describe('Outpost II–V service catalog, unlocks, and Zod persistence', () => {
     const parsed = OutpostServicesStateSchema.parse(JSON.parse(JSON.stringify(state)));
     expect(parsed).toEqual(state);
 
+    // Saves from before 2026-12-23 still list supply tasks: the field is dropped, the progress stays.
+    const old = createOutpostServicesState(5, 3);
+    old.hubs.hub_gallery.standingPoints = 260;
+    Object.assign(old.hubs.hub_gallery, { supplyTasksCompleted: ['supply_optic_prism'] });
+    const migrated = parseOutpostServicesState(JSON.parse(JSON.stringify(old)), 77);
+    expect(migrated.hubs.hub_gallery).toMatchObject({ standingPoints: 260, standingTier: 3 });
+    expect(migrated.hubs.hub_gallery).not.toHaveProperty('supplyTasksCompleted');
+
     const fallback = parseOutpostServicesState({ malformed: true }, 77);
     expect(fallback.seed).toBe(77);
     expect(isOutpostUnlocked(fallback, 'hub_foundry')).toBe(true);
@@ -102,14 +108,11 @@ describe('Specialized vendor stock tiers and unique hub restock cycles', () => {
     expect(stockT1A.offers.filter((o) => o.unlocked).map((o) => o.minStandingTier)).toEqual([1, 1]);
     expect(stockT1A.offers.every((o) => o.item.id < 0)).toBe(true);
 
-    // Raise standing via supply task (idempotent per taskId) and trading
-    const taskRes = completeHubSupplyTask(stateA, 'hub_gallery', 'supply_optic_prism', 120);
+    const taskRes = awardOutpostStanding(stateA, 'hub_gallery', 120, 'supply');
     expect(taskRes.ok).toBe(true);
     expect(taskRes.newTier).toBe(2);
     expect(standingTierForPoints(STANDING_THRESHOLDS[2])).toBe(2);
 
-    const repeatTask = completeHubSupplyTask(stateA, 'hub_gallery', 'supply_optic_prism', 120);
-    expect(repeatTask.alreadyCompleted).toBe(true);
     expect(stateA.hubs.hub_gallery.standingPoints).toBe(120);
 
     const stockT2 = generateOutpostVendorStock(stateA, 'hub_gallery', { level: 6, friction: 20 });
@@ -350,51 +353,5 @@ describe('Outpost II–V crafting bench recipes and material conversions', () =>
     });
     expect(reforged.ok).toBe(true);
     expect(frame.affixes.some((a) => a.paradox)).toBe(true);
-  });
-});
-
-describe('Telemetry Terminal sector status diagnostics and intel logs', () => {
-  test('reports locked vs live sector status, hazard indicators, and intel logs across Outposts II–V', () => {
-    const state = createOutpostServicesState(707, 3);
-    const snapLow = buildOutpostTelemetrySnapshot(state, {
-      level: 8,
-      compliance: 40,
-      friction: 0,
-      deaths: 0,
-      sectorsCleared: 2,
-    });
-
-    expect(snapLow.unlockedCount).toBe(2);
-    expect(snapLow.highestCalibrationTier).toBe(2);
-    expect(snapLow.recommendedHubId).toBe('hub_gallery');
-    expect(snapLow.entries.hub_foundry.status).toBe('nominal');
-    expect(snapLow.entries.hub_gallery.status).toBe('nominal');
-    expect(snapLow.entries.hub_bleach.status).toBe('locked');
-    expect(snapLow.entries.hub_collapse.status).toBe('locked');
-    expect(snapLow.entries.hub_gallery.hazards.some((h) => h.active)).toBe(true);
-
-    unlockOutpostsForSector(state, 5);
-    const snapDormantParadox = buildOutpostTelemetrySnapshot(state, {
-      level: 22,
-      compliance: 80,
-      friction: 0,
-      deaths: 2,
-      sectorsCleared: 4,
-    });
-    expect(snapDormantParadox.entries.hub_bleach.status).toBe('elevated');
-    expect(snapDormantParadox.entries.hub_collapse.status).toBe('critical');
-    expect(
-      snapDormantParadox.entries.hub_collapse.intelLogs.some((l) => l.id === 'hub_collapse:paradox_gate'),
-    ).toBe(true);
-
-    const snapHighFriction = buildOutpostTelemetrySnapshot(state, {
-      level: 25,
-      compliance: 90,
-      friction: 75,
-      deaths: 1,
-      sectorsCleared: 5,
-    });
-    expect(snapHighFriction.entries.hub_foundry.status).toBe('critical');
-    expect(snapHighFriction.activeHazardCount).toBeGreaterThanOrEqual(6);
   });
 });

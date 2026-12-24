@@ -1,10 +1,17 @@
 import { freeSteps, roomySteps } from './bodyRoom';
 import { HEX_APOTHEM, HEX_DIRS, HEX_EDGE_NX, HEX_EDGE_NZ, HEX_R, hexToWorld, worldToHex } from './hex';
 import { type Level, Tile } from './level';
+import type { OpenFloor } from './openFloor';
 /** Walkability and flow field over the level grid. Rebuilt on level load and when a solid prop breaks. */
+/** Where bosses can walk, and one way to the player per area. Filled by `bossRoute.ts`. */
+export interface BossRoutes {
+  readonly floor: OpenFloor;
+  readonly byArea: Map<number, NavGrid>;
+}
+
 export interface NavGrid {
   /** Clearance field allocated only for large enemies. */
-  bossRoute?: NavGrid;
+  bossRoute?: BossRoutes;
   /** Changes when a solid prop opens a cell in this grid. */
   walkRevision?: number;
   w: number;

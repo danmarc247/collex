@@ -14,7 +14,6 @@ import {
   getWingDeploymentOptions,
   recordBountyProgress,
   SECTOR1_CAPSTONE_BOSS,
-  unlockWingCheckpoint,
 } from '../../../src/sim/systems/hubBounties';
 
 class StubClassList {
@@ -463,7 +462,7 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     panel.update(state, buildSector1ThreatDossier(state), getWingDeploymentOptions(state));
     expect(root.querySelector('[data-testid=hub-bounty-wings-section]')).toBeNull();
     expect(root.querySelector('[data-testid=hub-bounty-wing-1]')).toBeNull();
-    const saved = unlockWingCheckpoint(state, 2);
+    const saved = createHubBountiesState(9, 0, { highestUnlockedWing: 2 });
     panel.update(saved, buildSector1ThreatDossier(saved), getWingDeploymentOptions(saved));
     expect(root.querySelector('[data-testid=hub-bounty-wing-2]')).toBeNull();
     panel.dispose();

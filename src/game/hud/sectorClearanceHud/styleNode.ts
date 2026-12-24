@@ -1,5 +1,5 @@
 /**
- * Adds the shared style sheet once per page and removes it with the last of both widgets; shows and hides a widget.
+ * Adds the shared style sheet once per page and removes it with the last gauge; shows and hides a widget.
  */
 
 import { setAttr, setHidden, setStyle } from '../dom';
@@ -14,10 +14,7 @@ export function cleanupScopedStyleIfUnused(
   fallbackRoot?: HTMLElement | null,
 ): void {
   if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
-  const remaining =
-    document.querySelectorAll('.sector-clearance-hud').length +
-    document.querySelectorAll('.sector1-overview').length;
-  if (remaining > 0) return;
+  if (document.querySelectorAll('.sector-clearance-hud').length > 0) return;
 
   const styleNode =
     injectedStyle ??
