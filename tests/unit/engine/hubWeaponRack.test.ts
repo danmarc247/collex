@@ -50,7 +50,14 @@ describe('hubWeaponRack — 5 Sector 01 silhouettes & industrial rack geometry',
       slot.group.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
       });
-      expect(meshes.length).toBeGreaterThanOrEqual(7);
+      expect(meshes).toHaveLength(2);
+      expect(new Set(meshes.map((m) => m.material))).toEqual(
+        new Set([slot.bodyMaterial, slot.accentMaterial]),
+      );
+      const names = meshes.flatMap((m) => m.geometry.userData.parts as string[]);
+      expect(names.length).toBeGreaterThanOrEqual(7);
+      for (const name of names)
+        expect(name.toLowerCase()).not.toMatch(/sword|axe|spear|blade|mace|dagger|shield/);
 
       for (const mesh of meshes) {
         expect(mesh.geometry).toBeInstanceOf(THREE.BufferGeometry);
@@ -290,6 +297,10 @@ describe('hubWeaponRack — zero-allocation sync & clean dispose lifecycle', () 
     const groupRemoveSpy = vi.spyOn(rig.group, 'remove');
     const rackAddSpy = vi.spyOn(rig.rackGroup, 'add');
     const padAddSpy = vi.spyOn(rig.padGroup, 'add');
+    const rendered = new Set<THREE.BufferGeometry>();
+    rig.group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) rendered.add(obj.geometry);
+    });
     const geoDisposeSpy = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
 
     const playerPos = { x: rig.padPosition.x, z: rig.padPosition.z };
@@ -310,7 +321,8 @@ describe('hubWeaponRack — zero-allocation sync & clean dispose lifecycle', () 
     // dispose() cleans up all geometries/materials once and ignores subsequent sync/dispose calls.
     rig.dispose();
     const disposedCount = geoDisposeSpy.mock.calls.length;
-    expect(disposedCount).toBeGreaterThan(20);
+    expect(disposedCount).toBe(rendered.size);
+    expect(new Set(geoDisposeSpy.mock.contexts)).toEqual(rendered);
     expect(rig.group.children).toHaveLength(0);
 
     rig.sync(stateB, playerPos, 2.0);
@@ -320,7 +332,7 @@ describe('hubWeaponRack — zero-allocation sync & clean dispose lifecycle', () 
 });
 
 describe('hubWeaponRack — WebGPU/TSL import hygiene', () => {
-  test('imports strictly from three/webgpu and three/tsl with zero bare three or WebGLRenderer references', () => {
+  test('imports strictly from three/webgpu, three/tsl and BufferGeometryUtils with zero bare three or WebGLRenderer references', () => {
     const source = readModuleSource('src/game/view/level/hubWeaponRack.ts');
 
     const codeWithoutComments = source
@@ -335,7 +347,7 @@ describe('hubWeaponRack — WebGPU/TSL import hygiene', () => {
     const threeImports = importLines.filter((l) => /['"]three/.test(l));
     expect(threeImports.length).toBeGreaterThanOrEqual(1);
     for (const imp of threeImports) {
-      expect(imp).toMatch(/from ['"]three\/(webgpu|tsl)['"]/);
+      expect(imp).toMatch(/from ['"]three\/(webgpu|tsl|addons\/utils\/BufferGeometryUtils\.js)['"]/);
     }
 
     expect(codeWithoutComments).not.toMatch(/from ['"]three['"]/);

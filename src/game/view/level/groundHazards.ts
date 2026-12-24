@@ -1,5 +1,5 @@
 /** Draws the hazards of a level's ground: those of the Foundry, and jets, tripwires, canisters and coolant. */
-import type * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import type { Level } from '../../../sim/level';
 import { areFloorHazardsEnabledForScene, isFoundryGround } from '../../../sim/systems';
 import type { SimEvent } from '../../../sim/world/events';
@@ -21,6 +21,7 @@ export function createGroundHazards(
   level: Level,
   tilesetId: string,
   paleWalls = false,
+  frustum: THREE.Frustum,
 ): GroundHazards {
   const foundry =
     level.theme === 'foundry' && isFoundryGround('foundry', level.tilesetId)
@@ -29,10 +30,18 @@ export function createGroundHazards(
   const floor = areFloorHazardsEnabledForScene(level.theme, tilesetId)
     ? [createFloorHazardView(group), createBreakableHazardView(group, paleWalls)]
     : [];
+  // The full lane can be visible even when both endpoints are off screen.
+  const sphere = new THREE.Sphere();
+  const visible = (x: number, z: number, radius: number) => {
+    sphere.center.set(x, 0.6, z);
+    sphere.radius = radius;
+    return frustum.intersectsSphere(sphere);
+  };
   return {
     update(sim, events, frame, calm) {
       foundry?.update(sim, events, frame, calm);
-      for (const view of floor) view.update(sim, frame, calm);
+      if (!floor.length) return;
+      for (const view of floor) view.update(sim, frame, calm, visible);
     },
     dispose() {
       foundry?.dispose();

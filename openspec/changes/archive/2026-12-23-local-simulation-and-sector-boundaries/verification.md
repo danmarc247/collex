@@ -48,5 +48,8 @@ The integrated run passed type checking, lint, dependency and size checks, 5,337
 1,011 Chromium tests, the production build and all 109 Playwright tests. OpenSpec validated
 177 items. The final trace check read a supplemental table as scenario rows. After reformatting
 the evidence, the trace check passed in isolation and in the shared checkout.
-The 33 ms hardware frame limit remains open under Collex-urj3.11. The hardware run and
-repeat verification were still queued for the shared graphics lock at handoff.
+On 24 December the Windows RTX 5090 checks covered WebGPU and WebGL 2 on Brave.
+Hub travel and five 50-enemy fights on mid quality reached 2.2 ms simulation p95
+and 18.1 ms frame p95. Occasional hitches exceeded 33 ms. Collex-urj3.11 remains
+open. See the [measurements](../../../../docs/engineering/quality-gates.md#windows-hardware-measurements)
+and local screenshots in `review/2026-12-24-performance/`.

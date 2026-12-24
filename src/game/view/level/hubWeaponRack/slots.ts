@@ -7,7 +7,7 @@ import {
   WEAPON_CLASSES,
   type WeaponClass,
 } from '../../../../sim/items';
-import type { RackBuildKit } from './buildKit';
+import { mergeRackParts, type RackBuildKit } from './buildKit';
 import { SLOT_COUNT, SLOT_SPACING } from './layout.data';
 import { SILHOUETTE_BUILDERS } from './silhouettes/index';
 import { createSlotMaterials } from './slotMaterials';
@@ -46,7 +46,8 @@ export function buildSlots({ geometries, materials }: RackBuildKit, rackGroup: T
 
     const slotMats = createSlotMaterials(wc);
     materials.push(slotMats.bodyMaterial, slotMats.accentMaterial);
-    SILHOUETTE_BUILDERS[wc](slotGroup, slotMats.bodyMaterial, slotMats.accentMaterial, geometries);
+    SILHOUETTE_BUILDERS[wc](slotGroup, slotMats.bodyMaterial, slotMats.accentMaterial, []);
+    mergeRackParts(slotGroup, geometries);
 
     const state: InternalSlotState = {
       weaponClass: wc,

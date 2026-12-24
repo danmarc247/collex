@@ -114,13 +114,22 @@ test('the loaded Foundry mounts the live vent and tripwire instances', async () 
     const traps = getWorldFloorHazardsState(sim);
     if (!traps) throw Error('missing traps');
     const count = (name: string) => (scene.getObjectByName(name) as THREE.InstancedMesh).count;
-    expect(traps.pressureVents.length).toBeGreaterThan(0);
-    expect(traps.arcPylons.length).toBeGreaterThan(0);
-    expect(count('vent_block')).toBe(traps.pressureVents.length);
-    expect(count('wire_post')).toBe(traps.arcPylons.length * 2);
-    expect(count('wire_arc')).toBe(traps.arcPylons.filter((p) => p.armed).length * 2);
+    const hero = sim.player?.get(Position);
+    const vent = traps.pressureVents[0];
+    const wire = traps.arcPylons[0];
     const pipe = traps.coolantConduits[0];
-    if (!pipe) throw Error('missing coolant pipe');
+    if (!hero || !vent || !wire || !pipe) throw Error('missing player or hazards');
+    // Keep one real hazard of each kind on camera, the others beyond the far edge.
+    for (const v of traps.pressureVents) Object.assign(v, { x: hero.x + 500, z: hero.z });
+    for (const p of traps.arcPylons)
+      Object.assign(p, { ax: hero.x + 500, az: hero.z, bx: hero.x + 504, bz: hero.z });
+    Object.assign(vent, { x: hero.x + 3, z: hero.z, dirX: 1, dirZ: 0 });
+    Object.assign(wire, { ax: hero.x - 2, az: hero.z + 3, bx: hero.x + 2, bz: hero.z + 3 });
+    Object.assign(pipe, { x: hero.x - 3, z: hero.z });
+    await game.frame();
+    expect(count('vent_block')).toBe(1);
+    expect(count('wire_post')).toBe(2);
+    expect(count('wire_arc')).toBe(wire.armed ? 2 : 0);
     strikeHazardsInArc(sim, pipe.x, pipe.z, 0, Math.PI * 2, 0.1, 1e4);
     await game.frame();
     expect(count('coolant_pipe_broken')).toBe(1);
@@ -131,11 +140,12 @@ test('the loaded Foundry mounts the live vent and tripwire instances', async () 
       if (!mesh) throw Error(name);
       mesh.onAfterRender = () => drawn.add(name);
     }
-    for (let i = 0; i < 200 && !traps.pressureVents.some((v) => v.active); i++) game.step(1);
+    for (let i = 0; i < 200 && !vent.active; i++) game.step(1);
     await game.frame();
     expect(drawn).toEqual(new Set(['vent_block', 'wire_post', 'vent_steam']));
     expect(count('vent_steam')).toBeGreaterThan(0);
-    expect(count('vent_steam')).toBe(traps.pressureVents.filter((v) => v.active).length);
+    expect(vent.active).toBe(true);
+    expect(count('vent_steam')).toBe(1);
   });
 }, 45000);
 

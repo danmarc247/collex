@@ -52,6 +52,8 @@ export class EnemyKits {
     private readonly figures: number,
     /** Receives the clips of four-legged enemies, to add them to the runner's. */
     private readonly onClips: (clips: readonly THREE.AnimationClip[]) => void,
+    /** Low tiers give dressed drones the same shadow policy as the plain drone. */
+    private readonly droneShadows = true,
   ) {}
 
   /** Loads the kits of a zone and drops those of the last one. Nothing is left to load in play. */
@@ -172,7 +174,7 @@ export class EnemyKits {
     const parts = this.droneParts(kit);
     for (let i = 0; i < parts.length; i++)
       moved(kit.parts[i] as KitPart, t, parts[i]?.local as THREE.Matrix4);
-    this.batches.pushFigure(parts, at.hidden, hash01(ent), 0, at.ailments);
+    this.batches.pushFigure(parts, at.hidden, hash01(ent), 0, at.ailments, this.droneShadows);
     // The part matrices are shared scratch space. Consume them before the next drone.
     outline?.pushKit(parts, at.x, y - (kit.middle - kit.lowest) * at.scale, at.z);
     return true;

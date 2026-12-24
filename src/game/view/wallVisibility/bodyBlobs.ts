@@ -13,9 +13,9 @@ export class BodyBlobs {
   readonly mesh: THREE.InstancedMesh;
   private readonly fits = new WeakMap<THREE.BufferGeometry, THREE.Matrix4>();
 
-  constructor(material: THREE.Material) {
+  constructor(material: THREE.Material, compact = false) {
     // A cube with cut corners fits both plates and limbs better than a ball.
-    const shape = new THREE.SphereGeometry(1, 8, 6);
+    const shape = compact ? new THREE.BoxGeometry(2, 2, 2) : new THREE.SphereGeometry(1, 8, 6);
     const p = shape.getAttribute('position');
     for (let i = 0; i < p.count; i++) {
       const soft = (v: number) => Math.sign(v) * Math.abs(v) ** 0.6;

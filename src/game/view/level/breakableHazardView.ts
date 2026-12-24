@@ -31,7 +31,12 @@ export function poolSpread(p: Pick<CoolantPool, 'remainingSteps' | 'totalSteps'>
 
 export interface BreakableHazardView {
   readonly group: THREE.Group;
-  update(sim: Sim, frame: FrameInfo, reducedMotion: boolean): void;
+  update(
+    sim: Sim,
+    frame: FrameInfo,
+    reducedMotion: boolean,
+    visible?: (x: number, z: number, radius: number) => boolean,
+  ): void;
   dispose(): void;
 }
 
@@ -111,6 +116,8 @@ export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = fa
   for (const b of [canisters, pipes, stumps]) b.castShadow = b.receiveShadow = true;
 
   const calm = new THREE.Color(0xff9a2e);
+  // Configure the colour attribute before the first visible canister.
+  bands.setColorAt(0, calm);
   const hot = new THREE.Color(0xff3c14);
   const tint = new THREE.Color();
   const at = new THREE.Vector3();
@@ -137,12 +144,13 @@ export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = fa
 
   return {
     group,
-    update(sim, frame, reducedMotion) {
+    update(sim, frame, reducedMotion, visible) {
       flow.value = reducedMotion ? 0 : frame.time;
       for (const b of batches) b.count = 0;
       const state = getWorldFloorHazardsState(sim);
       for (const c of state?.slagCanisters ?? empty) {
-        if (c.detonated) continue;
+        // Include room for the shadow. Blast warnings have their own pass below.
+        if (c.detonated || (visible && !visible(c.x, c.z, 4))) continue;
         turn.setFromAxisAngle(up, c.x * 7 + c.z);
         put(canisters, c.x, 0, c.z);
         put(bands, c.x, 0, c.z);
@@ -151,6 +159,7 @@ export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = fa
         bands.setColorAt(bands.count - 1, tint.lerpColors(calm, hot, harm).multiplyScalar(1.6 * beat));
       }
       for (const c of state?.coolantConduits ?? empty) {
+        if (visible && !visible(c.x, c.z, 4)) continue;
         turn.setFromAxisAngle(up, Math.round(c.x + c.z) * (Math.PI / 2));
         put(c.ruptured ? stumps : pipes, c.x, 0, c.z);
       }

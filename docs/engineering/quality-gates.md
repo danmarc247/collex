@@ -21,8 +21,8 @@ Apply gates proportionally to change scope; full acceptance verification runs at
 
 ## Interim frame-rate decision
 
-On 23 December the owner accepted 50–55 FPS for now. Keep the measurements below for the next
-optimization pass. The WSLg runs do not establish laptop performance or resolve the separate
+On 23 December the owner accepted 50–55 FPS for now. The owner resumed performance
+work on 24 December. The WSLg runs do not establish laptop performance or resolve the separate
 GPU process failure tracked in `Collex-mbmv`.
 
 ## Crowd benchmark on 23 December 2026
@@ -367,3 +367,73 @@ were running concurrently, so these timings describe this comparison only.
 | Stacks depth 0 | 476 | 6.53 | 1.99 |
 | Stacks depth 6 | 340 | 9.98 | 3.29 |
 | Stacks depth 14 | 470 | 7.95 | 3.47 |
+
+## Low quality on 24 December 2026
+
+Run `VITE_PLACE_BUDGETS=1 npm run test:browser -- tests/browser/placeBudgets.browser.test.ts --silent=false`.
+The original probe omitted shadows. It found 11 locations over the triangle budget even with
+shadows off. The revised probe calls the same renderer setup as production. All 21 locations
+passed with the same limits. The maxima came from different frames.
+
+| Measurement | Peak | Limit |
+|---|---:|---:|
+| Triangles, Splintered Web | 197,562 | 200,000 |
+| Draw calls, Triptych Monolith | 140 | 150 |
+| Texture memory | 114.1 MB | 256 MB |
+
+The weapon rack combines its static parts by material. This cut the outpost peak from
+220 calls to 121 with shadows enabled. Terrain and fixture batches skip offscreen geometry
+with room for shadows. Hazard checks cover the full length of a jet or wire. Equipment
+batches reuse their indices and only submit shapes present in the batch.
+
+The shadow pass for jointed figures now follows the nearest-character limit already used
+by the animation system. Low and minimal quality use box silhouettes for obscured enemy
+parts and omit drone shadows consistently across plain and equipped drones. All changes
+leave simulation and resolution scales intact.
+
+### Windows hardware measurements
+
+Brave (Chromium 159.0.8154.113) ran on Windows 11 Pro with a Ryzen 9 9950X3D and a
+GeForce RTX 5090 (driver 32.0.16.2147). WebGL 2 identified the card through ANGLE
+Direct3D 11. WebGPU reported NVIDIA Blackwell with `isFallbackAdapter` false. The
+game reported the requested backend in each run, with zero runtime faults or device
+losses on Windows. The separate WSLg comparison lost the device repeatedly.
+
+The production builds used seed 7, a 1280 × 720 viewport and low quality (1024 × 576).
+The baseline was built before the renderer changes. After 30 warm-up frames, the test
+measured 150 frames at rest. In Splintered Web it then spawned 50 enemies, including
+10 elites, in a two-metre radius and measured 150 frames before attacking for another
+150. The table shows the last frame's triangles and the highest draw count in each
+sample on WebGL 2. WebGPU differed by at most two triangles.
+
+| Sample | Triangles before | After | Peak calls before | After |
+|---|---:|---:|---:|---:|
+| Outpost at rest | 90,456 | 89,018 | 96 | 101 |
+| Splintered Web at rest | 251,484 | 111,924 | 102 | 97 |
+| With 50 extra enemies | 372,407 | 175,429 | 122 | 118 |
+| Attacking | 362,588 | 175,054 | 123 | 118 |
+
+Attack frames on both backends averaged about 56 FPS before and after the change.
+Median CPU time during attacks went from 6.3 to 6.2 ms on WebGL 2 and from 6.6 to
+7.6 ms on WebGPU. The hub CPU median moved from 2.4 to 2.5 ms on WebGL 2 and
+held at 2.6 ms on WebGPU. A previous run measured a WebGPU attack median of
+7.1 ms before and 6.7 ms after. These runs show no consistent CPU saving.
+The largest benefit was the 52% reduction in attack geometry. Spawning the crowd
+still produced a 36 ms interval. The 95th percentile frame interval was 18.1 ms.
+
+Matching WebGL 2 and WebGPU screenshots are in the local review folder
+`review/2026-12-24-performance/`. The normalized pixel RMSE was 0.00065 in the
+hub and 0.00104 in combat. The crew labels clear the resource panel on both backends.
+
+Before the last adjustment to distant shadows, mid quality at 1088 × 612 internal resolution covered the hub, travel and the five
+crowd fixtures in `tests/e2e/crowd-performance.spec.ts`. On both backends the highest
+simulation p95 was 2.2 ms and the display p95 was 18.1 ms. The longest hub interval
+was 18.6 ms. A WebGL 2 fight with plain figures reached 197.1 ms. The longest WebGPU
+interval was 36 ms. The 33 ms and 4 ms worst-case limits remain open in Collex-urj3.11.
+
+Two fresh browser processes each ran the plain WebGL 2 fight six times, alternating
+builds. With the new build first, the first attack sample peaked at 126.0 ms.
+With the old build first, it peaked at 161.6 ms. The other ten runs peaked at
+18.5–36.0 ms. Simulation step maxima were 6.1–6.8 ms on the new build and
+6.4–8.2 ms on the old build. The long delay followed launch order. Its cause is
+unresolved. Profile first combat in a fresh browser separately from steady play.

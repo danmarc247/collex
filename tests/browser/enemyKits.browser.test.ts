@@ -241,6 +241,7 @@ describe.each([
       };
       const far = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - (b[i] as number))));
       const start = pose();
+      if (kind === 'drone') expect(s.body(id)?.mesh.castShadow).toBe(false);
       expect(far(pose(), start)).toBeGreaterThan(1e-3);
       e.set(Enemy, { state: 'frozen', speed: 0 });
       for (let i = 0; i < 6; i++) pose(); // the last blend of the figure ends

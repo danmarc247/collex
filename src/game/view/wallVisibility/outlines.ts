@@ -40,6 +40,7 @@ export interface OutlineActor {
 }
 
 export interface OutlineSources {
+  readonly compactOutlines?: boolean;
   /** Knows the geometry of every kind of part. */
   readonly batches: Pick<FigureBatches, 'shape'>;
   readonly droneGeometry: THREE.BufferGeometry;
@@ -64,7 +65,7 @@ export class WallOutlines {
       createFigureBehind(BEHIND_TINT.white.enemy, true),
     ],
   } as const;
-  private readonly enemies = new BodyBlobs(this.tints.enemy[0]);
+  private readonly enemies: BodyBlobs;
   private readonly copies = new Map<THREE.Mesh, THREE.Mesh>();
   private readonly marker: THREE.InstancedMesh;
   private readonly bossLines: BossLinesBehind;
@@ -78,6 +79,7 @@ export class WallOutlines {
     parent: THREE.Object3D,
     private readonly from: OutlineSources,
   ) {
+    this.enemies = new BodyBlobs(this.tints.enemy[0], from.compactOutlines);
     const { mesh, isAttack } = from.markers;
     this.marker = new THREE.InstancedMesh(
       mesh.geometry,

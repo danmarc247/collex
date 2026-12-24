@@ -142,6 +142,8 @@ export class JointedBatch {
   private readonly width: number;
   private readonly taken: Uint8Array;
   private figures = 0;
+  private shadowCount = 0;
+  private readonly casts: boolean;
   /** Light of a hit and ailments of the figure that is open, as one number of the table. */
   private extra = 0;
 
@@ -172,7 +174,14 @@ export class JointedBatch {
     this.mesh.userData.batch = this;
     // Figures are culled one by one by the caller.
     this.mesh.frustumCulled = false;
-    this.mesh.castShadow = joints.some((j) => j.castShadow);
+    this.casts = joints.some((j) => j.castShadow);
+    // Crowd figures arrive nearest first. The shadow pass needs only the eligible prefix.
+    this.mesh.onBeforeShadow = () => {
+      this.mesh.geometry.instanceCount = Math.max(1, this.shadowCount);
+    };
+    this.mesh.onAfterShadow = () => {
+      this.mesh.geometry.instanceCount = Math.max(1, this.figures);
+    };
     this.begin();
     this.end();
   }
@@ -188,6 +197,7 @@ export class JointedBatch {
 
   begin(): void {
     this.figures = 0;
+    this.shadowCount = 0;
   }
 
   /**
@@ -195,8 +205,9 @@ export class JointedBatch {
    * sum of its ailment flags.
    * Returns false when there is no room for it.
    */
-  open(lit = 0, ailments = 0): boolean {
+  open(lit = 0, ailments = 0, casts = true): boolean {
     if (this.figures >= this.capacity) return false;
+    if (casts) this.shadowCount = this.figures + 1;
     this.extra = lit + ailments * 2;
     const from = this.figures++ * this.width;
     this.data.fill(0, from, from + this.width);
@@ -262,6 +273,7 @@ export class JointedBatch {
 
   end(): void {
     this.mesh.visible = this.figures > 0;
+    this.mesh.castShadow = this.casts && (this.figures === 0 || this.shadowCount > 0);
     // Never 0: the loading warm-up shows the mesh and must find something to compile.
     this.mesh.geometry.instanceCount = Math.max(1, this.figures);
     if (this.figures > 0) this.table.needsUpdate = true;

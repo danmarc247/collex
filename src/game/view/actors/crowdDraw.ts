@@ -46,7 +46,12 @@ export function createCrowdDraw(
       if (hidden || a.sciFiChassis) {
         if (a.rig.root.parent) a.rig.root.removeFromParent();
       } else if (!a.rig.root.parent) group.add(a.rig.root);
-      const inShadowRange = a.type === 'player' || a.dist2 <= SHADOW_RANGE2;
+      viewSphere.center.set(a.x, 1, a.z);
+      const onScreen = a.type === 'player' || (!hidden && viewFrustum.intersectsSphere(viewSphere));
+      a.onScreen = onScreen;
+      // Batched figures were already culled to the camera. Use spare shadow slots
+      // at the far edge of the view, even when the nearest group is beyond 18 m.
+      const inShadowRange = a.type === 'player' || (a.sciFiChassis ? onScreen : a.dist2 <= SHADOW_RANGE2);
       const castShadow = !hidden && inShadowRange && shadows < ctx.quality.shadowCasters;
       if (castShadow) shadows++;
       if (castShadow !== a.castingShadow) {
@@ -57,9 +62,6 @@ export function createCrowdDraw(
         }
         if (a.weapon) a.weapon.castShadow = castShadow;
       }
-      viewSphere.center.set(a.x, 1, a.z);
-      const onScreen = a.type === 'player' || (!hidden && viewFrustum.intersectsSphere(viewSphere));
-      a.onScreen = onScreen;
       const detailed = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
       if (detailed) full++;
       const every = onScreen ? CROWD.farEvery : CROWD.offscreenEvery;
@@ -90,7 +92,7 @@ export function createCrowdDraw(
       const cloaked: number = a.corpse ? 0 : (a.rig.mesh.userData.dissolve ?? 0);
       if (a.sciFiChassis) {
         const lit = a.corpse ? 0 : hitFlashes.read(a, a.flashT0, time, ctx.reduceFlashing === true);
-        batches.pushFigure(a.sciFiChassis.parts, cloaked, a.seed, lit, a.ailments);
+        batches.pushFigure(a.sciFiChassis.parts, cloaked, a.seed, lit, a.ailments, a.castingShadow);
       }
       if (cloaked > CLOAK.gearAbove) continue;
       if (a.weapon) pushNode(a.weapon);

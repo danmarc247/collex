@@ -172,7 +172,10 @@ export function createLevelView(
   // Daylight behind the slabs of the last arena (nothing in any other level).
   const finaleHall = createFinaleHall(group, level, uniforms);
 
-  const groundHazards = createGroundHazards(group, level, tileset.id, tileset.whiteMode);
+  const frustum = new THREE.Frustum();
+  const projection = new THREE.Matrix4();
+  const chunks: { mesh: THREE.Mesh; mask: number; bounds: THREE.Box3 }[] = [];
+  const groundHazards = createGroundHazards(group, level, tileset.id, tileset.whiteMode, frustum);
 
   const pointOfInterest = createPointOfInterestView(group, level);
 
@@ -294,13 +297,17 @@ export function createLevelView(
       obj.updateMatrix();
       obj.matrixAutoUpdate = false;
     };
-    for (const m of floor.meshes) {
+    // The light is steeper than 45 degrees. A wall shadow travels less than its height.
+    for (const m of [...floor.meshes, ...walls.meshes]) {
       buildMeshBvh(m.geometry);
-      freezeStatic(m);
-      group.add(m);
-    }
-    for (const m of walls.meshes) {
-      buildMeshBvh(m.geometry);
+      m.geometry.computeBoundingBox();
+      const bounds = m.geometry.boundingBox?.clone();
+      if (bounds)
+        chunks.push({
+          mesh: m,
+          mask: m.layers.mask,
+          bounds: bounds.expandByScalar(m.castShadow ? Math.max(1, bounds.max.y + 1) : 1),
+        });
       freezeStatic(m);
       group.add(m);
     }
@@ -372,7 +379,14 @@ export function createLevelView(
       syncUniforms(uniforms, frame, ctx.reducedMotion, run?.exitOpen ?? false);
       computeFlickerLevels(level, frame.tick, ctx.reducedMotion, levels, ctx.reduceFlashing);
       pool.update(levels, frame.focus.x, frame.focus.z, frame.dt);
-      fixtures.setLevels(levels);
+      const camera = ctx.camera;
+      camera.updateMatrixWorld();
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(projection, camera.coordinateSystem, camera.reversedDepth);
+      // Keep explicit visibility (isolated previews, hidden scenes) independent of camera culling.
+      for (const chunk of chunks)
+        chunk.mesh.layers.mask = frustum.intersectsBox(chunk.bounds) ? chunk.mask : 0;
+      fixtures.setLevels(levels, frustum);
       glow.update(levels, pool.weights);
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z);

@@ -65,7 +65,11 @@ export class PartBatch<P extends string> {
   private readonly shown: Record<string, number> = {};
   private readonly iColor: THREE.InstancedBufferAttribute;
   private readonly iPart: THREE.InstancedBufferAttribute;
+  readonly parts: readonly P[];
+  private readonly uploads: readonly THREE.InstancedBufferAttribute[];
   private count = 0;
+  private readonly ranges: { key: P; start: number; end: number; active: boolean }[] = [];
+  private readonly indices: THREE.BufferAttribute;
 
   /** Takes the part geometries over. All must have the same attributes and no index. */
   constructor(
@@ -76,16 +80,24 @@ export class PartBatch<P extends string> {
     renderOrder = 0,
   ) {
     const list: THREE.BufferGeometry[] = [];
+    let vertices = 0;
     for (const [key, geo] of Object.entries(parts) as [P, THREE.BufferGeometry][]) {
       const id = list.length;
       const n = geo.getAttribute('position').count;
       geo.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(n).fill(id), 1));
       this.ids.set(key, id);
+      this.ranges.push({ key, start: vertices, end: vertices + n, active: true });
+      vertices += n;
       list.push(geo);
     }
     const merged = mergeGeometries(list, false);
     for (const g of list) g.dispose();
     if (!merged) throw new Error(`${name}: parts do not fit together`);
+    // Keep the vertex data static. Only rebuild the index when a shape enters or leaves the batch.
+    const indices = vertices > 65535 ? new Uint32Array(vertices) : new Uint16Array(vertices);
+    for (let i = 0; i < vertices; i++) indices[i] = i;
+    this.indices = new THREE.BufferAttribute(indices, 1).setUsage(THREE.DynamicDrawUsage);
+    merged.setIndex(this.indices);
     this.capacity = capacity;
     this.iColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     this.iPart = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
@@ -93,6 +105,8 @@ export class PartBatch<P extends string> {
     merged.setAttribute('iColor', this.iColor);
     merged.setAttribute('iPart', this.iPart);
     this.mesh = new THREE.InstancedMesh(merged, material, capacity);
+    this.parts = [...this.ids.keys()];
+    this.uploads = [this.mesh.instanceMatrix, this.iColor, this.iPart];
     this.mesh.name = name;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
@@ -101,17 +115,13 @@ export class PartBatch<P extends string> {
     this.mesh.visible = false;
   }
 
-  /** The parts in the order of their ids. */
-  get parts(): readonly P[] {
-    return [...this.ids.keys()];
-  }
   has(part: P): boolean {
     return this.ids.has(part);
   }
 
   begin(): void {
     this.count = 0;
-    for (const key of Object.keys(this.shown)) this.shown[key] = 0;
+    for (const key of this.parts) this.shown[key] = 0;
   }
 
   /** Shows one part in this frame. Past the capacity it is left out. */
@@ -139,13 +149,26 @@ export class PartBatch<P extends string> {
     this.mesh.count = n;
     this.mesh.visible = n > 0;
     if (n === 0) return;
-    for (const [a, size] of [
-      [this.mesh.instanceMatrix, 16],
-      [this.iColor, 4],
-      [this.iPart, 4],
-    ] as const) {
+    let changed = false;
+    for (const range of this.ranges) {
+      const active = this.countOf(range.key) > 0;
+      if (active !== range.active) {
+        range.active = active;
+        changed = true;
+      }
+    }
+    if (changed) {
+      let written = 0;
+      for (const range of this.ranges) {
+        if (!range.active) continue;
+        for (let i = range.start; i < range.end; i++) this.indices.array[written++] = i;
+      }
+      this.indices.needsUpdate = true;
+      this.mesh.geometry.setDrawRange(0, written);
+    }
+    for (const a of this.uploads) {
       a.clearUpdateRanges();
-      a.addUpdateRange(0, n * size);
+      a.addUpdateRange(0, n * a.itemSize);
       a.needsUpdate = true;
     }
   }

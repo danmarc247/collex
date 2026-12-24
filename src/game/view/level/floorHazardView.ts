@@ -53,7 +53,12 @@ export function wireCharge(p: ArcPylon): number {
 
 export interface FloorHazardView {
   readonly group: THREE.Group;
-  update(sim: Sim, frame: FrameInfo, reducedMotion: boolean): void;
+  update(
+    sim: Sim,
+    frame: FrameInfo,
+    reducedMotion: boolean,
+    visible?: (x: number, z: number, radius: number) => boolean,
+  ): void;
   dispose(): void;
 }
 
@@ -122,6 +127,9 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
   const danger = new THREE.Color(DANGER);
   const live = new THREE.Color(ARC_CORE);
   const off = new THREE.Color(OFF);
+  // Compile with instance colours even if the opening view contains no hazards.
+  lamps.setColorAt(0, amber);
+  caps.setColorAt(0, off);
   const tint = new THREE.Color();
   const at = new THREE.Vector3();
   const turn = new THREE.Quaternion();
@@ -157,13 +165,16 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
 
   return {
     group,
-    update(sim, frame, reducedMotion) {
+    update(sim, frame, reducedMotion, visible) {
       flow.value = reducedMotion ? 0 : frame.time;
       for (const b of batches) b.count = 0;
       const state = getWorldFloorHazardsState(sim);
       if (state) {
         for (const v of state.pressureVents) {
           if (!v.enabled) continue;
+          const half = v.range / 2;
+          if (visible && !visible(v.x + v.dirX * half, v.z + v.dirZ * half, half + v.halfWidth + JET_HEIGHT))
+            continue;
           turn.setFromAxisAngle(up, Math.atan2(-v.dirZ, v.dirX));
           const width = v.halfWidth * 2;
           const wide = width / JET_WIDTH;
@@ -184,6 +195,7 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
           const dx = p.bx - p.ax;
           const dz = p.bz - p.az;
           const length = Math.hypot(dx, dz);
+          if (visible && !visible(p.ax + dx / 2, p.az + dz / 2, length / 2 + 1)) continue;
           const yaw = Math.atan2(-dz, dx);
           turn.setFromAxisAngle(up, yaw);
           run(channels, p.ax, p.az, dx / length, dz / length, length, 1);

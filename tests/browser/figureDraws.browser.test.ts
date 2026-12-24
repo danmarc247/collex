@@ -98,7 +98,7 @@ function inOneGo(): FigureBatches {
   return b;
 }
 
-async function shot(b: FigureBatches, hidden = 0): Promise<{ px: Uint8Array; draws: number }> {
+async function shot(b: FigureBatches, hidden = 0, bothShadows = true) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x202428);
   const sun = new THREE.DirectionalLight(0xffffff, 3);
@@ -114,11 +114,12 @@ async function shot(b: FigureBatches, hidden = 0): Promise<{ px: Uint8Array; dra
   camera.position.set(0, 5, 6);
   camera.lookAt(0, 0.8, 0);
   b.begin();
-  for (const x of [-1.2, 1.2]) b.pushFigure(figure(x), hidden, 0.3);
+  for (const x of [-1.2, 1.2]) b.pushFigure(figure(x), hidden, 0.3, 0, 0, bothShadows || x < 0);
   b.end();
   const target = new THREE.RenderTarget(SIZE, SIZE);
   renderer.setRenderTarget(target);
   renderer.render(scene, camera);
+  const triangles = renderer.info.render.triangles;
   const draws = renderer.info.render.drawCalls;
   const px = (await renderer.readRenderTargetPixelsAsync(target, 0, 0, SIZE, SIZE)) as Uint8Array;
   renderer.setRenderTarget(null);
@@ -127,7 +128,7 @@ async function shot(b: FigureBatches, hidden = 0): Promise<{ px: Uint8Array; dra
   floor.material.dispose();
   sun.dispose();
   b.dispose();
-  return { px, draws };
+  return { px, draws, triangles };
 }
 
 /** Share of pixels that differ by more than `by` of 255 in any channel. */
@@ -156,4 +157,12 @@ test('two figures of five parts cost one draw call and one for the shadow', asyn
   const whole = await shot(inOneGo());
   expect(parts.draws - nothing.draws).toBe(6);
   expect(whole.draws - nothing.draws).toBe(2);
+});
+
+test('the shadow pass only submits the nearest eligible figures', async () => {
+  const full = await shot(inOneGo());
+  const near = await shot(inOneGo(), 0, false);
+  const empty = await shot(new FigureBatches());
+  expect(near.triangles - empty.triangles).toBe((full.triangles - empty.triangles) * 0.75);
+  expect(differs(full.px, near.px, 6)).toBeLessThan(0.05);
 });

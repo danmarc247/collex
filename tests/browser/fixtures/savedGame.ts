@@ -2,6 +2,7 @@
 import { InkList, Story } from 'inkjs';
 import * as THREE from 'three/webgpu';
 import { expect } from 'vitest';
+import { applyLook } from '../../../src/engine/look';
 import { createGame } from '../../../src/game/game';
 import type { Game } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
@@ -38,6 +39,7 @@ export async function withSavedGame(
   rawSave: unknown,
   story: string | null,
   check: (live: SavedGame) => Promise<void>,
+  productionLighting = false,
 ): Promise<void> {
   ensureBuiltInSectorsRegistered();
   const canvas = document.createElement('canvas');
@@ -51,6 +53,7 @@ export async function withSavedGame(
   let game: Game | undefined;
   try {
     await renderer.init();
+    if (productionLighting) applyLook(renderer);
     const views = await loadViews({ warn: (name, reason) => faults.push([name, reason]) });
     let sim!: SimInternal;
     let scene!: THREE.Scene;

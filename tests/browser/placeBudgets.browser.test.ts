@@ -85,6 +85,7 @@ test.skipIf(import.meta.env.VITE_PLACE_BUDGETS !== '1').each(sectors)(
           if (row.textureMB > LIMIT.textureMB) over.push(`${place}: texture memory`);
         }
       },
+      true,
     );
     expect(over).toEqual([]);
   },

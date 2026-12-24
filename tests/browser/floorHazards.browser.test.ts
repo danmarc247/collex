@@ -23,7 +23,27 @@ test('every steam jet and tripwire that can hurt the player is drawn, with a war
   step(sim, noActions());
   const state = getWorldFloorHazardsState(sim);
   if (!state) throw new Error('no hazards');
+  view.update(sim, frame, false, () => false);
+  const colours = () =>
+    ['vent_lamp', 'wire_cap'].map(
+      (name) => (view.group.getObjectByName(name) as THREE.InstancedMesh).instanceColor,
+    );
+  const initial = colours();
+  for (const color of initial) expect(color).not.toBeNull();
+  expect(count('vent_block')).toBe(0);
+  expect(count('wire_post')).toBe(0);
+  const lane = state.pressureVents[0];
+  if (!lane) throw new Error('no lanes');
+  // A vent whose emitter is outside the view must still draw if the far end is visible.
+  view.update(
+    sim,
+    frame,
+    false,
+    (x, z, r) => Math.hypot(x - lane.x - lane.dirX * lane.range, z - lane.z - lane.dirZ * lane.range) <= r,
+  );
+  expect(count('vent_block')).toBeGreaterThan(0);
   view.update(sim, frame, false);
+  for (const [index, color] of colours().entries()) expect(color).toBe(initial[index]);
   expect(count('vent_block')).toBe(state.pressureVents.length);
   expect(count('wire_post')).toBe(state.arcPylons.length * 2);
   state.pressureVents.forEach((v, i) => {

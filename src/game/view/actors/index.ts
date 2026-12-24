@@ -161,17 +161,24 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     capacity: FIGURE_CAP,
   });
   const supportGear = createSupportGear(batches, ornaments.material, FIGURE_CAP);
+  const compact = ctx.quality.tier === 'low' || ctx.quality.tier === 'minimal';
   const outlines = new WallOutlines(group, {
     batches,
+    compactOutlines: compact,
     droneGeometry: drones.mesh.geometry,
     markers: fx.decalsAlpha,
     bossLines: fx.bossTelegraphs.lines,
   });
-  const kits = new EnemyKits(batches, FIGURE_CAP, (clips) => {
-    const runner = merged.get(ENEMY_MESH.runner);
-    for (const c of clips) runner?.clips.set(c.name, c);
-    for (const rig of pool.waiting(ENEMY_MESH.runner)) rig.bindClips(clips.map((c) => c.name));
-  });
+  const kits = new EnemyKits(
+    batches,
+    FIGURE_CAP,
+    (clips) => {
+      const runner = merged.get(ENEMY_MESH.runner);
+      for (const c of clips) runner?.clips.set(c.name, c);
+      for (const rig of pool.waiting(ENEMY_MESH.runner)) rig.bindClips(clips.map((c) => c.name));
+    },
+    !compact,
+  );
   drones.kits = kits;
   const cam = new CameraBasis();
   const merged = new Map<CharacterId, MergedCharacter>();

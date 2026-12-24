@@ -52,7 +52,7 @@ describe('Wall of the Monolith Warden', () => {
     const wall = must(readSector3Behaviours(sim)?.barriers[0]);
     view.draw(sim);
     expect(hw.countOf('column')).toBe(wall.cells.length);
-    const drawn = positions(hw.large.mesh);
+    const drawn = positions(must(hw.batches.find((b) => b.has('column'))).mesh);
     for (const c of wall.cells) {
       const p = hexToWorld(c % sim.nav.w, Math.floor(c / sim.nav.w));
       expect(drawn.some((d) => Math.hypot(d.x - p.x, d.z - p.z) < 0.01)).toBe(true);
@@ -242,8 +242,11 @@ test('outside Sector III nothing of it is drawn, and everything is freed', () =>
   view.draw(sim);
   expect(view.fx.sector3.hardware.visible).toBe(false);
   let freed = 0;
-  view.fx.sector3.hardware.small.mesh.geometry.addEventListener('dispose', () => freed++);
+  const batches = view.fx.sector3.hardware.batches;
+  for (const batch of batches) {
+    batch.mesh.geometry.addEventListener('dispose', () => freed++);
+  }
   view.fx.sector3.energy.mesh.geometry.addEventListener('dispose', () => freed++);
   view.fx.dispose();
-  expect(freed).toBe(2);
+  expect(freed).toBe(batches.length + 1);
 });

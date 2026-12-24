@@ -44,8 +44,9 @@ describe('wall visibility', () => {
     expect(mayShow(true, (SEEN + 1) ** 2)).toBe(false);
   });
 
-  it('draws 50 covered enemies in one call', () => {
-    const blobs = new BodyBlobs(new THREE.MeshBasicNodeMaterial());
+  it.each([false, true])('draws 50 covered enemies in one call (compact %s)', (compact) => {
+    const blobs = new BodyBlobs(new THREE.MeshBasicNodeMaterial(), compact);
+    if (compact) expect(blobs.mesh.geometry.index?.count).toBeLessThanOrEqual(12 * 3);
     const part = new THREE.BoxGeometry(0.4, 0.2, 0.1).translate(1, 0, 0);
     const world = new THREE.Matrix4().makeTranslation(5, 0, 0);
     for (let i = 0; i < 50 * 14; i++) blobs.push(part, world, null);

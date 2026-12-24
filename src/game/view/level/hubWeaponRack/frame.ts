@@ -1,10 +1,10 @@
 /** Steel frame of the rack. */
 
 import * as THREE from 'three/webgpu';
-import type { RackBuildKit } from './buildKit';
+import { mergeRackParts, type RackBuildKit } from './buildKit';
 import { HUB_WEAPON_COLORS, HUB_WEAPON_RACK_POSITION, HUB_WEAPON_RACK_ROTATION_Y } from './layout.data';
 
-export function buildFrame({ trackGeo, trackMat }: RackBuildKit, group: THREE.Group) {
+export function buildFrame({ geometries, trackMat }: RackBuildKit, group: THREE.Group) {
   const rackGroup = new THREE.Group();
   rackGroup.name = 'hub_weapon_rack';
   rackGroup.position.set(HUB_WEAPON_RACK_POSITION.x, HUB_WEAPON_RACK_POSITION.y, HUB_WEAPON_RACK_POSITION.z);
@@ -35,7 +35,7 @@ export function buildFrame({ trackGeo, trackMat }: RackBuildKit, group: THREE.Gr
     pos: readonly [number, number, number],
     rot: readonly [number, number, number] = [0, 0, 0],
   ): THREE.Mesh => {
-    trackGeo(name, geo);
+    geo.name = name;
     const m = new THREE.Mesh(geo, mat);
     m.name = name;
     m.position.set(pos[0], pos[1], pos[2]);
@@ -60,5 +60,6 @@ export function buildFrame({ trackGeo, trackMat }: RackBuildKit, group: THREE.Gr
     [0, 2.04, 0.18],
     [0.35, 0, 0],
   );
+  mergeRackParts(rackGroup, geometries, true);
   return { rackGroup, frameMat };
 }

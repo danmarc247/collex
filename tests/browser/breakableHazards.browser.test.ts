@@ -21,8 +21,14 @@ test('canisters and coolant pipes stand where the simulation has them, and show 
   const [pipe] = state?.coolantConduits ?? [];
   if (!state || !canister || !pipe) throw new Error('no hazards');
 
-  view.update(sim, frame, false);
+  view.update(sim, frame, false, () => false);
+  const colors = mesh('slag_glow').instanceColor;
+  expect(colors).not.toBeNull();
   const batch = mesh('slag_canister');
+  expect(batch.count).toBe(0);
+  expect(mesh('coolant_pipe').count).toBe(0);
+  view.update(sim, frame, false);
+  expect(mesh('slag_glow').instanceColor).toBe(colors);
   expect(batch.frustumCulled).toBe(true);
   expect(batch.boundingSphere).not.toBeNull();
   const version = batch.instanceMatrix.version;
