@@ -19,6 +19,7 @@ import { entityIndex } from '../core';
 import { createOutpostServicesState, getOutpost2HubHudState, type OutpostServicesState } from '../economy';
 import {
   assignSector2PackAffixes,
+  isSector2ZoneId,
   resolveFoundryArchetypeForSpecies,
   rollEnemySpawnLevel,
   speciesById,
@@ -338,7 +339,14 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
   stepAct2Hazards(sim, input): Act2HazardStepSummaryContract | null {
     const haz = (sim as SimWithSector2Progress).act2Hazards;
     if (!haz) return null;
-    const res = stepAct2FoundryHazards(haz, input);
+    // An outpost record that was carried into a Zone names the Zone by the level.
+    const zoneId =
+      haz.zoneId === 'hub_foundry'
+        ? isSector2ZoneId(sim.level.zoneId)
+          ? sim.level.zoneId
+          : 'sodium_lightbox'
+        : haz.zoneId;
+    const res = stepAct2FoundryHazards(haz, { ...input, zoneId });
     return {
       zoneId: res.zoneId,
       burnBuildup: res.burnBuildup,

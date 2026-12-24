@@ -54,6 +54,32 @@ test('title overwrites only the first slot and starts once', async () => {
     else localStorage.setItem(ROSTER_STORAGE_KEY, old);
   }
 });
+test('Ways into the game: character slots, and the debug start only outside test mode', () => {
+  const url = window.location.href;
+  const starts = (testMode: boolean) => {
+    const at = new URL(url);
+    if (testMode) at.searchParams.set('test', '1');
+    else at.searchParams.delete('test');
+    window.history.replaceState(null, '', at);
+    const intents = { uiSound: vi.fn(), flow: vi.fn() } as unknown as HudIntents;
+    const title = createTitle(createUi(intents), intents, vi.fn());
+    document.body.append(title.el);
+    title.setOpen(true);
+    const menu = [...title.el.querySelectorAll('.menu-buttons button')].map((b) => b.textContent ?? '');
+    title.dispose();
+    title.el.remove();
+    return menu;
+  };
+  try {
+    const live = starts(false);
+    const inTest = starts(true);
+    expect(inTest).toHaveLength(2); // Settings and Credits: neither starts play.
+    expect(live.filter((label) => !inTest.includes(label))).toEqual(['DEBUG · OVERWRITE SLOT 1']);
+  } finally {
+    window.history.replaceState(null, '', url);
+  }
+});
+
 test('one click per build, campaign destination and review', () => {
   const fire = vi.fn(),
     close = vi.fn();

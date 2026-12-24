@@ -16,6 +16,7 @@ function stub() {
   return { close, levels: new Promise<never>(() => {}) };
 }
 
+// Scenario: Boot stops early
 test('a boot that stops before the engine took the context closes it', () => {
   const { close, levels } = stub();
   const stop = startLoaderSound(levels);

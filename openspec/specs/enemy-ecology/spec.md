@@ -89,7 +89,7 @@ Each scale tier SHALL have fixed pack sizes and body ranges: swarm species come 
 
 #### Scenario: Heavy and elite species
 - **WHEN** a tileset's heavy and elite species are read
-- **THEN** the heavy ones are a Juggernaut (enforcer base), Abyssal Bell (drone base), Cantor (heretic base) and Construct (enforcer base), and the elite ones are a Filigree Archon (enforcer base) and a Signal Seraph (heretic base)
+- **THEN** the heavy ones are a Juggernaut (enforcer base), Abyssal Bell (drone base), Emitter (heretic base) and Construct (enforcer base), and the elite ones are a Filigree Enforcer (enforcer base) and a Signal Apex (heretic base)
 
 #### Scenario: Boss per tileset
 - **WHEN** the bosses are read
@@ -111,11 +111,11 @@ Method: `tests/unit/sim/bossFightLength.test.ts`. A scripted player who cannot d
 Rifles are outside the target; that is an open question of the owner.
 
 ### Requirement: Visual archetypes of the registry
-Each species SHALL carry one of seven visual archetypes (sheared humanoid, tracked medusa, filigree elite, rorschach boss, UV performer, voronoi construct, ink swarm). A tileset SHALL pick its swarm, core and heavy archetype and its boss name; the species ids SHALL be the tileset's prefix plus a species suffix.
+Each species SHALL carry one visual archetype: sheared humanoid, tracked medusa, filigree elite, UV performer, voronoi construct, ink swarm, or the boss archetype of its Sector. A tileset SHALL pick its swarm, core and heavy archetype and its boss name; the species ids SHALL be the tileset's prefix plus a species suffix.
 
 #### Scenario: Fixed archetypes
 - **WHEN** any tileset is built
-- **THEN** its Polyp is a tracked medusa, its Shard an ink swarm, its Strider a UV performer, its Drifter a tracked medusa, its Echo a sheared humanoid, its Abyssal Bell a tracked medusa, its Construct a voronoi construct, its elites filigree elites and its boss a rorschach boss
+- **THEN** its Polyp is a tracked medusa, its Shard an ink swarm, its Strider a UV performer, its Drifter a tracked medusa, its Echo a sheared humanoid, its Abyssal Bell a tracked medusa, its Construct a voronoi construct, its elites filigree elites and its boss the boss archetype of its Sector
 
 ### Requirement: Calm opening of the campaign
 On the first floor of Corroded Noir, no enforcer and no elite SHALL stand within 80 m of the entrance.

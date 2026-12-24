@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { describeTemplates, describeTooEarly, playTemplate, zoneFor } from './playTemplate';
 
+// Scenario: A template finishes its Zone
 describeTemplates('optic_marksman', [1, 30]);
 describeTooEarly('optic_marksman', [1, 5, 10]);
 

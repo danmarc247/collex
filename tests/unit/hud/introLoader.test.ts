@@ -415,6 +415,7 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
     }
   });
 
+  // Scenario: Calm loader
   test('with Reduce flashing the loader draws no glitch, without it the pattern shakes', async () => {
     for (const reduce of [true, false]) {
       const { raf } = installDom();

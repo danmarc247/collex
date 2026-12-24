@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import {
   applyGradeCpu,
   createGradeFade,
@@ -170,6 +170,23 @@ test('production keeps its approved look and fixed-step previews respect title, 
   expect(controls.gradeTarget?.saturation).toBeCloseTo(0.8);
   drive({ ...level, theme: 'reference' }, 88, false);
   expect(controls.gradeTarget).toEqual(NEUTRAL_GRADE);
+});
+
+test('Test preview: ?tileset puts its grade in use, and &grade=0 leaves the picture neutral', async () => {
+  const { gradePreview, createLevelGrade } = await import('../../../src/game/game/levelGrade');
+  const search = '?test=1&tileset=cyanotype_vault';
+  vi.stubGlobal('window', { location: { search } });
+  try {
+    expect(gradePreview(true, search)).toBe(true);
+    const controls = {} as import('../../../src/engine/look').PostControls;
+    const level = { theme: 'tenement', tilesetId: 'corroded_noir' } as import('../../../src/sim/level').Level;
+    createLevelGrade(controls, true)(level, 0, false);
+    expect(controls.gradeTarget).toEqual(GRADES.cyanotype_vault);
+    // Without the preview the pipeline has no grade stage at all.
+    expect(gradePreview(true, `${search}&grade=0`)).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 const gallery = process.env.COLLEX_GRADE_GALLERY;

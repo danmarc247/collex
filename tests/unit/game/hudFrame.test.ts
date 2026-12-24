@@ -16,7 +16,9 @@ describe('decay of the interface', () => {
       expect(Math.max(...values)).toBeLessThanOrEqual(1);
     }
   });
+  // Scenario: Friction only
   test('Friction alone reaches 60 percent, the story adds its share', () => {
+    expect(interfaceDecay(0.5, 0)).toBeCloseTo(0.3);
     expect(interfaceDecay(1, 0)).toBeCloseTo(0.6);
     expect(interfaceDecay(0.5, 0.2)).toBeCloseTo(0.5);
   });

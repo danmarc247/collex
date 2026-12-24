@@ -229,6 +229,8 @@ describe('attack aids', () => {
     expect(player.actions.attack).toBe(false);
   });
 
+  // Scenario: Attack turns to the enemy
+  // Scenario: Nobody near the direction
   test.each([
     ['Attack turns to the enemy', 0.35, true],
     ['Nobody near the direction', Math.PI, false],

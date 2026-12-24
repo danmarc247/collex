@@ -89,6 +89,7 @@ describe('checkpoints of the Collapse', () => {
     expect(s.controls).toEqual({ collapse: 0, collapseSnap: 0, collapseTime: 0 });
   });
 
+  // Scenario: End of pullback
   test('Pullback end', () => {
     const s = sequence();
     s.to(1);
@@ -96,10 +97,13 @@ describe('checkpoints of the Collapse', () => {
     s.to(720);
     expect(s.c.phase).toBe('running');
     expect(s.camera.fov).toBeGreaterThanOrEqual(61.99);
+    // The pull term is 1: the camera has reached its full pulled-back height.
+    expect(vi.mocked(s.camera.position.set).mock.lastCall?.[1]).toBeCloseTo(82, 0);
     s.to(1500);
     expect(s.camera.fov).toBeCloseTo(136, 0);
   });
 
+  // Scenario: End of run
   test('Run end', () => {
     const s = sequence();
     s.to(2881);

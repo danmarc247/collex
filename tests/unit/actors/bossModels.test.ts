@@ -8,6 +8,8 @@ import {
   bossSpecForTileset,
   cloneBossModel,
 } from '../../../src/game/view/actors/bossModels';
+import { drawnBossHeight } from '../../../src/game/view/actors/bossSpecs';
+import { figureSize } from '../../../src/game/view/actors/tuning';
 import { SECTORS, type SectorIndex, TILESET_IDS } from '../../../src/game/view/level/tilesets';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
@@ -146,4 +148,12 @@ test('a boss that leaves the scene frees the bone textures of its copy and nothi
   first.removeFromParent();
   expect(freed).toEqual(['first']);
   expect(skinnedPart(first).skeleton.boneTexture).toBeNull();
+});
+
+// "Elite" is what the simulation calls the guard of a floor.
+test('Zone boss and guard: the boss of a Zone is drawn at least as large as the guard of a floor', () => {
+  for (const spec of Object.values(BOSS_MODELS))
+    expect(drawnBossHeight(spec, false), spec.id).toBeGreaterThanOrEqual(drawnBossHeight(spec, true));
+  // The stand-in figure, until the model of a boss has loaded.
+  expect(figureSize('understudy', false)).toBeGreaterThanOrEqual(figureSize('understudy', true));
 });

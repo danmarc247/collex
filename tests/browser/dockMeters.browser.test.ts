@@ -58,6 +58,7 @@ test('meter values and fills use the same rounded, bounded values from the store
   ]);
 });
 
+// Scenario: Jitter off with reduced motion
 test('reduced motion removes jitter while preserving the current decay level', () => {
   const settings = store.getState().settings;
   store.setState({
@@ -71,6 +72,7 @@ test('reduced motion removes jitter while preserving the current decay level', (
   store.setState({ settings: { ...settings, reducedMotion: true } });
   expect(effect?.classList.contains('decay-jitter')).toBe(false);
   expect(effect?.classList.contains('decay-still')).toBe(true);
+  expect(effect?.classList.contains('decay-on')).toBe(true);
   expect(effect?.style.getPropertyValue('--decay')).toBe('0.75');
   store.setState({ decay: 0 });
   expect(effect?.classList.contains('decay-on')).toBe(false);

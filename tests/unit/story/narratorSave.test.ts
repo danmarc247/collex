@@ -74,3 +74,16 @@ test('Answer not applied yet: it counts as unsettled until the next step ran', (
   sim.world.set(Clock, { tick: 1201 });
   expect(narrator.unsettledFaction()).toEqual({ complianceDelta: 0, frictionDelta: 0 });
 });
+
+// Spec `narrative-acts`, "Answers raise Compliance or Friction".
+test('A defiant answer: the Friction it raises is handed over once, and nothing after it', () => {
+  const gains = [0, 1, 2].map((index) => {
+    const narrator = createNarrator(json, 23, null);
+    narrator.greet(sim, 'supervisor', arrival);
+    narrator.choose(index);
+    return { narrator, first: narrator.consumeFactionDeltas() };
+  });
+  const defiant = gains.find((g) => g.first.frictionDelta > 0);
+  expect(defiant).toBeDefined();
+  expect(defiant?.narrator.consumeFactionDeltas()).toEqual({ complianceDelta: 0, frictionDelta: 0 });
+});

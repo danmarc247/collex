@@ -351,6 +351,7 @@ describe('Persistent paint', () => {
     expect(slowed).toBeLessThan(clean * 0.8);
   });
 
+  // Scenario: Void is permanent
   test('VOID paint is never overwritten', () => {
     const sim = refSim();
     const g = paintGrid(sim);

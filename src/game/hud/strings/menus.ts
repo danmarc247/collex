@@ -54,6 +54,7 @@ export const pause = {
   settings: 'SETTINGS',
   outpost: 'RETURN TO OUTPOST',
   controls: 'CONTROLS',
+  recentLines: 'RECENT LINES',
 } as const;
 
 export const dead = {

@@ -32,8 +32,8 @@ function check(name, fn, required = true) {
     });
   }
 }
-function run(bin, args, cwd = root) {
-  const r = spawnSync(bin, args, { cwd, env, encoding: 'utf8', timeout: 60000, maxBuffer: 32 << 20 });
+function run(bin, args, cwd = root, timeout = 60000) {
+  const r = spawnSync(bin, args, { cwd, env, encoding: 'utf8', timeout, maxBuffer: 32 << 20 });
   if (r.status !== 0) throw Error(`${bin} ${args[0]} failed (${r.error?.code ?? r.status})`);
   return r.stdout.trim() || 'ok';
 }
@@ -81,10 +81,11 @@ check('Nx affected tasks', () => {
   );
 });
 check('Open Policy Agent', () => {
-  const version = run('.tools/bin/opa', ['version']).split('\n')[0];
+  const opa = (args) => run('.tools/bin/opa', args, root, 15_000);
+  const version = opa(['version']).split('\n')[0];
   if (version !== `Version: ${OPA_VERSION.slice(1)}`) throw Error('OPA version mismatch');
-  run('.tools/bin/opa', ['check', '--strict', 'engineering/policies']);
-  return `${version} ${run('.tools/bin/opa', ['test', '--fail-on-empty', 'engineering/policies'])}`;
+  opa(['check', '--strict', 'engineering/policies']);
+  return `${version} ${opa(['test', '--fail-on-empty', 'engineering/policies'])}`;
 });
 check('Planner and schemas', () => {
   const result = JSON.parse(

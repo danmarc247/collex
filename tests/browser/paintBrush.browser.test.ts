@@ -76,6 +76,7 @@ test('crimson keeps its hue and repeats pixel for pixel', () => {
   }
   expect(n).toBeGreaterThan(300);
 });
+// Scenario: Sonic Pole-Cannon streak
 test.each([true, false])('kill=%s gets five to eight single pixel bristles', (isKill) => {
   const g = context();
   const lines: number[] = [];
@@ -157,6 +158,39 @@ test('soft hex erase clears only the expired centre and restores the composite m
     expect(alpha(4)).toBeLessThan(0.89);
     expect(alpha(9)).toBeCloseTo(0.9, 2);
     expect(g.globalCompositeOperation).toBe('source-over');
+  } finally {
+    layer.dispose();
+  }
+});
+
+test('Splat event: paint 1 draws one cyan splat that uploads on the next flush', () => {
+  const layer = new PaintLayer(24, 24);
+  try {
+    const version = layer.texture.version;
+    layer.splat(kill, 1);
+    expect(layer.marks).toBe(1);
+    layer.flush();
+    expect(layer.texture.version).toBe(version + 1);
+    const g = layer.canvas.getContext('2d');
+    if (!g) throw Error('missing context');
+    const [r = 0, green = 0, b = 0, a = 0] = g.getImageData(kill.x * 8, kill.z * 8, 1, 1).data;
+    expect(a).toBeGreaterThan(100);
+    expect(green).toBeGreaterThan(r);
+    expect(b).toBeGreaterThan(r);
+    expect(Math.abs(green - b)).toBeLessThan(40);
+  } finally {
+    layer.dispose();
+  }
+});
+
+test('None paint: a splat of paint 0 draws nothing', () => {
+  const layer = new PaintLayer(24, 24);
+  try {
+    const version = layer.texture.version;
+    layer.splat(kill, 0);
+    layer.flush();
+    expect(layer.marks).toBe(0);
+    expect(layer.texture.version).toBe(version);
   } finally {
     layer.dispose();
   }

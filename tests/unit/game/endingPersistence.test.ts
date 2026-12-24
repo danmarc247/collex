@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { createCollapseController } from '../../../src/game/collapse';
 import { refusalPhase } from '../../../src/game/game/hudFrame';
 import { createStoryFrame } from '../../../src/game/game/storyFrame';
 
@@ -145,4 +146,51 @@ test('save-enabled test sessions persist the ending without writing account hist
   expect(persist).toHaveBeenCalledOnce();
   expect(start).toHaveBeenCalledOnce();
   expect(data.size).toBe(0);
+});
+
+/** The story frame with the real Collapse: the audit ending, its conversation closed outside the finale. */
+function auditRun(echo: { speaker: string; line: string }[] = []) {
+  let ending = '';
+  const bark = vi.fn();
+  const collapse = createCollapseController();
+  const frame = createStoryFrame({
+    testMode: true,
+    persist: vi.fn(),
+    sim: {},
+    modules: {
+      narrator: {
+        ending: () => ending,
+        update: () => [],
+        conversation: () => null,
+        collapse: () => echo,
+      },
+    },
+    collapse,
+    rig: { camera: { position: { set() {} }, updateProjectionMatrix() {}, lookAt() {} } },
+    pipeline: { controls: {} },
+    hudSync: { bark },
+  } as unknown as Parameters<typeof createStoryFrame>[0]);
+  const tell = (value: string) => {
+    ending = value;
+    frame([], { x: 0, z: 0 }, 1 / 60);
+  };
+  return { tell, collapse, bark };
+}
+
+test('Audit ending: the Collapse starts running once the closing conversation is closed', () => {
+  const { tell, collapse } = auditRun();
+  tell('');
+  expect(collapse.phase).toBe('idle');
+  tell('audit');
+  tell('audit');
+  expect(collapse.phase).toBe('running');
+});
+
+test("Audit echo: while the Collapse runs, the narrator's collapse lines are shown as barks", () => {
+  const { tell, bark } = auditRun([{ speaker: 'gaffer', line: 'Hold this for me.' }]);
+  tell('');
+  tell('audit');
+  expect(bark).not.toHaveBeenCalled();
+  tell('audit');
+  expect(bark).toHaveBeenCalledWith('gaffer', 'Hold this for me.');
 });

@@ -337,7 +337,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     cursor,
     particles: quarksFx,
     statsOverlay,
-    decay: (friction) => debug.decay ?? interfaceDecay(friction, modules.narrator?.decay() ?? 0),
+    decay: (friction) => interfaceDecay(friction, modules.narrator?.decay() ?? 0, debug.decay),
     sound: createSoundFrame({
       audio,
       rig,

@@ -158,6 +158,7 @@ describe('Save and story are one write', () => {
   });
 });
 
+// Scenario: Keys cannot be listed
 test('listing the storage keys in private mode gives none', async () => {
   db.blocked = true;
   await expect(here.listStorageKeys()).resolves.toEqual([]);

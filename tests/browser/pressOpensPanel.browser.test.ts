@@ -38,6 +38,7 @@ function open() {
   return { canvas, store, overlay, down, up, panel };
 }
 
+// Scenario: Press that opened the window
 test('releasing the button that opened the gate leaves it open; the next click beside it closes it', () => {
   const { canvas, store, overlay, down, up } = open();
   down(canvas);

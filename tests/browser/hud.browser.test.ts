@@ -549,6 +549,7 @@ describe('HUD', () => {
     expect(host.querySelectorAll('*').length).toBe(base);
   });
 
+  // Scenario: Low energy
   test('Hotbar: DODGE is available at exactly the dodge cost and dimmed one below it', () => {
     setup({ flow: 'playing', energy: DODGE.cost });
     const slot = () =>

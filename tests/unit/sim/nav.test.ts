@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { HEX_R, hexToWorld } from '../../../src/sim/core';
-import { buildLevel } from '../../../src/sim/level';
+import { HEX_DIRS, HEX_R, hexToWorld } from '../../../src/sim/core';
+import { buildLevel, Tile } from '../../../src/sim/level';
+import { step } from '../../../src/sim/step';
+import { damageProp } from '../../../src/sim/systems/props';
 import {
   buildNav,
   cellAt,
@@ -11,9 +13,12 @@ import {
   UNREACHABLE,
   updateFlow,
 } from '../../../src/sim/world/nav';
+import { PropEntity } from '../../../src/sim/world/traits';
+import { actions, must, playerPos, refSim } from './helpers';
 
 const level = buildLevel('reference', 7, 0);
 
+// Scenario: Broken prop is ignored
 test('nav: walls and solid props block, floor is walkable', () => {
   const nav = buildNav(level);
   const wallPos = hexToWorld(0, 0);
@@ -45,6 +50,7 @@ test('nav: flow field counts down toward the player and skips walls', () => {
   expect(nav.target).toBe(target);
 });
 
+// Scenario: Leaving the grid
 test('nav: line of sight stops at walls only', () => {
   const nav = buildNav(level);
   const a = hexToWorld(2, 2);
@@ -57,6 +63,50 @@ test('nav: line of sight stops at walls only', () => {
     !lineOfSight(nav, level, a.x, 12, -3, 12),
     'should not hold: lineOfSight(nav, level, a.x, 12, -3, 12)',
   );
+});
+
+test('Solid prop blocks its cell: the crate cell is shut, its floor neighbours are open', () => {
+  const nav = buildNav(level);
+  const crate = level.props.find((p) => p.kind === 'crate');
+  assert(crate, 'the level has a crate');
+  const cell = cellAt(nav, crate.x, crate.z);
+  expect(nav.walk[cell]).toBe(0);
+  const row = Math.floor(cell / level.w);
+  const floor = (HEX_DIRS[row % 2] as readonly (readonly [number, number])[])
+    .map(([dx, dz]) => cell + dx + dz * level.w)
+    .filter(
+      (c) =>
+        level.tiles[c] === Tile.FLOOR && !level.props.some((p) => p.solid && cellAt(nav, p.x, p.z) === c),
+    );
+  expect(floor.length).toBeGreaterThan(0);
+  for (const c of floor) expect(nav.walk[c]).toBe(1);
+});
+
+test('Breaking a crate reopens a path: its cell opens and the field is rebuilt on the next step', () => {
+  const sim = refSim();
+  step(sim, actions());
+  const crate = [...sim.world.query(PropEntity)].find((e) => must(e.get(PropEntity)).kind === 'crate');
+  assert(crate, 'the reference room has a crate');
+  const prop = sim.level.props[must(crate.get(PropEntity)).index];
+  assert(prop?.solid, 'the crate is solid');
+  const cell = cellAt(sim.nav, prop.x, prop.z);
+  expect(sim.nav.dist[cell]).toBe(UNREACHABLE);
+  damageProp(sim, crate, 1e6);
+  expect(sim.nav.walk[cell]).toBe(1);
+  step(sim, actions());
+  const here = playerPos(sim);
+  expect(sim.nav.target).toBe(cellAt(sim.nav, here.x, here.z));
+  expect(sim.nav.dist[cell]).not.toBe(UNREACHABLE);
+});
+
+test('Wall between: a wall hex on the segment hides the far point, and so does leaving the grid', () => {
+  const nav = buildNav(level);
+  const a = hexToWorld(4, 8);
+  const b = hexToWorld(12, 8);
+  assert(lineOfSight(nav, level, a.x, a.z, b.x, b.z), 'open floor between the two points');
+  const tiles = level.tiles.slice();
+  tiles[8 * level.w + 8] = Tile.WALL;
+  expect(lineOfSight(nav, { ...level, tiles }, a.x, a.z, b.x, b.z)).toBe(false);
 });
 
 test('levels build a walk grid without a navmesh zone or pathfinding dependency', () => {

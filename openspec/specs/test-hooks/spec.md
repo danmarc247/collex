@@ -105,7 +105,7 @@ Any uncaught error or unhandled rejection or lost graphics device SHALL set the 
 
 #### Scenario: Crash recorded
 - **WHEN** the renderer reports a lost device
-- **THEN** `error` holds `device lost: <message>` and the overlay is shown
+- **THEN** `error` holds `Error: device lost: <message>` and the overlay is shown
 
 #### Scenario: First error stays
 - **WHEN** a second error follows the first

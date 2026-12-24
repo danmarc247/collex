@@ -25,21 +25,6 @@ A level SHALL place props of 21 kinds (crate, barrel, barrel_red, dumpster, vend
 | Solid and not breakable | barrel, dumpster, vending, telescreen, pipe, plywood_flat, scaffold, locker, table, floodlight_stand, ac_unit, cart, booth |
 | Not solid | cable_spool, chair, office_chair, rubble |
 
-### Requirement: Breakable props have hit points
-Every breakable prop of a level SHALL become one entity with hit points by kind: 8 for crate, 8 for barrel_red, 5 for camera_post and 16 for any other. Strikes SHALL remove hit points equal to the strike damage and a prop at zero or less SHALL break.
-
-#### Scenario: Crate takes one strong hit
-- **WHEN** a crate (8 hit points) is struck for 10 damage
-- **THEN** it breaks and a propBreak event with kind `crate#<index>` is emitted at its position
-
-#### Scenario: Weak hits wear it down
-- **WHEN** a crate is struck twice for 3 damage
-- **THEN** it has 2 hit points left and has not broken
-
-#### Scenario: Unbreakable stays
-- **WHEN** a dumpster is struck
-- **THEN** nothing happens to it
-
 ### Requirement: Strikes find props in the arc
 A strike SHALL hit every breakable prop within its range plus 0.5 m and, unless the arc is a full circle, inside the arc widened by the angle that 0.5 m subtends at the prop's distance.
 
@@ -87,3 +72,14 @@ An explosion SHALL have radius 3.5 m and deal 40 damage (before armour, flat for
 #### Scenario: Player outside
 - **WHEN** the player stands 4 m from the barrel
 - **THEN** the player takes no damage
+
+### Requirement: The first hit breaks a prop
+Every breakable prop of a level SHALL become one entity that breaks at the first strike that deals 1 damage or more, whatever its kind. Other props SHALL take no damage.
+
+#### Scenario: One hit breaks a crate
+- **WHEN** a crate is struck for 1 damage
+- **THEN** it breaks and a propBreak event with kind `crate#<index>` is emitted at its position
+
+#### Scenario: Unbreakable stays
+- **WHEN** a dumpster is struck
+- **THEN** nothing happens to it

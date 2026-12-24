@@ -51,19 +51,22 @@ describe('reduced quality tiers', () => {
     fx.dispose();
   });
 
-  test('other marks leave room for the attack marks', () => {
-    const fx = makeFx('low');
-    const batch = fx.decalsAlpha;
-    batch.begin();
-    batch.reserved = 64;
-    const mark = decalSpec();
-    for (let i = 0; i < 1000; i++) batch.push(mark);
-    expect(batch.count).toBe(batch.capacity - 64);
-    mark.stripes = 1;
-    for (let i = 0; i < 64; i++) batch.push(mark);
-    expect(batch.count).toBe(batch.capacity);
-    fx.dispose();
-  });
+  test.each(TIERS)(
+    'Warnings on every tier: %s keeps room for the attack marks behind other marks',
+    (tier) => {
+      const fx = makeFx(tier);
+      const batch = fx.decalsAlpha;
+      batch.begin();
+      batch.reserved = 64;
+      const mark = decalSpec();
+      for (let i = 0; i < 1000; i++) batch.push(mark);
+      expect(batch.count).toBe(batch.capacity - 64);
+      mark.stripes = 1;
+      for (let i = 0; i < 64; i++) batch.push(mark);
+      expect(batch.count).toBe(batch.capacity);
+      fx.dispose();
+    },
+  );
 
   test('a lower tier never throws more particles or texts', () => {
     const amounts = TIERS.map((tier) => {

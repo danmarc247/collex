@@ -453,6 +453,7 @@ describe('hub soundscape follows the Master and Ambience sliders', () => {
     expect(gain()).toBeCloseTo(HUB_GAIN_CEILING_LINEAR);
   });
 
+  // Scenario: Half Master
   test('both sliders scale it, also while it plays', async () => {
     const { engine, gain } = await hubGain({ ...defaults, master: 0.4 })();
     expect(gain()).toBeCloseTo(HUB_GAIN_CEILING_LINEAR / 2);
@@ -462,6 +463,7 @@ describe('hub soundscape follows the Master and Ambience sliders', () => {
     expect(gain()).toBeCloseTo(HUB_GAIN_CEILING_LINEAR);
   });
 
+  // Scenario: Ambience off
   test('Ambience at zero silences it while effects stay on', async () => {
     const { gain } = await hubGain({ ...defaults, ambience: 0 })();
     expect(gain()).toBe(0);

@@ -90,6 +90,7 @@ const session: CharacterSession = {
   recordProgress() {},
 };
 
+// Scenario: First tab closes
 test('Same character in two tabs: the second one is told, saves nothing, and goes on when the first closes', async () => {
   const locks = lockManager();
   vi.stubGlobal('navigator', { locks });
@@ -123,7 +124,35 @@ test('Same character in two tabs: the second one is told, saves nothing, and goe
   expect(first.tabConflict).not.toHaveBeenCalled();
   expect(second.saveWarning).not.toHaveBeenCalled();
 
+  const before = db.writes;
   locks.closeHolder('collex:slot:0');
   await second.saving.persist();
   expect(second.tabConflict).toHaveBeenLastCalledWith(false);
+  expect(db.writes).toBeGreaterThan(before);
+});
+
+// Scenario: No lock manager
+test.each([
+  ['no lock manager', {}],
+  ['a refusing one', { locks: { request: () => Promise.reject(new Error('SecurityError')) } }],
+])('No lock manager: with %s the character is saved as usual', async (_, browser) => {
+  vi.stubGlobal('navigator', browser);
+  const tabConflict = vi.fn();
+  const saving = createSaving({
+    sim,
+    session,
+    flow: createFlow(false),
+    modules: { narrator: null },
+    testMode: false,
+    useSaves: true,
+    seenBeatIds: () => new Set(),
+    saveWarning() {},
+    tabConflict,
+  });
+  expect(saving.begin()).toBe(true);
+  await Promise.resolve();
+  vi.advanceTimersByTime(CLAIM_GRACE_MS * 2);
+  await saving.persist();
+  expect(db.writes).toBeGreaterThan(0);
+  expect(tabConflict).not.toHaveBeenCalled();
 });

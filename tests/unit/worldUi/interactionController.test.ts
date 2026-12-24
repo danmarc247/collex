@@ -124,6 +124,7 @@ describe('world-space UI: TerminalInteractionController', () => {
 });
 
 describe('terminal keys follow the player bindings', () => {
+  // Scenario: Rebound keys
   test('rebound up, down and interact work; the built-in keys stay', () => {
     const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true });
     const bindings = mergeBindings({ up: ['KeyI'], down: ['KeyK'], interact: ['KeyL'] });

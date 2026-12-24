@@ -197,8 +197,6 @@ export const ENEMY = {
   /** Turn rate rad/step; multiplied by cyanTurn on cyan paint. */
   turnRate: 0.25,
   cyanTurn: 0.35,
-  /** Accel factor on cyan paint (enemies slide). */
-  cyanAccel: 0.3,
   /** Runner lunge: distance covered during the active steps. */
   lungeDistance: 3.4,
   lungeHitRadius: 0.9,

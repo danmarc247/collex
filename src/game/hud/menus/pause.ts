@@ -3,6 +3,7 @@
 import { BUILD_LABEL } from '../../../build';
 import { createDialog } from '../dialog';
 import { h, setHidden } from '../dom';
+import { createRecentLines } from '../recentLines';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
@@ -34,6 +35,7 @@ export function createPause(
     },
     { key: 'pause:outpost', testid: 'pause-greenroom' },
   );
+  const recent = createRecentLines();
   dialog.body.append(
     h(
       'div',
@@ -52,6 +54,7 @@ export function createPause(
       outpost,
     ),
     ...(notice ? [notice] : []),
+    recent.el,
     h('h3', { text: STR.pause.controls }),
     controlsHelp,
     h('p', { class: 'build-label', text: BUILD_LABEL }),
@@ -59,8 +62,9 @@ export function createPause(
   bindMenuKeyboard(dialog.el);
   return Object.assign(dialog, {
     /** The way to the outpost stays hidden until the tutorial is over. */
-    update(s: Pick<HudState, 'prologue'>, open: boolean) {
+    update(s: Pick<HudState, 'prologue' | 'barks'>, open: boolean) {
       setHidden(outpost, Boolean(s.prologue?.active && !s.prologue.prologueCompleted));
+      recent.update(s.barks, open);
       dialog.setOpen(open);
     },
   });

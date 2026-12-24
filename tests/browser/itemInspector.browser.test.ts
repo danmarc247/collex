@@ -130,3 +130,25 @@ test('Roll bar: its filled part is as long as the roll is high, beside the writt
     host.remove();
   }
 });
+
+test('Tooltip and No flavour: the chosen item ends with its flavour text, an empty one adds no paragraph', () => {
+  const { host, store, hud } = mount();
+  try {
+    const flavor = 'It was in the last inventory, and now it is in your hand.';
+    const items = [makeItem(7, { flavor }), makeItem(8, { flavor: '' })];
+    store.setState({ flow: 'playing', items });
+    hud.toggleInventory(true);
+    const choose = (id: number) => {
+      host.querySelector<HTMLElement>(`.bag [data-item-id="${id}"]`)?.click();
+      return host.querySelector(`.inspector [data-item-id="${id}"]`);
+    };
+    expect(choose(7)?.lastElementChild?.className).toBe('tt-flavor');
+    expect(choose(7)?.querySelector('p.tt-flavor')?.textContent).toBe(flavor);
+    const plain = choose(8);
+    expect(plain?.querySelector('.tt-lines')).not.toBeNull();
+    expect(plain?.querySelector('.tt-flavor')).toBeNull();
+  } finally {
+    hud.dispose();
+    host.remove();
+  }
+});

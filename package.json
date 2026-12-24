@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.sim.json",
     "lint": "biome check",
     "test": "vitest run",
     "test:playthrough": "PLAYTHROUGH=all vitest run tests/unit/playthrough/templates",

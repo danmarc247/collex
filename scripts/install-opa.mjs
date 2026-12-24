@@ -39,7 +39,7 @@ async function downloadBuffer(url) {
 
 async function main() {
   if (fs.existsSync(OPA_BIN)) {
-    const out = execFileSync(OPA_BIN, ['version'], { encoding: 'utf8' });
+    const out = execFileSync(OPA_BIN, ['version'], { encoding: 'utf8', timeout: 15_000 });
     if (out.includes(OPA_VERSION.replace(/^v/, ''))) {
       console.log(`OPA ${OPA_VERSION} already installed at ${OPA_BIN}`);
       return;
@@ -67,7 +67,7 @@ async function main() {
   fs.writeFileSync(OPA_BIN, binBuf, { mode: 0o755 });
   fs.chmodSync(OPA_BIN, 0o755);
 
-  const versionOut = execFileSync(OPA_BIN, ['version'], { encoding: 'utf8' });
+  const versionOut = execFileSync(OPA_BIN, ['version'], { encoding: 'utf8', timeout: 15_000 });
   console.log(`Verified SHA-256 (${actualHash.slice(0, 12)}...) and installed:\n${versionOut.trim()}`);
 }
 

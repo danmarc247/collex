@@ -18,6 +18,7 @@ import { step } from '../../../src/sim/step';
 import { inventory } from '../../../src/sim/systems/internal';
 import { noActions } from '../../../src/sim/world/actions';
 
+// Scenario: Vending pull
 test('vending resale cannot fund another pull, even after upgrading and loading', () => {
   const rng = createRng(7),
     inv = starterInventory(rng);

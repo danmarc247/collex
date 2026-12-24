@@ -449,6 +449,7 @@ test('Canvas resize updates cached pointer and viewport bounds', async () => {
   }
 });
 
+// Scenario: Token override
 test('HUD palette overrides reach the chrome and cached painters without style reads on redraw', async () => {
   host.style.setProperty('--map-frame-border', '#123456');
   host.style.setProperty('--map-disc-bg', '#321456');
@@ -459,6 +460,10 @@ test('HUD palette overrides reach the chrome and cached painters without style r
   const label = host.querySelector('.minimap-wpt-dist');
   if (!label) throw Error('missing waypoint label');
   expect(getComputedStyle(label).color).toBe('rgb(171, 86, 239)');
+  const zoom = host.querySelector<HTMLButtonElement>('[data-testid="minimap-radar-zoom-in"]');
+  if (!zoom) throw Error('missing zoom button');
+  zoom.focus({ focusVisible: true } as FocusOptions);
+  expect(getComputedStyle(zoom).borderTopColor).toBe('rgb(18, 52, 86)');
   const styles = vi.spyOn(window, 'getComputedStyle');
   try {
     await drawn(s);
@@ -469,6 +474,7 @@ test('HUD palette overrides reach the chrome and cached painters without style r
   }
 });
 
+// Scenario: Register and unregister
 test('marker registration adds pigment on both maps and disposal removes it and its category', async () => {
   await drawn(state());
   mm.setExpanded(true);

@@ -2,10 +2,12 @@ import { describe, expect, test } from 'vitest';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
 import { parseSave, SAVE_VERSION, toSave } from '../../../src/sim/save';
+import { killEnemy } from '../../../src/sim/systems/combat';
 import { loadLevel } from '../../../src/sim/systems/flow';
 import { grantXp, maxHpFor, xpForLevel } from '../../../src/sim/systems/rating';
+import { sheetWeaponDamage } from '../../../src/sim/systems/sheetNumbers';
 import { Health, Run } from '../../../src/sim/world/traits';
-import { actions, inv, makeSim, must, refSim, run } from './helpers';
+import { actions, inv, makeSim, must, refSim, run, spawn } from './helpers';
 
 const hpOf = (sim: ReturnType<typeof refSim>) => must(must(sim.player).get(Health));
 
@@ -18,6 +20,7 @@ function giveRetentionChest(sim: ReturnType<typeof refSim>, bonus: number) {
 }
 
 describe('Max HP is a function of level and stats', () => {
+  // Scenario: Level bonus survives equipment and the hub
   test('Level up twice, equip, enter the hub: both bonuses stay', () => {
     const sim = refSim();
     expect(hpOf(sim).max).toBe(100);
@@ -34,6 +37,7 @@ describe('Max HP is a function of level and stats', () => {
     expect(hpOf(sim).hp).toBe(154);
   });
 
+  // Scenario: Health never above maximum
   test('Equipping does not heal, and health never exceeds the maximum', () => {
     const sim = refSim();
     const pe = must(sim.player);
@@ -45,9 +49,7 @@ describe('Max HP is a function of level and stats', () => {
     expect(hpOf(sim)).toEqual({ hp: 40, max: 100 });
     pe.set(Health, { hp: 150, max: 150 });
     run(sim, actions({ commands: [{ type: 'equip', itemId: chest.id }] }), 1);
-    sim.statsDirty = true;
-    inv(sim).equipped.chest = null;
-    run(sim, actions(), 1);
+    run(sim, actions({ commands: [{ type: 'unequip', slot: 'chest' }] }), 1);
     expect(hpOf(sim)).toEqual({ hp: 100, max: 100 });
   });
 
@@ -114,5 +116,45 @@ describe('Level and XP are saved', () => {
     const clamped = parseSave({ ...base, run: { ...base.run, level: 99, xp: 50 } });
     expect(clamped).not.toBeNull();
     expect([clamped?.run.level, clamped?.run.xp]).toEqual([30, 0]);
+  });
+});
+
+describe('Level curve and what a level changes', () => {
+  test('Carry over: 90 XP plus 40 makes level 2 with 30 XP of 122', () => {
+    const sim = refSim();
+    grantXp(sim, 90);
+    grantXp(sim, 40);
+    expect(must(sim.world.get(Run))).toMatchObject({ level: 2, xp: 30, xpNext: 122 });
+  });
+
+  test('Four stand-ins to level 2: the fourth kill of a level 1 stand-in levels up', () => {
+    const sim = refSim();
+    const levels = [0, 1, 2, 3].map((i) => {
+      killEnemy(sim, spawn(sim, 'standin', 4 + i * 3, 4, { level: 1 }), false);
+      return must(sim.world.get(Run)).level;
+    });
+    expect(levels).toEqual([1, 1, 1, 2]);
+  });
+
+  test('Damage multiplier: a 24 damage weapon hits for 24.0, 43.2 and 120.0 at levels 1, 11 and 51', () => {
+    const at = (level: number) => sheetWeaponDamage({ damage: 24 }, level, 'halberd', true);
+    expect(at(1)).toBeCloseTo(24, 9);
+    expect(at(11)).toBeCloseTo(43.2, 9);
+    expect(at(51)).toBeCloseTo(120, 9);
+  });
+
+  test('Items do not change: a level up leaves the held level 3 halberd as it was', () => {
+    const sim = refSim();
+    const halberd = generateItem(sim.rng.loot, inv(sim), {
+      level: 3,
+      kind: 'weapon',
+      base: 'rebar_halberd',
+      tier: 3,
+    });
+    inv(sim).equipped.weapon = halberd;
+    const before = structuredClone(halberd);
+    expect(grantXp(sim, xpForLevel(1))).toBe(true);
+    run(sim, actions(), 1);
+    expect(inv(sim).equipped.weapon).toEqual(before);
   });
 });

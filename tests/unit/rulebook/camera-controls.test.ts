@@ -515,6 +515,7 @@ describe('Requirement: Default input bindings', () => {
 // ---- Requirement: Input hygiene ------------------------------------------------------------------
 
 describe('Requirement: Input hygiene', () => {
+  // Scenario: Typing in a field
   test('Typing does not move: W typed in a text field does not hold the up action', () => {
     const i = make();
     window.dispatchEvent(key('KeyW', { target: { tagName: 'INPUT' } }));

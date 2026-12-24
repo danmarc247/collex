@@ -52,6 +52,7 @@ function session(fatalSignal?: AbortSignal) {
   } as unknown as Parameters<typeof createTestHooks>[0]);
   return { hooks, steps, queue, present, setNamed, sim };
 }
+// Scenario: Exact stepping
 test('step(120) advances exactly 120 ticks without presenting', () => {
   const { hooks, present } = session();
   const before = hooks.snapshot().tick;
@@ -73,6 +74,7 @@ test('two seconds of idle browser time advance no simulation tick', async () => 
   expect(hooks.snapshot()).toEqual(before);
   expect(present).not.toHaveBeenCalled();
 });
+// Scenario: Same steps, same snapshot
 test('fresh simulations produce identical snapshots across different frame times', async () => {
   const run = async () => {
     const { hooks } = session();
@@ -83,11 +85,27 @@ test('fresh simulations produce identical snapshots across different frame times
   };
   expect(await run()).toEqual(await run());
 });
+// Scenario: Unknown name
 test('unknown camera rejects before any view mutation or frame', async () => {
   const { hooks, setNamed, present } = session();
   await expect(hooks.setCamera('not-a-view')).rejects.toThrow('unknown camera: not-a-view');
+  await expect(hooks.setCamera('sideways')).rejects.toThrow('unknown camera: sideways');
   expect(setNamed).not.toHaveBeenCalled();
   expect(present).not.toHaveBeenCalled();
+});
+test('Dodge fires once: a dodge set through the hook starts exactly one dodge', () => {
+  const { hooks } = session();
+  hooks.setActions({ dodge: true });
+  let dodges = 0;
+  let dodging = false;
+  // Long enough for the dodge to end and cool down, so that a held flag would start a second one.
+  for (let i = 0; i < 180; i++) {
+    hooks.step(1);
+    const now = hooks.snapshot().player?.state === 'dodge';
+    if (now && !dodging) dodges++;
+    dodging = now;
+  }
+  expect(dodges).toBe(1);
 });
 test('the three queued commands are consumed once', () => {
   const { steps, queue } = session();

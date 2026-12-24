@@ -18,6 +18,7 @@ function setup(flow: string | undefined = 'playing') {
   return { save, reloadAndStart, storage, lose, wait };
 }
 
+// Scenario: Graphics device lost during play
 test('a lost device in play saves and starts the same character again', async () => {
   const { lose, save, reloadAndStart } = setup();
   await lose();
@@ -25,6 +26,7 @@ test('a lost device in play saves and starts the same character again', async ()
   expect(reloadAndStart).toHaveBeenCalledOnce();
 });
 
+// Scenario: Graphics device lost twice
 test('lost again within a minute: saved, but the fault screen stays', async () => {
   const { lose, save, reloadAndStart, wait } = setup();
   await lose();

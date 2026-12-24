@@ -163,6 +163,7 @@ describe('motion.ts exports & animatePanelIn (GSAP-backed)', () => {
 });
 
 describe('rollCounter (GSAP-backed)', () => {
+  // Scenario: Scrip changes
   test('drives el.textContent via animateScalar (default 0.22 s expo.out) and custom formatter', () => {
     const { hud } = installDom({ search: '', prefersReducedMotion: false });
     const el = new StubElement('span', 'cur-val');
@@ -319,6 +320,7 @@ describe('rollCounter (GSAP-backed)', () => {
     expect(el.textContent).toBe('250 SCR');
   });
 
+  // Scenario: Motion skipped
   test('snaps immediately in ?test=1, OS reduced motion, .hud.reduced-motion, and no-op ranges', () => {
     for (const opts of [
       { search: '?test=1', prefersReducedMotion: false, hudReducedMotion: false },

@@ -770,6 +770,7 @@ describe('Drone', () => {
     expect(open.damage).toBeCloseTo(6, 5);
   });
 
+  // Scenario: Flyer
   test('Ignores ochre: a drone flying over ochre paint keeps its speed', () => {
     const sim = refSim();
     invulnerable(sim);
@@ -1244,6 +1245,7 @@ describe('Death, corpse and foam', () => {
     expect(cells).toBeLessThanOrEqual(13);
   });
 
+  // Scenario: Corpse timer
   test('Corpse lasts five seconds: the foam event comes 300 steps after the death', () => {
     const sim = refSim();
     placePlayer(sim, 2, 22);
@@ -1256,13 +1258,16 @@ describe('Death, corpse and foam', () => {
     expect(foam).toHaveLength(1);
     expect((foam[0] as { tick: number }).tick - T).toBe(300);
     expect(sim.world.has(e)).toBe(false);
+    expect(paintAt(sim, 12, 12)).toBe(Paint.FOAM);
   }, 60_000);
 
+  // Scenario: Foam over paint
   test('Foam marks the cell: the corpse cell is foam once the corpse dissolves', () => {
     const sim = refSim();
     placePlayer(sim, 2, 22);
     const e = spawn(sim, 'standin', 12, 12, { awake: true });
     kill(sim, e);
+    expect(paintAt(sim, 12, 12)).toBe(Paint.CRIMSON);
     run(sim, idle(), 300);
     expect(paintAt(sim, 12, 12)).toBe(Paint.FOAM);
   });

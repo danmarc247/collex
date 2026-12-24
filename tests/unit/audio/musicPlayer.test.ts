@@ -22,6 +22,7 @@ describe('createMusicPlayer', () => {
     await expect(player.loadLocalFile(fakeFile)).rejects.toThrow('Web Audio unavailable');
   });
 
+  // Scenario: Not audio
   test('clamps volume transitions, crossfades between tracks, supports local files, and stops cleanly', async () => {
     vi.useFakeTimers();
     const { ctx, raw, gains, sources } = createMockAudioContext();

@@ -6,11 +6,8 @@ import { damageEnemy } from '../../../src/sim/systems/combat';
 import { advancePrologueEvent, deployPrologueZone0, getPrologueState } from '../../../src/sim/systems/flow';
 import { travelToSectorHub } from '../../../src/sim/systems/flow/sector1/hub';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import {
-  advancePrologue,
-  createPrologueState,
-  isZone1UnlockedByPrologue,
-} from '../../../src/sim/systems/prologueOnboarding';
+import { advancePrologue, isZone1UnlockedByPrologue } from '../../../src/sim/systems/prologueOnboarding';
+import { skipTutorial } from '../../../src/sim/systems/sessionState';
 import { STIM } from '../../../src/sim/tuning';
 import { type Command, noActions } from '../../../src/sim/world/actions';
 import type { Sim } from '../../../src/sim/world/sim';
@@ -188,18 +185,16 @@ describe('prologue exit', () => {
 });
 
 describe('stims on the first arrival at the outpost', () => {
-  const skip = (sim: SimInternal) => {
-    // What Skip Tutorial does in the game.
-    sim.prologue = createPrologueState({ skipPrologue: true });
-    travelToSectorHub(sim, 'projection_sanctuary');
-  };
   it('a new character starts the prologue without any', () => {
     expect(inv(prologue()).stims).toBe(0);
   });
+  // Scenario: Skipping gives only the arrival stims
   it('Skip Tutorial gives the two of every hub arrival and nothing else', () => {
     const sim = prologue();
     const { equipped, items, currencies } = structuredClone(inv(sim));
-    skip(sim);
+    // What the pause menu's Skip Tutorial does.
+    skipTutorial(sim);
+    travelToSectorHub(sim, 'projection_sanctuary');
     expect(run(sim).scene).toBe('hub');
     expect(inv(sim).stims).toBe(STIM.minAfterHub);
     expect(inv(sim)).toMatchObject({ equipped, items, currencies });

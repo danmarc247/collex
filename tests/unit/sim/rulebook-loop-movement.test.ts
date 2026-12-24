@@ -367,6 +367,7 @@ describe('rulebook 1: game-loop — render sync, interpolation, flow, hit-stop',
 });
 
 describe('rulebook 1: game-loop — level change & command queue', () => {
+  // Scenario: Leave and return
   test('level change emits level event first, clears paint and non-player entities, and derives deterministic seed', () => {
     const sim = makeSim({ scene: 'tenement', seed: 7 });
     // Paint 200 cells and spawn a drop, corpse, and projectile.
@@ -955,6 +956,7 @@ describe('rulebook 2: player-movement — energy, paint, hit reaction, footfalls
     expect(peak).toBeCloseTo(PLAYER.speed * 1.25, 5);
   });
 
+  // Scenario: Player on ochre
   test('paint effects: cyan 9.75 m/s, ochre 4.68 m/s, crimson cosmetic 7.8 m/s; attack slows to 2.34 / 6.63 m/s', () => {
     const measureOnPaint = (paint: PaintId) => {
       const sim = refSim();

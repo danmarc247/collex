@@ -45,6 +45,7 @@ const makeRare = (sim: SimInternal, count: number) => {
   return picked;
 };
 
+// Scenario: Rares and extraction time
 describe('record of Sector I on the telemetry wall', () => {
   test('counts the rares killed in the running game and keeps them in the save', () => {
     const sim = start();
@@ -96,6 +97,7 @@ describe('record of Sector I on the telemetry wall', () => {
 });
 
 describe('Outpost I shows Zones, not the number of clears', () => {
+  // Scenario: Repeated clears
   test('three clears of the first Zone light one plaque and leave the Vault boss standing', () => {
     const sim = start();
     clearZone(sim, ZONE);
@@ -104,6 +106,7 @@ describe('Outpost I shows Zones, not the number of clears', () => {
     if (!run) throw new Error('no run');
     sim.world.set(Run, { ...run, sectorsCleared: 3 });
     expect(clearedSector1Zones(sim)).toEqual([ZONE]);
+    expect(wall(sim).clearedZoneIds).toEqual([ZONE]);
     expect(wall(sim).bossDefeated).toBe(false);
     expect(buildHubBountiesSnapshot(sim).dossier.capstoneBoss.defeated).toBe(false);
     const { pell, kroll } = createOperatorDebriefs()(sim).operators;
@@ -116,6 +119,7 @@ describe('Outpost I shows Zones, not the number of clears', () => {
     const run = sim.world.get(Run);
     if (!run) throw new Error('no run');
     sim.world.set(Run, { ...run, sectorsCleared: 3 });
+    expect(clearedSector1Zones(sim)).toHaveLength(3);
     expect(wall(sim).bossDefeated).toBe(true);
     expect(buildHubBountiesSnapshot(sim).dossier.capstoneBoss.defeated).toBe(true);
   });

@@ -40,6 +40,7 @@ describe("the hero's light", () => {
     expect(flashes(Array.from({ length: 120 }, (_, t) => (t % 10 < 5 ? 1 : 0.3)))).toBeGreaterThan(5);
   });
 
+  // Scenario: Ailment light stays within the flash limit
   test.each(CASES)('Every flicker kind: %s flashes at most 3 times a second', (_, ailments, hp) => {
     const series = levels(ailments, hp, false);
     expect(flashes(series.map((s) => s.light))).toBeLessThanOrEqual(3);

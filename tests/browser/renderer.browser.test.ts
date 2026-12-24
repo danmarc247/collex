@@ -1,9 +1,12 @@
 import * as THREE from 'three/webgpu';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { applyLook, createPipeline, LOOK } from '../../src/engine/look';
 import { runBench } from '../../src/game/game/bench';
 
+// Scenario: Every stage on WebGL 2
 test('renderer boots on the WebGL 2 fallback and draws through the pipeline', async () => {
+  // A shader that does not compile is reported on the console, not thrown.
+  const errors = vi.spyOn(console, 'error');
   const canvas = document.createElement('canvas');
   canvas.width = 320;
   canvas.height = 180;
@@ -49,6 +52,8 @@ test('renderer boots on the WebGL 2 fallback and draws through the pipeline', as
   pipeline.controls.flash = 0.5;
   pipeline.render();
   expect(renderer.info.render.triangles).toBeGreaterThan(0);
+  expect(errors).not.toHaveBeenCalled();
+  errors.mockRestore();
   renderer.dispose();
 });
 

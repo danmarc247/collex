@@ -19,9 +19,9 @@ import { GAME } from './tuning.data';
 import type { HudStore } from './types';
 import type { Viewport } from './viewport';
 
-/** How far the interface has decayed, 0..1: from Friction (0..1) and from the story. */
-export function interfaceDecay(friction: number, story: number): number {
-  return Math.min(1, friction * GAME.frictionDecay + story);
+/** How far the interface has decayed, 0..1: from Friction (0..1) and from the story, unless the debug view forces it. */
+export function interfaceDecay(friction: number, story: number, forced: number | null = null): number {
+  return forced ?? Math.min(1, friction * GAME.frictionDecay + story);
 }
 
 export function refusalPhase(step: number | undefined) {

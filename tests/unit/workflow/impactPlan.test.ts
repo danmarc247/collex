@@ -5,6 +5,10 @@ import path from 'node:path';
 import { beforeAll, describe, it } from 'vitest';
 import fixture from '../../../engineering/fixtures/impact.json';
 import {
+  OPA_EVAL_TIMEOUT_MS as ACCEPTANCE_TIMEOUT_MS,
+  evaluateAcceptanceViaOpa,
+} from '../../../scripts/evidence-reconcile';
+import {
   buildImpactInput,
   CHECK_REGISTRY,
   collectVitestRecordedDeps,
@@ -15,6 +19,10 @@ import {
   scanDependencies,
   validatePlan,
 } from '../../../scripts/impact-plan';
+import {
+  OPA_EVAL_TIMEOUT_MS as COORDINATION_TIMEOUT_MS,
+  evaluateClaimCoordination,
+} from '../../../scripts/prediction-observatory';
 
 // The project does not change during the tests, so one scan of its imports serves every question about it.
 let scan: DependencyScan;
@@ -95,6 +103,22 @@ describe('Dependency-aware impact & OPA verification plan', () => {
     assert.equal(ok.length, 2);
     assert.ok(CHECK_REGISTRY.typecheck);
   });
+
+  it('OPA does not answer: every evaluation ends with an error at its timeout, at most 15 s', () => {
+    const silent = fs.mkdtempSync(path.join(os.tmpdir(), 'collex-opa-'));
+    try {
+      fs.mkdirSync(path.join(silent, '.tools/bin'), { recursive: true });
+      fs.writeFileSync(path.join(silent, '.tools/bin/opa'), '#!/bin/sh\nexec sleep 30\n', { mode: 0o755 });
+      const input = inputFor('README.md');
+      assert.throws(() => evaluateVerificationPlan(input, silent, 200), /timed out after 200ms/);
+      assert.throws(() => evaluateAcceptanceViaOpa({} as never, silent, 200), /timed out after 200ms/);
+      assert.throws(() => evaluateClaimCoordination([], silent, 200), /timed out after 200ms/);
+    } finally {
+      fs.rmSync(silent, { recursive: true, force: true });
+    }
+    for (const limit of [OPA_EVAL_TIMEOUT_MS, ACCEPTANCE_TIMEOUT_MS, COORDINATION_TIMEOUT_MS])
+      assert.ok(limit > 0 && limit <= 15_000);
+  }, 30000);
 
   it('exports a bounded OPA evaluation timeout of 15 seconds', () => {
     assert.equal(OPA_EVAL_TIMEOUT_MS, 15_000);

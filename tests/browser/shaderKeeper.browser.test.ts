@@ -43,6 +43,7 @@ function visit(tints: number[], keep: () => void): number {
   return links - before;
 }
 
+// Scenario: Return to a place
 test('a place entered again compiles nothing', () => {
   const keeper = createShaderKeeper(renderer);
   expect(visit([1, 2], keeper.keep)).toBeGreaterThanOrEqual(2);

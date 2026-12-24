@@ -186,6 +186,17 @@ describe('the real-time loop', () => {
     expect(run.mock.calls.length).toBeGreaterThan(1);
   });
 
+  test('Start builds the level: the title builds none, leaving it travels behind the loading screen', () => {
+    const travel = vi.fn(async () => {});
+    const flow = createFlow(false);
+    const { frame } = setup({ flow, levels: { built: false, rebuilding: false, travel } });
+    frame(20);
+    expect(travel).not.toHaveBeenCalled();
+    flow.send({ type: 'START' });
+    frame(20);
+    expect(travel).toHaveBeenCalledOnce();
+  });
+
   test('no step runs while a level is built', () => {
     const { run, present, frame } = setup({ levels: { built: true, rebuilding: true } });
     frame(50);

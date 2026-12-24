@@ -320,3 +320,96 @@ describe('spec: content rules', () => {
       expect(text.includes(word), word).toBe(false);
   });
 });
+
+describe('spec: greetings by the roll and the last lines', () => {
+  /** The line ids one greeting prints with these variables. */
+  const greeting = (station: string, vars: Record<string, number | string>) => {
+    const story = fresh({ scene: 'hub', depth: 2, ...vars });
+    story.ChoosePathString(`greet_${station}`);
+    const ids: number[] = [];
+    while (story.canContinue) {
+      story.Continue();
+      for (const tag of story.currentTags ?? []) {
+        const id = /^line:greet_\w+?_(\d{3})$/.exec(tag)?.[1];
+        if (id) ids.push(Number(id));
+      }
+    }
+    return ids[0] ?? -1;
+  };
+  const isOf = (from: number, to: number) => (id: number) => id >= from && id <= to;
+
+  test('Conditional remarks: each remark is said exactly in its range of the roll', () => {
+    const slip = isOf(2, 6);
+    const restock = isOf(7, 10);
+    const knows = { knowledge: 40 };
+    expect(slip(greeting('merchant', { ...knows, pick: 34 }))).toBe(true);
+    expect(slip(greeting('merchant', { ...knows, pick: 35 }))).toBe(false);
+    expect(slip(greeting('merchant', { knowledge: 0, pick: 0 }))).toBe(false);
+    expect(slip(greeting('merchant', { ...knows, pick: 0, depth: 0 }))).toBe(false);
+    for (const [pick, said] of [
+      [34, false],
+      [35, true],
+      [59, true],
+      [60, false],
+    ] as const)
+      expect(restock(greeting('merchant', { deaths: 3, pick })), `${pick}`).toBe(said);
+    expect(restock(greeting('merchant', { deaths: 2, pick: 40 }))).toBe(false);
+
+    const audit = isOf(2, 4);
+    expect(audit(greeting('supervisor', { friction: 50, pick: 39 }))).toBe(true);
+    expect(audit(greeting('supervisor', { friction: 50, pick: 40 }))).toBe(false);
+    expect(audit(greeting('supervisor', { friction: 49, pick: 0 }))).toBe(false);
+
+    const bricks = isOf(2, 4);
+    const deaths = isOf(5, 6);
+    expect(bricks(greeting('vending', { vend_bricks: 2, pick: 0 }))).toBe(true);
+    expect(bricks(greeting('vending', { vend_bricks: 1, pick: 0 }))).toBe(false);
+    expect(deaths(greeting('vending', { deaths: 4, pick: 99 }))).toBe(true);
+    expect(deaths(greeting('vending', { deaths: 3, pick: 99 }))).toBe(false);
+  });
+
+  test('Last lines vary: the refusal endings follow trust, the umbrella and knowledge', () => {
+    const told = (ending: string, vars: Record<string, number | boolean>) => {
+      const all = walk('chapter_16', { friction: 40, compliance: 30, ...vars }).terminals;
+      const found = all.filter((t) => t.ending === ending);
+      expect(found.length, ending).toBeGreaterThan(0);
+      for (const t of found) {
+        expect(t.texts.at(-1)).toBe('>');
+        expect(t.texts.filter((x) => x === '>')).toHaveLength(1);
+      }
+      return found.map((t) => t.texts.join('\n')).join('\n');
+    };
+    const trust = (n: number) => ({
+      trust_merchant: n,
+      trust_gaffer: n,
+      trust_supervisor: n,
+      trust_dubbing: n,
+      trust_proptable: 0,
+      trust_solis: 0,
+      trust_kroll: 0,
+    });
+    // total trust 20, 16 and 4
+    expect(told('quiet', trust(5))).toContain('twelve people let go');
+    expect(told('quiet', trust(4))).toContain('Some of the twelve');
+    expect(told('quiet', trust(1))).toContain('Nobody stirs');
+
+    const warm = told('courtesy', trust(6));
+    const cool = told('courtesy', { ...trust(5), trust_proptable: 0 });
+    for (const beat of ['Pell starts to say something', 'left boot half off', 'takes her goggles off']) {
+      expect(warm).toContain(beat);
+      expect(cool).not.toContain(beat);
+    }
+
+    const pen = { has_pen: true };
+    expect(told('audit', { ...pen, has_umbrella: true })).toContain('It stops raining on you');
+    expect(told('audit', pen)).not.toContain('It stops raining on you');
+
+    for (const [ending, line] of [
+      ['quiet', 'Do you remember it?'],
+      ['audit', 'You turn the card over'],
+    ] as const) {
+      expect(told(ending, { ...pen, knowledge: 95 })).toContain(line);
+      expect(told(ending, { ...pen, knowledge: 40 })).not.toContain(line);
+    }
+  });
+});

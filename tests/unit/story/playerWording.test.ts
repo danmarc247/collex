@@ -44,6 +44,7 @@ function spoken(line: string): string {
   return `${text.replace(/^\s*-\s*\d+:.*$/, '').replace(/\{[^{}:]*:/g, ' ')} ${card}`;
 }
 
+// Scenario: Texts are scanned
 describe('player wording', () => {
   test('the scan reads texts and skips ids, comparisons and errors', () => {
     const source = `

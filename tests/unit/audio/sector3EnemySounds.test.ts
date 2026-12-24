@@ -138,6 +138,19 @@ describe('Sector 3 Gallery & Optic Enemy & Boss ZzFX Sound Sets', () => {
     }
   });
 
+  test('Prism Caster Attack Audio Trigger: firing and refracting play the laser focus sound, 3 at most', () => {
+    const at = { x: 0, z: 0 };
+    const events: AudioRoutingEvent[] = [
+      { type: 'attack', kind: 'drone', archetype: 'prism_caster', ...at },
+      { type: 'enemy_ability', archetype: 'prism_caster', action: 'bolt_refraction', ...at },
+    ];
+    for (const event of events) expect(resolveSound(event)).toBe('attack_prism_optic_projector');
+    const def = SECTOR3_SOUNDS.attack_prism_optic_projector;
+    expect(def?.gain).toBeLessThanOrEqual(0.6);
+    expect(def?.maxPerFrame).toBeLessThanOrEqual(3);
+  });
+
+  // Scenario: Chrome Dreadnought Phase Shift Harmonic Hum
   test('resolves Sector 3 optic projector attack and Chrome Dreadnought phase shift via event routing', () => {
     const projectorAttack: AudioRoutingEvent = {
       type: 'attack',
@@ -158,6 +171,7 @@ describe('Sector 3 Gallery & Optic Enemy & Boss ZzFX Sound Sets', () => {
       z: 0,
     };
     expect(resolveSound(bossPhase)).toBe('phase_chrome_dreadnought');
+    expect(SECTOR3_SOUNDS.phase_chrome_dreadnought).toMatchObject({ gain: 1, maxPerFrame: 1 });
 
     const simSentinelAggro: AudioRoutingEvent = {
       type: 'aggro',

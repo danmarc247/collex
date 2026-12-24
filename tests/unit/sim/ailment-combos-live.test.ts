@@ -19,6 +19,7 @@ function setRunContext(
   sim.world.set(Run, { ...r, level, scene });
 }
 
+// Scenario: Locked at the start
 describe('live combat cross-ailment combo gating & detonation', () => {
   it('gates areAilmentCombosUnlocked to Unit Level >= 7 or Sector 2+ combat zones', () => {
     expect(AILMENT_COMBO_UNLOCK_LEVEL).toBe(7);

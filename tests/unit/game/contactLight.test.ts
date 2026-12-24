@@ -26,6 +26,7 @@ test('the light looks for the walking person first, then the operator, then the 
   expect(shiftContact('complete')).toBeNull();
 });
 
+// Scenario: Person stays clear
 test('the cone draws only its far wall, moves to the next contact in the dark and goes when nobody waits', () => {
   const sim = createSim({ scene: 'hub', seed: 7 });
   try {

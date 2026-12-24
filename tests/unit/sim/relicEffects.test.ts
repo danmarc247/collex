@@ -342,6 +342,17 @@ describe('Effects that were only promised', () => {
     expect(debt('static_debt', 'baton')).toBe(debt(null, 'baton') + 2 * perHit);
   });
 
+  test('Relic with a shotgun: several pellets on one enemy in one step charge 8 once', () => {
+    const sim = arena('static_debt', 'shotgun');
+    invulnerable(sim);
+    const target = dummy(sim, HOME.x, HOME.z + 1.2);
+    const log: Logged[] = [];
+    for (let i = 0; i < 40 && hitsOn(log, target).length === 0; i++)
+      log.push(...run(sim, actions({ attack: true, aimX: HOME.x, aimZ: HOME.z + 3 }), 1));
+    expect(hitsOn(log, target).length).toBeGreaterThan(1);
+    expect(playerRec(sim).staticDebt).toBe(8);
+  });
+
   test('Static Debt: a shot that fills the charge detonates it', () => {
     const sim = arena('static_debt', 'rifle');
     invulnerable(sim);

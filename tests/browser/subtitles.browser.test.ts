@@ -50,6 +50,25 @@ describe('Readable subtitles', () => {
     }
   });
 
+  test('Lines to read again: the pause screen lists the last 20, newest first, also without subtitles', () => {
+    const settings = { ...store.getState().settings, subtitles: false };
+    for (let id = 1; id <= 25; id++)
+      store.setState({ settings, barks: [{ id, speaker: 'sovereign', line: `Line ${id}.` }] });
+    const list = host.querySelector<HTMLElement>('[data-testid="recent-lines"]');
+    expect(list?.checkVisibility()).toBe(false);
+    store.setState({ flow: 'paused' });
+    expect(list?.checkVisibility()).toBe(true);
+    const rows = [...(list?.querySelectorAll('li') ?? [])].map((row) => row.textContent);
+    expect(rows).toHaveLength(20);
+    expect(rows[0]).toMatch(/^\S.* Line 25\.$/);
+    expect(rows.at(-1)).toMatch(/Line 6\.$/);
+  });
+
+  test('No lines yet: the pause screen shows no empty list', () => {
+    store.setState({ flow: 'paused' });
+    expect(host.querySelector('[data-testid="recent-lines"]')?.checkVisibility()).toBe(false);
+  });
+
   test('Speaker names: the name of the cast, and none for a stage direction', () => {
     store.setState({
       barks: [

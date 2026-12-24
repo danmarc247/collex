@@ -9,6 +9,7 @@ const now = (place: PlaceNow['place'], cleared: string[] = [], more: Partial<Pla
   ...more,
 });
 
+// Scenario: Next place is chosen
 test.each([
   [
     'title, new character',

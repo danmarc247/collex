@@ -3,7 +3,7 @@ import { createPlayerInput } from '../../../src/game/game/playerInput';
 import type { HubCrewAnchor } from '../../../src/game/view/types';
 import { createSim, destroySim } from '../../../src/sim/create';
 
-function setup() {
+function setup(pose: { angle: number } | null = null) {
   const sim = createSim({ seed: 7, scene: 'hub' });
   onTestFinished(() => destroySim(sim));
   const station = sim.level.stations.find((s) => s.kind === 'gaffer');
@@ -13,7 +13,7 @@ function setup() {
   const input = {
     pollGamepad() {},
     readSkillActions() {},
-    held: () => false,
+    held: (_action: string) => false,
     pressed: () => false,
     pointer: { inside: true, x: 0, y: 0 },
     pad: { aimX: 0, aimY: 0, camTurn: 0, moveX: 0, moveY: 0, skillPressed: [] },
@@ -35,7 +35,7 @@ function setup() {
   };
   const player = createPlayerInput({
     sim,
-    hero: { focus, pose: () => null },
+    hero: { focus, pose: () => pose },
     input,
     rig,
     openNearStation,
@@ -92,4 +92,39 @@ test('shift attack takes precedence over a conversation', () => {
   expect(player.cursor.talk).toBe(false);
   expect(player.actions.attack).toBe(true);
   expect(openNearStation).not.toHaveBeenCalled();
+});
+
+test('Keys cancel click-move: a held movement key clears the move target and the station click', () => {
+  const { player, input, focus, station, openNearStation, operators, crew } = setup();
+  operators.length = 0;
+  crew.push({ id: 'solis', x: 0, z: 0 });
+  focus.x += 12;
+  input.leftPressed = true;
+  player.read(0);
+  input.leftPressed = false;
+  expect(player.actions.moveTo).toEqual({ x: station.x, z: station.z });
+
+  input.held = (action: string) => action === 'up';
+  player.read(0);
+  expect(player.actions.moveTo).toBeNull();
+  input.held = () => false;
+  focus.x = station.x;
+  player.read(0);
+  expect(openNearStation).not.toHaveBeenCalled();
+});
+
+test('Gamepad in hand: a resting mouse does not aim until it moves', () => {
+  const { player, input, focus } = setup({ angle: Math.PI / 2 });
+  player.read(0);
+  expect(player.aim).toEqual({ x: 0, z: -1 });
+  input.pad.moveY = 1;
+  player.read(0);
+  input.pad.moveY = 0;
+  player.read(0);
+  expect(player.aim.x).toBeCloseTo(focus.x + 6);
+  expect(player.aim.z).toBeCloseTo(focus.z);
+
+  input.pointer.x = 0.2;
+  player.read(0);
+  expect(player.aim).toEqual({ x: 0, z: -1 });
 });

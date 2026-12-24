@@ -20,6 +20,58 @@ describe('story compile', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
+  test('Tag vocabulary: five kinds of tag, and every line id is named after its knot', () => {
+    const wrong: string[] = [];
+    let knot = '';
+    for (const [file, text] of Object.entries(files))
+      for (const line of text.split('\n')) {
+        knot = /^===+\s*(\w+)/.exec(line)?.[1] ?? knot;
+        if (line.trim().startsWith('//')) continue;
+        for (const [, tag, value] of line.matchAll(/#\s*([a-z_]+)(?::([^#\]]*))?/g)) {
+          const v = (value ?? '').trim();
+          const ok =
+            // A later part of a chapter (chapter_16_sovereign_rises) keeps the chapter's numbering.
+            (tag === 'line' && /_\d{3}$/.test(v) && `${knot}_`.startsWith(v.slice(0, -3))) ||
+            (tag === 'mood' && /^(hush|hold|void)$/.test(v)) ||
+            ((tag === 'speaker' || tag === 'card' || tag === 'sfx') && v !== '');
+          if (!ok) wrong.push(`${file} ${knot}: #${tag}:${v}`);
+        }
+      }
+    expect(wrong).toEqual([]);
+  });
+
+  test('Chapter table: told order, story index and title', () => {
+    expect(CHAPTERS.map((c) => `${c.n}|${c.storyIndex}|${c.title}`)).toEqual([
+      '1|5|Cycle Forty-One',
+      '2|7|The Fourth Coffee',
+      '3|8|Approved Uprising',
+      '4|3|Residential Unit 4-K',
+      '5|1|Umbrella Margins',
+      '6|2|Candidate Screening',
+      '7|9|The Correct Way to Fall Down',
+      '8|10|Blueprints of a Bedroom',
+      '9|4|Four Oh Four',
+      '10|12|Inside the Line',
+      '11|6|Returned to Inventory',
+      '12|11|Retention',
+      '13|13|Stage Marks',
+      '14|14|The Pages Rewrite Themselves',
+      '15|15|Twelve Clipboards',
+      '16|16|Turn Off the Rain',
+      '17|17|Renewed for Another Season',
+    ]);
+  });
+
+  test('Kinds by chapter: take, broadcast, scene, talk, finale and epilogue', () => {
+    const of = (kind: string) => CHAPTERS.filter((c) => c.kind === kind).map((c) => c.n);
+    expect(of('take')).toEqual([1, 4, 9]);
+    expect(of('broadcast')).toEqual([3, 5]);
+    expect(of('scene')).toEqual([8, 10, 13]);
+    expect(of('talk')).toEqual([2, 6, 7, 11, 12, 14, 15]);
+    expect(of('finale')).toEqual([16]);
+    expect(of('epilogue')).toEqual([17]);
+  });
+
   test('Volume and file split: at least 2500 lines of ink in nine files', () => {
     const lines = Object.values(files).reduce(
       (n, t) => n + t.split('\n').filter((l) => l.trim() !== '').length,

@@ -179,6 +179,7 @@ describe('story director: stations and trust', () => {
     expect([...before].filter((l) => after.has(l))).toEqual([]);
   });
 
+  // Scenario: The merchant slips from Story phase II knowledge
   test('The merchant slips from Sector II knowledge: "Resetting your cooldowns... sorry, restocking."', () => {
     const early = make(5);
     const lateCtx = ctx({ depth: 2, deaths: 12, friction: 20, tick: 9000 });

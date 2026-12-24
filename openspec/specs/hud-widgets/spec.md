@@ -264,7 +264,7 @@ A station panel SHALL start below the place title and end above the action dock 
 - **THEN** it uses the full height of the window
 
 ### Requirement: Unified Single-Bar Action and 4-Skill Dock
-The HUD SHALL render core combat actions (`LMB`, `RMB`, `SPC`), the 4 configurable skill slots (`1`–`4`), Stim (`Q`), and compact inventory/skill-loadout utility buttons (`I`, `K`) inside a single horizontal dock in `zone-bc` with an integrated top vitals rail. `LMB` SHALL name the equipped weapon class (SONIC, BATON, CANNON, RIFLE or LIGHT, and UNARMED without a weapon). A click on `Q`, `I` or `K` SHALL act as the key does. `SPC` SHALL dim while energy is below 25 or the dodge cools down. The badge on `I` SHALL show the number of carried items only when it is above 0. The skill slots are specified in `item-skill-bar`.
+The HUD SHALL render core combat actions (`LMB`, `RMB`, `SPC`), the 4 configurable skill slots (`1`–`4`), Stim (`Q`), and compact inventory/skill-loadout utility buttons (`I`, `K`) inside a single horizontal dock in `zone-bc` with an integrated top vitals rail. `LMB` SHALL name the equipped weapon class (SONIC, BATON, CANNON, RIFLE or LIGHT, and UNARMED without a weapon). A click on `Q`, `I` or `K` SHALL act as the key does. `SPC` SHALL dim while energy is below the cost of a dodge or the dodge cools down. The badge on `I` SHALL show the number of carried items only when it is above 0. The skill slots are specified in `item-skill-bar`.
 
 #### Scenario: Core actions and 4 configurable skills share one horizontal row
 - **WHEN** the HUD mounts in playing mode
@@ -277,7 +277,7 @@ The HUD SHALL render core combat actions (`LMB`, `RMB`, `SPC`), the 4 configurab
 
 #### Scenario: Low energy
 
-- **WHEN** energy is 22
+- **WHEN** energy is one below the cost of a dodge
 - **THEN** the dodge slot is dimmed
 
 #### Scenario: Empty bag

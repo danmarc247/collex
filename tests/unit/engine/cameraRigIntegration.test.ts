@@ -201,3 +201,41 @@ describe('live top-down camera -> cameraRig (camera-controls) integration', () =
     expect(rig.camera.position.distanceTo(before)).toBe(0);
   });
 });
+
+describe('camera shake', () => {
+  const focus = { x: 0, z: 0 };
+  /** The rig at rest on the focus, and the offset of its camera from there after an update. */
+  function resting() {
+    const rig = makeRig();
+    rig.snap(0, 0);
+    const base = rig.camera.position.clone();
+    const offset = (dt: number, time: number) => {
+      rig.update(focus, null, dt, time);
+      return rig.camera.position.clone().sub(base);
+    };
+    return { rig, offset };
+  }
+
+  test('Full shake: at shake 1 the camera moves at most 0.38 m along each ground axis', () => {
+    const { rig, offset } = resting();
+    rig.addShake(5);
+    // With no time passed, shake stays at 1; these two moments are the peaks of the two waves.
+    expect(offset(0, Math.PI / 2 / 61.3).x).toBeCloseTo(0.38, 6);
+    expect(offset(0, 0).z).toBeCloseTo(0.38, 6);
+    for (let i = 0; i < 400; i++) {
+      const o = offset(0, i / 97);
+      expect(Math.abs(o.x)).toBeLessThanOrEqual(0.38 + 1e-9);
+      expect(Math.abs(o.z)).toBeLessThanOrEqual(0.38 + 1e-9);
+    }
+  });
+
+  test('Fade out: without a new shake the camera is at rest after about 0.4 s', () => {
+    const { rig, offset } = resting();
+    rig.addShake(1);
+    const sizes: number[] = [];
+    for (let frame = 1; frame <= 30; frame++) sizes.push(offset(1 / 60, 0).length());
+    expect(sizes[5]).toBeGreaterThan(0.01);
+    expect(sizes[18]).toBeGreaterThan(0);
+    for (const size of sizes.slice(23)) expect(size).toBeCloseTo(0, 9);
+  });
+});

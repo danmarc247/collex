@@ -132,6 +132,7 @@ describe('zone tension under the calm settings', () => {
     expect(dip.mock.lastCall?.[0]).toBeGreaterThan(0.3);
   });
 
+  // Scenario: Boss climax with Reduce flashing
   test('Reduce flashing: no exposure dip, no flash, no pulse', () => {
     const { dip, screenFlash, burst } = climax({ ...calm, reduceFlashing: true });
     expect(Math.max(...dip.mock.calls.map(([v]) => v as number))).toBe(0);
@@ -140,6 +141,7 @@ describe('zone tension under the calm settings', () => {
     expect(burst).toHaveBeenCalledWith(1, 1.25, 2, 0xff2442, 10);
   });
 
+  // Scenario: Sliders at zero
   test('Camera shake and Screen flash sliders scale the climax', () => {
     const half = climax({ ...calm, shakeScale: 0.5, flashScale: 0.5 });
     expect(half.shaken[0]).toEqual([0.08]);

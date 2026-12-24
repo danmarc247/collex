@@ -30,6 +30,7 @@ function renderItemPane(tag: string, item: Item): HTMLElement {
     tierBadge(item),
   );
   pane.append(itemLines(item));
+  if (d.flavor) pane.append(h('p', { class: 'tt-flavor', text: d.flavor }));
   return pane;
 }
 

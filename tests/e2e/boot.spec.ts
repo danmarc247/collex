@@ -9,6 +9,7 @@ const url = (scene: string) => `/?test=1&seed=7&scene=${scene}&forceWebGL=1`;
 const BUDGET = { drawCalls: 300, triangles: 500_000 };
 
 for (const scene of SCENES) {
+  // Scenario: Sector boots on the fallback
   const title = `${scene} boots on the WebGL 2 fallback without errors and within budget, and keeps its look`;
   test(title, { tag: '@visual' }, async ({ page }) => {
     const errors = await bootTestMode(page, url(scene));

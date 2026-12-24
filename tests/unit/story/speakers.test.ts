@@ -85,6 +85,7 @@ describe('speakers', () => {
     error.mockRestore();
   });
 
+  // Scenario: The same person on every visit
   test.each([
     [0, 'gaffer', 'DR. MAREN SOLIS'],
     [0, 'supervisor', 'VESPER KROLL'],
@@ -97,6 +98,7 @@ describe('speakers', () => {
         expect(formatSpeakerDisplayName(line.speaker)).toBe(name);
   });
 
+  // Scenario: The panel repeats the operator
   test('the station panel repeats what its operator just said, at every outpost', () => {
     for (let depth = 0; depth < 5; depth++) {
       const sim = makeSim({ scene: 'hub', save: saveAt(depth) });

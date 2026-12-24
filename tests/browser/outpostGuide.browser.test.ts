@@ -91,3 +91,33 @@ test('ordinary crew names and idle lines clear the resource panel', () => {
     hud.el.remove();
   }
 });
+
+test('Contact out of view: the highlighted name at the edge carries an arrow towards it', () => {
+  const hud = createHubNameplates();
+  document.body.append(hud.el);
+  try {
+    const project = createHubLabels((_, x, y) => ({ x, y: 200 - y * 30, ok: true }), undefined);
+    for (const [x, arrow] of [
+      [900, '→'],
+      [-300, '←'],
+    ] as const) {
+      const hubLabels = project(
+        [{ kind: 'supervisor', x, z: 0 }],
+        true,
+        '',
+        false,
+        {} as CameraRig,
+        { w: 600, h: 400 },
+        undefined,
+        undefined,
+        false,
+        'kroll_briefing',
+      );
+      hud.update({ ...createHudStore().getState(), depth: 1, hubLabels });
+      const guided = hud.el.querySelector('[data-guided]');
+      expect(guided?.textContent?.startsWith(`${arrow} `)).toBe(true);
+    }
+  } finally {
+    hud.el.remove();
+  }
+});

@@ -363,7 +363,6 @@ export interface Sector2ProgressionOps {
   stepAct2Hazards(
     sim: Sim,
     input: {
-      readonly zoneId: 'hub_foundry' | Sector2ZoneIdContract;
       readonly playerX: number;
       readonly playerZ: number;
       readonly inputVelX: number;

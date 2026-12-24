@@ -19,7 +19,9 @@ const EXPECTED_KINDS: readonly PropKind[] = [
 ];
 
 describe('propSpecsFor', () => {
+  // Scenario: Props per tileset
   test('Every tileset returns all 8 prop kinds backed by existing ph_*.glb files', () => {
+    expect(TILESET_IDS).toHaveLength(21);
     for (const id of TILESET_IDS) {
       const specs = propSpecsFor(TILESETS[id]);
       const kinds = specs.map(([kind]) => kind);

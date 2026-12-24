@@ -50,6 +50,7 @@ describe('curves: totality and examples', () => {
     }
   });
 
+  // Scenario: Hostile input
   test('no NaN, no negative, bounded, for hostile inputs', () => {
     const weird = [Number.NaN, Infinity, -Infinity, -1, 0, 1e308, -1e308, 1e-300];
     for (const a of weird)
@@ -66,10 +67,39 @@ describe('curves: totality and examples', () => {
             expect(Number.isNaN(v)).toBe(false);
             expect(v).toBeLessThanOrEqual(CURVE_MAX);
           }
-          for (const v of [linear(a, b, c), geometric(a, b, c)]) {
+          for (const v of all.slice(0, 4)) {
             expect(v).toBeGreaterThanOrEqual(0);
           }
         }
+  });
+
+  test('an infinite step count gives the limit', () => {
+    expect(linear(18, 8, Infinity)).toBe(CURVE_MAX);
+    expect(geometric(100, 1.22, Infinity)).toBe(CURVE_MAX);
+    expect(stepped(2, 1, Infinity, 1)).toBe(CURVE_MAX);
+  });
+
+  test('XP needed per level at levels 1, 10, 50 and 99', () => {
+    expect([1, 10, 50, 99].map(xpForLevel)).toEqual([100, 599, 1704636, 29057845221]);
+  });
+
+  test('XP per kill of a normal enemy of level 1, 10 and 99, elite 2.5 times, boss 8 times', () => {
+    expect([1, 10, 99].map((l) => killXp(l, false, false))).toEqual([26, 98, 810]);
+    for (const level of [1, 10, 99]) {
+      expect(killXp(level, true, false)).toBe(killXp(level, false, false) * 2.5);
+      expect(killXp(level, true, true)).toBe(killXp(level, false, false) * 8);
+    }
+  });
+
+  test('Item level scale and price: items stop growing at level 30, the stim price goes on', () => {
+    expect([1, 11, 51].map((level) => levelScale(level, 0.18))).toEqual([1, 2.8, expect.closeTo(6.22, 6)]);
+    expect([1, 11, 51].map(stimPrice)).toEqual([25, 50, 150]);
+  });
+
+  test('Calibrate and reroll cost of a level 10 tier 3 item', () => {
+    const at = (calibration: number) => item({ level: 10, tier: 3, calibration });
+    expect([calibrateCost(at(0)), calibrateCost(at(14))]).toEqual([12, 71]);
+    expect(rerollCost(at(0))).toBe(94);
   });
 
   test('linear honours a floor', () => {

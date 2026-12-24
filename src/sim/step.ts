@@ -126,16 +126,8 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     const speedCap = PLAYER.speed * (1 + (s.p.stats.moveSpeedPct ?? 0) / 100);
     const inputVelX = moveLen > 1e-4 ? (actions.moveX / Math.max(1, moveLen)) * speedCap : 0;
     const inputVelZ = moveLen > 1e-4 ? (actions.moveZ / Math.max(1, moveLen)) * speedCap : 0;
-    const levelZone = s.level.zoneId;
-    const hazardZoneId =
-      s.act2Hazards.zoneId !== 'hub_foundry'
-        ? s.act2Hazards.zoneId
-        : levelZone === 'sodium_lightbox' || levelZone === 'ferrofluid_forge' || levelZone === 'amber_dew'
-          ? levelZone
-          : 'sodium_lightbox';
     const s2Ops = getSectorOps<Sector2ProgressionOps>('sector2');
     const hazardRes = s2Ops?.stepAct2Hazards(s, {
-      zoneId: hazardZoneId,
       playerX: pos.x,
       playerZ: pos.z,
       inputVelX,

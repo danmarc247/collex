@@ -370,6 +370,8 @@ describe('level view', () => {
     });
   });
 
+  // Scenario: Reference level view
+  // Scenario: Far props are dropped
   test('Counters in budget: the tenement sector at its start position', async () => {
     const level = buildLevel('tenement', 7, 0);
     aim(level.start.x, level.start.z);
@@ -385,6 +387,7 @@ describe('level view', () => {
       expect(propsDrawn).toBeGreaterThan(0);
       expect(propsDrawn).toBeLessThan(props / 4);
     });
+    expect(errors).toEqual([]);
   });
 
   test('every regional tileset & Outpost maps to a registered Poly Haven PBR floor scan', async () => {

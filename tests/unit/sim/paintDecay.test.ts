@@ -15,6 +15,7 @@ import { Paint } from '../../../src/sim/world/events';
 import { Clock, PaintGrid, Velocity } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, placePlayer, player, refSim } from './helpers';
 
+// Scenario: Long stay
 test('permanent paint retains every cell for ten minutes without a decay event or timestamp grid', () => {
   const sim = refSim();
   const grid = paintGrid(sim);

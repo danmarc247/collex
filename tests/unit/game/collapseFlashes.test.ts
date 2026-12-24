@@ -88,6 +88,7 @@ function run(options: { calm?: boolean; still?: boolean }) {
 }
 
 describe('Collapse under the calm settings', () => {
+  // Scenario: Collapse with Reduce flashing
   test('Reduce flashing: no whiteout and no snap line, only a slow fade to black', () => {
     const { frames } = run({ calm: true });
     const picture = frames.filter((f) => f.phase === 'running');
@@ -100,6 +101,7 @@ describe('Collapse under the calm settings', () => {
     expect(frames.at(-1)).toMatchObject({ collapseSnap: 1, collapse: 0 });
   });
 
+  // Scenario: Collapse with Reduced motion
   test('Reduced motion: the camera is left alone', () => {
     const { camera } = run({ still: true });
     expect(camera.position.set).not.toHaveBeenCalled();

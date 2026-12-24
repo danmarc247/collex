@@ -125,6 +125,17 @@
 .controls-list {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
+.recent-lines {
+  max-height: 12em;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.45;
+}
+.recent-lines b {
+  color: var(--cyan);
+}
 .hud kbd {
   border: 1px solid var(--ui-border-subtle);
   border-bottom-width: 2px;

@@ -59,6 +59,7 @@ describe('the tile of the Zone boss', () => {
   });
 });
 
+// Scenario: Room for the boss
 describe.each(zones)('%s', (zoneId, depth) => {
   test.each(SEEDS)('seed %i: the boss has room and a way to the player from anywhere', (seed) => {
     const sim = makeSim({ scene: 'hub', seed, depth, save: saveAt(depth, { cleared: 2 }) });

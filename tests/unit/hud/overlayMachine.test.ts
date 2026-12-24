@@ -235,6 +235,7 @@ describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)',
     ctrl.dispose();
   });
 
+  // Scenario: Capture conditions
   it('maintains capturesInput() parity across all overlays and flow states', () => {
     const ctrl = createOverlayController();
     const nonPlayingFlows: readonly FlowName[] = ['title', 'paused', 'dead'];

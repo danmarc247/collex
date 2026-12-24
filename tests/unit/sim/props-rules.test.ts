@@ -7,6 +7,7 @@ import {
   breakProp,
   breakPropsInRadius,
   damageProp,
+  damagePropsInArc,
   explosionStep,
   propsInArc,
 } from '../../../src/sim/systems/props';
@@ -61,6 +62,7 @@ describe('prop kinds and rules', () => {
     );
   });
 
+  // Scenario: Generated props follow the table
   test('every prop of the generated seed 7 tenement follows the table', () => {
     const level = buildLevel('tenement', 7, 0);
     expect(level.props.length).toBeGreaterThan(0);
@@ -85,7 +87,7 @@ describe('prop kinds and rules', () => {
 });
 
 describe('strikes and breaking', () => {
-  test('a crate struck for 1 breaks in one hit and emits propBreak at its place', () => {
+  test('One hit breaks a crate: struck for 1 it breaks and emits propBreak at its place', () => {
     const sim = makeSim({ scene: 'reference' });
     const e = spawnProp(sim, 'crate', 4, 4, 900);
     damageProp(sim, e, 1);
@@ -110,6 +112,20 @@ describe('strikes and breaking', () => {
     expect(must(player(sim).get(Health)).hp).toBe(hp);
   });
 
+  test('Unbreakable stays: a strike on a dumpster does nothing to it', () => {
+    const sim = makeSim({ scene: 'tenement' });
+    const index = sim.level.props.findIndex((p) => p.kind === 'dumpster');
+    const dumpster = sim.level.props[index];
+    if (!dumpster) throw new Error('no dumpster on seed 7');
+    const cell = cellAt(sim.nav, dumpster.x, dumpster.z);
+    damagePropsInArc(sim, dumpster.x, dumpster.z - 0.5, 0, Math.PI * 2, 1.9, 100);
+    expect(sim.brokenProps.has(index)).toBe(false);
+    expect(sim.events.some((e) => e.type === 'propBreak' && e.kind.endsWith(`#${index}`))).toBe(false);
+    expect(sim.nav.walk[cell]).toBe(0);
+  });
+
+  // Scenario: Prop in front
+  // Scenario: Prop behind
   test('strike arc: a crate 1.5 m ahead of a 1.9 m swing is hit, one 1.5 m behind is not', () => {
     const sim = makeSim({ scene: 'reference' });
     const ahead = spawnProp(sim, 'crate', 0, 1.5, 902);
@@ -120,6 +136,7 @@ describe('strikes and breaking', () => {
     expect(propsInArc(sim, 0, 0, 0, Math.PI * 2, 1.9)).toContain(behind);
   });
 
+  // Scenario: Walk through
   test('a broken solid prop makes its cell walkable again and forces a flow rebuild', () => {
     const sim = makeSim({ scene: 'tenement' });
     const index = sim.level.props.findIndex((p) => p.solid && p.breakable);
@@ -136,6 +153,7 @@ describe('strikes and breaking', () => {
     expect(sim.nav.target).toBe(-1);
   });
 
+  // Scenario: Shared cell stays blocked
   test('two solid props on one cell: breaking one keeps the cell blocked', () => {
     const sim = makeSim({ scene: 'tenement' });
     const index = sim.level.props.findIndex((p) => p.solid && p.breakable);
@@ -161,6 +179,7 @@ describe('results of breaking', () => {
     expect(scrip[0]?.amount).toBeLessThanOrEqual(PROPS.crateScrip[1]);
   });
 
+  // Scenario: Camera post adds Friction
   test('a broken camera post adds 8 Friction and drops one redaction', () => {
     const sim = makeSim({ scene: 'reference' });
     const e = spawnProp(sim, 'camera_post', 6, 6, 905);
@@ -169,6 +188,7 @@ describe('results of breaking', () => {
     expect(drops(sim).filter((d) => d.what === 'redaction')).toHaveLength(1);
   });
 
+  // Scenario: Enemy in range
   test('a broken red barrel explodes: radius 3.5, 40 damage to an enemy 2 m away', () => {
     const sim = makeSim({ scene: 'reference' });
     placePlayer(sim, 20, 20);
@@ -197,6 +217,7 @@ describe('results of breaking', () => {
     expect(kinds).toEqual(['barrel_red#907', 'barrel_red#908']);
   });
 
+  // Scenario: Player outside
   test('a player 4 m from the barrel takes no explosion damage', () => {
     const sim = makeSim({ scene: 'reference' });
     placePlayer(sim, 14, 10);

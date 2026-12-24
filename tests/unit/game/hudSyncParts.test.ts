@@ -41,6 +41,7 @@ describe('floating text', () => {
     return f.shown.map(({ text, style, x }) => ({ text, style, x }));
   };
 
+  // Scenario: Small delta
   test('gains and losses of the run float over the hero with sign and reason, small ones not at all', () => {
     const f = createFloats(project);
     f.read(
@@ -48,6 +49,7 @@ describe('floating text', () => {
         { type: 'compliance', delta: 3, reason: 'ON TIME' },
         { type: 'friction', delta: -2.4, reason: 'QUIET' },
         { type: 'friction', delta: 0.9, reason: 'NOISE' },
+        { type: 'friction', delta: 0.4, reason: 'HUM' },
       ),
       hero,
     );

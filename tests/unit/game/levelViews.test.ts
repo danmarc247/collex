@@ -91,6 +91,7 @@ describe('level change', () => {
     expect(levels).toMatchObject({ rebuilding: false, travelling: false, warming: false, built: true });
   });
 
+  // Scenario: Start builds the level
   test('the loading screen covers every pending compile before the arrival animation', async () => {
     let finish!: () => void;
     const compiling = new Promise<void>((resolve) => {
@@ -125,10 +126,12 @@ describe('level change', () => {
     expect(log.filter((x) => x === 'fly-by')).toHaveLength(2);
   });
 
+  // Scenario: No fly-by in tests
   test.each(['testMode', 'reducedMotion'] as const)('%s bypasses both effects', async (key) => {
     const { levels, ctx, play } = setup();
     ctx[key] = true;
     await levels.travel('Outpost');
+    expect(log).toContain('camera');
     expect(log).not.toContain('fly-by');
     expect(play).not.toHaveBeenCalled();
   });

@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readBootParams } from '../../../src/game/boot/params';
+import { createStartState } from '../../../src/game/game/startState';
+import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
+import { resolveTileset } from '../../../src/game/view/level/tilesets';
+import { destroySim } from '../../../src/sim/create';
 
 const DEFAULTS = {
   testMode: false,
@@ -16,6 +20,7 @@ const DEFAULTS = {
 };
 
 describe('start settings from the page address', () => {
+  // Scenario: Default seed
   it('uses the normal game when the address has no settings', () => {
     expect(readBootParams('')).toEqual(DEFAULTS);
   });
@@ -96,4 +101,27 @@ it('resolves sector gallery links without redirecting regular play', () => {
   });
   expect(readBootParams('?test=1&scene=sector&tileset=amber_dew').scene).toBe('foundry');
   expect(readBootParams('?scene=sector').scene).toBeNull();
+});
+
+/** The level a page load with this address starts in, with the tileset it is drawn with. */
+function startedAt(search: string) {
+  vi.stubGlobal('location', { search });
+  vi.stubGlobal('window', { location: { search } });
+  const params = readBootParams(search);
+  const { sim } = createStartState({ ...params, settings: DEFAULT_SETTINGS, rawSave: undefined } as never);
+  const level = { theme: sim.level.theme, tileset: resolveTileset(sim.level).id };
+  destroySim(sim);
+  vi.unstubAllGlobals();
+  return level;
+}
+
+it('Unknown scene: scene=nowhere starts in the hub', () => {
+  expect(startedAt('?test=1&scene=nowhere').theme).toBe('hub');
+  expect(startedAt('?test=1&scene=tenement').theme).toBe('tenement');
+});
+
+it('Bad tileset: an unknown ?tileset= is ignored and the tileset resolves as without it', () => {
+  const plain = startedAt('?test=1&seed=7&scene=tenement');
+  expect(startedAt('?test=1&seed=7&scene=tenement&tileset=nope')).toEqual(plain);
+  expect(startedAt('?test=1&seed=7&scene=tenement&tileset=amber_dew').tileset).toBe('amber_dew');
 });

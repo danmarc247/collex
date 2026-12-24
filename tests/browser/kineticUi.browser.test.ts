@@ -2,7 +2,7 @@ import gsap from 'gsap';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { animateStreakPulse, animateTitleScreen } from '../../src/engine/gsapUi';
 import { isReducedMotion } from '../../src/engine/reducedMotion';
-import { createStreak } from '../../src/game/hud/currencies';
+import { createPlace, createStreak } from '../../src/game/hud/currencies';
 import { createDialog } from '../../src/game/hud/dialog';
 import '../../src/game/hud/hud.css';
 
@@ -42,6 +42,7 @@ function titleScreen(): { root: HTMLElement; logo: HTMLElement } {
 }
 
 describe('Kinetic editorial UI', () => {
+  // Scenario: Logo split
   test('Character split accessibility and idempotence', () => {
     expect(isReducedMotion()).toBe(false);
     const { root, logo } = titleScreen();
@@ -180,4 +181,36 @@ test('a live streak stops immediately on reduced motion and on widget disposal',
   expect(gsap.getTweensOf(el)).toHaveLength(1);
   widget.dispose?.();
   expect(gsap.getTweensOf(el)).toHaveLength(0);
+});
+
+test('Banner on zone change: from the hub to a sector the entrance plays once', () => {
+  window.history.replaceState(null, '', '?test=0');
+  const widget = createPlace();
+  host.append(widget.el);
+  const show = (scene: string, place: string, depth: number) =>
+    widget.update({ scene, place, depth } as Parameters<typeof widget.update>[0]);
+  const playing = () => gsap.getTweensOf(widget.el);
+  show('hub', 'OUTPOST-04', 0);
+  for (const t of playing()) t.progress(1);
+  const atHub = playing();
+  show('tenement', 'CORRODED NOIR', 1);
+  const entrance = playing().filter((t) => !atHub.includes(t));
+  expect(entrance).toHaveLength(1);
+  // The same place in the next frames starts nothing again.
+  show('tenement', 'CORRODED NOIR', 1);
+  expect(playing().filter((t) => !atHub.includes(t))).toEqual(entrance);
+});
+
+test('Streak below 3: from 1 to 2 the counter stays hidden and nothing pulses', () => {
+  window.history.replaceState(null, '', '?test=0');
+  const widget = createStreak();
+  host.append(widget.el);
+  for (const streak of [1, 2]) {
+    widget.update({ streak } as Parameters<typeof widget.update>[0]);
+    expect(widget.el.hidden).toBe(true);
+    expect(gsap.getTweensOf(widget.el)).toHaveLength(0);
+  }
+  widget.update({ streak: 3 } as Parameters<typeof widget.update>[0]);
+  expect(widget.el.hidden).toBe(false);
+  expect(gsap.getTweensOf(widget.el)).toHaveLength(1);
 });

@@ -31,6 +31,17 @@ describe('item flavour', () => {
     }
   });
 
+  test('Relic of a slot: a tier 4 baton is Static Debt Collector or Apology Prod', () => {
+    const names = new Set(drops({ tier: 4, weaponClass: 'baton' }).map((i) => i.name));
+    expect([...names].sort()).toEqual(['Apology Prod', 'Static Debt Collector']);
+  });
+
+  test('Relic effect: Static Debt Collector carries static_debt on a shock baton', () => {
+    const relic = drops({ tier: 4, weaponClass: 'baton' }).find((i) => i.name === 'Static Debt Collector');
+    expect(relic?.base).toBe('shock_baton');
+    expect(relic?.effects).toContain('static_debt');
+  });
+
   test('Tier 2 name: a prefix and the base name', () => {
     for (const i of drops({ tier: 2 }))
       expect(T2_PREFIXES.map((p) => `${p} ${baseName(i.base)}`)).toContain(i.name);
