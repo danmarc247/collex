@@ -48,7 +48,7 @@ One Playwright smoke test against the public URL: the page loads, `window.__game
 
 ## Compression and size
 
-- Text files (JS, JSON, glTF JSON) are normally compressed in transit by the host; confirm once in the browser's network panel. GLB with Meshopt and WebP or KTX2 textures is already compact; do not zip assets.
+- Text files (JS, JSON, glTF JSON) are normally compressed in transit by the host; confirm once in the browser's network panel. GLB with Meshopt and WebP or KTX2 textures is already compact; do not zip assets. Exception: the build packs `assets/characters/anim_*.glb` with gzip under the same name, because they are mostly JSON; `src/engine/assets/packedGltf.ts` unpacks them.
 - Check what actually ships with the bundle breakdown (skill `performance-budgets`) and by listing `dist/` sorted by size in the PR.
 
 ## Own server instead

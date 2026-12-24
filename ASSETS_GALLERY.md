@@ -9,13 +9,13 @@
 |---|---|---:|---:|---|
 | PBR Texture Sets | `public/assets/textures/` | 27 (82 maps) | 11.57 MB | Scanned and generated sets with packed ORM and optional emission |
 | Sectors & Tilesets | `src/game/view/level/tilesets.ts` | 5 / 21 | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |
-| Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 11 GLBs (+ Unit K-04 rig) | 2.51 MB | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |
-| Sector Bosses | `public/assets/bosses/` | 6 | 1934.4 KB | 5 Sector Sovereigns + Finale Sovereign |
+| Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 11 GLBs (+ Unit K-04 rig) | 2.43 MB | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |
+| Sector Bosses | `public/assets/bosses/` | 6 | 1652.4 KB | 5 Sector Sovereigns + Finale Sovereign |
 | Enemy Part Kits | `public/assets/enemies/` | 15 | 0.76 MB | Hard-surface & bio-mechanical combat units |
 | Biome Landmarks | `public/assets/landmarks/` | 37 | 2.55 MB | Monumental focal structures per sector |
 | Environment Props | `public/assets/props/` | 67 | 15.74 MB | Environment and sector props |
 | Light Wall Pictures | `public/assets/murals/` | 7 | 602.2 KB | Pictures of the landmark light walls: `cascade.webp`, `cell_lattice.webp`, `pale_grain.webp`, `petal_field.webp`, `signal_bands.webp`, `slag_ridges.webp`, `survey_arcs.webp` |
-| **Total Packaged Assets** | `public/assets/` | **225 files** | **35.61 MB** | WebGPU + WebGL 2 compatible |
+| **Total Packaged Assets** | `public/assets/` | **225 files** | **35.25 MB** | WebGPU + WebGL 2 compatible |
 
 ## 2. PBR Surface Library (`public/assets/textures/`)
 
@@ -115,9 +115,9 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `auditor.glb` | `auditor` | 2.25m | Base humanoid skeletal unit rig | 87.8 KB |
 | `enforcer.glb` | `enforcer` | 2.17m | Base humanoid skeletal unit rig | 134.1 KB |
 | `heretic.glb` | `heretic` | 2.17m | Base humanoid skeletal unit rig | 104.5 KB |
-| `op_optics_tech.glb` | `op_optics_tech` | — | Base humanoid skeletal unit rig | 235.1 KB |
-| `op_quartermaster.glb` | `op_quartermaster` | — | Base humanoid skeletal unit rig | 247.8 KB |
-| `op_telemetry_archivist.glb` | `op_telemetry_archivist` | — | Base humanoid skeletal unit rig | 229.8 KB |
+| `op_optics_tech.glb` | `op_optics_tech` | — | Base humanoid skeletal unit rig | 206.0 KB |
+| `op_quartermaster.glb` | `op_quartermaster` | — | Base humanoid skeletal unit rig | 218.7 KB |
+| `op_telemetry_archivist.glb` | `op_telemetry_archivist` | — | Base humanoid skeletal unit rig | 200.7 KB |
 | `runner.glb` | `runner` | 2.17m | Base humanoid skeletal unit rig | 122.5 KB |
 | `standin.glb` | `standin` | 2.17m | Base humanoid skeletal unit rig | 117.5 KB |
 
@@ -125,12 +125,12 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 
 | File | Sovereign Title | Assignment | Target Height | Accent Hex | Size |
 |---|---|---|---:|---|---:|
-| `boss_01_ochre_sovereign.glb` | **OCHRE SOVEREIGN** | Sector 1 | 2.75m | `#C8A258` | 365.6 KB |
-| `boss_02_cobalt_leviathan.glb` | **COBALT LEVIATHAN** | Sector 2 | 2.85m | `#18E0D0` | 353.6 KB |
-| `boss_03_chrome_dreadnought.glb` | **CHROME DREADNOUGHT** | Sector 3 | 3.05m | `#FF2442` | 323.2 KB |
-| `boss_04_ink_colossus.glb` | **INK COLOSSUS** | Sector 4 | 2.95m | `#B088FF` | 302.9 KB |
-| `boss_05_masked_wraith.glb` | **MASKED WRAITH** | Sector 5 | 2.80m | `#FFB347` | 287.0 KB |
-| `boss_06_pale_sovereign.glb` | **PALE SOVEREIGN** | Sector V Finale (`wet_room_finale`) | 3.20m | `#D4F4FF` | 302.2 KB |
+| `boss_01_ochre_sovereign.glb` | **OCHRE SOVEREIGN** | Sector 1 | 2.75m | `#C8A258` | 308.4 KB |
+| `boss_02_cobalt_leviathan.glb` | **COBALT LEVIATHAN** | Sector 2 | 2.85m | `#18E0D0` | 315.5 KB |
+| `boss_03_chrome_dreadnought.glb` | **CHROME DREADNOUGHT** | Sector 3 | 3.05m | `#FF2442` | 278.0 KB |
+| `boss_04_ink_colossus.glb` | **INK COLOSSUS** | Sector 4 | 2.95m | `#B088FF` | 250.7 KB |
+| `boss_05_masked_wraith.glb` | **MASKED WRAITH** | Sector 5 | 2.80m | `#FFB347` | 250.0 KB |
+| `boss_06_pale_sovereign.glb` | **PALE SOVEREIGN** | Sector V Finale (`wet_room_finale`) | 3.20m | `#D4F4FF` | 249.8 KB |
 
 ### 5.3 Enemy Part Kits (15 GLBs in `public/assets/enemies/`)
 

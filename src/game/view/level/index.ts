@@ -34,7 +34,7 @@ import { createLitter } from './air/litter';
 import { createMotes } from './air/motes';
 import type { AirPart } from './air/shafts';
 import { createSteam } from './air/steam';
-import { createNeonEnvironment } from './atmosphere/environment';
+import { neonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
 import { createContactLight } from './contactLight';
@@ -119,7 +119,7 @@ export function createLevelView(
   const mask = createFloorMask(level);
   let env: THREE.RenderTarget | null = null;
   try {
-    env = createNeonEnvironment(ctx.renderer);
+    env = neonEnvironment(ctx.renderer);
   } catch {
     env = null;
   }
@@ -447,7 +447,6 @@ export function createLevelView(
       takramAtmo.dispose();
       if (floor) for (const m of floor.meshes) disposeMeshBvh(m.geometry);
       if (walls) for (const m of walls.meshes) disposeMeshBvh(m.geometry);
-      env?.dispose();
       key.dispose();
       pool.dispose();
       fixtures.dispose();

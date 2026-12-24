@@ -9,6 +9,11 @@ import {
   loadSurface,
 } from '../../../src/engine/assets/loader';
 
+// Node has no server to fetch from: the mocked loader serves the animation banks as well.
+vi.mock('../../../src/engine/assets/packedGltf', () => ({
+  loadPackedGltf: (loader: GLTFLoader, url: string) => loader.loadAsync(url),
+}));
+
 afterEach(() => {
   evictInactiveSectorAssets('core');
   vi.restoreAllMocks();

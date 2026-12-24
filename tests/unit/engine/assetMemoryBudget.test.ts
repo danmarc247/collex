@@ -23,6 +23,11 @@ import {
   TIER_VRAM_BUDGET_MB,
 } from '../../../src/engine/assets/memoryBudget';
 
+// Node has no server to fetch from: the mocked loader serves the animation banks as well.
+vi.mock('../../../src/engine/assets/packedGltf', () => ({
+  loadPackedGltf: (loader: GLTFLoader, url: string) => loader.loadAsync(url),
+}));
+
 const BYTES_PER_MB = 1024 * 1024;
 
 describe('VRAM estimation & tier budgets', () => {

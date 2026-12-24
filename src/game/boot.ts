@@ -4,10 +4,11 @@ import { applyLook } from '../engine/look';
 import { createEngine } from '../engine/renderer';
 import { ensureBuiltInSectorsRegistered } from '../sim/sectors/registerBuiltInSectors';
 import { installCrashPath } from './boot/crashPath';
+import { restartAfterDeviceLoss } from './boot/deviceLoss';
 import { readBootParams } from './boot/params';
 import { guardPendingAudio } from './boot/pendingAudio';
 import { createPendingHooks } from './boot/pendingHooks';
-import { hasStartRequest } from './characterSession';
+import { hasStartRequest, reloadAndStart } from './characterSession';
 import { activeReview as review } from './contracts/reviews';
 import { createGame, type Game } from './game';
 import { showFlashNotice } from './hud/flashNotice';
@@ -143,7 +144,19 @@ async function boot(): Promise<void> {
   }
   activeRenderer = renderer;
   applyLook(renderer);
-  renderer.onDeviceLost = (info) => fail(new Error(`device lost: ${info.message}`));
+  renderer.onDeviceLost = (info) => {
+    // Hot replacement disposes the renderer itself. Tests and reviews keep the fault screen.
+    const recover = useSaves && !replaced && !fatal.signal.aborted;
+    fail(new Error(`device lost: ${info.message}`));
+    if (!recover) return;
+    void restartAfterDeviceLoss({
+      flow: () => activeGame?.snapshot().flow,
+      save: async () => activeGame?.save(),
+      reloadAndStart,
+      storage: window.sessionStorage,
+      now: Date.now,
+    });
+  };
 
   loader.setProgress(52, 'LOADING HEX LATTICE & AUDIO ENGINE');
   const [[settings, rawSave, , loadedSlot], modules] = await Promise.all([saved, pendingModules]);

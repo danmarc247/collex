@@ -58,6 +58,10 @@ The engine SHALL keep the compiled shaders of places the player has left, up to 
 - **WHEN** a place is left, its materials are disposed and it is entered again
 - **THEN** no shader program is compiled for it a second time
 
+#### Scenario: Another number of the same thing
+- **WHEN** a place has a different number of lamps, crates or warning lines of another width than the last one
+- **THEN** they use the shader programs that exist already
+
 #### Scenario: Limit
 - **WHEN** more pipelines are held than the limit and some are not in use
 - **THEN** the ones unused longest are released

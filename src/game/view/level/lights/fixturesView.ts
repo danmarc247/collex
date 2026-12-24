@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three/webgpu';
 import type { Level, LevelLight } from '../../../../sim/level';
+import { instanceCapacity } from '../../instanceCapacity';
 import { buildFixtureGeometry, FIXTURES } from './fixtureBuilders';
 
 type LightKind = LevelLight['kind'];
@@ -62,7 +63,8 @@ export function createFixtures(
     lvl.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aTint', tint);
     geo.setAttribute('aLevel', lvl);
-    const mesh = new THREE.InstancedMesh(geo, material, list.length);
+    const mesh = new THREE.InstancedMesh(geo, material, instanceCapacity(list.length));
+    mesh.count = list.length;
     mesh.name = `fixture-${kind}`;
     mesh.castShadow = kind === 'barrel_fire';
     mesh.receiveShadow = false;
@@ -98,7 +100,8 @@ export function createFixtures(
   if (poles.length > 0) {
     const poleGeo = new THREE.CylinderGeometry(0.05, 0.07, 1, 6, 1, true);
     poleGeo.translate(0, 0.5, 0);
-    const poleMesh = new THREE.InstancedMesh(poleGeo, poleMaterial, poles.length);
+    const poleMesh = new THREE.InstancedMesh(poleGeo, poleMaterial, instanceCapacity(poles.length));
+    poleMesh.count = poles.length;
     poleMesh.name = 'fixture-poles';
     poleMesh.castShadow = true;
     poleMesh.receiveShadow = true;

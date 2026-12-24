@@ -69,6 +69,14 @@ Any uncaught error, unhandled rejection, boot failure or device loss SHALL abort
 - **WHEN** a second error follows the first
 - **THEN** `error` keeps the first message
 
+#### Scenario: Graphics device lost during play
+- **WHEN** the graphics device is lost while a stored character is played
+- **THEN** the game saves, loads the page again and continues with the same character
+
+#### Scenario: Graphics device lost twice
+- **WHEN** the device is lost again within 60 seconds of the last loss
+- **THEN** the game saves and the overlay with its Reload button stays
+
 ### Requirement: Title menu
 
 The title screen SHALL offer the character slots, Settings and Credits, a hint line and the build label, and SHALL have no other way to start play (`character-entry`). Settings SHALL open the settings dialog.

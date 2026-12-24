@@ -47,3 +47,15 @@ export function createNeonEnvironment(renderer: THREE.WebGPURenderer): THREE.Ren
   for (const m of mats) m.dispose();
   return target;
 }
+
+const made = new WeakMap<THREE.WebGPURenderer, THREE.RenderTarget>();
+
+/** The same picture lights every place, so each renderer makes it once and keeps it. */
+export function neonEnvironment(renderer: THREE.WebGPURenderer): THREE.RenderTarget {
+  let target = made.get(renderer);
+  if (!target) {
+    target = createNeonEnvironment(renderer);
+    made.set(renderer, target);
+  }
+  return target;
+}

@@ -311,9 +311,12 @@ export function createPipeline(
         );
         // The post passes and shadow maps compile only when they are drawn.
         // One browser frame each: a scene pass draws once per frame, and each pipeline draws it in a
-        // render context of its own, so sharing a frame would leave the second context cold. The
-        // last pass settles materials whose key changes once they have been built (bloom).
-        for (const p of [restPipeline, effectPipeline, restPipeline, effectPipeline]) {
+        // render context of its own, so sharing a frame would leave the second context cold. On
+        // WebGPU a second round settles materials whose key changes once they have been built
+        // (bloom). On WebGL 2 it was measured to compile nothing, so it is left out there.
+        const settle = quality.bloom && !('isWebGLBackend' in renderer.backend);
+        const round = [restPipeline, effectPipeline];
+        for (const p of settle ? [...round, ...round] : round) {
           await new Promise(requestAnimationFrame);
           p.render();
         }

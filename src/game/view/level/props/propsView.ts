@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three/webgpu';
 import type { Level, PropKind } from '../../../../sim/level';
+import { instanceCapacity } from '../../instanceCapacity';
 import { DETAIL, PartKit } from '../kit/partKit';
 import { buildPropGeometry } from './propBuilders';
 
@@ -108,7 +109,8 @@ export function createProps(
     const ov = overrides[kind];
     const geo = ov ? ov.geometry : buildPropGeometry(kind);
     if (!ov) ownedGeos.push(geo);
-    const mesh = new THREE.InstancedMesh(geo, ov ? ov.material : material, list.length);
+    const mesh = new THREE.InstancedMesh(geo, ov ? ov.material : material, instanceCapacity(list.length));
+    mesh.count = list.length;
     mesh.name = `prop-${kind}`;
     mesh.castShadow = kind !== 'rubble';
     mesh.receiveShadow = true;

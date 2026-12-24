@@ -9,6 +9,7 @@ import { floatGeometry } from './floatGeometry';
 import { estimateGeometryBytes, estimateTextureBytes } from './gpuBytes';
 import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from './manifest';
 import type { AssetMemoryStats, AssetScope, EvictionResult } from './memoryBudget';
+import { loadPackedGltf } from './packedGltf';
 import { activeAssetScope, residencyTracker, selectAssetScope } from './residency';
 
 export type { AssetMemoryStats, AssetScope, EvictionResult } from './memoryBudget';
@@ -219,7 +220,7 @@ export function loadAnim(family: string, scope?: AssetScope): Promise<THREE.Anim
   return anims.load(family, resolveAnimScope(family, scope), async () => {
     const a = ANIMS[family];
     if (!a) throw new Error(`unknown animation family: ${family}`);
-    const { animations } = await gltfLoader.loadAsync(url(a.file));
+    const { animations } = await loadPackedGltf(gltfLoader, url(a.file));
     return { value: animations, estimatedBytes: estimateAnimBytes(animations, a.bytes) };
   });
 }

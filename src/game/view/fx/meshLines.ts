@@ -243,9 +243,11 @@ export function createAnimatedMeshLine(
   material.maskNode = uProgress.greaterThan(0.0).and(vLineProgress.lessThanEqual(uProgress.add(0.0005)));
   // uv.x runs from -1 to 1 across the line.
   const across = abs(uv().x);
-  const beside = step(linewidth / fullWidth, across);
+  // A uniform: as a constant, each width of line would be a shader of its own.
+  const uInner = uniform(linewidth / fullWidth);
+  const beside = step(uInner, across);
   // A pale core, because a red line on dim red paint has nothing else to stand out with.
-  const core = edge > 0 ? step(across, (linewidth / fullWidth) * MARKER_EDGE.coreWidth) : float(0);
+  const core = edge > 0 ? step(across, uInner.mul(MARKER_EDGE.coreWidth)) : float(0);
   const bright = mix(materialColor, vec3(1), core.mul(MARKER_EDGE.coreShare)).mul(float(1).add(pulseWave));
   material.colorNode = edge > 0 ? mix(bright, color(MARKER_EDGE.color), beside) : bright;
   // Bright paint would shine through a dark line that is not fully opaque.
