@@ -1,6 +1,7 @@
-/** One operator on the floor: joints of its own, geometry and materials shared with the others. */
+/** One operator on the floor: joints of its own, geometry and material shared with the others. */
 import * as THREE from 'three/webgpu';
 import { lerpAngle } from '../../fx/shared';
+import { frustumOf } from './frustumOf';
 import type { OperatorArm, OperatorTemplate } from './operatorModel';
 import {
   createOperatorPose,
@@ -32,8 +33,6 @@ const _aim = new THREE.Vector3();
 const _elbow = new THREE.Vector3();
 const _hand = new THREE.Vector3();
 const _sphere = new THREE.Sphere();
-const _view = new THREE.Matrix4();
-const _frustum = new THREE.Frustum();
 
 /** Upper arm and forearm that bring the hand `shift` away from where the model holds it. */
 function solveArm(
@@ -74,10 +73,11 @@ export class OperatorFigure {
     private readonly template: OperatorTemplate,
     private readonly phase: number,
     yaw: number,
+    material: THREE.Material,
   ) {
     this.baseYaw = yaw;
     this.root.rotation.y = yaw;
-    const { joints, parts, idle } = template;
+    const { joints, geometry, idle } = template;
     this.bones = joints.map(({ name }) => {
       const bone = new THREE.Bone();
       bone.name = name;
@@ -94,14 +94,12 @@ export class OperatorFigure {
     this.byName = new Map(this.bones.map((b) => [b.name, b]));
     const offsets = joints.map(({ at }) => new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z));
     this.skeleton = new THREE.Skeleton([...this.bones], offsets);
-    for (const { geometry, material } of parts) {
-      const mesh = new THREE.SkinnedMesh(geometry, material);
-      mesh.bind(this.skeleton, new THREE.Matrix4());
-      mesh.boundingSphere = BODY.clone();
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.root.add(mesh);
-    }
+    const mesh = new THREE.SkinnedMesh(geometry, material);
+    mesh.bind(this.skeleton, new THREE.Matrix4());
+    mesh.boundingSphere = BODY.clone();
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.root.add(mesh);
     for (const track of idle.tracks) {
       const [name = '', of] = track.name.split('.');
       const bone = this.byName.get(name);
@@ -119,11 +117,9 @@ export class OperatorFigure {
       this.stationYaw = _euler.y;
     }
     const { camera, player, dt, reducedMotion } = scene;
-    _view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    _frustum.setFromProjectionMatrix(_view, camera.coordinateSystem, camera.reversedDepth);
     _sphere.center.set(this.place.x, 0.9, this.place.z);
     _sphere.radius = BODY.radius;
-    if (!_frustum.intersectsSphere(_sphere)) return;
+    if (!frustumOf(camera).intersectsSphere(_sphere)) return;
 
     const dx = player.x - this.place.x;
     const dz = player.z - this.place.z;
@@ -195,7 +191,7 @@ export class OperatorFigure {
     b.quaternion.slerp(_armLower, share);
   }
 
-  /** Geometry and materials belong to the template. */
+  /** The geometry belongs to the template, the material to the caller. */
   dispose(): void {
     this.root.removeFromParent();
     this.skeleton.dispose();

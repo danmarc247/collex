@@ -6,6 +6,7 @@ import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from '.
 import type { HudState } from './hud/state';
 import { createAilmentsFeed } from './hudSync/ailments';
 import { createBossFeed } from './hudSync/boss';
+import { createBossBox } from './hudSync/bossBox';
 import { createCharacterFeed } from './hudSync/character';
 import { createClearanceFeed } from './hudSync/clearance';
 import { createEnemyPass } from './hudSync/enemies';
@@ -66,6 +67,7 @@ export function createHudSync(
   const levelUp = createLevelUpFeed();
   const skills = createSkillsFeed();
   const boss = createBossFeed();
+  const bossBox = createBossBox(project);
   const clearance = createClearanceFeed();
   const proving = createProvingFeed();
   const panels = createOutpostPanels(options.seenBeatIds);
@@ -175,6 +177,7 @@ export function createHudSync(
       patch.passives = passives.read(sim);
       patch.skills = skills.read(sim, inv.equipped, vitals.energy, run.level, chassis);
       patch.boss = boss.read(scan.boss, sim.level.tilesetId);
+      patch.bossBox = bossBox.read(scan.boss, rig, vp);
       patch.sectorClearance = inPrologueCorridor(sim, run) ? null : clearanceNow;
       const gate = inOutpost && run.depth === 0 ? buildSector1GateState(sim) : null;
       if (!sameSector1Gate(sector1Gate, gate)) sector1Gate = gate;

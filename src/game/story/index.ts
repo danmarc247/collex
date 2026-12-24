@@ -11,6 +11,8 @@ import type { SceneId } from '../../sim/actions';
 import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level';
 import { createRng, deriveSeed, type Rng } from '../../sim/rng';
+import type { StoryContext } from './context';
+import { createInkInputs } from './inkInputs';
 import {
   CHAPTERS,
   type ChapterDef,
@@ -21,20 +23,7 @@ import {
 } from './table';
 import { tagValue } from './tag';
 
-export interface StoryContext {
-  scene: SceneId;
-  depth: number;
-  tick: number;
-  compliance: number;
-  friction: number;
-  deaths: number;
-  sectorsCleared: number;
-  kills: number;
-  /** Id of the zone the player is in (`wet_room_finale` for the last map), '' or absent elsewhere. */
-  zone?: string;
-  /** A zone of Sectors III to V, which runs in the foundry scene without being the Foundry. */
-  gallery?: boolean;
-}
+export type { StoryContext } from './context';
 export interface StoryLine {
   speaker: string;
   line: string;
@@ -163,19 +152,15 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
     return v as number | boolean | string;
   };
 
+  const inputs = createInkInputs(setVar);
+  /** Inputs for which no chapter was due, and the last progress: valid until the revision changes. */
+  let quiet = '';
+  let told = { revision: -1, share: 0 };
+
   /** Writes the game's numbers into the ink mirrors. */
   function sync(ctx: StoryContext, station: StationKind | ''): void {
     lastTick = ctx.tick;
-    setVar('scene', ctx.scene);
-    setVar('station', station);
-    setVar('zone', ctx.zone ?? '');
-    setVar('depth', ctx.depth);
-    setVar('sectors', ctx.sectorsCleared);
-    setVar('deaths', ctx.deaths);
-    setVar('kills', ctx.kills);
-    setVar('compliance', ctx.compliance);
-    setVar('friction', ctx.friction);
-    setVar('tick', ctx.tick);
+    inputs.write(ctx, station);
   }
 
   function evalFn(name: string, args: unknown[] = []): number | boolean {
@@ -184,6 +169,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
 
   /** Runs ink until it needs a choice or ends. Returns lines and choices. */
   function collect(): { lines: StoryLine[]; choices: StoryChoice[] } {
+    inputs.inkRan();
     const lines: StoryLine[] = [];
     while (story.canContinue) {
       const text = (story.Continue() ?? '').trim();
@@ -288,6 +274,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
 
   function noteVendor(e: Extract<SimEvent, { type: 'vendor' }>): void {
     if (e.action === 'denied') return;
+    inputs.inkRan();
     if (e.action === 'gamble') {
       evalFn('note_trade', ['vending']);
       if (e.item && e.item.kind === 'prop') setVar('vend_bricks', (getVar('vend_bricks') as number) + 1);
@@ -455,11 +442,15 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
       closeStaleConversation(ctx.tick);
       if (convo) return [];
       sync(ctx, '');
+      const gapOver = ctx.tick - lastChapter >= T.chapterGapSteps;
+      const asked = `${inputs.revision}|${gapOver}`;
+      if (asked === quiet) return [];
       for (const def of CHAPTERS) {
         if (def.kind === 'talk' || def.kind === 'epilogue') continue;
-        if (def.kind !== 'finale' && ctx.tick - lastChapter < T.chapterGapSteps) continue;
+        if (def.kind !== 'finale' && !gapOver) continue;
         if (evalFn('chapter_ready', [def.n]) === true) return startChapter(def, ctx);
       }
+      quiet = asked;
       return [];
     },
 
@@ -485,8 +476,12 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
     },
 
     progress() {
-      const pct = evalFn('story_progress') as number;
-      return Math.max(0, Math.min(1, pct / 100));
+      const { revision } = inputs;
+      if (told.revision !== revision) {
+        const pct = evalFn('story_progress') as number;
+        told = { revision, share: Math.max(0, Math.min(1, pct / 100)) };
+      }
+      return told.share;
     },
 
     ending() {
@@ -539,6 +534,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
       const s = JSON.parse(text) as DirectorState;
       if (s.v !== 1) throw new Error(`unknown story save version ${String(s.v)}`);
       story.state.LoadJson(s.ink);
+      inputs.inkRan();
       draws = s.draws;
       lastBark = s.lastBark;
       lastChapter = s.lastChapter;

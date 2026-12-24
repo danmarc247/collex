@@ -3,7 +3,6 @@
  * ============================================================================ */
 
 .hud .currencies,
-.hud .bars,
 .hud .vitals,
 .hud .stims,
 .hud .stim-box,
@@ -18,7 +17,6 @@
 }
 
 .hud .cur-val,
-.hud .bar-num,
 .hud .stim-num,
 .hud .streak-num {
   font-family: var(--font-display);
@@ -29,8 +27,6 @@
 }
 
 .hud .cur-name,
-.hud .bar-label,
-.hud .meter-label,
 .hud .stim-label,
 .hud .place-name,
 .hud .place-sub {
@@ -41,15 +37,6 @@
   color: var(--ui-ink-muted);
 }
 
-.hud .meter-label,
-.hud .meter-num {
-  color: var(--ui-ink-soft);
-}
-
-.hud[data-decay="high"]:not(.reduced-motion) .bar-label {
-  animation: label-jitter 2.4s steps(1) infinite;
-}
-
 .hud .place-name {
   font-family: var(--font-display);
   font-weight: 300;
@@ -57,31 +44,6 @@
   letter-spacing: 0.34em;
   color: var(--ui-ink);
   text-shadow: 0 1px 2px var(--ui-surface-base);
-}
-
-.hud .bar-track {
-  background: var(--ui-surface-base);
-  border: 1px solid var(--ui-border-subtle);
-  height: 7px;
-}
-
-.hud .bar-hp .bar-fill {
-  background: repeating-linear-gradient(90deg, var(--ui-ink) 0 3px, transparent 3px 5px);
-  box-shadow: none;
-}
-
-.hud .bar-energy .bar-fill,
-.hud .bar-en .bar-fill {
-  background: repeating-linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--ui-ink) 68%, transparent) 0 2px,
-    transparent 2px 4px
-  );
-  box-shadow: none;
-}
-
-.hud .bar-hp.low .bar-fill {
-  background: repeating-linear-gradient(90deg, var(--ui-danger-fill) 0 3px, transparent 3px 5px);
 }
 
 .hud .hb-lbl,

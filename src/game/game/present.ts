@@ -10,6 +10,7 @@ import type { Flow } from '../flow';
 import type { Hud } from '../hud';
 import { createArrivalHud } from '../hud/arrival';
 import { labelsFor } from '../hud/strings';
+import { hitSplit } from '../view/actors/hitTone';
 import type { GroundCursor } from '../view/cursor';
 import { hitBurst } from '../view/fx/hitBurst';
 import type { QuarksFx } from '../view/fx/quarks';
@@ -81,7 +82,7 @@ export function createPresent(deps: {
     flash.update(dt, settings.reduceFlashing);
     const c = pipeline.controls;
     const tensionShift = settings.reducedMotion ? 0 : tension.state.visualHints.vignetteIntensity * 0.4;
-    c.shift = Math.min(1, flash.pulse + friction * 0.25 + tensionShift);
+    c.shift = Math.min(1, hitSplit(flash.pulse) + friction * 0.25 + tensionShift);
     c.flash = flash.level;
     c.flashColor.setHex(flash.color);
     focusPoint.set(at.x, 0.9, at.z);

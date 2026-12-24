@@ -2,6 +2,7 @@ import { clamp } from '../internal';
 import { round4 } from './constants';
 import { cleatsStep, coolantStep } from './consumables';
 import { computeThermalMagneticResonance, effectivePoolRadius } from './exposure';
+import { awayFromHeatSources, heatWarningStep } from './heat';
 import { stepHeatShieldCalibration } from './outpost';
 import { ACT2_HAZARD_BOUNDS, ACT2_ZONE_HAZARD_PROFILES, type FoundryPoolKind } from './profiles';
 import { stepFerrofluidSurgeTide } from './tide';
@@ -188,14 +189,17 @@ export function stepAct2FoundryHazards(
     ? profile.resonancePeakHeatPerStep * resonance.intensity * (1 - bestResonanceDampening)
     : 0;
 
-  const rawThermalGain = profile.ambientHeatPerStep + poolThermalPerStep + ventHeatSpike + resonanceHeat;
+  const inTheClear = profile.coolsAwayFromSources && awayFromHeatSources(state, input.playerX, input.playerZ);
+  // Otherwise a rig that has overheated once would never get back below the limit.
+  const ambientHeat = inTheClear && state.overheated ? 0 : profile.ambientHeatPerStep;
+  const rawThermalGain = ambientHeat + poolThermalPerStep + ventHeatSpike + resonanceHeat;
   const effectiveThermalGain = rawThermalGain * thermalExposureMult * landmarkMult;
 
   const isCoolingOnly =
     zoneId === 'hub_foundry' ||
     (poolThermalPerStep === 0 &&
       ventHeatSpike === 0 &&
-      (state.inLandmarkShield || profile.ambientHeatPerStep <= 0.06));
+      (state.inLandmarkShield || inTheClear || profile.ambientHeatPerStep <= 0.06));
   const coolingRate =
     zoneId === 'hub_foundry'
       ? profile.baseCoolingPerStep
@@ -232,6 +236,7 @@ export function stepAct2FoundryHazards(
   } else if (state.overheated && state.thermalMeter <= profile.overheatCooldownTarget) {
     state.overheated = false;
   }
+  if (!inHub) heatWarningStep(state, pushEvent);
 
   // 9. Damage, burn buildup & heat-shield ablative charge absorption
   const ventMitigationFrac = shield.active ? shield.ventDamageMitigationPct / 100 : 0;

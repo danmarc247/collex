@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "test:smoke": "playwright test tests/e2e/boot.spec.ts",
     "test:visual": "playwright test --grep @visual",
+    "test:visual:update": "vite build && playwright test --grep @visual --update-snapshots=all",
     "build": "vite build",
     "e2e": "playwright test",
     "architecture:check": "depcruise src --config .dependency-cruiser.cjs && npm run size:check",

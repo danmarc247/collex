@@ -7,6 +7,7 @@ import { type FloorHazardZone, findOverlappingHazard } from '../hazards';
 import { pathOutOfHazard } from '../paths';
 import { tmpWorld } from '../scratch';
 import { findBossTelegraphThreat } from '../search';
+import { nextWaypoint } from '../steering';
 import type { BotView } from '../view';
 
 /** Dodges sideways out of a boss telegraph. True when it has decided the step. */
@@ -53,12 +54,22 @@ function directionOut(view: BotView, hazard: FloorHazardZone): { x: number; z: n
   return { x: (to.x - px) / reach, z: (to.z - pz) / reach };
 }
 
+/** Onwards through a pool that lies across the only way. Null when there is a way round it. */
+function directionAcross(view: BotView, hazard: FloorHazardZone): { x: number; z: number } | null {
+  const { sim, botState, px, pz } = view;
+  if (!botState.crossing || hazard.passes) return null;
+  const to = nextWaypoint(sim.nav, botState, px, pz);
+  if (!to) return null;
+  const reach = Math.hypot(to.x - px, to.z - pz);
+  return { x: (to.x - px) / reach, z: (to.z - pz) / reach };
+}
+
 /** Leaves a hazard the player stands in. True when it has decided the step. */
 export function leaveFloorHazard(view: BotView): boolean {
   const { botState, actions, px, pz, playerCell, canDodge, floorHazards } = view;
   const overlappingHazard = findOverlappingHazard(px, pz, floorHazards);
   if (overlappingHazard) {
-    const way = directionOut(view, overlappingHazard);
+    const way = directionAcross(view, overlappingHazard) ?? directionOut(view, overlappingHazard);
     actions.moveX = way.x;
     actions.moveZ = way.z;
     actions.aimX = px + actions.moveX * 3;

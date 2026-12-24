@@ -5,6 +5,7 @@ import { clearedSector1Zones, nearTelemetryWall } from '../../../src/game/contra
 import { createStartState } from '../../../src/game/game/startState';
 import type { GameOptions } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
+import { createShownFrom } from '../../../src/game/view/level/shownFrom';
 import { resolveTileset } from '../../../src/game/view/level/tilesets';
 import { noActions } from '../../../src/sim/actions';
 import { destroySim } from '../../../src/sim/create';
@@ -83,7 +84,12 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         const point = observeWorld(sim).point;
         expect(point).toMatchObject({ kind: review.point, used: false, near: false });
         const at = sim.world.queryFirst(Player, Position)?.get(Position);
-        expect(Math.hypot((at?.x ?? 99) - (point?.x ?? 0), (at?.z ?? 99) - (point?.z ?? 0))).toBeLessThan(15);
+        expect(Math.hypot((at?.x ?? 99) - (point?.x ?? 0), (at?.z ?? 99) - (point?.z ?? 0))).toBeLessThan(27);
+        if (point?.kind === 'store') {
+          // The arrows are what the review asks about, so most guards must be in the picture at the start.
+          const shown = createShownFrom()({ x: at?.x ?? 0, z: at?.z ?? 0 }, point.guards);
+          expect(shown.length).toBeGreaterThan(point.guards.length / 2);
+        }
       }
       if (review.id === 'idle-wander') {
         const places = () => sim.world.query(Enemy, Position).map((e) => ({ ...e.get(Position) }));
@@ -241,6 +247,22 @@ test('the supply jump uses up cleats and then a vial, and the bench jump stands 
     expect(inventory(bench.world).currencies.tape).toBeGreaterThan(100);
   } finally {
     destroySim(bench);
+  }
+});
+
+test('the heat jump warns within ten seconds, well before the rig overheats', () => {
+  const review = reviews.find((r) => r.id === 'heat-warning');
+  const sim = createStartState({ review, settings: DEFAULT_SETTINGS } as unknown as GameOptions)
+    .sim as SimInternal;
+  try {
+    const kinds: string[] = [];
+    for (let i = 0; i < 600; i++) {
+      step(sim, noActions());
+      for (const e of sim.events) if (e.type === 'hazard') kinds.push(e.kind);
+    }
+    expect(kinds.filter((k) => k.startsWith('thermal'))).toEqual(['thermal_warning']);
+  } finally {
+    destroySim(sim);
   }
 });
 

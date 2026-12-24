@@ -59,7 +59,7 @@ afterAll(() => {
 });
 
 describe('Sector III Hub & Gallery Optic Views (?forceWebGL=1)', () => {
-  test('hubGalleryView builds 7 terminals, 3 portal frames, and landmarks, renders on WebGL 2, and disposes cleanly', async () => {
+  test('hubGalleryView builds the console of the gate, 3 portal frames, and landmarks, renders on WebGL 2, and disposes cleanly', async () => {
     const progress = createSector3ProgressState({
       outpost3Authorized: true,
     });
@@ -67,8 +67,11 @@ describe('Sector III Hub & Gallery Optic Views (?forceWebGL=1)', () => {
     const hubView = createHubGalleryView(initialHub);
     scene.add(hubView.group);
 
-    expect(hubView.terminalCount).toBe(HUB_GALLERY_TERMINALS.length);
-    expect(hubView.terminalCount).toBe(7);
+    // The other six stations are models (view/level/stations); a console there would cut through them.
+    const consoles = HUB_GALLERY_TERMINALS.filter((t) =>
+      hubView.group.getObjectByName(`hub_terminal_${t.id}`),
+    ).map((t) => t.stationKind);
+    expect(consoles).toEqual(['gate']);
     expect(hubView.portalCount).toBe(HUB_GALLERY_PORTAL_ANCHORS.length);
     expect(hubView.portalCount).toBe(3);
 

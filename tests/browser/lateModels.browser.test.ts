@@ -65,20 +65,25 @@ test('Stations are complete when the level is ready, also on a slow connection',
   const sim = createSim({ seed: 7, scene: 'hub' }) as SimInternal;
   const level = createLevelView(ctx, sim);
   await level.ready;
-  let stations = 0;
-  level.group.traverse((o) => {
-    if (o.name.startsWith('hub-station-')) stations++;
-  });
-  expect(stations).toBeGreaterThan(0);
+  expect(level.group.getObjectByName('stations-models')).toBeDefined();
+  expect(level.group.getObjectByName('operator-op_optics_tech')).toBeDefined();
   slow.mockRestore();
   level.dispose();
   destroySim(sim);
 }, 90_000);
 
-test.each(['hub', 'tenement', 'foundry'] as const)(
-  'Files match the level, and nothing is requested later: %s',
-  async (scene) => {
-    const sim = createSim({ seed: 7, scene }) as SimInternal;
+test.each([
+  ['hub', 0],
+  ['hub', 1],
+  ['hub', 2],
+  ['hub', 3],
+  ['hub', 4],
+  ['tenement', 0],
+  ['foundry', 0],
+] as const)(
+  'Files match the level, and nothing is requested later: %s %i',
+  async (scene, depth) => {
+    const sim = createSim({ seed: 7, scene, depth }) as SimInternal;
     requested();
     const level = createLevelView(ctx, sim);
     const actors = createActorsView(ctx, sim);

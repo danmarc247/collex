@@ -17,6 +17,8 @@ import type { Viewport } from './types';
 /** The first boss that is awake or hurt. `id` is -1 when there is none; the rest is stale then. */
 export interface ActiveBoss {
   id: number;
+  x: number;
+  z: number;
   hp: number;
   maxHp: number;
   stagger: number;
@@ -49,6 +51,8 @@ export function createEnemyPass(
   const bars: EnemyBarView[] = [];
   const boss: ActiveBoss = {
     id: -1,
+    x: 0,
+    z: 0,
     hp: 0,
     maxHp: 1,
     stagger: 0,
@@ -130,6 +134,8 @@ export function createEnemyPass(
         const live = row.live ?? undefined;
         if (isBoss && boss.id === -1 && (E.awake || h.hp < h.max)) {
           boss.id = id;
+          boss.x = p.x;
+          boss.z = p.z;
           boss.hp = Math.max(0, h.hp);
           boss.maxHp = Math.max(1, h.max);
           boss.staggered = E.state === 'stagger';

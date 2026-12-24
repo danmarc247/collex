@@ -129,6 +129,7 @@ export interface Sector2HazardHudStateContract {
   readonly zoneId: 'hub_foundry' | Sector2ZoneIdContract;
   readonly thermalMeter: number;
   readonly overheated: boolean;
+  readonly heatWarning: boolean;
   readonly heatShieldTier: 0 | 1 | 2 | 3;
   readonly heatShieldCharge: number;
   readonly heatShieldMaxCharge: number;

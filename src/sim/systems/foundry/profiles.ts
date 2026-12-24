@@ -32,6 +32,8 @@ export interface Act2ZoneHazardProfile {
   readonly label: string;
   readonly ambientHeatPerStep: number;
   readonly baseCoolingPerStep: number;
+  /** Away from pools and vents the rig cools, and an overheated rig takes no heat from the air. */
+  readonly coolsAwayFromSources: boolean;
   readonly overheatThreshold: number;
   readonly overheatCooldownTarget: number;
   readonly overheatDamagePerStep: number;
@@ -49,6 +51,7 @@ export const ACT2_ZONE_HAZARD_PROFILES: Readonly<Record<Act2FoundryZoneId, Act2Z
     label: 'OUTPOST II // SODIUM SANCTUARY',
     ambientHeatPerStep: 0,
     baseCoolingPerStep: 0.6,
+    coolsAwayFromSources: false,
     overheatThreshold: 100,
     overheatCooldownTarget: 75,
     overheatDamagePerStep: 0,
@@ -63,7 +66,9 @@ export const ACT2_ZONE_HAZARD_PROFILES: Readonly<Record<Act2FoundryZoneId, Act2Z
     id: 'sodium_lightbox',
     label: 'SODIUM LIGHTBOX',
     ambientHeatPerStep: 0.12,
-    baseCoolingPerStep: 0.08,
+    // Away from pools and vents 0.02 heat per step is left: full after 83 s.
+    baseCoolingPerStep: 0.1,
+    coolsAwayFromSources: true,
     overheatThreshold: 100,
     overheatCooldownTarget: 80,
     overheatDamagePerStep: 0.45,
@@ -79,6 +84,7 @@ export const ACT2_ZONE_HAZARD_PROFILES: Readonly<Record<Act2FoundryZoneId, Act2Z
     label: 'FERROFLUID FORGE',
     ambientHeatPerStep: 0.04,
     baseCoolingPerStep: 0.15,
+    coolsAwayFromSources: false,
     overheatThreshold: 100,
     overheatCooldownTarget: 78,
     overheatDamagePerStep: 0.35,
@@ -94,6 +100,7 @@ export const ACT2_ZONE_HAZARD_PROFILES: Readonly<Record<Act2FoundryZoneId, Act2Z
     label: 'AMBER DEW',
     ambientHeatPerStep: 0.06,
     baseCoolingPerStep: 0.12,
+    coolsAwayFromSources: false,
     overheatThreshold: 100,
     overheatCooldownTarget: 78,
     overheatDamagePerStep: 0.3,

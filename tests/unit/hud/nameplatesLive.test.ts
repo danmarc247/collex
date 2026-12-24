@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createBars } from '../../../src/game/hud/bars';
 import { createEnemyBars, type EnemyBarView, MAX_VISIBLE_NAMEPLATES } from '../../../src/game/hud/floats';
 import { DEFAULT_SETTINGS, type HudState } from '../../../src/game/hud/state';
 import { THREAT_BAND_HEX } from '../../../src/sim/systems/enemyLevelScaling';
@@ -194,38 +193,6 @@ afterEach(() => {
 });
 
 describe('live enemy nameplates, player level badge, de-overlap, and toggle', () => {
-  test('createBars renders compact LV XX badge for K-04 alongside integrity and stamina bars', () => {
-    installDom();
-    const bars = createBars();
-    const root = bars.el as unknown as StubElement;
-
-    bars.update(
-      makeHudState({
-        hp: 40,
-        hpMax: 100,
-        energy: 65,
-        energyMax: 100,
-        character: { level: 3, xp: 0, xpNext: 100, weaponClass: 'halberd', hasWeapon: true },
-      }),
-    );
-
-    const levelBadge = root.querySelector('[data-testid=hud-player-level]');
-    expect(levelBadge?.textContent).toBe('LV 03');
-    expect(levelBadge?.getAttribute('data-level')).toBe('3');
-
-    const hpBar = root.querySelector('[data-testid=hud-hp]');
-    const enBar = root.querySelector('[data-testid=hud-energy]');
-    expect(hpBar?.getAttribute('data-percent')).toBe('40');
-    expect(hpBar?.querySelector('.bar-num')?.textContent).toBe('40 / 100');
-    expect(enBar?.getAttribute('data-percent')).toBe('65');
-
-    bars.update(
-      makeHudState({ character: { level: 12, xp: 0, xpNext: 100, weaponClass: 'halberd', hasWeapon: true } }),
-    );
-    expect(levelBadge?.textContent).toBe('LV 12');
-    expect(levelBadge?.getAttribute('data-level')).toBe('12');
-  });
-
   test('enemy overlay nameplates show LV XX badges colored by live relative threat against K-04', () => {
     installDom();
     const enemyBars = createEnemyBars();

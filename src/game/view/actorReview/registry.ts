@@ -69,7 +69,7 @@ const figures: ReviewModel[] = (['standin', 'runner', 'enforcer', 'heretic'] as 
   clips: [...enemyClips(kind)],
 }));
 
-const outpost: ReviewModel[] = (['merchant', 'gaffer', 'supervisor', 'actor'] as const).map((mesh) => ({
+const outpost: ReviewModel[] = (['actor'] as const).map((mesh) => ({
   id: mesh,
   file: CHARACTERS[mesh].file,
   cls: 'npc',

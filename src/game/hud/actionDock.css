@@ -73,6 +73,25 @@
   font-weight: 700;
   animation: ad-low-health 1.2s steps(1) infinite;
 }
+/* Heat: a broken bar and a framed number warn, an inverted number says that the rig overheats. Nothing blinks. */
+.hud .ad-rail-group-thrm:is(.is-warning, .is-overheated) .ad-rail-thrm {
+  background: repeating-linear-gradient(90deg, var(--ui-status-burn, #ff7a33) 0 4px, transparent 4px 7px);
+}
+:where(.hud) .ad-rail-group-thrm.is-warning .ad-rail-num {
+  box-shadow: 0 0 0 2px var(--ui-status-burn, #ff7a33);
+  font-weight: 700;
+}
+:where(.hud) .ad-rail-group-thrm.is-overheated .ad-rail-num {
+  background: var(--ui-danger-fill);
+  box-shadow: 0 0 0 2px var(--ui-status-hp, #ff2442);
+  color: var(--ui-on-accent);
+  font-weight: 700;
+}
+.hud .ad-supplies {
+  flex-shrink: 0;
+  color: var(--ui-ink, #f5f5f7);
+  white-space: nowrap;
+}
 @keyframes ad-low-health {
   50% {
     background: transparent;

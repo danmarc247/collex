@@ -60,8 +60,7 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
     expect(stationsPart.mesh).not.toBeNull();
     if (stationsPart.mesh) {
       scene.add(stationsPart.mesh);
-      const holoGroup = stationsPart.mesh.getObjectByName('hub2-station-holo-merchant-0');
-      expect(holoGroup).toBeDefined();
+      expect(stationsPart.mesh.getObjectByName('hub2-holo-sign-merchant')).toBeDefined();
     }
 
     const diorama = createFoundryHubLandmarksRig(scene);
@@ -152,6 +151,7 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
         zoneId: 'hub_foundry',
         thermalMeter: 0,
         overheated: false,
+        heatWarning: false,
         heatShieldTier: 1,
         heatShieldCharge: 12,
         heatShieldMaxCharge: 20,

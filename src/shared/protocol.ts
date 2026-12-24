@@ -170,6 +170,7 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
         | 'ferro_surge'
         | 'vent_telegraph'
         | 'vent_erupt'
+        | 'thermal_warning'
         | 'thermal_overheat'
         | 'heat_shield_absorb'
         | 'heat_shield_expired'

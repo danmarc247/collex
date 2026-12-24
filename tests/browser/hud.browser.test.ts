@@ -91,12 +91,13 @@ describe('HUD', () => {
 
   test('Bars follow the store: hp 100 -> 40 of 100 shows 40 %', async () => {
     setup({ flow: 'playing', hp: 100, hpMax: 100 });
-    expect(q('[data-testid=hud-hp]').dataset.percent).toBe('100');
+    const value = () => q('[data-testid=dock-hp] [role=progressbar]').getAttribute('aria-valuenow');
+    expect(value()).toBe('100');
     setup({ hp: 40 });
-    expect(q('[data-testid=hud-hp]').dataset.percent).toBe('40');
-    expect(q<HTMLElement>('[data-testid=hud-hp] .bar-fill').style.width).toBe('40%');
-    await expect.poll(() => q('[data-testid=hud-hp] .bar-num').textContent, ROLLED).toBe('40 / 100');
-    expect(q('[data-testid=hud-energy]')).toBeTruthy();
+    expect(value()).toBe('40');
+    expect(parseFloat(q<HTMLElement>('[data-testid=dock-hp] .ad-rail-fill').style.width)).toBe(40);
+    await expect.poll(() => q('[data-testid=dock-hp] .ad-rail-num').textContent, ROLLED).toBe('40/100');
+    expect(q('[data-testid=dock-energy]')).toBeTruthy();
   });
 
   test('Equip from the inventory: single click selects, double click sends one equip command', () => {
@@ -495,22 +496,27 @@ describe('HUD', () => {
     expect(calls.settings).toContainEqual({ music: 0.45 });
   });
 
-  test('meter percentages follow the store and match their fills', async () => {
+  test('meter percentages follow the store and match their fills', () => {
     expect(store.getState().decay).toBe(0);
     setup({ flow: 'playing', compliance: 37.6, friction: 8 });
-    const values = () => [...host.querySelectorAll('.meter-num')].map((el) => el.textContent);
+    const values = () =>
+      [...host.querySelectorAll('.ad-meters [role=progressbar]')].map((el) =>
+        el.getAttribute('aria-valuenow'),
+      );
     expect(values()).toEqual(['38', '8']);
     setup({ compliance: 64, friction: 64 });
-    await expect.poll(values, ROLLED).toEqual(['64', '64']);
-    for (const css of ['.meter-compliance', '.meter-friction']) expect(q(css).style.width).toBe('64%');
+    expect(values()).toEqual(['64', '64']);
+    for (const css of ['.ad-meter-comp', '.ad-meter-fric']) expect(q(css).style.width).toBe('64%');
   });
   test('Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix', () => {
+    const spoken = (id: string) =>
+      q(`[data-testid=dock-${id}] [role=progressbar]`).getAttribute('aria-label');
     setup({ flow: 'playing', decay: 0.1 });
-    expect(q('[data-testid=hud-hp] .bar-label').textContent).toBe('INTEGRITY');
-    expect(q('[data-testid=hud-energy] .bar-label').textContent).toBe('STAMINA');
+    expect(spoken('hp')).toBe('INTEGRITY');
+    expect(spoken('energy')).toBe('STAMINA');
     setup({ decay: 0.9, floats: [{ id: 1, x: 10, y: 10, text: '42', style: 'hit' }] });
-    expect(q('[data-testid=hud-hp] .bar-label').textContent).toBe('CHASSIS COHERENCE');
-    expect(q('[data-testid=hud-energy] .bar-label').textContent).toBe('NEURAL LOAD');
+    expect(spoken('hp')).toBe('CHASSIS COHERENCE');
+    expect(spoken('energy')).toBe('NEURAL LOAD');
     expect(q('.float').textContent).toBe('Δ 42');
   });
 

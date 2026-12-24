@@ -5,8 +5,16 @@
  */
 import type * as THREE from 'three/webgpu';
 
-/** userData key of an object that is never drawn, so its shaders need no warm-up. */
-export const NEVER_DRAWN = 'neverDrawn';
+const NEVER_DRAWN = 'neverDrawn';
+
+/**
+ * Hides an object that only carries something else (a skeleton, say) and keeps it out of the warm-up:
+ * no shaders are compiled for it, and it is not drawn while the level loads. `false` shows it again.
+ */
+export function setNeverDrawn(o: THREE.Object3D, never: boolean): void {
+  o.visible = !never;
+  o.userData[NEVER_DRAWN] = never;
+}
 
 /**
  * Makes every drawable object in the scene visible to the compiler. Returns a function that puts

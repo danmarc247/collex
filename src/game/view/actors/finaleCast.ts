@@ -14,9 +14,7 @@ export function finaleCastFor(level: Level): CastMember[] {
       angle: (rot * Math.PI) / 2,
       loop: EXTRA_ANIM.chair,
       aside: '',
-      repeat: 1,
       period: 1,
       phase: 0,
-      station: '',
     }));
 }

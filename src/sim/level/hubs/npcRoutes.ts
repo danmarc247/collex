@@ -7,10 +7,11 @@ export interface Route {
 }
 // Outpost order follows HUB_DEFS. Coordinates are metres on each hex grid.
 const anchors = [
+  // A few steps away from the operators, who stand to the left of these stations (view/level/stations).
   [
-    [14.5, 10.5],
-    [24, 29],
-    [4.5, 17.5],
+    [16.5, 14],
+    [29, 27],
+    [9, 15.5],
   ],
   [
     [10, 5],

@@ -1,11 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { compileStory, lineIds, lintSources, readSources } from '../../../scripts/story-build.mjs';
+import { lineIds, lintSources, readSources } from '../../../scripts/story-build.mjs';
 import { BARK_KNOTS, CHAPTERS, GREETING_STATIONS } from '../../../src/game/story/table';
 import { ACT1_OPERATOR_BEATS } from '../../../src/sim/npc/hubInteractionRouter';
-import { fresh, json, walk } from './helpers';
+import { compiled, fresh, json, reused, walk } from './helpers';
 
 const files = readSources();
-const compiled = compileStory(files);
 
 describe('story compile', () => {
   test('Compile is clean: no errors and no warnings', () => {
@@ -51,9 +50,9 @@ describe('story compile', () => {
   });
 
   test('every chapter knot, bark knot and greeting knot exists', () => {
-    for (const def of CHAPTERS) expect(() => fresh().ChoosePathString(def.knot)).not.toThrow();
-    for (const knot of BARK_KNOTS) expect(() => fresh().ChoosePathString(knot)).not.toThrow();
-    for (const st of GREETING_STATIONS) expect(() => fresh().ChoosePathString(`greet_${st}`)).not.toThrow();
+    for (const def of CHAPTERS) expect(() => reused().ChoosePathString(def.knot)).not.toThrow();
+    for (const knot of BARK_KNOTS) expect(() => reused().ChoosePathString(knot)).not.toThrow();
+    for (const st of GREETING_STATIONS) expect(() => reused().ChoosePathString(`greet_${st}`)).not.toThrow();
   });
 });
 
@@ -73,13 +72,16 @@ describe('story walks', () => {
   };
 
   for (const def of CHAPTERS) {
-    test(`Every chapter path ends: chapter ${def.n} ${def.title}`, () => {
-      for (const [name, vars] of Object.entries(configs)) {
+    // One test per variable set: chapter 15 alone walks about 2,700 paths in the base set, with no repeated state to skip.
+    test.each(Object.entries(configs))(
+      `Every chapter path ends: chapter ${def.n} ${def.title} (%s)`,
+      (_name, vars) => {
         const r = walk(def.knot, vars);
-        expect(r.terminals.length, `${def.knot} ${name}`).toBeGreaterThan(0);
-        expect(r.badLines, `${def.knot} ${name}`).toEqual([]);
-      }
-    }, 15_000);
+        expect(r.terminals.length).toBeGreaterThan(0);
+        expect(r.badLines).toEqual([]);
+      },
+      15_000,
+    );
   }
 
   test('every bark and greeting knot prints tagged lines and ends', () => {
@@ -140,7 +142,7 @@ describe('story walks', () => {
 test('all operator beats resolve in the compiled story', () => {
   expect(ACT1_OPERATOR_BEATS.length).toBeGreaterThan(0);
   for (const beat of ACT1_OPERATOR_BEATS) {
-    const story = fresh();
+    const story = reused();
     story.ChoosePathString(beat.inkKnot);
     expect(story.canContinue, beat.id).toBe(true);
   }

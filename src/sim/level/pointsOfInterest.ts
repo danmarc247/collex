@@ -5,6 +5,7 @@
  */
 import { HEX_DIRS, HEX_W, hexToWorld, worldToHex } from '../hex';
 import { createRng, deriveSeed, type Rng } from '../rng';
+import { clearOfWalls } from './playView';
 import { POINT } from './pointsOfInterest.data';
 import { levelRoute } from './route';
 import { type Level, type PointOfInterest, type Room, type Spawn, Tile } from './schema';
@@ -65,7 +66,7 @@ function createGrid(level: Level) {
 }
 type Grid = ReturnType<typeof createGrid>;
 
-/** Rooms beside the way, each with the cells that can hold the point. */
+/** Rooms beside the way, each with the cells that can hold the point: those no wall hides, if there are any. */
 function sideRooms(level: Level, grid: Grid) {
   const route = levelRoute(level).map(grid.cellOf);
   const onRoute = new Set(route);
@@ -84,8 +85,11 @@ function sideRooms(level: Level, grid: Grid) {
         (cell) => !centres.has(cell) && steps.has(cell) && grid.free(cell) && grid.canBlock(cell),
       );
       // Against a wall it blocks nothing and is easy to read.
-      const walled = spots.filter((cell) => grid.ring(cell).some((n) => level.tiles[n] === Tile.WALL));
-      return { room, spots: walled.length > 0 ? walled : spots };
+      const walled = (cell: number) => grid.ring(cell).some((n) => level.tiles[n] === Tile.WALL);
+      const shown = spots.filter((cell) => clearOfWalls(level, grid.at(cell), POINT.showFrom));
+      const pool = shown.length > 0 ? shown : spots;
+      const best = pool.filter(walled);
+      return { room, shown: shown.length > 0, spots: best.length > 0 ? best : pool };
     })
     .filter(({ spots }) => spots.length > 0);
 }
@@ -154,15 +158,16 @@ export function placePointOfInterest(level: Level, zoneId: string): Level {
   const grid = createGrid(level);
   const rooms = sideRooms(level, grid);
   const packs = freePacks(level);
-  const stores = rooms.flatMap(({ room, spots }) =>
+  const stores = rooms.flatMap(({ room, spots, shown }) =>
     packs
       .filter(({ members }) => members.every((s) => s.room === room.id))
       .slice(0, 1)
-      .map(({ pack }) => ({ room, spots, pack })),
+      .map(({ pack }) => ({ room, spots, shown, pack })),
   );
 
   if (stores.length > 0 && rng.chance(0.5)) {
-    const { room, spots, pack } = rng.pick(stores);
+    const open = stores.filter((s) => s.shown);
+    const { room, spots, pack } = rng.pick(open.length > 0 ? open : stores);
     const cell = rng.pick(spots);
     return withPoint(
       level,
@@ -172,7 +177,9 @@ export function placePointOfInterest(level: Level, zoneId: string): Level {
     );
   }
 
-  for (const { room, spots } of rng.shuffle([...rooms])) {
+  // Rooms where a wall would hide the offer come last.
+  const order = rng.shuffle([...rooms]).sort((a, b) => Number(b.shown) - Number(a.shown));
+  for (const { room, spots } of order) {
     const cell = rng.pick(spots);
     const at = grid.at(cell);
     const far = ({ members }: { members: Spawn[] }) =>

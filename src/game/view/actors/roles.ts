@@ -1,14 +1,4 @@
-export type Role =
-  | 'player'
-  | 'standin'
-  | 'runner'
-  | 'enforcer'
-  | 'heretic'
-  | 'understudy'
-  | 'merchant'
-  | 'gaffer'
-  | 'supervisor'
-  | 'actor';
+export type Role = 'player' | 'standin' | 'runner' | 'enforcer' | 'heretic' | 'understudy' | 'actor';
 
 export type Pattern = 'seam' | 'chevron' | 'strips' | 'plates' | 'hazmat' | 'civilian' | 'plain';
 
@@ -121,48 +111,6 @@ export const COSTUMES: Record<Role, Costume> = {
     metalness: 0.35,
     rim: 0xff6080,
     rimGain: 0.5,
-  },
-  merchant: {
-    dark: 0x141210,
-    light: 0x6a6660,
-    second: 0x2a2724,
-    accent: 0xffb347,
-    accentGain: 1.6,
-    pattern: 'civilian',
-    eyes: 0x1a1a1a,
-    eyeGain: 0,
-    roughness: 0.6,
-    metalness: 0.05,
-    rim: 0xffd9a0,
-    rimGain: 0.2,
-  },
-  gaffer: {
-    dark: 0x101214,
-    light: 0x5e6266,
-    second: 0x24282c,
-    accent: 0x18e0d0,
-    accentGain: 1.6,
-    pattern: 'civilian',
-    eyes: 0x1a1a1a,
-    eyeGain: 0,
-    roughness: 0.6,
-    metalness: 0.05,
-    rim: 0xa0fff4,
-    rimGain: 0.2,
-  },
-  supervisor: {
-    dark: 0x121014,
-    light: 0x625c68,
-    second: 0x28242c,
-    accent: 0xff2e88,
-    accentGain: 1.6,
-    pattern: 'civilian',
-    eyes: 0x1a1a1a,
-    eyeGain: 0,
-    roughness: 0.6,
-    metalness: 0.05,
-    rim: 0xff9ac4,
-    rimGain: 0.2,
   },
   actor: {
     dark: 0x26282a,

@@ -15,6 +15,6 @@ export const operatorReviews = [
     issue: 'Collex-qrk',
     depth: 3,
     check:
-      'The staff of Outposts II to V now works beside the stations. Watch the shop, the bench and the records desk, then walk closer: they stop and turn to you. Judge the places and the movements.',
+      'Outposts II to V use the stations and operators of Outpost-04 in the colours of their Sector; here the white Outpost IV. Judge whether the dark models read well. Click a person: the hero walks over and the station opens.',
   },
 ] as const;

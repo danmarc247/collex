@@ -452,8 +452,6 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
       'play.proving',
       'play.point',
       'play.status',
-      'play.bars',
-      'play.meters',
     ]);
     const widgetEl = new StubElement('div', doc);
     widgetEl.setAttribute('data-testid', 'custom-telemetry-widget');

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { bootTestMode } from './gameBoot';
+import { expectGoldenScene } from './golden';
 
 const SCENES = ['reference', 'hub', 'tenement', 'foundry', 'stacks'] as const;
 const url = (scene: string) => `/?test=1&seed=7&scene=${scene}&forceWebGL=1`;
@@ -8,7 +9,8 @@ const url = (scene: string) => `/?test=1&seed=7&scene=${scene}&forceWebGL=1`;
 const BUDGET = { drawCalls: 300, triangles: 500_000 };
 
 for (const scene of SCENES) {
-  test(`${scene} boots on the WebGL 2 fallback without errors and within budget`, async ({ page }) => {
+  const title = `${scene} boots on the WebGL 2 fallback without errors and within budget, and keeps its look`;
+  test(title, { tag: '@visual' }, async ({ page }) => {
     const errors = await bootTestMode(page, url(scene));
     const snap = await page.evaluate(async () => {
       const game = window.__game;
@@ -21,6 +23,7 @@ for (const scene of SCENES) {
     expect(snap.player).toBeTruthy();
     expect(snap.drawCalls).toBeLessThanOrEqual(BUDGET.drawCalls);
     expect(snap.triangles).toBeLessThanOrEqual(BUDGET.triangles);
+    await expectGoldenScene(page, scene);
     expect(errors).toEqual([]);
   });
 }

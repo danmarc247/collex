@@ -45,7 +45,7 @@ Enemies SHALL form role-based packs. The elite or boss room SHALL receive the fi
 
 ### Requirement: Enemy strength per level
 
-Enemy health and damage SHALL scale by 1 plus 0.12 times (level minus 1). The enemies of a campaign Zone SHALL take their level from `xp-leveling`, *Zone enemy level*. Only a scene entered without a campaign Zone SHALL use a scene level: 1 in the tenement, 3 in the foundry and round(2 plus 1.2 times d) on Stacks floor d.
+Enemy health and damage SHALL scale by 1 plus 0.12 times (level minus 1). The enemies of a campaign Zone SHALL take their level from `xp-leveling`, *Zone enemy level*. Only a scene entered without a campaign Zone SHALL use a scene level: 1 in the tenement, 3 in the foundry and 3 on the Stacks floor.
 
 #### Scenario: Scaling
 
@@ -54,8 +54,8 @@ Enemy health and damage SHALL scale by 1 plus 0.12 times (level minus 1). The en
 
 #### Scenario: Scenes without a Zone
 
-- **WHEN** the tenement, the foundry and Stacks floors 1, 5 and 10 are entered without a campaign Zone
-- **THEN** the scene levels are 1, 3, 3, 8 and 14
+- **WHEN** the tenement, the foundry and the Stacks floor are entered without a campaign Zone
+- **THEN** the scene levels are 1, 3 and 3
 
 ### Requirement: Per-tileset species registry
 The simulation data SHALL hold a registry of 16 zone tilesets, each with a roster of five scale tiers: 3 swarm species, 6 core species, 4 heavy species, 2 elite species and 1 boss. Every species SHALL map to one of the six simulation enemy kinds (its baseKind) and carry a scale, a health multiplier and a speed multiplier. The sector spawner SHALL draw every spawn's species from the roster of the sector's tileset; the world map and the debug atlas read it too.

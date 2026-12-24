@@ -1,7 +1,7 @@
 /**
  * Variant A — Integrated Telemetry Console Dock (`src/game/hud/actionDock.ts`).
  *
- * Fuses the compact vitals rail (Level, HP, Energy, Sector 2 thermal), core combat actions
+ * Fuses the compact vitals rail (Level, HP, Energy, heat and field supplies of Sector II), core combat actions
  * (`LMB`, `RMB`, `SPC`), the 4 configurable skill slots (`1`–`4`), Stim (`Q` with
  * `[data-testid="hud-stims"]`), compact utility buttons (`I GEAR`, `K SKILLS`), and a 4px
  * split Compliance/Friction hairline into a single bottom-center console dock.
@@ -13,13 +13,16 @@ import { WEAPON_CLASS_NAMES, type WeaponClass } from '../../sim/items';
 import { SKILL_DEFS, type SkillId, type SkillSlotIndex } from '../../sim/systems/skills';
 import { DODGE } from '../../sim/tuning';
 import { dockGlyph } from './dockGlyphs';
+import { createDockMeters, describeBar } from './dockMeters';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
+import { createHeatRail } from './heatRail';
 import type { Part } from './part';
 import { createRollingText } from './rollingText';
 import { grantingItemName, type SkillBarSlotSource } from './skillBarModel';
 import type { HudIntents, HudState } from './state';
 
-import { FINALE_VITALS } from './strings';
+import { FINALE_VITALS, labelsFor } from './strings';
+import { createSupplyCounts } from './supplyCounts';
 import { refuse } from './ui';
 
 const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
@@ -209,10 +212,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     enText,
   );
 
-  const thrmFill = h('div', { class: 'ad-rail-fill ad-rail-thrm' });
-  const thrmText = h('span', { class: 'ad-rail-num', text: '0%' });
-  const thrmTrack = h('div', { class: 'ad-rail-track' }, thrmFill);
-  const thrmWrap = h('div', { class: 'ad-rail-group ad-rail-group-thrm', hidden: true }, thrmTrack, thrmText);
+  const heat = createHeatRail();
+  const supplies = createSupplyCounts();
 
   const vitalsRail = h(
     'div',
@@ -220,7 +221,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     lvEl,
     hpWrap,
     enWrap,
-    thrmWrap,
+    heat.el,
+    supplies.el,
   );
 
   // --- Main Unified Row: Core Actions | 4 Configurable Skills | Stim | Utility Stubs ---------
@@ -327,19 +329,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   );
 
   // --- Bottom 4px Split Hairline: Compliance (left amber) / Friction (right crimson) ---------
-  const compFill = h('div', { class: 'ad-meter-fill ad-meter-comp' });
-  const fricFill = h('div', { class: 'ad-meter-fill ad-meter-fric' });
-  const metersRail = h(
-    'div',
-    {
-      class: 'ad-meters',
-      'data-hud-region': 'meters',
-      role: 'group',
-      'aria-label': 'Compliance and Friction',
-    },
-    h('div', { class: 'ad-meter-half ad-meter-half-l' }, compFill),
-    h('div', { class: 'ad-meter-half ad-meter-half-r' }, fricFill),
-  );
+  const meters = createDockMeters();
 
   const el = h(
     'div',
@@ -351,7 +341,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     },
     vitalsRail,
     row,
-    metersRail,
+    meters.el,
   );
 
   // A click must not leave the focus on a button: Space, the dodge key, would press it again.
@@ -392,15 +382,11 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       setStyle(enFill, 'width', `${enPct.toFixed(1)}%`);
       setText(enText, `${Math.floor(s.energy)}/${Math.round(enMax)}`);
 
-      const s2 = s.sector2;
-      const showThermal = Boolean(s2 && s2.thermalMeter > 0);
-      setHidden(thrmWrap, !showThermal);
-      if (showThermal && s2) {
-        const normalized = s2.thermalMeter > 1 ? s2.thermalMeter : s2.thermalMeter * 100;
-        const thPct = Math.max(0, Math.min(100, Math.round(normalized)));
-        setStyle(thrmFill, 'width', `${thPct}%`);
-        setText(thrmText, `${thPct}% THRM`);
-      }
+      const labels = finale ? FINALE_VITALS : labelsFor(s.decay);
+      describeBar(hpTrack, labels.health, hpPct);
+      describeBar(enTrack, labels.energy, enPct);
+      heat.update(s.sector2);
+      supplies.update(s.sector2);
 
       // Core actions
       const wc = s.equipped.weapon?.weaponClass;
@@ -488,10 +474,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       }
 
       // Bottom hairline meters
-      const compPct = Math.max(0, Math.min(100, s.compliance));
-      const fricPct = Math.max(0, Math.min(100, s.friction));
-      setStyle(compFill, 'width', `${compPct.toFixed(1)}%`);
-      setStyle(fricFill, 'width', `${fricPct.toFixed(1)}%`);
+      meters.update(s);
     },
     dispose() {
       el.remove();

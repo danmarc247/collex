@@ -8,7 +8,7 @@
  */
 
 import * as THREE from 'three/webgpu';
-import { NEVER_DRAWN } from '../../../../engine/warmup';
+import { setNeverDrawn } from '../../../../engine/warmup';
 import type { EnemyKind } from '../../../../sim/level';
 import type { Sim } from '../../../../sim/sim';
 import { hash01 } from '../../fx/shared';
@@ -119,8 +119,7 @@ export class EnemyKits {
       if (part.motion) moving.push({ part, local });
       parts.push({ key: part.key, node, local, color: part.color });
     }
-    rig.mesh.visible = false;
-    rig.mesh.userData[NEVER_DRAWN] = true;
+    setNeverDrawn(rig.mesh, true);
     return {
       kit: id,
       style: kit.style,
@@ -133,8 +132,7 @@ export class EnemyKits {
       },
       dispose() {
         body?.removeFromParent();
-        rig.mesh.visible = true;
-        rig.mesh.userData[NEVER_DRAWN] = false;
+        setNeverDrawn(rig.mesh, false);
       },
     };
   }

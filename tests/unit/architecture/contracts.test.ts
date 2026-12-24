@@ -40,7 +40,7 @@ describe('src/game/contracts/index.ts boundary invariants', () => {
 
   test('routed HUD modules consume read-only view contracts without direct src/sim imports', () => {
     const routedModules = [
-      { path: 'src/game/hud/bars.ts', contract: 'HudVitalsView' },
+      { path: 'src/game/hud/dockMeters.ts', contract: 'HudVitalsView' },
       { path: 'src/game/hud/currencies.ts', contract: 'HudCurrenciesView' },
       { path: 'src/game/hud/prompt.ts', contract: 'HudPromptView' },
     ] as const;

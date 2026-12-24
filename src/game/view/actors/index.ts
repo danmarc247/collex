@@ -26,6 +26,7 @@ import { createCrowdDraw } from './crowdDraw';
 import { Drones } from './drones';
 import { addChassisBatches } from './enemyMesh';
 import { FigureBatches } from './figureBatches';
+import { setWhiteFloor } from './hitTone';
 import { disposeSharedHubNpcCache } from './hubNpcView';
 import { EnemyKits } from './kits';
 import { Labels } from './labels';
@@ -61,8 +62,6 @@ export interface ActorsView extends View {
   readonly feedbackOptions: FeedbackOptions;
   /** Counters for tests and the debug overlay. */
   debug(): ActorsDebug;
-  /** The people at the stations of this level, for tests. */
-  staff(): { station: string; root: THREE.Object3D }[];
 }
 
 /** Figures drawn at once; those past it (the farthest) are left out. */
@@ -228,9 +227,6 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       enforcer: 'enforcer',
       heretic: 'heretic',
       understudy: 'enforcer',
-      merchant: 'merchant',
-      gaffer: 'gaffer',
-      supervisor: 'supervisor',
       actor: 'actor',
     };
     for (const role of Object.keys(roleMesh) as Role[])
@@ -327,6 +323,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       cam.update(ctx.camera);
       let levelChanged = s.level !== level;
       for (const e of events) if (e.type === 'level') levelChanged = true;
+      if (levelChanged) setWhiteFloor(resolveTileset(s.level).whiteMode);
       if (loaded && levelChanged) {
         clearAll();
         level = s.level;
@@ -374,20 +371,16 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     },
     floats: () => labels.floats(),
     loot: () => labels.loot(),
-    staff: () =>
-      [...actors.values()].flatMap((a) =>
-        a.cast?.station ? [{ station: a.cast.station, root: a.rig.root }] : [],
-      ),
     debug(): ActorsDebug {
       let enemies = 0;
       let corpses = 0;
-      let vendors = 0;
+      let cast = 0;
       for (const a of actors.values()) {
         if (a.type === 'enemy') {
           if (a.corpse) corpses++;
           else enemies++;
         }
-        if (a.type === 'cast') vendors++;
+        if (a.type === 'cast') cast++;
       }
       const m: ActorsDebug['merged'] = {};
       for (const [id, mc] of merged) m[id] = { sourceMeshes: mc.sourceMeshes, triangles: mc.triangles };
@@ -395,7 +388,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         actors: actors.size,
         enemies,
         corpses,
-        vendors,
+        cast,
         drones: drones.count,
         drops: fx.drops.count,
         beams: fx.drops.beamCount,

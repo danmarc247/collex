@@ -45,7 +45,7 @@ After character selection the sandbox tab SHALL queue simulation commands for en
 
 #### Scenario: Command list
 - **WHEN** the sandbox tab is read
-- **THEN** it offers: summon one stand-in, runner, enforcer, heretic or drone, an elite enforcer, an understudy boss; packs of 5 stand-ins, 15 runners, 10 drones, 3 elite heretics; clear all enemies; drop an item of each tier 1 to 6; equip a tier 4 weapon of each class (halberd, baton, shotgun, rifle, proptool); grant 500 Scrip, 50 Tape or 20 Redactions; add one character level; full heal with maximum stims; compliance +35, friction +35, reset meters; paint burst of 16; open the exit; deploy to tenement, foundry or stacks
+- **THEN** it offers: summon one stand-in, runner, enforcer, heretic or drone, an elite enforcer, an understudy boss; packs of 5 stand-ins, 15 runners, 10 drones, 3 elite heretics; clear all enemies; drop an item of each tier 1 to 6; equip a tier 4 weapon of each class (halberd, baton, shotgun, rifle, proptool); grant 500 Scrip, 50 Tape or 20 Redactions; add one character level; full heal with maximum stims; compliance +35, friction +35, reset meters; paint burst of 16; open the exit; deploy to tenement or foundry
 
 #### Scenario: Swarm
 - **WHEN** SWARM x15 is pressed

@@ -3,7 +3,7 @@
  *
  * Strictly read-only view sync over `HubGalleryState`:
  *  - Optic sanctuary landmark arches & elevated gallery plinths
- *  - 7 safe-zone re-arming & lore telemetry terminal consoles (`HUB_GALLERY_TERMINALS`)
+ *  - the console at the gate; the other stations are models (`view/level/stations`)
  *  - 3 bi-directional portal frames (`bloom_gallery`, `triptych_monolith`, `polarized_prism`)
  *
  * Uses `three/webgpu` and `three/tsl` exclusively (WebGPU + WebGL 2 fallback safe).
@@ -37,6 +37,7 @@ import {
   type HubGalleryPortalAnchorId,
   type HubGalleryState,
 } from '../../../sim/zones/hubGallery';
+import { HUB_STATION_ASSETS } from '../level/stations/stationModels';
 
 const MAX_HUB_EMISSIVE = 2.4;
 
@@ -75,7 +76,6 @@ interface PortalRig {
 export interface HubGalleryView {
   readonly group: THREE.Group;
   readonly landmarkGroup: THREE.Group;
-  readonly terminalCount: number;
   readonly portalCount: number;
   update(state: HubGalleryState, timeSec: number): void;
   dispose(): void;
@@ -279,13 +279,14 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
     plinthCrystals.push(crystal);
   }
 
-  // 3. 7 Safe-Zone Terminal Consoles (driven by HUB_GALLERY_TERMINALS)
+  // 3. Console at the gate. The other terminals are station models at the same places.
   const consoleBaseGeo = trackGeo(new THREE.BoxGeometry(1.2, 1.15, 0.72));
   const consoleScreenGeo = trackGeo(new THREE.PlaneGeometry(0.96, 0.56));
   const consoleBeaconGeo = trackGeo(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 12));
 
   const terminalRigs: TerminalRig[] = [];
   for (const def of HUB_GALLERY_TERMINALS) {
+    if (HUB_STATION_ASSETS[def.stationKind]) continue;
     const root = new THREE.Group();
     root.name = `hub_terminal_${def.id}`;
     const at = world(def.cell[0], def.cell[1]);
@@ -396,7 +397,6 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   return {
     group,
     landmarkGroup,
-    terminalCount: terminalRigs.length,
     portalCount: portalRigs.length,
     update,
     dispose() {

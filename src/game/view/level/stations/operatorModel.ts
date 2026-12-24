@@ -1,6 +1,6 @@
 /**
- * An operator of Outpost-04 as one skinned figure: one drawing per material instead of a body and a
- * head apart. The files carry weights by distance to the joints, which tear a pad between forearm and
+ * An operator of the outposts as one skinned figure in one drawing: `aScreen` tells the material which of the
+ * two pictures of the file a corner uses. The files carry weights by distance to the joints, which tear a pad between forearm and
  * spine as soon as an arm moves. Here every part of an arm, and what the hand holds, follows one joint,
  * and shoulder and elbow sit where the arm of the model really bends.
  */
@@ -8,13 +8,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import { floatGeometry } from '../../../../engine/assets/floatGeometry';
 import type { OperatorTask } from './operatorMotion';
-import {
-  disposeMergedParts,
-  type HubOperatorGlbId,
-  loadStationFile,
-  type MergedMeshPart,
-  toNodeMaterial,
-} from './stationBuilders';
+import { type HubOperatorGlbId, loadStationFile, toNodeMaterial } from './stationModels';
+import { createOperatorMaterial, SCREEN_PART, type StationPalette } from './stationPalette';
 
 export const OPERATOR_TASKS: Readonly<Record<HubOperatorGlbId, OperatorTask>> = {
   op_quartermaster: 'check',
@@ -37,12 +32,13 @@ interface Joint {
 
 export interface OperatorTemplate {
   readonly task: OperatorTask;
-  readonly parts: readonly MergedMeshPart[];
+  readonly geometry: THREE.BufferGeometry;
   readonly joints: readonly Joint[];
   readonly arms: { readonly left: OperatorArm; readonly right: OperatorArm };
   /** The idle loop of the file. */
   readonly idle: THREE.AnimationClip;
-  dispose(): void;
+  /** A material in the colours of a Sector, or as in the file. Belongs to the caller. */
+  material(palette?: StationPalette): THREE.MeshStandardNodeMaterial;
 }
 
 /** What the left and the right hand hold, by the names in the files. */
@@ -140,17 +136,29 @@ function buildTemplate(
   const idle = clips.find((c) => c.name === 'Idle');
   if (!idle) throw new Error(`${id} has no idle loop`);
 
-  const groups = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  for (const mesh of meshes) {
-    const material = mesh.material as THREE.Material;
-    groups.set(material, [...(groups.get(material) ?? []), skinnedPart(mesh, index)]);
-  }
-  const parts = [...groups].map(([material, geometries]) => {
-    const geometry = mergeGeometries(geometries, false);
-    for (const g of geometries) g.dispose();
-    return { geometry, material: toNodeMaterial(material, id) };
+  const materialOf = (lit: boolean): THREE.MeshStandardNodeMaterial => {
+    const found = meshes.find((m) => Boolean((m.material as THREE.MeshStandardMaterial).emissiveMap) === lit);
+    if (!found) throw new Error(`${id} lacks a material`);
+    return toNodeMaterial(found.material as THREE.Material, id);
+  };
+  const [cloth, screens] = [materialOf(false), materialOf(true)];
+  const parts = meshes.map((mesh) => {
+    const part = skinnedPart(mesh, index);
+    const lit = (mesh.material as THREE.MeshStandardMaterial).emissiveMap ? 1 : 0;
+    const count = part.getAttribute('position').count;
+    part.setAttribute(SCREEN_PART, new THREE.BufferAttribute(new Float32Array(count).fill(lit), 1));
+    return part;
   });
-  return { task: OPERATOR_TASKS[id], parts, joints, arms, idle, dispose: () => disposeMergedParts(parts) };
+  const geometry = mergeGeometries(parts, false);
+  for (const part of parts) part.dispose();
+  return {
+    task: OPERATOR_TASKS[id],
+    geometry,
+    joints,
+    arms,
+    idle,
+    material: (palette) => createOperatorMaterial(cloth, screens, palette),
+  };
 }
 
 /** Loads and caches an operator. null when the file is missing or broken. */

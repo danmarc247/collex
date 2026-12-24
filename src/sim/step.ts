@@ -161,6 +161,14 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
               radius: hev.radius,
             });
             break;
+          case 'thermalWarning':
+            emit(s, {
+              type: 'hazard',
+              kind: 'thermal_warning',
+              zoneId: hazardRes.zoneId,
+              value: hev.thermalMeter,
+            });
+            break;
           case 'thermalOverheat':
             emit(s, {
               type: 'hazard',

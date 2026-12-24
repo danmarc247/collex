@@ -32,6 +32,7 @@ import * as THREE from 'three/webgpu';
 import { ailmentFlags, ailmentSurface } from './ailmentSurface';
 import type { Finish } from './finish';
 import { HIT_FLASH } from './hitFlash';
+import { hitLight, hitSurface } from './hitTone';
 
 export interface Joint {
   readonly key: string;
@@ -117,14 +118,14 @@ function createMaterial(
     light('color', 'optic'),
     select(plate, light('color', 'plate'), light('color', 'dark')),
   );
-  m.colorNode = body.tint(tint.mul(base));
+  m.colorNode = hitSurface(body.tint(tint.mul(base)), struck, 0);
   // `select` has no type that covers both a colour and a vector.
   const glow = select(
     optic,
     tint.mul(OPTIC_GLOW),
     select(plate, light('emissive', 'plate'), light('emissive', 'dark')),
   ) as unknown as ReturnType<typeof vec3>;
-  m.emissiveNode = glow.add(vec3(...HIT_FLASH.color).mul(struck)).add(body.light);
+  m.emissiveNode = glow.add(hitLight(vec3(...HIT_FLASH.color), struck)).add(body.light);
   m.roughnessNode = mix(value('roughness'), 0.4, body.ice);
   m.metalnessNode = mix(value('metalness'), 0, body.ice);
   return m;

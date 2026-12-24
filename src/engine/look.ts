@@ -285,6 +285,7 @@ export function createPipeline(
     collapseTime: 0,
     setClimaxExposureDip,
   };
+  let warmed = false;
   return {
     controls,
     steps,
@@ -292,16 +293,23 @@ export function createPipeline(
       return scenePass.renderTarget.samples;
     },
     async warm() {
-      await (scenePass as unknown as { compileAsync(r: THREE.WebGPURenderer): Promise<void> }).compileAsync(
-        renderer,
-      );
-      // The post passes and shadow maps compile only when they are drawn.
-      // One browser frame each: a scene pass draws once per frame, and each pipeline draws it in a
-      // render context of its own, so sharing a frame would leave the second context cold. The
-      // last pass settles materials whose key changes once they have been built (bloom).
-      for (const p of [restPipeline, effectPipeline, restPipeline, effectPipeline]) {
-        await new Promise(requestAnimationFrame);
-        p.render();
+      // What is compiled here includes everything that waits hidden: nobody may see it. Not every
+      // path to a level has a loading screen, so the canvas itself stays out of sight until `render`.
+      renderer.domElement.style.opacity = '0';
+      try {
+        await (scenePass as unknown as { compileAsync(r: THREE.WebGPURenderer): Promise<void> }).compileAsync(
+          renderer,
+        );
+        // The post passes and shadow maps compile only when they are drawn.
+        // One browser frame each: a scene pass draws once per frame, and each pipeline draws it in a
+        // render context of its own, so sharing a frame would leave the second context cold. The
+        // last pass settles materials whose key changes once they have been built (bloom).
+        for (const p of [restPipeline, effectPipeline, restPipeline, effectPipeline]) {
+          await new Promise(requestAnimationFrame);
+          p.render();
+        }
+      } finally {
+        warmed = true;
       }
     },
     render: () => {
@@ -321,6 +329,8 @@ export function createPipeline(
       uCollapseTime.value = controls.collapseTime;
       const wantEffect = uShift.value > 0 || controls.collapse > 0 || controls.collapseSnap > 0;
       (wantEffect ? effectPipeline : restPipeline).render();
+      if (warmed) renderer.domElement.style.opacity = '';
+      warmed = false;
     },
   };
 }

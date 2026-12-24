@@ -6,21 +6,6 @@ Decide how many enemies a generated floor holds, where their packs stand and whi
 
 ## Requirements
 
-### Requirement: Density curve by depth step
-First-pass targets SHALL be 165–185 for Tenement (step 0), 180–198 for Foundry (step 1, reserving room for a later boss), and 240–300 plus 50 per floor(d / 2) step for Stacks, capped at 590–600. Only Stacks SHALL add packs toward min(600, ceil(floor cells × Build 136 theme density / 100)) as defined in `sector-growth`. All sectors SHALL cap spawns at 600. One tuning file SHALL document each value.
-
-#### Scenario: Stacks steps
-- **WHEN** Stacks floors 1, 4, 8 and 14 are generated
-- **THEN** their first-pass target ranges are 240 to 300, 340 to 400, 440 to 500 and 590 to 600
-
-#### Scenario: Counts inside the curve
-- **WHEN** 40 random seeds of tenement, foundry and Stacks floors 0 to 14 are generated
-- **THEN** every sector holds at most 600 spawns, and every Stacks floor at least 97 % of its area target
-
-#### Scenario: Deeper floors are denser
-- **WHEN** Stacks floors 1 and 9 are generated for seeds 1 to 20
-- **THEN** the median spawn total of floor 9 is at least that of floor 1
-
 ### Requirement: Campaign floor total
 Every generated floor of the 15 campaign zones SHALL hold 150 to 200 enemies in total, bosses and elites included, whatever its map size (owner decision, 21 Dec 2026). The total SHALL be reached with fewer packs: pack sizes, the spacing inside and between packs, and the map size SHALL not depend on it. The numbers SHALL be a campaign setting of their own, so the Stacks and the 600 spawn cap do not change with them.
 
@@ -37,8 +22,8 @@ Every generated floor of the 15 campaign zones SHALL hold 150 to 200 enemies in 
 - **THEN** every room on the shortest path from start to exit whose centre is more than 20 m from the start holds a pack; on a route too long for the floor's total the packs are spread along it, with at most 3 rooms in a row left empty
 
 #### Scenario: Endless play is separate
-- **WHEN** Stacks floors are generated
-- **THEN** their ranges, area target and cap are those of "Density curve by depth step"
+- **WHEN** the Stacks floor is generated
+- **THEN** its range, area target and cap are those of "Density per theme"
 
 ### Requirement: Pressure rises along the route
 Rooms SHALL be weighted by their progress, the walk distance of their centre from the start divided by that of the exit: below 0.25 weight 0.6 and no extra members, 0.25 to 0.5 weight 1.0, 0.5 to 0.75 weight 1.3 and one extra member per pack, from 0.75 weight 1.6 and two extra members.
@@ -51,7 +36,7 @@ Rooms SHALL be weighted by their progress, the walk distance of their centre fro
 No spawn SHALL stand within 12 m of the start, in the start room, or within 20 m of the start with a clear line of sight to it over floor cells.
 
 #### Scenario: Safe radius
-- **WHEN** 60 random sectors of every theme and Stacks floors 0 to 14 are generated
+- **WHEN** 60 random sectors of every theme are generated
 - **THEN** no spawn is within 12 m of the start and none is in the start room
 
 #### Scenario: Out of view
@@ -66,10 +51,10 @@ Every spawn SHALL stand on a floor cell without any prop, reachable on foot from
 - **THEN** every spawn cell is floor, carries no prop, is reachable from the start, is unique, and spawns of different packs are at least 2 m apart
 
 ### Requirement: Pack templates from roles
-Ordinary packs SHALL be built from templates of roles: squad (front 3-5, ranged 2-3, runner 1-2), skirmish (runner 3-5, front 2, ranged 1-2), firing line (ranged 3-5, front 2-3), heavy post (heavy 1, front 2-3, ranged 1-2), swarm (one swarm species), elite guard (elite 1, front 2-4, ranged 1-2, runner 1-2, heavy 0-1) and ambush (runner 3-5, front 2-3, ranged 1). Extra members from depth and progress go to the first non-elite role. Swarms use their species range and depth cap.
+Ordinary packs SHALL be built from templates of roles: squad (front 3-5, ranged 2-3, runner 1-2), skirmish (runner 3-5, front 2, ranged 1-2), firing line (ranged 3-5, front 2-3), heavy post (heavy 1, front 2-3, ranged 1-2), swarm (one swarm species), elite guard (elite 1, front 2-4, ranged 1-2, runner 1-2, heavy 0-1) and ambush (runner 3-5, front 2-3, ranged 1). Extra members from progress go to the first non-elite role. Swarms use their species range and depth cap.
 
 #### Scenario: Pack sizes stay readable near the surface
-- **WHEN** tenement, foundry and Stacks floor 2 sectors are generated for seeds 1 to 3
+- **WHEN** tenement, foundry and Stacks sectors are generated for seeds 1 to 3
 - **THEN** no pack has more than 16 members
 
 #### Scenario: Runners never alone
@@ -88,7 +73,7 @@ Every elite SHALL stand in a pack with at least 3 non-elite escorts, at least 3 
 - **THEN** every elite's pack has 3 or more non-elite members and 3 or more of them stand within 4 m of it
 
 #### Scenario: Elite share
-- **WHEN** tenement, foundry and Stacks floor 2 sectors are generated for seeds 1 to 3
+- **WHEN** tenement, foundry and Stacks sectors are generated for seeds 1 to 3
 - **THEN** each holds at least one elite per six packs
 
 ### Requirement: Front line toward the player
@@ -156,3 +141,14 @@ Placement SHALL draw only from the sector's spawns stream, so tiles, props and l
 #### Scenario: Same seed, same spawns
 - **WHEN** a sector is generated twice with the same theme, seed and depth
 - **THEN** both spawn lists are equal
+
+### Requirement: Density per theme
+First-pass targets SHALL be 165–185 for Tenement (step 0), 180–198 for Foundry (step 1, reserving room for a later boss), and 240–300 for the Stacks floor. Only Stacks SHALL add packs toward min(600, ceil(floor cells × Build 136 theme density / 100)) as defined in `sector-growth`. All sectors SHALL cap spawns at 600. One tuning file SHALL document each value.
+
+#### Scenario: Stacks target
+- **WHEN** the Stacks floor is generated
+- **THEN** its first-pass target range is 240 to 300
+
+#### Scenario: Counts inside the curve
+- **WHEN** 40 random seeds of tenement, foundry and Stacks floors are generated
+- **THEN** every sector holds at most 600 spawns, and every Stacks floor at least 97 % of its area target

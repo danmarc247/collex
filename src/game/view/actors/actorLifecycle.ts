@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import type { CharacterId } from '../../../engine/assets/manifest';
+import { setNeverDrawn } from '../../../engine/warmup';
 import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/sim';
 import { hash01 } from '../fx/shared';
@@ -70,7 +71,7 @@ export function createActorLifecycle({
       a.weapon = null;
     }
     a.weaponKey = '';
-    a.rig.mesh.visible = false;
+    setNeverDrawn(a.rig.mesh, true);
 
     const rigScale = figureScale(a.meshId, ENEMY_SIZE.understudy);
     a.bossVisual = createBossFigure(template, a.rig, rigScale, a.castingShadow);
@@ -131,7 +132,7 @@ export function createActorLifecycle({
     const mat = materials.get(role) as THREE.Material;
     const rig = pool.acquire(meshId, () => new CharacterRig(merged.get(meshId) as MergedCharacter, mat));
     rig.mesh.material = mat;
-    rig.mesh.visible = true;
+    setNeverDrawn(rig.mesh, false);
     initActorUserData(rig.mesh);
     rig.mesh.castShadow = false;
     rig.mesh.receiveShadow = false;
@@ -159,7 +160,7 @@ export function createActorLifecycle({
       a.sciFiChassis = null;
       a.kit = null;
     }
-    a.rig.mesh.visible = true;
+    setNeverDrawn(a.rig.mesh, false);
     a.deathTilt = 0;
     a.deathFlash = -1;
     a.deathFinished = false;

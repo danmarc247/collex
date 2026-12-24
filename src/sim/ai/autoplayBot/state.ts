@@ -19,6 +19,7 @@ export function createAutoplayBotState(): AutoplayBotState {
     pickups: 0,
     backtrackTicks: 0,
     cachedPath: [],
+    crossing: false,
     cachedGoalCell: -1,
     repathCooldown: 0,
     interactToggle: false,
@@ -43,6 +44,7 @@ export function resetNavigationForLevel(bot: AutoplayBotState, key: string): voi
   bot.missedShots = undefined;
   bot.ticksWithoutHit = 0;
   bot.cachedPath = [];
+  bot.crossing = false;
   bot.cachedGoalCell = -1;
   bot.repathCooldown = 0;
   bot.interactToggle = false;

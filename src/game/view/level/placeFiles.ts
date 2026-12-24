@@ -11,7 +11,7 @@ import { neededSets } from './index';
 import { TILESET_LANDMARKS } from './murals';
 import { SECONDARY_LANDMARKS } from './stations/landmarkAnchor';
 import { LIGHT_WALLS } from './stations/lightWallTuning';
-import { HUB_I_STATION_ASSETS } from './stations/stationBuilders';
+import { HUB_STATION_ASSETS } from './stations/stationModels';
 import { SECTORS, TILESETS, type TilesetId } from './tilesets';
 import { TIER } from './tuning';
 
@@ -56,12 +56,11 @@ export async function placeFiles(
   if (kits.has('ferrofluid_hound') || kits.has('void_fracture_hound')) {
     files.push('assets/characters/anim_hound.glb');
   }
-  if (!HUBS.has(id)) files.push(bossSpecForTileset(id).glbPath);
-  if (id === 'projection_sanctuary') {
-    for (const spec of Object.values(HUB_I_STATION_ASSETS)) {
+  if (HUBS.has(id)) {
+    for (const spec of Object.values(HUB_STATION_ASSETS)) {
       files.push(`assets/props/${spec.stationGlb}.glb`);
-      if (spec.operatorGlb) files.push(`assets/characters/${spec.operatorGlb}.glb`);
+      if (spec.operator) files.push(`assets/characters/${spec.operator.glb}.glb`);
     }
-  }
+  } else files.push(bossSpecForTileset(id).glbPath);
   return [...new Set(files.map(sitePath))];
 }

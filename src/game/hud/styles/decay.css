@@ -31,19 +31,6 @@
     transform: translateY(-1px);
   }
 }
-@keyframes label-jitter {
-  0%,
-  92% {
-    transform: none;
-  }
-  94% {
-    transform: translateX(2px);
-  }
-  97% {
-    transform: translateX(-1px);
-  }
-}
-
 @media (max-height: 600px) {
   .hints {
     display: none;

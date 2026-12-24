@@ -152,9 +152,9 @@ test('seed 7 operators, call boxes and clean hub reload', () => {
   const start = summarize(sim).npcs;
   expect(sim.world.query(Npc).filter((e) => must(e.get(Npc)).callsign).length).toBe(3);
   expect(start?.filter((n) => n.callsign)).toEqual([
-    expect.objectContaining({ id: 'quartermaster', x: 14.5, z: 10.5, state: 'idle_console' }),
-    expect.objectContaining({ id: 'optics_tech', x: 24, z: 29, state: 'idle_console' }),
-    expect.objectContaining({ id: 'telemetry_archivist', x: 4.5, z: 17.5, state: 'idle_console' }),
+    expect.objectContaining({ id: 'quartermaster', x: 16.5, z: 14, state: 'idle_console' }),
+    expect.objectContaining({ id: 'optics_tech', x: 29, z: 27, state: 'idle_console' }),
+    expect.objectContaining({ id: 'telemetry_archivist', x: 9, z: 15.5, state: 'idle_console' }),
   ]);
   run(sim, actions(), 12);
   expect(sim.npcs?.hub?.tick).toBe(12);
@@ -171,7 +171,7 @@ test('seed 7 operators, call boxes and clean hub reload', () => {
 test('curious turns 90 degrees, alert greets, then returns home', () => {
   const sim = makeSim({ scene: 'hub' });
   const op = () => must(summarize(sim).npcs?.find((n) => n.id === 'quartermaster'));
-  placePlayer(sim, 14.5, 11.7);
+  placePlayer(sim, 16.5, 15.2);
   run(sim, actions(), 7);
   expect(op().awareness).toBe(0.35);
   expect(op().yaw).toBeLessThan(Math.PI / 2);

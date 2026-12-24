@@ -115,27 +115,29 @@ describe('Hints are true', () => {
     }
   });
 
-  test('overheating: a protective ring ends it, standing elsewhere does not', () => {
-    expect(hint('hazard', 'overheating')).toContain('protective ring');
-    const overheatedAfter = (inRing: boolean) => {
+  test('overheating: distance from pools and vents helps, a protective ring helps most', () => {
+    expect(hint('hazard', 'overheating')).toMatch(/pools and vents.*protective ring/);
+    const heatAfter = (place: 'ring' | 'clear' | 'pool') => {
       const sim = createSim({ seed: 7, scene: 'hub' }) as SimInternal;
       const gone = deploySector2Zone(sim, 'sodium_lightbox');
       if (!gone.ok) throw new Error(gone.reason);
       for (const e of [...sim.world.query(Enemy)]) e.destroy();
       player(sim).set(Health, { hp: 1e5, max: 1e5 });
       const hazards = sim.act2Hazards as Act2FoundryHazardState;
-      const [ring] = hazards.landmarks;
-      if (!ring) throw new Error('no ring in this zone');
-      transitionAct2Zone(hazards, 'sodium_lightbox', 13, { pools: [], vents: [], landmarks: [ring] });
-      placePlayer(sim, inRing ? ring.x : ring.x + ring.shieldRadius + 2, ring.z);
+      const ring = must(hazards.landmarks[0]);
+      const from = ring.x + ring.shieldRadius + 2;
+      const pools = place === 'pool' ? [{ ...must(hazards.pools[0]), x: from, z: ring.z }] : [];
+      transitionAct2Zone(hazards, 'sodium_lightbox', 13, { pools, vents: [], landmarks: [ring] });
+      placePlayer(sim, place === 'ring' ? ring.x : from, ring.z);
       hazards.thermalMeter = 100;
       hazards.overheated = true;
       const { x, z } = must(player(sim).get(Position));
       run(sim, actions(), 300, () => placePlayer(sim, x, z));
-      return hazards.overheated;
+      return { heat: hazards.thermalMeter, overheated: hazards.overheated };
     };
-    expect(overheatedAfter(true)).toBe(false);
-    expect(overheatedAfter(false)).toBe(true);
+    const [ring, clear, pool] = [heatAfter('ring'), heatAfter('clear'), heatAfter('pool')];
+    expect([ring.overheated, clear.overheated, pool.overheated]).toEqual([false, false, true]);
+    expect(ring.heat).toBeLessThan(clear.heat);
   });
 
   test('burn: a dodge puts out part of the fire', () => {

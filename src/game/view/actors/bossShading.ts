@@ -24,6 +24,7 @@ import type * as THREE from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import { ailmentFlags, ailmentSurface } from './ailmentSurface';
 import type { BossModelSpec } from './bossSpecs';
+import { hitLight, hitSurface } from './hitTone';
 
 type F = Node<'float'>;
 type V = Node<'vec3'>;
@@ -33,7 +34,7 @@ export const BOSS_SHADING = {
   body: { metalness: 0.15, roughness: 0.55, lift: 0.07, fill: 0.02 },
   /** Colours at least this bright are not lifted. */
   liftUpTo: 0.2,
-  /** What a hit adds: to the outline, and to the whole surface. */
+  /** What a hit adds on dark floors: to the outline, and to the whole surface. */
   hitEdge: 1.6,
   hitBody: 0.07,
 } as const;
@@ -54,8 +55,9 @@ function edgeLight(tint: number, gain: F): V {
 export function shadeBoss(material: THREE.MeshStandardNodeMaterial, spec: BossModelSpec): void {
   const look = BOSS_SHADING;
   const flash = userData('flash', 'float') as unknown as F;
-  let light = materialEmissive.add(edgeLight(spec.accentColor, flash.mul(look.hitEdge).add(spec.edge) as F));
-  light = light.add(flash.mul(look.hitBody));
+  const struck = edgeLight(spec.accentColor, float(look.hitEdge) as F).add(look.hitBody) as unknown as V;
+  let light = materialEmissive.add(edgeLight(spec.accentColor, float(spec.edge) as F));
+  light = light.add(hitLight(struck, flash));
   // Patterns of a figure of 1.8 m, stretched to the height of the boss and carried along with it.
   const size = spec.targetHeight / 1.8;
   const from = positionWorld.sub(modelPosition).div(size) as unknown as V;
@@ -73,6 +75,6 @@ export function shadeBoss(material: THREE.MeshStandardNodeMaterial, spec: BossMo
     body = own.add(dark.mul(look.body.lift)) as unknown as V;
     light = light.add(dark.mul(look.body.fill));
   }
-  material.colorNode = ailing.tint(body);
+  material.colorNode = hitSurface(ailing.tint(body), flash, 0);
   material.emissiveNode = light;
 }

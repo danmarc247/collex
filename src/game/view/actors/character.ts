@@ -227,7 +227,6 @@ export class RigPool {
 
   release(id: string, rig: CharacterRig): void {
     rig.reset();
-    rig.afterUpdate = null;
     rig.root.removeFromParent();
     let list = this.free.get(id);
     if (!list) {

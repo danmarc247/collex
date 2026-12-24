@@ -89,7 +89,7 @@ describe('Automatic consumables of Outpost II', () => {
 
   test('A vial breaks when the rig would overheat, and one is gone', () => {
     const state = forge({ [COOLANT_ID]: 2 });
-    state.thermalMeter = ACT2_ZONE_HAZARD_PROFILES.sodium_lightbox.overheatThreshold - 0.05;
+    state.thermalMeter = ACT2_ZONE_HAZARD_PROFILES.sodium_lightbox.overheatThreshold - 0.01;
     const events = run(state);
     expect(count(events, 'coolantUsed')).toBe(1);
     expect(count(events, 'thermalOverheat')).toBe(0);
@@ -104,7 +104,7 @@ describe('Automatic consumables of Outpost II', () => {
     expect(count(run(cool, 60), 'coolantUsed')).toBe(0);
     expect(cool.hub.consumableInventory[COOLANT_ID]).toBe(1);
     const none = forge({});
-    none.thermalMeter = 99.95;
+    none.thermalMeter = 99.99;
     expect(count(run(none), 'thermalOverheat')).toBe(1);
   });
 

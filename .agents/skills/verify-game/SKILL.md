@@ -13,7 +13,7 @@ description: Use before every finished commit and whenever a test, build, snapsh
 4. `vitest run -c vitest.browser.config.ts`: engine integration tests in real Chromium.
 5. `vite build`.
 6. Playwright boots the deterministic URL, waits for `window.__game.ready`, asserts `window.__game.error === null` and no console errors.
-7. `window.__game.step(n)`, then compare `window.__game.snapshot()` with `tests/golden/*.json` and the page screenshot with its golden image.
+7. For each scene in `tests/e2e/boot.spec.ts`: 30 steps, one frame, check `window.__game.snapshot()` (errors, budgets), then compare the 3D picture with `tests/golden/scene-<scene>.webp`. The level hashes in `tests/golden/levels.json` belong to the unit tests of step 3.
 8. A second boot without `forceWebGL` asserts `snapshot().backend === 'webgpu'` when the environment offers WebGPU. This checks initialization only.
 9. `npx openspec validate --all`: every open change and spec is well formed.
 
@@ -69,7 +69,10 @@ await page.waitForFunction(() => window.__game && (window.__game.ready || window
 
 ## Golden files
 
-- Snapshot goldens are exact. Screenshot goldens allow a small pixel tolerance.
+- `levels.json` is exact. The pictures `scene-*.webp` (640 x 360, WebGL 2, seed 7, camera `play`) may differ in 100 pixels; the measurements behind this are in `playwright.config.ts`. Two loads are identical, so any difference on the same machine has a cause.
+- Compare only the pictures: `npm run test:visual` (needs a build). Take them again: `npm run test:visual:update` (builds first), then look at all five files before you commit them.
+- The pictures leave out the interface: its place title and hints fade by wall-clock time. They do not notice a light only 10 % darker, or anything outside the view of the camera.
+- A failed comparison leaves `-expected`, `-actual` and `-diff` pictures in `test-results/`; GitHub keeps them as the artifact `e2e-<shard>-...`.
 - Update goldens only when the change in output is intended, in the same commit, and say why. Never update goldens to make an unexplained failure pass: find the cause first.
 
 ## When something fails

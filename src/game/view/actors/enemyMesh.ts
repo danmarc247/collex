@@ -4,7 +4,7 @@
  * every figure on screen.
  */
 import * as THREE from 'three/webgpu';
-import { NEVER_DRAWN } from '../../../engine/warmup';
+import { setNeverDrawn } from '../../../engine/warmup';
 import type { EnemyKind } from '../../../sim/level';
 import type { CharacterRig } from './character';
 import type { FigureBatches, FigurePart } from './figureBatches';
@@ -153,8 +153,7 @@ function colorsOf(kind: string, pal: { body: number; plate: number; optic: numbe
 
 /** Hides the rig's own skinned mesh and describes the chassis that is drawn on its bones instead. */
 export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast'): SciFiChassis {
-  rig.mesh.visible = false;
-  rig.mesh.userData[NEVER_DRAWN] = true;
+  setNeverDrawn(rig.mesh, true);
 
   const pal = ARCHETYPE_PALETTE[kind] ?? DEFAULT_PALETTE;
   const colors = colorsOf(kind, pal);
@@ -212,8 +211,7 @@ export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast'):
   return {
     parts,
     dispose() {
-      rig.mesh.visible = true;
-      rig.mesh.userData[NEVER_DRAWN] = false;
+      setNeverDrawn(rig.mesh, false);
     },
   };
 }

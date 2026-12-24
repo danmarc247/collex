@@ -11,7 +11,7 @@ import {
   type HubOperatorGlbId,
   type HubStationGlbId,
   loadHubStationTemplate,
-} from '../../src/game/view/level/stations/stationBuilders';
+} from '../../src/game/view/level/stations/stationModels';
 
 /**
  * Files store compact numbers for -1 to 1, which wrap when a loader scales them carelessly. So every
@@ -80,13 +80,13 @@ describe('models keep the shape of their files', () => {
     const want = await sizeInFile(`/assets/props/${name}.glb`);
     const got = await loadHubStationTemplate(name);
     if (!got) throw new Error('not loaded');
-    expectSize(sizeOf(...got.parts.map((p) => p.geometry)), want);
+    expectSize(sizeOf(got.geometry), want);
   });
 
   test.each(OPERATORS)('outpost operator %s', async (name) => {
     const want = await sizeInFile(`/assets/characters/${name}.glb`);
     const got = await loadHubOperatorTemplate(name);
     if (!got) throw new Error('not loaded');
-    expectSize(sizeOf(...got.parts.map((p) => p.geometry)), want);
+    expectSize(sizeOf(got.geometry), want);
   });
 });

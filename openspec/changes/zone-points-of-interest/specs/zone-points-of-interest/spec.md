@@ -15,6 +15,13 @@ Each floor of `subdeck_media` and `cyanotype_vault` SHALL hold one point of inte
 - **WHEN** a floor is finished without touching its points of interest
 - **THEN** the exit opens as usual
 
+### Requirement: In plain sight
+A point of interest SHALL stand where no wall hides its sign from the play camera at its starting angle, unless the floor has no such place for it.
+
+#### Scenario: In plain sight
+- **WHEN** the floors of both Zones are generated on 100 seeds
+- **THEN** a wall stands between the play camera at its starting angle and the sign on at most 2 % of them
+
 ### Requirement: Locked store
 A locked store SHALL open when its marked guard group is dead, and SHALL then drop one item of the Zone's level and one stim. The item SHALL be of the highest tier the character level allows, at most tier 3. A store SHALL pay once per Zone run.
 

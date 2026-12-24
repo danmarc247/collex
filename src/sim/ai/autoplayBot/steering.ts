@@ -2,11 +2,28 @@
 
 import { hexToWorld } from '../../hex';
 import { cellAt, isLineClear } from '../../nav';
-import type { Sim } from '../../sim';
+import type { NavGrid, Sim } from '../../sim';
 import { type FloorHazardZone, segmentHitsHazard } from './hazards';
 import { findHexPath } from './paths';
 import { tmpWorld } from './scratch';
 import type { AutoplayBotState } from './types';
+
+/** Drops the waypoints already reached. The next one, or null at the end of the path. */
+export function nextWaypoint(
+  nav: NavGrid,
+  bot: AutoplayBotState,
+  px: number,
+  pz: number,
+): { x: number; z: number } | null {
+  while (bot.cachedPath.length > 0) {
+    const cell = bot.cachedPath[0] as number;
+    const col = cell % nav.w;
+    const at = hexToWorld(col, (cell - col) / nav.w, tmpWorld);
+    if (Math.hypot(at.x - px, at.z - pz) >= 0.55) return at;
+    bot.cachedPath.shift();
+  }
+  return null;
+}
 
 export function steerAlongPath(
   sim: Sim,
@@ -51,37 +68,16 @@ export function steerAlongPath(
   if (bot.cachedGoalCell !== goalCell || bot.cachedPath.length === 0 || bot.repathCooldown <= 0) {
     bot.cachedPath = findHexPath(nav, startCell, goalCell, bot.blacklistedCells, hazardCells);
     bot.cachedGoalCell = goalCell;
+    bot.crossing =
+      hazardCells !== null && bot.cachedPath.some((cell) => cell !== goalCell && hazardCells.has(cell));
     bot.repathCooldown = 24;
   } else {
     bot.repathCooldown--;
   }
 
-  // Advance past waypoints already reached.
-  while (bot.cachedPath.length > 0) {
-    const headCell = bot.cachedPath[0] as number;
-    const hc = headCell % nav.w;
-    const hr = (headCell - hc) / nav.w;
-    const pt = hexToWorld(hc, hr, tmpWorld);
-    if (Math.hypot(pt.x - px, pt.z - pz) < 0.55) {
-      bot.cachedPath.shift();
-    } else {
-      break;
-    }
-  }
-
-  let tx = goalX;
-  let tz = goalZ;
-  if (bot.cachedPath.length > 0) {
-    const nextCell = bot.cachedPath[0] as number;
-    const nc = nextCell % nav.w;
-    const nr = (nextCell - nc) / nav.w;
-    const pt = hexToWorld(nc, nr, tmpWorld);
-    tx = pt.x;
-    tz = pt.z;
-  }
-
-  const dx = tx - px;
-  const dz = tz - pz;
+  const next = nextWaypoint(nav, bot, px, pz);
+  const dx = (next?.x ?? goalX) - px;
+  const dz = (next?.z ?? goalZ) - pz;
   const len = Math.hypot(dx, dz);
   if (len < 1e-4) return { moveX: 0, moveZ: 0 };
   return { moveX: dx / len, moveZ: dz / len };

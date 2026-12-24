@@ -1,14 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { QUALITY } from '../../src/engine/quality';
-import { createActorsView } from '../../src/game/view/actors';
 import type { OperatorScene } from '../../src/game/view/level/stations/operatorFigure';
 import { createStations, type StationsPart } from '../../src/game/view/level/stations/stationsView';
-import type { FrameInfo, ViewContext } from '../../src/game/view/types';
-import { createSim, destroySim } from '../../src/sim/create';
 import { buildLevel } from '../../src/sim/level';
-import type { Sim } from '../../src/sim/sim';
-import { IsPlayer, Position, PrevPosition } from '../../src/sim/traits';
 
 const DT = 1 / 60;
 const FAR = { x: 500, z: 500 };
@@ -68,8 +62,10 @@ function turns(root: THREE.Object3D, frames: number, step: (i: number) => void):
   return most;
 }
 
-async function outpostOne(run: (part: StationsPart, operators: THREE.Object3D[]) => Promise<void> | void) {
-  const part = createStations(buildLevel('hub', 7, 0), material);
+type Run = (part: StationsPart, operators: THREE.Object3D[]) => void;
+const outpostOne = (run: Run) => outpost(0, run);
+async function outpost(depth: number, run: Run) {
+  const part = createStations(buildLevel('hub', 7, depth), material);
   await part.ready;
   if (!part.mesh) throw Error('no stations');
   scene.add(part.mesh);
@@ -80,7 +76,7 @@ async function outpostOne(run: (part: StationsPart, operators: THREE.Object3D[])
   });
   try {
     expect(operators).toHaveLength(3);
-    await run(part, operators);
+    run(part, operators);
   } finally {
     part.dispose();
     part.mesh.removeFromParent();
@@ -190,92 +186,25 @@ test('Out of view: nothing moves until the operator is seen again', async () => 
   });
 });
 
-test('Draw calls: an operator is at most two drawings, half of what it was', async () => {
+test('Draw calls: an operator is one drawing', async () => {
   await outpostOne((_part, operators) => {
     for (const operator of operators) {
       const meshes: THREE.Object3D[] = [];
       operator.traverse((o) => {
         if (o instanceof THREE.Mesh) meshes.push(o);
       });
-      expect(meshes.length).toBeLessThanOrEqual(2);
+      expect(meshes).toHaveLength(1);
     }
   });
 });
 
-/** Runs the figures of one outpost and gives the bones of the person at the shop. */
-async function shopOf(
-  depth: number,
-  reducedMotion: boolean,
-  run: (step: () => void, person: THREE.Object3D, sim: Sim) => void,
-) {
-  const sim = createSim({ seed: 7, scene: 'hub', depth });
-  const shop = sim.level.stations.find((s) => s.kind === 'merchant');
-  if (!shop) throw Error('no shop');
-  const ctx = {
-    renderer,
-    scene,
-    camera,
-    quality: QUALITY.high,
-    testMode: true,
-    reducedMotion,
-  } as ViewContext;
-  const view = createActorsView(ctx, sim);
-  await view.ready;
-  const hero = sim.world.queryFirst(IsPlayer, Position);
-  const a = (shop.rot * Math.PI) / 2;
-  const at = { x: shop.x + Math.sin(a) * 9, z: shop.z + Math.cos(a) * 9 };
-  hero?.set(Position, at);
-  hero?.set(PrevPosition, at);
-  see(shop.x, shop.z);
-  let tick = 0;
-  const step = () => {
-    tick++;
-    const frame: FrameInfo = {
-      tick,
-      alpha: 1,
-      time: tick * DT,
-      dt: DT,
-      focus: { x: shop.x, z: shop.z },
-      azimuth: 0,
-    };
-    view.update(sim, [], frame);
-  };
-  try {
-    step();
-    step();
-    const person = view.staff().find((s) => s.station === 'merchant')?.root;
-    if (!person) throw Error('nobody at the shop');
-    run(step, person, sim);
-  } finally {
-    view.dispose();
-    destroySim(sim);
-  }
-}
-
-test.each([1, 2, 3, 4])(
-  'Staff works: at the shop of outpost %i (counted from 0) arms move',
-  async (depth) => {
-    await shopOf(depth, false, (step, person) => {
-      const most = turns(person, 1100, step);
-      expect(most.get('head')).toBeGreaterThan(0.02);
-      expect(most.get('lowerarm.r') ?? most.get('lowerarmr')).toBeGreaterThan(0.2);
-    });
-  },
-);
-
-test('Staff with reduced motion: still pose, only the head follows the player', async () => {
-  await shopOf(1, true, (step, person, sim) => {
-    const alone = turns(person, 300, step);
-    expect(Math.max(...alone.values())).toBeLessThan(1e-6);
-    const yaw = person.rotation.y;
-    const hero = sim.world.queryFirst(IsPlayer, Position);
-    const at = { x: person.position.x - 1.5, z: person.position.z + 2 };
-    hero?.set(Position, at);
-    hero?.set(PrevPosition, at);
-    const near = turns(person, 120, step);
-    for (const [joint, turn] of near)
-      if (joint === 'head') expect(turn).toBeGreaterThan(0.1);
-      else expect(turn, joint).toBeLessThan(1e-6);
-    expect(person.rotation.y).toBe(yaw);
+test.each([1, 2, 3, 4])('Staff works: the people of outpost %i (counted from 0) work too', async (depth) => {
+  await outpost(depth, (part, operators) => {
+    for (const operator of operators) {
+      const { x, z } = placeOf(operator);
+      see(x, z);
+      const most = turns(operator, 1200, (i) => part.update(i * DT, sceneWith()));
+      for (const joint of ['head', 'forearm_r']) expect(most.get(joint)).toBeGreaterThan(0.05);
+    }
   });
 });

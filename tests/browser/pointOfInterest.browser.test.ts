@@ -1,6 +1,7 @@
 /** Map marker, offer card and signs of the points of interest (openspec: zone-points-of-interest). */
 import * as THREE from 'three/webgpu';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { LOOK } from '../../src/engine/look';
 import { createCameraRig } from '../../src/game/camera';
 import { createHud, createHudStore } from '../../src/game/hud';
 import { pointMarkers } from '../../src/game/hud/minimap/pointMarker';
@@ -168,4 +169,71 @@ test('signs: the offer loses its item and its warning once it is taken', () => {
   view.update(sim, frame, false);
   expect(observeWorld(sim).point?.used).toBe(true);
   expect(sign?.visible).toBe(false);
+});
+
+test('signs: every guard arrow stands out in the picture, also in front of a lamp', async () => {
+  const [W, H] = [1280, 720];
+  const { sim, point } = enter('store');
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  host.append(canvas);
+  const renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  cleanups.push(() => renderer.dispose());
+  await renderer.init();
+  renderer.toneMapping = LOOK.toneMapping;
+  renderer.toneMappingExposure = LOOK.exposure;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 2));
+  const view = createPointOfInterestView(scene, sim.level);
+  if (!view) throw new Error('no view');
+  cleanups.push(() => view.dispose());
+  const guards = observeWorld(sim).point?.guards ?? [];
+  const middle = {
+    x: guards.reduce((sum, g) => sum + g.x, 0) / guards.length,
+    z: guards.reduce((sum, g) => sum + g.z, 0) / guards.length,
+  };
+  const rig = createCameraRig(W / H);
+  cleanups.push(() => rig.dispose());
+  rig.snap(middle.x, middle.z);
+  rig.update(middle, null, 1 / 60, 0);
+  rig.camera.updateMatrixWorld(true);
+  /** Orange and black pixels within 24 px of each arrow. */
+  const measure = async (ground: number) => {
+    scene.background = new THREE.Color(ground);
+    view.update(sim, { tick: 1, alpha: 1, time: 0, dt: 1 / 60, focus: point, azimuth: rig.azimuth }, true);
+    await new Promise(requestAnimationFrame);
+    renderer.render(scene, rig.camera);
+    const copy = document.createElement('canvas');
+    copy.width = W;
+    copy.height = H;
+    const g = copy.getContext('2d') as CanvasRenderingContext2D;
+    g.drawImage(canvas, 0, 0);
+    const { data } = g.getImageData(0, 0, W, H);
+    return view.group.children
+      .filter((c) => c.name.startsWith('guard_mark_'))
+      .map((arrow) => {
+        const at = arrow.position.clone().project(rig.camera);
+        const [cx, cy] = [Math.round(((at.x + 1) / 2) * W), Math.round(((1 - at.y) / 2) * H)];
+        const seen = { fill: 0, edge: 0 };
+        for (let y = cy - 24; y <= cy + 24; y++)
+          for (let x = cx - 24; x <= cx + 24; x++) {
+            const [r = 0, gr = 0, b = 0] = data.subarray((y * W + x) * 4, (y * W + x) * 4 + 3);
+            if (r > 150 && r - b > 90 && r - gr > 40) seen.fill++;
+            if (r + gr + b < 40) seen.edge++;
+          }
+        return seen;
+      });
+  };
+  for (const ground of [0xffe2a8, 0x8a7a66]) {
+    const marks = await measure(ground);
+    expect(marks).toHaveLength(guards.length);
+    for (const mark of marks) {
+      expect(mark.fill).toBeGreaterThan(80);
+      expect(mark.edge).toBeGreaterThan(40);
+    }
+  }
+  for (const e of [...sim.world.query(Enemy)]) e.destroy();
+  step(sim, noActions());
+  for (const mark of await measure(0xffe2a8)) expect(mark).toEqual({ fill: 0, edge: 0 });
 });

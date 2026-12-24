@@ -68,93 +68,6 @@ The story SHALL consist of 17 chapters numbered in told order, each starting wit
 - **WHEN** every choice path through each chapter knot is walked depth first (bounded by 60,000 steps and depth 80) under three variable settings (a fresh game, a game of high trust and knowledge, a game of high friction)
 - **THEN** each path ends in a state with no choices and no content line lacks a `#line:` tag
 
-### Requirement: Chapter unlock rules
-A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and the chapter has not been told. `due(ctx)` SHALL start the first ready chapter of kind take, broadcast, scene or finale in told order, at most one per call and not within 1,200 steps of the previous chapter (the finale is exempt). `greet(station, ctx)` SHALL start the first ready talk chapter held at that station. A told chapter SHALL never be shown again.
-
-#### Scenario: Unlock table
-- **WHEN** `chapter_ready(n)` is evaluated (know() is knowledge earned plus passive knowledge)
-- **THEN** it follows this table:
-
-| Chapter | Rule |
-|---|---|
-| 1 | in a sector: the scene is tenement, foundry or stacks, or the zone belongs to Sector III, IV or V |
-| 2 | station merchant, and sectors cleared >= 1 or deaths >= 1 |
-| 3 | scene foundry, or in a sector with kills >= 40 |
-| 4 | in a sector, sectors cleared >= 2, chapter 1 told |
-| 5 | a zone of Sector III, IV or V, or scene stacks with best depth >= 2; know() >= 20 |
-| 6 | station supervisor, and (supervisor trust >= 4 or know() >= 25) |
-| 7 | station gaffer, and (deaths >= 2 or friction >= 20) |
-| 8 | scene foundry or stacks, or a zone of Sector III, IV or V; sectors cleared >= 3, know() >= 30 |
-| 9 | a zone of Sector IV or V, or scene stacks with best depth >= 5; know() >= 35 |
-| 10 | in a sector, compliance >= 55, kills >= 150 |
-| 11 | station proptable, know() >= 40 |
-| 12 | station dubbing, and (know() >= 45 or dubbing trust >= 5) |
-| 13 | a zone of Sector V, or scene stacks with best depth >= 7; know() >= 55 |
-| 14 | station supervisor of Outpost IV or V, chapter 6 told, know() >= 65 |
-| 15 | station gate of Outpost V after `hub5_ludo_all_zones_clear`, chapter 14 told, know() >= 80 |
-| 16 | zone `wet_room_finale` (the final map after Sector 5), chapter 15 told; knowledge 90 is asked for once, at the gate |
-| 17 | never due alone; reached from `chapter_16_sovereign_down` |
-
-#### Scenario: Sector entry unlocks chapter 1
-- **WHEN** `due` is called on a fresh director with the scene `tenement` at tick 600
-- **THEN** the first line carries the card `CHAPTER ONE: CYCLE FORTY-ONE`
-
-#### Scenario: Chapter 2 needs a cleared sector or a death
-- **WHEN** the merchant station opens at the hub with 0 sectors cleared and 0 deaths
-- **THEN** a plain greeting is returned; with 1 sector cleared (or 1 death) the first line carries the card `CHAPTER TWO: THE FOURTH COFFEE` and a conversation with 3 choices is open
-
-#### Scenario: Chapter 3 follows the Foundry or forty kills
-- **WHEN** `due` is called on a fresh director in the Foundry
-- **THEN** chapter 1 comes first (it is earlier in told order); and in the Tenement with 39 kills a later call returns nothing, while with 40 kills it returns `CHAPTER THREE: APPROVED UPRISING`
-
-#### Scenario: Chapter 5 needs depth two and knowledge twenty
-- **WHEN** the scene is the Stacks with best depth 2, deaths 2 and friction 20 (passive knowledge 4 + 5 + 2 = 11, so know() = 11)
-- **THEN** chapter 5 is not due; with best depth 4, deaths 6 and friction 40 (passive 12 + 10 + 4 = 26, capped at 25) it is due and `CHAPTER FIVE: UMBRELLA MARGINS` is returned
-
-#### Scenario: Chapter 7 needs deaths or friction at the Gaffer
-- **WHEN** the Gaffer's station opens with deaths 1 and friction 19
-- **THEN** a plain greeting is returned; with deaths 2 (or friction 20) the card `CHAPTER SEVEN: THE CORRECT WAY TO FALL DOWN` is returned
-
-#### Scenario: Chapter 10 needs compliance 55 and 150 kills
-- **WHEN** chapters 1 and 3 are already told and, in a sector, `due` is called with compliance 54 and kills 150, then with compliance 55 and kills 149, then with compliance 55 and kills 150
-- **THEN** chapter 10 is returned only on the third call
-
-#### Scenario: Talk chapters wait for their station
-- **WHEN** `due` is called at the hub with 5 sectors cleared, 5 deaths and friction 50
-- **THEN** nothing is returned, because chapters 2, 6, 7, 11, 12, 14 and 15 are conversations that only `greet` can start
-
-#### Scenario: Chapter gap and once only
-- **WHEN** chapter 1 is shown at tick 1000 and `due` is called again at tick 1100 in a context where chapter 3 is ready
-- **THEN** nothing is returned; at tick 2200 chapter 3 is returned; and a chapter already told is never returned again
-
-#### Scenario: A full run unlocks every chapter once
-- **WHEN** a scripted run raises sectors cleared, deaths, friction, compliance, kills and best depth step by step, visiting each station in turn
-- **THEN** the cards shown are exactly those of chapters 1 to 16 in told order, `seenChapters()` lists 1 to 16, and the finale conversation is open
-
-#### Scenario: Finale needs chapter 15 and knowledge ninety
-- **WHEN** a fresh director is given a context with zone `wet_room_finale`, 100 deaths and friction 100
-- **THEN** the card `CHAPTER SIXTEEN: TURN OFF THE RAIN` is not returned (chapter 15 is untold)
-
-#### Scenario: The finale is told whatever happened on the way in
-- **WHEN** chapter 15 is told and know() falls below 90 after the player has passed the gate into `wet_room_finale`
-- **THEN** chapter 16 is still due there
-
-#### Scenario: Nothing else is told in the final map
-- **WHEN** chapters 10 and 13 are untold, their conditions hold and the zone is `wet_room_finale`
-- **THEN** neither of them is due there
-
-#### Scenario: No finale on a Stacks floor
-- **WHEN** chapter 15 is told, know() is 90 and `due` is called on a Stacks floor at depth 10 or more
-- **THEN** chapter 16 is not returned; in the zone `wet_room_finale` it is
-
-#### Scenario: The campaign tells every chapter without a Stacks floor
-- **WHEN** a run goes through the zones of Sectors I to V in order, visits each station in turn and never enters the Stacks
-- **THEN** chapters 1 to 16 are shown in told order and chapter 16 is shown in `wet_room_finale`
-
-#### Scenario: The station panel starts a talk chapter
-- **WHEN** a station panel in an outpost asks for that station's plain greeting while a talk chapter held there is ready and the character who holds it works in that outpost
-- **THEN** the chapter starts instead of the greeting; where another character works the station, the plain greeting plays
-
 ### Requirement: Delivery kinds
 Each chapter SHALL have one kind in `src/game/story/table.ts`. A take SHALL deliver its card and first line at once and drain the rest one per bark window inside a sector, at priority 55. Broadcasts and scenes SHALL deliver every line at once. A talk SHALL be a conversation held at its station; the finale SHALL be a conversation opened by `due`.
 
@@ -194,18 +107,18 @@ Each chapter SHALL have one kind in `src/game/story/table.ts`. A take SHALL deli
 - **THEN** the first call returns nothing and the conversation is still readable; at T + 1800 it is gone
 
 ### Requirement: Knowledge and trust
-Ink SHALL hold earned `knowledge` (0 to 100) and five trust values (0 to 10; merchant starts at 3, the others at 2), with `know() = min(100, knowledge + passive())` and `passive() = min(25, deaths * 2 + friction / 4 + best_depth)` in integer division. Commerce SHALL raise a vendor's trust by 1 on every fourth trade while it is below 6. `band(t)` SHALL be 0 for trust 0 to 2, 1 for 3 to 5, 2 for 6 to 8, 3 for 9 and 10; `kband()` SHALL be 0 below know() 25, 1 for 25 to 54, 2 from 55.
+Ink SHALL hold earned `knowledge` (0 to 100) and five trust values (0 to 10; merchant starts at 3, the others at 2), with `know() = min(100, knowledge + passive())` and `passive() = min(25, deaths * 2 + friction / 4)` in integer division. Commerce SHALL raise a vendor's trust by 1 on every fourth trade while it is below 6. `band(t)` SHALL be 0 for trust 0 to 2, 1 for 3 to 5, 2 for 6 to 8, 3 for 9 and 10; `kband()` SHALL be 0 below know() 25, 1 for 25 to 54, 2 from 55.
 
 #### Scenario: What counts as a trade
 - **WHEN** a vendor event arrives
 - **THEN** merchant, gaffer and supervisor count buy or sell, proptable counts scrap, calibrate or socket, dubbing counts reroll, and the vending machine only counts pulls
 
 #### Scenario: Mirrors follow the context
-- **WHEN** `onEvents` is called with deaths 5, friction 40, sectors cleared 2, best depth 3
-- **THEN** the ink variables `deaths`, `friction`, `sectors` and `best_depth` read 5, 40, 2 and 3
+- **WHEN** `onEvents` is called with deaths 5, friction 40, sectors cleared 2
+- **THEN** the ink variables `deaths`, `friction` and `sectors` read 5, 40 and 2
 
 #### Scenario: Passive knowledge is capped
-- **WHEN** deaths 20, friction 100 and best depth 30 are set
+- **WHEN** deaths 20 and friction 100 are set
 - **THEN** `passive()` is 25 and, with knowledge 90, `know()` is 100
 
 #### Scenario: Knowledge is clamped
@@ -283,7 +196,7 @@ When a station panel opens and no chapter is ready there, `greet` SHALL visit `g
 - **THEN** the lines come from `bark_vend_brick`, `bark_vend_win` (grade by tier) and `bark_vend_denied`
 
 #### Scenario: Entering each scene
-- **WHEN** a `level` event arrives for hub, tenement, foundry and stacks (each with a fresh director)
+- **WHEN** a `level` event arrives for hub, tenement and foundry (each with a fresh director)
 - **THEN** each returns a line from its scene knot (or K-03's scrap or K-04's thought), and an `exitOpen` event returns a `bark_exit_` line
 
 #### Scenario: K-04's own lines are rare
@@ -411,3 +324,90 @@ The Pale Sovereign SHALL speak under the speaker tag `sovereign` as a polite hos
 #### Scenario: Silence during the fight
 - **WHEN** Silence starts while the Pale Sovereign stands
 - **THEN** `chapter_16_sovereign_silence` plays, it sits down, and the same last words are offered as at the pivot
+
+### Requirement: Chapter unlock conditions
+A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and the chapter has not been told. `due(ctx)` SHALL start the first ready chapter of kind take, broadcast, scene or finale in told order, at most one per call and not within 1,200 steps of the previous chapter (the finale is exempt). `greet(station, ctx)` SHALL start the first ready talk chapter held at that station. A told chapter SHALL never be shown again.
+
+#### Scenario: Unlock table
+- **WHEN** `chapter_ready(n)` is evaluated (know() is knowledge earned plus passive knowledge)
+- **THEN** it follows this table:
+
+| Chapter | Rule |
+|---|---|
+| 1 | in a sector: the scene is tenement, foundry or stacks, or the zone belongs to Sector III, IV or V |
+| 2 | station merchant, and sectors cleared >= 1 or deaths >= 1 |
+| 3 | scene foundry, or in a sector with kills >= 40 |
+| 4 | in a sector, sectors cleared >= 2, chapter 1 told |
+| 5 | a zone of Sector III, IV or V; know() >= 20 |
+| 6 | station supervisor, and (supervisor trust >= 4 or know() >= 25) |
+| 7 | station gaffer, and (deaths >= 2 or friction >= 20) |
+| 8 | scene foundry, or a zone of Sector III, IV or V; sectors cleared >= 3, know() >= 30 |
+| 9 | a zone of Sector IV or V; know() >= 35 |
+| 10 | in a sector, compliance >= 55, kills >= 150 |
+| 11 | station proptable, know() >= 40 |
+| 12 | station dubbing, and (know() >= 45 or dubbing trust >= 5) |
+| 13 | a zone of Sector V; know() >= 55 |
+| 14 | station supervisor of Outpost IV or V, chapter 6 told, know() >= 65 |
+| 15 | station gate of Outpost V after `hub5_ludo_all_zones_clear`, chapter 14 told, know() >= 80 |
+| 16 | zone `wet_room_finale` (the final map after Sector 5), chapter 15 told; knowledge 90 is asked for once, at the gate |
+| 17 | never due alone; reached from `chapter_16_sovereign_down` |
+
+#### Scenario: Sector entry unlocks chapter 1
+- **WHEN** `due` is called on a fresh director with the scene `tenement` at tick 600
+- **THEN** the first line carries the card `CHAPTER ONE: CYCLE FORTY-ONE`
+
+#### Scenario: Chapter 2 needs a cleared sector or a death
+- **WHEN** the merchant station opens at the hub with 0 sectors cleared and 0 deaths
+- **THEN** a plain greeting is returned; with 1 sector cleared (or 1 death) the first line carries the card `CHAPTER TWO: THE FOURTH COFFEE` and a conversation with 3 choices is open
+
+#### Scenario: Chapter 3 follows the Foundry or forty kills
+- **WHEN** `due` is called on a fresh director in the Foundry
+- **THEN** chapter 1 comes first (it is earlier in told order); and in the Tenement with 39 kills a later call returns nothing, while with 40 kills it returns `CHAPTER THREE: APPROVED UPRISING`
+
+#### Scenario: Chapter 5 needs Sector III and knowledge twenty
+- **WHEN** the zone is `bloom_gallery`, with deaths 2 and friction 20 (passive knowledge 4 + 5 = 9, so know() = 9)
+- **THEN** chapter 5 is not due; with deaths 6 and friction 40 (passive 12 + 10 = 22) it is due and `CHAPTER FIVE: UMBRELLA MARGINS` is returned
+
+#### Scenario: Chapter 7 needs deaths or friction at the Gaffer
+- **WHEN** the Gaffer's station opens with deaths 1 and friction 19
+- **THEN** a plain greeting is returned; with deaths 2 (or friction 20) the card `CHAPTER SEVEN: THE CORRECT WAY TO FALL DOWN` is returned
+
+#### Scenario: Chapter 10 needs compliance 55 and 150 kills
+- **WHEN** chapters 1 and 3 are already told and, in a sector, `due` is called with compliance 54 and kills 150, then with compliance 55 and kills 149, then with compliance 55 and kills 150
+- **THEN** chapter 10 is returned only on the third call
+
+#### Scenario: Talk chapters wait for their station
+- **WHEN** `due` is called at the hub with 5 sectors cleared, 5 deaths and friction 50
+- **THEN** nothing is returned, because chapters 2, 6, 7, 11, 12, 14 and 15 are conversations that only `greet` can start
+
+#### Scenario: Chapter gap and once only
+- **WHEN** chapter 1 is shown at tick 1000 and `due` is called again at tick 1100 in a context where chapter 3 is ready
+- **THEN** nothing is returned; at tick 2200 chapter 3 is returned; and a chapter already told is never returned again
+
+#### Scenario: A full run unlocks every chapter once
+- **WHEN** a scripted run raises sectors cleared, deaths, friction, compliance and kills step by step, visiting each station in turn
+- **THEN** the cards shown are exactly those of chapters 1 to 16 in told order, `seenChapters()` lists 1 to 16, and the finale conversation is open
+
+#### Scenario: Finale needs chapter 15 and knowledge ninety
+- **WHEN** a fresh director is given a context with zone `wet_room_finale`, 100 deaths and friction 100
+- **THEN** the card `CHAPTER SIXTEEN: TURN OFF THE RAIN` is not returned (chapter 15 is untold)
+
+#### Scenario: The finale is told whatever happened on the way in
+- **WHEN** chapter 15 is told and know() falls below 90 after the player has passed the gate into `wet_room_finale`
+- **THEN** chapter 16 is still due there
+
+#### Scenario: Nothing else is told in the final map
+- **WHEN** chapters 10 and 13 are untold, their conditions hold and the zone is `wet_room_finale`
+- **THEN** neither of them is due there
+
+#### Scenario: No finale outside the final map
+- **WHEN** chapter 15 is told, know() is 90 and `due` is called in the scene `stacks` without the final map
+- **THEN** chapter 16 is not returned; in the zone `wet_room_finale` it is
+
+#### Scenario: The campaign tells every chapter
+- **WHEN** a run goes through the zones of Sectors I to V in order and visits each station in turn
+- **THEN** chapters 1 to 16 are shown in told order and chapter 16 is shown in `wet_room_finale`
+
+#### Scenario: The station panel starts a talk chapter
+- **WHEN** a station panel in an outpost asks for that station's plain greeting while a talk chapter held there is ready and the character who holds it works in that outpost
+- **THEN** the chapter starts instead of the greeting; where another character works the station, the plain greeting plays

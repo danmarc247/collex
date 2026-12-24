@@ -71,7 +71,7 @@ export function createCrowdDraw(
       a.rig.acc = 0;
       a.rig.update(acc, speed);
       // Hit flash and flinch.
-      const f = Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
+      const f = ctx.reduceFlashing ? 0 : Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
       a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
       a.bossVisual?.hit(a.flashT0, frame.time, ctx.reduceFlashing === true);
       a.bossVisual?.setAilments(a.ailments);

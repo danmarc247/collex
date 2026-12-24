@@ -495,7 +495,7 @@ describe('loader integration with Sector residency tracking', () => {
     // Hero K-04 ('auditor') + 'medium' anim family must stay pinned to 'core' even with explicit scope.
     const hero = await loadCharacter('auditor', 'sector-1');
     const enforcer = await loadCharacter('enforcer');
-    const merchant = await loadCharacter('merchant', 'sector-2');
+    const runner = await loadCharacter('runner', 'sector-2');
 
     const statsLoaded = getAssetMemoryStats();
     expect(statsLoaded.countsByKind.character - statsInitial.countsByKind.character).toBe(3);
@@ -528,13 +528,13 @@ describe('loader integration with Sector residency tracking', () => {
     expect(auditorRecords[0]?.texDispose).not.toHaveBeenCalled();
     expect(auditorRecords[0]?.matDispose).not.toHaveBeenCalled();
 
-    const merchantRecords = recordsByPath.get('/assets/characters/merchant.glb') ?? [];
-    expect(merchantRecords).toHaveLength(1);
-    expect(merchantRecords[0]?.geoDispose).not.toHaveBeenCalled();
+    const runnerRecords = recordsByPath.get('/assets/characters/runner.glb') ?? [];
+    expect(runnerRecords).toHaveLength(1);
+    expect(runnerRecords[0]?.geoDispose).not.toHaveBeenCalled();
 
-    // K-04 hero & medium anim remain cached and un-evictable; merchant ('sector-2') also stays cached.
+    // K-04 hero & medium anim remain cached and un-evictable; runner ('sector-2') also stays cached.
     expect(await loadCharacter('auditor')).toBe(hero);
-    expect(await loadCharacter('merchant')).toBe(merchant);
+    expect(await loadCharacter('runner')).toBe(runner);
     expect(await loadAnim('medium')).toBe(hero.clips);
 
     // Evicted enforcer was removed from characters Map so reloading fetches a fresh template.

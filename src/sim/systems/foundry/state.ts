@@ -29,6 +29,7 @@ export function createAct2FoundryHazardState(
     zoneId,
     thermalMeter: 0,
     overheated: false,
+    heatWarned: false,
     resonancePhase: 0,
     resonanceIntensity: 0,
     inLandmarkShield: false,
@@ -76,6 +77,7 @@ export function transitionAct2Zone(
   if (nextZoneId === 'hub_foundry') {
     state.thermalMeter = 0;
     state.overheated = false;
+    state.heatWarned = false;
   }
 }
 
@@ -86,6 +88,7 @@ export function transitionAct2Zone(
 export function resetAct2HazardExposure(state: Act2FoundryHazardState): void {
   state.thermalMeter = 0;
   state.overheated = false;
+  state.heatWarned = false;
   state.resonancePhase = 0;
   state.resonanceIntensity = 0;
   state.inLandmarkShield = false;

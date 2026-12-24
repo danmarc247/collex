@@ -9,8 +9,8 @@
 
 | Collex Term | Classic ARPG Equivalent | Where Display Label Lives (1-Place Rename) |
 |---|---|---|
-| **Integrity** | Health / Life (HP) | `src/game/hud/bars.ts`, `src/game/hud/strings.ts` |
-| **Stamina / Energy** | Mana / Fury / Resource | `src/game/hud/bars.ts`, `src/game/hud/strings.ts` |
+| **Integrity** | Health / Life (HP) | `src/game/hud/actionDock.ts`, `src/game/hud/strings.ts` |
+| **Stamina / Energy** | Mana / Fury / Resource | `src/game/hud/actionDock.ts`, `src/game/hud/strings.ts` |
 | **Unit Level (`LV 01`–`LV 30`)** *(candidate renames: `Revision / REV`, `Grade / GR`, `Clearance Tier`)* | Character Level (`Lv 1–99`) | `src/game/hud/character/characterMath.ts` (`formatLevel`), `src/sim/items/tuning.ts` |
 | **Telemetry XP (`XP`)** *(candidate renames: `Field Data`, `Sync`)* | Experience Points (XP) | `src/game/hud/xpRing.ts`, `src/game/hud/character/characterMath.ts` |
 | **Item Level (`ILVL`)** *(candidate renames: `Spec Grade`, `Batch Rev`)* | Item Level (`iLvl` / Item Power) | `src/sim/items/types.ts`, `src/sim/items/dynamicRarityScaling.ts` |
@@ -18,8 +18,8 @@
 | **Armor** | Armor / Physical Damage Reduction | `src/sim/items/types.ts`, `src/game/hud/character/characterMath.ts` |
 | **Retention** | Max Life / Vitality | `src/sim/items/types.ts`, `src/game/hud/character/characterMath.ts` |
 | **Caffeine** | Max Mana / Energy Capacity | `src/sim/items/types.ts`, `src/game/hud/character/characterMath.ts` |
-| **Rating** | Combo / Kill-Streak / Rampage / MF Bonus | `src/sim/systems/rating.ts`, `src/game/hud/bars.ts` |
-| **Entropy / Friction** | Corruption / Delirium / Risk-Reward Juice | `src/sim/systems/rating.ts`, `src/game/hud/bars.ts` |
+| **Rating** | Combo / Kill-Streak / Rampage / MF Bonus | `src/sim/systems/rating.ts`, `src/game/hud/dockMeters.ts` |
+| **Entropy / Friction** | Corruption / Delirium / Risk-Reward Juice | `src/sim/systems/rating.ts`, `src/game/hud/dockMeters.ts` |
 | **Static Debt** | Shock Stacks / Lightning Charge | `src/sim/items/types.ts`, `src/sim/systems/ailments.ts` |
 
 ---

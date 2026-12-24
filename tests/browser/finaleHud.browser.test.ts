@@ -33,9 +33,8 @@ test('finale hides the radar, relabels both bars and restores decay labels on ex
       const dock = host.querySelector<HTMLElement>(`[data-testid=dock-${id}] .ad-finale-label`);
       expect(dock?.checkVisibility()).toBe(store.getState().map.finale);
       if (store.getState().map.finale) expect(dock?.textContent).toBe(label);
-      const bar = host.querySelector(`[data-testid=hud-${id}]`);
-      expect(bar?.querySelector('.bar-label')?.textContent).toBe(label);
-      expect(bar?.querySelector('[role=progressbar]')?.getAttribute('aria-label')).toBe(label);
+      const bar = host.querySelector(`[data-testid=dock-${id}] [role=progressbar]`);
+      expect(bar?.getAttribute('aria-label')).toBe(label);
     }
   };
   try {

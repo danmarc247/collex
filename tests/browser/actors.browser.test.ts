@@ -7,6 +7,7 @@ import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/feedback';
 import { createRigViewport } from '../../src/game/hud/character/rigViewport';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
+import { castFor } from '../../src/game/view/actors/cast';
 import { HeroSkeleton } from '../../src/game/view/actors/hero-rig';
 import { HERO_MAX_AILMENT_EMISSIVE, type HeroMaterialUserData } from '../../src/game/view/actors/heroMesh';
 import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
@@ -447,16 +448,13 @@ test('a real tenement simulation with attack held renders for 300 steps without 
   }
 });
 
-test('the hub gets its vendors and a few seeded extras', async () => {
-  const sim = createSim({ seed: 7, scene: 'hub', depth: 1 });
+test('the hub gets a few seeded extras', async () => {
+  const sim = createSim({ seed: 7, scene: 'hub' });
   const view = createActorsView(ctx, sim);
   await view.ready;
   try {
     view.update(sim, [], frame());
-    const vendorStations = sim.level.stations.filter((s) =>
-      ['merchant', 'gaffer', 'supervisor'].includes(s.kind),
-    ).length;
-    expect(view.debug().vendors).toBeGreaterThanOrEqual(vendorStations);
+    expect(view.debug().cast).toBe(castFor(sim.level).length);
     for (let i = 0; i < 30; i++) view.update(sim, [], frame());
     await render();
   } finally {

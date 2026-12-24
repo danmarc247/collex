@@ -429,7 +429,7 @@ export const reviews = [
     look: 'subdeck_media',
     point: 'store',
     check:
-      'A few steps on, enemies with an arrow over them guard a locker with a padlock. Kill all of them: the lock springs open and drops one item and one stim. Check the ring on the map and the grey cross afterwards, and judge whether the detour is worth it.',
+      'The enemies in front of you with an arrow over them guard a locker with a padlock: the ring on the map shows it, up to 26 m of walking away. Kill all of them: the lock springs open and drops one item and one stim. The ring turns into a grey cross. Check that you can tell the guards apart, and judge whether the detour is worth it.',
   },
   {
     ...outpost,

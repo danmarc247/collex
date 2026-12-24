@@ -13,4 +13,4 @@
 ## 3. Finish
 
 - [x] 3.1 Remove the endless floors from `gameplay-rulebook`
-- [ ] 3.2 Run `npm run verify`
+- [x] 3.2 Run `npm run verify`

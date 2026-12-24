@@ -14,6 +14,8 @@ export const HUD_SYNC = {
   lootLabelRange: 14,
   floatLifetime: 0.9,
   maxBarks: 40,
+  /** The room a boss takes in the picture, metres: the tallest is 4 m (view/actors/bossSpecs.ts). */
+  bossBody: { height: 4, halfWidth: 1.1 },
   /** Interval (seconds) between full minimap dot/pack/threat rescans when idle. */
   minimapScanInterval: 0.045,
 } as const;

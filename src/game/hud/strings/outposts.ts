@@ -6,15 +6,16 @@ export const outpost2 = {
   sectionRepair: 'ARMOR & SHIELD REPAIR',
   sectionShield: 'HEAT-SHIELD CALIBRATION (OPT-02)',
   sectionFoundryCraft: 'OUTPOST II // SMELT-REFORGE FURNACE',
-  thermalLabel: 'THERMAL LOAD',
-  thermalOverheatLabel: 'THERMAL // OVERHEAT',
+  /** Heat meter of the dock: in words, so that the warning does not rest on colour. */
+  heatRail: { calm: 'THRM', warning: 'HEAT HIGH', overheated: 'OVERHEAT' },
   sectionSupplies: 'FIELD SUPPLIES // USED ON THEIR OWN',
   held: (have: number, max: number) => `You hold ${have} of ${max}`,
   full: 'You carry the most you can hold',
   needsTier: (tier: number) => `Needs Restock Tier ${tier}`,
-  /** Short state beside the thermal meter in the field. */
-  vials: (n: number) => (n === 1 ? '1 VIAL' : `${n} VIALS`),
-  cleatsWorn: (seconds: number) => `CLEATS ${seconds}s`,
+  /** What the hero carries, beside the heat meter in the field. */
+  vials: (n: number) => `VIALS ${n}`,
+  cleats: (pairs: number) => `CLEATS ${pairs}`,
+  cleatsWorn: (seconds: number) => `CLEATS ON ${seconds}s`,
 } as const;
 
 export const outposts = {

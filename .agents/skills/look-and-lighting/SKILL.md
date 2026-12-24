@@ -55,7 +55,7 @@ Fixed order, each step optional per tier: ambient occlusion (`ao`), bloom, gradi
 
 Tools: Playwright screenshots for goldens, `sharp` for statistics. Both tested.
 
-1. Golden screenshot per fixed camera with `expect(page).toHaveScreenshot()`. Two fresh pages after the same steps produced byte-identical images on the software renderer.
+1. Golden screenshot per scene: `npm run test:visual`, details in the skill `verify-game`. A light 20 % darker or a missing prop in view fails; a light 10 % darker does not.
 2. Exposure guard from `GAME.md`, computed on the `hero` shot:
 
 ```js

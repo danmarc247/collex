@@ -56,8 +56,8 @@ The death screen SHALL show, above the run counters, the killing blow as one sen
 - **THEN** the redeploy button is fully visible without scrolling and only the text above it scrolls
 
 #### Scenario: Best depth
-- **WHEN** the player dies outside the endless Stacks
-- **THEN** no best depth is shown, because only the Stacks count it
+- **WHEN** the player dies in any scene
+- **THEN** the screen shows no best depth, because no floors are counted
 
 #### Scenario: Die and redeploy
 - **WHEN** the player dies in the game and presses the redeploy button

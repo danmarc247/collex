@@ -81,6 +81,45 @@ function bfsPathInternal(
   return [];
 }
 
+/** The way over the fewest hazard cells, for a goal that no safe way reaches. */
+function leastHazardPath(
+  nav: NavGrid,
+  startCell: number,
+  goalCell: number,
+  blacklisted: ReadonlySet<number> | null,
+  hazardCells: ReadonlySet<number>,
+): number[] {
+  const { w, h, walk } = nav;
+  const n = w * h;
+  if (startCell < 0 || goalCell < 0 || startCell >= n || goalCell >= n) return [];
+  const stamp = ensureBfsBuffers(n);
+  bfsSeen[startCell] = stamp;
+  bfsParent[startCell] = -1;
+  // Every round reaches all cells that cost one hazard cell more than those of the round before.
+  let round = [startCell];
+  while (round.length > 0) {
+    const beyond: number[] = [];
+    for (let head = 0; head < round.length; head++) {
+      const cur = round[head] as number;
+      if (cur === goalCell) return reconstructPath(bfsParent, startCell, goalCell);
+      const cx = cur % w;
+      const cz = (cur - cx) / w;
+      for (const [dx, dz] of HEX_DIRS[cz & 1] as readonly (readonly [number, number])[]) {
+        const nx = cx + dx;
+        const nz = cz + dz;
+        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+        const ni = nz * w + nx;
+        if (bfsSeen[ni] === stamp || walk[ni] !== 1 || (blacklisted?.has(ni) && ni !== goalCell)) continue;
+        bfsSeen[ni] = stamp;
+        bfsParent[ni] = cur;
+        (hazardCells.has(ni) ? beyond : round).push(ni);
+      }
+    }
+    round = beyond;
+  }
+  return [];
+}
+
 export function findHexPath(
   nav: NavGrid,
   startCell: number,
@@ -99,6 +138,8 @@ export function findHexPath(
       const retry = bfsPathInternal(nav, startCell, goalCell, null, hazardCells);
       if (retry.length > 0) return retry;
     }
+    const crossing = leastHazardPath(nav, startCell, goalCell, bl, hazardCells);
+    if (crossing.length > 0) return crossing;
   }
   const path = bfsPathInternal(nav, startCell, goalCell, bl, null);
   if (path.length > 0 || !bl) return path;

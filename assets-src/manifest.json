@@ -14,9 +14,6 @@
   },
   "characters": {
     "auditor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Rogue_Hooded.glb", "class": "hero" },
-    "merchant": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Knight.glb", "class": "character" },
-    "gaffer": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Mage.glb", "class": "character" },
-    "supervisor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Barbarian.glb", "class": "character" },
     "actor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Rogue.glb", "class": "character" },
     "standin": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Minion.glb", "class": "character" },
     "enforcer": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Warrior.glb", "class": "character" },

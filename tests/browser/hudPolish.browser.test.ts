@@ -424,19 +424,6 @@ test('a new quality offers a reload, and going back takes the offer away', async
   expect(shown(offer)).toBe(false);
 });
 
-test('reduced motion stops label jitter immediately at high and mid decay', () => {
-  playing({ decay: 0.9, settings: { ...initialHudState().settings, reducedMotion: false } });
-  const label = one('[data-testid=hud-hp] .bar-label');
-  expect(getComputedStyle(label).animationName).toContain('label-jitter');
-  store.setState({ settings: { ...store.getState().settings, reducedMotion: true } });
-  expect(one('.hud').classList.contains('reduced-motion')).toBe(true);
-  for (const decay of [0.9, 0.7]) {
-    store.setState({ decay });
-    expect(getComputedStyle(label).animationName).not.toContain('label-jitter');
-    expect(label.classList.contains('jitter')).toBe(false);
-  }
-});
-
 test.each([
   [640, 360, 1, 0.8],
   [1280, 720, 1, 1],

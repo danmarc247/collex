@@ -14,7 +14,7 @@ import { mergeCharacter } from '../actors/rig';
 import { ENEMY_MESH, PLAYER_HEIGHT } from '../actors/tuning';
 import { OperatorFigure } from '../level/stations/operatorFigure';
 import { loadHubOperatorTemplate } from '../level/stations/operatorModel';
-import type { HubOperatorGlbId } from '../level/stations/stationBuilders';
+import type { HubOperatorGlbId } from '../level/stations/stationModels';
 import { type FootSample, footSlide } from './footSlide';
 import type { ReviewModel } from './registry';
 
@@ -142,7 +142,8 @@ async function operator(model: ReviewModel): Promise<ReviewFigure> {
   const id = model.id as HubOperatorGlbId;
   const template = await loadHubOperatorTemplate(id);
   if (!template) throw new Error(`${id} did not load`);
-  const operator = new OperatorFigure(template, 0, 0);
+  const look = template.material();
+  const operator = new OperatorFigure(template, 0, 0, look);
   let time = 0;
   let act: Act = 'work';
   return {
@@ -159,7 +160,10 @@ async function operator(model: ReviewModel): Promise<ReviewFigure> {
     },
     slide: () => null,
     // The template belongs to the cache of the outposts.
-    dispose: () => operator.dispose(),
+    dispose() {
+      operator.dispose();
+      look.dispose();
+    },
   };
 }
 

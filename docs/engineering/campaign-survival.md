@@ -147,6 +147,24 @@ Revision `53af6b4b` · 9 campaigns
 | synaptic_cortex | 26 | 9/9 | 0 | 3 | 21.7 | 69 | cortex_node_zero (boss), melee (58%) | 9.0% |
 | wet_room_finale | 30 | 9/9 | 0 | 0 | 2.0 | 68 | pale_sovereign (boss), melee (94%) | 0.3% |
 
+## Heat in Sodium Lightbox, 24 December 2026
+
+Nine matched single attempts (level 7, three chassis with level 5 gear, seeds 7, 11 and 23), before and
+after the change `sodium-heat-fairness`:
+
+| | Before | After |
+|---|---:|---:|
+| Deaths | 5 | 0 |
+| Clears | 4 | 6 |
+| Script stuck on seed 23, floor 3 | 0 | 3 |
+| Time overheated | 98% | 19% |
+| Health lost to heat and its burns, per minute | 319% | 47% |
+| Clear time, minutes | 19.0 to 24.4 | 20.0 to 29.5 |
+
+Cooling away from pools and vents alone kept five deaths and 87% of the time overheated: a rig that had
+overheated once never recovered. Letting it recover there made the difference. The seed 23 runs used to die
+on floor 1; now the script reaches floor 3 and swings between an enemy and a hazard it avoids.
+
 ## What still needs attention
 
 - At `2ecac6af` both seed 23 rifle and halberd runs died five times in Amber Dew.

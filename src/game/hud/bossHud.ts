@@ -207,7 +207,31 @@ const BOSS_HUD_CSS = `
 .boss-hud.is-staggered .boss-hud-stagger-fill {
   background: var(--ui-accent-primary);
 }
+.boss-hud,
+.boss-hud-level {
+  transition: background-color 200ms linear;
+}
+/* The boss stands behind the bar (bossBarCover.ts). The text keeps enough dark behind it on white floors. */
+.boss-hud.is-see-through {
+  background: color-mix(in srgb, var(--ui-surface-base) 62%, transparent);
+  text-shadow: 0 0 3px var(--ui-surface-base), 0 0 3px var(--ui-surface-base);
+}
+.boss-hud.is-see-through .boss-hud-bar-label {
+  color: var(--ui-ink);
+}
+.boss-hud.is-see-through .boss-hud-level {
+  background: var(--ui-surface-base);
+}
+.boss-hud.is-see-through .boss-hud-pip {
+  text-shadow: none;
+}
+.reduced-motion .boss-hud,
+.reduced-motion .boss-hud-level {
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
+  .boss-hud,
+  .boss-hud-level,
   .boss-hud-hp-fill,
   .boss-hud-stagger-fill {
     transition: none;

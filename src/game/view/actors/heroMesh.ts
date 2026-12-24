@@ -26,11 +26,11 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { setNeverDrawn } from '../../../engine/warmup';
 import type { CharacterRig } from './character';
 import {
   chain,
   loft,
-  type Paint,
   type Ring,
   rigid,
   ring,
@@ -45,27 +45,11 @@ import {
 import { type HeroBoneName, HeroSkeleton } from './hero-rig';
 import { COAT_SEGS, coatJoints, coatPoint } from './heroCoat';
 import { createHeroLoadout } from './heroLoadout';
+import { PAINT } from './heroPaint';
+import { hitLight, hitSurface } from './hitTone';
 import { PLAYER_GLOW_COLORS, type PlayerGlowState } from './playerGlow';
 import { HERO_BODY, HERO_COAT } from './tuning';
 import { WEAPON_GRIP } from './weapons';
-
-/** Hero palette (GAME.md paint colours: cyan accent, crimson as the one warm note). */
-const PAINT = {
-  shell: { color: 0xf1f2f4, rough: 0.16, metal: 0.04, coat: 1 },
-  visor: { color: 0x040507, rough: 0.04, metal: 0.7, coat: 1 },
-  suit: { color: 0x121318, rough: 0.62, metal: 0.08 },
-  carapace: { color: 0x262931, rough: 0.34, metal: 0.45, coat: 0.3 },
-  bronze: { color: 0x9a7a52, rough: 0.3, metal: 0.9 },
-  alloy: { color: 0xa3aab4, rough: 0.28, metal: 0.88 },
-  crimson: { color: 0xa50f27, rough: 0.2, metal: 0.25, coat: 1, glow: 0.35 },
-  lining: { color: 0x7d0c1f, rough: 0.58, metal: 0.05 },
-  coat: { color: 0x1b1d23, rough: 0.5, metal: 0.1, coat: 0.15 },
-  greave: { color: 0xe4e6ea, rough: 0.22, metal: 0.1, coat: 0.8 },
-  boot: { color: 0x0d0e11, rough: 0.4, metal: 0.3 },
-  sole: { color: 0x2a2c31, rough: 0.7, metal: 0.2 },
-  glove: { color: 0x0b0c0f, rough: 0.48, metal: 0.15 },
-  cyan: { color: 0x37e6ff, rough: 0.3, metal: 0, glow: 2.6 },
-} as const satisfies Record<string, Paint>;
 
 export interface HeroVisual {
   /** Root of the hero figure (child of the rig's lean group). */
@@ -499,7 +483,7 @@ export function createHeroMaterial(): THREE.MeshPhysicalNodeMaterial {
   const glowMask = clamp(max(accentMask, fres), 0, 1) as N;
   const ailmentVec = ailmentColor as unknown as V3;
 
-  m.colorNode = mix(c.mul(float(1).sub(glow.min(1).mul(0.6))), vec3(1, 1, 1), flash.mul(0.5));
+  m.colorNode = hitSurface(c.mul(float(1).sub(glow.min(1).mul(0.6))) as unknown as V3, flash, 0.5);
   m.roughnessNode = pbr.x;
   m.metalnessNode = pbr.y;
   m.clearcoatNode = pbr.z;
@@ -509,7 +493,7 @@ export function createHeroMaterial(): THREE.MeshPhysicalNodeMaterial {
   const baselineEmissive = c.mul(glow).add(color(0x6f8fb0).mul(fres.mul(0.22)));
   const ailmentEmissive = ailmentVec.mul(clampedStrength).mul(glowMask);
   m.emissiveNode = mix(baselineEmissive, ailmentEmissive, ailmentBlend).add(
-    vec3(1, 0.95, 0.86).mul(flash.mul(2.4)),
+    hitLight(vec3(1, 0.95, 0.86).mul(2.4) as unknown as V3, flash),
   );
   return m;
 }
@@ -588,7 +572,7 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
   const s = rig.root.scale.x || 1;
   hero.root.scale.setScalar(1 / s);
   rig.lean.add(hero.root);
-  rig.mesh.visible = false;
+  setNeverDrawn(rig.mesh, true);
   const prevR = rig.handR;
   const prevL = rig.handL;
   rig.handR = hero.slotR;
@@ -638,7 +622,7 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
       hero.dispose();
       geometry.dispose();
       material.dispose();
-      rig.mesh.visible = true;
+      setNeverDrawn(rig.mesh, false);
     },
   };
 }

@@ -3,7 +3,8 @@ export interface ActorsDebug {
   actors: number;
   enemies: number;
   corpses: number;
-  vendors: number;
+  /** Staged figures. */
+  cast: number;
   drones: number;
   drops: number;
   beams: number;

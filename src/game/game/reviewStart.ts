@@ -141,6 +141,12 @@ export function prepareReview(sim: Sim, review: Review) {
     packSectorRelics(inv, review.seed, review.level);
     actions.commands.push(...RELIC_REVIEW_FIGHT);
   }
+  if (review.id === 'white-boss-fight')
+    actions.commands.push(
+      { type: 'clear_enemies' },
+      { type: 'god_mode', on: true },
+      { type: 'spawn_enemy', kind: 'understudy', count: 1, radius: 6 },
+    );
   if (review.id === 'support-roles') actions.commands.push({ type: 'god_mode', on: true });
   if (review.id === 'burst') {
     actions.commands.push(

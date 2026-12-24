@@ -30,6 +30,7 @@ import type { BossHudState } from './bossHudState';
 import type { CharacterInfo } from './character/characterMath';
 import type { MinimapFeed } from './minimap/data';
 import type { ProvingReadoutInput } from './provingReadout';
+import type { ScreenBox } from './screenBox';
 import type { SectorClearanceHudInput } from './sectorClearanceHud';
 import type { SkillBarViewModel } from './skillBarModel';
 
@@ -266,6 +267,8 @@ export interface HudState {
   skills?: SkillLoadoutState | SkillBarViewModel | null;
   /** Live boss encounter banner state (HP, phase, stagger, status), or null when inactive. */
   boss?: BossHudState | null;
+  /** Where that boss stands in the picture; the same object every frame. */
+  bossBox?: Readonly<ScreenBox> | null;
   /** Live sector clearance gauge & multi-floor descent state, or null when in hub. */
   sectorClearance?: SectorClearanceHudInput | null;
   /** The console can be used outside the live telemetry area. */

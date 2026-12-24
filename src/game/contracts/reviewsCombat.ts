@@ -29,6 +29,15 @@ export const combatReviews = [
   },
   {
     ...outpost,
+    id: 'white-boss-fight',
+    issue: 'Collex-jymz',
+    level: 20,
+    look: 'white_void',
+    check:
+      'A boss stands before you on a white floor; you cannot die. Let it hit you and hit it: both turn deep red for a moment and stay visible. Walk down the picture until the boss stands behind its bar: the bar turns see-through and stays readable. Repeat with Reduce flashing: you do not change colour.',
+  },
+  {
+    ...outpost,
     id: 'floodlight-strobe',
     issue: 'Collex-gad.3.3',
     scene: 'tenement',
@@ -62,5 +71,14 @@ export const combatReviews = [
     scene: 'tenement',
     check:
       'A sleeping pack in sight has not noticed you. Stand still and watch it for a minute: its members stroll a few steps, rest and stroll on. Judge whether that looks natural. Walk closer: they stop, and wake as before.',
+  },
+  {
+    ...outpost,
+    id: 'heat-warning',
+    issue: 'Collex-twov',
+    scene: 'foundry',
+    level: 7,
+    check:
+      'You stand in Sodium Lightbox with 66 heat, away from pools and vents. After about 4 seconds two soft tones sound and the heat meter in the dock says HEAT HIGH; after about 25 more seconds it says OVERHEAT, the alarm sounds and the heat burns you until the meter is back at 80. Judge whether you notice the warning in time and whether it annoys. Nothing blinks.',
   },
 ] as const;

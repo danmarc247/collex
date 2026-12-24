@@ -1,4 +1,4 @@
-import { createBars, createMeters } from './bars';
+import { createBossBarCover } from './bossBarCover';
 import { createBossHud } from './bossHud';
 import { createCurrencies, createPlace, createStreak } from './currencies';
 import { setStyle } from './dom';
@@ -35,6 +35,7 @@ export function registerPlayWidgets(
   const statusChips = createStatusChips();
   const sectorClearance = createSectorClearanceHud(null, reveal);
   const bossHud = createBossHud();
+  const bossCover = createBossBarCover(bossHud.el);
   const provingReadout = createProvingReadout();
   setStyle(provingReadout.el, 'position', 'static');
   setStyle(provingReadout.el, 'top', 'auto');
@@ -75,12 +76,16 @@ export function registerPlayWidgets(
   const bossHudPart: Part = {
     el: bossHud.el,
     update: (s) => {
+      bossCover.update(s.bossBox);
       const next = s.boss ?? null;
       if (next === prevBoss) return;
       prevBoss = next;
       bossHud.update(next, s.character?.level);
     },
-    dispose: () => bossHud.dispose(),
+    dispose: () => {
+      bossCover.dispose();
+      bossHud.dispose();
+    },
   };
 
   add('tl', 10, 'currencies', createCurrencies());
@@ -98,6 +103,4 @@ export function registerPlayWidgets(
   add('tr', 10, 'proving', provingPart);
   add('tr', 20, 'point', createPointCard());
   add('bl', 10, 'status', statusChipsPart);
-  add('bl', 20, 'bars', createBars());
-  add('bl', 30, 'meters', createMeters());
 }

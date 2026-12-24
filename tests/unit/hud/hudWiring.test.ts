@@ -399,7 +399,7 @@ describe('HUD wiring for StatusChips & SkillBar', () => {
     }
   });
 
-  test('createHud mounts status-chips in zone-bl above bars and action dock in zone-bc, updates live, and disposes cleanly', () => {
+  test('createHud mounts status-chips in zone-bl and action dock in zone-bc, updates live, and disposes cleanly', () => {
     const { body, doc } = installDom();
     const host = new StubElement('div', doc);
     body.append(host);
@@ -422,7 +422,7 @@ describe('HUD wiring for StatusChips & SkillBar', () => {
       const zoneBl = host.querySelector('.zone-bl');
       expect(zoneBl).not.toBeNull();
       expect(zoneBl?.children[0]?.getAttribute('data-testid')).toBe('status-chips');
-      expect(zoneBl?.children[1]?.classList.contains('bars')).toBe(true);
+      expect(zoneBl?.children).toHaveLength(1);
 
       const zoneBc = host.querySelector('.zone-bc');
       expect(zoneBc).not.toBeNull();

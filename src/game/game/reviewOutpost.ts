@@ -65,6 +65,10 @@ export function prepareOutpostReview(
     return { x: TELEMETRY_WALL_SPOT.x, z: TELEMETRY_WALL_SPOT.z + 1 };
   }
   if (review.id === 'field-supplies') return prepareFieldSupplies(sim as SimInternal);
+  if (review.id === 'heat-warning') {
+    must((sim as SimInternal).act2Hazards).thermalMeter = 66;
+    return null;
+  }
   if (review.id === 'gear-bench') {
     must(inv).currencies.tape = 400;
     return INSPECTION_PAD_SPOT;

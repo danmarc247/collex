@@ -13,14 +13,14 @@ test('seed 7 hub starts at consoles and advances the quartermaster on fixed step
     return [start, walk] as const;
   });
   expect(before.npcs?.filter((n) => n.callsign).map((n) => [n.id, n.x, n.z, n.state])).toEqual([
-    ['quartermaster', 14.5, 10.5, 'idle_console'],
-    ['optics_tech', 24, 29, 'idle_console'],
-    ['telemetry_archivist', 4.5, 17.5, 'idle_console'],
+    ['quartermaster', 16.5, 14, 'idle_console'],
+    ['optics_tech', 29, 27, 'idle_console'],
+    ['telemetry_archivist', 9, 15.5, 'idle_console'],
   ]);
   expect(after.npcs?.find((n) => n.id === 'quartermaster')).toMatchObject({
     state: 'walk',
-    x: 19.5,
-    z: 10.5,
+    x: 21.5,
+    z: 14,
   });
   const funds = await page.evaluate(async () => {
     const game = window.__game;
@@ -56,7 +56,7 @@ test('seed 7 hub starts at consoles and advances the quartermaster on fixed step
   await expect(page.getByTestId('station-panel')).toBeVisible();
   expect(
     await page.evaluate(() => window.__game?.snapshot().npcs?.find((n) => n.id === 'quartermaster')?.x),
-  ).toBeGreaterThan(14.5);
+  ).toBeGreaterThan(16.5);
   await page.getByTestId('buy-stim').click();
   await page.evaluate(() => window.__game?.frame());
   expect(await page.evaluate(() => window.__game?.snapshot().scrip)).toBeLessThan(funds);

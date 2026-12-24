@@ -16,7 +16,6 @@ import { type Actor, type ActorRoster, ENEMY_WEAPON_KEY, figureScale } from './a
 import type { SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer } from './animate';
 import { bossSpecForTileset } from './bossModels';
-import { moveCast } from './castMotion';
 import type { CloakView } from './cloak';
 import { CHASSIS_GAIT, type GaitTable, KIT_GAIT } from './gait';
 import { HeroLean } from './heroLean';
@@ -364,13 +363,11 @@ export function createActorSync({
       const a = actors.get(key);
       if (!a?.cast) continue;
       a.seen = roster.frameNo;
-      moveCast(a.rig, a.cast, {
-        frame,
-        player: lookup.player,
-        reducedMotion: ctx.reducedMotion,
-        onScreen: a.onScreen,
-      });
+      const { loop, aside, period, phase } = a.cast;
+      const busy = aside !== '' && (frame.time + phase) % period < a.rig.duration(aside);
+      a.rig.play(busy ? aside : loop, 0.25);
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
+      a.rig.speedNow = 1;
     }
 
     // Remove visuals whose entities are gone.

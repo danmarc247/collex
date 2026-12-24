@@ -7,11 +7,6 @@
   bottom: 12px;
   width: min(280px, max(142px, 50vw - 408px));
 }
-/* The unified dock already shows vitals and both meters at every size. */
-.hud .zone-bl .bars,
-.hud .zone-bl .meters {
-  display: none;
-}
 .hud[data-hud-compact="true"] .zone-tl {
   left: 12px;
   top: 12px;

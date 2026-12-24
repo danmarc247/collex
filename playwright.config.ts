@@ -11,7 +11,10 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   timeout: 120_000,
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
+  // Measured on 24 Dec 2026, in pixels that differ by more than this threshold: two loads, and Chrome 158
+  // against 161: 0. The software renderer with other browser flags: up to 19. Light 20 % darker: 503 or more in
+  // every scene. One missing prop: 386 or more. The default threshold of 0.2 sees none of the darker light.
+  expect: { toHaveScreenshot: { threshold: 0.05, maxDiffPixels: 100 } },
   use: {
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 640, height: 360 },

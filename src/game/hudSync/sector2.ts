@@ -15,6 +15,7 @@ function sameHazards(a: Sector2HazardHudStateContract, b: Sector2HazardHudStateC
     a.zoneId === b.zoneId &&
     a.thermalMeter === b.thermalMeter &&
     a.overheated === b.overheated &&
+    a.heatWarning === b.heatWarning &&
     a.heatShieldTier === b.heatShieldTier &&
     a.heatShieldCharge === b.heatShieldCharge &&
     a.heatShieldMaxCharge === b.heatShieldMaxCharge &&

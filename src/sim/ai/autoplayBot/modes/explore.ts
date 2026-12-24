@@ -46,6 +46,8 @@ export function explore(view: BotView): void {
       floorHazards,
       hazardCells,
     );
+    // Unvisited floor inside a pool is no reason to walk into it.
+    botState.crossing = false;
     actions.moveX = steer.moveX;
     actions.moveZ = steer.moveZ;
     actions.aimX = pt.x;

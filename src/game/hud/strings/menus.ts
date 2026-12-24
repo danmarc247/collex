@@ -87,7 +87,7 @@ export const dead = {
   },
   /** Where the hint for the kind would not help. */
   hintsBySource: {
-    overheating: 'The heat is everywhere in this zone: cool down inside a protective ring.',
+    overheating: 'Keep away from pools and vents. Inside a protective ring the rig cools fastest.',
     burn: 'Dodge: every dodge puts out part of the fire.',
     poison: 'Use a stim: it cures poison at once.',
   } as Readonly<Record<string, string>>,

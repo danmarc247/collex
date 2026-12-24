@@ -35,6 +35,17 @@ export const HAZARD_SOUNDS: Record<string, SectorSoundDef> = {
     ...FLOOR,
     minGapTicks: 60,
   },
+  // Two soft tones that rise: the rig is getting too hot. Lower and slower than the alarm.
+  heat_warning: {
+    layers: [
+      z({ freq: 330, attack: 0.02, sustain: 0.08, release: 0.14, shape: 0, volume: 0.5 }),
+      z({ freq: 440, attack: 0.02, sustain: 0.1, release: 0.22, shape: 0, volume: 0.5 }, 0.24),
+    ],
+    gain: 0.4,
+    ...FLOOR,
+    maxPerFrame: 1,
+    minGapTicks: 240,
+  },
   heat_alarm: {
     layers: [
       z({ freq: 620, attack: 0.004, sustain: 0.05, release: 0.05, shape: 1, volume: 0.4 }),
@@ -101,6 +112,7 @@ export const HAZARD_EVENT_SOUNDS: Record<string, string> = {
   'hazard:vent_telegraph': 'vent_warning',
   'hazard:vent_erupt': 'vent_burst',
   'hazard:ferro_surge': 'floor_surge',
+  'hazard:thermal_warning': 'heat_warning',
   'hazard:thermal_overheat': 'heat_alarm',
   'hazard:heat_shield_absorb': 'heat_shield_hit',
   'hazard:heat_shield_expired': 'heat_shield_end',

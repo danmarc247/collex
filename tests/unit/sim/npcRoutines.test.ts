@@ -57,6 +57,19 @@ test('all route legs and return paths on all five hub grids are walkable', () =>
     }
   }
 });
+test('Apart from the operators: in Outpost-04 the crew leaves the people at the stations alone', () => {
+  const { sim, hub } = setup();
+  for (const op of hub.operators) {
+    const { home, walk, rest, station } = must(op.route);
+    // The operator of the station works to its left, about 1.5 m from its middle.
+    const a = (must(sim.level.stations.find((s) => s.kind === station.kind)).rot * Math.PI) / 2;
+    const worker = { x: station.x - Math.cos(a) * 1.5, z: station.z + Math.sin(a) * 1.5 };
+    for (const p of [home, ...walk, rest])
+      expect(Math.hypot(p.x - worker.x, p.z - worker.z), op.id).toBeGreaterThan(2.8);
+    // Still a few steps away only: the station is theirs.
+    expect(Math.hypot(home.x - station.x, home.z - station.z)).toBeLessThan(5);
+  }
+});
 test('walk takes 172 steps over four metres and caps yaw change', () => {
   const actor = { x: 0, z: 0, facingYaw: 0 };
   for (let i = 1; i <= 172; i++) {

@@ -8,7 +8,6 @@ import {
   MAX_FOUNDRY_EMISSIVE,
 } from '../../src/engine/materials/foundryZoneShaders';
 import { QUALITY } from '../../src/engine/quality';
-import { createBars } from '../../src/game/hud/bars';
 import type { Sector2HazardHudState } from '../../src/game/hud/state';
 import { createStatusChips } from '../../src/game/hud/statusChips';
 import { createLevelView } from '../../src/game/view/level';
@@ -262,17 +261,17 @@ describe('Sector 2 Foundry Zone TSL Shaders, Hazard View & HUD Gauges (?forceWeb
     60_000,
   );
 
-  test('HUD bars & statusChips display live Sector 2 thermal meter, heat-shield gauge, and surge drag chips', () => {
+  test('status chips show surge, drag and the landmark shield of Sector II', () => {
     const host = document.createElement('div');
     document.body.append(host);
-    const bars = createBars();
     const chips = createStatusChips();
-    host.append(bars.el, chips.el);
+    host.append(chips.el);
 
     const sector2Hud: Sector2HazardHudState = {
       zoneId: 'ferrofluid_forge',
       thermalMeter: 88,
       overheated: true,
+      heatWarning: false,
       heatShieldTier: 2,
       heatShieldCharge: 32,
       heatShieldMaxCharge: 40,
@@ -288,28 +287,9 @@ describe('Sector 2 Foundry Zone TSL Shaders, Hazard View & HUD Gauges (?forceWeb
       cleatSteps: 0,
     };
 
-    bars.update({
-      hp: 80,
-      hpMax: 100,
-      energy: 60,
-      energyMax: 100,
-      compliance: 10,
-      friction: 20,
-      decay: 0,
-      character: { level: 9 } as never,
-      sector2: sector2Hud,
-    });
-
-    const thermalBar = host.querySelector<HTMLElement>('[data-testid=hud-sector2-thermal]');
-    const shieldBar = host.querySelector<HTMLElement>('[data-testid=hud-sector2-heat-shield]');
-    expect(thermalBar?.hidden).toBe(false);
-    expect(thermalBar?.getAttribute('data-overheated')).toBe('true');
-    expect(shieldBar?.hidden).toBe(false);
-
     chips.update(createAilmentState(), createPassiveSkillsState(), sector2Hud);
     expect(chips.el.textContent).toMatch(/SURGE|DRAG|SHIELD|HIGH/i);
 
-    bars.dispose?.();
     chips.dispose();
     host.remove();
   });

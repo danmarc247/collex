@@ -51,7 +51,7 @@ The adapter SHALL offer `hexFov` (rot precise shadowcasting) and `hexPath` (rot 
 - **THEN** the path is empty
 
 ### Requirement: Sector roll for cave interiors
-A generated sector SHALL decide from its own seed, on an RNG stream separate from layout, decoration, spawns and lights, whether it uses cave interiors. The chance SHALL be 30 % for tenement, 40 % for foundry, 35 % for stacks and 55 % for stacks from depth 3 on.
+A generated sector SHALL decide from its own seed, on an RNG stream separate from layout, decoration, spawns and lights, whether it uses cave interiors. The chance SHALL be 30 % for tenement, 40 % for foundry and 35 % for stacks.
 
 #### Scenario: Other streams unchanged
 - **WHEN** a sector does not roll cave interiors

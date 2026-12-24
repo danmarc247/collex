@@ -44,6 +44,8 @@ export interface AutoplayBotState {
   /** Internal deterministic navigation & bookkeeping state. */
   backtrackTicks: number;
   cachedPath: number[];
+  /** `cachedPath` leads through a pool because no way goes round it. */
+  crossing: boolean;
   cachedGoalCell: number;
   repathCooldown: number;
   interactToggle: boolean;

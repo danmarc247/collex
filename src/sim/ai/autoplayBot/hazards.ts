@@ -11,6 +11,8 @@ export interface FloorHazardZone {
   z: number;
   radius: number;
   urgent: boolean;
+  /** Ends by itself, so waiting beside it is better than crossing it. */
+  passes: boolean;
 }
 
 export function collectActiveFloorHazards(sim: Sim): FloorHazardZone[] {
@@ -24,6 +26,7 @@ export function collectActiveFloorHazards(sim: Sim): FloorHazardZone[] {
         z: vent.spec.z,
         radius: vent.spec.radius + VENT_HAZARD_MARGIN,
         urgent: true,
+        passes: true,
       });
     }
   }
@@ -42,6 +45,7 @@ export function collectActiveFloorHazards(sim: Sim): FloorHazardZone[] {
         z: pool.z,
         radius: pool.baseRadius * scale + POOL_HAZARD_MARGIN,
         urgent: pool.damagePerStep > 0 || (pool.kind === 'ferrofluid' && highSurge),
+        passes: pool.kind === 'ferrofluid',
       });
     }
   }

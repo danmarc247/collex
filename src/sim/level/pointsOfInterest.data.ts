@@ -4,6 +4,8 @@ export const POINT = {
   zones: ['subdeck_media', 'cyanotype_vault'] as readonly string[],
   /** Longest walk from the shortest path to the point, in metres. */
   maxDetour: 25,
+  /** No wall may hide the point from this height upwards, in metres, where the floor allows it. */
+  showFrom: 0.6,
   /** The ambush of an offer appears between these distances from it, in metres. */
   ambushFrom: 5,
   ambushReach: 12,

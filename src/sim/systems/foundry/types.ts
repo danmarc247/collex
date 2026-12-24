@@ -37,6 +37,11 @@ export type Act2FoundryHazardEvent =
       readonly thermalMeter: number;
     }
   | {
+      readonly type: 'thermalWarning';
+      readonly tick: number;
+      readonly thermalMeter: number;
+    }
+  | {
       readonly type: 'heatShieldAbsorb';
       readonly tick: number;
       readonly absorbed: number;
@@ -54,6 +59,8 @@ export interface Act2FoundryHazardState {
   zoneId: Act2FoundryZoneId;
   thermalMeter: number;
   overheated: boolean;
+  /** The warning before overheating has been given and the rig has not cooled down since. */
+  heatWarned: boolean;
   resonancePhase: number;
   resonanceIntensity: number;
   inLandmarkShield: boolean;

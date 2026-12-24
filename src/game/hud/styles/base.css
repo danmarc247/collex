@@ -83,8 +83,6 @@
 .hud h2,
 .hud h3,
 .hud h4,
-.bar-label,
-.meter-label,
 .btn,
 .slot-name,
 .stim-label,
@@ -101,11 +99,9 @@
   outline-offset: 2px;
 }
 .mono,
-.bar-num,
 .cur-val,
 .stim-num,
 .streak-num,
-.meter-num,
 .price,
 .fps,
 .set-val,

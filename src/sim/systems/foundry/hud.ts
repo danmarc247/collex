@@ -1,5 +1,6 @@
 import type { Act2FoundryZoneId } from './constants';
 import { CLEATS_ID, COOLANT_ID } from './consumables';
+import { showsHeatWarning } from './heat';
 import type { HeatShieldTier } from './outpost';
 import type { FerrofluidSurgePhase } from './tide';
 import type { Act2FoundryHazardState } from './types';
@@ -8,6 +9,8 @@ export interface Act2HazardHudState {
   readonly zoneId: Act2FoundryZoneId;
   readonly thermalMeter: number;
   readonly overheated: boolean;
+  /** The rig is close to overheating. */
+  readonly heatWarning: boolean;
   readonly heatShieldTier: HeatShieldTier;
   readonly heatShieldCharge: number;
   readonly heatShieldMaxCharge: number;
@@ -30,6 +33,7 @@ export function getAct2HazardHudState(state: Act2FoundryHazardState): Act2Hazard
     zoneId: state.zoneId,
     thermalMeter: state.thermalMeter,
     overheated: state.overheated,
+    heatWarning: showsHeatWarning(state),
     heatShieldTier: state.hub.heatShield.active ? state.hub.heatShield.tier : 0,
     heatShieldCharge: state.hub.heatShield.active ? state.hub.heatShield.shieldCharge : 0,
     heatShieldMaxCharge: state.hub.heatShield.active ? state.hub.heatShield.maxShieldCharge : 0,

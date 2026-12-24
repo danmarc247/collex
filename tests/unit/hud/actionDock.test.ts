@@ -305,8 +305,8 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
     dock.update(state);
 
     // Both ratings already run from 0 to 100 (Collex-d25s)
-    expect(el.querySelector('.ad-meter-comp')?.style.getPropertyValue('width')).toBe('40.0%');
-    expect(el.querySelector('.ad-meter-fric')?.style.getPropertyValue('width')).toBe('65.0%');
+    expect(el.querySelector('.ad-meter-comp')?.style.getPropertyValue('width')).toBe('40%');
+    expect(el.querySelector('.ad-meter-fric')?.style.getPropertyValue('width')).toBe('65%');
 
     // Energy insufficiency flag on slot 0 (cost 25 > energy 20)
     const slot0 = el.querySelector('[data-testid="skill-slot-0"]');
