@@ -31,6 +31,7 @@ export {
   stepRoomPack,
 } from './enemyRoaming/roomPack';
 export {
+  advanceCorridorPatrol,
   createSmallCorridorState,
   type SmallCorridorConfig,
   type SmallCorridorState,

@@ -103,16 +103,19 @@ export function createLevelViews(deps: {
     warming = true;
     const restore = revealForWarmup(scene);
     try {
-      if (!combatReady) {
-        warmCombat();
-        combatReady = true;
-      }
       await pipeline.warm();
     } finally {
       restore();
       warming = false;
     }
   };
+
+  // Once per session, while the first view requests are in flight.
+  async function prepareCombat(): Promise<void> {
+    if (combatReady) return;
+    warmCombat();
+    combatReady = true;
+  }
 
   // A sibling may still resolve after another factory failed or the session ended.
   let cancelPending: (() => void) | undefined;
@@ -128,7 +131,7 @@ export function createLevelViews(deps: {
     };
     cancelPending = cancel;
     try {
-      const result = await Promise.all(
+      const pending = Promise.all(
         modules.views.map(async (make) => {
           const view = await make(ctx, sim, signal);
           if (signal.aborted) view.dispose();
@@ -136,6 +139,7 @@ export function createLevelViews(deps: {
           return view;
         }),
       );
+      const [result] = await Promise.all([pending, prepareCombat()]);
       return signal.aborted ? null : result;
     } catch (reason) {
       cancel();

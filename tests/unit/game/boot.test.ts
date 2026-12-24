@@ -49,6 +49,13 @@ vi.mock('../../../src/game/hud/introLoader', () => ({
     };
   },
 }));
+// Tested in a real page (tests/browser/paintWarmup.browser.test.ts).
+vi.mock('../../../src/game/boot/paintWarmup', () => ({
+  warmHudPaint: (parent: unknown, signal: AbortSignal) => {
+    boot.log.push(`paint mark on the page: ${parent === document.body}, aborted ${signal.aborted}`);
+    return () => boot.log.push('paint mark gone');
+  },
+}));
 vi.mock('../../../src/game/registry', () => ({
   loadModules: async () => ({ audio: null, narrator: null, views: [] }),
   loadViews: async () => [],
@@ -123,7 +130,12 @@ async function open(search: string): Promise<void> {
 
 test('Normal boot: ready becomes true only after the game exists and the loader was told to finish', async () => {
   await open('');
-  expect(boot.log).toEqual(['game created, ready false', 'loader finish, ready false']);
+  expect(boot.log).toEqual([
+    'paint mark on the page: true, aborted false',
+    'game created, ready false',
+    'paint mark gone',
+    'loader finish, ready false',
+  ]);
   expect(hooks()?.ready).toBe(true);
   expect(boot.loader).toBe(true);
 });

@@ -5,6 +5,7 @@ import { createEngine } from '../engine/renderer';
 import { ensureBuiltInSectorsRegistered } from '../sim/sectors/registerBuiltInSectors';
 import { installCrashPath } from './boot/crashPath';
 import { restartAfterDeviceLoss } from './boot/deviceLoss';
+import { warmHudPaint } from './boot/paintWarmup';
 import { readBootParams } from './boot/params';
 import { guardPendingAudio } from './boot/pendingAudio';
 import { createPendingHooks } from './boot/pendingHooks';
@@ -97,6 +98,7 @@ async function boot(): Promise<void> {
   );
   if (document.body.classList.contains('intro-active')) stopSound = startLoaderSound(options);
   activeLoader = loader;
+  const paintWarmed = warmHudPaint(document.body, fatal.signal);
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const hudRoot = document.getElementById('hud') as HTMLElement;
   loader.setProgress(24, 'INITIALIZING WEBGPU PIPELINE');
@@ -188,6 +190,7 @@ async function boot(): Promise<void> {
     showFps: import.meta.env.DEV && !testMode,
   });
   handOverAudio();
+  paintWarmed();
   if (fatal.signal.aborted) {
     game.dispose();
     return;

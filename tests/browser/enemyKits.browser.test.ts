@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
 import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
+import { EnemyKits } from '../../src/game/view/actors/kits';
 import { SECTOR_KITS } from '../../src/game/view/actors/kits/table';
 import { SECTORS, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
@@ -138,6 +139,34 @@ async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise
     world.destroy();
   }
 }
+
+test('the kits load beside the label fonts, and nothing waits for labels that are switched off', async () => {
+  let fontsLoaded = false;
+  const fonts = vi.spyOn(document.fonts, 'load').mockImplementation(async () => {
+    await new Promise((done) => setTimeout(done, 300));
+    fontsLoaded = true;
+    return [];
+  });
+  const started: boolean[] = [];
+  const load = EnemyKits.prototype.prepare;
+  vi.spyOn(EnemyKits.prototype, 'prepare').mockImplementation(function (this: EnemyKits, zone) {
+    started.push(fontsLoaded);
+    return load.call(this, zone);
+  });
+  try {
+    await stage('sodium_lightbox', async () => {});
+    expect(fonts).toHaveBeenCalled();
+    expect(started, 'the kits waited for the fonts').toEqual([false]);
+
+    fonts.mockClear();
+    ctx.combatText = false;
+    await stage('sodium_lightbox', async () => {});
+    expect(fonts).not.toHaveBeenCalled();
+  } finally {
+    ctx.combatText = undefined;
+    vi.restoreAllMocks();
+  }
+});
 
 const zonesOf = (sector: number) => SECTORS.find((s) => s.sector === sector)?.zones ?? [];
 

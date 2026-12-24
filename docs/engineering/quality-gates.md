@@ -470,3 +470,39 @@ are in `review/2026-12-24-performance/build113/`.
 For the same five fixtures, the software WebGL 2 comparison took a snapshot
 after every simulation step from spawning through the end of the fight. All
 1,500 snapshots matched the version before the two simulation changes.
+
+### Build 114 first fight, 24 December
+
+**The stall of the first fight has a cause and is gone.** A trace of Brave 159 showed its GPU process compiling
+one page-paint program (Skia Graphite, `AnalyticRRectRenderStep + SolidColor SrcOver AnalyticClip`) for 85–107 ms
+while the page waited. The game code was not blocked. It happens once per browser start, when the end of the
+clearance bar first cuts through a separator. The bar lies between two pixels there, because its zone is centred
+by a transform. `src/game/boot/paintWarmup.ts` now paints one mark cut the same way behind the loading screen.
+Traces show the program built during loading in test mode, on a normal start behind the intro and on WebGPU at 150 %
+display scale. The longer first attack times above fit this cause, but those runs were not traced.
+
+Damage numbers paint faster because their glyphs are prepared while loading: six new labels in one frame took
+about 5 ms before and 1.1 ms after.
+
+Same machine, 1280 × 720, mid quality, seed 7. The final code could only be measured while other projects kept
+the processor 40–87 % busy. The run on the quieter machine used the code just before one last fix, which only
+affects sessions that start with combat text off or with late fonts.
+
+| Run | Longest frame | Longest step |
+|---|---:|---:|
+| Quieter machine, normal play, four places, both backends | 18.8 ms | 5.3 ms |
+| Quieter machine, 50 enemies at once, two places, both backends | 18.7 ms | 5.4 ms |
+| Busy machine, final code, normal play | 36.0 ms | 7.4 ms |
+| Busy machine, final code, 50 enemies at once | 36.7 ms | 5.9 ms |
+
+Every late frame in the final-code runs missed a single display refresh, about 35 ms. A paired run on the busy machine
+started a fresh browser for each first fight and alternated the builds:
+
+| Backend | Build 113, longest frame per start | Build 114, longest frame per start |
+|---|---|---|
+| WebGL 2 | 54, 140, 140, 36 ms | 36, 36, 36, 36 ms |
+| WebGPU | 36, 36, 36, 35, on time | 36, 36, 35, 35, 36 ms |
+
+The 4 ms step limit is still missed by the first kill in a large level and by 50 debug spawns in one step
+(Collex-9l8x). A longer combat warm-up did not help the first kill and was not kept. Logs, scripts and pictures are
+in the local `review/2026-12-24-performance/build114/`.

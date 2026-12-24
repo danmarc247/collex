@@ -78,6 +78,7 @@ export class WorldTextLayer {
   private readonly sizes?: THREE.InstancedBufferAttribute;
   private readonly ctx?: CanvasRenderingContext2D | null;
   private uploaded = false;
+  private glyphsReady = false;
   private cursor = 0;
   private hitsThisFrame = 0;
   private readonly pending: {
@@ -170,12 +171,19 @@ export class WorldTextLayer {
     }
   }
 
-  /** Initialize all slices during loading so the first combat hit only uploads one. */
-  prepare(renderer: THREE.WebGPURenderer): void {
-    if (!this.pixels || this.uploaded) return;
-    this.pixels.needsUpdate = true;
-    renderer.initTexture(this.pixels);
-    if (this.ctx && this.enabled) prepareLabelFonts(this.ctx);
+  /** Initialize all slices and glyphs during loading so the first combat hit only paints and uploads one. */
+  async prepare(renderer: THREE.WebGPURenderer): Promise<void> {
+    if (this.pixels && !this.uploaded) {
+      this.pixels.needsUpdate = true;
+      renderer.initTexture(this.pixels);
+    }
+    await this.prepareGlyphs();
+  }
+
+  /** Skipped while the labels are off or their fonts are late, and then made up for at the next chance. */
+  private async prepareGlyphs(): Promise<void> {
+    if (!this.ctx || !this.enabled || this.glyphsReady) return;
+    this.glyphsReady = await prepareLabelFonts(this.ctx);
   }
 
   setEnabled(on: boolean): void {
@@ -183,6 +191,8 @@ export class WorldTextLayer {
     this.enabled = on;
     this.group.visible = on;
     if (!on) this.clear();
+    // Before the first load, `prepare` does it.
+    else if (this.uploaded) void this.prepareGlyphs();
   }
 
   isEnabled(): boolean {

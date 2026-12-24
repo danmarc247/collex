@@ -262,6 +262,15 @@ export function computeLevelDeltaCombatModifiers(
   };
 }
 
+/** Spawn batches need only the level. Avoid computing unused threat, XP and combat modifiers. */
+export function rollSpawnLevel(input: RollEnemySpawnLevelInput): number {
+  const charLevel = normalizePositiveInt(input.characterLevel, 1);
+  const floorIndex = normalizePositiveInt(input.floorIndex, 1);
+  const hash = hashSpawnCoordinates(input.seed, input.zoneId, floorIndex, input.enemyId);
+  const rolledDelta = pickWeightedDelta(hash, input.role);
+  return Math.max(1, charLevel + rolledDelta);
+}
+
 /**
  * Deterministically rolls an enemy's frozen spawn level (`[-2, +2]` for non-boss roles
  * clamped `>= 1`; strictly `characterLevel + 3` for `role === 'boss'`) along with coherent
@@ -270,10 +279,7 @@ export function computeLevelDeltaCombatModifiers(
  */
 export function rollEnemySpawnLevel(input: RollEnemySpawnLevelInput): RollEnemySpawnLevelResult {
   const charLevel = normalizePositiveInt(input.characterLevel, 1);
-  const floorIndex = normalizePositiveInt(input.floorIndex, 1);
-  const hash = hashSpawnCoordinates(input.seed, input.zoneId, floorIndex, input.enemyId);
-  const rolledDelta = pickWeightedDelta(hash, input.role);
-  const level = Math.max(1, charLevel + rolledDelta);
+  const level = rollSpawnLevel(input);
   const modifiers = computeLevelDeltaCombatModifiers(level, charLevel);
 
   const hpMult = round3(1.16 ** modifiers.delta);

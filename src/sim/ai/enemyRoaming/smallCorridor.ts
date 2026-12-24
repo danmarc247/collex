@@ -3,7 +3,7 @@
 import { validateCorridorWaypoints } from './corridorRoute';
 import { clamp, distXZ, integrateVelocity, normalizeAngleRad, rotateHeadingToward } from './motion';
 import { ROAMING_STEP_S, ROAMING_TUNING } from './tuning.data';
-import type { PatrolMode, Vec2XZ } from './types';
+import type { Mutable, PatrolMode, Vec2XZ } from './types';
 
 export interface SmallCorridorConfig {
   readonly waypoints: readonly Vec2XZ[];
@@ -115,6 +115,18 @@ function advanceCorridorWaypoint(state: SmallCorridorState): {
 
 /** Advances a `small_corridor` patrol unit by one fixed step. */
 export function stepSmallCorridor(state: SmallCorridorState, dt = ROAMING_STEP_S): SmallCorridorStepResult {
+  const next = { ...state };
+  advanceCorridorPatrol(next, dt);
+  return {
+    state: next,
+    wishVelocity: { ...next.velocity },
+    heading: next.heading,
+    activeWaypoint: next.waypoints[next.waypointIndex] as Vec2XZ,
+  };
+}
+
+/** Live patrols own their state. Avoid copying the route and returning discarded step results per enemy. */
+export function advanceCorridorPatrol(state: Mutable<SmallCorridorState>, dt: number): void {
   const activeWaypoint = state.waypoints[state.waypointIndex] as Vec2XZ;
 
   if (state.phase === 'dwell') {
@@ -128,41 +140,23 @@ export function stepSmallCorridor(state: SmallCorridorState, dt = ROAMING_STEP_S
       desiredHeading,
       state.turnRateRadPerSec * 0.65 * dt,
     );
-    const nextPhase = nextDwell <= 0 ? 'patrol' : 'dwell';
-    const nextState: SmallCorridorState = {
-      ...state,
-      phase: nextPhase,
-      dwellRemainingS: Math.max(0, nextDwell),
-      velocity: { x: 0, z: 0 },
-      heading: nextHeading,
-    };
-    return {
-      state: nextState,
-      wishVelocity: { x: 0, z: 0 },
-      heading: nextHeading,
-      activeWaypoint,
-    };
+    state.phase = nextDwell <= 0 ? 'patrol' : 'dwell';
+    state.dwellRemainingS = Math.max(0, nextDwell);
+    state.velocity = { x: 0, z: 0 };
+    state.heading = nextHeading;
+    return;
   }
 
   const dist = distXZ(state.position, activeWaypoint);
   if (dist <= state.arrivalRadiusM) {
     const advanced = advanceCorridorWaypoint(state);
-    const nextTarget = state.waypoints[advanced.waypointIndex] as Vec2XZ;
-    const nextState: SmallCorridorState = {
-      ...state,
-      phase: advanced.atEndpoint ? 'dwell' : 'patrol',
-      waypointIndex: advanced.waypointIndex,
-      direction: advanced.direction,
-      dwellRemainingS: advanced.atEndpoint ? state.endpointDwellS : 0,
-      velocity: { x: 0, z: 0 },
-      completedEndpoints: advanced.atEndpoint ? state.completedEndpoints + 1 : state.completedEndpoints,
-    };
-    return {
-      state: nextState,
-      wishVelocity: { x: 0, z: 0 },
-      heading: state.heading,
-      activeWaypoint: nextTarget,
-    };
+    state.phase = advanced.atEndpoint ? 'dwell' : 'patrol';
+    state.waypointIndex = advanced.waypointIndex;
+    state.direction = advanced.direction;
+    state.dwellRemainingS = advanced.atEndpoint ? state.endpointDwellS : 0;
+    state.velocity = { x: 0, z: 0 };
+    if (advanced.atEndpoint) state.completedEndpoints++;
+    return;
   }
 
   const desiredHeading = Math.atan2(activeWaypoint.z - state.position.z, activeWaypoint.x - state.position.x);
@@ -173,19 +167,7 @@ export function stepSmallCorridor(state: SmallCorridorState, dt = ROAMING_STEP_S
   const speed = Math.min(state.moveSpeed * turnSpeedScale * approachScale, dist / Math.max(dt, 1e-6));
   const vx = Math.cos(nextHeading) * speed;
   const vz = Math.sin(nextHeading) * speed;
-  const nextPos = integrateVelocity(state.position, { x: vx, z: vz }, dt);
-
-  const nextState: SmallCorridorState = {
-    ...state,
-    position: nextPos,
-    velocity: { x: vx, z: vz },
-    heading: nextHeading,
-  };
-
-  return {
-    state: nextState,
-    wishVelocity: { x: vx, z: vz },
-    heading: nextHeading,
-    activeWaypoint,
-  };
+  state.velocity = { x: vx, z: vz };
+  state.position = integrateVelocity(state.position, state.velocity, dt);
+  state.heading = nextHeading;
 }

@@ -4,6 +4,7 @@
  */
 import { describe, expect, test } from 'vitest';
 import {
+  advanceCorridorPatrol,
   createFixedPostState,
   createRoomPackMemberState,
   createSmallCorridorState,
@@ -97,6 +98,30 @@ describe('enemyRoaming: small_corridor behavior', () => {
     expect(validRoute.valid).toBe(true);
     expect(validRoute.waypointCount).toBe(3);
   });
+
+  test.each(['ping_pong', 'loop'] as const)(
+    'live %s patrol matches the immutable API through turns and rests',
+    (patrolMode) => {
+      const live = createSmallCorridorState({
+        waypoints: [
+          { x: 0, z: 0 },
+          { x: 5, z: 1 },
+          { x: 10, z: 0 },
+        ],
+        patrolMode,
+      });
+      let state = structuredClone(live);
+      for (let i = 0; i < 720; i++) {
+        const previous = structuredClone(state);
+        const next = stepSmallCorridor(state, DT);
+        expect(state).toEqual(previous);
+        advanceCorridorPatrol(live, DT);
+        expect(live).toEqual(next.state);
+        state = next.state;
+      }
+      expect(live.completedEndpoints).toBeGreaterThan(0);
+    },
+  );
 
   test('Enemy patrols corridor waypoints with fluid heading adjustments and endpoint dwell pauses', () => {
     let state = createSmallCorridorState({

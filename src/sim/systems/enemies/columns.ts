@@ -7,6 +7,7 @@
 import { type Entity, getStore, type World } from 'koota';
 import { entityIndex } from '../../core';
 import { Body, Enemy, Facing, Position, Velocity } from '../../world/traits';
+import type { SimInternal } from '../internal';
 import type { EnemyRec } from './shared';
 
 /** The world must hold an enemy, or have held one: koota creates a column with its first entity. */
@@ -68,4 +69,17 @@ export function writeEnemy({ enemy: c }: EnemyColumns, row: number, E: EnemyRec)
   c.attackCooldown[row] = E.attackCooldown;
   c.speed[row] = E.speed;
   c.attack[row] = E.attack;
+}
+
+export function awakeNear(sim: SimInternal, x: number, z: number, range: number): boolean {
+  const enemies = sim.world.query(Enemy, Position);
+  if (!enemies.length) return false;
+  const { awake } = getStore(sim.world, Enemy);
+  const pos = getStore(sim.world, Position);
+  for (const e of enemies) {
+    const row = entityIndex(e as number);
+    if (!awake[row]) continue;
+    if (((pos.x[row] as number) - x) ** 2 + ((pos.z[row] as number) - z) ** 2 <= range * range) return true;
+  }
+  return false;
 }

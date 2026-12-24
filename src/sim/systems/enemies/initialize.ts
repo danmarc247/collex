@@ -1,4 +1,4 @@
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import {
   ACT2_AFFIX_DEFS,
   ACT2_ENEMY_ROSTER,
@@ -13,7 +13,7 @@ import {
   type EnemyAffixId,
   type EnemyLevelRole,
   resolveAct2AffixesFromCampaign,
-  rollEnemySpawnLevel,
+  rollSpawnLevel,
   SECTOR1_BARRED_AFFIXES,
 } from '../../enemies';
 import type { EnemyKind } from '../../level';
@@ -25,7 +25,7 @@ import { type EnemyLiveState, enemyMaxHp, getEnemyBaseHpMult, levelMult, setEnem
 import { liveEnemies } from '../combat/enemyState';
 import { isAct2EnemyKind } from '../enemyStats';
 import { must, run, type SimInternal } from '../internal';
-import { type EnemyRec, ID_MASK } from './shared';
+import { ID_MASK } from './shared';
 
 function enemyRoleAndCategory(
   kind: EnemyKind,
@@ -156,13 +156,21 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
   if (!uninitialized) return;
 
   // Clustering only affects new rolls. Read current positions when a spawn actually needs them.
+  const enemy = getStore(sim.world, Enemy);
+  const position = getStore(sim.world, Position);
+  const health = getStore(sim.world, Health);
   const existingAffixed: { x: number; z: number; category: EnemyAffixCategory; clusterCount: number }[] = [];
   if (states) {
     for (const e of enemies) {
       const live = states.get(e);
       if (!live?.affixes.length) continue;
-      const p = must(e.get(Position));
-      existingAffixed.push({ x: p.x, z: p.z, category: live.category, clusterCount: 1 });
+      const row = (e as number) & ID_MASK;
+      existingAffixed.push({
+        x: position.x[row] as number,
+        z: position.z[row] as number,
+        category: live.category,
+        clusterCount: 1,
+      });
     }
   }
 
@@ -190,7 +198,9 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
 
   const pendingMeta: {
     entity: Entity;
-    E: EnemyRec;
+    row: number;
+    kind: EnemyKind;
+    elite: boolean;
     pos: { x: number; z: number };
     role: EnemyLevelRole;
     category: EnemyAffixCategory;
@@ -203,31 +213,34 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
   const campaign = campaignEnemyLevel(sim);
 
   for (const e of uninitialized) {
-    const E = must(e.get(Enemy));
-    const pos = must(e.get(Position));
+    const row = (e as number) & ID_MASK;
+    const kind = enemy.kind[row] as EnemyKind;
+    const elite = enemy.elite[row] as boolean;
+    const pos = { x: position.x[row] as number, z: position.z[row] as number };
     const s2Meta = sim.sector2EntityMeta?.[e as number];
-    const { role, category } = enemyRoleAndCategory(E.kind, E.elite);
-    const enemyKey = (e as number) & ID_MASK;
+    const { role, category } = enemyRoleAndCategory(kind, elite);
     const shouldUseS2Level =
       s2Meta !== undefined &&
       (campaign
         ? !campaign.followsPlayer
-        : E.kind === 'understudy'
+        : kind === 'understudy'
           ? s2Meta.isBoss && s2Meta.spawnLevel >= playerLevel + 3
           : playerLevel <= s2Meta.spawnLevel + 2);
     const spawnLevel = shouldUseS2Level
       ? s2Meta.spawnLevel
-      : rollEnemySpawnLevel({
+      : rollSpawnLevel({
           seed,
           zoneId,
           floorIndex,
-          enemyId: enemyKey,
+          enemyId: row,
           characterLevel: campaign?.level ?? playerLevel,
           role,
-        }).level;
+        });
     pendingMeta.push({
       entity: e,
-      E,
+      row,
+      kind,
+      elite,
       pos,
       role,
       category,
@@ -236,7 +249,7 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
     });
     if (!s2Meta) {
       affixInputs.push({
-        id: enemyKey,
+        id: row,
         x: pos.x,
         z: pos.z,
         category,
@@ -265,7 +278,7 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
     let useAct2Multipliers = false;
 
     if (meta.s2Meta) {
-      if (!meta.s2Meta.isBoss && meta.E.kind !== 'understudy') {
+      if (!meta.s2Meta.isBoss && meta.kind !== 'understudy') {
         affixes = meta.s2Meta.affixes as readonly EnemyAffixId[];
         act2Affixes =
           meta.s2Meta.act2Affixes.length > 0
@@ -326,23 +339,24 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
 
     const agg = useAct2Multipliers ? computeAct2AffixAggregate(act2Affixes) : computeAffixAggregate(affixes);
     const baseHpMult = getEnemyBaseHpMult(sim.world, meta.entity);
-    const nextE = { ...meta.E, level: meta.spawnLevel };
-    meta.entity.set(Enemy, nextE);
+    enemy.level[meta.row] = meta.spawnLevel;
 
-    const h = must(meta.entity.get(Health));
-    let nextMax = h.max;
-    if (h.max < 100_000) {
+    const hp = health.hp[meta.row] as number;
+    const max = health.max[meta.row] as number;
+    let nextMax = max;
+    if (max < 100_000) {
       const s2Arch = meta.s2Meta?.archetypeId;
       const baseHp =
-        nextE.kind !== 'understudy' && !meta.s2Meta?.isBoss && isAct2EnemyKind(s2Arch)
+        meta.kind !== 'understudy' && !meta.s2Meta?.isBoss && isAct2EnemyKind(s2Arch)
           ? ACT2_ENEMY_ROSTER[s2Arch].hp *
             levelMult(meta.spawnLevel) *
-            (!useAct2Multipliers && nextE.elite ? ENEMY.eliteHp : 1)
-          : enemyMaxHp(nextE.kind, meta.spawnLevel, nextE.elite);
+            (!useAct2Multipliers && meta.elite ? ENEMY.eliteHp : 1)
+          : enemyMaxHp(meta.kind, meta.spawnLevel, meta.elite);
       nextMax = Math.max(1, Math.round(baseHp * baseHpMult * agg.hpMult));
-      const hpRatio = h.max > 0 ? Math.min(1, Math.max(0, h.hp / h.max)) : 1;
-      const nextHp = h.hp > 0 ? Math.max(1, Math.round(hpRatio * nextMax)) : 0;
-      meta.entity.set(Health, { hp: nextHp, max: nextMax });
+      const hpRatio = max > 0 ? Math.min(1, Math.max(0, hp / max)) : 1;
+      const nextHp = hp > 0 ? Math.max(1, Math.round(hpRatio * nextMax)) : 0;
+      health.hp[meta.row] = nextHp;
+      health.max[meta.row] = nextMax;
     }
 
     const hasShielded = act2Affixes.includes('shielded');

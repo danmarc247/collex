@@ -1,6 +1,6 @@
 /** A sleeping enemy: it guards its post, patrols its corridor or strolls with its pack. */
 import type { Entity } from 'koota';
-import { ROAMING_TUNING, stepFixedPost, stepSmallCorridor, type Vec2XZ } from '../../ai';
+import { advanceCorridorPatrol, ROAMING_TUNING, stepFixedPost, type Vec2XZ } from '../../ai';
 import { ENEMY, type EnemyStats } from '../../tuning';
 import { Paint } from '../../world/events';
 import type { EnemyLiveState } from '../combat';
@@ -24,7 +24,7 @@ function stepRoutine(entry: RoamingEntry): { velocity: Vec2XZ; heading: number }
   if (entry.kind === 'room_pack') return entry.state;
   placeAt(entry.state, pos);
   if (entry.kind === 'fixed_post') stepFixedPost(entry.state, NO_TARGET, STEP_S, entry.state);
-  else entry.state = stepSmallCorridor(entry.state, STEP_S).state;
+  else advanceCorridorPatrol(entry.state, STEP_S);
   return entry.state;
 }
 

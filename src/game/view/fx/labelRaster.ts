@@ -18,14 +18,6 @@ const FONT: Record<WorldTextStyle, string> = {
   ailment: BANNER_FONT,
 };
 
-/** Resolve font faces during loading. Always paint live text with the current font at spawn. */
-export function prepareLabelFonts(ctx: CanvasRenderingContext2D): void {
-  for (const font of [FONT.hit, FONT.crit, FONT.boss, FONT.event]) {
-    ctx.font = font;
-    ctx.measureText('0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ!-');
-  }
-}
-
 const STYLE_COLOR: Record<WorldTextStyle, { fg: string; stroke: string; pill?: string; border?: string }> = {
   hit: { fg: '#F5F5F7', stroke: '#000000' },
   crit: { fg: '#FFB347', stroke: '#000000', pill: 'rgba(0,0,0,0.78)', border: '#FF2442' },
@@ -36,19 +28,71 @@ const STYLE_COLOR: Record<WorldTextStyle, { fg: string; stroke: string; pill?: s
   ailment: { fg: '#F5F5F7', stroke: '#000000' },
 };
 
-export function rasterLabel(
-  rgba: Uint8Array,
+/** Glyphs of the labels a fight shows, in lines short enough never to be scaled down to the canvas. */
+const FIGHT_GLYPHS: readonly (readonly [WorldTextStyle, readonly string[]])[] = [
+  ['hit', ['0123456789']],
+  ['hurt', ['-0123456789']],
+  ['crit', ['CRIT 0123', 'CRIT 4567', 'CRIT 89!']],
+  ['event', ['ABCDEFGHIJKLM', 'NOPQRSTUVWXYZ']],
+];
+
+/** Labels are cosmetic: a font request that hangs must not hold the loading screen. */
+const FONT_WAIT_MS = 1500;
+
+/** The first family alone: naming the fallbacks too would download files these glyphs never use. */
+const ownFont = (style: WorldTextStyle) => FONT[style].slice(0, FONT[style].indexOf(','));
+
+async function labelFontsSettled(): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fonts = Promise.allSettled(
+    (['hit', 'crit', 'boss', 'event'] as const).map((style) => document.fonts.load(ownFont(style))),
+  ).then(() => true);
+  const limit = new Promise<boolean>((resolve) => {
+    timer = setTimeout(resolve, FONT_WAIT_MS, false);
+  });
+  const settled = await Promise.race([fonts, limit]);
+  clearTimeout(timer);
+  return settled;
+}
+
+/**
+ * Fill the browser's glyph cache during loading. It keeps one mask per glyph, size, stroke and quarter
+ * pixel, and building one in a fight costs more than the rest of the label. Labels are still painted live.
+ * Without the real fonts this would only cache glyphs of their fallback, so a late font skips it
+ * and the result is false.
+ */
+export async function prepareLabelFonts(ctx: CanvasRenderingContext2D): Promise<boolean> {
+  if (!(await labelFontsSettled())) return false;
+  ctx.font = FONT.boss;
+  ctx.measureText('0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ!-');
+  for (const [style, lines] of FIGHT_GLYPHS)
+    for (const text of lines)
+      for (let quarter = 0; quarter < 4; quarter++) {
+        ctx.setTransform(1, 0, 0, 1, quarter / 4, 0);
+        paintLabel(ctx, text, style);
+        // The canvas only records until it is read.
+        ctx.getImageData(0, 0, 1, 1);
+      }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  return true;
+}
+
+/** Paints the label and returns the half extents of its ink around the canvas centre. */
+function paintLabel(
   ctx: CanvasRenderingContext2D,
   text: string,
   style: WorldTextStyle,
   accentHex?: string,
-): void {
+): { halfW: number; halfH: number } {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   const spec = STYLE_COLOR[style];
   const fg = accentHex && (style === 'loot' || style === 'ailment') ? accentHex : spec.fg;
   const border = accentHex ?? spec.border;
 
   const isBanner = isBannerStyle(style);
+  // Before the plate's border as well, so a label never depends on the one painted before it.
+  ctx.lineJoin = 'round';
   ctx.font = FONT[style];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -73,7 +117,6 @@ export function rasterLabel(
     }
   }
 
-  ctx.lineJoin = 'round';
   ctx.lineWidth = style === 'crit' ? 10 : 8;
   ctx.strokeStyle = spec.stroke;
   ctx.strokeText(text, CANVAS_W * 0.5, CANVAS_H * 0.5 + 2, CANVAS_W - 24);
@@ -98,6 +141,17 @@ export function rasterLabel(
       spec.pill ? boxH / 2 + 4 : 0,
     ) + 2,
   );
+  return { halfW, halfH };
+}
+
+export function rasterLabel(
+  rgba: Uint8Array,
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  style: WorldTextStyle,
+  accentHex?: string,
+): void {
+  const { halfW, halfH } = paintLabel(ctx, text, style, accentHex);
   if (!Number.isFinite(halfW + halfH) || halfW <= 0 || halfH <= 0) {
     rgba.set(ctx.getImageData(0, 0, CANVAS_W, CANVAS_H).data);
     return;

@@ -1,4 +1,5 @@
 import type { Entity } from 'koota';
+import { entityIndex } from '../core';
 import type { PropKind } from '../level';
 import { PROPS } from '../tuning';
 import { cellAt, invalidateFlow } from '../world/nav';
@@ -106,13 +107,16 @@ export function propsInArc(
   range: number,
 ) {
   const out: Entity[] = [];
-  for (const e of sim.world.query(PropEntity, Position)) {
-    const p = must(e.get(Position));
-    const dx = p.x - x;
-    const dz = p.z - z;
-    if (!inStrikeArc(dx, dz, angle, arc, range)) continue;
-    out.push(e);
-  }
+  const reach = range + PROPS.hitRadius;
+  sim.world.query(PropEntity, Position).useStores(([, positions], entities) => {
+    for (const e of entities) {
+      const row = entityIndex(e as number);
+      const dx = (positions.x[row] as number) - x;
+      const dz = (positions.z[row] as number) - z;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
+      if (inStrikeArc(dx, dz, angle, arc, range)) out.push(e);
+    }
+  });
   return out;
 }
 

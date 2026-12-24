@@ -9,6 +9,7 @@ import {
   type EnemyLevelRole,
   type NameplateBox,
   rollEnemySpawnLevel,
+  rollSpawnLevel,
   THREAT_BAND_HEX,
 } from '../../../src/sim/enemies/enemyLevelScaling';
 
@@ -118,14 +119,16 @@ describe('enemyLevelScaling', () => {
       const observedDeltas = new Set<number>();
 
       for (let i = 0; i < 200; i++) {
-        const res = rollEnemySpawnLevel({
+        const input = {
           seed: 7 + (i % 5),
           zoneId: i % 2 === 0 ? 'foundry' : 2,
           floorIndex: 1 + (i % 4),
           enemyId: `enemy-${i}`,
           characterLevel: 10,
           role,
-        });
+        };
+        const res = rollEnemySpawnLevel(input);
+        expect(rollSpawnLevel(input)).toBe(res.level);
         expect(res.frozenAtSpawn).toBe(true);
         expect(res.delta).toBeGreaterThanOrEqual(minDelta);
         expect(res.delta).toBeLessThanOrEqual(maxDelta);

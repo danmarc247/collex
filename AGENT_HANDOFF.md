@@ -6,13 +6,15 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-## Build 113, 24 December 2026
+## Build 114, 24 December 2026
 
-**In flight** — Collex-urj3.11 remains open for worst-case frame and simulation times. See [measurements](docs/engineering/quality-gates.md#build-113-combat-profile-24-december) and local `review/2026-12-24-performance/build113/`. The two simulation edits preserved all 1,500 compared snapshots. Neither hardware run reproduced the earlier long first attack stall. Public deployment still has no confirmed URL.
+**Nothing in flight.** Collex-urj3.11 is closed. The 70–140 ms freeze in the first fight came from the browser compiling a paint program for the clearance bar. `src/game/boot/paintWarmup.ts` now triggers that while loading. See [measurements](docs/engineering/quality-gates.md#build-114-first-fight-24-december) and local `review/2026-12-24-performance/build114/`. If the clearance bar's CSS changes, check the trace again: `prime7.cjs` there shows whether the program is still built before the game is ready.
 
-The full `COLLEX_E2E_WORKERS=3 COLLEX_E2E_PORT=4916 npm run verify` passed. Unit tests had 6,196 passes and six skips, Chromium had 1,345 passes and 50 skips, and all 110 Playwright cases and 157 specs passed. No trace regressions. All 2,594 scenarios have named evidence. The index matches titles or IDs and does not check assertion quality.
+Still over budget: the first kill in a large level needs a 4.6–5.4 ms step, the limit is 4 ms (Collex-9l8x). On a busy machine single frames still miss one display refresh. Public deployment still has no confirmed URL.
 
-The archived `every-panel-on-every-device` change adds keyboard and gamepad panel bindings. Both hound kits now decode compressed animation banks in production. Outpost III closing tests follow the new lines. Use the same port for build and preview. Run hardware timings serially.
+All parts of `npm run verify` passed on the final code: 6,201 unit tests (six skipped), 1,355 Chromium tests (50 skipped), all 110 Playwright cases and 157 specs, no trace regressions. The simulation changes matched build 113 in 1,500 compared snapshots.
+
+Build with the same `COLLEX_E2E_PORT` that the Playwright run uses, otherwise its preview server finds no files. Run hardware timings serially.
 
 ## Release work on 23 December 2026
 
@@ -97,10 +99,10 @@ Sector IV and V floor hazards remain opt-in for review.
 
 | | |
 |---|---|
-| **Sender** | Codex lead session in T3 Code |
+| **Sender** | Claude session in T3 Code |
 | **Receiver** | Any agent that opens the Collex workspace next |
-| **Written** | 24 December 2026, 16:59 CET |
-| **Code state** | Build 113 on `main` |
+| **Written** | 24 December 2026, 20:20 CET |
+| **Code state** | Build 114 on `main` |
 | **Active work** | `npx bd list --status in_progress --limit 0` |
 
 ---

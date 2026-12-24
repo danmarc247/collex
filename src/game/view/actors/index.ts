@@ -317,8 +317,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     prepareBoss,
     async prepare(s: Sim) {
       await ready;
-      if (!disposed) fx.worldText.prepare(ctx.renderer);
-      if (!disposed) await kits.prepare(resolveTileset(s.level).id);
+      if (disposed) return;
+      fx.setWorldTextEnabled(ctx.combatText ?? true);
+      await Promise.all([fx.worldText.prepare(ctx.renderer), kits.prepare(resolveTileset(s.level).id)]);
     },
     feedbackOptions,
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo): void {

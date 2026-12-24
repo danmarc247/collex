@@ -101,6 +101,10 @@ const heap = (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.na
 
 Crash screen: `window.onerror`, `unhandledrejection` and `renderer.onDeviceLost` lead to one HTML overlay that saves what it can, shows a short message and offers reload. The same handler sets `__game.error` so tests fail loudly.
 
+## Stalls outside the game's code
+
+If a frame is late but `cpuMs` is not, trace the browser with the `disabled-by-default-skia.shaders` category. Chromium compiles page-paint programs the first time a kind of HTML or CSS edge is drawn, up to 107 ms each, once per browser start (Collex-urj3.11). `src/game/boot/paintWarmup.ts` triggers the known one while loading. Test such a primer inside the running game, in a fresh browser, with one visible window: covered windows do not paint.
+
 ## When a budget is exceeded
 
 1. Measure first; name the scene, tier and number in the bead.

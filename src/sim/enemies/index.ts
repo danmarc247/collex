@@ -146,6 +146,7 @@ export {
   type EnemyLevelRole,
   type NameplateBox,
   rollEnemySpawnLevel,
+  rollSpawnLevel,
   type ThreatBandColor,
 } from './enemyLevelScaling';
 export { isLateBossZoneId, LATE_ZONE_BOSS_PROFILES, type LateBossZoneId } from './lateZoneBosses';

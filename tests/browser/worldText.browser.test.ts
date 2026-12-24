@@ -6,6 +6,7 @@ import type { HudIntents, Settings } from '../../src/game/hud/state';
 import { loadSettings, storeSettings } from '../../src/game/storage';
 import { createPropMaterial } from '../../src/game/view/actors/prop-geo';
 import { type ActorLookup, Fx } from '../../src/game/view/fx';
+import { CANVAS_H, CANVAS_W, prepareLabelFonts, rasterLabel } from '../../src/game/view/fx/labelRaster';
 import { WorldTextLayer } from '../../src/game/view/fx/worldText';
 import { createSim, destroySim } from '../../src/sim/create';
 import { enterFinale, finaleRuntime } from '../../src/sim/systems/finaleRuntime';
@@ -314,7 +315,7 @@ test('replacing one shared label preserves the other in a single draw', async ()
   const layer = new WorldTextLayer(2);
   scene.add(layer.group);
   try {
-    layer.prepare(renderer);
+    await layer.prepare(renderer);
     layer.spawn('8888', -2, 0, 0, 'hit', 0, 0.5);
     layer.spawn('8888', 2, 0, 0, 'hit', 0, 0.5);
     expect(layer.labels[0]?.index).toBe(layer.labels[1]?.index);
@@ -454,21 +455,166 @@ test('a recycled label reads only its painted bounds and still matches the entir
   }
 });
 
-test('preparing the layer resolves each label font once without a pixel read or visible slot', () => {
+test('preparing the layer paints its glyphs once and leaves every slot and texture layer empty', async () => {
   const layer = new WorldTextLayer(2);
   const proto = CanvasRenderingContext2D.prototype;
-  const measure = vi.spyOn(proto, 'measureText');
-  const read = vi.spyOn(proto, 'getImageData');
+  const stroke = vi.spyOn(proto, 'strokeText');
   try {
-    layer.prepare(renderer);
-    layer.prepare(renderer);
-    expect(measure).toHaveBeenCalledTimes(4);
-    expect(read).not.toHaveBeenCalled();
+    await layer.prepare(renderer);
+    const painted = stroke.mock.calls.length;
+    expect(painted).toBeGreaterThan(0);
+    await layer.prepare(renderer);
+    expect(stroke).toHaveBeenCalledTimes(painted);
     expect(layer.labels.every((s) => !s.visible)).toBe(true);
     expect(layer.labels.every((s) => s.rgba.every((b) => b === 0))).toBe(true);
   } finally {
-    read.mockRestore();
-    measure.mockRestore();
+    stroke.mockRestore();
     layer.dispose();
   }
+});
+
+test('glyphs skipped at the first load are prepared when combat text is switched on, or at the next level', async () => {
+  const stroke = vi.spyOn(CanvasRenderingContext2D.prototype, 'strokeText');
+  const off = new WorldTextLayer(1);
+  const late = new WorldTextLayer(1);
+  try {
+    off.setEnabled(false);
+    await off.prepare(renderer);
+    expect(stroke, 'no label is shown').not.toHaveBeenCalled();
+    off.setEnabled(true);
+    await vi.waitFor(() => expect(stroke).toHaveBeenCalled());
+    const once = stroke.mock.calls.length;
+    await off.prepare(renderer);
+    expect(stroke).toHaveBeenCalledTimes(once);
+
+    stroke.mockClear();
+    vi.useFakeTimers();
+    const load = vi.spyOn(document.fonts, 'load').mockReturnValue(new Promise(() => {}));
+    const first = late.prepare(renderer);
+    await vi.advanceTimersByTimeAsync(2000);
+    await first;
+    expect(stroke, 'the fonts came too late').not.toHaveBeenCalled();
+    load.mockRestore();
+    vi.useRealTimers();
+    await late.prepare(renderer);
+    expect(stroke).toHaveBeenCalledTimes(once);
+  } finally {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    off.dispose();
+    late.dispose();
+  }
+});
+
+describe('label glyphs prepared while loading', () => {
+  function context(): CanvasRenderingContext2D {
+    const host = document.createElement('canvas');
+    host.width = CANVAS_W;
+    host.height = CANVAS_H;
+    const ctx = host.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('missing context');
+    return ctx;
+  }
+
+  test('strokes and fills every damage glyph at all four quarter pixel positions, never scaled down', async () => {
+    const ctx = context();
+    const drawn = { strokeText: new Set<string>(), fillText: new Set<string>() };
+    for (const name of ['strokeText', 'fillText'] as const) {
+      const real = ctx[name].bind(ctx);
+      vi.spyOn(ctx, name).mockImplementation((text, x, y, maxWidth) => {
+        // A line wider than its limit is drawn at another size, which prepares the wrong glyphs.
+        expect(ctx.measureText(text).width).toBeLessThanOrEqual(maxWidth ?? Number.POSITIVE_INFINITY);
+        for (const glyph of text) drawn[name].add(`${ctx.font}|${ctx.getTransform().e}|${glyph}`);
+        real(text, x, y, maxWidth);
+      });
+    }
+    await prepareLabelFonts(ctx);
+    for (const [size, glyphs] of [
+      [50, '-0123456789'],
+      [62, 'CRIT0123456789!'],
+    ] as const)
+      for (const offset of [0, 0.25, 0.5, 0.75])
+        for (const glyph of glyphs)
+          for (const name of ['strokeText', 'fillText'] as const)
+            expect(
+              [...drawn[name]].some(
+                (key) => key.includes(` ${size}px`) && key.endsWith(`|${offset}|${glyph}`),
+              ),
+              `${name} ${size}px ${glyph} at ${offset}`,
+            ).toBe(true);
+    expect(ctx.getTransform().isIdentity).toBe(true);
+  });
+
+  test('waits for the label fonts, and still prepares when one cannot load', async () => {
+    const ctx = context();
+    const stroke = vi.spyOn(ctx, 'strokeText');
+    let fail!: (reason: Error) => void;
+    const load = vi.spyOn(document.fonts, 'load').mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    try {
+      const done = prepareLabelFonts(ctx);
+      await Promise.resolve();
+      expect(load.mock.calls.map(([font]) => font).join()).toMatch(/Inter.*IBM Plex Mono/);
+      expect(stroke, 'painted with a fallback font').not.toHaveBeenCalled();
+      fail(new Error('offline'));
+      await done;
+      expect(stroke).toHaveBeenCalled();
+    } finally {
+      load.mockRestore();
+    }
+  });
+
+  test('a font request that never ends does not hold the loading screen', async () => {
+    vi.useFakeTimers();
+    const load = vi.spyOn(document.fonts, 'load').mockReturnValue(new Promise(() => {}));
+    try {
+      const ctx = context();
+      const stroke = vi.spyOn(ctx, 'strokeText');
+      const done = prepareLabelFonts(ctx);
+      await vi.advanceTimersByTimeAsync(2000);
+      await done;
+      expect(stroke, 'painted with a fallback font').not.toHaveBeenCalled();
+    } finally {
+      load.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  test('downloads no fallback family', async () => {
+    const load = vi.spyOn(document.fonts, 'load');
+    try {
+      await prepareLabelFonts(context());
+      expect(load).toHaveBeenCalledTimes(4);
+      for (const [font] of load.mock.calls) expect(font).toMatch(/^\d+ \d+px "[^",]+"$/);
+    } finally {
+      load.mockRestore();
+    }
+  });
+
+  test('changes no pixel of the labels drawn afterwards', async () => {
+    const prepared = context();
+    await prepareLabelFonts(prepared);
+    for (const [text, style] of [
+      ['137', 'hit'],
+      ['-64', 'hurt'],
+      ['CRIT 480!', 'crit'],
+      ['ELITE DOWN', 'event'],
+      ['LEGENDARY DROP', 'loot'],
+      ['SECTOR BOSS NEUTRALIZED', 'boss'],
+    ] as const) {
+      const before = new Uint8Array(CANVAS_W * CANVAS_H * 4);
+      const after = new Uint8Array(CANVAS_W * CANVAS_H * 4);
+      // A fresh canvas each time: the result may not depend on an earlier label either.
+      rasterLabel(before, context(), text, style);
+      rasterLabel(after, prepared, text, style);
+      expect(before.some((v) => v > 0)).toBe(true);
+      expect(
+        after.every((v, i) => v === before[i]),
+        text,
+      ).toBe(true);
+    }
+  });
 });

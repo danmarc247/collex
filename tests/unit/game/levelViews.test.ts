@@ -4,6 +4,7 @@ import { residencyTracker } from '../../../src/engine/assets/residency';
 import { createFlow } from '../../../src/game/flow';
 import { createHeroPosition } from '../../../src/game/game/heroPosition';
 import { createLevelViews } from '../../../src/game/game/levelViews';
+import * as combat from '../../../src/sim/combatWarmup';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { deployPrologueZone0 } from '../../../src/sim/systems/flow';
 import type { Sim } from '../../../src/sim/world/sim';
@@ -69,6 +70,32 @@ describe('level change', () => {
     } as unknown as Deps);
     return { levels, onFatal, ctx, play, show };
   };
+
+  test('starts combat preparation once while view assets are pending', async () => {
+    const { levels } = setup();
+    const warm = vi.spyOn(combat, 'warmCombat').mockImplementation(() => log.push('combat'));
+    try {
+      await levels.build([
+        async () => {
+          log.push('request');
+          await Promise.resolve();
+          log.push('loaded');
+          return { update: vi.fn(), dispose: vi.fn() };
+        },
+      ]);
+      await levels.build();
+      expect(log.filter((item) => ['request', 'combat', 'loaded'].includes(item))).toEqual([
+        'request',
+        'combat',
+        'loaded',
+        'request',
+        'loaded',
+      ]);
+    } finally {
+      warm.mockRestore();
+      levels.dispose();
+    }
+  });
 
   test('travel: loading screen, work, save, then the new views before the screen goes away', async () => {
     const { levels } = setup();

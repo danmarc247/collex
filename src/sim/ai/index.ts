@@ -1,5 +1,6 @@
 /** Movement decisions of enemies: tactics rules, steering, wandering and roaming. The only entry for other folders, next to its contract files. */
 export {
+  advanceCorridorPatrol,
   createFixedPostState,
   createRoomPackMemberState,
   createSmallCorridorState,

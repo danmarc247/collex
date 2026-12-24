@@ -1,4 +1,4 @@
-import { type Entity, getStore } from 'koota';
+import type { Entity } from 'koota';
 import { entityIndex, linear } from '../core';
 import { DODGE_BUFF_STEPS } from '../items';
 import { type PropKind, Tile } from '../level';
@@ -24,6 +24,7 @@ import { clickDirection } from './clickDirection';
 import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { playerMoveMult } from './combatHooks';
+import { awakeNear } from './enemies/columns';
 import { footfalls } from './footfalls';
 import { dodgeStepDistance, stepVelocityRamp } from './heroLocomotion';
 import { addStats, angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
@@ -159,41 +160,45 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
   const shearing = sim.p.effects.has('chromatic_shearing');
   const charge = staticPerHit(sim, P.weaponClass);
   let hits = 0;
-  for (const e of sim.world.query(Enemy, Position, Body)) {
-    // A kill earlier in this loop (splash, on-kill effects) can strip Body from a later entry.
-    const body = e.get(Body);
-    if (!body) continue;
-    const ep = must(e.get(Position));
-    const r = body.radius;
-    const dx = ep.x - pos.x;
-    const dz = ep.z - pos.z;
-    const d = Math.hypot(dx, dz);
-    if (d > range + r) continue;
-    if (arc < Math.PI * 2 && d > 1e-6) {
-      const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
-      if (da > arc / 2 + Math.asin(Math.min(1, r / d))) continue;
-    }
-    hits++;
-    noteWeaponHit(sim, e, ep);
-    const len = d || 1;
-    const amount = shearing ? base * SHEARING.share : base;
-    damageEnemy(sim, e, amount, {
-      crit: true,
-      dirX: dx / len,
-      dirZ: dz / len,
-      knockback: W.knockback,
-      stagger: W.stagger,
-      armorShare: shearing ? SHEARING.share : 1,
-      leech: true,
-      ailments: weaponAilments(W),
-    });
-    if (shearing) {
-      for (let j = 1; j < SHEARING.hits; j++) {
-        sim.pendingHits.push({ target: e, at: tick + j * SHEARING.gap, amount, crit: false, angle });
+  sim.world.query(Enemy, Position, Body).useStores(([, positions, bodies], enemies) => {
+    for (const e of enemies) {
+      // Splash from a previous kill can strip Body from a later entry.
+      if (!e.has(Body)) continue;
+      const row = entityIndex(e as number);
+      const r = bodies.radius[row] as number;
+      const x = positions.x[row] as number;
+      const z = positions.z[row] as number;
+      const dx = x - pos.x;
+      const dz = z - pos.z;
+      if (Math.abs(dx) > range + r || Math.abs(dz) > range + r) continue;
+      const d = Math.hypot(dx, dz);
+      if (d > range + r) continue;
+      if (arc < Math.PI * 2 && d > 1e-6) {
+        const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
+        if (da > arc / 2 + Math.asin(Math.min(1, r / d))) continue;
       }
+      hits++;
+      noteWeaponHit(sim, e, { x, z });
+      const len = d || 1;
+      const amount = shearing ? base * SHEARING.share : base;
+      damageEnemy(sim, e, amount, {
+        crit: true,
+        dirX: dx / len,
+        dirZ: dz / len,
+        knockback: W.knockback,
+        stagger: W.stagger,
+        armorShare: shearing ? SHEARING.share : 1,
+        leech: true,
+        ailments: weaponAilments(W),
+      });
+      if (shearing) {
+        for (let j = 1; j < SHEARING.hits; j++) {
+          sim.pendingHits.push({ target: e, at: tick + j * SHEARING.gap, amount, crit: false, angle });
+        }
+      }
+      P.staticDebt += charge;
     }
-    P.staticDebt += charge;
-  }
+  });
   damagePropsInArc(sim, pos.x, pos.z, angle, arc, range, base);
   if (sim.provingBay) {
     for (const target of sim.provingBay.targets) {
@@ -461,19 +466,6 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   pe.set(Position, pos);
   pe.set(Velocity, vel);
   pe.set(Facing, fac);
-}
-
-function awakeNear(sim: SimInternal, x: number, z: number, range: number): boolean {
-  const enemies = sim.world.query(Enemy, Position);
-  if (!enemies.length) return false;
-  const { awake } = getStore(sim.world, Enemy);
-  const pos = getStore(sim.world, Position);
-  for (const e of enemies) {
-    const row = entityIndex(e as number);
-    if (!awake[row]) continue;
-    if (((pos.x[row] as number) - x) ** 2 + ((pos.z[row] as number) - z) ** 2 <= range * range) return true;
-  }
-  return false;
 }
 
 /** Stims heal over time. */

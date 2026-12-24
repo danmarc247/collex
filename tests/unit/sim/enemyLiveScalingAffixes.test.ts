@@ -1,3 +1,4 @@
+import { getStore } from 'koota';
 import { describe, expect, test, vi } from 'vitest';
 import {
   CAMPAIGN_AFFIX_CLUSTER_RADIUS_M,
@@ -370,18 +371,41 @@ test('affix clustering reads existing positions only on spawn and uses their cur
   const second = must(getEnemyLiveState(sim.world, b));
   expect(first.affixes.length).toBeGreaterThan(0);
   expect(second.affixes.length).toBeGreaterThan(0);
-  const get = vi.spyOn(Object.getPrototypeOf(a), 'get');
+  // Count actual column reads, including those which avoid copying a Position trait.
+  const positions = getStore(sim.world, Position);
+  const x = positions.x;
+  const read = vi.fn(Reflect.get);
+  positions.x = new Proxy<number[]>(x, { get: read });
   try {
     for (let i = 0; i < 60; i++) initializeLiveEnemies(sim, false);
-    expect(get.mock.calls.filter(([trait]) => trait === Position)).toHaveLength(0);
+    expect(read).not.toHaveBeenCalled();
     a.set(Position, { x: 16, z: 16 });
     b.set(Position, { x: 19, z: 16 });
     const newcomer = spawn(sim, 'enforcer', 17, 16, { elite: true });
-    get.mockClear();
+    read.mockClear();
     initializeLiveEnemies(sim, false);
-    expect(get.mock.calls.filter(([trait]) => trait === Position)).toHaveLength(3);
+    expect(read).toHaveBeenCalledTimes(3);
     expect(getEnemyLiveState(sim.world, newcomer)?.strippedByAntiClump).toBe(true);
   } finally {
-    get.mockRestore();
+    positions.x = x;
   }
+});
+
+test('batch initialization preserves existing enemy fields, health shares and recycled rows', () => {
+  const sim = refSim();
+  setPlayerLevel(sim, 12);
+  const old = spawn(sim, 'runner', 12, 14);
+  old.destroy();
+  const first = spawn(sim, 'heretic', 10, 11, { awake: true, elite: true, pack: 42 });
+  const second = spawn(sim, 'drone', 8, 10);
+  first.set(Health, { hp: 3, max: 10 });
+  second.set(Health, { hp: 0, max: 10 });
+  const before = must(first.get(Enemy));
+  initializeLiveEnemies(sim);
+  const live = must(getEnemyLiveState(sim.world, first));
+  expect(first.get(Enemy)).toEqual({ ...before, level: live.spawnLevel });
+  const health = must(first.get(Health));
+  expect(health.hp).toBe(Math.round(health.max * 0.3));
+  expect(second.get(Health)?.hp).toBe(0);
+  expect(getEnemyLiveState(sim.world, old)).toBeUndefined();
 });
