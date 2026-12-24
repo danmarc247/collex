@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { onInspectionPad } from '../../../src/game/contracts/inspectionPad';
+import { buildTelemetryWallSnapshot } from '../../../src/game/contracts/outpostSnapshots';
 import { type Review, resolveReview, reviews } from '../../../src/game/contracts/reviews';
 import { clearedSector1Zones, nearTelemetryWall } from '../../../src/game/contracts/telemetryWall';
 import { createStartState } from '../../../src/game/game/startState';
@@ -13,6 +14,7 @@ import { BASES, describeItem } from '../../../src/sim/items';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import { observeWorld } from '../../../src/sim/observations';
 import { step } from '../../../src/sim/step';
+import { getPlayerArmorShredSteps } from '../../../src/sim/systems/combat';
 import { inventory, run, type SimInternal } from '../../../src/sim/systems/internal';
 import { LATE_HAZARDS, readLateZoneHazards } from '../../../src/sim/systems/lateZoneHazards';
 import { outpostServices } from '../../../src/sim/systems/outpostCommands';
@@ -237,6 +239,7 @@ test('the supply jump uses up cleats and then a vial, and the bench jump stands 
     }
     expect(kinds).toEqual(expect.arrayContaining(['cleats_on', 'coolant_used']));
     expect(kinds).not.toContain('thermal_overheat');
+    expect(field.act2Hazards?.hub.heatShield.active).toBe(true);
   } finally {
     destroySim(field);
   }
@@ -275,6 +278,10 @@ test('the outpost jumps bring what the wall and the benches need', () => {
   const wall = start('telemetry-wall');
   try {
     expect(clearedSector1Zones(wall)).toHaveLength(3);
+    expect(buildTelemetryWallSnapshot(wall).wall).toMatchObject({
+      raresNeutralized: 27,
+      fastestExtractionTicks: 48_330,
+    });
     const at = wall.world.queryFirst(Player, Position)?.get(Position);
     expect(at && nearTelemetryWall(run(wall.world), at)).toBe(true);
   } finally {
@@ -294,5 +301,25 @@ test('the outpost jumps bring what the wall and the benches need', () => {
     } finally {
       destroySim(sim);
     }
+  }
+});
+
+test('the Slag Brute of its jump lowers the armor within four seconds, and the build keeps its value', () => {
+  const review = reviews.find((r) => r.id === 'armor-loss');
+  const sim = createStartState({ review, settings: DEFAULT_SETTINGS } as unknown as GameOptions)
+    .sim as SimInternal;
+  try {
+    const armor = sim.p.stats.armor;
+    let lowered = 0;
+    for (let i = 0; i < 480; i++) {
+      step(sim, noActions());
+      if (getPlayerArmorShredSteps(sim.world) > 0) lowered++;
+      if (i === 240) expect(lowered).toBeGreaterThan(0);
+    }
+    expect(lowered).toBeGreaterThan(200);
+    expect(sim.p.stats.armor).toBe(armor);
+    expect(sim.world.queryFirst(Player, Health)?.get(Health)?.hp).toBeGreaterThan(0);
+  } finally {
+    destroySim(sim);
   }
 });

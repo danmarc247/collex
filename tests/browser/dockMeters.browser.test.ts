@@ -75,3 +75,32 @@ test('reduced motion removes jitter while preserving the current decay level', (
   store.setState({ decay: 0 });
   expect(effect?.classList.contains('decay-on')).toBe(false);
 });
+
+test('pointing at a bar of the dock names it; the names follow the interface decay, the values stay', () => {
+  const bars = () =>
+    [...host.querySelectorAll<HTMLElement>('.action-dock [role=progressbar]')].map((bar) => [
+      bar.closest<HTMLElement>('[title]')?.title,
+      bar.getAttribute('aria-label'),
+      bar.getAttribute('aria-valuenow'),
+    ]);
+  const values = { hp: 37.2, hpMax: 80, energy: 20, energyMax: 100, compliance: 37.6, friction: 8 };
+  store.setState({ flow: 'playing', scene: 'tenement', decay: 0.2, ...values });
+  expect(bars()).toEqual([
+    ['INTEGRITY', 'INTEGRITY', '47'],
+    ['STAMINA', 'STAMINA', '20'],
+    ['RATING 38', 'RATING', '38'],
+    ['ENTROPY 8', 'ENTROPY', '8'],
+  ]);
+  expect(host.querySelector('[data-testid=dock-hp]')?.textContent).toContain('38/80');
+  // The compact dock shows the numbers without the names (owner, 23 December 2026).
+  expect(host.querySelector('.ad-finale-label')?.checkVisibility()).toBe(false);
+  store.setState({ decay: 0.65 });
+  expect(bars().map(([, name]) => name)).toEqual(['COHERENCE', 'STAMINA', 'SYNC', 'ENTROPY']);
+  store.setState({ decay: 0.85 });
+  expect(bars()).toEqual([
+    ['CHASSIS COHERENCE', 'CHASSIS COHERENCE', '47'],
+    ['NEURAL LOAD', 'NEURAL LOAD', '20'],
+    ['SYNC DRIFT 38', 'SYNC DRIFT', '38'],
+    ['ENTROPY 8', 'ENTROPY', '8'],
+  ]);
+});

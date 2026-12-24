@@ -41,6 +41,7 @@ export function initialHudState(): HudState {
     decay: 0,
     settings: { ...DEFAULT_SETTINGS },
     ailments: null,
+    armorLossSteps: 0,
     passives: null,
     skills: null,
     boss: null,

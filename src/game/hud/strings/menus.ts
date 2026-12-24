@@ -37,13 +37,15 @@ export const prologue = {
   stepLabel: (stepNum: number, total: number) => `SECTOR I · ZONE 0 // STEP ${stepNum} OF ${total}`,
   finalLabel: 'SECTOR I · ZONE 0 // FINAL OBJECTIVE',
   skip: '[SKIP TUTORIAL]',
-  moveHeadline: 'MOVE FORWARD — WASD or Left-Click',
-  dashHeadline: 'DASH — Press Space to Evade',
+  moveHeadline: (keys: string) => `MOVE FORWARD — ${keys} or Left-Click`,
+  dashHeadline: (key: string) => `DASH — Press ${key} to Evade`,
   combatHeadline: (defeated: number, total: number) =>
     `ATTACK — Click hostiles to fight (${defeated}/${total})`,
-  gearHeadline: 'LOOT — Click the white gear or press [E] to pick it up',
-  equipHeadline: 'EQUIP — Open inventory [I] and click the white gear',
-  enterHubHeadline: 'EXIT — Press [E] at the Gate to Outpost-04',
+  gearHeadline: (key: string) =>
+    `LOOT — Click the white gear${key ? ` or press [${key}]` : ''} to pick it up`,
+  equipHeadline: (key: string) => `EQUIP — Open inventory${key ? ` [${key}]` : ''} and click the white gear`,
+  enterHubHeadline: (key: string) =>
+    key ? `EXIT — Press [${key}] at the Gate to Outpost-04` : 'EXIT — Use the Gate to Outpost-04',
   routeHeadline: 'FOLLOW THE CYAN MARKERS',
 } as const;
 
@@ -105,5 +107,4 @@ export const dead = {
   kills: 'Hostiles neutralized',
   depth: 'Depth reached',
   place: 'Last zone',
-  streak: 'Streak',
 } as const;

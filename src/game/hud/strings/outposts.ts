@@ -14,8 +14,9 @@ export const outpost2 = {
   needsTier: (tier: number) => `Needs Restock Tier ${tier}`,
   /** What the hero carries, beside the heat meter in the field. */
   vials: (n: number) => `VIALS ${n}`,
-  cleats: (pairs: number) => `CLEATS ${pairs}`,
-  cleatsWorn: (seconds: number) => `CLEATS ON ${seconds}s`,
+  /** Pairs in the bag, and in brackets how long the worn pair still holds. */
+  cleats: (pairs: number, worn: number) => `CLEATS ${pairs}${worn > 0 ? ` (${worn}s)` : ''}`,
+  shield: (charge: number, max: number, seconds: number) => `SHIELD ${charge}/${max} ${seconds}s`,
 } as const;
 
 export const outposts = {

@@ -2,7 +2,7 @@
  * Pure read-only Outpost-04 & Outpost II Hub snapshot builders shared by `src/game/hudSync.ts` and
  * `src/game/hud/hubInteractionRouter.ts`.
  *
- * Layer invariant: imports only from `src/sim/`. Zero imports from `src/game/*`, `src/game/hud/*`,
+ * Layer invariant: imports only from `src/sim/` and its sibling `telemetryWall.ts`. Zero imports from `src/game/hud/*`,
  * `src/game/story/*`, `src/game/view/*`, or `three`.
  */
 
@@ -43,11 +43,13 @@ import {
   getAilmentState,
   getSector1Progress,
   type HubBountiesState,
+  SECTOR1_CAPSTONE_BOSS,
   type Sector1DeploymentOption,
   type Sector1ThreatDossier,
   type Sector1WingIndex,
 } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
+import { clearedSector1Zones } from './telemetryWall';
 
 export interface OutpostStashViewModel {
   readonly stash: StashState;
@@ -71,8 +73,6 @@ export interface SimWithOutpost {
   readonly bounties?: HubBountiesState | null;
   readonly telemetryWall?: HubTelemetryWall | null;
   readonly debriefs?: DebriefBeaconsSnapshot | DebriefTrackerState | null;
-  readonly raresNeutralized?: number;
-  readonly fastestExtractionTicks?: number | null;
   readonly seenBeatIds?: ReadonlySet<string> | readonly string[];
   readonly hubLoop?: {
     readonly hubStorage?: { readonly stash?: StashState | null } | null;
@@ -279,7 +279,6 @@ export function buildHubBountiesSnapshot(sim: Sim): {
     if (sector1.zones[id].status === 'cleared') clearedZonesCount++;
   }
   const sectorsCleared = Math.max(run?.sectorsCleared ?? 0, clearedZonesCount);
-  const sector1BossDefeated = Boolean(sector1.zones.corroded_noir.bossDefeated) || sectorsCleared >= 1;
   const highestUnlockedWing = Math.min(5, Math.max(1, 1 + sectorsCleared)) as Sector1WingIndex;
   const runCount = Math.max(0, Math.floor((run?.sectorsCleared ?? 0) + (run?.deaths ?? 0)));
 
@@ -292,8 +291,7 @@ export function buildHubBountiesSnapshot(sim: Sim): {
     });
   const dossier = buildSector1ThreatDossier(state, {
     level: run?.level ?? 1,
-    sectorsCleared,
-    sector1BossDefeated,
+    sector1BossDefeated: clearedSector1Zones(sim).includes(SECTOR1_CAPSTONE_BOSS.zoneId),
   });
   return {
     state,
@@ -325,18 +323,16 @@ export function buildTelemetryWallSnapshot(
     clearedZoneIds.length,
     Math.min(SECTOR_01_TOTAL_ZONES, Math.floor(run?.sectorsCleared ?? 0)),
   );
-  const bossDefeated =
-    SECTOR_01_ZONE_IDS.every((id) => sector1.zones[id].bossDefeated) ||
-    (run?.sectorsCleared ?? 0) >= SECTOR_01_TOTAL_ZONES;
+  const bossDefeated = clearedSector1Zones(sim).length >= SECTOR_01_TOTAL_ZONES;
 
   const wall =
     simOut.telemetryWall ??
     simOut.hubLoop?.telemetryWall ??
     aggregateTelemetryWall({
       ...(clearedZoneIds.length > 0 ? { clearedZoneIds } : { zonesCleared }),
-      raresNeutralized: simOut.raresNeutralized ?? 0,
+      raresNeutralized: sim.sector1Record?.rares ?? 0,
       bossDefeated,
-      fastestExtractionTicks: simOut.fastestExtractionTicks ?? null,
+      fastestExtractionTicks: sim.sector1Record?.fastestTicks ?? null,
     });
 
   let debriefs: DebriefBeaconsSnapshot;

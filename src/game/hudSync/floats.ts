@@ -3,6 +3,7 @@ import type { SimEvent } from '../../sim/world/events';
 import type { CameraRig } from '../camera';
 import type { Bark, FloatText } from '../hud/state';
 import { noticeLine } from '../noticeLine';
+import { meterText, pickupText } from './floatWords';
 import type { Project } from './project';
 import { HUD_SYNC } from './tuning.data';
 import type { Viewport } from './types';
@@ -14,8 +15,6 @@ interface LiveFloat extends FloatText {
   pickup?: 'scrip' | 'stim';
   amount?: number;
 }
-
-const signed = (delta: number): string => `${delta > 0 ? '+' : ''}${Math.round(delta)}`;
 
 export function createFloats(project: Project) {
   let nextId = 1;
@@ -39,7 +38,7 @@ export function createFloats(project: Project) {
     bark,
     barks: (): Bark[] => barks,
     /** Adds the text of this frame's events. Gains and losses of the run appear over the hero. */
-    read(events: readonly SimEvent[], hero: { x: number; z: number }): void {
+    read(events: readonly SimEvent[], hero: { x: number; z: number }, tilesetId?: string): void {
       for (let i = 0; i < events.length; i++) {
         const e = events[i];
         if (!e) continue;
@@ -49,15 +48,15 @@ export function createFloats(project: Project) {
             const f = floats.find((v) => v.pickup === e.what) ?? add(e.x, e.z, '', 'pickup');
             f.pickup = e.what;
             f.amount = (f.amount ?? 0) + e.amount;
-            f.text = `+${f.amount} ${e.what}`;
+            f.text = pickupText(e.what, f.amount);
             f.age = 0;
-          } else add(e.x, e.z, e.item ? e.item.name : `+${e.amount} ${e.what}`, 'pickup');
+          } else add(e.x, e.z, e.item ? e.item.name : pickupText(e.what, e.amount), 'pickup');
         } else if (e.type === 'compliance' && Math.abs(e.delta) >= 1) {
-          add(hero.x, hero.z, `${signed(e.delta)} ${e.reason}`, 'compliance');
+          add(hero.x, hero.z, meterText('Rating', e.delta, e.reason), 'compliance');
         } else if (e.type === 'friction' && Math.abs(e.delta) >= 1) {
-          add(hero.x, hero.z, `${signed(e.delta)} ${e.reason}`, 'friction');
+          add(hero.x, hero.z, meterText('Entropy', e.delta, e.reason), 'friction');
         } else if (e.type === 'bark' || e.type === 'rarityUnlock') {
-          bark(...noticeLine(e));
+          bark(...noticeLine(e, tilesetId));
         } else if (e.type === 'level') {
           floats.length = 0;
         }

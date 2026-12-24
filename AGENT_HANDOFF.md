@@ -17,11 +17,11 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 **Consolidation, 23 December, evening (session claude-lead)** — 26 finished changes are archived with the owner's approval of that day (`GAME.md`, decisions log). `first-playable-alpha` was archived without copying its rules into the main specs, because newer specs cover them. Unique leftovers of the old worktrees are in `~/.cache/collex/keep-2026-12-23`.
 
-**Night of 24 December (session claude-lead, unattended on the owner's order)** — all open OpenSpec changes and Beads are worked through; look changes are accepted for now without the owner's look and keep their REVIEW jump. Helpers share this checkout, only the lead commits, and all helpers end by 08:30 on 24 December.
+**24 December, morning** — Outpost stations, Sodium Lightbox heat, hit visibility, the two source moves and the reference pictures landed through `59433755`. The text reveal timing test uses a controlled clock from `e1b02297`. The owner asked to wind down helpers as they finish. The interrupted audits have stopped. Keep REVIEW jumps for accepted visual changes.
 
-**In flight, by OpenSpec change:** `outpost-operators-at-work` (stations and staff of Outposts II to V, Collex-qrk), `sodium-heat-fairness` (`src/sim/systems/foundry`, heat display, Collex-twov), `zone-points-of-interest` (places and signs in the two trial Zones), `hits-and-bosses-stay-visible` (hit flash on white floors, see-through boss bar). Without a change: the wrong-looking hero after loading (Collex-aj3o), narrator and HUD work only on changed values (Collex-jvss), golden screenshot test (Collex-nv8), and two scripted moves of about 70 files (Collex-1mh, Collex-ryi), which land alone.
+**In flight** — The nine campaign measurements (Collex-n4oy.6) use `e1b02297` with the route search fix. Check `~/.cache/collex/campaign/progress.log` and the results under `out/e1b02297-fix` before restarting any of them. The owner signed off on the two-Zone trial and `zone-points-of-interest` is archived. The optional low-tier survey found 11 Zones above the triangle target (Collex-bbnp). Sector III ability sounds and the remaining combat audit are tracked in Collex-rgyq and Collex-w55s.
 
-**Only the owner can finish:** judge whether the Pale Sovereign is the hardest fight and whether its overlapping warnings stay readable (Collex-zepq), listen to the sounds (Collex-vcp5), decide whether points of interest spread to more Zones, and Collex-4m8x, u3d.2, u3d.14, kqt, dql and 0ei. Collex-f6z0 and urj3.11 need a browser on Windows, because WebGPU on real hardware cannot be measured from WSL.
+**Owner review, 24 December** — The owner signed off on Corroded Noir (Collex-4m8x), the finale (Collex-zepq), listening in Firefox and Chromium (Collex-vcp5), and both points of interest (Collex-fsdt.8). No expansion beyond the two trial Zones was requested. Collex-f6z0 and Collex-urj3.11 still need hardware WebGPU evidence. Hosting and the public URL remain open.
 
 **Template playthroughs (Collex-y82n)** — `npm run test:playthrough` plays the 21 Debug templates through the Zone of their level: 21 of 21 clear at the first attempt (seed 7). Run it after changing gear, skills, enemies, layout or damage. `CALM_OPENING` keeps enforcers and elites 80 m away from the entrance of Corroded Noir; the owner judges it in Debug → REVIEW `calm-opening`.
 
@@ -62,7 +62,7 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 
 ### Next steps
 
-1. Finish the changes listed under "In flight" above, then measure whole campaigns again (Collex-n4oy.6) on a quiet machine.
+1. Check the campaign results against the acceptance criteria in Collex-n4oy.6 before closing the equipment change.
 2. Old specs and Beads were cleared on 23 December. Withdrawn as replaced by newer work: `class-arc-technician`,
    `class-corrosive-scavenger`, `class-optic-marksman`, `class-vanguard-breacher`, `rare-enemy-affix-system`,
    `arpg-campaign-and-build-depth` and `avatar-pose-view`. Their last text is in Git at `2da1e1e3`. Also withdrawn, with a

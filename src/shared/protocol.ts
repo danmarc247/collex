@@ -196,7 +196,8 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
         | 'monochrome_auditor'
         | 'synaptic_weaver'
         | 'astrolabe_arbiter'
-        | 'void_fracture_hound';
+        | 'void_fracture_hound'
+        | 'pale_sovereign';
       action:
         | 'crucible'
         | 'lunge'
@@ -211,7 +212,8 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
         | 'barrage'
         | 'shield'
         | 'pounce'
-        | 'distortion';
+        | 'distortion'
+        | 'singularity_core_overload';
       x: number;
       z: number;
       tx?: number;

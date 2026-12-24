@@ -5,6 +5,7 @@ import { stationName } from '../hud/strings';
 export interface StationPrompt {
   station: StationKind;
   text: string;
+  shortcut?: string;
 }
 
 /** Interact prompts. Station names come from the panel titles via `stationName`, so they cannot drift. */
@@ -33,7 +34,8 @@ export const PROMPTS_OUTPOST2: Record<StationKind, StationPrompt> = {
 /** The wall belongs to Kroll's wing. L is its key in every outpost (`hubShortcuts.data.ts`). */
 export const TELEMETRY_WALL_PROMPT: StationPrompt = {
   station: 'supervisor',
-  text: 'F  Read the telemetry wall [L]',
+  text: 'F  Read the telemetry wall',
+  shortcut: 'KeyL',
 };
 
 /** The pad in front of Dr. Solis' bay opens the character sheet with the rig. */

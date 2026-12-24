@@ -4,9 +4,14 @@
  */
 import type { Sim } from '../../world/sim';
 import { Health, IsPlayer, Position } from '../../world/traits';
+import { applyAilmentBuildup } from '../ailments';
 import { hazardHit } from '../hazardTicks';
 import { emit, type SimInternal } from '../internal';
-import { type LaserPrismSystemState, stepLaserPrismSystem } from '../laserPrism';
+import {
+  LASER_PRISM_DEFAULT_OPTIC_BUILDUP,
+  type LaserPrismSystemState,
+  stepLaserPrismSystem,
+} from '../laserPrism';
 import { createSector3ProgressState, type Sector3ProgressState } from '../sector3Progress';
 import {
   buildBloomLayoutForLevel,
@@ -130,5 +135,6 @@ function stepPrism(sim: SimInternal, runtime: Sector3ZoneRuntimeState): void {
   runtime.laserPrism = res.state;
   const damage = res.targetResults.player?.damageTaken ?? 0;
   // Through hurtPlayer, so dodge frames, armour, shields and death all apply.
-  if (pos && damage > 0) hazardHit(sim, damage, pos.x, pos.z, 'laser_prism');
+  if (!pos || damage <= 0 || !hazardHit(sim, damage, pos.x, pos.z, 'laser_prism')) return;
+  applyAilmentBuildup(sim, 'burn', LASER_PRISM_DEFAULT_OPTIC_BUILDUP, 'laser_prism', { id: 'laser_prism' });
 }

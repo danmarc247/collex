@@ -2,6 +2,7 @@
 import type { Entity } from 'koota';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { ACT4_ENEMY_ROSTER } from '../../../src/sim/enemies/act4BleachRoster';
+import { ACT5_ENEMY_ROSTER } from '../../../src/sim/enemies/act5CollapseRoster';
 import type { EnemyKind } from '../../../src/sim/level';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
@@ -28,6 +29,16 @@ import { Enemy, Health, Position, Projectile, Run } from '../../../src/sim/world
 import { must, refSim, runState } from './helpers';
 
 const LEVEL = 30;
+
+type Telegraph = Extract<SimEvent, { type: 'telegraph' }>;
+const TETHER = ACT5_ENEMY_ROSTER.synaptic_weaver.mechanic as { tetherRangeMeters: number };
+const PULSE = ACT4_ENEMY_ROSTER.cryo_lock_warden.mechanic as { pulseRadiusMeters: number };
+/** Tether and chill pulse deal no damage. Every mark names its enemy, so their reach tells them apart. */
+const isHarmless = (mark: Telegraph) =>
+  (mark.archetype === 'synaptic_weaver' && mark.range === TETHER.tetherRangeMeters) ||
+  (mark.archetype === 'cryo_lock_warden' && mark.range === PULSE.pulseRadiusMeters);
+const isVolley = (mark: Telegraph) =>
+  mark.archetype === 'drafting_drone' && mark.range === ACT4_ENEMY_ROSTER.drafting_drone.attackRange;
 /** The flat reference level as a late zone, without enemies of its own. */
 function arena(zone: string): SimInternal {
   const sim = refSim(7) as SimInternal;
@@ -260,12 +271,7 @@ describe('minimum warning', () => {
       step(sim, noActions());
       for (const ev of sim.events) {
         // A tether or chill pulse can begin while a damaging projectile is still in flight.
-        if (
-          ev.type === 'telegraph' &&
-          ev.entity === (enemy as number) &&
-          ev.archetype !== 'synaptic_weaver' &&
-          ev.archetype !== 'cryo_lock_warden'
-        )
+        if (ev.type === 'telegraph' && ev.entity === (enemy as number) && !isHarmless(ev))
           marks.push({ start: t, mark: ev });
       }
       for (const [, input] of incoming.mock.calls) {
@@ -278,7 +284,7 @@ describe('minimum warning', () => {
             if (t - start < mark.steps - 1) return false;
             // An earlier zap can arrive during the next volley. A volley bolt
             // starts at the marked origin and cannot cover that distance instantly.
-            if (mark.archetype !== 'drafting_drone') return true;
+            if (!isVolley(mark)) return true;
             const distance = Math.hypot(at.x - mark.x, at.z - mark.z) - 0.4 - volley.projectileRadius;
             return t - start - mark.steps + 1 >= Math.floor((distance * 60) / volley.projectileSpeed);
           }),
@@ -286,10 +292,7 @@ describe('minimum warning', () => {
         const elapsed = t - start;
         const active =
           kind === 'drone'
-            ? Math.ceil(
-                (60 * mark.range) /
-                  (mark.archetype === 'drafting_drone' ? volley.projectileSpeed : ENEMY.zapSpeed),
-              )
+            ? Math.ceil((60 * mark.range) / (isVolley(mark) ? volley.projectileSpeed : ENEMY.zapSpeed))
             : ENEMY_STATS[kind].active;
         expect(elapsed).toBeGreaterThanOrEqual(minimum);
         expect(mark.steps).toBeGreaterThanOrEqual(minimum);

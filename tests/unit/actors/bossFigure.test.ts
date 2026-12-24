@@ -6,6 +6,7 @@ import {
   BossWatch,
   bossCage,
   createBossFigure,
+  immuneGlow,
   SHELL_RADIUS,
 } from '../../../src/game/view/actors/bossFigure';
 import { bossSpecForSector } from '../../../src/game/view/actors/bossModels';
@@ -89,6 +90,16 @@ test('hits light it up at most three times a second, and weaker with reduced fla
   expect(Math.max(...peaks(true))).toBeGreaterThan(0.1);
   // Without a hit it stays dark.
   expect(new BossHits().read(-1e9, 5, false)).toBe(0);
+});
+
+test('the glow of an immune boss swings at most three times a second, and not at all with reduced flashing', () => {
+  const light = Array.from({ length: 601 }, (_, i) => immuneGlow(i / 60, false));
+  const tops = light.filter(
+    (v, i) => i > 0 && i < 600 && v > (light[i - 1] ?? 0) && v >= (light[i + 1] ?? 0),
+  );
+  expect(tops.length).toBeGreaterThan(5);
+  expect(tops.length).toBeLessThanOrEqual(30);
+  expect(new Set(Array.from({ length: 60 }, (_, i) => immuneGlow(i / 60, true))).size).toBe(1);
 });
 
 test.each([2.75, 4.9])('the cage of an immune boss encloses a figure of %s m', (height) => {

@@ -5,6 +5,7 @@ import { h, setAttr, setText } from '../dom';
 import type { HudState } from '../state';
 import type { MinimapFeed, Waypoint } from './data';
 import { drawPackRing, drawStraggler } from './enemyPings';
+import { drawFogIcon } from './fogIcon';
 import {
   fitScale,
   GEOMETRY,
@@ -18,7 +19,7 @@ import {
   zoomAbout,
 } from './geometry';
 import { dotIcon, drawIcon, drawMarkerShape, drawPin, ICON_KINDS, ICON_LABEL, iconColorFor } from './icons';
-import { btn } from './mapButton';
+import { atlasButton, btn, updateMapButtons } from './mapButton';
 import { drawMapGlyph } from './mapGlyph';
 import { createMapKey } from './mapKey';
 import {
@@ -82,13 +83,8 @@ export function createOverlay(deps: OverlayDeps) {
   const modeToggle = btn('OVERLAY', 'Toggle transparent overlay mode', toggleMode, 'minimap-mode-toggle');
   setAttr(modeToggle, 'aria-pressed', 'false');
   const clear = btn('CLR WPT', 'Clear waypoint', () => deps.setWaypoint(null), 'minimap-clear-waypoint');
-  const close = btn('CLOSE [M]', 'Close tactical map', () => deps.onClose(), 'minimap-close');
-  const atlas = btn(
-    'ATLAS [N]',
-    'Open the World Sector Atlas',
-    () => deps.onOpenAtlas?.(),
-    'minimap-open-atlas',
-  );
+  const close = btn('CLOSE', 'Close tactical map', () => deps.onClose(), 'minimap-close');
+  const atlas = atlasButton(() => deps.onOpenAtlas?.());
   const sectorEl = h('span', {
     class: 'mmo-title mono',
     'data-testid': 'minimap-overlay-sector',
@@ -393,6 +389,7 @@ export function createOverlay(deps: OverlayDeps) {
   });
 
   function updateHeader(s: HudState, feed: MinimapFeed): void {
+    updateMapButtons(close, atlas, s.settings);
     key.update(s.depth);
     const place = s.place?.trim();
     setText(sectorEl, place ? place.toUpperCase() : '[ TACTICAL MAP ]');
@@ -506,9 +503,8 @@ export function createOverlay(deps: OverlayDeps) {
     if (!hiddenCategories.has('crate')) {
       for (const c of feed.crates) {
         viewToPixel(view, c.x, c.z, p);
-        if (inView(p.x, p.y) && shownUnderFog(fog, 'crate', c.x, c.z)) {
-          drawIcon(g, 'crate', p.x, p.y, 1, iconColorFor('crate', tokens));
-        }
+        if (inView(p.x, p.y) && shownUnderFog(fog, 'crate', c.x, c.z))
+          drawFogIcon(g, fog, 'crate', c, p.x, p.y, 1, tokens);
       }
     }
     for (const d of s.dots) {
@@ -516,7 +512,7 @@ export function createOverlay(deps: OverlayDeps) {
       if (hiddenCategories.has(kind)) continue;
       viewToPixel(view, d.x, d.z, p);
       if (inView(p.x, p.y) && shownUnderFog(fog, d.kind, d.x, d.z)) {
-        drawIcon(g, kind, p.x, p.y, 1.15, iconColorFor(kind, tokens));
+        drawFogIcon(g, fog, kind, d, p.x, p.y, 1.15, tokens);
         if (d.unread) drawPin(g, p.x, p.y, tokens);
       }
     }

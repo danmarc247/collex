@@ -188,7 +188,7 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
           turn.setFromAxisAngle(up, yaw);
           run(channels, p.ax, p.az, dx / length, dz / length, length, 1);
           const charge = wireCharge(p);
-          const flicker = reducedMotion ? 1 : 1 + 0.25 * Math.sin(frame.time * 23 + p.ax);
+          const flicker = reducedMotion ? 1 : 1 + 0.25 * Math.sin(frame.time * 15 + p.ax);
           // Each half grows from its emitter; armed, the two halves meet.
           const reach = EMITTER_REACH / length;
           const half = (length / 2 - EMITTER_REACH) * charge;

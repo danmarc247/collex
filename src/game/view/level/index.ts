@@ -6,7 +6,7 @@
  *  - light fixtures, real light pool, glow pools, reflection streaks  lights/
  *  - key light, hemisphere fill, fog, neon environment                lights/keyLight, atmosphere/
  *  - rain, splashes                                                   weather/
- *  - shafts, motes, halos, steam, litter, ground haze, gobos          air/
+ *  - motes, steam, litter                                            air/
  */
 import * as THREE from 'three/webgpu';
 import { stepDitherReveal } from '../../../engine/assets';
@@ -151,9 +151,8 @@ export function createLevelView(
   const weather: WeatherPart[] = [];
   if (ctx.quality.rainStreaks > 0) weather.push(createRain(ctx.quality.rainStreaks, uniforms, level.seed));
   if (tier.splashes > 0) weather.push(createSplashes(tier.splashes, level, mask, uniforms, level.seed));
-  // Crisp subtle air particles only (removed cloudy translucent haze/halo/shaft/gobo fog sheets).
   const air: AirPart[] = [];
-  air.push(createMotes(level, Math.min(tier.motes, 90), uniforms));
+  air.push(createMotes(level, tier.motes, uniforms));
   air.push(createSteam(level, tier.steamVents, uniforms));
   air.push(createLitter(level, tier.litter, uniforms));
 
@@ -408,7 +407,7 @@ export function createLevelView(
         const capstoneDefeated = Boolean(s2Zones?.amber_dew?.bossDefeated);
         foundryHub.syncDiorama(cleared, capstoneDefeated, frame.dt);
       }
-      groundHazards.update(s, events, frame, ctx.reducedMotion);
+      groundHazards.update(s, events, frame, calmLight(ctx.reducedMotion, ctx.reduceFlashing));
       pointOfInterest?.update(s, frame, ctx.reducedMotion);
       gallery?.update(s, ctx.reducedMotion ? 0 : frame.time);
       prologueMarkers?.update(frame.time, ctx.reducedMotion);

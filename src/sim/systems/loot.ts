@@ -21,6 +21,7 @@ import {
 } from '../items';
 import { PICKUP } from '../tuning';
 import { walkable } from '../world/nav';
+import type { Sim } from '../world/sim';
 import { Drop, Health, Player, Position, PrevPosition } from '../world/traits';
 import { foundryItemTiers } from './foundryTiers';
 import { emit, inventory, must, run, type SimInternal } from './internal';
@@ -28,6 +29,15 @@ import { rarityPacingOf } from './rarityProgress';
 
 /** Auto-vacuum radius in metres for currency drops (Scrip, Alloy & Bolts, Cipher Keys). */
 export const CURRENCY_VACUUM_RADIUS = 2.5;
+
+/** How far the hero pulls in currency now, in metres: the base radius plus 0.1 m per point of detection. */
+export function currencyReach(sim: Sim): number {
+  return CURRENCY_VACUUM_RADIUS + detectionReach(sim as SimInternal);
+}
+
+function detectionReach(sim: SimInternal): number {
+  return Math.max(0, sim.p.stats.detection ?? 0) * DETECTION_METRES;
+}
 
 /** Manual pickup radius in metres for floor gear/equipment (`what === 'item'`) drops. */
 export const MANUAL_GEAR_PICKUP_RADIUS = 2.6;
@@ -69,7 +79,8 @@ export function pickupStep(sim: SimInternal, collectScrip = true): void {
   const pe = sim.player;
   const pp = pe ? pe.get(Position) : undefined;
   const alive = pe ? must(pe.get(Health)).hp > 0 && must(pe.get(Player)).state !== 'dead' : false;
-  const detect = Math.max(0, sim.p.stats.detection ?? 0) * DETECTION_METRES;
+  const stimReach = PICKUP.magnet + detectionReach(sim);
+  const reach = currencyReach(sim);
   const inv = inventory(sim.world);
   for (const e of sim.world.query(Drop, Position)) {
     const d = must(e.get(Drop));
@@ -84,11 +95,11 @@ export function pickupStep(sim: SimInternal, collectScrip = true): void {
     }
     if (d.what === 'item' || (d.what === 'scrip' && !collectScrip)) continue;
     if (d.what === 'stim') {
-      if (dist > PICKUP.magnet + detect) continue;
+      if (dist > stimReach) continue;
       if (inv.stims >= MAX_STIMS) continue;
       inv.stims = Math.min(MAX_STIMS, inv.stims + d.amount);
     } else {
-      if (dist > CURRENCY_VACUUM_RADIUS + detect) continue;
+      if (dist > reach) continue;
       if (d.what === 'scrip') inv.currencies.scrip += d.amount;
       else if (d.what === 'tape') inv.currencies.tape += d.amount;
       else if (d.what === 'redaction') inv.currencies.redactions += d.amount;

@@ -89,7 +89,11 @@ async function boot(): Promise<void> {
       }))
     : loadSettings();
   let stopSound: (() => void) | undefined;
-  const loader = startIntroLoader(!review && !testMode && !collapsePreview, () => stopSound?.());
+  const loader = startIntroLoader(
+    !review && !testMode && !collapsePreview,
+    () => stopSound?.(),
+    options.then((settings) => settings.reduceFlashing),
+  );
   if (document.body.classList.contains('intro-active')) stopSound = startLoaderSound(options);
   activeLoader = loader;
   const canvas = document.getElementById('game') as HTMLCanvasElement;

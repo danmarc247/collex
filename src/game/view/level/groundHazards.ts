@@ -10,7 +10,8 @@ import { createFloorHazardView } from './floorHazardView';
 import { createFoundryHazardView } from './foundryHazardView';
 
 export interface GroundHazards {
-  update(sim: Sim, events: readonly SimEvent[], frame: FrameInfo, reducedMotion: boolean): void;
+  /** `calm`: reduced motion or *Reduce flashing*, nothing flickers. */
+  update(sim: Sim, events: readonly SimEvent[], frame: FrameInfo, calm: boolean): void;
   dispose(): void;
 }
 
@@ -29,9 +30,9 @@ export function createGroundHazards(
     ? [createFloorHazardView(group), createBreakableHazardView(group, paleWalls)]
     : [];
   return {
-    update(sim, events, frame, reducedMotion) {
-      foundry?.update(sim, events, frame);
-      for (const view of floor) view.update(sim, frame, reducedMotion);
+    update(sim, events, frame, calm) {
+      foundry?.update(sim, events, frame, calm);
+      for (const view of floor) view.update(sim, frame, calm);
     },
     dispose() {
       foundry?.dispose();

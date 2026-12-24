@@ -39,6 +39,9 @@ import * as THREE from 'three/webgpu';
 import { edgeDistance, MARKER_EDGE, markerEdge } from './markerEdge';
 import { viewTime } from './shared';
 
+/** Marks on the floor that tell the player something. The same on every tier: a tier may not hide a warning. */
+export const GROUND_MARKS = 240;
+
 export const DECAL = { disk: 0, sector: 1, line: 2, ring: 3, polygon: 4, band: 5 } as const;
 
 type F = Node<'float'>;
@@ -112,6 +115,8 @@ export class DecalBatch {
   private readonly bAttr: THREE.InstancedBufferAttribute;
   private readonly m: Float32Array;
   count = 0;
+  /** Places kept free for attack markers: every other mark stops short of them. */
+  reserved = 0;
 
   constructor(capacity: number, additive: boolean, name: string, stripeA = 0xff2a1a, stripeB = 0xffb347) {
     this.capacity = capacity;
@@ -262,7 +267,7 @@ export class DecalBatch {
   }
 
   push(d: DecalSpec): void {
-    if (this.count >= this.capacity) return;
+    if (this.count >= this.capacity - (d.stripes > 0 ? 0 : this.reserved)) return;
     const i = this.count++;
     const cs = Math.cos(d.angle);
     const sn = Math.sin(d.angle);

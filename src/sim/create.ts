@@ -37,6 +37,7 @@ import {
   hubSector,
   initHubStorage,
   initRarityPacing,
+  initSector1Record,
   legacyOutpost,
   levelSeed,
   must,
@@ -223,6 +224,7 @@ export function createSim(opts: SimOptions): Sim {
   }
   if (scene === 'hub' && save?.prologue && !initialPrologue.prologueCompleted) resumePrologue(sim);
   applyZoneFields(sim, save);
+  initSector1Record(sim, save?.telemetryWall);
   sim.traveled = false;
   return sim;
 }

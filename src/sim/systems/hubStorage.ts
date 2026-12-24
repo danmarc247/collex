@@ -31,6 +31,7 @@ import {
   capBountyRewards,
   claimBountyReward,
   createHubBountiesState,
+  currentBountyTexts,
   type HubBountiesState,
   recordBountyProgress,
   refreshShiftBounties,
@@ -75,7 +76,7 @@ export function initHubStorage(sim: SimInternal, save?: ExtendedSaveData): void 
   sim.loadouts = save?.loadouts ? structuredClone(save.loadouts) : createEmptyLoadouts();
   const r = run(sim.world);
   sim.hubBounties = save?.hubBounties
-    ? capBountyRewards(structuredClone(save.hubBounties), r.level)
+    ? currentBountyTexts(capBountyRewards(structuredClone(save.hubBounties), r.level))
     : createHubBountiesState(must(sim.world.get(Clock)).seed, r.sectorsCleared + r.deaths, {
         level: r.level,
       });
@@ -239,7 +240,7 @@ export function applyHubStorageCommand(sim: SimInternal, cmd: Command): boolean 
 
 /**
  * Counts what happened in this step on the bounty board. All bounties are about Sector 1, whose
- * "wings" are the floors of its zones: one is clear when its exit opens.
+ * "wings" (`clear_wings`) are the floors of its zones: one is clear when its exit opens.
  */
 export function recordHubBountyEvents(sim: SimInternal): void {
   if (sim.hubMessageUntil !== undefined && tickOf(sim) >= sim.hubMessageUntil) {

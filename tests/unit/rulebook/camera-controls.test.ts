@@ -93,7 +93,7 @@ describe('Requirement: Camera frame and defaults', () => {
     expect(Math.abs(rig.camera.aspect - 1.778)).toBeLessThanOrEqual(0.0005);
   });
 
-  test('Snap in the hub and in test mode: the camera lands on the start point at once, without smoothing', () => {
+  test('Snap in test mode: the camera lands on the start point at once, without smoothing', () => {
     const rig = createCameraRig(1);
     rig.snap(20, -5);
     expect(Math.abs(rig.camera.position.x - (20 + HOME))).toBeLessThan(1e-6);
@@ -548,15 +548,13 @@ describe('Requirement: Input hygiene', () => {
     expect(e.defaultPrevented).toBe(true);
   });
 
-  test('Right click is not a menu: the right button on the canvas opens no context menu and sets the click-to-move flag for that frame', () => {
+  test('Right click is not a menu: the right button on the canvas opens no context menu and counts as held', () => {
     const i = make();
     target.dispatchEvent(evt('pointerdown', { button: 2, clientX: 0, clientY: 0 }));
-    expect(i.moveClick).toBe(true);
+    expect(i.rightHeld).toBe(true);
     const menu = evt('contextmenu', {}, true);
     target.dispatchEvent(menu);
     expect(menu.defaultPrevented).toBe(true);
-    i.endFrame();
-    expect(i.moveClick).toBe(false);
   });
 });
 

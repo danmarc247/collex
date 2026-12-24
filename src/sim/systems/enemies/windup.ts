@@ -2,7 +2,7 @@ import type { Entity } from 'koota';
 import { ACT2_ENEMY_ROSTER } from '../../enemies';
 import { BOSS_ATTACKS, ENEMY, type EnemyStats } from '../../tuning';
 import type { Target } from '../attackTurns';
-import { getEnemyLiveState } from '../combat';
+import { eventName, getEnemyLiveState } from '../combat';
 import { slowedWindup } from '../enemyPace';
 import { attackDamage } from '../enemyStats';
 import { type EnemyExtra, emit, type SimInternal } from '../internal';
@@ -58,7 +58,7 @@ export function beginWindup(
       arc,
       range,
       steps: n,
-      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      ...eventName(sim, e),
     });
   if (archetype === 'foundry_smelter') {
     // One line per bolt, ending when the bolts leave.

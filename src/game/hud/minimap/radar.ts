@@ -11,6 +11,7 @@ import { labelsFor } from '../strings';
 import type { MinimapFeed, Waypoint } from './data';
 import { packPings } from './data';
 import { drawRadarStragglers } from './enemyPings';
+import { drawFogIcon, drawFogMark } from './fogIcon';
 import {
   type ActiveWaypoint,
   GEOMETRY,
@@ -21,7 +22,7 @@ import {
   rimAngle,
   toRadar,
 } from './geometry';
-import { dotIcon, drawIcon, drawMark, drawMarkerShape, drawPin, iconColorFor } from './icons';
+import { dotIcon, drawIcon, drawMarkerShape, drawPin, iconColorFor } from './icons';
 import { drawMapGlyph } from './mapGlyph';
 import type { MapMarker } from './registry';
 import { drawRoute, type RoutePoints } from './routeLine';
@@ -202,7 +203,7 @@ export function createRadarPainter() {
       if (!shownUnderFog(fog, 'crate', c.x, c.z)) continue;
       toRadar(c.x - s.me.x, c.z - s.me.z, a, sc, p);
       if (inside(half + p.x, half + p.y)) {
-        drawIcon(ctx, 'crate', half + p.x, half + p.y, 0.85, iconColorFor('crate', tokens));
+        drawFogIcon(ctx, fog, 'crate', c, half + p.x, half + p.y, 0.85, tokens);
       }
     }
 
@@ -220,11 +221,8 @@ export function createRadarPainter() {
       const x = half + p.x;
       const y = half + p.y;
       if (!inside(x, y)) continue;
-      if (marks) drawMark(ctx, d, x, y, tokens);
-      else {
-        const kind = dotIcon(d);
-        drawIcon(ctx, kind, x, y, 1, iconColorFor(kind, tokens));
-      }
+      if (marks) drawFogMark(ctx, fog, d, x, y, tokens);
+      else drawFogIcon(ctx, fog, dotIcon(d), d, x, y, 1, tokens);
       if (d.unread) drawPin(ctx, x, y, tokens);
     }
     // Seen elites and boss (also asleep), only while their cell is in view.

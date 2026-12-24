@@ -84,7 +84,7 @@ Movement SHALL depend on paint only: `Paint.CYAN` grants `1.25x` speed and `1.2x
 - **THEN** every left step plays more slowly, and so lower, than every right step, whatever the random share of the sound
 
 ### Requirement: TSL Afterimage Ghost Trail
-During `Player.state === 'dodge'`, the actors view SHALL spawn pose-frozen `Afterimages` clones when the roll passes steps `1`, `4`, `7` and `10` (`stateSteps`), also when the frame rate skips the exact step, on `mid`, `high`, and `ultra` tiers using a `three/tsl` Fresnel `MeshBasicNodeMaterial` (`?forceWebGL=1` compatible), and suppress ghosts on `low` and `minimal` tiers.
+During `Player.state === 'dodge'`, the actors view SHALL spawn pose-frozen `Afterimages` clones when the roll passes steps `1`, `4`, `7` and `10` (`stateSteps`), also when the frame rate skips the exact step, on `mid`, `high`, and `ultra` tiers using a `three/tsl` Fresnel `MeshBasicNodeMaterial` (`?forceWebGL=1` compatible), additive, cyan (`#18e0d0`) and gone after 0.22 s, and suppress ghosts on `low` and `minimal` tiers.
 
 #### Scenario: Dodge spawns TSL afterimage ghosts on mid+ tiers and none on low tier
 - **GIVEN** Chromium boots `/?test=1&seed=7&scene=tenement&forceWebGL=1` under `mid` (or `ultra`) versus `low` quality

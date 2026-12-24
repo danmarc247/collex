@@ -42,7 +42,7 @@ export function registerPlayWidgets(
   setStyle(provingReadout.el, 'right', 'auto');
   const statusChipsPart: Part = {
     el: statusChips.el,
-    update: (s) => statusChips.update(s.ailments, s.passives, s.sector2 ?? null),
+    update: (s) => statusChips.update(s.ailments, s.passives, s.sector2 ?? null, s.armorLossSteps),
     dispose: () => statusChips.dispose(),
   };
   let prevBoss: HudState['boss'];

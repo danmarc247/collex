@@ -7,7 +7,7 @@ Define the stats carried by equipment and how they affect the player.
 ## Requirements
 
 ### Requirement: Stat keys
-The item model SHALL define exactly these numeric stat keys, which add up over the equipped items: damage, damagePct, armor, retention, caffeine, critPct, critDamagePct, attackSpeedPct, moveSpeedPct, dodgeDistancePct, cooldownPct, leechPct, splatterPct, scripPct, detection, stillCritPct and staggerPct. Keys SHALL be applied by the systems as listed in the scenarios, and no other stat SHALL exist.
+The item model SHALL define exactly these numeric stat keys, which add up over the equipped items: damage, damagePct, armor, retention, caffeine, critPct, critDamagePct, attackSpeedPct, moveSpeedPct, dodgeDistancePct, cooldownPct, leechPct, splatterPct, scripPct, detection, stillCritPct, staggerPct, resistBurnPct, resistPoisonPct and resistShockPct. Keys SHALL be applied by the systems as listed in the scenarios, and no other stat SHALL exist.
 
 #### Scenario: Offence keys
 - **WHEN** the sheet is read by the combat systems

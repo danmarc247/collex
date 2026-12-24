@@ -52,8 +52,8 @@ describe('floating text', () => {
       hero,
     );
     expect(shown(f)).toEqual([
-      { text: '+3 ON TIME', style: 'compliance', x: 5 },
-      { text: '-2 QUIET', style: 'friction', x: 5 },
+      { text: '+3 Rating: ON TIME', style: 'compliance', x: 5 },
+      { text: '-2 Entropy: QUIET', style: 'friction', x: 5 },
     ]);
   });
 
@@ -69,7 +69,7 @@ describe('floating text', () => {
     f.read(events(...pickups), hero);
     const texts = shown(f).map((x) => x.text);
     expect(texts).toHaveLength(HUD_SYNC.maxFloats);
-    expect(texts[0]).toBe('+3 tape');
+    expect(texts[0]).toBe('+3 Alloy & Bolts');
     f.read(events({ type: 'level' }), hero);
     expect(shown(f)).toEqual([]);
   });
@@ -84,10 +84,37 @@ describe('floating text', () => {
     f.advance(rig, { w: 640, h: 360 }, 0.1);
     f.read(events(pickup('scrip', 3), pickup('stim', 2)), hero);
     f.advance(rig, { w: 640, h: 360 }, 0.1);
-    expect(f.shown.map((f) => f.text)).toEqual(['+7 scrip', '+3 stim']);
+    expect(f.shown.map((f) => f.text)).toEqual(['+7 Scrip', '+3 Stim']);
     expect(Math.abs((f.shown[0]?.y ?? 0) - (f.shown[1]?.y ?? 0))).toBeGreaterThanOrEqual(24);
     f.advance(rig, vp, HUD_SYNC.floatLifetime);
     expect(f.shown).toHaveLength(0);
+  });
+
+  test('every pickup and every reason of the simulation reads as words, not as an id', () => {
+    const f = createFloats(project);
+    f.read(
+      events(
+        { type: 'pickup', what: 'redaction', x: 0, z: 0, amount: 1 },
+        { type: 'compliance', delta: 2, reason: 'streak' },
+        { type: 'compliance', delta: 1, reason: 'kill' },
+        { type: 'compliance', delta: -1, reason: 'decay' },
+        { type: 'friction', delta: 6, reason: 'stillness' },
+        { type: 'friction', delta: 8, reason: 'camera' },
+        { type: 'friction', delta: 15, reason: 'unscripted_exit' },
+        { type: 'friction', delta: 10, reason: 'rigged offer' },
+      ),
+      hero,
+    );
+    expect(shown(f).map((x) => x.text)).toEqual([
+      '+1 Cipher Key',
+      '+2 Rating: kill streak',
+      '+1 Rating: kill',
+      '-1 Rating: no kills',
+      '+6 Entropy: standing still',
+      '+8 Entropy: camera',
+      '+15 Entropy: left without a kill',
+      '+10 Entropy: rigged offer',
+    ]);
   });
 
   test('a text ends after its time', () => {
@@ -204,8 +231,12 @@ describe('station prompt', () => {
   });
 
   test('the telemetry wall names its shortcut, and a station in reach comes first', () => {
-    const key = HUB_SHORTCUTS.find((s) => s.target === 'telemetry')?.code.replace('Key', '');
-    expect(at('', false, 0, TELEMETRY_WALL_SPOT)?.text).toBe(`F  Read the telemetry wall [${key}]`);
+    const key = HUB_SHORTCUTS.find((s) => s.target === 'telemetry')?.code;
+    expect(key).toBeDefined();
+    expect(at('', false, 0, TELEMETRY_WALL_SPOT)).toMatchObject({
+      text: 'F  Read the telemetry wall',
+      shortcut: key,
+    });
     expect(at('', false, 1, TELEMETRY_WALL_SPOT)).toBeNull();
     expect(at('supervisor', false, 0, TELEMETRY_WALL_SPOT)?.text).toContain('Talk to');
   });

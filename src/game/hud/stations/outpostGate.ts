@@ -3,6 +3,7 @@ import { FINALE_PLACE } from '../../../sim/level';
 import { FINALE, type FinaleGateCondition, type GateZone } from '../../../sim/systems';
 import type { OutpostGateState, OutpostGateWay } from '../../contracts/outpostGate';
 import { h } from '../dom';
+import { keyHints } from '../keyHints';
 import { STR } from '../strings';
 import { type StationCtx, section } from './common';
 
@@ -87,7 +88,7 @@ export function buildOutpostGate(c: StationCtx, gate: OutpostGateState): HTMLEle
   out.push(
     section(STR.gate.transitTitle, transit),
     note(`${STR.gate.cleared}: ${s.telemetry.sectorsCleared}`),
-    note(STR.gate.atlasHint),
+    note(STR.gate.atlasHint(keyHints(c.s.settings).of('worldMap'))),
   );
   return out;
 }

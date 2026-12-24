@@ -14,6 +14,7 @@ import {
 import { type EnemyExtra, emit, must, run, type SimInternal } from '../internal';
 import { emitAudioEvent } from './audio';
 import { getEnemyBaseHpMult, getEnemyLiveState, getWorldBaseHpMultMap } from './enemyState';
+import { eventName } from './eventName';
 
 /** hp/damage multiplier of an enemy level. */
 export const levelMult = (level: number) => linear(1, ENEMY.levelScale, level - 1);
@@ -171,13 +172,10 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
   const cz = sz / count;
   emit(sim, { type: 'wake', pack, x: cx, z: cz, count });
   if (leadKind && leadKind !== 'understudy') {
-    const leadMeta = leadEntity !== null ? sim.sector2EntityMeta?.[leadEntity as number] : undefined;
-    const leadLive = leadEntity !== null ? getEnemyLiveState(sim.world, leadEntity) : undefined;
-    const archetype = leadLive?.archetypeId ?? leadMeta?.archetypeId;
     emitAudioEvent(sim, {
       type: 'aggro',
       kind: leadKind,
-      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      ...(leadEntity !== null ? eventName(sim, leadEntity) : {}),
       x: cx,
       z: cz,
     });

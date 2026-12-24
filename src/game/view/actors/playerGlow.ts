@@ -43,6 +43,8 @@ export interface PlayerGlowInput {
   staticDebt?: number;
   qualityTier?: TierName;
   reducedMotion?: boolean;
+  /** Setting *Reduce flashing*: the light holds one level. */
+  reduceFlashing?: boolean;
 }
 
 export interface PlayerGlowState {
@@ -231,7 +233,7 @@ const SCRATCH_SAMPLES: [AilmentSample, AilmentSample, AilmentSample] = [
 function sampleBurnInto(out: AilmentSample, t: number, stackRatio: number, reducedMotion: boolean): void {
   const flicker = reducedMotion
     ? 0.65
-    : clamp01(0.5 + 0.32 * Math.sin(t * 19.3) + 0.18 * Math.cos(t * 31.7 + 0.7));
+    : clamp01(0.5 + 0.32 * Math.sin(t * 9.7) + 0.18 * Math.cos(t * 15.9 + 0.7));
   const flickerPulse = flicker * flicker * (3 - 2 * flicker);
   const hex = lerpHex(PLAYER_GLOW_COLORS.burn, PLAYER_GLOW_COLORS.burnPeak, flicker * 0.25);
   const baseIntensity = 1.32 + 0.48 * stackRatio;
@@ -265,10 +267,11 @@ function samplePoisonInto(out: AilmentSample, t: number, stackRatio: number, red
 function sampleShockInto(out: AilmentSample, t: number, stackRatio: number, reducedMotion: boolean): void {
   let arc = 0.55;
   if (!reducedMotion) {
-    const stepIdx = Math.floor(t * 32);
+    // Five jumps a second are two and a half flashes, under the limit of three (photosensitive-safety).
+    const stepIdx = Math.floor(t * 5);
     const stepArc = 0.5 + 0.5 * Math.sin(stepIdx * 12.9898);
-    const fastWave = 0.5 + 0.5 * Math.sin(t * 53.0);
-    arc = clamp01(0.65 * stepArc + 0.35 * fastWave);
+    const wave = 0.5 + 0.5 * Math.sin(t * Math.PI * 5);
+    arc = clamp01(0.75 * stepArc + 0.25 * wave);
   }
   const arcSnap = arc * arc;
   // Sweep within [0.28, 0.84] between ultraviolet (#7A3CFF) and cyan (#18E0D0) so b >= g > r holds.
@@ -319,7 +322,7 @@ function sampleOutranks(a: AilmentSample, b: AilmentSample): boolean {
 export function computePlayerGlowState(input: PlayerGlowInput): PlayerGlowState {
   const t = Number.isFinite(input.time) ? input.time : 0;
   const hpRatio = clamp01(input.hpRatio);
-  const reducedMotion = Boolean(input.reducedMotion);
+  const reducedMotion = Boolean(input.reducedMotion || input.reduceFlashing);
   const dodgeBoost = input.playerState === 'dodge' ? 1 : 0;
   const deadFactor = input.playerState === 'dead' ? 0.35 : 1;
   const debtRatio = clamp01((input.staticDebt ?? 0) / 100);

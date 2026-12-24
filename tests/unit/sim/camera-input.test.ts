@@ -146,12 +146,10 @@ describe('mouse, wheel and pad', () => {
     expect(i.held('attack')).toBe(false);
   });
 
-  test('right button sets the click-to-move flag for one frame and blocks the context menu', () => {
+  test('right button counts as held and blocks the context menu', () => {
     const i = make();
     target.dispatchEvent(evt('pointerdown', { button: 2, clientX: 0, clientY: 0 }));
-    expect(i.moveClick).toBe(true);
-    i.endFrame();
-    expect(i.moveClick).toBe(false);
+    expect(i.rightHeld).toBe(true);
     const menu = evt('contextmenu', {}, true);
     target.dispatchEvent(menu);
     expect(menu.defaultPrevented).toBe(true);

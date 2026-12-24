@@ -378,7 +378,6 @@ describe('HUD', () => {
       kills: 17,
       depth: 4,
       place: 'Foundry',
-      streak: 8,
       telemetry: { deaths: 2, sectorsCleared: 3, fellFor: 0 },
     });
     expect(visible('[data-testid=dead-screen]')).toBe(true);
@@ -386,7 +385,6 @@ describe('HUD', () => {
       '17',
       '4',
       'Foundry',
-      '8',
     ]);
     q<HTMLButtonElement>('[data-testid=death-respawn]').click();
     expect(calls.flows).toEqual(['respawn']);

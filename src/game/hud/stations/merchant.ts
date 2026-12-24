@@ -146,18 +146,19 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
     for (const entry of s.stock.buyback) {
       const id = entry.item.id;
       const price = buyOffer(s, entry.price, 'scrip');
-      const button = ui.button(
+      const button = offerButton(
+        c,
         `BUY BACK ${entry.price}`,
+        price,
         () => intents.command({ type: 'buyback', itemId: id }),
         {
           key: `buyback:${id}`,
           testid: `buyback-${id}`,
           cls: 'btn-small',
-          disabled: price.blocked !== null,
-          title: price.blocked ?? undefined,
+          label: `Buy back ${entry.item.name}`,
         },
       );
-      sales.append(itemRow(entry.item, [button]));
+      sales.append(itemRow(entry.item, [button], refusalLine(price) ?? undefined));
     }
     sections.push(section('BUYBACK · SCRIP', sales));
   }

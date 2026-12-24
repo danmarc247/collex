@@ -26,7 +26,6 @@ export function createDead(ui: Ui, intents: HudIntents) {
     ['kills', STR.dead.kills],
     ['depth', STR.dead.depth],
     ['place', STR.dead.place],
-    ['streak', STR.dead.streak],
   ];
   for (const [k, label] of rows) {
     const dd = h('dd');
@@ -60,7 +59,6 @@ export function createDead(ui: Ui, intents: HudIntents) {
       setText(vals.kills as HTMLElement, String(s.kills));
       setText(vals.depth as HTMLElement, String(s.depth));
       setText(vals.place as HTMLElement, s.place);
-      setText(vals.streak as HTMLElement, String(s.streak));
     },
   };
 }

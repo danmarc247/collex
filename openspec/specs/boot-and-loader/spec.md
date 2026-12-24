@@ -18,7 +18,11 @@ The boot SHALL run in this order: start the intro loader, create the engine (Web
 - **THEN** no save and no story are read and the game starts from the seed
 
 ### Requirement: Loader progress stages
-The intro loader SHALL show a percentage with three digits and a stage line: 24 percent "INITIALIZING WEBGPU PIPELINE", 52 percent "LOADING HEX LATTICE & AUDIO ENGINE", 84 percent "CALIBRATING 16 REGIONAL TILESETS", then 100 percent "SECTOR ZERO // SIGNAL LOCKED"; progress SHALL never go back, and the shown value SHALL ease toward the target by 12 percent of the gap per frame.
+The intro loader SHALL show a percentage with three digits and a stage line: 24 percent "INITIALIZING WEBGPU PIPELINE", 52 percent "LOADING HEX LATTICE & AUDIO ENGINE", 84 percent "CALIBRATING 16 REGIONAL TILESETS", then 100 percent "OUTPOST-04 // SIGNAL LOCKED"; progress SHALL never go back, and the shown value SHALL ease toward the target by 12 percent of the gap per frame. With *Reduce flashing* the picture behind it SHALL turn without jitter, noise or dropouts.
+
+#### Scenario: Calm loader
+- **WHEN** the stored settings hold *Reduce flashing*
+- **THEN** the loader draws no glitch from the moment they are read
 
 #### Scenario: Monotonic
 - **WHEN** setProgress is called with 52 and then 30

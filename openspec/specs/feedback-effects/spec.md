@@ -195,17 +195,6 @@ A non-lethal hit on an enemy rig SHALL squash and stretch its root scale (amplit
 - **WHEN** a non-crit hit lands on a living enemy
 - **THEN** x and z scale 1.11 times base and y 0.90 times base ease back over 150 ms
 
-### Requirement: Dodge afterimages
-On quality tiers mid and high, the player SHALL leave up to 3 ghost copies during a dodge, one every 4 simulation steps, each additive, cyan (0x18e0d0) and fading over 0.22 s from opacity 0.8; the low tier SHALL create none.
-
-#### Scenario: Roll on high tier
-- **WHEN** the player dodges for 24 steps on the high tier
-- **THEN** a ghost spawns at each tick divisible by 4, reusing the 3 ghosts in turn, and at most 3 are visible
-
-#### Scenario: Low tier
-- **WHEN** the tier is low
-- **THEN** no ghost objects exist
-
 ### Requirement: Other floating texts
 A pickup SHALL spawn a cyan text (the item name, or "+amount kind") at the pickup point; a compliance or friction change of at least 1 in size SHALL spawn a signed text with its reason at the player (compliance amber, friction magenta, both 0.9 times size). The decayed interface SHALL prefix damage numbers with a delta sign.
 

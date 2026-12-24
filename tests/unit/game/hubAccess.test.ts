@@ -114,6 +114,16 @@ describe('stations and shortcuts of the outpost', () => {
     expect(commands.at(-1)).toEqual({ type: 'proving_mode', mode: 'cycle' });
   });
 
+  test('Outpost key bound to an action: it no longer triggers the service', () => {
+    const { settings } = store.getState();
+    store.setState({ settings: { ...settings, bindings: { ...settings.bindings, stim: ['KeyP'] } } });
+    press('KeyP');
+    expect(commands).toEqual([]);
+    store.setState({ settings });
+    press('KeyP');
+    expect(commands).toHaveLength(1);
+  });
+
   test('shortcuts wait while a menu is open, and are gone after dispose', () => {
     captured = true;
     press('KeyP');

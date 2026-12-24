@@ -26,6 +26,7 @@ export {
   type CreateHubBountiesOptions,
   capBountyRewards,
   createHubBountiesState,
+  currentBountyTexts,
   type GenerateShiftBountiesOptions,
   generateShiftBounties,
   refreshShiftBounties,

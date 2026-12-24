@@ -51,11 +51,15 @@ const GROUNDS = {
   'dark floor': 0x17191d,
   // Lit floors of the tilesets with their own key light (lights/keyTints.ts), measured in the finished picture.
   'triptych floor': 0x454545,
-  'prism floor': 0x82352d,
-  'bright prism floor': 0xbf6a52,
+  'prism floor': 0x962f2b,
+  'bright prism floor': 0xd25443,
   'cortex floor': 0x3c3438,
   'outpost V floor': 0x434142,
   'bloom floor': 0x453882,
+  'resin floor': 0x713d16,
+  'resin drops under a lamp': 0xd0a560,
+  'vellum floor': 0xe4e3df,
+  'crimson ink on vellum': 0xb02a44,
 } as const;
 
 type Picture = (x: number, z: number) => number;

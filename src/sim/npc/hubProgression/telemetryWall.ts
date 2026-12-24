@@ -26,6 +26,8 @@ export const HubTelemetryWallSchema = z.object({
   rareTallyLabel: z.string().min(1).optional(),
   bossPlaqueTitle: z.string().min(1).optional(),
   fastestExtractionLabel: z.string().min(1).optional(),
+  /** Steps of the open run of each Zone, -1 when its beginning was not timed (`sector1Record.ts`). */
+  runTicks: z.record(z.string(), z.number().int().min(-1)).optional(),
 });
 
 export type HubTelemetryWall = z.infer<typeof HubTelemetryWallSchema>;

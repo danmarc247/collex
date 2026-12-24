@@ -3,7 +3,6 @@ export const hud = {
   standKeyHint: (key: string) =>
     `Firefox opens its own menu on Shift + right click. Hold ${key} instead of Shift to stand still.`,
   stims: 'STIMS',
-  stimKey: '[Q]',
   streak: 'STREAK',
   scrip: CURRENCY_NAMES.scrip.toUpperCase(),
   tape: CURRENCY_NAMES.tape.toUpperCase(),
@@ -23,6 +22,9 @@ export const hud = {
     'Esc pause',
   ],
 } as const;
+
+/** Lowered armor in the status chips, as the share that is lost. */
+export const armorLost = (percent: number) => `ARMOR −${percent}%`;
 
 export const levelUp = {
   label: 'Level up',

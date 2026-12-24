@@ -209,7 +209,7 @@ export function renderTerminalCanvas(
       theme,
     );
     drawKvRow(ctx, 'HOSTILES NEUTRALIZED', `${readModel.kills}`, left, 252, valX, theme);
-    drawKvRow(ctx, 'SECTORS CLEARED', `${readModel.sectorsCleared}`, left, 294, valX, theme);
+    drawKvRow(ctx, 'ZONES CLEARED', `${readModel.sectorsCleared}`, left, 294, valX, theme);
     drawKvRow(ctx, 'RECORDED FAILURES', `${readModel.deaths}`, left, 336, valX, theme);
     drawKvRow(
       ctx,
@@ -279,7 +279,7 @@ export function renderTerminalCanvas(
     drawKvRow(ctx, 'ACTIVE ASSIGNMENT', readModel.currentSectorLabel, left, 214, valX, theme);
     drawKvRow(
       ctx,
-      'SECTORS CLEARED',
+      'ZONES CLEARED',
       `${readModel.sectorsCleared} / 15 CAMPAIGN ZONES`,
       left,
       260,

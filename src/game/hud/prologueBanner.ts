@@ -11,6 +11,7 @@ import {
   PROLOGUE_TARGET_HOSTILES,
 } from '../../sim/systems';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
+import { type KeyHints, keyHints } from './keyHints';
 import type { Part } from './part';
 import type { HudState, PrologueBannerState } from './state';
 import { STR } from './strings';
@@ -55,13 +56,15 @@ interface BannerView {
   readonly progressPct: number;
 }
 
-function resolveBannerView(prologue: PrologueBannerState): BannerView {
+function resolveBannerView(prologue: PrologueBannerState, keys: KeyHints): BannerView {
   switch (prologue.step) {
     case 'move': {
       const ratio = clamp01((prologue.distanceMovedMeters ?? 0) / PROLOGUE_MOVE_THRESHOLD_METERS);
       return {
         stepLabel: STR.prologue.stepLabel(1, TOTAL_PROLOGUE_STEPS),
-        headline: STR.prologue.moveHeadline,
+        headline: STR.prologue.moveHeadline(
+          [keys.of('up'), keys.of('left'), keys.of('down'), keys.of('right')].join(''),
+        ),
         progressPct: Math.round(ratio * 25),
       };
     }
@@ -69,7 +72,7 @@ function resolveBannerView(prologue: PrologueBannerState): BannerView {
       const ratio = clamp01((prologue.dashesTriggered ?? 0) / PROLOGUE_DASH_REQUIRED_COUNT);
       return {
         stepLabel: STR.prologue.stepLabel(2, TOTAL_PROLOGUE_STEPS),
-        headline: STR.prologue.dashHeadline,
+        headline: STR.prologue.dashHeadline(keys.of('dodge')),
         progressPct: 25 + Math.round(ratio * 25),
       };
     }
@@ -86,20 +89,22 @@ function resolveBannerView(prologue: PrologueBannerState): BannerView {
       const bonus = prologue.sampleItemEquipped ? 25 : prologue.sampleItemPickedUp ? 12 : 0;
       return {
         stepLabel: STR.prologue.stepLabel(4, TOTAL_PROLOGUE_STEPS),
-        headline: prologue.sampleItemPickedUp ? STR.prologue.equipHeadline : STR.prologue.gearHeadline,
+        headline: prologue.sampleItemPickedUp
+          ? STR.prologue.equipHeadline(keys.of('inventory'))
+          : STR.prologue.gearHeadline(keys.of('interact', 'KeyE')),
         progressPct: 75 + bonus,
       };
     }
     case 'enter_hub':
       return {
         stepLabel: STR.prologue.finalLabel,
-        headline: STR.prologue.enterHubHeadline,
+        headline: STR.prologue.enterHubHeadline(keys.of('interact', 'KeyE')),
         progressPct: 100,
       };
     case 'complete':
       return {
         stepLabel: STR.prologue.finalLabel,
-        headline: STR.prologue.enterHubHeadline,
+        headline: STR.prologue.enterHubHeadline(keys.of('interact', 'KeyE')),
         progressPct: 100,
       };
   }
@@ -179,7 +184,6 @@ export function createPrologueBanner(onSkip?: () => void, reveal = SILENT_REVEAL
   const headlineEl = h('div', {
     class: 'prologue-banner-headline',
     'data-testid': 'prologue-headline',
-    text: STR.prologue.moveHeadline,
   });
   applyStyles(headlineEl, {
     fontSize: '0.875rem',
@@ -247,7 +251,7 @@ export function createPrologueBanner(onSkip?: () => void, reveal = SILENT_REVEAL
         return;
       }
 
-      const view = resolveBannerView(prologue);
+      const view = resolveBannerView(prologue, keyHints(s.settings));
       const { step, placesReached = 3 } = prologue;
       const onRoute = isOnPrologueRoute({ step, placesReached });
       setAttr(el, 'data-step', step);

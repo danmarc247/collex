@@ -36,8 +36,9 @@ export async function placeFiles(
   for (const c of Object.values(CHARACTERS)) files.push(c.file);
   for (const a of Object.values(ANIMS)) files.push(a.file);
   for (const surface of neededSets(tileset)) {
-    const { color, normal, orm } = SURFACES[surface];
+    const { color, normal, orm, emissive } = SURFACES[surface];
     files.push(color, normal, orm);
+    if (emissive) files.push(emissive);
   }
   const { mural } = LIGHT_WALLS[id];
   if (mural) files.push(mural);

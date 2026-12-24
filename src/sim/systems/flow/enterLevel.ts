@@ -12,6 +12,7 @@ import { Clock, Facing, Health, Player, Position, PrevPosition, Run, Velocity } 
 import { registerLiveBoss } from '../bossChoreography';
 import { beginCampaignFloor } from '../campaignXp';
 import { spawnEnemy } from '../combat';
+import { clearPlayerArmorShred } from '../combat/armorShred';
 import { setSpecies } from '../enemies/species';
 import { emit, inventory, must, run, type SimInternal } from '../internal';
 import { lateFloorPlan, setLateSectorRun } from '../lateSectorRun';
@@ -137,6 +138,7 @@ export function enterLevel(
   pe.set(Player, P);
   sim.p.stillFriction = 0;
   sim.p.dodgeBufferSteps = 0;
+  clearPlayerArmorShred(sim);
 
   spawnProps(sim);
   const transitioningZone =

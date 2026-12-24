@@ -528,6 +528,18 @@ test('merchant displays the sale price and asks for that specific item back', ()
   expect(commands).toEqual([{ type: 'buyback', itemId: 7 }]);
 });
 
+test('a buyback the player cannot pay says in the row how much is missing', () => {
+  setup({
+    scene: 'hub',
+    openStation: 'merchant',
+    currencies: { scrip: 15, tape: 0, redactions: 0 },
+    stock: { ...store.getState().stock, buyback: [{ item: makeItem(7), price: 40, currency: 'scrip' }] },
+  });
+  const button = q('[data-testid=buyback-7]');
+  expect(button.getAttribute('aria-disabled')).toBe('true');
+  expect(button.closest('li')?.querySelector('[data-refusal]')?.textContent).toContain('25');
+});
+
 test('Equip swaps the selected item, paperdoll and damage after one simulation step', async () => {
   const sim = createSim({ scene: 'hub', seed: 7 });
   try {

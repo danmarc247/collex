@@ -12,6 +12,7 @@ import {
 import { isStoryOver, STATION_OF_ROLE } from '../../sim/npc/postStoryCast';
 import { observeRun } from '../../sim/observations';
 import type { Sim } from '../../sim/world/sim';
+import { clearedSector1Zones } from './telemetryWall';
 
 /** Recompute the beacon snapshot only when progress changes. Seen topics only accumulate. */
 export function createDebriefFeed() {
@@ -85,14 +86,14 @@ export function createOperatorDebriefs(): (sim: Sim) => DebriefBeaconsSnapshot {
     const { debriefs, telemetryWall } = sim as Sim & DebriefBridge;
     if (debriefs) return debriefs;
     const run = observeRun(sim);
-    const cleared = run?.sectorsCleared ?? 0;
+    const zones = clearedSector1Zones(sim).length;
     return read(
       sim,
-      cleared,
+      run?.sectorsCleared ?? 0,
       run?.deaths ?? 0,
       run?.friction ?? 0,
-      telemetryWall?.wingsCleared ?? Math.min(SECTOR_01_TOTAL_ZONES, cleared),
-      telemetryWall?.bossDefeated ?? cleared >= SECTOR_01_TOTAL_ZONES,
+      telemetryWall?.wingsCleared ?? zones,
+      telemetryWall?.bossDefeated ?? zones >= SECTOR_01_TOTAL_ZONES,
       run?.depth ?? 0,
     );
   };

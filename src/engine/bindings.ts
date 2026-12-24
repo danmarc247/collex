@@ -81,6 +81,11 @@ export function mergeBindings(
   return merged;
 }
 
+/** The action that a key belongs to, or undefined for a free key. */
+export function actionOfKey(bindings: Bindings, code: string): ActionName | undefined {
+  return ACTION_NAMES.find((action) => bindings[action].includes(code));
+}
+
 export const DEFAULT_PAD_BINDINGS = {
   attack: [0, 7],
   dodge: [1, 4],

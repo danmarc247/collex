@@ -77,12 +77,9 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
   return {
     update(s: Sim, frame: FrameInfo) {
       const bridge = s as Sim & SimHubBridge;
-      const run = observeWorld(s).run;
-      const sectorsCleared = run?.sectorsCleared ?? 0;
-
-      const wingsCleared =
-        bridge.telemetryWall?.wingsCleared ?? Math.min(SECTOR_01_WING_COUNT, sectorsCleared);
-      const bossDefeated = bridge.telemetryWall?.bossDefeated ?? sectorsCleared >= SECTOR_01_WING_COUNT;
+      const clearedZones = clearedSector1Zones(s);
+      const wingsCleared = bridge.telemetryWall?.wingsCleared ?? clearedZones.length;
+      const bossDefeated = bridge.telemetryWall?.bossDefeated ?? clearedZones.length >= SECTOR_01_WING_COUNT;
       landmarks.syncDiorama(wingsCleared, bossDefeated, frame.dt, ctx.reduceFlashing);
 
       const playerPosComp = observeWorld(s).players[0]?.position;
@@ -124,7 +121,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
         }
         rackState = scratchRackState;
       }
-      telemetryWall.sync(clearedSector1Zones(s));
+      telemetryWall.sync(clearedZones);
       weaponRack.sync(rackState, scratchPlayerPos, frame.time * 2.4);
       const rackDx = weaponRack.rackGroup.position.x - frame.focus.x;
       const rackDz = weaponRack.rackGroup.position.z - frame.focus.z;

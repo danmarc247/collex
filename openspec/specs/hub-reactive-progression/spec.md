@@ -25,10 +25,18 @@ The system SHALL track unread Ink chapter and post-run dialogue for Pell, Solis,
 - **THEN** the overhead `!` beacon and minimap pin are cleared.
 
 ### Requirement: Telemetry and Trophy Wall Board
-Outpost-04 SHALL feature an interactive telemetry and trophy wall board displaying Sector 01 wing clear status, rare enemy neutralization tallies, capstone boss defeat plaques, and fastest extraction tick counts.
+Outpost-04 SHALL feature an interactive telemetry and trophy wall board displaying which of the three Zones of Sector 01 are cleared, how many rare enemies were neutralized in Sector 01, a plaque per Zone boss, and the fastest extraction. The extraction time SHALL be the simulation steps from the first deployment into a Zone until its boss is dead. Both records SHALL be kept in the save.
 #### Scenario: Board displays sector clear status
 - **WHEN** the player inspects the telemetry board in Outpost-04
-- **THEN** it renders Sector 01 wing clear progress (e.g. 3/5 wings cleared) from saved world state.
+- **THEN** it renders the cleared Zones of Sector 01 (e.g. 2/3) from saved world state.
+#### Scenario: Repeated clears
+- **WHEN** the first Zone is cleared three times
+- **THEN** one Zone, one plaque and one hologram node are lit; only a save without Zone records counts clears instead
+
+#### Scenario: Rares and extraction time
+- **WHEN** rares die in Sector 01 and a Zone run ends, with a restart in between
+- **THEN** the board shows their number and the steps of the shortest run, and a run whose beginning was not timed is not logged
+
 #### Scenario: Capstone boss plaque updates
 - **WHEN** the capstone boss of Sector 01 is defeated and saved
 - **THEN** the telemetry board displays the permanent capstone boss defeat plaque and fastest extraction tick count.

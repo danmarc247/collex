@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { buildTerminalReadModel } from '../../../src/game/worldUi';
 import { createSim, destroySim } from '../../../src/sim/create';
+import { getSector1Progress } from '../../../src/sim/systems/flow';
 import { Health, Inventory, Player, Run } from '../../../src/sim/world/traits';
 
 describe('world-space UI: TerminalReadModel', () => {
@@ -61,6 +62,21 @@ describe('world-space UI: TerminalReadModel', () => {
       expect(JSON.stringify(inv?.equipped)).toBe(equippedBefore);
       expect(Object.isFrozen(model)).toBe(true);
       expect(Object.isFrozen(model.equipped)).toBe(true);
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('counts each cleared Zone once, however often it was cleared', () => {
+    const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true });
+    try {
+      const zones = getSector1Progress(sim).zones as Record<string, { status: string }>;
+      (zones.corroded_noir as { status: string }).status = 'cleared';
+      const run = sim.world.get(Run);
+      if (run) sim.world.set(Run, { ...run, sectorsCleared: 15 });
+      const model = buildTerminalReadModel(sim);
+      expect(model.sectorsCleared).toBe(1);
+      expect(model.objectiveSummary).toContain('SECTOR 01');
     } finally {
       destroySim(sim);
     }

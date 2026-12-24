@@ -63,9 +63,7 @@
     "ph_cracked_concrete": "cracked_concrete",
     "ph_rusty_metal": "rusty_metal_04",
     "ph_slate": "slate_floor",
-    "ph_terrazzo": "terrazzo_tiles",
-    "ph_rough_concrete": "rough_concrete",
-    "ph_white_plaster": "white_plaster_02"
+    "ph_rough_concrete": "rough_concrete"
   },
   "polyhavenProps": [
     "barrel_03",

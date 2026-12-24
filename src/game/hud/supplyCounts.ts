@@ -14,8 +14,8 @@ export function createSupplyCounts() {
       const parts: string[] = [];
       if (carried && carried.zoneId !== 'hub_foundry') {
         if (carried.coolantVials > 0) parts.push(words.vials(carried.coolantVials));
-        if (carried.cleatPairs > 0) parts.push(words.cleats(carried.cleatPairs));
-        if (carried.cleatSteps > 0) parts.push(words.cleatsWorn(Math.ceil(carried.cleatSteps / 60)));
+        if (carried.cleatPairs > 0 || carried.cleatSteps > 0)
+          parts.push(words.cleats(carried.cleatPairs, Math.ceil(carried.cleatSteps / 60)));
       }
       setHidden(el, parts.length === 0);
       setText(el, parts.join(' · '));

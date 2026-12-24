@@ -1,7 +1,7 @@
-/** `openspec/changes/sodium-heat-fairness`: the heat meter of the dock says in words how hot the rig is. */
+/** openspec: foundry-and-ferrofluid, what the dock says about heat, supplies and the heat shield. */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { createHud, createHudStore } from '../../src/game/hud';
+import { createHud, createHudStore, initialHudState } from '../../src/game/hud';
 import type { Sector2HazardHudState } from '../../src/game/hud/state';
 
 const heat = (thermalMeter: number, more: Partial<Sector2HazardHudState> = {}): Sector2HazardHudState => ({
@@ -77,18 +77,42 @@ test('the dock names normal heat, the warning and overheating, and nothing on it
   expect(look(null).shown).toBe(false);
 });
 
+const text = (id: string) => {
+  const el = host.querySelector<HTMLElement>(`[data-testid=${id}]`);
+  return el?.checkVisibility() ? el.textContent : null;
+};
+const show = (sector2: Sector2HazardHudState | null) =>
+  store.setState({ flow: 'playing', scene: 'foundry', hp: 1180, hpMax: 1240, sector2 });
+
 test.each([
-  [1280, 720],
-  [1440, 900],
-])('at %i x %i the dock counts vials and cleats without covering anything', async (width, height) => {
+  [640, 360, 1],
+  [640, 360, 1.3],
+  [1280, 720, 0.85],
+  [1280, 720, 1],
+  [1280, 720, 1.3],
+  [1440, 900, 1],
+  [1440, 900, 1.3],
+  [1920, 1080, 1],
+  [3840, 2160, 1],
+  [3840, 2160, 1.3],
+])('at %i x %i and text size %f everything about heat fits into the dock', async (width, height, size) => {
   await page.viewport(width, height);
-  const counts = () => host.querySelector<HTMLElement>('[data-testid=dock-supplies]');
-  const show = (sector2: Sector2HazardHudState | null) =>
-    store.setState({ flow: 'playing', scene: 'foundry', hp: 1180, hpMax: 1240, sector2 });
-  show(heat(100, { overheated: true, coolantVials: 6, cleatPairs: 4, cleatSteps: 1190 }));
-  expect(counts()?.checkVisibility()).toBe(true);
-  expect(counts()?.textContent).toBe('VIALS 6 · CLEATS 4 · CLEATS ON 20s');
+  store.setState({ settings: { ...initialHudState().settings, hudScale: size, textScale: size } });
+  show(
+    heat(100, {
+      overheated: true,
+      coolantVials: 6,
+      cleatPairs: 4,
+      cleatSteps: 1190,
+      heatShieldTier: 3,
+      heatShieldCharge: 64.3,
+      heatShieldMaxCharge: 65,
+      heatShieldRemainingTicks: 7190,
+    }),
+  );
   await document.fonts.ready;
+  expect(text('dock-shield')).toBe('SHIELD 65/65 120s');
+  expect(text('dock-supplies')).toBe('VIALS 6 · CLEATS 4 (20s)');
   const rail = host.querySelector<HTMLElement>('.ad-vitals');
   const dock = host.querySelector('.action-dock')?.getBoundingClientRect();
   if (!rail || !dock) throw Error('no dock');
@@ -96,19 +120,45 @@ test.each([
   expect(dock.left).toBeGreaterThanOrEqual(0);
   expect(dock.right).toBeLessThanOrEqual(width);
   const parts = [...rail.children].filter((part) => part.checkVisibility());
+  expect(parts).toHaveLength(6);
   for (const [i, part] of parts.entries()) {
     expect(getComputedStyle(part).animationName).toBe('none');
     const next = parts[i + 1];
     if (next)
       expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(next.getBoundingClientRect().left);
+    expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth + 1);
   }
-  // No bar shrinks to nothing.
-  for (const track of rail.querySelectorAll('.ad-rail-track'))
-    expect(track.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
+  // The bars stay readable where there is room; in a tiny window the numbers have to do.
+  if (width >= 1280)
+    for (const track of rail.querySelectorAll('.ad-rail-track'))
+      expect(track.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
+});
+
+test('the dock counts only what the hero has, and only in a Zone', () => {
   show(heat(40, { coolantVials: 1 }));
-  expect(counts()?.textContent).toBe('VIALS 1');
-  for (const none of [heat(40), heat(0, { zoneId: 'hub_foundry', coolantVials: 6, cleatPairs: 4 }), null]) {
+  expect(text('dock-supplies')).toBe('VIALS 1');
+  show(heat(40, { cleatSteps: 61 }));
+  expect(text('dock-supplies')).toBe('CLEATS 0 (2s)');
+  const carried = { coolantVials: 6, cleatPairs: 4 };
+  for (const none of [heat(40), heat(0, { zoneId: 'hub_foundry', ...carried }), null]) {
     show(none);
-    expect(counts()?.checkVisibility()).toBe(false);
+    expect(text('dock-supplies')).toBe(null);
+  }
+});
+
+test('the dock shows the heat shield while it is active, also when its charge is used up', () => {
+  const shield = {
+    heatShieldTier: 2,
+    heatShieldCharge: 12.4,
+    heatShieldMaxCharge: 40,
+    heatShieldRemainingTicks: 2650,
+  } as const;
+  show(heat(0, shield));
+  expect(text('dock-shield')).toBe('SHIELD 13/40 45s');
+  show(heat(0, { ...shield, heatShieldCharge: 0 }));
+  expect(text('dock-shield')).toBe('SHIELD 0/40 45s');
+  for (const none of [heat(40), heat(0, { ...shield, zoneId: 'hub_foundry' }), null]) {
+    show(none);
+    expect(text('dock-shield')).toBe(null);
   }
 });

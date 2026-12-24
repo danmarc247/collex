@@ -84,9 +84,9 @@ Test frame: the low tier's content with 4 MSAA samples, no FXAA and a pixel rati
 | high | below 8 GB or 8 cores |
 
 ### Requirement: Per-tier scene look
-Each tier SHALL also set how much weather and detail a level shows: splashes, dust motes, steam vents, litter, and the switches mist, light shafts, reflection streaks, ground haze, light cookies and wall detail.
+Each tier SHALL also set how much weather and detail a level shows: splashes, dust motes, steam vents, litter, and the switches reflection streaks and wall detail.
 
-Light shafts and reflection streaks SHALL be on in every tier except minimal.
+Reflection streaks SHALL be on in every tier except minimal. Marks on the floor that tell the player something SHALL have the same number of places in every tier, and attack warnings SHALL keep their places when other marks fill the rest.
 
 #### Scenario: Minimal is bare
 - **WHEN** a level is built on the minimal tier
@@ -94,17 +94,21 @@ Light shafts and reflection streaks SHALL be on in every tier except minimal.
 
 #### Scenario: Ultra is full
 - **WHEN** a level is built on the ultra tier
-- **THEN** it has 580 splashes, 520 motes, 12 steam vents, 84 litter pieces and 650 rain streaks
+- **THEN** it has 580 splashes, 90 motes, 12 steam vents, 84 litter pieces and 650 rain streaks
+
+#### Scenario: Warnings on every tier
+- **WHEN** other marks fill the floor marks of any tier while attack warnings are shown
+- **THEN** every attack warning is still drawn
 
 #### Reference: Per-tier scene look
 
-| Tier | Splashes | Motes | Steam vents | Litter | Mist | Haze, cookies, detail |
-|---|---|---|---|---|---|---|
-| minimal | 0 | 0 | 0 | 0 | off | off |
-| low | 160 | 120 | 4 | 0 | off | off |
-| mid | 280 | 220 | 6 | 32 | on | on |
-| high | 440 | 380 | 10 | 60 | on | on |
-| ultra | 580 | 520 | 12 | 84 | on | on |
+| Tier | Splashes | Motes | Steam vents | Litter | Wall detail |
+|---|---|---|---|---|---|
+| minimal | 0 | 0 | 0 | 0 | off |
+| low | 160 | 90 | 4 | 0 | off |
+| mid | 280 | 90 | 6 | 32 | on |
+| high | 440 | 90 | 10 | 60 | on |
+| ultra | 580 | 90 | 12 | 84 | on |
 
 ### Requirement: Props are culled by view and shadow reach
 Each frame the props view SHALL draw only the props of a kind that are within the shadow reach of the focus (about 23.4 m, the key light's shadow box stretched by its elevation) or whose bounding sphere, widened by 1 m, is inside the camera frustum. Broken props SHALL never be drawn. Instance buffers SHALL be written only when the drawn set changes.
@@ -141,7 +145,7 @@ The adaptive resolution SHALL treat a frame over 250 ms as a stall unless it is 
 - **THEN** the factor stays 1
 
 ### Requirement: Adaptive resolution
-Outside test mode the game SHALL scale the base pixel ratio by an adaptive factor between 0.6 and 1. The factor SHALL follow the smoothed frame interval (weight 0.1 per frame) against the larger of the tier's frame budget and the measured display refresh interval. It SHALL step down by a factor of 0.9 after 1 s above 1.2 times that budget, and step up by 0.05 after 4 s below 1.08 times it. Test mode SHALL keep the factor at 1.
+Outside test mode the game SHALL scale the base pixel ratio by an adaptive factor between 0.6 and 1. The factor SHALL follow the smoothed frame interval (weight 0.1 per frame) against the larger of the tier's frame budget and the measured display refresh interval. It SHALL step down by a factor of 0.85 after 0.65 s above 1.1 times that budget, and step up by 0.05 after 4 s below 1.08 times it. Test mode SHALL keep the factor at 1.
 
 #### Scenario: On budget
 - **WHEN** frames arrive every 16.7 ms for 30 s on the mid tier
@@ -152,8 +156,8 @@ Outside test mode the game SHALL scale the base pixel ratio by an adaptive facto
 - **THEN** the factor stays 1
 
 #### Scenario: Slow frames
-- **WHEN** frames arrive every 33 ms for 1.6 s after 2 s on budget
-- **THEN** the factor is 0.9
+- **WHEN** frames arrive every 33 ms for 1 s after 2 s on budget
+- **THEN** the factor is 0.85
 
 #### Scenario: Floor
 - **WHEN** frames arrive every 40 ms for 30 s
@@ -163,7 +167,7 @@ Outside test mode the game SHALL scale the base pixel ratio by an adaptive facto
 A step down within 10 s of a step up SHALL double the wait before the next step up, to at most 32 s. A frame interval over 250 ms, a hidden tab or a level rebuild SHALL reset the history without a step.
 
 #### Scenario: Recovery and backoff
-- **WHEN** the factor stepped up to 0.95 and slow frames step it down within 10 s
+- **WHEN** the factor stepped up to 0.9 and slow frames step it down within 10 s
 - **THEN** no step up happens in the next 6 s on budget, and one happens within the 3 s after
 
 #### Scenario: Stall

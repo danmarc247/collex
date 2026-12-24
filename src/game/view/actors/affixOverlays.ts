@@ -5,7 +5,7 @@ import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
 import type { FrameInfo, ViewContext } from '../types';
 import type { Actor } from './actorState';
-import { bossCage, SHELL_RADIUS } from './bossFigure';
+import { bossCage, immuneGlow, SHELL_RADIUS } from './bossFigure';
 import { ACT2_AFFIX_RIM_COLORS } from './enemyView';
 
 export function createAffixOverlays(
@@ -131,12 +131,8 @@ export function createAffixOverlays(
           shieldCount++;
         }
         if (actor) {
-          actor.rig.mesh.userData.flash = Math.max(
-            Number(actor.rig.mesh.userData.flash ?? 0),
-            0.45 + 0.35 * Math.sin(t * 28),
-          );
           if (actor.bossVisual) {
-            const em = ctx.reduceFlashing ? 1.5 : 1.15 + 0.65 * Math.sin(t * 24);
+            const em = immuneGlow(t, ctx.reduceFlashing === true);
             for (let mIdx = 0; mIdx < actor.bossVisual.meshes.length; mIdx++) {
               const m = actor.bossVisual.meshes[mIdx];
               const mat = m?.material as THREE.MeshStandardNodeMaterial | undefined;
@@ -218,14 +214,6 @@ export function createAffixOverlays(
           act2TmpColor.setHex(ACT2_AFFIX_RIM_COLORS.phased);
           act2PhaseBatch.setColorAt(phaseCount, act2TmpColor);
           phaseCount++;
-
-          const actor = actors.get(ent);
-          if (actor) {
-            actor.rig.mesh.userData.flash = Math.max(
-              Number(actor.rig.mesh.userData.flash ?? 0),
-              0.28 + 0.16 * Math.sin(t * 18),
-            );
-          }
         }
       }
     }

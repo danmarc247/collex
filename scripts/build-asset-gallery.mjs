@@ -71,7 +71,7 @@ function scanTextures() {
   const files = scanFiles('textures', '.webp');
   const sets = new Map();
   for (const entry of files) {
-    const m = entry.file.match(/^(.+)_(color|normal|orm)\.webp$/);
+    const m = entry.file.match(/^(.+)_(color|normal|orm|emissive)\.webp$/);
     if (!m) continue;
     const [, id, mapKind] = m;
     if (!sets.has(id)) {
@@ -208,7 +208,7 @@ push(
   '',
   '| Category | Directory / Source | Count | Disk Footprint | Notes |',
   '|---|---|---:|---:|---|',
-  `| Scanned PBR Texture Sets | \`public/assets/textures/\` | ${textureSets.length} (${textureCount} maps) | ${fmtMb(sumBytes(textureSets))} | CC0 Color + OpenGL Normal + packed ORM (1K WebP) |`,
+  `| PBR Texture Sets | \`public/assets/textures/\` | ${textureSets.length} (${textureCount} maps) | ${fmtMb(sumBytes(textureSets))} | Scanned and generated sets with packed ORM and optional emission |`,
   `| Sectors & Tilesets | \`src/game/view/level/tilesets.ts\` | ${SECTORS.length} / ${TILESET_IDS.length} | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |`,
   `| Hero & Character Rigs | \`public/assets/characters/\` + \`heroMesh.ts\` | ${characterFiles.length} GLBs (+ Unit K-04 rig) | ${fmtMb(sumBytes(characterFiles))} | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |`,
   `| Sector Bosses | \`public/assets/bosses/\` | ${bossFiles.length} | ${fmtKb(sumBytes(bossFiles))} | 5 Sector Sovereigns + Finale Sovereign |`,
@@ -222,9 +222,9 @@ push(
 
 // 2. PBR Textures
 push(
-  '## 2. Scanned PBR Surface Library (`public/assets/textures/`)',
+  '## 2. PBR Surface Library (`public/assets/textures/`)',
   '',
-  `Color map previews across all **${textureSets.length}** PBR texture sets (${textureCount} WebP maps: \`_color\`, \`_normal\`, \`_orm\`):`,
+  `Color map previews across all **${textureSets.length}** PBR texture sets (${textureCount} WebP maps: \`_color\`, \`_normal\`, \`_orm\` and optional \`_emissive\`):`,
   '',
   '| Color Map Preview | Surface ID | Tile Scale | Maps | Set Size | Assigned Floor / Wall Tilesets |',
   '|---|---|---:|---|---:|---|',
@@ -233,7 +233,7 @@ for (const tex of textureSets) {
   const colorEntry = tex.maps.color;
   const manifestSpec = SURFACES[tex.id];
   const tile = manifestSpec ? `${manifestSpec.tile}m` : 'custom';
-  const mapList = ['color', 'normal', 'orm'].filter((k) => Boolean(tex.maps[k])).join(' / ');
+  const mapList = ['color', 'normal', 'orm', 'emissive'].filter((k) => Boolean(tex.maps[k])).join(' / ');
   const floorList = floorSetUsage.get(tex.id) ?? [];
   const wallList = wallSetUsage.get(tex.id) ?? [];
   const usageParts = [];

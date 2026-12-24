@@ -26,6 +26,7 @@ import { killXp, onKill } from '../rating';
 import { noteKill } from '../relics/sector/notes';
 import { emitAudioEvent } from './audio';
 import { getEnemyLiveState } from './enemyState';
+import { eventName } from './eventName';
 import { enemyDamage } from './spawn';
 
 /** Ids of a boss sound event: its model id as `kind`, and the id of its own sound set where it has one. */
@@ -63,7 +64,7 @@ export function killEnemy(
     x: pos.x,
     z: pos.z,
     elite: E.elite,
-    ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+    ...eventName(sim, e),
   });
   if (E.kind === 'understudy') {
     emitAudioEvent(sim, {

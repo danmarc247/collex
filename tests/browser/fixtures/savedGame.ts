@@ -16,6 +16,7 @@ export interface SavedGame {
   readonly sim: SimInternal;
   readonly scene: THREE.Scene;
   readonly hud: HTMLElement;
+  readonly renderer: THREE.WebGPURenderer;
 }
 
 const storyJson: string = await fetch('/story/collex.json').then((r) => r.text());
@@ -75,7 +76,7 @@ export async function withSavedGame(
       onFatal: (reason) => faults.push(reason),
     });
     await game.frame();
-    await check({ game, sim, scene, hud });
+    await check({ game, sim, scene, hud, renderer });
     expect(faults).toEqual([]);
   } finally {
     game?.dispose();

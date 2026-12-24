@@ -20,9 +20,9 @@ export type FloorSetId = Extract<
   | 'ph_cracked_concrete'
   | 'ph_rusty_metal'
   | 'ph_slate'
-  | 'ph_terrazzo'
+  | 'forge_amber_resin'
   | 'ph_rough_concrete'
-  | 'ph_white_plaster'
+  | 'forge_drafting_vellum'
   | 'asphalt'
   | 'ph_concrete_damaged'
   | 'ph_metal_plate'
@@ -30,7 +30,7 @@ export type FloorSetId = Extract<
   | 'ph_extra_metal_grate_rusty'
   | 'ph_extra_ribbed_concrete_wall'
   | 'ph_extra_clean_asphalt'
-  | 'ph_extra_dark_rock'
+  | 'forge_prism_crystal'
 >;
 
 export interface FloorSetAsset {
@@ -46,9 +46,9 @@ export const FLOOR_SETS: Record<FloorSetId, FloorSetAsset> = {
   ph_cracked_concrete: { tile: 3.5, mean: [0.189, 0.1432, 0.0975] },
   ph_rusty_metal: { tile: 2.5, mean: [0.0993, 0.0625, 0.0437] },
   ph_slate: { tile: 3, mean: [0.0232, 0.0129, 0.013] },
-  ph_terrazzo: { tile: 1.6, mean: [0.2502, 0.1524, 0.0944] },
+  forge_amber_resin: { tile: 4, mean: [0.0648, 0.0288, 0.0048] },
   ph_rough_concrete: { tile: 2.5, mean: [0.4817, 0.464, 0.3352] },
-  ph_white_plaster: { tile: 3, mean: [0.271, 0.2446, 0.1968] },
+  forge_drafting_vellum: { tile: 6, mean: [0.8532, 0.8424, 0.8112] },
   asphalt: { tile: 2, mean: [0.1888, 0.1888, 0.1888] },
   ph_concrete_damaged: { tile: 3, mean: [0.0781, 0.0581, 0.0364] },
   ph_metal_plate: { tile: 2.5, mean: [0.0226, 0.0495, 0.0737] },
@@ -56,7 +56,7 @@ export const FLOOR_SETS: Record<FloorSetId, FloorSetAsset> = {
   ph_extra_metal_grate_rusty: { tile: 2.5, mean: [0.223, 0.0873, 0.0319] },
   ph_extra_ribbed_concrete_wall: { tile: 3, mean: [0.0931, 0.0784, 0.0531] },
   ph_extra_clean_asphalt: { tile: 3, mean: [0.0577, 0.0629, 0.0612] },
-  ph_extra_dark_rock: { tile: 3.5, mean: [0.0149, 0.0118, 0.009] },
+  forge_prism_crystal: { tile: 3.2, mean: [0.1161, 0.0186, 0.034] },
 };
 
 /** Cheap static TSL motif over a floor scan: none, a fine honeycomb grate lattice, or chalk cell borders. */
@@ -71,6 +71,8 @@ export interface TilesetFloorLook {
   readonly contrast: number;
   /** Multiplier on the ORM roughness of dry ground. */
   readonly roughness: number;
+  /** Lowest roughness of dry ground, for a floor that is meant to shine. Default: the shared limit. */
+  readonly minRoughness?: number;
   /** Roughness inside puddles. */
   readonly wetRoughness: number;
   /** Puddle bias -1 (dry) .. 1 (all water), added to the surface kind's own. */
@@ -131,19 +133,16 @@ export const TILESET_FLOOR: Record<TilesetId, TilesetFloorLook> = {
     wet: 0.16,
     normalScale: 1.2,
   }),
-  // Outpost IV & Schematic Vellum: high-key white drafting vellum with thin ink seams (ref-28).
+  // Outpost IV & Schematic Vellum: white drafting vellum with hairline geometry and thin ink seams (ref-28).
   hub_bleach: look({
-    set: 'ph_white_plaster',
+    set: 'forge_drafting_vellum',
     tint: 0xe9e9ec,
-    contrast: 0.72,
     seamColor: 0x141418,
     seam: 0.52,
   }),
   schematic_vellum: look({
-    set: 'ph_white_plaster',
+    set: 'forge_drafting_vellum',
     tint: 0xf0efea,
-    contrast: 0.62,
-    normalScale: 0.65,
     seamColor: 0x141416,
     seam: 0.58,
   }),
@@ -254,14 +253,14 @@ export const TILESET_FLOOR: Record<TilesetId, TilesetFloorLook> = {
     wet: 0.22,
     normalScale: 1.25,
   }),
-  // Polarized Prism: fissured dark mineral rock with deep oxblood cast (ref-38).
+  // Polarized Prism: ruby crystal plates and blistered dark glass (ref-38).
   polarized_prism: look({
-    set: 'ph_extra_dark_rock',
-    tint: 0x1b0b0f,
-    contrast: 1.3,
-    roughness: 0.9,
+    set: 'forge_prism_crystal',
+    tint: 0x3e0c17,
+    contrast: 1.15,
+    metalness: 1,
     wet: 0.16,
-    normalScale: 1.35,
+    normalScale: 1.1,
   }),
   // White Void (high-key): alabaster granular concrete (ref-20).
   white_void: look({
@@ -291,14 +290,13 @@ export const TILESET_FLOOR: Record<TilesetId, TilesetFloorLook> = {
     wet: 0.08,
     normalScale: 1.4,
   }),
-  // Amber Dew: dark espresso & burnt amber aggregate terrazzo (ref-29).
+  // Amber Dew: espresso-black resin with cavities, honey-gold drops and radial spore heads (ref-29).
   amber_dew: look({
-    set: 'ph_terrazzo',
+    set: 'forge_amber_resin',
     tint: 0x2c1b0c,
-    contrast: 1.35,
-    roughness: 1.65,
-    wet: 0.12,
-    normalScale: 1.25,
+    contrast: 1.15,
+    minRoughness: 0.36,
+    wet: 0.3,
   }),
 };
 

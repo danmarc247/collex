@@ -12,7 +12,7 @@ import type { Sector1WingIndex } from './wings.data';
 export interface ThreatDossierInput {
   /** The character's level; it alone decides which rarities are named. */
   readonly level?: number;
-  readonly sectorsCleared?: number;
+  /** True once the boss of `SECTOR1_CAPSTONE_BOSS.zoneId` is down. */
   readonly sector1BossDefeated?: boolean;
   readonly activeAffixIds?: readonly EnemyAffixId[];
   readonly activeAffixCount?: number;
@@ -58,7 +58,7 @@ export function buildSector1ThreatDossier(
     : selectActiveSector1RareAffixes(state.seed, state.runCount, input.activeAffixCount ?? 3);
 
   const level = input.level ?? 1;
-  const defeated = Boolean(input.sector1BossDefeated) || (input.sectorsCleared ?? 0) >= 1;
+  const defeated = Boolean(input.sector1BossDefeated);
 
   return {
     sectorId: 'corroded_noir',

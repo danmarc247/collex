@@ -24,6 +24,7 @@ import {
 import { holdFinaleGate, leaveFinale } from './finaleGate';
 import { holdBossAtCore, isBossAtCore, releaseBossFromCore, setSplatScale } from './finaleHold';
 import {
+  announceCollapse,
   createSovereignAttacks,
   type SovereignAttacks,
   stepSovereignAttacks,
@@ -250,6 +251,7 @@ export function finaleStep(sim: SimInternal): void {
   const health = must(sim.player.get(Health));
   const boss = rt.boss?.get(Health);
   const before = f.phase;
+  const sealed = f.core === null;
   const cues = stepFinale(f, {
     distanceToChair: Math.hypot(pos.x - FINALE_CHAIR.x, pos.z - FINALE_CHAIR.z),
     attack: rt.attacked,
@@ -266,6 +268,7 @@ export function finaleStep(sim: SimInternal): void {
   rt.choice = null;
   rt.lastWords = null;
 
+  if (sealed && f.core !== null && rt.boss) announceCollapse(sim, rt.boss);
   if (before === 'pivot' && f.phase === 'ensemble') wakeOperatives(rt);
   if (before === 'ensemble' && f.phase === 'sovereign') spawnSovereign(sim, rt);
   if (f.defeated && !wasDefeated) rt.scene = 'none';

@@ -24,6 +24,12 @@ registerEnemyDescription((sim, e) => {
 
 export type { CombatAilmentOpts } from './ailmentOptions';
 export { applyCombatAilmentToEnemy } from './combat/ailments';
+export {
+  ARMOR_SHRED_FACTOR,
+  applyPlayerArmorShred,
+  getPlayerArmorShredSteps,
+  stepPlayerArmorShred,
+} from './combat/armorShred';
 export { corpseStep, killEnemy } from './combat/death';
 export { damageEnemy } from './combat/enemyDamage';
 export {
@@ -33,12 +39,10 @@ export {
   getEnemyLiveState,
   setEnemyLiveState,
 } from './combat/enemyState';
+export { eventName } from './combat/eventName';
 export {
-  applyPlayerArmorShred,
-  getPlayerArmorShredSteps,
   type HurtPlayerOpts,
   hurtPlayer,
-  stepPlayerArmorShred,
 } from './combat/playerDamage';
 export { hitProvingTarget, type ProvingHitOpts } from './combat/proving';
 export {

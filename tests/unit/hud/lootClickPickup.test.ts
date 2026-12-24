@@ -375,6 +375,9 @@ describe('Clickable loot labels (PT-01)', () => {
     expect(label?.getAttribute('data-drop-id')).toBe('42');
     expect(label?.textContent).toContain('Arc Baton');
     expect(label?.textContent).toContain('[E]');
+    state.settings = { ...state.settings, bindings: { ...state.settings.bindings, interact: ['KeyR'] } };
+    part.update(state);
+    expect(label?.textContent).toContain('[R]');
 
     const pdEvent = makeEvent('pointerdown', true);
     label?.dispatchEvent(pdEvent);

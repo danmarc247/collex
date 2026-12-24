@@ -1,4 +1,4 @@
-import type { Entity, World } from 'koota';
+import type { Entity } from 'koota';
 import { ACT2_AFFIX_DEFS } from '../../enemies';
 import { BARKS, PLAYER } from '../../tuning';
 import { Body, Enemy, Health, Player, Position } from '../../world/traits';
@@ -15,25 +15,11 @@ import { playerDies } from '../playerDeath';
 import { interceptTrainingDeath } from '../provingBay/playerSafety';
 import { noteEvaded } from '../relics/sector/notes';
 import { applySurvivalIncomingDamage, getPassiveSkillsState } from '../survivalPassives';
+import { ARMOR_SHRED_FACTOR, getPlayerArmorShredSteps } from './armorShred';
 import { emitAudioEvent } from './audio';
 import { bossEventIds } from './death';
 import { enemyFightLevel, getEnemyLiveState } from './enemyState';
-
-const playerArmorShredByWorld = new WeakMap<World, number>();
-
-export function applyPlayerArmorShred(sim: SimInternal, steps: number): void {
-  const prev = playerArmorShredByWorld.get(sim.world) ?? 0;
-  playerArmorShredByWorld.set(sim.world, Math.max(prev, Math.max(0, Math.floor(steps))));
-}
-
-export function getPlayerArmorShredSteps(world: World): number {
-  return playerArmorShredByWorld.get(world) ?? 0;
-}
-
-export function stepPlayerArmorShred(sim: SimInternal): void {
-  const cur = playerArmorShredByWorld.get(sim.world) ?? 0;
-  if (cur > 0) playerArmorShredByWorld.set(sim.world, cur - 1);
-}
+import { eventName } from './eventName';
 
 export interface HurtPlayerOpts {
   isProjectile?: boolean;
@@ -101,8 +87,8 @@ export function hurtPlayer(
   const paintArmor = sim.p.cond.paint.armor ?? 0;
   const onPaint = paintArmor !== 0 && paintAt(sim, pos.x, pos.z) !== 0;
   const rawArmor = Math.max(0, (sim.p.stats.armor ?? 0) + (onPaint ? paintArmor : 0));
-  const armorShredded = (playerArmorShredByWorld.get(sim.world) ?? 0) > 0;
-  const armor = armorShredded ? Math.round(rawArmor * 0.65) : rawArmor;
+  const armorShredded = getPlayerArmorShredSteps(sim.world) > 0;
+  const armor = armorShredded ? Math.round(rawArmor * ARMOR_SHRED_FACTOR) : rawArmor;
   const dmgRes = applySurvivalIncomingDamage(getPassiveSkillsState(sim), {
     rawDamage: hit,
     hp: h.hp,
@@ -163,7 +149,7 @@ export function hurtPlayer(
       type: 'attack',
       ...(SE.kind === 'understudy'
         ? bossEventIds(sim, source, archetype)
-        : { kind: SE.kind, ...(archetype && archetype !== 'understudy' ? { archetype } : {}) }),
+        : { kind: SE.kind, ...eventName(sim, source) }),
       x: fromX,
       z: fromZ,
     });
@@ -174,7 +160,7 @@ export function hurtPlayer(
         emitAudioEvent(sim, {
           type: 'affix',
           affix: primaryAct2,
-          ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+          ...eventName(sim, source),
           x: fromX,
           z: fromZ,
         });
@@ -187,7 +173,7 @@ export function hurtPlayer(
           emitAudioEvent(sim, {
             type: 'affix',
             affix: 'vampiric',
-            ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+            ...eventName(sim, source),
             x: fromX,
             z: fromZ,
           });

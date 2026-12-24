@@ -13,10 +13,10 @@ import {
   hurtPlayer,
   spawnEnemy,
 } from '../combat';
+import { SMELTER_AURA_RADIUS } from '../enemyAuras';
 import { attackDamage } from '../enemyStats';
 import { angleDiff, type EnemyExtra, emit, must, type SimInternal } from '../internal';
 import { gapLevelOf } from '../levelGap';
-import { paintAt } from '../paint';
 import { fireBurst } from '../supportRoles/burst';
 import { getSmelterHeatMap } from './foundry';
 import { initializeLiveEnemies } from './initialize';
@@ -70,7 +70,7 @@ function spawnEnemyProjectile(
   sim.projExtra.set(e, {
     pierce: 0,
     hits: [],
-    knockback: 0.3,
+    knockback: kind === 'zap' ? ENEMY_STATS.drone.knockback : 0.3,
     stagger: 0,
     sx: x,
     sz: z,
@@ -91,13 +91,14 @@ function hitPlayerFromEnemy(
   fromZ: number,
   knockback: number,
   live: EnemyLiveState | undefined,
-): void {
-  if (!hurtPlayer(sim, dmg, fromX, fromZ, knockback, source)) return;
-  if (!live || live.affixes.length === 0) return;
+): boolean {
+  if (!hurtPlayer(sim, dmg, fromX, fromZ, knockback, source)) return false;
+  if (!live) return true;
   for (const id of live.affixes) {
     const ailment = ENEMY_AFFIX_POOL[id].ailment;
     if (ailment) applyAilmentBuildup(sim, ailment, 25, id, source);
   }
+  return true;
 }
 
 /** A lunging body hits only a player who stands inside the marker of the lunge. */
@@ -162,7 +163,7 @@ export function strikeStep(
       const heat = heatMap.get(e) ?? 0;
       if (mech.kind === 'thermal_crucible' && heat >= mech.heatDischargeThreshold) {
         heatMap.set(e, 0);
-        if (player && Math.hypot(player.x - pos.x, player.z - pos.z) <= 4.5 + player.r) {
+        if (player && Math.hypot(player.x - pos.x, player.z - pos.z) <= SMELTER_AURA_RADIUS) {
           applyAilmentBuildup(sim, 'burn', mech.hitBurnBuildup, 'foundry_smelter', e);
         }
       }
@@ -274,10 +275,10 @@ export function strikeStep(
         tx: ex.tx,
         tz: ex.tz,
       });
-      paintAt(sim, ex.tx, ex.tz);
       if (player && Math.hypot(player.x - ex.tx, player.z - ex.tz) <= slamRadius + player.r) {
-        hitPlayerFromEnemy(sim, e, dmg * slamDamageMult, ex.tx, ex.tz, def.knockback, live);
-        applyPlayerArmorShred(sim, shredDuration);
+        if (hitPlayerFromEnemy(sim, e, dmg * slamDamageMult, ex.tx, ex.tz, def.knockback, live)) {
+          applyPlayerArmorShred(sim, shredDuration);
+        }
       }
     }
     return;

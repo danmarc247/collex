@@ -203,7 +203,7 @@ A tier 6 Artifact SHALL carry 5 or 6 affixes of which 1 or 2 are paradox affixes
 - **THEN** the new affix is another paradox affix
 
 ### Requirement: Cipher Key drops
-Cipher Keys SHALL drop only with Friction above 0. The chance per kill SHALL be Friction divided by 100 times 25 percent, times 3 for elites, capped at 100 percent. The amount SHALL be 1 plus the whole number of 40s in Friction. Destroying a camera post SHALL always drop one Cipher Key.
+Cipher Keys SHALL drop only with Friction above 0. The chance per kill SHALL be Friction divided by 100 times 25 percent, times 3 for elites, capped at 100 percent. The amount SHALL be 1 plus the whole number of 40s in Friction. Destroying a camera post SHALL drop one Cipher Key at any Friction, once per Zone run (capability `save-recovery`).
 
 #### Scenario: Chance table
 - **WHEN** Friction is 10, 40 and 100
@@ -222,19 +222,19 @@ Cipher Keys SHALL drop only with Friction above 0. The chance per kill SHALL be 
 - **THEN** one Cipher Key drop appears
 
 ### Requirement: Pickup, scatter and bag limits
-Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable after 14 steps of age. Currency, stim and Alloy drops SHALL be pulled in within 2.8 m plus 0.1 m per point of detection. Gear SHALL require a pickup command within 2.6 m and room in the bag. The bag SHALL hold 40 items and stims SHALL cap at 5. Leaving and returning SHALL NOT automatically collect discarded gear.
+Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable after 14 steps of age. Currency and Alloy drops SHALL be pulled in within 2.5 m and stims within 2.8 m, both plus 0.1 m per point of detection. The prompt to collect Scrip by hand SHALL use the same reach. Gear SHALL require a pickup command within 2.6 m and room in the bag. The bag SHALL hold 40 items and stims SHALL cap at 5. Leaving and returning SHALL NOT automatically collect discarded gear.
 
 #### Scenario: Pickup delay
 - **WHEN** a scrip drop lands next to the player
 - **THEN** it is picked up no earlier than 14 steps after it landed
 
 #### Scenario: Magnet radius
-- **WHEN** the player stands 2.7 m from a scrip drop with detection 0
-- **THEN** it is collected, and at 2.9 m it is not
+- **WHEN** the player stands 2.4 m from a scrip drop with detection 0
+- **THEN** it is collected, and at 2.6 m it is not
 
 #### Scenario: Detection widens the magnet
 - **WHEN** the player has detection 3 (adds 0.3 m)
-- **THEN** a scrip drop 3.0 m away is collected
+- **THEN** a scrip drop 2.7 m away is collected, and with automatic Scrip pickup off the prompt for it shows
 
 #### Scenario: Full bag leaves items
 - **WHEN** the bag holds 40 items and the player walks over an item drop

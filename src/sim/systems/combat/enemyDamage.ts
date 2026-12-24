@@ -42,6 +42,7 @@ import {
 import { critRecoil } from './critRecoil';
 import { killEnemy } from './death';
 import { getEnemyLiveState } from './enemyState';
+import { eventName } from './eventName';
 import { condDamagePct, critChance, critMult } from './hitModifiers';
 import { wakePack } from './spawn';
 
@@ -125,7 +126,6 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
 
   const live = getEnemyLiveState(sim.world, e);
   const s2Meta = sim.sector2EntityMeta?.[e as number];
-  const archetype = live?.archetypeId ?? s2Meta?.archetypeId;
   if (E.fragile) amount *= RATING.fragileMult;
   else amount -= (S.armor + (live?.affixArmorBonus ?? 0)) * (o.armorShare ?? 1);
   if (live) {
@@ -204,7 +204,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     emitAudioEvent(sim, {
       type: 'affix',
       affix: 'shielded',
-      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      ...eventName(sim, e),
       x: pos.x,
       z: pos.z,
     });
@@ -213,7 +213,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     emitAudioEvent(sim, {
       type: 'affix',
       affix: 'phased',
-      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      ...eventName(sim, e),
       x: pos.x,
       z: pos.z,
     });
@@ -222,7 +222,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     emitAudioEvent(sim, {
       type: 'hurt',
       kind: E.kind,
-      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      ...eventName(sim, e),
       x: pos.x,
       z: pos.z,
     });

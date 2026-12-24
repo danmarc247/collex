@@ -64,9 +64,27 @@ const SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.fr
   k04: 'K-04',
   k03: 'K-03',
   'deck-log': 'DECK LOG',
+  benedikt: 'BENEDIKT',
+  bram: 'BRAM',
+  dagny: 'DAGNY',
+  hollis: 'HOLLIS',
+  ines: 'INES',
+  intercom: 'INTERCOM',
+  kaz: 'KAZ',
+  lucius: 'LUCIUS',
+  mirela: 'MIRELA',
+  nadia: 'NADIA',
+  octavia: 'OCTAVIA',
+  petrus: 'PETRUS',
+  telescreen: 'TELESCREEN',
+  winnie: 'WINNIE',
+  ysolde: 'YSOLDE',
   stage: null,
   titlecard: null,
 });
+
+/** Whether the story may use this speaker tag. */
+export const isKnownSpeaker = (tag: string): boolean => Object.hasOwn(SPEAKER_DISPLAY_NAMES, tag);
 
 /** Where a transmission comes from: the outpost in a hub, nothing in the field. */
 export function transmissionOrigin(scene: HudState['scene'], depth: number): string | null {

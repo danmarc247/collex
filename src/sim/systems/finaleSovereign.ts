@@ -89,6 +89,30 @@ function publish(
   };
 }
 
+/** The view and the sounds know its phases from 1 to 3. */
+type ShownPhase = LiveBossChoreographyState['phase'];
+
+function announce(
+  sim: SimInternal,
+  action: 'telegraph' | 'attack' | 'phase',
+  phase: ShownPhase,
+  at: { x: number; z: number },
+): void {
+  emit(sim, { type: 'boss', action, kind: 'pale_sovereign', phase, x: at.x, z: at.z });
+}
+
+/** Its core opens: the countdown of the last phase runs. */
+export function announceCollapse(sim: SimInternal, boss: Entity): void {
+  const { x, z } = must(boss.get(Position));
+  emit(sim, {
+    type: 'enemy_ability',
+    archetype: 'pale_sovereign',
+    action: 'singularity_core_overload',
+    x,
+    z,
+  });
+}
+
 const RING = ACT5_FINALE_ATTACK_SPECS.resonance_shockwave_ring;
 const LASER = ACT5_FINALE_ATTACK_SPECS.dimensional_fold_laser_sweep;
 /** The turn of the special attacks once the rings have begun (1), in the folded room (2) and at the end (3). */
@@ -110,6 +134,7 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
     st.special = null;
     st.rest = spec.invulnerabilityStepsOnEntry;
     live.invulnTicks = spec.invulnerabilityStepsOnEntry;
+    announce(sim, 'phase', Math.min(3, phase + 1) as ShownPhase, at);
   } else if (live.invulnTicks > 0) live.invulnTicks--;
   // The finale counts from 0 (sealed); everything that shows a boss phase counts from 1.
   live.phase = Math.min(3, st.phase + 1) as LiveBossChoreographyState['phase'];
@@ -121,6 +146,7 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
     const kind = ORDER[phase][st.specials++ % ORDER[phase].length] ?? 'ring';
     const windup = Math.round((kind === 'laser' ? LASER : RING).windupSteps * spec.cadenceMultiplier);
     st.special = { kind, windup, ring: null, laser: null, fissure: null, struck: false };
+    announce(sim, 'telegraph', live.phase, at);
   }
 
   const special = st.special;
@@ -139,6 +165,7 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
   if (special.kind === 'fissure') {
     special.fissure ??= createFissure(live.phase, must(sim.world.get(Clock)).seed, st.specials, at, pos);
     const { attack } = special.fissure;
+    if (special.fissure.step === attack.windupTicks) announce(sim, 'attack', live.phase, at);
     const res = stepFissure(special.fissure, { x: pos.x, z: pos.z, radius: player.radius });
     if (res.hit && !special.struck) {
       const raw = enemyDamage('understudy', must(boss.get(Enemy)).level, false) * attack.damageMultiplier;
@@ -168,14 +195,7 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
       if (special.windup-- > 0) return false;
       special.ring = createAct5ResonanceShockwave(at.x, at.z, phase);
       released = true;
-      emit(sim, {
-        type: 'boss',
-        action: 'attack',
-        kind: 'pale_sovereign',
-        phase: live.phase,
-        x: at.x,
-        z: at.z,
-      });
+      announce(sim, 'attack', live.phase, at);
     }
     const res = stepAct5ResonanceShockwave(special.ring, player);
     special.ring = res.ring;
@@ -247,6 +267,7 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
       const total = Math.round(LASER.windupSteps * spec.cadenceMultiplier);
       special.windup--;
       beam(special.laser, 1 - special.windup / total);
+      if (special.windup === 0) announce(sim, 'attack', live.phase, at);
       return false;
     }
     const res = stepAct5SweepingLaser(special.laser, player);

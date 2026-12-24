@@ -7,7 +7,7 @@ import { cellAt, lineOfSight } from '../../world/nav';
 import { Body, Clock, Decoy, Enemy, Facing, Health, Player, Position, Velocity } from '../../world/traits';
 import { attackReach, prepareMarkedAttacks, type Target, targetFrom, waitWish } from '../attackTurns';
 import { isBossInvulnerable } from '../bossChoreography';
-import { getEnemyLiveState, stepPlayerArmorShred, wakePack } from '../combat';
+import { eventName, getEnemyLiveState, stepPlayerArmorShred, wakePack } from '../combat';
 import { stepDeathBlasts } from '../deathBlastHits';
 import {
   ENEMY_INERTIA_PROFILES,
@@ -387,20 +387,9 @@ export function enemyStep(sim: SimInternal): void {
     vel.z = moveRes.vz;
     const moved = Math.hypot(pos.x - ox, pos.z - oz);
     E.speed = moved / STEP_S;
-    if (
-      archetypeId &&
-      archetypeId !== 'understudy' &&
-      E.awake &&
-      E.speed > 0.4 &&
-      (tick + ((e as number) & 15)) % 24 === 0
-    ) {
-      emit(sim, {
-        type: 'move',
-        kind: E.kind,
-        archetype: archetypeId,
-        x: pos.x,
-        z: pos.z,
-      });
+    if (E.awake && E.speed > 0.4 && (tick + ((e as number) & 15)) % 24 === 0) {
+      const name = eventName(sim, e);
+      if (name.archetype) emit(sim, { type: 'move', kind: E.kind, ...name, x: pos.x, z: pos.z });
     }
 
     const shield = shieldTurn(sim, e, E.state);

@@ -60,7 +60,6 @@ test('Firefox stand hint names a working alternative to Shift without taking ove
     expect(input.shiftHeld).toBe(true);
     await userEvent.click(canvas, { button: 'right' });
     expect(menu).toHaveReturnedWith(true);
-    expect(input.moveClick).toBe(true);
     expect(input.rightHeld).toBe(false);
     await userEvent.keyboard('{/r}');
     expect(input.shiftHeld).toBe(false);

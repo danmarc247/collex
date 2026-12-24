@@ -134,7 +134,15 @@ Ink SHALL hold earned `knowledge` (0 to 100) and five trust values (0 to 10; mer
 - **THEN** gaffer trust is still 10, and the clamps return 0 and 10
 
 ### Requirement: Vendor greetings
-When a station panel opens and no chapter is ready there, `greet` SHALL visit `greet_<station>` for merchant, gaffer, supervisor, vending, proptable, dubbing and gate, and return no lines for the exit. For vendors with trust the line row SHALL be `g = band(trust) * 3 + ambient_band()` (12 rows).
+When a station panel opens and no chapter is ready there, `greet` SHALL visit `greet_<station>` for merchant, gaffer, supervisor, vending, proptable, dubbing and gate, and return no lines for the exit. In Outpost I Dr. Maren Solis (`greet_solis`) and Vesper Kroll (`greet_kroll`) SHALL answer for gaffer and supervisor on every visit, because they work there. The panel SHALL show the last line its operator said, whether the story tags it with the job or with the name. For vendors with trust the line row SHALL be `g = band(trust) * 3 + ambient_band()` (12 rows).
+
+#### Scenario: The same person on every visit
+- **WHEN** the optics bench or the archive console of Outpost I is used several times
+- **THEN** Solis or Kroll answers each time, never the holder of that job in another outpost
+
+#### Scenario: The panel repeats the operator
+- **WHEN** an operator of any outpost has said a greeting
+- **THEN** the panel of that station shows this line instead of its stock text
 
 #### Scenario: Conditional remarks
 - **WHEN** greetings are drawn with the seeded pick (0 to 99)

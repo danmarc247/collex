@@ -18,6 +18,7 @@ import {
   type ChapterDef,
   GREETING_STATIONS,
   PRIORITY,
+  resolveGreetingKnot,
   SCENE_KNOTS,
   BARK_TUNING as T,
 } from './table';
@@ -235,9 +236,11 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
     return out.lines;
   }
 
-  function greetDefault(station: StationKind): StoryLine[] {
+  /** Outpost I has operators of its own at two stations; the narrator picks the knots of the later outposts. */
+  function greetDefault(station: StationKind, ctx: StoryContext): StoryLine[] {
     if (!GREETING_STATIONS.includes(station)) return [];
-    return visit(`greet_${station}`);
+    const first = ctx.scene === 'hub' && ctx.depth <= 0;
+    return visit((first && resolveGreetingKnot(station)) || `greet_${station}`);
   }
 
   function closeStaleConversation(tick: number): void {
@@ -412,8 +415,8 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
       let lines: StoryLine[];
       if (knotOverride !== undefined) {
         const target = knotOverride.trim();
-        const onceOnly = target !== `greet_${station}`;
-        lines = (target ? visitKnot(target, station, onceOnly) : null) ?? greetDefault(station);
+        const onceOnly = !target.startsWith('greet_');
+        lines = (target ? visitKnot(target, station, onceOnly) : null) ?? greetDefault(station, ctx);
       } else {
         let chapterLines: StoryLine[] | null = null;
         for (const def of CHAPTERS) {
@@ -422,7 +425,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
             break;
           }
         }
-        lines = chapterLines ?? greetDefault(station);
+        lines = chapterLines ?? greetDefault(station, ctx);
       }
       sync(ctx, '');
       return lines;

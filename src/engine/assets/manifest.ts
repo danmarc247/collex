@@ -19,12 +19,12 @@ export type SurfaceId =
   | 'ph_rough_concrete'
   | 'ph_rusty_metal'
   | 'ph_slate'
-  | 'ph_terrazzo'
-  | 'ph_white_plaster'
+  | 'forge_amber_resin'
+  | 'forge_drafting_vellum'
   | 'ph_extra_metal_grate_rusty'
   | 'ph_extra_ribbed_concrete_wall'
   | 'ph_extra_clean_asphalt'
-  | 'ph_extra_dark_rock'
+  | 'forge_prism_crystal'
   | 'ph_b5_concrete_wall_007'
   | 'acg_b6_concrete033'
   | 'ph_b7_chipped_concrete';
@@ -43,6 +43,8 @@ export interface SurfaceAsset {
   color: string;
   normal: string;
   orm: string;
+  /** Mask of glowing marks, for the few sets that have one. */
+  emissive?: string;
   bytes: number;
   /** metres covered by one texture repeat */
   tile: number;
@@ -241,19 +243,19 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     bytes: 489604,
     tile: 3,
   },
-  ph_terrazzo: {
-    color: 'assets/textures/ph_terrazzo_color.webp',
-    normal: 'assets/textures/ph_terrazzo_normal.webp',
-    orm: 'assets/textures/ph_terrazzo_orm.webp',
-    bytes: 400594,
-    tile: 1.6,
+  forge_amber_resin: {
+    color: 'assets/textures/forge_amber_resin_color.webp',
+    normal: 'assets/textures/forge_amber_resin_normal.webp',
+    orm: 'assets/textures/forge_amber_resin_orm.webp',
+    bytes: 380528,
+    tile: 4,
   },
-  ph_white_plaster: {
-    color: 'assets/textures/ph_white_plaster_color.webp',
-    normal: 'assets/textures/ph_white_plaster_normal.webp',
-    orm: 'assets/textures/ph_white_plaster_orm.webp',
-    bytes: 575502,
-    tile: 3,
+  forge_drafting_vellum: {
+    color: 'assets/textures/forge_drafting_vellum_color.webp',
+    normal: 'assets/textures/forge_drafting_vellum_normal.webp',
+    orm: 'assets/textures/forge_drafting_vellum_orm.webp',
+    bytes: 135540,
+    tile: 6,
   },
   ph_extra_metal_grate_rusty: {
     color: 'assets/textures/ph_extra_metal_grate_rusty_color.webp',
@@ -276,12 +278,13 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     bytes: 446778,
     tile: 3.0,
   },
-  ph_extra_dark_rock: {
-    color: 'assets/textures/ph_extra_dark_rock_color.webp',
-    normal: 'assets/textures/ph_extra_dark_rock_normal.webp',
-    orm: 'assets/textures/ph_extra_dark_rock_orm.webp',
-    bytes: 427872,
-    tile: 3.5,
+  forge_prism_crystal: {
+    color: 'assets/textures/forge_prism_crystal_color.webp',
+    normal: 'assets/textures/forge_prism_crystal_normal.webp',
+    orm: 'assets/textures/forge_prism_crystal_orm.webp',
+    emissive: 'assets/textures/forge_prism_crystal_emissive.webp',
+    bytes: 230398,
+    tile: 3.2,
   },
   ph_b5_concrete_wall_007: {
     color: 'assets/textures/ph_b5_concrete_wall_007_color.webp',

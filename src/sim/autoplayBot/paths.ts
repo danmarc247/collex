@@ -1,6 +1,9 @@
-/** Breadth-first search on the hex grid: path to a goal and nearest unvisited cell. */
+/**
+ * Breadth-first search on the hex grid: path to a goal and nearest unvisited cell. Every search first takes
+ * only the steps a body fits through, and narrower ones when nothing else leads there.
+ */
 
-import { HEX_DIRS } from '../core';
+import { freeSteps, HEX_DIRS, roomySteps } from '../core';
 import type { NavGrid } from '../world/sim';
 import { nearestWalkableCell } from './cells';
 
@@ -28,6 +31,12 @@ function ensureBfsBuffers(n: number): number {
   return bfsStamp;
 }
 
+/** Bit d is set for the neighbours in direction d of `HEX_DIRS` that can be entered from this cell. */
+function stepsFrom(nav: NavGrid, col: number, row: number, narrow: boolean): number {
+  const free = freeSteps(nav, col, row);
+  return narrow ? free : roomySteps(free);
+}
+
 function reconstructPath(parent: Int32Array, startCell: number, goalCell: number): number[] {
   const rev: number[] = [];
   let cur = goalCell;
@@ -45,11 +54,12 @@ function bfsPathInternal(
   goalCell: number,
   avoidA: ReadonlySet<number> | null,
   avoidB: ReadonlySet<number> | null,
+  narrow: boolean,
 ): number[] {
   const n = nav.w * nav.h;
   if (startCell < 0 || goalCell < 0 || startCell >= n || goalCell >= n) return [];
   if (startCell === goalCell) return [goalCell];
-  const { w, h, walk } = nav;
+  const { w } = nav;
   const stamp = ensureBfsBuffers(n);
   let head = 0;
   let tail = 0;
@@ -63,14 +73,12 @@ function bfsPathInternal(
     const cx = cur % w;
     const cz = (cur - cx) / w;
     const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
+    const steps = stepsFrom(nav, cx, cz, narrow);
     for (let d = 0; d < 6; d++) {
+      if (!(steps & (1 << d))) continue;
       const pair = dirs[d] as readonly [number, number];
-      const nx = cx + pair[0];
-      const nz = cz + pair[1];
-      if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-      const ni = nz * w + nx;
+      const ni = (cz + pair[1]) * w + cx + pair[0];
       if (bfsSeen[ni] === stamp) continue;
-      if (walk[ni] !== 1 && ni !== goalCell) continue;
       if (avoidA && ni !== goalCell && avoidA.has(ni)) continue;
       if (avoidB && ni !== goalCell && avoidB.has(ni)) continue;
       bfsSeen[ni] = stamp;
@@ -88,8 +96,9 @@ function leastHazardPath(
   goalCell: number,
   blacklisted: ReadonlySet<number> | null,
   hazardCells: ReadonlySet<number>,
+  narrow: boolean,
 ): number[] {
-  const { w, h, walk } = nav;
+  const { w, h } = nav;
   const n = w * h;
   if (startCell < 0 || goalCell < 0 || startCell >= n || goalCell >= n) return [];
   const stamp = ensureBfsBuffers(n);
@@ -104,12 +113,13 @@ function leastHazardPath(
       if (cur === goalCell) return reconstructPath(bfsParent, startCell, goalCell);
       const cx = cur % w;
       const cz = (cur - cx) / w;
-      for (const [dx, dz] of HEX_DIRS[cz & 1] as readonly (readonly [number, number])[]) {
-        const nx = cx + dx;
-        const nz = cz + dz;
-        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-        const ni = nz * w + nx;
-        if (bfsSeen[ni] === stamp || walk[ni] !== 1 || (blacklisted?.has(ni) && ni !== goalCell)) continue;
+      const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
+      const steps = stepsFrom(nav, cx, cz, narrow);
+      for (let d = 0; d < 6; d++) {
+        if (!(steps & (1 << d))) continue;
+        const pair = dirs[d] as readonly [number, number];
+        const ni = (cz + pair[1]) * w + cx + pair[0];
+        if (bfsSeen[ni] === stamp || (blacklisted?.has(ni) && ni !== goalCell)) continue;
         bfsSeen[ni] = stamp;
         bfsParent[ni] = cur;
         (hazardCells.has(ni) ? beyond : round).push(ni);
@@ -129,21 +139,33 @@ export function findHexPath(
 ): number[] {
   const goalCell = nearestWalkableCell(nav, rawGoalCell);
   if (goalCell < 0) return [];
+  const wide = findWay(nav, startCell, goalCell, blacklisted, hazardCells, false);
+  return wide.length > 0 ? wide : findWay(nav, startCell, goalCell, blacklisted, hazardCells, true);
+}
+
+function findWay(
+  nav: NavGrid,
+  startCell: number,
+  goalCell: number,
+  blacklisted: ReadonlySet<number>,
+  hazardCells: ReadonlySet<number> | null,
+  narrow: boolean,
+): number[] {
   const bl = blacklisted.size > 0 ? blacklisted : null;
   if (hazardCells && hazardCells.size > 0) {
-    const safePath = bfsPathInternal(nav, startCell, goalCell, bl, hazardCells);
+    const safePath = bfsPathInternal(nav, startCell, goalCell, bl, hazardCells, narrow);
     if (safePath.length > 0) return safePath;
     // A previous stall is a hint. Retry that crossing before walking into a live hazard.
     if (bl) {
-      const retry = bfsPathInternal(nav, startCell, goalCell, null, hazardCells);
+      const retry = bfsPathInternal(nav, startCell, goalCell, null, hazardCells, narrow);
       if (retry.length > 0) return retry;
     }
-    const crossing = leastHazardPath(nav, startCell, goalCell, bl, hazardCells);
+    const crossing = leastHazardPath(nav, startCell, goalCell, bl, hazardCells, narrow);
     if (crossing.length > 0) return crossing;
   }
-  const path = bfsPathInternal(nav, startCell, goalCell, bl, null);
+  const path = bfsPathInternal(nav, startCell, goalCell, bl, null, narrow);
   if (path.length > 0 || !bl) return path;
-  return bfsPathInternal(nav, startCell, goalCell, null, null);
+  return bfsPathInternal(nav, startCell, goalCell, null, null, narrow);
 }
 
 const NO_CELLS: ReadonlySet<number> = new Set();
@@ -151,7 +173,7 @@ const NO_CELLS: ReadonlySet<number> = new Set();
 /** The way through the hazard to the nearest cell outside it. Empty when there is none. */
 export function pathOutOfHazard(nav: NavGrid, startCell: number, hazardCells: ReadonlySet<number>): number[] {
   // The search for unvisited floor, with the hazard as the visited part.
-  return findNearestFrontierInternal(nav, startCell, hazardCells, NO_CELLS, null)?.path ?? [];
+  return findNearestFrontier(nav, startCell, hazardCells, NO_CELLS, null)?.path ?? [];
 }
 
 function findNearestFrontierInternal(
@@ -160,10 +182,11 @@ function findNearestFrontierInternal(
   visitedSet: ReadonlySet<number>,
   blacklisted: ReadonlySet<number>,
   hazardCells: ReadonlySet<number> | null,
+  narrow: boolean,
 ): { goalCell: number; path: number[] } | null {
   const n = nav.w * nav.h;
   if (startCell < 0 || startCell >= n) return null;
-  const { w, h, walk } = nav;
+  const { w } = nav;
   const stamp = ensureBfsBuffers(n);
   let head = 0;
   let tail = 0;
@@ -179,13 +202,12 @@ function findNearestFrontierInternal(
     const cx = cur % w;
     const cz = (cur - cx) / w;
     const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
+    const steps = stepsFrom(nav, cx, cz, narrow);
     for (let d = 0; d < 6; d++) {
+      if (!(steps & (1 << d))) continue;
       const pair = dirs[d] as readonly [number, number];
-      const nx = cx + pair[0];
-      const nz = cz + pair[1];
-      if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-      const ni = nz * w + nx;
-      if (bfsSeen[ni] === stamp || walk[ni] !== 1 || blacklisted.has(ni)) continue;
+      const ni = (cz + pair[1]) * w + cx + pair[0];
+      if (bfsSeen[ni] === stamp || blacklisted.has(ni)) continue;
       if (hazardCells?.has(ni)) continue;
       bfsSeen[ni] = stamp;
       bfsParent[ni] = cur;
@@ -202,9 +224,9 @@ export function findNearestFrontier(
   blacklisted: ReadonlySet<number>,
   hazardCells: ReadonlySet<number> | null,
 ): { goalCell: number; path: number[] } | null {
-  if (hazardCells && hazardCells.size > 0) {
-    const safe = findNearestFrontierInternal(nav, startCell, visitedSet, blacklisted, hazardCells);
-    if (safe) return safe;
-  }
-  return findNearestFrontierInternal(nav, startCell, visitedSet, blacklisted, null);
+  const hazards = hazardCells?.size ? hazardCells : null;
+  const search = (avoid: ReadonlySet<number> | null, narrow: boolean) =>
+    findNearestFrontierInternal(nav, startCell, visitedSet, blacklisted, avoid, narrow);
+  const wide = (hazards && search(hazards, false)) ?? search(null, false);
+  return wide ?? (hazards && search(hazards, true)) ?? search(null, true);
 }

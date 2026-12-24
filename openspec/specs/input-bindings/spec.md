@@ -30,7 +30,7 @@ Devices SHALL map to named actions through one binding table (keys are KeyboardE
 - **THEN** no key code appears twice, apart from `KeyI` for the inventory
 
 ### Requirement: Mouse behaviour
-Left button held on open ground SHALL move toward the cursor, on an enemy SHALL walk into weapon range and attack, on a station within 1.7 m of the cursor SHALL walk up and interact (within 2.3 m at once). Right button held or Shift plus left button or J SHALL attack toward the cursor without moving. Middle drag SHALL rotate the camera by 0.006 rad per pixel, the wheel SHALL zoom, and the context menu SHALL be blocked.
+Left button held on open ground SHALL move toward the cursor, on an enemy SHALL walk into weapon range and attack, on a station within 1.7 m of the cursor SHALL walk up and interact (within 3.2 m at once). Right button held or Shift plus left button or J SHALL attack toward the cursor without moving. Middle drag SHALL rotate the camera by 0.006 rad per pixel, the wheel SHALL zoom, and the context menu SHALL be blocked.
 
 #### Scenario: Click on ground
 - **WHEN** the left button is held over open ground
@@ -218,3 +218,17 @@ Every slot, Reset and Remove of the Controls tab SHALL be a button reachable by 
 #### Scenario: Announcement
 - **WHEN** a binding changes
 - **THEN** the live region reads "Stim is now V"
+
+### Requirement: A bound key belongs to its action
+
+A key that the player has bound to an action SHALL trigger only that action, not the HUD panel or outpost service on the same key (see HUD keys). The key list on the pause screen SHALL show the key at that action and SHALL leave out a panel without a key.
+
+#### Scenario: HUD key bound to an action
+
+- **WHEN** `attack` is bound to `KeyK` and K is pressed during play
+- **THEN** the attack action is pressed, the skill loadout stays closed, and the key list on the pause screen shows K at the attack and no longer at the skill loadout
+
+#### Scenario: Outpost key bound to an action
+
+- **WHEN** `stim` is bound to `KeyP` and P is pressed in an outpost
+- **THEN** the Proving Bay does not change its mode

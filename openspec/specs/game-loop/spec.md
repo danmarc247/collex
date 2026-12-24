@@ -47,7 +47,7 @@ Reference values:
 | 0.5 (tab was hidden, clamped to 0.1) | at most 3 | anything above 3 steps' worth is dropped | between 0 and 1 |
 
 ### Requirement: Order of work inside one step
-Every `step()` SHALL run its systems in this order and no other: clear events, advance the tick, copy current transforms to previous transforms, consume commands, refresh derived stats when dirty, player, nav flow field, enemies, projectiles, delayed hits, explosions, corpses, pickups, stims, decoys, rating timers, nearest station, interact.
+Every `step()` SHALL run its systems in this order: clear events, advance the tick, copy current transforms to previous transforms, consume commands, refresh derived stats when dirty, decoys, Foundry hazards, player, skills, relics, nav flow field, people of the outposts, enemies, projectiles, delayed hits, enemy ailments, explosions, floor hazards, corpses, pickups, survival passives, stims, player ailments, rating timers, nearest station, Sector progress, interact, proving bay, prologue, bounties, Sector I record. While the finale holds the enemies, the systems from enemies to enemy ailments SHALL rest.
 
 #### Scenario: Events are cleared first
 - **WHEN** two steps run in a row and the first emitted a swing event

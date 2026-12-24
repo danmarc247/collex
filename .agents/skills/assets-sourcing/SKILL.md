@@ -11,7 +11,7 @@ All sources below are CC0 (public domain dedication): free to use, no attributio
 
 No download, nothing to track, and agents can iterate on it:
 
-- Surfaces: TSL materials and `tsl-textures`.
+- Surfaces: TSL materials and `tsl-textures`. A floor or wall set of its own (colour, normal, ORM) comes from a small script on `scripts/lib/surface-forge.mjs`, which wraps every pattern so that no seam shows; example: `scripts/forge-surface-amber-resin.mjs`.
 - Sky: `SkyMesh`. Terrain: `simplex-noise`. Shapes: `manifold-3d`. Trees: `@dgreenheck/ez-tree`.
 - Sound effects: `zzfx`. Music: never generated or sourced; the owner supplies every loop (`game-audio`).
 

@@ -32,7 +32,7 @@ import {
   type FxDeathOptions,
   type StartDeathChoreographyOptions,
 } from './deathPool';
-import { DecalBatch } from './decals';
+import { DecalBatch, GROUND_MARKS } from './decals';
 import { drawDecoys } from './decoys';
 import { Drops } from './drops';
 import { BLEED, CAPACITY, PAINT_COLOR, PAL, TELEGRAPH } from './fx-tuning';
@@ -115,10 +115,11 @@ export class Fx {
   ) {
     const cap = CAPACITY[quality.tier];
     this.group.name = 'fx';
-    this.countMul = quality.tier === 'low' ? 0.6 : quality.tier === 'mid' ? 1 : 1.3;
+    const reduced = quality.tier === 'low' || quality.tier === 'minimal';
+    this.countMul = reduced ? 0.6 : quality.tier === 'mid' ? 1 : 1.3;
     this.spritesAdd = new SpriteBatch(cap.sprites, true, 'add');
     this.spritesAlpha = new SpriteBatch(Math.round(cap.sprites * 0.6), false, 'alpha');
-    this.decalsAlpha = new DecalBatch(cap.decals, false, 'alpha', TELEGRAPH.color, TELEGRAPH.stripe);
+    this.decalsAlpha = new DecalBatch(GROUND_MARKS, false, 'alpha', TELEGRAPH.color, TELEGRAPH.stripe);
     this.decalsAdd = new DecalBatch(cap.decals, true, 'add');
     this.sectors = new SectorFx(this.decalsAlpha);
     this.particles = new Particles(cap.particles, this.rng);
@@ -133,7 +134,7 @@ export class Fx {
     this.projectiles = new Projectiles(propMaterial);
     this.drops = new Drops(tintedMaterial, 128, cap.beams);
     this.lights = new FlashLights(cap.lights);
-    this.worldText = new WorldTextLayer(quality.tier === 'low' ? 18 : 36);
+    this.worldText = new WorldTextLayer(reduced ? 18 : 36);
     this.quarks = createQuarksFx(this.group);
     this.ailments = new AilmentFx(this.trails, this.particles, this.lights, this.worldText);
 
@@ -430,6 +431,7 @@ export class Fx {
     this.spritesAdd.begin();
     this.spritesAlpha.begin();
     this.decalsAlpha.begin();
+    this.decalsAlpha.reserved = this.telegraphs.count;
     this.decalsAdd.begin();
     this.deaths.update(dt, time, this.countMul, this);
     this.sectors.update(sim, alpha, time);
@@ -438,6 +440,7 @@ export class Fx {
     this.heroMarks.update(sim, alpha, time, this.decalsAlpha, this.decalsAdd, this.deaths.reducedMotion);
     this.supportMarks.update(sim, alpha, time, this.decalsAlpha);
     this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
+    this.decalsAlpha.reserved = 0;
     this.propScuffs.update(time, this.decalsAlpha);
     this.liveBoss.update(time);
     this.trails.update(time, this.decalsAdd);

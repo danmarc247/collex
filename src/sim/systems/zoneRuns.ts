@@ -44,6 +44,12 @@ export function zoneRunSeed(sim: Sim, zoneId: string, worldSeed: number, label: 
   return record.seed;
 }
 
+/** True from the first deployment into the Zone until its boss is dead. */
+export function isZoneRunOpen(sim: Sim, zoneId: string): boolean {
+  const record = (sim as SimWithZoneRuns).zoneRuns?.[zoneId];
+  return record !== undefined && record.seed !== null;
+}
+
 export function endZoneRun(sim: Sim, zoneId: string): void {
   const record = recordOf(sim, zoneId);
   record.seed = null;

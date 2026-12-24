@@ -45,7 +45,7 @@ interface LandmarkSlot {
 
 export interface FoundryHazardViewPart {
   readonly group: THREE.Group;
-  update(sim: Sim, events: readonly SimEvent[], frame: FrameInfo): void;
+  update(sim: Sim, events: readonly SimEvent[], frame: FrameInfo, calm?: boolean): void;
   dispose(): void;
 }
 
@@ -209,7 +209,7 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
 
   return {
     group,
-    update(sim: Sim, _events: readonly SimEvent[], frame: FrameInfo) {
+    update(sim: Sim, _events: readonly SimEvent[], frame: FrameInfo, calm = false) {
       if (disposed) return;
       const hazards = (sim as Sim & { act2Hazards?: Act2FoundryHazardState }).act2Hazards;
       if (!hazards) {
@@ -272,7 +272,7 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
           slot.fillMesh.scale.set(fillRadius, 1, fillRadius);
           slot.blastMesh.visible = false;
         } else {
-          const pulse = 0.85 + 0.15 * Math.sin(t * 28.0);
+          const pulse = calm ? 1 : 0.85 + 0.15 * Math.sin(t * 15);
           slot.ringMesh.material = ventEruptMat;
           slot.fillMesh.material = ventEruptMat;
           slot.fillMesh.scale.set(radius * pulse, 1, radius * pulse);

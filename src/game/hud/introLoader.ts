@@ -1,5 +1,6 @@
 /** Outpost-04 orbital loader and reduced-motion fallback. */
 import { BUILD_LABEL } from '../../build';
+import { calmGlitchFrame } from '../../engine/calmGlitch';
 import { animateTitleScreen } from '../../engine/gsapUi';
 import {
   createOrbitalGlitchFrame,
@@ -10,46 +11,13 @@ import {
   selectOrbitalGlitchVariant,
 } from '../../engine/orbitalGlitchVariants';
 import { isReducedMotion } from '../../engine/reducedMotion';
+import { getOutpostBootLines } from './bootLines';
 
 export interface IntroLoader {
   setProgress(pct: number, phase: string): void;
   finish(): void;
   abort(): void;
   dispose(): void;
-}
-
-const OUTPOST_TELEMETRY_LINES = [
-  'HUB // OUTPOST-04 (PROJECTION_SANCTUARY) — ROTUNDA BUS LOCKED',
-  'ENV // SUMP CONDENSATE 04.2C · SODIUM BALLAST NOMINAL',
-  'NET // SECTOR ZERO HEX LATTICE · CIPHER RELAY ARMED',
-  'OPT // BARREL MONOLITH ARRAY · PARALLAX CALIBRATED',
-  'RDY // PERIMETER SEAL NOMINAL · AWAITING OPERATIVE UPLINK',
-] as const;
-
-/**
- * Deterministic, pure hard-sci-fi telemetry boot lines for Outpost-04 (`projection_sanctuary`).
- * Zero randomness or wall-clock calls; safe in Node tests and browser boot.
- */
-export function getOutpostBootLines(
-  hubId = 'projection_sanctuary',
-  buildLabel: string = BUILD_LABEL,
-): readonly string[] {
-  const normalized = hubId
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, '_');
-  const hubHeader =
-    normalized === 'PROJECTION_SANCTUARY' || normalized === 'OUTPOST_04'
-      ? 'HUB // OUTPOST-04 (PROJECTION_SANCTUARY) — ROTUNDA BUS LOCKED'
-      : `HUB // ${normalized} — SECTOR BUS LOCKED`;
-  return [
-    `[00.04] SYS // ${buildLabel.toUpperCase()} — UNIT K-04 CHASSIS COLD-BOOT`,
-    `[00.14] ${hubHeader}`,
-    `[00.29] ${OUTPOST_TELEMETRY_LINES[1]}`,
-    `[00.47] ${OUTPOST_TELEMETRY_LINES[2]}`,
-    `[00.72] ${OUTPOST_TELEMETRY_LINES[3]}`,
-    `[00.94] ${OUTPOST_TELEMETRY_LINES[4]}`,
-  ];
 }
 
 function isTestQueryActive(): boolean {
@@ -289,7 +257,11 @@ function renderOrbitalGlitchProfile(
   }
 }
 
-export function startIntroLoader(enabled: boolean, onDismiss?: () => void): IntroLoader {
+export function startIntroLoader(
+  enabled: boolean,
+  onDismiss?: () => void,
+  reduceFlashing?: Promise<boolean>,
+): IntroLoader {
   if (typeof document !== 'undefined') {
     for (const old of document.querySelectorAll('.intro-loader')) old.remove();
     document.body?.classList?.remove('intro-active');
@@ -459,6 +431,14 @@ export function startIntroLoader(enabled: boolean, onDismiss?: () => void): Intr
   const t0 = nowFn();
   const MIN_MS = 900;
   const glitchFrame = createOrbitalGlitchFrame();
+  // Still until the stored settings allow flicker; without settings the pattern runs.
+  let calm = reduceFlashing !== undefined;
+  reduceFlashing?.then(
+    (on) => {
+      calm = on;
+    },
+    () => {},
+  );
   const nodeX = new Float64Array(7);
   const nodeY = new Float64Array(7);
 
@@ -533,6 +513,7 @@ export function startIntroLoader(enabled: boolean, onDismiss?: () => void): Intr
 
       const tNorm = Math.min(1, t / 1.8);
       sampleOrbitalGlitchFrame(variant, tNorm, glitchFrame, false);
+      if (calm) calmGlitchFrame(glitchFrame);
 
       ctx.fillStyle = ORBITAL_GLITCH_PALETTE.voidBlack;
       ctx.fillRect(0, 0, w, h);

@@ -11,6 +11,7 @@
 import { hexWorldBounds, worldToHex } from '../../sim/core';
 import { PLAYER } from '../../sim/tuning';
 import { h, setAttr, setHidden, setText } from './dom';
+import { keyHints } from './keyHints';
 import { createTrail, EMPTY_FEED, type MinimapFeed, type Waypoint } from './minimap/data';
 import {
   type ActiveWaypoint,
@@ -95,9 +96,9 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
   const canvas = h('canvas', {
     class: 'minimap-canvas',
     role: 'img',
-    'aria-label': 'Minimap. Press M for the tactical map.',
+    'aria-label': 'Minimap',
     'data-testid': 'hud-minimap',
-    title: 'Click or press [M] for the tactical map',
+    title: 'Click for the tactical map',
   });
   const zoomOutBtn = h('button', {
     class: 'minimap-zoom-btn mono',
@@ -308,6 +309,19 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       listeners.abort();
     },
     update(s) {
+      const shortcut = keyHints(s.settings).of('localMap');
+      setAttr(
+        canvas,
+        'title',
+        shortcut ? `Click or press [${shortcut}] for the tactical map` : 'Click for the tactical map',
+      );
+      setAttr(
+        canvas,
+        'aria-label',
+        shortcut
+          ? `Minimap. Press ${shortcut} for the tactical map.`
+          : 'Minimap. Click for the tactical map.',
+      );
       last = s;
       setHidden(radarWrap, !!s.map.finale);
       setHidden(coordsEl, !!s.map.finale);

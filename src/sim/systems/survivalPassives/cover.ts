@@ -3,12 +3,13 @@ import { HEX_R, HEX_ROW, HEX_W, hexToWorld, pushCircleOutOfHex, worldToHex } fro
 import { type Level, Tile } from '../../level';
 import { PASSIVE_DEFS } from './passives.data';
 
-/** Checks whether `(x, z)` is adjacent to a wall tile or solid prop within `range` metres. */
+/** Checks whether `(x, z)` is adjacent to a wall tile or an unbroken solid prop within `range` metres. */
 export function isNearCover(
   level: Pick<Level, 'w' | 'h' | 'tiles' | 'props'>,
   x: number,
   z: number,
   range: number = PASSIVE_DEFS.reinforced_bulkhead.coverRange,
+  brokenProps?: ReadonlySet<number>,
 ): boolean {
   const r2 = range * range;
   const { col, row } = worldToHex(x, z);
@@ -24,8 +25,8 @@ export function isNearCover(
     }
   }
 
-  for (const prop of level.props) {
-    if (!prop.solid) continue;
+  for (const [i, prop] of level.props.entries()) {
+    if (!prop.solid || brokenProps?.has(i)) continue;
     const distX = prop.x - x;
     const distZ = prop.z - z;
     if (distX * distX + distZ * distZ <= r2) return true;

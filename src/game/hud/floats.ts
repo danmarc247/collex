@@ -1,3 +1,4 @@
+import { keyHints } from './keyHints';
 /**
  * Floating numbers, loot labels, and anti-chaos overlay enemy nameplates.
  * All three change every frame, so they use pools of absolutely positioned elements
@@ -291,6 +292,7 @@ export function createLoot(
       const finale = !!s.map.finale;
       setHidden(el, finale && !!s.conversation);
       toggleClass(el, 'finale-rewards', finale && s.loot.length > 0);
+      buttons.setKeys(keyHints(s.settings));
       pool.sync(s.loot);
     },
   };

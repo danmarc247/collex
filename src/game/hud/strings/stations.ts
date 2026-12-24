@@ -45,22 +45,11 @@ export const outpost2Greetings = {
   exit: '',
 } as const satisfies Record<StationKind, string>;
 
-/** Words in a bark speaker name that identify a vendor. */
-export const speakerKeys = {
-  merchant: 'merchant',
-  gaffer: 'gaffer',
-  supervisor: 'supervisor',
-  vending: 'vending',
-  proptable: 'prop',
-  dubbing: 'dubbing',
-  gate: 'gate',
-  exit: 'exit',
-} as const satisfies Record<StationKind, string>;
-
-export const outpost2SpeakerKeys = {
-  merchant: ['merchant', 'pell'],
-  gaffer: ['gaffer', 'marguerite'],
-  supervisor: ['supervisor', 'philippa'],
+/** Speaker tags of everyone who works at a station: the job, and the people who hold it in one outpost or another. */
+export const speakerTags = {
+  merchant: ['merchant', 'merchant-09', 'pell'],
+  gaffer: ['gaffer', 'marguerite', 'solis'],
+  supervisor: ['supervisor', 'philippa', 'kroll'],
   vending: ['vending', 'sunil'],
   proptable: ['proptable', 'odalys'],
   dubbing: ['dubbing', 'teddy'],

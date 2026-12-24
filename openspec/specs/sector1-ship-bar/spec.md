@@ -7,13 +7,13 @@ What has to work in Sector I before anything else counts: closing overlays, trad
 ## Requirements
 
 ### Requirement: Modal Overlay Dismissal via Escape and Buttons
-All HUD overlays, inventory panels, shop dialogs, and character sheets SHALL close reliably via both their on-screen close button and the `Escape` key, resetting `window.__game.snapshot().ui.activeOverlay` to `null`.
+All HUD overlays, inventory panels, shop dialogs, and character sheets SHALL close reliably via both their on-screen close button and the `Escape` key, so that no overlay stays open and the game takes input again.
 
 #### Scenario: Escape key and close buttons dismiss inventory and shop overlays
 - **GIVEN** the game is running with an open inventory or Outpost-04 shop modal
 - **WHEN** the user presses the `Escape` key OR clicks the modal close button
 - **THEN** the overlay closes immediately and game focus returns to gameplay
-- **AND** `window.__game.snapshot().ui.activeOverlay` is `null`
+- **AND** no overlay captures the input
 
 ### Requirement: Outpost-04 Vendor Transactions
 Outpost-04 shops SHALL execute buy, sell, gamble, and calibration transactions deterministically without deadlocks or state corruption.

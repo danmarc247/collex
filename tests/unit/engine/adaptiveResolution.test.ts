@@ -22,18 +22,18 @@ describe('adaptive resolution (spec smooth-frames)', () => {
     expect(run(c, VSYNC, 30)).toEqual([]);
   });
 
-  test('frames at 33 ms for about a second step the scale down by 0.9', () => {
+  test('frames at 33 ms for a second step the scale down by 0.85', () => {
     const c = createAdaptiveResolution({ budgetMs: 16.6 });
     run(c, VSYNC, 2);
-    const changes = run(c, 33.3, 1.6);
+    const changes = run(c, 33.3, 1);
     expect(changes.length).toBe(1);
-    expect(c.scale).toBeCloseTo(0.9);
+    expect(c.scale).toBeCloseTo(0.85);
   });
 
-  test('half a second of slow frames does not step', () => {
+  test('0.2 seconds of slow frames do not step', () => {
     const c = createAdaptiveResolution({ budgetMs: 16.6 });
     run(c, VSYNC, 2);
-    expect(run(c, 33.3, 0.5)).toEqual([]);
+    expect(run(c, 33.3, 0.2)).toEqual([]);
     expect(run(c, VSYNC, 2)).toEqual([]);
     expect(c.scale).toBe(1);
   });
@@ -48,11 +48,11 @@ describe('adaptive resolution (spec smooth-frames)', () => {
   test('after load drops, the scale climbs back by 0.05 every 4 s, up to 1', () => {
     const c = createAdaptiveResolution({ budgetMs: 16.6 });
     run(c, VSYNC, 2);
-    run(c, 33.3, 1.6);
-    expect(c.scale).toBeCloseTo(0.9);
+    run(c, 33.3, 1);
+    expect(c.scale).toBeCloseTo(0.85);
     expect(run(c, VSYNC, 3.5)).toEqual([]);
-    const ups = run(c, VSYNC, 9);
-    expect(ups.length).toBe(2);
+    const ups = run(c, VSYNC, 13);
+    expect(ups.length).toBe(3);
     expect(c.scale).toBeCloseTo(1);
     expect(run(c, VSYNC, 30)).toEqual([]);
   });
@@ -60,11 +60,11 @@ describe('adaptive resolution (spec smooth-frames)', () => {
   test('hysteresis: a step up followed by a quick step down doubles the wait before the next step up', () => {
     const c = createAdaptiveResolution({ budgetMs: 16.6 });
     run(c, VSYNC, 2);
-    run(c, 33.3, 1.6); // down to 0.9
-    run(c, VSYNC, 4.6); // smoothed time settles, then 4 s on budget: up to 0.95
-    expect(c.scale).toBeCloseTo(0.95);
-    run(c, 33.3, 1.6); // down again within 10 s: wait becomes 8 s
-    expect(c.scale).toBeCloseTo(0.855);
+    run(c, 33.3, 1); // down to 0.85
+    run(c, VSYNC, 4.6); // smoothed time settles, then 4 s on budget: up to 0.9
+    expect(c.scale).toBeCloseTo(0.9);
+    run(c, 33.3, 1); // down again within 10 s: wait becomes 8 s
+    expect(c.scale).toBeCloseTo(0.765);
     expect(run(c, VSYNC, 6)).toEqual([]);
     expect(run(c, VSYNC, 3).length).toBe(1);
   });

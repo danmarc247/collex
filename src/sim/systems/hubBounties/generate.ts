@@ -2,7 +2,7 @@
 
 import { createRng, deriveSeed } from '../../core';
 import { capTierForLevel, ITEM_SLOTS, maxEligibleTierForLevel, type Tier } from '../../items';
-import { BOUNTY_TEMPLATES, SHIFT_BOUNTY_COUNT } from './bounties.data';
+import { BOUNTY_TEMPLATES, RENAMED_BOUNTY_TITLES, SHIFT_BOUNTY_COUNT } from './bounties.data';
 import type { HubBountiesState, ShiftBounty } from './types';
 import type { Sector1WingIndex } from './wings.data';
 
@@ -89,6 +89,18 @@ export function capBountyRewards(state: HubBountiesState, characterLevel: number
     bounties: state.bounties.map((b) => ({
       ...b,
       rewardTier: capTierForLevel(b.rewardTier, characterLevel),
+    })),
+  };
+}
+
+/** Gives a stored board the texts of today. */
+export function currentBountyTexts(state: HubBountiesState): HubBountiesState {
+  return {
+    ...state,
+    bounties: state.bounties.map((b) => ({
+      ...b,
+      title: RENAMED_BOUNTY_TITLES[b.title] ?? b.title,
+      description: BOUNTY_TEMPLATES.find((t) => t.kind === b.kind)?.describe(b.target) ?? b.description,
     })),
   };
 }

@@ -23,11 +23,11 @@ import {
   SURVIVAL_PASSIVE_IDS,
   type SurvivalPassiveId,
 } from '../../sim/systems';
+import { createArmorChip } from './armorChip';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import type { Sector2HazardHudState } from './state';
 import { AILMENT_ACCENT_COLOR, PASSIVE_ACCENT_COLOR } from './statusChipColors';
-
-const STEPS_PER_SECOND = 60;
+import { clampPct, formatAmount, formatSeconds, safeNonNeg } from './statusChipFormat';
 
 export const AILMENT_CHIP_ORDER: readonly AilmentId[] = AILMENT_IDS;
 
@@ -52,6 +52,7 @@ export interface StatusChips {
     ailments: StatusAilmentsInput,
     passives: StatusPassivesInput,
     sector2?: Sector2HazardHudState | null,
+    armorLossSteps?: number,
   ): void;
   setVisible(on: boolean): void;
   isVisible(): boolean;
@@ -75,27 +76,6 @@ interface PassiveChipRef {
   readonly code: HTMLElement;
   readonly detail: HTMLElement;
   readonly cooldown: HTMLElement;
-}
-
-function safeNonNeg(value: number | undefined): number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
-}
-
-function clampPct(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(0, Math.min(100, Math.round(value)));
-}
-
-function formatSeconds(steps: number): string {
-  const cleanSteps = safeNonNeg(steps);
-  if (cleanSteps <= 0) return '0.0s';
-  const tenths = Math.ceil((cleanSteps * 10) / STEPS_PER_SECOND - 1e-9);
-  return `${(Math.max(1, tenths) / 10).toFixed(1)}s`;
-}
-
-function formatAmount(value: number): string {
-  const clean = Math.round(safeNonNeg(value) * 10) / 10;
-  return Number.isInteger(clean) ? String(clean) : clean.toFixed(1);
 }
 
 function readAilmentThreshold(entry: AilmentSnapshotEntry | AilmentState[AilmentId], id: AilmentId): number {
@@ -232,6 +212,9 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     ailmentsRow.append(chipEl);
   }
 
+  const armorChip = createArmorChip();
+  ailmentsRow.append(armorChip.el);
+
   const passivesRow = h('div', {
     class: 'status-strip status-strip-passives',
     role: 'list',
@@ -360,8 +343,8 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
   applyRootChrome(el);
   setHidden(el, !visible);
 
-  const updateAilments = (ailments: StatusAilmentsInput): boolean => {
-    let anyVisible = false;
+  const updateAilments = (ailments: StatusAilmentsInput, armorLossSteps: number): boolean => {
+    let anyVisible = armorChip.update(armorLossSteps);
     let anyActiveOrBuildup = false;
 
     for (const id of AILMENT_CHIP_ORDER) {
@@ -684,9 +667,10 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       ailments: StatusAilmentsInput,
       passives: StatusPassivesInput,
       sector2?: Sector2HazardHudState | null,
+      armorLossSteps = 0,
     ) {
       if (disposed) return;
-      const anyPressure = updateAilments(ailments);
+      const anyPressure = updateAilments(ailments, armorLossSteps);
       updatePassives(passives, anyPressure);
       updateSector2(sector2);
     },

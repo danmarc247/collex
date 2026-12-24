@@ -12,6 +12,7 @@ import {
   getBossPhase,
   getEnemyLiveState,
   getLiveBossState,
+  getPlayerArmorShredSteps,
   getVolatileSlagClouds,
   must,
   type ObservedPoint,
@@ -76,6 +77,7 @@ export interface WorldObservation extends ObservationHeader {
   /** The locked store or rigged offer of this floor. */
   readonly point: ObservedPoint | null;
   readonly ailments: ReturnType<typeof getAilmentState>;
+  readonly armorLossSteps: number;
   readonly chassis: ReturnType<typeof getActiveChassisProfile>;
   readonly auras: ReturnType<typeof readEnemyAuras>;
   readonly slagClouds: ReturnType<typeof getVolatileSlagClouds>;
@@ -210,6 +212,7 @@ function project(sim: Sim): WorldObservation {
     effects: observeEffects(sim),
     point: copyRecord(readPoint(sim)),
     ailments: copyRecord(getAilmentState(sim)),
+    armorLossSteps: getPlayerArmorShredSteps(world),
     chassis: getActiveChassisProfile(sim),
     auras: readEnemyAuras(world),
     slagClouds: getVolatileSlagClouds(sim),

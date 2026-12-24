@@ -9,6 +9,7 @@ import {
   CLEATS,
   CLEATS_ID,
   COOLANT_ID,
+  calibrateOutpost2HeatShield,
   ensureSector1State,
   markZoneCleared,
   must,
@@ -47,12 +48,14 @@ function lightTelemetryWall(sim: SimInternal): void {
   const sector = ensureSector1State(sim);
   const cleared = SECTOR_01_ZONE_IDS.reduce((p, id) => markZoneCleared(p, id).state, sector.progress);
   setSector1Progress(sim, sector, cleared);
+  Object.assign(must(sim.sector1Record), { rares: 27, fastestTicks: 48_330 });
 }
 
-/** On a walkable ferrofluid pool, hot, with both supplies: the cleats strap on, then a vial breaks. */
+/** On a walkable ferrofluid pool, hot, with both supplies and a heat shield: the cleats strap on, then a vial breaks. */
 function prepareFieldSupplies(sim: SimInternal): { x: number; z: number } {
   const hazards = must(sim.act2Hazards);
   hazards.hub.consumableInventory = { [COOLANT_ID]: 4, [CLEATS_ID]: 3 };
+  calibrateOutpost2HeatShield(hazards.hub, 2, Number.MAX_SAFE_INTEGER, { bypassTierGate: true });
   hazards.thermalMeter = 80;
   const pool = hazards.pools.find(
     (p) => p.slipCoeff >= CLEATS.fromSlip && sim.nav.walk[cellAt(sim.nav, p.x, p.z)] === 1,

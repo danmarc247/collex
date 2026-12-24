@@ -207,7 +207,7 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.md):
 
 - **Characters, animations & sci-fi/urban props:** KayKit packs (`Adventures 1.0`, `Skeletons 1.0`) and **Poly Haven** photorealistic CC0 props (`ph_barrel_03`, `ph_utility_box_01`, `ph_industrial_pipe_lamp`, `ph_concrete_road_barrier_02`), CC0.
-- **PBR surface sets:** **Poly Haven** (`ph_antiskid`, `ph_metal_plate`, `ph_concrete_damaged`, `ph_concrete_tiles`, `ph_painted_concrete`, `ph_hangar_concrete`, `ph_cracked_concrete`, `ph_rusty_metal`, `ph_slate`, `ph_terrazzo`, `ph_rough_concrete`, `ph_white_plaster`) and **ambientCG** (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
+- **PBR surface sets:** **Poly Haven** (`ph_antiskid`, `ph_metal_plate`, `ph_concrete_damaged`, `ph_concrete_tiles`, `ph_painted_concrete`, `ph_hangar_concrete`, `ph_cracked_concrete`, `ph_rusty_metal`, `ph_slate`, `ph_rough_concrete`) and **ambientCG** (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
 
 **Code licence:** the game is licensed under the GNU Affero General Public License v3.0 ([`LICENSE`](LICENSE)), chosen by the owner on 20 Dec 2026 because it uses `@yantra-core/sutra` (AGPL-3.0). The source is this repository. One dependency, `gsap`, is free to use but not open source (its own no-charge licence); it is the owner's named exception to the open-source-only package rule.
 

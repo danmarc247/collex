@@ -8,7 +8,11 @@ import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup, getAilmentState } from '../../../src/sim/systems/ailments';
 import { killEnemy } from '../../../src/sim/systems/combat';
 import { deploySector1Zone } from '../../../src/sim/systems/flow';
-import type { BountyObjectiveKind, HubBountiesState } from '../../../src/sim/systems/hubBounties';
+import {
+  type BountyObjectiveKind,
+  createHubBountiesState,
+  type HubBountiesState,
+} from '../../../src/sim/systems/hubBounties';
 import { recordHubBountyEvents } from '../../../src/sim/systems/hubStorage';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { assignSkillToSlot, serializeSkillLoadout } from '../../../src/sim/systems/skills';
@@ -380,4 +384,24 @@ describe('bounties', () => {
     recordHubBountyEvents(sim);
     expect(progress(reload(sim))).toEqual([1, 1, 1]);
   });
+});
+
+test('bounties speak of floors, which is what the board counts, also on a board from an older save', () => {
+  const save = JSON.parse(JSON.stringify(toSave(hub())));
+  save.hubBounties.bounties[0] = {
+    ...save.hubBounties.bounties[0],
+    kind: 'clear_wings',
+    title: 'Sector 01 // Multi-Wing Breach',
+    description: 'Clear 3 Sector 01 wings from Entry Airlock inward.',
+    target: 3,
+  };
+  const stored = parseSave(save);
+  const bounty = hub(stored ?? undefined).hubBounties?.bounties[0];
+  expect(bounty?.title).toBe('Sector 01 // Multi-Floor Breach');
+  expect(bounty?.description).toBe('Clear 3 floors in the Zones of Sector 01.');
+  for (let run = 0; run < 20; run++) {
+    for (const b of createHubBountiesState(7, run).bounties) {
+      expect(`${b.title} ${b.description}`).not.toMatch(/wing|airlock/i);
+    }
+  }
 });

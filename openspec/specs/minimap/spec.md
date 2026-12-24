@@ -48,7 +48,7 @@ A level whose width and height are both at most 44 cells (the hub and the refere
 
 #### Scenario: Large level
 - **WHEN** a 120 x 120 zone loads
-- **THEN** exploration starts empty and the cache resolution is 2 px per metre (4 for maps up to 96 cells)
+- **THEN** exploration starts empty and the cache resolution is 8 px per metre (5 when either dimension exceeds 120 cells)
 
 ### Requirement: Closed exits
 The map SHALL withhold exit guidance until the exit opens.

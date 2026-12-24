@@ -29,4 +29,4 @@ The simulation and renderer SHALL construct `polarized_prism` with rotating crys
 #### Scenario: Polarized prism laser deals deterministic damage on intersection
 - **GIVEN** the player intersects a laser beam hazard in `polarized_prism`
 - **WHEN** `step()` executes for 1 fixed step
-- **THEN** player HP decreases by deterministic laser damage and buildup is applied
+- **THEN** player HP decreases by deterministic laser damage and burn build-up rises by 18 before resistances, while a hit avoided by a dodge does neither

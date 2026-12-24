@@ -1,5 +1,6 @@
 /** Stations, vendors and services of an outpost: what opens them, what they say, and when their panel closes. */
 
+import { actionOfKey } from '../../engine/input';
 import { listSectorModules } from '../../sim/content/registry';
 import type { StationKind } from '../../sim/level';
 import { observeRun, observeWorld } from '../../sim/observations';
@@ -98,6 +99,8 @@ export function createHubAccess(deps: {
   for (const binding of HUB_SHORTCUTS) shortcuts.register(binding);
   const onKey = (e: KeyboardEvent): void => {
     if (e.defaultPrevented || e.repeat) return;
+    // A key the player has bound to an action belongs to that action alone.
+    if (actionOfKey(store.getState().settings.bindings, e.code)) return;
     shortcuts.handleKeyDown(e);
   };
   window.addEventListener('keydown', onKey, { signal: listening.signal });

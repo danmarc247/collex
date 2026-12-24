@@ -17,9 +17,9 @@ The actor view SHALL attach exactly one persistent `THREE.PointLight` (`castShad
 
 ### Requirement: Baseline Suit Telemetry Glow
 When no ailment is active, the player light and TSL emissive accent SHALL reflect baseline K-04 telemetry:
-- Default color: industrial cyan (`#37e6ff`), subtle breathing modulation driven by simulation/render phase.
+- Default color: industrial cyan (`#18e0d0`), subtle breathing modulation driven by simulation/render phase.
 - Dodge burst: brief intensity boost during `Player.state === 'dodge'`.
-- Low HP (`hp / max <= 0.25`): rhythmic crimson-amber warning pulse (`#d63a2f`).
+- Low HP (`hp / max < 0.35`): rhythmic crimson-amber warning pulse (`#d63a2f`), at full strength from 0.18 down.
 - Static Debt (`Player.staticDebt > 0`): proportional emissive charge lift on the visor/rim.
 
 #### Scenario: Low HP shifts baseline player glow toward warning pulse
@@ -29,7 +29,7 @@ When no ailment is active, the player light and TSL emissive accent SHALL reflec
 - **AND** `heroMesh.material.userData.ailmentStrength` reflects the warning pulse without exceeding bloom safety bounds
 
 ### Requirement: Ailment-Driven Light and TSL Material Glow
-When ailments are active in the simulation, the renderer SHALL project read-only state into `k04_player_light` and K-04's TSL `userData` uniforms: `burn` uses flickering sodium-orange (`#ff6a1a`), `poison` uses slow pulsing acid-green (`#76e62e`), and `shock` uses stepped crackling arc-cyan (`#7ceeff`). Multi-ailment states SHALL blend deterministically weighted by active stack intensity with total emissive clamped to `<= 3.2`.
+When ailments are active in the simulation, the renderer SHALL project read-only state into `k04_player_light` and K-04's TSL `userData` uniforms: `burn` uses flickering sodium-orange (`#ff6a1f`), `poison` uses slow pulsing green (`#36d96a`), and `shock` jumps between ultraviolet (`#7a3cff`) and cyan (`#18e0d0`). Several ailments SHALL blend into each other over time, the one with the most stacks first, with total emissive clamped to `<= 1.6`. The light SHALL keep the limit of three flashes a second (`photosensitive-safety`) and SHALL hold one level with *Reduce flashing* or reduced motion.
 
 #### Scenario: Active Burn changes player light and TSL glow to flickering sodium-orange
 - **GIVEN** the player has active `burn` (`stacks: 1`) in `?test=1&seed=7&forceWebGL=1`
@@ -44,13 +44,18 @@ When ailments are active in the simulation, the renderer SHALL project read-only
 - **THEN** `poison` produces a green-dominant color (`g > r` and `g > b`)
 - **AND** `shock` produces a cyan-blue-dominant color (`b >= g > r`)
 
+#### Scenario: Ailment light stays within the flash limit
+- **WHEN** any ailment is active for several seconds
+- **THEN** no window of 60 ticks holds more than 3 flashes of the light
+- **AND** with *Reduce flashing* its level does not change
+
 #### Scenario: Renderer never changes ailment state
 - **GIVEN** an active ailment in the simulation
 - **WHEN** `ActorsView.update()` and `pipeline.render()` execute
 - **THEN** `summarizeAilments(sim)` before and after rendering is deeply identical
 
 ### Requirement: WebGPU and WebGL 2 Fallback Parity & Quality Tiers
-All glow material logic SHALL be authored in `three/tsl` (`MeshPhysicalNodeMaterial`) with zero raw GLSL, `ShaderMaterial`, or `onBeforeCompile`, and SHALL compile and render without console or WebGL errors under `?forceWebGL=1`. On quality tier `low`, secondary ailment particles SHALL be disabled and light distance scaled by `0.75×`, while the TSL emissive rim and point light color remain active.
+All glow material logic SHALL be authored in `three/tsl` (`MeshPhysicalNodeMaterial`) with zero raw GLSL, `ShaderMaterial`, or `onBeforeCompile`, and SHALL compile and render without console or WebGL errors under `?forceWebGL=1`. On the quality tiers `low` and `minimal`, the light distance SHALL be scaled by `0.75×`, while the TSL emissive rim and point light color remain active.
 
 #### Scenario: WebGL 2 fallback renders ailment glow cleanly
 - **GIVEN** the game runs `tenement` with seed 7 on WebGL 2 in Chromium

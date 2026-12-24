@@ -19,9 +19,8 @@ import { flashNotice, lootFilter, settings, slowGame } from './strings/settings'
 import {
   greetings,
   outpost2Greetings,
-  outpost2SpeakerKeys,
   outpost2StationTitles,
-  speakerKeys,
+  speakerTags,
   stationTitles,
 } from './strings/stations';
 
@@ -108,8 +107,7 @@ export const STR = {
   outpost2StationTitles,
   greetings,
   outpost2Greetings,
-  speakerKeys,
-  outpost2SpeakerKeys,
+  speakerTags,
   merchant,
   vending,
   proptable,

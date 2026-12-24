@@ -106,12 +106,10 @@ export function stockList(c: StationCtx, station: StationKind, entries: readonly
 
 /** Newest bark from this vendor, else the default greeting for the active hub depth. */
 export function greetingFor(s: HudState, station: StationKind): string {
-  const key = STR.speakerKeys[station];
-  const altKeys = s.depth === 1 ? STR.outpost2SpeakerKeys[station] : [key];
+  const tags: readonly string[] = STR.speakerTags[station];
   let best: { id: number; line: string } | null = null;
   for (const b of s.barks) {
-    const lower = b.speaker.toLowerCase();
-    if (!altKeys.some((k) => lower.includes(k))) continue;
+    if (!tags.includes(b.speaker.toLowerCase())) continue;
     if (!best || b.id > best.id) best = { id: b.id, line: b.line };
   }
   return best ? best.line : stationGreeting(station, s.depth);

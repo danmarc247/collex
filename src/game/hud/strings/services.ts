@@ -33,7 +33,8 @@ export const dubbing = {
 
 export const gate = {
   cleared: 'ZONES CLEARED',
-  atlasHint: 'Press [N] to open the World Sector Atlas for all 5 Sectors (16 Zones).',
+  atlasHint: (key: string) =>
+    `${key ? `Press [${key}] to open` : 'Open'} the World Sector Atlas for all 5 Sectors (16 Zones).`,
   sector1Title: 'SECTOR I // SURFACE & SUB-DECK',
   transitTitle: 'OUTPOST TRANSIT',
   outpost2: 'TRANSIT // OUTPOST II SODIUM SANCTUARY',

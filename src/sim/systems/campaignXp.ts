@@ -59,12 +59,17 @@ export function zoneXpBudget(zoneId: string, campaignCleared: boolean): number {
   return span * CAMPAIGN_XP.budgetFactor;
 }
 
+/** How many of the 15 Zones are cleared, each counted once. */
+export function clearedCampaignZones(sim: Sim): number {
+  ensureDefaultSectorsRegistered();
+  const cleared = new Set(listSectorModules().flatMap((mod) => mod.getHudSummary(sim).clearedZones));
+  return CAMPAIGN_ZONES.filter((row) => cleared.has(row.id)).length;
+}
+
 /** True once all 15 Zones are cleared, or the finale boss is dead. */
 export function isCampaignCleared(sim: Sim): boolean {
   if ((sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated) return true;
-  ensureDefaultSectorsRegistered();
-  const cleared = new Set(listSectorModules().flatMap((mod) => mod.getHudSummary(sim).clearedZones));
-  return CAMPAIGN_ZONES.every((row) => cleared.has(row.id));
+  return clearedCampaignZones(sim) === CAMPAIGN_ZONES.length;
 }
 
 /** Paid enemies of unfinished Zone runs: Zone id, then floor, then places in the floor's spawn list. */

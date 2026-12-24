@@ -81,4 +81,23 @@ export const combatReviews = [
     check:
       'You stand in Sodium Lightbox with 66 heat, away from pools and vents. After about 4 seconds two soft tones sound and the heat meter in the dock says HEAT HIGH; after about 25 more seconds it says OVERHEAT, the alarm sounds and the heat burns you until the meter is back at 80. Judge whether you notice the warning in time and whether it annoys. Nothing blinks.',
   },
+  {
+    ...outpost,
+    id: 'armor-loss',
+    issue: 'Collex-kisy',
+    scene: 'foundry',
+    level: 7,
+    check:
+      'A Slag Brute stands beside you; you cannot die. Let its slam hit you: at the bottom left a chip says ARMOR −35% and counts down 3 seconds. Then dodge the slams or kill it: the chip goes when the time is up. Judge whether you notice it in the fight.',
+  },
+  {
+    ...outpost,
+    id: 'prism-burn',
+    issue: 'Collex-ay80',
+    level: 16,
+    weapon: 'rifle',
+    look: 'polarized_prism',
+    check:
+      'Walk to a ruby beam and stand in it: you lose health, and after about 1.5 seconds you burn. Then dodge through a beam: neither happens. Judge whether the burn is fair and easy to understand.',
+  },
 ] as const;

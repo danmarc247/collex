@@ -22,7 +22,7 @@ Interface decay SHALL be a number from 0 to 1 computed each frame as the lesser 
 - **THEN** decay stays 1 until it is set back to automatic
 
 ### Requirement: Labels by decay
-The HUD labels SHALL come from one function. Decay below 0.35: INTEGRITY, STAMINA, RATING, ENTROPY. From 0.35: the same, but from 0.6 COHERENCE for health and SYNC for the rating label. Above 0.8: CHASSIS COHERENCE, NEURAL LOAD, SYNC DRIFT, ENTROPY, and floating damage numbers get the prefix "Δ ". Values outside 0 to 1 and non-finite values SHALL be clamped to the range (NaN reads as 0).
+The HUD labels SHALL come from one function; the dock gives them on pointing and as accessible names. Decay below 0.35: INTEGRITY, STAMINA, RATING, ENTROPY. From 0.35 the same, but from 0.6 COHERENCE for health and SYNC for the rating. Above 0.8: CHASSIS COHERENCE, NEURAL LOAD, SYNC DRIFT, ENTROPY, and damage numbers get the prefix "Δ ". Values outside 0 to 1 and non-finite values SHALL be clamped to the range (NaN reads as 0).
 
 #### Scenario: Clean interface
 - **WHEN** decay is 0.2

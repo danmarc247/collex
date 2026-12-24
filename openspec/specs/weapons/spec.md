@@ -181,7 +181,7 @@ The Telephoto Rifle class SHALL fire one round at 60 m/s for 30 steps (30 m) thr
 - **THEN** the round expires before it hits
 
 ### Requirement: Rigged Floodlight is an exotic baton
-The Rigged Floodlight class SHALL use the Arc-Baton timings, arcs, ranges and Static Debt rules ; a mechanic of its own is a later change (Collex-gad.3.3). Rigged Floodlight bases SHALL come only from the Fabricator, from tier 5 and 6 weapon rolls (exotic weight 0.5 against 1 for each normal class) and from a tier 4 relic. The Leaking Floodlight adds 30 percent splatter and the Rigged Megaphone 35 percent stagger build-up.
+The Rigged Floodlight class SHALL use the Arc-Baton timings, arcs, ranges and Static Debt rules; its own mechanic, the light cone of the third hit, is in capability `floodlight-strobe`. Rigged Floodlight bases SHALL come only from the Fabricator, from tier 5 and 6 weapon rolls (exotic weight 0.5 against 1 for each normal class) and from a tier 4 relic. The Leaking Floodlight adds 30 percent splatter and the Rigged Megaphone 35 percent stagger build-up.
 
 #### Scenario: Rigged Floodlight swings like a baton
 - **WHEN** a Rigged Floodlight is equipped and attack is pressed

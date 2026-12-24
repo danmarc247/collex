@@ -13,7 +13,7 @@ const samples: readonly [AssetScope, SurfaceId][] = [
   ['sector-1', 'ph_extra_clean_asphalt'],
   ['sector-2', 'ph_rusty_metal'],
   ['sector-3', 'ph_extra_ribbed_concrete_wall'],
-  ['sector-4', 'ph_white_plaster'],
+  ['sector-4', 'forge_drafting_vellum'],
   ['sector-5', 'ph_slate'],
 ];
 

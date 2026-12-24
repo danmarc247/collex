@@ -11,6 +11,6 @@ The simulation SHALL define `hub_gallery` as a safe outpost hub with its termina
 
 #### Scenario: Hub gallery initializes with safe zones and portal anchors
 - **GIVEN** the simulation is started with `scene = 'hub_gallery'` and `seed = 42`
-- **WHEN** `snapshot().player.currentZone` is inspected
-- **THEN** `currentZone` equals `'hub_gallery'`
-- **AND** enemy spawn directors are inactive while safe terminals are active
+- **WHEN** the loaded level is inspected
+- **THEN** it is the map of `hub_gallery`
+- **AND** it holds no enemy, and its seven stations can be used

@@ -21,14 +21,13 @@ const UA = 'collex-asset-fetch/1.0 (https://github.com/danmarc247/collex)';
 const DELAY_MS = 1050;
 
 /**
- * Four CC0 Poly Haven 1K textures not already in `public/assets/textures/`
+ * Three CC0 Poly Haven 1K textures not already in `public/assets/textures/`
  * chosen to match `MOOD.md` (Noir Telemetry & Brutalist Chiaroscuro):
  * - metal_grate_rusty: industrial perforated/corroded metal grating
  * - ribbed_concrete_wall: grooved vertical brutalist concrete
  * - clean_asphalt: dark grey fine-grained asphalt
- * - dark_rock: dark fissured stone / basalt-like surface
  */
-export const EXTRA_TEXTURE_IDS = ['metal_grate_rusty', 'ribbed_concrete_wall', 'clean_asphalt', 'dark_rock'];
+export const EXTRA_TEXTURE_IDS = ['metal_grate_rusty', 'ribbed_concrete_wall', 'clean_asphalt'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const outDir = join('public', 'assets', 'textures');

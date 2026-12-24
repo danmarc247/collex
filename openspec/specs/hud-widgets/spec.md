@@ -18,15 +18,15 @@ A strip along the bottom edge SHALL list the ten hints "LMB move / attack", "RMB
 - **THEN** the strip is not displayed
 
 ### Requirement: Health and energy bars
-The bottom-left bars SHALL show health and energy as "current / max" (each rounded up) with a fill width in percent and a progressbar role; labels follow the decay state.
+The top line of the dock SHALL show health and energy as bars with "current/max" beside them and a progressbar role. Current health SHALL be rounded up, current energy down. The dock SHALL NOT write the names of the bars, except in the finale; pointing at a bar and its accessible name SHALL give the name, which follows the decay state.
 
 #### Scenario: Half health
 - **WHEN** hp is 37.2 of 80
-- **THEN** the text is "38 / 80", the fill is 47 percent and aria-valuenow is 47
+- **THEN** the text is "38/80" and aria-valuenow is 47
 
 #### Scenario: Decayed label
 - **WHEN** the interface decay changes the label set
-- **THEN** the bar labels change while the values stay
+- **THEN** the names of the bars change while the values stay
 
 ### Requirement: Stats overlay
 A GPU, CPU and FPS performance overlay (stats-gl) SHALL be mounted at the bottom right, 12 px from both edges, visible at start, and SHALL be absent in test mode; it SHALL toggle through the debug view action "toggle_stats" or the `stats:toggle` bus event.
@@ -52,12 +52,17 @@ A small "N fps" text SHALL appear beside the minimap only when the game option s
 
 ### Requirement: Enemy nameplates
 
-An enemy within 14 m of the player SHALL have a nameplate with its level in the colour of its threat, its name and its health, anchored 2.05 m above ground (2.4 m for elites, whose name starts with ELITE). Casters and shielded enemies SHALL have a second bar that fills while their next attack gets ready. At most 12 nameplates SHALL show, chosen by priority, without covering each other or the minimap. The enemy nameplate setting SHALL hide them.
+An enemy within 14 m of the player SHALL have a nameplate with its level in the colour of its threat and its health, anchored 2.05 m above ground (2.4 m for elites). Only elites SHALL show a name, which starts with ELITE. Casters and shielded enemies SHALL have a second bar that fills while their next attack gets ready. At most 12 nameplates SHALL show, chosen by priority, without covering each other or the minimap. The enemy nameplate setting SHALL hide them.
 
 #### Scenario: Full health
 
 - **WHEN** a common enemy at full health is 10 m away
 - **THEN** its nameplate shows with a full bar
+
+#### Scenario: Name
+
+- **WHEN** a common enemy and an elite stand within 14 m
+- **THEN** only the nameplate of the elite shows a name
 
 #### Scenario: Far enemy
 
@@ -104,6 +109,10 @@ A bark event SHALL show "speaker" and "line" in a stack above the hotbar when th
 #### Scenario: Five barks
 - **WHEN** five barks arrive within 2 s outside a fight at 1920x1080
 - **THEN** the first 2 rows are shown, and the next 2 take their places after 3.5 s
+
+#### Scenario: Boss line
+- **WHEN** a boss calls for help or gives up the chase
+- **THEN** the row names it as the boss bar does, not by its internal kind
 
 #### Scenario: Subtitles off
 - **WHEN** the setting is off and a bark arrives
@@ -373,3 +382,22 @@ While the boss stands behind its bar in the picture, the bar SHALL turn see-thro
 #### Scenario: No layout reads
 - **WHEN** the boss moves for 100 frames and the layout stays the same
 - **THEN** the place of the bar is not measured again
+
+### Requirement: Chip for lost armor
+While an enemy effect lowers the hero's armor, the HUD MUST show a chip beside the ailment chips with a sign, the word ARMOR, the share lost and the seconds left. It MUST NOT blink or move. The loss and its chip MUST end when the time is up, on death and when the hero enters another place. The character sheet SHALL keep showing the full armor of the build.
+
+#### Scenario: Slam of the Slag Brute
+- **WHEN** a slam has lowered the armor and 144 steps are left
+- **THEN** the chip reads ARMOR −35% 2.4s, and it is gone once no step is left
+
+#### Scenario: Death and another place
+- **WHEN** the hero dies or enters another Zone or an Outpost while armor is lowered
+- **THEN** hits meet the full armor again and the chip is gone at once
+
+#### Scenario: Armor chip in every window
+- **WHEN** burn, poison, shock and lost armor show together at 640 x 360, 1280 x 720, 1440 x 900, 1920 x 1080 and 3840 x 2160, and at text sizes 0.85 to 1.3
+- **THEN** every chip is readable in full, inside the window and without covering another chip or the dock
+
+#### Scenario: Sheet during a slam
+- **WHEN** the character sheet is open while armor is lowered
+- **THEN** it shows the same armor as before the slam

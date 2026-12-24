@@ -405,7 +405,6 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     const state = createHubBountiesState(42, 2);
     const dossier = buildSector1ThreatDossier(state, {
       level: 4,
-      sectorsCleared: 0,
       activeAffixIds: ['thermal_slag', 'arc_capacitor', 'reactive_plating'],
     });
     panel.update(state, dossier, dossier.deployment.options);

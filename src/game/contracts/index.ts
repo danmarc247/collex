@@ -189,7 +189,11 @@ export interface HudCurrenciesView {
 
 /** Read-only HUD view-model slice for the bottom-centre interact prompt. */
 export interface HudPromptView {
-  readonly prompt: { readonly station?: StationKind; readonly text: string } | null;
+  readonly prompt: {
+    readonly station?: StationKind;
+    readonly text: string;
+    readonly shortcut?: string;
+  } | null;
   readonly conversation?: Pick<StoryDialogSnapshot, 'mustAnswer'> | null;
 }
 

@@ -24,6 +24,8 @@ export interface SurfaceMaps {
   color: THREE.Texture;
   normal: THREE.Texture;
   orm: THREE.Texture;
+  /** Mask of glowing marks, for the few sets that have one. */
+  emissive?: THREE.Texture;
   /** Metres covered by one repeat. */
   tile: number;
 }
@@ -213,8 +215,13 @@ async function texture(path: string, srgb: boolean): Promise<THREE.Texture> {
 export function loadSurface(id: SurfaceId, scope?: AssetScope): Promise<SurfaceMaps> {
   return surfaces.load(id, resolveSurfaceScope(id, scope), async () => {
     const s = SURFACES[id];
-    const maps = [texture(s.color, true), texture(s.normal, false), texture(s.orm, false)] as const;
-    const [color, normal, orm] = await Promise.all(maps).catch((error) => {
+    const maps = [
+      texture(s.color, true),
+      texture(s.normal, false),
+      texture(s.orm, false),
+      ...(s.emissive ? [texture(s.emissive, false)] : []),
+    ] as const;
+    const [color, normal, orm, emissive] = await Promise.all(maps).catch((error) => {
       // Report failure immediately, including when another map is still downloading.
       for (const map of maps)
         void map.then(
@@ -223,14 +230,13 @@ export function loadSurface(id: SurfaceId, scope?: AssetScope): Promise<SurfaceM
         );
       throw error;
     });
-    const bytes = estimateTextureBytes(color) + estimateTextureBytes(normal) + estimateTextureBytes(orm);
+    const loaded = emissive ? [color, normal, orm, emissive] : [color, normal, orm];
+    const bytes = loaded.reduce((sum, tex) => sum + estimateTextureBytes(tex), 0);
     return {
-      value: { color, normal, orm, tile: s.tile },
+      value: { color, normal, orm, emissive, tile: s.tile },
       estimatedBytes: bytes,
       dispose() {
-        color.dispose();
-        normal.dispose();
-        orm.dispose();
+        for (const tex of loaded) tex.dispose();
       },
     };
   });

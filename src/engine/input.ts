@@ -15,6 +15,7 @@ import { createViewportCache } from './viewportCache';
 export {
   ACTION_NAMES,
   type ActionName,
+  actionOfKey,
   type Bindings,
   DEFAULT_BINDINGS,
   DEFAULT_PAD_BINDINGS,
@@ -44,8 +45,6 @@ export interface InputState {
   pressed(action: ActionName): boolean;
   /** Pointer in normalized device coordinates, -1..1, y up. */
   pointer: { x: number; y: number; inside: boolean };
-  /** Right mouse button went down since the last endFrame(): click-to-move or attack. */
-  moveClick: boolean;
   /** Left mouse button currently held down (ARPG continuous move / attack). */
   leftHeld: boolean;
   /** Left mouse button went down since the last endFrame(). */
@@ -154,7 +153,6 @@ export function createInput(
     held: (a) => activeBindings[a]?.some((c) => down.has(c)) ?? false,
     pressed: (a) => activeBindings[a]?.some((c) => fresh.has(c)) ?? false,
     pointer: { x: 0, y: 0, inside: false },
-    moveClick: false,
     leftHeld: false,
     leftPressed: false,
     rightHeld: false,
@@ -280,7 +278,6 @@ export function createInput(
     },
     endFrame() {
       fresh.clear();
-      state.moveClick = false;
       state.leftPressed = false;
       state.wheel = 0;
       state.orbitDrag = 0;
@@ -406,10 +403,7 @@ export function createInput(
         state.leftHeld = true;
         state.leftPressed = true;
       } else if (e.button === 1) orbiting = true;
-      else if (e.button === 2) {
-        state.moveClick = true;
-        state.rightHeld = true;
-      }
+      else if (e.button === 2) state.rightHeld = true;
       press(`Mouse${e.button}`);
     },
     opts,

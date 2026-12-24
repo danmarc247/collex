@@ -240,8 +240,6 @@ export const WEATHER = {
   splashSize: 0.32,
   splashRate: 2.6,
   splashGain: 0.55,
-  mistGain: 0.05,
-  mistColor: 0x5a6b80,
   moteGain: 0.9,
   steamGain: 0.16,
   litterColor: 0x1a1a1c,
@@ -251,15 +249,9 @@ export const WEATHER = {
 export interface TierLook {
   splashes: number;
   motes: number;
-  mist: boolean;
   steamVents: number;
   litter: number;
-  shafts: boolean;
   reflectionStreaks: boolean;
-  /** Ground haze layer (height fog sheets). */
-  haze: boolean;
-  /** Projected light cookies (gobos) under some lamps. */
-  gobos: boolean;
   /** Second ripple layer and parallax-style relief on walls. */
   detail: boolean;
   /** Smaller terrain batches improve culling on low. Larger ones save draw calls on mid and up. */
@@ -270,65 +262,45 @@ export const TIER: Record<TierName, TierLook> = {
   minimal: {
     splashes: 0,
     motes: 0,
-    mist: false,
     steamVents: 0,
     litter: 0,
-    shafts: false,
     reflectionStreaks: false,
-    haze: false,
-    gobos: false,
     detail: false,
     chunkTiles: 32,
   },
   low: {
     splashes: 160,
-    motes: 120,
-    mist: false,
+    motes: 90,
     steamVents: 4,
     litter: 0,
-    shafts: true,
     reflectionStreaks: true,
-    haze: false,
-    gobos: false,
     detail: false,
     chunkTiles: 32,
   },
   mid: {
     splashes: 280,
-    motes: 220,
-    mist: true,
+    motes: 90,
     steamVents: 6,
     litter: 32,
-    shafts: true,
     reflectionStreaks: true,
-    haze: true,
-    gobos: true,
     detail: true,
     chunkTiles: 64,
   },
   high: {
     splashes: 440,
-    motes: 380,
-    mist: true,
+    motes: 90,
     steamVents: 10,
     litter: 60,
-    shafts: true,
     reflectionStreaks: true,
-    haze: true,
-    gobos: true,
     detail: true,
     chunkTiles: 64,
   },
   ultra: {
     splashes: 580,
-    motes: 520,
-    mist: true,
+    motes: 90,
     steamVents: 12,
     litter: 84,
-    shafts: true,
     reflectionStreaks: true,
-    haze: true,
-    gobos: true,
     detail: true,
     chunkTiles: 64,
   },

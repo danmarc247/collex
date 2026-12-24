@@ -18,7 +18,7 @@ The simulation MUST compute deterministic shift bounties seeded by run count via
 - **THEN** the status updates to completed and payout is credited to save state
 
 ### Requirement: Sector 01 Threat Dossier
-The HUD overlay MUST display active Rare enemy affixes detected in Sector 01, the Capstone Boss tactical silhouette and phase warnings, and the highest rarity tier unlocked at the current character level.
+The HUD overlay MUST display active Rare enemy affixes detected in Sector 01, the Capstone Boss tactical silhouette and phase warnings, and the highest rarity tier unlocked at the current character level. The Capstone Boss MUST read as defeated only when the boss of the Cyanotype Vault is down. Bounty texts MUST name what is counted: floors, enemies, crates or Scrip in the Zones of Sector 01.
 
 #### Scenario: Dossier displays active rare affixes
 - **WHEN** the Threat Dossier panel is opened in Outpost-04

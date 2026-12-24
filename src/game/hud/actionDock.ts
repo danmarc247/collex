@@ -16,11 +16,13 @@ import { dockGlyph } from './dockGlyphs';
 import { createDockMeters, describeBar } from './dockMeters';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createHeatRail } from './heatRail';
+import { withKey } from './keyHints';
+import { dockKeys } from './keyMarks';
 import type { Part } from './part';
 import { createRollingText } from './rollingText';
+import { createShieldReadout } from './shieldReadout';
 import { grantingItemName, type SkillBarSlotSource } from './skillBarModel';
 import type { HudIntents, HudState } from './state';
-
 import { FINALE_VITALS, labelsFor } from './strings';
 import { createSupplyCounts } from './supplyCounts';
 import { refuse } from './ui';
@@ -74,6 +76,7 @@ export interface ActionDockPart extends Part {
 }
 
 interface ActionBtnRefs {
+  readonly keyEl: HTMLElement;
   readonly el: HTMLButtonElement;
   readonly nameEl: HTMLElement;
   readonly badgeEl: HTMLElement;
@@ -108,7 +111,7 @@ function makeCoreBtn(key: string, label: string, extraClass: string, onClick?: (
     badgeEl,
   );
   if (onClick) el.addEventListener('click', onClick);
-  return { el, nameEl, badgeEl };
+  return { el, keyEl, nameEl, badgeEl };
 }
 
 function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined): {
@@ -127,7 +130,7 @@ function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined): {
       skillId: null,
       name: '+',
       code: '+',
-      title: 'Empty skill slot — click to configure [K]',
+      title: 'Empty skill slot — click to configure',
       energyCost: 0,
       cooldownSteps: 0,
       cooldownPct: 0,
@@ -213,6 +216,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   );
 
   const heat = createHeatRail();
+  const shield = createShieldReadout();
   const supplies = createSupplyCounts();
 
   const vitalsRail = h(
@@ -222,6 +226,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     hpWrap,
     enWrap,
     heat.el,
+    shield.el,
     supplies.el,
   );
 
@@ -310,6 +315,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   const skillsBtn = makeCoreBtn('K', 'SKILLS', 'ad-util', () => options?.onToggleSkillLoadout?.());
   skillsBtn.el.setAttribute('data-testid', 'hotbar-skills-btn');
 
+  const updateKeys = dockKeys(dodge, stim, bag, skillsBtn, skillBtns);
   const row = h(
     'div',
     { class: 'ad-row', 'aria-label': 'Unified action and skill bar' },
@@ -359,6 +365,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       wasLow = null;
     },
     update(s: HudState) {
+      const keys = updateKeys(s.settings);
       const finale = !!s.map?.finale;
       toggleClass(vitalsRail, 'is-finale', finale);
       setHidden(hpLabel, !finale);
@@ -385,7 +392,10 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       const labels = finale ? FINALE_VITALS : labelsFor(s.decay);
       describeBar(hpTrack, labels.health, hpPct);
       describeBar(enTrack, labels.energy, enPct);
+      setAttr(hpWrap, 'title', labels.health);
+      setAttr(enWrap, 'title', labels.energy);
       heat.update(s.sector2);
+      shield.update(s.sector2);
       supplies.update(s.sector2);
 
       // Core actions
@@ -415,7 +425,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         setAttr(btn.el, 'data-skill-id', info.skillId);
         const source = grantingItemName(rawSlots[btn.index], equipped);
         const description = source ? `${info.title} · Granted by ${source}` : info.title;
-        setText(btn.tooltip, description);
+        setText(btn.tooltip, isEmpty ? withKey(description, keys.of('skillLoadout')) : description);
         setText(btn.nameEl, info.skillId ? (SKILL_DOCK_LABELS[info.skillId] ?? info.code) : '+');
 
         const insufficient = !isEmpty && info.energyCost > energyNow;

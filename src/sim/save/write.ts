@@ -7,6 +7,7 @@ import {
   getActiveChassisProfile,
   inventoryWithRecovery,
   type PrologueState,
+  sector1RecordToSave,
   serializeSkillLoadout,
   xpForLevel,
   zoneFieldsToSave,
@@ -83,6 +84,8 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   if (sim.stash) base.stash = structuredClone(sim.stash);
   if (sim.loadouts) base.loadouts = structuredClone(sim.loadouts);
   if (sim.hubBounties) base.hubBounties = structuredClone(sim.hubBounties);
+  const telemetryWall = sector1RecordToSave(sim);
+  if (telemetryWall) base.telemetryWall = telemetryWall;
   if (sim.rarityPacing) base.rarityPacing = structuredClone(sim.rarityPacing);
   const finaleDefeated = extras?.finaleBossDefeated ?? (loaded.finaleBossDefeated || undefined);
   if (finaleDefeated !== undefined) base.finaleBossDefeated = finaleDefeated;

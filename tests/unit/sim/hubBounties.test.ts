@@ -258,8 +258,8 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
 
     it('builds deterministic Sector 01 Threat Dossier with rare affixes, capstone boss warnings, and rarity ceiling', () => {
       const state = createHubBountiesState(7, 42);
-      const dossierA = buildSector1ThreatDossier(state, { level: 3, sectorsCleared: 0 });
-      const dossierB = buildSector1ThreatDossier(state, { level: 3, sectorsCleared: 0 });
+      const dossierA = buildSector1ThreatDossier(state, { level: 3 });
+      const dossierB = buildSector1ThreatDossier(state, { level: 3 });
 
       expect(dossierA).toEqual(dossierB);
       expect(dossierA.sectorId).toBe('corroded_noir');
@@ -296,7 +296,6 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
         level: 6,
         activeAffixIds: ['thermal_slag', 'reactive_plating'],
         sector1BossDefeated: true,
-        sectorsCleared: 1,
       });
       expect(explicit.activeRareAffixes.map((a) => a.id)).toEqual(['thermal_slag', 'reactive_plating']);
       expect(explicit.capstoneBoss.defeated).toBe(true);

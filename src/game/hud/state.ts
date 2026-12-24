@@ -213,7 +213,7 @@ export interface HudState {
   character?: CharacterInfo;
   /** Interact prompt near a station, drop or exit, or null. */
   nearbyScrip?: number;
-  prompt: { station?: StationKind; text: string } | null;
+  prompt: { station?: StationKind; text: string; shortcut?: string } | null;
   /** The locked store or rigged offer of this floor. */
   point?: ObservedPoint | null;
   /** Vendor or station panel that is open, or null. */
@@ -264,6 +264,8 @@ export interface HudState {
   deathRecap?: DeathRecapState | null;
   /** Live player status ailments (burn, poison, shock buildup/stacks/timers/immunity). */
   ailments?: AilmentsSnapshot | null;
+  /** Steps for which an enemy effect still lowers the hero's armor; 0 or absent: none. */
+  armorLossSteps?: number;
   /** Live survival passives state (unlocked passives, shields, cooldowns). */
   passives?: PassiveSkillsState | null;
   /** Live item-granted 1-2-3-4 active skill bar state or view model. */

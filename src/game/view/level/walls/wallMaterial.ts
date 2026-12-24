@@ -13,9 +13,11 @@
 import {
   attribute,
   float,
+  floor,
   fract,
   min,
   mix,
+  mod,
   mx_noise_float,
   normalLocal,
   output,
@@ -36,6 +38,7 @@ import {
   createBrushedMetalWearNode,
   createVoronoiCracksNode,
 } from '../../../../engine/materials/tslTextures';
+import { HEX_R } from '../../../../sim/core';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
 
@@ -43,6 +46,9 @@ const lin = (hex: number) => new THREE.Color(hex);
 const v3 = (c: THREE.Color) => vec3(c.r, c.g, c.b);
 /** Falling smoothstep that keeps edge0 < edge1 (required by GLSL ES 3.0 and WGSL). */
 const revSmooth = (lo: number, hi: number, x: FloatNode): FloatNode => float(1).sub(smoothstep(lo, hi, x));
+
+/** Chevrons on the crystal walls: lowest point and height in metres, colour of the point, strength. */
+const CHEVRON = { from: 1.4, height: 1.35, tip: 0xffb347, light: 0.5 } as const;
 
 export function createWallMaterial(
   maps: SurfaceMaps,
@@ -64,7 +70,12 @@ export function createWallMaterial(
   const uEdge = expose.y; // 0..1 across each hex face
 
   // 1. Scanned concrete/industrial PBR base.
-  let base = tintedAlbedo(maps.color, uvT, lin(tileset?.wallTint ?? WALLS.tint), isWhite ? 0.25 : 0.9);
+  let base = tintedAlbedo(
+    maps.color,
+    uvT,
+    lin(tileset?.wallTint ?? WALLS.tint),
+    wallMode === 'vellum_ink' ? 1 : isWhite ? 0.25 : 0.9,
+  );
   const orm = texture(maps.orm, uvT);
   let ormRough = orm.g.mul(0.92).clamp(0.32, 1);
 
@@ -183,6 +194,15 @@ export function createWallMaterial(
     const louverBand = smoothstep(0.55, 0.7, y).mul(revSmooth(2.45, 2.65, y));
     const louverSlit = revSmooth(0.005, 0.022, fract(wuv.x.mul(0.8)).sub(0.5).abs()).mul(louverBand);
     if (detail) sideEmissive = priCol.mul(louverSlit).mul(0.14).mul(isSide);
+  } else if (wallMode === 'prism_crystal' && maps.emissive) {
+    // Polarized Prism (ref-38): every third face may carry a chevron, turquoise with an amber point.
+    // It stands still and stays above 1.4 m: marks that glow on the floor or flash announce attacks.
+    const up = y.sub(CHEVRON.from).div(CHEVRON.height);
+    const mask = texture(maps.emissive, vec2(uEdge, up.clamp(0, 1))).r;
+    const third = step(mod(floor(wuv.x.div(HEX_R).add(0.001)), 3), 0.5);
+    const group = smoothstep(-0.1, 0.3, mx_noise_float(positionWorld.xz.mul(0.16)));
+    const hue = mix(priCol, v3(lin(CHEVRON.tip)), smoothstep(0.64, 0.76, up));
+    sideEmissive = hue.mul(mask).mul(third).mul(group).mul(CHEVRON.light).mul(isSide);
   } else {
     // Default datum line for Sectors II-V walls.
     const datumLine = revSmooth(0.008, 0.032, y.sub(1.15).abs()).mul(isSide).mul(0.14);
@@ -199,7 +219,8 @@ export function createWallMaterial(
   mat.normalMap = maps.normal;
   mat.normalScale = new THREE.Vector2(1.15, 1.15);
   mat.roughnessNode = mix(sideRough, float(1), isTop);
-  mat.metalnessNode = orm.b.mul(0.24).mul(isSide);
+  // Crystal colours its reflections; without that the lamp paints its walls grey.
+  mat.metalnessNode = orm.b.mul(wallMode === 'prism_crystal' ? 0.9 : 0.24).mul(isSide);
   mat.aoNode = mix(orm.r.max(float(0.2)), float(1), isTop);
   // Replace the entire finished ceiling colour with pure unlit void colour (zero specular/fog lift).
   mat.outputNode = vec4(mix(output.rgb, voidV, isTop), output.a);

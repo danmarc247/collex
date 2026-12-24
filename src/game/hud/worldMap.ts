@@ -1,3 +1,4 @@
+import { keyHints, withKey } from './keyHints';
 /**
  * World Sector Atlas (`[N]` key or the `[ATLAS N]` button in the Local Map `[M]` header).
  *
@@ -14,7 +15,7 @@ import type { Command } from '../../sim/world/actions';
 import { SECTORS, TILESETS, type TilesetId } from '../view/level/tilesets';
 import { atlasRelics } from './atlasRelics';
 import { createDialog, keepFocus } from './dialog';
-import { h } from './dom';
+import { h, setText } from './dom';
 import { createMapKey } from './minimap/mapKey';
 import type { HudIntents, HudState } from './state';
 import { refuse } from './ui';
@@ -129,14 +130,16 @@ function nodeSub(text: string | null, access: AtlasNodeAccess, dev: boolean): HT
 }
 
 export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) {
+  const title = 'THE LEGEND TO COME // SECTOR OVERVIEW';
+  const modes = h('span', { class: 'muted' });
   const dialog = createDialog({
-    title: 'THE LEGEND TO COME // SECTOR OVERVIEW [N]',
+    title,
     testid: 'world-map',
     cls: 'dlg-world-map',
     labelId: 'dlg-world-map-title',
   });
 
-  const closeBtn = h('button', { type: 'button', class: 'btn btn-small', text: 'CLOSE [N / ESC]' });
+  const closeBtn = h('button', { type: 'button', class: 'btn btn-small', text: 'CLOSE [ESC]' });
   closeBtn.addEventListener('click', () => setOpen(false));
   dialog.header.append(closeBtn);
 
@@ -149,7 +152,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
     h('span', { class: 'wm-pill', text: '◇ OUTPOST HUB' }),
     h('span', { class: 'wm-pill', text: '■ COMBAT ZONE' }),
     h('span', { class: 'wm-pill wm-pill-boss', text: '◆ SECTOR BOSS' }),
-    h('span', { class: 'muted', text: 'MAP TRIAD: RADAR (HUD) · LOCAL MAP [M] · WORLD ATLAS [N]' }),
+    modes,
   );
 
   const grid = h('div', { class: 'wm-grid' });
@@ -334,6 +337,14 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
     setOpen,
     toggle: () => setOpen(!open),
     update(s: HudState) {
+      const keys = keyHints(s.settings);
+      const atlas = keys.of('worldMap');
+      setText(dialog.titleEl, withKey(title, atlas));
+      setText(closeBtn, withKey('CLOSE', atlas ? `${atlas} / ESC` : 'ESC'));
+      setText(
+        modes,
+        `MAP TRIAD: RADAR (HUD) · ${withKey('LOCAL MAP', keys.of('localMap'))} · ${withKey('WORLD ATLAS', atlas)}`,
+      );
       const changed =
         !lastState ||
         lastState.scene !== s.scene ||

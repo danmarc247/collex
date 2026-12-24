@@ -2,6 +2,7 @@ import type { Hud } from './contracts';
 import { debugViewAvailable } from './debugAccess';
 import type { createDebugAtlas } from './debugAtlas';
 import { activeTriggerEl, isFormFieldTarget, isInsideNode } from './focusTargets';
+import { hudPanelOfKey } from './hudKeys';
 import { menuInput } from './menu/menuInput';
 import type { createStackView } from './menu/stackView';
 import type { OverlayController, OverlayState } from './overlayMachine';
@@ -182,65 +183,25 @@ export function captureOverlayInput(signal: AbortSignal) {
         e.stopPropagation();
         return;
       }
-      const inField = isFormFieldTarget(e.target);
-      if (
-        (e.code === 'KeyI' ||
-          e.key === 'i' ||
-          e.key === 'I' ||
-          e.code === 'KeyC' ||
-          e.key === 'c' ||
-          e.key === 'C') &&
-        !e.repeat &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        !e.defaultPrevented &&
-        !inField &&
-        store.getState().flow === 'playing'
-      ) {
-        setInventory(!overlay.isOpen('inventory'));
-        rerender();
-        e.preventDefault();
-        e.stopImmediatePropagation?.();
-        return;
-      }
-      if (
-        (e.code === 'KeyK' || e.key === 'k' || e.key === 'K') &&
-        !e.repeat &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        !e.defaultPrevented &&
-        !inField &&
-        store.getState().flow === 'playing'
-      ) {
-        setSkillLoadout(!overlay.isOpen('skillLoadout'));
-        rerender();
-        e.preventDefault();
-        e.stopImmediatePropagation?.();
-        return;
-      }
-      if (
-        (e.key === 'm' || e.key === 'M') &&
-        !e.defaultPrevented &&
-        !inField &&
-        store.getState().flow === 'playing'
-      ) {
-        overlay.send({ type: 'TOGGLE_LOCAL_MAP', returnFocusEl: activeTriggerEl() });
-        rerender();
-        e.preventDefault();
-        return;
-      }
-      if (
-        (e.key === 'n' || e.key === 'N') &&
-        !e.defaultPrevented &&
-        !inField &&
-        store.getState().flow === 'playing'
-      ) {
-        overlay.send({ type: 'TOGGLE_WORLD_MAP', returnFocusEl: activeTriggerEl() });
-        rerender();
-        e.preventDefault();
-        return;
+      if (store.getState().flow === 'playing' && !e.defaultPrevented && !isFormFieldTarget(e.target)) {
+        const panel = hudPanelOfKey(e, store.getState().settings.bindings);
+        if (panel === 'localMap' || panel === 'worldMap') {
+          overlay.send({
+            type: panel === 'localMap' ? 'TOGGLE_LOCAL_MAP' : 'TOGGLE_WORLD_MAP',
+            returnFocusEl: activeTriggerEl(),
+          });
+          rerender();
+          e.preventDefault();
+          return;
+        }
+        if (panel && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          if (panel === 'inventory') setInventory(!overlay.isOpen('inventory'));
+          else setSkillLoadout(!overlay.isOpen('skillLoadout'));
+          rerender();
+          e.preventDefault();
+          e.stopImmediatePropagation?.();
+          return;
+        }
       }
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (!goBack(e.repeat)) return;

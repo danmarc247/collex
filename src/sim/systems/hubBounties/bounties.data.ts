@@ -14,6 +14,12 @@ interface BountyTemplate {
   readonly highTierBias: boolean;
 }
 
+/** Titles that saved boards may still carry. */
+export const RENAMED_BOUNTY_TITLES: Readonly<Record<string, string>> = {
+  'Conduit Traversal // Wing Clear': 'Conduit Traversal // Floor Clear',
+  'Sector 01 // Multi-Wing Breach': 'Sector 01 // Multi-Floor Breach',
+};
+
 /** The bosses of the three Sector I Zones, by the names they carry in the game. */
 export const SECTOR1_ZONE_BOSS_NAMES: readonly string[] = [
   'corroded_noir',
@@ -25,7 +31,7 @@ export const BOUNTY_TEMPLATES: readonly BountyTemplate[] = [
   {
     kind: 'kill_enemies',
     titles: ['Perimeter Sweep // Hostile Purge', 'Corroded Noir // Chassis Clearance'],
-    describe: (target) => `Neutralize ${target} hostile units across Sector 01 wings.`,
+    describe: (target) => `Neutralize ${target} hostile units in the Zones of Sector 01.`,
     targetRange: [16, 28],
     baseScrip: 35,
     scripPerUnit: 2,
@@ -42,8 +48,8 @@ export const BOUNTY_TEMPLATES: readonly BountyTemplate[] = [
   },
   {
     kind: 'clear_wings',
-    titles: ['Conduit Traversal // Wing Clear', 'Sector 01 // Multi-Wing Breach'],
-    describe: (target) => `Clear ${target} Sector 01 wings from Entry Airlock inward.`,
+    titles: ['Conduit Traversal // Floor Clear', 'Sector 01 // Multi-Floor Breach'],
+    describe: (target) => `Clear ${target} floors in the Zones of Sector 01.`,
     targetRange: [2, 4],
     baseScrip: 45,
     scripPerUnit: 18,

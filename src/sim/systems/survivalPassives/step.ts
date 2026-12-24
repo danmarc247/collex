@@ -14,6 +14,8 @@ export interface SurvivalStepInput {
   readonly stillSteps?: number;
   readonly nearCover?: boolean;
   readonly level?: Pick<Level, 'w' | 'h' | 'tiles' | 'props'>;
+  /** Indices of the destroyed props of `level`. */
+  readonly brokenProps?: ReadonlySet<number>;
   readonly x?: number;
   readonly z?: number;
   readonly stims?: number;
@@ -202,7 +204,7 @@ export function survivalPassiveStep(
     const inCover =
       input.nearCover ??
       (input.level && input.x !== undefined && input.z !== undefined
-        ? isNearCover(input.level, input.x, input.z, blkDef.coverRange)
+        ? isNearCover(input.level, input.x, input.z, blkDef.coverRange, input.brokenProps)
         : false);
     const still = (input.stillSteps ?? 0) >= blkDef.stillThresholdSteps;
 

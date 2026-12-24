@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { observeWorld } from '../sim/observations';
+import { currencyReach } from '../sim/systems';
 import { createPassivesFeed } from './combatHudFeed';
 import { createCampaignFeed } from './contracts/campaignProgress';
 import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from './contracts/sector1Gate';
@@ -100,12 +101,12 @@ export function createHudSync(
       if (!run || !inv || !stock) return {};
       const inOutpost = run.scene === 'hub';
 
-      floats.read(events, focus);
+      floats.read(events, focus, sim.level?.tilesetId);
       floats.advance(rig, vp, dt);
       const levelChanged = minimap.begin(sim, events, dt);
       const vitals = characterFeed.vitals(world);
       const scan = enemies.read(sim, run.level, rig, focus, vp);
-      loot.read(world, rig, focus, vp);
+      loot.read(world, rig, focus, vp, currencyReach(sim));
       minimap.finish(sim, run.exitOpen, focus, scan);
       const chassis = world.chassis;
       const ailments = world.ailments;
@@ -174,6 +175,7 @@ export function createHudSync(
       patch.loot = loot.labels;
       patch.nearbyScrip = loot.nearbyScrip;
       patch.ailments = ailmentsFeed.read(ailments);
+      patch.armorLossSteps = world.armorLossSteps;
       patch.passives = passives.read(sim);
       patch.skills = skills.read(sim, inv.equipped, vitals.energy, run.level, chassis);
       patch.boss = boss.read(scan.boss, sim.level.tilesetId);

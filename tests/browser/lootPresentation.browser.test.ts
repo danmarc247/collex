@@ -101,6 +101,25 @@ test('a compact tier four label and a rule change share the live drop cache', ()
   expect(labels.el.querySelector('.tier-shape')).toBeNull();
   expect(store.getState().loot[0]?.name).toBe('Boom-Pole Sonic Cannon');
 });
+test('the border tells tiers apart without colour: two visible lines from tier four', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const labels = createLoot();
+  host.append(labels.el);
+  cleanup.push(() => host.remove());
+  const border = (tier: 1 | 3 | 4) => {
+    const { frame, store, setRules } = setup(tier);
+    setRules([]);
+    frame();
+    labels.update(store.getState());
+    const style = getComputedStyle(labels.el.querySelector('.loot') as HTMLElement);
+    return [style.borderTopStyle, Number.parseFloat(style.borderTopWidth)];
+  };
+  expect(border(1)).toEqual(['dashed', 1]);
+  expect(border(3)).toEqual(['solid', 1]);
+  // Below 3 px a browser draws a double border as one line.
+  expect(border(4)).toEqual(['double', 3]);
+});
 test('beam off retains the item box and removes all beam and ring instances', () => {
   const { frame, sim, loot, setRules } = setup(3);
   const mat = new THREE.MeshBasicMaterial();

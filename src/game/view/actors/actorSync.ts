@@ -213,6 +213,7 @@ export function createActorSync({
       playerGlowInput.staticDebt = row.player.staticDebt ?? 0;
       playerGlowInput.qualityTier = ctx.quality.tier;
       playerGlowInput.reducedMotion = ctx.reducedMotion;
+      playerGlowInput.reduceFlashing = ctx.reduceFlashing;
       ctx.effectPreview?.tint(playerGlowInput);
       playerGlowPos.x = a.x;
       playerGlowPos.z = a.z;

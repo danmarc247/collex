@@ -1,5 +1,6 @@
 /** Gate of Outpost-04: Sector I zones with their locks, and the way to Outpost II. */
 import { h } from '../dom';
+import { keyHints } from '../keyHints';
 import { STR } from '../strings';
 import { type StationCtx, section } from './common';
 import { buildOutpostGate, zoneBadge } from './outpostGate';
@@ -34,6 +35,6 @@ export function buildGate(c: StationCtx): HTMLElement[] {
     section(STR.gate.sector1Title, zones),
     section(STR.gate.transitTitle, transit),
     h('p', { class: 'best-depth', text: `${STR.gate.cleared}: ${s.telemetry.sectorsCleared}` }),
-    h('p', { class: 'best-depth', text: STR.gate.atlasHint }),
+    h('p', { class: 'best-depth', text: STR.gate.atlasHint(keyHints(s.settings).of('worldMap')) }),
   ];
 }

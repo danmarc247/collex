@@ -1,12 +1,14 @@
 import { debugViewAvailable } from './debugAccess';
 import { combatReviews, outpost } from './reviewsCombat';
 import { operatorReviews } from './reviewsOperators';
+import { surfaceReviews } from './reviewsSurfaces';
 
 const floor = { ...outpost, issue: '#21', level: 24, weapon: 'rifle' } as const;
 
 /** Only ready checks awaiting a decision belong here. IDs double as stable review links. */
 export const reviews = [
   ...combatReviews,
+  ...surfaceReviews,
   {
     ...outpost,
     id: 'dialogue-room',
@@ -277,7 +279,7 @@ export const reviews = [
     look: 'ferrofluid_forge',
     level: 12,
     check:
-      'You stand hot on a ferrofluid pool with coolant vials and traction cleats. The cleats strap on at once and a vial breaks when the rig would overheat. Run over the pool: judge the drift, both sounds, the blue sparks and the counts beside the heat meter.',
+      'You stand hot on a ferrofluid pool with coolant vials, traction cleats and a heat shield. The cleats strap on at once and a vial breaks when the rig would overheat. Run over the pool: judge the drift, both sounds, the blue sparks and what the dock says beside the heat meter about shield, vials and cleats. Pointing at a bar names it.',
   },
   {
     ...outpost,
@@ -346,7 +348,7 @@ export const reviews = [
     id: 'telemetry-wall',
     issue: 'Collex-q5vp.16',
     check:
-      'You stand at the telemetry wall of Outpost I. Check the three lit plaques, then open it with F or L and read the panel.',
+      'You stand at the telemetry wall of Outpost I. Check the three lit plaques, then open it with F or L and read the panel: 27 rares, a fastest run of 13:25, three cleared Zones.',
   },
   {
     ...outpost,

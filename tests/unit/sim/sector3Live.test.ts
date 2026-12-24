@@ -10,6 +10,7 @@ import { createNarrator } from '../../../src/game/story/narrator';
 import { createSim } from '../../../src/sim/create';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 import { step } from '../../../src/sim/step';
+import { getAilmentState } from '../../../src/sim/systems/ailments';
 import {
   authorizeSector3Outpost3,
   deploySector3Zone,
@@ -129,8 +130,8 @@ describe('Sector III mechanics act on the generated level', () => {
     },
   );
 
-  test('polarized_prism: standing in a beam costs HP and builds up, a dodge keeps the HP', () => {
-    let buildup = 0;
+  test('polarized_prism: standing in a beam costs HP and builds up burn, a dodge avoids both', () => {
+    let burn = 0;
     const hpAfterBeamStep = (iframes: number): number => {
       const sim = deployed('polarized_prism');
       step(sim, noActions());
@@ -143,12 +144,13 @@ describe('Sector III mechanics act on the generated level', () => {
       const p = player(sim).get(Player);
       if (p) player(sim).set(Player, { ...p, iframes });
       step(sim, noActions());
-      buildup = readGalleryRuntime(sim)?.laserPrism?.targetCooldowns.player?.opticBuildup ?? 0;
+      burn = getAilmentState(sim).burn.buildup;
       return player(sim).get(Health)?.hp ?? 0;
     };
     const dodged = hpAfterBeamStep(30);
+    expect(burn).toBe(0);
     expect(hpAfterBeamStep(0)).toBeLessThan(dodged);
-    expect(buildup).toBeGreaterThan(0);
+    expect(burn).toBeGreaterThan(0);
   });
 
   test.each([1, 7, 42, 108])('triptych seed %i: monoliths are reachable', (seed) => {

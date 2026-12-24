@@ -19,7 +19,7 @@ function sameHazards(a: Sector2HazardHudStateContract, b: Sector2HazardHudStateC
     a.heatShieldTier === b.heatShieldTier &&
     a.heatShieldCharge === b.heatShieldCharge &&
     a.heatShieldMaxCharge === b.heatShieldMaxCharge &&
-    a.heatShieldRemainingTicks === b.heatShieldRemainingTicks &&
+    Math.ceil(a.heatShieldRemainingTicks / 60) === Math.ceil(b.heatShieldRemainingTicks / 60) &&
     a.ferrofluidSurgePhase === b.ferrofluidSurgePhase &&
     a.ferrofluidSurgeLevel === b.ferrofluidSurgeLevel &&
     a.speedMultiplier === b.speedMultiplier &&

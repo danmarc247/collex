@@ -1,6 +1,7 @@
 import { type Item, type ItemSlot, TIER_COLORS, TIER_NAMES, type Tier } from '../../sim/items';
 import { FINALE_PLACE } from '../../sim/level';
 import { observeTerminal } from '../../sim/observations';
+import { clearedCampaignZones } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
 import type { TerminalEquippedEntry, TerminalReadModel } from './types';
 
@@ -70,7 +71,9 @@ export function buildTerminalReadModel(sim: Sim | null | undefined): TerminalRea
   const entropy = clampInt(run?.friction, 0, 100, 0);
   const kills = clampInt(run?.kills, 0, 999_999, 0);
   const deaths = clampInt(run?.deaths, 0, 999_999, 0);
-  const sectorsCleared = clampInt(run?.sectorsCleared, 0, 999, 0);
+  // The run counts every clear, repeats too; saves without Zone records have nothing better.
+  const zonesCleared = sim?.level ? clearedCampaignZones(sim) : 0;
+  const sectorsCleared = zonesCleared || clampInt(run?.sectorsCleared, 0, 15, 0);
   const fellFor = clampInt(run?.fellFor, 0, 999_999, 0);
 
   const depth = clampInt(run?.depth, 0, 4, 0);

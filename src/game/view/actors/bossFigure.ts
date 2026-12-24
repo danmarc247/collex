@@ -92,6 +92,11 @@ export function bossCage(
   out.compose(_p.set(x, height * 0.5, z), _q.setFromAxisAngle(UP, t * 1.8), _s);
 }
 
+/** How bright an immune boss glows: a swing of 2.4 per second, below the three that are safe. */
+export function immuneGlow(time: number, calm: boolean): number {
+  return calm ? 1.5 : 1.15 + 0.65 * Math.sin(time * 15);
+}
+
 export interface BossFigure {
   readonly spec: BossModelSpec;
   readonly group: THREE.Group;

@@ -34,11 +34,11 @@ export interface AdaptiveConfig {
 
 export const ADAPTIVE_DEFAULTS: Omit<AdaptiveConfig, 'budgetMs'> = {
   floor: 0.6,
-  down: 0.9,
+  down: 0.85,
   up: 0.05,
-  overFactor: 1.2,
+  overFactor: 1.1,
   underFactor: 1.08,
-  overSeconds: 1,
+  overSeconds: 0.65,
   underSeconds: 4,
   maxUnderSeconds: 32,
   backoffWindow: 10,

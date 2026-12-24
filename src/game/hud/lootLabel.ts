@@ -1,10 +1,12 @@
 import { TIER_NAMES, type Tier } from '../../sim/items';
 import { h, setAttr, setStyle, setText } from './dom';
 import { tierPips, tierShape } from './icons';
+import type { KeyHints } from './keyHints';
 import { tierVar } from './rarity';
 import type { LootLabel } from './state';
 
 interface LootNodeRefs {
+  hint: HTMLElement;
   pips: HTMLElement;
   name: HTMLElement;
   id: number;
@@ -33,15 +35,22 @@ function paintLootLabel(node: HTMLElement, r: LootNodeRefs, l: LootLabel) {
   setStyle(node, 'color', color);
   setStyle(node, 'transform', `var(--loot-placement, translate(${Math.round(l.x)}px, ${Math.round(l.y)}px))`);
   setStyle(node, 'border-style', tier >= 4 ? 'double' : tier >= 2 ? 'solid' : 'dashed');
+  // A double border needs 3 px to show two lines.
+  setStyle(node, 'border-width', tier >= 4 ? '3px' : '1px');
 }
 
 export function createLootButtons(onPickup?: (id: number, x?: number, z?: number) => void) {
   const refs = new WeakMap<HTMLElement, LootNodeRefs>();
+  let hintText = '';
   return {
+    setKeys(keys: KeyHints) {
+      const key = keys.of('interact', 'KeyE');
+      hintText = key ? `[${key}]` : '';
+    },
     create: () => {
       const pips = h('span', { class: 'loot-pips' });
       const name = h('span', { class: 'loot-name' });
-      const hint = h('span', { class: 'loot-hint', text: '[E]' });
+      const hint = h('span', { class: 'loot-hint' });
       const node = h(
         'button',
         { type: 'button', class: 'loot', 'data-testid': 'loot-label' },
@@ -49,7 +58,7 @@ export function createLootButtons(onPickup?: (id: number, x?: number, z?: number
         name,
         hint,
       );
-      const ref: LootNodeRefs = { pips, name, id: -1 };
+      const ref: LootNodeRefs = { pips, name, hint, id: -1 };
       refs.set(node, ref);
       node.addEventListener('pointerdown', (e) => {
         e.stopPropagation?.();
@@ -65,7 +74,10 @@ export function createLootButtons(onPickup?: (id: number, x?: number, z?: number
     },
     paint: (node: HTMLElement, l: LootLabel) => {
       const ref = refs.get(node);
-      if (ref) paintLootLabel(node, ref, l);
+      if (ref) {
+        setText(ref.hint, hintText);
+        paintLootLabel(node, ref, l);
+      }
     },
   };
 }

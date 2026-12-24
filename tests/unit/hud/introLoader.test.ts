@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { getOutpostBootLines, startIntroLoader } from '../../../src/game/hud/introLoader';
+import { getOutpostBootLines } from '../../../src/game/hud/bootLines';
+import { startIntroLoader } from '../../../src/game/hud/introLoader';
 import { createTitle } from '../../../src/game/hud/menus/title';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
@@ -321,7 +322,7 @@ function installDom(opts: { search?: string; reducedMotion?: boolean } = {}) {
   };
   let nextRaf = 1;
   const activeRafs = new Set<number>();
-  const raf = vi.fn(() => {
+  const raf = vi.fn((_draw: FrameRequestCallback) => {
     const id = nextRaf++;
     activeRafs.add(id);
     return id;
@@ -411,6 +412,33 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
       loader.dispose();
       expect(doc.querySelectorAll('.intro-loader')).toHaveLength(0);
       vi.unstubAllGlobals();
+    }
+  });
+
+  test('with Reduce flashing the loader draws no glitch, without it the pattern shakes', async () => {
+    for (const reduce of [true, false]) {
+      const { raf } = installDom();
+      const moves: [number, number][] = [];
+      const ctx = new Proxy({} as Record<string, unknown>, {
+        get: (target, key) =>
+          key === 'translate'
+            ? (x: number, y: number) => moves.push([x, y])
+            : (target[String(key)] ?? (() => {})),
+      });
+      const getContext = vi.spyOn(StubElement.prototype, 'getContext').mockReturnValue(ctx as never);
+      const loader = startIntroLoader(true, undefined, Promise.resolve(reduce));
+      await Promise.resolve();
+      await Promise.resolve();
+      const t0 = performance.now();
+      for (let ms = 100; ms < 1200; ms += 50) raf.mock.calls.at(-1)?.[0](t0 + ms);
+      loader.dispose();
+      getContext.mockRestore();
+      vi.unstubAllGlobals();
+
+      // The first move of each picture goes to the middle, plus the shake of the glitch.
+      const shaken = moves.filter(([x, y]) => x > 0 && (x !== 640 || y !== 360));
+      expect(moves.length).toBeGreaterThan(20);
+      expect(shaken.length > 0).toBe(!reduce);
     }
   });
 

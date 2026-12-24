@@ -88,6 +88,20 @@ export function syllable([pitch, ms, scale, palette, bend, air]: Style, variant:
   return samples;
 }
 
+/** Heard only when a speaker has no entry above, which is a mistake in the story: it is reported. */
+const stranger: Style = [160, 100, 1, 'aoie', 0.1, 0.2];
+const strangers = new Set<string>();
+
+function styleOf(name: string): Style {
+  const style = Object.hasOwn(styles, name) ? styles[name] : undefined;
+  if (style) return style;
+  if (!strangers.has(name)) {
+    strangers.add(name);
+    console.error(`Speaker "${name}" has no voice in dialogueVoice.ts`);
+  }
+  return stranger;
+}
+
 export function createDialogueVoice(bus: GainNode) {
   const ctx = bus.context;
   let active: AudioBufferSourceNode | undefined;
@@ -116,9 +130,8 @@ export function createDialogueVoice(bus: GainNode) {
       return;
     }
     if (now < next || !/[\p{L}\p{N}]/u.test(glyph)) return;
-    const style = styles[name] ?? [160, 100, 1, 'aoie', 0.1, 0.2];
     const variant = ((glyph.codePointAt(0) ?? 0) + index++ * 5) % 12;
-    const samples = syllable(style, variant);
+    const samples = syllable(styleOf(name), variant);
     const buffer = ctx.createBuffer(1, samples.length, rate);
     buffer.copyToChannel(samples, 0);
     const source = ctx.createBufferSource();

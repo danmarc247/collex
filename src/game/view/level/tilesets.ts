@@ -1,9 +1,8 @@
 /**
  * Modular Regional Hex Tileset Registry (21 visual ecosystems: 5 Sector Hubs + 15 Zones + 1 Finale, grounded in style-refs/).
  *
- * Each tileset defines its own floor treatment, stepped hex wall geometry/shader,
- * landmark projection walls, portal pattern, lighting contrast, and matched enemy
- * treatment — never just a uniform color tint swap.
+ * Each tileset defines its own floor, stepped hex walls, landmark projection walls, portal pattern,
+ * lighting contrast and matched enemy treatment — never just a uniform color tint swap.
  *
  * Supports `?tileset=<id>` URL override for instant inspection of any of the 21 tilesets.
  */
@@ -107,6 +106,7 @@ export type WallStyleMode =
   | 'vellum_ink' // ref-28: pure white walls with razor-thin black/crimson architectural drafting edges
   | 'amber_spore' // ref-29: espresso-black walls rimmed with molten honey-gold droplets
   | 'cyanotype_wall' // ref-33: deep Prussian-blue walls with chalk-white exposed polygonal seams
+  | 'prism_crystal' // ref-38: ruby crystal plates, single faces with a dim turquoise chevron
   | 'triptych_white'; // ref-19: blinding ice-white 3-panel triptych screens divided by black mullions
 
 export type EnemyTreatment =
@@ -511,12 +511,12 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     fogDensity: 0.013,
     ambientScale: 0.34,
     floorMode: 'mirror_bloom',
-    wallMode: 'waterfall_projection',
+    wallMode: 'prism_crystal',
     enemyTreatment: 'filigree_monolith',
     primaryAccent: 0x18e0d0,
     secondaryAccent: 0xff2442,
     floorTint: 0x1c0a0f,
-    wallTint: 0x200c12,
+    wallTint: 0x4a0f1c,
     wallTopTint: 0x000000,
     wallEdgeTint: 0x702838,
     wallHeightScale: 1.18,

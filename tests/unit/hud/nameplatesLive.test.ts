@@ -227,6 +227,13 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     check(3, 'LV 10', 'even', THREAT_BAND_HEX.even);
     check(4, 'LV 11', 'elevated', THREAT_BAND_HEX.elevated);
     check(5, 'LV 12', 'danger', THREAT_BAND_HEX.danger);
+
+    const nameOf = (id: number) =>
+      root.querySelector(`[data-enemy-id=${id}]`)?.querySelector('[data-testid=ebar-name]');
+    expect(nameOf(1)?.textContent).toBe('');
+    expect(nameOf(1)?.hidden).toBe(true);
+    expect(nameOf(4)?.textContent).toBe('ELITE ENFORCER');
+    expect(nameOf(4)?.hidden).toBe(false);
   });
 
   test('renders thin Energy sub-bar only for enemies with energy, shield, or caster state', () => {

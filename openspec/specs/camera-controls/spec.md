@@ -17,8 +17,8 @@ The play camera SHALL be a perspective camera looking down at the follow point f
 - **WHEN** the window is resized to 1600 by 900
 - **THEN** the camera aspect is 1.778
 
-#### Scenario: Snap in the hub and in test mode
-- **WHEN** the hub is entered, or any level is entered in test mode
+#### Scenario: Snap in test mode
+- **WHEN** any level is entered in test mode
 - **THEN** the camera snaps to the start point without smoothing
 
 #### Scenario: Look-at height
@@ -40,14 +40,14 @@ At the default azimuth 45 degrees the camera stands at the follow point plus (7.
 The field of view lies in the 44 to 60 degree range of `GAME.md`.
 
 ### Requirement: Fly-by on entering a sector
-When a sector is entered outside test mode the camera SHALL play a 2.0 s fly-by instead of snapping: it starts 15.5 m further out, with the focus 4.5 m east and 3.5 m north of the follow point, with its azimuth lowered by 0.52 rad (30 degrees), and settles onto the normal play view with a logarithmic ease-out. Fixed views SHALL not fly by, and the fly-by SHALL never change the simulation.
+When a sector is entered outside test mode the camera SHALL play a 2.0 s fly-by instead of snapping: it starts 15.5 m further out, with the focus 4.5 m east and 3.5 m north of the follow point, with its azimuth lowered by 0.52 rad (30 degrees), and settles onto the normal play view with a logarithmic ease-out. Hubs SHALL get a much shorter move of 0.65 s and the opening its own orbit (`map-arrivals`). Fixed views SHALL not fly by, and the fly-by SHALL never change the simulation.
 
 #### Scenario: Fly-by length
 - **WHEN** a sector is entered in a normal session
 - **THEN** the camera is back on the play view after 2.0 s and its distance equals the zoom goal
 
-#### Scenario: No fly-by in the hub or tests
-- **WHEN** the hub is entered, or `?test=1` is active
+#### Scenario: No fly-by in tests
+- **WHEN** `?test=1` is active
 - **THEN** the camera snaps and no fly-by plays
 
 ### Requirement: Rotation about the map
@@ -249,7 +249,7 @@ Input SHALL be a data table from action names to key codes and mouse buttons. Th
 | Rotate camera left | Z | held |
 | Rotate camera right | X | held |
 | Pause | Escape | pressed; closes a panel first |
-| Click-to-move | right mouse button | pressed, sets a goal at the pointer's ground point |
+| Attack on the spot | right mouse button | held |
 | Orbit drag | middle mouse button plus horizontal movement | 0.006 rad per pixel |
 | Zoom | wheel | sign of the delta |
 | Aim | pointer position | ground point under the pointer |
@@ -271,7 +271,7 @@ The input layer SHALL ignore key events from text fields, selects and text areas
 
 #### Scenario: Right click is not a menu
 - **WHEN** the right mouse button is pressed on the canvas
-- **THEN** no context menu opens and the click-to-move flag is set for that frame
+- **THEN** no context menu opens and the right button counts as held
 
 ### Requirement: Pointer aim on the ground
 The aim point SHALL be the intersection of the ray through the pointer with the ground plane (y = 0). When the ray does not meet the ground (pointer above the horizon in a low view) the previous aim point SHALL stay. The minimap SHALL rotate with the camera azimuth so that screen up stays up.

@@ -121,6 +121,37 @@ describe('visited rooms', () => {
 });
 
 describe('classic fog of war', () => {
+  test('both maps dim and desaturate an exit behind a wall, then restore its colour', async () => {
+    const dots: HudState['dots'] = [{ ...at(28, 30), kind: 'exit' }];
+    const strokes = new Map<string, string[]>();
+    const original = CanvasRenderingContext2D.prototype.stroke;
+    const spy = vi.spyOn(CanvasRenderingContext2D.prototype, 'stroke').mockImplementation(function (
+      this: CanvasRenderingContext2D,
+      path?: Path2D,
+    ) {
+      const id = this.canvas.dataset.testid;
+      if (id && this.lineWidth === 1.25) {
+        const list = strokes.get(id) ?? [];
+        list.push(`${this.strokeStyle} ${this.globalAlpha.toFixed(2)}`);
+        strokes.set(id, list);
+      }
+      Reflect.apply(original, this, path ? [path] : []);
+    });
+    try {
+      await drawn(state({ me: { ...at(26, 30), angle: 0 }, dots }));
+      mm.setExpanded(true);
+      for (const col of [26, 32, 26]) {
+        strokes.clear();
+        await drawn(state({ me: { ...at(col, 30), angle: 0 }, dots }));
+        for (const id of ['hud-minimap', 'minimap-overlay-canvas']) {
+          expect(strokes.get(id), id).toContain(col === 32 ? '#ffffff 0.45' : '#18e0d0 1.00');
+        }
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   test('4K tactical map fits the Auto HUD and distinguishes explored floor from fog', async () => {
     await page.viewport(3840, 2160);
     try {

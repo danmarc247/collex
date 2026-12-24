@@ -46,6 +46,7 @@ import {
   stepFloorHazards,
   stepPrologue,
   stepProvingBay,
+  stepSector1Record,
   stimInjected,
   stimStep,
   survivalPassiveStep,
@@ -275,6 +276,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       dead: r.flow === 'dead' || P.state === 'dead',
       stillSteps: P.stillSteps,
       level: s.level,
+      brokenProps: s.brokenProps,
       x: pos.x,
       z: pos.z,
       stims: inv.stims,
@@ -345,6 +347,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   }
   stepPrologue(s);
   recordHubBountyEvents(s);
+  stepSector1Record(s);
   godStep(s);
   checkTravel(s, actions);
   // Combat after perception is heard once on the next step, unless the level changed.

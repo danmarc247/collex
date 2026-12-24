@@ -54,7 +54,7 @@ export {
 export { equipmentSheet } from './buildSheet';
 export { type FinaleStory, finaleMissing, isOutpostOpen } from './campaignGate';
 export { isPostFinaleFreeroam } from './campaignOver';
-export { applyPaidEnemies } from './campaignXp';
+export { applyPaidEnemies, clearedCampaignZones } from './campaignXp';
 export {
   CHASSIS_ENDGAME_STAGE_LEVEL,
   CHASSIS_MID_STAGE_LEVEL,
@@ -73,7 +73,13 @@ export {
   setActiveChassisProfile,
 } from './chassisProfiles';
 export { moveCircle } from './collide';
-export { corpseStep, getEnemyLiveState, spawnEnemy } from './combat';
+export {
+  ARMOR_SHRED_FACTOR,
+  corpseStep,
+  getEnemyLiveState,
+  getPlayerArmorShredSteps,
+  spawnEnemy,
+} from './combat';
 export type { EnemyLiveState } from './combat/enemyState';
 export type { DamageCause, DamageSource } from './damageCause';
 export { type KillingBlow, readDamageHistory, readKillingBlow } from './damageHistory';
@@ -156,6 +162,7 @@ export {
   HubBountiesSchema,
   type HubBountiesState,
   type RareAffixIntel,
+  SECTOR1_CAPSTONE_BOSS,
   type Sector1DeploymentOption,
   type Sector1ThreatDossier,
   type Sector1WingIndex,
@@ -185,6 +192,7 @@ export {
 } from './loadoutPreview';
 export {
   CURRENCY_VACUUM_RADIUS,
+  currencyReach,
   MANUAL_GEAR_PICKUP_RADIUS,
   pickupNearestItemDrop,
   pickupStep,
@@ -254,6 +262,7 @@ export {
   sectorProgressFromSave,
   sectorProgressToSave,
 } from './saveBridges/sector1Progress';
+export { initSector1Record, sector1RecordToSave, stepSector1Record } from './sector1Record';
 export {
   authorizeOutpost3Exit,
   canTravelFromSector2ToHub,

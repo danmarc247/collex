@@ -13,6 +13,10 @@ The conversation SHALL play short synthesized gibberish during character text re
 - **WHEN** a character speaks under a job tag and a name in different outposts
 - **THEN** both use the same voice and other characters have distinct styles
 
+#### Scenario: Unknown speaker
+- **WHEN** a story line or a bark names a speaker that has no name and voice of its own
+- **THEN** a test fails, and the running game reports the speaker as an error once instead of using a stand-in voice unnoticed
+
 #### Scenario: Page playback
 - **WHEN** the cursor moves between speakers and stage directions
 - **THEN** only the active speaker sounds and stage directions are unvoiced

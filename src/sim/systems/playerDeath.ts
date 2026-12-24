@@ -1,5 +1,6 @@
 /** The death of the player, by a hit or by an ailment. */
 import { Player, Position, Run, Velocity } from '../world/traits';
+import { clearPlayerArmorShred } from './combat/armorShred';
 import { emit, must, run, type SimInternal } from './internal';
 
 let book: ((sim: SimInternal) => void) | null = null;
@@ -19,6 +20,7 @@ export function playerDies(sim: SimInternal): void {
   pe.set(Player, P);
   pe.set(Velocity, { x: 0, z: 0 });
   sim.p.stimSteps = 0;
+  clearPlayerArmorShred(sim);
   const r = run(sim.world);
   r.flow = 'dead';
   r.streak = 0;

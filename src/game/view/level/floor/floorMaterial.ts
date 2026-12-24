@@ -62,6 +62,9 @@ export const DRY_FLOOR_MIN_ROUGHNESS = 0.58;
  */
 export const FLOOR_ENV_MAP_INTENSITY = 0.72;
 
+/** Light the drops of Amber Dew give off by themselves, far below the marks of an attack. */
+export const AMBER_DEW_GLOW = 0.2;
+
 export interface FloorMaterialOptions {
   maps: SurfaceMaps;
   look: FloorLook;
@@ -93,7 +96,12 @@ interface Finish {
   albedo: Vec3Node;
   rough: FloatNode;
   metal: FloatNode;
+  /** Brightness of the scan before tinting; 0 without a tileset floor. */
+  light: FloatNode;
 }
+
+/** Lowest roughness of dry ground: the shared floor, or that of a place whose floor is meant to shine. */
+const dryMinimum = (o: FloorMaterialOptions) => o.surface?.look.minRoughness ?? DRY_FLOOR_MIN_ROUGHNESS;
 
 /** Albedo and finish of the dry ground (before seams, water, and paint). */
 function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
@@ -114,8 +122,9 @@ function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
     }
     return {
       albedo,
-      rough: orm.g.mul(t.roughness).clamp(DRY_FLOOR_MIN_ROUGHNESS, 1),
+      rough: orm.g.mul(t.roughness).clamp(dryMinimum(o), 1),
       metal: orm.b.max(float(0.35)).mul(t.metalness),
+      light: scan.r,
     };
   }
   const ts = o.tileset;
@@ -125,6 +134,7 @@ function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
     albedo: tintedAlbedo(maps.color, uvT, baseTint, ts?.whiteMode ? 0.28 : look.contrast),
     rough: orm.g.mul(look.roughness).clamp(DRY_FLOOR_MIN_ROUGHNESS, 1),
     metal: orm.b.mul(look.metalness),
+    light: float(0),
   };
 }
 
@@ -183,7 +193,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     .mul(hexVar)
     .mul(grime)
     .mul(mix(float(1), float(wetDark), max(wetAlbedo.mul(0.82), hexGroove.mul(0.7))));
-  let rough: FloatNode = isAsphalt && !white ? g.rough.mul(1.08).clamp(DRY_FLOOR_MIN_ROUGHNESS, 1) : g.rough;
+  let rough: FloatNode = isAsphalt && !white ? g.rough.mul(1.08).clamp(dryMinimum(o), 1) : g.rough;
   let metal: FloatNode = g.metal;
 
   if (o.detail && !white) {
@@ -199,7 +209,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
       wetRoughness: PUDDLE_MIN_ROUGHNESS,
     });
     albedo = mix(albedo, wear.colorNode, o.flooded ? 0.08 : 0.11);
-    rough = mix(rough, wear.roughnessNode, 0.12).clamp(DRY_FLOOR_MIN_ROUGHNESS, 1);
+    rough = mix(rough, wear.roughnessNode, 0.12).clamp(dryMinimum(o), 1);
   }
 
   if (t) {
@@ -261,14 +271,9 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     const seamGlow = hex.edge.mul(0.55).mul(tPulse).mul(float(1).sub(coverage));
     foundryEmissive = foundryEmissive.add(vec3(0.95, 0.56, 0.14).mul(seamGlow.mul(0.42)));
   } else if (ts?.id === 'amber_dew') {
-    const dewNoise = mx_noise_float(p.mul(1.8).add(vec2(o.uniforms.time.mul(0.08), 0)))
-      .mul(0.5)
-      .add(0.5);
-    const dewGlint = smoothstep(0.45, 0.85, dewNoise)
-      .mul(max(wetSpec, float(0.18)))
-      .mul(float(1).sub(coverage));
-    foundryAlbedo = mix(foundryAlbedo, vec3(0.48, 0.28, 0.06), dewGlint.mul(0.35));
-    foundryEmissive = foundryEmissive.add(vec3(0.88, 0.56, 0.12).mul(dewGlint.mul(0.34)));
+    // The honey drops of the set (its only bright pixels) hold a little light of their own. Nothing moves.
+    const dew = smoothstep(0.08, 0.5, g.light).mul(float(1).sub(coverage));
+    foundryEmissive = foundryEmissive.add(vec3(0.88, 0.5, 0.1).mul(dew.mul(AMBER_DEW_GLOW)));
   } else if (ts?.id === 'hub_foundry') {
     const gratePulse = sin(o.uniforms.time.mul(1.6).add(p.x.mul(0.4)))
       .mul(0.2)

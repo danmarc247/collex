@@ -25,12 +25,7 @@ export function createViewport(deps: {
 }): Viewport {
   const { canvas, renderer, rig, quality, testMode } = deps;
   // The tier's capped base times the adaptive scale; test mode stays at 1.
-  const adaptive = createAdaptiveResolution({
-    budgetMs: quality.frameBudgetMs,
-    overFactor: 1.1,
-    overSeconds: 0.65,
-    down: 0.85,
-  });
+  const adaptive = createAdaptiveResolution({ budgetMs: quality.frameBudgetMs });
   const cssSize = { w: 0, h: 0 };
   let base = 0;
   const applySize = (w: number, h: number) => {
