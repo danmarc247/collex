@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
+import { mergeBindings } from '../../../src/engine/bindings';
 import { OUTPOST_04_TERMINAL_PLACEMENT, TerminalInteractionController } from '../../../src/game/worldUi';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { Player, Position, Run } from '../../../src/sim/world/traits';
@@ -115,6 +116,31 @@ describe('world-space UI: TerminalInteractionController', () => {
       // Pointer at screen center hits the screen mesh
       const hit = ctrl.view.raycastScreenUv(0, 0, camera);
       expect(hit).not.toBeNull();
+    } finally {
+      ctrl.dispose();
+      destroySim(sim);
+    }
+  });
+});
+
+describe('terminal keys follow the player bindings', () => {
+  test('rebound up, down and interact work; the built-in keys stay', () => {
+    const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true });
+    const bindings = mergeBindings({ up: ['KeyI'], down: ['KeyK'], interact: ['KeyL'] });
+    const ctrl = new TerminalInteractionController(sim, { bindings: () => bindings });
+    try {
+      ctrl.forceActivate();
+      expect(ctrl.handleKeyDown('KeyK')).toBe(true);
+      expect(ctrl.getSnapshot().selectedIndex).toBe(1);
+      expect(ctrl.handleKeyDown('KeyI')).toBe(true);
+      expect(ctrl.getSnapshot().selectedIndex).toBe(0);
+      ctrl.handleKeyDown('ArrowDown');
+      expect(ctrl.getSnapshot().selectedIndex).toBe(1);
+      ctrl.handleKeyDown('KeyW');
+      expect(ctrl.getSnapshot().selectedIndex).toBe(0);
+      ctrl.handleKeyDown('ArrowDown');
+      expect(ctrl.handleKeyDown('KeyL')).toBe(true);
+      expect(ctrl.getSnapshot().menu).toBe('equipment_register');
     } finally {
       ctrl.dispose();
       destroySim(sim);

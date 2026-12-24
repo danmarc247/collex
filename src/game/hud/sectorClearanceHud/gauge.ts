@@ -78,6 +78,8 @@ export function createSectorClearanceHud(
   const telegraphCountdownEl = h('span', {
     class: 'sc-telegraph-countdown',
     'data-testid': 'sector-clearance-telegraph-countdown',
+    // Inside an alert: each new value would be read out again.
+    'aria-hidden': 'true',
     text: '2.0S',
   });
   const telegraphBannerEl = h(

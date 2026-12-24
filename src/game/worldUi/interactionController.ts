@@ -1,4 +1,5 @@
 import type * as THREE from 'three/webgpu';
+import { actionOfKey, type Bindings } from '../../engine/bindings';
 import { observeRun, observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/world/sim';
 import { TerminalPresentationController } from './presentation';
@@ -15,6 +16,8 @@ export interface TerminalInteractionOptions {
   readonly reducedMotion?: boolean;
   /** Optional DOM container for an accessible sr-only live region mirror. */
   readonly mirrorHost?: HTMLElement | null;
+  /** The player's key bindings: up, down and interact work here too. */
+  readonly bindings?: () => Bindings;
   /** Optional UI audio cue callback. */
   readonly onUiSound?: (cue: 'hover' | 'click' | 'open' | 'close') => void;
 }
@@ -44,6 +47,7 @@ export class TerminalInteractionController {
   readonly presentation: TerminalPresentationController;
 
   private readonly onUiSound?: (cue: 'hover' | 'click' | 'open' | 'close') => void;
+  private readonly bindings?: () => Bindings;
   private mirrorEl: HTMLElement | null = null;
   private lastMirrorRevision = -1;
   private inProximity = false;
@@ -57,6 +61,7 @@ export class TerminalInteractionController {
       reducedMotion: options?.reducedMotion ?? false,
     });
     this.onUiSound = options?.onUiSound;
+    this.bindings = options?.bindings;
 
     if (options?.mirrorHost && typeof document !== 'undefined') {
       const el = document.createElement('div');
@@ -127,19 +132,24 @@ export class TerminalInteractionController {
     if (!this.isCaptured()) return false;
     const inRange = this.inProximity && !this.suppressedByStation;
 
-    if (code === 'ArrowUp' || code === 'KeyW') {
+    const bindings = this.bindings?.();
+    const action = bindings && actionOfKey(bindings, code);
+    // A binding of the player wins over the built-in meaning of the same key.
+    const nav = action === 'up' || action === 'down' || action === 'interact' ? action : undefined;
+
+    if (nav ? nav === 'up' : code === 'ArrowUp' || code === 'KeyW') {
       this.presentation.applyAction({ type: 'up' }, inRange);
       this.onUiSound?.('hover');
       this.syncMirror();
       return true;
     }
-    if (code === 'ArrowDown' || code === 'KeyS') {
+    if (nav ? nav === 'down' : code === 'ArrowDown' || code === 'KeyS') {
       this.presentation.applyAction({ type: 'down' }, inRange);
       this.onUiSound?.('hover');
       this.syncMirror();
       return true;
     }
-    if (code === 'Enter' || code === 'Space' || code === 'KeyE' || code === 'KeyF') {
+    if (nav === 'interact' || code === 'Enter' || code === 'Space' || code === 'KeyE' || code === 'KeyF') {
       const res = this.presentation.applyAction({ type: 'confirm' }, inRange);
       this.onUiSound?.(res === 'disconnected' ? 'close' : 'click');
       this.syncMirror();

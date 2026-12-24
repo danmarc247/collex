@@ -20,6 +20,7 @@ export {
   HUB_DUCK_GAIN,
   HUB_DUCK_RAMP_MS,
   HUB_GAIN_CEILING_LINEAR,
+  HUB_REFERENCE_VOLUMES,
   HUB_TARGET_LUFS,
   HUB_TRUE_PEAK_DB,
 } from './hubSoundscape/loudness.data';

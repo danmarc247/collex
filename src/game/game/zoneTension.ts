@@ -53,7 +53,8 @@ export function createZoneTension(deps: {
   particles: Pick<QuarksFx, 'burst'> | null;
   musicDriver: MusicLoopDriver | null;
   audio?: Pick<AudioEngine, 'notifyTensionState'> | null;
-  reducedMotion(): boolean;
+  /** The calm settings and the Camera shake and Screen flash sliders, read when used. */
+  settings(): { reducedMotion: boolean; reduceFlashing: boolean; shakeScale: number; flashScale: number };
   /** The Collapse Sequence controls the exposure itself. */
   collapsing(): boolean;
 }): ZoneTension {
@@ -72,10 +73,14 @@ export function createZoneTension(deps: {
   const triggerClimax = (x: number, z: number): void => {
     climaxTimer = CLIMAX_VFX_DURATION;
     climaxCount++;
-    const calm = deps.reducedMotion();
-    screenFlash.flash(calm ? 0.14 : 0.24, 0x9e112b);
-    screenFlash.addPulse(calm ? 0.15 : 0.45);
-    if (!calm) deps.rig.addShake(0.16);
+    const { reducedMotion, reduceFlashing, shakeScale, flashScale } = deps.settings();
+    const calm = reducedMotion || reduceFlashing;
+    const opacity = (calm ? 0.14 : 0.24) * flashScale;
+    if (!reduceFlashing) {
+      if (opacity > 0) screenFlash.flash(opacity, 0x9e112b);
+      screenFlash.addPulse(calm ? 0.15 : 0.45);
+    }
+    if (!reducedMotion && shakeScale > 0) deps.rig.addShake(0.16 * shakeScale);
     deps.particles?.burst(x, 1.25, z, 0xff2442, calm ? 10 : 18);
   };
 
@@ -98,9 +103,12 @@ export function createZoneTension(deps: {
   };
 
   const exposureDip = (): number => {
+    const { reducedMotion, reduceFlashing } = deps.settings();
+    // A sudden darkening and recovery is a flash.
+    if (reduceFlashing) return 0;
     if (climaxTimer > 0) {
       const u = 1 - climaxTimer / CLIMAX_VFX_DURATION;
-      const amplitude = deps.reducedMotion() ? 0.2 : 0.36;
+      const amplitude = reducedMotion ? 0.2 : 0.36;
       return Math.sin(Math.min(1, u / 0.45) * Math.PI) * amplitude;
     }
     return state.visualHints.climaxPowerDip ? 0.14 : 0;

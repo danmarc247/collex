@@ -32,7 +32,7 @@ describe('zone tension on screen', () => {
       screenFlash: createFlashLimiter(),
       particles: { burst },
       musicDriver: music,
-      reducedMotion: () => reducedMotion,
+      settings: () => ({ reducedMotion, reduceFlashing: false, shakeScale: 1, flashScale: 1 }),
       collapsing: () => collapsing,
     });
     return {
@@ -92,5 +92,60 @@ describe('zone tension on screen', () => {
     tension.dispose();
     expect(dip).toHaveBeenCalledWith(0);
     expect(music.dispose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('zone tension under the calm settings', () => {
+  let sim: Sim;
+  beforeEach(() => {
+    sim = createSim({ seed: 7, scene: 'hub' });
+  });
+  afterEach(() => destroySim(sim));
+
+  const climax = (settings: { reduceFlashing: boolean; shakeScale: number; flashScale: number }) => {
+    const dip = vi.fn();
+    const addShake = vi.fn();
+    const burst = vi.fn();
+    const screenFlash = createFlashLimiter();
+    const tension = createZoneTension({
+      sim,
+      scene: new THREE.Scene(),
+      controls: { setClimaxExposureDip: dip } as unknown as PostControls,
+      rig: { addShake },
+      screenFlash,
+      particles: { burst },
+      musicDriver: null,
+      settings: () => ({ reducedMotion: false, ...settings }),
+      collapsing: () => false,
+    });
+    tension.triggerClimax(1, 2);
+    tension.update(HERO, 0.3);
+    const shaken = addShake.mock.calls;
+    return { dip, burst, shaken, screenFlash, tension };
+  };
+  const calm = { reduceFlashing: false, shakeScale: 1, flashScale: 1 };
+
+  test('default sliders: as before', () => {
+    const { shaken, screenFlash, dip } = climax(calm);
+    expect(shaken[0]).toEqual([0.16]);
+    expect(screenFlash.level).toBeCloseTo(0.24);
+    expect(dip.mock.lastCall?.[0]).toBeGreaterThan(0.3);
+  });
+
+  test('Reduce flashing: no exposure dip, no flash, no pulse', () => {
+    const { dip, screenFlash, burst } = climax({ ...calm, reduceFlashing: true });
+    expect(Math.max(...dip.mock.calls.map(([v]) => v as number))).toBe(0);
+    expect(screenFlash.starts).toBe(0);
+    expect(screenFlash.pulse).toBe(0);
+    expect(burst).toHaveBeenCalledWith(1, 1.25, 2, 0xff2442, 10);
+  });
+
+  test('Camera shake and Screen flash sliders scale the climax', () => {
+    const half = climax({ ...calm, shakeScale: 0.5, flashScale: 0.5 });
+    expect(half.shaken[0]).toEqual([0.08]);
+    expect(half.screenFlash.level).toBeCloseTo(0.12);
+    const off = climax({ ...calm, shakeScale: 0, flashScale: 0 });
+    expect(off.shaken).toHaveLength(0);
+    expect(off.screenFlash.starts).toBe(0);
   });
 });

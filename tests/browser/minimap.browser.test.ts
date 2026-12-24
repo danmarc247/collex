@@ -543,3 +543,23 @@ test('transparent mode preserves the pinned hex and restores the panel', async (
     if (shots) await page.screenshot({ path: `${shots}/map-${mode}.png` });
   }
 });
+
+test('the compass letters are at least 12 px', async () => {
+  const fonts: string[] = [];
+  const real = CanvasRenderingContext2D.prototype.fillText;
+  const watch = vi.spyOn(CanvasRenderingContext2D.prototype, 'fillText').mockImplementation(function (
+    this: CanvasRenderingContext2D,
+    ...args: Parameters<typeof real>
+  ) {
+    if (args[0] === 'N') fonts.push(this.font);
+    real.apply(this, args);
+  });
+  try {
+    await drawn(state());
+    expect(fonts.length).toBeGreaterThan(0);
+    for (const font of fonts)
+      expect(Number.parseFloat(/([\d.]+)px/.exec(font)?.[1] ?? '0')).toBeGreaterThanOrEqual(12);
+  } finally {
+    watch.mockRestore();
+  }
+});

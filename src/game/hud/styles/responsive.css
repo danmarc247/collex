@@ -58,7 +58,7 @@
 
 /* Context-aware idle auto-fade (disabled under high-contrast-telemetry via --ui-hud-idle-opacity: 1) */
 .hud[data-hud-autofade="true"][data-hud-context="combat"] .zone-tl {
-  opacity: var(--ui-hud-idle-opacity, 0.58);
+  opacity: var(--ui-hud-idle-opacity, 0.85);
   transition: opacity var(--ui-motion-fast, 120ms) ease;
 }
 .hud[data-hud-autofade="true"][data-hud-context="combat"] .zone-tl:hover {

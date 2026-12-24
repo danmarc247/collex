@@ -125,7 +125,12 @@ function normalizeBossScene(
     clips,
     dispose() {
       for (const g of ownedGeos) g.dispose();
-      for (const m of ownedMats.values()) m.dispose();
+      for (const m of ownedMats.values()) {
+        // A material leaves its pictures on the GPU.
+        m.map?.dispose();
+        m.normalMap?.dispose();
+        m.dispose();
+      }
     },
   };
 }

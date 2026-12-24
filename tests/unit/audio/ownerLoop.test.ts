@@ -99,4 +99,31 @@ describe('owner loop', () => {
     await loop.select('menu', 1);
     expect(sources).toHaveLength(0);
   });
+
+  test('mute and unmute leave the loop playing where it is', async () => {
+    const { loop, load, sources } = setup(['menu.mp3']);
+    await loop.select('menu', 1);
+    await loop.select('menu', 0);
+    await loop.select('menu', 1);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(sources).toHaveLength(1);
+    expect(sources[0]?.stop).not.toHaveBeenCalled();
+  });
+
+  test('a slot that changes while muted stops the old loop and loads nothing', async () => {
+    const { loop, load, sources } = setup(['menu.mp3', 'hub_1.mp3']);
+    await loop.select('menu', 1);
+    await loop.select('menu', 0);
+    await loop.select('hub_1', 0);
+    expect(sources[0]?.stop).toHaveBeenCalled();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  test('nothing starts after dispose', async () => {
+    const { loop, load, sources } = setup(['menu.mp3']);
+    loop.dispose();
+    await loop.select('menu', 1);
+    expect(load).not.toHaveBeenCalled();
+    expect(sources).toHaveLength(0);
+  });
 });

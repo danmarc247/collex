@@ -10,6 +10,7 @@ import { outpostAt } from '../outpostNames';
 import { bindBackdropDismiss, bindDialogKeyboard, createFocusSession } from './dialog';
 import { createDialogueTyping } from './dialogueTyping';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
+import { createPageAnnouncer } from './liveRegion';
 import type { Part } from './part';
 import type { HudIntents, HudState, StoryConversation } from './state';
 import { pageTags, storyLineElement } from './storyLines';
@@ -140,6 +141,7 @@ export function createConversation(
 
   const help = h('small', { 'data-testid': 'story-help' });
   const choicesEl = h('div', { class: 'story-choices' });
+  const announcer = createPageAnnouncer();
   const el = h(
     'section',
     {
@@ -155,6 +157,7 @@ export function createConversation(
     linesEl,
     help,
     choicesEl,
+    announcer.el,
   );
   setHidden(el, true);
 
@@ -189,6 +192,7 @@ export function createConversation(
   const closeConversation = () => {
     if (!isOpen || mustAnswer) return;
     typing.finish();
+    announcer.say('');
     dismissedKey = lastKey;
     isOpen = false;
     activeCount = 0;
@@ -271,6 +275,7 @@ export function createConversation(
     typing.finish();
     const names = lines.map((l) => formatSpeakerDisplayName(l.speaker));
     const tags = pageTags(names);
+    announcer.say(lines.map((l, i) => (names[i] ? `${names[i]}: ${l.line}` : l.line)).join(' '));
     linesEl.replaceChildren(
       ...lines.map((l, i) => storyLineElement(l.line, names[i] ?? null, tags[i] ?? null)),
     );
@@ -369,6 +374,7 @@ export function createConversation(
         choiceIndices = [];
         if (wasOpen) {
           typing.finish();
+          announcer.say('');
           cancelDialogReveal(el);
           syncBackdropBinding();
           focusSession.restore();
@@ -416,6 +422,7 @@ export function createConversation(
     isOpen: () => isOpen,
     close: closeConversation,
     dispose() {
+      announcer.dispose();
       typing.finish();
       listeners.abort();
       unbindBackdrop?.();

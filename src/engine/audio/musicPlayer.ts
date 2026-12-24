@@ -122,7 +122,8 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
     currentTrack: () => trackLabel,
     dispose() {
       this.stop();
-      if (!existingCtx && ctx) void ctx.close();
+      masterGain?.disconnect();
+      if (!existingCtx && ctx) void ctx.close().catch(() => {});
       ctx = null;
       masterGain = null;
     },

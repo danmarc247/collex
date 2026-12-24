@@ -1,5 +1,6 @@
 import type { AudioEngine } from './api';
 import type { HubFlickerLight, HubSoundscapeController, HubSoundscapeOptions } from './hubSoundscape';
+import { HUB_REFERENCE_VOLUMES } from './hubSoundscape/loudness.data';
 
 export type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
 export type {
@@ -31,8 +32,10 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
   let hubSoundscape: HubSoundscapeController | null = null;
   let inHub = false;
   let paused = false;
-  /** Its output bypasses the engine's volume buses, so there is no hub sound at all while those are off. */
+  /** Its output bypasses the engine's volume buses, so it is gone while those are off (and scaled by `level`). */
   let muted = false;
+  /** Master and Ambience against their defaults, applied to its own output. */
+  let level = 1;
   let disposed = false;
   let ducked = false;
   const hubPose = { x: 23.5, z: 17.5, azimuth: 0, tick: 0 };
@@ -50,6 +53,7 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
     if (disposed || muted) return null;
     if (!hubSoundscape) {
       hubSoundscape = createController({ context: core.context ?? null });
+      hubSoundscape.setLevel(level);
       void wakeHubSoundscape();
       if (ducked) {
         hubSoundscape.setOverlayOpen(true);
@@ -72,7 +76,10 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
   core.setVolumes = (volumes) => {
     baseSetVolumes(volumes);
     muted = !(volumes.master > 0 && (volumes.effects > 0 || volumes.ambience > 0));
+    const { master, ambience } = HUB_REFERENCE_VOLUMES;
+    level = (volumes.master / master) * (volumes.ambience / ambience);
     if (muted) disposeHubSoundscape();
+    else hubSoundscape?.setLevel(level);
   };
 
   core.setScene = (theme, depth, lights, place) => {

@@ -6,15 +6,10 @@ import { registerAssetLoaderStatsProvider } from '../libraryProfiler';
 import type { TierName } from '../quality';
 import { createAssetCache } from './assetCache';
 import { floatGeometry } from './floatGeometry';
+import { estimateGeometryBytes, estimateTextureBytes } from './gpuBytes';
 import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from './manifest';
-import {
-  type AssetMemoryStats,
-  type AssetScope,
-  type EvictionResult,
-  estimateGeometryVramBytes,
-  estimateTextureVramBytes,
-} from './memoryBudget';
-import { residencyTracker } from './residency';
+import type { AssetMemoryStats, AssetScope, EvictionResult } from './memoryBudget';
+import { activeAssetScope, residencyTracker, selectAssetScope } from './residency';
 
 export type { AssetMemoryStats, AssetScope, EvictionResult } from './memoryBudget';
 
@@ -58,56 +53,20 @@ const propCache = createAssetCache<string, PropTemplate | null>(residencyTracker
 const CORE_PINNED_SURFACES = new Set<SurfaceId>(['concrete_wall', 'rust']);
 const CORE_PINNED_CHARACTERS = new Set<string>(['auditor', 'hero', 'player']);
 const CORE_PINNED_ANIMS = new Set<string>([CHARACTERS.auditor.anim]);
-let activeAssetScope: AssetScope | undefined;
 
 function resolveSurfaceScope(id: SurfaceId, scope?: AssetScope): AssetScope {
   if (CORE_PINNED_SURFACES.has(id)) return 'core';
-  return scope ?? activeAssetScope ?? 'core';
+  return scope ?? activeAssetScope() ?? 'core';
 }
 
 function resolveCharacterScope(id: CharacterId, scope?: AssetScope): AssetScope {
   if (CORE_PINNED_CHARACTERS.has(id)) return 'core';
-  return scope ?? activeAssetScope ?? 'core';
+  return scope ?? activeAssetScope() ?? 'core';
 }
 
 function resolveAnimScope(family: string, scope?: AssetScope): AssetScope {
   if (CORE_PINNED_ANIMS.has(family)) return 'core';
-  return scope ?? activeAssetScope ?? 'core';
-}
-
-function estimateTextureBytes(tex: THREE.Texture | null | undefined): number {
-  if (!tex) return 0;
-  const img = tex.image as { width?: number; height?: number } | undefined;
-  const w = typeof img?.width === 'number' ? img.width : 0;
-  const h = typeof img?.height === 'number' ? img.height : 0;
-  return estimateTextureVramBytes(w, h, tex.generateMipmaps !== false);
-}
-
-function estimateGeometryBytes(geo: THREE.BufferGeometry): number {
-  const seenBuffers = new Set<ArrayBufferView>();
-  let total = 0;
-
-  if (geo.index?.array) {
-    seenBuffers.add(geo.index.array);
-    total += geo.index.array.byteLength;
-  }
-
-  for (const attr of Object.values(geo.attributes)) {
-    if (!attr) continue;
-    if ('data' in attr && attr.data?.array) {
-      if (!seenBuffers.has(attr.data.array)) {
-        seenBuffers.add(attr.data.array);
-        total += attr.data.array.byteLength;
-      }
-    } else if ('array' in attr && attr.array) {
-      if (!seenBuffers.has(attr.array)) {
-        seenBuffers.add(attr.array);
-        total += attr.array.byteLength;
-      }
-    }
-  }
-
-  return estimateGeometryVramBytes(total);
+  return scope ?? activeAssetScope() ?? 'core';
 }
 
 function collectPropMaps(prop: PropTemplate): Set<THREE.Texture> {
@@ -164,7 +123,7 @@ function estimateAnimBytes(clips: THREE.AnimationClip[], fallbackBytes: number):
 
 /** Mounting a level always selects its budget. Only a scope transition releases old assets. */
 export function activateLevelAssets(scope: AssetScope, tier: TierName): void {
-  const previous = activeAssetScope;
+  const previous = activeAssetScope();
   setAssetMemoryTier(tier);
   setActiveAssetScope(scope);
   if (previous !== undefined && previous !== scope) {
@@ -175,7 +134,7 @@ export function activateLevelAssets(scope: AssetScope, tier: TierName): void {
 
 /** Tags subsequent asset loads with the active Sector scope unless overridden or core-pinned. */
 export function setActiveAssetScope(scope: AssetScope): void {
-  activeAssetScope = scope;
+  selectAssetScope(scope);
 }
 
 /** Evicts and disposes all non-core assets outside the given active Sector scope. */
@@ -306,7 +265,7 @@ export function loadPropModel(
   scope?: AssetScope,
 ): Promise<PropTemplate | null> {
   const key = `${name}:${targetHeight}`;
-  return propCache.load(key, scope ?? activeAssetScope ?? 'core', () =>
+  return propCache.load(key, scope ?? activeAssetScope() ?? 'core', () =>
     gltfLoader
       .loadAsync(url(`assets/props/${name}.glb`))
       .then((g) => {

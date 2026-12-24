@@ -27,7 +27,14 @@ export interface CollapseOptions {
   onPrompt?: () => void;
   /** *Reduce flashing*, asked every frame: the full-screen pattern then stands still. */
   calm?: () => boolean;
+  /** *Reduced motion*, asked every frame: the camera then stays where the game has it. */
+  still?: () => boolean;
 }
+
+/** Under *Reduce flashing* the picture stops short of the whiteout (look.ts starts it at 0.65) … */
+const CALM_PEAK = 0.65;
+/** … and fades to black over the last seconds instead of snapping. */
+const CALM_FADE_S = 8;
 
 /** Whether main game audio must stay paused given tab visibility and collapse phase. */
 export function shouldPauseGameAudio(
@@ -147,9 +154,12 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
 
       if (elapsed <= COLLAPSE.duration) {
         const p = elapsed / COLLAPSE.duration;
-        controls.collapse = p;
+        const calm = options?.calm?.() ?? false;
+        const f = calm ? Math.max(0, (elapsed - COLLAPSE.duration) / CALM_FADE_S + 1) : 0;
+        controls.collapse = calm ? Math.min(p, CALM_PEAK) : p;
+        controls.collapseFade = f * f * (3 - 2 * f);
         controls.collapseSnap = 0;
-        controls.collapseTime = options?.calm?.() ? 0 : elapsed;
+        controls.collapseTime = calm ? 0 : elapsed;
 
         // Camera pullback (0..12s) + FOV inversion (12..25s) + corridor rush (25..48s).
         const pull = Math.min(1, elapsed / 12);
@@ -158,14 +168,16 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
         const dist = 21 + pull * pull * 55 + corr * 45;
         const height = 18 + pull * pull * 64 + corr * 38;
         const swirl = elapsed * (0.18 + corr * 0.9);
-        camera.position.set(
-          focus.x + Math.sin(swirl) * dist * 0.35,
-          height,
-          focus.z + Math.cos(swirl) * dist * 0.35,
-        );
-        camera.fov = 46 + pull * 16 + inv * 74 + corr * 32;
-        camera.updateProjectionMatrix();
-        camera.lookAt(focus.x, 0.9, focus.z);
+        if (!options?.still?.()) {
+          camera.position.set(
+            focus.x + Math.sin(swirl) * dist * 0.35,
+            height,
+            focus.z + Math.cos(swirl) * dist * 0.35,
+          );
+          camera.fov = 46 + pull * 16 + inv * 74 + corr * 32;
+          camera.updateProjectionMatrix();
+          camera.lookAt(focus.x, 0.9, focus.z);
+        }
 
         if (audio && !audio.muted) {
           const now = audio.ctx.currentTime;
@@ -176,13 +188,16 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
         }
       } else if (elapsed < snapEnd) {
         const sp = (elapsed - COLLAPSE.duration) / COLLAPSE.snapDuration;
-        controls.collapse = 1;
-        controls.collapseSnap = sp;
-        controls.collapseTime = options?.calm?.() ? 0 : elapsed;
+        const calm = options?.calm?.() ?? false;
+        controls.collapse = calm ? CALM_PEAK : 1;
+        controls.collapseFade = calm ? 1 : 0;
+        controls.collapseSnap = calm ? 0 : sp;
+        controls.collapseTime = calm ? 0 : elapsed;
         if (sp > 0.85) hardMuteAudio();
       } else {
         hardMuteAudio();
         controls.collapse = 0;
+        controls.collapseFade = 0;
         controls.collapseSnap = 1;
         const next = elapsed >= holdEnd ? 'prompt' : 'hold';
         const reached = next === 'prompt' && phase !== 'prompt';

@@ -192,6 +192,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     narrativeExperiment: opts.worldUiNarrative ?? false,
     reducedMotion: () => settings.current.reducedMotion,
     overlayOpen: () => hud.capturesInput(),
+    bindings: () => settings.current.bindings,
   });
   const isUiCaptured = () => hud.capturesInput() || terminal.captured;
   const playing = () => flow.state === 'playing' && !isUiCaptured();
@@ -261,7 +262,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     screenFlash,
     particles: quarksFx,
     musicDriver: opts.musicDriver ?? null,
-    reducedMotion: () => settings.current.reducedMotion,
+    settings: () => settings.current,
     collapsing: () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
   });
   const offPreview = bindVfxPreview(ctx, orbitalTransition, tension, focus, feedback, quarksFx);

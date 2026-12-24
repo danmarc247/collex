@@ -67,3 +67,25 @@ The audio context SHALL be unlocked by the first click, touch or key press anywh
 
 - **WHEN** a character starts or resumes play
 - **THEN** unlock() runs if the context was still suspended
+
+### Requirement: Hub soundscape follows the sliders
+The spatial soundscape of Outpost-04 SHALL scale with the Master and Ambience sliders, at its loudness ceiling when both are at their defaults (0.8).
+
+#### Scenario: Half Master
+- **WHEN** Master is 0.4 in Outpost-04
+- **THEN** the soundscape plays at half its default gain
+
+#### Scenario: Ambience off
+- **WHEN** Ambience is 0 and Effects is not
+- **THEN** the soundscape is silent
+
+### Requirement: Audio is released
+Audio SHALL NOT be left open or restarted by a disposed part.
+
+#### Scenario: Boot stops early
+- **WHEN** the boot stops before the engine has taken the loader's audio context
+- **THEN** that context is closed
+
+#### Scenario: Disposed during unlock
+- **WHEN** the hub soundscape is disposed while it unlocks
+- **THEN** it stays locked

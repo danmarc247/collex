@@ -205,6 +205,7 @@ export class WallOutlines {
     this.enemies.dispose();
     this.bossLines.dispose();
     this.marker.removeFromParent();
+    this.marker.dispose();
     (this.marker.material as THREE.Material).dispose();
     for (const t of [...this.tints.player, ...this.tints.enemy]) t.dispose();
   }

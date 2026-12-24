@@ -43,6 +43,7 @@ export class HubSoundscapeController {
   private _disposed = false;
   private _overlayOpen = false;
   private _duckGain = 1;
+  private level = 1;
   private _lastTick = -1;
   private _listener: HubListenerPose = { x: 23.5, z: 17.5, azimuth: 0, tick: 0 };
   private _weights: HubZoneWeights = computeHubZoneWeights(23.5, 17.5);
@@ -82,12 +83,19 @@ export class HubSoundscapeController {
       if (isRealtimeAudioContext(this.ctx) && this.ctx.state !== 'running') {
         await this.ctx.resume();
       }
+      if (this._disposed) return false;
       this._unlocked = true;
       this.syncMasterOutput();
       return true;
     } catch {
       return false;
     }
+  }
+
+  /** Volume sliders as a factor on the loudness ceiling; 1 at their default positions. */
+  setLevel(level: number): void {
+    this.level = Number.isFinite(level) && level > 0 ? level : 0;
+    this.syncMasterOutput();
   }
 
   /** Sets conversation/modal overlay state (smooth `-6 dB` duck over `200 ms`, instant in `?test=1`). */
@@ -195,12 +203,13 @@ export class HubSoundscapeController {
 
   private masterGainValue(): number {
     if (this.testMode || !this._unlocked || this._disposed) return 0;
-    return this.graph ? this.graph.master.gain.value : HUB_GAIN_CEILING_LINEAR;
+    return this.graph ? this.graph.master.gain.value : HUB_GAIN_CEILING_LINEAR * this.level;
   }
 
   private syncMasterOutput(): void {
     if (!this.graph) return;
-    const target = this.testMode || !this._unlocked || this._disposed ? 0 : HUB_GAIN_CEILING_LINEAR;
+    const silent = this.testMode || !this._unlocked || this._disposed;
+    const target = silent ? 0 : HUB_GAIN_CEILING_LINEAR * this.level;
     this.graph.master.gain.setValueAtTime(target, this.graph.ctx.currentTime);
   }
 

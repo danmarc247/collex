@@ -53,3 +53,22 @@ On the first start the game SHALL show a still notice about flashing lights with
 #### Scenario: Second start
 - **WHEN** the notice was confirmed before
 - **THEN** the title screen appears directly
+
+### Requirement: Calm Collapse, climax and dioramas
+While *Reduce flashing* is on, the finale Collapse SHALL stay below its whiteout and SHALL fade to black over its last 8 seconds instead of snapping, and a boss climax SHALL cause no exposure dip, flash or colour pulse. While *Reduced motion* is on, the Collapse SHALL leave the camera where the game has it. The hologram diorama of Outpost II SHALL hold its light under either setting.
+
+#### Scenario: Collapse with Reduce flashing
+- **WHEN** the Collapse runs with the setting on
+- **THEN** no whiteout and no snap line is drawn and the picture turns black gradually
+
+#### Scenario: Collapse with Reduced motion
+- **WHEN** the Collapse runs with *Reduced motion* on
+- **THEN** the camera is neither moved nor turned and its field of view stays
+
+#### Scenario: Boss climax with Reduce flashing
+- **WHEN** a boss announces itself with the setting on
+- **THEN** the exposure does not change and no full-screen flash starts
+
+#### Scenario: Outpost II diorama
+- **WHEN** either calm setting is on in Outpost II
+- **THEN** the glow of the diorama stands still

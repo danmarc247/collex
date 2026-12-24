@@ -421,3 +421,49 @@ describe('hubSoundscape', () => {
     expect(baseDisposed).toBe(true);
   });
 });
+
+describe('hub soundscape follows the Master and Ambience sliders', () => {
+  const hubGain = (volumes: { master: number; effects: number; ambience: number }) => {
+    let ctrl: ReturnType<typeof createHubSoundscape> | undefined;
+    const core = {
+      unlocked: true,
+      unlock: async () => {},
+      setScene: () => {},
+      setVolumes: () => {},
+      update: () => {},
+      setPaused: () => {},
+      dispose: () => {},
+    } as unknown as AudioEngine;
+    const engine = attachHubSoundscape(core, () => {
+      ctrl = createHubSoundscape({ context: null, testMode: false });
+      return ctrl;
+    });
+    engine.setVolumes(volumes);
+    engine.setScene('hub', 0, []);
+    return async () => {
+      await engine.unlock();
+      const gain = () => ctrl?.getSnapshot().masterGain ?? 0;
+      return { engine, gain };
+    };
+  };
+  const defaults = { master: 0.8, effects: 0.9, ambience: 0.8 };
+
+  test('default sliders: the loudness of before', async () => {
+    const { gain } = await hubGain(defaults)();
+    expect(gain()).toBeCloseTo(HUB_GAIN_CEILING_LINEAR);
+  });
+
+  test('both sliders scale it, also while it plays', async () => {
+    const { engine, gain } = await hubGain({ ...defaults, master: 0.4 })();
+    expect(gain()).toBeCloseTo(HUB_GAIN_CEILING_LINEAR / 2);
+    engine.setVolumes({ ...defaults, master: 0.4, ambience: 0.2 });
+    expect(gain()).toBeCloseTo(HUB_GAIN_CEILING_LINEAR / 8);
+    engine.setVolumes(defaults);
+    expect(gain()).toBeCloseTo(HUB_GAIN_CEILING_LINEAR);
+  });
+
+  test('Ambience at zero silences it while effects stay on', async () => {
+    const { gain } = await hubGain({ ...defaults, ambience: 0 })();
+    expect(gain()).toBe(0);
+  });
+});

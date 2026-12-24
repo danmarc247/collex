@@ -289,7 +289,7 @@ export function createRadarPainter() {
     ctx.arc(half, half, r, head - 0.12, head + 0.12);
     ctx.stroke();
 
-    ctx.font = `${Math.round(8 * text)}px "IBM Plex Mono", monospace`;
+    ctx.font = `${Math.max(12, Math.round(8 * text))}px "IBM Plex Mono", monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const letters: [string, number, number][] = [

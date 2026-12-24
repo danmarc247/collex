@@ -136,3 +136,14 @@ The build SHALL list the MP3 files present in `public/music/` so absent slots ca
 #### Scenario: Debug line
 - **WHEN** the LIVE STATE tab is open in Amber Dew and `zone_amber_dew.mp3` is absent
 - **THEN** its music slot line reads "zone_amber_dew.mp3 · missing"
+
+### Requirement: Mute keeps the place
+Muting or a Music slider at 0 SHALL let the loop that plays run on unheard, so that unmuting continues it; a disposed player SHALL start nothing.
+
+#### Scenario: Mute and unmute
+- **WHEN** the player mutes and unmutes in the same slot
+- **THEN** the loop goes on without a new request
+
+#### Scenario: After dispose
+- **WHEN** a slot is selected on a disposed player
+- **THEN** no file is requested

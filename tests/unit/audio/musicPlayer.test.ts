@@ -77,3 +77,32 @@ test('stopping an audition while the file is being decoded prevents late playbac
   expect(sources).toHaveLength(0);
   player.dispose();
 });
+
+test('dispose lets go of the output of a borrowed context', async () => {
+  vi.stubGlobal('window', {});
+  const { ctx, gains } = createMockAudioContext();
+  const player = createMusicPlayer(ctx);
+  await player.loadLocalFile({ name: 'a.mp3', arrayBuffer: async () => new ArrayBuffer(8) } as File);
+  player.dispose();
+  expect(gains[0]?.disconnect).toHaveBeenCalled();
+});
+
+test('a context that refuses to close raises no unhandled rejection', async () => {
+  const { ctx, raw } = createMockAudioContext();
+  const refused = Promise.reject(new Error('already closed'));
+  const caught = vi.spyOn(refused, 'catch');
+  raw.close.mockReturnValueOnce(refused);
+  // A constructor that returns the mock.
+  class Borrowed {
+    constructor() {
+      // biome-ignore lint/correctness/noConstructorReturn: the mock stands in for the context
+      return ctx;
+    }
+  }
+  vi.stubGlobal('window', { AudioContext: Borrowed });
+  const player = createMusicPlayer();
+  await player.loadLocalFile({ name: 'a.mp3', arrayBuffer: async () => new ArrayBuffer(8) } as File);
+  player.dispose();
+  expect(caught).toHaveBeenCalled();
+  refused.catch(() => {});
+});

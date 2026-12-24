@@ -48,3 +48,43 @@ The end-to-end suite SHALL run `@axe-core/playwright` on gameplay, pause, settin
 #### Scenario: Report
 - **WHEN** the suite finishes
 - **THEN** the report lists the minor and moderate findings, if any, per screen and size
+
+### Requirement: Screen effect sliders cover boss climaxes
+The *Camera shake* and *Screen flash* sliders SHALL scale the shake and the flash of a boss climax.
+
+#### Scenario: Sliders at zero
+- **WHEN** both sliders are 0 and a boss announces itself
+- **THEN** the camera does not shake and no flash starts
+
+### Requirement: Announce appearances, not clocks
+A status ailment or hazard and the boss alert SHALL be announced once when they appear; their timers and countdowns SHALL be hidden from assistive technology. Each dialogue page SHALL be announced once, whole, however it is typed on screen.
+
+#### Scenario: Burning
+- **WHEN** BURN becomes active and its timer then counts down
+- **THEN** "BURN active" is announced once and no time is read
+
+#### Scenario: Boss alert
+- **WHEN** the summon countdown runs under the boss alert
+- **THEN** the alert is not announced again
+
+#### Scenario: Dialogue page
+- **WHEN** a page is typed letter by letter
+- **THEN** a hidden polite region receives the whole page once
+
+### Requirement: Terminal follows the bindings
+The Outpost-04 terminal SHALL accept the player's keys for up, down and interact besides its built-in keys.
+
+#### Scenario: Rebound keys
+- **WHEN** down is bound to K and the terminal is in use
+- **THEN** K moves the selection down
+
+### Requirement: Faded and small HUD text
+Muted text in a faded HUD zone SHALL keep a contrast of at least 4.5:1, and the compass letters of the radar SHALL be at least 12 px.
+
+#### Scenario: In combat
+- **WHEN** the top-left zone fades during a fight
+- **THEN** its muted text keeps 4.5:1
+
+#### Scenario: Compass
+- **WHEN** the radar is drawn
+- **THEN** N, E, S and W use a font of at least 12 px

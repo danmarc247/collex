@@ -1,6 +1,7 @@
 /** The compliance terminal that stands in Outpost-04: placed with the level, used with E or a click. */
 import * as THREE from 'three/webgpu';
 import type { AudioEngine } from '../../engine/audio/api';
+import type { Bindings } from '../../engine/bindings';
 import type { Sim } from '../../sim/world/sim';
 import type { CameraFocusOverride, CameraRig } from '../camera';
 import type { Probe } from '../hooks';
@@ -37,6 +38,7 @@ export function createWorldTerminal(deps: {
   narrativeExperiment: boolean;
   reducedMotion(): boolean;
   overlayOpen(): boolean;
+  bindings?(): Bindings;
 }): WorldTerminal {
   const { sim, scene, rig, audio } = deps;
   let terminal: TerminalInteractionController | null = null;
@@ -88,6 +90,7 @@ export function createWorldTerminal(deps: {
         narrativeExperimentEnabled: deps.narrativeExperiment,
         reducedMotion: deps.reducedMotion(),
         mirrorHost: deps.mirrorHost,
+        bindings: deps.bindings,
         onUiSound: (cue) => audio?.ui(SOUNDS[cue]),
       });
       scene.add(terminal.view.group);

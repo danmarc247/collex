@@ -3,7 +3,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { floatGeometry } from '../../../../engine/assets';
+import { createTemplateCache, floatGeometry } from '../../../../engine/assets';
 import type { StationKind } from '../../../../sim/level';
 
 export type HubStationGlbId =
@@ -49,7 +49,6 @@ export interface StationTemplate {
 }
 
 let gltfLoader: GLTFLoader | null = null;
-const stationTemplateCache = new Map<HubStationGlbId, Promise<StationTemplate | null>>();
 
 function getLoader(): GLTFLoader {
   if (!gltfLoader) {
@@ -105,27 +104,28 @@ function normalizeMeshPart(mesh: THREE.Mesh): THREE.BufferGeometry {
   return part;
 }
 
-/** All four files hold the same pictures in one material, so any number of stations fits into one drawing. */
-export function loadHubStationTemplate(id: HubStationGlbId): Promise<StationTemplate | null> {
-  let cached = stationTemplateCache.get(id);
-  if (!cached) {
-    cached = loadStationFile(`assets/props/${id}.glb`)
-      .then((gltf) => {
-        gltf.scene.updateMatrixWorld(true);
-        const meshes: THREE.Mesh[] = [];
-        gltf.scene.traverse((obj) => {
-          if (obj instanceof THREE.Mesh) meshes.push(obj);
-        });
-        const [first] = meshes;
-        if (!first || meshes.some((m) => m.material !== first.material))
-          throw new Error(`${id} needs exactly one material`);
-        const parts = meshes.map(normalizeMeshPart);
-        const geometry = mergeGeometries(parts, false);
-        for (const part of parts) part.dispose();
-        return { geometry, material: toNodeMaterial(first.material as THREE.Material, id) };
-      })
-      .catch(() => null);
-    stationTemplateCache.set(id, cached);
-  }
-  return cached;
+/** The pictures a material shows. */
+export function mapsOf(m: THREE.MeshStandardNodeMaterial): (THREE.Texture | null)[] {
+  return [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap];
 }
+
+/** All four files hold the same pictures in one material, so any number of stations fits into one drawing. */
+export const loadHubStationTemplate = createTemplateCache<HubStationGlbId, StationTemplate>(
+  'station',
+  (id) =>
+    loadStationFile(`assets/props/${id}.glb`).then((gltf) => {
+      gltf.scene.updateMatrixWorld(true);
+      const meshes: THREE.Mesh[] = [];
+      gltf.scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) meshes.push(obj);
+      });
+      const [first] = meshes;
+      if (!first || meshes.some((m) => m.material !== first.material))
+        throw new Error(`${id} needs exactly one material`);
+      const parts = meshes.map(normalizeMeshPart);
+      const geometry = mergeGeometries(parts, false);
+      for (const part of parts) part.dispose();
+      return { geometry, material: toNodeMaterial(first.material as THREE.Material, id) };
+    }),
+  ({ geometry, material }) => ({ geometry, textures: mapsOf(material), materials: [material] }),
+);

@@ -6,9 +6,9 @@
  */
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { floatGeometry } from '../../../../engine/assets';
+import { createTemplateCache, floatGeometry } from '../../../../engine/assets';
 import type { OperatorTask } from './operatorMotion';
-import { type HubOperatorGlbId, loadStationFile, toNodeMaterial } from './stationModels';
+import { type HubOperatorGlbId, loadStationFile, mapsOf, toNodeMaterial } from './stationModels';
 import { createOperatorMaterial, SCREEN_PART, type StationPalette } from './stationPalette';
 
 export const OPERATOR_TASKS: Readonly<Record<HubOperatorGlbId, OperatorTask>> = {
@@ -37,6 +37,8 @@ export interface OperatorTemplate {
   readonly arms: { readonly left: OperatorArm; readonly right: OperatorArm };
   /** The idle loop of the file. */
   readonly idle: THREE.AnimationClip;
+  /** The materials of the file, which `material()` copies. */
+  readonly sources: readonly THREE.MeshStandardNodeMaterial[];
   /** A material in the colours of a Sector, or as in the file. Belongs to the caller. */
   material(palette?: StationPalette): THREE.MeshStandardNodeMaterial;
 }
@@ -46,8 +48,6 @@ const HELD_LEFT = /^(?:clipboard_left|hover_tablet|wrist_emitter)/;
 const HELD_RIGHT = /^(?:clipboard_right|probe_)/;
 const LOWER_ARM = /^(?:arms_fore|arms_cuff|hands_)/;
 const ARM_JOINT = /^(?:Shoulder|Arm|ForeArm)_/;
-
-const cache = new Map<HubOperatorGlbId, Promise<OperatorTemplate | null>>();
 
 /** The centre of the points of `mesh` on one side (+1 left, -1 right), highest, lowest or all. */
 function centre(mesh: THREE.Mesh, side: number, end: 'top' | 'bottom' | 'all'): THREE.Vector3 {
@@ -157,18 +157,17 @@ function buildTemplate(
     joints,
     arms,
     idle,
+    sources: [cloth, screens],
     material: (palette) => createOperatorMaterial(cloth, screens, palette),
   };
 }
 
 /** Loads and caches an operator. null when the file is missing or broken. */
-export function loadHubOperatorTemplate(id: HubOperatorGlbId): Promise<OperatorTemplate | null> {
-  let cached = cache.get(id);
-  if (!cached) {
-    cached = loadStationFile(`assets/characters/${id}.glb`)
-      .then((gltf) => buildTemplate(id, gltf.scene, gltf.animations))
-      .catch(() => null);
-    cache.set(id, cached);
-  }
-  return cached;
-}
+export const loadHubOperatorTemplate = createTemplateCache<HubOperatorGlbId, OperatorTemplate>(
+  'operator',
+  (id) =>
+    loadStationFile(`assets/characters/${id}.glb`).then((gltf) =>
+      buildTemplate(id, gltf.scene, gltf.animations),
+    ),
+  ({ geometry, sources }) => ({ geometry, textures: sources.flatMap(mapsOf), materials: sources }),
+);

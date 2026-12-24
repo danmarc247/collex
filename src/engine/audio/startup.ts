@@ -26,6 +26,12 @@ export function startLoaderSound(levels: Promise<{ master: number; ambience: num
       done = true;
       listeners.abort();
       fade?.();
+      // Nobody took it: the boot stopped before the engine. A fade needs 0.43 s.
+      if (pending !== ctx) return;
+      pending = undefined;
+      const close = () => void ctx.close().catch(() => {});
+      if (fade) setTimeout(close, 500);
+      else close();
     };
   } catch {
     return () => {};

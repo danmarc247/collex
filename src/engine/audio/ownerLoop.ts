@@ -19,6 +19,7 @@ export function createOwnerLoop(
   type Voice = { file: string; source: AudioBufferSourceNode; gain: GainNode; startedAt: number };
   let current: Voice | undefined;
   let outgoing: Voice | undefined;
+  let disposed = false;
 
   function disconnect(voice: Voice) {
     voice.source.disconnect();
@@ -47,11 +48,13 @@ export function createOwnerLoop(
 
   return {
     async select(next: string | null, level: number) {
+      if (disposed) return;
       if (volume !== level) {
         volume = level;
         bus.gain.setTargetAtTime(level, ctx.currentTime, 0.08);
       }
-      const wanted = level ? next : null;
+      // Muted, the loop that plays goes on unheard and keeps its place; no other one is loaded.
+      const wanted = level || current?.file === `${next}.mp3` ? next : null;
       if (wanted === slot) return;
       slot = wanted;
       request?.abort();
@@ -102,6 +105,7 @@ export function createOwnerLoop(
       return files.has(file) ? file : `${file} · missing`;
     },
     dispose() {
+      disposed = true;
       request?.abort();
       retire(0);
       stopOutgoing();

@@ -84,7 +84,7 @@
   --ui-dock-skill-w: 78px;
   --ui-dock-gap: 4px;
   --ui-dock-pad: 2px 6px;
-  --ui-hud-idle-opacity: 0.58;
+  --ui-hud-idle-opacity: 0.85;
 }
 
 [data-ui-skin="high-contrast-telemetry"] {

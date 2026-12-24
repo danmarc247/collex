@@ -25,6 +25,7 @@ import {
 } from '../../sim/systems';
 import { createArmorChip } from './armorChip';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
+import { createStatusAnnouncer } from './liveRegion';
 import type { Sector2HazardHudState } from './state';
 import { AILMENT_ACCENT_COLOR, PASSIVE_ACCENT_COLOR } from './statusChipColors';
 import { clampPct, formatAmount, formatSeconds, safeNonNeg } from './statusChipFormat';
@@ -153,6 +154,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       text: '',
     });
     applyInlineTextStyle(timer, 'var(--ui-ink)');
+    setAttr(timer, 'aria-hidden', 'true');
     setHidden(timer, true);
 
     const immune = h('span', {
@@ -251,6 +253,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       text: '',
     });
     applyInlineTextStyle(cooldown, 'var(--ui-ink-soft)');
+    setAttr(cooldown, 'aria-hidden', 'true');
     setHidden(cooldown, true);
 
     const chipEl = h(
@@ -325,13 +328,14 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
   const viscosityChip = makeSector2Chip('sector2-chip-viscosity', 'TRACTION');
   const landmarkChip = makeSector2Chip('sector2-chip-landmark', 'BAFFLE');
 
+  const announcer = createStatusAnnouncer();
+
   const el = h(
     'section',
     {
       class: 'status-chips',
       role: 'region',
       'aria-label': 'Player ailments and survival passives',
-      'aria-live': 'polite',
       'data-testid': 'status-chips',
       'data-visible': visible ? 'true' : 'false',
       hidden: !visible,
@@ -339,6 +343,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     ailmentsRow,
     passivesRow,
     sector2Row,
+    announcer.el,
   );
   applyRootChrome(el);
   setHidden(el, !visible);
@@ -556,6 +561,8 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
         setStyle(ref.root, 'background', 'color-mix(in srgb, var(--ui-surface-base) 60%, transparent)');
       }
 
+      // Evade Phase counts seconds here.
+      if (id === 'evade_phase') setAttr(ref.detail, 'aria-hidden', 'true');
       if (detailText.length > 0) {
         setText(ref.detail, detailText);
         setHidden(ref.detail, false);
@@ -673,6 +680,11 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       const anyPressure = updateAilments(ailments, armorLossSteps);
       updatePassives(passives, anyPressure);
       updateSector2(sector2);
+      const hazards = [surgeChip, viscosityChip, landmarkChip].filter((c) => !c.root.hidden);
+      announcer.show([
+        ...AILMENT_CHIP_ORDER.filter((id) => ailments?.[id]?.active).map((id) => AILMENT_CHIP_LABELS[id]),
+        ...(sector2Row.hidden ? [] : hazards.map((c) => c.code.textContent ?? '')),
+      ]);
     },
     setVisible(on: boolean) {
       if (disposed) return;

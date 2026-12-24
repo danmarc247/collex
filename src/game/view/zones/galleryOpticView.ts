@@ -39,6 +39,7 @@ import {
   TRIPTYCH_MONOLITH_IDS,
   type TriptychMonolithZoneState,
 } from '../../../sim/systems';
+import { disposeInstances } from '../disposeInstances';
 
 const MAX_OPTIC_EMISSIVE = 2.8;
 const DEFAULT_MAX_LASER_BEAMS = 48;
@@ -603,6 +604,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
       disposed = true;
       activeBeamCount = 0;
       laserBeamMesh.count = 0;
+      disposeInstances(group);
       group.removeFromParent();
       for (const resource of [...geometries, ...materials]) resource.dispose();
     },
