@@ -97,7 +97,7 @@ Always installed:
 | Concern | Package |
 |---|---|
 | Renderer | `three@0.188.0`, `@types/three@0.188.0` |
-| Build, types | `vite@8.4.5`, `typescript@7.1.2` |
+| Build, types | `vite@8.4.6`, `typescript@7.1.2` |
 | Tests | `vitest@5.1.2`, `@vitest/browser-playwright@5.1.2`, `fast-check@5.0.1`, `@playwright/test@1.66.1` |
 | Lint, format | `@biomejs/biome@2.6.12` |
 | ECS, validation | `koota@0.6.6`, `zod@4.6.7` |
