@@ -3,11 +3,11 @@ import { getSectorModule, getZoneModule } from '../sim/content/registry';
 import { PROLOGUE_ZONE_ID } from '../sim/level';
 import {
   authorizeSector3Outpost3,
-  createPrologueState,
   deployPrologueZone0,
   deployRegisteredZone,
   isGalleryZoneId,
   lateZone,
+  skipTutorial,
 } from '../sim/systems';
 import type { Sim } from '../sim/world/sim';
 
@@ -37,7 +37,7 @@ export function jumpToZone(sim: Sim, zoneId: string | null | undefined): boolean
   }
   if (!zoneId || !(isGalleryZoneId(zoneId) || lateZone(zoneId))) return false;
   // A player this far in is past the tutorial, so a fresh save must not start it here.
-  sim.prologue = createPrologueState({ skipPrologue: true });
+  skipTutorial(sim);
   if (isGalleryZoneId(zoneId)) authorizeSector3Outpost3(sim);
   return deployRegisteredZone(sim, zoneId, { ignoreZoneLocks: true });
 }

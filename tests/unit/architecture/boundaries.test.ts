@@ -333,3 +333,31 @@ test('Enforced module boundaries reject clock bypasses and sector-private import
   expect(presentationViolation('game/worldUi/menu.ts', 'sim?.world?.get(Run)')).toBeTruthy();
   expect(presentationViolation('game/hud/gear.ts', 'observeInventory(sim)')).toBeUndefined();
 });
+
+/** `sim.a.b = x`, `sim.n += 1` and `sim.n++`, but not comparisons, arrow functions or local variables. */
+const SIM_WRITE =
+  /(?<![\w$])sim(?:\s+as\s+\w+\))?(?:[?!]?\.\w+|\[[^\]]+\])+\s*(?:(?:[-+*/%|&^]|\|\||&&|\?\?)?=(?![=>])|\+\+|--)/g;
+
+test('the game never assigns simulation state, it calls a function of the simulation', () => {
+  for (const write of [
+    'sim.prologue = x;',
+    '(sim as SimInternal).a.b += 1;',
+    'deps.sim.level.zoneId ??= y',
+    'sim.n++',
+  ])
+    expect(write.match(SIM_WRITE), write).not.toBeNull();
+  for (const read of [
+    'if (sim.level.theme === x)',
+    'const a = sim.tick;',
+    'sim.a <= 3',
+    'f(sim, () => sim.b)',
+  ])
+    expect(read.match(SIM_WRITE), read).toBeNull();
+
+  const writes = [...walk(join(SRC, 'game')), ...walk(join(SRC, 'engine'))].flatMap((file) =>
+    [...stripComments(readFileSync(file, 'utf8')).matchAll(SIM_WRITE)].map(
+      ([write]) => `${relative(ROOT, file)}: ${write}`,
+    ),
+  );
+  expect(writes).toEqual([]);
+});

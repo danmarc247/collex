@@ -22,9 +22,10 @@ import {
   getChassisRespecCost,
   getSector1Progress,
   normalizeCharacterLevel,
+  noteStationVisit,
+  shareStory,
 } from '../../sim/systems';
 import type { Command } from '../../sim/world/actions';
-import { shiftGreeting } from '../../sim/world/shiftIntro';
 import type { Sim } from '../../sim/world/sim';
 import { resolveGreetingKnot } from '../contracts/greetings';
 import type { Narrator } from '../contracts/narrator';
@@ -280,8 +281,7 @@ export function applyCalibrationBenchRespec(options: {
 export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubInteractionRouter {
   const { sim, hud, openStationPanel } = deps;
   const seenBeatIds = deps.seenBeatIds ?? new Set(sim.seenBeatIds);
-  sim.seenBeatIds = seenBeatIds;
-  if (deps.storyEnding) sim.storyEnding = deps.storyEnding;
+  shareStory(sim, seenBeatIds, deps.storyEnding);
   const clearedZones = deps.clearedZones ?? new Set<string>();
   const isHubActive = deps.isHubActive ?? (() => sim.level.theme === 'hub');
 
@@ -458,7 +458,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     // A postponed question can route another contact straight to their service. The visit still counts.
-    if (sim.shiftIntro && isHubActive()) sim.shiftIntro = shiftGreeting(sim.shiftIntro, station);
+    if (isHubActive()) noteStationVisit(sim, station);
     const hubDepth = observeRun(sim)?.depth ?? 0;
     if (isHubActive() && deps.resumeTalk && hasConversation()) {
       // A closed talk still waits for its answer: here it comes back, elsewhere it must not cost a talk.

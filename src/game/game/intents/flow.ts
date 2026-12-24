@@ -2,15 +2,15 @@
 import type { AudioEngine } from '../../../engine/audio/api';
 import { observeRun } from '../../../sim/observations';
 import {
-  createPrologueState,
+  beginShiftGuide,
   deployPrologueZone0,
   offeredResume,
   resumeFloor,
   setActiveChassisProfile,
+  skipTutorial,
   travelToSectorHub,
 } from '../../../sim/systems';
 import type { Command } from '../../../sim/world/actions';
-import { createShiftIntro } from '../../../sim/world/shiftIntro';
 import type { Sim } from '../../../sim/world/sim';
 import { type CharacterSession, reloadAndStart } from '../../characterSession';
 import { DEBUG_SLOT_ID } from '../../contracts/debugAccess';
@@ -54,15 +54,15 @@ export function createFlowIntents(deps: {
       const chosen = getActiveSlot(loadRoster());
       if (chosen) setActiveChassisProfile(sim, chosen.chassisProfile);
       if (chosen?.id === DEBUG_SLOT_ID && chosen.fresh) {
-        sim.shiftIntro = createShiftIntro({ skipIntro: true });
-        sim.prologue = createPrologueState({ skipPrologue: true });
+        beginShiftGuide(sim, true);
+        skipTutorial(sim);
         void travel('DEBUG // OUTPOST I', () => {
           travelToSectorHub(sim, 'projection_sanctuary');
           deps.command({ type: 'debug_build', profile: chosen.chassisProfile, level: 1 });
         }).then(() => deps.openDebug?.());
         return;
       }
-      sim.shiftIntro = createShiftIntro({ skipIntro: testMode });
+      beginShiftGuide(sim, testMode);
       void travel('SECTOR I // ZONE 0 PROLOGUE', () => void deployPrologueZone0(sim));
     } else if (!deps.levels().built) {
       const saved = run();
@@ -95,7 +95,7 @@ export function createFlowIntents(deps: {
       else void reloadAndStart(saving.persist());
     },
     skipPrologue() {
-      sim.prologue = createPrologueState({ skipPrologue: true });
+      skipTutorial(sim);
       if (run()?.scene !== 'hub') {
         // The Projection Sanctuary is the outpost at depth 0.
         const label = placeLabel('hub', 0, undefined);

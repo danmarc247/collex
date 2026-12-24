@@ -363,6 +363,15 @@ export {
   type ZoneClearanceStatus,
   type ZoneProgress,
 } from './sectorProgress';
+export {
+  applyFoundryVariant,
+  arriveAtFirstShift,
+  beginShiftGuide,
+  choosePaintDecay,
+  noteStationVisit,
+  shareStory,
+  skipTutorial,
+} from './sessionState';
 export { sheetCritChance, sheetCritMult, sheetWeaponDamage, skillCooldownSteps } from './sheetNumbers';
 export {
   applySkillLoadoutSave,

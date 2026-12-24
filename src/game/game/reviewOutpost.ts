@@ -6,6 +6,7 @@ import { addItem, generateItem, type InventoryState, makeGem } from '../../sim/i
 import { SECTOR_01_ZONE_IDS } from '../../sim/npc/hubProgression';
 import {
   addFriction,
+  arriveAtFirstShift,
   CLEATS,
   CLEATS_ID,
   COOLANT_ID,
@@ -17,7 +18,6 @@ import {
   setSector1Progress,
 } from '../../sim/systems';
 import { cellAt } from '../../sim/world/nav';
-import { createShiftIntro, shiftTravel } from '../../sim/world/shiftIntro';
 import type { Sim } from '../../sim/world/sim';
 import { INSPECTION_PAD_SPOT } from '../contracts/inspectionPad';
 import type { Review } from '../contracts/reviews';
@@ -76,7 +76,7 @@ export function prepareOutpostReview(
     return { x: TELEMETRY_WALL_SPOT.x, z: TELEMETRY_WALL_SPOT.z + 1 };
   }
   if (review.id === 'contact-light') {
-    sim.shiftIntro = shiftTravel(createShiftIntro(), true, true);
+    arriveAtFirstShift(sim);
     // On the way from the lift to Kroll, close enough to see the light at once.
     const { start, stations } = sim.level;
     const kroll = must(stations.find((s) => s.kind === 'supervisor'));

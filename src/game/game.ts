@@ -29,7 +29,7 @@ import { createLoop } from './game/loop';
 import { lazyTransition } from './game/orbitalTransition';
 import { ownerMusic } from './game/ownerMusic';
 import { watchPage } from './game/pageEvents';
-import { paintDuration } from './game/paintDecay';
+import { applyPaintDecay } from './game/paintDecay';
 import { createPlayerInput } from './game/playerInput';
 import { createPresent } from './game/present';
 import { createSaving } from './game/saving';
@@ -154,7 +154,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     captureBinding: (pad, done) => input.capture(pad, done),
     settings: createSettingsIntent({
       onPaintDecay(mode) {
-        sim.nextPaintDecaySteps = paintDuration(mode);
+        applyPaintDecay(sim, mode);
       },
       settings,
       testMode,
