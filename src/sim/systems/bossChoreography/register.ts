@@ -7,6 +7,8 @@ import {
   LATE_ZONE_BOSS_PROFILES,
   type LateBossZoneId,
   ownBossIdentity,
+  resolveAct3BossPhase,
+  resolveAct4BossPhase,
   resolveBossPhaseFromRatio,
   resolveSector2BossInfo,
   SECTOR2_ZONE_BOSS_PROFILES,
@@ -186,11 +188,17 @@ export function registerLiveBoss(
   const cfg = resolveBossConfig(sim, entity, opts);
   const h = entity.get(Health);
   const hpRatio = h && h.max > 0 ? Math.max(0, Math.min(1, h.hp / h.max)) : 1;
-  const phase = resolveBossPhaseFromRatio(hpRatio);
+  const phase =
+    cfg.sector === 3
+      ? resolveAct3BossPhase(hpRatio, 1)
+      : cfg.sector === 4
+        ? resolveAct4BossPhase(hpRatio, 1)
+        : resolveBossPhaseFromRatio(hpRatio);
   const clockSeed = sim.world.get(Clock)?.seed ?? sim.level.seed ?? 1;
   const bossSeed = opts.seed ?? (clockSeed ^ (((entity as number) & ENTITY_ID_MASK) * 0x9e3779b1)) | 0;
   const sequencer = createBossChoreography(bossSeed, hpRatio, opts.initialCooldownTicks ?? 12);
 
+  sequencer.phase = phase;
   const created: LiveBossChoreographyState = {
     entity,
     sector: cfg.sector,

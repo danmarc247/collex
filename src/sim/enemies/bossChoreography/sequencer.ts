@@ -94,7 +94,7 @@ export function stepBossChoreography(
   state.tick++;
 
   const hpRatio = input.maxHp > 0 ? Math.max(0, Math.min(1, input.hp / input.maxHp)) : 0;
-  const nextPhase = resolveBossPhase(input.hp, input.maxHp);
+  const nextPhase = input.phase ?? resolveBossPhase(input.hp, input.maxHp);
 
   if (nextPhase !== state.phase) {
     const from = state.phase;

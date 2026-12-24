@@ -13,7 +13,6 @@ import {
   getVolatileSlagClouds,
   resetEnemyAilments,
   SHATTER_IMPACT_THRESHOLD,
-  setEnemyAilmentResists,
   summarizeEnemyAilments,
   VolatileSlagCloud,
 } from '../../../src/sim/systems/ailmentCombos';
@@ -48,7 +47,7 @@ describe('enemy ailment combos & status tracker', () => {
     }
   });
 
-  it('increases shock buildup gauge by weapon elemental power and scales by enemy resistance', () => {
+  it('applies full elemental power to all four buildup gauges', () => {
     const sim = refSim(7);
     const enemy = spawn(sim, 'standin', 10, 10);
 
@@ -59,16 +58,14 @@ describe('enemy ailment combos & status tracker', () => {
     expect(res.buildup).toBe(25);
     expect(summarizeEnemyAilments(sim, enemy).ailments.shock.buildup).toBe(25);
 
-    // Resistance scaling: 50% resist halves buildup; extreme values clamp to [0.1, 1.5].
-    setEnemyAilmentResists(sim, enemy, { burn: 50, poison: 200, cryo: -100 });
     applyEnemyAilmentBuildup(sim, enemy, 'burn', 40);
     applyEnemyAilmentBuildup(sim, enemy, 'poison', 50);
     applyEnemyAilmentBuildup(sim, enemy, 'cryo', 40);
 
     const snap = summarizeEnemyAilments(sim, enemy);
-    expect(snap.ailments.burn.buildup).toBe(20);
-    expect(snap.ailments.poison.buildup).toBe(5);
-    expect(snap.ailments.cryo.buildup).toBe(60);
+    expect(snap.ailments.burn.buildup).toBe(40);
+    expect(snap.ailments.poison.buildup).toBe(50);
+    expect(snap.ailments.cryo.buildup).toBe(40);
   });
 
   it('decays partial buildup after decayDelaySteps without re-application', () => {

@@ -18,7 +18,7 @@ import * as sector2 from '../../../src/sim/enemies/sector2Roster';
 describe('Sectors II to V', () => {
   test('boss phase thresholds', () => {
     expect(ACT2_BOSS_PHASE_THRESHOLDS).toEqual({ phase2MaxRatio: 0.66, phase3MaxRatio: 0.33 });
-    expect(act3.ACT3_BOSS_PHASE_THRESHOLDS).toEqual({ phase2MaxRatio: 0.66, phase3MaxRatio: 0.33 });
+    expect(act3.ACT3_BOSS_PHASE_THRESHOLDS).toEqual({ phase2MaxRatio: 0.5, phase3MaxRatio: 0.25 });
     expect(act4.ACT4_BOSS_PHASE_THRESHOLDS).toEqual({ phase2MaxRatio: 0.5, phase3MaxRatio: 0.25 });
     expect(act5.ACT5_FINALE_PHASE_THRESHOLDS).toEqual({
       phase1BreachRatio: 0.75,

@@ -1,13 +1,11 @@
 {
   "@yantra-core/sutra": [
     "src/sim/ai/sutraRules.ts",
-    "src/sim/npc/",
-    "src/sim/world/fieldEncounters.ts"
+    "src/sim/npc/"
   ],
   "yuka": [
     "src/sim/ai/yukaAgent.ts",
-    "src/sim/npc/",
-    "src/sim/world/fieldEncounters.ts"
+    "src/sim/npc/"
   ],
   "rot-js": [
     "src/sim/level/rotAdapter.ts"

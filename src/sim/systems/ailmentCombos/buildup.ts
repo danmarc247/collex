@@ -2,18 +2,14 @@ import type { Entity } from 'koota';
 import { round4 } from '../../math/rounding';
 import type { Sim } from '../../world/sim';
 import type { ApplyEnemyAilmentOptions } from '../ailmentOptions';
-import { clamp, type SimInternal } from '../internal';
-import {
-  ENEMY_AILMENT_DEFS,
-  ENEMY_AILMENT_RESIST_BOUNDS,
-  SHATTER_IMPACT_THRESHOLD,
-} from './definitions.data';
+import type { SimInternal } from '../internal';
+import { ENEMY_AILMENT_DEFS, SHATTER_IMPACT_THRESHOLD } from './definitions.data';
 import { executeComboDetonation, findMatchingCombo } from './detonate';
 import { emitEnemyAilment, getEnemyAilmentState, isLivingEnemy } from './state';
 import type { ApplyEnemyAilmentResult, ComboDetonationResult, EnemyAilmentId } from './types';
 
 /**
- * Applies raw elemental buildup to an enemy entity, scaled by its resistance.
+ * Applies raw elemental buildup to an enemy entity.
  * Activates the ailment at threshold (100) and triggers any matching elemental combo detonation
  * when an interacting ailment is already active and off cooldown.
  */
@@ -44,24 +40,7 @@ export function applyEnemyAilmentBuildup(
     };
   }
 
-  const resistPct = rec.resists[ailment];
-  const resistMult = clamp(
-    1 - resistPct / 100,
-    ENEMY_AILMENT_RESIST_BOUNDS.minMult,
-    ENEMY_AILMENT_RESIST_BOUNDS.maxMult,
-  );
-  const scaled = rawAmount * resistMult;
-  if (scaled <= 0) {
-    return {
-      applied: false,
-      activated: false,
-      buildup: round4(slot.buildup),
-      stacks: slot.stacks,
-      combo: null,
-    };
-  }
-
-  slot.buildup += scaled;
+  slot.buildup += rawAmount;
   slot.sinceBuildupSteps = 0;
 
   emitEnemyAilment(sim, {

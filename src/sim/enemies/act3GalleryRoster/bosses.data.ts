@@ -13,10 +13,10 @@ import { ACT3_BEAM_SPLIT_CONVERGING_COUNT, ACT3_BEAM_SPLIT_TELEGRAPH_STEPS } fro
 export type Act3BossPhase = 1 | 2 | 3;
 
 export const ACT3_BOSS_PHASE_THRESHOLDS = {
-  /** Strictly above 0.66 => Phase 1; <= 0.66 => Phase 2. */
-  phase2MaxRatio: 0.66,
-  /** At or below 0.33 => Phase 3. */
-  phase3MaxRatio: 0.33,
+  /** Strictly above 0.5 => Phase 1; <= 0.5 => Phase 2. */
+  phase2MaxRatio: 0.5,
+  /** At or below 0.25 => Phase 3. */
+  phase3MaxRatio: 0.25,
 } as const;
 
 export const ACT3_ZONE_BOSS_REFRACTION_THRESHOLDS = [0.75, 0.5, 0.25] as const;

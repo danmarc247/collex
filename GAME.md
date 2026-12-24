@@ -51,19 +51,21 @@ Three sentences every feature is tested against. A feature that serves none of t
 ### Performance (skill `performance-budgets`)
 
 The owner accepted 50–55 FPS for the current release work on 23 December 2026.
-Resume frame-rate optimization later. The table retains the long-term targets.
+The owner resumed performance work on 24 December. The table retains the long-term targets.
 
 | Tier | Example device | Frame target | Resolution scale | Draw calls | Triangles | GPU memory |
 |---|---|---|---|---|---|---|
-| low | phone, old laptop with integrated graphics | 16.6 ms | 0.6 | 150 | 200k | 256 MB |
-| mid | recent laptop with integrated graphics | 16.6 ms | 1.0 | 300 | 500k | 512 MB |
-| high | desktop with a dedicated GPU | 8.3 ms | 1.0 or more | 600 | 1.5M | 1 GB |
+| low | phone, old laptop with integrated graphics | 16.6 ms | 0.80 | 150 | 200k | 256 MB |
+| mid | recent laptop with integrated graphics | 16.6 ms | 0.85 | 300 | 500k | 512 MB |
+| high | desktop with a dedicated GPU | 8.3 ms | 0.95 | 600 | 1.5M | 1 GB |
+
+The minimal and ultra presets use scales of 0.75 and 1.00 respectively.
 
 - Simulation: all work for one step under 4 ms.
 - Hitches: no frame over 33 ms during normal play.
 - First playable frame: under 5 s on a 50 Mbit connection with an empty cache.
 - Download: boot and first view (the title) under 5 MB, each zone or outpost under 10 MB.
-- Real-GPU test machine (owner's):
+- Real-GPU test machine used on 24 December 2026: Ryzen 9 9950X3D, GeForce RTX 5090, Windows 11 Pro, Brave (Chromium 159).
 
 ### Feel (skill `game-feel`)
 
@@ -134,7 +136,10 @@ Agents append one line per decision that changes how the game is built: date, de
 - 2026-12-23 (lead session, on the owner's request to remove outdated and duplicate plans): 16 plans withdrawn, because the live game already covers them in another form or an owner decision excludes them: the five `weapon-*` changes, `game-changing-active-skills-catalog`, `player-skill-tree-and-passive-matrix`, `crafting-sockets-and-tier6-paradox`, the movement course and the training bay of Outpost-04, `zone-subdeck-media-and-cyanotype` (Sector I stays free of hazards), `hub-outposts-2-to-5-services` (merged into `outpost-trade-and-bench-access`), `pixel-glitch-warp-transitions`, `kinetic-editorial-ui`, `zero-popin-dynamic-asset-streaming` and `audio-foley-and-dynamic-ambience`. Kept as beads: Collex-gad.3.3, 7tb8 and du61. The texts stay in the git history; the owner can bring any of them back.
 - 2026-12-23 (owner, "go with your recommendations"): The finale keeps its current difficulty until the owner has played it. Outpost II gets two consumables that work by themselves, with no new key: one lowers heat, one reduces slipping. Each boss of Sectors II to IV gets one signature relic. Bosses appear at least 8 m away, as built.
 - 2026-12-23 (owner, same answer): Outside the walkable floor is pure black; `void-chasm-sky` is dropped. The outline is the only wall display. The final arena opens onto daylight as a backdrop behind the dark floor. The finale is called "SUB-LEVEL 00 // CONDENSER PLENUM".
-- 2026-12-23 (owner, same answer): Bosses change phase at 66 and 33 % health, whatever caused the damage. Only enemy figures that visibly slide or bend badly are rebuilt; 15 joints are accepted. Below 20 FPS for 10 s the game offers lower quality, once per session.
+- 2026-12-24 (owner) Nearby Outpost-04 operators show their generated idle lines. Retire call-boxes and the sump mechanic. Apply full enemy ailment buildup. Guards can pursue beyond six meters. Keep the current resolution scales in the quality table.
+- 2026-12-24 (owner) Use each late boss’s own transitions. Sectors III and IV shift at 75, 50 and 25 % health. The Sector IV capstone shifts at 50 and 25 %, and the finale at 75 and 40 %.
+- 2026-12-24 (implementation) The three attack speeds in III and IV change at 50 and 25 %.
+- 2026-12-23 (owner, same answer): Bosses without sector-specific rules change phase at 66 and 33 % health, whatever caused the damage. Only enemy figures that visibly slide or bend badly are rebuilt; 15 joints are accepted. Below 20 FPS for 10 s the game offers lower quality, once per session.
 - 2026-12-23 (owner, same answer): Dropped: the codex, the endless Stacks as a playable place (the scene id `stacks` stays, because the finale uses it) and the tileset of medium brightness, until the owner names a place for it.
 - 2026-12-23 (owner, "accept without my look for now"): Look, feel and sound changes that are built and tested count as accepted without the owner's look. This is provisional: every such change keeps its Debug → REVIEW jump, and the owner can reopen any of them. It does not replace a playtest that decides on tuning.
 - 2026-12-24 (owner, "Finish all of them. Unblock all blocked beads. Work unattended. Confirm everything you can."): In the night of 23 to 24 December open questions of the OpenSpec changes are decided with the recommended option by the lead session. Each such decision is listed below or in the `design.md` of its change, and the owner can reopen any of them.

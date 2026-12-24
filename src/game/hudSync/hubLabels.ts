@@ -1,5 +1,5 @@
 import type { StationKind } from '../../sim/level';
-import { NPC_METADATA } from '../../sim/npc/crewCast';
+import { HUB_CREW_CAST, NPC_METADATA } from '../../sim/npc/crewCast';
 import { PLAYER } from '../../sim/tuning';
 import type { ShiftIntroStateId } from '../../sim/world/shiftIntro';
 import type { CameraRig } from '../camera';
@@ -28,6 +28,7 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
     focus?: { x: number; z: number },
     guideGate = false,
     beat?: ShiftIntroStateId,
+    npcs?: readonly { id: string; idleLine: string }[],
   ) => {
     labels.length = 0;
     if (!inHub) return labels;
@@ -50,10 +51,12 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
       const base = project(rig, x, 0, z, vp);
       const outside = left < 0 || left > vp.w || y > vp.h || base.y < 48;
       if (outside && !guided && !(guideGate && always && kind === 'gate')) continue;
+      const actor = service && 'id' in anchor ? HUB_CREW_CAST.find((c) => c.look === anchor.id) : undefined;
+      const idleLine = actor && !outside ? npcs?.find((n) => n.id === actor.npcId)?.idleLine : undefined;
       const nearby = kind
         ? kind === near
         : focus && Math.hypot(focus.x - x, focus.z - z) <= PLAYER.stationRange;
-      if (!guided && !always && !nearby) {
+      if (!guided && !always && !nearby && !idleLine) {
         if (!pointer?.inside) continue;
         const px = ((pointer.x + 1) * vp.w) / 2;
         const py = ((1 - pointer.y) * vp.h) / 2;
@@ -66,6 +69,7 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
         pool.push(label);
       }
       label.name = name;
+      label.idleLine = idleLine;
       label.speaker = Boolean(service);
       label.beamY = guided ? base.y : undefined;
       label.beamAngle = undefined;

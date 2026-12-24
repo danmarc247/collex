@@ -1,4 +1,5 @@
 /** The Sector III zone bosses: refraction phases with their sentinels, and the split beam. */
+
 import type { Entity } from 'koota';
 import {
   ACT3_BEAM_SPLIT_TELEGRAPH_STEPS,
@@ -14,6 +15,7 @@ import {
 } from '../enemies';
 import { Body, Position } from '../world/traits';
 import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
+import { applyBossShift, registerLiveBoss } from './bossChoreography';
 import { enemyDamage, hurtPlayer } from './combat';
 import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
 import { emit, run, type SimInternal } from './internal';
@@ -43,8 +45,14 @@ export function stepBoss(
   h: { hp: number; max: number },
 ): void {
   const bossId = ZONE_BOSS[s.zoneId];
-  const t = evaluateAct3ZoneBossRefractionTransition(bossId, st.lastHp, h.hp, h.max);
+  const t = evaluateAct3ZoneBossRefractionTransition(bossId, st.lowestHpRatio, h.hp / h.max, 1);
+  const phase = resolveAct3BossPhase(h.hp, h.max);
+  const live = registerLiveBoss(sim, e);
+  live.invulnTicks = st.immuneSteps;
   if (t.transitioned) {
+    // A rescale or heal must never replay a threshold.
+    st.lowestHpRatio = h.hp / h.max;
+    applyBossShift(sim, live, phase, st.lowestHpRatio, t.invulnerabilitySteps);
     st.immuneSteps = t.invulnerabilitySteps;
     st.beam = null;
     stopMarkedAbilities(sim, e);
@@ -59,10 +67,16 @@ export function stepBoss(
       z: st.z,
     });
   }
-  if (ACT3_ZONE_BOSS_SPECS[bossId].patterns.includes('chrome_beam_split')) stepBeam(sim, e, st, h);
+  if (ACT3_ZONE_BOSS_SPECS[bossId].patterns.includes('chrome_beam_split')) stepBeam(sim, e, st, h, bossId);
 }
 
-function stepBeam(sim: SimInternal, e: Entity, st: Sector3EnemyState, h: { hp: number; max: number }): void {
+function stepBeam(
+  sim: SimInternal,
+  e: Entity,
+  st: Sector3EnemyState,
+  h: { hp: number; max: number },
+  bossId: Act3ZoneBossId,
+): void {
   const pp = sim.player?.get(Position);
   if (!pp || run(sim.world).flow === 'dead') {
     st.beam = null;
@@ -91,6 +105,7 @@ function stepBeam(sim: SimInternal, e: Entity, st: Sector3EnemyState, h: { hp: n
         type: 'telegraph',
         entity: e as number,
         kind: 'understudy',
+        archetype: bossId,
         x,
         z,
         angle: reach > 1e-6 ? Math.atan2(pp.x - x, pp.z - z) : angle,
@@ -103,6 +118,7 @@ function stepBeam(sim: SimInternal, e: Entity, st: Sector3EnemyState, h: { hp: n
   }
   const radius = sim.player?.get(Body)?.radius ?? 0.4;
   const res = stepAct3BeamSplitState(st.beam, [{ id: 'player', x: pp.x, y: pp.z, radius }]);
+  if (res.firedThisStep) emit(sim, { type: 'boss', action: 'attack', kind: bossId, x: st.x, z: st.z });
   if (res.firedThisStep && res.hits.length > 0) {
     // The roster's absolute numbers are for its own sandbox; here the boss's live damage counts.
     const mult = BEAM.damageMult * ACT3_CAPSTONE_BOSS_SPEC.phases[st.beam.phase].damageMultiplier;

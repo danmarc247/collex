@@ -14,7 +14,7 @@ import {
 } from '../../../src/sim/systems/prologueOnboarding';
 import { noActions } from '../../../src/sim/world/actions';
 import type { Sim } from '../../../src/sim/world/sim';
-import { Enemy, Position } from '../../../src/sim/world/traits';
+import { Enemy, Npc, Position } from '../../../src/sim/world/traits';
 
 const sims: Sim[] = [];
 afterEach(() => {
@@ -91,11 +91,11 @@ describe('spaced tutorial steps', () => {
     expect(hostiles.map((e) => ({ ...e.get(Position) }))).toEqual(before);
   });
 
-  it('No field encounters in the prologue, but in a Sector', () => {
-    expect(prologue().fieldEncounters).toBeNull();
+  it('No field encounters in the prologue or a Sector', () => {
+    expect(prologue().world.query(Npc)).toHaveLength(0);
     const sector = createSim({ seed: 7, scene: 'tenement' }) as SimInternal;
     sims.push(sector);
-    expect(sector.fieldEncounters).not.toBeNull();
+    expect(sector.world.query(Npc)).toHaveLength(0);
   });
 
   it('a reload starts the way again and keeps the finished steps', () => {

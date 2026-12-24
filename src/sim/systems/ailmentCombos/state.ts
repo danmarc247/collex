@@ -3,13 +3,7 @@ import type { Sim } from '../../world/sim';
 import { Enemy, Health, Position } from '../../world/traits';
 import { emit } from '../internal';
 import { VolatileSlagCloud } from './cloud';
-import {
-  ENEMY_AILMENT_IDS,
-  type EnemyAilmentId,
-  type EnemyAilmentRecord,
-  type EnemyAilmentSimEvent,
-  type EnemyAilmentSlot,
-} from './types';
+import type { EnemyAilmentRecord, EnemyAilmentSimEvent, EnemyAilmentSlot } from './types';
 
 interface EnemyAilmentWorldState {
   enemies: Map<Entity, EnemyAilmentRecord>;
@@ -36,12 +30,6 @@ export function createEnemyAilmentRecord(): EnemyAilmentRecord {
       poison: emptySlot(),
       shock: emptySlot(),
       cryo: emptySlot(),
-    },
-    resists: {
-      burn: 0,
-      poison: 0,
-      shock: 0,
-      cryo: 0,
     },
     comboCooldowns: {
       overload: 0,
@@ -85,21 +73,6 @@ export function getEnemyAilmentState(sim: Sim, enemy: Entity): EnemyAilmentRecor
     ws.enemies.set(enemy, rec);
   }
   return rec;
-}
-
-/** Sets per-element resistance percentages (e.g. 50 = 50% buildup reduction) on an enemy. */
-export function setEnemyAilmentResists(
-  sim: Sim,
-  enemy: Entity,
-  resists: Partial<Record<EnemyAilmentId, number>>,
-): void {
-  const rec = getEnemyAilmentState(sim, enemy);
-  for (const id of ENEMY_AILMENT_IDS) {
-    const val = resists[id];
-    if (typeof val === 'number' && Number.isFinite(val)) {
-      rec.resists[id] = val;
-    }
-  }
 }
 
 /** Clears all enemy ailment records and destroys active Volatile Slag cloud entities in the world. */

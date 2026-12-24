@@ -7,7 +7,7 @@ export const operatorReviews = [
     id: 'operators-at-work',
     issue: 'Collex-qrk.2',
     check:
-      'You stand in view of the supply post of Outpost-04. Its operator compares two pads, rests and goes on. Walk closer: the work stops and the operator turns to you. Visit the optics bench (a probe in and out) and the records desk (taps on a tablet). With Reduced motion on, only the heads turn.',
+      'You stand in view of the supply post of Outpost-04. Its operator compares two pads, rests and goes on. Walk closer: the work stops and the operator turns to you. Wait for an idle line below the name, then step away and check it disappears. Visit the optics bench (a probe in and out) and the records desk (taps on a tablet). With Reduced motion on, only the heads turn.',
   },
   {
     ...outpost,

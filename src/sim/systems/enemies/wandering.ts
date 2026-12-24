@@ -80,9 +80,10 @@ function createPackWanderer(sim: SimInternal, e: Entity, m: RoomPackMemberState)
 
 type Spot = { readonly x: number; readonly z: number };
 
-/** Near the player nobody strolls. */
-const isQuiet = (at: Spot, player: Spot | null): boolean =>
-  player !== null && Math.hypot(player.x - at.x, player.z - at.z) < ENEMY.wakeRange + PACK_WANDER.quiet;
+/** Allow 10 cm of braking travel before a quiet member can start strolling again. */
+export const isQuiet = (at: Spot, player: Spot | null, braking = false): boolean =>
+  player !== null &&
+  Math.hypot(player.x - at.x, player.z - at.z) < ENEMY.wakeRange + PACK_WANDER.quiet + (braking ? 0.1 : 0);
 
 /** Moves the place in the room a sleeping member goes to; `stepRoomPack` leads it there. */
 export function wanderHome(
@@ -90,6 +91,7 @@ export function wanderHome(
   e: Entity,
   m: RoomPackMemberState,
   player: Spot | null,
+  quiet = isQuiet(m.position, player),
 ): RoomPackMemberState {
   const map = wanderers.ensure(sim.world);
   let own = map.get(e);
@@ -98,7 +100,7 @@ export function wanderHome(
     map.set(e, own);
   }
   const { x, z } = m.position;
-  if (!own || isQuiet(m.position, player)) return m;
+  if (!own || quiet) return m;
   const { point, isFree } = own;
   if (point.walking && Math.hypot(point.x - x, point.z - z) > PACK_WANDER.heldUp) {
     holdWanderer(point, x, z);
@@ -110,9 +112,4 @@ export function wanderHome(
   const homeZ = point.z - m.roomCenter.z;
   if (homeX === m.homeOffset.x && homeZ === m.homeOffset.z) return m;
   return { ...m, homeOffset: { x: homeX, z: homeZ } };
-}
-
-/** A member near the player stands still, whatever the spacing of its pack asks for. */
-export function standQuiet(m: RoomPackMemberState, player: Spot | null): RoomPackMemberState {
-  return isQuiet(m.position, player) ? { ...m, velocity: { x: 0, z: 0 } } : m;
 }

@@ -13,11 +13,6 @@ export type Sector3ZoneId = (typeof SECTOR3_ZONE_IDS)[number];
 
 export const SECTOR3_STEP_SECONDS = 1 / 60;
 
-/** 0.8 s at 60 Hz fixed simulation rate. */
-export const SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS = 48;
-export const SECTOR3_BOSS_PHASE_SHIFT_INVULN_SECONDS =
-  SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS * SECTOR3_STEP_SECONDS;
-
 export const SECTOR3_BOSS_LEVEL_DELTA = BOSS_LEVEL_DELTA;
 
 /** Campaign milestone constants from `docs/engineering/campaign-zone-level-table.md`. */

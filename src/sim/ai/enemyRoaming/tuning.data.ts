@@ -4,7 +4,6 @@
 export const ROAMING_STEP_S = 1 / 60;
 
 export const ROAMING_TUNING = {
-  fixedPostMaxLeashM: 6,
   fixedPostToleranceM: 0.25,
   fixedPostScanAmplitudeRad: 0.55,
   fixedPostScanRateRadPerSec: 1.4,

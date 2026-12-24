@@ -8,7 +8,6 @@ export interface FixedPostConfig {
   readonly anchor: Vec2XZ;
   readonly position?: Vec2XZ;
   readonly baseHeading?: number;
-  readonly leashRadiusM?: number;
   readonly aggroRadiusM?: number;
   readonly moveSpeed?: number;
   readonly returnSpeed?: number;
@@ -27,7 +26,6 @@ export interface FixedPostState {
   readonly baseHeading: number;
   readonly heading: number;
   readonly scanPhase: number;
-  readonly leashRadiusM: number;
   readonly aggroRadiusM: number;
   readonly moveSpeed: number;
   readonly returnSpeed: number;
@@ -51,7 +49,7 @@ export interface FixedPostStepResult {
   readonly disengagedThisStep: boolean;
 }
 
-/** Creates an initialized `fixed_post` roaming state with leash clamped to <= 6 meters. */
+/** Creates an initialized `fixed_post` roaming state. */
 export function createFixedPostState(config: FixedPostConfig): FixedPostState {
   const baseHeading = normalizeAngleRad(config.baseHeading ?? 0);
   return {
@@ -65,11 +63,6 @@ export function createFixedPostState(config: FixedPostConfig): FixedPostState {
     baseHeading,
     heading: baseHeading,
     scanPhase: 0,
-    leashRadiusM: clamp(
-      config.leashRadiusM ?? ROAMING_TUNING.fixedPostMaxLeashM,
-      0.5,
-      ROAMING_TUNING.fixedPostMaxLeashM,
-    ),
     aggroRadiusM: Math.max(0.5, config.aggroRadiusM ?? 8),
     moveSpeed: Math.max(0.5, config.moveSpeed ?? 3.2),
     returnSpeed: Math.max(0.5, config.returnSpeed ?? 2.6),
@@ -101,13 +94,13 @@ export function stepFixedPost(
   let disengagedThisStep = false;
 
   if (phase === 'chase') {
-    if (anchorDistBefore > state.leashRadiusM || !targetVisible) {
+    if (!targetVisible) {
       phase = 'return_to_post';
       disengaged = true;
-      disengagedThisStep = anchorDistBefore > state.leashRadiusM;
+      disengagedThisStep = true;
     }
   } else if (phase === 'idle_scan') {
-    if (targetVisible && !disengaged && anchorDistBefore <= state.leashRadiusM) {
+    if (targetVisible && !disengaged) {
       phase = 'chase';
     }
   } else if (phase === 'return_to_post') {
@@ -128,12 +121,6 @@ export function stepFixedPost(
     nextVel = moved.velocity;
     if (moved.desiredHeading !== null) {
       nextHeading = rotateHeadingToward(state.heading, moved.desiredHeading, state.turnRateRadPerSec * dt);
-    }
-    const postMoveAnchorDist = distXZ(nextPos, state.anchor);
-    if (postMoveAnchorDist > state.leashRadiusM) {
-      phase = 'return_to_post';
-      disengaged = true;
-      disengagedThisStep = true;
     }
   } else if (phase === 'return_to_post') {
     const moved = moveToward(state.position, state.anchor, state.returnSpeed, dt, 0.9);

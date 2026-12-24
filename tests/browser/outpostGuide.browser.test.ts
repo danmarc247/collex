@@ -38,3 +38,57 @@ test('Foundry guidance names Philippa, Pell, then the Sector II gate even in con
     expect(hud.el.querySelector<HTMLElement>('.contact-beam')?.hidden).toBe(!name);
   }
 });
+
+test('Pell speaks on his own label and the pool clears the line for panels and other crew', () => {
+  const hud = createHubNameplates();
+  const state = { ...createHudStore().getState(), depth: 0 };
+  const project = createHubLabels((_, x, y) => ({ x, y: 200 - y * 30, ok: true }), undefined);
+  const line = 'A replacement cartridge is waiting at the supply post.';
+  const labels = project(
+    [{ kind: 'merchant', x: 100, z: 0 }],
+    true,
+    '',
+    true,
+    {} as CameraRig,
+    { w: 320, h: 400 },
+    [{ id: 'pell', x: 200, z: 0 }],
+    undefined,
+    false,
+    undefined,
+    [{ id: 'quartermaster', idleLine: line }],
+  );
+  hud.update({ ...state, hubLabels: labels });
+  expect(hud.el.querySelector('[data-speaking]')?.textContent).toContain('Pell Hargreave');
+  expect(hud.el.querySelectorAll('[data-speaking]')).toHaveLength(1);
+  expect(hud.el.textContent).toContain(line);
+  hud.update({ ...state, hubLabels: labels, openStation: 'merchant' });
+  expect(hud.el.textContent).not.toContain(line);
+  hud.update({
+    ...state,
+    hubLabels: project([], true, '', true, {} as CameraRig, { w: 320, h: 400 }, [
+      { id: 'solis', x: 100, z: 0 },
+    ]),
+  });
+  expect(hud.el.querySelector('[data-speaking]')).toBeNull();
+});
+
+test('ordinary crew names and idle lines clear the resource panel', () => {
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;left:20px;top:20px;width:220px;height:100px';
+  const hud = createHubNameplates([panel]);
+  hud.el.style.position = 'fixed';
+  document.body.append(panel, hud.el);
+  try {
+    for (const idleLine of [undefined, 'The platform is clear.']) {
+      const crew = { kind: null, name: 'Kroll', x: 200, y: 55, speaker: true };
+      hud.update({ ...createHudStore().getState(), hubLabels: [idleLine ? { ...crew, idleLine } : crew] });
+      const plate = hud.el.querySelector('.hub-nameplate');
+      expect(plate?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        panel.getBoundingClientRect().bottom + 8,
+      );
+    }
+  } finally {
+    panel.remove();
+    hud.el.remove();
+  }
+});

@@ -1,10 +1,5 @@
 import type { ComboDetonationDef, ComboDetonationId, EnemyAilmentDef, EnemyAilmentId } from './types';
 
-export const ENEMY_AILMENT_RESIST_BOUNDS = {
-  minMult: 0.1,
-  maxMult: 1.5,
-} as const;
-
 export const SHATTER_IMPACT_THRESHOLD = 20;
 
 /** Minimum Unit Level that unlocks cross-ailment combo detonations in any zone. */

@@ -56,6 +56,9 @@ describe('Story phase I Outpost-04 Hub triad in Ink', () => {
     const c1 = runChoice('ch01_kroll_briefing', 1, { trust_kroll: 3 });
     const c2 = runChoice('ch01_kroll_briefing', 2, { trust_kroll: 3 });
     expect(c0.choices).toHaveLength(3);
+    const briefing = c0.lines.map((line) => line.text).join(' ');
+    expect(briefing).not.toMatch(/if you find him|if you hear one ring/i);
+    expect(briefing).toContain('out of service');
     expect(c0.story.variablesState.$('trust_kroll')).toBe(5);
     expect(c1.story.variablesState.$('trust_kroll')).toBe(4);
     expect(c2.story.variablesState.$('trust_kroll')).toBe(2);

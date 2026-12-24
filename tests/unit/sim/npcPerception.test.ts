@@ -4,7 +4,6 @@ import { Tile } from '../../../src/sim/level';
 import { summarize } from '../../../src/sim/summary';
 import { loadLevel } from '../../../src/sim/systems/flowState';
 import type { SimEvent } from '../../../src/sim/world/events';
-import { createFieldEncountersSim, stepFieldEncounters } from '../../../src/sim/world/fieldEncounters';
 import { cellAt } from '../../../src/sim/world/nav';
 import { awarenessState, createSense, hearEvent, seeStep, visible } from '../../../src/sim/world/perception';
 import { Npc } from '../../../src/sim/world/traits';
@@ -120,34 +119,14 @@ test('a far explosion raises awareness without cowering', () => {
   hearEvent(s, observer, noise('explosion', 20), true);
   expect(s).toMatchObject({ awareness: 0.5, startle: 0 });
 });
-test('mechanic only counts visible patience and a distant shot resets it', () => {
-  const sim = createFieldEncountersSim(7, {
-    mechanics: [{ id: 'one', x: 12, z: 12, defaultYaw: 0 }],
-    intercoms: [],
-  });
-  const m = must(sim.mechanics[0]);
-  const tick = (z: number, events: SimEvent[] = []) =>
-    stepFieldEncounters(sim, { playerX: 12, playerZ: z, events });
-  for (let i = 0; i < 200; i++) tick(8.8);
-  expect(m.state).toBe('guarded');
-  expect(m.patienceSteps).toBe(0);
-  for (let i = 0; i < 99; i++) tick(15.2);
-  expect(m.patienceSteps).toBe(99);
-  tick(15.2, [noise('shot', 15)]);
-  expect(m.patienceSteps).toBe(0);
-  for (let i = 0; i < 179; i++) tick(15.2);
-  expect(m.state).not.toBe('trusted_trade');
-  tick(15.2);
-  expect(m.state).toBe('trusted_trade');
-});
 test('perception code has no clock, random or renderer dependency', () => {
-  for (const file of ['world/perception', 'npc/routines', 'npc/hubNpcs', 'world/fieldEncounters']) {
+  for (const file of ['world/perception', 'npc/routines', 'npc/hubNpcs']) {
     const source = readFileSync(`src/sim/${file}.ts`, 'utf8');
     expect(source).not.toMatch(/Math\.random|Date\.now|performance\.now|from ['"]three|document\.|window\./);
   }
 });
 
-test('seed 7 operators, call boxes and clean hub reload', () => {
+test('seed 7 operators, empty field and clean hub reload', () => {
   const sim = makeSim({ scene: 'hub' });
   const start = summarize(sim).npcs;
   expect(sim.world.query(Npc).filter((e) => must(e.get(Npc)).callsign).length).toBe(3);
@@ -159,11 +138,8 @@ test('seed 7 operators, call boxes and clean hub reload', () => {
   run(sim, actions(), 12);
   expect(sim.npcs?.hub?.tick).toBe(12);
   loadLevel(sim, 'tenement', 0);
-  expect(summarize(sim).npcs).toContainEqual(
-    expect.objectContaining({ id: 'intercom_corroded_01', state: 'idle' }),
-  );
   run(sim, actions(), 12);
-  expect(sim.fieldEncounters?.tick).toBe(12);
+  expect(sim.world.query(Npc)).toHaveLength(0);
   loadLevel(sim, 'hub', 0);
   expect(sim.npcs?.hub?.tick).toBe(0);
   expect(summarize(sim).npcs).toEqual(start);
@@ -201,4 +177,25 @@ test('a live shot cancels barking and turns the operator for one brace interval'
   expect(op.sense?.startle).toBe(1);
   run(sim, actions(), 1);
   expect(summarize(sim).npcs?.[0]?.braced).toBe(false);
+});
+
+test('only an active nearby operator line reaches the HUD', () => {
+  const sim = makeSim({ scene: 'hub' });
+  const op = must(sim.npcs?.hub?.operators[0]);
+  const line = () =>
+    sim.world
+      .query(Npc)
+      .find((e) => e.get(Npc)?.id === op.id)
+      ?.get(Npc)?.idleLine;
+  placePlayer(sim, 16.5, 15.2);
+  for (let tick = 0; tick < 480 && !op.barkCount; tick++) run(sim, actions(), 1);
+  expect(op.barkCount).toBe(1);
+  expect(op.lastBark.length).toBeGreaterThan(20);
+  expect(line()).toBe(op.lastBark);
+  placePlayer(sim, 16.5, 21);
+  run(sim, actions(), 1);
+  expect(line()).toBe('');
+  placePlayer(sim, 16.5, 15.2);
+  run(sim, actions(), 121);
+  expect(line()).toBe('');
 });

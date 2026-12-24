@@ -13,8 +13,6 @@ import {
   resolveSector3NameplateEnergy,
   rollSector3EnemyAffixes,
   SECTOR3_BOSS_LEVEL_DELTA,
-  SECTOR3_BOSS_PHASE_SHIFT_INVULN_SECONDS,
-  SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
   SECTOR3_CODE,
   SECTOR3_GALLERY_ARCHETYPES,
   SECTOR3_HUB_ID,
@@ -117,32 +115,20 @@ describe('Sector 3 Gallery Progression Table, Archetypes & Ecology', () => {
 });
 
 describe('Sector 3 3-Phase Gallery Zone Boss Profiles', () => {
-  it('defines 3-phase profiles with 48-tick (0.8 s) invuln, shockwave knockback at 66%/33% HP, and isBoss metadata', () => {
-    expect(SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS).toBe(48);
-    expect(SECTOR3_BOSS_PHASE_SHIFT_INVULN_SECONDS).toBeCloseTo(0.8, 10);
-
+  it('defines three attack speeds without a second phase shift mechanic', () => {
     for (const zoneId of SECTOR3_ZONE_IDS) {
       const profile = SECTOR3_ZONE_BOSS_PROFILES[zoneId];
+      expect(profile.phase2ThresholdRatio).toBe(0.5);
+      expect(profile.phase3ThresholdRatio).toBe(0.25);
       expect(profile.archetype).toBe('chrome_dreadnought');
       expect(profile.baseKind).toBe('understudy');
       expect(profile.isBoss).toBe(true);
       expect(profile.maxAffixes).toBe(0);
       expect(profile.lootProfileId).toBe('act3_zone_boss');
-      expect(profile.phaseShiftInvulnTicks).toBe(48);
-      expect(profile.phaseShiftInvulnSeconds).toBeCloseTo(0.8, 10);
       expect(profile.shockwaveRadiusMeters).toBeGreaterThan(7);
       expect(profile.shockwaveKnockbackMeters).toBeGreaterThan(4);
       expect(profile.nameplateEnergy.hasEnergyShield).toBe(true);
       expect(profile.nameplateEnergy.shieldRatio).toBeGreaterThanOrEqual(0.4);
-
-      expect(profile.phases[1].invulnTicksOnEntry).toBe(0);
-      expect(profile.phases[1].emitsShockwaveKnockback).toBe(false);
-      expect(profile.phases[2].invulnTicksOnEntry).toBe(48);
-      expect(profile.phases[2].invulnSecondsOnEntry).toBeCloseTo(0.8, 10);
-      expect(profile.phases[2].emitsShockwaveKnockback).toBe(true);
-      expect(profile.phases[3].invulnTicksOnEntry).toBe(48);
-      expect(profile.phases[3].invulnSecondsOnEntry).toBeCloseTo(0.8, 10);
-      expect(profile.phases[3].emitsShockwaveKnockback).toBe(true);
 
       // Escalating phase multipliers and tightening attack cadence.
       expect(profile.phases[2].damageMultiplier).toBeGreaterThan(profile.phases[1].damageMultiplier);

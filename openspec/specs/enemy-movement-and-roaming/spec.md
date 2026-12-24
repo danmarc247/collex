@@ -22,15 +22,19 @@ The system SHALL compute enemy movement using asymmetric logarithmic acceleratio
 - **THEN** the enforcer exhibits extended logarithmic deceleration matching its designated mass and friction attributes.
 
 ### Requirement: Fixed Post Roaming Behavior
-The system SHALL provide a `fixed_post` roaming rule where enemies guard a tactical anchor with subtle scan sweeps, a short leash chase distance of at most 6 meters, and smooth return-to-post behavior upon disengage.
+The system SHALL provide a `fixed_post` roaming rule where enemies guard a tactical anchor with subtle scan sweeps, pursuit while the target remains detected, and smooth return-to-post behavior upon disengage.
 
 #### Scenario: Enemy patrols around fixed anchor
 - **WHEN** an enemy with `fixed_post` behavior is unaggressed
 - **THEN** it performs subtle scan sweeps around its designated tactical anchor point.
 
-#### Scenario: Enemy disengages when target exceeds leash
+#### Scenario: Guard pursues beyond six meters
 - **WHEN** a chasing enemy's distance from its anchor exceeds 6 meters
-- **THEN** it disengages pursuit and smoothly returns to its guarding post.
+- **THEN** it keeps chasing while the target is detected.
+
+#### Scenario: Guard returns after losing sight
+- **WHEN** a pursuing guard loses its target
+- **THEN** it returns smoothly to its post.
 
 ### Requirement: Small Corridor Roaming Behavior
 The system SHALL provide a `small_corridor` roaming rule where enemies patrol smoothly along 2 to 4 waypoints within a single hallway or room perimeter spanning 6 to 14 meters, incorporating natural endpoint dwell pauses.

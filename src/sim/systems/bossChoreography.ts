@@ -28,7 +28,7 @@ export {
   resolveBossPhaseFromRatio,
   resolvePatternPlan,
 } from '../enemies';
-export { onBossDamaged } from './bossChoreography/damage';
+export { applyBossShift, onBossDamaged } from './bossChoreography/damage';
 export {
   type BossSpawnAheadOptions,
   type BossSpawnPlacementResult,

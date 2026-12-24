@@ -4,10 +4,12 @@
  */
 import type { Entity } from 'koota';
 import { afterEach, describe, expect, test } from 'vitest';
+import { type AudioRoutingEvent, resolveSound } from '../../../src/engine/audio/sounds';
 import { createSim } from '../../../src/sim/create';
 import type { EnemyKind } from '../../../src/sim/level';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
+import { onBossDamaged, registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import { damageEnemy, hurtPlayer, spawnEnemy } from '../../../src/sim/systems/combat';
 import { authorizeSector3Outpost3, deploySector3Zone } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
@@ -123,6 +125,17 @@ function bolt(sim: SimInternal, target: Entity, damage = 40): Entity {
 const run = (sim: SimInternal, n: number) => {
   for (let i = 0; i < n; i++) step(sim, noActions());
 };
+function abilitySounds(sim: SimInternal, steps = 0) {
+  const sounds: string[] = [];
+  for (let i = 0; i < Math.max(steps, 1); i++) {
+    if (steps) step(sim, noActions());
+    for (const event of sim.events) {
+      if (event.type === 'enemy_ability') sounds.push(resolveSound(event as AudioRoutingEvent) ?? '');
+    }
+  }
+  return sounds;
+}
+
 const hit = { dirX: 1, dirZ: 0, knockback: 0, stagger: 0 };
 
 describe('Refractive Sentinel', () => {
@@ -133,7 +146,7 @@ describe('Refractive Sentinel', () => {
     face(e, -Math.PI / 2);
     const hp = hpOf(e);
     const b = bolt(sim, e);
-    run(sim, 6);
+    expect(abilitySounds(sim, 6)).toEqual(['attack_refractive_suppressor']);
     expect(hpOf(e)).toBe(hp);
     expect(sim.world.has(b)).toBe(true);
     expect(b.get(Velocity)?.x).toBeLessThan(0);
@@ -146,7 +159,7 @@ describe('Refractive Sentinel', () => {
     face(e, Math.PI / 2);
     const hp = hpOf(e);
     const b = bolt(sim, e);
-    run(sim, 6);
+    expect(abilitySounds(sim, 6)).toEqual([]);
     expect(hpOf(e)).toBeLessThan(hp);
     expect(sim.world.has(b)).toBe(false);
   });
@@ -160,7 +173,7 @@ describe('Prism Caster', () => {
     face(e, -Math.PI / 2);
     e.set(Health, { hp: 9000, max: 9000 });
     bolt(sim, e, 40);
-    run(sim, 2);
+    expect(abilitySounds(sim, 2)).toEqual(['attack_prism_optic_projector']);
     const hostile = () => [...sim.world.query(Projectile)].flatMap((p) => p.get(Projectile) ?? []);
     expect(hostile()).toHaveLength(3);
     for (const pr of hostile()) {
@@ -168,7 +181,7 @@ describe('Prism Caster', () => {
       expect(pr.damage).toBeLessThan(40);
     }
     bolt(sim, e, 1);
-    run(sim, 2);
+    expect(abilitySounds(sim, 2)).toEqual([]);
     expect(hostile()).toHaveLength(3);
   });
 });
@@ -190,6 +203,7 @@ describe('Optic Stalker', () => {
     };
     const plain = loss(null);
     const ambush = loss(e);
+    expect(abilitySounds(sim)).toEqual(['attack_optic_flanker']);
     expect(ambush).toBeGreaterThan(plain * 1.5);
     expect(readSector3Behaviours(sim)?.enemies.get(e)?.cloaked).toBe(false);
     expect(readSector3Behaviours(sim)?.vulnerabilitySteps).toBe(180);
@@ -210,6 +224,7 @@ describe('Monolith Warden', () => {
     e.set(Health, { hp: h.max * 0.4, max: h.max });
     face(e, -Math.PI / 2);
     run(sim, 1);
+    expect(abilitySounds(sim)).toEqual(['attack_monolith_melee_warden']);
     const barrier = readSector3Behaviours(sim)?.barriers[0];
     if (!barrier) throw new Error('no barrier');
     expect(barrier.cells.length).toBeGreaterThan(0);
@@ -295,9 +310,25 @@ describe('Zone bosses', () => {
       sim.player?.set(Health, { hp: 9000, max: 9000 });
       step(sim, noActions());
       const b = readSector3Behaviours(sim)?.enemies.get(boss)?.beam;
-      if (start < 0 && b?.stage === 'telegraph') start = i;
+      if (start < 0 && b?.stage === 'telegraph') {
+        start = i;
+        const warnings = sim.events.filter(
+          (ev) =>
+            ev.type === 'telegraph' &&
+            ev.entity === Number(boss) &&
+            ev.steps === SECTOR3_BEHAVIOUR.beamTelegraphSteps,
+        );
+        expect(warnings).toHaveLength(3);
+        for (const warning of warnings)
+          expect(resolveSound(warning as AudioRoutingEvent)).toBe('telegraph_chrome_dreadnought');
+      }
       if (b?.stage === 'firing') {
         fired = i;
+        const attack = sim.events.filter(
+          (ev) => ev.type === 'boss' && ev.kind === 'ruby_chevron_prime' && ev.action === 'attack',
+        );
+        expect(attack).toHaveLength(1);
+        expect(resolveSound(attack[0] as AudioRoutingEvent)).toBe('attack_chrome_dreadnought');
         expect(b.beams).toHaveLength(3);
       }
     }
@@ -342,4 +373,26 @@ describe('Isolation and determinism', () => {
     expect(first.rows.length).toBeGreaterThan(0);
     expect(play()).toEqual(first);
   });
+});
+
+test('Sector 3 skips extra shared phase shifts at 66 and 33 percent', () => {
+  const sim = arena('bloom_gallery');
+  const boss = foe(sim, 'understudy', 8);
+  const live = registerLiveBoss(sim, boss, { zoneId: 'bloom_gallery' });
+  expect(live.sector).toBe(3);
+  for (const hp of [65, 32]) {
+    boss.set(Health, { hp: hp + 2, max: 100 });
+    run(sim, 100);
+    const shifts = live.phaseShiftHistory.length;
+    expect(onBossDamaged(sim, boss, hp, 100)).toBeNull();
+    expect(live.invulnTicks).toBe(0);
+
+    boss.set(Health, { hp, max: 100 });
+    run(sim, 2);
+    expect(live.phaseShiftHistory).toHaveLength(shifts);
+    expect(live.phase).toBe(hp === 65 ? 1 : 2);
+    expect(live.sequencer.phase).toBe(live.phase);
+    expect(live.invulnTicks).toBe(readSector3Behaviours(sim)?.enemies.get(boss)?.immuneSteps);
+    run(sim, 100);
+  }
 });

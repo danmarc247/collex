@@ -169,14 +169,14 @@ Vesper Kroll stands behind the angled patch-bay console without looking away fro
 K-04. Relay Four picked up your signal at four this morning. I lost it twice on the way in. #speaker:kroll #line:ch01_kroll_briefing_004
 You made it through the service corridor. Good. Cell Seven has the water tower and we need the pumps back. #speaker:kroll #line:ch01_kroll_briefing_023
 Corroded Noir has been sealed since the relay blew. You're the first patrol through. #speaker:kroll #line:ch01_kroll_briefing_005
-Two call boxes still work on the lower walk. If you hear one ring, someone down there needs a line out. #speaker:kroll #line:ch01_kroll_briefing_006
+Both call boxes on the lower walk are out of service. We lost the last one at dawn. #speaker:kroll #line:ch01_kroll_briefing_006
 Keep your beacon on. Once you get below the street, it's the only way I can find you. #speaker:kroll #line:ch01_kroll_briefing_007
-* [Confirm transponder lock and ask about the call-boxes. #line:ch01_kroll_briefing_008]
-    Transponder green. Who is routing calls to those corroded wall boxes? #speaker:k04 #line:ch01_kroll_briefing_009
+* [Confirm transponder lock and ask about the last call. #line:ch01_kroll_briefing_008]
+    Transponder green. Who was on the line? #speaker:k04 #line:ch01_kroll_briefing_009
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    There's a mechanic near Junction Four. He's been calling every hour for a relief crew. #speaker:kroll #line:ch01_kroll_briefing_010
-    If you find him, tell him I got his messages. All of them. #speaker:kroll #line:ch01_kroll_briefing_011
+    The mechanic at Junction Four. He called every hour for a relief crew. #speaker:kroll #line:ch01_kroll_briefing_010
+    They got him out at dawn. He stayed on the line until I could hear their boots. #speaker:kroll #line:ch01_kroll_briefing_011
 * [Request raw hazard telemetry before deployment. #line:ch01_kroll_briefing_012]
     Transmit the raw acoustic and pressure logs to my visor buffer. #speaker:k04 #line:ch01_kroll_briefing_013
     ~ bump(trust_kroll, 1)
@@ -535,7 +535,7 @@ The bounty board and transit gate now run purely functional—pull contracts and
 === intercom_sector1_noir
 {shuffle:
 - Relay CN-01, Corroded Noir. Acid mist at knee height. Boots are issued once. #speaker:intercom #line:intercom_sector1_noir_001
-- Two call boxes still work on the lower catwalk. Emergency calls have priority. #speaker:intercom #line:intercom_sector1_noir_002
+- Lower catwalk lines are down. Use your patrol beacon in an emergency. #speaker:intercom #line:intercom_sector1_noir_002
 - Stamping presses in this alley run without power sheets. If the floor counts to three, be elsewhere on two. #speaker:intercom #line:intercom_sector1_noir_003
 - Patrols entering the service ducts must leave the inspection hatch open. #speaker:intercom #line:intercom_sector1_noir_004
 }

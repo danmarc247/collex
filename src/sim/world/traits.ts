@@ -94,6 +94,7 @@ export const Npc = trait({
   yaw: 0,
   state: '',
   callsign: '',
+  idleLine: '',
   awareness: 0,
   cursor: 0,
   order: 0,

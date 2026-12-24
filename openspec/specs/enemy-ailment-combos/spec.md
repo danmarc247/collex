@@ -7,7 +7,7 @@ Burn, poison, shock and cold on enemies: how they build up, what they do, which 
 ## Requirements
 
 ### Requirement: Enemy Elemental Buildup and Decay
-The simulation SHALL support elemental buildup and decay for enemy entities across `burn`, `poison`, `shock`, and `cryo`, scaling incoming buildup by enemy resistance and decaying buildup after a delay without re-application.
+The simulation SHALL support elemental buildup and decay for enemy entities across `burn`, `poison`, `shock`, and `cryo`, applying the full incoming buildup and decaying buildup after a delay without re-application.
 
 #### Scenario: Hitting an enemy with an electric attack increases its shock buildup gauge by the weapon's elemental power value
 - **GIVEN** an active enemy entity with zero shock buildup

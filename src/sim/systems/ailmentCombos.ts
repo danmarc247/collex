@@ -5,7 +5,6 @@ export {
   AILMENT_COMBO_UNLOCK_LEVEL,
   COMBO_DETONATION_DEFS,
   ENEMY_AILMENT_DEFS,
-  ENEMY_AILMENT_RESIST_BOUNDS,
   SHATTER_IMPACT_THRESHOLD,
 } from './ailmentCombos/definitions.data';
 export { enemyActionSpeedMult, enemyIncomingDamageMult, enemyMoveSpeedMult } from './ailmentCombos/modifiers';
@@ -14,7 +13,7 @@ export {
   readEnemyAilmentBits,
   summarizeEnemyAilments,
 } from './ailmentCombos/snapshot';
-export { getEnemyAilmentState, resetEnemyAilments, setEnemyAilmentResists } from './ailmentCombos/state';
+export { getEnemyAilmentState, resetEnemyAilments } from './ailmentCombos/state';
 export { enemyAilmentStep } from './ailmentCombos/step';
 export {
   type ApplyEnemyAilmentResult,

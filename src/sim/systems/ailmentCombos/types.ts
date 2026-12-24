@@ -67,7 +67,6 @@ export interface EnemyAilmentSlot {
 
 export interface EnemyAilmentRecord {
   slots: Record<EnemyAilmentId, EnemyAilmentSlot>;
-  resists: Record<EnemyAilmentId, number>;
   comboCooldowns: Record<ComboDetonationId, number>;
   corrosiveMeltSteps: number;
   corrosiveMeltBonus: number;

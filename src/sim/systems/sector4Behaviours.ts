@@ -4,6 +4,7 @@
  * barrier, elite affixes, boss stages, floor hazards and the overexposure sweep. Movement and basic
  * attacks stay with `enemies.ts`.
  */
+
 import type { Entity } from 'koota';
 import {
   ACT4_CAPSTONE_ATTACK_SPECS,
@@ -35,6 +36,7 @@ import type { Sim } from '../world/sim';
 import { Body, Clock, Enemy, Facing, Health, Player, Position } from '../world/traits';
 import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
+import { applyBossShift, registerLiveBoss } from './bossChoreography';
 import { enemyDamage, hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
 import { describeEnemy } from './damageHistory';
@@ -142,7 +144,7 @@ export interface Sector4EnemyState {
   affixShieldMax: number;
   immuneSteps: number;
   /** Boss: health at the end of the previous step. */
-  lastHp: number;
+  lowestHpRatio: number;
   hazard: Act4CapstoneArenaHazard | null;
   hazardIn: number;
   sweep: Act4OverexposureSweepState | null;
@@ -278,7 +280,7 @@ function track(
     affixShield: 0,
     affixShieldMax: 0,
     immuneSteps: 0,
-    lastHp: max,
+    lowestHpRatio: 1,
     hazard: null,
     hazardIn: 0,
     sweep: null,
@@ -320,7 +322,6 @@ function stepEnemy(sim: SimInternal, s: Sector4Behaviours, e: Entity, tick: numb
   if (st.archetype === 'drafting_drone') stepVolley(sim, s, e, st, pp, dist, canAct, tick);
   if (st.archetype === 'cryo_lock_warden') stepPulse(sim, s, e, st, pp, dist, canAct, tick);
   if (E.kind === 'understudy') stepBoss(sim, s, e, st, h, pp, dist);
-  st.lastHp = h.hp;
 
   const ailment = st.affix?.ailment;
   if (ailment && dist <= ailment.proximityRange) {
@@ -439,43 +440,36 @@ function stepBoss(
 ): void {
   const zone = ZONE_BOSS[s.zoneId];
   const capstone = s.zoneId === CAPSTONE_ZONE;
-  const cap = evaluateAct4BossPhaseTransition(st.lastHp, h.hp, h.max);
-  const mini = evaluateAct4ZoneBossTransition(zone.id, st.lastHp, h.hp, h.max);
   const t = capstone
-    ? {
-        on: cap.transitioned,
-        immune: cap.invulnerabilitySteps,
-        hazard: cap.arenaHazard,
-        add: cap.addKind,
-        n: cap.addSpawnCount,
-      }
-    : {
-        on: mini.transitioned,
-        immune: mini.invulnerabilitySteps,
-        hazard: mini.hazardKind,
-        add: mini.summonKind,
-        n: mini.summonCount,
-      };
-  if (t.on) {
-    st.immuneSteps = t.immune;
+    ? evaluateAct4BossPhaseTransition(st.lowestHpRatio, h.hp / h.max, 1)
+    : evaluateAct4ZoneBossTransition(zone.id, st.lowestHpRatio, h.hp / h.max, 1);
+  const phase = resolveAct4BossPhase(h.hp, h.max);
+  const live = registerLiveBoss(sim, e);
+  live.invulnTicks = st.immuneSteps;
+  if (t.transitioned) {
+    // A rescale or heal must never replay a threshold.
+    st.lowestHpRatio = h.hp / h.max;
+    applyBossShift(sim, live, phase, st.lowestHpRatio, t.invulnerabilitySteps);
+    const add = 'addKind' in t ? t.addKind : t.summonKind;
+    const count = 'addSpawnCount' in t ? t.addSpawnCount : t.summonCount;
+    st.immuneSteps = t.invulnerabilitySteps;
     st.sweep = null;
     st.sweepIn = SWEEP.cooldownSteps;
     stopMarkedAbilities(sim, e);
     s.hazards = [];
-    st.hazard = t.hazard;
-    st.hazardIn = t.immune;
-    if (t.add) summonAround(sim, e, st, BODY[t.add], t.n, SECTOR4_BEHAVIOUR.summonLevelDelta);
+    st.hazard = 'arenaHazard' in t ? t.arenaHazard : t.hazardKind;
+    st.hazardIn = t.invulnerabilitySteps;
+    if (add) summonAround(sim, e, st, BODY[add], count, SECTOR4_BEHAVIOUR.summonLevelDelta);
     emit(sim, {
       type: 'boss',
       action: 'phase',
       kind: 'ink_colossus',
       archetype: 'ink_colossus',
-      invulnTicks: t.immune,
+      invulnTicks: t.invulnerabilitySteps,
       x: st.x,
       z: st.z,
     });
   }
-  const phase = resolveAct4BossPhase(h.hp, h.max);
   const phaseSpec = ACT4_CAPSTONE_BOSS_SPEC.phases[phase];
   const damage =
     enemyDamage(st.kind, st.level, false) *

@@ -1,15 +1,11 @@
 /** Sector III: profiles of the Zone bosses. */
 
 import type { Act3BossPatternId, Act3EnemyKind, Act3ZoneBossId } from '../act3GalleryRoster';
-import { BOSS_PHASE_THRESHOLDS, type BossPatternId, type BossPhase } from '../bossChoreography';
+import { ACT3_BOSS_PHASE_THRESHOLDS as BOSS_PHASE_THRESHOLDS } from '../act3GalleryRoster';
+import type { BossPatternId, BossPhase } from '../bossChoreography';
 import { type BossArchetype, TILESET_BOSS_ARCHETYPES, TILESET_ECOLOGIES } from '../ecology';
 import type { Sector3NameplateEnergyMeta } from './ecology.data';
-import {
-  SECTOR3_BOSS_LEVEL_DELTA,
-  SECTOR3_BOSS_PHASE_SHIFT_INVULN_SECONDS,
-  SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
-  type Sector3ZoneId,
-} from './zones.data';
+import { SECTOR3_BOSS_LEVEL_DELTA, type Sector3ZoneId } from './zones.data';
 
 export type Sector3ZoneBossId = Act3ZoneBossId;
 
@@ -21,9 +17,6 @@ export interface Sector3ZoneBossPhaseProfile {
   readonly designation: string;
   readonly hpRatioUpper: number;
   readonly hpRatioLower: number;
-  readonly invulnTicksOnEntry: 0 | typeof SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS;
-  readonly invulnSecondsOnEntry: 0 | 0.8;
-  readonly emitsShockwaveKnockback: boolean;
   readonly damageMultiplier: number;
   readonly speedMultiplier: number;
   readonly cadenceMultiplier: number;
@@ -54,8 +47,6 @@ export interface Sector3ZoneBossProfile {
   readonly nameplateEnergy: Sector3NameplateEnergyMeta;
   readonly phase2ThresholdRatio: typeof BOSS_PHASE_THRESHOLDS.phase2MaxRatio;
   readonly phase3ThresholdRatio: typeof BOSS_PHASE_THRESHOLDS.phase3MaxRatio;
-  readonly phaseShiftInvulnTicks: typeof SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS;
-  readonly phaseShiftInvulnSeconds: number;
   readonly shockwaveRadiusMeters: number;
   readonly shockwaveKnockbackMeters: number;
   readonly ringAccentHex: number;
@@ -93,8 +84,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
     },
     phase2ThresholdRatio: BOSS_PHASE_THRESHOLDS.phase2MaxRatio,
     phase3ThresholdRatio: BOSS_PHASE_THRESHOLDS.phase3MaxRatio,
-    phaseShiftInvulnTicks: SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
-    phaseShiftInvulnSeconds: SECTOR3_BOSS_PHASE_SHIFT_INVULN_SECONDS,
     shockwaveRadiusMeters: 8.0,
     shockwaveKnockbackMeters: 4.8,
     ringAccentHex: 0xc084fc,
@@ -107,9 +96,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
         designation: 'Phase I: Ultraviolet Collimator Sweep',
         hpRatioUpper: 1.0,
         hpRatioLower: BOSS_PHASE_THRESHOLDS.phase2MaxRatio,
-        invulnTicksOnEntry: 0,
-        invulnSecondsOnEntry: 0,
-        emitsShockwaveKnockback: false,
         damageMultiplier: 1.0,
         speedMultiplier: 1.0,
         cadenceMultiplier: 1.0,
@@ -124,9 +110,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
         designation: 'Phase II: Aperture Bloom Refraction',
         hpRatioUpper: BOSS_PHASE_THRESHOLDS.phase2MaxRatio,
         hpRatioLower: BOSS_PHASE_THRESHOLDS.phase3MaxRatio,
-        invulnTicksOnEntry: SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
-        invulnSecondsOnEntry: 0.8,
-        emitsShockwaveKnockback: true,
         damageMultiplier: 1.2,
         speedMultiplier: 1.14,
         cadenceMultiplier: 0.85,
@@ -141,9 +124,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
         designation: 'Phase III: Full-Spectrum Overexposure',
         hpRatioUpper: BOSS_PHASE_THRESHOLDS.phase3MaxRatio,
         hpRatioLower: 0,
-        invulnTicksOnEntry: SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
-        invulnSecondsOnEntry: 0.8,
-        emitsShockwaveKnockback: true,
         damageMultiplier: 1.42,
         speedMultiplier: 1.26,
         cadenceMultiplier: 0.72,
@@ -182,8 +162,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
     },
     phase2ThresholdRatio: BOSS_PHASE_THRESHOLDS.phase2MaxRatio,
     phase3ThresholdRatio: BOSS_PHASE_THRESHOLDS.phase3MaxRatio,
-    phaseShiftInvulnTicks: SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
-    phaseShiftInvulnSeconds: SECTOR3_BOSS_PHASE_SHIFT_INVULN_SECONDS,
     shockwaveRadiusMeters: 8.4,
     shockwaveKnockbackMeters: 5.1,
     ringAccentHex: 0x38bdf8,
@@ -196,9 +174,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
         designation: 'Phase I: Three-Panel Containment Lock',
         hpRatioUpper: 1.0,
         hpRatioLower: BOSS_PHASE_THRESHOLDS.phase2MaxRatio,
-        invulnTicksOnEntry: 0,
-        invulnSecondsOnEntry: 0,
-        emitsShockwaveKnockback: false,
         damageMultiplier: 1.0,
         speedMultiplier: 1.0,
         cadenceMultiplier: 1.0,
@@ -213,9 +188,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
         designation: 'Phase II: Rotated Mirror Partition',
         hpRatioUpper: BOSS_PHASE_THRESHOLDS.phase2MaxRatio,
         hpRatioLower: BOSS_PHASE_THRESHOLDS.phase3MaxRatio,
-        invulnTicksOnEntry: SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
-        invulnSecondsOnEntry: 0.8,
-        emitsShockwaveKnockback: true,
         damageMultiplier: 1.24,
         speedMultiplier: 1.15,
         cadenceMultiplier: 0.83,
@@ -230,9 +202,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
         designation: 'Phase III: Monolith Convergence Array',
         hpRatioUpper: BOSS_PHASE_THRESHOLDS.phase3MaxRatio,
         hpRatioLower: 0,
-        invulnTicksOnEntry: SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
-        invulnSecondsOnEntry: 0.8,
-        emitsShockwaveKnockback: true,
         damageMultiplier: 1.46,
         speedMultiplier: 1.28,
         cadenceMultiplier: 0.7,
@@ -271,8 +240,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
     },
     phase2ThresholdRatio: BOSS_PHASE_THRESHOLDS.phase2MaxRatio,
     phase3ThresholdRatio: BOSS_PHASE_THRESHOLDS.phase3MaxRatio,
-    phaseShiftInvulnTicks: SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
-    phaseShiftInvulnSeconds: SECTOR3_BOSS_PHASE_SHIFT_INVULN_SECONDS,
     shockwaveRadiusMeters: 8.8,
     shockwaveKnockbackMeters: 5.4,
     ringAccentHex: 0xff2e88,
@@ -285,9 +252,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
         designation: 'Phase I: Polarized Aperture Lock',
         hpRatioUpper: 1.0,
         hpRatioLower: BOSS_PHASE_THRESHOLDS.phase2MaxRatio,
-        invulnTicksOnEntry: 0,
-        invulnSecondsOnEntry: 0,
-        emitsShockwaveKnockback: false,
         damageMultiplier: 1.0,
         speedMultiplier: 1.0,
         cadenceMultiplier: 1.0,
@@ -302,9 +266,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
         designation: 'Phase II: Ruby Chevron Beam-Split',
         hpRatioUpper: BOSS_PHASE_THRESHOLDS.phase2MaxRatio,
         hpRatioLower: BOSS_PHASE_THRESHOLDS.phase3MaxRatio,
-        invulnTicksOnEntry: SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
-        invulnSecondsOnEntry: 0.8,
-        emitsShockwaveKnockback: true,
         damageMultiplier: 1.26,
         speedMultiplier: 1.18,
         cadenceMultiplier: 0.82,
@@ -319,9 +280,6 @@ export const SECTOR3_ZONE_BOSS_PROFILES: Readonly<Record<Sector3ZoneId, Sector3Z
         designation: 'Phase III: Dreadnought Overdrive Convergence',
         hpRatioUpper: BOSS_PHASE_THRESHOLDS.phase3MaxRatio,
         hpRatioLower: 0,
-        invulnTicksOnEntry: SECTOR3_BOSS_PHASE_SHIFT_INVULN_TICKS,
-        invulnSecondsOnEntry: 0.8,
-        emitsShockwaveKnockback: true,
         damageMultiplier: 1.5,
         speedMultiplier: 1.32,
         cadenceMultiplier: 0.68,

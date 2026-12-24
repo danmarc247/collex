@@ -90,7 +90,7 @@ Each hub SHALL hold 2 to 4 bystanders chosen by seed (count = 2 + seed mod 3), e
 - **THEN** the player's speed is unchanged
 
 ### Requirement: Step budget
-All NPC systems (3 operators, up to 4 bystanders, field encounters) SHALL cost at most 0.3 ms per simulation step and allocate nothing per step.
+All NPC systems (3 operators, up to 4 bystanders) SHALL cost at most 0.3 ms per simulation step and allocate nothing per step.
 
 #### Scenario: Benchmark
 - **WHEN** 3600 steps of a full hub run

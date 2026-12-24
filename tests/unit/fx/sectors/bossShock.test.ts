@@ -31,11 +31,14 @@ function breakPhase(sim: SimInternal, zoneId: RegisterLiveBossOptions['zoneId'])
   // As strong as the boss, so that the level gap does not shrink the hit below the threshold.
   const run0 = sim.world.get(Run);
   if (run0) sim.world.set(Run, { ...run0, level: 15 });
-  registerLiveBoss(sim, boss, { zoneId });
+  const live = registerLiveBoss(sim, boss, { zoneId });
+  const bespoke = live.sector === 3 || live.sector === 4;
   run(sim, 2);
   const max = boss.get(Health)?.max ?? 0;
-  boss.set(Health, { hp: max * 0.67, max });
+  boss.set(Health, { hp: max * (bespoke ? 0.76 : 0.67), max });
   damageEnemy(sim, boss, max * 0.05, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
+  if (bespoke) run(sim, 1);
+  expect(live.phaseShiftHistory).toHaveLength(1);
   return view;
 }
 const waves = (marks: Mark[]) =>

@@ -7,7 +7,7 @@ How the people of the game see, hear and react to the player, in the same way fo
 ## Requirements
 
 ### Requirement: NPCs live in the running game
-The sim step SHALL step the hub operator simulation and the field encounter simulation once per step, after the player system and before the enemy system, and SHALL write one `Npc` trait per character (id, x, z, yaw, state, awareness). `snapshot()` SHALL list them without timings. Loading a level SHALL rebuild them from the level seed.
+The sim step SHALL step the hub operator simulation once per step, after the player system and before the enemy system, and SHALL write one `Npc` trait per character (id, x, z, yaw, state, awareness). `snapshot()` SHALL list them without timings. Loading a level SHALL rebuild them from the level seed.
 
 #### Scenario: Hub has its operators
 - **WHEN** the hub is loaded with seed 7
@@ -18,8 +18,8 @@ The sim step SHALL step the hub operator simulation and the field encounter simu
 - **THEN** the two snapshot hashes are equal
 
 #### Scenario: Corroded Noir
-- **WHEN** a `corroded_noir` sector with a call-box anchor is loaded
-- **THEN** a call-box `Npc` trait exists in state `idle`
+- **WHEN** a `corroded_noir` sector is loaded
+- **THEN** there are no field encounter NPCs
 
 ### Requirement: Sight
 A non-hostile NPC SHALL see the player when the player is within 9 m, inside a cone of 55 degrees to either side of the NPC's yaw, and the hex line of sight between them is clear; it SHALL also sense the player within 1.5 m in any direction when the line is clear.
@@ -108,21 +108,6 @@ A bystander that hears a `shot`, `static` or `explosion` within 12 m SHALL cower
 #### Scenario: Far explosion
 - **WHEN** an explosion occurs 20 m from a bystander
 - **THEN** it hears it (awareness 0.5) but does not cower
-
-### Requirement: Perception gates the field encounters
-The sump mechanic SHALL count its 180 steps of patience only while it sees the player (sight rules above) and no weapon is raised; a `shot` or `explosion` heard by it SHALL reset the patience to 0 like an attack. The call-box SHALL ring on the 4.5 m rule unchanged.
-
-#### Scenario: Behind the mechanic
-- **WHEN** the player waits 3.2 m behind the mechanic for 200 steps
-- **THEN** it stays `guarded`
-
-#### Scenario: Seen and patient
-- **WHEN** the player waits 3.2 m in front of the mechanic for 180 steps without attacking
-- **THEN** it becomes `trusted_trade` as before
-
-#### Scenario: Gunshot far away
-- **WHEN** a shot is fired 15 m from the mechanic at step 100 of the player's wait
-- **THEN** the patience restarts and the trade opens 180 steps after the shot at the earliest
 
 ### Requirement: Deterministic, no random source
 Perception and reactions SHALL use no `Math.random`, `Date.now` or frame delta, and SHALL draw any chance from the seeded stream of `src/sim/core/rng.ts` keyed by the NPC id. The perception code SHALL NOT import `three` or the DOM.

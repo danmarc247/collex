@@ -9,7 +9,6 @@ import {
   createSmallCorridorState,
   propagatePackAggro,
   ROAMING_STEP_S,
-  ROAMING_TUNING,
   stepFixedPost,
   stepRoomPack,
   stepSmallCorridor,
@@ -23,11 +22,7 @@ describe('enemyRoaming: fixed_post behavior', () => {
     let state = createFixedPostState({
       anchor: { x: 20, z: 20 },
       baseHeading: 0,
-      leashRadiusM: 12, // Must clamp to <= 6 m.
     });
-
-    expect(state.leashRadiusM).toBeLessThanOrEqual(ROAMING_TUNING.fixedPostMaxLeashM);
-    expect(state.leashRadiusM).toBe(6);
 
     const headings: number[] = [];
     for (let i = 0; i < 180; i++) {
@@ -44,40 +39,26 @@ describe('enemyRoaming: fixed_post behavior', () => {
     expect(maxHeading).toBeGreaterThan(0.15);
   });
 
-  test('Enemy disengages when target exceeds 6m leash and smoothly returns to post', () => {
+  test('Guard pursues beyond six meters and returns only after losing the target', () => {
     let state = createFixedPostState({
       anchor: { x: 0, z: 0 },
-      leashRadiusM: 6,
       aggroRadiusM: 12,
       moveSpeed: 4,
       returnSpeed: 3,
     });
 
     const farTarget = { x: 10, z: 0 };
-    let sawChase = false;
-    let sawDisengage = false;
-
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < 145; i++) {
       const res = stepFixedPost(state, { target: farTarget, targetDetected: true }, DT);
       state = res.state;
-      if (state.phase === 'chase') sawChase = true;
-      if (res.disengagedThisStep) sawDisengage = true;
-      expect(res.distanceFromAnchor).toBeLessThanOrEqual(6 + 4 * DT + 1e-6);
-      if (sawDisengage && state.phase === 'idle_scan') {
-        break;
-      }
+      expect(state.phase).toBe('chase');
+      expect(res.disengagedThisStep).toBe(false);
     }
-
-    expect(sawChase).toBe(true);
-    expect(sawDisengage).toBe(true);
-
-    // Ensure it completes smooth return to anchor even while target remains far away.
-    for (let i = 0; i < 300; i++) {
-      const res = stepFixedPost(state, { target: farTarget, targetDetected: true }, DT);
-      state = res.state;
-      if (state.phase === 'idle_scan') break;
-    }
-
+    expect(state.position.x).toBeGreaterThan(9);
+    const lost = stepFixedPost(state, { target: null }, DT);
+    expect(lost.disengagedThisStep).toBe(true);
+    state = lost.state;
+    for (let i = 0; i < 300; i++) state = stepFixedPost(state, { target: null }, DT).state;
     expect(state.phase).toBe('idle_scan');
     expect(Math.hypot(state.position.x, state.position.z)).toBeLessThanOrEqual(state.postToleranceM);
   });

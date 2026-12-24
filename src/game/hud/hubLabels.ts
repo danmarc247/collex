@@ -8,6 +8,7 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
   const el = h('div', { class: 'hub-nameplates' });
   const beam = h('div', { class: 'contact-beam', 'aria-hidden': 'true', hidden: true });
   el.append(beam);
+  const panelRects: DOMRect[] = [];
   const pool: { plate: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
   return {
     el,
@@ -45,13 +46,22 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
         const title = speaker ? operator || place : place;
         const prefix = label.direction ? `${label.direction} ` : '';
         const text = speaker ? `${guided ? 'TALK TO' : 'TALK'}  ·  ${title}` : place;
-        setText(plate, prefix + text + (firstGate ? gateText : speaker && operator ? `\n${place}` : ''));
+        const line = !s.openStation && !s.conversation ? label.idleLine : undefined;
+        const subtitle = firstGate ? gateText : speaker && operator ? `\n${place}` : '';
+        setText(plate, prefix + text + subtitle + (line ? `\n${line}` : ''));
+        setAttr(plate, 'data-speaking', line ? 'true' : null);
         setAttr(plate, 'data-role', speaker ? 'speaker' : label.kind ? 'station' : 'crew');
         setAttr(plate, 'data-guided', guided ? 'true' : null);
       }
       if (!labels.length) return;
       // Measure together after text changes. Keep the top bar clear and stack crowded names.
       const width = el.clientWidth;
+      const origin = el.getBoundingClientRect();
+      for (let i = 0; i < topPanels.length; i++) {
+        const panel = topPanels[i];
+        if (panel) panelRects[i] = panel.getBoundingClientRect();
+      }
+      const bar = guide && dock ? dock.getBoundingClientRect() : null;
       // Lay the guide out first without changing the order of the HUD snapshot or the DOM.
       const guidedIndex = guide ? labels.indexOf(guide) : -1;
       const order = (i: number) => (i === 0 && guidedIndex >= 0 ? guidedIndex : i <= guidedIndex ? i - 1 : i);
@@ -68,20 +78,18 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
         if (label === guide && !label.direction && label.beamY !== undefined && label.y < 48 + box.h) {
           box.y = Math.ceil(label.beamY + 18);
         }
-        if (label === guide && dock) {
-          const origin = el.getBoundingClientRect();
-          let top = 4;
-          for (const panel of topPanels) {
-            const rect = panel.getBoundingClientRect();
-            if (rect.width && box.x + box.w > rect.left - origin.left && box.x < rect.right - origin.left)
-              top = Math.max(top, Math.ceil(rect.bottom - origin.top) + 8);
-          }
-          const bar = dock.getBoundingClientRect();
+        let top = 4;
+        for (const rect of panelRects) {
+          if (rect.width && box.x + box.w > rect.left - origin.left && box.x < rect.right - origin.left)
+            top = Math.max(top, Math.ceil(rect.bottom - origin.top) + 8);
+        }
+        if (label === guide && bar) {
           let bottom = origin.height - 4;
           if (bar.width && box.x + box.w > bar.left - origin.left && box.x < bar.right - origin.left)
             bottom = Math.min(bottom, Math.floor(bar.top - origin.top) - 8);
-          box.y = Math.max(top, Math.min(box.y, bottom - box.h));
+          box.y = Math.min(box.y, bottom - box.h);
         }
+        box.y = Math.max(top, box.y);
         // Reserve the contact's silhouette and foot ring before stacking nearby labels.
         const clearContact = () => {
           if (guide?.beamY === undefined || guide.direction || label === guide) return;

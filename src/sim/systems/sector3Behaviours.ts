@@ -26,7 +26,7 @@ import { Body, Clock, Enemy, Facing, Health, Position } from '../world/traits';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { enemyDamage } from './combat';
 import { registerCombatHooks } from './combatHooks';
-import { must, type SimInternal } from './internal';
+import { emit, must, type SimInternal } from './internal';
 import { BEAM, SECTOR3_BEHAVIOUR, stepBoss } from './sector3Boss';
 import type { Sector3Barrier, Sector3Behaviours, Sector3EnemyState } from './sector3State';
 import {
@@ -122,7 +122,7 @@ function track(
     refractCooldown: 0,
     barrierCooldown: 0,
     immuneSteps: 0,
-    lastHp: e.get(Health)?.max ?? 0,
+    lowestHpRatio: 1,
     beam: null,
     beamCooldown: BEAM.cooldownSteps,
     x: 0,
@@ -153,7 +153,6 @@ function stepEnemy(sim: SimInternal, s: Sector3Behaviours, e: Entity): void {
   stepCloak(sim, st);
   if (st.archetype === 'monolith_warden' || st.affix?.deploysBarrier) raiseBarrier(sim, s, e, st, h);
   if (st.kind === 'understudy') stepBoss(sim, s, e, st, h);
-  st.lastHp = h.hp;
 
   const ailment = st.affix?.ailment;
   const pp = sim.player?.get(Position);
@@ -227,6 +226,14 @@ function raiseBarrier(
   }
   if (cells.length === 0) return;
   invalidateFlow(sim.nav);
+  if (st.archetype === 'monolith_warden')
+    emit(sim, {
+      type: 'enemy_ability',
+      archetype: st.archetype,
+      action: 'barrier_deploy',
+      x: barrier.x,
+      z: barrier.y,
+    });
   s.barriers.push({
     x: barrier.x,
     z: barrier.y,
@@ -315,6 +322,8 @@ registerCombatHooks({
         baseDamage: 1000,
       });
       if (ambush.ambushed) {
+        if (st.archetype === 'optic_stalker')
+          emit(sim, { type: 'enemy_ability', archetype: st.archetype, action: 'ambush', x: st.x, z: st.z });
         mult *= ambush.burstDamage / 1000;
         st.cloaked = false;
         st.cloakSteps = STEALTH.cloakCooldownSteps;
@@ -349,6 +358,8 @@ registerCombatHooks({
         ...(st.archetype === 'refractive_sentinel' ? {} : { shieldHalfAngleRad: mirror }),
       });
       if (res.deflected) {
+        if (st.archetype === 'refractive_sentinel')
+          emit(sim, { type: 'enemy_ability', archetype: st.archetype, action: 'deflect', x: c.x, z: c.z });
         c.vel.x = Math.cos(res.deflectedAngleRad) * speed;
         c.vel.z = Math.sin(res.deflectedAngleRad) * speed;
         return true;
@@ -356,6 +367,13 @@ registerCombatHooks({
     }
 
     if (st.archetype === 'prism_caster' && st.refractCooldown === 0) {
+      emit(sim, {
+        type: 'enemy_ability',
+        archetype: st.archetype,
+        action: 'bolt_refraction',
+        x: c.x,
+        z: c.z,
+      });
       st.refractCooldown = ACT3_ENEMY_ROSTER.prism_caster.attackCooldown;
       // The fan leaves on the side the bolt came from. A strong weapon must not make it
       // stronger than the caster's own shot.

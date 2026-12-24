@@ -9,7 +9,7 @@ import { actions, invulnerable, must, refSim, spawn } from './helpers';
 
 describe('late zone bosses', () => {
   test.each(LATE_BOSS_ZONE_IDS)(
-    'the boss of %s has its own name, shockwave, attacks and sounds',
+    'the boss of %s has its own name, phase rules, attacks and sounds',
     (zoneId) => {
       const profile = LATE_ZONE_BOSS_PROFILES[zoneId];
       const sim = refSim(5);
@@ -43,8 +43,13 @@ describe('late zone bosses', () => {
       boss.set(Health, { ...h, hp: h.max * 0.67 });
       damageEnemy(sim, boss, h.max * 0.1, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
       drain();
-      expect(state.lastPhaseShiftKnockback).toMatchObject({ zoneId, bossName: profile.bossName });
-      expect(state.activePhaseShiftRing).toMatchObject({ ringAccentHex: profile.ringAccentHex });
+      if (profile.sector !== 5) {
+        expect(state.lastPhaseShiftKnockback).toBeNull();
+        expect(state.activePhaseShiftRing).toBeNull();
+      } else {
+        expect(state.lastPhaseShiftKnockback).toMatchObject({ zoneId, bossName: profile.bossName });
+        expect(state.activePhaseShiftRing).toMatchObject({ ringAccentHex: profile.ringAccentHex });
+      }
       expect([...ids]).toEqual([`${profile.archetype}/${profile.soundId}`]);
     },
   );

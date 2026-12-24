@@ -67,8 +67,9 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
     const floorDamageMult = sim.enemyExtra.get(e)?.floorDamage ?? 1;
     const pos = must(e.get(Position));
 
-    if (state.invulnTicks > 0) {
-      state.invulnTicks--;
+    const sectorPhases = state.sector === 3 || state.sector === 4;
+    if (state.invulnTicks > 0 || state.activePhaseShiftRing) {
+      if (!sectorPhases) state.invulnTicks--;
       if (state.invulnTicks <= 0) {
         state.invulnTicks = 0;
         state.activePhaseShiftRing = null;
@@ -87,6 +88,7 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
 
     const paused = !E.awake || state.invulnTicks > 0;
     const stepRes = stepBossChoreography(state.sequencer, {
+      phase: sectorPhases ? state.phase : undefined,
       hp: h.hp,
       maxHp: h.max,
       bossX: pos.x,

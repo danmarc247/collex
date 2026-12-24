@@ -19,7 +19,7 @@ export interface Sector3EnemyState {
   barrierCooldown: number;
   immuneSteps: number;
   /** Boss: health at the end of the previous step. */
-  lastHp: number;
+  lowestHpRatio: number;
   beam: Act3BeamSplitState | null;
   beamCooldown: number;
   x: number;

@@ -8,6 +8,7 @@ import { createSim, destroySim } from '../../../src/sim/create';
 import type { EnemyKind } from '../../../src/sim/level';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
+import { onBossDamaged, registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import { damageEnemy, hurtPlayer, spawnEnemy } from '../../../src/sim/systems/combat';
 import { DEATH_BLAST_WARN_STEPS } from '../../../src/sim/systems/deathBlasts';
 import type { SimInternal } from '../../../src/sim/systems/internal';
@@ -385,4 +386,26 @@ describe('Isolation and determinism', () => {
     expect(first.rows.length).toBeGreaterThan(0);
     expect(play()).toEqual(first);
   });
+});
+
+test('Sector 4 skips extra shared phase shifts at 66 and 33 percent', () => {
+  const sim = arena('frost_monolith');
+  const boss = foe(sim, 'understudy', 8);
+  const live = registerLiveBoss(sim, boss, { zoneId: 'frost_monolith' });
+  expect(live.sector).toBe(4);
+  for (const hp of [65, 32]) {
+    boss.set(Health, { hp: hp + 2, max: 100 });
+    run(sim, 100);
+    const shifts = live.phaseShiftHistory.length;
+    expect(onBossDamaged(sim, boss, hp, 100)).toBeNull();
+    expect(live.invulnTicks).toBe(0);
+
+    boss.set(Health, { hp, max: 100 });
+    run(sim, 2);
+    expect(live.phaseShiftHistory).toHaveLength(shifts);
+    expect(live.phase).toBe(hp === 65 ? 1 : 2);
+    expect(live.sequencer.phase).toBe(live.phase);
+    expect(live.invulnTicks).toBe(readSector4Behaviours(sim)?.enemies.get(boss)?.immuneSteps);
+    run(sim, 100);
+  }
 });

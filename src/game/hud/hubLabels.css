@@ -18,6 +18,14 @@
   text-align: center;
 }
 
+.hub-nameplate[data-speaking] {
+  max-width: min(34ch, calc(100% - 8px));
+  box-sizing: border-box;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
 .hud[data-overlay="conversation"] .prompt {
   display: none;
 }

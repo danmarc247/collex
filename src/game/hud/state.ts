@@ -170,6 +170,7 @@ export interface LootLabel extends LootLabelEntry {
 }
 
 export interface HubLabel {
+  idleLine?: string;
   speaker?: boolean;
   beamY?: number;
   beamAngle?: number;

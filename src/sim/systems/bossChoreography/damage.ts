@@ -13,7 +13,7 @@ import { emit, must, type SimInternal } from '../internal';
 import { registerLiveBoss } from './register';
 import { BOSS_PHASE_SHIFT_INVULN_TICKS } from './specs';
 import { getWorldBossStore } from './state';
-import type { PhaseShiftKnockbackImpulse } from './types';
+import type { LiveBossChoreographyState, PhaseShiftKnockbackImpulse } from './types';
 
 /**
  * Evaluates a non-lethal boss hit against the `66%` (Phase 1 -> 2) and `33%` (Phase 2 -> 3)
@@ -31,7 +31,7 @@ export function onBossDamaged(
   if (newHp <= 0 || maxHp <= 0) return null;
 
   const state = registerLiveBoss(sim, entity);
-  if (state.external) return null;
+  if (state.external || state.sector === 3 || state.sector === 4) return null;
   const hpRatio = Math.max(0, Math.min(1, newHp / maxHp));
   const targetPhase = resolveBossPhaseFromRatio(hpRatio);
 
@@ -41,13 +41,25 @@ export function onBossDamaged(
     return null;
   }
 
+  return applyBossShift(sim, state, targetPhase, hpRatio, BOSS_PHASE_SHIFT_INVULN_TICKS);
+}
+
+/** Apply the wave once, using the duration supplied by the fight that owns the transition. */
+export function applyBossShift(
+  sim: SimInternal,
+  state: LiveBossChoreographyState,
+  targetPhase: BossPhase,
+  hpRatio: number,
+  ticks: number,
+): PhaseShiftKnockbackImpulse {
+  const entity = state.entity;
   const fromPhase = state.phase;
   state.phase = targetPhase;
   if (targetPhase >= 2) state.phase2Triggered = true;
   if (targetPhase >= 3) state.phase3Triggered = true;
-  state.invulnTicks = BOSS_PHASE_SHIFT_INVULN_TICKS;
+  state.invulnTicks = ticks;
 
-  // Cancel any in-flight attack windup cleanly so the 0.8s phase-shift pulse reads clearly.
+  // Cancel any in-flight attack windup cleanly so the phase-shift pulse reads clearly.
   state.sequencer.phase = targetPhase;
   state.sequencer.currentAttack = null;
   state.sequencer.status = 'cooldown';
@@ -101,7 +113,7 @@ export function onBossDamaged(
     knockbackMeters: state.shockwaveKnockbackMeters,
     dirX,
     dirZ,
-    invulnTicks: BOSS_PHASE_SHIFT_INVULN_TICKS,
+    invulnTicks: ticks,
     hpRatio,
   };
 
@@ -126,8 +138,8 @@ export function onBossDamaged(
     originX: bx,
     originZ: bz,
     radiusMeters: state.shockwaveRadiusMeters,
-    remainingTicks: BOSS_PHASE_SHIFT_INVULN_TICKS,
-    totalTicks: BOSS_PHASE_SHIFT_INVULN_TICKS,
+    remainingTicks: ticks,
+    totalTicks: ticks,
     progress: 0,
     active: true,
   };
@@ -140,7 +152,7 @@ export function onBossDamaged(
       ? {
           archetype: state.bossArchetype,
           phase: targetPhase,
-          invulnTicks: BOSS_PHASE_SHIFT_INVULN_TICKS,
+          invulnTicks: ticks,
         }
       : {}),
     x: bx,
@@ -148,7 +160,7 @@ export function onBossDamaged(
     angle: 0,
     arc: TAU,
     range: state.shockwaveRadiusMeters,
-    steps: BOSS_PHASE_SHIFT_INVULN_TICKS,
+    steps: ticks,
   });
 
   if (state.sector === 2) {
@@ -158,7 +170,7 @@ export function onBossDamaged(
       kind: state.bossArchetype,
       archetype: state.bossArchetype,
       phase: targetPhase,
-      invulnTicks: BOSS_PHASE_SHIFT_INVULN_TICKS,
+      invulnTicks: ticks,
       x: bx,
       z: bz,
     });

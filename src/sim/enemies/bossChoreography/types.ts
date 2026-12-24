@@ -78,6 +78,8 @@ export type BossChoreographyEvent =
     };
 
 export interface BossChoreographyStepInput {
+  /** Optional cadence selected by a sector-specific fight. */
+  readonly phase?: BossPhase;
   readonly hp: number;
   readonly maxHp: number;
   readonly bossX: number;

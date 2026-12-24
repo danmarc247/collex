@@ -19,7 +19,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 **24 December, morning** — Outpost stations, Sodium Lightbox heat, hit visibility, the two source moves and the reference pictures landed through `59433755`. The text reveal timing test uses a controlled clock from `e1b02297`. The owner asked to wind down helpers as they finish. The interrupted audits have stopped. Keep REVIEW jumps for accepted visual changes.
 
-**In flight** — The nine campaign measurements (Collex-n4oy.6) use `e1b02297` with the route search fix. Check `~/.cache/collex/campaign/progress.log` and the results under `out/e1b02297-fix` before restarting any of them. The owner signed off on the two-Zone trial and `zone-points-of-interest` is archived. The optional low-tier survey found 11 Zones above the triangle target (Collex-bbnp). Sector III ability sounds and the remaining combat audit are tracked in Collex-rgyq and Collex-w55s.
+**In flight** — The nine campaign measurements (Collex-n4oy.6) finished on `e1b02297` with the route search fix. All nine cleared, with four deaths and one navigation timeout across the set. They predate the late boss changes. Results are in `~/.cache/collex/campaign/out/e1b02297-fix`. The two-Zone trial and all owner play and listening checks have sign-off. All 21 low-tier samples now pass the place survey (Collex-bbnp). With production shadows enabled, the peak is 197,562 triangles in Splintered Web. The older survey omitted shadows.
 
 **Owner review, 24 December** — The owner signed off on Corroded Noir (Collex-4m8x), the finale (Collex-zepq), listening in Firefox and Chromium (Collex-vcp5), and both points of interest (Collex-fsdt.8). No expansion beyond the two trial Zones was requested. Collex-f6z0 and Collex-urj3.11 still need hardware WebGPU evidence. Hosting and the public URL remain open.
 
@@ -27,7 +27,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 **Debug quick start (Collex-ws16.1, f4bd0edf)** — DEBUG on the title permanently replaces slot 1 and starts an unequipped Vanguard at Outpost I. Tab → Sandbox offers 21 presets and 22 campaign destinations. Review links open temporary characters. See the [controls](docs/engineering/media/debug-quick-start.png). Clean export typecheck and 38 unit tests passed, plus 66 focused Chromium checks and a live occupied-slot run. The wider unit failures passed on rerun.
 
-Work on `main`. The owner accepts 50–55 FPS for now and has postponed further frame-rate tuning.
+Work on `main`. The owner accepted 50–55 FPS on 23 December and resumed performance work on 24 December.
 Report crashes and device losses separately. There is no formal release and nothing is deferred (owner, 23 December): break open Beads down and work through them.
 Check live assignments with `npx bd list --status in_progress --limit 0` before using the older session notes below.
 Run Playwright E2E at most once per hour across the shared checkout.
@@ -35,6 +35,8 @@ Run Playwright E2E at most once per hour across the shared checkout.
 Debug is available by default outside test mode. Add a deterministic REVIEW jump for each ready open playtest and remove it when decided. Keep review characters isolated from saves and settings. See the [review guide](docs/engineering/owner-review.md).
 
 ### Test state
+
+- 24 December, following the six gameplay decisions and performance changes. All verification stages passed in groups, including the resumed Playwright run (109 distinct cases), the 21-place survey with shadows, and both backends in the crowd probe. Windows RTX 5090 hardware results and the remaining first-combat hitches are in [quality gates](docs/engineering/quality-gates.md#windows-hardware-measurements). Collex-urj3.11 remains open.
 
 - On 24 December 2026, `66ae50d5` passed every static check, the build, 5,752 unit tests, 1,167 Chromium tests and all 109 Playwright cases on an isolated copy. Two of these tests needed a second run: a unit test timed out under load and passed alone, and a Chromium test was corrected.
 - CI runs the browser tests in their own two jobs, because the `verify` job reached its limit of 30 minutes.
@@ -62,7 +64,7 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 
 ### Next steps
 
-1. Check the campaign results against the acceptance criteria in Collex-n4oy.6 before closing the equipment change.
+1. Keep the earlier campaign results separate from measurements of the new boss timing. Hardware WebGPU and Windows checks still need the target machines.
 2. Old specs and Beads were cleared on 23 December. Withdrawn as replaced by newer work: `class-arc-technician`,
    `class-corrosive-scavenger`, `class-optic-marksman`, `class-vanguard-breacher`, `rare-enemy-affix-system`,
    `arpg-campaign-and-build-depth` and `avatar-pose-view`. Their last text is in Git at `2da1e1e3`. Also withdrawn, with a
