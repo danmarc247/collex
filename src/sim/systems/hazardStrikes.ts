@@ -5,7 +5,7 @@
 import type { Sim } from '../sim';
 import { PROPS } from '../tuning';
 import { getWorldFloorHazardsState } from './floorHazardState';
-import { damageCoolantConduit, damageSlagCanister } from './trapsAndDestructibles';
+import { damageCoolantConduit, damageSlagCanister, type TrapSimState } from './trapsAndDestructibles';
 
 /** True if a thing at (dx, dz) from the striker is within `range` and the arc (full width) around `angle`. */
 export function inStrikeArc(dx: number, dz: number, angle: number, arc: number, range: number): boolean {
@@ -53,10 +53,17 @@ export function strikeHazardAt(sim: Sim, x: number, z: number, radius: number, d
   return strike(sim, damage, (hx, hz) => Math.hypot(hx - x, hz - z) <= PROPS.hitRadius + radius);
 }
 
+type CoolantPools = TrapSimState['coolantPools'];
+const NO_POOLS: CoolantPools = [];
+
+/** The live list of coolant pools on the running floor. */
+export const coolantPoolsOf = (sim: Sim): CoolantPools =>
+  getWorldFloorHazardsState(sim)?.coolantPools ?? NO_POOLS;
+
 /** Share of the normal speed at (x, z): below 1 in a pool of coolant. */
-export function coolantSlow(sim: Sim, x: number, z: number): number {
+export function coolantSlow(pools: CoolantPools, x: number, z: number): number {
   let mult = 1;
-  for (const pool of getWorldFloorHazardsState(sim)?.coolantPools ?? []) {
+  for (const pool of pools) {
     if (pool.expired || Math.hypot(x - pool.x, z - pool.z) > pool.radius) continue;
     mult = Math.min(mult, pool.speedMult);
   }
@@ -65,11 +72,11 @@ export function coolantSlow(sim: Sim, x: number, z: number): number {
 
 /** `traction` of the floor at (x, z), slower in a pool of coolant. */
 export function slowedByCoolant<T extends { readonly speedMult: number }>(
-  sim: Sim,
+  pools: CoolantPools,
   x: number,
   z: number,
   traction: T,
 ): T {
-  const slow = coolantSlow(sim, x, z);
+  const slow = coolantSlow(pools, x, z);
   return slow === 1 ? traction : { ...traction, speedMult: traction.speedMult * slow };
 }

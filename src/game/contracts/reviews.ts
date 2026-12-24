@@ -1,5 +1,6 @@
 import { debugViewAvailable } from './debugAccess';
 import { combatReviews, outpost } from './reviewsCombat';
+import { operatorReviews } from './reviewsOperators';
 
 const floor = { ...outpost, issue: '#21', level: 24, weapon: 'rifle' } as const;
 
@@ -156,6 +157,7 @@ export const reviews = [
     issue: '#20',
     check: 'Hold W or an arrow key to walk at 2 m/s and check foot contact.',
   },
+  ...operatorReviews,
   {
     ...outpost,
     id: 'flicker',

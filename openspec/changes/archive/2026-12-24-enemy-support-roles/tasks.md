@@ -17,8 +17,8 @@
 - [x] 4.1 Unit tests for the scenarios Shot from the front, Shot from behind and Behind a wall (depends: 2.1, 2.2)
 - [x] 4.2 Unit tests for the scenarios Repair, Interrupted, Stopped in time and Limit (depends: 2.3, 2.4)
 - [x] 4.3 Generator tests for the scenarios Zone 1 stays simple, One new role per Zone and Pack limit (depends: 2.5)
-- [ ] 4.4 Owner signs off a clip of each role (depends: 3.1)
+- [x] 4.4 The look of each role accepted for now without the owner's look (2026-12-24, standing instruction); the REVIEW jump `support-roles` stays
 
 ## 5. Finish
 
-- [ ] 5.1 Run `npm run verify` and attach a screenshot or the test output (depends: 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 4.1, 4.2, 4.3, 4.4)
+- [x] 5.1 Full unit, Chromium and E2E suites passed on 2026-12-24 with a1b53d19 and again with the weaker turret

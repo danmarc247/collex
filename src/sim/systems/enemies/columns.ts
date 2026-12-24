@@ -1,0 +1,55 @@
+/**
+ * The trait columns of a world, for the passes over every enemy of a floor. With 600 enemies the checks
+ * and copies of `entity.get` and `entity.set` cost more than the work itself. Reads are always live.
+ *
+ * Writes skip koota's change events, which nothing in the game listens to. Use `entity.set` elsewhere.
+ */
+import { type Entity, getStore, type World } from 'koota';
+import { entityIndex } from '../../entityIndex';
+import { Body, Enemy, Facing, Position, Velocity } from '../../traits';
+import type { EnemyRec } from './shared';
+
+/** The world must hold an enemy, or have held one: koota creates a column with its first entity. */
+export const enemyColumns = (world: World) => ({
+  enemy: getStore(world, Enemy),
+  position: getStore(world, Position),
+  velocity: getStore(world, Velocity),
+  body: getStore(world, Body),
+  facing: getStore(world, Facing),
+});
+export type EnemyColumns = ReturnType<typeof enemyColumns>;
+
+/** Row of an entity in every column. */
+export const rowOf = (e: Entity): number => entityIndex(e as number);
+
+export function readEnemy({ enemy: c }: EnemyColumns, row: number): EnemyRec {
+  return {
+    kind: c.kind[row] as EnemyRec['kind'],
+    state: c.state[row] as EnemyRec['state'],
+    stateSteps: c.stateSteps[row] as number,
+    pack: c.pack[row] as number,
+    elite: c.elite[row] as boolean,
+    level: c.level[row] as number,
+    awake: c.awake[row] as boolean,
+    fragile: c.fragile[row] as boolean,
+    stagger: c.stagger[row] as number,
+    attackCooldown: c.attackCooldown[row] as number,
+    speed: c.speed[row] as number,
+    attack: c.attack[row] as number,
+  };
+}
+
+export function writeEnemy({ enemy: c }: EnemyColumns, row: number, E: EnemyRec): void {
+  c.kind[row] = E.kind;
+  c.state[row] = E.state;
+  c.stateSteps[row] = E.stateSteps;
+  c.pack[row] = E.pack;
+  c.elite[row] = E.elite;
+  c.level[row] = E.level;
+  c.awake[row] = E.awake;
+  c.fragile[row] = E.fragile;
+  c.stagger[row] = E.stagger;
+  c.attackCooldown[row] = E.attackCooldown;
+  c.speed[row] = E.speed;
+  c.attack[row] = E.attack;
+}

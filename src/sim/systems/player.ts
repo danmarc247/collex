@@ -27,7 +27,6 @@ import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { playerMoveMult } from './combatHooks';
 import { footfalls } from './footfalls';
-import { slowedByCoolant } from './hazardStrikes';
 import { dodgeStepDistance, stepVelocityRamp } from './heroLocomotion';
 import { addStats, angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
 import { splatArc } from './paint';
@@ -373,7 +372,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     const top = PLAYER.speed * (1 + (stats.moveSpeedPct ?? 0) / 100) * factor * playerMoveMult(sim);
     const foundryGround = isFoundryGround(r.scene, sim.level.tilesetId);
     const haz = r.flow === 'playing' && foundryGround ? sim.act2Hazards : undefined;
-    const baseTraction = slowedByCoolant(sim, pos.x, pos.z, playerTraction(sim, pos.x, pos.z));
+    const baseTraction = playerTraction(sim, pos.x, pos.z);
     const traction =
       haz && haz.lastSpeedMultiplier !== 1
         ? { ...baseTraction, speedMult: baseTraction.speedMult * haz.lastSpeedMultiplier }

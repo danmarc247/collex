@@ -105,6 +105,7 @@ export function separate(
     const pz = pushZ[i] as number;
     const e = list[i] as Entity;
     const ri = rs[i] as number;
+    if (!player && px === 0 && pz === 0) continue;
     const pos = { x: xs[i] as number, z: zs[i] as number };
     let moved = false;
     if (px !== 0 || pz !== 0) {

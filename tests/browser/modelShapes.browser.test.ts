@@ -6,10 +6,10 @@ import { describe, expect, test } from 'vitest';
 import { loadPropModel } from '../../src/engine/assets/loader';
 import { loadMergedLandmarkTemplate } from '../../src/game/view/level/stations/landmarkAnchor';
 import { landmarkHeight } from '../../src/game/view/level/stations/landmarkHeight';
+import { loadHubOperatorTemplate } from '../../src/game/view/level/stations/operatorModel';
 import {
   type HubOperatorGlbId,
   type HubStationGlbId,
-  loadHubOperatorTemplate,
   loadHubStationTemplate,
 } from '../../src/game/view/level/stations/stationBuilders';
 
@@ -87,8 +87,6 @@ describe('models keep the shape of their files', () => {
     const want = await sizeInFile(`/assets/characters/${name}.glb`);
     const got = await loadHubOperatorTemplate(name);
     if (!got) throw new Error('not loaded');
-    // The head turns around the neck, so its parts are stored relative to it.
-    const heads = got.headParts.map((p) => p.geometry.clone().translate(0, got.headPivotY, 0));
-    expectSize(sizeOf(...got.bodyParts.map((p) => p.geometry), ...heads), want);
+    expectSize(sizeOf(...got.parts.map((p) => p.geometry)), want);
   });
 });

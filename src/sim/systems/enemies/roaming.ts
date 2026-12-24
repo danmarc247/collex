@@ -12,11 +12,12 @@ import {
 } from '../../ai/enemyRoaming';
 import { type Room, roomAt, roomInMetres } from '../../level';
 import { cellAt } from '../../nav';
-import { Enemy, Facing, Position } from '../../traits';
+import { Facing, Position } from '../../traits';
 import type { EnemyStats } from '../../tuning';
 import { getEnemyLiveState } from '../combat';
 import { createEnemyMap } from '../enemyMap';
 import { type EnemyExtra, must, type SimInternal } from '../internal';
+import { enemyColumns, readEnemy, rowOf } from './columns';
 import { type EnemyRec, ID_MASK, STEP_S } from './shared';
 import { enemyStatsOf } from './species';
 import { standQuiet, wanderHome } from './wandering';
@@ -157,10 +158,14 @@ export function ensureRoamingEntry(
 export function stepRoomPacks(sim: SimInternal, list: readonly Entity[], n: number): void {
   const player = sim.player?.get(Position) ?? null;
   const roomPackGroups = new Map<number, Extract<RoamingEntry, { kind: 'room_pack' }>[]>();
+  if (n === 0) return;
+  const columns = enemyColumns(sim.world);
+  const { enemy } = columns;
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
-    const E = must(e.get(Enemy));
-    if (E.awake || E.state === 'dead') continue;
+    const row = rowOf(e);
+    if (enemy.awake[row] || enemy.state[row] === 'dead') continue;
+    const E = readEnemy(columns, row);
     const ex = sim.enemyExtra.get(e);
     if (!ex) continue;
     const pos = must(e.get(Position));

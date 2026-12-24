@@ -9,8 +9,9 @@ import { evaluateTacticalIntent, type TacticalContext } from '../ai/sutraRules';
 import { YukaSteering } from '../ai/yukaAgent';
 import { bossDirection } from '../bossRoute';
 import { descend } from '../nav';
-import { Body, Enemy, Health, Position, Tactic } from '../traits';
+import { Health, Tactic } from '../traits';
 import { CROWD, type EnemyStats } from '../tuning';
+import { enemyColumns, rowOf } from './enemies/columns';
 import { type EnemyExtra, must, type SimInternal } from './internal';
 
 export const TACTICS = {
@@ -113,22 +114,25 @@ function createTactics() {
     awakeN = 0;
     rallyByPack.clear();
     maxR = 0;
-    for (let i = 0; i < n; i++) {
-      const e = list[i] as Entity;
-      const E = must(e.get(Enemy));
-      if (!E.awake || E.state === 'dead') {
-        slotOf[i] = -1;
-        continue;
+    if (n > 0) {
+      const { enemy, position, body } = enemyColumns(sim.world);
+      for (let i = 0; i < n; i++) {
+        const e = list[i] as Entity;
+        const row = rowOf(e);
+        if (!enemy.awake[row] || enemy.state[row] === 'dead') {
+          slotOf[i] = -1;
+          continue;
+        }
+        const s = awakeN++;
+        slotOf[i] = s;
+        ax[s] = position.x[row] as number;
+        az[s] = position.z[row] as number;
+        const r = body.radius[row] as number;
+        ar[s] = r;
+        if (r > maxR) maxR = r;
+        if (enemy.elite[row] && readTactic(e)?.intent === 'rally_pack')
+          rallyByPack.set(enemy.pack[row] as number, s);
       }
-      const p = must(e.get(Position));
-      const s = awakeN++;
-      slotOf[i] = s;
-      ax[s] = p.x;
-      az[s] = p.z;
-      const r = must(e.get(Body)).radius;
-      ar[s] = r;
-      if (r > maxR) maxR = r;
-      if (E.elite && readTactic(e)?.intent === 'rally_pack') rallyByPack.set(E.pack, s);
     }
     gw = Math.ceil(sim.nav.w / CELL) + 1;
     gh = Math.ceil(sim.nav.h / CELL) + 1;

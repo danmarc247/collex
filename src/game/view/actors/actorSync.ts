@@ -16,6 +16,7 @@ import { type Actor, type ActorRoster, ENEMY_WEAPON_KEY, figureScale } from './a
 import type { SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer } from './animate';
 import { bossSpecForTileset } from './bossModels';
+import { moveCast } from './castMotion';
 import type { CloakView } from './cloak';
 import { CHASSIS_GAIT, type GaitTable, KIT_GAIT } from './gait';
 import { HeroLean } from './heroLean';
@@ -25,7 +26,7 @@ import type { OrnamentLibrary } from './ornaments';
 import type { PlayerGlowRig } from './playerGlow';
 import { computePlayerGlowState, type PlayerGlowInput, type PlayerGlowPos } from './playerGlow';
 import type { SupportGear } from './supportGear';
-import { CROWD, DISSOLVE_STEPS, ENEMY_MESH, figureSize, PLAYER_HEIGHT, VENDOR_NOTICE } from './tuning';
+import { CROWD, DISSOLVE_STEPS, ENEMY_MESH, figureSize, PLAYER_HEIGHT } from './tuning';
 
 interface SyncDependencies {
   ctx: ViewContext;
@@ -363,21 +364,13 @@ export function createActorSync({
       const a = actors.get(key);
       if (!a?.cast) continue;
       a.seen = roster.frameNo;
-      const c = a.cast;
-      const t = frame.time + c.phase;
-      const asideDur = c.aside ? a.rig.duration(c.aside) : 0;
-      if (c.aside && t % c.period < asideDur) a.rig.play(c.aside, 0.25);
-      else a.rig.play(c.loop, 0.25);
-      // Vendors look at the player when near.
-      if (c.station && lookup.player.ok) {
-        const dx = lookup.player.x - a.x;
-        const dz = lookup.player.z - a.z;
-        const near = dx * dx + dz * dz < VENDOR_NOTICE * VENDOR_NOTICE;
-        const target = near ? Math.atan2(dx, dz) : c.angle;
-        a.rig.root.rotation.y = lerpAngle(a.rig.root.rotation.y, target, Math.min(1, frame.dt * 4));
-      }
+      moveCast(a.rig, a.cast, {
+        frame,
+        player: lookup.player,
+        reducedMotion: ctx.reducedMotion,
+        onScreen: a.onScreen,
+      });
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
-      a.rig.speedNow = 1;
     }
 
     // Remove visuals whose entities are gone.

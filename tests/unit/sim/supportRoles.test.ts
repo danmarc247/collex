@@ -268,7 +268,7 @@ describe('turret', () => {
 
   it('fires bursts of three along a line marked for at least 45 steps and never moves', () => {
     const sim = refSim();
-    placePlayer(sim, 12, 18);
+    placePlayer(sim, 12, 17);
     invulnerable(sim);
     const e = support(sim, 'turret', 12, 10);
     damageEnemy(sim, e, 1, { ...hit, knockback: 3 });
@@ -283,7 +283,7 @@ describe('turret', () => {
 
   it('Behind a wall: it does not fire', () => {
     const sim = refSim();
-    placePlayer(sim, 12, 18);
+    placePlayer(sim, 12, 17);
     invulnerable(sim);
     for (let x = 0; x < sim.level.w; x++) sim.level.tiles[14 * sim.level.w + x] = Tile.WALL;
     sim.nav = buildNav(sim.level);

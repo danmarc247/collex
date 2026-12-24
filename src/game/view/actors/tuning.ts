@@ -137,8 +137,14 @@ export const CROWD = {
   prewarm: 16,
 } as const;
 
-/** Hub vendors stand this far behind their station, facing out of it. */
-export const VENDOR_BACK = 0.9;
+/** Hub vendors work beside their station, in metres to its side and ahead of it, where they are seen. */
+export const VENDOR_SPOT = {
+  merchant: { side: -1.6, ahead: 0.25 },
+  gaffer: { side: -1.35, ahead: -0.1 },
+  supervisor: { side: -1.4, ahead: 0.3 },
+} as const;
+/** Turned towards the station at work; how fast they turn, and how far the head alone, in radians. */
+export const VENDOR_TURN = { work: 1.05, rate: 4, head: 1.1 } as const;
 /** Vendors turn to face the player within this range (m). */
 export const VENDOR_NOTICE = 4.5;
 /** Extras in the hub: how many, and how far from their prop they settle. */

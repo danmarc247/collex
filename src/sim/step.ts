@@ -3,6 +3,7 @@ import { applyCommands } from './commands';
 import type { Sector2ProgressionOps } from './content/contracts';
 import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from './content/registry';
 import { godStep } from './debugSandbox';
+import { entityIndex } from './entityIndex';
 import type { SimEvent } from './events';
 import { updateFlow } from './nav';
 import { runPhases, simulationSchedule } from './phases';
@@ -58,19 +59,19 @@ const worldPrevInteract = new WeakMap<object, boolean>();
 
 /** Copies current transforms into the previous ones, for render interpolation. */
 function copyPrev(sim: SimInternal): void {
-  sim.world.query(Position, PrevPosition).updateEach(
-    ([p, pp]) => {
-      pp.x = p.x;
-      pp.z = p.z;
-    },
-    { changeDetection: 'never' },
-  );
-  sim.world.query(Facing).updateEach(
-    ([f]) => {
-      f.prev = f.angle;
-    },
-    { changeDetection: 'never' },
-  );
+  sim.world.query(Position, PrevPosition).useStores(([now, prev], entities) => {
+    for (const e of entities) {
+      const row = entityIndex(e as number);
+      prev.x[row] = now.x[row] as number;
+      prev.z[row] = now.z[row] as number;
+    }
+  });
+  sim.world.query(Facing).useStores(([facing], entities) => {
+    for (const e of entities) {
+      const row = entityIndex(e as number);
+      facing.prev[row] = facing.angle[row] as number;
+    }
+  });
 }
 
 export { deployToSector } from './deploy';

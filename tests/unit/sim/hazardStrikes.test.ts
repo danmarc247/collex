@@ -8,7 +8,7 @@ import { step } from '../../../src/sim/step';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { readDamageHistory } from '../../../src/sim/systems/damageHistory';
 import { getWorldFloorHazardsState } from '../../../src/sim/systems/floorHazardState';
-import { coolantSlow, strikeHazardsInArc } from '../../../src/sim/systems/hazardStrikes';
+import { coolantPoolsOf, coolantSlow, strikeHazardsInArc } from '../../../src/sim/systems/hazardStrikes';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { damagePropsInArc } from '../../../src/sim/systems/props';
 import { HAZARD_TUNING } from '../../../src/sim/systems/trapsAndDestructibles';
@@ -148,15 +148,15 @@ describe('slag canisters', () => {
 describe('coolant pipes', () => {
   test('a broken pipe leaves a pool that slows everyone in it by 40 percent and then dries up', () => {
     const { pipe } = start();
-    expect(coolantSlow(sim, pipe.x, pipe.z)).toBe(1);
+    expect(coolantSlow(coolantPoolsOf(sim), pipe.x, pipe.z)).toBe(1);
     strikeHazardsInArc(sim, pipe.x, pipe.z, 0, Math.PI * 2, 1, 1e4);
     step(sim, noActions());
     expect(pipe.ruptured).toBe(true);
     expect(sim.events).toContainEqual({ type: 'foam', x: pipe.x, z: pipe.z });
-    expect(coolantSlow(sim, pipe.x, pipe.z)).toBe(0.6);
-    expect(coolantSlow(sim, pipe.x + HAZARD_TUNING.coolant.poolRadius + 0.1, pipe.z)).toBe(1);
+    expect(coolantSlow(coolantPoolsOf(sim), pipe.x, pipe.z)).toBe(0.6);
+    expect(coolantSlow(coolantPoolsOf(sim), pipe.x + HAZARD_TUNING.coolant.poolRadius + 0.1, pipe.z)).toBe(1);
     for (let i = 0; i < HAZARD_TUNING.coolant.poolDurationSteps; i++) step(sim, noActions());
-    expect(coolantSlow(sim, pipe.x, pipe.z)).toBe(1);
+    expect(coolantSlow(coolantPoolsOf(sim), pipe.x, pipe.z)).toBe(1);
   });
 
   test('the player walks slower through the pool', () => {

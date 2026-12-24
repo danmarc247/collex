@@ -448,7 +448,7 @@ test('a real tenement simulation with attack held renders for 300 steps without 
 });
 
 test('the hub gets its vendors and a few seeded extras', async () => {
-  const sim = createSim({ seed: 7, scene: 'hub' });
+  const sim = createSim({ seed: 7, scene: 'hub', depth: 1 });
   const view = createActorsView(ctx, sim);
   await view.ready;
   try {

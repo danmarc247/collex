@@ -1,11 +1,12 @@
 /** Whose turn it is to attack: the pass before the enemy loop that feeds `MarkedAttacks`. */
 import type { Entity } from 'koota';
 import { lineOfSight } from '../nav';
-import { Body, Enemy, Position, Projectile } from '../traits';
+import { Position, Projectile } from '../traits';
 import { DODGE, type EnemyStats } from '../tuning';
 import { bossCanReach, bossMarkNear } from './bossAttackRange';
 import { getActiveLiveBossTelegraphs, getLiveBossState } from './bossChoreography';
 import { getEnemyLiveState } from './combat';
+import { enemyColumns, readEnemy, rowOf } from './enemies/columns';
 import { enemyStatsOf } from './enemies/species';
 import { type EnemyExtra, must, type SimInternal } from './internal';
 import { MARKED_ATTACK_RANGE, type MarkedAttacks, markedAttacksFor } from './markedAttacks';
@@ -76,10 +77,14 @@ export function prepareMarkedAttacks(
   marked.begin(tick, nearMarks);
   if (!player) return marked;
   countCanisters(marked, sim, player);
+  if (n === 0) return marked;
+  const columns = enemyColumns(sim.world);
+  const { enemy, position, body } = columns;
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
-    const E = must(e.get(Enemy));
-    if (!E.awake || E.state === 'dead') continue;
+    const row = rowOf(e);
+    if (!enemy.awake[row] || enemy.state[row] === 'dead') continue;
+    const E = readEnemy(columns, row);
     const ex = sim.enemyExtra.get(e);
     const abilities = countAbilities(marked, ex, tick);
     const running = E.state === 'windup' || E.state === 'strike';
@@ -100,7 +105,7 @@ export function prepareMarkedAttacks(
     if (waits && !running && abilities === 0 && ex?.abilityAsk?.tick === tick - 1)
       marked.offer(e as number, E.elite, ex.abilityAsk.held);
     if (!running && (E.state !== 'chase' || E.attackCooldown > 1)) continue;
-    const pos = must(e.get(Position));
+    const pos = { x: position.x[row] as number, z: position.z[row] as number };
     const live = getEnemyLiveState(sim.world, e);
     const S = enemyStatsOf(sim, e, E, live);
     if (running) {
@@ -112,7 +117,7 @@ export function prepareMarkedAttacks(
     const target = targetFrom(pos, player, decoys);
     if (!target) continue;
     const dist = Math.hypot(target.x - pos.x, target.z - pos.z);
-    if (dist > attackReach(S, target, must(e.get(Body)).radius)) continue;
+    if (dist > attackReach(S, target, body.radius[row] as number)) continue;
     if (dist < 1.5 || lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z))
       marked.offer(e as number, E.elite, ex?.held ?? 0);
   }

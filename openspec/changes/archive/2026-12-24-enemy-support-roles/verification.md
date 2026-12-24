@@ -17,4 +17,4 @@
 | Four shapes | `tests/browser/supportRoles.browser.test.ts` | Collex-hbji.7 | Vitest passed 2026-12-24 |
 | Still marks | `tests/unit/fx/supportMarks.test.ts` | Collex-hbji.7 | Vitest passed 2026-12-24 |
 
-Each role also has a jump under Debug → REVIEW: `support-roles`. The owner has not looked at it yet (task 4.4).
+Each role also has a jump under Debug → REVIEW: `support-roles`. Accepted for now without the look of the owner (2026-12-24).

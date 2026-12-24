@@ -60,20 +60,20 @@ export const SUPPORT = {
   hold: { near: 7, far: 9, speed: 0.85 },
 } as const;
 
-/** Three shots along one line that is marked for 45 steps. */
+/** Three shots along one line that is marked for 45 steps. The long pause lets a player walk up to it. */
 export const TURRET_STATS: EnemyStats = {
   ...ENEMY_STATS[SUPPORT_KIND],
   speed: 0,
   shape: 'burst',
-  engage: 10,
-  reach: 11,
+  engage: 8,
+  reach: 9,
   arc: 8 * DEG,
   windup: 45,
   active: 2 * SUPPORT.turret.shotGap + 2,
   recover: 30,
-  cooldown: 90,
+  cooldown: 150,
   keepMin: 0,
-  keepMax: 10,
+  keepMax: 8,
 };
 
 /** `share` of all packs get a support enemy, never more than `maxShare`, and only packs of `minPack` or more. */

@@ -5,10 +5,11 @@
  */
 import type { Level } from '../../../sim/level';
 import { CosmeticRng } from '../fx/shared';
+import { resolveTileset } from '../level/tilesets';
 import { EXTRA_ANIM, VENDOR_ANIM } from './anim-table';
 import type { CastMember } from './castMember';
 import { finaleCastFor } from './finaleCast';
-import { EXTRAS, VENDOR_BACK } from './tuning';
+import { EXTRAS, VENDOR_SPOT, VENDOR_TURN } from './tuning';
 
 export type { CastMember };
 
@@ -22,23 +23,29 @@ function rotAngle(rot: number): number {
 export function castFor(level: Level): CastMember[] {
   const out: CastMember[] = [];
   const rng = new CosmeticRng((level.seed ^ 0x5eed) >>> 0);
+  // Outpost I has operators of its own at these stations (level/stations/operatorFigure.ts).
+  const staffed = resolveTileset(level).id === 'projection_sanctuary';
+  let vendors = 0;
   for (const s of level.stations) {
     const kind = s.kind as (typeof VENDORS)[number];
     if (!VENDORS.includes(kind)) continue;
     const a = rotAngle(s.rot);
-    const anim = VENDOR_ANIM[kind];
-    out.push({
+    const { loop, aside, repeat } = VENDOR_ANIM[kind];
+    const { side, ahead } = VENDOR_SPOT[kind];
+    const vendor: CastMember = {
       role: kind,
-      // Behind the counter: the station faces out along `a`, the vendor stands back from it.
-      x: s.x - Math.sin(a) * VENDOR_BACK,
-      z: s.z - Math.cos(a) * VENDOR_BACK,
-      angle: a,
-      loop: anim.loop,
-      aside: anim.aside === anim.loop ? '' : anim.aside,
-      period: rng.range(9, 15),
-      phase: rng.range(0, 9),
+      x: s.x + Math.cos(a) * side + Math.sin(a) * ahead,
+      z: s.z - Math.sin(a) * side + Math.cos(a) * ahead,
+      angle: a + VENDOR_TURN.work,
+      loop,
+      aside,
+      repeat,
+      period: rng.range(12, 17),
+      // Far enough apart that no two begin their work together.
+      phase: rng.range(0, 2) + vendors++ * 4,
       station: kind,
-    });
+    };
+    if (!staffed) out.push(vendor);
   }
   if (level.theme !== 'hub') return [...out, ...finaleCastFor(level)];
   const spots = level.props.filter(
@@ -78,6 +85,7 @@ export function castFor(level: Level): CastMember[] {
       angle,
       loop,
       aside: loop === EXTRA_ANIM.standing ? EXTRA_ANIM.cheer : '',
+      repeat: 1,
       period: rng.range(EXTRAS.cheerPeriod[0], EXTRAS.cheerPeriod[1]),
       phase: rng.range(0, EXTRAS.cheerPeriod[0]),
       station: '',

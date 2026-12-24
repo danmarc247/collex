@@ -387,7 +387,12 @@ export function createLevelView(
       }
       ctx.hubOperators = stations?.operatorAnchors;
       if (!outpostHub) ctx.hubCrew = undefined;
-      stations?.update(frame.time);
+      stations?.update(frame.time, {
+        dt: frame.dt,
+        player: observeWorld(s).players[0]?.position ?? frame.focus,
+        camera: ctx.camera,
+        reducedMotion: ctx.reducedMotion,
+      });
       lightWalls?.update(uniforms.airTime.value, calmLight(ctx.reducedMotion, ctx.reduceFlashing));
       outpostHub?.update(s, frame);
       if (foundryHub) {

@@ -4,7 +4,8 @@
  * Non-Hub-I levels merge all stations into ONE static mesh (kit material) with shader-driven
  * effects. Outpost-04 Hub I (`projection_sanctuary`) keeps that merged procedural mesh as an
  * immediate fallback while asynchronously loading the forged gritty brutalist station GLBs and
- * pairing them with animated Outpost-04 operator GLBs.
+ * the operators who work there (operatorFigure.ts). The staff of the other outposts are actors
+ * (view/actors/cast.ts).
  */
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
@@ -16,17 +17,16 @@ import type { Level, Station, StationKind } from '../../../../sim/level';
 import type { HubOperatorAnchor } from '../../types';
 import { PartKit } from '../kit/partKit';
 import { resolveTileset } from '../tilesets';
+import { OperatorFigure, type OperatorScene } from './operatorFigure';
+import { loadHubOperatorTemplate, type OperatorTemplate } from './operatorModel';
+import { operatorPhase } from './operatorMotion';
 import {
   HUB_I_STATION_ASSETS,
   type HubOperatorGlbId,
   type HubStationGlbId,
-  instantiateOperatorRig,
   instantiateStationGroup,
-  loadHubOperatorTemplate,
   loadHubStationTemplate,
   type MergedStationTemplate,
-  type OperatorAnimHandle,
-  type OperatorTemplate,
   STATION_BUILDERS,
 } from './stationBuilders';
 
@@ -34,7 +34,8 @@ export interface StationsPart {
   readonly operatorAnchors?: readonly HubOperatorAnchor[];
   readonly mesh: THREE.Mesh | null;
   readonly ready: Promise<void>;
-  update(time: number): void;
+  /** Without a scene the operators keep their pose. */
+  update(time: number, scene?: OperatorScene): void;
   dispose(): void;
 }
 
@@ -222,7 +223,7 @@ export function createStations(level: Level, material: THREE.Material): Stations
   }
 
   const glbGroups: THREE.Group[] = [];
-  const operators: OperatorAnimHandle[] = [];
+  const operators: OperatorFigure[] = [];
   const operatorAnchors: HubOperatorAnchor[] = [];
 
   const { stations: stationList, operators: operatorList } = stationAssetIds(level);
@@ -260,11 +261,11 @@ export function createStations(level: Level, material: THREE.Material): Stations
       if (spec.operatorGlb) {
         const opTpl = operatorTemplates.get(spec.operatorGlb) ?? null;
         if (opTpl) {
-          const phase = (i * 1.37) % (Math.PI * 2);
-          const op = instantiateOperatorRig(opTpl, spec.operatorGlb, phase);
+          const phase = operatorPhase(level.seed, operators.length);
+          const op = new OperatorFigure(opTpl, phase, spec.operatorRotY ?? 0.38);
+          op.root.name = `operator-${spec.operatorGlb}`;
           const offset = spec.operatorOffset ?? [-1.35, 0, 0.35];
           op.root.position.set(offset[0], offset[1], offset[2]);
-          op.root.rotation.y = spec.operatorRotY ?? 0.38;
           stationGroup.add(op.root);
           const { x, z } = op.root.getWorldPosition(new THREE.Vector3());
           operatorAnchors.push({ kind: s.kind, x, z });
@@ -291,22 +292,16 @@ export function createStations(level: Level, material: THREE.Material): Stations
     mesh,
     operatorAnchors,
     ready,
-    update(time: number) {
-      for (let i = 0; i < operators.length; i++) {
-        const op = operators[i];
-        if (!op) continue;
-        const t = time + op.phase;
-        const breath = Math.sin(t * 1.9) * 0.011;
-        op.root.scale.set(1 - breath * 0.35, 1 + breath, 1 - breath * 0.35);
-        op.headPivot.rotation.y = Math.sin(t * 0.72) * 0.22 + Math.sin(t * 0.31) * 0.08;
-        op.headPivot.rotation.x = Math.sin(t * 1.05 + 0.6) * 0.045;
-      }
+    update(time: number, scene?: OperatorScene) {
+      if (!scene) return;
+      for (const operator of operators) operator.update(time, scene);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       for (const g of glbGroups) g.removeFromParent();
       glbGroups.length = 0;
+      for (const operator of operators) operator.dispose();
       operators.length = 0;
       activeFallbackGeo?.dispose();
     },

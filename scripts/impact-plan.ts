@@ -681,7 +681,7 @@ export function resolveApprovedCommands(checkIds: readonly string[]): Array<{
 
 export function explainSymbolImpact(
   symbol: string,
-  opts: { proposedValue?: string; cwd?: string } = {},
+  opts: { proposedValue?: string; cwd?: string; scan?: DependencyScan } = {},
 ): SymbolImpactExplanation {
   const cwd = opts.cwd ?? process.cwd();
   const graph = buildSemanticGraph(cwd);
@@ -780,7 +780,11 @@ export function explainSymbolImpact(
     graphComplete: true,
   };
 
-  const baseInput = buildImpactInput({ cwd, files: [startConcept.implementation.file] });
+  const baseInput = buildImpactInput({
+    cwd,
+    files: [startConcept.implementation.file],
+    scan: opts.scan,
+  });
   const impactInput: ImpactInput = {
     ...baseInput,
     execution_context: {

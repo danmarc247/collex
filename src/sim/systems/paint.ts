@@ -12,8 +12,10 @@ export function paintGrid(sim: SimInternal) {
 }
 
 /** Paint id under a world point (NONE outside). */
-export function paintAt(sim: SimInternal, x: number, z: number): number {
-  const g = paintGrid(sim);
+export const paintAt = (sim: SimInternal, x: number, z: number): number => paintIn(paintGrid(sim), x, z);
+
+/** `paintAt` for a caller that asks for many points and already holds the grid. */
+export function paintIn(g: PaintState, x: number, z: number): number {
   const { col, row } = worldToHex(x, z, tmpHex);
   if (col < 0 || row < 0 || col >= g.w || row >= g.h) return Paint.NONE;
   return g.cells[row * g.w + col] ?? Paint.NONE;

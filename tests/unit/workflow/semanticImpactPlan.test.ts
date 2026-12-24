@@ -1,15 +1,23 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { describe, it } from 'vitest';
+import { beforeAll, describe, it } from 'vitest';
 import {
   buildImpactInput,
+  type DependencyScan,
   evaluateVerificationPlan,
   explainSymbolImpact,
+  scanDependencies,
 } from '../../../scripts/impact-plan';
 
 describe('Semantic impact planning & symbol explanation', () => {
+  // One scan of the imports serves both questions about the unchanged project.
+  let scan: DependencyScan;
+  beforeAll(() => {
+    scan = scanDependencies(process.cwd());
+  }, 90_000);
+
   it('explains RATING.stillSteps with direct, indirect, causal paths, unaffected invariants, and OPA plan', () => {
-    const exp = explainSymbolImpact('RATING.stillSteps', { proposedValue: '960' });
+    const exp = explainSymbolImpact('RATING.stillSteps', { proposedValue: '960', scan });
 
     assert.equal(exp.symbol, 'RATING.stillSteps');
     assert.equal(exp.conceptId, 'rating.stillness-threshold');
@@ -53,7 +61,7 @@ describe('Semantic impact planning & symbol explanation', () => {
   });
 
   it('evaluates semantic_impact persistence, incomplete graph, evidence_impact, and work_impact through OPA', () => {
-    const base = buildImpactInput({ files: ['README.md'] });
+    const base = buildImpactInput({ files: ['README.md'], scan });
 
     const persistPlan = evaluateVerificationPlan({
       ...base,

@@ -5,12 +5,10 @@
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 1,
+    "malformed_evidence": 0,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 0,
     "unmatched_scenario": 0
   },
-  "entries": [
-    "remove-endless-stacks|malformed_evidence|remove-endless-stacks [Step budget with a full sector awake]: missing run, revision or dated approval"
-  ]
+  "entries": []
 }

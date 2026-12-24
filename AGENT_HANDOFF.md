@@ -15,11 +15,13 @@ This file holds what the tracking systems do not: the verified state of the chec
 - Playthroughs: 15 of 15 templates do not finish a Zone 5 levels ahead, 21 of 21 finish the Zone of their level.
 - Watch elites: they stand 1 to 2 above their Zone, so a character 1 or 2 levels behind already meets the gap there.
 
-**Consolidation, 23 December, evening (session claude-lead)** — 26 finished changes are archived with the owner's approval of that day (`GAME.md`, decisions log). `first-playable-alpha` was archived without copying its rules into the main specs, because newer specs cover them. Split-off work: Collex-q5vp.16, 2dt.4.1, 6jn.6.2, iaxi.10, iaxi.11, 164.4.3, urj3.11 and nv8. Unique leftovers of the old worktrees are in `~/.cache/collex/keep-2026-12-23`.
+**Consolidation, 23 December, evening (session claude-lead)** — 26 finished changes are archived with the owner's approval of that day (`GAME.md`, decisions log). `first-playable-alpha` was archived without copying its rules into the main specs, because newer specs cover them. Unique leftovers of the old worktrees are in `~/.cache/collex/keep-2026-12-23`.
 
-**In flight (helpers of claude-lead, shared checkout):** build-sim (`src/sim` combat, hazards, items), build-effects (`view/fx`, enemy bodies, audio cues, ailment events), build-outposts (economy, flow, outposts, stations, crew), build-hud (`src/game/hud` without stations). Only the lead commits.
+**Night of 24 December (session claude-lead, unattended on the owner's order)** — all open OpenSpec changes and Beads are worked through; look changes are accepted for now without the owner's look and keep their REVIEW jump. Helpers share this checkout, only the lead commits, and all helpers end by 08:30 on 24 December.
 
-**Next by priority (P2):** Collex-8os0 (combat Zones partly pure black, check under WebGPU), Collex-vgu4 (functions that specs demand but the game never calls), Collex-cdp0.6 (hub-collapse tests, needs cdp0.1), Collex-umqq.4 and .5 (fonts, DESIGN.md, archive), Collex-go3c.1 and .2. Beads in progress belong to other sessions.
+**In flight, by OpenSpec change:** `outpost-operators-at-work` (stations and staff of Outposts II to V, Collex-qrk), `sodium-heat-fairness` (`src/sim/systems/foundry`, heat display, Collex-twov), `zone-points-of-interest` (places and signs in the two trial Zones), `hits-and-bosses-stay-visible` (hit flash on white floors, see-through boss bar). Without a change: the wrong-looking hero after loading (Collex-aj3o), narrator and HUD work only on changed values (Collex-jvss), golden screenshot test (Collex-nv8), and two scripted moves of about 70 files (Collex-1mh, Collex-ryi), which land alone.
+
+**Only the owner can finish:** judge whether the Pale Sovereign is the hardest fight and whether its overlapping warnings stay readable (Collex-zepq), listen to the sounds (Collex-vcp5), decide whether points of interest spread to more Zones, and Collex-4m8x, u3d.2, u3d.14, kqt, dql and 0ei. Collex-f6z0 and urj3.11 need a browser on Windows, because WebGPU on real hardware cannot be measured from WSL.
 
 **Template playthroughs (Collex-y82n)** — `npm run test:playthrough` plays the 21 Debug templates through the Zone of their level: 21 of 21 clear at the first attempt (seed 7). Run it after changing gear, skills, enemies, layout or damage. `CALM_OPENING` keeps enforcers and elites 80 m away from the entrance of Corroded Noir; the owner judges it in Debug → REVIEW `calm-opening`.
 
@@ -34,7 +36,8 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 
 ### Test state
 
-- On 23 December 2026, `npm run verify` passed on an isolated copy of `baa735af` with the Cryo Vent test fixture from `db41f658`. The Outpost-04 transition test also captured screenshots at 1440 × 900 after its two-zone check. The run passed 5,313 unit tests, 1,010 Chromium tests, the production build, all 105 Playwright cases and all 177 OpenSpec validations. Five unit tests and ten browser tests were skipped. One unit test was marked todo.
+- On 24 December 2026, `66ae50d5` passed every static check, the build, 5,752 unit tests, 1,167 Chromium tests and all 109 Playwright cases on an isolated copy. Two of these tests needed a second run: a unit test timed out under load and passed alone, and a Chromium test was corrected.
+- CI runs the browser tests in their own two jobs, because the `verify` job reached its limit of 30 minutes.
 - Give E2E its own free port and export `COLLEX_E2E_PORT` for the build as well as the tests, because it also selects
   the build folder. Without it the server answers 404.
 - Browser tests that depend on timing can fail while the machine is loaded. Rerun such a file alone before changing code.
@@ -55,19 +58,15 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 
 - Item texts hold no film wording in any Sector (owner decision of 23 December: `DESIGN.md` applies). Cue cores are now
   Austerity, Afterimage and Blackout, with unchanged ids, and `src/sim/items/renamedItems.ts` updates the names of saved
-  items. The scan of story and dialogue texts remains open in Collex-vvw8.6.
+  items.
 
 ### Next steps
 
-1. Collex-q5vp.16 still needs a player-accessible view of all three Outpost-04 boss plaques. The signed and unsigned gate captures are in the Sector 1 verification record.
-2. Old specs and Beads were cleared on 23 December: `sector-clearance-boss-summoning` and `debug-menu-vfx-catalog-and-triggers`
-   are archived. Withdrawn as replaced by newer work: `class-arc-technician`, `class-corrosive-scavenger`,
-   `class-optic-marksman`, `class-vanguard-breacher`, `rare-enemy-affix-system`, `arpg-campaign-and-build-depth` and
-   `avatar-pose-view`. Their last text is in Git at `2da1e1e3`. Also withdrawn, with a note in the archive:
-   `sector1-level-progression` and `gorgeous-character-sheet-and-inventory`. Every open task has a bead. Beads that were
-   closed on code later removed in `f4c390ab` are open again (Collex-sada, Collex-43wa, Collex-8gab.9).
-3. `ship-own-fonts` (Collex-umqq) is built: all fonts are declared in `src/game/hud/fonts.css` and served with the game.
-   Open: compare title and HUD before and after, then archive.
+1. Finish the changes listed under "In flight" above, then measure whole campaigns again (Collex-n4oy.6) on a quiet machine.
+2. Old specs and Beads were cleared on 23 December. Withdrawn as replaced by newer work: `class-arc-technician`,
+   `class-corrosive-scavenger`, `class-optic-marksman`, `class-vanguard-breacher`, `rare-enemy-affix-system`,
+   `arpg-campaign-and-build-depth` and `avatar-pose-view`. Their last text is in Git at `2da1e1e3`. Also withdrawn, with a
+   note in the archive: `sector1-level-progression` and `gorgeous-character-sheet-and-inventory`.
 
 ### Waiting for the owner
 
@@ -77,14 +76,12 @@ Debug is available by default outside test mode. Add a deterministic REVIEW jump
 ### Campaign and balance evidence
 
 Three campaigns at `4441a529` (seeds 7, 11 and 23) finished with one death and three navigation
-timeouts. The wider [nine-run sample](docs/engineering/campaign-survival.md) at `b550374d` had seven finishes. Collex-6suc
-tracks enemy pursuit. The seed 7 rifle rerun cleared both Synaptic Cortex visits after Collex-3b5m. See the [equipment trials](docs/engineering/equipment-scaling.md)
+timeouts. The wider [nine-run sample](docs/engineering/campaign-survival.md) at `b550374d` had seven finishes. The seed 7 rifle rerun cleared both Synaptic Cortex visits after Collex-3b5m. See the [equipment trials](docs/engineering/equipment-scaling.md)
 before changing combat values. The owner allows skilled unarmed victories and has reserved balance approval.
 The [illustrated decision list](docs/engineering/owner-review.md) records 23 responses.
 The owner kept the dark reference at `a3b8f76e`. It passes the revised 35–55 guard. Recheck
 with `node scripts/exposure.ts docs/engineering/media/decisions/reference-hero.png`.
 Sector IV and V floor hazards remain opt-in for review.
-The movement course checklist was reopened after confirming that the lane is absent from the live game.
 
 ## 1. Sender, Receiver, Trigger
 
@@ -92,9 +89,9 @@ The movement course checklist was reopened after confirming that the lane is abs
 |---|---|
 | **Sender** | Claude Code lead session in T3 Code |
 | **Receiver** | Any agent that opens the Collex workspace next |
-| **Written** | 23 December 2026, 13:50 CET |
-| **Code state** | `1c65305c` on `main`, followed by the commit of this file |
-| **Active work** | `npx bd list --status in_progress --limit 0` (23 beads, many of them waiting for the owner or for hardware measurements) |
+| **Written** | 24 December 2026, 05:55 CET |
+| **Code state** | `66ae50d5` on `main`, followed by the commit of this file |
+| **Active work** | `npx bd list --status in_progress --limit 0` |
 
 ---
 

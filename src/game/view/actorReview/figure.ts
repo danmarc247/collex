@@ -12,11 +12,9 @@ import { playGait } from '../actors/gait';
 import { EnemyKits, type KitBody } from '../actors/kits';
 import { mergeCharacter } from '../actors/rig';
 import { ENEMY_MESH, PLAYER_HEIGHT } from '../actors/tuning';
-import {
-  type HubOperatorGlbId,
-  instantiateOperatorRig,
-  loadHubOperatorTemplate,
-} from '../level/stations/stationBuilders';
+import { OperatorFigure } from '../level/stations/operatorFigure';
+import { loadHubOperatorTemplate } from '../level/stations/operatorModel';
+import type { HubOperatorGlbId } from '../level/stations/stationBuilders';
 import { type FootSample, footSlide } from './footSlide';
 import type { ReviewModel } from './registry';
 
@@ -144,16 +142,24 @@ async function operator(model: ReviewModel): Promise<ReviewFigure> {
   const id = model.id as HubOperatorGlbId;
   const template = await loadHubOperatorTemplate(id);
   if (!template) throw new Error(`${id} did not load`);
-  const { root } = instantiateOperatorRig(template, id, 0);
+  const operator = new OperatorFigure(template, 0, 0);
+  let time = 0;
+  let act: Act = 'work';
   return {
-    root,
-    acts: ['stand'],
+    root: operator.root,
+    acts: ['work', 'idle', 'stand'],
     missing: [],
-    play() {},
-    update() {},
+    play(next) {
+      act = next;
+    },
+    update(dt) {
+      time += dt;
+      if (act === 'stand') operator.stand();
+      else operator.play(time, act === 'work' ? 1 : 0);
+    },
     slide: () => null,
     // The template belongs to the cache of the outposts.
-    dispose: () => root.removeFromParent(),
+    dispose: () => operator.dispose(),
   };
 }
 

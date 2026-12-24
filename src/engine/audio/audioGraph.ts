@@ -32,6 +32,12 @@ export interface OneShotVoice {
 
 const NOISE_COLORS: NoiseColor[] = ['white', 'pink', 'brown', 'crackle', 'sparse'];
 
+/**
+ * For filters behind a shared bus. Left alone they switch between one and two channels with the sounds
+ * that play at the moment, and that can click.
+ */
+export const STEREO_BUS = { channelCount: 2, channelCountMode: 'explicit' } as const;
+
 /** Persistent Web Audio nodes shared by the live and offline mixers. */
 export class AudioGraph {
   private readonly persistent: AudioNode[] = [];
@@ -83,12 +89,22 @@ export class AudioGraph {
     const revIn = gain(1);
     this.ambRevIn.connect(revIn);
     this.fxRevIn.connect(revIn);
-    const revPre = keep(new BiquadFilterNode(ctx, { type: 'highpass', frequency: 140, Q: 0.6 }));
-    const revDark = keep(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 5200, Q: 0.5 }));
+    const revPre = keep(
+      new BiquadFilterNode(ctx, { ...STEREO_BUS, type: 'highpass', frequency: 140, Q: 0.6 }),
+    );
+    const revDark = keep(
+      new BiquadFilterNode(ctx, { ...STEREO_BUS, type: 'lowpass', frequency: 5200, Q: 0.5 }),
+    );
     revIn.connect(revPre).connect(revDark);
     this.hallPre = keep(new DelayNode(ctx, { maxDelayTime: 0.25, delayTime: character.preDelay }));
     this.hallMetal = keep(
-      new BiquadFilterNode(ctx, { type: 'peaking', frequency: 1850, Q: 7, gain: character.metal }),
+      new BiquadFilterNode(ctx, {
+        ...STEREO_BUS,
+        type: 'peaking',
+        frequency: 1850,
+        Q: 7,
+        gain: character.metal,
+      }),
     );
     const hall = keep(new ConvolverNode(ctx, { disableNormalization: true }));
     hall.buffer = this.irBuffer(T.hall.seconds, T.hall.damping, 11);
@@ -117,8 +133,10 @@ export class AudioGraph {
     this.persistentSources.push(wobble);
     [T.delay.left, T.delay.right].forEach((time, ch) => {
       const line = keep(new DelayNode(ctx, { maxDelayTime: 1.2, delayTime: time }));
-      const lp = keep(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: T.delay.lowpass, Q: 0.5 }));
-      const hp = keep(new BiquadFilterNode(ctx, { type: 'highpass', frequency: 220, Q: 0.5 }));
+      const lp = keep(
+        new BiquadFilterNode(ctx, { ...STEREO_BUS, type: 'lowpass', frequency: T.delay.lowpass, Q: 0.5 }),
+      );
+      const hp = keep(new BiquadFilterNode(ctx, { ...STEREO_BUS, type: 'highpass', frequency: 220, Q: 0.5 }));
       const fb = gain(T.delay.feedback);
       delIn.connect(line);
       line.connect(lp).connect(hp).connect(fb).connect(line);

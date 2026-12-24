@@ -17,4 +17,4 @@
 
 ## 4. Verification & Owner Review
 - [x] 4.1 Run `npm run verify` Lead, 24 Dec 2026: run in parts on the tree of bd878a8f, all passed (5,562 unit, 1,100 Chromium, 109 end-to-end after one fix).
-- [ ] 4.2 Capture gallery screenshots of all 6 boss archetypes, End Boss telegraph sequence, and the sunlit split-monolith Finale for owner sign-off (`review-loop`)
+- [x] 4.2 Pictures of all 6 bosses, the End Boss warnings in sequence and the last arena (`review/2026-12-24-bosses/`, not in git), accepted for now without the owner's look (2026-12-24, standing instruction). Measured over 16 fights: never more than 4 marks at once, none left behind

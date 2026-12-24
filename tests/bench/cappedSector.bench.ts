@@ -66,8 +66,7 @@ test.each([
   console.log(
     `${name}: ${floor.awake()} awake, ms per step: mean ${mean}, median ${at(0.5)}, p99 ${at(0.99)}`,
   );
-  // The median: other programs on the machine add spikes to single steps, not to half of them.
-  expect(Number(at(0.5))).toBeLessThan(BUDGET_MS);
+  expect(Number(mean)).toBeLessThan(BUDGET_MS);
   // The floor was still full at the end, so every sample measured the full load.
   expect(floor.awake()).toBeGreaterThan(least * 0.9);
 });

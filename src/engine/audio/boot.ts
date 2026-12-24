@@ -23,7 +23,8 @@ export async function bootAudio(): Promise<AudioEngineCore> {
   if (old && old !== ctx) old.close().catch(() => undefined);
 
   const toneCtx = new Context(ctx);
-  setContext(toneCtx);
+  // Tone opens a context of its own while it loads. The second argument closes it.
+  setContext(toneCtx, true);
   const limiter = new Compressor({
     context: getContext(),
     threshold: AUDIO_TUNING.limiterDb,

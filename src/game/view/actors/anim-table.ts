@@ -137,13 +137,15 @@ export function enemyClips(kind: SkinnedEnemy): Set<ClipName> {
 /** Asleep clips that need getting up (played as the wake clip when the pack wakes). */
 export const LOW_POSES: ReadonlySet<ClipName> = new Set(['Lie_Idle', 'Sit_Chair_Idle']);
 
-/** Hub vendors: a base loop and a one-shot that plays now and then (and when the player is near). */
-export const VENDOR_ANIM: Record<'merchant' | 'gaffer' | 'supervisor', { loop: ClipName; aside: ClipName }> =
-  {
-    merchant: { loop: 'Idle_B', aside: 'Interact' },
-    gaffer: { loop: 'Idle', aside: 'Use_Item' },
-    supervisor: { loop: 'Sit_Chair_Idle', aside: 'Sit_Chair_Idle' },
-  };
+/** Hub vendors: how they rest, and what they do `repeat` times in a row while they work. */
+export const VENDOR_ANIM: Record<
+  'merchant' | 'gaffer' | 'supervisor',
+  { loop: ClipName; aside: ClipName; repeat: number }
+> = {
+  merchant: { loop: 'Idle_B', aside: 'Interact', repeat: 6 },
+  gaffer: { loop: 'Idle', aside: 'Use_Item', repeat: 5 },
+  supervisor: { loop: 'Idle_B', aside: 'Interact', repeat: 7 },
+};
 
 /** Hub extras between scenes, chosen by the prop they settle at. */
 export const EXTRA_ANIM = {

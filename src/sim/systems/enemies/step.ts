@@ -16,12 +16,13 @@ import { isBossInvulnerable } from '../bossChoreography';
 import { getEnemyLiveState, stepPlayerArmorShred, wakePack } from '../combat';
 import { stepDeathBlasts } from '../deathBlastHits';
 import { advanceSlowed } from '../enemyPace';
-import { slowedByCoolant } from '../hazardStrikes';
+import { coolantPoolsOf, slowedByCoolant } from '../hazardStrikes';
 import { emit, must, run, type SimInternal, turnToward } from '../internal';
-import { paintAt } from '../paint';
+import { paintGrid, paintIn } from '../paint';
 import { holdPosts, shieldTurn, stepSupport } from '../supportRoles';
 import { type TacticRec, tacticsBegin } from '../tactics';
 import { applyBossEffects } from './bossEffects';
+import { enemyColumns, readEnemy, rowOf, writeEnemy } from './columns';
 import { stepFoundryEffects } from './foundry';
 import { initializeLiveEnemies, syncSector2LiveMeta } from './initialize';
 import { ensureRoamingEntry, roamingHeadingToFacing, stepRoomPacks } from './roaming';
@@ -46,10 +47,23 @@ const UNDERSTUDY_INERTIA_PROFILE: EnemyInertiaProfile = {
   flying: false,
 };
 
+/** Profiles of bodies that are not as wide as their kind; the species allow only a few widths. */
+const sizedProfiles = new Map<EnemyKind, Map<number, EnemyInertiaProfile>>();
+
 function inertiaProfileFor(kind: EnemyKind, radius: number): EnemyInertiaProfile {
   const base = kind === 'understudy' ? UNDERSTUDY_INERTIA_PROFILE : ENEMY_INERTIA_PROFILES[kind];
   if (Math.abs(radius - base.radius) <= 1e-6) return base;
-  return { ...base, radius };
+  let sized = sizedProfiles.get(kind);
+  if (!sized) {
+    sized = new Map();
+    sizedProfiles.set(kind, sized);
+  }
+  let profile = sized.get(radius);
+  if (!profile) {
+    profile = { ...base, radius };
+    sized.set(radius, profile);
+  }
+  return profile;
 }
 
 /**
@@ -86,13 +100,17 @@ export function enemyStep(sim: SimInternal): void {
   // Wake: player within range and in sight of any sleeping member.
   if (player) {
     const R2 = ENEMY.wakeRange * ENEMY.wakeRange;
-    for (const e of world.query(Enemy, Position)) {
-      const E = must(e.get(Enemy));
-      if (E.awake) continue;
-      const p = must(e.get(Position));
-      const d2 = (p.x - player.x) ** 2 + (p.z - player.z) ** 2;
-      if (d2 <= R2 && lineOfSight(sim.nav, sim.level, p.x, p.z, player.x, player.z)) wakePack(sim, E.pack);
-    }
+    world.query(Enemy, Position).useStores(([enemy, position], sleepers) => {
+      for (const e of sleepers) {
+        const row = rowOf(e);
+        if (enemy.awake[row]) continue;
+        const x = position.x[row] as number;
+        const z = position.z[row] as number;
+        const d2 = (x - player.x) ** 2 + (z - player.z) ** 2;
+        if (d2 <= R2 && lineOfSight(sim.nav, sim.level, x, z, player.x, player.z))
+          wakePack(sim, enemy.pack[row] as number);
+      }
+    });
   }
 
   const decoys: Target[] = [];
@@ -103,6 +121,9 @@ export function enemyStep(sim: SimInternal): void {
 
   const list = world.query(Enemy, Position, Velocity, Body, Facing);
   const n = list.length;
+  const columns = enemyColumns(world);
+  const paintCells = paintGrid(sim);
+  const pools = coolantPoolsOf(sim);
 
   const scratch = separationFor(world, n);
   const { xs, zs, rs } = scratch;
@@ -113,9 +134,10 @@ export function enemyStep(sim: SimInternal): void {
   stepRoomPacks(sim, list, n);
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
-    const E = must(e.get(Enemy));
-    const pos = must(e.get(Position));
-    const radius = must(e.get(Body)).radius;
+    const row = rowOf(e);
+    const E = readEnemy(columns, row);
+    const pos = { x: columns.position.x[row] as number, z: columns.position.z[row] as number };
+    const radius = columns.body.radius[row] as number;
     xs[i] = pos.x;
     zs[i] = pos.z;
     rs[i] = radius;
@@ -124,8 +146,8 @@ export function enemyStep(sim: SimInternal): void {
     const S = enemyStatsOf(sim, e, E, rawLive);
     const ex = sim.enemyExtra.get(e);
     if (!ex) continue;
-    const vel = must(e.get(Velocity));
-    const fac = must(e.get(Facing));
+    const vel = { x: columns.velocity.x[row] as number, z: columns.velocity.z[row] as number };
+    const fac = { angle: columns.facing.angle[row] as number };
     const live = rawLive && s2Meta ? syncSector2LiveMeta(sim, e, rawLive) : rawLive;
     const archetypeId = live?.archetypeId ?? s2Meta?.archetypeId;
 
@@ -326,10 +348,10 @@ export function enemyStep(sim: SimInternal): void {
     // Logarithmic inertia locomotion with surface traction and wall-tangent gliding.
     const cell = cellAt(sim.nav, pos.x, pos.z);
     const surface = cell >= 0 ? (sim.level.surface[cell] ?? Surface.CONCRETE) : Surface.CONCRETE;
-    const paint = S.flying ? 0 : paintAt(sim, pos.x, pos.z);
+    const paint = S.flying ? 0 : paintIn(paintCells, pos.x, pos.z);
     const profile = inertiaProfileFor(E.kind, radius);
     const dry = resolveEnemySurfaceTraction(profile, surface, paint);
-    const wet = slowedByCoolant(sim, pos.x, pos.z, dry);
+    const wet = slowedByCoolant(pools, pos.x, pos.z, dry);
     const traction = paint === Paint.OCHRE ? { ...wet, speedMult: PAINT_RULES.ochreSlow } : wet;
 
     if (
@@ -392,10 +414,12 @@ export function enemyStep(sim: SimInternal): void {
     }
     xs[i] = pos.x;
     zs[i] = pos.z;
-    e.set(Enemy, E);
-    e.set(Position, pos);
-    e.set(Velocity, vel);
-    e.set(Facing, fac);
+    writeEnemy(columns, row, E);
+    columns.position.x[row] = pos.x;
+    columns.position.z[row] = pos.z;
+    columns.velocity.x[row] = vel.x;
+    columns.velocity.z[row] = vel.z;
+    columns.facing.angle[row] = fac.angle;
   }
 
   separate(sim, list, n, player && !dodging ? player : null, scratch);

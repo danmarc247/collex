@@ -61,6 +61,8 @@ export interface ActorsView extends View {
   readonly feedbackOptions: FeedbackOptions;
   /** Counters for tests and the debug overlay. */
   debug(): ActorsDebug;
+  /** The people at the stations of this level, for tests. */
+  staff(): { station: string; root: THREE.Object3D }[];
 }
 
 /** Figures drawn at once; those past it (the farthest) are left out. */
@@ -372,6 +374,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     },
     floats: () => labels.floats(),
     loot: () => labels.loot(),
+    staff: () =>
+      [...actors.values()].flatMap((a) =>
+        a.cast?.station ? [{ station: a.cast.station, root: a.rig.root }] : [],
+      ),
     debug(): ActorsDebug {
       let enemies = 0;
       let corpses = 0;

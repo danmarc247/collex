@@ -8,5 +8,5 @@ The tactics stage SHALL be deterministic per seed and input list and SHALL keep 
 - **THEN** every enemy has the same intent, position and velocity in both
 
 #### Scenario: Step budget with a full sector awake
-- **WHEN** every enemy of the Stacks floor (seed 11) is awake and the sim runs 300 steps
+- **WHEN** every enemy of the Stacks floor is awake and the built game code runs 900 steps after 300 steps of warm-up
 - **THEN** the mean step time is under 4 ms

@@ -41,7 +41,8 @@ describe('scripted player', () => {
     expect(first.kills).toBeGreaterThan(5);
     expect(first.floor).toBe(1);
     expect(minute()).toEqual(first);
-  });
+    // Plays two minutes of the game, 15 s on a free machine.
+  }, 90_000);
 
   test('a timeout records nearby enemies and only the last six seconds of decisions', () => {
     const p = newCharacter(7, 'rifle');

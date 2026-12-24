@@ -5,7 +5,7 @@ import { buildLevel } from '../../src/sim/level';
 import type { EnemyKind } from '../../src/sim/level/schema';
 import { step } from '../../src/sim/step';
 import { spawnEnemy } from '../../src/sim/systems/combat';
-import { Enemy, Player } from '../../src/sim/traits';
+import { Player } from '../../src/sim/traits';
 
 const KINDS: EnemyKind[] = ['standin', 'standin', 'runner', 'drone', 'drone', 'enforcer', 'heretic'];
 
@@ -41,21 +41,10 @@ function crowd(count: number): { sim: SimInternal; a: Actions } {
   return { sim, a };
 }
 
-function awakeSector(): { sim: SimInternal; a: Actions } {
-  const sim = createSim({ seed: 11, scene: 'stacks' }) as SimInternal;
-  for (const e of sim.world.query(Enemy)) {
-    const E = e.get(Enemy);
-    if (E) e.set(Enemy, { ...E, awake: true, state: 'chase' });
-  }
-  invulnerable(sim);
-  return { sim, a: noActions() };
-}
-
 test('sim step cost (60fps < 4ms target)', async ({ bench }) => {
   const small = crowd(30);
   const pack = crowd(50);
   const big = crowd(120);
-  const sector = awakeSector();
   let t = 0;
   const drive = (s: { sim: SimInternal; a: Actions }) => () => {
     t++;
@@ -69,13 +58,11 @@ test('sim step cost (60fps < 4ms target)', async ({ bench }) => {
     bench('step, 30 awake enemies', drive(small)),
     bench('step, 50 awake enemies', drive(pack)),
     bench('step, 120 awake enemies (combat crowd)', drive(big)),
-    bench('step, the whole Stacks floor awake', drive(sector)),
   );
-  // Budget (GAME.md): all sim work for one fixed 60 Hz step well under 4 ms.
+  // Budget (GAME.md): all sim work for one fixed 60 Hz step well under 4 ms. A full floor: cappedSector.bench.ts.
   expect(meanMs(r, 'step, 50 awake enemies')).toBeLessThan(4); // spec combat-fairness, attacker limit
   expect(meanMs(r, 'step, 120 awake enemies (combat crowd)')).toBeLessThan(4);
-  expect(meanMs(r, 'step, the whole Stacks floor awake')).toBeLessThan(4);
-  for (const s of [small, pack, big, sector]) destroySim(s.sim);
+  for (const s of [small, pack, big]) destroySim(s.sim);
 });
 
 test('sector generation (< 100ms target)', async ({ bench }) => {

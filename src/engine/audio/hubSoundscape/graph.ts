@@ -1,5 +1,6 @@
 /** Audio graph of the soundscape: buses, echo, hall and the emitter of every zone. */
 
+import { STEREO_BUS } from '../audioGraph';
 import { panFor } from '../spatial';
 import { disconnectSafely, stopAudioSource } from './audioContext';
 import { buildEmitter, type EmitterGraph } from './emitter';
@@ -53,7 +54,9 @@ export function buildSoundscapeGraph(
 
   // Shared delay & feedback echo for hub concrete acoustics.
   const delay = keep(new DelayNode(ctx, { delayTime: 0.37, maxDelayTime: 1.0 }));
-  const delayLp = keep(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 2200, Q: 0.7 }));
+  const delayLp = keep(
+    new BiquadFilterNode(ctx, { ...STEREO_BUS, type: 'lowpass', frequency: 2200, Q: 0.7 }),
+  );
   const delayFb = keep(new GainNode(ctx, { gain: 0.32 }));
   const delayWet = keep(new GainNode(ctx, { gain: 0.28 }));
   const delayIn = keep(new GainNode(ctx, { gain: 1 }));

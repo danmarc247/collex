@@ -172,7 +172,7 @@ export const STATION_BUILDERS: Record<StationKind, (k: PartKit) => void> = {
 };
 
 // ---------------------------------------------------------------------------
-// Outpost-04 Hub I (`projection_sanctuary`) Gritty Brutalist Station & Operator GLBs
+// Outpost-04 Hub I (`projection_sanctuary`) Gritty Brutalist Station GLBs (operators: operatorModel.ts)
 // ---------------------------------------------------------------------------
 
 export type HubStationGlbId =
@@ -232,25 +232,8 @@ export interface MergedStationTemplate {
   dispose(): void;
 }
 
-export interface OperatorTemplate {
-  readonly bodyParts: readonly MergedMeshPart[];
-  readonly headParts: readonly MergedMeshPart[];
-  readonly headPivotY: number;
-  dispose(): void;
-}
-
-export interface OperatorAnimHandle {
-  readonly root: THREE.Group;
-  readonly headPivot: THREE.Group;
-  readonly phase: number;
-}
-
-const DEFAULT_HEAD_PIVOT_Y = 1.48;
-const OPERATOR_HEAD_RE = /^(?:head_|glasses_|visor_)/;
-
 let gltfLoader: GLTFLoader | null = null;
 const stationTemplateCache = new Map<HubStationGlbId, Promise<MergedStationTemplate | null>>();
-const operatorTemplateCache = new Map<HubOperatorGlbId, Promise<OperatorTemplate | null>>();
 
 function getLoader(): GLTFLoader {
   if (!gltfLoader) {
@@ -265,7 +248,10 @@ function runtimeUrlFor(glbPath: string): string {
   return `${normalizedBase}${glbPath.replace(/^public\/?/, '').replace(/^\//, '')}`;
 }
 
-function toNodeMaterial(mat: THREE.Material, label: string): THREE.MeshStandardNodeMaterial {
+/** Loads a model below `public/`. */
+export const loadStationFile = (path: string) => getLoader().loadAsync(runtimeUrlFor(path));
+
+export function toNodeMaterial(mat: THREE.Material, label: string): THREE.MeshStandardNodeMaterial {
   const m = mat as THREE.MeshStandardMaterial;
   const nodeMat = new THREE.MeshStandardNodeMaterial({
     color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
@@ -332,7 +318,7 @@ function mergeMeshesByMaterial(meshes: readonly THREE.Mesh[], label: string): Me
   return parts;
 }
 
-function disposeMergedParts(parts: readonly MergedMeshPart[]): void {
+export function disposeMergedParts(parts: readonly MergedMeshPart[]): void {
   for (const part of parts) {
     part.geometry.dispose();
     const m = part.material;
@@ -349,8 +335,7 @@ function disposeMergedParts(parts: readonly MergedMeshPart[]): void {
 export function loadHubStationTemplate(id: HubStationGlbId): Promise<MergedStationTemplate | null> {
   let cached = stationTemplateCache.get(id);
   if (!cached) {
-    cached = getLoader()
-      .loadAsync(runtimeUrlFor(`public/assets/props/${id}.glb`))
+    cached = loadStationFile(`assets/props/${id}.glb`)
       .then((gltf) => {
         gltf.scene.updateMatrixWorld(true);
         const meshes: THREE.Mesh[] = [];
@@ -373,57 +358,6 @@ export function loadHubStationTemplate(id: HubStationGlbId): Promise<MergedStati
   return cached;
 }
 
-/** Loads and caches a Hub I operator GLB split into merged body & head-pivot parts. */
-export function loadHubOperatorTemplate(id: HubOperatorGlbId): Promise<OperatorTemplate | null> {
-  let cached = operatorTemplateCache.get(id);
-  if (!cached) {
-    cached = getLoader()
-      .loadAsync(runtimeUrlFor(`public/assets/characters/${id}.glb`))
-      .then((gltf) => {
-        gltf.scene.updateMatrixWorld(true);
-        const bodyMeshes: THREE.Mesh[] = [];
-        const headMeshes: THREE.Mesh[] = [];
-        let headPivotY = DEFAULT_HEAD_PIVOT_Y;
-        const neckWorld = new THREE.Vector3();
-
-        gltf.scene.traverse((obj) => {
-          const mesh = obj as THREE.Mesh;
-          if (!mesh.isMesh || !mesh.geometry) return;
-          if (mesh.name === 'head_neck') {
-            mesh.getWorldPosition(neckWorld);
-            if (neckWorld.y > 0.5) headPivotY = neckWorld.y;
-          }
-          if (OPERATOR_HEAD_RE.test(mesh.name)) {
-            headMeshes.push(mesh);
-          } else {
-            bodyMeshes.push(mesh);
-          }
-        });
-
-        const bodyParts = mergeMeshesByMaterial(bodyMeshes, `${id}-body`);
-        const headParts = mergeMeshesByMaterial(headMeshes, `${id}-head`);
-        for (const headPart of headParts) {
-          headPart.geometry.translate(0, -headPivotY, 0);
-          headPart.geometry.computeBoundingSphere();
-        }
-        if (bodyParts.length === 0 && headParts.length === 0) return null;
-
-        return {
-          bodyParts,
-          headParts,
-          headPivotY,
-          dispose() {
-            disposeMergedParts(bodyParts);
-            disposeMergedParts(headParts);
-          },
-        };
-      })
-      .catch(() => null);
-    operatorTemplateCache.set(id, cached);
-  }
-  return cached;
-}
-
 /** Instantiates a lightweight station group sharing the cached template geometry and material. */
 export function instantiateStationGroup(template: MergedStationTemplate, kind: StationKind): THREE.Group {
   const group = new THREE.Group();
@@ -437,37 +371,4 @@ export function instantiateStationGroup(template: MergedStationTemplate, kind: S
     group.add(mesh);
   }
   return group;
-}
-
-/** Instantiates an animated operator rig sharing cached body & head geometries and materials. */
-export function instantiateOperatorRig(
-  template: OperatorTemplate,
-  id: HubOperatorGlbId,
-  phase: number,
-): OperatorAnimHandle {
-  const root = new THREE.Group();
-  root.name = `operator-${id}`;
-  for (const part of template.bodyParts) {
-    const mesh = new THREE.Mesh(part.geometry, part.material);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false;
-    mesh.updateMatrix();
-    root.add(mesh);
-  }
-
-  const headPivot = new THREE.Group();
-  headPivot.name = `operator-head-${id}`;
-  headPivot.position.set(0, template.headPivotY, 0);
-  for (const part of template.headParts) {
-    const mesh = new THREE.Mesh(part.geometry, part.material);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false;
-    mesh.updateMatrix();
-    headPivot.add(mesh);
-  }
-  root.add(headPivot);
-
-  return { root, headPivot, phase };
 }

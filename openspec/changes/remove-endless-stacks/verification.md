@@ -30,7 +30,7 @@
 | Escorts around the elite | `tests/unit/level/placement.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Elite share | `tests/unit/level/placement.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Same seed, same tactics | `tests/unit/sim/tactics.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
-| Step budget with a full sector awake | `tests/bench/sim.bench.ts` | Collex-ezb5 | Pending: the step needs 4.9 ms or more on the busy night machine, limit 4 ms |
+| Step budget with a full sector awake | `tests/bench/cappedSector.bench.ts` | Collex-ezb5 | Vitest bench passed 2026-12-24 (working tree on 66ae50d5) — 600 awake, seed 7, 900 steps after 300 warm-up steps, bundled code: mean 2.84 ms, median 2.38 ms, p99 10.82 ms at load 30 to 40; limit 4 ms |
 | No finale elsewhere | `tests/unit/story/spec.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Other streams unchanged | `tests/unit/level/labyrinth.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Round trip | `tests/unit/sim/saveRecovery.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |

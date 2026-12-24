@@ -1,9 +1,11 @@
-import { terrainRadius } from '../bodyRoom';
+import { freeSteps, terrainRadius } from '../bodyRoom';
 import { HEX_DIRS, hexToWorld, pushCircleOutOfHex, worldToHex } from '../hex';
 import type { NavGrid } from '../sim';
 
 const tmpHex = { col: 0, row: 0 };
 const tmpWorld = { x: 0, z: 0 };
+/** `freeSteps` of a cell without a wall beside it. */
+const ALL_FREE = 0b111111;
 
 function blocked(nav: NavGrid, col: number, row: number): boolean {
   if (col < 0 || row < 0 || col >= nav.w || row >= nav.h) return true;
@@ -18,10 +20,13 @@ function blocked(nav: NavGrid, col: number, row: number): boolean {
 function resolve(nav: NavGrid, pos: { x: number; z: number }, r: number): void {
   for (let pass = 0; pass < 4; pass++) {
     const { col, row } = worldToHex(pos.x, pos.z, tmpHex);
+    const inWall = blocked(nav, col, row);
+    const free = freeSteps(nav, col, row);
+    if (!inWall && free === ALL_FREE) return;
     let moved = false;
 
     // Check owning hex first (in case of deep penetration).
-    if (blocked(nav, col, row)) {
+    if (inWall) {
       const c = hexToWorld(col, row, tmpWorld);
       if (pushCircleOutOfHex(pos, c.x, c.z, r)) moved = true;
     }
@@ -29,11 +34,9 @@ function resolve(nav: NavGrid, pos: { x: number; z: number }, r: number): void {
     // Check the 6 hex neighbours directly adjacent to the owning hex.
     const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
     for (let d = 0; d < 6; d++) {
+      if (free & (1 << d)) continue;
       const pair = dirs[d] as readonly [number, number];
-      const nc = col + pair[0];
-      const nr = row + pair[1];
-      if (!blocked(nav, nc, nr)) continue;
-      const c = hexToWorld(nc, nr, tmpWorld);
+      const c = hexToWorld(col + pair[0], row + pair[1], tmpWorld);
       if (pushCircleOutOfHex(pos, c.x, c.z, r)) moved = true;
     }
 
