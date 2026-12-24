@@ -8,7 +8,6 @@ import {
   DROP_STALL_LIMIT,
   PICKUP_APPROACH_RADIUS,
   PROJECTILE_DODGE_RADIUS,
-  STALL_DISTANCE_METERS,
 } from './limits.data';
 import type { DropApproach } from './types';
 
@@ -117,14 +116,8 @@ export function findNearestItemDrop(
     const dist = Math.hypot(p.x - px, p.z - pz);
     const entityId = e as number;
     const approach = approaches.get(entityId);
-    // Keep the drop in the world. A closer approach or a pickup in reach is always worth trying.
-    if (
-      approach &&
-      approach.stalled >= DROP_STALL_LIMIT &&
-      dist > PICKUP_APPROACH_RADIUS &&
-      dist > approach.bestDistance - STALL_DISTANCE_METERS
-    )
-      continue;
+    // Keep the drop in the world. Once an approach stalls out, only pick it up if it comes into immediate reach.
+    if (approach && approach.stalled >= DROP_STALL_LIMIT && dist > PICKUP_APPROACH_RADIUS) continue;
     if (
       !best ||
       dist < best.dist - 1e-5 ||

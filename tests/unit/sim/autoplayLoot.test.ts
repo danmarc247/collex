@@ -68,3 +68,25 @@ test('a direct pickup approach does not inherit the previous target’s remainin
   expect(bot.cachedPath).toHaveLength(0);
   expect(bot.dropApproaches.get(close)?.shortestPath).toBe(Infinity);
 });
+
+test('a stalled drop stays ignored when walking slightly closer on the way to an enemy', () => {
+  const sim = refSim();
+  const stalledDrop = gear(sim, 16, 12);
+  const bot = createAutoplayBotState();
+  for (let t = 0; t < 720; t++) {
+    placePlayer(sim, 10, 12 + Math.sin(t / 10));
+    stepAutoplayBot(sim, bot);
+    if (bot.target?.label !== `DROP#${stalledDrop}`) break;
+  }
+  expect(bot.target?.label).not.toBe(`DROP#${stalledDrop}`);
+  // Moving 1 m closer in Euclidean distance (still outside pickup range) must not re-engage the stalled drop.
+  placePlayer(sim, 11, 12);
+  stepAutoplayBot(sim, bot);
+  expect(bot.target?.label).not.toBe(`DROP#${stalledDrop}`);
+  // Coming into immediate pickup range still collects it.
+  placePlayer(sim, 15, 12);
+  expect(stepAutoplayBot(sim, bot).commands).toContainEqual({
+    type: 'pickup_item',
+    dropEntityId: stalledDrop,
+  });
+});

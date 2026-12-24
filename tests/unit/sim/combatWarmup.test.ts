@@ -18,8 +18,10 @@ test('combat preparation exercises mixed enemy movement, a live strike and its a
   const kinds = new Set<string>();
   let killed = false;
   let continued = false;
+  let usedMoveTo = false;
   const step = simulation.step;
   const spy = vi.spyOn(simulation, 'step').mockImplementation((sim, input) => {
+    if (input.moveTo) usedMoveTo = true;
     step(sim, input);
     for (const e of sim.world.query(Enemy))
       if (getEnemyLiveState(sim.world, e)) kinds.add(e.get(Enemy)?.kind ?? '');
@@ -27,9 +29,11 @@ test('combat preparation exercises mixed enemy movement, a live strike and its a
     if (sim.world.get(Run)?.kills) killed = true;
   });
   try {
-    warmCombat();
+    const kills = warmCombat();
     expect(kinds).toEqual(new Set(['standin', 'runner', 'enforcer', 'heretic', 'drone']));
     expect(continued).toBe(true);
+    expect(usedMoveTo).toBe(true);
+    expect(kills).toBeGreaterThanOrEqual(20);
   } finally {
     spy.mockRestore();
   }

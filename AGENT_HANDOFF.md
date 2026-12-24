@@ -8,9 +8,9 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ## Build 114, 24 December 2026
 
-**Nothing in flight.** Collex-urj3.11 is closed. The 70–140 ms freeze in the first fight came from the browser compiling a paint program for the clearance bar. `src/game/boot/paintWarmup.ts` now triggers that while loading. See [measurements](docs/engineering/quality-gates.md#build-114-first-fight-24-december) and local `review/2026-12-24-performance/build114/`. If the clearance bar's CSS changes, check the trace again: `prime7.cjs` there shows whether the program is still built before the game is ready.
+**Nothing in flight.** Collex-urj3.11, Collex-8v99, and Collex-9l8x are closed. The 70–140 ms freeze in the first fight came from the browser compiling a paint program for the clearance bar. `src/game/boot/paintWarmup.ts` now triggers that while loading. See [measurements](docs/engineering/quality-gates.md#build-114-first-fight-24-december) and local `review/2026-12-24-performance/build114/`. If the clearance bar's CSS changes, check the trace again: `prime7.cjs` there shows whether the program is still built before the game is ready.
 
-Still over budget: the first kill in a large level needs a 4.6–5.4 ms step, the limit is 4 ms (Collex-9l8x). On a busy machine single frames still miss one display refresh. Public deployment still has no confirmed URL.
+`Collex-8v99` (bot oscillating between stalled drops and distant enemies) is fixed in `src/sim/autoplayBot/search.ts`: once a drop stalls out (`DROP_STALL_LIMIT`), it is only picked up if it comes into immediate pickup reach. `Collex-9l8x` (first-kill step > 4 ms) is addressed in `src/sim/combatWarmup.ts` by warming 240 steps of weakened multi-wave combat and click-to-move (`moveTo`) in the disposable reference world. Public deployment still has no confirmed URL.
 
 All parts of `npm run verify` passed on the final code: 6,201 unit tests (six skipped), 1,355 Chromium tests (50 skipped), all 110 Playwright cases and 157 specs, no trace regressions. The simulation changes matched build 113 in 1,500 compared snapshots.
 

@@ -15,16 +15,23 @@ export function warmCombat(): number {
     // Keep a weak target in reach while the surrounding pack closes in.
     spawnEnemy(sim, 'standin', at.x + 1, at.z, { level: 1, pack: 1, elite: false, hpMult: 0 });
     const actions = noActions();
-    for (const kind of ['standin', 'runner', 'enforcer', 'heretic', 'drone'] as const) {
-      actions.commands.push({ type: 'spawn_enemy', kind, count: 5, radius: 3 });
-      actions.commands.push({ type: 'spawn_enemy', kind, count: 2, radius: 3, elite: true });
-    }
     actions.attack = true;
-    actions.aimX = at.x + 1;
-    actions.aimZ = at.z;
-    step(sim, actions);
-    const steps = sim.p.windup + 3;
-    for (let i = 0; i < steps; i++) step(sim, actions);
+    const waveInterval = 120;
+    const totalSteps = 240;
+    for (let i = 0; i < totalSteps; i++) {
+      if (i % waveInterval === 0) {
+        for (const kind of ['standin', 'runner', 'enforcer', 'heretic', 'drone'] as const) {
+          actions.commands.push({ type: 'spawn_enemy', kind, count: 5, radius: 3 });
+          actions.commands.push({ type: 'spawn_enemy', kind, count: 2, radius: 3, elite: true });
+        }
+        actions.commands.push({ type: 'god_mode', on: true }, { type: 'weaken_enemies' });
+      }
+      const dir = i % 80 < 40 ? 1 : -1;
+      actions.aimX = at.x + dir;
+      actions.aimZ = at.z;
+      actions.moveTo = { x: at.x + dir, z: at.z };
+      step(sim, actions);
+    }
     return sim.world.get(Run)?.kills ?? 0;
   } finally {
     destroySim(sim);
