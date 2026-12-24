@@ -48,115 +48,115 @@
 = merchant_slip
 {shuffle:
 - Resetting your cooldowns... sorry, restocking. #speaker:merchant #line:greet_merchant_002
-- Resetting your cooldowns... sorry, restocking. Ignore that phrasing. Ration strip? #speaker:merchant #line:greet_merchant_003
-- Refreshing your loadout table... sorry, refreshing the supply rack. #speaker:merchant #line:greet_merchant_004
-- I had the telemetry manifest open. I mean the supply crate. The crate was open. #speaker:merchant #line:greet_merchant_005
-- Resetting your stim timers... sorry, restocking the bin. Long shift. #speaker:merchant #line:greet_merchant_006
+- Resetting your cooldowns... sorry, restocking. Forget I said that. Did you eat? #speaker:merchant #line:greet_merchant_003
+- Refreshing your loadout... the shelf. I'm refreshing the shelf. It's been a long day. #speaker:merchant #line:greet_merchant_004
+- I had your file open just now. The box. I had the box open. Never mind. #speaker:merchant #line:greet_merchant_005
+- Resetting your stim timers... sorry, filling the bin. I didn't sleep. #speaker:merchant #line:greet_merchant_006
 }
 -> DONE
 
 = merchant_restock
 {shuffle:
-- Oh, you made it back from med-bay. I have fresh armor plating rated for whatever dropped you. #speaker:merchant #line:greet_merchant_007
-- Med-bay sent your old plates back. I could put a fist through the left one. #speaker:merchant #line:greet_merchant_008
-- You died {deaths} times. I am running out of ways to tell the medics you fell down the stairs. #speaker:merchant #line:greet_merchant_009
-- I put a spare seal in your pocket. On the house. #speaker:merchant #line:greet_merchant_010
+- Oh, you're back. They said you might not be. I put some plates aside, thicker ones. #speaker:merchant #line:greet_merchant_007
+- They sent your old plates down. I could put my fist through the left one. I didn't like that. #speaker:merchant #line:greet_merchant_008
+- You died {deaths} times. I've stopped asking the medics how. I just ask if you're up yet. #speaker:merchant #line:greet_merchant_009
+- I put a spare seal in your pocket. Don't argue. #speaker:merchant #line:greet_merchant_010
 }
 -> DONE
 
 = g0
 {shuffle:
-- Everything is final. Requisition slips are also final. #speaker:merchant #line:greet_merchant_011
-- State your requisition. Keep the hatch clear. #speaker:merchant #line:greet_merchant_012
-- Rations and stims on the left rack. Keep wet gear off the counter. #speaker:merchant #line:greet_merchant_013
+- Everything's final. I'd change it for you if I could, but I can't. #speaker:merchant #line:greet_merchant_011
+- What do you need? And shut the hatch, there's a draught. #speaker:merchant #line:greet_merchant_012
+- Rations and stims, left side. You're dripping on the counter. #speaker:merchant #line:greet_merchant_013
 }
 -> DONE
 
 = g1
 {shuffle:
-- Everything is final. Funny thing, though, three crates arrived today with identical batch numbers. #speaker:merchant #line:greet_merchant_014
-- You stare at my supply shelf like you expect the serial plates to peel off. #speaker:merchant #line:greet_merchant_015
-- State your requisition. Pretend I did not already pull your size before you stepped in. #speaker:merchant #line:greet_merchant_016
+- Everything's final. Three crates came today, and all three had the same number on. I counted twice. #speaker:merchant #line:greet_merchant_014
+- You keep looking at my shelves as if the labels might come off. I've started doing it too. #speaker:merchant #line:greet_merchant_015
+- What do you need? I'd put your size out before you came in. I don't know why I did that. #speaker:merchant #line:greet_merchant_016
 }
 -> DONE
 
 = g2
 {shuffle:
-- Everything is final. Please stop watching the frozen chronometer behind my shoulder. #speaker:merchant #line:greet_merchant_017
-- You know my supply greeting. I know your combat tally. Let us skip straight to the trade. #speaker:merchant #line:greet_merchant_018
-- Hardware on the left. Questions in writing. Writing fed into the shredder at dawn. #speaker:merchant #line:greet_merchant_019
+- Everything's final. And please don't look at the clock behind me. I've only just stopped. #speaker:merchant #line:greet_merchant_017
+- You know what I'm going to say, and I know where you've been. Let's just trade. #speaker:merchant #line:greet_merchant_018
+- Hardware on the left. If you've questions, write them down. They burn the paper at dawn. #speaker:merchant #line:greet_merchant_019
 }
 -> DONE
 
 = g3
 {shuffle:
-- Another shift, another ration strip. Seals holding out against the runoff? #speaker:merchant #line:greet_merchant_020
-- Thermal coffee is hot today. By hot I mean sixty-three point seven degrees, per regulation. #speaker:merchant #line:greet_merchant_021
-- You made it back ahead of rotation. Good haul out there? #speaker:merchant #line:greet_merchant_022
+- Long one? You look it. Have a ration strip. Are your seals keeping the wet out? #speaker:merchant #line:greet_merchant_020
+- The coffee's hot. Well. It's sixty-three point seven degrees, and I've stopped complaining. #speaker:merchant #line:greet_merchant_021
+- You're back early. That's good, isn't it? Find anything out there? #speaker:merchant #line:greet_merchant_022
 }
 -> DONE
 
 = g4
 {shuffle:
-- Another shift, another ration strip. You did not flinch when the bulkhead hummed. #speaker:merchant #line:greet_merchant_023
-- Coffee is lukewarm. Always exactly sixty-three point seven degrees. Have you ever wondered why the heater never varies? #speaker:merchant #line:greet_merchant_024
-- You arrived early. My manifest terminal had not even chimed your approach yet. #speaker:merchant #line:greet_merchant_025
+- Have a ration strip. The wall hummed just then and you didn't jump. I always do. #speaker:merchant #line:greet_merchant_023
+- Lukewarm again. I turned the dial right up this morning, just to see. Sixty-three point seven. #speaker:merchant #line:greet_merchant_024
+- You're early. This thing usually tells me when you're coming. I had my mouth full. #speaker:merchant #line:greet_merchant_025
 }
 -> DONE
 
 = g5
 {shuffle:
-- Another shift. Another ration strip. Whenever I say that phrase, the relay diode above my booth blinks once. #speaker:merchant #line:greet_merchant_026
-- The coffee stays lukewarm because a Retention telemetry loop monitors your cortisol spike. #speaker:merchant #line:greet_merchant_027
-- You are off-schedule again. Good. Keeps the automated audit confused. #speaker:merchant #line:greet_merchant_028
+- Another shift, another ration strip. Watch the little light when I say that. There. It blinks every time. #speaker:merchant #line:greet_merchant_026
+- It's lukewarm because that's how they want you. Not too awake. I wasn't meant to read that page. #speaker:merchant #line:greet_merchant_027
+- You're not due for an hour. Good. Let them wonder where you are. #speaker:merchant #line:greet_merchant_028
 }
 -> DONE
 
 = g6
 {shuffle:
-- Good to see you back in one piece. Kept the clean nutrient strips behind the counter. #speaker:merchant #line:greet_merchant_029
-- Take a seat if your armor seals need a minute. That bench is sized for your frame. #speaker:merchant #line:greet_merchant_030
-- Best customer on Deck Four. Not much competition down here, truth be told. #speaker:merchant #line:greet_merchant_031
+- There you are, in one piece. I kept the good ration strips back for you. #speaker:merchant #line:greet_merchant_029
+- Sit down till your shoulders drop. Nobody else fits that bench anyway. #speaker:merchant #line:greet_merchant_030
+- You're my best customer on Deck Four. There was another one, but he stopped coming. #speaker:merchant #line:greet_merchant_031
 }
 -> DONE
 
 = g7
 {shuffle:
-- Good to see you. Kept one canister off the thermal limiter so it actually boils. #speaker:merchant #line:greet_merchant_032
-- Sit if you want. That steel bench was welded to your hip height before your transfer even posted. #speaker:merchant #line:greet_merchant_033
-- I would slash the scrip cost, except Central locks the price table remotely. #speaker:merchant #line:greet_merchant_034
+- Good to see you. I got one canister to boil. Don't ask how, just drink it before it remembers. #speaker:merchant #line:greet_merchant_032
+- Sit, if you want. That bench was welded to your height before anyone told me you were coming. #speaker:merchant #line:greet_merchant_033
+- I'd knock something off the price. I've tried. The number goes back up when I look away. #speaker:merchant #line:greet_merchant_034
 }
 -> DONE
 
 = g8
 {shuffle:
-- Talk plain with me. I still have to recite the supply check afterward, or the booth flags me. #speaker:merchant #line:greet_merchant_035
-- The rack generates what Retention wants you to test. I am just the hand passing it across. #speaker:merchant #line:greet_merchant_036
-- Take whatever stabilizes your frame. I will file it as combat spoilage. #speaker:merchant #line:greet_merchant_037
+- You can talk in here. I'll have to say the stock check afterwards, or the booth reports me. #speaker:merchant #line:greet_merchant_035
+- I don't choose what's on the rack, you know. It's there in the morning. I only hand it over. #speaker:merchant #line:greet_merchant_036
+- Have whatever keeps you standing. I'll write that it got wet. #speaker:merchant #line:greet_merchant_037
 }
 -> DONE
 
 = g9
 {shuffle:
-- My friend. The bench, the rations, the rack: take what keeps you breathing. #speaker:merchant #line:greet_merchant_038
-- Saved you a dry locker in a facility where nothing is supposed to stay dry. #speaker:merchant #line:greet_merchant_039
-- Welcome back to Bay Four. Mean it this time, not just the terminal greeting. #speaker:merchant #line:greet_merchant_040
+- My friend. Sit, eat, and have what you need off the rack. In that order. #speaker:merchant #line:greet_merchant_038
+- I kept a locker dry for you. It took three towels. There's a pair of socks in it. #speaker:merchant #line:greet_merchant_039
+- Welcome back to Bay Four. I have to say that. I'd have said it anyway. #speaker:merchant #line:greet_merchant_040
 }
 -> DONE
 
 = g10
 {shuffle:
-- My friend. I hear your bootfalls down the passage. Sound like a metronome refusing to drift. #speaker:merchant #line:greet_merchant_041
-- The rack is yours, the bench is yours, and I owe you an honest accounting. #speaker:merchant #line:greet_merchant_042
-- You walk in here to buy gear from a closed loop. Letting you choose is the one real thing I have left. #speaker:merchant #line:greet_merchant_043
+- My friend. I know your boots by now. I heard them on the stairs and put the coffee on. #speaker:merchant #line:greet_merchant_041
+- The rack's yours, and so is the bench. And there's something I should have told you weeks ago. #speaker:merchant #line:greet_merchant_042
+- They fill it, you buy it, they fill it again. At least let me ask you what you'd like. #speaker:merchant #line:greet_merchant_043
 }
 -> DONE
 
 = g11
 {shuffle:
-- My friend. Whatever happens at Sub-Level 00, I am glad I refused to stay on protocol. #speaker:merchant #line:greet_merchant_044
-- Empty the crate. I would rather be cleaned out by you than restocked by Central. #speaker:merchant #line:greet_merchant_045
-- The synthetic licorice is real enough to chew. Only thing in this bay not tagged for combat telemetry. #speaker:merchant #line:greet_merchant_046
+- My friend. Whatever happens at Sub-Level 00, I'm glad I stopped saying it the way they wrote it. #speaker:merchant #line:greet_merchant_044
+- Go on, empty the crate. I'd rather you had it than watch it fill up again. #speaker:merchant #line:greet_merchant_045
+- Have some licorice. It isn't real, but it's the only thing in here nobody's counting. #speaker:merchant #line:greet_merchant_046
 }
 -> DONE
 
@@ -197,105 +197,105 @@
 
 = gaffer_goggles
 {shuffle:
-- She lifts her arc-shield goggles for one second, eyes red from sodium glare, then drops them back into place. #speaker:stage #line:greet_gaffer_002
-- Do not ask what the overhead flood-rig actually powers. If I explain the wiring, Loss Prevention pulls my clearance. #speaker:gaffer #line:greet_gaffer_003
-- Central ordered me to keep your visor targets bright and high-contrast. They did not say why. #speaker:gaffer #line:greet_gaffer_004
+- She lifts her goggles for one second to look at you properly. Her eyes are red. Then she drops them back into place. #speaker:stage #line:greet_gaffer_002
+- Don't ask me what that big lamp's really for. I'd tell you, and then I'd lose my pass, and then who'd do your eyes? #speaker:gaffer #line:greet_gaffer_003
+- I'm supposed to keep you nice and bright. That's all the note said. I didn't like the note. #speaker:gaffer #line:greet_gaffer_004
 }
 -> DONE
 
 = g0
 {shuffle:
-- Hold this prism housing. No, the insulated end. #speaker:gaffer #line:greet_gaffer_005
-- Targeting optics are precision glass, not street salvage. #speaker:gaffer #line:greet_gaffer_006
-- Crack a housing and Maintenance deducts the glass from your scrip balance. #speaker:gaffer #line:greet_gaffer_007
+- Hold this for me. No, the other end. That end's hot. #speaker:gaffer #line:greet_gaffer_005
+- It's glass. Hold it like glass. That's all I ask of anyone. #speaker:gaffer #line:greet_gaffer_006
+- Break one and it comes off your scrip. I don't make the rule. I do sweep it up, though. #speaker:gaffer #line:greet_gaffer_007
 }
 -> DONE
 
 = g1
 {shuffle:
-- Hold this prism housing. Funny, your left hand finds the balance notch without looking. #speaker:gaffer #line:greet_gaffer_008
-- Weird batch of lenses came up from Sub-Level Four. Half of them have identical microscopic scratches. #speaker:gaffer #line:greet_gaffer_009
-- Sodium emitters above Tenement Row draw power even when the block is supposedly empty. #speaker:gaffer #line:greet_gaffer_010
+- Hold this. Huh. Your left hand went straight to the balance point. Most people drop it first. #speaker:gaffer #line:greet_gaffer_008
+- I've a box of lenses here from Sub-Level Four. Half of them have the same scratch. The very same one. #speaker:gaffer #line:greet_gaffer_009
+- The lamps over Tenement Row are pulling power tonight. There's nobody living there. I went and knocked. #speaker:gaffer #line:greet_gaffer_010
 }
 -> DONE
 
 = g2
 {shuffle:
-- Hold this lens. No, the other end. That casing houses a tracking diode. #speaker:gaffer #line:greet_gaffer_011
-- I can trace every sodium beacon you stand under in every sector. #speaker:gaffer #line:greet_gaffer_012
-- If Central wanted you blind down there, all they would do is kill breaker four. #speaker:gaffer #line:greet_gaffer_013
+- Hold this lens. No, the other end. There's something in there that likes to know where you are. #speaker:gaffer #line:greet_gaffer_011
+- I know every lamp you've ever stood under. I wish I didn't. It's on my board. #speaker:gaffer #line:greet_gaffer_012
+- If they wanted you in the dark down there, it's breaker four. One switch. I think about that. #speaker:gaffer #line:greet_gaffer_013
 }
 -> DONE
 
 = g3
 {shuffle:
-- Back again, Unit. Bring that lens housing closer to the bench lamp so I can inspect the seal. #speaker:gaffer #line:greet_gaffer_014
-- Arc-light never lies about hairline fractures. Good discipline in the field. #speaker:gaffer #line:greet_gaffer_015
-- Spent all shift wiping condensate off these prisms. Same haze returns every hour. #speaker:gaffer #line:greet_gaffer_016
+- Back again. Come here to the lamp, let me see that lens. And you. You look grey. #speaker:gaffer #line:greet_gaffer_014
+- There's no crack in it. You're looking after this one. I notice, you know. #speaker:gaffer #line:greet_gaffer_015
+- I've wiped these prisms since breakfast, and look at them. Same haze. My wrist's had enough. #speaker:gaffer #line:greet_gaffer_016
 }
 -> DONE
 
 = g4
 {shuffle:
-- Back again. Tried anchoring a flood-bracket into Tenement Wall 09 yesterday. Drill went straight through thin composite into dead air. #speaker:gaffer #line:greet_gaffer_017
-- Light behaves consistently. That is why Central uses flood-arrays to hide how shallow the walls really are. #speaker:gaffer #line:greet_gaffer_018
-- I keep an arc-lamp pointed down your sector corridor. Protocol requires full illumination. #speaker:gaffer #line:greet_gaffer_019
+- Back again. I went to hang a bracket on Tenement Wall 09, and the drill went right through. There was only air behind it. #speaker:gaffer #line:greet_gaffer_017
+- Light's honest, if you let it be. They keep it so bright out there that nobody leans on the walls. #speaker:gaffer #line:greet_gaffer_018
+- I've a lamp pointed down your corridor. It's my job. I turn it off for a minute when I can. #speaker:gaffer #line:greet_gaffer_019
 }
 -> DONE
 
 = g5
 {shuffle:
-- Back again. They ordered maximum key-illumination on your vector. I throttled it down so the glare spares your eyes. #speaker:gaffer #line:greet_gaffer_020
-- High-output lighting draws telemetry power. Darkness hides what is bolted to the rafters. #speaker:gaffer #line:greet_gaffer_021
-- Step closer. Do not stare straight up at the overhead emitter grid while the rain shuts off. #speaker:gaffer #line:greet_gaffer_022
+- Back again. They wanted you lit like a shop window. I turned it down. You were squinting. #speaker:gaffer #line:greet_gaffer_020
+- The brighter it is, the less you look up. That's how I'd hide something, if it were me. #speaker:gaffer #line:greet_gaffer_021
+- Come closer. When the rain stops, don't look straight up. Not yet. I'll say when. #speaker:gaffer #line:greet_gaffer_022
 }
 -> DONE
 
 = g6
 {shuffle:
-- Good timing, Unit. Set aside a clean optical crystal for your loadout. #speaker:gaffer #line:greet_gaffer_023
-- The goggles are for arc-glare. Mostly, anyway. Good for hiding tired eyes on double shift. #speaker:gaffer #line:greet_gaffer_024
-- Steady hands on the cart. Those focusing prisms have survived more deployments than either of us. #speaker:gaffer #line:greet_gaffer_025
+- Good, it's you. I put a clean crystal by for you this morning. It's in the rag there. #speaker:gaffer #line:greet_gaffer_023
+- They're for the glare, the goggles. Mostly. I've been up two nights and I'd rather not be asked. #speaker:gaffer #line:greet_gaffer_024
+- Steady with the cart, my knee's bad today. Those prisms have been out more often than both of us. #speaker:gaffer #line:greet_gaffer_025
 }
 -> DONE
 
 = g7
 {shuffle:
-- Good timing. Loss Prevention expects a movement log every time you visit the cart. I stopped filing mine. #speaker:gaffer #line:greet_gaffer_026
-- Every lens guarantees something stays sharp inside the mist. Keep one spare in your kit. #speaker:gaffer #line:greet_gaffer_027
-- Security asks what anomalies you mentioned. I tell them you never speak a word. #speaker:gaffer #line:greet_gaffer_028
+- Good timing. I'm meant to write it down each time you come by. My pen's been dry for weeks. #speaker:gaffer #line:greet_gaffer_026
+- Keep one spare lens on you. When the mist's thick, look through it at one thing, and walk to that. #speaker:gaffer #line:greet_gaffer_027
+- Security asks me what you talk about. I say lamps. They've stopped writing that down. #speaker:gaffer #line:greet_gaffer_028
 }
 -> DONE
 
 = g8
 {shuffle:
-- Listen close. If the overhead flood-arrays ever shut off simultaneously, move toward the unlit edges, not the center. #speaker:gaffer #line:greet_gaffer_029
-- I quit taking Central's wiring directives last cycle. Nobody came down to reprimand me. #speaker:gaffer #line:greet_gaffer_030
-- Take this crystal. Safer than saying out loud what I found behind the wall panels. #speaker:gaffer #line:greet_gaffer_031
+- Listen. If the big lamps ever all go out at once, get to the edges. Not the middle. Promise me. #speaker:gaffer #line:greet_gaffer_029
+- I stopped following the wiring sheets last month. I kept waiting for someone to come and shout. #speaker:gaffer #line:greet_gaffer_030
+- Have this crystal. I found something behind the wall panels, and this is easier than telling you. #speaker:gaffer #line:greet_gaffer_031
 }
 -> DONE
 
 = g9
 {shuffle:
-- Stay steady, K. Whatever overhead array scans the bay, it loses lock while I shield the bench. #speaker:gaffer #line:greet_gaffer_032
-- There is one unwired sodium lamp in my bottom crate that never drew power from Central. Saving it for you. #speaker:gaffer #line:greet_gaffer_033
-- Prisms, filters, focusing rings. Use them to see past the haze, not just target through it. #speaker:gaffer #line:greet_gaffer_034
+- Easy, K. I've put my coat over the lamp. Nobody can see you while you're at this bench. #speaker:gaffer #line:greet_gaffer_032
+- There's an old lamp in my bottom crate that never ran off their power. I'm saving it for you. #speaker:gaffer #line:greet_gaffer_033
+- They're not only for aiming, these. Look at things you like through them. There must be something. #speaker:gaffer #line:greet_gaffer_034
 }
 -> DONE
 
 = g10
 {shuffle:
-- Stay steady, K. When these goggles finally come off, do not flinch at how exhausted the crew actually looks. #speaker:gaffer #line:greet_gaffer_035
-- I will keep the corridor beacons lit as long as the breakers hold. Beyond the perimeter, you carry your own light. #speaker:gaffer #line:greet_gaffer_036
-- Hold this prism. No, the other end. Look through the bevel at the ceiling seam. You see it now. #speaker:gaffer #line:greet_gaffer_037
+- Easy, K. When these goggles come off, you'll see how we all look. We're tired. Don't mind it. #speaker:gaffer #line:greet_gaffer_035
+- I'll keep the corridor lamps on as long as there's a breaker to hold. After that you'll need your own. #speaker:gaffer #line:greet_gaffer_036
+- Hold this. No, the other end. Now look at the ceiling, where it joins. There. You see it too. #speaker:gaffer #line:greet_gaffer_037
 }
 -> DONE
 
 = g11
 {shuffle:
-- The goggles come off today, K. Nothing left down here worth shielding my eyes from. #speaker:gaffer #line:greet_gaffer_038
-- Forty shifts rigging lights inside a sealed cavern. Let me stand in the real dark beside you. #speaker:gaffer #line:greet_gaffer_039
-- Hold this housing. It ends at Sub-Level 00, and I am glad it is you holding the breaker. #speaker:gaffer #line:greet_gaffer_040
+- The goggles are staying off today, K. My eyes hurt. I don't mind. #speaker:gaffer #line:greet_gaffer_038
+- Forty shifts hanging lamps in a cave with a lid on. I'd like to stand in some proper dark with you. #speaker:gaffer #line:greet_gaffer_039
+- Hold this for me. It ends at Sub-Level 00. I'm glad it's your hand on the breaker, not mine. #speaker:gaffer #line:greet_gaffer_040
 }
 -> DONE
 
@@ -334,96 +334,96 @@
 
 = supervisor_friction
 {shuffle:
-- She stamps the manifest twice. Friction index: {friction}. She does not look up from the ledger. #speaker:stage #line:greet_supervisor_002
-- Your protocol friction sits at {friction} and climbing. Central flags every deviation above fifty. #speaker:supervisor #line:greet_supervisor_003
-- You have broken deployment routing {friction} times in the telemetry log. I stopped filing formal warnings. #speaker:supervisor #line:greet_supervisor_004
+- She stamps the sheet twice. Friction index: {friction}. She does not look up, but she moves the lamp so you can read it. #speaker:stage #line:greet_supervisor_002
+- You're at {friction}. They start asking me about you above fifty. I say I haven't got to your page yet. #speaker:supervisor #line:greet_supervisor_003
+- That's {friction} on your sheet now. I had a warning typed out. I used the back of it for a list. #speaker:supervisor #line:greet_supervisor_004
 }
 -> DONE
 
 = g0
 {shuffle:
-- Incident logged. I log every patrol discrepancy. #speaker:supervisor #line:greet_supervisor_005
-- Stand by. Completing a sector clearance entry. #speaker:supervisor #line:greet_supervisor_006
-- Stamp. Stamp. State your compliance code. #speaker:supervisor #line:greet_supervisor_007
+- It's in the book. Everything goes in. Mind the ink. #speaker:supervisor #line:greet_supervisor_005
+- One moment. If I stop mid-line, I have to start the page again. #speaker:supervisor #line:greet_supervisor_006
+- Stamp. Stamp. Yes? I'm listening. #speaker:supervisor #line:greet_supervisor_007
 }
 -> DONE
 
 = g1
 {shuffle:
-- Incident logged. Funny thing, three separate sector dispatches arrived today with identical timestamps. #speaker:supervisor #line:greet_supervisor_008
-- Stand by. Filing a maintenance anomaly for tomorrow's patrol that somehow printed this morning. #speaker:supervisor #line:greet_supervisor_009
-- Stamp. State your business. Though my terminal already populated your loadout data. #speaker:supervisor #line:greet_supervisor_010
+- It's in the book. Three reports came in from three sectors, all at the same second. I checked my watch. #speaker:supervisor #line:greet_supervisor_008
+- One moment. This is a repair order for tomorrow's patrol. It was in my tray this morning, already dry. #speaker:supervisor #line:greet_supervisor_009
+- Stamp. What did you need? It's odd, the form had filled itself in before you sat down. #speaker:supervisor #line:greet_supervisor_010
 }
 -> DONE
 
 = g2
 {shuffle:
-- Logged that you noticed the duplicate timestamps. Kept it off the main network. #speaker:supervisor #line:greet_supervisor_011
-- Stand by. Nobody in Central knows what happens once the ledger reaches page four hundred. #speaker:supervisor #line:greet_supervisor_012
-- Stamp. Speak softly. This plexiglass booth leaks acoustics straight into the ceiling vents. #speaker:supervisor #line:greet_supervisor_013
+- I put down that you'd noticed the times. In here, not on the terminal. #speaker:supervisor #line:greet_supervisor_011
+- One moment. The book ends at page four hundred. I've asked what comes after. They said they'd ask. #speaker:supervisor #line:greet_supervisor_012
+- Stamp. A little quieter, please. This glass doesn't keep anything in. #speaker:supervisor #line:greet_supervisor_013
 }
 -> DONE
 
 = g3
 {shuffle:
-- Back from patrol. The manifest files are orderly today. Everything balanced within tolerance. #speaker:supervisor #line:greet_supervisor_014
-- Logged your clearance. Solid kinetic efficiency in the lower alleys. #speaker:supervisor #line:greet_supervisor_015
-- Hold one moment. Let me stamp your supply authorization slip. #speaker:supervisor #line:greet_supervisor_016
+- You're back. It all adds up today, for once. I've been looking at it for ten minutes. #speaker:supervisor #line:greet_supervisor_014
+- You're signed in. The lower alleys took you half the time. Did you stop to rest at all? #speaker:supervisor #line:greet_supervisor_015
+- One moment, let me do your slip. There's a chair behind you. You could use it. #speaker:supervisor #line:greet_supervisor_016
 }
 -> DONE
 
 = g4
 {shuffle:
-- Back again. My physical paper manifests do not match the morning digital backup anymore. #speaker:supervisor #line:greet_supervisor_017
-- Logged it. Lately my terminal predicts your casualty reports five minutes before you deploy. #speaker:supervisor #line:greet_supervisor_018
-- Hold one moment. There are way too many decommissioned K-series folders in this archive cabinet. #speaker:supervisor #line:greet_supervisor_019
+- You're back. What I wrote yesterday and what the terminal says I wrote have parted ways again. #speaker:supervisor #line:greet_supervisor_017
+- It's in the book. Your injury report came through this morning, you know. Before you'd left. #speaker:supervisor #line:greet_supervisor_018
+- One moment. I was looking for a pen and found another drawer of K-series folders. That's three drawers. #speaker:supervisor #line:greet_supervisor_019
 }
 -> DONE
 
 = g5
 {shuffle:
-- Back again. I do not even open the briefing packet to know which sector you are clearing next. #speaker:supervisor #line:greet_supervisor_020
-- Logged it. Do you know how heavy it feels to archive anomalies nobody in command wants fixed? #speaker:supervisor #line:greet_supervisor_021
-- Lean closer to the slot. The armored glass is thinner than the spec sheet claims. #speaker:supervisor #line:greet_supervisor_022
+- You're back. They still send me your orders in an envelope. I've stopped opening it. I know where you're going. #speaker:supervisor #line:greet_supervisor_020
+- It's in the book. I keep writing down what's wrong, and nobody writes back. It does get heavy. #speaker:supervisor #line:greet_supervisor_021
+- Closer to the slot. This glass is thinner than they told me. Everything is. #speaker:supervisor #line:greet_supervisor_022
 }
 -> DONE
 
 = g6
 {shuffle:
-- Come in, Unit. Boiled clean water for tea. No ration flavoring, just warm water. #speaker:supervisor #line:greet_supervisor_023
-- Logged your clearance in permanent ink so the automated night sync cannot overwrite it. #speaker:supervisor #line:greet_supervisor_024
-- Step inside the booth. Keep clear of the corridor sensor strip. #speaker:supervisor #line:greet_supervisor_025
+- Come in, K-04. I've boiled some water. There's no tea to put in it, but it's hot. #speaker:supervisor #line:greet_supervisor_023
+- I did your entry in the good ink. It doesn't wash out overnight. I've tried. #speaker:supervisor #line:greet_supervisor_024
+- Come inside. Step over the strip by the door, it tells them how long people stay. #speaker:supervisor #line:greet_supervisor_025
 }
 -> DONE
 
 = g7
 {shuffle:
-- Step in. Haven't touched the compliance stamp for an entire hour. Best quiet I have had all quarter. #speaker:supervisor #line:greet_supervisor_026
-- Logged it. There was no column for unscheduled survival, so I ruled one in by hand. #speaker:supervisor #line:greet_supervisor_027
-- Keep your voice low. The ventilator duct behind my desk carries an active mic. #speaker:supervisor #line:greet_supervisor_028
+- Come in. I haven't touched the stamp for an hour. I'd forgotten the room had a sound of its own. #speaker:supervisor #line:greet_supervisor_026
+- It's in the book. There wasn't a column for coming back when nobody expected it. I ruled one in. #speaker:supervisor #line:greet_supervisor_027
+- Quietly. There's a microphone in the duct behind me. I hang my coat over it when I remember. #speaker:supervisor #line:greet_supervisor_028
 }
 -> DONE
 
 = g8
 {shuffle:
-- You came. The predictive routing tables only have three pages left for your cycle. #speaker:supervisor #line:greet_supervisor_029
-- Started a second ledger inside my coat pocket. Only records what Central omits. #speaker:supervisor #line:greet_supervisor_030
-- Come in. That iron stamp weighs half a kilo. Hold it if your hands are shaking. #speaker:supervisor #line:greet_supervisor_031
+- You came. The pages they sent me for you stop after three more. I counted them again last night. #speaker:supervisor #line:greet_supervisor_029
+- I've a second book. It lives in my coat. It's only for the things they ask me to leave out. #speaker:supervisor #line:greet_supervisor_030
+- Come in. Hold this stamp a minute. It's half a kilo. It helps, when your hands do that. #speaker:supervisor #line:greet_supervisor_031
 }
 -> DONE
 
 = g9
 {shuffle:
-- You came. Is this the final audit cycle? Part of me hopes the pumps finally stop. #speaker:supervisor #line:greet_supervisor_032
-- I laid the stylus down. Let us see how the sector behaves when nobody logs a single line. #speaker:supervisor #line:greet_supervisor_033
-- Step inside. Central stopped listening to my reports weeks ago anyway. #speaker:supervisor #line:greet_supervisor_034
+- You came. I think this may be the last audit. I ought to mind more than I do. #speaker:supervisor #line:greet_supervisor_032
+- I've put the pen down. I'd like to see what happens to a day if I don't write on it. #speaker:supervisor #line:greet_supervisor_033
+- Come and sit. I sent them a blank report a week ago, and they thanked me for it. #speaker:supervisor #line:greet_supervisor_034
 }
 -> DONE
 
 = g10
 {shuffle:
-- You came. End of the manifest. The final sheet is blank, and it belongs to you. #speaker:supervisor #line:greet_supervisor_035
-- I logged nothing. It is the bravest entry I have ever left blank. #speaker:supervisor #line:greet_supervisor_036
+- You came. This is the last sheet. I've left it empty, and I should like you to have it. #speaker:supervisor #line:greet_supervisor_035
+- I didn't write anything today. I sat here with the lid on the pen. #speaker:supervisor #line:greet_supervisor_036
 }
 -> DONE
 
@@ -448,43 +448,43 @@
 
 = vending_bricks
 {shuffle:
-- Statistically, the hopper owes you live hardware. Statistics make no guarantees. #speaker:vending #line:greet_vending_002
-- Ballast bricks dispensed: {vend_bricks}. The chute is not jamming on purpose. Probably. #speaker:vending #line:greet_vending_003
-- A ballast brick is not defective stock. It is counterweight keeping the hopper seated. #speaker:vending #line:greet_vending_004
+- By my count the hopper owes you something good. It doesn't listen to my count. I've told it. #speaker:vending #line:greet_vending_002
+- Bricks so far, {vend_bricks}. It isn't jamming on purpose. I'd say so if it were. #speaker:vending #line:greet_vending_003
+- The brick's there to keep the hopper level. That's what it's for. I'm sorry it was you. #speaker:vending #line:greet_vending_004
 }
 -> DONE
 
 = vending_deaths
 {shuffle:
-- Logged {deaths} chassis recoveries. Fresh recovery rations stocked for every reset. #speaker:vending #line:greet_vending_005
-- Welcome back. The pull lever recognizes your grip pressure. Rust holds a mechanical memory. #speaker:vending #line:greet_vending_006
+- They've carried you in {deaths} times now. I put a ration in the slot every time. It's still warm. #speaker:vending #line:greet_vending_005
+- You're back. The lever knows your hand, you know. It's worn down on that side. #speaker:vending #line:greet_vending_006
 }
 -> DONE
 
 = g0
 {shuffle:
-- Insert scrip. Receive hardware crate. Grade varies by hopper rotation. #speaker:vending #line:greet_vending_007
-- Pull the lever. Standard logistics lottery. All draws non-refundable. #speaker:vending #line:greet_vending_008
-- Sector Logistics Automated Dispenser online. Valid scrip accepted. #speaker:vending #line:greet_vending_009
-- Something inside this chassis fits your frame. Something else fits the scrap bin. #speaker:vending #line:greet_vending_010
+- Scrip in the top, crate out the bottom. I can't see which one it'll be. Good luck. #speaker:vending #line:greet_vending_007
+- Pull the lever, not too hard. No refunds, I'm afraid. I did ask. #speaker:vending #line:greet_vending_008
+- Machine's on. It's scrip only, and it doesn't like the bent ones. #speaker:vending #line:greet_vending_009
+- There's something in here that'd fit you. There's also a brick. I'm being straight with you. #speaker:vending #line:greet_vending_010
 }
 -> DONE
 
 = g1
 {shuffle:
-- Insert scrip. Receive randomized drop. Funny how the crate always matches the damage you just took. #speaker:vending #line:greet_vending_011
-- Someone is counting scrip coins in threes behind the steel bulkhead. You can hear them clink. #speaker:vending #line:greet_vending_012
-- Those sealed black supply boxes carry zero factory origin stamps. #speaker:vending #line:greet_vending_013
-- Dispenser sensor notes you pull the lever on the exact cadence as the unit before you. #speaker:vending #line:greet_vending_014
+- Scrip in the top. Funny, it always seems to drop the thing that got knocked off you that day. #speaker:vending #line:greet_vending_011
+- Is that coins you can hear? One, two, three. That's only me, back here. Don't mind it. #speaker:vending #line:greet_vending_012
+- These black boxes haven't got a maker's name on. I've turned them all over. #speaker:vending #line:greet_vending_013
+- You wait two seconds, and then you pull. The one before you did that. Exactly that. #speaker:vending #line:greet_vending_014
 }
 -> DONE
 
 = g2
 {shuffle:
-- Insert scrip. I could tell you what slot is queued next, except the routing daemon adjusts it mid-pull. #speaker:vending #line:greet_vending_015
-- Somebody has to say it aloud: nothing inside this machine is randomized. #speaker:vending #line:greet_vending_016
-- The technician behind the bulkhead used to count coins in threes. Today he counts in fours, trying to stay awake. #speaker:vending #line:greet_vending_017
-- Retention probability curve sets the drop tier before your fingers touch the lever. #speaker:vending #line:greet_vending_018
+- Scrip in the top. I could tell you what's next in line, but it changes when you touch the lever. #speaker:vending #line:greet_vending_015
+- Somebody ought to say it. It isn't luck. There's never been any luck in this machine. #speaker:vending #line:greet_vending_016
+- I used to count the coins in threes. Tonight it's fours. It keeps me awake, and I'd like to be awake. #speaker:vending #line:greet_vending_017
+- It's settled before you've got your glove off. I watch it happen. I'm sorry, I thought you'd want to know. #speaker:vending #line:greet_vending_018
 }
 -> DONE
 
@@ -521,85 +521,85 @@
 
 = g0
 {shuffle:
-- Bring me alloy worth reforging. Keep scrap clean of coolant sludge. #speaker:proptable #line:greet_proptable_001
-- Eleven coupler rivets, twelve, thirteen. Do not break my count. #speaker:proptable #line:greet_proptable_002
+- Bring me something I can work with. And rinse it first, that sludge gets in my cuts. #speaker:proptable #line:greet_proptable_001
+- Eleven rivets, twelve, thirteen. Wait. Let me finish. Now, what is it? #speaker:proptable #line:greet_proptable_002
 }
 -> DONE
 
 = g1
 {shuffle:
-- Bring me alloy worth reforging. I can tell factory-seeded junk from real street wear. #speaker:proptable #line:greet_proptable_003
-- Eleven, twelve, thirteen. That pole-cannon grip feels suspiciously worn for a fresh issue. #speaker:proptable #line:greet_proptable_004
+- Let me see. This has been worn by somebody, and this hasn't. You can tell by the edges. #speaker:proptable #line:greet_proptable_003
+- Eleven, twelve, thirteen. They gave you that grip new? Somebody's thumb has been there for years. #speaker:proptable #line:greet_proptable_004
 }
 -> DONE
 
 = g2
 {shuffle:
-- Bring me metal that was not pre-scored for your swing arc. #speaker:proptable #line:greet_proptable_005
-- Forty, forty-one. I count rivets aloud so I stop thinking about where the steel parts originate. #speaker:proptable #line:greet_proptable_006
+- Bring me metal nobody's got at first. Some of this was scored to break. #speaker:proptable #line:greet_proptable_005
+- Forty, forty-one. If I'm counting, I'm not wondering whose arm this came off. #speaker:proptable #line:greet_proptable_006
 }
 -> DONE
 
 = g3
 {shuffle:
-- Step up to the bench, Unit. Let us check your frame tolerances. #speaker:proptable #line:greet_proptable_007
-- Eleven rivets, plus your forearm lock. Twelve. Hold steady while I reset the caliper. #speaker:proptable #line:greet_proptable_008
+- Come up to the bench. Weight on both feet. No, both. Now I can measure. #speaker:proptable #line:greet_proptable_007
+- Eleven rivets, and the one in your forearm. Twelve. Hold steady, this caliper's older than I am. #speaker:proptable #line:greet_proptable_008
 }
 -> DONE
 
 = g4
 {shuffle:
-- Step up. You grip that weapon handle like your fingers remember an older shaft. #speaker:proptable #line:greet_proptable_009
-- Eleven rivets, twelve. Everything on this fabrication bench has been melted down and recast twice. #speaker:proptable #line:greet_proptable_010
+- Come up. You hold that thing as if you'd had another one before it, a bit longer. #speaker:proptable #line:greet_proptable_009
+- Eleven rivets, twelve. Everything on this bench was something else once. Twice, some of it. #speaker:proptable #line:greet_proptable_010
 }
 -> DONE
 
 = g5
 {shuffle:
-- Step up. There is a locked drawer beneath this bench holding parts that failed inventory hash checks. #speaker:proptable #line:greet_proptable_011
-- I reclaim and reassemble everything that comes back from Sub-Level 00. Even chassis wetware. #speaker:proptable #line:greet_proptable_012
+- Come up. There's a drawer under here I keep locked. Things that came back, and weren't on any list. #speaker:proptable #line:greet_proptable_011
+- Whatever comes up from Sub-Level 00 comes to me. I sort it. Not all of it's metal. #speaker:proptable #line:greet_proptable_012
 }
 -> DONE
 
 = g6
 {shuffle:
-- Back in one piece. Kept the forge heater warm for your frame seals. #speaker:proptable #line:greet_proptable_013
-- Drop the damaged hardware on the anvil. We will hammer it straight. #speaker:proptable #line:greet_proptable_014
+- In one piece, good. I kept the heater going. Put your hands by it a minute first. #speaker:proptable #line:greet_proptable_013
+- Put it on the anvil, whatever state it's in. I've straightened worse. #speaker:proptable #line:greet_proptable_014
 }
 -> DONE
 
 = g7
 {shuffle:
-- Back again. Grip this calibration hammer. Notice how much heavier honest iron feels than standard alloy. #speaker:proptable #line:greet_proptable_015
-- Calibration is just listening to metal until it admits where it was stressed. #speaker:proptable #line:greet_proptable_016
+- Back again. Here, hold this hammer. It was my first one. They don't make them heavy now. #speaker:proptable #line:greet_proptable_015
+- You tap it and you listen. It'll tell you where it hurt. Then you leave that bit alone for a while. #speaker:proptable #line:greet_proptable_016
 }
 -> DONE
 
 = g8
 {shuffle:
-- Back again. I count for your survival now, not Central's ledger. One, two, three, still standing. #speaker:proptable #line:greet_proptable_017
-- Whatever unindexed salvage you bring to this bench stays off Loss Prevention's manifest. #speaker:proptable #line:greet_proptable_018
+- Back again. I count you in these days, not the parts. One, two, three. Still on your feet. #speaker:proptable #line:greet_proptable_017
+- If it isn't on a list, put it on my bench. If Loss Prevention asks, I never could count. #speaker:proptable #line:greet_proptable_018
 }
 -> DONE
 
 = g9
 {shuffle:
-- Friend of iron. This bench is yours whenever you need a true edge. #speaker:proptable #line:greet_proptable_019
-- Bring me armor that refuses to yield, or bring yourself. I will brace both carefully. #speaker:proptable #line:greet_proptable_020
+- Come in, friend. The bench is free. I moved everybody else to tomorrow. #speaker:proptable #line:greet_proptable_019
+- Bring me the armour, or come without it. I'll find something to do with my hands while you sit. #speaker:proptable #line:greet_proptable_020
 }
 -> DONE
 
 = g10
 {shuffle:
-- Friend of iron. Counted the micro-rivets along your forearm casing. Thirteen. Same mold as K-03. #speaker:proptable #line:greet_proptable_021
-- Locked the black weather-canopy in the bottom drawer for you. Dry as bone inside the rain. #speaker:proptable #line:greet_proptable_022
+- Friend. I counted the little rivets down your forearm. Thirteen. I set the same thirteen on K-03. #speaker:proptable #line:greet_proptable_021
+- There's a black umbrella in the bottom drawer, for you. I check it every morning. It's still dry. #speaker:proptable #line:greet_proptable_022
 }
 -> DONE
 
 = g11
 {shuffle:
-- Friend of iron. Time to forge something Central never listed in the schematic. #speaker:proptable #line:greet_proptable_023
-- Whatever hardware you shatter down in the Plenum, I cleared it from the ledger already. #speaker:proptable #line:greet_proptable_024
+- Friend, let's make something. I'd like not to have a drawing for it, for once. #speaker:proptable #line:greet_proptable_023
+- Break whatever you need to down in the Plenum. I've crossed it all off already. In pen. #speaker:proptable #line:greet_proptable_024
 }
 -> DONE
 
@@ -636,85 +636,85 @@
 
 = g0
 {shuffle:
-- Signal noise clears cleanly through the relay filter. Drop your comms module here. #speaker:dubbing #line:greet_dubbing_001
-- Repeat your unit callsign. Need to match the vox-scrambler frequency. #speaker:dubbing #line:greet_dubbing_002
+- Radio on the bench, please. I'll get the hiss out. It must be driving you up the wall. #speaker:dubbing #line:greet_dubbing_001
+- Say your callsign for me. Now once more, the way you'd say it if you weren't tired. #speaker:dubbing #line:greet_dubbing_002
 }
 -> DONE
 
 = g1
 {shuffle:
-- Clean filter, though funny enough your voice waveform matches an older archived callsign. #speaker:dubbing #line:greet_dubbing_003
-- Say something else. Most logs down here repeat the exact same cadence every fourteen hours. #speaker:dubbing #line:greet_dubbing_004
+- That's clean. It's funny, I have an old tape with your voice on it. It's not you, though. It can't be. #speaker:dubbing #line:greet_dubbing_003
+- Say something else, anything. The channels down here go round every fourteen hours. I'd like something new. #speaker:dubbing #line:greet_dubbing_004
 }
 -> DONE
 
 = g2
 {shuffle:
-- We can scrub static from any channel. Even your earliest boot-cycle memory buffer, if you sit still. #speaker:dubbing #line:greet_dubbing_005
-- Speak into the mic again. Want to check if the resonance matches the prior unit's vocal chords. #speaker:dubbing #line:greet_dubbing_006
+- I can get noise off nearly anything. Even whatever you've got from before you woke up. If you'd sit still for it. #speaker:dubbing #line:greet_dubbing_005
+- Once more, into this one. You end your words the way he did. The one before you. #speaker:dubbing #line:greet_dubbing_006
 }
 -> DONE
 
 = g3
 {shuffle:
-- Pull up a stool. Isolated an odd low-frequency hum coming through the north bulkhead. #speaker:dubbing #line:greet_dubbing_007
-- Back again. Listen: steady rainfall drumming against thin sheet steel overhead. #speaker:dubbing #line:greet_dubbing_008
+- Pull up a stool. There's a hum in the north wall today. I had my ear to it when you came in. #speaker:dubbing #line:greet_dubbing_007
+- Back again. Shh, listen. Rain, on something thin. I could sleep to that, if they let me. #speaker:dubbing #line:greet_dubbing_008
 }
 -> DONE
 
 = g4
 {shuffle:
-- Pull up a stool. That rain noise is not hitting a high roof. It is looping off an acoustic emitter right above my rack. #speaker:dubbing #line:greet_dubbing_009
-- Back again. Speak any random word. Let me check if it already exists in the predictive speech table. #speaker:dubbing #line:greet_dubbing_010
+- Pull up a stool. That rain isn't hitting a roof. It comes out of a speaker, just above my rack. #speaker:dubbing #line:greet_dubbing_009
+- Back again. Say a word, any word. I want to see if it's in their table before you've said it. #speaker:dubbing #line:greet_dubbing_010
 }
 -> DONE
 
 = g5
 {shuffle:
-- Pull up a stool. Started catching unindexed frequencies slipping between the synthesized ambience tracks. #speaker:dubbing #line:greet_dubbing_011
-- Back again. Bothers me how much of your combat chatter matches stored telemetry waveforms. #speaker:dubbing #line:greet_dubbing_012
+- Pull up a stool. There's something between the rain and the fans that isn't on my list. I like it. #speaker:dubbing #line:greet_dubbing_011
+- Back again. I laid what you said out there over what they'd written down. It fits. I didn't like that it fits. #speaker:dubbing #line:greet_dubbing_012
 }
 -> DONE
 
 = g6
 {shuffle:
-- Come in, Unit. Pulled an analog recording off the lower wire. Strange signal, worth keeping. #speaker:dubbing #line:greet_dubbing_013
-- Watch the VU needles on this board. Every dial leans toward your transponder frequency. #speaker:dubbing #line:greet_dubbing_014
+- Come in, you're letting the noise in. I found a tape on the lower line. Somebody breathing. I kept it. #speaker:dubbing #line:greet_dubbing_013
+- Watch the needles. They lean over when you walk in. They don't do that for me. #speaker:dubbing #line:greet_dubbing_014
 }
 -> DONE
 
 = g7
 {shuffle:
-- Come in. Running the buffer backwards exposes how cleanly the sector sounds were spliced together. #speaker:dubbing #line:greet_dubbing_015
-- Look at those meter needles tremble. Even the acoustic grid is waiting for your next deployment. #speaker:dubbing #line:greet_dubbing_016
+- Come in. If you play the corridor backwards, you can hear where they joined it. There. And there. #speaker:dubbing #line:greet_dubbing_015
+- Look at the needles shake. They're waiting for you to go out again. I'd rather you sat down. #speaker:dubbing #line:greet_dubbing_016
 }
 -> DONE
 
 = g8
 {shuffle:
-- Come in. Speak freely here. Severed the exterior telemetry uplink for three minutes. #speaker:dubbing #line:greet_dubbing_017
-- Say whatever you want. The diagnostic recorder is offline. I checked the jumper pins twice. #speaker:dubbing #line:greet_dubbing_018
+- Come in. I pulled the plug on the outside line. We've got about three minutes, so sit. #speaker:dubbing #line:greet_dubbing_017
+- Say what you like. It isn't recording. I checked the pins twice, and then I checked them again. #speaker:dubbing #line:greet_dubbing_018
 }
 -> DONE
 
 = g9
 {shuffle:
-- My friend. Tell me which channel to wipe and I will scrub it clean. #speaker:dubbing #line:greet_dubbing_019
-- Listen to that. Dead carrier wave with zero Retention telemetry riding on top. Pure quiet. #speaker:dubbing #line:greet_dubbing_020
+- My friend. Tell me which channel and I'll wipe it. I've a clean cloth and all night. #speaker:dubbing #line:greet_dubbing_019
+- Listen to that. Nothing on it. Nobody. I sat here an hour with it before you came. #speaker:dubbing #line:greet_dubbing_020
 }
 -> DONE
 
 = g10
 {shuffle:
-- My friend. Kept the unindexed laugh recording safe inside the locked drawer alongside the canopy. #speaker:dubbing #line:greet_dubbing_021
-- Let us capture one acoustic waveform that Central's predictive table never synthesized. #speaker:dubbing #line:greet_dubbing_022
+- My friend. The laugh's still in the locked drawer, by the umbrella. I haven't played it to anyone. #speaker:dubbing #line:greet_dubbing_021
+- Let's record one thing they haven't got already. Drop a cup. Anything. I'll start the tape. #speaker:dubbing #line:greet_dubbing_022
 }
 -> DONE
 
 = g11
 {shuffle:
-- My friend. Local tape is armed. Leave whatever honest words you want behind. #speaker:dubbing #line:greet_dubbing_023
-- When the condensers shut down, let the last signal be yours, not a system prompt. #speaker:dubbing #line:greet_dubbing_024
+- My friend. The tape's running. You don't have to say anything. I'd keep that too. #speaker:dubbing #line:greet_dubbing_023
+- When the pumps stop, I'd like the last thing on here to be you. Not one of their voices. #speaker:dubbing #line:greet_dubbing_024
 }
 -> DONE
 
@@ -735,33 +735,33 @@
 
 = g0
 {shuffle:
-- Select your transit sector. Verify hazard clearance before stepping onto the lift. #speaker:gate #line:greet_gate_001
-- Bulkhead locked. Which sector coordinates are we routing to? #speaker:gate #line:greet_gate_002
-- Lift transit requires valid Ward authorization. Keep clear of the hydraulic seals. #speaker:gate #line:greet_gate_003
+- Tell me where, and I'll look up what's waiting there. Then you can get on the lift. #speaker:gate #line:greet_gate_001
+- It's locked till you tell me where. Have a think, I'm sitting down. #speaker:gate #line:greet_gate_002
+- I need your pass for the lift. And mind your toes on those seals, they don't stop for feet. #speaker:gate #line:greet_gate_003
 }
 -> DONE
 
 = g1
 {shuffle:
-- Select a sector. Strange thing, though—three different transit shafts drop to the same barometric pressure. #speaker:gate #line:greet_gate_004
-- Lock engaged. Sometimes I pull the lift lever out of muscle memory before anyone enters a destination. #speaker:gate #line:greet_gate_005
-- Take the transit manifest. Ignore the duplicate grid coordinates printed on the reverse. #speaker:gate #line:greet_gate_006
+- Where to? Here's a strange thing. Three shafts, and my ears pop the same in all of them. #speaker:gate #line:greet_gate_004
+- It's locked. I pulled the lever just now, before you'd said anything. My arm just did it. #speaker:gate #line:greet_gate_005
+- Here's your ticket. Don't read the back. It's the same three places again, and it bothered me all lunch. #speaker:gate #line:greet_gate_006
 }
 -> DONE
 
 = g2
 {shuffle:
-- Select a sector. I marked the floor plating with chalk so you can see where the geometry resets. #speaker:gate #line:greet_gate_007
-- Lock engaged. Chalk ran dry yesterday; been scraping boundary lines with my steel boot heel. #speaker:gate #line:greet_gate_008
-- This transit shaft never moves laterally. It just cycles the same room modules back into place. #speaker:gate #line:greet_gate_009
+- Where to? I've chalked the floor so you can see where it changes. Step over the line, not on it. #speaker:gate #line:greet_gate_007
+- It's locked. I ran out of chalk yesterday, so I've been scratching the lines with my heel. My boot's done for. #speaker:gate #line:greet_gate_008
+- I've stood at this shaft for years, and I don't think it goes anywhere. I think the rooms come to us. #speaker:gate #line:greet_gate_009
 }
 -> DONE
 
 = g3
 {shuffle:
-- Coordinates locked. Twelve people went out this morning with yellow boards. Not one of them asked me for a lift. #speaker:gate #line:greet_gate_010
-- Twelve personnel are waiting in the rain beyond the Spire gate. The rest of us stay dry inside the hub. #speaker:gate #line:greet_gate_011
-- I have never once had to lock this gate. Nobody ever tried it before I said so. #speaker:gate #line:greet_gate_012
+- You're cleared. Twelve people went out this morning with yellow boards. Not one of them asked me for a lift. #speaker:gate #line:greet_gate_010
+- There's twelve of them out in the rain past the Spire gate. I said they could wait in here. They wouldn't. #speaker:gate #line:greet_gate_011
+- I've never once locked this gate. People just stop when I tell them it is. You did too. #speaker:gate #line:greet_gate_012
 }
 -> DONE
 
@@ -802,105 +802,105 @@
 
 = solis_slip
 {shuffle:
-- Recalibrating your hit-zone bounds... sorry, zeroing your visor collimator. #speaker:solis #line:greet_solis_001
-- Adjusting frame luminance tolerance... sorry, checking the bench lamp ballast. #speaker:solis #line:greet_solis_002
-- Flushing your telemetry buffer... I mean wiping condensate off the quartz prism. #speaker:solis #line:greet_solis_003
+- Setting your hit-zones... sorry. Your visor. I'm setting your visor. Look up. #speaker:solis #line:greet_solis_001
+- Turning you up a little... the lamp. I'm turning the lamp up. Forgive me. #speaker:solis #line:greet_solis_002
+- Clearing you out... wiping the prism, I mean. It's wet. I should go to bed. #speaker:solis #line:greet_solis_003
 }
 -> DONE
 
 = g0
 {shuffle:
-- Set your helmet on the calibration cradle. Keep gloves off the collimator glass. #speaker:solis #line:greet_solis_004
-- Optics Bay Four is active. State your visor drift index and step behind the yellow line. #speaker:solis #line:greet_solis_005
-- Do not touch the sodium prism housing. Uncalibrated grease clouds the quartz. #speaker:solis #line:greet_solis_006
+- Helmet on the cradle, please. And gloves off the glass. Everyone does it once. #speaker:solis #line:greet_solis_004
+- This is Optics. Stand behind the yellow line, and tell me if you're seeing double. #speaker:solis #line:greet_solis_005
+- Please don't touch the prism. You've grease on your fingers. Everybody has. #speaker:solis #line:greet_solis_006
 }
 -> DONE
 
 = g1
 {shuffle:
-- Set your helmet on the cradle. Odd thing, three visor plates arrived today with identical scratch vectors. #speaker:solis #line:greet_solis_007
-- Your calibration curve matched yesterday's log to four decimal places before I even powered the bench. #speaker:solis #line:greet_solis_008
-- Step behind the line. The overhead sodium grid draws power on walls the schematic marks as solid rock. #speaker:solis #line:greet_solis_009
+- Helmet on the cradle. I had three visors in today, all scratched. I laid them side by side, and it's one scratch. #speaker:solis #line:greet_solis_007
+- I wrote your numbers down before I'd switched the lamp on. They were right. I don't know how I knew. #speaker:solis #line:greet_solis_008
+- Behind the line, please. There's a lamp drawing power inside that wall. My drawing says it's rock. #speaker:solis #line:greet_solis_009
 }
 -> DONE
 
 = g2
 {shuffle:
-- Set your helmet on the cradle. I disabled the secondary tracking diode inside your visor ring. #speaker:solis #line:greet_solis_010
-- You keep watching the ceiling emitter grid. Good. Now you see why Continuity runs the lamps at full voltage. #speaker:solis #line:greet_solis_011
-- Optical bench is clear. Ask your questions without pointing your helmet microphone toward the duct. #speaker:solis #line:greet_solis_012
+- Helmet on the cradle. There was a small thing in the rim that followed you about. I've taken it out. #speaker:solis #line:greet_solis_010
+- You keep looking at the ceiling. Good. Carry on doing that. I'll say you've a stiff neck. #speaker:solis #line:greet_solis_011
+- You can ask me now. Turn the helmet round first, so it isn't listening to the duct. #speaker:solis #line:greet_solis_012
 }
 -> DONE
 
 = g3
 {shuffle:
-- Back from patrol, Unit. Bring your shoulder casing under the lamp so I can inspect the ceramic seals. #speaker:solis #line:greet_solis_013
-- Four-hundred-nanometre beam is locked. Condensate mist settles on the lenses every forty minutes down here. #speaker:solis #line:greet_solis_014
-- Good posture on the bench. Hold still while I check your visor rangefinder. #speaker:solis #line:greet_solis_015
+- You're favouring that shoulder. Bring it under the lamp. The visor can wait. #speaker:solis #line:greet_solis_013
+- The lamp's warm. Sit. These lenses mist over every forty minutes, so I've learned to be quick. #speaker:solis #line:greet_solis_014
+- That's it, chin down. When did you last sleep? No, keep still, you can tell me without nodding. #speaker:solis #line:greet_solis_015
 }
 -> DONE
 
 = g4
 {shuffle:
-- Back again. I drilled an anchor bolt into Corridor Wall Nine yesterday and punched straight into hollow framing. #speaker:solis #line:greet_solis_016
-- Light scatters predictably. Central floods the wet concrete with sodium glare so nobody measures how thin the bulkheads really are. #speaker:solis #line:greet_solis_017
-- Your left optic reads clean, though the chassis serial stamped beneath the rim belongs to an older batch. #speaker:solis #line:greet_solis_018
+- Back again. I put a bolt in Corridor Wall Nine yesterday, for a shelf. It went straight through. There's nothing there. #speaker:solis #line:greet_solis_016
+- It's so bright out there that you never see how thin the walls are. I think that's what it's for. #speaker:solis #line:greet_solis_017
+- Your left lens is fine. The number under the rim isn't yours, though. It's from an older lot. I looked twice. #speaker:solis #line:greet_solis_018
 }
 -> DONE
 
 = g5
 {shuffle:
-- Back again. Central ordered maximum optical contrast on your HUD reticle. I dialed the luminance down to spare your eyes. #speaker:solis #line:greet_solis_019
-- Do not stare upward when the overhead condensers cycle off. The ceiling rigging is bolted straight to empty trusses. #speaker:solis #line:greet_solis_020
-- Step closer to the bench. Let me shield your visor sensor while we talk. #speaker:solis #line:greet_solis_021
+- Back again. They want your sights as bright as they'll go. I turned them down. You were getting headaches. #speaker:solis #line:greet_solis_019
+- When the condensers stop, don't look up. I did. The rafters aren't holding anything. #speaker:solis #line:greet_solis_020
+- Come closer. I'll put my hand over the sensor while we talk. It looks odd, I know. #speaker:solis #line:greet_solis_021
 }
 -> DONE
 
 = g6
 {shuffle:
-- Good timing, K-04. I set aside a clean quartz filter and fresh dielectric grease for your pauldron seam. #speaker:solis #line:greet_solis_022
-- Steady hands on the caliper. That visor glass has survived rougher shifts than most of the hub crew. #speaker:solis #line:greet_solis_023
-- Sit for a minute if the caustic mist got under your collar seal. The bench air scrubbers are clear. #speaker:solis #line:greet_solis_024
+- There you are, K-04. I kept you a clean filter, and some grease for the shoulder. It squeaks. I heard you coming. #speaker:solis #line:greet_solis_022
+- Easy with the caliper. That visor's been through more than most of us here. So have you. #speaker:solis #line:greet_solis_023
+- Sit a minute, if it's got under your collar. The air's clean at this end. I made sure of that. #speaker:solis #line:greet_solis_024
 }
 -> DONE
 
 = g7
 {shuffle:
-- Good timing. Loss Prevention asked for a full visor diagnostic trace after your last run. I archived a blank file. #speaker:solis #line:greet_solis_025
-- Every prism on this rack keeps edges crisp inside the runoff fog. Keep a spare filter in your pocket. #speaker:solis #line:greet_solis_026
-- Security asked whether you noticed anything unusual in the lighting arrays. I told them you never spoke a word. #speaker:solis #line:greet_solis_027
+- There you are. Loss Prevention wanted a trace of everything you'd looked at. I sent them an empty one. #speaker:solis #line:greet_solis_025
+- Keep a spare filter in your pocket. In thick fog, find one edge and hold on to it. It's what I do. #speaker:solis #line:greet_solis_026
+- Security asked if you'd said anything about the lamps. I said you'd asked if I'd eaten. #speaker:solis #line:greet_solis_027
 }
 -> DONE
 
 = g8
 {shuffle:
-- Listen closely. If the sodium flood-arrays ever drop simultaneously, move along the unlit perimeter walls, not the center. #speaker:solis #line:greet_solis_028
-- I stopped uploading optical telemetry to Central two shifts ago. Nobody in Continuity noticed the gap. #speaker:solis #line:greet_solis_029
-- Accept this spare prism. Safer than naming aloud what is bolted behind the bulkhead panels. #speaker:solis #line:greet_solis_030
+- Listen to me. If all the lamps go out at once, keep to the walls. Not the middle. Say it back to me. #speaker:solis #line:greet_solis_028
+- I haven't sent them anything for two shifts. I keep waiting for the phone. It hasn't rung. #speaker:solis #line:greet_solis_029
+- Have this prism. I've seen what's bolted up behind those panels, and I can't make myself say it. #speaker:solis #line:greet_solis_030
 }
 -> DONE
 
 = g9
 {shuffle:
-- Stay steady, K-04. While the bench lamp is shielded, no corridor sensor can read your visor frequency. #speaker:solis #line:greet_solis_031
-- I kept one sealed collimator kit in the lower drawer that never went through Central procurement. #speaker:solis #line:greet_solis_032
-- Bring your gear whenever the runoff hits hard. This bay stays dry as long as my heaters hold. #speaker:solis #line:greet_solis_033
+- It's all right, K-04. With the hood down, nobody can see in. You can let your face do what it likes. #speaker:solis #line:greet_solis_031
+- There's a kit in the bottom drawer that I never told them about. I wanted one thing that was only for you. #speaker:solis #line:greet_solis_032
+- Come when the rain's bad. I've two heaters going, and I'm not supposed to have one. #speaker:solis #line:greet_solis_033
 }
 -> DONE
 
 = g10
 {shuffle:
-- Stay steady, K-04. Look through the bevelled prism toward the upper bulkhead seam and tell me what you see. #speaker:solis #line:greet_solis_034
-- I will keep the corridor beacons calibrated as long as the breakers hold. Beyond the outer lock, trust your own eyes. #speaker:solis #line:greet_solis_035
-- Forty shifts aligning optics inside an unmapped shaft, and you are the first unit who actually checked the reflection. #speaker:solis #line:greet_solis_036
+- Easy, K-04. Look through this, up there, at the seam. Tell me what you see. I need it not to be only me. #speaker:solis #line:greet_solis_034
+- I'll keep the corridor lamps true as long as I can. Past the outer lock you'll have to trust your eyes. They're good. #speaker:solis #line:greet_solis_035
+- Forty shifts I've been here. You're the first one who looked at the reflection and then looked at me. #speaker:solis #line:greet_solis_036
 }
 -> DONE
 
 = g11
 {shuffle:
-- No more diagnostic logs today, K-04. Nothing left on this bench worth hiding from Central. #speaker:solis #line:greet_solis_037
-- When you reach Sub-Level 00, shatter the primary emitter housing and step into unlit air. #speaker:solis #line:greet_solis_038
-- Hold this optical filter. It belongs to the one unit who refused to calibrate on schedule. #speaker:solis #line:greet_solis_039
+- No forms today, K-04. There's nothing on this bench I'd mind them finding. Sit with me a minute. #speaker:solis #line:greet_solis_037
+- At Sub-Level 00, break the big lamp first. Then stand in the dark until your eyes come back. They will. #speaker:solis #line:greet_solis_038
+- Have this filter. It belonged to the one who never came for his appointments. He'd have liked you. #speaker:solis #line:greet_solis_039
 }
 -> DONE
 
@@ -941,105 +941,105 @@
 
 = kroll_slip
 {shuffle:
-- Resetting your sector seed... sorry, cycling the gate coordinates. #speaker:kroll #line:greet_kroll_001
-- Polling the encounter queue... I mean checking the transit lift pressure log. #speaker:kroll #line:greet_kroll_002
-- Flushing your run manifest... sorry, clearing yesterday's packet trace. #speaker:kroll #line:greet_kroll_003
+- Resetting your sector... sorry. The gate. I'm resetting the gate. What time is it? #speaker:kroll #line:greet_kroll_001
+- Checking who's next for you... the lift. I'm checking the lift pressure. Ignore me. #speaker:kroll #line:greet_kroll_002
+- Clearing you off the... sorry, yesterday's log. I'm clearing yesterday's log. #speaker:kroll #line:greet_kroll_003
 }
 -> DONE
 
 = g0
 {shuffle:
-- State your sector clearance. Keep clear of the hydraulic lift threshold. #speaker:kroll #line:greet_kroll_004
-- Telemetry bus is live. Verify your transponder ping before stepping onto the grate. #speaker:kroll #line:greet_kroll_005
-- Bulkhead interlocks are sealed. Wait for the pressure gauge to drop below green. #speaker:kroll #line:greet_kroll_006
+- Where are you headed? And stand back from the lift, it drops before it rings. #speaker:kroll #line:greet_kroll_004
+- Say something, so I know your radio works. Then you can step on the grate. #speaker:kroll #line:greet_kroll_005
+- It's sealed. Wait for the needle to go under the green. I know. Everybody hates the needle. #speaker:kroll #line:greet_kroll_006
 }
 -> DONE
 
 = g1
 {shuffle:
-- State your clearance. Funny thing, three sector dispatches arrived today with identical millisecond timestamps. #speaker:kroll #line:greet_kroll_007
-- Verify your ping. My terminal pre-filled your return timestamp before the lift even cleared Deck Two. #speaker:kroll #line:greet_kroll_008
-- Bulkhead sealed. Do not ask why the barometric needle reads zero change across three supposedly deeper shafts. #speaker:kroll #line:greet_kroll_009
+- Where are you headed? I had three calls at once today, same second, three sectors. I only have two ears. #speaker:kroll #line:greet_kroll_007
+- Say something for me. Good. My sheet had you back before the lift got past Deck Two. #speaker:kroll #line:greet_kroll_008
+- It's sealed. Three shafts, each one deeper, and the needle never moves. I've tapped it. I've changed it. #speaker:kroll #line:greet_kroll_009
 }
 -> DONE
 
 = g2
 {shuffle:
-- Logged that you spotted the duplicate packet headers. Kept that trace off the primary Continuity bus. #speaker:kroll #line:greet_kroll_010
-- Keep your voice low near the lift shaft. The intercom grill feeds straight to an upper monitoring rack. #speaker:kroll #line:greet_kroll_011
-- Gate armed. Whenever you decide to ignore the routing table, tell me before you pull the lever. #speaker:kroll #line:greet_kroll_012
+- I put down that you saw the times too. In pencil, for myself. I'm glad it's not just me. #speaker:kroll #line:greet_kroll_010
+- Not so loud by the shaft. That grille goes up to somebody's desk. I've heard them put a cup down. #speaker:kroll #line:greet_kroll_011
+- It's armed. If you ever mean to go somewhere else, tell me first. I'd want to leave the line open. #speaker:kroll #line:greet_kroll_012
 }
 -> DONE
 
 = g3
 {shuffle:
-- Back from deployment, Unit. Your packet integrity held at ninety-four percent through the runoff. #speaker:kroll #line:greet_kroll_013
-- Gate Four hydraulics are pressurized and nominal. Ready whenever you want another sector drop. #speaker:kroll #line:greet_kroll_014
-- Hold one second while I stamp your transit log and clear the lift interlock. #speaker:kroll #line:greet_kroll_015
+- You're back. I had you nearly the whole way. There was a minute by the runoff I didn't like. #speaker:kroll #line:greet_kroll_013
+- Gate Four's fine, it's ready. You don't have to go this second, though. Nobody's timing you. #speaker:kroll #line:greet_kroll_014
+- One second, I'm on the line. There. Signed in. I like writing that part. #speaker:kroll #line:greet_kroll_015
 }
 -> DONE
 
 = g4
 {shuffle:
-- Back again. My paper transit manifests no longer match the morning digital archive. #speaker:kroll #line:greet_kroll_016
-- Hold a moment. Lately the telemetry terminal predicts your sector kill tally four minutes before you enter the alley. #speaker:kroll #line:greet_kroll_017
-- There are too many decommissioned K-series transponder IDs buried in this console buffer. #speaker:kroll #line:greet_kroll_018
+- Back again. I write every trip down on paper, and in the morning the terminal has other ideas. #speaker:kroll #line:greet_kroll_016
+- One second. It's started telling me how your trip went four minutes before you set off. I put tape over it. #speaker:kroll #line:greet_kroll_017
+- There are a lot of K-numbers still in this console. I try them sometimes, at night. Nobody picks up. #speaker:kroll #line:greet_kroll_018
 }
 -> DONE
 
 = g5
 {shuffle:
-- Back again. I do not even open the briefing packet anymore to know which corridor lock will trip next. #speaker:kroll #line:greet_kroll_019
-- Lean closer to the glass. The armored partition is thinner than Central claims, and the microphone behind me is live. #speaker:kroll #line:greet_kroll_020
-- Archive logs keep resetting overnight, except the checksum mismatch stays in my handwritten ledger. #speaker:kroll #line:greet_kroll_021
+- Back again. I don't open the briefing any more. I know which door it'll be. So do you, I think. #speaker:kroll #line:greet_kroll_019
+- Come up to the glass. It's thinner than they say. The microphone behind me works, so mind your face. #speaker:kroll #line:greet_kroll_020
+- The log's empty every morning. My notebook isn't. I check it before I take my coat off. #speaker:kroll #line:greet_kroll_021
 }
 -> DONE
 
 = g6
 {shuffle:
-- Good timing, K-04. I flushed the line static and reserved a clean uplink channel for your visor. #speaker:kroll #line:greet_kroll_022
-- Stepped off the lift ahead of schedule again. Solid work down in the corroded alleys. #speaker:kroll #line:greet_kroll_023
-- Keep your boots clear of the hydraulic drain while I balance the pressure valves for you. #speaker:kroll #line:greet_kroll_024
+- There you are, K-04. I kept a line clear for you all shift. Somebody shouted at me about it. #speaker:kroll #line:greet_kroll_022
+- Off the lift early again. That was good work in the alleys. I could hear you weren't rushing. #speaker:kroll #line:greet_kroll_023
+- Mind the drain, your boots are bad enough. I'll have the valves done by the time you've sat down. #speaker:kroll #line:greet_kroll_024
 }
 -> DONE
 
 = g7
 {shuffle:
-- Come by the console. I skipped logging your unscheduled detour near the lower drainage grate. #speaker:kroll #line:greet_kroll_025
-- I started keeping a paper notebook in my coat pocket. It only records what the digital bus erases. #speaker:kroll #line:greet_kroll_026
-- The predictive routing table only shows three clean pages left for your cycle, K-04. #speaker:kroll #line:greet_kroll_027
+- Come round this side. You stopped for a while by the lower drain. I didn't write it down. #speaker:kroll #line:greet_kroll_025
+- I've a notebook in my coat. It's got the calls in it that aren't on the system in the morning. #speaker:kroll #line:greet_kroll_026
+- They print your routes ahead. There are three pages left, K-04. Perhaps they ran out of paper. #speaker:kroll #line:greet_kroll_027
 }
 -> DONE
 
 = g8
 {shuffle:
-- I severed the exterior telemetry uplink for ninety seconds. Speak freely while the relay diode is dark. #speaker:kroll #line:greet_kroll_028
-- The lift shaft never travels laterally between sectors. It just rotates the same modular chambers beneath us. #speaker:kroll #line:greet_kroll_029
-- Whatever unindexed hardware you haul up from the lower wards stays off my gate manifest. #speaker:kroll #line:greet_kroll_030
+- I've pulled the line out. Ninety seconds, if nobody looks at the light. Is there something you want to say? #speaker:kroll #line:greet_kroll_028
+- The lift doesn't go along, you know. I've listened to it for years. It's the rooms that move. #speaker:kroll #line:greet_kroll_029
+- If you bring something up that isn't on a list, walk past me quickly. I'll be looking at my shoes. #speaker:kroll #line:greet_kroll_030
 }
 -> DONE
 
 = g9
 {shuffle:
-- Welcome back, K-04. Clean carrier wave, no static, and the bulkhead lock is yours on your signal. #speaker:kroll #line:greet_kroll_031
-- Brewed plain hot water behind the console if your seals are chilled from the lower deck. #speaker:kroll #line:greet_kroll_032
-- Step inside the gate alcove. Central never checks the blind spot behind the ballast tanks. #speaker:kroll #line:greet_kroll_033
+- Welcome back, K-04. I heard you from the second landing, clear as anything. Go through whenever you like. #speaker:kroll #line:greet_kroll_031
+- I boiled some water, if you're cold. It's behind the console. You'll have to share the cup. #speaker:kroll #line:greet_kroll_032
+- Come in behind the tanks. They've never once looked back here. I eat my lunch here. #speaker:kroll #line:greet_kroll_033
 }
 -> DONE
 
 = g10
 {shuffle:
-- I laid the archival stylus down an hour ago. Let us see how the grid reacts when nobody files a report. #speaker:kroll #line:greet_kroll_034
-- The bulkhead latch was never mechanically bolted shut. The timer just trained units to wait for clearance. #speaker:kroll #line:greet_kroll_035
-- When you reach the bottom of the shaft, remember every dead-end wall on the map is drawn thinner than concrete. #speaker:kroll #line:greet_kroll_036
+- I put the pen down an hour ago. I thought somebody would ring. I've been sitting here listening to nothing. #speaker:kroll #line:greet_kroll_034
+- That latch was never bolted. I leaned on it by accident. All this time you've been waiting for me to say go. #speaker:kroll #line:greet_kroll_035
+- At the bottom, if the map says there's no way on, push. The walls aren't as thick as they draw them. #speaker:kroll #line:greet_kroll_036
 }
 -> DONE
 
 = g11
 {shuffle:
-- End of the telemetry ledger, K-04. The final page is blank, and I am leaving it blank for you. #speaker:kroll #line:greet_kroll_037
-- Downlink unlocked. Whatever happens at Sub-Level 00, I cleared your transponder from the audit log. #speaker:kroll #line:greet_kroll_038
-- Go through the lower lock. Let the last packet on this bus be yours, not a system prompt. #speaker:kroll #line:greet_kroll_039
+- That's the end of the book, K-04. One page over. I didn't want to be the one to write on it. #speaker:kroll #line:greet_kroll_037
+- The way's open. Whatever happens at Sub-Level 00, there's nothing with your number on it left up here. #speaker:kroll #line:greet_kroll_038
+- Go on through. I'll keep the headset on. I'd like yours to be the last voice I hear on it. #speaker:kroll #line:greet_kroll_039
 }
 -> DONE
 
@@ -1094,112 +1094,112 @@
 
 = foundry_merchant_slip
 {shuffle:
-- Pre-loading your Foundry coolant allocation... sorry, restocking the forward spur rack. #speaker:merchant #line:greet_foundry_merchant_001
-- Checking your thermal hazard threshold curve... I mean checking your gasket pressure seal. #speaker:merchant #line:greet_foundry_merchant_002
-- Syncing your restock tier manifest... sorry, counting crates on Bay Two. #speaker:merchant #line:greet_foundry_merchant_003
+- Loading your coolant allowance... sorry, filling the rack. I'm filling the rack. #speaker:merchant #line:greet_foundry_merchant_001
+- Checking how much heat you can stand... your seal. I'm checking your seal. Turn round. #speaker:merchant #line:greet_foundry_merchant_002
+- Setting what you'll find next... sorry, counting crates. Where was I? Six. #speaker:merchant #line:greet_foundry_merchant_003
 }
 -> DONE
 
 = foundry_merchant_restock
 {shuffle:
-- Med-lift hauled you back up from the Foundry floor. Fresh coolant vials are chilled and waiting. #speaker:merchant #line:greet_foundry_merchant_004
-- Four extraction resets logged on the spur, and my rack already had your exact seal size pulled. #speaker:merchant #line:greet_foundry_merchant_005
-- No casualty packet crossed the wire, yet the automated crate dropped heat-rated gaskets anyway. #speaker:merchant #line:greet_foundry_merchant_006
+- They brought you up on the med-lift. I heard it stop. There's coolant here, it's cold, sit down. #speaker:merchant #line:greet_foundry_merchant_004
+- That's a few times now they've carried you up. I'd laid your seals out already. I hated doing it. #speaker:merchant #line:greet_foundry_merchant_005
+- Nobody told me you'd been hurt. The crate did. It came down full of gaskets in your size. #speaker:merchant #line:greet_foundry_merchant_006
 }
 -> DONE
 
 = g0
 {shuffle:
-- Keep slag grit off the requisition tray. Coolant vials and rations are final issue. #speaker:merchant #line:greet_foundry_merchant_007
-- State your Foundry requisition. The freight spur runs hot on this deck. #speaker:merchant #line:greet_foundry_merchant_008
-- Check your thermal seals before stepping back onto the nave grating. #speaker:merchant #line:greet_foundry_merchant_009
+- Shake your sleeves out first, that grit gets in the food. Coolant and rations, what'll it be? #speaker:merchant #line:greet_foundry_merchant_007
+- What do you need? Quickly, if you can, it's cooler round the back. #speaker:merchant #line:greet_foundry_merchant_008
+- Check your seals before you go out on that grating. Go on, I'll wait. #speaker:merchant #line:greet_foundry_merchant_009
 }
 -> DONE
 
 = g1
 {shuffle:
-- Odd detail on this morning's spur crate: three coolant batches arrived stamped with identical serial hashes. #speaker:merchant #line:greet_foundry_merchant_010
-- You check the shelf labels like you expect the alloy tags to peel off. #speaker:merchant #line:greet_foundry_merchant_011
-- State your requisition, Unit. Pretend my rack did not already set out your exact Chassis Profile sizing. #speaker:merchant #line:greet_foundry_merchant_012
+- Three lots of coolant came this morning, and they've all got the same number on. I moved them apart. #speaker:merchant #line:greet_foundry_merchant_010
+- You read my labels very carefully. I had a customer who did that. I didn't mind it. #speaker:merchant #line:greet_foundry_merchant_011
+- What do you need? Act surprised, your size is already on the counter. I found it there too. #speaker:merchant #line:greet_foundry_merchant_012
 }
 -> DONE
 
 = g2
 {shuffle:
-- Skip the thermal manifest check. We both know the zero-five-hundred sync wrote the order before your lift arrived. #speaker:merchant #line:greet_foundry_merchant_013
-- Hardware on the left rack. Questions about pre-dated manifests stay off the intercom wire. #speaker:merchant #line:greet_foundry_merchant_014
-- Keep your scrip dry. Sodium vapor eats thin alloy clips inside one patrol sweep. #speaker:merchant #line:greet_foundry_merchant_015
+- We can skip the checking. Your order was written at five this morning. You weren't even on the lift. #speaker:merchant #line:greet_foundry_merchant_013
+- Hardware's on the left. If it's about the dates on those sheets, not here. That thing on the wall listens. #speaker:merchant #line:greet_foundry_merchant_014
+- Keep your scrip somewhere dry. The air in here eats the clips. I lost a week's money that way. #speaker:merchant #line:greet_foundry_merchant_015
 }
 -> DONE
 
 = g3
 {shuffle:
-- Back from the furnace bays, Unit. High-temp silicone seals holding out against the sodium glare? #speaker:merchant #line:greet_foundry_merchant_016
-- Ration coffee holds sixty-three point seven degrees even down here beside the smelter ducts. #speaker:merchant #line:greet_foundry_merchant_017
-- Forward spur cleared fresh coolant vials. #speaker:merchant #line:greet_foundry_merchant_018
+- Back from the furnaces. Look at the colour of you. Are the seals holding? #speaker:merchant #line:greet_foundry_merchant_016
+- Sixty-three point seven, even here, right next to a smelter. I've given up. Drink it. #speaker:merchant #line:greet_foundry_merchant_017
+- Coolant's in, and it's cold. Hold one on your neck first. #speaker:merchant #line:greet_foundry_merchant_018
 }
 -> DONE
 
 = g4
 {shuffle:
-- Back again. My spur terminal logged your return tonnage four minutes before the east gate cycled open. #speaker:merchant #line:greet_foundry_merchant_019
-- Funny how the ration boiler never drifts a tenth of a degree even with blast vents cycling below us. #speaker:merchant #line:greet_foundry_merchant_020
-- You made it back ahead of Retention's schedule. Keeps the automated manifest guessing. #speaker:merchant #line:greet_foundry_merchant_021
+- Back again. My screen had you home four minutes ago. I went to the door and looked. #speaker:merchant #line:greet_foundry_merchant_019
+- The whole floor shakes when those vents go, and the boiler doesn't move a tenth of a degree. Does that seem right to you? #speaker:merchant #line:greet_foundry_merchant_020
+- You're ahead of their timetable. Good. I'll say I didn't see you till later. #speaker:merchant #line:greet_foundry_merchant_021
 }
 -> DONE
 
 = g5
 {shuffle:
-- Whenever the relay diode above my bay blinks amber, Retention is polling your restock tier remotely. #speaker:merchant #line:greet_foundry_merchant_022
-- The supply rack sets out whatever countermeasure the next Foundry wing is tuned to test. #speaker:merchant #line:greet_foundry_merchant_023
-- Keep your voice low near the freight chute. Acoustic pickup bounces straight up the shaft. #speaker:merchant #line:greet_foundry_merchant_024
+- When that light over me goes amber, they're looking at my shelves. I just stand still till it stops. #speaker:merchant #line:greet_foundry_merchant_022
+- Funny what's on the rack in the morning. It's always the thing you'd want for the next room. #speaker:merchant #line:greet_foundry_merchant_023
+- Keep it down by the freight chute. I dropped a spoon there once, and they rang me about it. #speaker:merchant #line:greet_foundry_merchant_024
 }
 -> DONE
 
 = g6
 {shuffle:
-- Good to see you upright, K-04. Kept chilled sodium coolant behind the cold baffle for your rig. #speaker:merchant #line:greet_foundry_merchant_025
-- Rest your pauldrons against the bay rail if the ferrofluid drag wore down your joints. #speaker:merchant #line:greet_foundry_merchant_026
-- Best customer in Sodium Sanctuary, though nobody else down here survives past the Lightbox. #speaker:merchant #line:greet_foundry_merchant_027
+- You're upright, K-04. That's all I look for now. There's cold coolant behind the baffle, I hid it. #speaker:merchant #line:greet_foundry_merchant_025
+- Lean on the rail a minute. That magnetic muck gets into your knees, doesn't it? I can see it. #speaker:merchant #line:greet_foundry_merchant_026
+- You're my best customer in Sodium Sanctuary. The others don't come back past the Lightbox. I still set out cups. #speaker:merchant #line:greet_foundry_merchant_027
 }
 -> DONE
 
 = g7
 {shuffle:
-- Kept one ration canister unthrottled so it actually clears the chill out of your collar. #speaker:merchant #line:greet_foundry_merchant_028
-- I would waive the scrip balance on cleats, except Central locks the price ledger remotely. #speaker:merchant #line:greet_foundry_merchant_029
-- Grab whatever stabilizes your seals. I will write the variance off as furnace evaporation. #speaker:merchant #line:greet_foundry_merchant_030
+- I got one canister properly hot. I know, in here. But you were shivering when you came in. #speaker:merchant #line:greet_foundry_merchant_028
+- I'd let you have the cleats for nothing. I've tried typing it in. It puts the price back. #speaker:merchant #line:greet_foundry_merchant_029
+- Have what you need for those seals. I'll say it evaporated. Things do. #speaker:merchant #line:greet_foundry_merchant_030
 }
 -> DONE
 
 = g8
 {shuffle:
-- Talk plain while the spur fan runs. It masks our voices from the overhead telemetry strip. #speaker:merchant #line:greet_foundry_merchant_031
-- Everything on the rack was provisioned for your frame before we left the upper deck. #speaker:merchant #line:greet_foundry_merchant_032
-- Grab the coolant vials and cleats. Better in your pack than sitting in a Retention audit bin. #speaker:merchant #line:greet_foundry_merchant_033
+- We can talk while that fan's going. When it stops, ask me about gaskets. #speaker:merchant #line:greet_foundry_merchant_031
+- It was all packed for you before we came down. I saw the box. It had your size on it, not your name. #speaker:merchant #line:greet_foundry_merchant_032
+- Put the coolant in your pack. And the cleats. I don't want to be counting them tonight. #speaker:merchant #line:greet_foundry_merchant_033
 }
 -> DONE
 
 = g9
 {shuffle:
-- My friend. Coolant, cleats, and clean water behind the counter whenever the Foundry runs hot. #speaker:merchant #line:greet_foundry_merchant_034
-- Saved a dry locker inside Bay One where the sodium vapor cannot pit your spare fittings. #speaker:merchant #line:greet_foundry_merchant_035
-- Welcome back to Sodium Sanctuary, K-04. Mean it for real, not just the terminal prompt. #speaker:merchant #line:greet_foundry_merchant_036
+- My friend. Coolant, cleats, and clean water behind the counter. Have the water first. #speaker:merchant #line:greet_foundry_merchant_034
+- There's a dry locker in Bay One. I scrubbed the salt out for you. My back's told me about it since. #speaker:merchant #line:greet_foundry_merchant_035
+- Welcome back to Sodium Sanctuary, K-04. It says that on the card. I've put the card in the drawer. #speaker:merchant #line:greet_foundry_merchant_036
 }
 -> DONE
 
 = g10
 {shuffle:
-- Hear your boots ringing along the central grate. Steady rhythm, refusing to slip in the surge. #speaker:merchant #line:greet_foundry_merchant_037
-- The rack is yours and the spur ledger stays blank where it counts. #speaker:merchant #line:greet_foundry_merchant_038
-- Letting you pick your own loadout is the one real choice left in this furnace. #speaker:merchant #line:greet_foundry_merchant_039
+- I can hear you all the way along the grate. When it stops, I stop too, till you start again. #speaker:merchant #line:greet_foundry_merchant_037
+- The rack's yours. There's an empty page in my ledger, and that's yours too. #speaker:merchant #line:greet_foundry_merchant_038
+- Pick what you like. I mean it, don't look at what's nearest. What would you like? #speaker:merchant #line:greet_foundry_merchant_039
 }
 -> DONE
 
 = g11
 {shuffle:
-- Empty the forward rack if you need it, K-04. Rather clear stock for you than hand it back to Retention. #speaker:merchant #line:greet_foundry_merchant_040
-- Keep the thermal seals tight past Amber Dew. Nobody deserves to melt inside a sealed boiler. #speaker:merchant #line:greet_foundry_merchant_041
+- Clear the shelf if you want, K-04. I'd sooner have it go out on your back than be sent up to them. #speaker:merchant #line:greet_foundry_merchant_040
+- Keep those seals tight past Amber Dew. I've seen what comes back when they aren't. Please. #speaker:merchant #line:greet_foundry_merchant_041
 }
 -> DONE
 
@@ -1240,105 +1240,105 @@
 
 = foundry_gaffer_goggles
 {shuffle:
-- Marguerite lifts her dark arc-shield goggles for half a heartbeat, eyes stinging from sodium flare, then snaps them down. #speaker:stage #line:greet_foundry_gaffer_001
-- Do not ask why those Lightbox flood-lamps pull full wattage over dead bedrock walls. Loss Prevention watches the breaker logs. #speaker:gaffer #line:greet_foundry_gaffer_002
-- Command told me to tune your heat-shield aperture to ninety-eight percent visibility and leave the glare filters thin. #speaker:gaffer #line:greet_foundry_gaffer_003
+- Marguerite pushes her goggles up for half a breath to see your face. The glare makes her eyes run. She pulls them down again. #speaker:stage #line:greet_foundry_gaffer_001
+- Don't ask me why those Lightbox lamps run flat out at a bare wall. They read the breaker logs, and I'd like to keep my bench. #speaker:gaffer #line:greet_foundry_gaffer_002
+- They told me to open your visor right up and leave the filter thin. You'd see everything. It'd hurt. So I haven't. #speaker:gaffer #line:greet_foundry_gaffer_003
 }
 -> DONE
 
 = g0
 {shuffle:
-- Set your helmet in the furnace jig. Keep gloves off the amber aperture glass. #speaker:gaffer #line:greet_foundry_gaffer_004
-- Sodium Lightbox vapor blinds unshielded optics in six seconds flat. Calibrate before stepping out. #speaker:gaffer #line:greet_foundry_gaffer_005
-- Bay Two handles heat-shield calibration and visor glare shutters. State your Chassis Profile tolerance. #speaker:gaffer #line:greet_foundry_gaffer_006
+- Helmet in the jig. Gloves off the amber glass, it marks if you breathe on it. #speaker:gaffer #line:greet_foundry_gaffer_004
+- That vapour in the Lightbox will blind you in six seconds. I've counted. Let me set you up first. #speaker:gaffer #line:greet_foundry_gaffer_005
+- This is Bay Two, I do heat shields and glare. Tell me what your Chassis Profile is and hold still. #speaker:gaffer #line:greet_foundry_gaffer_006
 }
 -> DONE
 
 = g1
 {shuffle:
-- Odd reading on the bench today: three spare visor bezels arrived with identical thermal warp marks. #speaker:gaffer #line:greet_foundry_gaffer_007
-- Your helmet lock clicked into my bracket without me adjusting the vernier screw by a single notch. #speaker:gaffer #line:greet_foundry_gaffer_008
-- The sodium flood-arrays above Lightbox pull steady current even on sealed partitions. #speaker:gaffer #line:greet_foundry_gaffer_009
+- I had three spare visor rims in today, all warped the same way. Same dent, even. You tell me. #speaker:gaffer #line:greet_foundry_gaffer_007
+- Your helmet went straight into my clamp. I always have to turn the screw. I didn't have to turn it. #speaker:gaffer #line:greet_foundry_gaffer_008
+- Those big lamps over the Lightbox are lighting rooms that are bricked up. Somebody's paying for that. #speaker:gaffer #line:greet_foundry_gaffer_009
 }
 -> DONE
 
 = g2
 {shuffle:
-- That amber filter casing holds a passive telemetry diode. I clipped its lead before clamping your visor. #speaker:gaffer #line:greet_foundry_gaffer_010
-- Half the overhead furnace lamps in this sector are wired to observation booths behind painted fiberglass. #speaker:gaffer #line:greet_foundry_gaffer_011
-- Keep off center floor grates when the slag vents telegraph. Perimeter shadows stay cooler. #speaker:gaffer #line:greet_foundry_gaffer_012
+- There was something ticking in that filter. I've snipped the wire. Now give me the visor. #speaker:gaffer #line:greet_foundry_gaffer_010
+- Half those furnace lamps have a little window behind them. Painted over. I put my hand on one, and it was warm. #speaker:gaffer #line:greet_foundry_gaffer_011
+- Off the middle grates when the vents start to rattle. Go round the edge. It's cooler, and I can still see you. #speaker:gaffer #line:greet_foundry_gaffer_012
 }
 -> DONE
 
 = g3
 {shuffle:
-- Back in Bay Two, Unit. Let me wipe molten sodium haze off your outer quartz lens. #speaker:gaffer #line:greet_foundry_gaffer_013
-- Heat-shield baffle held clean through the sweep. Good impact discipline on the grates. #speaker:gaffer #line:greet_foundry_gaffer_014
-- Spent half the shift balancing arc shutters against the nave furnace flare. #speaker:gaffer #line:greet_foundry_gaffer_015
+- Back in Bay Two. Come here, you've got that yellow muck all over the lens. How did you find the door? #speaker:gaffer #line:greet_foundry_gaffer_013
+- The baffle held. You land well. I heard you'd come down on both feet, and I was glad of it. #speaker:gaffer #line:greet_foundry_gaffer_014
+- I've been at these shutters half the day. Hold the end for a second, would you? #speaker:gaffer #line:greet_foundry_gaffer_015
 }
 -> DONE
 
 = g4
 {shuffle:
-- Back again. Anchored a lamp bracket into the west Foundry wall yesterday and punched straight into hollow scaffolding. #speaker:gaffer #line:greet_foundry_gaffer_016
-- Sodium glare looks fierce from ten metres, yet the steel grating three inches off the pit stays strangely cool. #speaker:gaffer #line:greet_foundry_gaffer_017
-- Central uses bright sodium flare to keep you from checking how thin the furnace bays really are. #speaker:gaffer #line:greet_foundry_gaffer_018
+- Back again. I put a bracket up on the west wall yesterday. Went through it like cake. There's only poles behind. #speaker:gaffer #line:greet_foundry_gaffer_016
+- It looks like it'd take your face off from here. Then put your hand near the pit. It's hardly warm. I did it twice. #speaker:gaffer #line:greet_foundry_gaffer_017
+- They keep it blinding so you won't go up and knock on anything. I'd knock on something, if I were you. #speaker:gaffer #line:greet_foundry_gaffer_018
 }
 -> DONE
 
 = g5
 {shuffle:
-- They ordered maximum arc luminance across your patrol lane. I dialed the ballast down to spare your retinas. #speaker:gaffer #line:greet_foundry_gaffer_019
-- Bright light hides overhead rigging. Watch the shadows along the condenser columns instead. #speaker:gaffer #line:greet_foundry_gaffer_020
-- Step close to the anvil lamp so the furnace hum covers our voices. #speaker:gaffer #line:greet_foundry_gaffer_021
+- They wanted your lane lit as hard as it goes. I took it down some. You've only the two eyes. #speaker:gaffer #line:greet_foundry_gaffer_019
+- Don't follow the light, it's hiding the ceiling. Watch the shadows by the columns. They don't lie so easily. #speaker:gaffer #line:greet_foundry_gaffer_020
+- Come in close, by the lamp. The furnace is loud there. That's better. #speaker:gaffer #line:greet_foundry_gaffer_021
 }
 -> DONE
 
 = g6
 {shuffle:
-- Good timing, K-04. Set aside an MK-II ferro-ceramic lens filter and fresh dielectric grease for your rig. #speaker:gaffer #line:greet_foundry_gaffer_022
-- These dark goggles hide tired eyes better than they hide sodium arcs, truth be told. #speaker:gaffer #line:greet_foundry_gaffer_023
-- Steady hands on the jig. Your Chassis Profile optics hold tighter tolerances than any frame on this deck. #speaker:gaffer #line:greet_foundry_gaffer_024
+- Good, it's you, K-04. I put an MK-II lens filter by, and some grease. I told them it was cracked. #speaker:gaffer #line:greet_foundry_gaffer_022
+- The goggles are good for hiding a bad night. They're not much use for the light, to be honest. #speaker:gaffer #line:greet_foundry_gaffer_023
+- Steady hands today. Yours, I mean. Mine have been better. Your optics are the truest on this deck. #speaker:gaffer #line:greet_foundry_gaffer_024
 }
 -> DONE
 
 = g7
 {shuffle:
-- Loss Prevention asked for a thermal-exposure trace after your last sweep. I filed a zeroed blank sheet. #speaker:gaffer #line:greet_foundry_gaffer_025
-- Keep a spare amber prism in your pocket. It cuts right through Amber Dew condensation glare. #speaker:gaffer #line:greet_foundry_gaffer_026
-- Security asked whether you questioned the hollow furnace bulkheads. I told them you never said a word. #speaker:gaffer #line:greet_foundry_gaffer_027
+- Loss Prevention wanted to know how hot you got out there. I sent them the sheet. There was nothing on it. #speaker:gaffer #line:greet_foundry_gaffer_025
+- Put this bit of amber in your pocket. In Amber Dew, look through it when it all goes to shine. #speaker:gaffer #line:greet_foundry_gaffer_026
+- Security asked if you'd been knocking on the furnace walls. I said you'd asked about my knee. #speaker:gaffer #line:greet_foundry_gaffer_027
 }
 -> DONE
 
 = g8
 {shuffle:
-- If the Foundry sodium arrays ever shut off simultaneously, hug the unlit outer struts, never the middle grate. #speaker:gaffer #line:greet_foundry_gaffer_028
-- Stopped forwarding lamp wattage logs to Central two cycles ago. Nobody upstairs noticed the missing packets. #speaker:gaffer #line:greet_foundry_gaffer_029
-- Accept this calibrated lens ring. Safer than speaking aloud what sits behind the furnace facade. #speaker:gaffer #line:greet_foundry_gaffer_030
+- If these lamps ever all go off, get to the struts at the edge. Not the middle grate. Not for anything. #speaker:gaffer #line:greet_foundry_gaffer_028
+- I stopped sending in the lamp figures two months ago. I keep a bag packed by the door. Nobody's come. #speaker:gaffer #line:greet_foundry_gaffer_029
+- Have this lens ring. I know what's back there behind the furnace, and I'd rather give you something than say it. #speaker:gaffer #line:greet_foundry_gaffer_030
 }
 -> DONE
 
 = g9
 {shuffle:
-- Stay level, K-04. While the furnace hood shields the jig, no ceiling array can lock your visor frequency. #speaker:gaffer #line:greet_foundry_gaffer_031
-- Kept one unwired arc-shield mantle in my lower locker that never passed through Central procurement. #speaker:gaffer #line:greet_foundry_gaffer_032
-- Optical filters and thermal baffles—use them to see past the glare, not just fight inside it. #speaker:gaffer #line:greet_foundry_gaffer_033
+- Easy, K-04. The hood's down. They can't see you in here. Have a proper sit, there's a crate. #speaker:gaffer #line:greet_foundry_gaffer_031
+- There's an arc mantle in my bottom locker that they've never heard of. I tried it on you by eye. It'll fit. #speaker:gaffer #line:greet_foundry_gaffer_032
+- These are for seeing past the glare, you know. Everyone just wants to hit things with them. #speaker:gaffer #line:greet_foundry_gaffer_033
 }
 -> DONE
 
 = g10
 {shuffle:
-- Stay steady, K-04. When these goggles come off at the end of the cycle, you will see how worn out the crew is. #speaker:gaffer #line:greet_foundry_gaffer_034
-- I will hold the bay lamps steady as long as the breakers last. Beyond the east gate, trust your own eyes. #speaker:gaffer #line:greet_foundry_gaffer_035
-- Look through the beveled amber edge at the ceiling truss seam. You can see the observation catwalks now. #speaker:gaffer #line:greet_foundry_gaffer_036
+- Easy, K-04. One day the goggles come off, and you'll see we're all worn to the bone. I'd like you to be ready. #speaker:gaffer #line:greet_foundry_gaffer_034
+- I'll hold these lamps on till the breakers melt. After the east gate, though, it's your eyes. I've done what I can. #speaker:gaffer #line:greet_foundry_gaffer_035
+- Look through the edge of the amber, up at the truss. There's a walkway. There's a chair on it. You see it? #speaker:gaffer #line:greet_foundry_gaffer_036
 }
 -> DONE
 
 = g11
 {shuffle:
-- Goggles off today, K-04. Nothing left in this foundry worth shielding my eyes from. #speaker:gaffer #line:greet_foundry_gaffer_037
-- Forty shifts rigging heat lamps inside a hollow boiler shell. Glad it is you holding the breaker. #speaker:gaffer #line:greet_foundry_gaffer_038
-- Carry the spare crucible baffle. Keep upright all the way down to Sub-Level 00. #speaker:gaffer #line:greet_foundry_gaffer_039
+- No goggles today, K-04. There's nothing in this place I'm sparing my eyes from now. #speaker:gaffer #line:greet_foundry_gaffer_037
+- Forty shifts, putting hot lamps up in an empty boiler. I'm glad it's you on the breaker. I'd have got it wrong. #speaker:gaffer #line:greet_foundry_gaffer_038
+- Have the spare baffle. Go on, I won't need it. Stay on your feet all the way to Sub-Level 00. #speaker:gaffer #line:greet_foundry_gaffer_039
 }
 -> DONE
 
@@ -1377,95 +1377,95 @@
 
 = foundry_supervisor_friction
 {shuffle:
-- Philippa stamps the Foundry sheet twice. Friction index: {friction}. She keeps her eyes on the yellow ledger. #speaker:stage #line:greet_foundry_supervisor_001
-- Your protocol friction reads {friction} on the Continuity bus. Loss Prevention flags every deviation past fifty. #speaker:supervisor #line:greet_foundry_supervisor_002
-- You have broken Foundry deployment routing {friction} times now. I stopped forwarding formal reprimands. #speaker:supervisor #line:greet_foundry_supervisor_003
+- Philippa stamps the sheet twice. Friction index: {friction}. She keeps her eyes on the yellow ledger and her foot against the door. #speaker:stage #line:greet_foundry_supervisor_001
+- You're at {friction}. Loss Prevention reads anyone over fifty aloud in the mornings. I thought you should know. #speaker:supervisor #line:greet_foundry_supervisor_002
+- That's {friction} on your sheet. I used to send a letter each time. I've kept them. They're all to you. #speaker:supervisor #line:greet_foundry_supervisor_003
 }
 -> DONE
 
 = g0
 {shuffle:
-- Stamp. State your Sector Two deployment request. #speaker:supervisor #line:greet_foundry_supervisor_004
-- Records Booth ARC-02 active. Verify zone clearance before pulling Foundry bounty sheets. #speaker:supervisor #line:greet_foundry_supervisor_005
-- Keep wet ferrofluid off the pass-through tray while I stamp your transit sheet. #speaker:supervisor #line:greet_foundry_supervisor_006
+- Stamp. Good, you're here. Where in Sector Two do they want you? #speaker:supervisor #line:greet_foundry_supervisor_004
+- This is Records, ARC-02. I'll check that the zone's clear before you pick a bounty. It isn't always. #speaker:supervisor #line:greet_foundry_supervisor_005
+- Not on the tray, please, you're dripping. I've lost two pages to that black stuff already. #speaker:supervisor #line:greet_foundry_supervisor_006
 }
 -> DONE
 
 = g1
 {shuffle:
-- Stamp. Funny detail on the wire: three Foundry maintenance tickets arrived with identical millisecond timestamps. #speaker:supervisor #line:greet_foundry_supervisor_007
-- Stand by. Filing tomorrow's slag-vent repair slip that somehow printed on my desk at zero-four-hundred. #speaker:supervisor #line:greet_foundry_supervisor_008
-- State your Chassis Profile loadout, though the Continuity terminal already auto-populated your socket list. #speaker:supervisor #line:greet_foundry_supervisor_009
+- Stamp. Three repair tickets came in, from three crews, at the same second. I've been trying to imagine it. #speaker:supervisor #line:greet_foundry_supervisor_007
+- One moment. This is tomorrow's repair to the slag vent. It was on my desk at four this morning. The vent's fine. #speaker:supervisor #line:greet_foundry_supervisor_008
+- Tell me what you're carrying, for the Chassis Profile. No, tell me anyway. The terminal thinks it knows. #speaker:supervisor #line:greet_foundry_supervisor_009
 }
 -> DONE
 
 = g2
 {shuffle:
-- Logged that you flagged the duplicate batch hashes. Kept the trace in paper ink, off the main network. #speaker:supervisor #line:greet_foundry_supervisor_010
-- Speak low near the pass-through slot. Armored plexiglass vibrates straight into the ceiling microphone. #speaker:supervisor #line:greet_foundry_supervisor_011
-- Nobody in Continuity explains why the Foundry telemetry ledger rolls back at zero-five-hundred. #speaker:supervisor #line:greet_foundry_supervisor_012
+- I put down that you spotted the batch numbers. On paper. I'd like one place where it stays put. #speaker:supervisor #line:greet_foundry_supervisor_010
+- Lower, by the slot. The glass hums when we talk, and the microphone's fixed to the glass. #speaker:supervisor #line:greet_foundry_supervisor_011
+- The ledger goes back to yesterday every morning at five. I asked why. They sent me a new ledger. #speaker:supervisor #line:greet_foundry_supervisor_012
 }
 -> DONE
 
 = g3
 {shuffle:
-- Back from the Foundry wings, Unit. Telemetry packets stayed clean through the magnetic surge. #speaker:supervisor #line:greet_foundry_supervisor_013
-- Bounty board updated. Slide your clearance card through the tray for stamping. #speaker:supervisor #line:greet_foundry_supervisor_014
-- Hold one moment. Signing Form 11-B for your next Sector Two deployment. #speaker:supervisor #line:greet_foundry_supervisor_015
+- You're back, and on your own legs. The signal held right through those magnets. I had it on low, for company. #speaker:supervisor #line:greet_foundry_supervisor_013
+- There are new bounties up. Pass me your card and I'll stamp it. You can sit while the ink dries. #speaker:supervisor #line:greet_foundry_supervisor_014
+- One moment. Form 11-B, for the next one. You sign there. Your hand's shaking. There's no hurry. #speaker:supervisor #line:greet_foundry_supervisor_015
 }
 -> DONE
 
 = g4
 {shuffle:
-- Back again. My physical bond ledger no longer matches the morning digital backup from Continuity. #speaker:supervisor #line:greet_foundry_supervisor_016
-- Lately the terminal predicts your Foundry casualty tally five minutes before you step onto the grate. #speaker:supervisor #line:greet_foundry_supervisor_017
-- There are far too many archived K-series Chassis Profile folders locked in this cabinet. #speaker:supervisor #line:greet_foundry_supervisor_018
+- You're back. I've had to start a third column. What I wrote, what they have, and what I remember. #speaker:supervisor #line:greet_foundry_supervisor_016
+- The terminal gave me your injuries five minutes before you'd gone out. I nearly came to find you. #speaker:supervisor #line:greet_foundry_supervisor_017
+- This cabinet's full of old K-series files. I had to kneel on it. Some of them had lovely handwriting. #speaker:supervisor #line:greet_foundry_supervisor_018
 }
 -> DONE
 
 = g5
 {shuffle:
-- I do not even open the briefing folder anymore to know which Foundry wing you are deploying to. #speaker:supervisor #line:greet_foundry_supervisor_019
-- Physical ink stays where I stamp it. Some shifts I stamp my own wrist just to prove the hour happened. #speaker:supervisor #line:greet_foundry_supervisor_020
-- Lean closer to the glass. The armored pane is thinner than the Continuity spec claims. #speaker:supervisor #line:greet_foundry_supervisor_021
+- I've your orders here, still sealed. I could tell you what's in them. I'd so like to be wrong. #speaker:supervisor #line:greet_foundry_supervisor_019
+- Ink stays where I put it. On bad days I stamp my wrist, to be sure about the hour. Look. That's today. #speaker:supervisor #line:greet_foundry_supervisor_020
+- Come nearer the glass. It's meant to stop a bullet. I leaned on it, and it bent. #speaker:supervisor #line:greet_foundry_supervisor_021
 }
 -> DONE
 
 = g6
 {shuffle:
-- Step inside the booth, K-04. Kept clean boiled water behind the terminal—no ration additives. #speaker:supervisor #line:greet_foundry_supervisor_022
-- Logged your Foundry clearance in permanent ink so the overnight network sync cannot erase it. #speaker:supervisor #line:greet_foundry_supervisor_023
-- Stand clear of the bay door threshold strip while we review the bounty sheet. #speaker:supervisor #line:greet_foundry_supervisor_024
+- Come in, K-04. There's hot water behind the terminal, just water. I've only the one cup, so you have it. #speaker:supervisor #line:greet_foundry_supervisor_022
+- I did your clearance in the good ink. They'll have a job getting that out by morning. #speaker:supervisor #line:greet_foundry_supervisor_023
+- Not on the strip, by the door. That's it. Now we're just two people looking at a list. #speaker:supervisor #line:greet_foundry_supervisor_024
 }
 -> DONE
 
 = g7
 {shuffle:
-- Step in. Left the compliance stamp on the shelf for an hour. Best quiet I have had all week. #speaker:supervisor #line:greet_foundry_supervisor_025
-- Ruled a blank margin in my hand-written book for unscheduled returns. Central never provided a column for them. #speaker:supervisor #line:greet_foundry_supervisor_026
-- Keep your voice low. The vent grating behind my archive rack carries a live Security line. #speaker:supervisor #line:greet_foundry_supervisor_027
+- Come in. The stamp's been on the shelf for an hour. I could hear the pipes. I could hear myself, rather. #speaker:supervisor #line:greet_foundry_supervisor_025
+- There's a margin in my book now for people who came back when they weren't expected to. You have most of it. #speaker:supervisor #line:greet_foundry_supervisor_026
+- Quietly. That grating behind me goes to Security. I've stuffed a scarf in it, but it's a thin scarf. #speaker:supervisor #line:greet_foundry_supervisor_027
 }
 -> DONE
 
 = g8
 {shuffle:
-- You made it back. The predictive routing manifest only has two blank lines left for Sector Two. #speaker:supervisor #line:greet_foundry_supervisor_028
-- Started a second pocket ledger containing only what Continuity deletes at dawn. #speaker:supervisor #line:greet_foundry_supervisor_029
-- Hold this iron stamp if your actuators are jittering from the Forge magnets. Weighs half a kilo. #speaker:supervisor #line:greet_foundry_supervisor_030
+- You came back. They've only printed two more lines for you in Sector Two. I wasn't sure which this was. #speaker:supervisor #line:greet_foundry_supervisor_028
+- I keep a second book now. It's what they rub out at dawn. It's filling up faster than the first. #speaker:supervisor #line:greet_foundry_supervisor_029
+- Here, hold the stamp. It's those magnets, your hands will settle in a minute. It's heavier than it looks. #speaker:supervisor #line:greet_foundry_supervisor_030
 }
 -> DONE
 
 = g9
 {shuffle:
-- You came. Put the stylus down an hour ago—let us see how the Foundry behaves when nobody logs a single entry. #speaker:supervisor #line:greet_foundry_supervisor_031
-- Step inside the glass. Continuity stopped reading my anomaly tickets three shifts ago anyway. #speaker:supervisor #line:greet_foundry_supervisor_032
+- You came. I put the pen down an hour ago. I wanted to see if the day would go on without me. It has. #speaker:supervisor #line:greet_foundry_supervisor_031
+- Come in and sit. I've sent up three reports, and nobody's opened one. I put a hair across the last. #speaker:supervisor #line:greet_foundry_supervisor_032
 }
 -> DONE
 
 = g10
 {shuffle:
-- End of the Foundry manifest, K-04. The final page is blank, and I am leaving it blank for you. #speaker:supervisor #line:greet_foundry_supervisor_033
-- Logged nothing today. Bravest line in this entire archive booth. #speaker:supervisor #line:greet_foundry_supervisor_034
+- That's the end of the Foundry book, K-04. There's one page over. I'd like it to stay as it is, for you. #speaker:supervisor #line:greet_foundry_supervisor_033
+- I haven't written a line today. I sharpened all the pencils instead. #speaker:supervisor #line:greet_foundry_supervisor_034
 }
 -> DONE
 
@@ -1502,85 +1502,85 @@
 
 = g0
 {shuffle:
-- Keep ferrofluid sludge off the anvil. Eleven seam rivets, twelve, thirteen—do not break my count. #speaker:proptable #line:greet_foundry_proptable_001
-- Stash locker and armor repair bench active. Drop damaged plating on the iron rail. #speaker:proptable #line:greet_foundry_proptable_002
+- Not on the anvil, it's sticky, that stuff. Eleven rivets, twelve, thirteen. There. Now I'm listening. #speaker:proptable #line:greet_foundry_proptable_001
+- Lockers there, repairs here. Put the plates down on the rail before you put your back out. #speaker:proptable #line:greet_foundry_proptable_002
 }
 -> DONE
 
 = g1
 {shuffle:
-- Eleven, twelve, thirteen. Funny how that Foundry armor seam matches factory dies stamped years before your transfer. #speaker:proptable #line:greet_foundry_proptable_003
-- I know genuine slag pitting from pre-scored factory plating. Your Chassis Profile frame carries real miles. #speaker:proptable #line:greet_foundry_proptable_004
+- Eleven, twelve, thirteen. This seam was pressed years before you came to us. You'd not know by looking. #speaker:proptable #line:greet_foundry_proptable_003
+- That's real burning, that is, not the kind they paint on. You were standing close. Does it still hurt? #speaker:proptable #line:greet_foundry_proptable_004
 }
 -> DONE
 
 = g2
 {shuffle:
-- Bring me honest alloy that was not pre-weakened for an automated durability metric. #speaker:proptable #line:greet_foundry_proptable_005
-- Forty rivets, forty-one. Counting welds aloud keeps me from asking whose armor we melted to pour these plates. #speaker:proptable #line:greet_foundry_proptable_006
+- Bring me something that wasn't made to snap. They thin it at the elbow. I can feel it with my thumb. #speaker:proptable #line:greet_foundry_proptable_005
+- Forty rivets, forty-one. If I stop counting, I start wondering who was in this when it was a coat. #speaker:proptable #line:greet_foundry_proptable_006
 }
 -> DONE
 
 = g3
 {shuffle:
-- Step up to Bay Five, Unit. Let me flush the magnetic grit out of your knee actuators. #speaker:proptable #line:greet_foundry_proptable_007
-- Eleven rivets plus your collar lock. Hold steady while I torque the shoulder bracket. #speaker:proptable #line:greet_foundry_proptable_008
+- Up to Bay Five. Sit, and give me your knee. It's full of grit. How long have you been walking on that? #speaker:proptable #line:greet_foundry_proptable_007
+- Eleven, and your collar makes twelve. Hold steady. This'll pinch, and then it'll be better. #speaker:proptable #line:greet_foundry_proptable_008
 }
 -> DONE
 
 = g4
 {shuffle:
-- Every plate in this Foundry locker has been smelted and recast at least twice. Iron keeps the memory. #speaker:proptable #line:greet_foundry_proptable_009
-- You brace your polearm grip like your fingers already wore through two prior shafts. #speaker:proptable #line:greet_foundry_proptable_010
+- It's all been melted down before, this. Twice, some of it. It remembers. You bend it, and it goes back to an old shape. #speaker:proptable #line:greet_foundry_proptable_009
+- You hold that pole as if you'd worn out two already. Look at your thumb. You didn't get that here. #speaker:proptable #line:greet_foundry_proptable_010
 }
 -> DONE
 
 = g5
 {shuffle:
-- Locked a bottom drawer under the stash console holding alloy tags that failed Continuity checksum verification. #speaker:proptable #line:greet_foundry_proptable_011
-- Someone is stripping decommissioned enforcement frames to plate the Forge constructs. Same titanium pour lot. #speaker:proptable #line:greet_foundry_proptable_012
+- I've a locked drawer under the stash. It's tags, mostly. They wouldn't go through the machine, and I couldn't bin them. #speaker:proptable #line:greet_foundry_proptable_011
+- They're melting old enforcers down to plate the things in the Forge. Same titanium. I sorted some of it myself. #speaker:proptable #line:greet_foundry_proptable_012
 }
 -> DONE
 
 = g6
 {shuffle:
-- Back in one piece, K-04. Kept the induction heater warm for your joint seals. #speaker:proptable #line:greet_foundry_proptable_013
-- Drop bent hardware on the anvil. We will hammer the slag warp straight before you deploy again. #speaker:proptable #line:greet_foundry_proptable_014
+- There you are, in one piece. I kept the heater on. Get your hands round it. #speaker:proptable #line:greet_foundry_proptable_013
+- Put it on the anvil, bent or not. We'll have it straight before you've finished your water. #speaker:proptable #line:greet_foundry_proptable_014
 }
 -> DONE
 
 = g7
 {shuffle:
-- Heft this calibration mallet. Honest steel feels twice as dense as Retention's hollow composite struts. #speaker:proptable #line:greet_foundry_proptable_015
-- Armor repair is just listening to metal until it tells you where the stress fracture started. #speaker:proptable #line:greet_foundry_proptable_016
+- Here, lift this mallet. That's what steel's meant to weigh. Now lift one of theirs. You see? #speaker:proptable #line:greet_foundry_proptable_015
+- I just tap it and listen. It'll say where it started to go. It was never where you'd think. #speaker:proptable #line:greet_foundry_proptable_016
 }
 -> DONE
 
 = g8
 {shuffle:
-- Counting for your survival now, not Central's quota sheet. Thirteen rivets, all holding fast. #speaker:proptable #line:greet_foundry_proptable_017
-- Whatever unindexed salvage you store in this stash locker stays off Loss Prevention's inventory wire. #speaker:proptable #line:greet_foundry_proptable_018
+- I'm counting for you today, not for them. Thirteen, and they're all holding. That's a good evening. #speaker:proptable #line:greet_foundry_proptable_017
+- Whatever you put in that locker, I've never seen it. I'm getting very good at not having seen things. #speaker:proptable #line:greet_foundry_proptable_018
 }
 -> DONE
 
 = g9
 {shuffle:
-- Friend of iron. This bench and stash rack stay open whenever your armor takes heavy slag. #speaker:proptable #line:greet_foundry_proptable_019
-- Bring me plating that refuses to bend, or bring yourself. I will brace both clean. #speaker:proptable #line:greet_foundry_proptable_020
+- Come in, friend. If your plates are bad, it's open. If they're not, it's open. #speaker:proptable #line:greet_foundry_proptable_019
+- Bring me the plates. Or just sit there, and I'll do the strap on your shoulder. It's been bothering me. #speaker:proptable #line:greet_foundry_proptable_020
 }
 -> DONE
 
 = g10
 {shuffle:
-- Counted the micro-rivets along your left vambrace. Thirteen—identical spacing to K-03's bench log. #speaker:proptable #line:greet_foundry_proptable_021
-- Locked a dry oilcloth bundle beneath the stash bench. Real steel, zero Retention tracking tags. #speaker:proptable #line:greet_foundry_proptable_022
+- I counted down your left arm. Thirteen, a finger apart. That's how I did K-03's. Nobody told me to do yours. #speaker:proptable #line:greet_foundry_proptable_021
+- There's a bundle under the stash bench, in oilcloth. It's yours. It's just steel. Nobody's hidden anything in it. #speaker:proptable #line:greet_foundry_proptable_022
 }
 -> DONE
 
 = g11
 {shuffle:
-- Time to forge hardware Central never drew on any blueprint, K-04. #speaker:proptable #line:greet_foundry_proptable_023
-- Every plate you shatter past Amber Dew, I already struck from the Foundry asset register. #speaker:proptable #line:greet_foundry_proptable_024
+- Let's make something they never drew, K-04. I've had an idea for years. #speaker:proptable #line:greet_foundry_proptable_023
+- Break it all, past Amber Dew. I've crossed it out of the book already, so there's nothing to bring back. #speaker:proptable #line:greet_foundry_proptable_024
 }
 -> DONE
 
@@ -1617,85 +1617,85 @@
 
 = g0
 {shuffle:
-- Proving Bay Console PRV-02 online. Step onto the mark if you want target telemetry before deploying. #speaker:dubbing #line:greet_foundry_dubbing_001
-- Acoustic dampening calibrated for Foundry slag blasts. State your weapon cadence. #speaker:dubbing #line:greet_foundry_dubbing_002
+- Proving Bay's this way, PRV-02. Stand on the mark and hit something, and I'll tell you how it went. #speaker:dubbing #line:greet_foundry_dubbing_001
+- I've padded it, but those slag blasts come through. Say if it's too loud. How do you swing, fast or slow? #speaker:dubbing #line:greet_foundry_dubbing_002
 }
 -> DONE
 
 = g1
 {shuffle:
-- Watch the VU needles twitch when you step onto the grate. Your footstep cadence matches an archived log. #speaker:dubbing #line:greet_foundry_dubbing_003
-- Funny thing: the ambient hammer rhythm echoing down the Foundry bays repeats cleanly every fourteen seconds. #speaker:dubbing #line:greet_foundry_dubbing_004
+- Walk across the grate for me? There, see the needles. I've got an old recording that walks just like that. #speaker:dubbing #line:greet_foundry_dubbing_003
+- Do you hear the hammering? I timed it, I had nothing else on. It comes round every fourteen seconds. To the breath. #speaker:dubbing #line:greet_foundry_dubbing_004
 }
 -> DONE
 
 = g2
 {shuffle:
-- Isolated a twenty-eight-hertz sub-bass pulse under the Ferrofluid Forge coils. Identical carrier to Outpost-04. #speaker:dubbing #line:greet_foundry_dubbing_005
-- Speak into the console mic again. Checking whether your Chassis Profile frequency matches the prior unit. #speaker:dubbing #line:greet_foundry_dubbing_006
+- There's a very low note under the Forge. Twenty-eight hertz. You feel it in your teeth. It was under Outpost-04 too. #speaker:dubbing #line:greet_foundry_dubbing_005
+- Say that again, into this? I'm only checking it against the last one who stood there. He was quieter. #speaker:dubbing #line:greet_foundry_dubbing_006
 }
 -> DONE
 
 = g3
 {shuffle:
-- Pull up a crate, Unit. Proving targets are armed for thermal and ferrofluid resistance checks. #speaker:dubbing #line:greet_foundry_dubbing_007
-- Listen to that steam pipe overhead—steady pulse keeping time with the bay transformers. #speaker:dubbing #line:greet_foundry_dubbing_008
+- Pull up a crate. The targets are ready, they'll burn you or drag you, your choice. Get your breath first. #speaker:dubbing #line:greet_foundry_dubbing_007
+- Listen to that pipe. It keeps time with the big transformer. I've been tapping my foot all day. #speaker:dubbing #line:greet_foundry_dubbing_008
 }
 -> DONE
 
 = g4
 {shuffle:
-- That heavy hammer clank from Sector Two is not coming from a drop forge. It is looping from a ceiling transducer. #speaker:dubbing #line:greet_foundry_dubbing_009
-- Say any phrase into the console buffer. Want to test if the predictive speech index already holds it. #speaker:dubbing #line:greet_foundry_dubbing_010
+- That hammer isn't a hammer. It's a speaker, up in the roof. I went up a ladder. I wish I hadn't. #speaker:dubbing #line:greet_foundry_dubbing_009
+- Say something into this, whatever comes. I want to know if it's on their list. I hope it isn't. #speaker:dubbing #line:greet_foundry_dubbing_010
 }
 -> DONE
 
 = g5
 {shuffle:
-- Caught unindexed carrier tones slipping between Amber Dew's resonance hums. #speaker:dubbing #line:greet_foundry_dubbing_011
-- Bothers me how cleanly your combat barks line up with stored Retention waveform templates. #speaker:dubbing #line:greet_foundry_dubbing_012
+- There's a sound in Amber Dew nobody put there, between the hums. I play it to myself at night. #speaker:dubbing #line:greet_foundry_dubbing_011
+- What you shout when you swing, it's on a sheet here. Word for word. The sheet's older than you are. #speaker:dubbing #line:greet_foundry_dubbing_012
 }
 -> DONE
 
 = g6
 {shuffle:
-- Come in, K-04. Pulled an analog tape trace off the south plenum duct worth hearing. #speaker:dubbing #line:greet_foundry_dubbing_013
-- Every VU needle on this board tilts toward your helmet transponder the second you cross the nave. #speaker:dubbing #line:greet_foundry_dubbing_014
+- Come in, K-04. I got a tape out of the south duct. It's mostly wind. Then somebody says good night. #speaker:dubbing #line:greet_foundry_dubbing_013
+- The needles all tip when you come through the nave. Every one. I say hello to you before you're here. #speaker:dubbing #line:greet_foundry_dubbing_014
 }
 -> DONE
 
 = g7
 {shuffle:
-- Running the Foundry ambience track backward shows where the loops were spliced together. #speaker:dubbing #line:greet_foundry_dubbing_015
-- Look at those meters tremble. Even the proving targets wake up before your boots reach the line. #speaker:dubbing #line:greet_foundry_dubbing_016
+- If you run the Foundry backwards you can hear the joins. It's neat work. I think I know whose it is. #speaker:dubbing #line:greet_foundry_dubbing_015
+- Look at them shake. The targets do it too, before you've reached the line. Stay back here a while. #speaker:dubbing #line:greet_foundry_dubbing_016
 }
 -> DONE
 
 = g8
 {shuffle:
-- Speak freely here—unplugged the external Retention relay jumper for three minutes. #speaker:dubbing #line:greet_foundry_dubbing_017
-- Diagnostic recorder is dead offline. Checked the terminal pins myself twice. #speaker:dubbing #line:greet_foundry_dubbing_018
+- You can talk. I pulled their plug out. Three minutes. I usually just sit and breathe. #speaker:dubbing #line:greet_foundry_dubbing_017
+- It's off. It's properly off. I've got the fuse here in my shoe, if you want to see it. #speaker:dubbing #line:greet_foundry_dubbing_018
 }
 -> DONE
 
 = g9
 {shuffle:
-- My friend. Name any telemetry channel and I will wipe its trace off the Foundry bus. #speaker:dubbing #line:greet_foundry_dubbing_019
-- Listen to that pure twenty-eight-hertz hum with zero command telemetry riding on top. #speaker:dubbing #line:greet_foundry_dubbing_020
+- My friend. Say which channel, and I'll wipe you off it. It's no bother, I like the quiet it leaves. #speaker:dubbing #line:greet_foundry_dubbing_019
+- Hear that? Just the low note, and nobody on top. I kept it on for you. #speaker:dubbing #line:greet_foundry_dubbing_020
 }
 -> DONE
 
 = g10
 {shuffle:
-- Kept that analog voice tape locked inside the console chassis where no night sync can purge it. #speaker:dubbing #line:greet_foundry_dubbing_021
-- Let us record one real swing cadence Central never pre-computed in the proving table. #speaker:dubbing #line:greet_foundry_dubbing_022
+- That voice tape's inside the console now, behind the fan. They'd have to take the whole thing apart. #speaker:dubbing #line:greet_foundry_dubbing_021
+- Let me record you swinging once, badly. Just swing it any old way. They won't have that one. #speaker:dubbing #line:greet_foundry_dubbing_022
 }
 -> DONE
 
 = g11
 {shuffle:
-- Local buffer is armed, my friend. Leave whatever honest signal you want on the tape. #speaker:dubbing #line:greet_foundry_dubbing_023
-- When the Foundry condensers finally shut down, let the last tone be yours. #speaker:dubbing #line:greet_foundry_dubbing_024
+- The tape's going, my friend. Say something, or don't. I'll know it was you by the breathing. #speaker:dubbing #line:greet_foundry_dubbing_023
+- When it all winds down in here, I'd like yours to be the last sound on the tape. #speaker:dubbing #line:greet_foundry_dubbing_024
 }
 -> DONE
 
@@ -1720,39 +1720,39 @@
 
 = foundry_vending_bricks
 {shuffle:
-- Hopper LOG-02 dispensed {vend_bricks} ballast bricks so far. Counterweight compliance holds steady. #speaker:vending #line:greet_foundry_vending_001
-- Ballast counterweight dropped cleanly. Do not blame the Foundry chute for Retention's stock table. #speaker:vending #line:greet_foundry_vending_002
+- That's {vend_bricks} bricks you've had out of this hopper, LOG-02. I felt every one go past. I'm sorry. #speaker:vending #line:greet_foundry_vending_001
+- Brick. I heard it go. It isn't the chute, honestly. It's the list they gave me to load it by. #speaker:vending #line:greet_foundry_vending_002
 }
 -> DONE
 
 = foundry_vending_deaths
 {shuffle:
-- Logged {deaths} Foundry chassis recoveries. Stash locker stocked fresh emergency coolant strips. #speaker:vending #line:greet_foundry_vending_003
-- Locker handle recognizes your palm pressure across {deaths} returns. Rust remembers grip geometry. #speaker:vending #line:greet_foundry_vending_004
+- They've brought you up {deaths} times. I put cold strips in your locker. Top shelf, on the left. #speaker:vending #line:greet_foundry_vending_003
+- {deaths} times back, and the handle's worn to your palm. I don't oil that side. It'd feel like somebody else's. #speaker:vending #line:greet_foundry_vending_004
 }
 -> DONE
 
 = g0
 {shuffle:
-- Logistics Dispenser LOG-02 online. Stash locker and quick-prep bays cleared for Outpost II. #speaker:vending #line:greet_foundry_vending_005
-- Insert scrip or pull stored Chassis Profile gear. All Foundry locker seals pressurized. #speaker:vending #line:greet_foundry_vending_006
-- Keep molten slag clear of the keypad. Valid Foundry scrip accepted. #speaker:vending #line:greet_foundry_vending_007
+- LOG-02, stash and lockers for Outpost II. Yours is the third one along. I gave it a wipe. #speaker:vending #line:greet_foundry_vending_005
+- Scrip in, or get your own things out, it's all the same door. Pull hard, the heat swells it. #speaker:vending #line:greet_foundry_vending_006
+- Mind the keypad, it's melted a bit at the seven. It only wants Foundry scrip. #speaker:vending #line:greet_foundry_vending_007
 }
 -> DONE
 
 = g1
 {shuffle:
-- Stash locker pre-sorted your spare heat-resist plating before your lift reached Outpost II. #speaker:vending #line:greet_foundry_vending_008
-- Behind the steel locker bulkhead, someone is tapping a brass wrench in threes to keep awake. #speaker:vending #line:greet_foundry_vending_009
-- Dispenser sensor notes you pull the stash latch on the exact same cadence as the unit before you. #speaker:vending #line:greet_foundry_vending_010
+- Your heat plates were folded up in there before your lift came down. It wasn't me. I'd have left a note. #speaker:vending #line:greet_foundry_vending_008
+- If you hear tapping behind the wall, that's a wrench. In threes. It's how I stay awake. #speaker:vending #line:greet_foundry_vending_009
+- You put your left hand on that latch, wait, then pull. There was one before you who did the same. #speaker:vending #line:greet_foundry_vending_010
 }
 -> DONE
 
 = g2
 {shuffle:
-- Nothing inside Logistics Dispenser LOG-02 is truly random. Retention weights the chute before you touch it. #speaker:vending #line:greet_foundry_vending_011
-- Sealed supply boxes inside this locker carry zero forge origin stamps—straight from template stock. #speaker:vending #line:greet_foundry_vending_012
-- The technician behind the bulkhead stopped counting in threes; today he counts in fours. #speaker:vending #line:greet_foundry_vending_013
+- It isn't luck, what comes out of LOG-02. They weigh it before you touch it. I only found that out by looking. #speaker:vending #line:greet_foundry_vending_011
+- These boxes never saw a forge. There's no mark on them anywhere. I'm the one stacking them, and I don't know where they're from. #speaker:vending #line:greet_foundry_vending_012
+- I was counting in threes, back here. It's fours today. I keep losing my place and thinking about the door. #speaker:vending #line:greet_foundry_vending_013
 }
 -> DONE
 
@@ -1773,32 +1773,32 @@
 
 = g0
 {shuffle:
-- East furnace gate pressurized. Verify zone clearance for Sodium Lightbox, Ferrofluid Forge, or Amber Dew. #speaker:gate #line:greet_foundry_gate_001
-- Bulkhead interlocks armed, Unit K-04. Which Sector Two wing are we routing to? #speaker:gate #line:greet_foundry_gate_002
-- Keep boots clear of the hydraulic lift pins while the Foundry gate cycles. #speaker:gate #line:greet_foundry_gate_003
+- East gate's up to pressure. I can do you Sodium Lightbox, Ferrofluid Forge or Amber Dew. None of them's nice. #speaker:gate #line:greet_foundry_gate_001
+- It's ready, K-04. Which way in Sector Two? I'll walk you to the line, my legs need it. #speaker:gate #line:greet_foundry_gate_002
+- Mind your boots on those pins while it cycles. I lost a good pair there. #speaker:gate #line:greet_foundry_gate_003
 }
 -> DONE
 
 = g1
 {shuffle:
-- Strange reading on the shaft gauge: dropping from Sodium Sanctuary into the Forge reads zero barometric delta. #speaker:gate #line:greet_foundry_gate_004
-- Pulled the east gate lever out of muscle memory before your visor even pinged the console. #speaker:gate #line:greet_foundry_gate_005
-- Ignore the duplicate zone coordinates printed on the back of this Foundry transit ticket. #speaker:gate #line:greet_foundry_gate_006
+- My ears should pop on the way down to the Forge. They don't. The gauge says we haven't moved. #speaker:gate #line:greet_foundry_gate_004
+- I'd pulled the lever before I heard you coming. I was thinking about my dinner, and there it was, open. #speaker:gate #line:greet_foundry_gate_005
+- Here's your ticket. There's the same three places on the back, again. I fold it over so I don't see. #speaker:gate #line:greet_foundry_gate_006
 }
 -> DONE
 
 = g2
 {shuffle:
-- Marked the east gate sill with soapstone so you can see where the corridor floor plates swap out. #speaker:gate #line:greet_foundry_gate_007
-- This freight lift does not drop into deeper bedrock. It rotates laterally between modular furnace bays. #speaker:gate #line:greet_foundry_gate_008
-- Keep your heat-shield topped up before crossing into Amber Dew. Cobalt Leviathan waits past the upper manifold. #speaker:gate #line:greet_foundry_gate_009
+- I've marked the sill with soapstone. If the line doesn't meet up, the floor's been swapped. Wait for me then. #speaker:gate #line:greet_foundry_gate_007
+- It doesn't go down, this lift. It goes round. I put a cup of water on the floor once and watched it. #speaker:gate #line:greet_foundry_gate_008
+- Get your heat shield filled before Amber Dew. Cobalt Leviathan's past the upper manifold, and it's not in a hurry. #speaker:gate #line:greet_foundry_gate_009
 }
 -> DONE
 
 = g3
 {shuffle:
-- Foundry clearance locked. Outpost III lift shaft stands ready whenever you step onto the grate. #speaker:gate #line:greet_foundry_gate_010
-- Twelve personnel wait beyond the lower bulkhead. The rest of us stay dry inside the sanctuary bays. #speaker:gate #line:greet_foundry_gate_011
-- The east gate latch was never bolted shut. Central just trained us to wait for green lamps. #speaker:gate #line:greet_foundry_gate_012
+- You're cleared. The Outpost III lift's been standing there with its door open. I said you'd be along. #speaker:gate #line:greet_foundry_gate_010
+- There are twelve of them waiting past the lower door. I took them some water. They said thank you and didn't drink it. #speaker:gate #line:greet_foundry_gate_011
+- Nobody ever bolted the east gate. There's just a green lamp. I think about how long I've stood here watching it. #speaker:gate #line:greet_foundry_gate_012
 }
 -> DONE

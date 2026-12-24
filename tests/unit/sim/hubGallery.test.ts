@@ -245,7 +245,7 @@ describe('Outpost III reactive hub3_* Ink knots in story/act3.ink', () => {
 
       sim.world.set(Clock, { tick: 1580 });
       const postStoryLines = narrator.greet(sim, 'dubbing', 'hub3_teddy_post_story');
-      expect(postStoryLines.map((l) => l.line).join(' ')).toMatch(/twenty-eight-hertz/i);
+      expect(postStoryLines.map((l) => l.line).join(' ')).toMatch(/twenty-eight hertz/i);
       completeConversation(narrator, 0);
     } finally {
       destroySim(sim);

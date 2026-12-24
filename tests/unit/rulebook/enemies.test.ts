@@ -834,7 +834,7 @@ describe('Understudy', () => {
     const h = must(boss.get(Health));
     boss.set(Health, { hp: 0.6 * h.max, max: h.max });
     const logs = run(sim, idle(), 400);
-    const bark = ofType(logs, 'bark').find((b) => b.ev.line === 'All units, converge.');
+    const bark = ofType(logs, 'bark').find((b) => b.ev.line === 'Over here, all of you.');
     expect(bark).toBeDefined();
     expect(ofType(logs, 'telegraph').find((t) => t.ev.steps === 50)).toBeDefined();
     const standins = [...sim.world.query(Enemy)].filter((x) => enemyOf(x).kind === 'standin');
@@ -852,7 +852,7 @@ describe('Understudy', () => {
       boss.set(Health, { hp: r * h.max, max: h.max });
     };
     const summonBarks = (logs: Logged[]) =>
-      ofType(logs, 'bark').filter((b) => b.ev.line === 'All units, converge.');
+      ofType(logs, 'bark').filter((b) => b.ev.line === 'Over here, all of you.');
     setHp(0.6);
     const first = run(sim, idle(), 400);
     expect(summonBarks(first)).toHaveLength(1);
@@ -873,7 +873,7 @@ describe('Understudy', () => {
     run(sim, idle(), 3);
     placePlayer(sim, 20, 12);
     const { states, logs } = track(sim, boss, 95);
-    expect(ofType(logs, 'bark').some((b) => b.ev.line === 'Target lost. Returning to post.')).toBe(true);
+    expect(ofType(logs, 'bark').some((b) => b.ev.line === 'Lost him. Going back to my spot.')).toBe(true);
     expect(states.slice(0, 90).every((s) => s === 'idle')).toBe(true);
     expect(states[90]).toBe('chase');
   });

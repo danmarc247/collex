@@ -71,81 +71,65 @@ const CALLSIGN_PREFIX: Readonly<Record<HubNpcRole, string>> = {
 const CALLSIGN_CODES = ['A7', 'C2', 'E9', 'F4', 'K8', 'M3', 'R5', 'V6'] as const;
 
 const HUB_BARK_GRAMMAR: Record<string, string[]> = {
-  quartermasterOrigin: [
-    '#qmPrefix# // #qmStock# #qmCondition#. #qmDirective#',
-    'Requisition bus #busId#: #qmStock# #qmCondition#. #qmDirective#',
-  ],
-  optics_techOrigin: [
-    '#optPrefix# // #optSensor# #optFault#. #optFix#',
-    'Bench #busId#: #optSensor# #optFault#. #optFix#',
-  ],
-  telemetry_archivistOrigin: [
-    '#arcPrefix# // #arcSignal# #arcZone#. #arcNote#',
-    'Archive #busId#: #arcSignal# #arcZone#. #arcNote#',
-  ],
-  busId: ['NX-04', 'K4-19', 'RX-72', 'SL-08', 'V3-44', 'T9-11'],
-  qmPrefix: ['SUPPLY BUS', 'LOCKER MANIFEST', 'ORDNANCE CRATE', 'OUTPOST-04 STORES'],
+  quartermasterOrigin: ['#qmStock# #qmState#. #qmAside#', '#qmAside# #qmStock# #qmState#.'],
+  optics_techOrigin: ['#optPart# #optState#. #optAside#', '#optAside# #optPart# #optState#.'],
+  telemetry_archivistOrigin: ['#arcSignal# #arcPlace#. #arcAside#', '#arcAside# #arcSignal# #arcPlace#.'],
   qmStock: [
-    'Sintered carbide shims',
-    'Oilcloth-wrapped rail cells',
-    'Sodium-cooled capacitors',
-    'Titanium ballast plates',
-    'Hydraulic seal kits',
+    'That box of shims',
+    'The new crate',
+    'The last seal kit',
+    'That bag of rail cells',
+    'The bottom shelf',
   ],
-  qmCondition: [
-    'logged at 84% tolerance',
-    'quarantined behind bulkhead seal',
-    'cleared for K-04 requisition',
-    'scarred from 240V arc discharge',
-    'pressurized in inert nitrogen',
+  qmState: [
+    'is damp again',
+    'was here a minute ago',
+    "won't shut properly",
+    'smells of the boiler room',
+    'weighs more than it did',
   ],
-  qmDirective: [
-    'Keep dry seals intact below sub-deck.',
-    'Unit K-04 cleared for gear draw.',
-    'Verify serial stamps before transit.',
-    'Do not overload the primary conduit.',
+  qmAside: [
+    "I'll do it after my coffee.",
+    'My knee says rain.',
+    'Who counted this? I did. Hm.',
+    'Nobody ever puts the lid back.',
+    'Somebody should fix that drip.',
   ],
-  optPrefix: ['OPTICS BENCH', 'COLLIMATOR FEED', 'LIDAR RING', 'SENSOR BAY'],
-  optSensor: [
-    'Sodium flood emitter',
-    'UV prism housing',
-    'Infrared targeting reticle',
-    'Dielectric rangefinder lens',
-    'Cryo-shuttered optic array',
+  optPart: ['This lens', 'The left lamp', 'The little prism', 'That bracket', 'The spare visor'],
+  optState: [
+    'has fogged up again',
+    'is a hair off, still',
+    "won't sit straight",
+    'has a thumbprint on it',
+    'was fine this morning',
   ],
-  optFault: [
-    'drifting 0.4 milliradians off zero',
-    'hazed by condensate vapor',
-    'recalibrating against the hex floor',
-    'showing thermal shimmer along rail B',
-    'holding nominal lock in rain',
+  optAside: [
+    'Where did I put my cloth?',
+    'My tea has gone cold.',
+    "Once more, and then I'll sit down.",
+    'My eyes are tired, not the glass.',
+    'Hold still. No, not you.',
   ],
-  optFix: [
-    'Purging moisture from the housing.',
-    'Manual shim alignment complete.',
-    'K-04 visor sync remains within spec.',
-    'Hold steady while the sweep finishes.',
-  ],
-  arcPrefix: ['TELEMETRY LOG', 'SUB-DECK RELAY', 'CIPHER BUFFER', 'CONDUIT MONITOR'],
   arcSignal: [
-    'Encrypted packet burst',
-    'Barometric drop of 12 kPa',
-    'Residual 180V ground current',
-    'Unregistered chassis ping',
-    'Checksum drift across node 04',
+    'Somebody is humming',
+    'A door keeps banging',
+    'There is water',
+    'A lamp keeps flickering',
+    'Someone left a radio on',
   ],
-  arcZone: [
-    'in Lower Hex Basin',
+  arcPlace: [
+    'down in the Lower Hex Basin',
     'along Sodium Corridor 07',
-    'past Foundry Sump 14',
-    'under Cryo-Bulkhead 11',
-    'near Transit Ring 02',
+    'by the Foundry sump',
+    'under the cold bulkhead',
+    'out by the transit ring',
   ],
-  arcNote: [
-    'Routing packet trace to Outpost-04 vault.',
-    'Maintain perimeter discipline, Unit K-04.',
-    'Signal cadence repeats every 60 ticks.',
-    'Archival ledger stamped and verified.',
+  arcAside: [
+    'I should write that down.',
+    'That makes three nights now.',
+    'I hope they have dry socks.',
+    'This pen is nearly finished.',
+    'I must remember to eat something.',
   ],
 };
 
@@ -156,7 +140,7 @@ const BARK_RULE_BY_ROLE: Readonly<Record<HubNpcRole, string>> = {
 };
 
 /**
- * Generates a deterministic hard sci-fi Outpost-04 ambient radio/console bark
+ * Generates a deterministic line an Outpost-04 operator mutters over their work
  * via `tracery-grammar` + `pure-rand`.
  */
 export function generateHubNpcBark(seed: number, role: HubNpcRole, barkIndex: number): string {

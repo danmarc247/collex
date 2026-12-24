@@ -208,7 +208,7 @@ describe('Outpost II reactive hub2_* Ink knots in story/act2.ink', () => {
       const narrator = createNarrator(compiledStoryJson, 13, null);
 
       const pellLines = narrator.greet(sim, 'merchant', 'hub2_pell_sodium_clear');
-      expect(pellLines.map((l) => l.line).join(' ')).toMatch(/identical batch serial hash/i);
+      expect(pellLines.map((l) => l.line).join(' ')).toMatch(/the one number on all of them/i);
       completeConversation(narrator, 0);
 
       sim.world.set(Clock, { tick: 1460 });

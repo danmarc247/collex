@@ -3,15 +3,15 @@
 === interview_anselm
 You came a long way to ask me something. #speaker:anselm #line:interview_anselm_001
 * [Who authorized the rain? #line:interview_anselm_002]
-    The first order predates me. Every renewal since carries my signature. #speaker:anselm #line:interview_anselm_003
+    The first order's older than I am. All the ones after it have my name on. #speaker:anselm #line:interview_anselm_003
 * [Leave. #line:interview_anselm_004]
     -> DONE
 - -> DONE
 
 === interview_benedikt
-If you see a light under my door, leave it burning. #speaker:benedikt #line:interview_benedikt_001
+If you see a light under my door, leave it on, would you? #speaker:benedikt #line:interview_benedikt_001
 * [Even after curfew? #line:interview_benedikt_002]
-    Especially then. Some people only find the courage to knock in the dark. #speaker:benedikt #line:interview_benedikt_003
+    Especially then. Some people can only knock when it's dark. #speaker:benedikt #line:interview_benedikt_003
 * [Leave. #line:interview_benedikt_004]
     -> DONE
 - -> DONE
@@ -26,16 +26,16 @@ My watch is four minutes fast. Leave it. #speaker:bram #line:interview_bram_001
 
 === interview_dagny
 I'm on the air in thirty seconds. #speaker:dagny #line:interview_dagny_001
-* [Will you read the names of the missing? #line:interview_dagny_002]
+* [Will you read out the missing? #line:interview_dagny_002]
     Give me one I can verify. I'll find room before the weather. #speaker:dagny #line:interview_dagny_003
 * [Leave. #line:interview_dagny_004]
     -> DONE
 - -> DONE
 
 === interview_hollis
-Somebody has to put a price on a dry street. #speaker:hollis #line:interview_hollis_001
+Somebody has to put a price on a dry street. It's me, usually. #speaker:hollis #line:interview_hollis_001
 * [What does a dry street cost? #line:interview_hollis_002]
-    In lost work hours? Less than a wet one. In lost surveillance? Ask me off the record. #speaker:hollis #line:interview_hollis_003
+    In lost hours? Less than a wet one. In lost pictures? Ask me when I've got my coat on. #speaker:hollis #line:interview_hollis_003
 * [Leave. #line:interview_hollis_004]
     -> DONE
 - -> DONE
@@ -49,7 +49,7 @@ Keep your thumb off the transmit switch. #speaker:ines #line:interview_ines_001
 - -> DONE
 
 === interview_k03
-You sound different through the breathing mask. #speaker:k03 #line:interview_k03_001
+You sound different with the mask on. #speaker:k03 #line:interview_k03_001
 * [Did you sign the report? #line:interview_k03_002]
     I signed my name under the readings. They wanted it under the conclusion. #speaker:k03 #line:interview_k03_003
 * [Leave. #line:interview_k03_004]
@@ -57,9 +57,9 @@ You sound different through the breathing mask. #speaker:k03 #line:interview_k03
 - -> DONE
 
 === interview_kaz
-If this is about the quartermaster, file it in writing. #speaker:kaz #line:interview_kaz_001
+If it's about the quartermaster, put it in writing. #speaker:kaz #line:interview_kaz_001
 * [Where does the complaint go? #line:interview_kaz_002]
-    My desk. Spell the surname right this time. #speaker:kaz #line:interview_kaz_003
+    My desk. And spell the surname right this time, he's touchy. #speaker:kaz #line:interview_kaz_003
 * [Leave. #line:interview_kaz_004]
     -> DONE
 - -> DONE
@@ -83,13 +83,13 @@ I'm sorry. You shouldn't have seen that. #speaker:mirela #line:interview_mirela_
 === interview_nadia
 Boots by the door. The floor won't dry till morning. #speaker:nadia #line:interview_nadia_001
 * [Who slept here before me? #line:interview_nadia_002]
-    A man who hung his coat on the last peg. He said it was closer to the heat. #speaker:nadia #line:interview_nadia_003
+    A man who hung his coat on the last peg. He said it was nearer the heat. It isn't. #speaker:nadia #line:interview_nadia_003
 * [Leave. #line:interview_nadia_004]
     -> DONE
 - -> DONE
 
 === interview_octavia
-You can appeal the ration limit. Nobody ever does. #speaker:octavia #line:interview_octavia_001
+You can appeal the ration limit, you know. Nobody ever does. #speaker:octavia #line:interview_octavia_001
 * [What do I put on the form? #line:interview_octavia_002]
     Write night shift. Leave the diagnosis blank. I'll do the rest. #speaker:octavia #line:interview_octavia_003
 * [Leave. #line:interview_octavia_004]

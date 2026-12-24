@@ -55,7 +55,7 @@ export const NAV = { maxCost: 2 * 60, straight: 2, diagonal: 3 } as const;
 
 /** Lines the simulation emits in bark events. */
 export const BARKS = {
-  leash: { speaker: 'understudy', line: 'Target lost. Returning to post.' },
-  summon: { speaker: 'understudy', line: 'All units, converge.' },
+  leash: { speaker: 'understudy', line: 'Lost him. Going back to my spot.' },
+  summon: { speaker: 'understudy', line: 'Over here, all of you.' },
   frozen: { speaker: 'intercom', line: 'Sorry. Sorry. Restarting the cycle.' },
 } as const;

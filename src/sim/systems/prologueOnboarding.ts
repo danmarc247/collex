@@ -100,7 +100,7 @@ const SKIPPED_PENDING_BRIEFING_STATE: PrologueState = Object.freeze({
 const PROMPT_MOVE: PrologueHudPrompt = Object.freeze({
   step: 'move',
   speaker: 'k04-internal',
-  line: 'Chassis K-04 online. Signal trace points down-corridor toward Outpost-04.',
+  line: "I'm up. There's a signal at the far end of this corridor. Outpost-04, if it's still there.",
   objective: 'Walk 4.0 m down the corridor',
   gateOpen: false,
 });
@@ -108,7 +108,7 @@ const PROMPT_MOVE: PrologueHudPrompt = Object.freeze({
 const PROMPT_DASH: PrologueHudPrompt = Object.freeze({
   step: 'dash',
   speaker: 'k04-internal',
-  line: 'Actuators responsive. Clear the flooded seam.',
+  line: "Legs work. I'd rather not stand in that water. One quick push and I'm over.",
   objective: 'Trigger 1 dodge-dash',
   gateOpen: false,
 });
@@ -116,7 +116,7 @@ const PROMPT_DASH: PrologueHudPrompt = Object.freeze({
 const PROMPT_COMBAT: PrologueHudPrompt = Object.freeze({
   step: 'combat',
   speaker: 'k04-internal',
-  line: 'Three perimeter drones blocking the conduit. Clear the path to Outpost-04.',
+  line: "Three drones, and they're in the way. They used to let me through.",
   objective: 'Defeat 3 perimeter drones',
   gateOpen: false,
 });
@@ -124,7 +124,7 @@ const PROMPT_COMBAT: PrologueHudPrompt = Object.freeze({
 const PROMPT_PICKUP: PrologueHudPrompt = Object.freeze({
   step: 'pickup_and_equip',
   speaker: 'k04-internal',
-  line: 'Standard-issue hardware dropped. Recover and equip it before the checkpoint.',
+  line: "One of them was carrying something. It's not much, but it beats walking in with nothing.",
   objective: 'Pick up Common sample item',
   gateOpen: false,
 });
@@ -132,7 +132,7 @@ const PROMPT_PICKUP: PrologueHudPrompt = Object.freeze({
 const PROMPT_EQUIP: PrologueHudPrompt = Object.freeze({
   step: 'pickup_and_equip',
   speaker: 'k04-internal',
-  line: 'Standard-issue hardware dropped. Recover and equip it before the checkpoint.',
+  line: "One of them was carrying something. It's not much, but it beats walking in with nothing.",
   objective: 'Equip Common sample item',
   gateOpen: false,
 });
@@ -140,7 +140,7 @@ const PROMPT_EQUIP: PrologueHudPrompt = Object.freeze({
 const PROMPT_ENTER_HUB: PrologueHudPrompt = Object.freeze({
   step: 'enter_hub',
   speaker: 'k04-internal',
-  line: 'Loadout synced. Outpost-04 entry gate unsealed—step inside.',
+  line: "That fits. The gate's open, and somebody has left a light on.",
   objective: 'Enter Outpost-04 Entry Gate',
   gateOpen: true,
 });
@@ -148,7 +148,7 @@ const PROMPT_ENTER_HUB: PrologueHudPrompt = Object.freeze({
 const PROMPT_COMPLETE_PENDING_BRIEFING: PrologueHudPrompt = Object.freeze({
   step: 'complete',
   speaker: 'k04-internal',
-  line: 'Outpost-04 airlock sealed. Report for Sector 1 briefing.',
+  line: "I'm in. It's warmer here. Someone will want to talk to me first.",
   objective: 'Complete Outpost-04 Hub briefing',
   gateOpen: true,
 });
@@ -156,7 +156,7 @@ const PROMPT_COMPLETE_PENDING_BRIEFING: PrologueHudPrompt = Object.freeze({
 const PROMPT_COMPLETE_UNLOCKED: PrologueHudPrompt = Object.freeze({
   step: 'complete',
   speaker: 'k04-internal',
-  line: 'Briefing logged. Outpost-04 transit to Sector 1 Zone 1 unlocked.',
+  line: "I know where I'm going now. The lift to the first zone is running.",
   objective: 'Deploy to Sector 1 Zone 1 (Corroded Noir)',
   gateOpen: true,
 });

@@ -4,6 +4,40 @@
 
 Two registers, cut against each other. The first is slow and contemplative: long silences, rooms that seem to remember, water on every surface, objects looked at for too long, time felt as weight, questions that are not answered, a place that rearranges itself around the one who walks it. The second is pulp serial: titled chapters told out of order with on-screen cards, long digressive banal small talk (vending machine coffee, umbrella margins, the correct way to fall down) that turns menacing, sudden violence after talk, an unreliable chronology the player slowly re-sorts, and ordinary objects that change meaning every time they return. The tone is deadpan, dry, corporate, a little weird. It is science fiction only.
 
+## Human voice
+
+Owner, 24 December 2026: the conversations were far too cold and technical. The staging stays deadpan and slightly off. The people in it do not talk like their equipment.
+
+1. **Speak to him first.** They notice how he looks, ask, remember what he said last time, get tired, worry, change the subject. The work comes second.
+2. **Put a thing in the line.** A wet sleeve, a cup gone cold, rain in the vents. At most one technical term per line, and only one that a person at that job would say aloud.
+3. **Talk, not a report.** Contractions, uneven sentences, a thought left unfinished. If a line would fit on a label, rewrite it.
+4. **Kindness is small and practical.** Someone puts a spare seal in his pocket. Nobody explains a feeling, names a lesson or says anything about people in general.
+5. **Trust changes what they risk.** Cold: brisk, still a person. Neutral: they remember him. Warm: they worry and bend a rule. Confidant: they say the thing they have been avoiding.
+6. **K-04 stays short.** His answers sound like something he would say. Labels that open a service stay plain.
+7. **Leave out** puns, quips, pet names, cheer with exclamation marks and therapy talk. If a line is pleased with itself, cut it.
+8. **Same length.** Keep a rewrite within about 15 percent. Directions, keys and what a station does stay in.
+
+| Speaker | How they talk |
+|---|---|
+| Pell | Talks to fill the quiet, fusses with food and drink, goes short when he is frightened |
+| Kroll | Night shift. Few words, dry. Remembers every voice she has had on the line |
+| Solis | Exact because she worries. Tells him to hold still, asks where it hurts |
+| Marguerite | Blunt and physical. Gives orders, then something useful |
+| Philippa | Formal and careful. Stops one sentence early |
+| Odalys | Counts. Talks about objects through the people who wore them |
+| Teddy | Listens more than he talks and breaks off to hear something |
+| Sunil | Chatty through a slot, glad of company, tries not to show it |
+| Ludo | Tired feet, end of the day, never in a hurry |
+
+| Before | After |
+|---|---|
+| Rough extraction from the lower deck, K-04. Medical logged a full chassis reset before your pulse stabilized. | Rough extraction from the lower deck, K-04. They had you on the table a good while before your pulse came back. |
+| Telemetry bus is live. Verify your transponder ping before stepping onto the grate. | Say something, so I know your radio works. Then you can step on the grate. |
+| Good posture on the bench. Hold still while I check your visor rangefinder. | You're favouring that shoulder. Hold still, I'll do the visor first. |
+| Drop the damaged hardware on the anvil. We will hammer it straight. | Put it on the anvil, whatever state it's in. I've straightened worse. |
+| Verify the collar and pauldron seals before I deploy. | Check the collar for me. It pinches. |
+| Bulkhead locked. Which sector coordinates are we routing to? | It's locked till you tell me where. Take your time, I'm sitting down. |
+
 ## When the story changes
 
 Through Sector II, let K-04 investigate material harm. A hospital loses its reserve power. Someone bills three districts for the same delivery. Give witnesses reasons to speak or keep quiet. High trust, repeated deaths and friction cannot bring the reveal forward.

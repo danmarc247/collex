@@ -51,7 +51,7 @@ describe('how a talk is set', () => {
     expect(found).toMatchInlineSnapshot(`
       [
         "she says quietly.",
-        "she whispers loudly for the hall sensors—then drops her voice:",
+        "she says loudly for the hall sensors—then drops her voice:",
         "she says.",
         "he says calmly.",
         "she whispers to the quiet bench.",
@@ -64,7 +64,7 @@ describe('how a talk is set', () => {
         "he remarks.",
         "he adds quietly.",
         "Marguerite calls down from the gantry, loudly, for the sensors. Then, lower:",
-        "Marguerite calls softly from the gantry above—lifting her unpowered sodium lamp so you can see the door beyond the wall.",
+        "Marguerite calls softly from the gantry above.",
         "he says to the empty desk above him.",
         "he says, working the licorice out of a back tooth.",
         "Benedikt says between coughs.",

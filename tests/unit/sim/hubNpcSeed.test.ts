@@ -16,9 +16,9 @@ test('seed 67890 gives these callsigns and barks, without Math.random()', () => 
   expect({ callsigns, barks }).toMatchInlineSnapshot(`
     {
       "barks": [
-        "OUTPOST-04 STORES // Sodium-cooled capacitors logged at 84% tolerance. Verify serial stamps before transit.",
-        "Bench NX-04: Infrared targeting reticle drifting 0.4 milliradians off zero. K-04 visor sync remains within spec.",
-        "CONDUIT MONITOR // Checksum drift across node 04 under Cryo-Bulkhead 11. Archival ledger stamped and verified.",
+        "The bottom shelf won't shut properly. I'll do it after my coffee.",
+        "Where did I put my cloth? The little prism has fogged up again.",
+        "A lamp keeps flickering out by the transit ring. This pen is nearly finished.",
       ],
       "callsigns": [
         "QM-04-E9",
