@@ -1,8 +1,7 @@
 /** What clearing the boss of a Zone pays: currency at once, one piece of gear on the floor. */
 import type { Entity } from 'koota';
-import { generateItem, type Tier } from '../items';
-import { maxEligibleTierForLevel } from '../items/dynamicRarityScaling';
-import { Position } from '../traits';
+import { generateItem, maxEligibleTierForLevel, type Tier } from '../items';
+import { Position } from '../world/traits';
 import { inventory, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
 import type { BossLootPayout, WorldPoint } from './sectorClearance';

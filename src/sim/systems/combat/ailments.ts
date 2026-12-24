@@ -1,6 +1,6 @@
 import type { Entity } from 'koota';
-import { sectorTileset } from '../../enemies/tilesets';
-import { Enemy } from '../../traits';
+import { sectorTileset } from '../../enemies';
+import { Enemy } from '../../world/traits';
 import {
   type ApplyEnemyAilmentResult,
   applyEnemyAilmentBuildup,

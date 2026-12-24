@@ -1,8 +1,7 @@
 import { expect, test } from 'vitest';
-import { hexToWorld } from '../../src/sim/hex';
-import { fillField, UNREACHABLE } from '../../src/sim/nav';
-import { createRng } from '../../src/sim/rng';
-import { routeBetween } from '../../src/sim/route';
+import { createRng, hexToWorld } from '../../src/sim/core';
+import { fillField, UNREACHABLE } from '../../src/sim/world/nav';
+import { routeBetween } from '../../src/sim/world/route';
 
 test('Largest grid', async ({ bench }) => {
   const w = 176;

@@ -1,7 +1,7 @@
 /** Burn auras of living enemies: one radius for the damage rule and for the marker. Spec: combat-fairness. */
 import type { World } from 'koota';
-import { ACT2_AFFIX_DEFS } from '../enemies/act2FoundryRoster';
-import { Enemy, Position } from '../traits';
+import { ACT2_AFFIX_DEFS } from '../enemies';
+import { Enemy, Position } from '../world/traits';
 import { getEnemyLiveState } from './combat';
 
 /** Heat around a Foundry Smelter. */

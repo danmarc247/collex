@@ -1,6 +1,6 @@
 /** Gives a summoned enemy a trait the way a campaign floor does, for the debug console. */
 import type { Entity } from 'koota';
-import type { SimInternal } from './systems/internal';
+import type { SimInternal } from './systems';
 
 /**
  * A volatile foundry brute: burn aura while it lives, marked blast when it dies. Must run before the

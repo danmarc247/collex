@@ -1,6 +1,6 @@
 import { observedEnemy, observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
 import { ENEMY_STATS, PLAYER } from '../../../sim/tuning';
+import type { Sim } from '../../../sim/world/sim';
 
 export const CLOAK = {
   /** Share of the figure that is gone while cloaked; the rest is a trace that can still be found. */

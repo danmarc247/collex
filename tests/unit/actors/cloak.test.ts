@@ -5,10 +5,10 @@ import { expect, test } from 'vitest';
 import { CLOAK, CloakView } from '../../../src/game/view/actors/cloak';
 import { Drones } from '../../../src/game/view/actors/drones';
 import { FigureBatches } from '../../../src/game/view/actors/figureBatches';
-import { noActions } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
 import { forceSector3Affix, readSector3Behaviours } from '../../../src/sim/systems/sector3Behaviours';
-import { Enemy, Health, Position, PrevPosition } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Position, PrevPosition } from '../../../src/sim/world/traits';
 import { foeInSight, galleryArena, playerPos, run } from '../fx/sectors/arena';
 
 test('far away it fades out, and it comes back when the cloak ends', () => {

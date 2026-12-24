@@ -1,6 +1,6 @@
 /** Sector III: the enemy archetypes with their role and energy shield. */
 
-import type { EnemyKind } from '../../level';
+import type { EnemyKind } from '../../../shared/worldVocab';
 import { ACT3_ENEMY_ROSTER, type Act3EnemyArchetypeDef, type Act3EnemyKind } from '../act3GalleryRoster';
 
 export type Sector3AttackRole = 'melee' | 'ranged_optic' | 'flanker' | 'suppressor' | 'elite';

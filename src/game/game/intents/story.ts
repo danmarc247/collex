@@ -1,5 +1,5 @@
 /** An answer in a talk: the story goes on, and what it means for the two meters reaches the simulation. */
-import type { Command } from '../../../sim/actions';
+import type { Command } from '../../../sim/world/actions';
 import type { GameModules } from '../../modules';
 
 export function createStoryIntent(deps: {

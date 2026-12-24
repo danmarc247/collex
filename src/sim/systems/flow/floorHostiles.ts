@@ -1,4 +1,4 @@
-import { Enemy, Position } from '../../traits';
+import { Enemy, Position } from '../../world/traits';
 import { must, type SimInternal } from '../internal';
 import {
   type HostileTrackingInput,

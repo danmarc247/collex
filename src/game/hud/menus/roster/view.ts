@@ -1,6 +1,6 @@
 /** What the parts of the roster share while the title screen is open. */
 
-import type { ChassisProfileId } from '../../../../sim/systems/chassisProfiles';
+import type { ChassisProfileId } from '../../../../sim/systems';
 import type { CharacterRosterState } from '../../../contracts/rosterStorage';
 import type { Ui } from '../../ui';
 

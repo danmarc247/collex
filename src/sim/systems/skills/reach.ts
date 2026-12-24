@@ -1,6 +1,6 @@
 /** How far a skill gets before a wall. */
 import { Tile } from '../../level';
-import { cellAt } from '../../nav';
+import { cellAt } from '../../world/nav';
 import type { SimInternal } from '../internal';
 
 export function maxWallFreeRange(

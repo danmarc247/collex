@@ -20,11 +20,11 @@ import {
   resolveAct5Affix,
   rollAct5EliteAffix,
   stepAct5TemporalDistortionFields,
-} from '../enemies/act5CollapseRoster';
+} from '../enemies';
 import type { EnemyKind } from '../level';
-import { lineOfSight } from '../nav';
-import type { Sim } from '../sim';
-import { Body, Clock, Enemy, Health, Player, Position } from '../traits';
+import { lineOfSight } from '../world/nav';
+import type { Sim } from '../world/sim';
+import { Body, Clock, Enemy, Health, Player, Position } from '../world/traits';
 import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { BARRAGE_WARN_STEPS, type BarrageState, stepBarrage } from './arbiterBarrage';

@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
-import { walkable } from '../../../src/sim/nav';
 import { blockAt, CREW_WANDER, move, shiftStep } from '../../../src/sim/npc/routines';
-import { walkableLine } from '../../../src/sim/route';
 import { npcStep } from '../../../src/sim/systems/npcs';
-import { Body, Health, Npc, Position, VendorStock } from '../../../src/sim/traits';
+import { walkable } from '../../../src/sim/world/nav';
+import { walkableLine } from '../../../src/sim/world/route';
+import { Body, Health, Npc, Position, VendorStock } from '../../../src/sim/world/traits';
 import { actions, inv, makeSim, must, placePlayer, player, run } from './helpers';
 
 function setup(seed = 7, depth = 0) {

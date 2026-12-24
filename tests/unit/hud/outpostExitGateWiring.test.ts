@@ -9,7 +9,6 @@ import { createUi } from '../../../src/game/hud/ui';
 import { CHAPTERS, resolveGreetingKnot } from '../../../src/game/story/table';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { applySave, sectorProgressToSave, toSave } from '../../../src/sim/save';
-import type { Sim } from '../../../src/sim/sim';
 import { getSector1Progress } from '../../../src/sim/systems/flow';
 import { ensureSector1State } from '../../../src/sim/systems/flowState';
 import {
@@ -19,6 +18,7 @@ import {
   OUTPOST_2_HUB_ID,
   type Sector1ZoneId,
 } from '../../../src/sim/systems/sectorProgress';
+import type { Sim } from '../../../src/sim/world/sim';
 
 class StubElement {
   tagName: string;

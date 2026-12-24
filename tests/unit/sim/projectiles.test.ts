@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { Paint } from '../../../src/sim/events';
 import { Tile } from '../../../src/sim/level/schema';
-import { cellAt } from '../../../src/sim/nav';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { projectileStep } from '../../../src/sim/systems/projectiles';
+import { ENEMY } from '../../../src/sim/tuning';
+import { Paint } from '../../../src/sim/world/events';
+import { cellAt } from '../../../src/sim/world/nav';
 import {
   Body,
   Enemy,
@@ -14,8 +15,7 @@ import {
   Projectile,
   PropEntity,
   Velocity,
-} from '../../../src/sim/traits';
-import { ENEMY } from '../../../src/sim/tuning';
+} from '../../../src/sim/world/traits';
 import { hpOf, must, placePlayer, player, refSim, spawn } from './helpers';
 
 function spawnTestProjectile(

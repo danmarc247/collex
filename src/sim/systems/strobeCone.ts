@@ -1,8 +1,8 @@
 /** The light cone of the third Prop-Tool hit: it staggers and deals no damage. Spec: floodlight-strobe. */
 import type { Entity } from 'koota';
-import { lineOfSight } from '../nav';
-import { Body, Enemy, Position } from '../traits';
 import { STROBE } from '../tuning';
+import { lineOfSight } from '../world/nav';
+import { Body, Enemy, Position } from '../world/traits';
 import { addStagger } from './bossAilmentLimits';
 import { isBossInvulnerable } from './bossChoreography';
 import { createEnemyMap } from './enemyMap';

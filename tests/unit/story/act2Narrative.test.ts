@@ -15,7 +15,7 @@ import type { StationKind } from '../../../src/sim/level/schema';
 import { ACT2_OPERATOR_BEATS, resolveOperatorInteraction } from '../../../src/sim/npc/hubInteractionRouter';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
-import { Clock } from '../../../src/sim/traits';
+import { Clock } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, runState } from '../sim/helpers';
 import { walk } from './helpers';
 

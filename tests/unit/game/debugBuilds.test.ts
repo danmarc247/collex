@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import { DEBUG_WEAPONS } from '../../../src/shared/debugBuilds';
 import { SECTOR_CATALOG } from '../../../src/shared/sectorCatalog';
-import { type DebugCommand, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { CHASSIS_PROFILE_IDS, getActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
@@ -9,6 +8,7 @@ import { inventory, run } from '../../../src/sim/systems/internal';
 import { xpForLevel } from '../../../src/sim/systems/rating';
 import { resolveSkillEligibility } from '../../../src/sim/systems/skills/eligibility';
 import { getSkillLoadout } from '../../../src/sim/systems/skills/loadout';
+import { type DebugCommand, noActions } from '../../../src/sim/world/actions';
 
 function fixture() {
   const sim = createSim({ seed: 7, scene: 'hub' });

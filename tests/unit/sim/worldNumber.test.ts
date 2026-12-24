@@ -1,13 +1,13 @@
 /** The simulation depends on seed and input only, not on how many simulations are alive (Collex-iy2p). */
 import { afterEach, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { getEnemyLiveState } from '../../../src/sim/systems/combat';
 import { deploySector2Zone, deploySector3Zone } from '../../../src/sim/systems/flow';
 import { ensureSector2State } from '../../../src/sim/systems/flowState';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Enemy, Health } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health } from '../../../src/sim/world/traits';
 
 const sims: SimInternal[] = [];
 afterEach(() => {

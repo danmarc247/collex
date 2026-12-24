@@ -1,6 +1,6 @@
-import { Paint } from '../events';
 import { Surface } from '../level';
-import { DODGE } from '../tuning/player';
+import { DODGE } from '../tuning';
+import { Paint } from '../world/events';
 
 /** Fixed simulation step duration in seconds (60 Hz). */
 export const LOCOMOTION_STEP_S = 1 / 60;

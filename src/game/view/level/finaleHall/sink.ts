@@ -3,7 +3,7 @@
  * part sinks smoothly while the camera comes round to its outer side.
  */
 import { cameraPosition, positionLocal, smoothstep, vec2, vec3 } from 'three/tsl';
-import type { FloatNode, Vec2Node, Vec3Node } from '../../../../engine/fx/tsl';
+import type { FloatNode, Vec2Node, Vec3Node } from '../../../../engine/fx';
 import { HALL } from './layout';
 
 const DEEP = 12;

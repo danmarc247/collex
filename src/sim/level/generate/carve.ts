@@ -1,4 +1,4 @@
-import type { Rng } from '../../rng';
+import type { Rng } from '../../core';
 import { type LevelBuilder, type Rect, rectCenter } from '../builder';
 import { fastHexDist } from '../placement/grid';
 import type { scatter } from '../scatter';

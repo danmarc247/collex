@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { type Command, noActions } from '../../../src/sim/actions';
 import type { Sector2ProgressionOps } from '../../../src/sim/content/contracts';
 import { getSectorOps } from '../../../src/sim/content/registry';
 import { createSim, destroySim } from '../../../src/sim/create';
@@ -18,7 +17,6 @@ import {
 } from '../../../src/sim/enemies/sector2Roster';
 import { generateItem } from '../../../src/sim/items';
 import { applySave, parseSave, sectorProgressToSave, toSave } from '../../../src/sim/save';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import {
   HEAT_SHIELD_CALIBRATION_TIERS,
@@ -44,7 +42,9 @@ import type { SimInternal } from '../../../src/sim/systems/internal';
 import { rollSector2Drops } from '../../../src/sim/systems/loot';
 import { createSector2ProgressState, markSector2ZoneCleared } from '../../../src/sim/systems/sector2Progress';
 import { createSectorProgressState, markZoneCleared } from '../../../src/sim/systems/sectorProgress';
-import { Clock, Drop, Enemy, Health, Inventory, Position, Run } from '../../../src/sim/traits';
+import { type Command, noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Clock, Drop, Enemy, Health, Inventory, Position, Run } from '../../../src/sim/world/traits';
 
 const trackedSims: Sim[] = [];
 function makeSim(opts: Parameters<typeof createSim>[0]): SimInternal {

@@ -29,10 +29,10 @@ import {
   resolveAct4VellumPhantomAmbush,
   rollAct4EliteAffix,
   stepAct4OverexposureSweepState,
-} from '../enemies/act4BleachRoster';
+} from '../enemies';
 import type { EnemyKind } from '../level';
-import type { Sim } from '../sim';
-import { Body, Clock, Enemy, Facing, Health, Player, Position } from '../traits';
+import type { Sim } from '../world/sim';
+import { Body, Clock, Enemy, Facing, Health, Player, Position } from '../world/traits';
 import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { enemyDamage, hurtPlayer } from './combat';

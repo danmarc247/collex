@@ -6,7 +6,7 @@
  */
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { floatGeometry } from '../../../../engine/assets/floatGeometry';
+import { floatGeometry } from '../../../../engine/assets';
 import type { OperatorTask } from './operatorMotion';
 import { type HubOperatorGlbId, loadStationFile, toNodeMaterial } from './stationModels';
 import { createOperatorMaterial, SCREEN_PART, type StationPalette } from './stationPalette';

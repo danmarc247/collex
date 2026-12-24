@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { resetUsage, usageCount } from '../../../src/shared/usage';
-import { createRng } from '../../../src/sim/rng';
+import { createRng } from '../../../src/sim/core';
 import { SpatialIndex2D } from '../../../src/sim/spatial/flatbushIndex';
 
 describe('SpatialIndex2D (flatbush adapter)', () => {

@@ -9,9 +9,9 @@ import { CameraBasis } from '../../src/game/view/fx/shared';
 import { createKitMaterial } from '../../src/game/view/level/kit/kitMaterial';
 import { createProps } from '../../src/game/view/level/props/propsView';
 import { createLevelUniforms } from '../../src/game/view/level/uniforms';
-import type { SimEvent } from '../../src/sim/events';
 import type { Level, PropKind } from '../../src/sim/level/schema';
-import type { Sim } from '../../src/sim/sim';
+import type { SimEvent } from '../../src/sim/world/events';
+import type { Sim } from '../../src/sim/world/sim';
 
 let renderer: THREE.WebGPURenderer;
 let scene: THREE.Scene;

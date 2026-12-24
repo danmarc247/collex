@@ -1,5 +1,5 @@
 import type * as THREE from 'three/webgpu';
-import type { Sim } from '../../../sim/sim';
+import type { Sim } from '../../../sim/world/sim';
 import { resolveTileset } from '../level/tilesets';
 import {
   type BossModelSpec,

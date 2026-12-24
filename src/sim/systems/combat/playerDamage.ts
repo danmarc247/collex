@@ -1,7 +1,7 @@
 import type { Entity, World } from 'koota';
-import { ACT2_AFFIX_DEFS } from '../../enemies/act2FoundryRoster';
-import { Body, Enemy, Health, Player, Position } from '../../traits';
+import { ACT2_AFFIX_DEFS } from '../../enemies';
 import { BARKS, PLAYER } from '../../tuning';
+import { Body, Enemy, Health, Player, Position } from '../../world/traits';
 import { ailmentIncomingDamageMult, applyAilmentBuildup } from '../ailments';
 import { moveCircle } from '../collide';
 import { playerDamageMult } from '../combatHooks';

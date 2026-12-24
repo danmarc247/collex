@@ -1,6 +1,6 @@
 /** Crafting recipes of all outposts. */
 
-import { CURRENCY_NAMES, ONE_CIPHER_KEY } from '../../items/currencyNames';
+import { CURRENCY_NAMES, ONE_CIPHER_KEY } from '../../items';
 import type {
   CurrencyCost,
   OutpostRecipeId,

@@ -1,11 +1,11 @@
 /** What the sound engine hears about the game: volumes from the settings, events, and the mix for the place of the hero. */
 import type { AudioEngine, AudioMix, ListenerState } from '../../engine/audio/api';
 import type { MusicLoopDriver } from '../../engine/audio/musicHook';
-import type { SimEvent } from '../../sim/events';
-import { worldToHex } from '../../sim/hex';
+import { worldToHex } from '../../sim/core';
 import type { Zone } from '../../sim/level';
 import { observeWorld } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
+import type { SimEvent } from '../../sim/world/events';
+import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import type { Settings } from '../hud/state';
 import type { Point } from './targets';

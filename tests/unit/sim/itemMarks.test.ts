@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
 import { ItemSchema, SavedItemWithDefaultsSchema } from '../../../src/sim/items/itemSchema';
-import { createRng } from '../../../src/sim/rng';
 import { parseSave, parseSaveWithDefaults, resolveItemDefaults, toSave } from '../../../src/sim/save';
-import { Inventory } from '../../../src/sim/traits';
+import { Inventory } from '../../../src/sim/world/traits';
 
 test('junk and lock marks survive save and reload', () => {
   const sim = createSim({ seed: 7, scene: 'hub' });

@@ -1,7 +1,8 @@
 /** Prepares a fight for looking at the lasting skills, for the review jumps. */
-import type { Sim } from './sim';
-import type { SkillId } from './systems/skills';
-import { Enemy, Health, Inventory } from './traits';
+
+import type { SkillId } from './systems';
+import type { Sim } from './world/sim';
+import { Enemy, Health, Inventory } from './world/traits';
 
 const TOUGH = 4000;
 

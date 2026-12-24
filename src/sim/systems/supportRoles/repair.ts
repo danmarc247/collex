@@ -1,8 +1,8 @@
 /** The repairer: restores the health of one hurt ally in sight. Losing health interrupts it. */
 import type { Entity } from 'koota';
-import { SUPPORT } from '../../enemies/supportRoles';
-import { lineOfSight } from '../../nav';
-import { Enemy, Health, Position } from '../../traits';
+import { SUPPORT } from '../../enemies';
+import { lineOfSight } from '../../world/nav';
+import { Enemy, Health, Position } from '../../world/traits';
 import type { EnemyRec } from '../enemies/shared';
 import { emit, must, type SimInternal } from '../internal';
 import { type SupportOf, supportState } from './state';

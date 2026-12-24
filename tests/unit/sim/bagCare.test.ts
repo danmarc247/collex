@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import type { Command } from '../../../src/sim/actions';
 import { generateItem, INVENTORY_CAPACITY, type Tier } from '../../../src/sim/items';
 import { toSave } from '../../../src/sim/save';
 import { loadLevel, vendorStock } from '../../../src/sim/systems/flowState';
+import type { Command } from '../../../src/sim/world/actions';
 import { actions, inv, makeSim, must, placePlayer, run } from './helpers';
 
 function shop() {

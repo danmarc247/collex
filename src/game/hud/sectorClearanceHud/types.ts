@@ -1,6 +1,6 @@
 /** What the gauge shows, and its interface. */
 
-import type { SectorClearanceHudSnapshot } from '../../../sim/systems/sectorClearance';
+import type { SectorClearanceHudSnapshot } from '../../../sim/systems';
 
 export interface FloorDescentHudState {
   readonly currentFloor: number;

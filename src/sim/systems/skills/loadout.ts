@@ -1,5 +1,5 @@
-import type { Sim } from '../../sim';
-import type { SkillId } from '../skillIds';
+import type { SkillId } from '../../core';
+import type { Sim } from '../../world/sim';
 import { SKILL_DEFS } from './definitions.data';
 import { isSkillId } from './isSkillId';
 import { collectGrantedSkills } from './sources';

@@ -9,11 +9,11 @@ import {
   type SmallCorridorState,
   stepRoomPack,
   type Vec2XZ,
-} from '../../ai/enemyRoaming';
+} from '../../ai';
 import { type Room, roomAt, roomInMetres } from '../../level';
-import { cellAt } from '../../nav';
-import { Facing, Position } from '../../traits';
 import type { EnemyStats } from '../../tuning';
+import { cellAt } from '../../world/nav';
+import { Facing, Position } from '../../world/traits';
 import { getEnemyLiveState } from '../combat';
 import { createEnemyMap } from '../enemyMap';
 import { type EnemyExtra, must, type SimInternal } from '../internal';

@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
-import { type Actions, noActions } from '../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { buildLevel } from '../../src/sim/level';
 import type { EnemyKind } from '../../src/sim/level/schema';
 import { step } from '../../src/sim/step';
 import { spawnEnemy } from '../../src/sim/systems/combat';
-import { Player } from '../../src/sim/traits';
+import { type Actions, noActions } from '../../src/sim/world/actions';
+import { Player } from '../../src/sim/world/traits';
 
 const KINDS: EnemyKind[] = ['standin', 'standin', 'runner', 'drone', 'drone', 'enforcer', 'heretic'];
 

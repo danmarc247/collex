@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import {
   applySave,
@@ -29,8 +28,9 @@ import {
 } from '../../../src/sim/systems/sector3Progress';
 import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
 import { attemptBacktrackToFloor } from '../../../src/sim/systems/sectorFloorDescent';
-import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
-import { readGalleryRuntime } from '../../../src/sim/zones/galleryRuntime';
+import { readGalleryRuntime } from '../../../src/sim/systems/zones/galleryRuntime';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
 import { must } from './helpers';
 
 const liveSims: SimInternal[] = [];

@@ -1,7 +1,7 @@
 /** Sector II: ids, unlock levels and the level table of its three Zones. */
 
 import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
-import { BOSS_LEVEL_DELTA } from '../../systems/enemyLevelScaling';
+import { BOSS_LEVEL_DELTA } from '../enemyLevelScaling';
 
 export const SECTOR2_HUB_ID = SECTOR_CATALOG[2].hubTileset;
 

@@ -1,10 +1,5 @@
 /** The player's ailments: a summary that is replaced only when something it shows has changed. */
-import {
-  AILMENT_IDS,
-  type AilmentState,
-  type AilmentsSnapshot,
-  summarizeAilments,
-} from '../../sim/systems/ailments';
+import { AILMENT_IDS, type AilmentState, type AilmentsSnapshot, summarizeAilments } from '../../sim/systems';
 
 function changed(shown: AilmentsSnapshot, state: AilmentState): boolean {
   for (let i = 0; i < AILMENT_IDS.length; i++) {

@@ -13,7 +13,6 @@ import {
   parseLootFilter,
   presetFilter,
 } from '../../src/game/lootFilter';
-import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { generateItem } from '../../src/sim/items';
 import type { Affix, Item, ItemKind, Tier } from '../../src/sim/items/types';
@@ -22,7 +21,8 @@ import { summarize } from '../../src/sim/summary';
 import { spawnEnemy } from '../../src/sim/systems/combat';
 import { inventory } from '../../src/sim/systems/internal';
 import { spawnDrops } from '../../src/sim/systems/loot';
-import { Drop } from '../../src/sim/traits';
+import { noActions } from '../../src/sim/world/actions';
+import { Drop } from '../../src/sim/world/traits';
 
 const item = (tier: Tier, kind: ItemKind, over: Partial<Item> = {}): Item => ({
   id: 1,

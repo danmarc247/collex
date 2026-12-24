@@ -4,11 +4,11 @@ import { createMinimap } from '../../src/game/hud/minimap';
 import { EMPTY_FEED } from '../../src/game/hud/minimap/data';
 import { drawRoute } from '../../src/game/hud/minimap/routeLine';
 import { createMinimapFeed } from '../../src/game/hudSync/minimap';
-import { noActions } from '../../src/sim/actions';
+import { hexToWorld, worldToHex } from '../../src/sim/core';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
-import { hexToWorld, worldToHex } from '../../src/sim/hex';
-import { walkableLine } from '../../src/sim/route';
 import { step } from '../../src/sim/step';
+import { noActions } from '../../src/sim/world/actions';
+import { walkableLine } from '../../src/sim/world/route';
 
 const pin = (col: number, row: number) => ({ col, row, ...hexToWorld(col, row) });
 test('the minimap follows the last of two pins around a wall and clears on arrival', () => {

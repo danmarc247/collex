@@ -7,10 +7,10 @@
  */
 
 import type { BossPhase, TensionBand } from '../../shared/worldVocab';
-import { openingHostiles } from '../level/pointsOfInterest';
+import { openingHostiles } from '../level';
 import { round3 } from '../math/rounding';
-import type { Sim } from '../sim';
-import { Enemy, Health, Run } from '../traits';
+import type { Sim } from '../world/sim';
+import { Enemy, Health, Run } from '../world/traits';
 import { getBossPhase } from './bossChoreography';
 import { getSector1FloorDescent } from './flow';
 

@@ -1,5 +1,5 @@
-import { hexToWorld } from '../../hex';
-import { cellAt, fillField, type NavGrid, UNREACHABLE } from '../../nav';
+import { hexToWorld } from '../../core';
+import { cellAt, fillField, type NavGrid, UNREACHABLE } from '../../world/nav';
 import type { Act2FoundryHazardState } from './types';
 
 /** The authored coordinates predate generated floors. Preserve a usable centre,

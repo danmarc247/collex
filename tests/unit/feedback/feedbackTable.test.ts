@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { applyFeedback, feedbackFor } from '../../../src/game/feedback';
 import { loadUiOptionsSync, storeUiOptionsSync } from '../../../src/game/storage';
-import type { SimEvent } from '../../../src/sim/events';
+import type { SimEvent } from '../../../src/sim/world/events';
 
 const pos = { x: 1, z: 2 };
 const hit = {

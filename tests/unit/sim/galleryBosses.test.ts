@@ -4,7 +4,7 @@ import { LATE_BOSS_ZONE_IDS, LATE_ZONE_BOSS_PROFILES } from '../../../src/sim/en
 import { step } from '../../../src/sim/step';
 import { getActiveLiveBossTelegraphs, registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import { damageEnemy } from '../../../src/sim/systems/combat';
-import { Health } from '../../../src/sim/traits';
+import { Health } from '../../../src/sim/world/traits';
 import { actions, invulnerable, must, refSim, spawn } from './helpers';
 
 describe('late zone bosses', () => {

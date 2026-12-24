@@ -1,5 +1,5 @@
 /** Sector IV: Blank Allowance, Plotted Course, Frost Escrow. */
-import { Body, Enemy, Player, Position, PrevPosition, Projectile } from '../../../traits';
+import { Body, Enemy, Player, Position, PrevPosition, Projectile } from '../../../world/traits';
 import { moveEnemy } from '../../collide';
 import { emit, must, type SimInternal } from '../../internal';
 import { distanceToSegment } from '../geometry';

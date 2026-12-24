@@ -1,14 +1,14 @@
 /** Sector I from the gate of Outpost-04: zones, locks, floors, boss, and the closed way to Sector II. */
 import { describe, expect, test } from 'vitest';
 import { buildSector1GateState, sameSector1Gate } from '../../../src/game/contracts/sector1Gate';
-import type { Command } from '../../../src/sim/actions';
 import type { SimInternal } from '../../../src/sim/create';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { getSector1FloorDescent } from '../../../src/sim/systems/flow';
 import { SECTOR1_ZONE_IDS, type Sector1ZoneId } from '../../../src/sim/systems/sectorProgress';
-import { Enemy, Health, Run } from '../../../src/sim/traits';
+import type { Command } from '../../../src/sim/world/actions';
+import { Enemy, Health, Run } from '../../../src/sim/world/traits';
 import { actions, invulnerable, makeSim, must, placePlayer, run, runState } from './helpers';
 
 const send = (sim: SimInternal, ...commands: Command[]) => step(sim, actions({ commands }));

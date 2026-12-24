@@ -33,5 +33,5 @@
   "src/sim/systems/sector4Behaviours.ts": 708,
   "src/sim/systems/sector5Behaviours.ts": 607,
   "src/sim/systems/sectorFloorDescent.ts": 719,
-  "src/sim/zones/opticZones.ts": 688
+  "src/sim/systems/zones/opticZones.ts": 688
 }

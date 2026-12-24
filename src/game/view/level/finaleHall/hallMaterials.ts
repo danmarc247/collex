@@ -19,7 +19,7 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { FloatNode, Vec2Node, Vec3Node } from '../../../../engine/fx/tsl';
+import type { FloatNode, Vec2Node, Vec3Node } from '../../../../engine/fx';
 import type { LevelUniforms } from '../uniforms';
 import { HALL } from './layout';
 import { sunkPosition } from './sink';

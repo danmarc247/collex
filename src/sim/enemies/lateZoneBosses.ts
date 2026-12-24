@@ -2,9 +2,10 @@
  * Fight profiles of the zone bosses of Sectors III to V: name, sounds, shockwave and the telegraphed
  * attacks `bossChoreography.ts` may pick in each phase. The finale boss has its own module.
  */
-import type { BossPatternId, BossPhase } from '../ai/bossChoreography';
+
 import { ACT4_CAPSTONE_BOSS_SPEC, ACT4_ZONE_BOSS_SPECS } from './act4BleachRoster';
 import { ACT5_ZONE_BOSS_SPECS } from './act5CollapseRoster';
+import type { BossPatternId, BossPhase } from './bossChoreography';
 import { TILESET_ECOLOGIES } from './ecology';
 import { SECTOR3_ZONE_BOSS_PROFILES, SECTOR3_ZONE_IDS } from './sector3Roster';
 

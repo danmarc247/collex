@@ -1,7 +1,14 @@
 import { z } from 'zod';
-import { addItem, INVENTORY_CAPACITY, type InventoryState, type Item, MAX_STIMS, removeItem } from '../items';
-import { ItemSchema } from '../items/itemSchema';
-import { stimPrice } from './index';
+import {
+  addItem,
+  INVENTORY_CAPACITY,
+  type InventoryState,
+  type Item,
+  ItemSchema,
+  MAX_STIMS,
+  removeItem,
+} from '../items';
+import { stimPrice } from './stimPrice';
 
 /** Number of tabs in the Outpost-04 persistent stash locker. */
 export const STASH_TABS = 3;

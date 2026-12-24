@@ -2,14 +2,15 @@
  * Turns single stand-ins of finished packs into support enemies. It runs on its own random stream after
  * all packs stand, so the number, kind and place of the enemies stay as they are.
  */
+
+import { createRng, deriveSeed } from '../../core';
 import {
   SUPPORT_FROM_ZONE,
   SUPPORT_KIND,
   SUPPORT_PLACEMENT,
   type SupportRole,
   supportRolesOf,
-} from '../../enemies/supportRoles';
-import { createRng, deriveSeed } from '../../rng';
+} from '../../enemies';
 import type { Spawn } from '../schema';
 
 export function placeSupportRoles(spawns: Spawn[], zoneId: string, seed: number): void {

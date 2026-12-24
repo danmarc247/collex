@@ -1,13 +1,13 @@
 /** Shared slot and eligibility data for the action dock and loadout panel. */
 import type { ItemSlot } from '../../sim/items';
-import type { ChassisProfileId } from '../../sim/systems/chassisProfiles';
 import type {
+  ChassisProfileId,
   SkillEligibilityResult,
   SkillId,
   SkillPhase,
   SkillSlotState,
   SkillSourceSlot,
-} from '../../sim/systems/skills';
+} from '../../sim/systems';
 
 export interface SkillBarEquippedItemRef {
   readonly id: number;

@@ -1,5 +1,5 @@
 /** Feedback Loop and Dead Channel: what a skill does with them. */
-import { Body, Enemy, Player, Position } from '../../traits';
+import { Body, Enemy, Player, Position } from '../../world/traits';
 import { moveCircle } from '../collide';
 import { emit, must, type SimInternal } from '../internal';
 import type { SkillEvent, SkillLoadoutState } from '../skills';

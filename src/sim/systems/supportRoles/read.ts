@@ -1,7 +1,7 @@
 /** What the view may know about a support enemy. */
 import type { Entity, World } from 'koota';
-import { SUPPORT } from '../../enemies/supportRoles';
-import { Clock, Enemy } from '../../traits';
+import { SUPPORT } from '../../enemies';
+import { Clock, Enemy } from '../../world/traits';
 import { shieldUp } from './shield';
 import { supportState } from './state';
 

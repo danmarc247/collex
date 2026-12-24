@@ -6,7 +6,7 @@
  * Enforces fog-of-war visibility modes (`visible` | `revealed` | `always`), legend category
  * filtering, priority ordering, and fault isolation (a throwing provider is skipped safely).
  */
-import { worldToHex } from '../../../sim/hex';
+import { worldToHex } from '../../../sim/core';
 import type { HudState } from '../state';
 import type { IconKind, ProviderShape } from './icons';
 import type { FogLayer } from './staticLayer';

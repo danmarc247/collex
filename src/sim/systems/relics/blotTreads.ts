@@ -1,7 +1,8 @@
 /** Blot Treads: a dodge that crosses paint staggers normal enemies within 1 m of its path. */
-import { Paint } from '../../events';
-import { Body, Enemy, Position } from '../../traits';
+
 import { DODGE } from '../../tuning';
+import { Paint } from '../../world/events';
+import { Body, Enemy, Position } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 import { paintAt } from '../paint';
 import { distanceToSegment } from './geometry';

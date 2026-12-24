@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { forceSector4Affix } from '../../../src/sim/systems/sector4Behaviours';
-import { Player } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Player } from '../../../src/sim/world/traits';
 import { equipFighter } from '../fixtures/fighter';
 import { ScriptedPlayer } from '../playthrough/campaign/scriptedPlayer';
 import { must, playerPos, refSim } from './helpers';

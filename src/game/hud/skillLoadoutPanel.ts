@@ -4,20 +4,18 @@
  * Pure HUD view component: never mutates ECS or simulation state directly.
  * Emits all loadout changes via `onAssignSkill` / `onSwapSlots` callbacks.
  */
-import type { LoadoutCatalysts } from '../../sim/systems/loadoutPreview';
-import './skillLoadoutPanel.css';
 import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
   DEFAULT_CHASSIS_PROFILE_ID,
-} from '../../sim/systems/chassisProfiles';
-import {
   type EquippedItemsMap,
+  type LoadoutCatalysts,
   SKILL_DEFS,
   type SkillEligibilityResult,
   type SkillId,
   type SkillSlotIndex,
-} from '../../sim/systems/skills';
+} from '../../sim/systems';
+import './skillLoadoutPanel.css';
 import { clear, focusFirst, h, setAttr, setHidden, setText, toggleClass, trapTab } from './dom';
 import type { SkillBarSlotSource, SkillBarViewModel } from './skillBarModel';
 import { renderSkillNumbers, skillCooldownText, skillNumbers } from './skillNumbers';

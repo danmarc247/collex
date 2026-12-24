@@ -1,6 +1,6 @@
 /** One slot of the roster: empty with a button for a new unit, or a unit to select or delete. */
 
-import { CHASSIS_PROFILES } from '../../../../sim/systems/chassisProfiles';
+import { CHASSIS_PROFILES } from '../../../../sim/systems';
 import {
   type CharacterSlot,
   DEFAULT_CHARACTER_CALLSIGN,

@@ -1,8 +1,8 @@
 /** Where the player is: the name of the place, the prompt of the station in reach and the tutorial. */
 import type { TraitRecord } from 'koota';
 import { placeName } from '../../sim/level';
-import type { Sim } from '../../sim/sim';
-import type { Run } from '../../sim/traits';
+import type { Sim } from '../../sim/world/sim';
+import type { Run } from '../../sim/world/traits';
 import { onInspectionPad } from '../contracts/inspectionPad';
 import { nearTelemetryWall } from '../contracts/telemetryWall';
 import type { HudState } from '../hud/state';

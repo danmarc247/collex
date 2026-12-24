@@ -1,10 +1,10 @@
 /** The guard of a floor's exit in its real room, with its escort, played by the scripted fighter. */
 import type { Entity } from 'koota';
-import type { Command } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { wakePack } from '../../../src/sim/systems/combat';
-import { Enemy, Position } from '../../../src/sim/traits';
+import type { Command } from '../../../src/sim/world/actions';
+import { Enemy, Position } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { actions, must, placePlayer } from './helpers';
 import { alive, equipFighter, type Fighter, fightStep, nearestFoe } from './scriptedFighter';

@@ -1,18 +1,16 @@
 /** Every enemy gets through every way the flow field uses (Collex-hwbs). */
 import { describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
-import { ENEMY_INERTIA_PROFILES, stepEnemyHexMove } from '../../../src/sim/ai/enemyLocomotion';
-import { freeSteps, roomySteps, terrainRadius } from '../../../src/sim/bodyRoom';
-import { HEX_DIRS, hexToWorld } from '../../../src/sim/hex';
-import { cellAt, descend, fillField, UNREACHABLE } from '../../../src/sim/nav';
-import { createRng } from '../../../src/sim/rng';
-import type { NavGrid } from '../../../src/sim/sim';
+import { createRng, freeSteps, HEX_DIRS, hexToWorld, roomySteps, terrainRadius } from '../../../src/sim/core';
 import { step } from '../../../src/sim/step';
 import { circleFree } from '../../../src/sim/systems/collide';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
+import { ENEMY_INERTIA_PROFILES, stepEnemyHexMove } from '../../../src/sim/systems/enemyLocomotion';
 import { endZoneRun } from '../../../src/sim/systems/zoneRuns';
-import { Health, Position, Run } from '../../../src/sim/traits';
 import { ENEMY, ENEMY_STATS } from '../../../src/sim/tuning';
+import { noActions } from '../../../src/sim/world/actions';
+import { cellAt, descend, fillField, UNREACHABLE } from '../../../src/sim/world/nav';
+import type { NavGrid } from '../../../src/sim/world/sim';
+import { Health, Position, Run } from '../../../src/sim/world/traits';
 import { deployZone, enemiesOf } from '../fixtures/campaignRun';
 import { makeSim, must } from './helpers';
 
@@ -194,8 +192,8 @@ describe('body room', () => {
   });
 });
 
-import { bossDirection } from '../../../src/sim/bossRoute';
-import { invalidateFlow, updateFlow } from '../../../src/sim/nav';
+import { bossDirection } from '../../../src/sim/world/bossRoute';
+import { invalidateFlow, updateFlow } from '../../../src/sim/world/nav';
 
 test('large enemies detour around a one-cell doorway and refresh the route when cover breaks', () => {
   const nav = room((col, row) => col === 10 && row < 15 && row !== 8);

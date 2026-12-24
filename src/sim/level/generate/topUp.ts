@@ -1,7 +1,6 @@
-import type { TilesetEcology } from '../../enemies/ecology';
-import { sectorEcology } from '../../enemies/tilesets';
-import { hexToWorld, worldToHex } from '../../hex';
-import type { Rng } from '../../rng';
+import type { SectorTheme } from '../../../shared/worldVocab';
+import { hexToWorld, type Rng, worldToHex } from '../../core';
+import { sectorEcology, type TilesetEcology } from '../../enemies';
 import { type LevelBuilder, type Rect, rectCenter } from '../builder';
 import {
   blockWorldSeed,
@@ -26,7 +25,7 @@ import {
   OPENING_PROGRESS,
   type TemplateId,
 } from '../placementTuning';
-import { BUILD_136_DENSITY_PER_100, MAX_SPAWNS, SECTOR_PARAMS, type SectorTheme } from '../tuning';
+import { BUILD_136_DENSITY_PER_100, MAX_SPAWNS, SECTOR_PARAMS } from '../tuning';
 import { C_ESCORT_RADIUS, C_PACK_SEED_GAP, TILE_FLOOR, TILE_WALL } from './grid';
 import type { GenRoom, Roles } from './layout';
 

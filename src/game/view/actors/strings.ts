@@ -2,8 +2,8 @@
  * Player-facing text of the actors view: floating numbers and pickup lines. English, dry,
  * corporate-deadpan. Keep all wording here.
  */
-import { CURRENCY_NAMES, ONE_CIPHER_KEY } from '../../../sim/items/currencyNames';
-import type { DropKind } from '../../../sim/traits';
+import { CURRENCY_NAMES, ONE_CIPHER_KEY } from '../../../sim/items';
+import type { DropKind } from '../../../sim/world/traits';
 
 export const floatText = {
   hit: (amount: number): string => String(Math.max(1, Math.round(amount))),

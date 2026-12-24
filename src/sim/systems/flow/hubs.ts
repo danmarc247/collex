@@ -1,6 +1,6 @@
-import type { SceneId } from '../../actions';
 import { ensureDefaultSectorsRegistered, getHubModule } from '../../content/registry';
-import type { Sim } from '../../sim';
+import type { SceneId } from '../../world/actions';
+import type { Sim } from '../../world/sim';
 import { run } from '../internal';
 import { canTravelToHub, OUTPOST_2_HUB_ID } from '../sectorProgress';
 import { ensureSector1State } from './sector1/state';

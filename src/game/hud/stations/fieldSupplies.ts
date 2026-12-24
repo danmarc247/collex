@@ -1,11 +1,5 @@
 /** The two consumables of the Outpost II counter. They work on their own, so each row says when. */
-import {
-  CLEATS,
-  CLEATS_ID,
-  COOLANT,
-  COOLANT_ID,
-  OUTPOST2_CONSUMABLES,
-} from '../../../sim/systems/foundry/consumables';
+import { CLEATS, CLEATS_ID, COOLANT, COOLANT_ID, OUTPOST2_CONSUMABLES } from '../../../sim/systems';
 import { h } from '../dom';
 import { offer } from '../prices';
 import { STR } from '../strings';

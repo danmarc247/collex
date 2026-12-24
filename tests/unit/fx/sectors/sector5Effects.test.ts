@@ -10,7 +10,7 @@ import {
   SECTOR5_BEHAVIOUR,
   type Sector5Zone,
 } from '../../../../src/sim/systems/sector5Behaviours';
-import { Position, Projectile, Velocity } from '../../../../src/sim/traits';
+import { Position, Projectile, Velocity } from '../../../../src/sim/world/traits';
 import { covers, type DrawnFrame, drawer, foe, lateArena, type Mark, playerPos, run } from './arena';
 
 const cleanup: (() => void)[] = [];

@@ -18,8 +18,8 @@ import {
   type Sector1PacingProfile,
   type Sector1PacingZoneId,
 } from '../../../src/sim/systems/sectorFloorDescent';
-import { Enemy, Health } from '../../../src/sim/traits';
 import { SECTOR1_PACING } from '../../../src/sim/tuning';
+import { Enemy, Health } from '../../../src/sim/world/traits';
 import { actions, makeSim, must } from './helpers';
 
 const ZONE_SEQUENCE: readonly Sector1PacingZoneId[] = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];

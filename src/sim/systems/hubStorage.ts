@@ -3,29 +3,27 @@
  * Holds their state on the sim, applies their commands and feeds bounty progress from the step's events.
  * The rules themselves live in `economy/stash.ts`, `economy/loadouts.ts` and `hubBounties.ts`.
  */
-import type { Command } from '../actions';
+
 import {
   applyLoadoutPreset,
-  createEmptyLoadouts,
-  LOADOUT_PRESET_COUNT,
-  type LoadoutPreset,
-  saveLoadoutPreset,
-} from '../economy/loadouts';
-import {
   bulkScrapUnlockedTier1,
+  createEmptyLoadouts,
   createEmptyStash,
   depositToStash,
   executeQuickPrep,
+  LOADOUT_PRESET_COUNT,
+  type LoadoutPreset,
   type StashState,
   type StashTransferFailReason,
+  saveLoadoutPreset,
   scrapQuote,
   selectStashTab,
   withdrawFromStash,
-} from '../economy/stash';
+} from '../economy';
 import { addItem, INVENTORY_CAPACITY } from '../items';
-import type { ExtendedSaveData } from '../save';
-import type { Sim } from '../sim';
-import { Clock } from '../traits';
+import type { Command } from '../world/actions';
+import type { Sim } from '../world/sim';
+import { Clock } from '../world/traits';
 import { cleanseAilment, getAilmentState } from './ailments';
 import { liveSector1States, vendorStock } from './flowState';
 import {
@@ -39,9 +37,10 @@ import {
 } from './hubBounties';
 import { inventory, must, run, type SimInternal } from './internal';
 import { inActivePrologue } from './prologueStep';
+import type { ExtendedSaveData } from './saveBridges/types';
 import { applySkillLoadoutSave, serializeSkillLoadout } from './skills';
 
-declare module '../sim' {
+declare module '../world/sim' {
   interface Sim {
     stash?: StashState;
     loadouts?: (LoadoutPreset | null)[];

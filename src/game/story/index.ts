@@ -7,10 +7,10 @@
  */
 import { Story } from 'inkjs';
 import { markUsed } from '../../engine/libraryRegistry';
-import type { SceneId } from '../../sim/actions';
-import type { SimEvent } from '../../sim/events';
+import { createRng, deriveSeed, type Rng } from '../../sim/core';
 import type { StationKind } from '../../sim/level';
-import { createRng, deriveSeed, type Rng } from '../../sim/rng';
+import type { SceneId } from '../../sim/world/actions';
+import type { SimEvent } from '../../sim/world/events';
 import type { StoryContext } from './context';
 import { createInkInputs } from './inkInputs';
 import {

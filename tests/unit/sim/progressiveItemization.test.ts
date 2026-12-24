@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { AFFIX_BY_ID, affixPool, isConditional } from '../../../src/sim/items/affixes';
 import { generateItem } from '../../../src/sim/items/index';
 import { AFFIX_COUNT } from '../../../src/sim/items/tuning';
 import { ITEM_SLOTS, type Tier } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 
 function rollMany(count: number, tier: Tier, level: number, seed: number) {
   const rng = createRng(seed);

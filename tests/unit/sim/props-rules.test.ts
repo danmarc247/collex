@@ -3,7 +3,6 @@ import type { SimInternal } from '../../../src/sim/create';
 import { buildLevel } from '../../../src/sim/level';
 import { PROP_KINDS, type PropKind } from '../../../src/sim/level/schema';
 import { PROP_RULES } from '../../../src/sim/level/tuning';
-import { cellAt } from '../../../src/sim/nav';
 import {
   breakProp,
   breakPropsInRadius,
@@ -11,8 +10,9 @@ import {
   explosionStep,
   propsInArc,
 } from '../../../src/sim/systems/props';
-import { Drop, Health, Position, PropEntity } from '../../../src/sim/traits';
 import { ENEMY_STATS, PROPS } from '../../../src/sim/tuning';
+import { cellAt } from '../../../src/sim/world/nav';
+import { Drop, Health, Position, PropEntity } from '../../../src/sim/world/traits';
 import { makeSim, must, placePlayer, player, runState, spawn } from './helpers';
 
 const kinds = (pred: (k: string) => boolean) => PROP_KINDS.filter(pred).sort();

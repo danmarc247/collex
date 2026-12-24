@@ -1,18 +1,18 @@
 import { describe, expect, test, vi } from 'vitest';
-import { step } from '../../../src/sim/step';
-import { getAilmentState } from '../../../src/sim/systems/ailments';
-import { damageEnemy, enemyMaxHp, killEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
-import { getEnemyLiveState, initializeLiveEnemies } from '../../../src/sim/systems/enemies';
 import {
   CAMPAIGN_AFFIX_CLUSTER_RADIUS_M,
   CAMPAIGN_AFFIX_MAX_PER_CLUSTER,
   CAMPAIGN_AFFIX_MIN_SEPARATION_M,
   ENEMY_AFFIX_IDS,
   ENEMY_AFFIX_POOL,
-} from '../../../src/sim/systems/enemyAffixes';
-import { computeLevelDeltaCombatModifiers } from '../../../src/sim/systems/enemyLevelScaling';
+} from '../../../src/sim/enemies/enemyAffixes';
+import { computeLevelDeltaCombatModifiers } from '../../../src/sim/enemies/enemyLevelScaling';
+import { step } from '../../../src/sim/step';
+import { getAilmentState } from '../../../src/sim/systems/ailments';
+import { damageEnemy, enemyMaxHp, killEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
+import { getEnemyLiveState, initializeLiveEnemies } from '../../../src/sim/systems/enemies';
 import { killXp } from '../../../src/sim/systems/rating';
-import { Drop, Enemy, Health, Position, Run, Velocity } from '../../../src/sim/traits';
+import { Drop, Enemy, Health, Position, Run, Velocity } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, placePlayer, refSim, run, runState, spawn } from './helpers';
 
 function setPlayerLevel(sim: ReturnType<typeof makeSim>, level: number, xp = 0): void {

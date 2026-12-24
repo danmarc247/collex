@@ -8,7 +8,7 @@ import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { generateItem } from '../../src/sim/items';
 import { spawnEnemy } from '../../src/sim/systems/combat';
 import { inventory } from '../../src/sim/systems/internal';
-import { Enemy } from '../../src/sim/traits';
+import { Enemy } from '../../src/sim/world/traits';
 
 test('HUD sync and unchanged character chart updates stay within budget', async ({ bench }) => {
   const sim = createSim({ seed: 7, scene: 'reference', skipPrologue: true }) as SimInternal;

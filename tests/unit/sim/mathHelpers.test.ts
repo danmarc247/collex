@@ -1,10 +1,10 @@
 /** The shared math helpers of the simulation. The old copies below prove that the merge changed no result (Collex-00l6). */
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { isInvulnPulseActive, isPulseActive } from '../../../src/sim/enemies/affixPulse';
 import { angleDiff, DEG, normalizeAngleRad, TAU } from '../../../src/sim/math/angles';
 import { round1, round2, round3, round4 } from '../../../src/sim/math/rounding';
 import { pointToSegmentDistance, pointToSegmentDistSq } from '../../../src/sim/math/segments';
-import { createRng } from '../../../src/sim/rng';
 
 const RUNS = 20_000;
 

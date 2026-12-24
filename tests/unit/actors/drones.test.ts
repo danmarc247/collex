@@ -3,9 +3,9 @@ import * as THREE from 'three/webgpu';
 import { describe, expect, test, vi } from 'vitest';
 import { Drones } from '../../../src/game/view/actors/drones';
 import type { Level } from '../../../src/sim/level/schema';
-import type { Sim } from '../../../src/sim/sim';
-import { Corpse, Enemy, Facing, Position, PrevPosition, Velocity } from '../../../src/sim/traits';
 import { ENEMY } from '../../../src/sim/tuning';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Corpse, Enemy, Facing, Position, PrevPosition, Velocity } from '../../../src/sim/world/traits';
 
 function makeSim(world: World): Sim {
   return {

@@ -1,5 +1,5 @@
 import { observedEnemy, observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
+import type { Sim } from '../../../sim/world/sim';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import { TELEGRAPH } from './fx-tuning';
 

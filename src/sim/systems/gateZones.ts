@@ -1,7 +1,7 @@
 /** Zones an outpost offers, in module order. Prologue and finale have separate entry rules. */
 import { sectorAtDepth } from '../content/registry';
 import type { ZoneStatus } from '../content/sectorTravel';
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 import { getCampaignZoneEffectiveLevel } from './flowState';
 
 export interface GateZone extends ZoneStatus {

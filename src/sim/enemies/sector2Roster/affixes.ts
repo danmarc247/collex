@@ -1,6 +1,6 @@
 /** Sector II: affix rolls for one enemy and for a pack, within the cluster limits. */
 
-import { createRng, deriveSeed } from '../../rng';
+import { createRng, deriveSeed } from '../../core';
 import {
   CAMPAIGN_AFFIX_CLUSTER_RADIUS_M,
   CAMPAIGN_AFFIX_MAX_PER_CLUSTER,
@@ -10,7 +10,7 @@ import {
   type EnemyAffixDef,
   type EnemyAffixId,
   rollEnemyAffixCount,
-} from '../../systems/enemyAffixes';
+} from '../enemyAffixes';
 import { SECTOR2_ZONE_AFFIX_POOLS } from './affixes.data';
 import type { Sector2ZoneId } from './zones.data';
 

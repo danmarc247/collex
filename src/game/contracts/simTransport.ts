@@ -6,20 +6,24 @@
  * remote server transport (hybrid offline/online) without rewriting HUD code.
  */
 import type { CommandResult, TickResult } from '../../shared/input';
-import type { Actions, Command } from '../../sim/actions';
 import { transactHub } from '../../sim/commands';
 import { createSim, destroySim } from '../../sim/create';
 import { isDebugCommand } from '../../sim/debugSandbox';
-import type { SimEvent } from '../../sim/events';
 import { placeName } from '../../sim/level';
-import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
 import { createWorldObserver, type WorldObservation } from '../../sim/observations';
 import { type ExtendedSaveData, type SaveExtras, toSave } from '../../sim/save';
-import type { Sim, SimOptions } from '../../sim/sim';
 import { step } from '../../sim/step';
-import { type ChassisProfileId, getActiveChassisProfile } from '../../sim/systems/chassisProfiles';
-import type { SimInternal } from '../../sim/systems/internal';
-import { Enemy, type FlowState, Health, Inventory, IsPlayer, Player, Run } from '../../sim/traits';
+import {
+  type ChassisProfileId,
+  getActiveChassisProfile,
+  repairSignatures,
+  type SimInternal,
+  signForBeat,
+} from '../../sim/systems';
+import type { Actions, Command } from '../../sim/world/actions';
+import type { SimEvent } from '../../sim/world/events';
+import type { Sim, SimOptions } from '../../sim/world/sim';
+import { Enemy, type FlowState, Health, Inventory, IsPlayer, Player, Run } from '../../sim/world/traits';
 
 export type SimTransportMode = 'local' | 'remote';
 

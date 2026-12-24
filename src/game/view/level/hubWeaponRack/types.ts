@@ -1,8 +1,7 @@
 /** Positions, slots and what the rack returns. */
 
 import type * as THREE from 'three/webgpu';
-import type { WeaponClass } from '../../../../sim/items';
-import type { WeaponRackState } from '../../../../sim/items/weaponRack';
+import type { WeaponClass, WeaponRackState } from '../../../../sim/items';
 
 export interface HubRackPosition {
   readonly x: number;

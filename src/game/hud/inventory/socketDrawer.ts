@@ -1,7 +1,6 @@
 /** Drawer below the paperdoll: put gems into the Lens and Cue socket of a frame, or take them out. */
 
-import { ITEM_SLOTS, type Item } from '../../../sim/items';
-import { EFFECT_TEXT } from '../../../sim/items/flavor';
+import { EFFECT_TEXT, ITEM_SLOTS, type Item } from '../../../sim/items';
 import { clear, h, setHidden } from '../dom';
 import { isGem } from '../itemActions';
 import { itemSig } from '../itemview';

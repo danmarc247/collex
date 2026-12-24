@@ -5,12 +5,11 @@
  * and resolves collision. Spec: openspec/changes/enemy-tactics-live.
  */
 import type { Entity, World } from 'koota';
-import { evaluateTacticalIntent, type TacticalContext } from '../ai/sutraRules';
-import { YukaSteering } from '../ai/yukaAgent';
-import { bossDirection } from '../bossRoute';
-import { descend } from '../nav';
-import { Health, Tactic } from '../traits';
+import { evaluateTacticalIntent, type TacticalContext, YukaSteering } from '../ai';
 import { CROWD, type EnemyStats } from '../tuning';
+import { bossDirection } from '../world/bossRoute';
+import { descend } from '../world/nav';
+import { Health, Tactic } from '../world/traits';
 import { enemyColumns, rowOf } from './enemies/columns';
 import { type EnemyExtra, must, type SimInternal } from './internal';
 

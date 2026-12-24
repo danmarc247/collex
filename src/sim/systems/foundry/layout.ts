@@ -1,4 +1,4 @@
-import { createRng, deriveSeed } from '../../rng';
+import { createRng, deriveSeed } from '../../core';
 import { type Act2FoundryZoneId, round4 } from './constants';
 import type { FoundryHazardPool, FoundryLandmark } from './profiles';
 import { createSlagVentSpec, createSlagVentState, type SlagVentState } from './vents';

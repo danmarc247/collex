@@ -9,7 +9,7 @@ import {
   type EnemyAffixDef,
   type EnemyAffixId,
   SECTOR1_BARRED_AFFIXES,
-} from '../enemyAffixes';
+} from '../../enemies';
 
 export interface RareAffixIntel {
   readonly id: EnemyAffixId;

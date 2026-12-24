@@ -7,8 +7,8 @@
  */
 import { attribute, floor, fract, length, smoothstep, vec2, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { hash22 } from '../../../../engine/fx/hash';
-import { createAdditiveMaterial } from '../../../../engine/materials/additive';
+import { hash22 } from '../../../../engine/fx';
+import { createAdditiveMaterial } from '../../../../engine/materials';
 import type { Level } from '../../../../sim/level';
 import { sampleFloorMask } from '../floor/floorMask';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';

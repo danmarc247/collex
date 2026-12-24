@@ -6,10 +6,10 @@
  */
 import * as THREE from 'three/webgpu';
 import type { Quality } from '../../../engine/quality';
-import type { BossAttackInstance, BossPatternId } from '../../../sim/ai/bossChoreography';
-import type { SimEvent } from '../../../sim/events';
+import type { BossAttackInstance, BossPatternId } from '../../../sim/enemies';
 import { observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
+import type { SimEvent } from '../../../sim/world/events';
+import type { Sim } from '../../../sim/world/sim';
 import type { ActorLookup } from './actorLookup';
 import { AilmentFx } from './ailments';
 import { AuraMarks } from './auraMarks';

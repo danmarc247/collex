@@ -1,6 +1,6 @@
-import { skillCooldownSteps } from '../../sheetNumbers';
-import { Facing, Player, Position } from '../../traits';
+import { Facing, Player, Position } from '../../world/traits';
 import { must, run, type SimInternal } from '../internal';
+import { skillCooldownSteps } from '../sheetNumbers';
 import { SKILL_DEFS } from './definitions.data';
 import { isForeignChassisSlot } from './eligibility';
 import { isValidSlotIndex } from './loadout';

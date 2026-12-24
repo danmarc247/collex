@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { generateItem } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY, type Tier } from '../../../src/sim/items/types';
 import { CURRENCY_VACUUM_RADIUS, MANUAL_GEAR_PICKUP_RADIUS, spawnDrops } from '../../../src/sim/systems/loot';
-import { Drop, Position, PrevPosition } from '../../../src/sim/traits';
 import { PICKUP } from '../../../src/sim/tuning';
+import { Drop, Position, PrevPosition } from '../../../src/sim/world/traits';
 import { actions, inv, must, ofType, placePlayer, playerPos, refSim, run } from './helpers';
 
 describe('Manual gear pickup (AUDIT-01)', () => {

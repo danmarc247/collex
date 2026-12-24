@@ -3,10 +3,11 @@ import {
   ACT2_AFFIX_DEFS,
   ACT2_ENEMY_ROSTER,
   applyAct2ShieldAbsorption,
+  computeLevelDeltaCombatModifiers,
   isAct2PhaseWindowActive,
-} from '../../enemies/act2FoundryRoster';
-import { Body, Clock, Enemy, Health, Player, Position } from '../../traits';
+} from '../../enemies';
 import { ENEMY_STATS, RATING } from '../../tuning';
+import { Body, Clock, Enemy, Health, Player, Position } from '../../world/traits';
 import {
   applyEnemyImpact,
   areAilmentCombosUnlocked,
@@ -19,7 +20,6 @@ import { isBossInvulnerable } from '../bossChoreography';
 import { getActiveChassisProfileModifiers } from '../chassisProfiles';
 import { moveEnemy } from '../collide';
 import { absorbEnemyDamage, isEnemyImmune } from '../combatHooks';
-import { computeLevelDeltaCombatModifiers } from '../enemyLevelScaling';
 import { opensCore } from '../finaleHold';
 import type { HitOpts } from '../hitOpts';
 import { emit, must, run, type SimInternal } from '../internal';

@@ -3,7 +3,7 @@ import { createFlow } from '../../../src/game/flow';
 import { createLoop } from '../../../src/game/game/loop';
 import { createScreenFeedback } from '../../../src/game/game/screenFeedback';
 import { GAME } from '../../../src/game/game/tuning.data';
-import { STEP } from '../../../src/sim/sim';
+import { STEP } from '../../../src/sim/world/sim';
 
 type Deps = Parameters<typeof createLoop>[0];
 

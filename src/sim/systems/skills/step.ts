@@ -1,4 +1,4 @@
-import { Player } from '../../traits';
+import { Player } from '../../world/traits';
 import { must, run, type SimInternal } from '../internal';
 import { cancelSkillOnDodge, castSkillSlot, scaledCooldownSteps } from './cast';
 import { SKILL_DEFS } from './definitions.data';

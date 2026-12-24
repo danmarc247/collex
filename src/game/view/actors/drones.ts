@@ -29,8 +29,8 @@ import {
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { observedEnemy, observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
 import { ENEMY, ENEMY_STATS } from '../../../sim/tuning';
+import type { Sim } from '../../../sim/world/sim';
 import { hash01, lerpAngle } from '../fx/shared';
 import { ailmentFlags, ailmentSurface } from './ailmentSurface';
 import type { CloakView } from './cloak';

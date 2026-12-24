@@ -10,9 +10,9 @@ import {
 } from '../../../src/game/story/table';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { StationKind } from '../../../src/sim/level/schema';
-import type { Sim } from '../../../src/sim/sim';
 import { deploySector1Zone, getSector1FloorDescent } from '../../../src/sim/systems/flowZone';
-import { Clock, Run } from '../../../src/sim/traits';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Clock, Run } from '../../../src/sim/world/traits';
 import { fresh, json, STORY_SEEDS, seeded, walk } from './helpers';
 
 const FORBIDDEN =

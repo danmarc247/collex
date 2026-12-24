@@ -1,8 +1,9 @@
 /** What a click with the left button makes the hero do: walk, attack, pick up, talk. Some orders wait until he is there. */
-import type { Actions, Command } from '../../sim/actions';
+
 import { observeTargets } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
-import { MANUAL_GEAR_PICKUP_RADIUS } from '../../sim/systems/loot';
+import { MANUAL_GEAR_PICKUP_RADIUS } from '../../sim/systems';
+import type { Actions, Command } from '../../sim/world/actions';
+import type { Sim } from '../../sim/world/sim';
 import { attackRange, type DropTarget, type Point } from './targets';
 
 /** What lies under the cursor. */

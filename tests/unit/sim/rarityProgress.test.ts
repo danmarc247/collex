@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { PITY_THRESHOLD } from '../../../src/sim/items/rarityPacing';
 import { parseSave, toSave } from '../../../src/sim/save';
@@ -11,7 +10,8 @@ import { ensureSector1State, ensureSector2State } from '../../../src/sim/systems
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { rarityPacingOf } from '../../../src/sim/systems/rarityProgress';
 import { grantXp, xpForLevel } from '../../../src/sim/systems/rating';
-import { Drop, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Drop, Run } from '../../../src/sim/world/traits';
 import { deployZone, descend, killAll, summonBoss } from '../fixtures/campaignRun';
 import { must } from './helpers';
 

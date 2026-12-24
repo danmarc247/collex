@@ -2,7 +2,7 @@
 import type { Entity } from 'koota';
 import type { SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
-import { Enemy, Health, Position } from '../../../src/sim/traits';
+import { Enemy, Health, Position } from '../../../src/sim/world/traits';
 import type { Fighter } from '../fixtures/fighter';
 import { actions, invulnerable, must, player } from './helpers';
 

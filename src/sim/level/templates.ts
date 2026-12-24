@@ -1,6 +1,7 @@
+import type { SectorTheme } from '../../shared/worldVocab';
 import type { LevelLight, PropKind, Zone } from './schema';
 import { Surface } from './schema';
-import type { PaletteName, SectorTheme, SurfaceId } from './tuning';
+import type { PaletteName, SurfaceId } from './tuning';
 
 /**
  * Hand-set anchor rooms, stamped into generated sectors. Each row is the room interior (the

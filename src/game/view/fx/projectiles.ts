@@ -10,9 +10,9 @@
  */
 import * as THREE from 'three/webgpu';
 import { observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
-import type { ProjectileKind } from '../../../sim/traits';
 import { ENEMY } from '../../../sim/tuning';
+import type { Sim } from '../../../sim/world/sim';
+import type { ProjectileKind } from '../../../sim/world/traits';
 import { ENEMY_WEAPONS } from '../actors/weapons';
 import { PROJECTILE } from './fx-tuning';
 import { type CameraBasis, hash01 } from './shared';

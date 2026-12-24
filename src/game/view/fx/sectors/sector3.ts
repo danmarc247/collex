@@ -7,9 +7,9 @@ import { observeWorld } from '../../../../sim/observations';
  */
 
 import * as THREE from 'three/webgpu';
-import { ACT3_ENEMY_ROSTER } from '../../../../sim/enemies/act3GalleryRoster';
-import { hexToWorld } from '../../../../sim/hex';
-import type { Sector3Barrier, Sector3EnemyState } from '../../../../sim/systems/sector3Behaviours';
+import { hexToWorld } from '../../../../sim/core';
+import { ACT3_ENEMY_ROSTER } from '../../../../sim/enemies';
+import type { Sector3Barrier, Sector3EnemyState } from '../../../../sim/systems';
 import { TELEGRAPH } from '../fx-tuning';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
 import { HardwareBatch } from './hardwareBatch';

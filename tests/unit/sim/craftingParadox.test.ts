@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import {
   calculateSocketExtractCost,
   calculateSocketInsertCost,
@@ -13,7 +14,6 @@ import {
 } from '../../../src/sim/items/craftingParadox';
 import { generateItem, makeGem } from '../../../src/sim/items/generate';
 import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 
 function makeInventory(
   seed = 42,

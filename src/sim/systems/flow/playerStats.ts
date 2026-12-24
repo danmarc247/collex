@@ -1,7 +1,14 @@
-import { conditionalStats, ITEM_SLOTS, type ItemSlot, itemEffects, STAT_KEYS, type Stats } from '../../items';
-import { combatDownsides } from '../../items/paradoxDownsides';
-import { Body, Facing, Health, IsPlayer, Player, Position, PrevPosition, Velocity } from '../../traits';
+import {
+  combatDownsides,
+  conditionalStats,
+  ITEM_SLOTS,
+  type ItemSlot,
+  itemEffects,
+  STAT_KEYS,
+  type Stats,
+} from '../../items';
 import { PLAYER, RIFLE_STILL } from '../../tuning';
+import { Body, Facing, Health, IsPlayer, Player, Position, PrevPosition, Velocity } from '../../world/traits';
 import { equipmentSheet } from '../buildSheet';
 import { syncChassisProfileStats } from '../chassisProfiles';
 import { addStats, inventory, must, run, type SimInternal } from '../internal';

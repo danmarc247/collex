@@ -1,19 +1,21 @@
 /** What the gate of Outpost-04 shows: the Sector I zones with their locks and the way to Outpost II. */
 
 import { observeClock } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
-import { getSector1Progress, isOutpost2Open, isPrologueZone1Unlocked } from '../../sim/systems/flow';
-import { resolveZoneFloorCount } from '../../sim/systems/sectorFloorDescent';
 import {
   canTravelToHub,
   getFloorCheckpoint,
+  getSector1Progress,
+  isOutpost2Open,
+  isPrologueZone1Unlocked,
   isZoneUnlocked,
   OUTPOST_2_HUB_ID,
+  resolveZoneFloorCount,
   SECTOR1_ZONE_IDS,
   SECTOR1_ZONE_LABELS,
   type Sector1ZoneId,
   type ZoneClearanceStatus,
-} from '../../sim/systems/sectorProgress';
+} from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 
 export interface Sector1GateZone {
   readonly id: Sector1ZoneId;

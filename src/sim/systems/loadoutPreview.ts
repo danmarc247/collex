@@ -1,16 +1,16 @@
 import type { Stats, WeaponClass } from '../items';
 import { type Affix, type InventoryState, ITEM_SLOTS, isConditional, itemEffects } from '../items';
+import { SHEARING, WEAPONS } from '../tuning';
+import { buildSheet } from './buildSheet';
+import type { ChassisProfileId } from './chassisProfiles';
+import { maxHpFor } from './rating';
 import {
   attackPhaseSteps,
   sheetCritChance,
   sheetCritMult,
   sheetWeaponDamage,
   skillCooldownSteps,
-} from '../sheetNumbers';
-import { SHEARING, WEAPONS } from '../tuning';
-import { buildSheet } from './buildSheet';
-import type { ChassisProfileId } from './chassisProfiles';
-import { maxHpFor } from './rating';
+} from './sheetNumbers';
 import { SKILL_DEFS, type SkillDef, type SkillId } from './skills';
 
 /**

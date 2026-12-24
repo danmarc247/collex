@@ -1,5 +1,5 @@
-import type { Sim } from '../../sim';
-import { Position } from '../../traits';
+import type { Sim } from '../../world/sim';
+import { Position } from '../../world/traits';
 import { must, type SimInternal } from '../internal';
 import { VolatileSlagCloud } from './cloud';
 import { applyElementalDamage, enemiesInRadiusSorted } from './damage';

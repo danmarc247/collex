@@ -11,7 +11,7 @@ import {
   computeFloorDifficultyProfile,
   resolveZoneFloorCount,
 } from '../../../../src/sim/systems/sectorFloorDescent';
-import { Enemy, Health, Position, Run } from '../../../../src/sim/traits';
+import { Enemy, Health, Position, Run } from '../../../../src/sim/world/traits';
 import { type BossMeeting, spawnRecordedBoss } from '../campaign/bossGear';
 import { Recorder } from '../campaign/record';
 import { ScriptedPlayer } from '../campaign/scriptedPlayer';

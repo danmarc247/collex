@@ -1,11 +1,11 @@
 /** Stations, vendors and services of an outpost: what opens them, what they say, and when their panel closes. */
 
-import type { Command, SceneId } from '../../sim/actions';
 import { listSectorModules } from '../../sim/content/registry';
 import type { StationKind } from '../../sim/level';
 import { observeRun, observeWorld } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
-import { completePrologueHubBriefing } from '../../sim/systems/flow';
+import { completePrologueHubBriefing } from '../../sim/systems';
+import type { Command, SceneId } from '../../sim/world/actions';
+import type { Sim } from '../../sim/world/sim';
 import { onInspectionPad } from '../contracts/inspectionPad';
 import { nearTelemetryWall } from '../contracts/telemetryWall';
 import type { Hud } from '../hud';

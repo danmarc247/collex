@@ -12,16 +12,17 @@ import type {
   Sector2ZoneIdContract,
 } from '../../sim/content/contracts';
 import { getSectorOps } from '../../sim/content/registry';
-import { createEmptyLoadouts, type LoadoutPreset } from '../../sim/economy/loadouts';
 import {
   type BulkScrapResult,
   bulkScrapUnlockedTier1,
+  createEmptyLoadouts,
   createEmptyStash,
+  type LoadoutPreset,
   type QuickPrepSummary,
   quickPrepSummary,
   type StashItem,
   type StashState,
-} from '../../sim/economy/stash';
+} from '../../sim/economy';
 import {
   aggregateTelemetryWall,
   createDebriefTracker,
@@ -36,17 +37,17 @@ import {
 } from '../../sim/npc/hubProgression';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import { observeClock, observeInventory, observeRun, observeWorld } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
-import { getAilmentState } from '../../sim/systems/ailments';
-import { getSector1Progress } from '../../sim/systems/flow';
 import {
   buildSector1ThreatDossier,
   createHubBountiesState,
+  getAilmentState,
+  getSector1Progress,
   type HubBountiesState,
   type Sector1DeploymentOption,
   type Sector1ThreatDossier,
   type Sector1WingIndex,
-} from '../../sim/systems/hubBounties';
+} from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 
 export interface OutpostStashViewModel {
   readonly stash: StashState;

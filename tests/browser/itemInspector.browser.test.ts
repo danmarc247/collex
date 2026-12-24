@@ -2,9 +2,9 @@ import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { createHud, createHudStore } from '../../src/game/hud';
 import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
+import { createRng } from '../../src/sim/core';
 import { generateItem, starterInventory, type Tier } from '../../src/sim/items';
 import { affixText } from '../../src/sim/items/describe';
-import { createRng } from '../../src/sim/rng';
 
 import { makeItem } from './characterItem';
 

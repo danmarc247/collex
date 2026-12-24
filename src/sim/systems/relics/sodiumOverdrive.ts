@@ -1,6 +1,6 @@
 /** Sodium Overdrive: crits leave amber paint; a normal enemy standing in amber cannot start an attack for a while. */
-import { Paint } from '../../events';
-import { Enemy, Position } from '../../traits';
+import { Paint } from '../../world/events';
+import { Enemy, Position } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 import { paintAt, splatBlob } from '../paint';
 import { isNormalEnemy, relicRuntime, tickOf } from './runtime';

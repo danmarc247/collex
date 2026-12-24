@@ -2,8 +2,8 @@ import { expect, test, vi } from 'vitest';
 import { DEFAULT_CHARACTER } from '../../../src/game/hud/character/characterMath';
 import { createCharacterUpdates } from '../../../src/game/hud/inventory/characterUpdates';
 import { equipmentSig, itemSig } from '../../../src/game/hud/itemview';
+import { createRng } from '../../../src/sim/core';
 import { generateItem } from '../../../src/sim/items/generate';
-import { createRng } from '../../../src/sim/rng';
 import { createAilmentState, summarizeAilments } from '../../../src/sim/systems/ailments';
 
 test('chart inputs and detailed stats invalidate independently, including in-place changes', () => {

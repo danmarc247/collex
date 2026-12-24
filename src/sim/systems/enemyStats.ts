@@ -1,5 +1,5 @@
 /** The numbers an enemy fights with: its kind's, or those of its foundry species. */
-import { ACT2_ENEMY_ROSTER, type Act2EnemyKind } from '../enemies/act2FoundryRoster';
+import { ACT2_ENEMY_ROSTER, type Act2EnemyKind } from '../enemies';
 import type { EnemyKind } from '../level';
 import { ENEMY, ENEMY_STATS, type EnemyStats } from '../tuning';
 import { type EnemyLiveState, enemyDamage, levelMult } from './combat';

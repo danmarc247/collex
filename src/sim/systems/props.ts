@@ -1,8 +1,8 @@
 import type { Entity } from 'koota';
 import type { PropKind } from '../level';
-import { cellAt, invalidateFlow } from '../nav';
-import { Enemy, Position, PropEntity } from '../traits';
 import { PROPS } from '../tuning';
+import { cellAt, invalidateFlow } from '../world/nav';
+import { Enemy, Position, PropEntity } from '../world/traits';
 import { payCampaignContainer } from './campaignXp';
 import { damageEnemy, hurtPlayer } from './combat';
 import { inStrikeArc, strikeHazardsInArc } from './hazardStrikes';

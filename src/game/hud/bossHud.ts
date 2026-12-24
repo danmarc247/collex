@@ -2,7 +2,7 @@
  * The boss bar at the top of the screen: name, level and status tag, health, stagger gauge and three phase pips.
  * It shows while a boss is active and not defeated, and only reads the state it is given.
  */
-import { classifyRelativeThreat } from '../../sim/systems/enemyLevelScaling';
+import { classifyRelativeThreat } from '../../sim/enemies';
 import { BOSS_STAGGER_MAX, type BossHudState, UNNAMED_BOSS_NAME } from './bossHudState';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from './scopedStyle';

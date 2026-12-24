@@ -13,7 +13,7 @@ import {
 } from '../../../src/sim/systems/bossChoreography';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { must } from '../../../src/sim/systems/internal';
-import { Body, Enemy, Health, Player, Position } from '../../../src/sim/traits';
+import { Body, Enemy, Health, Player, Position } from '../../../src/sim/world/traits';
 import { actions, placePlayer, player, refSim, spawn } from './helpers';
 
 const PATTERNS: readonly BossPatternId[] = [

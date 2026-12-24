@@ -1,6 +1,6 @@
 /** Name of a boss in the boss bar. */
 
-import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
+import { TILESET_ECOLOGIES } from '../../sim/enemies';
 
 /** Sector II names its bosses by their model, because its last zone has a boss of its own and a capstone. */
 const SECTOR2_BOSS_NAMES: Readonly<Record<string, string>> = Object.freeze({

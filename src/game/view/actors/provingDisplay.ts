@@ -1,11 +1,11 @@
 import type * as THREE from 'three/webgpu';
-import type { Sim } from '../../../sim/sim';
 import {
   createProvingBay,
   type ProvingBaySnapshot,
   resolveProvingBayCenter,
   snapshotProvingBay,
-} from '../../../sim/systems/provingBay';
+} from '../../../sim/systems';
+import type { Sim } from '../../../sim/world/sim';
 import {
   createProvingDummiesRig,
   disposeSharedProvingDummyCache,

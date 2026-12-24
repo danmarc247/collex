@@ -2,11 +2,10 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { createScreenFeedback } from '../../src/game/game/screenFeedback';
 import { createSimSteps } from '../../src/game/game/simSteps';
 import { createTestHooks } from '../../src/game/game/testHooks';
-import { type Command, noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
-
 import { applyAilmentBuildup } from '../../src/sim/systems/ailments';
 import { getSkillLoadout } from '../../src/sim/systems/skills';
+import { type Command, noActions } from '../../src/sim/world/actions';
 
 const sims: ReturnType<typeof createSim>[] = [];
 afterEach(() => {

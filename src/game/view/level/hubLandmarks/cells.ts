@@ -1,6 +1,6 @@
 /** Hub cells to world metres. */
 
-import { hexToWorld } from '../../../../sim/hex';
+import { hexToWorld } from '../../../../sim/core';
 
 /** Converts hub cell coordinates `(cx + 0.5, cy + 0.5)` into hex-world `(x, z)` metres (2-decimal parity with `LevelBuilder.toLevel`). */
 export function cellToWorld(cellX: number, cellZ: number): { x: number; z: number } {

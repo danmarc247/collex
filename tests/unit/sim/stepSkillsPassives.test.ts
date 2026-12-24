@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
 import type { Item, ItemSlot } from '../../../src/sim/items/types';
@@ -15,6 +14,7 @@ import {
   recomputePassiveUnlocks,
   type SurvivalPassiveId,
 } from '../../../src/sim/systems/survivalPassives';
+import { type Actions, noActions } from '../../../src/sim/world/actions';
 import {
   Enemy,
   Health,
@@ -25,7 +25,7 @@ import {
   Projectile,
   Run,
   Velocity,
-} from '../../../src/sim/traits';
+} from '../../../src/sim/world/traits';
 import {
   actions,
   hpOf,

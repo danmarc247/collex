@@ -1,10 +1,7 @@
 /** `openspec/changes/outpost2-automatic-consumables`: a vial against heat, cleats against slip, no key. */
 import { afterEach, describe, expect, test } from 'vitest';
-
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { toSave } from '../../../src/sim/save';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import {
   ACT2_ZONE_HAZARD_PROFILES,
@@ -21,7 +18,9 @@ import {
 } from '../../../src/sim/systems/act2FoundryHazards';
 import { CLEATS, CLEATS_ID, COOLANT, COOLANT_ID } from '../../../src/sim/systems/foundry/consumables';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Inventory, Position } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Inventory, Position } from '../../../src/sim/world/traits';
 
 const sims: Sim[] = [];
 afterEach(() => {

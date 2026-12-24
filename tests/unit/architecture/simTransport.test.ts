@@ -9,13 +9,22 @@ import {
   type HudReadonlySnapshot,
   playerCommands,
 } from '../../../src/game/contracts/simTransport';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
-import type { Sim } from '../../../src/sim/sim';
 import { summarize } from '../../../src/sim/summary';
 import { spawnDrops } from '../../../src/sim/systems/loot';
-import { Clock, Enemy, Health, Inventory, IsPlayer, Player, Position, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import {
+  Clock,
+  Enemy,
+  Health,
+  Inventory,
+  IsPlayer,
+  Player,
+  Position,
+  Run,
+} from '../../../src/sim/world/traits';
 
 const liveSims: Sim[] = [];
 

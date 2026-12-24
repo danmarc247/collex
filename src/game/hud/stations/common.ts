@@ -1,7 +1,7 @@
 /** Shared pieces of the station panels: context type, item rows, stock rows, greeting. */
 import type { Item } from '../../../sim/items';
 import type { StationKind } from '../../../sim/level';
-import type { StockEntry } from '../../../sim/traits';
+import type { StockEntry } from '../../../sim/world/traits';
 import { h } from '../dom';
 import { currencyIcon } from '../icons';
 import { itemIcon } from '../itemIcons';

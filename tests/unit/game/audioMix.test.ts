@@ -3,7 +3,7 @@ import type { AudioEngine } from '../../../src/engine/audio/api';
 import type { MusicLoopDriver } from '../../../src/engine/audio/musicHook';
 import { applyVolumes, createAudioMix } from '../../../src/game/game/audioMix';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
-import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
+import { Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
 
 describe('volumes', () => {
   const heard = (muted: boolean) => {

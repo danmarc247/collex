@@ -1,9 +1,9 @@
+import type { SkillId } from '../core';
 import {
   CHASSIS_ENDGAME_STAGE_LEVEL,
   CHASSIS_MID_STAGE_LEVEL,
   type ChassisProfileId,
 } from './chassisProfiles';
-import type { SkillId } from './skillIds';
 
 export interface ChassisSkillGrant {
   readonly skillId: SkillId;

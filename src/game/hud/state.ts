@@ -5,7 +5,6 @@ import {
   type PadBindings,
   parsePadBindings,
 } from '../../engine/bindings';
-import type { Command, SceneId } from '../../sim/actions';
 import type {
   Outpost2ServiceHudStateContract,
   Sector2HazardHudStateContract,
@@ -14,12 +13,16 @@ import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import type { ObservedPoint } from '../../sim/observations';
-import type { AilmentsSnapshot } from '../../sim/systems/ailments';
-import type { PrologueStep } from '../../sim/systems/prologueOnboarding';
-import type { ProvingMode } from '../../sim/systems/provingBay';
-import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills';
-import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
-import type { StockEntry } from '../../sim/traits';
+import type {
+  AilmentsSnapshot,
+  PassiveSkillsState,
+  PrologueStep,
+  ProvingMode,
+  SkillLoadoutState,
+  SkillSlotIndex,
+} from '../../sim/systems';
+import type { Command, SceneId } from '../../sim/world/actions';
+import type { StockEntry } from '../../sim/world/traits';
 import type { FloatTextEntry, HudUiSoundName, LootLabelEntry } from '../contracts';
 import type { CampaignProgress } from '../contracts/campaignProgress';
 import type { OutpostGateState } from '../contracts/outpostGate';

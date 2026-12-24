@@ -6,23 +6,21 @@
  */
 
 import { Paint, type PaintId } from '../../shared/worldVocab';
-import { ailmentText } from '../../sim/systems/ailmentTexts';
 import {
+  ailmentText,
   CHASSIS_PROFILES,
+  CHASSIS_SKILL_UNLOCKS,
   type ChassisProfileId,
   computeChassisProfileModifiers,
-} from '../../sim/systems/chassisProfiles';
-import type { LoadoutCatalysts } from '../../sim/systems/loadoutPreview';
-import { skillAilments } from '../../sim/systems/playerAilments';
-import {
-  CHASSIS_SKILL_UNLOCKS,
   type EquippedItemsMap,
+  type LoadoutCatalysts,
   resolveSkillEligibilityFromContext,
   SKILL_DEFS,
   type SkillDef,
   type SkillEligibilityResult,
   type SkillId,
-} from '../../sim/systems/skills';
+  skillAilments,
+} from '../../sim/systems';
 
 export interface SkillAugmentationNode {
   readonly id: string;

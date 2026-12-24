@@ -1,8 +1,8 @@
 import { expect, test, vi } from 'vitest';
-import { Paint } from '../../../src/sim/events';
-import { hashString } from '../../../src/sim/rng';
+import { hashString } from '../../../src/sim/core';
 import { killEnemy } from '../../../src/sim/systems/combat';
 import { paintGrid } from '../../../src/sim/systems/paint';
+import { Paint } from '../../../src/sim/world/events';
 import { must, placePlayer, refSim, spawn } from './helpers';
 
 function kill(radius: number, crit = false) {

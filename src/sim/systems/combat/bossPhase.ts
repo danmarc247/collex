@@ -1,5 +1,5 @@
 import type { Entity } from 'koota';
-import { Enemy, Health } from '../../traits';
+import { Enemy, Health } from '../../world/traits';
 import { onBossDamaged } from '../bossChoreography';
 import type { SimInternal } from '../internal';
 import { emitAudioEvent } from './audio';

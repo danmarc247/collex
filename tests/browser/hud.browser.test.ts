@@ -4,10 +4,10 @@ import type { StoreApi } from 'zustand/vanilla';
 import { createInput, DEFAULT_BINDINGS } from '../../src/engine/input';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
-import type { Command } from '../../src/sim/actions';
 import { TIER_NAMES } from '../../src/sim/items/tuning';
 import type { Item, ItemSlot, Tier } from '../../src/sim/items/types';
 import { DODGE } from '../../src/sim/tuning';
+import type { Command } from '../../src/sim/world/actions';
 
 interface Calls {
   commands: Command[];

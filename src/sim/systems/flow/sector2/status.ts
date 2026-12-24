@@ -1,6 +1,6 @@
 /** What Sector II shows of itself: progress, the floors of the running Zone, the values for the HUD. */
 import type { Sector2ProgressContract } from '../../../content/contracts';
-import type { Sim } from '../../../sim';
+import type { Sim } from '../../../world/sim';
 import { ensureSector2State, requireSector2Ops, type Sector2HudSnapshot } from '../../flowState';
 import { getSectorFloorDescentHudSnapshot, type SectorFloorDescentState } from '../../sectorFloorDescent';
 

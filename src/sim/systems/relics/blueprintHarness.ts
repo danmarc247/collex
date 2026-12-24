@@ -1,5 +1,5 @@
 /** Blueprint Harness: heavy losses within a second block projectiles for a while. */
-import { Health, Position } from '../../traits';
+import { Health, Position } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 import { relicRuntime, tickOf } from './runtime';
 import { RELIC_RULES } from './tuning';

@@ -1,16 +1,16 @@
 /** The clearance gauge of a level: how many hostiles are left, the exit, the boss and the floor counter. */
 import type { TraitRecord } from 'koota';
-import type { SceneId } from '../../sim/actions';
 import { openingHostiles } from '../../sim/level';
-import type { Sim } from '../../sim/sim';
 import {
   type ClearanceHudMode,
   computeClearancePct,
   type LocalBossState,
   type StragglerPing,
   shouldRevealStragglerPings,
-} from '../../sim/systems/sectorClearance';
-import type { Run } from '../../sim/traits';
+} from '../../sim/systems';
+import type { SceneId } from '../../sim/world/actions';
+import type { Sim } from '../../sim/world/sim';
+import type { Run } from '../../sim/world/traits';
 import { readDescent } from '../combatHudFeed';
 import type { SectorClearanceHudInput } from '../hud/sectorClearanceHud';
 import type { EnemyScan } from './enemies';

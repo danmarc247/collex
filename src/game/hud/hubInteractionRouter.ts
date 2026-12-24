@@ -6,16 +6,13 @@
  * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
  */
 
-import type { Command } from '../../sim/actions';
 import type { Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorOps } from '../../sim/content/registry';
 import type { Currencies } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import { ACT2_OPERATOR_IDS, resolveOperatorInteraction } from '../../sim/npc/hubInteractionRouter';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
-import { shiftGreeting } from '../../sim/npc/shiftIntro';
 import { observeInventory, observeRun } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
 import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
@@ -23,9 +20,12 @@ import {
   getActiveChassisProfile,
   getActiveChassisProfileModifiers,
   getChassisRespecCost,
+  getSector1Progress,
   normalizeCharacterLevel,
-} from '../../sim/systems/chassisProfiles';
-import { getSector1Progress } from '../../sim/systems/flow';
+} from '../../sim/systems';
+import type { Command } from '../../sim/world/actions';
+import { shiftGreeting } from '../../sim/world/shiftIntro';
+import type { Sim } from '../../sim/world/sim';
 import { resolveGreetingKnot } from '../contracts/greetings';
 import type { Narrator } from '../contracts/narrator';
 import {

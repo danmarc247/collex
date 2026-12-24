@@ -1,13 +1,13 @@
 /** Spec combat-fairness, requirement "Volatile trait by sector". */
 import { expect, test } from 'vitest';
-import { getEnemyLiveState, killEnemy, setEnemyLiveState } from '../../../src/sim/systems/combat';
 import {
   ENEMY_AFFIX_IDS,
   rollEnemyAffixes,
   SECTOR1_BARRED_AFFIXES,
-} from '../../../src/sim/systems/enemyAffixes';
+} from '../../../src/sim/enemies/enemyAffixes';
+import { getEnemyLiveState, killEnemy, setEnemyLiveState } from '../../../src/sim/systems/combat';
 import { deploySector1Zone, deploySector3Zone } from '../../../src/sim/systems/flow';
-import { Enemy, Run } from '../../../src/sim/traits';
+import { Enemy, Run } from '../../../src/sim/world/traits';
 import { actions, invulnerable, must, refSim, run, runState } from './helpers';
 
 test('Sector III: a volatile enemy leaves a marked explosion', () => {

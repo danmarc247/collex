@@ -15,7 +15,6 @@ import { createFoundryHazardView } from '../../src/game/view/level/foundryHazard
 import { resolveTileset, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import { type Level, Surface, Tile } from '../../src/sim/level/schema';
-import type { Sim } from '../../src/sim/sim';
 import {
   createAct2FoundryHazardState,
   type SlagVentState,
@@ -23,7 +22,8 @@ import {
 } from '../../src/sim/systems/act2FoundryHazards';
 import { createAilmentState } from '../../src/sim/systems/ailments';
 import { createPassiveSkillsState } from '../../src/sim/systems/survivalPassives';
-import { Run } from '../../src/sim/traits';
+import type { Sim } from '../../src/sim/world/sim';
+import { Run } from '../../src/sim/world/traits';
 
 function foundrySampleLevel(
   zoneId: 'sodium_lightbox' | 'ferrofluid_forge' | 'amber_dew',

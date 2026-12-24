@@ -2,14 +2,15 @@
  * Where the hardware of a floor hazard stands. Worked out once per level from the floor plan, because
  * a circle may reach into a wall: nothing is placed where nobody can walk.
  */
-import { lineOfSight, walkable } from '../../../../sim/nav';
-import type { Sim } from '../../../../sim/sim';
-import type { SimInternal } from '../../../../sim/systems/internal';
+
 import {
   LATE_HAZARD_TUNING,
   type LateHazard,
   type LateZoneHazards,
-} from '../../../../sim/systems/lateZoneHazards';
+  type SimInternal,
+} from '../../../../sim/systems';
+import { lineOfSight, walkable } from '../../../../sim/world/nav';
+import type { Sim } from '../../../../sim/world/sim';
 
 export interface Spot {
   readonly x: number;

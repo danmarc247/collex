@@ -1,7 +1,7 @@
 import type { Entity } from 'koota';
-import type { Vec2XZ } from '../../ai/enemyRoaming';
-import { ACT2_AFFIX_DEFS, ACT2_ENEMY_ROSTER, isAct2PhaseWindowActive } from '../../enemies/act2FoundryRoster';
-import { Health, Position } from '../../traits';
+import type { Vec2XZ } from '../../ai';
+import { ACT2_AFFIX_DEFS, ACT2_ENEMY_ROSTER, isAct2PhaseWindowActive } from '../../enemies';
+import { Health, Position } from '../../world/traits';
 import { applyAilmentBuildup } from '../ailments';
 import type { Target } from '../attackTurns';
 import { moveCircle } from '../collide';

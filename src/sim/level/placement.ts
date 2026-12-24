@@ -8,9 +8,8 @@
  * sector's tileset roster (`enemies/ecology.ts`). All numbers live in `placementTuning.ts`.
  */
 
-import type { SpeciesSpec } from '../enemies/ecology';
-import { sectorEcology } from '../enemies/tilesets';
-import { hexToWorld } from '../hex';
+import { hexToWorld } from '../core';
+import { type SpeciesSpec, sectorEcology } from '../enemies';
 import { type Rect, rectCenter } from './builder';
 import { C_ESCORT_RADIUS, C_HEX_ROW, C_HEX_W, TILE_FLOOR, TILE_WALL } from './placement/constants';
 import { fastHexDist, stampCells, stampedAroundAtLeast, stampedAroundCount } from './placement/grid';

@@ -10,9 +10,10 @@
  *  - `StateMachine` (Patrol -> Alert -> Engage -> Flank -> Retreat) driven alongside `@yantra-core/sutra`
  *  - `EntityManager` encounter coordinator for packs and Outpost NPCs.
  */
+
 import * as YUKA from 'yuka';
-import { markUsed } from '../usage';
-import type { TacticalIntent } from './sutraRules';
+import { markUsed } from '../core';
+import type { TacticalIntent } from '../world/traits';
 
 export interface YukaEncounterAgent {
   readonly id: number;

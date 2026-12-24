@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
+import { createSim, destroySim } from '../../../src/sim/create';
+import { applySave, parseSave, resolveSaveDefaults, toSave } from '../../../src/sim/save';
 import {
   ensureBuiltInSectorsRegistered,
   getHubModule,
@@ -11,12 +12,11 @@ import {
   resetContentRegistry,
   type SectorHudSummary,
   type SectorModule,
-} from '../../../src/sim/content';
-import { createSim, destroySim } from '../../../src/sim/create';
-import { applySave, parseSave, resolveSaveDefaults, toSave } from '../../../src/sim/save';
-import type { Sim } from '../../../src/sim/sim';
+} from '../../../src/sim/sectors';
 import { step } from '../../../src/sim/step';
 import { getSector1Progress, getSector2Progress, getSector3Progress } from '../../../src/sim/systems/flow';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
 
 interface MockSector6Progress {
   readonly cleared: string[];

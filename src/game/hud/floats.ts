@@ -10,7 +10,7 @@ import {
   deoverlapNameplates,
   type NameplateBox,
   type ThreatBandColor,
-} from '../../sim/systems/enemyLevelScaling';
+} from '../../sim/enemies';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createLootButtons } from './lootLabel';
 import type { Part } from './part';

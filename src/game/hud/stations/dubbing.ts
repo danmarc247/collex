@@ -1,7 +1,7 @@
 /** The target console and the item recalibration service share this station. */
 import type { Item } from '../../../sim/items';
 import { ITEM_SLOTS } from '../../../sim/items';
-import { PROVING_MODES } from '../../../sim/systems/provingBay/modes.data';
+import { PROVING_MODES } from '../../../sim/world/provingModes.data';
 import { h } from '../dom';
 import { rerollOffer } from '../prices';
 import { PROVING_PRESET_LABELS } from '../provingReadout';

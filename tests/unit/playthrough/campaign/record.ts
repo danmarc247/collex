@@ -3,7 +3,7 @@ import type { Entity } from 'koota';
 import { captureDamage, type DamageEntry, readKillingBlow } from '../../../../src/sim/systems/damageHistory';
 import { finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
-import { Enemy, Health } from '../../../../src/sim/traits';
+import { Enemy, Health } from '../../../../src/sim/world/traits';
 import { descentOf } from '../../fixtures/campaignRun';
 import { type BossMeeting, meetBoss } from './bossGear';
 import { noteLoss, observePressure, type Pressure, startPressure } from './pressure';

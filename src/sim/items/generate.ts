@@ -1,5 +1,4 @@
-import type { Rng } from '../rng';
-import type { SkillId } from '../systems/skillIds';
+import type { Rng, SkillId } from '../core';
 import { applyActionGear } from './actionGear';
 import { affixPool } from './affixes';
 import type { AffixDef, AffixGroup } from './affixTypes';

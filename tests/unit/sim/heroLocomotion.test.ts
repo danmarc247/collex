@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { Paint } from '../../../src/sim/events';
-import { HEX_R, hexToWorld } from '../../../src/sim/hex';
+import { HEX_R, hexToWorld } from '../../../src/sim/core';
 import { Surface } from '../../../src/sim/level/schema';
 import { step } from '../../../src/sim/step';
 import { circleFree } from '../../../src/sim/systems/collide';
@@ -16,8 +15,9 @@ import {
   stepDodgeBuffer,
   stepVelocityRamp,
 } from '../../../src/sim/systems/heroLocomotion';
-import { Velocity } from '../../../src/sim/traits';
 import { DODGE, PLAYER } from '../../../src/sim/tuning';
+import { Paint } from '../../../src/sim/world/events';
+import { Velocity } from '../../../src/sim/world/traits';
 import {
   actions,
   equipWeapon,

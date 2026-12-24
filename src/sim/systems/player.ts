@@ -1,11 +1,11 @@
 import type { Entity } from 'koota';
-import type { Actions } from '../actions';
-import { linear } from '../curves';
-import { Paint } from '../events';
+import { linear } from '../core';
 import { DODGE_BUFF_STEPS } from '../items';
 import { type PropKind, Tile } from '../level';
-import { cellAt } from '../nav';
-import { attackPhaseSteps, weaponLevelMult } from '../sheetNumbers';
+import { DODGE, PAINT_RULES, PLAYER, RATING, RIFLE_STILL, SHEARING, WEAPONS } from '../tuning';
+import type { Actions } from '../world/actions';
+import { Paint } from '../world/events';
+import { cellAt } from '../world/nav';
 import {
   Body,
   Clock,
@@ -18,9 +18,7 @@ import {
   PrevPosition,
   Projectile,
   Velocity,
-} from '../traits';
-import { DODGE, PAINT_RULES, PLAYER, RATING, RIFLE_STILL, SHEARING, WEAPONS } from '../tuning';
-import { isFoundryGround } from '../zones/foundryGround';
+} from '../world/traits';
 import { shedBurnOnDodge } from './ailments';
 import { clickDirection } from './clickDirection';
 import { moveCircle } from './collide';
@@ -39,10 +37,12 @@ import { noteThirdHit } from './relics/mirrorClause';
 import { burstSecondTake } from './relics/secondTake';
 import { noteWeaponHit } from './relics/sector/notes';
 import { dischargeStaticDebt, staticPerHit } from './relics/staticDebt';
+import { attackPhaseSteps, weaponLevelMult } from './sheetNumbers';
 import { throwStrobe } from './strobeCone';
 import { attackWanted, clearAttackTap, dodgeStarts, stepAttackTap } from './swingInput';
 import { strikeWithSwingWeapon } from './swingWeapon';
 import { weaponDamage } from './weaponDamage';
+import { isFoundryGround } from './zones/foundryGround';
 
 export { weaponDamage };
 

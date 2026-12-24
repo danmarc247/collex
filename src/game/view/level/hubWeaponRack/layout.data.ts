@@ -1,7 +1,6 @@
 /** Where the rack and the pad stand, their colours and the slot grid. */
 
-import { WEAPON_CLASSES } from '../../../../sim/items';
-import { MAX_RACK_CALIBRATION } from '../../../../sim/items/weaponRack';
+import { MAX_RACK_CALIBRATION, WEAPON_CLASSES } from '../../../../sim/items';
 import { INSPECTION_PAD_RADIUS, INSPECTION_PAD_SPOT } from '../../../contracts/inspectionPad';
 import type { HubRackPosition } from './types';
 

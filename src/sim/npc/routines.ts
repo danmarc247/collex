@@ -1,7 +1,7 @@
-import { createWanderer, stepWanderer } from '../ai/wander';
-import type { Point, Route } from '../level/hubs/npcRoutes';
-import { createRng, deriveSeed } from '../rng';
-import { createSense } from './perception';
+import { createWanderer, stepWanderer } from '../ai';
+import { createRng, deriveSeed } from '../core';
+import type { Point, Route } from '../level';
+import { createSense } from '../world/perception';
 
 type Walker = Point & { facingYaw: number };
 const stride = 1.4 / 60;

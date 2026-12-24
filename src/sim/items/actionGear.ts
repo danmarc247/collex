@@ -1,4 +1,4 @@
-import type { SkillId } from '../systems/skillIds';
+import type { SkillId } from '../core';
 import type { EffectId, Item } from './types';
 
 interface ActionGear {

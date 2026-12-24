@@ -40,6 +40,8 @@ import { createStationPanel } from './stations/index';
 import { createUi } from './ui';
 import { createWorldMap } from './worldMap';
 
+export type { ScreenBox } from './screenBox';
+
 function isStationPanelKind(kind: HudState['openStation']): boolean {
   return kind !== null && kind !== 'exit';
 }

@@ -1,11 +1,12 @@
-import { hexToWorld } from '../hex';
+import type { SectorTheme } from '../../shared/worldVocab';
+import type { Rng } from '../core';
+import { hexToWorld } from '../core';
 import { round2 } from '../math/rounding';
-import type { Rng } from '../rng';
 import { DIR4, type LevelBuilder, type Rect, rectCenter } from './builder';
 import { Claimed, Route, Spacing } from './scatterAdapter';
 import { type Candidate, roomTargets, SCATTER, trimProps } from './scatterTuning';
 import { type PropKind, Tile } from './schema';
-import { PROP_RULES, type RoomStyle, type SectorParams, type SectorTheme } from './tuning';
+import { PROP_RULES, type RoomStyle, type SectorParams } from './tuning';
 import { wallOrder, wallRuns } from './wallBanks';
 
 /** Five solid staples, one regional solid and two litter kinds. Keep breakability unchanged. */

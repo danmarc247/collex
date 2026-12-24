@@ -6,10 +6,10 @@ import { createCameraRig } from '../../src/game/camera';
 import { createActorsView } from '../../src/game/view/actors';
 import { createLevelView } from '../../src/game/view/level';
 import { resolveTileset } from '../../src/game/view/level/tilesets';
-import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { step } from '../../src/sim/step';
-import { Enemy, Player, Position } from '../../src/sim/traits';
+import { noActions } from '../../src/sim/world/actions';
+import { Enemy, Player, Position } from '../../src/sim/world/traits';
 
 const backends = import.meta.env.VITE_GRADE_WEBGPU === '1' ? ['WebGL 2', 'WebGPU'] : ['WebGL 2'];
 const compare = import.meta.env.VITE_WALL_COST === '1';

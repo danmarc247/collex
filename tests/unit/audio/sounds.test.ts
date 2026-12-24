@@ -11,9 +11,9 @@ import {
 } from '../../../src/engine/audio/sounds';
 import { attenuation, mulberry32, panFor } from '../../../src/engine/audio/spatial';
 import { fillNoise, impulseResponse, levels, renderSound } from '../../../src/engine/audio/synth';
-import type { SimEvent } from '../../../src/sim/events';
 import type { Item } from '../../../src/sim/items/types';
 import { LIGHT_KINDS, Surface } from '../../../src/sim/level/schema';
+import type { SimEvent } from '../../../src/sim/world/events';
 
 const names = (v: string | string[]) => (typeof v === 'string' ? [v] : v);
 

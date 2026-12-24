@@ -1,6 +1,6 @@
-import { sheetWeaponDamage } from '../sheetNumbers';
-import { Player } from '../traits';
+import { Player } from '../world/traits';
 import { run, type SimInternal } from './internal';
+import { sheetWeaponDamage } from './sheetNumbers';
 
 /** Flat weapon damage for the current equipment, scaled by K-04's character level. */
 export function weaponDamage(sim: SimInternal): number {

@@ -4,7 +4,7 @@ import { createFlowIntents } from '../../../src/game/game/intents/flow';
 import { placeLabel } from '../../../src/game/placeLabel';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { deployPrologueZone0 } from '../../../src/sim/systems/flow';
-import { Run } from '../../../src/sim/traits';
+import { Run } from '../../../src/sim/world/traits';
 
 type Deps = Parameters<typeof createFlowIntents>[0];
 

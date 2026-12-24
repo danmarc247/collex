@@ -26,7 +26,7 @@ import {
 import type { FogLayer } from '../../../src/game/hud/minimap/staticLayer';
 import { createMapTokenCache, DEFAULT_MAP_TOKENS, readMapTokens } from '../../../src/game/hud/minimap/tokens';
 import { DEFAULT_SETTINGS, type HudState } from '../../../src/game/hud/state';
-import { hexToWorld } from '../../../src/sim/hex';
+import { hexToWorld } from '../../../src/sim/core';
 
 function makeHudState(overrides: Partial<HudState> = {}): HudState {
   const tiles = new Uint8Array(16 * 16).fill(1);

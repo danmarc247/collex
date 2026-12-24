@@ -1,9 +1,7 @@
 /** Stash, loadouts, skill slots and weapon rack of a character. */
 import { z } from 'zod';
-import type { LoadoutPreset } from '../../economy/loadouts';
-import type { StashState } from '../../economy/stash';
-import { ItemSchema, type SavedItem } from '../../items/itemSchema';
-import { WeaponRackSchema, type WeaponRackState } from '../../items/weaponRack';
+import type { LoadoutPreset, StashState } from '../../economy';
+import { ItemSchema, type SavedItem, WeaponRackSchema, type WeaponRackState } from '../../items';
 
 const STASH_TABS = 3;
 const STASH_SLOTS_PER_TAB = 40;

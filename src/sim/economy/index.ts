@@ -1,18 +1,19 @@
-import type { Command } from '../actions';
-import { linear, rounded, stepped } from '../curves';
-import type { SimEvent } from '../events';
+import type { Rng } from '../core';
+import { linear, rounded, stepped } from '../core';
 import type { IdSource } from '../items';
 import {
   addItem,
   equip,
   exchangeSocketGem,
   findOwned,
+  freezeReturns,
   generateItem,
   INVENTORY_CAPACITY,
   type InventoryState,
   ITEM_SLOTS,
   type Item,
   type ItemSlot,
+  limitPurchase,
   MAX_CALIBRATION,
   MAX_STIMS,
   makePropBrick,
@@ -20,18 +21,20 @@ import {
   recomputeValue,
   removeItem,
   rerollAffix,
+  scrapValue,
   type Tier,
   tierWeights,
   toggleItemLock,
   unequip,
 } from '../items';
-import { freezeReturns, limitPurchase, scrapValue } from '../items/resale';
 import type { StationKind } from '../level';
-import type { Rng } from '../rng';
-import type { StockEntry } from '../traits';
+import type { Command } from '../world/actions';
+import type { SimEvent } from '../world/events';
+import type { StockEntry } from '../world/traits';
 import { calibrateCost } from './calibrateCost';
 
 import { replaceDoubledBases } from './distinctBases';
+import { stimPrice } from './stimPrice';
 import {
   BUY_MARKUP,
   DEATH_ARMOR_BIAS,
@@ -51,14 +54,39 @@ import {
   REROLL_PER_LEVEL,
   REROLL_TIER_MULT,
   RESTOCK_PRICE_BASE,
-  STIM_PRICE_BASE,
-  STIM_PRICE_GROWTH,
   SUPERVISOR_COUNT,
   SUPERVISOR_TIER,
 } from './tuning';
 
+export { type CraftRefusal, craftRefusal, TUNE_MAX_TIER } from './craftAccess';
+export {
+  applyLoadoutPreset,
+  createEmptyLoadouts,
+  LOADOUT_PRESET_COUNT,
+  type LoadoutPreset,
+  saveLoadoutPreset,
+} from './loadouts';
+export { isCalibratableItem } from './outpost';
 export { restockContext } from './restockContext';
-export { calibrateCost };
+export {
+  type BulkScrapResult,
+  bulkScrapUnlockedTier1,
+  createEmptyStash,
+  depositToStash,
+  executeQuickPrep,
+  type QuickPrepSummary,
+  quickPrepSummary,
+  STASH_SLOTS_PER_TAB,
+  STASH_TABS,
+  type StashItem,
+  type StashState,
+  type StashTransferFailReason,
+  scrapQuote,
+  selectStashTab,
+  withdrawFromStash,
+} from './stash';
+export { GAFFER_TIER, SUPERVISOR_TIER } from './tuning';
+export { calibrateCost, stimPrice };
 
 /** The value type of the VendorStock trait. */
 export interface StockShape {
@@ -93,7 +121,7 @@ export function priceOf(item: Item): number {
   return Math.max(1, Math.ceil(item.value * BUY_MARKUP));
 }
 
-export { scrapValue } from '../items/resale';
+export { scrapValue } from '../items';
 
 export function rerollCost(item: Item): number {
   return Math.round(linear(REROLL_BASE, REROLL_PER_LEVEL, item.level) * REROLL_TIER_MULT[item.tier]);
@@ -105,9 +133,6 @@ const ARMOR_KINDS: readonly ItemSlot[] = ['head', 'chest', 'gloves', 'boots', 'l
 
 export function redactionPriceFor(level: number): number {
   return stepped(REDACTION_PRICE_BASE, REDACTION_PRICE_PER_3_LEVELS, level, REDACTION_PRICE_STEP);
-}
-export function stimPrice(level: number): number {
-  return rounded(STIM_PRICE_BASE * linear(1, STIM_PRICE_GROWTH, Math.max(1, level) - 1));
 }
 export function gamblePrice(level: number): number {
   return rounded(GAMBLE_PRICE_BASE * linear(1, GAMBLE_PRICE_GROWTH, Math.max(1, level) - 1));

@@ -1,4 +1,4 @@
-import { CURRENCY_NAMES } from '../../../sim/items/currencyNames';
+import { CURRENCY_NAMES } from '../../../sim/items';
 export const hud = {
   standKeyHint: (key: string) =>
     `Firefox opens its own menu on Shift + right click. Hold ${key} instead of Shift to stand still.`,

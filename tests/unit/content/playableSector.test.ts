@@ -1,20 +1,20 @@
 import type { Entity } from 'koota';
 import { afterEach, expect, test } from 'vitest';
+import type { SimInternal } from '../../../src/sim/create';
+import { parseSave, toSave } from '../../../src/sim/save';
 import {
   ensureBuiltInSectorsRegistered,
   registerSectorModule,
   resetContentRegistry,
   type SectorModule,
-} from '../../../src/sim/content';
-import type { SimInternal } from '../../../src/sim/create';
-import { parseSave, toSave } from '../../../src/sim/save';
-import type { Sim } from '../../../src/sim/sim';
+} from '../../../src/sim/sectors';
 import { step } from '../../../src/sim/step';
 import { registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { loadLevel, offeredResume, resumeFloor } from '../../../src/sim/systems/flow';
 import { gateZones } from '../../../src/sim/systems/gateZones';
-import { Health, Inventory, Run } from '../../../src/sim/traits';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Health, Inventory, Run } from '../../../src/sim/world/traits';
 import { actions, equipWeapon, inv, makeSim, must, runState } from '../sim/helpers';
 
 const zoneId = 'annex_ring';

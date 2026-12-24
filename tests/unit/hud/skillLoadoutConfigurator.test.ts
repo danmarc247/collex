@@ -30,7 +30,7 @@ import {
   serializeSkillLoadout,
   swapSkillSlots,
 } from '../../../src/sim/systems/skills';
-import { Inventory, Run } from '../../../src/sim/traits';
+import { Inventory, Run } from '../../../src/sim/world/traits';
 
 const liveSims: SimInternal[] = [];
 

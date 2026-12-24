@@ -1,5 +1,5 @@
-import { Health } from '../traits';
 import { STIM } from '../tuning';
+import { Health } from '../world/traits';
 import { ailmentHealMult, cleanseAilment, getAilmentState, resetAilmentState } from './ailments';
 import { clearDamageHistory } from './damageHistory';
 import { emit, must, type SimInternal } from './internal';

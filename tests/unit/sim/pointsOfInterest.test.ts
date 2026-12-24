@@ -1,7 +1,6 @@
 /** The locked store and the rigged offer in play (openspec: zone-points-of-interest). */
 import type { Entity } from 'koota';
 import { afterEach, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { INVENTORY_CAPACITY, maxEligibleTierForLevel } from '../../../src/sim/items';
 import { openingHostiles } from '../../../src/sim/level';
@@ -12,7 +11,8 @@ import { damageEnemy } from '../../../src/sim/systems/combat';
 import { deploySector1Zone } from '../../../src/sim/systems/flow';
 import { inventory, run, type SimInternal } from '../../../src/sim/systems/internal';
 import { createPrologueState } from '../../../src/sim/systems/prologueOnboarding';
-import { Drop, Enemy, Health, Position, PrevPosition, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Drop, Enemy, Health, Position, PrevPosition, Run } from '../../../src/sim/world/traits';
 
 const open: SimInternal[] = [];
 afterEach(() => {

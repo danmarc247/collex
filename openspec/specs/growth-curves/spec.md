@@ -7,7 +7,7 @@ How numbers that grow with level, depth and tier are computed: one small set of 
 ## Requirements
 
 ### Requirement: Curve catalogue
-The simulation SHALL provide pure curve functions in `src/sim/curves.ts`: linear, geometric, polynomial, stepped, soft-capped, rounded, geometric and linear summed cost, and levels affordable with a budget. They SHALL hold no state and use no time or randomness.
+The simulation SHALL provide pure curve functions in `src/sim/core/curves.ts`: linear, geometric, polynomial, stepped, soft-capped, rounded, geometric and linear summed cost, and levels affordable with a budget. They SHALL hold no state and use no time or randomness.
 
 #### Scenario: Worked values
 - **WHEN** linear(18, 8, 10), geometric(100, 1.22, 9) and stepped(2, 1, 10, 3) are read

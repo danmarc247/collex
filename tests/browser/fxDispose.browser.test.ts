@@ -5,9 +5,9 @@ import { QUALITY } from '../../src/engine/quality';
 import { createPropMaterial } from '../../src/game/view/actors/prop-geo';
 import { type ActorLookup, Fx } from '../../src/game/view/fx';
 import { CameraBasis } from '../../src/game/view/fx/shared';
-import type { SimEvent } from '../../src/sim/events';
-import type { Sim } from '../../src/sim/sim';
-import { Drop, Position, PrevPosition, Projectile, Velocity } from '../../src/sim/traits';
+import type { SimEvent } from '../../src/sim/world/events';
+import type { Sim } from '../../src/sim/world/sim';
+import { Drop, Position, PrevPosition, Projectile, Velocity } from '../../src/sim/world/traits';
 
 let renderer: THREE.WebGPURenderer;
 let scene: THREE.Scene;

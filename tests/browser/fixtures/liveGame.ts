@@ -4,9 +4,9 @@ import { createGame } from '../../../src/game/game';
 import type { Game } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { loadViews } from '../../../src/game/registry';
-import type { SceneId } from '../../../src/sim/actions';
-import { ensureBuiltInSectorsRegistered } from '../../../src/sim/content/registerBuiltInSectors';
+import { ensureBuiltInSectorsRegistered } from '../../../src/sim/sectors/registerBuiltInSectors';
 import type { SimInternal } from '../../../src/sim/systems/internal';
+import type { SceneId } from '../../../src/sim/world/actions';
 
 export interface LiveGame {
   readonly game: Game;

@@ -4,7 +4,7 @@
  */
 import { attribute, cameraViewMatrix, cos, float, normalize, sin, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { HEX_APOTHEM, hexToWorld } from '../../../../sim/hex';
+import { HEX_APOTHEM, hexToWorld } from '../../../../sim/core';
 import { type Level, Tile } from '../../../../sim/level';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';

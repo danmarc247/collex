@@ -1,23 +1,23 @@
 import { describe, expect, test } from 'vitest';
-import {
-  createSector4ProgressState,
-  parseSector4ProgressOrDefault,
-  SECTOR4_ZONE_IDS,
-  sector4Adapter,
-} from '../../../src/sim/content/adapters/sector4Adapter';
-import {
-  createSector5ProgressState,
-  parseSector5ProgressOrDefault,
-  SECTOR5_ZONE_IDS,
-  sector5Adapter,
-} from '../../../src/sim/content/adapters/sector5Adapter';
+import { HEX_DIRS, worldToHex } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { HEX_DIRS, worldToHex } from '../../../src/sim/hex';
 import { buildLevel, validateLevel } from '../../../src/sim/level';
 import { HUB_BLEACH } from '../../../src/sim/level/hubs/hub_bleach';
 import { HUB_COLLAPSE } from '../../../src/sim/level/hubs/hub_collapse';
 import { LevelSchema, Surface, Tile } from '../../../src/sim/level/schema';
 import { PALETTE } from '../../../src/sim/level/tuning';
+import {
+  createSector4ProgressState,
+  parseSector4ProgressOrDefault,
+  SECTOR4_ZONE_IDS,
+  sector4Adapter,
+} from '../../../src/sim/sectors/sector4Adapter';
+import {
+  createSector5ProgressState,
+  parseSector5ProgressOrDefault,
+  SECTOR5_ZONE_IDS,
+  sector5Adapter,
+} from '../../../src/sim/sectors/sector5Adapter';
 
 const REQUIRED_STATIONS = [
   'dubbing',

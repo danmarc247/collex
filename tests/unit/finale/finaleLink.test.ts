@@ -11,7 +11,7 @@ import {
   isFinaleBossDefeated,
   isPostFinaleFreeroam,
 } from '../../../src/sim/systems/flowState';
-import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
+import { Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, run, runState } from '../sim/helpers';
 
 const json = readFileSync('public/story/collex.json', 'utf8');

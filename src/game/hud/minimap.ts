@@ -8,7 +8,7 @@
  * and the read-only `minimap` feed copied by `hudSync.ts`. The minimap keeps its own HUD-side
  * memory (trail, visited rooms, waypoint, zoom) and never writes game state.
  */
-import { hexWorldBounds, worldToHex } from '../../sim/hex';
+import { hexWorldBounds, worldToHex } from '../../sim/core';
 import { PLAYER } from '../../sim/tuning';
 import { h, setAttr, setHidden, setText } from './dom';
 import { createTrail, EMPTY_FEED, type MinimapFeed, type Waypoint } from './minimap/data';

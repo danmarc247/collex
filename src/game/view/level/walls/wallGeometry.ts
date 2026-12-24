@@ -18,7 +18,7 @@ import {
   HEX_EDGE_NZ,
   HEX_R,
   hexToWorld,
-} from '../../../../sim/hex';
+} from '../../../../sim/core';
 import { cellIndex, type Level, Tile } from '../../../../sim/level';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';

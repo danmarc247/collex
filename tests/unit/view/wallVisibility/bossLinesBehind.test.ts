@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { createBossTelegraphRenderer } from '../../../../src/game/view/fx/bossTelegraphs';
 import { DRAW_ORDER } from '../../../../src/game/view/wallVisibility/behindMaterials';
 import { BossLinesBehind } from '../../../../src/game/view/wallVisibility/bossLinesBehind';
-import { hexToWorld, worldToHex } from '../../../../src/sim/hex';
+import { hexToWorld, worldToHex } from '../../../../src/sim/core';
 import { cellIndex, type Level, Tile } from '../../../../src/sim/level';
 
 const W = 40;

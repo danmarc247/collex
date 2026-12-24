@@ -1,8 +1,8 @@
-import type { Command } from '../../actions';
 import { activeSector } from '../../content/registry';
 import { awardOutpostStanding, isOutpostUnlocked, OUTPOST_TRADE_STANDING_GAIN } from '../../economy';
 import { removeItem } from '../../items';
-import { Health, Position } from '../../traits';
+import type { Command } from '../../world/actions';
+import { Health, Position } from '../../world/traits';
 import { deployFinale, deployZoneFromGate, mayTravelToHub } from '../campaignGate';
 import { leaveSector, loadLevel, requireSector2Ops, resolveHubDepth } from '../flowState';
 import { emit, inventory, must, run, type SimInternal } from '../internal';

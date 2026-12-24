@@ -13,10 +13,9 @@
  */
 import { attribute, texture, uv } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Tier } from '../../../sim/items';
-import { TIER_COLORS, TIER_NAMES } from '../../../sim/items';
-import type { Sim } from '../../../sim/sim';
-import { finaleTellsEnd } from '../../../sim/systems/finaleRuntime';
+import { TIER_COLORS, TIER_NAMES, type Tier } from '../../../sim/items';
+import { finaleTellsEnd } from '../../../sim/systems';
+import type { Sim } from '../../../sim/world/sim';
 
 import {
   CANVAS_H,

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createFloorMask } from '../../../src/game/view/level/floor/floorMask';
 import { FLOOR } from '../../../src/game/view/level/tuning';
-import { hexToWorld, hexWorldBounds } from '../../../src/sim/hex';
+import { hexToWorld, hexWorldBounds } from '../../../src/sim/core';
 import { type Level, Tile } from '../../../src/sim/level';
 import { Surface } from '../../../src/sim/level/schema';
 

@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
+import { createRng } from '../../../src/sim/core';
 import { priceOf } from '../../../src/sim/economy';
 import { computeValue, generateItem } from '../../../src/sim/items';
 import { type ItemSlot, type Tier, WEAPON_CLASSES, type WeaponClass } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
 import { getSkillLoadout, SKILL_DEFS, type SkillEvent, type SkillId } from '../../../src/sim/systems/skills';
+import { noActions } from '../../../src/sim/world/actions';
 import { actions, hpOf, inv, invulnerable, makeSim, placePlayer, refSim, spawn } from './helpers';
 
 const ARMOR_SLOTS: readonly Exclude<ItemSlot, 'weapon'>[] = ['head', 'chest', 'gloves', 'boots', 'lanyard'];

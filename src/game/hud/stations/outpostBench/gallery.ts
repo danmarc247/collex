@@ -1,10 +1,6 @@
 /** Bench of Outpost III: make and tune Lenses and Cues, put them into a frame and take them out. */
-import { TUNE_MAX_TIER } from '../../../../sim/economy/craftAccess';
-import type { Item } from '../../../../sim/items';
-import {
-  calculateSocketExtractCost,
-  calculateSocketInsertCost,
-} from '../../../../sim/items/craftingParadox/sockets';
+import { TUNE_MAX_TIER } from '../../../../sim/economy';
+import { calculateSocketExtractCost, calculateSocketInsertCost, type Item } from '../../../../sim/items';
 import { isGem } from '../../itemActions';
 import { bagRefusal, craftOffer } from '../../prices';
 import { STR } from '../../strings';

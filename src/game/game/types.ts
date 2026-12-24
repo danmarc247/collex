@@ -2,18 +2,20 @@ import type * as THREE from 'three/webgpu';
 import type { MusicLoopDriver, MusicState, MusicStateTransition } from '../../engine/audio/musicHook';
 import type { TierName } from '../../engine/quality';
 import type { Backend } from '../../engine/renderer';
-import type { Actions, SceneId } from '../../sim/actions';
 import type { Sector2ZoneIdContract } from '../../sim/content/contracts';
 import type { Sector3ZoneIdContract } from '../../sim/content/sector3Contracts';
-import type { PrologueHudState, Sector2HudSnapshot, Sector3HudSnapshot } from '../../sim/systems/flow';
-import type { Sector1ZoneId } from '../../sim/systems/sectorProgress';
 import type {
   BossPhase,
+  PrologueHudState,
+  Sector1ZoneId,
+  Sector2HudSnapshot,
+  Sector3HudSnapshot,
   TensionBand,
   ZoneBossState,
   ZoneTensionAudioHints,
   ZoneTensionVisualHints,
-} from '../../sim/systems/zoneTension';
+} from '../../sim/systems';
+import type { Actions, SceneId } from '../../sim/world/actions';
 import type { BenchResult, GameSnapshot, Probe } from '../hooks';
 import type { createHudStore } from '../hud';
 import type { Settings } from '../hud/state';

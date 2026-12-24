@@ -3,7 +3,7 @@
  * filling shrinks to nothing with the time that is left. No hazard stripes, since the cloud never hurts
  * the player.
  */
-import { COMBO_DETONATION_DEFS } from '../../../../sim/systems/ailmentCombos';
+import { COMBO_DETONATION_DEFS } from '../../../../sim/systems';
 import { DECAL, type DecalBatch, decalSpec } from '../decals';
 import { AILMENT_COLOR } from './colors.data';
 

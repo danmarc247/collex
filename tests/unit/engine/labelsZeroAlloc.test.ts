@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { Labels } from '../../../src/game/view/actors/labels';
 import { FLOATS, LOOT_LABEL_RANGE } from '../../../src/game/view/actors/tuning';
 import type { DropVisual } from '../../../src/game/view/fx/drops';
-import type { SimEvent } from '../../../src/sim/events';
+import type { SimEvent } from '../../../src/sim/world/events';
 
 function makeTestCamera(): THREE.PerspectiveCamera {
   const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 100);

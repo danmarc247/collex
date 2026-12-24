@@ -1,13 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { setImmediate } from 'node:timers/promises';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
-import { registerSimPhase } from '../../../src/sim/phases';
 import { step } from '../../../src/sim/step';
 import { separationFor } from '../../../src/sim/systems/enemies/separation';
 import { markedAttacksFor } from '../../../src/sim/systems/markedAttacks';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
 import { tacticsBegin } from '../../../src/sim/systems/tactics';
+import { noActions } from '../../../src/sim/world/actions';
+import { registerSimPhase } from '../../../src/sim/world/phases';
 
 function cycle(seed: number, handles: { dispose(): void }[]) {
   const sim = createSim({ seed, scene: 'tenement' }) as SimInternal;

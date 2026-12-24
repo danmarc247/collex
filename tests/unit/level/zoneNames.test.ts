@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { createSim } from '../../../src/sim/create';
 import { placeName } from '../../../src/sim/level';
 import { deploySector1Zone } from '../../../src/sim/systems/flowZone';
-import { Run } from '../../../src/sim/traits';
+import { Run } from '../../../src/sim/world/traits';
 
 const ZONES = [
   ['tenement', ['corroded_noir', 'subdeck_media', 'cyanotype_vault']],

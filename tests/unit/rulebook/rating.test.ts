@@ -2,12 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { drawMark } from '../../../src/game/hud/minimap/icons';
 import type { MinimapDot } from '../../../src/game/hud/state';
 import { labelsFor, STAGE_MARKS } from '../../../src/game/hud/strings';
+import { createRng } from '../../../src/sim/core';
 import { restock } from '../../../src/sim/economy';
-import type { SimEvent } from '../../../src/sim/events';
 import { rollDrops } from '../../../src/sim/items';
 import { rollTier, tierWeights } from '../../../src/sim/items/tier';
 import { DROP_TABLE } from '../../../src/sim/items/tuning';
-import { createRng } from '../../../src/sim/rng';
 import { toSave } from '../../../src/sim/save';
 import { deployToSector } from '../../../src/sim/step';
 import { damageEnemy, wakePack } from '../../../src/sim/systems/combat';
@@ -15,8 +14,9 @@ import { respawn, travel } from '../../../src/sim/systems/flow';
 import { playerDies } from '../../../src/sim/systems/playerDeath';
 import { breakProp, damageProp } from '../../../src/sim/systems/props';
 import { killCompliance } from '../../../src/sim/systems/rating';
-import { Drop, Enemy, Position, PropEntity, Run, VendorStock } from '../../../src/sim/traits';
 import { PROPS, RATING } from '../../../src/sim/tuning';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { Drop, Enemy, Position, PropEntity, Run, VendorStock } from '../../../src/sim/world/traits';
 import {
   actions,
   inv,

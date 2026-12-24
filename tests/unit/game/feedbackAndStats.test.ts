@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { FEEDBACK, feedbackFor, MAX_HIT_STOP } from '../../../src/game/feedback';
 import { stats } from '../../../src/game/hooks';
-import type { SimEvent } from '../../../src/sim/events';
+import type { SimEvent } from '../../../src/sim/world/events';
 
 const hit = (o: Record<string, unknown> = {}) =>
   ({

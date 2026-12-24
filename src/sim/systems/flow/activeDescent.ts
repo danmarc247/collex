@@ -1,5 +1,5 @@
 /** Which Zone is running, in Sectors I to III. */
-import type { Sim } from '../../sim';
+import type { Sim } from '../../world/sim';
 import { liveSector1States, liveSector2States, liveSector3States } from '../flowState';
 import type { SectorFloorDescentState } from '../sectorFloorDescent';
 

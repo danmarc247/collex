@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { CURVE_MAX, geometric, linear, polynomial, rounded, stepped } from '../../../src/sim/curves';
+import { CURVE_MAX, geometric, linear, polynomial, rounded, stepped } from '../../../src/sim/core';
 import {
   calibrateCost,
   gamblePrice,

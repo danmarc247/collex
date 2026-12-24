@@ -1,8 +1,8 @@
-import type { SceneId } from '../../actions';
-import { linear, rounded } from '../../curves';
-import type { Sim } from '../../sim';
-import { Run, VendorStock } from '../../traits';
+import { linear, rounded } from '../../core';
 import { ENEMY, RATING, TRAVEL, XP } from '../../tuning';
+import type { SceneId } from '../../world/actions';
+import type { Sim } from '../../world/sim';
+import { Run, VendorStock } from '../../world/traits';
 import { isPostFinaleFreeroam } from '../campaignOver';
 import { must, run, type SimInternal } from '../internal';
 import { addFriction } from '../rating';

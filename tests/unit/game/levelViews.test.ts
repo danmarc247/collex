@@ -5,8 +5,8 @@ import { createFlow } from '../../../src/game/flow';
 import { createHeroPosition } from '../../../src/game/game/heroPosition';
 import { createLevelViews } from '../../../src/game/game/levelViews';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { Sim } from '../../../src/sim/sim';
 import { deployPrologueZone0 } from '../../../src/sim/systems/flow';
+import type { Sim } from '../../../src/sim/world/sim';
 
 type Deps = Parameters<typeof createLevelViews>[0];
 

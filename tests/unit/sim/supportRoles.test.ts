@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import type { SupportRole } from '../../../src/shared/supportRoles';
 import { SUPPORT } from '../../../src/sim/enemies/supportRoles';
 import { Tile } from '../../../src/sim/level';
-import { buildNav } from '../../../src/sim/nav';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { collectLiveHostiles } from '../../../src/sim/systems/flow/floorHostiles';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { readSupport, setSupportRole } from '../../../src/sim/systems/supportRoles';
+import { buildNav } from '../../../src/sim/world/nav';
 import {
   Drop,
   Enemy,
@@ -19,7 +19,7 @@ import {
   Projectile,
   Run,
   Velocity,
-} from '../../../src/sim/traits';
+} from '../../../src/sim/world/traits';
 import { actions, hpOf, invulnerable, must, ofType, placePlayer, refSim, run, spawn } from './helpers';
 
 const STILL = actions();

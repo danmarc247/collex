@@ -4,9 +4,11 @@
  * "Still valid" (300 seeds per theme) lives in `biggerSectors.test.ts`; "A new character survives
  * first contact" is the end-to-end check in `tests/e2e/boot.spec.ts`.
  */
+
 import { describe, expect, test } from 'vitest';
+import type { SectorTheme } from '../../../src/shared/worldVocab';
 import { buildLevel } from '../../../src/sim/level/index';
-import type { SectorTheme } from '../../../src/sim/level/tuning';
+
 import { BUILD_136_DENSITY_PER_100, MAX_SPAWNS, SECTOR_PARAMS } from '../../../src/sim/level/tuning';
 import { median, type SectorStats, sectorStats } from './sectorStats';
 

@@ -9,11 +9,11 @@ import { createActorsView } from '../../src/game/view/actors';
 import { createLevelView } from '../../src/game/view/level';
 import type { ViewContext } from '../../src/game/view/types';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
-import type { SimEvent } from '../../src/sim/events';
 import { createSkillLoadout, SKILL_DEFS } from '../../src/sim/systems/skills';
 import { beginLasting, clearLasting } from '../../src/sim/systems/skills/lasting';
-import { Player, Position, PrevPosition } from '../../src/sim/traits';
 import { STROBE, WEAPONS } from '../../src/sim/tuning';
+import type { SimEvent } from '../../src/sim/world/events';
+import { Player, Position, PrevPosition } from '../../src/sim/world/traits';
 
 const W = 640;
 const H = 360;

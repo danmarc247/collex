@@ -3,10 +3,10 @@
  * the character deals much less damage, takes much more and earns less XP. Spec: level-gap.
  */
 import type { Entity } from 'koota';
-import { Enemy } from '../traits';
+import { BOSS_LEVEL_DELTA } from '../enemies';
 import { LEVEL_GAP } from '../tuning';
+import { Enemy } from '../world/traits';
 import { enemyFightLevel } from './combat/enemyState';
-import { BOSS_LEVEL_DELTA } from './enemyLevelScaling';
 import { minWarnSteps } from './hitLimits';
 import { run, type SimInternal } from './internal';
 

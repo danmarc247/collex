@@ -8,7 +8,7 @@
  */
 import { mix, texture, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Vec2Node, Vec3Node } from '../fx/tsl';
+import type { Vec2Node, Vec3Node } from '../fx';
 
 const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 

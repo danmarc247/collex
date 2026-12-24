@@ -1,9 +1,13 @@
 import type { Entity, World } from 'koota';
 import type { Sector2BossArchetypeContract } from '../../content/contracts';
-import type { Act2AffixId, Act2EnemyKind } from '../../enemies/act2FoundryRoster';
-import { Enemy } from '../../traits';
-import type { EnemyAffixCategory, EnemyAffixId } from '../enemyAffixes';
-import type { EnemyLevelRole } from '../enemyLevelScaling';
+import type {
+  Act2AffixId,
+  Act2EnemyKind,
+  EnemyAffixCategory,
+  EnemyAffixId,
+  EnemyLevelRole,
+} from '../../enemies';
+import { Enemy } from '../../world/traits';
 import { createEnemyMap } from '../enemyMap';
 import type { SimInternal } from '../internal';
 

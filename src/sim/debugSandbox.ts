@@ -8,23 +8,29 @@
  * The console only queues `DebugCommand`s and `god_mode` (see `actions.ts`); `step()` applies
  * them here, so the world never changes outside a step and a recorded command list replays.
  */
-import type { Command, DebugCommand } from './actions';
+
 import { applyDebugBuild } from './debugBuilds';
 import { makeVolatile } from './debugTraits';
 import { debugTravel } from './debugTravel';
-import { Paint, type PaintId } from './events';
 import { addItem, equip, generateItem, MAX_STIMS } from './items';
-import { walkable } from './nav';
-import type { Sim } from './sim';
-import { spawnEnemy } from './systems/combat';
-import { loadLevel } from './systems/flow';
-import { inventory, must, run, type SimInternal } from './systems/internal';
-import { spawnDrops } from './systems/loot';
-import { splatBlob } from './systems/paint';
-import { createPrologueState } from './systems/prologueOnboarding';
-import { grantXp } from './systems/rating';
-import { Enemy, Health, Player, Position, Run } from './traits';
+import {
+  createPrologueState,
+  grantXp,
+  inventory,
+  loadLevel,
+  must,
+  run,
+  type SimInternal,
+  spawnDrops,
+  spawnEnemy,
+  splatBlob,
+} from './systems';
 import { XP } from './tuning';
+import type { Command, DebugCommand } from './world/actions';
+import { Paint, type PaintId } from './world/events';
+import { walkable } from './world/nav';
+import type { Sim } from './world/sim';
+import { Enemy, Health, Player, Position, Run } from './world/traits';
 
 /** Kept for the HUD's `DebugAction` union. */
 export type SimDebugAction = DebugCommand;

@@ -1,17 +1,17 @@
 /** The skill bar: rebuilt when energy, level, chassis, worn items or the state of a slot changes. */
 import type { TraitRecord } from 'koota';
 import { ITEM_SLOTS, type ItemSlot } from '../../sim/items';
-import type { Sim } from '../../sim/sim';
-import type { ChassisProfileId } from '../../sim/systems/chassisProfiles';
 import {
+  type ChassisProfileId,
   getSkillLoadout,
   listSkillPool,
   type SkillEligibilityResult,
   type SkillGrantingItem,
   type SkillLoadoutState,
   syncGrantedSkills,
-} from '../../sim/systems/skills';
-import type { Inventory } from '../../sim/traits';
+} from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
+import type { Inventory } from '../../sim/world/traits';
 import type { SkillBarViewModel } from '../hud/skillBarModel';
 
 type Equipped = TraitRecord<typeof Inventory>['equipped'];

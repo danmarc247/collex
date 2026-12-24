@@ -1,6 +1,5 @@
 /** Spec outpost-trade-and-bench-access: the services of Outposts II to V, used only through step(). */
 import { describe, expect, test } from 'vitest';
-import type { Command } from '../../../src/sim/actions';
 import {
   calibrateCost,
   OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP,
@@ -17,7 +16,8 @@ import { step } from '../../../src/sim/step';
 import { restockLevel } from '../../../src/sim/systems/flowState';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { outpostServices } from '../../../src/sim/systems/outpostCommands';
-import { Run } from '../../../src/sim/traits';
+import type { Command } from '../../../src/sim/world/actions';
+import { Run } from '../../../src/sim/world/traits';
 import { actions, inv, must, placePlayer, runState } from './helpers';
 import { atOutpost, give, HUB_DEPTH, holdings, raiseStanding, use } from './outpostPlay';
 

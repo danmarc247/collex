@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { createGame } from '../../src/game/game';
 import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
 import type { ViewFactory } from '../../src/game/modules';
-import { ensureBuiltInSectorsRegistered } from '../../src/sim/content/registerBuiltInSectors';
+import { ensureBuiltInSectorsRegistered } from '../../src/sim/sectors/registerBuiltInSectors';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

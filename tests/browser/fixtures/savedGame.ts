@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { loadViews } from '../../../src/game/registry';
 import { createStoryDirector } from '../../../src/game/story';
 import { createNarrator } from '../../../src/game/story/narrator';
-import { ensureBuiltInSectorsRegistered } from '../../../src/sim/content/registerBuiltInSectors';
+import { ensureBuiltInSectorsRegistered } from '../../../src/sim/sectors/registerBuiltInSectors';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 
 export interface SavedGame {

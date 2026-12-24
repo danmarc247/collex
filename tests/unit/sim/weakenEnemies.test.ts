@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
-import { Enemy, Health, Position } from '../../../src/sim/traits';
+import { Enemy, Health, Position } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, playerPos, refSim, run, runState } from './helpers';
 
 const WEAKEN = { type: 'weaken_enemies' } as const;

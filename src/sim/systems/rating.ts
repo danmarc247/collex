@@ -1,7 +1,7 @@
-import { geometric, linear, rounded } from '../curves';
-import { maxEligibleTierForLevel } from '../items/dynamicRarityScaling';
-import { Clock, Health, Player, Run } from '../traits';
+import { geometric, linear, rounded } from '../core';
+import { maxEligibleTierForLevel } from '../items';
 import { PLAYER, RATING, XP } from '../tuning';
+import { Clock, Health, Player, Run } from '../world/traits';
 import { CHASSIS_PROFILES, getActiveChassisProfile } from './chassisProfiles';
 import { CHASSIS_SKILL_UNLOCKS } from './chassisSkillGrants';
 import { clamp, emit, must, run, type SimInternal } from './internal';

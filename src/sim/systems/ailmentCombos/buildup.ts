@@ -1,6 +1,6 @@
 import type { Entity } from 'koota';
 import { round4 } from '../../math/rounding';
-import type { Sim } from '../../sim';
+import type { Sim } from '../../world/sim';
 import type { ApplyEnemyAilmentOptions } from '../ailmentOptions';
 import { clamp, type SimInternal } from '../internal';
 import {

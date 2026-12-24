@@ -1,6 +1,6 @@
 /** Sector II: rare affix weights per Zone. */
 
-import type { EnemyAffixId } from '../../systems/enemyAffixes';
+import type { EnemyAffixId } from '../enemyAffixes';
 import { SECTOR2_RARE_AFFIX_UNLOCK_LEVEL, type Sector2ZoneId } from './zones.data';
 
 export interface Sector2ZoneAffixWeight {

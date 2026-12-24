@@ -5,7 +5,7 @@
  * plays the returned cues. A cue names a moment, not a text; `src/game/story/finaleCues.ts` maps it to ink.
  */
 import { FINALE_CUES, type FinaleCue } from '../../shared/worldVocab';
-import { ACT5_FINALE_PHASE_THRESHOLDS } from '../enemies/act5CollapseRoster';
+import { ACT5_FINALE_PHASE_THRESHOLDS } from '../enemies';
 import { FINALE, FINALE_GATE_ZONES } from './finaleTuning';
 
 const STEPS_PER_SECOND = 60;

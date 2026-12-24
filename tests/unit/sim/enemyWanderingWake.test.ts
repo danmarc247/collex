@@ -2,10 +2,10 @@
 import type { Entity } from 'koota';
 import { expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
-import { lineOfSight, walkable } from '../../../src/sim/nav';
 import { PACK_WANDER, wanderPointOf } from '../../../src/sim/systems/enemies/wandering';
-import { Enemy, Position } from '../../../src/sim/traits';
 import { ENEMY } from '../../../src/sim/tuning';
+import { lineOfSight, walkable } from '../../../src/sim/world/nav';
+import { Enemy, Position } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, placePlayer, run } from './helpers';
 
 const at = (e: Entity) => must(e.get(Position));

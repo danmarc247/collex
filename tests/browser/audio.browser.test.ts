@@ -12,9 +12,9 @@ import { type AudioRoutingEvent, SOUNDS } from '../../src/engine/audio/sounds';
 import { levels } from '../../src/engine/audio/synth';
 import { createFlow } from '../../src/game/flow';
 import { watchPage } from '../../src/game/game/pageEvents';
-import type { SimEvent } from '../../src/sim/events';
 import type { LevelLight, Zone } from '../../src/sim/level/schema';
 import { ZONES } from '../../src/sim/level/schema';
+import type { SimEvent } from '../../src/sim/world/events';
 import { wavLoop } from './wavLoop';
 
 const listener = (tick = 0, x = 0, z = 0): ListenerState => ({ x, z, azimuth: 0.4, tick });

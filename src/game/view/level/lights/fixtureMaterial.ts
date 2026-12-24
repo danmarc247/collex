@@ -20,7 +20,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { FloatNode } from '../../../../engine/fx/tsl';
+import type { FloatNode } from '../../../../engine/fx';
 import { glowsLikeALamp } from '../../../../engine/glow';
 import { FX } from '../kit/partKit';
 import { GLOW } from '../tuning';

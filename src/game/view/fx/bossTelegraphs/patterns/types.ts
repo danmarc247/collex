@@ -1,11 +1,7 @@
 /** Options and interface of the End Boss telegraph renderer. */
 
 import type * as THREE from 'three/webgpu';
-import type {
-  BossAttackInstance,
-  BossPatternId,
-  BossTelegraphSegment,
-} from '../../../../../sim/ai/bossChoreography';
+import type { BossAttackInstance, BossPatternId, BossTelegraphSegment } from '../../../../../sim/enemies';
 import type { AnimatedMeshLine } from '../../meshLines';
 
 export interface BossTelegraphRendererOptions {
@@ -52,7 +48,7 @@ export interface BossTelegraphRenderer {
   readonly progress: number;
   /** Activates one telegraph pattern and hides the other three. */
   activate(pattern: BossPatternId, opts?: BossTelegraphActivateOptions): void;
-  /** Syncs the renderer with a `BossAttackInstance` from `src/sim/ai/bossChoreography.ts` (or clears if `null`). */
+  /** Syncs the renderer with a `BossAttackInstance` from `src/sim/enemies/bossChoreography.ts` (or clears if `null`). */
   syncAttack(attack: BossAttackInstance | null, progress?: number): void;
   /** Updates reveal progress `[0, 1]` on the currently active pattern's lines. */
   setProgress(progress: number): void;

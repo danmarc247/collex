@@ -3,8 +3,8 @@ import { prepareReview } from './reviewStart';
 /** The simulation a page load starts with: from the save, or new, at the place the address asks for. */
 
 import { parseSave } from '../../sim/save';
-import type { Sim } from '../../sim/sim';
-import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
+import { setActiveChassisProfile } from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 import { type CharacterSession, createCharacterSession } from '../characterSession';
 import { startLocalSession } from '../contracts/simTransport';
 import { jumpToZone } from '../deployZone';

@@ -1,7 +1,7 @@
 /** Damage per hit, split into the segments of the waterfall chart. */
 
 import { type Item, type Stats, sheet, type WeaponClass } from '../../../../sim/items';
-import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../../sim/sheetNumbers';
+import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../../sim/systems';
 
 /** Damage per hit of a sheet: the simulation's own `sheetWeaponDamage`, nothing repeated here. */
 export const simWeaponDamage = sheetWeaponDamage;

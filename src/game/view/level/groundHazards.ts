@@ -1,10 +1,9 @@
 /** Draws the hazards of a level's ground: those of the Foundry, and jets, tripwires, canisters and coolant. */
 import type * as THREE from 'three/webgpu';
-import type { SimEvent } from '../../../sim/events';
 import type { Level } from '../../../sim/level';
-import type { Sim } from '../../../sim/sim';
-import { areFloorHazardsEnabledForScene } from '../../../sim/systems/floorHazardState';
-import { isFoundryGround } from '../../../sim/zones/foundryGround';
+import { areFloorHazardsEnabledForScene, isFoundryGround } from '../../../sim/systems';
+import type { SimEvent } from '../../../sim/world/events';
+import type { Sim } from '../../../sim/world/sim';
 import type { FrameInfo } from '../types';
 import { createBreakableHazardView } from './breakableHazardView';
 import { createFloorHazardView } from './floorHazardView';

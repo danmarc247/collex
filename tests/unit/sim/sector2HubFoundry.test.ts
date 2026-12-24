@@ -3,11 +3,10 @@ import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { compileStory, lintSources, OUT_FILE, readSources } from '../../../scripts/story-build.mjs';
 import { createNarrator, type StoryNarrator } from '../../../src/game/story/narrator';
-import { noActions } from '../../../src/sim/actions';
 import type { Sector2ProgressionOps } from '../../../src/sim/content/contracts';
 import { getSectorOps } from '../../../src/sim/content/registry';
+import { worldToHex } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { worldToHex } from '../../../src/sim/hex';
 import { buildLevel, validateLevel } from '../../../src/sim/level';
 import {
   HUB_FOUNDRY,
@@ -22,7 +21,8 @@ import {
   resolveOperatorInteraction,
 } from '../../../src/sim/npc/hubInteractionRouter';
 import { step } from '../../../src/sim/step';
-import { Clock, Inventory, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Clock, Inventory, Run } from '../../../src/sim/world/traits';
 import { walk } from '../story/helpers';
 
 const compiledStoryJson = readFileSync(resolve(OUT_FILE), 'utf8');

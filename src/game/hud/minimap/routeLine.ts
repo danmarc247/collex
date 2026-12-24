@@ -1,4 +1,4 @@
-import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld, worldToHex } from '../../../sim/hex';
+import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld, worldToHex } from '../../../sim/core';
 import type { FogLayer } from './staticLayer';
 
 export type RoutePoints = readonly { x: number; z: number }[];

@@ -9,6 +9,7 @@
  *  - shafts, motes, halos, steam, litter, ground haze, gobos          air/
  */
 import * as THREE from 'three/webgpu';
+import { stepDitherReveal } from '../../../engine/assets';
 import {
   activateLevelAssets,
   COMMON_SURFACES,
@@ -18,15 +19,14 @@ import {
 } from '../../../engine/assets/loader';
 import type { SurfaceId } from '../../../engine/assets/manifest';
 import type { AssetScope } from '../../../engine/assets/memoryBudget';
-import { stepDitherReveal } from '../../../engine/assets/streamQueue';
 import { gameBus } from '../../../engine/bus';
-import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics/bvh';
+import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics';
 import { findSectorForTileset } from '../../../engine/sectors/manifests';
-import type { SimEvent } from '../../../sim/events';
-import { hexWorldBounds } from '../../../sim/hex';
+import { hexWorldBounds } from '../../../sim/core';
 import type { PropKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
+import type { SimEvent } from '../../../sim/world/events';
+import type { Sim } from '../../../sim/world/sim';
 import { createSectorLoader, type SectorLoader } from '../../sectors/registry';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { createGalleryLevelView } from '../zones/galleryLevelView';

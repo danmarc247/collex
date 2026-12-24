@@ -8,7 +8,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { pulseHitSquash } from './gsapThree';
-import { buildMeshBvh, disposeMeshBvh } from './physics/bvh';
+import { buildMeshBvh, disposeMeshBvh } from './physics';
 
 export const rendererRevision = REVISION;
 

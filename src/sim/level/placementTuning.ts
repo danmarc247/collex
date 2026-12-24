@@ -6,7 +6,7 @@
  * mean (2.0 ms p95) on the owner's machine (Build 134), against a 4 ms budget; the 600 cap below
  * keeps a full floor near 1.3 ms. Raise `MAX_SPAWNS` (tuning.ts) only after measuring again.
  */
-import type { SectorTheme } from './tuning';
+import type { SectorTheme } from '../../shared/worldVocab';
 
 // ---------------------------------------------------------------- density curve
 

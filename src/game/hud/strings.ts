@@ -1,6 +1,5 @@
 /** Public HUD vocabulary. Each panel owns its English copy under strings/. */
-import type { StatKey } from '../../sim/items';
-import { CURRENCY_NAMES } from '../../sim/items/currencyNames';
+import { CURRENCY_NAMES, type StatKey } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import { actions, inventory, slots } from './strings/inventory';
 import {

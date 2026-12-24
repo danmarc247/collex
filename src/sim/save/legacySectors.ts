@@ -2,12 +2,16 @@
 
 import type { Outpost2HubStateContract, Sector2ProgressContract } from '../content/contracts';
 import type { Sector3ProgressContract } from '../content/sector3Contracts';
-import type { Sim } from '../sim';
-import type { SectorProgressState } from '../systems/sectorProgress';
-import { liveSector1Readers, liveSector2Readers, liveSector3Readers } from './liveBridges';
-import { sectorProgressToSave } from './sector1Progress';
+import {
+  liveSector1Readers,
+  liveSector2Readers,
+  liveSector3Readers,
+  type SectorProgressState,
+  sectorProgressToSave,
+} from '../systems';
+import type { ExtendedSaveData, SaveExtras } from '../systems/saveBridges/types';
+import type { Sim } from '../world/sim';
 import { collectSectorRecords } from './sectorRecords';
-import type { ExtendedSaveData, SaveExtras } from './types';
 
 const dedupeIds = (ids: readonly string[]): string[] => [...new Set(ids)];
 

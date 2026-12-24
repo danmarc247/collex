@@ -6,7 +6,7 @@ import { createStoryDirector, type StoryContext } from '../../../src/game/story'
 import { createNarrator, type StoryNarrator } from '../../../src/game/story/narrator';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { ACT1_OPERATOR_BEATS } from '../../../src/sim/npc/hubInteractionRouter';
-import { Clock, Run } from '../../../src/sim/traits';
+import { Clock, Run } from '../../../src/sim/world/traits';
 
 const compiledStoryJson = readFileSync(resolve(OUT_FILE), 'utf8');
 

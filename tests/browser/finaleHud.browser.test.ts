@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { createHud, createHudStore } from '../../src/game/hud';
 import { createMinimapFeed } from '../../src/game/hudSync/minimap';
-import type { Sim } from '../../src/sim/sim';
+import type { Sim } from '../../src/sim/world/sim';
 
 test('finale hides the radar, relabels both bars and restores decay labels on exit', () => {
   const host = document.createElement('div');

@@ -1,8 +1,7 @@
 /** What the shown damage leaves out about ailments: it is counted against a target that has none. */
 
 import type { WeaponClass } from '../../sim/items';
-import { ailmentText } from '../../sim/systems/ailmentTexts';
-import { weaponAilments } from '../../sim/systems/playerAilments';
+import { ailmentText, weaponAilments } from '../../sim/systems';
 import { WEAPONS } from '../../sim/tuning';
 
 /** For skills and for the sheet. */

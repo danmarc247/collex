@@ -1,5 +1,5 @@
 /** The interface on the last stage: other words on the two bars, no radar, and the closing lines first. */
-import { FINALE_PLACE } from '../../sim/level/place';
+import { FINALE_PLACE } from '../../sim/level';
 import { setAttr } from '../hud/dom';
 import type { HudState } from '../hud/state';
 import './stageHud.css';

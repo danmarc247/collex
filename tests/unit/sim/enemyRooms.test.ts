@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { worldToHex } from '../../../src/sim/hex';
+import { worldToHex } from '../../../src/sim/core';
 import { buildLevel, roomAt, roomInMetres } from '../../../src/sim/level';
 
 describe('rooms (cells) and world positions (metres)', () => {

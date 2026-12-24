@@ -1,8 +1,9 @@
-import type { Rng } from '../../rng';
+import type { SectorTheme } from '../../../shared/worldVocab';
+import type { Rng } from '../../core';
 import { SpatialIndex2D } from '../../spatial/flatbushIndex';
 import { type Rect, rectCenter } from '../builder';
 import { ANCHORS, type AnchorTemplate, templateSize } from '../templates';
-import type { RoomStyle, SectorParams, SectorTheme } from '../tuning';
+import type { RoomStyle, SectorParams } from '../tuning';
 
 /** Thrown when one attempt cannot produce a sector; the caller retries with a derived seed. */
 export class LevelGenError extends Error {}

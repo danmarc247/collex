@@ -5,7 +5,7 @@
 
 import { SURFACES } from '../../../engine/assets/manifest';
 import { applyGradeCpu } from '../../../engine/grade';
-import { TILESET_ECOLOGIES } from '../../../sim/enemies/ecology';
+import { TILESET_ECOLOGIES } from '../../../sim/enemies';
 import { GRADES } from '../../view/level/grades';
 import { SECTORS, TILESETS, type TilesetId, type TilesetSpec } from '../../view/level/tilesets';
 import { h } from '../dom';

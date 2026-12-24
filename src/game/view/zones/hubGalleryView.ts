@@ -29,14 +29,14 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { hexToWorld } from '../../../sim/hex';
+import { hexToWorld } from '../../../sim/core';
 import {
   HUB_GALLERY_PORTAL_ANCHORS,
   HUB_GALLERY_TERMINALS,
   HUB_GALLERY_ZONE_PARAMS,
   type HubGalleryPortalAnchorId,
   type HubGalleryState,
-} from '../../../sim/zones/hubGallery';
+} from '../../../sim/systems';
 import { HUB_STATION_ASSETS } from '../level/stations/stationModels';
 
 const MAX_HUB_EMISSIVE = 2.4;

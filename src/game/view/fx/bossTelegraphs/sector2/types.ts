@@ -1,11 +1,8 @@
 /** Options and interface of the Sector II telegraph renderer. */
 
 import type * as THREE from 'three/webgpu';
-import type { BossAttackInstance } from '../../../../../sim/ai/bossChoreography';
-import type {
-  LiveBossAttackTelegraph,
-  Sector2CapstonePatternId,
-} from '../../../../../sim/systems/bossChoreography';
+import type { BossAttackInstance } from '../../../../../sim/enemies';
+import type { LiveBossAttackTelegraph, Sector2CapstonePatternId } from '../../../../../sim/systems';
 import type { AnimatedMeshLine } from '../../meshLines';
 import type { Sector2CapstoneTelegraphPatternId } from './patterns';
 

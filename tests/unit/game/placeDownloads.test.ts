@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createPlaceDownloads } from '../../../src/game/placeDownloads';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { Sim } from '../../../src/sim/sim';
+import type { Sim } from '../../../src/sim/world/sim';
 
 let sim: Sim;
 const title = { onTitle: true, hasProgress: true };

@@ -4,13 +4,15 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import { createGalleryLevelView } from '../../src/game/view/zones/galleryLevelView';
-import { noActions } from '../../src/sim/actions';
+import { hexToWorld } from '../../src/sim/core';
 import { createSim, destroySim } from '../../src/sim/create';
-import { walkable } from '../../src/sim/nav';
-import type { Sim } from '../../src/sim/sim';
 import { step } from '../../src/sim/step';
+import { HUB_GALLERY_TERMINALS } from '../../src/sim/systems';
 import { authorizeSector3Outpost3, deploySector3Zone } from '../../src/sim/systems/flow';
-import { readGalleryRuntime } from '../../src/sim/zones/galleryRuntime';
+import { readGalleryRuntime } from '../../src/sim/systems/zones/galleryRuntime';
+import { noActions } from '../../src/sim/world/actions';
+import { walkable } from '../../src/sim/world/nav';
+import type { Sim } from '../../src/sim/world/sim';
 
 const ZONES = ['bloom_gallery', 'triptych_monolith', 'polarized_prism'] as const;
 
@@ -43,16 +45,21 @@ describe('Sector III level views', () => {
     destroySim(sim);
   });
 
-  test('hub_gallery terminals stand on the hub floor', () => {
+  test('hub_gallery terminals stand on the hub floor, and only the one without a station model is drawn here', () => {
     const sim = createSim({ seed: 7, scene: 'hub', depth: 2 });
     const { parent, view } = mounted(sim);
-    const terminals: THREE.Object3D[] = [];
+    expect(HUB_GALLERY_TERMINALS).toHaveLength(7);
+    for (const { id, cell } of HUB_GALLERY_TERMINALS) {
+      const at = hexToWorld(cell[0], cell[1]);
+      expect(walkable(sim.nav, at.x, at.z), id).toBe(true);
+    }
+    const drawn: string[] = [];
     parent.traverse((o) => {
-      if (o.name.startsWith('hub_terminal_')) terminals.push(o);
+      if (o.type === 'Group' && o.name.startsWith('hub_terminal_')) drawn.push(o.name);
     });
-    const roots = terminals.filter((o) => o.type === 'Group');
-    expect(roots).toHaveLength(7);
-    for (const t of roots) expect(walkable(sim.nav, t.position.x, t.position.z)).toBe(true);
+    const gate = HUB_GALLERY_TERMINALS.filter((t) => t.stationKind === 'gate');
+    expect(drawn).toEqual(gate.map((t) => `hub_terminal_${t.id}`));
+    expect(drawn).toHaveLength(1);
     view.dispose();
     destroySim(sim);
   });

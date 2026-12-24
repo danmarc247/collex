@@ -1,9 +1,6 @@
 /** The hologram signs above the stations of Outpost II. */
 import * as THREE from 'three/webgpu';
-import {
-  createTerminalHologramMaterial,
-  type TerminalHologramMaterial,
-} from '../../../../engine/materials/terminalHologram';
+import { createTerminalHologramMaterial, type TerminalHologramMaterial } from '../../../../engine/materials';
 import type { Station, StationKind } from '../../../../sim/level';
 
 const COLOURS: Readonly<Record<StationKind, { accent: number; secondary: number }>> = {

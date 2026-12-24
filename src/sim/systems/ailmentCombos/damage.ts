@@ -1,7 +1,7 @@
 import type { Entity } from 'koota';
 import { round2 } from '../../math/rounding';
-import type { Sim } from '../../sim';
-import { Corpse, Enemy, Health, Position } from '../../traits';
+import type { Sim } from '../../world/sim';
+import { Corpse, Enemy, Health, Position } from '../../world/traits';
 import { opensCore } from '../finaleHold';
 import { emit, must, type SimInternal } from '../internal';
 import { damageShareAgainst } from '../levelGap';

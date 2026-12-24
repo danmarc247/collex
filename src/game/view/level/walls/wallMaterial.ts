@@ -30,8 +30,8 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
-import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
-import { tintedAlbedo } from '../../../../engine/materials/surfaceTint';
+import type { FloatNode, Vec3Node } from '../../../../engine/fx';
+import { tintedAlbedo } from '../../../../engine/materials';
 import {
   createBrushedMetalWearNode,
   createVoronoiCracksNode,

@@ -3,7 +3,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
-import { Paint } from '../../../src/sim/events';
 import { EFFECT_TEXT } from '../../../src/sim/items/flavor';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import type { EffectId } from '../../../src/sim/items/types';
@@ -14,6 +13,7 @@ import { splatBlob } from '../../../src/sim/systems/paint';
 import { lineStep } from '../../../src/sim/systems/relics/loadBearingLine';
 import { RELIC_RULES } from '../../../src/sim/systems/relics/tuning';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
+import { Paint } from '../../../src/sim/world/events';
 import {
   Decoy,
   Enemy,
@@ -23,7 +23,7 @@ import {
   PrevPosition,
   Projectile,
   Velocity,
-} from '../../../src/sim/traits';
+} from '../../../src/sim/world/traits';
 import {
   actions,
   equipWeapon,

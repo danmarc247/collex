@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
-import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/ai/autoplayBot';
-import { isLineClear } from '../../../src/sim/nav';
+import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/autoplayBot';
 import { step } from '../../../src/sim/step';
-import { Enemy, Position } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { isLineClear } from '../../../src/sim/world/nav';
+import { Enemy, Position } from '../../../src/sim/world/traits';
 import { saveAt } from '../fixtures/campaignRoute';
 import { deployZone, descend, killAll } from '../fixtures/campaignRun';
 import { hpOf, makeSim, must } from './helpers';

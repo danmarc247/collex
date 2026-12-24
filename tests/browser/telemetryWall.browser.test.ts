@@ -9,7 +9,7 @@ import { stationPrompt } from '../../src/game/hudSync/place';
 import { SECTOR_01_ZONE_IDS } from '../../src/sim/npc/hubProgression';
 import { ensureSector1State, setSector1Progress } from '../../src/sim/systems/flowState';
 import { markZoneCleared } from '../../src/sim/systems/sectorProgress';
-import { Run } from '../../src/sim/traits';
+import { Run } from '../../src/sim/world/traits';
 import { actions, makeSim, must, placePlayer, run } from '../unit/sim/helpers';
 import { capture } from './fixtures/captureScene';
 

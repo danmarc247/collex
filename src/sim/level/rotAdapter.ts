@@ -4,7 +4,7 @@
  * Only deep `rot-js/lib/...` paths are imported: the package root pulls in DOM display code.
  *
  * Coordinates: rot's `topology: 6` uses a double-width hex layout (valid cells have x + y even,
- * the map is 2W wide). Our grids are odd-r offset (`src/sim/hex.ts`):
+ * the map is 2W wide). Our grids are odd-r offset (`src/sim/core/hex.ts`):
  *   odd-r to rot: x = 2 * col + (row & 1), y = row
  *   rot to odd-r: col = (x - (y & 1)) >> 1, row = y
  * Callbacks report off-lattice and out-of-bounds cells as blocked.
@@ -19,7 +19,7 @@ import PreciseShadowcasting from 'rot-js/lib/fov/precise-shadowcasting.js';
 import Cellular from 'rot-js/lib/map/cellular.js';
 import AStar from 'rot-js/lib/path/astar.js';
 import RNG from 'rot-js/lib/rng.js';
-import { markUsed } from '../usage';
+import { markUsed } from '../core';
 
 /** Odd-r (col, row) to rot double-width (x, y). */
 export function toRot(col: number, row: number): { x: number; y: number } {

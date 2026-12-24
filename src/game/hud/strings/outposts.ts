@@ -1,5 +1,5 @@
-import { STEP } from '../../../sim/sim';
 import { PROPS, RATING } from '../../../sim/tuning';
+import { STEP } from '../../../sim/world/sim';
 
 export const outpost2 = {
   sectionSupply: 'OUTPOST II // RESTOCK TIER',

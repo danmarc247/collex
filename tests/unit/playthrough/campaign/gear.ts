@@ -1,11 +1,12 @@
 /** Which item is better, by the game's own formulas, and the commands that put it on. */
-import type { Command } from '../../../../src/sim/actions';
+
 import { ITEM_SLOTS, type Item, type ItemSlot, sheet, type WeaponClass } from '../../../../src/sim/items';
-import { sheetCritChance, sheetWeaponDamage } from '../../../../src/sim/sheetNumbers';
-import type { Sim } from '../../../../src/sim/sim';
 import { maxHpFor } from '../../../../src/sim/systems/rating';
-import { Inventory, Run } from '../../../../src/sim/traits';
+import { sheetCritChance, sheetWeaponDamage } from '../../../../src/sim/systems/sheetNumbers';
 import { PLAYER } from '../../../../src/sim/tuning';
+import type { Command } from '../../../../src/sim/world/actions';
+import type { Sim } from '../../../../src/sim/world/sim';
+import { Inventory, Run } from '../../../../src/sim/world/traits';
 
 type Equipped = Record<ItemSlot, Item | null>;
 

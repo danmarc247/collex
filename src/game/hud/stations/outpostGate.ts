@@ -1,8 +1,6 @@
 /** Gate panel of Outposts II to V: the Zones of the Sector, the way onward or the finale, and the ways back. */
-import { FINALE_PLACE } from '../../../sim/level/place';
-import type { FinaleGateCondition } from '../../../sim/systems/finale';
-import { FINALE } from '../../../sim/systems/finaleTuning';
-import type { GateZone } from '../../../sim/systems/gateZones';
+import { FINALE_PLACE } from '../../../sim/level';
+import { FINALE, type FinaleGateCondition, type GateZone } from '../../../sim/systems';
 import type { OutpostGateState, OutpostGateWay } from '../../contracts/outpostGate';
 import { h } from '../dom';
 import { STR } from '../strings';

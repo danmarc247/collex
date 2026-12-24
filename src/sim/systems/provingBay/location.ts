@@ -1,9 +1,9 @@
 /** Finds a free place in the hub for the targets. */
 
-import { HEX_DIRS, hexToWorld, worldToHex } from '../../hex';
+import { HEX_DIRS, hexToWorld, worldToHex } from '../../core';
 import { type Level, Tile } from '../../level';
 import { round2 } from '../../math/rounding';
-import { PROVING_BAY_CONSTANTS } from './modes.data';
+import { PROVING_BAY_CONSTANTS } from '../../world/provingModes.data';
 
 /**
  * Resolves a walkable hub courtyard world coordinate for the Ballistics Proving Bay

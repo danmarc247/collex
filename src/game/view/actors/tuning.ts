@@ -4,7 +4,7 @@
  * Changing a value here is a feel change (skill game-feel): it needs a clip and the owner's eye.
  */
 import type { CharacterId } from '../../../engine/assets/manifest';
-import { ELITE_SIZE, KIND_SIZE } from '../../../sim/enemies/speciesBody';
+import { ELITE_SIZE, KIND_SIZE } from '../../../sim/enemies';
 import type { EnemyKind } from '../../../sim/level';
 
 /** Height the player stands at, in metres (GAME.md, Look, Scale). */

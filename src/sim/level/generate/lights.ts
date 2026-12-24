@@ -1,5 +1,5 @@
+import type { Rng } from '../../core';
 import { round2 } from '../../math/rounding';
-import type { Rng } from '../../rng';
 import { DIR4, type LevelBuilder } from '../builder';
 import { roomCellsMode } from '../scatter';
 import { type LevelLight, Tile } from '../schema';

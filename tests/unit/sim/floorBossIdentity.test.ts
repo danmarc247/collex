@@ -1,7 +1,6 @@
 /** Every boss of a Zone, on every floor, is a boss of its own Sector (Collex-54r0). */
 import type { Entity } from 'koota';
 import { expect, test } from 'vitest';
-import type { Command } from '../../../src/sim/actions';
 import type { SimInternal } from '../../../src/sim/create';
 import { ACT2_CAPSTONE_BOSS_SPEC } from '../../../src/sim/enemies/act2FoundryRoster/bosses.data';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
@@ -13,8 +12,9 @@ import {
   getSector2FloorDescent,
   getSector3FloorDescent,
 } from '../../../src/sim/systems/flow';
-import { Enemy, Health, Position } from '../../../src/sim/traits';
-import { readGalleryRuntime } from '../../../src/sim/zones/galleryRuntime';
+import { readGalleryRuntime } from '../../../src/sim/systems/zones/galleryRuntime';
+import type { Command } from '../../../src/sim/world/actions';
+import { Enemy, Health, Position } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { actions, invulnerable, makeSim, must, placePlayer, refSim, run, spawn } from './helpers';
 

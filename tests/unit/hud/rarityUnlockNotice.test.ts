@@ -4,8 +4,8 @@ import { resolveSound, SOUNDS } from '../../../src/engine/audio/sounds';
 import { createCameraRig } from '../../../src/game/camera';
 import { createHudSync } from '../../../src/game/hudSync';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { SimEvent } from '../../../src/sim/events';
 import { summarize } from '../../../src/sim/summary';
+import type { SimEvent } from '../../../src/sim/world/events';
 
 const unlock = (tier: 2 | 3 | 4 | 5 | 6): SimEvent => ({ type: 'rarityUnlock', tier });
 

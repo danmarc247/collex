@@ -1,4 +1,4 @@
-import type { PaintDecaySteps } from '../../sim/sim';
+import type { PaintDecaySteps } from '../../sim/world/sim';
 
 const durations = { off: 0, slow: 18000, fast: 3600 } as const;
 export function paintDuration(mode: keyof typeof durations, testMode = false, query = ''): PaintDecaySteps {

@@ -1,8 +1,12 @@
-import { freezeReturns } from '../../../items/resale';
+import {
+  findOwned,
+  freezeReturns,
+  isItemLockedForCrafting,
+  recomputeValue,
+  rerollAffix,
+} from '../../../items';
 /** Outpost IV recipes: Redactions, affix scrub and the ascent to a Tier 5 frame. */
 
-import { findOwned, recomputeValue, rerollAffix } from '../../../items';
-import { isItemLockedForCrafting } from '../../../items/craftingParadox';
 import { isCalibratableItem } from '../../outpost';
 import { canAffordServiceCost, spendServiceCost } from '../currency';
 import { OUTPOST_CRAFT_STANDING_GAIN } from '../ids';

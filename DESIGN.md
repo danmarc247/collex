@@ -251,7 +251,7 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
 - **0px Swiss Hairlines (`rounded.none`):** Buttons, cards, tables, and stat bars use sharp 90° corners and 1px hairline borders — never bubbly SaaS rounded rectangles.
 - **Chamfered Telemetry Frames:** Primary modal panels (`ref-79.jpg`) use angled `clip-path` bevels, notched left-edge vent accents, and subtle crimson→cyan dual-tone rim rules.
 - **Circular Radar:** `rounded.pill` (`50%`) strictly reserved for the circular `N/E/S/W` radar frame and pinpoint target dots.
-- **Hexagonal World Geometry:** True odd-r pointy-top hexagons (`src/sim/hex.ts`) across macro-scale `6–12×` sectors (`maze`, `prairie`, `cave`, `courtyard`, `spoke_ring`, `catwalk_islands`).
+- **Hexagonal World Geometry:** True odd-r pointy-top hexagons (`src/sim/core/hex.ts`) across macro-scale `6–12×` sectors (`maze`, `prairie`, `cave`, `courtyard`, `spoke_ring`, `catwalk_islands`).
 
 ## Components
 

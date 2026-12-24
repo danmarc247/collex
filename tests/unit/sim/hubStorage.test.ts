@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { type Command, noActions } from '../../../src/sim/actions';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { STASH_SLOTS_PER_TAB, scrapQuote } from '../../../src/sim/economy/stash';
 import { addItem, generateItem, INVENTORY_CAPACITY, type Item, MAX_STIMS } from '../../../src/sim/items';
-import { createRng } from '../../../src/sim/rng';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup, getAilmentState } from '../../../src/sim/systems/ailments';
 import { killEnemy } from '../../../src/sim/systems/combat';
@@ -14,7 +12,9 @@ import type { BountyObjectiveKind, HubBountiesState } from '../../../src/sim/sys
 import { recordHubBountyEvents } from '../../../src/sim/systems/hubStorage';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { assignSkillToSlot, serializeSkillLoadout } from '../../../src/sim/systems/skills';
-import { Enemy, Health, Inventory, Position } from '../../../src/sim/traits';
+import { type Command, noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Enemy, Health, Inventory, Position } from '../../../src/sim/world/traits';
 
 const sims: Sim[] = [];
 afterEach(() => {

@@ -1,17 +1,17 @@
 import type { Entity } from 'koota';
 import { afterEach } from 'vitest';
-import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
-import type { SimEvent } from '../../../src/sim/events';
 import { generateItem } from '../../../src/sim/items';
 import type { WeaponClass } from '../../../src/sim/items/types';
 import type { EnemyKind } from '../../../src/sim/level/schema';
-import type { SimOptions } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { refreshStats } from '../../../src/sim/systems/flow';
 import { must } from '../../../src/sim/systems/internal';
-import { Clock, Health, Inventory, Player, Position, PrevPosition, Run } from '../../../src/sim/traits';
+import { type Actions, noActions } from '../../../src/sim/world/actions';
+import type { SimEvent } from '../../../src/sim/world/events';
+import type { SimOptions } from '../../../src/sim/world/sim';
+import { Clock, Health, Inventory, Player, Position, PrevPosition, Run } from '../../../src/sim/world/traits';
 
 export { must };
 

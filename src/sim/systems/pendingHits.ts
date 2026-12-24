@@ -1,5 +1,5 @@
-import { Clock } from '../traits';
 import { SHEARING } from '../tuning';
+import { Clock } from '../world/traits';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { must, type SimInternal } from './internal';
 

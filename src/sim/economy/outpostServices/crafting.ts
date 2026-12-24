@@ -1,16 +1,12 @@
 /** Crafting at the outposts: checks shared by all recipes, then the recipe of the outpost. */
 
 import type { InventoryState } from '../../items';
+import type { OutpostCraftRequest } from '../../world/craftOrder';
 import { craftAtBleach } from './crafting/bleach';
 import { craftAtCollapse } from './crafting/collapse';
 import { craftAtFoundry } from './crafting/foundry';
 import { craftAtGallery } from './crafting/gallery';
-import {
-  type CraftBench,
-  failCraft,
-  type OutpostCraftRequest,
-  type OutpostCraftResult,
-} from './crafting/kit';
+import { type CraftBench, failCraft, type OutpostCraftResult } from './crafting/kit';
 import type { OutpostServiceHubId } from './ids';
 import { OUTPOST_RECIPE_CATALOG } from './recipes.data';
 import type { OutpostServicesState } from './schemas';

@@ -4,7 +4,7 @@ import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { createNarrator } from '../../src/game/story/narrator';
 import { createSim, destroySim } from '../../src/sim/create';
-import { Clock } from '../../src/sim/traits';
+import { Clock } from '../../src/sim/world/traits';
 
 const storyJson: object = await fetch('/story/collex.json').then((r) => r.json());
 

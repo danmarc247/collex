@@ -1,8 +1,13 @@
 /** Creates the targets of a setup and restores them. */
 
 import { round2 } from '../../math/rounding';
-import { PROVING_AILMENTS, PROVING_MODE_SPECS, type ProvingMode, type ProvingVec2 } from './modes.data';
-import type { ProvingBayState, ProvingTarget } from './types';
+import type { ProvingBayState, ProvingTarget } from '../../world/provingBay';
+import {
+  PROVING_AILMENTS,
+  PROVING_MODE_SPECS,
+  type ProvingMode,
+  type ProvingVec2,
+} from '../../world/provingModes.data';
 import { emptyAilmentRecord } from './values';
 
 export function spawnTargetsForMode(mode: ProvingMode, center: ProvingVec2): ProvingTarget[] {

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { CAMERA } from '../../../src/game/camera';
 import { TILESETS } from '../../../src/game/view/level/tilesets';
 import { wallHeight } from '../../../src/game/view/level/walls/wallGeometry';
-import { HEX_DIRS, HEX_W, worldToHex } from '../../../src/sim/hex';
+import { HEX_DIRS, HEX_W, worldToHex } from '../../../src/sim/core';
 import { buildLevel, type Level, levelRoute, roomAt, Tile, validateLevel } from '../../../src/sim/level';
 import { calmOpening } from '../../../src/sim/level/calmOpening';
 import { clearOfWalls, PLAY_VIEW } from '../../../src/sim/level/playView';

@@ -1,14 +1,13 @@
 /** Spec combat-fairness: warnings, limit for one hit, grace period, attacker limit. */
 import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
+import type { SimInternal } from '../../../src/sim/create';
+import { ACT2_AFFIX_DEFS, type Act2AffixId } from '../../../src/sim/enemies/act2FoundryRoster';
 import {
   BOSS_PATTERN_IDS,
   isPointInBossAttack,
   resolvePatternPlan,
-} from '../../../src/sim/ai/bossChoreography';
-import type { SimInternal } from '../../../src/sim/create';
-import { ACT2_AFFIX_DEFS, type Act2AffixId } from '../../../src/sim/enemies/act2FoundryRoster';
-import type { SimEvent } from '../../../src/sim/events';
+} from '../../../src/sim/enemies/bossChoreography';
 import type { EnemyKind } from '../../../src/sim/level/schema';
 import { AILMENT_DEFS, applyAilmentBuildup } from '../../../src/sim/systems/ailments';
 import { getActiveLiveBossTelegraphs } from '../../../src/sim/systems/bossChoreography';
@@ -23,7 +22,8 @@ import { DEATH_BLAST_WARN_STEPS, UNOWNED_MARK } from '../../../src/sim/systems/d
 import { readEnemyAuras } from '../../../src/sim/systems/enemyAuras';
 import { HIT_LIMITS, limitHit, minWarnSteps } from '../../../src/sim/systems/hitLimits';
 import { MARK_GAP_STEPS, MAX_MARKED_ATTACKS, MarkedAttacks } from '../../../src/sim/systems/markedAttacks';
-import { Enemy, Health, Player, Position, Run } from '../../../src/sim/traits';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { Enemy, Health, Player, Position, Run } from '../../../src/sim/world/traits';
 import {
   actions,
   hpOf,

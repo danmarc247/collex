@@ -1,9 +1,9 @@
 import type { Entity } from 'koota';
-import { Paint } from '../events';
 import { Tile } from '../level';
-import { cellAt } from '../nav';
-import { Body, Enemy, Position, Projectile, PropEntity, Velocity } from '../traits';
 import { ENEMY, PROPS, RIFLE_STILL } from '../tuning';
+import { Paint } from '../world/events';
+import { cellAt } from '../world/nav';
+import { Body, Enemy, Position, Projectile, PropEntity, Velocity } from '../world/traits';
 import { damageEnemy, hitProvingTarget, hurtPlayer } from './combat';
 import { deflectsProjectile } from './combatHooks';
 import { describeEnemy } from './damageHistory';

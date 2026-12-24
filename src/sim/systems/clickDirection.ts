@@ -1,7 +1,7 @@
-import type { Actions } from '../actions';
-import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
-import { clearLane, steerAlongRoute } from '../route';
 import { NAV, PLAYER } from '../tuning';
+import type { Actions } from '../world/actions';
+import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../world/nav';
+import { clearLane, steerAlongRoute } from '../world/route';
 import type { SimInternal } from './internal';
 
 const dir = { x: 0, z: 0 };

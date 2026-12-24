@@ -9,6 +9,7 @@ import { createHubShortcutRegistry } from '../../../src/game/hud/hubShortcuts';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 import { createHudSync } from '../../../src/game/hudSync';
 import type { Narrator } from '../../../src/game/modules';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { createEmptyLoadouts, saveLoadoutPreset } from '../../../src/sim/economy/loadouts';
 import { createEmptyStash, depositToStash } from '../../../src/sim/economy/stash';
@@ -19,12 +20,11 @@ import {
   createDebriefTracker,
   snapshotDebriefBeacons,
 } from '../../../src/sim/npc/hubProgression';
-import { createRng } from '../../../src/sim/rng';
-import type { Sim } from '../../../src/sim/sim';
 import { deployToSector } from '../../../src/sim/step';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
 import { createHubBountiesState, recordBountyProgress } from '../../../src/sim/systems/hubBounties';
-import { Inventory, Run } from '../../../src/sim/traits';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Inventory, Run } from '../../../src/sim/world/traits';
 
 class StubClassList {
   private readonly set = new Set<string>();

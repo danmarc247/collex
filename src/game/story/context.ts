@@ -1,4 +1,4 @@
-import type { SceneId } from '../../sim/actions';
+import type { SceneId } from '../../sim/world/actions';
 
 /** What the story knows about the game in one frame. */
 export interface StoryContext {

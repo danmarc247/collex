@@ -7,9 +7,8 @@
  */
 import { attribute, float, fract, length, sin, smoothstep, vec2, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { sphericalBillboard } from '../../../../engine/fx/billboard';
-import { softDisc } from '../../../../engine/fx/glow';
-import { createAdditiveMaterial } from '../../../../engine/materials/additive';
+import { softDisc, sphericalBillboard } from '../../../../engine/fx';
+import { createAdditiveMaterial } from '../../../../engine/materials';
 import type { Level } from '../../../../sim/level';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';

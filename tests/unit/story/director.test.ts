@@ -9,11 +9,11 @@ import {
 } from '../../../src/game/story';
 import { createNarrator } from '../../../src/game/story/narrator';
 import { CHAPTERS } from '../../../src/game/story/table';
-import type { SceneId } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { SimEvent } from '../../../src/sim/events';
 import type { Item } from '../../../src/sim/items/types';
-import { Clock, Run } from '../../../src/sim/traits';
+import type { SceneId } from '../../../src/sim/world/actions';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { Clock, Run } from '../../../src/sim/world/traits';
 
 const json = compileStory().json;
 const base: StoryContext = {

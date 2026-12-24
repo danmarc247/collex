@@ -13,7 +13,7 @@ import {
 } from '../../../src/sim/systems/combat';
 import { hazardCause } from '../../../src/sim/systems/damageCause';
 import { DAMAGE_HISTORY, readDamageHistory, readKillingBlow } from '../../../src/sim/systems/damageHistory';
-import { Enemy, Health, Projectile } from '../../../src/sim/traits';
+import { Enemy, Health, Projectile } from '../../../src/sim/world/traits';
 import { actions, hpOf, invulnerable, must, placePlayer, player, refSim, run, spawn } from './helpers';
 
 const heal = (sim: SimInternal, hp: number) => player(sim).set(Health, { hp, max: 1000 });

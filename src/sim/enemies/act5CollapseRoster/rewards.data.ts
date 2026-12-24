@@ -1,7 +1,7 @@
 /** Sector V Paradox relics, stat catalysts and drop profiles. */
 
+import type { SkillId } from '../../core';
 import type { StatKey, Tier } from '../../items';
-import type { SkillId } from '../../systems/skillIds';
 import type { Act5FinaleBossId, Act5RewardProfileId, Act5ZoneBossId } from './ids';
 
 export interface Act5ParadoxRelicMeta {

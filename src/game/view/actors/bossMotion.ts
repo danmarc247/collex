@@ -5,8 +5,8 @@
  * the attack hits. Only standing and walking run by themselves; the walk keeps pace with the ground.
  */
 import * as THREE from 'three/webgpu';
-import type { EnemyAnim } from '../../../sim/traits';
 import { BOSS_ATTACKS, ENEMY } from '../../../sim/tuning';
+import type { EnemyAnim } from '../../../sim/world/traits';
 
 export const BOSS_CLIPS = ['Idle', 'Walk', 'Run', 'Attack', 'Hit_A', 'Death_A'] as const;
 export type BossClip = (typeof BOSS_CLIPS)[number];

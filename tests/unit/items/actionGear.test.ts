@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { rebuildGearStatsForTier } from '../../../src/sim/economy/outpostServices/crafting/kit';
 import { BASE_BY_ID, generateItem, ITEM_SLOTS, itemEffects } from '../../../src/sim/items';
 import { ACTION_GEAR } from '../../../src/sim/items/actionGear';
 import { ItemSchema } from '../../../src/sim/items/itemSchema';
-import { createRng } from '../../../src/sim/rng';
 import {
   assignSkill,
   createSkillLoadout,

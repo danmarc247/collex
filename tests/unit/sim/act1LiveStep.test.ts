@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { AILMENT_DEFS, summarizeAilments } from '../../../src/sim/systems/ailments';
 import { DODGE } from '../../../src/sim/tuning';
+import { type Actions, noActions } from '../../../src/sim/world/actions';
 import { actions, hpOf, player, playerRec, refSim } from './helpers';
 
 function runAilmentScenario(seed: number) {

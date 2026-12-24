@@ -1,23 +1,26 @@
-import { noActions } from '../../sim/actions';
+import { createRng, hexToWorld } from '../../sim/core';
 import { placeSupportReview } from '../../sim/debugSupportRoles';
 import { debugTravel } from '../../sim/debugTravel';
-import { ACT5_RELIC_CATALOG } from '../../sim/enemies/act5CollapseRoster';
-import { hexToWorld } from '../../sim/hex';
-import { addItem, BASE_BY_ID, BASES, equip, generateItem, makeGem } from '../../sim/items';
-import { ACTION_GEAR } from '../../sim/items/actionGear';
-import { LevelBuilder, rectCenter } from '../../sim/level/builder';
+import { ACT5_RELIC_CATALOG } from '../../sim/enemies';
+import { ACTION_GEAR, addItem, BASE_BY_ID, BASES, equip, generateItem, makeGem } from '../../sim/items';
+import { LevelBuilder, rectCenter } from '../../sim/level';
 import { Surface } from '../../sim/level/schema';
-import { createRng } from '../../sim/rng';
-import type { Sim } from '../../sim/sim';
-import { ENEMY_AILMENT_IDS, getEnemyAilmentState } from '../../sim/systems/ailmentCombos';
-import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
-import { enterLevel } from '../../sim/systems/flow';
-import { ensureSector1State, setSector1Progress } from '../../sim/systems/flowState';
-import type { SimInternal } from '../../sim/systems/internal';
-import { readLateZoneHazards, setLateZoneHazards } from '../../sim/systems/lateZoneHazards';
-import { makeSectorFiveRelic } from '../../sim/systems/sectorFiveRelics';
-import { markZoneCleared } from '../../sim/systems/sectorProgress';
-import { Enemy, Health, Inventory, Player, Position, PrevPosition } from '../../sim/traits';
+import {
+  ENEMY_AILMENT_IDS,
+  ensureSector1State,
+  enterLevel,
+  getEnemyAilmentState,
+  makeSectorFiveRelic,
+  markZoneCleared,
+  readLateZoneHazards,
+  type SimInternal,
+  setActiveChassisProfile,
+  setLateZoneHazards,
+  setSector1Progress,
+} from '../../sim/systems';
+import { noActions } from '../../sim/world/actions';
+import type { Sim } from '../../sim/world/sim';
+import { Enemy, Health, Inventory, Player, Position, PrevPosition } from '../../sim/world/traits';
 import type { Review } from '../contracts/reviews';
 import { localSession } from '../contracts/simTransport';
 import { deployZoneById, jumpToZone } from '../deployZone';

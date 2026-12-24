@@ -1,7 +1,8 @@
 /** Everything the floor and the air show of ailments on enemies. The bodies: actors/ailmentSurface.ts. */
-import type { SimEvent } from '../../../../sim/events';
+
 import { observedEnemy, observeWorld } from '../../../../sim/observations';
-import type { Sim } from '../../../../sim/sim';
+import type { SimEvent } from '../../../../sim/world/events';
+import type { Sim } from '../../../../sim/world/sim';
 import type { DecalBatch } from '../decals';
 import type { FlashLights } from '../lights';
 import type { Particles } from '../particles';

@@ -17,10 +17,10 @@ import { stationPrompt } from '../../../src/game/hudSync/place';
 import type { Project } from '../../../src/game/hudSync/project';
 import { createProvingFeed } from '../../../src/game/hudSync/proving';
 import { HUD_SYNC } from '../../../src/game/hudSync/tuning.data';
-import type { SimEvent } from '../../../src/sim/events';
-import type { Sim } from '../../../src/sim/sim';
 import { createProvingBay, damageProvingTarget, stepProvingBay } from '../../../src/sim/systems/provingBay';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
+import type { SimEvent } from '../../../src/sim/world/events';
+import type { Sim } from '../../../src/sim/world/sim';
 
 const rig = {} as CameraRig;
 const vp = { w: 100, h: 100 };

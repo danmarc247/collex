@@ -1,4 +1,4 @@
-import type { FinaleNotice } from '../../sim/systems/finale';
+import type { FinaleNotice } from '../../sim/systems';
 
 /** Word for word from the spec (act4-finale, "The cost of refusing is unmistakable"). */
 export const REFUSAL_NOTICE =

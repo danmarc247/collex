@@ -1,4 +1,4 @@
-import { linear } from '../curves';
+import { linear } from '../core';
 import type { Item } from '../items';
 import { CALIBRATE_BASE, CALIBRATE_PER_LEVEL, CALIBRATE_STEP } from './tuning';
 

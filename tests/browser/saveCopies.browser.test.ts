@@ -7,10 +7,10 @@ import { createHud, createHudStore } from '../../src/game/hud';
 import { createCharacterInSlot, createEmptyRoster, saveRoster } from '../../src/game/rosterStorage';
 import { loadRawSave, saveKeyForSlot, storeSaveForSlot } from '../../src/game/storage';
 import type { SaveCopy } from '../../src/game/storage/copies';
-import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { parseSave, toSave } from '../../src/sim/save';
 import { step } from '../../src/sim/step';
+import { noActions } from '../../src/sim/world/actions';
 
 // Real IndexedDB: the copy needs the save from before the write, asked for without waiting.
 async function wipe() {

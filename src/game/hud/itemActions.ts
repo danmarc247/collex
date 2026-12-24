@@ -3,10 +3,8 @@
  * SOCKET into frame). Shared by the inventory inspector and the station panels.
  */
 
-import { isCalibratableItem } from '../../sim/economy/outpost';
-import type { Item } from '../../sim/items';
-import { ITEM_SLOTS, MAX_CALIBRATION } from '../../sim/items';
-import { scrapValue } from '../../sim/items/resale';
+import { isCalibratableItem } from '../../sim/economy';
+import { ITEM_SLOTS, type Item, MAX_CALIBRATION, scrapValue } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import { h } from './dom';
 import { calibrateOffer, costText, type Offer, offerText, rerollOffer } from './prices';

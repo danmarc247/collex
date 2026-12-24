@@ -5,12 +5,7 @@
  * and active ailment badges from pure `ProvingTelemetry` / `ProvingBaySnapshot` data.
  * Never reads or mutates ECS or simulation state.
  */
-import type {
-  ProvingAilment,
-  ProvingBaySnapshot,
-  ProvingMode,
-  ProvingTelemetry,
-} from '../../sim/systems/provingBay';
+import type { ProvingAilment, ProvingBaySnapshot, ProvingMode, ProvingTelemetry } from '../../sim/systems';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 
 export const PROVING_PRESET_LABELS: Readonly<Record<ProvingMode, string>> = Object.freeze({

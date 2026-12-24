@@ -1,11 +1,11 @@
+import type { Rng } from '../core';
 import {
   ACT2_REWARD_PROFILES,
   ACT2_TIER4_RELIC_CATALOG,
   type Act2RewardProfileId,
   type Act2RolledItemMeta,
-} from '../enemies/act2FoundryRoster';
+} from '../enemies';
 import { capTierForLevel, rollTier } from '../items';
-import type { Rng } from '../rng';
 
 export interface FoundryTierContext {
   readonly profileId: Act2RewardProfileId;

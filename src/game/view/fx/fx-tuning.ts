@@ -5,8 +5,8 @@
  * crimson, ochre oil, ultraviolet) plus white-hot for sparks.
  */
 import type { TierName } from '../../../engine/quality';
-import { Paint, type PaintId } from '../../../sim/events';
 import type { EnemyKind } from '../../../sim/level';
+import { Paint, type PaintId } from '../../../sim/world/events';
 import { SHAPE } from './sprites';
 
 export const PAL = {

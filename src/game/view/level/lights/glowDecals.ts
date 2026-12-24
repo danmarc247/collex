@@ -22,9 +22,8 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { softDisc } from '../../../../engine/fx/glow';
-import { puddleMask } from '../../../../engine/fx/wetness';
-import { createAdditiveMaterial } from '../../../../engine/materials/additive';
+import { puddleMask, softDisc } from '../../../../engine/fx';
+import { createAdditiveMaterial } from '../../../../engine/materials';
 import type { Level } from '../../../../sim/level';
 import { sampleFloorMask } from '../floor/floorMask';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';

@@ -1,11 +1,11 @@
 /** Only a defeated boss reveals its relics. The roll belongs to the boss, not each item. */
-import { DYNAMIC_RARITY_TIERS } from '../../sim/items/dynamicRarityScaling';
 import {
+  DYNAMIC_RARITY_TIERS,
   SIGNATURE_TIER,
   type SignatureRecord,
   signatureChance,
   signatureRelicsOf,
-} from '../../sim/items/signatureDrops';
+} from '../../sim/items';
 import { h } from './dom';
 
 const unlock = DYNAMIC_RARITY_TIERS[SIGNATURE_TIER].unlockLevel;

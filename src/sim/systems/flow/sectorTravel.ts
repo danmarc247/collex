@@ -1,7 +1,7 @@
 import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import type { SectorZoneProgress } from '../../content/contracts';
 import type { DeploymentOptions, SectorTravel } from '../../content/sectorTravel';
-import type { Sim } from '../../sim';
+import type { Sim } from '../../world/sim';
 import {
   ensureSector1State,
   ensureSector2State,

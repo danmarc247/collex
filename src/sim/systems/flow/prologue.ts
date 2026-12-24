@@ -2,8 +2,8 @@ import type { ZoneModule } from '../../content/contracts';
 import { ensureDefaultSectorsRegistered, getZoneModule } from '../../content/registry';
 import type { Item } from '../../items';
 import type { Level } from '../../level';
-import type { Sim } from '../../sim';
-import { Enemy, Health, Run } from '../../traits';
+import type { Sim } from '../../world/sim';
+import { Enemy, Health, Run } from '../../world/traits';
 import { inventory, run, type SimInternal } from '../internal';
 import {
   advancePrologue,

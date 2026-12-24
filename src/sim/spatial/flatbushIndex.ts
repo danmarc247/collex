@@ -7,7 +7,7 @@
  * - Supports points, `{ x, z }` coordinates, axis-aligned boxes, and `ArrayBuffer` round-trips.
  */
 import Flatbush from 'flatbush';
-import { markUsed } from '../usage';
+import { markUsed } from '../core';
 
 export interface Point2D {
   readonly x: number;

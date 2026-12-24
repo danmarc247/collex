@@ -5,7 +5,6 @@ import { buildCampaignProgress, createCampaignFeed } from '../../../src/game/con
 import { buildOutpostGateState } from '../../../src/game/contracts/outpostGate';
 import { atlasHubAccess, atlasZoneAccess } from '../../../src/game/hud/worldMap';
 import type { TilesetId } from '../../../src/game/view/level/tilesets';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
@@ -17,7 +16,8 @@ import {
 import { deploySector1Zone } from '../../../src/sim/systems/flowZone';
 import { markZoneCleared } from '../../../src/sim/systems/sectorProgress';
 import { addSignatureRelic } from '../../../src/sim/systems/signatureDrop';
-import { Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Run } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 
 const sims: SimInternal[] = [];

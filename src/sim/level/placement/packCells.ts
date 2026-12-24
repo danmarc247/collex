@@ -1,4 +1,4 @@
-import { hexDistance } from '../../hex';
+import { hexDistance } from '../../core';
 
 type Cell = [number, number];
 

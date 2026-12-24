@@ -4,8 +4,9 @@
  * steps, flash on the strike frame, and carry crawling hazard stripes so they read over paint and
  * puddles. A telegraph whose enemy dies or is staggered before the strike fades out early.
  */
-import type { SimEvent } from '../../../sim/events';
-import { UNOWNED_MARK } from '../../../sim/systems/deathBlasts';
+
+import { UNOWNED_MARK } from '../../../sim/systems';
+import type { SimEvent } from '../../../sim/world/events';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import { TELEGRAPH } from './fx-tuning';
 

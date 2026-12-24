@@ -1,5 +1,5 @@
-import { worldToHex } from '../../sim/hex';
-import type { Sim } from '../../sim/sim';
+import { worldToHex } from '../../sim/core';
+import type { Sim } from '../../sim/world/sim';
 import { resolveLightWalls } from '../view/level/stations/lightWall';
 import { resolveTileset } from '../view/level/tilesets';
 

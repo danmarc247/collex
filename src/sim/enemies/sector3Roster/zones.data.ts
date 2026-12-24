@@ -1,7 +1,7 @@
 /** Sector III: ids, unlock levels and the level table of its three Zones. */
 
 import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
-import { BOSS_LEVEL_DELTA } from '../../systems/enemyLevelScaling';
+import { BOSS_LEVEL_DELTA } from '../enemyLevelScaling';
 
 export const SECTOR3_ID = 3 as const;
 export const SECTOR3_CODE = 'III' as const;

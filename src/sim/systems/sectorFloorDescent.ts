@@ -6,8 +6,8 @@
  * and final-floor boss summon telegraphs advance deterministically in 1/60 s simulation steps.
  */
 
+import { hashString } from '../core';
 import { round3 } from '../math/rounding';
-import { hashString } from '../rng';
 import { SECTOR1_PACING, type Sector1PacingBand } from '../tuning';
 import {
   BOSS_SUMMON_ALERT_TEXT,

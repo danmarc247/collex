@@ -1,5 +1,5 @@
 import type { CampaignSector, SECTOR_CATALOG } from '../../shared/sectorCatalog';
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 import type { SectorTravel, SectorZoneClearanceStatus, SectorZoneProgress } from './sectorTravel';
 
 /** Built-in campaign sector identifiers (Sectors I through V). */

@@ -11,9 +11,9 @@ import type { TilesetId } from '../../src/game/view/level/tilesets';
 import type { ViewContext } from '../../src/game/view/types';
 import type { EnemyKind } from '../../src/shared/worldVocab';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
-import type { SimEvent } from '../../src/sim/events';
 import { spawnEnemy } from '../../src/sim/systems/combat';
-import { Enemy, Position, PrevPosition } from '../../src/sim/traits';
+import type { SimEvent } from '../../src/sim/world/events';
+import { Enemy, Position, PrevPosition } from '../../src/sim/world/traits';
 
 const W = 640;
 const H = 640;

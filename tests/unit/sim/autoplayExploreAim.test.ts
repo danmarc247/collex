@@ -1,9 +1,9 @@
 /** While exploring, the bot aims at the cell it heads for, not at the next waypoint (Collex-3c8i). */
 import { expect, test } from 'vitest';
-import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/ai/autoplayBot';
+import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/autoplayBot';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
-import { Enemy } from '../../../src/sim/traits';
+import { Enemy } from '../../../src/sim/world/traits';
 import { must } from './helpers';
 
 test('the bot aims at its goal while it explores', () => {

@@ -18,13 +18,11 @@ import {
   type AilmentSnapshotEntry,
   type AilmentState,
   type AilmentsSnapshot,
-} from '../../sim/systems/ailments';
-import {
   PASSIVE_DEFS,
   type PassiveSkillsState,
   SURVIVAL_PASSIVE_IDS,
   type SurvivalPassiveId,
-} from '../../sim/systems/survivalPassives';
+} from '../../sim/systems';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import type { Sector2HazardHudState } from './state';
 import { AILMENT_ACCENT_COLOR, PASSIVE_ACCENT_COLOR } from './statusChipColors';

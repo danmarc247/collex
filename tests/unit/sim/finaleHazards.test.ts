@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { enterFinale } from '../../../src/sim/systems/finaleRuntime';
 import { getWorldFloorHazardsState, resolveLevelTilesetId } from '../../../src/sim/systems/floorHazardState';
 import { stepFloorHazards } from '../../../src/sim/systems/worldFloorHazards';
+import { noActions } from '../../../src/sim/world/actions';
 import { runState } from './helpers';
 
 test.each([1, 7, 11, 23, 42])('the final arena has no floor hazards, seed %i', (seed) => {

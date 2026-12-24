@@ -1,6 +1,6 @@
 /** The stash locker: three tabs over one grid of forty slots. */
 
-import { STASH_SLOTS_PER_TAB, STASH_TABS, type StashItem } from '../../../sim/economy/stash';
+import { STASH_SLOTS_PER_TAB, STASH_TABS, type StashItem } from '../../../sim/economy';
 import { h, setAttr, setText, toggleClass } from '../dom';
 import { createSlot, describeItem, focusedSlot, refocusSlot, renderSlot } from './slots';
 import type { StashData, StashPanelCallbacks } from './types';

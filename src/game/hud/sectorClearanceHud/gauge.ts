@@ -1,6 +1,6 @@
 /** Clearance gauge: progress bar, remaining enemies, straggler, boss summon and exit badges. */
 
-import { BOSS_SUMMON_ALERT_TEXT, SECTOR_CLEARANCE_STEP_SECONDS } from '../../../sim/systems/sectorClearance';
+import { BOSS_SUMMON_ALERT_TEXT, SECTOR_CLEARANCE_STEP_SECONDS } from '../../../sim/systems';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from '../dom';
 import { detachNode } from '../scopedStyle';
 import { SILENT_REVEAL } from '../wordReveal';

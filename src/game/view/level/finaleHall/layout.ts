@@ -3,8 +3,7 @@
  * round openings, and a painted view of water, shore and sky behind it. It stands outside the
  * walkable floor, behind the black curb that is left of the walls, so it changes nothing in the fight.
  */
-import type { Level } from '../../../../sim/level';
-import { FINALE_CHAIR } from '../../../../sim/level/wetRoomFinale';
+import { FINALE_CHAIR, type Level } from '../../../../sim/level';
 
 /** Distances from the chair and heights, in metres. The floor ends at 19 m, the level grid at 22.3 m. */
 export const HALL = {

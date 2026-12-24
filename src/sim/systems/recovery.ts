@@ -1,7 +1,7 @@
 import type { InventoryState } from '../items';
 import { RECOVERY_CAPACITY } from '../items/types';
-import type { Sim } from '../sim';
-import { Drop, Run } from '../traits';
+import type { Sim } from '../world/sim';
+import { Drop, Run } from '../world/traits';
 
 /** A save previews the same shelf that leaving this floor would commit. */
 export function inventoryWithRecovery(sim: Sim, inv: InventoryState): InventoryState {

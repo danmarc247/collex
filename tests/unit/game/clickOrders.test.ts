@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type ClickOrders, createClickOrders, type Hovered } from '../../../src/game/game/clickOrders';
-import { type Actions, type Command, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { Sim } from '../../../src/sim/sim';
 import { MANUAL_GEAR_PICKUP_RADIUS } from '../../../src/sim/systems/loot';
-import { Drop, Position } from '../../../src/sim/traits';
+import { type Actions, type Command, noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Drop, Position } from '../../../src/sim/world/traits';
 
 const NOTHING: Hovered = { enemy: null, gear: null, station: null };
 const CLICK = { pressed: true, shift: false };

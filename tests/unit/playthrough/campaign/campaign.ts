@@ -4,14 +4,14 @@ import {
   localSession,
   startLocalSession,
 } from '../../../../src/game/contracts/simTransport';
-import type { Command } from '../../../../src/sim/actions';
-import { runAutoplayZone } from '../../../../src/sim/ai/autoplayBot';
+import { runAutoplayZone } from '../../../../src/sim/autoplayBot';
 import type { WeaponClass } from '../../../../src/sim/items';
 import { parseSave } from '../../../../src/sim/save';
 import { finaleMissing } from '../../../../src/sim/systems/campaignGate';
 import { advancePrologueEvent, deployPrologueZone0 } from '../../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
-import { Run } from '../../../../src/sim/traits';
+import type { Command } from '../../../../src/sim/world/actions';
+import { Run } from '../../../../src/sim/world/traits';
 import { FINALE_ZONE, ROUTE, type RouteStop } from '../../fixtures/campaignRoute';
 import { ScriptedPlayer } from './scriptedPlayer';
 import { levelOf, playZone, tryZone, type ZoneRow } from './visit';

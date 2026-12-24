@@ -12,7 +12,7 @@
  */
 
 import { BUILD_LABEL } from '../../../build';
-import { worldToHex } from '../../../sim/hex';
+import { worldToHex } from '../../../sim/core';
 import type { Tier, WeaponClass } from '../../../sim/items';
 import type { createDialog } from '../dialog';
 import { h, setText } from '../dom';

@@ -1,7 +1,7 @@
 /** Sector II relic lookup and reward roll, deterministic per seed. */
 
+import { createRng, deriveSeed } from '../../core';
 import type { Tier } from '../../items';
-import { createRng, deriveSeed } from '../../rng';
 import { resolveAct2BossId } from './bosses';
 import type { Act2AnyBossId, Act2RewardProfileId } from './ids';
 import {

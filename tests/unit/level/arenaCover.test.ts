@@ -1,6 +1,6 @@
 /** Bosses and floor guards fit through every gap beside cover in their arenas (Collex-3yyr). */
 import { describe, expect, test } from 'vitest';
-import { hexToWorld, worldToHex } from '../../../src/sim/hex';
+import { hexToWorld, worldToHex } from '../../../src/sim/core';
 import { buildLevel, type Level } from '../../../src/sim/level';
 import { ARENA_GAP, narrowCoverGaps, openArenas } from '../../../src/sim/level/arenaCover';
 import { LevelBuilder } from '../../../src/sim/level/builder';

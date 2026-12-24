@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createRng, deriveSeed } from '../../src/sim/rng';
+import { createRng, deriveSeed } from '../../src/sim/core';
 
 test('rng is a pure function of the seed', () => {
   const a = createRng(7);

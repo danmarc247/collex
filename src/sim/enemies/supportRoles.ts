@@ -6,7 +6,7 @@
 import { SECTOR_CATALOG } from '../../shared/sectorCatalog';
 import { SUPPORT_ROLES, type SupportRole } from '../../shared/supportRoles';
 import { DEG } from '../math/angles';
-import { ENEMY_STATS, type EnemyStats } from '../tuning/enemies';
+import { ENEMY_STATS, type EnemyStats } from '../tuning';
 
 export { SUPPORT_ROLES, type SupportRole };
 

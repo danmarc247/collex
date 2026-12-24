@@ -18,7 +18,7 @@ import { wallHeight } from '../../src/game/view/level/walls/wallGeometry';
 import type { ViewContext } from '../../src/game/view/types';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { debugTravel } from '../../src/sim/debugTravel';
-import { Enemy, Player, Position, PrevPosition } from '../../src/sim/traits';
+import { Enemy, Player, Position, PrevPosition } from '../../src/sim/world/traits';
 
 const WEBGPU = import.meta.env.VITE_GRADE_WEBGPU === '1';
 /** Folder for the review pictures; without it only the checks run. */

@@ -4,7 +4,7 @@ import { generateItem } from '../../../src/sim/items';
 import { parseSave, SAVE_VERSION, toSave } from '../../../src/sim/save';
 import { loadLevel } from '../../../src/sim/systems/flow';
 import { grantXp, maxHpFor, xpForLevel } from '../../../src/sim/systems/rating';
-import { Health, Run } from '../../../src/sim/traits';
+import { Health, Run } from '../../../src/sim/world/traits';
 import { actions, inv, makeSim, must, refSim, run } from './helpers';
 
 const hpOf = (sim: ReturnType<typeof refSim>) => must(must(sim.player).get(Health));

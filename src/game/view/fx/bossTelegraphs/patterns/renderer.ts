@@ -1,7 +1,7 @@
 /** Shows one of the four End Boss patterns at a time. */
 
 import * as THREE from 'three/webgpu';
-import type { BossAttackInstance, BossPatternId } from '../../../../../sim/ai/bossChoreography';
+import type { BossAttackInstance, BossPatternId } from '../../../../../sim/enemies';
 import { TELEGRAPH } from '../../fx-tuning';
 import type { AnimatedMeshLine } from '../../meshLines';
 import { clamp01, finiteOr } from '../numbers';

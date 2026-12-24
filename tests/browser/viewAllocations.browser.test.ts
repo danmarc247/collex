@@ -5,13 +5,13 @@ import { createCameraRig } from '../../src/game/camera';
 import { createHudSync } from '../../src/game/hudSync';
 import { createActorsView } from '../../src/game/view/actors';
 import { WeaponLibrary } from '../../src/game/view/actors/weapons';
-import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { generateItem } from '../../src/sim/items';
 import { step } from '../../src/sim/step';
 import { inventory } from '../../src/sim/systems/internal';
 import { spawnDrops } from '../../src/sim/systems/loot';
-import { Enemy } from '../../src/sim/traits';
+import { noActions } from '../../src/sim/world/actions';
+import { Enemy } from '../../src/sim/world/traits';
 
 // Count constructors imported by game modules. Three's own internals are outside this boundary.
 const counts = vi.hoisted(() => ({ Vector2: 0, Vector3: 0, Matrix4: 0, Quaternion: 0, Color: 0 }));

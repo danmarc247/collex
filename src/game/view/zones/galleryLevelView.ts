@@ -3,20 +3,20 @@
  * Reads the simulation only.
  */
 import * as THREE from 'three/webgpu';
-import { HEX_R, hexToWorld } from '../../../sim/hex';
+import { HEX_R, hexToWorld } from '../../../sim/core';
 import { type Level, Tile } from '../../../sim/level';
-import type { Sim } from '../../../sim/sim';
 import {
   buildBloomLayoutForLevel,
+  createHubGalleryState,
   createPrismStateForLevel,
+  createTriptychMonolithState,
   galleryArenaRect,
   isGalleryZoneId,
+  readGalleryRuntime,
   triptychPositionsForLevel,
   type WorldRect,
-} from '../../../sim/zones/galleryArena';
-import { readGalleryRuntime } from '../../../sim/zones/galleryRuntime';
-import { createHubGalleryState } from '../../../sim/zones/hubGallery';
-import { createTriptychMonolithState } from '../../../sim/zones/opticZones';
+} from '../../../sim/systems';
+import type { Sim } from '../../../sim/world/sim';
 import { createGalleryOpticView } from './galleryOpticView';
 import { createHubGalleryView } from './hubGalleryView';
 

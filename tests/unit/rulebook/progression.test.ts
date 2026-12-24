@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { loadRawSave, storeSave } from '../../../src/game/storage';
+import { deriveSeed } from '../../../src/sim/core';
 import { createSim } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY, ITEM_SLOTS, type Item, MAX_STIMS } from '../../../src/sim/items/types';
@@ -13,7 +14,6 @@ import {
   SECTOR_PARAMS,
   SPAWN_CLEAR_RADIUS,
 } from '../../../src/sim/level/tuning';
-import { deriveSeed } from '../../../src/sim/rng';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { hurtPlayer, killEnemy } from '../../../src/sim/systems/combat';
@@ -27,8 +27,8 @@ import {
   travel,
   vendorStock,
 } from '../../../src/sim/systems/flow';
-import { Drop, Enemy, Health, Run } from '../../../src/sim/traits';
 import { PLAYER } from '../../../src/sim/tuning';
+import { Drop, Enemy, Health, Run } from '../../../src/sim/world/traits';
 import {
   actions,
   hpOf,

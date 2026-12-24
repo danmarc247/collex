@@ -1,9 +1,13 @@
 import type { Entity } from 'koota';
-import { type BossPhase, resolveBossPhaseFromRatio } from '../../ai/bossChoreography';
-import { ACT2_CAPSTONE_BOSS_SPEC } from '../../enemies/act2FoundryRoster';
-import { SECTOR2_ZONE_BOSS_PROFILES, type Sector2ZoneId } from '../../enemies/sector2Roster';
+import {
+  ACT2_CAPSTONE_BOSS_SPEC,
+  type BossPhase,
+  resolveBossPhaseFromRatio,
+  SECTOR2_ZONE_BOSS_PROFILES,
+  type Sector2ZoneId,
+} from '../../enemies';
 import { TAU } from '../../math/angles';
-import { Body, Clock, Enemy, Position } from '../../traits';
+import { Body, Clock, Enemy, Position } from '../../world/traits';
 import { moveCircle } from '../collide';
 import { emit, must, type SimInternal } from '../internal';
 import { registerLiveBoss } from './register';

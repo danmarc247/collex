@@ -1,5 +1,5 @@
-import type { PaintId } from '../../events';
 import { round4 } from '../../math/rounding';
+import type { PaintId } from '../../world/events';
 import { clamp } from '../internal';
 import { normalizeDir } from './geometry';
 import {

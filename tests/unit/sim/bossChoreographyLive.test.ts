@@ -5,7 +5,6 @@ import {
   SECTOR1_PHASE_SHIFT_RING_STYLES,
 } from '../../../src/game/view/fx/bossTelegraphs';
 import { LiveBossTelegraphs } from '../../../src/game/view/fx/liveBossTelegraphs';
-import { walkable } from '../../../src/sim/nav';
 import { observeWorld } from '../../../src/sim/observations';
 import { step } from '../../../src/sim/step';
 import {
@@ -27,7 +26,8 @@ import {
 import { circleFree } from '../../../src/sim/systems/collide';
 import { damageEnemy, spawnZoneBossAheadOfPlayer } from '../../../src/sim/systems/combat';
 import { must } from '../../../src/sim/systems/internal';
-import { Body, Enemy, Facing, Health, Position } from '../../../src/sim/traits';
+import { walkable } from '../../../src/sim/world/nav';
+import { Body, Enemy, Facing, Health, Position } from '../../../src/sim/world/traits';
 import { readModuleSource } from '../fixtures/moduleSource';
 import {
   actions,

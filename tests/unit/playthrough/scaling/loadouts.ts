@@ -11,7 +11,7 @@ import { refreshStats } from '../../../../src/sim/systems/flow';
 import { must, type SimInternal } from '../../../../src/sim/systems/internal';
 import { previewLoadout } from '../../../../src/sim/systems/loadoutPreview';
 import { getPassiveSkillsState } from '../../../../src/sim/systems/survivalPassives';
-import { Health, Inventory, Run } from '../../../../src/sim/traits';
+import { Health, Inventory, Run } from '../../../../src/sim/world/traits';
 
 export const profiles = ['empty', 'starter', 'old', 'earned', 'high'] as const;
 export type Profile = (typeof profiles)[number];

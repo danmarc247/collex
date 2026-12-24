@@ -8,7 +8,7 @@ import {
   type InputState,
   mapSkillActions,
 } from '../../../src/engine/input';
-import { type Command, noActions } from '../../../src/sim/actions';
+import { type Command, noActions } from '../../../src/sim/world/actions';
 
 const win = new EventTarget();
 const body = {};
@@ -54,7 +54,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('src/sim/actions.ts skill & command extensions', () => {
+describe('src/sim/world/actions.ts skill & command extensions', () => {
   test('noActions() defaults skill1..skill4 to false', () => {
     const a = noActions();
     expect(a.skill1).toBe(false);
@@ -78,8 +78,8 @@ describe('src/sim/actions.ts skill & command extensions', () => {
     expect(a.commands).toHaveLength(7);
   });
 
-  test('src/sim/actions.ts contains zero references to three, DOM, random, timers, or window', () => {
-    const text = readFileSync(join(process.cwd(), 'src/sim/actions.ts'), 'utf8');
+  test('src/sim/world/actions.ts contains zero references to three, DOM, random, timers, or window', () => {
+    const text = readFileSync(join(process.cwd(), 'src/sim/world/actions.ts'), 'utf8');
     expect(text).not.toMatch(/\b(three|document|window|navigator|Math\.random|Date\.now|performance\.now)\b/);
   });
 });

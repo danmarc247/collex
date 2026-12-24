@@ -1,5 +1,5 @@
 import type { Entity } from 'koota';
-import { ACT2_ENEMY_ROSTER } from '../../enemies/act2FoundryRoster';
+import { ACT2_ENEMY_ROSTER } from '../../enemies';
 import { BOSS_ATTACKS, ENEMY, type EnemyStats } from '../../tuning';
 import type { Target } from '../attackTurns';
 import { getEnemyLiveState } from '../combat';

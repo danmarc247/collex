@@ -5,8 +5,8 @@
  */
 import { activeSector, getSectorModule, getZoneModule } from '../content/registry';
 import type { ResumePoint } from '../content/sectorTravel';
-import type { Sim } from '../sim';
-import { Run } from '../traits';
+import type { Sim } from '../world/sim';
+import { Run } from '../world/traits';
 
 function travelFor(zoneId: string) {
   const zone = getZoneModule(zoneId);

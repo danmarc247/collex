@@ -1,5 +1,5 @@
 import type { Entity, World } from 'koota';
-import { Enemy } from '../traits';
+import { Enemy } from '../world/traits';
 
 /** A world can span many floors. Release each record as soon as its Enemy trait leaves. */
 export function createEnemyMap<T>() {

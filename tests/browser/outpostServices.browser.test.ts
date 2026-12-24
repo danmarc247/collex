@@ -6,15 +6,15 @@ import { createOutpostServicesFeed } from '../../src/game/contracts/outpostServi
 import { buildOutpost2ServiceSnapshot } from '../../src/game/contracts/outpostSnapshots';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
-import { type Command, noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { awardOutpostStanding, STANDING_THRESHOLDS } from '../../src/sim/economy';
 import { generateItem, makeGem } from '../../src/sim/items';
 import type { StationKind } from '../../src/sim/level';
-import type { Sim } from '../../src/sim/sim';
 import { step } from '../../src/sim/step';
 import type { SimInternal } from '../../src/sim/systems/internal';
-import { Inventory, Position, Run } from '../../src/sim/traits';
+import { type Command, noActions } from '../../src/sim/world/actions';
+import type { Sim } from '../../src/sim/world/sim';
+import { Inventory, Position, Run } from '../../src/sim/world/traits';
 
 type ServiceCommand = Extract<Command, { type: `outpost${string}` }>['type'];
 

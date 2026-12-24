@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import {
   CHASSIS_PROFILE_IDS,
@@ -14,7 +12,9 @@ import {
   getSkillLoadout,
   resolveSkillEligibility,
 } from '../../../src/sim/systems/skills';
-import { Inventory, Player, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Inventory, Player, Run } from '../../../src/sim/world/traits';
 
 /* Collex-0rl2: skills of the old chassis stayed in the bar after a respec and could still be cast. */
 

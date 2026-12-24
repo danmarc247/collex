@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
+import { hexDistance, worldToHex } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { hexDistance, worldToHex } from '../../../src/sim/hex';
 import { rectCenter } from '../../../src/sim/level/builder';
 import { buildLevel, validateLevel } from '../../../src/sim/level/index';
 import * as labyrinth from '../../../src/sim/level/labyrinth';

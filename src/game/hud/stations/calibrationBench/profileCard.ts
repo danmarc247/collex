@@ -6,7 +6,7 @@ import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
   computeChassisProfileModifiers,
-} from '../../../../sim/systems/chassisProfiles';
+} from '../../../../sim/systems';
 import { h, setAttr, setStyle, setText, toggleClass } from '../../dom';
 import { formatStatsSummary, tierLabelForStage } from './bonusText';
 

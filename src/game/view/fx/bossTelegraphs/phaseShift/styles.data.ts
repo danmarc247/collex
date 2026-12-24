@@ -1,6 +1,6 @@
 /** Ring colours and widths per zone boss, and the size of the ring pool. */
 
-import type { Sector1ZoneBossId } from '../../../../../sim/systems/bossChoreography';
+import type { Sector1ZoneBossId } from '../../../../../sim/systems';
 import { PAL } from '../../fx-tuning';
 
 const BRIGHT_CRIMSON = 0xff2442;

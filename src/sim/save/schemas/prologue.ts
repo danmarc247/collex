@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PROLOGUE_STEPS, type PrologueState } from '../../systems/prologueOnboarding';
+import { PROLOGUE_STEPS, type PrologueState } from '../../systems';
 
 export const PrologueSaveSchema: z.ZodType<PrologueState> = z.object({
   step: z.enum(PROLOGUE_STEPS),

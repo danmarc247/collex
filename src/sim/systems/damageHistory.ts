@@ -3,8 +3,8 @@
  * the simulation, never read by it, so it can not change an outcome. Spec: death-recap.
  */
 import type { Entity } from 'koota';
-import type { Sim } from '../sim';
-import { Clock, Enemy } from '../traits';
+import type { Sim } from '../world/sim';
+import { Clock, Enemy } from '../world/traits';
 import type { DamageCause, DamageSource } from './damageCause';
 import { must, run, type SimInternal } from './internal';
 

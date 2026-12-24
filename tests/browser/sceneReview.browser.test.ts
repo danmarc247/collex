@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import { createProvingReadout } from '../../src/game/hud/provingReadout';
 import { createProvingFeed } from '../../src/game/hudSync/proving';
-import { hexToWorld } from '../../src/sim/hex';
+import { hexToWorld } from '../../src/sim/core';
 import { sectorSeed } from '../../src/sim/level/generate';
 import { labyrinthActive, labyrinthRooms } from '../../src/sim/level/labyrinth';
 import { authorizeSector3Outpost3, deploySector3Zone } from '../../src/sim/systems/flow';
-import { Player, Position, PrevPosition, Tactic } from '../../src/sim/traits';
+import { Player, Position, PrevPosition, Tactic } from '../../src/sim/world/traits';
 import { spawnTacticsPack } from '../unit/fixtures/tacticsPack';
 import { actions, equipWeapon, invulnerable, makeSim, must, placePlayer, run } from '../unit/sim/helpers';
 import { capture } from './fixtures/captureScene';

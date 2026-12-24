@@ -31,18 +31,18 @@ module.exports = {
 			name: 'game-uses-local-session',
 			severity: 'error',
 			from: { path: '^src/game/', pathNot: '^src/game/contracts/simTransport\\.ts$' },
-			to: { path: '^src/sim/(step|commands|npc/operatorSignatures)\\.ts$' },
+			to: { path: '^src/sim/(step|commands|systems/operatorSignatures)\\.ts$' },
 		},
 		{
 			name: 'presentation-uses-observations',
 			severity: 'error',
 			from: { path: '^src/game/', pathNot: '^src/game/(contracts/simTransport|game/reviewStart)\\.ts$' },
-			to: { path: '^src/sim/traits(\\.ts|/)', dependencyTypesNot: ['type-only'] },
+			to: { path: '^src/sim/world/traits(\\.ts|/)', dependencyTypesNot: ['type-only'] },
 		},
 		{
 			name: 'sim-usage-write-only',
 			severity: 'error',
-			from: { path: '^src/sim/', pathNot: '^src/sim/usage\\.ts$' },
+			from: { path: '^src/sim/', pathNot: '^src/sim/core/usage\\.ts$' },
 			to: { path: '^src/shared/usage\\.ts$' },
 		},
 		{
@@ -155,7 +155,7 @@ module.exports = {
 			name: 'core-sim-no-direct-sector-hub-zone-imports',
 			severity: 'error',
 			comment: 'Core simulation modules must interact with concrete sectors, hubs, and prologue zones through src/sim/content contracts/registry rather than direct imports.',
-			from: { path: '^src/sim/(create|step|save|sim)\\.ts$|^src/sim/systems/flow\\.ts$' },
+			from: { path: '^src/sim/(create|step|save|world/sim)\\.ts$|^src/sim/systems/flow\\.ts$' },
 			to: { path: '^src/sim/(systems/(sector|act)[0-9]|enemies/(sector|act)[0-9]|level/hubs/|level/prologueCorridor)' },
 		},
 		{

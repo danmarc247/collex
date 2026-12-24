@@ -1,7 +1,7 @@
 /** Sector III: profiles of the Zone bosses. */
 
-import { BOSS_PHASE_THRESHOLDS, type BossPatternId, type BossPhase } from '../../ai/bossChoreography';
 import type { Act3BossPatternId, Act3EnemyKind, Act3ZoneBossId } from '../act3GalleryRoster';
+import { BOSS_PHASE_THRESHOLDS, type BossPatternId, type BossPhase } from '../bossChoreography';
 import { type BossArchetype, TILESET_BOSS_ARCHETYPES, TILESET_ECOLOGIES } from '../ecology';
 import type { Sector3NameplateEnergyMeta } from './ecology.data';
 import {

@@ -53,8 +53,8 @@ describe('Dependency-aware impact & OPA verification plan', () => {
     assert.equal(plan.required_checks.includes('policy_test'), true);
   });
 
-  it('selects simulation tests and flags human balance decision for src/sim/tuning.ts', () => {
-    const input = inputFor('src/sim/tuning.ts');
+  it('selects simulation tests and flags human balance decision for src/sim/tuning/index.ts', () => {
+    const input = inputFor('src/sim/tuning/index.ts');
     const plan = evaluateVerificationPlan(input);
     assert.equal(plan.required_checks.includes('typecheck'), true);
     assert.equal(plan.required_checks.includes('architecture_check'), true);

@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
-import { type BossPatternId, createBossAttackInstance } from '../../../src/sim/ai/bossChoreography';
+import { type BossPatternId, createBossAttackInstance } from '../../../src/sim/enemies/bossChoreography';
 import { prepareMarkedAttacks } from '../../../src/sim/systems/attackTurns';
 import { bossCanReach, bossMarkNear } from '../../../src/sim/systems/bossAttackRange';
 import { registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
-import { Enemy } from '../../../src/sim/traits';
+import { Enemy } from '../../../src/sim/world/traits';
 import { must, refSim, spawn } from './helpers';
 
 function canStartThird(distance: number, pattern?: BossPatternId, awake = true) {

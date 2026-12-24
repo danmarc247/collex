@@ -9,7 +9,7 @@ import {
   spawnZoneBossAheadOfPlayer,
 } from '../../../src/sim/systems/combat';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Health, Position } from '../../../src/sim/traits';
+import { Health, Position } from '../../../src/sim/world/traits';
 
 const ZONES = [
   { zone: 'corroded_noir', sound: 'rorschach_auditor' },

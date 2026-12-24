@@ -1,6 +1,6 @@
 /** Rolling Paradox affixes and whole Tier 6 items. */
 
-import type { Rng } from '../../rng';
+import type { Rng } from '../../core';
 import { affixPool } from '../affixes';
 import type { AffixDef } from '../affixTypes';
 import { type GenOptions, generateItem } from '../generate';

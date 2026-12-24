@@ -9,9 +9,8 @@
  */
 import { mx_noise_float, positionWorld, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Sim } from '../../../sim/sim';
-import { getWorldFloorHazardsState } from '../../../sim/systems/floorHazardState';
-import type { CoolantPool } from '../../../sim/systems/trapsAndDestructibles';
+import { type CoolantPool, getWorldFloorHazardsState } from '../../../sim/systems';
+import type { Sim } from '../../../sim/world/sim';
 import type { FrameInfo } from '../types';
 import { BEHIND_MARKER, BEHIND_TINT, DRAW_ORDER, drawBehindWalls } from '../wallVisibility/behindMaterials';
 import { buildBrokenPipe, buildCoolantPipe, buildSlagCanister, CANISTER_GLOW } from './breakableHazardParts';

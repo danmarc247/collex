@@ -1,5 +1,4 @@
 import type { Entity } from 'koota';
-import { noActions } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
 import { killEnemy } from '../../../src/sim/systems/combat';
 import {
@@ -18,8 +17,9 @@ import {
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { exitLateFloor } from '../../../src/sim/systems/lateSectorFlow';
 import { lateZone } from '../../../src/sim/systems/lateSectorProgress';
-import { Enemy, Run } from '../../../src/sim/traits';
-import { readGalleryRuntime } from '../../../src/sim/zones/galleryRuntime';
+import { readGalleryRuntime } from '../../../src/sim/systems/zones/galleryRuntime';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Run } from '../../../src/sim/world/traits';
 
 export const levelOf = (sim: SimInternal): number => sim.world.get(Run)?.level ?? 0;
 

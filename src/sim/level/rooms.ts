@@ -1,4 +1,4 @@
-import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../hex';
+import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../core';
 import type { Room } from './schema';
 
 /**

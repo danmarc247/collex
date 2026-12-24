@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
 import { grantXp, xpForLevel } from '../../../src/sim/systems/rating';
-import { Run } from '../../../src/sim/traits';
+import { Run } from '../../../src/sim/world/traits';
 import { makeSim, runState } from './helpers';
 
 function atLevel(level: number) {

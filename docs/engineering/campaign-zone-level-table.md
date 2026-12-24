@@ -14,7 +14,7 @@
 
 The [campaign route](../../tests/unit/fixtures/campaignRoute.ts) uses three, four and five floors
 in each Sector. Amber Manifold is the local Amber Dew roster entry. The
-[Sector II adapter](../../src/sim/content/adapters/sector2Adapter.ts) summons Cobalt Leviathan
+[Sector II adapter](../../src/sim/sectors/sector2Adapter.ts) summons Cobalt Leviathan
 as the final encounter there. A floor boss alone does not count as a Zone clear.
 
 | # | Sector | Hub (Outpost) | Zone (`tilesetId`) | Floors | Fixed Zone Level | Expected Player Level on Entry → Exit | Local Boss (`+3` at Spawn) |

@@ -1,7 +1,7 @@
-import { HEX_DIRS, HEX_W, hexToWorld, worldToHex } from '../../sim/hex';
-import { lineOfSight } from '../../sim/nav';
+import { HEX_DIRS, HEX_W, hexToWorld, worldToHex } from '../../sim/core';
 import { observeWorld } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
+import { lineOfSight } from '../../sim/world/nav';
+import type { Sim } from '../../sim/world/sim';
 import { createShownFrom } from '../view/level/shownFrom';
 
 type Spot = { x: number; z: number };

@@ -1,4 +1,4 @@
-import { hexToWorld } from '../../hex';
+import { hexToWorld } from '../../core';
 import { round2 } from '../../math/rounding';
 import type { LevelBuilder, Rect } from '../builder';
 import { lineOfSight, unsafeSpawn } from '../spawnSafety';

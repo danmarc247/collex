@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { LevelBuilder } from '../../../src/sim/level/builder';
 import { placeEnemies } from '../../../src/sim/level/placement';
 import { Tile } from '../../../src/sim/level/schema';
-import { createRng } from '../../../src/sim/rng';
 
 test('a four-cell room cannot hold an elite and its minimum four escorts', () => {
   const b = new LevelBuilder(60, 8);

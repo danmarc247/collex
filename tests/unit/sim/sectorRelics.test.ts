@@ -5,11 +5,11 @@ import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import type { EffectId } from '../../../src/sim/items/types';
 import { Tile } from '../../../src/sim/level';
 import type { EnemyKind } from '../../../src/sim/level/schema';
-import { cellAt } from '../../../src/sim/nav';
 import { getEnemyAilmentState } from '../../../src/sim/systems/ailmentCombos';
 import { hurtPlayer, killEnemy } from '../../../src/sim/systems/combat';
 import { SECTOR_RELIC_RULES as RULES } from '../../../src/sim/systems/relics/sector/tuning.data';
-import { Body, Enemy, Health, Player, Position, Projectile, Velocity } from '../../../src/sim/traits';
+import { cellAt } from '../../../src/sim/world/nav';
+import { Body, Enemy, Health, Player, Position, Projectile, Velocity } from '../../../src/sim/world/traits';
 import {
   actions,
   equipWeapon,

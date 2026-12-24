@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { Paint } from '../../../src/sim/events';
 import {
   AILMENT_DEFS,
   AILMENT_IDS,
@@ -17,8 +16,9 @@ import {
 } from '../../../src/sim/systems/ailments';
 import { hurtPlayer } from '../../../src/sim/systems/combat';
 import { paintCell } from '../../../src/sim/systems/paint';
-import { Health, Run } from '../../../src/sim/traits';
 import { DODGE } from '../../../src/sim/tuning';
+import { Paint } from '../../../src/sim/world/events';
+import { Health, Run } from '../../../src/sim/world/traits';
 import { hpOf, must, player, playerPos, playerRec, refSim } from './helpers';
 
 describe('ailment system', () => {

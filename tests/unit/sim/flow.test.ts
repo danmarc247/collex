@@ -4,7 +4,7 @@ import { createSim, destroySim } from '../../../src/sim/create';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { damageEnemy, hurtPlayer } from '../../../src/sim/systems/combat';
-import { Enemy, Health, Run, VendorStock } from '../../../src/sim/traits';
+import { Enemy, Health, Run, VendorStock } from '../../../src/sim/world/traits';
 import {
   actions,
   hpOf,

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
-import { Enemy, Player } from '../../../src/sim/traits';
 import { DODGE } from '../../../src/sim/tuning';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Player } from '../../../src/sim/world/traits';
 
 /** Longer than any swing. */
 const LONG = 40;

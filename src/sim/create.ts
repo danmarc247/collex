@@ -1,14 +1,15 @@
 import { createWorld } from 'koota';
-import type { SceneId } from './actions';
 import type {
   Sector2EntityMetadataContract,
   Sector2ProgressContract,
   Sector2ProgressionOps,
 } from './content/contracts';
 import type { Sector3ProgressContract } from './content/sector3Contracts';
-import { disposeSimPhases } from './phases';
-import './content/registerBuiltInSectors';
+import type { SceneId } from './world/actions';
+import { disposeSimPhases } from './world/phases';
+import './sectors/registerBuiltInSectors';
 import { ensureDefaultSectorsRegistered, getSectorOps } from './content/registry';
+import { createRng, deriveSeed } from './core';
 import {
   createOutpostServicesState,
   type OutpostServicesState,
@@ -19,40 +20,44 @@ import {
 } from './economy';
 import { starterInventory } from './items';
 import { buildLevel } from './level';
-import { buildNav } from './nav';
-import { createShiftIntro } from './npc/shiftIntro';
-import { createRng, deriveSeed } from './rng';
 import type { ExtendedSaveData } from './save';
 import { canonicalSave, restoreSectorRecords } from './save/sectorRecords';
-import type { Sim, SimOptions } from './sim';
-import { applyPaidEnemies } from './systems/campaignXp';
 import {
+  applyPaidEnemies,
+  applyZoneFields,
   CHASSIS_PROFILE_IDS,
   type ChassisProfileId,
+  createPrologueState,
+  createProvingBay,
   DEFAULT_CHASSIS_PROFILE_ID,
-  setActiveChassisProfile,
-} from './systems/chassisProfiles';
-import {
+  type EquippedItemsMap,
+  ensureSector1State,
   enterLevel,
+  getSkillLoadout,
   hubSector,
+  initHubStorage,
+  initRarityPacing,
   legacyOutpost,
   levelSeed,
+  must,
+  newPlayerScratch,
+  type PrologueState,
   recordFinaleBossDefeated,
   refreshStats,
+  resolveProvingBayCenter,
   restockLevel,
   resumePrologue,
-} from './systems/flow';
-import { ensureSector1State } from './systems/flowState';
-import { initHubStorage } from './systems/hubStorage';
-import { must, newPlayerScratch, type SimInternal } from './systems/internal';
-import { createPrologueState, type PrologueState } from './systems/prologueOnboarding';
-import { createProvingBay, resolveProvingBayCenter } from './systems/provingBay';
-import { initRarityPacing } from './systems/rarityProgress';
-import { xpForLevel } from './systems/rating';
-import { type EquippedItemsMap, getSkillLoadout, syncGrantedSkills } from './systems/skills';
-import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './traits';
+  type SimInternal,
+  setActiveChassisProfile,
+  syncGrantedSkills,
+  xpForLevel,
+} from './systems';
+import { buildNav } from './world/nav';
+import { createShiftIntro } from './world/shiftIntro';
+import type { Sim, SimOptions } from './world/sim';
+import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './world/traits';
 
-declare module './sim' {
+declare module './world/sim' {
   interface SimOptions {
     /** When false (new campaign run), starts in the Prologue onboarding sequence. Default true. */
     skipPrologue?: boolean;
@@ -68,9 +73,7 @@ declare module './sim' {
   }
 }
 
-export type { SimInternal } from './systems/internal';
-
-import { applyZoneFields } from './systems/zoneSave';
+export type { SimInternal } from './systems';
 
 /**
  * Depth of the level a game starts in. The Stacks have one floor, number 1. The hub's depth is its

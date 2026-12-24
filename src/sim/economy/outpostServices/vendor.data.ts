@@ -1,7 +1,7 @@
 /** What the vendor of each outpost offers. */
 
 import type { Item, Tier, WeaponClass } from '../../items';
-import type { StockEntry } from '../../traits';
+import type { StockEntry } from '../../world/traits';
 import type { OutpostServiceHubId, StandingTier } from './ids';
 
 export interface OfferBlueprint {

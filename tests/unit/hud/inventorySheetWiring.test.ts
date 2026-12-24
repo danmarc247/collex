@@ -4,8 +4,8 @@ import { createInventory } from '../../../src/game/hud/inventory';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
-import type { Command } from '../../../src/sim/actions';
 import type { Item, ItemSlot, Tier } from '../../../src/sim/items/types';
+import type { Command } from '../../../src/sim/world/actions';
 
 class StubClassList {
   private readonly set = new Set<string>();

@@ -1,16 +1,22 @@
 import { DEBUG_WEAPONS, type DebugLevel } from '../shared/debugBuilds';
-import { generateItem, type Tier } from './items';
-import { capTierForLevel } from './items/dynamicRarityScaling';
+import { createRng } from './core';
+import { capTierForLevel, generateItem, type Tier } from './items';
 import { ITEM_SLOTS } from './items/types';
-import { createRng } from './rng';
-import { type ChassisProfileId, setActiveChassisProfile } from './systems/chassisProfiles';
-import { CHASSIS_SKILL_UNLOCKS } from './systems/chassisSkillGrants';
-import { refreshStats } from './systems/flowState';
-import { inventory, run, type SimInternal } from './systems/internal';
-import { xpForLevel } from './systems/rating';
-import { assignSkill, createSkillLoadout, getSkillLoadout } from './systems/skills/loadout';
+import {
+  assignSkill,
+  CHASSIS_SKILL_UNLOCKS,
+  type ChassisProfileId,
+  createSkillLoadout,
+  getSkillLoadout,
+  inventory,
+  refreshStats,
+  run,
+  type SimInternal,
+  setActiveChassisProfile,
+  xpForLevel,
+} from './systems';
 import type { SkillSlotIndex } from './systems/skills/types';
-import { Health, Player, Run } from './traits';
+import { Health, Player, Run } from './world/traits';
 
 // Weapon, helmet, rig, gloves, boots, lanyard. Mix recent drops with older pieces.
 const tiers: Record<DebugLevel, readonly Tier[]> = {

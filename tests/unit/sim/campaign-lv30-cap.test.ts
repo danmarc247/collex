@@ -20,8 +20,8 @@ import {
   recordFinaleBossDefeated,
 } from '../../../src/sim/systems/flow';
 import { grantXp, onKill, xpForLevel } from '../../../src/sim/systems/rating';
-import { Enemy, Health, Run } from '../../../src/sim/traits';
 import { XP } from '../../../src/sim/tuning';
+import { Enemy, Health, Run } from '../../../src/sim/world/traits';
 
 const liveSims: SimInternal[] = [];
 

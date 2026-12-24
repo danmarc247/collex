@@ -1,7 +1,7 @@
 import { resolveAct5FinaleBossPhase } from '../../../src/sim/enemies/act5CollapseRoster';
 import type { FinaleRuntime } from '../../../src/sim/systems/finaleRuntime';
 import { must } from '../../../src/sim/systems/internal';
-import { Health } from '../../../src/sim/traits';
+import { Health } from '../../../src/sim/world/traits';
 
 /** Count live combat phases. Use the same phase boundaries as the attacks. */
 export class FinaleClock {

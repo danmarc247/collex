@@ -1,11 +1,12 @@
 /**
- * The save of a character. The parts are in `save/`: `types` and `schema` (the format), `write`, `parse` (with
- * older versions), `restore`, `defaults`, and `liveBridges`, where the running Sector states register.
+ * The save of a character. The parts are in `save/`: `schema` (the format), `write`, `parse` (with older
+ * versions), `restore` and `defaults`, and in `systems/saveBridges/`: `types` (the format) and `liveBridges`,
+ * where the running Sector states register.
  *
- * A new optional field needs a line in `save/types.ts` and `save/schema.ts`, then in `save/write.ts` and
+ * A new optional field needs a line in `systems/saveBridges/types.ts` and `save/schema.ts`, then in `save/write.ts` and
  * `save/restore.ts`. Never rename or remove a field: old files must stay readable.
  */
-import './content/registerBuiltInSectors';
+import './sectors/registerBuiltInSectors';
 
 export {
   DEFAULT_ITEM_GRANTED_SKILLS,
@@ -14,16 +15,8 @@ export {
   type ResolvedSavedItem,
   type SavedItem,
   SavedItemWithDefaultsSchema,
-} from './items/itemSchema';
+} from './items';
 export { resolveItemDefaults, resolveSaveDefaults } from './save/defaults';
-export {
-  type LiveSector1SaveSnapshot,
-  type LiveSector2SaveSnapshot,
-  type LiveSector3SaveSnapshot,
-  registerSector1SaveBridge,
-  registerSector2SaveBridge,
-  registerSector3SaveBridge,
-} from './save/liveBridges';
 export { parseSave, parseSaveWithDefaults } from './save/parse';
 export {
   applyFinaleProgressSave,
@@ -40,11 +33,18 @@ export { PrologueSaveSchema } from './save/schemas/prologue';
 export { SectorProgressSaveSchema } from './save/schemas/sector1';
 export { Sector3ProgressSaveSchema } from './save/schemas/sectors';
 export { createDefaultLoadouts, createDefaultStash } from './save/schemas/storage';
+export { toSave } from './save/write';
 export {
   createDefaultSectorProgressSave,
+  type LiveSector1SaveSnapshot,
+  type LiveSector2SaveSnapshot,
+  type LiveSector3SaveSnapshot,
+  registerSector1SaveBridge,
+  registerSector2SaveBridge,
+  registerSector3SaveBridge,
   sectorProgressFromSave,
   sectorProgressToSave,
-} from './save/sector1Progress';
+} from './systems';
 export {
   type ExtendedSaveData,
   OUTPOST2_GATE_STATES,
@@ -53,5 +53,4 @@ export {
   type ResolvedSaveData,
   type SaveExtras,
   type SectorProgressSave,
-} from './save/types';
-export { toSave } from './save/write';
+} from './systems/saveBridges/types';

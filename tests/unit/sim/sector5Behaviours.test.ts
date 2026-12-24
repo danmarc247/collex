@@ -4,10 +4,8 @@
  */
 import type { Entity } from 'koota';
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { EnemyKind } from '../../../src/sim/level';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { BARRAGE_WARN_STEPS } from '../../../src/sim/systems/arbiterBarrage';
@@ -20,7 +18,9 @@ import {
   SECTOR5_ZONES,
   type Sector5Zone,
 } from '../../../src/sim/systems/sector5Behaviours';
-import { Enemy, Health, Position, Projectile } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Enemy, Health, Position, Projectile } from '../../../src/sim/world/traits';
 import { must, refSim } from './helpers';
 
 const sims: Sim[] = [];

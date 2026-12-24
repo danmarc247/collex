@@ -1,6 +1,5 @@
 /** A death costs the same whether the player presses REDEPLOY or closes the game on the death screen. */
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
@@ -8,7 +7,8 @@ import { deathCost } from '../../../src/sim/systems/deathPenalty';
 import { respawn } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { playerDies } from '../../../src/sim/systems/playerDeath';
-import { Inventory, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Inventory, Run } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { deployZone, descend, descentOf, killAll } from '../fixtures/campaignRun';
 

@@ -6,6 +6,7 @@
  * angles from +z.
  */
 import type { Entity } from 'koota';
+import { HEX_R } from '../core';
 import {
   ACT3_ENEMY_ROSTER,
   type Act3EnemyKind,
@@ -16,14 +17,12 @@ import {
   resolveAct3Affix,
   resolveAct3OpticStalkerAmbush,
   rollAct3EliteAffix,
-} from '../enemies/act3GalleryRoster';
-import { HEX_R } from '../hex';
+} from '../enemies';
 import type { EnemyKind } from '../level';
-import { cellAt, invalidateFlow } from '../nav';
-import type { Sim } from '../sim';
-import { Body, Clock, Enemy, Facing, Health, Position } from '../traits';
 import { ENEMY } from '../tuning';
-import { isGalleryZoneId } from '../zones/galleryArena';
+import { cellAt, invalidateFlow } from '../world/nav';
+import type { Sim } from '../world/sim';
+import { Body, Clock, Enemy, Facing, Health, Position } from '../world/traits';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { enemyDamage } from './combat';
 import { registerCombatHooks } from './combatHooks';
@@ -40,6 +39,7 @@ import {
   warnBlast,
 } from './sectorBehaviourKit';
 import { supportState } from './supportRoles/state';
+import { isGalleryZoneId } from './zones/galleryArena';
 
 export type { Sector3Barrier, Sector3Behaviours, Sector3EnemyState };
 export { SECTOR3_BEHAVIOUR };

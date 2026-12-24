@@ -1,8 +1,8 @@
 /** What lies under the cursor or in reach: pure searches in the world, used by mouse and gamepad control. */
 import type { Station } from '../../sim/level';
 import { observePlayer, observeTargets } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
 import { WEAPONS } from '../../sim/tuning';
+import type { Sim } from '../../sim/world/sim';
 import type { LockTarget } from '../attackLock';
 
 export interface Point {

@@ -7,9 +7,9 @@
  */
 import { texture, vec2 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Vec2Node } from '../../../../engine/fx/tsl';
-import { Paint } from '../../../../sim/events';
-import { HEX_R, hexToWorld } from '../../../../sim/hex';
+import type { Vec2Node } from '../../../../engine/fx';
+import { HEX_R, hexToWorld } from '../../../../sim/core';
+import { Paint } from '../../../../sim/world/events';
 import { PAINT } from '../tuning';
 import { drawFoam, drawSplat, type SplatShape } from './brushes';
 

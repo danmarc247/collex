@@ -1,4 +1,4 @@
-import { Enemy } from '../traits';
+import { Enemy } from '../world/traits';
 import { registerAilmentCombatHooks } from './ailmentCombos';
 import { checkBossPhase } from './combat/bossPhase';
 import { bossEventIds, killEnemy } from './combat/death';

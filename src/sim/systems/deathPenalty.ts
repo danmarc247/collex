@@ -4,7 +4,7 @@
  */
 
 import { activeSector } from '../content/registry';
-import { Run } from '../traits';
+import { Run } from '../world/traits';
 import { inventory, run, type SimInternal } from './internal';
 import { registerDeathBooking } from './playerDeath';
 

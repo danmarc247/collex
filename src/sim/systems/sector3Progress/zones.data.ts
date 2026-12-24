@@ -1,9 +1,9 @@
 /** The three zones of Sector III: ids, names, floors, levels, bosses, and the gate to Outpost IV. */
 
 import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
+import { BOSS_LEVEL_DELTA } from '../../enemies';
+import { GALLERY_ZONE_NAMES } from '../../level';
 import type { HubId } from '../../level/hubs/types';
-import { GALLERY_ZONE_NAMES } from '../../level/tuning';
-import { BOSS_LEVEL_DELTA } from '../enemyLevelScaling';
 
 export const SECTOR3_ID = 3 as const;
 export const SECTOR3_CODE = 'III' as const;

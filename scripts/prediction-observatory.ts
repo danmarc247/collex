@@ -115,7 +115,7 @@ export interface CoordinationReport {
 }
 
 /**
- * Simulation constants grounded in `src/sim/tuning.ts`, `src/sim/systems/rating.ts`,
+ * Simulation constants grounded in `src/sim/tuning/index.ts`, `src/sim/systems/rating.ts`,
  * `src/sim/systems/combat.ts`, and `src/sim/items/dynamicRarityScaling.ts`.
  */
 const SIM_FRICTION_CAP = 100;

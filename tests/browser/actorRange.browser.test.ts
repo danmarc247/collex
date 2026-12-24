@@ -7,7 +7,7 @@ import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
 import { CROWD } from '../../src/game/view/actors/tuning';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { Level } from '../../src/sim/level/schema';
-import type { Sim } from '../../src/sim/sim';
+import type { Sim } from '../../src/sim/world/sim';
 import {
   Enemy,
   Facing,
@@ -18,7 +18,7 @@ import {
   PrevPosition,
   Run,
   Velocity,
-} from '../../src/sim/traits';
+} from '../../src/sim/world/traits';
 
 /**
  * Spec smooth-frames, quality-tiers: actors exist only near the focus. Figures beyond the build

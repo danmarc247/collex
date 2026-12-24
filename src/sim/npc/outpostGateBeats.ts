@@ -1,6 +1,6 @@
 /** What the gate operators of Outposts III to V say once their Sector is clear. At III and IV it signs the way on. */
 import { getSectorModule } from '../content/registry';
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 
 export interface OutpostGateBeat {
   readonly id: string;

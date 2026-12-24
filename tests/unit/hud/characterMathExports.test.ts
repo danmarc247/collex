@@ -5,8 +5,8 @@
 import { describe, expect, test } from 'vitest';
 import * as math from '../../../src/game/hud/character/characterMath';
 import type { Item } from '../../../src/sim/items';
-import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../src/sim/sheetNumbers';
 import { xpForLevel } from '../../../src/sim/systems/rating';
+import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../src/sim/systems/sheetNumbers';
 import { readModuleSource } from '../fixtures/moduleSource';
 
 describe('character screen values', () => {

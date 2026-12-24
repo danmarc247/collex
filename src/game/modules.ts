@@ -1,6 +1,6 @@
 import type { AudioEngine } from '../engine/audio/api';
 import type { TierName } from '../engine/quality';
-import type { Sim } from '../sim/sim';
+import type { Sim } from '../sim/world/sim';
 import type { Narrator, StoryDialogState } from './contracts/narrator';
 import type { createQuarksFx } from './view/fx/quarks';
 import type { TilesetId } from './view/level/tilesets';

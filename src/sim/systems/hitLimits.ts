@@ -3,8 +3,8 @@
  * heavy hit, and how long an attack has to warn. Spec: combat-fairness.
  */
 import type { Level } from '../level';
-import { Clock } from '../traits';
 import { PLAYER } from '../tuning';
+import { Clock } from '../world/traits';
 import { must, type SimInternal } from './internal';
 
 export const HIT_LIMITS = {

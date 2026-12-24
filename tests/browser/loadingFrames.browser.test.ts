@@ -12,7 +12,7 @@ import {
   ROSTER_STORAGE_KEY,
   saveRoster,
 } from '../../src/game/rosterStorage';
-import { ensureBuiltInSectorsRegistered } from '../../src/sim/content/registerBuiltInSectors';
+import { ensureBuiltInSectorsRegistered } from '../../src/sim/sectors/registerBuiltInSectors';
 
 const START_KEY = 'collex:start-after-reload';
 

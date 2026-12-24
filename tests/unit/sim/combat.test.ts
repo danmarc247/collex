@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
 import { FEEDBACK, feedbackFor } from '../../../src/game/feedback';
-import { Paint } from '../../../src/sim/events';
 import { Tile } from '../../../src/sim/level/schema';
 import { step } from '../../../src/sim/step';
 import { circleFree } from '../../../src/sim/systems/collide';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { paintGrid } from '../../../src/sim/systems/paint';
-import { Corpse, Enemy, Player, Position } from '../../../src/sim/traits';
 import { DODGE, ENEMY_STATS, PLAYER, PROPS, RATING } from '../../../src/sim/tuning';
+import { Paint } from '../../../src/sim/world/events';
+import { Corpse, Enemy, Player, Position } from '../../../src/sim/world/traits';
 import {
   actions,
   equipWeapon,

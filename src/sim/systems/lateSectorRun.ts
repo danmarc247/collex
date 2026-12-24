@@ -1,6 +1,6 @@
 /** The running Zone of Sectors IV and V, and the floor that is being built for it. One per world. */
 import type { Entity } from 'koota';
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 import type { LateZone } from './lateSectorProgress';
 import type { FloorDifficultyProfile, SectorFloorDescentState } from './sectorFloorDescent';
 

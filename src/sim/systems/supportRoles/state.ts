@@ -1,8 +1,8 @@
 /** Which enemies have a support role, and what each is doing. */
 import type { Entity, World } from 'koota';
-import { SUPPORT, type SupportRole, TURRET_STATS } from '../../enemies/supportRoles';
-import { Health, Position } from '../../traits';
+import { SUPPORT, type SupportRole, TURRET_STATS } from '../../enemies';
 import type { EnemyStats } from '../../tuning';
+import { Health, Position } from '../../world/traits';
 import { createEnemyMap } from '../enemyMap';
 import { must, type SimInternal } from '../internal';
 

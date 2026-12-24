@@ -1,15 +1,13 @@
-import type { Sim } from '../sim/sim';
-import { getActiveFloorDescent } from '../sim/systems/flow';
-import type { SectorClearanceState } from '../sim/systems/sectorClearance';
 import {
-  getSectorFloorDescentHudSnapshot,
-  type SectorFloorDescentHudSnapshot,
-} from '../sim/systems/sectorFloorDescent';
-import {
+  getActiveFloorDescent,
   getPassiveSkillsState,
+  getSectorFloorDescentHudSnapshot,
   type PassiveSkillsState,
+  type SectorClearanceState,
+  type SectorFloorDescentHudSnapshot,
   SURVIVAL_PASSIVE_IDS,
-} from '../sim/systems/survivalPassives';
+} from '../sim/systems';
+import type { Sim } from '../sim/world/sim';
 
 /** Survival passives for the HUD: a copy that is replaced only when something it shows has changed. */
 export interface PassivesFeed {

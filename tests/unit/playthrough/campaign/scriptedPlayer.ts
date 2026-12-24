@@ -4,27 +4,27 @@
  */
 
 import { localSession } from '../../../../src/game/contracts/simTransport';
-import { type Actions, noActions } from '../../../../src/sim/actions';
-import { STALL_DISTANCE_METERS } from '../../../../src/sim/ai/autoplayBot/limits.data';
-import { lookAround } from '../../../../src/sim/ai/autoplayBot/lookAround';
-import { backtrack } from '../../../../src/sim/ai/autoplayBot/modes/backtrack';
-import { fightNearbyEnemy, seekDistantEnemy } from '../../../../src/sim/ai/autoplayBot/modes/combat';
-import { leaveFloorHazard } from '../../../../src/sim/ai/autoplayBot/modes/evade';
-import { explore } from '../../../../src/sim/ai/autoplayBot/modes/explore';
-import { extract } from '../../../../src/sim/ai/autoplayBot/modes/extract';
-import { collectDrop } from '../../../../src/sim/ai/autoplayBot/modes/loot';
-import { findIncomingProjectileThreat } from '../../../../src/sim/ai/autoplayBot/search';
-import { createAutoplayBotState, observeEvents } from '../../../../src/sim/ai/autoplayBot/state';
-import { steerAlongPath } from '../../../../src/sim/ai/autoplayBot/steering';
-import type { AutoplayBotState } from '../../../../src/sim/ai/autoplayBot/types';
-import type { BotView } from '../../../../src/sim/ai/autoplayBot/view';
+import { STALL_DISTANCE_METERS } from '../../../../src/sim/autoplayBot/limits.data';
+import { lookAround } from '../../../../src/sim/autoplayBot/lookAround';
+import { backtrack } from '../../../../src/sim/autoplayBot/modes/backtrack';
+import { fightNearbyEnemy, seekDistantEnemy } from '../../../../src/sim/autoplayBot/modes/combat';
+import { leaveFloorHazard } from '../../../../src/sim/autoplayBot/modes/evade';
+import { explore } from '../../../../src/sim/autoplayBot/modes/explore';
+import { extract } from '../../../../src/sim/autoplayBot/modes/extract';
+import { collectDrop } from '../../../../src/sim/autoplayBot/modes/loot';
+import { findIncomingProjectileThreat } from '../../../../src/sim/autoplayBot/search';
+import { createAutoplayBotState, observeEvents } from '../../../../src/sim/autoplayBot/state';
+import { steerAlongPath } from '../../../../src/sim/autoplayBot/steering';
+import type { AutoplayBotState } from '../../../../src/sim/autoplayBot/types';
+import type { BotView } from '../../../../src/sim/autoplayBot/view';
 import type { WeaponClass } from '../../../../src/sim/items';
-import { cellAt } from '../../../../src/sim/nav';
 import { UNOWNED_MARK } from '../../../../src/sim/systems/deathBlasts';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
-import { Clock, Health, Inventory, Position } from '../../../../src/sim/traits';
+import { readGalleryRuntime } from '../../../../src/sim/systems/zones/galleryRuntime';
 import { PLAYER } from '../../../../src/sim/tuning';
-import { readGalleryRuntime } from '../../../../src/sim/zones/galleryRuntime';
+import { type Actions, noActions } from '../../../../src/sim/world/actions';
+import { cellAt } from '../../../../src/sim/world/nav';
+import { Clock, Health, Inventory, Position } from '../../../../src/sim/world/traits';
 import { equipBetter } from './gear';
 import { MarkWatch } from './marks';
 
@@ -46,7 +46,7 @@ export class ScriptedPlayer {
   skills = true;
   /** Comparison control. Ordinary attacks and projectile avoidance still run. */
   reactToMarks = true;
-  onTick?: (events: readonly import('../../../../src/sim/events').SimEvent[]) => void;
+  onTick?: (events: readonly import('../../../../src/sim/world/events').SimEvent[]) => void;
   private marks = new MarkWatch();
   private bagSize = -1;
   /** Where it last got ahead on the way out of a mark, and the steps since. */

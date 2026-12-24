@@ -14,7 +14,7 @@ import {
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import { ACT2_AFFIX_IDS } from '../../src/sim/enemies/act2FoundryRoster';
 import type { Level } from '../../src/sim/level/schema';
-import type { Sim } from '../../src/sim/sim';
+import type { Sim } from '../../src/sim/world/sim';
 import {
   Enemy,
   Facing,
@@ -25,7 +25,7 @@ import {
   PrevPosition,
   Run,
   Velocity,
-} from '../../src/sim/traits';
+} from '../../src/sim/world/traits';
 
 function fakeSector2Sim(world: ReturnType<typeof createWorld>): Sim {
   const level = {

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
-import { createAutoplayBotState, runAutoplayZone, stepAutoplayBot } from '../../../src/sim/ai/autoplayBot';
+import { createAutoplayBotState, runAutoplayZone, stepAutoplayBot } from '../../../src/sim/autoplayBot';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { generateItem, INVENTORY_CAPACITY } from '../../../src/sim/items';
-import { createRng } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
 import { deployPrologueZone0, deploySector2Zone } from '../../../src/sim/systems/flow';
-import { Drop, Enemy, Health, Inventory, Player, Position, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Drop, Enemy, Health, Inventory, Player, Position, Run } from '../../../src/sim/world/traits';
 
 describe('autoplay-bot-playthrough-suite', () => {
   it('Autoplay bot clears Zone 0 Prologue from spawn to exit deterministically', () => {
@@ -279,7 +279,7 @@ describe('autoplay-bot-playthrough-suite', () => {
   });
 });
 
-import { lookAround } from '../../../src/sim/ai/autoplayBot/lookAround';
+import { lookAround } from '../../../src/sim/autoplayBot/lookAround';
 import { WEAPONS } from '../../../src/sim/tuning';
 
 it('the shotgun bot approaches to pellet range before firing', () => {

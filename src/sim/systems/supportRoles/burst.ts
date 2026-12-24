@@ -1,6 +1,6 @@
 /** The turret: three shots along the line it marked. */
 import type { Entity } from 'koota';
-import { SUPPORT, TURRET_STATS } from '../../enemies/supportRoles';
+import { SUPPORT, TURRET_STATS } from '../../enemies';
 import { ENEMY } from '../../tuning';
 import { emit, type SimInternal } from '../internal';
 

@@ -9,10 +9,10 @@ import { createActorsView } from '../../src/game/view/actors';
 import { createLevelView } from '../../src/game/view/level';
 import type { ViewContext } from '../../src/game/view/types';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
-import type { SimEvent } from '../../src/sim/events';
 import { SIGNATURE_RELICS } from '../../src/sim/items/signatureRelics.data';
 import { spawnEnemy } from '../../src/sim/systems/combat';
-import { Player, Position } from '../../src/sim/traits';
+import type { SimEvent } from '../../src/sim/world/events';
+import { Player, Position } from '../../src/sim/world/traits';
 
 const W = 640;
 const H = 360;

@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import type { Command } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { hurtPlayer } from '../../../src/sim/systems/combat';
 import { HIT_LIMITS } from '../../../src/sim/systems/hitLimits';
-import { Enemy, Health, Player } from '../../../src/sim/traits';
+import type { Command } from '../../../src/sim/world/actions';
+import { Enemy, Health, Player } from '../../../src/sim/world/traits';
 import { actions, inv, must, player, refSim, runState } from './helpers';
 
 /** A debug session as the Debug & Sandbox Console would queue it, one command list per step. */

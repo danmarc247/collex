@@ -1,7 +1,7 @@
-import { Paint, type PaintId } from '../events';
-import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../hex';
+import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../core';
 import { Tile } from '../level';
-import { Clock, PaintGrid, type PaintState, Position } from '../traits';
+import { Paint, type PaintId } from '../world/events';
+import { Clock, PaintGrid, type PaintState, Position } from '../world/traits';
 import { emit, must, type SimInternal } from './internal';
 
 const tmpHex = { col: 0, row: 0 };

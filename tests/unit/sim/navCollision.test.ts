@@ -1,11 +1,10 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { freeSteps } from '../../../src/sim/bodyRoom';
-import { HEX_DIRS, hexDistance, hexToWorld } from '../../../src/sim/hex';
+import { freeSteps, HEX_DIRS, hexDistance, hexToWorld } from '../../../src/sim/core';
 import { fastHexDist } from '../../../src/sim/level/placement';
-import { cellAt, fillField, UNREACHABLE } from '../../../src/sim/nav';
-import type { NavGrid } from '../../../src/sim/sim';
 import { circleFree, moveCircle } from '../../../src/sim/systems/collide';
+import { cellAt, fillField, UNREACHABLE } from '../../../src/sim/world/nav';
+import type { NavGrid } from '../../../src/sim/world/sim';
 
 const W = 9;
 const H = 9;

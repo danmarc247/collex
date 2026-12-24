@@ -14,7 +14,7 @@ import { clamp, color, float, mix, positionGeometry, smoothstep, vec3 } from 'th
 import * as THREE from 'three/webgpu';
 // @ts-expect-error tsl-textures@3.0.6 ships no TypeScript declaration files
 import { clouds, fordite, perlinNoise, reticularVeins, rust, satin } from 'tsl-textures';
-import type { FloatNode, Vec3Node } from '../fx/tsl';
+import type { FloatNode, Vec3Node } from '../fx';
 import { markUsed } from '../libraryRegistry';
 
 /** Canonical Collex palette hex values used as defaults across procedural surface presets. */

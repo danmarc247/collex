@@ -3,9 +3,9 @@ import { expect, test } from 'vitest';
 import { Drones } from '../../../../src/game/view/actors/drones';
 import { DecalBatch } from '../../../../src/game/view/fx/decals';
 import { WallOutlines } from '../../../../src/game/view/wallVisibility/outlines';
-import { worldToHex } from '../../../../src/sim/hex';
+import { worldToHex } from '../../../../src/sim/core';
 import { cellIndex, Tile } from '../../../../src/sim/level';
-import { Enemy, Position, PrevPosition } from '../../../../src/sim/traits';
+import { Enemy, Position, PrevPosition } from '../../../../src/sim/world/traits';
 import { foeInSight, galleryArena, playerPos } from '../../fx/sectors/arena';
 
 test('drone silhouettes follow the live pose and never reveal sleeping, distant or fading drones', () => {

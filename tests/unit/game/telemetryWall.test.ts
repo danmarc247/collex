@@ -6,11 +6,11 @@ import {
   TELEMETRY_WALL_SPOT,
 } from '../../../src/game/contracts/telemetryWall';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { walkable } from '../../../src/sim/nav';
 import { SECTOR_01_ZONE_IDS } from '../../../src/sim/npc/hubProgression';
-import type { Sim } from '../../../src/sim/sim';
 import { getSector1Progress } from '../../../src/sim/systems/flow';
 import { PLAYER } from '../../../src/sim/tuning';
+import { walkable } from '../../../src/sim/world/nav';
+import type { Sim } from '../../../src/sim/world/sim';
 
 const hub = { scene: 'hub', depth: 0 };
 

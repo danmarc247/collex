@@ -4,7 +4,7 @@
  */
 
 import { type Affix, affixText, type Item } from '../../../sim/items';
-import { conditionalAffixes, type LoadoutPreview } from '../../../sim/systems/loadoutPreview';
+import { conditionalAffixes, type LoadoutPreview } from '../../../sim/systems';
 import { fmt1, type StatDelta, sheetDeltas, swapped } from '../character/characterMath';
 import { type CharacterModel, projectEquipment } from '../character/model';
 import type { HudState } from '../state';

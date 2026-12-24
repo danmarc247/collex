@@ -1,7 +1,7 @@
 /** Values and scale of the radar chart. */
 
 import type { Stats, WeaponClass } from '../../../../sim/items';
-import { maxHpFor } from '../../../../sim/systems/rating';
+import { maxHpFor } from '../../../../sim/systems';
 import { PLAYER } from '../../../../sim/tuning';
 import { waterfall } from './damageWaterfall';
 

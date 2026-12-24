@@ -2,7 +2,7 @@
  * Cover in arenas leaves room for the widest body (Collex-3yyr). A floor guard is 2.64 m wide and walks
  * along the same floor as everybody else, so a narrower gap beside cover holds it back.
  */
-import { HEX_APOTHEM, HEX_R, HEX_ROW, HEX_W, hexDistance } from '../hex';
+import { HEX_APOTHEM, HEX_R, HEX_ROW, HEX_W, hexDistance } from '../core';
 import type { LevelBuilder } from './builder';
 import type { Room } from './schema';
 

@@ -1,5 +1,5 @@
 /** Timers and unlocks of the passives, kept per world. */
-import type { Sim } from '../../sim';
+import type { Sim } from '../../world/sim';
 import { type PassiveUnlockSource, SURVIVAL_PASSIVE_IDS, type SurvivalPassiveId } from './passives.data';
 
 export interface PassiveSkillsState {

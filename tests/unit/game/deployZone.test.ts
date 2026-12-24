@@ -1,8 +1,8 @@
 /** Starting a Zone by its id and by the dev jump, over the whole campaign. */
 import { describe, expect, test } from 'vitest';
 import { deployZoneById, jumpToZone, zoneLabel } from '../../../src/game/deployZone';
-import { ensureBuiltInSectorsRegistered } from '../../../src/sim/content';
 import { placeName } from '../../../src/sim/level';
+import { ensureBuiltInSectorsRegistered } from '../../../src/sim/sectors';
 import { gateZones } from '../../../src/sim/systems/gateZones';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { makeSim, runState } from '../sim/helpers';

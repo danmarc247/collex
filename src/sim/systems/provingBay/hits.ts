@@ -1,10 +1,15 @@
 /** A hit on a target: armor, shield, ailments and events. */
 
-import type { SimEvent } from '../../events';
 import { round1 } from '../../math/rounding';
-import { PROVING_AILMENTS, PROVING_BAY_CONSTANTS, type ProvingAilment } from './modes.data';
+import type { SimEvent } from '../../world/events';
+import type {
+  ProvingBayEvent,
+  ProvingBayState,
+  ProvingHitInput,
+  ProvingHitResult,
+} from '../../world/provingBay';
+import { PROVING_AILMENTS, PROVING_BAY_CONSTANTS, type ProvingAilment } from '../../world/provingModes.data';
 import { emitTelemetryEvent, pushEvent, refreshProvingTelemetry } from './telemetry';
-import type { ProvingBayEvent, ProvingBayState, ProvingHitInput, ProvingHitResult } from './types';
 
 /**
  * Applies a player hit and optional ailment buildup to a proving bay target.

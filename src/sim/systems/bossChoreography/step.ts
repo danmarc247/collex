@@ -1,10 +1,13 @@
 import type { Entity } from 'koota';
-import { stepBossChoreography } from '../../ai/bossChoreography';
-import { ACT2_CAPSTONE_ATTACK_SPECS, ACT2_CAPSTONE_BOSS_SPEC } from '../../enemies/act2FoundryRoster';
-import { LATE_ZONE_BOSS_PROFILES } from '../../enemies/lateZoneBosses';
-import { SECTOR2_ZONE_BOSS_PROFILES } from '../../enemies/sector2Roster';
-import { Enemy, Health, Position } from '../../traits';
+import {
+  ACT2_CAPSTONE_ATTACK_SPECS,
+  ACT2_CAPSTONE_BOSS_SPEC,
+  LATE_ZONE_BOSS_PROFILES,
+  SECTOR2_ZONE_BOSS_PROFILES,
+  stepBossChoreography,
+} from '../../enemies';
 import { ENEMY, ENEMY_STATS } from '../../tuning';
+import { Enemy, Health, Position } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 import {
   alignAttackToZonePhasePool,

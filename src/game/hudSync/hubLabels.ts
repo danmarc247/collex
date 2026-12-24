@@ -1,7 +1,7 @@
 import type { StationKind } from '../../sim/level';
 import { NPC_METADATA } from '../../sim/npc/crewCast';
-import type { ShiftIntroStateId } from '../../sim/npc/shiftIntro';
 import { PLAYER } from '../../sim/tuning';
+import type { ShiftIntroStateId } from '../../sim/world/shiftIntro';
 import type { CameraRig } from '../camera';
 import { crewServices } from '../game/operatorTarget';
 import type { HubLabel } from '../hud/state';

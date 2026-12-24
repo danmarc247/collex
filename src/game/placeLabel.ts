@@ -1,5 +1,5 @@
-import type { SceneId } from '../sim/actions';
 import { getZoneModule } from '../sim/content/registry';
+import type { SceneId } from '../sim/world/actions';
 import { zoneLabel } from './deployZone';
 import { outpostAt } from './outpostNames';
 

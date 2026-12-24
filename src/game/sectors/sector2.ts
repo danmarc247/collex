@@ -1,6 +1,6 @@
 import { getSectorManifest } from '../../engine/sectors/manifests';
-import { ACT2_ENEMY_KINDS } from '../../sim/enemies/act2FoundryRoster/enemyKinds';
-import { ACT2_FOUNDRY_ZONE_IDS } from '../../sim/systems/foundry/constants';
+import { ACT2_ENEMY_KINDS } from '../../sim/enemies';
+import { ACT2_FOUNDRY_ZONE_IDS } from '../../sim/systems';
 import type { LoadedSectorBundle, SectorProps } from './types';
 
 export const props = {

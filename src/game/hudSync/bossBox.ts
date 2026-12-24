@@ -1,6 +1,6 @@
 /** Where the boss stands in the picture, so that the boss bar can give way to it (hud/bossBarCover.ts). */
 import type { CameraRig } from '../camera';
-import type { ScreenBox } from '../hud/screenBox';
+import type { ScreenBox } from '../hud';
 import type { ActiveBoss } from './enemies';
 import type { Project } from './project';
 import { HUD_SYNC } from './tuning.data';

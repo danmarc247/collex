@@ -1,11 +1,11 @@
-import type { SceneId } from '../actions';
+import type { SceneId, SectorTheme } from '../../shared/worldVocab';
+
 import type { EnemyKind, LevelLight, PropKind, Zone } from './schema';
 import { Surface } from './schema';
 
 /** All tuning numbers of the level generators live here. */
 
 export type SurfaceId = (typeof Surface)[keyof typeof Surface];
-export type SectorTheme = 'tenement' | 'foundry' | 'stacks';
 type LightKind = LevelLight['kind'];
 type Flicker = LevelLight['flicker'];
 

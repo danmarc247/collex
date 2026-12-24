@@ -10,7 +10,7 @@ import {
   type EnemyAffixId,
   rollEnemyAffixCount,
   rollEnemyAffixes,
-} from '../../../src/sim/systems/enemyAffixes';
+} from '../../../src/sim/enemies/enemyAffixes';
 
 function distanceSq2D(ax: number, az: number, bx: number, bz: number): number {
   const dx = ax - bx;

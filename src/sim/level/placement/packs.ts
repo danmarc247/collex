@@ -1,5 +1,6 @@
-import type { SpeciesSpec, TilesetEcology } from '../../enemies/ecology';
-import type { Rng } from '../../rng';
+import type { SectorTheme } from '../../../shared/worldVocab';
+import type { Rng } from '../../core';
+import type { SpeciesSpec, TilesetEcology } from '../../enemies';
 import {
   DENSITY_BASE,
   ELITE_EVERY_BASE,
@@ -12,7 +13,7 @@ import {
   type TemplateId,
   THEME_STEP,
 } from '../placementTuning';
-import type { SectorTheme } from '../tuning';
+
 import { C_PACK_RADIUS_LARGE, C_PACK_RADIUS_SMALL, C_PROGRESS_BANDS, C_ROOM_SLOTS } from './constants';
 
 // ---------------------------------------------------------------- curve helpers

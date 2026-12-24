@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { applyEconomyCommand, type EconomyCtx, type StockShape, scrapValue } from '../../../src/sim/economy';
-import type { SimEvent } from '../../../src/sim/events';
 import { generateItem, makePropBrick } from '../../../src/sim/items';
 import { type InventoryState, ITEM_SLOTS, type Item } from '../../../src/sim/items/types';
 import type { StationKind } from '../../../src/sim/level/schema';
-import { createRng } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
+import type { SimEvent } from '../../../src/sim/world/events';
 import { actions, inv, makeSim, must, placePlayer } from './helpers';
 
 function emptyStock(): StockShape {

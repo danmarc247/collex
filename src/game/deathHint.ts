@@ -1,6 +1,6 @@
 /** One hint against what killed the player. Every sentence states a rule of `src/sim`; tests hold each one to it. */
 
-import type { KillingBlow } from '../sim/systems/damageHistory';
+import type { KillingBlow } from '../sim/systems';
 import { STR } from './hud/strings';
 
 export function deathHint(blow: Pick<KillingBlow, 'kind' | 'source'>): string {

@@ -4,7 +4,6 @@ import { createCameraRig } from '../../../src/game/camera';
 import { createAudioMix } from '../../../src/game/game/audioMix';
 import { createHudStore } from '../../../src/game/hud';
 import { createHudSync } from '../../../src/game/hudSync';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup, getAilmentState } from '../../../src/sim/systems/ailments';
@@ -12,9 +11,9 @@ import { damageEnemy } from '../../../src/sim/systems/combat';
 import { deploySector1Zone, deploySector2Zone, deploySector3Zone } from '../../../src/sim/systems/flow';
 import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
 import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives';
-import { Enemy, Player, Run } from '../../../src/sim/traits';
-
 import { DODGE } from '../../../src/sim/tuning';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Player, Run } from '../../../src/sim/world/traits';
 
 /* Collex-mum9: passives, floor counter and boss summon warning never reached the HUD. */
 
@@ -164,7 +163,7 @@ describe('live combat state reaches the HUD', () => {
 
 test('character feed carries level, XP, weapon and chassis from the live simulation', async () => {
   const { getActiveChassisProfile } = await import('../../../src/sim/systems/chassisProfiles');
-  const { Inventory } = await import('../../../src/sim/traits');
+  const { Inventory } = await import('../../../src/sim/world/traits');
   const sim = hubSim(),
     build = feed(sim);
   const run = sim.world.get(Run),

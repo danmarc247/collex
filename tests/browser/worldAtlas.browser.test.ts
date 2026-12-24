@@ -9,9 +9,9 @@ import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { SECTORS, TILESETS } from '../../src/game/view/level/tilesets';
-import type { Command } from '../../src/sim/actions';
 import { TILESET_ECOLOGIES } from '../../src/sim/enemies/ecology';
 import { recordSignatureKill } from '../../src/sim/items/signatureDrops';
+import type { Command } from '../../src/sim/world/actions';
 
 let host: HTMLElement;
 let store: StoreApi<HudState>;

@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import type { SimEvent } from '../../../src/sim/events';
 import { Tile } from '../../../src/sim/level';
-import { cellAt } from '../../../src/sim/nav';
-import { createFieldEncountersSim, stepFieldEncounters } from '../../../src/sim/npc/fieldEncounters';
-import { awarenessState, createSense, hearEvent, seeStep, visible } from '../../../src/sim/npc/perception';
 import { summarize } from '../../../src/sim/summary';
 import { loadLevel } from '../../../src/sim/systems/flowState';
-import { Npc } from '../../../src/sim/traits';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { createFieldEncountersSim, stepFieldEncounters } from '../../../src/sim/world/fieldEncounters';
+import { cellAt } from '../../../src/sim/world/nav';
+import { awarenessState, createSense, hearEvent, seeStep, visible } from '../../../src/sim/world/perception';
+import { Npc } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, placePlayer, refSim, run } from './helpers';
 
 const observer = { x: 12, z: 12, yaw: 0 };
@@ -141,8 +141,8 @@ test('mechanic only counts visible patience and a distant shot resets it', () =>
   expect(m.state).toBe('trusted_trade');
 });
 test('perception code has no clock, random or renderer dependency', () => {
-  for (const file of ['perception', 'routines', 'hubNpcs', 'fieldEncounters']) {
-    const source = readFileSync(`src/sim/npc/${file}.ts`, 'utf8');
+  for (const file of ['world/perception', 'npc/routines', 'npc/hubNpcs', 'world/fieldEncounters']) {
+    const source = readFileSync(`src/sim/${file}.ts`, 'utf8');
     expect(source).not.toMatch(/Math\.random|Date\.now|performance\.now|from ['"]three|document\.|window\./);
   }
 });

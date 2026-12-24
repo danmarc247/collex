@@ -3,8 +3,8 @@ import { relicCue } from '../../../src/game/view/fx/cues';
 import type { Particles } from '../../../src/game/view/fx/particles';
 import { sectorRelicCue } from '../../../src/game/view/fx/sectorRelicCue';
 import { Trails } from '../../../src/game/view/fx/trails';
-import type { SimEvent } from '../../../src/sim/events';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
+import type { SimEvent } from '../../../src/sim/world/events';
 
 type RelicEvent = Extract<SimEvent, { type: 'relic' }>;
 const LATER = SIGNATURE_RELICS.slice(6).map((r) => r.effect);

@@ -4,9 +4,7 @@ import { DECAL } from '../../../../src/game/view/fx/decals';
 import type { PartBatch } from '../../../../src/game/view/fx/sectors/partBatch';
 import type { HazardPart } from '../../../../src/game/view/fx/sectors/parts/hazardHardware';
 import { HAZARD_LOOK } from '../../../../src/game/view/fx/sectors/zoneHazards';
-import { noActions } from '../../../../src/sim/actions';
 import { createSim, destroySim } from '../../../../src/sim/create';
-import { lineOfSight, walkable } from '../../../../src/sim/nav';
 import { step } from '../../../../src/sim/step';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import {
@@ -16,7 +14,9 @@ import {
   readLateZoneHazards,
   setLateZoneHazards,
 } from '../../../../src/sim/systems/lateZoneHazards';
-import { Enemy, Health, Position, PrevPosition } from '../../../../src/sim/traits';
+import { noActions } from '../../../../src/sim/world/actions';
+import { lineOfSight, walkable } from '../../../../src/sim/world/nav';
+import { Enemy, Health, Position, PrevPosition } from '../../../../src/sim/world/traits';
 import { must } from '../../sim/helpers';
 import { type DrawnFrame, drawer, type Mark } from './arena';
 

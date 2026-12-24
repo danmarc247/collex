@@ -13,11 +13,11 @@ import {
   createAmberDewOverlayMaterial,
   createFerrofluidWaveMaterial,
   createSodiumMoltenMaterial,
-} from '../../../engine/materials/foundryZoneShaders';
-import { createTerminalHologramMaterial } from '../../../engine/materials/terminalHologram';
-import type { SimEvent } from '../../../sim/events';
-import type { Sim } from '../../../sim/sim';
-import type { Act2FoundryHazardState, FoundryPoolKind } from '../../../sim/systems/act2FoundryHazards';
+  createTerminalHologramMaterial,
+} from '../../../engine/materials';
+import type { Act2FoundryHazardState, FoundryPoolKind } from '../../../sim/systems';
+import type { SimEvent } from '../../../sim/world/events';
+import type { Sim } from '../../../sim/world/sim';
 import type { FrameInfo } from '../types';
 
 const MAX_POOLS = 16;

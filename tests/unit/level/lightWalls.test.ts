@@ -19,7 +19,7 @@ import {
 import { LIGHT, LIGHT_WALL, LIGHT_WALLS } from '../../../src/game/view/level/stations/lightWallTuning';
 import { TILESET_IDS, TILESETS } from '../../../src/game/view/level/tilesets';
 import { HERO_HEIGHT_M, WALLS } from '../../../src/game/view/level/tuning';
-import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../../../src/sim/hex';
+import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../../../src/sim/core';
 import { buildLevel, hashLevel, type Level, type Room, Tile } from '../../../src/sim/level';
 import { LevelBuilder, rectCenter } from '../../../src/sim/level/builder';
 import { Surface } from '../../../src/sim/level/schema';

@@ -5,7 +5,7 @@ import { wallHeight } from '../../../../src/game/view/level/walls/wallGeometry';
 import { BodyBlobs } from '../../../../src/game/view/wallVisibility/bodyBlobs';
 import { mayShow, SEEN } from '../../../../src/game/view/wallVisibility/outlines';
 import { isBehindWall } from '../../../../src/game/view/wallVisibility/sight';
-import { hexToWorld } from '../../../../src/sim/hex';
+import { hexToWorld } from '../../../../src/sim/core';
 import { buildLevel, type Level, Tile } from '../../../../src/sim/level';
 
 const flat = Math.cos(CAMERA.pitch) * CAMERA.distance;

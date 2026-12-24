@@ -1,6 +1,6 @@
 /** Shift bounties of Outpost-04: one card each, and how many can be claimed now. */
 
-import type { HubBountiesState } from '../../../sim/systems/hubBounties';
+import type { HubBountiesState } from '../../../sim/systems';
 import { clear, h, setText } from '../dom';
 import { renderBountyCard } from './cards';
 

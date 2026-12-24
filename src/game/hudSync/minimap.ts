@@ -1,11 +1,12 @@
 import { observeWorld } from '../../sim/observations';
+
 /** What the minimap shows: rooms, dots, crates, remembered threats and awake packs. */
 
-import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level';
 import type { DebriefBeaconsSnapshot } from '../../sim/npc/hubProgression';
-import type { Sim } from '../../sim/sim';
-import { shouldRevealStragglerPings } from '../../sim/systems/sectorClearance';
+import { shouldRevealStragglerPings } from '../../sim/systems';
+import type { SimEvent } from '../../sim/world/events';
+import type { Sim } from '../../sim/world/sim';
 import { createOperatorDebriefs, openDebriefs } from '../contracts/operatorDebriefs';
 import {
   createThreatMemory,

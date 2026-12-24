@@ -7,13 +7,8 @@
  */
 import * as THREE from 'three/webgpu';
 import type { TierName } from '../../../engine/quality';
-import {
-  AILMENT_DEFS,
-  AILMENT_IDS,
-  type AilmentId,
-  type AilmentsSnapshot,
-} from '../../../sim/systems/ailments';
-import type { PlayerAnim } from '../../../sim/traits';
+import { AILMENT_DEFS, AILMENT_IDS, type AilmentId, type AilmentsSnapshot } from '../../../sim/systems';
+import type { PlayerAnim } from '../../../sim/world/traits';
 
 export const PLAYER_LIGHT_NAME = 'k04_player_light';
 export const PLAYER_LIGHT_HEIGHT = 1.25;

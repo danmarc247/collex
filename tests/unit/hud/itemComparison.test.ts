@@ -10,16 +10,16 @@ import {
   type SkillProviderContext,
 } from '../../../src/game/hud/skillProviderRegistry';
 import type { HudState } from '../../../src/game/hud/state';
-import { noActions } from '../../../src/sim/actions';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { generateItem, starterInventory } from '../../../src/sim/items';
 import type { Affix, Item, ItemSlot, Tier } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
 import { CHASSIS_PROFILE_IDS, setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
 import { refreshStats } from '../../../src/sim/systems/flow';
 import * as loadouts from '../../../src/sim/systems/loadoutPreview';
-import { Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Run } from '../../../src/sim/world/traits';
 import { inv, runState } from '../sim/helpers';
 
 /* honest-item-and-skill-numbers: what the bag promises about an item. */

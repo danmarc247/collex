@@ -1,9 +1,9 @@
 /** Every body and archetype a foundry floor can spawn attacks a player who stands next to it (Collex-d0pw). */
 import { expect, test } from 'vitest';
-import { sector2ProgressionOps } from '../../../src/sim/content/adapters/sector2Adapter';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 import type { EnemyKind } from '../../../src/sim/level/schema';
+import { sector2ProgressionOps } from '../../../src/sim/sectors/sector2Adapter';
 import { step } from '../../../src/sim/step';
 import { actions, placePlayer, spawn } from './helpers';
 

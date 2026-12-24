@@ -1,4 +1,4 @@
-import { ACT5_STAT_CATALYST_CATALOG } from '../enemies/act5CollapseRoster/rewards.data';
+import { ACT5_STAT_CATALYST_CATALOG } from '../enemies';
 import { type InventoryState, type ItemSlot, STAT_KEYS, type Stats, sheet } from '../items';
 import { type ChassisProfileId, computeChassisProfileModifiers } from './chassisProfiles';
 import {

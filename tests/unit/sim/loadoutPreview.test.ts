@@ -2,7 +2,6 @@ import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
 import type { Affix, Item, ItemSlot, WeaponClass } from '../../../src/sim/items/types';
-import { cellAt } from '../../../src/sim/nav';
 import { resetEnemyAilments } from '../../../src/sim/systems/ailmentCombos';
 import { CHASSIS_PROFILE_IDS, setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
 import { refreshStats } from '../../../src/sim/systems/flow';
@@ -13,7 +12,8 @@ import {
   previewSkill,
 } from '../../../src/sim/systems/loadoutPreview';
 import { getSkillLoadout, SKILL_DEFS, type SkillId } from '../../../src/sim/systems/skills';
-import { Enemy, Health, Player, Position, Run } from '../../../src/sim/traits';
+import { cellAt } from '../../../src/sim/world/nav';
+import { Enemy, Health, Player, Position, Run } from '../../../src/sim/world/traits';
 import {
   actions,
   inv,

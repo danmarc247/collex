@@ -1,7 +1,7 @@
 import type { WorldObservation } from '../../sim/observations';
 /** Name labels of dropped items near the player. The same pass tells the minimap about the drops. */
 
-import { CURRENCY_VACUUM_RADIUS } from '../../sim/systems/loot';
+import { CURRENCY_VACUUM_RADIUS } from '../../sim/systems';
 import { PICKUP } from '../../sim/tuning';
 import type { CameraRig } from '../camera';
 import type { LootLabel } from '../hud/state';

@@ -1,5 +1,5 @@
 /** The mark of a calibration at the bench: sparks and a ring at the prop table, or a still ring that fades. */
-import type { SimEvent } from '../../../sim/events';
+import type { SimEvent } from '../../../sim/world/events';
 import { PAL } from './fx-tuning';
 import type { Particles } from './particles';
 import type { Trails } from './trails';

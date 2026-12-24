@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Inventory, Run, VendorStock } from '../../../../src/sim/traits';
+import { Inventory, Run, VendorStock } from '../../../../src/sim/world/traits';
 import { saveAt } from '../../fixtures/campaignRoute';
 import { deployZone } from '../../fixtures/campaignRun';
 import { makeSim, must } from '../../sim/helpers';

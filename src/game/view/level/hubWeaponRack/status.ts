@@ -10,7 +10,7 @@ import {
   uniform,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { MAX_RACK_CALIBRATION } from '../../../../sim/items/weaponRack';
+import { MAX_RACK_CALIBRATION } from '../../../../sim/items';
 import type { RackBuildKit } from './buildKit';
 import {
   CALIBRATION_PIPS_PER_SLOT,

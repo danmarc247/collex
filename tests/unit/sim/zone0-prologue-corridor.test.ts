@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { HEX_DIRS, hexToWorld, worldToHex } from '../../../src/sim/core';
 import { sectorTileset } from '../../../src/sim/enemies/tilesets';
-import { HEX_DIRS, hexToWorld, worldToHex } from '../../../src/sim/hex';
 import { ItemSchema } from '../../../src/sim/items/itemSchema';
 import {
   buildPrologueCorridorLevel as buildFromGenerate,

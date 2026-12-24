@@ -3,8 +3,8 @@ import { createFlow } from '../../../src/game/flow';
 import { createDebugIntent } from '../../../src/game/game/intents/debug';
 import { createStoryIntent } from '../../../src/game/game/intents/story';
 import type { Narrator } from '../../../src/game/modules';
-import type { Command } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
+import type { Command } from '../../../src/sim/world/actions';
 
 describe('debug panel', () => {
   const sim = createSim({ seed: 7, scene: 'hub' });

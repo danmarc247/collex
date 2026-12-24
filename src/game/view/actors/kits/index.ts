@@ -10,7 +10,7 @@
 import * as THREE from 'three/webgpu';
 import { setNeverDrawn } from '../../../../engine/warmup';
 import type { EnemyKind } from '../../../../sim/level';
-import type { Sim } from '../../../../sim/sim';
+import type { Sim } from '../../../../sim/world/sim';
 import { hash01 } from '../../fx/shared';
 import type { TilesetId } from '../../level/tilesets';
 import type { EnemyAnimStyle } from '../anim-table';

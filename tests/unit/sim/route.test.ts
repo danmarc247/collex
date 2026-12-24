@@ -1,10 +1,9 @@
 import { expect, test } from 'vitest';
-import { HEX_W, hexToWorld } from '../../../src/sim/hex';
+import { createRng, HEX_W, hexToWorld } from '../../../src/sim/core';
 import { buildLevel, Tile } from '../../../src/sim/level';
-import { buildNav, cellAt, fillField, UNREACHABLE } from '../../../src/sim/nav';
-import { createRng } from '../../../src/sim/rng';
-import { routeBetween, routeLength, walkableLine } from '../../../src/sim/route';
-import type { NavGrid } from '../../../src/sim/sim';
+import { buildNav, cellAt, fillField, UNREACHABLE } from '../../../src/sim/world/nav';
+import { routeBetween, routeLength, walkableLine } from '../../../src/sim/world/route';
+import type { NavGrid } from '../../../src/sim/world/sim';
 
 const start = hexToWorld(2, 8);
 const goal = hexToWorld(8, 8);

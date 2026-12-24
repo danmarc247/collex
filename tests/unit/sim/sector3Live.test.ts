@@ -7,11 +7,8 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 import { OUT_FILE } from '../../../scripts/story-build.mjs';
 import { createNarrator } from '../../../src/game/story/narrator';
-import { noActions } from '../../../src/sim/actions';
 import { createSim } from '../../../src/sim/create';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
-import { cellAt, fillField, UNREACHABLE, walkable } from '../../../src/sim/nav';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import {
   authorizeSector3Outpost3,
@@ -19,9 +16,12 @@ import {
   descendSector3Floor,
   getSector3FloorDescent,
 } from '../../../src/sim/systems/flow';
-import { Enemy, Health, IsPlayer, Player, Position, PrevPosition } from '../../../src/sim/traits';
-import { readGalleryRuntime } from '../../../src/sim/zones/galleryRuntime';
-import { getHubGallerySnapshot } from '../../../src/sim/zones/hubGallery';
+import { readGalleryRuntime } from '../../../src/sim/systems/zones/galleryRuntime';
+import { getHubGallerySnapshot } from '../../../src/sim/systems/zones/hubGallery';
+import { noActions } from '../../../src/sim/world/actions';
+import { cellAt, fillField, UNREACHABLE, walkable } from '../../../src/sim/world/nav';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Enemy, Health, IsPlayer, Player, Position, PrevPosition } from '../../../src/sim/world/traits';
 
 const ZONES = ['bloom_gallery', 'triptych_monolith', 'polarized_prism'] as const;
 type Zone = (typeof ZONES)[number];

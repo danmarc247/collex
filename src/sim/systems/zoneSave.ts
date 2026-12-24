@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import type { ResumePoint } from '../content/sectorTravel';
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 import { type PaidEnemies, paidEnemiesToSave } from './campaignXp';
 import { applyResumePoint, playedFloor } from './resumePoint';
 import { applyZoneRuns, type ZoneRuns, ZoneRunsSchema, zoneRunsToSave } from './zoneRuns';

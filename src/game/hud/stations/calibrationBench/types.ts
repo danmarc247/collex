@@ -1,6 +1,6 @@
 /** View model, callbacks and interface of the bench. */
 
-import type { ChassisProfileId } from '../../../../sim/systems/chassisProfiles';
+import type { ChassisProfileId } from '../../../../sim/systems';
 import type { RosterStorageLike } from '../../../contracts/rosterStorage';
 
 export interface CalibrationBenchViewModel {

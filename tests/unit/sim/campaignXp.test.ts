@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { listSectorModules } from '../../../src/sim/content/registry';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { parseSave, toSave } from '../../../src/sim/save';
@@ -9,7 +8,8 @@ import { getEnemyLiveState, killEnemy, spawnEnemy } from '../../../src/sim/syste
 import { authorizeSector3Outpost3, extractSector1Zone } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { grantXp, xpForLevel } from '../../../src/sim/systems/rating';
-import { Enemy, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Run } from '../../../src/sim/world/traits';
 import { clearZone, deployZone, descend, enemiesOf, killAll, summonBoss } from '../fixtures/campaignRun';
 
 const sims: SimInternal[] = [];

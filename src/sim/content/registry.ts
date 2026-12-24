@@ -1,4 +1,4 @@
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 import type { HubModule, SectorModule, ZoneModule } from './contracts';
 
 type SectorStepHandler = (sim: Sim) => void;

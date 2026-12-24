@@ -1,7 +1,7 @@
 /**
  * Live ECS Boss Choreography System (`src/sim/systems/bossChoreography.ts`).
  *
- * Bridges the pure 3-phase boss choreography sequencer (`src/sim/ai/bossChoreography.ts`)
+ * Bridges the pure 3-phase boss choreography sequencer (`src/sim/enemies/bossChoreography.ts`)
  * with live Koota ECS entities (`E.kind === 'understudy'`) for all 3 Sector 1 Zone Bosses:
  *  - `corroded_noir`   -> THE RORSCHACH AUDITOR
  *  - `subdeck_media`   -> DECK-05 SOVEREIGN
@@ -27,7 +27,7 @@ export {
   resolveBossPhase,
   resolveBossPhaseFromRatio,
   resolvePatternPlan,
-} from '../ai/bossChoreography';
+} from '../enemies';
 export { onBossDamaged } from './bossChoreography/damage';
 export {
   type BossSpawnAheadOptions,

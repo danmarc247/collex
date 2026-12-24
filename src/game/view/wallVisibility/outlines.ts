@@ -8,7 +8,7 @@ import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../sim/level';
 import { observedEnemy, observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
+import type { Sim } from '../../../sim/world/sim';
 import type { FigureBatches, FigurePart } from '../actors/figureBatches';
 import { HALL, isFinaleArena } from '../level/finaleHall/layout';
 import { resolveTileset } from '../level/tilesets';

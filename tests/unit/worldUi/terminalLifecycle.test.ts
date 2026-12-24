@@ -2,10 +2,10 @@ import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import { createCameraRig } from '../../../src/game/camera';
 import { ComplianceTerminalView, TerminalInteractionController } from '../../../src/game/worldUi';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
+import { noActions } from '../../../src/sim/world/actions';
 
 describe('world-space UI: lifecycle, determinism, and scaling', () => {
   test('repeated scene reload and rapid activation/cancellation leave no stale state', () => {

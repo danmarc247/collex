@@ -1,6 +1,6 @@
 /** Spec enemy-ailment-combos: how much faster a build with cold beats a boss (Collex-3ntw). */
 import { expect, test, vi } from 'vitest';
-import type { SkillId } from '../../../src/sim/systems/skillIds';
+import type { SkillId } from '../../../src/sim/core';
 import { fightSeconds } from './zoneBossFight';
 
 const build = vi.hoisted(() => ({ cold: true }));

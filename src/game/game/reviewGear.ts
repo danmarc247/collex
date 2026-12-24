@@ -1,6 +1,5 @@
-import { addItem, generateItem, type InventoryState } from '../../sim/items';
-import { generateTier6ParadoxItem } from '../../sim/items/craftingParadox';
-import { createRng } from '../../sim/rng';
+import { createRng } from '../../sim/core';
+import { addItem, generateItem, generateTier6ParadoxItem, type InventoryState } from '../../sim/items';
 
 const PARADOX = [
   ['weapon', 'overcapped_singularity'],

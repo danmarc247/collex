@@ -1,11 +1,11 @@
 /** Spec item-flavor: how a drop gets its name and its sentence. */
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { generateItem } from '../../../src/sim/items';
 import { BASE_BY_ID } from '../../../src/sim/items/bases';
 import { BRICK_TELLS, GEM_TELLS, T2_PREFIXES } from '../../../src/sim/items/flavor';
 import { fill, type GenOptions } from '../../../src/sim/items/generate';
 import { ItemSchema } from '../../../src/sim/items/itemSchema';
-import { createRng } from '../../../src/sim/rng';
 
 const drops = (opts: Partial<GenOptions>, count = 60, seed = 7) => {
   const rng = createRng(seed);

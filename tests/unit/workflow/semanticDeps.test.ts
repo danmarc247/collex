@@ -32,7 +32,7 @@ afterEach(() => {
 describe('semantic dependency tracking (scripts/semantic-deps.ts)', () => {
   it('detects ECS trait producer-to-consumer edges without direct imports and excludes self-edges', () => {
     const root = makeFixture();
-    writeFile(root, 'src/sim/traits.ts', 'export const Health = trait({ current: 100, max: 100 });\n');
+    writeFile(root, 'src/sim/world/traits.ts', 'export const Health = trait({ current: 100, max: 100 });\n');
     writeFile(
       root,
       'src/sim/systems/combat.ts',
@@ -119,7 +119,7 @@ describe('semantic dependency tracking (scripts/semantic-deps.ts)', () => {
 
 it('links tuning reads to the defining module through a public re-export', () => {
   const root = makeFixture();
-  writeFile(root, 'src/sim/tuning.ts', "export { RATING } from './tuning/progression';");
+  writeFile(root, 'src/sim/tuning/index.ts', "export { RATING } from './tuning/progression';");
   writeFile(root, 'src/sim/tuning/progression.ts', 'export const RATING = { stillSteps: 480 };');
   writeFile(
     root,

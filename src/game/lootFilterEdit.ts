@@ -1,6 +1,7 @@
 /** Edits of the loot filter's rule list and its match counts. Pure: each edit returns a new list. */
+
+import { createRng } from '../sim/core';
 import { generateItem, type Item, type Tier } from '../sim/items';
-import { createRng } from '../sim/rng';
 import {
   type LootConditions,
   type LootFilter,

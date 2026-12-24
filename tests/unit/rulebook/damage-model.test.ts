@@ -2,7 +2,6 @@ import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
 import { applyEconomyCommand, type EconomyCtx } from '../../../src/sim/economy';
-import { Paint, type SimEvent } from '../../../src/sim/events';
 import { calibratedStats, generateItem, sheet } from '../../../src/sim/items';
 import { AFFIX_BY_ID } from '../../../src/sim/items/affixes';
 import { unequip } from '../../../src/sim/items/inventory';
@@ -21,8 +20,9 @@ import { refreshStats } from '../../../src/sim/systems/flow';
 import { paintCell } from '../../../src/sim/systems/paint';
 import { weaponDamage } from '../../../src/sim/systems/player';
 import { explosionStep } from '../../../src/sim/systems/props';
-import { Enemy, Health, Player, Position, Projectile, Run } from '../../../src/sim/traits';
 import { DODGE, ENEMY_STATS, RIFLE_STILL, SHEARING, STATIC_DEBT, WEAPONS } from '../../../src/sim/tuning';
+import { Paint, type SimEvent } from '../../../src/sim/world/events';
+import { Enemy, Health, Player, Position, Projectile, Run } from '../../../src/sim/world/traits';
 import {
   actions,
   inv,

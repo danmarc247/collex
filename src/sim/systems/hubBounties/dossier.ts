@@ -1,7 +1,8 @@
 /** The threat dossier of a wing: active rare affixes and the boss. */
+
+import { createRng, deriveSeed } from '../../core';
+import type { EnemyAffixId } from '../../enemies';
 import { capTierForLevel, type RarityStatus, rarityStatusFor } from '../../items';
-import { createRng, deriveSeed } from '../../rng';
-import type { EnemyAffixId } from '../enemyAffixes';
 import { getWingDeploymentOptions, type Sector1DeploymentOption } from './deployment';
 import { type RareAffixIntel, SECTOR1_RARE_AFFIXES } from './enemyTraits';
 import { type CapstoneBossSummary, SECTOR1_CAPSTONE_BOSS } from './threats.data';

@@ -4,7 +4,7 @@ import { ACT2_TIER4_RELIC_CATALOG } from '../../../src/sim/enemies/act2FoundryRo
 import type { Item } from '../../../src/sim/items';
 import { RELICS } from '../../../src/sim/items/flavor';
 import { rollSector2Drops } from '../../../src/sim/systems/loot';
-import { Run } from '../../../src/sim/traits';
+import { Run } from '../../../src/sim/world/traits';
 import { makeSim, runState } from './helpers';
 
 const PROMISES =

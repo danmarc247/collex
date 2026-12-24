@@ -1,20 +1,20 @@
 import type { Entity } from 'koota';
+import { ROAMING_TUNING, stepFixedPost, stepSmallCorridor } from '../../ai';
+import { type EnemyKind, Surface } from '../../level';
+import { BARKS, ENEMY, ENEMY_STATS, PAINT_RULES } from '../../tuning';
+import { Paint } from '../../world/events';
+import { cellAt, lineOfSight } from '../../world/nav';
+import { Body, Clock, Decoy, Enemy, Facing, Health, Player, Position, Velocity } from '../../world/traits';
+import { attackReach, prepareMarkedAttacks, type Target, targetFrom, waitWish } from '../attackTurns';
+import { isBossInvulnerable } from '../bossChoreography';
+import { getEnemyLiveState, stepPlayerArmorShred, wakePack } from '../combat';
+import { stepDeathBlasts } from '../deathBlastHits';
 import {
   ENEMY_INERTIA_PROFILES,
   type EnemyInertiaProfile,
   resolveEnemySurfaceTraction,
   stepEnemyHexMove,
-} from '../../ai/enemyLocomotion';
-import { ROAMING_TUNING, stepFixedPost, stepSmallCorridor } from '../../ai/enemyRoaming';
-import { Paint } from '../../events';
-import { type EnemyKind, Surface } from '../../level';
-import { cellAt, lineOfSight } from '../../nav';
-import { Body, Clock, Decoy, Enemy, Facing, Health, Player, Position, Velocity } from '../../traits';
-import { BARKS, ENEMY, ENEMY_STATS, PAINT_RULES } from '../../tuning';
-import { attackReach, prepareMarkedAttacks, type Target, targetFrom, waitWish } from '../attackTurns';
-import { isBossInvulnerable } from '../bossChoreography';
-import { getEnemyLiveState, stepPlayerArmorShred, wakePack } from '../combat';
-import { stepDeathBlasts } from '../deathBlastHits';
+} from '../enemyLocomotion';
 import { advanceSlowed } from '../enemyPace';
 import { coolantPoolsOf, slowedByCoolant } from '../hazardStrikes';
 import { emit, must, run, type SimInternal, turnToward } from '../internal';

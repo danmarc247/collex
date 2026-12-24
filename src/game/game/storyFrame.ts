@@ -1,9 +1,9 @@
 /** The story in a rendered frame: lines that are said, and the Collapse Sequence after a refusal. */
 import type { Pipeline } from '../../engine/look';
-import type { SimEvent } from '../../sim/events';
 import { observeClock } from '../../sim/observations';
-import { type Sim, STEP } from '../../sim/sim';
-import { FINALE_ARENA } from '../../sim/systems/finaleTuning';
+import { FINALE_ARENA } from '../../sim/systems';
+import type { SimEvent } from '../../sim/world/events';
+import { type Sim, STEP } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import type { CollapseController } from '../collapse';
 import { createCollapseTrigger, rememberRefusal } from '../endingWatch';

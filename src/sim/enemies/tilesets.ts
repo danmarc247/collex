@@ -6,7 +6,8 @@
  * view, so the rule is repeated here; `tests/unit/level/placement.test.ts` checks that both agree.
  * `seed` is the level's own seed (`level.seed`, the attempt seed after any retries).
  */
-import type { SectorTheme } from '../level/tuning';
+
+import type { SectorTheme } from '../../shared/worldVocab';
 import type { TilesetEcology } from './ecology';
 import { TILESET_ECOLOGIES } from './ecology';
 

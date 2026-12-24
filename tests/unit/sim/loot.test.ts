@@ -5,7 +5,7 @@ import { INVENTORY_CAPACITY, MAX_STIMS } from '../../../src/sim/items/types';
 import { step } from '../../../src/sim/step';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { spawnDrops } from '../../../src/sim/systems/loot';
-import { Drop, Health, Position } from '../../../src/sim/traits';
+import { Drop, Health, Position } from '../../../src/sim/world/traits';
 import { addBagKit } from '../fixtures/bagKit';
 import { actions, inv, must, ofType, placePlayer, player, playerPos, refSim, run, spawn } from './helpers';
 

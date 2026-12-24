@@ -1,6 +1,6 @@
 /** The telemetry wall: cleared Zones, rare kills, fastest extraction. */
 import { z } from 'zod';
-import type { SaveData } from '../../sim';
+import type { SaveData } from '../../world/sim';
 import {
   LEGACY_WING_TO_ZONE,
   SECTOR_01_TOTAL_WINGS,

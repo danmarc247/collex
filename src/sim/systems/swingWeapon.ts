@@ -1,6 +1,6 @@
 /** A swing keeps the weapon it began with, also when another one is equipped during the wind-up. */
 import type { Entity } from 'koota';
-import { Player } from '../traits';
+import { Player } from '../world/traits';
 import type { HeldSwing, SimInternal } from './internal';
 
 type SwingSheet = HeldSwing['sheet'];

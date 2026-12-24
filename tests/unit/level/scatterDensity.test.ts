@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { worldToHex } from '../../../src/sim/hex';
+import { worldToHex } from '../../../src/sim/core';
 import { buildLevel } from '../../../src/sim/level/index';
 import { SCATTER } from '../../../src/sim/level/scatterTuning';
 import { Tile } from '../../../src/sim/level/schema';

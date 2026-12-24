@@ -7,7 +7,7 @@ import {
   FIELD_ENCOUNTER_CONSTANTS,
   snapshotFieldEncounters,
   stepFieldEncounters,
-} from '../../../src/sim/npc/fieldEncounters';
+} from '../../../src/sim/world/fieldEncounters';
 
 const BANNED_FILM_TERMS =
   /\b(movie|film|director|greenroom|gaffer|take|cut|audience|actor|cast|rehearsal|script|soundstage|clapper|backstage|cinema)\b/i;
@@ -16,7 +16,7 @@ function angleDelta(a: number, b: number): number {
   return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 }
 
-describe('Zone 1 (corroded_noir) Field Encounters simulation (src/sim/npc/fieldEncounters.ts)', () => {
+describe('Zone 1 (corroded_noir) Field Encounters simulation (src/sim/world/fieldEncounters.ts)', () => {
   it('initializes call-boxes and sump mechanic with frozen, timestamp-free snapshots', () => {
     const sim = createFieldEncountersSim(7, {
       intercoms: [{ id: 'box_a', x: 4, z: 6 }],
@@ -213,7 +213,7 @@ describe('Zone 1 (corroded_noir) Field Encounters simulation (src/sim/npc/fieldE
   });
 
   it('keeps film-set terms, unseeded randomness and the wall clock out of the source', () => {
-    const moduleSource = readFileSync(resolve(process.cwd(), 'src/sim/npc/fieldEncounters.ts'), 'utf8');
+    const moduleSource = readFileSync(resolve(process.cwd(), 'src/sim/world/fieldEncounters.ts'), 'utf8');
     expect(BANNED_FILM_TERMS.test(moduleSource)).toBe(false);
     expect(moduleSource).not.toMatch(/\bMath\.random\s*\(/);
     expect(moduleSource).not.toMatch(/\bDate\.now\s*\(/);

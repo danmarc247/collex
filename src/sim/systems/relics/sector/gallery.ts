@@ -1,8 +1,8 @@
 /** Sector III: Ultraviolet Reserve, Three-Party Accord, Return Angle. */
 import type { Entity } from 'koota';
 import { Tile } from '../../../level';
-import { cellAt } from '../../../nav';
-import { Body, Enemy, Position } from '../../../traits';
+import { cellAt } from '../../../world/nav';
+import { Body, Enemy, Position } from '../../../world/traits';
 import { damageEnemy } from '../../combat';
 import { emit, must, type ProjectileExtra, type SimInternal } from '../../internal';
 import { weaponDamage } from '../../weaponDamage';

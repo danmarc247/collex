@@ -1,5 +1,5 @@
 /** Playing at an outpost in tests: arrive with money, send one command, read the answer. */
-import type { Command } from '../../../src/sim/actions';
+
 import {
   awardOutpostStanding,
   type OutpostServiceHubId,
@@ -9,7 +9,8 @@ import {
 import { generateItem, type Item, type Tier } from '../../../src/sim/items';
 import { step } from '../../../src/sim/step';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Run } from '../../../src/sim/traits';
+import type { Command } from '../../../src/sim/world/actions';
+import { Run } from '../../../src/sim/world/traits';
 import { actions, inv, makeSim, must, runState } from './helpers';
 
 export const HUB_DEPTH: Record<OutpostServiceHubId, number> = {

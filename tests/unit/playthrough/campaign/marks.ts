@@ -1,13 +1,13 @@
 /** What a person sees on the ground: marked attacks of enemies and bosses, and the nearest way out. */
 import type { Entity } from 'koota';
-import { cellAt, lineOfSight } from '../../../../src/sim/nav';
-import type { Sim } from '../../../../src/sim/sim';
 import {
   getActiveLiveBossTelegraphs,
   isPointInBossAttack,
 } from '../../../../src/sim/systems/bossChoreography';
 import { UNOWNED_MARK } from '../../../../src/sim/systems/deathBlasts';
-import { Clock, Enemy } from '../../../../src/sim/traits';
+import { cellAt, lineOfSight } from '../../../../src/sim/world/nav';
+import type { Sim } from '../../../../src/sim/world/sim';
+import { Clock, Enemy } from '../../../../src/sim/world/traits';
 
 /** A person needs this long to react to a new mark. */
 const REACTION_STEPS = 12;

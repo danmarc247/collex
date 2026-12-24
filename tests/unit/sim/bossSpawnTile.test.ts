@@ -1,17 +1,15 @@
 /** The Zone boss enters on floor it fits on and can walk to the player from. */
 import { describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
-import { freeSteps } from '../../../src/sim/bodyRoom';
-import { bossDirection } from '../../../src/sim/bossRoute';
-import { hexToWorld } from '../../../src/sim/hex';
-import { cellAt, updateFlow } from '../../../src/sim/nav';
-import { createRng } from '../../../src/sim/rng';
+import { createRng, freeSteps, hexToWorld } from '../../../src/sim/core';
 import { step } from '../../../src/sim/step';
 import { circleFree } from '../../../src/sim/systems/collide';
 import { getCachedWalkableTiles } from '../../../src/sim/systems/flowState';
 import { selectBossSpawnTile, walkableTilesFromNavGrid } from '../../../src/sim/systems/sectorClearance';
-import { Position } from '../../../src/sim/traits';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
+import { noActions } from '../../../src/sim/world/actions';
+import { bossDirection } from '../../../src/sim/world/bossRoute';
+import { cellAt, updateFlow } from '../../../src/sim/world/nav';
+import { Position } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { deployZone, descend, descentOf, killAll, summonBoss } from '../fixtures/campaignRun';
 import { makeSim, must } from './helpers';

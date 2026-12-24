@@ -25,12 +25,17 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
-import { hexGrid } from '../../../../engine/fx/hex';
-import type { FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../../../../engine/fx/tsl';
-import { puddleMask } from '../../../../engine/fx/wetness';
-import { tintedAlbedo } from '../../../../engine/materials/surfaceTint';
+import {
+  type FloatNode,
+  hexGrid,
+  puddleMask,
+  type Vec2Node,
+  type Vec3Node,
+  type Vec4Node,
+} from '../../../../engine/fx';
+import { tintedAlbedo } from '../../../../engine/materials';
 import { createWetConcreteWearNode } from '../../../../engine/materials/tslTextures';
-import { HEX_ROW, HEX_W } from '../../../../sim/hex';
+import { HEX_ROW, HEX_W } from '../../../../sim/core';
 import { Surface } from '../../../../sim/level';
 import type { PaintLayer } from '../paint/paintLayer';
 import type { TilesetSpec } from '../tilesets';

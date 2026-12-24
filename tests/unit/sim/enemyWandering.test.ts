@@ -3,13 +3,13 @@ import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
 import { roomAt, roomInMetres } from '../../../src/sim/level';
-import { walkable } from '../../../src/sim/nav';
 import { wakePack } from '../../../src/sim/systems/combat';
 import { ensureRoamingEntry } from '../../../src/sim/systems/enemies/roaming';
 import { PACK_WANDER, wanderHome, wanderPointOf } from '../../../src/sim/systems/enemies/wandering';
 import { setSupportRole } from '../../../src/sim/systems/supportRoles';
-import { Body, Enemy, Position } from '../../../src/sim/traits';
 import { ENEMY } from '../../../src/sim/tuning';
+import { walkable } from '../../../src/sim/world/nav';
+import { Body, Enemy, Position } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, run, spawn } from './helpers';
 
 const FLOORS = [

@@ -1,6 +1,6 @@
 /** Service bar: refill and cleanse, and scrapping all junk at once. */
 
-import { type QuickPrepSummary, scrapQuote } from '../../../sim/economy/stash';
+import { type QuickPrepSummary, scrapQuote } from '../../../sim/economy';
 import { h, setAttr, setText, toggleClass } from '../dom';
 import type { BulkScrapPreview, StashPanelCallbacks } from './types';
 

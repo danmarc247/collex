@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { createCameraRig } from '../../src/game/camera';
 import { ComplianceTerminalView, TerminalInteractionController } from '../../src/game/worldUi';
 import { createSim, destroySim } from '../../src/sim/create';
-import { Player, Position, Run } from '../../src/sim/traits';
+import { Player, Position, Run } from '../../src/sim/world/traits';
 
 let renderer: THREE.WebGPURenderer;
 let scene: THREE.Scene;

@@ -1,6 +1,6 @@
 /** Afterimage: slain trash stands up again as a harmless decoy that bursts into paint. */
-import { Paint } from '../../events';
-import { Decoy, Position } from '../../traits';
+import { Paint } from '../../world/events';
+import { Decoy, Position } from '../../world/traits';
 import { emit, type SimInternal } from '../internal';
 import { splatBlob } from '../paint';
 import { relicRuntime, tickOf } from './runtime';

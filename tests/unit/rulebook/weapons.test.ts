@@ -1,17 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import { Paint } from '../../../src/sim/events';
+import { createRng } from '../../../src/sim/core';
 import { generateItem, makeGem } from '../../../src/sim/items';
 import { BASE_BY_ID, GEM_BY_ID } from '../../../src/sim/items/bases';
 import type { Item, WeaponClass } from '../../../src/sim/items/types';
 import { Tile } from '../../../src/sim/level/schema';
-import { buildNav, cellAt } from '../../../src/sim/nav';
-import { createRng } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
 import { circleFree } from '../../../src/sim/systems/collide';
 import { damageEnemy, hurtPlayer, wakePack } from '../../../src/sim/systems/combat';
 import { refreshStats, respawn } from '../../../src/sim/systems/flow';
 import { paintAt, paintCell, splatBlob } from '../../../src/sim/systems/paint';
 import { streakAttackSpeedPct } from '../../../src/sim/systems/player';
+import { DODGE, ENEMY, PAINT_RULES, PLAYER, SHEARING, STATIC_DEBT, WEAPONS } from '../../../src/sim/tuning';
+import { Paint } from '../../../src/sim/world/events';
+import { buildNav, cellAt } from '../../../src/sim/world/nav';
 import {
   Body,
   Decoy,
@@ -23,8 +24,7 @@ import {
   PropEntity,
   Run,
   Velocity,
-} from '../../../src/sim/traits';
-import { DODGE, ENEMY, PAINT_RULES, PLAYER, SHEARING, STATIC_DEBT, WEAPONS } from '../../../src/sim/tuning';
+} from '../../../src/sim/world/traits';
 import { addBagKit } from '../fixtures/bagKit';
 import {
   actions,

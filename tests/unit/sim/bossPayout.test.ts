@@ -13,7 +13,7 @@ import {
   getSector3FloorDescent,
 } from '../../../src/sim/systems/flow';
 import { DEFAULT_BOSS_LOOT_PAYOUT } from '../../../src/sim/systems/sectorClearance';
-import { Drop, Enemy, Health, Player, Position, Run } from '../../../src/sim/traits';
+import { Drop, Enemy, Health, Player, Position, Run } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { actions, inv, makeSim, must, placePlayer, player, run, runState } from './helpers';
 

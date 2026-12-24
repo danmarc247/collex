@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { addItem, equip, generateItem, TIER_NAMES } from '../../../src/sim/items';
 import { PROLOGUE_ZONE_ID } from '../../../src/sim/level/prologueCorridor';
-import { createRng } from '../../../src/sim/rng';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
@@ -29,8 +28,9 @@ import {
   type PrologueState,
 } from '../../../src/sim/systems/prologueOnboarding';
 import { isZoneUnlocked } from '../../../src/sim/systems/sectorProgress';
-import { Drop, Enemy, Health, Inventory, Position, Run } from '../../../src/sim/traits';
 import { PICKUP } from '../../../src/sim/tuning';
+import { noActions } from '../../../src/sim/world/actions';
+import { Drop, Enemy, Health, Inventory, Position, Run } from '../../../src/sim/world/traits';
 
 const BANNED_NON_SCIFI_OR_FILM_TERMS =
   /\b(magic|spell|mana|sword|shield|knight|dragon|dungeon|potion|rune|quest|wizard|movie|film|director|greenroom|gaffer|audience|actor|cast|rehearsal|script|soundstage|clapper|backstage|cinema)\b/i;

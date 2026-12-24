@@ -1,5 +1,5 @@
-import { PROLOGUE_ZONE_ID } from '../level/prologueCorridor';
-import { createFieldEncountersSim, type FieldEncountersSim } from './fieldEncounters';
+import { PROLOGUE_ZONE_ID } from '../level';
+import { createFieldEncountersSim, type FieldEncountersSim } from '../world/fieldEncounters';
 
 /** Field encounters belong to the Sectors; the tutorial has none, so nothing draws the player off its way. */
 export function fieldEncountersFor(

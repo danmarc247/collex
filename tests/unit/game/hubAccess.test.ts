@@ -3,14 +3,14 @@ import { INSPECTION_PAD_SPOT } from '../../../src/game/contracts/inspectionPad';
 import { TELEMETRY_WALL_SPOT } from '../../../src/game/contracts/telemetryWall';
 import { createHubAccess, type HubAccess } from '../../../src/game/game/hubAccess';
 import { createHudStore, type Hud } from '../../../src/game/hud';
-import type { Command } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { createShiftIntro } from '../../../src/sim/npc/shiftIntro';
-import type { Sim } from '../../../src/sim/sim';
 import { deployPrologueZone0, travelToSectorHub } from '../../../src/sim/systems/flow';
 import { loadLevel } from '../../../src/sim/systems/flowState';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Player, Position, Run } from '../../../src/sim/traits';
+import type { Command } from '../../../src/sim/world/actions';
+import { createShiftIntro } from '../../../src/sim/world/shiftIntro';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Player, Position, Run } from '../../../src/sim/world/traits';
 import { must } from '../sim/helpers';
 
 describe('stations and shortcuts of the outpost', () => {

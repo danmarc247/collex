@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createEnemyBars, type EnemyBarView, MAX_VISIBLE_NAMEPLATES } from '../../../src/game/hud/floats';
 import { DEFAULT_SETTINGS, type HudState } from '../../../src/game/hud/state';
-import { THREAT_BAND_HEX } from '../../../src/sim/systems/enemyLevelScaling';
+import { THREAT_BAND_HEX } from '../../../src/sim/enemies/enemyLevelScaling';
 
 class StubClassList {
   private readonly set = new Set<string>();

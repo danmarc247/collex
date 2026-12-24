@@ -2,8 +2,8 @@
 import type { AudioEngine } from '../../engine/audio/api';
 import type { InputState } from '../../engine/input';
 import type { StatsOverlay } from '../../engine/statsOverlay';
-import { type Command, noActions } from '../../sim/actions';
-import { type Sim, STEP } from '../../sim/sim';
+import { type Command, noActions } from '../../sim/world/actions';
+import { type Sim, STEP } from '../../sim/world/sim';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
 import { placeLabel } from '../placeLabel';

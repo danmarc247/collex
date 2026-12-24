@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
 import { resolveTileset } from '../../../src/game/view/level/tilesets';
-import { noActions } from '../../../src/sim/actions';
+import { HEX_DIRS, worldToHex } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { HEX_DIRS, worldToHex } from '../../../src/sim/hex';
 import { buildLevel, HUB_DEFS, isFloor, placeName, validateLevel } from '../../../src/sim/level';
 import { LevelSchema, Tile } from '../../../src/sim/level/schema';
 import { PALETTE } from '../../../src/sim/level/tuning';
-import type { SaveData } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { must } from '../../../src/sim/systems/internal';
-import { Inventory, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import type { SaveData } from '../../../src/sim/world/sim';
+import { Inventory, Run } from '../../../src/sim/world/traits';
 
 const EXPECTED_STATIONS = ['dubbing', 'gaffer', 'gate', 'merchant', 'proptable', 'supervisor', 'vending'];
 

@@ -1,8 +1,8 @@
 /** The telemetry wall of Outpost I: where it hangs, who stands in front of it and which plaques are lit. */
 import { SECTOR_01_ZONE_IDS, type Sector01ZoneId } from '../../sim/npc/hubProgression';
 import { observeRun } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
-import { getSector1Progress } from '../../sim/systems/flow';
+import { getSector1Progress } from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 
 /** On the north wall of the west wing, right of Kroll's desk and outside the reach of that station. */
 export const TELEMETRY_WALL_SPOT = Object.freeze({ x: 8.9, z: 13.26 });

@@ -7,13 +7,13 @@
  * At most 3 draw calls, no textures. Purely visual; never mutates simulation state.
  */
 import * as THREE from 'three/webgpu';
-import type { Level } from '../../../sim/level';
 import {
+  type Level,
   PROLOGUE_ZONE_ID,
   prologueDropPoint,
   prologuePlaces,
   prologueRoute,
-} from '../../../sim/level/prologueCorridor';
+} from '../../../sim/level';
 
 export const PROLOGUE_MARKERS_GROUP_NAME = 'prologue_corridor_markers';
 export const PROLOGUE_CHEVRONS_MESH_NAME = 'prologue_floor_chevrons';

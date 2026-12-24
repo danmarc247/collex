@@ -1,8 +1,8 @@
-import { ACT5_RELIC_CATALOG, resolveAct5FinaleVictoryPayout } from '../enemies/act5CollapseRoster';
+import { createRng, deriveSeed } from '../core';
+import { ACT5_RELIC_CATALOG, resolveAct5FinaleVictoryPayout } from '../enemies';
 import { addItem, generateItem } from '../items';
 import { RECOVERY_CAPACITY } from '../items/types';
-import { createRng, deriveSeed } from '../rng';
-import { Clock } from '../traits';
+import { Clock } from '../world/traits';
 import { FINALE_ARENA } from './finaleTuning';
 import { inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';

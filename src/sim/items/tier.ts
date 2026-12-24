@@ -1,4 +1,4 @@
-import type { Rng } from '../rng';
+import type { Rng } from '../core';
 import { computeDynamicRarityDistribution } from './dynamicRarityScaling';
 import { TIERS } from './tuning';
 import type { Tier } from './types';

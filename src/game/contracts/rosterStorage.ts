@@ -1,12 +1,8 @@
 import { z } from 'zod';
+import { createRng, deriveSeed } from '../../sim/core';
 import { starterInventory } from '../../sim/items';
-import { createRng, deriveSeed } from '../../sim/rng';
 import { type ExtendedSaveData, parseSave, SAVE_VERSION } from '../../sim/save';
-import {
-  CHASSIS_PROFILE_IDS,
-  type ChassisProfileId,
-  ChassisProfileIdSchema,
-} from '../../sim/systems/chassisProfiles';
+import { CHASSIS_PROFILE_IDS, type ChassisProfileId, ChassisProfileIdSchema } from '../../sim/systems';
 import { getDefaultLocalStorage } from './browserStorage';
 
 /** Fixed number of operative slots supported in local roster storage. */

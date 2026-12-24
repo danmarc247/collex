@@ -9,8 +9,9 @@ import { SECTOR_KITS } from '../../src/game/view/actors/kits/table';
 import { SECTORS, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { EnemyKind } from '../../src/shared/worldVocab';
-import type { SimEvent } from '../../src/sim/events';
-import type { Sim } from '../../src/sim/sim';
+import { ENEMY } from '../../src/sim/tuning';
+import type { SimEvent } from '../../src/sim/world/events';
+import type { Sim } from '../../src/sim/world/sim';
 import {
   Corpse,
   Enemy,
@@ -22,8 +23,7 @@ import {
   PrevPosition,
   Run,
   Velocity,
-} from '../../src/sim/traits';
-import { ENEMY } from '../../src/sim/tuning';
+} from '../../src/sim/world/traits';
 
 let renderer: THREE.WebGPURenderer;
 let ctx: ViewContext;

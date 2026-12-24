@@ -3,9 +3,8 @@
 import type * as THREE from 'three/webgpu';
 import type { TierName } from '../../../../engine/quality';
 import { MAX_CALIBRATION, type WeaponClass } from '../../../../sim/items';
-import { AILMENT_IDS, type AilmentsSnapshot } from '../../../../sim/systems/ailments';
-import { DEFAULT_CHASSIS_PROFILE_ID } from '../../../../sim/systems/chassisProfiles';
-import type { PlayerAnim } from '../../../../sim/traits';
+import { AILMENT_IDS, type AilmentsSnapshot, DEFAULT_CHASSIS_PROFILE_ID } from '../../../../sim/systems';
+import type { PlayerAnim } from '../../../../sim/world/traits';
 import {
   computePlayerGlowState,
   type PlayerGlowRig,

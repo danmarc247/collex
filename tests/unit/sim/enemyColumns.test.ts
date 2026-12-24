@@ -2,7 +2,7 @@ import type { Entity } from 'koota';
 import { expect, test } from 'vitest';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { enemyColumns, readEnemy, rowOf, writeEnemy } from '../../../src/sim/systems/enemies/columns';
-import { Body, Enemy, Facing, Position, Velocity } from '../../../src/sim/traits';
+import { Body, Enemy, Facing, Position, Velocity } from '../../../src/sim/world/traits';
 import { refSim } from './helpers';
 
 const spawn = { pack: 3, elite: true, level: 7, awake: true };

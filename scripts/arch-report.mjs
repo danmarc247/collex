@@ -18,7 +18,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { layerViolation } from './architecture-layers.ts';
+import { deepImport, layerViolation } from './architecture-layers.ts';
 import { countLines } from './file-size-check.ts';
 
 // Piping into `head` closes stdout early; that is not an error.
@@ -82,7 +82,7 @@ export function packageOf(spec) {
   return spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
 }
 
-/** Folder key two levels deep: `sim/level/x.ts` -> `sim/level`, `sim/rng.ts` -> `sim`. */
+/** Folder key two levels deep: `sim/level/x.ts` -> `sim/level`, `sim/step.ts` -> `sim`. */
 export function folderOf(srcRel) {
   const parts = srcRel.split('/');
   return parts.length >= 3 ? `${parts[0]}/${parts[1]}` : parts[0];
@@ -118,10 +118,8 @@ for (const f of files) {
       if (to !== from) {
         const key = `${from} -> ${to}`;
         edges.set(key, (edges.get(key) ?? 0) + 1);
-        // Deep import: into a sub-folder (two levels) that has an index.ts, but not via it.
-        const targetDepth = target.split('/').length;
-        const hasIndex = existsSync(join(SRC, to, 'index.ts'));
-        if (to.includes('/') && hasIndex && !target.endsWith(`${to}/index.ts`) && targetDepth >= 3)
+        // Deep import: past the index of a folder, into a file that is no declared contract file.
+        if (deepImport(f.rel, target, (folder) => existsSync(join(SRC, folder, 'index.ts'))))
           deep.push({ file: f.rel, line, target });
       }
     } else {

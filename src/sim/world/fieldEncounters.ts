@@ -1,0 +1,429 @@
+import { createSutra } from '@yantra-core/sutra';
+import * as YUKA from 'yuka';
+import { markUsed } from '../core';
+import type { SimEvent } from './events';
+import { createSense, hearEvent, type Sense, type SightGrid, seeStep } from './perception';
+
+export const INTERCOM_STATES = ['idle', 'ringing'] as const;
+export type IntercomState = (typeof INTERCOM_STATES)[number];
+
+export const SUMP_MECHANIC_STATES = ['guarded', 'weapon_lowered_wait', 'trusted_trade'] as const;
+export type SumpMechanicState = (typeof SUMP_MECHANIC_STATES)[number];
+
+export const FIELD_ENCOUNTER_CONSTANTS = {
+  fixedStepS: 1 / 60,
+  intercomRingRadius: 4.5,
+  mechanicPatienceRadius: 3.5,
+  mechanicAttackAlertRadius: 6.0,
+  mechanicNoticeRadius: 6.0,
+  mechanicPatienceSteps: 180,
+  seekWeight: 4.5,
+  maxTurnForce: 5.5,
+  intercomAssetId: 'ph_b3_korean_public_payphone_01.glb',
+  mechanicLandmarkAssetId: 'grit_ventilation_shaft.glb',
+} as const;
+
+export interface IntercomAnchor {
+  readonly id: string;
+  readonly x: number;
+  readonly z: number;
+}
+
+export interface SumpMechanicAnchor {
+  readonly id: string;
+  readonly x: number;
+  readonly z: number;
+  /** Default grate-facing yaw in radians (`0` = `+Z`, `Math.atan2(dx, dz)`). */
+  readonly defaultYaw?: number;
+}
+
+export interface FieldEncountersConfig {
+  readonly intercoms?: readonly IntercomAnchor[];
+  readonly mechanics?: readonly SumpMechanicAnchor[];
+}
+
+export interface StepFieldEncountersInput {
+  area?: SightGrid;
+  events?: readonly SimEvent[];
+  readonly playerX: number;
+  readonly playerZ: number;
+  readonly playerAttacked?: boolean;
+  readonly hasPellTip?: boolean;
+  readonly dt?: number;
+}
+
+export interface IntercomSnapshot {
+  readonly id: string;
+  readonly assetId: typeof FIELD_ENCOUNTER_CONSTANTS.intercomAssetId;
+  readonly x: number;
+  readonly z: number;
+  readonly distanceToPlayer: number;
+  readonly state: IntercomState;
+}
+
+export interface SumpMechanicSnapshot {
+  readonly id: string;
+  readonly landmarkAssetId: typeof FIELD_ENCOUNTER_CONSTANTS.mechanicLandmarkAssetId;
+  readonly x: number;
+  readonly z: number;
+  readonly defaultYaw: number;
+  readonly facingYaw: number;
+  readonly distanceToPlayer: number;
+  readonly state: SumpMechanicState;
+  readonly patienceSteps: number;
+  readonly patienceRequiredSteps: number;
+  readonly patienceProgress: number;
+}
+
+export interface FieldEncountersSnapshot {
+  readonly seed: number;
+  readonly tick: number;
+  readonly elapsedS: number;
+  readonly intercoms: readonly IntercomSnapshot[];
+  readonly mechanics: readonly SumpMechanicSnapshot[];
+}
+
+const DEFAULT_INTERCOMS: readonly IntercomAnchor[] = [
+  { id: 'intercom_corroded_01', x: 9.5, z: 14.0 },
+  { id: 'intercom_corroded_02', x: 26.0, z: 22.5 },
+];
+
+const DEFAULT_MECHANICS: readonly SumpMechanicAnchor[] = [
+  { id: 'sump_mechanic_01', x: 18.0, z: 28.0, defaultYaw: 0 },
+];
+
+interface IntercomEntity {
+  readonly id: string;
+  readonly x: number;
+  readonly z: number;
+  distanceToPlayer: number;
+  state: IntercomState;
+}
+
+interface SumpMechanicEntity {
+  readonly id: string;
+  readonly x: number;
+  readonly z: number;
+  readonly defaultYaw: number;
+  readonly turnSide: 1 | -1;
+  readonly vehicle: YUKA.Vehicle;
+  readonly seekBehavior: YUKA.SeekBehavior;
+  sense: Sense;
+  heardAttack: boolean;
+  facingYaw: number;
+  distanceToPlayer: number;
+  state: SumpMechanicState;
+  patienceSteps: number;
+}
+
+export interface FieldEncountersSim {
+  readonly seed: number;
+  tick: number;
+  readonly entityManager: YUKA.EntityManager;
+  readonly intercoms: readonly IntercomEntity[];
+  readonly mechanics: readonly SumpMechanicEntity[];
+}
+
+interface MechanicSutraEvalResult {
+  nextState: SumpMechanicState;
+  resolved: boolean;
+}
+
+function buildMechanicSutraTree() {
+  const rules = createSutra();
+
+  rules.addCondition('isAttackedNearGrate', (d) => Boolean(d.attackedNearGrate));
+  rules.addCondition(
+    'isTrustedTrade',
+    (d) =>
+      !d.attackedNearGrate &&
+      ((d.patienceSteps as number) >= FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceSteps ||
+        (Boolean(d.inPatienceRange) && Boolean(d.hasPellTip))),
+  );
+  rules.addCondition(
+    'isWeaponLoweredWait',
+    (d) => !d.attackedNearGrate && Boolean(d.inPatienceRange) && (d.patienceSteps as number) > 0,
+  );
+
+  rules.on('set_guarded', (_d, _n, gs) => {
+    const out = gs as MechanicSutraEvalResult;
+    if (!out.resolved) {
+      out.nextState = 'guarded';
+      out.resolved = true;
+    }
+  });
+  rules.on('set_trusted_trade', (_d, _n, gs) => {
+    const out = gs as MechanicSutraEvalResult;
+    if (!out.resolved) {
+      out.nextState = 'trusted_trade';
+      out.resolved = true;
+    }
+  });
+  rules.on('set_weapon_lowered_wait', (_d, _n, gs) => {
+    const out = gs as MechanicSutraEvalResult;
+    if (!out.resolved) {
+      out.nextState = 'weapon_lowered_wait';
+      out.resolved = true;
+    }
+  });
+
+  const order: readonly [condition: string, action: string][] = [
+    ['isAttackedNearGrate', 'set_guarded'],
+    ['isTrustedTrade', 'set_trusted_trade'],
+    ['isWeaponLoweredWait', 'set_weapon_lowered_wait'],
+  ];
+  for (const [condition, action] of order) {
+    // biome-ignore lint/suspicious/noThenProperty: "then" is the key Sutra's rule schema requires; the object is never awaited
+    rules.addAction({ if: condition, then: [{ action }] });
+  }
+
+  return rules;
+}
+
+const mechanicSutraTree = buildMechanicSutraTree();
+
+function normalizeYaw(yaw: number): number {
+  return Math.atan2(Math.sin(yaw), Math.cos(yaw));
+}
+
+function createIntercomEntity(anchor: IntercomAnchor): IntercomEntity {
+  return {
+    id: anchor.id,
+    x: anchor.x,
+    z: anchor.z,
+    distanceToPlayer: Number.POSITIVE_INFINITY,
+    state: 'idle',
+  };
+}
+
+function createMechanicEntity(
+  anchor: SumpMechanicAnchor,
+  index: number,
+  entityManager: YUKA.EntityManager,
+): SumpMechanicEntity {
+  const defaultYaw = normalizeYaw(anchor.defaultYaw ?? 0);
+  const vehicle = new YUKA.Vehicle();
+  vehicle.position.set(anchor.x, 0, anchor.z);
+  vehicle.velocity.set(Math.sin(defaultYaw), 0, Math.cos(defaultYaw));
+  vehicle.maxSpeed = 1;
+  vehicle.maxForce = FIELD_ENCOUNTER_CONSTANTS.maxTurnForce;
+
+  const seekBehavior = new YUKA.SeekBehavior(
+    new YUKA.Vector3(anchor.x + Math.sin(defaultYaw) * 2, 0, anchor.z + Math.cos(defaultYaw) * 2),
+  );
+  seekBehavior.weight = FIELD_ENCOUNTER_CONSTANTS.seekWeight;
+  vehicle.steering.add(seekBehavior);
+  entityManager.add(vehicle);
+
+  return {
+    id: anchor.id,
+    x: anchor.x,
+    z: anchor.z,
+    defaultYaw,
+    turnSide: index % 2 === 0 ? 1 : -1,
+    vehicle,
+    seekBehavior,
+    sense: createSense(),
+    heardAttack: false,
+    facingYaw: defaultYaw,
+    distanceToPlayer: Number.POSITIVE_INFINITY,
+    state: 'guarded',
+    patienceSteps: 0,
+  };
+}
+
+export function createFieldEncountersSim(seed: number, config?: FieldEncountersConfig): FieldEncountersSim {
+  const normalizedSeed = seed | 0;
+  const entityManager = new YUKA.EntityManager();
+  const intercomAnchors = config?.intercoms ?? DEFAULT_INTERCOMS;
+  const mechanicAnchors = config?.mechanics ?? DEFAULT_MECHANICS;
+
+  const intercoms = intercomAnchors.map(createIntercomEntity);
+  const mechanics = mechanicAnchors.map((anchor, index) =>
+    createMechanicEntity(anchor, index, entityManager),
+  );
+
+  return {
+    seed: normalizedSeed,
+    tick: 0,
+    entityManager,
+    intercoms,
+    mechanics,
+  };
+}
+
+function updateMechanicSeekTarget(
+  mech: SumpMechanicEntity,
+  playerX: number,
+  playerZ: number,
+  area?: SightGrid,
+): void {
+  const dx = playerX - mech.x;
+  const dz = playerZ - mech.z;
+  const dist = Math.hypot(dx, dz);
+  mech.distanceToPlayer = dist;
+  mech.vehicle.position.set(mech.x, 0, mech.z);
+
+  const forward = dx * Math.sin(mech.facingYaw) + dz * Math.cos(mech.facingYaw);
+  const track =
+    mech.sense.seen || (dist <= FIELD_ENCOUNTER_CONSTANTS.mechanicNoticeRadius && forward >= 0 && !area);
+  const yaw = mech.sense.listening
+    ? mech.sense.targetYaw
+    : track && dist > 1e-4
+      ? Math.atan2(dx, dz)
+      : mech.defaultYaw;
+  let dirX = Math.sin(yaw);
+  let dirZ = Math.cos(yaw);
+
+  // Break collinear 180-degree steering collapse with a deterministic lateral arc bias.
+  const vx = mech.vehicle.velocity.x;
+  const vz = mech.vehicle.velocity.z;
+  const vLen = Math.hypot(vx, vz);
+  if (vLen > 1e-5) {
+    const dot = (vx / vLen) * dirX + (vz / vLen) * dirZ;
+    if (dot < -0.96) {
+      const perpX = -dirZ * mech.turnSide * 0.35;
+      const perpZ = dirX * mech.turnSide * 0.35;
+      const nudgedLen = Math.hypot(dirX + perpX, dirZ + perpZ) || 1;
+      dirX = (dirX + perpX) / nudgedLen;
+      dirZ = (dirZ + perpZ) / nudgedLen;
+    }
+  }
+
+  mech.seekBehavior.target.set(mech.x + dirX * 2, 0, mech.z + dirZ * 2);
+}
+
+function evaluateMechanicState(data: Record<string, unknown>): SumpMechanicState {
+  markUsed('@yantra-core/sutra');
+  const sutraResult: MechanicSutraEvalResult = { nextState: 'guarded', resolved: false };
+  mechanicSutraTree.tick(data, sutraResult);
+  return sutraResult.nextState;
+}
+
+function stepSingleTick(
+  sim: FieldEncountersSim,
+  input: StepFieldEncountersInput,
+  events?: readonly SimEvent[],
+): void {
+  const dt = FIELD_ENCOUNTER_CONSTANTS.fixedStepS;
+  sim.tick += 1;
+
+  const { playerX, playerZ } = input;
+  const playerAttacked = Boolean(input.playerAttacked);
+  const hasPellTip = Boolean(input.hasPellTip);
+
+  for (const box of sim.intercoms) {
+    const dist = Math.hypot(playerX - box.x, playerZ - box.z);
+    box.distanceToPlayer = dist;
+    if (box.state === 'idle' && dist <= FIELD_ENCOUNTER_CONSTANTS.intercomRingRadius) {
+      box.state = 'ringing';
+    }
+  }
+
+  for (const mech of sim.mechanics) {
+    const sense = mech.sense;
+    seeStep(sense, { x: mech.x, z: mech.z, yaw: mech.facingYaw }, playerX, playerZ, input.area);
+    mech.heardAttack = false;
+    if (events)
+      for (const e of events) {
+        if (hearEvent(sense, mech, e, false, input.area) && (e.type === 'shot' || e.type === 'explosion'))
+          mech.heardAttack = true;
+      }
+    updateMechanicSeekTarget(mech, playerX, playerZ, input.area);
+  }
+
+  markUsed('yuka');
+  sim.entityManager.update(dt);
+
+  for (const mech of sim.mechanics) {
+    // Keep the mechanic behind the grate; use Yuka Vehicle velocity strictly for smooth facing.
+    mech.vehicle.position.set(mech.x, 0, mech.z);
+    const speed = Math.hypot(mech.vehicle.velocity.x, mech.vehicle.velocity.z);
+    if (speed > 1e-6) {
+      mech.vehicle.velocity.set(mech.vehicle.velocity.x / speed, 0, mech.vehicle.velocity.z / speed);
+      mech.facingYaw = Math.atan2(mech.vehicle.velocity.x, mech.vehicle.velocity.z);
+    } else {
+      mech.vehicle.velocity.set(Math.sin(mech.defaultYaw), 0, Math.cos(mech.defaultYaw));
+      mech.facingYaw = mech.defaultYaw;
+    }
+
+    const inPatienceRange =
+      mech.sense.seen && mech.distanceToPlayer <= FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceRadius;
+    const attackedNearGrate =
+      mech.heardAttack ||
+      (playerAttacked && mech.distanceToPlayer <= FIELD_ENCOUNTER_CONSTANTS.mechanicAttackAlertRadius);
+
+    if (attackedNearGrate) {
+      mech.patienceSteps = 0;
+    } else if (inPatienceRange) {
+      if (hasPellTip) {
+        mech.patienceSteps = FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceSteps;
+      } else if (mech.patienceSteps < FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceSteps) {
+        mech.patienceSteps += 1;
+      }
+    }
+
+    mech.state = evaluateMechanicState({
+      attackedNearGrate,
+      inPatienceRange,
+      patienceSteps: mech.patienceSteps,
+      hasPellTip,
+    });
+  }
+}
+
+export function stepFieldEncounters(sim: FieldEncountersSim, input: StepFieldEncountersInput): void {
+  const dt = input.dt ?? FIELD_ENCOUNTER_CONSTANTS.fixedStepS;
+  if (!Number.isFinite(dt) || dt <= 0) return;
+  const steps =
+    dt <= FIELD_ENCOUNTER_CONSTANTS.fixedStepS + 1e-6
+      ? 1
+      : Math.round(dt / FIELD_ENCOUNTER_CONSTANTS.fixedStepS);
+  for (let i = 0; i < steps; i++) {
+    stepSingleTick(sim, input, i === 0 ? input.events : undefined);
+  }
+}
+
+export function snapshotFieldEncounters(sim: FieldEncountersSim): FieldEncountersSnapshot {
+  const intercoms = Object.freeze(
+    sim.intercoms.map((box) =>
+      Object.freeze({
+        id: box.id,
+        assetId: FIELD_ENCOUNTER_CONSTANTS.intercomAssetId,
+        x: box.x,
+        z: box.z,
+        distanceToPlayer: box.distanceToPlayer,
+        state: box.state,
+      }),
+    ),
+  );
+
+  const mechanics = Object.freeze(
+    sim.mechanics.map((mech) =>
+      Object.freeze({
+        id: mech.id,
+        landmarkAssetId: FIELD_ENCOUNTER_CONSTANTS.mechanicLandmarkAssetId,
+        x: mech.x,
+        z: mech.z,
+        defaultYaw: mech.defaultYaw,
+        facingYaw: mech.facingYaw,
+        distanceToPlayer: mech.distanceToPlayer,
+        state: mech.state,
+        patienceSteps: mech.patienceSteps,
+        patienceRequiredSteps: FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceSteps,
+        patienceProgress: Math.min(
+          1,
+          Math.max(0, mech.patienceSteps / FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceSteps),
+        ),
+      }),
+    ),
+  );
+
+  return Object.freeze({
+    seed: sim.seed,
+    tick: sim.tick,
+    elapsedS: sim.tick * FIELD_ENCOUNTER_CONSTANTS.fixedStepS,
+    intercoms,
+    mechanics,
+  });
+}

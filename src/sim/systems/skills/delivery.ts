@@ -1,13 +1,13 @@
 import type { Entity } from 'koota';
-import { Paint } from '../../events';
 import { type PropKind, Tile } from '../../level';
-import { cellAt } from '../../nav';
-import { sheetWeaponDamage } from '../../sheetNumbers';
-import { Body, Enemy, Player, Position } from '../../traits';
+import { Paint } from '../../world/events';
+import { cellAt } from '../../world/nav';
+import { Body, Enemy, Player, Position } from '../../world/traits';
 import { moveCircle } from '../collide';
 import { angleDiff, must, run, type SimInternal } from '../internal';
 import { splatArc, splatBlob } from '../paint';
 import { breakPropsInRadius, damagePropsInArc } from '../props';
+import { sheetWeaponDamage } from '../sheetNumbers';
 import { applyEnemySkillHit, applyProvingSkillHit } from './hit';
 import { beginLasting } from './lasting';
 import { maxWallFreeRange } from './reach';

@@ -1,14 +1,17 @@
-import { type DropRoll, generateItem, maxEligibleTierForLevel, type Tier } from '../items';
 import {
   type BossMilestoneId,
   createRarityPacingState,
+  type DropRoll,
+  generateItem,
+  maxEligibleTierForLevel,
   type RarityPacingState,
   recordBossMilestoneKill,
   recordDropForPity,
-} from '../items/rarityPacing';
+  type Tier,
+} from '../items';
 import { inventory, run, type SimInternal } from './internal';
 
-declare module '../sim' {
+declare module '../world/sim' {
   interface Sim {
     /** Dry spell counter and first boss kills. Missing until the first item falls or a save has it. */
     rarityPacing?: RarityPacingState;

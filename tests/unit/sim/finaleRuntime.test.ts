@@ -1,8 +1,7 @@
 import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
-import type { Actions } from '../../../src/sim/actions';
-import { isPointInBossAttack } from '../../../src/sim/ai/bossChoreography';
 import type { SimInternal } from '../../../src/sim/create';
+import { isPointInBossAttack } from '../../../src/sim/enemies/bossChoreography';
 import { generateItem, INVENTORY_CAPACITY } from '../../../src/sim/items';
 import { RECOVERY_CAPACITY } from '../../../src/sim/items/types';
 import { FINALE_CHAIR } from '../../../src/sim/level/wetRoomFinale';
@@ -16,8 +15,9 @@ import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRunti
 import { offeredResume, resumeFloor } from '../../../src/sim/systems/flow';
 import { isPostFinaleFreeroam, refreshStats } from '../../../src/sim/systems/flowState';
 import { inventory } from '../../../src/sim/systems/internal';
-import { Corpse, Enemy, Health, Position, Run } from '../../../src/sim/traits';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
+import type { Actions } from '../../../src/sim/world/actions';
+import { Corpse, Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
 import {
   actions,
   hpOf,

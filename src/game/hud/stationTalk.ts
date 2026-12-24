@@ -9,7 +9,7 @@ import {
 import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
 import { nextOutpostTalk } from '../../sim/npc/outpostTalks';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
-import type { Sim } from '../../sim/sim';
+import type { Sim } from '../../sim/world/sim';
 
 export function isHubOperator(station: StationKind): station is HubOperatorId {
   return station === 'merchant' || station === 'gaffer' || station === 'supervisor';

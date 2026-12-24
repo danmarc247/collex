@@ -21,23 +21,24 @@ import { HERO_BODY } from '../../src/game/view/actors/tuning';
 import { WEAPON_GRIP } from '../../src/game/view/actors/weapons';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { EnemyKind } from '../../src/shared/worldVocab';
-import { noActions } from '../../src/sim/actions';
+import { worldToHex } from '../../src/sim/core';
 import { createSim, destroySim } from '../../src/sim/create';
 import { ELITE_SIZE, speciesBody } from '../../src/sim/enemies/speciesBody';
 import { speciesById } from '../../src/sim/enemies/tilesets';
-import type { SimEvent } from '../../src/sim/events';
-import { worldToHex } from '../../src/sim/hex';
 import { BASES } from '../../src/sim/items/bases';
 import type { Item } from '../../src/sim/items/types';
 import { WEAPON_CLASS_NAMES } from '../../src/sim/items/types';
 import { type Level, Tile } from '../../src/sim/level/schema';
-import type { Sim } from '../../src/sim/sim';
 import { deployToSector, step } from '../../src/sim/step';
 import { applyAilmentBuildup, cleanseAilment, summarizeAilments } from '../../src/sim/systems/ailments';
 import { setActiveChassisProfile } from '../../src/sim/systems/chassisProfiles';
 import { setSpecies } from '../../src/sim/systems/enemies/species';
 import { dodgeStepDistance } from '../../src/sim/systems/heroLocomotion';
 import type { SimInternal } from '../../src/sim/systems/internal';
+import { DODGE, PLAYER } from '../../src/sim/tuning/player';
+import { noActions } from '../../src/sim/world/actions';
+import type { SimEvent } from '../../src/sim/world/events';
+import type { Sim } from '../../src/sim/world/sim';
 import {
   Body,
   Corpse,
@@ -52,8 +53,7 @@ import {
   PrevPosition,
   Run,
   Velocity,
-} from '../../src/sim/traits';
-import { DODGE, PLAYER } from '../../src/sim/tuning/player';
+} from '../../src/sim/world/traits';
 import { makeItem } from './characterItem';
 
 function must<T>(value: T | null | undefined): T {

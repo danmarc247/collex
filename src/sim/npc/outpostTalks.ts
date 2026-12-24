@@ -3,7 +3,7 @@
  * gate, which sign the way on, are in outpostGateBeats.ts; Outposts I and II have their own tables.
  */
 import { getSectorModule } from '../content/registry';
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 import { postStoryNpcId } from './postStoryCast';
 
 /** A talk by the name its knot ends with, and the Zone it waits for. */

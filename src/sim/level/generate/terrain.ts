@@ -1,4 +1,4 @@
-import type { Rng } from '../../rng';
+import type { Rng } from '../../core';
 import { SpatialIndex2D } from '../../spatial/flatbushIndex';
 import { type LevelBuilder, rectCenter } from '../builder';
 import { SURF_FLOODED, SURF_GRATE, SURF_PLYWOOD, TILE_FLOOR, TILE_VOID } from './grid';

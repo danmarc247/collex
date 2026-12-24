@@ -5,7 +5,7 @@
  * for awake packs, and unified active waypoint rim chevron.
  */
 
-import { hexToWorld } from '../../../sim/hex';
+import { hexToWorld } from '../../../sim/core';
 import type { HudState, MinimapDot } from '../state';
 import { labelsFor } from '../strings';
 import type { MinimapFeed, Waypoint } from './data';

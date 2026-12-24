@@ -1,5 +1,6 @@
+import type { SectorTheme } from '../../../shared/worldVocab';
 import { densityRange } from '../placement';
-import { SECTOR_PARAMS, type SectorParams, type SectorTheme } from '../tuning';
+import { SECTOR_PARAMS, type SectorParams } from '../tuning';
 
 /** Theme parameters with the enemy total of enemy placement (placementTuning.ts). */
 export function sectorParams(theme: SectorTheme): SectorParams {

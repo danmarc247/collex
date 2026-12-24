@@ -4,9 +4,10 @@
  * own shape and none carries the hazard stripes of an enemy attack. `calm` is reduced motion or reduced
  * flashing: nothing pulses, runs or flashes then.
  */
-import type { SimEvent } from '../../../sim/events';
+
 import { type ObservedSkillEffect, observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
+import type { SimEvent } from '../../../sim/world/events';
+import type { Sim } from '../../../sim/world/sim';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import { PAL } from './fx-tuning';
 import type { FlashLights } from './lights';

@@ -1,5 +1,5 @@
-import type { SimEvent } from '../../sim/events';
-import type { FinaleCue } from '../../sim/systems/finale';
+import type { FinaleCue } from '../../sim/systems';
+import type { SimEvent } from '../../sim/world/events';
 import type { StoryContext, StoryDirector, StoryLine } from './index';
 
 /**

@@ -5,8 +5,8 @@ import { travel } from '../../../src/sim/systems/flow';
 import { stimStep } from '../../../src/sim/systems/player';
 import { leechLife, siphonLife } from '../../../src/sim/systems/playerRecovery';
 import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives';
-import { Health } from '../../../src/sim/traits';
 import { STIM } from '../../../src/sim/tuning';
+import { Health } from '../../../src/sim/world/traits';
 import { actions, hpOf, inv, makeSim, player, refSim, run, runState } from './helpers';
 
 type TestSim = ReturnType<typeof refSim>;

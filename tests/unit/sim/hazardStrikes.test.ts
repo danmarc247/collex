@@ -1,8 +1,7 @@
 import type { Entity } from 'koota';
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
+import { worldToHex } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { worldToHex } from '../../../src/sim/hex';
 import { levelRoute, Tile } from '../../../src/sim/level';
 import { step } from '../../../src/sim/step';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
@@ -12,7 +11,8 @@ import { coolantPoolsOf, coolantSlow, strikeHazardsInArc } from '../../../src/si
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { damagePropsInArc } from '../../../src/sim/systems/props';
 import { HAZARD_TUNING } from '../../../src/sim/systems/trapsAndDestructibles';
-import { Enemy, Health, Position, Projectile, Run, Velocity } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Position, Projectile, Run, Velocity } from '../../../src/sim/world/traits';
 
 let sim: SimInternal;
 afterEach(() => destroySim(sim));

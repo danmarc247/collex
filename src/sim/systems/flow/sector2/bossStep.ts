@@ -1,6 +1,6 @@
 import type { Entity } from 'koota';
-import { TILESET_ECOLOGIES } from '../../../enemies/ecology';
-import { Clock, Enemy, Health, Position, Run } from '../../../traits';
+import { TILESET_ECOLOGIES } from '../../../enemies';
+import { Clock, Enemy, Health, Position, Run } from '../../../world/traits';
 import { payBossClearance } from '../../bossPayout';
 import { spawnEnemy } from '../../combat';
 import {

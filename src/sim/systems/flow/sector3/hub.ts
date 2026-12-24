@@ -1,6 +1,6 @@
 import type { AuthorizeOutpost4ResultContract } from '../../../content/sector3Contracts';
-import type { Sim } from '../../../sim';
-import { Clock } from '../../../traits';
+import type { Sim } from '../../../world/sim';
+import { Clock } from '../../../world/traits';
 import { ensureSector3State, requireSector3Ops, setSector3Progress } from '../../flowState';
 import { must } from '../../internal';
 

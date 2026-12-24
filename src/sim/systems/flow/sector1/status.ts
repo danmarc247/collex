@@ -1,5 +1,5 @@
 /** What Sector I shows of itself: progress, the floors of the running Zone, the values for the HUD. */
-import type { Sim } from '../../../sim';
+import type { Sim } from '../../../world/sim';
 import { ensureSector1State } from '../../flowState';
 import type { SectorFloorDescentState } from '../../sectorFloorDescent';
 import type { SectorProgressState } from '../../sectorProgress';

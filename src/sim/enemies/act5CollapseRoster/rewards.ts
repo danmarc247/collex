@@ -1,7 +1,7 @@
 /** Sector V reward roll and finale payout, deterministic per seed. */
 
+import { createRng, deriveSeed } from '../../core';
 import type { Tier } from '../../items';
-import { createRng, deriveSeed } from '../../rng';
 import {
   ACT5_FINALE_BOSS_ID,
   type Act5FinaleBossId,

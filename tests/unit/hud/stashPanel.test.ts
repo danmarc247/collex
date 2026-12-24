@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createStashPanel, type StashPanelViewModel } from '../../../src/game/hud/stashPanel';
+import { createRng } from '../../../src/sim/core';
 import {
   createEmptyLoadouts,
   LOADOUT_PRESET_COUNT,
@@ -15,7 +16,6 @@ import {
   type StashItem,
 } from '../../../src/sim/economy/stash';
 import { generateItem, starterInventory } from '../../../src/sim/items';
-import { createRng } from '../../../src/sim/rng';
 
 class StubClassList {
   private readonly set = new Set<string>();

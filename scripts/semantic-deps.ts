@@ -333,7 +333,7 @@ function extractPersistenceEdges(tsFiles: string[], contents: Map<string, string
         }
       }
       // Capture explicitly persisted run fields (e.g. run.friction, run.compliance)
-      const runTraitFile = traitDeclFiles.get('Run') ?? 'src/sim/traits.ts';
+      const runTraitFile = traitDeclFiles.get('Run') ?? 'src/sim/world/traits.ts';
       if (file !== runTraitFile && /\brun\.friction\b/.test(text)) {
         out.push({
           channel_kind: 'persistence',

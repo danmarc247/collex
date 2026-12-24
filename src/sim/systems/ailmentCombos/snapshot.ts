@@ -1,7 +1,7 @@
 import type { Entity } from 'koota';
 import { AILMENT_BIT } from '../../../shared/ailments';
 import { round4 } from '../../math/rounding';
-import type { Sim } from '../../sim';
+import type { Sim } from '../../world/sim';
 import { must } from '../internal';
 import { VolatileSlagCloud } from './cloud';
 import { ENEMY_AILMENT_DEFS } from './definitions.data';

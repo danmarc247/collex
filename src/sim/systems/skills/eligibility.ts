@@ -1,5 +1,6 @@
-import type { Sim } from '../../sim';
-import { Inventory, Run } from '../../traits';
+import type { SkillId } from '../../core';
+import type { Sim } from '../../world/sim';
+import { Inventory, Run } from '../../world/traits';
 import {
   CHASSIS_PROFILE_IDS,
   CHASSIS_PROFILES,
@@ -8,7 +9,6 @@ import {
   normalizeCharacterLevel,
 } from '../chassisProfiles';
 import { CHASSIS_SKILL_UNLOCKS } from '../chassisSkillGrants';
-import type { SkillId } from '../skillIds';
 import { SKILL_DEFS } from './definitions.data';
 import { isSkillId } from './isSkillId';
 import { clearSlot, getSkillLoadout, SLOT_COUNT } from './loadout';

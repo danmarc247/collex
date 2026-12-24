@@ -1,9 +1,10 @@
-import { observedDeathCost } from '../../sim/systems/deathPenalty';
+import { observedDeathCost } from '../../sim/systems';
+
 /** Copies what the HUD shows into its store, once per rendered frame. */
 
-import type { SimEvent } from '../../sim/events';
 import { observeRun } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
+import type { SimEvent } from '../../sim/world/events';
+import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import type { CollapseController } from '../collapse';
 import { createOutpostFeed } from '../contracts/outpostFeed';

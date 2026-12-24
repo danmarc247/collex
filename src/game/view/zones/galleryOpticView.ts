@@ -31,13 +31,14 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { type LaserPrismSystemState, POLARIZED_PRISM_FLOOR_MATERIAL } from '../../../sim/systems/laserPrism';
 import {
   type BloomGalleryLayout,
+  type LaserPrismSystemState,
   MIRROR_FLOOR_PHYSICS,
+  POLARIZED_PRISM_FLOOR_MATERIAL,
   TRIPTYCH_MONOLITH_IDS,
   type TriptychMonolithZoneState,
-} from '../../../sim/zones/opticZones';
+} from '../../../sim/systems';
 
 const MAX_OPTIC_EMISSIVE = 2.8;
 const DEFAULT_MAX_LASER_BEAMS = 48;
@@ -603,12 +604,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
       activeBeamCount = 0;
       laserBeamMesh.count = 0;
       group.removeFromParent();
-      for (const geo of geometries) {
-        geo.dispose();
-      }
-      for (const mat of materials) {
-        mat.dispose();
-      }
+      for (const resource of [...geometries, ...materials]) resource.dispose();
     },
   };
 }

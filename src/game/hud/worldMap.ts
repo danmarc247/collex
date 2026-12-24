@@ -8,9 +8,9 @@
  *     Outpost hubs, active location beacon, palette swatches, and 1-click sector deployment).
  */
 import './worldMap.css';
-import type { Command } from '../../sim/actions';
-import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
+import { TILESET_ECOLOGIES } from '../../sim/enemies';
 import { generateSectorLore } from '../../sim/lore/traceryLore';
+import type { Command } from '../../sim/world/actions';
 import { SECTORS, TILESETS, type TilesetId } from '../view/level/tilesets';
 import { atlasRelics } from './atlasRelics';
 import { createDialog, keepFocus } from './dialog';

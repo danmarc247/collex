@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { worldToHex } from '../../../src/sim/hex';
+import { worldToHex } from '../../../src/sim/core';
 import { buildLevel } from '../../../src/sim/level/index';
 import * as placement from '../../../src/sim/level/placement';
 import { PropSchema, Tile } from '../../../src/sim/level/schema';

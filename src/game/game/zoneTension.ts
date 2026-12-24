@@ -5,7 +5,6 @@ import type { AudioEngine } from '../../engine/audio/api';
 import type { MusicLoopDriver } from '../../engine/audio/musicHook';
 import type { PostControls } from '../../engine/look';
 import { observeClock, observeWorld } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
 import {
   type BossPhase,
   createZoneTensionInput,
@@ -13,7 +12,8 @@ import {
   sampleLiveZoneTension,
   type TensionBand,
   type ZoneTensionState,
-} from '../../sim/systems/zoneTension';
+} from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import type { FlashLimiter } from '../flashLimiter';
 import type { QuarksFx } from '../view/fx/quarks';

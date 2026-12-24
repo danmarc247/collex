@@ -1,20 +1,19 @@
-import { freezeReturns, limitPurchase } from '../../../items/resale';
-/** Outpost V recipes: Tier 6 Paradox gear. */
-
 import {
   type Affix,
   addItem,
   clampLevel,
   findOwned,
-  INVENTORY_CAPACITY,
-  type ItemSlot,
-  recomputeValue,
-} from '../../../items';
-import {
+  freezeReturns,
   generateParadoxAffixes,
   generateTier6ParadoxItem,
+  INVENTORY_CAPACITY,
+  type ItemSlot,
   isItemLockedForCrafting,
-} from '../../../items/craftingParadox';
+  limitPurchase,
+  recomputeValue,
+} from '../../../items';
+/** Outpost V recipes: Tier 6 Paradox gear. */
+
 import { isCalibratableItem } from '../../outpost';
 import { canAffordServiceCost, spendServiceCost } from '../currency';
 import { OUTPOST_CRAFT_STANDING_GAIN } from '../ids';

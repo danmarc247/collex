@@ -1,8 +1,8 @@
 import { getSectorOps } from '../../../content/registry';
 import type { Sector3ProgressContract, Sector3ProgressionOps } from '../../../content/sector3Contracts';
-import { registerSector3SaveBridge } from '../../../save/liveBridges';
-import type { ExtendedSaveData } from '../../../save/types';
-import type { Sim } from '../../../sim';
+import type { Sim } from '../../../world/sim';
+import { registerSector3SaveBridge } from '../../saveBridges/liveBridges';
+import type { ExtendedSaveData } from '../../saveBridges/types';
 import type { LiveSector3State } from './types';
 
 export function requireSector3Ops(): Sector3ProgressionOps {

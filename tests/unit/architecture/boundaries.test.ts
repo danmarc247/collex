@@ -8,6 +8,8 @@
  * (c) a third-party library that has an adapter is imported anywhere but its adapter file,
  *     or a package with no adapter and no "core" status is imported at all;
  * (d) `Math.random(` or `Date.now(` appears in code (not comments) under src/sim;
+ * (f) a file reaches past the `index.ts` of another folder into a file that is no contract file
+ *     (`types.ts`, `schema.ts` and CONTRACT_FILES in scripts/architecture-layers.ts);
  * (e) anything imports the bare `three` entry instead of `three/webgpu`, `three/tsl` or `three/addons/*`.
  *
  * Violations that exist today are listed in ALLOWLIST below, each with a reason and a gap number
@@ -18,7 +20,13 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { layerViolation, presentationViolation } from '../../../scripts/architecture-layers';
+import {
+  CONTRACT_FILES,
+  deepImport,
+  folderOf,
+  layerViolation,
+  presentationViolation,
+} from '../../../scripts/architecture-layers';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const SRC = join(ROOT, 'src');
@@ -123,6 +131,8 @@ function resolveLocal(fromAbs: string, spec: string): string | null {
 const matches = (a: Allowed, file: string, target: string) =>
   a.target === target && (a.file.endsWith('/') ? file.startsWith(a.file) : a.file === file);
 
+const hasIndex = (folder: string) => existsSync(join(SRC, folder, 'index.ts'));
+
 function scan(): { violations: Violation[]; used: Set<Allowed> } {
   const violations: Violation[] = [];
   const used = new Set<Allowed>();
@@ -143,10 +153,12 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
         const target = resolveLocal(abs, spec);
         if (!target) continue;
         const layer = target.split('/').slice(0, 2).join('/');
-        if (inSim && target === 'src/shared/usage.ts' && file !== 'src/sim/usage.ts')
+        if (inSim && target === 'src/shared/usage.ts' && file !== 'src/sim/core/usage.ts')
           report({ file, line, spec, target, rule: 'Simulation must use the write-only usage adapter' });
         const rule = layerViolation(file.slice(4), target.slice(4));
         if (rule) report({ file, line, spec, target: layer, rule });
+        if (deepImport(file.slice(4), target.slice(4), hasIndex))
+          report({ file, line, spec, target, rule: `(f) deep import: use ${layer}/index.ts` });
         continue;
       }
       if (file.startsWith('src/shared/'))
@@ -236,6 +248,32 @@ describe('architecture boundaries', () => {
   });
 });
 
+test('a new import past the index of another folder is rejected', () => {
+  const yes = () => true;
+  expect(deepImport('game/hud/panel.ts', 'sim/systems/rating.ts', hasIndex)).toBe(true);
+  expect(deepImport('sim/step.ts', 'sim/enemies/lateZoneBosses.ts', hasIndex)).toBe(true);
+  expect(deepImport('game/view/level/index.ts', 'engine/physics/bvh.ts', hasIndex)).toBe(true);
+  expect(deepImport('game/game/loop.ts', 'game/hud/settings.ts', hasIndex)).toBe(true);
+  expect(deepImport('game/hud/panel.ts', 'sim/systems/index.ts', yes)).toBe(false);
+  expect(deepImport('sim/systems/loot.ts', 'sim/systems/rating.ts', yes)).toBe(false);
+  expect(deepImport('game/hud/panel.ts', 'sim/level/hubs/types.ts', yes)).toBe(false);
+  expect(deepImport('game/hud/panel.ts', 'sim/level/schema.ts', yes)).toBe(false);
+  expect(deepImport('game/game/loop.ts', 'game/hud/state.ts', yes)).toBe(false);
+  expect(deepImport('game/hud/panel.ts', 'sim/step.ts', yes)).toBe(false);
+});
+
+test('every declared contract file exists and another folder imports it', () => {
+  const imported = new Set(
+    walk(SRC).flatMap((abs) => {
+      const from = folderOf(relative(SRC, abs).split(sep).join('/'));
+      return imports(stripComments(readFileSync(abs, 'utf8')))
+        .map(({ spec }) => (spec.startsWith('.') ? resolveLocal(abs, spec)?.slice(4) : undefined))
+        .filter((target) => target && folderOf(target) !== from);
+    }),
+  );
+  expect(CONTRACT_FILES.filter((file) => !file.endsWith('/') && !imported.has(file))).toEqual([]);
+});
+
 test('HUD screens do not import other screens', () => {
   const modules = walk(join(SRC, 'game/hud')).map((file) => ({
     file,
@@ -279,12 +317,16 @@ test('Enforced module boundaries reject clock bypasses and sector-private import
   expect(layerViolation('game/hud/panel.ts', 'sim/step.ts')).toBeTruthy();
   expect(layerViolation('game/hud/panel.ts', 'sim/commands.ts')).toBeTruthy();
   expect(layerViolation('game/sectors/sector1.ts', 'game/sectors/sector2.ts')).toBeTruthy();
-  expect(
-    layerViolation('sim/content/adapters/sector1Adapter.ts', 'sim/content/adapters/sector2Adapter.ts'),
-  ).toBeTruthy();
+  expect(layerViolation('sim/sectors/sector1Adapter.ts', 'sim/sectors/sector2Adapter.ts')).toBeTruthy();
   expect(
     layerViolation('sim/systems/flow/sector1/state.ts', 'sim/systems/flow/sector3/state.ts'),
   ).toBeTruthy();
+  expect(layerViolation('sim/level/place.ts', 'sim/world/traits.ts')).toBeTruthy();
+  expect(layerViolation('sim/enemies/ecology.ts', 'sim/level/schema.ts')).toBeTruthy();
+  expect(layerViolation('sim/systems/loot.ts', 'sim/step.ts')).toBeTruthy();
+  expect(layerViolation('sim/newFolder/a.ts', 'sim/core/rng.ts')).toBeTruthy();
+  expect(layerViolation('sim/level/placement.ts', 'sim/enemies/ecology.ts')).toBeUndefined();
+  expect(layerViolation('sim/step.ts', 'sim/world/sim.ts')).toBeUndefined();
   expect(layerViolation('game/sectors/sector1.ts', 'shared/sectorCatalog.ts')).toBeUndefined();
   expect(layerViolation('game/contracts/simTransport.ts', 'sim/step.ts')).toBeUndefined();
   expect(presentationViolation('game/view/actors/index.ts', 'sim.world.query(Enemy)')).toBeTruthy();

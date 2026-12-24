@@ -1,4 +1,4 @@
-import { Paint, type PaintId } from '../../events';
+import { Paint, type PaintId } from '../../world/events';
 
 export const SECTOR_NUMBERS = [1, 2, 3, 4, 5] as const;
 export type SectorNumber = (typeof SECTOR_NUMBERS)[number];

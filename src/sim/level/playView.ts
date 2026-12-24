@@ -2,7 +2,7 @@
  * Whether a wall stands between a place and the play camera at its starting angle. A plain rule on cells
  * and heights, since the simulation knows no camera; a test keeps these numbers equal to the real ones.
  */
-import { worldToHex } from '../hex';
+import { worldToHex } from '../core';
 import { type Level, Tile } from './schema';
 
 export const PLAY_VIEW = {

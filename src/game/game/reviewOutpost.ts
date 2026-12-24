@@ -1,15 +1,22 @@
 /** Review jumps to the outposts: money, standing, gear for every service, and the cleared Zones of Sector I. */
+
+import { createRng } from '../../sim/core';
 import { awardOutpostStanding, STANDING_THRESHOLDS } from '../../sim/economy';
 import { addItem, generateItem, type InventoryState, makeGem } from '../../sim/items';
-import { cellAt } from '../../sim/nav';
 import { SECTOR_01_ZONE_IDS } from '../../sim/npc/hubProgression';
-import { createRng } from '../../sim/rng';
-import type { Sim } from '../../sim/sim';
-import { ensureSector1State, setSector1Progress } from '../../sim/systems/flowState';
-import { CLEATS, CLEATS_ID, COOLANT_ID } from '../../sim/systems/foundry/consumables';
-import { must, type SimInternal } from '../../sim/systems/internal';
-import { addFriction } from '../../sim/systems/rating';
-import { markZoneCleared } from '../../sim/systems/sectorProgress';
+import {
+  addFriction,
+  CLEATS,
+  CLEATS_ID,
+  COOLANT_ID,
+  ensureSector1State,
+  markZoneCleared,
+  must,
+  type SimInternal,
+  setSector1Progress,
+} from '../../sim/systems';
+import { cellAt } from '../../sim/world/nav';
+import type { Sim } from '../../sim/world/sim';
 import { INSPECTION_PAD_SPOT } from '../contracts/inspectionPad';
 import type { Review } from '../contracts/reviews';
 import { TELEMETRY_WALL_SPOT } from '../contracts/telemetryWall';

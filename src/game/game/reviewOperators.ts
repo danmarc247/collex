@@ -1,5 +1,5 @@
-import { walkable } from '../../sim/nav';
-import type { Sim } from '../../sim/sim';
+import { walkable } from '../../sim/world/nav';
+import type { Sim } from '../../sim/world/sim';
 
 /** In front of the shop, far enough that its operator goes on working, in metres. */
 const WATCH = { ahead: 6.5, side: 1.5 } as const;

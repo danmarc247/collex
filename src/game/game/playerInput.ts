@@ -1,10 +1,10 @@
 /** Turns keyboard, mouse and gamepad into the actions of the next simulation step, once per rendered frame. */
 import type { InputState } from '../../engine/input';
-import { type Actions, type Command, noActions } from '../../sim/actions';
 import { observeTargets } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
-import { cancelTravel } from '../../sim/systems/waypointTravel';
-import { PLAYER } from '../../sim/tuning/player';
+import { cancelTravel } from '../../sim/systems';
+import { PLAYER } from '../../sim/tuning';
+import { type Actions, type Command, noActions } from '../../sim/world/actions';
+import type { Sim } from '../../sim/world/sim';
 import { createAttackLock, type LockTarget } from '../attackLock';
 import { CAMERA, type CameraRig } from '../camera';
 import type { Flow } from '../flow';

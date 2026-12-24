@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import type { EnemyKind } from '../../../src/shared';
+import { createRng } from '../../../src/sim/core';
 import { applyEconomyCommand, type EconomyCtx, restock, type StockShape } from '../../../src/sim/economy';
 import {
   computeDynamicRarityDistribution,
   maxEligibleTierForLevel,
 } from '../../../src/sim/items/dynamicRarityScaling';
 import { generateItem, rollDrops, starterInventory, type Tier } from '../../../src/sim/items/index';
-import { createRng } from '../../../src/sim/rng';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { killEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
 import { rollSector2Drops } from '../../../src/sim/systems/loot';
-import { Drop, Run } from '../../../src/sim/traits';
+import { Drop, Run } from '../../../src/sim/world/traits';
 import { actions, inv, makeSim, must, runState } from './helpers';
 
 /** The first level at which each ceiling holds. */

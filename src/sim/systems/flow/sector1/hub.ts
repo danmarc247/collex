@@ -1,7 +1,7 @@
 import type { CampaignHubId } from '../../../content/contracts';
 import { activeSector } from '../../../content/registry';
-import type { Sim } from '../../../sim';
-import { Clock } from '../../../traits';
+import type { Sim } from '../../../world/sim';
+import { Clock } from '../../../world/traits';
 import {
   ensureSector1State,
   loadLevel,

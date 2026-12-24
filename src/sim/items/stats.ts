@@ -1,4 +1,4 @@
-import { linear } from '../curves';
+import { linear } from '../core';
 import { RIFLE_STILL } from '../tuning';
 import { AFFIX_BY_ID, isConditional } from './affixes';
 import type { AffixCondition } from './affixTypes';

@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { ensureBuiltInSectorsRegistered } from '../../../src/sim/content/registerBuiltInSectors';
 import { getZoneModule } from '../../../src/sim/content/registry';
-import { hexToWorld, worldToHex } from '../../../src/sim/hex';
+import { hexToWorld, worldToHex } from '../../../src/sim/core';
 import { hashLevel, isFloor, type Level, placeName, validateLevel } from '../../../src/sim/level';
 import {
   buildWetRoomFinale,
   FINALE_CHAIR,
   finaleOperativeStations,
 } from '../../../src/sim/level/wetRoomFinale';
-import { buildNav } from '../../../src/sim/nav';
+import { ensureBuiltInSectorsRegistered } from '../../../src/sim/sectors/registerBuiltInSectors';
+import { buildNav } from '../../../src/sim/world/nav';
 
 const level = buildWetRoomFinale(7);
 const floorAt = (x: number, z: number) => {

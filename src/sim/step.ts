@@ -1,53 +1,68 @@
-import type { Actions } from './actions';
 import { applyCommands } from './commands';
 import type { Sector2ProgressionOps } from './content/contracts';
 import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from './content/registry';
+import { entityIndex } from './core';
 import { godStep } from './debugSandbox';
-import { entityIndex } from './entityIndex';
-import type { SimEvent } from './events';
-import { updateFlow } from './nav';
-import { runPhases, simulationSchedule } from './phases';
-import { type Sim, STEP } from './sim';
-import { syncAdrenalineMoveSpeed } from './systems/adrenalineSpeed';
-import { enemyAilmentStep } from './systems/ailmentCombos';
-import { ailmentStep, applyAilmentBuildup } from './systems/ailments';
-import { corpseStep } from './systems/combat';
-import { enemyStep } from './systems/enemies';
-import { finaleActions, finaleHoldsEnemies } from './systems/finaleRuntime';
 import {
+  ailmentStep,
+  applyAilmentBuildup,
+  checkTravel,
+  corpseStep,
+  decoyStep,
+  emit,
+  enemyAilmentStep,
+  enemyStep,
+  expirePaint,
+  explosionStep,
+  finaleActions,
+  finaleHoldsEnemies,
+  getPassiveSkillsState,
+  getSkillLoadout,
   hasEquipmentChanged,
+  hazardDamageStep,
   interactStep,
+  inventory,
+  isFoundryGround,
+  MANUAL_GEAR_PICKUP_RADIUS,
+  must,
+  npcStep,
+  onSurvivalDodge,
+  type ProvingPlayerInput,
+  pendingHitStep,
+  pickupNearestItemDrop,
+  pickupStep,
+  playerStep,
+  pointStep,
+  preserveTrainingStim,
+  projectileStep,
+  ratingStep,
+  recordHubBountyEvents,
   refreshStats,
+  relicsAfterPlayer,
+  relicsAtStepEnd,
+  run,
+  type SimInternal,
+  skillsStep,
+  stepFloorHazards,
   stepPrologue,
+  stepProvingBay,
+  stimInjected,
+  stimStep,
+  survivalPassiveStep,
+  syncAdrenalineMoveSpeed,
   syncPassivesForLevel,
   updateNear,
-} from './systems/flow';
-import { hazardDamageStep } from './systems/hazardTicks';
-import { recordHubBountyEvents } from './systems/hubStorage';
-import { emit, inventory, must, run, type SimInternal } from './systems/internal';
-import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
-import { npcStep } from './systems/npcs';
-import { expirePaint } from './systems/paint';
-import { pendingHitStep } from './systems/pendingHits';
-import { decoyStep, playerStep, stimStep } from './systems/player';
-import { stimInjected } from './systems/playerRecovery';
-import { pointStep } from './systems/pointOfInterest';
-import { projectileStep } from './systems/projectiles';
-import { explosionStep } from './systems/props';
-import { type ProvingPlayerInput, stepProvingBay } from './systems/provingBay';
-import { preserveTrainingStim } from './systems/provingBay/playerSafety';
-import { ratingStep } from './systems/rating';
-import { relicsAfterPlayer, relicsAtStepEnd } from './systems/relics';
-import { getSkillLoadout, skillsStep } from './systems/skills';
-import { getPassiveSkillsState, onSurvivalDodge, survivalPassiveStep } from './systems/survivalPassives';
-import { checkTravel } from './systems/waypointTravel';
-import { stepFloorHazards } from './systems/worldFloorHazards';
-import { Clock, Facing, Health, Player, Position, PrevPosition, Velocity } from './traits';
+} from './systems';
 import { PLAYER } from './tuning';
-import { isFoundryGround } from './zones/foundryGround';
+import type { Actions } from './world/actions';
+import type { SimEvent } from './world/events';
+import { updateFlow } from './world/nav';
+import { runPhases, simulationSchedule } from './world/phases';
+import { type Sim, STEP } from './world/sim';
+import { Clock, Facing, Health, Player, Position, PrevPosition, Velocity } from './world/traits';
 
-export type { SimSummary } from './sim';
-export { STEP } from './sim';
+export type { SimSummary } from './world/sim';
+export { STEP } from './world/sim';
 
 const CONSUMABLE_CUES = {
   coolantUsed: 'coolant_used',

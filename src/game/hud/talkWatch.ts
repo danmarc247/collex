@@ -1,5 +1,5 @@
 import { observeRun } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
+import type { Sim } from '../../sim/world/sim';
 import { createOperatorDebriefs, openDebriefs } from '../contracts/operatorDebriefs';
 
 /** The operator at this station of Outpost I has told everything there was: mark and map pin go out. */

@@ -4,7 +4,7 @@ import type { SimInternal } from '../../../src/sim/create';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
 import { hurtPlayer } from '../../../src/sim/systems/combat';
 import { hazardCause } from '../../../src/sim/systems/damageCause';
-import { Enemy, Health } from '../../../src/sim/traits';
+import { Enemy, Health } from '../../../src/sim/world/traits';
 import { actions, invulnerable, placePlayer, player, refSim, run, spawn } from '../sim/helpers';
 
 /** An empty floor and a player with 210 maximum health. */

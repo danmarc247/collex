@@ -5,7 +5,7 @@ import {
   CHASSIS_ENDGAME_STAGE_LEVEL,
   CHASSIS_MID_STAGE_LEVEL,
   type ProfileTierStage,
-} from '../../../../sim/systems/chassisProfiles';
+} from '../../../../sim/systems';
 import { fmtNum, STAT_LABELS } from '../../strings';
 
 function formatStatBonus(key: StatKey, value: number): string {

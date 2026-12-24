@@ -11,7 +11,7 @@ import {
 } from '../../sim/npc/hubProgression';
 import { isStoryOver, STATION_OF_ROLE } from '../../sim/npc/postStoryCast';
 import { observeRun } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
+import type { Sim } from '../../sim/world/sim';
 
 /** Recompute the beacon snapshot only when progress changes. Seen topics only accumulate. */
 export function createDebriefFeed() {

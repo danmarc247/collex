@@ -1,6 +1,6 @@
 /** Style and progress of one phase-shift ring. */
 
-import type { Sector1ZoneBossId } from '../../../../../sim/systems/bossChoreography';
+import type { Sector1ZoneBossId } from '../../../../../sim/systems';
 import { clamp01, finiteOr } from '../numbers';
 import {
   PHASE_SHIFT_DEFAULT_TICKS,

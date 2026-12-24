@@ -1,6 +1,6 @@
 import { DEBUG_LEVELS, DEBUG_WEAPONS } from '../../../shared/debugBuilds';
 import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
-import { CHASSIS_PROFILE_IDS, CHASSIS_PROFILES } from '../../../sim/systems/chassisProfiles';
+import { CHASSIS_PROFILE_IDS, CHASSIS_PROFILES } from '../../../sim/systems';
 import { reviews } from '../../contracts/reviews';
 import { h, setText } from '../dom';
 import { formatBindingCode } from '../settings';

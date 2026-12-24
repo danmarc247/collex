@@ -1,8 +1,9 @@
 /** The fullest floors with every enemy awake. `cappedSector.bench.ts` bundles this file before it runs it. */
-import { type Actions, noActions } from '../../../src/sim/actions';
+
 import { createSim, type SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
-import { Enemy, Player } from '../../../src/sim/traits';
+import { type Actions, noActions } from '../../../src/sim/world/actions';
+import { Enemy, Player } from '../../../src/sim/world/traits';
 
 export interface Fight {
   /** One step. The hero runs in circles and cannot die. */

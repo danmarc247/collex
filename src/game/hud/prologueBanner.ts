@@ -9,7 +9,7 @@ import {
   PROLOGUE_DASH_REQUIRED_COUNT,
   PROLOGUE_MOVE_THRESHOLD_METERS,
   PROLOGUE_TARGET_HOSTILES,
-} from '../../sim/systems/prologueOnboarding';
+} from '../../sim/systems';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import type { Part } from './part';
 import type { HudState, PrologueBannerState } from './state';

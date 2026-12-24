@@ -1,6 +1,6 @@
 /** Loadout presets: one row each, with save and apply. */
 
-import { LOADOUT_PRESET_COUNT, type LoadoutPreset } from '../../../sim/economy/loadouts';
+import { LOADOUT_PRESET_COUNT, type LoadoutPreset } from '../../../sim/economy';
 import { h, setAttr, setText } from '../dom';
 import type { StashPanelCallbacks } from './types';
 

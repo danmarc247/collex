@@ -1,6 +1,5 @@
-import { freeSteps, terrainRadius } from '../bodyRoom';
-import { HEX_DIRS, hexToWorld, pushCircleOutOfHex, worldToHex } from '../hex';
-import type { NavGrid } from '../sim';
+import { freeSteps, HEX_DIRS, hexToWorld, pushCircleOutOfHex, terrainRadius, worldToHex } from '../core';
+import type { NavGrid } from '../world/sim';
 
 const tmpHex = { col: 0, row: 0 };
 const tmpWorld = { x: 0, z: 0 };

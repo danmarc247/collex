@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import type { CharacterId } from '../../../engine/assets/manifest';
 import { setNeverDrawn } from '../../../engine/warmup';
 import type { EnemyKind } from '../../../sim/level';
-import type { Sim } from '../../../sim/sim';
+import type { Sim } from '../../../sim/world/sim';
 import { hash01 } from '../fx/shared';
 import { type Actor, type ActorRoster, type ActorType, figureScale } from './actorState';
 import type { SkinnedEnemy } from './anim-table';

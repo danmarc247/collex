@@ -5,7 +5,7 @@ import type { SimInternal } from '../../../src/sim/create';
 import { applyEnemyAilmentBuildup } from '../../../src/sim/systems/ailmentCombos';
 import { isBossInvulnerable } from '../../../src/sim/systems/bossChoreography';
 import { damageEnemy } from '../../../src/sim/systems/combat';
-import { Health } from '../../../src/sim/traits';
+import { Health } from '../../../src/sim/world/traits';
 import { actions, invulnerable, refSim, run, spawn } from './helpers';
 
 const HP = 10_000;

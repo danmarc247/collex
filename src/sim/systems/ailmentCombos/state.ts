@@ -1,6 +1,6 @@
 import type { Entity } from 'koota';
-import type { Sim } from '../../sim';
-import { Enemy, Health, Position } from '../../traits';
+import type { Sim } from '../../world/sim';
+import { Enemy, Health, Position } from '../../world/traits';
 import { emit } from '../internal';
 import { VolatileSlagCloud } from './cloud';
 import {

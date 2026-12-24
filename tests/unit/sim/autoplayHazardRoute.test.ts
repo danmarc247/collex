@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest';
-import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/ai/autoplayBot';
-import { findHexPath } from '../../../src/sim/ai/autoplayBot/paths';
+import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/autoplayBot';
+import { findHexPath } from '../../../src/sim/autoplayBot/paths';
+import { hexToWorld } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { hexToWorld } from '../../../src/sim/hex';
-import type { NavGrid } from '../../../src/sim/nav';
 import { step } from '../../../src/sim/step';
 import { moveCircle } from '../../../src/sim/systems/collide';
 import { deploySector2Zone } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Enemy, Health, Position } from '../../../src/sim/traits';
+import type { NavGrid } from '../../../src/sim/world/nav';
+import { Enemy, Health, Position } from '../../../src/sim/world/traits';
 import { must, refSim } from './helpers';
 
 // Two crossings, one on each row. Cells 2 and 7 form a cut across the corridor.

@@ -2,7 +2,7 @@
 
 Collex’s module boundaries, runtime data flow and release checks. The source inventory
 covers `cef4f946` on 23 December 2026. The `npm run arch:report` command counts
-1,404 TypeScript files and 195,981 physical lines in `src/`.
+1,533 TypeScript files and 191,886 physical lines in `src/`.
 
 ## 1. Purpose and how to read this file
 
@@ -63,7 +63,7 @@ worlds and their tactics, attack and skill caches while one control world stays 
 
 Library usage totals span the browser session, including calls made before a world
 exists. Only `src/shared/usage.ts` owns the bounded package-name counters. Simulation
-adapters report calls through `src/sim/usage.ts`, which exports only `markUsed`.
+adapters report calls through `src/sim/core/usage.ts`, which exports only `markUsed`.
 The source scan and dependency graph reject direct simulation imports of the
 diagnostic store. No world reference enters the session counters.
 
@@ -73,20 +73,20 @@ The dependency checker reports no layer violations on the measured revision.
 
 ```mermaid
 flowchart LR
-  engine -->|17| shared
+  engine -->|19| shared
   game -->|6| build_ts
-  game -->|201| engine
-  game -->|3| shared
-  game -->|752| sim
-  sim -->|19| shared
+  game -->|206| engine
+  game -->|9| shared
+  game -->|769| sim
+  sim -->|58| shared
 ```
 
 | Layer | Responsibility | Other source layers it imports | Files | Lines |
 |---|---|---|---:|---:|
-| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 633 | 88,925 |
-| `src/sim` | Deterministic ECS world and level generation | shared | 643 | 86,307 |
-| `src/engine` | Rendering, input, audio, assets and motion | shared | 119 | 20,244 |
-| `src/shared` | Vocabulary, protocols and session diagnostics | none | 4 | 396 |
+| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 731 | 92,932 |
+| `src/sim` | Deterministic ECS world and level generation | shared | 657 | 78,989 |
+| `src/engine` | Rendering, input, audio, assets and motion | shared | 130 | 19,085 |
+| `src/shared` | Vocabulary, protocols and session diagnostics | none | 10 | 771 |
 | `src/build.ts` | Build identity | none | 1 | 7 |
 | `src/types` | Ambient declarations | none | 4 | 102 |
 
@@ -100,68 +100,71 @@ in that folder. Named entry files also exist, including `sim/step.ts`,
 | Folder | Files | Lines | Entry |
 |---|---:|---:|---|
 | `src/build.ts` | 1 | 7 | - |
-| `src/engine` | 29 | 5247 | - |
-| `src/engine/assets` | 8 | 2375 | - |
-| `src/engine/audio` | 67 | 11111 | `src/engine/audio/index.ts` |
-| `src/engine/fx` | 6 | 180 | - |
-| `src/engine/materials` | 6 | 1161 | - |
-| `src/engine/physics` | 1 | 42 | - |
-| `src/engine/sectors` | 2 | 128 | - |
-| `src/game` | 32 | 3527 | - |
+| `src/engine` | 30 | 4825 | - |
+| `src/engine/assets` | 9 | 1188 | `src/engine/assets/index.ts` |
+| `src/engine/audio` | 73 | 11574 | `src/engine/audio/index.ts` |
+| `src/engine/fx` | 7 | 183 | `src/engine/fx/index.ts` |
+| `src/engine/materials` | 7 | 1156 | `src/engine/materials/index.ts` |
+| `src/engine/physics` | 2 | 44 | `src/engine/physics/index.ts` |
+| `src/engine/sectors` | 2 | 115 | - |
+| `src/game` | 34 | 3583 | - |
 | `src/game/boot` | 4 | 136 | - |
-| `src/game/contracts` | 15 | 2450 | `src/game/contracts/index.ts` |
-| `src/game/finale` | 4 | 135 | - |
-| `src/game/game` | 41 | 3226 | - |
-| `src/game/hud` | 250 | 36923 | `src/game/hud/index.ts` |
-| `src/game/hudSync` | 21 | 1858 | - |
-| `src/game/sectors` | 7 | 470 | - |
+| `src/game/contracts` | 24 | 2993 | `src/game/contracts/index.ts` |
+| `src/game/finale` | 4 | 141 | - |
+| `src/game/game` | 53 | 4128 | - |
+| `src/game/hud` | 276 | 37346 | `src/game/hud/index.ts` |
+| `src/game/hudSync` | 25 | 1967 | - |
+| `src/game/sectors` | 7 | 468 | - |
 | `src/game/storage` | 3 | 159 | - |
-| `src/game/story` | 6 | 1452 | `src/game/story/index.ts` |
-| `src/game/view` | 242 | 36995 | - |
-| `src/game/worldUi` | 8 | 1594 | `src/game/worldUi/index.ts` |
-| `src/shared` | 4 | 396 | `src/shared/index.ts` |
-| `src/sim` | 23 | 2710 | - |
-| `src/sim/ai` | 45 | 5589 | - |
-| `src/sim/content` | 9 | 2119 | `src/sim/content/index.ts` |
-| `src/sim/economy` | 29 | 4396 | `src/sim/economy/index.ts` |
-| `src/sim/enemies` | 104 | 13717 | - |
-| `src/sim/items` | 38 | 5008 | `src/sim/items/index.ts` |
-| `src/sim/level` | 45 | 6638 | `src/sim/level/index.ts` |
+| `src/game/story` | 10 | 1556 | `src/game/story/index.ts` |
+| `src/game/view` | 283 | 38867 | - |
+| `src/game/worldUi` | 8 | 1588 | `src/game/worldUi/index.ts` |
+| `src/shared` | 10 | 771 | `src/shared/index.ts` |
+| `src/sim` | 13 | 1782 | - |
+| `src/sim/ai` | 12 | 1227 | `src/sim/ai/index.ts` |
+| `src/sim/autoplayBot` | 21 | 1617 | `src/sim/autoplayBot/index.ts` |
+| `src/sim/content` | 4 | 725 | - |
+| `src/sim/core` | 9 | 467 | `src/sim/core/index.ts` |
+| `src/sim/economy` | 30 | 3419 | `src/sim/economy/index.ts` |
+| `src/sim/enemies` | 87 | 11158 | `src/sim/enemies/index.ts` |
+| `src/sim/items` | 35 | 3890 | `src/sim/items/index.ts` |
+| `src/sim/level` | 51 | 7074 | `src/sim/level/index.ts` |
 | `src/sim/lore` | 1 | 90 | - |
-| `src/sim/npc` | 31 | 4624 | - |
-| `src/sim/save` | 14 | 1228 | - |
+| `src/sim/math` | 3 | 62 | - |
+| `src/sim/npc` | 16 | 2307 | - |
+| `src/sim/save` | 13 | 1020 | - |
+| `src/sim/sectors` | 7 | 1444 | `src/sim/sectors/index.ts` |
 | `src/sim/spatial` | 1 | 203 | - |
-| `src/sim/systems` | 292 | 37730 | - |
-| `src/sim/tuning` | 6 | 554 | - |
-| `src/sim/zones` | 5 | 1701 | - |
+| `src/sim/systems` | 333 | 39873 | `src/sim/systems/index.ts` |
+| `src/sim/tuning` | 7 | 623 | `src/sim/tuning/index.ts` |
+| `src/sim/world` | 14 | 2008 | - |
 | `src/types` | 4 | 102 | - |
 
 ### 4.1 Folder dependencies
 
-The report finds three cycles when it groups imports by folder. Files in one
+The report finds two cycles when it groups imports by folder. Files in one
 folder can import different files in another without a circular file dependency.
 Dependency-cruiser checks the individual module graph separately.
 
 - `engine`, `engine/physics`
-- `sim`, `sim/ai`, `sim/content`, `sim/economy`, `sim/enemies`, `sim/items`, `sim/level`, `sim/npc`, `sim/save`, `sim/spatial`, `sim/systems`, `sim/zones`
 - `game`, `game/boot`, `game/finale`, `game/game`, `game/hud`, `game/hudSync`, `game/storage`, `game/view`
 
-There are 327 imports past a folder index, including deliberate type contracts.
+There are 0 imports past a folder index; contract files (section 9) do not count.
 The full list and all edges are available from `npm run arch:report`.
-The report identifies 87 TypeScript files above 400 lines. These are the ten largest.
+The report identifies 77 TypeScript files above 400 lines. These are the ten largest.
 
 | File | Lines |
 |---|---:|
-| `src/game/hud/skillLoadoutPanel.ts` | 797 |
-| `src/game/view/actors/heroMesh.ts` | 789 |
-| `src/sim/npc/hubInteractionRouter.ts` | 780 |
-| `src/sim/zones/opticZones.ts` | 737 |
+| `src/game/hud/skillLoadoutPanel.ts` | 791 |
 | `src/engine/audio/placeAmbience.ts` | 729 |
-| `src/game/hud/statusChips.ts` | 729 |
-| `src/sim/systems/sectorFloorDescent.ts` | 719 |
-| `src/game/contracts/rosterStorage.ts` | 713 |
+| `src/sim/systems/sectorFloorDescent.ts` | 716 |
+| `src/game/hud/statusChips.ts` | 713 |
 | `src/sim/systems/sector4Behaviours.ts` | 708 |
+| `src/sim/systems/zones/opticZones.ts` | 685 |
 | `src/game/hud/introLoader.ts` | 683 |
+| `src/sim/npc/hubInteractionRouter.ts` | 677 |
+| `src/game/hud/minimap/overlay.ts` | 674 |
+| `src/game/hud/hubInteractionRouter.ts` | 669 |
 
 The [size check](scripts/file-size-check.ts) covers TypeScript, TSX and CSS.
 New files must stay within 500 lines. At this revision 46 files still have a
@@ -200,7 +203,7 @@ for runtime diagnostics.
 | `inkjs` | 2.4.1 | MIT | `src/game/story/index.ts` |
 | `koota` | 0.6.6 | ISC | Core library within layer rules |
 | `nanoevents` | 10.0.0 | MIT | `src/engine/bus.ts` |
-| `pure-rand` | 8.4.2 | MIT | `src/sim/rng.ts` |
+| `pure-rand` | 8.4.2 | MIT | `src/sim/core/rng.ts` |
 | `rot-js` | 2.2.1 | BSD-3-Clause | `src/sim/level/rotAdapter.ts` |
 | `simplex-noise` | 4.0.3 | MIT | `src/sim/level/generate.ts` |
 | `stats-gl` | 4.2.3 | MIT | `src/engine/statsOverlay.ts` |
@@ -224,7 +227,7 @@ The [command dispatcher](src/sim/commands.ts) drains the input batch in order.
 A batch processed while dead accepts only respawn among gameplay commands, even
 after respawn restores play. Debug commands remain available in every state.
 
-The [fixed step](src/sim/step.ts) calls optional [simulation phases](src/sim/phases.ts)
+The [fixed step](src/sim/step.ts) calls optional [simulation phases](src/sim/world/phases.ts)
 after commands, movement, combat and world updates, in that order. Each world takes
 one schedule snapshot at the start of the tick. Within each stage, lower priority
 numbers run first and ties use the ID’s UTF-16 code units. New registrations take
@@ -290,7 +293,7 @@ mode (`?test=1`) the loop is not started; `window.__game.step(n)` and `frame()` 
 ### 6.2 How simulation events reach views, audio, story, WorldTextLayer and HUD
 
 There is no publish-subscribe between simulation and presentation. `step()` clears and fills
-`sim.events` (`src/sim/events.ts`, type `SimEvent`); `game/simSteps.ts` keeps them and
+`sim.events` (`src/sim/world/events.ts`, type `SimEvent`); `game/simSteps.ts` keeps them and
 `game/present.ts` hands the list, once per rendered frame, to each consumer by direct call.
 
 - **`WorldTextLayer`** (`src/game/view/fx/worldText.ts`, owned by `FxView` in
@@ -423,11 +426,11 @@ not part of the snapshot).
 
 ### 7.1 ECS traits and stores
 
-World traits (`src/sim/traits.ts`): `Clock` (seed, tick), `Run` (scene, depth, flow, ratings,
+World traits (`src/sim/world/traits.ts`): `Clock` (seed, tick), `Run` (scene, depth, flow, ratings,
 counters, level, XP), `Inventory`, `VendorStock`, `PaintGrid`. Entity traits: `Position`,
 `PrevPosition`, `Facing`, `Velocity`, `Body`, `Health`, `IsPlayer`, `Player`, `Enemy`, `Tactic`,
 `Corpse`, `Projectile`, `Drop`, `PropEntity`, `Decoy`. Beside the world, `Sim`
-(`src/sim/sim.ts`) holds the static `level`, the flow-field `nav` grid and the step's `events`.
+(`src/sim/world/sim.ts`) holds the static `level`, the flow-field `nav` grid and the step's `events`.
 Presentation state lives in the zustand HUD store (`HudState`, `src/game/hud/state.ts`), the
 xstate flow actor (`src/game/flow.ts`), and the xstate overlay controller
 (`src/game/hud/overlayMachine.ts`); none of these are read by the simulation.
@@ -447,7 +450,7 @@ xstate flow actor (`src/game/flow.ts`), and the xstate overlay controller
   `buildHub(seed, depth)` in `src/sim/level/hub.ts` compiles the ASCII layout, station rotations,
   palettes, floor regions, and lighting into a schema-valid `Level`.
 - **Deterministic sci-fi lore**: `src/sim/lore/traceryLore.ts` (`generateSectorLore`,
-  `generateItemLore`) combines `tracery-grammar` with `createRng` (`src/sim/rng.ts`) inside pure
+  `generateItemLore`) combines `tracery-grammar` with `createRng` (`src/sim/core/rng.ts`) inside pure
   `src/sim/` to emit deterministic Sector Zero telemetry dispatches and hardware provenance notes.
 
 [The sector catalog](src/shared/sectorCatalog.ts) owns the built-in hub and zone IDs.
@@ -556,17 +559,19 @@ owner's machine (`AGENTS.md`, agent platform notes).
 
 A new module follows all of these; `boundaries.test.ts` enforces the ones marked (T).
 
-1. One folder per module, named for what it does; one `index.ts` as its only public entry. Shared
-   types may live in a declared contract file (`types.ts`, `schema.ts`) that others import by name.
+1. One folder per module, named for what it does; one `index.ts` as its public entry. Next to
+   it only declared contract files are imported by name (T): every `types.ts` and `schema.ts`, and the
+   files in `CONTRACT_FILES` (`scripts/architecture-layers.ts`), most of which load before the index of
+   their folder or on demand. A folder without an `index.ts` has no such check yet.
 2. Numbers that a designer would tune live in the module's own `tuning.ts` (as `sim/items/tuning.ts`,
    `sim/level/tuning.ts`, `game/view/actors/tuning.ts` do).
-3. No reaching into another module's internal files; import its `index.ts` or contract file.
+3. No reaching into another module's internal files; import its `index.ts` or contract file (T).
 4. Third-party imports follow the adapter policy in section 5 (T). Include new integrations
    in that policy and update the CLI fixture when a package needs special resolution.
 
 5. `src/sim` imports neither `src/engine`, `src/game`, `three` nor browser-only packages (T), and
    has no `Math.random(` or `Date.now(` (T; `tests/unit/sim-purity.test.ts` also bans
-   `performance.now` and DOM globals).
+   `performance.now` and DOM globals). Its folders import only downwards in the order of `SIM_LAYERS` (T).
 6. `src/engine` imports neither `src/game` nor `src/sim` (T). Three.js uses the entries in section 5 (T).
 7. Views, HUD, audio and story read simulation state and events and never write them. Changes to
    game state go through the local session by tick or validated paused transaction.
@@ -588,17 +593,16 @@ named at the end of its item.
 
 1. **Rendering writes game state. Closed (bead `Collex-14c`).** God mode and the Debug &
    Sandbox Console actions are now `Command` variants (`DebugCommand`, `god_mode` in
-   `src/sim/actions.ts`). `src/game/game.ts` only queues them; `step()` applies them through
+   `src/sim/world/actions.ts`). `src/game/game.ts` only queues them; `step()` applies them through
    `src/sim/debugSandbox.ts` (`applyDebugCommand`, `godStep`), and `hurtPlayer` never kills while
    god mode is on. A recorded command list replays exactly (`tests/unit/sim/debugCommands.test.ts`).
    The number stays so the other gap numbers keep matching the allowlist comments.
-2. **`src/sim` is one big folder cycle.** Leaf modules (`rng.ts`, `hex.ts`, `curves.ts`,
-   `events.ts`, `actions.ts`, `usage.ts`, `traits.ts`) share the root folder with the orchestrators
-   (`step.ts`, `create.ts`, `save.ts`), so every sub-folder imports the root and the root imports
-   every sub-folder. Real two-folder cycle: `sim/level/placement.ts` imports `sim/enemies`, while
-   `sim/enemies/ecology.ts` and `sim/enemies/tilesets.ts` import `sim/level/schema.ts` and
-   `sim/level/tuning.ts`. Fix: move leaf modules to `src/core/` / `src/sim/core/`; pass the ecology
-   into placement as data, or move `SectorTheme` to the schema. Bead `Collex-1mh`.
+2. **Folder cycle in `src/sim`. Closed (bead `Collex-1mh`).** The folders of `src/sim` have an order,
+   `SIM_LAYERS` in `scripts/architecture-layers.ts`: a file imports its own folder and lower ones, never a
+   higher one. Leaf modules are in `sim/core`, reached through its `index.ts`; the state of a running floor
+   (traits, `Sim`, actions, events, navigation) is in `sim/world`; the files directly in `src/sim` put the
+   parts together. `boundaries.test.ts` rejects an import against the order and a folder without a place in it.
+   The number stays so the other gap numbers keep their meaning.
 3. **Library adapters.** The source import scan and dependency-cruiser share the permitted
    paths in `engineering/policies/library-adapters.json`. A trailing slash grants a directory.
    An empty list blocks all imports, including unresolved imports of Anime.js. Library Lab uses the engine adapters and the narrow D3 exports.
@@ -610,8 +614,10 @@ named at the end of its item.
    direct view-to-HUD and HUD-to-story imports. HUD consumers of view metadata, including
    the world atlas and debug atlas, still read `game/view/level/tilesets.ts` (Collex-4y4). The rules `hud-view-readers-only`, `view-no-story` and
    `story-no-projection` reject every new crossing.
-5. **Deep imports.** The report lists 327 references past an index. Check each against
-   the declared contracts before changing imports. See `Collex-ryi`.
+5. **Deep imports.** Closed: every import into a folder with an `index.ts` uses it or a contract file
+   (rule 1), and `boundaries.test.ts` fails on a new one. These folders have no `index.ts`, so their files
+   are still imported by name: `sim/world` (on purpose, see gap 2), `sim/content`, `sim/npc`, `sim/save`,
+   `sim/math`, `sim/spatial`, `sim/lore`, `engine/sectors` and the parts of `game/` that only the shell uses.
 6. **Large files.** Section 4.1 lists the largest modules. Prioritize cohesive splits with
    behavioral tests. The file-size gate also covers CSS. See `Collex-uoy`.
 7. **Runtime wiring.** The HUD uses the overlay machine and ordered widget registry.
@@ -710,7 +716,7 @@ To keep that boundary enforceable by `tests/unit/architecture/boundaries.test.ts
 
 | Phase | Goal | Concrete steps |
 |---|---|---|
-| **1. Break cycles & standardize contracts** | Clear gaps 2, 4, 5 without breaking imports (gap 1 is closed) | Extract `rng`, `hex`, `curves`, `events`, `actions`, `schemas` into `src/core/`; move `tilesets` data out of `game/view/` so `hud/` stops importing `view/`. |
+| **1. Break cycles & standardize contracts** | Clear gap 4 without breaking imports (gaps 1, 2 and 5 are closed) | Move `tilesets` data out of `game/view/` so `hud/` stops importing `view/`. |
 | **2. Canonicalize OpenSpec specs** | Establish `openspec/specs/` truth from shipped changes | Archive completed `openspec/changes/*` into `openspec/specs/{world-generation,npc-generation,quest-system,dialogue-system,persistence}` as each feature stabilizes (`openspec-archive-change`). |
 | **3. Check runtime wiring** | Keep the module graph current | Verify active consumers and retirement paths before adding new adapters. |
 | **4. Split domain modules & externalize `content/`** | Adopt the target domain layout cleanly | Group `sim/level` -> `world/`, `sim/enemies` + `sim/ai` + `view/actors` -> `characters/`, `game/story` + `sim/lore` -> `narrative/`, and `view/level` + `view/fx` -> `rendering/`, moving JSON/ink/hub definitions into `content/` validated by `src/core/schemas/`. |
@@ -829,7 +835,7 @@ flowchart LR
   SKILLS["1-2-3-4 Item-Granted Active Skills (sim/systems/skills.ts)"]
   PASSIVES["8 Survival Passives (sim/systems/survivalPassives.ts)"]
   AIL["Player & Enemy Ailments: Burn/Poison/Shock (sim/systems/ailments.ts)"]
-  EVENTS["Typed SimEvent Queue (src/sim/events.ts)"]
+  EVENTS["Typed SimEvent Queue (src/sim/world/events.ts)"]
 
   GLOW["Dynamic Player Light & TSL Emissive Glow (view/actors/playerGlow.ts)"]
   VFX["Pooled Quarks VFX & Troika WorldText (view/fx/)"]

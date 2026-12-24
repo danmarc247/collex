@@ -1,4 +1,4 @@
-import { hexDistance } from '../../hex';
+import { hexDistance } from '../../core';
 import { C_HEX_ROW, C_HEX_W, C_PACK_HALO, C_PACK_SEED_GAP, SEED_PAD_X, SEED_PAD_Y } from './constants';
 
 /** Keep the historical placement export bound to the shared odd-row metric. */

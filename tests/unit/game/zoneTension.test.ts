@@ -4,7 +4,7 @@ import type { PostControls } from '../../../src/engine/look';
 import { createFlashLimiter } from '../../../src/game/flashLimiter';
 import { createZoneTension } from '../../../src/game/game/zoneTension';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { Sim } from '../../../src/sim/sim';
+import type { Sim } from '../../../src/sim/world/sim';
 
 const HERO = { x: 3, z: 4 };
 

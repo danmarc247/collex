@@ -25,9 +25,8 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
-import { bothSidesAtOnce } from '../../../engine/materials/additive';
-import type { CameraBasis } from './shared';
-import { viewTime } from './shared';
+import { bothSidesAtOnce } from '../../../engine/materials';
+import { type CameraBasis, viewTime } from './shared';
 
 export const SHAPE = { dot: 0, streak: 1, bolt: 2, ring: 3, drop: 4, puff: 5 } as const;
 

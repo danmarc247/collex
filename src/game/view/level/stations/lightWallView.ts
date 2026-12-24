@@ -24,9 +24,9 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
+import type { FloatNode, Vec3Node } from '../../../../engine/fx';
 import { glowsLikeALamp } from '../../../../engine/glow';
-import { createAdditiveMaterial } from '../../../../engine/materials/additive';
+import { createAdditiveMaterial } from '../../../../engine/materials';
 import type { Level } from '../../../../sim/level';
 import { sampleFloorMask } from '../floor/floorMask';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';

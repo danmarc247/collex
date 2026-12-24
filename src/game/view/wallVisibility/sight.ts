@@ -1,5 +1,5 @@
 /** Whether walls stand between the camera and a point near the floor. Reads the level, allocates nothing. */
-import { worldToHex } from '../../../sim/hex';
+import { worldToHex } from '../../../sim/core';
 import { cellIndex, type Level, Tile } from '../../../sim/level';
 
 const cell = { col: 0, row: 0 };

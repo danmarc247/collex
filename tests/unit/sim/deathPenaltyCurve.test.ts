@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
 import { damageEnemy, hurtPlayer } from '../../../src/sim/systems/combat';
 import {
@@ -10,7 +9,8 @@ import {
   getSector1Progress,
   respawn,
 } from '../../../src/sim/systems/flow';
-import { Enemy, Position, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Position, Run } from '../../../src/sim/world/traits';
 import { inv, makeSim, runState } from './helpers';
 
 function killPlayer(sim: ReturnType<typeof makeSim>): void {

@@ -14,7 +14,6 @@ import type { ViewContext } from '../../src/game/view/types';
 import { AILMENT_BIT, type EnemyAilmentId } from '../../src/shared/ailments';
 import type { EnemyKind } from '../../src/shared/worldVocab';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
-import type { SimEvent } from '../../src/sim/events';
 import {
   applyEnemyAilmentBuildup,
   applyEnemyImpact,
@@ -22,7 +21,8 @@ import {
   resetEnemyAilments,
 } from '../../src/sim/systems/ailmentCombos';
 import { spawnEnemy } from '../../src/sim/systems/combat';
-import { Health } from '../../src/sim/traits';
+import type { SimEvent } from '../../src/sim/world/events';
+import { Health } from '../../src/sim/world/traits';
 
 const W = 960;
 const H = 540;

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { AILMENT_DEFS, applyAilmentBuildup, getAilmentState } from '../../../src/sim/systems/ailments';
 import { hurtPlayer } from '../../../src/sim/systems/combat';
 import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives';
-import { Health, Position, PrevPosition, Run } from '../../../src/sim/traits';
+import { Health, Position, PrevPosition, Run } from '../../../src/sim/world/traits';
 import { actions, hpOf, inv, makeSim, must, placePlayer, player, run, runState } from './helpers';
 
 function setup(inside = true) {

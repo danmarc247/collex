@@ -1,8 +1,12 @@
 /** Rig of the weapon rack and the pad: builds the parts, syncs and disposes them. */
 
 import * as THREE from 'three/webgpu';
-import { WEAPON_CLASSES, type WeaponClass } from '../../../../sim/items';
-import { MAX_RACK_CALIBRATION, type WeaponRackState } from '../../../../sim/items/weaponRack';
+import {
+  MAX_RACK_CALIBRATION,
+  WEAPON_CLASSES,
+  type WeaponClass,
+  type WeaponRackState,
+} from '../../../../sim/items';
 import { createRackBuildKit } from './buildKit';
 import { buildFrame } from './frame';
 import { RIG_INSPECTION_PAD_POSITION, SLOT_COUNT } from './layout.data';

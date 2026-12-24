@@ -1,6 +1,6 @@
-import type { SceneId } from '../../actions';
 import { activeSector } from '../../content/registry';
-import { Drop, Health, Player, Run } from '../../traits';
+import type { SceneId } from '../../world/actions';
+import { Drop, Health, Player, Run } from '../../world/traits';
 import { isOutpostOpen } from '../campaignGate';
 import { settleDeath } from '../deathPenalty';
 import {

@@ -2,16 +2,16 @@
 import type { Entity } from 'koota';
 import { DECAL, DecalBatch } from '../../../../src/game/view/fx/decals';
 import { SectorFx } from '../../../../src/game/view/fx/sectors';
-import { noActions } from '../../../../src/sim/actions';
 import { createSim } from '../../../../src/sim/create';
 import type { EnemyKind } from '../../../../src/sim/level';
-import { cellAt, lineOfSight, walkable } from '../../../../src/sim/nav';
-import type { Sim } from '../../../../src/sim/sim';
 import { step } from '../../../../src/sim/step';
 import { spawnEnemy } from '../../../../src/sim/systems/combat';
 import { authorizeSector3Outpost3, deploySector3Zone } from '../../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
-import { Enemy, Facing, Health, Position, PrevPosition } from '../../../../src/sim/traits';
+import { noActions } from '../../../../src/sim/world/actions';
+import { cellAt, lineOfSight, walkable } from '../../../../src/sim/world/nav';
+import type { Sim } from '../../../../src/sim/world/sim';
+import { Enemy, Facing, Health, Position, PrevPosition } from '../../../../src/sim/world/traits';
 import { refSim } from '../../sim/helpers';
 
 export type GalleryZone = 'bloom_gallery' | 'triptych_monolith' | 'polarized_prism';

@@ -1,5 +1,5 @@
+import type { Rng } from '../../../src/sim/core';
 import { generateItem, type InventoryState } from '../../../src/sim/items';
-import type { Rng } from '../../../src/sim/rng';
 
 /**
  * Puts the three other weapon classes in the bag and 40 Scrip in the purse. A new character owns

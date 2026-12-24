@@ -6,11 +6,11 @@ import { QUALITY } from '../../src/engine/quality';
 import { createActorsView } from '../../src/game/view/actors';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import { SUPPORT_ROLES } from '../../src/shared/supportRoles';
-import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { step } from '../../src/sim/step';
 import { damageEnemy, spawnEnemy } from '../../src/sim/systems/combat';
 import { setSupportRole } from '../../src/sim/systems/supportRoles';
+import { noActions } from '../../src/sim/world/actions';
 
 let renderer: THREE.WebGPURenderer;
 let ctx: ViewContext;

@@ -20,14 +20,14 @@ import { createInventory } from '../../../src/game/hud/inventory';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
-import { type Command, noActions } from '../../../src/sim/actions';
 import { createSim } from '../../../src/sim/create';
 import { scrapValue } from '../../../src/sim/economy';
 import { CURRENCY_NAMES } from '../../../src/sim/items/currencyNames';
 import { INVENTORY_CAPACITY, type Item, type ItemSlot, type Tier } from '../../../src/sim/items/types';
 import { step } from '../../../src/sim/step';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
-import { Inventory } from '../../../src/sim/traits';
+import { type Command, noActions } from '../../../src/sim/world/actions';
+import { Inventory } from '../../../src/sim/world/traits';
 
 class StubClassList {
   private readonly set = new Set<string>();

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import {
@@ -11,7 +10,8 @@ import {
 } from '../../../src/sim/systems/chassisProfiles';
 import { damageEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
 import { inventory, type SimInternal } from '../../../src/sim/systems/internal';
-import { Enemy, Health, Player, Position, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Player, Position, Run } from '../../../src/sim/world/traits';
 import { hpOf, must, player, playerPos, playerRec, refSim } from './helpers';
 
 function setupCombatSim(profileId: ChassisProfileId, level: number): SimInternal {

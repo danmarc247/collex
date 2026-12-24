@@ -1,8 +1,8 @@
 /** Whose turn it is to attack: the pass before the enemy loop that feeds `MarkedAttacks`. */
 import type { Entity } from 'koota';
-import { lineOfSight } from '../nav';
-import { Position, Projectile } from '../traits';
 import { DODGE, type EnemyStats } from '../tuning';
+import { lineOfSight } from '../world/nav';
+import { Position, Projectile } from '../world/traits';
 import { bossCanReach, bossMarkNear } from './bossAttackRange';
 import { getActiveLiveBossTelegraphs, getLiveBossState } from './bossChoreography';
 import { getEnemyLiveState } from './combat';

@@ -2,15 +2,16 @@
 
 import './skillNumbers.css';
 import { affixText, ITEM_SLOTS } from '../../sim/items';
-import { skillCooldownSteps } from '../../sim/sheetNumbers';
 import {
   conditionalAffixes,
   type Equipped,
   type LoadoutPreview,
   previewLoadout,
   previewSkill,
-} from '../../sim/systems/loadoutPreview';
-import { SKILL_DEFS, type SkillId } from '../../sim/systems/skills';
+  SKILL_DEFS,
+  type SkillId,
+  skillCooldownSteps,
+} from '../../sim/systems';
 import { fmt1 } from './character/characterMath';
 import { h } from './dom';
 import { hitText } from './inventory/comparison';

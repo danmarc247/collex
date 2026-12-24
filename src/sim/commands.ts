@@ -1,36 +1,36 @@
-import { type Actions, noActions } from './actions';
 import { applyDebugCommand, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand, scrapValue } from './economy';
 import { exchangeSocketGem, findOwned, toggleItemLock } from './items';
-import { applyAilmentBuildup } from './systems/ailments';
 import {
+  applyAilmentBuildup,
+  applyHubStorageCommand,
+  assignSkillToSlot,
   CHASSIS_PROFILES,
+  creditOutpostCalibration,
+  dropForeignChassisSkills,
+  emit,
+  finaleSay,
   getActiveChassisProfile,
   getChassisRespecCost,
-  normalizeCharacterLevel,
-  setActiveChassisProfile,
-} from './systems/chassisProfiles';
-import { finaleSay } from './systems/finaleRuntime';
-import {
+  getSkillLoadout,
   hasEquipmentChanged,
+  inventory,
+  MANUAL_GEAR_PICKUP_RADIUS,
+  normalizeCharacterLevel,
+  pickupNearestItemDrop,
   refreshStats,
   restockLevel,
+  run,
+  type SimInternal,
+  type SkillSlotIndex,
+  setActiveChassisProfile,
   simCommand,
+  swapSkillSlots,
   syncPassivesForLevel,
   updateNear,
   vendorStock,
-} from './systems/flow';
-import { applyHubStorageCommand } from './systems/hubStorage';
-import { emit, inventory, run, type SimInternal } from './systems/internal';
-import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop } from './systems/loot';
-import { creditOutpostCalibration } from './systems/outpostCommands';
-import {
-  assignSkillToSlot,
-  dropForeignChassisSkills,
-  getSkillLoadout,
-  type SkillSlotIndex,
-  swapSkillSlots,
-} from './systems/skills';
+} from './systems';
+import { type Actions, noActions } from './world/actions';
 
 function isSkillSlot(slot: number): slot is SkillSlotIndex {
   return Number.isInteger(slot) && slot >= 0 && slot < 4;

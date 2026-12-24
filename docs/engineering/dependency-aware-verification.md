@@ -6,7 +6,7 @@
 
 ## 1. Purpose
 
-Collex pairs deterministic simulation with multi-agent development. Previously, verification was binary: either an agent guessed a partial test subset by hand, or it ran the entire `npm run verify` chain regardless of whether a change edited [`INTENTION.md`](../../INTENTION.md) or `src/sim/tuning.ts`.
+Collex pairs deterministic simulation with multi-agent development. Previously, verification was binary: either an agent guessed a partial test subset by hand, or it ran the entire `npm run verify` chain regardless of whether a change edited [`INTENTION.md`](../../INTENTION.md) or `src/sim/tuning/index.ts`.
 
 Dependency-aware verification combines **static import analysis**, **logical project graphs**, **observed runtime test dependencies**, **OpenSpec traceability**, and **OPA Rego v1 policy evaluation** so agents and CI can compute proportional verification plans while failing closed on uncertainty and preserving `npm run verify` untouched.
 
@@ -231,7 +231,7 @@ an explicit reason and a broader plan. The exact fallback depends on the missing
 ## 12. Known Limitations
 
 1. **Implicit ECS & Event Coupling:** `dependency-cruiser` and Nx cannot trace runtime state flows through Koota ECS traits (`Run.friction`), `SimEvent` discriminated unions, or `story/globals.ink` variable mirrors.
-2. **Barrel Amplification:** Files exporting many unrelated constants (such as [`src/sim/tuning.ts`](../../src/sim/tuning.ts)) cause static file-level import analysis to over-approximate downstream impact across views and AI modules.
+2. **Barrel Amplification:** Files exporting many unrelated constants (such as [`src/sim/tuning/index.ts`](../../src/sim/tuning/index.ts)) cause static file-level import analysis to over-approximate downstream impact across views and AI modules.
 3. **Vitest Recording Scope:** `experimental.recordDependencies` tracks Node unit tests only—not Chromium browser tests (`vitest.browser.config.ts`), Playwright E2E tests (`playwright.config.ts`), or conditional dynamic `import()` branches not hit during test execution.
 4. **No GPU on CI Runners:** CI software rendering (`?forceWebGL=1` / SwiftShader) cannot verify real WebGPU rendering, shader visual fidelity, or `GAME.md` hardware frame budgets; look/feel sign-off remains a human gate on real GPU hardware (`AGENTS.md`).
 5. **Coarse Nx Project Granularity:** Logical `project.json` boundaries group subsystems without splitting directories; editing one file in `src/sim/` marks the entire `sim` project affected at the Nx layer.

@@ -1,8 +1,8 @@
 /** The barrage of an arbiter in Sector V: its shield breaks, it takes its turn, warns and fires. */
 import type { Entity } from 'koota';
-import { ACT5_ENEMY_ROSTER } from '../enemies/act5CollapseRoster';
+import { ACT5_ENEMY_ROSTER } from '../enemies';
 import type { EnemyKind } from '../level';
-import { Position } from '../traits';
+import { Position } from '../world/traits';
 import { startMarkedAbility } from './abilityTurns';
 import { enemyDamage } from './combat';
 import { emit, type SimInternal } from './internal';

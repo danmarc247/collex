@@ -1,8 +1,8 @@
-import { hexToWorld } from '../../hex';
+import { hexToWorld } from '../../core';
 import { DEG } from '../../math/angles';
-import { lineOfSight, walkable } from '../../nav';
-import { Facing, Position } from '../../traits';
 import { ENEMY_STATS } from '../../tuning';
+import { lineOfSight, walkable } from '../../world/nav';
+import { Facing, Position } from '../../world/traits';
 import { circleFree } from '../collide';
 import type { SimInternal } from '../internal';
 import { BOSS_SPAWN_AHEAD_MAX_M, BOSS_SPAWN_AHEAD_MIN_M } from './specs';

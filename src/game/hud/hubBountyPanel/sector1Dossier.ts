@@ -1,7 +1,7 @@
 /** Sector 01 threat dossier: rarity ceiling, active Rare affixes and the capstone boss. */
 
 import { TIER_NAMES } from '../../../sim/items';
-import type { Sector1ThreatDossier } from '../../../sim/systems/hubBounties';
+import type { Sector1ThreatDossier } from '../../../sim/systems';
 import { clear, h, setText, toggleClass } from '../dom';
 import { renderAffixCard } from './cards';
 

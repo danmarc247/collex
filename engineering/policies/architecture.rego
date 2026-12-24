@@ -43,7 +43,7 @@ is_sim_file(file) if {
 }
 
 is_sim_tuning_file(file) if {
-	file == "src/sim/tuning.ts"
+	file == "src/sim/tuning/index.ts"
 }
 
 is_sim_tuning_file(file) if {

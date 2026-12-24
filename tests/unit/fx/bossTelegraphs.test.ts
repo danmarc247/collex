@@ -10,7 +10,7 @@ import {
   BOSS_PATTERN_IDS,
   type BossPatternId,
   createBossAttackInstance,
-} from '../../../src/sim/ai/bossChoreography';
+} from '../../../src/sim/enemies/bossChoreography';
 
 describe('createBossTelegraphRenderer', () => {
   test('mounts all 4 WebGPU-native telegraph groups cleanly and hides them when idle', () => {

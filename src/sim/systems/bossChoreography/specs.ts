@@ -1,6 +1,4 @@
-import type { BossPatternId, BossPhase } from '../../ai/bossChoreography';
-import type { Act2BossPatternId } from '../../enemies/act2FoundryRoster';
-import { TILESET_ECOLOGIES } from '../../enemies/ecology';
+import { type Act2BossPatternId, type BossPatternId, type BossPhase, TILESET_ECOLOGIES } from '../../enemies';
 
 /** The entity's own id; the bits above it hold the world and would break determinism. */
 export const ENTITY_ID_MASK = 0xfffff;

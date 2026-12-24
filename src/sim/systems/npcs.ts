@@ -1,12 +1,12 @@
-import type { SceneId } from '../actions';
-import { operatorRoutes } from '../level/hubs/npcRoutes';
-import { walkable } from '../nav';
-import { stepFieldEncounters } from '../npc/fieldEncounters';
+import { operatorRoutes } from '../level';
 import { fieldEncountersFor } from '../npc/fieldEncountersFor';
 import { createHubNpcSim, stepHubNpcs, syncHubNpcPostFinaleMode } from '../npc/hubNpcs';
-import { createSense, hearEvent, seeStep } from '../npc/perception';
 import { advanceCrew, advanceOperator, createCrew, createRoute, face } from '../npc/routines';
-import { Clock, Npc, Player, Position, Run } from '../traits';
+import type { SceneId } from '../world/actions';
+import { stepFieldEncounters } from '../world/fieldEncounters';
+import { walkable } from '../world/nav';
+import { createSense, hearEvent, seeStep } from '../world/perception';
+import { Clock, Npc, Player, Position, Run } from '../world/traits';
 
 import { must, type NpcRuntime, type SimInternal } from './internal';
 

@@ -1,6 +1,6 @@
 import type { Level } from '../level';
-import { Player } from '../traits';
 import { HAZARD } from '../tuning';
+import { Player } from '../world/traits';
 import { hurtPlayer } from './combat';
 import { hazardCause } from './damageCause';
 import { must, type SimInternal } from './internal';

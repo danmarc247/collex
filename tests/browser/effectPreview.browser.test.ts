@@ -7,7 +7,7 @@ import { createEffectPreview } from '../../src/game/view/actors/effectPreview';
 import { PLAYER_LIGHT_NAME } from '../../src/game/view/actors/playerGlow';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { Level } from '../../src/sim/level/schema';
-import type { Sim } from '../../src/sim/sim';
+import type { Sim } from '../../src/sim/world/sim';
 import {
   Facing,
   Health,
@@ -17,7 +17,7 @@ import {
   PrevPosition,
   Run,
   Velocity,
-} from '../../src/sim/traits';
+} from '../../src/sim/world/traits';
 
 /** Change debug-menu-vfx-catalog-and-triggers: previews run through the real effects of the figures. */
 function fakeSim(world: World): Sim {

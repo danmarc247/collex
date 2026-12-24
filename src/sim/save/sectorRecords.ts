@@ -1,9 +1,9 @@
 /** Compatibility boundary for named progress fields and per-sector save records. */
 import { getSectorModule, listSectorModules } from '../content/registry';
-import type { Sim } from '../sim';
+import type { ExtendedSaveData } from '../systems/saveBridges/types';
+import type { Sim } from '../world/sim';
 import { cloneRecords, isPlainRecord, type SectorRecords } from './records';
 import { SectorProgressSaveSchema } from './schemas/sector1';
-import type { ExtendedSaveData } from './types';
 
 const unknownRecords = new WeakMap<Sim, { progress: SectorRecords; transient: SectorRecords }>();
 

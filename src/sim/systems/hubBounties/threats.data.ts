@@ -1,5 +1,5 @@
 /** The enemy traits and the last boss of Sector I, as the threat dossier shows them. */
-import { BOSS_PHASE_THRESHOLDS } from '../../ai/bossChoreography';
+import { BOSS_PHASE_THRESHOLDS } from '../../enemies';
 import type { Tier } from '../../items';
 import { SECTOR1_ZONE_BOSS_SPECS } from '../bossChoreography/specs';
 

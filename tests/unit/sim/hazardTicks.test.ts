@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { type Act2FoundryHazardState, transitionAct2Zone } from '../../../src/sim/systems/act2FoundryHazards';
 import { deploySector2Zone, loadLevel } from '../../../src/sim/systems/flow';
 import { hazardDamageStep } from '../../../src/sim/systems/hazardTicks';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Enemy, Health, Player } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Player } from '../../../src/sim/world/traits';
 
 let sim: SimInternal | null = null;
 afterEach(() => {

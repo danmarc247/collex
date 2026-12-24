@@ -3,7 +3,7 @@
  * the minimap keeps on its own (trail, visited rooms, waypoint). Nothing here touches the
  * simulation; `hudSync.ts` only hands plain numbers to `createThreatMemory` and `packCentres`.
  */
-import { worldToHex } from '../../../sim/hex';
+import { worldToHex } from '../../../sim/core';
 import { GEOMETRY, pingAlpha } from './geometry';
 
 /** A level room as the minimap needs it: a cell rectangle (hex col/row) and its role. */

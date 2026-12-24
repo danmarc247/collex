@@ -11,6 +11,7 @@ import {
 } from '../../../src/engine/audio/sounds';
 import { type BuildSamples, levels, renderSound } from '../../../src/engine/audio/synth';
 import { createSim } from '../../../src/sim/create';
+import { ENEMY_AFFIX_IDS } from '../../../src/sim/enemies/enemyAffixes';
 import { registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import {
   damageEnemy,
@@ -21,7 +22,6 @@ import {
   spawnZoneBossAheadOfPlayer,
   wakePack,
 } from '../../../src/sim/systems/combat';
-import { ENEMY_AFFIX_IDS } from '../../../src/sim/systems/enemyAffixes';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { spawnDrops } from '../../../src/sim/systems/loot';
 import {
@@ -30,7 +30,7 @@ import {
   createTrapSimState,
   damageCover,
 } from '../../../src/sim/systems/trapsAndDestructibles';
-import { Health, Position, Run } from '../../../src/sim/traits';
+import { Health, Position, Run } from '../../../src/sim/world/traits';
 
 /** Deterministic Node-safe zzfx sample builder for verifying zzfx-only and hybrid sound definitions. */
 const nodeZzfxBuild: BuildSamples = (...params) => {

@@ -2,9 +2,9 @@
 import * as THREE from 'three/webgpu';
 import type { Pipeline } from '../../engine/look';
 import type { StatsOverlay } from '../../engine/statsOverlay';
-import type { SimEvent } from '../../sim/events';
 import { observeWorld, withObservationFrame } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
+import type { SimEvent } from '../../sim/world/events';
+import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';

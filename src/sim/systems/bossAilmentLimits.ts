@@ -1,7 +1,7 @@
 /** Ailments and stuns work on bosses too, but weaker. Spec: enemy-ailment-combos. */
 import type { Entity } from 'koota';
-import { Clock, Enemy, type EnemyAnim, Health } from '../traits';
 import { ENEMY } from '../tuning';
+import { Clock, Enemy, type EnemyAnim, Health } from '../world/traits';
 import { must, type SimInternal } from './internal';
 
 export const BOSS_AILMENT_LIMITS = {

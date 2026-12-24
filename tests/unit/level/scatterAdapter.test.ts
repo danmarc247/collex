@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { Claimed, Route, Spacing } from '../../../src/sim/level/scatterAdapter';
-import { createRng } from '../../../src/sim/rng';
 
 test('only the adapter imports the exact locked release', () => {
   const name = '@homie-rocks/scatter';

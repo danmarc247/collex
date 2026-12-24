@@ -1,7 +1,6 @@
-import type { SpeciesSpec, TilesetEcology } from '../../enemies/ecology';
-import { hexToWorld } from '../../hex';
+import { hexToWorld, type Rng } from '../../core';
+import type { SpeciesSpec, TilesetEcology } from '../../enemies';
 import { round2 } from '../../math/rounding';
-import type { Rng } from '../../rng';
 import type { LevelBuilder } from '../builder';
 import { type PackRole, TEMPLATES, type TemplateId } from '../placementTuning';
 import { blockWorldSeed, stampHalo } from './grid';

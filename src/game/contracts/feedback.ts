@@ -1,5 +1,5 @@
 /** Event feedback, before the screen flash safety limiter. */
-import type { SimEvent } from '../../sim/events';
+import type { SimEvent } from '../../sim/world/events';
 
 export interface Feedback {
   /** steps of hit-stop requested by events of this frame (0..4) */

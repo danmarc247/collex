@@ -3,7 +3,7 @@
  * emitters, shield plates and the devices that show an elite's affix. Front is +z.
  */
 import type * as THREE from 'three/webgpu';
-import { HEX_R } from '../../../../../sim/hex';
+import { HEX_R } from '../../../../../sim/core';
 import { PartKit } from '../../../level/kit/partKit';
 import { AMBER, BLACK, bolt, brushed, COPPER, cast, copper, dark, GUNMETAL, lamp, STEEL } from './metal';
 

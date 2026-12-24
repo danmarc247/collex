@@ -5,7 +5,7 @@ import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
   normalizeCharacterLevel,
-} from '../../../../sim/systems/chassisProfiles';
+} from '../../../../sim/systems';
 import { updateActiveSlotChassisProfile } from '../../../contracts/rosterStorage';
 import { outpostAt } from '../../../outpostNames';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass, trapTab } from '../../dom';

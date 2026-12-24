@@ -8,7 +8,7 @@ import { createHudSync } from '../../../src/game/hudSync';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { CHASSIS_MID_STAGE_LEVEL, setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
 import { assignSkillToSlot, swapSkillSlots } from '../../../src/sim/systems/skills';
-import { Run } from '../../../src/sim/traits';
+import { Run } from '../../../src/sim/world/traits';
 
 class StubClassList {
   private readonly set = new Set<string>();

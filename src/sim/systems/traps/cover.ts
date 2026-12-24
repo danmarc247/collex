@@ -1,6 +1,6 @@
-import { Paint } from '../../events';
+import { createRng, deriveSeed } from '../../core';
 import { round4 } from '../../math/rounding';
-import { createRng, deriveSeed } from '../../rng';
+import { Paint } from '../../world/events';
 import { SECTOR_HAZARD_SCALES } from './tuning.data';
 import type { DebrisPiece, DestructibleCover, TrapLootEntry, TrapSimState } from './types';
 

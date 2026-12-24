@@ -1,7 +1,7 @@
 /** Where the hero is on screen: between the last two simulation steps. */
 
 import { observeWorld } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
+import type { Sim } from '../../sim/world/sim';
 import type { Point } from './targets';
 
 export interface HeroPosition {

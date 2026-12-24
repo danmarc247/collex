@@ -6,7 +6,7 @@ import {
   type HubBountiesState,
   type Sector1DeploymentOption,
   type Sector1ThreatDossier,
-} from '../../../sim/systems/hubBounties';
+} from '../../../sim/systems';
 import { outpostAt } from '../../outpostNames';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, trapTab } from '../dom';
 import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from '../scopedStyle';

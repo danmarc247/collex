@@ -6,6 +6,7 @@
  *
  * The parts are in `outpostServices/`; this file keeps the import path and the exports.
  */
+export type { OutpostCraftOrder, OutpostCraftRequest } from '../world/craftOrder';
 
 export {
   getOutpostMaxCalibrationPip,
@@ -13,12 +14,7 @@ export {
 } from './outpostServices/calibration';
 export { CALIBRATION_TIER_SPECS, type CalibrationTierSpec } from './outpostServices/calibration.data';
 export { executeOutpostRecipe } from './outpostServices/crafting';
-export type {
-  OutpostCraftFailureReason,
-  OutpostCraftOrder,
-  OutpostCraftRequest,
-  OutpostCraftResult,
-} from './outpostServices/crafting/kit';
+export type { OutpostCraftFailureReason, OutpostCraftResult } from './outpostServices/crafting/kit';
 export { canAffordServiceCost } from './outpostServices/currency';
 export {
   getOutpost2HubHudState,

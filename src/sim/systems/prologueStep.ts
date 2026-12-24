@@ -5,8 +5,8 @@
  */
 
 import type { Item } from '../items';
-import { PROLOGUE_ZONE_ID, prologuePlacesReached } from '../level/prologueCorridor';
-import { Drop, Enemy, Player, Position, PrevPosition, Run } from '../traits';
+import { PROLOGUE_ZONE_ID, prologuePlacesReached } from '../level';
+import { Drop, Enemy, Player, Position, PrevPosition, Run } from '../world/traits';
 import { emit, inventory, run, type SimInternal } from './internal';
 import {
   advancePrologue,

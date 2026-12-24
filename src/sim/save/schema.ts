@@ -1,12 +1,10 @@
 /** The save format. Every field after `run` came later and is optional, so older files stay valid. */
 import { z } from 'zod';
-import { OutpostServicesStateSchema } from '../economy/outpostServices';
-import { RarityPacingSchema } from '../items/rarityPacing';
+import { OutpostServicesStateSchema } from '../economy';
+import { RarityPacingSchema } from '../items';
 import { HubTelemetryWallSchema } from '../npc/hubProgression';
-import { ChassisProfileIdSchema } from '../systems/chassisProfiles';
-import { HubBountiesSchema } from '../systems/hubBounties';
-import { xpForLevel } from '../systems/rating';
-import { zoneSaveShape } from '../systems/zoneSave';
+import { ChassisProfileIdSchema, HubBountiesSchema, xpForLevel, zoneSaveShape } from '../systems';
+import type { ExtendedSaveData } from '../systems/saveBridges/types';
 import { XP } from '../tuning';
 import { Count, InventorySchema } from './schemas/inventory';
 import { PrologueSaveSchema } from './schemas/prologue';
@@ -24,7 +22,6 @@ import {
   StashSaveSchema,
   WeaponRackSaveSchema,
 } from './schemas/storage';
-import type { ExtendedSaveData } from './types';
 
 /** Save format 2 adds character level and XP. Format 1 saves load as level 1 with 0 XP. */
 export const SAVE_VERSION = 2;

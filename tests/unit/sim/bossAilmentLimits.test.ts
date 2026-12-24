@@ -16,8 +16,8 @@ import { BOSS_AILMENT_LIMITS } from '../../../src/sim/systems/bossAilmentLimits'
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
 import { skillAilments } from '../../../src/sim/systems/playerAilments';
-import { Enemy, Health, Run } from '../../../src/sim/traits';
 import { ENEMY } from '../../../src/sim/tuning';
+import { Enemy, Health, Run } from '../../../src/sim/world/traits';
 import { actions, invulnerable, must, refSim, run, runState, spawn } from './helpers';
 
 const KINDS = [

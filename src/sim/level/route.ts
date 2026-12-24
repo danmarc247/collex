@@ -1,4 +1,4 @@
-import { HEX_DIRS, hexToWorld, worldToHex } from '../hex';
+import { HEX_DIRS, hexToWorld, worldToHex } from '../core';
 import { type Level, Tile } from './schema';
 
 /** Shortest way over the floor from the start to the exit in metres, cell by cell; empty if there is none. */

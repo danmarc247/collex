@@ -1,8 +1,7 @@
 import type { Entity } from 'koota';
-import { isPointInBossAttack } from '../../ai/bossChoreography';
-import type { Act2EnemyKind } from '../../enemies/act2FoundryRoster';
+import { type Act2EnemyKind, isPointInBossAttack } from '../../enemies';
 import type { EnemyKind } from '../../level';
-import { Enemy, Position } from '../../traits';
+import { Enemy, Position } from '../../world/traits';
 import { applyAilmentBuildup } from '../ailments';
 import type { Target } from '../attackTurns';
 import { drainPendingBossAddSpawns, drainPendingBossAttackEffects } from '../bossChoreography';

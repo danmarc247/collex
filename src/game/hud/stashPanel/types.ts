@@ -1,7 +1,12 @@
 /** View model, callbacks and interface of the stash panel. */
 
-import type { LoadoutPreset } from '../../../sim/economy/loadouts';
-import type { BulkScrapResult, QuickPrepSummary, StashItem, StashState } from '../../../sim/economy/stash';
+import type {
+  BulkScrapResult,
+  LoadoutPreset,
+  QuickPrepSummary,
+  StashItem,
+  StashState,
+} from '../../../sim/economy';
 
 export type StashData = StashState;
 

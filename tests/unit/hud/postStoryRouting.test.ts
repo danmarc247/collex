@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createHubInteractionRouter } from '../../../src/game/hud/hubInteractionRouter';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { StationKind } from '../../../src/sim/level/schema';
-import type { Sim } from '../../../src/sim/sim';
 import { loadLevel } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
+import type { Sim } from '../../../src/sim/world/sim';
 
 const sims: Sim[] = [];
 afterEach(() => {

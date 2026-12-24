@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { createHubInteractionRouter } from '../../src/game/hud/hubInteractionRouter';
-import { noActions } from '../../src/sim/actions';
+import { createRng } from '../../src/sim/core';
 import { createSim, destroySim } from '../../src/sim/create';
 import { addItem, generateItem, INVENTORY_CAPACITY, type Item } from '../../src/sim/items';
-import { createRng } from '../../src/sim/rng';
 import { parseSave, toSave } from '../../src/sim/save';
-import type { Sim } from '../../src/sim/sim';
 import { step } from '../../src/sim/step';
 import { deploySector1Zone, travel } from '../../src/sim/systems/flow';
 import type { SimInternal } from '../../src/sim/systems/internal';
-import { Enemy, Health, Inventory, Position } from '../../src/sim/traits';
+import { noActions } from '../../src/sim/world/actions';
+import type { Sim } from '../../src/sim/world/sim';
+import { Enemy, Health, Inventory, Position } from '../../src/sim/world/traits';
 
 /* Collex-xkx1: every button of the stash locker and the bounty board, pressed in the real HUD with the
    real router and simulation behind it. The "disk" is what the game would have saved last. */

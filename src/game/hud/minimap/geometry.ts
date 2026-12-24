@@ -6,7 +6,7 @@
  * a world offset (dx, dz) lands at radar pixel offset (rx, ry) = R(a) * (dx, dz) * scale.
  * Rim angles are canvas angles: 0 at 3 o'clock, PI/2 at 6 o'clock.
  */
-import { hexToWorld, worldToHex } from '../../../sim/hex';
+import { hexToWorld, worldToHex } from '../../../sim/core';
 
 /** Discrete corner-radar zoom scales (px/m): wide, standard, close. */
 export const RADAR_ZOOM_STEPS = [2.2, 3.4, 5.0] as const;

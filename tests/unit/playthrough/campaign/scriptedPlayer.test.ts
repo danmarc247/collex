@@ -2,11 +2,11 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { destroySim } from '../../../../src/sim/create';
 import { generateItem, type WeaponClass } from '../../../../src/sim/items';
-import { cellAt } from '../../../../src/sim/nav';
 import { hurtPlayer, spawnEnemy } from '../../../../src/sim/systems/combat';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { spawnDrops } from '../../../../src/sim/systems/loot';
-import { Enemy, Health, Inventory, Position, Run } from '../../../../src/sim/traits';
+import { cellAt } from '../../../../src/sim/world/nav';
+import { Enemy, Health, Inventory, Position, Run } from '../../../../src/sim/world/traits';
 import { saveAt } from '../../fixtures/campaignRoute';
 import { makeSim, must, refSim } from '../../sim/helpers';
 import { gateTo, newCharacter } from './campaign';

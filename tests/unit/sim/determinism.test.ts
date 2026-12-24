@@ -1,11 +1,11 @@
 import * as fc from 'fast-check';
 import { describe, expect, test, vi } from 'vitest';
-import type { SceneId } from '../../../src/sim/actions';
-import { type Actions, noActions } from '../../../src/sim/actions';
+import { hashString } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { hashString } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
+import type { SceneId } from '../../../src/sim/world/actions';
+import { type Actions, noActions } from '../../../src/sim/world/actions';
 
 type Input = { moveX: number; moveZ: number; attack: boolean; dodge: boolean; aim: number; steps: number };
 

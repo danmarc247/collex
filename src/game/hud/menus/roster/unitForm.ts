@@ -1,6 +1,6 @@
 /** Form for a new unit: callsign, chassis profile, confirm or cancel. */
 
-import { CHASSIS_PROFILE_IDS, CHASSIS_PROFILES } from '../../../../sim/systems/chassisProfiles';
+import { CHASSIS_PROFILE_IDS, CHASSIS_PROFILES } from '../../../../sim/systems';
 import { createCharacterInSlot, MAX_CALLSIGN_LENGTH } from '../../../contracts/rosterStorage';
 import { removeSaveCopies } from '../../../storage';
 import { h } from '../../dom';

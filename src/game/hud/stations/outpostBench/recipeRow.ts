@@ -1,6 +1,8 @@
 /** A recipe of the catalogue as a row: its name, its price and why it is refused. */
-import { OUTPOST_RECIPE_CATALOG, type OutpostCraftOrder } from '../../../../sim/economy/outpostServices';
+
+import { OUTPOST_RECIPE_CATALOG } from '../../../../sim/economy';
 import type { Item } from '../../../../sim/items';
+import type { OutpostCraftOrder } from '../../../../sim/world/craftOrder';
 import { h } from '../../dom';
 import { craftOffer } from '../../prices';
 import { type OutpostCtx, order, serviceRow } from '../outpostRows';

@@ -1,11 +1,11 @@
 /** The shared Zone rules of Sectors IV and V, beyond what sectorTransitions.test.ts plays through. */
 import { describe, expect, test } from 'vitest';
-import { ensureBuiltInSectorsRegistered } from '../../../src/sim/content';
+import { ensureBuiltInSectorsRegistered } from '../../../src/sim/sectors';
 import { step } from '../../../src/sim/step';
 import { deployLateZone, getLateFloorDescent } from '../../../src/sim/systems/flow';
 import { LATE_ZONES, lateBossLevel, lateZoneLevel } from '../../../src/sim/systems/lateSectorProgress';
-import { Enemy, Health, Run } from '../../../src/sim/traits';
-import { isFoundryGround } from '../../../src/sim/zones/foundryGround';
+import { isFoundryGround } from '../../../src/sim/systems/zones/foundryGround';
+import { Enemy, Health, Run } from '../../../src/sim/world/traits';
 import { saveAt } from '../fixtures/campaignRoute';
 import { actions, invulnerable, makeSim, must, run, runState } from './helpers';
 

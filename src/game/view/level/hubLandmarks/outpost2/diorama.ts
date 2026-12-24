@@ -1,7 +1,7 @@
 /** Foundry hologram of Outpost II: pedestal, hologram, zone nodes and capstone core. */
 
 import * as THREE from 'three/webgpu';
-import { createTerminalHologramMaterial } from '../../../../../engine/materials/terminalHologram';
+import { createTerminalHologramMaterial } from '../../../../../engine/materials';
 import type { BuildKit } from '../buildKit';
 import { cellToWorld } from '../cells';
 import { SECTOR_02_DIORAMA_ZONES, SECTOR_02_ZONE_COUNT } from '../outpost2.data';

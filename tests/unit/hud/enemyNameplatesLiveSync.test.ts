@@ -5,7 +5,7 @@ import { type EnemyBarView, MAX_NAMEPLATE_RANGE_M } from '../../../src/game/hud/
 import { createHudSync, HUD_SYNC } from '../../../src/game/hudSync';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { setEnemyLiveState } from '../../../src/sim/systems/combat';
-import { Drop, Enemy, Health, Position } from '../../../src/sim/traits';
+import { Drop, Enemy, Health, Position } from '../../../src/sim/world/traits';
 
 function setupRigAt(focus: { x: number; z: number }) {
   const rig = createCameraRig(1);

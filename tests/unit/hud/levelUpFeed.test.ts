@@ -2,11 +2,11 @@ import { expect, test } from 'vitest';
 import { resolveSound, SOUNDS } from '../../../src/engine/audio/sounds';
 import { createLevelUpFeed, LEVEL_UP_LINE_SECONDS } from '../../../src/game/hudSync/levelUp';
 import { describeUnlock } from '../../../src/game/hudSync/unlockText';
-import type { SimEvent } from '../../../src/sim/events';
 import { TIER_NAMES } from '../../../src/sim/items';
 import { CHASSIS_PROFILES } from '../../../src/sim/systems/chassisProfiles';
 import { CHASSIS_SKILL_UNLOCKS, SKILL_DEFS } from '../../../src/sim/systems/skills';
 import { PASSIVE_DEFS } from '../../../src/sim/systems/survivalPassives';
+import type { SimEvent } from '../../../src/sim/world/events';
 
 const up = (from: number, to: number, ...unlocks: string[]): SimEvent => ({
   type: 'levelUp',

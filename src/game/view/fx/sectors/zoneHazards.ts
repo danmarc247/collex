@@ -15,7 +15,7 @@ import {
   type LateHazardKind,
   type LateHazardSpec,
   type LateZoneHazards,
-} from '../../../../sim/systems/lateZoneHazards';
+} from '../../../../sim/systems';
 import type { SectorEffects, SectorFrame } from './frame';
 import { HardwareBatch } from './hardwareBatch';
 import { type HazardLayout, HazardLayouts } from './hazardLayout';

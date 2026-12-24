@@ -1,6 +1,6 @@
 /** Starts a Zone of Sector I: Corroded Noir, Subdeck Media, Cyanotype Vault. */
-import type { Sim } from '../../../sim';
-import { Clock, Position, Run } from '../../../traits';
+import type { Sim } from '../../../world/sim';
+import { Clock, Position, Run } from '../../../world/traits';
 import {
   collectLiveHostiles,
   type DeploySector1ZoneOptions,

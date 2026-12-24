@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { observeWorld } from '../../../../sim/observations';
-import type { Sim } from '../../../../sim/sim';
+import type { Sim } from '../../../../sim/world/sim';
 import type { DecalBatch } from '../decals';
 import { bossShock } from './bossShock';
 import { playerPosition, type SectorFrame } from './frame';

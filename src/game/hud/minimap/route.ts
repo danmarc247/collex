@@ -1,6 +1,6 @@
-import { cellAt, fillField, type NavGrid, UNREACHABLE } from '../../../sim/nav';
-import { routeBetween } from '../../../sim/route';
 import { NAV } from '../../../sim/tuning';
+import { cellAt, fillField, type NavGrid, UNREACHABLE } from '../../../sim/world/nav';
+import { routeBetween } from '../../../sim/world/route';
 
 type Point = { x: number; z: number };
 export type RouteGrid = Pick<NavGrid, 'w' | 'h' | 'walk'>;

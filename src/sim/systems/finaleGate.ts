@@ -1,5 +1,5 @@
 /** The gate of the arena: shut until the Pale Sovereign is down, then the way back to Outpost V. */
-import { Run } from '../traits';
+import { Run } from '../world/traits';
 import { loadLevel, resolveHubDepth } from './flowState';
 import { emit, run, type SimInternal } from './internal';
 

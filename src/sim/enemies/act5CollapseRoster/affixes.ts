@@ -1,6 +1,6 @@
 /** Sector V rare affixes: lookup and elite roll. */
 
-import { createRng, deriveSeed } from '../../rng';
+import { createRng, deriveSeed } from '../../core';
 import { ACT5_AFFIX_ALIASES, ACT5_AFFIX_DEFS, type Act5AffixDef } from './affixes.data';
 import { ACT5_AFFIX_IDS } from './ids';
 

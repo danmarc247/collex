@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
-import { cellAt, fillField, UNREACHABLE } from '../../../src/sim/nav';
 import { step } from '../../../src/sim/step';
+import { noActions } from '../../../src/sim/world/actions';
+import { cellAt, fillField, UNREACHABLE } from '../../../src/sim/world/nav';
 import { deployZone, descend, descentOf, killAll } from '../fixtures/campaignRun';
 import { makeSim, must, placePlayer } from './helpers';
 

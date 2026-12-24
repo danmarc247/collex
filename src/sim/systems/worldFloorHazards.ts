@@ -1,7 +1,6 @@
 /** What the floor hazards do to the player, the enemies and the props of the running level. */
-import type { Sim } from '../sim';
-import { Body, Enemy, Health, Player, Position } from '../traits';
-import { isFoundryGround } from '../zones/foundryGround';
+import type { Sim } from '../world/sim';
+import { Body, Enemy, Health, Player, Position } from '../world/traits';
 import { evaluateSlagVentExposure } from './act2FoundryHazards';
 import { ailmentIncomingDamageMult, applyAilmentBuildup } from './ailments';
 import { moveCircle } from './collide';
@@ -21,6 +20,7 @@ import {
   type TrapSimState,
   type TrapUnit,
 } from './trapsAndDestructibles';
+import { isFoundryGround } from './zones/foundryGround';
 
 function findHazardSourceOrigin(
   state: TrapSimState,

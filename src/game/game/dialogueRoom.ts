@@ -1,4 +1,4 @@
-import { hexToWorld } from '../../sim/hex';
+import { hexToWorld } from '../../sim/core';
 import { HUB_CREW_IDS } from '../../sim/npc/crewCast';
 import { formatSpeakerDisplayName } from '../hud/conversation';
 import { h } from '../hud/dom';

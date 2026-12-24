@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { sector2ProgressionOps } from '../../../src/sim/content/adapters/sector2Adapter';
 import { ACT2_CAPSTONE_BOSS_SPEC } from '../../../src/sim/enemies/act2FoundryRoster';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
+import { sector2ProgressionOps } from '../../../src/sim/sectors/sector2Adapter';
 import { generateShiftBounties } from '../../../src/sim/systems/hubBounties';
 
 describe('Zone boss names agree with the Zone data', () => {

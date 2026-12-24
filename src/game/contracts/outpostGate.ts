@@ -1,10 +1,15 @@
 /** What the gates of Outposts II to V show: their Zones, the ways out, and at Outpost V the finale. */
 import { getSectorModule, listSectorModules } from '../../sim/content/registry';
 import { observeRun } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
-import { type FinaleStory, finaleMissing, isOutpostOpen } from '../../sim/systems/campaignGate';
-import type { FinaleGateCondition } from '../../sim/systems/finale';
-import { type GateZone, gateZones } from '../../sim/systems/gateZones';
+import {
+  type FinaleGateCondition,
+  type FinaleStory,
+  finaleMissing,
+  type GateZone,
+  gateZones,
+  isOutpostOpen,
+} from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 import type { Narrator } from './narrator';
 
 export interface OutpostGateWay {

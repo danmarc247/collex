@@ -1,6 +1,6 @@
 /** The roster on the title screen: heading, slots, the form for a new unit and the backup. */
 
-import { CHASSIS_PROFILES } from '../../../../sim/systems/chassisProfiles';
+import { CHASSIS_PROFILES } from '../../../../sim/systems';
 import { DEBUG_SLOT_ID } from '../../../contracts/debugAccess';
 import {
   type CharacterSlot,

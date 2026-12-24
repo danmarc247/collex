@@ -1,8 +1,9 @@
 /** Review jumps for the skills that act later or for a while, the Prop-Tool and the pole-cannon. */
-import { type Command, noActions } from '../../sim/actions';
+
 import { grantWeaponSkills, toughenEnemies } from '../../sim/debugLastingSkills';
-import type { Sim } from '../../sim/sim';
-import type { SkillId } from '../../sim/systems/skills';
+import type { SkillId } from '../../sim/systems';
+import { type Command, noActions } from '../../sim/world/actions';
+import type { Sim } from '../../sim/world/sim';
 import type { Review } from '../contracts/reviews';
 import { localSession } from '../contracts/simTransport';
 

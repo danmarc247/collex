@@ -2,7 +2,7 @@
  * Where light walls stand: a pure function of the level. They exist only in the view; the level, the
  * simulation, paths and the minimap know nothing of them.
  */
-import { HEX_R, HEX_ROW, HEX_W, hexToWorld } from '../../../../sim/hex';
+import { HEX_R, HEX_ROW, HEX_W, hexToWorld } from '../../../../sim/core';
 import { type Level, type Room, Tile } from '../../../../sim/level';
 import { seedOf, viewRng } from '../rng';
 import type { TilesetId } from '../tilesets';

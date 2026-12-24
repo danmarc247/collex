@@ -4,9 +4,9 @@ import { FINALE_CUE_KNOTS, FINALE_LINE_STEPS } from '../../../src/game/story/fin
 import { createNarrator, type NarratorLine, type StoryNarrator } from '../../../src/game/story/narrator';
 import type { FinaleCue } from '../../../src/shared/worldVocab';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { SimEvent } from '../../../src/sim/events';
 import { FINALE } from '../../../src/sim/systems/finaleTuning';
-import { Clock } from '../../../src/sim/traits';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { Clock } from '../../../src/sim/world/traits';
 
 const json = readFileSync('public/story/collex.json', 'utf8');
 const root = (JSON.parse(json.replace(/^\uFEFF/, '')) as { root: unknown[] }).root;

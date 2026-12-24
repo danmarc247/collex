@@ -5,8 +5,8 @@
  * Writes skip koota's change events, which nothing in the game listens to. Use `entity.set` elsewhere.
  */
 import { type Entity, getStore, type World } from 'koota';
-import { entityIndex } from '../../entityIndex';
-import { Body, Enemy, Facing, Position, Velocity } from '../../traits';
+import { entityIndex } from '../../core';
+import { Body, Enemy, Facing, Position, Velocity } from '../../world/traits';
 import type { EnemyRec } from './shared';
 
 /** The world must hold an enemy, or have held one: koota creates a column with its first entity. */

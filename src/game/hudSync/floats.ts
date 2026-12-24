@@ -1,5 +1,5 @@
 /** Text that events leave behind: numbers and names floating over the scene, and spoken lines. */
-import type { SimEvent } from '../../sim/events';
+import type { SimEvent } from '../../sim/world/events';
 import type { CameraRig } from '../camera';
 import type { Bark, FloatText } from '../hud/state';
 import { noticeLine } from '../noticeLine';

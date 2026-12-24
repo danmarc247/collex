@@ -1,6 +1,6 @@
-import type { Actions } from '../../actions';
-import { Position, Run } from '../../traits';
 import { PLAYER } from '../../tuning';
+import type { Actions } from '../../world/actions';
+import { Position, Run } from '../../world/traits';
 import { must, run, type SimInternal } from '../internal';
 import { exitTravel } from './travel';
 

@@ -1,4 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { HEX_APOTHEM, HEX_R, hexToWorld } from '../../../src/sim/core';
+import { ENEMY_ROSTER } from '../../../src/sim/enemies/roster';
+import { type Level, Surface, Tile } from '../../../src/sim/level/schema';
+import { circleFree } from '../../../src/sim/systems/collide';
 import {
   ENEMY_INERTIA_PROFILES,
   ENEMY_LOCOMOTION_ARCHETYPES,
@@ -10,14 +14,10 @@ import {
   resolveEnemySurfaceTraction,
   stepEnemyHexMove,
   stepEnemyVelocityRamp,
-} from '../../../src/sim/ai/enemyLocomotion';
-import { ENEMY_ROSTER } from '../../../src/sim/enemies/roster';
-import { Paint } from '../../../src/sim/events';
-import { HEX_APOTHEM, HEX_R, hexToWorld } from '../../../src/sim/hex';
-import { type Level, Surface, Tile } from '../../../src/sim/level/schema';
-import { buildNav } from '../../../src/sim/nav';
-import { circleFree } from '../../../src/sim/systems/collide';
+} from '../../../src/sim/systems/enemyLocomotion';
 import { SURFACE_TRACTION } from '../../../src/sim/systems/heroLocomotion';
+import { Paint } from '../../../src/sim/world/events';
+import { buildNav } from '../../../src/sim/world/nav';
 
 const DT = ENEMY_LOCOMOTION_STEP_S;
 

@@ -6,12 +6,14 @@ import { observeWorld, type WorldObservation } from '../../../../sim/observation
  */
 
 import * as THREE from 'three/webgpu';
+import { ACT5_ENEMY_ROSTER, ACT5_TEMPORAL_DISTORTION_DURATION_STEPS } from '../../../../sim/enemies';
 import {
-  ACT5_ENEMY_ROSTER,
-  ACT5_TEMPORAL_DISTORTION_DURATION_STEPS,
-} from '../../../../sim/enemies/act5CollapseRoster';
-import { BARRAGE_LENGTH, type BarrageAim, barrageAngle } from '../../../../sim/systems/arbiterBarrage';
-import { SECTOR5_BEHAVIOUR, type Sector5EnemyState } from '../../../../sim/systems/sector5Behaviours';
+  BARRAGE_LENGTH,
+  type BarrageAim,
+  barrageAngle,
+  SECTOR5_BEHAVIOUR,
+  type Sector5EnemyState,
+} from '../../../../sim/systems';
 import { Afterglow } from './afterglow';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
 import { HardwareBatch } from './hardwareBatch';

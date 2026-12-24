@@ -5,10 +5,10 @@
 import type { Entity } from 'koota';
 import { expect, test } from 'vitest';
 import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
-import { hexToWorld } from '../../src/sim/hex';
-import { lineOfSight } from '../../src/sim/nav';
-import { Enemy, Position, PrevPosition } from '../../src/sim/traits';
+import { hexToWorld } from '../../src/sim/core';
 import { ENEMY } from '../../src/sim/tuning';
+import { lineOfSight } from '../../src/sim/world/nav';
+import { Enemy, Position, PrevPosition } from '../../src/sim/world/traits';
 import { saveAt } from '../unit/fixtures/campaignRoute';
 import { withSavedGame } from './fixtures/savedGame';
 

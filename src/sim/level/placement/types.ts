@@ -1,8 +1,8 @@
-import type { TilesetEcology } from '../../enemies/ecology';
-import type { Rng } from '../../rng';
+import type { SectorTheme } from '../../../shared/worldVocab';
+import type { Rng } from '../../core';
+import type { TilesetEcology } from '../../enemies';
 import type { LevelBuilder, Rect } from '../builder';
 import type { AnchorTemplate } from '../templates';
-import type { SectorTheme } from '../tuning';
 
 /** Thrown when the elite or boss room has no space (the generator retries with another seed). */
 export class PlacementError extends Error {}

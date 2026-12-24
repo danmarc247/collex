@@ -3,8 +3,8 @@
  * stopping it pays. Called enemies carry the `called` flag: no loot, no XP, no part of the clearance.
  */
 import type { Entity } from 'koota';
-import { SUPPORT, SUPPORT_KIND } from '../../enemies/supportRoles';
-import { Body } from '../../traits';
+import { SUPPORT, SUPPORT_KIND } from '../../enemies';
+import { Body } from '../../world/traits';
 import { moveCircle } from '../collide';
 import { getEnemyBaseHpMult, spawnEnemy } from '../combat';
 import type { EnemyRec } from '../enemies/shared';

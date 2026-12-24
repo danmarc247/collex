@@ -1,9 +1,8 @@
 /** What the shop of Outposts III to V shows. Null anywhere else. */
 
 import { observeRun } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
-import type { SimInternal } from '../../sim/systems/internal';
-import { type OutpostServices, outpostServices } from '../../sim/systems/outpostCommands';
+import { type OutpostServices, outpostServices, type SimInternal } from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 
 export type { OutpostServices };
 

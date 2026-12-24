@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import type { SceneId } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
+import type { SceneId } from '../../../src/sim/world/actions';
 import { actions, invulnerable, makeSim } from './helpers';
 
 // The sim keeps scratch buffers and per-world caches at module level; neither may couple two worlds.

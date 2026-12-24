@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { createRng } from '../../../src/sim/core';
+import { rollEnemyAffixes, SECTOR1_BARRED_AFFIXES } from '../../../src/sim/enemies/enemyAffixes';
 import { rarityStatusFor, starterInventory } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 import { SECTOR1_ZONE_BOSS_SPECS } from '../../../src/sim/systems/bossChoreography';
-import { rollEnemyAffixes, SECTOR1_BARRED_AFFIXES } from '../../../src/sim/systems/enemyAffixes';
 import {
   buildSector1ThreatDossier,
   capBountyRewards,

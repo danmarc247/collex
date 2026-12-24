@@ -7,9 +7,9 @@ import {
 import { createNarrator } from '../../../src/game/story/narrator';
 import type { StationKind } from '../../../src/shared/worldVocab';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { SimEvent } from '../../../src/sim/events';
 import { OUTPOST_TALKS, outpostTalkAt } from '../../../src/sim/npc/outpostTalks';
-import type { Sim } from '../../../src/sim/sim';
+import type { SimEvent } from '../../../src/sim/world/events';
+import type { Sim } from '../../../src/sim/world/sim';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 
 const LATE = ROUTE.filter((stop) => stop.depth >= 2);

@@ -1,5 +1,5 @@
+import type { SkillId } from '../../core';
 import { ITEM_SLOTS } from '../../items';
-import type { SkillId } from '../skillIds';
 import { isSkillId } from './isSkillId';
 import type { EquippedItemsMap, SkillSourceSlot } from './types';
 

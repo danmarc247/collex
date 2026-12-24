@@ -1,6 +1,6 @@
 /** What it costs to change the chassis profile. */
 
-import { normalizeCharacterLevel } from '../../../../sim/systems/chassisProfiles';
+import { normalizeCharacterLevel } from '../../../../sim/systems';
 
 export const CALIBRATION_FREE_MAX_LEVEL = 10;
 export const CALIBRATION_BASE_SCRIP_FEE = 40;

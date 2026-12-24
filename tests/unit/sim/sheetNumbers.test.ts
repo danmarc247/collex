@@ -4,7 +4,6 @@ import { createCharacterFeed } from '../../../src/game/hudSync/character';
 import type { SimInternal } from '../../../src/sim/create';
 import type { Item, ItemSlot, Stats, WeaponClass } from '../../../src/sim/items/types';
 import { observeWorld } from '../../../src/sim/observations';
-import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../src/sim/sheetNumbers';
 import {
   CHASSIS_PROFILE_IDS,
   getActiveChassisProfile,
@@ -13,9 +12,10 @@ import {
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { refreshStats } from '../../../src/sim/systems/flow';
 import { weaponDamage } from '../../../src/sim/systems/player';
+import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../src/sim/systems/sheetNumbers';
 import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives';
-import { Health, Run } from '../../../src/sim/traits';
 import { ENEMY_STATS, PLAYER } from '../../../src/sim/tuning';
+import { Health, Run } from '../../../src/sim/world/traits';
 import { actions, inv, makeSim, must, refSim, run, runState, spawn } from './helpers';
 
 function blank(p: Partial<Item> & Pick<Item, 'kind'>): Item {

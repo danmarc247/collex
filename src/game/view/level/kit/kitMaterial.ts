@@ -25,10 +25,9 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
-import { hash11, hash12 } from '../../../../engine/fx/hash';
-import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
+import { type FloatNode, hash11, hash12, type Vec3Node } from '../../../../engine/fx';
 import { glowsLikeALamp } from '../../../../engine/glow';
-import { measureMeanColor } from '../../../../engine/materials/surfaceTint';
+import { measureMeanColor } from '../../../../engine/materials';
 import { STATIONS } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import { DETAIL, FX } from './partKit';

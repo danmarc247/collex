@@ -1,7 +1,10 @@
 import { z } from 'zod';
-import { SectorProgressSchema } from '../../systems/sectorProgress';
-import { sectorProgressToSave } from '../sector1Progress';
-import { OUTPOST2_GATE_STATES, type Outpost2GateState, type SectorProgressSave } from '../types';
+import { SectorProgressSchema, sectorProgressToSave } from '../../systems';
+import {
+  OUTPOST2_GATE_STATES,
+  type Outpost2GateState,
+  type SectorProgressSave,
+} from '../../systems/saveBridges/types';
 
 const CompactSectorProgressSaveSchema = z.object({
   clearedZones: z.array(z.string().min(1)).default(() => []),

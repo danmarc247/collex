@@ -1,6 +1,6 @@
 /** Floors, levels and the unlock order of the zones. */
 
-import { BOSS_LEVEL_DELTA } from '../enemyLevelScaling';
+import { BOSS_LEVEL_DELTA } from '../../enemies';
 import type { Sector2LevelResolveOptions, Sector2ProgressState } from './types';
 import {
   SECTOR2_FIXED_ZONE_LEVELS,

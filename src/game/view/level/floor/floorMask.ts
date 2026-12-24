@@ -6,8 +6,8 @@
  */
 import { texture, vec2 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Vec2Node } from '../../../../engine/fx/tsl';
-import { hexWorldBounds, worldToHex } from '../../../../sim/hex';
+import type { Vec2Node } from '../../../../engine/fx';
+import { hexWorldBounds, worldToHex } from '../../../../sim/core';
 import { type Level, Tile } from '../../../../sim/level';
 import { FLOOR } from '../tuning';
 

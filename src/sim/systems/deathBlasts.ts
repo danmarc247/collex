@@ -1,9 +1,9 @@
 /** Explosions of enemies that burst on death: marked on the ground first, then one hit. Spec: combat-fairness. */
 
-import { ACT2_AFFIX_DEFS } from '../enemies/act2FoundryRoster';
+import { ACT2_AFFIX_DEFS } from '../enemies';
 import type { Level } from '../level';
 import type { EnemyKind } from '../level/schema';
-import { Clock } from '../traits';
+import { Clock } from '../world/traits';
 import type { DamageSource } from './damageCause';
 import { emit, must, type SimInternal } from './internal';
 

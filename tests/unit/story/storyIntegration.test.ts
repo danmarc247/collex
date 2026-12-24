@@ -17,11 +17,11 @@ import { loadModules } from '../../../src/game/registry';
 import { createStoryDirector, type StoryLine } from '../../../src/game/story';
 import { runStorySample } from '../../../src/game/story/index';
 import { createNarrator, STORY_DECAY, type StoryNarrator } from '../../../src/game/story/narrator';
-import type { SceneId } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { SimEvent } from '../../../src/sim/events';
-import type { Sim } from '../../../src/sim/sim';
-import { Clock, Run } from '../../../src/sim/traits';
+import type { SceneId } from '../../../src/sim/world/actions';
+import type { SimEvent } from '../../../src/sim/world/events';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Clock, Run } from '../../../src/sim/world/traits';
 
 const COMPILED_STORY_PATH = resolve('public/story/collex.json');
 const compiledStoryText = readFileSync(COMPILED_STORY_PATH, 'utf8');

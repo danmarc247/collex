@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { destroySim } from '../../../src/sim/create';
 import {
   calibrateCost,
@@ -15,8 +16,6 @@ import {
 } from '../../../src/sim/economy';
 import { generateItem, rollDrops, sheet, starterInventory } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY, type Item, MAX_STIMS } from '../../../src/sim/items/types';
-import { cellAt } from '../../../src/sim/nav';
-import { createRng } from '../../../src/sim/rng';
 import { parseSave, SAVE_VERSION, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { damageEnemy, elitePromotionChance, hurtPlayer, wakePack } from '../../../src/sim/systems/combat';
@@ -40,8 +39,9 @@ import {
   onKill,
   xpForLevel,
 } from '../../../src/sim/systems/rating';
-import { Drop, Enemy, Health, Player, PropEntity, Run, VendorStock } from '../../../src/sim/traits';
 import { PLAYER, PROPS, RATING, XP } from '../../../src/sim/tuning';
+import { cellAt } from '../../../src/sim/world/nav';
+import { Drop, Enemy, Health, Player, PropEntity, Run, VendorStock } from '../../../src/sim/world/traits';
 import { addBagKit } from '../fixtures/bagKit';
 import {
   actions,

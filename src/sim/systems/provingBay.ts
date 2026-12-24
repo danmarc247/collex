@@ -15,28 +15,6 @@
  * The parts are in `provingBay/`; this file keeps the import path and the exports.
  */
 
-export {
-  createProvingBay,
-  isInsideProvingBay,
-  resetProvingBay,
-  selectProvingMode,
-  setProvingMode,
-} from './provingBay/bay';
-export { damageProvingTarget } from './provingBay/hits';
-export { resolveProvingBayCenter } from './provingBay/location';
-export {
-  PROVING_AILMENTS,
-  PROVING_BAY_CONSTANTS,
-  PROVING_MODE_SPECS,
-  PROVING_MODES,
-  type ProvingAilment,
-  type ProvingMode,
-  type ProvingTargetSpec,
-  type ProvingVec2,
-} from './provingBay/modes.data';
-export { snapshotProvingBay } from './provingBay/snapshot';
-export { stepProvingBay } from './provingBay/stepBay';
-export { getProvingTelemetry } from './provingBay/telemetry';
 export type {
   ProvingBayBounds,
   ProvingBayEvent,
@@ -55,4 +33,26 @@ export type {
   ProvingTarget,
   ProvingTargetSnapshot,
   ProvingTelemetry,
-} from './provingBay/types';
+} from '../world/provingBay';
+export {
+  PROVING_AILMENTS,
+  PROVING_BAY_CONSTANTS,
+  PROVING_MODE_SPECS,
+  PROVING_MODES,
+  type ProvingAilment,
+  type ProvingMode,
+  type ProvingTargetSpec,
+  type ProvingVec2,
+} from '../world/provingModes.data';
+export {
+  createProvingBay,
+  isInsideProvingBay,
+  resetProvingBay,
+  selectProvingMode,
+  setProvingMode,
+} from './provingBay/bay';
+export { damageProvingTarget } from './provingBay/hits';
+export { resolveProvingBayCenter } from './provingBay/location';
+export { snapshotProvingBay } from './provingBay/snapshot';
+export { stepProvingBay } from './provingBay/stepBay';
+export { getProvingTelemetry } from './provingBay/telemetry';

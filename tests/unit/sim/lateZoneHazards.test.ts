@@ -1,9 +1,6 @@
 /** Floor hazards of the zones of Sectors IV and V. Tests only place the player and call step(). */
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { lineOfSight, walkable } from '../../../src/sim/nav';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { getAilmentState } from '../../../src/sim/systems/ailments';
 import type { SimInternal } from '../../../src/sim/systems/internal';
@@ -17,7 +14,10 @@ import {
   setLateZoneHazards,
 } from '../../../src/sim/systems/lateZoneHazards';
 import { readSector4Behaviours } from '../../../src/sim/systems/sector4Behaviours';
-import { Enemy, Health, Position } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { lineOfSight, walkable } from '../../../src/sim/world/nav';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Enemy, Health, Position } from '../../../src/sim/world/traits';
 import { must } from './helpers';
 
 const HP = 1000;

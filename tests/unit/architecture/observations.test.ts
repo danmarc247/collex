@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { createWorldObserver, observeWorld, withObservationFrame } from '../../../src/sim/observations';
-import { Enemy, Health, Inventory, Position } from '../../../src/sim/traits';
+import { Enemy, Health, Inventory, Position } from '../../../src/sim/world/traits';
 
 test('Stable observations preserve item and entity values through mutations and removals', () => {
   const sim = createSim({ seed: 7, scene: 'hub' });

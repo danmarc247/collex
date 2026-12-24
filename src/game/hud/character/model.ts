@@ -4,8 +4,7 @@
  */
 
 import type { Item, Stats } from '../../../sim/items';
-import { DEFAULT_CHASSIS_PROFILE_ID } from '../../../sim/systems/chassisProfiles';
-import { type LoadoutPreview, previewLoadout } from '../../../sim/systems/loadoutPreview';
+import { DEFAULT_CHASSIS_PROFILE_ID, type LoadoutPreview, previewLoadout } from '../../../sim/systems';
 import { WEAPONS } from '../../../sim/tuning';
 import type { HudState } from '../state';
 import {

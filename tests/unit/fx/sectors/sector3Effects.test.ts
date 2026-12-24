@@ -3,10 +3,10 @@ import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test } from 'vitest';
 import { DECAL } from '../../../../src/game/view/fx/decals';
 import { columnRise } from '../../../../src/game/view/fx/sectors/sector3';
-import { hexToWorld } from '../../../../src/sim/hex';
+import { hexToWorld } from '../../../../src/sim/core';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { forceSector3Affix, readSector3Behaviours } from '../../../../src/sim/systems/sector3Behaviours';
-import { Health } from '../../../../src/sim/traits';
+import { Health } from '../../../../src/sim/world/traits';
 import { covers, type DrawnFrame, drawer, foe, type GalleryZone, galleryArena, hold, run } from './arena';
 
 const cleanup: (() => void)[] = [];

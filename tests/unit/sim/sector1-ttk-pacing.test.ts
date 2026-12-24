@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { damageEnemy, enemyMaxHp } from '../../../src/sim/systems/combat';
@@ -11,8 +10,9 @@ import {
 import { weaponDamage } from '../../../src/sim/systems/player';
 import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
 import { computeSector1PacingProfile } from '../../../src/sim/systems/sectorFloorDescent';
-import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
 import { SECTOR1_PACING, WEAPONS } from '../../../src/sim/tuning';
+import { type Actions, noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
 
 const liveSims: SimInternal[] = [];
 

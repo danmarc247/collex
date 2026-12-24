@@ -4,12 +4,12 @@
  * Spec: six-boss-archetypes.
  */
 
-import type { BossPhase } from '../ai/bossCadence';
 import {
   type BossAttackInstance,
+  type BossPhase,
   createBossAttackInstance,
   isPointInBossAttack,
-} from '../ai/bossChoreography';
+} from '../enemies';
 
 export interface FissureAttack {
   readonly attack: BossAttackInstance;

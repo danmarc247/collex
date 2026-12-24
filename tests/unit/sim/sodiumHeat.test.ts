@@ -1,7 +1,6 @@
 /** `openspec/changes/sodium-heat-fairness`: heat leaves time to fight, and warns before the meter is full. */
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { destroyLocalSession, startLocalSession } from '../../../src/game/contracts/simTransport';
-import { type Command, noActions } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
 import type { Act2FoundryHazardState } from '../../../src/sim/systems/act2FoundryHazards';
 import { refreshStats } from '../../../src/sim/systems/flow';
@@ -9,7 +8,8 @@ import { COOLANT_ID } from '../../../src/sim/systems/foundry/consumables';
 import { HEAT_SOURCE_REACH, HEAT_WARNING } from '../../../src/sim/systems/foundry/heat';
 import { getAct2HazardHudState } from '../../../src/sim/systems/foundry/hud';
 import { must, type SimInternal } from '../../../src/sim/systems/internal';
-import { Enemy, Health, Inventory, Position, Run } from '../../../src/sim/traits';
+import { type Command, noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Inventory, Position, Run } from '../../../src/sim/world/traits';
 
 const SEEDS = [7, 11, 23, 42, 91];
 const SECOND = 60;

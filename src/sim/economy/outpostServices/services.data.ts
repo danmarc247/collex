@@ -1,7 +1,7 @@
 /** The service of each outpost. */
 
 import type { Tier } from '../../items';
-import { HUB_BLEACH, HUB_COLLAPSE, HUB_FOUNDRY, HUB_GALLERY } from '../../level/hubs';
+import { HUB_BLEACH, HUB_COLLAPSE, HUB_FOUNDRY, HUB_GALLERY } from '../../level';
 import { CALIBRATION_TIER_SPECS } from './calibration.data';
 import type { CalibrationTier, OutpostRecipeId, OutpostServiceHubId, OutpostServiceId } from './ids';
 

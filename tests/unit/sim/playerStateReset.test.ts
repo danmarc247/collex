@@ -5,7 +5,7 @@ import { AILMENT_DEFS, applyAilmentBuildup, summarizeAilments } from '../../../s
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
 import { assignSkill } from '../../../src/sim/systems/skills/loadout';
 import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives';
-import { Run } from '../../../src/sim/traits';
+import { Run } from '../../../src/sim/world/traits';
 import { clearZone, deployZone } from '../fixtures/campaignRun';
 import { actions, makeSim, placePlayer, runState } from './helpers';
 

@@ -1,6 +1,6 @@
 /** `ground_fissure`: jagged cracks that fork across the floor. */
 
-import type { BossTelegraphSegment } from '../../../../../sim/ai/bossChoreography';
+import type { BossTelegraphSegment } from '../../../../../sim/enemies';
 import { type AnimatedMeshLine, createAnimatedMeshLine } from '../../meshLines';
 import { writeJaggedFissurePositions } from '../linePositions';
 import { DEG, deterministicSignedNoise, finiteOr, TAU } from '../numbers';

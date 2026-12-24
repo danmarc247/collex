@@ -3,11 +3,17 @@
  * interface what refusing costs. It compares the state of both on every frame instead of listening for
  * clicks, so nothing is lost when a frame has no simulation step.
  */
-import type { Command } from '../../sim/actions';
-import type { Sim } from '../../sim/sim';
-import { finaleLastWordsOpen, finaleNotice, type RefusalEnding } from '../../sim/systems/finale';
-import { type FinaleSay, finaleRuntime } from '../../sim/systems/finaleRuntime';
-import { isPostFinaleFreeroam } from '../../sim/systems/flowState';
+
+import {
+  type FinaleSay,
+  finaleLastWordsOpen,
+  finaleNotice,
+  finaleRuntime,
+  isPostFinaleFreeroam,
+  type RefusalEnding,
+} from '../../sim/systems';
+import type { Command } from '../../sim/world/actions';
+import type { Sim } from '../../sim/world/sim';
 import type { Narrator } from '../contracts/narrator';
 import type { StoryConversation } from '../hud/state';
 import { REFUSAL_NOTICE, refusalHint } from './finaleText';

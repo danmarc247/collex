@@ -1,7 +1,7 @@
 /** Effects the Debug menu plays on the hero. Only the picture changes; the simulation never hears of them. */
-import type { BossPatternId } from '../../../sim/ai/bossChoreography';
-import type { SimEvent } from '../../../sim/events';
-import { AILMENT_DEFS } from '../../../sim/systems/ailments';
+import type { BossPatternId } from '../../../sim/enemies';
+import { AILMENT_DEFS } from '../../../sim/systems';
+import type { SimEvent } from '../../../sim/world/events';
 import type { ActorLookup, Fx } from '../fx';
 import type { PlayerGlowInput } from './playerGlow';
 

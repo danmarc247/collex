@@ -1,18 +1,21 @@
-import { freezeReturns, limitPurchase } from '../../../items/resale';
-/** Outpost III recipes: Lens and Cue gems and the sockets they go into. */
-
-import { rounded } from '../../../curves';
 import {
   addItem,
   clampLevel,
+  extractSocketGem,
   findOwned,
+  freezeReturns,
   GEMS,
   INVENTORY_CAPACITY,
+  insertSocketGem,
+  isItemLockedForCrafting,
+  limitPurchase,
   makeGem,
   recomputeValue,
   type Tier,
 } from '../../../items';
-import { extractSocketGem, insertSocketGem, isItemLockedForCrafting } from '../../../items/craftingParadox';
+/** Outpost III recipes: Lens and Cue gems and the sockets they go into. */
+
+import { rounded } from '../../../core';
 import { canAffordServiceCost, spendServiceCost } from '../currency';
 import { OUTPOST_CRAFT_STANDING_GAIN } from '../ids';
 import { awardOutpostStanding } from '../standing';

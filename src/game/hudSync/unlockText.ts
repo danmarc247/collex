@@ -1,8 +1,12 @@
 /** Name and effect of everything a level-up can unlock, looked up by the id in the `levelUp` event. */
 import { TIER_NAMES, type Tier } from '../../sim/items';
-import { CHASSIS_PROFILES } from '../../sim/systems/chassisProfiles';
-import { SKILL_DEFS, type SkillId } from '../../sim/systems/skills';
-import { PASSIVE_DEFS, type SurvivalPassiveId } from '../../sim/systems/survivalPassives';
+import {
+  CHASSIS_PROFILES,
+  PASSIVE_DEFS,
+  SKILL_DEFS,
+  type SkillId,
+  type SurvivalPassiveId,
+} from '../../sim/systems';
 import type { UnlockInfo } from '../hud/state';
 
 const P = PASSIVE_DEFS;

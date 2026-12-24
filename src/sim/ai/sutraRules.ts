@@ -5,12 +5,11 @@
  * and elite/boss state into deterministic tactical intents (`strike`, `flank`, `kite`, `retreat`,
  * `rally_pack`, `boss_surge`, `advance`) with zero DOM or Three.js coupling.
  */
-import { createSutra } from '@yantra-core/sutra';
-import type { EnemyKind } from '../level';
-import { markUsed } from '../usage';
 
-export type TacticalIntent =
-  'advance' | 'strike' | 'flank' | 'kite' | 'retreat' | 'rally_pack' | 'boss_surge';
+import { createSutra } from '@yantra-core/sutra';
+import { markUsed } from '../core';
+import type { EnemyKind } from '../level';
+import type { TacticalIntent } from '../world/traits';
 
 export interface TacticalContext {
   readonly kind: EnemyKind;

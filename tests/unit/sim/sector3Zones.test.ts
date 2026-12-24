@@ -19,7 +19,7 @@ import {
   HUB_GALLERY_ZONE_PARAMS,
   stepHubGalleryState,
   syncHubGalleryPortalsWithProgress,
-} from '../../../src/sim/zones/hubGallery';
+} from '../../../src/sim/systems/zones/hubGallery';
 import {
   activateTriptychMonolith,
   BLOOM_GALLERY_COLOR_GRADING,
@@ -28,7 +28,7 @@ import {
   MIRROR_FLOOR_PHYSICS,
   OPTIC_ZONE_SPECS,
   stepTriptychMonolithState,
-} from '../../../src/sim/zones/opticZones';
+} from '../../../src/sim/systems/zones/opticZones';
 
 describe('Sector III — hub_gallery outpost (hubGallery.ts)', () => {
   it('initializes with safe zones active, enemy spawn director inactive, and 3 bi-directional portal anchors', () => {

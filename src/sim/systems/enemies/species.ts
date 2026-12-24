@@ -1,10 +1,9 @@
 /** Which species an enemy of the floor is, as far as its body, its speed and its reach go. */
 import type { Entity, World } from 'koota';
-import { PLAIN_BODY, type SpeciesBody, speciesBody } from '../../enemies/speciesBody';
-import { speciesById } from '../../enemies/tilesets';
+import { PLAIN_BODY, type SpeciesBody, speciesBody, speciesById } from '../../enemies';
 import type { EnemyKind } from '../../level';
-import { Body } from '../../traits';
 import type { EnemyStats } from '../../tuning';
+import { Body } from '../../world/traits';
 import type { EnemyLiveState } from '../combat';
 import { createEnemyMap } from '../enemyMap';
 import { resolveEffectiveEnemyStats } from '../enemyStats';

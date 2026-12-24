@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { createSim, destroySim } from '../../src/sim/create';
 import { toSave } from '../../src/sim/save';
-import { Inventory } from '../../src/sim/traits';
+import { Inventory } from '../../src/sim/world/traits';
 
 export interface StoredSave {
   inventory: {

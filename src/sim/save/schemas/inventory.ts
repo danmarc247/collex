@@ -1,6 +1,12 @@
 import { z } from 'zod';
-import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS, type Item, MAX_STIMS } from '../../items';
-import { ItemSchema } from '../../items/itemSchema';
+import {
+  INVENTORY_CAPACITY,
+  type InventoryState,
+  ITEM_SLOTS,
+  type Item,
+  ItemSchema,
+  MAX_STIMS,
+} from '../../items';
 import { RECOVERY_CAPACITY } from '../../items/types';
 
 /** A whole number from 0 up. */

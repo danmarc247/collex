@@ -1,7 +1,7 @@
 import type * as THREE from 'three/webgpu';
 import type { Quality } from '../../engine/quality';
-import type { SimEvent } from '../../sim/events';
-import type { Sim } from '../../sim/sim';
+import type { SimEvent } from '../../sim/world/events';
+import type { Sim } from '../../sim/world/sim';
 import type { FrameInfo } from '../contracts';
 
 export type { FrameInfo } from '../contracts';

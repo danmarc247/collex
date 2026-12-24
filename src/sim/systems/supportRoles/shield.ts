@@ -4,9 +4,9 @@
  * so steady fire breaks its guard.
  */
 import type { Entity } from 'koota';
-import { SUPPORT } from '../../enemies/supportRoles';
-import { Clock, Enemy, Facing, Position } from '../../traits';
+import { SUPPORT } from '../../enemies';
 import { ENEMY_STATS } from '../../tuning';
+import { Clock, Enemy, Facing, Position } from '../../world/traits';
 import { addStagger } from '../bossAilmentLimits';
 import { wakePack } from '../combat';
 import type { EnemyRec } from '../enemies/shared';

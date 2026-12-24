@@ -9,11 +9,18 @@ import {
   hexWorldBounds,
   pushCircleOutOfHex,
   worldToHex,
-} from '../../../src/sim/hex';
+} from '../../../src/sim/core';
 import type { Level } from '../../../src/sim/level/schema';
 import { Tile } from '../../../src/sim/level/schema';
-import { buildNav, cellAt, descend, invalidateFlow, UNREACHABLE, updateFlow } from '../../../src/sim/nav';
 import { NAV } from '../../../src/sim/tuning';
+import {
+  buildNav,
+  cellAt,
+  descend,
+  invalidateFlow,
+  UNREACHABLE,
+  updateFlow,
+} from '../../../src/sim/world/nav';
 
 /** A flat open grid of floor, with no props, for exact flow costs. */
 function openLevel(w: number, h: number, walls: [number, number][] = []): Level {

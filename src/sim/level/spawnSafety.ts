@@ -1,4 +1,4 @@
-import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../hex';
+import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../core';
 import { round2 } from '../math/rounding';
 import { SAFE_RADIUS, VIEW_RANGE } from './placementTuning';
 import { type Level, Tile } from './schema';

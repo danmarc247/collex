@@ -1,10 +1,9 @@
 import { expect, test } from 'vitest';
-import { hexToWorld } from '../../../src/sim/hex';
+import { hashString, hexToWorld } from '../../../src/sim/core';
 import { Tile } from '../../../src/sim/level';
-import { buildNav, cellAt, fillField, UNREACHABLE } from '../../../src/sim/nav';
-import { hashString } from '../../../src/sim/rng';
 import { summarize } from '../../../src/sim/summary';
 import { NAV } from '../../../src/sim/tuning';
+import { buildNav, cellAt, fillField, UNREACHABLE } from '../../../src/sim/world/nav';
 import { actions, placePlayer, playerPos, refSim, run } from './helpers';
 
 test('Click-to-move unchanged', () => {

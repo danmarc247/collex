@@ -1,5 +1,5 @@
 import { observedEnemy, observeWorld } from '../../../../sim/observations';
-import type { Sim } from '../../../../sim/sim';
+import type { Sim } from '../../../../sim/world/sim';
 import { CROWD, ENEMY_SIZE, PLAYER_HEIGHT } from '../../actors/tuning';
 import { lerpAngle } from '../shared';
 import type { Marks } from './marks';

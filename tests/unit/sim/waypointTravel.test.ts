@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { hexToWorld } from '../../../src/sim/hex';
+import { hexToWorld } from '../../../src/sim/core';
 import { Tile } from '../../../src/sim/level';
 import { hurtPlayer } from '../../../src/sim/systems/combat';
 import { enterLevel } from '../../../src/sim/systems/flowState';

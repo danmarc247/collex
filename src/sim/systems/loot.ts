@@ -6,7 +6,7 @@ import {
   resolveAct2BossId,
   resolveAct2Tier4Relic,
   rollAct2RewardDrop,
-} from '../enemies/act2FoundryRoster';
+} from '../enemies';
 import {
   addItem,
   DETECTION_METRES,
@@ -16,12 +16,12 @@ import {
   type LootMult,
   MAX_STIMS,
   NO_LOOT_MULT,
+  RELICS,
   wholeTimes,
 } from '../items';
-import { RELICS } from '../items/flavor';
-import { walkable } from '../nav';
-import { Drop, Health, Player, Position, PrevPosition } from '../traits';
 import { PICKUP } from '../tuning';
+import { walkable } from '../world/nav';
+import { Drop, Health, Player, Position, PrevPosition } from '../world/traits';
 import { foundryItemTiers } from './foundryTiers';
 import { emit, inventory, must, run, type SimInternal } from './internal';
 import { rarityPacingOf } from './rarityProgress';

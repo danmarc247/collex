@@ -3,7 +3,7 @@ import { getEnemyBaseHpMult, getEnemyLiveState, spawnEnemy } from '../../../src/
 import { liveEnemies } from '../../../src/sim/systems/combat/enemyState';
 import { initializeLiveEnemies } from '../../../src/sim/systems/enemies';
 import { loadLevel } from '../../../src/sim/systems/flow';
-import { Enemy } from '../../../src/sim/traits';
+import { Enemy } from '../../../src/sim/world/traits';
 import { makeSim, refSim } from './helpers';
 
 test('despawning without a kill releases live state and spawn multipliers in the owning world', () => {

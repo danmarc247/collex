@@ -2,8 +2,9 @@
  * What the player does to canisters and coolant pipes, and how coolant slows. What a broken one does
  * to the world follows in the same fixed step, in worldFloorHazards.ts.
  */
-import type { Sim } from '../sim';
+
 import { PROPS } from '../tuning';
+import type { Sim } from '../world/sim';
 import { getWorldFloorHazardsState } from './floorHazardState';
 import { damageCoolantConduit, damageSlagCanister, type TrapSimState } from './trapsAndDestructibles';
 

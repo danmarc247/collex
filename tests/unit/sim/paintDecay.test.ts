@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
-import { Paint } from '../../../src/sim/events';
-import { hexToWorld } from '../../../src/sim/hex';
+import { hexToWorld } from '../../../src/sim/core';
 import { Tile } from '../../../src/sim/level';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
@@ -12,7 +11,8 @@ import {
   paintGrid,
   splatBlob,
 } from '../../../src/sim/systems/paint';
-import { Clock, PaintGrid, Velocity } from '../../../src/sim/traits';
+import { Paint } from '../../../src/sim/world/events';
+import { Clock, PaintGrid, Velocity } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, placePlayer, player, refSim } from './helpers';
 
 test('permanent paint retains every cell for ten minutes without a decay event or timestamp grid', () => {

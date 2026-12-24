@@ -1,6 +1,6 @@
 /** Starting and saving the character: on request, every few seconds, and when the page is left. */
 
-import type { Sim } from '../../sim/sim';
+import type { Sim } from '../../sim/world/sim';
 import { type CharacterSession, persistCharacter, reloadAndStart } from '../characterSession';
 import { localSession } from '../contracts/simTransport';
 import type { Flow } from '../flow';

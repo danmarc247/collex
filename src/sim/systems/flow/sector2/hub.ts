@@ -1,6 +1,6 @@
 import type { AuthorizeOutpost3ResultContract } from '../../../content/contracts';
-import type { Sim } from '../../../sim';
-import { Clock } from '../../../traits';
+import type { Sim } from '../../../world/sim';
+import { Clock } from '../../../world/traits';
 import {
   authorizeSector3Outpost3,
   ensureSector2State,

@@ -1,9 +1,7 @@
 /** Spec combat-fairness for the abilities that Sectors III to V run next to the normal attacks. */
 import type { Entity } from 'koota';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { ACT4_ENEMY_ROSTER } from '../../../src/sim/enemies/act4BleachRoster';
-import type { SimEvent } from '../../../src/sim/events';
 import type { EnemyKind } from '../../../src/sim/level';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
@@ -23,8 +21,10 @@ import { forceSector3Affix } from '../../../src/sim/systems/sector3Behaviours';
 import { forceSector4Affix, readSector4Behaviours } from '../../../src/sim/systems/sector4Behaviours';
 import { forceSector5Affix, readSector5Behaviours } from '../../../src/sim/systems/sector5Behaviours';
 import * as passives from '../../../src/sim/systems/survivalPassives';
-import { Enemy, Health, Position, Projectile, Run } from '../../../src/sim/traits';
 import { ENEMY, ENEMY_STATS, PLAYER } from '../../../src/sim/tuning';
+import { noActions } from '../../../src/sim/world/actions';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { Enemy, Health, Position, Projectile, Run } from '../../../src/sim/world/traits';
 import { must, refSim, runState } from './helpers';
 
 const LEVEL = 30;

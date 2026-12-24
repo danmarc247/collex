@@ -1,5 +1,5 @@
 /** Bench of Outpost V: Tier 6 Paradox gear, and how to earn the Friction it needs. */
-import { OUTPOST_RECIPE_CATALOG } from '../../../../sim/economy/outpostServices';
+import { OUTPOST_RECIPE_CATALOG } from '../../../../sim/economy';
 import type { Item } from '../../../../sim/items';
 import { h } from '../../dom';
 import { bagRefusal } from '../../prices';

@@ -1,7 +1,5 @@
 /** How a floor of Sector I is built. */
-import { buildLevel, type Level } from '../../../level';
-import { calmOpening } from '../../../level/calmOpening';
-import { placePointOfInterest } from '../../../level/pointsOfInterest';
+import { buildLevel, calmOpening, type Level, placePointOfInterest } from '../../../level';
 import type { Sector1ZoneId } from '../../sectorProgress';
 
 /** A Sector I floor with the zone's own enemy roster and look, instead of the ones its seed would pick. */

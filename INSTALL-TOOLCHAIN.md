@@ -179,7 +179,7 @@ Preserve existing commands. Implement or reconcile the following public interfac
 | `npm run impact` | Describe the actual change, dependency paths and unresolved evidence |
 | `npm run impact -- --base <revision>` | Compare against an explicit Git revision |
 | `npm run impact -- --files INTENTION.md` | Analyze a hypothetical file set in isolation |
-| `npm run impact -- --files src/sim/tuning.ts` | Show downstream consumers and uncertainty for the tuning module |
+| `npm run impact -- --files src/sim/tuning/index.ts` | Show downstream consumers and uncertainty for the tuning module |
 | `npm run impact -- --json` | Emit structured facts suitable for agents |
 | `npm run architecture:check` | Enforce the repository's architectural rules |
 | `npm run architecture:graph` | Export a machine-readable source graph |

@@ -1,12 +1,12 @@
 import { afterEach, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { CHASSIS_PROFILE_IDS, setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
 import { loadLevel } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Run } from '../../../src/sim/world/traits';
 
 let sim: Sim | null = null;
 afterEach(() => {

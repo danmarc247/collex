@@ -20,7 +20,7 @@ test.each(Object.entries(QUALITY).map(([tier, q]) => [tier, q.shadowMapSize] as 
 
 import { applyAtmosphere } from '../../../src/game/view/level/atmosphere/sky';
 import { TILESET_IDS, TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
-import { BLOOM_GALLERY_COLOR_GRADING as grade } from '../../../src/sim/zones/opticZones';
+import { BLOOM_GALLERY_COLOR_GRADING as grade } from '../../../src/sim/systems/zones/opticZones';
 
 test('Bloom Gallery uses its key, rim, ambient and fog palette and restores fog on exit', () => {
   const scene = new THREE.Scene();

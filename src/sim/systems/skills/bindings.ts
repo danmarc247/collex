@@ -1,6 +1,6 @@
-import type { Sim } from '../../sim';
-import { Inventory } from '../../traits';
-import type { SkillId } from '../skillIds';
+import type { SkillId } from '../../core';
+import type { Sim } from '../../world/sim';
+import { Inventory } from '../../world/traits';
 import { resolveSkillEligibility } from './eligibility';
 import { isSkillId } from './isSkillId';
 import {

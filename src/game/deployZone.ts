@@ -1,11 +1,15 @@
 /** Starts a Zone by its id, whatever Sector it belongs to. */
 import { getSectorModule, getZoneModule } from '../sim/content/registry';
-import { PROLOGUE_ZONE_ID } from '../sim/level/prologueCorridor';
-import type { Sim } from '../sim/sim';
-import { authorizeSector3Outpost3, deployPrologueZone0, deployRegisteredZone } from '../sim/systems/flow';
-import { lateZone } from '../sim/systems/lateSectorProgress';
-import { createPrologueState } from '../sim/systems/prologueOnboarding';
-import { isGalleryZoneId } from '../sim/zones/galleryArena';
+import { PROLOGUE_ZONE_ID } from '../sim/level';
+import {
+  authorizeSector3Outpost3,
+  createPrologueState,
+  deployPrologueZone0,
+  deployRegisteredZone,
+  isGalleryZoneId,
+  lateZone,
+} from '../sim/systems';
+import type { Sim } from '../sim/world/sim';
 
 /** For example "SECTOR IV // WHITE VOID". */
 export function zoneLabel(zoneId: string): string {

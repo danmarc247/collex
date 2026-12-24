@@ -16,7 +16,7 @@ import {
   syncChassisProfileStats,
 } from '../../../src/sim/systems/chassisProfiles';
 import { refreshStats } from '../../../src/sim/systems/flow';
-import { Inventory, Run } from '../../../src/sim/traits';
+import { Inventory, Run } from '../../../src/sim/world/traits';
 
 const liveSims: SimInternal[] = [];
 

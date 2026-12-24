@@ -3,12 +3,12 @@ import { afterEach, expect, test } from 'vitest';
 import { DECAL, type DecalBatch, type DecalSpec } from '../../../src/game/view/fx/decals';
 import { SupportMarks } from '../../../src/game/view/fx/supportMarks';
 import type { SupportRole } from '../../../src/shared/supportRoles';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { setSupportRole } from '../../../src/sim/systems/supportRoles';
-import { Enemy, Health, Player } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Player } from '../../../src/sim/world/traits';
 
 const sims: SimInternal[] = [];
 afterEach(() => {

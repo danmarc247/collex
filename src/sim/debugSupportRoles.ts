@@ -1,11 +1,8 @@
-import { SUPPORT_KIND, SUPPORT_ROLES } from './enemies/supportRoles';
-import { lineOfSight } from './nav';
-import type { Sim } from './sim';
-import { moveCircle } from './systems/collide';
-import { spawnEnemy } from './systems/combat';
-import type { SimInternal } from './systems/internal';
-import { setSupportRole } from './systems/supportRoles';
-import { Enemy, Health, Player, Position } from './traits';
+import { SUPPORT_KIND, SUPPORT_ROLES } from './enemies';
+import { moveCircle, type SimInternal, setSupportRole, spawnEnemy } from './systems';
+import { lineOfSight } from './world/nav';
+import type { Sim } from './world/sim';
+import { Enemy, Health, Player, Position } from './world/traits';
 
 const RING = { distance: 7, ally: 1.5, places: 32 } as const;
 

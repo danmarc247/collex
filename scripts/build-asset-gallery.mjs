@@ -101,7 +101,7 @@ const { wallSurfaceFor } = await importTsData('src/game/view/level/walls/wallSur
 const { ELITE_SIZE, KIND_SIZE } = await importTsData('src/sim/enemies/speciesBody.ts');
 const { BOSS_SIZE } = await importTsData('src/game/view/actors/tuning.ts', (js) =>
   js.replace(
-    /import .* from '[./]*sim\/enemies\/speciesBody';/,
+    /import .* from '[./]*sim\/enemies';/,
     `const ELITE_SIZE = ${JSON.stringify(ELITE_SIZE)}, KIND_SIZE = ${JSON.stringify(KIND_SIZE)};`,
   ),
 );

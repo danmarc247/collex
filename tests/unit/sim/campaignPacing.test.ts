@@ -4,7 +4,7 @@ import { CAMPAIGN_ZONES, isCampaignCleared } from '../../../src/sim/systems/camp
 import { authorizeSector3Outpost3 } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { xpForLevel } from '../../../src/sim/systems/rating';
-import { Run } from '../../../src/sim/traits';
+import { Run } from '../../../src/sim/world/traits';
 import { clearZone, levelOf } from '../fixtures/campaignRun';
 
 /* Real floors for every Sector. */

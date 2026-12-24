@@ -1,6 +1,6 @@
 /** How much Friction raises the rolls of Paradox affixes. */
 
-import { linear } from '../../curves';
+import { linear } from '../../core';
 import { clampFriction, roundFixed } from './numbers';
 
 /**

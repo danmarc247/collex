@@ -1,6 +1,6 @@
 /** Chance and choice of a signature relic, and what a character's save remembers about them. */
 import { z } from 'zod';
-import { createRng, deriveSeed } from '../rng';
+import { createRng, deriveSeed } from '../core';
 import { SIGNATURE_RELICS, type SignatureRelicDef } from './signatureRelics.data';
 
 export const SIGNATURE_TIER = 4;

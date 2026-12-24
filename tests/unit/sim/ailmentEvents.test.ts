@@ -1,10 +1,10 @@
 /** Spec ailment-effects: what the view and the sound learn about ailments on enemies. */
 import { expect, test } from 'vitest';
 import { AILMENT_BIT } from '../../../src/shared/ailments';
-import type { SimEvent } from '../../../src/sim/events';
 import { observeWorld } from '../../../src/sim/observations';
 import { applyEnemyAilmentBuildup, COMBO_DETONATION_DEFS } from '../../../src/sim/systems/ailmentCombos';
-import { Health } from '../../../src/sim/traits';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { Health } from '../../../src/sim/world/traits';
 import { actions, refSim, run, spawn } from './helpers';
 
 function burningTarget() {

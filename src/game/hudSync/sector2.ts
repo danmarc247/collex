@@ -6,9 +6,9 @@ import type {
   Sector2ProgressionOps,
 } from '../../sim/content/contracts';
 import { getSectorOps } from '../../sim/content/registry';
-import type { Sim } from '../../sim/sim';
-import type { Run } from '../../sim/traits';
-import { isFoundryGround } from '../../sim/zones/foundryGround';
+import { isFoundryGround } from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
+import type { Run } from '../../sim/world/traits';
 
 function sameHazards(a: Sector2HazardHudStateContract, b: Sector2HazardHudStateContract): boolean {
   return (

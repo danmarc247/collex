@@ -1,5 +1,5 @@
 import type { Entity } from 'koota';
-import { Player, Position } from '../../traits';
+import { Player, Position } from '../../world/traits';
 import { damageEnemy, hitProvingTarget } from '../combat';
 import { must, type SimInternal } from '../internal';
 import { lastHitCritAndKilled } from '../lastHit';

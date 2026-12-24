@@ -6,7 +6,7 @@ import { inventory } from '../../../src/sim/systems/internal';
 import { addSignatureRelic } from '../../../src/sim/systems/signatureDrop';
 import { createSkillLoadout, skillsStep, syncGrantedSkills } from '../../../src/sim/systems/skills';
 import { grantSovereignVictory } from '../../../src/sim/systems/sovereignVictory';
-import { Drop, Health, Position, Run } from '../../../src/sim/traits';
+import { Drop, Health, Position, Run } from '../../../src/sim/world/traits';
 import { clearZone } from '../fixtures/campaignRun';
 import { makeSim, refSim, spawn } from './helpers';
 

@@ -2,10 +2,11 @@
  * Which elements the player's weapons and skills build up on what they hit. One table for enemies and
  * for the targets of the training range, so the range shows what happens in play.
  */
+
+import type { SkillId } from '../core';
 import type { WeaponStats } from '../tuning';
 import type { EnemyAilmentId } from './ailmentCombos';
 import type { ProvingAilment } from './provingBay';
-import type { SkillId } from './skillIds';
 
 export type AilmentBuildup = Partial<Record<EnemyAilmentId, number>>;
 

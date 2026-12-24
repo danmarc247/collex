@@ -1,13 +1,8 @@
 import type { Entity } from 'koota';
-import { ACT2_AFFIX_DEFS, ACT2_ENEMY_ROSTER, type Act2AffixId } from '../../enemies/act2FoundryRoster';
-import type { EnemyKind } from '../../level';
-import { Clock, Enemy, Health, Position } from '../../traits';
-import { ENEMY } from '../../tuning';
-import { registerLiveBoss } from '../bossChoreography';
-import { campaignEnemyLevel } from '../campaignXp';
-import { type EnemyLiveState, enemyMaxHp, getEnemyBaseHpMult, levelMult, setEnemyLiveState } from '../combat';
-import { liveEnemies } from '../combat/enemyState';
 import {
+  ACT2_AFFIX_DEFS,
+  ACT2_ENEMY_ROSTER,
+  type Act2AffixId,
   assignCampaignAffixesWithAntiClumping,
   CAMPAIGN_AFFIX_CLUSTER_RADIUS_M,
   CAMPAIGN_AFFIX_MAX_PER_CLUSTER,
@@ -16,10 +11,18 @@ import {
   ENEMY_AFFIX_POOL,
   type EnemyAffixCategory,
   type EnemyAffixId,
+  type EnemyLevelRole,
   resolveAct2AffixesFromCampaign,
+  rollEnemySpawnLevel,
   SECTOR1_BARRED_AFFIXES,
-} from '../enemyAffixes';
-import { type EnemyLevelRole, rollEnemySpawnLevel } from '../enemyLevelScaling';
+} from '../../enemies';
+import type { EnemyKind } from '../../level';
+import { ENEMY } from '../../tuning';
+import { Clock, Enemy, Health, Position } from '../../world/traits';
+import { registerLiveBoss } from '../bossChoreography';
+import { campaignEnemyLevel } from '../campaignXp';
+import { type EnemyLiveState, enemyMaxHp, getEnemyBaseHpMult, levelMult, setEnemyLiveState } from '../combat';
+import { liveEnemies } from '../combat/enemyState';
 import { isAct2EnemyKind } from '../enemyStats';
 import { must, run, type SimInternal } from '../internal';
 import { type EnemyRec, ID_MASK } from './shared';

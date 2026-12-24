@@ -1,7 +1,7 @@
 /** Starts a Zone of Sector II: Sodium Lightbox, Ferrofluid Forge, Amber Dew. */
 import type { Sector2ZoneIdContract } from '../../../content/contracts';
-import type { Sim } from '../../../sim';
-import { Clock, Position, Run } from '../../../traits';
+import type { Sim } from '../../../world/sim';
+import { Clock, Position, Run } from '../../../world/traits';
 import {
   collectLiveHostiles,
   type DeploySector2ZoneOptions,

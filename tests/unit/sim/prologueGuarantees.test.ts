@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { type Command, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { parseSave, toSave } from '../../../src/sim/save';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { advancePrologueEvent, deployPrologueZone0, getPrologueState } from '../../../src/sim/systems/flow';
@@ -13,8 +11,10 @@ import {
   createPrologueState,
   isZone1UnlockedByPrologue,
 } from '../../../src/sim/systems/prologueOnboarding';
-import { Drop, Enemy, Health, Inventory, Player, Position, Run } from '../../../src/sim/traits';
 import { STIM } from '../../../src/sim/tuning';
+import { type Command, noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Drop, Enemy, Health, Inventory, Player, Position, Run } from '../../../src/sim/world/traits';
 
 const VEST = 'Recovered Conduit Vest';
 const sims: Sim[] = [];

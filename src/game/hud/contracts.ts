@@ -1,11 +1,7 @@
 /** Public HUD and outpost panel contracts, independent of the store adapter. */
 import type { Outpost2ServiceHudStateContract } from '../../sim/content/contracts';
 import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../sim/npc/hubProgression';
-import type {
-  HubBountiesState,
-  Sector1DeploymentOption,
-  Sector1ThreatDossier,
-} from '../../sim/systems/hubBounties';
+import type { HubBountiesState, Sector1DeploymentOption, Sector1ThreatDossier } from '../../sim/systems';
 import type { HubBountyPanelCallbacks } from './hubBountyPanel';
 import type { menuInput } from './menu/menuInput';
 import type { OutpostPanelKind } from './overlayMachine';

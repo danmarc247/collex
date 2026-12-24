@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import {
   AFFIX_BY_ID,
   AFFIXES,
@@ -30,7 +31,6 @@ import {
   type Item,
   type Tier,
 } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 
 function freshInv(): InventoryState {
   return {

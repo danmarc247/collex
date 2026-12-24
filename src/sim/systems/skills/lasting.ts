@@ -4,17 +4,17 @@
  */
 
 import type { Entity } from 'koota';
-import { Paint } from '../../events';
+import type { SkillId } from '../../core';
 import type { Stats } from '../../items';
 import type { Level } from '../../level';
 import { TAU } from '../../math/angles';
-import { lineOfSight } from '../../nav';
-import type { Sim } from '../../sim';
-import { Body, Enemy, Facing, Position, Projectile, Velocity } from '../../traits';
+import { Paint } from '../../world/events';
+import { lineOfSight } from '../../world/nav';
+import type { Sim } from '../../world/sim';
+import { Body, Enemy, Facing, Position, Projectile, Velocity } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 import { splatBlob } from '../paint';
 import { damagePropsInArc } from '../props';
-import type { SkillId } from '../skillIds';
 import { syncBoost } from './boost';
 import { SKILL_DEFS } from './definitions.data';
 import { applyEnemySkillHit, applyProvingSkillHit } from './hit';

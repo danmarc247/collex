@@ -1,6 +1,6 @@
 /** North-up tactical map, panel and transparent modes. Static map and live markers redraw separately. */
 import { createViewportCache } from '../../../engine/viewportCache';
-import { hexToWorld } from '../../../sim/hex';
+import { hexToWorld } from '../../../sim/core';
 import { h, setAttr, setText } from '../dom';
 import type { HudState } from '../state';
 import type { MinimapFeed, Waypoint } from './data';

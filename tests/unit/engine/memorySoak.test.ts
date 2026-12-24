@@ -7,7 +7,6 @@ import {
   TIER_VRAM_BUDGET_MB,
 } from '../../../src/engine/assets/memoryBudget';
 import { createSectorLoader, type SectorId } from '../../../src/game/sectors/registry';
-import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
 import { step } from '../../../src/sim/step';
@@ -15,7 +14,8 @@ import { summarize } from '../../../src/sim/summary';
 import { summarizeAilments } from '../../../src/sim/systems/ailments';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
 import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives';
-import { Inventory, Position } from '../../../src/sim/traits';
+import { type Actions, noActions } from '../../../src/sim/world/actions';
+import { Inventory, Position } from '../../../src/sim/world/traits';
 
 const CYCLES = 20;
 const SECTOR_SEQUENCE: readonly SectorId[] = [2, 3, 4, 5, 1];

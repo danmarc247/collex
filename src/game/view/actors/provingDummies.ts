@@ -13,11 +13,7 @@
  * Zero per-frame mesh, geometry, or material allocations during `sync()`.
  */
 import * as THREE from 'three/webgpu';
-import {
-  PROVING_BAY_CONSTANTS,
-  type ProvingBaySnapshot,
-  type ProvingMode,
-} from '../../../sim/systems/provingBay';
+import { PROVING_BAY_CONSTANTS, type ProvingBaySnapshot, type ProvingMode } from '../../../sim/systems';
 
 export const MAX_PROVING_DUMMIES = 3;
 

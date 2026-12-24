@@ -1,11 +1,12 @@
 /** The readout of the proving bay in the outposts, shown only while the player stands in the bay. */
-import type { Sim } from '../../sim/sim';
+
 import {
   getProvingTelemetry,
   isInsideProvingBay,
   type ProvingMode,
   type ProvingTelemetry,
-} from '../../sim/systems/provingBay';
+} from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 
 type Readout = ProvingTelemetry & { readonly mode: ProvingMode };
 

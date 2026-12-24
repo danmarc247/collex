@@ -1,7 +1,7 @@
-import type { SimEvent } from '../sim/events';
 import type { Item } from '../sim/items';
 import { observeInventory, observeWorld } from '../sim/observations';
-import type { Sim } from '../sim/sim';
+import type { SimEvent } from '../sim/world/events';
+import type { Sim } from '../sim/world/sim';
 import { createLootFilterCache, type LootAction, type LootRule } from './lootFilter';
 
 export interface LootDecisions {

@@ -1,6 +1,6 @@
 /** Plays what the Debug menu's VFX tab asks for, with the effects the game itself uses. */
-import type { BossPatternId } from '../../sim/ai/bossChoreography';
-import type { SimEvent } from '../../sim/events';
+import type { BossPatternId } from '../../sim/enemies';
+import type { SimEvent } from '../../sim/world/events';
 import { createEffectPreview, type EffectPreview, type GlowPreview } from '../view/actors/effectPreview';
 import { hitBurst } from '../view/fx/hitBurst';
 import type { QuarksFx } from '../view/fx/quarks';

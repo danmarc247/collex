@@ -1,8 +1,12 @@
 /** The five weapons on the rack. */
 
 import * as THREE from 'three/webgpu';
-import { WEAPON_CLASS_NAMES, WEAPON_CLASSES, type WeaponClass } from '../../../../sim/items';
-import { MAX_RACK_CALIBRATION } from '../../../../sim/items/weaponRack';
+import {
+  MAX_RACK_CALIBRATION,
+  WEAPON_CLASS_NAMES,
+  WEAPON_CLASSES,
+  type WeaponClass,
+} from '../../../../sim/items';
 import type { RackBuildKit } from './buildKit';
 import { SLOT_COUNT, SLOT_SPACING } from './layout.data';
 import { SILHOUETTE_BUILDERS } from './silhouettes/index';

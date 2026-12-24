@@ -9,7 +9,7 @@ import { step } from '../../../src/sim/step';
 import { getBossPhase, registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
-import { Health } from '../../../src/sim/traits';
+import { Health } from '../../../src/sim/world/traits';
 import { actions, hpOf, invulnerable, must, playerPos, refSim, run, spawn } from '../sim/helpers';
 
 function shownPhases(sim: SimInternal, boss: Entity) {

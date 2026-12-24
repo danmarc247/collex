@@ -1,11 +1,11 @@
-import { HEX_DIRS, hexDistance } from '../hex';
-import { createRng, deriveSeed } from '../rng';
+import type { SectorTheme } from '../../shared/worldVocab';
+import { createRng, deriveSeed, HEX_DIRS, hexDistance } from '../core';
 import type { LevelBuilder, Rect } from './builder';
 import { rectCenter } from './builder';
 import { generateRotCaveMask } from './rotAdapter';
 import { propLimit } from './scatterTuning';
 import { Tile } from './schema';
-import type { SectorTheme } from './tuning';
+
 import { LABYRINTH } from './tuning';
 
 /** Generated room as the labyrinth pass sees it. */

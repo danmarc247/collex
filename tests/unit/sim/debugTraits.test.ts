@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { getEnemyLiveState } from '../../../src/sim/systems/combat';
 import { readEnemyAuras } from '../../../src/sim/systems/enemyAuras';
-import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
+import { Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
 import { actions, invulnerable, must, placePlayer, player, refSim, run, runState } from './helpers';
 
 test('the volatile elite of the debug menu has the aura and the marked death blast', () => {

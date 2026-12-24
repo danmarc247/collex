@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest';
-import { noActions } from '../../../../src/sim/actions';
 import { step } from '../../../../src/sim/step';
 import { applyAilmentBuildup } from '../../../../src/sim/systems/ailments';
 import { hurtPlayer } from '../../../../src/sim/systems/combat';
 import { hazardCause } from '../../../../src/sim/systems/damageCause';
 import { readDamageHistory, recordDamage } from '../../../../src/sim/systems/damageHistory';
 import { getPassiveSkillsState } from '../../../../src/sim/systems/survivalPassives';
-import { Enemy, Health } from '../../../../src/sim/traits';
+import { noActions } from '../../../../src/sim/world/actions';
+import { Enemy, Health } from '../../../../src/sim/world/traits';
 import { saveAt } from '../../fixtures/campaignRoute';
 import { deployZone, descend, killAll, summonBoss } from '../../fixtures/campaignRun';
 import { makeSim, must, player, refSim, spawn } from '../../sim/helpers';

@@ -1,13 +1,14 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { hexDistance } from '../../../src/sim/hex';
+import type { SectorTheme } from '../../../src/shared/worldVocab';
+import { hexDistance } from '../../../src/sim/core';
 import { LevelBuilder, rectCenter } from '../../../src/sim/level/builder';
 import { generateSector, sectorSeed } from '../../../src/sim/level/generate';
 import { hashLevel, validateLevel } from '../../../src/sim/level/index';
 import type { LabyrinthRoom } from '../../../src/sim/level/labyrinth';
 import { applyLabyrinthInteriors, labyrinthActive, labyrinthRooms } from '../../../src/sim/level/labyrinth';
 import { Tile } from '../../../src/sim/level/schema';
-import type { SectorTheme } from '../../../src/sim/level/tuning';
+
 import { LABYRINTH } from '../../../src/sim/level/tuning';
 
 const THEMES: SectorTheme[] = ['tenement', 'foundry', 'stacks'];

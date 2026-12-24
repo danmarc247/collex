@@ -1,6 +1,6 @@
 /** The six Sector II capstone patterns and which attack shows which one. */
 
-import type { BossPatternId } from '../../../../../sim/ai/bossChoreography';
+import type { BossPatternId } from '../../../../../sim/enemies';
 
 export const SECTOR2_CAPSTONE_TELEGRAPH_PATTERNS = [
   'cobalt_arc_sweep',

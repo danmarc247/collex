@@ -2,9 +2,9 @@
 import type { Entity } from 'koota';
 import { expect, test } from 'vitest';
 import { Tile } from '../../../src/sim/level';
-import { cellAt } from '../../../src/sim/nav';
-import { Enemy, Position } from '../../../src/sim/traits';
 import { WEAPONS } from '../../../src/sim/tuning';
+import { cellAt } from '../../../src/sim/world/nav';
+import { Enemy, Position } from '../../../src/sim/world/traits';
 import {
   actions,
   equipWeapon,

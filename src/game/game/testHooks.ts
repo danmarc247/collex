@@ -2,11 +2,11 @@
 import type * as THREE from 'three/webgpu';
 import type { Pipeline } from '../../engine/look';
 import type { Backend } from '../../engine/renderer';
-import { type Actions, noActions } from '../../sim/actions';
 import { observeClock, observeRun, observeWorld } from '../../sim/observations';
-import { type Sim, STEP } from '../../sim/sim';
 import { summarizeForHooks } from '../../sim/summary';
-import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../../sim/systems/flow';
+import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../../sim/systems';
+import { type Actions, noActions } from '../../sim/world/actions';
+import { type Sim, STEP } from '../../sim/world/sim';
 import { CAMERA_NAMES, type CameraName, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Probe } from '../hooks';

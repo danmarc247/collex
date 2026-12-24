@@ -13,7 +13,7 @@ import {
   viewToPixel,
   zoomAbout,
 } from '../../../src/game/hud/minimap/geometry';
-import { hexToWorld, worldToHex } from '../../../src/sim/hex';
+import { hexToWorld, worldToHex } from '../../../src/sim/core';
 import { hexFov } from '../../../src/sim/level/rotAdapter';
 
 describe('minimap geometry', () => {

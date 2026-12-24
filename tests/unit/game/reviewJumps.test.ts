@@ -7,9 +7,8 @@ import type { GameOptions } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { createShownFrom } from '../../../src/game/view/level/shownFrom';
 import { resolveTileset } from '../../../src/game/view/level/tilesets';
-import { noActions } from '../../../src/sim/actions';
+import { hexToWorld } from '../../../src/sim/core';
 import { destroySim } from '../../../src/sim/create';
-import { hexToWorld } from '../../../src/sim/hex';
 import { BASES, describeItem } from '../../../src/sim/items';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import { observeWorld } from '../../../src/sim/observations';
@@ -18,7 +17,8 @@ import { inventory, run, type SimInternal } from '../../../src/sim/systems/inter
 import { LATE_HAZARDS, readLateZoneHazards } from '../../../src/sim/systems/lateZoneHazards';
 import { outpostServices } from '../../../src/sim/systems/outpostCommands';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
-import { Enemy, Health, Player, Position } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Player, Position } from '../../../src/sim/world/traits';
 
 const SECTOR_ONE = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
 

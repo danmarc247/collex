@@ -1,13 +1,12 @@
 import { expect, test } from 'vitest';
-import { HEX_DIRS, hexToWorld } from '../../../src/sim/hex';
+import { HEX_DIRS, hexToWorld } from '../../../src/sim/core';
 import { rectCenter } from '../../../src/sim/level/builder';
 import { buildLevel, type Level } from '../../../src/sim/level/index';
 import { propLimit } from '../../../src/sim/level/scatterTuning';
 import { Tile } from '../../../src/sim/level/schema';
-
-import { buildNav, cellAt } from '../../../src/sim/nav';
 import { circleFree } from '../../../src/sim/systems/collide';
 import { PLAYER } from '../../../src/sim/tuning';
+import { buildNav, cellAt } from '../../../src/sim/world/nav';
 
 // For adjacent hex centres, the tightest clearance against a third hex is at the shared edge.
 function playerRoute(level: Level) {

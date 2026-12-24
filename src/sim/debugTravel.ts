@@ -1,16 +1,16 @@
 import { SECTOR_CATALOG } from '../shared/sectorCatalog';
-import { PROLOGUE_ZONE_ID } from './level/prologueCorridor';
-import { enterFinale } from './systems/finaleRuntime';
+import { PROLOGUE_ZONE_ID } from './level';
 import {
+  createPrologueState,
   deployLateZone,
   deploySector1Zone,
   deploySector2Zone,
   deploySector3Zone,
+  enterFinale,
   loadLevel,
-} from './systems/flow';
-import { resumePrologue } from './systems/flow/prologue';
-import type { SimInternal } from './systems/internal';
-import { createPrologueState } from './systems/prologueOnboarding';
+  resumePrologue,
+  type SimInternal,
+} from './systems';
 
 export function debugTravel(sim: SimInternal, destination: string) {
   sim.prologue = createPrologueState({ skipPrologue: destination !== PROLOGUE_ZONE_ID });

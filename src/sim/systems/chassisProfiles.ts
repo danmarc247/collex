@@ -11,8 +11,8 @@
 
 import { z } from 'zod';
 import { STAT_KEYS, type Stats } from '../items';
-import type { Sim } from '../sim';
-import { Run } from '../traits';
+import type { Sim } from '../world/sim';
+import { Run } from '../world/traits';
 import type { SimInternal } from './internal';
 
 export const CHASSIS_PROFILE_IDS = ['vanguard_breacher', 'arc_technician', 'optic_marksman'] as const;

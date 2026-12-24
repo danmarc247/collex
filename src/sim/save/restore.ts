@@ -2,23 +2,28 @@
 import type { Sector2ProgressContract } from '../content/contracts';
 import { ensureDefaultSectorsRegistered } from '../content/registry';
 import type { Sector3ProgressContract } from '../content/sector3Contracts';
-import { type OutpostServicesState, parseOutpostServicesState } from '../economy/outpostServices';
-import type { Sim } from '../sim';
-import { applyPaidEnemies } from '../systems/campaignXp';
-import { CHASSIS_PROFILES, setActiveChassisProfile } from '../systems/chassisProfiles';
-import { createPrologueState, type PrologueState } from '../systems/prologueOnboarding';
-import { createSectorProgressState, type SectorProgressState } from '../systems/sectorProgress';
+import { type OutpostServicesState, parseOutpostServicesState } from '../economy';
 import {
+  applyPaidEnemies,
   applySkillLoadoutSave as applySkillLoadoutSlots,
+  applyZoneFields,
+  CHASSIS_PROFILES,
+  createPrologueState,
+  createSectorProgressState,
+  liveSector1Restorers,
+  liveSector2Restorers,
+  liveSector3Restorers,
+  type PrologueState,
+  type SectorProgressState,
   type SkillLoadoutSaveSlots,
-} from '../systems/skills';
-import { applyZoneFields } from '../systems/zoneSave';
-import { Clock } from '../traits';
-import { liveSector1Restorers, liveSector2Restorers, liveSector3Restorers } from './liveBridges';
+  sectorProgressFromSave,
+  setActiveChassisProfile,
+} from '../systems';
+import type { ExtendedSaveData, ResolvedSaveData } from '../systems/saveBridges/types';
+import type { Sim } from '../world/sim';
+import { Clock } from '../world/traits';
 import { parseRegisteredSectorOrDefault } from './schemas/sectors';
-import { sectorProgressFromSave } from './sector1Progress';
 import { canonicalSave, restoreSectorRecords } from './sectorRecords';
-import type { ExtendedSaveData, ResolvedSaveData } from './types';
 
 /** Restores persisted `sectorProgress` / `sector1Progress`, floor checkpoints, `outpost2GateState`, and lore into a live `Sim`. */
 export function applySector1Save(

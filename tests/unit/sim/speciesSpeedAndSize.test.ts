@@ -1,20 +1,20 @@
 /** openspec: species-speed-and-size. Speed and size of a species count in the simulation. */
 import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { SpeciesSpec } from '../../../src/sim/enemies/ecology';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 import { ELITE_SIZE, KIND_SIZE, speciesBody } from '../../../src/sim/enemies/speciesBody';
 import { speciesById } from '../../../src/sim/enemies/tilesets';
-import type { SimEvent } from '../../../src/sim/events';
 import { observeWorld } from '../../../src/sim/observations';
 import { step } from '../../../src/sim/step';
 import { killEnemy, spawnEnemy, wakePack } from '../../../src/sim/systems/combat';
 import { enemyStatsOf, setSpecies, speciesSize } from '../../../src/sim/systems/enemies/species';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Body, Enemy, Position, Run, Velocity } from '../../../src/sim/traits';
 import { ENEMY, ENEMY_STATS, PLAYER } from '../../../src/sim/tuning';
+import { noActions } from '../../../src/sim/world/actions';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { Body, Enemy, Position, Run, Velocity } from '../../../src/sim/world/traits';
 
 const everySpecies: SpeciesSpec[] = Object.values(TILESET_ECOLOGIES).flatMap((e) => [
   ...e.swarm,

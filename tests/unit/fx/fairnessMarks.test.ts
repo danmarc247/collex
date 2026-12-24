@@ -8,7 +8,7 @@ import { ACT2_ENEMY_ROSTER } from '../../../src/sim/enemies/act2FoundryRoster';
 import { type EnemyLiveState, setEnemyLiveState, spawnEnemy } from '../../../src/sim/systems/combat';
 import { DEATH_BLAST_WARN_STEPS, UNOWNED_MARK } from '../../../src/sim/systems/deathBlasts';
 import { SMELTER_AURA_RADIUS } from '../../../src/sim/systems/enemyAuras';
-import { Position } from '../../../src/sim/traits';
+import { Position } from '../../../src/sim/world/traits';
 
 const sims: SimInternal[] = [];
 afterEach(() => {

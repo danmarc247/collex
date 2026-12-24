@@ -8,8 +8,8 @@ import { describe, expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { TACTICS, tacticsBegin } from '../../../src/sim/systems/tactics';
-import { Enemy, Health, Position, PrevPosition, Tactic, Velocity } from '../../../src/sim/traits';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
+import { Enemy, Health, Position, PrevPosition, Tactic, Velocity } from '../../../src/sim/world/traits';
 import { spawnTacticsPack } from '../fixtures/tacticsPack';
 import { actions, invulnerable, makeSim, must, placePlayer, refSim, run, spawn, tick } from './helpers';
 

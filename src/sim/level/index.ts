@@ -1,23 +1,44 @@
-import type { SceneId } from '../actions';
-import { deriveSeed, hashString } from '../rng';
+import type { SceneId, SectorTheme } from '../../shared/worldVocab';
+
+import { deriveSeed, hashString } from '../core';
 import { generateSector, LevelGenError } from './generate';
 import { buildHub } from './hub';
 import { buildReference } from './reference';
 import type { Level } from './schema';
 import { Tile } from './schema';
-import type { SectorTheme } from './tuning';
+
 import { MAX_ATTEMPTS } from './tuning';
 import { validateLevel } from './validate';
 
+export { LevelBuilder, rectCenter } from './builder';
+export { calmOpening } from './calmOpening';
 export { createSimplexNoise2D, generateSector, LevelGenError } from './generate';
-export { HUB_DEFS, hubDefForDepth } from './hubs';
-export { placeName } from './place';
-export { openingHostiles } from './pointsOfInterest';
+export { HUB_BLEACH, HUB_COLLAPSE, HUB_DEFS, HUB_FOUNDRY, HUB_GALLERY, hubDefForDepth } from './hubs';
+export { OUTPOST_03_GALLERY_CAST, OUTPOST_03_STATION_STANDARD } from './hubs/hub_gallery';
+export { operatorRoutes, type Point, type Route } from './hubs/npcRoutes';
+export { PROJECTION_SANCTUARY } from './hubs/projection_sanctuary';
+export { FINALE_PLACE, placeName } from './place';
+export { routeRooms } from './placement';
+export { isAmbush, openingHostiles, placePointOfInterest } from './pointsOfInterest';
+export { POINT } from './pointsOfInterest.data';
+export {
+  buildPrologueCorridorLevel,
+  createPrologueGuaranteedWhiteDrop,
+  PROLOGUE_DEFAULT_SEED,
+  PROLOGUE_ZONE_ID,
+  prologueDropPoint,
+  prologuePlaces,
+  prologuePlacesReached,
+  prologueRoute,
+} from './prologueCorridor';
 export { roomAt, roomInMetres } from './rooms';
+export { generateRotCaveMask, hexFov } from './rotAdapter';
 export { levelRoute } from './route';
 export * from './schema';
-export { PLACE_NAMES } from './tuning';
+export { lineOfSight } from './spawnSafety';
+export { GALLERY_ZONE_NAMES, LABYRINTH, LATE_ZONE_NAMES, PLACE_NAMES } from './tuning';
 export { validateLevel } from './validate';
+export { buildWetRoomFinale, FINALE_CHAIR, finaleOperativeStations } from './wetRoomFinale';
 
 /**
  * Builds the level of a scene. Hub and reference are hand-built (seed kept, layout fixed).

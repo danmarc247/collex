@@ -4,8 +4,8 @@
  * container that was opened pays nothing again.
  */
 import { z } from 'zod';
-import { deriveSeed } from '../rng';
-import type { Sim } from '../sim';
+import { deriveSeed } from '../core';
+import type { Sim } from '../world/sim';
 
 export interface ZoneRunRecord {
   /** Seed of the open run; null between two runs. */

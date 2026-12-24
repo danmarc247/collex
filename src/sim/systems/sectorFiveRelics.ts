@@ -1,11 +1,7 @@
-import {
-  ACT5_RELIC_CATALOG,
-  type Act5ParadoxRelicMeta,
-  type Act5ZoneBossId,
-} from '../enemies/act5CollapseRoster';
+import { createRng, deriveSeed, type Rng } from '../core';
+import { ACT5_RELIC_CATALOG, type Act5ParadoxRelicMeta, type Act5ZoneBossId } from '../enemies';
 import { type DropRoll, generateItem, type IdSource } from '../items';
-import { createRng, deriveSeed, type Rng } from '../rng';
-import { Clock } from '../traits';
+import { Clock } from '../world/traits';
 import { inventory, must, run, type SimInternal } from './internal';
 import { SKILL_DEFS } from './skills/definitions.data';
 

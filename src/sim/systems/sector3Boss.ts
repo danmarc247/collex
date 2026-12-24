@@ -11,15 +11,15 @@ import {
   evaluateAct3ZoneBossRefractionTransition,
   resolveAct3BossPhase,
   stepAct3BeamSplitState,
-} from '../enemies/act3GalleryRoster';
-import { Body, Position } from '../traits';
-import type { GalleryZoneId } from '../zones/galleryArena';
+} from '../enemies';
+import { Body, Position } from '../world/traits';
 import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { enemyDamage, hurtPlayer } from './combat';
 import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
 import { emit, run, type SimInternal } from './internal';
 import type { Sector3Behaviours, Sector3EnemyState } from './sector3State';
 import { summonAround } from './sectorBehaviourKit';
+import type { GalleryZoneId } from './zones/galleryArena';
 
 export const BEAM = ACT3_CAPSTONE_ATTACK_SPECS.chrome_beam_split;
 

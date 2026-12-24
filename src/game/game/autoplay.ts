@@ -1,7 +1,8 @@
 /** The autoplay bot of the debug panel: switched and asked for its state through window events. */
-import type { Actions } from '../../sim/actions';
-import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../../sim/ai/autoplayBot';
-import type { Sim } from '../../sim/sim';
+
+import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../../sim/autoplayBot';
+import type { Actions } from '../../sim/world/actions';
+import type { Sim } from '../../sim/world/sim';
 import type { Flow } from '../flow';
 import {
   AUTOPLAY_QUERY_EVENT,

@@ -3,10 +3,10 @@
  * angles from +x; the world uses (x, z) and angles from +z.
  */
 import type { Entity } from 'koota';
-import { hexToWorld } from '../hex';
+import { hexToWorld } from '../core';
 import type { EnemyKind } from '../level';
-import { cellAt } from '../nav';
-import { Body, Enemy, Facing, Position, PrevPosition, Projectile, Velocity } from '../traits';
+import { cellAt } from '../world/nav';
+import { Body, Enemy, Facing, Position, PrevPosition, Projectile, Velocity } from '../world/traits';
 import { enemyFightLevel, hurtPlayer, spawnEnemy } from './combat';
 import type { SectorIdentity } from './combatHooks';
 import type { DamageSource } from './damageCause';

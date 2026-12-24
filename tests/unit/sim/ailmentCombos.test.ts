@@ -17,7 +17,7 @@ import {
   summarizeEnemyAilments,
   VolatileSlagCloud,
 } from '../../../src/sim/systems/ailmentCombos';
-import { Corpse, Enemy, Health } from '../../../src/sim/traits';
+import { Corpse, Enemy, Health } from '../../../src/sim/world/traits';
 import { hpOf, refSim, spawn } from './helpers';
 
 describe('enemy ailment combos & status tracker', () => {

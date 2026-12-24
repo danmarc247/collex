@@ -1,16 +1,16 @@
 /** Creates the bay, changes the setup and resets it. */
 
-import type { SimEvent } from '../../events';
-import { PROVING_BAY_CONSTANTS, PROVING_MODE_SPECS, type ProvingMode } from './modes.data';
-import { restoreTarget, spawnTargetsForMode } from './targets';
-import { clearTelemetryCounters, emitTelemetryEvent, pushEvent, refreshProvingTelemetry } from './telemetry';
+import type { SimEvent } from '../../world/events';
 import type {
   ProvingBayBounds,
   ProvingBayEvent,
   ProvingBayOptions,
   ProvingBaySafetyFlags,
   ProvingBayState,
-} from './types';
+} from '../../world/provingBay';
+import { PROVING_BAY_CONSTANTS, PROVING_MODE_SPECS, type ProvingMode } from '../../world/provingModes.data';
+import { restoreTarget, spawnTargetsForMode } from './targets';
+import { clearTelemetryCounters, emitTelemetryEvent, pushEvent, refreshProvingTelemetry } from './telemetry';
 import { emptyAilmentRecord } from './values';
 
 export function buildSafetyFlags(inBay: boolean, rapidEnergyRestore: boolean): ProvingBaySafetyFlags {

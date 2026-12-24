@@ -2,18 +2,20 @@
 
 import type { TraitRecord } from 'koota';
 import { ensureDefaultSectorsRegistered } from '../content/registry';
-import type { OutpostServicesState } from '../economy/outpostServices';
-import type { SaveData, Sim } from '../sim';
-import { getActiveChassisProfile } from '../systems/chassisProfiles';
-import type { PrologueState } from '../systems/prologueOnboarding';
-import { xpForLevel } from '../systems/rating';
-import { inventoryWithRecovery } from '../systems/recovery';
-import { serializeSkillLoadout } from '../systems/skills';
-import { zoneFieldsToSave } from '../systems/zoneSave';
-import { Clock, Inventory, Run } from '../traits';
+import type { OutpostServicesState } from '../economy';
+import {
+  getActiveChassisProfile,
+  inventoryWithRecovery,
+  type PrologueState,
+  serializeSkillLoadout,
+  xpForLevel,
+  zoneFieldsToSave,
+} from '../systems';
+import type { ExtendedSaveData, SaveExtras } from '../systems/saveBridges/types';
+import type { SaveData, Sim } from '../world/sim';
+import { Clock, Inventory, Run } from '../world/traits';
 import { writeSectorRecords } from './legacySectors';
 import { MAX_LEVEL, SAVE_VERSION } from './schema';
-import type { ExtendedSaveData, SaveExtras } from './types';
 
 /** Progress that a simulation carries until its Sector is played. */
 type SimWithProgress = Sim & {

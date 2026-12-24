@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { worldToHex } from '../../../src/sim/hex';
+import { worldToHex } from '../../../src/sim/core';
 import { generateSector } from '../../../src/sim/level/generate';
 import {
   buildLevel,

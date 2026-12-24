@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import type { DebugCommand } from '../../../src/sim/actions';
 import {
   applyDebugCommand,
   describeDebugCommand,
@@ -8,7 +7,8 @@ import {
 } from '../../../src/sim/debugSandbox';
 import { MAX_STIMS } from '../../../src/sim/items/types';
 import { grantXp, xpForLevel } from '../../../src/sim/systems/rating';
-import { Drop, Enemy, Health, PaintGrid, Player, Run } from '../../../src/sim/traits';
+import type { DebugCommand } from '../../../src/sim/world/actions';
+import { Drop, Enemy, Health, PaintGrid, Player, Run } from '../../../src/sim/world/traits';
 import { inv, must, player, refSim, runState } from './helpers';
 
 describe('debugSandbox', () => {

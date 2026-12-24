@@ -1,7 +1,7 @@
 /** The bot gets to an enemy that keeps its distance, instead of rolling away from every shot. */
 import { expect, test } from 'vitest';
-import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/ai/autoplayBot';
-import { Health, Position, Projectile } from '../../../src/sim/traits';
+import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/autoplayBot';
+import { Health, Position, Projectile } from '../../../src/sim/world/traits';
 import { ScriptedPlayer } from '../playthrough/campaign/scriptedPlayer';
 import { equipWeapon, must, refSim, spawn } from './helpers';
 

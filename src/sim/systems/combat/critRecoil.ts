@@ -1,4 +1,4 @@
-import { Health } from '../../traits';
+import { Health } from '../../world/traits';
 import type { SimInternal } from '../internal';
 
 /** Redacted Velocity: a crit costs K-04 a share of its damage, but never the last point of health. */

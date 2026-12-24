@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { BossAttackInstance } from '../../../src/sim/ai/bossChoreography';
 import { ACT2_CAPSTONE_BOSS_SPEC } from '../../../src/sim/enemies/act2FoundryRoster';
+import type { BossAttackInstance } from '../../../src/sim/enemies/bossChoreography';
 import { LATE_BOSS_ZONE_IDS, LATE_ZONE_BOSS_PROFILES } from '../../../src/sim/enemies/lateZoneBosses';
 import { SECTOR2_ZONE_BOSS_PROFILES, SECTOR2_ZONE_IDS } from '../../../src/sim/enemies/sector2Roster';
 import {
@@ -13,8 +13,8 @@ import {
 } from '../../../src/sim/systems/bossChoreography';
 import { enemyFightLevel } from '../../../src/sim/systems/combat';
 import { enemyStep, initializeLiveEnemies } from '../../../src/sim/systems/enemies';
-import { Clock, Enemy, Health, Position, Run } from '../../../src/sim/traits';
 import { ENEMY } from '../../../src/sim/tuning';
+import { Clock, Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
 import { hpOf, must, placePlayer, player, refSim, runState, spawn } from './helpers';
 
 const zones = ([1, 2, 3] as const).flatMap((phase) =>

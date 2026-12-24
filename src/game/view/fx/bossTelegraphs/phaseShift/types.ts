@@ -1,7 +1,7 @@
 /** Input and interface of the phase-shift rings. */
 
 import type * as THREE from 'three/webgpu';
-import type { PhaseShiftRingTelegraph, Sector1ZoneBossId } from '../../../../../sim/systems/bossChoreography';
+import type { PhaseShiftRingTelegraph, Sector1ZoneBossId } from '../../../../../sim/systems';
 
 export interface PhaseShiftRingInput {
   readonly zoneId?: Sector1ZoneBossId | string;

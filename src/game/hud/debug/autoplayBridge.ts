@@ -6,7 +6,7 @@
  * dynamic `import()` and splits cleanly into its own Vite chunk with zero
  * `[INEFFECTIVE_DYNAMIC_IMPORT]` warnings.
  */
-import type { AutoplayMode } from '../../../sim/ai/autoplayBot';
+import type { AutoplayMode } from '../../../sim/autoplayBot';
 
 export const AUTOPLAY_TOGGLE_EVENT = 'collex:autoplay-toggle';
 export const AUTOPLAY_QUERY_EVENT = 'collex:autoplay-query';

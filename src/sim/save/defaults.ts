@@ -2,23 +2,35 @@
 import type { Sector2ProgressContract, Sector2ProgressionOps } from '../content/contracts';
 import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from '../content/registry';
 import type { Sector3ProgressContract } from '../content/sector3Contracts';
-import { createOutpostServicesState, parseOutpostServicesState } from '../economy/outpostServices';
-import type { StashState } from '../economy/stash';
-import type { InventoryState } from '../items';
-import { type ResolvedSavedItem, type SavedItem, withItemDefaults } from '../items/itemSchema';
-import { createRarityPacingState } from '../items/rarityPacing';
-import { createWeaponRackState } from '../items/weaponRack';
+import { createOutpostServicesState, parseOutpostServicesState, type StashState } from '../economy';
+import {
+  createRarityPacingState,
+  createWeaponRackState,
+  type InventoryState,
+  type ResolvedSavedItem,
+  type SavedItem,
+  withItemDefaults,
+} from '../items';
 import { aggregateTelemetryWall } from '../npc/hubProgression';
-import { type ChassisProfileId, DEFAULT_CHASSIS_PROFILE_ID } from '../systems/chassisProfiles';
-import { createHubBountiesState } from '../systems/hubBounties';
-import { createPrologueState, type PrologueState } from '../systems/prologueOnboarding';
-import type { SkillLoadoutSaveSlots } from '../systems/skills';
+import {
+  type ChassisProfileId,
+  createDefaultSectorProgressSave,
+  createHubBountiesState,
+  createPrologueState,
+  DEFAULT_CHASSIS_PROFILE_ID,
+  type PrologueState,
+  type SkillLoadoutSaveSlots,
+} from '../systems';
+import type {
+  ExtendedSaveData,
+  ResolvedInventoryState,
+  ResolvedSaveData,
+  SectorProgressSave,
+} from '../systems/saveBridges/types';
 import { cloneRecords, isPlainRecord, type SectorRecords } from './records';
 import { parseRegisteredSectorOrDefault } from './schemas/sectors';
 import { createDefaultLoadouts, createDefaultStash } from './schemas/storage';
-import { createDefaultSectorProgressSave } from './sector1Progress';
 import { canonicalSave } from './sectorRecords';
-import type { ExtendedSaveData, ResolvedInventoryState, ResolvedSaveData, SectorProgressSave } from './types';
 
 /** Hydrates optional `locked` and `grantedSkills` fields on a saved item and any socketed gems. */
 export function resolveItemDefaults(item: SavedItem): ResolvedSavedItem {

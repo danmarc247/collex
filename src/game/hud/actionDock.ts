@@ -10,7 +10,7 @@
  * travel through `HudIntents` or `ActionDockOptions` callbacks.
  */
 import { WEAPON_CLASS_NAMES, type WeaponClass } from '../../sim/items';
-import { SKILL_DEFS, type SkillId, type SkillSlotIndex } from '../../sim/systems/skills';
+import { SKILL_DEFS, type SkillId, type SkillSlotIndex } from '../../sim/systems';
 import { DODGE } from '../../sim/tuning';
 import { dockGlyph } from './dockGlyphs';
 import { createDockMeters, describeBar } from './dockMeters';

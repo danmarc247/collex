@@ -2,8 +2,7 @@
 
 import type { Item } from '../../../sim/items';
 import { describeItem } from '../../../sim/items/index';
-import { SKILL_DEFS } from '../../../sim/systems/skills/definitions.data';
-import { isSkillId } from '../../../sim/systems/skills/isSkillId';
+import { isSkillId, SKILL_DEFS } from '../../../sim/systems';
 import { affixRange } from '../character/characterMath';
 import { h } from '../dom';
 import { fmtNum } from '../strings';

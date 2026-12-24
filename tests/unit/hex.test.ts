@@ -8,7 +8,7 @@ import {
   hexToWorld,
   pushCircleOutOfHex,
   worldToHex,
-} from '../../src/sim/hex';
+} from '../../src/sim/core';
 
 describe('Hexagonal coordinate system', () => {
   test('worldToHex(hexToWorld(col, row)) round-trips cleanly across odd and even rows', () => {

@@ -12,16 +12,16 @@ import { createLevelView, type LevelView } from '../../src/game/view/level';
 import { FLOOR_SETS, TILESET_FLOOR } from '../../src/game/view/level/floor/floorSurfaces';
 import { TILESET_IDS } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
-import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
-import type { SimEvent } from '../../src/sim/events';
 import { WEAPON_CLASSES } from '../../src/sim/items';
 import { buildLevel } from '../../src/sim/level';
 import type { Level } from '../../src/sim/level/schema';
-import type { Sim } from '../../src/sim/sim';
 import { step } from '../../src/sim/step';
 import { summarize } from '../../src/sim/summary';
-import { Inventory, Npc, Player, Position, Run } from '../../src/sim/traits';
+import { noActions } from '../../src/sim/world/actions';
+import type { SimEvent } from '../../src/sim/world/events';
+import type { Sim } from '../../src/sim/world/sim';
+import { Inventory, Npc, Player, Position, Run } from '../../src/sim/world/traits';
 
 /** 16 x 16 hand-made level: walls around, a flooded corner, a grate, a few props and 3 lights. */
 function tinyLevel(): Level {

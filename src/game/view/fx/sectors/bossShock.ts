@@ -1,5 +1,5 @@
 import { observeWorld } from '../../../../sim/observations';
-import type { PhaseShiftRingTelegraph } from '../../../../sim/systems/bossChoreography';
+import type { PhaseShiftRingTelegraph } from '../../../../sim/systems';
 import type { SectorFrame } from './frame';
 
 export const SHOCK = { runSteps: 14, fadeSteps: 10, width: 0.4, alpha: 0.9 } as const;

@@ -121,12 +121,12 @@ test_sim_change_triggers_typecheck_architecture_and_unit_tests if {
 	count(plan.required_human_decisions) == 0
 }
 
-# Scenario 5b: src/sim/tuning.ts touching RATING.stillSteps requires human balance decision
+# Scenario 5b: src/sim/tuning/index.ts touching RATING.stillSteps requires human balance decision
 test_sim_tuning_rating_still_steps_requires_human_decision if {
-	raw := base_input(["src/sim/tuning.ts"])
+	raw := base_input(["src/sim/tuning/index.ts"])
 	inp := object.union(raw, {
 		"execution_context": object.union(raw.execution_context, {
-			"changed_symbols": {"src/sim/tuning.ts": ["RATING.stillSteps"]},
+			"changed_symbols": {"src/sim/tuning/index.ts": ["RATING.stillSteps"]},
 		}),
 	})
 	plan := verification.plan with input as inp
@@ -140,10 +140,10 @@ test_sim_tuning_rating_still_steps_requires_human_decision if {
 
 # Scenario 5c: Pre-approved RATING.stillSteps decision clears required_human_decisions
 test_sim_tuning_preapproved_decision_clears_human_gate if {
-	raw := base_input(["src/sim/tuning.ts"])
+	raw := base_input(["src/sim/tuning/index.ts"])
 	inp := object.union(raw, {
 		"execution_context": object.union(raw.execution_context, {
-			"changed_symbols": {"src/sim/tuning.ts": ["RATING.stillSteps"]},
+			"changed_symbols": {"src/sim/tuning/index.ts": ["RATING.stillSteps"]},
 		}),
 		"owner_instructions": object.union(raw.owner_instructions, {
 			"approved_decisions": ["rating-still-steps-balance"],
@@ -347,7 +347,7 @@ test_engine_importing_game_blocks_permission if {
 # Controlled check IDs invariant: never emit shell commands or spaces
 test_required_checks_contain_only_controlled_ids if {
 	raw := base_input([
-		"src/sim/tuning.ts",
+		"src/sim/tuning/index.ts",
 		"openspec/specs/story/spec.md",
 		"AGENTS.md",
 		"engineering/policies/verification.rego",
@@ -464,10 +464,10 @@ test_semantic_impact_restores_requires_save_compatibility_verification if {
 
 # Semantic impact policy: influences probability/formula change requires unit_tests + quantitative reason
 test_semantic_impact_influences_requires_quantitative_verification if {
-	raw := base_input(["src/sim/tuning.ts"])
+	raw := base_input(["src/sim/tuning/index.ts"])
 	inp := object.union(raw, {
 		"execution_context": object.union(raw.execution_context, {
-			"changed_symbols": {"src/sim/tuning.ts": ["RATING.stillSteps"]},
+			"changed_symbols": {"src/sim/tuning/index.ts": ["RATING.stillSteps"]},
 		}),
 		"semantic_impact": {
 			"changedConcepts": ["rating.stillness-threshold"],

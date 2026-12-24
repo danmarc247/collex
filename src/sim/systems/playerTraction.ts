@@ -1,5 +1,5 @@
-import { Paint } from '../events';
 import { PAINT_RULES, PLAYER } from '../tuning';
+import { Paint } from '../world/events';
 import { coolantPoolsOf, slowedByCoolant } from './hazardStrikes';
 import { LOCOMOTION_TUNING, SURFACE_TRACTION, type SurfaceTraction } from './heroLocomotion';
 import type { SimInternal } from './internal';

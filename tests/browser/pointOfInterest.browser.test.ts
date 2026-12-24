@@ -8,14 +8,14 @@ import { pointMarkers } from '../../src/game/hud/minimap/pointMarker';
 import type { HudIntents } from '../../src/game/hud/state';
 import { createHudSync } from '../../src/game/hudSync';
 import { createPointOfInterestView } from '../../src/game/view/level/pointOfInterestView';
-import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { type ObservedPoint, observeWorld } from '../../src/sim/observations';
 import { step } from '../../src/sim/step';
 import { deploySector1Zone } from '../../src/sim/systems/flow';
 import type { SimInternal } from '../../src/sim/systems/internal';
 import { createPrologueState } from '../../src/sim/systems/prologueOnboarding';
-import { Enemy, Position, PrevPosition } from '../../src/sim/traits';
+import { noActions } from '../../src/sim/world/actions';
+import { Enemy, Position, PrevPosition } from '../../src/sim/world/traits';
 
 const STORE = [0xff, 0xb3, 0x47] as const;
 const OFFER = [0xff, 0x6b, 0xd6] as const;

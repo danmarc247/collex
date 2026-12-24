@@ -1,4 +1,4 @@
-import { HEX_DIRS, HEX_ROW, HEX_W, hexDistance, hexToWorld } from '../hex';
+import { HEX_DIRS, HEX_ROW, HEX_W, hexDistance, hexToWorld } from '../core';
 import { round2 } from '../math/rounding';
 import type { Level, LevelLight, Prop, PropKind, Room, Spawn, Station, Theme } from './schema';
 import { GENERATOR_VERSION, Tile } from './schema';

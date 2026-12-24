@@ -1,9 +1,8 @@
 /** Puts the floor hazards of a level in their places: a pure function of the level and its seed. */
 
-import { HEX_DIRS, hexToWorld, worldToHex } from '../hex';
+import { createRng, deriveSeed, HEX_DIRS, hexToWorld, type Rng, worldToHex } from '../core';
 import { type Level, levelRoute, type Room, roomInMetres, Tile } from '../level';
 import { round4 } from '../math/rounding';
-import { createRng, deriveSeed, type Rng } from '../rng';
 import {
   addArcPylon,
   addCoolantConduit,

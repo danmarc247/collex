@@ -1,8 +1,8 @@
 /** Spec hub-bleach-and-bleached-space: the services of Outpost IV, used only through step(). */
 import { describe, expect, test } from 'vitest';
-import type { Command } from '../../../src/sim/actions';
 import { maxEligibleTierForLevel } from '../../../src/sim/items';
 import { outpostServices } from '../../../src/sim/systems/outpostCommands';
+import type { Command } from '../../../src/sim/world/actions';
 import { inv, must } from './helpers';
 import { atOutpost, give, use } from './outpostPlay';
 

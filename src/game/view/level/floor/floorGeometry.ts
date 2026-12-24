@@ -6,7 +6,7 @@
  * so different surfaces meet cleanly along 60/120-degree hexagonal seams.
  */
 import * as THREE from 'three/webgpu';
-import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld } from '../../../../sim/hex';
+import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld } from '../../../../sim/core';
 import { cellIndex, type Level, Tile } from '../../../../sim/level';
 
 /** Surface kinds present on floor cells, in ascending order. */

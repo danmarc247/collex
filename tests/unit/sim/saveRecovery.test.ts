@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
-import { createRng } from '../../../src/sim/rng';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { enterFinale } from '../../../src/sim/systems/finaleRuntime';
 import { deployPrologueZone0, offeredResume } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { xpForLevel } from '../../../src/sim/systems/rating';
-import { Clock, Health, Inventory, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Clock, Health, Inventory, Run } from '../../../src/sim/world/traits';
 import { saveAt } from '../fixtures/campaignRoute';
 
 const sims: SimInternal[] = [];

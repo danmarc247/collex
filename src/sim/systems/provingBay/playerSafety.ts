@@ -1,5 +1,5 @@
 /** Resolve protection at the instant of the hit or injection. The cached flags describe the previous step. */
-import { Health, Position, PrevPosition, Velocity } from '../../traits';
+import { Health, Position, PrevPosition, Velocity } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 import { isInsideProvingBay } from './bay';
 import { pushEvent } from './telemetry';

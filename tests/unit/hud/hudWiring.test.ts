@@ -4,7 +4,6 @@ import { createCameraRig } from '../../../src/game/camera';
 import { createHud, createHudStore, initialHudState } from '../../../src/game/hud';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createHudSync } from '../../../src/game/hudSync';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
@@ -15,7 +14,8 @@ import {
   selectProvingMode,
   stepProvingBay,
 } from '../../../src/sim/systems/provingBay';
-import { Enemy, Health, Inventory } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Inventory } from '../../../src/sim/world/traits';
 
 class StubClassList {
   private readonly set = new Set<string>();

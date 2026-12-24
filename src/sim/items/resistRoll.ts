@@ -1,4 +1,4 @@
-import { createRng, deriveSeed } from '../rng';
+import { createRng, deriveSeed } from '../core';
 import { AFFIX_BY_ID } from './affixes';
 import type { AffixDef } from './affixTypes';
 import { RESIST_AFFIX_CHANCE, RESIST_AFFIXES } from './resistAffixes.data';

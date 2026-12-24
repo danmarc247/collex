@@ -1,8 +1,7 @@
 /** No item base twice in one stock. Only a doubled slot is rolled again. */
 
-import { generateItem, type Item, type ItemSlot, recomputeValue } from '../items';
-import { basesFor } from '../items/bases';
-import { createRng, deriveSeed, hashString } from '../rng';
+import { createRng, deriveSeed, hashString } from '../core';
+import { basesFor, generateItem, type Item, type ItemSlot, recomputeValue } from '../items';
 
 /**
  * Returns the items with each later repeat of a base replaced by another base of the same slot, tier

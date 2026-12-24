@@ -5,8 +5,8 @@
  * the clip's impact frame lands on the first active step); locomotion is scaled by actual speed.
  */
 import type { WeaponClass } from '../../../sim/items';
-import type { EnemyAnim, PlayerAnim } from '../../../sim/traits';
 import { DODGE, ENEMY, ENEMY_STATS, PLAYER, WEAPONS } from '../../../sim/tuning';
+import type { EnemyAnim, PlayerAnim } from '../../../sim/world/traits';
 import {
   DEATH_CLIPS,
   DODGE_CLIP,

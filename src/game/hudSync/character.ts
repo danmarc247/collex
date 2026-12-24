@@ -2,8 +2,8 @@
 import type { TraitRecord } from 'koota';
 import type { InventoryState, WeaponClass } from '../../sim/items';
 import type { WorldObservation } from '../../sim/observations';
-import type { ChassisProfileId } from '../../sim/systems/chassisProfiles';
-import type { Run } from '../../sim/traits';
+import type { ChassisProfileId } from '../../sim/systems';
+import type { Run } from '../../sim/world/traits';
 import type { HudState } from '../hud/state';
 
 type RunValues = TraitRecord<typeof Run>;

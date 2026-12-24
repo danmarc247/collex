@@ -1,7 +1,7 @@
-import type { PaintId } from '../../events';
+import type { SkillId } from '../../core';
 import type { ItemSlot, Stats } from '../../items';
+import type { PaintId } from '../../world/events';
 import type { ChassisProfileId } from '../chassisProfiles';
-import type { SkillId } from '../skillIds';
 
 export type SkillPhase = 'idle' | 'windup' | 'active' | 'recovery';
 export type SkillSlotIndex = 0 | 1 | 2 | 3;

@@ -4,8 +4,8 @@ import { describe, expect, test } from 'vitest';
 import type { EnemyKind } from '../../../src/sim/level/schema';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { getSkillLoadout, SKILL_DEFS } from '../../../src/sim/systems/skills';
-import { Enemy, Health, Player } from '../../../src/sim/traits';
 import { ENEMY_STATS, SHEARING, WEAPONS } from '../../../src/sim/tuning';
+import { Enemy, Health, Player } from '../../../src/sim/world/traits';
 import {
   actions,
   equipWeapon,

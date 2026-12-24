@@ -4,10 +4,8 @@
  */
 import type { Entity } from 'koota';
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { EnemyKind } from '../../../src/sim/level';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { damageEnemy, hurtPlayer, spawnEnemy } from '../../../src/sim/systems/combat';
@@ -20,7 +18,17 @@ import {
   SECTOR4_ZONES,
   type Sector4Zone,
 } from '../../../src/sim/systems/sector4Behaviours';
-import { Enemy, Facing, Health, Player, Position, PrevPosition, Projectile } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import {
+  Enemy,
+  Facing,
+  Health,
+  Player,
+  Position,
+  PrevPosition,
+  Projectile,
+} from '../../../src/sim/world/traits';
 import { must, refSim, spawn } from './helpers';
 
 const sims: Sim[] = [];

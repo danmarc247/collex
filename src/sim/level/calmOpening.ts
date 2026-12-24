@@ -1,7 +1,6 @@
 /** The first stretch of the game: no heavy enemy and no elite before the character has found any gear. */
 
-import { TILESET_ECOLOGIES } from '../enemies/ecology';
-import { speciesById } from '../enemies/tilesets';
+import { speciesById, TILESET_ECOLOGIES } from '../enemies';
 import { CALM_OPENING } from '../tuning';
 import type { Level, Spawn } from './schema';
 

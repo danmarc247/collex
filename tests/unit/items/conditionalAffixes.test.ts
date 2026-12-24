@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { AFFIX_BY_ID, AFFIXES, isConditional } from '../../../src/sim/items/affixes';
 import { generateItem, rerollAffix } from '../../../src/sim/items/generate';
 import { conditionalStats, DODGE_BUFF_STEPS, isAffixActive, sheet } from '../../../src/sim/items/stats';
@@ -10,7 +11,6 @@ import {
   type ItemSlot,
   type WeaponClass,
 } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 import { RIFLE_STILL } from '../../../src/sim/tuning';
 
 function makeEquipped(over: Partial<InventoryState['equipped']> = {}): InventoryState['equipped'] {

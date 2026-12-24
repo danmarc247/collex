@@ -3,8 +3,8 @@ import type { AudioEngine, AudioMix } from '../../../src/engine/audio/api';
 import type { CollapsePhase } from '../../../src/game/collapse';
 import { ownerMusic } from '../../../src/game/game/ownerMusic';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { Sim } from '../../../src/sim/sim';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
+import type { Sim } from '../../../src/sim/world/sim';
 import { createMockAudioContext } from '../audio/mockMusicContext';
 
 const quiet: AudioMix = { zones: {}, combat: 0, compliance: 0, friction: 0, menu: false };

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { Paint } from '../../../src/sim/events';
 import {
   addArcPylon,
   addCoolantConduit,
@@ -26,6 +25,7 @@ import {
   stepManyTraps,
   stepTrapsAndDestructibles,
 } from '../../../src/sim/systems/trapsAndDestructibles';
+import { Paint } from '../../../src/sim/world/events';
 
 describe('environmental traps and destructible cover system', () => {
   describe('sectors and cover tiers', () => {

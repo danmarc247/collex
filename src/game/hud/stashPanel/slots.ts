@@ -1,6 +1,6 @@
 /** One item button, used by the locker and by the bag, and where the focus goes after a move. */
 
-import type { StashItem } from '../../../sim/economy/stash';
+import type { StashItem } from '../../../sim/economy';
 import { TIER_NAMES } from '../../../sim/items';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from '../dom';
 import { tierVar } from '../rarity';

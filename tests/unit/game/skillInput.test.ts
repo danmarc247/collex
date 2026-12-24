@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createInput, type InputState } from '../../../src/engine/input';
 import { createSkillLatch } from '../../../src/game/skillLatch';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
 
 /* Collex-mnr8: keys 1-4 and dock clicks never reached the simulation. */
 

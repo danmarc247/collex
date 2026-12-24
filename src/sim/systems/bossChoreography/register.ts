@@ -1,15 +1,19 @@
 import type { Entity } from 'koota';
-import { createBossChoreography, resolveBossPhaseFromRatio } from '../../ai/bossChoreography';
-import { ACT2_CAPSTONE_BOSS_SPEC } from '../../enemies/act2FoundryRoster';
-import { ownBossIdentity, TILESET_ECOLOGIES } from '../../enemies/ecology';
-import { isLateBossZoneId, LATE_ZONE_BOSS_PROFILES, type LateBossZoneId } from '../../enemies/lateZoneBosses';
 import {
+  ACT2_CAPSTONE_BOSS_SPEC,
+  createBossChoreography,
+  isLateBossZoneId,
   isSector2ZoneId,
+  LATE_ZONE_BOSS_PROFILES,
+  type LateBossZoneId,
+  ownBossIdentity,
+  resolveBossPhaseFromRatio,
   resolveSector2BossInfo,
   SECTOR2_ZONE_BOSS_PROFILES,
   type Sector2ZoneId,
-} from '../../enemies/sector2Roster';
-import { Clock, Health } from '../../traits';
+  TILESET_ECOLOGIES,
+} from '../../enemies';
+import { Clock, Health } from '../../world/traits';
 import type { SimInternal } from '../internal';
 import {
   COBALT_LEVIATHAN_ACCENT_HEX,

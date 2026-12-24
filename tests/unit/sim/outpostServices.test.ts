@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import {
   awardOutpostStanding,
   buyOutpostVendorOffer,
@@ -21,7 +22,6 @@ import {
 } from '../../../src/sim/economy/outpostServices';
 import { generateItem } from '../../../src/sim/items';
 import { type InventoryState, ITEM_SLOTS } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 
 function makeInventory(overrides?: Partial<InventoryState['currencies']>): InventoryState {
   return {

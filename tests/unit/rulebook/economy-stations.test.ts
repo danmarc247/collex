@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Command } from '../../../src/sim/actions';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import {
   applyEconomyCommand,
@@ -12,7 +12,6 @@ import {
   scrapValue,
   stimPrice,
 } from '../../../src/sim/economy';
-import type { SimEvent } from '../../../src/sim/events';
 import {
   calibratedStats,
   type GenOptions,
@@ -26,12 +25,13 @@ import {
 import { DROP_TABLE } from '../../../src/sim/items/tuning';
 import { INVENTORY_CAPACITY, type Item, MAX_STIMS } from '../../../src/sim/items/types';
 import type { EnemyKind } from '../../../src/sim/level/schema';
-import { cellAt } from '../../../src/sim/nav';
-import { createRng } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
 import { refreshStats, vendorStock } from '../../../src/sim/systems/flow';
 import { breakProp } from '../../../src/sim/systems/props';
-import { Drop, Health, PropEntity, Run } from '../../../src/sim/traits';
+import type { Command } from '../../../src/sim/world/actions';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { cellAt } from '../../../src/sim/world/nav';
+import { Drop, Health, PropEntity, Run } from '../../../src/sim/world/traits';
 import { addBagKit } from '../fixtures/bagKit';
 import {
   actions,

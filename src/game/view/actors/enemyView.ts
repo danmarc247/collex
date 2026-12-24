@@ -1,5 +1,5 @@
 /** Rim colours of the Sector II elite affixes, read by the affix overlays (`affixOverlays.ts`). */
-import { ACT2_AFFIX_DEFS, type Act2AffixId } from '../../../sim/enemies/act2FoundryRoster';
+import { ACT2_AFFIX_DEFS, type Act2AffixId } from '../../../sim/enemies';
 
 const UNREADABLE_RIM_COLOR = 0xffb347;
 

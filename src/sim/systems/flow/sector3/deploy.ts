@@ -1,7 +1,7 @@
 /** Starts a Zone of Sector III: Bloom Gallery, Triptych Monolith, Polarized Prism. */
 import type { Sector3ZoneIdContract } from '../../../content/sector3Contracts';
-import type { Sim } from '../../../sim';
-import { Clock, Position, Run } from '../../../traits';
+import type { Sim } from '../../../world/sim';
+import { Clock, Position, Run } from '../../../world/traits';
 import {
   collectLiveHostiles,
   type DeploySector3ZoneOptions,

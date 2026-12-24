@@ -4,7 +4,7 @@ import { observeWorld } from '../../sim/observations';
  * boss on the floor, the last hostiles for the pings and the minimap lists, so no other module queries enemies.
  */
 
-import type { Sim } from '../../sim/sim';
+import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import { BOSS_STAGGER_MAX, type BossHudState } from '../hud/bossHudState';
 import type { EnemyBarView } from '../hud/floats';

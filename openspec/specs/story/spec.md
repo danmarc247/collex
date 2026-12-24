@@ -204,7 +204,7 @@ When a station panel opens and no chapter is ready there, `greet` SHALL visit `g
 - **THEN** every `bark_k04` line is at least 3,600 steps after the previous one, and at least one plays
 
 ### Requirement: Determinism
-The director SHALL be deterministic for a seed: the same seed and the same calls SHALL give the same lines. All random choices SHALL go through the seeded `Rng` of `src/sim/rng.ts`, and the ink story's random seed SHALL be set from the seed.
+The director SHALL be deterministic for a seed: the same seed and the same calls SHALL give the same lines. All random choices SHALL go through the seeded `Rng` of `src/sim/core/rng.ts`, and the ink story's random seed SHALL be set from the seed.
 
 #### Scenario: Same seed same lines
 - **WHEN** the same scripted call sequence is run twice with seed 42

@@ -1,10 +1,10 @@
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { authorizeSector3Outpost3 } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { xpForLevel } from '../../../src/sim/systems/rating';
-import { Drop, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Drop, Run } from '../../../src/sim/world/traits';
 import { deployZone, descend, descentOf, killAll, summonBoss } from './campaignRun';
 
 /** Points that a zone may be off its target. */

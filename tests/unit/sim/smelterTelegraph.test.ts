@@ -2,7 +2,7 @@ import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
 import { ACT2_ENEMY_ROSTER } from '../../../src/sim/enemies/act2FoundryRoster';
 import { setEnemyLiveState } from '../../../src/sim/systems/combat';
-import { Position, Projectile, Velocity } from '../../../src/sim/traits';
+import { Position, Projectile, Velocity } from '../../../src/sim/world/traits';
 import { actions, hpOf, must, ofType, placePlayer, player, refSim, run, spawn } from './helpers';
 
 const SMELTER = ACT2_ENEMY_ROSTER.foundry_smelter;

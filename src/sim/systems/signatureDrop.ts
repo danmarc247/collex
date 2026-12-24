@@ -1,9 +1,16 @@
 /** Adds the signature relic of a zone boss to what it drops. Spec: boss-signature-relics. */
-import { type DropRoll, generateItem, type ItemSlot, maxEligibleTierForLevel } from '../items';
-import { BASE_BY_ID } from '../items/bases';
-import { recordSignatureKill, SIGNATURE_TIER } from '../items/signatureDrops';
-import { createRng, deriveSeed } from '../rng';
-import { Clock } from '../traits';
+
+import { createRng, deriveSeed } from '../core';
+import {
+  BASE_BY_ID,
+  type DropRoll,
+  generateItem,
+  type ItemSlot,
+  maxEligibleTierForLevel,
+  recordSignatureKill,
+  SIGNATURE_TIER,
+} from '../items';
+import { Clock } from '../world/traits';
 import { inventory, must, run, type SimInternal } from './internal';
 import { rarityPacingOf } from './rarityProgress';
 import { addSectorFiveRelics } from './sectorFiveRelics';

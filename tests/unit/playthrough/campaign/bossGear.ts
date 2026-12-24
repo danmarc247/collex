@@ -12,7 +12,7 @@ import {
 import { initializeLiveEnemies } from '../../../../src/sim/systems/enemies';
 import { refreshStats } from '../../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
-import { Enemy, Health, Inventory, Player, Run } from '../../../../src/sim/traits';
+import { Enemy, Health, Inventory, Player, Run } from '../../../../src/sim/world/traits';
 import { descentOf } from '../../fixtures/campaignRun';
 import { ScriptedPlayer } from './scriptedPlayer';
 

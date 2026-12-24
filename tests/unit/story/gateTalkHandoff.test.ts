@@ -5,7 +5,7 @@ import { expect, test, vi } from 'vitest';
 import { createHubInteractionRouter } from '../../../src/game/hud/hubInteractionRouter';
 import { createNarrator } from '../../../src/game/story/narrator';
 import { BARK_TUNING } from '../../../src/game/story/table';
-import { Clock } from '../../../src/sim/traits';
+import { Clock } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { makeSim, must } from '../sim/helpers';
 

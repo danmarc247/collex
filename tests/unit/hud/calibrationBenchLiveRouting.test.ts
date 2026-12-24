@@ -16,10 +16,8 @@ import {
   type RosterStorageLike,
   saveRoster,
 } from '../../../src/game/rosterStorage';
-import { noActions, type SceneId } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { StationKind } from '../../../src/sim/level/schema';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import {
   computeChassisProfileModifiers,
@@ -29,7 +27,9 @@ import {
   syncChassisProfileStats,
 } from '../../../src/sim/systems/chassisProfiles';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Inventory, Run } from '../../../src/sim/traits';
+import { noActions, type SceneId } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Inventory, Run } from '../../../src/sim/world/traits';
 
 class StubClassList {
   private readonly set = new Set<string>();

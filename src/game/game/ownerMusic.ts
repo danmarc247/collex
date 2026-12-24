@@ -1,7 +1,7 @@
 import type { AudioEngine, AudioMix } from '../../engine/audio/api';
 import type { createOwnerLoop } from '../../engine/audio/ownerLoop';
-import type { Sim } from '../../sim/sim';
-import { finaleRuntime } from '../../sim/systems/finaleRuntime';
+import { finaleRuntime } from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 import type { CollapsePhase } from '../collapse';
 import type { Settings } from '../hud/state';
 import { musicSlot } from '../musicSlots';

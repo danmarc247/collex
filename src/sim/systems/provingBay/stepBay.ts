@@ -1,13 +1,18 @@
 /** One fixed step of the bay. */
 
-import type { SimEvent } from '../../events';
 import { round2 } from '../../math/rounding';
+import type { SimEvent } from '../../world/events';
+import type {
+  ProvingBayEvent,
+  ProvingBayState,
+  ProvingStepInput,
+  ProvingStepResult,
+} from '../../world/provingBay';
+import { PROVING_AILMENTS, PROVING_BAY_CONSTANTS } from '../../world/provingModes.data';
 import { buildSafetyFlags, isInsideProvingBay } from './bay';
 import { damageProvingTarget } from './hits';
-import { PROVING_AILMENTS, PROVING_BAY_CONSTANTS } from './modes.data';
 import { isAnyTargetDirty, restoreTarget } from './targets';
 import { emitTelemetryEvent, refreshProvingTelemetry } from './telemetry';
-import type { ProvingBayEvent, ProvingBayState, ProvingStepInput, ProvingStepResult } from './types';
 
 /**
  * Advances the Proving Bay simulation by one fixed `1/60 s` step:

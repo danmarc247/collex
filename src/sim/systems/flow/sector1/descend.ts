@@ -1,6 +1,6 @@
 /** From floor to floor in a Zone of Sector I. There is no way back up. */
-import type { Sim } from '../../../sim';
-import { Position, Run } from '../../../traits';
+import type { Sim } from '../../../world/sim';
+import { Position, Run } from '../../../world/traits';
 import {
   collectLiveHostiles,
   type DescendSector1FloorResult,

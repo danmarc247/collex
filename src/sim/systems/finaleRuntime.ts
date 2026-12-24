@@ -6,12 +6,11 @@
  * core is open nobody attacks: the player may answer by standing still.
  */
 import type { Entity } from 'koota';
-import type { Actions, Command } from '../actions';
 import { getSectorModule, getZoneModule, registerSectorStepHandler } from '../content/registry';
-import type { Level } from '../level';
-import { FINALE_CHAIR, finaleOperativeStations } from '../level/wetRoomFinale';
-import type { Sim } from '../sim';
-import { Clock, Corpse, Enemy, Health, Position } from '../traits';
+import { FINALE_CHAIR, finaleOperativeStations, type Level } from '../level';
+import type { Actions, Command } from '../world/actions';
+import type { Sim } from '../world/sim';
+import { Clock, Corpse, Enemy, Health, Position } from '../world/traits';
 import { clearLiveBossState, registerLiveBoss } from './bossChoreography';
 import { killEnemy, spawnEnemy } from './combat';
 import {

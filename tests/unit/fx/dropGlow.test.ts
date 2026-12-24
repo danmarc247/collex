@@ -5,8 +5,8 @@ import { DECAL, type DecalBatch, type DecalSpec } from '../../../src/game/view/f
 import { Drops } from '../../../src/game/view/fx/drops';
 import { DROP, DROP_TIER_VISUALS, dropTierVisual } from '../../../src/game/view/fx/fx-tuning';
 import type { Tier } from '../../../src/sim/items/types';
-import type { Sim } from '../../../src/sim/sim';
-import { Drop, Position, Run } from '../../../src/sim/traits';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Drop, Position, Run } from '../../../src/sim/world/traits';
 
 const TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6];
 

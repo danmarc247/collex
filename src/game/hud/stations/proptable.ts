@@ -1,7 +1,6 @@
 /** Prop Table: SCRAP, CALIBRATE, sockets, plus Outpost II Smelt-Reforge crafting & manual restock. */
 
-import { isCalibratableItem } from '../../../sim/economy/outpost';
-import { OUTPOST_RECIPE_CATALOG } from '../../../sim/economy/outpostServices/recipes.data';
+import { isCalibratableItem, OUTPOST_RECIPE_CATALOG } from '../../../sim/economy';
 import type { Item } from '../../../sim/items';
 import { h } from '../dom';
 import { isGem, itemActionButtons, ownedFrames } from '../itemActions';

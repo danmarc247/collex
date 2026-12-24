@@ -1,10 +1,8 @@
 /** The tutorial's steps are spaced: each prompt waits for its place on the way (prologue-onboarding-zone). */
 import { afterEach, describe, expect, it } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { prologuePlaces } from '../../../src/sim/level/prologueCorridor';
 import { parseSave, toSave } from '../../../src/sim/save';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { deployPrologueZone0, getPrologueState } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
@@ -14,7 +12,9 @@ import {
   isOnPrologueRoute,
   PROLOGUE_STEPS,
 } from '../../../src/sim/systems/prologueOnboarding';
-import { Enemy, Position } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Enemy, Position } from '../../../src/sim/world/traits';
 
 const sims: Sim[] = [];
 afterEach(() => {

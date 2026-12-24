@@ -1,7 +1,7 @@
 import type { Entity } from 'koota';
-import { ACT2_ENEMY_ROSTER } from '../../enemies/act2FoundryRoster';
-import { Facing, Position, PrevPosition, Projectile, Velocity } from '../../traits';
+import { ACT2_ENEMY_ROSTER, ENEMY_AFFIX_POOL } from '../../enemies';
 import { BARKS, ENEMY, ENEMY_STATS, type EnemyStats } from '../../tuning';
+import { Facing, Position, PrevPosition, Projectile, Velocity } from '../../world/traits';
 import { applyAilmentBuildup } from '../ailments';
 import type { Target } from '../attackTurns';
 import { moveCircle, moveEnemy } from '../collide';
@@ -13,7 +13,6 @@ import {
   hurtPlayer,
   spawnEnemy,
 } from '../combat';
-import { ENEMY_AFFIX_POOL } from '../enemyAffixes';
 import { attackDamage } from '../enemyStats';
 import { angleDiff, type EnemyExtra, emit, must, type SimInternal } from '../internal';
 import { gapLevelOf } from '../levelGap';

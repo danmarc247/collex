@@ -2,7 +2,7 @@
 import { createFilePrefetcher, type FilePrefetchOptions } from '../engine/assets/filePrefetch';
 import type { TierName } from '../engine/quality';
 import { listSectorModules } from '../sim/content/registry';
-import type { Sim } from '../sim/sim';
+import type { Sim } from '../sim/world/sim';
 import type { GameModules } from './modules';
 import { nextPlaces } from './nextPlaces';
 import { resolveTileset } from './view/level/tilesets';

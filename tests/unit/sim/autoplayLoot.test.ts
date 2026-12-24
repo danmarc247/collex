@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
-import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/ai/autoplayBot';
+import { createAutoplayBotState, stepAutoplayBot } from '../../../src/sim/autoplayBot';
 import { generateItem } from '../../../src/sim/items';
 import { step } from '../../../src/sim/step';
 import { MANUAL_GEAR_PICKUP_RADIUS, spawnDrops } from '../../../src/sim/systems/loot';
-import { Enemy, Position } from '../../../src/sim/traits';
+import { Enemy, Position } from '../../../src/sim/world/traits';
 import { saveAt } from '../fixtures/campaignRoute';
 import { deployZone } from '../fixtures/campaignRun';
 import { inv, makeSim, must, placePlayer, playerPos, refSim } from './helpers';

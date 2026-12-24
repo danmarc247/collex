@@ -1,6 +1,7 @@
 /** Rows of the outpost shop and benches: a service with its price, its button and why it is refused. */
-import type { OutpostCraftOrder } from '../../../sim/economy';
+
 import type { Item } from '../../../sim/items';
+import type { OutpostCraftOrder } from '../../../sim/world/craftOrder';
 import type { OutpostServices } from '../../contracts/outpostServices';
 import { h } from '../dom';
 import type { Offer } from '../prices';

@@ -1,12 +1,11 @@
-import { sectorTileset } from '../../sim/enemies/tilesets';
-import type { SimEvent } from '../../sim/events';
+import { createRng, deriveSeed } from '../../sim/core';
+import { sectorTileset } from '../../sim/enemies';
 import type { StationKind } from '../../sim/level';
 import { generateItemLore, generateSectorLore } from '../../sim/lore/traceryLore';
 import { observeClock, observeRun } from '../../sim/observations';
-import { createRng, deriveSeed } from '../../sim/rng';
-import type { Sim } from '../../sim/sim';
-import { getSector1FloorDescent } from '../../sim/systems/flowZone';
-import { isFoundryGround } from '../../sim/zones/foundryGround';
+import { getSector1FloorDescent, isFoundryGround } from '../../sim/systems';
+import type { SimEvent } from '../../sim/world/events';
+import type { Sim } from '../../sim/world/sim';
 import type { FinaleFacts, Narrator } from '../contracts/narrator';
 import { createFinalePlayer } from './finaleCues';
 import { finaleFacts, knowledgeOf } from './finaleFacts';

@@ -5,14 +5,14 @@ import { QUALITY } from '../../src/engine/quality';
 import { createActorsView } from '../../src/game/view/actors';
 import { BOSS_MODELS, type BossModelSpec, loadBossModel } from '../../src/game/view/actors/bossModels';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
-import { noActions } from '../../src/sim/actions';
-import type { BossPatternId } from '../../src/sim/ai/bossChoreography';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
+import type { BossPatternId } from '../../src/sim/enemies/bossChoreography';
 import { step } from '../../src/sim/step';
 import { getActiveLiveBossTelegraphs, registerLiveBoss } from '../../src/sim/systems/bossChoreography';
 import { spawnEnemy } from '../../src/sim/systems/combat';
 import { enterFinale, finaleRuntime } from '../../src/sim/systems/finaleRuntime';
-import { Enemy, Health, Position } from '../../src/sim/traits';
+import { noActions } from '../../src/sim/world/actions';
+import { Enemy, Health, Position } from '../../src/sim/world/traits';
 
 const W = 240;
 const H = 240;

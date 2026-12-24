@@ -1,13 +1,14 @@
 import type { Entity } from 'koota';
 import type {
+  Act2BossPatternId,
+  Act2EnemyKind,
   BossAttackInstance,
   BossChoreographyState,
   BossPatternId,
   BossPhase,
-} from '../../ai/bossChoreography';
-import type { Act2BossPatternId, Act2EnemyKind } from '../../enemies/act2FoundryRoster';
-import type { LateBossZoneId } from '../../enemies/lateZoneBosses';
-import type { Sector2ZoneId } from '../../enemies/sector2Roster';
+  LateBossZoneId,
+  Sector2ZoneId,
+} from '../../enemies';
 import type { Sector1ZoneBossId, Sector2CapstonePatternId } from './specs';
 
 export interface Sector2BossAddSpawnRequest {

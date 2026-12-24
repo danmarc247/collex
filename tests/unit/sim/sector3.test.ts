@@ -1,15 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
-import { readSector3ZoneRuntime, sector3Adapter } from '../../../src/sim/content/adapters/sector3Adapter';
 import { createSim } from '../../../src/sim/create';
+import { readSector3ZoneRuntime, sector3Adapter } from '../../../src/sim/sectors/sector3Adapter';
 import { step } from '../../../src/sim/step';
 import { createPolarizedPrismState, stepLaserPrismSystem } from '../../../src/sim/systems/laserPrism';
 import {
   createHubGalleryState,
   HUB_GALLERY_PORTAL_ANCHORS,
   HUB_GALLERY_TERMINALS,
-} from '../../../src/sim/zones/hubGallery';
-import { activateTriptychMonolith, createTriptychMonolithState } from '../../../src/sim/zones/opticZones';
+} from '../../../src/sim/systems/zones/hubGallery';
+import {
+  activateTriptychMonolith,
+  createTriptychMonolithState,
+} from '../../../src/sim/systems/zones/opticZones';
+import { noActions } from '../../../src/sim/world/actions';
 
 describe('Sector III live adapter integration (hub_gallery, triptych_monolith, polarized_prism)', () => {
   test('hub_gallery initializes safe-zone terminals and portals and steps via sector3Adapter', () => {

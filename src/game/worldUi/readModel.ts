@@ -1,7 +1,7 @@
 import { type Item, type ItemSlot, TIER_COLORS, TIER_NAMES, type Tier } from '../../sim/items';
-import { FINALE_PLACE } from '../../sim/level/place';
+import { FINALE_PLACE } from '../../sim/level';
 import { observeTerminal } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
+import type { Sim } from '../../sim/world/sim';
 import type { TerminalEquippedEntry, TerminalReadModel } from './types';
 
 const SLOT_ORDER: readonly { readonly slot: ItemSlot; readonly label: string }[] = [

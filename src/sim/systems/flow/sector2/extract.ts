@@ -1,5 +1,5 @@
 /** Leaves a Zone of Sector II for Outpost II and keeps the floor for the next visit. */
-import type { Sim } from '../../../sim';
+import type { Sim } from '../../../world/sim';
 import {
   type ExtractSector2ZoneResult,
   ensureSector2State,

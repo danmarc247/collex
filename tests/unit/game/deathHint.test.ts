@@ -7,8 +7,8 @@ import { hurtPlayer } from '../../../src/sim/systems/combat';
 import { type DamageCause, type DamageKind, hazardCause } from '../../../src/sim/systems/damageCause';
 import { deploySector2Zone } from '../../../src/sim/systems/flow';
 import { explosionStep } from '../../../src/sim/systems/props';
-import { Enemy, Health, Position, Projectile, Velocity } from '../../../src/sim/traits';
 import { DODGE, PROPS } from '../../../src/sim/tuning';
+import { Enemy, Health, Position, Projectile, Velocity } from '../../../src/sim/world/traits';
 import {
   actions,
   hpOf,

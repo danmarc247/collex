@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { calibrationChanges } from '../../src/game/hud/stations/calibrationResult';
+import { createRng } from '../../src/sim/core';
 import { generateItem, type Item } from '../../src/sim/items';
-import { createRng } from '../../src/sim/rng';
 
 let host: HTMLElement;
 let hud: Hud;

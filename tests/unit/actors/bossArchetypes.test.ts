@@ -17,6 +17,7 @@ import {
   TILESET_IDS,
   type TilesetId,
 } from '../../../src/game/view/level/tilesets';
+import { ACT3_ZONE_BOSS_SPECS } from '../../../src/sim/enemies/act3GalleryRoster';
 import {
   BOSS_PATTERN_IDS,
   BOSS_PATTERN_SPECS,
@@ -34,8 +35,7 @@ import {
   resolvePatternPlan,
   snapshotBossChoreography,
   stepBossChoreography,
-} from '../../../src/sim/ai/bossChoreography';
-import { ACT3_ZONE_BOSS_SPECS } from '../../../src/sim/enemies/act3GalleryRoster';
+} from '../../../src/sim/enemies/bossChoreography';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 import { readModuleSource } from '../fixtures/moduleSource';
 
@@ -526,7 +526,7 @@ describe('six-boss-archetypes: pure hard sci-fi terminology audit', () => {
 
   test('source files bossModels.ts and bossChoreography.ts contain zero legacy film-set terms and no sim Three/DOM imports', () => {
     const modelsSource = readFileSync(BOSS_MODELS_PATH, 'utf8');
-    const choreographySource = readModuleSource('src/sim/ai/bossChoreography.ts');
+    const choreographySource = readModuleSource('src/sim/enemies/bossChoreography.ts');
 
     const modelsMatch = modelsSource.match(FORBIDDEN_FILM_SET_SOURCE_TERMS);
     assert.equal(modelsMatch, null, `legacy film-set term in bossModels.ts: ${modelsMatch?.[0]}`);

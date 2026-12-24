@@ -30,9 +30,9 @@ import {
   writeStoredCharacters,
 } from '../../../src/game/storage';
 import type { SaveCopy } from '../../../src/game/storage/copies';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
-import { createRng } from '../../../src/sim/rng';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 
 const template = (() => {
@@ -257,7 +257,7 @@ describe('invalid saves restore the last valid character', () => {
   });
   test('level seven and 55 XP restore combat health and the next threshold', async () => {
     const { xpForLevel } = await import('../../../src/sim/systems/rating');
-    const { Run, Health, IsPlayer } = await import('../../../src/sim/traits');
+    const { Run, Health, IsPlayer } = await import('../../../src/sim/world/traits');
     const save = structuredClone(saveAt(7));
     save.run.xp = 55;
     await storeSaveForSlot(0, save);

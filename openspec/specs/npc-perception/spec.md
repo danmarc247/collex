@@ -125,7 +125,7 @@ The sump mechanic SHALL count its 180 steps of patience only while it sees the p
 - **THEN** the patience restarts and the trade opens 180 steps after the shot at the earliest
 
 ### Requirement: Deterministic, no random source
-Perception and reactions SHALL use no `Math.random`, `Date.now` or frame delta, and SHALL draw any chance from the seeded stream of `src/sim/rng.ts` keyed by the NPC id. The perception code SHALL NOT import `three` or the DOM.
+Perception and reactions SHALL use no `Math.random`, `Date.now` or frame delta, and SHALL draw any chance from the seeded stream of `src/sim/core/rng.ts` keyed by the NPC id. The perception code SHALL NOT import `three` or the DOM.
 
 #### Scenario: Static check
 - **WHEN** the perception and routine modules are read as text

@@ -7,10 +7,8 @@ import { observeWorld, type WorldObservation } from '../../../../sim/observation
  */
 
 import * as THREE from 'three/webgpu';
-import { ACT4_ENEMY_ROSTER } from '../../../../sim/enemies/act4BleachRoster';
-import type { Volley } from '../../../../sim/systems/draftingVolley';
-import { SECTOR4_BEHAVIOUR, type Sector4EnemyState } from '../../../../sim/systems/sector4Behaviours';
-import { toWorld } from '../../../../sim/systems/sectorBehaviourKit';
+import { ACT4_ENEMY_ROSTER } from '../../../../sim/enemies';
+import { SECTOR4_BEHAVIOUR, type Sector4EnemyState, toWorld, type Volley } from '../../../../sim/systems';
 import { Afterglow } from './afterglow';
 import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from './frame';
 import { HardwareBatch } from './hardwareBatch';

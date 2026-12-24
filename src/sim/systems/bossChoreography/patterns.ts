@@ -1,16 +1,14 @@
 import {
-  type BossAttackInstance,
-  buildAttackSegments,
-  createBossAttackInstance,
-  resolvePatternPlan,
-} from '../../ai/bossChoreography';
-import {
   ACT2_CAPSTONE_ATTACK_SPECS,
   ACT2_CAPSTONE_BOSS_SPEC,
   type Act2BossPatternId,
-} from '../../enemies/act2FoundryRoster';
-import { LATE_ZONE_BOSS_PROFILES } from '../../enemies/lateZoneBosses';
-import { SECTOR2_ZONE_BOSS_PROFILES } from '../../enemies/sector2Roster';
+  type BossAttackInstance,
+  buildAttackSegments,
+  createBossAttackInstance,
+  LATE_ZONE_BOSS_PROFILES,
+  resolvePatternPlan,
+  SECTOR2_ZONE_BOSS_PROFILES,
+} from '../../enemies';
 import { HIT_LIMITS } from '../hitLimits';
 import { ACT2_TO_BASE_BOSS_PATTERN, getSector1ZoneBossSpec } from './specs';
 import type { LiveBossChoreographyState } from './types';

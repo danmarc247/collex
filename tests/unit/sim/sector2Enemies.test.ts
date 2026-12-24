@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { ACT2_ENEMY_KINDS } from '../../../src/sim/enemies/act2FoundryRoster';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 import {
+  CAMPAIGN_AFFIX_CLUSTER_RADIUS_M,
+  CAMPAIGN_AFFIX_MAX_PER_CLUSTER,
+  CAMPAIGN_AFFIX_MIN_SEPARATION_M,
+  ENEMY_AFFIX_IDS,
+} from '../../../src/sim/enemies/enemyAffixes';
+import {
   assignSector2PackAffixes,
   isSector2ZoneId,
   resolveFoundryArchetypeForSpecies,
@@ -17,12 +23,6 @@ import {
   SECTOR2_ZONE_IDS,
   SECTOR2_ZONE_LEVEL_TABLE,
 } from '../../../src/sim/enemies/sector2Roster';
-import {
-  CAMPAIGN_AFFIX_CLUSTER_RADIUS_M,
-  CAMPAIGN_AFFIX_MAX_PER_CLUSTER,
-  CAMPAIGN_AFFIX_MIN_SEPARATION_M,
-  ENEMY_AFFIX_IDS,
-} from '../../../src/sim/systems/enemyAffixes';
 import { readModuleSource } from '../fixtures/moduleSource';
 
 describe('Sector 2 Foundry Progression Table & Ecology', () => {

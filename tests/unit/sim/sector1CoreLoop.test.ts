@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { applySector1Save, parseSave, parseSaveWithDefaults, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
@@ -29,7 +28,8 @@ import {
   OUTPOST_2_HUB_ID,
   type Sector1ZoneId,
 } from '../../../src/sim/systems/sectorProgress';
-import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
+import { type Actions, noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
 import { must } from './helpers';
 
 const liveSims: SimInternal[] = [];

@@ -1,6 +1,6 @@
 /** The player's bag beside the locker: a click stores the item in the open tab. */
 
-import type { StashItem } from '../../../sim/economy/stash';
+import type { StashItem } from '../../../sim/economy';
 import { INVENTORY_CAPACITY } from '../../../sim/items';
 import { RECOVERY_CAPACITY } from '../../../sim/items/types';
 import { h, setHidden, setText } from '../dom';

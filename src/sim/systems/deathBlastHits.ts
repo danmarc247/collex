@@ -1,6 +1,6 @@
 /** The hit of a death explosion whose warning is over. Spec: combat-fairness. */
-import { ACT2_AFFIX_DEFS } from '../enemies/act2FoundryRoster';
-import { Body, Position } from '../traits';
+import { ACT2_AFFIX_DEFS } from '../enemies';
+import { Body, Position } from '../world/traits';
 import { applyAilmentBuildup } from './ailments';
 import { hurtPlayer } from './combat';
 import { DEATH_BLAST_WARN_STEPS, takeDueDeathBlasts } from './deathBlasts';

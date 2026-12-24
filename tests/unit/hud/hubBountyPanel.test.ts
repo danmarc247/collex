@@ -4,9 +4,9 @@ import {
   HUB_BOUNTY_PANEL_CSS,
   HUB_BOUNTY_PANEL_STYLE_TESTID,
 } from '../../../src/game/hud/hubBountyPanel';
+import { createRng } from '../../../src/sim/core';
 import { starterInventory } from '../../../src/sim/items';
 import { rarityStatusFor } from '../../../src/sim/items/rarityStatus';
-import { createRng } from '../../../src/sim/rng';
 import {
   buildSector1ThreatDossier,
   claimBountyReward,

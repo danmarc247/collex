@@ -1,22 +1,21 @@
-import { limitPurchase } from '../../items/resale';
-/** Vendor stock, restock and purchase, deterministic per seed and restock cycle. */
-
-import { rounded } from '../../curves';
 import {
   addItem,
   clampLevel,
   generateItem,
+  generateTier6ParadoxItem,
   INVENTORY_CAPACITY,
   type InventoryState,
   type Item,
   type ItemSlot,
+  limitPurchase,
   makeGem,
   recomputeValue,
   type Tier,
 } from '../../items';
-import { generateTier6ParadoxItem } from '../../items/craftingParadox';
-import { createRng, deriveSeed } from '../../rng';
-import type { StockEntry } from '../../traits';
+/** Vendor stock, restock and purchase, deterministic per seed and restock cycle. */
+
+import { createRng, deriveSeed, rounded } from '../../core';
+import type { StockEntry } from '../../world/traits';
 import { isCalibratableItem, outpostItemEconomy } from '../outpost';
 import {
   OUTPOST_SERVICE_HUB_IDS,

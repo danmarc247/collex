@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { applyEconomyCommand, type EconomyCtx, gamblePrice, scrapValue } from '../../../src/sim/economy';
 import {
@@ -13,10 +13,10 @@ import {
 import { generateItem, recomputeValue, starterInventory } from '../../../src/sim/items';
 import { ItemSchema } from '../../../src/sim/items/itemSchema';
 import { limitPurchase } from '../../../src/sim/items/resale';
-import { createRng } from '../../../src/sim/rng';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { inventory } from '../../../src/sim/systems/internal';
+import { noActions } from '../../../src/sim/world/actions';
 
 test('vending resale cannot fund another pull, even after upgrading and loading', () => {
   const rng = createRng(7),

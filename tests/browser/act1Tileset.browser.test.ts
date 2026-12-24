@@ -6,10 +6,10 @@ import { QUALITY } from '../../src/engine/quality';
 import { createLevelView } from '../../src/game/view/level';
 import { TILESETS, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
-import { hexToWorld } from '../../src/sim/hex';
+import { hexToWorld } from '../../src/sim/core';
 import { type Level, Surface, Tile } from '../../src/sim/level/schema';
-import type { Sim } from '../../src/sim/sim';
-import { Run } from '../../src/sim/traits';
+import type { Sim } from '../../src/sim/world/sim';
+import { Run } from '../../src/sim/world/traits';
 
 /** Compact Sector I test level containing all key surfaces (CONCRETE, ASPHALT, GRATE, FLOODED), WALL, VOID, and all 8 prop kinds. */
 function act1SampleLevel(theme: Level['theme'], seed: number): Level {

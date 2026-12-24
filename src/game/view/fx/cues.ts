@@ -1,5 +1,5 @@
 /** Particle and ring cues of single events, kept out of the event switch in index.ts. */
-import type { SimEvent } from '../../../sim/events';
+import type { SimEvent } from '../../../sim/world/events';
 import { PAL } from './fx-tuning';
 import type { FlashLights } from './lights';
 import type { Particles } from './particles';

@@ -1,4 +1,4 @@
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 export type SectorZoneClearanceStatus = 'uncleared' | 'in_progress' | 'cleared';
 
 /** Per-zone clearance state shared across campaign sectors. */

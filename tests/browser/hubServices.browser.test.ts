@@ -11,11 +11,11 @@ import { createHubInteractionRouter } from '../../src/game/hud/hubInteractionRou
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { createFoundryHubLandmarksRig } from '../../src/game/view/level/hubLandmarks';
 import { createStations } from '../../src/game/view/level/stations/stationsView';
-import type { Command } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { buildLevel } from '../../src/sim/level';
 import type { StationKind } from '../../src/sim/level/schema';
 import type { ZoneClearanceStatus } from '../../src/sim/systems/sectorProgress';
+import type { Command } from '../../src/sim/world/actions';
 
 const raf = () => new Promise<number>((r) => requestAnimationFrame(r));
 

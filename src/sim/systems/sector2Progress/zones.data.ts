@@ -1,8 +1,8 @@
 /** The three zones of Sector II: ids, names, floors, levels, bosses, and the gate to Outpost III. */
 
 import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
+import { BOSS_LEVEL_DELTA } from '../../enemies';
 import type { HubId } from '../../level/hubs/types';
-import { BOSS_LEVEL_DELTA } from '../enemyLevelScaling';
 
 export const OUTPOST_3_HUB_ID: HubId = SECTOR_CATALOG[3].hubTileset;
 

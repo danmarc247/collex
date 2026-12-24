@@ -1,9 +1,9 @@
 import type { Entity } from 'koota';
-import { linear } from '../../curves';
-import { TILESET_ECOLOGIES } from '../../enemies/ecology';
+import { linear } from '../../core';
+import { TILESET_ECOLOGIES } from '../../enemies';
 import type { EnemyKind } from '../../level';
-import { Body, Enemy, Facing, Health, Position, PrevPosition, Tactic, Velocity } from '../../traits';
 import { ENEMY, ENEMY_STATS, RATING } from '../../tuning';
+import { Body, Enemy, Facing, Health, Position, PrevPosition, Tactic, Velocity } from '../../world/traits';
 import {
   type BossSpawnAheadOptions,
   type BossSpawnPlacementResult,

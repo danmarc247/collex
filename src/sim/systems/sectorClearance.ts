@@ -6,7 +6,7 @@
  * All timers and telegraphs advance deterministically in 1/60 s simulation steps.
  */
 
-import { hexToWorld } from '../hex';
+import { hexToWorld } from '../core';
 import {
   BOSS_SPAWN_MIN_DISTANCE_M,
   type BossSpawnSelection,

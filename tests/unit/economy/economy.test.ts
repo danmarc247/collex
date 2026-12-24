@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import type { Command } from '../../../src/sim/actions';
+import { createRng } from '../../../src/sim/core';
 import {
   applyEconomyCommand,
   buyStim,
@@ -13,11 +13,11 @@ import {
   type StockShape,
   scrapValue,
 } from '../../../src/sim/economy';
-import type { SimEvent } from '../../../src/sim/events';
 import { addItem, generateItem, sheet, starterInventory, tierWeights } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY, type Item, MAX_STIMS } from '../../../src/sim/items/types';
 import type { StationKind } from '../../../src/sim/level/schema';
-import { createRng } from '../../../src/sim/rng';
+import type { Command } from '../../../src/sim/world/actions';
+import type { SimEvent } from '../../../src/sim/world/events';
 import { addBagKit } from '../fixtures/bagKit';
 
 function makeCtx(seed = 1, near: StationKind | '' = ''): EconomyCtx {

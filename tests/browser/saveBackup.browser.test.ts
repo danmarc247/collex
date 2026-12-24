@@ -12,11 +12,11 @@ import {
 } from '../../src/game/rosterStorage';
 import { exportSaveBackup, importSaveBackup } from '../../src/game/saveBackup';
 import { loadRawSave, loadStory, saveKeyForSlot, storeSaveForSlot, storeStory } from '../../src/game/storage';
+import { createRng } from '../../src/sim/core';
 import { createSim, destroySim } from '../../src/sim/create';
 import { generateItem } from '../../src/sim/items';
-import { createRng } from '../../src/sim/rng';
 import { parseSave, toSave } from '../../src/sim/save';
-import { Inventory, Run } from '../../src/sim/traits';
+import { Inventory, Run } from '../../src/sim/world/traits';
 
 // Real IndexedDB and localStorage; only setMany is wrapped, to make one write fail.
 vi.mock('idb-keyval', async (orig) => {

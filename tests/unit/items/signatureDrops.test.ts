@@ -1,6 +1,7 @@
 /** Spec boss-signature-relics, requirement "Known source": the rule on its own. */
 import { describe, expect, test } from 'vitest';
 import { SECTOR_CATALOG } from '../../../src/shared/sectorCatalog';
+import { createRng } from '../../../src/sim/core';
 import { generateItem, ITEM_SLOTS } from '../../../src/sim/items';
 import { BASE_BY_ID } from '../../../src/sim/items/bases';
 import { RELICS } from '../../../src/sim/items/flavor';
@@ -11,7 +12,6 @@ import {
   signatureRelicsOf,
 } from '../../../src/sim/items/signatureDrops';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
-import { createRng } from '../../../src/sim/rng';
 
 const zonesOf = (id: 1 | 2 | 3 | 4) => SECTOR_CATALOG[id].zoneTilesets;
 

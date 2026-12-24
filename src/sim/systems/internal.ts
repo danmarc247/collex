@@ -1,12 +1,19 @@
 import type { Entity, World } from 'koota';
-import type { SimEvent } from '../events';
-import { type EffectId, type InventoryState, STAT_KEYS, type Stats, type WeaponClass } from '../items';
-import { type CombatDownsides, noDownsides } from '../items/paradoxDownsides';
+import type { Rng } from '../core';
+import {
+  type CombatDownsides,
+  type EffectId,
+  type InventoryState,
+  noDownsides,
+  STAT_KEYS,
+  type Stats,
+  type WeaponClass,
+} from '../items';
 import { angleDiff } from '../math/angles';
 import type { HubNpcSim } from '../npc/hubNpcs';
-import type { Rng } from '../rng';
-import type { Sim } from '../sim';
-import { Inventory, Run } from '../traits';
+import type { SimEvent } from '../world/events';
+import type { Sim } from '../world/sim';
+import { Inventory, Run } from '../world/traits';
 import type { DamageSource } from './damageCause';
 
 /** The weapon a running swing began with (swingWeapon.ts). */

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createSimSteps } from '../../../src/game/game/simSteps';
-import { type Command, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { Sim } from '../../../src/sim/sim';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Drop, Health, Player, Position, Run } from '../../../src/sim/traits';
+import { type Command, noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Drop, Health, Player, Position, Run } from '../../../src/sim/world/traits';
 
 describe('a step of the simulation', () => {
   let sim: Sim;

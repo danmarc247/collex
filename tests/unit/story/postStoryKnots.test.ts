@@ -6,7 +6,7 @@ import { compileStory, lintSources, OUT_FILE, readSources } from '../../../scrip
 import { createNarrator } from '../../../src/game/story/narrator';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { POST_STORY_BEATS } from '../../../src/sim/npc/hubInteractionRouter';
-import { Clock } from '../../../src/sim/traits';
+import { Clock } from '../../../src/sim/world/traits';
 import { json, seeded, walk } from './helpers';
 
 const BANNED_POST_STORY_TERMS =

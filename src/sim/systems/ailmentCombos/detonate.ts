@@ -1,6 +1,6 @@
 import type { Entity } from 'koota';
 import { round2 } from '../../math/rounding';
-import { Health, Position } from '../../traits';
+import { Health, Position } from '../../world/traits';
 import { limitHealthCombo } from '../bossAilmentLimits';
 import { must, type SimInternal } from '../internal';
 import { VolatileSlagCloud } from './cloud';

@@ -1,4 +1,4 @@
-import { HEX_DIRS, worldToHex } from '../hex';
+import { HEX_DIRS, worldToHex } from '../core';
 import type { Level } from './schema';
 import { LevelSchema, Surface, Tile } from './schema';
 import { MAX_LIGHTS, MAX_SPAWNS, SPAWN_CLEAR_RADIUS } from './tuning';

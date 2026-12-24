@@ -2,7 +2,8 @@
  * How large and how fast a species is, next to the enemy kind it is built on. The view draws a kind at
  * `KIND_SIZE`, the simulation gives it a body and a reach; a species multiplies all of them by one factor.
  */
-import type { EnemyKind } from '../../shared';
+
+import type { EnemyKind } from '../../shared/worldVocab';
 import type { SpeciesSpec } from './ecology';
 
 /** Figure height of a kind relative to the player's 1.7 m. A drone counts as its usual core species. */

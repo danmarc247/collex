@@ -1,8 +1,8 @@
 /** Currencies, the character sheet and the stations' stock, copied only when they change. */
 import type { TraitRecord } from 'koota';
 import type { Currencies } from '../../sim/items';
-import { equipmentSheet } from '../../sim/systems/buildSheet';
-import type { Inventory, VendorStock } from '../../sim/traits';
+import { equipmentSheet } from '../../sim/systems';
+import type { Inventory, VendorStock } from '../../sim/world/traits';
 import type { HudState } from '../hud/state';
 
 export function createInventoryFeed() {

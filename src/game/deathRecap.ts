@@ -1,10 +1,9 @@
 /** Says what killed the player, for the death screen. Read once, when the player dies. */
 
+import { ENEMY_AFFIX_POOL } from '../sim/enemies';
 import { observeWorld } from '../sim/observations';
-import type { Sim } from '../sim/sim';
-import type { DamageCause, DamageSource } from '../sim/systems/damageCause';
-import { readDamageHistory, readKillingBlow } from '../sim/systems/damageHistory';
-import { ENEMY_AFFIX_POOL } from '../sim/systems/enemyAffixes';
+import { type DamageCause, type DamageSource, readDamageHistory, readKillingBlow } from '../sim/systems';
+import type { Sim } from '../sim/world/sim';
 import { deathHint } from './deathHint';
 import { enemyLabel } from './enemyLabel';
 import { UNNAMED_BOSS_NAME } from './hud/bossHudState';

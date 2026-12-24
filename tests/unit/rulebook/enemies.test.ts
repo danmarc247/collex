@@ -1,14 +1,12 @@
 import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
+import { hexToWorld, worldToHex } from '../../../src/sim/core';
 import type { SimInternal } from '../../../src/sim/create';
-import { Paint } from '../../../src/sim/events';
-import { hexToWorld, worldToHex } from '../../../src/sim/hex';
 import { makeGem } from '../../../src/sim/items';
 import { ELITE_SCRIP_MULT } from '../../../src/sim/items/tuning';
 import type { Item } from '../../../src/sim/items/types';
 import type { EnemyKind } from '../../../src/sim/level/schema';
 import { Tile } from '../../../src/sim/level/schema';
-import { buildNav } from '../../../src/sim/nav';
 import { step } from '../../../src/sim/step';
 import {
   damageEnemy,
@@ -21,6 +19,9 @@ import {
 import { refreshStats } from '../../../src/sim/systems/flow';
 import { paintAt, paintGrid, splatBlob } from '../../../src/sim/systems/paint';
 import { playerDies } from '../../../src/sim/systems/playerDeath';
+import { BOSS_ATTACKS, ENEMY, ENEMY_STATS } from '../../../src/sim/tuning';
+import { Paint } from '../../../src/sim/world/events';
+import { buildNav } from '../../../src/sim/world/nav';
 import {
   Body,
   Corpse,
@@ -31,8 +32,7 @@ import {
   Projectile,
   Run,
   Velocity,
-} from '../../../src/sim/traits';
-import { BOSS_ATTACKS, ENEMY, ENEMY_STATS } from '../../../src/sim/tuning';
+} from '../../../src/sim/world/traits';
 import {
   actions,
   hpOf,

@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { registerSimPhase } from '../../../src/sim/phases';
 import { step } from '../../../src/sim/step';
-import { Clock } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { registerSimPhase } from '../../../src/sim/world/phases';
+import { Clock } from '../../../src/sim/world/traits';
 import { refSim } from './helpers';
 
 test('live step orders phases by stage, priority and id independently per world', () => {

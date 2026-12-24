@@ -7,7 +7,7 @@
  * strictly in Collex's clinical hard sci-fi voice.
  */
 import tracery from 'tracery-grammar';
-import { createRng } from '../rng';
+import { createRng } from '../core';
 
 const SECTOR_LORE_GRAMMAR: Record<string, string[]> = {
   sectorOrigin: [

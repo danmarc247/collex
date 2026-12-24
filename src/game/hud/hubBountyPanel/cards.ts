@@ -1,7 +1,7 @@
 /** Card of one shift bounty and card of one Rare affix. */
 
 import { TIER_NAMES } from '../../../sim/items';
-import type { BountyStatus, RareAffixIntel, ShiftBounty } from '../../../sim/systems/hubBounties';
+import type { BountyStatus, RareAffixIntel, ShiftBounty } from '../../../sim/systems';
 import { h, setStyle } from '../dom';
 import { tierVar } from '../rarity';
 

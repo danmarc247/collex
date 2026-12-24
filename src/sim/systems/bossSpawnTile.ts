@@ -2,9 +2,7 @@
  * Where the Zone boss enters: on open floor it fits on, in the part of the level from which it can walk
  * to the player. A tile alone says nothing about that, a one-cell corridor is walkable for everybody else.
  */
-import { freeSteps, roomySteps } from '../bodyRoom';
-import { HEX_DIRS } from '../hex';
-import { openFloor } from '../openFloor';
+import { freeSteps, HEX_DIRS, openFloor, roomySteps } from '../core';
 import { NAV } from '../tuning';
 
 export interface WorldPoint {

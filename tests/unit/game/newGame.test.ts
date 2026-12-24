@@ -7,7 +7,7 @@ import { createStoryFrame } from '../../../src/game/game/storyFrame';
 import { createNarrator } from '../../../src/game/story/narrator';
 import { enterFinale } from '../../../src/sim/systems/finaleRuntime';
 import { isPostFinaleFreeroam, recordFinaleBossDefeated } from '../../../src/sim/systems/flowState';
-import { Clock } from '../../../src/sim/traits';
+import { Clock } from '../../../src/sim/world/traits';
 import { saveAt } from '../fixtures/campaignRoute';
 
 const idb = vi.hoisted(() => new Map<string, unknown>());
@@ -47,8 +47,8 @@ import {
 import { createSim, destroySim } from '../../../src/sim/create';
 import { saveLoadoutPreset } from '../../../src/sim/economy/loadouts';
 import { parseSave, toSave } from '../../../src/sim/save';
-import type { Sim } from '../../../src/sim/sim';
-import { Inventory, Run } from '../../../src/sim/traits';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Inventory, Run } from '../../../src/sim/world/traits';
 
 /* The owner's report of 21 Dec 2026: "I started with a FULL inventory." Every way to a new character is
    played here with the same calls as boot.ts and game.ts: load the page, press a title button. */

@@ -6,9 +6,9 @@ import { createNarrator, type StoryNarrator } from '../../../src/game/story/narr
 import { CHAPTERS } from '../../../src/game/story/table';
 import type { FinaleCue } from '../../../src/shared/worldVocab';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { SimEvent } from '../../../src/sim/events';
-import type { Sim } from '../../../src/sim/sim';
-import { Run } from '../../../src/sim/traits';
+import type { SimEvent } from '../../../src/sim/world/events';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Run } from '../../../src/sim/world/traits';
 
 const json = readFileSync('public/story/collex.json', 'utf8');
 const NOTHING: FinaleFacts = {

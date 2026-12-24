@@ -24,7 +24,7 @@ import {
   toSave,
 } from '../../../src/sim/save';
 import { createHubBountiesState, recordBountyProgress } from '../../../src/sim/systems/hubBounties';
-import { Inventory } from '../../../src/sim/traits';
+import { Inventory } from '../../../src/sim/world/traits';
 import { addBagKit } from '../fixtures/bagKit';
 
 const liveSims: SimInternal[] = [];

@@ -1,5 +1,5 @@
 import { getSectorManifest } from '../../engine/sectors/manifests';
-import { SECTOR1_ENEMY_KINDS } from '../../sim/enemies/roster';
+import { SECTOR1_ENEMY_KINDS } from '../../sim/enemies';
 import type { LoadedSectorBundle, SectorProps } from './types';
 
 export const props = {

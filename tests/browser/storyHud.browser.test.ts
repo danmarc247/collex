@@ -6,7 +6,7 @@ import { createFloats } from '../../src/game/hudSync/floats';
 import { createStoryDirector, type StoryContext } from '../../src/game/story';
 import { createNarrator } from '../../src/game/story/narrator';
 import { createSim, destroySim } from '../../src/sim/create';
-import type { SimEvent } from '../../src/sim/events';
+import type { SimEvent } from '../../src/sim/world/events';
 
 /** The compiled story, served by Vite from public/ (JSON imports from public are not allowed). */
 const storyJson: object = await fetch('/story/collex.json').then((r) => r.json());

@@ -1,10 +1,10 @@
 /** What the Sector III behaviours remember about a floor (./sector3Behaviours.ts, ./sector3Boss.ts). */
 import type { Entity } from 'koota';
-import type { Act3AffixDef, Act3BeamSplitState, Act3EnemyKind } from '../enemies/act3GalleryRoster';
+import type { Act3AffixDef, Act3BeamSplitState, Act3EnemyKind } from '../enemies';
 import type { EnemyKind } from '../level';
-import type { Sim } from '../sim';
-import type { GalleryZoneId } from '../zones/galleryArena';
+import type { Sim } from '../world/sim';
 import type { Blast } from './sectorBehaviourKit';
+import type { GalleryZoneId } from './zones/galleryArena';
 
 export interface Sector3EnemyState {
   /** Null for the zone boss. */

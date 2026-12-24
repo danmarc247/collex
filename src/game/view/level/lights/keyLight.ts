@@ -7,7 +7,7 @@
  */
 
 import * as THREE from 'three/webgpu';
-import { BLOOM_GALLERY_COLOR_GRADING } from '../../../../sim/zones/opticZones';
+import { BLOOM_GALLERY_COLOR_GRADING } from '../../../../sim/systems';
 import type { TilesetSpec } from '../tilesets';
 import { ATMOSPHERE, KEY_LIGHT } from '../tuning';
 import { keyTint } from './keyTints';

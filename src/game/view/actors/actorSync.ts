@@ -1,12 +1,12 @@
 import { pulseHitSquash } from '../../../engine/gsapThree';
-import type { SimEvent } from '../../../sim/events';
 import type { WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
-import { AILMENT_DEFS, AILMENT_IDS, type AilmentsSnapshot } from '../../../sim/systems/ailments';
-import type { EnemyAnim, PlayerAnim } from '../../../sim/traits';
+import { AILMENT_DEFS, AILMENT_IDS, type AilmentsSnapshot } from '../../../sim/systems';
 import { ENEMY } from '../../../sim/tuning';
+import type { SimEvent } from '../../../sim/world/events';
+import type { Sim } from '../../../sim/world/sim';
+import type { EnemyAnim, PlayerAnim } from '../../../sim/world/traits';
 import type { ActorLookup, Fx } from '../fx';
 import { lerpAngle } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
@@ -22,8 +22,12 @@ import { HeroLean } from './heroLean';
 import { attachHeroMesh, syncHeroAilmentGlow } from './heroMesh';
 import type { KitBody } from './kits';
 import type { OrnamentLibrary } from './ornaments';
-import type { PlayerGlowRig } from './playerGlow';
-import { computePlayerGlowState, type PlayerGlowInput, type PlayerGlowPos } from './playerGlow';
+import {
+  computePlayerGlowState,
+  type PlayerGlowInput,
+  type PlayerGlowPos,
+  type PlayerGlowRig,
+} from './playerGlow';
 import type { SupportGear } from './supportGear';
 import { CROWD, DISSOLVE_STEPS, ENEMY_MESH, figureSize, PLAYER_HEIGHT } from './tuning';
 

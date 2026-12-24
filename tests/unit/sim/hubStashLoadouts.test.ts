@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { stimPrice } from '../../../src/sim/economy';
 import {
   applyLoadoutPreset,
@@ -25,7 +26,6 @@ import {
 } from '../../../src/sim/economy/stash';
 import { generateItem, starterInventory } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY, type InventoryState, MAX_STIMS } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 
 function makeTestInventory(seed = 7): { inv: InventoryState; rng: ReturnType<typeof createRng> } {
   const rng = createRng(seed);

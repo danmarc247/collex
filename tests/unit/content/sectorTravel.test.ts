@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { getSectorModule } from '../../../src/sim/content';
+import { getSectorModule } from '../../../src/sim/sectors';
 import { deployZoneFromGate, isOutpostOpen, travel } from '../../../src/sim/systems/flow';
 import { gateZones } from '../../../src/sim/systems/gateZones';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';

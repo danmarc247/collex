@@ -8,7 +8,7 @@
  *  - elite:  1–3 very large rare champions (1)
  *  - boss:   1 super-large climax sovereign (1)
  */
-import type { EnemyKind } from '../../shared';
+import type { EnemyKind } from '../../shared/worldVocab';
 
 export type ScaleTier = 'swarm' | 'core' | 'heavy' | 'elite' | 'boss';
 

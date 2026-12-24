@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { summarizeAilments } from '../../../src/sim/systems/ailments';
@@ -10,7 +9,8 @@ import {
 import { deploySector1Zone } from '../../../src/sim/systems/flow';
 import { HAZARD_TUNING } from '../../../src/sim/systems/trapsAndDestructibles';
 import { stepFloorHazards } from '../../../src/sim/systems/worldFloorHazards';
-import { Health, IsPlayer, Position, PrevPosition, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Health, IsPlayer, Position, PrevPosition, Run } from '../../../src/sim/world/traits';
 import { hpOf } from './helpers';
 
 function getPlayer(sim: ReturnType<typeof createSim>) {

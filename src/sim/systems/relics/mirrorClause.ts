@@ -1,7 +1,7 @@
 /** Mirror Clause: the third combo hit repeats once from the opposite side for half damage. */
 import type { WeaponClass } from '../../items';
-import { Body, Enemy, Player, Position } from '../../traits';
 import { WEAPONS } from '../../tuning';
+import { Body, Enemy, Player, Position } from '../../world/traits';
 import { damageEnemy } from '../combat';
 import { angleDiff, emit, must, type SimInternal } from '../internal';
 import { weaponDamage } from '../weaponDamage';

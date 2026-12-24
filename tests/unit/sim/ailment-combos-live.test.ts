@@ -7,7 +7,7 @@ import {
   summarizeEnemyAilments,
 } from '../../../src/sim/systems/ailmentCombos';
 import { applyCombatAilmentToEnemy, damageEnemy } from '../../../src/sim/systems/combat';
-import { Health, Run } from '../../../src/sim/traits';
+import { Health, Run } from '../../../src/sim/world/traits';
 import { hpOf, makeSim, must, spawn } from './helpers';
 
 function setRunContext(

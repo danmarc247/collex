@@ -1,5 +1,5 @@
 /** The bounties the board draws from. */
-import { TILESET_ECOLOGIES } from '../../enemies/ecology';
+import { TILESET_ECOLOGIES } from '../../enemies';
 import type { BountyObjectiveKind } from './types';
 
 export const SHIFT_BOUNTY_COUNT = 3;

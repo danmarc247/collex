@@ -1,6 +1,6 @@
 /** Names of the outposts and their bench operators in the interface, read from the hub layouts. */
 
-import { hubDefForDepth } from '../sim/level/hubs';
+import { hubDefForDepth } from '../sim/level';
 
 export interface OutpostName {
   /** The place title: `OUTPOST III // OPTIC SANCTUARY`. */

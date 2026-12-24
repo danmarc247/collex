@@ -5,13 +5,19 @@
 import type { Sector2ProgressContract, Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorModule, getSectorOps } from '../../sim/content/registry';
 import type { Sector3ProgressContract, Sector3ProgressionOps } from '../../sim/content/sector3Contracts';
-import type { SignatureState } from '../../sim/items/signatureDrops';
+import type { SignatureState } from '../../sim/items';
 import { observeRun } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
-import { isPostFinaleFreeroam } from '../../sim/systems/campaignOver';
-import { getSector1Progress, isOutpost2Open, isPrologueZone1Unlocked } from '../../sim/systems/flow';
-import { isLateZoneOpen, LATE_ZONES, type LateSectorProgress } from '../../sim/systems/lateSectorProgress';
-import { isZoneUnlocked } from '../../sim/systems/sectorProgress';
+import {
+  getSector1Progress,
+  isLateZoneOpen,
+  isOutpost2Open,
+  isPostFinaleFreeroam,
+  isPrologueZone1Unlocked,
+  isZoneUnlocked,
+  LATE_ZONES,
+  type LateSectorProgress,
+} from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from './sector1Gate';
 
 export interface CampaignProgress {

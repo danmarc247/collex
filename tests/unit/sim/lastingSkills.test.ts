@@ -1,11 +1,9 @@
 /** Spec skill-kinds: skills that act later or for a while. */
 import type { Entity } from 'koota';
 import { expect, test } from 'vitest';
-import type { Actions } from '../../../src/sim/actions';
+import { createRng } from '../../../src/sim/core';
 import { generateItem } from '../../../src/sim/items';
 import { Tile } from '../../../src/sim/level';
-import { cellAt } from '../../../src/sim/nav';
-import { createRng } from '../../../src/sim/rng';
 import { refreshStats } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import {
@@ -16,6 +14,8 @@ import {
   type SkillId,
 } from '../../../src/sim/systems/skills';
 import { weaponDamage } from '../../../src/sim/systems/weaponDamage';
+import type { Actions } from '../../../src/sim/world/actions';
+import { cellAt } from '../../../src/sim/world/nav';
 import {
   Facing,
   Health,
@@ -24,7 +24,7 @@ import {
   PrevPosition,
   Projectile,
   Velocity,
-} from '../../../src/sim/traits';
+} from '../../../src/sim/world/traits';
 import {
   actions,
   hpOf,

@@ -5,8 +5,8 @@ import { createSim, destroySim, type SimInternal } from '../../../../src/sim/cre
 import type { WeaponClass } from '../../../../src/sim/items/types';
 import { enterFinale, finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
 import { FINALE } from '../../../../src/sim/systems/finaleTuning';
-import { Health } from '../../../../src/sim/traits';
 import { STIM } from '../../../../src/sim/tuning';
+import { Health } from '../../../../src/sim/world/traits';
 import { ROUTE } from '../../fixtures/campaignRoute';
 import { equipFighter } from '../../fixtures/fighter';
 import { FinaleClock, finaleTimes } from '../../sim/finaleFight';

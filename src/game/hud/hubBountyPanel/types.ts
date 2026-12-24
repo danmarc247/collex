@@ -1,11 +1,7 @@
 /** Callbacks and interface of the dispatch and bounty board. */
 
 import type { Outpost2ServiceHudStateContract, Sector2ZoneIdContract } from '../../../sim/content/contracts';
-import type {
-  HubBountiesState,
-  Sector1DeploymentOption,
-  Sector1ThreatDossier,
-} from '../../../sim/systems/hubBounties';
+import type { HubBountiesState, Sector1DeploymentOption, Sector1ThreatDossier } from '../../../sim/systems';
 
 export interface HubBountyPanelCallbacks {
   readonly onClaim?: (bountyId: string) => void;

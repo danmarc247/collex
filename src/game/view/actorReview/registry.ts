@@ -3,8 +3,7 @@
  * checked against. The tests lint each file; the MODELS tab of the debug view shows each figure.
  */
 import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
-import { ACT2_ENEMY_ROSTER } from '../../../sim/enemies/act2FoundryRoster';
-import { KIND_SIZE } from '../../../sim/enemies/speciesBody';
+import { ACT2_ENEMY_ROSTER, KIND_SIZE } from '../../../sim/enemies';
 import type { EnemyKind } from '../../../sim/level';
 import { ENEMY_STATS } from '../../../sim/tuning';
 import {

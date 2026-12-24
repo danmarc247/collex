@@ -4,9 +4,8 @@
  * Pure TypeScript simulation logic: zero Three.js, zero DOM, zero non-deterministic RNG, zero wall clock.
  */
 
-import { linear } from '../curves';
-import { CALIBRATION_BONUS, ITEM_SLOTS, type Item, MAX_CALIBRATION } from '../items';
-import { scrapValue } from '../items/resale';
+import { linear } from '../core';
+import { CALIBRATION_BONUS, ITEM_SLOTS, type Item, MAX_CALIBRATION, scrapValue } from '../items';
 import { BUY_MARKUP } from './tuning';
 
 export const OUTPOST04_MIN_CALIBRATION = 0;

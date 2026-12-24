@@ -2,8 +2,8 @@ import { beforeEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { stationTitle } from '../../src/game/hud/strings';
+import { createRng } from '../../src/sim/core';
 import { generateItem, starterInventory } from '../../src/sim/items';
-import { createRng } from '../../src/sim/rng';
 import { smallText } from '../shared/smallText';
 import { makeItem } from './characterItem';
 

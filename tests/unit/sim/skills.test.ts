@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import type { Item } from '../../../src/sim/items/types';
 import { step } from '../../../src/sim/step';
 import {
@@ -15,7 +14,8 @@ import {
   swapSkillSlots,
   syncGrantedSkills,
 } from '../../../src/sim/systems/skills';
-import { Player } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Player } from '../../../src/sim/world/traits';
 import { readModuleSource } from '../fixtures/moduleSource';
 import {
   actions,

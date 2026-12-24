@@ -1,6 +1,6 @@
 /** Colours, widths and default sizes of the four End Boss patterns. */
 
-import type { BossPatternId } from '../../../../../sim/ai/bossChoreography';
+import type { BossPatternId } from '../../../../../sim/enemies';
 import { PAL } from '../../fx-tuning';
 import { DEG } from '../numbers';
 

@@ -1,12 +1,12 @@
 /** The effect text of a gem promises what the simulation does with it. Bead: Collex-5pvt. */
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { GEMS } from '../../../src/sim/items/bases';
 import { describeItem } from '../../../src/sim/items/describe';
 import { EFFECT_TEXT } from '../../../src/sim/items/flavor';
 import { generateItem, makeGem } from '../../../src/sim/items/generate';
 import { itemEffects } from '../../../src/sim/items/stats';
 import { ITEM_SLOTS } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 import { SHEARING } from '../../../src/sim/tuning';
 
 const bag = () => ({

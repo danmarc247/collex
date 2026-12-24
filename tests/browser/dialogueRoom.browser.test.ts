@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Scene } from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { dialogueRoom } from '../../src/game/game/dialogueRoom';
-import { hexToWorld } from '../../src/sim/hex';
+import { hexToWorld } from '../../src/sim/core';
 
 test('approach, switch outposts, answer and replay in a fresh dialogue session', async () => {
   const scene = new Scene();

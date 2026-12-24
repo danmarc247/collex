@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Command } from '../../../src/sim/actions';
+import { createRng } from '../../../src/sim/core';
 import { applyEconomyCommand, type EconomyCtx } from '../../../src/sim/economy';
 import { RELICS } from '../../../src/sim/items/flavor';
 import {
@@ -25,11 +25,11 @@ import {
 import { AFFIX_COUNT, DROP_TABLE, TIER_STAT_MULT, TIER_VALUE } from '../../../src/sim/items/tuning';
 import type { InventoryState, Item, Tier } from '../../../src/sim/items/types';
 import type { EnemyKind } from '../../../src/sim/level/schema';
-import { createRng } from '../../../src/sim/rng';
 import { refreshStats, travel } from '../../../src/sim/systems/flow';
 import { spawnDrops } from '../../../src/sim/systems/loot';
 import { breakProp, spawnProps } from '../../../src/sim/systems/props';
-import { Drop, Position, PropEntity } from '../../../src/sim/traits';
+import type { Command } from '../../../src/sim/world/actions';
+import { Drop, Position, PropEntity } from '../../../src/sim/world/traits';
 import { addBagKit } from '../fixtures/bagKit';
 import { actions, inv, must, placePlayer, playerPos, refSim, run, runState } from '../sim/helpers';
 

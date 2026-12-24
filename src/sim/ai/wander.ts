@@ -3,8 +3,8 @@
  * `Math.random`. A point strolls and rests in turns around its home; whoever wanders follows it.
  * Allocation-free after `createWanderer`. Spec: seeded-wander-steering.
  */
-import type { Rng } from '../rng';
-import { STEP } from '../sim';
+import type { Rng } from '../core';
+import { STEP } from '../world/sim';
 
 export const WANDER = {
   /** Shortest and longest rest and stroll, in steps. */

@@ -5,7 +5,7 @@
  * exists twice. Spec: combat-fairness.
  */
 import type { Entity } from 'koota';
-import { Clock, Enemy } from '../traits';
+import { Clock, Enemy } from '../world/traits';
 import { must, type SimInternal } from './internal';
 import { markedAttacksFor } from './markedAttacks';
 

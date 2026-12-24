@@ -3,10 +3,11 @@
  * Every outpost uses the same commands; prices, recipes and goods come from `economy/outpostServices`.
  * A refused command changes nothing and says why in its `outpost_service` event.
  */
-import type { Command } from '../actions';
+
 import {
   awardOutpostStanding,
   buyOutpostVendorOffer,
+  craftRefusal,
   executeOutpostRecipe,
   generateOutpostVendorStock,
   isOutpostUnlocked,
@@ -14,8 +15,6 @@ import {
   OUTPOST_RECIPE_CATALOG,
   OUTPOST_SERVICE_CATALOG,
   OUTPOST_SERVICE_HUB_IDS,
-  type OutpostCraftOrder,
-  type OutpostCraftRequest,
   type OutpostServiceHubId,
   type OutpostServicesState,
   type OutpostVendorOffer,
@@ -26,8 +25,9 @@ import {
   type StandingTier,
   triggerOutpostRestock,
 } from '../economy';
-import { craftRefusal } from '../economy/craftAccess';
 import { findOwned, maxEligibleTierForLevel } from '../items';
+import type { Command } from '../world/actions';
+import type { OutpostCraftOrder, OutpostCraftRequest } from '../world/craftOrder';
 import { restockLevel, vendorStock } from './flowState';
 import { emit, inventory, run, type SimInternal } from './internal';
 

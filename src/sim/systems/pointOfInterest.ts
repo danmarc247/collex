@@ -4,15 +4,12 @@
  * floor before, so walking past it changes nothing. Each pays once per run of its Zone.
  */
 import type { Entity } from 'koota';
-import { speciesById } from '../enemies/tilesets';
+import { createRng, deriveSeed } from '../core';
+import { speciesById } from '../enemies';
 import { addItem, capTierForLevel, generateItem, type Item, type Tier } from '../items';
-import type { Level, PointOfInterest } from '../level';
-import { isAmbush } from '../level/pointsOfInterest';
-import { POINT } from '../level/pointsOfInterest.data';
-import { lineOfSight } from '../level/spawnSafety';
-import { createRng, deriveSeed } from '../rng';
-import type { Sim } from '../sim';
-import { Enemy, Health, Player, Position, Run } from '../traits';
+import { isAmbush, type Level, lineOfSight, POINT, type PointOfInterest } from '../level';
+import type { Sim } from '../world/sim';
+import { Enemy, Health, Player, Position, Run } from '../world/traits';
 import { campaignEnemyLevel, isCampaignContainerPaid, payCampaignContainer } from './campaignXp';
 import { spawnEnemy, wakePack } from './combat';
 import { setSpecies } from './enemies/species';

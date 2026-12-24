@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { Paint } from '../../../src/sim/events';
 import { generateItem, makeGem, scaledBaseStats } from '../../../src/sim/items';
 import { isConditional } from '../../../src/sim/items/affixes';
 import { BASE_BY_ID } from '../../../src/sim/items/bases';
@@ -9,8 +9,6 @@ import { calibratedStats, sheet } from '../../../src/sim/items/stats';
 import { EXOTIC_WEIGHT, TIERS } from '../../../src/sim/items/tuning';
 import type { Item, WeaponClass } from '../../../src/sim/items/types';
 import { Tile } from '../../../src/sim/level/schema';
-import { buildNav } from '../../../src/sim/nav';
-import { createRng } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
 import { circleFree } from '../../../src/sim/systems/collide';
 import {
@@ -27,17 +25,6 @@ import { refreshStats, respawn, sceneLevel } from '../../../src/sim/systems/flow
 import { paintAt, paintCell } from '../../../src/sim/systems/paint';
 import { streakAttackSpeedPct, weaponDamage, weaponLevelMult } from '../../../src/sim/systems/player';
 import {
-  Body,
-  Decoy,
-  Enemy,
-  Health,
-  Player,
-  Position,
-  Projectile,
-  PropEntity,
-  Run,
-} from '../../../src/sim/traits';
-import {
   DODGE,
   ENEMY,
   ENEMY_STATS,
@@ -47,6 +34,19 @@ import {
   UNARMED_DAMAGE_SHARE,
   WEAPONS,
 } from '../../../src/sim/tuning';
+import { Paint } from '../../../src/sim/world/events';
+import { buildNav } from '../../../src/sim/world/nav';
+import {
+  Body,
+  Decoy,
+  Enemy,
+  Health,
+  Player,
+  Position,
+  Projectile,
+  PropEntity,
+  Run,
+} from '../../../src/sim/world/traits';
 import { addBagKit } from '../fixtures/bagKit';
 import {
   actions,

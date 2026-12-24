@@ -3,9 +3,11 @@
  * tests/unit/level/sectorStats.measure.test.ts`. Prints, per sector, the median side, floor cells,
  * spawn total and density per 100 floor cells over seeds 1 to 40, and the largest opening pack.
  */
+
 import { describe, test } from 'vitest';
+import type { SectorTheme } from '../../../src/shared/worldVocab';
 import { buildLevel } from '../../../src/sim/level/index';
-import type { SectorTheme } from '../../../src/sim/level/tuning';
+
 import { median, sectorStats } from './sectorStats';
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);

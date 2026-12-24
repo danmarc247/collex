@@ -1,7 +1,7 @@
 import { roomAt } from '../../sim/level';
-import { lineOfSight, walkable } from '../../sim/nav';
 import { observeWorld } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
+import { lineOfSight, walkable } from '../../sim/world/nav';
+import type { Sim } from '../../sim/world/sim';
 
 type Spot = { x: number; z: number };
 /** Far enough that the pack goes on strolling, and near enough to watch it, in metres. */

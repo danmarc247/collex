@@ -12,7 +12,7 @@ import {
   SECONDARY_LANDMARKS,
 } from '../../../src/game/view/level/stations/landmarkAnchor';
 import { resolveTileset, SECTORS, TILESETS } from '../../../src/game/view/level/tilesets';
-import { worldToHex } from '../../../src/sim/hex';
+import { worldToHex } from '../../../src/sim/core';
 import { buildLevel } from '../../../src/sim/level';
 import { cellIndex, Tile } from '../../../src/sim/level/schema';
 

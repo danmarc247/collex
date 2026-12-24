@@ -3,8 +3,8 @@
  * repairer and caller keep away from the player and act on their own. Spec: enemy-support-roles.
  */
 import type { Entity } from 'koota';
-import { SUPPORT } from '../../enemies/supportRoles';
-import { lineOfSight } from '../../nav';
+import { SUPPORT } from '../../enemies';
+import { lineOfSight } from '../../world/nav';
 import type { EnemyRec } from '../enemies/shared';
 import type { SimInternal } from '../internal';
 import { callsLeft, stepCaller } from './call';

@@ -1,9 +1,9 @@
 /**
- * Values of `src/sim/ai/bossChoreography.ts` that no other test names. Pinned before the module was
+ * Values of `src/sim/enemies/bossChoreography.ts` that no other test names. Pinned before the module was
  * split (change `long-term-architecture-modularity-and-dereferencing`, task 4.1).
  */
 import { describe, expect, test } from 'vitest';
-import * as boss from '../../../src/sim/ai/bossChoreography';
+import * as boss from '../../../src/sim/enemies/bossChoreography';
 
 describe('attack segments', () => {
   test('ground fissures draw their branches in a fixed random order', () => {

@@ -12,7 +12,7 @@ import {
 } from '../../../src/sim/systems/flow';
 import { computeFloorDifficultyProfile } from '../../../src/sim/systems/sectorFloorDescent';
 import { getPassiveSkillsState, SURVIVAL_PASSIVE_IDS } from '../../../src/sim/systems/survivalPassives';
-import { Enemy, Health, Position } from '../../../src/sim/traits';
+import { Enemy, Health, Position } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, player, refSim, spawn } from './helpers';
 
 function killAll(sim: SimInternal): void {

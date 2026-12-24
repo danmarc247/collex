@@ -1,6 +1,6 @@
 /** How cold slows an enemy: its steps, its attack phases and the pauses between attacks. */
 import type { Entity } from 'koota';
-import type { EnemyAnim } from '../traits';
+import type { EnemyAnim } from '../world/traits';
 import { enemyActionSpeedMult, enemyMoveSpeedMult } from './ailmentCombos';
 import type { SimInternal } from './internal';
 

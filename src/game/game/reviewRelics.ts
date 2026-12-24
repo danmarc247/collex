@@ -1,7 +1,13 @@
-import type { Command } from '../../sim/actions';
-import { addItem, BASE_BY_ID, equip, generateItem, type InventoryState } from '../../sim/items';
-import { SIGNATURE_RELICS } from '../../sim/items/signatureRelics.data';
-import { createRng } from '../../sim/rng';
+import { createRng } from '../../sim/core';
+import {
+  addItem,
+  BASE_BY_ID,
+  equip,
+  generateItem,
+  type InventoryState,
+  SIGNATURE_RELICS,
+} from '../../sim/items';
+import type { Command } from '../../sim/world/actions';
 
 /** The bag holds the nine relics of Sectors II to IV; the first one for each armour slot is worn. */
 export function packSectorRelics(inv: InventoryState, seed: number, level: number): void {

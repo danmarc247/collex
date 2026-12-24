@@ -1,14 +1,14 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
+import { hexToWorld, worldToHex } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { hexToWorld, worldToHex } from '../../../src/sim/hex';
 import * as levels from '../../../src/sim/level';
 import { levelRoute } from '../../../src/sim/level/route';
 import { Tile, ZONES } from '../../../src/sim/level/schema';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { buildWorldFloorHazardsState } from '../../../src/sim/systems/floorHazardPlacement';
 import { getWorldFloorHazardsState } from '../../../src/sim/systems/floorHazardState';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
 
 const onFloor = (sim: Sim, x: number, z: number) => {
   const { col, row } = worldToHex(x, z);

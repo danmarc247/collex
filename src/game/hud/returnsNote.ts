@@ -1,6 +1,5 @@
 /** Says before an improvement that it will not raise what the item brings back. */
-import type { Item } from '../../sim/items';
-import { scrapValue } from '../../sim/items/resale';
+import { type Item, scrapValue } from '../../sim/items';
 import { h } from './dom';
 import { STR } from './strings';
 

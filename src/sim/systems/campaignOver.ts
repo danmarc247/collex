@@ -1,5 +1,5 @@
 /** Whether the campaign is over: the Pale Sovereign is down, or the story has reached another ending. */
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 
 type WithFinale = Sim & { finaleBossDefeated?: boolean };
 

@@ -12,7 +12,7 @@ import {
 } from '../../../../src/sim/systems/bossChoreography';
 import { damageEnemy } from '../../../../src/sim/systems/combat';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
-import { Health, Run } from '../../../../src/sim/traits';
+import { Health, Run } from '../../../../src/sim/world/traits';
 import { drawer, foe, galleryArena, lateArena, type Mark, run } from './arena';
 
 const cleanup: (() => void)[] = [];

@@ -3,7 +3,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { floatGeometry } from '../../../../engine/assets/floatGeometry';
+import { floatGeometry } from '../../../../engine/assets';
 import type { StationKind } from '../../../../sim/level';
 
 export type HubStationGlbId =

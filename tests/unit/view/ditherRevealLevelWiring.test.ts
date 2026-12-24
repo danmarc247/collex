@@ -7,8 +7,8 @@ import { loadSurface, type PropTemplate, type SurfaceMaps } from '../../../src/e
 import { QUALITY } from '../../../src/engine/quality';
 import type { FrameInfo, ViewContext } from '../../../src/game/view/types';
 import { type Level, Surface, Tile } from '../../../src/sim/level/schema';
-import type { Sim } from '../../../src/sim/sim';
-import { Run } from '../../../src/sim/traits';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Run } from '../../../src/sim/world/traits';
 
 vi.mock('../../../src/engine/assets/loader', () => {
   const makeSurface = (): SurfaceMaps => {

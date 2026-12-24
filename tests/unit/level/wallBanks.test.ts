@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { LevelBuilder } from '../../../src/sim/level/builder';
 import { decorate, roomCellsMode, scatter } from '../../../src/sim/level/scatter';
 import { roomTargets, SCATTER } from '../../../src/sim/level/scatterTuning';
 import { Tile } from '../../../src/sim/level/schema';
 import { SECTOR_PARAMS } from '../../../src/sim/level/tuning';
 import { bankOrder, wallOrder, wallRuns } from '../../../src/sim/level/wallBanks';
-import { createRng } from '../../../src/sim/rng';
 
 test('60 consecutive cells keep banks of two to five with gaps of two to six', () => {
   for (let seed = 1; seed <= 100; seed++) {

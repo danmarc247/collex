@@ -1,3 +1,4 @@
+import type { Rng } from '../core';
 import {
   type DropContext,
   type DropRoll,
@@ -6,7 +7,6 @@ import {
   rollDrops,
   rollTier,
 } from '../items';
-import type { Rng } from '../rng';
 
 /** What one kill drops, outside the Foundry table. */
 export function rollKillDrops(rng: Rng, inv: InventoryState, ctx: DropContext, boss: boolean): DropRoll[] {

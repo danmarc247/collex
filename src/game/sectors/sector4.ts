@@ -1,5 +1,5 @@
 import { getSectorManifest } from '../../engine/sectors/manifests';
-import { ACT4_ENEMY_KINDS } from '../../sim/enemies/act4BleachRoster/enemyKinds';
+import { ACT4_ENEMY_KINDS } from '../../sim/enemies';
 import type { LoadedSectorBundle, SectorProps } from './types';
 
 export const props = {

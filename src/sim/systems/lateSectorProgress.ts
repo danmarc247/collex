@@ -4,7 +4,7 @@
  */
 import { SECTOR_CATALOG } from '../../shared/sectorCatalog';
 import { getSectorModule, getZoneModule } from '../content/registry';
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 import type { ZoneProgress } from './sectorProgress';
 
 export type LateSectorId = 'sector4' | 'sector5';

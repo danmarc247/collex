@@ -1,7 +1,7 @@
-import { sheetCritChance, sheetCritMult } from '../../sheetNumbers';
-import { Player } from '../../traits';
 import { RIFLE_STILL } from '../../tuning';
+import { Player } from '../../world/traits';
 import type { SimInternal } from '../internal';
+import { sheetCritChance, sheetCritMult } from '../sheetNumbers';
 
 /** Crit chance (0..1) of a player hit on this target; conditional affixes count at the moment of the hit. */
 export function critChance(sim: SimInternal, E: { elite: boolean; state: string }, bonusCritPct = 0): number {

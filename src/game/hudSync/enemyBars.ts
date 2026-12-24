@@ -1,8 +1,8 @@
 /** What the bar over an enemy shows: level, health, second bar and name. */
 import type { TraitRecord } from 'koota';
-import type { getEnemyLiveState } from '../../sim/systems/combat';
-import type { Enemy } from '../../sim/traits';
+import type { getEnemyLiveState } from '../../sim/systems';
 import { ENEMY_STATS } from '../../sim/tuning';
+import type { Enemy } from '../../sim/world/traits';
 import { enemyLabel } from '../enemyLabel';
 
 export type LiveState = ReturnType<typeof getEnemyLiveState>;

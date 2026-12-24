@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest';
 import { buildStashPanelViewModel } from '../../src/game/contracts/outpostSnapshots';
 import { createStashPanel } from '../../src/game/hud/stashPanel';
-import { noActions } from '../../src/sim/actions';
+import { createRng } from '../../src/sim/core';
 import { createSim, destroySim } from '../../src/sim/create';
 import { generateItem } from '../../src/sim/items';
-import { createRng } from '../../src/sim/rng';
 import { step } from '../../src/sim/step';
-import { Inventory } from '../../src/sim/traits';
+import { noActions } from '../../src/sim/world/actions';
+import { Inventory } from '../../src/sim/world/traits';
 
 test('a recovered item can be focused and moved from the locker into the bag for free', () => {
   const sim = createSim({ scene: 'hub', seed: 7 });

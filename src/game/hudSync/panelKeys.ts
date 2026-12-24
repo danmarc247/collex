@@ -1,12 +1,11 @@
 /** One text per outpost panel that changes when the panel has to be filled again. */
 import type { Sector2ProgressionOps } from '../../sim/content/contracts';
 import { ensureDefaultSectorsRegistered, getSectorModule, getSectorOps } from '../../sim/content/registry';
-import type { LoadoutPreset } from '../../sim/economy/loadouts';
-import type { StashState } from '../../sim/economy/stash';
+import type { LoadoutPreset, StashState } from '../../sim/economy';
 import { HUB_OPERATOR_IDS } from '../../sim/npc/hubProgression';
 import { observeWorld } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
-import type { AilmentState } from '../../sim/systems/ailments';
+import type { AilmentState } from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 import { type SimWithOutpost, toSeenBeatList } from '../contracts/outpostSnapshots';
 
 /** Changes whenever the stash panel has something new to show: stash, presets, bag, scrip, ailments. */

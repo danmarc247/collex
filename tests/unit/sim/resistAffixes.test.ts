@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import {
   AFFIXES,
   affixCap,
@@ -12,7 +13,6 @@ import { ItemSchema } from '../../../src/sim/items/itemSchema';
 import { RESIST_AFFIX_CHANCE, RESIST_AFFIXES } from '../../../src/sim/items/resistAffixes.data';
 import { withResistance } from '../../../src/sim/items/resistRoll';
 import { ITEM_SLOTS, type ItemSlot, type Tier } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 import { AILMENT_DEFS, applyAilmentBuildup, summarizeAilments } from '../../../src/sim/systems/ailments';
 import { refreshStats } from '../../../src/sim/systems/flow/playerStats';
 import { inv, refSim } from './helpers';

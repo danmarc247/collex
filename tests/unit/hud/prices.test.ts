@@ -13,6 +13,7 @@ import {
   stimOffer,
 } from '../../../src/game/hud/prices';
 import type { HudState } from '../../../src/game/hud/state';
+import { createRng } from '../../../src/sim/core';
 import { calibrateCost, rerollCost } from '../../../src/sim/economy';
 import {
   DYNAMIC_RARITY_TIERS,
@@ -23,8 +24,7 @@ import {
   MAX_CALIBRATION,
   type Tier,
 } from '../../../src/sim/items';
-import { createRng } from '../../../src/sim/rng';
-import { Run } from '../../../src/sim/traits';
+import { Run } from '../../../src/sim/world/traits';
 import { inv, runState } from '../sim/helpers';
 import { atOutpost, fillPurse, give, HUB_DEPTH, raiseStanding, use } from '../sim/outpostPlay';
 

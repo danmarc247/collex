@@ -30,7 +30,7 @@ function passingEvidence(overrides: Partial<EvidenceRecord> = {}): EvidenceRecor
     change: 'p4-demo',
     git_head: '089070d',
     recorded_at: '2026-12-20T22:00:00Z',
-    covered_files: ['src/sim/tuning.ts'],
+    covered_files: ['src/sim/tuning/index.ts'],
     checks: [{ check_id: 'unit_tests', status: 'passed', command: 'npm test', duration_ms: 310 }],
     scenarios: [
       {
@@ -203,7 +203,7 @@ describe('OPA-driven acceptance reconciliation (P4)', () => {
       dryRun: true,
       evidence: passingEvidence(),
       beads,
-      changedSinceHead: ['src/sim/tuning.ts'],
+      changedSinceHead: ['src/sim/tuning/index.ts'],
       semanticEdges: [],
     });
     expect(dry.changed).toBe(true);
@@ -218,7 +218,7 @@ describe('OPA-driven acceptance reconciliation (P4)', () => {
       dryRun: false,
       evidence: passingEvidence(),
       beads,
-      changedSinceHead: ['src/sim/tuning.ts'],
+      changedSinceHead: ['src/sim/tuning/index.ts'],
       semanticEdges: [],
     });
     expect(firstApply.changed).toBe(true);
@@ -230,7 +230,7 @@ describe('OPA-driven acceptance reconciliation (P4)', () => {
       dryRun: false,
       evidence: passingEvidence(),
       beads,
-      changedSinceHead: ['src/sim/tuning.ts'],
+      changedSinceHead: ['src/sim/tuning/index.ts'],
       semanticEdges: [],
     });
     expect(secondApply.changed).toBe(false);

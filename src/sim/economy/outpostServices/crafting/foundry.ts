@@ -1,9 +1,15 @@
-import { freezeReturns } from '../../../items/resale';
+import {
+  findOwned,
+  freezeReturns,
+  isItemLockedForCrafting,
+  recomputeValue,
+  removeItem,
+  rerollAffix,
+  type Tier,
+} from '../../../items';
 /** Outpost II recipes: smelting gear, Scrip to Tape and the smelt reforge. */
 
-import { rounded } from '../../../curves';
-import { findOwned, recomputeValue, removeItem, rerollAffix, type Tier } from '../../../items';
-import { isItemLockedForCrafting } from '../../../items/craftingParadox';
+import { rounded } from '../../../core';
 import { isCalibratableItem, outpostItemEconomy } from '../../outpost';
 import { CALIBRATION_TIER_SPECS } from '../calibration.data';
 import { canAffordServiceCost, spendServiceCost } from '../currency';

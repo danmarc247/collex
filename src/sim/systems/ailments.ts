@@ -1,9 +1,9 @@
 import type { Entity } from 'koota';
-import { Paint, type PaintId } from '../events';
 import type { StatKey } from '../items';
 import { round4 } from '../math/rounding';
-import type { Sim } from '../sim';
-import { Health, Player, Position } from '../traits';
+import { Paint, type PaintId } from '../world/events';
+import type { Sim } from '../world/sim';
+import { Health, Player, Position } from '../world/traits';
 import type { DamageSource } from './damageCause';
 import { describeEnemy, recordDamage } from './damageHistory';
 import { clamp, emit, run, type SimInternal } from './internal';

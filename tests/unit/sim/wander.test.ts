@@ -7,7 +7,7 @@ import {
   WANDER,
   type WanderLimits,
 } from '../../../src/sim/ai/wander';
-import { createRng } from '../../../src/sim/rng';
+import { createRng } from '../../../src/sim/core';
 
 const LIMITS: WanderLimits = { leash: 1.5, speed: 0.6 };
 const open = () => true;

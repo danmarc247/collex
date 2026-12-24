@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { type DropContext, NO_LOOT_MULT, rollDrops, starterInventory } from '../../../src/sim/items';
-import { createRng } from '../../../src/sim/rng';
 import { campaignLootMult } from '../../../src/sim/systems/campaignXp';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { authorizeSector3Outpost3 } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Enemy } from '../../../src/sim/traits';
+import { Enemy } from '../../../src/sim/world/traits';
 import { deployZone, enemiesOf } from '../fixtures/campaignRun';
 
 let sim: SimInternal | null = null;

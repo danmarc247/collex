@@ -7,7 +7,7 @@ One routing system that answers how to get from here to there, for the map line 
 ## Requirements
 
 ### Requirement: One routing system
-The game SHALL route click-to-move, enemy movement and the route line from the hex flow field of `src/sim/nav.ts`. It SHALL NOT build a navmesh, and `three-pathfinding` SHALL NOT be a dependency.
+The game SHALL route click-to-move, enemy movement and the route line from the hex flow field of `src/sim/world/nav.ts`. It SHALL NOT build a navmesh, and `three-pathfinding` SHALL NOT be a dependency.
 
 #### Scenario: No navmesh on level load
 - **WHEN** a level is loaded

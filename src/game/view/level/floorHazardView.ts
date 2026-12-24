@@ -9,9 +9,8 @@
  */
 import { mix, mx_noise_float, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Sim } from '../../../sim/sim';
-import { getWorldFloorHazardsState } from '../../../sim/systems/floorHazardState';
-import type { ArcPylon, PressureVent } from '../../../sim/systems/trapsAndDestructibles';
+import { type ArcPylon, getWorldFloorHazardsState, type PressureVent } from '../../../sim/systems';
+import type { Sim } from '../../../sim/world/sim';
 import type { FrameInfo } from '../types';
 import {
   buildChannelSegment,

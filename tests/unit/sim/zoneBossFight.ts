@@ -1,17 +1,18 @@
 /** A scripted player with gear of the zone's level against the zone boss. */
+
+import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
+import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
+import { BOSS_LEVEL_DELTA } from '../../../src/sim/enemies/enemyLevelScaling';
+import type { WeaponClass } from '../../../src/sim/items/types';
 import {
   sector1Adapter,
   sector2Adapter,
   sector3Adapter,
   sector4Adapter,
   sector5Adapter,
-} from '../../../src/sim/content';
-import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
-import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
-import type { WeaponClass } from '../../../src/sim/items/types';
+} from '../../../src/sim/sectors';
 import { registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
-import { BOSS_LEVEL_DELTA } from '../../../src/sim/systems/enemyLevelScaling';
 import { refreshStats } from '../../../src/sim/systems/flow';
 import {
   computeFloorDifficultyProfile,

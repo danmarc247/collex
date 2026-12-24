@@ -7,8 +7,8 @@ import {
   type StoryLine,
 } from '../../../src/game/story';
 import { CHAPTERS } from '../../../src/game/story/table';
-import type { SceneId } from '../../../src/sim/actions';
-import type { SimEvent } from '../../../src/sim/events';
+import type { SceneId } from '../../../src/sim/world/actions';
+import type { SimEvent } from '../../../src/sim/world/events';
 import { fresh, json, STORY_SEEDS, walk } from './helpers';
 
 const base: StoryContext = {

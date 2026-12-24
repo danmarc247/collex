@@ -2,11 +2,18 @@
  * Prices and refusals of benches and vendors: what an action costs and why it is refused now.
  * Costs, limits and levels come from the simulation; nothing here has a number of its own.
  */
-import { calibrateCost, rerollCost } from '../../sim/economy';
-import { type CraftRefusal, craftRefusal } from '../../sim/economy/craftAccess';
-import type { OutpostRecipeId, OutpostVendorOffer, StandingTier } from '../../sim/economy/outpostServices';
-import { OUTPOST_RECIPE_CATALOG } from '../../sim/economy/outpostServices/recipes.data';
-import { GAFFER_TIER, SUPERVISOR_TIER } from '../../sim/economy/tuning';
+import {
+  type CraftRefusal,
+  calibrateCost,
+  craftRefusal,
+  GAFFER_TIER,
+  OUTPOST_RECIPE_CATALOG,
+  type OutpostRecipeId,
+  type OutpostVendorOffer,
+  rerollCost,
+  type StandingTier,
+  SUPERVISOR_TIER,
+} from '../../sim/economy';
 import {
   DYNAMIC_RARITY_TIERS,
   INVENTORY_CAPACITY,

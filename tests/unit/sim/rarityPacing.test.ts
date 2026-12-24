@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import {
   createRarityPacingState,
   PITY_THRESHOLD,
@@ -8,7 +9,6 @@ import {
 } from '../../../src/sim/items/rarityPacing';
 import { rollTier } from '../../../src/sim/items/tier';
 import type { Tier } from '../../../src/sim/items/types';
-import { createRng } from '../../../src/sim/rng';
 
 describe('Deterministic bad-luck pity accumulator (recordDropForPity)', () => {
   test('increments misses on missed chase tier and forces guaranteed upgrade at threshold', () => {

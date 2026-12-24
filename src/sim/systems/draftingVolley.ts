@@ -1,9 +1,9 @@
 /** The volley of a drafting drone in Sector IV: marked first, then three bolts where it was aimed. */
 import type { Entity } from 'koota';
-import { ACT4_ENEMY_ROSTER, evaluateAct4DraftingDroneVolley } from '../enemies/act4BleachRoster';
+import { ACT4_ENEMY_ROSTER, evaluateAct4DraftingDroneVolley } from '../enemies';
 import type { EnemyKind } from '../level';
-import { lineOfSight } from '../nav';
-import { Velocity } from '../traits';
+import { lineOfSight } from '../world/nav';
+import { Velocity } from '../world/traits';
 import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { enemyDamage } from './combat';
 import { emit, type SimInternal } from './internal';

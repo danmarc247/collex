@@ -11,8 +11,8 @@
  * Within both looks, floor of visited rooms (and within `pathRadius` hexes of the player's
  * path) is solid, floor only seen is a dot matrix (ref-11, ref-78).
  */
-import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld, hexWorldBounds, worldToHex } from '../../../sim/hex';
-import { hexFov } from '../../../sim/level/rotAdapter';
+import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld, hexWorldBounds, worldToHex } from '../../../sim/core';
+import { hexFov } from '../../../sim/level';
 import { createVisits, type MinimapRoom, roomAt } from './data';
 
 export const FOG = {

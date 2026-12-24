@@ -3,7 +3,7 @@ import type { CameraRig } from '../../../src/game/camera';
 import { createHubLabels } from '../../../src/game/hudSync/hubLabels';
 import { loadUiOptionsSync, storeUiOptionsSync } from '../../../src/game/storage';
 
-import { createShiftIntro, shiftGreeting, shiftTravel } from '../../../src/sim/npc/shiftIntro';
+import { createShiftIntro, shiftGreeting, shiftTravel } from '../../../src/sim/world/shiftIntro';
 
 test('legacy settings default to always and the contextual choice persists independently', () => {
   let data = '{"enemyNameplates":false}';

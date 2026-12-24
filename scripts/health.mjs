@@ -69,7 +69,7 @@ check('Nx affected tasks', () => {
       'affected',
       '-t',
       'build',
-      '--files=src/sim/tuning.ts',
+      '--files=src/sim/tuning/index.ts',
       '--explain=stdout',
     ]),
   );

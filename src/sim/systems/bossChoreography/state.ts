@@ -1,7 +1,6 @@
 import type { Entity, World } from 'koota';
-import { type BossPhase, resolveBossPhase } from '../../ai/bossChoreography';
-import { LATE_ZONE_BOSS_PROFILES } from '../../enemies/lateZoneBosses';
-import { Health } from '../../traits';
+import { type BossPhase, LATE_ZONE_BOSS_PROFILES, resolveBossPhase } from '../../enemies';
+import { Health } from '../../world/traits';
 import { SECTOR1_ZONE_BOSS_SPECS } from './specs';
 import type {
   BossAttackEffect,

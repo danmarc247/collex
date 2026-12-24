@@ -1,5 +1,5 @@
 /** The death of the player, by a hit or by an ailment. */
-import { Player, Position, Run, Velocity } from '../traits';
+import { Player, Position, Run, Velocity } from '../world/traits';
 import { emit, must, run, type SimInternal } from './internal';
 
 let book: ((sim: SimInternal) => void) | null = null;

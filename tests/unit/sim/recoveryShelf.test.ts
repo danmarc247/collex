@@ -4,7 +4,7 @@ import { parseSave, parseSaveWithDefaults, toSave } from '../../../src/sim/save'
 import { respawn } from '../../../src/sim/systems/flowHub';
 import { loadLevel } from '../../../src/sim/systems/flowState';
 import { spawnDrops } from '../../../src/sim/systems/loot';
-import { Drop, Run } from '../../../src/sim/traits';
+import { Drop, Run } from '../../../src/sim/world/traits';
 import { actions, inv, makeSim, must, refSim, run, runState } from './helpers';
 
 function leave(sim: ReturnType<typeof refSim>, tier: Tier = 4) {

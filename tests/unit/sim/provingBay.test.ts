@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
-import type { SimEvent } from '../../../src/sim/events';
 import { deployToSector, step } from '../../../src/sim/step';
 import { must } from '../../../src/sim/systems/internal';
 import {
@@ -17,7 +15,9 @@ import {
   snapshotProvingBay,
   stepProvingBay,
 } from '../../../src/sim/systems/provingBay';
-import { Position } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { Position } from '../../../src/sim/world/traits';
 import { readModuleSource } from '../fixtures/moduleSource';
 import { actions, equipWeapon, makeSim, ofType, placePlayer, run } from './helpers';
 

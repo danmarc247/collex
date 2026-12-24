@@ -1,8 +1,9 @@
 /** What the scripted player does in an outpost: sells, buys what is better, fills up on stims, improves gear. */
-import type { Command } from '../../../../src/sim/actions';
+
 import { calibrateCost } from '../../../../src/sim/economy';
 import { ITEM_SLOTS } from '../../../../src/sim/items';
-import { Inventory, VendorStock } from '../../../../src/sim/traits';
+import type { Command } from '../../../../src/sim/world/actions';
+import { Inventory, VendorStock } from '../../../../src/sim/world/traits';
 import { equipBetter, isBetter } from './gear';
 import type { ScriptedPlayer } from './scriptedPlayer';
 

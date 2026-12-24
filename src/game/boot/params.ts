@@ -1,5 +1,5 @@
 import type { TierName } from '../../engine/quality';
-import type { SceneId } from '../../sim/actions';
+import type { SceneId } from '../../sim/world/actions';
 
 /** What the page address asks for. */
 export interface BootParams {

@@ -1,6 +1,6 @@
-import type { Actions } from '../actions';
-import { Enemy, Position } from '../traits';
 import { PLAYER } from '../tuning';
+import type { Actions } from '../world/actions';
+import { Enemy, Position } from '../world/traits';
 import type { SimInternal } from './internal';
 
 /** Only the explicit map order is interruptible. Ordinary click orders retain their own rules. */

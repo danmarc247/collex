@@ -4,18 +4,19 @@ import { createCameraRig } from '../../../src/game/camera';
 import { FEEDBACK } from '../../../src/game/feedback';
 import { createFlow } from '../../../src/game/flow';
 import { GAME } from '../../../src/game/game';
-import { Paint, type PaintId } from '../../../src/sim/events';
-import { hexToWorld } from '../../../src/sim/hex';
+import { hexToWorld } from '../../../src/sim/core';
 import type { Item } from '../../../src/sim/items/types';
 import { Surface, Tile } from '../../../src/sim/level/schema';
-import { cellAt, isLineClear } from '../../../src/sim/nav';
-import { STEP } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { damageEnemy, hurtPlayer } from '../../../src/sim/systems/combat';
 import { refreshStats } from '../../../src/sim/systems/flow';
 import { paintCell, paintGrid } from '../../../src/sim/systems/paint';
 import { damageProp } from '../../../src/sim/systems/props';
+import { DODGE, PLAYER, PROPS, WEAPONS } from '../../../src/sim/tuning';
+import { Paint, type PaintId } from '../../../src/sim/world/events';
+import { cellAt, isLineClear } from '../../../src/sim/world/nav';
+import { STEP } from '../../../src/sim/world/sim';
 import {
   Corpse,
   Drop,
@@ -29,8 +30,7 @@ import {
   PropEntity,
   Velocity,
   VendorStock,
-} from '../../../src/sim/traits';
-import { DODGE, PLAYER, PROPS, WEAPONS } from '../../../src/sim/tuning';
+} from '../../../src/sim/world/traits';
 import {
   actions,
   hpOf,
@@ -744,7 +744,7 @@ describe('rulebook 2: player-movement — facing, turning & orb-walk', () => {
 });
 
 describe('rulebook 2: player-movement — dodge roll motion, iframes & cooldown', () => {
-  test('per-step dodge table matches src/sim/tuning.ts (steps 0, 1, 2, 3, 13, 14) and sums to 7.8 m', () => {
+  test('per-step dodge table matches src/sim/tuning/index.ts (steps 0, 1, 2, 3, 13, 14) and sums to 7.8 m', () => {
     const sim = refSim();
     placePlayer(sim, 4, 12);
     const stepDists: number[] = [];

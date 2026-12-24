@@ -17,8 +17,8 @@ import {
   prologueRoute,
 } from '../../src/sim/level/prologueCorridor';
 import type { Level } from '../../src/sim/level/schema';
-import type { Sim } from '../../src/sim/sim';
-import { Run } from '../../src/sim/traits';
+import type { Sim } from '../../src/sim/world/sim';
+import { Run } from '../../src/sim/world/traits';
 
 function fakeSim(level: Level): Sim {
   const world = createWorld();

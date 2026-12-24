@@ -1,4 +1,4 @@
-import { linear } from '../curves';
+import { linear } from '../core';
 import { XP } from '../tuning';
 import type { StatKey, Tier } from './types';
 

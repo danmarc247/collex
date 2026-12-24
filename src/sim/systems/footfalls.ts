@@ -1,6 +1,6 @@
 import { Surface } from '../level';
-import { cellAt } from '../nav';
 import { PLAYER } from '../tuning';
+import { cellAt } from '../world/nav';
 import { emit, type SimInternal } from './internal';
 import { paintAt } from './paint';
 

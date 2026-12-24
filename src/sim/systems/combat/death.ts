@@ -1,8 +1,9 @@
 import type { Entity } from 'koota';
-import { Paint } from '../../events';
+import { computeLevelDeltaCombatModifiers } from '../../enemies';
 import { type DropContext, NO_LOOT_MULT } from '../../items';
-import { Body, Corpse, Enemy, Health, Position, Run, Velocity } from '../../traits';
 import { ENEMY, PAINT_RULES, PLAYER } from '../../tuning';
+import { Paint } from '../../world/events';
+import { Body, Corpse, Enemy, Health, Position, Run, Velocity } from '../../world/traits';
 import {
   clearLiveBossState,
   getLiveBossState,
@@ -13,7 +14,6 @@ import { rollKillDrops } from '../bossItems';
 import { campaignLootMult, payCampaignKill } from '../campaignXp';
 import { describeEnemy } from '../damageHistory';
 import { burstOnDeath, isVolatile } from '../deathBlasts';
-import { computeLevelDeltaCombatModifiers } from '../enemyLevelScaling';
 import { splatScale } from '../finaleHold';
 import { emit, inventory, must, run, type SimInternal } from '../internal';
 import { settleKillRolls } from '../killRolls';

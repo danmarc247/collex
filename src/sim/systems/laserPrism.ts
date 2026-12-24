@@ -6,10 +6,10 @@
  * Pure TypeScript: zero Three.js, zero DOM, zero wall-clock reads, zero unseeded randomness.
  */
 
+import { createRng, deriveSeed } from '../core';
 import { TAU } from '../math/angles';
 import { pointToSegmentDistSq } from '../math/segments';
-import { createRng, deriveSeed } from '../rng';
-import { MIRROR_FLOOR_PHYSICS } from '../zones/opticZones';
+import { MIRROR_FLOOR_PHYSICS } from './zones/opticZones';
 
 export const LASER_PRISM_STEP_SECONDS = 1 / 60;
 export const LASER_PRISM_MAX_BOUNCES = 6;

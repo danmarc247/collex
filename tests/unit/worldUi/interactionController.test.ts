@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import { OUTPOST_04_TERMINAL_PLACEMENT, TerminalInteractionController } from '../../../src/game/worldUi';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { Player, Position, Run } from '../../../src/sim/traits';
+import { Player, Position, Run } from '../../../src/sim/world/traits';
 
 function movePlayer(sim: ReturnType<typeof createSim>, x: number, z: number): void {
   const player = sim.world.queryFirst(Player, Position);

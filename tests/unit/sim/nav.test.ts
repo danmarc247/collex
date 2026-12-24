@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { HEX_R, hexToWorld } from '../../../src/sim/hex';
+import { HEX_R, hexToWorld } from '../../../src/sim/core';
 import { buildLevel } from '../../../src/sim/level';
-import { buildNav, cellAt, isLineClear, lineOfSight, UNREACHABLE, updateFlow } from '../../../src/sim/nav';
+import {
+  buildNav,
+  cellAt,
+  isLineClear,
+  lineOfSight,
+  UNREACHABLE,
+  updateFlow,
+} from '../../../src/sim/world/nav';
 
 const level = buildLevel('reference', 7, 0);
 

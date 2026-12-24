@@ -1,7 +1,7 @@
 /** Shared field and turntable equipment. All parts are authored once in K-04's bind space. */
 import * as THREE from 'three/webgpu';
 import { type ItemSlot, TIER_COLORS, type Tier } from '../../../sim/items';
-import type { ChassisProfileId } from '../../../sim/systems/chassisProfiles';
+import type { ChassisProfileId } from '../../../sim/systems';
 import { rigid, SkinBuilder } from './hero-geo';
 import type { HeroBoneName, HeroSkeleton } from './hero-rig';
 import { HERO_BODY } from './tuning';

@@ -20,9 +20,9 @@ import {
   RARE_DEATH_VARIANTS,
 } from '../../../src/game/view/fx/deathChoreography';
 import { CameraBasis } from '../../../src/game/view/fx/shared';
-import type { SimEvent } from '../../../src/sim/events';
 import type { EnemyKind } from '../../../src/sim/level/schema';
-import type { Sim } from '../../../src/sim/sim';
+import type { SimEvent } from '../../../src/sim/world/events';
+import type { Sim } from '../../../src/sim/world/sim';
 
 const STEP_S = 1 / 60;
 

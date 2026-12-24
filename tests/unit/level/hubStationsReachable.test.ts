@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
-import { IsPlayer, Position, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { IsPlayer, Position, Run } from '../../../src/sim/world/traits';
 
 test.each([0, 1, 2, 3, 4])('outpost %i: a click on any station walks the player up to it', (depth) => {
   const sim = createSim({ seed: 7, scene: 'hub', depth, skipPrologue: true });

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { buildTerminalReadModel } from '../../../src/game/worldUi';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { Health, Inventory, Player, Run } from '../../../src/sim/traits';
+import { Health, Inventory, Player, Run } from '../../../src/sim/world/traits';
 
 describe('world-space UI: TerminalReadModel', () => {
   test('projects authoritative Run, Health, and Inventory state without mutating simulation', () => {

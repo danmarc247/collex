@@ -1,7 +1,7 @@
 /** Chassis Profile names and the character data the screen needs besides equipment. */
 
 import type { InventoryState, WeaponClass } from '../../../../sim/items';
-import { xpForLevel } from '../../../../sim/systems/rating';
+import { xpForLevel } from '../../../../sim/systems';
 
 /** Chassis Profile identifiers used across the HUD (never referred to as "class"). */
 export type ChassisProfileId = 'vanguard_breacher' | 'arc_technician' | 'optic_marksman';

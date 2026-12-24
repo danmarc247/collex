@@ -1,6 +1,6 @@
 import { destroyLocalSession, localSession, startLocalSession } from '../../src/game/contracts/simTransport';
-import { noActions } from '../../src/sim/actions';
 import { parseSave } from '../../src/sim/save';
+import { noActions } from '../../src/sim/world/actions';
 import { FINALE_ZONE, ROUTE, saveAt } from '../unit/fixtures/campaignRoute';
 
 /** The same save and input fixtures run in Node and Chromium, including a real serialization boundary. */

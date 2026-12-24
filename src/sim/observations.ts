@@ -2,28 +2,34 @@
 import type { Entity, TraitRecord } from 'koota';
 import type { ObservationHeader, ObservedEntity, ObservedMotion } from '../shared/observations';
 import type { InventoryState } from './items';
-import type { Sim } from './sim';
-import { getVolatileSlagClouds, readEnemyAilmentBits } from './systems/ailmentCombos';
-import { getAilmentState } from './systems/ailments';
 import {
+  type EnemyLiveState,
+  getActiveChassisProfile,
   getActiveLiveBossTelegraphs,
   getActivePhaseShiftRings,
+  getAilmentState,
   getBossInvulnTicks,
   getBossPhase,
+  getEnemyLiveState,
   getLiveBossState,
-} from './systems/bossChoreography';
-import { getActiveChassisProfile } from './systems/chassisProfiles';
-import { type EnemyLiveState, getEnemyLiveState } from './systems/combat/enemyState';
-import { speciesSize } from './systems/enemies/species';
-import { readEnemyAuras } from './systems/enemyAuras';
-import { must, type SimInternal } from './systems/internal';
-import { readLateZoneHazards } from './systems/lateZoneHazards';
-import { type ObservedPoint, readPoint } from './systems/pointOfInterest';
-import { readSector3Behaviours } from './systems/sector3Behaviours';
-import { readSector4Behaviours } from './systems/sector4Behaviours';
-import { readSector5Behaviours } from './systems/sector5Behaviours';
-import { type ObservedSkillEffect, observeLastingEffects } from './systems/skills';
-import { readSupport, type SupportView } from './systems/supportRoles';
+  getVolatileSlagClouds,
+  must,
+  type ObservedPoint,
+  type ObservedSkillEffect,
+  observeLastingEffects,
+  readEnemyAilmentBits,
+  readEnemyAuras,
+  readLateZoneHazards,
+  readPoint,
+  readSector3Behaviours,
+  readSector4Behaviours,
+  readSector5Behaviours,
+  readSupport,
+  type SimInternal,
+  type SupportView,
+  speciesSize,
+} from './systems';
+import type { Sim } from './world/sim';
 import {
   Body,
   Clock,
@@ -43,9 +49,9 @@ import {
   Run,
   Velocity,
   VendorStock,
-} from './traits';
+} from './world/traits';
 
-export type { ObservedPoint } from './systems/pointOfInterest';
+export type { ObservedPoint } from './systems';
 export type { ObservedSkillEffect, SupportView };
 
 type Vitals = { readonly health: TraitRecord<typeof Health> | null };

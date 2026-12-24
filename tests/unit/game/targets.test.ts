@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { attackRange, enemyNear, gearNear, stationNear } from '../../../src/game/game/targets';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { Sim } from '../../../src/sim/sim';
-import { Drop, Enemy, Player, Position } from '../../../src/sim/traits';
 import { WEAPONS } from '../../../src/sim/tuning';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Drop, Enemy, Player, Position } from '../../../src/sim/world/traits';
 
 /** Far away from everything the level itself holds. */
 const FAR = 5000;

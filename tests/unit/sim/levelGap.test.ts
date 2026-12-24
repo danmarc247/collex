@@ -1,10 +1,10 @@
 /** Spec: level-gap. Enemies far above the character are hard to hurt and hit hard. */
 import { describe, expect, test } from 'vitest';
+import { computeLevelDeltaCombatModifiers } from '../../../src/sim/enemies/enemyLevelScaling';
 import { step } from '../../../src/sim/step';
 import { applyElementalDamage } from '../../../src/sim/systems/ailmentCombos/damage';
 import { damageEnemy, hurtPlayer } from '../../../src/sim/systems/combat';
 import { getEnemyLiveState, setEnemyLiveState } from '../../../src/sim/systems/combat/enemyState';
-import { computeLevelDeltaCombatModifiers } from '../../../src/sim/systems/enemyLevelScaling';
 import { HIT_LIMITS } from '../../../src/sim/systems/hitLimits';
 import {
   gapDamageDealt,
@@ -14,8 +14,8 @@ import {
   warnStepsAgainst,
 } from '../../../src/sim/systems/levelGap';
 import { killXp } from '../../../src/sim/systems/rating';
-import { Health, Run } from '../../../src/sim/traits';
 import { LEVEL_GAP } from '../../../src/sim/tuning';
+import { Health, Run } from '../../../src/sim/world/traits';
 import { actions, must, refSim, runState, spawn } from './helpers';
 
 const LEVEL = 10;

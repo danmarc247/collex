@@ -7,7 +7,7 @@ import {
   type MusicStateTransition,
   resolveMusicState,
 } from '../../engine/audio/musicHook';
-import type { ZoneTensionInput, ZoneTensionState } from '../../sim/systems/zoneTension';
+import type { ZoneTensionInput, ZoneTensionState } from '../../sim/systems';
 
 type Mutable<T> = { -readonly [K in keyof T]-?: T[K] };
 

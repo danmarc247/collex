@@ -10,8 +10,8 @@ import {
   getVolatileSlagClouds,
 } from '../../../src/sim/systems/ailmentCombos';
 import { provingAilments, skillAilments, weaponAilments } from '../../../src/sim/systems/playerAilments';
-import { Enemy, Health, Position } from '../../../src/sim/traits';
 import { WEAPONS } from '../../../src/sim/tuning';
+import { Enemy, Health, Position } from '../../../src/sim/world/traits';
 import {
   actions,
   equipWeapon,

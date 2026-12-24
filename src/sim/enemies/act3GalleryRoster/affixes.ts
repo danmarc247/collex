@@ -1,6 +1,6 @@
 /** Sector III rare affixes: lookup, elite roll and damage taken under the prism pulse, armor and shield. */
 
-import { createRng, deriveSeed } from '../../rng';
+import { createRng, deriveSeed } from '../../core';
 import { ACT3_AFFIX_ALIASES, ACT3_AFFIX_DEFS, type Act3AffixDef } from './affixes.data';
 import { ACT3_AFFIX_IDS } from './ids';
 

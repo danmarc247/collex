@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
 import { inventory, type SimInternal } from '../../../src/sim/systems/internal';
-import { Drop, Run } from '../../../src/sim/traits';
+import { Drop, Run } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, run, runState } from './helpers';
 
 function arena(): SimInternal {

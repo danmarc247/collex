@@ -5,7 +5,7 @@
  * can pool its elements. Texts come from the string table (strings.ts).
  */
 import * as THREE from 'three/webgpu';
-import type { SimEvent } from '../../../sim/events';
+import type { SimEvent } from '../../../sim/world/events';
 import type { FloatTextEntry, LootLabelEntry } from '../../contracts';
 import { compactLabel } from '../../lootFilter';
 import type { DropVisual } from '../fx/drops';

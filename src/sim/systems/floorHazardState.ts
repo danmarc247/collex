@@ -1,8 +1,8 @@
 /** Which scenes have floor hazards, and the hazards of the running level. */
 import type { World } from 'koota';
-import { sectorTileset } from '../enemies/tilesets';
+import { sectorTileset } from '../enemies';
 import type { Level } from '../level';
-import type { Sim } from '../sim';
+import type { Sim } from '../world/sim';
 import { buildWorldFloorHazardsState } from './floorHazardPlacement';
 import { run } from './internal';
 import type { TrapSimState } from './trapsAndDestructibles';

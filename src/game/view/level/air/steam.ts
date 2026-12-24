@@ -4,10 +4,9 @@
  * thin out. Additive and faint, so lamps behind them bloom through. One draw call.
  */
 import { attribute, float, fract, mx_noise_float, sin, vec2, vec3 } from 'three/tsl';
-import { sphericalBillboard } from '../../../../engine/fx/billboard';
-import { softDisc } from '../../../../engine/fx/glow';
-import { createAdditiveMaterial } from '../../../../engine/materials/additive';
-import { hexToWorld } from '../../../../sim/hex';
+import { softDisc, sphericalBillboard } from '../../../../engine/fx';
+import { createAdditiveMaterial } from '../../../../engine/materials';
+import { hexToWorld } from '../../../../sim/core';
 import { type Level, Surface, Tile } from '../../../../sim/level';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';

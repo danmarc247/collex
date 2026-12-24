@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
+import { createRng } from '../../../src/sim/core';
 import { rollDrops } from '../../../src/sim/items';
-import { createRng } from '../../../src/sim/rng';
 import { damageEnemy, wakePack } from '../../../src/sim/systems/combat';
-import { Drop, Enemy, Position, PropEntity, Run } from '../../../src/sim/traits';
 import { RATING } from '../../../src/sim/tuning';
+import { Drop, Enemy, Position, PropEntity, Run } from '../../../src/sim/world/traits';
 import {
   actions,
   equipWeapon,

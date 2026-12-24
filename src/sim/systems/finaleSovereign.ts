@@ -4,20 +4,20 @@
  * boss telegraphs the view already draws.
  */
 import type { Entity } from 'koota';
-import type { BossAttackInstance } from '../ai/bossChoreography';
 import {
   ACT5_FINALE_ATTACK_SPECS,
   ACT5_FINALE_BOSS_SPEC,
   type Act5FinaleBossPhase,
   type Act5ResonanceShockwaveRing,
   type Act5SweepingLaserState,
+  type BossAttackInstance,
   createAct5ResonanceShockwave,
   createAct5SweepingLaser,
   resolveAct5FinaleBossPhase,
   stepAct5ResonanceShockwave,
   stepAct5SweepingLaser,
-} from '../enemies/act5CollapseRoster';
-import { Body, Clock, Enemy, Health, Player, Position } from '../traits';
+} from '../enemies';
+import { Body, Clock, Enemy, Health, Player, Position } from '../world/traits';
 import { type LiveBossChoreographyState, registerLiveBoss } from './bossChoreography';
 import { enemyDamage, hurtPlayer } from './combat';
 import { createFissure, type FissureAttack, stepFissure } from './finaleFissure';

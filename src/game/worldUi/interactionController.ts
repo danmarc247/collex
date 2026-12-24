@@ -1,6 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { observeRun, observeWorld } from '../../sim/observations';
-import type { Sim } from '../../sim/sim';
+import type { Sim } from '../../sim/world/sim';
 import { TerminalPresentationController } from './presentation';
 import { buildTerminalReadModel } from './readModel';
 import { ComplianceTerminalView, type ComplianceTerminalViewOptions } from './terminalView';

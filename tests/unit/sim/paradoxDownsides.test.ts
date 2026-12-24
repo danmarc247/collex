@@ -15,7 +15,7 @@ import { generateItem } from '../../../src/sim/items/generate';
 import { ItemSchema } from '../../../src/sim/items/itemSchema';
 import { step } from '../../../src/sim/step';
 import { damageEnemy, hurtPlayer } from '../../../src/sim/systems/combat';
-import { Health, Player } from '../../../src/sim/traits';
+import { Health, Player } from '../../../src/sim/world/traits';
 import { actions, hpOf, inv, player, playerPos, playerRec, refSim, spawn } from './helpers';
 
 /** A piece of gear with nothing on it but the given paradox affix. */

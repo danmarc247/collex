@@ -8,8 +8,8 @@ import { createPropMaterial } from '../../src/game/view/actors/prop-geo';
 import { type ActorLookup, Fx } from '../../src/game/view/fx';
 import { WorldTextLayer } from '../../src/game/view/fx/worldText';
 import { createSim, destroySim } from '../../src/sim/create';
-import type { SimEvent } from '../../src/sim/events';
 import { enterFinale, finaleRuntime } from '../../src/sim/systems/finaleRuntime';
+import type { SimEvent } from '../../src/sim/world/events';
 import { isolateSettingsStorage } from './fixtures/settingsStorage';
 
 const ACCENT = [0xff, 0x24, 0x42];

@@ -1,17 +1,17 @@
 /** Buttons that move between title, outpost and Sector: start, deploy, pause, respawn, tutorial. */
 import type { AudioEngine } from '../../../engine/audio/api';
-import type { Command } from '../../../sim/actions';
-import { createShiftIntro } from '../../../sim/npc/shiftIntro';
 import { observeRun } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
-import { setActiveChassisProfile } from '../../../sim/systems/chassisProfiles';
 import {
+  createPrologueState,
   deployPrologueZone0,
   offeredResume,
   resumeFloor,
+  setActiveChassisProfile,
   travelToSectorHub,
-} from '../../../sim/systems/flow';
-import { createPrologueState } from '../../../sim/systems/prologueOnboarding';
+} from '../../../sim/systems';
+import type { Command } from '../../../sim/world/actions';
+import { createShiftIntro } from '../../../sim/world/shiftIntro';
+import type { Sim } from '../../../sim/world/sim';
 import { type CharacterSession, reloadAndStart } from '../../characterSession';
 import { DEBUG_SLOT_ID } from '../../contracts/debugAccess';
 import { activeReview } from '../../contracts/reviews';

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest';
 import { MAX_USAGE_ENTRIES, resetUsage, usageCount } from '../../../src/shared/usage';
-import * as simulation from '../../../src/sim/usage';
+import * as simulation from '../../../src/sim/core/usage';
 
 afterEach(resetUsage);
 

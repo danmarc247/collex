@@ -12,13 +12,13 @@ import { presetFilter } from '../../src/game/lootFilter';
 import { createLootPresentation } from '../../src/game/lootPresentation';
 import { DecalBatch } from '../../src/game/view/fx/decals';
 import { Drops } from '../../src/game/view/fx/drops';
-import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { generateItem } from '../../src/sim/items';
 import { step } from '../../src/sim/step';
 import { inventory } from '../../src/sim/systems/internal';
 import { pickupNearestItemDrop, spawnDrops } from '../../src/sim/systems/loot';
-import { Drop, Position } from '../../src/sim/traits';
+import { noActions } from '../../src/sim/world/actions';
+import { Drop, Position } from '../../src/sim/world/traits';
 
 const cleanup: (() => void)[] = [];
 afterEach(() => {

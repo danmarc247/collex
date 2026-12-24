@@ -3,11 +3,11 @@
  * that is idle, warns, then takes effect; each zone has its own effect. The floor always stays
  * walkable. Design: `openspec/changes/sector4-hub-and-bleached-space/design.md`, "Zone hazards".
  */
-import { hexToWorld, worldToHex } from '../hex';
-import { routeRooms } from '../level/placement';
-import { lineOfSight, walkable } from '../nav';
-import type { Sim } from '../sim';
-import { Body, Health, Player, Position } from '../traits';
+import { hexToWorld, worldToHex } from '../core';
+import { routeRooms } from '../level';
+import { lineOfSight, walkable } from '../world/nav';
+import type { Sim } from '../world/sim';
+import { Body, Health, Player, Position } from '../world/traits';
 import { applyAilmentBuildup } from './ailments';
 import { hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';

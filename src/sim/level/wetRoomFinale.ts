@@ -1,5 +1,5 @@
 import type { EnemyKind } from '../../shared/worldVocab';
-import { HEX_ROW, hexToWorld, worldToHex } from '../hex';
+import { HEX_ROW, hexToWorld, worldToHex } from '../core';
 import { LevelBuilder } from './builder';
 import type { Level, LevelLight, PropKind } from './schema';
 import { Surface } from './schema';

@@ -7,7 +7,6 @@ import {
   type MusicStateTransition,
   resolveMusicState,
 } from '../../../src/engine/audio/musicHook';
-import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
@@ -21,7 +20,8 @@ import {
   createZoneTensionState,
   sampleLiveZoneTension,
 } from '../../../src/sim/systems/zoneTension';
-import { Enemy, Health, Position } from '../../../src/sim/traits';
+import { type Actions, noActions } from '../../../src/sim/world/actions';
+import { Enemy, Health, Position } from '../../../src/sim/world/traits';
 
 const liveSims: SimInternal[] = [];
 

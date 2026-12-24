@@ -8,7 +8,7 @@ import type { Game } from '../../src/game/game/types';
 import { killEnemy } from '../../src/sim/systems/combat';
 import { getSector1FloorDescent } from '../../src/sim/systems/flow';
 import type { SimInternal } from '../../src/sim/systems/internal';
-import { Enemy, Health, Inventory, Position, Run } from '../../src/sim/traits';
+import { Enemy, Health, Inventory, Position, Run } from '../../src/sim/world/traits';
 import { withLiveGame } from './fixtures/liveGame';
 
 const KILLS_BY_HAND = 3;

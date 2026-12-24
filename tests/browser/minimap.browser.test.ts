@@ -13,7 +13,7 @@ import { dotIcon, drawIcon, ICON_KINDS } from '../../src/game/hud/minimap/icons'
 import { registerMapMarkerProvider } from '../../src/game/hud/minimap/registry';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { hudViewScale } from '../../src/game/hud/viewportScale';
-import { hexToWorld } from '../../src/sim/hex';
+import { hexToWorld } from '../../src/sim/core';
 
 const W = 60;
 const H = 60;

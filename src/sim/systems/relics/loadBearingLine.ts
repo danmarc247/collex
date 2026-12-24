@@ -1,5 +1,5 @@
 /** Load-Bearing Line: a critical rifle hit leaves a line that staggers each normal enemy crossing it once. */
-import { Enemy, Position, PrevPosition } from '../../traits';
+import { Enemy, Position, PrevPosition } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 import { crosses } from './geometry';
 import { isNormalEnemy, type RelicLine, relicRuntime, staggerNormal, tickOf } from './runtime';

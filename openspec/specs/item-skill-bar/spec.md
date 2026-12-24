@@ -7,7 +7,7 @@ Let players assign item-granted active skills to keys 1 through 4 and see which 
 ## Requirements
 
 ### Requirement: Hotbar Input and Action Mapping
-The input layer (`src/engine/input.ts`) and simulation actions (`src/sim/actions.ts`) SHALL support active slots `1`–`4` (`skill1`..`skill4`) via keyboard `Digit1`–`Digit4`, clickable HUD buttons, and gamepad shoulder-face chords. Simulation systems SHALL read only `Actions.skill1`..`Actions.skill4` and never inspect raw input devices.
+The input layer (`src/engine/input.ts`) and simulation actions (`src/sim/world/actions.ts`) SHALL support active slots `1`–`4` (`skill1`..`skill4`) via keyboard `Digit1`–`Digit4`, clickable HUD buttons, and gamepad shoulder-face chords. Simulation systems SHALL read only `Actions.skill1`..`Actions.skill4` and never inspect raw input devices.
 
 #### Scenario: Keyboard, HUD click, and gamepad chord map to skill1..skill4 actions
 - **GIVEN** default input bindings in `src/engine/input.ts` and a running game HUD

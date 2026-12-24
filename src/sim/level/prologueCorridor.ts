@@ -1,4 +1,4 @@
-import { hexToWorld } from '../hex';
+import { hexToWorld } from '../core';
 import type { Item } from '../items';
 import { LevelBuilder } from './builder';
 import type { Level, LevelLight, PropKind } from './schema';

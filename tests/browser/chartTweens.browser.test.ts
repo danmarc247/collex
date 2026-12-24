@@ -5,8 +5,8 @@ import { createCompareChart } from '../../src/game/hud/character/compareChart';
 import { createRadar } from '../../src/game/hud/character/radar';
 import { createTicker, type Ticker } from '../../src/game/hud/character/ticker';
 import { createWaterfall } from '../../src/game/hud/character/waterfall';
+import { createRng } from '../../src/sim/core';
 import { generateItem } from '../../src/sim/items/generate';
-import { createRng } from '../../src/sim/rng';
 
 test('chart animation changes geometry without querying nodes or rewriting static labels', () => {
   const jobs = new Map<string, (t: number) => void>();

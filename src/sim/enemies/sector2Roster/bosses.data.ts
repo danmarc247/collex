@@ -1,7 +1,7 @@
 /** Sector II: profiles of the Zone bosses and the capstone boss. */
 
-import { BOSS_PHASE_THRESHOLDS, type BossPatternId, type BossPhase } from '../../ai/bossChoreography';
 import type { Act2BossPatternId, Act2EnemyKind } from '../act2FoundryRoster';
+import { BOSS_PHASE_THRESHOLDS, type BossPatternId, type BossPhase } from '../bossChoreography';
 import { type BossArchetype, TILESET_BOSS_ARCHETYPES, TILESET_ECOLOGIES } from '../ecology';
 import type { Sector2ZoneBossId } from './bossAliases.data';
 import {

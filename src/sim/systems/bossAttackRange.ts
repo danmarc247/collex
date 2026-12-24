@@ -1,9 +1,15 @@
 /** A ranged boss can aim into the crowd even when it stands outside it. */
-import { BOSS_PATTERN_SPECS, BOSS_PHASE_CADENCE, isPointInBossAttack } from '../ai/bossChoreography';
-import { ACT2_CAPSTONE_ATTACK_SPECS, ACT2_CAPSTONE_BOSS_SPEC } from '../enemies/act2FoundryRoster';
-import { ACT5_FINALE_ATTACK_SPECS } from '../enemies/act5CollapseRoster';
-import { LATE_ZONE_BOSS_PROFILES } from '../enemies/lateZoneBosses';
-import { SECTOR2_ZONE_BOSS_PROFILES } from '../enemies/sector2Roster';
+
+import {
+  ACT2_CAPSTONE_ATTACK_SPECS,
+  ACT2_CAPSTONE_BOSS_SPEC,
+  ACT5_FINALE_ATTACK_SPECS,
+  BOSS_PATTERN_SPECS,
+  BOSS_PHASE_CADENCE,
+  isPointInBossAttack,
+  LATE_ZONE_BOSS_PROFILES,
+  SECTOR2_ZONE_BOSS_PROFILES,
+} from '../enemies';
 import { pointToSegmentDistance } from '../math/segments';
 import {
   ACT2_TO_BASE_BOSS_PATTERN,

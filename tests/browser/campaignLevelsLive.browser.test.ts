@@ -4,7 +4,7 @@
  */
 import { expect, test } from 'vitest';
 import { enemyFightLevel } from '../../src/sim/systems/combat/enemyState';
-import { Enemy } from '../../src/sim/traits';
+import { Enemy } from '../../src/sim/world/traits';
 import { saveAt } from '../unit/fixtures/campaignRoute';
 import { storyWithEnding, withSavedGame } from './fixtures/savedGame';
 

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { restockPrice } from '../../../src/sim/economy';
 import { step } from '../../../src/sim/step';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Inventory, VendorStock } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Inventory, VendorStock } from '../../../src/sim/world/traits';
 
 let sim: SimInternal | null = null;
 afterEach(() => {

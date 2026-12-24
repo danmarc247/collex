@@ -1,7 +1,7 @@
 /** The bench of Outposts III to V: the recipes of the outpost, then the services for one picked item. */
-import { isCalibratableItem } from '../../../sim/economy/outpost';
+import { isCalibratableItem } from '../../../sim/economy';
 import { type Item, MAX_CALIBRATION } from '../../../sim/items';
-import type { CatalogHubId } from '../../../sim/systems/outpostCommands';
+import type { CatalogHubId } from '../../../sim/systems';
 import { calibrateOffer } from '../prices';
 import { returnsNote } from '../returnsNote';
 import { STR } from '../strings';

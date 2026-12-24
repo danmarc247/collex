@@ -3,7 +3,7 @@
  * spawn total, density per 100 floor cells and the sizes of opening packs (packs in rooms whose
  * progress along the walk from start to exit is below 0.25).
  */
-import { HEX_DIRS, worldToHex } from '../../../src/sim/hex';
+import { HEX_DIRS, worldToHex } from '../../../src/sim/core';
 import type { Level } from '../../../src/sim/level/schema';
 import { Tile } from '../../../src/sim/level/schema';
 

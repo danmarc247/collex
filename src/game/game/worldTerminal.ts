@@ -1,7 +1,7 @@
 /** The compliance terminal that stands in Outpost-04: placed with the level, used with E or a click. */
 import * as THREE from 'three/webgpu';
 import type { AudioEngine } from '../../engine/audio/api';
-import type { Sim } from '../../sim/sim';
+import type { Sim } from '../../sim/world/sim';
 import type { CameraFocusOverride, CameraRig } from '../camera';
 import type { Probe } from '../hooks';
 import { TerminalInteractionController } from '../worldUi';

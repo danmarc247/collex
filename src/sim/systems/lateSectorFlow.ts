@@ -5,10 +5,10 @@
  */
 import type { Entity } from 'koota';
 import { getSectorModule, registerSectorStepHandler } from '../content/registry';
-import { TILESET_ECOLOGIES } from '../enemies/ecology';
+import { TILESET_ECOLOGIES } from '../enemies';
 import { buildLevel, type Level } from '../level';
-import type { Sim } from '../sim';
-import { Clock, Enemy, Health, Position, Run } from '../traits';
+import type { Sim } from '../world/sim';
+import { Clock, Enemy, Health, Position, Run } from '../world/traits';
 import { registerLiveBoss } from './bossChoreography';
 import { payBossClearance } from './bossPayout';
 import { spawnEnemy } from './combat';

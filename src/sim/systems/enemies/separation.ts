@@ -1,6 +1,6 @@
 import type { Entity, World } from 'koota';
-import { Position } from '../../traits';
 import { ENEMY } from '../../tuning';
+import { Position } from '../../world/traits';
 import type { Target } from '../attackTurns';
 import { moveEnemy } from '../collide';
 import type { SimInternal } from '../internal';

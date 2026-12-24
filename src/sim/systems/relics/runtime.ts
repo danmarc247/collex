@@ -2,7 +2,7 @@
 import type { Entity } from 'koota';
 import type { WeaponClass } from '../../items';
 import type { Level } from '../../level';
-import { Clock, Enemy } from '../../traits';
+import { Clock, Enemy } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 
 export interface RelicLine {

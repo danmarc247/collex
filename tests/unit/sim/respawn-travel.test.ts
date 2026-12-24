@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import type { SceneId } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
 import { damageEnemy, hurtPlayer } from '../../../src/sim/systems/combat';
 import { respawn, travel } from '../../../src/sim/systems/flow';
-import { Health, Run } from '../../../src/sim/traits';
+import type { SceneId } from '../../../src/sim/world/actions';
+import { Health, Run } from '../../../src/sim/world/traits';
 import { actions, inv, makeSim, must, placePlayer, player, runState } from './helpers';
 
 /** Puts the player on the hub gate, so a travel to a sector is allowed. */

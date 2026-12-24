@@ -1,6 +1,5 @@
 /** Accent colour of each ailment and passive chip, as a role of the active skin. */
-import type { AilmentId } from '../../sim/systems/ailments';
-import type { SurvivalPassiveId } from '../../sim/systems/survivalPassives';
+import type { AilmentId, SurvivalPassiveId } from '../../sim/systems';
 
 export const AILMENT_ACCENT_COLOR: Readonly<Record<AilmentId, string>> = Object.freeze({
   burn: 'var(--ui-status-burn)',

@@ -9,12 +9,12 @@ import {
   SHIFT_INTRO_STATES,
   type ShiftIntroEvent,
   snapshotShiftIntro,
-} from '../../../src/sim/npc/shiftIntro';
+} from '../../../src/sim/world/shiftIntro';
 
 const BANNED_FILM_TERMS =
   /\b(movie|film|director|greenroom|gaffer|take|cut|audience|actor|cast|rehearsal|script|soundstage|clapper|backstage|cinema)\b/i;
 
-describe('Shift Cycle 01 First-Hub Intro (src/sim/npc/shiftIntro.ts)', () => {
+describe('Shift Cycle 01 First-Hub Intro (src/sim/world/shiftIntro.ts)', () => {
   it('advances deterministically through all 5 beats in exact order', () => {
     const initial = createShiftIntro();
     const s0 = snapshotShiftIntro(initial);
@@ -226,7 +226,7 @@ describe('Shift Cycle 01 First-Hub Intro (src/sim/npc/shiftIntro.ts)', () => {
       expect(BANNED_FILM_TERMS.test(beat.subtext)).toBe(false);
     }
 
-    const moduleSource = readFileSync(resolve(process.cwd(), 'src/sim/npc/shiftIntro.ts'), 'utf8');
+    const moduleSource = readFileSync(resolve(process.cwd(), 'src/sim/world/shiftIntro.ts'), 'utf8');
     expect(BANNED_FILM_TERMS.test(moduleSource)).toBe(false);
     expect(moduleSource).not.toMatch(/^\s*import\s+/m);
     expect(moduleSource).not.toMatch(/from\s+['"]three/);

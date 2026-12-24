@@ -1,10 +1,9 @@
 import { createSutra } from '@yantra-core/sutra';
 import tracery from 'tracery-grammar';
 import * as YUKA from 'yuka';
-import { createRng, deriveSeed } from '../rng';
-import { markUsed } from '../usage';
+import { createRng, deriveSeed, markUsed } from '../core';
+import type { Sense } from '../world/perception';
 import { isNpcPurelyFunctional, type PostFinaleNpcContext } from './hubInteractionRouter';
-import type { Sense } from './perception';
 import { STATION_OF_ROLE } from './postStoryCast';
 
 export const HUB_NPC_ROLES = ['quartermaster', 'optics_tech', 'telemetry_archivist'] as const;

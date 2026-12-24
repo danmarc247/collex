@@ -1,12 +1,8 @@
 import type { Outpost2ServiceHudStateContract } from '../../sim/content/contracts';
-import type { SimEvent } from '../../sim/events';
 import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../sim/npc/hubProgression';
-import type { Sim } from '../../sim/sim';
-import type {
-  HubBountiesState,
-  Sector1DeploymentOption,
-  Sector1ThreatDossier,
-} from '../../sim/systems/hubBounties';
+import type { HubBountiesState, Sector1DeploymentOption, Sector1ThreatDossier } from '../../sim/systems';
+import type { SimEvent } from '../../sim/world/events';
+import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import type { OutpostPanelKind } from '../hud/index';
 import type { StashPanelViewModel } from '../hud/stashPanel';

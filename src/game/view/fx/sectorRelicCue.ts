@@ -2,7 +2,7 @@
  * The floor marks of the relics of Sectors II to IV. Each relic has its own arrangement of rings, so it
  * reads without colour and without motion; the sparks are extra and stay off when motion is reduced.
  */
-import type { SimEvent } from '../../../sim/events';
+import type { SimEvent } from '../../../sim/world/events';
 import type { Particles } from './particles';
 import type { ShockKind, Trails } from './trails';
 

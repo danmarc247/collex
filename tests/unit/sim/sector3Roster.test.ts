@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { ACT3_ENEMY_KINDS, ACT3_ENEMY_ROSTER } from '../../../src/sim/enemies/act3GalleryRoster';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 import {
+  CAMPAIGN_AFFIX_CLUSTER_RADIUS_M,
+  CAMPAIGN_AFFIX_MAX_PER_CLUSTER,
+  CAMPAIGN_AFFIX_MIN_SEPARATION_M,
+  ENEMY_AFFIX_IDS,
+} from '../../../src/sim/enemies/enemyAffixes';
+import {
   assignSector3PackAffixes,
   resolveGalleryArchetypeForSpecies,
   resolveSector3NameplateEnergy,
@@ -21,12 +27,6 @@ import {
   SECTOR3_ZONE_IDS,
   SECTOR3_ZONE_LEVEL_TABLE,
 } from '../../../src/sim/enemies/sector3Roster';
-import {
-  CAMPAIGN_AFFIX_CLUSTER_RADIUS_M,
-  CAMPAIGN_AFFIX_MAX_PER_CLUSTER,
-  CAMPAIGN_AFFIX_MIN_SEPARATION_M,
-  ENEMY_AFFIX_IDS,
-} from '../../../src/sim/systems/enemyAffixes';
 import { readModuleSource } from '../fixtures/moduleSource';
 
 describe('Sector 3 Gallery Progression Table, Archetypes & Ecology', () => {

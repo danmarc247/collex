@@ -1,9 +1,8 @@
 /** Outpost crew, progress landmarks, rack state and nearby shadow casters. */
 import * as THREE from 'three/webgpu';
-import type { WeaponClass } from '../../../sim/items';
-import type { WeaponRackState } from '../../../sim/items/weaponRack';
+import type { WeaponClass, WeaponRackState } from '../../../sim/items';
 import { observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
+import type { Sim } from '../../../sim/world/sim';
 import { createOperatorDebriefs } from '../../contracts/operatorDebriefs';
 import { clearedSector1Zones } from '../../contracts/telemetryWall';
 import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';

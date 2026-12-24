@@ -1,5 +1,5 @@
-import { Paint } from '../../events';
-import type { SkillId } from '../skillIds';
+import type { SkillId } from '../../core';
+import { Paint } from '../../world/events';
 import type { SkillDef } from './types';
 
 export const SKILL_DEFS: Record<SkillId, SkillDef> = {

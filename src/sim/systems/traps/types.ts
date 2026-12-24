@@ -1,4 +1,4 @@
-import type { PaintId } from '../../events';
+import type { PaintId } from '../../world/events';
 import type { CoverIntegrity, CoverLootTable, CoverTier, SectorNumber } from './tuning.data';
 
 export interface WallBox {

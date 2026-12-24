@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
-import { ACT2_AFFIX_DEFS, isAct2PhaseWindowActive } from '../../../sim/enemies/act2FoundryRoster';
+import { ACT2_AFFIX_DEFS, isAct2PhaseWindowActive } from '../../../sim/enemies';
 import type { EnemyKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
+import type { Sim } from '../../../sim/world/sim';
 import type { FrameInfo, ViewContext } from '../types';
 import type { Actor } from './actorState';
 import { bossCage, SHELL_RADIUS } from './bossFigure';

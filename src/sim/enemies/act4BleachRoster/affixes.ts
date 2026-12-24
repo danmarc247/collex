@@ -1,6 +1,6 @@
 /** Sector IV rare affixes: lookup, elite roll and damage taken under the bleach pulse, armor and shield. */
 
-import { createRng, deriveSeed } from '../../rng';
+import { createRng, deriveSeed } from '../../core';
 import { ACT4_AFFIX_ALIASES, ACT4_AFFIX_DEFS, type Act4AffixDef } from './affixes.data';
 import { ACT4_AFFIX_IDS } from './ids';
 

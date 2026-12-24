@@ -13,14 +13,14 @@ import {
   HUB_GALLERY_PORTAL_ANCHORS,
   HUB_GALLERY_TERMINALS,
   stepHubGalleryState,
-} from '../../src/sim/zones/hubGallery';
+} from '../../src/sim/systems/zones/hubGallery';
 import {
   activateTriptychMonolith,
   createTriptychMonolithState,
   generateBloomGalleryLayout,
   MIRROR_FLOOR_PHYSICS,
   stepTriptychMonolithState,
-} from '../../src/sim/zones/opticZones';
+} from '../../src/sim/systems/zones/opticZones';
 
 const raf = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 

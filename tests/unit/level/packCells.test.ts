@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
-import { hexDistance } from '../../../src/sim/hex';
+import { hexDistance } from '../../../src/sim/core';
 import { createPackCellSelector } from '../../../src/sim/level/placement/packCells';
 
 test('nearest pack cells preserve distance, row and column order across repeated selections', () => {

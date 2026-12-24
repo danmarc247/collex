@@ -3,9 +3,9 @@
  * none hurts the player; a turret uses the normal attack line. Each differs in shape: a cone in front of
  * and behind a shield, a dashed line with a plus for a repair, crossed circles that fill for a call.
  */
-import { SUPPORT } from '../../../sim/enemies/supportRoles';
+import { SUPPORT } from '../../../sim/enemies';
 import { type ObservedEnemy, observedEnemy, observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/sim';
+import type { Sim } from '../../../sim/world/sim';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 
 const LOOK = {

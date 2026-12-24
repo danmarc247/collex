@@ -8,11 +8,11 @@
  * `src/game/hud/`, `src/game/view/`, `src/game/story/`, or `three`.
  */
 
-import type { SceneId } from '../../sim/actions';
 import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { Currencies, Item, ItemSlot, Stats, WeaponClass } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
-import type { StockEntry } from '../../sim/traits';
+import type { SceneId } from '../../sim/world/actions';
+import type { StockEntry } from '../../sim/world/traits';
 import type { MinimapPackEntry, MinimapRoomEntry, MinimapThreatEntry } from './minimapEntries';
 
 export const FLOAT_TEXT_STYLES = ['hit', 'crit', 'hurt', 'pickup', 'compliance', 'friction'] as const;

@@ -4,11 +4,11 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { toSave } from '../../../src/sim/save';
 import { SaveSchema } from '../../../src/sim/save/schema';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { nextStop, travel } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Run } from '../../../src/sim/traits';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Run } from '../../../src/sim/world/traits';
 import { actions } from './helpers';
 
 const sims: Sim[] = [];

@@ -1,8 +1,9 @@
 /** One zone, tried until it is clear: every try starts at the gate of the outpost. */
-import type { Actions, Command } from '../../../../src/sim/actions';
-import { cellAt } from '../../../../src/sim/nav';
+
 import { finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
-import { Clock, Enemy, Health, Position, Run } from '../../../../src/sim/traits';
+import type { Actions, Command } from '../../../../src/sim/world/actions';
+import { cellAt } from '../../../../src/sim/world/nav';
+import { Clock, Enemy, Health, Position, Run } from '../../../../src/sim/world/traits';
 import { FINALE_ZONE } from '../../fixtures/campaignRoute';
 import { descentOf } from '../../fixtures/campaignRun';
 import { FinaleClock } from '../../fixtures/finaleClock';

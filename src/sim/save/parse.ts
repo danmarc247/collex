@@ -1,7 +1,8 @@
 /** Reads a character file: brings older versions up to date and checks every value. */
+
+import type { ExtendedSaveData, ResolvedSaveData } from '../systems/saveBridges/types';
 import { resolveSaveDefaults } from './defaults';
 import { MAX_LEVEL, SAVE_VERSION, SaveSchema } from './schema';
-import type { ExtendedSaveData, ResolvedSaveData } from './types';
 
 /** Upgrades an older save to the current format and clamps legacy levels above MAX_LEVEL (30). */
 function migrate(raw: unknown): unknown {

@@ -9,7 +9,7 @@ import {
   readSector4Behaviours,
   type Sector4Zone,
 } from '../../../../src/sim/systems/sector4Behaviours';
-import { Body, Health, Position, PrevPosition } from '../../../../src/sim/traits';
+import { Body, Health, Position, PrevPosition } from '../../../../src/sim/world/traits';
 import { covers, type DrawnFrame, drawer, foe, lateArena, type Mark, playerPos, run } from './arena';
 
 const cleanup: (() => void)[] = [];

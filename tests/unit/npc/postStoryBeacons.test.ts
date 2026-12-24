@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { createDebriefFeed } from '../../../src/game/contracts/operatorDebriefs';
 import { buildTelemetryWallSnapshot } from '../../../src/game/contracts/outpostSnapshots';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { getPostStoryBeatForNpc } from '../../../src/sim/npc/hubInteractionRouter';
 import { postStoryNpcId } from '../../../src/sim/npc/postStoryCast';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import type { SimInternal } from '../../../src/sim/systems/internal';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
 
 const scene = (station: string, depth: number) => getPostStoryBeatForNpc(postStoryNpcId(station, depth)).id;
 

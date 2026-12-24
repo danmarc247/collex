@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { itemLines } from '../../src/game/hud/inventory/itemLines';
+import { createRng } from '../../src/sim/core';
 import { generateItem, makeGem } from '../../src/sim/items';
-import { createRng } from '../../src/sim/rng';
 
 test('inspector separates bindable actions from passive socket effects', () => {
   const rng = createRng(7),

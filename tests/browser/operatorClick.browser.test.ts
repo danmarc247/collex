@@ -5,7 +5,7 @@ import { createHeroPosition } from '../../src/game/game/heroPosition';
 import { createPlayerInput } from '../../src/game/game/playerInput';
 import { createSim, destroySim } from '../../src/sim/create';
 import { step } from '../../src/sim/step';
-import { Run } from '../../src/sim/traits';
+import { Run } from '../../src/sim/world/traits';
 
 test('a mouse click through the camera onto Solis walks to optics and activates it', () => {
   const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true });

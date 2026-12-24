@@ -2,14 +2,16 @@
  * Enemy placement by rule: one test (at least) per scenario of
  * `openspec/changes/archive/2026-12-23-enemy-placement/specs/enemy-placement/spec.md`.
  */
+
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { resolveTileset } from '../../../src/game/view/level/tilesets';
+import type { SectorTheme } from '../../../src/shared/worldVocab';
+import { createRng, HEX_DIRS, hexToWorld, worldToHex } from '../../../src/sim/core';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import type { SpeciesSpec } from '../../../src/sim/enemies/ecology';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 import { sectorTileset, speciesById } from '../../../src/sim/enemies/tilesets';
-import { HEX_DIRS, hexToWorld, worldToHex } from '../../../src/sim/hex';
 import { buildLevel, hashLevel } from '../../../src/sim/level/index';
 import {
   densityRange,
@@ -24,11 +26,10 @@ import {
 import { AREA_TOP_UP, CAMPAIGN_FLOOR_ENEMIES, TEMPLATES } from '../../../src/sim/level/placementTuning';
 import type { Level, Spawn } from '../../../src/sim/level/schema';
 import { Tile } from '../../../src/sim/level/schema';
-import { BUILD_136_DENSITY_PER_100, MAX_SPAWNS, type SectorTheme } from '../../../src/sim/level/tuning';
-import { createRng } from '../../../src/sim/rng';
+import { BUILD_136_DENSITY_PER_100, MAX_SPAWNS } from '../../../src/sim/level/tuning';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
-import { Enemy, Health } from '../../../src/sim/traits';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
+import { Enemy, Health } from '../../../src/sim/world/traits';
 
 type Case = { theme: SectorTheme; seed: number; depth: number };
 

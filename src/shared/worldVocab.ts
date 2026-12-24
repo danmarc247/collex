@@ -23,6 +23,9 @@ export type Theme = (typeof THEMES)[number];
 /** Scenes the simulation can hold. 'stacks' holds the finale and the Debug previews of Sectors III to V. */
 export type SceneId = Theme;
 
+/** Themes a generated sector can have. */
+export type SectorTheme = 'tenement' | 'foundry' | 'stacks';
+
 /** Ambience zone of a room. The audio engine blends layers by zone. */
 export const ZONES = [
   'street',

@@ -8,11 +8,11 @@ vi.mock('idb-keyval', () => ({ ...idb, setMany: async () => {}, del: async () =>
 import { type CharacterSession, persistCharacter } from '../../../src/game/characterSession';
 import { saveKeyForSlot } from '../../../src/game/storage';
 import { saveOnLeave } from '../../../src/game/storage/leaveSave';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import type { SimInternal } from '../../../src/sim/systems/internal';
+import { noActions } from '../../../src/sim/world/actions';
 import { deployZone, descend, killAll } from '../fixtures/campaignRun';
 
 const session: CharacterSession = {

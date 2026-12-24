@@ -16,7 +16,7 @@ import { LATE_HAZARDS, readLateZoneHazards, setLateZoneHazards } from '../../src
 import { forceSector3Affix } from '../../src/sim/systems/sector3Behaviours';
 import { forceSector4Affix, readSector4Behaviours } from '../../src/sim/systems/sector4Behaviours';
 import { forceSector5Affix, readSector5Behaviours } from '../../src/sim/systems/sector5Behaviours';
-import { Position, PrevPosition } from '../../src/sim/traits';
+import { Position, PrevPosition } from '../../src/sim/world/traits';
 import { foe, galleryArena, lateArena, playerPos, run } from '../unit/fx/sectors/arena';
 
 let renderer: THREE.WebGPURenderer;

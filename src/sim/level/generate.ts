@@ -1,7 +1,7 @@
 import { createNoise2D } from 'simplex-noise';
-import { TILESET_ECOLOGIES } from '../enemies/ecology';
-import { sectorTileset } from '../enemies/tilesets';
-import { createRng, deriveSeed, type Rng } from '../rng';
+import type { SectorTheme } from '../../shared/worldVocab';
+import { createRng, deriveSeed, type Rng } from '../core';
+import { sectorTileset, TILESET_ECOLOGIES } from '../enemies';
 import { openArenas } from './arenaCover';
 import { LevelBuilder, rectCenter } from './builder';
 import { carveCorridor, carveRoom, stampTemplateProps, stampTemplateTiles } from './generate/carve';
@@ -29,7 +29,6 @@ import { placeSupportRoles } from './placement/supportRoles';
 import { decorate, scatter } from './scatter';
 import type { Level, Room } from './schema';
 import { correctSpawnOffsets } from './spawnSafety';
-import type { SectorTheme } from './tuning';
 
 /** Creates a deterministic 2D simplex noise sampler seeded from `rng`. */
 export function createSimplexNoise2D(rng: Rng): (x: number, y: number) => number {

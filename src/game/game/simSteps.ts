@@ -1,7 +1,7 @@
 /** One step of the simulation: queued commands go in, events are kept for the next rendered frame. */
-import type { Actions, Command } from '../../sim/actions';
-import type { SimEvent } from '../../sim/events';
-import type { Sim } from '../../sim/sim';
+import type { Actions, Command } from '../../sim/world/actions';
+import type { SimEvent } from '../../sim/world/events';
+import type { Sim } from '../../sim/world/sim';
 import { localSession } from '../contracts/simTransport';
 import { finaleCommands } from '../finale/finaleLink';
 import type { GameModules } from '../modules';

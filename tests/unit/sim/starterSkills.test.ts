@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { getSkillLoadout, SKILL_DEFS, type SkillEvent } from '../../../src/sim/systems/skills';
-import { Player, Position } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Player, Position } from '../../../src/sim/world/traits';
 import { addBagKit } from '../fixtures/bagKit';
 import {
   actions,

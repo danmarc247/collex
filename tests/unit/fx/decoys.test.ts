@@ -4,7 +4,7 @@ import { CameraBasis } from '../../../src/game/view/fx/shared';
 import { SpriteBatch } from '../../../src/game/view/fx/sprites';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { observeWorld } from '../../../src/sim/observations';
-import { Decoy, Position } from '../../../src/sim/traits';
+import { Decoy, Position } from '../../../src/sim/world/traits';
 
 test('a decoy occupies the sprite batch only while alive and stays at the dodge origin', () => {
   const sim = createSim({ seed: 7 });

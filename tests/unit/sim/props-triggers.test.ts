@@ -2,12 +2,19 @@ import { describe, expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
 import type { PropKind } from '../../../src/sim/level/schema';
 import { PROP_RULES } from '../../../src/sim/level/tuning';
-import { cellAt } from '../../../src/sim/nav';
 import { step } from '../../../src/sim/step';
 import { setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
 import { assignSkill, getSkillLoadout } from '../../../src/sim/systems/skills';
-import { Facing, Position, PrevPosition, Projectile, PropEntity, Velocity } from '../../../src/sim/traits';
 import { DODGE, PROPS } from '../../../src/sim/tuning';
+import { cellAt } from '../../../src/sim/world/nav';
+import {
+  Facing,
+  Position,
+  PrevPosition,
+  Projectile,
+  PropEntity,
+  Velocity,
+} from '../../../src/sim/world/traits';
 import {
   actions,
   equipWeapon,

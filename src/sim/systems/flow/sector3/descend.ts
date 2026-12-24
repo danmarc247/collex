@@ -1,7 +1,6 @@
 /** From floor to floor in a Zone of Sector III. There is no way back up. */
-import type { Sim } from '../../../sim';
-import { Position, Run } from '../../../traits';
-import { readGalleryRuntime } from '../../../zones/galleryRuntime';
+import type { Sim } from '../../../world/sim';
+import { Position, Run } from '../../../world/traits';
 import {
   collectLiveHostiles,
   type DescendSector3FloorResult,
@@ -11,6 +10,7 @@ import {
 } from '../../flowState';
 import { emit, must, run, type SimInternal } from '../../internal';
 import { computeFloorDifficultyProfile, deriveFloorSeed, descendToNextFloor } from '../../sectorFloorDescent';
+import { readGalleryRuntime } from '../../zones/galleryRuntime';
 import { buildGalleryFloor } from './floor';
 
 /**

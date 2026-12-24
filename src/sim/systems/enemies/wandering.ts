@@ -1,11 +1,16 @@
 /** Sleeping packs stroll around their places. Spec: seeded-wander-steering. */
 import type { Entity } from 'koota';
-import type { RoomPackMemberState } from '../../ai/enemyRoaming';
-import { createWanderer, holdWanderer, stepWanderer, type Wanderer } from '../../ai/wander';
+import {
+  createWanderer,
+  holdWanderer,
+  type RoomPackMemberState,
+  stepWanderer,
+  type Wanderer,
+} from '../../ai';
+import { createRng, deriveSeed } from '../../core';
 import { roomAt, roomInMetres } from '../../level';
-import { walkable } from '../../nav';
-import { createRng, deriveSeed } from '../../rng';
 import { ENEMY } from '../../tuning';
+import { walkable } from '../../world/nav';
 import { createEnemyMap } from '../enemyMap';
 import type { SimInternal } from '../internal';
 import { isFixed } from '../supportRoles';

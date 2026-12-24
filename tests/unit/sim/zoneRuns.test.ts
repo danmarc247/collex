@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
@@ -19,7 +18,8 @@ import type { SimInternal } from '../../../src/sim/systems/internal';
 import { playerDies } from '../../../src/sim/systems/playerDeath';
 import { breakProp } from '../../../src/sim/systems/props';
 import { xpForLevel } from '../../../src/sim/systems/rating';
-import { Drop, Inventory, Position, PropEntity, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import { Drop, Inventory, Position, PropEntity, Run } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { clearZone, deployZone, descend, enemiesOf, killAll } from '../fixtures/campaignRun';
 

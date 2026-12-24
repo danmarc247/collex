@@ -3,8 +3,8 @@
 import type * as THREE from 'three/webgpu';
 import type { TierName } from '../../../../engine/quality';
 import type { Item, ItemSlot, WeaponClass } from '../../../../sim/items';
-import type { AilmentId, AilmentsSnapshot } from '../../../../sim/systems/ailments';
-import type { PlayerAnim } from '../../../../sim/traits';
+import type { AilmentId, AilmentsSnapshot } from '../../../../sim/systems';
+import type { PlayerAnim } from '../../../../sim/world/traits';
 import type { PlayerGlowRig } from '../../../view/actors/playerGlow';
 import type { WeaponMountRig } from '../../../view/actors/weaponMounts';
 import type { CharacterInfo } from '../characterMath';

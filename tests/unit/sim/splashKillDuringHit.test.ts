@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { projectileStep } from '../../../src/sim/systems/projectiles';
-import { Enemy, Health, Position, Projectile, Velocity } from '../../../src/sim/traits';
+import { Enemy, Health, Position, Projectile, Velocity } from '../../../src/sim/world/traits';
 import { refSim, spawn } from './helpers';
 
 /** A killed elite splashes its neighbours, so one hit can remove enemies the running loop has yet to visit. */

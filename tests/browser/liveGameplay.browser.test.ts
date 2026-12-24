@@ -10,15 +10,15 @@ import type { Narrator } from '../../src/game/modules';
 import { loadViews } from '../../src/game/registry';
 import { wallHeight } from '../../src/game/view/level/walls/wallGeometry';
 import { isBehindWall } from '../../src/game/view/wallVisibility/sight';
-import { ensureBuiltInSectorsRegistered } from '../../src/sim/content/registerBuiltInSectors';
-import { hexToWorld } from '../../src/sim/hex';
+import { hexToWorld } from '../../src/sim/core';
+import { ensureBuiltInSectorsRegistered } from '../../src/sim/sectors/registerBuiltInSectors';
 import { spawnEnemy } from '../../src/sim/systems/combat';
 import { getWorldFloorHazardsState } from '../../src/sim/systems/floorHazardState';
 import { strikeHazardsInArc } from '../../src/sim/systems/hazardStrikes';
 import type { SimInternal } from '../../src/sim/systems/internal';
 import { readSector3Behaviours } from '../../src/sim/systems/sector3Behaviours';
 import { endZoneRun } from '../../src/sim/systems/zoneRuns';
-import { Enemy, Health, Position, PrevPosition, Run } from '../../src/sim/traits';
+import { Enemy, Health, Position, PrevPosition, Run } from '../../src/sim/world/traits';
 import { deployZone } from '../unit/fixtures/campaignRun';
 
 async function running(

@@ -1,5 +1,5 @@
 /** Whether the hero stands next to a wall. */
-import { HEX_R, HEX_ROW, HEX_W, hexToWorld, pushCircleOutOfHex, worldToHex } from '../../hex';
+import { HEX_R, HEX_ROW, HEX_W, hexToWorld, pushCircleOutOfHex, worldToHex } from '../../core';
 import { type Level, Tile } from '../../level';
 import { PASSIVE_DEFS } from './passives.data';
 

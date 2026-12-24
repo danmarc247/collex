@@ -1,11 +1,11 @@
 import { expect, test, vi } from 'vitest';
 import { createWaypointRoute } from '../../../src/game/hud/minimap/route';
 import { createMinimapFeed } from '../../../src/game/hudSync/minimap';
+import { hexToWorld } from '../../../src/sim/core';
 import { createSim } from '../../../src/sim/create';
-import { hexToWorld } from '../../../src/sim/hex';
-import * as nav from '../../../src/sim/nav';
-import * as route from '../../../src/sim/route';
-import { Clock } from '../../../src/sim/traits';
+import * as nav from '../../../src/sim/world/nav';
+import * as route from '../../../src/sim/world/route';
+import { Clock } from '../../../src/sim/world/traits';
 
 const grid = () => ({ w: 64, h: 10, walk: new Uint8Array(640).fill(1) });
 const at = (col: number) => hexToWorld(col, 4);

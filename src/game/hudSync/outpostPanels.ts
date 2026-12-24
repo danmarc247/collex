@@ -1,8 +1,7 @@
 /** Fills the open outpost panel (stash, bounties, telemetry wall), and only when it has something new to show. */
-import { createEmptyLoadouts } from '../../sim/economy/loadouts';
-import { createEmptyStash } from '../../sim/economy/stash';
-import type { Sim } from '../../sim/sim';
-import type { AilmentState } from '../../sim/systems/ailments';
+import { createEmptyLoadouts, createEmptyStash } from '../../sim/economy';
+import type { AilmentState } from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 import {
   buildHubBountiesSnapshot,
   buildStashPanelViewModel,

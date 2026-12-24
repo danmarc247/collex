@@ -1,4 +1,4 @@
-import { HEX_DIRS, HEX_ROW, HEX_W } from '../../hex';
+import { HEX_DIRS, HEX_ROW, HEX_W } from '../../core';
 import {
   ESCORT_RADIUS,
   PACK_HALO,

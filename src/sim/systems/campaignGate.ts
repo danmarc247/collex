@@ -11,8 +11,8 @@ import {
   sectorAtDepth,
 } from '../content/registry';
 import type { DeploymentOptions } from '../content/sectorTravel';
-import type { Sim } from '../sim';
-import { Run } from '../traits';
+import type { Sim } from '../world/sim';
+import { Run } from '../world/traits';
 import { type FinaleGateCondition, finaleGateMissing } from './finale';
 import { enterFinale } from './finaleRuntime';
 import { isPostFinaleFreeroam, resolveHubDepth } from './flowState';

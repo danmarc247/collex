@@ -18,9 +18,8 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { axisBillboard } from '../../../../engine/fx/billboard';
-import type { FloatNode } from '../../../../engine/fx/tsl';
-import { createAdditiveMaterial } from '../../../../engine/materials/additive';
+import { axisBillboard, type FloatNode } from '../../../../engine/fx';
+import { createAdditiveMaterial } from '../../../../engine/materials';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';
 import { WEATHER } from '../tuning';

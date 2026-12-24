@@ -1,16 +1,16 @@
 /** Specs boss-signature-relics ("Known source") and sector-signature-relics: drops in the running game. */
 import { afterEach, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import { parseSave, toSave } from '../../../src/sim/save';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { killEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
 import { deploySector2Zone } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { rarityPacingOf } from '../../../src/sim/systems/rarityProgress';
-import { Drop, Enemy, Run } from '../../../src/sim/traits';
+import { noActions } from '../../../src/sim/world/actions';
+import type { Sim } from '../../../src/sim/world/sim';
+import { Drop, Enemy, Run } from '../../../src/sim/world/traits';
 import { deployZone, descend, descentOf, killAll, summonBoss } from '../fixtures/campaignRun';
 import { must } from './helpers';
 

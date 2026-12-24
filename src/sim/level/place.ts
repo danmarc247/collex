@@ -1,4 +1,4 @@
-import type { SceneId } from '../actions';
+import type { SceneId } from '../../shared/worldVocab';
 import { hubDefForDepth } from './hubs';
 import { EARLY_ZONE_NAMES, GALLERY_ZONE_NAMES, LATE_ZONE_NAMES, PLACE_NAMES } from './tuning';
 

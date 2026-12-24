@@ -15,7 +15,7 @@ import {
   resolvePatternPlan,
   snapshotBossChoreography,
   stepBossChoreography,
-} from '../../../src/sim/ai/bossChoreography';
+} from '../../../src/sim/enemies/bossChoreography';
 
 describe('End Boss Choreography & Phase Sequencer (ref-65 / ref-66)', () => {
   test('fixed step is exactly 1/60 s', () => {

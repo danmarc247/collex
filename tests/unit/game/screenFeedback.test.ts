@@ -3,8 +3,8 @@ import { describe, expect, test, vi } from 'vitest';
 import { FEEDBACK } from '../../../src/game/feedback';
 import { createScreenFeedback } from '../../../src/game/game/screenFeedback';
 import { createSim, destroySim } from '../../../src/sim/create';
-import type { SimEvent } from '../../../src/sim/events';
-import { Enemy } from '../../../src/sim/traits';
+import type { SimEvent } from '../../../src/sim/world/events';
+import { Enemy } from '../../../src/sim/world/traits';
 
 const hit = (over: object) =>
   ({ type: 'hit', x: 0, z: 0, amount: 5, player: false, crit: false, killed: false, ...over }) as SimEvent;

@@ -4,7 +4,6 @@
  */
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createHubInteractionRouter } from '../../../src/game/hud/hubInteractionRouter';
-import type { Command } from '../../../src/sim/actions';
 import { listSectorModules } from '../../../src/sim/content/registry';
 import type { SimInternal } from '../../../src/sim/create';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
@@ -22,8 +21,9 @@ import {
   getSector3FloorDescent,
 } from '../../../src/sim/systems/flow';
 import { xpForLevel } from '../../../src/sim/systems/rating';
-import { Enemy, Health, Position } from '../../../src/sim/traits';
-import { readGalleryRuntime } from '../../../src/sim/zones/galleryRuntime';
+import { readGalleryRuntime } from '../../../src/sim/systems/zones/galleryRuntime';
+import type { Command } from '../../../src/sim/world/actions';
+import { Enemy, Health, Position } from '../../../src/sim/world/traits';
 import { FINALE_ZONE, ROUTE, type RouteStop, type RouteZone, saveAt } from '../fixtures/campaignRoute';
 import { actions, inv, invulnerable, makeSim, must, placePlayer, run, runState } from './helpers';
 

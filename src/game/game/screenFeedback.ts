@@ -2,8 +2,8 @@ import { observeElite } from '../../sim/observations';
 
 /** What hits, explosions and stims do to the screen: shake, flash, and the short freeze of a heavy hit. */
 
-import type { SimEvent } from '../../sim/events';
-import type { Sim } from '../../sim/sim';
+import type { SimEvent } from '../../sim/world/events';
+import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import { applyFeedback, feedbackFor } from '../feedback';
 import { createFlashLimiter, type FlashLimiter } from '../flashLimiter';

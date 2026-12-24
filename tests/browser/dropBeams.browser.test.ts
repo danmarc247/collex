@@ -5,8 +5,8 @@ import { QUALITY } from '../../src/engine/quality';
 import { createPropMaterial } from '../../src/game/view/actors/prop-geo';
 import { Fx } from '../../src/game/view/fx';
 import { CameraBasis } from '../../src/game/view/fx/shared';
-import type { Sim } from '../../src/sim/sim';
-import { Drop, Position, PrevPosition } from '../../src/sim/traits';
+import type { Sim } from '../../src/sim/world/sim';
+import { Drop, Position, PrevPosition } from '../../src/sim/world/traits';
 
 const TIERS = [1, 2, 3, 4, 5, 6] as const;
 

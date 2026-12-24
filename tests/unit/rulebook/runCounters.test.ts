@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { step } from '../../../src/sim/step';
 import { AILMENT_DEFS, applyAilmentBuildup } from '../../../src/sim/systems/ailments';
-import { Health } from '../../../src/sim/traits';
+import { Health } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, runState } from '../sim/helpers';
 
 test('one death logs one anomaly, and the respawn adds none', () => {

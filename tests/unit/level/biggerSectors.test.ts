@@ -2,12 +2,14 @@
  * Bigger Sectors (`openspec/changes/archive/2026-12-23-bigger-sectors/specs/sector-scale/spec.md`):
  * covers every scenario of the `sector-scale` capability plus simplex-noise macro shaping.
  */
+
 import { describe, expect, test } from 'vitest';
+import type { SectorTheme } from '../../../src/shared/worldVocab';
 import { generateSector } from '../../../src/sim/level/generate';
 import { buildLevel, validateLevel } from '../../../src/sim/level/index';
 import type { Level } from '../../../src/sim/level/schema';
 import { LevelSchema, Surface, Tile } from '../../../src/sim/level/schema';
-import type { SectorTheme } from '../../../src/sim/level/tuning';
+
 import {
   BUILD_136_DENSITY_PER_100,
   BUILD_136_SECTOR_SIZE,

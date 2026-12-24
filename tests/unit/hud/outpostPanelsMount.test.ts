@@ -3,6 +3,7 @@ import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud, type OutpostPanelCallbacks } from '../../../src/game/hud';
 import type { StashPanelViewModel } from '../../../src/game/hud/stashPanel';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
+import { createRng } from '../../../src/sim/core';
 import { createEmptyLoadouts } from '../../../src/sim/economy/loadouts';
 import { createEmptyStash, quickPrepSummary } from '../../../src/sim/economy/stash';
 import { starterInventory } from '../../../src/sim/items';
@@ -18,7 +19,6 @@ import {
   type HubTelemetryWall,
   snapshotDebriefBeacons,
 } from '../../../src/sim/npc/hubProgression';
-import { createRng } from '../../../src/sim/rng';
 import { createHubBountiesState } from '../../../src/sim/systems/hubBounties';
 
 class StubClassList {

@@ -1,6 +1,6 @@
 /** Sector II: Clean Acquittal, Opposite Poles, Overflow Valve. */
 import type { Entity } from 'koota';
-import { Body, Enemy, Player, Position } from '../../../traits';
+import { Body, Enemy, Player, Position } from '../../../world/traits';
 import { moveEnemy } from '../../collide';
 import { applyCombatAilmentToEnemy } from '../../combat';
 import { emit, must, type SimInternal } from '../../internal';

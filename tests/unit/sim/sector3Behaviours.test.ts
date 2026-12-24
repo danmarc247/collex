@@ -4,11 +4,8 @@
  */
 import type { Entity } from 'koota';
 import { afterEach, describe, expect, test } from 'vitest';
-import { noActions } from '../../../src/sim/actions';
 import { createSim } from '../../../src/sim/create';
 import type { EnemyKind } from '../../../src/sim/level';
-import { cellAt } from '../../../src/sim/nav';
-import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { damageEnemy, hurtPlayer, spawnEnemy } from '../../../src/sim/systems/combat';
@@ -19,6 +16,9 @@ import {
   readSector3Behaviours,
   SECTOR3_BEHAVIOUR,
 } from '../../../src/sim/systems/sector3Behaviours';
+import { noActions } from '../../../src/sim/world/actions';
+import { cellAt } from '../../../src/sim/world/nav';
+import type { Sim } from '../../../src/sim/world/sim';
 import {
   Body,
   Enemy,
@@ -29,7 +29,7 @@ import {
   PrevPosition,
   Projectile,
   Velocity,
-} from '../../../src/sim/traits';
+} from '../../../src/sim/world/traits';
 
 const sims: Sim[] = [];
 afterEach(() => {
