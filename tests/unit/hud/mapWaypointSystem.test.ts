@@ -33,7 +33,7 @@ function makeHudState(overrides: Partial<HudState> = {}): HudState {
   return {
     flow: 'playing',
     scene: 'tenement',
-    place: 'THE STACKS // FLOOR 2',
+    place: 'THE STACKS',
     depth: 2,
     hp: 100,
     hpMax: 100,
@@ -53,7 +53,7 @@ function makeHudState(overrides: Partial<HudState> = {}): HudState {
     prompt: null,
     openStation: null,
     stock: { merchant: [], gaffer: [], supervisor: [], gamblePrice: 0, stimPrice: 0 },
-    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0, bestDepth: 2 },
+    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0 },
     map: { w: 16, h: 16, tiles, rev: 1 },
     me: { x: 0, z: 0, angle: 0 },
     azimuth: 0,

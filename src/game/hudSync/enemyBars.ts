@@ -4,8 +4,6 @@ import type { getEnemyLiveState } from '../../sim/systems/combat';
 import type { Enemy } from '../../sim/traits';
 import { ENEMY_STATS } from '../../sim/tuning';
 import { enemyLabel } from '../enemyLabel';
-import { UNNAMED_BOSS_NAME } from '../hud/bossHudState';
-import { bossDisplayName } from '../hud/bossName';
 
 export type LiveState = ReturnType<typeof getEnemyLiveState>;
 /** The values of an enemy that its bar needs. */
@@ -21,13 +19,13 @@ export function barLevel(E: EnemyValues, live: LiveState, runLevel: number): num
     : Math.max(1, Math.floor(runLevel));
 }
 
-/** Bosses, casters and shielded enemies have a second bar. */
-export function hasEnergyBar(E: EnemyValues, live: LiveState, boss: boolean): boolean {
+/** Casters and shielded enemies have a second bar. */
+export function hasEnergyBar(E: EnemyValues, live: LiveState): boolean {
   const caster = E.kind === 'heretic' || E.kind === 'drone';
   const shielded = Boolean(
     live?.affixes.includes('shield_projector') || live?.affixes.includes('arc_capacitor'),
   );
-  return boss || caster || shielded;
+  return caster || shielded;
 }
 
 /** The second bar fills while the next attack gets ready. */
@@ -41,13 +39,7 @@ export function healthPercent(hp: number, max: number): number {
   return percent(hp / Math.max(1, max));
 }
 
-export function barName(
-  E: EnemyValues,
-  live: LiveState,
-  boss: boolean,
-  tilesetId: string | undefined,
-): string {
-  if (boss) return bossDisplayName(live?.archetypeId, tilesetId, UNNAMED_BOSS_NAME);
+export function barName(E: EnemyValues, live: LiveState): string {
   const label =
     live?.archetypeId && live.archetypeId !== 'understudy'
       ? enemyLabel(live.archetypeId)

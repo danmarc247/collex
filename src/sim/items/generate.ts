@@ -69,9 +69,34 @@ const WEAPON_SECONDARY_SKILLS: Record<WeaponClass, readonly SkillId[]> = {
     'void_shutter',
     'rig_overclock',
   ],
-  baton: ['telemetry_ping', 'hydraulic_surge', 'sodium_flare', 'void_shutter', 'cryo_vent', 'rig_overclock'],
-  shotgun: ['sodium_flare', 'cryo_vent', 'arc_discharge', 'hydraulic_surge', 'void_shutter', 'rig_overclock'],
-  rifle: ['telemetry_ping', 'void_shutter', 'cryo_vent', 'sodium_flare', 'arc_discharge', 'hydraulic_surge'],
+  baton: [
+    'telemetry_ping',
+    'hydraulic_surge',
+    'sodium_flare',
+    'void_shutter',
+    'cryo_vent',
+    'rig_overclock',
+    'return_policy',
+    'capacitor_overdrive',
+  ],
+  shotgun: [
+    'sodium_flare',
+    'cryo_vent',
+    'arc_discharge',
+    'hydraulic_surge',
+    'void_shutter',
+    'rig_overclock',
+    'slurry_trench',
+  ],
+  rifle: [
+    'telemetry_ping',
+    'void_shutter',
+    'cryo_vent',
+    'sodium_flare',
+    'arc_discharge',
+    'hydraulic_surge',
+    'rail_lock',
+  ],
   proptool: [
     'void_shutter',
     'arc_discharge',
@@ -79,14 +104,15 @@ const WEAPON_SECONDARY_SKILLS: Record<WeaponClass, readonly SkillId[]> = {
     'telemetry_ping',
     'hydraulic_surge',
     'rig_overclock',
+    'capacitor_overdrive',
   ],
 };
 
 const ARMOR_UTILITY_SKILLS: Record<Exclude<ItemSlot, 'weapon'>, readonly [SkillId, ...SkillId[]]> = {
-  head: ['cryo_vent', 'telemetry_ping', 'void_shutter'],
-  chest: ['rig_overclock', 'sodium_flare', 'cryo_vent'],
-  gloves: ['void_shutter', 'sodium_flare', 'arc_discharge'],
-  boots: ['hydraulic_surge', 'void_shutter'],
+  head: ['cryo_vent', 'telemetry_ping', 'void_shutter', 'rail_lock'],
+  chest: ['rig_overclock', 'sodium_flare', 'cryo_vent', 'capacitor_overdrive'],
+  gloves: ['void_shutter', 'sodium_flare', 'arc_discharge', 'return_policy'],
+  boots: ['hydraulic_surge', 'void_shutter', 'slurry_trench'],
   lanyard: ['telemetry_ping', 'rig_overclock', 'void_shutter'],
 };
 

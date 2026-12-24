@@ -57,6 +57,33 @@ export const HAZARD_SOUNDS: Record<string, SectorSoundDef> = {
     gain: 0.4,
     ...FLOOR,
   },
+  // Glass cracks, then a cold hiss that falls: the vial has cooled the rig.
+  coolant_vial: {
+    layers: [
+      n('white', 0.04, hp(3200), { attack: 0.001, gain: 0.6 }),
+      n('pink', 0.6, bp(2600, 1.2), { attack: 0.03, gain: 0.5 }),
+      z({ freq: 520, attack: 0.02, sustain: 0.05, release: 0.3, shape: 0, slide: -0.9, volume: 0.35 }, 0.03),
+    ],
+    gain: 0.42,
+    ...FLOOR,
+  },
+  // Two metal clips snap shut.
+  cleats_clip: {
+    layers: [
+      z({ freq: 240, attack: 0.001, sustain: 0.01, release: 0.05, shape: 1, volume: 0.6 }),
+      z({ freq: 310, attack: 0.001, sustain: 0.01, release: 0.06, shape: 1, volume: 0.6 }, 0.11),
+    ],
+    gain: 0.4,
+    ...FLOOR,
+  },
+  // The clips let go: one lower, looser click.
+  cleats_gone: {
+    layers: [
+      z({ freq: 170, attack: 0.002, sustain: 0.02, release: 0.12, shape: 1, slide: -0.8, volume: 0.5 }),
+    ],
+    gain: 0.34,
+    ...FLOOR,
+  },
   // A dry contact with a short glassy tail: the relic acted.
   relic_effect: {
     layers: [
@@ -77,6 +104,9 @@ export const HAZARD_EVENT_SOUNDS: Record<string, string> = {
   'hazard:thermal_overheat': 'heat_alarm',
   'hazard:heat_shield_absorb': 'heat_shield_hit',
   'hazard:heat_shield_expired': 'heat_shield_end',
+  'hazard:coolant_used': 'coolant_vial',
+  'hazard:cleats_on': 'cleats_clip',
+  'hazard:cleats_off': 'cleats_gone',
   relic: 'relic_effect',
   // The later Outposts sound like the first one.
   'outpost_service:buy': 'vendor_buy',

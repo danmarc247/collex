@@ -10,12 +10,9 @@ import type { SectorTheme } from './tuning';
 
 // ---------------------------------------------------------------- density curve
 
-/** Density step of a sector: tenement 0, foundry 1, Stacks floor d -> floor(d / STACKS_FLOORS_PER_STEP). */
-export const STACKS_FLOORS_PER_STEP = 2;
-
 /**
  * Owner decision, 21 Dec 2026: a campaign floor holds this many enemies in total, bosses and elites
- * included. Campaign only: the Stacks (endless play) keep their own, much higher numbers below.
+ * included. Campaign only: the Stacks (Debug previews) keep their own, higher numbers below.
  */
 export const CAMPAIGN_FLOOR_ENEMIES: readonly [number, number] = [150, 200];
 
@@ -29,7 +26,7 @@ export const DENSITY_BASE: Record<SectorTheme, readonly [number, number]> = {
   tenement: [165, 185],
   /** Campaign Sectors II to V; 2 below the limit for a zone boss that enters later. */
   foundry: [180, 198],
-  /** The Stacks floor 0 and 1; grows by DENSITY_PER_STEP every 2 floors. */
+  /** The Stacks: first pass, before packs are added up to the area target. */
   stacks: [240, 300],
 };
 
@@ -39,13 +36,7 @@ export const DENSITY_BASE: Record<SectorTheme, readonly [number, number]> = {
  */
 export const AREA_TOP_UP: Record<SectorTheme, boolean> = { tenement: false, foundry: false, stacks: true };
 
-/** Spawns added to both bounds per Stacks density step (every 2 floors). */
-export const DENSITY_PER_STEP = 50;
-
-/** The Stacks lower bound never exceeds this (the upper bound is capped by MAX_SPAWNS = 600). */
-export const DENSITY_LO_CAP = 590;
-
-/** Fixed density step of each theme; Stacks computes its own from depth. */
+/** Density step of each theme. */
 export const THEME_STEP: Record<SectorTheme, number> = { tenement: 0, foundry: 1, stacks: 0 };
 
 // ---------------------------------------------------------------- pressure along the route

@@ -114,6 +114,27 @@ module.exports = {
 			to: { path: '^src/game/hud/' },
 		},
 		{
+			name: 'view-no-story',
+			severity: 'error',
+			comment: 'Views draw world state; story reaches the player through the running game.',
+			from: { path: '^src/game/view/' },
+			to: { path: '^src/game/story/' },
+		},
+		{
+			name: 'story-no-projection',
+			severity: 'error',
+			comment: 'The story runtime knows neither the HUD nor the 3D view.',
+			from: { path: '^src/game/story/' },
+			to: { path: '^src/game/(hud|view)/' },
+		},
+		{
+			name: 'hud-view-readers-only',
+			severity: 'error',
+			comment: 'Only the 3D figure, the boss name, the map art and the debug menu read view data in the HUD.',
+			from: { path: '^src/game/hud/', pathNot: '^src/game/hud/(character/rigViewport/|debug/|bossName\\.ts$|worldMap\\.ts$)' },
+			to: { path: '^src/game/view/' },
+		},
+		{
 			name: 'no-webgl-legacy-three-root',
 			severity: 'error',
 			comment: 'AGENTS.md Rule 1: import from three/webgpu, three/tsl, or three/addons/* only.',

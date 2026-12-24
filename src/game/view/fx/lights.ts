@@ -7,7 +7,13 @@
 import * as THREE from 'three/webgpu';
 import { LIGHTS } from './fx-tuning';
 
-export type FlashKind = 'muzzle' | 'explosion' | 'static' | 'zap';
+const FLASHES = {
+  ...LIGHTS,
+  /** Light cone of a Prop-Tool, see heroMarks.ts. */
+  strobe: { color: 0xfff0c8, intensity: 30, distance: 8, life: 0.25 },
+} as const;
+
+export type FlashKind = 'muzzle' | 'explosion' | 'static' | 'zap' | 'strobe';
 
 interface Slot {
   light: THREE.PointLight;
@@ -34,7 +40,7 @@ export class FlashLights {
 
   flash(kind: FlashKind, x: number, z: number, time: number, y: number = LIGHTS.height): void {
     if (this.slots.length === 0) return;
-    const p = LIGHTS[kind];
+    const p = FLASHES[kind];
     let best = this.slots[0] as Slot;
     let bestLeft = Number.POSITIVE_INFINITY;
     for (const s of this.slots) {

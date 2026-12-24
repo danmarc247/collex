@@ -1,5 +1,5 @@
 /** How a floor of Sector III is built. */
-import type { Sector3ZoneIdContract } from '../../../content/contracts';
+import type { Sector3ZoneIdContract } from '../../../content/sector3Contracts';
 import { buildLevel } from '../../../level';
 import { galleryObstacles } from '../../../zones/galleryArena';
 

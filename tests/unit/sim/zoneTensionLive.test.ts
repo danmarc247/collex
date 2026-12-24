@@ -9,7 +9,7 @@ import {
 } from '../../../src/engine/audio/musicHook';
 import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
-import { deployToSector, step } from '../../../src/sim/step';
+import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { BOSS_PHASE_SHIFT_INVULN_TICKS, getLiveBossState } from '../../../src/sim/systems/bossChoreography';
 import { damageEnemy } from '../../../src/sim/systems/combat';
@@ -295,32 +295,5 @@ describe('Live Zone Tension & MusicHook State Transitions', () => {
     expect(observedStates.some((s) => s.bossActive && s.bossPhase === 3 && s.tension === 1)).toBe(true);
 
     musicHook.dispose();
-  });
-
-  it('ramps tension monotonically across Floors 1 -> 5 in endless stacks mode when Sector 1 descent is absent', () => {
-    const sim = makeTestSim(202);
-    const inputBuf = createZoneTensionInput();
-    const stateBuf = createZoneTensionState();
-
-    const tensions: number[] = [];
-    const bands: string[] = [];
-
-    for (let depth = 1; depth <= 5; depth++) {
-      deployToSector(sim, 'stacks', depth);
-      const inCombat = sampleLiveZoneTension(sim, inputBuf, stateBuf);
-      expect(inCombat).toBe(true);
-      expect(inputBuf.floorIndex).toBe(depth);
-      expect(inputBuf.totalFloors).toBe(5);
-      tensions.push(stateBuf.tension);
-      bands.push(stateBuf.band);
-    }
-
-    expect(bands).toEqual(['recon', 'escalating', 'compressed', 'compressed', 'compressed']);
-    for (let i = 1; i < tensions.length; i++) {
-      const prev = tensions[i - 1];
-      const curr = tensions[i];
-      if (prev === undefined || curr === undefined) throw new Error('missing stack tension');
-      expect(curr).toBeGreaterThan(prev);
-    }
   });
 });

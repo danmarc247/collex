@@ -156,7 +156,6 @@ describe('Outpost-04 Hub Progression, Debrief Beacons & Telemetry Wall (src/sim/
             kills: 120,
             deaths: 2,
             sectorsCleared: 99,
-            bestDepth: 1,
             compliance: 60,
             friction: 15,
             fellFor: 1,

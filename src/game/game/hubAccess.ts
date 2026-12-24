@@ -6,6 +6,7 @@ import type { StationKind } from '../../sim/level';
 import { observeRun, observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import { completePrologueHubBriefing } from '../../sim/systems/flow';
+import { onInspectionPad } from '../contracts/inspectionPad';
 import { nearTelemetryWall } from '../contracts/telemetryWall';
 import type { Hud } from '../hud';
 import { createHubInteractionRouter } from '../hud/hubInteractionRouter';
@@ -106,10 +107,12 @@ export function createHubAccess(deps: {
     openNearStation() {
       const run = observeRun(sim);
       const near = run?.nearStation ?? '';
-      if (near === '' && run) {
-        const at = observeWorld(sim).players[0]?.position;
-        return at && nearTelemetryWall(run, at) ? router.openTelemetryWall() : false;
+      const at = observeWorld(sim).players[0]?.position;
+      if (run && at && onInspectionPad(run, at)) {
+        hud.toggleInventory(true);
+        return true;
       }
+      if (near === '' && run) return at && nearTelemetryWall(run, at) ? router.openTelemetryWall() : false;
       if (near === '' || near === 'exit') return false;
       router.openHubStation(near, false);
       return true;

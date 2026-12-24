@@ -237,19 +237,12 @@ describe('the campaign tells every chapter without a Stacks floor', () => {
     d.speakKnot('hub5_ludo_all_zones_clear', at({ depth: 4, sectorsCleared: 5 }));
     finish(d);
     tell(d.greet('gate', at({ depth: 4, sectorsCleared: 5 })));
-    // A Stacks floor no longer ends the story, however deep.
-    if (detour) expect(d.due(at({ scene: 'stacks', depth: 12, bestDepth: 12 }))).toEqual([]);
+    // Only the last map ends the story.
+    if (detour) expect(d.due(at({ scene: 'stacks', depth: 1 }))).toEqual([]);
     tell(d.due(at({ scene: 'foundry', zone: 'wet_room_finale', sectorsCleared: 5 })));
     expect(cards).toHaveLength(16);
     expect(cards.at(-1)).toBe('CHAPTER SIXTEEN: TURN OFF THE RAIN');
     expect(d.seenChapters().slice(0, 16)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
-  });
-
-  test('chapter 13 names a Stacks floor only on a Stacks floor', () => {
-    expect(
-      walk('chapter_13', { best_depth: 0, zone: 'astrolabe_abyss' }).terminals[0]?.texts.join(' '),
-    ).not.toMatch(/Floor 0|Sub-level 0/);
-    expect(walk('chapter_13', { best_depth: 8 }).terminals[0]?.texts[0]).toContain('Floor 8');
   });
 });
 
@@ -300,7 +293,7 @@ describe('chapter 15 waits for the open last gate', () => {
       const run = sim.world.get(Run);
       if (!run) throw new Error('missing Run trait');
       sim.world.set(Clock, { tick: tick + 4000 });
-      sim.world.set(Run, { ...run, deaths: 12, friction: 100, sectorsCleared: 5, bestDepth: 9 });
+      sim.world.set(Run, { ...run, deaths: 12, friction: 100, sectorsCleared: 5 });
       const narrator = createNarrator(json, 7, d.save());
       card = narrator.greet(sim, 'gate', resolveGreetingKnot('gate', depth) ?? undefined)[0]?.card;
     });
@@ -339,7 +332,7 @@ describe('decisions of 21 Dec 2026', () => {
       const run = sim.world.get(Run);
       if (!run) throw new Error('missing Run trait');
       sim.world.set(Clock, { tick: tick + 4000 });
-      sim.world.set(Run, { ...run, deaths: 12, friction: 100, sectorsCleared: 5, bestDepth: 9 });
+      sim.world.set(Run, { ...run, deaths: 12, friction: 100, sectorsCleared: 5 });
       const narrator = createNarrator(json, 7, JSON.stringify(save));
       card = narrator.greet(sim, 'supervisor', resolveGreetingKnot('supervisor', depth) ?? undefined)[0]
         ?.card;
@@ -542,7 +535,6 @@ const BASE: StoryContext = {
   friction: 0,
   deaths: 0,
   sectorsCleared: 0,
-  bestDepth: 0,
   kills: 0,
 };
 
@@ -553,7 +545,7 @@ function knotOf(name: string): unknown {
 
 /** Tells chapters 2, 6, 7, 11, 12 and 14, the quickest way to have 14 behind you. */
 function tellThroughFourteen(d: StoryDirector, at: (o: Partial<StoryContext>) => StoryContext): void {
-  const c = { deaths: 12, friction: 100, sectorsCleared: 4, bestDepth: 9 };
+  const c = { deaths: 12, friction: 100, sectorsCleared: 4 };
   let tick = 1000;
   const next = (): number => {
     tick += 2000;
@@ -563,8 +555,14 @@ function tellThroughFourteen(d: StoryDirector, at: (o: Partial<StoryContext>) =>
     d.greet(st, at({ ...c, tick: next() }));
     finish(d);
   }
-  for (const scene of ['tenement', 'foundry', 'stacks', 'stacks', 'stacks'] as const) {
-    d.due(at({ ...c, scene, tick: next() }));
+  for (const [scene, zone] of [
+    ['tenement', 'corroded_noir'],
+    ['foundry', 'sodium_lightbox'],
+    ['stacks', 'bloom_gallery'],
+    ['stacks', 'triptych_monolith'],
+    ['stacks', 'polarized_prism'],
+  ] as const) {
+    d.due(at({ ...c, scene, zone, tick: next() }));
     finish(d);
   }
   d.greet('supervisor', at({ ...c, depth: 3, tick: next() }));

@@ -1,7 +1,7 @@
 import type { Command } from '../../actions';
 import { activeSector } from '../../content/registry';
 import { awardOutpostStanding, isOutpostUnlocked, OUTPOST_TRADE_STANDING_GAIN } from '../../economy';
-import { MAX_STIMS, removeItem } from '../../items';
+import { removeItem } from '../../items';
 import { Health, Position } from '../../traits';
 import { deployFinale, deployZoneFromGate, mayTravelToHub } from '../campaignGate';
 import { leaveSector, loadLevel, requireSector2Ops, resolveHubDepth } from '../flowState';
@@ -148,9 +148,6 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       const res = requireSector2Ops().purchaseOutpost2Consumable(sim, cmd.itemId, inv.currencies.scrip);
       if (res.ok) {
         inv.currencies.scrip = res.remainingCredits;
-        if (res.isStim) {
-          inv.stims = Math.min(MAX_STIMS, inv.stims + 1);
-        }
         awardOutpostStanding(sim.outpostServices, 'hub_foundry', 15, 'trade');
         emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'restock' });
       } else {

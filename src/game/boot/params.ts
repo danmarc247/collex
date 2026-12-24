@@ -9,7 +9,7 @@ export interface BootParams {
   readonly forceWebGL: boolean;
   readonly seed: number;
   readonly scene: SceneId | null;
-  /** Start depth: the stacks floor, or the hub sector (0 to 4). Null: the game decides. */
+  /** Start depth: the hub sector (0 to 4). Null: the game decides. */
   readonly depth: number | null;
   readonly zone: string | null;
   readonly quality: TierName | null;

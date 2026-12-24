@@ -1136,7 +1136,7 @@
 {shuffle:
 - Back from the furnace bays, Unit. High-temp silicone seals holding out against the sodium glare? #speaker:merchant #line:greet_foundry_merchant_016
 - Ration coffee holds sixty-three point seven degrees even down here beside the smelter ducts. #speaker:merchant #line:greet_foundry_merchant_017
-- Forward spur cleared fresh coolant vials and slag-guard stims. #speaker:merchant #line:greet_foundry_merchant_018
+- Forward spur cleared fresh coolant vials. #speaker:merchant #line:greet_foundry_merchant_018
 }
 -> DONE
 
@@ -1176,7 +1176,7 @@
 {shuffle:
 - Talk plain while the spur fan runs. It masks our voices from the overhead telemetry strip. #speaker:merchant #line:greet_foundry_merchant_031
 - Everything on the rack was provisioned for your frame before we left the upper deck. #speaker:merchant #line:greet_foundry_merchant_032
-- Grab the cryo canisters and cleats. Better in your pack than sitting in a Retention audit bin. #speaker:merchant #line:greet_foundry_merchant_033
+- Grab the coolant vials and cleats. Better in your pack than sitting in a Retention audit bin. #speaker:merchant #line:greet_foundry_merchant_033
 }
 -> DONE
 

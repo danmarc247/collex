@@ -89,7 +89,6 @@ export function deployPrologueZone0(sim: Sim, seed?: number): void {
   r.friction = 0;
   r.compliance = 0;
   r.sectorsCleared = 0;
-  r.bestDepth = 0;
   r.flow = 'playing';
   world.set(Run, r);
 

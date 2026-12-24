@@ -5,7 +5,7 @@
  */
 import type { WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
-import type { LocoTable } from './tuning';
+import { CHASSIS_GAIT, type GaitTable, HOUND_GAIT } from './gait';
 
 export type ClipName = string;
 
@@ -54,8 +54,6 @@ export interface EnemyAnimSet {
   asleep: readonly ClipName[];
   /** Awake but not moving. */
   idle: ClipName;
-  walk: ClipName;
-  run: ClipName;
   /** Attack clip by Enemy.attack index (wraps). Wind-up plays its start slowed, strike the rest. */
   attack: readonly ClipName[];
   stagger: ClipName;
@@ -67,8 +65,6 @@ export const ENEMY_ANIM: Record<SkinnedEnemy, EnemyAnimSet> = {
   standin: {
     asleep: ['Lie_Idle', 'Sit_Chair_Idle', 'Idle_B', 'Unarmed_Idle'],
     idle: 'Unarmed_Idle',
-    walk: 'Walking_B',
-    run: 'Running_A',
     attack: ['1H_Melee_Attack_Chop', 'Unarmed_Melee_Attack_Punch_A'],
     stagger: 'Hit_B',
     wake: 'Spawn_Ground',
@@ -76,8 +72,6 @@ export const ENEMY_ANIM: Record<SkinnedEnemy, EnemyAnimSet> = {
   runner: {
     asleep: ['Sit_Chair_Idle', 'Lie_Idle', 'Idle_B'],
     idle: 'Idle_Combat',
-    walk: 'Walking_A',
-    run: 'Running_B',
     attack: ['1H_Melee_Attack_Stab'],
     stagger: 'Hit_A',
     wake: 'Spawn_Ground',
@@ -85,8 +79,6 @@ export const ENEMY_ANIM: Record<SkinnedEnemy, EnemyAnimSet> = {
   enforcer: {
     asleep: ['Idle', 'Idle_B'],
     idle: '2H_Melee_Idle',
-    walk: 'Walking_A',
-    run: 'Running_A',
     attack: ['2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin'],
     stagger: 'Block_Hit',
     wake: 'Taunt',
@@ -94,8 +86,6 @@ export const ENEMY_ANIM: Record<SkinnedEnemy, EnemyAnimSet> = {
   heretic: {
     asleep: ['Idle_B', 'Spellcast_Long'],
     idle: 'Idle',
-    walk: 'Walking_B',
-    run: 'Running_B',
     attack: ['Throw', 'Spellcast_Shoot'],
     stagger: 'Hit_B',
     wake: 'Spellcast_Raise',
@@ -103,19 +93,17 @@ export const ENEMY_ANIM: Record<SkinnedEnemy, EnemyAnimSet> = {
   understudy: {
     asleep: ['Idle'],
     idle: '2H_Melee_Idle',
-    walk: 'Walking_A',
-    run: 'Running_A',
     attack: ['2H_Melee_Attack_Slice', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', 'Spellcast_Summon'],
     stagger: 'Block_Hit',
     wake: 'Taunt',
   },
 };
 
-/** Clips, death and clip speeds of a figure that does not move like the others of its kind. */
+/** Clips, death and gait of a figure that does not move like the others of its kind. */
 export interface EnemyAnimStyle {
   readonly set: EnemyAnimSet;
   readonly death: ClipName;
-  readonly loco: LocoTable;
+  readonly gait: GaitTable;
 }
 
 /** Four-legged enemies: the clips of anim_hound.glb on the runner's skeleton. */
@@ -123,15 +111,12 @@ export const HOUND_STYLE: EnemyAnimStyle = {
   set: {
     asleep: ['Hound_Asleep'],
     idle: 'Hound_Idle',
-    walk: 'Hound_Walk',
-    run: 'Hound_Run',
     attack: ['Hound_Pounce'],
     stagger: 'Hound_Hit',
     wake: 'Hound_Wake',
   },
   death: 'Hound_Death',
-  // Stride over ground time (forge-hound-clips.mjs) for a 1.7 m figure. A hound's legs may whirl.
-  loco: { walkRunSplit: 1, clipSpeed: { Hound_Walk: 0.42, Hound_Run: 2.3 }, minScale: 0.55, maxScale: 3.2 },
+  gait: HOUND_GAIT,
 };
 
 /** Every clip an enemy kind can play. */
@@ -140,8 +125,7 @@ export function enemyClips(kind: SkinnedEnemy): Set<ClipName> {
   return new Set([
     ...a.asleep,
     a.idle,
-    a.walk,
-    a.run,
+    ...CHASSIS_GAIT.gaits.map((g) => g.clip),
     ...a.attack,
     a.stagger,
     a.wake,
@@ -174,7 +158,7 @@ export const EXTRA_ANIM = {
  * Player: idle -> PLAYER_IDLE[weapon]; move -> walk/run/back/strafe by speed and direction;
  * attack -> PLAYER_ATTACK[weapon][combo] time-warped to attackSteps; dodge -> DODGE_CLIP by roll
  * direction; hit -> Hit_A/Hit_B; dead -> Death_A/Death_B held on the last frame.
- * Enemy: idle -> asleep pick or idle; chase -> walk/run by speed; windup -> attack clip start,
+ * Enemy: idle -> asleep pick or idle; chase -> gait by speed (gait.ts); windup -> attack clip start,
  * slowed over the wind-up steps; strike -> the rest of the clip, fast; recover -> idle blend;
  * stagger -> stagger clip; frozen -> pose held; dead/corpse -> Death clip then held, then dissolve.
  */

@@ -43,7 +43,6 @@ export interface TerminalReadModel {
   readonly kills: number;
   readonly deaths: number;
   readonly sectorsCleared: number;
-  readonly bestDepth: number;
   readonly fellFor: number;
   readonly currentScene: string;
   readonly currentSectorNumber: number;

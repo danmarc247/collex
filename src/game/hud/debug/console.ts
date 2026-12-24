@@ -25,6 +25,7 @@ import {
   formatAutoplayTarget,
 } from './autoplayBridge';
 import { mountGlyphsTab } from './glyphsTab';
+import { landmarkList } from './landmarkList';
 import { createMusicControls } from './musicControls';
 import { quickStart } from './quickStart';
 import type { DebugStoreCreator, DebugTabInstance, DebugTabMount } from './types';
@@ -39,6 +40,7 @@ export type DebugTab =
   | 'enemies'
   | 'assets'
   | 'asset_gallery'
+  | 'models'
   | 'vfx'
   | 'item_icons'
   | 'glyphs'
@@ -57,6 +59,7 @@ const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
   enemies: () => import('./atlasTabs').then((m) => m.mountEnemiesTab),
   assets: () => import('./atlasTabs').then((m) => m.mountAssetsTab),
   asset_gallery: () => import('./assetGalleryTab').then((m) => m.mountAssetGalleryTab),
+  models: () => import('./actorReviewTab').then((m) => m.mountActorReviewTab),
   vfx: () => import('./vfxTab').then((m) => m.mountVfxTab),
   glyphs: async () => mountGlyphsTab,
   item_icons: () => import('./itemIconsTab').then((m) => m.mountItemIconsTab),
@@ -100,6 +103,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
     ['enemies', 'ENEMY ECOLOGY'],
     ['assets', 'TEXTURES & SHADERS'],
     ['asset_gallery', 'ASSET GALLERY'],
+    ['models', 'MODELS'],
     ['vfx', 'VFX CATALOG'],
     ['item_icons', 'ITEM ICONS'],
     ['glyphs', 'GLYPHS'],
@@ -333,7 +337,6 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
       actionBtn('TRIGGER COLLAPSE SEQ', { type: 'trigger_collapse' }, 'danger'),
       actionBtn('DEPLOY: TENEMENT', { type: 'deploy_scene', scene: 'tenement' }),
       actionBtn('DEPLOY: FOUNDRY', { type: 'deploy_scene', scene: 'foundry' }),
-      actionBtn('DEPLOY: STACKS', { type: 'deploy_scene', scene: 'stacks' }),
     );
     wrap.append(eventGrid);
 
@@ -384,7 +387,13 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
         text: '[COMING SOON] Bespoke per-tileset furniture, 10-30 instanced swarm creatures, 6 Boss rigs & Finale scene',
       }),
     );
-    box.append(grid, musicControls.musicRow, h('h4', { text: 'PROJECT PROGRESS' }), statusList);
+    box.append(
+      grid,
+      landmarkList(),
+      musicControls.musicRow,
+      h('h4', { text: 'PROJECT PROGRESS' }),
+      statusList,
+    );
     return box;
   }
 

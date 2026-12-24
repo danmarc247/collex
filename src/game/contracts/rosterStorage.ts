@@ -215,7 +215,6 @@ export function createDefaultSlotSaveData(seed = 7): ExtendedSaveData {
       kills: 0,
       deaths: 0,
       sectorsCleared: 0,
-      bestDepth: 0,
       compliance: 100,
       friction: 0,
       fellFor: 0,

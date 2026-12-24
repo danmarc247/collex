@@ -42,7 +42,7 @@ function crowd(count: number): { sim: SimInternal; a: Actions } {
 }
 
 function awakeSector(): { sim: SimInternal; a: Actions } {
-  const sim = createSim({ seed: 11, scene: 'stacks', depth: 5 }) as SimInternal;
+  const sim = createSim({ seed: 11, scene: 'stacks' }) as SimInternal;
   for (const e of sim.world.query(Enemy)) {
     const E = e.get(Enemy);
     if (E) e.set(Enemy, { ...E, awake: true, state: 'chase' });
@@ -69,12 +69,12 @@ test('sim step cost (60fps < 4ms target)', async ({ bench }) => {
     bench('step, 30 awake enemies', drive(small)),
     bench('step, 50 awake enemies', drive(pack)),
     bench('step, 120 awake enemies (combat crowd)', drive(big)),
-    bench('step, stacks depth 5 full sector awake', drive(sector)),
+    bench('step, the whole Stacks floor awake', drive(sector)),
   );
   // Budget (GAME.md): all sim work for one fixed 60 Hz step well under 4 ms.
   expect(meanMs(r, 'step, 50 awake enemies')).toBeLessThan(4); // spec combat-fairness, attacker limit
   expect(meanMs(r, 'step, 120 awake enemies (combat crowd)')).toBeLessThan(4);
-  expect(meanMs(r, 'step, stacks depth 5 full sector awake')).toBeLessThan(4);
+  expect(meanMs(r, 'step, the whole Stacks floor awake')).toBeLessThan(4);
   for (const s of [small, pack, big, sector]) destroySim(s.sim);
 });
 
@@ -84,7 +84,7 @@ test('sector generation (< 100ms target)', async ({ bench }) => {
   // Warm up each generator path before measuring steady-state latency.
   buildLevel('tenement', 1, 0);
   buildLevel('foundry', 1, 0);
-  buildLevel('stacks', 1, 10);
+  buildLevel('stacks', 1, 1);
 
   const r = await bench.compare(
     bench('generate, tenement', () => {
@@ -93,11 +93,11 @@ test('sector generation (< 100ms target)', async ({ bench }) => {
     bench('generate, foundry', () => {
       buildLevel('foundry', nextSeed(), 0);
     }),
-    bench('generate, stacks depth 10', () => {
-      buildLevel('stacks', nextSeed(), 10);
+    bench('generate, stacks', () => {
+      buildLevel('stacks', nextSeed(), 1);
     }),
   );
   expect(meanMs(r, 'generate, tenement')).toBeLessThan(100);
   expect(meanMs(r, 'generate, foundry')).toBeLessThan(100);
-  expect(meanMs(r, 'generate, stacks depth 10')).toBeLessThan(100);
+  expect(meanMs(r, 'generate, stacks')).toBeLessThan(100);
 });

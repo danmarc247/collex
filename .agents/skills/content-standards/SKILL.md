@@ -25,7 +25,8 @@ Budgets per asset class live in `GAME.md` under Quality bar. This skill holds th
 
 - Run it on every file written to `public/assets/` (`npm run assets:build` calls it); a failure fails the build.
 - It checks triangles, material count, largest texture, file size and joint count for every class, and ground pivot for unskinned assets only. A skinned model's bounding box is taken from its bind pose and is not reliable (the knight reported a height of 3.5 m), so judge character scale in the reference scene instead.
-- Budgets are the table at the top of the script. Keep it identical to the table in `GAME.md`.
+- Budgets are the table in `src/game/view/actors/modelBar.ts`, which the debug tab MODELS reads as well. Keep it at or under the table in `GAME.md`. Enemies are `grunt` or `heavy`, their part kits `parts`, outpost figures `npc`.
+- A new enemy, boss or outpost figure goes into `src/game/view/actorReview/registry.ts`; the tests then check its file, clips, pace and foot slide.
 - `npx gltf-transform validate` (0 errors) and `inspect` stay part of the pipeline (skill `assets-pipeline`).
 
 ## Hand-built levels

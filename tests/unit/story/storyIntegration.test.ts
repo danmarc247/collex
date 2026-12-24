@@ -174,7 +174,7 @@ function makeHudState(patch: Partial<HudState> = {}): HudState {
     prompt: null,
     openStation: null,
     stock: { merchant: [], gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25 },
-    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0, bestDepth: 0 },
+    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0 },
     map: { w: 0, h: 0, tiles: [], rev: 0 },
     me: { x: 0, z: 0, angle: 0 },
     azimuth: 0,
@@ -213,7 +213,6 @@ function patchRun(
     friction: number;
     deaths: number;
     sectorsCleared: number;
-    bestDepth: number;
     kills: number;
   }>,
 ): void {
@@ -251,39 +250,44 @@ function reachFinale(seed: number): { sim: Sim; narrator: StoryNarrator; tick: n
     return narrator.update(sim, events);
   };
 
+  const inZone = (zone: string, patch: Parameters<typeof patchRun>[2]) => {
+    const before = sim.level.tilesetId;
+    sim.level.tilesetId = zone;
+    advance({ scene: 'foundry', ...patch });
+    sim.level.tilesetId = before;
+  };
+
   advance({ scene: 'tenement' }); // ch 1
   advance({ scene: 'hub', sectorsCleared: 1 }, 'merchant'); // ch 2
   advance({ scene: 'foundry', sectorsCleared: 1 }); // ch 3
   advance({ scene: 'tenement', sectorsCleared: 2 }); // ch 4
-  advance({ scene: 'stacks', sectorsCleared: 2, bestDepth: 3, depth: 3, deaths: 2, friction: 20 }); // ch 5
-  advance({ scene: 'hub', sectorsCleared: 2, bestDepth: 3, deaths: 2, friction: 20 }, 'supervisor'); // ch 6
-  advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 3, deaths: 2, friction: 20 }, 'gaffer'); // ch 7
-  advance({ scene: 'foundry', sectorsCleared: 3, bestDepth: 4, deaths: 3, friction: 25 }); // ch 8
-  advance({ scene: 'stacks', sectorsCleared: 3, bestDepth: 5, depth: 5, deaths: 3, friction: 25 }); // ch 9
+  inZone('bloom_gallery', { sectorsCleared: 2, deaths: 2, friction: 20 }); // ch 5
+  advance({ scene: 'hub', sectorsCleared: 2, deaths: 2, friction: 20 }, 'supervisor'); // ch 6
+  advance({ scene: 'hub', sectorsCleared: 3, deaths: 2, friction: 20 }, 'gaffer'); // ch 7
+  advance({ scene: 'foundry', sectorsCleared: 3, deaths: 3, friction: 25 }); // ch 8
+  inZone('white_void', { sectorsCleared: 3, deaths: 3, friction: 25 }); // ch 9
   advance({
     scene: 'tenement',
     sectorsCleared: 3,
-    bestDepth: 5,
     deaths: 3,
     friction: 25,
     compliance: 60,
     kills: 200,
   }); // ch 10
-  advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 }, 'proptable'); // ch 11
-  advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 }, 'dubbing'); // ch 12
-  advance({ scene: 'stacks', sectorsCleared: 3, bestDepth: 8, depth: 8, deaths: 3, friction: 25 }); // ch 13
-  advance({ scene: 'hub', depth: 3, sectorsCleared: 3, bestDepth: 8, deaths: 3, friction: 25 }, 'supervisor'); // ch 14
-  advance({ scene: 'hub', depth: 4, sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 });
+  advance({ scene: 'hub', sectorsCleared: 3, deaths: 3, friction: 25 }, 'proptable'); // ch 11
+  advance({ scene: 'hub', sectorsCleared: 3, deaths: 3, friction: 25 }, 'dubbing'); // ch 12
+  inZone('splintered_web', { sectorsCleared: 3, deaths: 3, friction: 25 }); // ch 13
+  advance({ scene: 'hub', depth: 3, sectorsCleared: 3, deaths: 3, friction: 25 }, 'supervisor'); // ch 14
+  advance({ scene: 'hub', depth: 4, sectorsCleared: 3, deaths: 3, friction: 25 });
   narrator.speakKnot(sim, 'hub5_ludo_all_zones_clear'); // the last gate is open
   finishConversation(narrator);
-  advance({ scene: 'hub', depth: 4, sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 }, 'gate'); // ch 15
+  advance({ scene: 'hub', depth: 4, sectorsCleared: 3, deaths: 3, friction: 25 }, 'gate'); // ch 15
   sim.level.tilesetId = 'wet_room_finale';
   // Tern speaks first when the finale says so.
   const finale = advance(
     {
       scene: 'stacks',
       sectorsCleared: 4,
-      bestDepth: 10,
       depth: 0,
       deaths: 3,
       friction: 25,
@@ -374,7 +378,6 @@ describe('5.1 Boot: create director/narrator from public/story/collex.json, save
       friction: 0,
       deaths: 0,
       sectorsCleared: 0,
-      bestDepth: 0,
       kills: 0,
     });
     const saved = director.save();

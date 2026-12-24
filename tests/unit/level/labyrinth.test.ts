@@ -16,7 +16,7 @@ const THEMES: SectorTheme[] = ['tenement', 'foundry', 'stacks'];
 function activeSeeds(theme: SectorTheme, depth: number, n: number, from = 0): number[] {
   const out: number[] = [];
   for (let s = from; out.length < n && s < from + 500; s++)
-    if (labyrinthActive(theme, sectorSeed(theme, s, depth), depth)) out.push(s);
+    if (labyrinthActive(theme, sectorSeed(theme, s, depth))) out.push(s);
   return out;
 }
 
@@ -34,31 +34,26 @@ describe('Cave interiors', () => {
   test('every theme rolls cave interiors for some seeds and not for others', () => {
     for (const theme of THEMES) {
       let on = 0;
-      for (let s = 0; s < 200; s++) if (labyrinthActive(theme, sectorSeed(theme, s, 0), 0)) on++;
+      for (let s = 0; s < 200; s++) if (labyrinthActive(theme, sectorSeed(theme, s, 0))) on++;
       expect(on).toBeGreaterThan(20);
       expect(on).toBeLessThan(180);
     }
   });
 
   test('Other streams unchanged: non-rolling golden sectors keep their hashes', () => {
-    expect(labyrinthActive('tenement', sectorSeed('tenement', 7, 0), 0)).toBe(false);
-    expect(labyrinthActive('foundry', sectorSeed('foundry', 7, 0), 0)).toBe(false);
+    expect(labyrinthActive('tenement', sectorSeed('tenement', 7, 0))).toBe(false);
+    expect(labyrinthActive('foundry', sectorSeed('foundry', 7, 0))).toBe(false);
   });
 
   test('Levels stay valid: sectors with cave interiors validate and connect start to exit', () => {
     fc.assert(
-      fc.property(
-        fc.constantFrom(...THEMES),
-        fc.integer({ min: 0, max: 100_000 }),
-        fc.integer({ min: 0, max: 7 }),
-        (theme, from, d) => {
-          const depth = theme === 'stacks' ? d : 0;
-          const [seed] = activeSeeds(theme, depth, 1, from);
-          if (seed === undefined) return;
-          const v = validateLevel(generateSector(theme, seed, depth));
-          expect(v.errors).toEqual([]);
-        },
-      ),
+      fc.property(fc.constantFrom(...THEMES), fc.integer({ min: 0, max: 100_000 }), (theme, from) => {
+        const depth = theme === 'stacks' ? 1 : 0;
+        const [seed] = activeSeeds(theme, depth, 1, from);
+        if (seed === undefined) return;
+        const v = validateLevel(generateSector(theme, seed, depth));
+        expect(v.errors).toEqual([]);
+      }),
       { numRuns: 40, seed: 7 },
     );
   });

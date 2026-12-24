@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SUPPORT_ROLES } from '../../shared/supportRoles';
 import {
   ENEMY_KINDS,
   FLICKERS,
@@ -131,6 +132,8 @@ export const SpawnSchema = z.object({
   elite: z.boolean(),
   /** Ecology species id from the sector's tileset roster (enemies/ecology.ts); kind is its base kind. */
   species: z.string().optional(),
+  /** Helps its pack in this way (enemies/supportRoles.ts). */
+  support: z.enum(SUPPORT_ROLES).optional(),
 });
 export type Spawn = z.infer<typeof SpawnSchema>;
 
@@ -145,11 +148,24 @@ export type Station = z.infer<typeof StationSchema>;
 
 const Point = z.object({ x: z.number(), z: z.number() });
 
+/** A locked store or a rigged offer beside the way (`pointsOfInterest.ts`). */
+export const PointOfInterestSchema = z.object({
+  kind: z.enum(['store', 'offer']),
+  x: z.number(),
+  z: z.number(),
+  room: z.number().int(),
+  /** Its place in `props`. */
+  prop: z.number().int().min(0),
+  /** The guards of a store, or the ambush of an offer, which stays away until the item is taken. */
+  pack: z.number().int(),
+});
+export type PointOfInterest = z.infer<typeof PointOfInterestSchema>;
+
 export const LevelSchema = z.object({
   v: z.literal(GENERATOR_VERSION),
   theme: ThemeSchema,
   seed: z.number().int(),
-  /** Floor number in the endless dungeon; 0 elsewhere. */
+  /** Which hub it is, or the floor of a Zone; 0 elsewhere. */
   depth: z.number().int().min(0),
   w: z.number().int().min(8).max(320),
   h: z.number().int().min(8).max(320),
@@ -173,6 +189,7 @@ export const LevelSchema = z.object({
   zoneId: z.string().optional(),
   /** Zone scenery that blocks movement (world metres). Unlike props it has no model of its own here. */
   obstacles: z.array(z.object({ x: z.number(), z: z.number(), radius: z.number().positive() })).optional(),
+  point: PointOfInterestSchema.optional(),
 });
 export type Level = z.infer<typeof LevelSchema>;
 

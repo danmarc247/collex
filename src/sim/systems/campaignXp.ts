@@ -12,7 +12,7 @@ import type { Sim } from '../sim';
 import { CAMPAIGN_XP, XP } from '../tuning';
 import { run, type SimInternal } from './internal';
 import { xpForLevel } from './rating';
-import { endZoneRun, openContainer } from './zoneRuns';
+import { endZoneRun, isContainerOpen, openContainer } from './zoneRuns';
 
 export interface CampaignZoneRow {
   readonly id: string;
@@ -194,6 +194,12 @@ export function isPaidEnemy(sim: SimInternal, entity: Entity): boolean {
 export function payCampaignContainer(sim: SimInternal, place: number): boolean {
   const plan = activePlan(sim);
   return !plan || openContainer(sim, plan.zoneId, plan.floor, place);
+}
+
+/** True when a container of the loaded floor already paid in this run of the Zone. */
+export function isCampaignContainerPaid(sim: SimInternal, place: number): boolean {
+  const plan = activePlan(sim);
+  return !!plan && isContainerOpen(sim, plan.zoneId, plan.floor, place);
 }
 
 function lootMultFor(reference: number, placed: number): LootMult {

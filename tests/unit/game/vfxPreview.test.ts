@@ -103,11 +103,12 @@ test('glows last until switched off; a dodge leaves ghosts for less than half a 
   t.view.tint(well);
   expect(well.hpRatio).toBe(0.9);
 
-  expect(t.view.dodging(100)).toBe(false);
+  expect(t.view.dodgeStep(100)).toBeNull();
   t.press('dodge_afterimage_burst');
-  expect(t.view.dodging(100)).toBe(true);
-  expect(t.view.dodging(130)).toBe(false);
+  expect(t.view.dodgeStep(100)).toBe(0);
+  expect(t.view.dodgeStep(110)).toBe(10);
+  expect(t.view.dodgeStep(130)).toBeNull();
   t.close();
   t.press('dodge_afterimage_burst');
-  expect(t.view.dodging(131)).toBe(false);
+  expect(t.view.dodgeStep(131)).toBeNull();
 });

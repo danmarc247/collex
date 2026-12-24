@@ -7,8 +7,6 @@ import { type Currencies, INVENTORY_CAPACITY, type InventoryState, type Item } f
 import type { SocketSlotKind } from './constants';
 import { isGearSlot } from './numbers';
 import type { SocketCost } from './schemas';
-import { resolveFramePairSynergy } from './synergies';
-import type { SocketPairSynergy } from './synergies.data';
 
 export type SocketActionFailureReason =
   | 'frame_not_found'
@@ -42,7 +40,6 @@ export type SocketInsertResult =
       readonly insertedGem: Item;
       readonly displacedGem: Item | null;
       readonly cost: SocketCost;
-      readonly synergy: SocketPairSynergy | null;
     }
   | {
       readonly ok: false;
@@ -56,7 +53,6 @@ export type SocketExtractResult =
       readonly frame: Item;
       readonly extractedGem: Item;
       readonly cost: SocketCost;
-      readonly synergy: SocketPairSynergy | null;
     }
   | {
       readonly ok: false;
@@ -115,7 +111,7 @@ function spendSocketCost(currencies: Currencies, cost: Readonly<SocketCost>): vo
 /**
  * Deterministically inserts a Lens Gem or Cue Core from `inv.items` into a Rig Frame (`items` or `equipped`).
  * Enforces locked-item protection on the frame, the incoming gem, and any existing gem being displaced,
- * calculates and deducts crafting costs atomically, and resolves resulting pair synergies.
+ * and calculates and deducts crafting costs atomically.
  */
 export function insertSocketGem(
   inv: InventoryState,
@@ -170,7 +166,6 @@ export function insertSocketGem(
     insertedGem: gem,
     displacedGem: existing,
     cost,
-    synergy: resolveFramePairSynergy(frame),
   };
 }
 
@@ -220,6 +215,5 @@ export function extractSocketGem(
     frame,
     extractedGem: gem,
     cost,
-    synergy: resolveFramePairSynergy(frame),
   };
 }

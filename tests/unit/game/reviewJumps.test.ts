@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { onInspectionPad } from '../../../src/game/contracts/inspectionPad';
 import { type Review, resolveReview, reviews } from '../../../src/game/contracts/reviews';
 import { clearedSector1Zones, nearTelemetryWall } from '../../../src/game/contracts/telemetryWall';
 import { createStartState } from '../../../src/game/game/startState';
@@ -18,7 +19,7 @@ import { outpostServices } from '../../../src/sim/systems/outpostCommands';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
 import { Enemy, Health, Player, Position } from '../../../src/sim/traits';
 
-const SECTOR_ONE = ['corroded_noir', 'cyanotype_vault'];
+const SECTOR_ONE = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
 
 function expectedTheme(review: Review) {
   if (review.id === 'finale-daylight') return 'stacks';
@@ -78,6 +79,26 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         review.level,
       ]);
       if ('look' in review) expect(sim.level.tilesetId).toBe(review.look);
+      if ('point' in review) {
+        const point = observeWorld(sim).point;
+        expect(point).toMatchObject({ kind: review.point, used: false, near: false });
+        const at = sim.world.queryFirst(Player, Position)?.get(Position);
+        expect(Math.hypot((at?.x ?? 99) - (point?.x ?? 0), (at?.z ?? 99) - (point?.z ?? 0))).toBeLessThan(15);
+      }
+      if (review.id === 'idle-wander') {
+        const places = () => sim.world.query(Enemy, Position).map((e) => ({ ...e.get(Position) }));
+        const before = places();
+        for (let i = 0; i < 1200; i++) step(sim, noActions());
+        const hero = sim.world.queryFirst(Player, Position)?.get(Position);
+        const near = before.flatMap((p, i) =>
+          Math.hypot((p.x ?? 0) - (hero?.x ?? 0), (p.z ?? 0) - (hero?.z ?? 0)) < 16.5 ? [i] : [],
+        );
+        const after = places();
+        expect(near.length).toBeGreaterThan(1);
+        expect(observeWorld(sim).enemies.length).toBe(before.length);
+        expect(sim.world.query(Enemy).some((e) => e.get(Enemy)?.awake)).toBe(false);
+        expect(near.some((i) => before[i]?.x !== after[i]?.x)).toBe(true);
+      }
       if (review.id === 'dialogue-room') {
         expect(resolveTileset(sim.level).id).toBe('corroded_noir');
         expect(sim.world.query(Enemy).length).toBe(0);
@@ -177,6 +198,52 @@ test('the item text jump packs four paradox items and all three resistances', ()
     destroySim(sim);
   }
 });
+test('the skill jump lays the four lasting skills on keys 1 to 4', () => {
+  const review = reviews.find((r) => r.id === 'skill-kinds');
+  const { sim } = createStartState({ review, settings: DEFAULT_SETTINGS } as unknown as GameOptions);
+  try {
+    expect(getSkillLoadout(sim).slots.map((s) => s.skillId)).toEqual([
+      'rail_lock',
+      'return_policy',
+      'slurry_trench',
+      'capacitor_overdrive',
+    ]);
+    step(sim, { ...noActions(), skill2: true });
+    expect(getSkillLoadout(sim).activeSlot).toBe(1);
+    expect(sim.world.query(Enemy).length).toBeGreaterThan(8);
+  } finally {
+    destroySim(sim);
+  }
+});
+
+test('the supply jump uses up cleats and then a vial, and the bench jump stands on the pad', () => {
+  const start = (id: Review['id']) => {
+    const review = reviews.find((r) => r.id === id);
+    return createStartState({ review, settings: DEFAULT_SETTINGS } as unknown as GameOptions)
+      .sim as SimInternal;
+  };
+  const field = start('field-supplies');
+  try {
+    const kinds: string[] = [];
+    for (let i = 0; i < 300; i++) {
+      step(field, noActions());
+      for (const e of field.events) if (e.type === 'hazard') kinds.push(e.kind);
+    }
+    expect(kinds).toEqual(expect.arrayContaining(['cleats_on', 'coolant_used']));
+    expect(kinds).not.toContain('thermal_overheat');
+  } finally {
+    destroySim(field);
+  }
+  const bench = start('gear-bench');
+  try {
+    const at = bench.world.queryFirst(Player, Position)?.get(Position);
+    expect(at && onInspectionPad(run(bench.world), at)).toBe(true);
+    expect(inventory(bench.world).currencies.tape).toBeGreaterThan(100);
+  } finally {
+    destroySim(bench);
+  }
+});
+
 test('the outpost jumps bring what the wall and the benches need', () => {
   const start = (id: Review['id']) => {
     const review = reviews.find((r) => r.id === id);

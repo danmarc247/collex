@@ -105,6 +105,14 @@ export function findHexPath(
   return bfsPathInternal(nav, startCell, goalCell, null, null);
 }
 
+const NO_CELLS: ReadonlySet<number> = new Set();
+
+/** The way through the hazard to the nearest cell outside it. Empty when there is none. */
+export function pathOutOfHazard(nav: NavGrid, startCell: number, hazardCells: ReadonlySet<number>): number[] {
+  // The search for unvisited floor, with the hazard as the visited part.
+  return findNearestFrontierInternal(nav, startCell, hazardCells, NO_CELLS, null)?.path ?? [];
+}
+
 function findNearestFrontierInternal(
   nav: NavGrid,
   startCell: number,

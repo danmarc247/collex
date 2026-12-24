@@ -5,7 +5,7 @@ import { generateItem } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY, ITEM_SLOTS, type Item, MAX_STIMS } from '../../../src/sim/items/types';
 import { buildLevel, buildSector, hashLevel, LevelGenError } from '../../../src/sim/level';
 import { sectorParams } from '../../../src/sim/level/generate';
-import { type Level, type Room, Surface, Tile } from '../../../src/sim/level/schema';
+import type { Level, Room } from '../../../src/sim/level/schema';
 import {
   MAX_ATTEMPTS,
   MAX_LIGHTS,
@@ -16,10 +16,9 @@ import {
 import { deriveSeed } from '../../../src/sim/rng';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
-import { enemyMaxHp, hurtPlayer, killEnemy } from '../../../src/sim/systems/combat';
+import { hurtPlayer, killEnemy } from '../../../src/sim/systems/combat';
 import {
   levelSeed,
-  loadLevel,
   nextStop,
   respawn,
   restockLevel,
@@ -91,21 +90,6 @@ function spawnsInRooms(level: Level, kind: Room['kind']) {
   return level.spawns.filter((s) => ids.has(s.room));
 }
 
-/** Plywood floor cells outside the hand-built anchor rooms (the only plywood staging can add). */
-function stagingPlywood(seed: number, depth: number): number {
-  const lv = buildLevel('stacks', levelSeed(seed, 'stacks', depth, 0), depth);
-  const anchors = lv.rooms.filter((r) => r.anchor);
-  let n = 0;
-  for (let i = 0; i < lv.tiles.length; i++) {
-    if (lv.tiles[i] !== Tile.FLOOR || lv.surface[i] !== Surface.PLYWOOD) continue;
-    const cx = i % lv.w;
-    const cy = Math.floor(i / lv.w);
-    const inAnchor = anchors.some((r) => cx >= r.x && cx < r.x + r.w && cy >= r.y && cy < r.y + r.h);
-    if (!inAnchor) n++;
-  }
-  return n;
-}
-
 function cameraPostCount(level: Level): number {
   return level.props.filter((p) => p.kind === 'camera_post').length;
 }
@@ -135,20 +119,13 @@ function ownedIds(sim: Sim): number[] {
 
 describe('Session loop and scene graph', () => {
   test('Reference values: the travel table and the sector graph hold', () => {
-    expect(nextStop('tenement', 0)).toEqual({ scene: 'foundry', depth: 0 });
-    expect(nextStop('foundry', 0)).toEqual({ scene: 'hub', depth: 0 });
-    expect(nextStop('stacks', 1)).toEqual({ scene: 'stacks', depth: 2 });
-    expect(nextStop('stacks', 2)).toEqual({ scene: 'stacks', depth: 3 });
-
-    // Hub to a stacks floor: the given depth, at least 1.
-    const hub = makeSim({ scene: 'hub' });
-    atGate(hub);
-    expect(travel(hub, 'stacks', 0)).toBe(true);
-    expect(runState(hub)).toMatchObject({ scene: 'stacks', depth: 1 });
+    expect(nextStop('tenement')).toEqual({ scene: 'foundry', depth: 0 });
+    expect(nextStop('foundry')).toEqual({ scene: 'hub', depth: 0 });
+    expect(nextStop('stacks')).toEqual({ scene: 'hub', depth: 0 });
 
     // Any sector travels straight back to the hub.
     for (const scene of ['tenement', 'foundry', 'stacks'] as const) {
-      const sim = makeSim({ scene, depth: scene === 'stacks' ? 2 : 0 });
+      const sim = makeSim({ scene });
       expect(travel(sim, 'hub')).toBe(true);
       expect(runState(sim).scene).toBe('hub');
     }
@@ -189,13 +166,6 @@ describe('Session loop and scene graph', () => {
     killGuards(sim);
     useExit(sim);
     expect(runState(sim)).toMatchObject({ scene: 'hub', sectorsCleared: 1 });
-  });
-
-  test('Stacks descend: the exit of stacks floor 2 leads to the stacks at depth 3', () => {
-    const sim = makeSim({ scene: 'stacks', depth: 2 });
-    killGuards(sim);
-    useExit(sim);
-    expect(runState(sim)).toMatchObject({ scene: 'stacks', depth: 3 });
   });
 
   test('Leaving early: a travel to the hub from a sector with the exit closed leaves sectors cleared unchanged', () => {
@@ -317,21 +287,21 @@ describe('Level seeds and repeatability', () => {
 
 describe('Sector parameters', () => {
   test('Parameter rows: pack sizes and enemy levels match the table', () => {
-    expect(sectorParams('tenement', 0).packSize).toEqual([6, 12]);
-    expect(sectorParams('foundry', 0).packSize).toEqual([7, 14]);
-    expect(sectorParams('stacks', 0).packSize).toEqual([6, 12]);
-    expect(sceneLevel('tenement', 0)).toBe(1);
-    expect(sceneLevel('foundry', 0)).toBe(3);
-    expect(sceneLevel('stacks', 0)).toBe(2);
+    expect(sectorParams('tenement').packSize).toEqual([6, 12]);
+    expect(sectorParams('foundry').packSize).toEqual([7, 14]);
+    expect(sectorParams('stacks').packSize).toEqual([6, 12]);
+    expect(sceneLevel('tenement')).toBe(1);
+    expect(sceneLevel('foundry')).toBe(3);
+    expect(sceneLevel('stacks')).toBe(3);
   });
 
   test('Parameter rows: grid sides and spawn totals match the table', () => {
-    expect(sectorParams('tenement', 0).size).toBe(170);
-    expect(sectorParams('tenement', 0).spawnTotal).toEqual([165, 185]);
-    expect(sectorParams('foundry', 0).size).toBe(180);
-    expect(sectorParams('foundry', 0).spawnTotal).toEqual([180, 198]);
-    expect(sectorParams('stacks', 0).size).toBe(186);
-    expect(sectorParams('stacks', 0).spawnTotal).toEqual([240, 300]);
+    expect(sectorParams('tenement').size).toBe(170);
+    expect(sectorParams('tenement').spawnTotal).toEqual([165, 185]);
+    expect(sectorParams('foundry').size).toBe(180);
+    expect(sectorParams('foundry').spawnTotal).toEqual([180, 198]);
+    expect(sectorParams('stacks').size).toBe(196);
+    expect(sectorParams('stacks').spawnTotal).toEqual([240, 300]);
   });
 
   test('Caps: any level holds at most 600 spawns and 420 lights', () => {
@@ -392,109 +362,6 @@ describe('Sector parameters', () => {
   });
 });
 
-describe('Endless depth scaling in the Stacks', () => {
-  const FLOORS = [1, 2, 4, 8, 11, 20] as const;
-
-  test('Floor table: pack sizes and enemy levels match for floors 1, 2, 4, 8, 11 and 20', () => {
-    const packs = [
-      [6, 12],
-      [6, 13],
-      [6, 14],
-      [6, 16],
-      [6, 16],
-      [6, 16],
-    ];
-    const levels = [3, 4, 7, 12, 15, 26];
-    FLOORS.forEach((d, i) => {
-      expect(sectorParams('stacks', d).packSize).toEqual(packs[i]);
-      expect(sceneLevel('stacks', d)).toBe(levels[i]);
-    });
-  });
-
-  test('Floor table: grid sides and spawn ranges match for floors 1, 2, 4, 8, 11 and 20', () => {
-    const sides = [196, 196, 196, 196, 196, 196];
-    const spawns = [
-      [240, 300],
-      [290, 350],
-      [340, 400],
-      [440, 500],
-      [490, 550],
-      [590, 600],
-    ];
-    FLOORS.forEach((d, i) => {
-      expect(sectorParams('stacks', d).size).toBe(sides[i]);
-      expect(sectorParams('stacks', d).spawnTotal).toEqual(spawns[i]);
-    });
-  });
-
-  // growing-sectors: from floor 1 the Stacks keep the capped side and about 600 spawns; floor 0 is smaller
-  test('Deeper is denser: floor 8 has higher spawn targets and enemy level than floor 1 at the same grid size', () => {
-    const f0 = buildLevel('stacks', levelSeed(7, 'stacks', 0, 0), 0);
-    const f1 = buildLevel('stacks', levelSeed(7, 'stacks', 1, 0), 1);
-    const f8 = buildLevel('stacks', levelSeed(7, 'stacks', 8, 0), 8);
-    expect(f8.w).toBeGreaterThan(f0.w);
-    expect(f8.w).toBe(f1.w);
-    expect(f1.w).toBe(196);
-    expect(sectorParams('stacks', 1).spawnTotal).toEqual([240, 300]);
-    expect(sectorParams('stacks', 8).spawnTotal).toEqual([440, 500]);
-    expect(f8.spawns.length).toBeGreaterThan(f0.spawns.length);
-    expect(sceneLevel('stacks', 8)).toBe(12);
-    expect(sceneLevel('stacks', 1)).toBe(3);
-  });
-
-  test('Level formula: floors 1, 4, 6 and 10 are entered with enemy levels 3, 7, 9 and 14', () => {
-    for (const [depth, level] of [
-      [1, 3],
-      [4, 7],
-      [6, 9],
-      [10, 14],
-    ] as const) {
-      const sim = makeSim({ scene: 'stacks', depth });
-      expect(runState(sim).depth).toBe(depth);
-      const levels = new Set([...sim.world.query(Enemy)].map((e) => must(e.get(Enemy)).level));
-      expect([...levels]).toEqual([level]);
-    }
-  });
-
-  test('Enemy stats follow the level: a stand-in of floor 10 (level 14) has 56 health', () => {
-    const sim = refSim();
-    const e = spawn(sim, 'standin', 12, 12, { level: 14 });
-    expect(hpOf(e)).toBe(56);
-    expect(enemyMaxHp('standin', 14, false)).toBe(Math.round(22 * (1 + 0.12 * 13)));
-  });
-
-  test('Caps hold: floor 30 has a pack upper bound of 16', () => {
-    expect(sectorParams('stacks', 30).packSize).toEqual([6, 16]);
-  });
-
-  test('Caps hold: floor 30 has a grid side of 196', () => {
-    expect(sectorParams('stacks', 30).size).toBe(196);
-  });
-
-  test('Caps hold: floor 30 spawns are at most 600', { timeout: 60_000 }, () => {
-    const lv = buildLevel('stacks', levelSeed(7, 'stacks', 30, 0), 30);
-    expect(lv.spawns.length).toBeLessThanOrEqual(600);
-  });
-
-  test('Plywood appears on floor 4: floor 3 has no plywood floor cells from staging', () => {
-    for (const seed of [1, 2, 4, 7]) expect(stagingPlywood(seed, 3)).toBe(0);
-  });
-
-  test('Plywood appears on floor 4: floor 4 has few plywood floor cells from staging (sparse, seed dependent)', () => {
-    const counts = [1, 2, 4, 7].map((seed) => stagingPlywood(seed, 4));
-    for (const n of counts) expect(n).toBeLessThan(100);
-    expect(counts.some((n) => n > 0)).toBe(true);
-  });
-
-  test('Best depth follows: the player reaches floor 5 and later floor 3, best depth stays 5', () => {
-    const sim = makeSim({ scene: 'hub' });
-    loadLevel(sim, 'stacks', 5);
-    expect(runState(sim).bestDepth).toBe(5);
-    loadLevel(sim, 'stacks', 3);
-    expect(runState(sim)).toMatchObject({ scene: 'stacks', depth: 3, bestDepth: 5 });
-  });
-});
-
 describe('Restock level and item level', () => {
   test('New run: every item the vendors stock is level 1', () => {
     const sim = makeSim({ scene: 'hub' });
@@ -503,16 +370,14 @@ describe('Restock level and item level', () => {
     for (const it of items) expect(it.level).toBe(1);
   });
 
-  test('Progress raises the shop: two sectors cleared, best floor 5, hub entered, merchant items level 9', () => {
-    expect(restockLevelFor(0, 0)).toBe(1);
-    expect(restockLevelFor(2, 0)).toBe(3);
-    expect(restockLevelFor(2, 5)).toBe(9);
-    expect(restockLevelFor(5, 20)).toBe(29);
+  test('Progress raises the shop: ten sectors cleared, hub entered, merchant items level 9', () => {
+    expect(restockLevelFor(0)).toBe(1);
+    expect(restockLevelFor(2)).toBe(3);
+    expect(restockLevelFor(5)).toBe(5);
 
     const sim = makeSim({ scene: 'tenement' });
     const r = must(sim.world.get(Run));
-    r.sectorsCleared = 2;
-    r.bestDepth = 5;
+    r.sectorsCleared = 10;
     sim.world.set(Run, r);
     expect(travel(sim, 'hub')).toBe(true);
     expect(restockLevel(sim)).toBe(9);
@@ -537,8 +402,7 @@ describe('Restock level and item level', () => {
   test('Gamble level: the Vending Machine pulled at restock level 9 gives items of level 9', () => {
     const sim = makeSim({ scene: 'tenement' });
     const r = must(sim.world.get(Run));
-    r.sectorsCleared = 2;
-    r.bestDepth = 5;
+    r.sectorsCleared = 10;
     sim.world.set(Run, r);
     travel(sim, 'hub');
     expect(restockLevel(sim)).toBe(9);
@@ -560,7 +424,7 @@ describe('Restock level and item level', () => {
 });
 
 describe('Run counters and telemetry', () => {
-  test('Reference values: a kill, a respawn, a sector exit and a stacks floor each move their counter', () => {
+  test('Reference values: a kill, a respawn and a sector exit each move their counter', () => {
     const arena = refSim();
     kill(arena, spawn(arena, 'standin', 12, 12));
     expect(runState(arena).kills).toBe(1);
@@ -575,14 +439,7 @@ describe('Run counters and telemetry', () => {
     killGuards(exit);
     useExit(exit);
     expect(runState(exit).sectorsCleared).toBe(1);
-
-    const stacks = makeSim({ scene: 'stacks', depth: 4 });
-    expect(runState(stacks).bestDepth).toBe(4);
   });
-
-  test.todo(
-    'Reference values: a staged trap fallen for adds one to fell for - trap trigger rules are still open, the current counter records player deaths',
-  );
 
   test('Kill count: 10 enemies die and the kill counter reads 10', () => {
     const sim = refSim();
@@ -836,7 +693,6 @@ describe('Save data', () => {
       kills: 12,
       deaths: 1,
       sectorsCleared: 2,
-      bestDepth: 5,
       compliance: 30,
       friction: 20,
       fellFor: 3,
@@ -853,7 +709,6 @@ describe('Save data', () => {
         kills: x.kills,
         deaths: x.deaths,
         sectorsCleared: x.sectorsCleared,
-        bestDepth: x.bestDepth,
         compliance: x.compliance,
         friction: x.friction,
         fellFor: x.fellFor,

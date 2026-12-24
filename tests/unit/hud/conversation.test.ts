@@ -181,7 +181,7 @@ function makeState(patch: Partial<HudState> = {}): HudState {
     prompt: null,
     openStation: null,
     stock: { merchant: [], gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25 },
-    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0, bestDepth: 0 },
+    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0 },
     map: { w: 0, h: 0, tiles: [], rev: 0 },
     me: { x: 0, z: 0, angle: 0 },
     azimuth: 0,

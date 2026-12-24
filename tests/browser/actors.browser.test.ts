@@ -9,6 +9,7 @@ import { createRigViewport } from '../../src/game/hud/character/rigViewport';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
 import { HeroSkeleton } from '../../src/game/view/actors/hero-rig';
 import { HERO_MAX_AILMENT_EMISSIVE, type HeroMaterialUserData } from '../../src/game/view/actors/heroMesh';
+import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
 import {
   MAX_LIGHT_INTENSITY,
   MIN_LIGHT_INTENSITY,
@@ -520,7 +521,7 @@ test.each(['low', 'minimal', 'mid', 'ultra'] as const)('six live dodge frames on
     }
     expect(view.debug().playerClip).toMatch(/^Dodge_/);
     if (tier === 'low' || tier === 'minimal') expect(Math.max(...counts)).toBe(0);
-    else expect(counts[5]).toBeGreaterThan(0);
+    else expect(counts, 'ghosts at steps 1 and 4 of the roll').toEqual([0, 1, 1, 1, 2, 2]);
     expect(errors).not.toHaveBeenCalled();
   } finally {
     errors.mockRestore();
@@ -1225,9 +1226,11 @@ test('K-04 leans into a turn and into acceleration, not with reduced motion, and
 test('a species is drawn at its registry scale, as an elite and as a corpse too', async () => {
   await withView(async (view, sim, world) => {
     spawnPlayer(world);
+    // The size of the helmet in the picture: a pose turns and moves it, only the scale of the figure sizes it.
     const height = () => {
-      const figure = view.group.children.find((c) => Math.abs(c.position.x - 3) < 1e-6);
-      return must(figure).scale.x;
+      const body = must(view.group.getObjectByName('figures_chassis')).userData.batch as JointedBatch;
+      const m = must(body.matrices('helm')[0]).elements;
+      return Math.hypot(m[4], m[5], m[6]);
     };
     const plain = spawnEnemy(world, 'runner', 3, 0);
     view.update(sim, [], frame());

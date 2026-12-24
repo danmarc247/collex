@@ -62,7 +62,7 @@ export function placeEnemies(input: PlacementInput): void {
   const roomOf = b.roomOf;
 
   const eco = input.ecology ?? sectorEcology(theme, input.seed, depth);
-  const step = densityStep(theme, depth);
+  const step = densityStep(theme);
   const depthExtra = Math.min(DEPTH_EXTRA_MAX, Math.floor(step / DEPTH_EXTRA_EVERY));
   const startRoom = rooms[roles.start] as PlaceRoom;
   const exitRoom = rooms[roles.exit] as PlaceRoom;
@@ -95,7 +95,7 @@ export function placeEnemies(input: PlacementInput): void {
   const packsIn = new Int32Array(rooms.length);
   const writer = createPackWriter({ b, eco, rng, step, reach, taken, halo, seedBlocked, packsIn });
   const { put, compose } = writer;
-  const [lo, hi] = densityRange(theme, depth);
+  const [lo, hi] = densityRange(theme);
   const target = rng.int(lo, hi);
 
   const ok = (x: number, y: number) => {

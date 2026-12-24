@@ -7,6 +7,7 @@ import { itemSig } from '../itemview';
 import type { HudIntents, HudState } from '../state';
 import { STR, stationTitle } from '../strings';
 import type { Ui } from '../ui';
+import { createCalibrationResult } from './calibrationResult';
 import { greetingFor, type StationCtx, type StationLocal } from './common';
 import { buildDubbing } from './dubbing';
 import { buildGate } from './gate';
@@ -89,6 +90,8 @@ export function createStationPanel(
     dialog.header.append(closeBtn);
   }
   dialog.el.insertBefore(greeting, dialog.body);
+  const calibrated = createCalibrationResult();
+  dialog.el.insertBefore(calibrated.el, dialog.body);
   const local: StationLocal = { frameId: null, gemId: null, dubId: null };
   let sig = '';
   let lastState: HudState | null = null;
@@ -119,9 +122,11 @@ export function createStationPanel(
       Object.values(s.equipped)
         .map((i) => (i ? itemSig(i) : '-'))
         .join(','),
-      `${s.telemetry.deaths}.${s.telemetry.fellFor}.${s.telemetry.sectorsCleared}.${s.telemetry.bestDepth}`,
+      `${s.telemetry.deaths}.${s.telemetry.fellFor}.${s.telemetry.sectorsCleared}`,
       `${local.frameId}.${local.gemId}.${local.dubId}`,
-      o2 ? `${o2.restockTier}.${o2.standingPoints}.${o2.repairCostScrip}.${o2.restockCycle}` : '',
+      o2
+        ? `${o2.restockTier}.${o2.standingPoints}.${o2.repairCostScrip}.${o2.restockCycle}.${JSON.stringify(o2.consumableInventory)}`
+        : '',
       o2
         ? `${o2.zoneClearances.sodium_lightbox}.${o2.zoneClearances.ferrofluid_forge}.${o2.zoneClearances.amber_dew}.${o2.capstoneDefeated ? 1 : 0}`
         : '',
@@ -167,6 +172,7 @@ export function createStationPanel(
       if (kind !== lastKind) {
         local.frameId = local.gemId = local.dubId = null;
       }
+      calibrated.reset();
       lastKind = kind;
       lastDepth = s.depth;
       clear(dialog.titleEl);
@@ -176,6 +182,9 @@ export function createStationPanel(
       sig = '';
     }
     setText(greeting, greetingFor(s, kind));
+    // The HUD also closes the dialog directly, so a result of the last visit goes when it opens again.
+    if (!dialog.isOpen()) calibrated.reset();
+    calibrated.update(s);
     if (talkBtn) {
       const defaultSet = s.depth === 1 ? ACT2_TALK_STATIONS : DEFAULT_TALK_STATIONS;
       const talkAllowed = options.canTalk ? options.canTalk(kind, s) : defaultSet.has(kind);

@@ -36,6 +36,9 @@ export const TELEMETRY_WALL_PROMPT: StationPrompt = {
   text: 'F  Read the telemetry wall [L]',
 };
 
+/** The pad in front of Dr. Solis' bay opens the character sheet with the rig. */
+export const INSPECTION_PAD_PROMPT: StationPrompt = { station: 'gaffer', text: 'F  Inspect the rig' };
+
 export const EXIT_LOCKED_PROMPT: StationPrompt = {
   station: 'exit',
   text: 'Exit sealed. The sector is not finished.',

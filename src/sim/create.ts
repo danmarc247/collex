@@ -4,8 +4,8 @@ import type {
   Sector2EntityMetadataContract,
   Sector2ProgressContract,
   Sector2ProgressionOps,
-  Sector3ProgressContract,
 } from './content/contracts';
+import type { Sector3ProgressContract } from './content/sector3Contracts';
 import { disposeSimPhases } from './phases';
 import './content/registerBuiltInSectors';
 import { ensureDefaultSectorsRegistered, getSectorOps } from './content/registry';
@@ -73,11 +73,11 @@ export type { SimInternal } from './systems/internal';
 import { applyZoneFields } from './systems/zoneSave';
 
 /**
- * Depth of the level a game starts in. Stacks start on floor 1 or deeper. The hub's depth is its
+ * Depth of the level a game starts in. The Stacks have one floor, number 1. The hub's depth is its
  * sector: the one asked for, else the one the (restored) run has reached. Others have none.
  */
 function startDepth(scene: SceneId, depth: number | undefined, run: { outpost: number }): number {
-  if (scene === 'stacks') return Math.max(1, depth ?? 1);
+  if (scene === 'stacks') return 1;
   if (scene === 'hub') return depth === undefined ? hubSector(run) : Math.abs(depth | 0);
   return 0;
 }
@@ -106,7 +106,8 @@ export function createSim(opts: SimOptions): Sim {
   world.set(Inventory, invState);
   const started = must(world.get(Run));
   if (save) {
-    Object.assign(started, save.run);
+    const { bestDepth: _dropped, ...counters } = save.run;
+    Object.assign(started, counters);
     // older saves counted every exit; they keep the outposts that count had opened
     started.outpost = save.run.outpost ?? legacyOutpost(save.run);
     started.xpNext = xpForLevel(started.level);

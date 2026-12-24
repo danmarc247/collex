@@ -10,6 +10,12 @@ export {
   resolveSkillEligibilityFromContext,
 } from './skills/eligibility';
 export {
+  getLastingEffects,
+  type LastingEffect,
+  type ObservedSkillEffect,
+  observeLastingEffects,
+} from './skills/lasting';
+export {
   assignSkill,
   cancelActiveSkill,
   createSkillLoadout,

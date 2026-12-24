@@ -190,8 +190,12 @@ export function eventKeys(e: AudioRoutingEvent): string[] {
         : [`affix:${e.affix}`, 'affix'];
     case 'ailmentCombo':
       return [`ailmentCombo:${e.combo}`];
+    case 'support':
+      return [`support:${e.role}:${e.action}`];
     case 'hazard':
       return [`hazard:${e.kind}`];
+    case 'heroEffect':
+      return [`heroEffect:${e.effect}`];
     case 'outpost_service':
       return [`outpost_service:${e.action}`];
     case 'passiveProc':
@@ -241,6 +245,14 @@ export function eventPosition(e: SimEvent): { x: number; z: number } | null {
   return 'x' in e && 'z' in e && typeof e.x === 'number' && typeof e.z === 'number'
     ? { x: e.x, z: e.z }
     : null;
+}
+
+/** Left steps sound a little lower than right ones; more than `pitchVar` of the step sounds apart. */
+const FOOT_PITCH = { l: 0.94, r: 1.06 } as const;
+
+/** Playback speed that an event asks for, before the random share of the sound. */
+export function pitchFor(e: SimEvent): number {
+  return e.type === 'step' ? FOOT_PITCH[e.foot] : 1;
 }
 
 /** Big moments get a delay throw (multiplier on the sound's delay send). */

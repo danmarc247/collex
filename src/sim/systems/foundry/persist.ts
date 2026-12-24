@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CLEATS, knownConsumables } from './consumables';
 import {
   createOutpost2HubState,
   type HeatShieldCalibrationState,
@@ -32,6 +33,7 @@ export const Outpost2HubStateSchema: z.ZodType<Outpost2HubState> = z.object({
     armor_smith: z.number().int().min(0),
   }),
   heatShield: HeatShieldCalibrationStateSchema,
+  cleatSteps: z.number().int().min(1).max(CLEATS.steps).optional(),
 });
 
 /** Safely parses persisted Outpost II hub state, falling back to Tier 1 defaults when absent or invalid. */
@@ -47,9 +49,10 @@ export function parseOutpost2HubStateOrDefault(raw: unknown): Outpost2HubState {
     restockTier: data.restockTier,
     // From the catalogue, not from the save: older saves name items that are no longer sold.
     unlockedConsumableIds: tierDef.unlockedConsumables.map((c) => c.id),
-    consumableInventory: { ...data.consumableInventory },
+    consumableInventory: knownConsumables(data.consumableInventory),
     repairCount: data.repairCount,
     operatorInteractions: { ...data.operatorInteractions },
     heatShield: { ...data.heatShield },
+    ...(data.cleatSteps ? { cleatSteps: data.cleatSteps } : {}),
   };
 }

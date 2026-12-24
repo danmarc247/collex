@@ -1,19 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import {
-  CUE_EFFECT_IDS,
   calculateSocketExtractCost,
   calculateSocketInsertCost,
   extractSocketGem,
   generateParadoxAffixes,
   generateTier6ParadoxItem,
   insertSocketGem,
-  LENS_EFFECT_IDS,
   PARADOX_AFFIX_CATALOG,
   ParadoxAffixSpecSchema,
   paradoxFrictionScale,
-  resolveFramePairSynergy,
-  resolvePairSynergy,
-  SOCKET_PAIR_SYNERGIES,
   SocketCostSchema,
 } from '../../../src/sim/items/craftingParadox';
 import { generateItem, makeGem } from '../../../src/sim/items/generate';
@@ -75,16 +70,12 @@ describe('Socket insertion, extraction, cost calculation, and locked-item protec
     expect(insertLens.ok).toBe(true);
     if (insertLens.ok) {
       expect(insertLens.displacedGem).toBeNull();
-      expect(insertLens.synergy).toBeNull();
       expect(inv.currencies.scrip).toBe(startScrip - insertLens.cost.scrip);
       expect(inv.currencies.tape).toBe(startTape - insertLens.cost.tape);
     }
 
     const insertCue = insertSocketGem(inv, frame.id, cue.id);
     expect(insertCue.ok).toBe(true);
-    if (insertCue.ok) {
-      expect(insertCue.synergy?.id).toBe('eclipse_burn');
-    }
     expect(frame.sockets?.lens?.id).toBe(lens.id);
     expect(frame.sockets?.cue?.id).toBe(cue.id);
     expect(inv.items.map((x) => x.id)).toEqual([frame.id]);
@@ -95,7 +86,6 @@ describe('Socket insertion, extraction, cost calculation, and locked-item protec
     expect(extractRes.ok).toBe(true);
     if (extractRes.ok) {
       expect(extractRes.extractedGem.id).toBe(lens.id);
-      expect(extractRes.synergy).toBeNull();
       expect(inv.currencies.scrip).toBe(scripBeforeExtract - extractRes.cost.scrip);
       expect(inv.currencies.tape).toBe(tapeBeforeExtract - extractRes.cost.tape);
     }
@@ -240,50 +230,6 @@ describe('Socket insertion, extraction, cost calculation, and locked-item protec
       reason: 'socket_empty',
       cost: null,
     });
-  });
-});
-
-describe('Lens + Cue pair synergy resolution', () => {
-  test('defines unique deterministic synergies for all 16 Lens x Cue pairs', () => {
-    expect(SOCKET_PAIR_SYNERGIES).toHaveLength(16);
-    const ids = new Set(SOCKET_PAIR_SYNERGIES.map((s) => s.id));
-    expect(ids.size).toBe(16);
-
-    for (const lens of LENS_EFFECT_IDS) {
-      for (const cue of CUE_EFFECT_IDS) {
-        const syn = resolvePairSynergy(lens, cue);
-        expect(syn).not.toBeNull();
-        expect(syn?.lens).toBe(lens);
-        expect(syn?.cue).toBe(cue);
-      }
-    }
-    expect(resolvePairSynergy('sodium_overdrive', null)).toBeNull();
-  });
-
-  test('resolves signature pair bonuses on equipped frames and deduplicates identical pairs', () => {
-    const { inv, rng } = makeInventory(41);
-    const weapon = generateItem(rng, inv, { kind: 'weapon', tier: 5, level: 10 });
-    const head = generateItem(rng, inv, { kind: 'head', tier: 5, level: 10 });
-    const chest = generateItem(rng, inv, { kind: 'chest', tier: 5, level: 10 });
-
-    const lensA = makeGem(rng, inv, 'lens', 10, 3, 'lens_chromatic_shearing');
-    const cueA = makeGem(rng, inv, 'cue', 10, 3, 'cue_second_take');
-    const lensB = makeGem(rng, inv, 'lens', 10, 3, 'lens_chromatic_shearing');
-    const cueB = makeGem(rng, inv, 'cue', 10, 3, 'cue_second_take');
-    const lensC = makeGem(rng, inv, 'lens', 10, 3, 'lens_industrial_cyan');
-    const cueC = makeGem(rng, inv, 'cue', 10, 3, 'cue_missed_mark');
-
-    weapon.sockets = { lens: lensA, cue: cueA };
-    head.sockets = { lens: lensB, cue: cueB }; // Duplicate pair across head should deduplicate.
-    chest.sockets = { lens: lensC, cue: cueC };
-
-    inv.equipped.weapon = weapon;
-    inv.equipped.head = head;
-    inv.equipped.chest = chest;
-
-    expect(resolveFramePairSynergy(weapon)?.id).toBe('double_exposure');
-    expect(resolveFramePairSynergy(weapon)?.grade).toBe('signature');
-    expect(resolveFramePairSynergy(chest)?.id).toBe('cyan_ghost');
   });
 });
 

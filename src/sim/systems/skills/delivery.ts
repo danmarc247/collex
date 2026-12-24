@@ -9,6 +9,8 @@ import { angleDiff, must, run, type SimInternal } from '../internal';
 import { splatArc, splatBlob } from '../paint';
 import { breakPropsInRadius, damagePropsInArc } from '../props';
 import { applyEnemySkillHit, applyProvingSkillHit } from './hit';
+import { beginLasting } from './lasting';
+import { maxWallFreeRange } from './reach';
 import type { SkillDef, SkillEvent, SkillLoadoutState, SkillSlotIndex, SkillSlotState } from './types';
 
 const STEP_S = 1 / 60;
@@ -33,25 +35,6 @@ function distanceToRaySegment(
   return { dist: Math.hypot(px - cx, pz - cz), along };
 }
 
-function maxWallFreeRange(
-  sim: SimInternal,
-  ox: number,
-  oz: number,
-  dx: number,
-  dz: number,
-  maxRange: number,
-): number {
-  const steps = Math.max(1, Math.ceil(maxRange / 0.25));
-  for (let i = 1; i <= steps; i++) {
-    const d = (maxRange * i) / steps;
-    const c = cellAt(sim.nav, ox + dx * d, oz + dz * d);
-    if (c < 0 || sim.level.tiles[c] === Tile.WALL) {
-      return (maxRange * (i - 1)) / steps;
-    }
-  }
-  return maxRange;
-}
-
 export function executeSkillActiveStep(
   sim: SimInternal,
   loadout: SkillLoadoutState,
@@ -71,6 +54,11 @@ export function executeSkillActiveStep(
   if (def.iframes && s.phaseSteps === 0) {
     P.iframes = Math.max(P.iframes, def.iframes);
     pe.set(Player, P);
+  }
+
+  if (def.lastsSteps !== undefined) {
+    if (s.phaseSteps === 0) beginLasting(sim, loadout, slot, def, rawDamage);
+    return;
   }
 
   if (def.delivery === 'dash') {

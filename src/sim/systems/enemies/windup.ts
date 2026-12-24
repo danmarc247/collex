@@ -7,6 +7,7 @@ import { slowedWindup } from '../enemyPace';
 import { attackDamage } from '../enemyStats';
 import { type EnemyExtra, emit, type SimInternal } from '../internal';
 import { warnStepsAgainst } from '../levelGap';
+import { turretEvent } from '../supportRoles/burst';
 import { type EnemyRec, TAU } from './shared';
 import { speciesSize } from './species';
 
@@ -68,6 +69,7 @@ export function beginWindup(
     for (const lane of smelterLanes(angle)) tele(pos.x, pos.z, 0, length, steps, lane);
     return;
   }
+  if (S.shape === 'burst') turretEvent(sim, e, 'aim', pos);
   switch (S.shape) {
     case 'lunge':
       ex.tx = pos.x;
@@ -76,6 +78,7 @@ export function beginWindup(
       break;
     case 'arc':
     case 'zap':
+    case 'burst':
       tele(pos.x, pos.z, S.arc, S.reach, steps);
       break;
     case 'slam':

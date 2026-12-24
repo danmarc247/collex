@@ -1,6 +1,7 @@
 /** Puts the progress of a save back into a simulation. */
-import type { Sector2ProgressContract, Sector3ProgressContract } from '../content/contracts';
+import type { Sector2ProgressContract } from '../content/contracts';
 import { ensureDefaultSectorsRegistered } from '../content/registry';
+import type { Sector3ProgressContract } from '../content/sector3Contracts';
 import { type OutpostServicesState, parseOutpostServicesState } from '../economy/outpostServices';
 import type { Sim } from '../sim';
 import { applyPaidEnemies } from '../systems/campaignXp';

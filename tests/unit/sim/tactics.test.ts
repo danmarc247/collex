@@ -312,7 +312,7 @@ describe('Deterministic and within budget', () => {
   });
 
   test('Full sector awake stays stable over 300 steps', () => {
-    const sim = makeSim({ seed: 11, scene: 'stacks', depth: 5 });
+    const sim = makeSim({ seed: 11, scene: 'stacks' });
     let n = 0;
     for (const e of sim.world.query(Enemy)) {
       const E = must(e.get(Enemy));

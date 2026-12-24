@@ -1,5 +1,6 @@
 import type { SceneId } from '../actions';
 import { operatorRoutes } from '../level/hubs/npcRoutes';
+import { walkable } from '../nav';
 import { stepFieldEncounters } from '../npc/fieldEncounters';
 import { fieldEncountersFor } from '../npc/fieldEncountersFor';
 import { createHubNpcSim, stepHubNpcs, syncHubNpcPostFinaleMode } from '../npc/hubNpcs';
@@ -24,7 +25,8 @@ export function resetNpcs(sim: SimInternal, scene: SceneId) {
         })
       : undefined;
   const crew = hub ? createCrew(must(sim.world.get(Clock)).seed, sim.level.start) : [];
-  sim.npcs = { crew, hub, actors: new Map(), sounds: [] };
+  const isFree = (x: number, z: number) => walkable(sim.nav, x, z);
+  sim.npcs = { crew, hub, isFree, actors: new Map(), sounds: [] };
   if (hub)
     for (const op of hub.operators) {
       op.sense = createSense();
@@ -97,7 +99,7 @@ export function npcStep(sim: SimInternal, panel?: string | null) {
     for (const c of r.crew) {
       seeStep(c.sense, { x: c.x, z: c.z, yaw: c.facingYaw }, x, z, sim);
       for (const event of r.sounds) hearEvent(c.sense, c, event, true, sim);
-      advanceCrew(c);
+      advanceCrew(c, { x, z }, r.isFree);
     }
   }
   if (sim.fieldEncounters)

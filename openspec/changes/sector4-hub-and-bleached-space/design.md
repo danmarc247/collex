@@ -1,20 +1,14 @@
 # Design: Sector IV — Blueprint & Bleached Space
 
 ## Architecture & Systems
-- **Simulation (`src/sim/`)**:
-  - Outpost Hub `hub_bleach` blueprint catalog management, operator state, and calibration tier progression.
-  - Zone environment systems for `white_void`, `schematic_vellum`, and `frost_monolith`: one hazard per zone, see "Zone hazards" below.
-  - Deterministic fixed-step updates (1/60 s) for cryo-lock hazards and hub calibration state, decoupled from rendering.
-- **Engine / Renderer (`src/engine/` & `threejs-webgpu-tsl`)**:
-  - TSL materials for high-key white photometric isolation, CAD wireframe projection lines, and frosted monolithic cryo-refractions.
-  - Post-processing glare contrast and wireframe edge detection via TSL passes.
-- **HUD (`src/game/` / UI)**:
-  - Hub blueprint catalog UI, calibration status panels, and zone hazard meters (glare, cryo-lock freeze status).
+- **Simulation**: the services of Outpost IV run in `src/sim/systems/outpostCommands.ts`, shared by Outposts II to V. One hazard per Zone in `lateZoneHazards.ts`, see below. Both step at a fixed 1/60 s.
+- **View**: each Zone has its own floor surfaces, colours and light in `src/game/view/level/` (`tilesets.ts`, `floor/floorSurfaces.ts`, `grades.ts`). Enemy, boss and hazard effects are in `src/game/view/fx/sectors/`.
+- **HUD**: shop and bench of the outpost in `src/game/hud/stations/outpostShop.ts` and `outpostBench.ts`. The hazards show their state on the floor; there are no meters for them.
 
 ## Skills Applied
-- `game-systems`: ECS traits and deterministic fixed-step hazard/hub simulation.
-- `threejs-webgpu-tsl`: TSL shaders for high-key lighting, wireframe grids, and frost refraction.
-- `ui-input-accessibility`: Outpost Hub blueprint menus and zone HUD indicators.
+- `game-systems`: hazards and outpost services in the fixed step.
+- `threejs-webgpu-tsl`: TSL materials of the effects.
+- `ui-input-accessibility`: station panels of the outpost.
 
 ## Zone hazards (22 Dec 2026)
 
@@ -81,16 +75,16 @@ Both Sectors need the same thing: Zones that open in order, floors, a Zone boss,
 The adapters of Sectors IV and V already hold, parse and save `zones`, `floorCheckpoints` and `canAccessOutpost5`, and `save.ts` stores them through the registry. So C needs no new save format:
 
 - `src/sim/systems/lateSectorProgress.ts`: pure rules (which Zone is open, floors, levels, in progress, cleared, resume floor).
-- `src/sim/systems/lateSectorRun.ts`: the running Zone of a world and the floor being built. No imports from the flow files, so `flowState.ts` can read it.
+- `src/sim/systems/lateSectorRun.ts`: the running Zone of a world and the floor being built. No imports from the flow files, so the flow files can read it.
 - `src/sim/systems/lateSectorFlow.ts`: deploy, descend, step with the Zone boss, extract, leave, die.
-- `flowHub.ts`, `flowState.ts`, `flow.ts` and the two adapters only call these.
+- The files in `src/sim/systems/flow/` and the two adapters only call these.
 
 ### Which scene the floors use
 
 | Option | For | Against |
 |---|---|---|
 | `tenement` | No Sector II hazards | Field encounters of Sector I, and the story picks a Sector I intercom |
-| `stacks` | No Sector II hazards | Counts as Stacks depth: raises `bestDepth`, item level and rarity |
+| `stacks` | No Sector II hazards | It was the endless mode then; since Collex-64a1 only the finale and Debug previews use it |
 | **`foundry` (chosen)** | Sector III already works this way, the atlas expects it | Every check for Sector II ground must exclude the new Zones |
 
 The checks change from "not a gallery Zone" to one function, `isFoundryGround`.
@@ -105,8 +99,8 @@ Problem: recipes, shop, calibration and standing of Outposts II to V exist as pu
 | B. Commands for Outpost IV on the existing functions | small; saves and prices stay as they are | the blueprint catalog is the list of recipes, not something to collect |
 | C. One general command for all outposts | least code later | Outpost II has its own commands with a HUD; changing them now touches files in use |
 
-Chosen: **B**, in `src/sim/systems/outpostIVServices.ts`. "Calibration tier" in the task means the standing with the outpost.
+Chosen on 22 Dec: **B**. Since then Outposts III and V got the same services, and **C** replaced it: one set of commands for all outposts, in `src/sim/systems/outpostCommands.ts`. "Calibration tier" in the first task meant the standing with the outpost.
 
-- Commands: `outpost4_buy`, `outpost4_craft`, `outpost4_restock`. Each answers with an `outpost_service` event. The standard `calibrate` command grants standing here after a successful purchase.
-- `outpost4Services(sim)` gives the HUD (task 1.6) everything it shows. Until that HUD exists the player cannot reach the services.
+- Commands: `outpost_buy`, `outpost_craft`, `outpost_restock`, each with the outpost it is meant for. Each answers with an `outpost_service` event. The standard `calibrate` command grants standing here after a successful purchase.
+- `outpostServices(sim)` gives the HUD everything it shows.
 - The rarity limit by character level applies, as at the furnace of Outpost II.

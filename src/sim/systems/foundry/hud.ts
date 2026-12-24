@@ -1,4 +1,5 @@
 import type { Act2FoundryZoneId } from './constants';
+import { CLEATS_ID, COOLANT_ID } from './consumables';
 import type { HeatShieldTier } from './outpost';
 import type { FerrofluidSurgePhase } from './tide';
 import type { Act2FoundryHazardState } from './types';
@@ -17,6 +18,10 @@ export interface Act2HazardHudState {
   readonly inLandmarkShield: boolean;
   readonly landmarkShieldPct: number;
   readonly resonanceIntensity: number;
+  readonly coolantVials: number;
+  readonly cleatPairs: number;
+  /** Steps the worn cleats still last; 0 while none are worn. */
+  readonly cleatSteps: number;
 }
 
 /** Projects a read-only HUD snapshot of live Sector II Foundry hazards and heat-shield calibration. */
@@ -35,5 +40,8 @@ export function getAct2HazardHudState(state: Act2FoundryHazardState): Act2Hazard
     inLandmarkShield: state.inLandmarkShield,
     landmarkShieldPct: state.landmarkShieldPct,
     resonanceIntensity: state.resonanceIntensity,
+    coolantVials: state.hub.consumableInventory[COOLANT_ID] ?? 0,
+    cleatPairs: state.hub.consumableInventory[CLEATS_ID] ?? 0,
+    cleatSteps: state.hub.cleatSteps ?? 0,
   };
 }

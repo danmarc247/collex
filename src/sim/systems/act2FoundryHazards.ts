@@ -11,6 +11,14 @@ export {
   ACT2_FOUNDRY_ZONE_IDS,
   type Act2FoundryZoneId,
 } from './foundry/constants';
+export {
+  CLEATS,
+  CLEATS_ID,
+  COOLANT,
+  COOLANT_ID,
+  OUTPOST2_CONSUMABLES,
+  type Outpost2RestockItemDef,
+} from './foundry/consumables';
 export { computeThermalMagneticResonance, effectivePoolRadius } from './foundry/exposure';
 export { type Act2HazardHudState, getAct2HazardHudState } from './foundry/hud';
 export { type Act2ZoneHazardLayout, createAct2ZoneHazardLayout } from './foundry/layout';
@@ -28,7 +36,6 @@ export {
   type Outpost2ActionResult,
   type Outpost2HubState,
   type Outpost2OperatorId,
-  type Outpost2RestockItemDef,
   type Outpost2RestockTier,
   type Outpost2RestockTierDef,
   purchaseOutpost2Consumable,

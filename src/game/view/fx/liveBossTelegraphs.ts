@@ -19,11 +19,13 @@ export function isSector2BossDeathArchetype(archetype: string | undefined): bool
 
 /** Only clear the renderer previously driven by the sim. Previews may activate either independently. */
 export class LiveBossTelegraphs {
+  /** Reduced motion or reduced flashing: the lines grow, but hold their dashes, brightness and angle. */
+  calm = false;
   private previous: 1 | 2 | null = null;
   constructor(
-    private readonly first: Pick<BossTelegraphRenderer, 'syncAttack' | 'clear'>,
-    private readonly second: Pick<Sector2BossTelegraphRenderer, 'syncLiveTelegraph' | 'clear'>,
-    private readonly rings: Pick<PhaseShiftShockwaveRenderer, 'sync'>,
+    private readonly first: Pick<BossTelegraphRenderer, 'syncAttack' | 'clear' | 'update'>,
+    private readonly second: Pick<Sector2BossTelegraphRenderer, 'syncLiveTelegraph' | 'clear' | 'update'>,
+    private readonly rings: Pick<PhaseShiftShockwaveRenderer, 'sync' | 'update'>,
   ) {}
 
   sync(world: WorldObservation): void {
@@ -48,6 +50,14 @@ export class LiveBossTelegraphs {
       if (this.previous === 2) this.second.clear();
       this.previous = current;
     }
+  }
+
+  /** Moves the lines. How far a warning has grown is set in `sync`. */
+  update(time: number): void {
+    const at = this.calm ? 0 : time;
+    this.first.update(at);
+    this.second.update(at);
+    this.rings.update(at);
   }
 
   clear(): void {

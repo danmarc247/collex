@@ -104,6 +104,7 @@ const burning = Object.fromEntries(
 const boss: BossHudState = {
   id: UNNAMED_BOSS_ID,
   name: UNNAMED_BOSS_NAME,
+  level: 7,
   active: true,
   defeated: false,
   hp: 1430,

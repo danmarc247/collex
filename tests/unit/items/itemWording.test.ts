@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest';
 import { ACT2_TIER4_RELIC_CATALOG } from '../../../src/sim/enemies/act2FoundryRoster';
 import { AFFIXES } from '../../../src/sim/items/affixes';
 import { BASES, GEMS } from '../../../src/sim/items/bases';
-import { SOCKET_PAIR_SYNERGIES } from '../../../src/sim/items/craftingParadox';
 import * as flavor from '../../../src/sim/items/flavor';
 import { ItemSchema } from '../../../src/sim/items/itemSchema';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
@@ -43,7 +42,6 @@ describe('item wording', () => {
     ['names, tells, relics and effects', { ...flavor }],
     ['bases', BASES],
     ['lenses and cue cores', GEMS],
-    ['socket pairs', SOCKET_PAIR_SYNERGIES],
     ['affixes', AFFIXES],
     ['signature relics', SIGNATURE_RELICS],
     ['Sector II relics', ACT2_TIER4_RELIC_CATALOG],

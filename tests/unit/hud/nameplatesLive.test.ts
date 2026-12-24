@@ -144,7 +144,7 @@ function makeHudState(overrides: Partial<HudState> = {}): HudState {
   return {
     flow: 'playing',
     scene: 'stacks',
-    place: 'THE STACKS // FLOOR 1',
+    place: 'THE STACKS',
     depth: 1,
     hp: 100,
     hpMax: 100,
@@ -165,7 +165,7 @@ function makeHudState(overrides: Partial<HudState> = {}): HudState {
     prompt: null,
     openStation: null,
     stock: { merchant: [], gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25 },
-    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0, bestDepth: 0 },
+    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0 },
     map: { w: 0, h: 0, tiles: [], rev: 0 },
     me: { x: 0, z: 0, angle: 0 },
     azimuth: 0,
@@ -232,12 +232,11 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     const root = enemyBars.el as unknown as StubElement;
 
     const enemies: EnemyBarView[] = [
-      { id: 1, x: 100, y: 200, pct: 90, elite: false, boss: false, name: 'DRONE', level: 8 },
-      { id: 2, x: 220, y: 200, pct: 80, elite: false, boss: false, name: 'GUARD', level: 9 },
-      { id: 3, x: 340, y: 200, pct: 70, elite: false, boss: false, name: 'PROXY FRAME', level: 10 },
-      { id: 4, x: 460, y: 200, pct: 60, elite: true, boss: false, name: 'ELITE ENFORCER', level: 11 },
-      { id: 5, x: 580, y: 200, pct: 50, elite: true, boss: false, name: 'ELITE WARDEN', level: 12 },
-      { id: 99, x: 640, y: 100, pct: 75, elite: true, boss: true, name: 'UNREGISTERED UNIT', level: 13 },
+      { id: 1, x: 100, y: 200, pct: 90, elite: false, name: 'DRONE', level: 8 },
+      { id: 2, x: 220, y: 200, pct: 80, elite: false, name: 'GUARD', level: 9 },
+      { id: 3, x: 340, y: 200, pct: 70, elite: false, name: 'PROXY FRAME', level: 10 },
+      { id: 4, x: 460, y: 200, pct: 60, elite: true, name: 'ELITE ENFORCER', level: 11 },
+      { id: 5, x: 580, y: 200, pct: 50, elite: true, name: 'ELITE WARDEN', level: 12 },
     ];
 
     enemyBars.update(
@@ -261,11 +260,6 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     check(3, 'LV 10', 'even', THREAT_BAND_HEX.even);
     check(4, 'LV 11', 'elevated', THREAT_BAND_HEX.elevated);
     check(5, 'LV 12', 'danger', THREAT_BAND_HEX.danger);
-
-    const bossLv = root.querySelector('[data-testid=boss-bar-level]');
-    expect(bossLv?.textContent).toBe('LV 13');
-    expect(bossLv?.getAttribute('data-threat-band')).toBe('danger');
-    expect(bossLv?.style.getPropertyValue('color')).toBe(THREAT_BAND_HEX.danger);
   });
 
   test('renders thin Energy sub-bar only for enemies with energy, shield, or caster state', () => {
@@ -274,20 +268,19 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     const root = enemyBars.el as unknown as StubElement;
 
     const enemies: EnemyBarView[] = [
-      { id: 10, x: 150, y: 220, pct: 85, elite: false, boss: false, name: 'BRUISER' },
+      { id: 10, x: 150, y: 220, pct: 85, elite: false, name: 'BRUISER' },
       {
         id: 11,
         x: 300,
         y: 220,
         pct: 60,
         elite: true,
-        boss: false,
+
         name: 'CASTER',
         caster: true,
         energyPct: 42,
       },
-      { id: 12, x: 450, y: 220, pct: 100, elite: false, boss: false, name: 'SHIELDED', shieldPct: 0 },
-      { id: 13, x: 600, y: 120, pct: 90, elite: true, boss: true, name: 'UNREGISTERED UNIT', energyPct: 55 },
+      { id: 12, x: 450, y: 220, pct: 100, elite: false, name: 'SHIELDED', shieldPct: 0 },
     ];
 
     enemyBars.update(makeHudState({ enemyBars: enemies }));
@@ -309,10 +302,6 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     expect(shielded?.querySelector('[data-testid=ebar-energy-fill]')?.style.getPropertyValue('width')).toBe(
       '0%',
     );
-
-    const bossEnergy = root.querySelector('[data-testid=boss-bar-energy]');
-    expect(bossEnergy?.hidden).toBe(false);
-    expect(bossEnergy?.querySelector('.boss-energy-fill')?.style.getPropertyValue('width')).toBe('55%');
   });
 
   test('runs deoverlapNameplates, caps visible overhead nameplates to 12 by priority, and culls > 14m', () => {
@@ -327,7 +316,7 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
       y: 300,
       pct: 90 - i * 3,
       elite: i === 2,
-      boss: false,
+
       name: `ENEMY_${i + 1}`,
       level: 10,
       distance: 6 + (i % 5),
@@ -339,7 +328,7 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
       y: 300,
       pct: 10,
       elite: false,
-      boss: false,
+
       name: 'FAR_ENEMY',
       distance: 16,
     });
@@ -374,15 +363,14 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     }
   });
 
-  test('settings.enemyNameplates hides regular overhead nameplates while keeping Boss HUD bar visible', () => {
+  test('settings.enemyNameplates hides the overhead nameplates and shows them again', () => {
     installDom();
     const enemyBars = createEnemyBars();
     const root = enemyBars.el as unknown as StubElement;
 
     const enemies: EnemyBarView[] = [
-      { id: 1, x: 200, y: 240, pct: 70, elite: false, boss: false, name: 'TROOPER', level: 10 },
-      { id: 2, x: 350, y: 240, pct: 55, elite: true, boss: false, name: 'CAPTAIN', level: 11 },
-      { id: 3, x: 640, y: 80, pct: 82, elite: true, boss: true, name: 'UNREGISTERED UNIT', level: 13 },
+      { id: 1, x: 200, y: 240, pct: 70, elite: false, name: 'TROOPER', level: 10 },
+      { id: 2, x: 350, y: 240, pct: 55, elite: true, name: 'CAPTAIN', level: 11 },
     ];
 
     enemyBars.update(
@@ -393,12 +381,10 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     );
 
     const layer = root.querySelector('[data-testid=enemy-nameplates-layer]');
-    const bossBar = root.querySelector('.boss-bar');
     expect(layer?.hidden).toBe(false);
     expect(root.querySelectorAll('[data-testid=enemy-nameplate]').filter((c) => !c.hidden)).toHaveLength(2);
-    expect(bossBar?.hidden).toBe(false);
 
-    // Toggle enemyNameplates OFF: overhead layer & cards hide, boss bar remains visible.
+    // Toggle enemyNameplates OFF: overhead layer & cards hide.
     enemyBars.update(
       makeHudState({
         settings: { ...DEFAULT_SETTINGS, enemyNameplates: false },
@@ -408,8 +394,6 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
 
     expect(layer?.hidden).toBe(true);
     expect(root.querySelectorAll('[data-testid=enemy-nameplate]').filter((c) => !c.hidden)).toHaveLength(0);
-    expect(bossBar?.hidden).toBe(false);
-    expect(root.querySelector('.boss-name')?.textContent).toBe('UNREGISTERED UNIT');
 
     // Toggle back ON: overhead nameplates render again cleanly.
     enemyBars.update(
@@ -436,7 +420,7 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
         y: 250 + (frame % 3),
         pct: Math.max(5, 100 - ((frame + i) % 90)),
         elite: i % 4 === 0,
-        boss: false,
+
         name: `UNIT_${i}`,
         level: 9 + (i % 4),
         energyPct: i % 2 === 0 ? 50 : undefined,
@@ -458,7 +442,7 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
         y: 260,
         pct: 75,
         elite: i % 3 === 0,
-        boss: false,
+
         name: `UNIT_${i}`,
         level: 11,
         energyPct: 60,
@@ -477,10 +461,10 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     const root = enemyBars.el as unknown as StubElement;
 
     const enemies: EnemyBarView[] = [
-      { id: 101, x: 1180, y: 120, pct: 80, elite: false, boss: false, name: 'MINIMAP_OVERLAP', level: 10 },
-      { id: 102, x: 1060, y: 235, pct: 70, elite: true, boss: false, name: 'MINIMAP_CORNER', level: 11 },
-      { id: 103, x: 640, y: 360, pct: 65, elite: false, boss: false, name: 'CENTER_ENEMY', level: 10 },
-      { id: 104, x: 1180, y: 300, pct: 55, elite: false, boss: false, name: 'BELOW_MINIMAP', level: 10 },
+      { id: 101, x: 1180, y: 120, pct: 80, elite: false, name: 'MINIMAP_OVERLAP', level: 10 },
+      { id: 102, x: 1060, y: 235, pct: 70, elite: true, name: 'MINIMAP_CORNER', level: 11 },
+      { id: 103, x: 640, y: 360, pct: 65, elite: false, name: 'CENTER_ENEMY', level: 10 },
+      { id: 104, x: 1180, y: 300, pct: 55, elite: false, name: 'BELOW_MINIMAP', level: 10 },
     ];
 
     enemyBars.update(makeHudState({ enemyBars: enemies }));

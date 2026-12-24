@@ -66,7 +66,6 @@ function signatureOf(
     model.kills,
     model.deaths,
     model.sectorsCleared,
-    model.bestDepth,
     model.currentSectorNumber,
     model.scrip,
     model.tape,

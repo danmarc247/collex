@@ -4,7 +4,6 @@
  */
 import { describe, expect, test } from 'vitest';
 import * as outpost from '../../../src/sim/economy/outpostServices';
-import type { Item } from '../../../src/sim/items';
 import * as paradox from '../../../src/sim/items/craftingParadox';
 
 describe('outpost services', () => {
@@ -80,11 +79,6 @@ describe('Paradox crafting', () => {
   });
 
   test('schemas accept known values and reject unknown ones', () => {
-    for (const id of paradox.LENS_EFFECT_IDS)
-      expect(paradox.LensEffectSchema.safeParse(id).success).toBe(true);
-    for (const id of paradox.CUE_EFFECT_IDS) expect(paradox.CueEffectSchema.safeParse(id).success).toBe(true);
-    expect(paradox.LensEffectSchema.safeParse('missed_mark').success).toBe(false);
-    expect(paradox.CueEffectSchema.safeParse('sodium_overdrive').success).toBe(false);
     expect(paradox.SocketSlotKindSchema.safeParse('gem').success).toBe(false);
     expect(paradox.ParadoxDownsideStatSchema.safeParse('selfDamagePctOnCrit').success).toBe(true);
     expect(paradox.ParadoxDownsideStatSchema.safeParse('damage').success).toBe(false);
@@ -93,28 +87,8 @@ describe('Paradox crafting', () => {
     }
   });
 
-  test('gem effects come from the item, and only from the matching kind', () => {
-    const lens = { kind: 'lens', base: 'none', effects: ['industrial_cyan'] } as unknown as Item;
-    const cue = { kind: 'cue', base: 'none', effects: ['second_take'] } as unknown as Item;
-    expect([paradox.resolveGemLensEffect(lens), paradox.resolveGemCueEffect(lens)]).toEqual([
-      'industrial_cyan',
-      null,
-    ]);
-    expect([paradox.resolveGemLensEffect(cue), paradox.resolveGemCueEffect(cue)]).toEqual([
-      null,
-      'second_take',
-    ]);
-    expect([paradox.isLensEffectId('second_take'), paradox.isCueEffectId('second_take')]).toEqual([
-      false,
-      true,
-    ]);
-  });
-
   test('lookup maps hold every catalog entry in catalog order', () => {
     expect([...paradox.PARADOX_AFFIX_BY_ID.values()]).toEqual([...paradox.PARADOX_AFFIX_CATALOG]);
-    expect([...paradox.SOCKET_PAIR_SYNERGY_BY_KEY.values()]).toEqual([...paradox.SOCKET_PAIR_SYNERGIES]);
-    const first = paradox.SOCKET_PAIR_SYNERGIES[0];
-    expect([...paradox.SOCKET_PAIR_SYNERGY_BY_KEY.keys()][0]).toBe(`${first?.lens}+${first?.cue}`);
   });
 
   test('locked items and missing currency stop crafting', () => {

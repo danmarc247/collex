@@ -6,9 +6,9 @@ import type { StoryDirector } from './index';
 /** Knowledge that comes from playing on, on top of what was learned: `passive()` in globals.ink. */
 export function knowledgeOf(
   learned: number,
-  run: { readonly deaths: number; readonly friction: number; readonly bestDepth: number },
+  run: { readonly deaths: number; readonly friction: number },
 ): number {
-  const passive = Math.min(25, run.deaths * 2 + Math.floor(run.friction / 4) + run.bestDepth);
+  const passive = Math.min(25, run.deaths * 2 + Math.floor(run.friction / 4));
   return Math.min(100, learned + passive);
 }
 
@@ -19,7 +19,6 @@ export function finaleFacts(director: StoryDirector, variable: (name: string) =>
     knowledge: knowledgeOf(variable('knowledge'), {
       deaths: variable('deaths'),
       friction: variable('friction'),
-      bestDepth: variable('best_depth'),
     }),
     chapter16Told: seen.has(16),
     pivot:

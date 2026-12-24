@@ -146,7 +146,6 @@ describe('Hub sector when a game starts', () => {
         kills: 40,
         deaths: 1,
         sectorsCleared: 2,
-        bestDepth: 0,
         compliance: 0,
         friction: 0,
         fellFor: 0,
@@ -305,15 +304,15 @@ describe('Each hub announces its own name', () => {
     assert.equal(new Set([0, 1, 2, 3, 4].map((d) => placeName('hub', d))).size, 5, 'five hubs, five names');
   });
 
-  test('the finale has its own name without renaming ordinary Stacks floors', () => {
+  test('the finale has its own name without renaming the Stacks preview', () => {
     assert.equal(placeName('stacks', 0, 'wet_room_finale'), 'SUB-LEVEL 00 // CONDENSER PLENUM');
-    assert.equal(placeName('stacks', 3, 'bloom_gallery'), 'THE STACKS // FLOOR 3');
+    assert.equal(placeName('stacks', 1, 'bloom_gallery'), 'THE STACKS');
   });
 
   test('Other places keep their names; the stacks name carries the floor', () => {
     assert.equal(placeName('tenement', 0), 'TENEMENT ROW');
     assert.equal(placeName('foundry', 0), 'FOUNDRY VAULTS');
-    assert.equal(placeName('stacks', 3), 'THE STACKS // FLOOR 3');
+    assert.equal(placeName('stacks', 1), 'THE STACKS');
     assert.equal(placeName('reference', 0), 'REFERENCE');
   });
 });

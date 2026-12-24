@@ -4,6 +4,7 @@ import { createCurrencies, createPlace, createStreak } from './currencies';
 import { setStyle } from './dom';
 import { createLevelUpLine } from './levelUp';
 import type { Part } from './part';
+import { createPointCard } from './pointCard';
 import { createPrologueBanner } from './prologueBanner';
 import { createProvingReadout } from './provingReadout';
 import { createSectorClearanceHud } from './sectorClearanceHud';
@@ -77,7 +78,7 @@ export function registerPlayWidgets(
       const next = s.boss ?? null;
       if (next === prevBoss) return;
       prevBoss = next;
-      bossHud.update(next);
+      bossHud.update(next, s.character?.level);
     },
     dispose: () => bossHud.dispose(),
   };
@@ -95,6 +96,7 @@ export function registerPlayWidgets(
   );
   add('tc', 50, 'level-up', createLevelUpLine());
   add('tr', 10, 'proving', provingPart);
+  add('tr', 20, 'point', createPointCard());
   add('bl', 10, 'status', statusChipsPart);
   add('bl', 20, 'bars', createBars());
   add('bl', 30, 'meters', createMeters());

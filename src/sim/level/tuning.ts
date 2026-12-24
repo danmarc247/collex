@@ -331,8 +331,8 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     cameraPosts: [2, 5],
   },
   stacks: {
-    /** growing-sectors: Stacks floor 0; every deeper floor uses STACKS_SCALING.cappedSize. */
-    size: 186,
+    /** One floor, for the Debug previews of Sectors III to V. At this side its enemies reach MAX_SPAWNS. */
+    size: 196,
     minLeaf: 12,
     maxLeaf: 22,
     minRoom: 7,
@@ -357,25 +357,6 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
   },
 };
 
-/** Stacks growth per depth. */
-export const STACKS_SCALING = {
-  /**
-   * Side of every Stacks floor from 1 on (growing-sectors): the side at which the Stacks spawn
-   * target reaches MAX_SPAWNS. Derived from 40 seeds (19 Dec 2026): median floor share about 0.63,
-   * so 186 gives a target of about 571 and 196 about 628 (capped at 600). From this floor on the
-   * total stays at the cap and pressure rises through pack size and elites only.
-   */
-  cappedSize: 196,
-  spawnsPerDepth: 24,
-  /** Pack size bounds grow by one every this many floors. */
-  packStepDepth: 2,
-  maxPack: 16,
-  /** From this depth on the staging shows: plywood floors, scaffolds, flats. */
-  stagingDepth: 4,
-  plywoodPerDepth: 0.06,
-  maxPlywood: 0.5,
-} as const;
-
 /**
  * Cave interiors (`labyrinth.ts`): chance per sector that some plain combat chambers get a
  * cellular-automata rock interior and the share of eligible chambers that get one. The automaton is
@@ -383,9 +364,6 @@ export const STACKS_SCALING = {
  */
 export const LABYRINTH = {
   sectorChance: { tenement: 0.3, foundry: 0.4, stacks: 0.35 } as Record<SectorTheme, number>,
-  /** From this stacks depth on, every floor rolls the higher chance below. */
-  deepStacksDepth: 3,
-  deepStacksChance: 0.55,
   roomChance: 0.7,
   minRoomSide: 9,
   /** Cells within this hex distance of the chamber centre always stay floor. */

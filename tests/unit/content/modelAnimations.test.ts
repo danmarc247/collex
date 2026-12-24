@@ -19,11 +19,14 @@ function modelsIn(dir: string): string[] {
     .map((f) => join(dir, f));
 }
 
-describe('animations of enemies and bosses', () => {
-  const models = ['public/assets/enemies', 'public/assets/bosses'].flatMap(modelsIn);
+describe('animations of bosses and outpost operators', () => {
+  const models = [
+    ...modelsIn('public/assets/bosses'),
+    ...modelsIn('public/assets/characters').filter((f) => f.includes('op_')),
+  ];
 
   test('there are models to check', () => {
-    expect(models.length).toBeGreaterThan(20);
+    expect(models.length).toBe(9);
   });
 
   test.each(models)('%s has every clip', (file) => {

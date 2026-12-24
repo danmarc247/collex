@@ -69,7 +69,7 @@ describe('story walks', () => {
       knowledge: 95,
       has_pen: true,
     },
-    hard: { trust_proptable: 8, friction: 60, deaths: 6, best_depth: 12, knowledge: 80 },
+    hard: { trust_proptable: 8, friction: 60, deaths: 6, knowledge: 80 },
   };
 
   for (const def of CHAPTERS) {

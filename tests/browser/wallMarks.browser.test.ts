@@ -113,7 +113,7 @@ async function stage(
   const rig = createCameraRig(W / H, { testMode: true });
   const quality = { ...QUALITY.mid, rainStreaks: 0 };
   const ctx = { scene, renderer, quality, camera: rig.camera, testMode: true, reducedMotion: true };
-  const effectPreview = preview && { tint() {}, dodging: () => false, draw: (fx: Fx) => preview(fx, at) };
+  const effectPreview = preview && { tint() {}, dodgeStep: () => null, draw: (fx: Fx) => preview(fx, at) };
   const pipeline = createPipeline(renderer, scene, rig.camera, quality);
   const level = createLevelView(ctx, sim);
   const actors = createActorsView({ ...ctx, effectPreview } as ViewContext, sim);

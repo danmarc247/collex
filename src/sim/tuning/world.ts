@@ -45,10 +45,9 @@ export const HAZARD = { tickSteps: 30 } as const;
 
 export const TRAVEL = {
   respawnScripLoss: 0.2,
-  /** Item level for hub restocks: base + per sector cleared + per stacks floor reached. */
+  /** Item level for hub restocks: base + per sector cleared. */
   restockBase: 1,
   restockPerSector: 0.75,
-  restockPerDepth: 1.2,
 } as const;
 
 /** Flow-field range in cost units (2 per straight cell, 3 per diagonal). */
@@ -56,7 +55,7 @@ export const NAV = { maxCost: 2 * 60, straight: 2, diagonal: 3 } as const;
 
 /** Lines the simulation emits in bark events. */
 export const BARKS = {
-  leash: { speaker: 'understudy', line: '...line?' },
-  summon: { speaker: 'understudy', line: 'Places, everyone.' },
-  frozen: { speaker: 'intercom', line: 'Sorry. Sorry. Going again from the top.' },
+  leash: { speaker: 'understudy', line: 'Target lost. Returning to post.' },
+  summon: { speaker: 'understudy', line: 'All units, converge.' },
+  frozen: { speaker: 'intercom', line: 'Sorry. Sorry. Restarting the cycle.' },
 } as const;

@@ -42,6 +42,10 @@ export const SKILL_DOCK_LABELS: Record<SkillId, string> = {
   telemetry_ping: 'PING',
   void_shutter: 'SHUTTER',
   rebar_sweep: 'SWEEP',
+  rail_lock: 'LOCK',
+  return_policy: 'RETURN',
+  slurry_trench: 'TRENCH',
+  capacitor_overdrive: 'DRIVE',
 };
 export const WEAPON_DOCK_LABELS: Record<WeaponClass, string> = {
   halberd: 'SONIC',

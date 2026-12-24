@@ -19,6 +19,7 @@ import * as THREE from 'three';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHARACTERS = path.join(ROOT, 'public', 'assets', 'characters');
+/** The gallop has twice as many: its paws are down for five frames only. */
 const FPS = 30;
 const DEG = Math.PI / 180;
 const X = new THREE.Vector3(1, 0, 0);
@@ -53,10 +54,13 @@ for (const s of ['l', 'r'])
     BONES.push(`${b}.${s}`);
 const BIND = Object.fromEntries(BONES.map((b) => [b, bind(b)]));
 
+/** Where the drawn paws end in the T-pose, on the left. They are one piece with shin and forearm. */
+const PAW = { fore: [0.87, 1.11, 0], hind: [0.17, 0.007, 0.065] };
+
 /**
  * One pose. `hip` height, `z` shift, `pitch` of the spine (90 is level), `arch` between hips and
  * chest, `look` of the head (0 is level), `yaw` of the head, `roll` of the body; `feet` holds the
- * ankle or wrist of each leg as [forward, up] in metres from where it stands at rest.
+ * paw of each leg as [forward, up] in metres from where it stands at rest.
  */
 function solve({ hip = 0.47, z = 0, pitch = 84, arch = 0, look = 8, yaw = 0, roll = 0, feet = {} }) {
   const world = {};
@@ -75,16 +79,23 @@ function solve({ hip = 0.47, z = 0, pitch = 84, arch = 0, look = 8, yaw = 0, rol
   const aim = (bone, from, dir) =>
     new THREE.Quaternion().setFromUnitVectors(from, dir.clone().normalize()).multiply(BIND[bone].q);
   for (const s of ['l', 'r']) {
-    for (const [leg, chain, owner, rest, bend, lift] of [
-      ['fore', ['upperarm', 'lowerarm', 'wrist', 'hand'], 'chest', 0.4, -1, 0.17],
-      ['hind', ['upperleg', 'lowerleg', 'foot', 'toes'], 'hips', -0.36, 1, 0.14],
+    for (const [leg, chain, owner, rest, bend] of [
+      ['fore', ['upperarm', 'lowerarm', 'wrist', 'hand'], 'chest', 0.44, -1],
+      ['hind', ['upperleg', 'lowerleg', 'foot', 'toes'], 'hips', -0.34, 1],
     ]) {
       const [a, b, c, d] = chain.map((n) => `${n}.${s}`);
       const [fz, fy] = feet[`${leg}.${s}`] ?? [0, 0];
       const start = place(a, owner);
-      const goal = new THREE.Vector3(BIND[a].p.x * (leg === 'fore' ? 0.85 : 1), lift + fy, rest + fz);
+      const goal = new THREE.Vector3(
+        BIND[a].p.x * (leg === 'fore' ? 0.85 : 1),
+        max(0, fy) + 0.025,
+        rest + fz,
+      );
       const la = BIND[a].p.distanceTo(BIND[b].p);
-      const lb = BIND[b].p.distanceTo(BIND[c].p);
+      const tip = new THREE.Vector3(...PAW[leg]);
+      if (s === 'r') tip.x *= -1;
+      tip.sub(BIND[b].p);
+      const lb = tip.length();
       const to = goal.sub(start);
       const reach = THREE.MathUtils.clamp(to.length(), 0.06, (la + lb) * 0.995);
       to.normalize();
@@ -96,7 +107,7 @@ function solve({ hip = 0.47, z = 0, pitch = 84, arch = 0, look = 8, yaw = 0, rol
       const lower = to.clone().multiplyScalar(reach).sub(upper.clone().multiplyScalar(la)).normalize();
       const dirOf = (n, m) => BIND[m].p.clone().sub(BIND[n].p).normalize();
       world[a] = aim(a, dirOf(a, b), upper);
-      world[b] = aim(b, dirOf(b, c), lower);
+      world[b] = aim(b, tip.normalize(), lower);
       // Paw: hangs a little back while lifted.
       const paw = new THREE.Vector3(0, -1, leg === 'hind' ? 0.75 : 0.1 - max(0, fy) * 3);
       world[c] = leg === 'hind' ? aim(c, dirOf(c, d), paw) : aim(c, dirOf(c, d), paw);
@@ -108,16 +119,23 @@ function solve({ hip = 0.47, z = 0, pitch = 84, arch = 0, look = 8, yaw = 0, rol
 }
 
 const TAU = PI * 2;
-/** Foot path of a cycle: on the floor for `duty` of it, moving back, then lifted forward. */
-const stride = (phase, length, height, duty) => {
+/**
+ * Foot path of a cycle: on the floor for `duty` of it, moving back, then lifted forward. `snap` lifts
+ * and lands it steeply and lets it swing on backwards for a moment, as a fast paw does.
+ */
+const stride = (phase, length, height, duty, snap) => {
   const p = ((phase % 1) + 1) % 1;
   if (p < duty) return [length * (0.5 - p / duty), 0];
   const k = (p - duty) / (1 - duty);
-  return [length * (ease(k) - 0.5), height * sin(k * PI)];
+  const carry = snap ? 0.35 * ((length * (1 - duty)) / duty) * (k * (1 - k) * (2 * k - 1)) : 0;
+  return [length * (ease(k) - 0.5) + carry, height * sin(k * PI) ** (snap ? 0.5 : 1)];
 };
-const gait = (t, length, height, duty, phases) =>
+const gait = (t, length, height, duty, phases, snap = false) =>
   Object.fromEntries(
-    ['fore.l', 'fore.r', 'hind.l', 'hind.r'].map((f, i) => [f, stride(t + phases[i], length, height, duty)]),
+    ['fore.l', 'fore.r', 'hind.l', 'hind.r'].map((f, i) => [
+      f,
+      stride(t + phases[i], length, height, duty, snap),
+    ]),
   );
 
 /** Clip name to [seconds, pose at t in 0..1]. */
@@ -157,14 +175,15 @@ const CLIPS = {
       feet: gait(t, 0.3, 0.09, 0.62, [0, 0.5, 0.75, 0.25]),
     }),
   ],
+  // A gallop: each paw is down for a fifth of the time, so a dog's cadence carries it at 4.5 m/s.
   Hound_Run: [
-    0.44,
+    0.45,
     (t) => ({
       hip: 0.43 + 0.045 * sin(t * TAU),
       pitch: 84 + 7 * cos(t * TAU),
       arch: 13 * sin(t * TAU + 0.6),
       look: 4,
-      feet: gait(t, 0.52, 0.15, 0.4, [0, 0.12, 0.5, 0.6]),
+      feet: gait(t, 0.52, 0.15, 0.19, [0, 0.12, 0.5, 0.6], true),
     }),
   ],
   /** Crouch, spring with both forelegs out, land. */
@@ -248,7 +267,7 @@ const CLIPS = {
 for (const a of root.listAnimations()) a.dispose();
 const buffer = root.listBuffers()[0] ?? doc.createBuffer();
 for (const [name, [seconds, poseAt]] of Object.entries(CLIPS)) {
-  const frames = Math.round(seconds * FPS);
+  const frames = Math.round(seconds * FPS * (name === 'Hound_Run' ? 2 : 1));
   const times = Float32Array.from({ length: frames + 1 }, (_, i) => (i / frames) * seconds);
   const rot = Object.fromEntries(BONES.map((b) => [b, []]));
   const hips = [];

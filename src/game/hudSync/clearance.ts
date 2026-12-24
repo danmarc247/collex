@@ -1,6 +1,7 @@
 /** The clearance gauge of a level: how many hostiles are left, the exit, the boss and the floor counter. */
 import type { TraitRecord } from 'koota';
 import type { SceneId } from '../../sim/actions';
+import { openingHostiles } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
 import {
   type ClearanceHudMode,
@@ -51,7 +52,7 @@ export function createClearanceFeed() {
       }
       const remaining = enemies.alive;
       if (levelChanged || lastScene !== run.scene) {
-        initial = Math.max(remaining, sim.level.spawns.length);
+        initial = Math.max(remaining, openingHostiles(sim.level));
       } else if (remaining > initial) {
         initial = remaining;
       }

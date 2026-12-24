@@ -51,7 +51,7 @@ function place(g: THREE.BufferGeometry, angle: number, distance: number, part: n
 }
 
 const mirrored = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
-  const m = g.toNonIndexed();
+  const m = g.index ? g.toNonIndexed() : g;
   const pos = m.getAttribute('position');
   const nrm = m.getAttribute('normal');
   // Mirror, then swap two corners of each triangle so that its front stays outside.
@@ -65,7 +65,7 @@ const mirrored = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
       a.setXYZ(i + 1, a.getX(i + 2), a.getY(i + 2), a.getZ(i + 2));
       a.setXYZ(i + 2, x, y, z);
     }
-  g.dispose();
+  if (m !== g) g.dispose();
   return m;
 };
 

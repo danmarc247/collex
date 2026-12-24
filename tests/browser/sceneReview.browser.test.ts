@@ -16,7 +16,7 @@ test.skipIf(!shots)(
   async () => {
     const sim = makeSim({ scene: 'tenement', seed: 3, skipPrologue: true });
     const actualSeed = sectorSeed('tenement', sim.level.seed, 0);
-    expect(labyrinthActive('tenement', actualSeed, 0)).toBe(true);
+    expect(labyrinthActive('tenement', actualSeed)).toBe(true);
     const rooms = sim.level.rooms.filter((r) => r.kind !== 'corridor');
     const ids = labyrinthRooms(
       rooms.map((r) => ({ ...r, template: r.anchor })),

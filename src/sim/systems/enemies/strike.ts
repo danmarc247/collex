@@ -18,6 +18,7 @@ import { attackDamage } from '../enemyStats';
 import { angleDiff, type EnemyExtra, emit, must, type SimInternal } from '../internal';
 import { gapLevelOf } from '../levelGap';
 import { paintAt } from '../paint';
+import { fireBurst } from '../supportRoles/burst';
 import { getSmelterHeatMap } from './foundry';
 import { initializeLiveEnemies } from './initialize';
 import { type EnemyRec, STEP_S, TAU } from './shared';
@@ -309,6 +310,12 @@ export function strikeStep(
     case 'zap':
       if (first)
         spawnEnemyProjectile(sim, 'zap', e, pos.x + sin * radius, pos.z + cos * radius, fac.angle, dmg, 0, 0);
+      break;
+    case 'burst':
+      fireBurst(sim, e, E.stateSteps, pos, fac.angle, dmg, (a, damage, ttl) => {
+        const [x, z] = [pos.x + sin * radius, pos.z + cos * radius];
+        spawnEnemyProjectile(sim, 'zap', e, x, z, a, damage, 0, 0, undefined, undefined, ttl);
+      });
       break;
     case 'boss':
       if (E.attack === 0) {

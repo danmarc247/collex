@@ -18,8 +18,7 @@ VAR seen = ()
 VAR scene = "hub"        // hub | tenement | foundry | stacks | reference
 VAR station = ""         // merchant | gaffer | supervisor | vending | proptable | dubbing | gate | exit | ""
 VAR zone = ""            // zone id, e.g. wet_room_finale; "" where the level has none
-VAR depth = 0            // current Stacks floor or zero-based outpost index
-VAR best_depth = 0       // deepest Stacks floor ever reached
+VAR depth = 0            // zero-based outpost index in a hub
 VAR sectors = 0          // sectors cleared
 VAR deaths = 0
 VAR kills = 0
@@ -87,7 +86,7 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 
 // The part of "what K-04 knows" that the world teaches by itself.
 === function passive()
-~ return MIN(25, deaths * 2 + friction / 4 + best_depth)
+~ return MIN(25, deaths * 2 + friction / 4)
 
 === function know()
 ~ return MIN(100, knowledge + passive())
@@ -252,15 +251,15 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 - 2: ~ return at("merchant") && (sectors >= 1 || deaths >= 1)
 - 3: ~ return scene == "foundry" || (in_sector() && kills >= 40)
 - 4: ~ return in_sector() && sectors >= 2 && (seen ? ch01)
-- 5: ~ return (zone_sector() >= 3 || (scene == "stacks" && best_depth >= 2)) && know() >= 20
+- 5: ~ return zone_sector() >= 3 && know() >= 20
 - 6: ~ return at("supervisor") && (trust_supervisor >= 4 || know() >= 25)
 - 7: ~ return at("gaffer") && (deaths >= 2 || friction >= 20)
-- 8: ~ return (zone_sector() >= 3 || scene == "foundry" || scene == "stacks") && sectors >= 3 && know() >= 30
-- 9: ~ return (zone_sector() >= 4 || (scene == "stacks" && best_depth >= 5)) && know() >= 35
+- 8: ~ return (zone_sector() >= 3 || scene == "foundry") && sectors >= 3 && know() >= 30
+- 9: ~ return zone_sector() >= 4 && know() >= 35
 - 10: ~ return in_sector() && compliance >= 55 && kills >= 150
 - 11: ~ return at("proptable") && know() >= 40
 - 12: ~ return at("dubbing") && (know() >= 45 || trust_dubbing >= 5)
-- 13: ~ return (zone_sector() >= 5 || (scene == "stacks" && best_depth >= 7)) && know() >= 55
+- 13: ~ return zone_sector() >= 5 && know() >= 55
 - 14: ~ return scene == "hub" && (depth == 3 || depth == 4) && at("supervisor") && (seen ? ch06) && know() >= 65
 - 15: ~ return scene == "hub" && depth == 4 && at("gate") && hub5_ludo_all_zones_clear && (seen ? ch14) && know() >= 80
 - 16: ~ return zone == "wet_room_finale" && (seen ? ch15)

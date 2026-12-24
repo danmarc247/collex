@@ -30,7 +30,7 @@ describe('Sector II Outpost II (hub_foundry) Operations & Heat-Shield Calibratio
     const hub = createOutpost2HubState();
     expect(hub.hubId).toBe('hub_foundry');
     expect(hub.restockTier).toBe(1);
-    expect(hub.unlockedConsumableIds).toEqual([]);
+    expect(hub.unlockedConsumableIds).toEqual(['sodium_coolant_vial']);
 
     const denied = upgradeOutpost2RestockTier(hub, 50);
     expect(denied.ok).toBe(false);
@@ -56,8 +56,6 @@ describe('Sector II Outpost II (hub_foundry) Operations & Heat-Shield Calibratio
   it('sells no consumable without an effect of its own, on any tier', () => {
     const withoutEffect = [
       'slag_guard_stim',
-      'sodium_coolant_vial',
-      'ferro_traction_cleats',
       'cryo_sodium_canister',
       'amber_condenser_cell',
       'crucible_overplate_charge',

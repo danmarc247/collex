@@ -208,13 +208,13 @@ Safest vault in the bay. Loss Prevention scans lockers and pockets, never inside
 -> DONE
 
 // ---------------------------------------------------------------------------
-// CHAPTER 13: STAGE MARKS. Deep in the Stacks, calibration grid exposed.
+// CHAPTER 13: STAGE MARKS. Below the Spire, calibration grid exposed.
 // ---------------------------------------------------------------------------
 === chapter_13
 ~ seen += ch13
 ~ learn(5)
-Shift Cycle Ten. {zone_sector() >= 5:Spire foundations, unlisted deck|Deep Stacks, Floor {best_depth}}. Mind the calibration tape. #card:CHAPTER THIRTEEN: STAGE MARKS #speaker:titlecard #sfx:slate #line:chapter_13_001
-{zone_sector() >= 5:Below the Spire|Sub-level {best_depth}}. The corridor walls here are raw composite panels—half painted to mimic weathered concrete, half stripped bare to aluminum ribbing. #speaker:stage #mood:hush #line:chapter_13_002
+Shift Cycle Ten. Spire foundations, unlisted deck. Mind the calibration tape. #card:CHAPTER THIRTEEN: STAGE MARKS #speaker:titlecard #sfx:slate #line:chapter_13_001
+Below the Spire. The corridor walls here are raw composite panels—half painted to mimic weathered concrete, half stripped bare to aluminum ribbing. #speaker:stage #mood:hush #line:chapter_13_002
 Stretched across the wet decking in crisp white tape are intersecting grid crosses leading directly from hatch to hatch, looping seamlessly back onto the same junction. #speaker:stage #line:chapter_13_003
 Where your boots splash, faint photoluminescent vector tags flicker beneath the coolant: [ORIGIN-X], [SPAWN-LOCK], [LUX-KEY]. #speaker:stage #line:chapter_13_004
 On your map, the walls give way to a grid. Six red dots wait in a line on the other side of a door. #speaker:stage #line:chapter_13_005

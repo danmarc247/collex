@@ -20,6 +20,9 @@ export const PALETTE = {
   ultraviolet: 0x7a3cff,
 } as const;
 
+/** The size the monuments of a level are measured against. The hero model itself is 1.7 m (GAME.md). */
+export const HERO_HEIGHT_M = 1.8;
+
 /** Sky, fog and ambient fill. */
 export const ATMOSPHERE = {
   background: 0x06080c,

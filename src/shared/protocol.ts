@@ -4,6 +4,7 @@
  * Zero external or layer dependencies beyond `./worldVocab` and `./ailments`.
  */
 import type { EnemyAilmentSimEvent } from './ailments';
+import type { SupportRoleEvent } from './supportRoles';
 import type {
   EnemyKind,
   FinaleCue,
@@ -126,6 +127,19 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
       radius: number;
       line?: { x: number; z: number };
     }
+  /**
+   * Something the hero set off away from the swing or the cast itself: the light cone of a Prop-Tool, or a
+   * skill that acts later or for a while. `angle` and `arc` only for the cone.
+   */
+  | {
+      type: 'heroEffect';
+      effect: 'strobe' | 'mark' | 'strike' | 'guard' | 'return' | 'zone' | 'boost';
+      x: number;
+      z: number;
+      radius: number;
+      angle?: number;
+      arc?: number;
+    }
   | { type: 'stim' }
   /** A level-up raised the highest rarity the player can find. */
   | { type: 'rarityUnlock'; tier: Tier }
@@ -158,7 +172,10 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
         | 'vent_erupt'
         | 'thermal_overheat'
         | 'heat_shield_absorb'
-        | 'heat_shield_expired';
+        | 'heat_shield_expired'
+        | 'coolant_used'
+        | 'cleats_on'
+        | 'cleats_off';
       zoneId?: string;
       x?: number;
       z?: number;
@@ -236,6 +253,7 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
       z?: number;
     }
   | EnemyAilmentSimEvent
+  | SupportRoleEvent
   | { type: 'finale'; cue: FinaleCue }
   | { type: 'affix'; affix: string; archetype?: string; x?: number; z?: number };
 

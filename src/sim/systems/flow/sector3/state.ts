@@ -1,5 +1,5 @@
-import type { Sector3ProgressContract, Sector3ProgressionOps } from '../../../content/contracts';
 import { getSectorOps } from '../../../content/registry';
+import type { Sector3ProgressContract, Sector3ProgressionOps } from '../../../content/sector3Contracts';
 import { registerSector3SaveBridge } from '../../../save/liveBridges';
 import type { ExtendedSaveData } from '../../../save/types';
 import type { Sim } from '../../../sim';

@@ -16,10 +16,15 @@ test_layer_boundaries if {
 		{"from": "src/sim/x.ts", "to": "src/game/game.ts"},
 		{"from": "src/engine/x.ts", "to": "src/shared/x.ts"},
 		{"from": "src/game/hud/character/rigViewport/x.ts", "to": "three/webgpu"},
+		{"from": "src/game/view/x.ts", "to": "src/game/story/x.ts"},
+		{"from": "src/game/story/x.ts", "to": "src/game/view/x.ts"},
+		{"from": "src/game/hud/x.ts", "to": "src/game/view/x.ts"},
+		{"from": "src/game/hud/worldMap.ts", "to": "src/game/view/x.ts"},
+		{"from": "src/game/hud/debug/x.ts", "to": "src/game/view/x.ts"},
 	]
 	violations := architecture.derived_violations with input as {"static_dependency_paths": edges}
-	count(violations) == 8
-	{v.rule | some v in violations} == {"sim-no-three", "sim-no-engine-or-game", "engine-no-game", "engine-no-sim", "view-no-hud", "hud-no-story", "hud-three-preview-only"}
+	count(violations) == 11
+	{v.rule | some v in violations} == {"sim-no-three", "sim-no-engine-or-game", "engine-no-game", "engine-no-sim", "view-no-hud", "hud-no-story", "hud-three-preview-only", "view-no-story", "story-no-projection", "hud-view-readers-only"}
 }
 
 test_three_entry_points if {

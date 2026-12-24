@@ -20,7 +20,8 @@ export interface EffectPreview {
   /** For the view, once per frame, before the live boss draws its own warnings. */
   draw(fx: Pick<Fx, 'onEvents' | 'triggerBossTelegraph' | 'syncBossTelegraph'>, frame: PreviewFrame): void;
   tint(input: PlayerGlowInput): void;
-  dodging(tick: number): boolean;
+  /** Step of the previewed roll, or null. */
+  dodgeStep(tick: number): number | null;
 }
 
 interface PreviewFrame {
@@ -35,7 +36,7 @@ export function createEffectPreview(): EffectPreview {
   const warnings = new Map<BossPatternId, { x: number; z: number }>();
   let warned = false;
   let ghostsAsked = false;
-  let ghostsUntil = -1;
+  let ghostsFrom = Number.NEGATIVE_INFINITY;
   return {
     play: (event) => void events.push(event),
     glow(id, on) {
@@ -76,12 +77,13 @@ export function createEffectPreview(): EffectPreview {
       }
       if (glows.has('low_hp')) input.hpRatio = Math.min(input.hpRatio, LOW_HP);
     },
-    dodging(tick) {
+    dodgeStep(tick) {
       if (ghostsAsked) {
         ghostsAsked = false;
-        ghostsUntil = tick + DODGE_STEPS;
+        ghostsFrom = tick;
       }
-      return tick < ghostsUntil;
+      const at = tick - ghostsFrom;
+      return at < DODGE_STEPS ? at : null;
     },
   };
 }

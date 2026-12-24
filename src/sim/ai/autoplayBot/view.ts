@@ -21,6 +21,8 @@ export interface BotView {
   nearestItemDrop: DropCandidate | null;
   isRanged: boolean;
   attackRange: number;
+  /** The enemy keeps out of reach: close in, even through its marks. */
+  pressing: boolean;
   canAttackNow: boolean;
   canDodge: boolean;
   floorHazards: FloorHazardZone[];

@@ -2,13 +2,19 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Shot from the front | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-lmux | Pending |
-| Shot from behind | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-lmux | Pending |
-| Repair | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-lmux | Pending |
-| Interrupted | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-lmux | Pending |
-| Stopped in time | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-lmux | Pending |
-| Limit | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-lmux | Pending |
-| Behind a wall | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-lmux | Pending |
-| Zone 1 stays simple | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-lmux | Pending |
-| One new role per Zone | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-lmux | Pending |
-| Pack limit | Planned check in `tests/unit/sim/tactics.test.ts` | Collex-lmux | Pending |
+| Shot from the front | `tests/unit/sim/supportRoles.test.ts` | Collex-hbji.8 | Vitest passed 2026-12-24 |
+| Shot from behind | `tests/unit/sim/supportRoles.test.ts` | Collex-hbji.8 | Vitest passed 2026-12-24 |
+| Broken guard | `tests/unit/sim/supportRoles.test.ts` | Collex-hbji.8 | Vitest passed 2026-12-24 |
+| Repair | `tests/unit/sim/supportRoles.test.ts` | Collex-hbji.9 | Vitest passed 2026-12-24 |
+| Interrupted | `tests/unit/sim/supportRoles.test.ts` | Collex-hbji.9 | Vitest passed 2026-12-24 |
+| Stopped in time | `tests/unit/sim/supportRoles.test.ts` | Collex-hbji.9 | Vitest passed 2026-12-24 |
+| Called enemies pay nothing | `tests/unit/sim/supportRoles.test.ts` | Collex-hbji.9 | Vitest passed 2026-12-24 |
+| Limit | `tests/unit/sim/supportRoles.test.ts` | Collex-hbji.9 | Vitest passed 2026-12-24 |
+| Behind a wall | `tests/unit/sim/supportRoles.test.ts` | Collex-hbji.8 | Vitest passed 2026-12-24 |
+| Zone 1 stays simple | `tests/unit/level/supportRoles.test.ts`, `supportRolesLateZones.test.ts` | Collex-hbji.10 | Vitest passed 2026-12-24 |
+| One new role per Zone | `tests/unit/level/supportRoles.test.ts`, `supportRolesLateZones.test.ts` | Collex-hbji.10 | Vitest passed 2026-12-24 |
+| Pack limit | `tests/unit/level/supportRoles.test.ts`, `supportRolesLateZones.test.ts` | Collex-hbji.10 | Vitest passed 2026-12-24 |
+| Four shapes | `tests/browser/supportRoles.browser.test.ts` | Collex-hbji.7 | Vitest passed 2026-12-24 |
+| Still marks | `tests/unit/fx/supportMarks.test.ts` | Collex-hbji.7 | Vitest passed 2026-12-24 |
+
+Each role also has a jump under Debug → REVIEW: `support-roles`. The owner has not looked at it yet (task 4.4).

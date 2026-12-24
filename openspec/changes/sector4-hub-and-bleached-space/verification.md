@@ -1,8 +1,6 @@
 # Verification Traceability: sector4-hub-and-bleached-space
 
-Planned test targets:
-- Unit suite: `hubBleach.test.ts`, `bleachedZones.test.ts` (hub calibration tier progression, photometric glare accumulation, CAD wireframe alignment snapping, cryo-lock freeze hazard determinism)
-- Browser suite: `bleachedZones.browser.test.ts` (TSL high-key white emission, wireframe grid projection, frost monolith refraction, `?forceWebGL=1`)
+Test files: `tests/unit/sim/hubBleach.test.ts`, `lateZoneHazards.test.ts`, `sectorTransitions.test.ts`, `outpostMoneyLoops.test.ts`, `tests/unit/fx/sectors/`, `tests/browser/outpostServices.browser.test.ts`, `sectorEffects.browser.test.ts` (WebGL 2).
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
@@ -33,12 +31,8 @@ Planned test targets:
 | The lamps count the warning | `tests/unit/fx/sectors/zoneHazards.test.ts` | Collex-dj57 | Vitest passed 2026-12-23 — the lamps light up one after another and all burn at the end |
 | Cover is visible | `tests/unit/fx/sectors/zoneHazards.test.ts` | Collex-dj57 | Vitest passed 2026-12-23 — plates lie exactly on the squares that hit, and they swap |
 
-## Additional checks outside the current scenarios
-
-- Photometric glare accumulation in white void — Planned unit test (bleachedZones) — TBD — Pending implementation
-- CAD wireframe grid alignment snapping and cover — Planned unit test (bleachedZones) — TBD — Pending implementation
-- Cryo-lock freezing hazard and thermal refraction pacing — Planned unit test (bleachedZones) — TBD — Pending implementation
-
 Owner review 21 on 23 December 2026 — Review again. Distinguish the Astrolabe Abyss effect from its warning before enabling all six for playtesting only.
 
 Collex-cy1p · Decision 21. Debug → REVIEW starts at the first floor device with enemies cleared. All six seed 7 worlds warn and complete a cycle within 420 steps. Six WebGL 2 checks passed with the capture enabled, including the first active amber frame and no additional shader compilation. Owner playtest pending.
+
+2026-12-24 (working tree on 6a32afdd): `tests/unit/sim/lateZoneHazards.test.ts`, `tests/unit/fx/sectors/` and, on WebGL 2, `tests/browser/sectorEffects.browser.test.ts` passed (Collex-ta5j.5, Collex-ta5j.9).

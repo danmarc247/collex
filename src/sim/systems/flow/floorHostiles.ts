@@ -22,6 +22,7 @@ export function getCachedWalkableTiles(sim: SimInternal): WalkableTileCandidate[
 export function collectLiveHostiles(sim: SimInternal): HostileTrackingInput[] {
   const hostiles: HostileTrackingInput[] = [];
   for (const e of sim.world.query(Enemy, Position)) {
+    if (sim.enemyExtra.get(e)?.called) continue;
     const pos = must(e.get(Position));
     hostiles.push({ id: e as number, x: pos.x, z: pos.z, alive: true });
   }

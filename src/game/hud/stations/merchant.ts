@@ -4,12 +4,13 @@ import { itemActionButtons } from '../itemActions';
 import { buyOffer, offer, stimOffer } from '../prices';
 import { STR } from '../strings';
 import { itemRow, offerButton, priceTag, refusalLine, type StationCtx, section, stockList } from './common';
+import { buildFieldSupplies } from './fieldSupplies';
 import { buildOutpostShop } from './outpostShop';
 
 /** What each restock tier gives; a test compares it with the rules of the simulation. */
 export const RESTOCK_TIER_EFFECTS = {
   1: 'Full repair price, heat shield up to MK-I',
-  2: 'Repairs 15% cheaper, heat shield up to MK-II',
+  2: 'Repairs 15% cheaper, heat shield up to MK-II, traction cleats',
   3: 'Repairs 30% cheaper, heat shield up to MK-III',
 } as const;
 
@@ -96,7 +97,7 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
 
   const supplySec = section(STR.outpost2.sectionSupply, tierRow);
   supplySec.setAttribute('data-testid', 'outpost2-merchant-services');
-  return [supplySec, section(STR.outpost2.sectionRepair, repairRow)];
+  return [supplySec, buildFieldSupplies(c), section(STR.outpost2.sectionRepair, repairRow)];
 }
 
 export function buildMerchant(c: StationCtx): HTMLElement[] {

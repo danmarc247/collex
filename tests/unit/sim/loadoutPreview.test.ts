@@ -226,16 +226,19 @@ describe('Skill preview', () => {
 
       const key = `skill${slot + 1}` as 'skill1' | 'skill2' | 'skill3' | 'skill4';
       hold();
-      const first = run(sim, actions({ [key]: true, aimX: 12, aimZ: 20 }), 1);
+      // Skills with an aim point land on the target.
+      const aim = { aimX: 12, aimZ: 13 };
+      const first = run(sim, actions({ [key]: true, ...aim }), 1);
       expect(100 - playerRec(sim).energy).toBeCloseTo(shown.energyCost, 0);
       expect(Math.abs((loadout.slots[slot]?.rechargeSteps ?? 0) - shown.cooldownSteps)).toBeLessThanOrEqual(
         1,
       );
-      const rest = run(sim, actions({ aimX: 12, aimZ: 20 }), 70, hold);
+      const rest = run(sim, actions(aim), 70 + (SKILL_DEFS[id].lastsSteps ?? 0), hold);
       const hits = ofType([...first, ...rest], 'hit')
         .map((l) => l.ev)
         .filter((ev) => !ev.player);
-      expect(hits).toHaveLength(shown.hitsPerCast);
+      // Return Policy hits once per returned shot, and nobody shoots here.
+      expect(hits).toHaveLength(SKILL_DEFS[id].delivery === 'reflect' ? 0 : shown.hitsPerCast);
       for (const h of hits.filter((x) => !x.crit)) expect(h.amount).toBeCloseTo(shown.hit, 0);
       expect(shown.dps).toBeCloseTo((shown.averageHit * shown.hitsPerCast * 60) / shown.cooldownSteps, 6);
     });

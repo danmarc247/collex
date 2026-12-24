@@ -14,7 +14,7 @@ Tool: `@gltf-transform/cli@4.5.1` (`npx gltf-transform ...`). Input from `assets
 3. Optimize with explicit flags (see below).
 4. Validate: `npx gltf-transform validate out.glb` must report 0 errors.
 5. Inspect: `npx gltf-transform inspect out.glb` and check that skins, clip count and node names survived.
-   Then lint against the class budget: `node scripts/asset-lint.mjs out.glb <hero|character|prop|kit>` (skill `content-standards`).
+   Then lint against the class budget: `node scripts/asset-lint.mjs out.glb <hero|grunt|heavy|boss|npc|parts|prop|kit>` (skill `content-standards`).
 6. Write to `public/assets/` with a content hash in the name and add an entry (path, bytes, tier) to the asset manifest used by the loader.
 
 ## Optimize flags

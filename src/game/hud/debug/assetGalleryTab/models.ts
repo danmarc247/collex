@@ -1,7 +1,6 @@
 import { ANIMS, CHARACTERS } from '../../../../engine/assets/manifest';
+import { REVIEW_MODELS } from '../../../view/actorReview/registry';
 import { bossSpecForSector, bossSpecForTileset } from '../../../view/actors/bossModels';
-import { ENEMY_ARCHETYPE_GLBS, type EnemyRole } from '../../../view/actors/enemyModels';
-import { WEAPON_GLBS } from '../../../view/actors/weaponModels';
 import { TILESET_LANDMARKS } from '../../../view/level/murals';
 import { propSpecsFor } from '../../../view/level/props/tilesetProps';
 import { type SectorIndex, TILESET_IDS, TILESETS, type TilesetId } from '../../../view/level/tilesets';
@@ -70,28 +69,11 @@ export function appendModels(items: GalleryItem[]): void {
   }
 
   // 4. ENEMIES
-  const enemyEntries: {
-    id: string;
-    filename: string;
-    path: string;
-    role: EnemyRole;
-    heightLabel: string;
-    note: string;
-  }[] = [
-    ...Object.entries(ENEMY_ARCHETYPE_GLBS).map(([id, spec]) => ({
-      id,
-      filename: spec.filename,
-      path: spec.path,
-      role: spec.role,
-      heightLabel: `${spec.targetHeight.toFixed(2)}m`,
-      note: `Archetype: ${id}`,
-    })),
-  ].sort((a, b) => a.filename.localeCompare(b.filename));
-
-  for (const enemy of enemyEntries) {
+  for (const enemy of REVIEW_MODELS.filter((m) => m.body.type === 'kit')) {
+    const filename = enemy.file.split('/').pop() ?? enemy.id;
     items.push({
       category: 'ENEMIES',
-      searchText: `${enemy.id} ${enemy.filename} ${enemy.role} ${enemy.note} enemy glb`.toLowerCase(),
+      searchText: `${enemy.id} ${filename} named enemy part kit glb`.toLowerCase(),
       render: () =>
         h(
           'div',
@@ -101,14 +83,10 @@ export function appendModels(items: GalleryItem[]): void {
             'div',
             { class: 'dbg-card-head' },
             chip('ENEMY GLB', 'type'),
-            chip(enemy.role.toUpperCase(), 'live'),
-            chip(enemy.heightLabel, 'muted-chip'),
+            chip(`${enemy.height.toFixed(2)}m`, 'muted-chip'),
           ),
-          h('div', { class: 'dbgx-ag-title', text: enemy.filename }),
-          h('div', {
-            class: 'dbgx-ag-meta',
-            text: `${enemy.note}\nPath: ${enemy.path}`,
-          }),
+          h('div', { class: 'dbgx-ag-title', text: filename }),
+          h('div', { class: 'dbgx-ag-meta', text: `Part kit of a named enemy\nPath: /${enemy.file}` }),
         ),
     });
   }
@@ -150,43 +128,7 @@ export function appendModels(items: GalleryItem[]): void {
     });
   }
 
-  // 6. WEAPONS
-  const weaponEntries: { file: string; wc: string; label: string; meta: string; path: string }[] = [];
-  for (const [wc, spec] of Object.entries(WEAPON_GLBS)) {
-    const file = spec.glb.split('/').pop() ?? spec.glb;
-    weaponEntries.push({
-      file,
-      wc,
-      label: spec.label,
-      meta: `Class: ${wc} | Grip: [${spec.gripOffset.join(', ')}]`,
-      path: spec.glb,
-    });
-  }
-  for (const weapon of weaponEntries.sort((a, b) => a.file.localeCompare(b.file))) {
-    items.push({
-      category: 'WEAPONS',
-      searchText: `${weapon.wc} ${weapon.label} ${weapon.file} ${weapon.meta} weapon glb`.toLowerCase(),
-      render: () =>
-        h(
-          'div',
-          { class: 'dbgx-ag-card' },
-          h('div', { class: 'dbgx-ag-accent-bar' }),
-          h(
-            'div',
-            { class: 'dbg-card-head' },
-            chip('WEAPON GLB', 'type'),
-            chip(weapon.wc.toUpperCase(), 'live'),
-          ),
-          h('div', { class: 'dbgx-ag-title', text: `${weapon.label} (${weapon.file})` }),
-          h('div', {
-            class: 'dbgx-ag-meta',
-            text: `${weapon.meta}\nPath: ${weapon.path}`,
-          }),
-        ),
-    });
-  }
-
-  // 7. LANDMARKS
+  // 6. LANDMARKS
   const allLandmarks = new Set<string>([...landmarkTilesets.keys(), ...EXTRA_LANDMARKS]);
   for (const file of [...allLandmarks].sort((a, b) => a.localeCompare(b))) {
     const tids = landmarkTilesets.get(file) ?? [];
@@ -216,7 +158,7 @@ export function appendModels(items: GalleryItem[]): void {
     });
   }
 
-  // 8. PROPS
+  // 7. PROPS
   const propSlots = new Map<string, Set<string>>();
   for (const tid of TILESET_IDS) {
     for (const [slot, propId] of propSpecsFor(TILESETS[tid])) {

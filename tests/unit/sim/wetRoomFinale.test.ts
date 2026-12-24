@@ -41,7 +41,7 @@ describe('the finale arena', () => {
 
   test('it carries its own name, not that of a Stacks floor', () => {
     expect(placeName('stacks', 0, level.tilesetId)).toBe('SUB-LEVEL 00 // CONDENSER PLENUM');
-    expect(placeName('stacks', 3)).toBe('THE STACKS // FLOOR 3');
+    expect(placeName('stacks', 1)).toBe('THE STACKS');
   });
 
   test('the only gate is the one the player came through', () => {

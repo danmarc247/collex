@@ -12,6 +12,7 @@ export type BossHudStatus =
 export interface BossHudState {
   readonly id: string;
   readonly name: string;
+  readonly level: number;
   readonly active: boolean;
   readonly defeated: boolean;
   readonly hp: number;

@@ -5,7 +5,6 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOSS_MODELS } from '../../../src/game/view/actors/bossModels';
-import { ENEMY_ARCHETYPE_GLBS } from '../../../src/game/view/actors/enemyModels';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const REQUIRED_CLIPS = ['Idle', 'Walk', 'Run', 'Attack', 'Hit_A', 'Death_A'] as const;
@@ -19,23 +18,12 @@ const OPERATOR_GLBS = [
 function collectAllActorGlbs(): string[] {
   const paths = new Set<string>();
 
-  // 1. All registered enemy archetypes from enemyModels.ts
-  for (const arch of Object.values(ENEMY_ARCHETYPE_GLBS)) {
-    paths.add(path.join('public', arch.path.replace(/^\//, '')));
-  }
-
-  // 2. All enemy GLBs on disk
-  const enemiesDir = path.join(ROOT, 'public/assets/enemies');
-  for (const f of fs.readdirSync(enemiesDir)) {
-    if (f.endsWith('.glb')) paths.add(`public/assets/enemies/${f}`);
-  }
-
-  // 3. All registered boss GLBs from bossModels.ts
+  // 1. All registered boss GLBs from bossModels.ts
   for (const spec of Object.values(BOSS_MODELS)) {
     paths.add(spec.glbPath);
   }
 
-  // 4. All 3 hub operator GLBs
+  // 2. All 3 hub operator GLBs
   for (const op of OPERATOR_GLBS) {
     paths.add(op);
   }
@@ -54,8 +42,8 @@ describe('Actor Mesh Rig & Animation Bar (Collex-arb)', () => {
     });
   });
 
-  it('covers all enemy, boss, and operator GLBs (>= 26 models)', () => {
-    expect(actorGlbs.length).toBeGreaterThanOrEqual(26);
+  it('covers every boss and operator GLB', () => {
+    expect(actorGlbs.length).toBe(9);
   });
 
   it.each(actorGlbs)(

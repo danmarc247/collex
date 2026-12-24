@@ -14,6 +14,7 @@ export function createAutoplayBotState(): AutoplayBotState {
     stallTicks: 0,
     lastPos: null,
     target: null,
+    ticksWithoutHit: 0,
     kills: 0,
     pickups: 0,
     backtrackTicks: 0,
@@ -40,6 +41,7 @@ export function resetNavigationForLevel(bot: AutoplayBotState, key: string): voi
   bot.lastPos = null;
   bot.target = null;
   bot.missedShots = undefined;
+  bot.ticksWithoutHit = 0;
   bot.cachedPath = [];
   bot.cachedGoalCell = -1;
   bot.repathCooldown = 0;
@@ -53,6 +55,7 @@ export function observeEvents(sim: Sim, bot: AutoplayBotState): void {
   for (const ev of sim.events) {
     if (ev.type === 'hit' && !ev.player) {
       bot.missedShots = undefined;
+      bot.ticksWithoutHit = 0;
       if (ev.killed) bot.kills++;
     } else if (ev.type === 'shot' && bot.target?.label.startsWith('HOSTILE#')) {
       const target = bot.target.label;

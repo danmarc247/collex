@@ -105,7 +105,6 @@ export function buildSupervisor(c: StationCtx): HTMLElement[] {
   row(STR.supervisor.deaths, t.deaths);
   row(STR.supervisor.fellFor, t.fellFor);
   row(STR.supervisor.sectors, t.sectorsCleared);
-  row(STR.supervisor.best, t.bestDepth);
 
   if (c.s.outpost2) {
     const z = c.s.outpost2.zoneClearances;

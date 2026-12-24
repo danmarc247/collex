@@ -377,7 +377,7 @@ describe('Orbital Glitch Transition Overlay', () => {
         'SECTOR // TENEMENT',
         'OUTPOST-04 // HUB',
         'SECTOR // FOUNDRY',
-        'SECTOR // STACKS F01',
+        'SECTOR // STACKS',
         'OUTPOST-04 // HUB',
       ];
       for (const label of labels) {

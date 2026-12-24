@@ -48,7 +48,7 @@ import {
   nextStationTalk,
   ownPanelOf,
 } from './stationTalk';
-import { createTalkWatch, finishPellDebrief } from './talkWatch';
+import { createTalkWatch, finishDebrief } from './talkWatch';
 
 export { isHubOperator };
 
@@ -527,6 +527,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
         }
       }
       pendingFallback = null;
+      finishDebrief(sim, seenBeatIds, station, deps.onPersist); // no talk left, so nothing to announce
       openNext(resolution.activity);
       return;
     }
@@ -538,13 +539,9 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   const handleShortcutTarget = (target: HubRouterShortcutTarget): void => {
     switch (target) {
       case 'merchant':
-        openHubStation('merchant', true);
-        break;
       case 'gaffer':
-        openHubStation('gaffer', true);
-        break;
       case 'supervisor':
-        openHubStation('supervisor', true);
+        openHubStation(target, true);
         break;
       case 'bounties':
         openBounties();
@@ -568,7 +565,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     const next = pendingFallback;
     pendingFallback = null;
     if (!isHubActive()) return;
-    if (!talk && next.station === 'merchant') finishPellDebrief(sim, seenBeatIds, deps.onPersist);
+    if (!talk) finishDebrief(sim, seenBeatIds, next.station, deps.onPersist);
     openFallback(next);
   };
 

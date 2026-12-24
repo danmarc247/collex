@@ -20,7 +20,6 @@ import {
   unlockOutpostsForSector,
 } from '../../../src/sim/economy/outpostServices';
 import { generateItem } from '../../../src/sim/items';
-import { resolveFramePairSynergy } from '../../../src/sim/items/craftingParadox';
 import { type InventoryState, ITEM_SLOTS } from '../../../src/sim/items/types';
 import { createRng } from '../../../src/sim/rng';
 
@@ -255,7 +254,7 @@ describe('Outpost II–V crafting bench recipes and material conversions', () =>
     });
     expect(sock1.ok).toBe(true);
     expect(sock2.ok).toBe(true);
-    expect(resolveFramePairSynergy(frame)?.id).toBe('kiln_reduction');
+    expect([frame.sockets?.lens?.id, frame.sockets?.cue?.id]).toEqual([lens.id, cue.id]);
 
     const extract = executeOutpostRecipe(state, inv, 'hub_gallery', {
       recipeId: 'gallery_socket_extract',

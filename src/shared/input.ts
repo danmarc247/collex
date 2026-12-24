@@ -29,7 +29,7 @@ export type DebugCommand =
   | { type: 'full_heal' }
   | { type: 'open_exit' }
   | { type: 'paint_burst'; count?: number }
-  | { type: 'deploy_scene'; scene: 'tenement' | 'foundry' | 'stacks' };
+  | { type: 'deploy_scene'; scene: 'tenement' | 'foundry' };
 
 /** Debug: while on, the player cannot die and health and energy refill every step. */
 export type GodModeCommand = { type: 'god_mode'; on: boolean };
@@ -147,7 +147,7 @@ export type Command<CraftRequest, ProvingMode> =
   | { type: 'travel'; to: SceneId; depth?: number }
   | { type: 'respawn' };
 
-/** Scenes the simulation can hold. 'stacks' is the endless dungeon; depth counts floors. */
+/** Scenes the simulation can hold. 'stacks' holds the finale and the Debug previews of Sectors III to V. */
 export type { SceneId };
 
 /** Device-independent input for one simulation step. Systems read actions, never raw keys. */

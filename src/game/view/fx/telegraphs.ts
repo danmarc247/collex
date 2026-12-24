@@ -30,6 +30,8 @@ export class Telegraphs {
   private list: Tele[] = [];
   private free: Tele[] = [];
   private spec = decalSpec();
+  /** Reduced motion or reduced flashing: a mark fills up and ends without the strike flash. */
+  calm = false;
 
   constructor() {
     for (let i = 0; i < POOL; i++)
@@ -103,7 +105,7 @@ export class Telegraphs {
         t.struck = true;
         onStrike(t.x, t.z, t.range, t.arc);
       }
-      const flash = striking ? 1 - (age - t.dur) / flashDur : 0;
+      const flash = striking && !this.calm ? 1 - (age - t.dur) / flashDur : 0;
       s.x = t.x;
       s.y = TELEGRAPH.lift;
       s.z = t.z;

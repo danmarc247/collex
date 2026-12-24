@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { createActorsView } from '../../src/game/view/actors';
+import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
 import { CROWD } from '../../src/game/view/actors/tuning';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { Level } from '../../src/sim/level/schema';
@@ -22,7 +23,8 @@ import {
 /**
  * Spec smooth-frames, quality-tiers: actors exist only near the focus. Figures beyond the build
  * distance are not built; one that drifts past the release distance goes back to the pool and
- * returns when the focus comes near again; a hidden figure is out of the scene graph.
+ * returns when the focus comes near again. The skeleton of an enemy is never in the scene graph, because
+ * its body is drawn through the batches.
  */
 function fakeSim(world: World): Sim {
   const level = {
@@ -73,6 +75,7 @@ beforeAll(async () => {
   camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 100);
   camera.position.set(0, 14, 10);
   camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
   ctx = { renderer, scene, camera, quality: QUALITY.low, testMode: true, reducedMotion: false };
 });
 
@@ -91,10 +94,20 @@ function spawnEnemy(world: World, x: number, z: number) {
   );
 }
 
+/** Skeletons the renderer would visit. Enemy bodies are drawn through batches, so theirs never count. */
 const skinnedIn = (root: THREE.Object3D) => {
   let n = 0;
   root.traverse((o) => {
     if ((o as THREE.SkinnedMesh).isSkinnedMesh) n++;
+  });
+  return n;
+};
+
+/** Enemy bodies drawn in this frame. */
+const bodiesIn = (root: THREE.Object3D) => {
+  let n = 0;
+  root.traverse((o) => {
+    n += (o.userData.batch as JointedBatch | undefined)?.count ?? 0;
   });
   return n;
 };
@@ -125,19 +138,19 @@ test('enemies beyond the build distance get no figure and return when the focus 
     // Focus at the start: the player and the near enemy only.
     view.update(sim, [], frame(0, 0));
     expect(view.debug().enemies).toBe(1);
-    const per = skinnedIn(scene) - base;
-    expect(per).toBeGreaterThan(0);
+    expect(bodiesIn(scene)).toBe(1);
 
     // Focus walks to the far group: the 40 are built, the first one (now 57 m away) is released.
     // The player figure is always kept and drawn.
     view.update(sim, [], frame(62, 4));
     expect(view.debug().enemies).toBe(40);
-    expect(skinnedIn(scene)).toBe(base + 40 * per);
+    expect(skinnedIn(scene), 'no skeleton of an enemy in the scene graph').toBe(base);
 
     // Back: the far group goes back to the pool, the near one returns from it.
     view.update(sim, [], frame(0, 0));
     expect(view.debug().enemies).toBe(1);
-    expect(skinnedIn(scene)).toBe(base + per);
+    expect(bodiesIn(scene)).toBe(1);
+    expect(skinnedIn(scene)).toBe(base);
     // Going back and forth again builds nothing new: every figure comes from the pool.
     const created = view.debug().rigsCreated;
     view.update(sim, [], frame(62, 4));
@@ -149,7 +162,7 @@ test('enemies beyond the build distance get no figure and return when the focus 
   }
 });
 
-test('between build and release distance a figure is kept but out of the scene graph', async () => {
+test('between build and release distance a figure is kept but not drawn', async () => {
   const world = createWorld();
   world.add(Run);
   const sim = fakeSim(world);
@@ -159,18 +172,18 @@ test('between build and release distance a figure is kept but out of the scene g
     spawnEnemy(world, 10, 0);
     view.update(sim, [], frame(0, 0));
     expect(view.debug().enemies).toBe(1);
-    const per = skinnedIn(scene);
-    expect(per).toBeGreaterThan(0);
-
-    // 33 m away: hidden (beyond 30 m) but within release (36 m): kept, not in the scene.
-    view.update(sim, [], frame(-23, 0));
-    expect(view.debug().enemies).toBe(1);
+    expect(bodiesIn(scene)).toBe(1);
     expect(skinnedIn(scene)).toBe(0);
 
-    // Not built again when it comes back into view: the same figure re-enters the scene.
+    // 33 m away: hidden (beyond 30 m) but within release (36 m): kept, not drawn.
+    view.update(sim, [], frame(-23, 0));
+    expect(view.debug().enemies).toBe(1);
+    expect(bodiesIn(scene)).toBe(0);
+
+    // Not built again when it comes back into view: the same figure is drawn again.
     const created = view.debug().rigsCreated;
     view.update(sim, [], frame(0, 0));
-    expect(skinnedIn(scene)).toBe(per);
+    expect(bodiesIn(scene)).toBe(1);
     expect(view.debug().rigsCreated).toBe(created);
 
     // 40 m away: released.

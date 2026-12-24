@@ -2,7 +2,8 @@
  * How a save reads and restores the running Sector states. They live in `systems/flowState.ts`, which imports
  * the save; so it registers its readers and restorers here, one set per world.
  */
-import type { Sector2ProgressContract, Sector3ProgressContract } from '../content/contracts';
+import type { Sector2ProgressContract } from '../content/contracts';
+import type { Sector3ProgressContract } from '../content/sector3Contracts';
 import type { SectorProgressState } from '../systems/sectorProgress';
 import type { ExtendedSaveData, SectorProgressSave } from './types';
 

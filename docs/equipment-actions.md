@@ -39,11 +39,22 @@ The 12 ordinary relics, six boss signatures and four Foundry relics inherit thei
 
 | Slot | Relics | Possible action |
 | --- | --- | --- |
-| Head | Body Double’s Visor, Dead Channel, Arbiter Sodium Visor | Cryo-Aerosol Vent, Telemetry Ping, Void Shutter |
-| Chest | Last Shift Overcoat, Blueprint Harness, Copper-Oxide Ferro Carapace | Rig Overclock, Sodium Flare, Cryo-Aerosol Vent |
-| Gloves | Line Rigger’s Grips, Feedback Loop | Void Shutter, Sodium Flare, Arc Discharge |
-| Boots | Proxy Frame’s Sneakers, Blot Treads | Hydraulic Surge, Void Shutter |
+| Head | Body Double’s Visor, Dead Channel, Arbiter Sodium Visor | Cryo-Aerosol Vent, Telemetry Ping, Void Shutter, Rail-Lock |
+| Chest | Last Shift Overcoat, Blueprint Harness, Copper-Oxide Ferro Carapace | Rig Overclock, Sodium Flare, Cryo-Aerosol Vent, Capacitor Overdrive |
+| Gloves | Line Rigger’s Grips, Feedback Loop | Void Shutter, Sodium Flare, Arc Discharge, Return Policy |
+| Boots | Proxy Frame’s Sneakers, Blot Treads | Hydraulic Surge, Void Shutter, Slurry Trench |
 | Lanyard | Lifetime Pass, Crucible Calibration Lanyard | Telemetry Ping, Rig Overclock, Void Shutter |
+
+## Actions that last
+
+Four actions act later or for a while. Rolled gear of tier 3 and higher can grant them.
+
+| Action | Gear | What it does |
+| --- | --- | --- |
+| Rail-Lock | rifle, head | marks a spot up to 9 m away and strikes it 0.75 s later |
+| Return Policy | baton, gloves | sends enemy shots back for one second; thrown canisters pass |
+| Slurry Trench | shotgun, boots | floods a circle that hits eight times in 4 s |
+| Capacitor Overdrive | baton, Prop-Tools, chest | 20 % faster attacks and 10 % faster steps for 5 s |
 
 ## Sector V trophies
 

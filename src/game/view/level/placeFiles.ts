@@ -10,6 +10,7 @@ import { kitsOfZone } from '../actors/kits/table';
 import { neededSets } from './index';
 import { TILESET_LANDMARKS } from './murals';
 import { SECONDARY_LANDMARKS } from './stations/landmarkAnchor';
+import { LIGHT_WALLS } from './stations/lightWallTuning';
 import { HUB_I_STATION_ASSETS } from './stations/stationBuilders';
 import { SECTORS, TILESETS, type TilesetId } from './tilesets';
 import { TIER } from './tuning';
@@ -38,6 +39,8 @@ export async function placeFiles(
     const { color, normal, orm } = SURFACES[surface];
     files.push(color, normal, orm);
   }
+  const { mural } = LIGHT_WALLS[id];
+  if (mural) files.push(mural);
   if (TIER[tier].detail) {
     const sector = findSectorForTileset(id);
     if (!sector) throw new Error(`No sector for ${id}`);

@@ -1,37 +1,40 @@
-## Budgets by class
+## Decisions
 
-All values are at or below the `GAME.md` classes ("other character": 8k triangles, 2 materials, 1024, 3 MB). Stricter numbers are chosen because a stacks sector wakes up to 600 enemies and the low tier allows 200k triangles.
+**15 joints are enough (owner, 23 Dec 2026).** The bosses and operators have that skeleton. Only figures that look visibly bad are rebuilt, so there are no batches and no sign-off for each.
 
-| Class | Kinds | Triangles | Materials | Texture | File | Joints |
-|---|---|---|---|---|---|---|
-| grunt | standin, runner, heretic | 6,000 | 2 | 1024 | 1.5 MB | 41 (shared rig) |
-| heavy | enforcer, every elite | 8,000 | 2 | 1024 | 2.5 MB | 41 |
-| drone | drone | 3,000 | 1 | 512 | 1 MB | up to 12 |
-| swarm | swarm species (instanced) | 800 | 1 | 256 | 0.4 MB | up to 8 |
-| boss | understudy, six sector bosses, end boss | 8,000 | 2 | 1024 | 3 MB | up to 80 |
-| npc | hub operators, vendors | 8,000 | 2 | 1024 | 3 MB | 41 |
+**Limits live in the view, not in the script.** The debug view needs them in the browser. The module has no imports, so Node reads the same file for the command.
 
-Boss class is the owner's call: `six-boss-archetypes` and `GAME.md` give 8k and 2 materials; the atlas-09 trial needs about 15k and 4. If the owner raises it, the boss row changes here and in `scripts/asset-lint.mjs`, and nowhere else.
+**No jog clip.** The first version of this change wanted one because the stand-in seemed to need `Running_A` at 0.58. That came from the guessed clip speed of 5.2 m/s. Against the measured speed it needs about 1.0.
 
-## Locomotion fit, measured
+**Clip speed is measured on the drawn foot.** For each clip: the speed at which the lowest point of the boot moves back while it is within 2 cm of its lowest height, on a figure of 1.7 m. It depends on where the boot hangs:
 
-Time scale = sim speed / clip speed x 1.7 / figure height (`animate.ts`). Window allowed by this change: 0.6 to 1.5 before the clamp (the code clamps to 0.55 to 1.7).
+| Clip | Boot on the foot bone (plain enemies) | Boot in one piece with the shin (kits) | Old guess |
+|---|---|---|---|
+| `Walking_A` | 0.68 | 0.74 | 1.75 |
+| `Running_B` | 2.0 | 2.3 | 5.0 |
+| `Running_A` | 3.6 | 4.4 | 5.2 |
 
-| Kind | Speed m/s | Height m | Clip | Scale | Fit |
-|---|---|---|---|---|---|
-| standin | 3.2 | 1.8 | `Running_A` (5.2) | 0.58 | no (slow-motion run) |
-| standin | 3.2 | 1.8 | `Walking_B` (1.6) | 1.89 | no |
-| runner | 5.4 | 1.75 | `Running_B` (5.0) | 1.05 | yes |
-| enforcer | 2.2 | 1.9 | `Walking_A` (1.75) | 1.12 | yes |
-| heretic | 3.0 | 1.8 | `Walking_B` | 1.77 | no |
-| heretic | 3.0 | 1.8 | `Running_B` | 0.57 | no |
+**Wider range for runners and swarms.** A runner at 5.4 m/s takes a double step in about 0.4 s, which is a normal sprint. Figures under 0.8 m take up to seven double steps a second, as a mouse does. A slower playing speed would make them slide.
 
-Two ways to fix stand-in and heretic: a jog clip with native speed 3.0 to 3.2 m/s (the Quaternius Universal Animation Library has `Jog_Fwd_Loop`, owner download, same family of 53 joints so a retarget to the 41-joint rig is needed, and `assets-sourcing` says shared animations must share a rig), or change the sim speed to 2.6 or 4.4 m/s. A sim speed change is a gameplay change and not part of this change. Proposed: the jog clip, authored on the shared rig by cloning `Walking_A` with a longer stride.
+**The slide limit grows with the figure.** 5 cm on a 1.7 m figure looks the same as 10 cm on a boss of 3.4 m.
 
-## Static models
+## What looked bad and was rebuilt
 
-A model with no skin cannot pass for a humanoid. A static model may stay only as a part of a rig: a mesh bound to one joint at export, with its pivot on that joint. The current runtime does this with primitives; the rule here makes the bar testable (a file passes or fails the lint), instead of leaving it to a look.
+Every figure was looked at in rendered pictures on 24 Dec 2026 (`review/2026-12-24-models/`).
 
-## Atlas-09
+| Figures | What was wrong | Now |
+|---|---|---|
+| Plain stand-in, runner, enforcer, heretic, and the four outpost figures on the same plates | Head floating above the collar, arms and legs in one stiff piece | Waist part, upper and lower arms, thighs, shins and boots on their own bones, still one draw call |
+| Walk and run of the six bosses | Feet hovered about 6 cm above the floor and slid up to 1.2 m | `scripts/rig-actors.mjs` puts the foot down first and bends hip and knee to reach it; slide 4 to 7 cm against a limit of about 10 |
+| Run of the two hounds | Needed 6.5 strides a second, paws slid 11 cm and sank into the floor | `scripts/forge-hound-clips.mjs` places the drawn paw tips; gallop of 0.45 s |
 
-Licence: CC0 for assets, code MIT. Open: provenance (concept images by an image generator, meshes by an image-to-3D service), triangle count (10.5k to 17.2k after simplification), 4 to 5 materials, size 16 to 23 m. Not adopted by this change. If the owner accepts provenance and a boss budget of 15k and 4, only a boss may use it, after a UV re-bake, and it must still pass the bar below.
+The other kits, the shapes of the bosses and the three operators looked fine and stay as they are.
+
+## Left out of the first version, and why
+
+- **Classes drone and swarm**: only the unused files had them. Flying and swarming enemies are kits now.
+- **Lower detail at 22 and 40 m**: an enemy has at most about 1,000 drawn triangles and all of a kind share one draw call. A boss has under 4,000 and there is one. A second model would save nothing that can be measured.
+- **Texture memory and number of models in a level**: the drawn parts have no textures.
+- **Blend times**: `GAME.md` holds the window. Hits and attacks go below it on purpose, so that input and hits show at once.
+- **Atlas-09 mechs**: over every limit and of unclear origin. Their fetch script is gone.
+- **Order of replacement**: replaced by the rule above, only what looks bad.

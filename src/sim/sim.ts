@@ -34,7 +34,8 @@ export interface SaveData {
     kills: number;
     deaths: number;
     sectorsCleared: number;
-    bestDepth: number;
+    /** Only in saves from before 24 Dec 2026: the deepest floor of the removed endless Stacks. */
+    bestDepth?: number;
     /** Furthest outpost reached (0 to 4). Missing in saves from before 21 Dec 2026. */
     outpost?: number;
     compliance: number;

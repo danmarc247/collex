@@ -63,7 +63,20 @@ export function hazardCue(
     trails.shock('explosion', hx, hz, e.radius ?? 1.4, time);
   } else if (e.kind === 'ferro_surge') {
     particles.burst('staticSparks', hx, 0.4, hz, 0, PAL.cyan, amount * 0.75);
+  } else if (e.kind === 'coolant_used' || e.kind === 'cleats_on') {
+    particles.burst('staticSparks', hx, 0.4, hz, 0, PAL.cyan, amount * 0.6);
   } else if (e.kind === 'thermal_overheat' || e.kind === 'vent_telegraph') {
     particles.burst('sparks', hx, 0.35, hz, 0, PAL.amber, amount * 0.45);
   }
+}
+
+export function affixCue(
+  e: Extract<SimEvent, { type: 'affix' }>,
+  particles: Particles,
+  amount: number,
+): void {
+  if (typeof e.x !== 'number' || typeof e.z !== 'number') return;
+  const isStatic = e.affix === 'ferrofluid_surge' || e.affix === 'shielded';
+  const color = isStatic ? PAL.cyan : PAL.amber;
+  particles.burst(isStatic ? 'staticSparks' : 'sparks', e.x, 0.8, e.z, 0, color, amount * 0.75);
 }

@@ -7,3 +7,11 @@
 **Not in the level data.** Placement is a pure function of the `Level` (cells, rooms, tileset) with no random draw except a tie-break from the view stream. The simulation and its golden hashes do not change, and a view change never alters a level.
 
 **Mural plus one modifier, not a shader per tileset.** All five kinds share one node graph (mural sample, a mask, a brightness). A kind only chooses constants: stripe frequency, scroll speed, mullion count. That keeps it to one material per level and one program.
+
+**The panel sinks when the player is behind it.** A panel seen from the front can stand between the camera and a player in the next room: at 50 degrees a 9 m panel covers about 7 m of floor behind it. Leaving 3 m free behind the wall does not prevent that. So the panel lies in the ground while the player is behind its plane, moved by the vertex shader over the first 3 m, as the slabs of the last arena do. Rejected: a dither fade (alpha test on a very large surface).
+
+**Sides in sight of the resting camera first.** The resting camera looks north-west. A wall on the south or east side of a room draws nothing until the player turns the camera, so a room with a choice uses its north or west side. Rooms with only a south or east side still count.
+
+**The mural starts at the rim.** The room's wall and the black caps around it hide everything below 3.2 m. The mural is stretched over the visible part only, and the panel is dark below that, so the gap stays black even at the edge of the map.
+
+**Tints have luminance 1.** The table gives brightness as luminance. Each tint is scaled to luminance 1 before mixing, otherwise a dark orange at 1.1 would shine at a third of a white at 1.1.

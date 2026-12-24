@@ -4,7 +4,7 @@ import type {
   Sector3ProgressContract,
   Sector3ZoneBossIdContract,
   Sector3ZoneIdContract,
-} from '../../../content/contracts';
+} from '../../../content/sector3Contracts';
 import type {
   FloorDifficultyProfile,
   SectorFloorDescentEvent,

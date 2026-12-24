@@ -8,7 +8,7 @@
 
 Welcome to **Sector Zero**—a sprawling, brutalist megastructure drenched in sodium floodlights, failing neon conduits, and a relentless nocturnal downpour.
 
-You are **Unit K-04**, a field operative dispatched across the rain-slicked tenements, subterranean foundry vaults, and deep descending levels of The Stacks to contain rogue synthetic factions and clear hostile anomalies. Overhead terminals broadcast automated civic directives, industrial outposts hum between deployments, and every hexagonal corridor is slick with standing water, oil, and the glowing residue of past engagements.
+You are **Unit K-04**, a field operative dispatched across the rain-slicked tenements, subterranean foundry vaults, and the late Sectors beyond to contain rogue synthetic factions and clear hostile anomalies. Overhead terminals broadcast automated civic directives, industrial outposts hum between deployments, and every hexagonal corridor is slick with standing water, oil, and the glowing residue of past engagements.
 
 ## Core Gameplay Loop
 
@@ -23,7 +23,7 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 - **Outpost-04 (Hub) & Economy:**
   - Between deployments, return to **Outpost-04** (with 5 distinct Sector Hub variants).
   - Trade **Scrip**, salvage unwanted gear into **Alloy & Bolts**, and spend **Cipher Keys** across **Quartermaster-09**, **Optics Lab**, **Telemetry Archive**, **Calibration Bench** (`+1` to `+15`), **Reforge Terminal** (module recalibration), and the **Fabricator**.
-- **Semi-Procedural Hex Zones & Endless Depths:**
+- **Semi-Procedural Hex Zones:**
   - Deterministic seeded generation across **16 Regional Hex Tilesets** grouped into **5 Sectors**, viewed from a circling, zoomable top-down camera with solid opaque terrain framed by pure `#000000` architectural voids.
 - **Interactive Branching Narrative:**
   - A full non-linear sci-fi story written in ink (`story/*.ink`, powered by `inkjs`) woven into terminal broadcasts, outpost conversations, and escalating telemetry.

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, test } from 'vitest';
-import { barName } from '../../../src/game/hudSync/enemyBars';
+import { UNNAMED_BOSS_NAME } from '../../../src/game/hud/bossHudState';
+import { bossDisplayName } from '../../../src/game/hud/bossName';
 import {
   BOSS_MODELS,
   type BossArchetypeId,
@@ -478,11 +479,10 @@ describe('six-boss-archetypes: deterministic boss choreography', () => {
 
 describe('six-boss-archetypes: pure hard sci-fi terminology audit', () => {
   test('boss names in the ecology, the Gallery roster and the boss bar hold no theatrical word', () => {
-    const E = { kind: 'understudy', elite: true, awake: true, pack: 1, attackCooldown: 0 };
     const names = [
       ...Object.values(TILESET_ECOLOGIES).map((e) => e.boss.name),
       ...Object.values(ACT3_ZONE_BOSS_SPECS).map((b) => b.name),
-      barName(E as unknown as Parameters<typeof barName>[0], undefined, true, undefined),
+      bossDisplayName(undefined, undefined, UNNAMED_BOSS_NAME),
     ];
     assert.ok(names.length >= 20);
     for (const name of names) {

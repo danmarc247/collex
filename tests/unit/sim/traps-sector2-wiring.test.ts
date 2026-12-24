@@ -37,7 +37,7 @@ describe('Sector 2+ floor hazards gating and live step() wiring', () => {
       expect(areFloorHazardsEnabledForScene('subdeck_media')).toBe(false);
       expect(areFloorHazardsEnabledForScene('cyanotype_vault')).toBe(false);
 
-      // Even in endless stacks, Sector 1 tileset rotations remain clean.
+      // Even on the Stacks preview, Sector 1 tileset rotations remain clean.
       expect(areFloorHazardsEnabledForScene('stacks', 'subdeck_media')).toBe(false);
       expect(areFloorHazardsEnabledForScene('stacks', 'cyanotype_vault')).toBe(false);
     });

@@ -2,17 +2,8 @@
 
 import { z } from 'zod';
 import { ITEM_SLOTS, STAT_KEYS } from '../types';
-import {
-  CUE_EFFECT_IDS,
-  type CueEffectId,
-  LENS_EFFECT_IDS,
-  type LensEffectId,
-  SOCKET_SLOT_KINDS,
-  type SocketSlotKind,
-} from './constants';
+import { SOCKET_SLOT_KINDS, type SocketSlotKind } from './constants';
 
-export const LensEffectSchema: z.ZodType<LensEffectId> = z.enum(LENS_EFFECT_IDS);
-export const CueEffectSchema: z.ZodType<CueEffectId> = z.enum(CUE_EFFECT_IDS);
 export const SocketSlotKindSchema: z.ZodType<SocketSlotKind> = z.enum(SOCKET_SLOT_KINDS);
 
 export const SocketCostSchema = z.object({

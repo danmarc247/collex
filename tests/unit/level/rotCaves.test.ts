@@ -25,8 +25,7 @@ const THEMES: SectorTheme[] = ['tenement', 'foundry', 'stacks'];
 
 /** First seed from `from` on whose sector rolls cave interiors. */
 function activeSeed(theme: SectorTheme, depth: number, from = 0): number | undefined {
-  for (let s = from; s < from + 500; s++)
-    if (labyrinthActive(theme, sectorSeed(theme, s, depth), depth)) return s;
+  for (let s = from; s < from + 500; s++) if (labyrinthActive(theme, sectorSeed(theme, s, depth))) return s;
   return undefined;
 }
 

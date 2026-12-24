@@ -135,8 +135,8 @@ describe('Debug view tabs without dev data', () => {
         .map(({ color }) => new URL(import.meta.env.BASE_URL + color, document.baseURI).pathname)
         .sort(),
     );
-    q<HTMLButtonElement>('[data-gallery-cat="WEAPONS"]').click();
-    expect(q('.dbgx-ag-grid').textContent).toContain('WEAPON GLB');
+    q<HTMLButtonElement>('[data-gallery-cat="ENEMIES"]').click();
+    expect(q('.dbgx-ag-grid').textContent).toContain('ENEMY GLB');
     await openTab('libraries');
     await vi.waitFor(() => expect(q('[data-testid=dbg-lib-profiler] table')).toBeTruthy(), { timeout: 5000 });
     expect(q('[data-tab=libraries]').textContent).toBe('LIBRARY LAB');

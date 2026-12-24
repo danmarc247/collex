@@ -27,19 +27,11 @@ function killGuards(sim: ReturnType<typeof makeSim>) {
 }
 
 describe('travel between scenes', () => {
-  test('the gate leads to the stacks at depth 1 when no depth is given', () => {
-    const sim = makeSim({ scene: 'hub' });
-    atGate(sim);
-    step(sim, actions({ commands: [{ type: 'travel', to: 'stacks' }] }));
-    expect(runState(sim).scene).toBe('stacks');
-    expect(runState(sim).depth).toBe(1);
-  });
-
-  test('a travel to the stacks from 5 m away does nothing', () => {
+  test('a travel to the tenement from 5 m away does nothing', () => {
     const sim = makeSim({ scene: 'hub' });
     const gate = must(sim.level.stations.find((s) => s.kind === 'gate'));
     placePlayer(sim, gate.x + 5, gate.z);
-    step(sim, actions({ commands: [{ type: 'travel', to: 'stacks' }] }));
+    step(sim, actions({ commands: [{ type: 'travel', to: 'tenement' }] }));
     expect(runState(sim).scene).toBe('hub');
     expect(sim.events.filter((e) => e.type === 'level')).toHaveLength(0);
   });

@@ -129,7 +129,7 @@ At 05:00 sharp, the sump pumps engage and pull the deck bone-dry in a single rus
 // Depth and story progress determine how deep the anomaly runs.
 // ---------------------------------------------------------------------------
 === bark_scrap
-{ not early_ward() && (best_depth >= 6 || zone_sector() >= 4):
+{ not early_ward() && zone_sector() >= 4:
     -> scrap_deep
 }
 { not early_ward() && (seen ? ch01):

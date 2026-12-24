@@ -16,7 +16,6 @@ import {
   resolveGreetingKnot,
   resolveIntercomKnot,
 } from '../../../src/game/story/table';
-import { ENEMY_ARCHETYPE_GLBS, enemyGlbFor } from '../../../src/game/view/actors/enemyModels';
 import { TILESET_LANDMARKS } from '../../../src/game/view/level/murals';
 import { placeFiles } from '../../../src/game/view/level/placeFiles';
 import { SECONDARY_LANDMARKS } from '../../../src/game/view/level/stations/landmarkAnchor';
@@ -143,12 +142,6 @@ describe('Sectors I to V: nothing is missing', () => {
     ];
     expect(registered).toEqual(PLACE_LANDMARKS.map((name) => `/assets/landmarks/${name}.glb`));
   }, 60_000);
-
-  test('every place resolves to an enemy model on disk for every enemy kind', () => {
-    for (const place of PLACES)
-      for (const kind of ENEMY_KINDS) expect(onDisk(enemyGlbFor(place, kind)), `${place} ${kind}`).toBe(true);
-    for (const spec of Object.values(ENEMY_ARCHETYPE_GLBS)) expect(onDisk(spec.path), spec.path).toBe(true);
-  });
 
   test('every enemy and boss has its sounds', () => {
     const missing: string[] = [];

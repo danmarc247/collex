@@ -58,8 +58,8 @@ _Plays in Sector 5 and ends on its final map, `wet_room_finale`._
 - **Combat:** Fast, weighty isometric ARPG combat featuring dodge-cancels, heavy telegraphing, persistent floor decals (thick ribbons of cyan, crimson, and ochre oil/slurry), and escalating mob density.
 - **Secondary resource, _Compliance_ vs. _Friction_:**
   - Executing stylish, fast kills raises **Rating / Compliance** (unlocks louder audio, brighter neon loot beams, more aggressive praise from telescreens).
-  - Doing _unscripted_ things (sparing targets, shooting overhead cameras, standing completely still during a boss speech, breaking quest props) raises **Friction**, which spawns weirder enemies and raises the chance of corrupted Tier 6 drops (from character level 25).
-- **The loot filter as horror:** Late-game loot filters let you toggle between highlighting _Weapons_, _Armor_, _Stage Props_, _Wire Taps_, and _Stand-Ins_.
+  - Standing against the system raises **Friction** (what counts is listed in `openspec/specs/rating`), which spawns weirder enemies and raises the chance of corrupted Tier 6 drops (from character level 25).
+- **The loot filter as horror:** Late-game loot filters let you toggle between highlighting weapons, armor, components, records and remains.
 
 ## 4. Weapon and armor system
 

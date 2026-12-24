@@ -3,6 +3,7 @@ import { must, run, type SimInternal } from '../internal';
 import { cancelSkillOnDodge, castSkillSlot, scaledCooldownSteps } from './cast';
 import { SKILL_DEFS } from './definitions.data';
 import { executeSkillActiveStep } from './delivery';
+import { clearLasting, lastingStep } from './lasting';
 import { cancelActiveSkill, isValidSlotIndex, SLOT_COUNT } from './loadout';
 import type { SkillActions, SkillEvent, SkillLoadoutState, SkillSlotIndex, SkillSlotState } from './types';
 
@@ -107,6 +108,7 @@ export function skillsStep(
   const P = must(pe.get(Player));
   if (r.flow === 'dead' || P.state === 'dead') {
     cancelActiveSkill(loadout);
+    clearLasting(sim);
     return events;
   }
 
@@ -120,7 +122,8 @@ export function skillsStep(
     cancelSkillOnDodge(loadout);
   }
 
-  // 3. Advance active skill phase.
+  // 3. Advance what earlier casts left behind, then the active skill phase.
+  lastingStep(sim, events);
   advanceActiveSlot(sim, loadout, events);
 
   // 4. Process hotbar cast intents 1..4 in deterministic order.

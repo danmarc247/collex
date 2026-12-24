@@ -13,16 +13,9 @@ import {
   type TrapSimState,
 } from './trapsAndDestructibles';
 
-const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+/** All floor hazards use the strength of Sector II. */
+const HAZARD_SECTOR: SectorNumber = 2;
 const r4 = (v: number): number => Math.round(v * 1e4) / 1e4;
-
-function resolveHazardSectorNumber(sceneId: string, depth: number): SectorNumber {
-  if (sceneId === 'stacks') {
-    const scaled = 2 + Math.floor(Math.max(0, depth - 1) / 3);
-    return clamp(scaled, 2, 5) as SectorNumber;
-  }
-  return 2;
-}
 
 function isWalkableFloorCell(level: Level, x: number, z: number): boolean {
   const { col, row } = worldToHex(x, z);
@@ -245,8 +238,7 @@ function placeAtWalls(level: Level, state: TrapSimState, rng: Rng, { route, room
 export function buildWorldFloorHazardsState(level: Level, sceneId: string, tilesetId: string): TrapSimState {
   const seed = deriveSeed(level.seed, `floor_hazards:${sceneId}:${tilesetId}`);
   const rng = createRng(seed);
-  const sector = resolveHazardSectorNumber(sceneId, level.depth);
-  const state = createTrapSimState({ seed, sector });
+  const state = createTrapSimState({ seed, sector: HAZARD_SECTOR });
 
   const rooms = level.rooms
     .filter((r) => r.kind !== 'start' && r.kind !== 'vendor' && r.w >= 3 && r.h >= 3)

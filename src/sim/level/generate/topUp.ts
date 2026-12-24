@@ -83,7 +83,7 @@ export function topUpAreaSpawns(
   const solid = b.solid;
   const laneArr = b.lane;
   const eco = ecology ?? sectorEcology(theme, seed, depth);
-  const step = densityStep(theme, depth);
+  const step = densityStep(theme);
   const depthExtra = Math.min(DEPTH_EXTRA_MAX, Math.floor(step / DEPTH_EXTRA_EVERY));
   const startRoom = rooms[roles.start] as GenRoom;
   const exitRoom = rooms[roles.exit] as GenRoom;

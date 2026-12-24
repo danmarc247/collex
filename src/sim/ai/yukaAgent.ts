@@ -30,7 +30,7 @@ export interface YukaEncounterAgent {
  * The vehicle runs with zero velocity and `maxSpeed = 1`, so each behaviour's force is the
  * desired velocity as a unit "want" direction; the enemy system keeps its own velocity
  * integration, collision and speed. Only deterministic behaviours are used: seek, arrive,
- * flee and separation. Wander is not used (it calls `Math.random`).
+ * flee and separation. Yuka's wander calls `Math.random`; `wander.ts` replaces it.
  */
 export class YukaSteering {
   /** Desired direction of the last call, length 0..1 (plus separation). */

@@ -19,7 +19,6 @@ const ctx = (over: Partial<StoryContext> = {}): StoryContext => ({
   friction: 0,
   deaths: 0,
   sectorsCleared: 0,
-  bestDepth: 0,
   kills: 0,
   ...over,
 });

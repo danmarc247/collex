@@ -1,0 +1,285 @@
+/**
+ * The light walls of a level: one merged mesh with one material and one mural, and one batch of light
+ * on the floor. No real light, no shadow.
+ *
+ * A panel is a single face towards its room, so from behind it draws nothing. While the player stands
+ * behind it, with the camera in front, it lies in the ground and leaves the fight in view.
+ */
+import {
+  attribute,
+  dot,
+  float,
+  fract,
+  fwidth,
+  luminance,
+  mix,
+  positionLocal,
+  positionWorld,
+  smoothstep,
+  step,
+  texture,
+  uniform,
+  varying,
+  vec2,
+  vec3,
+} from 'three/tsl';
+import * as THREE from 'three/webgpu';
+import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
+import { glowsLikeALamp } from '../../../../engine/glow';
+import { createAdditiveMaterial } from '../../../../engine/materials/additive';
+import type { Level } from '../../../../sim/level';
+import { sampleFloorMask } from '../floor/floorMask';
+import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
+import type { TilesetSpec } from '../tilesets';
+import type { LevelUniforms } from '../uniforms';
+import { wallHeight } from '../walls/wallGeometry';
+import { type LightWall, resolveLightWalls } from './lightWall';
+import { evenTint, wallLevel, wallScroll } from './lightWallLight';
+import { LIGHT, LIGHT_WALL, LIGHT_WALLS, type LightWallEntry } from './lightWallTuning';
+
+export interface LightWallsPart {
+  readonly walls: readonly LightWall[];
+  readonly meshes: readonly THREE.Mesh[];
+  /** `calm`: reduced motion or reduced flashing. */
+  update(time: number, calm: boolean): void;
+  dispose(): void;
+}
+
+export interface LightWallOptions {
+  /** False on the minimal tier: the walls stand still and cast no light on the floor. */
+  readonly lively: boolean;
+}
+
+/** Four corners per panel: `aAt` metres across and up, `aHalf` half its width and its top, `aPick` its number. */
+export function buildPanels(walls: readonly LightWall[]): THREE.BufferGeometry {
+  const n = walls.length * 4;
+  const data = {
+    position: new Float32Array(n * 3),
+    aAt: new Float32Array(n * 2),
+    aHalf: new Float32Array(n * 2),
+    aFace: new Float32Array(n * 3),
+    aPick: new Float32Array(n * 3),
+  };
+  const index: number[] = [];
+  walls.forEach((w, k) => {
+    const corners = [
+      [-1, w.foot],
+      [1, w.foot],
+      [1, w.top],
+      [-1, w.top],
+    ] as const;
+    corners.forEach(([side, y], c) => {
+      const i = k * 4 + c;
+      const across = (side * w.width) / 2;
+      // Seen from the room, `across` runs from left to right.
+      data.position.set([w.x + w.nz * across, y, w.z - w.nx * across], i * 3);
+      data.aAt.set([across, y], i * 2);
+      data.aHalf.set([w.width / 2, w.top], i * 2);
+      data.aFace.set([w.nx, w.nz, w.x * w.nx + w.z * w.nz], i * 3);
+      data.aPick[i * 3 + k] = 1;
+    });
+    const v = k * 4;
+    index.push(v, v + 1, v + 2, v, v + 2, v + 3);
+  });
+  const g = new THREE.BufferGeometry();
+  const size = { position: 3, aAt: 2, aHalf: 2, aFace: 3, aPick: 3 } as const;
+  for (const key of Object.keys(size) as (keyof typeof size)[])
+    g.setAttribute(key, new THREE.BufferAttribute(data[key], size[key]));
+  g.setIndex(index);
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** 0 while the player is in front of the panel, 1 once they stand on floor behind it. */
+function sunk(u: LevelUniforms): FloatNode {
+  const face = attribute('aFace', 'vec3');
+  const front = dot(u.focus.xz, face.xy).sub(face.z);
+  return smoothstep(0, LIGHT_WALL.sinkWithin, front.negate()) as FloatNode;
+}
+
+interface Panel {
+  /** Metres from the middle, height above the floor, share of the visible height (0 at the rim). */
+  readonly x: FloatNode;
+  readonly y: FloatNode;
+  readonly v: FloatNode;
+  readonly half: FloatNode;
+  readonly top: FloatNode;
+  readonly shown: FloatNode;
+}
+
+function panelNodes(material: THREE.NodeMaterial, u: LevelUniforms, rim: number): Panel {
+  const at = varying(attribute('aAt', 'vec2'));
+  const half = varying(attribute('aHalf', 'vec2'));
+  const down = sunk(u);
+  // Deep enough that even the panel of a hub ends below the floor.
+  material.positionNode = positionLocal.sub(vec3(0, down.mul(14), 0));
+  return {
+    x: at.x as FloatNode,
+    y: at.y as FloatNode,
+    v: at.y.sub(rim).div(half.y.sub(rim)) as FloatNode,
+    half: half.x as FloatNode,
+    top: half.y as FloatNode,
+    shown: varying(float(1).sub(down)) as FloatNode,
+  };
+}
+
+/** The kind only sets numbers, so all lit walls share one shader program. */
+export function createLitMaterial(
+  entry: LightWallEntry,
+  mural: THREE.Texture,
+  u: LevelUniforms,
+  rim: number,
+) {
+  const levels = uniform(new THREE.Vector3(1, 1, 1));
+  const scroll = uniform(0);
+  const tint = uniform(new THREE.Vector3(...evenTint(entry.tint)));
+  const brightness = uniform(entry.brightness);
+  const stripes = uniform(entry.kind === 'scan' ? 1 : 0);
+  const mullions = uniform(entry.kind === 'triptych' ? 1 : 0);
+
+  const m = new THREE.MeshBasicNodeMaterial({ color: 0x000000 });
+  m.name = 'light-wall';
+  const p = panelNodes(m, u, rim);
+  const across = p.x.div(p.half).mul(0.5).add(0.5);
+  const picture = texture(mural, vec2(across, p.v.add(scroll))).rgb;
+
+  // Fine lines, which turn into their even mean where they are too narrow for the screen.
+  const { period, duty, dark } = LIGHT.stripe;
+  const line = p.x.div(period);
+  const fine = mix(dark, 1, step(duty, fract(line)));
+  const lines = mix(fine, float(dark + (1 - dark) * (1 - duty)), smoothstep(0.12, 0.3, fwidth(line)));
+  const third = p.x.abs().sub(p.half.div(3)).abs();
+  const bars = float(1).sub(smoothstep(LIGHT.mullion / 2, LIGHT.mullion / 2 + 0.02, third));
+
+  const colour = mix(picture, tint.mul(luminance(picture)), 0.5) as Vec3Node;
+  // The renderer reads an emissive node on every material; the types name it only on lit ones.
+  const glowing = m as unknown as THREE.MeshStandardNodeMaterial;
+  glowing.emissiveNode = colour
+    .mul(brightness)
+    .mul(mix(1, lines, stripes))
+    .mul(float(1).sub(bars.mul(mullions)))
+    .mul(dot(levels, varying(attribute('aPick', 'vec3'))))
+    // Dark up to the top of the room's wall: the gap in front of the panel stays black.
+    .mul(step(0, p.v))
+    .mul(p.shown);
+  glowsLikeALamp(glowing);
+  return { material: m, levels, scroll };
+}
+
+/** A black slab with one hairline frame, for the white tilesets. */
+function createInkMaterial(u: LevelUniforms, rim: number): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial();
+  m.name = 'light-wall-ink';
+  // The pale haze of these tilesets would turn the ink grey.
+  m.fog = false;
+  const p = panelNodes(m, u, rim);
+  const { slab, frame, width, inset } = LIGHT.ink;
+  const inward = p.half.sub(p.x.abs()).min(p.top.sub(p.y)).min(p.y.sub(rim)).sub(inset);
+  const on = step(0, inward).mul(step(inward, width));
+  const rgb = (hex: number) => {
+    const c = new THREE.Color(hex);
+    return vec3(c.r, c.g, c.b);
+  };
+  m.colorNode = mix(rgb(slab), rgb(frame), on);
+  return m;
+}
+
+function createSpill(
+  walls: readonly LightWall[],
+  entry: LightWallEntry,
+  level: Level,
+  mask: THREE.DataTexture,
+) {
+  const { reach, extra, strength } = LIGHT.spill;
+  const batch = new QuadBatch(walls.length, [
+    { name: 'aFrom', size: 4 },
+    { name: 'aSize', size: 2 },
+    { name: 'aLevel', size: 1, dynamic: true },
+  ]);
+  walls.forEach((w, i) => {
+    batch.set('aFrom', i, w.x + w.nx * w.toFloor, w.z + w.nz * w.toFloor, w.nx, w.nz);
+    batch.set('aSize', i, w.width + extra, reach);
+    batch.set('aLevel', i, 1);
+  });
+  const corner = cornerAttr();
+  const from = attribute('aFrom', 'vec4');
+  const size = attribute('aSize', 'vec2');
+  const m = createAdditiveMaterial('light-wall-spill');
+  const across = corner.x.mul(size.x);
+  const into = corner.y.mul(size.y);
+  m.positionNode = vec3(
+    from.x.add(from.w.mul(across)).add(from.z.mul(into)),
+    0.027,
+    from.y.sub(from.z.mul(across)).add(from.w.mul(into)),
+  );
+  const at = varying(vec2(across, corner.y));
+  const ends = smoothstep(0, 1.5, varying(size.x).mul(0.5).sub(at.x.abs()));
+  const tint = new THREE.Color(entry.tint);
+  m.colorNode = vec3(tint.r, tint.g, tint.b)
+    .mul(strength)
+    .mul(float(1).sub(at.y).max(0).pow(2))
+    .mul(ends)
+    .mul(varying(attribute('aLevel', 'float')))
+    .mul(sampleFloorMask(mask, level, positionWorld.xz).r);
+  return { batch, material: m, mesh: quadMesh(batch, m, 'light-wall-spill') };
+}
+
+const siteUrl = (file: string): string => `${import.meta.env.BASE_URL.replace(/\/$/, '')}${file}`;
+
+async function loadMural(file: string): Promise<THREE.Texture | null> {
+  const map = await new THREE.TextureLoader().loadAsync(siteUrl(file)).catch(() => null);
+  if (!map) return null;
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = 8;
+  return map;
+}
+
+/** Null when the level has none, or when the mural cannot be loaded. */
+export async function createLightWalls(
+  level: Level,
+  tileset: TilesetSpec,
+  u: LevelUniforms,
+  mask: THREE.DataTexture,
+  { lively }: LightWallOptions,
+): Promise<LightWallsPart | null> {
+  const entry = LIGHT_WALLS[tileset.id];
+  const walls = resolveLightWalls(level, tileset.id);
+  if (walls.length === 0) return null;
+  const mural = entry.mural ? await loadMural(entry.mural) : null;
+  if (entry.mural && !mural) return null;
+
+  const rim = wallHeight(level, 0, 0, tileset);
+  const lit = mural ? createLitMaterial(entry, mural, u, rim) : null;
+  const material = lit?.material ?? createInkMaterial(u, rim);
+  const geometry = buildPanels(walls);
+  const panels = new THREE.Mesh(geometry, material);
+  panels.name = 'light-walls';
+  panels.matrixAutoUpdate = false;
+  const spill = lit && lively ? createSpill(walls, entry, level, mask) : null;
+  const height = (walls[0] as LightWall).top - rim;
+
+  return {
+    walls,
+    meshes: spill ? [panels, spill.mesh] : [panels],
+    update(time, calm) {
+      if (!lit || !lively) return;
+      lit.scroll.value = wallScroll(entry.kind, time, height);
+      walls.forEach((_, i) => {
+        const strength = wallLevel(entry.flicker, i, time, calm);
+        lit.levels.value.setComponent(i, strength);
+        spill?.batch.set('aLevel', i, strength);
+      });
+      spill?.batch.touch('aLevel');
+    },
+    dispose() {
+      panels.removeFromParent();
+      geometry.dispose();
+      material.dispose();
+      mural?.dispose();
+      spill?.mesh.removeFromParent();
+      spill?.batch.dispose();
+      spill?.material.dispose();
+    },
+  };
+}

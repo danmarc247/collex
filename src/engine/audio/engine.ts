@@ -22,6 +22,7 @@ import {
   EVENT_SOUNDS,
   eventKeys,
   eventPosition,
+  pitchFor,
   SOUNDS,
   TENSION_SOUNDS,
   tensionCueForTransition,
@@ -262,7 +263,7 @@ export class AudioEngineCore implements AudioEngine {
         const name = typeof entry === 'string' ? entry : entry[Math.floor(this.rnd() * entry.length)];
         if (!name) continue;
         const pos = eventPosition(e);
-        if (this.play(name, listener, pos?.x, pos?.z, throwFor(e))) plays++;
+        if (this.play(name, listener, pos?.x, pos?.z, throwFor(e), pitchFor(e))) plays++;
       }
     } catch {
       this.errors++;
@@ -391,7 +392,14 @@ export class AudioEngineCore implements AudioEngine {
   // --- one-shots ------------------------------------------------------------------------------
 
   /** Plays a named sound. Returns false when rate-limited, out of range or unknown. */
-  play(name: string, listener: ListenerState | null, x?: number, z?: number, delayThrow = 1): boolean {
+  play(
+    name: string,
+    listener: ListenerState | null,
+    x?: number,
+    z?: number,
+    delayThrow = 1,
+    pitch = 1,
+  ): boolean {
     const def = SOUNDS[name];
     if (!def) return false;
     const tick = listener?.tick ?? 0;
@@ -420,7 +428,7 @@ export class AudioEngineCore implements AudioEngine {
     const now = this.context.currentTime;
     const voice = this.freeVoice(now);
     stopSafely(voice.src);
-    const rate = 1 + (this.rnd() * 2 - 1) * def.pitchVar;
+    const rate = pitch + (this.rnd() * 2 - 1) * def.pitchVar;
     const src = new AudioBufferSourceNode(this.context, { buffer, playbackRate: rate });
     src.connect(voice.gain);
     // Distant sounds are a little wetter.

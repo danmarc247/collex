@@ -18,12 +18,8 @@ export interface LabyrinthRoom extends Rect {
  * Whether a sector gets cave interiors. Uses its own RNG stream derived from the
  * level seed, so every other stream (layout, decoration, spawns, lights) stays as it was.
  */
-export function labyrinthActive(theme: SectorTheme, levelSeed: number, depth: number): boolean {
-  const chance =
-    theme === 'stacks' && depth >= LABYRINTH.deepStacksDepth
-      ? LABYRINTH.deepStacksChance
-      : LABYRINTH.sectorChance[theme];
-  return createRng(deriveSeed(levelSeed, 'labyrinth')).chance(chance);
+export function labyrinthActive(theme: SectorTheme, levelSeed: number): boolean {
+  return createRng(deriveSeed(levelSeed, 'labyrinth')).chance(LABYRINTH.sectorChance[theme]);
 }
 
 /** Room ids that get a cave interior: plain, big enough, not the start, exit or elite room. */

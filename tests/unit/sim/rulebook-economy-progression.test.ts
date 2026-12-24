@@ -175,43 +175,24 @@ describe('progression — XP, character leveling & scaling formulas', () => {
 
 describe('progression — scene levels, restock levels, counters, death & respawn', () => {
   test('sceneLevel, restockLevelFor, hubSector, and levelSeed match spec tables', () => {
-    expect(sceneLevel('tenement', 0)).toBe(1);
-    expect(sceneLevel('foundry', 0)).toBe(3);
-    expect(sceneLevel('stacks', 1)).toBe(3);
-    expect(sceneLevel('stacks', 2)).toBe(4);
-    expect(sceneLevel('stacks', 4)).toBe(7);
-    expect(sceneLevel('stacks', 6)).toBe(9);
-    expect(sceneLevel('stacks', 8)).toBe(12);
-    expect(sceneLevel('stacks', 10)).toBe(14);
-    expect(sceneLevel('stacks', 11)).toBe(15);
-    expect(sceneLevel('stacks', 20)).toBe(26);
+    expect(sceneLevel('tenement')).toBe(1);
+    expect(sceneLevel('foundry')).toBe(3);
+    expect(sceneLevel('stacks')).toBe(3);
 
-    expect(restockLevelFor(0, 0)).toBe(1);
-    expect(restockLevelFor(1, 0)).toBe(2);
-    expect(restockLevelFor(2, 0)).toBe(3);
-    expect(restockLevelFor(2, 3)).toBe(6);
-    expect(restockLevelFor(2, 5)).toBe(9);
-    expect(restockLevelFor(3, 8)).toBe(13);
-    expect(restockLevelFor(5, 20)).toBe(29);
+    expect(restockLevelFor(0)).toBe(1);
+    expect(restockLevelFor(1)).toBe(2);
+    expect(restockLevelFor(2)).toBe(3);
+    expect(restockLevelFor(10)).toBe(9);
 
     expect([0, 3, 4, 9].map((outpost) => hubSector({ outpost }))).toEqual([0, 3, 4, 4]);
     expect(legacyOutpost({ sectorsCleared: 2, bestDepth: 3 })).toBe(3);
     expect(legacyOutpost({ sectorsCleared: 5, bestDepth: 20 })).toBe(4);
+    expect(legacyOutpost({ sectorsCleared: 2 })).toBe(2);
 
     // Level seed depends deterministically on master seed, scene, depth, and sectorsCleared
     expect(levelSeed(7, 'tenement', 0, 0)).toBe(levelSeed(7, 'tenement', 0, 0));
     expect(levelSeed(7, 'tenement', 0, 0)).not.toBe(levelSeed(7, 'tenement', 0, 1));
     expect(levelSeed(7, 'stacks', 3, 2)).not.toBe(levelSeed(7, 'stacks', 4, 2));
-  });
-
-  test('bestDepth tracks deepest Stacks floor reached and never regresses on shallower runs', () => {
-    const sim = makeSim({ scene: 'stacks', depth: 5 });
-    expect(runState(sim).bestDepth).toBe(5);
-    step(sim, actions({ commands: [{ type: 'travel', to: 'hub' }] }));
-    standAt(sim, 'gate');
-    step(sim, actions({ commands: [{ type: 'travel', to: 'stacks', depth: 3 }] }));
-    expect(runState(sim).depth).toBe(3);
-    expect(runState(sim).bestDepth).toBe(5);
   });
 
   test('death halts active stim and blocks non-respawn commands and applies the level-gated Scrip penalty (0% < Lv 20, 10% >= Lv 20) & preserves gear/meters', () => {
@@ -915,7 +896,6 @@ describe('save & load — toSave(), parseSave(), migration, and world restoratio
     r.kills = 42;
     r.deaths = 2;
     r.sectorsCleared = 3;
-    r.bestDepth = 6;
     r.outpost = 4;
     r.compliance = 64.5;
     r.friction = 28;
@@ -939,7 +919,6 @@ describe('save & load — toSave(), parseSave(), migration, and world restoratio
     expect(runState(restored).kills).toBe(42);
     expect(runState(restored).deaths).toBe(2);
     expect(runState(restored).sectorsCleared).toBe(3);
-    expect(runState(restored).bestDepth).toBe(6);
     expect(runState(restored).compliance).toBe(64.5);
     expect(runState(restored).friction).toBe(28);
     expect(runState(restored).fellFor).toBe(1);

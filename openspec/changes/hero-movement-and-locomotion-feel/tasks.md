@@ -1,19 +1,19 @@
 # Tasks: Hero Movement and Locomotion Feel
 
 ## 1. Pure Simulation Locomotion (`src/sim/`)
-- [ ] 1.1 Update `src/sim/tuning.ts` with asymmetric `PLAYER` ramp/pivot constants, `DODGE.bufferSteps`, `SURFACE_TRACTION`, `FERROFLUID_TRACTION`, and `PAINT_TRACTION`; extend `Actions` (`src/sim/actions.ts`), `PlayerScratch` (`src/sim/systems/internal.ts`), and `step` `SimEvent` (`src/sim/events.ts`).
+- [x] 1.1 Ramp, pivot and traction constants in `src/sim/systems/heroLocomotion.ts` and `src/sim/tuning/player.ts`; `step` events carry the foot.
 - [x] 1.2 `moveCircle` in `src/sim/systems/collide.ts` slides along walls and past corners against the exact hexagon. The separate corner-glide helper was withdrawn on 2026-12-23 (Collex-vgu4).
-- [ ] 1.3 Upgrade `playerStep` in `src/sim/systems/player.ts` for snappy step-1 acceleration, dry-floor zero-overshoot stop, speed-preserving micro-turns, sharp reversal pivots, tangential wall/corner sliding, and surface/paint/ferrofluid traction with alternating `'l'`/`'r'` stride `step` events.
-- [ ] 1.4 Implement 8-step `dodgeBufferSteps` and attack-recovery cancel in `src/sim/systems/player.ts`, plus pure-sim `lineOfSight` string-pulling for `moveTo` and instant WASD override; expose `dodgeCooldown`, `dodgeCooldownMax`, `iframes`, and `dodgeBufferSteps` in `src/sim/summary.ts`.
+- [x] 1.3 `playerStep` with quick start, two-step stop, micro-turns, sharp reversals, wall sliding, paint traction and alternating `'l'`/`'r'` `step` events. Momentum on wet asphalt and ferrofluid drag for the player were withdrawn, see design.md.
+- [x] 1.4 8-step dodge buffer and cancel into attack recovery (`src/sim/systems/swingInput.ts`), smooth `moveTo` and instant override by direction keys. Extra snapshot fields were withdrawn, see design.md.
 
 ## 2. Navigation, Foley Audio, Rig Blending & HUD (`src/engine/`, `src/game/`)
 - [x] 2.1 Smooth continuous ground clicks in the fixed-step simulation and verify same-step directional cancellation and legacy replay compatibility.
-- [ ] 2.2 Add `step_ferrofluid` procedural foley and alternating `'l'`/`'r'` stride pitch/speed modulation in `src/engine/audio/sounds.ts` and `src/engine/audio/engine.ts`.
-- [ ] 2.3 Update `Afterimages` (`src/game/view/actors/afterimage.ts`) to spawn at deterministic dodge-phase `stateSteps` (`1, 4, 7, 10`) on `mid+` tiers (`three/tsl` `MeshBasicNodeMaterial`), suppressed on `low`/`minimal`.
+- [x] 2.2 Left and right steps differ in pitch (`pitchFor` in `src/engine/audio/sounds/routing.ts`). Debug → REVIEW `step-sounds`. `step_ferrofluid` was withdrawn, see design.md.
+- [x] 2.3 Afterimages follow the steps of the roll (`1, 4, 7, 10`) in play, `mid` tier and up; the old fallback by game tick is removed.
 - [x] 2.4 Slight lean of K-04 into turns and acceleration (`src/game/view/actors/heroLean.ts`), none with reduced motion; the stop stays grounded. Debug → REVIEW `hero-lean`.
 - [x] 2.5 Show `dodgeCooldownPct` on the dodge button (`src/game/hud/actionDock.ts`) with the sweep of the skill buttons, beside the dimmed button and its icon.
 
 ## 3. Scenario Tests & Verification
-- [ ] 3.1 Unit test `tests/unit/sim/heroLocomotion.test.ts`: snappy start & dry stop, micro-turn speed retention vs. 180-deg pivot, sliding along diagonal walls and past a corner, 8-step buffered dodge attack-cancel, dodge energy/i-frames/cooldown, string-pulled click-to-move & instant WASD override, wet asphalt momentum, ferrofluid/ochre drag, cyan paint boost, and alternating L/R stride `step` events.
-- [ ] 3.2 Browser test `tests/browser/heroLocomotion.browser.test.ts`: verify TSL afterimage ghost spawning on `mid`+ vs `0` on `low` (`?forceWebGL=1`), damped `rig.lean` response with `reducedMotion` off/on, read-only render sync (no ECS mutation), `HeroSkeleton` foot IK grounding during walk/stop-plant, and HUD `dodgeCooldownPct` state sync.
-- [ ] 3.3 Run `npm run verify` and capture fixed-camera screenshots and gameplay clip of dodge afterimages, corner-sliding, and lean/stop-plant for owner review; reconcile `verification.md`.
+- [x] 3.1 Unit tests: `heroLocomotion.test.ts` (start, stop, turns, wall and corner sliding, asphalt, dodge buffer) and `rulebook-loop-movement.test.ts` (energy, click-to-move, override, paint, feet).
+- [x] 3.2 Browser tests, in the files that already covered the area: `actors.browser.test.ts` (ghosts by tier and step, lean, foot grounding), `dodgeSweep.browser.test.ts` (cooldown on the button), `audio.browser.test.ts` (left and right steps).
+- [ ] 3.3 Run `npm run verify`; the owner judges lean, step sounds and afterimages (Debug → REVIEW).

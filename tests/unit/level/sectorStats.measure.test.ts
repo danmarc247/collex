@@ -12,7 +12,7 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const SECTORS: { theme: SectorTheme; depth: number }[] = [
   { theme: 'tenement', depth: 0 },
   { theme: 'foundry', depth: 0 },
-  ...Array.from({ length: 15 }, (_, d) => ({ theme: 'stacks' as const, depth: d })),
+  { theme: 'stacks', depth: 1 },
 ];
 
 describe.skipIf(!process.env.MEASURE_SECTORS)('Sector measurement (growing-sectors 1.1)', () => {
@@ -20,7 +20,7 @@ describe.skipIf(!process.env.MEASURE_SECTORS)('Sector measurement (growing-secto
     const rows: string[] = ['sector        side  floor  total  per100  maxOpenPack  minTotal'];
     for (const { theme, depth } of SECTORS) {
       const stats = SEEDS.map((seed) => sectorStats(buildLevel(theme, seed, depth)));
-      const name = theme === 'stacks' ? `stacks ${depth}` : theme;
+      const name = theme;
       rows.push(
         [
           name.padEnd(12),

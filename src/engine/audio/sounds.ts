@@ -27,6 +27,7 @@ export {
   eventPosition,
   type FurnitureMaterial,
   furnitureMaterial,
+  pitchFor,
   propMaterial,
   TENSION_SOUNDS,
   type TensionCue,

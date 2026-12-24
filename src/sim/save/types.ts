@@ -1,9 +1,6 @@
 /** What a character file holds: as written (`ExtendedSaveData`) and with every field filled (`ResolvedSaveData`). */
-import type {
-  Outpost2HubStateContract,
-  Sector2ProgressContract,
-  Sector3ProgressContract,
-} from '../content/contracts';
+import type { Outpost2HubStateContract, Sector2ProgressContract } from '../content/contracts';
+import type { Sector3ProgressContract } from '../content/sector3Contracts';
 import type { LoadoutPreset } from '../economy/loadouts';
 import type { OutpostServicesState } from '../economy/outpostServices';
 import type { StashState } from '../economy/stash';

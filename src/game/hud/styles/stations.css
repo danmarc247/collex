@@ -5,6 +5,21 @@
   color: var(--amber);
   border-bottom: 1px solid var(--ui-border-subtle);
 }
+.calibration-result .shown {
+  display: block;
+  padding: var(--sp-sm) var(--sp-lg);
+  border-bottom: 1px solid var(--ui-border-subtle);
+}
+.calibration-result .shown[hidden] {
+  display: none;
+}
+.calibration-result .spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .st-section {
   display: flex;
   flex-direction: column;

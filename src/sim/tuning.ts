@@ -24,5 +24,12 @@ export {
   type Sector1ZonePacingCurve,
   XP,
 } from './tuning/progression';
-export { SHEARING, STATIC_DEBT, UNARMED_DAMAGE_SHARE, WEAPONS, type WeaponStats } from './tuning/weapons';
+export {
+  SHEARING,
+  STATIC_DEBT,
+  STROBE,
+  UNARMED_DAMAGE_SHARE,
+  WEAPONS,
+  type WeaponStats,
+} from './tuning/weapons';
 export { BARKS, HAZARD, NAV, PAINT_RULES, PICKUP, PROPS, TRAVEL } from './tuning/world';

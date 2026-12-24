@@ -71,7 +71,6 @@ test.each(['combat', 'elite'] as const)(
       props,
       { ...params, cameraPosts: [0, 0] },
       'tenement',
-      0,
       rng,
     );
     expect(wallProps).toHaveLength(kind === 'combat' ? 20 : 10);

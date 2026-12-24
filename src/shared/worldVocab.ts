@@ -20,7 +20,7 @@ export type SurfaceId = (typeof Surface)[keyof typeof Surface];
 export const THEMES = ['reference', 'hub', 'tenement', 'foundry', 'stacks'] as const;
 export type Theme = (typeof THEMES)[number];
 
-/** Scenes the simulation can hold. 'stacks' is the endless dungeon; depth counts floors. */
+/** Scenes the simulation can hold. 'stacks' holds the finale and the Debug previews of Sectors III to V. */
 export type SceneId = Theme;
 
 /** Ambience zone of a room. The audio engine blends layers by zone. */

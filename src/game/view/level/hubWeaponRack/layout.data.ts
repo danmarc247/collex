@@ -2,6 +2,7 @@
 
 import { WEAPON_CLASSES } from '../../../../sim/items';
 import { MAX_RACK_CALIBRATION } from '../../../../sim/items/weaponRack';
+import { INSPECTION_PAD_RADIUS, INSPECTION_PAD_SPOT } from '../../../contracts/inspectionPad';
 import type { HubRackPosition } from './types';
 
 /** Dr. Maren Solis's Outpost-04 station (`gaffer` / optics bay) coordinates in `projection_sanctuary`. */
@@ -12,8 +13,8 @@ export const HUB_WEAPON_RACK_POSITION: HubRackPosition = Object.freeze({ x: 21.1
 export const HUB_WEAPON_RACK_ROTATION_Y = 0.22;
 
 /** Glowing floor Rig Inspection Pad coordinates adjacent to Dr. Maren Solis and the weapon rack. */
-export const RIG_INSPECTION_PAD_POSITION: HubRackPosition = Object.freeze({ x: 21.95, y: 0, z: 31.05 });
-export const RIG_INSPECTION_PAD_RADIUS = 1.15;
+export const RIG_INSPECTION_PAD_POSITION: HubRackPosition = Object.freeze({ ...INSPECTION_PAD_SPOT, y: 0 });
+export const RIG_INSPECTION_PAD_RADIUS = INSPECTION_PAD_RADIUS;
 export const RIG_INSPECTION_PAD_PROXIMITY_RADIUS = 2.1;
 
 export const CALIBRATION_PIPS_PER_SLOT = MAX_RACK_CALIBRATION;

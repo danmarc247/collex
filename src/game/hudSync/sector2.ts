@@ -24,7 +24,10 @@ function sameHazards(a: Sector2HazardHudStateContract, b: Sector2HazardHudStateC
     a.speedMultiplier === b.speedMultiplier &&
     a.inLandmarkShield === b.inLandmarkShield &&
     a.landmarkShieldPct === b.landmarkShieldPct &&
-    a.resonanceIntensity === b.resonanceIntensity
+    a.resonanceIntensity === b.resonanceIntensity &&
+    a.coolantVials === b.coolantVials &&
+    a.cleatPairs === b.cleatPairs &&
+    Math.ceil(a.cleatSteps / 60) === Math.ceil(b.cleatSteps / 60)
   );
 }
 

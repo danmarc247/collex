@@ -9,11 +9,17 @@ export const SHOCK = {
   elite: { color: PAL.crimson, radius: 2.2, life: 0.5, gain: 3 },
   exit: { color: PAL.cyan, radius: 3.0, life: 1.0, gain: 2.5 },
   dodge: { color: 0x9ab4c8, radius: 0.9, life: 0.3, gain: 1.2 },
+  /** The bench raised the calibration of an item. */
+  calibrate: { color: PAL.amber, radius: 1.6, life: 0.6, gain: 2.2 },
   levelUp: { color: PAL.amber, radius: 2.4, life: 1.1, gain: 2.4 },
   /** Evade Phase turned a projectile away: small, cold and fast. */
   deflect: { color: 0x9ab4c8, radius: 1.3, life: 0.35, gain: 2 },
   /** Emergency Capacitor held the hero at a killing hit. */
   lastStand: { color: PAL.amber, radius: 3, life: 0.8, gain: 2.6 },
+  /** Reach of the pole-cannon's full-circle hit: the ring ends there. */
+  sonic: { color: PAL.cyan, radius: 1.02, life: 0.45, gain: 3, rest: 1 },
+  /** Area of a rail bolt that just struck. */
+  railStrike: { color: PAL.cyan, radius: 1.02, life: 0.4, gain: 3.5, rest: 1 },
   /**
    * Combos on enemies: the ring ends where the damage ends. `rest`: also when it only fades.
    */

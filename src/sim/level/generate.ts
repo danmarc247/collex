@@ -20,11 +20,12 @@ import {
   split,
 } from './generate/layout';
 import { light } from './generate/lights';
-import { applyLayoutParams, MAP_LAYOUTS, sectorParams, stacksPlywood } from './generate/params';
+import { applyLayoutParams, MAP_LAYOUTS, sectorParams } from './generate/params';
 import { applyMacroTopology } from './generate/terrain';
 import { topUpAreaSpawns } from './generate/topUp';
 import { addCaveCover, applyLabyrinthInteriors, labyrinthActive, labyrinthRooms } from './labyrinth';
 import { PlacementError, type PlacementPrecomputed, placeEnemies } from './placement';
+import { placeSupportRoles } from './placement/supportRoles';
 import { decorate, scatter } from './scatter';
 import type { Level, Room } from './schema';
 import { correctSpawnOffsets } from './spawnSafety';
@@ -54,7 +55,7 @@ export function generateSector(
   const rSpawn = createRng(deriveSeed(levelSeed, 'spawns'));
   const rLight = createRng(deriveSeed(levelSeed, 'lights'));
   const layout = rLayout.pick(MAP_LAYOUTS);
-  const baseParams = sectorParams(theme, depth);
+  const baseParams = sectorParams(theme);
   const p = applyLayoutParams(
     sizeOverride !== undefined ? { ...baseParams, size: sizeOverride } : baseParams,
     layout,
@@ -77,9 +78,9 @@ export function generateSector(
 
   // 3. Carve rooms, corridors, templates; then walls
   const noise = createSimplexNoise2D(rDeco);
-  const plyNoise = createSimplexNoise2D(rDeco);
-  const plywood = theme === 'stacks' ? stacksPlywood(depth) : 0;
-  for (const room of rooms) carveRoom(b, room, noise, plyNoise, plywood);
+  // An unused draw: without it the decoration of every existing seed would change.
+  createSimplexNoise2D(rDeco);
+  for (const room of rooms) carveRoom(b, room, noise);
   const exitRoom = rooms[roles.exit] as GenRoom;
   const segments: Segment[] = [];
   for (const [a, c] of links) {
@@ -100,7 +101,7 @@ export function generateSector(
   applyMacroTopology(b, layout, rooms, p.corridorSurface, theme !== 'tenement', noise, rLayout);
   // Cellular cave interiors for some combat chambers (own RNG streams, see labyrinth.ts).
   let caves: number[] = [];
-  if (labyrinthActive(theme, levelSeed, depth)) {
+  if (labyrinthActive(theme, levelSeed)) {
     caves = labyrinthRooms(rooms, [roles.start, roles.exit, roles.elite], levelSeed);
     applyLabyrinthInteriors(b, rooms, caves, levelSeed, rectCenter(rooms[roles.start] as GenRoom));
   }
@@ -157,7 +158,7 @@ export function generateSector(
   for (let id = roles.exit; id >= 0; id = parent[id] ?? -1) route.push(id);
   const props = scatter(b, ecologyId ?? sectorTileset(theme, seed, depth), route.reverse(), rDeco);
   for (const room of rooms) if (room.template) stampTemplateProps(b, room, props.add);
-  decorate(b, rooms, roles, props, p, theme, depth, rDeco);
+  decorate(b, rooms, roles, props, p, theme, rDeco);
   props.finish();
   light(b, rooms, segments, p, rLight);
   try {
@@ -173,13 +174,14 @@ export function generateSector(
   // Cover must not reroll enemies, lights or the loot stream.
   addCaveCover(b, caves, props);
   openArenas(b);
+  if (ecologyId) placeSupportRoles(b.spawns, ecologyId, levelSeed);
   const level = b.toLevel(theme, seed, depth, start, exit);
   correctSpawnOffsets(level);
   return level;
 }
 
 export { LevelGenError } from './generate/layout';
-export { MAP_LAYOUTS, type MapLayout, sectorParams, stacksPlywood } from './generate/params';
+export { MAP_LAYOUTS, type MapLayout, sectorParams } from './generate/params';
 export { areaSpawnTarget } from './generate/topUp';
 export {
   buildPrologueCorridorLevel,

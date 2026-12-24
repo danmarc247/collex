@@ -14,9 +14,3 @@ test.each(['tenement', 'foundry'] as const)(
   },
   60_000,
 );
-
-test('Caps hold: Stacks floor 40', () => {
-  const level = buildLevel('stacks', 7, 40);
-  expect(level.w).toBe(196);
-  expect(level.spawns.length).toBeLessThanOrEqual(600);
-});

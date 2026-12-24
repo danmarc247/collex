@@ -13,6 +13,7 @@ import { must, type SimInternal } from './internal';
 import { splatBlob } from './paint';
 import { damageProp } from './props';
 import { bounceShot, columnStops, harnessBlocks, relicShotHit } from './relics';
+import { shieldStops } from './supportRoles';
 
 const STEP_S = 1 / 60;
 
@@ -120,6 +121,10 @@ export function projectileStep(sim: SimInternal): void {
           const tr = t.get(Body)?.radius;
           if (!tp || tr === undefined) continue;
           if ((tp.x - pos.x) ** 2 + (tp.z - pos.z) ** 2 > (tr + pr.radius) ** 2) continue;
+          if (shieldStops(sim, t, vel, ex?.stagger ?? 0)) {
+            dead = true;
+            break;
+          }
           if (deflectsProjectile(sim, t, { projectile: e, damage: pr.damage, x: pos.x, z: pos.z, vel })) {
             ex?.hits.push(t);
             e.set(Velocity, vel);

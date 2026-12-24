@@ -8,7 +8,7 @@ import { Health, Inventory, Player, Position, Run } from '../../traits';
 import { DODGE, WEAPONS } from '../../tuning';
 import { markVisitedNeighborhood } from './cells';
 import { buildHazardCellSet, collectActiveFloorHazards } from './hazards';
-import { STALL_TICK_LIMIT } from './limits.data';
+import { COMBAT_ENGAGE_RADIUS, PATIENCE_TICKS, STALL_TICK_LIMIT } from './limits.data';
 import { findNearestItemDrop, selectEnemy } from './search';
 import { levelKey, resetNavigationForLevel } from './state';
 import type { AutoplayBotState } from './types';
@@ -49,7 +49,9 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
   const weapon = WEAPONS[player.weaponClass ?? 'baton'];
   const isRanged = weapon.projectile !== null;
   // Pellet spread makes maximum range unreliable for the shotgun.
-  const shotRange = weapon.projectile && weapon.projectile.count > 1 ? weapon.range[0] / 2 : 9.5;
+  const pressing = botState.ticksWithoutHit > PATIENCE_TICKS;
+  const isSpread = weapon.projectile !== null && weapon.projectile.count > 1;
+  const shotRange = isSpread ? weapon.range[0] * (pressing ? 0.9 : 0.5) : 9.5;
   const attackRange = isRanged ? shotRange : weapon.range[0] + 0.35;
   const pursuit = botState.target?.pursuit;
   const nearestEnemy = selectEnemy(sim, px, pz, pursuit?.committed ? pursuit.id : undefined, attackRange);
@@ -57,6 +59,10 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
     nearestEnemy !== null &&
     nearestEnemy.dist <= attackRange &&
     (!isRanged || isLineClear(sim.nav, px, pz, nearestEnemy.x, nearestEnemy.z));
+
+  // Swinging at a boss that cannot be hurt for a while is no reason to walk through its marks.
+  if (!nearestEnemy?.awake || nearestEnemy.dist > COMBAT_ENGAGE_RADIUS) botState.ticksWithoutHit = 0;
+  else if (!canAttackNow) botState.ticksWithoutHit++;
 
   // Don't count standing still to swing at an enemy in range as a navigation stall.
   if (canAttackNow && botState.mode === 'COMBAT') {
@@ -84,6 +90,7 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
     nearestItemDrop,
     isRanged,
     attackRange,
+    pressing,
     canAttackNow,
     canDodge,
     floorHazards,

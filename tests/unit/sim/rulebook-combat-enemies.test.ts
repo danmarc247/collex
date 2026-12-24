@@ -1591,9 +1591,9 @@ describe('Section 4/5: Enemy stats, aggro, pack-pulling, and elite scaling', () 
     expect(enemyMaxHp('understudy', 26, true)).toBe(14560);
 
     // Scene levels.
-    expect(sceneLevel('tenement', 0)).toBe(1);
-    expect(sceneLevel('foundry', 0)).toBe(3);
-    expect([1, 2, 3, 5, 8, 10].map((d) => sceneLevel('stacks', d))).toEqual([3, 4, 6, 8, 12, 14]);
+    expect(sceneLevel('tenement')).toBe(1);
+    expect(sceneLevel('foundry')).toBe(3);
+    expect(sceneLevel('stacks')).toBe(3);
   });
 
   test('elite scaling: 2.6x HP, 1.4x damage, 1.2x radius, Friction promotion probability, and HP share preservation', () => {

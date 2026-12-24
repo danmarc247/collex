@@ -37,7 +37,7 @@ const caseArb = fc.record({
   seed: fc.integer(),
   depth: fc.integer({ min: 0, max: 14 }),
 });
-const levelOf = (c: Case) => buildLevel(c.theme, c.seed, c.theme === 'stacks' ? c.depth : 0);
+const levelOf = (c: Case) => buildLevel(c.theme, c.seed, c.theme === 'stacks' ? 1 : 0);
 /** 60 random sectors shared by the property checks (fixed fast-check seed: reproducible). */
 const SAMPLE: Level[] = (await fc.sample(caseArb, { numRuns: 60, seed: 42 })).map(levelOf);
 
@@ -85,24 +85,17 @@ const roomKind = (level: Level, id: number) => level.rooms.find((r) => r.id === 
 const isAnchor = (level: Level, id: number) => level.rooms.find((r) => r.id === id)?.anchor === true;
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 const SHALLOW: Level[] = (['tenement', 'foundry', 'stacks'] as const).flatMap((theme) =>
-  [1, 2, 3].map((seed) => buildLevel(theme, seed, theme === 'stacks' ? 2 : 0)),
+  [1, 2, 3].map((seed) => buildLevel(theme, seed, theme === 'stacks' ? 1 : 0)),
 );
 
 // ---------------------------------------------------------------- density curve
 
-describe('Density curve by depth step', () => {
-  test('Stacks steps', () => {
-    expect([1, 4, 8, 14].map((d) => densityRange('stacks', d))).toEqual([
-      [240, 300],
-      [340, 400],
-      [440, 500],
-      [590, 600],
-    ]);
-    expect(densityRange('tenement', 0)).toEqual([165, 185]);
-    expect(densityRange('foundry', 0)).toEqual([180, 198]);
-    expect([densityStep('tenement', 0), densityStep('foundry', 0), densityStep('stacks', 9)]).toEqual([
-      0, 1, 4,
-    ]);
+describe('Density per theme', () => {
+  test('First-pass range per theme', () => {
+    expect(densityRange('stacks')).toEqual([240, 300]);
+    expect(densityRange('tenement')).toEqual([165, 185]);
+    expect(densityRange('foundry')).toEqual([180, 198]);
+    expect([densityStep('tenement'), densityStep('foundry'), densityStep('stacks')]).toEqual([0, 1, 0]);
   });
 
   // growing-sectors: the Stacks total follows floor area x theme density, capped at 600
@@ -121,18 +114,6 @@ describe('Density curve by depth step', () => {
       }),
       { numRuns: 40, seed: 3 },
     );
-  }, 60_000);
-
-  // growing-sectors: from floor 1 the side is fixed and the total sits at the cap, so the per-seed
-  // comparison became a comparison of medians (the floor share still varies a little per seed)
-  test('Deeper floors are denser (median over seeds 1 to 20, up to the MAX_SPAWNS cap)', () => {
-    const med = (depth: number) => {
-      const xs = Array.from({ length: 20 }, (_, i) => buildLevel('stacks', i + 1, depth).spawns.length).sort(
-        (a, b) => a - b,
-      );
-      return ((xs[9] as number) + (xs[10] as number)) / 2;
-    };
-    expect(med(9)).toBeGreaterThanOrEqual(med(1));
   }, 60_000);
 });
 
@@ -187,10 +168,10 @@ describe('Campaign floor total', () => {
     expect(long, 'floors with a very long route').toBeGreaterThan(0);
   });
 
-  test('Endless play is separate', () => {
+  test('The Debug floor is separate', () => {
     expect(AREA_TOP_UP).toEqual({ tenement: false, foundry: false, stacks: true });
-    expect(densityRange('stacks', 0)).toEqual([240, 300]);
-    expect(buildLevel('stacks', 7, 6).spawns.length).toBeGreaterThan(CAMPAIGN_FLOOR_ENEMIES[1] * 2);
+    expect(densityRange('stacks')).toEqual([240, 300]);
+    expect(buildLevel('stacks', 7, 1).spawns.length).toBeGreaterThan(CAMPAIGN_FLOOR_ENEMIES[1] * 2);
   });
 });
 
@@ -328,7 +309,7 @@ describe('Pack templates from roles', () => {
   test('Swarm size by step', () => {
     expect([swarmCap(0), swarmCap(3), swarmCap(9)]).toEqual([16, 20, 30]);
     for (const l of SAMPLE) {
-      const cap = swarmCap(densityStep(l.theme as SectorTheme, l.depth));
+      const cap = swarmCap(densityStep(l.theme as SectorTheme));
       for (const [, m] of packsOf(l)) {
         if (!m.some((s) => species(s).tier === 'swarm')) continue;
         expect(new Set(m.map((s) => s.species)).size).toBe(1);
@@ -544,8 +525,7 @@ describe('Placement keeps other streams', () => {
     const before: Record<string, string> = {
       'tenement/7/0': 'b9a059e7', // side 170; Collex-3yyr: cover in arenas leaves room for guards
       'foundry/7/0': '8ea11b8b', // side 180
-      'stacks/7/6': '9b311344', // capped side 196
-      'stacks/11/5': '1436c8a8',
+      'stacks/7/1': '97998351', // the one preview floor, side 196
     };
     for (const [name, hash] of Object.entries(before)) {
       const [t, s, d] = name.split('/');

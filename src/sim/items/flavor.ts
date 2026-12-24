@@ -201,7 +201,7 @@ export const RELICS: readonly RelicDef[] = [
 export const EFFECT_TEXT: Record<EffectId, string> = {
   sodium_overdrive:
     'Sodium Overdrive: crits leave a permanent amber smear. Its glare keeps normal enemies from attacking for a moment.',
-  chromatic_shearing: 'Chromatic Shearing: attacks hit three times at reduced damage.',
+  chromatic_shearing: 'Chromatic Shearing: each melee strike hits three times, for 40 % of its damage each.',
   industrial_cyan: 'Industrial Cyan: your paint is cyan and speeds you up.',
   monochrome_bleach: 'Monochrome Bleach: your paint is white and kills raise more Compliance.',
   missed_mark: 'Missed Mark: enemies that hit your dodge shadow freeze and apologize.',

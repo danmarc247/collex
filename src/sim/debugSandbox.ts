@@ -267,7 +267,7 @@ export function applyDebugCommand(s: SimInternal, action: DebugCommand): string 
     case 'deploy_scene': {
       // The jump leaves the tutorial behind; an open one would keep every zone locked.
       s.prologue = createPrologueState({ skipPrologue: true });
-      loadLevel(s, action.scene, action.scene === 'stacks' ? 1 : 0);
+      loadLevel(s, action.scene, 0);
       return `Deployed to ${action.scene.toUpperCase()}`;
     }
   }

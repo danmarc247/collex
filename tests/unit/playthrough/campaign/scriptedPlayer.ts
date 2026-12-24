@@ -5,7 +5,7 @@
 
 import { localSession } from '../../../../src/game/contracts/simTransport';
 import { type Actions, noActions } from '../../../../src/sim/actions';
-import { COMBAT_ENGAGE_RADIUS } from '../../../../src/sim/ai/autoplayBot/limits.data';
+import { STALL_DISTANCE_METERS } from '../../../../src/sim/ai/autoplayBot/limits.data';
 import { lookAround } from '../../../../src/sim/ai/autoplayBot/lookAround';
 import { backtrack } from '../../../../src/sim/ai/autoplayBot/modes/backtrack';
 import { fightNearbyEnemy, seekDistantEnemy } from '../../../../src/sim/ai/autoplayBot/modes/combat';
@@ -33,12 +33,11 @@ const HEAL_BELOW = 0.4;
 const SWING_STEPS = 30;
 /** Looks this far ahead (m) before it walks into a mark, and tries these turns (rad) to get around it. */
 const AHEAD = 0.7;
-/** Marks that never end would hold it for good: after this long without an attack it goes through them. */
-const PATIENCE_STEPS = 480;
-const PUSH_STEPS = 150;
 /** A longer way out (m) is not worth it. */
 const FAR_OUT = 3.5;
 const ROLL_STEPS = 10;
+/** On the way out of a mark without getting anywhere for this long. */
+const BLOCKED_STEPS = 20;
 const TURNS = [0.6, -0.6, 1.2, -1.2, 1.6, -1.6];
 
 export class ScriptedPlayer {
@@ -50,8 +49,8 @@ export class ScriptedPlayer {
   onTick?: (events: readonly import('../../../../src/sim/events').SimEvent[]) => void;
   private marks = new MarkWatch();
   private bagSize = -1;
-  /** Step since when an enemy is near and out of reach. */
-  private fightingSince = 0;
+  /** Where it last got ahead on the way out of a mark, and the steps since. */
+  private leaving: { x: number; z: number; steps: number } | null = null;
 
   constructor(
     readonly sim: SimInternal,
@@ -113,7 +112,8 @@ export class ScriptedPlayer {
     const view = lookAround(sim, bot, actions);
     if (!view) return actions;
     this.useBag(actions);
-    const pushing = this.isHeld(view);
+    // Marks that never end would hold it for good.
+    const pushing = view.pressing;
     if (this.reactToMarks && !pushing && this.leaveMark(view)) return actions;
 
     const dodge = view.canDodge;
@@ -164,15 +164,6 @@ export class ScriptedPlayer {
     }
   }
 
-  /** True for a moment after a fight in which the player could not attack for a while. */
-  private isHeld({ nearestEnemy, canAttackNow }: BotView): boolean {
-    const tick = this.sim.world.get(Clock)?.tick ?? 0;
-    const held = tick - this.fightingSince;
-    const near = nearestEnemy !== null && nearestEnemy.dist <= COMBAT_ENGAGE_RADIUS;
-    if (canAttackNow || !near || held > PATIENCE_STEPS + PUSH_STEPS) this.fightingSince = tick;
-    return held > PATIENCE_STEPS;
-  }
-
   /** The way out is too far: goes on, and rolls through at the moment of the strike. */
   private rollThrough(view: BotView): void {
     const strikesIn = this.marks.strikesIn(this.sim, view.px, view.pz);
@@ -182,11 +173,16 @@ export class ScriptedPlayer {
   private leaveMark(view: BotView): boolean {
     const { sim } = this;
     const strikesIn = this.marks.strikesIn(sim, view.px, view.pz);
-    if (strikesIn === null) return false;
+    if (strikesIn === null) {
+      this.leaving = null;
+      return false;
+    }
     const out = this.marks.wayOut(sim, view.px, view.pz, FAR_OUT, view.isRanged ? null : view.nearestEnemy);
     if (!out) return false;
     const walk = (out.dist / PLAYER.speed) * 60;
     if (view.canAttackNow && strikesIn > walk + SWING_STEPS) return false;
+    // Something blocks the way out, such as a body or a prop. A person fights on.
+    if (this.isBlocked(view.px, view.pz)) return false;
     this.bot.stallTicks = 0;
     const { actions } = view;
     actions.moveX = (out.x - view.px) / out.dist;
@@ -196,6 +192,16 @@ export class ScriptedPlayer {
     // Walking is enough when there is time for it.
     if (view.canDodge && walk > strikesIn - 6) actions.dodge = true;
     return true;
+  }
+
+  private isBlocked(x: number, z: number): boolean {
+    const last = this.leaving;
+    if (!last || Math.hypot(x - last.x, z - last.z) >= STALL_DISTANCE_METERS) {
+      this.leaving = { x, z, steps: 0 };
+      return false;
+    }
+    last.steps++;
+    return last.steps > BLOCKED_STEPS;
   }
 
   /** Does not walk into a mark from outside: goes around it, or waits when there is no way around. */

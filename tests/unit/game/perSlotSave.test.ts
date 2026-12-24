@@ -57,7 +57,6 @@ function makeFakeSave(level: number, zone: number, seed: number) {
       level,
       xp: level * 100,
       sectorsCleared: zone,
-      bestDepth: zone,
       kills: level * 10,
       deaths: 0,
       compliance: 100,

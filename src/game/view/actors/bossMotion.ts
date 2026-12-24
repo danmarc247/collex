@@ -27,9 +27,12 @@ export const BOSS_MOTION = {
   kneelAt: 0.4,
   kneelSteps: 62,
   fallSteps: 38,
-  /** How far a leg swings to each side, in radians, and the length of one double step, in seconds. */
-  walk: { swing: 0.42, seconds: 1 },
-  run: { swing: 0.68, seconds: 0.65 },
+  /**
+   * How far ahead of the hip a foot lands, in leg lengths, the share of a double step it stands on the
+   * floor, and the seconds of a double step (WALK and RUN in scripts/rig-actors.mjs).
+   */
+  walk: { step: 0.41, duty: 0.52, seconds: 1 },
+  run: { step: 0.5, duty: 0.36, seconds: 0.65 },
   /** Faster than this pace the walk becomes a run. */
   walkTempo: 1.5,
   minTempo: 0.45,
@@ -67,8 +70,8 @@ export interface BossPose {
 
 const M = BOSS_MOTION;
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-const groundSpeed = (leg: number, gait: { swing: number; seconds: number }) =>
-  (4 * leg * Math.sin(gait.swing)) / gait.seconds;
+const groundSpeed = (leg: number, gait: { step: number; duty: number; seconds: number }) =>
+  (2 * leg * gait.step) / (gait.duty * gait.seconds);
 
 /** Back early and then held, so that the raised arm can be read as the warning. */
 const raised = (progress: number) => M.strikeFrom * (1 - (1 - clamp01(progress)) ** 2.4);

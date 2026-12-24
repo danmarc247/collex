@@ -159,6 +159,9 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
         ferrofluidSurgePhase: 'ebb',
         ferrofluidSurgeLevel: 0.15,
         resonanceIntensity: 0,
+        coolantVials: 0,
+        cleatPairs: 0,
+        cleatSteps: 0,
         speedMultiplier: 1,
         inLandmarkShield: false,
         landmarkShieldPct: 0,
@@ -210,15 +213,35 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       const base = baseOutpost2State();
       store.setState({ ...base, openStation: 'merchant' });
       const panel = () => host.querySelector('[data-testid=outpost2-merchant-services]')?.textContent ?? '';
-      expect(host.querySelectorAll('[data-testid^=outpost2-buy-]')).toHaveLength(0);
       expect(host.querySelector('[data-testid=buy-stim]')).not.toBeNull();
-      expect(host.textContent).not.toMatch(/coolant|cleats|slag-guard/i);
+      expect(host.textContent).not.toMatch(/slag-guard|canister|condenser/i);
       expect(panel()).toContain('Repairs 15% cheaper, heat shield up to MK-II');
       expect(panel()).toContain('Tier 3: Repairs 30% cheaper, heat shield up to MK-III');
       if (base.outpost2)
         store.setState({ outpost2: { ...base.outpost2, restockTier: 3, restockCostScrip: 0 } });
       expect(panel()).toContain('Repairs 30% cheaper');
       expect(host.querySelector('[data-testid=outpost2-next-tier]')).toBeNull();
+    });
+
+    test('the field supplies say what they do, when they work, how many you hold and why you cannot buy', () => {
+      const base = baseOutpost2State();
+      store.setState({ ...base, openStation: 'merchant' });
+      const list = () => host.querySelector('[data-testid=outpost2-field-supplies]')?.textContent ?? '';
+      const buy = (id: string) => host.querySelector<HTMLButtonElement>(`[data-testid=outpost2-buy-${id}]`);
+      expect(list()).toContain('Breaks by itself when you would overheat');
+      expect(list()).toContain('60% less drift for 30 seconds');
+      buy('sodium_coolant_vial')?.click();
+      buy('ferro_traction_cleats')?.click();
+      expect(commands).toContainEqual({ type: 'outpost2_buy_consumable', itemId: 'sodium_coolant_vial' });
+      expect(commands).toContainEqual({ type: 'outpost2_buy_consumable', itemId: 'ferro_traction_cleats' });
+      if (!base.outpost2) throw Error('no Outpost II state');
+      store.setState({
+        outpost2: { ...base.outpost2, restockTier: 1, consumableInventory: { sodium_coolant_vial: 4 } },
+      });
+      expect(list()).toContain('You hold 4 of 4');
+      expect(list()).toContain('You carry the most you can hold');
+      expect(list()).toContain('Needs Restock Tier 2');
+      expect(buy('ferro_traction_cleats')?.getAttribute('aria-disabled')).toBe('true');
     });
 
     test('gaffer modal triggers outpost2_calibrate_shield and supervisor telemetry displays Sector 2 clearances', () => {

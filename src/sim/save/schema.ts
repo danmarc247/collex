@@ -42,7 +42,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
       kills: Count,
       deaths: Count,
       sectorsCleared: Count,
-      bestDepth: Count,
+      bestDepth: Count.optional(),
       outpost: z.number().int().min(0).max(4).optional(),
       compliance: Rating,
       friction: Rating,

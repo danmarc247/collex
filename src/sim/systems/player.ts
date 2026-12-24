@@ -40,6 +40,7 @@ import { noteThirdHit } from './relics/mirrorClause';
 import { burstSecondTake } from './relics/secondTake';
 import { noteWeaponHit } from './relics/sector/notes';
 import { dischargeStaticDebt, staticPerHit } from './relics/staticDebt';
+import { throwStrobe } from './strobeCone';
 import { attackWanted, clearAttackTap, dodgeStarts, stepAttackTap } from './swingInput';
 import { strikeWithSwingWeapon } from './swingWeapon';
 import { weaponDamage } from './weaponDamage';
@@ -234,6 +235,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
     splatArc(sim, pos.x, pos.z, range * PAINT_RULES.streakAt, angle - width / 2, width, paint);
   }
   if (k === 2) noteThirdHit(sim, P.weaponClass, { angle, arc, range });
+  if (k === 2 && P.weaponClass === 'proptool') throwStrobe(sim, pos, angle);
   dischargeStaticDebt(sim, P, pos);
 }
 

@@ -19,6 +19,7 @@ import { advanceSlowed } from '../enemyPace';
 import { slowedByCoolant } from '../hazardStrikes';
 import { emit, must, run, type SimInternal, turnToward } from '../internal';
 import { paintAt } from '../paint';
+import { holdPosts, shieldTurn, stepSupport } from '../supportRoles';
 import { type TacticRec, tacticsBegin } from '../tactics';
 import { applyBossEffects } from './bossEffects';
 import { stepFoundryEffects } from './foundry';
@@ -42,8 +43,6 @@ const UNDERSTUDY_INERTIA_PROFILE: EnemyInertiaProfile = {
   turnSpeedRetention: 0.85,
   microTurnMaxRad: (24 * Math.PI) / 180,
   pivotBrakeMult: 1.8,
-  cornerGlideMaxOverlap: 0.22,
-  cornerGlideNudge: 0.1,
   flying: false,
 };
 
@@ -212,7 +211,15 @@ export function enemyStep(sim: SimInternal): void {
         }
       }
 
-      switch (E.state) {
+      const own = stepSupport(sim, e, E, pos, fac.angle, target, tick);
+      if (own) {
+        wantX = own.x;
+        wantZ = own.z;
+        faceTarget = true;
+      }
+      switch (own ? 'support' : E.state) {
+        case 'support':
+          break;
         case 'frozen':
           if (E.stateSteps >= ENEMY.frozenSteps) {
             E.state = 'chase';
@@ -374,7 +381,9 @@ export function enemyStep(sim: SimInternal): void {
       });
     }
 
-    const turn = ENEMY.turnRate * (paint === Paint.CYAN ? ENEMY.cyanTurn : 1);
+    const shield = shieldTurn(sim, e, E.state);
+    if (shield !== null) faceTarget = true;
+    const turn = ENEMY.turnRate * (paint === Paint.CYAN ? ENEMY.cyanTurn : 1) * (shield ?? 1);
     if (!E.awake && roamingHeading !== null) {
       fac.angle = turnToward(fac.angle, roamingHeading, turn * 0.35);
     } else if (E.state === 'chase' || E.state === 'recover') {
@@ -390,4 +399,5 @@ export function enemyStep(sim: SimInternal): void {
   }
 
   separate(sim, list, n, player && !dodging ? player : null, scratch);
+  holdPosts(sim);
 }

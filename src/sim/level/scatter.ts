@@ -4,7 +4,7 @@ import { DIR4, type LevelBuilder, type Rect, r2, rectCenter } from './builder';
 import { Claimed, Route, Spacing } from './scatterAdapter';
 import { type Candidate, roomTargets, SCATTER, trimProps } from './scatterTuning';
 import { type PropKind, Tile } from './schema';
-import { PROP_RULES, type RoomStyle, type SectorParams, type SectorTheme, STACKS_SCALING } from './tuning';
+import { PROP_RULES, type RoomStyle, type SectorParams, type SectorTheme } from './tuning';
 import { wallOrder, wallRuns } from './wallBanks';
 
 /** Five solid staples, one regional solid and two litter kinds. Keep breakability unchanged. */
@@ -188,11 +188,8 @@ export function decorate(
   props: ReturnType<typeof scatter>,
   p: SectorParams,
   theme: SectorTheme,
-  depth: number,
   rng: Rng,
 ) {
-  const staging = theme === 'stacks' && depth >= STACKS_SCALING.stagingDepth;
-  const stagingWeight = staging ? Math.min(0.5, 0.15 + (depth - STACKS_SCALING.stagingDepth) * 0.05) : 0;
   const plain = rooms.filter((r) => !r.template);
 
   // camera posts in corners
@@ -218,8 +215,7 @@ export function decorate(
     const runs = wallRuns(side, (x, y) => b.faceAwayFromWall(x, y));
     for (const [x, y] of wallOrder(runs, targets.walls, rng)) {
       if (walls >= targets.walls) break;
-      let kind: PropKind = rng.pick(st.clutter);
-      if (staging && rng.chance(stagingWeight)) kind = rng.chance(0.5) ? 'plywood_flat' : 'scaffold';
+      const kind: PropKind = rng.pick(st.clutter);
       const rot = b.faceAwayFromWall(x, y);
       if (props.add(kind, x, y, rot) || props.add('rubble', x, y, rot)) walls++;
     }
@@ -236,8 +232,7 @@ export function decorate(
       let made = 0;
       for (const [x, y] of inner) {
         if (made >= islands) break;
-        const kind: PropKind =
-          staging && rng.chance(0.5) ? 'scaffold' : rng.pick(ISLAND_KINDS[st.zone] ?? DEFAULT_ISLAND);
+        const kind: PropKind = rng.pick(ISLAND_KINDS[st.zone] ?? DEFAULT_ISLAND);
         const rotation = rng.int(0, 3);
         if (!props.add(kind, x, y, rotation, 'island') && !props.add('rubble', x, y, rotation, 'island'))
           continue;

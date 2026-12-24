@@ -1,5 +1,6 @@
 import { clamp } from '../internal';
 import { round4 } from './constants';
+import { cleatsStep, coolantStep } from './consumables';
 import { computeThermalMagneticResonance, effectivePoolRadius } from './exposure';
 import { stepHeatShieldCalibration } from './outpost';
 import { ACT2_HAZARD_BOUNDS, ACT2_ZONE_HAZARD_PROFILES, type FoundryPoolKind } from './profiles';
@@ -209,6 +210,15 @@ export function stepAct2FoundryHazards(
     ACT2_HAZARD_BOUNDS.maxThermalMeter,
   );
   state.thermalMeter = round4(nextThermal);
+  const inHub = zoneId === 'hub_foundry';
+  if (!inHub && !state.overheated)
+    state.thermalMeter = coolantStep(
+      state.hub,
+      state.thermalMeter,
+      profile.overheatThreshold,
+      state.tick,
+      pushEvent,
+    );
   const thermalDelta = round4(state.thermalMeter - prevThermal);
 
   if (!state.overheated && state.thermalMeter >= profile.overheatThreshold) {
@@ -315,6 +325,14 @@ export function stepAct2FoundryHazards(
     const curZ = input.currentVelZ ?? scaledInputZ;
     slipVelX = (curX - scaledInputX) * maxPoolSlip * 0.5;
     slipVelZ = (curZ - scaledInputZ) * maxPoolSlip * 0.5;
+  }
+
+  if (!inHub) {
+    const driftLeft = cleatsStep(state.hub, maxPoolSlip, state.tick, pushEvent);
+    slipVelX *= driftLeft;
+    slipVelZ *= driftLeft;
+    magneticImpulseX *= driftLeft;
+    magneticImpulseZ *= driftLeft;
   }
 
   const impulseX = round4(magneticImpulseX + ventImpulseX);

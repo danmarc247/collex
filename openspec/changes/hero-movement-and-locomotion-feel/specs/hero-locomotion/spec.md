@@ -31,7 +31,7 @@ When player movement meets a blocked hex cell or solid prop, `moveCircle` SHALL 
 - **THEN** K-04 moves forward on every step, passes the vertex into the open corridor and never overlaps the wall
 
 ### Requirement: Input-Buffered Dodge-Roll, Cancel Windows, and Cooldown
-The simulation SHALL buffer `dodge` inputs for `DODGE.bufferSteps` (`8` steps) and trigger immediately upon entering attack recovery (`windup + active`) or when `dodgeCooldown` hits `0` with `energy >= DODGE.cost`, granting `DODGE.iframes` steps, and exposing `dodgeCooldown`, `dodgeCooldownMax`, `iframes`, and `dodgeBufferSteps` in `snapshot().player` and the HUD store.
+The simulation SHALL buffer `dodge` inputs for `DODGE_BUFFER_STEPS` (`8` steps) and trigger immediately upon entering attack recovery (`windup + active`) or when `dodgeCooldown` hits `0` with `energy >= DODGE.cost`, granting `DODGE.iframes` steps. The HUD store SHALL carry the remaining cooldown as `dodgeCooldownPct`.
 
 #### Scenario: Buffered dodge during attack active frames cancels immediately into recovery
 - **GIVEN** Unit K-04 is mid-swing in attack `windup`/`active` with full energy and `0` dodge cooldown
@@ -62,14 +62,12 @@ Holding the left mouse button SHALL update the ground target continuously. Brows
 - **WHEN** a single step receives `moveX = -1` (or non-zero WASD/left-stick input)
 - **THEN** `actions.moveTo` and any cached waypoints are cleared on that same step and K-04 accelerates west immediately
 
-### Requirement: Surface-Aware Traction, Paint Synergies, and Stride Foley
-Movement SHALL apply `SURFACE_TRACTION` per cell and paint: `Surface.ASPHALT` preserves subtle deceleration momentum (`decelMult = 0.78`), `Paint.CYAN` grants `1.25x` speed and `1.2x` accel, and ferrofluid (`Surface.FLOODED` in `ferrofluid_forge` or `Paint.OCHRE`) applies viscous speed/accel drag. `step` events SHALL fire on alternating left/right stride phase (`foot: 'l' | 'r'`) and drive procedural Web Audio foley.
+### Requirement: Paint traction and step sounds
+Movement SHALL depend on paint only: `Paint.CYAN` grants `1.25x` speed and `1.2x` acceleration, `Paint.OCHRE` lowers speed and acceleration. Every unpainted floor, wet asphalt included, SHALL start and stop the player as dry concrete does. `step` events SHALL alternate between the left and the right foot (`foot: 'l' | 'r'`), and the left step SHALL always sound a little lower than the right one.
 
-#### Scenario: Wet asphalt carries subtle momentum while ferrofluid and ochre apply drag
-- **GIVEN** Unit K-04 decelerates from top speed on `Surface.ASPHALT` versus moving across ferrofluid (`Surface.FLOODED` in `ferrofluid_forge`) and `Paint.OCHRE`
-- **WHEN** velocity and speed are sampled over `10` steps
-- **THEN** wet asphalt decays slower (`decelMult = 0.78`) than `Surface.CONCRETE` while still settling to rest cleanly
-- **AND** ferrofluid and `Paint.OCHRE` reduce peak speed and acceleration below dry concrete baseline
+#### Scenario: Wet asphalt does not slide
+- **WHEN** the player runs at top speed on `Surface.ASPHALT` and on `Surface.CONCRETE` and releases the keys
+- **THEN** the speed is the same after each step and 0 after 2 steps
 
 #### Scenario: Cyan paint boosts speed and footfall events alternate stride phases cleanly
 - **GIVEN** Unit K-04 runs across `Paint.CYAN` tiles for `40` steps
@@ -77,14 +75,23 @@ Movement SHALL apply `SURFACE_TRACTION` per cell and paint: `Surface.ASPHALT` pr
 - **THEN** top ground speed equals `1.25x` base speed
 - **AND** emitted `step` events carry `wet: true` and alternate `foot` strictly between `'l'` and `'r'`
 
+#### Scenario: Left and right steps sound different
+- **WHEN** eight steps in a row are heard on one floor
+- **THEN** every left step plays more slowly, and so lower, than every right step, whatever the random share of the sound
+
 ### Requirement: TSL Afterimage Ghost Trail
-During `Player.state === 'dodge'`, the actors view SHALL spawn pose-frozen `Afterimages` clones on fixed dodge-phase steps (`stateSteps` `1`, `4`, `7`, `10`) on `mid`, `high`, and `ultra` tiers using a `three/tsl` Fresnel `MeshBasicNodeMaterial` (`?forceWebGL=1` compatible), and suppress ghosts on `low` and `minimal` tiers.
+During `Player.state === 'dodge'`, the actors view SHALL spawn pose-frozen `Afterimages` clones when the roll passes steps `1`, `4`, `7` and `10` (`stateSteps`), also when the frame rate skips the exact step, on `mid`, `high`, and `ultra` tiers using a `three/tsl` Fresnel `MeshBasicNodeMaterial` (`?forceWebGL=1` compatible), and suppress ghosts on `low` and `minimal` tiers.
 
 #### Scenario: Dodge spawns TSL afterimage ghosts on mid+ tiers and none on low tier
 - **GIVEN** Chromium boots `/?test=1&seed=7&scene=tenement&forceWebGL=1` under `mid` (or `ultra`) versus `low` quality
 - **WHEN** the player executes a `dodge` and advances `6` frames
 - **THEN** `afterimages` count is `> 0` on `mid`+ with zero WebGL/shader errors
 - **AND** `afterimages` count remains `0` on `low` tier
+
+#### Scenario: Ghosts keep to the steps of the roll
+- **WHEN** a dodge starts at any tick and every step is drawn
+- **THEN** new ghosts appear at steps 1, 4, 7 and 10 of the roll
+- **AND** a roll drawn only every second or third step still leaves four ghosts
 
 ### Requirement: Locomotion Animation Blending, Lean, and Foot Grounding
 The hero actor view SHALL match walk/run/strafe clip playback rate to ground speed (`HERO_LOCO`), lean `rig.lean` towards the acceleration of the body: to the inner side of a turn, forward when starting and back when stopping, by at most 5 degrees, damped, upright at a steady speed and in a dodge (disabled under `reducedMotion`), blend stride reach to zero during stop-plant deceleration, and maintain `HeroSkeleton` 2-bone leg IK foot grounding (`lowestContact`) without mutating ECS state.

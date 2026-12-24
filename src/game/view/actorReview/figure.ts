@@ -1,0 +1,251 @@
+/** Builds one figure of the review sheet from the same code that draws it in the game. */
+import * as THREE from 'three/webgpu';
+import { loadCharacter } from '../../../engine/assets/loader';
+import { figureScale } from '../actors/actorState';
+import { createBossFigure } from '../actors/bossFigure';
+import { loadBossModel } from '../actors/bossModels';
+import type { BossSigns } from '../actors/bossMotion';
+import { CharacterRig } from '../actors/character';
+import { addChassisBatches, attachSciFiChassis, type SciFiChassis } from '../actors/enemyMesh';
+import { FigureBatches } from '../actors/figureBatches';
+import { playGait } from '../actors/gait';
+import { EnemyKits, type KitBody } from '../actors/kits';
+import { mergeCharacter } from '../actors/rig';
+import { ENEMY_MESH, PLAYER_HEIGHT } from '../actors/tuning';
+import {
+  type HubOperatorGlbId,
+  instantiateOperatorRig,
+  loadHubOperatorTemplate,
+} from '../level/stations/stationBuilders';
+import { type FootSample, footSlide } from './footSlide';
+import type { ReviewModel } from './registry';
+
+/** What the figure does: moving at its speed in the game, or one clip. */
+export type Act = 'move' | (string & {});
+
+export interface ReviewFigure {
+  readonly root: THREE.Object3D;
+  /** The move first, then every required clip. */
+  readonly acts: readonly Act[];
+  readonly missing: readonly string[];
+  play(act: Act): void;
+  update(dt: number): void;
+  /** Longest slide of a planted foot in metres at the speed of the game, null without feet. */
+  slide(): number | null;
+  dispose(): void;
+}
+
+type Leg = { readonly node: THREE.Object3D; readonly foot: THREE.Vector3 };
+const SAMPLE = 1 / 120;
+const SECONDS = 2;
+
+/** Centre of the lowest three centimetres of some points. */
+function sole(points: readonly THREE.Vector3[]): THREE.Vector3 {
+  const low = Math.min(...points.map((p) => p.y));
+  const near = points.filter((p) => p.y < low + 0.03);
+  return near.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(near.length);
+}
+
+/** The drawn end of each leg, hung on the bone that carries it. */
+function drawnLegs(chassis: SciFiChassis, batches: FigureBatches): Leg[] {
+  return ['l', 'r'].flatMap((side) => {
+    for (const bone of ['foot', 'lowerleg', 'upperleg']) {
+      const parts = chassis.parts.filter(
+        (p) => p.node.name.toLowerCase().replaceAll('.', '') === bone + side,
+      );
+      const node = parts[0]?.node;
+      if (!node) continue;
+      const points = parts.flatMap((p) => {
+        const at = new THREE.Matrix4().copy(node.matrixWorld);
+        if (p.local) at.multiply(p.local);
+        const shape = batches.shape(p.key)?.getAttribute('position');
+        return Array.from({ length: shape?.count ?? 0 }, (_, i) =>
+          new THREE.Vector3().fromBufferAttribute(shape as THREE.BufferAttribute, i).applyMatrix4(at),
+        );
+      });
+      return [{ node, foot: node.worldToLocal(sole(points)) }];
+    }
+    return [];
+  });
+}
+
+function bossLegs(root: THREE.Object3D): Leg[] {
+  return ['Leg_L', 'Leg_R'].flatMap((name) => {
+    const node = root.getObjectByName(name);
+    if (!node) return [];
+    const points: THREE.Vector3[] = [];
+    root.traverse((o) => {
+      if (!(o instanceof THREE.SkinnedMesh)) return;
+      const bone = o.skeleton.bones.indexOf(node as THREE.Bone);
+      const index = o.geometry.getAttribute('skinIndex');
+      const weight = o.geometry.getAttribute('skinWeight');
+      for (let i = 0; i < index.count; i++)
+        for (let k = 0; k < 4; k++)
+          if (index.getComponent(i, k) === bone && weight.getComponent(i, k) > 0.5)
+            points.push(o.localToWorld(o.getVertexPosition(i, new THREE.Vector3())));
+    });
+    return points.length ? [{ node, foot: node.worldToLocal(sole(points)) }] : [];
+  });
+}
+
+function measure(
+  figure: { root: THREE.Object3D; update(dt: number): void },
+  legs: readonly Leg[],
+  m: ReviewModel,
+) {
+  if (legs.length === 0 || m.speed === 0) return null;
+  const at = new THREE.Vector3();
+  const samples: FootSample[][] = legs.map(() => []);
+  // The fade into the gait is over before the first sample.
+  for (let t = 0; t < 0.5; t += SAMPLE) figure.update(SAMPLE);
+  for (let i = 0; i < SECONDS / SAMPLE; i++) {
+    figure.update(SAMPLE);
+    figure.root.updateMatrixWorld(true);
+    legs.forEach((leg, k) => {
+      at.copy(leg.foot).applyMatrix4(leg.node.matrixWorld);
+      samples[k]?.push({ y: at.y, z: at.z });
+    });
+  }
+  return Math.max(...samples.map((s) => footSlide(s, m.speed, SAMPLE, m.height)));
+}
+
+const CALM: BossSigns = {
+  state: 'chase',
+  steps: 0,
+  speed: 0,
+  attack: 0,
+  windup: 0,
+  shifted: -1,
+  cast: null,
+  dead: -1,
+};
+
+/** Signs of the simulation that show `act`, `steps` after it began. */
+function bossSigns(act: Act, steps: number, speed: number): BossSigns {
+  switch (act) {
+    case 'Idle':
+      return CALM;
+    case 'Attack':
+      if (steps < 60) return { ...CALM, state: 'windup', steps, windup: 60 };
+      if (steps < 70) return { ...CALM, state: 'strike', steps: steps - 60 };
+      return { ...CALM, state: 'recover', steps: steps - 70 };
+    case 'Hit_A':
+      return { ...CALM, shifted: steps };
+    case 'Death_A':
+      return { ...CALM, dead: steps };
+    case 'Run':
+      return { ...CALM, speed: speed * 2.5 };
+    default:
+      return { ...CALM, speed };
+  }
+}
+
+async function operator(model: ReviewModel): Promise<ReviewFigure> {
+  const id = model.id as HubOperatorGlbId;
+  const template = await loadHubOperatorTemplate(id);
+  if (!template) throw new Error(`${id} did not load`);
+  const { root } = instantiateOperatorRig(template, id, 0);
+  return {
+    root,
+    acts: ['stand'],
+    missing: [],
+    play() {},
+    update() {},
+    slide: () => null,
+    // The template belongs to the cache of the outposts.
+    dispose: () => root.removeFromParent(),
+  };
+}
+
+export async function createReviewFigure(model: ReviewModel): Promise<ReviewFigure> {
+  const { body } = model;
+  if (body.type === 'operator') return operator(model);
+  const mesh =
+    body.type === 'chassis'
+      ? body.mesh
+      : body.type === 'boss'
+        ? 'enforcer'
+        : ENEMY_MESH[body.kind === 'drone' ? 'runner' : body.kind];
+  const merged = mergeCharacter(await loadCharacter(mesh, 'core'), mesh);
+  const hidden = new THREE.MeshBasicMaterial();
+  const rig = new CharacterRig(merged, hidden);
+  const scale = figureScale(mesh, model.height / PLAYER_HEIGHT);
+  rig.root.scale.setScalar(body.type === 'boss' ? 1 : scale);
+  rig.root.updateMatrixWorld(true);
+  const batches = new FigureBatches();
+  const root = new THREE.Group();
+  root.add(rig.root, batches.group);
+
+  const cleanup: (() => void)[] = [];
+  let chassis: SciFiChassis | null = null;
+  let kit: KitBody | null = null;
+  let legs: Leg[] = [];
+  let showBoss: ((act: Act, steps: number) => void) | null = null;
+  if (body.type === 'chassis') {
+    cleanup.push(addChassisBatches(batches, 1));
+    chassis = attachSciFiChassis(rig, body.kind);
+  } else if (body.type === 'kit') {
+    const kits = new EnemyKits(batches, 1, (clips) => {
+      for (const c of clips) merged.clips.set(c.name, c);
+    });
+    cleanup.push(() => kits.dispose());
+    await kits.prepare(body.zone);
+    kit = kits.attach(rig, model.id, 0);
+    if (!kit) throw new Error(`${model.id} did not load`);
+    chassis = kit;
+  } else {
+    const template = await loadBossModel(body.spec);
+    if (!template) throw new Error(`${model.id} did not load`);
+    rig.mesh.visible = false;
+    rig.root.scale.setScalar(model.height / body.spec.targetHeight);
+    const boss = createBossFigure(template, rig, 1, false);
+    cleanup.push(() => boss.dispose());
+    showBoss = (act, steps) => boss.motion.follow(bossSigns(act, steps, model.speed));
+  }
+  root.updateMatrixWorld(true);
+  if (chassis && !(kit && model.gait === null)) legs = drawnLegs(chassis, batches);
+  if (body.type === 'boss') legs = bossLegs(rig.root);
+
+  const missing = body.type === 'boss' ? [] : model.clips.filter((c) => !rig.has(c));
+  let act: Act = 'move';
+  let time = 0;
+  const figure = {
+    root,
+    acts: ['move', ...model.clips],
+    missing,
+    play(next: Act) {
+      act = next;
+      time = 0;
+      if (showBoss) return;
+      if (next !== 'move') rig.play(next, 0.18, 1, false, true);
+      else if (model.gait) playGait(rig, model.gait, model.speed, model.height);
+      else rig.play('Idle', 0.18);
+    },
+    update(dt: number) {
+      time += dt;
+      showBoss?.(act, time * 60);
+      rig.update(dt);
+      kit?.animate(time, 'live');
+      root.updateMatrixWorld(true);
+      if (!chassis) return;
+      batches.begin();
+      batches.pushFigure(chassis.parts, 0, 0);
+      batches.end();
+    },
+    slide() {
+      figure.play('move');
+      return measure(figure, legs, model);
+    },
+    dispose() {
+      chassis?.dispose();
+      for (const f of cleanup) f();
+      rig.dispose();
+      merged.geometry.dispose();
+      hidden.dispose();
+      batches.dispose();
+      root.removeFromParent();
+    },
+  };
+  figure.play('move');
+  return figure;
+}

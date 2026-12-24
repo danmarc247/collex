@@ -18,7 +18,7 @@ import {
   type HitOpts,
   wakePack,
 } from '../../../src/sim/systems/combat';
-import { refreshStats, sceneLevel } from '../../../src/sim/systems/flow';
+import { refreshStats } from '../../../src/sim/systems/flow';
 import { paintAt, paintGrid, splatBlob } from '../../../src/sim/systems/paint';
 import { playerDies } from '../../../src/sim/systems/playerDeath';
 import {
@@ -252,12 +252,6 @@ describe('Enemy stats and level scaling', () => {
     expect(must(e.get(Health)).max).toBe(355);
     expect(enemyDamage('enforcer', 3, true)).toBeCloseTo(45.136, 3);
     expect(must(e.get(Body)).radius).toBeCloseTo(0.72, 5);
-  });
-
-  test('Stacks level table: floors 1, 2, 3, 5, 8 and 10 give levels 3, 4, 6, 8, 12 and 14', () => {
-    const floors = [1, 2, 3, 5, 8, 10];
-    const levels = [3, 4, 6, 8, 12, 14];
-    expect(floors.map((f) => sceneLevel('stacks', f))).toEqual(levels);
   });
 
   test('Player outruns most kinds: gap grows by 0.8 m per second against a 6.2 m/s walker', () => {
@@ -840,7 +834,7 @@ describe('Understudy', () => {
     const h = must(boss.get(Health));
     boss.set(Health, { hp: 0.6 * h.max, max: h.max });
     const logs = run(sim, idle(), 400);
-    const bark = ofType(logs, 'bark').find((b) => b.ev.line === 'Places, everyone.');
+    const bark = ofType(logs, 'bark').find((b) => b.ev.line === 'All units, converge.');
     expect(bark).toBeDefined();
     expect(ofType(logs, 'telegraph').find((t) => t.ev.steps === 50)).toBeDefined();
     const standins = [...sim.world.query(Enemy)].filter((x) => enemyOf(x).kind === 'standin');
@@ -858,7 +852,7 @@ describe('Understudy', () => {
       boss.set(Health, { hp: r * h.max, max: h.max });
     };
     const summonBarks = (logs: Logged[]) =>
-      ofType(logs, 'bark').filter((b) => b.ev.line === 'Places, everyone.');
+      ofType(logs, 'bark').filter((b) => b.ev.line === 'All units, converge.');
     setHp(0.6);
     const first = run(sim, idle(), 400);
     expect(summonBarks(first)).toHaveLength(1);
@@ -879,7 +873,7 @@ describe('Understudy', () => {
     run(sim, idle(), 3);
     placePlayer(sim, 20, 12);
     const { states, logs } = track(sim, boss, 95);
-    expect(ofType(logs, 'bark').some((b) => b.ev.line === '...line?')).toBe(true);
+    expect(ofType(logs, 'bark').some((b) => b.ev.line === 'Target lost. Returning to post.')).toBe(true);
     expect(states.slice(0, 90).every((s) => s === 'idle')).toBe(true);
     expect(states[90]).toBe('chase');
   });
@@ -895,9 +889,7 @@ describe('Understudy', () => {
     expect(states).toContain('windup');
     expect(states).toContain('strike');
     expect(states).not.toContain('frozen');
-    expect(ofType(logs, 'bark').some((b) => b.ev.line === 'Sorry. Sorry. Going again from the top.')).toBe(
-      false,
-    );
+    expect(ofType(logs, 'bark').some((b) => b.ev.line === 'Sorry. Sorry. Restarting the cycle.')).toBe(false);
   });
 
   // Control for the boss test above.

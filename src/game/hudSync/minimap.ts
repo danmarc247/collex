@@ -3,9 +3,10 @@ import { observeWorld } from '../../sim/observations';
 
 import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level';
-import { closingTalkWaits, pellRequisitionTopic } from '../../sim/npc/hubProgression';
+import type { DebriefBeaconsSnapshot } from '../../sim/npc/hubProgression';
 import type { Sim } from '../../sim/sim';
 import { shouldRevealStragglerPings } from '../../sim/systems/sectorClearance';
+import { createOperatorDebriefs, openDebriefs } from '../contracts/operatorDebriefs';
 import {
   createThreatMemory,
   type MinimapFeed,
@@ -56,7 +57,8 @@ export function createMinimapFeed() {
   let cratesDirty = true;
   let timer: number = HUD_SYNC.minimapScanInterval;
   let scanning = false;
-  let pellUnread = false;
+  const readDebriefs = createOperatorDebriefs();
+  let debriefs: DebriefBeaconsSnapshot | null = null;
   let threats: MinimapThreat[] = [];
   let packs: MinimapPack[] = [];
   const stragglers: Spot[] = [];
@@ -74,7 +76,7 @@ export function createMinimapFeed() {
     }
     if (station !== undefined) d.station = station;
     else delete d.station;
-    if (station === 'merchant' && pellUnread) d.unread = true;
+    if (station && debriefs && openDebriefs(debriefs, station).length > 0) d.unread = true;
     else delete d.unread;
     dots.push(d);
   };
@@ -148,14 +150,10 @@ export function createMinimapFeed() {
         };
       }
       timer += dt;
-      const run = level.theme === 'hub' ? observeWorld(sim).run : undefined;
-      const unread =
-        run?.depth === 0 &&
-        (sim.storyEnding?.()
-          ? closingTalkWaits('merchant', sim.seenBeatIds ?? new Set(), 0)
-          : run.sectorsCleared > 0 && !sim.seenBeatIds?.has(pellRequisitionTopic(run.sectorsCleared)));
-      scanning = unread !== pellUnread || levelChanged || changed || timer >= HUD_SYNC.minimapScanInterval;
-      pellUnread = unread;
+      const inOutpostOne = level.theme === 'hub' && observeWorld(sim).run?.depth === 0;
+      const report = inOutpostOne ? readDebriefs(sim) : null;
+      scanning = report !== debriefs || levelChanged || changed || timer >= HUD_SYNC.minimapScanInterval;
+      debriefs = report;
       if (scanning) {
         timer = 0;
         dots.length = 0;

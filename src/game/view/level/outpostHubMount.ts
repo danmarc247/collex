@@ -2,20 +2,18 @@
 import * as THREE from 'three/webgpu';
 import type { WeaponClass } from '../../../sim/items';
 import type { WeaponRackState } from '../../../sim/items/weaponRack';
-import type { DebriefBeaconsSnapshot } from '../../../sim/npc/hubProgression';
 import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
+import { createOperatorDebriefs } from '../../contracts/operatorDebriefs';
 import { clearedSector1Zones } from '../../contracts/telemetryWall';
 import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';
 import type { FrameInfo, ViewContext } from '../types';
 import { crewLabels } from './crewLabels';
-import { createDebriefFeed } from './hubDebriefs';
 import { createHubLandmarksRig, type HubLandmarksRig, SECTOR_01_WING_COUNT } from './hubLandmarks';
 import { createHubTelemetryWall } from './hubTelemetryWall';
 import { createHubWeaponRackRig, type HubWeaponRackRig } from './hubWeaponRack';
 
 interface SimHubBridge {
-  readonly debriefs?: DebriefBeaconsSnapshot;
   readonly weaponRack?: WeaponRackState;
   readonly telemetryWall?: { readonly wingsCleared: number; readonly bossDefeated: boolean };
 }
@@ -56,7 +54,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
   const slotShadowCasters = npcView.slots.map((slot) => collectShadowCasters(slot.bodyGroup));
   const slotShadowsEnabled = npcView.slots.map(() => true);
 
-  const readDebriefs = createDebriefFeed();
+  const readDebriefs = createOperatorDebriefs();
   const scratchUnlocked: Record<WeaponClass, boolean> = {
     halberd: false,
     baton: false,
@@ -82,8 +80,6 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
       const bridge = s as Sim & SimHubBridge;
       const run = observeWorld(s).run;
       const sectorsCleared = run?.sectorsCleared ?? 0;
-      const deaths = run?.deaths ?? 0;
-      const know = run?.friction ?? 0;
 
       const wingsCleared =
         bridge.telemetryWall?.wingsCleared ?? Math.min(SECTOR_01_WING_COUNT, sectorsCleared);
@@ -139,10 +135,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
         setShadowCasters(rackShadowCasters, wantRackShadows);
       }
 
-      const debriefsSnap =
-        bridge.debriefs ??
-        readDebriefs(s, sectorsCleared, deaths, know, wingsCleared, bossDefeated, run?.depth ?? 0);
-      npcView.sync(observeWorld(s).npcs, debriefsSnap, frame.dt);
+      npcView.sync(observeWorld(s).npcs, readDebriefs(s), frame.dt);
       copyCrew();
       for (let i = 0; i < npcView.slots.length; i++) {
         const slot = npcView.slots[i];

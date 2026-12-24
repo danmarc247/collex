@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { CameraRig } from '../../../src/game/camera';
+import { INSPECTION_PAD_SPOT } from '../../../src/game/contracts/inspectionPad';
 import { TELEMETRY_WALL_SPOT } from '../../../src/game/contracts/telemetryWall';
 import { HUB_SHORTCUTS } from '../../../src/game/game/hubShortcuts.data';
-import { UNNAMED_BOSS_NAME } from '../../../src/game/hud/bossHudState';
 import type { EnemyScan } from '../../../src/game/hudSync/enemies';
 import {
   barLevel,
@@ -111,20 +111,18 @@ describe('enemy bars', () => {
     expect(barLevel(E, live({ spawnLevel: 0 }), 0)).toBe(1);
   });
 
-  test('bosses, casters and shielded enemies have a second bar, which fills with the cooldown', () => {
-    expect(hasEnergyBar(E, undefined, false)).toBe(false);
-    expect(hasEnergyBar(E, undefined, true)).toBe(true);
-    expect(hasEnergyBar({ ...E, kind: 'drone' }, undefined, false)).toBe(true);
-    expect(hasEnergyBar(E, live({ affixes: ['arc_capacitor'] }), false)).toBe(true);
+  test('casters and shielded enemies have a second bar, which fills with the cooldown', () => {
+    expect(hasEnergyBar(E, undefined)).toBe(false);
+    expect(hasEnergyBar({ ...E, kind: 'drone' }, undefined)).toBe(true);
+    expect(hasEnergyBar(E, live({ affixes: ['arc_capacitor'] }))).toBe(true);
     expect(energyPercent(E)).toBe(100);
     expect(energyPercent({ ...E, attackCooldown: ENEMY_STATS.standin.cooldown * 2 })).toBe(0);
   });
 
-  test('names: the model when there is one, with ELITE in front, and the fallback for a boss', () => {
-    expect(barName(E, undefined, false, undefined)).toBe('PROXY FRAME');
+  test('names: the model when there is one, with ELITE in front', () => {
+    expect(barName(E, undefined)).toBe('PROXY FRAME');
     const model = live({ archetypeId: 'paper_guard' });
-    expect(barName({ ...E, elite: true }, model, false, undefined)).toBe('ELITE PAPER GUARD');
-    expect(barName(E, undefined, true, undefined)).toBe(UNNAMED_BOSS_NAME);
+    expect(barName({ ...E, elite: true }, model)).toBe('ELITE PAPER GUARD');
   });
 });
 
@@ -198,6 +196,11 @@ describe('station prompt', () => {
     expect(at('exit')?.text).toBe('Exit sealed. The sector is not finished.');
     expect(at('exit', true)?.text).toBe('F  Leave the sector');
     expect(at('merchant')?.text).not.toBe(at('merchant', false, 1)?.text);
+  });
+
+  test('the inspection pad of Outpost I comes before the station next to it', () => {
+    expect(at('gaffer', false, 0, INSPECTION_PAD_SPOT)?.text).toBe('F  Inspect the rig');
+    expect(at('gaffer', false, 1, INSPECTION_PAD_SPOT)?.text).not.toContain('rig');
   });
 
   test('the telemetry wall names its shortcut, and a station in reach comes first', () => {

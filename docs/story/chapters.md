@@ -8,15 +8,15 @@ Seventeen chapters, four story phases. "Told" is the number in the file and the 
 | 2 | 7 | I | THE FOURTH COFFEE | talk | Merchant-09 | station merchant and (sectors cleared >= 1 or deaths >= 1) |
 | 3 | 8 | I | APPROVED UPRISING | broadcast | any scene | scene is the Foundry, or in a sector with kills >= 40 |
 | 4 | 3 | I | RESIDENTIAL UNIT 4-K | take | any sector | in a sector, sectors cleared >= 2, chapter 1 told |
-| 5 | 1 | II | UMBRELLA MARGINS | broadcast | Stacks | zone of Sector III to V, or Stacks with best depth >= 2, know() >= 20 |
+| 5 | 1 | II | UMBRELLA MARGINS | broadcast | Sector III onward | zone of Sector III to V, know() >= 20 |
 | 6 | 2 | II | CANDIDATE SCREENING | talk | Records desk | station supervisor and (trust >= 4 or know() >= 25) |
 | 7 | 9 | II | THE CORRECT WAY TO FALL DOWN | talk | Optics bench | station gaffer and (deaths >= 2 or friction >= 20) |
-| 8 | 10 | II | BLUEPRINTS OF A BEDROOM | scene | Sector III onward or Stacks | in these areas, sectors cleared >= 3, know() >= 30 |
-| 9 | 4 | III | FOUR OH FOUR | take | Stacks | zone of Sector IV or V, or Stacks with best depth >= 5, know() >= 35 |
-| 10 | 12 | III | INSIDE THE LINE | scene | Sector III onward or Stacks | compliance >= 55, kills >= 150 |
+| 8 | 10 | II | BLUEPRINTS OF A BEDROOM | scene | Sector III onward | zone of Sector III to V, sectors cleared >= 3, know() >= 30 |
+| 9 | 4 | III | FOUR OH FOUR | take | Sector IV onward | zone of Sector IV or V, know() >= 35 |
+| 10 | 12 | III | INSIDE THE LINE | scene | Sector III onward | zone of Sector III to V, compliance >= 55, kills >= 150 |
 | 11 | 6 | III | RETURNED TO INVENTORY | talk | Repair bench | Outpost III onward, station proptable and know() >= 40 |
 | 12 | 11 | III | RETENTION | talk | Acoustic relay | Outpost III onward, station dubbing and (know() >= 45 or trust >= 5) |
-| 13 | 13 | III | STAGE MARKS | scene | Stacks | zone of Sector V, or Stacks with best depth >= 7, know() >= 55 |
+| 13 | 13 | III | STAGE MARKS | scene | Sector V | zone of Sector V, know() >= 55 |
 | 14 | 14 | III | THE PAGES REWRITE THEMSELVES | talk | Records desk | station supervisor of Outpost IV or V, chapter 6 told, know() >= 65 |
 | 15 | 15 | IV | TWELVE CLIPBOARDS | talk | Gate | station gate of Outpost V after `hub5_ludo_all_zones_clear` (all three zones of Sector V clear), chapter 14 told, know() >= 80 |
 | 16 | 16 | IV | TURN OFF THE RAIN | finale | Sector 5 final map | zone `wet_room_finale`, chapter 15 told (its gate asks for know() >= 90) |

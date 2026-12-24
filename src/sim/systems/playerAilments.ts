@@ -34,6 +34,8 @@ const SKILL_AILMENTS: Partial<Record<SkillId, AilmentBuildup>> = {
   cryo_vent: { cryo: 35 },
   pneumatic_breach: { poison: 30 },
   rebar_sweep: { poison: 30 },
+  rail_lock: { shock: 45 },
+  slurry_trench: { poison: 14 },
 };
 
 export function skillAilments(skillId: SkillId): AilmentBuildup | undefined {

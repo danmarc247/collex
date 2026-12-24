@@ -18,9 +18,12 @@ import { speciesSize } from './systems/enemies/species';
 import { readEnemyAuras } from './systems/enemyAuras';
 import { must, type SimInternal } from './systems/internal';
 import { readLateZoneHazards } from './systems/lateZoneHazards';
+import { type ObservedPoint, readPoint } from './systems/pointOfInterest';
 import { readSector3Behaviours } from './systems/sector3Behaviours';
 import { readSector4Behaviours } from './systems/sector4Behaviours';
 import { readSector5Behaviours } from './systems/sector5Behaviours';
+import { type ObservedSkillEffect, observeLastingEffects } from './systems/skills';
+import { readSupport, type SupportView } from './systems/supportRoles';
 import {
   Body,
   Clock,
@@ -42,6 +45,9 @@ import {
   VendorStock,
 } from './traits';
 
+export type { ObservedPoint } from './systems/pointOfInterest';
+export type { ObservedSkillEffect, SupportView };
+
 type Vitals = { readonly health: TraitRecord<typeof Health> | null };
 export interface ObservedEnemy extends ObservedMotion, Vitals {
   readonly enemy: TraitRecord<typeof Enemy>;
@@ -56,13 +62,19 @@ export interface ObservedEnemy extends ObservedMotion, Vitals {
   readonly live: EnemyLiveState | null;
   readonly capstone: boolean;
   readonly boss: boolean;
+  /** What it does as a support enemy. */
+  readonly support: SupportView | null;
 }
 export interface WorldObservation extends ObservationHeader {
   readonly effects: ReturnType<typeof observeEffects>;
+  /** The locked store or rigged offer of this floor. */
+  readonly point: ObservedPoint | null;
   readonly ailments: ReturnType<typeof getAilmentState>;
   readonly chassis: ReturnType<typeof getActiveChassisProfile>;
   readonly auras: ReturnType<typeof readEnemyAuras>;
   readonly slagClouds: ReturnType<typeof getVolatileSlagClouds>;
+  /** Skills that act later or for a while, oldest first. */
+  readonly skillEffects: readonly ObservedSkillEffect[];
   readonly rings: ReturnType<typeof getActivePhaseShiftRings>;
   readonly telegraphs: ReturnType<typeof getActiveLiveBossTelegraphs>;
   readonly run: TraitRecord<typeof Run> | null;
@@ -170,6 +182,7 @@ function project(sim: Sim): WorldObservation {
       health: e.get(Health) ?? null,
       radius: e.get(Body)?.radius ?? 0.45,
       size: speciesSize(world, e),
+      support: readSupport(world, e),
       ailments: readEnemyAilmentBits(sim, e),
       live: live
         ? {
@@ -189,10 +202,12 @@ function project(sim: Sim): WorldObservation {
   }
   return {
     effects: observeEffects(sim),
+    point: copyRecord(readPoint(sim)),
     ailments: copyRecord(getAilmentState(sim)),
     chassis: getActiveChassisProfile(sim),
     auras: readEnemyAuras(world),
     slagClouds: getVolatileSlagClouds(sim),
+    skillEffects: observeLastingEffects(sim),
     rings: copyRecord(getActivePhaseShiftRings(world)),
     telegraphs: copyRecord(getActiveLiveBossTelegraphs(world)),
     tick: clock?.tick ?? 0,

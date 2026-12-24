@@ -7,6 +7,7 @@
  */
 
 import type { BossPhase, TensionBand } from '../../shared/worldVocab';
+import { openingHostiles } from '../level/pointsOfInterest';
 import type { Sim } from '../sim';
 import { Enemy, Health, Run } from '../traits';
 import { getBossPhase } from './bossChoreography';
@@ -359,7 +360,7 @@ export function sampleLiveZoneTension(
     const defaultTotalFloors = scene === 'tenement' ? 3 : scene === 'foundry' ? 4 : 5;
     const totalFloors = Math.max(defaultTotalFloors, depth);
     const floorIndex = Math.min(totalFloors, depth);
-    const initialHostiles = Math.max(aliveEnemies, sim.level.spawns.length);
+    const initialHostiles = Math.max(aliveEnemies, openingHostiles(sim.level));
     inputOut.floorIndex = floorIndex;
     inputOut.totalFloors = totalFloors;
     inputOut.remainingHostiles = aliveEnemies;

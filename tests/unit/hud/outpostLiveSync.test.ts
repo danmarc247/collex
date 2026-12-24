@@ -2,13 +2,13 @@ import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
 import { createCameraRig } from '../../../src/game/camera';
+import { createDebriefFeed, createOperatorDebriefs } from '../../../src/game/contracts/operatorDebriefs';
 import { createHud, createHudStore, type Hud, type OutpostPanelKind } from '../../../src/game/hud';
 import { createHubInteractionRouter } from '../../../src/game/hud/hubInteractionRouter';
 import { createHubShortcutRegistry } from '../../../src/game/hud/hubShortcuts';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 import { createHudSync } from '../../../src/game/hudSync';
 import type { Narrator } from '../../../src/game/modules';
-import { createDebriefFeed } from '../../../src/game/view/level/hubDebriefs';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { createEmptyLoadouts, saveLoadoutPreset } from '../../../src/sim/economy/loadouts';
 import { createEmptyStash, depositToStash } from '../../../src/sim/economy/stash';
@@ -579,6 +579,50 @@ describe('HubInteractionRouter Outpost-04 live panel & inkKnot routing', () => {
       expect(pin()).toBe(false);
       expect(beacon()).toBeNull();
       expect(sim.seenBeatIds?.has('post_run_requisition_1')).toBe(true);
+    } finally {
+      m.hud.dispose();
+    }
+  });
+  test.each([
+    ['merchant', 'pell'],
+    ['gaffer', 'solis'],
+    ['supervisor', 'kroll'],
+  ] as const)('the pin and the mark of %s go out together, once everything is told', (station, operator) => {
+    const m = mountTestHud();
+    try {
+      const sim = createTrackedSim({ seed: 11, scene: 'hub', skipPrologue: true });
+      const run = sim.world.get(Run);
+      if (!run) throw new Error('missing run');
+      sim.world.set(Run, { ...run, sectorsCleared: 3, deaths: 1 });
+      let active = false;
+      const router = createHubInteractionRouter({
+        sim,
+        hud: m.hud,
+        openStationPanel: () => {},
+        greetOperator: () => {
+          active = true;
+        },
+        hasActiveConversation: () => active,
+      });
+      const sync = createHudSync(new THREE.Vector3()),
+        rig = createCameraRig(1);
+      const read = createOperatorDebriefs();
+      const mark = () => read(sim).operators[operator].overheadMarker === '!';
+      const pins = () =>
+        sync
+          .build(sim, [], rig, sim.level.start, { w: 1280, h: 720 }, 1 / 60)
+          .dots?.filter((d) => d.unread)
+          .map((d) => d.station);
+      expect(mark()).toBe(true);
+      expect(pins()?.sort()).toEqual(['gaffer', 'merchant', 'supervisor']);
+      router.openHubStation(station, false);
+      router.syncConversationHandoff({ lines: [{ speaker: station, line: 'Report' }], choices: [] });
+      expect(pins()).toContain(station);
+      active = false;
+      router.syncConversationHandoff(null);
+      expect(mark()).toBe(false);
+      expect(pins()).toHaveLength(2);
+      expect(pins()).not.toContain(station);
     } finally {
       m.hud.dispose();
     }

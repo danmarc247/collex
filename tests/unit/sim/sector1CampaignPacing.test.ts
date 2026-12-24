@@ -199,7 +199,7 @@ describe('Sector 1 deploy & descent apply SECTOR1_PACING via zoneId', () => {
     expect(spawnedEnemies.length).toBeGreaterThan(0);
     expect(spawnedEnemies.length).toBe(sim.level.spawns.length);
 
-    const expectedLevel = sceneLevel('tenement', 1) + expectedProfile.lootTierBonus;
+    const expectedLevel = sceneLevel('tenement') + expectedProfile.lootTierBonus;
     for (let i = 0; i < spawnedEnemies.length; i++) {
       const entity = must(spawnedEnemies[i]);
       const spawn = must(sim.level.spawns[i]);
@@ -252,7 +252,7 @@ describe('Sector 1 deploy & descent apply SECTOR1_PACING via zoneId', () => {
     expect(spawnedEnemies.length).toBeGreaterThan(0);
     expect(spawnedEnemies.length).toBe(sim.level.spawns.length);
 
-    const expectedLevel = sceneLevel('tenement', 2) + expectedProfile.lootTierBonus;
+    const expectedLevel = sceneLevel('tenement') + expectedProfile.lootTierBonus;
     for (let i = 0; i < spawnedEnemies.length; i++) {
       const entity = must(spawnedEnemies[i]);
       const spawn = must(sim.level.spawns[i]);

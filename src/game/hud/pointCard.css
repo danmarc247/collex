@@ -1,0 +1,29 @@
+.point-card {
+  width: min(300px, 40vw);
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--ui-surface-panel);
+  border: 1px solid var(--ui-border-subtle);
+  color: var(--ui-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.point-card[hidden] {
+  display: none;
+}
+.point-card p,
+.point-card h3 {
+  margin: 0;
+}
+.point-card-title {
+  color: var(--ui-ink-muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* The price is in words; the line above it only sets it apart. */
+.point-card .point-card-price {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-border-subtle);
+}

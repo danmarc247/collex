@@ -8,48 +8,23 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { inspect } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { BUDGET, budgetFailures, missingBones } from '../src/game/view/actors/modelBar.ts';
 
-// Keep identical to the Content table in GAME.md.
-export const BUDGET = {
-  grunt: { tris: 6000, materials: 2, maxTexture: 1024, bytes: 1.5e6, joints: 41 },
-  heavy: { tris: 8000, materials: 2, maxTexture: 1024, bytes: 2.5e6, joints: 41 },
-  drone: { tris: 3000, materials: 1, maxTexture: 512, bytes: 1e6, joints: 12 },
-  swarm: { tris: 800, materials: 1, maxTexture: 256, bytes: 0.4e6, joints: 8 },
-  boss: { tris: 8000, materials: 2, maxTexture: 1024, bytes: 3e6, joints: 80 },
-  npc: { tris: 8000, materials: 2, maxTexture: 1024, bytes: 3e6, joints: 41 },
-  hero: { tris: 15000, materials: 2, maxTexture: 1024, bytes: 4e6, joints: 80 },
-  character: { tris: 8000, materials: 2, maxTexture: 1024, bytes: 3e6, joints: 80 },
-  prop: { tris: 3000, materials: 1, maxTexture: 1024, bytes: 2e6, joints: 0 },
-  kit: { tris: 2000, materials: 1, maxTexture: 1024, bytes: 1e6, joints: 0 },
-};
+export { BUDGET, budgetFailures, missingBones };
 
-const MIN_JOINTS = { grunt: 41, heavy: 41, drone: 3, swarm: 2, boss: 41, npc: 41 };
-
-export function budgetFailures(cls, facts) {
-  const budget = BUDGET[cls];
-  const fails = Object.keys(budget)
-    .filter((k) => facts[k] > budget[k])
-    .map((k) => `${k} ${facts[k]} > ${budget[k]}`);
-  const min = MIN_JOINTS[cls] ?? 0;
-  if (facts.joints < min) fails.push(`joints ${facts.joints} < ${min}`);
-  return fails;
-}
-
-if (import.meta.main) {
-  const [file, cls] = process.argv.slice(2);
-  if (!file || !Object.hasOwn(BUDGET, cls)) {
-    console.error(`usage: asset-lint.mjs <file.glb> <${Object.keys(BUDGET).join('|')}>`);
-    process.exit(2);
-  }
-
+/** A reader for the project's compressed files. */
+export async function modelReader() {
   await MeshoptDecoder.ready;
-  const io = new NodeIO()
+  return new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+}
+
+/** Measures one file and compares it with its class. `fails` is empty when it passes. */
+export async function lintModel(io, file, cls) {
   const doc = await io.read(file);
   const report = inspect(doc);
   const root = doc.getRoot();
-
   const scene = report.scenes.properties[0];
   const joints = Math.max(0, ...root.listSkins().map((s) => s.listJoints().length));
   const facts = {
@@ -66,12 +41,27 @@ if (import.meta.main) {
   };
 
   const fails = budgetFailures(cls, facts);
+  const names = joints ? root.listSkins()[0].listJoints() : [];
+  const bones = missingBones(
+    cls,
+    names.map((j) => j.getName()),
+  );
+  if (bones.length) fails.push(`missing bones: ${bones.join(', ')}`);
 
   // Bounding boxes of skinned models come from the bind pose and are not reliable.
-  if (joints === 0 && scene && Math.abs(scene.bboxMin[1]) > 0.05) {
+  if (joints === 0 && cls !== 'parts' && scene && Math.abs(scene.bboxMin[1]) > 0.05) {
     fails.push(`pivot not on the ground (lowest point y = ${scene.bboxMin[1].toFixed(3)})`);
   }
+  return { doc, facts, fails };
+}
 
+if (import.meta.main) {
+  const [file, cls] = process.argv.slice(2);
+  if (!file || !Object.hasOwn(BUDGET, cls)) {
+    console.error(`usage: asset-lint.mjs <file.glb> <${Object.keys(BUDGET).join('|')}>`);
+    process.exit(2);
+  }
+  const { facts, fails } = await lintModel(await modelReader(), file, cls);
   console.log(`${file} [${cls}] ${JSON.stringify(facts)}`);
   if (fails.length) {
     console.log(`FAIL: ${fails.join('; ')}`);

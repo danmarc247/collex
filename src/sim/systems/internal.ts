@@ -93,6 +93,8 @@ export interface EnemyExtra {
   abilityAsk?: { readonly tick: number; readonly held: number; readonly range?: number };
   /** Ticks at which its running marked abilities end. */
   markedUntil?: readonly number[];
+  /** Called in by a caller: no loot, no XP, no part of the clearance. */
+  called?: boolean;
   /** Called in by a boss: never waits for its turn. */
   bossAdd?: boolean;
   /** Boss: hits can not stagger it before this tick. */
@@ -235,6 +237,8 @@ export function addStats(into: Stats, from: Stats, sign: 1 | -1): void {
 export interface NpcRuntime {
   hub?: HubNpcSim;
   crew: import('../npc/routines').Crew[];
+  /** Ground of the hub a bystander may stroll on. */
+  isFree: (x: number, z: number) => boolean;
   actors: Map<string, Entity>;
   sounds: SimEvent[];
 }

@@ -130,6 +130,7 @@ function makeBossSnap(patch: Partial<BossHudState> = {}): BossHudState {
   return {
     id: 'corroded_noir',
     name: UNNAMED_BOSS_NAME,
+    level: 13,
     active: false,
     defeated: false,
     hp: 1000,
@@ -360,6 +361,19 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
     expect(staggerText()).toBe('0 / 100');
     expect(staggerFillWidth()).toBe('0%');
 
+    hud.dispose();
+  });
+
+  test('shows the level of the boss in the colour of its distance to the level of the player', () => {
+    const { body } = installDom(true);
+    const hud = createBossHud(body as unknown as HTMLElement);
+    const level = (hud.el as unknown as StubElement).querySelector('[data-testid=boss-hud-level]');
+    hud.update(makeBossSnap({ active: true, level: 7 }), 7);
+    expect(level?.textContent).toBe('LV 07');
+    expect(level?.getAttribute('data-threat-band')).toBe('even');
+    hud.update(makeBossSnap({ active: true, level: 13 }), 10);
+    expect(level?.textContent).toBe('LV 13');
+    expect(level?.getAttribute('data-threat-band')).toBe('danger');
     hud.dispose();
   });
 

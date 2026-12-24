@@ -9,51 +9,67 @@ import { ENEMY_MESH } from '../../src/game/view/actors/tuning';
 
 const KINDS = ['standin', 'runner', 'enforcer', 'heretic'] as const;
 
-test.each(KINDS)('%s: arms reach to the hands and legs from the hips to the floor', async (kind) => {
-  const geometries = new Map<string, THREE.BufferGeometry>();
-  const batches = {
-    addFigure: (f: FigureSpec) => {
-      for (const j of f.joints) geometries.set(j.key, j.geometry);
-    },
-  };
-  const dispose = addChassisBatches(batches as unknown as FigureBatches, 1);
-  const material = new THREE.MeshBasicMaterial();
-  const rig = new CharacterRig(mergeCharacter(await loadCharacter(ENEMY_MESH[kind])), material);
-  const chassis = attachSciFiChassis(rig, kind);
-  rig.root.updateMatrixWorld(true);
+test.each(KINDS)(
+  '%s: arms reach to the hands, legs from the hips to the boots on the floor',
+  async (kind) => {
+    const geometries = new Map<string, THREE.BufferGeometry>();
+    const batches = {
+      addFigure: (f: FigureSpec) => {
+        for (const j of f.joints) geometries.set(j.key, j.geometry);
+      },
+    };
+    const dispose = addChassisBatches(batches as unknown as FigureBatches, 1);
+    const material = new THREE.MeshBasicMaterial();
+    const rig = new CharacterRig(mergeCharacter(await loadCharacter(ENEMY_MESH[kind])), material);
+    const chassis = attachSciFiChassis(rig, kind);
+    rig.root.updateMatrixWorld(true);
 
-  const boxes = (key: string) =>
-    chassis.parts
-      .filter((p) => p.key === key)
-      .map((p) => {
-        const g = geometries.get(key) as THREE.BufferGeometry;
-        const at = new THREE.Matrix4().multiplyMatrices(p.node.matrixWorld, p.local ?? new THREE.Matrix4());
-        return new THREE.Box3()
-          .setFromBufferAttribute(g.getAttribute('position') as THREE.BufferAttribute)
-          .applyMatrix4(at);
-      });
-  const hip = rig.bones.find((b) => /upperleg/i.test(b.name)) as THREE.Bone;
-  const hipY = hip.getWorldPosition(new THREE.Vector3()).y;
+    const boxes = (key: string) =>
+      chassis.parts
+        .filter((p) => p.key === key)
+        .map((p) => {
+          const g = geometries.get(key) as THREE.BufferGeometry;
+          const at = new THREE.Matrix4().multiplyMatrices(p.node.matrixWorld, p.local ?? new THREE.Matrix4());
+          return new THREE.Box3()
+            .setFromBufferAttribute(g.getAttribute('position') as THREE.BufferAttribute)
+            .applyMatrix4(at);
+        });
+    const hip = rig.bones.find((b) => /upperleg/i.test(b.name)) as THREE.Bone;
+    const hipY = hip.getWorldPosition(new THREE.Vector3()).y;
 
-  const legs = boxes('leg');
-  expect(legs).toHaveLength(2);
-  for (const b of legs) {
-    expect(Math.abs(b.min.y), 'foot height').toBeLessThan(0.03);
-    expect(b.max.y, 'top of the leg').toBeLessThan(hipY + 0.06);
-  }
-  const arms = boxes('arm');
-  expect(arms).toHaveLength(2);
-  for (const side of ['l', 'r']) {
-    const wrist = rig.bones.find((b) => b.name.replaceAll('.', '') === `hand${side}`) as THREE.Bone;
-    const at = wrist.getWorldPosition(new THREE.Vector3());
-    expect(Math.min(...arms.map((b) => b.distanceToPoint(at))), `gap at wrist ${side}`).toBeLessThan(0.06);
-  }
+    const thighs = boxes('thigh');
+    const shins = boxes('shin');
+    const boots = boxes('boot');
+    expect([thighs, shins, boots].map((l) => l.length)).toEqual([2, 2, 2]);
+    for (const [i, boot] of boots.entries()) {
+      const [thigh, shin] = [thighs[i], shins[i]] as [THREE.Box3, THREE.Box3];
+      expect(Math.abs(boot.min.y), 'foot height').toBeLessThan(0.03);
+      expect(shin.intersectsBox(boot), 'ankle closed').toBe(true);
+      expect(thigh.intersectsBox(shin), 'knee closed').toBe(true);
+      expect(thigh.max.y, 'top of the leg').toBeLessThan(hipY + 0.06);
+    }
+    const [helm, torso, waist, pelvis] = ['helm', 'torso', 'waist', 'pelvis'].map(
+      (k) => boxes(k)[0],
+    ) as THREE.Box3[];
+    expect(helm?.intersectsBox(torso as THREE.Box3), 'neck closed').toBe(true);
+    expect(torso?.intersectsBox(waist as THREE.Box3), 'chest closed').toBe(true);
+    expect(waist?.intersectsBox(pelvis as THREE.Box3), 'waist closed').toBe(true);
+    const arms = boxes('forearm');
+    expect(arms).toHaveLength(2);
+    for (const [i, upper] of boxes('upperArm').entries())
+      expect(upper.intersectsBox(arms[i] as THREE.Box3), 'elbow closed').toBe(true);
+    for (const side of ['l', 'r']) {
+      const wrist = rig.bones.find((b) => b.name.replaceAll('.', '') === `hand${side}`) as THREE.Bone;
+      const at = wrist.getWorldPosition(new THREE.Vector3());
+      expect(Math.min(...arms.map((b) => b.distanceToPoint(at))), `gap at wrist ${side}`).toBeLessThan(0.06);
+    }
 
-  chassis.dispose();
-  rig.dispose();
-  material.dispose();
-  dispose();
-});
+    chassis.dispose();
+    rig.dispose();
+    material.dispose();
+    dispose();
+  },
+);
 
 function comparePoses(baseline: CharacterRig, compact: CharacterRig, required?: Set<number>) {
   for (const clip of ['Idle', 'Spawn_Ground', 'Idle', 'Running_A', 'Hit_A']) {

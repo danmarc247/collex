@@ -142,10 +142,12 @@ export function createBars(): VitalsPart {
         const thermalPct = pct(thermalVal, 100);
         const thermalLabel = s2.overheated ? STR.outpost2.thermalOverheatLabel : STR.outpost2.thermalLabel;
         setText(thermal.label, thermalLabel);
-        setText(
-          thermal.num,
-          s2.overheated ? `${Math.round(thermalVal)} / 100 OVERHEAT` : `${Math.round(thermalVal)} / 100`,
-        );
+        const supplies = [
+          s2.coolantVials > 0 ? STR.outpost2.vials(s2.coolantVials) : '',
+          s2.cleatSteps > 0 ? STR.outpost2.cleatsWorn(Math.ceil(s2.cleatSteps / 60)) : '',
+        ].filter(Boolean);
+        const heat = `${Math.round(thermalVal)} / 100${s2.overheated ? ' OVERHEAT' : ''}`;
+        setText(thermal.num, [heat, ...supplies].join(' · '));
         setStyle(thermal.fill, 'width', `${thermalPct}%`);
         setAttr(thermal.track, 'aria-valuenow', String(thermalPct));
         setAttr(thermal.track, 'aria-label', thermalLabel);

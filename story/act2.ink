@@ -363,7 +363,7 @@ Three separate squads from three shifts—every single chassis plate carries the
     What upgrades cleared on the Foundry requisition ledger? #speaker:k04 #line:hub2_pell_sodium_clear_008
     ~ comply(3)
     ~ learn(1)
-    High-traction cleats and reinforced heat-shield cells. You will need both when the ferrofluid surge tides rise in the Forge. #speaker:merchant #line:hub2_pell_sodium_clear_009
+    High-traction cleats and a stronger heat-shield rating. You will need both when the ferrofluid surge tides rise in the Forge. #speaker:merchant #line:hub2_pell_sodium_clear_009
 * [Return to the spine #line:hub2_pell_sodium_clear_010]
     Bag the salvage. Moving to the next bay. #speaker:k04 #line:hub2_pell_sodium_clear_011
     ~ comply(1)

@@ -20,15 +20,16 @@ import {
   type SkinnedEnemy,
 } from './anim-table';
 import type { CharacterRig } from './character';
+import { type GaitTable, playGait } from './gait';
 import {
   BLEND,
   DEATH_SPEED,
   HERO_LOCO,
   IMPACT_AT,
   IMPACT_DEFAULT,
-  LOCO,
   type LocoTable,
   PLAYER_HEIGHT,
+  STILL,
 } from './tuning';
 
 const TAU = Math.PI * 2;
@@ -70,15 +71,13 @@ export function locomotion(
   speed: number,
   figureHeight: number,
   side: 'forward' | 'back' | 'left' | 'right',
-  walkClip: string = LOCOMOTION.walk,
-  runClip: string = LOCOMOTION.run,
-  table: LocoTable = LOCO,
+  table: LocoTable,
 ): void {
   let clip: string;
   if (side === 'back') clip = LOCOMOTION.back;
   else if (side === 'left' && speed > table.walkRunSplit) clip = LOCOMOTION.strafeLeft;
   else if (side === 'right' && speed > table.walkRunSplit) clip = LOCOMOTION.strafeRight;
-  else clip = speed > table.walkRunSplit ? runClip : walkClip;
+  else clip = speed > table.walkRunSplit ? LOCOMOTION.run : LOCOMOTION.walk;
   const native = table.clipSpeed[clip] ?? 2;
   const scale = (speed / native) * (PLAYER_HEIGHT / Math.max(0.5, figureHeight));
   const ts = Math.min(table.maxScale, Math.max(table.minScale, scale));
@@ -106,17 +105,17 @@ export interface PlayerAnimInput {
 export function animatePlayer(rig: CharacterRig, s: PlayerAnimInput): void {
   // K-04 runs on long legs (hero-rig.ts): clip-specific stride and its own clip speeds while moving.
   rig.stride = 1;
-  rig.plantFeet = s.state === 'idle' || (s.state === 'move' && s.speed < LOCO.still);
+  rig.plantFeet = s.state === 'idle' || (s.state === 'move' && s.speed < STILL);
   switch (s.state) {
     case 'move': {
-      if (s.speed < LOCO.still) {
+      if (s.speed < STILL) {
         rig.play(s.unarmed ? 'Unarmed_Idle' : PLAYER_IDLE[s.weapon], BLEND.base);
         break;
       }
       const side = sideOf(s.moveAngle, s.facing);
       const { stride, walkRunSplit } = HERO_LOCO;
       rig.stride = s.speed > walkRunSplit ? stride.run : side === 'back' ? stride.back : stride.walk;
-      locomotion(rig, s.speed, s.figureHeight, side, LOCOMOTION.walk, LOCOMOTION.run, HERO_LOCO);
+      locomotion(rig, s.speed, s.figureHeight, side, HERO_LOCO);
       break;
     }
     case 'attack': {
@@ -168,6 +167,8 @@ export interface EnemyAnimInput {
   seed: number;
   figureHeight: number;
   time: number;
+  /** How it walks and runs. */
+  gait: GaitTable;
   /** Own clips instead of those of the kind. */
   style?: EnemyAnimStyle | null;
 }
@@ -211,8 +212,8 @@ export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAni
   const dur = rig.duration(atk);
   switch (s.state) {
     case 'chase':
-      if (s.speed < LOCO.still) rig.play(set.idle, BLEND.base);
-      else locomotion(rig, s.speed, s.figureHeight, 'forward', set.walk, set.run, s.style?.loco);
+      if (s.speed < STILL) rig.play(set.idle, BLEND.base);
+      else playGait(rig, s.gait, s.speed, s.figureHeight);
       return 1;
     case 'windup': {
       // Held anticipation: the start of the attack clip, eased so the pose lingers before the blow.

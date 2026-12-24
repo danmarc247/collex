@@ -173,10 +173,9 @@ describe('debugSandbox', () => {
     expect(paintedAfter).toBeGreaterThan(paintedBefore);
 
     // deploy_scene transitions level to target scene
-    const deployMsg = applyDebugCommand(sim, { type: 'deploy_scene', scene: 'stacks' });
-    expect(deployMsg).toBe('Deployed to STACKS');
-    expect(sim.level.theme).toBe('stacks');
-    expect(sim.level.depth).toBe(1);
+    const deployMsg = applyDebugCommand(sim, { type: 'deploy_scene', scene: 'foundry' });
+    expect(deployMsg).toBe('Deployed to FOUNDRY');
+    expect(sim.level.theme).toBe('foundry');
   });
 
   test('godStep restores hp and energy only when god mode is enabled and player is alive', () => {

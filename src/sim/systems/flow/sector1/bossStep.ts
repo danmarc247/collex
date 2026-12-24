@@ -88,7 +88,7 @@ export function sector1Step(sim: SimInternal): void {
     };
     const eco = TILESET_ECOLOGIES[zoneId];
     const bossSpec = eco?.boss;
-    const bossLevel = sceneLevel('tenement', descent.currentFloor) + descent.difficultyProfile.lootTierBonus;
+    const bossLevel = sceneLevel('tenement') + descent.difficultyProfile.lootTierBonus;
     const angle = Math.atan2(playerPos.x - spawnTile.x, playerPos.z - spawnTile.z);
     s1.bossEntity = spawnEnemy(sim, bossSpec?.baseKind ?? 'understudy', spawnTile.x, spawnTile.z, {
       pack: 9999,

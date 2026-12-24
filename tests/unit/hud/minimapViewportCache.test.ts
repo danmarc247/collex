@@ -51,7 +51,7 @@ function makeFakeHudState(): HudState {
       gamblePrice: 0,
       stimPrice: 0,
     },
-    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0, bestDepth: 1 },
+    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0 },
     map: { w: 16, h: 16, tiles: new Uint8Array(256), rev: 1 },
     me: { x: 12, z: 18, angle: 0 },
     azimuth: 0,

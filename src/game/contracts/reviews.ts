@@ -1,11 +1,11 @@
 import { debugViewAvailable } from './debugAccess';
-
-const outpost = { scene: 'hub', level: 1, weapon: 'halberd', seed: 7 } as const;
+import { combatReviews, outpost } from './reviewsCombat';
 
 const floor = { ...outpost, issue: '#21', level: 24, weapon: 'rifle' } as const;
 
 /** Only ready checks awaiting a decision belong here. IDs double as stable review links. */
 export const reviews = [
+  ...combatReviews,
   {
     ...outpost,
     id: 'dialogue-room',
@@ -15,17 +15,26 @@ export const reviews = [
   },
   {
     ...outpost,
-    id: 'burst',
-    issue: 'Collex-6qcg',
-    scene: 'tenement',
-    check: 'Sweep a group with the halberd. Check for one number per hit and readable timing.',
-  },
-  {
-    ...outpost,
     id: 'hero-lean',
     issue: 'Collex-4d00',
     check:
       'Run in circles, reverse and stop. Judge the slight lean into turns, forward when starting and back when stopping. With Reduced motion on, the hero stays upright.',
+  },
+  {
+    ...outpost,
+    id: 'step-sounds',
+    issue: 'Collex-4d00',
+    check:
+      'Turn music and ambience down, then run on different floors. Left and right steps should sound slightly different, like two feet, without a limp.',
+  },
+  {
+    ...outpost,
+    id: 'still-marks',
+    issue: 'Collex-fx6w',
+    scene: 'tenement',
+    level: 12,
+    check:
+      'Turn Reduced motion on in the settings and let enemies attack. Their floor marks fill up, but the stripes stand still and nothing flashes on the strike. Judge whether you still see when the hit lands. Turn it off to compare.',
   },
   {
     ...outpost,
@@ -254,6 +263,22 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'gear-bench',
+    issue: 'Collex-4gps',
+    check:
+      'You stand on the glowing pad: press F and look at the rig in the character sheet. Then calibrate your weapon at the proptable. Judge the sparks and ring at the bench, the sound, and the raised numbers in the panel. With Reduced motion on, only a still ring shows.',
+  },
+  {
+    ...outpost,
+    id: 'field-supplies',
+    issue: 'Collex-dj1g',
+    look: 'ferrofluid_forge',
+    level: 12,
+    check:
+      'You stand hot on a ferrofluid pool with coolant vials and traction cleats. The cleats strap on at once and a vial breaks when the rig would overheat. Run over the pool: judge the drift, both sounds, the blue sparks and the counts beside the heat meter.',
+  },
+  {
+    ...outpost,
     id: 'level-up',
     issue: 'Collex-pyxm.6',
     scene: 'tenement',
@@ -271,21 +296,13 @@ export const reviews = [
   },
   {
     ...outpost,
-    id: 'hit-flash',
-    issue: 'Collex-euce',
+    id: 'support-roles',
+    issue: 'Collex-hbji',
     scene: 'tenement',
+    level: 9,
+    weapon: 'rifle',
     check:
-      'Hit single enemies and a group. A struck enemy lights up warm for a moment; judge strength and colour. With Reduce flashing on, none lights up.',
-  },
-  {
-    ...outpost,
-    id: 'combo-effects',
-    issue: 'Collex-iaxi',
-    scene: 'tenement',
-    level: 12,
-    weapon: 'baton',
-    check:
-      'Eight enemies carry burn, poison, shock or cold. Judge the four patterns. Then use skills 1 to 4 (burn, poison, shock, cold) on them: two ailments on one enemy set off a combo. Judge each effect and its sound, and the floor mark of the slag cloud (burn on a poisoned enemy).',
+      'Four support enemies stand round you, each with a hurt enemy behind it: a shield plate (shoot it from the front, then from behind), a gun on three legs (three shots along a marked line), an antenna (dashed line to the one it repairs; any hit stops it) and a horn (circles fill, then two enemies stand there; a kill or a stagger stops it). Judge whether you tell them apart at a glance and hear what each one does. You cannot die.',
   },
   {
     ...outpost,
@@ -402,6 +419,30 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'locked-store',
+    issue: 'Collex-fsdt.7',
+    scene: 'tenement',
+    level: 3,
+    seed: 1,
+    look: 'subdeck_media',
+    point: 'store',
+    check:
+      'A few steps on, enemies with an arrow over them guard a locker with a padlock. Kill all of them: the lock springs open and drops one item and one stim. Check the ring on the map and the grey cross afterwards, and judge whether the detour is worth it.',
+  },
+  {
+    ...outpost,
+    id: 'rigged-offer',
+    issue: 'Collex-fsdt.7',
+    scene: 'tenement',
+    level: 5,
+    seed: 7,
+    look: 'cyanotype_vault',
+    point: 'offer',
+    check:
+      'Step up to the cart under the warning sign. The card shows the item and the price. Take it: Friction rises by 10 and an elite pack attacks. Judge whether the price is clear beforehand and whether you would take it. Walk away on a second try: nothing happens.',
+  },
+  {
+    ...outpost,
     id: 'finale-daylight',
     issue: 'Collex-19u.2.3',
     level: 30,
@@ -416,6 +457,24 @@ export const reviews = [
     issue: 'Collex-bwbi',
     check:
       'Read the question at the top, open the pause menu and answer it there with keyboard or controller. A review stores no answer: LOWER QUALITY only reloads it.',
+  },
+  {
+    ...outpost,
+    id: 'enemy-steps',
+    issue: 'Collex-8an',
+    scene: 'tenement',
+    level: 3,
+    check:
+      'Let enemies chase you and watch their feet and knees: steps should fit the speed and boots should not slide. The MODELS tab here shows every figure alone, with its clips and limits.',
+  },
+  {
+    ...outpost,
+    id: 'light-walls',
+    issue: 'Collex-cfa.3.3',
+    level: 5,
+    look: 'corroded_noir',
+    check:
+      'You stand before a light wall 9 m tall. Zoom out and tilt the camera down to see all of it, then turn the camera once round. Judge size, brightness and the light on the floor, and walk behind it: it must never hide the fight. Debug → LIVE STATE lists the others.',
   },
 ] as const;
 export type Review = (typeof reviews)[number];

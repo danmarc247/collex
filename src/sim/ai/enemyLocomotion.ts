@@ -46,9 +46,6 @@ export interface EnemyInertiaProfile {
   readonly microTurnMaxRad: number;
   /** Braking rate multiplier during sharp direction reversals (> 90 deg). */
   readonly pivotBrakeMult: number;
-  /** Not read any more. Still set by the understudy profile in `systems/enemies/step.ts`; remove both together. */
-  readonly cornerGlideMaxOverlap?: number;
-  readonly cornerGlideNudge?: number;
   /** True for hovering archetypes unaffected by ground surface drag. */
   readonly flying: boolean;
 }

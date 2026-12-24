@@ -1,12 +1,14 @@
 import type { PaintId } from '../../events';
-import type { ItemSlot } from '../../items';
+import type { ItemSlot, Stats } from '../../items';
 import type { ChassisProfileId } from '../chassisProfiles';
 import type { SkillId } from '../skillIds';
 
 export type SkillPhase = 'idle' | 'windup' | 'active' | 'recovery';
 export type SkillSlotIndex = 0 | 1 | 2 | 3;
 export type SkillSourceSlot = ItemSlot | 'lens' | 'cue';
-export type SkillDelivery = 'radial' | 'cone' | 'line' | 'dash';
+/** Kinds that act later or for a while, see lasting.ts. They need `lastsSteps`. */
+export type LastingDelivery = 'strike' | 'reflect' | 'zone' | 'buff';
+export type SkillDelivery = 'radial' | 'cone' | 'line' | 'dash' | LastingDelivery;
 
 export interface SkillDef {
   id: SkillId;
@@ -39,6 +41,12 @@ export interface SkillDef {
   pull?: boolean;
   /** Rotate the cone once over its active phase, striking each target once. */
   orbit?: boolean;
+  /** Steps until a delayed strike lands, or for which a guard, zone or buff lasts. */
+  lastsSteps?: number;
+  /** Radius of the area at the aim point; `range` is then how far away it may lie. */
+  radius?: number;
+  /** Stats a buff adds while it lasts. */
+  boost?: Readonly<Stats>;
 }
 
 export interface SkillSlotState {
@@ -60,6 +68,8 @@ export interface SkillLoadoutState {
   activeSlot: number;
   /** Fixed world-plane angle locked at skill cast start. */
   castAngle: number;
+  /** Distance from the player to the aim point at cast start; unset without an aim point. */
+  castDistance?: number;
   /** Enemy entity ids already damaged in the current cast or channel tick. */
   hitEntities: number[];
 }

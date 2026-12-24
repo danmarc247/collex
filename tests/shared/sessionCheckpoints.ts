@@ -59,8 +59,9 @@ export function sessionCheckpoints() {
 }
 
 // Seed 7, three ticks after deployment. Node and Chromium must agree on every checkpoint.
+// Cyanotype Vault has 176 spawns; the 8 of its rigged offer stay away until the item is taken.
 export const expectedSessionCheckpoints = [
-  170, 169, 176, 196, 196, 191, 195, 193, 179, 194, 188, 193, 178, 183, 192, 12,
+  170, 169, 168, 196, 196, 191, 195, 193, 179, 194, 188, 193, 178, 183, 192, 12,
 ].map((enemies, i) => ({
   zoneId: [...ROUTE.flatMap((stop) => stop.zones.map((zone) => zone.id)), FINALE_ZONE][i],
   enemies,

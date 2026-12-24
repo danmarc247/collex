@@ -1,4 +1,4 @@
-/* ---------- Floating Enemy HP Bars & Boss Bar ---------- */
+/* ---------- Floating Enemy HP Bars ---------- */
 .enemy-bars {
   position: absolute;
   inset: 0;
@@ -46,37 +46,4 @@
 }
 .ebar-elite .ebar-fill {
   background: var(--amber);
-}
-.boss-bar {
-  position: absolute;
-  top: 64px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(460px, 64vw);
-  padding: 10px 16px;
-  background: var(--night);
-  border: 1px solid var(--ui-border-subtle);
-  border-top: 2px solid var(--ui-danger-fill);
-  box-shadow: none;
-}
-.boss-name {
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: var(--ink);
-  margin-bottom: 6px;
-  text-align: center;
-}
-.boss-track {
-  width: 100%;
-  height: 8px;
-  background: var(--concrete-2);
-  border: 1px solid var(--ui-border-subtle);
-}
-.boss-fill {
-  height: 100%;
-  background: repeating-linear-gradient(90deg, var(--ui-danger-fill) 0 6px, var(--ui-danger-line) 6px 8px);
-  box-shadow: none;
-  transition: width 0.1s linear;
 }

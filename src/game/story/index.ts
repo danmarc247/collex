@@ -29,7 +29,6 @@ export interface StoryContext {
   friction: number;
   deaths: number;
   sectorsCleared: number;
-  bestDepth: number;
   kills: number;
   /** Id of the zone the player is in (`wet_room_finale` for the last map), '' or absent elsewhere. */
   zone?: string;
@@ -171,7 +170,6 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
     setVar('station', station);
     setVar('zone', ctx.zone ?? '');
     setVar('depth', ctx.depth);
-    setVar('best_depth', ctx.bestDepth);
     setVar('sectors', ctx.sectorsCleared);
     setVar('deaths', ctx.deaths);
     setVar('kills', ctx.kills);

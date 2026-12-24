@@ -9,6 +9,7 @@ import type { EnemyLiveState } from '../combat';
 import { createEnemyMap } from '../enemyMap';
 import { resolveEffectiveEnemyStats } from '../enemyStats';
 import { must, type SimInternal } from '../internal';
+import { supportStats } from '../supportRoles/state';
 
 interface SpeciesRecord {
   readonly body: SpeciesBody;
@@ -49,6 +50,8 @@ export function enemyStatsOf(
   E: { kind: EnemyKind },
   live: EnemyLiveState | undefined,
 ): EnemyStats {
+  const own = supportStats(sim.world, e);
+  if (own) return own;
   const archetype = live?.archetypeId ?? sim.sector2EntityMeta?.[e as number]?.archetypeId;
   const record = records.get(sim.world)?.get(e);
   if (!record) return resolveEffectiveEnemyStats(E, live, archetype);

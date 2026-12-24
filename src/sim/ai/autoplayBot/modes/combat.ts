@@ -12,7 +12,7 @@ import type { BotView } from '../view';
 export function fightNearbyEnemy(view: BotView): boolean {
   const { sim, botState, actions, px, pz, nearestEnemy, isRanged, attackRange, canAttackNow, canDodge } =
     view;
-  const { floorHazards, hazardCells } = view;
+  const { floorHazards, hazardCells, pressing } = view;
   if (nearestEnemy && (nearestEnemy.dist <= COMBAT_ENGAGE_RADIUS || nearestEnemy.awake)) {
     botState.mode = 'COMBAT';
     const enemyCell = cellAt(sim.nav, nearestEnemy.x, nearestEnemy.z);
@@ -40,9 +40,11 @@ export function fightNearbyEnemy(view: BotView): boolean {
       const dx = px - tx;
       const dz = pz - tz;
       const len = Math.hypot(dx, dz) || 1;
-      // Sidestep perpendicular + slightly back to evade linear attacks.
-      actions.moveX = (-dz / len) * 0.75 + (dx / len) * 0.66;
-      actions.moveZ = (dx / len) * 0.75 + (dz / len) * 0.66;
+      // Sidestep perpendicular + slightly back to evade linear attacks. Rolling back from every shot
+      // never reaches an enemy that keeps its distance, so a pressing player rolls past it.
+      const back = pressing ? -0.66 : 0.66;
+      actions.moveX = (-dz / len) * 0.75 + (dx / len) * back;
+      actions.moveZ = (dx / len) * 0.75 + (dz / len) * back;
       actions.dodge = true;
       return true;
     }

@@ -665,6 +665,7 @@ describe('HUD wiring for BossHud & SectorClearanceHud', () => {
         boss: {
           id: 'vulc9_slag_construct',
           name: 'VULC-9 SLAG CONSTRUCT',
+          level: 7,
           active: true,
           defeated: false,
           hp: 650,

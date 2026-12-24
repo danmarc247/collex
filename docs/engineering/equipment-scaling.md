@@ -21,7 +21,7 @@ fresh, with no retries. A timeout is a 600-second limit.
 | Earned | 3/0/0 → 3/0/0 | 121 → 133 | 0.00 → 2.02 | 0.86 → 0.60 |
 | Earned, ignoring marks | 3/0/0 → 3/0/0 | 119 → 129 | 0.00 → 2.81 | 1.32 → 0.62 |
 
-The [trial curves](../../openspec/changes/equipment-and-encounter-scaling/design.md)
+The [trial curves](../../openspec/changes/archive/2026-12-24-equipment-and-encounter-scaling/design.md)
 increased damage taken, but all three equipped characters still won while
 ignoring marks. The rifle clear grew from 245 to 273 seconds. Across
 the 15 first-clear Zone bosses, the reacting shotgun won all 15 and the

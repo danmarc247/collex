@@ -13,6 +13,7 @@ import type {
 import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
+import type { ObservedPoint } from '../../sim/observations';
 import type { AilmentsSnapshot } from '../../sim/systems/ailments';
 import type { PrologueStep } from '../../sim/systems/prologueOnboarding';
 import type { ProvingMode } from '../../sim/systems/provingBay';
@@ -155,7 +156,6 @@ export interface EnemyBar {
   y: number;
   pct: number;
   elite: boolean;
-  boss: boolean;
   name: string;
 }
 
@@ -183,7 +183,7 @@ export interface HudState {
   slowGame?: { readonly lower: 'low' | 'minimal' | null };
   flow: FlowName;
   scene: SceneId;
-  /** Display name of the place, for example "TENEMENT ROW" or "THE STACKS // FLOOR 3". */
+  /** Display name of the place, for example "TENEMENT ROW" or "THE STACKS". */
   place: string;
   depth: number;
   hp: number;
@@ -209,7 +209,9 @@ export interface HudState {
   character?: CharacterInfo;
   /** Interact prompt near a station, drop or exit, or null. */
   nearbyScrip?: number;
-  prompt: { station: StationKind; text: string } | null;
+  prompt: { station?: StationKind; text: string } | null;
+  /** The locked store or rigged offer of this floor. */
+  point?: ObservedPoint | null;
   /** Vendor or station panel that is open, or null. */
   openStation: StationKind | null;
   stock: {
@@ -223,7 +225,7 @@ export interface HudState {
     restockPrice?: number;
   };
   /** Telemetry for the Script Supervisor's log. */
-  telemetry: { deaths: number; fellFor: number; sectorsCleared: number; bestDepth: number };
+  telemetry: { deaths: number; fellFor: number; sectorsCleared: number };
   /** Minimap: level grid (tiles array, 0 void, 1 floor, 2 wall), bumped revision when the level changes. */
   map: { w: number; h: number; tiles: ArrayLike<number>; rev: number; finale?: boolean };
   me: { x: number; z: number; angle: number };

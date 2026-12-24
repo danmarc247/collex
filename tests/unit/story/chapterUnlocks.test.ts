@@ -23,7 +23,6 @@ const gates: [number, Vars, Vars, number?, boolean?][] = [
   [3, { scene: 'tenement', kills: 40 }, { kills: 39 }],
   [4, { scene: 'tenement', sectors: 2 }, { sectors: 1 }, 1],
   [5, { zone: 'bloom_gallery', knowledge: 20 }, { knowledge: 19 }],
-  [5, { scene: 'stacks', best_depth: 2, knowledge: 20 }, { best_depth: 1 }],
   [6, { station: 'supervisor', trust_supervisor: 4 }, { trust_supervisor: 3 }],
   [6, { station: 'supervisor', knowledge: 25 }, { knowledge: 24 }],
   [7, { station: 'gaffer', deaths: 2 }, { deaths: 1 }],
@@ -31,14 +30,12 @@ const gates: [number, Vars, Vars, number?, boolean?][] = [
   [8, { scene: 'foundry', zone: 'bloom_gallery', sectors: 3, knowledge: 30 }, { sectors: 2 }],
   [8, { zone: 'bloom_gallery', sectors: 3, knowledge: 30 }, { knowledge: 29 }],
   [9, { zone: 'white_void', knowledge: 35 }, { zone: 'bloom_gallery' }],
-  [9, { scene: 'stacks', best_depth: 5, knowledge: 35 }, { best_depth: 4 }],
   [10, { scene: 'foundry', zone: 'bloom_gallery', kills: 150, compliance: 55 }, { kills: 149 }],
   [10, { scene: 'foundry', zone: 'bloom_gallery', kills: 150, compliance: 55 }, { compliance: 54 }],
   [11, { depth: 2, station: 'proptable', knowledge: 38, deaths: 1 }, { knowledge: 37 }],
   [12, { depth: 2, station: 'dubbing', trust_dubbing: 5 }, { trust_dubbing: 4 }],
   [12, { depth: 2, station: 'dubbing', knowledge: 45 }, { knowledge: 44 }],
   [13, { zone: 'splintered_web', knowledge: 55 }, { zone: 'white_void' }],
-  [13, { scene: 'stacks', best_depth: 7, knowledge: 55 }, { best_depth: 6 }],
   [14, { station: 'supervisor', depth: 3, knowledge: 65 }, { depth: 2 }, 6],
   [14, { station: 'supervisor', depth: 4, knowledge: 65 }, { knowledge: 64 }, 6],
   [15, { station: 'gate', depth: 4, knowledge: 80 }, { depth: 3 }, 14, true],
@@ -68,8 +65,7 @@ const earlyLocations = [
 
 test.each([
   ...earlyLocations,
-  { scene: 'stacks', depth: 10, zone: '' },
-  { scene: 'stacks', depth: 11, zone: '' },
+  { scene: 'stacks', depth: 1, zone: '' },
   { scene: 'foundry', depth: 0, zone: 'frost_monolith' },
   { scene: 'hub', depth: 3, zone: '' },
 ])('no chapter 16 in $scene at $depth in $zone even after chapter 15', (location) => {

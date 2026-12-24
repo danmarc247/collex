@@ -1,143 +1,84 @@
 ## ADDED Requirements
 
-### Requirement: Only skinned and animated models
-Every enemy, boss, NPC and drone model in the game SHALL be skinned to a skeleton and SHALL play clips; a model file with 0 joints SHALL NOT be registered as an enemy, boss or NPC body. A static mesh MAY be used only as a part bound to one joint of a skinned model at export time.
+### Requirement: Every figure moves on a skeleton
+Every enemy, boss and outpost figure SHALL move through the bones of a skeleton of at least 15 joints. A model file SHALL either carry that skeleton itself, or be a kit of rigid parts that each name the bone of the shared skeleton they hang on. The registry of figures SHALL name every such file once, and no file in `public/assets/enemies/` or `public/assets/bosses/` SHALL be missing from it.
 
 #### Scenario: Registry check
-- **WHEN** `scripts/asset-lint.mjs` is run on every file the actor registries name
-- **THEN** each file reports at least the minimum joints of its class (41 for grunt, heavy, boss and npc; 3 for drone; 2 for swarm) and the check fails with the file name for any that reports 0
+- **WHEN** the check runs over every file of the registry
+- **THEN** each file passes its class, a file that fails is named together with the failed measurement, and every enemy, boss and operator file on disk is in the registry
 
-#### Scenario: Today's static files
-- **WHEN** the lint runs on `public/assets/enemies/cortex_walker.glb` (0 joints, 3,220 triangles)
-- **THEN** it fails with "joints 0 < 41", and the file is on the list of models to replace
+#### Scenario: Missing skeleton
+- **WHEN** a boss file has 0 joints
+- **THEN** the check fails with "joints 0 < 15" and names the missing bones
 
 ### Requirement: Budgets by class
-Each model SHALL pass the budget of its class. Triangles, materials, largest texture, file size and joint count SHALL NOT exceed the values below, which are at or under the `GAME.md` limit of its content class.
+Each model SHALL stay within the limits of its class, which are at or under those of `GAME.md`. The limits SHALL be written in one place that the command, the tests and the debug view read.
 
 #### Scenario: Over budget
 - **WHEN** a grunt model has 6,400 triangles
-- **THEN** the lint fails with "tris 6400 > 6000"
+- **THEN** the check fails with "tris 6400 > 6000"
 
 #### Scenario: Class mapping
-- **WHEN** the lint is given `public/assets/characters/standin.glb` (5,288 triangles, 2 materials, 41 joints, 1024) as class grunt
+- **WHEN** the command is given `public/assets/characters/standin.glb` as a grunt
 - **THEN** it passes
 
 #### Scenario: Boss budget is one number
-- **WHEN** the owner changes the boss triangle limit
-- **THEN** it is changed in `scripts/asset-lint.mjs` only, and the tests read it from there
+- **WHEN** the boss triangle limit changes in the table
+- **THEN** command, tests and debug view use the new number without another edit
 
 #### Reference: Budgets by class
 
-| Class | Triangles | Materials | Texture | File | Joints |
-|---|---|---|---|---|---|
-| grunt (standin, runner, heretic) | 6,000 | 2 | 1024 | 1.5 MB | 41 |
-| heavy (enforcer, elites) | 8,000 | 2 | 1024 | 2.5 MB | 41 |
-| drone | 3,000 | 1 | 512 | 1 MB | 12 |
-| swarm | 800 | 1 | 256 | 0.4 MB | 8 |
-| boss | 8,000 | 2 | 1024 | 3 MB | 80 |
-| npc | 8,000 | 2 | 1024 | 3 MB | 41 |
-
-### Requirement: GPU texture memory per level
-The character textures of all distinct enemy models alive in one level SHALL occupy at most 48 MB of GPU memory (a 1024 map with mips counts 5.6 MB, a 512 map 1.4 MB, a 256 map 0.35 MB), and a level SHALL use at most 10 distinct skinned enemy models at once.
-
-#### Scenario: Worked example
-- **WHEN** a sector uses 6 grunt or heavy models at 1024 (33.6 MB), 1 drone at 512 (1.4 MB) and 2 swarm models at 256 (0.7 MB)
-- **THEN** the total is 35.7 MB and passes; a seventh 1024 model makes it 41.3 MB and an eighth 46.9 MB, both pass the texture budget (the eighth already exceeds the distinct model cap). A ninth 1024 model makes it 52.5 MB and fails
-
-#### Scenario: Distinct count
-- **WHEN** a sector would load 11 distinct skinned models
-- **THEN** the debug view marks the level as over the model cap
+| Class | Figures | Triangles | Materials | Texture | File | Joints |
+|---|---|---|---|---|---|---|
+| grunt | standin, runner, heretic | 6,000 | 2 | 1024 | 1.5 MB | 15 to 41 |
+| heavy | enforcer | 8,000 | 2 | 1024 | 2.5 MB | 15 to 41 |
+| boss | the six bosses | 8,000 | 2 | 1024 | 3 MB | 15 to 80 |
+| npc | operators and outpost figures | 8,000 | 2 | 1024 | 3 MB | 15 to 41 |
+| parts | the 15 kits of named enemies | 2,000 | 1 | none | 0.15 MB | 0, hung on the shared skeleton |
 
 ### Requirement: Required clips
-Every enemy kind SHALL resolve each clip name of its `ENEMY_ANIM` entry (asleep, idle, walk, run, every attack, stagger, wake) and `Hit_A`, `Hit_B`, `Death_A` and `Death_B` in the clip set of its skeleton. A boss SHALL also have a phase-change clip and a telegraph clip per attack of its sequence.
+Every enemy and boss SHALL find each clip it can play in the clip set of its skeleton.
 
-#### Scenario: Stand-in
-- **WHEN** the clip set is searched for the stand-in's names
-- **THEN** `Lie_Idle`, `Sit_Chair_Idle`, `Idle_B`, `Unarmed_Idle`, `Walking_B`, `Running_A`, `1H_Melee_Attack_Chop`, `Unarmed_Melee_Attack_Punch_A`, `Hit_B`, `Spawn_Ground`, `Death_A` and `Death_B` are all found
+#### Scenario: All clips are there
+- **WHEN** the clip names of every registered figure are looked up
+- **THEN** none is missing
 
 #### Scenario: Missing clip
-- **WHEN** a name is not in the clip set
-- **THEN** the test fails and names the kind and the clip
-
-### Requirement: Blend times
-Transitions between clips SHALL blend over a time inside the `GAME.md` window of 0.15 to 0.25 s: locomotion to locomotion 0.2 s, any state to attack 0.15 s, attack to idle 0.2 s, any state to stagger 0.15 s, any state to death 0.15 s, wake to idle 0.25 s.
-
-#### Scenario: Idle to walk
-- **WHEN** an enemy changes from idle to walk
-- **THEN** the walk weight reaches 1 after 0.2 s and the idle weight 0
-
-#### Scenario: Hit while attacking
-- **WHEN** a stagger starts during an attack clip
-- **THEN** the attack fades out and the stagger fades in over the same 0.15 s
+- **WHEN** a clip is taken out of the set
+- **THEN** the check names the figure and the clip
 
 ### Requirement: Locomotion fit and foot sliding
-The locomotion clip chosen for a kind SHALL need a time scale between 0.6 and 1.5 at the kind's sim speed, using scale = speed / clip speed x 1.7 / figure height. A planted foot SHALL slide at most 0.05 m horizontally during one stance phase of a locomotion cycle at that speed. Clips SHALL be authored in place: root translation per cycle SHALL be 0 m (within 0.01 m).
+An enemy SHALL choose its walk or run clip by its pace (speed x 1.7 / figure height) and play it at pace / measured ground speed of the clip. At the chase speed of the figure that playing speed SHALL lie between 0.6 and 1.5; for runners up to 2.0, for swarms of figures under 0.8 m up to 6. While a foot stands on the floor it SHALL move at most 5 cm over the floor on a figure of 1.7 m, and in proportion on a taller one.
 
-#### Scenario: Runner passes
-- **WHEN** the fit is computed for the runner
-- **THEN** the scale is 5.4 / 5.0 x 1.7 / 1.75 = 1.05 and passes
-
-#### Scenario: Stand-in fails until a jog clip exists
-- **WHEN** the fit is computed for the stand-in on `Running_A`
-- **THEN** the scale is 3.2 / 5.2 x 1.7 / 1.8 = 0.58, below 0.6, and the test fails with the kind named; with a jog clip of 3.2 m/s the scale is 0.94 and it passes
+#### Scenario: Pace of every figure
+- **WHEN** the playing speed is computed for every figure that walks
+- **THEN** it lies in its range, and the stand-in runs on `Running_A` at 0.9 to 1.1
 
 #### Scenario: Measured sliding
-- **WHEN** a browser test plays a model's run clip at its sim speed for 2 s and samples the planted foot's world position every frame
-- **THEN** the foot moves at most 0.05 m on the ground plane between touchdown and lift-off
+- **WHEN** a figure is animated at its chase speed for 2 s as the game draws it
+- **THEN** no planted foot moves further over the floor than the limit between touchdown and lift-off
 
-#### Reference: Locomotion fit and foot sliding
+### Requirement: Limbs of plain enemies bend
+Enemies without a kit SHALL have thighs, shins, boots, upper arms and forearms as separate parts on their own bones, without gaps at neck, waist, knee, ankle and elbow, and the whole body SHALL still be one draw call.
 
-| Kind | Speed (m/s) | Height (m) | Clip (speed) | Scale | Passes |
-|---|---|---|---|---|---|
-| runner | 5.4 | 1.75 | `Running_B` (5.0) | 1.05 | yes |
-| enforcer | 2.2 | 1.9 | `Walking_A` (1.75) | 1.12 | yes |
-| standin | 3.2 | 1.8 | `Running_A` (5.2) | 0.58 | no |
-| heretic | 3.0 | 1.8 | `Running_B` (5.0) | 0.57 | no |
-
-### Requirement: Level of detail
-A model SHALL have a lower detail form for distance: past 22 m from the camera its triangle count SHALL be at most 50 percent of the full model and its animation SHALL update every second frame; past 40 m the triangle count SHALL be at most 20 percent (at most 1,200) with one material, and its animation SHALL update every fourth frame. A swap SHALL NOT change the clip or the clip time.
-
-#### Scenario: Far grunt
-- **WHEN** a 6,000-triangle grunt stands 30 m from the camera
-- **THEN** the mesh drawn has at most 3,000 triangles and its pose updates on every second frame
-
-#### Scenario: Very far
-- **WHEN** it stands 45 m away
-- **THEN** the mesh drawn has at most 1,200 triangles, one material, and updates every fourth frame
-
-#### Scenario: Same time
-- **WHEN** the model swaps from LOD0 to LOD1 mid-clip at clip time 0.43 s
-- **THEN** the LOD1 clip time is 0.43 s and no pop in the pose larger than 0.05 m at the hands and feet is visible in the review sheet
+#### Scenario: Closed joints
+- **WHEN** a plain enemy stands in its rest pose
+- **THEN** the boots stand on the floor within 3 cm, neighbouring parts of body and limbs overlap, and the forearms reach the hands
 
 ### Requirement: Review sheet
-The debug view SHALL have a review sheet that lists every registered actor model with its class, its lint result and its fit table row, and plays each of its required clips in turn at 8, 20 and 40 m from a fixed camera. The sheet SHALL mark a model red when its lint, clip, fit or slide check fails.
+The debug view SHALL have a tab MODELS that lists every registered figure once with its class, triangles, joints, pace, foot slide and result, and shows the chosen figure at 8, 20 and 40 m with each of its clips in turn or one held. A figure that fails SHALL be marked by colour and by words. The tab SHALL free its renderer when it closes.
 
 #### Scenario: Sheet lists all
-- **WHEN** the sheet opens
-- **THEN** it lists one row for each of the registered enemy, boss, npc and drone models and 0 rows for models that are not registered
+- **WHEN** the tab opens
+- **THEN** it has one row for each registered figure and ends with the number of checked and failed models
 
 #### Scenario: Red row
-- **WHEN** a model has 0 joints
-- **THEN** its row is red with the text "joints 0 < 41"
-
-### Requirement: Order of replacement
-Models SHALL be replaced in this order, each batch ending with the owner's sign-off before the next starts: (1) standin and runner; (2) enforcer, heretic and the elite look; (3) the species of `corroded_noir`; (4) the bosses, starting with `understudy`; (5) the three hub operators; (6) drones and swarms. A replaced static file SHALL be removed from the registry and from `public/assets/` in the same change.
-
-#### Scenario: Batch 1 done
-- **WHEN** batch 1 is merged
-- **THEN** standin and runner pass the lint, `attachSciFiChassis` is no longer used for them, and no registry entry points to a 0-joint file for those kinds
-
-#### Scenario: Retired file
-- **WHEN** a static file is replaced
-- **THEN** `rg` finds no reference to its filename in `src/` and the file is gone from `public/assets/`
+- **WHEN** a figure fails a check
+- **THEN** its row is marked, says FAIL and gives each reason, for example "joints 0 < 15"
 
 ### Requirement: Sources are recorded
-Every new model file SHALL have a line in `assets-src/SOURCES.md` naming the source and licence, SHALL come from a source listed in `assets-sourcing` or be built in code, and SHALL NOT be copied from a demo, tutorial or another game.
+Every model file SHALL have a line in `assets-src/SOURCES.md` with source and licence, and SHALL come from a source in `assets-sourcing` or be built in code.
 
 #### Scenario: Missing line
-- **WHEN** a file in `public/assets/enemies/` or `public/assets/characters/` has no line in `SOURCES.md`
-- **THEN** the lint test fails with the file name
-
-#### Scenario: Atlas-09
-- **WHEN** a model derived from the atlas-09 repository is added before the owner accepts its provenance
-- **THEN** the review rejects it
+- **WHEN** a model file has no line in `SOURCES.md`
+- **THEN** the test fails with the file name

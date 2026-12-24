@@ -1,7 +1,7 @@
 import type { EnemyKind } from '../../shared';
 import { DEG } from './angles';
 
-export type EnemyAttackShape = 'arc' | 'lunge' | 'slam' | 'canister' | 'zap' | 'boss';
+export type EnemyAttackShape = 'arc' | 'lunge' | 'slam' | 'canister' | 'zap' | 'burst' | 'boss';
 
 export interface EnemyStats {
   hp: number;
@@ -224,6 +224,5 @@ export const ENEMY = {
   /** Level of spawns per scene. */
   levelTenement: 1,
   levelFoundry: 3,
-  levelStacksBase: 2,
-  levelStacksPerDepth: 1.2,
+  levelStacks: 3,
 } as const;

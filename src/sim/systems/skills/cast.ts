@@ -79,6 +79,7 @@ export function castSkillSlot(
 
   loadout.activeSlot = slot;
   loadout.castAngle = angle;
+  loadout.castDistance = Math.hypot(ax, az) > 1e-4 ? Math.hypot(ax, az) : undefined;
   loadout.hitEntities = [];
 
   return {

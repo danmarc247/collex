@@ -2,13 +2,9 @@
  * What the campaign progress of the character opens, read from the simulation in every place.
  * The gate panel of Outpost-04 and the sector overview both use it.
  */
-import type {
-  Sector2ProgressContract,
-  Sector2ProgressionOps,
-  Sector3ProgressContract,
-  Sector3ProgressionOps,
-} from '../../sim/content/contracts';
+import type { Sector2ProgressContract, Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorModule, getSectorOps } from '../../sim/content/registry';
+import type { Sector3ProgressContract, Sector3ProgressionOps } from '../../sim/content/sector3Contracts';
 import type { SignatureState } from '../../sim/items/signatureDrops';
 import { observeRun } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';

@@ -41,8 +41,9 @@ export function createCrowdDraw(
     for (const a of sorted) {
       const speed = a.rig.speedNow;
       const hidden = a.dist2 > hide2 && a.type !== 'player';
-      // A hidden figure leaves the scene graph, so it costs no matrix update and no culling test.
-      if (hidden) {
+      // What the batches draw needs no place in the scene graph: `drawFigures` updates its matrices, and
+      // the renderer would update and visit its 40 nodes again. The same goes for a hidden figure.
+      if (hidden || a.sciFiChassis) {
         if (a.rig.root.parent) a.rig.root.removeFromParent();
       } else if (!a.rig.root.parent) group.add(a.rig.root);
       const inShadowRange = a.type === 'player' || a.dist2 <= SHADOW_RANGE2;

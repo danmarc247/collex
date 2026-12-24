@@ -121,13 +121,18 @@ export type SkillNumbersDef = Pick<
   | 'tickIntervalSteps'
   | 'windupSteps'
   | 'recoverySteps'
+  | 'delivery'
+  | 'lastsSteps'
 >;
 
 export function previewSkill(loadout: LoadoutPreview, skill: SkillId | SkillNumbersDef): SkillPreview {
   const def = typeof skill === 'string' ? SKILL_DEFS[skill] : skill;
   const hit = loadout.weaponDamage * def.damageMult;
   const averageHit = hit * (1 + loadout.critChance * (loadout.critMult - 1));
-  const hitsPerCast = def.channeled ? Math.ceil(def.activeSteps / (def.tickIntervalSteps ?? 6)) : 1;
+  const tick = def.tickIntervalSteps ?? 6;
+  const pulses = def.delivery === 'zone' ? Math.floor((def.lastsSteps ?? 0) / tick) : 1;
+  const landed = def.channeled ? Math.ceil(def.activeSteps / tick) : pulses;
+  const hitsPerCast = def.damageMult > 0 ? landed : 0;
   const cooldownSteps = skillCooldownSteps(loadout.stats, def.cooldownSteps);
   const castSteps = def.windupSteps + def.activeSteps + def.recoverySteps;
   return {

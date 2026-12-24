@@ -1,4 +1,6 @@
+import { createWanderer, stepWanderer } from '../ai/wander';
 import type { Point, Route } from '../level/hubs/npcRoutes';
+import { createRng, deriveSeed } from '../rng';
 import { createSense } from './perception';
 
 type Walker = Point & { facingYaw: number };
@@ -63,39 +65,45 @@ export function advanceOperator(
   const target = block === 'break' ? r.rest : r.walk[r.cursor];
   if (target && move(op, target) && block === 'walk') r.cursor++;
 }
+/** Bystanders stroll around their place at walking speed. */
+export const CREW_WANDER = { leash: 1.2, speed: 1.4 } as const;
+/**
+ * A bystander stands still for a player it sees this close, in metres. Its place lies 4 m from the entrance and it
+ * strolls 1.2 m around it, so a player who only stands at the entrance stops nobody.
+ */
+const TALK_RANGE = 2.5;
+
 export function createCrew(seed: number, start: Point) {
   const roles = ['sweeper', 'courier', 'smoker'] as const;
   return Array.from({ length: 2 + (((seed % 3) + 3) % 3) }, (_, i) => {
     const role = roles[i % 3] ?? 'sweeper';
-    const dx = i % 2 === 0 ? 1 : -1,
-      dz = i < 2 ? 1 : -1;
-    const path = [
-      { x: start.x + 3.5 * dx, z: start.z + dz },
-      { x: start.x + 4 * dx, z: start.z + dz },
-      { x: start.x + 4 * dx, z: start.z + 2 * dz },
-      { x: start.x + 3.5 * dx, z: start.z + 2 * dz },
-    ];
+    const id = `${role}_${i}`;
+    const x = start.x + (i % 2 === 0 ? 3.75 : -3.75);
+    const z = start.z + (i < 2 ? 1.5 : -1.5);
     return {
-      id: `${role}_${i}`,
+      id,
       role,
-      x: start.x + 3.5 * dx,
-      z: start.z + dz,
+      x,
+      z,
       facingYaw: 0,
       state: 'walk',
-      path,
-      cursor: 1,
+      stroll: createWanderer(createRng(deriveSeed(seed, `wander:${id}`)), x, z),
       sense: createSense(),
     };
   });
 }
 export type Crew = ReturnType<typeof createCrew>[number];
-export function advanceCrew(c: Crew) {
+export function advanceCrew(c: Crew, player: Point, isFree: (x: number, z: number) => boolean) {
   if (c.sense.startle) {
     c.state = 'cower';
     face(c, c.sense.targetYaw);
     return;
   }
   c.state = 'walk';
-  const point = c.path[c.cursor];
-  if (point && move(c, point)) c.cursor = (c.cursor + 1) % c.path.length;
+  if (c.sense.seen && Math.hypot(player.x - c.x, player.z - c.z) <= TALK_RANGE) {
+    face(c, c.sense.targetYaw);
+    return;
+  }
+  stepWanderer(c.stroll, CREW_WANDER, isFree);
+  move(c, c.stroll);
 }

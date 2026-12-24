@@ -16,5 +16,5 @@
 - [x] 3.5 Browser test `tests/browser/finaleMonolith.browser.test.ts` under `?forceWebGL=1`: daylight shows, the picture of the floor stays the same, two more draw calls, calm light, freed with the level, in no other place
 
 ## 4. Verification & Owner Review
-- [ ] 4.1 Run `npm run verify`
+- [x] 4.1 Run `npm run verify` Lead, 24 Dec 2026: run in parts on the tree of bd878a8f, all passed (5,562 unit, 1,100 Chromium, 109 end-to-end after one fix).
 - [ ] 4.2 Capture gallery screenshots of all 6 boss archetypes, End Boss telegraph sequence, and the sunlit split-monolith Finale for owner sign-off (`review-loop`)

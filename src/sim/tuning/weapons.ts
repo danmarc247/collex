@@ -104,9 +104,19 @@ export const WEAPONS: Record<WeaponClass, WeaponStats> = {
     },
     staticPerHit: 0,
   },
-  /** Treated as a baton for now. */
+  /** Swings like a baton; its third hit also throws the light cone below. */
   proptool: BATON,
 };
+
+/** Light cone of the third Prop-Tool hit. It staggers and deals no damage. Spec: floodlight-strobe. */
+export const STROBE = {
+  range: 5,
+  arc: 50 * DEG,
+  /** Steps before the same enemy can be staggered by the light again. */
+  againSteps: 180,
+  /** Stagger build-up of elites and bosses, which never stagger at once. */
+  push: 30,
+} as const;
 
 /** Unarmed: a weak baton. */
 export const UNARMED_DAMAGE_SHARE = 0.5;

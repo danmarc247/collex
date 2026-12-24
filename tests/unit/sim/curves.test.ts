@@ -37,7 +37,6 @@ import { ENEMY, LEVEL_DAMAGE_GROWTH, PLAYER, RATING, TRAVEL } from '../../../src
 
 const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
 const LEVELS = range(1, 30);
-const DEPTHS = range(1, 30);
 const TIERS = [1, 2, 3, 4, 5, 6] as const satisfies readonly Tier[];
 const COUNTS = range(0, 200);
 
@@ -229,23 +228,11 @@ describe('refactor preserves values (old formula vs curve code)', () => {
     for (const friction of range(0, 100)) {
       expect(elitePromotionChance(friction)).toBeCloseTo(friction / RATING.eliteDiv, 12);
     }
-    for (const depth of DEPTHS) {
-      expect(sceneLevel('stacks', depth)).toBe(
-        Math.round(ENEMY.levelStacksBase + depth * ENEMY.levelStacksPerDepth),
+    expect(sceneLevel('stacks')).toBe(ENEMY.levelStacks);
+    for (const sectors of range(0, 99))
+      expect(restockLevelFor(sectors)).toBe(
+        Math.max(1, Math.round(TRAVEL.restockBase + sectors * TRAVEL.restockPerSector)),
       );
-    }
-    for (const sectors of range(0, 99)) {
-      for (const depth of [0, ...DEPTHS]) {
-        expect(restockLevelFor(sectors, depth)).toBe(
-          Math.max(
-            1,
-            Math.round(
-              TRAVEL.restockBase + sectors * TRAVEL.restockPerSector + depth * TRAVEL.restockPerDepth,
-            ),
-          ),
-        );
-      }
-    }
     for (const streak of COUNTS) {
       expect(killCompliance(streak)).toBeCloseTo(1 + streak / RATING.streakDiv, 12);
       expect(streakAttackSpeedPct(streak)).toBe(Math.min(36, streak * 3));

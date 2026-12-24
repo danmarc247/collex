@@ -215,9 +215,11 @@ describe('Skill numbers', () => {
     );
   });
 
-  test('every skill shows hit, damage per second, energy and cooldown, and none a bare factor', () => {
+  test('every damaging skill shows hit, damage per second, energy and cooldown, and none a bare factor', () => {
     const c = ctx(30);
-    for (const item of all(c)) {
+    // These two have a test of their own below.
+    const special = ['return_policy', 'capacitor_overdrive'];
+    for (const item of all(c).filter((s) => !special.includes(s.skillId))) {
       const { metrics, leftOut } = skillNumbers(item, c);
       const shown = Object.fromEntries(metrics);
       expect(shown['Avg hit']).toMatch(/^\d+\.\d( ×\d+)?$/);
@@ -227,6 +229,29 @@ describe('Skill numbers', () => {
       expect(leftOut.length).toBeGreaterThan(0);
     }
     expect(metric(c, 'cryo_vent', 'Avg hit')).toContain('×5');
+  });
+
+  test('skills that last show how long, the zone all its hits, the buff no damage', () => {
+    const c = ctx(30);
+    const shown = (id: string) => {
+      const item = all(c).find((s) => s.skillId === id);
+      if (!item) throw new Error(id);
+      return Object.fromEntries(skillNumbers(item, c).metrics);
+    };
+    expect(shown('rail_lock')).toMatchObject({
+      'Strikes after': '0.8s',
+      'Range / AoE': '2.4m AoE, 9.0m away',
+    });
+    expect(shown('slurry_trench')).toMatchObject({ Lasts: '4.0s', 'Range / AoE': '2.5m AoE, 6.0m away' });
+    expect(shown('slurry_trench')['Avg hit']).toContain('×8');
+    const back = shown('return_policy');
+    expect(back.Lasts).toBe('1.0s');
+    expect(back['Avg hit']).toMatch(/^\d+\.\d$/);
+    expect(back).not.toHaveProperty('DPS');
+    const boost = shown('capacitor_overdrive');
+    expect(boost).toMatchObject({ Lasts: '5.0s', 'Range / AoE': 'Self' });
+    expect(boost).not.toHaveProperty('DPS');
+    expect(boost).not.toHaveProperty('Avg hit');
   });
 
   test('conditional damage bonuses are named as left out', () => {

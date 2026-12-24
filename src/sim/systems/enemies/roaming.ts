@@ -19,6 +19,7 @@ import { createEnemyMap } from '../enemyMap';
 import { type EnemyExtra, must, type SimInternal } from '../internal';
 import { type EnemyRec, ID_MASK, STEP_S } from './shared';
 import { enemyStatsOf } from './species';
+import { standQuiet, wanderHome } from './wandering';
 
 type RoamingEntry =
   | { kind: 'fixed_post'; state: FixedPostState; entrySafe: boolean }
@@ -154,6 +155,7 @@ export function ensureRoamingEntry(
 }
 
 export function stepRoomPacks(sim: SimInternal, list: readonly Entity[], n: number): void {
+  const player = sim.player?.get(Position) ?? null;
   const roomPackGroups = new Map<number, Extract<RoamingEntry, { kind: 'room_pack' }>[]>();
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
@@ -166,7 +168,8 @@ export function stepRoomPacks(sim: SimInternal, list: readonly Entity[], n: numb
     const stats = enemyStatsOf(sim, e, E, getEnemyLiveState(sim.world, e));
     const entry = ensureRoamingEntry(sim, e, E, stats, ex, pos, fac);
     if (entry.kind === 'room_pack') {
-      entry.state = { ...entry.state, position: { x: pos.x, z: pos.z } };
+      const here = { ...entry.state, position: { x: pos.x, z: pos.z } };
+      entry.state = wanderHome(sim, e, here, player);
       let group = roomPackGroups.get(E.pack);
       if (!group) {
         group = [];
@@ -185,7 +188,7 @@ export function stepRoomPacks(sim: SimInternal, list: readonly Entity[], n: numb
       const g = group[k];
       const st = stepped[k];
       if (!g || !st) continue;
-      g.state = st;
+      g.state = standQuiet(st, player);
     }
   }
 }

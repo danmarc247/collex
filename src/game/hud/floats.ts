@@ -100,42 +100,6 @@ const NAMEPLATE_CSS = `
   background: var(--cyan, #18E0D0);
   transition: width 0.08s linear;
 }
-.boss-head {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.boss-head .boss-name {
-  margin-bottom: 0;
-}
-.boss-level {
-  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.06em;
-  padding: 2px 5px;
-  background: var(--ui-surface-elevated);
-  border: 1px solid var(--ui-border-subtle);
-  white-space: nowrap;
-}
-.boss-energy-track {
-  width: 100%;
-  height: 4px;
-  margin-top: 3px;
-  background: var(--ui-surface-base);
-  border: 1px solid var(--ui-border-faint);
-  overflow: hidden;
-}
-.boss-energy-fill {
-  height: 100%;
-  width: 100%;
-  background: var(--cyan, #18E0D0);
-  transition: width 0.1s linear;
-}
 `;
 
 /** Extended nameplate view fields supported alongside base `EnemyBar`. */
@@ -205,7 +169,6 @@ function resolveEnemyLevel(b: EnemyBarView, playerLevel: number): number {
   if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
     return Math.max(1, Math.floor(raw));
   }
-  if (b.boss) return playerLevel + 3;
   if (b.elite) return playerLevel + 1;
   return playerLevel;
 }
@@ -224,8 +187,7 @@ function computeNameplatePriority(b: EnemyBarView): number {
   }
   let p = 0;
   if (b.hovered || b.targeted) p += 100_000;
-  if (b.boss) p += 50_000;
-  else if (b.elite) p += 10_000;
+  if (b.elite) p += 10_000;
   const hpPct = clampPct(b.pct);
   p += (100 - hpPct) * 50;
   if (typeof b.distance === 'number' && Number.isFinite(b.distance)) {
@@ -336,30 +298,11 @@ export function createLoot(
 
 /**
  * Floating overlay enemy nameplates (LV XX badge + HP bar + optional Energy sub-bar)
- * with priority culling & deterministic 2D AABB de-overlap (`deoverlapNameplates`),
- * plus top-center Boss bar (always visible when active, even if overhead nameplates are off).
+ * with priority culling & deterministic 2D AABB de-overlap (`deoverlapNameplates`). Bosses have the panel of `bossHud.ts` instead.
  */
 export function createEnemyBars(): Part {
   const el = h('div', { class: 'enemy-bars', 'aria-hidden': 'true' });
   mountNameplateStyle(el);
-
-  const bossLevelEl = h('span', {
-    class: 'boss-level',
-    'data-testid': 'boss-bar-level',
-    text: 'LV 04',
-  });
-  const bossName = h('div', { class: 'boss-name' });
-  const bossHead = h('div', { class: 'boss-head' }, bossLevelEl, bossName);
-  const bossFill = h('div', { class: 'boss-fill' });
-  const bossTrack = h('div', { class: 'boss-track' }, bossFill);
-  const bossEnergyFill = h('div', { class: 'boss-energy-fill' });
-  const bossEnergyTrack = h(
-    'div',
-    { class: 'boss-energy-track', 'data-testid': 'boss-bar-energy', hidden: true },
-    bossEnergyFill,
-  );
-  const bossWrap = h('div', { class: 'boss-bar', hidden: true }, bossHead, bossTrack, bossEnergyTrack);
-  el.append(bossWrap);
 
   const poolHost = h('div', { class: 'enemy-bars-pool', 'data-testid': 'enemy-nameplates-layer' });
   el.append(poolHost);
@@ -426,36 +369,6 @@ export function createEnemyBars(): Part {
         ? Math.max(1, Math.floor(s.character?.level ?? 1))
         : 1;
 
-      let boss: EnemyBarView | null = null;
-      for (let i = 0; i < list.length; i++) {
-        const entry = list[i];
-        if (entry?.boss) {
-          boss = entry;
-          break;
-        }
-      }
-
-      if (boss) {
-        setHidden(bossWrap, false);
-        const bossLevel = resolveEnemyLevel(boss, playerLevel);
-        const bossThreat = classifyRelativeThreat(bossLevel, playerLevel);
-        const bossBand = boss.threatBand ?? bossThreat.threatBand;
-        const bossHex = boss.threatHex ?? bossThreat.threatHex;
-        setText(bossLevelEl, formatLevelBadge(bossLevel));
-        setStyle(bossLevelEl, 'color', bossHex);
-        setAttr(bossLevelEl, 'data-threat-band', bossBand);
-        setAttr(bossLevelEl, 'data-level', String(bossLevel));
-        setText(bossName, boss.name);
-        setStyle(bossFill, 'width', `${clampPct(boss.pct)}%`);
-        const bossEnergy = resolveEnergyState(boss);
-        setHidden(bossEnergyTrack, !bossEnergy.hasEnergy);
-        if (bossEnergy.hasEnergy) {
-          setStyle(bossEnergyFill, 'width', `${bossEnergy.energyPct}%`);
-        }
-      } else {
-        setHidden(bossWrap, true);
-      }
-
       const showNameplates = s.settings?.enemyNameplates !== false;
       if (!showNameplates) {
         setHidden(poolHost, true);
@@ -475,7 +388,7 @@ export function createEnemyBars(): Part {
       let count = 0;
       for (let i = 0; i < list.length; i++) {
         const raw = list[i];
-        if (!raw || raw.boss) continue;
+        if (!raw) continue;
         if (
           typeof raw.distance === 'number' &&
           Number.isFinite(raw.distance) &&

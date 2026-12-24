@@ -1,3 +1,6 @@
+/** The HUD files that may read view data: the 3D figure, the boss name, the map art and the debug menu. */
+const HUD_VIEW_READERS = /^game\/hud\/(character\/rigViewport\/|debug\/|bossName\.ts$|worldMap\.ts$)/;
+
 /** Shared by the Markdown report and the source scan. Paths are relative to src/. */
 export function layerViolation(source: string, target: string): string | undefined {
   if (
@@ -23,6 +26,11 @@ export function layerViolation(source: string, target: string): string | undefin
     return `${from} imports ${to}`;
   if (source.startsWith('game/hud/') && target.startsWith('game/story/')) return 'HUD imports story';
   if (source.startsWith('game/view/') && target.startsWith('game/hud/')) return 'view imports HUD';
+  if (source.startsWith('game/view/') && target.startsWith('game/story/')) return 'view imports story';
+  if (source.startsWith('game/story/') && /^game\/(hud|view)\//.test(target))
+    return 'story imports a projection';
+  if (source.startsWith('game/hud/') && target.startsWith('game/view/') && !HUD_VIEW_READERS.test(source))
+    return 'HUD imports view';
 }
 
 export function presentationViolation(file: string, code: string): string | undefined {

@@ -22,11 +22,9 @@ export function createDead(ui: Ui, intents: HudIntents) {
   });
   const stats = h('dl', { class: 'run-stats', 'data-testid': 'death-stats' });
   const vals: Record<string, HTMLElement> = {};
-  const best: HTMLElement[] = [];
   const rows: [string, string][] = [
     ['kills', STR.dead.kills],
     ['depth', STR.dead.depth],
-    ['best', STR.dead.best],
     ['place', STR.dead.place],
     ['streak', STR.dead.streak],
   ];
@@ -34,7 +32,6 @@ export function createDead(ui: Ui, intents: HudIntents) {
     const dd = h('dd');
     const dt = h('dt', { text: label });
     vals[k] = dd;
-    if (k === 'best') best.push(dt, dd);
     stats.append(dt, dd);
   }
   const cost = h('p', { 'data-testid': 'death-cost', hidden: true });
@@ -62,9 +59,6 @@ export function createDead(ui: Ui, intents: HudIntents) {
       setText(cost, s.deathCost ? `Lost: ${s.deathCost} Scrip` : '');
       setText(vals.kills as HTMLElement, String(s.kills));
       setText(vals.depth as HTMLElement, String(s.depth));
-      // The best depth counts only the endless Stacks: beside the floor of a Zone it would read as wrong.
-      for (const el of best) el.hidden = s.scene !== 'stacks';
-      setText(vals.best as HTMLElement, String(s.telemetry.bestDepth));
       setText(vals.place as HTMLElement, s.place);
       setText(vals.streak as HTMLElement, String(s.streak));
     },

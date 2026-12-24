@@ -3,7 +3,6 @@
  * Deterministic Hard-Surface Sci-Fi GLB Forge for Collex.
  *
  * Generates 14 multi-part, PBR-authored, meshopt-compressed GLB assets:
- *  - 5 Industrial Weapons   -> public/assets/weapons/*.glb   (<= 2,500 tris each)
  *  - 6 Boss Archetypes      -> public/assets/bosses/*.glb    (<= 4,000 tris each)
  *  - 3 Architectural Landmarks -> public/assets/landmarks/*.glb (<= 3,000 tris each)
  *
@@ -21,7 +20,6 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsEmissiveStrength } from '@gltf-transform/extensions';
 import { inspect, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
-import sharp from 'sharp';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { exportGrittyAtlasGlb, OPTIC_PALETTE, SURFACE_PALETTE } from './lib/gritty-atlas.mjs';
@@ -32,7 +30,6 @@ const CLI = path.join(ROOT, 'node_modules', '.bin', 'gltf-transform');
 const ASSET_LINT = path.join(ROOT, 'scripts', 'asset-lint.mjs');
 
 const BUDGETS = {
-  weapons: 2500,
   bosses: 4000,
   landmarks: 3000,
 };
@@ -97,240 +94,6 @@ const MATERIAL_SPECS = {
 function hexToLinearRgb(hex) {
   const c = new THREE.Color(hex);
   return [c.r, c.g, c.b];
-}
-
-// ---------------------------------------------------------------------------
-// Distressed 4x4 PBR + Pinpoint Telemetry Atlas for Industrial Weapons (`Collex-2hx`)
-// ---------------------------------------------------------------------------
-const WEAPON_ATLAS_SIZE = 256;
-const cellBox4 = (col, row, m = 0.025) => [col / 4 + m, row / 4 + m, (col + 1) / 4 - m, (row + 1) / 4 - m];
-
-const WEAPON_ATLAS_CELLS = {
-  obsidian: { col: 0, row: 0, uvBox: cellBox4(0, 0) },
-  rubber: { col: 1, row: 0, uvBox: cellBox4(1, 0) },
-  gunmetal: { col: 2, row: 0, uvBox: cellBox4(2, 0) },
-  titanium: { col: 3, row: 0, uvBox: cellBox4(3, 0) },
-  chrome: { col: 0, row: 1, uvBox: cellBox4(0, 1) },
-  ochre: { col: 1, row: 1, uvBox: cellBox4(1, 1) },
-  copper: { col: 2, row: 1, uvBox: cellBox4(2, 1) },
-  rust: { col: 3, row: 1, uvBox: cellBox4(3, 1) },
-  ceramicWhite: { col: 0, row: 2, uvBox: cellBox4(0, 2) },
-  voidBlack: { col: 1, row: 2, uvBox: cellBox4(1, 2) },
-  glassLens: { col: 2, row: 2, uvBox: cellBox4(2, 2) },
-  concrete: { col: 3, row: 2, uvBox: cellBox4(3, 2) },
-  emCyan: { col: 0, row: 3, uvBox: cellBox4(0, 3) },
-  emAmber: { col: 1, row: 3, uvBox: cellBox4(1, 3) },
-  emCrimson: { col: 2, row: 3, uvBox: cellBox4(2, 3) },
-  emIce: { col: 3, row: 3, uvBox: cellBox4(3, 3) },
-};
-
-function hexBytes(hex) {
-  const clean = hex.replace('#', '');
-  return [
-    Number.parseInt(clean.slice(0, 2), 16),
-    Number.parseInt(clean.slice(2, 4), 16),
-    Number.parseInt(clean.slice(4, 6), 16),
-  ];
-}
-
-function hash2d(x, y) {
-  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
-
-function valueNoise2d(x, y, scale) {
-  const gx = Math.floor(x / scale);
-  const gy = Math.floor(y / scale);
-  const fx = (x % scale) / scale;
-  const fy = (y % scale) / scale;
-  const sx = fx * fx * (3 - 2 * fx);
-  const sy = fy * fy * (3 - 2 * fy);
-  const a = hash2d(gx, gy);
-  const b = hash2d(gx + 1, gy);
-  const c = hash2d(gx, gy + 1);
-  const d = hash2d(gx + 1, gy + 1);
-  return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
-}
-
-const clampByte = (v) => Math.max(0, Math.min(255, Math.round(v)));
-
-async function buildWeaponAtlasTextures() {
-  const size = WEAPON_ATLAS_SIZE;
-  const cell = size / 4;
-  const baseBuf = Buffer.alloc(size * size * 4);
-  const mrBuf = Buffer.alloc(size * size * 4);
-  const emBuf = Buffer.alloc(size * size * 4);
-
-  const cObsidian = hexBytes('#0C0D10');
-  const cRubber = hexBytes('#101115');
-  const cGunmetal = hexBytes('#2C3038');
-  const cTitanium = hexBytes('#868E9A');
-  const cSteel = hexBytes('#A4ACB6');
-  const cOchre = hexBytes('#A47B3B');
-  const cOchreBare = hexBytes('#3B3D42');
-  const cCopper = hexBytes('#8A4D2D');
-  const cRust = hexBytes('#662C17');
-  const cCeramic = hexBytes('#D2D4DA');
-  const cVoid = hexBytes('#050507');
-  const cLens = hexBytes('#08141A');
-  const cConcrete = hexBytes('#22262B');
-  const cCyan = hexBytes('#12A094');
-  const cAmber = hexBytes('#C87E28');
-  const cCrimson = hexBytes('#C41830');
-  const cIce = hexBytes('#A8C2CE');
-
-  for (let y = 0; y < size; y++) {
-    const row = Math.min(3, Math.floor(y / cell));
-    const qy = y % cell;
-    for (let x = 0; x < size; x++) {
-      const col = Math.min(3, Math.floor(x / cell));
-      const qx = x % cell;
-      const idx = (y * size + x) * 4;
-
-      const fine = hash2d(x, y) - 0.5;
-      const grime = valueNoise2d(x, y, 10) - 0.5;
-      const streak = (hash2d(Math.floor(x / 5), y) - 0.5) * 14;
-      const scratchMask = hash2d(Math.floor(x / 7), y * 3) > 0.87 ? 1 : 0;
-      const chipMask = grime < -0.22 || scratchMask > 0;
-
-      let rgb = cObsidian;
-      let rough = 0.84;
-      let metal = 0.08;
-      let em = [0, 0, 0];
-
-      if (row === 0 && col === 0) {
-        // obsidian: weathered matte charcoal/obsidian polymer housing (roughness 0.80–0.89)
-        const scuff = grime * 6 + fine * 3 + scratchMask * 8;
-        rgb = [cObsidian[0] + scuff, cObsidian[1] + scuff, cObsidian[2] + scuff];
-        rough = Math.max(0.78, Math.min(0.9, 0.84 - scratchMask * 0.05 + grime * 0.08));
-        metal = 0.08;
-      } else if (row === 0 && col === 1) {
-        // rubber: grippy weathered knurled elastomer (roughness 0.84–0.90)
-        const knurl = (qx + qy) % 4 === 0 ? -3 : 2;
-        rgb = [cRubber[0] + knurl + fine * 3, cRubber[1] + knurl + fine * 3, cRubber[2] + knurl + fine * 3];
-        rough = Math.max(0.82, Math.min(0.9, 0.87 + grime * 0.04));
-        metal = 0.03;
-      } else if (row === 0 && col === 2) {
-        // gunmetal: scratched/oxidized dark gunmetal (metalness 0.76–0.86, roughness 0.38–0.52)
-        const delta = streak * 0.7 + grime * 16 + scratchMask * 20;
-        rgb = [cGunmetal[0] + delta, cGunmetal[1] + delta, cGunmetal[2] + delta];
-        rough = Math.max(0.35, Math.min(0.52, 0.45 - scratchMask * 0.06 + grime * 0.1));
-        metal = Math.max(0.75, Math.min(0.88, 0.81 - Math.max(0, -grime) * 0.06));
-      } else if (row === 0 && col === 3) {
-        // titanium: scratched/oxidized brushed titanium (metalness 0.78–0.87, roughness 0.36–0.50)
-        const delta = streak + grime * 22 + scratchMask * 22;
-        rgb = [cTitanium[0] + delta, cTitanium[1] + delta, cTitanium[2] + delta];
-        rough = Math.max(0.35, Math.min(0.52, 0.42 - scratchMask * 0.05 + grime * 0.1));
-        metal = Math.max(0.75, Math.min(0.88, 0.82 - Math.max(0, -grime) * 0.07));
-      } else if (row === 1 && col === 0) {
-        // chrome -> weathered brushed industrial steel (metalness 0.80–0.88, roughness 0.35–0.47)
-        const delta = streak + grime * 18 + scratchMask * 16;
-        rgb = [cSteel[0] + delta, cSteel[1] + delta, cSteel[2] + delta];
-        rough = Math.max(0.35, Math.min(0.5, 0.4 - scratchMask * 0.04 + grime * 0.09));
-        metal = Math.max(0.75, Math.min(0.88, 0.84 - Math.max(0, -grime) * 0.06));
-      } else if (row === 1 && col === 1) {
-        // ochre: distressed/scuffed industrial enamel housing with bare-metal chips & oil grime
-        if (chipMask) {
-          const d = fine * 10 + streak * 0.5;
-          rgb = [cOchreBare[0] + d, cOchreBare[1] + d, cOchreBare[2] + d];
-          rough = 0.46;
-          metal = 0.76;
-        } else {
-          const wear = grime * 22 + fine * 6;
-          rgb = [cOchre[0] + wear, cOchre[1] + wear * 0.8, cOchre[2] + wear * 0.45];
-          rough = Math.max(0.58, Math.min(0.78, 0.68 + grime * 0.12));
-          metal = 0.24;
-        }
-      } else if (row === 1 && col === 2) {
-        // copper: tarnished/oxidized industrial copper coils & hydraulic tubes
-        const delta = streak * 0.6 + grime * 18 + scratchMask * 16;
-        rgb = [cCopper[0] + delta, cCopper[1] + delta * 0.65, cCopper[2] + delta * 0.45];
-        rough = Math.max(0.38, Math.min(0.52, 0.45 - scratchMask * 0.05 + grime * 0.09));
-        metal = Math.max(0.75, Math.min(0.86, 0.8 - Math.max(0, -grime) * 0.06));
-      } else if (row === 1 && col === 3) {
-        // rust: corroded oxidized iron pressure chambers
-        const delta = grime * 24 + fine * 10;
-        rgb = [cRust[0] + delta, cRust[1] + delta * 0.55, cRust[2] + delta * 0.35];
-        rough = Math.max(0.64, Math.min(0.82, 0.73 + grime * 0.1));
-        metal = 0.42;
-      } else if (row === 2 && col === 0) {
-        // ceramicWhite: scuffed carbon-streaked industrial ceramic insulator
-        const smudge = grime * 18 + fine * 5 - scratchMask * 16;
-        rgb = [cCeramic[0] + smudge, cCeramic[1] + smudge, cCeramic[2] + smudge];
-        rough = Math.max(0.42, Math.min(0.6, 0.48 + grime * 0.1));
-        metal = 0.06;
-      } else if (row === 2 && col === 1) {
-        // voidBlack: deep soot-black acoustic speaker cone
-        rgb = [cVoid[0] + fine * 2, cVoid[1] + fine * 2, cVoid[2] + fine * 2];
-        rough = 0.88;
-        metal = 0.05;
-      } else if (row === 2 && col === 2) {
-        // glassLens: dark smoked optic scope glass (subtle edge glint only)
-        rgb = cLens;
-        rough = 0.1;
-        metal = 0.26;
-        const rim = qx < 6 || qy < 6 || qx > cell - 6 || qy > cell - 6;
-        em = rim ? [6, 28, 28] : [2, 10, 12];
-      } else if (row === 2 && col === 3) {
-        // concrete: weathered dark matte composite
-        const delta = grime * 12 + fine * 4;
-        rgb = [cConcrete[0] + delta, cConcrete[1] + delta, cConcrete[2] + delta];
-        rough = 0.85;
-        metal = 0.05;
-      } else if (row === 3 && col === 0) {
-        // emCyan: restrained pinpoint cyan telemetry diode
-        rgb = cCyan;
-        em = cCyan;
-        rough = 0.35;
-        metal = 0.1;
-      } else if (row === 3 && col === 1) {
-        // emAmber: restrained pinpoint amber pilot indicator
-        rgb = cAmber;
-        em = cAmber;
-        rough = 0.35;
-        metal = 0.1;
-      } else if (row === 3 && col === 2) {
-        // emCrimson: restrained pinpoint crimson safety diode
-        rgb = cCrimson;
-        em = cCrimson;
-        rough = 0.35;
-        metal = 0.1;
-      } else {
-        // emIce: restrained pinpoint optic zeroing dot
-        rgb = cIce;
-        em = cIce;
-        rough = 0.3;
-        metal = 0.08;
-      }
-
-      baseBuf[idx] = clampByte(rgb[0]);
-      baseBuf[idx + 1] = clampByte(rgb[1]);
-      baseBuf[idx + 2] = clampByte(rgb[2]);
-      baseBuf[idx + 3] = 255;
-
-      mrBuf[idx] = 255;
-      mrBuf[idx + 1] = clampByte(rough * 255);
-      mrBuf[idx + 2] = clampByte(metal * 255);
-      mrBuf[idx + 3] = 255;
-
-      emBuf[idx] = clampByte(em[0]);
-      emBuf[idx + 1] = clampByte(em[1]);
-      emBuf[idx + 2] = clampByte(em[2]);
-      emBuf[idx + 3] = 255;
-    }
-  }
-
-  const mkPng = (buf) =>
-    sharp(buf, { raw: { width: size, height: size, channels: 4 } })
-      .png({ compressionLevel: 9 })
-      .toBuffer();
-
-  return {
-    baseColorPng: await mkPng(baseBuf),
-    mrPng: await mkPng(mrBuf),
-    emissivePng: await mkPng(emBuf),
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -568,274 +331,10 @@ class PartForge {
   }
 }
 
-const ALONG_X = [0, 0, -Math.PI / 2];
 const ALONG_Z = [Math.PI / 2, 0, 0];
 
 // ---------------------------------------------------------------------------
-// 1. FIVE INDUSTRIAL WEAPONS (<= 2,500 tris each)
-// ---------------------------------------------------------------------------
-function buildSonicPoleCannon() {
-  const f = new PartForge('sonic_pole_cannon');
-  // Twin-rod structural truss frame along +Y (grip at y=0)
-  f.cyl('truss_frame', 'gunmetal', 0.018, 0.02, 1.18, 10, { p: [-0.018, 0.42, 0] });
-  f.cyl('truss_frame', 'titanium', 0.01, 0.01, 0.98, 8, { p: [0.032, 0.48, 0] });
-  for (const y of [-0.08, 0.16, 0.48, 0.78]) {
-    f.chamferBox('truss_clamps', 'titanium', 0.072, 0.022, 0.034, 0.004, { p: [0.007, y, 0] });
-  }
-  for (const y of [0, 0.36]) {
-    f.cyl('grip_wraps', 'rubber', 0.025, 0.025, 0.16, 10, { p: [-0.018, y, 0] });
-  }
-
-  // Mixer housing at butt (y = -0.27) with tactile fader rails & pinpoint crimson diode
-  f.chamferBox('mixer_housing', 'obsidian', 0.092, 0.2, 0.098, 0.008, { p: [0.004, -0.28, 0] });
-  f.box('mixer_housing', 'ochre', 0.096, 0.032, 0.102, { p: [0.004, -0.17, 0] });
-  for (let i = 0; i < 3; i++) {
-    const fx = -0.022 + i * 0.022;
-    f.box('mixer_faders', 'titanium', 0.007, 0.11, 0.006, { p: [fx, -0.29, 0.05] });
-    f.box('mixer_faders', i === 1 ? 'copper' : 'chrome', 0.017, 0.014, 0.012, {
-      p: [fx, -0.32 + i * 0.028, 0.054],
-    });
-  }
-  f.sphere('mixer_led', 'emCrimson', 0.0055, 8, 6, { p: [0.032, -0.21, 0.05] });
-
-  // Central acoustic scuffed ochre housing with oxidized gunmetal end-caps
-  const hy = 1.02;
-  f.chamferBox('acoustic_housing', 'ochre', 0.17, 0.29, 0.14, 0.014, { p: [0.02, hy, 0] });
-  f.chamferBox('housing_clamps', 'gunmetal', 0.195, 0.044, 0.165, 0.008, { p: [0.02, hy - 0.155, 0] });
-  f.chamferBox('housing_clamps', 'gunmetal', 0.195, 0.044, 0.165, 0.008, { p: [0.02, hy + 0.155, 0] });
-
-  // Dual opposing lathe-turned acoustic speaker cones (+Z and -Z)
-  const conePts = [
-    [0.0, -0.006],
-    [0.02, -0.004],
-    [0.038, -0.02],
-    [0.06, -0.032],
-    [0.068, -0.005],
-    [0.072, 0.0],
-  ];
-  for (const z of [-1, 1]) {
-    f.lathe('speaker_cones', 'voidBlack', conePts, 16, {
-      p: [0.02, hy, z * 0.072],
-      r: z > 0 ? [Math.PI / 2, 0, 0] : [-Math.PI / 2, 0, 0],
-    });
-    f.torus('speaker_rings', 'titanium', 0.068, 0.007, 6, 16, { p: [0.02, hy, z * 0.074] });
-    f.sphere('speaker_cones', 'chrome', 0.016, 10, 6, { p: [0.02, hy, z * 0.064] });
-  }
-
-  // Oxidized acoustic probes with restrained pinpoint cyan emitter nibs + copper conduit busbar
-  for (const z of [-0.046, 0.046]) {
-    f.cyl('arc_emitters', 'titanium', 0.008, 0.012, 0.15, 8, { p: [0.02, hy + 0.24, z] });
-    f.cyl('arc_emitters', 'emCyan', 0.005, 0.007, 0.02, 8, { p: [0.02, hy + 0.325, z] });
-    f.cyl('arc_emitters', 'gunmetal', 0.015, 0.017, 0.035, 8, { p: [0.02, hy + 0.18, z] });
-  }
-  f.cyl('arc_emitters', 'copper', 0.005, 0.005, 0.66, 6, { p: [-0.036, 0.48, 0] });
-  f.box('arc_emitters', 'gunmetal', 0.014, 0.22, 0.014, { p: [0.115, hy, 0] });
-  f.box('arc_emitters_pin', 'emCyan', 0.008, 0.014, 0.016, { p: [0.121, hy + 0.07, 0] });
-  return f;
-}
-
-function buildArcBaton() {
-  const f = new PartForge('arc_baton');
-  // Insulated handle with ribbed elastomer collars + chamfered guard
-  f.cyl('handle', 'rubber', 0.023, 0.026, 0.24, 12, { p: [0, 0.02, 0] });
-  for (let i = 0; i < 4; i++) {
-    f.torus('handle_ribs', 'gunmetal', 0.026, 0.004, 6, 12, { p: [0, -0.06 + i * 0.05, 0], r: ALONG_Z });
-  }
-  f.cyl('pommel', 'titanium', 0.028, 0.022, 0.032, 10, { p: [0, -0.11, 0] });
-  f.chamferBox('hand_guard', 'gunmetal', 0.088, 0.032, 0.068, 0.006, { p: [0, 0.15, 0] });
-
-  // Central high-voltage shaft + 6 stacked copper Tesla coils
-  f.cyl('shaft', 'titanium', 0.017, 0.019, 0.48, 10, { p: [0, 0.39, 0] });
-  for (let i = 0; i < 6; i++) {
-    f.torus('copper_coils', 'copper', 0.027, 0.006, 6, 14, { p: [0, 0.24 + i * 0.044, 0], r: ALONG_Z });
-  }
-
-  // Twin side oxidized copper busbars + scuffed ceramic insulator collar
-  for (const x of [-0.026, 0.026]) {
-    f.cyl('busbars', 'copper', 0.0045, 0.0045, 0.34, 6, { p: [x, 0.39, 0] });
-  }
-  f.cyl('insulator_collar', 'ceramicWhite', 0.028, 0.022, 0.05, 12, { p: [0, 0.62, 0] });
-
-  // Heavy gunmetal spark-gap head + pinpoint cyan arc-node + 3 splayed weathered steel prongs
-  f.sphere('plasma_core', 'gunmetal', 0.026, 12, 8, { p: [0, 0.68, 0] });
-  f.sphere('plasma_pinpoint', 'emCyan', 0.009, 8, 6, { p: [0, 0.704, 0] });
-  for (let i = 0; i < 3; i++) {
-    const a = (i * Math.PI * 2) / 3;
-    f.cyl('tesla_prongs', 'chrome', 0.003, 0.006, 0.14, 6, {
-      p: [Math.cos(a) * 0.034, 0.7, Math.sin(a) * 0.034],
-      r: [Math.sin(a) * 0.26, 0, -Math.cos(a) * 0.26],
-    });
-  }
-  return f;
-}
-
-function buildPneumaticShotgun() {
-  const f = new PartForge('pneumatic_shotgun');
-  // Points along +X, grip at origin
-  f.chamferBox('stock', 'obsidian', 0.28, 0.085, 0.048, 0.008, { p: [-0.2, 0.045, 0] });
-  f.chamferBox('pistol_grip', 'rubber', 0.055, 0.13, 0.042, 0.007, { p: [-0.01, -0.02, 0], r: [0, 0, 0.24] });
-
-  // Twin-chamber heavy pneumatic receiver
-  f.chamferBox('receiver', 'gunmetal', 0.28, 0.098, 0.088, 0.01, { p: [0.08, 0.078, 0] });
-  f.box('receiver_rail', 'titanium', 0.24, 0.016, 0.036, { p: [0.09, 0.132, 0] });
-
-  // Twin barrels + soot-darkened barrel bores + slotted vented barrel shroud
-  for (const z of [-0.024, 0.024]) {
-    f.cyl('barrels', 'titanium', 0.021, 0.021, 0.54, 12, { p: [0.46, 0.1, z], r: ALONG_X });
-    f.cyl('muzzle_rings', 'obsidian', 0.025, 0.025, 0.042, 12, { p: [0.72, 0.1, z], r: ALONG_X });
-    f.cyl('muzzle_bore', 'voidBlack', 0.014, 0.014, 0.006, 10, { p: [0.742, 0.1, z], r: ALONG_X });
-  }
-  // Vented shroud ribs wrapping the twin barrels
-  f.box('barrel_shroud', 'gunmetal', 0.44, 0.014, 0.098, { p: [0.44, 0.13, 0] });
-  for (let i = 0; i < 6; i++) {
-    f.chamferBox('barrel_shroud', 'obsidian', 0.026, 0.058, 0.104, 0.004, {
-      p: [0.26 + i * 0.068, 0.102, 0],
-    });
-  }
-
-  // Twin underslung corroded copper-rust pressure chambers + ribbed pump fore-grip
-  for (const z of [-0.027, 0.027]) {
-    f.cyl('pressure_chambers', 'rust', 0.026, 0.026, 0.3, 12, { p: [0.34, 0.038, z], r: ALONG_X });
-    f.cyl('pressure_caps', 'copper', 0.028, 0.028, 0.03, 12, { p: [0.49, 0.038, z], r: ALONG_X });
-  }
-  f.chamferBox('pump_foregrip', 'rubber', 0.14, 0.052, 0.088, 0.008, { p: [0.31, 0.018, 0] });
-
-  // Side pressure gauge with matte dial face & pinpoint amber warning diode
-  f.cyl('pressure_gauge', 'gunmetal', 0.024, 0.024, 0.018, 12, { p: [0.15, 0.06, 0.048], r: ALONG_Z });
-  f.cyl('pressure_dial', 'ceramicWhite', 0.018, 0.018, 0.004, 12, { p: [0.15, 0.06, 0.057], r: ALONG_Z });
-  f.sphere('pressure_led', 'emAmber', 0.0045, 8, 6, { p: [0.158, 0.066, 0.06], r: ALONG_Z });
-  return f;
-}
-
-function buildRailRifle() {
-  const f = new PartForge('rail_rifle');
-  // Points along +X, grip at origin
-  f.chamferBox('stock', 'obsidian', 0.32, 0.09, 0.048, 0.008, { p: [-0.21, 0.045, 0] });
-  f.chamferBox('pistol_grip', 'rubber', 0.052, 0.12, 0.04, 0.006, { p: [-0.01, -0.02, 0], r: [0, 0, 0.25] });
-  f.chamferBox('receiver', 'gunmetal', 0.34, 0.088, 0.068, 0.009, { p: [0.12, 0.068, 0] });
-  f.box('safety_plate', 'obsidian', 0.042, 0.016, 0.072, { p: [0.06, 0.082, 0] });
-  f.box('safety_pin', 'emCrimson', 0.008, 0.008, 0.075, { p: [0.06, 0.082, 0] });
-
-  // Long split electromagnetic twin rail barrel + oxidized copper coil spine (no neon bar)
-  for (const z of [-0.021, 0.021]) {
-    f.chamferBox('rail_barrels', 'titanium', 0.76, 0.026, 0.015, 0.004, { p: [0.64, 0.07, z] });
-  }
-  f.box('rail_core', 'copper', 0.72, 0.008, 0.008, { p: [0.64, 0.07, 0] });
-  f.box('rail_breech_led', 'emCyan', 0.014, 0.009, 0.012, { p: [0.31, 0.07, 0] });
-  // Magnetic accelerator yoke clamps along the split barrel
-  for (let i = 0; i < 4; i++) {
-    f.chamferBox('rail_yokes', 'gunmetal', 0.036, 0.052, 0.068, 0.005, { p: [0.36 + i * 0.18, 0.07, 0] });
-  }
-  f.chamferBox('foregrip', 'rubber', 0.14, 0.045, 0.058, 0.007, { p: [0.27, 0.025, 0] });
-
-  // Dorsal capacitor bank (4 angled cells behind the optic with pinpoint status pips)
-  for (let i = 0; i < 4; i++) {
-    const cx = -0.03 + i * 0.036;
-    f.cyl('capacitor_bank', 'obsidian', 0.013, 0.013, 0.052, 8, { p: [cx, 0.125, 0], r: [0, 0, -0.32] });
-    f.cyl(
-      'capacitor_cap',
-      i === 0 ? 'emCyan' : 'titanium',
-      i === 0 ? 0.005 : 0.011,
-      i === 0 ? 0.005 : 0.011,
-      0.007,
-      8,
-      {
-        p: [cx - 0.008, 0.15, 0],
-        r: [0, 0, -0.32],
-      },
-    );
-  }
-
-  // Telephoto optic scope (lathe-turned stepped hood + dark glass lens + pinpoint reticle)
-  const scopePts = [
-    [0.0, 0.0],
-    [0.026, 0.0],
-    [0.026, 0.1],
-    [0.034, 0.11],
-    [0.034, 0.27],
-    [0.042, 0.29],
-    [0.042, 0.4],
-    [0.032, 0.41],
-    [0.0, 0.41],
-  ];
-  f.lathe('optic_scope', 'gunmetal', scopePts, 16, { p: [0.06, 0.155, 0], r: ALONG_X });
-  f.torus('optic_rings', 'chrome', 0.036, 0.005, 6, 16, { p: [0.28, 0.155, 0], r: [0, Math.PI / 2, 0] });
-  f.cyl('optic_lens', 'glassLens', 0.032, 0.032, 0.005, 14, { p: [0.472, 0.155, 0], r: ALONG_X });
-  f.cyl('optic_reticle', 'emIce', 0.004, 0.004, 0.006, 8, { p: [0.476, 0.155, 0], r: ALONG_X });
-  f.box('optic_mount', 'obsidian', 0.08, 0.042, 0.028, { p: [0.2, 0.125, 0] });
-  return f;
-}
-
-function buildIndustrialMultitool() {
-  const f = new PartForge('industrial_multitool');
-  // Heavy rotary cutter / hydraulic clamp head along +Y (grip at y=0)
-  f.cyl('grip', 'rubber', 0.026, 0.028, 0.22, 10, { p: [0, 0.0, 0] });
-  // D-handle guard cage around hand
-  f.chamferBox('d_guard', 'gunmetal', 0.02, 0.24, 0.036, 0.004, { p: [-0.075, 0.0, 0] });
-  f.box('d_guard', 'gunmetal', 0.09, 0.022, 0.036, { p: [-0.035, 0.11, 0] });
-  f.box('d_guard', 'gunmetal', 0.09, 0.022, 0.036, { p: [-0.035, -0.11, 0] });
-
-  // Scuffed ochre industrial motor housing with lateral cooling fins & pinpoint telemetry LED
-  f.chamferBox('motor_housing', 'ochre', 0.15, 0.28, 0.12, 0.014, { p: [0, 0.28, 0] });
-  for (let i = 0; i < 4; i++) {
-    f.box('motor_fins', 'gunmetal', 0.165, 0.016, 0.132, { p: [0, 0.2 + i * 0.052, 0] });
-  }
-  f.box('telemetry_bezel', 'gunmetal', 0.014, 0.18, 0.024, { p: [0.072, 0.28, 0] });
-  f.box('telemetry_pin', 'emCyan', 0.016, 0.012, 0.012, { p: [0.074, 0.34, 0] });
-
-  // Twin hydraulic clamp rams & angled steel pinch jaws
-  for (const x of [-0.068, 0.068]) {
-    const sign = Math.sign(x);
-    f.cyl('hydraulic_rams', 'chrome', 0.018, 0.022, 0.22, 10, { p: [x, 0.51, 0], r: [0, 0, -sign * 0.16] });
-    f.extrude(
-      'clamp_jaws',
-      'gunmetal',
-      [
-        [-0.022, 0],
-        [0.022, 0],
-        [0.032, 0.18],
-        [-0.012, 0.26],
-        [-0.038, 0.21],
-      ],
-      0.044,
-      0.005,
-      [],
-      { p: [x * 1.15, 0.6, 0], r: [0, 0, sign * 0.22] },
-    );
-  }
-
-  // Heavy rotary cutter disc + notched teeth + oxidized steel rim + pinpoint amber ignition pilot
-  f.cyl('rotary_blade', 'titanium', 0.135, 0.135, 0.016, 20, { p: [0, 0.68, 0], r: ALONG_Z });
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI * 2) / 12;
-    f.box('rotary_teeth', 'chrome', 0.022, 0.026, 0.018, {
-      p: [Math.cos(a) * 0.138, 0.68 + Math.sin(a) * 0.138, 0],
-      r: [0, 0, a + 0.35],
-    });
-  }
-  f.torus('blade_rim', 'gunmetal', 0.144, 0.007, 6, 20, { p: [0, 0.68, 0] });
-  f.sphere('ignition_pilot', 'emAmber', 0.007, 8, 6, { p: [0, 0.54, 0.024] });
-  f.cyl('blade_hub', 'obsidian', 0.046, 0.046, 0.038, 12, { p: [0, 0.68, 0], r: ALONG_Z });
-  // Twin hydraulic feed lines from motor housing to clamp jaws
-  for (const s of [-1, 1]) {
-    f.tube(
-      'hydraulic_lines',
-      'copper',
-      [
-        [s * 0.072, 0.34, 0.04],
-        [s * 0.105, 0.45, 0.055],
-        [s * 0.088, 0.56, 0.02],
-      ],
-      0.007,
-      10,
-      5,
-    );
-  }
-  return f;
-}
-
-// ---------------------------------------------------------------------------
-// 2. SIX BOSS ARCHETYPE TOTEMS / RIGS (<= 4,000 tris, <= 2 mats, gritty PBR)
+// 1. SIX BOSS ARCHETYPE TOTEMS / RIGS (<= 4,000 tris, <= 2 mats, gritty PBR)
 // ---------------------------------------------------------------------------
 function buildBoss01OchreSovereign() {
   const f = new PartForge('boss_01_ochre_sovereign');
@@ -1279,7 +778,7 @@ function buildBoss06PaleSovereign() {
 }
 
 // ---------------------------------------------------------------------------
-// 3. SIX ARCHITECTURAL LANDMARKS (<= 3,000 tris each, ground-center pivot)
+// 2. SIX ARCHITECTURAL LANDMARKS (<= 3,000 tris each, ground-center pivot)
 // ---------------------------------------------------------------------------
 function buildPatchBayConsole() {
   const f = new PartForge('patch_bay_console');
@@ -1578,12 +1077,6 @@ function buildSubdeckNumberedColumn() {
 // Asset Catalog
 // ---------------------------------------------------------------------------
 const CATALOG = [
-  // 5 Industrial Weapons
-  { category: 'weapons', id: 'sonic_pole_cannon', build: buildSonicPoleCannon, standing: false },
-  { category: 'weapons', id: 'arc_baton', build: buildArcBaton, standing: false },
-  { category: 'weapons', id: 'pneumatic_shotgun', build: buildPneumaticShotgun, standing: false },
-  { category: 'weapons', id: 'rail_rifle', build: buildRailRifle, standing: false },
-  { category: 'weapons', id: 'industrial_multitool', build: buildIndustrialMultitool, standing: false },
   // 6 Boss Archetypes (consolidated <= 2 PBR atlas materials, <= 4,000 tris)
   {
     category: 'bosses',
@@ -1650,7 +1143,7 @@ const CATALOG = [
 // ---------------------------------------------------------------------------
 // glTF-Transform Document Export, Optimize & Validate
 // ---------------------------------------------------------------------------
-async function exportAndOptimize(entry, io, tmpDir, weaponAtlas) {
+async function exportAndOptimize(entry, io, tmpDir) {
   const forge = entry.build();
   if (entry.standing) forge.groundCenter();
 
@@ -1692,35 +1185,6 @@ async function exportAndOptimize(entry, io, tmpDir, weaponAtlas) {
 
   /** @type {Map<string, import('@gltf-transform/core').Material>} */
   const matCache = new Map();
-  let weaponAtlasMat = null;
-  function getWeaponAtlasMaterial() {
-    if (weaponAtlasMat) return weaponAtlasMat;
-    const baseTex = doc
-      .createTexture('weapon_industrial_baseColor')
-      .setImage(weaponAtlas.baseColorPng)
-      .setMimeType('image/png');
-    const mrTex = doc
-      .createTexture('weapon_industrial_metallicRoughness')
-      .setImage(weaponAtlas.mrPng)
-      .setMimeType('image/png');
-    const emTex = doc
-      .createTexture('weapon_industrial_emissive')
-      .setImage(weaponAtlas.emissivePng)
-      .setMimeType('image/png');
-    const strength = emissiveExt.createEmissiveStrength().setEmissiveStrength(1.05);
-    weaponAtlasMat = doc
-      .createMaterial('weapon_industrial_atlas')
-      .setBaseColorFactor([1, 1, 1, 1])
-      .setRoughnessFactor(1.0)
-      .setMetallicFactor(1.0)
-      .setBaseColorTexture(baseTex)
-      .setMetallicRoughnessTexture(mrTex)
-      .setEmissiveFactor([1, 1, 1])
-      .setEmissiveTexture(emTex)
-      .setExtension('KHR_materials_emissive_strength', strength);
-    return weaponAtlasMat;
-  }
-
   function getMaterial(matKey) {
     let m = matCache.get(matKey);
     if (m) return m;
@@ -1741,8 +1205,6 @@ async function exportAndOptimize(entry, io, tmpDir, weaponAtlas) {
     return m;
   }
 
-  const useWeaponAtlas = entry.category === 'weapons' && weaponAtlas;
-
   /** @type {Map<string, import('@gltf-transform/core').Mesh>} */
   const partMeshes = new Map();
   for (const part of parts) {
@@ -1750,19 +1212,6 @@ async function exportAndOptimize(entry, io, tmpDir, weaponAtlas) {
     const norArr = new Float32Array(part.geo.attributes.normal.array);
     const uvArr = new Float32Array(part.geo.attributes.uv.array);
     const count = part.geo.attributes.position.count;
-    if (useWeaponAtlas) {
-      const cellInfo = WEAPON_ATLAS_CELLS[part.mat];
-      if (!cellInfo) throw new Error(`Missing weapon atlas cell for "${part.mat}"`);
-      const [u0, v0, u1, v1] = cellInfo.uvBox;
-      for (let i = 0; i < count; i++) {
-        const rawU = uvArr[i * 2];
-        const rawV = uvArr[i * 2 + 1];
-        const nu = rawU - Math.floor(rawU);
-        const nv = rawV - Math.floor(rawV);
-        uvArr[i * 2] = u0 + nu * (u1 - u0);
-        uvArr[i * 2 + 1] = v0 + nv * (v1 - v0);
-      }
-    }
     const idxArr = count > 65535 ? new Uint32Array(count) : new Uint16Array(count);
     for (let i = 0; i < count; i++) idxArr[i] = i;
 
@@ -1781,7 +1230,7 @@ async function exportAndOptimize(entry, io, tmpDir, weaponAtlas) {
       .setAttribute('NORMAL', norAcc)
       .setAttribute('TEXCOORD_0', uvAcc)
       .setIndices(idxAcc)
-      .setMaterial(useWeaponAtlas ? getWeaponAtlasMaterial() : getMaterial(part.mat));
+      .setMaterial(getMaterial(part.mat));
 
     let mesh = partMeshes.get(part.name);
     if (!mesh) {
@@ -1880,11 +1329,9 @@ if (onlyCat && targets.length === 0) {
   throw new Error(`No catalog entries matched --only=${onlyCat}`);
 }
 
-const weaponAtlas = targets.some((e) => e.category === 'weapons') ? await buildWeaponAtlasTextures() : null;
-
 const results = [];
 for (const entry of targets) {
-  const res = await exportAndOptimize(entry, io, tmpDir, weaponAtlas);
+  const res = await exportAndOptimize(entry, io, tmpDir);
   results.push(res);
   console.log(
     `[forge] ${res.file} | ${res.tris}/${res.budget} tris | ${res.materials} mats | ${res.bytes} bytes | valid=${res.valid}`,

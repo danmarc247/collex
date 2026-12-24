@@ -106,6 +106,8 @@ export class DecalBatch {
    * the marker covers more of the floor. 0 everywhere else.
    */
   readonly lightFloor = uniform(0);
+  /** 1 with reduced motion or reduced flashing: the hazard stripes stand still. */
+  readonly still = uniform(0);
   private readonly aAttr: THREE.InstancedBufferAttribute;
   private readonly bAttr: THREE.InstancedBufferAttribute;
   private readonly m: Float32Array;
@@ -139,7 +141,8 @@ export class DecalBatch {
     const aa = 0.02;
 
     // Stripes: diagonal hazard bands crawling outward.
-    const stripe = step(0.62, fract(p.x.add(p.y).mul(5.5).sub(viewTime.mul(1.6)))) as F;
+    const crawl = viewTime.mul(1.6).mul(float(1).sub(this.still as unknown as F));
+    const stripe = step(0.62, fract(p.x.add(p.y).mul(5.5).sub(crawl))) as F;
 
     // Disk and sector share the fill logic.
     const inCircle = float(1).sub(smoothstep(1 - aa, 1, r)) as F;

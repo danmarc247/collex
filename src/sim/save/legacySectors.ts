@@ -1,10 +1,7 @@
 /** Adapt live progress to the original named fields while other sectors use the record maps. */
 
-import type {
-  Outpost2HubStateContract,
-  Sector2ProgressContract,
-  Sector3ProgressContract,
-} from '../content/contracts';
+import type { Outpost2HubStateContract, Sector2ProgressContract } from '../content/contracts';
+import type { Sector3ProgressContract } from '../content/sector3Contracts';
 import type { Sim } from '../sim';
 import type { SectorProgressState } from '../systems/sectorProgress';
 import { liveSector1Readers, liveSector2Readers, liveSector3Readers } from './liveBridges';

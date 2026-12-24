@@ -82,12 +82,12 @@ function figureStage() {
     color: new THREE.Color(0x2a303a),
   });
   const parts = [
-    part('leg', 0.4, -0.12),
-    part('leg', 0.4, 0.12),
+    part('shin', 0.4, -0.12),
+    part('shin', 0.4, 0.12),
     part('torso', 1.1),
     part('breast', 1.15),
-    part('arm', 1.05, -0.32),
-    part('arm', 1.05, 0.32),
+    part('forearm', 1.05, -0.32),
+    part('forearm', 1.05, 0.32),
     part('helm', 1.6),
   ];
   const scene = new THREE.Scene();

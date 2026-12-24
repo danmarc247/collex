@@ -58,8 +58,8 @@ describe('What a run save holds', () => {
     expect(again.world.get(Clock)?.seed).toBe(sim.world.get(Clock)?.seed);
     expect(again.world.get(Inventory)).toEqual(sim.world.get(Inventory));
     const counters = (s: SimInternal) => {
-      const { kills, deaths, sectorsCleared, bestDepth, compliance, friction, fellFor } = toSave(s).run;
-      return { kills, deaths, sectorsCleared, bestDepth, compliance, friction, fellFor };
+      const { kills, deaths, sectorsCleared, compliance, friction, fellFor } = toSave(s).run;
+      return { kills, deaths, sectorsCleared, compliance, friction, fellFor };
     };
     expect(counters(again)).toEqual(counters(sim));
   });

@@ -16,4 +16,8 @@ export type SkillId =
   | 'event_horizon'
   | 'phase_stitch'
   | 'blood_orbit'
-  | 'rebar_sweep';
+  | 'rebar_sweep'
+  | 'rail_lock'
+  | 'return_policy'
+  | 'slurry_trench'
+  | 'capacitor_overdrive';

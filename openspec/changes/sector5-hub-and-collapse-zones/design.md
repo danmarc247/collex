@@ -1,13 +1,10 @@
-# Design: Sector V: Signal Collapse & Outpost Hub
+# Design: Sector V: Signal Collapse
 
-## Architecture & Systems
+## Where it lives
 
-- **Simulation (`src/sim/`)**:
-  - Add `hubCollapse` system and traits managing structural integrity, one hazard per zone for `splintered_web`, `astrolabe_abyss` and `synaptic_cortex` (see "Zone hazards" below), and fluid pressure/conduction logic for `wet_room_finale`.
-- **Renderer & View (`src/game/view/`, `src/engine/`)**:
-  - Extend TSL materials and hazard renderers to visualize breaking floor, ring beams, neural arcs, and water flooding.
-- **Skills**:
-  - `game-systems`, `threejs-webgpu-tsl`, `superpowers`.
+- Hazards: `src/sim/systems/lateZoneHazards.ts`, drawn in `src/game/view/fx/sectors/zoneHazards.ts`.
+- Route: the shared late Sector module, see below.
+- The finale, its arena and its gate conditions belong to `finale-stage`.
 
 ## Zone hazards (22 Dec 2026)
 
@@ -24,3 +21,13 @@ The three collapse zones use the shared hazard pattern of Sector IV. Options, ch
 Sectors IV and V share one module; the options and the reasons are in `sector4-hub-and-bleached-space/design.md`, "The route through Sectors IV and V".
 
 The way into `wet_room_finale` is not a floor of that module: it calls `finaleGateMissing` and `enterFinale` from the `act4-finale` change. The simulation cannot read the story, so the command carries what the story knows, and the simulation checks level and Zones itself.
+
+## Withdrawn (24 Dec 2026)
+
+| First plan | Why not | Kept instead |
+|---|---|---|
+| Outpost V loses integrity down to 0, floors break, warnings in the HUD | After an ending every outpost stays reachable and Outpost V sells its services (`sector5-route`, "Free roam over the whole route"). A destroyed outpost would take both away. | The look of the outpost |
+| Water rises in `wet_room_finale` and deals electric damage | The rising water is a picture of an ending (`src/game/view/level/wetRoomFinale.ts`). Damage there would punish one choice of the story. | The picture without damage |
+| A separate acceptance screenshot | Part of the final verify | Task 1.10 |
+
+Chosen without the owner, who was away; both can come back as own changes.

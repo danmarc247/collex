@@ -24,7 +24,6 @@ const base: StoryContext = {
   friction: 0,
   deaths: 0,
   sectorsCleared: 0,
-  bestDepth: 0,
   kills: 0,
 };
 const ctx = (o: Partial<StoryContext> = {}): StoryContext => ({ ...base, ...o });
@@ -148,9 +147,9 @@ describe('story director: reactive lines', () => {
   });
 
   test('Entering each scene gets its own line, and the exit opening is announced', () => {
-    for (const scene of ['hub', 'tenement', 'foundry', 'stacks'] as const) {
+    for (const scene of ['hub', 'tenement', 'foundry'] as const) {
       const d = make(11);
-      const out = d.onEvents([level(scene)], ctx({ scene, tick: 5000, depth: scene === 'stacks' ? 2 : 0 }));
+      const out = d.onEvents([level(scene)], ctx({ scene, tick: 5000, depth: 0 }));
       expect(out[0]?.id, scene).toMatch(new RegExp(`^bark_scene_${scene}_|^bark_scrap|^bark_k04`));
     }
     const d = make();
@@ -256,7 +255,7 @@ describe('story director: chapters', () => {
     expect(d.conversation()?.choices.length).toBeGreaterThan(0);
     expect(d.seenChapters()).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
     // All told chapters are shown once only.
-    expect(d.due(step({ zone: FINAL_MAP, bestDepth: 10 }))).toEqual([]);
+    expect(d.due(step({ zone: FINAL_MAP }))).toEqual([]);
   });
 
   test('The finale: refusing ends in a Collapse ending and swinging in the renewal', () => {
@@ -344,10 +343,10 @@ function playthrough(seed: number): {
   finish(d);
   note(d.due(step({ scene: 'foundry', sectorsCleared: 1 })));
   note(d.due(step({ scene: 'tenement', sectorsCleared: 2 })));
-  note(d.due(step({ scene: 'stacks', sectorsCleared: 2, bestDepth: 3, depth: 3, deaths: 2, friction: 20 })));
-  note(d.greet('supervisor', step({ sectorsCleared: 2, bestDepth: 3, deaths: 2, friction: 20 })));
+  note(d.due(step({ scene: 'foundry', zone: 'bloom_gallery', sectorsCleared: 2, deaths: 2, friction: 20 })));
+  note(d.greet('supervisor', step({ sectorsCleared: 2, deaths: 2, friction: 20 })));
   finish(d);
-  note(d.greet('gaffer', step({ sectorsCleared: 3, bestDepth: 3, deaths: 2, friction: 20 })));
+  note(d.greet('gaffer', step({ sectorsCleared: 3, deaths: 2, friction: 20 })));
   finish(d);
   note(
     d.due(
@@ -355,20 +354,18 @@ function playthrough(seed: number): {
         scene: 'foundry',
         zone: 'bloom_gallery',
         sectorsCleared: 3,
-        bestDepth: 4,
         deaths: 3,
         friction: 25,
       }),
     ),
   );
-  note(d.due(step({ scene: 'stacks', sectorsCleared: 3, bestDepth: 5, depth: 5, deaths: 3, friction: 25 })));
+  note(d.due(step({ scene: 'foundry', zone: 'white_void', sectorsCleared: 3, deaths: 3, friction: 25 })));
   note(
     d.due(
       step({
         scene: 'foundry',
         zone: 'white_void',
         sectorsCleared: 3,
-        bestDepth: 5,
         deaths: 3,
         friction: 25,
         compliance: 60,
@@ -376,25 +373,19 @@ function playthrough(seed: number): {
       }),
     ),
   );
-  note(d.greet('proptable', step({ depth: 3, sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 })));
+  note(d.greet('proptable', step({ depth: 3, sectorsCleared: 3, deaths: 3, friction: 25 })));
   finish(d);
-  note(d.greet('dubbing', step({ depth: 3, sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 })));
+  note(d.greet('dubbing', step({ depth: 3, sectorsCleared: 3, deaths: 3, friction: 25 })));
   finish(d);
-  note(d.due(step({ scene: 'stacks', sectorsCleared: 3, bestDepth: 8, depth: 8, deaths: 3, friction: 25 })));
-  note(d.greet('supervisor', step({ depth: 3, sectorsCleared: 3, bestDepth: 8, deaths: 3, friction: 25 })));
+  note(d.due(step({ scene: 'foundry', zone: 'splintered_web', sectorsCleared: 3, deaths: 3, friction: 25 })));
+  note(d.greet('supervisor', step({ depth: 3, sectorsCleared: 3, deaths: 3, friction: 25 })));
   finish(d);
   d.speakKnot('hub5_ludo_all_zones_clear', step({ depth: 4 }));
   finish(d);
-  note(d.greet('gate', step({ depth: 4, sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 })));
+  note(d.greet('gate', step({ depth: 4, sectorsCleared: 3, deaths: 3, friction: 25 })));
   finish(d);
-  expect(d.due(step({ scene: 'stacks', sectorsCleared: 4, bestDepth: 10, deaths: 3, friction: 25 }))).toEqual(
-    [],
-  );
-  note(
-    d.due(
-      step({ scene: 'stacks', zone: FINAL_MAP, sectorsCleared: 4, bestDepth: 10, deaths: 3, friction: 25 }),
-    ),
-  );
+  expect(d.due(step({ scene: 'stacks', sectorsCleared: 4, deaths: 3, friction: 25 }))).toEqual([]);
+  note(d.due(step({ scene: 'stacks', zone: FINAL_MAP, sectorsCleared: 4, deaths: 3, friction: 25 })));
   return { d, shown, counts, progresses, step };
 }
 

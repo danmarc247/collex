@@ -4,6 +4,7 @@ import type { Sector2ZoneIdContract } from '../../content/contracts';
 import { restock, restockContext, unlockOutpostsForSector } from '../../economy';
 import { floorGuardHp, speciesById } from '../../enemies/tilesets';
 import { buildLevel, type Level } from '../../level';
+import { isAmbush } from '../../level/pointsOfInterest';
 import { buildNav, invalidateFlow } from '../../nav';
 import { shiftOnEntry } from '../../npc/shiftIntro';
 import { deriveSeed } from '../../rng';
@@ -19,12 +20,14 @@ import { lateFloorPlan, setLateSectorRun } from '../lateSectorRun';
 import { resetNpcs } from '../npcs';
 import { resetPaint } from '../paint';
 import { clearPassingEffects } from '../playerRecovery';
+import { beginPoint } from '../pointOfInterest';
 import { inActivePrologue } from '../prologueStep';
 import { spawnProps } from '../props';
 import { createProvingBay, resolveProvingBayCenter } from '../provingBay';
 import { recoverFloor } from '../recovery';
 import type { Sector1PacingProfile } from '../sectorFloorDescent';
 import { cancelActiveSkill, getSkillLoadout } from '../skills';
+import { setSupportRole, supportState } from '../supportRoles/state';
 import { getCampaignZoneEffectiveLevel, restockLevel, sceneLevel, vendorStock } from './campaign';
 import { ensurePlayer, refreshStats } from './playerStats';
 import { ensureSector1State } from './sector1/state';
@@ -151,7 +154,7 @@ export function enterLevel(
       ? s2.pendingZoneLevel
       : s3.transitioningSector3 && s3.pendingZoneLevel !== null
         ? s3.pendingZoneLevel
-        : (late?.level ?? sceneLevel(scene, depth) + (profile?.lootTierBonus ?? 0));
+        : (late?.level ?? sceneLevel(scene) + (profile?.lootTierBonus ?? 0));
   const level = getCampaignZoneEffectiveLevel(sim, rawLevel);
   let resolvedFoundryZone: Sector2ZoneIdContract | null = null;
   if (isFoundryGround(scene, built.tilesetId)) {
@@ -196,6 +199,7 @@ export function enterLevel(
   }[] = [];
   const guardHp = floorGuardHp(built.tilesetId ?? '', !!resolvedFoundryZone, !!late);
   for (const s of sim.level.spawns) {
+    if (isAmbush(sim.level, s)) continue;
     const kind = roomKind.get(s.room);
     const species = s.species && !s.elite ? speciesById(s.species) : undefined;
     const baseHpMult = s.kind === 'understudy' ? guardHp : (species?.hpMult ?? 1);
@@ -210,6 +214,7 @@ export function enterLevel(
       angle: sim.rng.spawn.range(-Math.PI, Math.PI),
     });
     setSpecies(sim, e, s.species);
+    if (s.support) setSupportRole(sim, e, s.support);
     // Sector II bosses follow from their metadata below
     if (s.kind === 'understudy' && !resolvedFoundryZone)
       registerLiveBoss(sim, e, { zoneId: built.tilesetId });
@@ -234,6 +239,8 @@ export function enterLevel(
     );
     sim.sector2EntityMeta ??= {};
     for (const meta of metas) {
+      // a support enemy has its role instead of a foundry ability
+      if (supportState(world, meta.entity as Entity)) continue;
       sim.sector2EntityMeta[meta.entity] = meta;
     }
   }
@@ -250,13 +257,13 @@ export function enterLevel(
       placed,
     });
   }
+  beginPoint(sim, { level, hpMult: profile?.enemyHpMultiplier, damageMult: profile?.enemyDamageMult });
 
   r.scene = scene;
   r.depth = depth;
   r.nearStation = '';
   r.nearStationIndex = -1;
   r.exitOpen = transitioningZone || inActivePrologue(sim) ? false : scene !== 'hub' && sim.guards === 0;
-  if (scene === 'stacks') r.bestDepth = Math.max(r.bestDepth, depth);
   world.set(Run, r);
 
   sim.events.unshift({ type: 'level', scene, depth });

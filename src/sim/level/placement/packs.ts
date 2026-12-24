@@ -2,35 +2,30 @@ import type { SpeciesSpec, TilesetEcology } from '../../enemies/ecology';
 import type { Rng } from '../../rng';
 import {
   DENSITY_BASE,
-  DENSITY_LO_CAP,
-  DENSITY_PER_STEP,
   ELITE_EVERY_BASE,
   ELITE_EVERY_MIN,
   type PackRole,
   ROOM_TEMPLATE_WEIGHTS,
-  STACKS_FLOORS_PER_STEP,
   SWARM_CAP_BASE,
   SWARM_CAP_MAX,
   SWARM_CAP_PER_STEP,
   type TemplateId,
   THEME_STEP,
 } from '../placementTuning';
-import { MAX_SPAWNS, type SectorTheme } from '../tuning';
+import type { SectorTheme } from '../tuning';
 import { C_PACK_RADIUS_LARGE, C_PACK_RADIUS_SMALL, C_PROGRESS_BANDS, C_ROOM_SLOTS } from './constants';
 
 // ---------------------------------------------------------------- curve helpers
 
-/** Density step: tenement 0, foundry 1, Stacks floor d -> floor(d / 2). */
-export function densityStep(theme: SectorTheme, depth: number): number {
-  return theme === 'stacks' ? Math.floor(Math.max(0, depth) / STACKS_FLOORS_PER_STEP) : THEME_STEP[theme];
+/** Density step of a theme. */
+export function densityStep(theme: SectorTheme): number {
+  return THEME_STEP[theme];
 }
 
 /** Spawn target range of a sector. */
-export function densityRange(theme: SectorTheme, depth: number): [number, number] {
+export function densityRange(theme: SectorTheme): [number, number] {
   const [lo, hi] = DENSITY_BASE[theme];
-  if (theme !== 'stacks') return [lo, hi];
-  const add = densityStep(theme, depth) * DENSITY_PER_STEP;
-  return [Math.min(DENSITY_LO_CAP, lo + add), Math.min(MAX_SPAWNS, hi + add)];
+  return [lo, hi];
 }
 
 /** Largest swarm pack on a density step. */

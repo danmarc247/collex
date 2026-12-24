@@ -12,13 +12,12 @@
  *      - Humanoid / Biped (15 joints): Root, Hips, Spine, Chest, Head,
  *        Shoulder_L, Arm_L, ForeArm_L, Shoulder_R, Arm_R, ForeArm_R,
  *        UpLeg_L, Leg_L, UpLeg_R, Leg_R
- *      - Drone / Hover / Swarm (5 joints): Root, Chassis, Head_Optic, Wing_L, Wing_R
  *  - Computes smooth normalized JOINTS_0 (UINT16) & WEIGHTS_0 (FLOAT32) vertex weights.
  *  - Generates 6 procedural AnimationClips: Idle, Walk, Run, Attack, Hit_A, Death_A.
  *  - Compresses with EXT_meshopt_compression and validates via `gltf-transform validate`.
  *
  * Usage:
- *   node scripts/rig-actors.mjs              # rig all 38 enemy/boss/operator GLBs
+ *   node scripts/rig-actors.mjs              # rig the 6 boss and 3 operator GLBs
  *   node scripts/rig-actors.mjs --dry-run    # inspect targets without writing
  *   node scripts/rig-actors.mjs <file.glb>   # rig specific GLB file(s)
  */
@@ -33,13 +32,6 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(ROOT, 'node_modules', '.bin', 'gltf-transform');
-
-/** Filenames that use the 5-bone Drone / Hover / Swarm skeleton instead of the 15-bone Humanoid rig. */
-export const DRONE_RIG_FILES = new Set([
-  'chrome_mylar_tripod.glb',
-  'medusa_drone.glb',
-  'winged_eye_swarm.glb',
-]);
 
 export const REQUIRED_CLIPS = ['Idle', 'Walk', 'Run', 'Attack', 'Hit_A', 'Death_A'];
 
@@ -137,24 +129,6 @@ function buildHumanoidJointSpecs(bbox) {
     { name: 'Leg_L', parent: 'UpLeg_L', pos: [cx + 0.12 * W, y0 + 0.24 * H, cz] },
     { name: 'UpLeg_R', parent: 'Hips', pos: [cx - 0.12 * W, y0 + 0.47 * H, cz] },
     { name: 'Leg_R', parent: 'UpLeg_R', pos: [cx - 0.12 * W, y0 + 0.24 * H, cz] },
-  ];
-}
-
-function buildDroneJointSpecs(bbox) {
-  const { minX, maxX, minY, maxY, minZ, maxZ } = bbox;
-  const H = Math.max(0.1, maxY - minY);
-  const W = Math.max(0.1, maxX - minX);
-  const D = Math.max(0.1, maxZ - minZ);
-  const cx = (minX + maxX) * 0.5;
-  const cz = (minZ + maxZ) * 0.5;
-  const y0 = minY;
-
-  return [
-    { name: 'Root', parent: null, pos: [cx, y0, cz] },
-    { name: 'Chassis', parent: 'Root', pos: [cx, y0 + 0.5 * H, cz] },
-    { name: 'Head_Optic', parent: 'Chassis', pos: [cx, y0 + 0.72 * H, cz + 0.15 * D] },
-    { name: 'Wing_L', parent: 'Chassis', pos: [cx + 0.28 * W, y0 + 0.54 * H, cz] },
-    { name: 'Wing_R', parent: 'Chassis', pos: [cx - 0.28 * W, y0 + 0.54 * H, cz] },
   ];
 }
 
@@ -258,34 +232,6 @@ function computeHumanoidWeights(x, y, bbox) {
   return top4Normalized(pairs);
 }
 
-/**
- * Computes smooth drone/hover/swarm skin weights for a vertex (x, y, z) in world space.
- * Joint indices: 0:Root, 1:Chassis, 2:Head_Optic, 3:Wing_L, 4:Wing_R
- */
-function computeDroneWeights(x, y, z, bbox) {
-  const H = Math.max(0.1, bbox.maxY - bbox.minY);
-  const halfW = Math.max(0.05, (bbox.maxX - bbox.minX) * 0.5);
-  const halfD = Math.max(0.05, (bbox.maxZ - bbox.minZ) * 0.5);
-  const cx = (bbox.minX + bbox.maxX) * 0.5;
-  const cz = (bbox.minZ + bbox.maxZ) * 0.5;
-
-  const ny = (y - bbox.minY) / H;
-  const nx = (x - cx) / halfW;
-  const nz = (z - cz) / halfD;
-
-  const wWingL = smoothstep(0.28, 0.65, nx);
-  const wWingR = smoothstep(0.28, 0.65, -nx);
-  const wOptic = smoothstep(0.62, 0.85, ny) * smoothstep(-0.1, 0.35, nz) * (1 - Math.max(wWingL, wWingR));
-  const wChassis = Math.max(0.05, 1 - wWingL - wWingR - wOptic);
-
-  return top4Normalized([
-    [1, wChassis],
-    [2, wOptic],
-    [3, wWingL],
-    [4, wWingR],
-  ]);
-}
-
 // ---------------------------------------------------------------------------
 // Animation clip builders
 // ---------------------------------------------------------------------------
@@ -350,6 +296,51 @@ function sampleClip(doc, buffer, clipName, duration, steps, jointsByName, poseFn
   return anim;
 }
 
+/** Thigh and shin with the foot, as shares of the height (buildHumanoidJointSpecs). */
+const THIGH = 0.23;
+const SHIN = 0.24;
+const LEG = THIGH + SHIN;
+/**
+ * How a figure walks and runs. `step`: how far a foot lands ahead of the hip, in leg lengths; `duty`:
+ * share of the cycle it stands; `hip`: height of the hips in leg lengths, plus `rise` in mid-step;
+ * `lift` of the swinging foot. BOSS_MOTION in src/game/view/actors/bossMotion.ts holds step and duty too.
+ */
+const WALK = { step: 0.41, duty: 0.52, hip: 0.895, rise: 0.035, lift: 0.13, lean: 0.04, yaw: 0.05 };
+const RUN = { step: 0.5, duty: 0.36, hip: 0.85, rise: 0.05, lift: 0.3, lean: 0.14, yaw: 0.07 };
+
+/**
+ * Hips and legs at `t` of a cycle. The foot is placed first and the leg follows, so a foot on the floor
+ * moves back evenly and the figure does not skate. The left foot lands at 0, the right at 0.5.
+ */
+function stepPose(t, H, g) {
+  // Highest in the middle of each step on the floor.
+  const hip = g.hip + g.rise * Math.sin(Math.PI * ((2 * t) % 1)) ** 2;
+  const leg = (phase) => {
+    const p = phase % 1;
+    const k = (p - g.duty) / (1 - g.duty);
+    const down = p < g.duty;
+    const ahead = down ? g.step * (1 - (2 * p) / g.duty) : g.step * (2 * smoothstep(0, 1, k) - 1);
+    const lift = down ? 0 : g.lift * Math.sin(Math.PI * k) ** 0.7;
+    const a = THIGH / LEG;
+    const b = SHIN / LEG;
+    const drop = hip - lift;
+    const reach = Math.min(0.998, Math.hypot(ahead, drop));
+    const thighIn = Math.acos((a * a + reach * reach - b * b) / (2 * a * reach));
+    const knee = Math.PI - Math.acos((a * a + b * b - reach * reach) / (2 * a * b));
+    // A positive turn about x moves a hanging leg back; knees point forward.
+    return { thigh: Math.atan2(-ahead, drop) - thighIn - g.lean, knee };
+  };
+  const [left, right] = [leg(t), leg(t + 0.5)];
+  const turn = Math.cos(t * Math.PI * 2);
+  return {
+    Hips: { trans: [0, (hip - 1) * LEG * H, 0], rot: [g.lean, -turn * g.yaw, 0] },
+    UpLeg_L: { rot: [left.thigh, turn * g.yaw, 0] },
+    Leg_L: { rot: [left.knee, 0, 0] },
+    UpLeg_R: { rot: [right.thigh, turn * g.yaw, 0] },
+    Leg_R: { rot: [right.knee, 0, 0] },
+  };
+}
+
 function buildHumanoidAnimations(doc, buffer, jointsByName, H) {
   const TAU = Math.PI * 2;
   const bobScale = Math.max(0.02, H * 0.02);
@@ -370,20 +361,14 @@ function buildHumanoidAnimations(doc, buffer, jointsByName, H) {
     };
   });
 
-  // 2. Walk (1.0s loop): alternating leg stride, counter-swinging arms, pelvis bob
-  sampleClip(doc, buffer, 'Walk', 1.0, 16, jointsByName, (t) => {
-    const p = t * TAU;
-    const s = Math.sin(p);
-    const bob = Math.abs(Math.cos(p)) * bobScale * 0.9;
+  // 2. Walk (1.0s loop): heavy stride, one foot always on the floor, counter-swinging arms
+  sampleClip(doc, buffer, 'Walk', 1.0, 32, jointsByName, (t) => {
+    const s = -Math.cos(t * TAU);
     return {
-      Hips: { trans: [0, bob, 0], rot: [0.04, s * 0.07, s * 0.03] },
+      ...stepPose(t, H, WALK),
       Spine: { rot: [0.04, -s * 0.05, 0] },
       Chest: { rot: [0.03, -s * 0.06, 0] },
       Head: { rot: [-0.05, s * 0.04, 0] },
-      UpLeg_L: { rot: [s * 0.42, 0, 0] },
-      Leg_L: { rot: [Math.max(0, -Math.cos(p)) * 0.45, 0, 0] },
-      UpLeg_R: { rot: [-s * 0.42, 0, 0] },
-      Leg_R: { rot: [Math.max(0, Math.cos(p)) * 0.45, 0, 0] },
       Arm_L: { rot: [-s * 0.32, 0, 0.06] },
       ForeArm_L: { rot: [-0.18 - Math.max(0, -s) * 0.18, 0, 0] },
       Arm_R: { rot: [s * 0.32, 0, -0.06] },
@@ -391,20 +376,14 @@ function buildHumanoidAnimations(doc, buffer, jointsByName, H) {
     };
   });
 
-  // 3. Run (0.65s loop): energetic forward-leaning stride, deeper knee bend, strong arm pump
-  sampleClip(doc, buffer, 'Run', 0.65, 16, jointsByName, (t) => {
-    const p = t * TAU;
-    const s = Math.sin(p);
-    const bob = Math.abs(Math.cos(p)) * bobScale * 1.6;
+  // 3. Run (0.65s loop): leaning forward, both feet off the floor between steps, strong arm pump
+  sampleClip(doc, buffer, 'Run', 0.65, 32, jointsByName, (t) => {
+    const s = -Math.cos(t * TAU);
     return {
-      Hips: { trans: [0, bob, 0], rot: [0.14, s * 0.11, s * 0.04] },
+      ...stepPose(t, H, RUN),
       Spine: { rot: [0.1, -s * 0.08, 0] },
       Chest: { rot: [0.08, -s * 0.1, 0] },
       Head: { rot: [-0.14, s * 0.06, 0] },
-      UpLeg_L: { rot: [s * 0.68, 0, 0] },
-      Leg_L: { rot: [Math.max(0, -Math.cos(p)) * 0.78 + 0.1, 0, 0] },
-      UpLeg_R: { rot: [-s * 0.68, 0, 0] },
-      Leg_R: { rot: [Math.max(0, Math.cos(p)) * 0.78 + 0.1, 0, 0] },
       Arm_L: { rot: [-s * 0.58, 0, 0.08] },
       ForeArm_L: { rot: [-0.55 - Math.max(0, -s) * 0.35, 0, 0] },
       Arm_R: { rot: [s * 0.58, 0, -0.08] },
@@ -481,109 +460,11 @@ function buildHumanoidAnimations(doc, buffer, jointsByName, H) {
   });
 }
 
-function buildDroneAnimations(doc, buffer, jointsByName, H) {
-  const TAU = Math.PI * 2;
-  const hoverAmp = Math.max(0.03, H * 0.04);
-
-  // 1. Idle (2.0s loop): hover bob, wing pulse, optic scan
-  sampleClip(doc, buffer, 'Idle', 2.0, 16, jointsByName, (t) => {
-    const s = Math.sin(t * TAU);
-    const c = Math.cos(t * TAU);
-    return {
-      Chassis: { trans: [0, s * hoverAmp, 0], rot: [s * 0.04, c * 0.03, s * 0.03] },
-      Head_Optic: { rot: [s * 0.05, Math.sin(t * TAU * 0.5) * 0.22, 0] },
-      Wing_L: { rot: [0, 0, s * 0.14] },
-      Wing_R: { rot: [0, 0, -s * 0.14] },
-    };
-  });
-
-  // 2. Walk (1.0s loop): forward hover glide with rhythmic sway
-  sampleClip(doc, buffer, 'Walk', 1.0, 16, jointsByName, (t) => {
-    const s = Math.sin(t * TAU);
-    const c = Math.cos(t * TAU);
-    return {
-      Chassis: { trans: [0, c * hoverAmp * 0.9, 0], rot: [0.14 + s * 0.05, 0, s * 0.08] },
-      Head_Optic: { rot: [-0.1, s * 0.08, 0] },
-      Wing_L: { rot: [0.08, -0.1, s * 0.22] },
-      Wing_R: { rot: [0.08, 0.1, -s * 0.22] },
-    };
-  });
-
-  // 3. Run (0.65s loop): aggressive dive-forward boost
-  sampleClip(doc, buffer, 'Run', 0.65, 16, jointsByName, (t) => {
-    const s = Math.sin(t * TAU);
-    const c = Math.cos(t * TAU);
-    return {
-      Chassis: { trans: [0, c * hoverAmp * 1.2, 0], rot: [0.28 + s * 0.06, 0, s * 0.1] },
-      Head_Optic: { rot: [-0.2, 0, 0] },
-      Wing_L: { rot: [0.16, -0.22, s * 0.3] },
-      Wing_R: { rot: [0.16, 0.22, -s * 0.3] },
-    };
-  });
-
-  // 4. Attack (0.8s one-shot): rear back & flare wings -> lunge forward -> recover
-  sampleClip(doc, buffer, 'Attack', 0.8, 16, jointsByName, (t) => {
-    let wind = 0;
-    let strike = 0;
-    if (t < 0.4) {
-      wind = smoothstep(0, 0.4, t);
-    } else if (t < 0.56) {
-      const k = smoothstep(0.4, 0.56, t);
-      wind = 1 - k;
-      strike = k;
-    } else {
-      strike = 1 - smoothstep(0.56, 1.0, t);
-    }
-    return {
-      Chassis: {
-        trans: [
-          0,
-          wind * hoverAmp * 1.5 - strike * hoverAmp,
-          -wind * hoverAmp * 1.5 + strike * hoverAmp * 2.5,
-        ],
-        rot: [-wind * 0.26 + strike * 0.34, 0, 0],
-      },
-      Head_Optic: { rot: [strike * 0.18, 0, 0] },
-      Wing_L: { rot: [0, -wind * 0.35 + strike * 0.25, wind * 0.45 - strike * 0.35] },
-      Wing_R: { rot: [0, wind * 0.35 - strike * 0.25, -wind * 0.45 + strike * 0.35] },
-    };
-  });
-
-  // 5. Hit_A (0.45s one-shot): jolted tilt backward & wing shudder
-  sampleClip(doc, buffer, 'Hit_A', 0.45, 12, jointsByName, (t) => {
-    const k = t < 0.28 ? smoothstep(0, 0.28, t) : 1 - smoothstep(0.28, 1.0, t);
-    return {
-      Chassis: { trans: [0, -k * hoverAmp, -k * hoverAmp * 1.6], rot: [-k * 0.32, k * 0.18, k * 0.22] },
-      Head_Optic: { rot: [-k * 0.25, 0, 0] },
-      Wing_L: { rot: [0, 0, k * 0.45] },
-      Wing_R: { rot: [0, 0, -k * 0.45] },
-    };
-  });
-
-  // 6. Death_A (0.9s one-shot): power loss spin & drop to floor
-  sampleClip(doc, buffer, 'Death_A', 0.9, 16, jointsByName, (t) => {
-    const fall = smoothstep(0.05, 0.9, t);
-    return {
-      Chassis: {
-        trans: [0, -fall * 0.44 * H, 0],
-        rot: [fall * 0.85, fall * 0.65, fall * 0.72],
-      },
-      Head_Optic: { rot: [fall * 0.4, 0, 0] },
-      Wing_L: { rot: [0, 0, -fall * 0.65] },
-      Wing_R: { rot: [0, 0, fall * 0.65] },
-    };
-  });
-}
-
 // ---------------------------------------------------------------------------
 // Core GLB rigging function
 // ---------------------------------------------------------------------------
 
 async function rigGlbFile(io, filePath, { dryRun = false } = {}) {
-  const filename = path.basename(filePath);
-  const isDrone = DRONE_RIG_FILES.has(filename);
-  const rigKind = isDrone ? 'drone' : 'humanoid';
-
   const doc = await io.read(filePath);
   const root = doc.getRoot();
   const scene = root.listScenes()[0];
@@ -737,7 +618,7 @@ async function rigGlbFile(io, filePath, { dryRun = false } = {}) {
   const H = Math.max(0.1, maxY - minY);
 
   // Create skeleton joint hierarchy rooted directly on the scene
-  const jointSpecs = isDrone ? buildDroneJointSpecs(bbox) : buildHumanoidJointSpecs(bbox);
+  const jointSpecs = buildHumanoidJointSpecs(bbox);
   const jointsByName = new Map();
   const jointNodes = [];
   const ibmData = new Float32Array(jointSpecs.length * 16);
@@ -794,9 +675,7 @@ async function rigGlbFile(io, filePath, { dryRun = false } = {}) {
 
       for (let i = 0; i < count; i++) {
         posAttr.getElement(i, v);
-        const { j, w } = isDrone
-          ? computeDroneWeights(v[0], v[1], v[2], bbox)
-          : computeHumanoidWeights(v[0], v[1], bbox);
+        const { j, w } = computeHumanoidWeights(v[0], v[1], bbox);
         const o = i * 4;
         jointsArr[o] = j[0];
         jointsArr[o + 1] = j[1];
@@ -817,11 +696,7 @@ async function rigGlbFile(io, filePath, { dryRun = false } = {}) {
   }
 
   // Build 6 procedural AnimationClips
-  if (isDrone) {
-    buildDroneAnimations(doc, buffer, jointsByName, H);
-  } else {
-    buildHumanoidAnimations(doc, buffer, jointsByName, H);
-  }
+  buildHumanoidAnimations(doc, buffer, jointsByName, H);
 
   // Prune orphaned accessors/nodes, apply EXT_meshopt_compression + KHR_mesh_quantization
   // (EXT_meshopt_compression FILTER mode encodes NORMAL as BYTE normalized, which requires KHR_mesh_quantization).
@@ -839,7 +714,6 @@ async function rigGlbFile(io, filePath, { dryRun = false } = {}) {
   const bytes = fs.statSync(filePath).size;
   return {
     file: path.relative(ROOT, filePath),
-    rigKind,
     joints: jointNodes.length,
     clips,
     bytes,
@@ -847,15 +721,8 @@ async function rigGlbFile(io, filePath, { dryRun = false } = {}) {
 }
 
 function collectTargetGlbs() {
-  const enemiesDir = path.join(ROOT, 'public', 'assets', 'enemies');
   const bossesDir = path.join(ROOT, 'public', 'assets', 'bosses');
   const charsDir = path.join(ROOT, 'public', 'assets', 'characters');
-
-  const enemies = fs
-    .readdirSync(enemiesDir)
-    .filter((f) => f.endsWith('.glb'))
-    .sort()
-    .map((f) => path.join(enemiesDir, f));
 
   const bosses = fs
     .readdirSync(bossesDir)
@@ -869,7 +736,7 @@ function collectTargetGlbs() {
     .sort()
     .map((f) => path.join(charsDir, f));
 
-  return [...enemies, ...bosses, ...operators];
+  return [...bosses, ...operators];
 }
 
 function validateGlb(filePath) {
@@ -910,7 +777,7 @@ async function main() {
       }
     }
     console.log(
-      `  ${info.file.padEnd(52)} [${info.rigKind.padEnd(8)}] joints=${String(info.joints).padStart(2)} clips=${info.clips.length} ${(info.bytes / 1024).toFixed(0).padStart(4)}KB  ${valStatus}`,
+      `  ${info.file.padEnd(52)} joints=${String(info.joints).padStart(2)} clips=${info.clips.length} ${(info.bytes / 1024).toFixed(0).padStart(4)}KB  ${valStatus}`,
     );
   }
 

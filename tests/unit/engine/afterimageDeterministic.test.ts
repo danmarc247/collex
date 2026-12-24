@@ -2,12 +2,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
-import type { TierName } from '../../../src/engine/quality';
 import {
   Afterimages,
   createAfterimageMaterial,
   DODGE_AFTERIMAGE_STEPS,
-  shouldSpawnAfterimage,
+  dodgePhase,
 } from '../../../src/game/view/actors/afterimage';
 import { CharacterRig } from '../../../src/game/view/actors/character';
 import type { MergedCharacter } from '../../../src/game/view/actors/rig';
@@ -73,30 +72,11 @@ describe('afterimage — three/webgpu & three/tsl compliance', () => {
   });
 });
 
-describe('shouldSpawnAfterimage & DODGE_AFTERIMAGE_STEPS', () => {
-  test('DODGE_AFTERIMAGE_STEPS equals [1, 4, 7, 10]', () => {
-    expect(DODGE_AFTERIMAGE_STEPS).toEqual([1, 4, 7, 10]);
-  });
-
-  test('returns true only for steps [1, 4, 7, 10] on mid, high, and ultra tiers', () => {
-    const activeTiers: TierName[] = ['mid', 'high', 'ultra'];
-    const suppressedTiers: TierName[] = ['low', 'minimal'];
-
-    for (const tier of activeTiers) {
-      for (const step of DODGE_AFTERIMAGE_STEPS) {
-        expect(shouldSpawnAfterimage(step, tier)).toBe(true);
-      }
-      for (const step of [-1, 0, 2, 3, 5, 6, 8, 9, 11, 12, 1.5, Number.NaN]) {
-        expect(shouldSpawnAfterimage(step, tier)).toBe(false);
-      }
-    }
-
-    for (const tier of suppressedTiers) {
-      for (let step = 0; step <= 15; step++) {
-        expect(shouldSpawnAfterimage(step, tier)).toBe(false);
-      }
-    }
-  });
+test('a roll has four ghost moments: steps 1, 4, 7 and 10', () => {
+  expect(DODGE_AFTERIMAGE_STEPS).toEqual([1, 4, 7, 10]);
+  expect(Array.from({ length: 14 }, (_, i) => dodgePhase(i))).toEqual([
+    0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4,
+  ]);
 });
 
 describe('Afterimages deterministic stateSteps spawning & tier suppression', () => {
@@ -117,8 +97,8 @@ describe('Afterimages deterministic stateSteps spawning & tier suppression', () 
 
         // Call twice on the same stateStep to verify no duplicate ghost is emitted at >60Hz.
         const t = step / 60;
-        afterimages.update(rig, true, step + 100, t, step, 'mid');
-        afterimages.update(rig, true, step + 100, t + 0.005, step, 'mid');
+        afterimages.update(rig, step, t, 'mid');
+        afterimages.update(rig, step, t + 0.005, 'mid');
 
         const now = afterimages.visibleCount;
         if (now > prevCount) spawnsPerStep.push(step);
@@ -136,13 +116,29 @@ describe('Afterimages deterministic stateSteps spawning & tier suppression', () 
       expect(positions).toEqual([0.5, 2.0, 3.5, 5.0]);
 
       // Verify ghosts fade over AFTERIMAGE.life and hide once expired.
-      afterimages.update(rig, false, 120, 10 / 60 + AFTERIMAGE.life + 0.01, 0, 'mid');
+      afterimages.update(rig, null, 10 / 60 + AFTERIMAGE.life + 0.01, 'mid');
       expect(afterimages.visibleCount).toBe(0);
 
       // Verify a subsequent dodge starts spawning again at step 1.
       rig.root.position.set(20, 0, 0);
-      afterimages.update(rig, true, 121, 1.0, 1, 'mid');
+      afterimages.update(rig, 1, 1.0, 'mid');
       expect(afterimages.visibleCount).toBe(1);
+    } finally {
+      afterimages.dispose();
+      rig.dispose();
+      rigMat.dispose();
+      merged.geometry.dispose();
+    }
+  });
+
+  test.each([2, 3, 4])('a picture only every %i steps still leaves a trail', (stride) => {
+    const merged = makeMergedFixture();
+    const rigMat = new THREE.MeshBasicNodeMaterial();
+    const rig = new CharacterRig(merged, rigMat);
+    const afterimages = new Afterimages(merged, undefined, 'mid');
+    try {
+      for (let step = 0; step <= 13; step += stride) afterimages.update(rig, step, step / 60);
+      expect(afterimages.visibleCount).toBe(stride === 4 ? 3 : 4);
     } finally {
       afterimages.dispose();
       rig.dispose();
@@ -161,7 +157,7 @@ describe('Afterimages deterministic stateSteps spawning & tier suppression', () 
       try {
         expect(afterimages.group.children.length).toBe(0);
         for (let step = 0; step <= 12; step++) {
-          afterimages.update(rig, true, step, step / 60, step, tier);
+          afterimages.update(rig, step, step / 60, tier);
           expect(afterimages.visibleCount).toBe(0);
         }
       } finally {
@@ -172,11 +168,11 @@ describe('Afterimages deterministic stateSteps spawning & tier suppression', () 
     // Switching tier down to low/minimal mid-dodge immediately hides active ghosts.
     const dynamic = new Afterimages(merged, undefined, 'high');
     try {
-      dynamic.update(rig, true, 1, 1 / 60, 1, 'high');
+      dynamic.update(rig, 1, 1 / 60, 'high');
       expect(dynamic.visibleCount).toBe(1);
-      dynamic.update(rig, true, 4, 4 / 60, 4, 'low');
+      dynamic.update(rig, 4, 4 / 60, 'low');
       expect(dynamic.visibleCount).toBe(0);
-      dynamic.update(rig, true, 7, 7 / 60, 7, 'minimal');
+      dynamic.update(rig, 7, 7 / 60, 'minimal');
       expect(dynamic.visibleCount).toBe(0);
     } finally {
       dynamic.dispose();
@@ -186,7 +182,7 @@ describe('Afterimages deterministic stateSteps spawning & tier suppression', () 
     }
   });
 
-  test('preserves legacy 4-arg update signature compatibility and costume ghost cloning', () => {
+  test('ghosts copy the costume and freeze its place', () => {
     const merged = makeMergedFixture();
     const rigMat = new THREE.MeshBasicNodeMaterial();
     const rig = new CharacterRig(merged, rigMat);
@@ -212,15 +208,7 @@ describe('Afterimages deterministic stateSteps spawning & tier suppression', () 
     const afterimages = new Afterimages(merged, ghostMat);
 
     try {
-      // Legacy 4-argument call (used by ActorsView before stateSteps wiring).
-      afterimages.update(rig, true, 4, 4 / 60);
-      expect(afterimages.visibleCount).toBe(1);
-
-      // Deterministic 6-argument call clones the costume and freezes its world position.
-      afterimages.update(rig, false, 5, 5 / 60 + 1);
-      expect(afterimages.visibleCount).toBe(0);
-
-      afterimages.update(rig, true, 6, 2.0, 1, 'ultra');
+      afterimages.update(rig, 1, 2.0, 'ultra');
       expect(afterimages.visibleCount).toBe(1);
       const visible = afterimages.group.children.find((c) => c.visible);
       expect(visible?.position.x).toBeCloseTo(3, 5);

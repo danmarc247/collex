@@ -27,7 +27,6 @@ const baseCtx = (overrides: Partial<StoryContext> = {}): StoryContext => ({
   friction: 0,
   deaths: 0,
   sectorsCleared: 0,
-  bestDepth: 0,
   kills: 0,
   ...overrides,
 });
@@ -161,7 +160,6 @@ VAR scene = "hub"
 VAR station = ""
 VAR zone = ""
 VAR depth = 0
-VAR best_depth = 0
 VAR sectors = 0
 VAR deaths = 0
 VAR kills = 0

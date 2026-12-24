@@ -50,7 +50,7 @@ export const BLEND = {
   wake: 0.25,
 } as const;
 
-/** Locomotion speeds of a figure: clip ground speeds and the time-scale range. */
+/** Locomotion speeds of the hero: clip ground speeds and the time-scale range. Enemies: gait.ts. */
 export interface LocoTable {
   readonly walkRunSplit: number;
   readonly clipSpeed: Readonly<Record<string, number>>;
@@ -58,28 +58,8 @@ export interface LocoTable {
   readonly maxScale: number;
 }
 
-export const LOCO = {
-  /** Below this speed (m/s) the walk cycle plays, above it the run cycle. */
-  walkRunSplit: 2.5,
-  /** Below this speed (m/s) an actor counts as standing. */
-  still: 0.15,
-  /**
-   * Ground speed each clip covers at timeScale 1 for a 1.7 m figure, in m/s. Clip speed is
-   * actual speed / this * (1.7 / figure height), so feet do not slide.
-   */
-  clipSpeed: {
-    Walking_A: 1.75,
-    Walking_B: 1.6,
-    Walking_Backwards: 1.4,
-    Running_A: 5.2,
-    Running_B: 5.0,
-    Running_Strafe_Left: 4.4,
-    Running_Strafe_Right: 4.4,
-  } as Record<string, number>,
-  /** Clip speed is clamped to this range so a slow shuffle still animates. */
-  minScale: 0.55,
-  maxScale: 1.7,
-} as const;
+/** Below this speed (m/s) an actor counts as standing. */
+export const STILL = 0.15;
 
 /**
  * K-04's locomotion (animate.ts, hero-rig.ts): ground speed each clip covers at timeScale 1 on the
@@ -261,4 +241,4 @@ export const HERO_COAT = {
 } as const;
 
 /** Dodge afterimages (mid and high tier): ghost copies left along the roll. */
-export const AFTERIMAGE = { count: 3, everySteps: 4, life: 0.22, color: 0x18e0d0 } as const;
+export const AFTERIMAGE = { count: 3, life: 0.22, color: 0x18e0d0 } as const;

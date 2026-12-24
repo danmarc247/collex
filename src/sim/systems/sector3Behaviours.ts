@@ -39,6 +39,7 @@ import {
   toWorld,
   warnBlast,
 } from './sectorBehaviourKit';
+import { supportState } from './supportRoles/state';
 
 export type { Sector3Barrier, Sector3Behaviours, Sector3EnemyState };
 export { SECTOR3_BEHAVIOUR };
@@ -113,7 +114,7 @@ function track(
   level: number,
 ): Sector3EnemyState {
   const state: Sector3EnemyState = {
-    archetype: kind === 'understudy' ? null : ARCHETYPE[kind],
+    archetype: kind === 'understudy' || supportState(sim.world, e) ? null : ARCHETYPE[kind],
     floorDamage: sim.enemyExtra.get(e)?.floorDamage ?? 1,
     affix: null,
     cloaked: kind === 'runner',
@@ -151,7 +152,7 @@ function stepEnemy(sim: SimInternal, s: Sector3Behaviours, e: Entity): void {
 
   stepCloak(sim, st);
   if (st.archetype === 'monolith_warden' || st.affix?.deploysBarrier) raiseBarrier(sim, s, e, st, h);
-  if (st.archetype === null) stepBoss(sim, s, e, st, h);
+  if (st.kind === 'understudy') stepBoss(sim, s, e, st, h);
   st.lastHp = h.hp;
 
   const ailment = st.affix?.ailment;

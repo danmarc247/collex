@@ -42,14 +42,9 @@ import {
   syncSector3ZoneFromSectorClearance,
 } from '../../systems/sector3Progress';
 import { stepGalleryRuntime } from '../../zones/galleryRuntime';
-import type {
-  Sector3ProgressionOps,
-  SectorHudSummary,
-  SectorModule,
-  StrictProgressParseResult,
-  ZoneModule,
-} from '../contracts';
+import type { SectorHudSummary, SectorModule, StrictProgressParseResult, ZoneModule } from '../contracts';
 import { getSectorStepHandler } from '../registry';
+import type { Sector3ProgressionOps } from '../sector3Contracts';
 
 interface SimWithSector3Progress extends Sim {
   sector3Progress?: Sector3ProgressState;

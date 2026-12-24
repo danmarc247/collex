@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { blockAt, move, shiftStep } from '../../../src/sim/npc/routines';
+import { walkable } from '../../../src/sim/nav';
+import { blockAt, CREW_WANDER, move, shiftStep } from '../../../src/sim/npc/routines';
 import { walkableLine } from '../../../src/sim/route';
 import { npcStep } from '../../../src/sim/systems/npcs';
 import { Body, Health, Npc, Position, VendorStock } from '../../../src/sim/traits';
@@ -43,7 +44,7 @@ test('shift wraps and selects all operator blocks', () => {
 });
 test('all route legs and return paths on all five hub grids are walkable', () => {
   for (let depth = 0; depth < 5; depth++) {
-    const { hub, sim, runtime } = setup(5, depth);
+    const { hub, sim } = setup(5, depth);
     for (const op of hub.operators) {
       const { home, walk, rest } = must(op.route);
       let prev = home;
@@ -51,13 +52,6 @@ test('all route legs and return paths on all five hub grids are walkable', () =>
         expect(Math.hypot(home.x - p.x, home.z - p.z)).toBeLessThanOrEqual(6);
         expect(walkableLine(sim.nav, prev, p)).toBe(true);
         expect(walkableLine(sim.nav, p, home)).toBe(true);
-        prev = p;
-      }
-    }
-    for (const crew of runtime.crew) {
-      let prev = must(crew.path.at(-1));
-      for (const p of crew.path) {
-        expect(walkableLine(sim.nav, prev, p)).toBe(true);
         prev = p;
       }
     }
@@ -134,30 +128,84 @@ test.each([3, 4, 5])('seed %i chooses crew count and noncombat bodies', (seed) =
     expect(e.has(Body)).toBe(false);
   }
 });
-test('courier returns continuously, cowers exactly 120 steps, then resumes', () => {
+test('a startled courier cowers exactly 120 steps on the spot, then goes on', () => {
   const { runtime, advance } = setup();
   const crew = must(runtime.crew.find((c) => c.role === 'courier'));
-  const start = must(crew.path[0]);
+  const start = { x: crew.x, z: crew.z };
   const boom = { type: 'explosion' as const, x: crew.x + 8, z: crew.z, radius: 1 };
   runtime.sounds.push(boom);
   advance(30);
   runtime.sounds.push(boom);
   advance(90);
   expect(crew.state).toBe('cower');
-  expect(crew.x).toBe(start.x);
-  expect(crew.z).toBe(start.z);
-  let loop = false;
-  for (let i = 0; i < 1200; i++) {
-    const { x, z, cursor } = crew;
-    advance(1);
-    expect(Math.hypot(crew.x - x, crew.z - z)).toBeLessThanOrEqual(1.4 / 60 + 1e-8);
-    if (cursor === 0 && crew.cursor === 1) {
-      loop = true;
-      break;
+  expect({ x: crew.x, z: crew.z }).toEqual(start);
+  advance(1);
+  expect(crew.state).toBe('walk');
+});
+test.each([3, 4, 5])('Loop: the crew of seed %i strolls and rests around its places', (seed) => {
+  for (let depth = 0; depth < 5; depth++) {
+    const { runtime, sim, advance } = setup(seed, depth);
+    placePlayer(sim, 1, 1);
+    const places = runtime.crew.map(({ x, z }) => ({ x, z }));
+    const walked = places.map(() => 0);
+    for (let i = 0; i < 3600; i++) {
+      const before = runtime.crew.map(({ x, z }) => ({ x, z }));
+      advance(1);
+      runtime.crew.forEach((c, k) => {
+        const from = must(before[k]);
+        const place = must(places[k]);
+        const step = Math.hypot(c.x - from.x, c.z - from.z);
+        expect(step).toBeLessThanOrEqual(1.4 / 60 + 1e-8);
+        expect(Math.hypot(c.x - place.x, c.z - place.z)).toBeLessThanOrEqual(CREW_WANDER.leash + 1e-8);
+        expect(walkable(sim.nav, c.x, c.z)).toBe(true);
+        if (step > 0) walked[k] = must(walked[k]) + 1;
+      });
+    }
+    for (const steps of walked) {
+      expect(steps).toBeGreaterThan(200);
+      expect(steps).toBeLessThan(3000);
     }
   }
-  expect(loop).toBe(true);
-  expect(Math.hypot(crew.x - start.x, crew.z - start.z)).toBeLessThan(0.3);
+});
+test('the crew walks the same way for the same seed, and another way for another', () => {
+  const way = (seed: number) => {
+    const { runtime, sim, advance } = setup(seed);
+    placePlayer(sim, 1, 1);
+    advance(1200);
+    return runtime.crew.slice(0, 2).map(({ x, z }) => [x, z]);
+  };
+  expect(way(7)).toEqual(way(7));
+  expect(way(7)).not.toEqual(way(10));
+});
+test.each([3, 4, 5])('Player at the entrance: the whole crew of seed %i goes on strolling', (seed) => {
+  for (let depth = 0; depth < 5; depth++) {
+    const { runtime, sim, advance } = setup(seed, depth);
+    placePlayer(sim, sim.level.start.x, sim.level.start.z);
+    // Nobody may walk only until it has noticed the player: count after the first ten seconds.
+    advance(600);
+    const walked = runtime.crew.map(() => 0);
+    for (let i = 0; i < 600; i++) {
+      const before = runtime.crew.map(({ x, z }) => ({ x, z }));
+      advance(1);
+      runtime.crew.forEach((c, k) => {
+        if (c.x !== before[k]?.x || c.z !== before[k]?.z) walked[k] = must(walked[k]) + 1;
+      });
+    }
+    for (const steps of walked) expect(steps).toBeGreaterThan(30);
+  }
+});
+test('Player close: a bystander stands still and turns to the player until it leaves', () => {
+  const { runtime, sim, advance } = setup();
+  const crew = must(runtime.crew[0]);
+  const place = { x: crew.x, z: crew.z };
+  crew.facingYaw = 0.5;
+  placePlayer(sim, crew.x, crew.z + 2);
+  advance(900);
+  expect({ x: crew.x, z: crew.z }).toEqual(place);
+  expect(crew.facingYaw).toBeCloseTo(0);
+  placePlayer(sim, 1, 1);
+  advance(900);
+  expect({ x: crew.x, z: crew.z }).not.toEqual(place);
 });
 test('walking through a crew member costs no speed', () => {
   const a = setup(),

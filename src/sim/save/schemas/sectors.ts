@@ -4,9 +4,9 @@ import type {
   Outpost2HubStateContract,
   Sector2ProgressContract,
   Sector2ProgressionOps,
-  Sector3ProgressContract,
 } from '../../content/contracts';
 import { ensureDefaultSectorsRegistered, getSectorModule, getSectorOps } from '../../content/registry';
+import type { Sector3ProgressContract } from '../../content/sector3Contracts';
 import { isPlainRecord } from '../records';
 
 export function parseRegisteredSectorOrDefault<T>(sectorId: string, raw: unknown): T {

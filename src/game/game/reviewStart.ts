@@ -1,4 +1,5 @@
 import { noActions } from '../../sim/actions';
+import { placeSupportReview } from '../../sim/debugSupportRoles';
 import { debugTravel } from '../../sim/debugTravel';
 import { ACT5_RELIC_CATALOG } from '../../sim/enemies/act5CollapseRoster';
 import { hexToWorld } from '../../sim/hex';
@@ -21,8 +22,12 @@ import type { Review } from '../contracts/reviews';
 import { localSession } from '../contracts/simTransport';
 import { deployZoneById, jumpToZone } from '../deployZone';
 import { packItemTexts } from './reviewGear';
+import { spotBeforeLightWall } from './reviewLightWall';
 import { prepareOutpostReview } from './reviewOutpost';
+import { spotNearPoint } from './reviewPoint';
 import { packSectorRelics, RELIC_REVIEW_FIGHT } from './reviewRelics';
+import { prepareSkillReview, SKILL_REVIEW_FIGHT } from './reviewSkills';
+import { spotBeforeIdlePack } from './reviewWander';
 
 /** Sector I opens its Zones in order, so the ones before count as cleared. */
 function openSectorOneZone(sim: Sim, zoneId: string): boolean {
@@ -135,6 +140,7 @@ export function prepareReview(sim: Sim, review: Review) {
     packSectorRelics(inv, review.seed, review.level);
     actions.commands.push(...RELIC_REVIEW_FIGHT);
   }
+  if (review.id === 'support-roles') actions.commands.push({ type: 'god_mode', on: true });
   if (review.id === 'burst') {
     actions.commands.push(
       { type: 'clear_enemies' },
@@ -150,6 +156,7 @@ export function prepareReview(sim: Sim, review: Review) {
       { type: 'spawn_enemy', kind: 'enforcer', count: 4, radius: 3 },
     );
   }
+  actions.commands.push(...(SKILL_REVIEW_FIGHT[review.id] ?? []));
   if (review.level > 1) actions.commands.push({ type: 'level_up', levels: review.level - 1 });
   if (review.weapon !== 'halberd')
     actions.commands.push({ type: 'spawn_item', tier: 2, weaponClass: review.weapon, equip: true });
@@ -167,7 +174,16 @@ export function prepareReview(sim: Sim, review: Review) {
       commands: COMBO_SKILLS.map((skillId, slot) => ({ type: 'assign_skill' as const, slot, skillId })),
     });
   }
-  const spot = prepareOutpostReview(sim, review, sim.world.get(Inventory));
+  if (review.id === 'support-roles') placeSupportReview(sim);
+  prepareSkillReview(sim, review.id);
+  const spot =
+    'point' in review
+      ? spotNearPoint(sim)
+      : review.id === 'light-walls'
+        ? spotBeforeLightWall(sim)
+        : review.id === 'idle-wander'
+          ? spotBeforeIdlePack(sim)
+          : prepareOutpostReview(sim, review, sim.world.get(Inventory));
   if (spot) {
     const hero = sim.world.queryFirst(Player, Position);
     hero?.set(Position, spot);

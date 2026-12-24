@@ -96,20 +96,18 @@ export function createCharacterFeed() {
       }
       return character;
     },
-    /** Deaths, cleared sectors and depth, for the telemetry panel. */
+    /** Deaths and cleared sectors, for the telemetry panel. */
     record(run: RunValues): HudState['telemetry'] {
       if (
         !record ||
         record.deaths !== run.deaths ||
         record.fellFor !== run.fellFor ||
-        record.sectorsCleared !== run.sectorsCleared ||
-        record.bestDepth !== run.bestDepth
+        record.sectorsCleared !== run.sectorsCleared
       ) {
         record = {
           deaths: run.deaths,
           fellFor: run.fellFor,
           sectorsCleared: run.sectorsCleared,
-          bestDepth: run.bestDepth,
         };
       }
       return record;

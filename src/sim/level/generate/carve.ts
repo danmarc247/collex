@@ -5,18 +5,12 @@ import type { scatter } from '../scatter';
 import { Tile } from '../schema';
 import { type AnchorTemplate, PROP_CHARS, SURFACE_CHARS } from '../templates';
 import { LIGHT_RECIPES, PALETTE, type SectorParams } from '../tuning';
-import { SURF_PLYWOOD, TILE_FLOOR } from './grid';
+import { TILE_FLOOR } from './grid';
 import type { GenRoom, Segment } from './layout';
 
 // ---------------------------------------------------------------- carving
 
-export function carveRoom(
-  b: LevelBuilder,
-  room: GenRoom,
-  noise: (x: number, y: number) => number,
-  ply: (x: number, y: number) => number,
-  plywood: number,
-) {
+export function carveRoom(b: LevelBuilder, room: GenRoom, noise: (x: number, y: number) => number) {
   const st = room.style;
   // Non-template procedural rooms carve genuine hexagonal chambers (clipped corners via hexDistance),
   // while static anchor templates keep their exact authored footprint.
@@ -40,7 +34,6 @@ export function carveRoom(
       }
       let s = st.surface;
       if (st.patchAmount > 0 && noise(x * 0.16, y * 0.16) > 1 - st.patchAmount * 2) s = st.patch;
-      if (plywood > 0 && ply(x * 0.09, y * 0.09) < -1 + plywood * 2) s = SURF_PLYWOOD;
       const i = rowOff + x;
       tiles[i] = TILE_FLOOR;
       surface[i] = s;

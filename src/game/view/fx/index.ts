@@ -8,10 +8,9 @@ import * as THREE from 'three/webgpu';
 import type { Quality } from '../../../engine/quality';
 import type { BossAttackInstance, BossPatternId } from '../../../sim/ai/bossChoreography';
 import type { SimEvent } from '../../../sim/events';
-import type { EnemyKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/sim';
-
+import type { ActorLookup } from './actorLookup';
 import { AilmentFx } from './ailments';
 import { AuraMarks } from './auraMarks';
 import {
@@ -24,7 +23,8 @@ import {
   type PhaseShiftShockwaveRenderer,
   type Sector2BossTelegraphRenderer,
 } from './bossTelegraphs';
-import { abilityCue, hazardCue, relicCue } from './cues';
+import { calibrationCue } from './calibrationCue';
+import { abilityCue, affixCue, hazardCue, relicCue } from './cues';
 import type { BossDeathArchetype, DeathChoreographyFrame } from './deathChoreography';
 import {
   type DeathChoreographyCallbacks,
@@ -36,6 +36,7 @@ import { DecalBatch } from './decals';
 import { drawDecoys } from './decoys';
 import { Drops } from './drops';
 import { BLEED, CAPACITY, PAINT_COLOR, PAL, TELEGRAPH } from './fx-tuning';
+import { HeroMarks } from './heroMarks';
 import { levelUpCue } from './levelUpCue';
 import { FlashLights } from './lights';
 import { isSector2BossDeathArchetype, LiveBossTelegraphs } from './liveBossTelegraphs';
@@ -48,6 +49,7 @@ import { createQuarksFx, type QuarksFx } from './quarks';
 import { SectorFx } from './sectors';
 import { type CameraBasis, CosmeticRng } from './shared';
 import { SpriteBatch } from './sprites';
+import { SupportMarks } from './supportMarks';
 import { Telegraphs } from './telegraphs';
 import { Trails } from './trails';
 import { WorldTextLayer } from './worldText';
@@ -59,16 +61,7 @@ export {
   rareDeathVariantForKind,
   type StartDeathChoreographyOptions,
 } from './deathPool';
-/** What the effects need to know about actors (supplied by the actors view). */
-export interface ActorLookup {
-  /** World position of an entity's visual, false when unknown. */
-  position(entity: number, out: { x: number; z: number }): boolean;
-  /** Enemy kind of an entity (alive or corpse), null for the player or unknown. */
-  kind(entity: number): EnemyKind | null;
-  /** True while the entity can still strike (alive, winding up or striking). */
-  canStrike(entity: number): boolean;
-  player: { x: number; z: number; ok: boolean };
-}
+export type { ActorLookup };
 
 export class Fx {
   readonly group = new THREE.Group();
@@ -79,6 +72,8 @@ export class Fx {
   readonly particles: Particles;
   readonly telegraphs = new Telegraphs();
   private auraMarks = new AuraMarks();
+  private readonly heroMarks = new HeroMarks();
+  private readonly supportMarks = new SupportMarks();
   readonly bossTelegraphs: BossTelegraphRenderer;
   readonly sector2Telegraphs: Sector2BossTelegraphRenderer;
   readonly phaseShiftRings: PhaseShiftShockwaveRenderer;
@@ -163,11 +158,13 @@ export class Fx {
   get activeDeathCount() {
     return this.deaths.activeDeathCount;
   }
-  /** *Reduce flashing* also calms the death sequences and switches the flash lights off. */
+  /** *Reduce flashing* also calms the death sequences and attack marks and switches the flash lights off. */
   setReducedMotion(on: boolean, reduceFlashing = false): void {
     this.deaths.reducedMotion = on || reduceFlashing;
+    this.telegraphs.calm = this.liveBoss.calm = this.deaths.reducedMotion;
+    this.decalsAlpha.still.value = this.deaths.reducedMotion ? 1 : 0;
     this.lights.enabled = !reduceFlashing;
-    this.sectors.calm = this.deaths.reducedMotion;
+    this.sectors.calm = this.supportMarks.calm = this.deaths.reducedMotion;
   }
 
   setBossArchetype(archetype: BossDeathArchetype): void {
@@ -226,6 +223,7 @@ export class Fx {
           break;
         case 'swing':
           this.trails.swing(e.x, e.z, e.angle, e.arc, e.range, e.weapon, time);
+          this.heroMarks.onSwing(e, this.trails, time, this.deaths.reducedMotion);
           break;
         case 'shot': {
           const fx = e.x + Math.sin(e.angle) * 0.9;
@@ -400,21 +398,16 @@ export class Fx {
           this.ailments.on(e, m, time, this.deaths.reducedMotion);
           break;
         case 'affix':
-          if (typeof e.x === 'number' && typeof e.z === 'number') {
-            const isStatic = e.affix === 'ferrofluid_surge' || e.affix === 'shielded';
-            P.burst(
-              isStatic ? 'staticSparks' : 'sparks',
-              e.x,
-              0.8,
-              e.z,
-              0,
-              isStatic ? PAL.cyan : PAL.amber,
-              m * 0.75,
-            );
-          }
+          affixCue(e, P, m);
+          break;
+        case 'heroEffect':
+          this.heroMarks.on(e, this.trails, P, this.lights, m, time, this.deaths.reducedMotion);
           break;
         case 'levelUp':
           levelUpCue(look.player, this.trails, P, m, time, this.deaths.reducedMotion);
+          break;
+        case 'vendor':
+          calibrationCue(e, look.stations, this.trails, P, m, time, this.deaths.reducedMotion);
           break;
         case 'passiveProc':
           passiveCue(e.phase, look.player, this.trails, time, this.deaths.reducedMotion);
@@ -442,11 +435,11 @@ export class Fx {
     this.sectors.update(sim, alpha, time);
     this.ailments.update(sim, alpha, time, this.decalsAlpha);
     this.auraMarks.update(sim, alpha, this.decalsAlpha);
+    this.heroMarks.update(sim, alpha, time, this.decalsAlpha, this.decalsAdd, this.deaths.reducedMotion);
+    this.supportMarks.update(sim, alpha, time, this.decalsAlpha);
     this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
     this.propScuffs.update(time, this.decalsAlpha);
-    this.bossTelegraphs.update(time);
-    this.sector2Telegraphs.update(time);
-    this.phaseShiftRings.update(time);
+    this.liveBoss.update(time);
     this.trails.update(time, this.decalsAdd);
     this.drops.update(sim, alpha, time, this.decalsAdd);
     drawDecoys(observeWorld(sim).decoys, cam, this.spritesAdd);
@@ -463,6 +456,7 @@ export class Fx {
 
   clear(): void {
     this.ailments.clear();
+    this.heroMarks.clear();
     this.propScuffs.clear();
     this.deaths.clear();
     this.particles.clear();

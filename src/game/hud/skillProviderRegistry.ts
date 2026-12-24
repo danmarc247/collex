@@ -117,6 +117,10 @@ const SKILL_GLYPHS: Readonly<Record<SkillId, string>> = Object.freeze({
   telemetry_ping: '◎',
   void_shutter: '◐',
   rebar_sweep: '↻',
+  rail_lock: '⬢',
+  return_policy: '⇄',
+  slurry_trench: '◍',
+  capacitor_overdrive: '✦',
 });
 
 const SKILL_TAGS: Readonly<Record<SkillId, readonly string[]>> = Object.freeze({
@@ -137,6 +141,10 @@ const SKILL_TAGS: Readonly<Record<SkillId, readonly string[]>> = Object.freeze({
   telemetry_ping: Object.freeze(['shock', 'scan', 'energy-gain']),
   void_shutter: Object.freeze(['void', 'stagger', 'multi-charge']),
   rebar_sweep: Object.freeze(['corrosive', 'heavy', 'radial']),
+  rail_lock: Object.freeze(['shock', 'delayed', 'stagger']),
+  return_policy: Object.freeze(['reflect', 'defence']),
+  slurry_trench: Object.freeze(['corrosive', 'zone']),
+  capacitor_overdrive: Object.freeze(['buff', 'mobility']),
 });
 
 export function getSkillGlyph(skillId: string): string {
@@ -185,7 +193,7 @@ function buildCatalogItemFromDef(
     cooldownSteps: def.cooldownSteps,
     maxCharges: def.maxCharges,
     range: def.range,
-    aoeRadius: def.delivery === 'radial' ? def.range : undefined,
+    aoeRadius: def.radius ?? (def.delivery === 'radial' ? def.range : undefined),
     damageMult: def.damageMult,
     delivery: def.delivery,
     dodgeCancelable: def.dodgeCancelable,

@@ -431,3 +431,25 @@ derived_violations contains violation if {
 	startswith(edge.to, "src/game/story/")
 	violation := {"rule": "hud-no-story", "severity": "error", "from": edge.from, "to": edge.to, "comment": "HUD must use the story contract."}
 }
+
+derived_violations contains violation if {
+	some edge in object.get(input, "static_dependency_paths", [])
+	startswith(edge.from, "src/game/view/")
+	startswith(edge.to, "src/game/story/")
+	violation := {"rule": "view-no-story", "severity": "error", "from": edge.from, "to": edge.to, "comment": "Views must not know the story runtime."}
+}
+
+derived_violations contains violation if {
+	some edge in object.get(input, "static_dependency_paths", [])
+	startswith(edge.from, "src/game/story/")
+	regex.match(`^src/game/(hud|view)/`, edge.to)
+	violation := {"rule": "story-no-projection", "severity": "error", "from": edge.from, "to": edge.to, "comment": "The story runtime must not know the HUD or the view."}
+}
+
+derived_violations contains violation if {
+	some edge in object.get(input, "static_dependency_paths", [])
+	startswith(edge.from, "src/game/hud/")
+	not regex.match(`^src/game/hud/(character/rigViewport/|debug/|bossName\.ts$|worldMap\.ts$)`, edge.from)
+	startswith(edge.to, "src/game/view/")
+	violation := {"rule": "hud-view-readers-only", "severity": "error", "from": edge.from, "to": edge.to, "comment": "Only the listed HUD files may read view data."}
+}

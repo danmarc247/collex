@@ -191,11 +191,17 @@ describe('hubNpcView — follows the Npc trait of the simulation', () => {
         expect(root.position.z).toBeCloseTo(npc.z, 5);
         expect(Math.cos(root.rotation.y - npc.yaw)).toBeCloseTo(1, 5);
       }
-      return npcs.map((n) => [n.x, n.z]);
+      return npcs.map((n) => ({ id: n.id, x: n.x, z: n.z }));
     };
     const before = check();
-    run(sim, actions(), 90);
-    expect(check()).not.toEqual(before);
+    const walked = new Set<string>();
+    // A bystander rests up to five seconds before its first stroll.
+    for (let i = 0; i < 20; i++) {
+      run(sim, actions(), 30);
+      for (const [k, npc] of check().entries())
+        if (npc.x !== before[k]?.x || npc.z !== before[k]?.z) walked.add(npc.id);
+    }
+    expect([...walked]).toEqual(expect.arrayContaining(createCrew(seed, sim.level.start).map((c) => c.id)));
     view.dispose();
   });
 

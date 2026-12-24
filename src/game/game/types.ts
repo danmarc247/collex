@@ -3,7 +3,8 @@ import type { MusicLoopDriver, MusicState, MusicStateTransition } from '../../en
 import type { TierName } from '../../engine/quality';
 import type { Backend } from '../../engine/renderer';
 import type { Actions, SceneId } from '../../sim/actions';
-import type { Sector2ZoneIdContract, Sector3ZoneIdContract } from '../../sim/content/contracts';
+import type { Sector2ZoneIdContract } from '../../sim/content/contracts';
+import type { Sector3ZoneIdContract } from '../../sim/content/sector3Contracts';
 import type { PrologueHudState, Sector2HudSnapshot, Sector3HudSnapshot } from '../../sim/systems/flow';
 import type { Sector1ZoneId } from '../../sim/systems/sectorProgress';
 import type {
@@ -34,7 +35,7 @@ export interface GameOptions {
   useSaves?: boolean;
   seed: number;
   scene: SceneId | null;
-  /** Start depth from the URL (?depth=): stacks floor or hub sector. Null: stacks floor 1, hub by progress. */
+  /** Start depth from the URL (?depth=): which hub. Null: by progress. */
   depth?: number | null;
   /** Optional zone or tileset override from URL (?zone= or ?tileset=). */
   zone?: string | null;

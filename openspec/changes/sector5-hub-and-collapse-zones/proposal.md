@@ -1,29 +1,19 @@
-# Proposal: Sector V: Signal Collapse & Outpost Hub
+# Proposal: Sector V: Signal Collapse
 
 ## Why
 
-The game requires an immersive Sector V finale ("Signal Collapse") featuring the corrupted Outpost Hub `hub_collapse`, three specialized collapse zones (`splintered_web`, `astrolabe_abyss`, `synaptic_cortex`), and the `wet_room_finale` chamber. Currently, these advanced architectural hazards, tensile fracture mechanisms, rotating astrolabe ring arenas, synaptic surge corridors, and Sector V escalation logic do not exist in the simulation or renderer.
+Sector V needs its own Zones, a route from Outpost V to the finale, and floor hazards that play differently from Sector IV.
 
-## Proposal
+## What Changes
 
-1. **Outpost Hub Collapse (`hub_collapse`)**:
-   - Introduce Outpost Hub `hub_collapse` state, structural integrity decay triggers, fractured navigation waypoints, and escape route routing in `src/sim/`.
-   - Add dynamic hazard emitters, unstable floor tiles, and warning telegraph overlays.
+1. **Zones**: `splintered_web` (overloaded floor), `astrolabe_abyss` (ring beam) and `synaptic_cortex` (surge pulses), each with one hazard on the shared pattern of Sector IV.
+2. **Route**: Zones in order, floors, boss, leaving, death, save and load; the gate of Outpost V to `wet_room_finale`; free roam after an ending.
 
-2. **Collapse Zones (`splintered_web`, `astrolabe_abyss`, `synaptic_cortex`)**:
-   - **`splintered_web`**: Implement tensile fracture hazards, web-like structural collapse telemetry, and stress-strain simulation steps.
-   - **`astrolabe_abyss`**: Implement rotating astrolabe ring arenas with dynamic gravity/orbit shifts and platform alignment checks.
-   - **`synaptic_cortex`**: Implement synaptic surge zones, high-voltage neural arcs, and periodic pulse hazards.
+## Removed from this change on 24 Dec 2026
 
-3. **Wet Room Finale Chamber (`wet_room_finale`)**:
-   - Implement the flooding/pressurized `wet_room_finale` chamber with fluid level accumulation, conduction hazards, and Sector V narrative escalation.
+A decaying Outpost V, and flooding with electric water in the finale. Reasons: design.md, "Withdrawn".
 
 ## Out of Scope
 
-- Full procedural world generation beyond Sector V zones.
-- New third-party packages or non-source asset bundles.
-
-## Rules & Dependencies
-
-- Adheres strictly to `AGENTS.md` and deterministic fixed-step simulation in `src/sim/`.
-- Uses WebGPU/TSL rendering standards.
+- Procedural world generation beyond the Zones of Sector V.
+- New packages or assets.

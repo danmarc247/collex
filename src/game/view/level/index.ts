@@ -53,9 +53,13 @@ import { KeyLight, keyShadowReach } from './lights/keyLight';
 import { LightPool } from './lights/lightPool';
 import { createOutpostHubMount } from './outpostHubMount';
 import { PaintLayer } from './paint/paintLayer';
+import { createPointOfInterestView } from './pointOfInterestView';
 import { createPrologueMarkers, isPrologueCorridorLevel } from './prologueMarkers';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
 import { createLandmarkAnchor, type LandmarkAnchorPart } from './stations/landmarkAnchor';
+import { calmLight } from './stations/lightWallLight';
+import { landmarkLines } from './stations/lightWallReport';
+import { createLightWalls, type LightWallsPart } from './stations/lightWallView';
 import { createPortalVortex } from './stations/portalVortex';
 import { createStations, prefetchStationAssets, type StationsPart } from './stations/stationsView';
 import { resolveTileset, type TilesetSpec } from './tilesets';
@@ -171,6 +175,8 @@ export function createLevelView(
 
   const groundHazards = createGroundHazards(group, level, tileset.id, tileset.whiteMode);
 
+  const pointOfInterest = createPointOfInterestView(group, level);
+
   // Sector III hub landmarks and gallery zone mechanics (nothing outside Sector III).
   const gallery = createGalleryLevelView(group, level);
 
@@ -183,6 +189,7 @@ export function createLevelView(
   let props: PropsPart | null = null;
   let stations: StationsPart | null = null;
   let landmarkAnchor: LandmarkAnchorPart | null = null;
+  let lightWalls: LightWallsPart | null = null;
   let kitMat: THREE.Material | null = null;
   const extraMats: THREE.Material[] = [];
   const propRevealControllers: DitherRevealController[] = [];
@@ -196,6 +203,13 @@ export function createLevelView(
     // Take ownership as soon as the model resolves, even if a sibling loader failed.
     if (disposed) part.dispose();
     else landmarkAnchor = part;
+  };
+
+  const prepareLightWalls = async () => {
+    const lively = ctx.quality.tier !== 'minimal';
+    const part = await createLightWalls(level, tileset, uniforms, mask, { lively });
+    if (disposed) part?.dispose();
+    else lightWalls = part;
   };
 
   const prepareSurfaces = async () => {
@@ -240,7 +254,12 @@ export function createLevelView(
 
   const build = async () => {
     prefetchStationAssets(level);
-    const [loadedProps] = await Promise.all([prepareProps(), prepareLandmark(), prepareSurfaces()]);
+    const [loadedProps] = await Promise.all([
+      prepareProps(),
+      prepareLandmark(),
+      prepareLightWalls(),
+      prepareSurfaces(),
+    ]);
     if (disposed) return;
     if (!floor || !walls || !kitMat) throw new Error('level view: incomplete surface preparation');
     const instantReveal = ctx.testMode || ctx.reducedMotion;
@@ -298,6 +317,7 @@ export function createLevelView(
       freezeStatic(landmarkAnchor.mesh);
       group.add(landmarkAnchor.mesh);
     }
+    for (const m of lightWalls?.meshes ?? []) group.add(m);
     // The station models replace their stand-ins before anything is shown.
     await stations.ready;
     if (disposed) return;
@@ -307,6 +327,9 @@ export function createLevelView(
     group.visible = true;
   };
   const ready = build();
+  const offLandmarks = gameBus.on('debug:landmarks-query', () =>
+    gameBus.emit('debug:landmarks', landmarkLines(level)),
+  );
 
   const handle = (e: SimEvent) => {
     switch (e.type) {
@@ -365,6 +388,7 @@ export function createLevelView(
       ctx.hubOperators = stations?.operatorAnchors;
       if (!outpostHub) ctx.hubCrew = undefined;
       stations?.update(frame.time);
+      lightWalls?.update(uniforms.airTime.value, calmLight(ctx.reducedMotion, ctx.reduceFlashing));
       outpostHub?.update(s, frame);
       if (foundryHub) {
         const s2Zones = s.sector2Progress?.zones;
@@ -380,14 +404,17 @@ export function createLevelView(
         foundryHub.syncDiorama(cleared, capstoneDefeated, frame.dt);
       }
       groundHazards.update(s, events, frame, ctx.reducedMotion);
+      pointOfInterest?.update(s, frame, ctx.reducedMotion);
       gallery?.update(s, ctx.reducedMotion ? 0 : frame.time);
       prologueMarkers?.update(frame.time, ctx.reducedMotion);
     },
     dispose() {
       disposed = true;
+      offLandmarks();
       prologueMarkers?.dispose();
       finaleHall?.dispose();
       groundHazards.dispose();
+      pointOfInterest?.dispose();
       gallery?.dispose();
       foundryHub?.dispose();
       outpostHub?.dispose();
@@ -411,6 +438,7 @@ export function createLevelView(
       props?.dispose();
       stations?.dispose();
       landmarkAnchor?.dispose();
+      lightWalls?.dispose();
       kitMat?.dispose();
       for (const m of extraMats) m.dispose();
       propRevealControllers.length = 0;

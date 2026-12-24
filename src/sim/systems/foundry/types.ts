@@ -1,4 +1,5 @@
 import type { Act2FoundryZoneId } from './constants';
+import type { SupplyEvent } from './consumables';
 import type { HeatShieldTier, Outpost2HubState } from './outpost';
 import type { FoundryHazardPool, FoundryLandmark, FoundryPoolKind } from './profiles';
 import type { FerrofluidSurgePhase, FerrofluidSurgeState } from './tide';
@@ -45,7 +46,8 @@ export type Act2FoundryHazardEvent =
       readonly type: 'heatShieldExpired';
       readonly tick: number;
       readonly previousTier: HeatShieldTier;
-    };
+    }
+  | SupplyEvent;
 
 export interface Act2FoundryHazardState {
   tick: number;

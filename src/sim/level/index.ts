@@ -12,6 +12,7 @@ import { validateLevel } from './validate';
 export { createSimplexNoise2D, generateSector, LevelGenError } from './generate';
 export { HUB_DEFS, hubDefForDepth } from './hubs';
 export { placeName } from './place';
+export { openingHostiles } from './pointsOfInterest';
 export { roomAt, roomInMetres } from './rooms';
 export { levelRoute } from './route';
 export * from './schema';

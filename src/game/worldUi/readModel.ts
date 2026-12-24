@@ -71,7 +71,6 @@ export function buildTerminalReadModel(sim: Sim | null | undefined): TerminalRea
   const kills = clampInt(run?.kills, 0, 999_999, 0);
   const deaths = clampInt(run?.deaths, 0, 999_999, 0);
   const sectorsCleared = clampInt(run?.sectorsCleared, 0, 999, 0);
-  const bestDepth = clampInt(run?.bestDepth, 0, 999, 0);
   const fellFor = clampInt(run?.fellFor, 0, 999_999, 0);
 
   const depth = clampInt(run?.depth, 0, 4, 0);
@@ -111,7 +110,6 @@ export function buildTerminalReadModel(sim: Sim | null | undefined): TerminalRea
     kills,
     deaths,
     sectorsCleared,
-    bestDepth,
     fellFor,
     currentScene: typeof run?.scene === 'string' ? run.scene : 'hub',
     currentSectorNumber,

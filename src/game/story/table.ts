@@ -143,7 +143,6 @@ export const SCENE_KNOTS: Record<string, string> = {
   hub: 'bark_scene_hub',
   tenement: 'bark_scene_tenement',
   foundry: 'bark_scene_foundry',
-  stacks: 'bark_scene_stacks',
   reference: 'bark_scene_reference',
 };
 
@@ -208,7 +207,6 @@ export const BARK_KNOTS = [
   'bark_scene_hub',
   'bark_scene_tenement',
   'bark_scene_foundry',
-  'bark_scene_stacks',
   'bark_scene_reference',
   'bark_exit',
   'bark_vend_brick',

@@ -13,7 +13,6 @@ import {
   BUILD_136_SECTOR_SIZE,
   MAX_SPAWNS,
   SECTOR_PARAMS,
-  STACKS_SCALING,
 } from '../../../src/sim/level/tuning';
 
 const THEMES: readonly SectorTheme[] = ['tenement', 'foundry', 'stacks'];
@@ -25,7 +24,7 @@ function floorCount(level: Level): number {
 }
 
 describe('Sector size', () => {
-  test('Tenement is larger than Build 136 (growing-sectors: 170, Foundry 180, Stacks 186 then 196)', () => {
+  test('Tenement is larger than Build 136 (growing-sectors: 170, Foundry 180, Stacks 196)', () => {
     const ten = buildLevel('tenement', 7, 1);
     expect(ten.w).toBeGreaterThanOrEqual(170);
     expect(ten.h).toBeGreaterThanOrEqual(170);
@@ -39,7 +38,7 @@ describe('Sector size', () => {
       expect(level.h, theme).toBe(level.w);
     }
     expect([SECTOR_PARAMS.tenement.size, SECTOR_PARAMS.foundry.size, SECTOR_PARAMS.stacks.size]).toEqual([
-      170, 180, 186,
+      170, 180, 196,
     ]);
   });
 
@@ -55,19 +54,6 @@ describe('Sector size', () => {
     expect(LevelSchema.safeParse(big).success).toBe(true);
     expect(LevelSchema.safeParse({ ...big, w: 321, h: 321 }).success).toBe(false);
   });
-
-  test('Stacks grow from floor 0 to the capped side and stay there (growing-sectors)', () => {
-    const d0 = buildLevel('stacks', 7, 0);
-    const d1 = buildLevel('stacks', 7, 1);
-    const d6 = buildLevel('stacks', 7, 6);
-    const d30 = buildLevel('stacks', 7, 30);
-    expect(d1.w).toBeGreaterThan(d0.w);
-    expect(d1.w).toBe(STACKS_SCALING.cappedSize);
-    expect(d6.w).toBe(STACKS_SCALING.cappedSize);
-    expect(d30.w).toBe(STACKS_SCALING.cappedSize);
-    expect(d30.h).toBe(d30.w);
-    expect(STACKS_SCALING.cappedSize).toBeLessThanOrEqual(320);
-  });
 });
 
 describe('More places, not emptier ones', () => {
@@ -77,8 +63,7 @@ describe('More places, not emptier ones', () => {
     for (const theme of THEMES) {
       for (const seed of [7, 11, 19]) {
         const depth = theme === 'stacks' ? 1 : 0;
-        const oldSide =
-          theme === 'stacks' ? BUILD_136_SECTOR_SIZE.stacks + depth * 8 : BUILD_136_SECTOR_SIZE[theme];
+        const oldSide = BUILD_136_SECTOR_SIZE[theme];
         const oldLevel = generateSector(theme, seed, depth, oldSide);
         const newLevel = generateSector(theme, seed, depth);
         const oldRooms = oldLevel.rooms.filter((r) => r.kind !== 'corridor');
@@ -93,7 +78,7 @@ describe('More places, not emptier ones', () => {
   for (const theme of THEMES) {
     test(`Still valid: 300 ${theme} seeds pass validation on the first attempt`, () => {
       for (let seed = 1; seed <= 300; seed++) {
-        const depth = theme === 'stacks' ? seed % 7 : 0;
+        const depth = theme === 'stacks' ? 1 : 0;
         const level = generateSector(theme, seed, depth);
         const v = validateLevel(level);
         expect(v.ok, `${theme} seed ${seed} depth ${depth}: ${v.errors[0] ?? ''}`).toBe(true);
@@ -107,7 +92,7 @@ describe('Enemy density does not drop', () => {
   // campaign floors have a fixed total instead (enemy-placement, "Campaign floor total")
   test('Density kept on the Stacks (at least Build 136 enemies per 100 floor cells, or at MAX_SPAWNS)', () => {
     for (const theme of ['stacks'] as const) {
-      for (const depth of [1, 6, 12]) {
+      for (const depth of [1]) {
         const baseline = BUILD_136_DENSITY_PER_100[theme];
         for (const seed of [1, 3, 7, 11, 17]) {
           const level = buildLevel(theme, seed, depth);

@@ -149,7 +149,7 @@ describe('hudSync live enemy nameplates & loot label IDs (PT-02)', () => {
     }
   });
 
-  test('always projects boss even when enemyNameplates is disabled, and raises candidate cap to 24', () => {
+  test('a boss has the panel and no nameplate, with nameplates on or off; at most 24 candidates', () => {
     const sim = createSim({ seed: 19, scene: 'hub' });
     try {
       const focus = { x: sim.level.start.x, z: sim.level.start.z };
@@ -180,18 +180,15 @@ describe('hudSync live enemy nameplates & loot label IDs (PT-02)', () => {
 
       const patchOn = sync.build(sim, [], rig, focus, vp, 1 / 60);
       const barsOn = (patchOn.enemyBars ?? []) as EnemyBarView[];
-      // 24 non-boss candidates + 1 boss always projected
-      expect(barsOn.filter((b) => !b.boss).length).toBe(24);
-      expect(barsOn.some((b) => b.id === (boss as number) && b.boss)).toBe(true);
+      expect(barsOn.length).toBe(24);
+      expect(barsOn.some((b) => b.id === (boss as number))).toBe(false);
+      expect(patchOn.boss).toMatchObject({ level: 7, hp: 1400, maxHp: 1400 });
 
-      // Toggle nameplates OFF: non-boss bars are suppressed, boss stays projected
       enabled = false;
       const patchOff = sync.build(sim, [], rig, focus, vp, 1 / 60);
       const barsOff = (patchOff.enemyBars ?? []) as EnemyBarView[];
-      expect(barsOff.length).toBe(1);
-      expect(barsOff[0]?.id).toBe(boss as number);
-      expect(barsOff[0]?.boss).toBe(true);
-      expect(barsOff[0]?.hasEnergy).toBe(true);
+      expect(barsOff.length).toBe(0);
+      expect(patchOff.boss).toMatchObject({ level: 7, hp: 1400, maxHp: 1400 });
     } finally {
       destroySim(sim);
     }

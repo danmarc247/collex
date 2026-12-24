@@ -2,10 +2,12 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Off the path | Planned check in `tests/unit/sim/fieldEncounters.test.ts` | Collex-lmux | Pending |
-| Trial Zones only | Planned check in `tests/unit/sim/fieldEncounters.test.ts` | Collex-lmux | Pending |
-| Optional | Planned check in `tests/unit/sim/fieldEncounters.test.ts` | Collex-lmux | Pending |
-| Guards dead | Planned check in `tests/unit/sim/fieldEncounters.test.ts` | Collex-lmux | Pending |
-| Take it | Planned check in `tests/unit/sim/fieldEncounters.test.ts` | Collex-lmux | Pending |
-| Leave it | Planned check in `tests/unit/sim/fieldEncounters.test.ts` | Collex-lmux | Pending |
-| Walk past | Planned check in `tests/unit/sim/fieldEncounters.test.ts` | Collex-lmux | Pending |
+| Off the path | `tests/unit/level/pointsOfInterest.test.ts` | Collex-lmux | Vitest passed 2026-12-24 (working tree on bd878a8f) — every floor of both trial Zones holds one point on 100 seeds |
+| Trial Zones only | `tests/unit/level/pointsOfInterest.test.ts` | Collex-lmux | Vitest passed 2026-12-24 (working tree on bd878a8f) — every other Zone keeps its floors unchanged on 100 seeds |
+| Optional | `tests/unit/sim/pointsOfInterest.test.ts` | Collex-lmux | Vitest passed 2026-12-24 (working tree on bd878a8f) — a floor with an untouched offer opens its exit as usual |
+| Guards dead | `tests/unit/sim/pointsOfInterest.test.ts` | Collex-lmux | Vitest passed 2026-12-24 (working tree on bd878a8f) — the store opens with the last guard and drops one item and one stim · a store pays once per Zone run |
+| Take it | `tests/unit/sim/pointsOfInterest.test.ts` | Collex-lmux | Vitest passed 2026-12-24 (working tree on bd878a8f) — item in the bag, Friction +10, one elite pack awake within 12 m, in both trial Zones |
+| Leave it | `tests/unit/sim/pointsOfInterest.test.ts` | Collex-lmux | Vitest passed 2026-12-24 (working tree on bd878a8f) — walking up to the offer and away wakes nothing and costs nothing |
+| Walk past | `tests/unit/sim/pointsOfInterest.test.ts` and `tests/browser/pointOfInterest.browser.test.ts` | Collex-lmux | Vitest passed 2026-12-24 (working tree on bd878a8f), unit and Chromium — the point is noticed at 15 m and stays noticed · the map shows a marker for each kind and a grey cross once used |
+
+Not verified: owner playtest (4.4), the running game by hand, and WebGPU. The browser tests ran on Chromium.

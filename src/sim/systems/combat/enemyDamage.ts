@@ -25,6 +25,7 @@ import type { HitOpts } from '../hitOpts';
 import { emit, must, run, type SimInternal } from '../internal';
 import { damageShareAgainst } from '../levelGap';
 import { leechLife, siphonLife } from '../playerRecovery';
+import { isFixed } from '../supportRoles/state';
 import { applyCombatAilmentToEnemy, resolveCombatTilesetId } from './ailments';
 import { emitAudioEvent } from './audio';
 import { checkBossPhase } from './bossPhase';
@@ -374,7 +375,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     if (!sim.world.has(e) || !e.has(Enemy)) return amount;
   }
   // Knockback, scaled down for heavy bodies.
-  if (o.knockback > 0) {
+  if (o.knockback > 0 && !isFixed(sim.world, e)) {
     const k = o.knockback / Math.sqrt(Math.max(1, S.staggerResist)) / (E.elite ? 1.3 : 1);
     moveEnemy(sim.nav, pos, o.dirX * k, o.dirZ * k, must(e.get(Body)).radius);
     e.set(Position, pos);

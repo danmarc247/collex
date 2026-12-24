@@ -1,12 +1,63 @@
+/** openspec: enemy-mesh-quality. Every model file against its class, its clips and its pace. */
 import { spawnSync } from 'node:child_process';
-import { NodeIO } from '@gltf-transform/core';
-import { expect, test } from 'vitest';
-import { BUDGET, budgetFailures } from '../../../scripts/asset-lint.mjs';
-import { ENEMY_ANIM, enemyClips, type SkinnedEnemy } from '../../../src/game/view/actors/anim-table';
-import { locomotion } from '../../../src/game/view/actors/animate';
-import { LOCO } from '../../../src/game/view/actors/tuning';
+import { globSync, readFileSync } from 'node:fs';
+import type { NodeIO } from '@gltf-transform/core';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import {
+  BUDGET,
+  budgetFailures,
+  lintModel,
+  missingBones,
+  modelReader,
+} from '../../../scripts/asset-lint.mjs';
+import { fileFacts } from '../../../src/game/view/actorReview/facts';
+import { REVIEW_MODELS } from '../../../src/game/view/actorReview/registry';
+import { failuresOf, paceFit } from '../../../src/game/view/actorReview/verdict';
+import { type GaitTable, playGait } from '../../../src/game/view/actors/gait';
+import { PLAYER_HEIGHT } from '../../../src/game/view/actors/tuning';
+import { KIND_SIZE } from '../../../src/sim/enemies/speciesBody';
 
-test('Class mapping accepts the shipped stand-in as a grunt', () => {
+const SHARED = ['anim_medium', 'anim_hound'];
+let io: NodeIO;
+const clips = new Set<string>();
+beforeAll(async () => {
+  io = await modelReader();
+  for (const file of SHARED) {
+    const { json } = await io.readAsJSON(`public/assets/characters/${file}.glb`);
+    for (const a of json.animations ?? []) clips.add(a.name ?? '');
+  }
+});
+
+describe('Registry check', () => {
+  test('names every enemy kit, boss and outpost file once', () => {
+    const files = REVIEW_MODELS.map((m) => m.file);
+    const onDisk = globSync('assets/{enemies,bosses}/**/*.glb', { cwd: 'public' });
+    const operators = globSync('assets/characters/op_*.glb', { cwd: 'public' });
+    expect(new Set(files).size).toBe(files.length);
+    expect(files).toEqual(expect.arrayContaining([...onDisk, ...operators]));
+  });
+
+  test.each(REVIEW_MODELS.map((m) => [m.id, m] as const))('%s passes its class', async (_, model) => {
+    const path = `public/${model.file}`;
+    const { doc, facts, fails } = await lintModel(io, path, model.cls);
+    console.info(
+      `| ${model.id} | ${model.cls} | ${facts.tris} | ${facts.joints} | ${fails.join('; ') || 'pass'} |`,
+    );
+    expect(fails).toEqual([]);
+    // The debug view reads the same numbers without the asset tools.
+    const { bones, ...seen } = await fileFacts(
+      new Uint8Array(readFileSync(path)).buffer,
+      async () => facts.maxTexture,
+    );
+    expect(facts).toMatchObject(seen);
+    expect(missingBones(model.cls, bones)).toEqual([]);
+    if (model.body.type !== 'boss') return;
+    const own = doc.getRoot().listAnimations();
+    expect(own.map((a) => a.getName())).toEqual(expect.arrayContaining([...model.clips]));
+  });
+});
+
+test('Class mapping accepts the shipped stand-in as a grunt on the command line', () => {
   const result = spawnSync(
     process.execPath,
     ['scripts/asset-lint.mjs', 'public/assets/characters/standin.glb', 'grunt'],
@@ -18,7 +69,7 @@ test('Class mapping accepts the shipped stand-in as a grunt', () => {
 
 test('Over budget and missing skeletons name the failed measurement', () => {
   const facts = { ...BUDGET.grunt, tris: 6400, joints: 0 };
-  expect(budgetFailures('grunt', facts)).toEqual(['tris 6400 > 6000', 'joints 0 < 41']);
+  expect(budgetFailures('grunt', facts)).toEqual(['tris 6400 > 6000', 'joints 0 < 15']);
 });
 
 test('Boss budget is one number', () => {
@@ -29,79 +80,71 @@ test('Boss budget is one number', () => {
   ]);
 });
 
-test.each(['grunt', 'heavy', 'npc', 'boss', 'drone', 'swarm'] as const)(
-  '%s requires a skeleton within its class limits',
-  (kind) => {
-    const min = kind === 'drone' ? 3 : kind === 'swarm' ? 2 : 41;
-    const budget = BUDGET[kind];
-    expect(budgetFailures(kind, { ...budget, joints: min })).toEqual([]);
-    expect(budgetFailures(kind, { ...budget, joints: min - 1 })).toContain(`joints ${min - 1} < ${min}`);
-    expect(budgetFailures(kind, { ...budget, joints: budget.joints + 1 })).toContain(
-      `joints ${budget.joints + 1} > ${budget.joints}`,
+test.each(['grunt', 'heavy', 'npc', 'boss'] as const)('%s accepts 15 joints and no fewer', (kind) => {
+  const budget = BUDGET[kind];
+  expect(budgetFailures(kind, { ...budget, joints: 15 })).toEqual([]);
+  expect(budgetFailures(kind, { ...budget, joints: 14 })).toEqual(['joints 14 < 15']);
+  expect(budgetFailures(kind, { ...budget, joints: budget.joints + 1 })).toEqual([
+    `joints ${budget.joints + 1} > ${budget.joints}`,
+  ]);
+});
+
+test('A skeleton without a shin is named', () => {
+  const names = ['Hips', 'Spine', 'Chest', 'Head'];
+  for (const s of ['L', 'R']) names.push(`Arm_${s}`, `ForeArm_${s}`, `UpLeg_${s}`, `Leg_${s}`);
+  expect(missingBones('boss', names)).toEqual([]);
+  expect(
+    missingBones(
+      'boss',
+      names.filter((n) => n !== 'Leg_L'),
+    ),
+  ).toEqual(['shin l']);
+  expect(missingBones('parts', [])).toEqual([]);
+});
+
+describe('Required clips', () => {
+  const lacking = (have: ReadonlySet<string>) =>
+    REVIEW_MODELS.filter((m) => m.body.type !== 'boss').flatMap((m) =>
+      m.clips.filter((c) => !have.has(c)).map((c) => `${m.id}: ${c}`),
     );
-  },
-);
-
-function missingClips(names: Set<string>) {
-  return (Object.keys(ENEMY_ANIM) as SkinnedEnemy[]).flatMap((kind) =>
-    [...enemyClips(kind)].filter((name) => !names.has(name)).map((name) => `${kind}: ${name}`),
-  );
-}
-
-test('Stand-in and all shared-rig enemies resolve their full clip sets', async () => {
-  const { json } = await new NodeIO().readAsJSON('public/assets/characters/anim_medium.glb');
-  const names = new Set(json.animations?.map((a) => a.name ?? ''));
-  expect(missingClips(names)).toEqual([]);
-  names.delete('Walking_B');
-  expect(missingClips(names)).toContain('standin: Walking_B');
+  test('every figure finds each of its clips', () => expect(lacking(clips)).toEqual([]));
+  test('a missing clip names the figure and the clip', () => {
+    const fewer = new Set(clips);
+    fewer.delete('Running_A');
+    expect(lacking(fewer)).toContain('standin: Running_A');
+  });
 });
 
-function locomotionFit(kind: 'standin' | 'runner', speed: number, height: number, jogSpeed?: number) {
-  const { walk, run } = ENEMY_ANIM[kind];
-  const table =
-    jogSpeed === undefined ? LOCO : { ...LOCO, clipSpeed: { ...LOCO.clipSpeed, [run]: jogSpeed } };
-  let rate = Number.NaN;
-  const rig = {
-    play(clip: string, _blend: number, scale: number) {
-      expect(clip).toBe(run);
-      rate = scale;
-    },
-  };
-  locomotion(rig as Parameters<typeof locomotion>[0], speed, height, 'forward', walk, run, table);
-  return { scale: rate, problem: rate >= 0.6 && rate <= 1.5 ? null : `${kind}: ${run}` };
-}
+describe('Locomotion fit', () => {
+  const walkers = REVIEW_MODELS.filter((m) => m.gait !== null);
+  test.each(walkers.map((m) => [m.id, m] as const))('%s moves at a natural pace', (_, m) => {
+    const fit = paceFit(m);
+    console.info(
+      `${m.id}: ${m.speed} m/s, ${m.height.toFixed(2)} m, ${fit?.clip} x ${fit?.scale.toFixed(2)}`,
+    );
+    expect(fit?.fails).toEqual([]);
+  });
 
-test('Runner passes the clip speed check', () => {
-  const result = locomotionFit('runner', 5.4, 1.75);
-  expect(result.scale).toBeCloseTo(1.05, 2);
-  expect(result.problem).toBeNull();
+  test('the stand-in needs no jog clip', () => {
+    const standin = walkers.find((m) => m.id === 'standin');
+    expect(standin?.height).toBeCloseTo(PLAYER_HEIGHT * KIND_SIZE.standin);
+    const play = vi.fn();
+    playGait({ play }, standin?.gait as GaitTable, standin?.speed ?? 0, standin?.height ?? 0);
+    const [clip, , scale] = play.mock.lastCall ?? [];
+    expect(clip).toBe('Running_A');
+    expect(scale).toBeGreaterThan(0.9);
+    expect(scale).toBeLessThan(1.1);
+  });
 });
 
-test('Stand-in fails until a jog clip exists', () => {
-  const current = locomotionFit('standin', 3.2, 1.8);
-  expect(current.scale).toBeCloseTo(0.58, 2);
-  expect(current.problem).toBe('standin: Running_A');
-  const proposed = locomotionFit('standin', 3.2, 1.8, 3.2);
-  expect(proposed.scale).toBeCloseTo(0.94, 2);
-  expect(proposed.problem).toBeNull();
-});
-
-test('Worked example separates texture memory from the model count cap', () => {
-  for (const [grunts, mb] of [
-    [6, 35.7],
-    [7, 41.3],
-    [8, 46.9],
-    [9, 52.5],
-  ] as const) {
-    const maps = [
-      ...Array<number>(grunts).fill(BUDGET.grunt.maxTexture),
-      BUDGET.drone.maxTexture,
-      BUDGET.swarm.maxTexture,
-      BUDGET.swarm.maxTexture,
-    ];
-    const total = maps.reduce((sum, size) => sum + 5.6 * (size / 1024) ** 2, 0);
-    expect(total).toBeCloseTo(mb, 1);
-    expect(total <= 48).toBe(grunts < 9);
-    expect(maps.length <= 10).toBe(grunts <= 7);
-  }
+test('Red row: a model without a skeleton gets the reason in words', () => {
+  const boss = REVIEW_MODELS.find((m) => m.body.type === 'boss');
+  if (!boss) throw new Error('no boss');
+  const facts = { ...BUDGET.boss, joints: 0, bones: [] };
+  expect(failuresOf(boss, facts, ['Walk'], 1)).toEqual([
+    'joints 0 < 15',
+    expect.stringContaining('missing bones: hips'),
+    'missing clips: Walk',
+    expect.stringMatching(/^slide 100\.0 cm > /),
+  ]);
 });

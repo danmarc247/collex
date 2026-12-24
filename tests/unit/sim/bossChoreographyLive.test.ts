@@ -320,12 +320,17 @@ test('live boss sync leaves manual previews alone and clears each departed secto
   const sim = refSim(42);
   const calls: string[] = [];
   const view = new LiveBossTelegraphs(
-    { syncAttack: () => calls.push('first'), clear: () => calls.push('clear first') },
-    { syncLiveTelegraph: () => calls.push('second'), clear: () => calls.push('clear second') },
+    { syncAttack: () => calls.push('first'), update: () => {}, clear: () => calls.push('clear first') },
+    {
+      syncLiveTelegraph: () => calls.push('second'),
+      update: () => {},
+      clear: () => calls.push('clear second'),
+    },
     {
       sync: (rings) => {
         if (!rings) calls.push('reset rings');
       },
+      update: () => {},
     },
   );
   view.sync(observeWorld(sim));

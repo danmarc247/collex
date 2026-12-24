@@ -1,4 +1,5 @@
 import type { Act2FoundryZoneId } from './constants';
+import { consumablesUpToTier, type Outpost2RestockItemDef } from './consumables';
 
 export const OUTPOST2_OPERATOR_IDS = ['supply_quartermaster', 'furnace_calibrator', 'armor_smith'] as const;
 export type Outpost2OperatorId = (typeof OUTPOST2_OPERATOR_IDS)[number];
@@ -6,15 +7,6 @@ export type Outpost2OperatorId = (typeof OUTPOST2_OPERATOR_IDS)[number];
 export type Outpost2RestockTier = 1 | 2 | 3;
 export type HeatShieldTier = 0 | 1 | 2 | 3;
 export type ActiveHeatShieldTier = 1 | 2 | 3;
-
-export interface Outpost2RestockItemDef {
-  readonly id: string;
-  readonly name: string;
-  readonly tier: Outpost2RestockTier;
-  readonly category: 'coolant' | 'traction' | 'condenser' | 'stim';
-  readonly creditCost: number;
-  readonly maxStack: number;
-}
 
 export interface Outpost2RestockTierDef {
   readonly tier: Outpost2RestockTier;
@@ -25,12 +17,6 @@ export interface Outpost2RestockTierDef {
   readonly unlockedConsumables: readonly Outpost2RestockItemDef[];
 }
 
-/**
- * What the supply counter sells on every tier. Empty: an item is added here once it has an effect of
- * its own (Collex-dj1g). The merchant sells the normal stim.
- */
-const OUTPOST2_CONSUMABLES: readonly Outpost2RestockItemDef[] = [];
-
 export const OUTPOST2_RESTOCK_TIERS: Readonly<Record<Outpost2RestockTier, Outpost2RestockTierDef>> = {
   1: {
     tier: 1,
@@ -38,7 +24,7 @@ export const OUTPOST2_RESTOCK_TIERS: Readonly<Record<Outpost2RestockTier, Outpos
     upgradeCostFromPrev: 0,
     repairDiscountPct: 0,
     maxCalibrationTier: 1,
-    unlockedConsumables: OUTPOST2_CONSUMABLES,
+    unlockedConsumables: consumablesUpToTier(1),
   },
   2: {
     tier: 2,
@@ -46,7 +32,7 @@ export const OUTPOST2_RESTOCK_TIERS: Readonly<Record<Outpost2RestockTier, Outpos
     upgradeCostFromPrev: 120,
     repairDiscountPct: 15,
     maxCalibrationTier: 2,
-    unlockedConsumables: OUTPOST2_CONSUMABLES,
+    unlockedConsumables: consumablesUpToTier(2),
   },
   3: {
     tier: 3,
@@ -54,7 +40,7 @@ export const OUTPOST2_RESTOCK_TIERS: Readonly<Record<Outpost2RestockTier, Outpos
     upgradeCostFromPrev: 260,
     repairDiscountPct: 30,
     maxCalibrationTier: 3,
-    unlockedConsumables: OUTPOST2_CONSUMABLES,
+    unlockedConsumables: consumablesUpToTier(3),
   },
 };
 
@@ -124,6 +110,8 @@ export interface Outpost2HubState {
   repairCount: number;
   operatorInteractions: Record<Outpost2OperatorId, number>;
   heatShield: HeatShieldCalibrationState;
+  /** Steps the worn traction cleats still last; missing while none are worn. */
+  cleatSteps?: number;
 }
 
 export interface Outpost2ActionResult<T = Record<string, never>> {

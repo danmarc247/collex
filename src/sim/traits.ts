@@ -30,8 +30,6 @@ export const Run = trait({
   streakSteps: 0,
   deaths: 0,
   sectorsCleared: 0,
-  /** Deepest endless floor reached. */
-  bestDepth: 0,
   /** Furthest outpost reached (hub depth 0 to 4); replaying a zone does not raise it. */
   outpost: 0,
   /** Telemetry log: times the player "fell for" a staged trap (opened a too-convenient drop, etc.). */

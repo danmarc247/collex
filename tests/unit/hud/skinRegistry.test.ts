@@ -450,6 +450,7 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
       'play.level-up',
       'play.slow-notice',
       'play.proving',
+      'play.point',
       'play.status',
       'play.bars',
       'play.meters',

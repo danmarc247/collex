@@ -278,8 +278,8 @@ describe('Paradox forge', () => {
     const gate = must(sim.level.stations.find((s) => s.kind === 'gate'));
     placePlayer(sim, gate.x, gate.z);
     step(sim, actions());
-    step(sim, actions({ commands: [{ type: 'travel', to: 'stacks' }] }));
-    expect(runState(sim).scene).toBe('stacks');
+    step(sim, actions({ commands: [{ type: 'travel', to: 'foundry' }] }));
+    expect(runState(sim).scene).toBe('foundry');
     step(sim, actions({ commands: [{ type: 'travel_hub', hubId: hub }] }));
     expect(runState(sim)).toMatchObject({ scene: 'hub', depth: 4, friction: 15 });
 

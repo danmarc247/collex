@@ -154,7 +154,6 @@ export interface EnemyBarEntry {
   readonly y: number;
   readonly pct: number;
   readonly elite: boolean;
-  readonly boss: boolean;
   readonly name: string;
 }
 
@@ -190,7 +189,7 @@ export interface HudCurrenciesView {
 
 /** Read-only HUD view-model slice for the bottom-centre interact prompt. */
 export interface HudPromptView {
-  readonly prompt: { readonly station: StationKind; readonly text: string } | null;
+  readonly prompt: { readonly station?: StationKind; readonly text: string } | null;
   readonly conversation?: Pick<StoryDialogSnapshot, 'mustAnswer'> | null;
 }
 
@@ -215,7 +214,6 @@ export interface HudReadonlySnapshot extends HudVitalsView, HudCurrenciesView, H
     readonly deaths: number;
     readonly fellFor: number;
     readonly sectorsCleared: number;
-    readonly bestDepth: number;
   };
   readonly map: {
     readonly w: number;

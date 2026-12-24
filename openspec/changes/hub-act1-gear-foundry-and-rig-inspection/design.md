@@ -11,10 +11,11 @@
    - Unlocked weapons glow with neon sodium/cyan highlights; locked silhouettes render as dim wireframe/metallic placeholders.
    - Fully compatible with `?forceWebGL=1` (WebGL 2 fallback).
 
-3. **Rig Inspection Pad & Character Sheet Integration**:
-   - Floor pad mesh placed adjacent to Dr. Maren Solis in Outpost-04 (`projection_sanctuary`).
-   - Interaction trigger opens the 3-column Character Sheet directly into Rig Calibration & 3D K-04 Viewport mode (`src/game/hud/characterSheet.ts`).
+3. **Rig Inspection Pad**:
+   - Floor pad beside Dr. Solis in Outpost-04. The interact key opens the character sheet, which starts on the character with the 3D rig.
+   - The pad lies inside the reach of Dr. Solis' station. Options: move the pad, shrink the reach of the station, or let the pad win inside its circle. Chosen: the pad wins, so nothing moves and the talk still opens one step beside it.
 
-4. **Visual & HUD Feedback**:
-   - Diegetic spark/servo particle burst triggered via WebGPU TSL point clusters on successful calibration level increments.
-   - HUD floating stat delta reporting (`rollCounter` style toast/counter).
+4. **Feedback of a calibration**:
+   - The event of the sale names the station; the view finds the bench in the level. No position goes through the simulation.
+   - The panel compares calibration levels between two states, so it works at every bench and for worn and carried items. It clears when the panel closes.
+   - Calibration happens at the bench, not in the character sheet, so the numbers stand in the bench panel.

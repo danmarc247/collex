@@ -30,6 +30,7 @@ import { expirePaint } from './systems/paint';
 import { pendingHitStep } from './systems/pendingHits';
 import { decoyStep, playerStep, stimStep } from './systems/player';
 import { stimInjected } from './systems/playerRecovery';
+import { pointStep } from './systems/pointOfInterest';
 import { projectileStep } from './systems/projectiles';
 import { explosionStep } from './systems/props';
 import { type ProvingPlayerInput, stepProvingBay } from './systems/provingBay';
@@ -46,6 +47,12 @@ import { isFoundryGround } from './zones/foundryGround';
 
 export type { SimSummary } from './sim';
 export { STEP } from './sim';
+
+const CONSUMABLE_CUES = {
+  coolantUsed: 'coolant_used',
+  cleatsOn: 'cleats_on',
+  cleatsOff: 'cleats_off',
+} as const;
 
 const worldPrevInteract = new WeakMap<object, boolean>();
 
@@ -177,6 +184,18 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
               value: hev.previousTier,
             });
             break;
+          case 'coolantUsed':
+          case 'cleatsOn':
+          case 'cleatsOff':
+            emit(s, {
+              type: 'hazard',
+              kind: CONSUMABLE_CUES[hev.type],
+              zoneId: hazardRes.zoneId,
+              x: pos.x,
+              z: pos.z,
+              value: hev.left,
+            });
+            break;
         }
       }
       if (hazardRes.burnBuildup > 0) {
@@ -276,7 +295,8 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     mod.onStep?.(s);
   }
   interactStep(s, actions);
-  if (interactPressed && !s.traveled) {
+  const pointTookInteract = pointStep(s, interactPressed && !s.traveled);
+  if (interactPressed && !s.traveled && !pointTookInteract) {
     const r = run(s.world);
     const stationHasPriority = r.nearStation !== '' && (r.nearStation !== 'exit' || r.exitOpen);
     if (r.flow === 'playing' && !stationHasPriority) {

@@ -91,7 +91,6 @@ export function bountiesKey(sim: Sim): string {
     run?.depth ?? 0,
     run?.level ?? 1,
     run?.sectorsCleared ?? 0,
-    run?.bestDepth ?? 0,
     run?.deaths ?? 0,
     run?.friction ?? 0,
     zoneSig,

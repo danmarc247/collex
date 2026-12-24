@@ -37,6 +37,8 @@ export interface AutoplayBotState {
   target: AutoplayTarget | null;
   /** Consecutive volleys at one target without a hit. */
   missedShots?: { target: string; count: number };
+  /** Steps out of reach of a near, awake enemy since the last hit. Above `PATIENCE_TICKS` the bot presses the attack. */
+  ticksWithoutHit: number;
   kills: number;
   pickups: number;
   /** Internal deterministic navigation & bookkeeping state. */

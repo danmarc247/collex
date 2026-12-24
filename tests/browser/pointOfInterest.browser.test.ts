@@ -1,0 +1,171 @@
+/** Map marker, offer card and signs of the points of interest (openspec: zone-points-of-interest). */
+import * as THREE from 'three/webgpu';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { createCameraRig } from '../../src/game/camera';
+import { createHud, createHudStore } from '../../src/game/hud';
+import { pointMarkers } from '../../src/game/hud/minimap/pointMarker';
+import type { HudIntents } from '../../src/game/hud/state';
+import { createHudSync } from '../../src/game/hudSync';
+import { createPointOfInterestView } from '../../src/game/view/level/pointOfInterestView';
+import { noActions } from '../../src/sim/actions';
+import { createSim, destroySim } from '../../src/sim/create';
+import { type ObservedPoint, observeWorld } from '../../src/sim/observations';
+import { step } from '../../src/sim/step';
+import { deploySector1Zone } from '../../src/sim/systems/flow';
+import type { SimInternal } from '../../src/sim/systems/internal';
+import { createPrologueState } from '../../src/sim/systems/prologueOnboarding';
+import { Enemy, Position, PrevPosition } from '../../src/sim/traits';
+
+const STORE = [0xff, 0xb3, 0x47] as const;
+const OFFER = [0xff, 0x6b, 0xd6] as const;
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+let host: HTMLElement;
+const cleanups: (() => void)[] = [];
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.append(host);
+});
+afterEach(() => {
+  for (const clean of cleanups.splice(0)) clean();
+  host.remove();
+});
+
+function enter(kind: 'store' | 'offer') {
+  for (let seed = 1; seed < 40; seed++) {
+    const sim = createSim({ seed }) as SimInternal;
+    sim.prologue = createPrologueState({ skipPrologue: true });
+    deploySector1Zone(sim, 'subdeck_media', { floorIndex: 1, ignoreZoneLocks: true });
+    if (sim.level.point?.kind === kind) {
+      cleanups.push(() => destroySim(sim));
+      for (const e of [...sim.world.query(Enemy)])
+        if (e.get(Enemy)?.pack !== sim.level.point?.pack) e.destroy();
+      return { sim, point: sim.level.point };
+    }
+    destroySim(sim);
+  }
+  throw new Error(`no ${kind}`);
+}
+
+function mount(sim: SimInternal) {
+  const store = createHudStore();
+  const hud = createHud(host, store, new Proxy({}, { get: () => () => {} }) as HudIntents);
+  cleanups.push(() => hud.dispose());
+  const sync = createHudSync(new THREE.Vector3());
+  const rig = createCameraRig(1);
+  return async (at: { x: number; z: number }) => {
+    const pos = { x: at.x, z: at.z };
+    sim.player?.set(Position, pos);
+    sim.player?.set(PrevPosition, pos);
+    step(sim, noActions());
+    await sleep(60); // the map redraws at most every 50 ms
+    const patch = sync.build(sim, sim.events, rig, pos, { w: 1280, h: 720 }, 1 / 60);
+    store.setState({ flow: 'playing', ...patch });
+  };
+}
+
+/** Pixels of about this colour on the corner map. */
+function count([r, g, b]: readonly [number, number, number]): number {
+  const map = host.querySelector<HTMLCanvasElement>('[data-testid="hud-minimap"]');
+  const data = map?.getContext('2d')?.getImageData(0, 0, map.width, map.height).data ?? [];
+  let n = 0;
+  for (let i = 0; i < data.length; i += 4)
+    if (
+      Math.abs((data[i] ?? 0) - r) < 14 &&
+      Math.abs((data[i + 1] ?? 0) - g) < 14 &&
+      Math.abs((data[i + 2] ?? 0) - b) < 14
+    )
+      n++;
+  return n;
+}
+
+test.each([
+  ['store', STORE],
+  ['offer', OFFER],
+] as const)('Walk past: the marker of a %s appears at 15 m and stays', async (kind, color) => {
+  const { sim, point } = enter(kind);
+  const show = mount(sim);
+  await show({ x: point.x + 400, z: point.z });
+  expect(observeWorld(sim).point?.seen).toBe(false);
+  const before = count(color);
+  await show({ x: point.x + 15, z: point.z });
+  const near = count(color);
+  expect(near).toBeGreaterThan(before + 4);
+  await show({ x: point.x + 400, z: point.z });
+  await show({ x: point.x + 13, z: point.z });
+  expect(count(color)).toBeGreaterThan(before + 4);
+});
+
+test('a used store turns into a grey cross on the map', async () => {
+  const { sim, point } = enter('store');
+  const show = mount(sim);
+  await show({ x: point.x + 15, z: point.z });
+  const open = count(STORE);
+  for (const e of [...sim.world.query(Enemy)]) e.destroy();
+  await show({ x: point.x + 15, z: point.z });
+  await show({ x: point.x + 15, z: point.z });
+  expect(observeWorld(sim).point?.used).toBe(true);
+  expect(count(STORE)).toBeLessThan(open);
+  // The thin cross has few pixels of its full colour, so the marker itself is checked.
+  expect(pointMarkers(observeWorld(sim).point)).toMatchObject([{ shape: 'cross', color: '#8a929b' }]);
+});
+
+test('the offer shows its item and its price before anything happens', async () => {
+  const { sim, point } = enter('offer');
+  const show = mount(sim);
+  await show({ x: point.x + 15, z: point.z });
+  const card = () => host.querySelector<HTMLElement>('[data-testid="point-card"]');
+  expect(card()?.hidden).toBe(true);
+  await show({ x: point.x + 1.2, z: point.z });
+  const seen = observeWorld(sim).point as ObservedPoint;
+  expect(card()?.hidden).toBe(false);
+  expect(card()?.textContent).toContain(seen.item?.name);
+  expect(card()?.querySelectorAll('.tt-lines li').length).toBeGreaterThan(0);
+  expect(card()?.textContent).toContain(`adds 10 Friction and wakes an elite pack of ${seen.ambush}`);
+  expect(host.querySelector('[data-testid="hud-prompt"]')?.textContent).toMatch(/Take the item and trigger/);
+  const box = card()?.getBoundingClientRect();
+  expect(box?.right).toBeLessThanOrEqual(innerWidth);
+  expect(box?.bottom).toBeLessThanOrEqual(innerHeight);
+});
+
+test('signs: guards carry arrows, the lock opens, and reduced motion stands still', () => {
+  const { sim, point } = enter('store');
+  const view = createPointOfInterestView(new THREE.Group(), sim.level);
+  if (!view) throw new Error('no view');
+  cleanups.push(() => view.dispose());
+  const frame = (time: number) => ({ tick: 1, alpha: 1, time, dt: 1 / 60, focus: point, azimuth: 0 });
+  const arrows = () =>
+    view.group.children.filter((c) => c.name.startsWith('guard_mark') && c.visible) as THREE.Mesh[];
+  const height = () => arrows()[0]?.position.y;
+  view.update(sim, frame(0), true);
+  expect(arrows()).toHaveLength(observeWorld(sim).point?.guards.length ?? -1);
+  const still = height();
+  view.update(sim, frame(0.5), true);
+  expect(height()).toBe(still);
+  view.update(sim, frame(0.5), false);
+  expect(height()).not.toBe(still);
+  const shackle = view.group.getObjectByName('lock_shackle');
+  const closed = shackle?.position.y ?? 0;
+  for (const e of [...sim.world.query(Enemy)]) e.destroy();
+  step(sim, noActions());
+  view.update(sim, frame(1), true);
+  expect(arrows()).toHaveLength(0);
+  expect(shackle?.position.y).toBeGreaterThan(closed);
+});
+
+test('signs: the offer loses its item and its warning once it is taken', () => {
+  const { sim, point } = enter('offer');
+  const view = createPointOfInterestView(new THREE.Group(), sim.level);
+  if (!view) throw new Error('no view');
+  cleanups.push(() => view.dispose());
+  const frame = { tick: 1, alpha: 1, time: 0, dt: 1 / 60, focus: point, azimuth: 0 };
+  const sign = view.group.children[0];
+  view.update(sim, frame, false);
+  expect(sign?.visible).toBe(true);
+  sim.player?.set(Position, { x: point.x + 1.2, z: point.z });
+  step(sim, noActions());
+  step(sim, { ...noActions(), interact: true });
+  view.update(sim, frame, false);
+  expect(observeWorld(sim).point?.used).toBe(true);
+  expect(sign?.visible).toBe(false);
+});

@@ -3,10 +3,12 @@ import type { TraitRecord } from 'koota';
 import { placeName } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
 import type { Run } from '../../sim/traits';
+import { onInspectionPad } from '../contracts/inspectionPad';
 import { nearTelemetryWall } from '../contracts/telemetryWall';
 import type { HudState } from '../hud/state';
 import {
   EXIT_LOCKED_PROMPT,
+  INSPECTION_PAD_PROMPT,
   PROMPTS,
   PROMPTS_OUTPOST2,
   type StationPrompt,
@@ -27,11 +29,12 @@ export function placeText(sim: Sim, run: RunValues): string {
     : placeName(run.scene, run.depth, sim.level.tilesetId);
 }
 
-/** What the interact key does here, or null when neither a station nor the telemetry wall is in reach. */
+/** What the interact key does here, or null when no station, wall or pad is in reach. */
 export function stationPrompt(
   run: RunValues,
   at: { readonly x: number; readonly z: number },
 ): StationPrompt | null {
+  if (onInspectionPad(run, at)) return INSPECTION_PAD_PROMPT;
   const near = run.nearStation;
   if (near === '') return nearTelemetryWall(run, at) ? TELEMETRY_WALL_PROMPT : null;
   if (near === 'exit' && !run.exitOpen) return EXIT_LOCKED_PROMPT;

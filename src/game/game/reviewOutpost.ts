@@ -1,13 +1,16 @@
 /** Review jumps to the outposts: money, standing, gear for every service, and the cleared Zones of Sector I. */
 import { awardOutpostStanding, STANDING_THRESHOLDS } from '../../sim/economy';
 import { addItem, generateItem, type InventoryState, makeGem } from '../../sim/items';
+import { cellAt } from '../../sim/nav';
 import { SECTOR_01_ZONE_IDS } from '../../sim/npc/hubProgression';
 import { createRng } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
 import { ensureSector1State, setSector1Progress } from '../../sim/systems/flowState';
+import { CLEATS, CLEATS_ID, COOLANT_ID } from '../../sim/systems/foundry/consumables';
 import { must, type SimInternal } from '../../sim/systems/internal';
 import { addFriction } from '../../sim/systems/rating';
 import { markZoneCleared } from '../../sim/systems/sectorProgress';
+import { INSPECTION_PAD_SPOT } from '../contracts/inspectionPad';
 import type { Review } from '../contracts/reviews';
 import { TELEMETRY_WALL_SPOT } from '../contracts/telemetryWall';
 
@@ -39,6 +42,18 @@ function lightTelemetryWall(sim: SimInternal): void {
   setSector1Progress(sim, sector, cleared);
 }
 
+/** On a walkable ferrofluid pool, hot, with both supplies: the cleats strap on, then a vial breaks. */
+function prepareFieldSupplies(sim: SimInternal): { x: number; z: number } {
+  const hazards = must(sim.act2Hazards);
+  hazards.hub.consumableInventory = { [COOLANT_ID]: 4, [CLEATS_ID]: 3 };
+  hazards.thermalMeter = 80;
+  const pool = hazards.pools.find(
+    (p) => p.slipCoeff >= CLEATS.fromSlip && sim.nav.walk[cellAt(sim.nav, p.x, p.z)] === 1,
+  );
+  if (!pool) throw Error('Missing review pool');
+  return { x: pool.x, z: pool.z };
+}
+
 /** Returns where the hero has to stand, if anywhere. Does nothing for a jump that is not about an outpost. */
 export function prepareOutpostReview(
   sim: Sim,
@@ -48,6 +63,11 @@ export function prepareOutpostReview(
   if (review.id === 'telemetry-wall') {
     lightTelemetryWall(sim as SimInternal);
     return { x: TELEMETRY_WALL_SPOT.x, z: TELEMETRY_WALL_SPOT.z + 1 };
+  }
+  if (review.id === 'field-supplies') return prepareFieldSupplies(sim as SimInternal);
+  if (review.id === 'gear-bench') {
+    must(inv).currencies.tape = 400;
+    return INSPECTION_PAD_SPOT;
   }
   if (Object.hasOwn(TRADE, review.id))
     stockOutpost(sim, must(inv), review, TRADE[review.id as keyof typeof TRADE]);

@@ -85,21 +85,6 @@ describe('Travel', () => {
     );
   });
 
-  test.each([2, 10])('Stacks descend at depth %i without loading the finale', (depth) => {
-    const sim = makeSim({ scene: 'stacks', depth });
-    step(sim, actions());
-    killGuards(sim);
-    assert(runState(sim).exitOpen, 'the stack exit must open once the guards are killed');
-    standAt(sim, 'exit');
-    step(sim, actions({ interact: true }));
-    expect(sim.level.tilesetId).not.toBe('wet_room_finale');
-    expect(runState(sim).scene).toBe('stacks');
-    expect(runState(sim).depth).toBe(depth + 1);
-    expect(runState(sim).sectorsCleared).toBe(1);
-    expect(runState(sim).bestDepth).toBe(depth + 1);
-    expect(sim.events[0]?.type).toBe('level');
-  });
-
   test('tenement exit leads to the foundry, foundry exit to the hub', () => {
     const sim = makeSim({ scene: 'tenement' });
     killGuards(sim);
@@ -158,7 +143,7 @@ describe('Death and respawn', () => {
   });
 
   test('enemies stop attacking a dead player', () => {
-    const sim = makeSim({ scene: 'stacks', depth: 3 });
+    const sim = makeSim({ scene: 'stacks' });
     for (const e of sim.world.query(Enemy)) {
       const E = must(e.get(Enemy));
       e.set(Enemy, { ...E, awake: true, state: 'chase' });
@@ -180,7 +165,6 @@ describe('Saves', () => {
       kills: 12,
       deaths: 3,
       sectorsCleared: 2,
-      bestDepth: 4,
       compliance: 33.5,
       friction: 21,
     });

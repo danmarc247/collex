@@ -10,7 +10,7 @@ import type { SectorTheme } from '../level/tuning';
 import type { TilesetEcology } from './ecology';
 import { TILESET_ECOLOGIES } from './ecology';
 
-/** Stacks floors rotate through these 14 tilesets (same order as the view). */
+/** Looks of the scene `stacks`, picked by seed (same order as the view). */
 export const STACKS_TILESET_ROTATION: readonly string[] = [
   'splintered_web',
   'bloom_gallery',
@@ -63,6 +63,7 @@ export function speciesById(id: string) {
 
 /** Floor guards fight alongside escorts. Allow for the longer breaks between hits in these rooms. */
 export function floorGuardHp(zone: string, foundry: boolean, late: boolean): number {
+  if (zone === 'amber_dew') return 3.5;
   if (foundry) return 3;
   if (zone === 'bloom_gallery') return 3;
   if (zone === 'white_void') return 4.5;

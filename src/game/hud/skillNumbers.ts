@@ -45,14 +45,26 @@ export function skillNumbers(item: SkillCatalogItem, ctx: SkillProviderContext):
   const { equipped, loadout } = build(ctx);
   const def = Object.hasOwn(SKILL_DEFS, item.skillId) ? SKILL_DEFS[item.skillId as SkillId] : null;
   // Skills from other providers bring no phases: one hit per cooldown.
-  const plain = { ...item, channeled: false, activeSteps: 0, windupSteps: 0, recoverySteps: 0 };
+  const plain = {
+    ...item,
+    delivery: 'radial' as const,
+    channeled: false,
+    activeSteps: 0,
+    windupSteps: 0,
+    recoverySteps: 0,
+  };
   const n = previewSkill(loadout, def ?? plain);
-  const reach = item.aoeRadius ? `${item.aoeRadius.toFixed(1)}m AoE` : `${item.range.toFixed(1)}m`;
+  const area = item.aoeRadius ? `${item.aoeRadius.toFixed(1)}m AoE` : `${item.range.toFixed(1)}m`;
+  const placed = def?.delivery === 'strike' || def?.delivery === 'zone';
+  const reach = def?.delivery === 'buff' ? 'Self' : placed ? `${area}, ${item.range.toFixed(1)}m away` : area;
+  const hurts = item.damageMult > 0;
+  // How many shots come back is up to the enemy.
+  const steady = hurts && def?.delivery !== 'reflect';
 
   const leftOut: string[] = [];
   if (def) {
-    leftOut.push(WITHOUT_AILMENTS);
-    leftOut.push('Damage counts one target; every target in reach takes it.');
+    if (steady) leftOut.push(WITHOUT_AILMENTS, 'Damage counts one target; every target in reach takes it.');
+    if (def.delivery === 'reflect') leftOut.push('Hits once for every shot returned.');
     if (def.stagger > 0) leftOut.push(`Stagger ${def.stagger}`);
     if (def.iframes) leftOut.push(`Invulnerable for ${seconds(def.iframes)}`);
     if (def.energyOnHit) leftOut.push(`+${def.energyOnHit} energy per target hit`);
@@ -62,8 +74,11 @@ export function skillNumbers(item: SkillCatalogItem, ctx: SkillProviderContext):
   }
   return {
     metrics: [
-      ['Avg hit', hitText(n.averageHit, n.hitsPerCast)],
-      ['DPS', fmt1(n.dps)],
+      ...(hurts ? ([['Avg hit', hitText(n.averageHit, n.hitsPerCast)]] as const) : []),
+      ...(steady ? ([['DPS', fmt1(n.dps)]] as const) : []),
+      ...(def?.lastsSteps
+        ? ([[def.delivery === 'strike' ? 'Strikes after' : 'Lasts', seconds(def.lastsSteps)]] as const)
+        : []),
       ['Energy', `${n.energyCost} EN`],
       ['Cooldown', seconds(n.cooldownSteps)],
       ['Charges', String(item.maxCharges)],

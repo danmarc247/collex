@@ -283,6 +283,9 @@ describe('Sector 2 Foundry Zone TSL Shaders, Hazard View & HUD Gauges (?forceWeb
       speedMultiplier: 0.68,
       inLandmarkShield: true,
       landmarkShieldPct: 75,
+      coolantVials: 0,
+      cleatPairs: 0,
+      cleatSteps: 0,
     };
 
     bars.update({

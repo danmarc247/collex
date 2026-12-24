@@ -201,6 +201,40 @@ describe('heroLocomotion', () => {
     }
   });
 
+  test('K-04 slides along a straight wall on every step of a 30-degree graze', () => {
+    const sim = refSim(7);
+    const row = 12;
+    for (let q = 0; q < sim.nav.w; q++) sim.nav.walk[row * sim.nav.w + q] = 0;
+    const wall = hexToWorld(8, row);
+    placePlayer(sim, wall.x, wall.z - (HEX_R + PLAYER.radius + 0.3));
+    let last = playerPos(sim).x;
+    for (let i = 0; i < 30; i++) {
+      step(sim, actions({ moveX: Math.cos(Math.PI / 6), moveZ: Math.sin(Math.PI / 6) }));
+      const { x, z } = playerPos(sim);
+      expect(x, `step ${i}`).toBeGreaterThan(last);
+      expect(circleFree(sim.nav, x, z, PLAYER.radius - 1e-3)).toBe(true);
+      last = x;
+    }
+    expect(last).toBeGreaterThan(wall.x + 2);
+  });
+
+  test('K-04 stops on wet asphalt in the same two steps as on dry concrete', () => {
+    const slide = (surface: number) => {
+      const sim = refSim(7);
+      sim.level.surface.fill(surface);
+      placePlayer(sim, 6, 12);
+      run(sim, actions({ moveX: 1 }), 5);
+      const speeds: number[] = [];
+      for (let i = 0; i < 2; i++) {
+        step(sim, actions());
+        speeds.push(playerRec(sim).speed);
+      }
+      return speeds;
+    };
+    expect(slide(Surface.ASPHALT)).toEqual(slide(Surface.CONCRETE));
+    expect(slide(Surface.ASPHALT)[1]).toBe(0);
+  });
+
   test('stepDodgeBuffer buffers for 8 steps, cancels immediately into attack recovery, and expires cleanly', () => {
     // Immediate execution when already ready.
     const immediate = stepDodgeBuffer(0, true, true, false);

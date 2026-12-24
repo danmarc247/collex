@@ -8,6 +8,13 @@ export const outpost2 = {
   sectionFoundryCraft: 'OUTPOST II // SMELT-REFORGE FURNACE',
   thermalLabel: 'THERMAL LOAD',
   thermalOverheatLabel: 'THERMAL // OVERHEAT',
+  sectionSupplies: 'FIELD SUPPLIES // USED ON THEIR OWN',
+  held: (have: number, max: number) => `You hold ${have} of ${max}`,
+  full: 'You carry the most you can hold',
+  needsTier: (tier: number) => `Needs Restock Tier ${tier}`,
+  /** Short state beside the thermal meter in the field. */
+  vials: (n: number) => (n === 1 ? '1 VIAL' : `${n} VIALS`),
+  cleatsWorn: (seconds: number) => `CLEATS ${seconds}s`,
 } as const;
 
 export const outposts = {

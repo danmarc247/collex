@@ -11,14 +11,6 @@ The game loop SHALL use the shared feedback table and hold the real-time accumul
 - **THEN** two frames at 60 Hz render without simulation advancement
 - **AND** the next frame resumes fixed steps without banking the pause
 
-### Requirement: Directional Micro-Camera Kick
-The view renderer SHALL apply a spring-damper directional micro-camera kick in response to player attack impacts and damage taken, displacing the camera away from the hit vector and smoothly returning to baseline within 12 frames.
-
-#### Scenario: Melee strike applies directional camera displacement
-- **GIVEN** the game view is active with default camera settings
-- **WHEN** a melee strike lands toward the right side of the screen
-- **THEN** the camera position shifts leftward instantly and dampens back to baseline
-
 ### Requirement: Input Buffering and Dodge Cancel Frames
 The player action queue SHALL remember attack taps for 12 simulation steps as specified by `attack-intent`. An eligible dodge SHALL cancel wind-up immediately, wait until the first recovery step if pressed during the active phase, or cancel recovery immediately.
 
@@ -27,18 +19,19 @@ The player action queue SHALL remember attack taps for 12 simulation steps as sp
 - **WHEN** a follow-up attack is pressed 4 frames before recovery ends
 - **THEN** the next attack begins instantly on the very next available simulation step
 
-### Requirement: Animated Mesh-Line Enemy and Boss Telegraphs
-Enemy and boss windup states SHALL render animated mesh-line attack cones or projected sweep trajectories using `THREE.LineSegments` and TSL pulse shaders to clearly communicate impending strike zones before execution.
+### Requirement: Attack marks stand still with reduced motion
+With *Reduced motion* or *Reduce flashing* on, the floor marks of enemies and the warning lines of bosses SHALL keep their place, shape, colours and dark outline, and SHALL still fill up or grow until the strike. Their stripes and dashes SHALL NOT move, the lines SHALL NOT pulse or turn, and a floor mark SHALL NOT flash on the strike. A change of either setting SHALL apply on the next frame.
 
-#### Scenario: Boss windup renders animated attack cone telegraph
-- **GIVEN** a boss enemy enters its windup state for a frontal cleave
-- **WHEN** the view synchronizes for that frame
-- **THEN** an animated mesh-line telegraph cone appears outlining the strike zone
+#### Scenario: Enemy mark with reduced motion
+- **GIVEN** reduced motion is on
+- **WHEN** an enemy winds up for 30 steps and strikes
+- **THEN** the mark is filled to 20 % after 6 steps and to 80 % after 24 steps
+- **AND** its stripes look the same at two different times, and it does not flash on the strike
 
-### Requirement: Reduced-Motion Safe Equivalents
-The game settings SHALL provide a reduced-motion toggle that replaces camera kick and animated mesh-line pulsing with high-contrast static indicator rings and stationary screen framing.
+#### Scenario: Boss lines with reduced motion or reduced flashing
+- **WHEN** a boss warning grows from 20 % to 80 % with either setting on
+- **THEN** dashes, brightness, angle and size of its lines are the same at both moments
 
-#### Scenario: Reduced motion mode disables camera kick and pulse animation
-- **GIVEN** reduced-motion mode is enabled in game settings
-- **WHEN** combat hits and enemy telegraphs occur
-- **THEN** camera displacement is zero and telegraph lines render as static high-contrast rings
+#### Scenario: Attack marks move without the settings
+- **WHEN** both settings are off
+- **THEN** the stripes crawl, the lines of a boss move and an enemy mark flashes on the strike

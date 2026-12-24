@@ -1,7 +1,8 @@
 /**
- * The boss bar at the top of the screen: name and status tag, health, stagger gauge and three phase pips.
+ * The boss bar at the top of the screen: name, level and status tag, health, stagger gauge and three phase pips.
  * It shows while a boss is active and not defeated, and only reads the state it is given.
  */
+import { classifyRelativeThreat } from '../../sim/systems/enemyLevelScaling';
 import { BOSS_STAGGER_MAX, type BossHudState, UNNAMED_BOSS_NAME } from './bossHudState';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from './scopedStyle';
@@ -10,7 +11,8 @@ export type BossHudInput = BossHudState | null | undefined;
 
 export interface BossHud {
   readonly el: HTMLElement;
-  update(boss: BossHudInput): void;
+  /** `playerLevel` colours the level of the boss: how far it is above or below the player. */
+  update(boss: BossHudInput, playerLevel?: number): void;
   setVisible(on: boolean): void;
   dispose(): void;
 }
@@ -76,6 +78,12 @@ const BOSS_HUD_CSS = `
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.boss-hud-level {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .boss-hud-phases {
   display: inline-flex;
@@ -232,6 +240,8 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
     text: UNNAMED_BOSS_NAME,
   });
 
+  const levelEl = h('span', { class: 'boss-hud-level', 'data-testid': 'boss-hud-level' });
+
   const pipEls = ([1, 2, 3] as const).map((phaseNum) =>
     h('span', {
       class: 'boss-hud-pip',
@@ -323,7 +333,12 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
       'aria-hidden': 'true',
       hidden: true,
     },
-    h('div', { class: 'boss-hud-header' }, nameEl, h('div', { class: 'boss-hud-meta' }, phasesEl, statusEl)),
+    h(
+      'div',
+      { class: 'boss-hud-header' },
+      nameEl,
+      h('div', { class: 'boss-hud-meta' }, levelEl, phasesEl, statusEl),
+    ),
     h(
       'div',
       { class: 'boss-hud-bar-group' },
@@ -352,7 +367,7 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
     setStyle(el, 'display', visible ? 'flex' : 'none');
   }
 
-  function update(boss: BossHudInput): void {
+  function update(boss: BossHudInput, playerLevel = 1): void {
     if (disposed) return;
     const visible = Boolean(boss?.active && !boss.defeated);
     setVisible(visible);
@@ -362,6 +377,10 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
     const bossName =
       typeof boss.name === 'string' && boss.name.trim().length > 0 ? boss.name : UNNAMED_BOSS_NAME;
     setText(nameEl, bossName);
+    setText(levelEl, `LV ${String(boss.level).padStart(2, '0')}`);
+    const threat = classifyRelativeThreat(boss.level, playerLevel);
+    setStyle(levelEl, 'color', threat.threatHex);
+    setAttr(levelEl, 'data-threat-band', threat.threatBand);
 
     const maxHp = Number.isFinite(boss.maxHp) && boss.maxHp > 0 ? boss.maxHp : 1;
     const hp = Number.isFinite(boss.hp) ? Math.max(0, Math.min(maxHp, boss.hp)) : 0;

@@ -22,12 +22,12 @@ const NOTHING: FinaleFacts = {
 
 function run(
   fn: (n: StoryNarrator, update: (cue?: FinaleCue) => void, sim: Sim) => void,
-  state: { deaths?: number; friction?: number; bestDepth?: number } = {},
+  state: { deaths?: number; friction?: number } = {},
   saved: string | null = null,
 ): void {
   const sim = createSim({ seed: 7, scene: 'hub', depth: 4 });
   try {
-    sim.world.set(Run, { deaths: 0, friction: 0, bestDepth: 0, ...state });
+    sim.world.set(Run, { deaths: 0, friction: 0, ...state });
     const n = createNarrator(json, 7, saved);
     fn(
       n,
@@ -46,16 +46,16 @@ describe('what the gate into the last map asks of the story', () => {
     run((n) => expect(n.finaleFacts()).toEqual(NOTHING));
   });
 
-  test('knowledge counts deaths, friction and depth, up to 25, and never passes 100', () => {
-    expect(knowledgeOf(60, { deaths: 3, friction: 19, bestDepth: 4 })).toBe(74);
-    expect(knowledgeOf(60, { deaths: 50, friction: 100, bestDepth: 9 })).toBe(85);
-    expect(knowledgeOf(90, { deaths: 50, friction: 100, bestDepth: 9 })).toBe(100);
+  test('knowledge counts deaths, and friction, up to 25, and never passes 100', () => {
+    expect(knowledgeOf(60, { deaths: 3, friction: 19 })).toBe(70);
+    expect(knowledgeOf(60, { deaths: 50, friction: 100 })).toBe(85);
+    expect(knowledgeOf(90, { deaths: 50, friction: 100 })).toBe(100);
     run(
       (n, update) => {
         update();
-        expect(n.finaleFacts().knowledge).toBe(14);
+        expect(n.finaleFacts().knowledge).toBe(10);
       },
-      { deaths: 3, friction: 19, bestDepth: 4 },
+      { deaths: 3, friction: 19 },
     );
   });
 

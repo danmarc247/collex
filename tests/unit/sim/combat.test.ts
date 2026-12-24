@@ -288,7 +288,7 @@ describe('Enemy behaviour', () => {
     placePlayer(sim, 2, 2);
     const boss = spawn(sim, 'understudy', 20, 20, { awake: true });
     const log = run(sim, actions(), 3);
-    expect(ofType(log, 'bark').map((b) => b.ev.line)).toContain('...line?');
+    expect(ofType(log, 'bark').map((b) => b.ev.line)).toContain('Target lost. Returning to post.');
     expect(must(boss.get(Enemy)).state).toBe('idle');
   });
 

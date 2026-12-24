@@ -48,5 +48,4 @@ export const supervisor = {
   deaths: 'Frames lost',
   fellFor: 'Anomalies logged',
   sectors: 'Zones cleared',
-  best: 'Best depth',
 } as const;

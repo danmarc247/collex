@@ -13,7 +13,6 @@ const CTX: StoryContext = {
   friction: 40,
   compliance: 30,
   kills: 200,
-  bestDepth: 0,
   level: 30,
   tick: 1000,
 } as StoryContext;

@@ -1,10 +1,7 @@
 /** Fills every optional field of a save with a safe default. */
-import type {
-  Sector2ProgressContract,
-  Sector2ProgressionOps,
-  Sector3ProgressContract,
-} from '../content/contracts';
+import type { Sector2ProgressContract, Sector2ProgressionOps } from '../content/contracts';
 import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from '../content/registry';
+import type { Sector3ProgressContract } from '../content/sector3Contracts';
 import { createOutpostServicesState, parseOutpostServicesState } from '../economy/outpostServices';
 import type { StashState } from '../economy/stash';
 import type { InventoryState } from '../items';

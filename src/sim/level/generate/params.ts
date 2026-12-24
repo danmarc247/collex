@@ -1,29 +1,9 @@
-import { linear, stepped } from '../../curves';
 import { densityRange } from '../placement';
-import { SECTOR_PARAMS, type SectorParams, type SectorTheme, STACKS_SCALING } from '../tuning';
+import { SECTOR_PARAMS, type SectorParams, type SectorTheme } from '../tuning';
 
-/** Plywood floor share of a Stacks floor: 0 before the staging depth, then it grows per floor up to the cap. */
-export function stacksPlywood(depth: number): number {
-  const s = STACKS_SCALING;
-  if (depth < s.stagingDepth) return 0;
-  return Math.min(s.maxPlywood, linear(0, s.plywoodPerDepth, depth - s.stagingDepth + 1));
-}
-
-/** Theme parameters with the endless-floor scaling applied. */
-export function sectorParams(theme: SectorTheme, depth: number): SectorParams {
-  const base = SECTOR_PARAMS[theme];
-  // spawn totals follow the density curve of enemy placement (placementTuning.ts)
-  if (theme !== 'stacks') return { ...base, spawnTotal: densityRange(theme, depth) };
-  const s = STACKS_SCALING;
-  const step = stepped(0, 1, depth, s.packStepDepth);
-  // growing-sectors: floor 0 at the base side, every deeper floor at the capped side
-  const size = depth >= 1 ? s.cappedSize : base.size;
-  return {
-    ...base,
-    size,
-    spawnTotal: densityRange(theme, depth),
-    packSize: [Math.min(6, base.packSize[0] + step), Math.min(s.maxPack, base.packSize[1] + step)],
-  };
+/** Theme parameters with the enemy total of enemy placement (placementTuning.ts). */
+export function sectorParams(theme: SectorTheme): SectorParams {
+  return { ...SECTOR_PARAMS[theme], spawnTotal: densityRange(theme) };
 }
 
 export const MAP_LAYOUTS = ['maze', 'prairie', 'cave', 'courtyard', 'spoke_ring', 'catwalk_islands'] as const;

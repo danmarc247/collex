@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { LOOK } from '../../src/engine/look';
 import { DECAL, DecalBatch, type DecalSpec, decalSpec } from '../../src/game/view/fx/decals';
 import { PAL, TELEGRAPH } from '../../src/game/view/fx/fx-tuning';
+import { viewTime } from '../../src/game/view/fx/shared';
 
 const W = 400;
 const H = 280;
@@ -188,4 +189,29 @@ test('the marker ends where the hit ends, and nothing is drawn outside', async (
   batch.dispose();
   ground.geometry.dispose();
   ground.material.dispose();
+});
+
+test('the stripes of a marker crawl, and stand still with reduced motion', async () => {
+  const batch = new DecalBatch(4, false, 'test', TELEGRAPH.color, TELEGRAPH.stripe);
+  const scene = new THREE.Scene();
+  scene.add(batch.mesh);
+  batch.begin();
+  batch.push({ ...decalSpec(), y: 0.035, alpha: 0.85, fill: 1, stripes: 1, sx: 2.2, sz: 2.2 });
+  batch.end();
+  const grid = Array.from({ length: 400 }, (_, i) => [
+    ((i % 20) - 9.5) * 0.15,
+    (Math.floor(i / 20) - 9.5) * 0.15,
+  ]);
+  const changed = async () => {
+    viewTime.value = 0;
+    const before = await shoot(scene);
+    viewTime.value = 0.3;
+    const after = await shoot(scene);
+    return grid.filter(([x = 0, z = 0]) => Math.abs(before(x, z) - after(x, z)) > 0.01).length;
+  };
+  expect(await changed()).toBeGreaterThan(20);
+  batch.still.value = 1;
+  expect(await changed()).toBe(0);
+  viewTime.value = 0;
+  batch.dispose();
 });

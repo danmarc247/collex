@@ -13,7 +13,6 @@ import {
   nextStop,
   requireSector2Ops,
   resumePrologue,
-  SECTORS,
 } from '../flowState';
 import { must, run, type SimInternal } from '../internal';
 import { inActivePrologue } from '../prologueStep';
@@ -30,7 +29,7 @@ export function exitTravel(sim: SimInternal): boolean {
     loadLevel(sim, 'hub', 0);
     return true;
   }
-  const to = nextStop(r.scene, r.depth);
+  const to = nextStop(r.scene);
   leaveSector(sim, true);
   const nextDepth = to.scene === 'hub' ? hubSector(run(sim.world)) : to.depth;
   loadLevel(sim, to.scene, nextDepth);
@@ -54,13 +53,13 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
     return true;
   }
   if (r.scene === 'hub') {
-    if (r.nearStation !== 'gate' || !SECTORS.includes(to)) return false;
+    if (r.nearStation !== 'gate' || (to !== 'tenement' && to !== 'foundry')) return false;
     // Sector II starts at Outpost II; from Outpost-04 it stays shut until the transit is open.
     if (to === 'foundry' && r.depth === 0 && !isOutpost2Open(sim)) return false;
-    loadLevel(sim, to, to === 'stacks' ? Math.max(1, depth ?? 1) : 0);
+    loadLevel(sim, to, 0);
     return true;
   }
-  const n = nextStop(r.scene, r.depth);
+  const n = nextStop(r.scene);
   if (n.scene === to) return exitTravel(sim);
   return false;
 }

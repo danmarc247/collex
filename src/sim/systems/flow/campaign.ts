@@ -17,31 +17,21 @@ export function getCampaignZoneEffectiveLevel(sim: Sim, baseLevel: number): numb
   return Math.max(1, Math.min(XP.maxLevel, normalized));
 }
 
-/** Level of the enemies a scene spawns. */
-export function sceneLevel(scene: SceneId, depth: number): number {
+/** Level of the enemies of a scene that is entered without a campaign Zone. */
+export function sceneLevel(scene: SceneId): number {
   if (scene === 'foundry') return ENEMY.levelFoundry;
-  if (scene === 'stacks') return rounded(linear(ENEMY.levelStacksBase, ENEMY.levelStacksPerDepth, depth));
+  if (scene === 'stacks') return ENEMY.levelStacks;
   return ENEMY.levelTenement;
 }
 
-/** Item level of hub restocks for a given cleared-sector count and best stacks depth. */
-export function restockLevelFor(sectorsCleared: number, bestDepth: number): number {
-  return Math.max(
-    1,
-    rounded(
-      linear(
-        linear(TRAVEL.restockBase, TRAVEL.restockPerSector, sectorsCleared),
-        TRAVEL.restockPerDepth,
-        bestDepth,
-      ),
-    ),
-  );
+/** Item level of hub restocks for a given count of cleared sectors. */
+export function restockLevelFor(sectorsCleared: number): number {
+  return Math.max(1, rounded(linear(TRAVEL.restockBase, TRAVEL.restockPerSector, sectorsCleared)));
 }
 
 /** Item level of hub restocks. */
 export function restockLevel(sim: SimInternal): number {
-  const r = run(sim.world);
-  return restockLevelFor(r.sectorsCleared, r.bestDepth);
+  return restockLevelFor(run(sim.world).sectorsCleared);
 }
 
 export function vendorStock(sim: SimInternal) {

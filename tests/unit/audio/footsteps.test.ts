@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { EVENT_SOUNDS, SOUNDS } from '../../../src/engine/audio/sounds';
+import { EVENT_SOUNDS, pitchFor, SOUNDS } from '../../../src/engine/audio/sounds';
 import { renderSound } from '../../../src/engine/audio/synth';
 
 const steps = Object.entries(EVENT_SOUNDS)
@@ -19,3 +19,15 @@ test.each([...new Set(steps)])(
     expect(Math.abs(wave.at(-1) ?? 1)).toBeLessThan(peak * 0.05);
   },
 );
+
+test('the right foot always sounds higher than the left, whatever the random share', () => {
+  const at = { type: 'step', x: 0, z: 0, surface: 1, wet: false } as const;
+  const left = pitchFor({ ...at, foot: 'l' });
+  const right = pitchFor({ ...at, foot: 'r' });
+  for (const id of new Set(steps)) {
+    const spread = SOUNDS[id]?.pitchVar ?? 1;
+    expect(left + spread, id).toBeLessThan(right - spread);
+  }
+  expect(right - left).toBeLessThan(0.15);
+  expect(pitchFor({ type: 'dodge', x: 0, z: 0, angle: 0 })).toBe(1);
+});

@@ -156,15 +156,6 @@ test('Single source: one row and no empty rows', async () => {
   expect(one('death-recap')?.querySelectorAll('dt')).toHaveLength(1);
 });
 
-test('Best depth: shown only in the endless Stacks, which count it', async () => {
-  const best = () =>
-    [...(one('death-stats')?.querySelectorAll('dt') ?? [])].find((e) => e.textContent === 'Best depth');
-  await die(slam);
-  expect(best()?.getClientRects()).toHaveLength(0);
-  store.setState({ scene: 'stacks', telemetry: { deaths: 1, fellFor: 0, sectorsCleared: 0, bestDepth: 4 } });
-  expect(best()?.getClientRects()).toHaveLength(1);
-});
-
 test('without a recap the death screen is as before', async () => {
   await die(null);
   expect(one('death-recap')?.getClientRects()).toHaveLength(0);

@@ -26,7 +26,6 @@ export function createOutpostServicesFeed(): (sim: Sim) => OutpostServices | nul
       r.friction,
       r.deaths,
       r.sectorsCleared,
-      r.bestDepth,
     ]);
     if (nextKey !== key) {
       key = nextKey;

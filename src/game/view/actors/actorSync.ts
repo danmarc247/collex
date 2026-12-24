@@ -17,12 +17,14 @@ import type { SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer } from './animate';
 import { bossSpecForTileset } from './bossModels';
 import type { CloakView } from './cloak';
+import { CHASSIS_GAIT, type GaitTable, KIT_GAIT } from './gait';
 import { HeroLean } from './heroLean';
 import { attachHeroMesh, syncHeroAilmentGlow } from './heroMesh';
 import type { KitBody } from './kits';
 import type { OrnamentLibrary } from './ornaments';
 import type { PlayerGlowRig } from './playerGlow';
 import { computePlayerGlowState, type PlayerGlowInput, type PlayerGlowPos } from './playerGlow';
+import type { SupportGear } from './supportGear';
 import { CROWD, DISSOLVE_STEPS, ENEMY_MESH, figureSize, PLAYER_HEIGHT, VENDOR_NOTICE } from './tuning';
 
 interface SyncDependencies {
@@ -33,6 +35,7 @@ interface SyncDependencies {
   fx: Fx;
   cloaks: CloakView;
   ornaments: OrnamentLibrary;
+  supportGear: SupportGear;
   playerGlowRig: PlayerGlowRig;
   lifecycle: Pick<ActorLifecycle, 'release' | 'newActor' | 'setWeapon' | 'syncBossVisual'>;
 }
@@ -45,6 +48,7 @@ export function createActorSync({
   fx,
   cloaks,
   ornaments,
+  supportGear,
   playerGlowRig,
   lifecycle: { release, newActor, setWeapon, syncBossVisual },
 }: SyncDependencies) {
@@ -110,6 +114,7 @@ export function createActorSync({
     seed: 0,
     figureHeight: PLAYER_HEIGHT,
     time: 0,
+    gait: CHASSIS_GAIT as GaitTable,
     style: null as KitBody['style'],
   };
 
@@ -256,7 +261,8 @@ export function createActorSync({
           a.rig.root.add(a.ornament);
         }
       }
-      if (a.ornament && sk !== 'understudy') {
+      if (row.support) supportGear.sync(a, row.support);
+      else if (a.ornament && sk !== 'understudy') {
         a.ornament.rotation.y = frame.time * 0.9 + a.seed * 6.28;
       }
       a.seen = roster.frameNo;
@@ -295,6 +301,7 @@ export function createActorSync({
       enemyAnimParams.figureHeight = a.height;
       enemyAnimParams.time = frame.time;
       enemyAnimParams.style = a.kit?.style ?? null;
+      enemyAnimParams.gait = a.kit ? (a.kit.style?.gait ?? KIT_GAIT) : CHASSIS_GAIT;
       const speedMul = animateEnemy(a.rig, enemyAnimParams, a.mem);
       a.rig.speedNow = speedMul;
       if (a.bossVisual) {

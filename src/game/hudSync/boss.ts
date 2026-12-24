@@ -79,6 +79,7 @@ export function createBossFeed() {
       shown = {
         id,
         name: bossDisplayName(boss.archetypeId, tilesetId, UNNAMED_BOSS_NAME),
+        level: boss.level,
         active: true,
         defeated: false,
         hp: boss.hp,

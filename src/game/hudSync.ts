@@ -17,6 +17,7 @@ import { createLootLabels } from './hudSync/loot';
 import { createMinimapFeed } from './hudSync/minimap';
 import { createOutpostPanels } from './hudSync/outpostPanels';
 import { inPrologueCorridor, placeText, prologueProgress, stationPrompt } from './hudSync/place';
+import { pointPrompt } from './hudSync/pointPrompt';
 import { createProjector } from './hudSync/project';
 import { createProvingFeed } from './hudSync/proving';
 import { createSector2Feed } from './hudSync/sector2';
@@ -141,7 +142,8 @@ export function createHudSync(
         chassis,
         inv.sovereignCatalysts,
       );
-      patch.prompt = stationPrompt(run, focus);
+      patch.prompt = stationPrompt(run, focus) ?? pointPrompt(world.point);
+      patch.point = world.point;
       patch.stock = inventory.stock(stock);
       patch.telemetry = characterFeed.record(run);
       patch.map = minimap.map(sim);

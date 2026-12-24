@@ -16,7 +16,7 @@ A light wall SHALL be 5.0 times the hero's height tall in a sector and 6.5 times
 - **THEN** 9.0 m is at least 2.5 times 3.22 m (8.06 m)
 
 ### Requirement: Placement
-The view SHALL choose light walls with a pure function of the level and its tileset, `resolveLightWalls(level, tilesetId)`, with no random draw except a tie-break from the view stream seeded by the level seed. The panel SHALL stand 1.0 m outside the outer face of the wall, centred on the run, facing the room's centre.
+The view SHALL choose light walls with a pure function of the level and its tileset, `resolveLightWalls(level, tilesetId)`, with no random draw except a tie-break from the view stream seeded by the level seed. The panel SHALL stand 1.0 m outside the outer face of the wall, centred on the run, facing into the room. Where a room has several qualifying sides, the north or west side SHALL come first, because the resting camera sees only these from the front, and then the longer run.
 
 #### Scenario: Same level, same walls
 - **WHEN** `resolveLightWalls` runs twice for `buildLevel('tenement', 7, 0)`
@@ -38,7 +38,7 @@ A wall run SHALL qualify for a light wall when it is one side of a room's rectan
 - **THEN** no light wall belongs to the start room or a corridor
 
 ### Requirement: Count and spacing
-A sector SHALL get `clamp(1 + floor(E / 10), 1, 3)` light walls, where E is the number of qualifying rooms, or fewer when rules leave fewer places, and never an error. The first wall SHALL be in the destination room (exit first, then boss, then anchor). The others SHALL stand at least 30 m (straight line) from the start and at least 40 m from every other light wall. A hub SHALL get exactly one, in its largest room by floor area, with the 30 m and 40 m rules waived.
+A sector SHALL get `clamp(1 + floor(E / 10), 1, 3)` light walls, where E is the number of qualifying rooms, or fewer when rules leave fewer places, and never an error. The first wall SHALL be in the destination room (exit first, then boss, then anchor). The others SHALL stand at least 30 m (straight line) from the start and at least 40 m from every other light wall.
 
 #### Scenario: Count examples
 - **WHEN** a sector has 9, 10 and 25 qualifying rooms
@@ -52,12 +52,22 @@ A sector SHALL get `clamp(1 + floor(E / 10), 1, 3)` light walls, where E is the 
 - **WHEN** a sector has an exit room that qualifies
 - **THEN** the first light wall is in the exit room
 
+### Requirement: One wall per hub
+A hub SHALL get exactly one, in its largest room by floor area among the rooms with a qualifying run (a start room counts here), with the 30 m and 40 m rules waived; equal rooms are taken in the order of the level, so that a hub looks the same in every game.
+
 #### Scenario: Hub
 - **WHEN** each of the hubs hub_foundry, hub_gallery and projection_sanctuary is built
-- **THEN** it has exactly one light wall, in the room with the most floor cells, 11.7 m tall
+- **THEN** it has exactly one light wall, in the room with the most floor cells among those with a qualifying run, 11.7 m tall
+
+### Requirement: Mural in view
+Lit walls SHALL show one of seven murals made by `scripts/forge-light-walls.mjs`. The mural SHALL fill the panel from the top of the room's wall to the top of the panel, and the panel SHALL be dark below that.
+
+#### Scenario: Seven murals
+- **WHEN** the mural files of all lit tilesets are collected
+- **THEN** they are seven files, each exists, and each is recorded in `assets-src/SOURCES.md`
 
 ### Requirement: Kind and tint per tileset
-Each tileset SHALL have one light wall entry from this table, using the mural registered for it in `TILESET_LANDMARKS`. Kinds: `scan` (the mural times vertical stripes of period 0.12 m, duty 0.5, minimum brightness 0.45); `plain` (the mural alone); `fall` (the mural scrolling down at 0.35 m/s); `triptych` (three panels divided by two black mullions 0.3 m wide); `ink` (no light: a slab of `#0A0A0C` with a hairline frame 0.05 m wide, `#F4F4F6`, inset 0.4 m); `none` (no light wall).
+Each tileset SHALL have exactly one entry in `LIGHT_WALLS` with its kind, tint, brightness and flicker, as in the reference table below.
 
 #### Scenario: Table is complete
 - **WHEN** the table is compared with `TILESET_IDS`
@@ -72,6 +82,13 @@ Each tileset SHALL have one light wall entry from this table, using the mural re
 - **THEN** they use the same node graph and differ only in uniform values, so one shader program serves both
 
 #### Reference: Kind and tint per tileset
+
+- `scan`: the mural times vertical stripes of period 0.12 m, duty 0.5, minimum brightness 0.45.
+- `plain`: the mural alone.
+- `fall`: the mural scrolling down at 0.35 m/s.
+- `triptych`: three panels divided by two black mullions 0.3 m wide.
+- `ink`: no light, a slab of `#0A0A0C` with a hairline frame 0.05 m wide, `#F4F4F6`, inset 0.4 m.
+- `none`: no light wall.
 
 | Tileset | Kind | Tint | Brightness | Flicker |
 |---|---|---|---|---|
@@ -100,18 +117,22 @@ Each tileset SHALL have one light wall entry from this table, using the mural re
 `hub_collapse` and `wet_room_finale` have none because the finale landmark of `six-boss-archetypes` fills that role.
 
 ### Requirement: Light behaviour
-A lit wall SHALL emit `mix(mural, luma(mural) x tint, 0.5) x brightness` as emissive colour, with a slow breath of plus or minus 4 per cent at 0.25 Hz. A light wall SHALL add no real light, no shadow and no light-pool slot.
+A lit wall SHALL emit `mix(mural, luma(mural) x tint, 0.5) x brightness` as emissive colour, the tint scaled to luminance 1, with a slow breath of plus or minus 4 per cent at 0.25 Hz. A light wall SHALL add no real light, no shadow and no light-pool slot.
 
 #### Scenario: Brightness feeds bloom
 - **WHEN** the colour of a corroded_noir light wall at full mural white is computed
 - **THEN** its linear luminance is 1.3, which is above the bloom threshold 0.96, and a mid grey mural pixel of 0.5 gives about 0.65
 
 ### Requirement: Flicker and motion
-A wall with flicker `dropout` SHALL, in each slot of 0.25 s of simulation time, drop to 15 per cent of its brightness when a hash of the slot number and the wall's index is below 0.015 (about one dropout in 17 s). Breath, scroll and dropout SHALL run on the frozen-when-reduced-motion clock (`airTime`), so that reduced motion shows a steady wall.
+A wall with flicker `dropout` SHALL, in each slot of 0.25 s of simulation time, drop to 15 per cent of its brightness when a hash of the slot number and the wall's index is below 0.015 (about one dropout in 17 s). Breath, scroll and dropout SHALL run on the frozen-when-reduced-motion clock (`airTime`), so that reduced motion shows a steady wall. With reduced motion or reduced flashing there SHALL be no dropouts.
 
 #### Scenario: Dropout rate
 - **WHEN** 600 slots (150 s) are evaluated for a dropout wall
 - **THEN** between 5 and 14 of them are dropouts, the same slots on every run, and none of a steady wall
+
+#### Scenario: Reduced flashing
+- **WHEN** reduced flashing is on
+- **THEN** a dropout wall never falls below 95 per cent of its brightness
 
 #### Scenario: Reduced motion
 - **WHEN** reduced motion is on and 10 s pass
@@ -142,6 +163,20 @@ Every face of a light wall SHALL be single-sided, facing the room, so that the w
 - **WHEN** the camera is placed behind a light wall looking along its facing direction
 - **THEN** no pixel of the frame shows the wall's mural
 
+### Requirement: Never between the camera and the fight
+While the player stands behind the plane of a light wall, the wall SHALL lie in the ground, so that it covers neither the player nor the fight around them. It SHALL sink smoothly over the first 3 m behind the plane.
+
+#### Scenario: Player behind the wall
+- **WHEN** the player stands on the floor behind a light wall and the camera is in front of it
+- **THEN** no pixel of the frame shows the wall
+
+### Requirement: Debug list
+Debug → LIVE STATE SHALL list the landmark and each light wall of the level with its room, side, width and kind.
+
+#### Scenario: List of the level
+- **WHEN** the list is opened in a level with light walls
+- **THEN** it has one line for the landmark and one line per light wall
+
 ### Requirement: Mural memory
 Light walls SHALL add no more than one texture per level, and the mural texture SHALL be released when the level is disposed.
 
@@ -158,4 +193,5 @@ A light wall SHALL exist only in the view. It SHALL NOT appear in `Level`, in th
 
 #### Scenario: Black stays around the terrain
 - **WHEN** a capture is taken of a room with a light wall and the pixels of the wall rims and of the gap are read
-- **THEN** the rim tops are `#000000` within 2 of 255 on dark tilesets, and the gap between rim and panel shows no emissive colour other than the spill on the floor
+- **THEN** without the bloom pass the rim tops are `#000000` within 2 of 255 on dark tilesets, and with the bloom of the panel they stay within 12 of 255
+- **AND** the gap between rim and panel shows no emissive colour other than the spill on the floor

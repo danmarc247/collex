@@ -7,9 +7,12 @@ import { provingAilments, skillAilments } from '../playerAilments';
 import type { ProvingTarget } from '../provingBay';
 import type { SkillDef, SkillEvent, SkillLoadoutState, SkillSlotIndex } from './types';
 
+/** Targets one cast or pulse has already hit. */
+type Struck = Pick<SkillLoadoutState, 'hitEntities'>;
+
 export function applyEnemySkillHit(
   sim: SimInternal,
-  loadout: SkillLoadoutState,
+  loadout: Struck,
   slot: SkillSlotIndex,
   def: SkillDef,
   e: Entity,
@@ -29,7 +32,7 @@ export function applyEnemySkillHit(
     dirZ: def.pull ? -dirZ : dirZ,
     knockback: def.knockback,
     stagger: def.stagger,
-    armorShare: def.channeled ? def.damageMult : 1,
+    armorShare: def.channeled || def.delivery === 'zone' ? def.damageMult : 1,
     leech: true,
     ailments: skillAilments(def.id),
   });
@@ -57,7 +60,7 @@ export function applyEnemySkillHit(
 
 export function applyProvingSkillHit(
   sim: SimInternal,
-  loadout: SkillLoadoutState,
+  loadout: Struck,
   slot: SkillSlotIndex,
   def: SkillDef,
   target: ProvingTarget,

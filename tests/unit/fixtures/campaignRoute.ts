@@ -3,8 +3,9 @@
  * Used by the unit test and the end-to-end test of the Sector transitions.
  */
 import { ensureBuiltInSectorsRegistered } from '../../../src/sim/content';
-import type { Sector2ProgressionOps, Sector3ProgressionOps } from '../../../src/sim/content/contracts';
+import type { Sector2ProgressionOps } from '../../../src/sim/content/contracts';
 import { getSectorOps } from '../../../src/sim/content/registry';
+import type { Sector3ProgressionOps } from '../../../src/sim/content/sector3Contracts';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, sectorProgressToSave, toSave } from '../../../src/sim/save';
 import {

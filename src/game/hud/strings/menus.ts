@@ -104,7 +104,6 @@ export const dead = {
   } as Readonly<Record<string, string>>,
   kills: 'Hostiles neutralized',
   depth: 'Depth reached',
-  best: 'Best depth',
   place: 'Last zone',
   streak: 'Streak',
 } as const;

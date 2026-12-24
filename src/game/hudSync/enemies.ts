@@ -7,7 +7,6 @@ import { observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
 import type { CameraRig } from '../camera';
 import { BOSS_STAGGER_MAX, type BossHudState } from '../hud/bossHudState';
-import { bossBarHeight } from '../hud/bossName';
 import type { EnemyBarView } from '../hud/floats';
 import { barLevel, barName, energyPercent, hasEnergyBar, healthPercent } from './enemyBars';
 import type { MinimapSource } from './minimap';
@@ -25,6 +24,7 @@ export interface ActiveBoss {
   phase: BossHudState['phase'];
   state: string;
   archetypeId: string | undefined;
+  level: number;
 }
 
 /** What a pass found. One object, overwritten by the next pass. */
@@ -56,6 +56,7 @@ export function createEnemyPass(
     phase: 1,
     state: 'idle',
     archetypeId: undefined,
+    level: 1,
   };
   const scan: EnemyScan = { alive: 0, stragglers: [], stragglerCount: 0, boss };
 
@@ -78,7 +79,6 @@ export function createEnemyPass(
     y: number,
     pct: number,
     elite: boolean,
-    isBoss: boolean,
     name: string,
     level: number,
     distance: number,
@@ -87,7 +87,7 @@ export function createEnemyPass(
   ): void => {
     let b = pool[bars.length];
     if (!b) {
-      b = { id, x, y, pct, elite, boss: isBoss, name, level, spawnLevel: level, distance, hasEnergy };
+      b = { id, x, y, pct, elite, name, level, spawnLevel: level, distance, hasEnergy };
       pool[bars.length] = b;
     } else {
       b.id = id;
@@ -95,7 +95,6 @@ export function createEnemyPass(
       b.y = y;
       b.pct = pct;
       b.elite = elite;
-      b.boss = isBoss;
       b.name = name;
       b.level = level;
       b.spawnLevel = level;
@@ -140,26 +139,24 @@ export function createEnemyPass(
           boss.phase = row.phase;
           boss.state = E.state;
           boss.archetypeId = live?.archetypeId;
+          boss.level = barLevel(E, live, runLevel);
         }
         const dx = p.x - player.x;
         const dz = p.z - player.z;
         const d2 = dx * dx + dz * dz;
         minimap.enemy(id, E, p, isBoss, d2);
-        // A boss in the fight keeps its bar at any distance and even off the canvas.
-        const bossBar = isBoss && (E.awake || d2 <= BAR_RANGE2 || h.hp < h.max);
-        if (!bossBar && !(allBars && d2 <= BAR_RANGE2 && bars.length < HUD_SYNC.maxEnemyBars)) continue;
-        const y = isBoss ? bossBarHeight(sim.level, E.elite) : E.elite ? 2.4 : 2.05;
-        const s = project(rig, p.x, y, p.z, vp);
-        if (!s.ok && !bossBar) continue;
-        const hasEnergy = hasEnergyBar(E, live, isBoss);
+        // A boss has the panel at the top of the screen, not a bar of its own.
+        if (isBoss || !allBars || d2 > BAR_RANGE2 || bars.length >= HUD_SYNC.maxEnemyBars) continue;
+        const s = project(rig, p.x, E.elite ? 2.4 : 2.05, p.z, vp);
+        if (!s.ok) continue;
+        const hasEnergy = hasEnergyBar(E, live);
         addBar(
           id,
           s.x,
           s.y,
           healthPercent(h.hp, h.max),
           E.elite,
-          isBoss,
-          barName(E, live, isBoss, sim.level.tilesetId),
+          barName(E, live),
           barLevel(E, live, runLevel),
           Math.sqrt(d2),
           hasEnergy,

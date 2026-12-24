@@ -25,13 +25,11 @@ export function isAfterimageTier(tier: TierName): boolean {
   return tier === 'mid' || tier === 'high' || tier === 'ultra';
 }
 
-/**
- * Returns `true` only on `mid`/`high`/`ultra` tiers when `stateSteps` matches a deterministic
- * dodge afterimage step (`1, 4, 7, 10`), and `false` on `low`/`minimal` or non-matching steps.
- */
-export function shouldSpawnAfterimage(stateSteps: number, tier: TierName): boolean {
-  if (!isAfterimageTier(tier)) return false;
-  return (DODGE_AFTERIMAGE_STEPS as readonly number[]).includes(stateSteps);
+/** How many ghost moments of the roll have passed at `stateSteps`. */
+export function dodgePhase(stateSteps: number): number {
+  let n = 0;
+  for (const at of DODGE_AFTERIMAGE_STEPS) if (stateSteps >= at) n++;
+  return n;
 }
 
 /** Builds the additive TSL Fresnel ghost material faded per-instance via `userData.ghost`. */
@@ -65,8 +63,7 @@ export class Afterimages {
   private costumeGhosts: Ghost[] = [];
   private costume: THREE.SkinnedMesh | null = null;
   private next = 0;
-  private lastStep = -1;
-  private lastStateStep = -1;
+  private phase = 0;
   private readonly tmpP = new THREE.Vector3();
   private readonly tmpQ = new THREE.Quaternion();
   private readonly tmpS = new THREE.Vector3();
@@ -158,21 +155,17 @@ export class Afterimages {
   }
 
   /**
-   * Call every frame; spawns a ghost at deterministic dodge `stateSteps` (`1, 4, 7, 10`) on
-   * `mid+` tiers (falling back to `tick % AFTERIMAGE.everySteps === 0` if `stateSteps` is omitted)
-   * and suppresses all afterimages on `low` and `minimal`.
+   * Call every frame with the step of the running dodge, or null. A ghost appears when the roll
+   * passes one of its moments, also when a slow frame rate skips the exact step.
    */
   update(
     player: CharacterRig | null,
-    dodging: boolean,
-    tick: number,
+    dodgeStep: number | null,
     time: number,
-    stateSteps?: number,
     tier: TierName = this.tier,
   ): void {
     if (!isAfterimageTier(tier)) {
-      this.lastStep = -1;
-      this.lastStateStep = -1;
+      this.phase = 0;
       this.hideAll();
       return;
     }
@@ -180,25 +173,12 @@ export class Afterimages {
     const costume = player?.costume ?? null;
     const set = this.ghostsFor(costume);
 
-    if (!player || !dodging) {
-      this.lastStep = -1;
-      this.lastStateStep = -1;
+    if (!player || dodgeStep === null) {
+      this.phase = 0;
     } else if (set.length > 0) {
-      let spawn = false;
-      if (stateSteps !== undefined) {
-        if (stateSteps < this.lastStateStep) {
-          this.lastStateStep = -1;
-        }
-        spawn = shouldSpawnAfterimage(stateSteps, tier) && stateSteps !== this.lastStateStep;
-        if (spawn) {
-          this.lastStateStep = stateSteps;
-          this.lastStep = tick;
-        }
-      } else if (tick !== this.lastStep && tick % AFTERIMAGE.everySteps === 0) {
-        spawn = true;
-        this.lastStep = tick;
-      }
-
+      const phase = dodgePhase(dodgeStep);
+      const spawn = phase > this.phase;
+      this.phase = phase;
       if (spawn) {
         const g = set[this.next % set.length] as Ghost;
         this.next = (this.next + 1) % set.length;

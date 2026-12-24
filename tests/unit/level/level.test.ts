@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { worldToHex } from '../../../src/sim/hex';
-import { generateSector, sectorParams } from '../../../src/sim/level/generate';
+import { generateSector } from '../../../src/sim/level/generate';
 import {
   buildLevel,
   buildSector,
@@ -17,13 +17,7 @@ import {
 import type { Level } from '../../../src/sim/level/schema';
 import { LevelSchema, Surface, Tile } from '../../../src/sim/level/schema';
 import { ANCHORS, PROP_CHARS, SURFACE_CHARS, templateSize } from '../../../src/sim/level/templates';
-import {
-  BUILD_136_DENSITY_PER_100,
-  MAX_LIGHTS,
-  MAX_SPAWNS,
-  PALETTE,
-  STACKS_SCALING,
-} from '../../../src/sim/level/tuning';
+import { MAX_LIGHTS, PALETTE } from '../../../src/sim/level/tuning';
 import { levelStats, levelToAscii } from './ascii';
 
 const SECTORS = ['tenement', 'foundry', 'stacks'] as const;
@@ -32,7 +26,6 @@ const GOLDEN_CASES: [string, Parameters<typeof buildLevel>][] = [
   ['tenement/7/0', ['tenement', 7, 0]],
   ['foundry/7/0', ['foundry', 7, 0]],
   ['stacks/7/1', ['stacks', 7, 1]],
-  ['stacks/7/6', ['stacks', 7, 6]],
   ['hub', ['hub', 7, 0]],
   // One hash per fixed hub map (spec hub-maps: each sector has its own hand-built layout).
   ['hub/1', ['hub', 7, 1]],
@@ -232,11 +225,11 @@ describe('Deterministic sector generation', () => {
 describe('Every seed yields a valid sector', () => {
   for (const theme of SECTORS) {
     test(`Property test over seeds: ${theme}`, () => {
-      // Only Stacks uses the depth, so some runs repeat a sector that has already passed.
+      // The depth is part of the seed; the Stacks have floor 1 only.
       const passed = new Set<string>();
       fc.assert(
-        fc.property(fc.integer(), fc.integer({ min: 0, max: 14 }), (seed, depth) => {
-          const used = theme === 'stacks' ? depth : 0;
+        fc.property(fc.integer(), (seed) => {
+          const used = theme === 'stacks' ? 1 : 0;
           const key = `${seed}/${used}`;
           if (passed.has(key)) return;
           const level = buildLevel(theme, seed, used);
@@ -276,40 +269,9 @@ describe('Every seed yields a valid sector', () => {
   });
 });
 
-describe('Endless floors grow harder', () => {
-  // growing-sectors: from Stacks floor 1 the side and the total are fixed (capped side, 600 by
-  // median); deeper floors grow harder through pack size and elites, and keep their area target
-  test('Deeper is denser', () => {
-    for (const seed of [7, 11, 99]) {
-      const f1 = shared('stacks', seed, 1);
-      const f8 = shared('stacks', seed, 8);
-      expect(f8.depth).toBeGreaterThan(f1.depth);
-      expect(f8.w).toBe(f1.w);
-      let floor = 0;
-      for (const t of f8.tiles) if (t === Tile.FLOOR) floor++;
-      const target = Math.min(MAX_SPAWNS, Math.ceil((floor / 100) * BUILD_136_DENSITY_PER_100.stacks));
-      expect(f8.spawns.length).toBeGreaterThanOrEqual(Math.floor(target * 0.97));
-      expect(sectorParams('stacks', 8).packSize[1]).toBeGreaterThan(sectorParams('stacks', 1).packSize[1]);
-    }
-  });
-
-  test('stacks stop at the capped side, cap spawns and show the staging deeper down', () => {
-    const deep = shared('stacks', 7, 30);
-    expect(deep.w).toBe(STACKS_SCALING.cappedSize);
-    expect(deep.spawns.length).toBeLessThanOrEqual(MAX_SPAWNS);
-    const ply = (l: Level) => l.surface.filter((s) => s === Surface.PLYWOOD).length;
-    const staged = (l: Level) =>
-      l.props.filter((p) => p.kind === 'scaffold' || p.kind === 'plywood_flat').length;
-    const shallow = shared('stacks', 7, 1);
-    const d8 = shared('stacks', 7, 8);
-    expect(ply(d8) / d8.surface.length).toBeGreaterThan(ply(shallow) / shallow.surface.length);
-    expect(staged(d8)).toBeGreaterThan(staged(shallow));
-  });
-});
-
 describe('sector design rules', () => {
   const levels = SECTORS.flatMap((theme) =>
-    [1, 2, 3].map((seed) => shared(theme, seed, theme === 'stacks' ? 2 : 0)),
+    [1, 2, 3].map((seed) => shared(theme, seed, theme === 'stacks' ? 1 : 0)),
   );
 
   test('spawn counts, packs and elites per theme', () => {
@@ -411,7 +373,7 @@ describe('sector design rules', () => {
 test('all sector themes generate valid levels across multiple seeds', () => {
   for (const theme of SECTORS) {
     for (let i = 0; i < 5; i++) {
-      const level = buildLevel(theme, 100 + i, theme === 'stacks' ? 10 : 0);
+      const level = buildLevel(theme, 100 + i, theme === 'stacks' ? 1 : 0);
       expect(level.rooms.length, `${theme} seed ${100 + i}`).toBeGreaterThan(0);
       expect(level.w * level.h, `${theme} seed ${100 + i}`).toBeGreaterThan(0);
     }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { INSPECTION_PAD_SPOT } from '../../../src/game/contracts/inspectionPad';
 import { TELEMETRY_WALL_SPOT } from '../../../src/game/contracts/telemetryWall';
 import { createHubAccess, type HubAccess } from '../../../src/game/game/hubAccess';
 import { createHudStore, type Hud } from '../../../src/game/hud';
@@ -27,6 +28,7 @@ describe('stations and shortcuts of the outpost', () => {
     toggleStash: vi.fn(),
     toggleBounties: vi.fn(),
     toggleTelemetryWall: vi.fn(),
+    toggleInventory: vi.fn(),
   };
   const press = (code: string) =>
     window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
@@ -156,6 +158,23 @@ describe('stations and shortcuts of the outpost', () => {
     loadLevel(sim as SimInternal, 'tenement', 1);
     press('KeyL');
     expect(hud.toggleTelemetryWall).toHaveBeenCalledTimes(3);
+  });
+
+  test('the pad opens the character sheet, although Dr. Solis is in reach there', () => {
+    const stand = (x: number) => {
+      sim.world.queryFirst(Player)?.set(Position, { x, z: INSPECTION_PAD_SPOT.z });
+      sim.world.set(Run, { ...must(sim.world.get(Run)), nearStation: 'gaffer' });
+      hud.toggleInventory.mockClear();
+      expect(access.openNearStation()).toBe(true);
+      return hud.toggleInventory.mock.calls;
+    };
+    hud.toggleCalibrationBench.mockClear();
+    expect(stand(INSPECTION_PAD_SPOT.x)).toEqual([[true]]);
+    access.talkShown(null);
+    expect(hud.toggleCalibrationBench).not.toHaveBeenCalled();
+    expect(stand(INSPECTION_PAD_SPOT.x + 1.5)).toEqual([]);
+    access.talkShown(null);
+    expect(hud.toggleCalibrationBench).toHaveBeenLastCalledWith(true);
   });
 
   test('a new level closes every panel; talks of the save are known', () => {

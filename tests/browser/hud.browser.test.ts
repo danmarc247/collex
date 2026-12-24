@@ -79,12 +79,12 @@ afterEach(() => {
 const ROLLED = { timeout: 5000 };
 
 describe('HUD', () => {
-  test('Hub banner: a hub shows its name and no depth line; a stacks floor shows the depth line', () => {
+  test('Hub banner: a hub shows its name and no depth line; a sector shows the depth line', () => {
     setup({ flow: 'playing', scene: 'hub', place: 'OUTPOST IV // BLEACHED SANCTUARY', depth: 3 });
     expect(q('.place-name').textContent).toBe('OUTPOST IV // BLEACHED SANCTUARY');
     expect(q('.place-depth').hidden).toBe(true);
     expect(q('.place-depth').textContent).toBe('');
-    setup({ scene: 'stacks', place: 'THE STACKS // FLOOR 3', depth: 3 });
+    setup({ scene: 'stacks', place: 'THE STACKS', depth: 3 });
     expect(q('.place-depth').hidden).toBe(false);
     expect(q('.place-depth').textContent).toContain('3');
   });
@@ -178,15 +178,15 @@ describe('HUD', () => {
   });
 
   test('the Supervisor log shows the current run counters and refreshes after a death', () => {
-    const telemetry = { deaths: 3, fellFor: 2, sectorsCleared: 5, bestDepth: 8 };
+    const telemetry = { deaths: 3, fellFor: 2, sectorsCleared: 5 };
     setup({ flow: 'playing', scene: 'hub', openStation: 'supervisor', telemetry });
     const values = () =>
       Array.from(q('[data-testid=telemetry-log]').querySelectorAll('dd'), (v) => v.textContent);
-    expect(values()).toEqual(['3', '2', '5', '8']);
-    setup({ telemetry: { deaths: 2, fellFor: 0, sectorsCleared: 3, bestDepth: 6 } });
-    expect(values()).toEqual(['2', '0', '3', '6']);
+    expect(values()).toEqual(['3', '2', '5']);
+    setup({ telemetry: { deaths: 2, fellFor: 0, sectorsCleared: 3 } });
+    expect(values()).toEqual(['2', '0', '3']);
     setup({ telemetry: { ...telemetry, deaths: 4 } });
-    expect(values()).toEqual(['4', '2', '5', '8']);
+    expect(values()).toEqual(['4', '2', '5']);
   });
 
   test('Better Common item shows no green', () => {
@@ -261,7 +261,7 @@ describe('HUD', () => {
     setup({
       flow: 'playing',
       openStation: 'gate',
-      telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0, bestDepth: 9 },
+      telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0 },
       sector1Gate: {
         zones: [
           {
@@ -378,13 +378,12 @@ describe('HUD', () => {
       depth: 4,
       place: 'Foundry',
       streak: 8,
-      telemetry: { deaths: 2, sectorsCleared: 3, bestDepth: 6, fellFor: 0 },
+      telemetry: { deaths: 2, sectorsCleared: 3, fellFor: 0 },
     });
     expect(visible('[data-testid=dead-screen]')).toBe(true);
     expect([...q('[data-testid=death-stats]').querySelectorAll('dd')].map((el) => el.textContent)).toEqual([
       '17',
       '4',
-      '6',
       'Foundry',
       '8',
     ]);

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { createDebriefFeed } from '../../../src/game/contracts/operatorDebriefs';
 import { buildTelemetryWallSnapshot } from '../../../src/game/contracts/outpostSnapshots';
-import { createDebriefFeed } from '../../../src/game/view/level/hubDebriefs';
 import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { getPostStoryBeatForNpc } from '../../../src/sim/npc/hubInteractionRouter';

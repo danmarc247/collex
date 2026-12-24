@@ -36,8 +36,9 @@ test('it stands, and walks with steps as long as the ground it covers', () => {
   const { speed } = ENEMY_STATS.understudy;
   const walk = at({ speed });
   expect(walk.clip).toBe('Walk');
-  // A foot swings from -0.42 to +0.42 rad and back once per clip second.
-  expect(4 * LEG * Math.sin(0.42) * walk.tempo).toBeCloseTo(speed, 1);
+  // While a foot stands, it moves back from `step` leg lengths ahead of the hip to as far behind it.
+  const { step, duty, seconds } = BOSS_MOTION.walk;
+  expect(((2 * LEG * step) / (duty * seconds)) * walk.tempo).toBeCloseTo(speed, 1);
   expect(at({ speed: speed * 3 }).clip).toBe('Run');
 });
 

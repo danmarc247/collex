@@ -1,21 +1,17 @@
 # Proposal: Combat Feel, Hitstop, and Telegraphs
 
-## Problem
-The shared event table covers impact timing. Directional camera kick, input buffering and accessible windup telegraphs also need coverage.
+## Why
+Hit-stop, remembered inputs and attack warnings make fights readable. With reduced motion on, shake and hit-stop already stopped, but the attack marks went on crawling, pulsing and flashing.
 
-## Proposal
-1. **Event hit-stop and camera kick**
-   - Apply the shared event table in the game loop and keep fixed simulation steps unchanged.
-   - Implement directional micro-camera kick controllers in `src/game/view/camera/` responding to hit impulses with spring-damper decay.
-2. **Input Buffering & Dodge-Cancel**:
-   - Implement action input buffering (allowing next attack or dodge input within 8 frames before recovery ends) and explicit dodge-cancel windows during recovery frames.
-3. **Animated Mesh-Line Telegraphs & Reduced Motion**:
-   - Add readable animated mesh-line telegraph geometries (`THREE.LineSegments` / TSL lines) indicating enemy and boss attack cones/swings during windup.
-   - Provide a player-configurable reduced-motion setting replacing dynamic camera kick and complex mesh-line flashes with high-contrast static indicator rings.
+## What Changes
+1. **Event hit-stop**: the game loop applies the shared event table and leaves the fixed simulation steps unchanged.
+2. **Remembered inputs**: attack taps and dodges pressed during a swing are not lost.
+3. **Still attack marks**: with *Reduced motion* or *Reduce flashing* on, floor marks and boss lines fill up without moving stripes, pulse, rotation or strike flash.
 
 ## Out of Scope
-- New 3D weapon asset models or external sound packs.
-- Multiplayer synchronization.
+- Changes to damage, warning times or shake values.
+- A second camera impulse beside the approved shake (see design.md).
+- New weapon models or sound packs, multiplayer.
 
 ## Rules & Dependencies
-- Follows all rules in [AGENTS.md](../../../AGENTS.md): `src/sim/` imports neither `three` nor the DOM; renderer uses `three/webgpu` and `three/tsl`.
+- [AGENTS.md](../../../AGENTS.md). Builds on the specs `feedback-effects`, `attack-intent`, `animated-mesh-lines-telegraphs` and `photosensitive-safety`.

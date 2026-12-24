@@ -318,6 +318,35 @@ const db = (v: number) => toDb(v).toFixed(1);
 /** Seconds before measuring: the native compressor starts with heavy gain reduction. */
 const WARM = 0.5;
 
+test('left and right steps play at different speeds', async () => {
+  const { engine } = await offlineEngine(1);
+  const rates: number[] = [];
+  const Source = AudioBufferSourceNode;
+  vi.stubGlobal(
+    'AudioBufferSourceNode',
+    class extends Source {
+      constructor(ctx: BaseAudioContext, options?: AudioBufferSourceOptions) {
+        super(ctx, options);
+        rates.push(options?.playbackRate ?? 1);
+      }
+    },
+  );
+  try {
+    for (let i = 0; i < 8; i++) {
+      const foot = i % 2 ? 'r' : 'l';
+      engine.handle([{ type: 'step', foot, surface: 1, wet: false, x: 0, z: 0 }], listener(i * 10));
+    }
+    expect(rates).toHaveLength(8);
+    const left = rates.filter((_, i) => i % 2 === 0);
+    const right = rates.filter((_, i) => i % 2 === 1);
+    expect(Math.max(...left)).toBeLessThan(Math.min(...right));
+    expect(engine.errors).toBe(0);
+  } finally {
+    vi.unstubAllGlobals();
+    engine.dispose();
+  }
+});
+
 describe('campaign ambience playback', () => {
   test.each([...Object.keys(PLACE_BEDS), 'corroded_noir'])('%s plays its own mix', async (place) => {
     const { ctx, engine } = await offlineEngine(2);

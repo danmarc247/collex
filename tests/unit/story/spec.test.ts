@@ -19,7 +19,6 @@ const base: StoryContext = {
   friction: 0,
   deaths: 0,
   sectorsCleared: 0,
-  bestDepth: 0,
   kills: 0,
 };
 const ctx = (o: Partial<StoryContext> = {}): StoryContext => ({ ...base, ...o });
@@ -42,13 +41,13 @@ describe('spec: chapters and unlock rules', () => {
     expect(order.slice(-2)).toEqual([16, 17]);
   });
 
-  test('Chapter 5 needs depth two and knowledge twenty', () => {
+  test('Chapter 5 needs Sector III and knowledge twenty', () => {
     const d = make();
-    const weak = { scene: 'stacks', bestDepth: 2, deaths: 2, friction: 20 } as const;
+    const weak = { scene: 'stacks', zone: 'bloom_gallery', deaths: 2, friction: 20 } as const;
     expect(cardOf(d.due(ctx({ ...weak, tick: 1000 })))).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
-    // passive 2*2 + 20/4 + 2 = 11, plus 2 earned: know() = 13
+    // passive 2*2 + 20/4 = 9, plus 2 earned: know() = 11
     expect(d.due(ctx({ ...weak, tick: 3000 }))).toEqual([]);
-    const strong = { scene: 'stacks', bestDepth: 4, deaths: 6, friction: 40 } as const;
+    const strong = { scene: 'stacks', zone: 'bloom_gallery', deaths: 6, friction: 40 } as const;
     expect(cardOf(d.due(ctx({ ...strong, tick: 5000 })))).toBe('CHAPTER FIVE: UMBRELLA MARGINS');
   });
 
@@ -61,9 +60,18 @@ describe('spec: chapters and unlock rules', () => {
     expect(low.EvaluateFunction('chapter_ready', [16])).toBe(true);
   });
 
+  test('No finale outside the final map: neither on a preview floor nor in the last Zone of Sector IV', () => {
+    for (const zone of ['', 'frost_monolith', 'wet_room_finale']) {
+      const s = fresh({ zone, scene: 'stacks', knowledge: 90 });
+      s.ChoosePathString('chapter_15');
+      s.Continue();
+      expect(s.EvaluateFunction('chapter_ready', [16]), zone).toBe(zone === 'wet_room_finale');
+    }
+  });
+
   test('Nothing else is told in the final map', () => {
     // Chapters 10 and 13 can still be untold. In the arena they would take the last conversation's place.
-    const rich = { scene: 'stacks', compliance: 100, kills: 500, knowledge: 95, best_depth: 12, sectors: 5 };
+    const rich = { scene: 'stacks', compliance: 100, kills: 500, knowledge: 95, sectors: 5 };
     const before = fresh({ ...rich, zone: 'synaptic_cortex' });
     const arena = fresh({ ...rich, zone: 'wet_room_finale' });
     for (const n of [10, 13]) {
@@ -159,27 +167,39 @@ describe('spec: conversations', () => {
 describe('spec: knowledge and trust', () => {
   test('Mirrors follow the context', () => {
     const d = make();
-    d.onEvents([], ctx({ deaths: 5, friction: 40, sectorsCleared: 2, bestDepth: 3 }));
-    expect([
-      d.variable('deaths'),
-      d.variable('friction'),
-      d.variable('sectors'),
-      d.variable('best_depth'),
-    ]).toEqual([5, 40, 2, 3]);
+    d.onEvents([], ctx({ deaths: 5, friction: 40, sectorsCleared: 2 }));
+    expect([d.variable('deaths'), d.variable('friction'), d.variable('sectors')]).toEqual([5, 40, 2]);
   });
 
   test('Passive knowledge is capped', () => {
-    const s = fresh({ deaths: 20, friction: 100, best_depth: 30, knowledge: 90 });
+    const s = fresh({ deaths: 20, friction: 100, knowledge: 90 });
     expect(s.EvaluateFunction('passive')).toBe(25);
     expect(s.EvaluateFunction('know')).toBe(100);
-    const small = fresh({ deaths: 2, friction: 20, best_depth: 2 });
-    expect(small.EvaluateFunction('passive')).toBe(11);
+    const small = fresh({ deaths: 2, friction: 20 });
+    expect(small.EvaluateFunction('passive')).toBe(9);
   });
 
   test('Knowledge is clamped', () => {
     const s = fresh({ knowledge: 95 });
     expect(s.EvaluateFunction('learn', [10])).toBe(100);
     expect(s.variablesState.$('knowledge')).toBe(100);
+  });
+
+  test('What counts as a trade', () => {
+    type Vendor = Extract<SimEvent, { type: 'vendor' }>;
+    const brick = { kind: 'prop' } as Vendor['item'];
+    const actions = ['buy', 'sell', 'gamble', 'scrap', 'calibrate', 'reroll', 'socket', 'denied'] as const;
+    const counted = (station: Vendor['station']) =>
+      actions.filter((action) => {
+        const d = make();
+        d.onEvents([{ type: 'vendor', station, action, item: brick }], ctx());
+        return d.variable(station === 'vending' ? 'vend_bricks' : `trades_${station}`) === 1;
+      });
+    for (const station of ['merchant', 'gaffer', 'supervisor'] as const)
+      expect(counted(station), station).toEqual(['buy', 'sell']);
+    expect(counted('proptable')).toEqual(['scrap', 'calibrate', 'socket']);
+    expect(counted('dubbing')).toEqual(['reroll']);
+    expect(counted('vending')).toEqual(['gamble']);
   });
 
   test('Commerce raises trust slowly', () => {

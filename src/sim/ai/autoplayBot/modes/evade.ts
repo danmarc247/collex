@@ -1,9 +1,10 @@
 /** Reactive evasion of boss telegraphs and active floor hazards. Comes before every mode. */
 
 import { hexToWorld } from '../../../hex';
-import { cellAt } from '../../../nav';
+import { cellAt, isLineClear } from '../../../nav';
 import { pickOpenNeighborCell } from '../cells';
-import { findOverlappingHazard } from '../hazards';
+import { type FloorHazardZone, findOverlappingHazard } from '../hazards';
+import { pathOutOfHazard } from '../paths';
 import { tmpWorld } from '../scratch';
 import { findBossTelegraphThreat } from '../search';
 import type { BotView } from '../view';
@@ -33,33 +34,33 @@ export function evadeBossTelegraph(view: BotView): boolean {
   return false;
 }
 
+/** Straight away from the centre, or along the floor when a wall stands in that way. */
+function directionOut(view: BotView, hazard: FloorHazardZone): { x: number; z: number } {
+  const { sim, botState, px, pz, playerCell, hazardCells } = view;
+  const dx = px - hazard.x;
+  const dz = pz - hazard.z;
+  const len = Math.hypot(dx, dz);
+  if (len > 1e-4) {
+    const edge = { x: hazard.x + (dx / len) * hazard.radius, z: hazard.z + (dz / len) * hazard.radius };
+    if (isLineClear(sim.nav, px, pz, edge.x, edge.z)) return { x: dx / len, z: dz / len };
+  }
+  const path = hazardCells ? pathOutOfHazard(sim.nav, playerCell, hazardCells) : [];
+  const next = path[0] ?? pickOpenNeighborCell(sim.nav, playerCell, botState.blacklistedCells, hazardCells);
+  if (next < 0) return { x: 1, z: 0 };
+  const col = next % sim.nav.w;
+  const to = hexToWorld(col, (next - col) / sim.nav.w, tmpWorld);
+  const reach = Math.hypot(to.x - px, to.z - pz) || 1;
+  return { x: (to.x - px) / reach, z: (to.z - pz) / reach };
+}
+
 /** Leaves a hazard the player stands in. True when it has decided the step. */
 export function leaveFloorHazard(view: BotView): boolean {
-  const { sim, botState, actions, px, pz, playerCell, canDodge, floorHazards, hazardCells } = view;
+  const { botState, actions, px, pz, playerCell, canDodge, floorHazards } = view;
   const overlappingHazard = findOverlappingHazard(px, pz, floorHazards);
   if (overlappingHazard) {
-    const dx = px - overlappingHazard.x;
-    const dz = pz - overlappingHazard.z;
-    const len = Math.hypot(dx, dz);
-    if (len > 1e-4) {
-      actions.moveX = dx / len;
-      actions.moveZ = dz / len;
-    } else {
-      const safeNeighbor = pickOpenNeighborCell(sim.nav, playerCell, botState.blacklistedCells, hazardCells);
-      if (safeNeighbor >= 0) {
-        const sc = safeNeighbor % sim.nav.w;
-        const sr = (safeNeighbor - sc) / sim.nav.w;
-        const pt = hexToWorld(sc, sr, tmpWorld);
-        const sdx = pt.x - px;
-        const sdz = pt.z - pz;
-        const slen = Math.hypot(sdx, sdz) || 1;
-        actions.moveX = sdx / slen;
-        actions.moveZ = sdz / slen;
-      } else {
-        actions.moveX = 1;
-        actions.moveZ = 0;
-      }
-    }
+    const way = directionOut(view, overlappingHazard);
+    actions.moveX = way.x;
+    actions.moveZ = way.z;
     actions.aimX = px + actions.moveX * 3;
     actions.aimZ = pz + actions.moveZ * 3;
     if (canDodge) {

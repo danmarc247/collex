@@ -31,7 +31,6 @@ function runToSave(run: TraitRecord<typeof Run>): SaveData['run'] {
     kills: run.kills,
     deaths: run.deaths,
     sectorsCleared: run.sectorsCleared,
-    bestDepth: run.bestDepth,
     outpost: run.outpost,
     compliance: run.compliance,
     friction: run.friction,

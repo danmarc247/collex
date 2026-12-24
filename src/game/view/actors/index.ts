@@ -37,6 +37,7 @@ import { createActorMaterial, createGhostMaterial } from './rematerial';
 import { type MergedCharacter, mergeCharacter } from './rig';
 import type { Role } from './roles';
 import { UNNAMED_ITEM } from './strings';
+import { createSupportGear } from './supportGear';
 import { AFTERIMAGE, CROWD, ENEMY_MESH } from './tuning';
 import { disposeSharedWeaponCache } from './weaponMounts';
 import { WeaponLibrary } from './weapons';
@@ -158,6 +159,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     material: ornaments.material,
     capacity: FIGURE_CAP,
   });
+  const supportGear = createSupportGear(batches, ornaments.material, FIGURE_CAP);
   const outlines = new WallOutlines(group, {
     batches,
     droneGeometry: drones.mesh.geometry,
@@ -295,6 +297,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     fx,
     cloaks,
     ornaments,
+    supportGear,
     playerGlowRig,
     lifecycle,
   });
@@ -338,19 +341,18 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         syncEntities(s, frame);
         overlays.sync(s, frame);
         runMixers(frame, roster.frameNo);
+        const hero = observeWorld(s).players[0]?.player;
+        const previewStep = ctx.effectPreview?.dodgeStep(frame.tick) ?? null;
         afterimages?.update(
           roster.playerActor?.rig ?? null,
-          roster.playerActor
-            ? observeWorld(s).players[0]?.player.state === 'dodge' ||
-                ctx.effectPreview?.dodging(frame.tick) === true
-            : false,
-          frame.tick,
+          hero?.state === 'dodge' ? (hero.stateSteps ?? 0) : previewStep,
           frame.time,
         );
       }
       fx.setReducedMotion(ctx.reducedMotion, ctx.reduceFlashing);
       fx.setBossArchetype(BOSS_DEATH_ARCHETYPE_BY_MODEL[roster.activeBossSpec.id] ?? 'ochre_sovereign');
       fx.setWorldTextEnabled(ctx.combatText ?? true);
+      lookup.stations = s.level.stations;
       fx.onEvents(events, frame.time, lookup, frame.damagePrefix);
       ctx.effectPreview?.draw(fx, { tick: frame.tick, time: frame.time, lookup });
       fx.syncLiveBossState(s, frame.time);
@@ -422,6 +424,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       afterimages?.dispose();
       weapons.dispose();
       ornaments.dispose();
+      supportGear.dispose();
       kits.dispose();
       batches.dispose();
       disposeChassis();

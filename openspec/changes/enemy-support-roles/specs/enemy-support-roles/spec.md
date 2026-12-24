@@ -1,18 +1,22 @@
 ## ADDED Requirements
 
 ### Requirement: Shield carrier
-A shield carrier SHALL block projectiles that reach it or allies within 2 m behind it from the front 120 degrees. Hits from the sides, from behind and explosions SHALL pass. A stagger SHALL drop the shield for 180 steps.
+A shield carrier SHALL block projectiles that reach it or allies within 2 m behind it from the front 120 degrees. Hits from the sides, from behind and explosions SHALL pass. A stagger SHALL drop the shield for 180 steps. A stopped projectile SHALL still add its stagger to the carrier.
 
 #### Scenario: Shot from the front
 - **WHEN** a projectile meets the shield from the front
 - **THEN** the carrier and the ally behind it lose no health
+
+#### Scenario: Broken guard
+- **WHEN** the carrier staggers
+- **THEN** its shield is down for 180 steps
 
 #### Scenario: Shot from behind
 - **WHEN** a projectile hits the carrier from behind
 - **THEN** it loses health
 
 ### Requirement: Repairer
-A repairer SHALL keep away from the player and restore 4 % of maximum health per second to one hurt ally within 8 m, shown by a visible line. It SHALL not repair elites, bosses or other repairers, and any hit SHALL interrupt it for 90 steps.
+A repairer SHALL keep away from the player and restore 4 % of maximum health per second to one hurt ally within 8 m, shown by a visible line. It SHALL need a free line of sight to the ally. It SHALL not repair elites, bosses or other repairers, and any hit SHALL interrupt it for 90 steps.
 
 #### Scenario: Repair
 - **WHEN** a stand-in at half health stands 5 m from a repairer for 300 steps
@@ -23,11 +27,15 @@ A repairer SHALL keep away from the player and restore 4 % of maximum health per
 - **THEN** no health is restored for 90 steps
 
 ### Requirement: Caller
-A caller SHALL call 2 normal enemies after a marked wind-up of 90 steps, at most 3 times. Killing or staggering it in the wind-up SHALL stop the call. Called enemies SHALL give no loot and SHALL not count towards clearance.
+A caller SHALL call 2 normal enemies after a marked wind-up of 90 steps, at most 3 times. Killing or staggering it in the wind-up SHALL stop the call, and a stopped call SHALL count as one of the 3. Called enemies SHALL give no loot and no experience and SHALL not count towards clearance.
 
 #### Scenario: Stopped in time
 - **WHEN** the caller dies in its wind-up
 - **THEN** no enemy appears
+
+#### Scenario: Called enemies pay nothing
+- **WHEN** a called enemy dies
+- **THEN** it drops nothing, gives no experience and was never part of the clearance
 
 #### Scenario: Limit
 - **WHEN** a caller is left alone for 3,600 steps
@@ -54,3 +62,14 @@ A pack SHALL hold at most one support enemy, and at most 1 in 3 packs SHALL hold
 #### Scenario: Pack limit
 - **WHEN** every Zone is generated on 100 seeds
 - **THEN** no pack holds two support enemies
+
+### Requirement: Recognisable roles
+Each role SHALL have its own shape, its own floor mark or line, and its own sounds. No mark of a support enemy other than the attack line of the turret SHALL look like an attack. With reduced motion or reduced flashing the marks SHALL not move by themselves or flash.
+
+#### Scenario: Four shapes
+- **WHEN** the four roles stand in view
+- **THEN** each carries its own shape, and a dropped shield lies down
+
+#### Scenario: Still marks
+- **WHEN** reduced motion is on and a repair runs
+- **THEN** the line to the ally stands still

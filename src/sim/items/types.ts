@@ -73,7 +73,7 @@ export type SignatureEffectId =
 /** Special rule ids implemented by systems. Unknown ids are ignored by the sim and shown as text. */
 export type EffectId =
   | 'sodium_overdrive' // lens: crits leave amber paint
-  | 'chromatic_shearing' // lens: attacks hit three times at reduced damage
+  | 'chromatic_shearing' // lens: melee strikes hit three times at reduced damage
   | 'industrial_cyan' // lens: paint is cyan and speeds the player
   | 'monochrome_bleach' // lens: paint is white, kills raise more Compliance
   | 'missed_mark' // cue: enemies that hit your dodge shadow freeze

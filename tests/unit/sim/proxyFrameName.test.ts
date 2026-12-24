@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { SOCKET_PAIR_SYNERGIES } from '../../../src/sim/items/craftingParadox';
 import { EFFECT_TEXT, RELICS } from '../../../src/sim/items/flavor';
 import { ItemSchema } from '../../../src/sim/items/itemSchema';
 
@@ -21,10 +20,9 @@ const savedItem = (name: string) => ({
 });
 
 describe('The enemy "Stand-In" is called "Proxy Frame"', () => {
-  it('leaves no "stand-in" in item names, pair names and effect texts', () => {
-    const visible = JSON.stringify([RELICS, SOCKET_PAIR_SYNERGIES, EFFECT_TEXT]);
+  it('leaves no "stand-in" in item names and effect texts', () => {
+    const visible = JSON.stringify([RELICS, EFFECT_TEXT]);
     expect(visible).not.toMatch(/stand-in/i);
-    expect(SOCKET_PAIR_SYNERGIES.find((s) => s.id === 'hot_standin')?.name).toBe('Hot Proxy Frame');
   });
 
   it('shows the present name on an item saved under the old one, and leaves other names alone', () => {

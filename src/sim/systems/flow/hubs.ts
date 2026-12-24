@@ -5,6 +5,7 @@ import { run } from '../internal';
 import { canTravelToHub, OUTPOST_2_HUB_ID } from '../sectorProgress';
 import { ensureSector1State } from './sector1/state';
 
+/** Scenes with a fight in them. The gate of an Outpost offers only the first two. */
 export const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
 export function resolveHubDepth(hubId: string, fallback = 0): number {
   ensureDefaultSectorsRegistered();
@@ -17,9 +18,9 @@ export function hubSector(r: { outpost: number }): number {
   return Math.min(4, Math.max(0, r.outpost));
 }
 
-/** Outpost an old save had opened, when every exit still counted as progress. */
-export function legacyOutpost(r: { sectorsCleared: number; bestDepth: number }): number {
-  return Math.min(4, Math.max(r.sectorsCleared, r.bestDepth));
+/** Outpost an old save had opened, when every exit and every Stacks floor still counted as progress. */
+export function legacyOutpost(r: { sectorsCleared: number; bestDepth?: number }): number {
+  return Math.min(4, Math.max(r.sectorsCleared, r.bestDepth ?? 0));
 }
 
 /** Outpost II opens when Sector I is complete and signed off, and stays open once reached. */
@@ -29,8 +30,7 @@ export function isOutpost2Open(sim: Sim): boolean {
 }
 
 /** Where a sector's open exit leads. */
-export function nextStop(scene: SceneId, depth: number): { scene: SceneId; depth: number } {
+export function nextStop(scene: SceneId): { scene: SceneId; depth: number } {
   if (scene === 'tenement') return { scene: 'foundry', depth: 0 };
-  if (scene === 'stacks') return { scene: 'stacks', depth: depth + 1 };
   return { scene: 'hub', depth: 0 };
 }

@@ -9,7 +9,7 @@ The rack SHALL show the weapon classes and calibration levels of the weapons K-0
 - **THEN** the missing classes are locked at calibration 0, and a level outside 0 to 15 is rejected
 
 ### Requirement: Physical Hub Weapon Rack Rendering
-The game engine SHALL render a physical Weapon Rack prop in Outpost-04 using WebGPU/TSL instanced meshes that reflect unlocked weapon silhouettes with neon neon highlights and locked slots as dark placeholders, supporting `?forceWebGL=1`.
+The game engine SHALL render a physical Weapon Rack prop in Outpost-04 using WebGPU/TSL instanced meshes that reflect unlocked weapon silhouettes with neon highlights and locked slots as dark placeholders, supporting `?forceWebGL=1`.
 #### Scenario: Rendering unlocked versus locked weapons
 - **WHEN** the Hub Weapon Rack is rendered in Outpost-04 (`projection_sanctuary`)
 - **THEN** unlocked weapon slots display active TSL materials with sodium/cyan glow while locked slots appear as dim metallic silhouettes.
@@ -18,22 +18,26 @@ The game engine SHALL render a physical Weapon Rack prop in Outpost-04 using Web
 - **THEN** the Hub Weapon Rack instanced meshes and TSL materials fall back cleanly without crashing or throwing rendering errors.
 
 ### Requirement: Rig Inspection Pad Interaction and Character Sheet
-The game engine SHALL provide a glowing floor inspection pad next to Dr. Maren Solis in Outpost-04 that opens the 3-column Character Sheet directly into Rig Calibration and 3D K-04 Viewport mode upon interaction.
+Outpost-04 SHALL have a glowing floor pad next to Dr. Maren Solis. On the pad the interact key SHALL open the character sheet with the 3D rig, and the prompt SHALL say so, also where the station of Dr. Solis is in reach.
 #### Scenario: Stepping and interacting with the Rig Inspection Pad
-- **WHEN** K-04 steps onto the glowing floor inspection pad near Dr. Maren Solis and triggers interaction
-- **THEN** the 3-column Character Sheet opens immediately pre-focused on Rig Calibration & 3D K-04 Viewport mode.
+- **WHEN** K-04 stands on the pad and presses the interact key
+- **THEN** the character sheet opens on the character with the 3D rig, and no station panel opens
+
+#### Scenario: One step beside the pad
+- **WHEN** K-04 stands outside the pad in reach of Dr. Solis and presses the interact key
+- **THEN** the talk or the service of Dr. Solis opens
 
 ### Requirement: Diegetic Calibration Spark and Servo Pulse Feedback
-Upgrading a weapon's calibration level at the bench SHALL trigger a brief diegetic spark/servo particle pulse at the physical bench prop in the 3D scene.
+A successful calibration SHALL throw sparks and a ring at the bench in the 3D scene. With Reduced motion only a still ring SHALL show. A refused calibration SHALL leave no mark.
 #### Scenario: Triggering calibration upgrade feedback
-- **WHEN** the player successfully upgrades an item's calibration level at the rig inspection bench
-- **THEN** a localized WebGPU/TSL spark and servo particle pulse emits from the physical bench prop position.
+- **WHEN** the player calibrates an item at a bench
+- **THEN** sparks and a ring appear at the position of that bench
 
 ### Requirement: HUD Stat Delta Feedback for Calibration
-Upgrading a weapon's calibration level SHALL generate instant `rollCounter` style stat delta floating text feedback within the HTML/CSS HUD overlay.
+After a successful calibration the bench panel SHALL name the item, its new level and each raised stat with the old and the new value. The new value SHALL roll up, or stand at once with Reduced motion. Screen readers SHALL get the finished text once.
 #### Scenario: Displaying stat delta in the HUD
-- **WHEN** a calibration upgrade is applied in the character sheet rig calibration view
-- **THEN** the HUD renders a floating stat delta indicator showing the attribute increase.
+- **WHEN** the player calibrates a weapon from +2 to +3
+- **THEN** the panel shows the weapon with +3 and its damage before and after, until the panel closes
 
 ### Requirement: Deterministic Pure Sim Execution
 The rack state in `src/sim` SHALL remain completely pure, deterministic, and free of `Math.random()`, `Date.now()`, or DOM references, running entirely in fixed simulation steps.

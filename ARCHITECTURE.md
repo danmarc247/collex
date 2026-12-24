@@ -469,7 +469,7 @@ line each in `types.ts`, `schema.ts`, `write.ts` and `restore.ts`; make it optio
 older saves still load. Each Sector registers how its progress is read and restored (`liveBridges.ts`).
 
 `SaveData` version 2 (`SAVE_VERSION`, `src/sim/save/schema.ts`): `seed`, `inventory` (items, equipped,
-stims, currencies, `nextId`), `run` (kills, deaths, sectors cleared, best depth, compliance,
+stims, currencies, `nextId`), `run` (kills, deaths, sectors cleared, compliance,
 friction, fellFor, level, XP). Version 1 saves migrate to level 1 with 0 XP. IndexedDB keys
 (`src/game/storage.ts`): `collex.save.v1` (holds format 2), `collex.settings.v1`,
 `collex.story.v1` (ink state JSON).
@@ -608,7 +608,8 @@ named at the end of its item.
    the HUD. The HUD reads visit counts from the active narrator via a per-game callback.
    Station greetings use `src/game/contracts/greetings.ts`. The architecture checks reject
    direct view-to-HUD and HUD-to-story imports. HUD consumers of view metadata, including
-   the world atlas and debug atlas, still read `game/view/level/tilesets.ts` (Collex-4y4).
+   the world atlas and debug atlas, still read `game/view/level/tilesets.ts` (Collex-4y4). The rules `hud-view-readers-only`, `view-no-story` and
+   `story-no-projection` reject every new crossing.
 5. **Deep imports.** The report lists 327 references past an index. Check each against
    the declared contracts before changing imports. See `Collex-ryi`.
 6. **Large files.** Section 4.1 lists the largest modules. Prioritize cohesive splits with

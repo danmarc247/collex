@@ -60,6 +60,11 @@ export function openContainer(sim: Sim, zoneId: string, floor: number, place: nu
   return true;
 }
 
+/** True when the container was opened before in the open run. */
+export function isContainerOpen(sim: Sim, zoneId: string, floor: number, place: number): boolean {
+  return recordOf(sim, zoneId).opened[floor]?.includes(place) ?? false;
+}
+
 /** Zone runs for the save; undefined when there are none. */
 export function zoneRunsToSave(sim: Sim): ZoneRuns | undefined {
   const runs = (sim as SimWithZoneRuns).zoneRuns;

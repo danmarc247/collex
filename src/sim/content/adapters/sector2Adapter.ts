@@ -377,17 +377,10 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
   purchaseOutpost2Consumable(sim, itemId, credits) {
     const haz = (sim as SimWithSector2Progress).act2Hazards;
     if (!haz) {
-      return { ok: false, remainingCredits: credits, isStim: false };
+      return { ok: false, remainingCredits: credits };
     }
     const res = purchaseOutpost2Consumable(haz.hub, itemId, credits);
-    const itemDef = res.ok
-      ? OUTPOST2_RESTOCK_TIERS[haz.hub.restockTier].unlockedConsumables.find((c) => c.id === itemId)
-      : undefined;
-    return {
-      ok: res.ok,
-      remainingCredits: res.remainingCredits,
-      isStim: itemDef?.category === 'stim',
-    };
+    return { ok: res.ok, remainingCredits: res.remainingCredits };
   },
   repairAtOutpost2Station(sim, repairDeficit, credits) {
     const haz = (sim as SimWithSector2Progress).act2Hazards;

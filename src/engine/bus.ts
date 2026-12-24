@@ -17,6 +17,9 @@ export interface GameBusEvents {
   /** Debug view asks for the inspector state; answered with `debug:inspector-state`. */
   'debug:inspector-query': () => void;
   'debug:inspector-state': (state: InspectorState) => void;
+  /** Debug view asks for the landmark and light walls of the level; answered with one line each. */
+  'debug:landmarks-query': () => void;
+  'debug:landmarks': (lines: readonly string[]) => void;
 }
 
 export interface InspectorState {

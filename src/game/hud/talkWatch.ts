@@ -1,13 +1,13 @@
-import { pellRequisitionTopic } from '../../sim/npc/hubProgression';
 import { observeRun } from '../../sim/observations';
 import type { Sim } from '../../sim/sim';
+import { createOperatorDebriefs, openDebriefs } from '../contracts/operatorDebriefs';
 
-export function finishPellDebrief(sim: Sim, seen: Set<string>, persist?: () => void): void {
-  const run = observeRun(sim);
-  if (run?.depth !== 0 || run.sectorsCleared <= 0) return;
-  const topic = pellRequisitionTopic(run.sectorsCleared);
-  if (seen.has(topic)) return;
-  seen.add(topic);
+/** The operator at this station of Outpost I has told everything there was: mark and map pin go out. */
+export function finishDebrief(sim: Sim, seen: Set<string>, station: string, persist?: () => void): void {
+  if (observeRun(sim)?.depth !== 0) return;
+  const topics = openDebriefs(createOperatorDebriefs()(sim), station);
+  if (topics.length === 0) return;
+  for (const topic of topics) seen.add(topic);
   persist?.();
 }
 

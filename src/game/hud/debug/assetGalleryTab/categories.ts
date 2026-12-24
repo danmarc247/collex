@@ -1,5 +1,5 @@
 export type GalleryCategory =
-  'ALL' | 'TILESETS' | 'TEXTURES' | 'CHARACTERS' | 'ENEMIES' | 'BOSSES' | 'WEAPONS' | 'LANDMARKS' | 'PROPS';
+  'ALL' | 'TILESETS' | 'TEXTURES' | 'CHARACTERS' | 'ENEMIES' | 'BOSSES' | 'LANDMARKS' | 'PROPS';
 
 export const CATEGORIES: readonly GalleryCategory[] = [
   'ALL',
@@ -8,7 +8,6 @@ export const CATEGORIES: readonly GalleryCategory[] = [
   'CHARACTERS',
   'ENEMIES',
   'BOSSES',
-  'WEAPONS',
   'LANDMARKS',
   'PROPS',
 ];

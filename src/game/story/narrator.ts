@@ -291,7 +291,6 @@ export function createNarrator(
       friction: run.friction,
       deaths: run.deaths,
       sectorsCleared: run.sectorsCleared,
-      bestDepth: run.bestDepth,
       kills: run.kills,
       zone: sim.level.tilesetId ?? '',
       gallery: run.scene === 'foundry' && !isFoundryGround(run.scene, sim.level.tilesetId),

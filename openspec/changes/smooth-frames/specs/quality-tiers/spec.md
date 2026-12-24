@@ -110,7 +110,7 @@ A step down within 10 s of a step up SHALL double the wait before the next step 
 - **THEN** the factor does not change
 
 ### Requirement: Actors exist only near the focus
-The actors view SHALL build an enemy or corpse figure only within 30 m of the focus and SHALL return a figure beyond 36 m to the rig pool. A figure beyond the 30 m hide distance SHALL be out of the scene graph. The player, drones, vendors and death dissolves SHALL keep working.
+The actors view SHALL build an enemy or corpse figure only within 30 m of the focus and SHALL return a figure beyond 36 m to the rig pool. A figure beyond the 30 m hide distance SHALL be out of the scene graph, and so SHALL the skeleton of every figure whose body is drawn through the shared batches. The player, drones, vendors and death dissolves SHALL keep working.
 
 #### Scenario: Far enemies are not built
 - **WHEN** a level has one enemy 5 m from the focus and 40 enemies 60 m away
@@ -123,3 +123,7 @@ The actors view SHALL build an enemy or corpse figure only within 30 m of the fo
 #### Scenario: Hidden figures leave the graph
 - **WHEN** an enemy's figure is 33 m from the focus
 - **THEN** the figure is kept but none of its skinned meshes is in the scene
+
+#### Scenario: Batched figures cost no scene nodes
+- **WHEN** 40 enemies stand near the focus
+- **THEN** the view holds 40 enemy figures and none of their skeletons is in the scene

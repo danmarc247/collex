@@ -1,0 +1,24 @@
+.hud .dbgx-models-stage {
+  display: block;
+  width: 100%;
+  height: 280px;
+  border: 1px solid #3a3d45;
+}
+.hud .dbgx-models-panes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 12px;
+}
+.hud .dbgx-models-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+.hud .dbgx-models-table :is(th, td) {
+  padding: 4px 8px;
+  border-bottom: 1px solid #3a3d45;
+}
+.hud .dbgx-models-table .is-bad :is(th, td) {
+  background: rgba(255, 36, 66, 0.18);
+}
