@@ -173,6 +173,7 @@ afterEach(() => {
 });
 
 describe('Outpost II diorama', () => {
+  // Scenario: Diorama and signs with Reduced motion
   test.each([
     ['Reduced motion', { reducedMotion: true, reduceFlashing: false }, true],
     ['Reduce flashing', { reducedMotion: false, reduceFlashing: true }, true],

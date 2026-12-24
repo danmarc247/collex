@@ -138,7 +138,7 @@ test('remapped buttons keep skill chords and pause independent', () => {
 
 describe('LB is dodge and opens the skill chords', () => {
   let now = 1000;
-  const after = (ms: number, buttons: number[]) => {
+  const later = (ms: number, buttons: number[]) => {
     now += ms;
     const clock = vi.spyOn(performance, 'now').mockReturnValue(now);
     const pad = { ...poll(buttons), skill: input.pad.skillPressed[0] };
@@ -147,19 +147,19 @@ describe('LB is dodge and opens the skill chords', () => {
   };
 
   test('Shoulder held for a skill: neither pressing LB nor letting it go dodges', () => {
-    expect(after(0, [4]).dodgePressed).toBe(false);
-    expect(after(80, [4, 2])).toMatchObject({ skill: true, dodgePressed: false });
-    expect(after(80, [4]).dodgePressed).toBe(false);
-    expect(after(16, []).dodgePressed).toBe(false);
-    after(100, [4]);
-    expect(after(500, []).dodgePressed).toBe(false);
+    expect(later(0, [4]).dodgePressed).toBe(false);
+    expect(later(80, [4, 2])).toMatchObject({ skill: true, dodgePressed: false });
+    expect(later(80, [4]).dodgePressed).toBe(false);
+    expect(later(16, []).dodgePressed).toBe(false);
+    later(100, [4]);
+    expect(later(500, []).dodgePressed).toBe(false);
   });
 
   test('Shoulder tapped: LB dodges once when it comes up, B at once', () => {
-    after(0, [4]);
-    expect(after(90, []).dodgePressed).toBe(true);
-    expect(after(16, []).dodgePressed).toBe(false);
-    expect(after(16, [1]).dodgePressed).toBe(true);
+    later(0, [4]);
+    expect(later(90, []).dodgePressed).toBe(true);
+    expect(later(16, []).dodgePressed).toBe(false);
+    expect(later(16, [1]).dodgePressed).toBe(true);
   });
 });
 
