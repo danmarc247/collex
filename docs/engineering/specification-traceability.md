@@ -2,6 +2,15 @@
 
 Optional per-change artifact: `openspec/changes/<change-id>/verification.md`.
 
+## Current specs: priority and proof
+
+`npm run spec:coverage` lists every capability of `openspec/specs/` by priority (`engineering/spec-priorities.json`)
+and the scenarios no test names; add a capability name to see its requirements, scenarios and test files.
+P0: the game starts, keeps its saves and stays safe to look at. P1: a run can be played to the end. P2: breadth
+and presentation. P3: decoration and tools. A new capability needs a priority, and
+`tests/unit/workflow/specCoverage.test.ts` fails when a scenario arrives without a test. Name the scenario in the
+test title, or put `// Scenario: <title or scenario-id>` above the test that checks it.
+
 ## Table Format
 
 ```markdown
