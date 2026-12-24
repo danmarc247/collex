@@ -22,6 +22,8 @@ export interface Hud {
   dispose(): void;
   /** True while a menu, panel or text field owns keyboard and mouse. */
   capturesInput(): boolean;
+  /** True while a panel, map or the settings lie over the running game. A talk is not a panel. */
+  panelOpen(): boolean;
   worldMapOpen(): boolean;
   menuAction(action: Parameters<typeof menuInput>[1]): void;
   registerWidget(widget: HudSlotWidget<HudState>): () => void;

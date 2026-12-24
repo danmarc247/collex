@@ -62,7 +62,7 @@ export function captureOverlayInput(signal: AbortSignal) {
     setSkillLoadout,
     closeStation,
     rerender,
-  }: InputTargets): Pick<Hud, 'menuAction' | 'capturesInput'> {
+  }: InputTargets): Pick<Hud, 'menuAction' | 'capturesInput' | 'panelOpen'> {
     const { minimap, conversation, actionDock } = playLayer;
     const minimapRadarCanvas =
       typeof minimap.el.querySelector === 'function'
@@ -224,6 +224,7 @@ export function captureOverlayInput(signal: AbortSignal) {
         if (!settings.isCapturingKeybind())
           menuInput(activeOverlayElement(overlay.state) ?? menus.rootElement, action, goBack);
       },
+      panelOpen: () => overlay.isOpen() && !overlay.isOpen('conversation'),
       capturesInput() {
         const s = store.getState();
         const field = typeof document !== 'undefined' ? document.activeElement : null;

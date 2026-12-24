@@ -29,6 +29,10 @@ export function syncSettingsFields(
   syncSlider('hudScale', Number.isFinite(v.hudScale) ? v.hudScale : v.textScale, 0.85, 1.3);
   syncSlider('minimapOpacity', Number.isFinite(v.minimapOpacity) ? v.minimapOpacity : 0.95, 0.2, 1);
 
+  syncSlider('gameSpeed', Number.isFinite(v.gameSpeed) ? v.gameSpeed : 1, 0.5, 1);
+
+  for (const key of ['pausePanels', 'attackToggle', 'aimAssist'] as const)
+    (inputs[key] as HTMLInputElement).checked = Boolean(v[key]);
   (inputs.reducedMotion as HTMLInputElement).checked = v.reducedMotion;
   (inputs.reduceFlashing as HTMLInputElement).checked = v.reduceFlashing;
   (inputs.subtitles as HTMLInputElement).checked = v.subtitles;

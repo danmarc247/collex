@@ -28,6 +28,10 @@ export function applyVolumes(
   driver?.setVolume?.(settings.muted ? 0 : settings.master * settings.music);
 }
 
+/** The menu flag of the mix: the HUD has the input, or the game is not being played. */
+export const menuOpen = (hudCapturesInput: boolean, flow: string): boolean =>
+  hudCapturesInput || flow !== 'playing';
+
 /** Returns the same object every frame, filled anew. */
 export function createAudioMix(deps: {
   sim: Sim;

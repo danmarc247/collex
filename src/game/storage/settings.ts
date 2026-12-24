@@ -33,6 +33,10 @@ export const SettingsSchema = z.object({
   hudAutoFade: z.boolean().default(DEFAULT_SETTINGS.hudAutoFade),
   minimapOpacity: z.number().min(0.2).max(1).default(DEFAULT_SETTINGS.minimapOpacity),
   autoPickupScrip: z.boolean().default(DEFAULT_SETTINGS.autoPickupScrip),
+  gameSpeed: z.number().default(DEFAULT_SETTINGS.gameSpeed),
+  pausePanels: z.boolean().default(DEFAULT_SETTINGS.pausePanels),
+  attackToggle: z.boolean().default(DEFAULT_SETTINGS.attackToggle),
+  aimAssist: z.boolean().default(DEFAULT_SETTINGS.aimAssist),
   quality: z.enum(['auto', 'minimal', 'low', 'mid', 'high', 'ultra']).default(DEFAULT_SETTINGS.quality),
   bindings: z.unknown().optional(),
   keybinds: z.unknown().optional(),
@@ -86,6 +90,10 @@ export function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): S
     hudAutoFade: data.hudAutoFade,
     minimapOpacity: clamp(data.minimapOpacity, 0.2, 1),
     autoPickupScrip: data.autoPickupScrip,
+    gameSpeed: clamp(data.gameSpeed, 0.5, 1),
+    pausePanels: data.pausePanels,
+    attackToggle: data.attackToggle,
+    aimAssist: data.aimAssist,
     quality: data.quality,
   };
   return base;

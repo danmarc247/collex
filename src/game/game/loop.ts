@@ -31,7 +31,9 @@ export function createLoop(deps: {
   menuInput?(now: number): void;
   flow: Flow;
   input: InputState;
-  hud: Pick<Hud, 'capturesInput' | 'toggleInventory'>;
+  hud: Pick<Hud, 'capturesInput' | 'toggleInventory' | 'panelOpen'>;
+  /** How fast the game runs, and whether it waits while a panel is open. */
+  pace?(): { gameSpeed: number; pausePanels: boolean };
   audio: AudioEngine | null;
   /** Commands that wait for the next step. */
   queue: readonly Command[];
@@ -134,16 +136,21 @@ export function createLoop(deps: {
 
     if (!deps.collapsing?.() && hud.capturesInput()) deps.menuInput?.(now);
     const playing = flow.state === 'playing' && !levels.rebuilding;
+    const pace = deps.pace?.();
+    const speed = playing && !deps.collapsing?.() ? (pace?.gameSpeed ?? 1) : 1;
     if (playing) {
       readDevices(dt);
-      advance(dt);
+      const waits = pace?.pausePanels && !deps.collapsing?.() && hud.panelOpen();
+      if (!waits) advance(dt * speed);
+      // What the player does in the panel still counts, one step for each frame with a command.
+      else if (deps.queue.length > 0) steps.run(noActions());
       // Real time, not the capped step: a slow machine saves as often as a fast one.
       deps.saving.played(elapsed);
     } else if (flow.state === 'dead' && deps.queue.length > 0) {
       steps.run(noActions());
     }
     input.endFrame();
-    deps.present(playing ? accumulator / STEP : 1, dt);
+    deps.present(playing ? accumulator / STEP : 1, dt * speed);
     if (!deps.fatalSignal?.aborted) requestAnimationFrame(guarded);
   };
 

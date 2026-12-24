@@ -11,6 +11,7 @@ import type { Flow } from '../flow';
 import type { Hud } from '../hud';
 import { createSkillLatch } from '../skillLatch';
 import type { CursorMode } from '../view/cursor';
+import { assistedAim, createAttackToggle } from './attackAids';
 import { type ClickOrders, createClickOrders, type Hovered } from './clickOrders';
 import type { HeroPosition } from './heroPosition';
 import { operatorTarget } from './operatorTarget';
@@ -58,6 +59,7 @@ export interface PlayerInput {
 
 export function createPlayerInput(deps: {
   reviewWalk?: boolean;
+  aids?(): { attackToggle: boolean; aimAssist: boolean };
   ctx: Pick<import('../view/types').ViewContext, 'hubOperators' | 'hubCrew'>;
   sim: Sim;
   input: InputState;
@@ -75,6 +77,7 @@ export function createPlayerInput(deps: {
   const actions = noActions();
   const aim = { x: focus.x, z: focus.z };
   const lock = createAttackLock();
+  const toggle = createAttackToggle();
   // Query only when a lock needs to be resolved, never during ordinary ground movement.
   const enemies: Iterable<LockTarget> = {
     [Symbol.iterator]() {
@@ -172,6 +175,7 @@ export function createPlayerInput(deps: {
   };
 
   const pause = (): void => {
+    toggle.reset();
     cancelTravel(actions);
     actions.moveX = actions.moveZ = 0;
     actions.attack = false;
@@ -201,11 +205,17 @@ export function createPlayerInput(deps: {
       readDevice();
       readAim(basis);
       const under = readHovered();
-      let attack = input.rightHeld || (input.held('attack') && !input.leftHeld) || pad.attack;
+      const aids = deps.aids?.();
+      const toggled = aids?.attackToggle ?? false;
+      const down = input.rightHeld || (input.held('attack') && !input.leftHeld) || pad.attack;
+      let attack = toggle.button(down, toggled);
       const button = { pressed: input.leftPressed, shift: standing() };
       // A held click must not overwrite the walk to the station on the next frame.
       if (button.pressed) talkingPress = cursor.talk;
-      const issueOrder = button.pressed || (!talkingPress && input.leftHeld);
+      if (walking) toggle.dropClick();
+      const mouse = { held: input.leftHeld, pressed: button.pressed };
+      const holding = toggle.click(mouse, under.enemy !== null, toggled);
+      const issueOrder = button.pressed || (!talkingPress && holding);
       const order = lock.update({
         held: issueOrder,
         pressed: button.pressed,
@@ -218,7 +228,10 @@ export function createPlayerInput(deps: {
       });
       if (issueOrder || attack || walking || input.pressed('stim') || pad.stimPressed) cancelTravel(actions);
       if (issueOrder) {
-        if (order.kind === 'stand') button.shift = true;
+        if (order.kind === 'stand') {
+          button.shift = true;
+          toggle.dropClick();
+        }
         const target = 'target' in order ? { ...under, enemy: order.target } : under;
         if (orders.hold(target, aim, button)) attack = true;
       }
@@ -229,6 +242,11 @@ export function createPlayerInput(deps: {
 
       if (input.pressed('dodge') || pad.dodgePressed) latch.dodge = true;
       skills.read(input);
+      if (aids?.aimAssist && !under.enemy && !('target' in order) && (attack || skills.pending)) {
+        const target = assistedAim(sim, focus, aim, attackRange(sim));
+        actions.aimX = target?.x ?? actions.aimX;
+        actions.aimZ = target?.z ?? actions.aimZ;
+      }
       if (input.pressed('stim') || pad.stimPressed) command({ type: 'useStim' });
       if (
         (input.pressed('interact') || pad.interactPressed) &&

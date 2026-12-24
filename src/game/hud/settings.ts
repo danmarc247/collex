@@ -154,6 +154,8 @@ interface MountedTab {
   dispose?(): void;
 }
 
+type SettingOf<T> = { [K in keyof Settings]-?: Settings[K] extends T ? K : never }[keyof Settings];
+
 export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void): OptionsDialogController {
   const dialog = createDialog({
     title: STR.settings.heading,
@@ -184,21 +186,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   const controls = createControls(intents);
   const cancelCapture = controls.cancel;
 
-  const makeRange = (
-    key:
-      | 'shakeScale'
-      | 'flashScale'
-      | 'master'
-      | 'effects'
-      | 'ambience'
-      | 'music'
-      | 'hudScale'
-      | 'minimapOpacity',
-    label: string,
-    min: number,
-    max: number,
-    step: number,
-  ) => {
+  const makeRange = (key: SettingOf<number>, label: string, min: number, max: number, step: number) => {
     const id = `set-${key}`;
     const out = h('output', { for: id, class: 'set-val' });
     const input = h('input', { type: 'range', id, min, max, step, 'data-testid': id });
@@ -217,19 +205,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     return h('div', { class: 'set-row' }, h('label', { for: id, text: label }), input, out);
   };
 
-  const makeCheck = (
-    key:
-      | 'reducedMotion'
-      | 'reduceFlashing'
-      | 'subtitles'
-      | 'combatText'
-      | 'enemyNameplates'
-      | 'compactHud'
-      | 'hudAutoFade'
-      | 'autoPickupScrip'
-      | 'muted',
-    label: string,
-  ) => {
+  const makeCheck = (key: SettingOf<boolean>, label: string) => {
     const id = `set-${key}`;
     const input = h('input', { type: 'checkbox', id, 'data-testid': id });
     input.addEventListener('change', () => {
@@ -422,6 +398,10 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     makeRange('minimapOpacity', STR.settings.minimapOpacity, 0.2, 1, 0.05),
     makeCheck('autoPickupScrip', STR.settings.autoPickupScrip),
     makeCheck('subtitles', STR.settings.subtitles),
+    makeRange('gameSpeed', STR.settings.gameSpeed, 0.5, 1, 0.05),
+    makeCheck('pausePanels', STR.settings.pausePanels),
+    makeCheck('attackToggle', STR.settings.attackToggle),
+    makeCheck('aimAssist', STR.settings.aimAssist),
   );
   mountTabInternal('gameplay', STR.settings.tabs.gameplay, 20, gameplayGroup);
 

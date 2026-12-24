@@ -103,6 +103,14 @@ export interface Settings {
   minimapOpacity: number;
   /** Automatically collect nearby scrip drops. */
   autoPickupScrip: boolean;
+  /** Speed of the running game, 0.5 to 1. */
+  gameSpeed: number;
+  /** The game waits while a panel or map is open. */
+  pausePanels: boolean;
+  /** One press of attack goes on until the next. */
+  attackToggle: boolean;
+  /** Attacks and skills turn to the enemy closest to the aimed direction. */
+  aimAssist: boolean;
   /** Graphics tier override (5 detail levels, always defaulting to ultra). */
   quality: 'auto' | 'minimal' | 'low' | 'mid' | 'high' | 'ultra';
   bindings: Bindings;
@@ -360,5 +368,9 @@ export const DEFAULT_SETTINGS: Settings = {
   hudAutoFade: true,
   minimapOpacity: 0.95,
   autoPickupScrip: true,
+  gameSpeed: 1,
+  pausePanels: false,
+  attackToggle: false,
+  aimAssist: false,
   quality: 'ultra',
 };

@@ -57,6 +57,7 @@ describe('the real-time loop', () => {
     return { run, present, played, onFatal, frame };
   };
 
+  // Scenario: Attack click
   test('Collapse suppresses held attacks, movement, inventory and terminal input', () => {
     const click = vi.fn();
     const toggleInventory = vi.fn();
@@ -152,6 +153,37 @@ describe('the real-time loop', () => {
     frame(50);
     expect(run).not.toHaveBeenCalled();
     expect(present).toHaveBeenCalledTimes(1);
+  });
+
+  test('Half speed: a second of play is half a second of simulation, and saving goes by the clock', () => {
+    const steps = (gameSpeed: number) => {
+      const { run, played, frame } = setup({ pace: () => ({ gameSpeed, pausePanels: false }) });
+      for (let i = 0; i < 50; i++) frame(20);
+      expect(played.mock.calls.reduce((sum, [s]) => sum + s, 0)).toBeCloseTo(1);
+      return run.mock.calls.length;
+    };
+    expect(Math.abs(steps(1) - 60)).toBeLessThanOrEqual(1);
+    expect(Math.abs(steps(0.5) - 30)).toBeLessThanOrEqual(1);
+  });
+
+  test('Panel holds the game: only a command runs a step. Talk does not hold the game', () => {
+    const state = { panel: true };
+    const queue: unknown[] = [];
+    const { run, frame } = setup({
+      queue,
+      pace: () => ({ gameSpeed: 1, pausePanels: true }),
+      hud: { capturesInput: () => true, panelOpen: () => state.panel },
+      playerInput: { pause() {}, takeLatched() {}, actions: {} },
+    });
+    frame(50);
+    expect(run).not.toHaveBeenCalled();
+    queue.push({ type: 'equip' });
+    frame(20);
+    expect(run).toHaveBeenCalledTimes(1);
+    queue.length = 0;
+    state.panel = false; // a talk captures input but is no panel
+    frame(50);
+    expect(run.mock.calls.length).toBeGreaterThan(1);
   });
 
   test('no step runs while a level is built', () => {

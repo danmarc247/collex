@@ -13,7 +13,7 @@ import { destroyLocalSession, playerCommands } from './contracts/simTransport';
 import { enterZone, zoneLabel } from './deployZone';
 import { createRefusalNotice } from './finale/refusalNotice';
 import { createFlow } from './flow';
-import { applyVolumes, createAudioMix, createSoundFrame } from './game/audioMix';
+import { applyVolumes, createAudioMix, createSoundFrame, menuOpen } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
 import { collapseSound } from './game/collapseSound';
 import { createHeroPosition } from './game/heroPosition';
@@ -230,6 +230,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const { focus } = hero;
   const playerInput = createPlayerInput({
     reviewWalk: opts.review?.id === 'walk',
+    aids: () => settings.current,
     ctx,
     ...controls,
     input,
@@ -248,11 +249,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
   const screenFlash = feedback.flash;
   let disposed = false;
-  const autoplay = createAutoplay({
-    sim,
-    flow,
-    releaseControls: playerInput.release,
-  });
+  const autoplay = createAutoplay({ sim, flow, releaseControls: playerInput.release });
   const tension = createZoneTension({
     audio,
     sim,
@@ -271,7 +268,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const mixFor = createAudioMix({
     sim,
     rumble: () => tension.state.audioHints.subBassRumble,
-    inMenu: () => hud.capturesInput() || flow.state !== 'playing',
+    inMenu: () => menuOpen(hud.capturesInput(), flow.state),
   });
   rig.snap(focus.x, focus.z);
 
@@ -383,6 +380,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
 
   const loop = createLoop({
+    pace: () => settings.current,
     menuInput(now) {
       const action = input.pollMenu(now);
       if (action) hud.menuAction(action);

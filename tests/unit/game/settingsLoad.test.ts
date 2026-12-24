@@ -84,3 +84,12 @@ describe('system contrast preference', () => {
     expect((await loadSettings()).uiSkin).toBe('industrial-noir');
   });
 });
+
+test.each([
+  [0.1, 0.5],
+  [4, 1],
+  [0.7, 0.7],
+])('Speed out of range: a stored game speed of %s loads as %s', async (stored, used) => {
+  local(JSON.stringify({ gameSpeed: stored }));
+  expect((await loadSettings()).gameSpeed).toBe(used);
+});

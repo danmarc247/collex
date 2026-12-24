@@ -1,9 +1,11 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createPlayerInput } from '../../../src/game/game/playerInput';
 import { step } from '../../../src/sim/step';
 import { equipWeapon, playerPos, playerRec, refSim, spawn } from '../sim/helpers';
 
-function setupPointer(reviewWalk = false) {
+const AIDS_OFF = { attackToggle: false, aimAssist: false };
+
+function setupPointer(reviewWalk = false, aids = AIDS_OFF) {
   const sim = refSim();
   const focus = playerPos(sim);
   const cursor = { x: focus.x, z: focus.z + 3 };
@@ -34,6 +36,7 @@ function setupPointer(reviewWalk = false) {
   const facing = { angle: Math.PI / 2 };
   const player = createPlayerInput({
     reviewWalk,
+    aids: () => aids,
     sim,
     hero: { focus, pose: () => ({ ...focus, angle: facing.angle }) },
     input,
@@ -179,4 +182,70 @@ test('a resting mouse does not aim for the gamepad until it is moved', () => {
   input.pointer.x = 0.1;
   player.read(0);
   expect(player.aim).toMatchObject(cursor);
+});
+
+describe('attack aids', () => {
+  const toggle = { attackToggle: true, aimAssist: false };
+  const assist = { attackToggle: false, aimAssist: true };
+
+  test('Attack stays on after one press, until the next press or a menu', () => {
+    const { player, input } = setupPointer(false, toggle);
+    input.leftHeld = input.leftPressed = false;
+    const frame = (attack: boolean) => {
+      input.pad.attack = attack;
+      player.read(0);
+      return player.actions.attack;
+    };
+    expect([frame(true), frame(true), frame(false), frame(false)]).toEqual([true, true, true, true]);
+    expect([frame(true), frame(false)]).toEqual([false, false]);
+    frame(true);
+    player.pause();
+    expect(frame(false)).toBe(false);
+  });
+
+  test('Click on an enemy goes on without the button until nobody is left', () => {
+    const { sim, player, cursor, focus, input } = setupPointer(false, toggle);
+    equipWeapon(sim, 'halberd');
+    const enemy = spawn(sim, 'enforcer', focus.x, focus.z + 1.6);
+    cursor.z = focus.z + 1.6;
+    player.read(0);
+    input.leftHeld = input.leftPressed = false;
+    for (let i = 0; i < 5; i++) player.read(0);
+    expect(player.actions).toMatchObject({ attack: true, aimX: focus.x, aimZ: focus.z + 1.6 });
+    enemy.destroy();
+    player.read(0);
+    player.read(0);
+    expect(player.actions.attack).toBe(false);
+  });
+
+  test('without the setting a click on an enemy ends with the button', () => {
+    const { sim, player, cursor, focus, input } = setupPointer();
+    spawn(sim, 'enforcer', focus.x, focus.z + 1.6);
+    cursor.z = focus.z + 1.6;
+    player.read(0);
+    expect(player.actions.attack).toBe(true);
+    input.leftHeld = input.leftPressed = false;
+    player.read(0);
+    expect(player.actions.attack).toBe(false);
+  });
+
+  test.each([
+    ['Attack turns to the enemy', 0.35, true],
+    ['Nobody near the direction', Math.PI, false],
+  ])('%s', (_name, angle, helped) => {
+    const { sim, player, cursor, focus, input, facing } = setupPointer(false, assist);
+    facing.angle = 0; // a gamepad player aims where he looks
+    equipWeapon(sim, 'rifle');
+    input.leftHeld = input.leftPressed = false;
+    input.pad.attack = true;
+    const at = { x: focus.x + Math.sin(angle) * 6, z: focus.z + Math.cos(angle) * 6 };
+    spawn(sim, 'enforcer', at.x, at.z);
+    cursor.z = focus.z + 6;
+    player.read(0);
+    expect(player.actions.aimX).toBeCloseTo(helped ? at.x : cursor.x);
+    expect(player.actions.aimZ).toBeCloseTo(helped ? at.z : cursor.z);
+    input.pad.attack = false;
+    player.read(0);
+    expect(player.actions.aimX).toBeCloseTo(cursor.x);
+  });
 });
