@@ -10,7 +10,7 @@ const { attribute, sin, uv, vec4 } = THREE.TSL;
 export function buildFoundryConduits({
   trackGeo,
   trackMat,
-  uTime,
+  uGlowTime,
   mat4,
   quat,
   pos,
@@ -25,7 +25,7 @@ export function buildFoundryConduits({
   const conduitColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(conduitTotal * 3), 3);
   conduitGeo.setAttribute('aStripColor', conduitColorAttr);
   const aStripColor = attribute('aStripColor', 'vec3');
-  const conduitPulse = sin(uv().x.mul(6.28318).sub(uTime.mul(2.8)))
+  const conduitPulse = sin(uv().x.mul(6.28318).sub(uGlowTime.mul(2.8)))
     .mul(0.15)
     .add(0.85);
   const conduitMat = trackMat(

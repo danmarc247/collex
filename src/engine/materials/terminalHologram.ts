@@ -71,7 +71,7 @@ export function createTerminalHologramMaterial(options: TerminalHologramOptions)
   const sweepBar = float(1).sub(smoothstep(0.0, 0.14, sweepDist));
 
   // Subtle deterministic CRT flicker (bounded in [0.84, 1.0])
-  const flicker = sin(uTime.mul(21.7))
+  const flicker = sin(uTime.mul(17.3))
     .mul(0.05)
     .add(sin(uTime.mul(8.3)).mul(0.03))
     .add(0.92);

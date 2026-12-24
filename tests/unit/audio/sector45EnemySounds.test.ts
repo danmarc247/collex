@@ -141,9 +141,7 @@ describe('Sector IV and V enemy and boss sound sets', () => {
   });
 
   test('Pale Sovereign initiates singularity collapse', () => {
-    for (const archetype of ['pale_sovereign', 'wet_room_interlocutor']) {
-      expect(resolveSound(ability(archetype, 'singularity_core_overload'))).toBe('sovereign_collapse');
-    }
+    expect(resolveSound(ability('pale_sovereign', 'singularity_core_overload'))).toBe('sovereign_collapse');
     expect(SOUNDS.sovereign_collapse?.minGapTicks).toBe(SOVEREIGN_COLLAPSE_MIN_GAP_TICKS);
   });
 });

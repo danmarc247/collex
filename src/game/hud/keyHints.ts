@@ -47,6 +47,12 @@ export function keyHints(settings?: KeySettings): KeyHints {
   return hints;
 }
 
+/** The four movement keys as one word, such as WASD; longer names are separated. */
+export function moveKeys(keys: KeyHints): string {
+  const labels = (['up', 'left', 'down', 'right'] as const).map((action) => keys.of(action));
+  return labels.join(labels.every((label) => label.length === 1) ? '' : ' / ');
+}
+
 /** `text [key]`, or only the text when there is no key. */
 export const withKey = (text: string, key: string): string => (key ? `${text} [${key}]` : text);
 

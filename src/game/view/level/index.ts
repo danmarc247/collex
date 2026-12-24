@@ -376,7 +376,8 @@ export function createLevelView(
       }
       paint.flush();
       const run = observeWorld(s).run;
-      syncUniforms(uniforms, frame, ctx.reducedMotion, run?.exitOpen ?? false);
+      const calm = calmLight(ctx.reducedMotion, ctx.reduceFlashing);
+      syncUniforms(uniforms, frame, ctx.reducedMotion, run?.exitOpen ?? false, calm);
       computeFlickerLevels(level, frame.tick, ctx.reducedMotion, levels, ctx.reduceFlashing);
       pool.update(levels, frame.focus.x, frame.focus.z, frame.dt);
       const camera = ctx.camera;
@@ -405,8 +406,9 @@ export function createLevelView(
         player: observeWorld(s).players[0]?.position ?? frame.focus,
         camera: ctx.camera,
         reducedMotion: ctx.reducedMotion,
+        calm,
       });
-      lightWalls?.update(uniforms.airTime.value, calmLight(ctx.reducedMotion, ctx.reduceFlashing));
+      lightWalls?.update(uniforms.airTime.value, calm);
       outpostHub?.update(s, frame);
       if (foundryHub) {
         const s2Zones = s.sector2Progress?.zones;
@@ -419,11 +421,11 @@ export function createLevelView(
           if (s2Zones.amber_dew?.status === 'cleared' || s2Zones.amber_dew?.bossDefeated) cleared++;
         }
         const capstoneDefeated = Boolean(s2Zones?.amber_dew?.bossDefeated);
-        foundryHub.syncDiorama(cleared, capstoneDefeated, frame.dt);
+        foundryHub.syncDiorama(cleared, capstoneDefeated, frame.dt, ctx.reduceFlashing);
       }
-      groundHazards.update(s, events, frame, calmLight(ctx.reducedMotion, ctx.reduceFlashing));
+      groundHazards.update(s, events, frame, calm);
       pointOfInterest?.update(s, frame, ctx.reducedMotion);
-      gallery?.update(s, ctx.reducedMotion ? 0 : frame.time);
+      gallery?.update(s, calm ? 0 : frame.time);
       prologueMarkers?.update(frame.time, ctx.reducedMotion);
     },
     dispose() {

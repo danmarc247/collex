@@ -66,6 +66,8 @@ export interface HubNpcView {
     npcs: readonly HubNpcPose[] | null | undefined,
     debriefsSnap?: DebriefBeaconsSnapshot | null | undefined,
     dtS?: number,
+    /** Where the hero stands while the camera looks closely at something: whoever is near is not drawn. */
+    closeUpAt?: { readonly x: number; readonly z: number } | null,
   ): void;
   visibleCount(): number;
   activeBeaconCount(): number;

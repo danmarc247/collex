@@ -54,6 +54,8 @@ export interface FrameInfo {
   damagePrefix?: string;
   /** Camera azimuth in radians. */
   azimuth: number;
+  /** The camera looks closely at something the hero stands in front of: the hero is not drawn. */
+  closeUp?: boolean;
 }
 
 /** Read-only simulation queries supplied to feedback evaluation without coupling layers. */

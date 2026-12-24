@@ -4,7 +4,6 @@ import {
   createPolarizedPrismState,
   LASER_PRISM_DEFAULT_DAMAGE_PER_HIT,
   LASER_PRISM_DEFAULT_HIT_COOLDOWN_TICKS,
-  LASER_PRISM_DEFAULT_OPTIC_BUILDUP,
   LASER_PRISM_STEP_SECONDS,
   POLARIZED_PRISM_FLOOR_MATERIAL,
   stepLaserPrismSystem,
@@ -161,7 +160,6 @@ describe('Sector III — polarized_prism laser beams & rotating prisms (laserPri
           maxRange: 50,
           beamRadius: 0.35,
           damagePerHit: 12,
-          buildupPerHit: 18,
           active: true,
           colorHex: '#ff2a6d',
         },
@@ -220,7 +218,6 @@ describe('Sector III — polarized_prism laser beams & rotating prisms (laserPri
           maxRange: 30,
           beamRadius: 0.35,
           damagePerHit: 12,
-          buildupPerHit: 18,
           active: true,
           colorHex: '#ff2a6d',
         },
@@ -253,7 +250,7 @@ describe('Sector III — polarized_prism laser beams & rotating prisms (laserPri
     expect(stepped.state.beams[1]?.end).not.toEqual(initial.beams[1]?.end);
   });
 
-  it('deals deterministic laser damage and buildup on 1 fixed step and enforces hit cooldown', () => {
+  it('deals deterministic laser damage on 1 fixed step and enforces hit cooldown', () => {
     const state = createPolarizedPrismState(42, {
       emitters: [
         {
@@ -264,7 +261,6 @@ describe('Sector III — polarized_prism laser beams & rotating prisms (laserPri
           maxRange: 30,
           beamRadius: 0.35,
           damagePerHit: LASER_PRISM_DEFAULT_DAMAGE_PER_HIT,
-          buildupPerHit: LASER_PRISM_DEFAULT_OPTIC_BUILDUP,
           active: true,
           colorHex: '#ff2a6d',
         },
@@ -276,13 +272,11 @@ describe('Sector III — polarized_prism laser beams & rotating prisms (laserPri
     const player = { id: 'player', position: { x: 8, z: 10 }, radius: 0.45, hp: 100 };
     expect(checkPointInLaserBeam(player.position, player.radius, state.beams)).not.toBeNull();
 
-    // 1 fixed step -> deterministic HP reduction + optic buildup applied
+    // 1 fixed step -> deterministic HP reduction
     const step1 = stepLaserPrismSystem(state, [player], 1);
     expect(step1.events).toHaveLength(1);
     expect(step1.events[0]?.damageApplied).toBe(LASER_PRISM_DEFAULT_DAMAGE_PER_HIT);
-    expect(step1.events[0]?.buildupApplied).toBe(LASER_PRISM_DEFAULT_OPTIC_BUILDUP);
     expect(step1.targetResults.player?.hp).toBe(100 - LASER_PRISM_DEFAULT_DAMAGE_PER_HIT);
-    expect(step1.targetResults.player?.opticBuildup).toBe(LASER_PRISM_DEFAULT_OPTIC_BUILDUP);
 
     // Immediate next step within cooldown -> no additional damage
     const step2 = stepLaserPrismSystem(

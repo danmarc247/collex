@@ -86,7 +86,7 @@ export { type KillingBlow, readDamageHistory, readKillingBlow } from './damageHi
 export { UNOWNED_MARK } from './deathBlasts';
 export { observedDeathCost } from './deathPenalty';
 export type { Volley } from './draftingVolley';
-export { enemyStep } from './enemies';
+export { enemyStep, initializeLiveEnemies } from './enemies';
 export { speciesSize } from './enemies/species';
 export { readEnemyAuras } from './enemyAuras';
 export {

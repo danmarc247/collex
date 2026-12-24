@@ -8,7 +8,7 @@ import { CONDUIT_SEGMENTS_PER_WING, HUB_CONDUIT_EMISSIVE_INTENSITY, HUB_WING_SPE
 const { abs, attribute, float, fract, sin, step, uv, vec4 } = THREE.TSL;
 
 export function buildConduits(
-  { trackGeo, trackMat, uTime, mat4, quat, pos, scl, up, scratchColor }: BuildKit,
+  { trackGeo, trackMat, uGlowTime, mat4, quat, pos, scl, up, scratchColor }: BuildKit,
   rotundaWorld: { x: number; z: number },
 ) {
   // Floor conduit wayfinding strips
@@ -21,7 +21,7 @@ export function buildConduits(
 
   const aStripColor = attribute('aStripColor', 'vec3');
   const aStripPhase = attribute('aStripPhase', 'float');
-  const conduitPulse = sin(uv().x.mul(6.28318).sub(uTime.mul(3.2)).add(aStripPhase))
+  const conduitPulse = sin(uv().x.mul(6.28318).sub(uGlowTime.mul(3.2)).add(aStripPhase))
     .mul(0.15)
     .add(0.85);
   const conduitMat = trackMat(

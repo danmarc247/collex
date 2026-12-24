@@ -1,5 +1,5 @@
 /** One rendered frame, in this order: camera, level, tension, screen, sound, story, HUD, title, particles, draw. */
-import * as THREE from 'three/webgpu';
+import type * as THREE from 'three/webgpu';
 import type { Pipeline } from '../../engine/look';
 import type { StatsOverlay } from '../../engine/statsOverlay';
 import { observeWorld, withObservationFrame } from '../../sim/observations';
@@ -17,6 +17,7 @@ import type { QuarksFx } from '../view/fx/quarks';
 import type { HeroPosition } from './heroPosition';
 import { createLevelGrade } from './levelGrade';
 import type { LevelViews } from './levelViews';
+import { pictureFocus } from './pictureFocus';
 import type { PlayerInput } from './playerInput';
 import type { ScreenFeedback } from './screenFeedback';
 import type { SimSteps } from './simSteps';
@@ -60,7 +61,6 @@ export function createPresent(deps: {
   const { tension, particles } = deps;
   const { flash } = deps.feedback;
   const grade = pipeline.steps.includes('grade') ? createLevelGrade(pipeline.controls, testMode) : null;
-  const focusPoint = new THREE.Vector3();
   const showArrivalHud = createArrivalHud(deps.hudRoot);
 
   const updateLevel = (events: readonly SimEvent[], at: Point, tick: number, alpha: number, dt: number) => {
@@ -71,6 +71,7 @@ export function createPresent(deps: {
     frame.dt = dt;
     frame.focus = at;
     frame.azimuth = rig.azimuth;
+    frame.closeUp = terminal.captured;
     if (levels.rebuilding) return;
     levels.update(events);
     terminal.update(frame.time);
@@ -85,8 +86,7 @@ export function createPresent(deps: {
     c.shift = Math.min(1, hitSplit(flash.pulse) + friction * 0.25 + tensionShift);
     c.flash = flash.level;
     c.flashColor.setHex(flash.color);
-    focusPoint.set(at.x, 0.9, at.z);
-    c.focus = rig.camera.position.distanceTo(focusPoint);
+    c.focus = pictureFocus(rig.camera.position, at, terminal.framing);
   };
 
   const updateCursor = (playing: boolean, time: number, opacity: number): void => {

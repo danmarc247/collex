@@ -84,3 +84,18 @@ test('dock and map hints refresh after rebinding and hide occupied shortcuts', (
   expect(hint('hotbar-skills-btn')).toBe('K');
   expect(title()).toContain('[M]');
 });
+
+test('the hint strip and the skill loadout show the live keys', () => {
+  const tile = (id: string) => host.querySelector(`[data-testid="skill-loadout-${id}"]`);
+  const cap = (id: string) => tile(id)?.querySelector('.slc-keycap')?.textContent;
+  const strip = () => host.querySelector('.hints')?.textContent;
+  bind({ dodge: ['KeyV'], skill2: ['KeyT'] });
+  expect(strip()).toContain('V dodge');
+  press('KeyK');
+  expect(overlay()).toBe('skillLoadout');
+  expect(['dash', 'slot-0', 'slot-1', 'primary'].map(cap)).toEqual(['V', '1', 'T', 'LMB']);
+  expect(tile('dash')?.getAttribute('aria-label')).toBe('Dash / Dodge (V)');
+  bind({});
+  expect(['dash', 'slot-1'].map(cap)).toEqual(['SPC', '2']);
+  expect(tile('dash')?.getAttribute('aria-label')).toBe('Dash / Dodge (Space)');
+});

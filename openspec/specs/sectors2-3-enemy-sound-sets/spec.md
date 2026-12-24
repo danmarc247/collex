@@ -18,10 +18,10 @@ The game engine SHALL synthesize unique procedural ZzFX sound sets for Sector 2 
 - **THEN** The audio system SHALL trigger the sovereign steam roar and gear lock sound tuple with 0.8s invulnerability synchronization and gain 1.0.
 
 ### Requirement: Sector 3 Gallery Enemy & Boss Audio Profiles
-The game engine SHALL synthesize unique procedural ZzFX sound sets for Sector 3 Gallery & Optic enemies (`refractive_suppressor`, `prism_optic_projector`, `optic_flanker`, `monolith_melee_warden`) and boss (`chrome_dreadnought`), featuring glass resonance hums, laser diode focus beams, quartz monolith impacts, and polarized swept-fin phase shifts.
+The game engine SHALL synthesize unique procedural ZzFX sound sets for Sector 3 Gallery & Optic enemies (`refractive_sentinel`, `prism_caster`, `optic_stalker`, `monolith_warden`) and boss (`chrome_dreadnought`), featuring glass resonance hums, laser diode focus beams, quartz monolith impacts, and polarized swept-fin phase shifts.
 
-#### Scenario: Optic Projector Laser Attack Audio Trigger
-- **WHEN** A `prism_optic_projector` fires its laser focus beam in Sector 3
+#### Scenario: Prism Caster Attack Audio Trigger
+- **WHEN** A `prism_caster` fires or refracts a bolt in Sector 3
 - **THEN** The ZzFX synthesizer SHALL generate the laser diode focus sound tuple with gain <= 0.6 and polyphony <= 3.
 
 #### Scenario: Chrome Dreadnought Phase Shift Harmonic Hum

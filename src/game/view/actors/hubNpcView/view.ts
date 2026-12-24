@@ -18,6 +18,8 @@ const YAW_SMOOTH_RATE = 16;
 const TELEPORT_SNAP_DISTANCE = 4.0;
 /** The smoothed figure trails a walking person by about 0.08 m, and a standing one by nothing. */
 const WALK_LAG = 0.02;
+/** Who stands this close to the hero, in metres, could cover what the camera looks at closely. */
+const CLOSE_UP_ROOM = 3;
 
 function normalizeYaw(yaw: number): number {
   return Math.atan2(Math.sin(yaw), Math.cos(yaw));
@@ -75,7 +77,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
       if (!slot) throw new Error(`No figure for ${npcId}`);
       return slot;
     },
-    sync(npcs, debriefsSnap, dtS = 1 / 60) {
+    sync(npcs, debriefsSnap, dtS = 1 / 60, closeUpAt = null) {
       if (disposed) return;
 
       const safeDt = typeof dtS === 'number' && Number.isFinite(dtS) && dtS > 0 ? dtS : 0;
@@ -105,8 +107,9 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
         if (!slot) continue;
 
         slot.lastSeenGen = syncGen;
-        slot.root.visible = true;
-        visible += 1;
+        const shown = !closeUpAt || Math.hypot(npc.x - closeUpAt.x, npc.z - closeUpAt.z) > CLOSE_UP_ROOM;
+        slot.root.visible = shown;
+        if (shown) visible += 1;
 
         const targetYaw = normalizeYaw(npc.yaw);
         const dx = npc.x - slot.currentX;

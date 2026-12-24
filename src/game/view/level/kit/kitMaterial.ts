@@ -5,7 +5,7 @@
  * metalness, effect id), aMat (detail texture id) and box-projected uvs. Detail sets (rust,
  * plywood, plastic) modulate the vertex colour with their scanned variation, normalised so the
  * vertex colour stays the mean. Animated effects (CRT screens, blinking LEDs, the exit ring,
- * beacons) run on the shared time uniform.
+ * beacons) run on the shared light clock.
  */
 import {
   attribute,
@@ -57,7 +57,8 @@ export function kitEffects(
   fx: FloatNode,
   u: LevelUniforms,
 ): { glow: FloatNode; tint: Vec3Node; tintMix: FloatNode } {
-  const t = u.time;
+  // Stands at 0 with Reduce flashing: every term below has a readable level there.
+  const t = u.lightTime;
   const uvm = uv();
   const cell = floor(positionWorld.xz.mul(0.5));
   const seed = hash12(cell);
@@ -68,7 +69,7 @@ export function kitEffects(
     .mul(0.35)
     .add(0.65);
   const data = step(0.55, hash12(floor(vec2(uvm.x.mul(26), uvm.y.mul(18).sub(floor(t.mul(2.0)))))).add(seed));
-  const flick = hash11(floor(t.mul(20)).add(seed.mul(97)))
+  const flick = hash11(floor(t.mul(6)).add(seed.mul(97)))
     .mul(0.15)
     .add(0.85);
   const screen = scan
@@ -78,7 +79,7 @@ export function kitEffects(
 
   const blink = step(fract(t.mul(0.9).add(seed)), float(0.14));
   const pulse = sin(t.mul(3.2)).mul(0.35).add(0.75);
-  const beacon = sin(t.mul(5.5)).max(0).pow(6).mul(1.6).add(0.15);
+  const beacon = sin(t.mul(5.5).add(0.9)).max(0).pow(6).mul(1.6).add(0.15);
 
   const glow = float(1)
     .add(is(fx, FX.SCREEN).mul(screen.sub(1)))

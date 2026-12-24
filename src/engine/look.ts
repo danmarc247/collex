@@ -62,6 +62,9 @@ export function applyLook(renderer: THREE.WebGPURenderer): void {
   renderer.shadowMap.type = THREE.PCFShadowMap;
 }
 
+/** Waves of the Collapse corridor in radians a second. Together they stay at 2.5 full-screen flashes a second. */
+export const CORRIDOR = { x: 7, y: 5 } as const;
+
 /** Live controls of the post stack. Written by the game from feedback, never by materials. */
 export interface PostControls {
   gradeTarget?: GradeParams;
@@ -206,11 +209,11 @@ export function createPipeline(
         .mul(float(1).sub(phaseB))
         .add(vec3(1.0, 0.14, 0.26).mul(phaseB));
       const slit = smoothstep(0.08, 0.0, abs(centered.y)).mul(phaseB);
-      const corridor = sin(abs(centered.x).mul(38).sub(uCollapseTime.mul(18)))
+      const corridor = sin(abs(centered.x).mul(38).sub(uCollapseTime.mul(CORRIDOR.x)))
         .mul(0.5)
         .add(0.5)
         .mul(
-          cos(centered.y.mul(22).add(uCollapseTime.mul(12)))
+          cos(centered.y.mul(22).add(uCollapseTime.mul(CORRIDOR.y)))
             .mul(0.5)
             .add(0.5),
         );

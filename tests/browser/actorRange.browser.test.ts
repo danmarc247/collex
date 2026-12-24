@@ -195,3 +195,39 @@ test('between build and release distance a figure is kept but not drawn', async 
     world.destroy();
   }
 });
+
+test('the hero is out of the picture while the camera looks closely at something, and comes back', async () => {
+  const world = createWorld();
+  world.add(Run);
+  const sim = fakeSim(world);
+  const view = createActorsView(ctx, sim);
+  await view.ready;
+  const drawn = () => {
+    let n = 0;
+    scene.traverseVisible((o) => {
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh) n++;
+    });
+    return n;
+  };
+  try {
+    world.spawn(
+      IsPlayer,
+      Position({ x: 0, z: 0 }),
+      PrevPosition({ x: 0, z: 0 }),
+      Facing({ angle: 0, prev: 0 }),
+      Velocity,
+      Player({ state: 'idle', speed: 0, weaponClass: 'halberd' }),
+      Health,
+    );
+    view.update(sim, [], frame(0, 0));
+    const shown = drawn();
+    expect(shown).toBeGreaterThan(0);
+    view.update(sim, [], { ...frame(0, 0), closeUp: true });
+    expect(drawn()).toBe(0);
+    view.update(sim, [], frame(0, 0));
+    expect(drawn()).toBe(shown);
+  } finally {
+    view.dispose();
+    world.destroy();
+  }
+});

@@ -4,7 +4,7 @@ import { type ActionName, mergeBindings, standKeys } from '../../engine/input';
 import { debugViewAvailable } from './debugAccess';
 import { h } from './dom';
 import { HUD_KEYS, type HudPanel, hudPanelOfCode } from './hudKeys';
-import { formatBindingCode } from './settings';
+import { keyLabel } from './keyHints';
 import { STR } from './strings';
 
 export interface ControlsHelpRow {
@@ -15,8 +15,6 @@ export interface ControlsHelpRow {
 }
 
 type Keybinds = Parameters<typeof mergeBindings>[0];
-
-const keyLabel = (code: string) => (code === 'Escape' ? 'Esc' : formatBindingCode(code));
 
 export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
   const bindings = mergeBindings(keybinds);
@@ -36,7 +34,7 @@ export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
   return [
     { keys: text.leftButton, label: text.leftButtonUse, actions: [] },
     {
-      keys: standKeys(bindings).includes('KeyR') ? `${text.standAttackKeys} / R+LMB` : text.standAttackKeys,
+      keys: text.standAttackKeys([...new Set(standKeys(bindings).map(keyLabel))]),
       label: text.standAttack,
       actions: [],
     },

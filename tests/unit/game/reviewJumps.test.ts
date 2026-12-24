@@ -323,3 +323,23 @@ test('the Slag Brute of its jump lowers the armor within four seconds, and the b
     destroySim(sim);
   }
 });
+
+test('the boss of its jump becomes immune soon after the first hits', () => {
+  const review = reviews.find((r) => r.id === 'immune-boss');
+  const sim = createStartState({ review, settings: DEFAULT_SETTINGS } as unknown as GameOptions).sim;
+  try {
+    let immune = 0;
+    for (let i = 0; i < 600; i++) {
+      const [boss] = sim.world.query(Enemy, Position);
+      const at = boss?.get(Position);
+      const hero = sim.world.queryFirst(Player, Position)?.get(Position);
+      if (!at || !hero) throw Error('Missing review boss');
+      if (observeWorld(sim).enemies.some((enemy) => enemy.invulnerable > 0)) immune++;
+      step(sim, { ...noActions(), aimX: at.x - hero.x, aimZ: at.z - hero.z, attack: true });
+    }
+    expect(immune).toBeGreaterThan(40);
+    expect(sim.world.queryFirst(Player, Health)?.get(Health)?.hp).toBeGreaterThan(0);
+  } finally {
+    destroySim(sim);
+  }
+});

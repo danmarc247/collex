@@ -17,6 +17,8 @@ export interface OperatorScene {
   readonly player: { readonly x: number; readonly z: number };
   readonly camera: THREE.Camera;
   readonly reducedMotion: boolean;
+  /** Lights stand still: reduced motion or *Reduce flashing*. */
+  readonly calm?: boolean;
 }
 
 /** The types of three leave out the method that `setInterpolation` puts on every track. */

@@ -29,7 +29,7 @@
   "src/game/view/zones/galleryOpticView.ts": 614,
   "src/sim/npc/hubInteractionRouter.ts": 677,
   "src/sim/npc/hubNpcs.ts": 558,
-  "src/sim/systems/laserPrism.ts": 632,
+  "src/sim/systems/laserPrism.ts": 576,
   "src/sim/systems/sector4Behaviours.ts": 708,
   "src/sim/systems/sector5Behaviours.ts": 607,
   "src/sim/systems/sectorFloorDescent.ts": 719,

@@ -25,6 +25,8 @@ export interface CollapseOptions {
   onEnter?: () => void;
   /** Called once when `[START NEW TAKE]` appears. */
   onPrompt?: () => void;
+  /** *Reduce flashing*, asked every frame: the full-screen pattern then stands still. */
+  calm?: () => boolean;
 }
 
 /** Whether main game audio must stay paused given tab visibility and collapse phase. */
@@ -147,7 +149,7 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
         const p = elapsed / COLLAPSE.duration;
         controls.collapse = p;
         controls.collapseSnap = 0;
-        controls.collapseTime = elapsed;
+        controls.collapseTime = options?.calm?.() ? 0 : elapsed;
 
         // Camera pullback (0..12s) + FOV inversion (12..25s) + corridor rush (25..48s).
         const pull = Math.min(1, elapsed / 12);
@@ -176,7 +178,7 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
         const sp = (elapsed - COLLAPSE.duration) / COLLAPSE.snapDuration;
         controls.collapse = 1;
         controls.collapseSnap = sp;
-        controls.collapseTime = elapsed;
+        controls.collapseTime = options?.calm?.() ? 0 : elapsed;
         if (sp > 0.85) hardMuteAudio();
       } else {
         hardMuteAudio();

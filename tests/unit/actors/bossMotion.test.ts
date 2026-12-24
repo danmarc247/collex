@@ -155,3 +155,14 @@ test('every boss file holds the six clips', async () => {
   );
   expect(files.size).toBe(6);
 });
+
+test.each([45, 60, 96])(
+  'a protection of %i steps: the boss stands upright again when it ends',
+  (protection) => {
+    const share = (shifted: number) => at({ shifted, protection }).share ?? 0;
+    expect(at({ shifted: protection - 1, protection }).clip).toBe('Hit_A');
+    expect(share(protection - 1)).toBeGreaterThan(0.97);
+    expect(share(Math.round(protection / 2))).toBeLessThan(0.75);
+    expect(at({ shifted: protection, protection }).clip).not.toBe('Hit_A');
+  },
+);

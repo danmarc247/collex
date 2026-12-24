@@ -18,7 +18,7 @@ Each of the nine Zone bosses of Sectors II, III and IV SHALL own exactly one sig
 - **THEN** its relic drops at tier 4 and the record of that boss counts it as found
 
 ### Requirement: Relics of Sectors II to IV
-Each relic SHALL do what the reference below says, and its item text SHALL say the same. Bosses and elites SHALL not be staggered, pulled or thrown by these relics.
+Each relic SHALL do what the reference below says, and its item text SHALL say the same. Bosses and elites SHALL not be staggered, pulled or thrown by these relics. A turret SHALL not be pulled, pushed or thrown by them.
 
 #### Scenario: Every relic acts
 - **WHEN** each relic is worn and its trigger performed

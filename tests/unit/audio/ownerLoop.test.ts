@@ -25,6 +25,19 @@ describe('owner loop', () => {
     expect(loop.status('hub_3')).toBe('hub_3.mp3');
   });
 
+  test('back to the playing slot while another one loads: the loop plays on', async () => {
+    const { loop, load, sources } = setup(['menu.mp3', 'credits.mp3']);
+    await loop.select('menu', 1);
+    const credits = loop.select('credits', 1);
+    await loop.select('menu', 1);
+    await credits;
+    expect(load.mock.calls.map(([file]) => file)).toEqual(['menu.mp3', 'credits.mp3']);
+    expect(sources).toHaveLength(1);
+    expect(sources[0]?.stop).not.toHaveBeenCalled();
+    await loop.select('credits', 1);
+    expect(sources).toHaveLength(2);
+  });
+
   test('a slot without a file fades the last loop out over 1.1 s and requests nothing', async () => {
     const { loop, load, gains, sources, raw } = setup(['zone_corroded_noir.mp3', 'default.mp3']);
     await loop.select('zone_corroded_noir', 1);

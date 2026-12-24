@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { computePlayerGlowState } from '../../../src/game/view/actors/playerGlow';
 import type { AilmentsSnapshot } from '../../../src/sim/systems/ailments';
+import { mostFlashes } from '../fixtures/flashes';
 
 const slot = (stacks: number) => ({
   active: stacks > 0,
@@ -28,41 +29,21 @@ const levels = (ailments: AilmentsSnapshot, hpRatio: number, reduceFlashing: boo
     return { light: s.lightIntensity, body: s.emissiveStrength, hex: s.lightHex };
   });
 
-/**
- * Most opposite brightness changes within 60 ticks: each at least 10 % of the brightest level, with the darker
- * end below 80 %. Two of them make one flash.
- */
-function mostSwings(series: readonly number[]): number {
+/** Most flashes within 60 ticks, with the brightest level of the series as full brightness. */
+const flashes = (series: readonly number[]) => {
   const full = Math.max(...series);
-  const at: number[] = [];
-  let low = series[0] ?? 0;
-  let high = low;
-  let direction = 0;
-  series.forEach((v, t) => {
-    low = Math.min(low, v);
-    high = Math.max(high, v);
-    const fell = direction >= 0 && high - v >= full * 0.1 && v < full * 0.8;
-    const rose = !fell && direction <= 0 && v - low >= full * 0.1 && low < full * 0.8;
-    if (fell || rose) {
-      at.push(t);
-      direction = fell ? -1 : 1;
-      low = v;
-      high = v;
-    } else if (direction > 0) low = v;
-    else if (direction < 0) high = v;
-  });
-  return Math.max(0, ...at.map((from) => at.filter((t) => t >= from && t < from + 60).length));
-}
+  return mostFlashes(series.map((v) => v / full));
+};
 
 describe("the hero's light", () => {
   test('the counter sees the swings of a strobe', () => {
-    expect(mostSwings(Array.from({ length: 120 }, (_, t) => (t % 10 < 5 ? 1 : 0.3)))).toBeGreaterThan(10);
+    expect(flashes(Array.from({ length: 120 }, (_, t) => (t % 10 < 5 ? 1 : 0.3)))).toBeGreaterThan(5);
   });
 
   test.each(CASES)('Every flicker kind: %s flashes at most 3 times a second', (_, ailments, hp) => {
     const series = levels(ailments, hp, false);
-    expect(mostSwings(series.map((s) => s.light))).toBeLessThanOrEqual(6);
-    expect(mostSwings(series.map((s) => s.body))).toBeLessThanOrEqual(6);
+    expect(flashes(series.map((s) => s.light))).toBeLessThanOrEqual(3);
+    expect(flashes(series.map((s) => s.body))).toBeLessThanOrEqual(3);
   });
 
   test.each(CASES)('Reduce flashing holds the light still: %s', (_, ailments, hp) => {

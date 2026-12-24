@@ -1,5 +1,6 @@
 /** Small controls hint strip along the bottom edge, auto-hidden after initial movement or overlay use. */
-import { h, setAttr, setHidden, toggleClass } from './dom';
+import { h, setAttr, setHidden, setText, toggleClass } from './dom';
+import { type KeyHints, keyHints, moveKeys } from './keyHints';
 import type { Part } from './part';
 import type { HudState } from './state';
 import { STR } from './strings';
@@ -50,7 +51,15 @@ function detectOverlayOpen(s: HintsUpdateState, el: HTMLElement, isOpen?: () => 
 
 export function createHints(isOpen?: () => boolean): HintsPart {
   const el = h('div', { class: 'hints', 'aria-hidden': 'true', 'data-dismissed': 'false' });
-  for (const t of STR.hud.controlsStrip) el.append(h('span', { class: 'hint', text: t }));
+  const texts = (keys: KeyHints) => STR.hud.controlsStrip(keys.of, moveKeys(keys));
+  let shownKeys = keyHints();
+  const items = texts(shownKeys).map((text) => h('span', { class: 'hint', text }));
+  el.append(...items);
+  const followKeys = (keys: KeyHints): void => {
+    if (keys === shownKeys) return;
+    shownKeys = keys;
+    for (const [i, text] of texts(keys).entries()) if (items[i]) setText(items[i], text);
+  };
 
   let dismissed = false;
   let anchorPos: { x: number; z: number } | null = null;
@@ -87,6 +96,8 @@ export function createHints(isOpen?: () => boolean): HintsPart {
         applyVisibility();
         return;
       }
+
+      followKeys(keyHints(s.settings));
 
       if (s.moved === true) {
         hide();

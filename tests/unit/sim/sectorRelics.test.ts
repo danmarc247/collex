@@ -8,6 +8,7 @@ import type { EnemyKind } from '../../../src/sim/level/schema';
 import { getEnemyAilmentState } from '../../../src/sim/systems/ailmentCombos';
 import { hurtPlayer, killEnemy } from '../../../src/sim/systems/combat';
 import { SECTOR_RELIC_RULES as RULES } from '../../../src/sim/systems/relics/sector/tuning.data';
+import { setSupportRole } from '../../../src/sim/systems/supportRoles';
 import { cellAt } from '../../../src/sim/world/nav';
 import { Body, Enemy, Health, Player, Position, Projectile, Velocity } from '../../../src/sim/world/traits';
 import {
@@ -420,5 +421,51 @@ describe('No endless effects', () => {
     const sim = arena(NINE);
     killEnemy(sim, dummy(sim, HOME.x + 5, HOME.z), false);
     expect(() => run(sim, actions(), 5)).not.toThrow();
+  });
+});
+
+describe('A turret stays on its post', () => {
+  /** How far a turret at this place was seen away from it at the end of any step. */
+  const strayed = (sim: Sim, x: number, z: number, act: () => void): number => {
+    const e = dummy(sim, x, z);
+    setSupportRole(sim, e, 'turret');
+    const post = at(e);
+    act();
+    let farthest = gap(at(e), post);
+    run(sim, actions(), 20, () => {
+      farthest = Math.max(farthest, gap(at(e), post));
+    });
+    return farthest;
+  };
+
+  test('Blank Allowance does not push it', () => {
+    const sim = arena(['blank_allowance']);
+    expect(strayed(sim, HOME.x, HOME.z - 2, () => useStim(sim))).toBe(0);
+  });
+
+  test('Dead Channel does not pull it', () => {
+    const sim = arena(['dead_channel']);
+    invulnerable(sim);
+    run(sim, actions(), 61);
+    expect(strayed(sim, HOME.x + 4, HOME.z, () => run(sim, actions({ skill1: true }), 1))).toBe(0);
+  });
+
+  test('Opposite Poles pulls the next one that can move', () => {
+    const sim = arena(['opposite_poles']);
+    const first = dummy(sim, HOME.x, HOME.z + 1.2);
+    const other = dummy(sim, HOME.x - 3.5, HOME.z + 1.2);
+    const hit = () => run(sim, actions({ attack: true, aimX: HOME.x, aimZ: HOME.z + 2 }), 1);
+    expect(strayed(sim, HOME.x + 3, HOME.z + 1.2, hit)).toBe(0);
+    expect(gap(at(first), at(other))).toBeLessThan(1.6);
+  });
+
+  test('Plotted Course does not throw it', () => {
+    const sim = arena(['plotted_course']);
+    invulnerable(sim);
+    placePlayer(sim, 4, HOME.z);
+    runEast(sim, 110);
+    const pos = playerPos(sim);
+    const hit = () => run(sim, actions({ attack: true, aimX: pos.x + 2, aimZ: pos.z }), 1);
+    expect(strayed(sim, pos.x + 1.3, pos.z, hit)).toBe(0);
   });
 });

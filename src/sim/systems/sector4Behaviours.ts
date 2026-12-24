@@ -38,6 +38,7 @@ import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { applyBossShift, registerLiveBoss } from './bossChoreography';
 import { enemyDamage, hurtPlayer } from './combat';
+import { bossEventIds } from './combat/death';
 import { registerCombatHooks } from './combatHooks';
 import { describeEnemy } from './damageHistory';
 import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
@@ -463,8 +464,7 @@ function stepBoss(
     emit(sim, {
       type: 'boss',
       action: 'phase',
-      kind: 'ink_colossus',
-      archetype: 'ink_colossus',
+      ...bossEventIds(sim, e, undefined),
       invulnTicks: t.invulnerabilitySteps,
       x: st.x,
       z: st.z,

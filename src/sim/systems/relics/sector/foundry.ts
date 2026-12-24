@@ -4,6 +4,7 @@ import { Body, Enemy, Player, Position } from '../../../world/traits';
 import { moveEnemy } from '../../collide';
 import { applyCombatAilmentToEnemy } from '../../combat';
 import { emit, must, type SimInternal } from '../../internal';
+import { isFixed } from '../../supportRoles/state';
 import { isNormalEnemy, setStaggered, tickOf } from '../runtime';
 import { sectorRelicRuntime } from './runtime';
 import { SECTOR_RELIC_RULES } from './tuning.data';
@@ -52,7 +53,8 @@ export function polesStep(sim: SimInternal): void {
   for (const { target } of rt.hits) {
     if (!isNormalEnemy(target)) continue;
     const at = must(target.get(Position));
-    const other = nearestEnemy(sim, at, rule.reach, (e) => e !== target && isNormalEnemy(e));
+    const canCome = (e: Entity) => e !== target && isNormalEnemy(e) && !isFixed(sim.world, e);
+    const other = nearestEnemy(sim, at, rule.reach, canCome);
     if (!other) continue;
     rt.polesReadyAt = tick + rule.againSteps;
     const from = must(other.get(Position));

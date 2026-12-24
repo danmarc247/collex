@@ -22,6 +22,7 @@ export const BOSS_MOTION = {
   /** The recoil of a phase change: thrown back fast, upright again slowly. */
   recoilAt: 0.28,
   recoilSteps: 8,
+  /** Length of the recoil when the simulation names none. */
   shiftSteps: 48,
   /** Kneels while the core overloads, falls while it collapses (fx/deathChoreography.ts). */
   kneelAt: 0.4,
@@ -52,6 +53,8 @@ export interface BossSigns {
   windup: number;
   /** Since the last phase change. */
   shifted: number;
+  /** Length of the protection that came with it: the boss stands upright when it ends. */
+  protection?: number;
   /** An attack of its Sector: progress of the warning (1 = it hits), since the hit, since its end. */
   cast: { progress: number; struck: number; over?: number } | null;
   /** Since its death. */
@@ -89,11 +92,12 @@ export function bossPose(s: Readonly<BossSigns>, leg: number): BossPose {
         : M.kneelAt + (1 - M.kneelAt) * clamp01((s.dead - M.kneelSteps) / M.fallSteps);
     return pinned('Death_A', down, 0.12);
   }
-  if (s.shifted >= 0 && s.shifted < M.shiftSteps) {
+  const protection = s.protection ?? M.shiftSteps;
+  if (s.shifted >= 0 && s.shifted < protection) {
     const share =
       s.shifted < M.recoilSteps
         ? (M.recoilAt * s.shifted) / M.recoilSteps
-        : M.recoilAt + ((1 - M.recoilAt) * (s.shifted - M.recoilSteps)) / (M.shiftSteps - M.recoilSteps);
+        : M.recoilAt + ((1 - M.recoilAt) * (s.shifted - M.recoilSteps)) / (protection - M.recoilSteps);
     return pinned('Hit_A', share, 0.06);
   }
   const own = BOSS_ATTACKS[s.attack] ?? BOSS_ATTACKS[0];

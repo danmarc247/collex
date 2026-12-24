@@ -19,6 +19,8 @@ export function createBuildKit() {
 
   /** Shader clock in seconds, moved on by `syncDiorama`. */
   const uTime = uniform(0);
+  /** The same clock for light that swings: `syncDiorama` holds it at 0 with *Reduce flashing*. */
+  const uGlowTime = uniform(0);
 
   // Reusable scratch objects for build-time matrix composition only.
   const mat4 = new THREE.Matrix4();
@@ -33,7 +35,7 @@ export function createBuildKit() {
     for (const mat of materials) mat.dispose();
   };
 
-  return { trackGeo, trackMat, uTime, mat4, quat, pos, scl, up, scratchColor, disposeTracked };
+  return { trackGeo, trackMat, uTime, uGlowTime, mat4, quat, pos, scl, up, scratchColor, disposeTracked };
 }
 
 export type BuildKit = ReturnType<typeof createBuildKit>;

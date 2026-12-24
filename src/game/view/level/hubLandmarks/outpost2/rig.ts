@@ -28,11 +28,16 @@ export function createFoundryHubLandmarksRig(parent?: THREE.Object3D): FoundryHu
   let elapsedS = 0;
   let disposed = false;
 
-  const syncDiorama = (zonesCleared: number, capstoneDefeated: boolean, dtS: number): void => {
+  const syncDiorama = (
+    zonesCleared: number,
+    capstoneDefeated: boolean,
+    dtS: number,
+    reduceFlashing = false,
+  ): void => {
     if (disposed) return;
     const dt = sanitizeDt(dtS);
     elapsedS += dt;
-    kit.uTime.value = elapsedS;
+    kit.uGlowTime.value = reduceFlashing ? 0 : elapsedS;
     diorama.sync(zonesCleared, capstoneDefeated, elapsedS, dt);
   };
 

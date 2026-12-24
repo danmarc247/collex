@@ -1,4 +1,82 @@
-# Campaign survival on 23 December 2026
+# Campaign survival
+
+## Nine runs on 24 December 2026
+
+**All nine characters finished.** Halberd, rifle and shotgun with seeds 7, 11 and 23 each cleared all
+15 Zones, four repeats and the Wet Room finale. The measured code is `e1b02297` plus the route search
+fix that later landed in `028ce39c`. Later changes to `src/sim` are not covered. The largest are the
+boss phase thresholds (50% and 25% instead of 66% and 33%) and ailment build-up without resistance in
+`5a4f3dc6`.
+
+| Revision | Finished | Zone attempts | Clears | Deaths | Navigation timeouts |
+|---|---:|---:|---:|---:|---:|
+| `53af6b4b` | 9/9 | 209 | 180 | 6 | 23 |
+| `b550374d` | 7/9 | 169 | 146 | 18 | 5 |
+| `e1b02297` with the route fix | 9/9 | 185 | 180 | 4 | 1 |
+
+| Seed | Weapon | Deaths | Lost | Repeats | Minutes | Result |
+|---:|---|---:|---:|---:|---:|---|
+| 11 | halberd | 1 | 0 | 4 | 431.0 | Finished |
+| 11 | rifle | 0 | 0 | 4 | 335.2 | Finished |
+| 11 | shotgun | 0 | 0 | 4 | 476.1 | Finished |
+| 23 | halberd | 2 | 0 | 4 | 457.9 | Finished |
+| 23 | rifle | 0 | 0 | 4 | 402.1 | Finished |
+| 23 | shotgun | 0 | 0 | 4 | 443.5 | Finished |
+| 7 | halberd | 1 | 0 | 4 | 366.7 | Finished |
+| 7 | rifle | 0 | 0 | 4 | 366.2 | Finished |
+| 7 | shotgun | 0 | 1 | 4 | 486.8 | Finished |
+
+| Zone | Entry level | Cleared | Deaths | Lost | Minutes | Boss (s) | Most damage including shields | Largest HP hit |
+|---|---|---:|---:|---:|---:|---:|---|---:|
+| corroded_noir | 1 | 9/9 | 1 | 0 | 22.5 | 129 | rorschach_auditor (boss), melee (51%) | 31.2% |
+| subdeck_media | 3 | 9/9 | 0 | 0 | 26.2 | 156 | deck05_sovereign (boss), melee (52%) | 29.0% |
+| cyanotype_vault | 5 | 9/9 | 2 | 0 | 39.5 | 210 | prussian_architect (boss), melee (53%) | 32.4% |
+| sodium_lightbox | 7 | 9/9 | 1 | 0 | 24.5 | 154 | monolith_arbiter (boss), melee (30%) | 20.3% |
+| ferrofluid_forge | 9 | 9/9 | 0 | 0 | 30.0 | 117 | copper_oxide_king (boss), melee (69%) | 22.2% |
+| amber_dew | 11 | 9/9 | 0 | 0 | 35.0 | 73 | overheating, hazard (43%) | 20.3% |
+| bloom_gallery | 13 | 9/9 | 0 | 0 | 18.0 | 116 | chrome_dreadnought (boss), melee (79%) | 25.4% |
+| triptych_monolith | 15 | 9/9 | 0 | 0 | 24.1 | 100 | chrome_dreadnought (boss), melee (82%) | 20.7% |
+| polarized_prism | 17 | 9/9 | 0 | 0 | 24.5 | 106 | chrome_dreadnought (boss), melee (84%) | 19.0% |
+| white_void | 19 | 9/9 | 0 | 0 | 13.6 | 81 | alabaster_coral (boss), melee (86%) | 13.9% |
+| schematic_vellum | 21 | 9/9 | 0 | 0 | 16.9 | 88 | compass_vector (boss), melee (80%) | 15.4% |
+| frost_monolith | 23 | 9/9 | 0 | 0 | 22.5 | 95 | ink_colossus (boss), melee (84%) | 12.9% |
+| splintered_web | 24 | 9/9 | 0 | 0 | 13.7 | 80 | splintered_weaver (boss), melee (64%) | 10.4% |
+| astrolabe_abyss | 25 | 9/9 | 0 | 0 | 15.8 | 75 | celestial_parallax (boss), melee (63%) | 11.8% |
+| synaptic_cortex | 26 | 9/9 | 0 | 1 | 20.1 | 65 | cortex_node_zero (boss), melee (61%) | 10.0% |
+| wet_room_finale | 30 | 9/9 | 0 | 0 | 2.6 | 106 | pale_sovereign (boss), shockwave (52%) | 4.9% |
+
+| Zone | Repeat | Pairs | First (s) | Repeat (s) | Faster | Repeat under 60 s | Player level | Boss HP changed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| splintered_web | 1 | 9 | 79.9 | 54.0 | 8/9 | 7/9 | 25 → 28 | 0/9 |
+| astrolabe_abyss | 1 | 9 | 74.6 | 63.5 | 7/9 | 1/9 | 26 → 29 | 0/9 |
+| synaptic_cortex | 1 | 9 | 64.6 | 59.9 | 4/9 | 5/9 | 27 → 29 | 0/9 |
+| splintered_web | 2 | 9 | 79.9 | 45.4 | 8/9 | 6/9 | 25 → 30 | 0/9 |
+
+### What changed since `53af6b4b`
+
+- **Sodium Lightbox:** one death instead of four, and none from heat or burns. Overheating is no longer
+  the largest source of damage there. This matches the matched trials of `sodium-heat-fairness` below.
+- **Navigation timeouts:** one instead of 23. The bot gained several route repairs in between
+  (Collex-6suc, Collex-3b5m). The last one is new: its search ignored the width of the body. The seed 11
+  shotgun got stuck five times out of five on floor 3 of Sodium Lightbox, pushing at a gap 0.62 m wide with
+  a body 0.8 m wide. The exit was reachable by a wide route. With the fix the same run cleared the Zone on
+  its first try. The game rules did not change. `tests/unit/sim/autoplayNarrowGap.test.ts` covers it.
+- **The remaining timeout:** seed 7 shotgun, Synaptic Cortex, floor 1. The bot switched between an enemy,
+  a drop and a detour. On the rebuilt floor a wide route of about 120 steps led to that enemy. The second
+  try cleared the Zone. Collex-8v99 tracks it.
+- **Cyanotype Vault:** two deaths instead of none, both halberds against the Prussian Architect. Its median
+  fight took 210 seconds, before 200. The level gap rule does not apply: the boss counts as level 9 against
+  a level 7 character, and the rule starts at three levels. On the same game code with the old route search,
+  the seed 23 halberd beat this boss on its first try. Nine runs cannot tell this from chance.
+- **Corroded Noir and the finale:** the median boss fights grew from 86 to 129 seconds and from 68 to 106.
+  The cause is not isolated. The base weapon damage is the same in both revisions; boss code, skills,
+  loot and the bot all changed in between. The three runs at `4441a529` already had finale fights of 112 to 122 seconds.
+
+Of 135 first-pass Zone bosses, 20 took longer than 180 seconds (12 before) and 10 less than 60 (14
+before). Seven of the 20 were in Cyanotype Vault. The Pale Sovereign took 43.3 to 193.3 seconds. No
+difficulty value was changed because of these runs.
+
+## Three runs at `4441a529`, 23 December 2026
 
 **Three of three runs finished at `4441a529`.** Seed 7 rifle, seed 11 shotgun and seed 23 halberd each
 cleared all 15 Zones, four repeats and the Wet Room finale. This includes Sodium Lightbox, where the
@@ -11,7 +89,7 @@ shotgun and halberd characters had stopped before. The only death was in Corrode
 | Seed 23, halberd | 0 | 1 (Sodium Lightbox) | 418.6 min | 112 s |
 
 Three runs are too few to give a failure rate. Burns still cause the most damage in Sodium Lightbox
-for the rifle and the halberd. The nine-run comparison below stays the wider sample.
+for the rifle and the halberd. The nine-run tables are the wider samples.
 
 **Cave cover replay at `59ea43e0`.** One seed 7 rifle character completed all 15 Zones, four repeats and the Wet Room finale, with one Corroded Noir death and no navigation timeouts. The run took 355 minutes of simulated play, including a 164-second final boss fight. This confirms one complete route after the cover change. At `9e850eb0`, both targeted retries again failed in Sodium Lightbox. The seed 11 shotgun spent 40.0 simulated minutes there and the seed 23 halberd spent 25.5. Both entered at level 7, reached level 8, suffered five deaths and had zero timeouts there. Hazard burn led damage in both runs. These are targeted checks of known failures, so they stay outside the nine-run totals.
 

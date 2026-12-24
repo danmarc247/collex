@@ -1,5 +1,5 @@
-import type { Entity } from 'koota';
-import { linear } from '../../core';
+import { type Entity, getStore } from 'koota';
+import { entityIndex, linear } from '../../core';
 import { TILESET_ECOLOGIES } from '../../enemies';
 import type { EnemyKind } from '../../level';
 import { ENEMY, ENEMY_STATS, RATING } from '../../tuning';
@@ -139,9 +139,14 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
   let leadKind: EnemyKind | null = null;
   let leadEntity: Entity | null = null;
   const fragile = sim.fragileNext;
-  for (const e of sim.world.query(Enemy)) {
+  const enemies = sim.world.query(Enemy);
+  if (!enemies.length) return;
+  // A wake can chain to two more packs. Only copy records we actually change.
+  const enemy = getStore(sim.world, Enemy);
+  for (const e of enemies) {
+    const row = entityIndex(e as number);
+    if (enemy.pack[row] !== pack || enemy.awake[row]) continue;
     const E = must(e.get(Enemy));
-    if (E.pack !== pack || E.awake) continue;
     E.awake = true;
     E.state = 'chase';
     E.stateSteps = 0;
@@ -186,12 +191,13 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
     const commRadius = hasScout ? 13.5 : 10.5;
     const commR2 = commRadius * commRadius;
     const nearbyPacks = new Set<number>();
+    const position = getStore(sim.world, Position);
     for (const other of sim.world.query(Enemy, Position)) {
-      const OE = must(other.get(Enemy));
-      if (OE.awake || OE.pack === pack) continue;
-      const op = must(other.get(Position));
-      const d2 = (op.x - cx) ** 2 + (op.z - cz) ** 2;
-      if (d2 <= commR2) nearbyPacks.add(OE.pack);
+      const row = entityIndex(other as number);
+      const otherPack = enemy.pack[row] as number;
+      if (enemy.awake[row] || otherPack === pack) continue;
+      const d2 = ((position.x[row] as number) - cx) ** 2 + ((position.z[row] as number) - cz) ** 2;
+      if (d2 <= commR2) nearbyPacks.add(otherPack);
     }
     let pulled = 0;
     const pullChance = hasScout ? 0.58 : 0.42;

@@ -1,6 +1,6 @@
 /** Review jumps for the skills that act later or for a while, the Prop-Tool and the pole-cannon. */
 
-import { grantWeaponSkills, toughenEnemies } from '../../sim/debugLastingSkills';
+import { grantWeaponSkills, nearNextPhase, toughenEnemies } from '../../sim/debugLastingSkills';
 import { placeSlagBrute } from '../../sim/debugTraits';
 import type { SkillId } from '../../sim/systems';
 import { type Command, noActions } from '../../sim/world/actions';
@@ -40,15 +40,21 @@ export const SKILL_REVIEW_FIGHT: Partial<Record<Review['id'], readonly Command[]
     { type: 'spawn_enemy', kind: 'drone', count: 3, radius: 7 },
   ],
   'pole-cannon-ring': [...SAFE, { type: 'spawn_enemy', kind: 'standin', count: 10, radius: 3 }],
+  'immune-boss': [...SAFE, { type: 'spawn_enemy', kind: 'understudy', count: 1, radius: 5 }],
   'armor-loss': SAFE,
+  'map-memory': SAFE,
   'drafting-vellum': FLOOR_CHECK,
   'amber-resin': FLOOR_CHECK,
 };
 
-/** One Slag Brute, or enemies that survive a long look. For `skill-kinds` the four new skills lie on keys 1 to 4. */
+/** One Slag Brute, a boss before its next phase, or enemies that survive a long look. For `skill-kinds` the four new skills lie on keys 1 to 4. */
 export function prepareSkillReview(sim: Sim, id: Review['id']): void {
   if (id === 'armor-loss') {
     placeSlagBrute(sim, REVIEW_BRUTE_LEVEL);
+    return;
+  }
+  if (id === 'immune-boss') {
+    nearNextPhase(sim);
     return;
   }
   if (!SKILL_REVIEW_FIGHT[id]) return;

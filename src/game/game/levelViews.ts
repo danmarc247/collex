@@ -4,6 +4,7 @@ import { residencyTracker } from '../../engine/assets/residency';
 import type { Pipeline } from '../../engine/look';
 import { isReducedMotion } from '../../engine/reducedMotion';
 import { revealForWarmup } from '../../engine/warmup';
+import { warmCombat } from '../../sim/combatWarmup';
 import type { SimEvent } from '../../sim/world/events';
 import { type Sim, STEP } from '../../sim/world/sim';
 import { ARRIVALS, type CameraRig } from '../camera';
@@ -66,6 +67,7 @@ export function createLevelViews(deps: {
   let rebuilding = false;
   let built = false;
   let warming = false;
+  let combatReady = false;
   let travelling = false;
   let disposed = false;
   let released = false;
@@ -101,6 +103,10 @@ export function createLevelViews(deps: {
     warming = true;
     const restore = revealForWarmup(scene);
     try {
+      if (!combatReady) {
+        warmCombat();
+        combatReady = true;
+      }
       await pipeline.warm();
     } finally {
       restore();

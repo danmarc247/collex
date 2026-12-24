@@ -131,7 +131,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
         setShadowCasters(rackShadowCasters, wantRackShadows);
       }
 
-      npcView.sync(observeWorld(s).npcs, readDebriefs(s), frame.dt);
+      npcView.sync(observeWorld(s).npcs, readDebriefs(s), frame.dt, frame.closeUp ? scratchPlayerPos : null);
       copyCrew();
       for (let i = 0; i < npcView.slots.length; i++) {
         const slot = npcView.slots[i];

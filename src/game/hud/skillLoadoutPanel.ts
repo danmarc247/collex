@@ -18,6 +18,7 @@ import {
 import './skillLoadoutPanel.css';
 import { clear, focusFirst, h, setAttr, setHidden, setText, toggleClass, trapTab } from './dom';
 import type { SkillBarSlotSource, SkillBarViewModel } from './skillBarModel';
+import { createFixedTiles, loadoutKeys } from './skillLoadoutTiles';
 import { renderSkillNumbers, skillCooldownText, skillNumbers } from './skillNumbers';
 import {
   getSkillGlyph,
@@ -142,42 +143,8 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
     closeBtn,
   );
 
-  // Read-only Primary / Secondary / Dash tiles
-  const primaryNameEl = h('span', { class: 'slc-slot-name', text: 'PRIMARY' });
-  const primaryTile = h(
-    'div',
-    {
-      class: 'slc-slot-tile is-readonly',
-      'data-testid': 'skill-loadout-primary',
-      'aria-label': 'Primary Attack (LMB)',
-    },
-    h('div', { class: 'slc-slot-top' }, h('kbd', { class: 'slc-keycap', text: 'LMB' })),
-    primaryNameEl,
-  );
-
-  const secondaryNameEl = h('span', { class: 'slc-slot-name', text: 'HEAVY / ALT' });
-  const secondaryTile = h(
-    'div',
-    {
-      class: 'slc-slot-tile is-readonly',
-      'data-testid': 'skill-loadout-secondary',
-      'aria-label': 'Secondary Action (RMB)',
-    },
-    h('div', { class: 'slc-slot-top' }, h('kbd', { class: 'slc-keycap', text: 'RMB' })),
-    secondaryNameEl,
-  );
-
-  const dashNameEl = h('span', { class: 'slc-slot-name', text: 'DODGE' });
-  const dashTile = h(
-    'div',
-    {
-      class: 'slc-slot-tile is-readonly',
-      'data-testid': 'skill-loadout-dash',
-      'aria-label': 'Dash / Dodge (SPC)',
-    },
-    h('div', { class: 'slc-slot-top' }, h('kbd', { class: 'slc-keycap', text: 'SPC' })),
-    dashNameEl,
-  );
+  const fixed = createFixedTiles();
+  const { primaryNameEl, secondaryNameEl, dashNameEl } = fixed;
 
   // Interactive Slots 1..4
   interface SlotButtonRef {
@@ -185,6 +152,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
     readonly button: HTMLButtonElement;
     readonly glyphEl: HTMLElement;
     readonly nameEl: HTMLElement;
+    readonly keyEl: HTMLElement;
   }
 
   const slotRefs: SlotButtonRef[] = SLOT_INDICES.map((idx) => {
@@ -204,8 +172,9 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       h('div', { class: 'slc-slot-top' }, keycap, glyphEl),
       nameEl,
     );
-    return { index: idx, button, glyphEl, nameEl };
+    return { index: idx, button, glyphEl, nameEl, keyEl: keycap };
   });
+  const updateKeys = loadoutKeys(fixed, slotRefs);
 
   const activeBarEl = h(
     'div',
@@ -215,7 +184,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       'aria-label': 'Active Skill Bar Mirror',
       'data-testid': 'skill-loadout-active-bar',
     },
-    h('div', { class: 'slc-bar-group' }, primaryTile, secondaryTile, dashTile),
+    h('div', { class: 'slc-bar-group' }, ...fixed.tiles),
     h('div', { class: 'slc-bar-divider', 'aria-hidden': 'true' }),
     h('div', { class: 'slc-bar-group' }, ...slotRefs.map((r) => r.button)),
   );
@@ -718,6 +687,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
     const wasClosed = !open;
     open = true;
     const state = normalizePanelState(rawState, true);
+    updateKeys(isHudState(rawState) ? rawState.settings : undefined);
 
     if (wasClosed) {
       setHidden(el, false);

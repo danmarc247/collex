@@ -259,6 +259,14 @@ export const reviews = [
   },
   {
     ...outpost,
+    id: 'calm-lights',
+    issue: 'Collex-ax23',
+    depth: 1,
+    check:
+      'In Outpost II, look at the hologram signs, the screens and the diorama: they glow without a nervous flicker. Switch Reduce flashing on: their light stands still at once. Then press TRIGGER COLLAPSE SEQ in the console: with the setting on, the full-screen pattern stands still; with it off, it moves slowly.',
+  },
+  {
+    ...outpost,
     id: 'overlay-words',
     issue: 'Collex-1sis',
     zone: 'zone0_prologue',
@@ -341,14 +349,14 @@ export const reviews = [
     scene: 'tenement',
     level: 12,
     check:
-      'Twelve items of all tiers lie around you. Open Pause → Settings → Loot filter, try the presets and an own rule, then compare names, light beams and sounds. Decide whether Artifacts, paradox items and the first item of a type stay always visible.',
+      'Twelve items of all tiers lie around you. Open Pause → Settings → Loot filter, try the presets and an own rule, then compare names, borders (dashed, solid, double by tier), light beams and sounds. Decide whether Artifacts, paradox items and the first item of a type stay always visible.',
   },
   {
     ...outpost,
     id: 'telemetry-wall',
     issue: 'Collex-q5vp.16',
     check:
-      'You stand at the telemetry wall of Outpost I. Check the three lit plaques, then open it with F or L and read the panel: 27 rares, a fastest run of 13:25, three cleared Zones.',
+      'You stand at the telemetry wall of Outpost I. Check the three lit plaques, then open it with F or L and read the panel: 27 rares, a fastest run of 13:25, three cleared Zones. Then use the Compliance Terminal next to the hologram: nobody stands in front of its screen, and Sector Directives says 3 / 15.',
   },
   {
     ...outpost,

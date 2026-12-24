@@ -29,6 +29,7 @@ import { spotBeforeLightWall } from './reviewLightWall';
 import { spotBeforeOperator } from './reviewOperators';
 import { prepareOutpostReview } from './reviewOutpost';
 import { spotNearPoint } from './reviewPoint';
+import { spotBeforeBeam } from './reviewPrism';
 import { packSectorRelics, RELIC_REVIEW_FIGHT } from './reviewRelics';
 import { prepareSkillReview, SKILL_REVIEW_FIGHT } from './reviewSkills';
 import { spotBeforeIdlePack } from './reviewWander';
@@ -193,9 +194,11 @@ export function prepareReview(sim: Sim, review: Review) {
         ? spotBeforeLightWall(sim)
         : review.id === 'idle-wander'
           ? spotBeforeIdlePack(sim)
-          : review.id.startsWith('operators-at-work')
-            ? spotBeforeOperator(sim)
-            : prepareOutpostReview(sim, review, sim.world.get(Inventory));
+          : review.id === 'prism-burn'
+            ? spotBeforeBeam(sim)
+            : review.id.startsWith('operators-at-work')
+              ? spotBeforeOperator(sim)
+              : prepareOutpostReview(sim, review, sim.world.get(Inventory));
   if (spot) {
     const hero = sim.world.queryFirst(Player, Position);
     hero?.set(Position, spot);

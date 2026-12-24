@@ -1,36 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { type Flicker, flickerLevel, flickerStruck } from '../../../src/engine/flicker';
+import { mostFlashes, transitions } from '../fixtures/flashes';
 
 const ticks = Array.from({ length: 600 }, (_, t) => t);
 const kinds: Flicker[] = ['steady', 'buzz', 'dying', 'strobe', 'pulse'];
-
-/**
- * Ticks at which a series completes an opposite brightness change of at least 10 % whose darker end is
- * below 80 %. Two of them make one flash.
- */
-function transitions(levels: readonly number[]): number[] {
-  const out: number[] = [];
-  let low = levels[0] ?? 0;
-  let high = low;
-  let direction = 0;
-  levels.forEach((v, t) => {
-    low = Math.min(low, v);
-    high = Math.max(high, v);
-    if (direction >= 0 && high - v >= 0.1 && v < 0.8) {
-      out.push(t);
-      direction = -1;
-      low = v;
-      high = v;
-    } else if (direction <= 0 && v - low >= 0.1 && low < 0.8) {
-      out.push(t);
-      direction = 1;
-      low = v;
-      high = v;
-    } else if (direction > 0) low = v;
-    else if (direction < 0) high = v;
-  });
-  return out;
-}
 
 describe('flicker limit', () => {
   test('the counter sees 4 flashes in a second of the old 8-tick strobe and none above 80 %', () => {
@@ -43,13 +16,12 @@ describe('flicker limit', () => {
     for (const kind of kinds) {
       let most = 0;
       for (let index = 0; index < 200; index++) {
-        const at = transitions(Array.from({ length: 3600 }, (_, t) => flickerLevel(kind, index, t)));
-        for (let i = 0, from = 0; i < at.length; i++) {
-          while ((at[i] as number) - (at[from] as number) > 60) from++;
-          most = Math.max(most, i - from + 1);
-        }
+        most = Math.max(
+          most,
+          mostFlashes(Array.from({ length: 3600 }, (_, t) => flickerLevel(kind, index, t))),
+        );
       }
-      expect(most, kind).toBeLessThanOrEqual(6);
+      expect(most, kind).toBeLessThanOrEqual(3);
     }
   });
 

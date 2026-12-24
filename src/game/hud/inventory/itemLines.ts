@@ -16,7 +16,7 @@ export function itemLines(item: Item): HTMLElement {
     ul.append(
       h('li', {
         class: 'tt-active',
-        text: `ACTIVE${item.reserveAction ? ' · BIND IN K' : ''} · ${def.name} · ${def.energyCost} energy · ${def.cooldownSteps / 60}s`,
+        text: `ACTIVE${item.reserveAction ? ' · BIND IN SKILLS' : ''} · ${def.name} · ${def.energyCost} energy · ${def.cooldownSteps / 60}s`,
       }),
     );
   }

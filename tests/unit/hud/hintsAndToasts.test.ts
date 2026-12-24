@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { mergeBindings } from '../../../src/engine/input';
 import { createBarks } from '../../../src/game/hud/barks';
 import { createHints, type HintsUpdateState } from '../../../src/game/hud/hints';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
-import { STR } from '../../../src/game/hud/strings';
 
 class StubClassList {
   private readonly set = new Set<string>();
@@ -177,7 +177,7 @@ describe('createHints onboarding auto-hide', () => {
     expect(el.hidden).toBe(false);
     expect(hints.isVisible()).toBe(true);
     expect(hints.isDismissed()).toBe(false);
-    expect(el.children).toHaveLength(STR.hud.controlsStrip.length);
+    expect(el.children).toHaveLength(10);
 
     hints.update(makeHudState({ me: { x: 0, z: 0, angle: 0 } }));
     hints.update(makeHudState({ me: { x: 0.01, z: 0.01, angle: 0.5 } }));
@@ -185,6 +185,33 @@ describe('createHints onboarding auto-hide', () => {
     expect(el.hidden).toBe(false);
     expect(hints.isVisible()).toBe(true);
     expect(hints.isDismissed()).toBe(false);
+  });
+
+  test('lists the default keys, and the keys of the player after rebinding', () => {
+    installStubDom();
+    const hints = createHints();
+    const texts = () => (hints.el as unknown as StubElement).children.map((c) => c.textContent);
+    hints.update(makeHudState());
+    expect(texts()).toEqual([
+      'LMB move / attack',
+      'RMB or Shift+LMB attack',
+      'WASD move',
+      'Space dodge',
+      'F interact',
+      'Q stim',
+      'I inventory',
+      'Z/X or MMB rotate',
+      'Wheel zoom',
+      'Esc pause',
+    ]);
+    const bindings = mergeBindings({
+      up: ['ArrowUp'],
+      dodge: ['KeyV'],
+      interact: ['KeyG'],
+      standGround: ['ControlLeft'],
+    });
+    hints.update(makeHudState({ settings: { ...DEFAULT_SETTINGS, bindings } }));
+    expect(texts().slice(1, 5)).toEqual(['RMB or Ctrl+LMB attack', '↑ASD move', 'V dodge', 'G interact']);
   });
 
   test('auto-hides on position delta or explicit moved=true flag', () => {

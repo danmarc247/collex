@@ -18,7 +18,8 @@ const HEIGHT = 2.72;
 
 export interface FoundrySigns {
   readonly group: THREE.Group;
-  update(time: number): void;
+  /** `calm` holds the light of the signs still. */
+  update(time: number, calm?: boolean): void;
   dispose(): void;
 }
 
@@ -51,8 +52,8 @@ export function createFoundrySigns(stations: readonly Station[]): FoundrySigns {
   });
   return {
     group,
-    update(time) {
-      for (const look of looks.values()) look.update(time, 1);
+    update(time, calm = false) {
+      for (const look of looks.values()) look.update(calm ? 0 : time, 1);
       signs.forEach((sign, i) => {
         sign.position.y = HEIGHT + Math.sin(time * 2.1 + i * 0.9) * 0.035;
       });

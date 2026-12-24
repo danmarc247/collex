@@ -4,6 +4,7 @@
  */
 import type { Entity } from 'koota';
 import { afterEach, describe, expect, test } from 'vitest';
+import { type AudioRoutingEvent, resolveSound } from '../../../src/engine/audio/sounds';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { EnemyKind } from '../../../src/sim/level';
 import { step } from '../../../src/sim/step';
@@ -408,4 +409,26 @@ test('Sector 4 skips extra shared phase shifts at 66 and 33 percent', () => {
     expect(live.invulnTicks).toBe(readSector4Behaviours(sim)?.enemies.get(boss)?.immuneSteps);
     run(sim, 100);
   }
+});
+
+test.each([
+  ['white_void', 'coral'],
+  ['schematic_vellum', 'compass'],
+  ['frost_monolith', 'colossus'],
+] as const)('the boss of %s changes phase with its own sound', (zone, set) => {
+  const sim = arena(zone);
+  const boss = foe(sim, 'understudy', 8);
+  registerLiveBoss(sim, boss, { zoneId: zone });
+  run(sim, 2);
+  boss.set(Health, { hp: 49, max: 100 });
+  const heard: AudioRoutingEvent[] = [];
+  run(sim, 5, () => {
+    for (const ev of sim.events) {
+      if (ev.type === 'boss' && ev.action === 'phase') heard.push(ev as AudioRoutingEvent);
+    }
+  });
+  expect(heard).toHaveLength(1);
+  // The intercom goes by the model, the sound by the boss of the zone.
+  expect(heard[0]).toMatchObject({ kind: 'ink_colossus' });
+  expect(resolveSound(heard[0] as AudioRoutingEvent)).toContain(set);
 });

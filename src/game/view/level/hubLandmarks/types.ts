@@ -28,6 +28,6 @@ export interface FoundryHubLandmarksRig {
   readonly dioramaHologramMesh: THREE.Mesh;
   readonly dioramaZoneNodesMesh: THREE.InstancedMesh;
   readonly dioramaCapstoneCoreMesh: THREE.Mesh;
-  syncDiorama(zonesCleared: number, capstoneDefeated: boolean, dtS: number): void;
+  syncDiorama(zonesCleared: number, capstoneDefeated: boolean, dtS: number, reduceFlashing?: boolean): void;
   dispose(): void;
 }

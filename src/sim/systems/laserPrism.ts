@@ -1,7 +1,7 @@
 /**
  * Pure simulation `polarized_prism` rotating crystal prisms, deterministic 2D XZ
  * raycast laser beam reflection / splitting / wall interception, and fixed-step (1/60 s)
- * laser beam hazard damage, optic buildup, and cooldown management.
+ * laser beam hazard damage and cooldown management.
  *
  * Pure TypeScript: zero Three.js, zero DOM, zero wall-clock reads, zero unseeded randomness.
  */
@@ -16,10 +16,9 @@ export const LASER_PRISM_MAX_BOUNCES = 6;
 export const LASER_PRISM_DEFAULT_BEAM_RANGE = 40;
 export const LASER_PRISM_DEFAULT_BEAM_RADIUS = 0.35;
 export const LASER_PRISM_DEFAULT_DAMAGE_PER_HIT = 12;
-export const LASER_PRISM_DEFAULT_OPTIC_BUILDUP = 18;
+/** Burn build-up of one landed hit, before resistances. */
+export const LASER_PRISM_BURN_BUILDUP = 18;
 export const LASER_PRISM_DEFAULT_HIT_COOLDOWN_TICKS = 15;
-export const LASER_PRISM_BUILDUP_DECAY_PER_STEP = 0.25;
-export const LASER_PRISM_MAX_BUILDUP = 100;
 
 export const POLARIZED_PRISM_FLOOR_MATERIAL = MIRROR_FLOOR_PHYSICS;
 
@@ -38,7 +37,6 @@ export interface LaserEmitterDef {
   readonly maxRange: number;
   readonly beamRadius: number;
   readonly damagePerHit: number;
-  readonly buildupPerHit: number;
   readonly active: boolean;
   readonly colorHex: string;
 }
@@ -73,7 +71,6 @@ export interface LaserBeamSegment {
   readonly hitKind: LaserBeamHitKind;
   readonly hitTargetId: string | null;
   readonly damagePerHit: number;
-  readonly buildupPerHit: number;
 }
 
 export interface LaserTargetInput {
@@ -83,21 +80,13 @@ export interface LaserTargetInput {
   readonly hp: number;
 }
 
-export interface LaserPrismTargetCooldown {
-  readonly cooldownTicks: number;
-  readonly opticBuildup: number;
-}
-
 export interface LaserHazardHitEvent {
   readonly type: 'laserBeamHit';
   readonly targetId: string;
   readonly emitterId: string;
   readonly bounceIndex: number;
   readonly damageApplied: number;
-  readonly buildupApplied: number;
   readonly remainingHp: number;
-  readonly totalBuildup: number;
-  readonly overexposed: boolean;
   readonly tick: number;
 }
 
@@ -105,9 +94,7 @@ export interface LaserTargetStepResult {
   readonly targetId: string;
   readonly hp: number;
   readonly damageTaken: number;
-  readonly opticBuildup: number;
   readonly hitThisStep: boolean;
-  readonly overexposed: boolean;
 }
 
 export interface CreatePolarizedPrismOptions {
@@ -127,7 +114,8 @@ export interface LaserPrismSystemState {
   readonly prisms: readonly CrystalPrismDef[];
   readonly walls: readonly OpaqueWallSegment[];
   readonly beams: readonly LaserBeamSegment[];
-  readonly targetCooldowns: Readonly<Record<string, LaserPrismTargetCooldown>>;
+  /** Steps until a beam can hit this target again. */
+  readonly targetCooldowns: Readonly<Record<string, number>>;
   readonly hitCooldownTicks: number;
   readonly maxBounces: number;
 }
@@ -240,7 +228,6 @@ interface PendingRay {
   readonly ignorePrismId: string | null;
   readonly beamRadius: number;
   readonly damagePerHit: number;
-  readonly buildupPerHit: number;
 }
 
 /**
@@ -267,7 +254,6 @@ export function traceLaserBeams(
       ignorePrismId: null,
       beamRadius: emitter.beamRadius,
       damagePerHit: emitter.damagePerHit,
-      buildupPerHit: emitter.buildupPerHit,
     });
   }
 
@@ -318,7 +304,6 @@ export function traceLaserBeams(
       hitKind,
       hitTargetId,
       damagePerHit: ray.damagePerHit,
-      buildupPerHit: ray.buildupPerHit,
     });
 
     if (hitPrism && ray.bounceIndex < maxBounces) {
@@ -337,7 +322,6 @@ export function traceLaserBeams(
           ignorePrismId: hitPrism.id,
           beamRadius: ray.beamRadius,
           damagePerHit: ray.damagePerHit,
-          buildupPerHit: ray.buildupPerHit,
         });
       } else if (hitPrism.mode === 'refract') {
         const refracted = rotateVec2(ray.dir, hitPrism.deflectionAngleRad + hitPrism.normalAngleRad * 0.25);
@@ -350,7 +334,6 @@ export function traceLaserBeams(
           ignorePrismId: hitPrism.id,
           beamRadius: ray.beamRadius,
           damagePerHit: ray.damagePerHit,
-          buildupPerHit: ray.buildupPerHit,
         });
       } else {
         // 'split' crystal prism emits two polarized beams at +/- deflectionAngleRad
@@ -366,7 +349,6 @@ export function traceLaserBeams(
             ignorePrismId: hitPrism.id,
             beamRadius: ray.beamRadius,
             damagePerHit: ray.damagePerHit,
-            buildupPerHit: ray.buildupPerHit,
           },
           {
             emitterId: ray.emitterId,
@@ -377,7 +359,6 @@ export function traceLaserBeams(
             ignorePrismId: hitPrism.id,
             beamRadius: ray.beamRadius,
             damagePerHit: ray.damagePerHit,
-            buildupPerHit: ray.buildupPerHit,
           },
         );
       }
@@ -402,7 +383,6 @@ function createDefaultPolarizedPrismArena(seed: number): {
       maxRange: LASER_PRISM_DEFAULT_BEAM_RANGE,
       beamRadius: LASER_PRISM_DEFAULT_BEAM_RADIUS,
       damagePerHit: LASER_PRISM_DEFAULT_DAMAGE_PER_HIT,
-      buildupPerHit: LASER_PRISM_DEFAULT_OPTIC_BUILDUP,
       active: true,
       colorHex: '#ff2a6d',
     },
@@ -414,7 +394,6 @@ function createDefaultPolarizedPrismArena(seed: number): {
       maxRange: LASER_PRISM_DEFAULT_BEAM_RANGE,
       beamRadius: LASER_PRISM_DEFAULT_BEAM_RADIUS,
       damagePerHit: LASER_PRISM_DEFAULT_DAMAGE_PER_HIT,
-      buildupPerHit: LASER_PRISM_DEFAULT_OPTIC_BUILDUP,
       active: true,
       colorHex: '#05d9e8',
     },
@@ -488,7 +467,7 @@ export function createPolarizedPrismState(
 
 /**
  * Advances rotating crystal prisms, recomputes deterministic raycast laser beams,
- * and resolves laser beam hazard damage, optic buildup, and cooldowns over `steps`
+ * and resolves laser beam hazard damage and cooldowns over `steps`
  * fixed 1/60 s steps.
  */
 export function stepLaserPrismSystem(
@@ -537,33 +516,25 @@ export function stepLaserPrismSystem(
 
     const nextBeams = traceLaserBeams(nextEmitters, nextPrisms, current.walls, current.maxBounces);
 
-    const nextCooldowns: Record<string, LaserPrismTargetCooldown> = {};
-    for (const [id, entry] of Object.entries(current.targetCooldowns)) {
-      nextCooldowns[id] = {
-        cooldownTicks: Math.max(0, entry.cooldownTicks - 1),
-        opticBuildup: Math.max(0, entry.opticBuildup - LASER_PRISM_BUILDUP_DECAY_PER_STEP),
-      };
+    const nextCooldowns: Record<string, number> = {};
+    for (const [id, ticks] of Object.entries(current.targetCooldowns)) {
+      if (ticks > 1) nextCooldowns[id] = ticks - 1;
     }
 
     for (const target of targets) {
-      const existing = nextCooldowns[target.id] ?? { cooldownTicks: 0, opticBuildup: 0 };
+      if (nextCooldowns[target.id]) continue;
       const hitBeam = checkPointInLaserBeam(target.position, target.radius, nextBeams);
 
-      if (hitBeam && existing.cooldownTicks === 0) {
+      if (hitBeam) {
         const currentHp = runningHp[target.id] ?? target.hp;
         const damageApplied = Math.min(currentHp, hitBeam.damagePerHit);
         const remainingHp = Math.max(0, currentHp - damageApplied);
-        const totalBuildup = Math.min(LASER_PRISM_MAX_BUILDUP, existing.opticBuildup + hitBeam.buildupPerHit);
-        const overexposed = totalBuildup >= LASER_PRISM_MAX_BUILDUP;
 
         runningHp[target.id] = remainingHp;
         totalDamage[target.id] = (totalDamage[target.id] ?? 0) + damageApplied;
         hitFlags[target.id] = true;
 
-        nextCooldowns[target.id] = {
-          cooldownTicks: current.hitCooldownTicks,
-          opticBuildup: totalBuildup,
-        };
+        nextCooldowns[target.id] = current.hitCooldownTicks;
 
         allEvents.push({
           type: 'laserBeamHit',
@@ -571,14 +542,9 @@ export function stepLaserPrismSystem(
           emitterId: hitBeam.emitterId,
           bounceIndex: hitBeam.bounceIndex,
           damageApplied,
-          buildupApplied: hitBeam.buildupPerHit,
           remainingHp,
-          totalBuildup,
-          overexposed,
           tick: nextTick,
         });
-      } else {
-        nextCooldowns[target.id] = existing;
       }
     }
 
@@ -594,14 +560,11 @@ export function stepLaserPrismSystem(
 
   const targetResults: Record<string, LaserTargetStepResult> = {};
   for (const target of targets) {
-    const cd = current.targetCooldowns[target.id] ?? { cooldownTicks: 0, opticBuildup: 0 };
     targetResults[target.id] = {
       targetId: target.id,
       hp: runningHp[target.id] ?? target.hp,
       damageTaken: totalDamage[target.id] ?? 0,
-      opticBuildup: cd.opticBuildup,
       hitThisStep: hitFlags[target.id] ?? false,
-      overexposed: cd.opticBuildup >= LASER_PRISM_MAX_BUILDUP,
     };
   }
 

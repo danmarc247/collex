@@ -30,7 +30,6 @@ export const title = {
   outpostBadge: 'OUTPOST-04 // PROJECTION SANCTUARY',
   tagline: 'Select a character to resume or create a new one.',
   settings: 'SETTINGS',
-  hint: 'LMB move / attack · RMB or Shift+LMB attack · WASD move · Space dodge',
 } as const;
 
 export const prologue = {

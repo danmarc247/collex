@@ -166,6 +166,7 @@ export function createActorSync({
       const face = lerpAngle(row.facing?.prev ?? 0, row.facing?.angle ?? 0, alpha);
       a.rig.root.position.set(a.x, 0, a.z);
       a.rig.root.rotation.y = face;
+      a.rig.root.visible = !frame.closeUp;
       lookup.player.x = a.x;
       lookup.player.z = a.z;
       lookup.player.ok = true;

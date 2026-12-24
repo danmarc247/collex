@@ -16,7 +16,7 @@ export function createOwnerLoop(
   let slot: string | null | undefined;
   let request: AbortController | undefined;
   const rejected = new Set<string>();
-  type Voice = { source: AudioBufferSourceNode; gain: GainNode; startedAt: number };
+  type Voice = { file: string; source: AudioBufferSourceNode; gain: GainNode; startedAt: number };
   let current: Voice | undefined;
   let outgoing: Voice | undefined;
 
@@ -60,6 +60,8 @@ export function createOwnerLoop(
         retire(next === null ? 0.35 : FADE_S);
         return;
       }
+      // Back to the loop that never stopped, while another one was still loading.
+      if (current?.file === file) return;
       stopOutgoing();
       const controller = new AbortController();
       request = controller;
@@ -86,7 +88,7 @@ export function createOwnerLoop(
         gain.gain.setValueAtTime(0, ctx.currentTime);
         gain.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE_S);
         source.start();
-        current = { source, gain, startedAt: ctx.currentTime };
+        current = { file, source, gain, startedAt: ctx.currentTime };
       } catch {
         if (controller.signal.aborted) return;
         rejected.add(file);

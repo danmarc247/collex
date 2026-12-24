@@ -1,3 +1,4 @@
+import type { ActionName } from '../../../engine/input';
 import { CURRENCY_NAMES } from '../../../sim/items';
 export const hud = {
   standKeyHint: (key: string) =>
@@ -9,17 +10,18 @@ export const hud = {
   redactions: CURRENCY_NAMES.redactions.toUpperCase(),
   depth: 'DEPTH',
   hpAria: 'health',
-  controlsStrip: [
+  /** `key` gives the label of an action from the live bindings. Mouse gestures are fixed. */
+  controlsStrip: (key: (action: ActionName) => string, move: string) => [
     'LMB move / attack',
-    'RMB or Shift+LMB attack',
-    'WASD move',
-    'Space dodge',
-    'F interact',
-    'Q stim',
-    'I inventory',
-    'Z/X or MMB rotate',
+    `RMB or ${key('standGround')}+LMB attack`,
+    `${move} move`,
+    `${key('dodge')} dodge`,
+    `${key('interact')} interact`,
+    `${key('stim')} stim`,
+    `${key('inventory')} inventory`,
+    `${key('camLeft')}/${key('camRight')} or MMB rotate`,
     'Wheel zoom',
-    'Esc pause',
+    `${key('pause')} pause`,
   ],
 } as const;
 
@@ -36,7 +38,8 @@ export const levelUp = {
 export const controlsHelp = {
   leftButton: 'Left button',
   leftButtonUse: 'Move / attack target / interact',
-  standAttackKeys: 'Right button alone / Shift+LMB',
+  standAttackKeys: (stand: readonly string[]) =>
+    ['Right button alone', ...stand.map((key) => `${key}+LMB`)].join(' / '),
   standAttack: 'Stand and attack',
   inventory: 'Character and inventory',
   skills: 'Skill loadout',

@@ -238,6 +238,18 @@ describe('hubNpcView — follows the Npc trait of the simulation', () => {
     view.dispose();
   });
 
+  test('nobody near the hero is in the picture while the camera looks closely at something', () => {
+    const view = createHubNpcView();
+    const [near, far] = ['smoker_2', 'quartermaster'];
+    const there = poses({ [near]: { x: 1, z: 2 }, [far]: { x: 9, z: 9 } });
+    const seen = () => [near, far].map((id) => view.getSlot(id).root.visible);
+    view.sync(there, null, 1 / 60, { x: 0, z: 0 });
+    expect(seen()).toEqual([false, true]);
+    view.sync(there, null, 1 / 60);
+    expect(seen()).toEqual([true, true]);
+    view.dispose();
+  });
+
   test('turns the short way round', () => {
     const view = createHubNpcView();
     view.sync(poses({ telemetry_archivist: { yaw: Math.PI - 0.1 } }), null, 1 / 60);

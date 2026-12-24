@@ -19,7 +19,7 @@ const COLOR_BOSS_THREAT = new THREE.Color(HUB_CONDUIT_COLORS.provingBay);
 const COLOR_BOSS_NEUTRALIZED = new THREE.Color(HUB_CONDUIT_COLORS.warpGate);
 
 export function buildDiorama(
-  { trackGeo, trackMat, uTime, mat4, quat, pos, scl }: BuildKit,
+  { trackGeo, trackMat, uGlowTime, mat4, quat, pos, scl }: BuildKit,
   rotundaWorld: { x: number; z: number },
 ) {
   const uBossDefeated = uniform(0);
@@ -53,7 +53,7 @@ export function buildDiorama(
   const wireX = step(0.88, fract(holoUv.x.mul(18.0)));
   const wireY = step(0.84, fract(holoUv.y.mul(6.0)));
   const wireframeMask = wireX.max(wireY);
-  const scanline = sin(holoUv.y.mul(44.0).sub(uTime.mul(4.8)))
+  const scanline = sin(holoUv.y.mul(44.0).sub(uGlowTime.mul(4.8)))
     .mul(0.5)
     .add(0.5);
   const edgeFade = smoothstep(0.0, 0.18, holoUv.y).mul(smoothstep(1.0, 0.82, holoUv.y));
@@ -92,7 +92,7 @@ export function buildDiorama(
 
   const aNodeActive = attribute('aNodeActive', 'float');
   const aNodeColor = attribute('aNodeColor', 'vec3');
-  const nodePulse = sin(uTime.mul(3.5).add(uv().y.mul(6.28318)))
+  const nodePulse = sin(uGlowTime.mul(3.5).add(uv().y.mul(6.28318)))
     .mul(0.18)
     .add(0.82);
 
@@ -133,7 +133,7 @@ export function buildDiorama(
 
   // Boss Threat Core Indicator (1 Mesh draw call)
   const bossCoreGeo = trackGeo(new THREE.OctahedronGeometry(0.22, 0));
-  const bossScan = sin(uv().y.mul(22.0).add(uTime.mul(5.2)))
+  const bossScan = sin(uv().y.mul(22.0).add(uGlowTime.mul(5.2)))
     .mul(0.25)
     .add(0.85);
   const bossCoreColor = mix(

@@ -15,12 +15,16 @@ export class BossWatch {
   private struckAt = -1;
   private overAt = -1;
   private shiftAt = -1;
+  private protection: number = BOSS_MOTION.shiftSteps;
   private invuln = 0;
 
   /** Once per frame; `now` is the simulation time in steps. */
   read(boss: ObservedEnemy, own: OwnState, now: number): BossSigns {
     const invuln = boss.invulnerable;
-    if (invuln > this.invuln) this.shiftAt = now;
+    if (invuln > this.invuln) {
+      this.shiftAt = now;
+      this.protection = invuln;
+    }
     this.invuln = invuln;
     return {
       state: own.state,
@@ -29,6 +33,7 @@ export class BossWatch {
       attack: own.attack,
       windup: own.windup,
       shifted: this.shiftAt < 0 ? -1 : now - this.shiftAt,
+      protection: this.protection,
       cast: this.cast(boss.attackProgress ?? undefined, now),
       dead: -1,
     };

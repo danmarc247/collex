@@ -7,7 +7,7 @@ Show what the player can do and their current state: action dock, bars, nameplat
 ## Requirements
 
 ### Requirement: Controls hint strip
-A strip along the bottom edge SHALL list the ten hints "LMB move / attack", "RMB or Shift+LMB attack", "WASD move", "Space dodge", "F interact", "Q stim", "I inventory", "Z/X or MMB rotate", "Wheel zoom" and "Esc pause", SHALL be hidden from screen readers, SHALL disappear after the first movement or the first open panel, and SHALL be hidden when the window is 600 px high or less.
+A strip along the bottom edge SHALL list ten hints, by default "LMB move / attack", "RMB or Shift+LMB attack", "WASD move", "Space dodge", "F interact", "Q stim", "I inventory", "Z/X or MMB rotate", "Wheel zoom" and "Esc pause", with the keys bound now. It SHALL be hidden from screen readers, SHALL disappear after the first movement or the first open panel, and SHALL be hidden when the window is 600 px high or less.
 
 #### Scenario: Normal window
 - **WHEN** the window is 900 px high during play
@@ -16,6 +16,10 @@ A strip along the bottom edge SHALL list the ten hints "LMB move / attack", "RMB
 #### Scenario: Short window
 - **WHEN** the window is 560 px high
 - **THEN** the strip is not displayed
+
+#### Scenario: Rebound key
+- **WHEN** `interact` is bound to `KeyG`
+- **THEN** the strip says "G interact"
 
 ### Requirement: Health and energy bars
 The top line of the dock SHALL show health and energy as bars with "current/max" beside them and a progressbar role. Current health SHALL be rounded up, current energy down. The dock SHALL NOT write the names of the bars, except in the finale; pointing at a bar and its accessible name SHALL give the name, which follows the decay state.

@@ -168,7 +168,7 @@ export function createStations(level: Level, material: THREE.Material): Stations
     ready: load(),
     update(time, scene) {
       if (disposed) return;
-      signs?.update(Number.isFinite(time) ? time : 0);
+      signs?.update(Number.isFinite(time) ? time : 0, scene?.calm);
       if (!scene) return;
       // The mesh spans the whole outpost, so its own bounds would never leave the picture.
       const seen = frustumOf(scene.camera);

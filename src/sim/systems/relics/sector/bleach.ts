@@ -2,6 +2,7 @@
 import { Body, Enemy, Player, Position, PrevPosition, Projectile } from '../../../world/traits';
 import { moveEnemy } from '../../collide';
 import { emit, must, type SimInternal } from '../../internal';
+import { isFixed } from '../../supportRoles/state';
 import { distanceToSegment } from '../geometry';
 import { isNormalEnemy, setStaggered, tickOf } from '../runtime';
 import { type FrostColumn, sectorRelicRuntime } from './runtime';
@@ -19,7 +20,7 @@ export function allowanceStep(sim: SimInternal): void {
     e.destroy();
   }
   for (const e of sim.world.query(Enemy, Position, Body)) {
-    if (!isNormalEnemy(e)) continue;
+    if (!isNormalEnemy(e) || isFixed(sim.world, e)) continue;
     const p = must(e.get(Position));
     const dx = p.x - at.x;
     const dz = p.z - at.z;
@@ -44,7 +45,7 @@ export function courseStep(sim: SimInternal): void {
   if (stillSteps > (charged ? rule.keepSteps : 0)) rt.ran = 0;
   else rt.ran += Math.min(1, Math.hypot(at.x - before.x, at.z - before.z));
   if (!charged) return;
-  const hit = rt.hits.find((h) => isNormalEnemy(h.target));
+  const hit = rt.hits.find((h) => isNormalEnemy(h.target) && !isFixed(sim.world, h.target));
   if (!hit) return;
   rt.ran = 0;
   const { target } = hit;

@@ -63,6 +63,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
     const dt = sanitizeDt(dtS);
     elapsedS += dt;
     kit.uTime.value = elapsedS;
+    kit.uGlowTime.value = reduceFlashing ? 0 : elapsedS;
 
     diorama.syncState(wingsCleared, bossDefeated);
     syncFlicker(elapsedS, reduceFlashing);

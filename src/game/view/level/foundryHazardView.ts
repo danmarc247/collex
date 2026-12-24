@@ -223,10 +223,11 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
       const surgeScale = hazards.surge?.activeRadiusScale ?? 1.0;
       const resonance = hazards.resonanceIntensity ?? 0.2;
 
-      sodiumMat.update(t, hazards.overheated ? 1.35 : 1.0);
-      ferroMat.update(t, surgeLevel);
-      amberMat.update(t, resonance);
-      landmarkHolo.update(t, hazards.inLandmarkShield ? 1.25 : 0.9);
+      const glowTime = calm ? 0 : t;
+      sodiumMat.update(glowTime, hazards.overheated ? 1.35 : 1.0);
+      ferroMat.update(glowTime, surgeLevel);
+      amberMat.update(glowTime, resonance);
+      landmarkHolo.update(glowTime, hazards.inLandmarkShield ? 1.25 : 0.9);
 
       // 1. Pools
       const pools = hazards.pools;

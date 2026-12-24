@@ -27,6 +27,12 @@ World-space UI materials SHALL import only from `three/webgpu` and `three/tsl`, 
 - **THEN** the world-space terminal renders without shader or renderer errors
 - **AND** all required terminal content remains readable and interactive
 
+#### Scenario: Reading the terminal
+- **WHEN** Unit K-04 uses the terminal
+- **THEN** the picture is sharp at the screen
+- **AND** neither K-04 nor a crew member within 3 m of K-04 is drawn, so nobody covers the text
+- **AND** all of them and the focus on K-04 are back when the terminal is left
+
 ### Requirement: Explicit Resource Disposal and Scene Reload Safety
 Every world-space UI instance SHALL release all owned geometries, textures, materials, subscriptions, and DOM mirror elements when disposed on scene transition or teardown.
 

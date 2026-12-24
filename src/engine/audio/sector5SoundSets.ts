@@ -640,5 +640,4 @@ export const SECTOR5_EVENT_SOUNDS: Record<string, string> = {
   ...Object.assign({}, ...SECTOR5_FINALE_BOSS_IDS.map((id) => bossEvents(id, bossSet('sovereign')))),
   // Terminal singularity countdown (finale phase 3).
   'enemy_ability:pale_sovereign:singularity_core_overload': 'sovereign_collapse',
-  'enemy_ability:wet_room_interlocutor:singularity_core_overload': 'sovereign_collapse',
 };

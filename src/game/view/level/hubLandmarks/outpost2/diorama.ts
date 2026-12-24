@@ -15,7 +15,7 @@ const FOUNDRY_CAPSTONE_CLEARED = new THREE.Color(0x18e0d0);
 export function buildFoundryDiorama({
   trackGeo,
   trackMat,
-  uTime,
+  uGlowTime,
   mat4,
   quat,
   pos,
@@ -72,7 +72,7 @@ export function buildFoundryDiorama({
 
   const aZoneActive = attribute('aZoneActive', 'float');
   const aZoneColor = attribute('aZoneColor', 'vec3');
-  const zonePulse = sin(uTime.mul(3.2).add(uv().y.mul(6.28318)))
+  const zonePulse = sin(uGlowTime.mul(3.2).add(uv().y.mul(6.28318)))
     .mul(0.18)
     .add(0.82);
   const zoneNodeMat = trackMat(
@@ -110,7 +110,7 @@ export function buildFoundryDiorama({
 
   // Capstone Boss Core (Cobalt Leviathan)
   const coreGeo = trackGeo(new THREE.OctahedronGeometry(0.22, 0));
-  const coreScan = sin(uv().y.mul(22.0).add(uTime.mul(5.0)))
+  const coreScan = sin(uv().y.mul(22.0).add(uGlowTime.mul(5.0)))
     .mul(0.25)
     .add(0.85);
   const coreColor = mix(
@@ -141,7 +141,7 @@ export function buildFoundryDiorama({
 
   /** Shows the cleared zones and the capstone, and turns the parts. */
   const sync = (zonesCleared: number, capstoneDefeated: boolean, elapsedS: number, dt: number): void => {
-    holoMat.update(elapsedS, capstoneDefeated ? 1.15 : 0.95);
+    holoMat.update(uGlowTime.value, capstoneDefeated ? 1.15 : 0.95);
 
     const clamped = Number.isFinite(zonesCleared)
       ? Math.max(0, Math.min(SECTOR_02_ZONE_COUNT, Math.floor(zonesCleared)))

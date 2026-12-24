@@ -7,7 +7,8 @@ export const combatReviews = [
     id: 'burst',
     issue: 'Collex-6qcg',
     scene: 'tenement',
-    check: 'Sweep a group with the halberd. Check for one number per hit and readable timing.',
+    check:
+      'Sweep a group with the halberd. Check for one number per hit and readable timing. The gains over you name their reason, such as “+4 Rating: kill streak” and “+12 Scrip”: judge whether you can read them in the fight.',
   },
   {
     ...outpost,
@@ -35,6 +36,23 @@ export const combatReviews = [
     look: 'white_void',
     check:
       'A boss stands before you on a white floor; you cannot die. Let it hit you and hit it: both turn deep red for a moment and stay visible. Walk down the picture until the boss stands behind its bar: the bar turns see-through and stays readable. Repeat with Reduce flashing: you do not change colour.',
+  },
+  {
+    ...outpost,
+    id: 'immune-boss',
+    issue: 'Collex-tlo7',
+    level: 8,
+    look: 'corroded_noir',
+    check:
+      'A boss close to its next phase stands before you; you cannot die. Hit it a few times: for almost a second it takes no damage, its body swells with light and a wire shell surrounds it. Judge whether you see why your hits do nothing. With Reduce flashing on, the brightness and the size of the shell stay the same.',
+  },
+  {
+    ...outpost,
+    id: 'map-memory',
+    issue: 'Collex-jdop',
+    look: 'corroded_noir',
+    check:
+      'Walk until a crate or an exit shows on the radar, then go behind a wall: its mark turns grey and faint, and gets its colour back when you see the place again. Compare with the tactical map. Judge whether seen and remembered are easy to tell apart.',
   },
   {
     ...outpost,
@@ -98,6 +116,6 @@ export const combatReviews = [
     weapon: 'rifle',
     look: 'polarized_prism',
     check:
-      'Walk to a ruby beam and stand in it: you lose health, and after about 1.5 seconds you burn. Then dodge through a beam: neither happens. Judge whether the burn is fair and easy to understand.',
+      'You stand a few steps from a ruby beam. Walk into it and stand there: you lose health, and after about 1.5 seconds you burn. Then dodge through a beam: neither happens. Judge whether the burn is fair and easy to understand.',
   },
 ] as const;

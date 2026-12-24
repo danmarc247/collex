@@ -567,13 +567,9 @@ export const SECTOR3_EVENT_SOUNDS: Record<string, string> = {
   ...enemyEventMappings('monolith_warden', 'monolith_melee_warden'),
 
   // Sector 3 enemy_ability signature actions
-  'enemy_ability:refractive_suppressor:deflect': 'attack_refractive_suppressor',
   'enemy_ability:refractive_sentinel:deflect': 'attack_refractive_suppressor',
-  'enemy_ability:prism_optic_projector:laser_focus': 'attack_prism_optic_projector',
   'enemy_ability:prism_caster:bolt_refraction': 'attack_prism_optic_projector',
-  'enemy_ability:optic_flanker:glass_sweep': 'attack_optic_flanker',
   'enemy_ability:optic_stalker:ambush': 'attack_optic_flanker',
-  'enemy_ability:monolith_melee_warden:monolith_slam': 'attack_monolith_melee_warden',
   'enemy_ability:monolith_warden:barrier_deploy': 'attack_monolith_melee_warden',
 
   // Sector 3 Capstone & Zone Bosses

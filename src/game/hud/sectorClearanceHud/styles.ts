@@ -2,6 +2,10 @@
 
 export const STYLE_TESTID = 'sector-clearance-hud-style';
 
+// The first repeating gradient at nonzero width can stall GPU raster for over 100 ms.
+// One solid separator every 10 px covers the full 340 px gauge, clipped by the fill.
+const separators = Array.from({ length: 33 }, (_, i) => `${(i + 1) * 10}px 0 currentColor`).join(', ');
+
 export const SECTOR_CLEARANCE_HUD_CSS = `
 .sector-clearance-hud {
   position: fixed;
@@ -171,11 +175,23 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
 .sc-fill {
   height: 100%;
   width: 0%;
-  background: repeating-linear-gradient(90deg, var(--ui-accent-primary) 0 8px, var(--ui-primary-line) 8px 10px);
+  position: relative;
+  overflow: hidden;
+  background: var(--ui-accent-primary);
+  color: var(--ui-primary-line);
   transition: width 120ms linear;
 }
+.sc-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 8px;
+  width: 2px;
+  background: currentColor;
+  box-shadow: ${separators};
+}
 .sector-clearance-hud.is-cleanup .sc-fill {
-  background: repeating-linear-gradient(90deg, var(--ui-accent-warn) 0 8px, var(--ui-warn-line) 8px 10px);
+  background: var(--ui-accent-warn);
+  color: var(--ui-warn-line);
 }
 /* No box of its own: hidden badges must not leave an empty row. */
 .sc-badges {

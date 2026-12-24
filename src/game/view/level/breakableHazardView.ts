@@ -155,7 +155,7 @@ export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = fa
         put(canisters, c.x, 0, c.z);
         put(bands, c.x, 0, c.z);
         const harm = 1 - c.hp / c.maxHp;
-        const beat = reducedMotion ? 1 : 1 + 0.25 * harm * Math.sin(frame.time * 18 + c.x);
+        const beat = reducedMotion ? 1 : 1 + 0.25 * harm * Math.sin(frame.time * 15 + c.x);
         bands.setColorAt(bands.count - 1, tint.lerpColors(calm, hot, harm).multiplyScalar(1.6 * beat));
       }
       for (const c of state?.coolantConduits ?? empty) {

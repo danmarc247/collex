@@ -11,7 +11,7 @@ import {
   PROLOGUE_TARGET_HOSTILES,
 } from '../../sim/systems';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
-import { type KeyHints, keyHints } from './keyHints';
+import { type KeyHints, keyHints, moveKeys } from './keyHints';
 import type { Part } from './part';
 import type { HudState, PrologueBannerState } from './state';
 import { STR } from './strings';
@@ -62,9 +62,7 @@ function resolveBannerView(prologue: PrologueBannerState, keys: KeyHints): Banne
       const ratio = clamp01((prologue.distanceMovedMeters ?? 0) / PROLOGUE_MOVE_THRESHOLD_METERS);
       return {
         stepLabel: STR.prologue.stepLabel(1, TOTAL_PROLOGUE_STEPS),
-        headline: STR.prologue.moveHeadline(
-          [keys.of('up'), keys.of('left'), keys.of('down'), keys.of('right')].join(''),
-        ),
+        headline: STR.prologue.moveHeadline(moveKeys(keys)),
         progressPct: Math.round(ratio * 25),
       };
     }
