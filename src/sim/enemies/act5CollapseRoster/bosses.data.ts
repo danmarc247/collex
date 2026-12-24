@@ -1,6 +1,6 @@
 /** Sector V zone bosses and finale boss: thresholds, stat bounds and attack tables. */
 
-import { DEG, TAU } from '../geometry';
+import { DEG, TAU } from '../../math/angles';
 import { ACT5_FINALE_BOSS_ID, type Act5EnemyKind, type Act5FinaleBossId, type Act5ZoneBossId } from './ids';
 import { ACT5_SINGULARITY_COUNTDOWN_STEPS } from './timing';
 

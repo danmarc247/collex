@@ -11,11 +11,3 @@ export function emptyAilmentRecord(): Record<ProvingAilment, number> {
     cryo: 0,
   };
 }
-
-export function round1(value: number): number {
-  return Math.round(value * 10) / 10;
-}
-
-export function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}

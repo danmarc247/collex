@@ -1,5 +1,6 @@
 /** Passives that answer a dodge, a critical hit or a kill. */
-import { emitPassiveEvent, type PassiveEventSink, type PassiveProcEvent, round1 } from './events';
+import { round1 } from '../../math/rounding';
+import { emitPassiveEvent, type PassiveEventSink, type PassiveProcEvent } from './events';
 import { PASSIVE_DEFS } from './passives.data';
 import type { PassiveSkillsState } from './state';
 

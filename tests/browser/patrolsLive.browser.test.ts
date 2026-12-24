@@ -126,11 +126,20 @@ test.each([
       game.step(30);
       expect(pack.filter((o) => o.isAlive() && !isAwake(o))).toEqual([]);
       let closest = before;
+      let strikes = 0;
       for (let i = 0; i < 30; i++) {
         game.step(10);
-        for (const o of pack) if (o.isAlive()) closest = Math.min(closest, gap(at(o), at(player)));
+        for (const o of pack) {
+          if (!o.isAlive()) continue;
+          closest = Math.min(closest, gap(at(o), at(player)));
+          if (['windup', 'strike'].includes(o.get(Enemy)?.state ?? '')) strikes++;
+        }
       }
-      expect(closest, 'the pack comes closer').toBeLessThan(before - 1);
+      // Shooters stay where they are and fire; the others walk up to the player.
+      expect(
+        strikes > 0 || closest < before - 1,
+        `attacks: ${strikes}, from ${before} m to ${closest} m`,
+      ).toBe(true);
     });
   },
   180_000,

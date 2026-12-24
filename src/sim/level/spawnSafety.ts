@@ -1,5 +1,5 @@
 import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../hex';
-import { r2 } from './builder';
+import { round2 } from '../math/rounding';
 import { SAFE_RADIUS, VIEW_RANGE } from './placementTuning';
 import { type Level, Tile } from './schema';
 
@@ -56,7 +56,7 @@ export function correctSpawnOffsets(level: Level): void {
     if (!unsafeSpawn(level, spawn, level.start)) continue;
     const { col, row } = worldToHex(spawn.x, spawn.z);
     const center = hexToWorld(col, row);
-    spawn.x = r2(center.x);
-    spawn.z = r2(center.z);
+    spawn.x = round2(center.x);
+    spawn.z = round2(center.z);
   }
 }

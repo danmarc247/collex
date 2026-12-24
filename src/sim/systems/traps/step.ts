@@ -1,8 +1,10 @@
+import { round4 } from '../../math/rounding';
+import { pointToSegmentDistSq } from '../../math/segments';
 import { stepSlagFuses } from '../slagFuse';
 import { circleCollidesWithCoverOrWall, computeRayDistance } from './collision';
 import { detonateSlagCanister } from './containers';
 import { applyUnitColdBuildup, applyUnitDamage, applyUnitShockBuildup } from './damage';
-import { pointToSegmentDistSq, r4, segmentsIntersect } from './geometry';
+import { segmentsIntersect } from './geometry';
 import { HAZARD_TUNING } from './tuning.data';
 import type { ArcChainTarget, ArcPylon, TrapSimEvent, TrapSimState, TrapUnit } from './types';
 
@@ -79,7 +81,7 @@ function stepPressureVents(state: TrapSimState): void {
           dirX: vent.dirX,
           dirZ: vent.dirZ,
           range: vent.range,
-          effectiveRange: r4(effectiveRange),
+          effectiveRange: round4(effectiveRange),
         });
       }
     } else if (vent.active && vent.activeRemainingSteps <= 0) {
@@ -109,15 +111,15 @@ function stepPressureVents(state: TrapSimState): void {
       if (vent.hitUnitIdsThisBurst.includes(unit.id)) continue;
       vent.hitUnitIdsThisBurst.push(unit.id);
 
-      unit.stagger = r4(unit.stagger + vent.stagger);
+      unit.stagger = round4(unit.stagger + vent.stagger);
       if (unit.stagger >= HAZARD_TUNING.ailments.threshold) {
-        unit.stagger = r4(unit.stagger - HAZARD_TUNING.ailments.threshold);
+        unit.stagger = round4(unit.stagger - HAZARD_TUNING.ailments.threshold);
         unit.staggered = true;
         unit.staggerSteps = HAZARD_TUNING.ailments.staggerDurationSteps;
       }
 
-      const kx = r4(vent.dirX * vent.knockback);
-      const kz = r4(vent.dirZ * vent.knockback);
+      const kx = round4(vent.dirX * vent.knockback);
+      const kz = round4(vent.dirZ * vent.knockback);
       applyKnockback(state, unit, kx, kz);
       if (vent.damage > 0) {
         applyUnitDamage(state, unit, vent.damage, 'vent', vent.id);
@@ -178,8 +180,8 @@ function stepArcPylons(state: TrapSimState): void {
     let chainShock = pylon.shockBuildup;
 
     for (let hop = 0; hop < pylon.maxChains; hop++) {
-      chainDmg = r4(chainDmg * pylon.chainDamageFalloff);
-      chainShock = r4(chainShock * pylon.chainShockFalloff);
+      chainDmg = round4(chainDmg * pylon.chainDamageFalloff);
+      chainShock = round4(chainShock * pylon.chainShockFalloff);
 
       let nearest: TrapUnit | null = null;
       let nearestDist = pylon.chainRange + 1e-9;

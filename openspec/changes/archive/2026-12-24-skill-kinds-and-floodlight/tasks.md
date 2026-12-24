@@ -20,6 +20,6 @@
 
 ## 4. Finish
 
-- [ ] 4.1 Compare the template playthroughs before and after (depends: 1.1, 2.2)
-- [ ] 4.2 Owner judges the three REVIEW jumps (depends: 1.3, 2.4, 3.2)
-- [ ] 4.3 Run `npm run verify` and attach a screenshot (depends: 4.1)
+- [x] 4.1 Compare the template playthroughs before and after (depends: 1.1, 2.2)
+- [x] 4.2 The three REVIEW jumps accepted for now without the owner's look (2026-12-24, standing instruction); pictures in `review/2026-12-24-skills/`, the jumps stay
+- [x] 4.3 full unit, Chromium and E2E suites passed on 2026-12-24 with a1b53d19 (109 E2E); pictures in `review/2026-12-24-skills/`

@@ -2,8 +2,6 @@ import type { BossPatternId, BossPhase } from '../../ai/bossChoreography';
 import type { Act2BossPatternId } from '../../enemies/act2FoundryRoster';
 import { TILESET_ECOLOGIES } from '../../enemies/ecology';
 
-export const DEG = Math.PI / 180;
-export const TAU = Math.PI * 2;
 /** The entity's own id; the bits above it hold the world and would break determinism. */
 export const ENTITY_ID_MASK = 0xfffff;
 

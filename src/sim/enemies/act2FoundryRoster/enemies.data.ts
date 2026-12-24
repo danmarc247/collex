@@ -1,8 +1,8 @@
 /** Sector II enemy archetypes: stat bounds, the roster table and its name aliases. */
 
+import { DEG } from '../../math/angles';
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
 import type { Act2EnemyKind, Act2RewardProfileId } from './ids';
-import { DEG } from './units';
 
 export type Act2EnemyMechanicProfile =
   | {

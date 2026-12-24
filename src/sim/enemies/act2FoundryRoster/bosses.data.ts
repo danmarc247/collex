@@ -1,5 +1,6 @@
 /** Sector II zone bosses and capstone boss: thresholds, name aliases, stat bounds and attack tables. */
 
+import { DEG, TAU } from '../../math/angles';
 import type { AilmentKind } from '../roster';
 import {
   ACT2_CAPSTONE_BOSS_ID,
@@ -7,7 +8,6 @@ import {
   type Act2EnemyKind,
   type Act2ZoneBossId,
 } from './ids';
-import { DEG, TAU } from './units';
 
 export type Act2BossPhase = 1 | 2 | 3;
 

@@ -26,3 +26,15 @@
 | Each kind has its mark | `tests/browser/heroMarks.browser.test.ts` | Collex-7tb8 | passed 2026-12-24 on WebGL 2, pictures checked |
 | Third hit draws the ring | `tests/unit/fx/heroMarks.test.ts`, `tests/browser/heroMarks.browser.test.ts` | Collex-du61 | passed 2026-12-24 on WebGL 2, pictures checked |
 | Reduced motion | `tests/unit/fx/heroMarks.test.ts`, `tests/browser/heroMarks.browser.test.ts` | Collex-du61 | passed 2026-12-24 on WebGL 2, pictures checked |
+
+## Balance, measured 2026-12-24
+
+Scripted characters play the Zone of their level, seeds 7 and 11, on the same code with and without this change.
+
+| Comparison | Runs | Zones cleared | Steps in runs cleared on both sides |
+|---|---|---|---|
+| Template characters, levels 1 to 30 | 42 | 39 before, 39 after, same three deaths | 2,563,583 to 2,564,625 (+0.0 %) |
+| Prop-Tool, two characters, levels 5 to 20 | 16 | 16 before, 16 after | 1,261,953 to 1,252,550 (-0.7 %) |
+| All four new skills on keys 1 to 4, three characters, levels 10 to 20, against their normal skills | 18 | 18 before, 18 after | 1,367,348 to 1,458,427 (+6.7 %) |
+
+Single runs differ by up to 13 % with the Prop-Tool and 27 % with the new skills. The template characters never carry the Prop-Tool, so only the second row measures the light cone.

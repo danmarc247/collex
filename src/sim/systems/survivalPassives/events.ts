@@ -23,11 +23,3 @@ export function emitPassiveEvent(
   if (typeof sink === 'function') sink(ev);
   else sink.push(ev);
 }
-
-export function round1(value: number): number {
-  return Math.round(value * 10) / 10;
-}
-
-export function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}

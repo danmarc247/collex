@@ -1,6 +1,8 @@
 /** Puts the floor hazards of a level in their places: a pure function of the level and its seed. */
+
 import { HEX_DIRS, hexToWorld, worldToHex } from '../hex';
 import { type Level, levelRoute, type Room, roomInMetres, Tile } from '../level';
+import { round4 } from '../math/rounding';
 import { createRng, deriveSeed, type Rng } from '../rng';
 import {
   addArcPylon,
@@ -15,7 +17,6 @@ import {
 
 /** All floor hazards use the strength of Sector II. */
 const HAZARD_SECTOR: SectorNumber = 2;
-const r4 = (v: number): number => Math.round(v * 1e4) / 1e4;
 
 function isWalkableFloorCell(level: Level, x: number, z: number): boolean {
   const { col, row } = worldToHex(x, z);
@@ -158,20 +159,20 @@ function placeAlongRoute(level: Level, state: TrapSimState, rng: Rng, { route, r
       if (jet)
         addPressureVent(state, {
           id: `vent_${room.id}_${state.pressureVents.length}`,
-          x: r4(line.x),
-          z: r4(line.z),
+          x: round4(line.x),
+          z: round4(line.z),
           dirX: line.dirX,
           dirZ: line.dirZ,
-          range: r4(line.length),
+          range: round4(line.length),
           phaseSteps: rng.int(0, HAZARD_TUNING.vent.intervalSteps - 1),
         });
       else
         addArcPylon(state, {
           id: `pylon_${room.id}_${state.arcPylons.length}`,
-          ax: r4(line.x),
-          az: r4(line.z),
-          bx: r4(line.x + line.dirX * line.length),
-          bz: r4(line.z + line.dirZ * line.length),
+          ax: round4(line.x),
+          az: round4(line.z),
+          bx: round4(line.x + line.dirX * line.length),
+          bz: round4(line.z + line.dirZ * line.length),
         });
       break;
     }
@@ -224,7 +225,7 @@ function placeAtWalls(level: Level, state: TrapSimState, rng: Rng, { route, room
         const cell = cells[rng.int(0, Math.max(0, cells.length - 1))];
         if (!cell) continue;
         taken.push(cell);
-        add(room, r4(cell.x), r4(cell.z), i);
+        add(room, round4(cell.x), round4(cell.z), i);
         break;
       }
     }

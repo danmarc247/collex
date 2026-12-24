@@ -12,11 +12,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
-import { expect, test } from 'vitest';
+import { beforeAll, expect, test } from 'vitest';
 
 /** GAME.md, Performance: all work of one step. */
 const BUDGET_MS = 4;
 const WARM_UP = 300;
+const STEPS = 900;
 
 type Floors = typeof import('./fixtures/cappedSector');
 
@@ -39,24 +40,34 @@ async function bundled(): Promise<Floors> {
   }
 }
 
-test('a sector at the spawn cap, all awake, stays inside the step budget', async ({ bench }) => {
-  const { fullFloor, MAX_SPAWNS } = await bundled();
-  const capped = fullFloor('stacks', 1);
-  const campaign = fullFloor('foundry', 0);
-  expect(capped.awake()).toBe(MAX_SPAWNS);
-  expect(campaign.awake()).toBeGreaterThanOrEqual(180);
+let floors: Floors;
+beforeAll(async () => {
+  floors = await bundled();
+});
+
+// One floor at a time, as in the game: two of them in memory slow each other down by a fifth.
+test.each([
+  ['spawn cap', 'stacks', 1, 600],
+  ['full campaign floor', 'foundry', 0, 180],
+] as const)('%s, all awake: one step stays inside the budget', async (name, scene, depth, least) => {
+  const floor = floors.fullFloor(scene, depth);
+  expect(floor.awake()).toBeGreaterThanOrEqual(least);
   // Steps before the engine has compiled the hot code are a third slower; play is past them in seconds.
-  for (let i = 0; i < WARM_UP; i++) for (const floor of [capped, campaign]) floor.drive();
-  const names = ['step, 600 awake (spawn cap)', 'step, full campaign floor awake'] as const;
-  const r = await bench.compare(bench(names[0], capped.drive), bench(names[1], campaign.drive));
-  for (const name of names) {
-    const latency = r.get(name)?.latency;
-    if (!latency) throw new Error(`no result: ${name}`);
-    const { mean, p50, p99, max, samplesCount } = latency;
-    console.log(name, { samplesCount, mean, p50, p99, max });
-    // The median: other programs on the machine add spikes to single steps, not to half of them.
-    expect(p50, name).toBeLessThan(BUDGET_MS);
+  for (let i = 0; i < WARM_UP; i++) floor.drive();
+  const steps: number[] = [];
+  for (let i = 0; i < STEPS; i++) {
+    const from = performance.now();
+    floor.drive();
+    steps.push(performance.now() - from);
   }
+  steps.sort((x, y) => x - y);
+  const at = (share: number) => (steps[Math.floor(STEPS * share)] as number).toFixed(2);
+  const mean = (steps.reduce((x, y) => x + y) / STEPS).toFixed(2);
+  console.log(
+    `${name}: ${floor.awake()} awake, ms per step: mean ${mean}, median ${at(0.5)}, p99 ${at(0.99)}`,
+  );
+  // The median: other programs on the machine add spikes to single steps, not to half of them.
+  expect(Number(at(0.5))).toBeLessThan(BUDGET_MS);
   // The floor was still full at the end, so every sample measured the full load.
-  expect(capped.awake()).toBeGreaterThan(MAX_SPAWNS * 0.9);
+  expect(floor.awake()).toBeGreaterThan(least * 0.9);
 });

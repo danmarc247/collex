@@ -1,5 +1,6 @@
 import { hexToWorld } from '../../hex';
-import { type LevelBuilder, type Rect, r2 } from '../builder';
+import { round2 } from '../../math/rounding';
+import type { LevelBuilder, Rect } from '../builder';
 import { lineOfSight, unsafeSpawn } from '../spawnSafety';
 import {
   C_HEX_DIRS_EVEN,
@@ -58,7 +59,7 @@ export function computeBannedCells(
   const tiles = b.tiles;
   const banned = new Uint8Array(w * h);
   const startW = hexToWorld(sc.x, sc.y);
-  const roundedStart = { x: r2(startW.x), z: r2(startW.z) };
+  const roundedStart = { x: round2(startW.x), z: round2(startW.z) };
 
   const rx0 = Math.max(0, startRoom.x);
   const ry0 = Math.max(0, startRoom.y);
@@ -97,7 +98,11 @@ export function computeBannedCells(
         if (lineOfSight(b, pt, startW)) banned[i] = 1;
       }
       // The unjittered fallback must also be safe after rounding to world coordinates.
-      if (!banned[i] && d < C_VIEW_RANGE + 0.02 && unsafeSpawn(b, { x: r2(wx), z: r2(wz) }, roundedStart))
+      if (
+        !banned[i] &&
+        d < C_VIEW_RANGE + 0.02 &&
+        unsafeSpawn(b, { x: round2(wx), z: round2(wz) }, roundedStart)
+      )
         banned[i] = 1;
     }
   }

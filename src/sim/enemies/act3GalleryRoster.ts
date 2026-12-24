@@ -8,8 +8,8 @@
  * The parts are in `act3GalleryRoster/`; this file keeps the import path and the exports.
  */
 
+export { normalizeAngleRad } from '../math/angles';
 export {
-  isAct3PrismShieldPulseActive,
   resolveAct3Affix,
   rollAct3EliteAffix,
 } from './act3GalleryRoster/affixes';
@@ -91,4 +91,4 @@ export {
   ACT3_BEAM_SPLIT_CONVERGING_COUNT,
   ACT3_BEAM_SPLIT_TELEGRAPH_STEPS,
 } from './act3GalleryRoster/timing';
-export { normalizeAngleRad } from './geometry';
+export { isInvulnPulseActive as isAct3PrismShieldPulseActive } from './affixPulse';

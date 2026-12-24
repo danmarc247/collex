@@ -1,6 +1,6 @@
 /** Sector III rare affixes: stat bounds, definitions and name aliases. */
 
-import { DEG } from '../geometry';
+import { DEG } from '../../math/angles';
 import type { AilmentKind } from '../roster';
 import type { Act3AffixId } from './ids';
 

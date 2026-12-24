@@ -16,10 +16,3 @@ export function rollAct4EliteAffix(seed: number, zoneTag = 'white_void'): Act4Af
   const id = rng.pick(ACT4_AFFIX_IDS);
   return ACT4_AFFIX_DEFS[id];
 }
-
-/** Deterministic check whether a Bleached Stasis invulnerability pulse is active at the given step. */
-export function isAct4BleachPulseActive(affix: Act4AffixDef | null, stepIndex: number): boolean {
-  if (!affix || affix.pulseCycleSteps <= 0 || affix.pulseInvulnSteps <= 0) return false;
-  const normalizedStep = Math.max(0, Math.floor(stepIndex));
-  return normalizedStep % affix.pulseCycleSteps < affix.pulseInvulnSteps;
-}

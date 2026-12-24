@@ -1,7 +1,3 @@
-import { clamp } from '../internal';
-
-export const r4 = (v: number): number => Math.round(v * 1e4) / 1e4;
-
 export function normalizeDir(dx: number, dz: number): { x: number; z: number } {
   const len = Math.hypot(dx, dz);
   if (len <= 1e-8) return { x: 0, z: 1 };
@@ -77,31 +73,6 @@ export function rayAabbIntersect(
   }
 
   return tmin;
-}
-
-/** Squared distance from point (px, pz) to segment (ax, az)-(bx, bz). */
-export function pointToSegmentDistSq(
-  px: number,
-  pz: number,
-  ax: number,
-  az: number,
-  bx: number,
-  bz: number,
-): number {
-  const vx = bx - ax;
-  const vz = bz - az;
-  const lenSq = vx * vx + vz * vz;
-  if (lenSq <= 1e-12) {
-    const dx = px - ax;
-    const dz = pz - az;
-    return dx * dx + dz * dz;
-  }
-  const t = clamp(((px - ax) * vx + (pz - az) * vz) / lenSq, 0, 1);
-  const projX = ax + t * vx;
-  const projZ = az + t * vz;
-  const dx = px - projX;
-  const dz = pz - projZ;
-  return dx * dx + dz * dz;
 }
 
 function orient2d(ax: number, az: number, bx: number, bz: number, cx: number, cz: number): number {

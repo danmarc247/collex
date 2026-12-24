@@ -1,8 +1,9 @@
+import { round4 } from '../../math/rounding';
 import { clamp } from '../internal';
 import { damageCoolantConduit, damageSlagCanister } from './containers';
 import { damageCover } from './cover';
 import { applyUnitDamage } from './damage';
-import { normalizeDir, r4, rayAabbIntersect, rayCircleIntersect } from './geometry';
+import { normalizeDir, rayAabbIntersect, rayCircleIntersect } from './geometry';
 import { HAZARD_TUNING } from './tuning.data';
 import type { TrapSimState } from './types';
 
@@ -158,7 +159,7 @@ export function resolveProjectileShot(state: TrapSimState, shot: ProjectileShotI
       }
 
       const attenuation = clamp(penetration, HAZARD_TUNING.penetration.minAttenuation, maxCarryRatio);
-      const carried = r4(clamp(unblockedExcess * attenuation, 0, shot.damage * maxCarryRatio));
+      const carried = round4(clamp(unblockedExcess * attenuation, 0, shot.damage * maxCarryRatio));
       if (carried <= 0) {
         remainingDamage = 0;
         break;
@@ -169,9 +170,9 @@ export function resolveProjectileShot(state: TrapSimState, shot: ProjectileShotI
       penetratedCoverIds.push(cover.id);
       activePenetrationEvent = {
         coverId: cover.id,
-        initialDamage: r4(initialDamage),
+        initialDamage: round4(initialDamage),
         carriedDamage: carried,
-        attenuation: r4(attenuation),
+        attenuation: round4(attenuation),
         hitUnitIds: [],
       };
       state.events.push({

@@ -8,6 +8,7 @@
  * The parts are in `act5CollapseRoster/`; this file keeps the import path and the exports.
  */
 
+export { normalizeAngleRad } from '../math/angles';
 export { resolveAct5Affix, rollAct5EliteAffix } from './act5CollapseRoster/affixes';
 export {
   ACT5_AFFIX_DEFS,
@@ -98,4 +99,3 @@ export {
   evaluateAct5HoundPounce,
   stepAct5TemporalDistortionFields,
 } from './act5CollapseRoster/voidFractureHound';
-export { normalizeAngleRad } from './geometry';

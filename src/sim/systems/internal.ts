@@ -2,6 +2,7 @@ import type { Entity, World } from 'koota';
 import type { SimEvent } from '../events';
 import { type EffectId, type InventoryState, STAT_KEYS, type Stats, type WeaponClass } from '../items';
 import { type CombatDownsides, noDownsides } from '../items/paradoxDownsides';
+import { angleDiff } from '../math/angles';
 import type { HubNpcSim } from '../npc/hubNpcs';
 import type { Rng } from '../rng';
 import type { Sim } from '../sim';
@@ -179,13 +180,7 @@ export function emit(sim: Sim, ev: SimEvent): void {
   sim.events.push(ev);
 }
 
-/** Wraps an angle difference into -PI..PI. */
-export function angleDiff(a: number, b: number): number {
-  let d = (a - b) % (Math.PI * 2);
-  if (d > Math.PI) d -= Math.PI * 2;
-  else if (d < -Math.PI) d += Math.PI * 2;
-  return d;
-}
+export { angleDiff };
 
 /** Turns `from` toward `to` by at most `rate` radians. Result in -PI..PI. */
 export function turnToward(from: number, to: number, rate: number): number {

@@ -1,6 +1,7 @@
 /** Finale attack: rotating laser beams. */
 
-import { normalizeAngleRad, pointToSegmentDistance, TAU } from '../geometry';
+import { normalizeAngleRad, TAU } from '../../math/angles';
+import { pointToSegmentDistance } from '../../math/segments';
 import { ACT5_FINALE_ATTACK_SPECS, ACT5_FINALE_BOSS_SPEC, type Act5FinaleBossPhase } from './bosses.data';
 import { round4 } from './rounding';
 

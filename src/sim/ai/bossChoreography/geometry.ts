@@ -1,27 +1,12 @@
+import { angleDiff, DEG, TAU } from '../../math/angles';
+import { pointToSegmentDistance } from '../../math/segments';
 import { createRng, deriveSeed } from '../../rng';
 import type { BossPhase } from '../bossCadence';
-import { type BossPatternId, type BossPatternPlan, DEG, resolvePatternPlan, TAU } from './patterns';
+import { type BossPatternId, type BossPatternPlan, resolvePatternPlan } from './patterns';
 import type { BossAttackInstance, BossTelegraphSegment } from './types';
 
-/** Shortest signed angle difference in `[-PI, PI]`. */
-export function angleDiff(a: number, b: number): number {
-  let d = (a - b) % TAU;
-  if (d > Math.PI) d -= TAU;
-  if (d < -Math.PI) d += TAU;
-  return d;
-}
-
-/** Shortest distance from point `(px, pz)` to line segment `(x1, z1)-(x2, z2)`. */
-function pointToSegmentDist(px: number, pz: number, x1: number, z1: number, x2: number, z2: number): number {
-  const vx = x2 - x1;
-  const vz = z2 - z1;
-  const lenSq = vx * vx + vz * vz;
-  if (lenSq <= 1e-12) return Math.hypot(px - x1, pz - z1);
-  const t = Math.max(0, Math.min(1, ((px - x1) * vx + (pz - z1) * vz) / lenSq));
-  const projX = x1 + vx * t;
-  const projZ = z1 + vz * t;
-  return Math.hypot(px - projX, pz - projZ);
-}
+/** Squared length in m² below which a boss segment counts as a point. */
+const SHORTEST_SQ = 1e-12;
 
 /** Builds deterministic world-space telegraph & hit segments for a concrete attack instance. */
 export function buildAttackSegments(
@@ -246,7 +231,9 @@ export function isPointInBossAttack(
     case 'ground_fissure': {
       for (const seg of attack.segments) {
         const halfWidth = seg.widthMeters * 0.5 + targetRadius;
-        if (pointToSegmentDist(px, pz, seg.startX, seg.startZ, seg.endX, seg.endZ) <= halfWidth) {
+        if (
+          pointToSegmentDistance(px, pz, seg.startX, seg.startZ, seg.endX, seg.endZ, SHORTEST_SQ) <= halfWidth
+        ) {
           return true;
         }
       }

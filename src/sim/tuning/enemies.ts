@@ -1,5 +1,5 @@
 import type { EnemyKind } from '../../shared';
-import { DEG } from './angles';
+import { DEG } from '../math/angles';
 
 export type EnemyAttackShape = 'arc' | 'lunge' | 'slam' | 'canister' | 'zap' | 'burst' | 'boss';
 

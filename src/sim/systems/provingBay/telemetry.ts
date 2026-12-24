@@ -1,8 +1,9 @@
 /** Damage in the rolling window, hit counters and the event queue. */
 
+import { round1, round2 } from '../../math/rounding';
 import { PROVING_AILMENTS, PROVING_BAY_CONSTANTS, type ProvingAilment } from './modes.data';
 import type { ProvingBayEvent, ProvingBayState, ProvingTelemetry } from './types';
-import { emptyAilmentRecord, round1, round2 } from './values';
+import { emptyAilmentRecord } from './values';
 
 function pruneRollingWindow(bay: ProvingBayState): void {
   const cutoff = bay.tick - PROVING_BAY_CONSTANTS.dpsWindowSteps;

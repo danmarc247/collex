@@ -1,9 +1,10 @@
 import type { Entity } from 'koota';
+import { round4 } from '../../math/rounding';
 import type { Sim } from '../../sim';
 import { limitDamageBonus, limitSlow } from '../bossAilmentLimits';
 import { clamp } from '../internal';
 import { ENEMY_AILMENT_DEFS } from './definitions.data';
-import { getWorldState, r4 } from './state';
+import { getWorldState } from './state';
 import { ENEMY_AILMENT_IDS } from './types';
 
 function speedMult(sim: Sim, enemy: Entity, key: 'moveSpeedMult' | 'actionSpeedMult'): number {
@@ -33,5 +34,5 @@ export function enemyIncomingDamageMult(sim: Sim, enemy: Entity): number {
     const capBonus = Math.max(0, def.incomingDamageMultCap - 1);
     bonus += Math.min(capBonus, slot.stacks * def.incomingDamageMultPerStack);
   }
-  return r4(1 + limitDamageBonus(enemy, bonus));
+  return round4(1 + limitDamageBonus(enemy, bonus));
 }

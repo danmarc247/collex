@@ -1,6 +1,6 @@
 /** Prism caster: crystal core that splits an incoming bolt. */
 
-import { DEG, normalizeAngleRad } from '../geometry';
+import { DEG, normalizeAngleRad } from '../../math/angles';
 import { ACT3_ENEMY_ROSTER } from './enemies.data';
 
 export interface Act3PrismScatterProjectile {

@@ -144,7 +144,7 @@ checks the policy response to stale, cold and malformed evidence.
 
 ### 6.2 CI Observation Mode (`.github/workflows/ci.yml`)
 
-CI checks out full history and records a prediction before running the verification commands.
+CI checks out full history and records a prediction before running the verification commands. The browser and E2E tests run in jobs of their own, in two parts each, so the comparison lists `browser_tests` as unobserved.
 Pull requests compare the tested merge revision with the event base SHA. Pushes use the previous
 tip. The advisory predictor never determines which mandatory commands run. An unavailable
 base, prediction failure or revision mismatch invalidates the comparison.

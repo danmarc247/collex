@@ -1,8 +1,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
+import { pointToSegmentDistSq } from '../../../src/sim/math/segments';
 import { angleDiff, turnToward } from '../../../src/sim/systems/internal';
 import {
-  pointToSegmentDistanceSq,
   rayCircleIntersection,
   raySegmentIntersection,
   reflectDirection,
@@ -41,7 +41,7 @@ describe('beam geometry', () => {
         if (t === null) return;
         expect(t).toBeGreaterThan(0);
         const hit = { x: o.x + d.x * t, z: o.z + d.z * t };
-        expect(pointToSegmentDistanceSq(hit, a, b)).toBeLessThan(1e-6);
+        expect(pointToSegmentDistSq(hit.x, hit.z, a.x, a.z, b.x, b.z)).toBeLessThan(1e-6);
       }),
       { seed: 8, numRuns: 300 },
     );

@@ -4,8 +4,6 @@ import { createSim, type SimInternal } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { Enemy, Player } from '../../../src/sim/traits';
 
-export { MAX_SPAWNS } from '../../../src/sim/level/tuning';
-
 export interface Fight {
   /** One step. The hero runs in circles and cannot die. */
   drive(): void;

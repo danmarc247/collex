@@ -2,8 +2,8 @@
 
 import { HEX_DIRS, hexToWorld, worldToHex } from '../../hex';
 import { type Level, Tile } from '../../level';
+import { round2 } from '../../math/rounding';
 import { PROVING_BAY_CONSTANTS } from './modes.data';
-import { round2 } from './values';
 
 /**
  * Resolves a walkable hub courtyard world coordinate for the Ballistics Proving Bay

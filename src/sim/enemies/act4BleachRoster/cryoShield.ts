@@ -1,6 +1,6 @@
 /** Cryo shield: frontal block and the lock pulse around the bearer. */
 
-import { DEG, normalizeAngleRad } from '../geometry';
+import { DEG, normalizeAngleRad } from '../../math/angles';
 import { ACT4_ENEMY_ROSTER } from './enemies.data';
 
 export interface Act4CryoShieldBlockResult {

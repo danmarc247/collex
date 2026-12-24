@@ -37,3 +37,24 @@ Old and new were therefore measured in turns, 16 rounds of 45 frames each.
 The picture stays the same: plain figures, the kits of Sector II and Outpost-04 were compared at two moments
 each, in software. Old against new differs by at most 8 pixels and one level more than two loads of the old
 build.
+
+## Adaptive resolution in the running game, 24 December 2026
+
+Production build, live loop, Tenement (review jump `species-size`), tier mid, window 1280×720, WebGL 2 on the
+physical GPU (same browser and machine as above, load about 28). After 8 seconds of play, Chromium slowed the
+CPU down 8 times for 12 seconds and then released it. Buffer width and height were read from the canvas on
+every frame.
+
+| Seconds in the recording | Buffer | Share of full resolution |
+|---|---|---|
+| 0 to 17.3, slowed down from about 15.4 | 1088×612 | 100 % |
+| 17.3 | 924×520 | 85 % |
+| 18.0 | 786×442 | 72 % |
+| 18.8 | 668×375 | 61 % |
+| 19.5 | 652×367 | 60 %, the floor; it stays there until the release |
+| 33.4 | 707×397 | 65 % |
+| 37.4 to 57.7 | 761×428 to 1033×581 | one step of 5 % about every 4 s |
+| 61.7 | 1088×612 | 100 %, frames at 16.7 ms |
+
+Frames took about 420 to 460 ms during the steps down and 16.7 ms on every step up. Pictures of the canvas from
+the three phases show the same framing and light, only softer at 60 %.

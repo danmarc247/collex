@@ -1,5 +1,5 @@
 import type { WeaponClass } from '../../shared';
-import { DEG } from './angles';
+import { DEG } from '../math/angles';
 
 export interface WeaponStats {
   /** Per combo index 0..2. */

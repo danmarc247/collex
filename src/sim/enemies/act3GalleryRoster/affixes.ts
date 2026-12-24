@@ -16,10 +16,3 @@ export function rollAct3EliteAffix(seed: number, zoneTag = 'gallery'): Act3Affix
   const id = rng.pick(ACT3_AFFIX_IDS);
   return ACT3_AFFIX_DEFS[id];
 }
-
-/** Deterministic check whether a Prism-Shielded invulnerability pulse is active at the given step. */
-export function isAct3PrismShieldPulseActive(affix: Act3AffixDef | null, stepIndex: number): boolean {
-  if (!affix || affix.pulseCycleSteps <= 0 || affix.pulseInvulnSteps <= 0) return false;
-  const normalizedStep = Math.max(0, Math.floor(stepIndex));
-  return normalizedStep % affix.pulseCycleSteps < affix.pulseInvulnSteps;
-}

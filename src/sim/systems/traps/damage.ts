@@ -1,4 +1,4 @@
-import { r4 } from './geometry';
+import { round4 } from '../../math/rounding';
 import { HAZARD_TUNING } from './tuning.data';
 import type { TrapSimState, TrapUnit } from './types';
 
@@ -10,8 +10,8 @@ export function applyUnitDamage(
   sourceId: string,
 ): void {
   if (!unit.alive || amount <= 0) return;
-  const dealt = r4(amount);
-  unit.hp = Math.max(0, r4(unit.hp - dealt));
+  const dealt = round4(amount);
+  unit.hp = Math.max(0, round4(unit.hp - dealt));
   const killed = unit.hp <= 0;
   if (killed) {
     unit.alive = false;
@@ -34,10 +34,10 @@ export function applyUnitBurnBuildup(
   sourceId: string,
 ): void {
   if (!unit.alive || amount <= 0) return;
-  unit.burnBuildup = r4(unit.burnBuildup + amount);
+  unit.burnBuildup = round4(unit.burnBuildup + amount);
   let triggered = false;
   if (unit.burnBuildup >= HAZARD_TUNING.ailments.threshold) {
-    unit.burnBuildup = r4(unit.burnBuildup - HAZARD_TUNING.ailments.threshold);
+    unit.burnBuildup = round4(unit.burnBuildup - HAZARD_TUNING.ailments.threshold);
     unit.burnActive = true;
     unit.burnSteps = HAZARD_TUNING.ailments.burnDurationSteps;
     unit.burnTickTimer = HAZARD_TUNING.ailments.burnTickInterval;
@@ -60,10 +60,10 @@ export function applyUnitShockBuildup(
   sourceId: string,
 ): void {
   if (!unit.alive || amount <= 0) return;
-  unit.shockBuildup = r4(unit.shockBuildup + amount);
+  unit.shockBuildup = round4(unit.shockBuildup + amount);
   let triggered = false;
   if (unit.shockBuildup >= HAZARD_TUNING.ailments.threshold) {
-    unit.shockBuildup = r4(unit.shockBuildup - HAZARD_TUNING.ailments.threshold);
+    unit.shockBuildup = round4(unit.shockBuildup - HAZARD_TUNING.ailments.threshold);
     unit.shockActive = true;
     unit.shockSteps = HAZARD_TUNING.ailments.shockDurationSteps;
     triggered = true;
@@ -85,10 +85,10 @@ export function applyUnitColdBuildup(
   sourceId: string,
 ): void {
   if (!unit.alive || amount <= 0) return;
-  unit.coldBuildup = r4(unit.coldBuildup + amount);
+  unit.coldBuildup = round4(unit.coldBuildup + amount);
   let triggered = false;
   if (unit.coldBuildup >= HAZARD_TUNING.coolant.freezeThreshold) {
-    unit.coldBuildup = r4(unit.coldBuildup - HAZARD_TUNING.coolant.freezeThreshold);
+    unit.coldBuildup = round4(unit.coldBuildup - HAZARD_TUNING.coolant.freezeThreshold);
     unit.frozen = true;
     unit.frozenSteps = HAZARD_TUNING.coolant.freezeDurationSteps;
     unit.speedMult = 0;

@@ -1,6 +1,7 @@
 import { hexToWorld } from '../hex';
+import { round2 } from '../math/rounding';
 import type { Rng } from '../rng';
-import { DIR4, type LevelBuilder, type Rect, r2, rectCenter } from './builder';
+import { DIR4, type LevelBuilder, type Rect, rectCenter } from './builder';
 import { Claimed, Route, Spacing } from './scatterAdapter';
 import { type Candidate, roomTargets, SCATTER, trimProps } from './scatterTuning';
 import { type PropKind, Tile } from './schema';
@@ -31,7 +32,7 @@ function palette(kind: PropKind, tileset: string): PropKind {
 
 function point(x: number, y: number) {
   const p = hexToWorld(x, y);
-  return { x: r2(p.x), z: r2(p.z) };
+  return { x: round2(p.x), z: round2(p.z) };
 }
 
 /** The same rounded world positions as LevelBuilder.toLevel, before spawns. */
@@ -45,7 +46,7 @@ export function scatter(b: LevelBuilder, tileset: string, path: number[], rng: R
     const c = rectCenter(room);
     const p = hexToWorld(c.x, c.y);
     if (room.kind === 'start' || room.kind === 'exit')
-      claims.claim(r2(p.x), r2(p.z), room.kind === 'start' ? 6 : 5);
+      claims.claim(round2(p.x), round2(p.z), room.kind === 'start' ? 6 : 5);
     return p;
   });
   for (const s of b.stations) {

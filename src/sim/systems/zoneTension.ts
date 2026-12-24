@@ -8,6 +8,7 @@
 
 import type { BossPhase, TensionBand } from '../../shared/worldVocab';
 import { openingHostiles } from '../level/pointsOfInterest';
+import { round3 } from '../math/rounding';
 import type { Sim } from '../sim';
 import { Enemy, Health, Run } from '../traits';
 import { getBossPhase } from './bossChoreography';
@@ -94,10 +95,6 @@ function clamp(value: number, min: number, max: number): number {
 
 function clamp01(value: number): number {
   return clamp(value, 0, 1);
-}
-
-function round3(value: number): number {
-  return Math.round(value * 1000) / 1000;
 }
 
 function normalizeBossPhase(phase: BossPhase | undefined): BossPhase {

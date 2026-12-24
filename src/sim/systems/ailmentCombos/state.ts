@@ -17,9 +17,6 @@ interface EnemyAilmentWorldState {
 
 const worldEnemyAilments = new WeakMap<object, EnemyAilmentWorldState>();
 
-export const r4 = (v: number): number => Math.round(v * 1e4) / 1e4;
-export const r2 = (v: number): number => Math.round(v * 100) / 100;
-
 function emptySlot(): EnemyAilmentSlot {
   return {
     buildup: 0,

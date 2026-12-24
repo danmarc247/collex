@@ -2,10 +2,12 @@
  * What a skill leaves behind when it acts later or for a while: a delayed strike, a guard that returns
  * shots, a ground zone, a buff. Gone with the level and on death, never saved. Spec: skill-kinds.
  */
+
 import type { Entity } from 'koota';
 import { Paint } from '../../events';
 import type { Stats } from '../../items';
 import type { Level } from '../../level';
+import { TAU } from '../../math/angles';
 import { lineOfSight } from '../../nav';
 import type { Sim } from '../../sim';
 import { Body, Enemy, Facing, Position, Projectile, Velocity } from '../../traits';
@@ -37,7 +39,6 @@ export interface LastingEffect {
 
 /** Steps a returned shot flies at most. */
 const RETURN_TTL = 90;
-const FULL_TURN = Math.PI * 2;
 const NONE: readonly LastingEffect[] = [];
 const BEGIN = { strike: 'mark', reflect: 'guard', zone: 'zone', buff: 'boost' } as const;
 
@@ -130,7 +131,7 @@ function strike(sim: SimInternal, effect: LastingEffect, def: SkillDef, out: Ski
   emit(sim, { type: 'heroEffect', effect: 'strike', x, z, radius });
   if (def.paint !== Paint.NONE) splatBlob(sim, x, z, radius * 0.55, def.paint);
   hitCircle(sim, effect, def, out);
-  damagePropsInArc(sim, x, z, 0, FULL_TURN, radius, damage);
+  damagePropsInArc(sim, x, z, 0, TAU, radius, damage);
 }
 
 /** A shot of the enemy turns round and flies on as an ordinary shot of the player. */

@@ -1,6 +1,6 @@
 /** Orbital arbiter: energy shield that answers with a projectile barrage. */
 
-import { normalizeAngleRad, TAU } from '../geometry';
+import { normalizeAngleRad, TAU } from '../../math/angles';
 import { ACT5_ENEMY_ROSTER } from './enemies.data';
 
 export interface Act5OrbitalBarrageProjectile {

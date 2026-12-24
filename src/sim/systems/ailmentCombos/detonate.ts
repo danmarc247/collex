@@ -1,11 +1,12 @@
 import type { Entity } from 'koota';
+import { round2 } from '../../math/rounding';
 import { Health, Position } from '../../traits';
 import { limitHealthCombo } from '../bossAilmentLimits';
 import { must, type SimInternal } from '../internal';
 import { VolatileSlagCloud } from './cloud';
 import { applyElementalDamage, enemiesInRadiusSorted } from './damage';
 import { COMBO_DETONATION_DEFS } from './definitions.data';
-import { clearSlot, emitEnemyAilment, getEnemyAilmentState, r2 } from './state';
+import { clearSlot, emitEnemyAilment, getEnemyAilmentState } from './state';
 import {
   COMBO_DETONATION_IDS,
   type ComboDetonationDef,
@@ -96,8 +97,8 @@ export function executeComboDetonation(
 
   rec.comboCooldowns[def.id] = def.cooldownSteps;
 
-  const fullDamage = r2(def.baseDamage + hostHp * def.healthScalePct);
-  const primaryDamage = r2(limitHealthCombo(enemy, fullDamage, def, 1, hitDamage));
+  const fullDamage = round2(def.baseDamage + hostHp * def.healthScalePct);
+  const primaryDamage = round2(limitHealthCombo(enemy, fullDamage, def, 1, hitDamage));
   const targets = enemiesInRadiusSorted(sim, cx, cz, def.aoeRadius);
   const affectedEntities: number[] = [];
 
@@ -120,7 +121,7 @@ export function executeComboDetonation(
   }
 
   if (def.secondaryShare > 0) {
-    const splashDamage = r2(fullDamage * def.secondaryShare);
+    const splashDamage = round2(fullDamage * def.secondaryShare);
     if (splashDamage > 0) {
       for (const target of targets) {
         if (target === enemy) continue;

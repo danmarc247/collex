@@ -11,6 +11,8 @@
  * and zero wall-clock timers.
  */
 
+import { round3 } from '../math/rounding';
+
 export const ENEMY_LEVEL_DELTA_MIN = -2;
 export const ENEMY_LEVEL_DELTA_MAX = 2;
 export const BOSS_LEVEL_DELTA = 3;
@@ -140,10 +142,6 @@ function normalizePositiveInt(value: number, fallback = 1): number {
 
 function clampInt(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.trunc(value)));
-}
-
-function round3(value: number): number {
-  return Math.round(value * 1000) / 1000;
 }
 
 function mixInt(hash: number, value: number): number {

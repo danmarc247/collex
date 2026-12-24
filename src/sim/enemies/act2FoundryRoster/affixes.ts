@@ -1,5 +1,6 @@
 /** Sector II rare affixes: lookup, phase window and damage after the shield. */
 
+import { isPulseActive } from '../affixPulse';
 import { ACT2_AFFIX_ALIASES, ACT2_AFFIX_DEFS, type Act2AffixDef } from './affixes.data';
 
 /** Resolves a Sector II affix id, display name, or alias case-insensitively. */
@@ -10,9 +11,7 @@ export function resolveAct2Affix(affixKey: string): Act2AffixDef | undefined {
 
 /** Deterministic check whether a `phased` affix window is active at the given simulation step. */
 export function isAct2PhaseWindowActive(affix: Act2AffixDef | null, stepIndex: number): boolean {
-  if (!affix || affix.phaseCycleSteps <= 0 || affix.phaseActiveSteps <= 0) return false;
-  const normalizedStep = Math.max(0, Math.floor(stepIndex));
-  return normalizedStep % affix.phaseCycleSteps < affix.phaseActiveSteps;
+  return !!affix && isPulseActive(stepIndex, affix.phaseCycleSteps, affix.phaseActiveSteps);
 }
 
 export interface Act2DamageResolutionInput {

@@ -1,6 +1,6 @@
 /** Drafting drone: a volley aimed at where the player will be. */
 
-import { DEG, normalizeAngleRad } from '../geometry';
+import { DEG, normalizeAngleRad } from '../../math/angles';
 import { ACT4_ENEMY_ROSTER } from './enemies.data';
 
 export interface Act4DraftingProjectile {

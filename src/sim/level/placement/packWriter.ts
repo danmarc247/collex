@@ -1,7 +1,8 @@
 import type { SpeciesSpec, TilesetEcology } from '../../enemies/ecology';
 import { hexToWorld } from '../../hex';
+import { round2 } from '../../math/rounding';
 import type { Rng } from '../../rng';
-import { type LevelBuilder, r2 } from '../builder';
+import type { LevelBuilder } from '../builder';
 import { type PackRole, TEMPLATES, type TemplateId } from '../placementTuning';
 import { blockWorldSeed, stampHalo } from './grid';
 import { createPackCellSelector } from './packCells';
@@ -82,8 +83,8 @@ export function createPackWriter({
       b.spawns.push({
         kind: m.species.baseKind,
         species: m.species.id,
-        x: r2(x + 0.5 + rng.range(-0.2, 0.2)),
-        z: r2(y + 0.5 + rng.range(-0.2, 0.2)),
+        x: round2(x + 0.5 + rng.range(-0.2, 0.2)),
+        z: round2(y + 0.5 + rng.range(-0.2, 0.2)),
         pack,
         room: roomId,
         elite: m.elite,

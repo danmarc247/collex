@@ -6,6 +6,7 @@
  * and final-floor boss summon telegraphs advance deterministically in 1/60 s simulation steps.
  */
 
+import { round3 } from '../math/rounding';
 import { hashString } from '../rng';
 import { SECTOR1_PACING, type Sector1PacingBand } from '../tuning';
 import {
@@ -178,10 +179,6 @@ export interface SectorFloorDescentHudSnapshot {
   readonly extractionGateOpen: boolean;
   readonly sealedFloorsCount: number;
   readonly clearance: SectorClearanceHudSnapshot;
-}
-
-function round3(value: number): number {
-  return Math.round(value * 1000) / 1000;
 }
 
 function lerpRange(range: readonly [number, number], progress: number): number {

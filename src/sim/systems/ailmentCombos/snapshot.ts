@@ -1,11 +1,12 @@
 import type { Entity } from 'koota';
 import { AILMENT_BIT } from '../../../shared/ailments';
+import { round4 } from '../../math/rounding';
 import type { Sim } from '../../sim';
 import { must } from '../internal';
 import { VolatileSlagCloud } from './cloud';
 import { ENEMY_AILMENT_DEFS } from './definitions.data';
 import { enemyActionSpeedMult, enemyIncomingDamageMult, enemyMoveSpeedMult } from './modifiers';
-import { createEnemyAilmentRecord, getWorldState, r4 } from './state';
+import { createEnemyAilmentRecord, getWorldState } from './state';
 import { ENEMY_AILMENT_IDS, type EnemyAilmentsSnapshot, type VolatileSlagCloudSnapshot } from './types';
 
 /** The active ailments of an enemy as the sum of their flags. Creates no record. */
@@ -43,7 +44,7 @@ export function summarizeEnemyAilments(sim: Sim, enemy: Entity): EnemyAilmentsSn
     ailments: {
       burn: {
         active: rec.slots.burn.active,
-        buildup: r4(rec.slots.burn.buildup),
+        buildup: round4(rec.slots.burn.buildup),
         threshold: ENEMY_AILMENT_DEFS.burn.threshold,
         stacks: rec.slots.burn.stacks,
         remainingSteps: rec.slots.burn.remainingSteps,
@@ -51,7 +52,7 @@ export function summarizeEnemyAilments(sim: Sim, enemy: Entity): EnemyAilmentsSn
       },
       poison: {
         active: rec.slots.poison.active,
-        buildup: r4(rec.slots.poison.buildup),
+        buildup: round4(rec.slots.poison.buildup),
         threshold: ENEMY_AILMENT_DEFS.poison.threshold,
         stacks: rec.slots.poison.stacks,
         remainingSteps: rec.slots.poison.remainingSteps,
@@ -59,7 +60,7 @@ export function summarizeEnemyAilments(sim: Sim, enemy: Entity): EnemyAilmentsSn
       },
       shock: {
         active: rec.slots.shock.active,
-        buildup: r4(rec.slots.shock.buildup),
+        buildup: round4(rec.slots.shock.buildup),
         threshold: ENEMY_AILMENT_DEFS.shock.threshold,
         stacks: rec.slots.shock.stacks,
         remainingSteps: rec.slots.shock.remainingSteps,
@@ -67,7 +68,7 @@ export function summarizeEnemyAilments(sim: Sim, enemy: Entity): EnemyAilmentsSn
       },
       cryo: {
         active: rec.slots.cryo.active,
-        buildup: r4(rec.slots.cryo.buildup),
+        buildup: round4(rec.slots.cryo.buildup),
         threshold: ENEMY_AILMENT_DEFS.cryo.threshold,
         stacks: rec.slots.cryo.stacks,
         remainingSteps: rec.slots.cryo.remainingSteps,

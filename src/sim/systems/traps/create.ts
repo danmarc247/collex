@@ -1,6 +1,7 @@
 import type { PaintId } from '../../events';
+import { round4 } from '../../math/rounding';
 import { clamp } from '../internal';
-import { normalizeDir, r4 } from './geometry';
+import { normalizeDir } from './geometry';
 import {
   COVER_TIER_SPECS,
   type CoverIntegrity,
@@ -121,8 +122,8 @@ export function addSlagCanister(
     fuseTotal: 0,
     detonated: false,
     blastRadius: opts.blastRadius ?? HAZARD_TUNING.slag.blastRadius,
-    damage: opts.damage ?? r4(HAZARD_TUNING.slag.damage * scale.damageMult),
-    burnBuildup: opts.burnBuildup ?? r4(HAZARD_TUNING.slag.burnBuildup * scale.buildupMult),
+    damage: opts.damage ?? round4(HAZARD_TUNING.slag.damage * scale.damageMult),
+    burnBuildup: opts.burnBuildup ?? round4(HAZARD_TUNING.slag.burnBuildup * scale.buildupMult),
   };
   state.slagCanisters.push(canister);
   return canister;
@@ -159,7 +160,7 @@ export function addCoolantConduit(
     poolDurationSteps: opts.poolDurationSteps ?? HAZARD_TUNING.coolant.poolDurationSteps,
     speedMult: opts.speedMult ?? HAZARD_TUNING.coolant.speedMult,
     coldBuildupPerStep:
-      opts.coldBuildupPerStep ?? r4(HAZARD_TUNING.coolant.coldBuildupPerStep * scale.buildupMult),
+      opts.coldBuildupPerStep ?? round4(HAZARD_TUNING.coolant.coldBuildupPerStep * scale.buildupMult),
   };
   state.coolantConduits.push(conduit);
   return conduit;
@@ -234,7 +235,7 @@ export function addPressureVent(
     activeRemainingSteps: 0,
     stagger: opts.stagger ?? HAZARD_TUNING.vent.stagger,
     knockback: opts.knockback ?? HAZARD_TUNING.vent.knockback,
-    damage: opts.damage ?? r4(HAZARD_TUNING.vent.damage * scale.damageMult),
+    damage: opts.damage ?? round4(HAZARD_TUNING.vent.damage * scale.damageMult),
     obscureRadius: opts.obscureRadius ?? HAZARD_TUNING.vent.obscureRadius,
     hitUnitIdsThisBurst: [],
     enabled: opts.enabled ?? true,
@@ -273,8 +274,8 @@ export function addArcPylon(
     armed: true,
     cooldownSteps: 0,
     rearmSteps: opts.rearmSteps ?? HAZARD_TUNING.arcPylon.rearmSteps,
-    shockBuildup: opts.shockBuildup ?? r4(HAZARD_TUNING.arcPylon.shockBuildup * scale.buildupMult),
-    damage: opts.damage ?? r4(HAZARD_TUNING.arcPylon.damage * scale.damageMult),
+    shockBuildup: opts.shockBuildup ?? round4(HAZARD_TUNING.arcPylon.shockBuildup * scale.buildupMult),
+    damage: opts.damage ?? round4(HAZARD_TUNING.arcPylon.damage * scale.damageMult),
     chainRange: opts.chainRange ?? HAZARD_TUNING.arcPylon.chainRange,
     maxChains: opts.maxChains ?? HAZARD_TUNING.arcPylon.maxChains,
     chainDamageFalloff: opts.chainDamageFalloff ?? HAZARD_TUNING.arcPylon.chainDamageFalloff,

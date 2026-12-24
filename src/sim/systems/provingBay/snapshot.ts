@@ -1,9 +1,9 @@
 /** Frozen snapshot of the bay for the HUD and tests. */
 
+import { round2 } from '../../math/rounding';
 import { PROVING_BAY_CONSTANTS } from './modes.data';
 import { getProvingTelemetry } from './telemetry';
 import type { ProvingBaySnapshot, ProvingBayState, ProvingTargetSnapshot } from './types';
-import { round2 } from './values';
 
 /** Returns a deeply frozen, timestamp-free deterministic snapshot of the Proving Bay state. */
 export function snapshotProvingBay(bay: ProvingBayState): ProvingBaySnapshot {

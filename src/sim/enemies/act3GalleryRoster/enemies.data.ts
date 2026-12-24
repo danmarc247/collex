@@ -1,6 +1,6 @@
 /** Sector III enemy archetypes: stat bounds, the roster table and its name aliases. */
 
-import { DEG } from '../geometry';
+import { DEG } from '../../math/angles';
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
 import type { Act3EnemyKind, Act3RewardProfileId } from './ids';
 

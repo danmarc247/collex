@@ -1,5 +1,6 @@
 import { BOSS_MILESTONE_IDS, createRarityPacingState } from './items/rarityPacing';
 import { hashLevel } from './level';
+import { round4 } from './math/rounding';
 import type { Sim, SimSummary } from './sim';
 import { summarizeAilments } from './systems/ailments';
 import { must } from './systems/internal';
@@ -18,8 +19,6 @@ import {
   Projectile,
   Run,
 } from './traits';
-
-const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 
 const hashes = new WeakMap<object, string>();
 
@@ -42,7 +41,7 @@ export function summarize(sim: Sim): SimSummary {
     const h = pe.get(Health);
     const P = pe.get(Player);
     if (p && h && P) {
-      player = { x: r4(p.x), z: r4(p.z), hp: r4(h.hp), state: P.state, energy: r4(P.energy) };
+      player = { x: round4(p.x), z: round4(p.z), hp: round4(h.hp), state: P.state, energy: round4(P.energy) };
     }
   }
   const pacing = sim.rarityPacing ?? createRarityPacingState();
@@ -72,8 +71,8 @@ export function summarize(sim: Sim): SimSummary {
     drops: w.query(Drop).length,
     projectiles: w.query(Projectile).length,
     kills: run?.kills ?? 0,
-    compliance: r4(run?.compliance ?? 0),
-    friction: r4(run?.friction ?? 0),
+    compliance: round4(run?.compliance ?? 0),
+    friction: round4(run?.friction ?? 0),
     scrip: inv?.currencies.scrip ?? 0,
     items: inv?.items.length ?? 0,
     weapon: inv?.equipped.weapon?.base ?? null,

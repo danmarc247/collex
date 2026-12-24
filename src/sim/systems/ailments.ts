@@ -1,6 +1,7 @@
 import type { Entity } from 'koota';
 import { Paint, type PaintId } from '../events';
 import type { StatKey } from '../items';
+import { round4 } from '../math/rounding';
 import type { Sim } from '../sim';
 import { Health, Player, Position } from '../traits';
 import type { DamageSource } from './damageCause';
@@ -139,8 +140,6 @@ export const AILMENT_DEFS: Record<AilmentId, AilmentDef> = {
 const causedBy = new WeakMap<object, Partial<Record<AilmentId, DamageSource>>>();
 const worldAilments = new WeakMap<object, AilmentState>();
 
-const r4 = (v: number): number => Math.round(v * 1e4) / 1e4;
-
 function emptySlot(): AilmentSlot {
   return {
     buildup: 0,
@@ -256,7 +255,7 @@ export function applyAilmentBuildup(
   emitAilment(sim, {
     type: 'ailmentBuildup',
     ailment,
-    buildup: r4(slot.buildup),
+    buildup: round4(slot.buildup),
     threshold: def.threshold,
     ...(source !== undefined ? { source } : {}),
   });
@@ -460,7 +459,7 @@ export function summarizeAilments(simOrState: Sim | AilmentState): AilmentsSnaps
   return {
     burn: {
       active: state.burn.active,
-      buildup: r4(state.burn.buildup),
+      buildup: round4(state.burn.buildup),
       threshold: AILMENT_DEFS.burn.threshold,
       stacks: state.burn.stacks,
       remainingSteps: state.burn.remainingSteps,
@@ -468,7 +467,7 @@ export function summarizeAilments(simOrState: Sim | AilmentState): AilmentsSnaps
     },
     poison: {
       active: state.poison.active,
-      buildup: r4(state.poison.buildup),
+      buildup: round4(state.poison.buildup),
       threshold: AILMENT_DEFS.poison.threshold,
       stacks: state.poison.stacks,
       remainingSteps: state.poison.remainingSteps,
@@ -476,7 +475,7 @@ export function summarizeAilments(simOrState: Sim | AilmentState): AilmentsSnaps
     },
     shock: {
       active: state.shock.active,
-      buildup: r4(state.shock.buildup),
+      buildup: round4(state.shock.buildup),
       threshold: AILMENT_DEFS.shock.threshold,
       stacks: state.shock.stacks,
       remainingSteps: state.shock.remainingSteps,

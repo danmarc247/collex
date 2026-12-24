@@ -347,42 +347,52 @@ interface CruiseReport {
   summary: { violations: Array<{ from: string; to: string; rule: { name: string; severity: string } }> };
 }
 
-function collectGraph(cwd: string, files: string[]) {
+export interface DependencyScan {
+  report: CruiseReport;
+  roots: string[];
+}
+
+/** One dependency-cruiser run over the whole tree. Callers with many questions about one tree pass it on. */
+export function scanDependencies(cwd: string): DependencyScan {
+  const bin = path.join(
+    cwd,
+    'node_modules',
+    '.bin',
+    process.platform === 'win32' ? 'depcruise.cmd' : 'depcruise',
+  );
+  const roots = [
+    'src',
+    'tests',
+    'scripts',
+    'vite.config.ts',
+    'vitest.config.ts',
+    'vitest.browser.config.ts',
+    'playwright.config.ts',
+  ].filter((f) => fs.existsSync(path.join(cwd, f)));
+  if (!roots.length) throw Error('Missing graph roots');
+  const args = [...roots, '--config', '.dependency-cruiser.cjs', '--no-cache', '--output-type', 'json'];
+  let raw: string;
+  try {
+    raw = execFileSync(bin, args, {
+      cwd,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (error) {
+    // A boundary violation can set a nonzero exit code while still yielding a report.
+    const output = (error as { stdout?: string }).stdout;
+    if (!output) throw error;
+    raw = output;
+  }
+  return { report: JSON.parse(raw) as CruiseReport, roots };
+}
+
+function collectGraph(cwd: string, files: string[], scan?: DependencyScan) {
   const edges: Edge[] = [];
   const violations: Violation[] = [];
   try {
-    const bin = path.join(
-      cwd,
-      'node_modules',
-      '.bin',
-      process.platform === 'win32' ? 'depcruise.cmd' : 'depcruise',
-    );
-    const roots = [
-      'src',
-      'tests',
-      'scripts',
-      'vite.config.ts',
-      'vitest.config.ts',
-      'vitest.browser.config.ts',
-      'playwright.config.ts',
-    ].filter((f) => fs.existsSync(path.join(cwd, f)));
-    if (!roots.length) throw Error('Missing graph roots');
-    const args = [...roots, '--config', '.dependency-cruiser.cjs', '--no-cache', '--output-type', 'json'];
-    let raw: string;
-    try {
-      raw = execFileSync(bin, args, {
-        cwd,
-        encoding: 'utf8',
-        maxBuffer: 64 * 1024 * 1024,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-    } catch (error) {
-      // A boundary violation can set a nonzero exit code while still yielding a report.
-      const output = (error as { stdout?: string }).stdout;
-      if (!output) throw error;
-      raw = output;
-    }
-    const report: CruiseReport = JSON.parse(raw);
+    const { report, roots } = scan ?? scanDependencies(cwd);
     for (const v of report.summary.violations)
       violations.push({ from: v.from, to: v.to, rule: v.rule.name, severity: v.rule.severity });
     const reverse = new Map<string, Edge[]>();
@@ -528,6 +538,8 @@ export function buildImpactInput(opts: {
   base?: string;
   files?: string[];
   context?: 'local' | 'ci';
+  /** A scan of `cwd` made before, to answer several questions about the same tree. */
+  scan?: DependencyScan;
 }): ImpactInput {
   const cwd = opts.cwd ?? process.cwd();
   const base = opts.base ?? 'HEAD';
@@ -547,7 +559,7 @@ export function buildImpactInput(opts: {
   const nx = collectNxAffected(cwd, git.changed);
   const vitest = collectVitestRecordedDeps(cwd, git.changed);
 
-  const graph = collectGraph(cwd, git.changed);
+  const graph = collectGraph(cwd, git.changed, opts.scan);
   const semanticEdges =
     git.changed.length > 0
       ? querySemanticImpact(extractSemanticDependencies(cwd), git.changed).impactedEdges

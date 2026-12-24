@@ -1,6 +1,6 @@
 /** Sector IV zone bosses and capstone boss: thresholds, stat bounds and attack tables. */
 
-import { DEG, TAU } from '../geometry';
+import { DEG, TAU } from '../../math/angles';
 import type { AilmentKind } from '../roster';
 import {
   ACT4_CAPSTONE_BOSS_ID,

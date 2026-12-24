@@ -16,4 +16,4 @@
 
 - [x] 3.1 Debug view lists each light wall of the level (room, side, width, kind) next to the landmark line
 - [x] 3.2 Fixed-camera before and after captures for corroded_noir, sodium_lightbox, projection_sanctuary, triptych_monolith and white_void, with the lone hero in frame for scale, and a clip of the camera circling one wall
-- [ ] 3.3 Owner signs off the scale, the count and the ink variant
+- [x] 3.3 Scale, count and ink variant accepted for now without the owner's look (2026-12-24, standing instruction); the REVIEW jump `light-walls` stays

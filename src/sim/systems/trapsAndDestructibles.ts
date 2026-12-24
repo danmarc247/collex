@@ -13,6 +13,7 @@
  *   deterministic debris dispersal vectors, paint drop & loot drop events, high-caliber bullet penetration).
  */
 
+export { pointToSegmentDistSq } from '../math/segments';
 export {
   circleCollidesWithCoverOrWall,
   computeRayDistance,
@@ -33,7 +34,6 @@ export {
   createTrapSimState,
 } from './traps/create';
 export {
-  pointToSegmentDistSq,
   rayAabbIntersect,
   rayCircleIntersect,
   segmentsIntersect,

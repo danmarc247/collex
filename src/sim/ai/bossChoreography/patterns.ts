@@ -1,7 +1,5 @@
+import { DEG, TAU } from '../../math/angles';
 import { BOSS_PHASE_CADENCE, type BossPhase, phaseWindupTicks } from '../bossCadence';
-
-export const DEG = Math.PI / 180;
-export const TAU = Math.PI * 2;
 
 /** Fixed simulation step duration in seconds (60 Hz). */
 export const BOSS_STEP_SECONDS = 1 / 60;

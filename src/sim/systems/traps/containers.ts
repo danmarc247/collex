@@ -1,8 +1,8 @@
+import { round4 } from '../../math/rounding';
 import { igniteSlagCanister } from '../slagFuse';
 import { damageCover } from './cover';
 import { addCoolantPool } from './create';
 import { applyUnitBurnBuildup, applyUnitDamage } from './damage';
-import { r4 } from './geometry';
 import { HAZARD_TUNING } from './tuning.data';
 import type { CoolantPool, SlagCanister, TrapSimState } from './types';
 
@@ -46,7 +46,7 @@ export function detonateSlagCanister(state: TrapSimState, canister: SlagCanister
     const dist = Math.hypot(other.x - canister.x, other.z - canister.z);
     if (dist > canister.blastRadius + other.radius) continue;
 
-    other.ignitionBuildup = r4(other.ignitionBuildup + HAZARD_TUNING.slag.chainIgnitionBuildup);
+    other.ignitionBuildup = round4(other.ignitionBuildup + HAZARD_TUNING.slag.chainIgnitionBuildup);
     if (
       other.ignitionBuildup >= other.ignitionThreshold &&
       igniteSlagCanister(state, other, HAZARD_TUNING.slag.chainFuseSteps)
@@ -80,7 +80,7 @@ export function detonateSlagCanister(state: TrapSimState, canister: SlagCanister
 export function damageSlagCanister(state: TrapSimState, canisterId: string, amount: number): boolean {
   const canister = state.slagCanisters.find((c) => c.id === canisterId);
   if (!canister || canister.detonated || amount <= 0) return false;
-  canister.hp = Math.max(0, r4(canister.hp - amount));
+  canister.hp = Math.max(0, round4(canister.hp - amount));
   return canister.hp <= 0 && igniteSlagCanister(state, canister, HAZARD_TUNING.slag.fuseSteps);
 }
 
@@ -92,7 +92,7 @@ export function damageCoolantConduit(
 ): CoolantPool | null {
   const conduit = state.coolantConduits.find((c) => c.id === conduitId);
   if (!conduit || conduit.ruptured || amount <= 0) return null;
-  conduit.hp = Math.max(0, r4(conduit.hp - amount));
+  conduit.hp = Math.max(0, round4(conduit.hp - amount));
   if (conduit.hp > 0) return null;
 
   conduit.ruptured = true;

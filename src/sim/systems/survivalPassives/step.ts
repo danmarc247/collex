@@ -1,8 +1,9 @@
 /** One simulation step of all passives: timers run, buffs start and end. */
 import type { Level } from '../../level';
+import { round2 } from '../../math/rounding';
 import { STIM } from '../../tuning';
 import { isNearCover } from './cover';
-import { emitPassiveEvent, type PassiveEventSink, type PassiveProcEvent, round2 } from './events';
+import { emitPassiveEvent, type PassiveEventSink, type PassiveProcEvent } from './events';
 import { PASSIVE_DEFS, SURVIVAL_PASSIVE_IDS } from './passives.data';
 import type { PassiveSkillsState } from './state';
 

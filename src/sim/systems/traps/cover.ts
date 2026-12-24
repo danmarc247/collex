@@ -1,6 +1,6 @@
 import { Paint } from '../../events';
+import { round4 } from '../../math/rounding';
 import { createRng, deriveSeed } from '../../rng';
-import { r4 } from './geometry';
 import { SECTOR_HAZARD_SCALES } from './tuning.data';
 import type { DebrisPiece, DestructibleCover, TrapLootEntry, TrapSimState } from './types';
 
@@ -12,11 +12,11 @@ function generateCoverDebris(seed: number, cover: DestructibleCover): DebrisPiec
     const speed = rng.range(2.4, 6.2);
     pieces.push({
       index: i,
-      vx: r4(Math.cos(angle) * speed),
-      vy: r4(rng.range(2.0, 5.5)),
-      vz: r4(Math.sin(angle) * speed),
-      spin: r4(rng.range(-8, 8)),
-      scale: r4(rng.range(0.25, 0.65)),
+      vx: round4(Math.cos(angle) * speed),
+      vy: round4(rng.range(2.0, 5.5)),
+      vz: round4(Math.sin(angle) * speed),
+      spin: round4(rng.range(-8, 8)),
+      scale: round4(rng.range(0.25, 0.65)),
     });
   }
   return pieces;
@@ -68,7 +68,7 @@ export function damageCover(state: TrapSimState, coverId: string, amount: number
 
   const hpBefore = cover.hp;
   const wasShattered = cover.integrity === 'shattered';
-  cover.hp = Math.max(0, r4(cover.hp - amount));
+  cover.hp = Math.max(0, round4(cover.hp - amount));
   const hpAfter = cover.hp;
 
   let shatteredNow = false;
@@ -90,7 +90,7 @@ export function damageCover(state: TrapSimState, coverId: string, amount: number
   state.events.push({
     type: 'coverDamaged',
     coverId: cover.id,
-    damage: r4(amount),
+    damage: round4(amount),
     hpRemaining: hpAfter,
     maxHp: cover.maxHp,
     integrity: cover.integrity,
@@ -131,7 +131,7 @@ export function damageCover(state: TrapSimState, coverId: string, amount: number
         sourceId: cover.id,
         x: cover.x,
         z: cover.z,
-        radius: r4(cover.radius * 2.2),
+        radius: round4(cover.radius * 2.2),
         paint: cover.paintDrop,
       });
     }

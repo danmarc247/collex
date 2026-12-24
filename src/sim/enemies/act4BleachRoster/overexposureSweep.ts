@@ -1,6 +1,7 @@
 /** Capstone attack: four beams that are announced, sweep and hit. */
 
-import { DEG, normalizeAngleRad, pointToSegmentDistance, TAU } from '../geometry';
+import { DEG, normalizeAngleRad, TAU } from '../../math/angles';
+import { pointToSegmentDistance } from '../../math/segments';
 import { ACT4_CAPSTONE_ATTACK_SPECS, ACT4_CAPSTONE_BOSS_SPEC, type Act4BossPhase } from './bosses.data';
 import { ACT4_OVEREXPOSURE_BEAM_COUNT, ACT4_OVEREXPOSURE_TELEGRAPH_STEPS } from './timing';
 

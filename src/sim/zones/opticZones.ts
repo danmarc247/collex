@@ -10,6 +10,7 @@
  * Pure TypeScript: zero Three.js, zero DOM, zero wall-clock reads, zero unseeded randomness.
  */
 
+import { round3 } from '../math/rounding';
 import { createRng, deriveSeed } from '../rng';
 import { SECTOR3_ZONE_CONFIGS, type Sector3ZoneId } from '../systems/sector3Progress';
 
@@ -183,10 +184,6 @@ export interface BloomGalleryLayout {
   readonly canopyArches: readonly CanopyArchNode[];
   readonly obstacleCount: number;
   readonly returnHubId: 'hub_gallery';
-}
-
-function round3(value: number): number {
-  return Math.round(value * 1000) / 1000;
 }
 
 /**

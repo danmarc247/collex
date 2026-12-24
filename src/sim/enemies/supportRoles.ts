@@ -5,7 +5,7 @@
  */
 import { SECTOR_CATALOG } from '../../shared/sectorCatalog';
 import { SUPPORT_ROLES, type SupportRole } from '../../shared/supportRoles';
-import { DEG } from '../tuning/angles';
+import { DEG } from '../math/angles';
 import { ENEMY_STATS, type EnemyStats } from '../tuning/enemies';
 
 export { SUPPORT_ROLES, type SupportRole };

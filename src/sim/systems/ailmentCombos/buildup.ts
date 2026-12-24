@@ -1,4 +1,5 @@
 import type { Entity } from 'koota';
+import { round4 } from '../../math/rounding';
 import type { Sim } from '../../sim';
 import type { ApplyEnemyAilmentOptions } from '../ailmentOptions';
 import { clamp, type SimInternal } from '../internal';
@@ -8,7 +9,7 @@ import {
   SHATTER_IMPACT_THRESHOLD,
 } from './definitions.data';
 import { executeComboDetonation, findMatchingCombo } from './detonate';
-import { emitEnemyAilment, getEnemyAilmentState, isLivingEnemy, r4 } from './state';
+import { emitEnemyAilment, getEnemyAilmentState, isLivingEnemy } from './state';
 import type { ApplyEnemyAilmentResult, ComboDetonationResult, EnemyAilmentId } from './types';
 
 /**
@@ -34,7 +35,13 @@ export function applyEnemyAilmentBuildup(
   const slot = rec.slots[ailment];
 
   if (slot.immunitySteps > 0) {
-    return { applied: false, activated: false, buildup: r4(slot.buildup), stacks: slot.stacks, combo: null };
+    return {
+      applied: false,
+      activated: false,
+      buildup: round4(slot.buildup),
+      stacks: slot.stacks,
+      combo: null,
+    };
   }
 
   const resistPct = rec.resists[ailment];
@@ -45,7 +52,13 @@ export function applyEnemyAilmentBuildup(
   );
   const scaled = rawAmount * resistMult;
   if (scaled <= 0) {
-    return { applied: false, activated: false, buildup: r4(slot.buildup), stacks: slot.stacks, combo: null };
+    return {
+      applied: false,
+      activated: false,
+      buildup: round4(slot.buildup),
+      stacks: slot.stacks,
+      combo: null,
+    };
   }
 
   slot.buildup += scaled;
@@ -55,7 +68,7 @@ export function applyEnemyAilmentBuildup(
     type: 'enemyAilmentBuildup',
     entity: enemy as number,
     ailment,
-    buildup: r4(slot.buildup),
+    buildup: round4(slot.buildup),
     threshold: def.threshold,
     ...(source !== undefined ? { source } : {}),
   });
@@ -64,7 +77,7 @@ export function applyEnemyAilmentBuildup(
     return {
       applied: true,
       activated: false,
-      buildup: r4(slot.buildup),
+      buildup: round4(slot.buildup),
       stacks: slot.stacks,
       combo: null,
     };

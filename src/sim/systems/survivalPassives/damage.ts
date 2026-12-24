@@ -1,6 +1,8 @@
 /** Passives that change damage and ailments the hero takes. */
+
+import { round1 } from '../../math/rounding';
 import { PLAYER } from '../../tuning';
-import { emitPassiveEvent, type PassiveEventSink, type PassiveProcEvent, round1 } from './events';
+import { emitPassiveEvent, type PassiveEventSink, type PassiveProcEvent } from './events';
 import { PASSIVE_DEFS } from './passives.data';
 import type { PassiveSkillsState } from './state';
 

@@ -6,6 +6,8 @@
  * Pure TypeScript: zero Three.js, zero DOM, zero wall-clock reads, zero unseeded randomness.
  */
 
+import { TAU } from '../math/angles';
+import { pointToSegmentDistSq } from '../math/segments';
 import { createRng, deriveSeed } from '../rng';
 import { MIRROR_FLOOR_PHYSICS } from '../zones/opticZones';
 
@@ -21,7 +23,6 @@ export const LASER_PRISM_MAX_BUILDUP = 100;
 
 export const POLARIZED_PRISM_FLOOR_MATERIAL = MIRROR_FLOOR_PHYSICS;
 
-const TWO_PI = Math.PI * 2;
 const RAY_EPSILON = 1e-4;
 
 export interface Vec2 {
@@ -138,8 +139,8 @@ export interface LaserPrismStepResult {
 }
 
 function wrapToFullTurnRad(angle: number): number {
-  const mod = angle % TWO_PI;
-  return mod < 0 ? mod + TWO_PI : mod;
+  const mod = angle % TAU;
+  return mod < 0 ? mod + TAU : mod;
 }
 
 function normalizeVec2(x: number, z: number): Vec2 {
@@ -212,26 +213,6 @@ export function rayCircleIntersection(origin: Vec2, dir: Vec2, center: Vec2, rad
 }
 
 /**
- * Computes squared shortest distance from `point` to line segment `a -> b`.
- */
-export function pointToSegmentDistanceSq(point: Vec2, a: Vec2, b: Vec2): number {
-  const abx = b.x - a.x;
-  const abz = b.z - a.z;
-  const apx = point.x - a.x;
-  const apz = point.z - a.z;
-  const abLenSq = abx * abx + abz * abz;
-  if (abLenSq <= 1e-12) {
-    return apx * apx + apz * apz;
-  }
-  const t = Math.max(0, Math.min(1, (apx * abx + apz * abz) / abLenSq));
-  const cx = a.x + abx * t;
-  const cz = a.z + abz * t;
-  const dx = point.x - cx;
-  const dz = point.z - cz;
-  return dx * dx + dz * dz;
-}
-
-/**
  * Returns the first laser beam segment intersecting a circular entity at `point` with `pointRadius`,
  * or `null` when clear.
  */
@@ -242,7 +223,7 @@ export function checkPointInLaserBeam(
 ): LaserBeamSegment | null {
   for (const beam of beams) {
     const combinedRadius = Math.max(0, pointRadius) + beam.beamRadius;
-    const distSq = pointToSegmentDistanceSq(point, beam.start, beam.end);
+    const distSq = pointToSegmentDistSq(point.x, point.z, beam.start.x, beam.start.z, beam.end.x, beam.end.z);
     if (distSq <= combinedRadius * combinedRadius) {
       return beam;
     }

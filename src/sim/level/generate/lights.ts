@@ -1,5 +1,6 @@
+import { round2 } from '../../math/rounding';
 import type { Rng } from '../../rng';
-import { DIR4, type LevelBuilder, r2 } from '../builder';
+import { DIR4, type LevelBuilder } from '../builder';
 import { roomCellsMode } from '../scatter';
 import { type LevelLight, Tile } from '../schema';
 import {
@@ -38,12 +39,12 @@ function makeLight(b: LevelBuilder, kind: LevelLight['kind'], x: number, y: numb
   }
   return {
     kind,
-    x: r2(lx),
-    y: r2(rng.range(r.y[0], r.y[1])),
-    z: r2(lz),
+    x: round2(lx),
+    y: round2(rng.range(r.y[0], r.y[1])),
+    z: round2(lz),
     color: PALETTE[rng.pick(r.colors)],
-    intensity: r2(rng.range(r.intensity[0], r.intensity[1])),
-    radius: r2(rng.range(r.radius[0], r.radius[1])),
+    intensity: round2(rng.range(r.intensity[0], r.intensity[1])),
+    radius: round2(rng.range(r.radius[0], r.radius[1])),
     flicker: pickFlicker(rng),
     rot,
   };

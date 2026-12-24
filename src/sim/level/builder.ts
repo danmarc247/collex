@@ -1,4 +1,5 @@
 import { HEX_DIRS, HEX_ROW, HEX_W, hexDistance, hexToWorld } from '../hex';
+import { round2 } from '../math/rounding';
 import type { Level, LevelLight, Prop, PropKind, Room, Spawn, Station, Theme } from './schema';
 import { GENERATOR_VERSION, Tile } from './schema';
 import type { SurfaceId } from './tuning';
@@ -218,7 +219,7 @@ export class LevelBuilder {
       const c = hexToWorld(col, row);
       const ox = (x - (col + 0.5)) * HEX_W * 0.65;
       const oz = (z - (row + 0.5)) * HEX_ROW * 0.65;
-      return { x: r2(c.x + ox), z: r2(c.z + oz) };
+      return { x: round2(c.x + ox), z: round2(c.z + oz) };
     };
     return {
       v: GENERATOR_VERSION,
@@ -240,6 +241,3 @@ export class LevelBuilder {
     };
   }
 }
-
-/** Rounds to 2 decimals so the JSON stays short and stable. */
-export const r2 = (v: number) => Math.round(v * 100) / 100;

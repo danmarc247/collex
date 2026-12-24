@@ -1,8 +1,9 @@
 /** Creates the targets of a setup and restores them. */
 
+import { round2 } from '../../math/rounding';
 import { PROVING_AILMENTS, PROVING_MODE_SPECS, type ProvingMode, type ProvingVec2 } from './modes.data';
 import type { ProvingBayState, ProvingTarget } from './types';
-import { emptyAilmentRecord, round2 } from './values';
+import { emptyAilmentRecord } from './values';
 
 export function spawnTargetsForMode(mode: ProvingMode, center: ProvingVec2): ProvingTarget[] {
   const spec = PROVING_MODE_SPECS[mode];

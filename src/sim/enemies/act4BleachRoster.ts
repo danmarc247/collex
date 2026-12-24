@@ -7,8 +7,8 @@
  * The parts are in `act4BleachRoster/`; this file keeps the import path and the exports.
  */
 
+export { normalizeAngleRad } from '../math/angles';
 export {
-  isAct4BleachPulseActive,
   resolveAct4Affix,
   rollAct4EliteAffix,
 } from './act4BleachRoster/affixes';
@@ -98,4 +98,4 @@ export {
   type Act4VellumAmbushResult,
   resolveAct4VellumPhantomAmbush,
 } from './act4BleachRoster/vellumPhantom';
-export { normalizeAngleRad } from './geometry';
+export { isInvulnPulseActive as isAct4BleachPulseActive } from './affixPulse';
