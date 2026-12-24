@@ -75,4 +75,41 @@ describe('Collex-ae9: collapse audio pause & visibility guard', () => {
     expect(audio.setVolumes.mock.calls).toEqual([[{ master: 0.6, effects: 0, ambience: 0 }]]);
     vi.unstubAllGlobals();
   });
+
+  it('Collapse at volume zero: its sound follows master, effects and mute', () => {
+    const targets: number[] = [];
+    const node = () => {
+      const param = { value: 0, setTargetAtTime() {}, cancelScheduledValues() {}, setValueAtTime() {} };
+      return { gain: { ...param }, frequency: { ...param }, connect() {}, start() {}, stop() {} };
+    };
+    let gains = 0;
+    vi.stubGlobal('window', {
+      AudioContext: class {
+        currentTime = 0;
+        createOscillator = node;
+        createBiquadFilter = node;
+        createGain() {
+          const gain = node();
+          if (gains++ === 0)
+            gain.gain.setTargetAtTime = (...[level]: number[]) => void targets.push(level ?? -1);
+          return gain;
+        }
+        close = async () => {};
+      },
+    });
+    let settings = { ...DEFAULT_SETTINGS, master: 1, effects: 1, muted: false };
+    const collapse = createCollapseController(collapseSound(null, () => settings));
+    const frame = () => {
+      collapse.update(1 / 60, stubCamera(), stubControls(), { x: 0, z: 0 });
+      return targets.at(-1);
+    };
+    collapse.start();
+    expect(frame()).toBeGreaterThan(0.07);
+    for (const change of [{ master: 0 }, { effects: 0 }, { muted: true }]) {
+      settings = { ...DEFAULT_SETTINGS, master: 1, effects: 1, muted: false, ...change };
+      expect(frame(), JSON.stringify(change)).toBe(0);
+    }
+    collapse.dispose();
+    vi.unstubAllGlobals();
+  });
 });

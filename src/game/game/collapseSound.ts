@@ -8,6 +8,7 @@ export function collapseSound(audio: AudioEngine | null, settings: () => Setting
   return {
     calm: () => settings().reduceFlashing,
     still: () => settings().reducedMotion,
+    volume: () => (settings().muted ? 0 : settings().master * settings().effects),
     onEnter: () => audio?.setPaused(true),
     // The place is gone: only the owner's `refused` loop is heard on the black screen.
     onPrompt: () => {

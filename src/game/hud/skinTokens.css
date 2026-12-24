@@ -185,3 +185,10 @@
   --font-body: var(--ui-font-body);
   --font-mono: var(--ui-font-mono);
 }
+
+/* Windows high contrast replaces every background. Meters, marks and icons are made of backgrounds, so they keep theirs. */
+@media (forced-colors: active) {
+  .hud :is([class*="-fill"], [class*="-track"], [class$="-bar"], .icon, canvas, svg) {
+    forced-color-adjust: none;
+  }
+}

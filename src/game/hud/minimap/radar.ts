@@ -209,7 +209,7 @@ export function createRadarPainter() {
 
     const marks = labelsFor(s.decay).dots === 'marks';
     if (marks) {
-      ctx.font = `${Math.round(8 * text)}px "IBM Plex Mono", monospace`;
+      ctx.font = `${Math.max(12, Math.round(8 * text))}px "IBM Plex Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
     }

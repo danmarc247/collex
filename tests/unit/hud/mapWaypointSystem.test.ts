@@ -398,6 +398,7 @@ describe('ui-map-and-waypoint-system: marker provider registry', () => {
     expect(collectProviderMarkers(ctx, fog)).toEqual([]);
   });
 
+  // Scenario: Hidden cell and failing provider
   test('enforces fog visibility modes (visible | revealed | always), legend filters, and error isolation', () => {
     const visiblePos = hexToWorld(2, 2);
     const revealedOnlyPos = hexToWorld(4, 4);
@@ -504,6 +505,27 @@ describe('ui-map-and-waypoint-system: corner minimap & radar painter', () => {
     expect(coneArc?.start).toBeCloseTo(expectedHead - HEADING_CONE_HALF_ANGLE, 6);
     expect(coneArc?.end).toBeCloseTo(expectedHead + HEADING_CONE_HALF_ANGLE, 6);
     expect(ctx.strokes.some((st) => st.strokeStyle === 'rgba(4,5,6,0.9)')).toBe(true);
+  });
+
+  test('Smallest text size on the maps: the radar draws no letters below 12 px', () => {
+    installFakeDom();
+    const ctx = new FakeCtx2D();
+    const fonts: string[] = [];
+    Object.defineProperty(ctx, 'font', { set: (font: string) => fonts.push(font), get: () => fonts.at(-1) });
+    const base = makeHudState({ dots: [{ kind: 'enemy', x: 1, z: 1 }] as never });
+    createRadarPainter().draw(ctx as unknown as CanvasRenderingContext2D, 176, 1, {
+      s: { ...base, settings: { ...base.settings, textScale: 0.75 } },
+      feed: { rooms: [], crates: [], threats: [], packs: [] },
+      fog: makeFog(),
+      trail: { xs: [], zs: [] },
+      waypoint: null,
+      pulse: 0.5,
+      radarScale: 3.4,
+      tokens: DEFAULT_MAP_TOKENS,
+    });
+    expect(fonts.length).toBeGreaterThan(0);
+    for (const font of fonts)
+      expect(Number.parseFloat(font.replace(/^\D+/, '')), font).toBeGreaterThanOrEqual(12);
   });
 
   test('corner minimap zoom controls, off-radar 42 m readout, and 3.5 m custom waypoint auto-clear', () => {

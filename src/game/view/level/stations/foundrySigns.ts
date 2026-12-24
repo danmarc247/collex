@@ -55,7 +55,7 @@ export function createFoundrySigns(stations: readonly Station[]): FoundrySigns {
     update(time, calm = false) {
       for (const look of looks.values()) look.update(calm ? 0 : time, 1);
       signs.forEach((sign, i) => {
-        sign.position.y = HEIGHT + Math.sin(time * 2.1 + i * 0.9) * 0.035;
+        sign.position.y = calm ? HEIGHT : HEIGHT + Math.sin(time * 2.1 + i * 0.9) * 0.035;
       });
     },
     dispose() {

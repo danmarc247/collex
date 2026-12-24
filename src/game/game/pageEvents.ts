@@ -23,8 +23,13 @@ export function watchPage(deps: {
       audio?.setPaused(shouldPauseGameAudio(document.visibilityState, collapse.phase));
     }
   };
+  // Another window has the keyboard now, so nobody steers the hero.
+  const onBlur = () => {
+    if (flow.state === 'playing' && !deps.testMode) flow.send({ type: 'PAUSE' });
+  };
   const listeners = new AbortController();
   document.addEventListener('visibilitychange', onVisibility, { signal: listeners.signal });
+  window.addEventListener('blur', onBlur, { signal: listeners.signal });
   const offLeave = saveOnLeave(persist);
   return () => {
     listeners.abort();

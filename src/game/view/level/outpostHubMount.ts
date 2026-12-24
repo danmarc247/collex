@@ -80,7 +80,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
       const clearedZones = clearedSector1Zones(s);
       const wingsCleared = bridge.telemetryWall?.wingsCleared ?? clearedZones.length;
       const bossDefeated = bridge.telemetryWall?.bossDefeated ?? clearedZones.length >= SECTOR_01_WING_COUNT;
-      landmarks.syncDiorama(wingsCleared, bossDefeated, frame.dt, ctx.reduceFlashing);
+      landmarks.syncDiorama(wingsCleared, bossDefeated, ctx.reducedMotion ? 0 : frame.dt, ctx.reduceFlashing);
 
       const playerPosComp = observeWorld(s).players[0]?.position;
       scratchPlayerPos.x = playerPosComp ? playerPosComp.x : frame.focus.x;

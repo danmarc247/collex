@@ -29,6 +29,8 @@ export interface CollapseOptions {
   calm?: () => boolean;
   /** *Reduced motion*, asked every frame: the camera then stays where the game has it. */
   still?: () => boolean;
+  /** Loudness 0..1 from the volume settings, asked every frame. */
+  volume?: () => number;
 }
 
 /** Under *Reduce flashing* the picture stops short of the whiteout (look.ts starts it at 0.65) … */
@@ -181,7 +183,7 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
 
         if (audio && !audio.muted) {
           const now = audio.ctx.currentTime;
-          audio.master.gain.setTargetAtTime(0.08 + p * 0.32, now, 0.1);
+          audio.master.gain.setTargetAtTime((0.08 + p * 0.32) * (options?.volume?.() ?? 1), now, 0.1);
           // Exponential sweep 180 Hz -> 14,200 Hz.
           const freq = 180 * (14200 / 180) ** (p * p);
           audio.toneOsc.frequency.setTargetAtTime(freq, now, 0.05);

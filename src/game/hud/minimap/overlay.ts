@@ -449,7 +449,7 @@ export function createOverlay(deps: OverlayDeps) {
     g.lineWidth = 1;
     g.strokeRect(0.5, 0.5, size - 1, size - 1);
     const text = last ? Math.max(0.75, Math.min(2, last.s.settings.textScale)) : 1;
-    g.font = `${Math.round(9 * text)}px "IBM Plex Mono", monospace`;
+    g.font = `${Math.max(12, Math.round(9 * text))}px "IBM Plex Mono", monospace`;
     g.textBaseline = 'top';
     g.textAlign = 'center';
     g.fillStyle = tokens.north;
@@ -525,7 +525,7 @@ export function createOverlay(deps: OverlayDeps) {
     }
     // Awake packs: thin crimson ring sized by pack, with a count.
     const text = Math.max(0.75, Math.min(2, s.settings.textScale));
-    g.font = `${Math.round(8 * text)}px "IBM Plex Mono", monospace`;
+    g.font = `${Math.max(12, Math.round(8 * text))}px "IBM Plex Mono", monospace`;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     if (!hiddenCategories.has('enemy')) {

@@ -177,14 +177,14 @@ describe('Outpost II diorama', () => {
     ['Reduced motion', { reducedMotion: true, reduceFlashing: false }, true],
     ['Reduce flashing', { reducedMotion: false, reduceFlashing: true }, true],
     ['neither', { reducedMotion: false, reduceFlashing: false }, false],
-  ])('%s', (_name, settings, calm) => {
+  ])('Diorama and signs with Reduced motion: %s', (_name, settings, calm) => {
     const level: Level = { ...makeCompactLevel(), theme: 'hub', tilesetId: 'hub_foundry', depth: 1 };
     const sim = makeFakeSim(level);
     const view = createLevelView(makeContext(settings), sim);
     view.ready.catch(() => {});
     try {
       view.update(sim, [], makeFrame(1, 1 / 60));
-      expect(syncDiorama).toHaveBeenLastCalledWith(0, false, 1 / 60, calm);
+      expect(syncDiorama).toHaveBeenLastCalledWith(0, false, settings.reducedMotion ? 0 : 1 / 60, calm);
     } finally {
       view.dispose();
       sim.world.destroy();

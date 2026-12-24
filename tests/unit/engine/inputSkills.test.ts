@@ -197,9 +197,9 @@ describe('gamepad shoulder+face chords for skill1..skill4', () => {
       getGamepads: () => [{ connected: true, axes: [0, 0, 0, 0], buttons }],
     });
 
-    // Frame 1: LB pressed alone -> dodgePressed, no skill chord.
+    // Frame 1: LB pressed alone may still become a chord -> nothing yet.
     i.pollGamepad();
-    expect(i.pad.dodgePressed).toBe(true);
+    expect(i.pad.dodgePressed).toBe(false);
     expect(i.pad.skillPressed).toEqual([false, false, false, false]);
 
     // Frame 2: LB held + X (2) pressed -> skill1 only, not interactPressed.

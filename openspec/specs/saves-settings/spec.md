@@ -132,3 +132,10 @@ A backup exported on the title screen SHALL hold the character list, the shared 
 #### Scenario: Restore over the running game
 - **WHEN** a backup is restored after quitting a character to the title screen
 - **THEN** the loaded game no longer saves to that slot, and starting loads the restored save
+
+### Requirement: Window without focus
+When the window loses the keyboard during play, the game SHALL pause. Menus and test mode SHALL stay as they are.
+
+#### Scenario: Another window takes the keyboard
+- **WHEN** the window loses focus while playing
+- **THEN** the flow goes to paused

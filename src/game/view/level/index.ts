@@ -424,7 +424,7 @@ export function createLevelView(
           if (s2Zones.amber_dew?.status === 'cleared' || s2Zones.amber_dew?.bossDefeated) cleared++;
         }
         const capstoneDefeated = Boolean(s2Zones?.amber_dew?.bossDefeated);
-        foundryHub.syncDiorama(cleared, capstoneDefeated, frame.dt, calm);
+        foundryHub.syncDiorama(cleared, capstoneDefeated, ctx.reducedMotion ? 0 : frame.dt, calm);
       }
       groundHazards.update(s, events, frame, calm);
       pointOfInterest?.update(s, frame, ctx.reducedMotion);

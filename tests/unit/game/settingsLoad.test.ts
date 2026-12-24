@@ -50,6 +50,7 @@ describe('loadSettings source order', () => {
 });
 
 describe('story save', () => {
+  // Scenario: Story state is a string only
   test('round trips a string and rejects any other stored value', async () => {
     await expect(storeStory('state-1')).resolves.toBe(true);
     expect(db.data.get('collex.story.v1')).toBe('state-1');
@@ -62,5 +63,24 @@ describe('story save', () => {
     db.broken = true;
     await expect(storeStory('x')).resolves.toBe(false);
     expect(await loadStory()).toBeNull();
+  });
+});
+
+describe('system contrast preference', () => {
+  const prefers = (part: string) =>
+    vi.stubGlobal('window', { matchMedia: (query: string) => ({ matches: query.includes(part) }) });
+
+  test('More contrast asked for: a first start uses the high-contrast skin, a saved choice stays', async () => {
+    prefers('prefers-contrast: more');
+    local(null);
+    expect((await loadSettings()).uiSkin).toBe('high-contrast-telemetry');
+    local(JSON.stringify({ uiSkin: 'industrial-noir' }));
+    expect((await loadSettings()).uiSkin).toBe('industrial-noir');
+  });
+
+  test('No preference keeps the normal skin', async () => {
+    prefers('nothing');
+    local(null);
+    expect((await loadSettings()).uiSkin).toBe('industrial-noir');
   });
 });

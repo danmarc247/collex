@@ -43,15 +43,19 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
-function osPrefersReducedMotion(): boolean {
+function osPrefers(query: string): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? window.matchMedia(query).matches
     : false;
 }
+const osPrefersReducedMotion = () => osPrefers('(prefers-reduced-motion: reduce)');
 
 export function defaultSettingsForEnv(): Settings {
   const reduced = osPrefersReducedMotion();
-  return { ...DEFAULT_SETTINGS, reducedMotion: reduced, reduceFlashing: reduced };
+  const uiSkin = osPrefers('(prefers-contrast: more), (forced-colors: active)')
+    ? 'high-contrast-telemetry'
+    : DEFAULT_SETTINGS.uiSkin;
+  return { ...DEFAULT_SETTINGS, uiSkin, reducedMotion: reduced, reduceFlashing: reduced };
 }
 
 export function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings {

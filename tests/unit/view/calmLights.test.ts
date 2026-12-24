@@ -149,6 +149,9 @@ describe('outposts', () => {
     const read = () => uniforms.map((u) => u.value);
     expect(moving(record((tick) => signs.update(tick / 60, true), read))).toEqual([]);
     expect(moving(record((tick) => signs.update(tick / 60), read)).length).toBeGreaterThan(0);
+    const heights = () => signs.group.children.map((sign) => sign.position.y);
+    expect(moving(record((tick) => signs.update(tick / 60, true), heights))).toEqual([]);
+    expect(moving(record((tick) => signs.update(tick / 60), heights)).length).toBeGreaterThan(0);
     signs.dispose();
   });
 

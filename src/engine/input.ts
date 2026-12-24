@@ -111,6 +111,11 @@ export function mapSkillActions(
   actions.skill4 = input.pressed('skill4') || input.pad.skillPressed[3];
 }
 
+/** LB and LT: held, they turn the face buttons into skills. */
+const CHORD = (1 << 4) | (1 << 6);
+/** A shoulder held longer than this was meant for a chord, not as a press of its own. */
+const TAP_MS = 350;
+
 export function createInput(
   target: HTMLElement,
   bindings: Bindings = DEFAULT_BINDINGS,
@@ -179,6 +184,7 @@ export function createInput(
       prevPad = held;
       // A held confirm must not attack when its click closes the menu.
       suppressedPad = held;
+      lastHeld = 0;
       if (cancelCapture || gp?.mapping !== 'standard') return menuPad(now, 0, 0, []);
       return menuPad(now, held, edges, gp.axes);
     },
@@ -205,6 +211,7 @@ export function createInput(
       if (!gp) {
         p.active = false;
         prevPad = 0;
+        lastHeld = 0;
         suppressedPad = 0;
         return;
       }
@@ -230,14 +237,19 @@ export function createInput(
       held &= ~suppressedPad;
       const edges = held & ~prevPad;
       prevPad = held;
-      const chordHeld = !!(held & ((1 << 4) | (1 << 6)));
+      const chordHeld = !!(held & CHORD);
+      // LB and LT open the skill chords, so their own press counts when they come up again without a chord.
+      if (edges & CHORD) chordSince = performance.now();
+      if (chordHeld && held & 15) chordSince = Number.NEGATIVE_INFINITY;
+      const tapped = performance.now() - chordSince < TAP_MS ? lastHeld & ~held & CHORD : 0;
+      lastHeld = held;
       p.skillPressed[0] = chordHeld && !!(edges & (1 << 2));
       p.skillPressed[1] = chordHeld && !!(edges & (1 << 3));
       p.skillPressed[2] = chordHeld && !!(edges & (1 << 1));
       p.skillPressed[3] = chordHeld && !!(edges & 1);
       // A shoulder + face chord belongs exclusively to the four skill actions.
-      const consumed = chordHeld && held & 15 ? 15 | (1 << 4) | (1 << 6) : 0;
-      const pressed = (i: number) => !!(edges & ~consumed & (1 << i));
+      const consumed = chordHeld && held & 15 ? 15 | CHORD : 0;
+      const pressed = (i: number) => !!(((edges & ~CHORD & ~consumed) | tapped) & (1 << i));
       const downNow = (i: number) => !!(held & ~consumed & (1 << i));
       p.attack = layout.attack.some(downNow);
       p.dodgePressed = layout.dodge.some(pressed);
@@ -291,6 +303,8 @@ export function createInput(
   const ac = new AbortController();
   const opts = { signal: ac.signal } as const;
   let prevPad = 0;
+  let lastHeld = 0;
+  let chordSince = Number.NEGATIVE_INFINITY;
   let orbiting = false;
 
   const press = (code: string) => {

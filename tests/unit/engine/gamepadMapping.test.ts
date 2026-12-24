@@ -76,6 +76,31 @@ describe('gamepad mapping', () => {
     expect(poll([9]).pausePressed).toBe(true);
   });
 
+  test('Edge buttons: B held across three frames presses dodge on the first only', () => {
+    expect([0, 1, 2].map(() => poll([1]).dodgePressed)).toEqual([true, false, false]);
+  });
+
+  test('Pad disconnected: the pad is inactive and all pad values are zero', () => {
+    axes = [1, -1, 1, 1];
+    poll([0, 1, 2, 3, 5, 7, 8, 9, 15]);
+    connected = false;
+    expect(poll([0, 1, 2, 3, 5, 7, 8, 9, 15])).toEqual({
+      active: false,
+      moveX: 0,
+      moveY: 0,
+      aimX: 0,
+      aimY: 0,
+      attack: false,
+      dodgePressed: false,
+      interactPressed: false,
+      stimPressed: false,
+      skillPressed: [false, false, false, false],
+      inventoryPressed: false,
+      pausePressed: false,
+      camTurn: 0,
+    });
+  });
+
   test('idle pad does not count as a user gesture', () => {
     poll();
     expect(input.gesture).toBe(false);
@@ -108,6 +133,33 @@ test('remapped buttons keep skill chords and pause independent', () => {
     skillPressed: [true, false, false, false],
     dodgePressed: false,
     interactPressed: false,
+  });
+});
+
+describe('LB is dodge and opens the skill chords', () => {
+  let now = 1000;
+  const after = (ms: number, buttons: number[]) => {
+    now += ms;
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(now);
+    const pad = { ...poll(buttons), skill: input.pad.skillPressed[0] };
+    clock.mockRestore();
+    return pad;
+  };
+
+  test('Shoulder held for a skill: neither pressing LB nor letting it go dodges', () => {
+    expect(after(0, [4]).dodgePressed).toBe(false);
+    expect(after(80, [4, 2])).toMatchObject({ skill: true, dodgePressed: false });
+    expect(after(80, [4]).dodgePressed).toBe(false);
+    expect(after(16, []).dodgePressed).toBe(false);
+    after(100, [4]);
+    expect(after(500, []).dodgePressed).toBe(false);
+  });
+
+  test('Shoulder tapped: LB dodges once when it comes up, B at once', () => {
+    after(0, [4]);
+    expect(after(90, []).dodgePressed).toBe(true);
+    expect(after(16, []).dodgePressed).toBe(false);
+    expect(after(16, [1]).dodgePressed).toBe(true);
   });
 });
 
