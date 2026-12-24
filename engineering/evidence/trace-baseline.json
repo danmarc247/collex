@@ -5,7 +5,7 @@
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 39,
+    "malformed_evidence": 40,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 0,
     "unmatched_scenario": 0
@@ -49,6 +49,7 @@
     "landmark-light-walls|malformed_evidence|landmark-light-walls [Start room clear]: missing run, revision or dated approval",
     "landmark-light-walls|malformed_evidence|landmark-light-walls [Table is complete]: missing run, revision or dated approval",
     "landmark-light-walls|malformed_evidence|landmark-light-walls [Taller than the rim]: missing run, revision or dated approval",
-    "landmark-light-walls|malformed_evidence|landmark-light-walls [Worked example, sector]: missing run, revision or dated approval"
+    "landmark-light-walls|malformed_evidence|landmark-light-walls [Worked example, sector]: missing run, revision or dated approval",
+    "remove-endless-stacks|malformed_evidence|remove-endless-stacks [Step budget with a full sector awake]: missing run, revision or dated approval"
   ]
 }

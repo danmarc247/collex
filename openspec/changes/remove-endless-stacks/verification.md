@@ -7,7 +7,7 @@
 | Hints are true | `tests/unit/game/deathHint.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Way on in a small window | `tests/browser/deathRecap.browser.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Best depth | `tests/unit/sim/stacksRemoved.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
-| Die and redeploy | `tests/e2e/death-recap.spec.ts` | Collex-64a1 | Pending: Playwright runs in the final verify |
+| Die and redeploy | `tests/e2e/death-recap.spec.ts` | Collex-64a1 | Playwright passed 2026-12-24 at a1b53d19 |
 | Command list | `tests/unit/sim/debugCommands.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Swarm | `tests/unit/sim/debugSandbox.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Item tier | `tests/unit/sim/debugSandbox.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
@@ -30,7 +30,7 @@
 | Escorts around the elite | `tests/unit/level/placement.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Elite share | `tests/unit/level/placement.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Same seed, same tactics | `tests/unit/sim/tactics.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
-| Step budget with a full sector awake | `tests/bench/sim.bench.ts` | Collex-64a1 | Pending: 7.9 ms on 2026-12-24 while the machine was overloaded (load 23 to 30), limit 4 ms; repeat on an idle machine |
+| Step budget with a full sector awake | `tests/bench/sim.bench.ts` | Collex-ezb5 | Pending: the step needs 4.9 ms or more on the busy night machine, limit 4 ms |
 | No finale elsewhere | `tests/unit/story/spec.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Other streams unchanged | `tests/unit/level/labyrinth.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
 | Round trip | `tests/unit/sim/saveRecovery.test.ts` | Collex-64a1 | Vitest passed 2026-12-24 (working tree on 6a32afdd) |
