@@ -51,15 +51,26 @@ test('words appear one after another with one tone each, and the text itself nev
   expect(tone.mock.calls.length).toBeLessThanOrEqual(WORDS);
 });
 
-test('a line is complete sooner than the same line in a conversation', async () => {
+test('a line is complete sooner than the same line in a conversation', () => {
   const row = document.createElement('div');
   row.innerHTML = `<p class="story-line">${LINE}</p>`;
   layer.append(row);
-  const typing = createDialogueTyping(row, () => {});
-  const start = performance.now();
-  typing.play(false);
-  await expect.poll(() => row.querySelector('.story-unread'), { timeout: 5000, interval: 10 }).toBeNull();
-  const spoken = performance.now() - start;
+  // Own clock: on a busy machine the real pictures come too rarely to time anything with them.
+  let draw: FrameRequestCallback | undefined;
+  const frames = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((next) => {
+    draw = next;
+    return 1;
+  });
+  let spoken = 0;
+  try {
+    createDialogueTyping(row, () => {}).play(false);
+    expect(row.querySelector('.story-unread')).not.toBeNull();
+    for (; row.querySelector('.story-unread') && spoken < 5000; spoken += 10) draw?.(spoken);
+  } finally {
+    frames.mockRestore();
+  }
+  expect(row.querySelector('.story-unread')).toBeNull();
+  expect(row.textContent).toBe(LINE);
   expect(WORDS * WORD_REVEAL.wordMs).toBeLessThan(spoken * 0.7);
 });
 
