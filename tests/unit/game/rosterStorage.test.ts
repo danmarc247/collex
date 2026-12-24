@@ -3,6 +3,7 @@ import { createTitle } from '../../../src/game/hud/menus/title';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
 import {
+  ACCOUNT_LEDGER_STORAGE_KEY,
   createCharacterInSlot,
   createEmptyRoster,
   DEFAULT_CHARACTER_CALLSIGN,
@@ -16,6 +17,7 @@ import {
   resetRoster,
   saveRoster,
   selectActiveSlot,
+  writeRosterBackupPart,
 } from '../../../src/game/rosterStorage';
 import { parseSave } from '../../../src/sim/save';
 import { CHASSIS_PROFILE_IDS } from '../../../src/sim/systems/chassisProfiles';
@@ -552,4 +554,29 @@ describe('title screen 6-slot roster UI in menus.ts', () => {
     expect(loadRoster(storage).slots[2]).toBeNull();
     expect(loadRoster(storage).activeSlotIndex).toBe(0);
   });
+});
+
+test('A backup that does not fit leaves roster and ledger as they were', () => {
+  const store = new Map<string, string>();
+  let full = false;
+  const storage: RosterStorageLike = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => {
+      if (full && k === ACCOUNT_LEDGER_STORAGE_KEY) throw new DOMException('full', 'QuotaExceededError');
+      store.set(k, v);
+    },
+    removeItem: (k) => void store.delete(k),
+  };
+  saveRoster(createCharacterInSlot(createEmptyRoster(), 0, { id: 'mine' }), storage);
+  const before = new Map(store);
+  full = true;
+  const part = {
+    roster: createCharacterInSlot(createEmptyRoster(), 2, { id: 'theirs' }),
+    ledger: { sharedScrip: 5, sharedTape: 0, sharedRedactions: 0, unlockedCodexIds: [] },
+  };
+  expect(writeRosterBackupPart(part, storage)).toBe(false);
+  expect(store).toEqual(before);
+  full = false;
+  expect(writeRosterBackupPart(part, storage)).toBe(true);
+  expect(loadRoster(storage).slots[2]?.id).toBe('theirs');
 });

@@ -83,3 +83,37 @@ A Zone run SHALL last from entering a campaign Zone until the Zone is cleared; c
 #### Scenario: Next run
 - **WHEN** a cleared Zone is entered again
 - **THEN** the seed is new and every enemy pays
+
+#### Scenario: Read with defaults
+- **WHEN** a save with paid enemies, opened containers and a resume point is read and its missing fields are filled in
+- **THEN** all three are still there
+
+### Requirement: A slot is never overwritten by an older game
+Every save of a slot SHALL store a revision that names the page that wrote it. A page SHALL replace the save only when it loaded that revision or wrote it itself, and only while the slot still belongs to the same character. Both checks SHALL be made in the same IndexedDB transaction as the write. Saves without a revision, from before 24 Dec 2026, SHALL load and be replaced as usual.
+
+#### Scenario: Two tabs
+- **WHEN** two tabs load the same character, one saves, and the other saves afterwards
+- **THEN** the second save is refused, the stored save is the first one, and the title screen shows its level
+
+#### Scenario: Replaced while waiting
+- **WHEN** a character is deleted and a new one is created in its slot while a save still waits
+- **THEN** the save is not written and the new character stays without a save
+
+#### Scenario: Overlapping saves
+- **WHEN** several saves are asked for before the first one is finished
+- **THEN** each write is started at once and the last one asked for is the one that stays
+
+### Requirement: One tab plays a character
+Where the browser has `navigator.locks`, starting a character SHALL take a lock on its slot until the page closes. A tab that does not get the lock within 1.5 seconds SHALL save nothing while it waits. A tab that may not save, for this reason or because its save is older, SHALL show a notice that says so. Without `navigator.locks` the revision check alone SHALL apply.
+
+#### Scenario: Same character in two tabs
+- **WHEN** a character is started in a second tab while the first one plays it
+- **THEN** the second tab shows the notice and saves nothing, and the first tab saves as before
+
+#### Scenario: First tab closes
+- **WHEN** the first tab closes without a newer save
+- **THEN** the second tab saves and its notice disappears
+
+#### Scenario: No lock manager
+- **WHEN** the browser has no `navigator.locks` or refuses it
+- **THEN** the character is saved as usual

@@ -1,11 +1,11 @@
 /** Rulebook progression, "When the game saves": after 12 seconds of play, and when the page is hidden. */
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createFlow } from '../../../src/game/flow';
 import { watchPage } from '../../../src/game/game/pageEvents';
 import { createSaving } from '../../../src/game/game/saving';
+import { db } from '../fixtures/idbMemory';
 
-const idb = vi.hoisted(() => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => {}) }));
-vi.mock('idb-keyval', () => ({ ...idb, setMany: async () => {}, del: async () => {}, keys: async () => [] }));
+vi.mock('idb-keyval', async () => (await import('../fixtures/idbMemory')).idbKeyval);
 
 import { createSim, destroySim } from '../../../src/sim/create';
 
@@ -13,6 +13,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
+
+beforeEach(() => db.reset());
 
 test('the character is stored once more than 12 seconds were played, then the count starts again', () => {
   const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true });
@@ -34,11 +36,11 @@ test('the character is stored once more than 12 seconds were played, then the co
     saveWarning() {},
   });
   for (let second = 0; second < 12; second++) saving.played(1);
-  expect(idb.set).not.toHaveBeenCalled();
+  expect(db.writes).toBe(0);
   saving.played(0.5);
-  expect(idb.set).toHaveBeenCalledTimes(1);
+  expect(db.writes).toBe(1);
   for (let second = 0; second < 12; second++) saving.played(1);
-  expect(idb.set).toHaveBeenCalledTimes(1);
+  expect(db.writes).toBe(1);
   destroySim(sim);
 });
 

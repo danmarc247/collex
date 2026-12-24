@@ -116,3 +116,9 @@ export function segmentsIntersect(
   if (Math.abs(o4) <= 1e-9 && onSegment(cx, cz, dx, dz, bx, bz)) return true;
   return false;
 }
+
+/** Order of two ids by code unit: the same on every machine, unlike `localeCompare`. */
+export function compareIds(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}

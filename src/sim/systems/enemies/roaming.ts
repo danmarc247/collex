@@ -13,19 +13,29 @@ import {
 import { type Room, roomAt, roomInMetres } from '../../level';
 import type { EnemyStats } from '../../tuning';
 import { cellAt } from '../../world/nav';
-import { Facing, Position } from '../../world/traits';
+import { Position } from '../../world/traits';
 import { getEnemyLiveState } from '../combat';
 import { createEnemyMap } from '../enemyMap';
-import { type EnemyExtra, must, type SimInternal } from '../internal';
+import type { EnemyExtra, SimInternal } from '../internal';
 import { enemyColumns, readEnemy, rowOf } from './columns';
 import { type EnemyRec, ID_MASK, STEP_S } from './shared';
 import { enemyStatsOf } from './species';
 import { isQuiet, wanderHome } from './wandering';
 
-type RoamingEntry =
-  | { kind: 'fixed_post'; state: FixedPostState; entrySafe: boolean }
-  | { kind: 'small_corridor'; state: SmallCorridorState; entrySafe: boolean }
-  | { kind: 'room_pack'; quiet?: boolean; state: RoomPackMemberState; entrySafe: boolean };
+/** Where a body stood free of walls without a push; it need not be asked again while it stays there. */
+interface Rest {
+  x: number;
+  z: number;
+  walkRevision: number;
+}
+interface EntryBase {
+  readonly entrySafe: boolean;
+  rest?: Rest;
+}
+export type RoamingEntry =
+  | (EntryBase & { kind: 'fixed_post'; state: FixedPostState })
+  | (EntryBase & { kind: 'small_corridor'; state: SmallCorridorState })
+  | (EntryBase & { kind: 'room_pack'; quiet?: boolean; state: RoomPackMemberState });
 
 const getRoamingMap = createEnemyMap<RoamingEntry>().ensure;
 
@@ -155,46 +165,74 @@ export function ensureRoamingEntry(
   return created;
 }
 
+type RoomPackEntry = Extract<RoamingEntry, { kind: 'room_pack' }>;
+interface PackGroup {
+  readonly entries: RoomPackEntry[];
+  readonly states: RoomPackMemberState[];
+}
+
+/* Groups of the current step. The lists are used again; `groupOf` says which of them are in use. */
+const groupOf = new Map<number, PackGroup>();
+const spareGroups: PackGroup[] = [];
+
+function join(pack: number, entry: RoomPackEntry): void {
+  let group = groupOf.get(pack);
+  if (!group) {
+    group = spareGroups.pop() ?? { entries: [], states: [] };
+    groupOf.set(pack, group);
+  }
+  group.entries.push(entry);
+  group.states.push(entry.state);
+}
+
+/** Leads the sleeping room packs of this step. Their members move in `stepAsleep`. */
 export function stepRoomPacks(sim: SimInternal, list: readonly Entity[], n: number): void {
-  const player = sim.player?.get(Position) ?? null;
-  const roomPackGroups = new Map<number, Extract<RoamingEntry, { kind: 'room_pack' }>[]>();
   if (n === 0) return;
+  const player = sim.player?.get(Position) ?? null;
+  const map = getRoamingMap(sim.world);
   const columns = enemyColumns(sim.world);
-  const { enemy } = columns;
+  const { enemy, position, facing } = columns;
+  const at = { x: 0, z: 0 };
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
     const row = rowOf(e);
     if (enemy.awake[row] || enemy.state[row] === 'dead') continue;
-    const E = readEnemy(columns, row);
     const ex = sim.enemyExtra.get(e);
     if (!ex) continue;
-    const pos = must(e.get(Position));
-    const fac = must(e.get(Facing));
-    const stats = enemyStatsOf(sim, e, E, getEnemyLiveState(sim.world, e));
-    const entry = ensureRoamingEntry(sim, e, E, stats, ex, pos, fac);
-    if (entry.kind === 'room_pack') {
-      const here = { ...entry.state, position: { x: pos.x, z: pos.z } };
-      entry.quiet = isQuiet(pos, player, entry.quiet);
-      entry.state = wanderHome(sim, e, here, player, entry.quiet);
-      let group = roomPackGroups.get(E.pack);
-      if (!group) {
-        group = [];
-        roomPackGroups.set(E.pack, group);
-      }
-      group.push(entry);
+    at.x = position.x[row] as number;
+    at.z = position.z[row] as number;
+    let entry = map.get(e);
+    if (!entry) {
+      const E = readEnemy(columns, row);
+      const stats = enemyStatsOf(sim, e, E, getEnemyLiveState(sim.world, e));
+      entry = ensureRoamingEntry(sim, e, E, stats, ex, at, { angle: facing.angle[row] as number });
     }
+    if (entry.kind !== 'room_pack') continue;
+    placeAt(entry.state, at);
+    entry.quiet = isQuiet(at, player, entry.quiet);
+    entry.state = wanderHome(sim, e, entry.state, player, entry.quiet);
+    join(enemy.pack[row] as number, entry);
   }
-  for (const group of roomPackGroups.values()) {
-    const stepped = stepRoomPack(
-      group.map((g) => g.state),
-      { playerPos: null },
-      STEP_S,
-    );
-    for (let k = 0; k < group.length; k++) {
-      const g = group[k];
-      const st = stepped[k];
-      if (!g || !st) continue;
-      g.state = g.quiet ? { ...st, velocity: { x: 0, z: 0 } } : st;
-    }
+  for (const group of groupOf.values()) {
+    stepRoomPack(group.states, NOBODY, STEP_S, true);
+    // A quiet member only turns.
+    for (const { quiet, state } of group.entries) if (quiet) stop(state);
+    group.entries.length = 0;
+    group.states.length = 0;
+    spareGroups.push(group);
   }
+  groupOf.clear();
 }
+
+const NOBODY = { playerPos: null } as const;
+
+/** Entries own their states, so the position of the body is written into them. */
+export function placeAt(state: { readonly position: { x: number; z: number } }, at: Vec2XZ): void {
+  state.position.x = at.x;
+  state.position.z = at.z;
+}
+
+function stop(state: { velocity: Vec2XZ }): void {
+  state.velocity = STILL;
+}
+const STILL: Vec2XZ = Object.freeze({ x: 0, z: 0 });

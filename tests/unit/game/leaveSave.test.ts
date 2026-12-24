@@ -1,9 +1,8 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createFlow } from '../../../src/game/flow';
 import { createSaving } from '../../../src/game/game/saving';
 
-const idb = vi.hoisted(() => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => {}) }));
-vi.mock('idb-keyval', () => ({ ...idb, setMany: async () => {}, del: async () => {}, keys: async () => [] }));
+vi.mock('idb-keyval', async () => (await import('../fixtures/idbMemory')).idbKeyval);
 
 import { type CharacterSession, persistCharacter } from '../../../src/game/characterSession';
 import { saveKeyForSlot } from '../../../src/game/storage';
@@ -14,6 +13,7 @@ import { step } from '../../../src/sim/step';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { noActions } from '../../../src/sim/world/actions';
 import { deployZone, descend, killAll } from '../fixtures/campaignRun';
+import { db } from '../fixtures/idbMemory';
 
 const session: CharacterSession = {
   plan: () => 'run',
@@ -25,6 +25,7 @@ const session: CharacterSession = {
 };
 
 const sims: SimInternal[] = [];
+beforeEach(() => db.reset());
 afterEach(() => {
   for (const sim of sims.splice(0)) destroySim(sim);
   vi.clearAllMocks();
@@ -36,16 +37,17 @@ function start(): SimInternal {
 }
 
 describe('Save on leaving and on floor change', () => {
-  test('Tab closed: the write has started before the pagehide handler returns', () => {
+  test('Tab closed: the write has started before the pagehide handler returns', async () => {
     const sim = start();
     const page = new EventTarget();
     const off = saveOnLeave(() => persistCharacter(session, () => toSave(sim), null), page);
     page.dispatchEvent(new Event('pagehide'));
     // No await in between.
-    expect(idb.set).toHaveBeenCalledWith(saveKeyForSlot(0), expect.objectContaining({ v: 2 }));
+    expect(db.writes).toBe(1);
+    await vi.waitFor(() => expect(db.data.get(saveKeyForSlot(0))).toMatchObject({ v: 2 }));
     off();
     page.dispatchEvent(new Event('pagehide'));
-    expect(idb.set).toHaveBeenCalledTimes(1);
+    expect(db.writes).toBe(1);
   });
 
   test('Next floor: the save names the Zone and floor 2', () => {
@@ -64,13 +66,16 @@ test('a failed story write retries without needing another narrator change', asy
   const narrator = {
     save: vi.fn<() => string | null>().mockReturnValueOnce('story at the gate').mockReturnValue(null),
   };
-  idb.set.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('quota'));
+  const story = 'collex:story:slot:0';
+  db.failing.add(story);
   const playing = { ...session };
   expect(await persistCharacter(playing, data, narrator)).toBe(false);
+  db.failing.clear();
   expect(await persistCharacter(playing, data, narrator)).toBe(true);
-  expect(idb.set).toHaveBeenLastCalledWith('collex:story:slot:0', 'story at the gate');
-  await persistCharacter(playing, data, narrator);
-  expect(idb.set).toHaveBeenCalledTimes(5);
+  expect(db.data.get(story)).toBe('story at the gate');
+  db.data.delete(story);
+  expect(await persistCharacter(playing, data, narrator)).toBe(true);
+  expect(db.data.has(story)).toBe(false);
 });
 test('overlapping writes start immediately and report failure streaks in request order', async () => {
   const saveWarning = vi.fn();
@@ -84,15 +89,13 @@ test('overlapping writes start immediately and report failure streaks in request
     seenBeatIds: () => new Set(),
     saveWarning,
   });
-  let rejectFirst!: (err: Error) => void;
-  const first = new Promise<void>((_, reject) => {
-    rejectFirst = reject;
-  });
-  idb.set.mockReturnValueOnce(first).mockRejectedValueOnce(new Error('quota'));
+  const release = db.hold();
+  db.failing.add(saveKeyForSlot(0));
   const writes = [saving.persist(), saving.persist(), saving.persist()];
-  expect(idb.set).toHaveBeenCalledTimes(3);
+  expect(db.writes).toBe(3);
   expect(saveWarning).not.toHaveBeenCalled();
-  rejectFirst(new Error('quota'));
+  db.failAttempts = 2;
+  release();
   await Promise.all(writes);
   expect(saveWarning.mock.calls).toEqual([[true], [false]]);
 });

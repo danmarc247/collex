@@ -31,7 +31,11 @@ export function watchFirefoxMenu(deps: {
       const key = e.button === 2 && e.shiftKey && deps.playing() ? deps.key() : null;
       if (!key) return;
       watching.abort();
-      deps.storage.setItem(STAND_KEY_HINT_SEEN, '1');
+      try {
+        deps.storage.setItem(STAND_KEY_HINT_SEEN, '1');
+      } catch {
+        // Storage is full or blocked: the note comes back on the next visit.
+      }
       deps.show(key);
     },
     { signal: watching.signal, capture: true },

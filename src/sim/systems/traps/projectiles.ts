@@ -3,7 +3,7 @@ import { clamp } from '../internal';
 import { damageCoolantConduit, damageSlagCanister } from './containers';
 import { damageCover } from './cover';
 import { applyUnitDamage } from './damage';
-import { normalizeDir, rayAabbIntersect, rayCircleIntersect } from './geometry';
+import { compareIds, normalizeDir, rayAabbIntersect, rayCircleIntersect } from './geometry';
 import { HAZARD_TUNING } from './tuning.data';
 import type { TrapSimState } from './types';
 
@@ -98,7 +98,7 @@ export function resolveProjectileShot(state: TrapSimState, shot: ProjectileShotI
     }
   }
 
-  candidates.sort((a, b) => a.t - b.t || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id));
+  candidates.sort((a, b) => a.t - b.t || compareIds(a.kind, b.kind) || compareIds(a.id, b.id));
 
   let remainingDamage = shot.damage;
   let lastCarriedDamage = 0;

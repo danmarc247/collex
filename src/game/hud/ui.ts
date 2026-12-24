@@ -118,7 +118,8 @@ export interface Ui {
   sound: HudIntents['uiSound'];
 }
 
-export function createUi(intents: HudIntents, root?: HTMLElement): Ui {
+/** `signal` ends the hover sound of `root`. */
+export function createUi(intents: HudIntents, root?: HTMLElement, signal?: AbortSignal): Ui {
   // Capture once for the whole HUD, including controls made outside this factory.
   const hover = (button: HTMLButtonElement) => {
     if (!button.disabled && button.getAttribute('aria-disabled') !== 'true') intents.uiSound('hover');
@@ -128,7 +129,7 @@ export function createUi(intents: HudIntents, root?: HTMLElement): Ui {
     (event) => {
       if (event.target instanceof HTMLButtonElement) hover(event.target);
     },
-    true,
+    { capture: true, signal },
   );
   return {
     sound: (n) => intents.uiSound(n),

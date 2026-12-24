@@ -128,7 +128,8 @@ export function executeSkillActiveStep(
         targets.push({ e, along });
       }
     }
-    targets.sort((a, b) => a.along - b.along);
+    // Everything beside the hero is equally far along: the entity decides, not the order of the query.
+    targets.sort((a, b) => a.along - b.along || (a.e as number) - (b.e as number));
     for (const t of targets) {
       if (!sim.world.has(t.e) || !t.e.has(Enemy)) continue;
       applyEnemySkillHit(sim, loadout, slot, def, t.e, rawDamage, dirX, dirZ, out);
@@ -140,7 +141,7 @@ export function executeSkillActiveStep(
           ...distanceToRaySegment(target.x, target.z, pos.x, pos.z, dirX, dirZ, effRange),
         }))
         .filter((entry) => entry.dist <= entry.target.radius + def.arc)
-        .sort((a, b) => a.along - b.along);
+        .sort((a, b) => a.along - b.along || a.target.index - b.target.index);
       for (const entry of provingTargets) {
         applyProvingSkillHit(sim, loadout, slot, def, entry.target, rawDamage, out);
       }

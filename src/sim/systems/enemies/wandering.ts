@@ -85,11 +85,11 @@ export const isQuiet = (at: Spot, player: Spot | null, braking = false): boolean
   player !== null &&
   Math.hypot(player.x - at.x, player.z - at.z) < ENEMY.wakeRange + PACK_WANDER.quiet + (braking ? 0.1 : 0);
 
-/** Moves the place in the room a sleeping member goes to; `stepRoomPack` leads it there. */
+/** Moves the place in the room a sleeping member goes to, in `m` itself; `stepRoomPack` leads it there. */
 export function wanderHome(
   sim: SimInternal,
   e: Entity,
-  m: RoomPackMemberState,
+  m: RoomPackMemberState & { homeOffset: Spot },
   player: Spot | null,
   quiet = isQuiet(m.position, player),
 ): RoomPackMemberState {
@@ -111,5 +111,6 @@ export function wanderHome(
   const homeX = point.x - m.roomCenter.x;
   const homeZ = point.z - m.roomCenter.z;
   if (homeX === m.homeOffset.x && homeZ === m.homeOffset.z) return m;
-  return { ...m, homeOffset: { x: homeX, z: homeZ } };
+  m.homeOffset = { x: homeX, z: homeZ };
+  return m;
 }

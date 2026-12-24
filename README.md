@@ -1,6 +1,6 @@
 # Collex
 
-**Build 105** (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 106** (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 

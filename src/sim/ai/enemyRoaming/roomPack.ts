@@ -9,7 +9,7 @@ import {
   rotateHeadingToward,
 } from './motion';
 import { ROAMING_STEP_S, ROAMING_TUNING } from './tuning.data';
-import type { Vec2XZ } from './types';
+import type { Mutable, Vec2XZ } from './types';
 
 export interface RoomPackMemberConfig {
   readonly id: string;
@@ -124,88 +124,102 @@ export function propagatePackAggro(
   });
 }
 
-/** Steps all `room_pack` members, enforcing territorial spacing and shared squad aggro. */
+/** Where the packmates of `m` push it, into `push`. The order of `pack` decides how the sum rounds. */
+function territorialPush(m: RoomPackMemberState, pack: readonly RoomPackMemberState[]): void {
+  const { territorialSpacingM: spacing } = m;
+  // `hypot` is slow and most packmates are far: rule those out first, with room for rounding.
+  const far = spacing * spacing * (1 + 1e-9);
+  let sepX = 0;
+  let sepZ = 0;
+  for (const other of pack) {
+    const dx = m.position.x - other.position.x;
+    const dz = m.position.z - other.position.z;
+    if (dx * dx + dz * dz > far || other.id === m.id || other.packId !== m.packId) continue;
+    const d = Math.hypot(dx, dz);
+    if (d >= spacing) continue;
+    if (d > 1e-5) {
+      const strength = ((spacing - d) / spacing) * 2.2;
+      sepX += (dx / d) * strength;
+      sepZ += (dz / d) * strength;
+    } else {
+      // Deterministic tie-breaker when two packmates occupy identical coordinates.
+      const sign = m.id < other.id ? 1 : -1;
+      sepX += sign * 1.5;
+    }
+  }
+  push.x = sepX;
+  push.z = sepZ;
+}
+
+const push = { x: 0, z: 0 };
+
+/** Sets the velocity and the heading of one member; the positions of the pack stay as they are. */
+function steerMember(
+  m: Mutable<RoomPackMemberState>,
+  pack: readonly RoomPackMemberState[],
+  dt: number,
+): void {
+  territorialPush(m, pack);
+  let goalX = 0;
+  let goalZ = 0;
+  const maxSpeed = m.phase === 'aggro' ? m.aggroSpeed : m.moveSpeed;
+
+  if (m.phase === 'aggro' && m.aggroTarget !== null) {
+    const dx = m.aggroTarget.x - m.position.x;
+    const dz = m.aggroTarget.z - m.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 0.6) {
+      goalX = (dx / d) * m.aggroSpeed;
+      goalZ = (dz / d) * m.aggroSpeed;
+    }
+  } else {
+    const hdx = m.roomCenter.x + m.homeOffset.x - m.position.x;
+    const hdz = m.roomCenter.z + m.homeOffset.z - m.position.z;
+    const hDist = Math.hypot(hdx, hdz);
+    if (hDist > 0.35) {
+      const pull = clamp(hDist, 0, 1) * m.moveSpeed * 0.65;
+      goalX += (hdx / hDist) * pull;
+      goalZ += (hdz / hDist) * pull;
+    }
+
+    const centerDx = m.position.x - m.roomCenter.x;
+    const centerDz = m.position.z - m.roomCenter.z;
+    const centerDist = Math.hypot(centerDx, centerDz);
+    if (centerDist > m.roomRadiusM * 0.85 && centerDist > 1e-5) {
+      const pull =
+        ((centerDist - m.roomRadiusM * 0.85) / m.roomRadiusM) *
+        m.moveSpeed *
+        ROAMING_TUNING.roomPackBoundaryPull;
+      goalX -= (centerDx / centerDist) * pull;
+      goalZ -= (centerDz / centerDist) * pull;
+    }
+  }
+
+  const velocity = clampVectorLength(goalX + push.x * maxSpeed, goalZ + push.z * maxSpeed, maxSpeed);
+  if (Math.hypot(velocity.x, velocity.z) > 0.05)
+    m.heading = rotateHeadingToward(m.heading, Math.atan2(velocity.z, velocity.x), m.turnRateRadPerSec * dt);
+  m.velocity = velocity;
+}
+
+/**
+ * Steps all `room_pack` members, enforcing territorial spacing and shared squad aggro. With `reuse` the
+ * caller owns `members`: they are advanced in place and returned, which saves the copies.
+ */
 export function stepRoomPack(
   members: readonly RoomPackMemberState[],
   input: RoomPackStepInput,
   dt = ROAMING_STEP_S,
+  reuse = false,
 ): RoomPackMemberState[] {
-  const propagated = propagatePackAggro(members, input);
-
-  return propagated.map((m) => {
-    let sepX = 0;
-    let sepZ = 0;
-
-    for (const other of propagated) {
-      if (other.id === m.id || other.packId !== m.packId) continue;
-      const dx = m.position.x - other.position.x;
-      const dz = m.position.z - other.position.z;
-      const d = Math.hypot(dx, dz);
-      if (d < m.territorialSpacingM) {
-        if (d > 1e-5) {
-          const push = ((m.territorialSpacingM - d) / m.territorialSpacingM) * 2.2;
-          sepX += (dx / d) * push;
-          sepZ += (dz / d) * push;
-        } else {
-          // Deterministic tie-breaker when two packmates occupy identical coordinates.
-          const sign = m.id < other.id ? 1 : -1;
-          sepX += sign * 1.5;
-        }
-      }
-    }
-
-    let goalX = 0;
-    let goalZ = 0;
-    const maxSpeed = m.phase === 'aggro' ? m.aggroSpeed : m.moveSpeed;
-
-    if (m.phase === 'aggro' && m.aggroTarget !== null) {
-      const dx = m.aggroTarget.x - m.position.x;
-      const dz = m.aggroTarget.z - m.position.z;
-      const d = Math.hypot(dx, dz);
-      if (d > 0.6) {
-        goalX = (dx / d) * m.aggroSpeed;
-        goalZ = (dz / d) * m.aggroSpeed;
-      }
-    } else {
-      const homeTarget = {
-        x: m.roomCenter.x + m.homeOffset.x,
-        z: m.roomCenter.z + m.homeOffset.z,
-      };
-      const hdx = homeTarget.x - m.position.x;
-      const hdz = homeTarget.z - m.position.z;
-      const hDist = Math.hypot(hdx, hdz);
-      if (hDist > 0.35) {
-        const pull = clamp(hDist, 0, 1) * m.moveSpeed * 0.65;
-        goalX += (hdx / hDist) * pull;
-        goalZ += (hdz / hDist) * pull;
-      }
-
-      const centerDx = m.position.x - m.roomCenter.x;
-      const centerDz = m.position.z - m.roomCenter.z;
-      const centerDist = Math.hypot(centerDx, centerDz);
-      if (centerDist > m.roomRadiusM * 0.85 && centerDist > 1e-5) {
-        const pull =
-          ((centerDist - m.roomRadiusM * 0.85) / m.roomRadiusM) *
-          m.moveSpeed *
-          ROAMING_TUNING.roomPackBoundaryPull;
-        goalX -= (centerDx / centerDist) * pull;
-        goalZ -= (centerDz / centerDist) * pull;
-      }
-    }
-
-    const combined = clampVectorLength(goalX + sepX * maxSpeed, goalZ + sepZ * maxSpeed, maxSpeed);
-    const speed = Math.hypot(combined.x, combined.z);
-    const nextHeading =
-      speed > 0.05
-        ? rotateHeadingToward(m.heading, Math.atan2(combined.z, combined.x), m.turnRateRadPerSec * dt)
-        : m.heading;
-    const nextPos = integrateVelocity(m.position, combined, dt);
-
-    return {
-      ...m,
-      position: nextPos,
-      velocity: combined,
-      heading: nextHeading,
-    };
-  });
+  // Without a player and without an alerted member there is no aggro to share.
+  const calm =
+    input.playerPos === null && !input.detectedMemberIds?.length && !members.some((m) => m.alerted);
+  const pack = calm ? members : propagatePackAggro(members, input);
+  const own = members as RoomPackMemberState[];
+  const next: Mutable<RoomPackMemberState>[] = reuse && calm ? own : pack.map((m) => ({ ...m }));
+  for (const m of next) steerMember(m, next, dt);
+  for (const m of next) m.position = integrateVelocity(m.position, m.velocity, dt);
+  if (!reuse || calm) return next;
+  for (const [i, m] of members.entries()) Object.assign(m, next[i]);
+  return own;
 }

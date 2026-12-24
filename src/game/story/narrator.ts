@@ -175,6 +175,8 @@ export interface StoryNarrator extends Narrator {
   resume(station: StationKind): boolean;
   choose(index: number): void;
   consumeFactionDeltas(): { readonly complianceDelta: number; readonly frictionDelta: number };
+  /** What answers did to the two meters that no simulation step has applied yet, for the save. */
+  unsettledFaction(): { readonly complianceDelta: number; readonly frictionDelta: number };
   factionState(): NarratorFactionSnapshot;
   collapse(): readonly NarratorLine[];
 }
@@ -223,6 +225,10 @@ export function createNarrator(
   let dirty = false;
   let pendingComplianceDelta = 0;
   let pendingFrictionDelta = 0;
+  /** Deltas handed over as a command at this tick; the next step applies them. */
+  let handedOver = { tick: -1, compliance: 0, friction: 0 };
+  let seenSim: Sim | null = null;
+  const tickNow = (): number => (seenSim ? (observeClock(seenSim)?.tick ?? -1) : -1);
   const safeNumVar = (name: string): number => {
     try {
       const value = director.variable(name);
@@ -279,6 +285,7 @@ export function createNarrator(
     return knot ? director.speakKnot(knot, ctx) : [];
   };
   const context = (sim: Sim): StoryContext | null => {
+    seenSim = sim;
     const run = observeRun(sim);
     const clock = observeClock(sim);
     if (!run || !clock) return null;
@@ -308,6 +315,8 @@ export function createNarrator(
       const ctx = context(sim);
       if (!ctx) return [];
       if (director.conversation() === null) talkStation = null;
+      // A trade can raise trust without a word being said.
+      if (events.some((e) => e.type === 'vendor' && e.action !== 'denied')) dirty = true;
       lastCompliance = ctx.compliance;
       lastFriction = ctx.friction;
       const finaleLines = finale.update(events, ctx);
@@ -426,8 +435,8 @@ export function createNarrator(
       director.choose(index);
       const nextComp = Number(director.variable('compliance') ?? prevComp);
       const nextFric = Number(director.variable('friction') ?? prevFric);
-      if (nextComp > prevComp) pendingComplianceDelta += nextComp - prevComp;
-      if (nextFric > prevFric) pendingFrictionDelta += nextFric - prevFric;
+      pendingComplianceDelta += nextComp - prevComp;
+      pendingFrictionDelta += nextFric - prevFric;
       lastCompliance = nextComp;
       lastFriction = nextFric;
       dirty = true;
@@ -437,9 +446,23 @@ export function createNarrator(
         complianceDelta: pendingComplianceDelta,
         frictionDelta: pendingFrictionDelta,
       };
+      const tick = tickNow();
+      const earlier = handedOver.tick === tick ? handedOver : { compliance: 0, friction: 0 };
+      handedOver = {
+        tick,
+        compliance: earlier.compliance + pendingComplianceDelta,
+        friction: earlier.friction + pendingFrictionDelta,
+      };
       pendingComplianceDelta = 0;
       pendingFrictionDelta = 0;
       return res;
+    },
+    unsettledFaction() {
+      const waiting = handedOver.tick === tickNow();
+      return {
+        complianceDelta: pendingComplianceDelta + (waiting ? handedOver.compliance : 0),
+        frictionDelta: pendingFrictionDelta + (waiting ? handedOver.friction : 0),
+      };
     },
     factionState() {
       return {

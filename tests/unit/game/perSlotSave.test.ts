@@ -1,17 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { db } from '../fixtures/idbMemory';
 
-const idbStore = new Map<string, unknown>();
-
-vi.mock('idb-keyval', () => ({
-  get: vi.fn(async (key: string) => idbStore.get(key)),
-  set: vi.fn(async (key: string, value: unknown) => {
-    idbStore.set(key, structuredClone(value));
-  }),
-  del: vi.fn(async (key: string) => {
-    idbStore.delete(key);
-  }),
-  keys: vi.fn(async () => Array.from(idbStore.keys())),
-}));
+vi.mock('idb-keyval', async () => (await import('../fixtures/idbMemory')).idbKeyval);
 
 import {
   createCharacterInSlot,
@@ -67,7 +57,7 @@ function makeFakeSave(level: number, zone: number, seed: number) {
 }
 
 beforeEach(() => {
-  idbStore.clear();
+  db.reset();
 });
 
 afterEach(() => {
@@ -117,8 +107,8 @@ describe('per-slot save isolation (storage.ts + rosterStorage.ts)', () => {
     // Direct per-slot reads are isolated
     expect(await loadRawSaveForSlot(0)).toEqual(saveSlot0);
     expect(await loadRawSaveForSlot(1)).toEqual(saveSlot1);
-    expect(idbStore.get('collex:save:slot:0')).toEqual(saveSlot0);
-    expect(idbStore.get('collex:save:slot:1')).toEqual(saveSlot1);
+    expect(db.data.get('collex:save:slot:0')).toEqual(saveSlot0);
+    expect(db.data.get('collex:save:slot:1')).toEqual(saveSlot1);
 
     // Active-slot loadRawSave() tracks selected slot cleanly
     expect(await loadRawSave()).toEqual(saveSlot1);
@@ -144,11 +134,11 @@ describe('per-slot save isolation (storage.ts + rosterStorage.ts)', () => {
     roster = saveRoster(deleteCharacterSlot(roster, 1), rosterStore);
     await clearSaveForSlot(1);
 
-    expect(idbStore.has('collex:save:slot:1')).toBe(false);
+    expect(db.data.has('collex:save:slot:1')).toBe(false);
     expect(await loadRawSaveForSlot(1)).toBeUndefined();
 
     // Even if stale data somehow lingered in IDB, creating a new unit in slot 1 marks it fresh
-    idbStore.set('collex:save:slot:1', oldLv11Save);
+    db.data.set('collex:save:slot:1', oldLv11Save);
     roster = saveRoster(
       createCharacterInSlot(roster, 1, {
         callsign: 'NEW-UNIT',
@@ -167,7 +157,7 @@ describe('per-slot save isolation (storage.ts + rosterStorage.ts)', () => {
 
     const legacyLv11Save = makeFakeSave(11, 3, 42);
     const slot0Lv11Save = makeFakeSave(12, 4, 101);
-    idbStore.set('collex.save.v1', legacyLv11Save);
+    db.data.set('collex.save.v1', legacyLv11Save);
 
     let roster = createCharacterInSlot(createEmptyRoster(), 0, {
       callsign: 'VET-01',
@@ -207,7 +197,7 @@ describe('per-slot save isolation (storage.ts + rosterStorage.ts)', () => {
     vi.stubGlobal('localStorage', rosterStore);
 
     const legacyLv11Save = makeFakeSave(11, 3, 99);
-    idbStore.set('collex.save.v1', legacyLv11Save);
+    db.data.set('collex.save.v1', legacyLv11Save);
 
     // Newly created Slot 0 is marked fresh -> must NOT inherit legacy save
     const freshRoster = saveRoster(
@@ -256,7 +246,7 @@ describe('per-slot save isolation (storage.ts + rosterStorage.ts)', () => {
     expect(getActiveRosterSlotIndex(rosterStore)).toBeNull();
     const save = makeFakeSave(3, 1, 7);
     await storeSave(save);
-    expect(idbStore.get('collex.save.v1')).toEqual(save);
+    expect(db.data.get('collex.save.v1')).toEqual(save);
     expect(await loadRawSave()).toEqual(save);
   });
 });

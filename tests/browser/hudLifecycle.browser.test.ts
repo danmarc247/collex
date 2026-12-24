@@ -98,3 +98,24 @@ test('20 mount cycles release global listeners and viewport observers even with 
     for (const spy of [...registrations, observe, disconnect]) spy.mockRestore();
   }
 });
+
+test('a disposed HUD plays no hover sound and leaves no open dialog', () => {
+  hud.dispose();
+  const uiSound = vi.fn();
+  const store = createHudStore();
+  store.setState({ flow: 'paused' });
+  hud = createHud(host, store, { ...intents, uiSound });
+  const resume = host.querySelector<HTMLButtonElement>('[data-testid=pause-screen] button');
+  if (!resume) throw new Error('the pause menu has no button');
+  const root = host.querySelector<HTMLElement>('[data-testid=hud-root]');
+  const pauseMenu = resume.closest<HTMLElement>('[role=dialog]');
+  resume.dispatchEvent(new MouseEvent('mouseenter'));
+  expect(uiSound).toHaveBeenCalledWith('hover');
+  hud.dispose();
+  uiSound.mockClear();
+  root?.append(resume);
+  resume.dispatchEvent(new MouseEvent('mouseenter'));
+  expect(uiSound).not.toHaveBeenCalled();
+  expect(root?.isConnected).toBe(false);
+  expect([pauseMenu?.dataset.testid, pauseMenu?.hidden]).toEqual(['pause-screen', true]);
+});

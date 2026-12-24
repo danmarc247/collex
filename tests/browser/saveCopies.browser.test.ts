@@ -7,6 +7,7 @@ import { createHud, createHudStore } from '../../src/game/hud';
 import { createCharacterInSlot, createEmptyRoster, saveRoster } from '../../src/game/rosterStorage';
 import { loadRawSave, saveKeyForSlot, storeSaveForSlot } from '../../src/game/storage';
 import type { SaveCopy } from '../../src/game/storage/copies';
+import { CLAIM_GRACE_MS, claimSlot } from '../../src/game/storage/slotClaim';
 import { createSim, destroySim } from '../../src/sim/create';
 import { parseSave, toSave } from '../../src/sim/save';
 import { step } from '../../src/sim/step';
@@ -105,4 +106,56 @@ test('Storage full and recovery: only consecutive failures warn and the next sav
     host.remove();
     destroySim(sim);
   }
+});
+
+test('Two tabs: the older game cannot overwrite the newer save, and the player is told', async () => {
+  const sim = createSim({ seed: 5, scene: 'hub', skipPrologue: true });
+  const base = toSave(sim);
+  const at = (level: number) => ({ ...base, run: { ...base.run, level } });
+  saveRoster(createCharacterInSlot(createEmptyRoster(), 0));
+  await storeSaveForSlot(0, at(3));
+  await loadRawSave();
+  // A second copy of the module is what a second tab has: the same browser storage, its own memory.
+  const path = '../../src/game/storage.ts?tab=second';
+  const second = (await import(/* @vite-ignore */ path)) as typeof import('../../src/game/storage');
+  await second.loadRawSave();
+  expect(await second.storeSaveForSlot(0, at(9))).toBe(true);
+
+  const session = createCharacterSession({ hasSave: true });
+  session.begin();
+  const saveWarning = vi.fn();
+  const saving = createSaving({
+    sim,
+    session,
+    flow: createFlow(true),
+    modules: { narrator: null },
+    useSaves: true,
+    testMode: false,
+    seenBeatIds: () => new Set(),
+    saveWarning,
+  });
+  const notice = () => document.querySelector('[data-testid=tab-notice]');
+  try {
+    expect(notice()).toBeNull();
+    await saving.persist();
+    expect(parseSave(await get(saveKeyForSlot(0)))?.run.level).toBe(9);
+    expect(notice()?.getAttribute('role')).toBe('alert');
+    expect(notice()?.textContent).toMatch(/another tab/);
+    expect(saveWarning).not.toHaveBeenCalled();
+    // After a reload this tab holds the newer save and saves again.
+    await loadRawSave();
+    await saving.persist();
+    expect(notice()).toBeNull();
+    expect(parseSave(await get(saveKeyForSlot(0)))?.run.level).toBe(1);
+  } finally {
+    notice()?.remove();
+    destroySim(sim);
+  }
+});
+
+test('One tab plays a character: the browser lock keeps a second claim out, and other slots are free', async () => {
+  const taken = vi.fn();
+  const [first, second, other] = [claimSlot(4, vi.fn()), claimSlot(4, taken), claimSlot(5, vi.fn())];
+  await vi.waitFor(() => expect(taken).toHaveBeenCalledWith(true), { timeout: CLAIM_GRACE_MS + 2000 });
+  expect([first.blocked(), second.blocked(), other.blocked()]).toEqual([false, true, false]);
 });

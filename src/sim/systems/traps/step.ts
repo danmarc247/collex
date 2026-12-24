@@ -4,7 +4,7 @@ import { stepSlagFuses } from '../slagFuse';
 import { circleCollidesWithCoverOrWall, computeRayDistance } from './collision';
 import { detonateSlagCanister } from './containers';
 import { applyUnitColdBuildup, applyUnitDamage, applyUnitShockBuildup } from './damage';
-import { segmentsIntersect } from './geometry';
+import { compareIds, segmentsIntersect } from './geometry';
 import { HAZARD_TUNING } from './tuning.data';
 import type { ArcChainTarget, ArcPylon, TrapSimEvent, TrapSimState, TrapUnit } from './types';
 
@@ -190,7 +190,8 @@ function stepArcPylons(state: TrapSimState): void {
         if (!candidate.alive || chainedSet.has(candidate.id)) continue;
         const d = Math.hypot(candidate.x - currentSource.x, candidate.z - currentSource.z);
         if (d > nearestDist) continue;
-        if (d < nearestDist - 1e-9 || (nearest && candidate.id.localeCompare(nearest.id) < 0)) {
+        // The first unit in range always counts, also one that stands exactly at the end of the range.
+        if (!nearest || d < nearestDist - 1e-9 || compareIds(candidate.id, nearest.id) < 0) {
           nearest = candidate;
           nearestDist = d;
         }

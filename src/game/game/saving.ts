@@ -5,6 +5,8 @@ import { type CharacterSession, persistCharacter, reloadAndStart } from '../char
 import { localSession } from '../contracts/simTransport';
 import type { Flow } from '../flow';
 import type { GameModules } from '../modules';
+import { claimSlot, type SlotClaim } from '../storage/slotClaim';
+import { createTabNotice } from '../storage/tabNotice';
 import { GAME } from './tuning.data';
 
 export interface Saving {
@@ -26,21 +28,41 @@ export function createSaving(deps: {
   canBegin?(): boolean;
   saveWarning(visible: boolean): void;
   seenBeatIds(): ReadonlySet<string>;
+  /** Another tab plays or has saved this character: nothing is saved from here. */
+  tabConflict?(visible: boolean): void;
 }): Saving {
-  const { sim, session, flow, modules } = deps;
+  const { sim, session, flow, modules, tabConflict = createTabNotice() } = deps;
+  let claim: SlotClaim | undefined;
+  let conflict = false;
   let sinceSave = 0;
   let failures = 0;
   let reported = Promise.resolve();
 
+  function showConflict(visible: boolean): void {
+    if (visible === conflict) return;
+    conflict = visible;
+    tabConflict(visible);
+  }
+
+  /** Holds the character for this tab from the moment it is played. */
+  function claimCharacter(): void {
+    const slot = session.saveTarget();
+    if (claim || !deps.useSaves || typeof slot !== 'number') return;
+    // Once the other tab is gone, a save finds out whether this one is still current.
+    claim = claimSlot(slot, (blocked) => (blocked ? showConflict(true) : void persist()));
+  }
+
   async function persist(): Promise<void> {
     sinceSave = 0;
-    if (!deps.useSaves) return;
+    if (!deps.useSaves || claim?.blocked()) return;
     const seen = deps.seenBeatIds();
     const data = () => localSession(sim).save(seen.size > 0 ? { seenBeatIds: [...seen] } : undefined);
     // Start the write synchronously for pagehide. Report overlapping results in request order.
     const write = persistCharacter(session, data, modules.narrator).catch(() => false);
     reported = Promise.all([reported, write]).then(([, ok]) => {
       if (ok === undefined) return;
+      showConflict(ok === 'conflict');
+      if (ok === 'conflict') return;
       const warned = failures >= 2;
       failures = ok ? 0 : failures + 1;
       const visible = failures >= 2;
@@ -60,6 +82,7 @@ export function createSaving(deps: {
       }
       if (deps.canBegin && !deps.canBegin()) return false;
       session.begin();
+      claimCharacter();
       return true;
     },
     persist,

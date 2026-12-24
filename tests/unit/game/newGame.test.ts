@@ -9,14 +9,9 @@ import { enterFinale } from '../../../src/sim/systems/finaleRuntime';
 import { isPostFinaleFreeroam, recordFinaleBossDefeated } from '../../../src/sim/systems/flowState';
 import { Clock } from '../../../src/sim/world/traits';
 import { saveAt } from '../fixtures/campaignRoute';
+import { db } from '../fixtures/idbMemory';
 
-const idb = vi.hoisted(() => new Map<string, unknown>());
-vi.mock('idb-keyval', () => ({
-  get: async (k: string) => structuredClone(idb.get(k)),
-  set: async (k: string, v: unknown) => void idb.set(k, structuredClone(v)),
-  del: async (k: string) => void idb.delete(k),
-  keys: async () => [...idb.keys()],
-}));
+vi.mock('idb-keyval', async () => (await import('../fixtures/idbMemory')).idbKeyval);
 
 import {
   type CharacterSession,
@@ -142,13 +137,15 @@ function fillUp(sim: Sim): void {
 
 const bagSize = (sim: Sim) => inventoryOf(sim).items.filter(Boolean).length;
 
+let created = 0;
+/** Every character has a creation time of its own. */
 function newUnit(slot: number): void {
-  const at = `2026-12-21T00:00:${String(idb.size + 10 + slot)}.000Z`;
+  const at = new Date(Date.parse('2026-12-21T00:00:10.000Z') + 1000 * created++).toISOString();
   saveRoster(createCharacterInSlot(loadRoster(), slot, { lastPlayedAt: at }));
 }
 
 beforeEach(() => {
-  idb.clear();
+  db.reset();
   const values = new Map<string, string>();
   const local: RosterStorageLike = {
     getItem: (k) => values.get(k) ?? null,
@@ -290,7 +287,7 @@ describe('saves stay with their character', () => {
     await save(a);
     newUnit(1);
     await save(a); // autosave, or the tab is hidden while the title screen is open
-    expect(idb.has('collex:save:slot:1')).toBe(false);
+    expect(db.data.has('collex:save:slot:1')).toBe(false);
     expect(bagSize(a.sim)).toBe(12);
   });
 
@@ -382,7 +379,7 @@ describe('saves stay with their character', () => {
 
     test('comes back for the character moved from before the roster, not for a new one in its slot', async () => {
       await slotWithEmptyStory(0, AFTER);
-      idb.set('collex.save.v1', saveWithKills(50));
+      db.data.set('collex.save.v1', saveWithKills(50));
       await storeSaveForSlot(0, saveWithKills(60));
       expect(await loadStory()).toBe('shared');
       await storeSaveForSlot(0, saveWithKills(4));

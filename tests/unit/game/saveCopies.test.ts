@@ -1,18 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { db } from '../fixtures/idbMemory';
 
-const idb = new Map<string, unknown>();
-let failCopies = false;
-
-vi.mock('idb-keyval', () => ({
-  get: async (key: string) => structuredClone(idb.get(key)),
-  set: async (key: string, value: unknown) => void idb.set(key, structuredClone(value)),
-  setMany: async (entries: [string, unknown][]) => {
-    if (failCopies) throw new DOMException('full', 'QuotaExceededError');
-    for (const [key, value] of entries) idb.set(key, structuredClone(value));
-  },
-  del: async (key: string) => void idb.delete(key),
-  keys: async () => [...idb.keys()],
-}));
+vi.mock('idb-keyval', async () => (await import('../fixtures/idbMemory')).idbKeyval);
 
 import {
   createCharacterInSlot,
@@ -49,7 +38,7 @@ const damaged = (level: number) => ({ ...saveAt(level), run: { ...template.run, 
 
 const START = Date.parse('2026-12-22T09:00:00Z');
 const key = (slot: number) => saveKeyForSlot(slot);
-const copy = (slot: number, n: 1 | 2) => idb.get(`${key(slot)}.bak${n}`) as SaveCopy | undefined;
+const copy = (slot: number, n: 1 | 2) => db.data.get(`${key(slot)}.bak${n}`) as SaveCopy | undefined;
 const levelOf = (c: SaveCopy | undefined) => parseSave(c?.save)?.run.level;
 const loadedLevel = async () => parseSave(await loadRawSave())?.run.level;
 
@@ -62,8 +51,7 @@ async function play(slot: number, level: number, seconds: number) {
 }
 
 beforeEach(() => {
-  idb.clear();
-  failCopies = false;
+  db.reset();
   vi.useFakeTimers({ toFake: ['Date'], now: START });
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const local = new Map<string, string>();
@@ -112,7 +100,7 @@ describe('Rolling backups', () => {
   test('a save that does not validate is never copied', async () => {
     await storeSaveForSlot(0, saveAt(1));
     await play(0, 2, 288);
-    idb.set(key(0), damaged(2));
+    db.data.set(key(0), damaged(2));
     await play(0, 3, 12);
     expect(levelOf(copy(0, 1))).toBe(1);
     // The next save finds a good one and takes the copy that is due.
@@ -124,7 +112,7 @@ describe('Rolling backups', () => {
     await storeSaveForSlot(0, saveAt(1));
     await play(0, 2, 312);
     const bad = copy(0, 1);
-    idb.set(`${key(0)}.bak1`, { ...bad, save: damaged(2) });
+    db.data.set(`${key(0)}.bak1`, { ...bad, save: damaged(2) });
     await play(0, 3, 312);
     expect([levelOf(copy(0, 1)), levelOf(copy(0, 2))]).toEqual([3, 1]);
   });
@@ -146,7 +134,7 @@ describe('Rolling backups', () => {
   });
 
   test('a copy that cannot be written does not hurt the save', async () => {
-    failCopies = true;
+    db.failing.add(`${key(0)}.bak1`);
     await storeSaveForSlot(0, saveAt(6));
     expect(await loadedLevel()).toBe(6);
   });
@@ -192,26 +180,26 @@ describe('Recovery from an unreadable save', () => {
   test('Restore a copy: the newest valid one is loaded', async () => {
     await storeSaveForSlot(0, saveAt(1));
     await play(0, 2, 312);
-    idb.set(key(0), damaged(3));
+    db.data.set(key(0), damaged(3));
     expect(await loadedLevel()).toBe(2);
-    idb.set(`${key(0)}.bak1`, { ...copy(0, 1), save: 'x' });
+    db.data.set(`${key(0)}.bak1`, { ...copy(0, 1), save: 'x' });
     expect(await loadedLevel()).toBe(1);
   });
 
   test('a save that vanished is restored as well', async () => {
     await storeSaveForSlot(0, saveAt(4));
-    idb.delete(key(0));
+    db.data.delete(key(0));
     expect(await loadedLevel()).toBe(4);
   });
 
   test('Nothing readable: the stored data is kept before a new run writes to the slot', async () => {
     await storeSaveForSlot(0, saveAt(4));
     const broken = damaged(4);
-    idb.set(key(0), broken);
-    idb.set(`${key(0)}.bak1`, null);
+    db.data.set(key(0), broken);
+    db.data.set(`${key(0)}.bak1`, null);
     expect(await loadRawSave()).toEqual(broken);
     await storeSaveForSlot(0, saveAt(1));
-    expect(idb.get(`${key(0)}.unreadable`)).toEqual(broken);
+    expect(db.data.get(`${key(0)}.unreadable`)).toEqual(broken);
   });
 });
 
@@ -230,7 +218,7 @@ describe('invalid saves restore the last valid character', () => {
     const broken = structuredClone(saveAt(level));
     broken.run.xp = xp;
     expect(parseSave(broken)).toBeNull();
-    idb.set(key(0), broken);
+    db.data.set(key(0), broken);
     expect(await loadedLevel()).toBe(5);
   });
   test('XP at the exact next-level boundary is invalid', async () => {
@@ -239,7 +227,7 @@ describe('invalid saves restore the last valid character', () => {
     const broken = structuredClone(saveAt(7));
     broken.run.xp = xpForLevel(7);
     expect(parseSave(broken)).toBeNull();
-    idb.set(key(0), broken);
+    db.data.set(key(0), broken);
     expect(await loadedLevel()).toBe(5);
   });
   test('duplicate bag ids trigger backup recovery', async () => {
@@ -252,7 +240,7 @@ describe('invalid saves restore the last valid character', () => {
     expect(parseSave(bad)).not.toBeNull();
     bad.inventory.items.push({ ...item });
     expect(parseSave(bad)).toBeNull();
-    idb.set(key(0), bad);
+    db.data.set(key(0), bad);
     expect(await loadedLevel()).toBe(4);
   });
   test('level seven and 55 XP restore combat health and the next threshold', async () => {
@@ -275,9 +263,9 @@ describe('invalid saves restore the last valid character', () => {
 test('a stale start-over prompt cannot reset a different character or export its backups', async () => {
   await storeSaveForSlot(0, saveAt(5));
   await storeSaveForSlot(1, saveAt(7));
-  idb.set(key(0), damaged(5));
-  idb.set(`${key(0)}.bak1`, copy(1, 1));
-  const before = structuredClone(idb);
+  db.data.set(key(0), damaged(5));
+  db.data.set(`${key(0)}.bak1`, copy(1, 1));
+  const before = structuredClone(db.data);
   const notify = vi.fn();
   await loadRawSave(undefined, notify);
   expect(notify).toHaveBeenCalledWith(
@@ -289,5 +277,5 @@ test('a stale start-over prompt cannot reset a different character or export its
   saveRoster(createCharacterInSlot(deleteCharacterSlot(loadRoster(), 0), 0, { id: 'replacement' }));
   expect(await notice.restart()).toBe(false);
   expect(loadRoster().slots[0]?.id).toBe('replacement');
-  expect(idb).toEqual(before);
+  expect(db.data).toEqual(before);
 });

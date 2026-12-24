@@ -1,14 +1,10 @@
-import { del, delMany, get, keys, set, setMany, type UseStore } from 'idb-keyval';
-import { z } from 'zod';
-import { parseBindings, parsePadBindings } from '../engine/bindings';
+import { createStore, del, delMany, get, keys, set, setMany, type UseStore } from 'idb-keyval';
 import { markUsed } from '../engine/libraryRegistry';
 import { parseSave, salvageSave } from '../sim/save';
-import { getDefaultLocalStorage } from './contracts/browserStorage';
 import { activeReview } from './contracts/reviews';
 import { registerStorageKeyLister } from './contracts/storageProbe';
-import { applyReducedMotionAttr, applyUiSkin, resolveSkinId } from './hud/skinRegistry';
-import { DEFAULT_SETTINGS, type Settings } from './hud/state';
-import { parseLootFilter } from './lootFilter';
+import { applyReducedMotionAttr, applyUiSkin } from './hud/skinRegistry';
+import type { Settings } from './hud/state';
 import {
   createCharacterInSlot,
   createEmptyRoster,
@@ -25,140 +21,26 @@ import {
 } from './rosterStorage';
 import { copyKeys, copyRemovals, createSaveCopies } from './storage/copies';
 import { type Recovery, unreadableSlot } from './storage/recovery';
+import {
+  defaultSettingsForEnv,
+  normalizeParsedSettings,
+  readUiOptionsFromLocalStorage,
+  SettingsSchema,
+  storeUiOptionsSync,
+} from './storage/settings';
+import { createSlotWriter } from './storage/slotWriter';
+
+export {
+  loadUiOptionsSync,
+  SettingsSchema,
+  storeUiOptionsSync,
+  UI_OPTIONS_STORAGE_KEY,
+} from './storage/settings';
 
 /** Persistence in localStorage (synchronous UI options) + IndexedDB (saves, story, legacy settings). */
 const SAVE_KEY = 'collex.save.v1';
 const SETTINGS_KEY = 'collex.settings.v1';
 const STORY_KEY = 'collex.story.v1';
-
-export const UI_OPTIONS_STORAGE_KEY = 'collex.uiOptions.v1';
-
-export const SettingsSchema = z.object({
-  lootFilter: z.unknown().optional().transform(parseLootFilter),
-  master: z.number().min(0).max(1).default(DEFAULT_SETTINGS.master),
-  effects: z.number().min(0).max(1).default(DEFAULT_SETTINGS.effects),
-  ambience: z.number().min(0).max(1).default(DEFAULT_SETTINGS.ambience),
-  music: z.number().min(0).max(1).default(DEFAULT_SETTINGS.music),
-  muted: z.boolean().default(DEFAULT_SETTINGS.muted),
-  shakeScale: z.number().default(DEFAULT_SETTINGS.shakeScale),
-  flashScale: z.number().default(DEFAULT_SETTINGS.flashScale),
-  reducedMotion: z.boolean().default(DEFAULT_SETTINGS.reducedMotion),
-  /** Missing in settings from before this option: then the OS preference decides, as on a first start. */
-  reduceFlashing: z.boolean().optional(),
-  subtitles: z.boolean().default(DEFAULT_SETTINGS.subtitles),
-  combatText: z.boolean().default(DEFAULT_SETTINGS.combatText),
-  paintDecay: z.enum(['off', 'slow', 'fast']).default(DEFAULT_SETTINGS.paintDecay),
-  hubNameplates: z.enum(['always', 'contextual']).default(DEFAULT_SETTINGS.hubNameplates),
-  enemyNameplates: z.boolean().default(DEFAULT_SETTINGS.enemyNameplates),
-  uiScale: z.union([z.literal('auto'), z.number().min(0.8).max(2).multipleOf(0.1)]).default('auto'),
-  textScale: z.number().min(0.5).max(2).default(DEFAULT_SETTINGS.textScale),
-  hudScale: z.number().min(0.85).max(1.3).optional(),
-  uiSkin: z.string().min(1).default(DEFAULT_SETTINGS.uiSkin),
-  compactHud: z.boolean().default(DEFAULT_SETTINGS.compactHud),
-  hudAutoFade: z.boolean().default(DEFAULT_SETTINGS.hudAutoFade),
-  minimapOpacity: z.number().min(0.2).max(1).default(DEFAULT_SETTINGS.minimapOpacity),
-  autoPickupScrip: z.boolean().default(DEFAULT_SETTINGS.autoPickupScrip),
-  quality: z.enum(['auto', 'minimal', 'low', 'mid', 'high', 'ultra']).default(DEFAULT_SETTINGS.quality),
-  bindings: z.unknown().optional(),
-  keybinds: z.unknown().optional(),
-  padBindings: z.unknown().optional().transform(parsePadBindings),
-});
-
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
-
-function osPrefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    : false;
-}
-
-function defaultSettingsForEnv(): Settings {
-  const reduced = osPrefersReducedMotion();
-  return { ...DEFAULT_SETTINGS, reducedMotion: reduced, reduceFlashing: reduced };
-}
-
-function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings {
-  const hudScale = clamp(data.hudScale ?? data.textScale, 0.85, 1.3);
-  const base: Settings = {
-    bindings: parseBindings(data.bindings ?? data.keybinds),
-    padBindings: data.padBindings,
-    lootFilter: data.lootFilter,
-    master: data.master,
-    effects: data.effects,
-    ambience: data.ambience,
-    music: data.music,
-    muted: data.muted,
-    reducedMotion: data.reducedMotion,
-    shakeScale: clamp(data.shakeScale, 0, 1),
-    flashScale: clamp(data.flashScale, 0, 1),
-    reduceFlashing: data.reduceFlashing ?? osPrefersReducedMotion(),
-    subtitles: data.subtitles,
-    combatText: data.combatText,
-    paintDecay: data.paintDecay,
-    hubNameplates: data.hubNameplates,
-    enemyNameplates: data.enemyNameplates,
-    uiScale: data.uiScale,
-    textScale: hudScale,
-    hudScale,
-    uiSkin: resolveSkinId(data.uiSkin),
-    compactHud: data.compactHud,
-    hudAutoFade: data.hudAutoFade,
-    minimapOpacity: clamp(data.minimapOpacity, 0.2, 1),
-    autoPickupScrip: data.autoPickupScrip,
-    quality: data.quality,
-  };
-  return base;
-}
-
-function resolveLocalStorage(
-  storage?: Pick<Storage, 'getItem' | 'setItem'> | null,
-): Pick<Storage, 'getItem' | 'setItem'> | null {
-  return storage === undefined ? getDefaultLocalStorage() : storage;
-}
-
-function readUiOptionsFromLocalStorage(
-  storage?: Pick<Storage, 'getItem' | 'setItem'> | null,
-): Settings | null {
-  const store = resolveLocalStorage(storage);
-  if (!store) return null;
-  try {
-    const rawText = store.getItem(UI_OPTIONS_STORAGE_KEY);
-    if (!rawText) return null;
-    const raw: unknown = JSON.parse(rawText);
-    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-    const parsed = SettingsSchema.safeParse(raw);
-    return parsed.success ? normalizeParsedSettings(parsed.data) : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Synchronously loads and validates UI options from `localStorage` (`collex.uiOptions.v1`).
- * Falls back safely to `DEFAULT_SETTINGS` when storage is missing, unavailable, or corrupted.
- */
-export function loadUiOptionsSync(storage?: Pick<Storage, 'getItem' | 'setItem'> | null): Settings {
-  return readUiOptionsFromLocalStorage(storage) ?? defaultSettingsForEnv();
-}
-
-/** Synchronously persists UI options to `localStorage` (`collex.uiOptions.v1`). */
-export function storeUiOptionsSync(
-  s: Settings,
-  storage?: Pick<Storage, 'getItem' | 'setItem'> | null,
-): boolean {
-  const store = resolveLocalStorage(storage);
-  if (!store) return false;
-  try {
-    const parsed = SettingsSchema.safeParse(s);
-    const normalized = parsed.success ? normalizeParsedSettings(parsed.data) : s;
-    store.setItem(UI_OPTIONS_STORAGE_KEY, JSON.stringify(normalized));
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 const quiet = async <T>(run: () => Promise<T>, fallback: T): Promise<T> => {
   if (activeReview) return fallback;
@@ -212,14 +94,21 @@ export function saveKeyForSlot(slotIndex: number | null): string {
 const copies = createSaveCopies({ get: (key) => get<unknown>(key), setMany: (entries) => setMany(entries) });
 let copiesOn = true;
 
+let slotStore: UseStore | undefined;
+/** The store that the functions of idb-keyval use, for transactions over several keys. */
+const writer = createSlotWriter(() => {
+  slotStore ??= createStore('keyval-store', 'keyval');
+  return slotStore;
+});
+
 /** Test mode keeps no copies. */
 export function disableSaveCopies(): void {
   copiesOn = false;
 }
 
-/** Names the character in a slot, so that its copies never reach another one. */
-function copyOwner(slotIndex: number, rosterStorage?: RosterStorageLike | null): string | null {
-  const slot = copiesOn ? loadRoster(rosterStorage).slots[slotIndex] : null;
+/** Names the character in a slot, so that its save and copies never reach another one. */
+function slotOwner(slotIndex: number, rosterStorage?: RosterStorageLike | null): string | null {
+  const slot = loadRoster(rosterStorage).slots[slotIndex];
   return slot ? `${slot.id}|${slot.lastPlayedAt}` : null;
 }
 
@@ -242,30 +131,53 @@ export async function loadRawSaveForSlot(
   return quiet<unknown>(() => get(key), undefined);
 }
 
+/** `gone`: the character was deleted. `newer`: another tab has saved it since; this save was refused. */
+export type StoreResult = 'stored' | 'failed' | 'gone' | { newer: unknown };
+
+/**
+ * Writes the save of a slot (null: the key from before slots) and, when given, its story: both or none.
+ * The write is asked for before this function returns, because the page may be closing.
+ */
+export async function storeCharacter(
+  slotIndex: number | null,
+  save: unknown,
+  story?: string | null,
+  rosterStorage?: RosterStorageLike | null,
+): Promise<StoreResult> {
+  const slotKey = saveKeyForSlot(slotIndex);
+  const owned = () => (slotIndex === null ? null : slotOwner(slotIndex, rosterStorage));
+  const owner = owned();
+  const fresh = slotIndex !== null && isSlotFreshlyCreated(slotIndex, rosterStorage);
+  const result = await quiet(
+    () =>
+      writer.write({
+        slotKey,
+        owner,
+        isOwner: () => owned() === owner,
+        save,
+        story: story ? { key: storyKeyForSlot(slotIndex), state: story } : undefined,
+      }),
+    null,
+  );
+  if (!result) return 'failed';
+  if (result.kind === 'conflict') return { newer: result.newer };
+  // Once more: it may have been replaced while the transaction was closing.
+  if (result.kind === 'gone' || owned() !== owner) return 'gone';
+  if (slotIndex === null) return 'stored';
+  markSlotHasSave(slotIndex, rosterStorage);
+  if (!owner || !copiesOn) return 'stored';
+  const previous = fresh ? undefined : result.previous;
+  const written = { slotKey, owner, previous, current: save, savedAt: Date.now() };
+  await quiet(() => copies.afterSave(written), undefined);
+  return 'stored';
+}
+
 /** Persists a raw save under a specific operative slot (0..5) and clears its freshly-created flag. */
-export async function storeSaveForSlot(
+export const storeSaveForSlot = async (
   slotIndex: number,
   data: unknown,
   rosterStorage?: RosterStorageLike | null,
-): Promise<boolean> {
-  const key = saveKeyForSlot(slotIndex);
-  const owner = copyOwner(slotIndex, rosterStorage);
-  const fresh = isSlotFreshlyCreated(slotIndex, rosterStorage);
-  // Asked for before the write below, so it still gets the old save. Nothing waits for it: a write
-  // that starts while the page closes must not come second.
-  const before = owner && !fresh ? quiet<unknown>(() => get(key), undefined) : undefined;
-  const stored = await quiet(async () => {
-    await set(key, data);
-    return true;
-  }, false);
-  // A deleted character may have been replaced while IndexedDB was writing.
-  if (!stored || owner !== copyOwner(slotIndex, rosterStorage)) return false;
-  markSlotHasSave(slotIndex, rosterStorage);
-  if (!owner) return true;
-  const written = { slotKey: key, owner, previous: await before, current: data, savedAt: Date.now() };
-  await quiet(() => copies.afterSave(written), undefined);
-  return true;
-}
+): Promise<boolean> => (await storeCharacter(slotIndex, data, null, rosterStorage)) === 'stored';
 
 /** Deletes the raw save stored for a specific operative slot (0..5) and marks any occupied slot fresh. */
 export async function clearSaveForSlot(
@@ -307,7 +219,7 @@ async function recoverSave(
   notify: ((notice: Recovery) => void) | undefined,
   rosterStorage?: RosterStorageLike | null,
 ): Promise<unknown> {
-  const owner = copyOwner(slotIndex, rosterStorage);
+  const owner = copiesOn ? slotOwner(slotIndex, rosterStorage) : null;
   if (!owner) return stored;
   const key = saveKeyForSlot(slotIndex);
   const copy = await quiet(() => copies.newest(key, owner), null);
@@ -343,7 +255,7 @@ export async function loadRawSave(
   if (isSlotFreshlyCreated(activeSlot, rosterStorage)) {
     return undefined;
   }
-  let slotSave = await quiet<unknown>(() => get(saveKeyForSlot(activeSlot)), undefined);
+  let slotSave = await quiet<unknown>(() => writer.read(saveKeyForSlot(activeSlot)), undefined);
   if (!parseSave(slotSave)) slotSave = await recoverSave(activeSlot, slotSave, notify, rosterStorage);
   if (slotSave !== undefined) {
     return slotSave;
@@ -356,11 +268,8 @@ export async function loadRawSave(
 
 /** Stores a raw save under the active roster slot when one exists, or the legacy key otherwise. */
 export async function storeSave(save: unknown, rosterStorage?: RosterStorageLike | null): Promise<boolean> {
-  const activeSlot = getActiveRosterSlotIndex(rosterStorage);
-  if (activeSlot !== null) {
-    return storeSaveForSlot(activeSlot, save, rosterStorage);
-  }
-  return quiet(() => set(SAVE_KEY, save).then(() => true), false);
+  const slot = getActiveRosterSlotIndex(rosterStorage);
+  return (await storeCharacter(slot, save, null, rosterStorage)) === 'stored';
 }
 
 /** Stored for a character that has not reached any story yet, so it gets nobody else's. */
@@ -422,24 +331,30 @@ export async function readStoredCharacter(
   return { save: save ?? null, story: await loadStoryOfSlot(slotIndex, rosterStorage) };
 }
 
-/** Replaces what all slots hold, in one transaction: either every slot is written or none. */
-export function writeStoredCharacters(characters: readonly (StoredCharacter | null)[]): Promise<void> {
+/**
+ * Replaces what all slots hold, in one transaction: either every slot is written or none. Returns the way
+ * back, for a restore that fails later on.
+ */
+export async function writeStoredCharacters(
+  characters: readonly (StoredCharacter | null)[],
+): Promise<() => Promise<void>> {
   markUsed('idb-keyval');
-  if (activeReview) return Promise.reject(new Error('Review cannot restore backups'));
-  return setMany(
-    characters.flatMap((c, slot): [string, unknown][] => [
-      [saveKeyForSlot(slot), c?.save ?? undefined],
-      [storyKeyForSlot(slot), c ? (c.story ?? NEW_STORY) : undefined],
-      ...copyRemovals(saveKeyForSlot(slot)),
-    ]),
+  if (activeReview) throw new Error('Review cannot restore backups');
+  const entries = characters.flatMap((c, slot): [string, unknown][] => [
+    [saveKeyForSlot(slot), c?.save ?? undefined],
+    [storyKeyForSlot(slot), c ? (c.story ?? NEW_STORY) : undefined],
+    ...copyRemovals(saveKeyForSlot(slot)),
+  ]);
+  const before = await Promise.all(
+    entries.map(async ([key]): Promise<[string, unknown]> => [key, await get<unknown>(key)]),
   );
+  await setMany(entries);
+  return () => setMany(before);
 }
 
-/** Lists all keys in the default IndexedDB store (used by the Library Lab). */
+/** Lists all keys in the default IndexedDB store (used by the Library Lab); none when storage is blocked. */
 export function listStorageKeys(): Promise<IDBValidKey[]> {
-  markUsed('idb-keyval');
-  if (activeReview) return Promise.resolve([]);
-  return keys();
+  return quiet<IDBValidKey[]>(() => keys(), []);
 }
 
 registerStorageKeyLister(listStorageKeys);

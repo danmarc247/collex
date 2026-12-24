@@ -435,64 +435,26 @@ export function isSlotFreshlyCreated(slotIndex: number, storage?: RosterStorageL
   return loadRoster(storage).slots[slotIndex]?.fresh === true;
 }
 
-/** Marks an occupied slot as freshly created so it will never inherit a legacy or stale save. */
-export function markSlotFreshlyCreated(
+function setSlotFresh(
   slotIndex: number,
+  fresh: boolean,
   storage?: RosterStorageLike | null,
 ): CharacterRosterState {
   assertValidSlotIndex(slotIndex);
   const roster = loadRoster(storage);
-  const existing = roster.slots[slotIndex];
-  if (!existing || existing.fresh === true) {
-    return roster;
-  }
-  const nextSlots = roster.slots.map((entry, idx) =>
-    idx === slotIndex && entry
-      ? {
-          ...cloneSlot(entry),
-          fresh: true,
-        }
-      : entry
-        ? cloneSlot(entry)
-        : null,
-  );
-  return persistRoster(
-    {
-      schemaVersion: ROSTER_SCHEMA_VERSION,
-      activeSlotIndex: roster.activeSlotIndex,
-      slots: nextSlots,
-    },
-    storage,
-  );
+  const slot = roster.slots[slotIndex];
+  if (!slot || (slot.fresh === true) === fresh) return roster;
+  const slots = roster.slots.map((entry, i) => (i === slotIndex && entry ? { ...entry, fresh } : entry));
+  return persistRoster({ ...roster, slots }, storage);
 }
 
+/** Marks an occupied slot as freshly created so it will never inherit a legacy or stale save. */
+export const markSlotFreshlyCreated = (slotIndex: number, storage?: RosterStorageLike | null) =>
+  setSlotFresh(slotIndex, true, storage);
+
 /** Clears the freshly-created flag on an occupied slot once its own run save has been persisted. */
-export function markSlotHasSave(slotIndex: number, storage?: RosterStorageLike | null): CharacterRosterState {
-  assertValidSlotIndex(slotIndex);
-  const roster = loadRoster(storage);
-  const existing = roster.slots[slotIndex];
-  if (existing?.fresh !== true) {
-    return roster;
-  }
-  const nextSlots = roster.slots.map((entry, idx) =>
-    idx === slotIndex && entry
-      ? {
-          ...cloneSlot(entry),
-          fresh: false,
-        }
-      : entry
-        ? cloneSlot(entry)
-        : null,
-  );
-  return persistRoster(
-    {
-      schemaVersion: ROSTER_SCHEMA_VERSION,
-      activeSlotIndex: roster.activeSlotIndex,
-      slots: nextSlots,
-    },
-    storage,
-  );
-}
+export const markSlotHasSave = (slotIndex: number, storage?: RosterStorageLike | null) =>
+  setSlotFresh(slotIndex, false, storage);
 
 /** Copies a character’s class, level and cleared sectors into its slot, which the title screen shows. */
 export function recordSlotProgress(
@@ -658,10 +620,28 @@ export function parseRosterBackupPart(raw: unknown): RosterBackupPart | null {
   };
 }
 
-/** Replaces the stored roster and ledger. False when the storage did not take them. */
+/** Replaces the stored roster and ledger. False when the storage did not take both; it then keeps the old ones. */
 export function writeRosterBackupPart(part: RosterBackupPart, storage?: RosterStorageLike | null): boolean {
-  persistRoster(part.roster, storage);
-  saveAccountLedger(part.ledger, storage);
-  const names = (r: CharacterRosterState) => r.slots.map((s) => s && `${s.id}|${s.lastPlayedAt}`).join();
-  return names(loadRoster(storage)) === names(part.roster);
+  const target = storage === undefined ? getDefaultLocalStorage() : storage;
+  if (!target) return false;
+  try {
+    const before = [ROSTER_STORAGE_KEY, ACCOUNT_LEDGER_STORAGE_KEY].map((key) => ({
+      key,
+      value: target.getItem(key),
+    }));
+    persistRoster(part.roster, target);
+    const ledger = saveAccountLedger(part.ledger, target);
+    const names = (r: CharacterRosterState) => r.slots.map((s) => s && `${s.id}|${s.lastPlayedAt}`).join();
+    const stored =
+      names(loadRoster(target)) === names(part.roster) &&
+      JSON.stringify(loadAccountLedger(target)) === JSON.stringify(ledger);
+    if (stored) return true;
+    for (const { key, value } of before) {
+      if (value === null) target.removeItem?.(key);
+      else target.setItem(key, value);
+    }
+  } catch {
+    // Blocked storage took nothing, so there is nothing to put back.
+  }
+  return false;
 }

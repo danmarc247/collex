@@ -64,3 +64,29 @@ test('The hint names the key that is bound now, never Shift', () => {
   expect(secondStandKey(['KeyG', 'ShiftLeft'])).toBe('G');
   expect(secondStandKey(['ShiftLeft'])).toBeNull();
 });
+
+test('storage that is full still shows the hint, once, and throws nothing', () => {
+  const show = vi.fn();
+  watchFirefoxMenu({
+    userAgent: FIREFOX,
+    storage: {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+    },
+    playing: () => true,
+    key: () => 'R',
+    show,
+  });
+  const failed = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const uncaught: unknown[] = [];
+  const onError = (e: unknown) => uncaught.push(e);
+  process.on('uncaughtException', onError);
+  press(2, true);
+  press(2, true);
+  process.off('uncaughtException', onError);
+  failed.mockRestore();
+  expect(show.mock.calls).toEqual([['R']]);
+  expect(uncaught).toEqual([]);
+});

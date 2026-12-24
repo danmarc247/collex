@@ -2,7 +2,7 @@
 
 import { clamp, distXZ, moveToward, normalizeAngleRad, rotateHeadingToward } from './motion';
 import { ROAMING_STEP_S, ROAMING_TUNING } from './tuning.data';
-import type { Vec2XZ } from './types';
+import type { Mutable, Vec2XZ } from './types';
 
 export interface FixedPostConfig {
   readonly anchor: Vec2XZ;
@@ -78,11 +78,15 @@ export function createFixedPostState(config: FixedPostConfig): FixedPostState {
   };
 }
 
-/** Advances a `fixed_post` enemy for one fixed simulation step. */
+/**
+ * Advances a `fixed_post` enemy for one fixed simulation step. `into` receives the next state; a caller
+ * that owns `state` passes it again and saves the copy.
+ */
 export function stepFixedPost(
   state: FixedPostState,
   input: FixedPostStepInput,
   dt = ROAMING_STEP_S,
+  into?: FixedPostState,
 ): FixedPostStepResult {
   const anchorDistBefore = distXZ(state.position, state.anchor);
   const target = input.target;
@@ -152,15 +156,13 @@ export function stepFixedPost(
     }
   }
 
-  const nextState: FixedPostState = {
-    ...state,
-    phase,
-    position: nextPos,
-    velocity: nextVel,
-    heading: nextHeading,
-    scanPhase: nextScanPhase,
-    disengaged,
-  };
+  const nextState: Mutable<FixedPostState> = into ?? { ...state };
+  nextState.phase = phase;
+  nextState.position = nextPos;
+  nextState.velocity = nextVel;
+  nextState.heading = nextHeading;
+  nextState.scanPhase = nextScanPhase;
+  nextState.disengaged = disengaged;
 
   return {
     state: nextState,

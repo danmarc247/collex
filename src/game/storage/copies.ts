@@ -1,4 +1,5 @@
 import { parseSave } from '../../sim/save';
+import { revisionKey } from './slotWriter';
 
 /**
  * Rolling copies of the save of one character slot. Each copy names the character it belongs to, so it
@@ -51,9 +52,9 @@ export interface SaveCopies {
 export const copyKeys = (slotKey: string) => [`${slotKey}.bak1`, `${slotKey}.bak2`] as const;
 const playKey = (slotKey: string) => `${slotKey}.play`;
 
-/** Entries that remove the copies of a slot, for a write that replaces the slot as well. */
+/** Entries that remove the copies of a slot and its revision, for a write that replaces the slot as well. */
 export const copyRemovals = (slotKey: string): [string, unknown][] =>
-  [...copyKeys(slotKey), playKey(slotKey)].map((key) => [key, undefined]);
+  [...copyKeys(slotKey), playKey(slotKey), revisionKey(slotKey)].map((key) => [key, undefined]);
 
 const ownedBy = <T extends { owner: string }>(raw: unknown, owner: string): T | null =>
   typeof raw === 'object' && raw !== null && (raw as T).owner === owner ? (raw as T) : null;

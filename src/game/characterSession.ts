@@ -1,4 +1,4 @@
-import type { ExtendedSaveData } from '../sim/save';
+import { type ExtendedSaveData, parseSave } from '../sim/save';
 import {
   type CharacterSlot,
   getActiveSlot,
@@ -6,7 +6,7 @@ import {
   type RosterStorageLike,
   recordSlotProgress,
 } from './rosterStorage';
-import { NEW_STORY, storeSave, storeSaveForSlot, storeStory } from './storage';
+import { NEW_STORY, storeCharacter } from './storage';
 
 /** Which character the running game holds, and what the title screen's buttons may do with it. */
 
@@ -91,37 +91,58 @@ export function createCharacterSession(opts: {
 // The narrator returns only changes. Keep unsaved story text for the next autosave.
 const pendingStory = new WeakMap<CharacterSession, string>();
 
+/** What a save needs from the narrator. */
+interface SavedNarrator {
+  save(): string | null;
+  /** What answers did to the two meters that the simulation has not run yet. */
+  unsettledFaction?(): { readonly complianceDelta: number; readonly frictionDelta: number };
+}
+
+const progressOf = (save: ExtendedSaveData) => ({
+  chassisProfile: save.chassisProfile,
+  unitLevel: save.run.level,
+  sectorClearedCount: save.run.sectorsCleared,
+});
+
+/** The story already knows the answer, so the save must hold what the answer did. */
+function settleAnswers(run: ExtendedSaveData['run'], narrator: SavedNarrator | null | undefined): void {
+  const open = narrator?.unsettledFaction?.();
+  if (!open) return;
+  const rating = (value: number) => Math.max(0, Math.min(100, value));
+  run.compliance = rating(run.compliance + open.complianceDelta);
+  run.friction = rating(run.friction + open.frictionDelta);
+}
+
 /**
- * Saves the running character: game state, title screen level and story. The narrator returns null when
- * nothing was told since its last save; the stored story then stays as it is.
+ * Saves the running character: game state, title screen level and story, taken at the same moment and
+ * written together. The narrator returns null when nothing changed since its last save; the stored story
+ * then stays as it is. `conflict`: another tab has saved the character since, and nothing was written.
  */
 export async function persistCharacter(
   session: CharacterSession,
   data: () => ExtendedSaveData,
-  narrator: { save(): string | null } | null | undefined,
-): Promise<boolean | undefined> {
+  narrator: SavedNarrator | null | undefined,
+): Promise<boolean | 'conflict' | undefined> {
   const target = session.saveTarget();
   if (target === 'none') return;
   const save = data();
-  const writes: Promise<boolean>[] = [target === null ? storeSave(save) : storeSaveForSlot(target, save)];
-  session.recordProgress({
-    chassisProfile: save.chassisProfile,
-    unitLevel: save.run.level,
-    sectorClearedCount: save.run.sectorsCleared,
-  });
+  settleAnswers(save.run, narrator);
   // A slot can still hold the story of its last owner, so a new character's first save replaces it.
   const first = session.takeFirstSave();
   const story = narrator?.save() ?? (first ? NEW_STORY : pendingStory.get(session));
-  if (story) {
-    pendingStory.set(session, story);
-    writes.push(
-      storeStory(story, target).then((stored) => {
-        if (stored && pendingStory.get(session) === story) pendingStory.delete(session);
-        return stored;
-      }),
-    );
+  if (story) pendingStory.set(session, story);
+  const write = storeCharacter(target, save, story);
+  session.recordProgress(progressOf(save));
+  const result = await write;
+  if (result === 'gone') return;
+  if (result === 'failed') return false;
+  if (result === 'stored') {
+    if (pendingStory.get(session) === story) pendingStory.delete(session);
+    return true;
   }
-  return (await Promise.all(writes)).every(Boolean);
+  const newer = parseSave(result.newer);
+  if (newer) session.recordProgress(progressOf(newer));
+  return 'conflict';
 }
 
 const START_KEY = 'collex:start-after-reload';

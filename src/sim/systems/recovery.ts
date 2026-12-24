@@ -10,7 +10,8 @@ export function inventoryWithRecovery(sim: Sim, inv: InventoryState): InventoryS
   const shelf = [...(inv.recovery ?? [])];
   const ground = Array.from(sim.world.query(Drop), (e) => e.get(Drop))
     .filter((d) => d?.what === 'item' && d.item && d.item.tier >= 3)
-    .sort((a, b) => (b?.age ?? 0) - (a?.age ?? 0));
+    // Oldest first. Item ids count up, so they settle a tie; the order of the query depends on past removals.
+    .sort((a, b) => (b?.age ?? 0) - (a?.age ?? 0) || (a?.item?.id ?? 0) - (b?.item?.id ?? 0));
   for (const drop of ground) {
     const item = drop?.item;
     if (!item || shelf.some((i) => i.id === item.id)) continue;

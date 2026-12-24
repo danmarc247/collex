@@ -1,60 +1,102 @@
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
+import { entityIndex, HEX_R } from '../core';
 import { Tile } from '../level';
 import { ENEMY, PROPS, RIFLE_STILL } from '../tuning';
 import { Paint } from '../world/events';
 import { cellAt } from '../world/nav';
-import { Body, Enemy, Position, Projectile, PropEntity, Velocity } from '../world/traits';
+import { Body, Decoy, Enemy, Position, Projectile, type ProjectileKind, Velocity } from '../world/traits';
 import { damageEnemy, hitProvingTarget, hurtPlayer } from './combat';
 import { deflectsProjectile } from './combatHooks';
 import { describeEnemy } from './damageHistory';
 import { FINALE_ARENA } from './finaleTuning';
+import { getWorldFloorHazardsState } from './floorHazardState';
 import { strikeHazardAt } from './hazardStrikes';
 import { must, type SimInternal } from './internal';
 import { splatBlob } from './paint';
+import { EnemyIndex, PropIndex } from './projectilesIndex';
 import { damageProp } from './props';
 import { bounceShot, columnStops, harnessBlocks, relicShotHit } from './relics';
 import { shieldStops } from './supportRoles';
+import type { TrapSimState } from './trapsAndDestructibles';
 
 const STEP_S = 1 / 60;
+/** Two points of one hexagonal cell are never farther apart. */
+const CELL_SPAN = 2 * HEX_R;
+const UNKNOWN = { id: 'unknown' } as const;
 
-function sourceOf(sim: SimInternal, id: number): Entity | null {
-  for (const e of sim.world.query(Enemy)) if ((e as number) === id) return e;
-  return null;
+const enemies = new EnemyIndex();
+const props = new PropIndex();
+
+/** True when a canister or a pipe that still holds is in reach: only then a shot can strike one. */
+function hazardInReach(state: TrapSimState | null, x: number, z: number, radius: number): boolean {
+  if (!state) return false;
+  const reach = PROPS.hitRadius + radius;
+  for (const c of state.slagCanisters) if (!c.detonated && Math.hypot(c.x - x, c.z - z) <= reach) return true;
+  for (const c of state.coolantConduits)
+    if (!c.ruptured && Math.hypot(c.x - x, c.z - z) <= reach) return true;
+  return false;
 }
 
-function breakables(sim: SimInternal) {
-  const out: { e: Entity; x: number; z: number; cell: number }[] = [];
-  for (const e of sim.world.query(PropEntity, Position)) {
-    const p = must(e.get(Position));
-    out.push({ e, x: p.x, z: p.z, cell: cellAt(sim.nav, p.x, p.z) });
-  }
-  return out;
+/** Share of its damage that a rifle round deals to `t`. */
+function roundScale(sim: SimInternal, t: Entity): number {
+  const enemy = t.get(Enemy);
+  if (enemy?.kind === 'understudy') return RIFLE_STILL.bossRoundScale;
+  if (enemy?.pack === FINALE_ARENA.operativePack && sim.level.zoneId === FINALE_ARENA.zoneId)
+    return FINALE_ARENA.operativeRoundScale;
+  return 1;
 }
 
 /** Moves projectiles, resolves hits against walls, bodies and props. */
 export function projectileStep(sim: SimInternal): void {
+  const { world } = sim;
+  const shots = world.query(Projectile, Position, Velocity);
+  if (shots.length === 0) return;
   const pe = sim.player;
-  let props: { e: Entity; x: number; z: number; cell: number }[] | null = null;
-  for (const e of sim.world.query(Projectile, Position, Velocity)) {
-    if (!sim.world.has(e)) continue;
-    const pr = must(e.get(Projectile));
-    const ex = sim.projExtra.get(e);
-    const pos = must(e.get(Position));
-    pr.ttl--;
-    if (ex && !pr.fromPlayer && !ex.by && sim.world.has(ex.source as Entity))
-      ex.by = describeEnemy(sim, ex.source as Entity);
-    const cause = { kind: 'projectile', source: ex?.by ?? { id: 'unknown' } } as const;
+  const shot = getStore(world, Projectile);
+  const position = getStore(world, Position);
+  const velocity = getStore(world, Velocity);
+  const hazards = getWorldFloorHazardsState(sim);
+  const pos = { x: 0, z: 0 };
+  const vel = { x: 0, z: 0 };
+  let propsReady = false;
+  /** The enemy index is out of date: something was hit since it was filled. */
+  let stale = true;
+  /**
+   * An entity went away since the last query. koota takes removed entities out of its lists at the next
+   * query, all at once, and the order it leaves behind depends on that moment. So there is one query for
+   * each removal, even when its result is not needed.
+   */
+  let removed = false;
+  const commitRemovals = () => {
+    if (removed || stale) world.query(Decoy);
+    removed = false;
+  };
 
-    if (pr.kind === 'canister') {
+  for (const e of shots) {
+    if (!world.has(e)) continue;
+    const row = entityIndex(e as number);
+    const kind = shot.kind[row] as ProjectileKind;
+    const fromPlayer = shot.fromPlayer[row] as boolean;
+    const radius = shot.radius[row] as number;
+    let damage = shot.damage[row] as number;
+    const ttl = (shot.ttl[row] as number) - 1;
+    const ex = sim.projExtra.get(e);
+    pos.x = position.x[row] as number;
+    pos.z = position.z[row] as number;
+    if (ex && !fromPlayer && !ex.by && world.has(ex.source as Entity))
+      ex.by = describeEnemy(sim, ex.source as Entity);
+
+    if (kind === 'canister') {
       const total = ex?.total ?? ENEMY.canisterSteps;
-      const t = 1 - pr.ttl / total;
+      const t = 1 - ttl / total;
       const sx = ex?.sx ?? pos.x;
       const sz = ex?.sz ?? pos.z;
       pos.x = sx + ((ex?.tx ?? pos.x) - sx) * t;
       pos.z = sz + ((ex?.tz ?? pos.z) - sz) * t;
-      e.set(Position, pos);
-      if (pr.ttl > 0) {
-        e.set(Projectile, pr);
+      position.x[row] = pos.x;
+      position.z[row] = pos.z;
+      if (ttl > 0) {
+        shot.ttl[row] = ttl;
         continue;
       }
       splatBlob(sim, pos.x, pos.z, ENEMY.canisterPool, Paint.OCHRE);
@@ -63,19 +105,22 @@ export function projectileStep(sim: SimInternal): void {
         const r = must(pe.get(Body)).radius;
         const inPool = Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ENEMY.canisterPool + r;
         if (inPool && !harnessBlocks(sim, pos.x, pos.z)) {
-          hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null, {
+          stale = true;
+          hurtPlayer(sim, damage, pos.x, pos.z, 0.4, null, {
             attackerLevel: ex?.level,
             gapLevel: ex?.gapLevel,
-            cause,
+            cause: { kind: 'projectile', source: ex?.by ?? UNKNOWN },
           });
         }
       }
       sim.projExtra.delete(e);
       e.destroy();
+      removed = true;
       continue;
     }
 
-    const vel = must(e.get(Velocity));
+    vel.x = velocity.x[row] as number;
+    vel.z = velocity.z[row] as number;
     const travel = Math.hypot(vel.x, vel.z) * STEP_S;
     const n = Math.max(1, Math.ceil(travel / 0.25));
     let dead = false;
@@ -84,61 +129,79 @@ export function projectileStep(sim: SimInternal): void {
       pos.z += (vel.z * STEP_S) / n;
       const c = cellAt(sim.nav, pos.x, pos.z);
       if (c < 0 || sim.level.tiles[c] === Tile.WALL) {
-        if (pr.fromPlayer && bounceShot(sim, ex, pos, vel, STEP_S / n)) {
-          e.set(Velocity, vel);
+        if (fromPlayer && bounceShot(sim, ex, pos, vel, STEP_S / n)) {
+          velocity.x[row] = vel.x;
+          velocity.z[row] = vel.z;
           continue;
         }
         dead = true;
         break;
       }
-      if (pr.fromPlayer) {
+      if (fromPlayer) {
         // Breakable props in reach (or occupying this blocked cell) take the hit;
         // piercing rounds shatter them without stopping or spending pierce.
-        if (!props) props = breakables(sim);
+        if (!propsReady) {
+          props.fill(sim);
+          propsReady = true;
+          removed = false;
+        }
         const piercing = (ex?.pierce ?? 0) > 0;
-        for (const q of props) {
-          if (!sim.world.has(q.e) || ex?.hits.includes(q.e)) continue;
-          const inReach = Math.hypot(q.x - pos.x, q.z - pos.z) <= PROPS.hitRadius + pr.radius;
-          const sameBlockedCell = sim.nav.walk[c] !== 1 && q.cell === c;
+        const reach = PROPS.hitRadius + radius;
+        const near = props.grid.near(pos.x, pos.z, Math.max(reach, CELL_SPAN) + 1e-6);
+        for (let k = 0; k < near; k++) {
+          const i = props.grid.hits[k] as number;
+          const q = props.list[i] as Entity;
+          if (!world.has(q) || ex?.hits.includes(q)) continue;
+          const qx = props.grid.xs[i] as number;
+          const qz = props.grid.zs[i] as number;
+          const inReach = Math.hypot(qx - pos.x, qz - pos.z) <= reach;
+          const sameBlockedCell = sim.nav.walk[c] !== 1 && cellAt(sim.nav, qx, qz) === c;
           if (inReach || sameBlockedCell) {
-            damageProp(sim, q.e, pr.damage);
+            stale = true;
+            damageProp(sim, q, damage);
             if (piercing) {
-              ex?.hits.push(q.e);
+              ex?.hits.push(q);
               continue;
             }
             dead = true;
             break;
           }
         }
-        if (dead || strikeHazardAt(sim, pos.x, pos.z, pr.radius, pr.damage) || sim.nav.walk[c] !== 1) {
+        if (dead) break;
+        if (
+          hazardInReach(hazards, pos.x, pos.z, radius) &&
+          strikeHazardAt(sim, pos.x, pos.z, radius, damage)
+        ) {
+          stale = true;
           dead = true;
           break;
         }
-        for (const t of sim.world.query(Enemy, Position, Body)) {
-          if (ex?.hits.includes(t)) continue;
-          // An earlier kill of this round can splash a later entry to death.
-          const tp = t.get(Position);
-          const tr = t.get(Body)?.radius;
-          if (!tp || tr === undefined) continue;
-          if ((tp.x - pos.x) ** 2 + (tp.z - pos.z) ** 2 > (tr + pr.radius) ** 2) continue;
+        if (sim.nav.walk[c] !== 1) {
+          dead = true;
+          break;
+        }
+        if (stale) {
+          enemies.fill(sim);
+          stale = false;
+          removed = false;
+        } else commitRemovals();
+        let at = enemies.firstTouch(pos.x, pos.z, radius, ex?.hits);
+        for (; at >= 0; at = enemies.nextTouch(at + 1, pos.x, pos.z, radius, ex?.hits)) {
+          const t = enemies.list[at] as Entity;
+          const tp = must(t.get(Position));
+          stale = true;
           if (shieldStops(sim, t, vel, ex?.stagger ?? 0)) {
             dead = true;
             break;
           }
-          if (deflectsProjectile(sim, t, { projectile: e, damage: pr.damage, x: pos.x, z: pos.z, vel })) {
+          if (deflectsProjectile(sim, t, { projectile: e, damage, x: pos.x, z: pos.z, vel })) {
             ex?.hits.push(t);
-            e.set(Velocity, vel);
+            velocity.x[row] = vel.x;
+            velocity.z[row] = vel.z;
             break;
           }
           const len = Math.hypot(vel.x, vel.z) || 1;
-          let scale = 1;
-          if (pr.kind === 'round') {
-            const enemy = t.get(Enemy);
-            if (enemy?.kind === 'understudy') scale = RIFLE_STILL.bossRoundScale;
-            else if (enemy?.pack === FINALE_ARENA.operativePack && sim.level.zoneId === FINALE_ARENA.zoneId)
-              scale = FINALE_ARENA.operativeRoundScale;
-          }
-          damageEnemy(sim, t, pr.damage * scale, {
+          damageEnemy(sim, t, damage * (kind === 'round' ? roundScale(sim, t) : 1), {
             crit: true,
             dirX: vel.x / len,
             dirZ: vel.z / len,
@@ -147,12 +210,12 @@ export function projectileStep(sim: SimInternal): void {
             armorShare: ex?.armorShare,
             leech: true,
           });
-          relicShotHit(sim, t, pr.kind, tp);
+          relicShotHit(sim, t, kind, tp);
           if (ex) {
             ex.hits.push(t);
             if (ex.pierce > 0) {
               ex.pierce--;
-              if (pr.kind === 'round') pr.damage *= RIFLE_STILL.piercedRoundScale;
+              if (kind === 'round') damage *= RIFLE_STILL.piercedRoundScale;
               continue;
             }
           }
@@ -162,10 +225,11 @@ export function projectileStep(sim: SimInternal): void {
         if (!dead && sim.provingBay) {
           for (const target of sim.provingBay.targets) {
             if (ex?.provingHits?.includes(target.id)) continue;
-            if ((target.x - pos.x) ** 2 + (target.z - pos.z) ** 2 > (target.radius + pr.radius) ** 2) {
+            if ((target.x - pos.x) ** 2 + (target.z - pos.z) ** 2 > (target.radius + radius) ** 2) {
               continue;
             }
-            hitProvingTarget(sim, target, pr.damage, {
+            stale = true;
+            hitProvingTarget(sim, target, damage, {
               crit: true,
               stagger: ex?.stagger ?? 0,
               leech: true,
@@ -175,7 +239,7 @@ export function projectileStep(sim: SimInternal): void {
               ex.provingHits.push(target.id);
               if (ex.pierce > 0) {
                 ex.pierce--;
-                if (pr.kind === 'round') pr.damage *= RIFLE_STILL.piercedRoundScale;
+                if (kind === 'round') damage *= RIFLE_STILL.piercedRoundScale;
                 continue;
               }
             }
@@ -184,34 +248,45 @@ export function projectileStep(sim: SimInternal): void {
           }
         }
       } else if (pe) {
-        if (sim.nav.walk[c] !== 1 || columnStops(sim, pos.x, pos.z, pr.radius)) {
+        if (sim.nav.walk[c] !== 1 || columnStops(sim, pos.x, pos.z, radius)) {
           dead = true;
           break;
         }
         const pp = must(pe.get(Position));
         const r = must(pe.get(Body)).radius;
-        if ((pp.x - pos.x) ** 2 + (pp.z - pos.z) ** 2 <= (r + pr.radius) ** 2) {
+        if ((pp.x - pos.x) ** 2 + (pp.z - pos.z) ** 2 <= (r + radius) ** 2) {
           // Iframes let a zap pass through.
-          const src = ex && sim.p.effects.has('missed_mark') ? sourceOf(sim, ex.source) : null;
+          let src: Entity | null = null;
+          if (ex && sim.p.effects.has('missed_mark')) {
+            commitRemovals();
+            const from = ex.source as Entity;
+            if (world.has(from) && from.has(Enemy)) src = from;
+          }
+          stale = true;
           if (
             harnessBlocks(sim, pos.x, pos.z) ||
-            hurtPlayer(sim, pr.damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {
+            hurtPlayer(sim, damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {
               isProjectile: true,
               attackerLevel: ex?.level,
               gapLevel: ex?.gapLevel,
-              cause,
+              cause: { kind: 'projectile', source: ex?.by ?? UNKNOWN },
             })
           )
             dead = true;
         }
       }
     }
-    if (dead || pr.ttl <= 0) {
+    if (dead || ttl <= 0) {
       sim.projExtra.delete(e);
       e.destroy();
+      removed = true;
       continue;
     }
-    e.set(Projectile, pr);
-    e.set(Position, pos);
+    shot.ttl[row] = ttl;
+    shot.damage[row] = damage;
+    position.x[row] = pos.x;
+    position.z[row] = pos.z;
   }
+  enemies.clear();
+  props.clear();
 }

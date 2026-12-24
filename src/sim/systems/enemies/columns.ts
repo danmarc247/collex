@@ -39,6 +39,22 @@ export function readEnemy({ enemy: c }: EnemyColumns, row: number): EnemyRec {
   };
 }
 
+/** `readEnemy` into a record that the caller uses again. */
+export function readEnemyInto({ enemy: c }: EnemyColumns, row: number, E: EnemyRec): void {
+  E.kind = c.kind[row] as EnemyRec['kind'];
+  E.state = c.state[row] as EnemyRec['state'];
+  E.stateSteps = c.stateSteps[row] as number;
+  E.pack = c.pack[row] as number;
+  E.elite = c.elite[row] as boolean;
+  E.level = c.level[row] as number;
+  E.awake = c.awake[row] as boolean;
+  E.fragile = c.fragile[row] as boolean;
+  E.stagger = c.stagger[row] as number;
+  E.attackCooldown = c.attackCooldown[row] as number;
+  E.speed = c.speed[row] as number;
+  E.attack = c.attack[row] as number;
+}
+
 export function writeEnemy({ enemy: c }: EnemyColumns, row: number, E: EnemyRec): void {
   c.kind[row] = E.kind;
   c.state[row] = E.state;

@@ -67,12 +67,20 @@ export async function importSaveBackup(
   const slots = part.roster.slots.map((slot, i) =>
     slot ? { ...slot, lastPlayedAt, fresh: characters[i]?.save === null } : null,
   );
+  let undo: () => Promise<void>;
   try {
-    await writeStoredCharacters(characters);
+    undo = await writeStoredCharacters(characters);
   } catch {
     throw new BackupError('STORAGE IS BLOCKED OR FULL // NOTHING CHANGED');
   }
   if (!writeRosterBackupPart({ ...part, roster: { ...part.roster, slots } }, rosterStorage)) {
-    throw new BackupError('STORAGE IS BLOCKED OR FULL // RESTORE INCOMPLETE');
+    // The old roster still stands, so the old saves must stand with it.
+    const undone = await undo().then(
+      () => true,
+      () => false,
+    );
+    throw new BackupError(
+      `STORAGE IS BLOCKED OR FULL // ${undone ? 'NOTHING CHANGED' : 'RESTORE INCOMPLETE'}`,
+    );
   }
 }

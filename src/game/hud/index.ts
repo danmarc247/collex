@@ -67,12 +67,12 @@ export function createHud(
   outpostCallbacks?: OutpostPanelCallbacks,
 ): Hud {
   const el = h('div', { class: 'hud', 'data-testid': 'hud-root', 'data-overlay': 'none' });
-  const ui = createUi(intents, el);
+  const ac = new AbortController();
+  const ui = createUi(intents, el, ac.signal);
   root.append(el);
   const showSaveWarning = createSaveWarning(el);
 
   const overlay = createOverlayController();
-  const ac = new AbortController();
   const syncPresentation = bindRootPresentation(el, ac.signal);
   const capture = captureOverlayInput(ac.signal);
 
@@ -425,6 +425,8 @@ export function createHud(
         skillLoadoutPanel.dispose();
         outpost.dispose();
         debugAtlas.dispose();
+        pause.dispose();
+        for (const part of [dead, worldMap, stationPanel, debugAtlas]) part.dialog.dispose();
         for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
         el.remove();
       }

@@ -142,4 +142,20 @@ describe('Save backup', () => {
     await expect(importSaveBackup(JSON.stringify(backup))).rejects.toThrow(/BLOCKED OR FULL/);
     expect(await state()).toBe(before);
   });
+
+  test('A roster that cannot be written takes the restored saves back', async () => {
+    await threeCharacters();
+    const backup = await exportSaveBackup();
+    await storeSaveForSlot(0, playedSave(9));
+    const before = JSON.stringify(await get(saveKeyForSlot(0)));
+    const full = {
+      getItem: (key: string) => localStorage.getItem(key),
+      setItem() {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+      removeItem() {},
+    };
+    await expect(importSaveBackup(backup, full)).rejects.toThrow(/NOTHING CHANGED/);
+    expect(JSON.stringify(await get(saveKeyForSlot(0)))).toBe(before);
+  });
 });

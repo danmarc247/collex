@@ -13,6 +13,10 @@ The game SHALL persist data in IndexedDB under the keys `collex.save.v1` (run), 
 - **WHEN** IndexedDB throws on read or write (private mode)
 - **THEN** reads return nothing, writes are ignored and the game starts a fresh run with default settings
 
+#### Scenario: Keys cannot be listed
+- **WHEN** the browser refuses to list the storage keys (private mode)
+- **THEN** the list is empty and nothing is thrown
+
 #### Scenario: Story state is a string only
 - **WHEN** the stored value under `collex.story.v1` is not a string
 - **THEN** it is treated as no story state
@@ -74,6 +78,16 @@ A save SHALL be JSON with `v` 2, the seed, the inventory, the run counters, the 
 
 ### Requirement: When the game saves
 The game SHALL write the run save (and the story state when the narrator has one) every 12 seconds of play, after every floor change, when the tab becomes hidden, on `pagehide` and when the game is disposed. A hidden tab during play SHALL also pause the game. Test mode SHALL never load or write saves.
+
+The save and the story SHALL be taken at the same moment and written in one transaction: both are stored or neither. What an answer in a talk did to compliance and friction SHALL be in the save even when no simulation step has applied it yet.
+
+#### Scenario: Story cannot be written
+- **WHEN** the story of a save cannot be written
+- **THEN** the stored save stays the old one too, and the next save writes both
+
+#### Scenario: Answer not applied yet
+- **WHEN** the page closes after an answer and before the next simulation step
+- **THEN** the save holds the changed compliance and friction, limited to 0 to 100
 
 #### Scenario: Autosave interval
 - **WHEN** 12 seconds of play pass outside test mode

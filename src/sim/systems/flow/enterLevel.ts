@@ -29,6 +29,7 @@ import { cancelActiveSkill, getSkillLoadout } from '../skills';
 import { setSupportRole, supportState } from '../supportRoles/state';
 import { foundryZoneFor, isFoundryGround } from '../zones/foundryGround';
 import { getCampaignZoneEffectiveLevel, restockLevel, sceneLevel, vendorStock } from './campaign';
+import { clearFloorStores } from './clearFloorStores';
 import { ensurePlayer, refreshStats } from './playerStats';
 import { ensureSector1State } from './sector1/state';
 import { ensureSector2State, requireSector2Ops } from './sector2/state';
@@ -59,6 +60,7 @@ export function enterLevel(
 ): void {
   const world = sim.world;
   recoverFloor(sim, inventory(world));
+  clearFloorStores(sim);
   for (const e of world.query(Position)) if (e !== sim.player) e.destroy();
   sim.enemyExtra.clear();
   sim.projExtra.clear();

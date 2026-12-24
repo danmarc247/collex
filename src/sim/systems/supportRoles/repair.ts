@@ -1,8 +1,9 @@
 /** The repairer: restores the health of one hurt ally in sight. Losing health interrupts it. */
-import type { Entity } from 'koota';
+import { type Entity, getStore, type World } from 'koota';
 import { SUPPORT } from '../../enemies';
 import { lineOfSight } from '../../world/nav';
 import { Enemy, Health, Position } from '../../world/traits';
+import { rowOf } from '../enemies/columns';
 import type { EnemyRec } from '../enemies/shared';
 import { emit, must, type SimInternal } from '../internal';
 import { type SupportOf, supportState } from './state';
@@ -10,31 +11,51 @@ import { type SupportOf, supportState } from './state';
 const { range, healPerSecond, interruptSteps, searchEvery } = SUPPORT.repairer;
 const HEAL_SHARE = healPerSecond / 60;
 
-const isBoss = (sim: SimInternal, e: Entity, E: EnemyRec): boolean =>
-  E.kind === 'understudy' || !!sim.sector2EntityMeta?.[e as number]?.isBoss;
+/** Live columns of what a repairer asks about its allies. */
+const allyColumns = (world: World) => ({
+  enemy: getStore(world, Enemy),
+  health: getStore(world, Health),
+  position: getStore(world, Position),
+});
+type AllyColumns = ReturnType<typeof allyColumns>;
 
-function repairable(sim: SimInternal, self: Entity, ally: Entity, pos: { x: number; z: number }): boolean {
-  if (ally === self || !sim.world.has(ally)) return false;
-  const A = ally.get(Enemy);
-  const h = ally.get(Health);
-  const at = ally.get(Position);
-  if (!A || !h || !at || A.elite || isBoss(sim, ally, A)) return false;
-  if (h.hp <= 0 || h.hp >= h.max || supportState(sim.world, ally)?.role === 'repairer') return false;
-  return Math.hypot(at.x - pos.x, at.z - pos.z) <= range;
+/** `ally` is alive and has all three traits. Its health comes first: most allies are not hurt. */
+function repairable(
+  sim: SimInternal,
+  self: Entity,
+  ally: Entity,
+  { enemy, health, position }: AllyColumns,
+  pos: { x: number; z: number },
+): boolean {
+  const row = rowOf(ally);
+  const hp = health.hp[row] as number;
+  if (hp <= 0 || hp >= (health.max[row] as number) || ally === self) return false;
+  if (Math.hypot((position.x[row] as number) - pos.x, (position.z[row] as number) - pos.z) > range)
+    return false;
+  if (enemy.elite[row] || enemy.kind[row] === 'understudy') return false;
+  if (sim.sector2EntityMeta?.[ally as number]?.isBoss) return false;
+  return supportState(sim.world, ally)?.role !== 'repairer';
 }
+
+const stands = (sim: SimInternal, ally: Entity): boolean =>
+  sim.world.has(ally) && ally.has(Enemy) && ally.has(Health) && ally.has(Position);
 
 /** The most hurt ally in reach. */
 function findAlly(sim: SimInternal, self: Entity, pos: { x: number; z: number }): Entity | null {
   let best: Entity | null = null;
   let least = 1;
-  for (const ally of sim.world.query(Enemy, Health, Position)) {
-    if (!repairable(sim, self, ally, pos)) continue;
-    const h = must(ally.get(Health));
-    if (h.hp / h.max >= least) continue;
-    const at = must(ally.get(Position));
-    if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, at.x, at.z)) continue;
+  const allies = sim.world.query(Enemy, Health, Position);
+  const columns = allyColumns(sim.world);
+  const { health, position } = columns;
+  for (const ally of allies) {
+    if (!repairable(sim, self, ally, columns, pos)) continue;
+    const row = rowOf(ally);
+    const share = (health.hp[row] as number) / (health.max[row] as number);
+    if (share >= least) continue;
+    if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, position.x[row] as number, position.z[row] as number))
+      continue;
     best = ally;
-    least = h.hp / h.max;
+    least = share;
   }
   return best;
 }
@@ -59,7 +80,8 @@ export function stepRepairer(
   }
   const due = st.searchIn === 0;
   st.searchIn = due ? searchEvery - 1 : st.searchIn - 1;
-  if (st.ally !== null && !repairable(sim, e, st.ally, pos)) st.ally = null;
+  if (st.ally !== null && !(stands(sim, st.ally) && repairable(sim, e, st.ally, allyColumns(sim.world), pos)))
+    st.ally = null;
   if (st.ally !== null && due) {
     const at = must(st.ally.get(Position));
     if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, at.x, at.z)) st.ally = null;

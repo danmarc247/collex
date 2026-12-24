@@ -178,5 +178,9 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     finaleBossDefeated,
     outpostServices,
     outpost2Hub,
+    // Absent without an open Zone run: there is no default to fill in.
+    ...(save.paidEnemies ? { paidEnemies: structuredClone(save.paidEnemies) } : {}),
+    ...(save.zoneRuns ? { zoneRuns: structuredClone(save.zoneRuns) } : {}),
+    ...(save.resume ? { resume: { ...save.resume } } : {}),
   };
 }

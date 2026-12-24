@@ -233,6 +233,14 @@ The director SHALL be deterministic for a seed: the same seed and the same calls
 - **WHEN** a director with chapter 2 open after one choice is saved and loaded into another
 - **THEN** `conversation()` of the copy equals the original, and the same next choice gives the same result and the same `knowledge`
 
+#### Scenario: Trade without a remark
+- **WHEN** the merchant is traded with four times and no line is said
+- **THEN** the narrator has a new state to save, and it holds the raised trust
+
+#### Scenario: Answer that lowers a meter
+- **WHEN** an answer lowers compliance or friction in ink
+- **THEN** the simulation receives the loss, like it receives a gain
+
 ### Requirement: Endings
 The finale (chapter 16) SHALL branch on friction. With friction below 15 the only choice SHALL be to raise the halberd, leading to ending `renewal` (chapter 17). With friction 15 or more the choices SHALL be raise the halberd (`renewal`) or do not swing, which leads to a final choice of last words. All three refusals SHALL converge on the Collapse; `renewal` SHALL end in chapter 17 with no Collapse.
 
