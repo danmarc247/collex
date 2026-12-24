@@ -14,11 +14,23 @@ let hud: HTMLElement;
 let layer: HTMLElement;
 let reveal: WordReveal;
 const tone = vi.fn();
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const seen = (el: Element) =>
-  [...el.querySelectorAll('.said-word')].filter((w) => Number(getComputedStyle(w).opacity) > 0.5).length;
+/** Longer than any text here needs, with the fade of its last word. */
+const DONE = 2000;
+/**
+ * How many words show `ms` after the text began. The fades are set to that moment: a busy machine
+ * may draw no picture for seconds, and then they stand still.
+ */
+const seenAt = (el: Element, ms: number) =>
+  [...el.querySelectorAll('.said-word')].filter((word) => {
+    for (const fade of word.getAnimations()) {
+      fade.pause();
+      fade.currentTime = ms;
+    }
+    return Number(getComputedStyle(word).opacity) > 0.5;
+  }).length;
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   tone.mockClear();
   hud = document.createElement('div');
   hud.className = 'hud';
@@ -31,6 +43,7 @@ beforeEach(() => {
 afterEach(() => {
   reveal.dispose();
   hud.remove();
+  vi.useRealTimers();
 });
 function text(line = LINE): HTMLElement {
   const el = document.createElement('p');
@@ -39,16 +52,23 @@ function text(line = LINE): HTMLElement {
   return el;
 }
 
-test('words appear one after another with one tone each, and the text itself never changes', async () => {
+test('words appear one after another with one tone each, and the text itself never changes', () => {
   const el = text();
   const height = el.getBoundingClientRect().height;
   reveal.say(el);
   expect(el.textContent).toBe(LINE);
   expect(el.getBoundingClientRect().height).toBe(height);
-  expect(seen(el)).toBeLessThan(WORDS);
-  await expect.poll(() => seen(el), { timeout: 3000 }).toBe(WORDS);
-  await expect.poll(() => tone.mock.calls.length, { timeout: 1000 }).toBeGreaterThan(WORDS / 2);
-  expect(tone.mock.calls.length).toBeLessThanOrEqual(WORDS);
+  expect(el.classList.contains('said-waiting')).toBe(false);
+  expect(seenAt(el, 0)).toBe(0);
+  const third = seenAt(el, 3 * WORD_REVEAL.wordMs);
+  expect(third).toBeGreaterThan(0);
+  expect(third).toBeLessThan(WORDS);
+  expect(seenAt(el, DONE)).toBe(WORDS);
+  vi.advanceTimersByTime(3 * WORD_REVEAL.wordMs);
+  expect(tone.mock.calls.length).toBeGreaterThan(0);
+  expect(tone.mock.calls.length).toBeLessThan(WORDS);
+  vi.advanceTimersByTime(DONE);
+  expect(tone).toHaveBeenCalledTimes(WORDS);
 });
 
 test('a line is complete sooner than the same line in a conversation', () => {
@@ -88,33 +108,37 @@ test('a long text speeds up, and a second text waits for the first', () => {
   expect(at(second, 0)).toBeLessThanOrEqual(WORD_REVEAL.waitMs);
 });
 
-test('a covered text waits in silence and starts when it can be seen', async () => {
+test('a covered text waits in silence and starts when it can be seen', () => {
   layer.style.visibility = 'hidden';
   const el = text();
   reveal.say(el);
-  await wait(300);
+  vi.advanceTimersByTime(DONE);
   expect(tone).not.toHaveBeenCalled();
+  expect(el.classList.contains('said-waiting')).toBe(true);
   layer.style.visibility = '';
-  await expect.poll(() => seen(el), { timeout: 3000 }).toBe(WORDS);
-  expect(tone).toHaveBeenCalled();
+  vi.advanceTimersByTime(DONE);
+  expect(el.classList.contains('said-waiting')).toBe(false);
+  expect(seenAt(el, DONE)).toBe(WORDS);
+  expect(tone).toHaveBeenCalledTimes(WORDS);
 });
 
-test('reduced motion shows the text at once and stays silent', async () => {
+test('reduced motion shows the text at once and stays silent', () => {
   hud.classList.add('reduced-motion');
   const el = text();
   reveal.say(el);
   expect(el.querySelector('.said-word')).toBeNull();
-  await wait(150);
+  vi.advanceTimersByTime(DONE);
   expect(tone).not.toHaveBeenCalled();
 });
 
-test('a text that is taken away falls silent', async () => {
+test('a text that is taken away falls silent', () => {
   const el = text();
   reveal.say(el);
-  await expect.poll(() => tone.mock.calls.length).toBeGreaterThan(0);
-  el.remove();
+  vi.advanceTimersByTime(2 * WORD_REVEAL.wordMs);
   const heard = tone.mock.calls.length;
-  await wait(250);
+  expect(heard).toBeGreaterThan(0);
+  el.remove();
+  vi.advanceTimersByTime(DONE);
   expect(tone.mock.calls.length).toBe(heard);
 });
 
@@ -142,9 +166,12 @@ test('story lines and the loading title use it; the speaker is there from the st
 
   const loading = createZonePreloadOverlay(true, tone);
   tone.mockClear();
-  await loading.show('SODIUM LIGHTBOX');
+  const shown = loading.show('SODIUM LIGHTBOX');
+  await vi.advanceTimersByTimeAsync(DONE);
+  await shown;
   const title = document.querySelector('[data-testid="zone-preload-destination"]');
   expect(title?.textContent).toBe('SODIUM LIGHTBOX');
-  await expect.poll(() => tone.mock.calls.length).toBe(2);
+  vi.advanceTimersByTime(DONE);
+  expect(tone).toHaveBeenCalledTimes(2);
   loading.dispose();
 });
