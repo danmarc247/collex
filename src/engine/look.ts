@@ -27,6 +27,7 @@ import { glowAbove } from './glow';
 import { type GradeParams, NEUTRAL_GRADE } from './grade';
 import { createGradeNode } from './gradeNode';
 import type { Quality } from './quality';
+import { createShaderKeeper } from './shaderKeeper';
 
 /**
  * The one place that sets tone mapping, exposure, shadow type and the post stack.
@@ -82,6 +83,8 @@ export interface PostControls {
   collapseSnap: number;
   /** Elapsed collapse time in seconds (drives prism corridor motion). */
   collapseTime: number;
+  /** 0..1, the calm Collapse's fade to black. */
+  collapseFade?: number;
   /** Temporarily dip renderer exposure during climax power-dip/VFX beats (0 restores LOOK.exposure). */
   setClimaxExposureDip?(amount: number): void;
 }
@@ -129,6 +132,7 @@ export function createPipeline(
   const uCollapse = uniform(0);
   const uCollapseSnap = uniform(0);
   const uCollapseTime = uniform(0);
+  const uCollapseFade = uniform(0);
 
   const grade = quality.grade === false ? null : createGradeNode(quality.bloom);
   let current = NEUTRAL_GRADE;
@@ -233,7 +237,8 @@ export function createPipeline(
         .add(vec3(0.96, 0.96, 0.97).mul(slit.mul(1.8)))
         .add(silverTrace.mul(corridor).mul(phaseB.mul(1.4)));
       const overexposed = bleached.add(vec3(0.96, 0.96, 0.97).mul(phaseC.mul(phaseC).mul(5.5)));
-      color.assign(mix(color, overexposed, smoothstep(0.0, 0.01, cProg)));
+      const shown = mix(color, overexposed, smoothstep(0.0, 0.01, cProg));
+      color.assign(shown.mul(float(1).sub(uCollapseFade)));
     });
 
     // The Snap: hairline cyan streak shrinking to a single pixel dot, then pure #000000.
@@ -288,6 +293,7 @@ export function createPipeline(
     collapseTime: 0,
     setClimaxExposureDip,
   };
+  const shaders = createShaderKeeper(renderer);
   let warmed = false;
   return {
     controls,
@@ -311,8 +317,12 @@ export function createPipeline(
           await new Promise(requestAnimationFrame);
           p.render();
         }
-      } finally {
+        shaders.keep();
         warmed = true;
+      } catch (reason) {
+        // No frame may follow, so nothing else would bring the canvas back.
+        renderer.domElement.style.opacity = '';
+        throw reason;
       }
     },
     render: () => {
@@ -330,6 +340,7 @@ export function createPipeline(
       uCollapse.value = controls.collapse;
       uCollapseSnap.value = controls.collapseSnap;
       uCollapseTime.value = controls.collapseTime;
+      uCollapseFade.value = controls.collapseFade ?? 0;
       const wantEffect = uShift.value > 0 || controls.collapse > 0 || controls.collapseSnap > 0;
       (wantEffect ? effectPipeline : restPipeline).render();
       if (warmed) renderer.domElement.style.opacity = '';

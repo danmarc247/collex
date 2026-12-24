@@ -274,7 +274,7 @@ The input layer SHALL ignore key events from text fields, selects and text areas
 - **THEN** no context menu opens and the right button counts as held
 
 ### Requirement: Pointer aim on the ground
-The aim point SHALL be the intersection of the ray through the pointer with the ground plane (y = 0). When the ray does not meet the ground (pointer above the horizon in a low view) the previous aim point SHALL stay. The minimap SHALL rotate with the camera azimuth so that screen up stays up.
+The aim point SHALL be the intersection of the ray through the pointer with the ground plane (y = 0). When the ray does not meet the ground (pointer above the horizon in a low view) the previous aim point SHALL stay. Without a pointer in use the aim point SHALL lie ahead of the player. The minimap SHALL rotate with the camera azimuth so that screen up stays up.
 
 #### Scenario: Centre of the screen
 - **WHEN** the pointer is at the centre of the canvas with the default camera following a player at (10, 10)
@@ -289,5 +289,9 @@ The aim point SHALL be the intersection of the ray through the pointer with the 
 - **THEN** the minimap rotates by the same angle
 
 #### Scenario: Outside the canvas
-- **WHEN** the pointer leaves the canvas
-- **THEN** the aim point stays where it was and the pointer is flagged as outside
+- **WHEN** the pointer leaves the canvas and the right stick rests
+- **THEN** the pointer is flagged as outside and the aim point lies 6 m ahead of the player in the direction he faces
+
+#### Scenario: Gamepad in hand
+- **WHEN** the player moves or attacks with the gamepad while the mouse rests over the canvas
+- **THEN** the aim point lies 6 m ahead of the player until the right stick is deflected or the mouse is moved or clicked

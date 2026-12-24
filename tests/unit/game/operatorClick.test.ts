@@ -16,7 +16,7 @@ function setup() {
     held: () => false,
     pressed: () => false,
     pointer: { inside: true, x: 0, y: 0 },
-    pad: { aimX: 0, aimY: 0, camTurn: 0, moveX: 0, moveY: 0 },
+    pad: { aimX: 0, aimY: 0, camTurn: 0, moveX: 0, moveY: 0, skillPressed: [] },
     leftHeld: false,
     leftPressed: false,
     orbitDrag: 0,
@@ -35,7 +35,7 @@ function setup() {
   };
   const player = createPlayerInput({
     sim,
-    hero: { focus },
+    hero: { focus, pose: () => null },
     input,
     rig,
     openNearStation,

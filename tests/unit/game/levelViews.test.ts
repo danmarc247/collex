@@ -289,6 +289,57 @@ describe('level change', () => {
     expect(ready.dispose).toHaveBeenCalledTimes(1);
   }, 1500);
 
+  test('the game stands still until the journey is over, not only until the views are built', async () => {
+    const { levels } = setup();
+    const seen: boolean[] = [];
+    const finish = log.push.bind(log);
+    log.push = (...names) => {
+      if (names[0] === 'screen off') seen.push(levels.rebuilding);
+      return finish(...names);
+    };
+    await levels.travel('SECTOR I');
+    expect(seen).toEqual([true]);
+    expect(levels.rebuilding).toBe(false);
+  });
+
+  test('a second journey waits for the first and then runs', async () => {
+    const { levels } = setup();
+    const first = levels.travel('SECTOR I', say('work 1'));
+    const second = levels.travel('SECTOR II', say('work 2'));
+    await Promise.all([first, second]);
+    const order = ['work 1', 'warm', 'screen off', 'work 2'];
+    expect(log.filter((x) => order.includes(x))).toEqual([...order, 'warm', 'screen off']);
+    expect(log.filter((x) => x === 'make view')).toHaveLength(2);
+    expect(log.filter((x) => x === 'dispose view')).toHaveLength(1);
+    expect(levels).toMatchObject({ rebuilding: false, travelling: false });
+  });
+
+  test('a build during a build replaces it and leaves no view behind', async () => {
+    const { levels } = setup();
+    const view = { update: vi.fn(), dispose: vi.fn() };
+    let resolve!: () => void;
+    const ready = new Promise<void>((r) => {
+      resolve = r;
+    });
+    let made = 0;
+    const first = levels.build([
+      async () => {
+        made++;
+        await ready;
+        return view;
+      },
+    ]);
+    const second = levels.build();
+    expect(levels.rebuilding).toBe(true);
+    resolve();
+    await Promise.all([first, second]);
+    expect(made).toBe(2);
+    expect(view.dispose).toHaveBeenCalledTimes(1);
+    levels.dispose();
+    expect(view.dispose).toHaveBeenCalledTimes(2);
+    expect(levels.rebuilding).toBe(false);
+  });
+
   test('nothing travels after dispose', async () => {
     const { levels } = setup();
     levels.dispose();

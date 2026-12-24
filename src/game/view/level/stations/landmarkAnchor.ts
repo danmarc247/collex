@@ -361,19 +361,20 @@ function pickFocalTarget(level: Level): { room: Room | null; x: number; z: numbe
   return { room: null, x: level.exit.x, z: level.exit.z };
 }
 
-function minDistanceTo(
+/** Whether any point lies closer than `min`. */
+function anyCloser(
   x: number,
   z: number,
+  min: number,
   pts: readonly { readonly x: number; readonly z: number }[],
-): number {
-  let minD = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i];
-    if (!p) continue;
-    const d = Math.hypot(x - p.x, z - p.z);
-    if (d < minD) minD = d;
+): boolean {
+  if (min <= 0) return false;
+  for (const p of pts) {
+    const dx = x - p.x;
+    const dz = z - p.z;
+    if (Math.abs(dx) < min && Math.abs(dz) < min && Math.hypot(dx, dz) < min) return true;
   }
-  return minD;
+  return false;
 }
 
 /**
@@ -402,9 +403,6 @@ export function resolveLandmarkPlacement(level: Level): LandmarkPlacement | null
         hexToWorld(col, row, tmp);
         const dStart = Math.hypot(tmp.x - level.start.x, tmp.z - level.start.z);
         if (dStart < minStartDist) continue;
-        if (minDistanceTo(tmp.x, tmp.z, level.stations) < minStationDist) continue;
-        if (minDistanceTo(tmp.x, tmp.z, level.props) < minPropDist) continue;
-        if (minDistanceTo(tmp.x, tmp.z, level.spawns) < minSpawnDist) continue;
 
         let floorNeighbors = 0;
         let wallNeighbors = 0;
@@ -429,14 +427,13 @@ export function resolveLandmarkPlacement(level: Level): LandmarkPlacement | null
         if (floorNeighbors >= 3) score += 2.0;
         else if (floorNeighbors <= 1) score -= 4.0;
 
-        if (score > bestScore) {
-          bestScore = score;
-          best = {
-            x: tmp.x,
-            z: tmp.z,
-            rotY: Math.atan2(focal.x - tmp.x, focal.z - tmp.z),
-          };
-        }
+        // Only a better cell is worth the walk through all props.
+        if (score <= bestScore) continue;
+        if (anyCloser(tmp.x, tmp.z, minStationDist, level.stations)) continue;
+        if (anyCloser(tmp.x, tmp.z, minPropDist, level.props)) continue;
+        if (anyCloser(tmp.x, tmp.z, minSpawnDist, level.spawns)) continue;
+        bestScore = score;
+        best = { x: tmp.x, z: tmp.z, rotY: Math.atan2(focal.x - tmp.x, focal.z - tmp.z) };
       }
     }
     return best;

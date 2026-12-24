@@ -153,9 +153,20 @@ export function createLevelViews(deps: {
     group = null;
   }
 
+  // One build at a time: a second one would dispose what the first is still compiling.
+  let running: Promise<void> | null = null;
   async function build(next?: ViewFactory[]): Promise<void> {
     if (disposed) return;
     if (next && rebuilding) throw new Error('Cannot replace views during a level transition');
+    while (running) {
+      cancelPending?.();
+      await running;
+    }
+    if (disposed) return;
+    let finished!: () => void;
+    running = new Promise((resolve) => {
+      finished = resolve;
+    });
     rebuilding = true;
     try {
       await rebuild(next);
@@ -165,7 +176,10 @@ export function createLevelViews(deps: {
       releaseFactories();
       throw reason;
     } finally {
-      rebuilding = false;
+      // The journey goes on until the loading screen is gone.
+      rebuilding = travelling;
+      running = null;
+      finished();
     }
   }
 
@@ -206,12 +220,26 @@ export function createLevelViews(deps: {
     downloads?.shown(sim, { onTitle: false, hasProgress: true });
   }
 
+  // A second journey starts when the first has arrived, so neither changes the level under the other.
+  let journey: Promise<void> | null = null;
   async function travel(label: string, work?: () => void): Promise<void> {
+    while (journey) await journey;
     if (disposed) return;
+    journey = go(label, work);
+    try {
+      await journey;
+    } finally {
+      journey = null;
+    }
+  }
+
+  async function go(label: string, work?: () => void): Promise<void> {
     travelling = true;
     rebuilding = true;
     try {
       await loadingScreen.show(label, 'GENERATING SECTOR GEOMETRY', ctx.reduceFlashing);
+      if (disposed) return;
+      if (running) await running;
       if (disposed) return;
       deps.overlay?.stop();
       work?.();

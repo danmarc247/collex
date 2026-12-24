@@ -13,7 +13,15 @@ function setupPointer(reviewWalk = false) {
     held: (_key: string) => false,
     pressed: () => false,
     pointer: { inside: true, x: 0, y: 0 },
-    pad: { attack: false, aimX: 0, aimZ: 0, camTurn: 0, moveX: 0, moveY: 0 },
+    pad: {
+      attack: false,
+      aimX: 0,
+      aimY: 0,
+      camTurn: 0,
+      moveX: 0,
+      moveY: 0,
+      skillPressed: [false, false, false, false],
+    },
     leftHeld: true,
     leftPressed: true,
     orbitDrag: 0,
@@ -23,16 +31,17 @@ function setupPointer(reviewWalk = false) {
     basis: () => ({ fx: 0, fz: 1, rx: 1, rz: 0 }),
     groundPoint: (_: number, __: number, out: typeof cursor) => Object.assign(out, cursor),
   };
+  const facing = { angle: Math.PI / 2 };
   const player = createPlayerInput({
     reviewWalk,
     sim,
-    hero: { focus },
+    hero: { focus, pose: () => ({ ...focus, angle: facing.angle }) },
     input,
     rig,
     ctx: {},
     terminal: { click: () => false },
   } as unknown as Parameters<typeof createPlayerInput>[0]);
-  return { sim, player, cursor, input, focus };
+  return { sim, player, cursor, input, focus, facing };
 }
 
 test('held movement reuses a private destination across cancellation and waypoint travel', () => {
@@ -137,3 +146,37 @@ test.each([false, true])(
     } else expect(speed).toBeGreaterThan(5);
   },
 );
+
+test('without mouse or stick an attack goes where he looks, not back to an old point', () => {
+  const { player, input, focus, facing } = setupPointer();
+  input.leftHeld = input.leftPressed = false;
+  player.read(0);
+  input.pointer.inside = false;
+  input.held = (key: string) => key === 'attack';
+  focus.x += 20;
+  player.read(0);
+  expect(player.actions).toMatchObject({ attack: true });
+  expect(player.actions.aimX).toBeCloseTo(focus.x + 6);
+  expect(player.actions.aimZ).toBeCloseTo(focus.z);
+  facing.angle = Math.PI;
+  player.read(0);
+  expect(player.actions.aimX).toBeCloseTo(focus.x);
+  expect(player.actions.aimZ).toBeCloseTo(focus.z - 6);
+});
+
+test('a resting mouse does not aim for the gamepad until it is moved', () => {
+  const { player, input, cursor, focus } = setupPointer();
+  input.leftHeld = input.leftPressed = false;
+  player.read(0);
+  expect(player.aim).toMatchObject(cursor);
+  input.pad.attack = true;
+  player.read(0);
+  expect(player.actions.aimX).toBeCloseTo(focus.x + 6);
+  expect(player.cursor.mode).toBe('hidden');
+  input.pad.attack = false;
+  player.read(0);
+  expect(player.actions.aimX).toBeCloseTo(focus.x + 6);
+  input.pointer.x = 0.1;
+  player.read(0);
+  expect(player.aim).toMatchObject(cursor);
+});

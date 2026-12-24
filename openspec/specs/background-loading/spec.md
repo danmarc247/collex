@@ -50,3 +50,21 @@ The boss model of a Zone and the stations of an outpost SHALL be loaded and comp
 #### Scenario: Stations are complete
 - **WHEN** an outpost is shown
 - **THEN** its stations no longer change their models
+
+### Requirement: Shaders stay compiled between places
+The engine SHALL keep the compiled shaders of places the player has left, up to 512 pipelines, and SHALL release those unused longest first.
+
+#### Scenario: Return to a place
+- **WHEN** a place is left, its materials are disposed and it is entered again
+- **THEN** no shader program is compiled for it a second time
+
+#### Scenario: Limit
+- **WHEN** more pipelines are held than the limit and some are not in use
+- **THEN** the ones unused longest are released
+
+### Requirement: One journey at a time
+A journey that is asked for while another runs SHALL start when the first has arrived, and the simulation SHALL stand still until the loading screen is gone.
+
+#### Scenario: Second journey
+- **WHEN** a second journey is asked for during the first
+- **THEN** the first level is finished and shown before the second changes the level, and every view is disposed once

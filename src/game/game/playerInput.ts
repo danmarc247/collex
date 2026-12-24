@@ -17,6 +17,9 @@ import { operatorTarget } from './operatorTarget';
 import { attackRange, enemyNear, gearNear, type Point, stationNear } from './targets';
 import type { WorldTerminal } from './worldTerminal';
 
+/** How far from the hero the aim point lies when no mouse sets it, metres. */
+const AIM_REACH = 6;
+
 /** Apply the current frame's orbit and zoom input to the camera. */
 export function applyCameraInput(
   input: InputState,
@@ -111,14 +114,35 @@ export function createPlayerInput(deps: {
     return Math.abs(fwd) > 0.01 || Math.abs(side) > 0.01;
   };
 
-  /** The right stick wins over the mouse while it is deflected. */
+  const stickAims = () => Math.hypot(input.pad.aimX, input.pad.aimY) > 0.05;
+
+  // The mouse of a gamepad player still rests somewhere over the picture; it must not aim.
+  let padInHand = false;
+  const mouse = { x: 0, y: 0 };
+  const readDevice = (): void => {
+    const { pad, pointer } = input;
+    const moved = pointer.x !== mouse.x || pointer.y !== mouse.y;
+    mouse.x = pointer.x;
+    mouse.y = pointer.y;
+    if (moved || input.leftHeld || input.leftPressed || input.rightHeld) padInHand = false;
+    else if (pad.moveX || pad.moveY || pad.attack || pad.skillPressed.includes(true)) padInHand = true;
+  };
+  const mousePoints = () => input.pointer.inside && !padInHand;
+
+  /** The right stick wins over the mouse while it is deflected. With neither, he aims where he looks. */
   const readAim = (basis: ReturnType<CameraRig['basis']>): void => {
     const { pad, pointer } = input;
-    if (Math.hypot(pad.aimX, pad.aimY) > 0.05) {
-      aim.x = focus.x + (basis.fx * pad.aimY + basis.rx * pad.aimX) * 6;
-      aim.z = focus.z + (basis.fz * pad.aimY + basis.rz * pad.aimX) * 6;
-    } else if (pointer.inside) {
+    if (stickAims()) {
+      aim.x = focus.x + (basis.fx * pad.aimY + basis.rx * pad.aimX) * AIM_REACH;
+      aim.z = focus.z + (basis.fz * pad.aimY + basis.rz * pad.aimX) * AIM_REACH;
+    } else if (mousePoints()) {
       rig.groundPoint(pointer.x, pointer.y, aim);
+    } else {
+      const pose = deps.hero.pose();
+      if (pose) {
+        aim.x = focus.x + Math.sin(pose.angle) * AIM_REACH;
+        aim.z = focus.z + Math.cos(pose.angle) * AIM_REACH;
+      }
     }
     actions.aimX = aim.x;
     actions.aimZ = aim.z;
@@ -128,14 +152,10 @@ export function createPlayerInput(deps: {
 
   /** Looks up what is under the cursor and shows it: enemies before stations. */
   const readHovered = (): Hovered & { enemy: LockTarget | null } => {
-    const { inside } = input.pointer;
+    const inside = mousePoints() || (input.pointer.inside && stickAims());
     const enemy = inside ? enemyNear(sim, aim.x, aim.z, 1.45) : null;
     const operator =
-      inside &&
-      !enemy &&
-      !standing() &&
-      sim.level.theme === 'hub' &&
-      Math.hypot(input.pad.aimX, input.pad.aimY) <= 0.05
+      inside && !enemy && !standing() && sim.level.theme === 'hub' && !stickAims()
         ? operatorTarget(deps.ctx, sim.level.stations, rig.camera.position, aim)
         : null;
     cursor.talk = !!operator;
@@ -178,6 +198,7 @@ export function createPlayerInput(deps: {
       const { pad } = input;
       const basis = rig.basis();
       const walking = readMovement(basis);
+      readDevice();
       readAim(basis);
       const under = readHovered();
       let attack = input.rightHeld || (input.held('attack') && !input.leftHeld) || pad.attack;
