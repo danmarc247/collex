@@ -9,7 +9,7 @@ import { MAX_STIMS } from '../../../src/sim/items/types';
 import { grantXp, xpForLevel } from '../../../src/sim/systems/rating';
 import type { DebugCommand } from '../../../src/sim/world/actions';
 import { Drop, Enemy, Health, PaintGrid, Player, Run } from '../../../src/sim/world/traits';
-import { inv, must, player, refSim, runState } from './helpers';
+import { actions, inv, must, player, refSim, run, runState } from './helpers';
 
 describe('debugSandbox', () => {
   test('isDebugCommand recognizes all debug commands and rejects gameplay commands', () => {
@@ -230,3 +230,14 @@ test.each([0, -2, 1.8, Number.NaN, Number.POSITIVE_INFINITY])(
     expect(runState(sim).level).toBe(2);
   },
 );
+
+test('spawning a pack keeps the current player sheet and preserves earlier invalidations', () => {
+  const sim = refSim();
+  run(sim, actions(), 1);
+  const stats = sim.p.stats;
+  const spawn = { type: 'spawn_enemy', kind: 'standin', count: 8 } as const;
+  run(sim, actions({ commands: [spawn] }), 1);
+  expect(sim.p.stats).toBe(stats);
+  run(sim, actions({ commands: [{ type: 'level_up', levels: 1 }, spawn] }), 1);
+  expect(sim.p.stats).not.toBe(stats);
+});

@@ -1,5 +1,5 @@
-import type { Entity } from 'koota';
-import { linear } from '../core';
+import { type Entity, getStore } from 'koota';
+import { entityIndex, linear } from '../core';
 import { DODGE_BUFF_STEPS } from '../items';
 import { type PropKind, Tile } from '../level';
 import { DODGE, PAINT_RULES, PLAYER, RATING, RIFLE_STILL, SHEARING, WEAPONS } from '../tuning';
@@ -464,11 +464,14 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
 }
 
 function awakeNear(sim: SimInternal, x: number, z: number, range: number): boolean {
-  for (const e of sim.world.query(Enemy, Position)) {
-    const E = must(e.get(Enemy));
-    if (!E.awake) continue;
-    const p = must(e.get(Position));
-    if ((p.x - x) ** 2 + (p.z - z) ** 2 <= range * range) return true;
+  const enemies = sim.world.query(Enemy, Position);
+  if (!enemies.length) return false;
+  const { awake } = getStore(sim.world, Enemy);
+  const pos = getStore(sim.world, Position);
+  for (const e of enemies) {
+    const row = entityIndex(e as number);
+    if (!awake[row]) continue;
+    if (((pos.x[row] as number) - x) ** 2 + ((pos.z[row] as number) - z) ** 2 <= range * range) return true;
   }
   return false;
 }

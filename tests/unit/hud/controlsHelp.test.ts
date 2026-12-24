@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { ACTION_NAMES, DEFAULT_BINDINGS } from '../../../src/engine/input';
 import { HUB_SHORTCUTS } from '../../../src/game/game/hubShortcuts.data';
 import { controlsHelpRows } from '../../../src/game/hud/controlsHelp';
-import { HUD_KEYS } from '../../../src/game/hud/hudKeys';
 
 const keysOf = (action: string, binds?: Parameters<typeof controlsHelpRows>[0]) =>
   controlsHelpRows(binds).find((r) => (r.actions as readonly string[]).includes(action))?.keys;
@@ -36,18 +35,17 @@ describe('Pause help', () => {
     expect(keysOf('stim', { stim: ['KeyK'] })).toBe('K');
     expect(lines({ stim: ['KeyK'] })).not.toContain('K: Skill loadout');
     expect(lines({ stim: ['KeyK'] })).toContain('M: Local map');
-    expect(keysOf('inventory', { inventory: ['KeyM'] })).toBe('M / I / C');
+    expect(keysOf('inventory', { inventory: ['KeyM'] })).toBe('M');
     expect(lines({ inventory: ['KeyM'] })).not.toContain('M: Local map');
   });
 
-  it('One key, one meaning: no default key is used twice, and only I (inventory in both) is also a HUD key', () => {
+  it('One key, one meaning: no default key is used twice, by an action, the debug view or an outpost', () => {
     const codes = Object.values(DEFAULT_BINDINGS).flat();
     expect(codes.filter((c, i) => codes.indexOf(c) !== i)).toEqual([]);
     // Tab is the debug console's key in dev builds.
-    expect(codes.filter((c) => [...HUD_KEYS, 'Tab'].includes(c))).toEqual(['KeyI']);
-    const reserved = [...HUD_KEYS, 'Tab', ...HUB_SHORTCUTS.map((s) => s.code)];
+    const reserved = ['Tab', ...HUB_SHORTCUTS.map((s) => s.code)];
     expect(new Set(reserved).size).toBe(reserved.length);
-    expect(codes.filter((c) => reserved.includes(c))).toEqual(['KeyI']);
-    expect(DEFAULT_BINDINGS.inventory).toEqual(['KeyI']);
+    expect(codes.filter((c) => reserved.includes(c))).toEqual([]);
+    expect(DEFAULT_BINDINGS.inventory).toEqual(['KeyI', 'KeyC']);
   });
 });

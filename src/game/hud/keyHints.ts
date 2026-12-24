@@ -1,7 +1,7 @@
 /** What is printed on the key that does something now. No text of the game names a rebindable key itself. */
 
 import { type ActionName, actionOfKey, type Bindings, mergeBindings } from '../../engine/input';
-import { HUD_KEYS, type HudPanel, hudPanelOfCode } from './hudKeys';
+import { type HudPanel, PANEL_ACTIONS } from './hudKeys';
 import { formatBindingCode } from './settings';
 
 type KeySettings = {
@@ -10,7 +10,7 @@ type KeySettings = {
 };
 
 export interface KeyHints {
-  /** The first key of an action or a panel; empty when an action has taken the panel's key. */
+  /** The first key of an action or a panel; empty when it has none. */
   of(target: ActionName | HudPanel, preferred?: string): string;
   /** A fixed key, such as an outpost shortcut; empty when it is bound to an action, which then wins. */
   free(code: string): string;
@@ -23,9 +23,7 @@ function hintsFor(bindings: Bindings): KeyHints {
     of(target, preferred) {
       if (preferred && actionOfKey(bindings, preferred) === target) return keyLabel(preferred);
       const code =
-        target in bindings
-          ? bindings[target as ActionName][0]
-          : HUD_KEYS.find((key) => hudPanelOfCode(key, bindings) === target);
+        bindings[target in bindings ? (target as ActionName) : PANEL_ACTIONS[target as HudPanel]][0];
       return code ? keyLabel(code) : '';
     },
     free: (code) => (actionOfKey(bindings, code) ? '' : keyLabel(code)),

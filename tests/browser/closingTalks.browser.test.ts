@@ -38,8 +38,8 @@ const CREW: Readonly<Record<number, readonly string[]>> = {
 /** What marks a closing talk after a refusal. Two at Outpost III are older than the rest and say it their way. */
 const AFTER_REFUSAL = /functional[\s\S]*Sector (V|Five)|Sector (V|Five)[\s\S]*functional/i;
 const OLDER: Readonly<Record<string, RegExp>> = {
-  '2 proptable': /Telemetry loops can collapse or reset/,
-  '2 dubbing': /No twenty-eight-hertz carrier/,
+  '2 proptable': /Everything's stopped, K-04, and the steel's still sharp/,
+  '2 dubbing': /No twenty-eight hertz, no rain out of the ceiling/,
 };
 
 const find = <T extends HTMLElement>(hud: HTMLElement, id: string) =>

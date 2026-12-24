@@ -3,6 +3,7 @@
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
+import { loadPackedGltf } from '../../../../engine/assets';
 import { type EnemyAnimStyle, HOUND_STYLE } from '../anim-table';
 import type { Finish } from '../finish';
 import type { KitPart, Motion } from './motion';
@@ -27,7 +28,9 @@ const urlOf = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
 /** Loads a file below `public/assets/`. */
 export const load = (file: string) => {
   loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  return loader.loadAsync(urlOf(file));
+  return file.startsWith('characters/anim_')
+    ? loadPackedGltf(loader, urlOf(file))
+    : loader.loadAsync(urlOf(file));
 };
 
 /** Reads one kit. Throws when the file is missing or empty. */

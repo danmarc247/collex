@@ -3,7 +3,6 @@
 import { type ActionName, mergeBindings, standKeys } from '../../engine/input';
 import { debugViewAvailable } from './debugAccess';
 import { h } from './dom';
-import { HUD_KEYS, type HudPanel, hudPanelOfCode } from './hudKeys';
 import { keyLabel } from './keyHints';
 import { STR } from './strings';
 
@@ -20,15 +19,14 @@ export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
   const bindings = mergeBindings(keybinds);
   const text = STR.controlsHelp;
   const taken = new Set(debugViewAvailable() ? ['Tab'] : []);
-  const panelKeys = (panel: HudPanel) =>
-    HUD_KEYS.filter((code) => hudPanelOfCode(code, bindings) === panel).map(keyLabel);
-  const panelRow = (label: string, panel: HudPanel): ControlsHelpRow[] => {
-    const keys = panelKeys(panel).join(' / ');
-    return keys ? [{ keys, label, actions: [] }] : [];
-  };
   const row = (label: string, actions: ActionName[], fixed: string[] = []): ControlsHelpRow => {
     const keys = actions.flatMap((a) => bindings[a].filter((code) => !taken.has(code)).map(keyLabel));
     return { keys: [...new Set([...keys, ...fixed])].join(' / '), label, actions };
+  };
+  /** A panel without a key has no line. */
+  const panelRow = (label: string, action: ActionName): ControlsHelpRow[] => {
+    const found = row(label, [action]);
+    return found.keys ? [found] : [];
   };
   const single = STR.settings.actionLabels;
   return [
@@ -51,10 +49,10 @@ export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
     row(single.skill2, ['skill2']),
     row(single.skill3, ['skill3']),
     row(single.skill4, ['skill4']),
-    row(text.inventory, ['inventory'], panelKeys('inventory')),
-    ...panelRow(text.skills, 'skillLoadout'),
-    ...panelRow(text.localMap, 'localMap'),
-    ...panelRow(text.worldMap, 'worldMap'),
+    row(text.inventory, ['inventory']),
+    ...panelRow(text.skills, 'skills'),
+    ...panelRow(text.localMap, 'map'),
+    ...panelRow(text.worldMap, 'atlas'),
     row(text.rotate, ['camLeft', 'camRight'], [text.middleDrag]),
     { keys: text.wheel, label: text.zoom, actions: [] },
     row(single.pause, ['pause']),

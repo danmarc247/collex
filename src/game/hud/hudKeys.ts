@@ -1,32 +1,33 @@
-/** The keys that open a panel during play, unless the player has bound them to an action. */
+/** Which panel a key opens during play. The player's bindings decide. */
 
-import { actionOfKey, type Bindings } from '../../engine/input';
+import { type ActionName, actionOfKey, type Bindings, DEFAULT_BINDINGS } from '../../engine/input';
 
 export type HudPanel = 'inventory' | 'skillLoadout' | 'localMap' | 'worldMap';
 
-const HUD_PANEL_KEYS: Readonly<Record<string, HudPanel>> = {
-  KeyI: 'inventory',
-  KeyC: 'inventory',
-  KeyK: 'skillLoadout',
-  KeyM: 'localMap',
-  KeyN: 'worldMap',
+export const PANEL_ACTIONS: Readonly<Record<HudPanel, ActionName>> = {
+  inventory: 'inventory',
+  skillLoadout: 'skills',
+  localMap: 'map',
+  worldMap: 'atlas',
 };
+const PANELS = Object.keys(PANEL_ACTIONS) as HudPanel[];
 
-export const HUD_KEYS: readonly string[] = Object.keys(HUD_PANEL_KEYS);
-
-/** The panel of a HUD key. An action bound to the same key wins; for the inventory both mean the same. */
 export function hudPanelOfCode(code: string, bindings: Bindings): HudPanel | null {
-  const panel = HUD_PANEL_KEYS[code] ?? null;
   const action = actionOfKey(bindings, code);
-  return action === undefined || action === panel ? panel : null;
+  return PANELS.find((panel) => PANEL_ACTIONS[panel] === action) ?? null;
 }
 
-/** By the printed letter too, for layouts where it sits on another key. */
+/** By the printed letter too, for layouts where a default key sits on another place. */
 export function hudPanelOfKey(
   e: { readonly code: string; readonly key: string },
   bindings: Bindings,
 ): HudPanel | null {
-  const byPlace = hudPanelOfCode(e.code, bindings);
-  if (byPlace || actionOfKey(bindings, e.code)) return byPlace;
-  return HUD_PANEL_KEYS[`Key${e.key?.toUpperCase()}`] ?? null;
+  if (actionOfKey(bindings, e.code)) return hudPanelOfCode(e.code, bindings);
+  const letter = `Key${e.key?.toUpperCase()}`;
+  return (
+    PANELS.find((panel) => {
+      const action = PANEL_ACTIONS[panel];
+      return DEFAULT_BINDINGS[action].includes(letter) && bindings[action].includes(letter);
+    }) ?? null
+  );
 }

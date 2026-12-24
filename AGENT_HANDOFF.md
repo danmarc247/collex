@@ -6,6 +6,14 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 113, 24 December 2026
+
+**In flight** — Collex-urj3.11 remains open for worst-case frame and simulation times. See [measurements](docs/engineering/quality-gates.md#build-113-combat-profile-24-december) and local `review/2026-12-24-performance/build113/`. The two simulation edits preserved all 1,500 compared snapshots. Neither hardware run reproduced the earlier long first attack stall. Public deployment still has no confirmed URL.
+
+The full `COLLEX_E2E_WORKERS=3 COLLEX_E2E_PORT=4916 npm run verify` passed. Unit tests had 6,196 passes and six skips, Chromium had 1,345 passes and 50 skips, and all 110 Playwright cases and 157 specs passed. No trace regressions. All 2,594 scenarios have named evidence. The index matches titles or IDs and does not check assertion quality.
+
+The archived `every-panel-on-every-device` change adds keyboard and gamepad panel bindings. Both hound kits now decode compressed animation banks in production. Outpost III closing tests follow the new lines. Use the same port for build and preview. Run hardware timings serially.
+
 ## Release work on 23 December 2026
 
 **Level gap, Build 153 (Collex-l1l1, change `level-gap-difficulty`)** — built, tested and approved by the owner; archived.
@@ -19,7 +27,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 **24 December, morning** — Outpost stations, Sodium Lightbox heat, hit visibility, the two source moves and the reference pictures landed through `59433755`. The text reveal timing test uses a controlled clock from `e1b02297`. The owner asked to wind down helpers as they finish. The interrupted audits have stopped. Keep REVIEW jumps for accepted visual changes.
 
-**In flight** — The nine campaign measurements (Collex-n4oy.6) finished on `e1b02297` with the route search fix. All nine cleared, with four deaths and one navigation timeout across the set. They predate the late boss changes. Results are in `~/.cache/collex/campaign/out/e1b02297-fix`. The two-Zone trial and all owner play and listening checks have sign-off. All 21 low-tier samples now pass the place survey (Collex-bbnp). With production shadows enabled, the peak is 197,562 triangles in Splintered Web. The older survey omitted shadows.
+**Earlier measurements** — The nine campaign measurements (Collex-n4oy.6) finished on `e1b02297` with the route search fix. All nine cleared, with four deaths and one navigation timeout across the set. They predate the late boss changes. Results are in `~/.cache/collex/campaign/out/e1b02297-fix`. The two-Zone trial and all owner play and listening checks have sign-off. All 21 low-tier samples now pass the place survey (Collex-bbnp). With production shadows enabled, the peak is 197,562 triangles in Splintered Web. The older survey omitted shadows.
 
 **Owner review, 24 December** — The owner signed off on Corroded Noir (Collex-4m8x), the finale (Collex-zepq), listening in Firefox and Chromium (Collex-vcp5), and both points of interest (Collex-fsdt.8). No expansion beyond the two trial Zones was requested. Collex-f6z0 and Collex-urj3.11 still need hardware WebGPU evidence. Hosting and the public URL remain open.
 
@@ -89,10 +97,10 @@ Sector IV and V floor hazards remain opt-in for review.
 
 | | |
 |---|---|
-| **Sender** | Claude Code lead session in T3 Code |
+| **Sender** | Codex lead session in T3 Code |
 | **Receiver** | Any agent that opens the Collex workspace next |
-| **Written** | 24 December 2026, 05:55 CET |
-| **Code state** | `66ae50d5` on `main`, followed by the commit of this file |
+| **Written** | 24 December 2026, 16:59 CET |
+| **Code state** | Build 113 on `main` |
 | **Active work** | `npx bd list --status in_progress --limit 0` |
 
 ---

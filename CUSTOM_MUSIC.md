@@ -13,13 +13,15 @@ No music is generated. The owner supplies every loop. The game has **42 slots**,
 
 ## Adding loops
 
-1. Copy the `.mp3` files into the empty folder [`public/music/`](public/music/) with exactly the names below.
+1. Copy the `.mp3` files into the folder [`public/music/`](public/music/) with exactly the names below.
 2. Restart `npm run dev`, or rebuild. The list of files is read when the game is built.
 
 - A slot without a file is silent. There are no fallback files, stems or intensity layers.
 - To use one loop in several places, copy it under each name.
 - Endless floors and the prologue use the loops of the tileset they show.
 - The debug view (`Tab`, LIVE STATE) shows the current slot and whether its file is there. Its file picker plays any local file without copying it first.
+
+Setting music volume to zero prevents new loop downloads. A loop already playing in the same slot keeps its position while muted. The browser fetches a new file when its slot becomes active with music enabled. Check the download limits again after adding files to a release build.
 
 ## File names
 

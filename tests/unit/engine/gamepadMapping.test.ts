@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createInput, type InputState } from '../../../src/engine/input';
+import { createInput, DEFAULT_PAD_BINDINGS, type InputState } from '../../../src/engine/input';
 
 let input: InputState;
 let held: number[] = [];
@@ -96,6 +96,9 @@ describe('gamepad mapping', () => {
       stimPressed: false,
       skillPressed: [false, false, false, false],
       inventoryPressed: false,
+      skillsPressed: false,
+      mapPressed: false,
+      atlasPressed: false,
       pausePressed: false,
       camTurn: 0,
     });
@@ -160,6 +163,35 @@ describe('LB is dodge and opens the skill chords', () => {
     expect(later(90, []).dodgePressed).toBe(true);
     expect(later(16, []).dodgePressed).toBe(false);
     expect(later(16, [1]).dodgePressed).toBe(true);
+  });
+});
+
+describe('panels from the gamepad', () => {
+  const panels = (buttons: number[]) => {
+    const p = poll(buttons);
+    return [p.skillsPressed, p.mapPressed, p.atlasPressed];
+  };
+
+  test('right stick, D-pad up and D-pad down press skills, map and atlas on the edge only', () => {
+    expect(panels([11])).toEqual([true, false, false]);
+    expect(panels([11, 12])).toEqual([false, true, false]);
+    expect(panels([13])).toEqual([false, false, true]);
+    expect(panels([13])).toEqual([false, false, false]);
+  });
+
+  test('the panel presses follow the pad table', () => {
+    input.setBindings(input.getBindings(), { ...DEFAULT_PAD_BINDINGS, map: [10], atlas: [] });
+    expect(panels([10, 13])).toEqual([false, true, false]);
+    expect(panels([12])).toEqual([false, false, false]);
+  });
+
+  test('a D-pad press from play does not move the focus of the panel it opened', () => {
+    poll([12]);
+    expect([input.pollMenu(1), input.pollMenu(500), input.pollMenu(900)]).toEqual([null, null, null]);
+    held = [];
+    expect(input.pollMenu(901)).toBeNull();
+    held = [12];
+    expect(input.pollMenu(902)).toBe('previous');
   });
 });
 

@@ -16,6 +16,7 @@ import { createControlsHelp } from './controlsHelp';
 import { createDebugAtlas } from './debugAtlas';
 import { createModalBackdrop } from './dialog';
 import { h, setAttr, setHidden, setText } from './dom';
+import type { HudPanel } from './hudKeys';
 import { initialHudState } from './initialState';
 import { createInventory } from './inventory';
 import { lootFilterTab } from './lootFilterScreen';
@@ -90,11 +91,7 @@ export function createHud(
     overlay,
     menusOpen: () => !menus.empty,
     openAtlas,
-    onToggleSkillLoadout: () => {
-      if (store.getState().flow !== 'playing') return;
-      setSkillLoadout(!overlay.isOpen('skillLoadout'));
-      rerender();
-    },
+    onToggleSkillLoadout: () => togglePlayPanel('skillLoadout'),
   });
   const {
     decayFx,
@@ -289,6 +286,15 @@ export function createHud(
     });
   }
 
+  /** Opens or closes a panel of play, from a button or a binding. */
+  function togglePlayPanel(kind: HudPanel, open?: boolean): void {
+    if (store.getState().flow !== 'playing') return;
+    const next = open ?? !overlay.isOpen(kind);
+    const returnFocusEl = next ? activeTriggerEl() : undefined;
+    overlay.send({ type: 'TOGGLE', overlay: kind, open: next, returnFocusEl });
+    rerender();
+  }
+
   function setOutpostPanel(kind: OutpostPanelKind, open?: boolean): void {
     const s = store.getState();
     const next = open ?? !overlay.isOpen(kind);
@@ -453,16 +459,10 @@ export function createHud(
     openDebug() {
       overlay.send({ type: 'TOGGLE_DEBUG', open: true });
     },
-    toggleInventory(open) {
-      if (store.getState().flow !== 'playing') return;
-      setInventory(open ?? !overlay.isOpen('inventory'));
-      rerender();
-    },
-    toggleSkillLoadout(open) {
-      if (store.getState().flow !== 'playing') return;
-      setSkillLoadout(open ?? !overlay.isOpen('skillLoadout'));
-      rerender();
-    },
+    toggleInventory: (open) => togglePlayPanel('inventory', open),
+    toggleSkillLoadout: (open) => togglePlayPanel('skillLoadout', open),
+    toggleTacticalMap: (open) => togglePlayPanel('localMap', open),
+    toggleWorldAtlas: (open) => togglePlayPanel('worldMap', open),
     toggleStash(open) {
       setOutpostPanel('stash', open);
     },

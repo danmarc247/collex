@@ -145,3 +145,17 @@ describe('Consequences', () => {
     expect(elites).toBeLessThan(20);
   });
 });
+
+test('stillness reads live enemy positions and includes exactly the range boundary', () => {
+  const sim = refSim();
+  placePlayer(sim, 12, 12);
+  const far = spawn(sim, 'standin', 12 + RATING.stillRange + 0.1, 12, { awake: true });
+  run(sim, actions(), 1);
+  expect(sim.p.stillFriction).toBe(0);
+  far.set(Position, { x: 12 + RATING.stillRange, z: 12 });
+  run(sim, actions(), 1);
+  expect(sim.p.stillFriction).toBe(1);
+  far.destroy();
+  run(sim, actions(), 1);
+  expect(sim.p.stillFriction).toBe(0);
+});

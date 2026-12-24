@@ -902,6 +902,13 @@ The [Chromium soak test](tests/browser/assetMemorySoak.browser.test.ts) checks
 loader estimates and renderer geometry and texture counts after 20 unloads.
 It does not measure total driver memory.
 
+The production build packs character animation banks with gzip. Both the
+character loader and enemy kits use `loadPackedGltf` to recognize the gzip
+header before parsing. Development serves the original GLBs at the same URLs.
+The title and sector Playwright tests measure actual browser transfers against
+the limits in [GAME.md](GAME.md). The per-place file lists also have a separate
+size check for every tier.
+
 Each set of view factories shares a [sector loader](src/game/sectors/registry.ts).
 During level preparation it imports the destination sector alongside floor and
 landmark downloads. The five chunks hold the prop mappings for all 21 places.

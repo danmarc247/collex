@@ -66,6 +66,9 @@ export interface InputState {
     stimPressed: boolean;
     skillPressed: [boolean, boolean, boolean, boolean];
     inventoryPressed: boolean;
+    skillsPressed: boolean;
+    mapPressed: boolean;
+    atlasPressed: boolean;
     pausePressed: boolean;
     camTurn: number;
   };
@@ -174,6 +177,9 @@ export function createInput(
       stimPressed: false,
       skillPressed: [false, false, false, false],
       inventoryPressed: false,
+      skillsPressed: false,
+      mapPressed: false,
+      atlasPressed: false,
       pausePressed: false,
       camTurn: 0,
     },
@@ -186,7 +192,9 @@ export function createInput(
       suppressedPad = held;
       lastHeld = 0;
       if (cancelCapture || gp?.mapping !== 'standard') return menuPad(now, 0, 0, []);
-      return menuPad(now, held, edges, gp.axes);
+      // What was already down during play, such as the press that opened this panel, moves no focus.
+      carried &= held;
+      return menuPad(now, held & ~carried, edges, gp.axes);
     },
     pollGamepad() {
       menuPad(0, 0, 0, []);
@@ -198,7 +206,7 @@ export function createInput(
       p.skillPressed[1] = false;
       p.skillPressed[2] = false;
       p.skillPressed[3] = false;
-      p.inventoryPressed = false;
+      p.inventoryPressed = p.skillsPressed = p.mapPressed = p.atlasPressed = false;
       p.pausePressed = false;
       p.moveX = 0;
       p.moveY = 0;
@@ -212,6 +220,7 @@ export function createInput(
         p.active = false;
         prevPad = 0;
         lastHeld = 0;
+        carried = 0;
         suppressedPad = 0;
         return;
       }
@@ -232,6 +241,7 @@ export function createInput(
       const layout = gp.mapping === 'standard' ? padBindings : DEFAULT_PAD_BINDINGS;
       let held = 0;
       for (let i = 0; i < 16; i++) if (btn(i)) held |= 1 << i;
+      carried = held;
       suppressedPad &= held;
       if (cancelCapture) suppressedPad |= held;
       held &= ~suppressedPad;
@@ -256,6 +266,9 @@ export function createInput(
       p.interactPressed = layout.interact.some(pressed);
       p.stimPressed = layout.stim.some(pressed);
       p.inventoryPressed = layout.inventory.some(pressed);
+      p.skillsPressed = layout.skills.some(pressed);
+      p.mapPressed = layout.map.some(pressed);
+      p.atlasPressed = layout.atlas.some(pressed);
       p.pausePressed = pressed(9);
       p.camTurn = Number(layout.camRight.some(downNow)) - Number(layout.camLeft.some(downNow));
       if (
@@ -304,6 +317,7 @@ export function createInput(
   const opts = { signal: ac.signal } as const;
   let prevPad = 0;
   let lastHeld = 0;
+  let carried = 0;
   let chordSince = Number.NEGATIVE_INFINITY;
   let orbiting = false;
 

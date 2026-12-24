@@ -203,7 +203,7 @@ export function createControls(intents: HudIntents) {
     const rows: HTMLElement[] = [];
     const skills = h('details', {}, h('summary', { text: text.skills }));
     for (const action of ACTION_NAMES) {
-      const skill = action.startsWith('skill');
+      const skill = /^skill\d$/.test(action);
       const row = h(
         'div',
         { class: 'opt-bind-row', 'data-control-action': skill ? undefined : action },

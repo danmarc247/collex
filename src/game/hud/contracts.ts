@@ -32,6 +32,8 @@ export interface Hud {
   openDebug(): void;
   toggleInventory(open?: boolean): void;
   toggleSkillLoadout(open?: boolean): void;
+  toggleTacticalMap(open?: boolean): void;
+  toggleWorldAtlas(open?: boolean): void;
   toggleStash(open?: boolean): void;
   toggleBounties(open?: boolean): void;
   toggleTelemetryWall(open?: boolean): void;

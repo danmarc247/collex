@@ -64,9 +64,19 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-test('13 core action rows, seven pad rows, accessible slots and locked mouse controls', () => {
-  expect(panel.dialog.el.querySelectorAll('[data-control-action]')).toHaveLength(13);
-  expect(panel.dialog.el.querySelectorAll('[data-pad-action]')).toHaveLength(7);
+test('Rows: 16 core action rows, ten with pad slots, and a section with the four skill rows', () => {
+  expect(panel.dialog.el.querySelectorAll('[data-control-action]')).toHaveLength(16);
+  expect(panel.dialog.el.querySelectorAll('[data-pad-action]')).toHaveLength(10);
+  const section = panel.dialog.el.querySelector('details');
+  expect(section?.querySelectorAll('.opt-bind-row')).toHaveLength(4);
+  expect(
+    ['skills', 'map', 'atlas'].map((a) => [button(`bind-${a}`).textContent, button(`pad-${a}`).textContent]),
+  ).toEqual([
+    ['K', 'Pad RS'],
+    ['M', 'Pad ↑'],
+    ['N', 'Pad ↓'],
+  ]);
+  expect(button('bind-inventory-1').textContent).toBe('C');
   expect(button('bind-dodge').getAttribute('aria-label')).toBe('Dodge, input 1: Space, change');
   expect(button('bind-attack').disabled).toBe(true);
   expect(button('bind-attack').textContent).toContain('Locked');
@@ -122,6 +132,7 @@ test.each(['swap', 'replace', 'cancel'])(
   },
 );
 test('replace is blocked when inventory only has I and duplicate attack slots are ignored', () => {
+  button('remove-inventory-1').click();
   expect(state.settings.bindings.inventory).toEqual(['KeyI']);
   button('bind-stim').click();
   key('KeyI');
@@ -220,4 +231,34 @@ test('Shift is reserved for standing ground and Space cannot be removed by a con
   expect(button('bind-replace').disabled).toBe(true);
   button('bind-cancel').click();
   expect(state.settings.bindings.dodge).toEqual(['Space']);
+});
+
+test('a panel action is moved, refuses to lose its last input, asks about conflicts and resets', () => {
+  button('bind-map').click();
+  key('KeyH');
+  expect(state.settings.bindings.map).toEqual(['KeyH']);
+  button('remove-map-0').click();
+  expect(state.settings.bindings.map).toEqual(['KeyH']);
+  button('bind-stim').click();
+  key('KeyH');
+  expect(button('bind-replace').disabled).toBe(true);
+  button('bind-cancel').click();
+  button('reset-map').click();
+  expect(state.settings.bindings.map).toEqual(['KeyM']);
+});
+
+test('a panel action left without a key offers to add one, and its reset asks before taking it', () => {
+  state.settings = mergeSettings(state.settings, {
+    bindings: { ...state.settings.bindings, stim: ['KeyK'], skills: [] },
+  });
+  panel.update(state);
+  expect(panel.dialog.el.querySelector('[data-testid=bind-skills]')).toBeNull();
+  expect(button('add-skills').disabled).toBe(false);
+  button('reset-skills').click();
+  expect(button('bind-swap').disabled).toBe(true);
+  button('bind-cancel').click();
+  expect(state.settings.bindings.stim).toEqual(['KeyK']);
+  button('add-skills').click();
+  key('KeyH');
+  expect(state.settings.bindings.skills).toEqual(['KeyH']);
 });

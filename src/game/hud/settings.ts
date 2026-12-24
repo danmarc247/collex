@@ -1,5 +1,6 @@
 /** Display, gameplay, audio, controls and registered extensions share one Options dialog. */
 
+import { OPTIONAL_ACTIONS } from '../../engine/bindings';
 import {
   ACTION_NAMES,
   type ActionName,
@@ -116,7 +117,8 @@ export function computeReboundKeybinds(
       if (prevPrimary && prevPrimary !== newCode && !nextCodes.includes(prevPrimary)) {
         nextCodes.splice(dupIdx, 0, prevPrimary);
       }
-      merged[action] = nextCodes.length > 0 ? nextCodes : [...DEFAULT_BINDINGS[action]];
+      const mayBeEmpty = (OPTIONAL_ACTIONS as readonly string[]).includes(action);
+      merged[action] = nextCodes.length > 0 || mayBeEmpty ? nextCodes : [...DEFAULT_BINDINGS[action]];
     }
   }
 

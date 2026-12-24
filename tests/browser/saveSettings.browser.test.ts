@@ -233,7 +233,12 @@ describe('control bindings persistence', () => {
     for (let pass = 0; pass < 2; pass++) {
       const loaded = await loadSettings();
       expect(loaded.master).toBe(0.36);
-      expect(loaded.bindings).toEqual({ ...DEFAULT_SETTINGS.bindings, attack: ['Mouse0', 'KeyK'] });
+      // The stored layout is from before the panel actions, so the skill loadout finds its key taken.
+      expect(loaded.bindings).toEqual({
+        ...DEFAULT_SETTINGS.bindings,
+        attack: ['Mouse0', 'KeyK'],
+        skills: [],
+      });
       expect(loaded.padBindings).toEqual({ ...DEFAULT_SETTINGS.padBindings, interact: [10] });
       localStorage.removeItem('collex.uiOptions.v1');
     }

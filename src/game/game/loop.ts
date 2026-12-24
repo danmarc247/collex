@@ -31,7 +31,15 @@ export function createLoop(deps: {
   menuInput?(now: number): void;
   flow: Flow;
   input: InputState;
-  hud: Pick<Hud, 'capturesInput' | 'toggleInventory' | 'panelOpen'>;
+  hud: Pick<
+    Hud,
+    | 'capturesInput'
+    | 'panelOpen'
+    | 'toggleInventory'
+    | 'toggleSkillLoadout'
+    | 'toggleTacticalMap'
+    | 'toggleWorldAtlas'
+  >;
   /** How fast the game runs, and whether it waits while a panel is open. */
   pace?(): { gameSpeed: number; pausePanels: boolean };
   audio: AudioEngine | null;
@@ -57,13 +65,21 @@ export function createLoop(deps: {
   let fps = 0;
   let lastTime = performance.now();
 
+  /** Panel inputs the HUD's own key handler does not see, such as a mouse side button. */
+  const readPanels = (): void => {
+    if (input.pressed('inventory')) hud.toggleInventory();
+    if (input.pressed('skills')) hud.toggleSkillLoadout();
+    if (input.pressed('map')) hud.toggleTacticalMap();
+    if (input.pressed('atlas')) hud.toggleWorldAtlas();
+  };
+
   const readDevices = (dt: number): void => {
     if (deps.collapsing?.()) {
       playerInput.release();
       return;
     }
     if (autoplay.enabled) {
-      if (input.pressed('inventory')) hud.toggleInventory();
+      readPanels();
     } else if (terminal.captured) {
       const { x, y, inside } = input.pointer;
       playerInput.halt();
@@ -72,7 +88,7 @@ export function createLoop(deps: {
     } else {
       if (hud.capturesInput()) playerInput.pause();
       else playerInput.read(dt);
-      if (input.pressed('inventory')) hud.toggleInventory();
+      readPanels();
     }
   };
 

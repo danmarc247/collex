@@ -53,11 +53,12 @@ test.each(['KeyI', 'KeyC', 'KeyK', 'KeyM', 'KeyN'])(
   },
 );
 
-test('HUD key bound to the inventory: M reaches the inventory action and leaves the map closed', () => {
+test('HUD key bound to the inventory: M opens the inventory once and leaves the map closed', () => {
   bind({ inventory: ['KeyM'] });
   press('KeyM');
-  expect(input.pressed('inventory')).toBe(true);
-  expect(overlay()).toBe('none');
+  expect(overlay()).toBe('inventory');
+  // The HUD took the press, so the game loop cannot toggle it a second time.
+  expect(input.pressed('inventory')).toBe(false);
 });
 
 test.each([
@@ -98,4 +99,55 @@ test('the hint strip and the skill loadout show the live keys', () => {
   bind({});
   expect(['dash', 'slot-1'].map(cap)).toEqual(['SPC', '2']);
   expect(tile('dash')?.getAttribute('aria-label')).toBe('Dash / Dodge (Space)');
+});
+
+test('Map on another key: H opens the tactical map, M does nothing, and hints and the key list show H', () => {
+  bind({ map: ['KeyH'] });
+  press('KeyM');
+  expect(overlay()).toBe('none');
+  press('KeyH');
+  expect(overlay()).toBe('localMap');
+  press('KeyH');
+  expect(overlay()).toBe('none');
+  expect(host.querySelector('[data-testid=hud-minimap]')?.getAttribute('title')).toContain('[H]');
+  const rows = [...host.querySelectorAll('[data-testid=controls-help] dt')].map(
+    (dt) => `${dt.textContent}: ${dt.nextElementSibling?.textContent}`,
+  );
+  expect(rows).toContain('H: Local map');
+  expect(rows).not.toContain('M: Local map');
+});
+
+test('a moved panel key is consumed by the HUD, so the game loop does not toggle it back', () => {
+  bind({ atlas: ['KeyH'], skills: ['KeyV'] });
+  press('KeyH');
+  expect([overlay(), input.pressed('atlas')]).toEqual(['worldMap', false]);
+  press('KeyH');
+  press('KeyV');
+  expect([overlay(), input.pressed('skills')]).toEqual(['skillLoadout', false]);
+});
+
+test('the printed letter opens a panel only while the panel keeps that default key', () => {
+  const printed = () =>
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'Semicolon', key: 'm', bubbles: true, cancelable: true }),
+    );
+  bind({ map: ['KeyH'] });
+  printed();
+  expect(overlay()).toBe('none');
+  bind({});
+  printed();
+  expect(overlay()).toBe('localMap');
+});
+
+test('a browser shortcut on a panel key opens nothing, and a modifier bound to a panel still works', () => {
+  const chord = (code: string, mods: KeyboardEventInit) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, ...mods, cancelable: true }));
+  bind({});
+  chord('KeyK', { ctrlKey: true });
+  expect([overlay(), input.pressed('skills')]).toEqual(['none', false]);
+  chord('KeyC', { ctrlKey: true });
+  expect([overlay(), input.pressed('inventory')]).toEqual(['none', false]);
+  bind({ skills: ['ControlLeft'] });
+  chord('ControlLeft', { ctrlKey: true });
+  expect(overlay()).toBe('skillLoadout');
 });

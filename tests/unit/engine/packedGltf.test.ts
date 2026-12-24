@@ -1,9 +1,11 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { gzipSync } from 'node:zlib';
+import { expect, test, vi } from 'vitest';
 import { packAnims } from '../../../scripts/vite-packAnims.mjs';
 import { unpack } from '../../../src/engine/assets/packedGltf';
+import { load } from '../../../src/game/view/actors/kits/load';
 
 const buffer = (path: string) => new Uint8Array(readFileSync(path)).buffer;
 
@@ -23,5 +25,28 @@ test('the build packs the animation banks, and they unpack to the same bytes', a
     expect(await unpack(model)).toBe(model);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('enemy kits read the same hound clips from production and development banks', async () => {
+  const file = 'characters/anim_hound.glb';
+  const plain = buffer(`public/assets/${file}`);
+  const packed = new Uint8Array(gzipSync(plain));
+  const fetchBank = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(packed))
+    .mockResolvedValueOnce(new Response(plain));
+  vi.stubEnv('BASE_URL', 'http://localhost/');
+  vi.stubGlobal('fetch', fetchBank);
+  try {
+    const production = await load(file);
+    const development = await load(file);
+    expect(production.animations.length).toBeGreaterThan(0);
+    expect(production.animations.map((clip) => clip.name)).toEqual(
+      development.animations.map((clip) => clip.name),
+    );
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   }
 });

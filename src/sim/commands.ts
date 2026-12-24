@@ -50,7 +50,8 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
     }
     if (isDebugCommand(cmd)) {
       applyDebugCommand(sim, cmd);
-      sim.statsDirty = true;
+      // A crowd changes only enemies. Keep any earlier invalidation in this batch.
+      if (cmd.type !== 'spawn_enemy') sim.statsDirty = true;
       continue;
     }
     deathScreen ||= run(sim.world).flow === 'dead';

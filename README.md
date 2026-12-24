@@ -1,6 +1,6 @@
 # Collex
 
-**Build 112** (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 113** (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -38,13 +38,16 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 | Dodge roll | `Space` |
 | Interact | `F` or `E` |
 | Stim cartridge | `Q` |
-| Inventory & stat sheet | `I` |
-| Local Fog-of-War Hex Map | `M` |
-| World Sector Atlas | `N` |
+| Inventory & stat sheet | `I` or `C`, gamepad Back |
+| Skill loadout | `K`, right stick click |
+| Local Fog-of-War Hex Map | `M`, D-pad up |
+| World Sector Atlas | `N`, D-pad down |
 | Live Debug Sandbox & Library Graph | `Tab` or `F9` |
-| Orbit camera | `Z` / `C` or middle-mouse drag |
+| Orbit camera | `Z` / `X` or middle-mouse drag |
 | Zoom | Mouse wheel |
 | Pause / close panel | `Esc` |
+
+Change panel bindings in Settings → Controls. While a panel is open, the D-pad moves focus.
 
 ## How to Run
 
@@ -55,6 +58,8 @@ npm run dev             # start Vite dev server (http://localhost:5173/)
 npm run build           # production build
 npm run verify          # typecheck, lint, unit, browser, build, e2e, openspec
 ```
+
+On a large machine, `COLLEX_E2E_WORKERS=3 npm run verify` runs independent Playwright files in parallel. The default and hardware timing runs use one worker.
 
 - **Scene URLs:** `/?scene=tenement`, `/?scene=foundry`, `/?scene=stacks`, `/?scene=hub`, `/?scene=reference`
 - **Deterministic test mode:** `/?test=1&seed=7&scene=<id>&forceWebGL=1`
@@ -72,9 +77,9 @@ review only. Never publish that output.
 
 ### Measuring startup downloads
 
-The production title walkthrough records cumulative browser transfers at the roster, when the first Zone becomes playable, and three seconds later. Look for `Cold start download` in the E2E log. Each JSON attachment includes the document and completed resources, counts repeat transfers, and separates cache hits and unmeasurable responses. Browser transfer sizes include estimated overhead and depend on the server’s compression. The asset manifest alone cannot establish the first-view download.
+The production title walkthrough records cumulative browser transfers at the roster, when the first outpost becomes playable, and three seconds later. Look for `Cold start download` in the E2E log. Each JSON attachment includes the document and completed resources, counts repeat transfers, and separates cache hits and unmeasurable responses. Browser transfer sizes include estimated overhead and depend on the server’s compression. The asset manifest alone cannot establish the first-view download.
 
-Measured on 23 December 2026 with `vite preview`: 2.87 MB in 63 requests at the title (limit 5 MB in `GAME.md`) and 12.60 MB in total when the first Zone is playable. Cold visits to Sectors II–V transferred 6.32–7.11 MB each, including startup. The limit per zone or outpost is 10 MB.
+On 24 December 2026, Playwright measured 1.96 MB in 70 requests at the title and another 9.59 MB to enter the first outpost on Vite preview. Cold visits to Sectors II–V transferred 5.21–6.21 MB each, including startup. The tests enforce 5 MB at the title and 10 MB per place, with one MB equal to 1,000,000 bytes.
 
 ### Measuring combat performance
 

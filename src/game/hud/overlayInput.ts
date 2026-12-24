@@ -187,6 +187,7 @@ export function captureOverlayInput(signal: AbortSignal) {
       }
       if (store.getState().flow === 'playing' && !e.defaultPrevented && !isFormFieldTarget(e.target)) {
         const panel = hudPanelOfKey(e, store.getState().settings.bindings);
+        // A key the HUD takes must not reach the game, which would toggle the panel a second time.
         if (panel === 'localMap' || panel === 'worldMap') {
           overlay.send({
             type: panel === 'localMap' ? 'TOGGLE_LOCAL_MAP' : 'TOGGLE_WORLD_MAP',
@@ -194,9 +195,16 @@ export function captureOverlayInput(signal: AbortSignal) {
           });
           rerender();
           e.preventDefault();
+          e.stopImmediatePropagation?.();
           return;
         }
-        if (panel && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Ctrl+K and the like belong to the browser, unless the modifier itself is the bound key.
+        const chord = !/^(?:Control|Alt|Meta)/.test(e.code) && (e.ctrlKey || e.metaKey || e.altKey);
+        if (panel && chord) {
+          e.stopImmediatePropagation?.();
+          return;
+        }
+        if (panel && !e.repeat) {
           if (panel === 'inventory') setInventory(!overlay.isOpen('inventory'));
           else setSkillLoadout(!overlay.isOpen('skillLoadout'));
           rerender();

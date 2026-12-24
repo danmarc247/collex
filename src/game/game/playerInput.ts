@@ -66,7 +66,7 @@ export function createPlayerInput(deps: {
   rig: CameraRig;
   hero: HeroPosition;
   flow: Flow;
-  hud: Pick<Hud, 'toggleInventory'>;
+  hud: Pick<Hud, 'toggleInventory' | 'toggleSkillLoadout' | 'toggleTacticalMap' | 'toggleWorldAtlas'>;
   terminal: Pick<WorldTerminal, 'click' | 'tryActivate'>;
   command(cmd: Command): void;
   /** Opens the panel of the station next to the hero; false when there is none. */
@@ -256,6 +256,9 @@ export function createPlayerInput(deps: {
         latch.interact = true;
       }
       if (pad.inventoryPressed) hud.toggleInventory();
+      if (pad.skillsPressed) hud.toggleSkillLoadout();
+      if (pad.mapPressed) hud.toggleTacticalMap();
+      if (pad.atlasPressed) hud.toggleWorldAtlas();
       if (pad.pausePressed) flow.send({ type: 'PAUSE' });
       applyCameraInput(input, rig, dt);
     },

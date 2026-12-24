@@ -437,3 +437,36 @@ With the old build first, it peaked at 161.6 ms. The other ten runs peaked at
 18.5–36.0 ms. Simulation step maxima were 6.1–6.8 ms on the new build and
 6.4–8.2 ms on the old build. The long delay followed launch order. Its cause is
 unresolved. Profile first combat in a fresh browser separately from steady play.
+
+### Build 113 combat profile, 24 December
+
+Windows Brave 159 used the RTX 5090 at 1280 × 720, mid quality, with a 1088 × 612
+drawing buffer. Each backend ran the hub and five Tenement fixtures with seed 7.
+After 30 warm-up frames and 150 idle frames, each combat fixture added 50 enemies
+including 10 elites, measured 150 frames, then attacked for another 150 frames.
+All ten combat runs kept all 50 enemies through the crowd phase and reported zero
+faults. The unit suite was running concurrently, so these are diagnostic samples.
+
+A separate unminified WebGL 2 CPU profile isolated a 7.1 ms step when the debug
+commands created all 50 enemies. The 5.0 ms step at attack index 16 included the
+first kill, loot, XP, prop damage and enemy movement. Spawning enemies now skips
+an unrelated player sheet rebuild. The check for stillness reads live enemy
+columns directly instead of copying each trait.
+
+| Backend and phase | Highest step p95 | Longest step | Longest frame |
+|---|---:|---:|---:|
+| WebGL 2 crowd | 2.3 ms | 6.8 ms | 35.3 ms |
+| WebGL 2 attack | 2.8 ms | 5.3 ms | 36.8 ms |
+| WebGPU crowd | 2.3 ms | 8.3 ms | 35.7 ms |
+| WebGPU attack | 2.1 ms | 5.4 ms | 36.2 ms |
+
+The first WebGL 2 attack sample peaked at 34.7 ms. Neither pass reproduced the
+earlier 126–197 ms stall. The slowest WebGL 2 crowd step went from 8.0 to 6.8 ms
+and the slowest WebGPU crowd step went from 6.6 to 8.3 ms. This pair of runs
+does not establish an overall speedup. The 4 ms and 33 ms limits remain open
+in Collex-urj3.11. The local screenshots, profiles and per-place measurements
+are in `review/2026-12-24-performance/build113/`.
+
+For the same five fixtures, the software WebGL 2 comparison took a snapshot
+after every simulation step from spawning through the end of the fight. All
+1,500 snapshots matched the version before the two simulation changes.

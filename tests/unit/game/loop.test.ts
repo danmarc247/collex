@@ -113,6 +113,32 @@ describe('the real-time loop', () => {
     expect(played()).toEqual([70, true]);
   });
 
+  test.each([
+    ['inventory', 'toggleInventory'],
+    ['skills', 'toggleSkillLoadout'],
+    ['map', 'toggleTacticalMap'],
+    ['atlas', 'toggleWorldAtlas'],
+  ])('a press of %s that reaches the game, such as a mouse side button, calls %s', (action, toggle) => {
+    const hud = {
+      capturesInput: () => false,
+      panelOpen: () => false,
+      toggleInventory: vi.fn(),
+      toggleSkillLoadout: vi.fn(),
+      toggleTacticalMap: vi.fn(),
+      toggleWorldAtlas: vi.fn(),
+    };
+    const { frame, onFatal } = setup({
+      hud,
+      input: { pressed: (a: string) => a === action, pointer: {}, endFrame() {} },
+    });
+    frame(20);
+    expect(onFatal).not.toHaveBeenCalled();
+    const called = Object.entries(hud).filter(([name, fn]) => name.startsWith('toggle') && 'mock' in fn);
+    expect(
+      called.filter(([, fn]) => (fn as ReturnType<typeof vi.fn>).mock.calls.length).map(([n]) => n),
+    ).toEqual([toggle]);
+  });
+
   test('runs whole steps of 1/60 s and hands the rest to the picture', () => {
     const { run, present, frame } = setup();
     frame(10);
