@@ -46,7 +46,7 @@ export function createFlowIntents(deps: {
     const resume = session.hasProgress();
     if (!saving.begin()) return;
     flow.send({ type: 'START' });
-    void audio?.unlock();
+    void audio?.unlock().catch(() => {});
     const point = resume && offeredResume(sim);
     if (point) {
       void travel(zoneLabel(point.zoneId), () => void resumeFloor(sim));

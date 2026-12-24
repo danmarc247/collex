@@ -39,6 +39,35 @@ export function parseSave(raw: unknown): ExtendedSaveData | null {
   return r.success ? r.data : null;
 }
 
+const CORE_SAVE_KEYS = new Set(['v', 'seed', 'inventory', 'run']);
+
+/**
+ * Fault-tolerant salvage used only when primary and rolling backup saves all fail strict `parseSave`.
+ * Preserves the strictly validated core (`v`, `seed`, `inventory`, `run`) and every valid optional
+ * extension field while dropping only damaged optional sub-fields instead of wiping the character.
+ */
+export function salvageSave(raw: unknown): ExtendedSaveData | null {
+  const migrated = migrate(raw);
+  const strict = SaveSchema.safeParse(migrated);
+  if (strict.success) return strict.data;
+  if (typeof migrated !== 'object' || migrated === null || Array.isArray(migrated)) return null;
+  const obj = migrated as Record<string, unknown>;
+  const salvaged: Record<string, unknown> = {
+    v: obj.v,
+    seed: obj.seed,
+    inventory: obj.inventory,
+    run: obj.run,
+  };
+  if (!SaveSchema.safeParse(salvaged).success) return null;
+  for (const key of Object.keys(obj)) {
+    if (CORE_SAVE_KEYS.has(key) || obj[key] === undefined) continue;
+    const candidate = { ...salvaged, [key]: obj[key] };
+    if (SaveSchema.safeParse(candidate).success) salvaged[key] = obj[key];
+  }
+  const final = SaveSchema.safeParse(salvaged);
+  return final.success ? final.data : null;
+}
+
 /** Validates a save and hydrates all optional fields with backward-compatible defaults. */
 export function parseSaveWithDefaults(raw: unknown): ResolvedSaveData | null {
   const parsed = parseSave(raw);

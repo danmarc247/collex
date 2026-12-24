@@ -2,7 +2,7 @@ import { del, delMany, get, keys, set, setMany, type UseStore } from 'idb-keyval
 import { z } from 'zod';
 import { parseBindings, parsePadBindings } from '../engine/bindings';
 import { markUsed } from '../engine/libraryRegistry';
-import { parseSave } from '../sim/save';
+import { parseSave, salvageSave } from '../sim/save';
 import { getDefaultLocalStorage } from './contracts/browserStorage';
 import { activeReview } from './contracts/reviews';
 import { registerStorageKeyLister } from './contracts/storageProbe';
@@ -317,6 +317,11 @@ async function recoverSave(
     return copy.save;
   }
   if (stored !== undefined) {
+    const salvaged = salvageSave(stored);
+    if (salvaged) {
+      notify?.({ kind: 'restored', level: salvaged.run.level, savedAt: Date.now() });
+      return salvaged;
+    }
     if (notify) {
       const backups = await Promise.all(copyKeys(key).map((k) => quiet(() => get(k), undefined)));
       const raw = { current: stored, copies: backups.map((c) => (c?.owner && c.owner !== owner ? null : c)) };

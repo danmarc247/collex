@@ -365,7 +365,16 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
       batches.begin();
       outlines.begin(s.level, ctx.camera.position);
-      drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance, outlines);
+      drones.update(
+        s,
+        frame.alpha,
+        frame.time,
+        frame.focus.x,
+        frame.focus.z,
+        CROWD.hideDistance,
+        outlines,
+        Boolean(ctx.reducedMotion || ctx.reduceFlashing),
+      );
       if (loaded) {
         fx.forEachActiveDeath(applyDeathToActor);
         drawFigures(frame.time);

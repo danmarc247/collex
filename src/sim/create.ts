@@ -20,7 +20,7 @@ import {
 } from './economy';
 import { starterInventory } from './items';
 import { buildLevel } from './level';
-import type { ExtendedSaveData } from './save';
+import { applySkillLoadoutSave, type ExtendedSaveData } from './save';
 import { canonicalSave, restoreSectorRecords } from './save/sectorRecords';
 import {
   applyPaidEnemies,
@@ -210,6 +210,7 @@ export function createSim(opts: SimOptions): Sim {
   refreshStats(sim);
   syncGrantedSkills(getSkillLoadout(sim), must(world.get(Inventory)).equipped as unknown as EquippedItemsMap);
   setActiveChassisProfile(sim, resolveInitialChassisProfile(save));
+  if (save?.skillLoadout) applySkillLoadoutSave(sim, save.skillLoadout);
   const pe = must(sim.player);
   const h = must(pe.get(Health));
   pe.set(Health, { hp: h.max, max: h.max });

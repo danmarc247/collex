@@ -17,7 +17,7 @@ export {
   SavedItemWithDefaultsSchema,
 } from './items';
 export { resolveItemDefaults, resolveSaveDefaults } from './save/defaults';
-export { parseSave, parseSaveWithDefaults } from './save/parse';
+export { parseSave, parseSaveWithDefaults, salvageSave } from './save/parse';
 export {
   applyFinaleProgressSave,
   applyPrologueSave,

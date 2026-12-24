@@ -31,7 +31,7 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
       if (!window.AudioContext) return null;
       ctx = new window.AudioContext();
     }
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
     if (!masterGain) {
       masterGain = ctx.createGain();
       masterGain.gain.value = volume;

@@ -129,7 +129,8 @@ export function createLoop(deps: {
     watchSpeed(now - lastTime);
     lastTime = now;
     fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
-    if (input.gesture && audio && !audio.unlocked && flow.state !== 'title') void audio.unlock();
+    if (input.gesture && audio && !audio.unlocked && flow.state !== 'title')
+      void audio.unlock().catch(() => {});
 
     if (!deps.collapsing?.() && hud.capturesInput()) deps.menuInput?.(now);
     const playing = flow.state === 'playing' && !levels.rebuilding;

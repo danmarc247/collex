@@ -54,6 +54,7 @@ export class AudioEngineCore implements AudioEngine {
   /** Errors caught inside update/handle/ui (never thrown). */
   errors = 0;
   private _unlocked = false;
+  private unlocking: Promise<void> | null = null;
   private disposed = false;
   private paused = false;
   private readonly deps: EngineDeps;
@@ -112,10 +113,26 @@ export class AudioEngineCore implements AudioEngine {
   }
 
   async unlock(): Promise<void> {
-    if (this.disposed) return;
+    if (this.disposed || this._unlocked) return;
+    if (this.unlocking) return this.unlocking;
     const ctx = this.context;
-    if (isRealtime(ctx) && ctx.state !== 'running' && !this.paused) await ctx.resume();
-    if (!this.disposed) this._unlocked = true;
+    if (!isRealtime(ctx) || ctx.state === 'running') {
+      this._unlocked = true;
+      return;
+    }
+    if (this.paused) return;
+    this.unlocking = ctx
+      .resume()
+      .then(() => {
+        if (!this.disposed && ctx.state === 'running') this._unlocked = true;
+      })
+      .catch(() => {
+        // Autoplay policy or faulted audio device: stay locked and retry on next gesture.
+      })
+      .finally(() => {
+        this.unlocking = null;
+      });
+    return this.unlocking;
   }
 
   setVolumes(v: AudioVolumes): void {

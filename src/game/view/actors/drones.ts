@@ -33,6 +33,14 @@ import { ENEMY, ENEMY_STATS } from '../../../sim/tuning';
 import type { Sim } from '../../../sim/world/sim';
 import { hash01, lerpAngle } from '../fx/shared';
 import { ailmentFlags, ailmentSurface } from './ailmentSurface';
+
+/** Dying drone emissive flash; replaces the 3.5 Hz strobe with a smooth fade under Reduce flashing / Reduced motion. */
+export function dyingDroneFlash(f: number, elapsed: number, calm: boolean): number {
+  if (f >= 1) return 0;
+  if (calm) return 1.2 * (1 - f);
+  return 6 * (1 - f) * ((elapsed * 7) % 2 < 1 ? 1 : 0.2);
+}
+
 import type { CloakView } from './cloak';
 import type { EnemyKits, FlyingKitOutline } from './kits';
 import { GeoBuilder } from './prop-geo';
@@ -278,6 +286,7 @@ export class Drones {
     focusZ: number,
     hideDist: number,
     outlines?: DroneOutlines,
+    calm = false,
   ): number {
     this.uTime.value = time;
     const snapshot = observeWorld(sim);
@@ -372,7 +381,7 @@ export class Drones {
       this.mtx.compose(this.v.set(x, y, z), this.q, this.s.setScalar(DRONE.scale));
       this.mesh.setMatrixAt(n, this.mtx);
       const base = n * 4;
-      inst[base] = f < 1 ? 6 * (1 - f) * ((elapsed * 7) % 2 < 1 ? 1 : 0.2) : 0;
+      inst[base] = dyingDroneFlash(f, elapsed, calm);
       inst[base + 1] = seed * Math.PI * 2;
       inst[base + 2] = 1 - f;
       inst[base + 3] = Math.max(0.15, 1 - elapsed / DRONE.deadSteps);
