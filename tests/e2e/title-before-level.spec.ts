@@ -1,12 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
+import { TITLE_DOWNLOAD_BUDGET_BYTES, ZONE_DOWNLOAD_BUDGET_BYTES } from '../shared/downloadBudget';
 import { readDownloads, summarizeDownloads } from '../shared/downloads';
 import { firstLaunch } from './gameBoot';
 import { idb, oldSave } from './savedCharacter';
 
 /* Owner, 22 Dec 2026: "improve performance by deferred loading but without pop ins". Real game, no test mode. */
-
-/** GAME.md, Quality bar. The preview server does not compress, so a real host sends less. */
-const DOWNLOAD_LIMITS = { title: 5_000_000, place: 10_000_000 };
 
 /** Level textures requested so far, and whether each was a background download. */
 async function levelFiles(page: Page): Promise<{ path: string; kind: string }[]> {
@@ -39,7 +37,7 @@ test('the title appears without a level, and the start builds it behind the load
   await expect(start).toBeVisible({ timeout: 90_000 });
 
   const title = await measure('title');
-  expect(title, 'GAME.md: boot and title').toBeLessThan(DOWNLOAD_LIMITS.title);
+  expect(title, 'GAME.md: boot and title').toBeLessThan(TITLE_DOWNLOAD_BUDGET_BYTES);
   // Only background downloads: a level view would load its textures as images.
   expect((await levelFiles(page)).filter((f) => f.kind === 'img')).toEqual([]);
   await expect.poll(async () => (await levelFiles(page)).length, { timeout: 60_000 }).toBeGreaterThan(0);
@@ -50,7 +48,7 @@ test('the title appears without a level, and the start builds it behind the load
   await expect(cover).toBeVisible({ timeout: 60_000 });
   await expect(cover).toBeHidden({ timeout: 120_000 });
   const playable = await measure('first-playable');
-  expect(playable - title, 'GAME.md: one outpost').toBeLessThan(DOWNLOAD_LIMITS.place);
+  expect(playable - title, 'GAME.md: one outpost').toBeLessThan(ZONE_DOWNLOAD_BUDGET_BYTES);
   const images = (await levelFiles(page)).filter((f) => f.kind === 'img');
   expect(images.length).toBeGreaterThan(0);
 

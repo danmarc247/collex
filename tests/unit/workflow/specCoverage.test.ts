@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { openScenarios, readPriorities, specCoverage } from '../../../scripts/spec-coverage';
 
 /** Scenarios without a test, per priority. Lower a number when tests are added; never raise one. */
-const OPEN_LIMIT = { P0: 0, P1: 0, P2: 0, P3: 1 };
+const OPEN_LIMIT = { P0: 0, P1: 0, P2: 0, P3: 0 };
 
 test('every capability has exactly one priority, and no priority names a capability that is gone', () => {
   const capabilities = readdirSync('openspec/specs', { withFileTypes: true })
