@@ -29,6 +29,7 @@ import {
   throwFor,
 } from './sounds';
 import { attenuation, clamp01, mulberry32, panFor } from './spatial';
+import { resumeSafely } from './stopSafely';
 import type { BuildSamples } from './synth';
 import { createUiCues, type UiSoundName } from './uiCues';
 
@@ -114,24 +115,11 @@ export class AudioEngineCore implements AudioEngine {
 
   async unlock(): Promise<void> {
     if (this.disposed || this._unlocked) return;
-    if (this.unlocking) return this.unlocking;
-    const ctx = this.context;
-    if (!isRealtime(ctx) || ctx.state === 'running') {
-      this._unlocked = true;
-      return;
-    }
-    if (this.paused) return;
-    this.unlocking = ctx
-      .resume()
-      .then(() => {
-        if (!this.disposed && ctx.state === 'running') this._unlocked = true;
-      })
-      .catch(() => {
-        // Autoplay policy or faulted audio device: stay locked and retry on next gesture.
-      })
-      .finally(() => {
-        this.unlocking = null;
-      });
+    if (this.paused && isRealtime(this.context) && this.context.state !== 'running') return;
+    this.unlocking ??= resumeSafely(this.context).then((ok) => {
+      if (ok && !this.disposed) this._unlocked = true;
+      this.unlocking = null;
+    });
     return this.unlocking;
   }
 

@@ -11,3 +11,14 @@ export function stopSafely(s: AudioScheduledSourceNode | null): void {
     // already disconnected
   }
 }
+
+/** Resumes a realtime AudioContext without throwing; returns true when running or non-realtime. */
+export async function resumeSafely(ctx: { state?: string; resume?(): Promise<void> }): Promise<boolean> {
+  if (!ctx.resume || ctx.state === 'running') return true;
+  try {
+    await ctx.resume();
+    return ctx.state === 'running';
+  } catch {
+    return false;
+  }
+}
