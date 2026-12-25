@@ -70,8 +70,6 @@ export type { StoryDialogChoice, StoryDialogLine, StoryDialogSnapshot } from './
 export const HUD_FLOW_NAMES = ['title', 'playing', 'paused', 'dead'] as const;
 export type HudFlowName = (typeof HUD_FLOW_NAMES)[number];
 
-export const HUD_FLOW_ACTIONS = ['start', 'deploy', 'pause', 'resume', 'respawn', 'title'] as const;
-
 export const HUD_QUALITY_OPTIONS = ['auto', 'minimal', 'low', 'mid', 'high', 'ultra'] as const;
 export type HudQualityOption = (typeof HUD_QUALITY_OPTIONS)[number];
 

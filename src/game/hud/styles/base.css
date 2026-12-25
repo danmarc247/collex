@@ -9,8 +9,6 @@
   --grid-gap: 8px;
   --font-min: 12px;
   --night: var(--ui-surface-base, #000000);
-  --glass: var(--ui-surface-panel, rgba(0, 0, 0, 0.94));
-  --glass-strong: var(--ui-surface-base, #000000);
   --border-neon: var(--ui-border-subtle, #3a3d45);
   --concrete: var(--ui-surface-elevated, #1c1c1e);
   --concrete-2: var(--ui-surface-elevated, #0a0a0c);
@@ -19,7 +17,6 @@
   --magenta: var(--ui-accent-danger, #ff2442);
   --crimson: var(--ui-status-hp, #ff2442);
   --ochre: var(--ui-status-xp, #c8a258);
-  --uv: var(--ui-accent-violet);
   --ink: var(--ui-ink, #f5f5f7);
   --muted: var(--ui-ink-muted, #8c8c94);
   --font-serif: "Bodoni Moda", "Didot", Georgia, serif;

@@ -7,6 +7,7 @@ import { EVENT_SOUNDS, SOUNDS, STORY_SFX } from '../../../src/engine/audio/sound
 import { createStoryMood } from '../../../src/game/game/audioMix';
 
 describe('story #sfx: and #mood: audio cues', () => {
+  // Scenario: Story sfx tag resolves and plays
   test('every distinct #sfx: tag across story/*.ink exists in STORY_SFX and SOUNDS', () => {
     const inkFiles = readdirSync('story').filter((f) => f.endsWith('.ink'));
     expect(inkFiles.length).toBeGreaterThan(0);
@@ -31,6 +32,7 @@ describe('story #sfx: and #mood: audio cues', () => {
     }
   });
 
+  // Scenario: Story mood ducks ambience
   test('layerGains applies storyMood ducking with strict ordering: normal > hush > hold > void === 0', () => {
     const base: AudioMix = {
       zones: { street: 1 },

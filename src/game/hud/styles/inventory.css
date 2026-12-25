@@ -6,11 +6,6 @@
   width: min(1000px, calc(100vw - 32px));
   z-index: 50;
 }
-.inv-col {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
 .doll {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

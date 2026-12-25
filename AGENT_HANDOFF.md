@@ -6,6 +6,15 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## 25 December 2026 — Whole-Codebase Unused Junk Cleanup
+
+**Nothing in flight.** Full-repo dead-code, dead-script, dead-CSS, and unused-artifact cleanup verified and pushed on `main`:
+
+- **Deleted 17 verified unused files:** 12 unreferenced one-off asset-fetch scripts in `scripts/`, 4 completely dead HUD CSS stylesheets (`character/styles/layout.css`, `status.css`, `slotCards.css`, `hud/styles/rarity.css` — 376 lines + their `@import`s), and 1 orphaned historical evidence JSON (`engineering/evidence/semantic-dependency-and-evidence-reconciliation.json`).
+- **Removed dead CSS & TypeScript exports:** Deleted 12 dead CSS class selectors and 4 unused CSS custom-property aliases across 9 active HUD stylesheets, 2 completely dead TS exports (`HUD_FLOW_ACTIONS`, `AmbientCrewId`), and 5 unused barrel re-exports.
+- **Spec coverage links:** Added `// Scenario:` links in `tests/unit/audio/storyCues.test.ts` and `tests/unit/hud/progressiveOnboardingHud.test.ts` for the 4 newly archived scenarios (`specCoverage.test.ts` at 0 open scenarios across all priorities).
+- **Verified clean across the board:** 0 orphan `src/` files, 0 unused `package.json` dependencies/devDependencies, 0 unreferenced `public/assets/` or `assets-src/` files, 0 unused fonts, 0 orphaned `tests/` helpers. All verification stages passed (`typecheck`, `lint`, `architecture:check`, `policy:check`, `policy:test`, `build` + `bundleBudget`, unit, 175 browser suites, 110 E2E tests, 157 OpenSpecs, `spec:trace`).
+
 ## 25 December 2026 — Polish: Progressive Onboarding, Story Audio, Finale Parity, Hazards/Grading & Class Edge Cases
 
 **Nothing in flight.** Archived OpenSpec change `polish-onboarding-finale-and-atmosphere` (`2026-12-25-polish-onboarding-finale-and-atmosphere`) and closed `Collex-c0zf` (`.1`–`.5`):

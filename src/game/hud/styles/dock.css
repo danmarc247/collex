@@ -25,8 +25,7 @@
   box-shadow: none;
 }
 
-.hud .dlg:not(.dlg-title-screen) .dlg-header h2,
-.hud .dlg:not(.dlg-title-screen) .dlg-head h2 {
+.hud .dlg:not(.dlg-title-screen) .dlg-header h2 {
   background: var(--ui-danger-fill);
   color: var(--ui-on-accent);
   font-family: var(--font-mono);

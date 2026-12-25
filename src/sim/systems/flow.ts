@@ -21,7 +21,6 @@ export {
 export { sector1Step, sector2Step, sector3Step } from './flowBoss';
 export {
   authorizeSector1KrollTransit,
-  authorizeSector1Outpost2Exit,
   authorizeSector2Outpost3Exit,
   authorizeSector3Outpost3,
   authorizeSector3Outpost4Exit,

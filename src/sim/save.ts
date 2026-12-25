@@ -20,7 +20,6 @@ export { resolveItemDefaults, resolveSaveDefaults } from './save/defaults';
 export { parseSave, parseSaveWithDefaults, salvageSave } from './save/parse';
 export {
   applyFinaleProgressSave,
-  applyPrologueSave,
   applySave,
   applySector1Save,
   applySector2Save,

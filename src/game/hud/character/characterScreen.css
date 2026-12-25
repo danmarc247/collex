@@ -13,7 +13,6 @@
   --ucs-ink-muted: var(--ui-ink-muted, #8c8c94);
   --ucs-accent-primary: var(--ui-accent-primary, #18e0d0);
   --ucs-accent-secondary: var(--ui-accent-secondary, #ffb347);
-  --ucs-accent-danger: var(--ui-accent-danger, #ff2442);
   --ucs-delta-up: var(--ui-accent-primary, #18e0d0);
   --ucs-delta-down: var(--ui-accent-danger, #ff2442);
   --ucs-xp: var(--ui-status-xp, #c8a258);
@@ -140,8 +139,7 @@
   transition: width var(--ui-motion-fast, 120ms) ease-out;
 }
 
-.hud .ucs-chassis-badge,
-.hud .cs-chassis-badge {
+.hud .ucs-chassis-badge {
   display: flex;
   align-items: center;
   justify-content: space-between;

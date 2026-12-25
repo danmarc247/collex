@@ -65,10 +65,6 @@
   padding: var(--grid-unit) var(--grid-gap);
   align-self: flex-start;
 }
-.key-hint {
-  color: var(--muted);
-  font-size: max(var(--font-min), 0.86em);
-}
 
 .currencies {
   display: flex;

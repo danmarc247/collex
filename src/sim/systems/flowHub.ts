@@ -3,7 +3,6 @@ export { simCommand } from './flow/commands';
 export { interactStep, updateNear } from './flow/nearStation';
 export {
   authorizeSector1KrollTransit,
-  authorizeSector1Outpost2Exit,
   completeSector1PreExitBriefing,
   signSector1TelemetrySeal,
   travelToSectorHub,

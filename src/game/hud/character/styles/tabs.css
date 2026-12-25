@@ -41,8 +41,3 @@
   outline: 1px solid var(--cs-cyan);
   outline-offset: -3px;
 }
-@media (max-width: 1100px) {
-  .hud .inv-inspect {
-    grid-column: 1 / -1;
-  }
-}

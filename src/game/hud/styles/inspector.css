@@ -35,8 +35,7 @@
 .hud .dlg-debug:not([hidden]) {
   display: flex;
 }
-.hud .dlg-debug .dlg-header,
-.hud .dlg-debug .dlg-head {
+.hud .dlg-debug .dlg-header {
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -3,7 +3,6 @@ export const HUB_TRIAD_IDS = ['pell', 'solis', 'kroll'] as const;
 export type HubTriadId = (typeof HUB_TRIAD_IDS)[number];
 
 export const AMBIENT_CREW_IDS = ['sump_sweeper', 'offshift_runner', 'crate_courier'] as const;
-export type AmbientCrewId = (typeof AMBIENT_CREW_IDS)[number];
 
 export const HUB_CREW_IDS = [...HUB_TRIAD_IDS, ...AMBIENT_CREW_IDS] as const;
 export type HubCrewId = (typeof HUB_CREW_IDS)[number];

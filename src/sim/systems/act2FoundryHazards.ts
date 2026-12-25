@@ -25,7 +25,6 @@ export { type Act2ZoneHazardLayout, createAct2ZoneHazardLayout } from './foundry
 export {
   type ActiveHeatShieldTier,
   calibrateOutpost2HeatShield,
-  createEmptyHeatShieldState,
   createOutpost2HubState,
   HEAT_SHIELD_CALIBRATION_TIERS,
   type HeatShieldCalibrationState,

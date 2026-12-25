@@ -35,17 +35,6 @@
   height: 2px;
   background: var(--ink);
 }
-.hud .cs-next {
-  font-family: var(--font-mono);
-  font-size: max(var(--font-min, 12px), 0.86em);
-  letter-spacing: 0.12em;
-  color: var(--cs-cyan);
-  text-align: center;
-  word-spacing: 0.4em;
-}
-.hud .cs svg.cs-avatar-large {
-  overflow: hidden;
-}
 .hud .inv-viz .cs-compare {
   grid-column: 1 / -1;
 }

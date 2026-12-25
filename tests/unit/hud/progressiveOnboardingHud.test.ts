@@ -358,6 +358,7 @@ afterEach(() => {
 });
 
 describe('Stage 1 Outpost-04 NPC & vendor onboarding', () => {
+  // Scenario: First Outpost-04 vendor and supervisor talks do not hijack with modals
   test('Kroll and Pell first talks during Stage 1 shiftIntro do not auto-open panels; second talk opens panel', () => {
     const sim = makeSim('hub', 0);
     sim.prologue = createPrologueState({ skipPrologue: true });
@@ -626,6 +627,7 @@ describe('Stage 1 Outpost-04 NPC & vendor onboarding', () => {
   });
 });
 
+// Scenario: Prologue hides late-game HUD chrome
 describe('Stage 0 Prologue & early HUD de-cluttering', () => {
   test('currencies widget hides at Stage 0, shows Scrip only at Stage 1 until Tape/Cipher earned, shows all at Stage 3', () => {
     const part = createCurrencies();

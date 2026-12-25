@@ -52,29 +52,6 @@
 .hud .cs-dots rect {
   fill: var(--ink);
 }
-.hud .cs-legend {
-  font-family: var(--font-mono);
-  font-size: max(var(--font-min, 12px), 0.86em);
-  letter-spacing: 0.14em;
-  color: var(--cs-dim);
-  white-space: pre;
-}
-.hud .cs-key {
-  display: inline-block;
-  width: 14px;
-  height: 0;
-  vertical-align: middle;
-  margin-right: var(--sp-xs);
-}
-.hud .cs-key-base {
-  border-top: 1px dashed var(--ui-border-strong);
-}
-.hud .cs-key-build {
-  border-top: 1px solid var(--ink);
-}
-.hud .cs-key-preview {
-  border-top: 1px solid var(--cs-cyan);
-}
 
 /* Radar first and at full size: its axis labels are text and must stay readable. */
 .hud .inv-viz {

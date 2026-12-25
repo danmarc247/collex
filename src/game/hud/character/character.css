@@ -3,12 +3,9 @@
 /* The order of these lines decides which rule wins: add to the matching file, never reorder. */
 @import "./styles/tabs.css";
 @import "./styles/gearStrip.css";
-@import "./styles/layout.css";
-@import "./styles/status.css";
 @import "./styles/avatar.css";
 @import "./styles/radar.css";
 @import "./styles/waterfall.css";
-@import "./styles/slotCards.css";
 @import "./styles/compareChart.css";
 @import "./styles/comboStrip.css";
 @import "./styles/rigPreview.css";
