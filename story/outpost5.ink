@@ -48,26 +48,26 @@ There's no delivery today. No list. I had to think what you might want, and I re
 
 === hub5_philippa_arrival ===
 Philippa Marrow has carried her desk through the flood into the west arm. The stamp is not on it. The archive boxes are, stacked to keep dry. #speaker:stage #mood:hush #line:hub5_philippa_arrival_001
-Outpost V. Splintered Web, Astrolabe Abyss, Synaptic Cortex. And under them there's one room with a number and no name. #speaker:philippa #line:hub5_philippa_arrival_002
-Continuity's stopped answering. For the first time since I was hired, today is just going to be whatever happens. I find I'm quite nervous. #speaker:philippa #line:hub5_philippa_arrival_003
+Outpost V. Splintered Web, Astrolabe Abyss, Synaptic Cortex. Below them lies one numbered chamber without a name. #speaker:philippa #line:hub5_philippa_arrival_002
+Continuity has ceased replying. For the first time since my appointment, today is unscheduled. #speaker:philippa #line:hub5_philippa_arrival_003
 * [Ask what is in the last room #line:hub5_philippa_arrival_004]
     Sub-Level 00. #speaker:k04 #line:hub5_philippa_arrival_005
     ~ bump(trust_supervisor, 1)
     ~ learn(3)
-    The pump that makes the rain. A chair. A man who chaired a meeting once and never got up again. And whatever they built to keep you interested. #speaker:philippa #line:hub5_philippa_arrival_006
+    The rain pumps. A steel chair. A man who chaired one committee and never rose. And whatever they assembled to hold your attention. #speaker:philippa #line:hub5_philippa_arrival_006
 * [Offer to move the boxes higher #line:hub5_philippa_arrival_007]
     Your paper's getting wet. #speaker:k04 #line:hub5_philippa_arrival_008
     ~ bump(trust_supervisor, 2)
     ~ learn(1)
     You lift the boxes, one after another, onto the broken arch. Each has your number on it. There are more than you remember living. #speaker:stage #line:hub5_philippa_arrival_009
-    Thank you. Nobody's ever helped me with the filing. #speaker:philippa #line:hub5_philippa_arrival_010
+    Thank you. Nobody has assisted with the filing before. #speaker:philippa #line:hub5_philippa_arrival_010
 * [Deploy to Splintered Web #line:hub5_philippa_arrival_011]
     I'll do Splintered Web first. #speaker:k04 #line:hub5_philippa_arrival_012
-    The cables sing before they let go. If it goes quiet, you're standing on the wrong one. #speaker:philippa #line:hub5_philippa_arrival_013
+    The cables hum before parting. When one falls silent, step off it. #speaker:philippa #line:hub5_philippa_arrival_013
 - -> DONE
 
 === hub5_odalys_web_clear ===
-Odalys Frame has the drawer itself on the bench. Not open. She has taken it out of the desk, because the desk was sinking. #speaker:stage #line:hub5_odalys_web_clear_001
+Odalys Frame has hauled the entire locked drawer out of her sinking desk and set it flat on the bench. #speaker:stage #line:hub5_odalys_web_clear_001
 Splintered Weaver, was it? You've a cable end in your shoulder. Hold still. One. There. #speaker:odalys #line:hub5_odalys_web_clear_002
 It was mending the web, you know. I looked at the splices. Small, neat, somebody's pride and joy. We sent you to break the only thing down here that was fixing anything. #speaker:odalys #line:hub5_odalys_web_clear_003
 * [Say nothing #line:hub5_odalys_web_clear_004]
@@ -88,7 +88,7 @@ It was mending the web, you know. I looked at the splices. Small, neat, somebody
 
 === hub5_teddy_web_clear ===
 Half the Telemetry Wall is dark. Teddy Vasquez-Moll sits in front of the other half with his headphones round his neck. #speaker:stage #mood:hush #line:hub5_teddy_web_clear_001
-You put out the first line. All those voices on the collar radios in Splintered Web, the squads calling to each other. It was one wheel of tape, and somebody called Ines with a button. #speaker:teddy #line:hub5_teddy_web_clear_002
+You dropped the first trunk. All that squad chatter in Splintered Web? One tape loop and someone named Ines on a push-button. #speaker:teddy #line:hub5_teddy_web_clear_002
 She rang me. She said she'd been watching you for so long, and could I ask if you were eating. #speaker:teddy #line:hub5_teddy_web_clear_003
 * [Answer the question #line:hub5_teddy_web_clear_004]
     Tell her yes. #speaker:k04 #line:hub5_teddy_web_clear_005
@@ -98,33 +98,33 @@ She rang me. She said she'd been watching you for so long, and could I ask if yo
 * [Ask where she is #line:hub5_teddy_web_clear_007]
     Where does she watch from? #speaker:k04 #line:hub5_teddy_web_clear_008
     ~ learn(4)
-    Up. She says it's very small from there, and quite well made, and that you always look as if you'd just remembered something. #speaker:teddy #line:hub5_teddy_web_clear_009
+    Upstairs. Says the whole room looks tiny from her desk, and you pause at every corner mid-step. #speaker:teddy #line:hub5_teddy_web_clear_009
 * [Ask him to switch off the other half #line:hub5_teddy_web_clear_010]
     Turn the rest off. #speaker:k04 #line:hub5_teddy_web_clear_011
     ~ bump(trust_dubbing, 2)
     ~ learn(3)
-    I tried. It isn't connected to anything I can reach. I think it's waiting for you to stop. It won't know what to print then. #speaker:teddy #line:hub5_teddy_web_clear_012
+    Tried killing the breaker—runs off an isolated trunk I can't reach. Waiting on you to stop moving. #speaker:teddy #line:hub5_teddy_web_clear_012
 - -> DONE
 
 === hub5_philippa_web_clear ===
 A box is ticked on the wall behind Philippa, in chalk. The paper form floated away in the morning. #speaker:stage #line:hub5_philippa_web_clear_001
-That's Splintered Web. Next is Astrolabe Abyss. Rings inside rings, all turning. Celestial Parallax sits where they cross, a little to one side of where you see it. #speaker:philippa #line:hub5_philippa_web_clear_002
-I ought to tell you about the hazards. I'd sooner tell you that you can say no. I looked it up. There's no form for it, so there can't be a rule against it. #speaker:philippa #line:hub5_philippa_web_clear_003
+Splintered Web is clear. Astrolabe Abyss follows—nested rotating rings, Celestial Parallax offset from its optical shadow. #speaker:philippa #line:hub5_philippa_web_clear_002
+Regulations require a hazard briefing. You may also decline; there is no form prohibiting refusal. #speaker:philippa #line:hub5_philippa_web_clear_003
 * [Say no #line:hub5_philippa_web_clear_004]
     No. #speaker:k04 #line:hub5_philippa_web_clear_005
     ~ bump(trust_supervisor, 2)
     ~ learn(5)
     Nothing happens. Water drips. She writes the word down, with the time. #speaker:stage #mood:hold #line:hub5_philippa_web_clear_006
-    Good. Now you know what it feels like. Go when you like. Or don't. #speaker:philippa #line:hub5_philippa_web_clear_007
+    Good. Now you know what refusal sounds like. Deploy whenever you choose. #speaker:philippa #line:hub5_philippa_web_clear_007
 * [Go anyway #line:hub5_philippa_web_clear_008]
     I'd like to see it. #speaker:k04 #line:hub5_philippa_web_clear_009
     ~ bump(trust_supervisor, 1)
     ~ learn(2)
-    That's a much better reason than any of mine. #speaker:philippa #line:hub5_philippa_web_clear_010
+    A stronger reason than any in my ledger. #speaker:philippa #line:hub5_philippa_web_clear_010
 * [Ask about Parallax #line:hub5_philippa_web_clear_011]
     How do I hit something that isn't where it is? #speaker:k04 #line:hub5_philippa_web_clear_012
     ~ learn(1)
-    I'd do what I do with Continuity. Don't listen to it. Look where the floor's worn. #speaker:philippa #line:hub5_philippa_web_clear_013
+    Treat it like Continuity. Ignore the projection; read the wear on the floor. #speaker:philippa #line:hub5_philippa_web_clear_013
 - -> DONE
 
 === hub5_pell_abyss_clear ===
@@ -156,7 +156,7 @@ So I thought, what else is a hand apart? I measured your eyes, K-04. Then I meas
     ~ k03_hash_matched = true
     ~ bump(trust_solis, 1)
     ~ learn(4)
-    The same. And he liked the window seat, and he said sorry to doors, and he wasn't you. That's in the record too. I should have started with that. #speaker:solis #line:hub5_solis_abyss_clear_006
+    Identical interpupillary span. K-03 still flinched left under 400-nanometre glare; you hold steady. Different operator. #speaker:solis #line:hub5_solis_abyss_clear_006
 * [Ask for the plain glass #line:hub5_solis_abyss_clear_007]
     Put the window glass in. #speaker:k04 #line:hub5_solis_abyss_clear_008
     ~ bump(trust_solis, 2)
@@ -195,7 +195,7 @@ I've thirty-one hours of you on tape. I played a bit of it to the pump, and the 
     ~ heard_laugh = true
     ~ bump(trust_dubbing, 2)
     ~ learn(4)
-    The laugh. Not his, the other one. Four seconds. It's you, K. Week two, on your own, in the corridor by the machines. Something fell off a shelf, and you laughed. Nobody'd asked you to. #speaker:teddy #line:hub5_teddy_cortex_clear_006
+    Wait—listen. Four seconds, week two, corridor by the machines. Something clattered off a shelf and you laughed—yours, not K-03's. #speaker:teddy #line:hub5_teddy_cortex_clear_006
 * [Ask what the Wraith was #line:hub5_teddy_cortex_clear_007]
     The Masked Wraith. Four arms, four rhythms. #speaker:k04 #line:hub5_teddy_cortex_clear_008
     ~ learn(3)
@@ -210,12 +210,12 @@ I've thirty-one hours of you on tape. I played a bit of it to the pump, and the 
 === hub5_solis_cortex_clear ===
 There is nothing on Solis's bench. She has laid her tools out on a cloth in the order she was taught, and folded the cloth over. #speaker:stage #mood:hush #line:hub5_solis_cortex_clear_001
 There's nothing left to set. Your visor's glass, your shoulder's bad, and your aim's your own. #speaker:solis #line:hub5_solis_cortex_clear_002
-There's a pale thing standing in the Wet Room. Two and a half of you, in porcelain, beautifully made. I kept thinking, whose hands are that steady? I think it made itself. For you. The way you'd lay a table. #speaker:solis #line:hub5_solis_cortex_clear_003
+A pale porcelain frame stands in the Wet Room—two and a half times your height, zero seam tolerances. Built itself out of your telemetry. #speaker:solis #line:hub5_solis_cortex_clear_003
 * [Ask how to beat it #line:hub5_solis_cortex_clear_004]
     Where's it weak? #speaker:k04 #line:hub5_solis_cortex_clear_005
     ~ bump(trust_solis, 1)
     ~ learn(2)
-    It jumps when the floor rings, so jump with it. It folds the room, so stay near something round. And right at the end it opens up. I don't know if that's a weakness. It might be a question. #speaker:solis #line:hub5_solis_cortex_clear_006
+    Floor rings before the shockwave—jump on the tone. When the room folds, hug the center pillars. At the end its chest opens clean; what you do with five seconds is yours. #speaker:solis #line:hub5_solis_cortex_clear_006
 * [Ask what happens if he doesn't fight it #line:hub5_solis_cortex_clear_007]
     And if I put this down? #speaker:k04 #line:hub5_solis_cortex_clear_008
     ~ bump(trust_solis, 1)
@@ -231,16 +231,16 @@ There's a pale thing standing in the Wet Room. Two and a half of you, in porcela
 
 === hub5_ludo_all_zones_clear ===
 Ludo Fennimore has taken the last gate off its hinges and stood it against the wall. Behind it a stair goes down into the sound of rain. #speaker:stage #sfx:clank #line:hub5_ludo_all_zones_clear_001
-Splintered Web, Astrolabe Abyss, Synaptic Cortex, and the one with the arms. All done. So this is the last door. I didn't think you should have to wait for it to open. #speaker:ludo #line:hub5_ludo_all_zones_clear_002
-I counted them up once. I've let you through four hundred and six doors, and I never told you what was behind any of them. I didn't know. I should have said that. #speaker:ludo #line:hub5_ludo_all_zones_clear_003
+Splintered Web, Astrolabe Abyss, Synaptic Cortex, and the Wraith—all clear. Took the last door off its pins so you won't wait. #speaker:ludo #line:hub5_ludo_all_zones_clear_002
+Four hundred and six gates I've opened for you without knowing what waited past the sill. #speaker:ludo #line:hub5_ludo_all_zones_clear_003
 * [Ask what is behind this one #line:hub5_ludo_all_zones_clear_004]
     And this one? #speaker:k04 #line:hub5_ludo_all_zones_clear_005
     ~ learn(3)
-    The rain. Not the part that falls. The part where somebody decides it. #speaker:ludo #line:hub5_ludo_all_zones_clear_006
+    Where somebody switches the rain on—not just where it lands. #speaker:ludo #line:hub5_ludo_all_zones_clear_006
 * [Ask him to come #line:hub5_ludo_all_zones_clear_007]
     Come with me. #speaker:k04 #line:hub5_ludo_all_zones_clear_008
     ~ learn(3)
-    I'm a door man, K. Somebody has to stand here, so there's a way back. It isn't on any sheet. I'll just be here. #speaker:ludo #line:hub5_ludo_all_zones_clear_009
+    Door man's job, K. Somebody holds the sill so you have a way back. Off-sheet—I'm staying put. #speaker:ludo #line:hub5_ludo_all_zones_clear_009
 * [Shake the gate #line:hub5_ludo_all_zones_clear_010]
     You put your hand on the old gate, leaning on its wall. It has a dent at the height of your shoulder. You have passed it four hundred and six times. #speaker:stage #line:hub5_ludo_all_zones_clear_011
     ~ learn(2)
@@ -364,7 +364,7 @@ I counted them up once. I've let you through four hundred and six doors, and I n
 
 = g2
 {shuffle:
-- I wrote down what you said yesterday. Not the readings. What you said. #speaker:solis #line:greet_collapse_gaffer_011
+- Wrote down your words from yesterday—skipped the metrics completely. #speaker:solis #line:greet_collapse_gaffer_011
 - Kroll's still up at the console in Outpost-04. She turned all the lamps green and put her feet up. She sends her regards. I had to ask her to say it again. #speaker:solis #line:greet_collapse_gaffer_012
 - Rest your arm on the table. No, just rest it. I'm not going to do anything. #speaker:solis #line:greet_collapse_gaffer_013
 }
@@ -374,7 +374,7 @@ I counted them up once. I've let you through four hundred and six doors, and I n
 {shuffle:
 - They told me you had no before. Then I saw you warm your hands on a pipe. Somebody taught you that. #speaker:solis #line:greet_collapse_gaffer_014
 - If you come back up those stairs, I'll see to that shoulder properly. If you go some other way, keep it warm. #speaker:solis #line:greet_collapse_gaffer_015
-- You're not one of my instruments, K-04. I wanted to say it standing next to one. #speaker:solis #line:greet_collapse_gaffer_016
+- Bench stays shut, K-04. I'm done logging people as calibration data. #speaker:solis #line:greet_collapse_gaffer_016
 }
 -> DONE
 
@@ -398,47 +398,47 @@ I counted them up once. I've let you through four hundred and six doors, and I n
 
 = collapse_philippa_slip
 {shuffle:
-- A page came back from the night shift blank. Nobody'd corrected it, because there was nothing on it. I've never been so pleased with a page. #speaker:philippa #line:greet_collapse_supervisor_001
-- Nobody corrected today. I read it back. There are mistakes in it. It's lovely. #speaker:philippa #line:greet_collapse_supervisor_002
+- A sheet returned from night shift blank—nothing to revise. The cleanest document I have ever filed. #speaker:philippa #line:greet_collapse_supervisor_001
+- Nobody edited today's log. Every typographical error survived. #speaker:philippa #line:greet_collapse_supervisor_002
 }
 -> DONE
 
 = collapse_philippa_friction
 {shuffle:
-- Friction {friction}. There's nobody left to send it to. I'll keep it, if I may. #speaker:philippa #line:greet_collapse_supervisor_003
-- At {friction} they had a man who'd come for you. That's him over there, with the bucket. #speaker:philippa #line:greet_collapse_supervisor_004
+- Friction {friction}. No upstream desk remains to receive it. I shall keep it. #speaker:philippa #line:greet_collapse_supervisor_003
+- At {friction} they used to dispatch an escort. That is him over there, bailing water. #speaker:philippa #line:greet_collapse_supervisor_004
 }
 -> DONE
 
 = g0
 {shuffle:
 - Mind the boxes. What is it? #speaker:philippa #line:greet_collapse_supervisor_005
-- I've no stamp. If you want it official, I can nod. #speaker:philippa #line:greet_collapse_supervisor_006
-- Three wings, then the stairs. The board's only chalk. Don't lean on it. #speaker:philippa #line:greet_collapse_supervisor_007
+- No stamp remains. If you require official confirmation, I can nod. #speaker:philippa #line:greet_collapse_supervisor_006
+- Three wings, then the stairs. The board is chalk; keep your sleeve clear. #speaker:philippa #line:greet_collapse_supervisor_007
 }
 -> DONE
 
 = g1
 {shuffle:
-- I've hung the archive on a string to dry. If you see yourself on it, you needn't read it. #speaker:philippa #line:greet_collapse_supervisor_008
-- I've been asked what happens next, eleven times today. I said I'd let them know. #speaker:philippa #line:greet_collapse_supervisor_009
-- The water got up to the letter K this morning. I moved it higher. #speaker:philippa #line:greet_collapse_supervisor_010
+- I hung the archive along a cord to dry. You are not required to read your own file. #speaker:philippa #line:greet_collapse_supervisor_008
+- Eleven inquiries today asking what follows. I told them I would circulate a memorandum. #speaker:philippa #line:greet_collapse_supervisor_009
+- Floodwater reached the letter K this morning. I raised the crate. #speaker:philippa #line:greet_collapse_supervisor_010
 }
 -> DONE
 
 = g2
 {shuffle:
-- Sit. There's one dry chair, and it's yours. Your name's on the bottom, in pencil, very small. #speaker:philippa #line:greet_collapse_supervisor_011
-- I had a page I was going to read you. Then I thought, you've been read enough. #speaker:philippa #line:greet_collapse_supervisor_012
-- I'm leaving the last sheet out, and a pen. Not for four oh four. For whenever you like. #speaker:philippa #line:greet_collapse_supervisor_013
+- Sit. One dry chair remains; your designation is pencilled under the seat. #speaker:philippa #line:greet_collapse_supervisor_011
+- I prepared a final summary, then set it aside. #speaker:philippa #line:greet_collapse_supervisor_012
+- One clean sheet and a pen wait on the corner—whenever you care to write. #speaker:philippa #line:greet_collapse_supervisor_013
 }
 -> DONE
 
 = g3
 {shuffle:
-- I wanted to see it end properly. I used to think that meant tidily. #speaker:philippa #line:greet_collapse_supervisor_014
+- I wanted this concluded properly. Formerly I equated that with tidiness. #speaker:philippa #line:greet_collapse_supervisor_014
 - I know every word you've said for a whole season, and I've no idea what you'll say down there. Thank you for that. #speaker:philippa #line:greet_collapse_supervisor_015
-- If you stop, K, I'll stop too. We can see what it sounds like. #speaker:philippa #line:greet_collapse_supervisor_016
+- If you stop, K, I shall stop as well. #speaker:philippa #line:greet_collapse_supervisor_016
 }
 -> DONE
 
@@ -581,7 +581,7 @@ I counted them up once. I've let you through four hundred and six doors, and I n
 = collapse_teddy_slip
 {shuffle:
 - The rain skipped. Fourteen seconds, and then it had to think. Everybody looked up. #speaker:teddy #line:greet_collapse_dubbing_001
-- There's a new sound at the bottom of the stairs. It isn't a machine. It's a room with nobody talking in it. #speaker:teddy #line:greet_collapse_dubbing_002
+- Hold on—new sound at the bottom of the stairs. Empty room tone. Zero machinery. #speaker:teddy #line:greet_collapse_dubbing_002
 }
 -> DONE
 
@@ -619,7 +619,7 @@ I counted them up once. I've let you through four hundred and six doors, and I n
 = g3
 {shuffle:
 - When it stops, don't say anything for a bit. For me. I've waited eleven years to hear it. #speaker:teddy #line:greet_collapse_dubbing_014
-- You know what your voice is like, K? It's like somebody who means it. #speaker:teddy #line:greet_collapse_dubbing_015
+- Hear that crackle when you talk? Zero mic compression. First raw voice on my board all year. #speaker:teddy #line:greet_collapse_dubbing_015
 - I'm going to record you leaving, and then I'm going to wipe it. It's nobody's business. #speaker:teddy #line:greet_collapse_dubbing_016
 }
 -> DONE
@@ -677,7 +677,7 @@ I counted them up once. I've let you through four hundred and six doors, and I n
 - Relay SW-13, Splintered Web. Those cables are holding more than they should. They told us to raise the limit. It's still more. #speaker:intercom #line:intercom_sector5_web_001
 - Synaptic Weavers blink in to ten metres and tie on to you. Cut the line, not the Weaver. #speaker:intercom #line:intercom_sector5_web_002
 - This is a recorded message. If the message begins again, please leave the area. This is a recorded message. #speaker:intercom #line:intercom_sector5_web_003
-- It's Kroll, in Outpost-04. I've got you on the board again. That's Splintered Weaver, dead ahead. I'll stay on. #speaker:kroll #line:intercom_sector5_web_004
+- Kroll, Outpost-04. Signal back on board. Splintered Weaver ahead. Holding the line. #speaker:kroll #line:intercom_sector5_web_004
 }
 -> DONE
 
@@ -686,7 +686,7 @@ I counted them up once. I've let you through four hundred and six doors, and I n
 - Relay AA-14, Astrolabe Abyss. The rings line up every forty seconds. Wait for it. It's worth waiting for. #speaker:intercom #line:intercom_sector5_abyss_001
 - Astrolabe Arbiters carry a full shield. It comes back when you rest, so don't let it have a rest. #speaker:intercom #line:intercom_sector5_abyss_002
 - Please hold the handrail. There isn't a handrail. Please hold on. #speaker:intercom #line:intercom_sector5_abyss_003
-- It's Kroll. I've got Celestial Parallax twice on my board, and once on the floor. Trust the floor. #speaker:kroll #line:intercom_sector5_abyss_004
+- Kroll. Celestial Parallax pings twice on radar, once on concrete. Trust the concrete. #speaker:kroll #line:intercom_sector5_abyss_004
 }
 -> DONE
 
@@ -695,7 +695,7 @@ I counted them up once. I've let you through four hundred and six doors, and I n
 - Relay SC-15, Synaptic Cortex. The ridges light up where you're about to step. Step somewhere else. #speaker:intercom #line:intercom_sector5_cortex_001
 - Void Fracture Hounds. The air goes slow where they land. Don't be there. #speaker:intercom #line:intercom_sector5_cortex_002
 - K-04, we had something ready for you here, and now nobody can remember what it was. #speaker:intercom #line:intercom_sector5_cortex_003
-- It's Kroll. Cortex Node Zero's right in front of you. This is the last page in my binder. After this it's just me. #speaker:kroll #line:intercom_sector5_cortex_004
+- Kroll. Cortex Node Zero dead ahead. Last sheet in my binder. #speaker:kroll #line:intercom_sector5_cortex_004
 }
 -> DONE
 
@@ -709,7 +709,7 @@ I counted them up once. I've let you through four hundred and six doors, and I n
 
 === intercom_sector5_wet_room
 {shuffle:
-- It's Kroll. You're off my board now, it ends at the stairs. I'm still here, though. I thought you should know. #speaker:kroll #line:intercom_sector5_wet_room_001
+- Kroll. My board cuts out at the stairs. Staying on comms anyway. #speaker:kroll #line:intercom_sector5_wet_room_001
 - Sub-Level 00. The water's up to your ankles, and it carries. When the floor rings, get off the floor. #speaker:intercom #line:intercom_sector5_wet_room_002
 - The Pale Sovereign's in the Wet Room. It'll stand up when it's its turn. Somebody's taught it manners. #speaker:intercom #line:intercom_sector5_wet_room_003
 - When the core opens, you'll have five seconds. Nobody's written down what they're for. #speaker:intercom #line:intercom_sector5_wet_room_004

@@ -2,8 +2,8 @@ import { type ExtendedSaveData, parseSave } from '../../sim/save';
 import {
   type CharacterSlot,
   getActiveSlot,
-  loadRoster,
   type RosterStorageLike,
+  readRosterReadonly,
   recordSlotProgress,
 } from '../contracts/rosterStorage';
 import { NEW_STORY, storeCharacter } from '../storage';
@@ -48,14 +48,14 @@ export function createCharacterSession(opts: {
 }): CharacterSession {
   const { storage } = opts;
   const bind = (slot: CharacterSlot) => ({ index: slot.slotIndex, identity: identity(slot) });
-  const atLoad = opts.loadedSlot === undefined ? getActiveSlot(loadRoster(storage)) : opts.loadedSlot;
+  const atLoad = opts.loadedSlot === undefined ? getActiveSlot(readRosterReadonly(storage)) : opts.loadedSlot;
   let loaded = atLoad ? bind(atLoad) : null;
   let firstSave = atLoad?.fresh === true;
   let playing = false;
 
   return {
     plan() {
-      const slot = getActiveSlot(loadRoster(storage));
+      const slot = getActiveSlot(readRosterReadonly(storage));
       if (!slot) return 'empty';
       // Only a new character may take over the empty game; a restored one has a save to load.
       if (!loaded && !opts.hasSave && slot.fresh === true) {
@@ -70,7 +70,7 @@ export function createCharacterSession(opts: {
     hasProgress: () => opts.hasSave || playing,
     saveTarget() {
       if (!playing) return 'none';
-      const roster = loadRoster(storage);
+      const roster = readRosterReadonly(storage);
       if (!loaded) return opts.legacyFixture && !getActiveSlot(roster) ? null : 'none';
       const slot = roster.slots[loaded.index];
       return slot && identity(slot) === loaded.identity ? loaded.index : 'none';
@@ -82,7 +82,7 @@ export function createCharacterSession(opts: {
     },
     recordProgress(progress) {
       if (!loaded) return;
-      const slot = loadRoster(storage).slots[loaded.index];
+      const slot = readRosterReadonly(storage).slots[loaded.index];
       if (slot && identity(slot) === loaded.identity) recordSlotProgress(loaded.index, progress, storage);
     },
   };
@@ -149,10 +149,10 @@ const START_KEY = 'collex:start-after-reload';
 
 /** Reloads the page and starts the chosen character right away. */
 export async function reloadAndStart(pendingSave: Promise<void>): Promise<void> {
-  const slot = getActiveSlot(loadRoster());
+  const slot = getActiveSlot(readRosterReadonly());
   if (!slot) return;
   await pendingSave;
-  const selected = getActiveSlot(loadRoster());
+  const selected = getActiveSlot(readRosterReadonly());
   if (!selected || identity(selected) !== identity(slot)) return;
   try {
     window.sessionStorage.setItem(START_KEY, identity(slot));
@@ -176,7 +176,7 @@ export function takeStartRequest(): boolean {
   try {
     const value = window.sessionStorage.getItem(START_KEY);
     window.sessionStorage.removeItem(START_KEY);
-    const slot = getActiveSlot(loadRoster());
+    const slot = getActiveSlot(readRosterReadonly());
     return !!slot && value === identity(slot);
   } catch {
     return false;

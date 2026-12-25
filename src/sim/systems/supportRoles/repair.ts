@@ -2,8 +2,8 @@
 import { type Entity, getStore, type World } from 'koota';
 import { SUPPORT } from '../../enemies';
 import { lineOfSight } from '../../world/nav';
+import { Q_ENEMY_POS_HEALTH } from '../../world/queries';
 import { Clock, Enemy, Health, Position } from '../../world/traits';
-import { rowOf } from '../enemies/columns';
 import type { EnemyRec } from '../enemies/shared';
 import { emit, type SimInternal } from '../internal';
 import { type SupportOf, supportState } from './state';
@@ -51,7 +51,7 @@ function repairable(
   { enemy, health, position }: AllyTickCache,
   pos: { x: number; z: number },
 ): boolean {
-  const row = rowOf(ally);
+  const row = (ally as number) & 0xfffff;
   const hp = health.hp[row] as number;
   if (hp <= 0 || hp >= (health.max[row] as number) || ally === self) return false;
   const dx = (position.x[row] as number) - pos.x;
@@ -74,12 +74,13 @@ function findAlly(
 ): Entity | null {
   let best: Entity | null = null;
   let least = 1;
-  if (cache.list === null) cache.list = sim.world.query(Enemy, Health, Position);
+  if (cache.list === null) cache.list = sim.world.query(Q_ENEMY_POS_HEALTH);
   const allies = cache.list;
   const { health, position } = cache;
-  for (const ally of allies) {
+  for (let i = 0; i < allies.length; i++) {
+    const ally = allies[i] as Entity;
     if (!repairable(sim, self, ally, cache, pos)) continue;
-    const row = rowOf(ally);
+    const row = (ally as number) & 0xfffff;
     const share = (health.hp[row] as number) / (health.max[row] as number);
     if (share >= least) continue;
     if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, position.x[row] as number, position.z[row] as number))
@@ -101,7 +102,7 @@ export function stepRepairer(
     emit(sim, { type: 'support', role: 'repairer', action, entity: e as number, x: pos.x, z: pos.z });
   const cache = getAllyTickCache(sim.world);
   const { health, position } = cache;
-  const hp = health.hp[rowOf(e)] as number;
+  const hp = health.hp[(e as number) & 0xfffff] as number;
   if (hp < st.lastHp || E.state === 'stagger' || E.state === 'frozen') st.interrupted = interruptSteps;
   st.lastHp = hp;
   if (st.interrupted > 0) {
@@ -114,7 +115,7 @@ export function stepRepairer(
   st.searchIn = due ? searchEvery - 1 : st.searchIn - 1;
   if (st.ally !== null && !(stands(sim, st.ally) && repairable(sim, e, st.ally, cache, pos))) st.ally = null;
   if (st.ally !== null && due) {
-    const allyRow = rowOf(st.ally);
+    const allyRow = (st.ally as number) & 0xfffff;
     if (
       !lineOfSight(
         sim.nav,
@@ -132,7 +133,7 @@ export function stepRepairer(
     if (st.ally !== null) say('mend');
   }
   if (st.ally === null) return;
-  const allyRow = rowOf(st.ally);
+  const allyRow = (st.ally as number) & 0xfffff;
   const max = health.max[allyRow] as number;
   health.hp[allyRow] = Math.min(max, (health.hp[allyRow] as number) + max * HEAL_SHARE);
 }

@@ -34,6 +34,7 @@ export function emptySkillSlot(): SkillSlotState {
 export function createSkillLoadout(): SkillLoadoutState {
   return {
     slots: [emptySkillSlot(), emptySkillSlot(), emptySkillSlot(), emptySkillSlot()],
+    cooldowns: {},
     activeSlot: -1,
     castAngle: 0,
     hitEntities: [],
@@ -44,8 +45,57 @@ export function isValidSlotIndex(slot: number): slot is SkillSlotIndex {
   return Number.isInteger(slot) && slot >= 0 && slot < SLOT_COUNT;
 }
 
+/** True when `slot` is currently executing an in-progress skill cast (windup/active/recovery). */
+export function isSlotCasting(loadout: SkillLoadoutState, slot: SkillSlotIndex): boolean {
+  if (loadout.activeSlot !== slot) return false;
+  const s = loadout.slots[slot];
+  return s.skillId !== null && s.phase !== 'idle';
+}
+
+/** Persists a slot's cooldown/charge state into `loadout.cooldowns` keyed by `SkillId`. */
+export function syncCooldownRecord(loadout: SkillLoadoutState, s: SkillSlotState): void {
+  if (!s.skillId) return;
+  if (s.charges >= s.maxCharges && s.cooldownSteps === 0 && s.rechargeSteps === 0) {
+    if (loadout.cooldowns) delete loadout.cooldowns[s.skillId];
+    return;
+  }
+  loadout.cooldowns ??= {};
+  loadout.cooldowns[s.skillId] = {
+    charges: s.charges,
+    maxCharges: s.maxCharges,
+    cooldownSteps: s.cooldownSteps,
+    rechargeSteps: s.rechargeSteps,
+  };
+}
+
+function buildBoundSlot(
+  loadout: SkillLoadoutState,
+  skillId: SkillId,
+  sourceItemId: number | null,
+  sourceSlot: SkillSourceSlot | null,
+): SkillSlotState {
+  const def = SKILL_DEFS[skillId];
+  const saved = loadout.cooldowns?.[skillId];
+  const charges = saved ? Math.max(0, Math.min(def.maxCharges, saved.charges)) : def.maxCharges;
+  const rechargeSteps = saved && charges < def.maxCharges ? Math.max(0, saved.rechargeSteps) : 0;
+  const cooldownSteps = charges === 0 ? rechargeSteps : 0;
+  return {
+    skillId,
+    sourceItemId,
+    sourceSlot,
+    charges,
+    maxCharges: def.maxCharges,
+    cooldownSteps,
+    rechargeSteps,
+    phase: 'idle',
+    phaseSteps: 0,
+    channeling: false,
+  };
+}
+
 export function clearSlot(loadout: SkillLoadoutState, slot: SkillSlotIndex): void {
   const cur = loadout.slots[slot];
+  syncCooldownRecord(loadout, cur);
   if (loadout.activeSlot === slot || cur.channeling) {
     if (loadout.activeSlot === slot) {
       loadout.activeSlot = -1;
@@ -103,23 +153,16 @@ export function syncGrantedSkills(
     if (alreadyBound) continue;
     const freeIdx = loadout.slots.findIndex((s) => s.skillId === null);
     if (freeIdx < 0) break;
-    const def = SKILL_DEFS[g.skillId];
-    loadout.slots[freeIdx as SkillSlotIndex] = {
-      skillId: g.skillId,
-      sourceItemId: g.sourceItemId,
-      sourceSlot: g.sourceSlot,
-      charges: def.maxCharges,
-      maxCharges: def.maxCharges,
-      cooldownSteps: 0,
-      rechargeSteps: 0,
-      phase: 'idle',
-      phaseSteps: 0,
-      channeling: false,
-    };
+    loadout.slots[freeIdx as SkillSlotIndex] = buildBoundSlot(
+      loadout,
+      g.skillId,
+      g.sourceItemId,
+      g.sourceSlot,
+    );
   }
 }
 
-/** Swaps two hotbar slots (0..3), preserving active slot tracking. Accepts either a `SkillLoadoutState` or a `Sim`. */
+/** Swaps two hotbar slots (0..3), rejecting swaps involving an actively casting slot. */
 export function swapSkillSlots(
   loadoutOrSim: SkillLoadoutState | Sim,
   a: SkillSlotIndex | number,
@@ -127,6 +170,7 @@ export function swapSkillSlots(
 ): boolean {
   const loadout = 'world' in loadoutOrSim ? getSkillLoadout(loadoutOrSim) : loadoutOrSim;
   if (!isValidSlotIndex(a) || !isValidSlotIndex(b) || a === b) return false;
+  if (isSlotCasting(loadout, a) || isSlotCasting(loadout, b)) return false;
   const tmp = loadout.slots[a];
   loadout.slots[a] = loadout.slots[b];
   loadout.slots[b] = tmp;
@@ -137,7 +181,7 @@ export function swapSkillSlots(
 
 /**
  * Assigns a skill (or null to clear) into a hotbar slot (0..3).
- * If the skill is already bound in another slot, swaps it into the target slot.
+ * Rejects unbinding/replacing an actively casting slot, and preserves per-SkillId cooldowns.
  */
 export function assignSkill(
   loadout: SkillLoadoutState,
@@ -146,6 +190,7 @@ export function assignSkill(
   source?: { sourceItemId?: number | null; sourceSlot?: SkillSourceSlot | null },
 ): boolean {
   if (!isValidSlotIndex(slot)) return false;
+  if (isSlotCasting(loadout, slot)) return false;
   if (skillId === null) {
     clearSlot(loadout, slot);
     return true;
@@ -157,19 +202,12 @@ export function assignSkill(
     return swapSkillSlots(loadout, slot, existingIdx as SkillSlotIndex);
   }
   clearSlot(loadout, slot);
-  const def = SKILL_DEFS[skillId];
-  loadout.slots[slot] = {
+  loadout.slots[slot] = buildBoundSlot(
+    loadout,
     skillId,
-    sourceItemId: source?.sourceItemId ?? null,
-    sourceSlot: source?.sourceSlot ?? null,
-    charges: def.maxCharges,
-    maxCharges: def.maxCharges,
-    cooldownSteps: 0,
-    rechargeSteps: 0,
-    phase: 'idle',
-    phaseSteps: 0,
-    channeling: false,
-  };
+    source?.sourceItemId ?? null,
+    source?.sourceSlot ?? null,
+  );
   return true;
 }
 

@@ -33,12 +33,18 @@ export function createStoryFrame(deps: {
   const say = (
     lines: readonly { speaker: string; line: string; sfx?: string; mood?: string }[] | undefined,
   ): void => {
-    const played = new Set<string>();
-    for (const l of lines ?? []) {
+    if (!lines || lines.length === 0) return;
+    let played: Set<string> | null = null;
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (!l) continue;
       hudSync.bark(l.speaker, l.line);
-      if (l.sfx && !played.has(l.sfx)) {
-        played.add(l.sfx);
-        deps.onStorySfx?.(l.sfx);
+      if (l.sfx) {
+        played ??= new Set<string>();
+        if (!played.has(l.sfx)) {
+          played.add(l.sfx);
+          deps.onStorySfx?.(l.sfx);
+        }
       }
       if (l.mood === 'hush' || l.mood === 'hold' || l.mood === 'void') {
         deps.onBarkMood?.(l.mood);
@@ -48,8 +54,8 @@ export function createStoryFrame(deps: {
 
   return (events, hero, dt) => {
     let collapseDt = dt;
-    const lines = modules.narrator?.update(sim, events) ?? [];
-    say(subtitlesOf(lines, modules.narrator?.conversation?.()));
+    const lines = modules.narrator?.update(sim, events);
+    if (lines && lines.length > 0) say(subtitlesOf(lines, modules.narrator?.conversation?.()));
     const refusal = collapseTrigger(modules.narrator);
     // Saved first: a reload during the Collapse continues after the ending.
     if (refusal === 'reached') {

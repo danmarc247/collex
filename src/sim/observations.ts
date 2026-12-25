@@ -14,7 +14,6 @@ import {
   getLiveBossState,
   getPlayerArmorShredSteps,
   getVolatileSlagClouds,
-  must,
   type ObservedPoint,
   type ObservedSkillEffect,
   observeLastingEffects,
@@ -99,37 +98,127 @@ export interface WorldObservation extends ObservationHeader {
   readonly props: readonly (ObservedEntity & { readonly prop: TraitRecord<typeof PropEntity> })[];
 }
 
-function motion(entity: Entity): ObservedMotion {
-  const position = must(entity.get(Position));
-  return {
-    id: Number(entity),
-    position,
-    previous: entity.get(PrevPosition) ?? position,
-    facing: entity.get(Facing) ?? null,
-    velocity: entity.get(Velocity) ?? null,
-  };
-}
+const EMPTY_LIST: readonly never[] = Object.freeze([]);
+const NO_EFFECTS = Object.freeze({ gallery: null, bleach: null, collapse: null, zone: null });
+const copies = new WeakMap<object, object>();
+const copyKeyCounts = new WeakMap<object, number>();
+const liveCopies = new WeakMap<EnemyLiveState, EnemyLiveState>();
+const hasOwn = Object.prototype.hasOwnProperty;
+const copyVal = (v: unknown): unknown => (v !== null && typeof v === 'object' ? copyRecord(v) : v);
 
 /** Inventory and stock are mutable records. Reuse unchanged copies, never the originals. */
-const copies = new WeakMap<object, object>();
 function copyRecord<T>(source: T): T {
   if (!source || typeof source !== 'object') return source;
-  const previous = copies.get(source) as Record<string, unknown> | undefined;
-  const keys = Object.keys(source);
-  const result = (Array.isArray(source) ? new Array(source.length) : {}) as Record<string, unknown>;
-  let same = previous !== undefined;
-  let count = 0;
-  for (const key of keys) {
-    const value = copyRecord((source as Record<string, unknown>)[key]);
-    if (value === undefined) continue;
-    count++;
-    if (!Object.is(value, previous?.[key])) same = false;
-    if (key === '__proto__') Object.defineProperty(result, key, { value, enumerable: true });
-    else result[key] = value;
+  const previous = copies.get(source);
+  if (Array.isArray(source)) {
+    const len = source.length;
+    const prevArr = previous as unknown[] | undefined;
+    let start = 0;
+    let changedVal: unknown;
+    const reuse = prevArr !== undefined && prevArr.length === len;
+    if (reuse) {
+      for (; start < len; start++) {
+        const val = copyVal(source[start]);
+        if (!Object.is(val, prevArr[start]) || (val === undefined) !== !(start in prevArr)) {
+          changedVal = val;
+          break;
+        }
+      }
+      if (start === len) return prevArr as T;
+    }
+    const result = new Array<unknown>(len);
+    if (reuse) {
+      for (let i = 0; i < start; i++) if (i in prevArr) result[i] = prevArr[i];
+      if (changedVal !== undefined) result[start] = changedVal;
+      start++;
+    }
+    for (let i = start; i < len; i++) {
+      const val = copyVal(source[i]);
+      if (val !== undefined) result[i] = val;
+    }
+    copies.set(source, Object.freeze(result));
+    return result as T;
   }
-  if (same && previous && Object.keys(previous).length === count) return previous as T;
-  copies.set(source, Object.freeze(result));
+  const rec = source as Record<string, unknown>;
+  const prevObj = previous as Record<string, unknown> | undefined;
+  let count = 0;
+  if (prevObj !== undefined) {
+    let same = true;
+    for (const k in rec) {
+      if (!hasOwn.call(rec, k) || rec[k] === undefined) continue;
+      const val = copyVal(rec[k]);
+      if (val === undefined) continue;
+      count++;
+      if (!hasOwn.call(prevObj, k) || !Object.is(val, prevObj[k])) {
+        same = false;
+        break;
+      }
+    }
+    if (same && copyKeyCounts.get(prevObj) === count) return prevObj as T;
+    count = 0;
+  }
+  const result: Record<string, unknown> = {};
+  for (const k in rec) {
+    if (!hasOwn.call(rec, k) || rec[k] === undefined) continue;
+    const val = copyVal(rec[k]);
+    if (val === undefined) continue;
+    count++;
+    if (k === '__proto__') Object.defineProperty(result, k, { value: val, enumerable: true });
+    else result[k] = val;
+  }
+  copyKeyCounts.set(Object.freeze(result), count);
+  copies.set(source, result);
   return result as T;
+}
+
+function sameStrings(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+const req = <T>(v: T | undefined): T => {
+  if (v === undefined) throw Error('missing trait');
+  return v;
+};
+const dropCopies = new WeakMap<object, TraitRecord<typeof Drop>>();
+const freezeStrings = (cur: readonly string[], old: readonly string[] | undefined): readonly string[] =>
+  old && sameStrings(old, cur) ? old : Object.freeze([...cur]);
+
+function copyLiveState(live: EnemyLiveState, metaAct2: readonly string[] | undefined): EnemyLiveState {
+  const act2 = metaAct2 ?? live.act2Affixes;
+  const p = liveCopies.get(live);
+  if (
+    p &&
+    p.shieldPool === live.shieldPool &&
+    p.maxShieldPool === live.maxShieldPool &&
+    p.shieldRegenDelaySteps === live.shieldRegenDelaySteps &&
+    p.ferroArmor === live.ferroArmor &&
+    p.regenCooldownSteps === live.regenCooldownSteps &&
+    p.arcChainCooldownSteps === live.arcChainCooldownSteps &&
+    p.slamArmorShredSteps === live.slamArmorShredSteps &&
+    sameStrings(p.affixes, live.affixes) &&
+    sameStrings(p.act2Affixes, act2)
+  )
+    return p;
+  const affixes = freezeStrings(live.affixes, p?.affixes);
+  const act2Copy = act2 ? freezeStrings(act2, p?.act2Affixes) : undefined;
+  const next = Object.freeze(
+    act2Copy ? { ...live, affixes, act2Affixes: act2Copy } : { ...live, affixes },
+  ) as EnemyLiveState;
+  liveCopies.set(live, next);
+  return next;
+}
+
+function copyDrop(d: TraitRecord<typeof Drop>): TraitRecord<typeof Drop> {
+  if (!d.item) return d;
+  const item = copyRecord(d.item);
+  const prev = dropCopies.get(d);
+  if (prev && prev.item === item) return prev;
+  const next = { ...d, item };
+  dropCopies.set(d, next);
+  return next;
 }
 
 function abilities<T>(enemies: ReadonlyMap<Entity, T>) {
@@ -142,6 +231,7 @@ function observeEffects(sim: Sim) {
   const bleach = readSector4Behaviours(sim);
   const collapse = readSector5Behaviours(sim);
   const zone = readLateZoneHazards(sim);
+  if (!gallery && !bleach && !collapse && !zone) return NO_EFFECTS;
   return {
     gallery: gallery
       ? {
@@ -175,40 +265,70 @@ function observeEffects(sim: Sim) {
   };
 }
 
-function project(sim: Sim): WorldObservation {
+function cacheProp<T>(obj: object, key: string, value: T): T {
+  Object.defineProperty(obj, key, { value, enumerable: true, configurable: true });
+  return value;
+}
+
+function project(sim: Sim, lazy = false): WorldObservation {
   const world = sim.world;
   const clock = world.get(Clock);
-  const enemies: ObservedEnemy[] = [];
-  for (const e of world.query(Enemy, Position)) {
-    const enemy = must(e.get(Enemy));
+  const metaMap = (sim as SimInternal).sector2EntityMeta;
+  const eq = world.query(Enemy, Position);
+  const enemies: ObservedEnemy[] = new Array(eq.length);
+  for (let i = 0; i < eq.length; i++) {
+    const e = eq[i] as Entity;
+    const id = Number(e);
+    const position = req(e.get(Position));
+    const enemy = req(e.get(Enemy));
     const live = getEnemyLiveState(world, e);
-    const meta = (sim as SimInternal).sector2EntityMeta?.[Number(e)];
+    const meta = metaMap?.[id];
     const boss = enemy.kind === 'understudy';
-    enemies.push({
-      ...motion(e),
+    enemies[i] = {
+      id,
+      position,
+      previous: e.get(PrevPosition) ?? position,
+      facing: e.get(Facing) ?? null,
+      velocity: e.get(Velocity) ?? null,
       enemy,
       health: e.get(Health) ?? null,
       radius: e.get(Body)?.radius ?? 0.45,
       size: speciesSize(world, e),
       support: readSupport(world, e),
       ailments: readEnemyAilmentBits(sim, e),
-      live: live
-        ? {
-            ...live,
-            affixes: [...live.affixes],
-            ...((meta?.act2Affixes ?? live.act2Affixes)
-              ? { act2Affixes: [...(meta?.act2Affixes ?? live.act2Affixes ?? [])] }
-              : {}),
-          }
-        : null,
+      live: live ? copyLiveState(live, meta?.act2Affixes) : null,
       boss: boss || !!meta?.isBoss || enemy.pack === 9999,
       capstone: !!meta?.isCapstone,
       phase: boss ? getBossPhase(world, e) : 1,
       attackProgress: boss ? (getLiveBossState(world, e)?.activeAttackTelegraph?.progress ?? null) : null,
       invulnerable: boss ? getBossInvulnTicks(world, e) : 0,
-    });
+    };
   }
-  return {
+  const motionRow = <T extends object>(e: Entity, extra: T): ObservedMotion & T => {
+    const position = req(e.get(Position));
+    return Object.assign(
+      {
+        id: Number(e),
+        position,
+        previous: e.get(PrevPosition) ?? position,
+        facing: e.get(Facing) ?? null,
+        velocity: e.get(Velocity) ?? null,
+      },
+      extra,
+    );
+  };
+  const posRow = <T extends object>(e: Entity, extra: T) =>
+    Object.assign({ id: Number(e), position: req(e.get(Position)) }, extra);
+  const mapQ = <T>(q: readonly Entity[], fn: (e: Entity) => T): readonly T[] => {
+    if (!q.length) return EMPTY_LIST;
+    const out = new Array<T>(q.length);
+    for (let i = 0; i < q.length; i++) out[i] = fn(q[i] as Entity);
+    return out;
+  };
+  const readNpcs = () => mapQ(world.query(Npc), (e) => req(e.get(Npc)));
+  const readProps = () =>
+    mapQ(world.query(PropEntity, Position), (e) => posRow(e, { prop: req(e.get(PropEntity)) }));
+  const obs: WorldObservation = {
     effects: observeEffects(sim),
     point: copyRecord(readPoint(sim)),
     ailments: copyRecord(getAilmentState(sim)),
@@ -221,54 +341,61 @@ function project(sim: Sim): WorldObservation {
     telegraphs: copyRecord(getActiveLiveBossTelegraphs(world)),
     tick: clock?.tick ?? 0,
     seed: clock?.seed ?? 0,
-    removed: [],
+    removed: EMPTY_LIST,
     zoneId: sim.level?.zoneId ?? null,
     tilesetId: sim.level?.tilesetId ?? null,
     run: world.get(Run) ?? null,
     inventory: copyRecord(world.get(Inventory) ?? null),
     stock: copyRecord(world.get(VendorStock) ?? null),
-    npcs: Array.from(world.query(Npc), (e) => must(e.get(Npc))),
-    players: Array.from(world.query(Player, Position), (e) => ({
-      ...motion(e),
-      player: must(e.get(Player)),
-      health: e.get(Health) ?? null,
-    })),
+    npcs: lazy ? EMPTY_LIST : readNpcs(),
+    players: mapQ(world.query(Player, Position), (e) =>
+      motionRow(e, { player: req(e.get(Player)), health: e.get(Health) ?? null }),
+    ),
     enemies,
-    corpses: Array.from(world.query(Corpse, Position), (e) => ({
-      ...motion(e),
-      corpse: must(e.get(Corpse)),
-    })),
-    projectiles: Array.from(world.query(Projectile, Position), (e) => ({
-      ...motion(e),
-      projectile: must(e.get(Projectile)),
-    })),
-    drops: Array.from(world.query(Drop, Position), (e) => ({
-      id: Number(e),
-      position: must(e.get(Position)),
-      drop: { ...must(e.get(Drop)), item: copyRecord(e.get(Drop)?.item ?? null) },
-    })),
-    decoys: Array.from(world.query(Decoy, Position), (e) => ({
-      id: Number(e),
-      position: must(e.get(Position)),
-      steps: must(e.get(Decoy)).steps,
-    })),
-    props: Array.from(world.query(PropEntity, Position), (e) => ({
-      id: Number(e),
-      position: must(e.get(Position)),
-      prop: must(e.get(PropEntity)),
-    })),
+    corpses: mapQ(world.query(Corpse, Position), (e) => motionRow(e, { corpse: req(e.get(Corpse)) })),
+    projectiles: mapQ(world.query(Projectile, Position), (e) =>
+      motionRow(e, { projectile: req(e.get(Projectile)) }),
+    ),
+    drops: mapQ(world.query(Drop, Position), (e) => posRow(e, { drop: copyDrop(req(e.get(Drop))) })),
+    decoys: mapQ(world.query(Decoy, Position), (e) => posRow(e, { steps: req(e.get(Decoy)).steps })),
+    props: lazy ? EMPTY_LIST : readProps(),
   };
+  if (lazy) {
+    Object.defineProperty(obs, 'npcs', {
+      configurable: true,
+      enumerable: true,
+      get: () => cacheProp(obs, 'npcs', readNpcs()),
+    });
+    Object.defineProperty(obs, 'props', {
+      configurable: true,
+      enumerable: true,
+      get: () => cacheProp(obs, 'props', readProps()),
+    });
+  }
+  return obs;
 }
 
 const frames = new WeakMap<Sim, WorldObservation>();
+const activeFrames = new WeakSet<WorldObservation>();
+const freeEnemyMaps: Map<number, ObservedEnemy>[] = [];
+
 /** Explicit scope allows menu actions and level travel to change the world without a new tick. */
 export function withObservationFrame<T>(sim: Sim, render: () => T): T {
   if (frames.has(sim)) return render();
-  frames.set(sim, project(sim));
+  const frame = project(sim, true);
+  frames.set(sim, frame);
+  activeFrames.add(frame);
   try {
     return render();
   } finally {
     frames.delete(sim);
+    activeFrames.delete(frame);
+    const map = indices.get(frame);
+    if (map) {
+      indices.delete(frame);
+      map.clear();
+      freeEnemyMaps.push(map);
+    }
   }
 }
 export function observeWorld(sim: Sim): WorldObservation {
@@ -279,22 +406,13 @@ export function observeWorld(sim: Sim): WorldObservation {
 export function createWorldObserver(sim: Sim): () => WorldObservation {
   let previous = new Set<number>();
   return () => {
-    const frame = observeWorld(sim);
+    const f = observeWorld(sim);
     const next = new Set<number>();
-    for (const group of [
-      frame.players,
-      frame.enemies,
-      frame.corpses,
-      frame.projectiles,
-      frame.drops,
-      frame.decoys,
-      frame.props,
-    ]) {
-      for (const row of group) next.add(row.id);
-    }
+    const groups = [f.players, f.enemies, f.corpses, f.projectiles, f.drops, f.decoys, f.props];
+    for (const group of groups) for (const row of group) next.add(row.id);
     const removed = Array.from(previous).filter((id) => !next.has(id));
     previous = next;
-    return { ...frame, removed };
+    return { ...f, removed };
   };
 }
 
@@ -303,58 +421,70 @@ const indices = new WeakMap<WorldObservation, Map<number, ObservedEnemy>>();
 export function observedEnemy(frame: WorldObservation, id: number): ObservedEnemy | undefined {
   let index = indices.get(frame);
   if (!index) {
-    index = new Map();
+    index = (activeFrames.has(frame) ? freeEnemyMaps.pop() : undefined) ?? new Map();
     for (const enemy of frame.enemies) index.set(enemy.id, enemy);
     indices.set(frame, index);
   }
   return index.get(id);
 }
 
-/** Outside presentation, menu queries only need the latest run or bag. */
-export function observeRun(sim: Sim): TraitRecord<typeof Run> | undefined {
+/** True when any living awake enemy is within `range` metres of the player (no full projection). */
+export function observeCombatHot(sim: Sim, range = 14): boolean {
+  if (sim.level?.theme === 'hub') return false;
+  const r2 = range * range;
   const frame = frames.get(sim);
-  return frame ? (frame.run ?? undefined) : sim.world.get(Run);
+  if (frame) {
+    const p = frame.players[0]?.position;
+    if (!p) return false;
+    for (const r of frame.enemies) {
+      if (!r.enemy.awake || r.enemy.state === 'dead' || !r.health || r.health.hp <= 0) continue;
+      if ((r.position.x - p.x) ** 2 + (r.position.z - p.z) ** 2 <= r2) return true;
+    }
+    return false;
+  }
+  const p = sim.world.queryFirst(Player, Position)?.get(Position);
+  if (!p) return false;
+  for (const e of sim.world.query(Enemy, Position)) {
+    const en = e.get(Enemy);
+    if (!en?.awake || en.state === 'dead' || (e.get(Health)?.hp ?? 0) <= 0) continue;
+    const pos = e.get(Position);
+    if (pos && (pos.x - p.x) ** 2 + (pos.z - p.z) ** 2 <= r2) return true;
+  }
+  return false;
 }
 
-export function observeInventory(sim: Sim): InventoryState | undefined {
-  const frame = frames.get(sim);
-  return frame ? (frame.inventory ?? undefined) : copyRecord(sim.world.get(Inventory));
-}
-
-export function observeClock(sim: Sim): TraitRecord<typeof Clock> | undefined {
-  const frame = frames.get(sim);
-  return frame ? { seed: frame.seed, tick: frame.tick } : sim.world.get(Clock);
+export const observeRun = (sim: Sim): TraitRecord<typeof Run> | undefined =>
+  frames.has(sim) ? (frames.get(sim)?.run ?? undefined) : sim.world.get(Run);
+export const observeInventory = (sim: Sim): InventoryState | undefined =>
+  frames.has(sim) ? (frames.get(sim)?.inventory ?? undefined) : copyRecord(sim.world.get(Inventory));
+export const observeClock = (sim: Sim): TraitRecord<typeof Clock> | undefined => {
+  const f = frames.get(sim);
+  return f ? { seed: f.seed, tick: f.tick } : sim.world.get(Clock);
+};
+export const observePlayer = (sim: Sim): TraitRecord<typeof Player> | undefined =>
+  frames.has(sim) ? frames.get(sim)?.players[0]?.player : sim.world.queryFirst(Player)?.get(Player);
+export function observeElite(sim: Sim, id: number): boolean {
+  const f = frames.get(sim);
+  return f
+    ? observedEnemy(f, id)?.enemy.elite === true
+    : sim.world.has(id as Entity) && (id as Entity).get(Enemy)?.elite === true;
 }
 
 /** Controllers run before presentation. Iterate just the positions needed for picking or locking. */
 export function* observeTargets(sim: Sim, kind: 'enemy' | 'gear') {
   const frame = frames.get(sim);
   if (frame) {
-    if (kind === 'enemy') {
-      for (const row of frame.enemies) yield { id: row.id, x: row.position.x, z: row.position.z };
-    } else {
-      for (const row of frame.drops)
-        if (row.drop.what === 'item') yield { id: row.id, x: row.position.x, z: row.position.z };
+    for (const r of kind === 'enemy' ? frame.enemies : frame.drops) {
+      if (kind === 'gear' && 'drop' in r && r.drop.what !== 'item') continue;
+      yield { id: r.id, x: r.position.x, z: r.position.z };
     }
     return;
   }
-  for (const entity of sim.world.query(kind === 'enemy' ? Enemy : Drop, Position)) {
-    if (kind === 'gear' && entity.get(Drop)?.what !== 'item') continue;
-    const pos = entity.get(Position);
-    if (pos) yield { id: Number(entity), x: pos.x, z: pos.z };
+  for (const e of sim.world.query(kind === 'enemy' ? Enemy : Drop, Position)) {
+    if (kind === 'gear' && e.get(Drop)?.what !== 'item') continue;
+    const p = e.get(Position);
+    if (p) yield { id: Number(e), x: p.x, z: p.z };
   }
-}
-
-export function observePlayer(sim: Sim): TraitRecord<typeof Player> | undefined {
-  const frame = frames.get(sim);
-  return frame ? frame.players[0]?.player : sim.world.queryFirst(Player)?.get(Player);
-}
-
-export function observeElite(sim: Sim, id: number): boolean {
-  const frame = frames.get(sim);
-  if (frame) return observedEnemy(frame, id)?.enemy.elite === true;
-  const e = id as Entity;
-  return sim.world.has(e) && e.get(Enemy)?.elite === true;
 }
 
 /** The title terminal can render before a world or a player has been created. */

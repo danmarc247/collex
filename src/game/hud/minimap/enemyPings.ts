@@ -42,6 +42,8 @@ export interface RadarFrame {
   me: { x: number; z: number };
 }
 
+const stragglerPt = { x: 0, y: 0 };
+
 /** Marks on the radar disc; those outside it are handed to `atRim` with their bearing. */
 export function drawRadarStragglers(
   pen: Pen,
@@ -50,13 +52,16 @@ export function drawRadarStragglers(
   color: string,
   atRim: (angle: number) => void,
 ): void {
-  for (const s of spots ?? []) {
+  if (!spots || spots.length === 0) return;
+  for (let i = 0; i < spots.length; i++) {
+    const s = spots[i];
+    if (!s) continue;
     const dx = s.x - f.me.x;
     const dz = s.z - f.me.z;
     if (Math.hypot(dx, dz) > f.range) atRim(rimAngle(dx, dz, f.azimuth));
     else {
-      const p = toRadar(dx, dz, f.azimuth, f.scale);
-      drawStraggler(pen, f.half + p.x, f.half + p.y, color);
+      toRadar(dx, dz, f.azimuth, f.scale, stragglerPt);
+      drawStraggler(pen, f.half + stragglerPt.x, f.half + stragglerPt.y, color);
     }
   }
 }

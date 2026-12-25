@@ -24,39 +24,39 @@ export const STORY_DECAY = 0.4;
 
 const HUB_OPERATOR_LEADS: Record<StationKind, readonly string[]> = {
   merchant: [
-    'Outpost-04 Quartermaster bay pressurized. Requisition rail active.',
-    'Bay 04 ration and armor crates inventoried against shift manifest.',
-    'Salvage tally synced. Keep wet plating off the counter.',
+    'Counter is open. Keep wet boots off the slat board.',
+    'Counted the crates twice already. Tell me what you need.',
+    'Scrip on the tray, wet plating off the counter.',
   ],
   gaffer: [
-    'Optics Lab collimator locked at 400nm across Outpost-04.',
-    'Sodium array ballast humming inside thermal tolerance.',
-    'Beam splitter calibrated against Hub I baseline.',
+    'Step under the lamp and hold still a second.',
+    'Collimator is warm. Mind your elbows around the lenses.',
+    'Sodium ballast is steady. Hand over the optics when ready.',
   ],
   supervisor: [
-    'Outpost-04 telemetry bus recording clean downlink packets.',
-    'Sub-deck relay buffer flushed; sector drift within margin.',
-    'Unit K-04 transponder ping verified on Deck 01.',
+    'Board is current. Sign the strip and move.',
+    'Relay log is clean. Pick a contract or clear the desk.',
+    'Transponder pinged on Deck 01. State your sector.',
   ],
   vending: [
-    'Fabricator crucible pre-heated. Scrip slot active.',
-    'Polymer feed nominal; alloy hopper holding at 64%.',
-    'Automated extruder standing by for supply allocation.',
+    'Hopper is half full. Drop your scrip and stand back.',
+    'Crucible is hot. Try the slot if you feel lucky.',
+    'Polymer feed cleared. Slot takes exact scrip.',
   ],
   proptable: [
-    'Calibration bench torque jig zeroed within 0.02mm.',
-    'Magnetic clamp energized; frame cradle clear for sockets.',
-    'Bench continuity bus reading clean across rail pins.',
+    'Set it on the vice. Mind the oil on the left rail.',
+    'Clamps are open. Show me which socket slipped.',
+    'Continuity bus is live. Put the frame down square.',
   ],
   dubbing: [
-    'Reforge terminal firmware checksum verified.',
-    'Secondary module bus isolated on encrypted bench channel.',
-    'Diagnostic loopback clean; ready to flash affix tables.',
+    'Terminal is quiet. Plug it in and give me a second.',
+    'Loopback is clean. Which module are we wiping?',
+    'Bench line is isolated. Drop the housing in the cradle.',
   ],
   gate: [
-    'Transit gate hydraulics pressurized for outbound drop.',
-    'Bulkhead interlock armed. Sector coordinates locked.',
-    'Lift cage dampeners settled; perimeter airlock seal verified.',
+    'Pins are drawn. Say which sector and step clear of the sill.',
+    'Hydraulics are up. Pick a floor or an outpost.',
+    'Seal holds. Call the sector before I pull the bar.',
   ],
   exit: ['Outpost-04 perimeter bulkhead sealed.'],
 };
@@ -152,10 +152,7 @@ export function selectIntercomKnot(sim: Sim, events: readonly SimEvent[]): strin
     const ev = raw as unknown as DynamicSimEvent;
     return (
       (ev.type === 'level' && ev.scene === 'foundry') ||
-      ev.type === 'hazard' ||
-      ev.type === 'boss' ||
-      ev.type === 'phase' ||
-      ev.type === 'enemy_ability'
+      ['hazard', 'boss', 'phase', 'enemy_ability'].includes(ev.type)
     );
   });
   return hasFoundryTrigger ? resolveIntercomKnot('sodium_lightbox') : null;
@@ -183,29 +180,72 @@ export interface StoryNarrator extends Narrator {
   collapse(): readonly NarratorLine[];
 }
 
-const toLine = (l: StoryLine): NarratorLine => {
-  const line: NarratorLine = { speaker: l.speaker, line: l.line };
-  if (l.card !== undefined) line.card = l.card;
-  if (l.sfx !== undefined) line.sfx = l.sfx;
-  if (l.mood !== undefined) line.mood = l.mood;
-  return line;
-};
+const toLine = (l: StoryLine): NarratorLine => ({
+  speaker: l.speaker,
+  line: l.line,
+  ...(l.card !== undefined && { card: l.card }),
+  ...(l.sfx !== undefined && { sfx: l.sfx }),
+  ...(l.mood !== undefined && { mood: l.mood }),
+});
+
+let cachedStoryJson = '';
+let cachedStoryKnots: ReadonlySet<string> = new Set();
+
+function scanRootKnotNames(text: string): ReadonlySet<string> {
+  const names = new Set<string>();
+  const m = /"root"\s*:\s*\[/.exec(text);
+  if (!m) return names;
+  let depth = 1;
+  let inObj = false;
+  let expectKey = false;
+  for (let i = m.index + m[0].length, n = text.length; i < n && depth > 0; i++) {
+    const ch = text.charCodeAt(i);
+    if (ch === 34) {
+      const start = i + 1;
+      for (i = start; i < n; ) {
+        const q = text.indexOf('"', i);
+        if (q < 0) return names;
+        let bs = 0;
+        for (let k = q - 1; k >= i && text.charCodeAt(k) === 92; k--) bs++;
+        if ((bs & 1) === 0) {
+          if (inObj && depth === 2 && expectKey) {
+            names.add(text.slice(start, q));
+            expectKey = false;
+          }
+          i = q;
+          break;
+        }
+        i = q + 1;
+      }
+    } else if (ch === 123 && depth === 1) {
+      names.clear();
+      inObj = expectKey = true;
+      depth = 2;
+    } else if (ch === 91 || ch === 123) {
+      if (depth === 1) names.clear();
+      depth++;
+    } else if (ch === 93 || ch === 125) {
+      if (inObj && depth === 2 && ch === 125) inObj = false;
+      depth--;
+    } else if (inObj && depth === 2 && ch === 44) expectKey = true;
+    else if (depth === 1 && ch !== 44 && ch > 32) names.clear();
+  }
+  return names;
+}
 
 function extractKnotNames(storyJson: string | object): ReadonlySet<string> {
-  try {
-    const parsed = (typeof storyJson === 'string' ? JSON.parse(storyJson) : storyJson) as {
-      root?: unknown[];
-    };
-    const root = parsed?.root;
-    if (!Array.isArray(root) || root.length === 0) return new Set();
-    const last = root[root.length - 1];
-    if (last && typeof last === 'object' && !Array.isArray(last)) {
-      return new Set(Object.keys(last as Record<string, unknown>));
+  if (typeof storyJson === 'string') {
+    if (storyJson !== cachedStoryJson) {
+      cachedStoryJson = storyJson;
+      cachedStoryKnots = scanRootKnotNames(storyJson);
     }
-  } catch {
-    // Ignore malformed JSON here; StoryDirector handles parse errors.
+    return cachedStoryKnots;
   }
-  return new Set();
+  const root = (storyJson as { root?: unknown[] })?.root;
+  const last = Array.isArray(root) ? root[root.length - 1] : null;
+  return last && typeof last === 'object' && !Array.isArray(last)
+    ? new Set(Object.keys(last as Record<string, unknown>))
+    : new Set();
 }
 
 /**
@@ -257,30 +297,16 @@ export function createNarrator(
       if (def.kind !== 'talk' || def.station !== station || seen.has(def.n)) continue;
       if (def.outposts && !def.outposts.includes(Math.min(ctx.depth, LAST_OUTPOST_DEPTH))) continue;
       if (knownKnots.size > 0 && !hasKnot(def.knot)) continue;
-      switch (def.n) {
-        case 2:
-          if (ctx.sectorsCleared >= 1 || ctx.deaths >= 1) return true;
-          break;
-        case 6:
-          if (safeNumVar('trust_supervisor') >= 4 || know >= 25) return true;
-          break;
-        case 7:
-          if (ctx.deaths >= 2 || ctx.friction >= 20) return true;
-          break;
-        case 11:
-          if (know >= 40) return true;
-          break;
-        case 12:
-          if (know >= 45 || safeNumVar('trust_dubbing') >= 5) return true;
-          break;
-        case 14:
-          if (seen.has(6) && know >= 65) return true;
-          break;
-        case 15:
-          if (seen.has(14) && know >= 80 && director.visitCount(LAST_GATE_OPEN_KNOT) > 0) return true;
-          break;
-        default:
-          break;
+      if (
+        (def.n === 2 && (ctx.sectorsCleared >= 1 || ctx.deaths >= 1)) ||
+        (def.n === 6 && (safeNumVar('trust_supervisor') >= 4 || know >= 25)) ||
+        (def.n === 7 && (ctx.deaths >= 2 || ctx.friction >= 20)) ||
+        (def.n === 11 && know >= 40) ||
+        (def.n === 12 && (know >= 45 || safeNumVar('trust_dubbing') >= 5)) ||
+        (def.n === 14 && seen.has(6) && know >= 65) ||
+        (def.n === 15 && seen.has(14) && know >= 80 && director.visitCount(LAST_GATE_OPEN_KNOT) > 0)
+      ) {
+        return true;
       }
     }
     return false;
@@ -352,7 +378,6 @@ export function createNarrator(
         rawLines = director.greet(station, ctx);
       } else if (
         ctx.scene === 'hub' &&
-        trimmedOverride !== undefined &&
         trimmedOverride === resolveGreetingKnot(station, ctx.depth) &&
         isTalkChapterReady(station, ctx)
       ) {
@@ -368,34 +393,25 @@ export function createNarrator(
                 ? speakOutpostGreeting(station, ctx)
                 : director.greet(station, ctx);
         } else if (isLaterOutpost) {
-          const isRepeatable = trimmedOverride.startsWith('bark_') || trimmedOverride.startsWith('greet_');
-          const canVisitOverride =
+          const repeatable = trimmedOverride.startsWith('bark_') || trimmedOverride.startsWith('greet_');
+          const canVisit =
             trimmedOverride.length > 0 &&
             hasKnot(trimmedOverride) &&
-            (isRepeatable || director.visitCount(trimmedOverride) === 0);
-          if (!canVisitOverride) {
-            rawLines = speakOutpostGreeting(station, ctx);
-          } else {
-            const candidate = director.greet(station, ctx, trimmedOverride);
-            if (
-              director.conversation() === null &&
-              candidate.length > 0 &&
-              candidate.every((l) => l.id.startsWith('greet_') && !isOutpostGreetingKnot(l.id))
-            ) {
-              rawLines = speakOutpostGreeting(station, ctx);
-            } else {
-              rawLines = candidate;
-            }
-          }
+            (repeatable || director.visitCount(trimmedOverride) === 0);
+          const candidate = canVisit ? director.greet(station, ctx, trimmedOverride) : [];
+          const fellBackToGeneric =
+            director.conversation() === null &&
+            candidate.length > 0 &&
+            candidate.every((l) => l.id.startsWith('greet_') && !isOutpostGreetingKnot(l.id));
+          rawLines = !canVisit || fellBackToGeneric ? speakOutpostGreeting(station, ctx) : candidate;
         } else {
           rawLines = director.greet(station, ctx, trimmedOverride);
         }
-      } else if (isLaterOutpost) {
-        rawLines = isTalkChapterReady(station, ctx)
-          ? director.greet(station, ctx)
-          : speakOutpostGreeting(station, ctx);
       } else {
-        rawLines = director.greet(station, ctx);
+        rawLines =
+          isLaterOutpost && !isTalkChapterReady(station, ctx)
+            ? speakOutpostGreeting(station, ctx)
+            : director.greet(station, ctx);
       }
       if (!wasTalking && director.conversation() !== null) talkStation = station;
       const lines = out(rawLines);
@@ -413,17 +429,15 @@ export function createNarrator(
     },
     dispatchIntercom(sim: Sim, trigger: string) {
       const ctx = context(sim);
-      if (!ctx) return [];
-      const knot = resolveIntercomKnot(trigger);
-      if (!knot) return [];
-      return out(director.speakKnot(knot, ctx));
+      const knot = ctx ? resolveIntercomKnot(trigger) : null;
+      return ctx && knot ? out(director.speakKnot(knot, ctx)) : [];
     },
     conversation() {
       const c = finale.conversation();
       if (!c) return null;
       return {
         lines: c.lines.map(toLine),
-        choices: c.choices.map((ch) => ({ index: ch.index, text: ch.text })),
+        choices: c.choices.map(({ index, text }) => ({ index, text })),
         ...(asked > 0 && { asked }),
       };
     },
@@ -447,10 +461,7 @@ export function createNarrator(
       dirty = true;
     },
     consumeFactionDeltas() {
-      const res = {
-        complianceDelta: pendingComplianceDelta,
-        frictionDelta: pendingFrictionDelta,
-      };
+      const res = { complianceDelta: pendingComplianceDelta, frictionDelta: pendingFrictionDelta };
       const tick = tickNow();
       const earlier = handedOver.tick === tick ? handedOver : { compliance: 0, friction: 0 };
       handedOver = {
@@ -458,8 +469,7 @@ export function createNarrator(
         compliance: earlier.compliance + pendingComplianceDelta,
         friction: earlier.friction + pendingFrictionDelta,
       };
-      pendingComplianceDelta = 0;
-      pendingFrictionDelta = 0;
+      pendingComplianceDelta = pendingFrictionDelta = 0;
       return res;
     },
     unsettledFaction() {
@@ -469,14 +479,12 @@ export function createNarrator(
         frictionDelta: pendingFrictionDelta + (waiting ? handedOver.friction : 0),
       };
     },
-    factionState() {
-      return {
-        compliance: lastCompliance,
-        friction: lastFriction,
-        pendingComplianceDelta,
-        pendingFrictionDelta,
-      };
-    },
+    factionState: () => ({
+      compliance: lastCompliance,
+      friction: lastFriction,
+      pendingComplianceDelta,
+      pendingFrictionDelta,
+    }),
     ending: () => director.ending(),
     finaleFacts: () => finaleFacts(director, safeNumVar),
     collapse: () => out(director.collapse()),

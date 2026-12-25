@@ -11,6 +11,8 @@ import { RECOVERY_CAPACITY } from '../../items/types';
 
 /** A whole number from 0 up. */
 export const Count = z.number().int().min(0);
+export const MAX_CURRENCY = 1_000_000_000;
+export const CurrencyCount = z.number().int().min(0).max(MAX_CURRENCY);
 
 /** Collects all item and socketed gem IDs across recovery, bag, and equipped slots. */
 export function collectInventoryIds(inv: Pick<InventoryState, 'recovery' | 'items' | 'equipped'>): number[] {
@@ -38,7 +40,7 @@ export const InventorySchema: z.ZodType<InventoryState> = z
       lanyard: ItemSchema.nullable(),
     }),
     stims: Count.max(MAX_STIMS),
-    currencies: z.object({ scrip: Count, tape: Count, redactions: Count }),
+    currencies: z.object({ scrip: CurrencyCount, tape: CurrencyCount, redactions: CurrencyCount }),
     nextId: z.number().int().positive(),
   })
   .refine(

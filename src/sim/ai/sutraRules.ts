@@ -57,27 +57,22 @@ function buildTacticalTree() {
     (gs as { intent: TacticalIntent }).intent = 'boss_surge';
   });
   rules.on('rally_pack', (_d, _n, gs) => {
-    const out = gs as { intent: TacticalIntent };
-    if (out.intent === 'advance') out.intent = 'rally_pack';
+    (gs as { intent: TacticalIntent }).intent = 'rally_pack';
   });
   rules.on('retreat', (_d, _n, gs) => {
-    const out = gs as { intent: TacticalIntent };
-    if (out.intent === 'advance') out.intent = 'retreat';
+    (gs as { intent: TacticalIntent }).intent = 'retreat';
   });
   rules.on('kite', (_d, _n, gs) => {
-    const out = gs as { intent: TacticalIntent };
-    if (out.intent === 'advance') out.intent = 'kite';
+    (gs as { intent: TacticalIntent }).intent = 'kite';
   });
   rules.on('strike', (_d, _n, gs) => {
-    const out = gs as { intent: TacticalIntent };
-    if (out.intent === 'advance') out.intent = 'strike';
+    (gs as { intent: TacticalIntent }).intent = 'strike';
   });
   rules.on('flank', (_d, _n, gs) => {
-    const out = gs as { intent: TacticalIntent };
-    if (out.intent === 'advance') out.intent = 'flank';
+    (gs as { intent: TacticalIntent }).intent = 'flank';
   });
 
-  // Priority order: the first rule whose condition holds sets the intent.
+  // Priority order: chained if/then/else tree so evaluation short-circuits on the first matching rule.
   const order: readonly [condition: string, action: string][] = [
     ['isBossLowHp', 'boss_surge'],
     ['shouldRallyPack', 'rally_pack'],
@@ -87,10 +82,16 @@ function buildTacticalTree() {
     ['shouldJoinRally', 'rally_pack'],
     ['shouldFlank', 'flank'],
   ];
-  for (const [condition, action] of order) {
+  type RuleBranch = { if: string; then: { action: string }[]; else?: RuleBranch[] };
+  let root: RuleBranch | null = null;
+  for (let i = order.length - 1; i >= 0; i--) {
+    const [condition, action] = order[i] as [string, string];
     // biome-ignore lint/suspicious/noThenProperty: "then" is the key Sutra's rule schema requires; the object is never awaited
-    rules.addAction({ if: condition, then: [{ action }] });
+    const node: RuleBranch = { if: condition, then: [{ action }] };
+    if (root) node.else = [root];
+    root = node;
   }
+  if (root) rules.addAction(root);
 
   return rules;
 }

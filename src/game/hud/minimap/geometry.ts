@@ -72,8 +72,9 @@ export function toRadar(
 
 /** Canvas angle of a world offset on the rotated radar (0 = 3 o'clock, PI/2 = 6 o'clock). */
 export function rimAngle(dx: number, dz: number, azimuth: number): number {
-  const p = toRadar(dx, dz, azimuth, 1);
-  return Math.atan2(p.y, p.x);
+  const c = Math.cos(azimuth);
+  const s = Math.sin(azimuth);
+  return Math.atan2(dx * s + dz * c, dx * c - dz * s);
 }
 
 /**

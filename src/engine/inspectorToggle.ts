@@ -14,6 +14,8 @@ export function bindInspectorToggle(renderer: THREE.WebGPURenderer, enabled: boo
     ? { available: true, attached: false, message: 'Inspector not attached.' }
     : { available: false, attached: false, message: 'Inspector disabled in test mode (?test=1).' };
   let loading = false;
+  let disposed = false;
+  let wantAttached = false;
 
   const publish = (next: InspectorState) => {
     state = next;
@@ -28,10 +30,11 @@ export function bindInspectorToggle(renderer: THREE.WebGPURenderer, enabled: boo
   };
 
   const attach = async () => {
-    if (!enabled || state.attached || loading) return publish(state);
+    if (disposed || !enabled || state.attached || loading) return publish(state);
     loading = true;
     try {
       const { Inspector } = await import('three/addons/inspector/Inspector.js');
+      if (disposed || !wantAttached) return;
       previous = renderer.inspector;
       renderer.inspector = new Inspector();
       publish({
@@ -40,6 +43,7 @@ export function bindInspectorToggle(renderer: THREE.WebGPURenderer, enabled: boo
         message: `Inspector attached (${(renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL 2'} backend).`,
       });
     } catch (err) {
+      if (disposed) return;
       publish({ available: true, attached: false, message: `Inspector failed to load: ${String(err)}` });
     } finally {
       loading = false;
@@ -47,11 +51,15 @@ export function bindInspectorToggle(renderer: THREE.WebGPURenderer, enabled: boo
   };
 
   const offToggle = gameBus.on('debug:inspector', (on) => {
+    wantAttached = on;
     if (on) void attach();
     else detach();
   });
   const offQuery = gameBus.on('debug:inspector-query', () => gameBus.emit('debug:inspector-state', state));
   return () => {
+    if (disposed) return;
+    disposed = true;
+    wantAttached = false;
     offToggle();
     offQuery();
     detach();

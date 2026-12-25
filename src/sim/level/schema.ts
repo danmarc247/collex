@@ -161,6 +161,19 @@ export const PointOfInterestSchema = z.object({
 });
 export type PointOfInterest = z.infer<typeof PointOfInterestSchema>;
 
+const boundedIntArray = (max: number, label: string) =>
+  z.custom<number[]>(
+    (val): val is number[] => {
+      if (!Array.isArray(val)) return false;
+      for (let i = 0; i < val.length; i++) {
+        const x = val[i];
+        if (typeof x !== 'number' || (x | 0) !== x || x < 0 || x > max) return false;
+      }
+      return true;
+    },
+    { message: `Expected integer array with values in 0..${max} for ${label}` },
+  );
+
 export const LevelSchema = z.object({
   v: z.literal(GENERATOR_VERSION),
   theme: ThemeSchema,
@@ -170,9 +183,9 @@ export const LevelSchema = z.object({
   w: z.number().int().min(8).max(320),
   h: z.number().int().min(8).max(320),
   /** Tile per cell, length w*h. */
-  tiles: z.array(z.number().int().min(0).max(2)),
+  tiles: boundedIntArray(2, 'tiles'),
   /** Surface per cell, length w*h. */
-  surface: z.array(z.number().int().min(0).max(6)),
+  surface: boundedIntArray(6, 'surface'),
   rooms: z.array(RoomSchema),
   /** Undirected room connections as pairs of room ids. */
   links: z.array(z.tuple([z.number().int(), z.number().int()])),

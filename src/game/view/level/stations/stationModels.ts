@@ -109,23 +109,54 @@ export function mapsOf(m: THREE.MeshStandardNodeMaterial): (THREE.Texture | null
   return [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap];
 }
 
+/** Disposes source GLTF geometries, materials, skeletons, and any textures not transferred to `keepTextures`. */
+export function disposeGltfScene(scene: THREE.Object3D, keepTextures?: ReadonlySet<THREE.Texture>): void {
+  const geos = new Set<THREE.BufferGeometry>();
+  const mats = new Set<THREE.Material>();
+  const texs = new Set<THREE.Texture>();
+  scene.traverse((obj) => {
+    if (obj instanceof THREE.SkinnedMesh) obj.skeleton?.dispose();
+    if (!(obj instanceof THREE.Mesh)) return;
+    if (obj.geometry) geos.add(obj.geometry);
+    const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const mat of list) {
+      if (!mat) continue;
+      mats.add(mat);
+      for (const value of Object.values(mat as unknown as Record<string, unknown>)) {
+        if (value instanceof THREE.Texture && !keepTextures?.has(value)) texs.add(value);
+      }
+    }
+  });
+  for (const geo of geos) geo.dispose();
+  for (const mat of mats) mat.dispose();
+  for (const tex of texs) tex.dispose();
+}
+
 /** All four files hold the same pictures in one material, so any number of stations fits into one drawing. */
 export const loadHubStationTemplate = createTemplateCache<HubStationGlbId, StationTemplate>(
   'station',
   (id) =>
     loadStationFile(`assets/props/${id}.glb`).then((gltf) => {
-      gltf.scene.updateMatrixWorld(true);
-      const meshes: THREE.Mesh[] = [];
-      gltf.scene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) meshes.push(obj);
-      });
-      const [first] = meshes;
-      if (!first || meshes.some((m) => m.material !== first.material))
-        throw new Error(`${id} needs exactly one material`);
-      const parts = meshes.map(normalizeMeshPart);
-      const geometry = mergeGeometries(parts, false);
-      for (const part of parts) part.dispose();
-      return { geometry, material: toNodeMaterial(first.material as THREE.Material, id) };
+      const keptTextures = new Set<THREE.Texture>();
+      const parts: THREE.BufferGeometry[] = [];
+      try {
+        gltf.scene.updateMatrixWorld(true);
+        const meshes: THREE.Mesh[] = [];
+        gltf.scene.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) meshes.push(obj);
+        });
+        const [first] = meshes;
+        if (!first || meshes.some((m) => m.material !== first.material))
+          throw new Error(`${id} needs exactly one material`);
+        for (const m of meshes) parts.push(normalizeMeshPart(m));
+        const geometry = mergeGeometries(parts, false);
+        const material = toNodeMaterial(first.material as THREE.Material, id);
+        for (const map of mapsOf(material)) if (map) keptTextures.add(map);
+        return { geometry, material };
+      } finally {
+        for (const part of parts) part.dispose();
+        disposeGltfScene(gltf.scene, keptTextures);
+      }
     }),
   ({ geometry, material }) => ({ geometry, textures: mapsOf(material), materials: [material] }),
 );

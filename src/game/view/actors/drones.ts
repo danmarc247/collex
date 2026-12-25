@@ -299,6 +299,7 @@ export class Drones {
     hideDist: number,
     outlines?: DroneOutlines,
     calm = false,
+    shadowBudget?: number,
   ): number {
     this.uTime.value = time;
     const snapshot = observeWorld(sim);
@@ -306,6 +307,7 @@ export class Drones {
     const cap = this.inst.count;
     let n = 0;
     let dressed = 0;
+    let dressedShadows = 0;
     let sawDrone = false;
     if (this.hasDressedDrones && this.kits) {
       this.currentSnapshot = snapshot;
@@ -313,6 +315,7 @@ export class Drones {
       this.currentSnapshot = null;
     }
     const hide2 = hideDist * hideDist;
+    const shadowRange2 = 18 * 18;
     const alive = snapshot.enemies;
     for (let k = 0; k < alive.length && n < cap; k++) {
       const row = alive[k];
@@ -347,7 +350,21 @@ export class Drones {
       this.at.hidden = this.cloaks?.hidden(ent) ?? 0;
       this.at.ailments = row.ailments;
       const behind = outlines?.mayShowDrone(!!row.enemy.awake, dist2, this.at.hidden) ? outlines : undefined;
-      if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, frozen ? 'frozen' : 'live', behind)) {
+      const droneCastShadow =
+        shadowBudget === undefined || (dressedShadows < shadowBudget && dist2 <= shadowRange2);
+      if (
+        this.kits?.drawDrone(
+          sim,
+          ent,
+          this.at,
+          this.q,
+          time,
+          frozen ? 'frozen' : 'live',
+          behind,
+          droneCastShadow,
+        )
+      ) {
+        if (droneCastShadow) dressedShadows++;
         dressed++;
         continue;
       }
@@ -391,7 +408,7 @@ export class Drones {
       this.at.scale = 1;
       this.at.hidden = 0;
       this.at.ailments = 0;
-      if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, 'dead')) {
+      if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, 'dead', undefined, false)) {
         dressed++;
         continue;
       }
@@ -410,7 +427,11 @@ export class Drones {
     this.mesh.count = n;
     this.mesh.visible = n > 0;
     if (n > 0) {
+      this.mesh.instanceMatrix.clearUpdateRanges();
+      this.mesh.instanceMatrix.addUpdateRange(0, n * 16);
       this.mesh.instanceMatrix.needsUpdate = true;
+      this.inst.clearUpdateRanges();
+      this.inst.addUpdateRange(0, n * 4);
       this.inst.needsUpdate = true;
     }
     return n;

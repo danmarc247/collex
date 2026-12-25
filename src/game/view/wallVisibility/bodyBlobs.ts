@@ -43,8 +43,13 @@ export class BodyBlobs {
   }
 
   end(): void {
-    this.mesh.visible = this.mesh.count > 0;
-    if (this.mesh.visible) this.mesh.instanceMatrix.needsUpdate = true;
+    const n = this.mesh.count;
+    this.mesh.visible = n > 0;
+    if (n > 0) {
+      this.mesh.instanceMatrix.clearUpdateRanges();
+      this.mesh.instanceMatrix.addUpdateRange(0, n * 16);
+      this.mesh.instanceMatrix.needsUpdate = true;
+    }
   }
 
   private fit(part: THREE.BufferGeometry): THREE.Matrix4 {

@@ -65,6 +65,17 @@ export function createStoryMood(now: () => number = () => performance.now()): St
   };
 }
 
+const EMPTY_ZONES: Partial<Record<Zone, number>> = Object.freeze({});
+const SINGLE_ZONES = new Map<Zone, Partial<Record<Zone, number>>>();
+function singleZone(zone: Zone): Partial<Record<Zone, number>> {
+  let entry = SINGLE_ZONES.get(zone);
+  if (!entry) {
+    entry = Object.freeze({ [zone]: 1 });
+    SINGLE_ZONES.set(zone, entry);
+  }
+  return entry;
+}
+
 /** Returns the same object every frame, filled anew. */
 export function createAudioMix(deps: {
   sim: Sim;
@@ -76,38 +87,76 @@ export function createAudioMix(deps: {
   storyMood?(): StoryMood | null;
 }): (hero: Point) => AudioMix {
   const { sim } = deps;
-  const zones: Partial<Record<Zone, number>> = {};
   const silence = { emitterOn: false, emitterOff: false, waterStill: false };
-  const mix: AudioMix = { zones, combat: 0, compliance: 0, friction: 0, menu: false };
+  const hexScratch = { col: 0, row: 0 };
+  const mix: AudioMix = {
+    zones: EMPTY_ZONES,
+    combat: 0,
+    compliance: 0,
+    friction: 0,
+    menu: false,
+    bossDistance: Infinity,
+    capstoneBoss: false,
+    finaleSilence: undefined,
+    storyMood: undefined,
+  };
+  let lastLevelRooms: unknown = null;
+  let lastRoom: (typeof sim.level.rooms)[number] | null = null;
 
   const markRoom = (hero: Point): void => {
-    for (const k in zones) delete zones[k as Zone];
-    const { col: cx, row: cz } = worldToHex(hero.x, hero.z);
     const rooms = sim.level.rooms;
+    if (rooms !== lastLevelRooms) {
+      lastLevelRooms = rooms;
+      lastRoom = null;
+    }
+    worldToHex(hero.x, hero.z, hexScratch);
+    const cx = hexScratch.col;
+    const cz = hexScratch.row;
+    if (
+      lastRoom &&
+      cx >= lastRoom.x &&
+      cx < lastRoom.x + lastRoom.w &&
+      cz >= lastRoom.y &&
+      cz < lastRoom.y + lastRoom.h
+    ) {
+      mix.zones = singleZone(lastRoom.zone);
+      return;
+    }
+    lastRoom = null;
     for (let i = 0; i < rooms.length; i++) {
       const m = rooms[i];
       if (m && cx >= m.x && cx < m.x + m.w && cz >= m.y && cz < m.y + m.h) {
-        zones[m.zone] = 1;
-        break;
+        lastRoom = m;
+        mix.zones = singleZone(m.zone);
+        return;
       }
     }
+    mix.zones = EMPTY_ZONES;
   };
 
   const awakeNear = (hero: Point): number => {
     let awake = 0;
-    mix.bossDistance = Infinity;
-    mix.capstoneBoss = false;
+    let bestBossDist2 = Infinity;
+    let bestCapstone = false;
     const range2 = GAME.combatRange ** 2;
-    observeWorld(sim).enemies.forEach(({ enemy: E, position: q, health, boss, capstone }) => {
-      if (!E?.awake || !q) return;
-      const distance2 = (q.x - hero.x) ** 2 + (q.z - hero.z) ** 2;
+    const enemies = observeWorld(sim).enemies;
+    for (let i = 0; i < enemies.length; i++) {
+      const row = enemies[i];
+      if (!row) continue;
+      const E = row.enemy;
+      const q = row.position;
+      if (!E?.awake || !q) continue;
+      const dx = q.x - hero.x;
+      const dz = q.z - hero.z;
+      const distance2 = dx * dx + dz * dz;
       if (distance2 < range2) awake++;
-
-      if (boss && (health?.hp ?? 0) > 0 && distance2 < (mix.bossDistance ?? Infinity) ** 2) {
-        mix.bossDistance = Math.sqrt(distance2);
-        mix.capstoneBoss = capstone;
+      if (row.boss && (row.health?.hp ?? 0) > 0 && distance2 < bestBossDist2) {
+        bestBossDist2 = distance2;
+        bestCapstone = row.capstone;
       }
-    });
+    }
+    mix.bossDistance = bestBossDist2 < Infinity ? Math.sqrt(bestBossDist2) : Infinity;
+    mix.capstoneBoss = bestCapstone;
     return awake;
   };
 
@@ -123,15 +172,14 @@ export function createAudioMix(deps: {
       silence.waterStill = fs.waterStill;
       mix.finaleSilence = silence;
     } else {
-      delete mix.finaleSilence;
+      mix.finaleSilence = undefined;
     }
     mix.combat = fs?.active ? 0 : Math.max(baseCombat, rumbleCombat);
     mix.compliance = (r?.compliance ?? 0) / 100;
     mix.friction = (r?.friction ?? 0) / 100;
     mix.menu = deps.inMenu();
     const mood = deps.storyMood?.() ?? null;
-    if (mood !== null) mix.storyMood = mood;
-    else delete mix.storyMood;
+    mix.storyMood = mood !== null ? mood : undefined;
     return mix;
   };
 }

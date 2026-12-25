@@ -5,10 +5,9 @@ import { createEngine } from '../../engine/renderer';
 import { ensureBuiltInSectorsRegistered } from '../../sim/sectors/registerBuiltInSectors';
 import { activeReview as review } from '../contracts/reviews';
 import { getActiveSlot, loadRoster } from '../contracts/rosterStorage';
-import { createGame, type Game, hasStartRequest, reloadAndStart } from '../game';
+import { bindPreloadRenderer, createGame, type Game, hasStartRequest, reloadAndStart } from '../game';
 import { showFlashNotice } from '../overlays/flashNotice';
 import { type IntroLoader, startIntroLoader } from '../overlays/introLoader';
-import { showReviewBanner } from '../overlays/reviewBanner';
 import {
   adoptLegacySave,
   disableSaveCopies,
@@ -47,7 +46,7 @@ const {
 } = readBootParams(location.search);
 
 const useSaves = !review && requestedSaves;
-const removeBanner = review ? showReviewBanner(review) : undefined;
+let removeBanner: (() => void) | undefined;
 const hooks = createPendingHooks();
 if (testMode || import.meta.env.DEV) window.__game = hooks;
 
@@ -69,6 +68,14 @@ function fail(reason: unknown) {
   if (!replaced) reportFailure(reason);
 }
 
+async function disposeRenderer(renderer: typeof activeRenderer): Promise<void> {
+  if (!renderer) return;
+  await import('../view/level/atmosphere/environment')
+    .then(({ disposeNeonEnvironment }) => disposeNeonEnvironment(renderer))
+    .catch(() => {});
+  await renderer.dispose();
+}
+
 /** First start: nothing that moves or flickers is drawn before the notice is confirmed. */
 async function confirmFlashNotice(): Promise<void> {
   if (testMode || (await hasStoredSettings())) return;
@@ -81,7 +88,12 @@ async function confirmFlashNotice(): Promise<void> {
 
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
-  if (!review) await confirmFlashNotice();
+  if (review) {
+    removeBanner = (await import('../overlays/reviewBanner')).showReviewBanner(review);
+    fatal.signal.throwIfAborted();
+  } else {
+    await confirmFlashNotice();
+  }
   fatal.signal.throwIfAborted();
   const options = review
     ? loadSettings().then(async (settings) => ({
@@ -140,11 +152,13 @@ async function boot(): Promise<void> {
 
   const { renderer, backend } = await createEngine(canvas, forceWebGL);
   if (fatal.signal.aborted) {
-    await renderer.dispose();
+    bindPreloadRenderer(null);
+    await disposeRenderer(renderer);
     return;
   }
   activeRenderer = renderer;
   applyLook(renderer);
+  if (!testMode) bindPreloadRenderer(renderer);
   renderer.onDeviceLost = (info) => {
     // Hot replacement disposes the renderer itself. Tests and reviews keep the fault screen.
     const recover = useSaves && !replaced && !fatal.signal.aborted;
@@ -217,10 +231,11 @@ if (import.meta.hot) {
     removeBanner?.();
     replaced = true;
     fatal.abort();
+    bindPreloadRenderer(null);
     activeLoader?.dispose();
     activeGame?.dispose();
     activeGame = null;
-    return activeRenderer?.dispose();
+    return disposeRenderer(activeRenderer);
   });
   import.meta.hot.accept(['./registry.ts', '../view/level/index.ts', '../view/actors/index.ts'], async () => {
     if (!activeGame) return;

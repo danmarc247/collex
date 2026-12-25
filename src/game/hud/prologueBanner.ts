@@ -4,6 +4,7 @@
  * Displays a minimal, high-contrast onboarding objective card ONLY while
  * `prologue.active && !prologue.prologueCompleted` and outside `?test=1`.
  */
+import { isTestModeSearch } from '../../engine/reducedMotion';
 import {
   isOnPrologueRoute,
   PROLOGUE_DASH_REQUIRED_COUNT,
@@ -40,14 +41,6 @@ function applyStyles(el: HTMLElement, styles: Record<string, string>): void {
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(1, value));
-}
-
-function isTestMode(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.location?.search === 'string' &&
-    new URLSearchParams(window.location.search).get('test') === '1'
-  );
 }
 
 interface BannerView {
@@ -225,6 +218,8 @@ export function createPrologueBanner(onSkip?: () => void, reveal = SILENT_REVEAL
   setHidden(el, true);
 
   let disposed = false;
+  let lastVisible: boolean | null = null;
+  let lastPct = -1;
   /** The task on the card; its counter may change without the text appearing anew. */
   let task = '';
 
@@ -234,20 +229,24 @@ export function createPrologueBanner(onSkip?: () => void, reveal = SILENT_REVEAL
       if (disposed) return;
       const prologue = s.prologue ?? null;
       const visible =
-        !isTestMode() &&
+        !isTestModeSearch() &&
         prologue !== null &&
         prologue.active === true &&
         prologue.prologueCompleted !== true &&
         prologue.step !== 'complete';
 
-      setHidden(el, !visible);
-      setStyle(el, 'display', visible ? 'flex' : 'none');
-      setAttr(el, 'data-active', visible ? 'true' : 'false');
-      if (!visible || !prologue) {
-        setAttr(el, 'data-step', null);
-        task = '';
-        return;
+      if (visible !== lastVisible) {
+        lastVisible = visible;
+        setHidden(el, !visible);
+        setStyle(el, 'display', visible ? 'flex' : 'none');
+        setAttr(el, 'data-active', visible ? 'true' : 'false');
+        if (!visible) {
+          setAttr(el, 'data-step', null);
+          task = '';
+          lastPct = -1;
+        }
       }
+      if (!visible || !prologue) return;
 
       const view = resolveBannerView(prologue, keyHints(s.settings));
       const { step, placesReached = 3 } = prologue;
@@ -256,12 +255,16 @@ export function createPrologueBanner(onSkip?: () => void, reveal = SILENT_REVEAL
       setAttr(el, 'data-on-route', onRoute ? 'true' : 'false');
       setText(stepEl, view.stepLabel);
       setText(headlineEl, onRoute ? STR.prologue.routeHeadline : view.headline);
-      if (task !== `${step}|${onRoute}`) {
-        task = `${step}|${onRoute}`;
+      const nextTask = `${step}|${onRoute}`;
+      if (task !== nextTask) {
+        task = nextTask;
         reveal.say(headlineEl);
       }
-      setAttr(progressTrack, 'aria-valuenow', String(view.progressPct));
-      setStyle(progressFill, 'width', `${view.progressPct}%`);
+      if (view.progressPct !== lastPct) {
+        lastPct = view.progressPct;
+        progressTrack.setAttribute('aria-valuenow', String(view.progressPct));
+        progressFill.style.setProperty('width', `${view.progressPct}%`);
+      }
     },
     dispose() {
       if (disposed) return;

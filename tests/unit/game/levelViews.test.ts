@@ -71,14 +71,28 @@ describe('level change', () => {
     return { levels, onFatal, ctx, play, show };
   };
 
-  test('starts combat preparation once while view assets are pending', async () => {
+  test('skips combat preparation in hubs and starts it once on combat zones while view assets are pending', async () => {
     const { levels } = setup();
+    const warmed = vi.spyOn(combat, 'isCombatWarmed').mockReturnValue(false);
     const warm = vi.spyOn(combat, 'warmCombat').mockImplementation(() => log.push('combat'));
     try {
+      // Hub builds skip combat warmup completely.
+      await levels.build([
+        async () => {
+          log.push('hub-request');
+          await new Promise((r) => setTimeout(r, 10));
+          log.push('hub-loaded');
+          return { update: vi.fn(), dispose: vi.fn() };
+        },
+      ]);
+      expect(warm).not.toHaveBeenCalled();
+
+      // Combat zones run warmCombat once while view assets are pending, never on subsequent builds.
+      deployPrologueZone0(sim);
       await levels.build([
         async () => {
           log.push('request');
-          await Promise.resolve();
+          await new Promise((r) => setTimeout(r, 10));
           log.push('loaded');
           return { update: vi.fn(), dispose: vi.fn() };
         },
@@ -93,6 +107,7 @@ describe('level change', () => {
       ]);
     } finally {
       warm.mockRestore();
+      warmed.mockRestore();
       levels.dispose();
     }
   });
@@ -192,14 +207,14 @@ describe('level change', () => {
     expect(play).not.toHaveBeenCalled();
   });
 
-  test('the save is finished before the level is built, because building blocks the page', async () => {
+  test('the save runs in parallel with view building and completes before the loading screen finishes', async () => {
     const { levels } = setup(undefined, async () => {
       for (let i = 0; i < 5; i++) await null;
       log.push('saved');
     });
     await levels.travel('SECTOR I', say('work'));
     expect(log.indexOf('saved')).toBeGreaterThan(log.indexOf('work'));
-    expect(log.indexOf('saved')).toBeLessThan(log.indexOf('make view'));
+    expect(log.indexOf('saved')).toBeLessThan(log.indexOf('screen off'));
   });
 
   test('a failed save is reported and the player still travels', async () => {

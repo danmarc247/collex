@@ -28,6 +28,7 @@ vi.mock('../../../src/sim/sectors/registerBuiltInSectors', () => ({
   ensureBuiltInSectorsRegistered: () => {},
 }));
 vi.mock('../../../src/game/game', () => ({
+  bindPreloadRenderer: vi.fn(),
   createGame: async (options: Record<string, unknown>) => {
     boot.gameOptions = options;
     boot.log.push(`game created, ready ${(window as { __game?: GameHooks }).__game?.ready}`);

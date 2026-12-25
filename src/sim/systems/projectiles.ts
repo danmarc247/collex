@@ -1,17 +1,18 @@
 import { type Entity, getStore } from 'koota';
-import { entityIndex, HEX_R } from '../core';
+import { HEX_R } from '../core';
 import { Tile } from '../level';
 import { ENEMY, PROPS, RIFLE_STILL } from '../tuning';
 import { Paint } from '../world/events';
 import { cellAt, lineOfSight } from '../world/nav';
-import { Body, Decoy, Enemy, Position, Projectile, type ProjectileKind, Velocity } from '../world/traits';
+import { Q_DECOY, Q_PROJ_POS_VEL } from '../world/queries';
+import { Body, Enemy, Position, Projectile, type ProjectileKind, Velocity } from '../world/traits';
 import { damageEnemy, hitProvingTarget, hurtPlayer } from './combat';
 import { deflectsProjectile } from './combatHooks';
 import { describeEnemy } from './damageHistory';
 import { FINALE_ARENA } from './finaleTuning';
 import { getWorldFloorHazardsState } from './floorHazardState';
 import { strikeHazardAt } from './hazardStrikes';
-import { must, type SimInternal } from './internal';
+import type { SimInternal } from './internal';
 import { splatBlob } from './paint';
 import { EnemyIndex, PropIndex } from './projectilesIndex';
 import { damageProp } from './props';
@@ -22,6 +23,8 @@ import type { TrapSimState } from './trapsAndDestructibles';
 const STEP_S = 1 / 60;
 /** Two points of one hexagonal cell are never farther apart. */
 const CELL_SPAN = 2 * HEX_R;
+const _TILE_WALL = Tile.WALL;
+const _PROP_HIT_RADIUS = PROPS.hitRadius;
 const UNKNOWN = { id: 'unknown' } as const;
 
 const enemies = new EnemyIndex();
@@ -30,18 +33,35 @@ const props = new PropIndex();
 /** True when a canister or a pipe that still holds is in reach: only then a shot can strike one. */
 function hazardInReach(state: TrapSimState | null, x: number, z: number, radius: number): boolean {
   if (!state) return false;
-  const reach = PROPS.hitRadius + radius;
-  for (const c of state.slagCanisters) if (!c.detonated && Math.hypot(c.x - x, c.z - z) <= reach) return true;
-  for (const c of state.coolantConduits)
-    if (!c.ruptured && Math.hypot(c.x - x, c.z - z) <= reach) return true;
+  const reach = _PROP_HIT_RADIUS + radius;
+  const reach2 = reach * reach;
+  for (let i = 0; i < state.slagCanisters.length; i++) {
+    const c = state.slagCanisters[i];
+    if (c && !c.detonated) {
+      const dx = c.x - x;
+      const dz = c.z - z;
+      if (dx * dx + dz * dz <= reach2) return true;
+    }
+  }
+  for (let i = 0; i < state.coolantConduits.length; i++) {
+    const c = state.coolantConduits[i];
+    if (c && !c.ruptured) {
+      const dx = c.x - x;
+      const dz = c.z - z;
+      if (dx * dx + dz * dz <= reach2) return true;
+    }
+  }
   return false;
 }
 
 /** Share of its damage that a rifle round deals to `t`. */
-function roundScale(sim: SimInternal, t: Entity): number {
-  const enemy = t.get(Enemy);
-  if (enemy?.kind === 'understudy') return RIFLE_STILL.bossRoundScale;
-  if (enemy?.pack === FINALE_ARENA.operativePack && sim.level.zoneId === FINALE_ARENA.zoneId)
+function roundScale(
+  sim: SimInternal,
+  enemyStore: ReturnType<typeof getStore<typeof Enemy>>,
+  tRow: number,
+): number {
+  if (enemyStore.kind[tRow] === 'understudy') return RIFLE_STILL.bossRoundScale;
+  if (enemyStore.pack[tRow] === FINALE_ARENA.operativePack && sim.level.zoneId === FINALE_ARENA.zoneId)
     return FINALE_ARENA.operativeRoundScale;
   return 1;
 }
@@ -49,13 +69,14 @@ function roundScale(sim: SimInternal, t: Entity): number {
 /** Moves projectiles, resolves hits against walls, bodies and props. */
 export function projectileStep(sim: SimInternal): void {
   const { world } = sim;
-  const shots = world.query(Projectile, Position, Velocity);
+  const shots = world.query(Q_PROJ_POS_VEL);
   if (shots.length === 0) return;
   const pe = sim.player;
   const shot = getStore(world, Projectile);
   const position = getStore(world, Position);
   const velocity = getStore(world, Velocity);
-  const playerRow = pe ? entityIndex(pe as number) : -1;
+  let enemyStore: ReturnType<typeof getStore<typeof Enemy>> | null = null;
+  const playerRow = pe ? (pe as number) & 0xfffff : -1;
   const playerR = pe ? (pe.get(Body)?.radius ?? 0) : 0;
   const hazards = getWorldFloorHazardsState(sim);
   const pos = { x: 0, z: 0 };
@@ -70,13 +91,14 @@ export function projectileStep(sim: SimInternal): void {
    */
   let removed = false;
   const commitRemovals = () => {
-    if (removed || stale) world.query(Decoy);
+    if (removed || stale) world.query(Q_DECOY);
     removed = false;
   };
 
-  for (const e of shots) {
+  for (let si = 0; si < shots.length; si++) {
+    const e = shots[si] as Entity;
     if (!world.has(e)) continue;
-    const row = entityIndex(e as number);
+    const row = (e as number) & 0xfffff;
     const kind = shot.kind[row] as ProjectileKind;
     const fromPlayer = shot.fromPlayer[row] as boolean;
     const radius = shot.radius[row] as number;
@@ -111,7 +133,6 @@ export function projectileStep(sim: SimInternal): void {
           lineOfSight(sim.nav, sim.level, pos.x, pos.z, px, pz) &&
           !harnessBlocks(sim, pos.x, pos.z)
         ) {
-          stale = true;
           hurtPlayer(sim, damage, pos.x, pos.z, 0.4, null, {
             attackerLevel: ex?.level,
             gapLevel: ex?.gapLevel,
@@ -132,12 +153,12 @@ export function projectileStep(sim: SimInternal): void {
     const playerX = !fromPlayer && playerRow >= 0 ? (position.x[playerRow] as number) : 0;
     const playerZ = !fromPlayer && playerRow >= 0 ? (position.z[playerRow] as number) : 0;
     const startCell = cellAt(sim.nav, pos.x, pos.z);
-    let dead = startCell < 0 || sim.level.tiles[startCell] === Tile.WALL;
+    let dead = startCell < 0 || sim.level.tiles[startCell] === _TILE_WALL;
     for (let s = 0; s < n && !dead; s++) {
       pos.x += (vel.x * STEP_S) / n;
       pos.z += (vel.z * STEP_S) / n;
       const c = cellAt(sim.nav, pos.x, pos.z);
-      if (c < 0 || sim.level.tiles[c] === Tile.WALL) {
+      if (c < 0 || sim.level.tiles[c] === _TILE_WALL) {
         if (fromPlayer && bounceShot(sim, ex, pos, vel, STEP_S / n)) {
           velocity.x[row] = vel.x;
           velocity.z[row] = vel.z;
@@ -155,7 +176,7 @@ export function projectileStep(sim: SimInternal): void {
           removed = false;
         }
         const piercing = (ex?.pierce ?? 0) > 0;
-        const reach = PROPS.hitRadius + radius;
+        const reach = _PROP_HIT_RADIUS + radius;
         const near = props.grid.near(pos.x, pos.z, Math.max(reach, CELL_SPAN) + 1e-6);
         for (let k = 0; k < near; k++) {
           const i = props.grid.hits[k] as number;
@@ -166,7 +187,7 @@ export function projectileStep(sim: SimInternal): void {
           const inReach = Math.hypot(qx - pos.x, qz - pos.z) <= reach;
           const sameBlockedCell = sim.nav.walk[c] !== 1 && cellAt(sim.nav, qx, qz) === c;
           if (inReach || sameBlockedCell) {
-            stale = true;
+            removed = true;
             damageProp(sim, q, damage);
             if (piercing) {
               ex?.hits.push(q);
@@ -181,7 +202,6 @@ export function projectileStep(sim: SimInternal): void {
           hazardInReach(hazards, pos.x, pos.z, radius) &&
           strikeHazardAt(sim, pos.x, pos.z, radius, damage)
         ) {
-          stale = true;
           dead = true;
           break;
         }
@@ -197,8 +217,10 @@ export function projectileStep(sim: SimInternal): void {
         let at = enemies.firstTouch(pos.x, pos.z, radius, ex?.hits);
         for (; at >= 0; at = enemies.nextTouch(at + 1, pos.x, pos.z, radius, ex?.hits)) {
           const t = enemies.list[at] as Entity;
-          const tp = must(t.get(Position));
-          if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, tp.x, tp.z)) continue;
+          const tRow = (t as number) & 0xfffff;
+          const tx = position.x[tRow] as number;
+          const tz = position.z[tRow] as number;
+          if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, tx, tz)) continue;
           stale = true;
           if (shieldStops(sim, t, vel, ex?.stagger ?? 0)) {
             dead = true;
@@ -212,7 +234,12 @@ export function projectileStep(sim: SimInternal): void {
           }
           const len = Math.hypot(vel.x, vel.z) || 1;
           const evStart = sim.events.length;
-          damageEnemy(sim, t, damage * (kind === 'round' ? roundScale(sim, t) : 1), {
+          let hitDmg = damage;
+          if (kind === 'round') {
+            enemyStore ??= getStore(world, Enemy);
+            hitDmg *= roundScale(sim, enemyStore, tRow);
+          }
+          damageEnemy(sim, t, hitDmg, {
             crit: true,
             dirX: vel.x / len,
             dirZ: vel.z / len,
@@ -221,11 +248,16 @@ export function projectileStep(sim: SimInternal): void {
             armorShare: ex?.armorShare,
             leech: true,
           });
-          const shotHit = sim.events
-            .slice(evStart)
-            .find((ev) => ev.type === 'hit' && ev.target === (t as number));
-          if (shotHit?.type === 'hit') {
-            relicShotHit(sim, t, kind, tp, shotHit.crit);
+          let shotHitCrit: boolean | null = null;
+          for (let ei = evStart; ei < sim.events.length; ei++) {
+            const ev = sim.events[ei];
+            if (ev && ev.type === 'hit' && ev.target === (t as number)) {
+              shotHitCrit = ev.crit;
+              break;
+            }
+          }
+          if (shotHitCrit !== null) {
+            relicShotHit(sim, t, kind, { x: tx, z: tz }, shotHitCrit);
           }
           if (ex) {
             ex.hits.push(t);
@@ -244,7 +276,6 @@ export function projectileStep(sim: SimInternal): void {
             if ((target.x - pos.x) ** 2 + (target.z - pos.z) ** 2 > (target.radius + radius) ** 2) {
               continue;
             }
-            stale = true;
             hitProvingTarget(sim, target, damage, {
               crit: true,
               stagger: ex?.stagger ?? 0,
@@ -279,7 +310,6 @@ export function projectileStep(sim: SimInternal): void {
             const from = ex.source as Entity;
             if (world.has(from) && from.has(Enemy)) src = from;
           }
-          stale = true;
           if (
             harnessBlocks(sim, pos.x, pos.z) ||
             hurtPlayer(sim, damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {

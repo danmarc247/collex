@@ -44,6 +44,7 @@ export interface CheckCommand {
   readonly cmd: string;
   readonly args: readonly string[];
   readonly description: string;
+  readonly env?: Readonly<Record<string, string>>;
 }
 
 /** Controlled command registry: policy outputs ONLY check IDs from this fixed allowlist. */
@@ -87,6 +88,11 @@ export const CHECK_REGISTRY: Readonly<Record<string, CheckCommand>> = {
     cmd: 'npx',
     args: ['openspec', 'validate', '--all'],
     description: 'OpenSpec structural specification validation',
+    env: {
+      OPENSPEC_TELEMETRY: '0',
+      OPENSPEC_NO_UPDATE_CHECK: '1',
+      DO_NOT_TRACK: '1',
+    },
   },
   spec_trace: {
     cmd: 'npm',
@@ -958,7 +964,10 @@ function main(): void {
     const commands = resolveApprovedCommands(plan.required_checks);
     for (const { id, command } of commands) {
       console.log(`\n=== Executing approved check: ${id} (${command.cmd} ${command.args.join(' ')}) ===`);
-      execFileSync(command.cmd, [...command.args], { stdio: 'inherit' });
+      execFileSync(command.cmd, [...command.args], {
+        stdio: 'inherit',
+        env: command.env ? { ...process.env, ...command.env } : process.env,
+      });
     }
   }
 }

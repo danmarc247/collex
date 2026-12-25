@@ -5,7 +5,7 @@
  * for awake packs, and unified active waypoint rim chevron.
  */
 
-import { hexToWorld } from '../../../sim/core';
+import { hexToWorld, worldToHex } from '../../../sim/core';
 import type { HudState, MinimapDot } from '../state';
 import { labelsFor } from '../strings';
 import type { MinimapFeed, Waypoint } from './data';
@@ -19,7 +19,6 @@ import {
   radarRadius,
   radarRangeMetres,
   resolveActiveWaypoint,
-  rimAngle,
   toRadar,
 } from './geometry';
 import { dotIcon, drawIcon, drawMarkerShape, drawPin, iconColorFor } from './icons';
@@ -48,11 +47,21 @@ export interface RadarInput {
   providerMarkers?: readonly MapMarker[];
 }
 
+const CARDINAL_LETTERS: readonly (readonly [string, number, number])[] = [
+  ['N', 0, -1],
+  ['E', 1, 0],
+  ['S', 0, 1],
+  ['W', -1, 0],
+];
+const MOVING_DOTS = new Set(['enemy', 'elite', 'boss', 'drop', 'pack']);
+
 export function createRadarPainter() {
   let frame: HTMLCanvasElement | null = null;
   let frameKey = '';
   const p = { x: 0, y: 0 };
   const w = { x: 0, z: 0 };
+  const hex = { col: 0, row: 0 };
+  const farStragglers: number[] = [];
 
   /** Ring and ticks, cached per size, pixel ratio, and skinnable token colors. */
   function frameFor(size: number, dpr: number, tokens: MapTokens = DEFAULT_MAP_TOKENS): HTMLCanvasElement {
@@ -104,6 +113,14 @@ export function createRadarPainter() {
     const sc = inp.radarScale ?? GEOMETRY.radarScale;
     const range = radarRangeMetres(size, sc);
     const a = s.azimuth;
+    const cosA = Math.cos(a);
+    const sinA = Math.sin(a);
+    const project = (dx: number, dz: number): void => {
+      p.x = (dx * cosA - dz * sinA) * sc;
+      p.y = (dx * sinA + dz * cosA) * sc;
+    };
+    const bearing = (dx: number, dz: number): number =>
+      Math.atan2(dx * sinA + dz * cosA, dx * cosA - dz * sinA);
     const text = Math.max(0.75, Math.min(2, s.settings.textScale));
     const providerMarkers = inp.providerMarkers ?? [];
 
@@ -119,19 +136,28 @@ export function createRadarPainter() {
     ctx.clip();
     if (fog.canvas) {
       const k = sc / fog.ppm;
-      const c = Math.cos(a);
-      const sn = Math.sin(a);
       ctx.setTransform(
-        dpr * c * k,
-        dpr * sn * k,
-        -dpr * sn * k,
-        dpr * c * k,
-        dpr * (half - (c * s.me.x - sn * s.me.z) * sc),
-        dpr * (half - (sn * s.me.x + c * s.me.z) * sc),
+        dpr * cosA * k,
+        dpr * sinA * k,
+        -dpr * sinA * k,
+        dpr * cosA * k,
+        dpr * (half - (cosA * s.me.x - sinA * s.me.z) * sc),
+        dpr * (half - (sinA * s.me.x + cosA * s.me.z) * sc),
       );
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(fog.canvas, 0, 0);
-      if (fog.viewCanvas) ctx.drawImage(fog.viewCanvas, 0, 0);
+      const radPx = range * fog.ppm + 2;
+      const cxPx = s.me.x * fog.ppm;
+      const czPx = s.me.z * fog.ppm;
+      const sx = Math.max(0, Math.floor(cxPx - radPx));
+      const sy = Math.max(0, Math.floor(czPx - radPx));
+      const ex = Math.min(fog.canvas.width, Math.ceil(cxPx + radPx));
+      const ey = Math.min(fog.canvas.height, Math.ceil(czPx + radPx));
+      const sw = ex - sx;
+      const sh = ey - sy;
+      if (sw > 0 && sh > 0) {
+        ctx.drawImage(fog.canvas, sx, sy, sw, sh, sx, sy, sw, sh);
+        if (fog.viewCanvas) ctx.drawImage(fog.viewCanvas, sx, sy, sw, sh, sx, sy, sw, sh);
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
@@ -142,7 +168,7 @@ export function createRadarPainter() {
       let px = half;
       let py = half;
       for (let i = n - 1; i >= 0; i--) {
-        toRadar((trail.xs[i] as number) - s.me.x, (trail.zs[i] as number) - s.me.z, a, sc, p);
+        project((trail.xs[i] as number) - s.me.x, (trail.zs[i] as number) - s.me.z);
         const alpha = 0.7 * ((i + 1) / n);
         ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
         ctx.beginPath();
@@ -157,7 +183,7 @@ export function createRadarPainter() {
     // Live heading directional cone: subtle translucent sector bounded by crisp hairlines.
     const fx = Math.cos(s.me.angle);
     const fz = Math.sin(s.me.angle);
-    const head = rimAngle(fx, fz, a);
+    const head = bearing(fx, fz);
     const coneRadius = Math.min(34, r * 0.48);
     ctx.fillStyle = tokens.coneFill;
     ctx.beginPath();
@@ -169,30 +195,51 @@ export function createRadarPainter() {
     ctx.strokeStyle = tokens.coneStroke;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (const off of [-HEADING_CONE_HALF_ANGLE, HEADING_CONE_HALF_ANGLE]) {
-      ctx.moveTo(half, half);
-      ctx.lineTo(half + Math.cos(head + off) * coneRadius, half + Math.sin(head + off) * coneRadius);
-    }
+    ctx.moveTo(half, half);
+    ctx.lineTo(
+      half + Math.cos(head - HEADING_CONE_HALF_ANGLE) * coneRadius,
+      half + Math.sin(head - HEADING_CONE_HALF_ANGLE) * coneRadius,
+    );
+    ctx.moveTo(half, half);
+    ctx.lineTo(
+      half + Math.cos(head + HEADING_CONE_HALF_ANGLE) * coneRadius,
+      half + Math.sin(head + HEADING_CONE_HALF_ANGLE) * coneRadius,
+    );
     ctx.stroke();
 
     // Points of interest: anchor rooms (centre of the room rectangle), only once revealed.
-    const inside = (x: number, y: number) => (x - half) ** 2 + (y - half) ** 2 <= (r - 3) ** 2;
-    for (const room of feed.rooms) {
-      if (!room.anchor && room.kind !== 'anchor') continue;
+    const maxR2 = (r - 3) ** 2;
+    const inside = (x: number, y: number) => (x - half) ** 2 + (y - half) ** 2 <= maxR2;
+    for (let i = 0; i < feed.rooms.length; i++) {
+      const room = feed.rooms[i];
+      if (!room || (!room.anchor && room.kind !== 'anchor')) continue;
       const col = room.x + Math.floor(room.w / 2);
       const row = room.y + Math.floor(room.h / 2);
       if (!fog.isRevealed(col, row)) continue;
       hexToWorld(col, row, w);
-      toRadar(w.x - s.me.x, w.z - s.me.z, a, sc, p);
+      project(w.x - s.me.x, w.z - s.me.z);
       if (inside(half + p.x, half + p.y)) {
         drawIcon(ctx, 'anchor', half + p.x, half + p.y, 1, iconColorFor('anchor', tokens));
       }
     }
-    for (const c of feed.crates) {
-      if (!shownUnderFog(fog, 'crate', c.x, c.z)) continue;
-      toRadar(c.x - s.me.x, c.z - s.me.z, a, sc, p);
+    for (let i = 0; i < feed.crates.length; i++) {
+      const c = feed.crates[i];
+      if (!c) continue;
+      worldToHex(c.x, c.z, hex);
+      if (!fog.isRevealed(hex.col, hex.row)) continue;
+      project(c.x - s.me.x, c.z - s.me.z);
       if (inside(half + p.x, half + p.y)) {
-        drawFogIcon(ctx, fog, 'crate', c, half + p.x, half + p.y, 0.85, tokens);
+        drawFogIcon(
+          ctx,
+          fog,
+          'crate',
+          c,
+          half + p.x,
+          half + p.y,
+          0.85,
+          tokens,
+          fog.isVisible(hex.col, hex.row),
+        );
       }
     }
 
@@ -203,27 +250,32 @@ export function createRadarPainter() {
       ctx.textBaseline = 'middle';
     }
     let exit: MinimapDot | null = null;
-    for (const d of s.dots) {
+    for (let i = 0; i < s.dots.length; i++) {
+      const d = s.dots[i];
+      if (!d) continue;
       if (d.kind === 'exit') exit = d;
-      if (!shownUnderFog(fog, d.kind, d.x, d.z)) continue;
-      toRadar(d.x - s.me.x, d.z - s.me.z, a, sc, p);
+      worldToHex(d.x, d.z, hex);
+      const visNow = fog.isVisible(hex.col, hex.row);
+      if (MOVING_DOTS.has(d.kind) ? !visNow : !visNow && !fog.isRevealed(hex.col, hex.row)) continue;
+      project(d.x - s.me.x, d.z - s.me.z);
       const x = half + p.x;
       const y = half + p.y;
       if (!inside(x, y)) continue;
-      if (marks) drawFogMark(ctx, fog, d, x, y, tokens);
-      else drawFogIcon(ctx, fog, dotIcon(d), d, x, y, 1, tokens);
+      if (marks) drawFogMark(ctx, fog, d, x, y, tokens, visNow);
+      else drawFogIcon(ctx, fog, dotIcon(d), d, x, y, 1, tokens, visNow);
       if (d.unread) drawPin(ctx, x, y, tokens);
     }
     // Seen elites and boss (also asleep), only while their cell is in view.
-    for (const t of feed.threats) {
-      if (!shownUnderFog(fog, t.kind, t.x, t.z)) continue;
-      toRadar(t.x - s.me.x, t.z - s.me.z, a, sc, p);
+    for (let i = 0; i < feed.threats.length; i++) {
+      const t = feed.threats[i];
+      if (!t || !shownUnderFog(fog, t.kind, t.x, t.z)) continue;
+      project(t.x - s.me.x, t.z - s.me.z);
       if (inside(half + p.x, half + p.y)) {
         drawIcon(ctx, t.kind, half + p.x, half + p.y, 1, iconColorFor(t.kind, tokens));
       }
     }
     // The last hostiles of a floor, also through the fog and beyond the rim.
-    const farStragglers: number[] = [];
+    farStragglers.length = 0;
     drawRadarStragglers(
       { g: ctx, pulse: inp.pulse },
       feed.stragglers,
@@ -232,8 +284,10 @@ export function createRadarPainter() {
       (angle) => void farStragglers.push(angle),
     );
     // Registered external provider markers (fog-filtered and priority-sorted).
-    for (const m of providerMarkers) {
-      toRadar(m.x - s.me.x, m.z - s.me.z, a, sc, p);
+    for (let i = 0; i < providerMarkers.length; i++) {
+      const m = providerMarkers[i];
+      if (!m) continue;
+      project(m.x - s.me.x, m.z - s.me.z);
       const x = half + p.x;
       const y = half + p.y;
       if (!inside(x, y)) continue;
@@ -253,7 +307,7 @@ export function createRadarPainter() {
           tokens.waypoint,
           s.settings.reducedMotion,
         );
-      toRadar(waypoint.x - s.me.x, waypoint.z - s.me.z, a, sc, p);
+      project(waypoint.x - s.me.x, waypoint.z - s.me.z);
       const wx = half + p.x;
       const wy = half + p.y;
       if (inside(wx, wy)) {
@@ -281,26 +335,28 @@ export function createRadarPainter() {
     ctx.font = `${Math.max(12, Math.round(8 * text))}px "IBM Plex Mono", monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const letters: [string, number, number][] = [
-      ['N', 0, -1],
-      ['E', 1, 0],
-      ['S', 0, 1],
-      ['W', -1, 0],
-    ];
-    for (const [ch, dx, dz] of letters) {
-      const th = rimAngle(dx, dz, a);
+    for (let i = 0; i < CARDINAL_LETTERS.length; i++) {
+      const entry = CARDINAL_LETTERS[i];
+      if (!entry) continue;
+      const [ch, dx, dz] = entry;
+      const th = bearing(dx, dz);
       ctx.fillStyle = ch === 'N' ? tokens.north : 'rgba(255,255,255,0.62)';
       ctx.fillText(ch, half + Math.cos(th) * (r + 10), half + Math.sin(th) * (r + 10));
     }
 
     // Rim pings: outward chevrons for awake packs outside the radar.
-    for (const g of packPings(feed.packs, s.me, range)) {
-      const th = rimAngle(g.dx, g.dz, a);
+    const pings = packPings(feed.packs, s.me, range);
+    for (let i = 0; i < pings.length; i++) {
+      const g = pings[i];
+      if (!g) continue;
+      const th = bearing(g.dx, g.dz);
       const alpha = g.alpha * (0.75 + 0.25 * inp.pulse);
       rimChevron(ctx, half, r - 4, th, `rgba(255,36,66,${alpha.toFixed(3)})`, true, 3.4);
     }
 
-    for (const th of farStragglers) rimChevron(ctx, half, r - 4, th, 'rgb(255,36,66)', true, 4.2);
+    for (let i = 0; i < farStragglers.length; i++) {
+      rimChevron(ctx, half, r - 4, farStragglers[i] as number, 'rgb(255,36,66)', true, 4.2);
+    }
 
     // Unified active waypoint rim chevron (custom pin > rimPointer provider > exit).
     const active =
@@ -311,7 +367,7 @@ export function createRadarPainter() {
       const dx = active.x - s.me.x;
       const dz = active.z - s.me.z;
       if (Math.hypot(dx, dz) > range) {
-        const th = rimAngle(dx, dz, a);
+        const th = bearing(dx, dz);
         const color = active.color ?? tokens.waypoint;
         rimChevron(ctx, half, r - 4, th, color, active.source === 'objective', 4.8);
       }
@@ -321,7 +377,7 @@ export function createRadarPainter() {
       const dx = exit.x - s.me.x;
       const dz = exit.z - s.me.z;
       if (Math.hypot(dx, dz) > range) {
-        const th = rimAngle(dx, dz, a);
+        const th = bearing(dx, dz);
         rimChevron(ctx, half, r - 4, th, tokens.waypoint, true, 3.4);
       }
     }

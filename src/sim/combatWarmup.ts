@@ -4,6 +4,21 @@ import { spawnEnemy } from './systems';
 import { noActions } from './world/actions';
 import { Position, Run } from './world/traits';
 
+let sessionCombatWarmed = false;
+
+/** True once Title-screen idle warmup has already exercised the combat JIT paths this session. */
+export function isCombatWarmed(): boolean {
+  return sessionCombatWarmed;
+}
+
+/** Runs `warmCombat()` at most once per session (used by Title idle preloading). */
+export function warmCombatOnce(): number {
+  if (sessionCombatWarmed) return 0;
+  const kills = warmCombat();
+  sessionCombatWarmed = true;
+  return kills;
+}
+
 /** Exercise movement, the first swing, drops and rewards while loading. Never advance the live world. */
 export function warmCombat(): number {
   const sim = createSim({ scene: 'reference', seed: 7, skipPrologue: true }) as SimInternal;
@@ -16,17 +31,16 @@ export function warmCombat(): number {
     spawnEnemy(sim, 'standin', at.x + 1, at.z, { level: 1, pack: 1, elite: false, hpMult: 0 });
     const actions = noActions();
     actions.attack = true;
-    const waveInterval = 120;
-    const totalSteps = 240;
+    const totalSteps = 84;
     for (let i = 0; i < totalSteps; i++) {
-      if (i % waveInterval === 0) {
+      if (i === 0) {
         for (const kind of ['standin', 'runner', 'enforcer', 'heretic', 'drone'] as const) {
-          actions.commands.push({ type: 'spawn_enemy', kind, count: 5, radius: 3 });
-          actions.commands.push({ type: 'spawn_enemy', kind, count: 2, radius: 3, elite: true });
+          actions.commands.push({ type: 'spawn_enemy', kind, count: 5, radius: 1.8 });
+          actions.commands.push({ type: 'spawn_enemy', kind, count: 1, radius: 1.8, elite: true });
         }
         actions.commands.push({ type: 'god_mode', on: true }, { type: 'weaken_enemies' });
       }
-      const dir = i % 80 < 40 ? 1 : -1;
+      const dir = i % 28 < 14 ? 1 : -1;
       actions.aimX = at.x + dir;
       actions.aimZ = at.z;
       actions.moveTo = { x: at.x + dir, z: at.z };

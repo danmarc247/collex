@@ -2,14 +2,16 @@
  * Building blocks shared by the sector behaviour modules. The rosters' maths uses (x, y) and
  * angles from +x; the world uses (x, z) and angles from +z.
  */
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import { hexToWorld, terrainRadius } from '../core';
 import type { EnemyKind } from '../level';
 import { ENEMY_STATS } from '../tuning';
 import { cellAt, isLineClear, lineOfSight } from '../world/nav';
+import { Q_PROJ_POS_VEL } from '../world/queries';
 import { Body, Enemy, Facing, Position, PrevPosition, Projectile, Velocity } from '../world/traits';
+import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { circleFree } from './collide';
-import { enemyFightLevel, hurtPlayer, spawnEnemy } from './combat';
+import { enemyDamage, enemyFightLevel, hurtPlayer, spawnEnemy } from './combat';
 import type { SectorIdentity } from './combatHooks';
 import type { DamageSource } from './damageCause';
 import { emit, must, type SimInternal } from './internal';
@@ -58,34 +60,50 @@ export function spawnHostileBolt(sim: SimInternal, source: Entity, b: HostileBol
 
 /**
  * Gives every new hostile bolt of an enemy that `splits` a sibling on either side. `seen` holds the
- * bolts already looked at.
+ * bolts already looked at. Pass `hasSplitter = false` when no tracked enemy can split to skip querying.
  */
 export function splitFreshBolts(
   sim: SimInternal,
   seen: Set<Entity>,
   spreadRad: number,
   splits: (source: Entity) => boolean,
+  hasSplitter = true,
 ): void {
-  for (const p of seen) if (!sim.world.has(p)) seen.delete(p);
-  for (const p of [...sim.world.query(Projectile, Position, Velocity)]) {
-    const pr = must(p.get(Projectile));
-    if (pr.fromPlayer || pr.kind !== 'zap' || seen.has(p)) continue;
+  if (seen.size > 0) for (const p of seen) if (!sim.world.has(p)) seen.delete(p);
+  if (!hasSplitter) return;
+  const list = sim.world.query(Q_PROJ_POS_VEL);
+  if (list.length === 0) return;
+  const projStore = getStore(sim.world, Projectile);
+  const posStore = getStore(sim.world, Position);
+  const velStore = getStore(sim.world, Velocity);
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i] as Entity;
+    const row = (p as number) & 0xfffff;
+    if (projStore.fromPlayer[row] || projStore.kind[row] !== 'zap' || seen.has(p)) continue;
     seen.add(p);
-    const source = sim.projExtra.get(p)?.source as Entity | undefined;
+    const ex = sim.projExtra.get(p);
+    const source = ex?.source as Entity | undefined;
     if (source === undefined || !splits(source)) continue;
-    const pos = must(p.get(Position));
-    const vel = must(p.get(Velocity));
+    const px = posStore.x[row] as number;
+    const pz = posStore.z[row] as number;
+    const vx = velStore.x[row] as number;
+    const vz = velStore.z[row] as number;
+    const angle = Math.atan2(vx, vz);
+    const speed = Math.hypot(vx, vz);
+    const damage = projStore.damage[row] as number;
+    const radius = projStore.radius[row] as number;
+    const ttl = projStore.ttl[row] as number;
     for (const side of [-1, 1]) {
       seen.add(
         spawnHostileBolt(sim, source, {
-          x: pos.x,
-          z: pos.z,
-          angle: Math.atan2(vel.x, vel.z) + side * spreadRad,
-          speed: Math.hypot(vel.x, vel.z),
-          damage: pr.damage,
-          radius: pr.radius,
-          ttl: pr.ttl,
-          level: sim.projExtra.get(p)?.level,
+          x: px,
+          z: pz,
+          angle: angle + side * spreadRad,
+          speed,
+          damage,
+          radius,
+          ttl,
+          level: ex?.level,
         }),
       );
     }
@@ -164,6 +182,80 @@ export interface Blast {
   steps: number;
 }
 
+export const SECTOR_PLAYER_AILMENT = {
+  thermal_burn: 'burn',
+  arc_shock: 'shock',
+  corrosive_acid: 'poison',
+} as const;
+
+export function applyAffixAilment(
+  sim: SimInternal,
+  affix: {
+    readonly id: string;
+    readonly ailment?: {
+      readonly kind: keyof typeof SECTOR_PLAYER_AILMENT;
+      readonly hitBuildup: number;
+    } | null;
+  } | null,
+  source: Entity | null,
+): void {
+  const ailment = affix?.ailment;
+  if (ailment)
+    applyAilmentBuildup(
+      sim,
+      SECTOR_PLAYER_AILMENT[ailment.kind],
+      ailment.hitBuildup,
+      affix.id,
+      source ?? undefined,
+    );
+}
+
+export function reflectPlayerAilments(
+  sim: SimInternal,
+  ailments: Partial<Record<string, number>> | undefined,
+  ratio: number,
+  sourceId: string,
+  entity: Entity,
+): void {
+  if (!ailments || ratio <= 0) return;
+  for (const [id, amount] of Object.entries(ailments)) {
+    // The player has no cryo ailment.
+    if (id === 'cryo' || !amount) continue;
+    applyAilmentBuildup(sim, id as AilmentId, amount * ratio, sourceId, entity);
+  }
+}
+
+export function warnDeadEliteBlast(
+  sim: SimInternal,
+  blasts: Blast[],
+  e: Entity,
+  st: SectorIdentity & {
+    readonly kind: EnemyKind;
+    readonly floorDamage: number;
+    readonly x: number;
+    readonly z: number;
+    readonly level: number;
+  },
+  affix: { readonly deathExplosionRadius: number; readonly deathExplosionDamageMult: number } | null,
+  warnSteps: number,
+): void {
+  if (!affix || affix.deathExplosionRadius <= 0) return;
+  warnBlast(
+    sim,
+    blasts,
+    { entity: e, kind: st.kind },
+    {
+      x: st.x,
+      z: st.z,
+      radius: affix.deathExplosionRadius,
+      damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * affix.deathExplosionDamageMult,
+      level: st.level,
+      warnSteps,
+      source: deadElite(st),
+    },
+  );
+}
+
 /** A dead elite, described by what its sector still knows. */
 export const deadElite = (st: SectorIdentity & { readonly kind: EnemyKind }): DamageSource => ({
   id: st.archetype ?? st.kind,
@@ -226,8 +318,15 @@ export const createBudget = (max: number, windowSteps: number): AbilityBudget =>
 });
 
 /** Whether `spend` would succeed. */
-export const canSpend = (budget: AbilityBudget, tick: number): boolean =>
-  budget.used.filter((at) => tick - at < budget.windowSteps).length < budget.max;
+export function canSpend(budget: AbilityBudget, tick: number): boolean {
+  const used = budget.used;
+  const win = budget.windowSteps;
+  let active = 0;
+  for (let i = 0; i < used.length; i++) {
+    if (tick - (used[i] as number) < win) active++;
+  }
+  return active < budget.max;
+}
 
 export function spend(budget: AbilityBudget, tick: number): boolean {
   while (budget.used.length > 0 && tick - (budget.used[0] ?? 0) >= budget.windowSteps) budget.used.shift();

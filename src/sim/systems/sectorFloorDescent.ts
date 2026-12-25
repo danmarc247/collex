@@ -15,6 +15,7 @@ import {
   type BossSpawnSelection,
   computeClearancePct,
   createSectorClearanceState,
+  findTrackedHostile,
   getSectorClearanceHudSnapshot,
   type HostileTrackingInput,
   type OnLocalBossDefeatedOptions,
@@ -324,22 +325,17 @@ function recordNonFinalFloorHostileDefeat(
   playerPos?: WorldPoint,
   walkableTiles?: readonly WalkableTileCandidate[],
 ): void {
-  if (playerPos) {
-    clearance.defaultPlayerPos = { x: playerPos.x, z: playerPos.z };
-  }
-  if (walkableTiles) {
-    clearance.defaultWalkableTiles = walkableTiles.map((t) => ({ ...t }));
-  }
+  if (playerPos) clearance.defaultPlayerPos = { x: playerPos.x, z: playerPos.z };
+  if (walkableTiles && walkableTiles !== clearance.defaultWalkableTiles)
+    clearance.defaultWalkableTiles = walkableTiles;
 
   if (hostileId !== undefined) {
-    const target = clearance.hostiles.find((h) => h.id === hostileId);
+    const target = findTrackedHostile(clearance, hostileId);
     if (target) {
       if (!target.alive) return;
       target.alive = false;
-      clearance.defeatedHostiles = Math.min(clearance.initialHostiles, clearance.defeatedHostiles + 1);
-    } else {
-      clearance.defeatedHostiles = Math.min(clearance.initialHostiles, clearance.defeatedHostiles + 1);
     }
+    clearance.defeatedHostiles = Math.min(clearance.initialHostiles, clearance.defeatedHostiles + 1);
   } else {
     clearance.defeatedHostiles = Math.min(clearance.initialHostiles, clearance.defeatedHostiles + 1);
     for (const h of clearance.hostiles) {

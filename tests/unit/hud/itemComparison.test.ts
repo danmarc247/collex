@@ -19,7 +19,7 @@ import { CHASSIS_PROFILE_IDS, setActiveChassisProfile } from '../../../src/sim/s
 import { refreshStats } from '../../../src/sim/systems/flow';
 import * as loadouts from '../../../src/sim/systems/loadoutPreview';
 import { noActions } from '../../../src/sim/world/actions';
-import { Run } from '../../../src/sim/world/traits';
+import { Health, Run } from '../../../src/sim/world/traits';
 import { inv, runState } from '../sim/helpers';
 
 /* honest-item-and-skill-numbers: what the bag promises about an item. */
@@ -147,6 +147,12 @@ describe('Item comparison', () => {
       const kind = kinds[i % kinds.length] ?? 'weapon';
       const item = roll(kind);
       bag.items.push(item);
+      refreshStats(sim);
+      const pe = sim.player;
+      if (pe) {
+        const h = pe.get(Health);
+        if (h) pe.set(Health, { hp: h.max, max: h.max });
+      }
       refreshStats(sim);
 
       const promised = compare(worn({ ...bag.equipped } as Record<ItemSlot, Item>, 1 + i, chassis), item);

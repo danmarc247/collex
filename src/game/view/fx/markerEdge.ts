@@ -3,7 +3,7 @@
  * stands out, on paint of any colour the dark lines do. The outer line lies inside the marked area,
  * so the marker still ends exactly where the hit ends.
  */
-import { abs, clamp, float, max, min, sin, smoothstep } from 'three/tsl';
+import { abs, clamp, Fn, float, If, max, min, sin, smoothstep } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 
 type F = Node<'float'>;
@@ -49,6 +49,29 @@ export function edgeDistance(s: MarkerShape): { disk: F; sector: F; line: F } {
   const sides = float(1).sub(abs(s.x)).mul(s.sx) as F;
   const end = float(1).sub(s.z).mul(s.sz) as F;
   return { disk: rim, sector: min(rim, beside) as F, line: min(sides, end) as F };
+}
+
+/** Metres from a place in the marker to its outline, evaluating only the active shape branch. */
+export function edgeDistanceFor(shape: F, s: MarkerShape): F {
+  return Fn(() => {
+    const away = float(0).toVar();
+    If(shape.lessThan(0.5), () => {
+      away.assign(float(1).sub(s.r).mul(s.sx));
+    })
+      .ElseIf(shape.lessThan(1.5), () => {
+        const rim = float(1).sub(s.r).mul(s.sx);
+        const beside = sin(clamp(s.half.sub(abs(s.theta)), 0, Math.PI / 2))
+          .mul(s.r)
+          .mul(s.sx);
+        away.assign(min(rim, beside));
+      })
+      .Else(() => {
+        const sides = float(1).sub(abs(s.x)).mul(s.sx);
+        const end = float(1).sub(s.z).mul(s.sz);
+        away.assign(min(sides, end));
+      });
+    return away;
+  })() as unknown as F;
 }
 
 /** Cover of the bright rim and of the two dark lines at `d` metres inside the outline. */

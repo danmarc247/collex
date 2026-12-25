@@ -390,7 +390,16 @@ function socket(frameId: number, gemId: number, ctx: EconomyCtx): boolean {
   if (ctx.near !== 'proptable') return deny(ctx, 'proptable');
   const frame = findOwned(ctx.inv, frameId);
   const gem = ctx.inv.items.find((it) => it.id === gemId);
-  if (!frame?.sockets || !gem || (gem.kind !== 'lens' && gem.kind !== 'cue')) return deny(ctx, 'proptable');
+  if (
+    !frame?.sockets ||
+    !gem ||
+    (gem.kind !== 'lens' && gem.kind !== 'cue') ||
+    frame.locked ||
+    gem.locked ||
+    frame.sockets[gem.kind]?.locked
+  ) {
+    return deny(ctx, 'proptable');
+  }
   if (!exchangeSocketGem(ctx.inv, frame.sockets, gem.kind, gem)) return deny(ctx, 'proptable');
   emit(ctx, 'proptable', 'socket', frame);
   return true;

@@ -358,7 +358,7 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
     expect(parsed).not.toBeNull();
     expect(parsed?.sectorProgress).toEqual({
       clearedZones: ['corroded_noir'],
-      floorCheckpoints: { corroded_noir: 3, subdeck_media: 2 },
+      floorCheckpoints: { corroded_noir: 1, subdeck_media: 2 },
       outpost2GateState: 'locked_zones',
       krollTransitAuthorized: false,
       telemetrySealSigned: false,
@@ -417,7 +417,7 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
     const parsedAdaptive = parseSave(adaptiveRaw);
     expect(parsedAdaptive?.sector1Progress).toEqual({
       clearedZones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
-      floorCheckpoints: { corroded_noir: 3, subdeck_media: 4, cyanotype_vault: 5 },
+      floorCheckpoints: { corroded_noir: 1, subdeck_media: 1, cyanotype_vault: 1 },
       outpost2GateState: 'authorized_open',
       krollTransitAuthorized: true,
       telemetrySealSigned: true,

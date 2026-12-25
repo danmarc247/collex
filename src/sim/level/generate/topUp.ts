@@ -7,13 +7,14 @@ import {
   computeBannedCells,
   densityStep,
   fastReach,
+  materializeNearCells,
+  type PackedCells,
   type PlacementPrecomputed,
   packRadius,
   progressBand,
   roomSlots,
   roomTemplateAt,
-  stampCells,
-  stampedAroundAtLeast,
+  stampedAroundPacked,
   stampHalo,
   swarmCap,
 } from '../placement';
@@ -96,6 +97,11 @@ export function topUpAreaSpawns(
   const halo = new Int32Array(n);
   const seedBlocked = new Uint8Array(n);
   const cellStamp = new Int32Array(n);
+  const cellsX = new Int16Array(n);
+  const cellsY = new Int16Array(n);
+  const packed: PackedCells = { stamp: cellStamp, w, h, x: cellsX, y: cellsY };
+  const freeBuf = new Int32Array(n);
+  const innerBuf = new Int32Array(n);
   let stampId = 0;
 
   const packSums = new Map<number, { sx: number; sz: number; count: number; room: number }>();
@@ -152,8 +158,8 @@ export function topUpAreaSpawns(
     if (ps.room >= 0 && ps.room < packsIn.length) packsIn[ps.room] = (packsIn[ps.room] as number) + 1;
   }
 
-  const cellsOf = (r: Rect, lane: 'no' | 'any') => {
-    const out: [number, number][] = [];
+  const collectCells = (r: Rect, lane: 'no' | 'any'): number => {
+    let count = 0;
     const x0 = Math.max(0, r.x);
     const y0 = Math.max(0, r.y);
     const x1 = Math.min(w, r.x + r.w);
@@ -168,32 +174,30 @@ export function topUpAreaSpawns(
         const hVal = halo[i] as number;
         if (hVal !== 0 && hVal !== packPlus1) continue;
         if (lane === 'no' && laneArr[i]) continue;
-        out.push([x, y]);
+        cellsX[count] = x;
+        cellsY[count] = y;
+        count++;
       }
     }
-    return out;
+    return count;
   };
-  const pickSeed = (cells: [number, number][], size: number, elites: number): [number, number] | null => {
-    if (cells.length === 0) return null;
+  const pickSeedPacked = (cellCount: number, size: number, elites: number): number => {
+    if (cellCount === 0) return -1;
     const sid = ++stampId;
-    stampCells(cellStamp, w, cells, sid);
+    for (let k = 0; k < cellCount; k++) cellStamp[(cellsY[k] as number) * w + (cellsX[k] as number)] = sid;
     const pRad = packRadius(size);
     const needEscorts = elites > 0 ? elites + 3 : 0;
-    const free: [number, number][] = [];
-    const inner: [number, number][] = [];
-    for (let k = 0; k < cells.length; k++) {
-      const cell = cells[k] as [number, number];
-      const x = cell[0];
-      const y = cell[1];
+    let freeLen = 0;
+    let innerLen = 0;
+    for (let k = 0; k < cellCount; k++) {
+      const x = cellsX[k] as number;
+      const y = cellsY[k] as number;
       const i = y * w + x;
       if (seedBlocked[i]) continue;
-      if (!stampedAroundAtLeast(cellStamp, w, h, cells, x, y, pRad, sid, size)) continue;
-      if (
-        needEscorts > 0 &&
-        !stampedAroundAtLeast(cellStamp, w, h, cells, x, y, C_ESCORT_RADIUS, sid, needEscorts)
-      )
+      if (!stampedAroundPacked(packed, cellCount, x, y, pRad, sid, size)) continue;
+      if (needEscorts > 0 && !stampedAroundPacked(packed, cellCount, x, y, C_ESCORT_RADIUS, sid, needEscorts))
         continue;
-      free.push(cell);
+      freeBuf[freeLen++] = k;
       if (
         laneArr[i] === 0 &&
         (y <= 0 || tiles[i - w] !== TILE_WALL) &&
@@ -201,11 +205,13 @@ export function topUpAreaSpawns(
         (y + 1 >= h || tiles[i + w] !== TILE_WALL) &&
         (x <= 0 || tiles[i - 1] !== TILE_WALL)
       ) {
-        inner.push(cell);
+        innerBuf[innerLen++] = k;
       }
     }
-    const pool = inner.length > 0 ? inner : free;
-    return pool.length > 0 ? rng.pick(pool) : null;
+    const poolLen = innerLen > 0 ? innerLen : freeLen;
+    if (poolLen === 0) return -1;
+    const pool = innerLen > 0 ? innerBuf : freeBuf;
+    return pool[rng.int(0, poolLen - 1)] as number;
   };
 
   const roomProg = new Float64Array(rooms.length);
@@ -267,11 +273,14 @@ export function topUpAreaSpawns(
     let elites = 0;
     for (let i = 0; i < members.length; i++) if ((members[i] as Member).elite) elites++;
     let placed = 0;
+    const rad = packRadius(members.length);
     for (const lane of ['no', 'any'] as const) {
-      const cells = cellsOf(r, lane);
-      const seedCell = pickSeed(cells, members.length, elites);
-      if (!seedCell) continue;
-      placed = put(r.id, cells, members, seedCell);
+      const count = collectCells(r, lane);
+      const picked = pickSeedPacked(count, members.length, elites);
+      if (picked < 0) continue;
+      const sx = cellsX[picked] as number;
+      const sy = cellsY[picked] as number;
+      placed = put(r.id, materializeNearCells(packed, count, sx, sy, rad), members, [sx, sy]);
       if (placed > 0) break;
     }
     if (placed === 0) full[r.id] = 1;

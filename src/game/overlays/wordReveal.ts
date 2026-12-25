@@ -23,11 +23,19 @@ export interface WordReveal {
 
 export const SILENT_REVEAL: WordReveal = { say() {}, dispose() {} };
 
+const visibleZonePreloads = new Set<object>();
+
+/** Tracks active zone-preload overlays without per-frame DOM `querySelector` scans. */
+export function markZonePreloadVisible(token: object, visible: boolean): void {
+  if (visible) visibleZonePreloads.add(token);
+  else visibleZonePreloads.delete(token);
+}
+
 /** The HUD is behind the loading screen, or hidden while the camera flies in. */
 export function isCovered(el: Element): boolean {
   if (el.closest?.('.zone-preload-overlay')) return false;
   if (el.closest?.<HTMLElement>('.layer-play')?.style.visibility === 'hidden') return true;
-  return Boolean(document.querySelector?.('.zone-preload-overlay[data-state="visible"]'));
+  return visibleZonePreloads.size > 0;
 }
 
 /** One per screen, so that several texts at once speak one after the other. */

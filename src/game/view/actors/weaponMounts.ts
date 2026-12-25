@@ -115,6 +115,7 @@ export interface WeaponMountRig {
 }
 
 let sharedCache: SharedWeaponCache | null = null;
+let sharedCacheRefs = 0;
 
 function createSharedMaterials(): Readonly<Record<WeaponMaterialKey, THREE.MeshStandardNodeMaterial>> {
   const mat = (
@@ -477,42 +478,49 @@ function buildProptoolBlueprint(
   };
 }
 
-/**
- * Returns the lazily built shared geometry & `MeshStandardNodeMaterial` cache for all 5 Sector 01
- * weapon classes. Reused across every `WeaponMountRig` instance.
- */
+/** Lazily builds and returns the shared geometry & material cache for all 5 Sector 01 weapon classes. */
 export function getSharedWeaponCache(): SharedWeaponCache {
   if (sharedCache) return sharedCache;
-
   const materials = createSharedMaterials();
   const geos = new Set<THREE.BufferGeometry>();
-
-  const blueprints: Readonly<Record<WeaponClass, CachedWeaponBlueprint>> = {
-    halberd: buildHalberdBlueprint(materials, geos),
-    baton: buildBatonBlueprint(materials, geos),
-    shotgun: buildShotgunBlueprint(materials, geos),
-    rifle: buildRifleBlueprint(materials, geos),
-    proptool: buildProptoolBlueprint(materials, geos),
-  };
-
   sharedCache = {
     materials,
-    blueprints,
+    blueprints: {
+      halberd: buildHalberdBlueprint(materials, geos),
+      baton: buildBatonBlueprint(materials, geos),
+      shotgun: buildShotgunBlueprint(materials, geos),
+      rifle: buildRifleBlueprint(materials, geos),
+      proptool: buildProptoolBlueprint(materials, geos),
+    },
     uniqueGeometries: geos,
   };
   return sharedCache;
 }
 
-/** Disposes and clears the module-level shared weapon geometry and material cache. */
-export function disposeSharedWeaponCache(): void {
+function evictSharedWeaponCache(): void {
   if (!sharedCache) return;
-  for (const geo of sharedCache.uniqueGeometries) {
-    geo.dispose();
-  }
-  for (const mat of Object.values(sharedCache.materials)) {
-    mat.dispose();
-  }
+  for (const geo of sharedCache.uniqueGeometries) geo.dispose();
+  for (const mat of Object.values(sharedCache.materials)) mat.dispose();
   sharedCache = null;
+}
+
+/** Acquires a counted reference to the shared weapon cache (pair with `releaseSharedWeaponCache`). */
+export function acquireSharedWeaponCache(): SharedWeaponCache {
+  const cache = getSharedWeaponCache();
+  sharedCacheRefs++;
+  return cache;
+}
+
+/** Releases one reference and disposes the shared cache once the last live holder releases. */
+export function releaseSharedWeaponCache(): void {
+  if (sharedCacheRefs > 0) sharedCacheRefs--;
+  if (sharedCacheRefs === 0) evictSharedWeaponCache();
+}
+
+/** Disposes the shared weapon cache when no live rigs or holders still reference it. */
+export function disposeSharedWeaponCache(): void {
+  if (sharedCacheRefs > 0) return;
+  evictSharedWeaponCache();
 }
 
 /** Type guard for the 5 Sector 01 weapon classes. */
@@ -568,13 +576,9 @@ function createSlotGroup(blueprint: CachedWeaponBlueprint): THREE.Group {
   return slot;
 }
 
-/**
- * Creates a pre-mounted 5-weapon rig for K-04's hand socket (or orbital preview viewport).
- * All 5 Sector 01 weapon classes share cached procedural geometries and `MeshStandardNodeMaterial`s
- * and swap visibility in O(1) with zero per-swap allocations.
- */
+/** Creates a pre-mounted 5-weapon rig backed by the ref-counted shared geometry & material cache. */
 export function createWeaponMountRig(parent?: THREE.Object3D): WeaponMountRig {
-  const cache = getSharedWeaponCache();
+  const cache = acquireSharedWeaponCache();
 
   const group = new THREE.Group();
   group.name = 'k04_weapon_mounts';
@@ -600,12 +604,8 @@ export function createWeaponMountRig(parent?: THREE.Object3D): WeaponMountRig {
       if (disposed) return;
       const next = isSector1WeaponClass(weaponClass) ? weaponClass : null;
       if (next === activeWeapon) return;
-      if (activeWeapon !== null) {
-        slots[activeWeapon].visible = false;
-      }
-      if (next !== null) {
-        slots[next].visible = true;
-      }
+      if (activeWeapon !== null) slots[activeWeapon].visible = false;
+      if (next !== null) slots[next].visible = true;
       activeWeapon = next;
     },
     currentWeapon() {
@@ -620,9 +620,9 @@ export function createWeaponMountRig(parent?: THREE.Object3D): WeaponMountRig {
       slots.shotgun.visible = false;
       slots.rifle.visible = false;
       slots.proptool.visible = false;
-      // Detach slots and group without disposing shared cached geometries/materials.
       group.clear();
       group.removeFromParent();
+      releaseSharedWeaponCache();
     },
   };
 }

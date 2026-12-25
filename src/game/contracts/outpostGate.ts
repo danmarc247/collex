@@ -76,8 +76,16 @@ export function createOutpostGateFeed(
   let shown: OutpostGateState | null = null;
   let key = '';
   return (sim) => {
+    const r = observeRun(sim);
+    if (r?.scene !== 'hub' || r.depth < 1) {
+      if (shown !== null) {
+        shown = null;
+        key = '';
+      }
+      return null;
+    }
     const next = buildOutpostGateState(sim, () => finaleStory(narrator()));
-    const nextKey = JSON.stringify(next);
+    const nextKey = next ? JSON.stringify(next) : '';
     if (nextKey !== key) {
       key = nextKey;
       shown = next;

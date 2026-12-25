@@ -7,9 +7,11 @@ import {
   abs,
   clamp,
   color,
+  Fn,
   float,
   floor,
   fract,
+  If,
   length,
   max,
   min,
@@ -20,6 +22,7 @@ import {
   step,
   uniform,
   vec2,
+  vec3,
   vec4,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
@@ -55,48 +58,82 @@ export interface AilmentSurface {
 /** `around` runs across the body and `height` up from the feet, both in metres of a figure of 1.8 m. */
 export function ailmentSurface(flags: V4, around: F, height: F): AilmentSurface {
   const t = ailmentTime as unknown as F;
-  // Flying enemies are high above the floor and still get the whole pattern.
-  const up = clamp(height, 0, 1.6) as F;
+  const hasAilment = flags.x.add(flags.y).add(flags.z).add(flags.w).greaterThan(0.5);
 
-  // Upright tongues that lick upward, thinner toward the head.
-  const lick = sin(height.mul(7).sub(t.mul(5)).add(around.mul(6))).mul(0.18) as F;
-  const ridge = sin(around.mul(30).add(lick.mul(7)))
-    .mul(0.5)
-    .add(0.5) as F;
-  const tongue = smoothstep(0.5, 0.95, ridge.add(lick).sub(up.mul(0.2))) as F;
-  const burn = flags.x.mul(tongue.add(0.03)) as F;
+  // Uniform-per-instance gate: healthy enemies (flags == 0) skip all 4 procedural ailment patterns,
+  // and enemies with a single ailment only evaluate that ailment's pattern.
+  const masks = Fn(() => {
+    const out = vec4(0, 0, 0, 0).toVar();
+    If(hasAilment, () => {
+      // Flying enemies are high above the floor and still get the whole pattern.
+      const up = clamp(height, 0, 1.6);
 
-  // Round drops in shifted columns, running down.
-  const column = floor(around.mul(8)) as F;
-  const fall = height.mul(5).add(t.mul(0.7)).add(column.mul(0.37)) as F;
-  const inCell = vec2(fract(around.mul(8)).sub(0.5), fract(fall).sub(0.5).mul(0.8));
-  const drop = float(1).sub(smoothstep(0.24, 0.34, length(inCell))) as F;
-  const poison = flags.y.mul(drop.add(0.06)) as F;
+      If(flags.x.greaterThan(0.5), () => {
+        // Upright tongues that lick upward, thinner toward the head.
+        const lick = sin(height.mul(7).sub(t.mul(5)).add(around.mul(6))).mul(0.18);
+        const ridge = sin(around.mul(30).add(lick.mul(7)))
+          .mul(0.5)
+          .add(0.5);
+        const tongue = smoothstep(0.5, 0.95, ridge.add(lick).sub(up.mul(0.2)));
+        out.x.assign(tongue.add(0.03));
+      });
 
-  // Thin zigzag lines around the body that travel slowly.
-  const zigzag = abs(fract(around.mul(6)).sub(0.5)).mul(0.34) as F;
-  const band = abs(fract(height.add(zigzag).sub(t.mul(0.3)).div(0.3)).sub(0.5)) as F;
-  const line = float(1).sub(smoothstep(0.08, 0.14, band)) as F;
-  const shock = flags.z.mul(line) as F;
+      If(flags.y.greaterThan(0.5), () => {
+        // Round drops in shifted columns, running down.
+        const column = floor(around.mul(8));
+        const fall = height.mul(5).add(t.mul(0.7)).add(column.mul(0.37));
+        const inCell = vec2(fract(around.mul(8)).sub(0.5), fract(fall).sub(0.5).mul(0.8));
+        const drop = float(1).sub(smoothstep(0.24, 0.34, length(inCell)));
+        out.y.assign(drop.add(0.06));
+      });
 
-  // Hard-edged plates of frost, closed on head and shoulders and broken up below.
-  const facetA = abs(fract(around.mul(5).add(height.mul(3))).sub(0.5)) as F;
-  const facetB = abs(fract(height.mul(4).sub(around.mul(4))).sub(0.5)) as F;
-  const plate = step(float(0.36).sub(up.mul(0.12)), min(max(facetA, facetB), 0.5)) as F;
-  const ice = flags.w.mul(plate.mul(0.92).add(0.08)) as F;
+      If(flags.z.greaterThan(0.5), () => {
+        // Thin zigzag lines around the body that travel slowly.
+        const zigzag = abs(fract(around.mul(6)).sub(0.5)).mul(0.34);
+        const band = abs(fract(height.add(zigzag).sub(t.mul(0.3)).div(0.3)).sub(0.5));
+        const line = float(1).sub(smoothstep(0.08, 0.14, band));
+        out.z.assign(line);
+      });
+
+      If(flags.w.greaterThan(0.5), () => {
+        // Hard-edged plates of frost, closed on head and shoulders and broken up below.
+        const facetA = abs(fract(around.mul(5).add(height.mul(3))).sub(0.5));
+        const facetB = abs(fract(height.mul(4).sub(around.mul(4))).sub(0.5));
+        const plate = step(float(0.36).sub(up.mul(0.12)), min(max(facetA, facetB), 0.5));
+        out.w.assign(plate.mul(0.92).add(0.08));
+      });
+    });
+    return out;
+  })() as unknown as V4;
+
+  const burn = masks.x as unknown as F;
+  const poison = masks.y as unknown as F;
+  const shock = masks.z as unknown as F;
+  const ice = masks.w as unknown as F;
 
   const of = (hex: number) => color(hex) as unknown as V3;
-  const spark = mix(of(AILMENT_COLOR.shock), of(AILMENT_COLOR.shockCore), smoothstep(0.4, 1, line));
+  const light = Fn(() => {
+    const out = vec3(0, 0, 0).toVar();
+    If(hasAilment, () => {
+      // Since flags.z is 0 or 1, `shock === line` whenever shock > 0.
+      const spark = mix(of(AILMENT_COLOR.shock), of(AILMENT_COLOR.shockCore), smoothstep(0.4, 1, shock));
+      out.assign(
+        of(AILMENT_COLOR.burn)
+          .mul(burn.mul(LOOK.burn))
+          .add(of(AILMENT_COLOR.poison).mul(poison.mul(LOOK.poison)))
+          .add(spark.mul(shock.mul(LOOK.shock)))
+          .add(of(AILMENT_COLOR.cryo).mul(ice.mul(LOOK.frost))),
+      );
+    });
+    return out;
+  })() as unknown as V3;
+
   return {
     tint(base) {
       const stained = mix(base, of(AILMENT_COLOR.poison), poison.mul(LOOK.stain));
       return mix(stained, of(AILMENT_COLOR.cryo), ice.mul(LOOK.ice)) as unknown as V3;
     },
-    light: of(AILMENT_COLOR.burn)
-      .mul(burn.mul(LOOK.burn))
-      .add(of(AILMENT_COLOR.poison).mul(poison.mul(LOOK.poison)))
-      .add(spark.mul(shock.mul(LOOK.shock)))
-      .add(of(AILMENT_COLOR.cryo).mul(ice.mul(LOOK.frost))) as unknown as V3,
+    light,
     cover: max(max(burn, poison), max(shock, ice)) as unknown as F,
     ice,
   };

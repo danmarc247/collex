@@ -35,7 +35,7 @@ I'm on the air in thirty seconds. #speaker:dagny #line:interview_dagny_001
 === interview_hollis
 Somebody has to put a price on a dry street. It's me, usually. #speaker:hollis #line:interview_hollis_001
 * [What does a dry street cost? #line:interview_hollis_002]
-    In lost hours? Less than a wet one. In lost pictures? Ask me when I've got my coat on. #speaker:hollis #line:interview_hollis_003
+    In lost hours? Less than a wet one. In blind spots? Ask me when I've got my coat on. #speaker:hollis #line:interview_hollis_003
 * [Leave. #line:interview_hollis_004]
     -> DONE
 - -> DONE
@@ -73,7 +73,7 @@ I put the rifle down. You can stop pointing yours. #speaker:lucius #line:intervi
 - -> DONE
 
 === interview_mirela
-I'm sorry. You shouldn't have seen that. #speaker:mirela #line:interview_mirela_001
+You shouldn't have seen that. #speaker:mirela #line:interview_mirela_001
 * [Did you pay for the broken lenses? #line:interview_mirela_002]
     One a week out of my wages. By spring she'll have the whole cart back. #speaker:mirela #line:interview_mirela_003
 * [Leave. #line:interview_mirela_004]
@@ -83,7 +83,7 @@ I'm sorry. You shouldn't have seen that. #speaker:mirela #line:interview_mirela_
 === interview_nadia
 Boots by the door. The floor won't dry till morning. #speaker:nadia #line:interview_nadia_001
 * [Who slept here before me? #line:interview_nadia_002]
-    A man who hung his coat on the last peg. He said it was nearer the heat. It isn't. #speaker:nadia #line:interview_nadia_003
+    A man who hung his coat on the last peg. Swore it was warmer there; the pipe behind it's been cold since March. #speaker:nadia #line:interview_nadia_003
 * [Leave. #line:interview_nadia_004]
     -> DONE
 - -> DONE

@@ -11,10 +11,15 @@ export interface FilePrefetcher {
   dispose(): void;
 }
 
+/** Default concurrent low-priority fetches used by speculative place downloads. */
+export const DEFAULT_PREFETCH_CONCURRENCY = 4;
+
 export interface FilePrefetchOptions {
   base: string;
   /** Default: off when the browser asks to save data. */
   enabled?: boolean;
+  /** Max concurrent low-priority requests (defaults to 1 when omitted; place downloads use 4). */
+  concurrency?: number;
   fetchFile?: (url: string, init: RequestInit) => Promise<Response>;
 }
 
@@ -26,44 +31,58 @@ function savesData(): boolean {
 export function createFilePrefetcher(opts: FilePrefetchOptions): FilePrefetcher {
   const enabled = opts.enabled ?? !savesData();
   const fetchFile = opts.fetchFile ?? ((url, init) => fetch(url, init));
+  const maxConcurrent = Math.max(1, Math.floor(opts.concurrency ?? 1));
   const done = new Set<string>();
+  const inFlight = new Set<AbortController>();
   let waiting: string[] = [];
-  let busy = false;
+  let active = 0;
   let paused = false;
+  let disposed = false;
 
-  const next = async (): Promise<void> => {
-    if (busy || paused) return;
-    const path = waiting.shift();
-    if (path === undefined) return;
-    busy = true;
+  const start = async (path: string): Promise<void> => {
+    active++;
     done.add(path);
+    const ac = new AbortController();
+    inFlight.add(ac);
     try {
-      const response = await fetchFile(`${opts.base}${path}`, { priority: 'low' });
+      const response = await fetchFile(`${opts.base}${path}`, { priority: 'low', signal: ac.signal });
       // The body has to be read, or the browser may not keep the file.
       await response.arrayBuffer();
-      if (!response.ok) done.delete(path);
+      if (!response.ok || ac.signal.aborted) done.delete(path);
     } catch {
       // The real loader asks again and reports the error.
       done.delete(path);
+    } finally {
+      inFlight.delete(ac);
+      active--;
+      if (!paused && !disposed) pump();
     }
-    busy = false;
-    void next();
+  };
+
+  const pump = (): void => {
+    while (!paused && !disposed && active < maxConcurrent && waiting.length > 0) {
+      const path = waiting.shift();
+      if (path !== undefined) void start(path);
+    }
   };
 
   return {
     enabled,
     want(paths) {
-      if (!enabled) return;
+      if (!enabled || disposed) return;
       waiting = [...new Set(paths)].filter((path) => !done.has(path));
-      void next();
+      pump();
     },
     setPaused(value) {
       paused = value;
-      if (!paused) void next();
+      if (!paused && !disposed) pump();
     },
     dispose() {
+      disposed = true;
       waiting = [];
       paused = true;
+      for (const ac of inFlight) ac.abort();
+      inFlight.clear();
     },
   };
 }

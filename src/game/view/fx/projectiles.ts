@@ -269,7 +269,11 @@ export class Projectiles {
     }
     this.canisters.count = nCan;
     this.canisters.visible = nCan > 0;
-    if (nCan > 0) this.canisters.instanceMatrix.needsUpdate = true;
+    if (nCan > 0) {
+      this.canisters.instanceMatrix.clearUpdateRanges();
+      this.canisters.instanceMatrix.addUpdateRange(0, nCan * 16);
+      this.canisters.instanceMatrix.needsUpdate = true;
+    }
   }
 
   private track(id: number, x: number, z: number, time: number): void {

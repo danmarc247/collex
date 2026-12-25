@@ -48,7 +48,8 @@ export type DebugTab =
   | 'openspec'
   | 'ink'
   | 'inspector'
-  | 'autoplay';
+  | 'autoplay'
+  | 'stress';
 
 /** Tabs with a module of their own, loaded on first open. */
 const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
@@ -68,6 +69,7 @@ const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
   ink: () => import('./inkTab').then((m) => m.mountInkTab),
   inspector: () => import('./inspectorTab').then((m) => m.mountInspectorTab),
   autoplay: () => import('./autoplayTab').then((m) => m.mountAutoplayTab),
+  stress: () => import('./stressBenchTab').then((m) => m.mountStressBenchTab),
 };
 
 /** Focusable items for Arrow Up / Down inside the debug view. */
@@ -83,7 +85,10 @@ export interface DebugConsoleOptions {
 }
 
 export function createDebugConsole({ dialog, intents, createStore, close }: DebugConsoleOptions) {
-  let activeTab: DebugTab = 'sandbox';
+  let activeTab: DebugTab =
+    typeof window !== 'undefined' && /(?:\?|&)stressBench=1(?:&|$)/.test(window.location.search)
+      ? 'stress'
+      : 'sandbox';
   let open = false;
   let lastState: HudState | null = null;
   let lastLog = 'READY — PRESS [TAB] ANYTIME TO SHOW / HIDE INSTANTLY';
@@ -92,6 +97,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
     ['sandbox', 'SANDBOX / SUMMON'],
     ['review', 'REVIEW'],
     ['autoplay', 'AUTO-PLAY'],
+    ['stress', 'STRESS BENCH'],
     ['state', 'LIVE STATE'],
     ['libraries', 'LIBRARY LAB'],
     ['beads', 'BEADS'],
@@ -128,6 +134,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
   closeBtn.addEventListener('click', close);
   dialog.header.append(closeBtn);
   dialog.body.append(tabBar, content, logBar);
+  dialog.body.addEventListener('collex:debug-close', close);
   // Arrow Up / Down also reach disclosure rows and graph nodes (the dialog's own handler skips them).
   dialog.body.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -447,8 +454,11 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
 
   function setOpen(next: boolean): void {
     open = next;
-    if (next) renderTab();
-    else {
+    if (next) {
+      if (activeTab === 'stress' && instance) {
+        if (lastState) instance.update?.(lastState);
+      } else renderTab();
+    } else if (!(activeTab === 'stress' && instance?.el.getAttribute('data-bench-running') === 'true')) {
       unmount();
       content.replaceChildren();
     }

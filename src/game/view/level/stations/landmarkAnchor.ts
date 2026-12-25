@@ -15,11 +15,12 @@ import { attribute, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { createTemplateCache, floatGeometry } from '../../../../engine/assets';
 import { glowsLikeALamp } from '../../../../engine/glow';
-import { HEX_DIRS, hexToWorld, worldToHex } from '../../../../sim/core';
+import { HEX_DIRS, HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../../../../sim/core';
 import { cellIndex, type Level, type Room, Tile } from '../../../../sim/level';
 import { TILESET_LANDMARKS } from '../murals';
 import type { TilesetId, TilesetSpec } from '../tilesets';
 import { landmarkHeight } from './landmarkHeight';
+import { disposeGltfScene } from './stationModels';
 
 /** Secondary brutalist / architectural landmark options selected deterministically per seed/depth. */
 export const SECONDARY_LANDMARKS: Partial<Record<TilesetId, string>> = {
@@ -210,82 +211,87 @@ async function readLandmark(glbPath: string): Promise<LandmarkGeometryTemplate |
   return getLoader()
     .loadAsync(runtimeUrlFor(glbPath))
     .then((gltf) => {
-      gltf.scene.updateMatrixWorld(true);
-      const meshes: THREE.Mesh[] = [];
-      const uniqueMaterials = new Set<THREE.Material>();
-      gltf.scene.traverse((obj) => {
-        const mesh = obj as THREE.Mesh;
-        if (!mesh.isMesh || !mesh.geometry) return;
-        meshes.push(mesh);
-        if (Array.isArray(mesh.material)) {
-          for (const m of mesh.material) {
-            if (m) uniqueMaterials.add(m);
-          }
-        } else if (mesh.material) {
-          uniqueMaterials.add(mesh.material);
-        }
-      });
-      if (meshes.length === 0) return null;
-
-      const singleMat = uniqueMaterials.size === 1 ? [...uniqueMaterials][0] : undefined;
-      const texturedMat = hasPbrTextures(singleMat) ? singleMat : null;
-
+      const keptTextures = new Set<THREE.Texture>();
       const parts: THREE.BufferGeometry[] = [];
-      for (const mesh of meshes) {
-        const part = floatGeometry(
-          mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(),
-        );
-        part.applyMatrix4(mesh.matrixWorld);
-        if (!part.getAttribute('normal')) part.computeVertexNormals();
-        if (texturedMat) {
-          ensureUvAttribute(part);
-          for (const attrName of Object.keys(part.attributes)) {
-            if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
-              part.deleteAttribute(attrName);
-            }
+      try {
+        gltf.scene.updateMatrixWorld(true);
+        const meshes: THREE.Mesh[] = [];
+        const uniqueMaterials = new Set<THREE.Material>();
+        gltf.scene.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh || !mesh.geometry) return;
+          meshes.push(mesh);
+          if (Array.isArray(mesh.material)) {
+            for (const m of mesh.material) if (m) uniqueMaterials.add(m);
+          } else if (mesh.material) {
+            uniqueMaterials.add(mesh.material);
           }
-        } else if (
-          part.hasAttribute('_emissive') &&
-          part.hasAttribute('_pbr') &&
-          part.hasAttribute('color')
-        ) {
-          // GLTFLoader lowercases custom semantics. Use the same attributes as the legacy bake below.
-          part.setAttribute('aEmissive', part.getAttribute('_emissive'));
-          part.setAttribute('aPbr', part.getAttribute('_pbr'));
-          part.deleteAttribute('_emissive');
-          part.deleteAttribute('_pbr');
-        } else {
-          for (const attrName of Object.keys(part.attributes)) {
-            if (attrName !== 'position' && attrName !== 'normal') {
-              part.deleteAttribute(attrName);
+        });
+        if (meshes.length === 0) return null;
+
+        const singleMat = uniqueMaterials.size === 1 ? [...uniqueMaterials][0] : undefined;
+        const texturedMat = hasPbrTextures(singleMat) ? singleMat : null;
+
+        for (const mesh of meshes) {
+          const part = floatGeometry(
+            mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(),
+          );
+          part.applyMatrix4(mesh.matrixWorld);
+          if (!part.getAttribute('normal')) part.computeVertexNormals();
+          if (texturedMat) {
+            ensureUvAttribute(part);
+            for (const attrName of Object.keys(part.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+                part.deleteAttribute(attrName);
+              }
             }
+          } else if (
+            part.hasAttribute('_emissive') &&
+            part.hasAttribute('_pbr') &&
+            part.hasAttribute('color')
+          ) {
+            // GLTFLoader lowercases custom semantics. Use the same attributes as the legacy bake below.
+            part.setAttribute('aEmissive', part.getAttribute('_emissive'));
+            part.setAttribute('aPbr', part.getAttribute('_pbr'));
+            part.deleteAttribute('_emissive');
+            part.deleteAttribute('_pbr');
+          } else {
+            for (const attrName of Object.keys(part.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal') part.deleteAttribute(attrName);
+            }
+            bakeMaterialAttributes(part, mesh.material);
           }
-          bakeMaterialAttributes(part, mesh.material);
+          parts.push(part);
         }
-        parts.push(part);
-      }
 
-      const merged = mergeGeometries(parts, false);
-      for (const p of parts) p.dispose();
-      if (!merged) return null;
+        const merged = mergeGeometries(parts, false);
+        if (!merged) return null;
 
-      merged.computeBoundingBox();
-      const box = merged.boundingBox;
-      if (box) {
-        const size = new THREE.Vector3();
-        const center = new THREE.Vector3();
-        box.getSize(size);
-        box.getCenter(center);
-        const scale = landmarkHeight(glbPath) / Math.max(0.1, size.y);
-        merged.translate(-center.x, -box.min.y, -center.z);
-        merged.scale(scale, scale, scale);
+        merged.computeBoundingBox();
+        const box = merged.boundingBox;
+        if (box) {
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          const scale = landmarkHeight(glbPath) / Math.max(0.1, size.y);
+          merged.translate(-center.x, -box.min.y, -center.z);
+          merged.scale(scale, scale, scale);
+        }
+        merged.computeBoundingBox();
+        merged.computeBoundingSphere();
+        const texturedMaterial = texturedMat ? extractTexturedTemplate(texturedMat) : null;
+        if (texturedMaterial) {
+          const { map, normalMap, roughnessMap, metalnessMap, emissiveMap } = texturedMaterial;
+          for (const t of [map, normalMap, roughnessMap, metalnessMap, emissiveMap]) {
+            if (t) keptTextures.add(t);
+          }
+        }
+        return { geometry: merged, texturedMaterial };
+      } finally {
+        for (const p of parts) p.dispose();
+        disposeGltfScene(gltf.scene, keptTextures);
       }
-      merged.computeBoundingBox();
-      merged.computeBoundingSphere();
-      return {
-        geometry: merged,
-        texturedMaterial: texturedMat ? extractTexturedTemplate(texturedMat) : null,
-      };
     });
 }
 
@@ -317,6 +323,11 @@ function roomContains(room: Room, col: number, row: number): boolean {
   return col >= room.x && col < room.x + room.w && row >= room.y && row < room.y + room.h;
 }
 
+function roomCenterTarget(room: Room): { room: Room; x: number; z: number } {
+  const c = hexToWorld(Math.floor(room.x + room.w / 2), Math.floor(room.y + room.h / 2));
+  return { room, x: c.x, z: c.z };
+}
+
 function pickFocalTarget(level: Level): { room: Room | null; x: number; z: number } {
   const gateStation = level.stations.find((s) => s.kind === 'gate');
   if (gateStation) {
@@ -324,42 +335,14 @@ function pickFocalTarget(level: Level): { room: Room | null; x: number; z: numbe
     const gateRoom = level.rooms.find((r) => roomContains(r, gateHex.col, gateHex.row)) ?? null;
     return { room: gateRoom, x: gateStation.x, z: gateStation.z };
   }
-
-  const exitRoom = level.rooms.find((r) => r.kind === 'exit');
-  if (exitRoom) {
-    const c = hexToWorld(Math.floor(exitRoom.x + exitRoom.w / 2), Math.floor(exitRoom.y + exitRoom.h / 2));
-    return { room: exitRoom, x: c.x, z: c.z };
-  }
-
-  const anchorRoom = level.rooms.find((r) => r.anchor && r.kind !== 'start');
-  if (anchorRoom) {
-    const c = hexToWorld(
-      Math.floor(anchorRoom.x + anchorRoom.w / 2),
-      Math.floor(anchorRoom.y + anchorRoom.h / 2),
-    );
-    return { room: anchorRoom, x: c.x, z: c.z };
-  }
-
-  const bossRoom = level.rooms.find((r) => r.kind === 'boss' || r.kind === 'elite');
-  if (bossRoom) {
-    const c = hexToWorld(Math.floor(bossRoom.x + bossRoom.w / 2), Math.floor(bossRoom.y + bossRoom.h / 2));
-    return { room: bossRoom, x: c.x, z: c.z };
-  }
-
+  const preferredRoom =
+    level.rooms.find((r) => r.kind === 'exit') ??
+    level.rooms.find((r) => r.anchor && r.kind !== 'start') ??
+    level.rooms.find((r) => r.kind === 'boss' || r.kind === 'elite');
+  if (preferredRoom) return roomCenterTarget(preferredRoom);
   const exitStation = level.stations.find((s) => s.kind === 'exit');
-  if (exitStation) {
-    return { room: null, x: exitStation.x, z: exitStation.z };
-  }
-
-  const firstRoom = level.rooms[0];
-  if (firstRoom) {
-    const c = hexToWorld(
-      Math.floor(firstRoom.x + firstRoom.w / 2),
-      Math.floor(firstRoom.y + firstRoom.h / 2),
-    );
-    return { room: firstRoom, x: c.x, z: c.z };
-  }
-
+  if (exitStation) return { room: null, x: exitStation.x, z: exitStation.z };
+  if (level.rooms[0]) return roomCenterTarget(level.rooms[0]);
   return { room: null, x: level.exit.x, z: level.exit.z };
 }
 
@@ -387,49 +370,58 @@ export function resolveLandmarkPlacement(level: Level): LandmarkPlacement | null
   const focal = pickFocalTarget(level);
   const startHex = worldToHex(level.start.x, level.start.z);
   const tmp = { x: 0, z: 0 };
+  const BOX_R = 10;
+  let bMinCol = Math.floor((focal.x - BOX_R) / HEX_W) - 1;
+  let bMaxCol = Math.ceil((focal.x + BOX_R) / HEX_W);
+  let bMinRow = Math.floor((focal.z - BOX_R) / HEX_ROW) - 1;
+  let bMaxRow = Math.ceil((focal.z + BOX_R) / HEX_ROW);
+  if (focal.room) {
+    bMinCol = Math.min(bMinCol, focal.room.x);
+    bMaxCol = Math.max(bMaxCol, focal.room.x + focal.room.w - 1);
+    bMinRow = Math.min(bMinRow, focal.room.y);
+    bMaxRow = Math.max(bMaxRow, focal.room.y + focal.room.h - 1);
+  }
+  bMinCol = Math.max(0, bMinCol);
+  bMaxCol = Math.min(level.w - 1, bMaxCol);
+  bMinRow = Math.max(0, bMinRow);
+  bMaxRow = Math.min(level.h - 1, bMaxRow);
+  const coversAll = bMinCol === 0 && bMaxCol === level.w - 1 && bMinRow === 0 && bMaxRow === level.h - 1;
 
-  const searchPass = (
+  const scanBox = (
+    c0: number,
+    c1: number,
+    r0: number,
+    r1: number,
     minStartDist: number,
     minStationDist: number,
     minPropDist: number,
     minSpawnDist: number,
-  ): LandmarkPlacement | null => {
+  ) => {
     let bestScore = Number.NEGATIVE_INFINITY;
     let best: LandmarkPlacement | null = null;
-
-    for (let row = 0; row < level.h; row++) {
-      for (let col = 0; col < level.w; col++) {
+    for (let row = r0; row <= r1; row++) {
+      for (let col = c0; col <= c1; col++) {
         if (level.tiles[cellIndex(level, col, row)] !== Tile.FLOOR) continue;
         if (col === startHex.col && row === startHex.row) continue;
-
         hexToWorld(col, row, tmp);
-        const dStart = Math.hypot(tmp.x - level.start.x, tmp.z - level.start.z);
-        if (dStart < minStartDist) continue;
-
-        let floorNeighbors = 0;
-        let wallNeighbors = 0;
+        if (Math.hypot(tmp.x - level.start.x, tmp.z - level.start.z) < minStartDist) continue;
+        let floorN = 0;
+        let wallN = 0;
         const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
         for (let d = 0; d < 6; d++) {
           const [dc, dr] = dirs[d] as readonly [number, number];
           const nc = col + dc;
           const nr = row + dr;
-          if (nc < 0 || nr < 0 || nc >= level.w || nr >= level.h) {
-            wallNeighbors++;
-          } else if (level.tiles[cellIndex(level, nc, nr)] === Tile.FLOOR) {
-            floorNeighbors++;
-          } else {
-            wallNeighbors++;
-          }
+          if (nc < 0 || nr < 0 || nc >= level.w || nr >= level.h) wallN++;
+          else if (level.tiles[cellIndex(level, nc, nr)] === Tile.FLOOR) floorN++;
+          else wallN++;
         }
-
         const focalDist = Math.hypot(tmp.x - focal.x, tmp.z - focal.z);
         let score = -Math.abs(focalDist - 3.2) * 2.0;
         if (focal.room && roomContains(focal.room, col, row)) score += 6.0;
-        if (wallNeighbors >= 1 && wallNeighbors <= 3) score += 3.0;
-        if (floorNeighbors >= 3) score += 2.0;
-        else if (floorNeighbors <= 1) score -= 4.0;
-
-        // Only a better cell is worth the walk through all props.
+        if (wallN >= 1 && wallN <= 3) score += 3.0;
+        if (floorN >= 3) score += 2.0;
+        else if (floorN <= 1) score -= 4.0;
         if (score <= bestScore) continue;
         if (anyCloser(tmp.x, tmp.z, minStationDist, level.stations)) continue;
         if (anyCloser(tmp.x, tmp.z, minPropDist, level.props)) continue;
@@ -438,7 +430,14 @@ export function resolveLandmarkPlacement(level: Level): LandmarkPlacement | null
         best = { x: tmp.x, z: tmp.z, rotY: Math.atan2(focal.x - tmp.x, focal.z - tmp.z) };
       }
     }
-    return best;
+    return { best, bestScore };
+  };
+
+  const searchPass = (ms: number, mst: number, mp: number, msp: number): LandmarkPlacement | null => {
+    const local = scanBox(bMinCol, bMaxCol, bMinRow, bMaxRow, ms, mst, mp, msp);
+    // Any cell outside the box lies outside focal.room and at focalDist > BOX_R, so its score < 5 - 2*(BOX_R - 3.2).
+    if (coversAll || (local.best && 3.2 + (5.0 - local.bestScore) * 0.5 < BOX_R)) return local.best;
+    return scanBox(0, level.w - 1, 0, level.h - 1, ms, mst, mp, msp).best;
   };
 
   return searchPass(3.0, 2.2, 1.3, 1.3) ?? searchPass(2.5, 1.4, 0, 0) ?? searchPass(1.5, 0, 0, 0);

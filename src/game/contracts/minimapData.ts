@@ -52,7 +52,9 @@ export const EMPTY_FEED: MinimapFeed = { rooms: [], crates: [], threats: [], pac
 /** Groups awake enemies by pack id into centres. Input order does not matter. */
 export function packCentres(members: readonly { pack: number; x: number; z: number }[]): MinimapPack[] {
   const acc = new Map<number, MinimapPack>();
-  for (const m of members) {
+  for (let i = 0; i < members.length; i++) {
+    const m = members[i];
+    if (!m) continue;
     const p = acc.get(m.pack);
     if (p) {
       p.x += m.x;
@@ -61,8 +63,54 @@ export function packCentres(members: readonly { pack: number; x: number; z: numb
     } else acc.set(m.pack, { id: m.pack, x: m.x, z: m.z, n: 1 });
   }
   const out: MinimapPack[] = [];
-  for (const p of acc.values()) out.push({ id: p.id, x: p.x / p.n, z: p.z / p.n, n: p.n });
+  for (const p of acc.values()) {
+    p.x /= p.n;
+    p.z /= p.n;
+    out.push(p);
+  }
   return out;
+}
+
+/** Zero-allocation pooled pack-centre accumulator for per-scan HUD sync. */
+export function createPackAccumulator() {
+  const acc = new Map<number, MinimapPack>();
+  const pool: MinimapPack[] = [];
+  return (members: readonly { pack: number; x: number; z: number }[], out: MinimapPack[]): void => {
+    acc.clear();
+    out.length = 0;
+    let used = 0;
+    for (let i = 0; i < members.length; i++) {
+      const m = members[i];
+      if (!m) continue;
+      let p = acc.get(m.pack);
+      if (p) {
+        p.x += m.x;
+        p.z += m.z;
+        p.n++;
+      } else {
+        p = pool[used];
+        if (!p) {
+          p = { id: m.pack, x: m.x, z: m.z, n: 1 };
+          pool[used] = p;
+        } else {
+          p.id = m.pack;
+          p.x = m.x;
+          p.z = m.z;
+          p.n = 1;
+        }
+        used++;
+        acc.set(m.pack, p);
+        out.push(p);
+      }
+    }
+    for (let i = 0; i < out.length; i++) {
+      const p = out[i];
+      if (p && p.n > 1) {
+        p.x /= p.n;
+        p.z /= p.n;
+      }
+    }
+  };
 }
 
 /**
@@ -72,17 +120,29 @@ export function packCentres(members: readonly { pack: number; x: number; z: numb
 export function createThreatMemory(seeRange: number) {
   const seen = new Set<number>();
   const r2 = seeRange * seeRange;
+  const fill = (living: readonly MinimapThreat[], me: { x: number; z: number }, out: MinimapThreat[]) => {
+    out.length = 0;
+    for (let i = 0; i < living.length; i++) {
+      const t = living[i];
+      if (!t) continue;
+      if (!seen.has(t.id)) {
+        const dx = t.x - me.x;
+        const dz = t.z - me.z;
+        if (dx * dx + dz * dz <= r2) seen.add(t.id);
+      }
+      if (seen.has(t.id)) out.push(t);
+    }
+    return out;
+  };
   return {
     reset() {
       seen.clear();
     },
     update(living: readonly MinimapThreat[], me: { x: number; z: number }): MinimapThreat[] {
-      const out: MinimapThreat[] = [];
-      for (const t of living) {
-        if (!seen.has(t.id) && (t.x - me.x) ** 2 + (t.z - me.z) ** 2 <= r2) seen.add(t.id);
-        if (seen.has(t.id)) out.push(t);
-      }
-      return out;
+      return fill(living, me, []);
+    },
+    updateInto(living: readonly MinimapThreat[], me: { x: number; z: number }, out: MinimapThreat[]): void {
+      fill(living, me, out);
     },
   };
 }

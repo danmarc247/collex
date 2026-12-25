@@ -321,14 +321,14 @@ describe('Requirement: The stat sheet', () => {
     expect(must(player(sim).get(Health)).max).toBe(120);
   });
 
-  test('Health rises with retention: current health also rises to 120', () => {
+  test('Health rises with retention: maximum health rises to 120 without free heal', () => {
     const sim = fresh();
     bareHands(sim);
     player(sim).set(Health, { hp: 100, max: 100 });
     wear(sim, plainItem(sim, 'utility_coat', 'chest', 1, 1));
     const h = must(player(sim).get(Health));
     expect(h.max).toBe(120);
-    expect(h.hp).toBe(120);
+    expect(h.hp).toBe(100);
   });
 
   test('Unequip lowers the maximum', () => {

@@ -1,5 +1,7 @@
-import { Enemy, Position } from '../../world/traits';
-import { must, type SimInternal } from '../internal';
+import { type Entity, getStore } from 'koota';
+import { Q_ENEMY_POS } from '../../world/queries';
+import { Position } from '../../world/traits';
+import type { SimInternal } from '../internal';
 import {
   type HostileTrackingInput,
   type WalkableTileCandidate,
@@ -21,10 +23,14 @@ export function getCachedWalkableTiles(sim: SimInternal): WalkableTileCandidate[
 
 export function collectLiveHostiles(sim: SimInternal): HostileTrackingInput[] {
   const hostiles: HostileTrackingInput[] = [];
-  for (const e of sim.world.query(Enemy, Position)) {
+  const list = sim.world.query(Q_ENEMY_POS);
+  if (list.length === 0) return hostiles;
+  const pos = getStore(sim.world, Position);
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i] as Entity;
     if (sim.enemyExtra.get(e)?.called) continue;
-    const pos = must(e.get(Position));
-    hostiles.push({ id: e as number, x: pos.x, z: pos.z, alive: true });
+    const row = (e as number) & 0xfffff;
+    hostiles.push({ id: e as number, x: pos.x[row] as number, z: pos.z[row] as number, alive: true });
   }
   return hostiles;
 }

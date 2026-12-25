@@ -37,7 +37,7 @@ export { levelRoute } from './route';
 export * from './schema';
 export { lineOfSight } from './spawnSafety';
 export { GALLERY_ZONE_NAMES, LABYRINTH, LATE_ZONE_NAMES, PLACE_NAMES } from './tuning';
-export { validateLevel } from './validate';
+export { matchesLevelSchema, validateLevel } from './validate';
 export { buildWetRoomFinale, FINALE_CHAIR, finaleOperativeStations } from './wetRoomFinale';
 
 /**

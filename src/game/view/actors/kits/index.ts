@@ -33,8 +33,12 @@ export interface FlyingKitOutline {
 export interface KitBody extends SciFiChassis {
   readonly kit: string;
   readonly style: EnemyAnimStyle | null;
-  /** Moves the parts of an enemy that flies. Call before its matrices are read. */
-  animate(time: number, state: KitState): void;
+  /** True when the kit floats on a single `body` node instead of deforming a bone skeleton. */
+  readonly flies: boolean;
+  /** Floating anchor under `rig.lean` when `flies === true`, else `null`. */
+  readonly body: THREE.Object3D | null;
+  /** Moves the parts of an enemy that flies. Returns true only when `body`'s transform changed. */
+  animate(time: number, state: KitState): boolean;
 }
 
 export class EnemyKits {
@@ -122,15 +126,24 @@ export class EnemyKits {
       parts.push({ key: part.key, node, local, color: part.color });
     }
     setNeverDrawn(rig.mesh, true);
+    let lastY = Number.NaN;
     return {
       kit: id,
       style: kit.style,
+      flies: kit.flies,
+      body,
       parts,
       animate(time, state) {
-        if (!body) return;
+        if (!body) return false;
         const t = clock.advance(time, state);
         for (const m of moving) moved(m.part, t, m.local);
-        body.position.y = -kit.lowest * clock.fallen;
+        const nextY = -kit.lowest * clock.fallen;
+        if (nextY !== lastY) {
+          lastY = nextY;
+          body.position.y = nextY;
+          return true;
+        }
+        return false;
       },
       dispose() {
         body?.removeFromParent();
@@ -159,6 +172,7 @@ export class EnemyKits {
     time: number,
     state: KitState,
     outline?: FlyingKitOutline,
+    castShadow?: boolean,
   ): boolean {
     const kit = this.kits.get(this.kitOf(sim, ent, 'drone') ?? '');
     if (!kit) return false;
@@ -174,7 +188,14 @@ export class EnemyKits {
     const parts = this.droneParts(kit);
     for (let i = 0; i < parts.length; i++)
       moved(kit.parts[i] as KitPart, t, parts[i]?.local as THREE.Matrix4);
-    this.batches.pushFigure(parts, at.hidden, hash01(ent), 0, at.ailments, this.droneShadows);
+    this.batches.pushFigure(
+      parts,
+      at.hidden,
+      hash01(ent),
+      0,
+      at.ailments,
+      this.droneShadows && (castShadow ?? true),
+    );
     // The part matrices are shared scratch space. Consume them before the next drone.
     outline?.pushKit(parts, at.x, y - (kit.middle - kit.lowest) * at.scale, at.z);
     return true;

@@ -20,6 +20,38 @@ export interface SoundscapeGraph {
   readonly nodes: AudioNode[];
 }
 
+const hallImpulseCache = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
+const loopNoiseCache = new WeakMap<BaseAudioContext, Map<number, AudioBuffer>>();
+
+function getCachedHallImpulse(ctx: BaseAudioContext, seconds: number, seed: number): AudioBuffer {
+  let byKey = hallImpulseCache.get(ctx);
+  if (!byKey) {
+    byKey = new Map();
+    hallImpulseCache.set(ctx, byKey);
+  }
+  const key = `${seconds}:${seed}`;
+  let buf = byKey.get(key);
+  if (!buf) {
+    buf = createHallImpulseBuffer(ctx, seconds, seed);
+    byKey.set(key, buf);
+  }
+  return buf;
+}
+
+function getCachedLoopNoise(ctx: BaseAudioContext, seed: number): AudioBuffer {
+  let bySeed = loopNoiseCache.get(ctx);
+  if (!bySeed) {
+    bySeed = new Map();
+    loopNoiseCache.set(ctx, bySeed);
+  }
+  let buf = bySeed.get(seed);
+  if (!buf) {
+    buf = createLoopNoiseBuffer(ctx, seed);
+    bySeed.set(seed, buf);
+  }
+  return buf;
+}
+
 /** Builds and connects everything; the zone emitters start at once, with gain 0. */
 export function buildSoundscapeGraph(
   ctx: BaseAudioContext,
@@ -67,14 +99,14 @@ export function buildSoundscapeGraph(
   const reverbIn = keep(new GainNode(ctx, { gain: 1 }));
   const reverbWet = keep(new GainNode(ctx, { gain: 0.3 }));
   if (typeof ConvolverNode === 'function') {
-    const ir = createHallImpulseBuffer(ctx, 2.6, seed);
+    const ir = getCachedHallImpulse(ctx, 2.6, seed);
     const convolver = keep(new ConvolverNode(ctx, { buffer: ir }));
     reverbIn.connect(convolver).connect(reverbWet).connect(duck);
   } else {
     reverbIn.connect(reverbWet).connect(duck);
   }
 
-  const noiseBuf = createLoopNoiseBuffer(ctx, seed);
+  const noiseBuf = getCachedLoopNoise(ctx, seed);
   const emitters = new Map<HubZoneId, EmitterGraph>();
   for (const id of HUB_ZONE_IDS) {
     const zone = HUB_ACOUSTIC_ZONES[id];

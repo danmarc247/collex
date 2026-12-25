@@ -38,10 +38,32 @@ const NOISE_COLORS: NoiseColor[] = ['white', 'pink', 'brown', 'crackle', 'sparse
  */
 export const STEREO_BUS = { channelCount: 2, channelCountMode: 'explicit' } as const;
 
+const deferredWarmers = new WeakMap<BaseAudioContext, Set<() => void>>();
+
+/** Materializes deferred IR and noise buffers for every AudioGraph attached to `ctx`. */
+export function warmAudioGraphsForContext(ctx: BaseAudioContext | null | undefined): void {
+  if (!ctx) return;
+  const warmers = deferredWarmers.get(ctx);
+  if (!warmers) return;
+  for (const warm of [...warmers]) warm();
+}
+
+function isSuspendedRealtime(ctx: BaseAudioContext): boolean {
+  return ctx.state === 'suspended' && !('startRendering' in ctx);
+}
+
 /** Persistent Web Audio nodes shared by the live and offline mixers. */
 export class AudioGraph {
   private readonly persistent: AudioNode[] = [];
   private readonly persistentSources: AudioScheduledSourceNode[] = [];
+  private readonly hallConvolver: ConvolverNode;
+  private readonly roomConvolver: ConvolverNode;
+  private readonly pendingCrackles: { filter: BiquadFilterNode; index: number }[] = [];
+  private readonly warmBound: () => void;
+  private readonly onStateChange: (() => void) | null = null;
+  private buffersReady = false;
+  private disposed = false;
+
   readonly master: GainNode;
   readonly fxBus: GainNode;
   readonly ambBus: GainNode;
@@ -55,7 +77,7 @@ export class AudioGraph {
   readonly roomWet: GainNode;
   readonly delayOut: GainNode;
   readonly delayFb: GainNode[] = [];
-  readonly noise = new Map<NoiseColor, AudioBuffer>();
+  readonly noise: Map<NoiseColor, AudioBuffer>;
   readonly lightVoices: LightVoice[] = [];
   readonly oneShots: OneShotVoice[] = [];
 
@@ -70,6 +92,16 @@ export class AudioGraph {
       return node;
     };
     const gain = (v: number) => keep(new GainNode(ctx, { gain: v }));
+
+    // Lazily populate noise & IR buffers on first read if accessed before unlock().
+    const noiseMap = new Map<NoiseColor, AudioBuffer>();
+    const baseGet = noiseMap.get.bind(noiseMap);
+    noiseMap.get = (color: NoiseColor): AudioBuffer | undefined => {
+      if (!this.buffersReady) this.ensureBuffers();
+      return baseGet(color);
+    };
+    this.noise = noiseMap;
+    this.warmBound = () => this.ensureBuffers();
 
     // Master: gain -> limiter -> soft clip -> destination.
     this.master = gain(1);
@@ -106,19 +138,17 @@ export class AudioGraph {
         gain: character.metal,
       }),
     );
-    const hall = keep(new ConvolverNode(ctx, { disableNormalization: true }));
-    hall.buffer = this.irBuffer(T.hall.seconds, T.hall.damping, 11);
+    this.hallConvolver = keep(new ConvolverNode(ctx, { disableNormalization: true }));
     this.hallWet = gain(character.hall);
     revDark
       .connect(this.hallPre)
       .connect(this.hallMetal)
-      .connect(hall)
+      .connect(this.hallConvolver)
       .connect(this.hallWet)
       .connect(this.master);
-    const room = keep(new ConvolverNode(ctx, { disableNormalization: true }));
-    room.buffer = this.irBuffer(T.room.seconds, T.room.damping, 23);
+    this.roomConvolver = keep(new ConvolverNode(ctx, { disableNormalization: true }));
     this.roomWet = gain(character.room);
-    revDark.connect(room).connect(this.roomWet).connect(this.master);
+    revDark.connect(this.roomConvolver).connect(this.roomWet).connect(this.master);
 
     // Shared delay: two tempo-free lines (left/right) with a low-passed feedback loop and wobble.
     this.ambDelIn = gain(T.ambienceLevel);
@@ -149,14 +179,6 @@ export class AudioGraph {
     const delToRev = gain(0.25);
     this.delayOut.connect(delToRev).connect(revIn);
 
-    // Noise loops shared by every layer.
-    NOISE_COLORS.forEach((c, i) => {
-      const len = Math.floor(ctx.sampleRate * 3);
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      fillNoise(buf.getChannelData(0), c, 101 + i, ctx.sampleRate);
-      this.noise.set(c, buf);
-    });
-
     // One-shot voice pool.
     for (let i = 0; i < T.oneShotVoices; i++) {
       const v: OneShotVoice = {
@@ -184,9 +206,6 @@ export class AudioGraph {
       const osc2Gain = gain(0.5);
       const filter = keep(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 1800, Q: 0.8 }));
       const buzz = gain(0);
-      const crackleSrc = keep(
-        new AudioBufferSourceNode(ctx, { buffer: this.noise.get('crackle') ?? null, loop: true }),
-      );
       const crackleFilter = keep(
         new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2600 + i * 300, Q: 0.9 }),
       );
@@ -195,25 +214,87 @@ export class AudioGraph {
       osc1.connect(filter);
       osc2.connect(osc2Gain).connect(filter);
       filter.connect(buzz).connect(pan);
-      crackleSrc.connect(crackleFilter).connect(crackle).connect(pan);
+      crackleFilter.connect(crackle).connect(pan);
       pan.connect(lightsBus);
       osc1.start();
       osc2.start();
-      crackleSrc.start(0, (i * 0.37) % 2.5);
-      this.persistentSources.push(osc1, osc2, crackleSrc);
+      this.persistentSources.push(osc1, osc2);
+      this.pendingCrackles.push({ filter: crackleFilter, index: i });
       this.lightVoices.push({ osc1, osc2, osc2Gain, filter, buzz, crackle, pan, light: -1, prev: 1 });
     }
     wobble.start();
+
+    // Defer heavy IR + 5x3s noise synthesis while a realtime AudioContext is suspended at boot.
+    if (isSuspendedRealtime(ctx)) {
+      let set = deferredWarmers.get(ctx);
+      if (!set) {
+        set = new Set();
+        deferredWarmers.set(ctx, set);
+      }
+      set.add(this.warmBound);
+      const onState = () => {
+        if (ctx.state === 'running') this.ensureBuffers();
+      };
+      this.onStateChange = onState;
+      ctx.addEventListener?.('statechange', onState);
+    } else {
+      this.ensureBuffers();
+    }
   }
+
+  /** True once IR impulse responses and noise loops have been synthesized for this graph. */
+  get synthesized(): boolean {
+    return this.buffersReady;
+  }
+
+  /** Synthesizes the reverb impulse responses, shared noise loops, and light crackle sources once. */
+  ensureBuffers(): void {
+    if (this.buffersReady || this.disposed) return;
+    this.buffersReady = true;
+    this.detachDeferredHooks();
+
+    const ctx = this.context;
+    this.hallConvolver.buffer = this.irBuffer(T.hall.seconds, T.hall.damping, 11);
+    this.roomConvolver.buffer = this.irBuffer(T.room.seconds, T.room.damping, 23);
+
+    for (let i = 0; i < NOISE_COLORS.length; i++) {
+      const c = NOISE_COLORS[i] as NoiseColor;
+      const len = Math.floor(ctx.sampleRate * 3);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      fillNoise(buf.getChannelData(0), c, 101 + i, ctx.sampleRate);
+      this.noise.set(c, buf);
+    }
+
+    const crackleBuf = Map.prototype.get.call(this.noise, 'crackle') as AudioBuffer | undefined;
+    for (const slot of this.pendingCrackles) {
+      const crackleSrc = new AudioBufferSourceNode(ctx, { buffer: crackleBuf ?? null, loop: true });
+      this.persistent.push(crackleSrc);
+      crackleSrc.connect(slot.filter);
+      crackleSrc.start(0, (slot.index * 0.37) % 2.5);
+      this.persistentSources.push(crackleSrc);
+    }
+    this.pendingCrackles.length = 0;
+  }
+
   get nodeCount(): number {
     return this.persistent.length;
   }
 
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.detachDeferredHooks();
+    this.pendingCrackles.length = 0;
     for (const v of this.oneShots) stopSafely(v.src);
     for (const s of this.persistentSources) stopSafely(s);
     for (const n of this.persistent) n.disconnect();
   }
+
+  private detachDeferredHooks(): void {
+    deferredWarmers.get(this.context)?.delete(this.warmBound);
+    if (this.onStateChange) this.context.removeEventListener?.('statechange', this.onStateChange);
+  }
+
   private irBuffer(seconds: number, damping: number, seed: number): AudioBuffer {
     const sr = this.context.sampleRate;
     const [l, r] = impulseResponse(sr, seconds, damping, seed);

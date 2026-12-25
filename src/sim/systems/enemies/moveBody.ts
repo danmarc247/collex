@@ -40,6 +40,10 @@ export const standsStill = (
 export const paintUnder = (ground: Ground, S: EnemyStats, pos: { x: number; z: number }): number =>
   S.flying ? 0 : paintIn(ground.paint, pos.x, pos.z);
 
+/** Paint at an already-resolved hex cell index (same dimensions as `sim.nav`). */
+export const paintAtCell = (ground: Ground, S: EnemyStats, cell: number): number =>
+  S.flying || cell < 0 ? 0 : (ground.paint.cells[cell] ?? 0);
+
 const _tractionScratch = { speedMult: 1, accelMult: 1, decelMult: 1 };
 const _moveResultScratch: MutableEnemyMoveResult = {
   x: 0,
@@ -63,8 +67,9 @@ export function moveBody(
   wantX: number,
   wantZ: number,
   speed: number,
+  knownCell?: number,
 ): number {
-  const cell = cellAt(sim.nav, pos.x, pos.z);
+  const cell = knownCell !== undefined ? knownCell : cellAt(sim.nav, pos.x, pos.z);
   const surface = cell >= 0 ? (sim.level.surface[cell] ?? Surface.CONCRETE) : Surface.CONCRETE;
   const profile = inertiaProfileFor(kind, radius);
   const dry = resolveEnemySurfaceTraction(profile, surface, paint);

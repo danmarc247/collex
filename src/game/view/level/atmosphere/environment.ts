@@ -40,7 +40,8 @@ export function createNeonEnvironment(renderer: THREE.WebGPURenderer): THREE.Ren
     const pmrem = bag.track(new THREE.PMREMGenerator(renderer));
     // Three r188's optional blur samples the temporary cube before its mips are filled on WebGL.
     // Skip just that pre-blur on the fallback. PMREM still generates the full roughness chain.
-    return pmrem.fromScene(scene, 'isWebGLBackend' in renderer.backend ? 0 : 0.035, 0.1, 50);
+    const isWebGL = Boolean((renderer.backend as { isWebGLBackend?: boolean }).isWebGLBackend);
+    return pmrem.fromScene(scene, isWebGL ? 0 : 0.035, 0.1, 50);
   } finally {
     bag.dispose();
   }
@@ -56,4 +57,12 @@ export function neonEnvironment(renderer: THREE.WebGPURenderer): THREE.RenderTar
     made.set(renderer, target);
   }
   return target;
+}
+
+/** Disposes and forgets the cached PMREM environment target for `renderer`, if any. */
+export function disposeNeonEnvironment(renderer: THREE.WebGPURenderer): void {
+  const target = made.get(renderer);
+  if (!target) return;
+  made.delete(renderer);
+  target.dispose();
 }

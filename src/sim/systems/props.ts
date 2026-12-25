@@ -1,8 +1,8 @@
-import type { Entity } from 'koota';
-import { entityIndex } from '../core';
+import { type Entity, getStore } from 'koota';
 import type { PropKind } from '../level';
 import { PROPS } from '../tuning';
 import { cellAt, invalidateFlow, lineOfSight } from '../world/nav';
+import { Q_ENEMY_POS, Q_PROP_POS } from '../world/queries';
 import { Enemy, Position, PropEntity } from '../world/traits';
 import { payCampaignContainer } from './campaignXp';
 import { damageEnemy, hurtPlayer } from './combat';
@@ -78,14 +78,20 @@ export function breakPropsInRadius(
   excludeKinds?: readonly PropKind[],
 ): number {
   if (radius < 0) return 0;
+  const list = sim.world.query(Q_PROP_POS);
+  if (list.length === 0) return 0;
   const r2 = radius * radius;
+  const propStore = getStore(sim.world, PropEntity);
+  const posStore = getStore(sim.world, Position);
   const targets: Entity[] = [];
-  for (const e of sim.world.query(PropEntity, Position)) {
-    const pr = must(e.get(PropEntity));
-    if ((excludeKinds as readonly string[] | undefined)?.includes(pr.kind)) continue;
-    const p = must(e.get(Position));
-    const dx = p.x - x;
-    const dz = p.z - z;
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i] as Entity;
+    const row = (e as number) & 0xfffff;
+    if ((excludeKinds as readonly string[] | undefined)?.includes(propStore.kind[row] as string)) continue;
+    const dx = (posStore.x[row] as number) - x;
+    if (Math.abs(dx) > radius) continue;
+    const dz = (posStore.z[row] as number) - z;
+    if (Math.abs(dz) > radius) continue;
     if (dx * dx + dz * dz <= r2) targets.push(e);
   }
   let broken = 0;
@@ -107,24 +113,26 @@ export function propsInArc(
   range: number,
 ) {
   const out: Entity[] = [];
+  const entities = sim.world.query(Q_PROP_POS);
+  if (entities.length === 0) return out;
   const reach = range + PROPS.hitRadius;
-  sim.world.query(PropEntity, Position).useStores(([, positions], entities) => {
-    for (const e of entities) {
-      const row = entityIndex(e as number);
-      const px = positions.x[row] as number;
-      const pz = positions.z[row] as number;
-      const dx = px - x;
-      const dz = pz - z;
-      if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
-      if (inStrikeArc(dx, dz, angle, arc, range)) {
-        const fromCell = cellAt(sim.nav, x, z);
-        const toCell = cellAt(sim.nav, px, pz);
-        if (fromCell < 0 || toCell < 0 || lineOfSight(sim.nav, sim.level, x, z, px, pz)) {
-          out.push(e);
-        }
+  const positions = getStore(sim.world, Position);
+  const fromCell = cellAt(sim.nav, x, z);
+  for (let i = 0; i < entities.length; i++) {
+    const e = entities[i] as Entity;
+    const row = (e as number) & 0xfffff;
+    const px = positions.x[row] as number;
+    const pz = positions.z[row] as number;
+    const dx = px - x;
+    const dz = pz - z;
+    if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
+    if (inStrikeArc(dx, dz, angle, arc, range)) {
+      const toCell = cellAt(sim.nav, px, pz);
+      if (fromCell < 0 || toCell < 0 || lineOfSight(sim.nav, sim.level, x, z, px, pz)) {
+        out.push(e);
       }
     }
-  });
+  }
   return out;
 }
 
@@ -149,19 +157,29 @@ export function explosionStep(sim: SimInternal): void {
     if (!ex) break;
     const R = PROPS.explosionRadius;
     emit(sim, { type: 'explosion', x: ex.x, z: ex.z, radius: R });
-    for (const e of sim.world.query(Enemy, Position)) {
-      const p = must(e.get(Position));
-      const dx = p.x - ex.x;
-      const dz = p.z - ex.z;
-      const d = Math.hypot(dx, dz);
-      if (d > R || !lineOfSight(sim.nav, sim.level, ex.x, ex.z, p.x, p.z)) continue;
-      const len = d || 1;
-      damageEnemy(sim, e, PROPS.explosionDamage, {
-        dirX: dx / len,
-        dirZ: dz / len,
-        knockback: 1.5,
-        stagger: 60,
-      });
+    const enemies = sim.world.query(Q_ENEMY_POS);
+    if (enemies.length > 0) {
+      const posStore = getStore(sim.world, Position);
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i] as Entity;
+        if (!sim.world.has(e) || !e.has(Enemy)) continue;
+        const row = (e as number) & 0xfffff;
+        const px = posStore.x[row] as number;
+        const pz = posStore.z[row] as number;
+        const dx = px - ex.x;
+        if (Math.abs(dx) > R) continue;
+        const dz = pz - ex.z;
+        if (Math.abs(dz) > R) continue;
+        const d = Math.hypot(dx, dz);
+        if (d > R || !lineOfSight(sim.nav, sim.level, ex.x, ex.z, px, pz)) continue;
+        const len = d || 1;
+        damageEnemy(sim, e, PROPS.explosionDamage, {
+          dirX: dx / len,
+          dirZ: dz / len,
+          knockback: 1.5,
+          stagger: 60,
+        });
+      }
     }
     if (sim.player) {
       const p = must(sim.player.get(Position));

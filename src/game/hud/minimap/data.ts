@@ -87,14 +87,15 @@ export function roomAt(rooms: readonly MinimapRoom[], col: number, row: number):
 /** Rooms the player has entered this level. `enter` returns true when a room is new. */
 export function createVisits() {
   const visited = new Set<number>();
+  const hex = { col: 0, row: 0 };
   return {
     visited,
     clear() {
       visited.clear();
     },
     enter(rooms: readonly MinimapRoom[], x: number, z: number): number {
-      const h = worldToHex(x, z);
-      const i = roomAt(rooms, h.col, h.row);
+      worldToHex(x, z, hex);
+      const i = roomAt(rooms, hex.col, hex.row);
       if (i < 0 || visited.has(i)) return -1;
       visited.add(i);
       return i;
@@ -103,11 +104,12 @@ export function createVisits() {
     count(rooms: readonly MinimapRoom[]): { visited: number; total: number } {
       let v = 0;
       let t = 0;
-      rooms.forEach((r, i) => {
-        if (r.kind === 'corridor') return;
+      for (let i = 0; i < rooms.length; i++) {
+        const r = rooms[i];
+        if (!r || r.kind === 'corridor') continue;
         t++;
         if (visited.has(i)) v++;
-      });
+      }
       return { visited: v, total: t };
     },
   };

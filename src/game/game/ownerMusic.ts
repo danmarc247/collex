@@ -23,9 +23,28 @@ export function ownerMusic(audio: AudioEngine | null, sim: Sim, hud: HTMLElement
   let level: Sim['level'] | undefined;
   let tileset = resolveTileset(sim.level).id;
   let slot: string | null = null;
+  const canObserve =
+    typeof MutationObserver === 'function' && typeof Node !== 'undefined' && hud instanceof Node;
+  let creditsOpen = false;
+  let observingTitle = false;
+  const syncCredits = () => {
+    creditsOpen = Boolean(hud.querySelector('[data-testid=credits-panel]'));
+  };
+  const observer = canObserve ? new MutationObserver(syncCredits) : undefined;
   return {
     update(mix: AudioMix, settings: Volumes, title: boolean, dialogue: boolean, collapse: CollapsePhase) {
       if (disposed || document.hidden) return;
+      if (observer) {
+        if (title && !observingTitle) {
+          syncCredits();
+          observer.observe(hud, { childList: true, subtree: true });
+          observingTitle = true;
+        } else if (!title && observingTitle) {
+          observer.disconnect();
+          observingTitle = false;
+          creditsOpen = false;
+        }
+      }
       // The master volume is applied after this, on the shared output.
       const volume = settings.muted || !settings.master ? 0 : settings.music;
       const changed = level !== sim.level;
@@ -37,7 +56,11 @@ export function ownerMusic(audio: AudioEngine | null, sim: Sim, hud: HTMLElement
       const place = {
         tileset,
         title,
-        credits: title && Boolean(hud.querySelector('[data-testid=credits-panel]')),
+        credits: title
+          ? observer
+            ? creditsOpen
+            : Boolean(hud.querySelector('[data-testid=credits-panel]'))
+          : false,
         won: Boolean(finale?.defeated),
         refused: collapse === 'prompt' || (finale?.phase === 'ending' && !finale.defeated),
         silent: collapse === 'running' || collapse === 'hold' || finale?.phase === 'silence',
@@ -64,6 +87,8 @@ export function ownerMusic(audio: AudioEngine | null, sim: Sim, hud: HTMLElement
       (slot ? `${slot}.mp3 · ${files.has(`${slot}.mp3`) ? 'available' : 'missing'}` : 'silent'),
     dispose() {
       disposed = true;
+      observer?.disconnect();
+      observingTitle = false;
       player?.dispose();
     },
   };

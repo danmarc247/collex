@@ -220,8 +220,21 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
           }
         }
       }
-      for (const b of [lamps, caps]) if (b.instanceColor) b.instanceColor.needsUpdate = b.count > 0;
-      for (const b of batches) b.instanceMatrix.needsUpdate = b.count > 0;
+      for (const b of [lamps, caps]) {
+        if (b.instanceColor && b.count > 0) {
+          b.instanceColor.clearUpdateRanges();
+          b.instanceColor.addUpdateRange(0, b.count * 3);
+          b.instanceColor.needsUpdate = true;
+        }
+      }
+      for (const b of batches) {
+        b.visible = b.count > 0;
+        if (b.count > 0) {
+          b.instanceMatrix.clearUpdateRanges();
+          b.instanceMatrix.addUpdateRange(0, b.count * 16);
+          b.instanceMatrix.needsUpdate = true;
+        }
+      }
     },
     dispose() {
       group.removeFromParent();

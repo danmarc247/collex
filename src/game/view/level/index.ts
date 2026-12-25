@@ -12,7 +12,6 @@ import * as THREE from 'three/webgpu';
 import { stepDitherReveal } from '../../../engine/assets';
 import {
   activateLevelAssets,
-  COMMON_SURFACES,
   loadPropModel,
   loadSurface,
   type SurfaceMaps,
@@ -20,7 +19,6 @@ import {
 import type { SurfaceId } from '../../../engine/assets/manifest';
 import type { AssetScope } from '../../../engine/assets/memoryBudget';
 import { gameBus } from '../../../engine/bus';
-import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics';
 import { findSectorForTileset } from '../../../engine/sectors/manifests';
 import { hexWorldBounds } from '../../../sim/core';
 import type { PropKind } from '../../../sim/level';
@@ -42,7 +40,6 @@ import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFinaleHall } from './finaleHall';
 import { createFinaleSilenceVisuals } from './finaleHall/silenceVisuals';
 import { createFloorMask } from './floor/floorMask';
-import { floorSurfaceFor } from './floor/floorSurfaces';
 import { createFloor, type FloorPart } from './floor/floorView';
 import { createGroundHazards } from './groundHazards';
 import { createFoundryHubLandmarksRig, type FoundryHubLandmarksRig } from './hubLandmarks';
@@ -53,6 +50,7 @@ import { computeFlickerLevels } from './lights/flickerLevels';
 import { createGlowDecals } from './lights/glowDecals';
 import { KeyLight, keyShadowReach } from './lights/keyLight';
 import { LightPool } from './lights/lightPool';
+import { neededSets } from './neededSets';
 import { createOutpostHubMount } from './outpostHubMount';
 import { PaintLayer } from './paint/paintLayer';
 import { createPointOfInterestView } from './pointOfInterestView';
@@ -91,12 +89,7 @@ export interface LevelView extends View {
   readonly tileset: TilesetSpec;
 }
 
-export { wallSurfaceFor };
-/** Surface sets a level needs: its matched floor & wall scans and the kit detail sets. */
-export function neededSets(tileset: TilesetSpec): SurfaceId[] {
-  const sets = new Set<SurfaceId>([wallSurfaceFor(tileset), floorSurfaceFor(tileset), ...COMMON_SURFACES]);
-  return [...sets].sort();
-}
+export { neededSets, wallSurfaceFor };
 
 export function createLevelView(
   ctx: ViewContext,
@@ -109,9 +102,14 @@ export function createLevelView(
   const scope: AssetScope = sector ? (`sector-${sector.id}` as AssetScope) : 'core';
   activateLevelAssets(scope, ctx.quality.tier);
   const tier = TIER[ctx.quality.tier];
+  const freezeStatic = (obj: THREE.Object3D) => {
+    obj.updateMatrix();
+    obj.matrixAutoUpdate = false;
+  };
   const group = new THREE.Group();
   group.name = 'level';
   group.visible = false;
+  freezeStatic(group);
   ctx.scene.add(group);
 
   const uniforms = createLevelUniforms();
@@ -158,7 +156,10 @@ export function createLevelView(
   air.push(createSteam(level, tier.steamVents, uniforms));
   air.push(createLitter(level, tier.litter, uniforms));
 
-  for (const m of fixtures.meshes) group.add(m);
+  for (const m of fixtures.meshes) {
+    freezeStatic(m);
+    group.add(m);
+  }
   for (const m of glow.meshes) group.add(m);
   for (const w of weather) group.add(w.mesh);
   for (const a of air) if (a.mesh) group.add(a.mesh);
@@ -200,6 +201,13 @@ export function createLevelView(
   const extraMats: THREE.Material[] = [];
   const propRevealControllers: DitherRevealController[] = [];
   let propReveal = ctx.testMode || ctx.reducedMotion ? 1 : 0;
+  const operatorScene = {
+    dt: 0,
+    player: { x: 0, z: 0 },
+    camera: ctx.camera,
+    reducedMotion: ctx.reducedMotion,
+    calm: false,
+  };
   let disposed = false;
   const pendingBreaks: string[] = [];
 
@@ -234,7 +242,9 @@ export function createLevelView(
     };
     floor = createFloor(level, maps, paint, uniforms, tier.detail, tileset, tier.chunkTiles);
     walls = createWalls(level, get(wallSurfaceFor(tileset)), tier.detail, tileset, tier.chunkTiles);
-    if (walls.mesh) finaleHall?.lowerWalls(walls.mesh.material as THREE.MeshStandardNodeMaterial);
+    if (finaleHall) {
+      for (const mat of walls.materials) finaleHall.lowerWalls(mat as THREE.MeshStandardNodeMaterial);
+    }
     kitMat = createKitMaterial(
       'props',
       { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
@@ -249,8 +259,10 @@ export function createLevelView(
     const specs = bundle.props[tileset.id];
     if (!specs) throw new Error(`No prop mapping for ${tileset.id}`);
     if (disposed || !tier.detail) return [];
+    const present = new Set<PropKind>(level.props.map((p) => p.kind));
+    const needed = specs.filter(([kind]) => present.has(kind));
     return Promise.all(
-      specs.map(async ([kind, name, height, tint]) => ({
+      needed.map(async ([kind, name, height, tint]) => ({
         kind,
         tint,
         template: await loadPropModel(name, height, scope),
@@ -291,19 +303,15 @@ export function createLevelView(
         mat.emissiveIntensity = 0.85;
       }
       mat.name = `prop-glb-${kind}`;
-      propRevealControllers.push(applyDitherReveal(mat, propReveal));
+      const revealCtrl = applyDitherReveal(mat, propReveal, { solidWhenComplete: true });
+      if (!instantReveal) propRevealControllers.push(revealCtrl);
       extraMats.push(mat);
       propOverrides[kind] = { geometry: tpl.geometry, material: mat };
     });
     props = createProps(level, kitMat, propOverrides);
     stations = createStations(level, kitMat);
-    const freezeStatic = (obj: THREE.Object3D) => {
-      obj.updateMatrix();
-      obj.matrixAutoUpdate = false;
-    };
     // The light is steeper than 45 degrees. A wall shadow travels less than its height.
     for (const m of [...floor.meshes, ...walls.meshes]) {
-      buildMeshBvh(m.geometry);
       m.geometry.computeBoundingBox();
       const bounds = m.geometry.boundingBox?.clone();
       if (bounds)
@@ -393,7 +401,7 @@ export function createLevelView(
       for (const chunk of chunks)
         chunk.mesh.layers.mask = frustum.intersectsBox(chunk.bounds) ? chunk.mask : 0;
       fixtures.setLevels(levels, frustum);
-      glow.update(levels, pool.weights);
+      glow.update(levels, pool.weights, frustum, camera.position);
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z);
       props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach, frustum);
@@ -406,17 +414,12 @@ export function createLevelView(
       }
       ctx.hubOperators = stations?.operatorAnchors;
       if (!outpostHub) ctx.hubCrew = undefined;
-      stations?.update(
-        frame.time,
-        {
-          dt: frame.dt,
-          player: observeWorld(s).players[0]?.position ?? frame.focus,
-          camera: ctx.camera,
-          reducedMotion: ctx.reducedMotion,
-          calm,
-        },
-        frustum,
-      );
+      operatorScene.dt = frame.dt;
+      operatorScene.player = observeWorld(s).players[0]?.position ?? frame.focus;
+      operatorScene.camera = ctx.camera;
+      operatorScene.reducedMotion = ctx.reducedMotion;
+      operatorScene.calm = calm;
+      stations?.update(frame.time, operatorScene, frustum);
       lightWalls?.update(uniforms.airTime.value, calm);
       outpostHub?.update(s, frame);
       contactLight?.update(s, frame);
@@ -440,6 +443,8 @@ export function createLevelView(
     },
     dispose() {
       disposed = true;
+      ctx.hubOperators = undefined;
+      ctx.hubCrew = undefined;
       offLandmarks();
       prologueMarkers?.dispose();
       contactLight?.dispose();
@@ -453,8 +458,6 @@ export function createLevelView(
       group.removeFromParent();
       restoreAtmosphere();
       takramAtmo.dispose();
-      if (floor) for (const m of floor.meshes) disposeMeshBvh(m.geometry);
-      if (walls) for (const m of walls.meshes) disposeMeshBvh(m.geometry);
       key.dispose();
       pool.dispose();
       fixtures.dispose();

@@ -14,8 +14,12 @@ import { projectTangentialSlide } from './heroLocomotion';
 
 const tmpHex = { col: 0, row: 0 };
 const tmpWorld = { x: 0, z: 0 };
+const tmpProbe = { x: 0, z: 0 };
 /** `freeSteps` of a cell without a wall beside it. */
 const ALL_FREE = 0b111111;
+const _HEX_R = HEX_R;
+const _HEX_ROW = HEX_ROW;
+const _HEX_DIRS = HEX_DIRS;
 
 let bfsQueue = new Uint32Array(0);
 let bfsSeen = new Uint32Array(0);
@@ -30,15 +34,16 @@ function blocked(nav: NavGrid, col: number, row: number): boolean {
  * Pushes a circle out of every blocked hexagonal cell around it across 4 passes.
  * Uses exact circle-vs-convex-hexagon geometry so entities glide smoothly along 60-degree
  * and 120-degree hex walls without ever getting stuck on corners.
+ * Returns `true` when `pos` is guaranteed clear of all blocked hexes without needing recovery.
  */
-function resolvePasses(nav: NavGrid, pos: { x: number; z: number }, r: number): void {
-  const ring2 = r > HEX_R;
-  const span = ring2 ? Math.ceil((r + HEX_R) / HEX_ROW) : 1;
+function resolvePasses(nav: NavGrid, pos: { x: number; z: number }, r: number): boolean {
+  const ring2 = r > _HEX_R;
+  const span = ring2 ? Math.ceil((r + _HEX_R) / _HEX_ROW) : 1;
   for (let pass = 0; pass < 4; pass++) {
     const { col, row } = worldToHex(pos.x, pos.z, tmpHex);
     const inWall = blocked(nav, col, row);
     const free = ring2 ? 0 : freeSteps(nav, col, row);
-    if (!ring2 && !inWall && free === ALL_FREE) return;
+    if (!ring2 && !inWall && free === ALL_FREE) return true;
     let moved = false;
 
     // Check owning hex first (in case of deep penetration).
@@ -60,7 +65,7 @@ function resolvePasses(nav: NavGrid, pos: { x: number; z: number }, r: number): 
       }
     } else {
       // Check the 6 hex neighbours directly adjacent to the owning hex.
-      const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
+      const dirs = _HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
       for (let d = 0; d < 6; d++) {
         if (free & (1 << d)) continue;
         const pair = dirs[d] as readonly [number, number];
@@ -69,8 +74,9 @@ function resolvePasses(nav: NavGrid, pos: { x: number; z: number }, r: number): 
       }
     }
 
-    if (!moved) return;
+    if (!moved) return !inWall;
   }
+  return false;
 }
 
 /**
@@ -148,7 +154,7 @@ export function recoverToNearestWalkable(nav: NavGrid, pos: { x: number; z: numb
 }
 
 function resolve(nav: NavGrid, pos: { x: number; z: number }, r: number): void {
-  resolvePasses(nav, pos, r);
+  if (resolvePasses(nav, pos, r)) return;
   const { col, row } = worldToHex(pos.x, pos.z, tmpHex);
   if (blocked(nav, col, row) || !circleFree(nav, pos.x, pos.z, r)) {
     recoverToNearestWalkable(nav, pos, r);
@@ -190,39 +196,39 @@ export function moveEnemy(
 
 /** True when a circle at this world point overlaps no blocked hex cell. */
 export function circleFree(nav: NavGrid, x: number, z: number, r: number): boolean {
-  const probe = { x, z };
   const { col, row } = worldToHex(x, z, tmpHex);
   const inWall = blocked(nav, col, row);
-  if (r <= HEX_R) {
-    if (!inWall && freeSteps(nav, col, row) === ALL_FREE) return true;
+  if (r <= _HEX_R) {
+    const free = freeSteps(nav, col, row);
+    if (!inWall && free === ALL_FREE) return true;
     if (inWall) {
       const c = hexToWorld(col, row, tmpWorld);
-      if (pushCircleOutOfHex(probe, c.x, c.z, r)) return false;
+      tmpProbe.x = x;
+      tmpProbe.z = z;
+      if (pushCircleOutOfHex(tmpProbe, c.x, c.z, r)) return false;
     }
-    const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
+    const dirs = _HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
     for (let d = 0; d < 6; d++) {
+      if (free & (1 << d)) continue;
       const pair = dirs[d] as readonly [number, number];
-      const nc = col + pair[0];
-      const nr = row + pair[1];
-      if (!blocked(nav, nc, nr)) continue;
-      const c = hexToWorld(nc, nr, tmpWorld);
-      probe.x = x;
-      probe.z = z;
-      if (pushCircleOutOfHex(probe, c.x, c.z, r)) return false;
+      const c = hexToWorld(col + pair[0], row + pair[1], tmpWorld);
+      tmpProbe.x = x;
+      tmpProbe.z = z;
+      if (pushCircleOutOfHex(tmpProbe, c.x, c.z, r)) return false;
     }
     return true;
   }
 
-  const span = Math.ceil((r + HEX_R) / HEX_ROW);
+  const span = Math.ceil((r + _HEX_R) / _HEX_ROW);
   for (let dr = -span; dr <= span; dr++) {
     for (let dc = -span; dc <= span; dc++) {
       const nc = col + dc;
       const nr = row + dr;
       if (!blocked(nav, nc, nr)) continue;
       const c = hexToWorld(nc, nr, tmpWorld);
-      probe.x = x;
-      probe.z = z;
-      if (pushCircleOutOfHex(probe, c.x, c.z, r)) return false;
+      tmpProbe.x = x;
+      tmpProbe.z = z;
+      if (pushCircleOutOfHex(tmpProbe, c.x, c.z, r)) return false;
     }
   }
   return true;

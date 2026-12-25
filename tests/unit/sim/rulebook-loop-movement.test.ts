@@ -738,7 +738,8 @@ describe('rulebook 2: player-movement — facing, turning & orb-walk', () => {
     step(sim, actions({ moveX: 1 }));
     expect(playerRec(sim).state).toBe('move');
     expect(sim.p.comboWindow).toBeGreaterThan(0);
-    // Attacking again within combo window advances to combo 1.
+    // Remaining recovery cadence still applies while moving, then attacking within combo window advances to combo 1.
+    run(sim, actions({ moveX: 1 }), 5);
     step(sim, actions({ attack: true, aimX: 15, aimZ: 12 }));
     expect(playerRec(sim).combo).toBe(1);
   });

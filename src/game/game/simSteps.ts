@@ -47,9 +47,10 @@ export function createSimSteps(deps: {
       return ok;
     },
     run(a) {
-      a.commands.push(...finaleCommands(sim, modules.narrator));
+      const finaleCmds = finaleCommands(sim, modules.narrator);
+      for (let i = 0; i < finaleCmds.length; i++) a.commands.push(finaleCmds[i] as Command);
       if (queue.length > 0) {
-        for (const cmd of queue) a.commands.push(cmd);
+        for (let i = 0; i < queue.length; i++) a.commands.push(queue[i] as Command);
         queue.length = 0;
       }
       if (a.interact && !hubAccess.openNearStation() && terminal.tryActivate()) a.interact = false;
@@ -58,7 +59,9 @@ export function createSimSteps(deps: {
       const { events, targetCleared } = session.advance(a);
       a.commands.length = 0;
       if (targetCleared) a.moveTo = null;
-      for (const e of events) {
+      for (let i = 0; i < events.length; i++) {
+        const e = events[i];
+        if (!e) continue;
         fresh.push(e);
         if (e.type === 'playerDeath') deps.persist(); // closing the game now must not undo the death
         if (e.type === 'level') onLevel(e);

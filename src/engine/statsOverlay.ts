@@ -18,8 +18,17 @@ export interface StatsOverlay {
   dispose(): void;
 }
 
-async function loadStats(renderer: THREE.WebGPURenderer): Promise<Stats> {
+interface LoadedStats {
+  stats: Stats;
+  restoreRenderer(): void;
+}
+
+async function loadStats(
+  renderer: THREE.WebGPURenderer,
+  isDisposed: () => boolean,
+): Promise<LoadedStats | null> {
   const { default: StatsGl } = await import('stats-gl');
+  if (isDisposed()) return null;
   const stats = new StatsGl({
     trackGPU: true,
     trackHz: false,
@@ -33,10 +42,29 @@ async function loadStats(renderer: THREE.WebGPURenderer): Promise<Stats> {
     minimal: false,
     mode: 0,
   });
+  if (isDisposed()) {
+    stats.dispose();
+    return null;
+  }
+  const info = (renderer as { info?: { reset?: () => void } }).info;
+  const originalReset = info?.reset;
+  let patchedReset: (() => void) | undefined;
   try {
-    stats.init(renderer as never);
+    await stats.init(renderer as never);
+    if (info && info.reset !== originalReset) patchedReset = info.reset;
   } catch {
     // WebGL fallback or headless context without timer queries still tracks FPS & CPU.
+  }
+  const restoreRenderer = (): void => {
+    if (info && patchedReset && info.reset === patchedReset && originalReset) {
+      info.reset = originalReset;
+    }
+    patchedReset = undefined;
+  };
+  if (isDisposed()) {
+    restoreRenderer();
+    stats.dispose();
+    return null;
   }
   Object.assign(stats.dom.style, {
     position: 'fixed',
@@ -48,7 +76,7 @@ async function loadStats(renderer: THREE.WebGPURenderer): Promise<Stats> {
     opacity: '0.88',
     pointerEvents: 'auto',
   });
-  return stats;
+  return { stats, restoreRenderer };
 }
 
 export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: boolean): StatsOverlay {
@@ -68,7 +96,7 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
   let alpha = 1;
   let disposed = false;
   let noteText = 'res 100%';
-  let shown: { stats: Stats; note: HTMLElement } | null = null;
+  let shown: { stats: Stats; note: HTMLElement; restoreRenderer: () => void } | null = null;
 
   const applyVisible = (): void => {
     if (!shown) return;
@@ -77,15 +105,21 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
   };
 
   // Not needed to start the game, so it stays out of the boot chunk.
-  void loadStats(renderer).then((stats) => {
-    if (disposed) return;
+  void loadStats(renderer, () => disposed).then((loaded) => {
+    if (!loaded) return;
+    if (disposed) {
+      loaded.restoreRenderer();
+      loaded.stats.dispose();
+      return;
+    }
+    const { stats, restoreRenderer } = loaded;
     const note = document.createElement('div');
     note.style.cssText = 'font: 10px monospace; color: #18e0d0; padding: 2px 4px; align-self: center;';
     note.textContent = noteText;
     stats.dom.appendChild(note);
     stats.dom.dataset.testid = 'stats-overlay';
     document.body.appendChild(stats.dom);
-    shown = { stats, note };
+    shown = { stats, note, restoreRenderer };
     applyVisible();
   });
 
@@ -105,6 +139,7 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
       if (shown) shown.note.textContent = text;
     },
     update(opacity = 1) {
+      if (disposed) return;
       if (alpha !== opacity) {
         alpha = opacity;
         applyVisible();
@@ -112,8 +147,14 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
       if (visible) shown?.stats.update();
     },
     dispose() {
+      if (disposed) return;
       disposed = true;
-      shown?.stats.dom.remove();
+      if (!shown) return;
+      const current = shown;
+      shown = null;
+      current.restoreRenderer();
+      current.stats.dispose();
+      current.stats.dom.remove();
     },
   };
 }

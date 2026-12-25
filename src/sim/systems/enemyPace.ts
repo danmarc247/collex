@@ -2,6 +2,7 @@
 import type { Entity } from 'koota';
 import type { EnemyAnim } from '../world/traits';
 import { enemyActionSpeedMult, enemyMoveSpeedMult } from './ailmentCombos';
+import { getWorldState } from './ailmentCombos/state';
 import type { SimInternal } from './internal';
 
 /** Whether a timer slowed to `mult` of its speed advances in this step. */
@@ -24,6 +25,11 @@ export function advanceSlowed(
   E: { state: EnemyAnim; stateSteps: number; attackCooldown: number },
   tick: number,
 ): number {
+  if (!getWorldState(sim).enemies.has(e)) {
+    E.stateSteps++;
+    if (E.attackCooldown > 0) E.attackCooldown--;
+    return 1;
+  }
   const advances = advancesAt(enemyActionSpeedMult(sim, e), tick);
   if (E.state === 'windup' || E.state === 'strike' || advances) E.stateSteps++;
   if (E.attackCooldown > 0 && advances) E.attackCooldown--;

@@ -3,7 +3,7 @@
  * (OpenSpec change sector4-hub-and-bleached-space, design.md). The special behaviour of their enemies and
  * their hazards live elsewhere.
  */
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import { getSectorModule, registerSectorStepHandler } from '../content/registry';
 import { TILESET_ECOLOGIES } from '../enemies';
 import { buildLevel, type Level } from '../level';
@@ -159,8 +159,15 @@ function spawnZoneBoss(sim: SimInternal, { zone, descent }: LateSectorRun): Enti
   return boss;
 }
 
-const isAlive = (sim: SimInternal, e: Entity): boolean =>
-  sim.world.has(e) && e.has(Enemy) && (e.get(Health)?.hp ?? 0) > 0;
+const isAlive = (
+  sim: SimInternal,
+  e: Entity,
+  healthStore?: ReturnType<typeof getStore<typeof Health>> | null,
+): boolean =>
+  sim.world.has(e) &&
+  e.has(Enemy) &&
+  e.has(Health) &&
+  ((healthStore ?? getStore(sim.world, Health)).hp[(e as number) & 0xfffff] as number) > 0;
 
 function finishZone(sim: SimInternal, { zone, descent, boss }: LateSectorRun): void {
   const events = onFinalFloorBossDefeated(descent);
@@ -182,18 +189,42 @@ export function lateSectorStep(sim: SimInternal, sectorId: LateSectorId): void {
     return;
   }
   const { descent } = active;
-  const player = playerPos(sim);
+  const last = descent.currentFloor === descent.totalFloors;
   const before = descent.activeClearance.bossState;
-  const fallen = descent.activeClearance.hostiles.filter((h) => {
-    if (!h.alive) return false;
+  const hostiles = descent.activeClearance.hostiles;
+  let fallenIds: (number | string)[] | null = null;
+  let healthStore: ReturnType<typeof getStore<typeof Health>> | null = null;
+  let posStore: ReturnType<typeof getStore<typeof Position>> | null = null;
+  for (let i = 0; i < hostiles.length; i++) {
+    const h = hostiles[i];
+    if (!h?.alive) continue;
     const e = h.id as Entity;
-    if (!isAlive(sim, e)) return true;
-    const at = must(e.get(Position));
-    h.x = at.x;
-    h.z = at.z;
-    return false;
-  });
-  for (const h of fallen) onFloorHostileDefeated(descent, h.id, player, getCachedWalkableTiles(sim));
+    if (!sim.world.has(e) || !e.has(Enemy) || !e.has(Health)) {
+      if (!fallenIds) fallenIds = [h.id];
+      else fallenIds.push(h.id);
+      continue;
+    }
+    healthStore ??= getStore(sim.world, Health);
+    const row = (e as number) & 0xfffff;
+    if ((healthStore.hp[row] as number) <= 0) {
+      if (!fallenIds) fallenIds = [h.id];
+      else fallenIds.push(h.id);
+      continue;
+    }
+    if (e.has(Position)) {
+      posStore ??= getStore(sim.world, Position);
+      h.x = posStore.x[row] as number;
+      h.z = posStore.z[row] as number;
+    }
+  }
+  if (fallenIds) {
+    const player = playerPos(sim);
+    for (let i = 0; i < fallenIds.length; i++) {
+      const tiles =
+        last && descent.activeClearance.remainingHostiles <= 1 ? getCachedWalkableTiles(sim) : undefined;
+      onFloorHostileDefeated(descent, fallenIds[i], player, tiles);
+    }
+  }
   // The step that starts the boss warning already counts as its first tick.
   if (before === 'dormant' && descent.activeClearance.bossState === 'telegraphing') {
     descent.tick += 1;
@@ -202,10 +233,9 @@ export function lateSectorStep(sim: SimInternal, sectorId: LateSectorId): void {
 
   if (descent.floorStatus === 'boss_active') {
     active.boss ??= spawnZoneBoss(sim, active);
-    if (!isAlive(sim, active.boss)) finishZone(sim, active);
+    if (!isAlive(sim, active.boss, healthStore)) finishZone(sim, active);
   }
 
-  const last = descent.currentFloor === descent.totalFloors;
   const open = last ? descent.extractionGateOpen : descent.descentGateOpen;
   const r = run(sim.world);
   if (r.exitOpen === open) return;

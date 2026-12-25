@@ -18,11 +18,85 @@ export interface SplatShape {
   kill?: true;
 }
 
+const STAMP_SIZE = 64;
+const MAX_STAMP_CACHE = 96;
+
+/** Pre-baked soft radial brush stamps keyed by 24-bit RGB hex (10–20x faster than per-blob radial gradients). */
+export interface BrushStamps {
+  get(hex: number): HTMLCanvasElement | null;
+  dispose(): void;
+}
+
+function bakeStamp(hex: number): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = STAMP_SIZE;
+  c.height = STAMP_SIZE;
+  const g = c.getContext('2d');
+  if (!g || typeof g.createRadialGradient !== 'function') return null;
+  const half = STAMP_SIZE * 0.5;
+  const grad = g.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, cssColor(hex, 1));
+  grad.addColorStop(0.62, cssColor(hex, 0.92));
+  grad.addColorStop(1, cssColor(hex, 0));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, STAMP_SIZE, STAMP_SIZE);
+  return c;
+}
+
+/** Pre-bakes one soft radial stamp canvas per palette color and caches tinted variants up to MAX_STAMP_CACHE. */
+export function createBrushStamps(palette: readonly number[] = PAINT.colors): BrushStamps {
+  const cache = new Map<number, HTMLCanvasElement>();
+  let supported = typeof document !== 'undefined';
+  for (let i = 1; i < palette.length && supported; i++) {
+    const hex = palette[i];
+    if (hex === undefined || cache.has(hex)) continue;
+    const stamp = bakeStamp(hex);
+    if (!stamp) {
+      supported = false;
+      break;
+    }
+    cache.set(hex, stamp);
+  }
+  return {
+    get(hex: number): HTMLCanvasElement | null {
+      if (!supported) return null;
+      const existing = cache.get(hex);
+      if (existing) return existing;
+      if (cache.size >= MAX_STAMP_CACHE) {
+        const firstKey = cache.keys().next().value;
+        if (firstKey !== undefined) {
+          const old = cache.get(firstKey);
+          if (old) {
+            old.width = 1;
+            old.height = 1;
+          }
+          cache.delete(firstKey);
+        }
+      }
+      const created = bakeStamp(hex);
+      if (!created) {
+        supported = false;
+        return null;
+      }
+      cache.set(hex, created);
+      return created;
+    },
+    dispose(): void {
+      for (const c of cache.values()) {
+        c.width = 1;
+        c.height = 1;
+      }
+      cache.clear();
+    },
+  };
+}
+
 function cssColor(hex: number, alpha: number): string {
   return `rgba(${(hex >> 16) & 255},${(hex >> 8) & 255},${hex & 255},${alpha.toFixed(3)})`;
 }
 
-/** Soft-edged ellipse with a mostly solid core. */
+/** Soft-edged ellipse with a mostly solid core. Uses pre-baked stamp when provided. */
 function blob(
   g: CanvasRenderingContext2D,
   cx: number,
@@ -32,7 +106,18 @@ function blob(
   angle: number,
   hex: number,
   alpha: number,
+  stamps?: BrushStamps,
 ): void {
+  const stamp = stamps?.get(hex);
+  if (stamp) {
+    g.save();
+    g.translate(cx, cy);
+    if (angle !== 0) g.rotate(angle);
+    g.globalAlpha = alpha;
+    g.drawImage(stamp, -rx, -ry, rx * 2, ry * 2);
+    g.restore();
+    return;
+  }
   g.save();
   g.translate(cx, cy);
   g.rotate(angle);
@@ -59,6 +144,7 @@ function smear(
   hex: number,
   alpha: number,
   rng: ViewRng,
+  stamps?: BrushStamps,
 ): void {
   const steps = Math.max(4, Math.ceil(len / Math.max(w * 0.35, 1)));
   const c = Math.cos(angle);
@@ -69,7 +155,7 @@ function smear(
     const px = x0 + c * len * t - s * wobble;
     const py = y0 + s * len * t + c * wobble;
     const r = w * (1 - t * 0.85) * (0.8 + rng() * 0.4);
-    blob(g, px, py, r * 1.4, r, angle, hex, alpha * (1 - t * 0.5));
+    blob(g, px, py, r * 1.4, r, angle, hex, alpha * (1 - t * 0.5), stamps);
   }
 }
 
@@ -101,13 +187,14 @@ function killBrush(
   angle: number,
   hex: number,
   rng: ViewRng,
+  stamps?: BrushStamps,
 ) {
   const pigment = tint(hex, 0.94 + 0.12 * rng());
   g.rotate(angle);
-  blob(g, 0, 0, r, 0.8 * r, 0, pigment, 0.92);
+  blob(g, 0, 0, r, 0.8 * r, 0, pigment, 0.92, stamps);
   for (const side of [-1, 1]) {
     const size = r * (0.45 + rng() * 0.15);
-    blob(g, 0.6 * r, side * 0.35 * r * rng(), size, size, 0, pigment, 0.92);
+    blob(g, 0.6 * r, side * 0.35 * r * rng(), size, size, 0, pigment, 0.92, stamps);
   }
   const w = 0.55 * r;
   g.fillStyle = cssColor(pigment, 0.92);
@@ -119,26 +206,42 @@ function killBrush(
   g.closePath();
   g.fill();
   bristles(g, len, w, hex, rng);
-  blob(g, 0.2 * r, 0, r * 0.6, r * 0.125, 0, tint(hex, 0.5), 0.35);
+  blob(g, 0.2 * r, 0, r * 0.6, r * 0.125, 0, tint(hex, 0.5), 0.35, stamps);
   for (let i = 0; i < PAINT.drips; i++) {
     const a = (rng() - 0.5) * 1.1;
     const d = r * (1.2 + 1.6 * rng());
     const dr = r * (0.08 + 0.14 * rng());
     const x = Math.cos(a) * d,
       y = Math.sin(a) * d;
-    blob(g, x, y, dr * 1.6, dr, a, pigment, 0.95);
-    blob(g, x - 1.6 * dr * Math.cos(a), y - 1.6 * dr * Math.sin(a), dr * 2, dr * 0.7, a, pigment, 0.7);
+    blob(g, x, y, dr * 1.6, dr, a, pigment, 0.95, stamps);
+    blob(
+      g,
+      x - 1.6 * dr * Math.cos(a),
+      y - 1.6 * dr * Math.sin(a),
+      dr * 2,
+      dr * 0.7,
+      a,
+      pigment,
+      0.7,
+      stamps,
+    );
   }
   for (let i = 0; i < PAINT.speckles; i++) {
     const a = (rng() - 0.5) * 2.2;
     const d = r * (0.65 + 2.4 * rng());
     const size = 0.5 + rng();
-    blob(g, d * Math.cos(a), d * Math.sin(a), size, size, 0, pigment, 0.85);
+    blob(g, d * Math.cos(a), d * Math.sin(a), size, size, 0, pigment, 0.85, stamps);
   }
 }
 
 /** Thrown paint. */
-export function drawSplat(g: CanvasRenderingContext2D, ppm: number, shape: SplatShape, hex: number): void {
+export function drawSplat(
+  g: CanvasRenderingContext2D,
+  ppm: number,
+  shape: SplatShape,
+  hex: number,
+  stamps?: BrushStamps,
+): void {
   const rng = viewRng(seedOf(shape.x, shape.z, shape.angle, shape.radius));
   const cx = shape.x * ppm;
   const cy = shape.z * ppm;
@@ -146,7 +249,7 @@ export function drawSplat(g: CanvasRenderingContext2D, ppm: number, shape: Splat
   if (shape.kill) {
     g.save();
     g.translate(cx, cy);
-    killBrush(g, r, shape.streak * ppm, shape.angle, hex, rng);
+    killBrush(g, r, shape.streak * ppm, shape.angle, hex, rng, stamps);
     g.restore();
     return;
   }
@@ -161,7 +264,7 @@ export function drawSplat(g: CanvasRenderingContext2D, ppm: number, shape: Splat
     const lr = r * (0.45 + rng() * 0.5);
     const px = cx + c * along - s * across;
     const py = cy + s * along + c * across;
-    blob(g, px, py, lr * 1.4, lr * 0.82, shape.angle + (rng() - 0.5) * 0.8, hex, 0.95);
+    blob(g, px, py, lr * 1.4, lr * 0.82, shape.angle + (rng() - 0.5) * 0.8, hex, 0.95, stamps);
     // Dry-brush scraped pigment slash + contrasting chalk-white / black expressionist flecks.
     g.save();
     g.translate(px, py);
@@ -179,7 +282,7 @@ export function drawSplat(g: CanvasRenderingContext2D, ppm: number, shape: Splat
 
   if (shape.streak > 0) {
     const heading = shape.angle + (rng() - 0.5) * 0.15;
-    smear(g, cx, cy, heading, shape.streak * ppm, r * 0.55, hex, 0.9, rng);
+    smear(g, cx, cy, heading, shape.streak * ppm, r * 0.55, hex, 0.9, rng, stamps);
     g.save();
     g.translate(cx, cy);
     g.rotate(heading);
@@ -194,8 +297,8 @@ export function drawSplat(g: CanvasRenderingContext2D, ppm: number, shape: Splat
     const dr = r * (0.08 + rng() * 0.14);
     const px = cx + Math.cos(a) * d;
     const py = cy + Math.sin(a) * d;
-    blob(g, px, py, dr * 1.6, dr, a, hex, 0.95);
-    smear(g, px, py, a + Math.PI, dr * 4, dr * 0.6, hex, 0.7, rng);
+    blob(g, px, py, dr * 1.6, dr, a, hex, 0.95, stamps);
+    smear(g, px, py, a + Math.PI, dr * 4, dr * 0.6, hex, 0.7, rng, stamps);
   }
 
   // Speckle spray, mostly forward.
@@ -203,12 +306,19 @@ export function drawSplat(g: CanvasRenderingContext2D, ppm: number, shape: Splat
     const a = shape.angle + (rng() - 0.5) * 2.2;
     const d = r * (0.9 + rng() * 2.4);
     const sr = Math.max(0.6, r * (0.02 + rng() * 0.06));
-    blob(g, cx + Math.cos(a) * d, cy + Math.sin(a) * d, sr, sr, 0, hex, 0.85);
+    blob(g, cx + Math.cos(a) * d, cy + Math.sin(a) * d, sr, sr, 0, hex, 0.85, stamps);
   }
 }
 
 /** Foam: pale, irregular, low-coverage clumps (extinguisher, slurry). */
-export function drawFoam(g: CanvasRenderingContext2D, ppm: number, x: number, z: number, hex: number): void {
+export function drawFoam(
+  g: CanvasRenderingContext2D,
+  ppm: number,
+  x: number,
+  z: number,
+  hex: number,
+  stamps?: BrushStamps,
+): void {
   const rng = viewRng(seedOf(x, z, 7));
   const cx = x * ppm;
   const cy = z * ppm;
@@ -226,6 +336,7 @@ export function drawFoam(g: CanvasRenderingContext2D, ppm: number, x: number, z:
       a,
       hex,
       0.55 + rng() * 0.2,
+      stamps,
     );
   }
 }

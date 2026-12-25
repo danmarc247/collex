@@ -80,10 +80,13 @@ export function createPortalVortex(level: Level, u: LevelUniforms, tileset: Tile
   mesh.name = 'portal-vortex';
   mesh.position.set(target.x, 0.045, target.z);
   mesh.renderOrder = 3;
+  mesh.updateMatrix();
+  mesh.matrixAutoUpdate = false;
 
   return {
     mesh,
     dispose() {
+      mesh.removeFromParent();
       geo.dispose();
       mat.dispose();
     },

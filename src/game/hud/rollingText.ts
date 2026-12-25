@@ -12,13 +12,16 @@ export function createRollingText(el: HTMLElement): RollingText {
   let target: number | null = null;
   let shown = 0;
   let settled = '';
+  let lastFormat: ((shown: number) => string) | null = null;
   return {
     set(value, format = whole) {
+      if (value === target && format === lastFormat) return;
       const text = format(value);
       if (value === target && text === settled) return;
       const first = target === null;
       target = value;
       settled = text;
+      lastFormat = format;
       rollCounter(el, first ? value : shown, value, {
         format: (v) => {
           shown = v;

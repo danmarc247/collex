@@ -16,7 +16,8 @@ import { Run } from '../world/traits';
 import { type FinaleGateCondition, finaleGateMissing } from './finale';
 import { enterFinale } from './finaleRuntime';
 import { isPostFinaleFreeroam, resolveHubDepth } from './flowState';
-import { must } from './internal';
+import { must, type SimInternal } from './internal';
+import { inActivePrologue } from './prologueStep';
 
 /** What only the story knows about the way to the finale. */
 export interface FinaleStory {
@@ -40,6 +41,7 @@ export function isOutpostOpen(sim: Sim, depth: number): boolean {
 
 /** True when `travel_hub` may lead there: an open outpost, or one the player is at or past right now. */
 export function mayTravelToHub(sim: Sim, hubId: string): boolean {
+  if (inActivePrologue(sim as SimInternal)) return false;
   if (hubId === 'projection_sanctuary') return true;
   const depth = resolveHubDepth(hubId, 0);
   if (depth === 0) return false;
@@ -55,19 +57,19 @@ export function deployRegisteredZone(sim: Sim, zoneId: string, options?: Deploym
   return getSectorModule(zone.sectorId)?.travel?.deploy(sim, zoneId, options) ?? false;
 }
 
-/** Normal commands can only deploy from the registered home outpost. */
-export function deployZoneFromGate(sim: Sim, zoneId: string, floorIndex?: number): boolean {
+/** Normal commands can only deploy from the registered home outpost, resuming saved checkpoints. */
+export function deployZoneFromGate(sim: Sim, zoneId: string): boolean {
   const r = must(sim.world.get(Run));
   const zone = getZoneModule(zoneId);
   if (!zone || r.scene !== 'hub' || r.flow !== 'playing' || sectorAtDepth(r.depth)?.id !== zone.sectorId)
     return false;
-  return deployRegisteredZone(sim, zoneId, { floorIndex });
+  return deployRegisteredZone(sim, zoneId);
 }
 
 /** What keeps the gate to the finale shut; empty when it is open. */
 export function finaleMissing(sim: Sim, story: FinaleStory): FinaleGateCondition[] {
   return finaleGateMissing({
-    freeRoam: story.freeRoam === true || isPostFinaleFreeroam(sim),
+    freeRoam: isPostFinaleFreeroam(sim) || story.freeRoam === true,
     level: must(sim.world.get(Run)).level,
     zonesCleared: getSectorModule('sector5')?.getHudSummary(sim).clearedZones ?? [],
     chapter15Told: story.chapter15Told,
@@ -79,9 +81,17 @@ export function finaleMissing(sim: Sim, story: FinaleStory): FinaleGateCondition
 export function deployFinale(sim: Sim, story: FinaleStory): boolean {
   const r = must(sim.world.get(Run));
   if (r.scene !== 'hub' || r.depth !== 4 || r.flow !== 'playing') return false;
-  if (finaleMissing(sim, story).length > 0) return false;
+  const freeRoam = isPostFinaleFreeroam(sim);
+  const missing = finaleGateMissing({
+    freeRoam,
+    level: r.level,
+    zonesCleared: getSectorModule('sector5')?.getHudSummary(sim).clearedZones ?? [],
+    chapter15Told: story.chapter15Told,
+    knowledge: story.knowledge,
+  });
+  if (missing.length > 0) return false;
   enterFinale(sim, {
-    freeRoam: story.freeRoam === true || isPostFinaleFreeroam(sim),
+    freeRoam,
     chapterTold: story.chapterTold === true,
     sovereignRisen: story.sovereignRisen === true,
   });

@@ -28,13 +28,17 @@ export async function exportSaveBackup(rosterStorage?: RosterStorageLike | null)
 }
 
 function parseCharacter(raw: unknown, slot: number): StoredCharacter {
-  const c = (raw ?? {}) as Partial<StoredCharacter>;
-  const save = c.save ?? null;
-  const story = c.story ?? null;
-  if ((save !== null && !parseSave(save)) || (story !== null && typeof story !== 'string')) {
+  if (raw !== null && raw !== undefined && (typeof raw !== 'object' || Array.isArray(raw))) {
     throw new BackupError(`SAVE OF SLOT ${slot + 1} IS DAMAGED // NOTHING CHANGED`);
   }
-  return { save, story };
+  const c = (raw ?? {}) as Partial<StoredCharacter>;
+  const rawSave = c.save ?? null;
+  const story = c.story ?? null;
+  const parsedSave = rawSave === null ? null : parseSave(rawSave);
+  if ((rawSave !== null && !parsedSave) || (story !== null && typeof story !== 'string')) {
+    throw new BackupError(`SAVE OF SLOT ${slot + 1} IS DAMAGED // NOTHING CHANGED`);
+  }
+  return { save: parsedSave, story };
 }
 
 /**

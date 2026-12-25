@@ -3,19 +3,20 @@
  * shots, a ground zone, a buff. Gone with the level and on death, never saved. Spec: skill-kinds.
  */
 
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import type { SkillId } from '../../core';
 import type { Stats } from '../../items';
 import type { Level } from '../../level';
 import { TAU } from '../../math/angles';
 import { Paint } from '../../world/events';
 import { lineOfSight } from '../../world/nav';
+import { Q_ENEMY_POS_BODY, Q_PROJ_POS_VEL } from '../../world/queries';
 import type { Sim } from '../../world/sim';
 import { Body, Enemy, Facing, Position, Projectile, Velocity } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 import { splatBlob } from '../paint';
 import { damagePropsInArc } from '../props';
-import { syncBoost } from './boost';
+import { EMPTY_BOOST, syncBoost } from './boost';
 import { SKILL_DEFS } from './definitions.data';
 import { applyEnemySkillHit, applyProvingSkillHit } from './hit';
 import { maxWallFreeRange } from './reach';
@@ -63,9 +64,21 @@ function keep(sim: SimInternal, effects: LastingEffect[]): void {
 }
 
 function boostNow(sim: SimInternal): void {
-  const bonus: Stats = {};
-  for (const e of getLastingEffects(sim)) Object.assign(bonus, SKILL_DEFS[e.skillId].boost);
-  syncBoost(sim, bonus);
+  const effects = getLastingEffects(sim);
+  if (effects.length === 0) {
+    syncBoost(sim, EMPTY_BOOST);
+    return;
+  }
+  let bonus: Stats | null = null;
+  for (let i = 0; i < effects.length; i++) {
+    const ef = effects[i];
+    const b = ef ? SKILL_DEFS[ef.skillId].boost : undefined;
+    if (b) {
+      bonus ??= {};
+      Object.assign(bonus, b);
+    }
+  }
+  syncBoost(sim, bonus ?? EMPTY_BOOST);
 }
 
 /** The first active step of a lasting skill. `angle` and the distance come from the cast. */
@@ -107,18 +120,28 @@ export function beginLasting(
 /** Hits everything in the circle that no wall shields. */
 function hitCircle(sim: SimInternal, effect: LastingEffect, def: SkillDef, out: SkillEvent[]): void {
   effect.hitEntities = [];
-  for (const e of [...sim.world.query(Enemy, Position, Body)]) {
-    // A kill earlier in this loop can take others with it.
-    const p = sim.world.has(e) && e.has(Enemy) ? e.get(Position) : undefined;
-    const body = p && e.get(Body);
-    if (!p || !body) continue;
-    const dx = p.x - effect.x;
-    const dz = p.z - effect.z;
-    const d = Math.hypot(dx, dz);
-    if (d > effect.radius + body.radius) continue;
-    if (!lineOfSight(sim.nav, sim.level, effect.x, effect.z, p.x, p.z)) continue;
-    const len = d || 1;
-    applyEnemySkillHit(sim, effect, effect.slot, def, e, effect.damage, dx / len, dz / len, out);
+  const enemies = sim.world.query(Q_ENEMY_POS_BODY);
+  if (enemies.length > 0) {
+    const posStore = getStore(sim.world, Position);
+    const bodyStore = getStore(sim.world, Body);
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i] as Entity;
+      // A kill earlier in this loop can take others with it.
+      if (!sim.world.has(e) || !e.has(Enemy) || !e.has(Position) || !e.has(Body)) continue;
+      const row = (e as number) & 0xfffff;
+      const px = posStore.x[row] as number;
+      const pz = posStore.z[row] as number;
+      const reach = effect.radius + (bodyStore.radius[row] as number);
+      const dx = px - effect.x;
+      if (Math.abs(dx) > reach) continue;
+      const dz = pz - effect.z;
+      if (Math.abs(dz) > reach) continue;
+      const d = Math.hypot(dx, dz);
+      if (d > reach) continue;
+      if (!lineOfSight(sim.nav, sim.level, effect.x, effect.z, px, pz)) continue;
+      const len = d || 1;
+      applyEnemySkillHit(sim, effect, effect.slot, def, e, effect.damage, dx / len, dz / len, out);
+    }
   }
   for (const target of sim.provingBay?.targets ?? []) {
     if (Math.hypot(target.x - effect.x, target.z - effect.z) > effect.radius + target.radius) continue;
@@ -166,12 +189,20 @@ function sendBack(sim: SimInternal, shot: Entity, effect: LastingEffect, def: Sk
 }
 
 function guard(sim: SimInternal, effect: LastingEffect, def: SkillDef): void {
-  for (const shot of [...sim.world.query(Projectile, Position, Velocity)]) {
-    const pr = must(shot.get(Projectile));
-    if (pr.fromPlayer || pr.kind === 'canister') continue;
-    const p = must(shot.get(Position));
-    if (Math.hypot(p.x - effect.x, p.z - effect.z) <= effect.radius + pr.radius)
-      sendBack(sim, shot, effect, def);
+  const shots = sim.world.query(Q_PROJ_POS_VEL);
+  if (shots.length === 0) return;
+  const projStore = getStore(sim.world, Projectile);
+  const posStore = getStore(sim.world, Position);
+  for (let i = 0; i < shots.length; i++) {
+    const shot = shots[i] as Entity;
+    const row = (shot as number) & 0xfffff;
+    if (projStore.fromPlayer[row] || projStore.kind[row] === 'canister') continue;
+    const reach = effect.radius + (projStore.radius[row] as number);
+    const dx = (posStore.x[row] as number) - effect.x;
+    if (Math.abs(dx) > reach) continue;
+    const dz = (posStore.z[row] as number) - effect.z;
+    if (Math.abs(dz) > reach) continue;
+    if (dx * dx + dz * dz <= reach * reach) sendBack(sim, shot, effect, def);
   }
 }
 
@@ -202,5 +233,5 @@ export function lastingStep(sim: SimInternal, out: SkillEvent[]): void {
 
 export function clearLasting(sim: SimInternal): void {
   keep(sim, []);
-  syncBoost(sim, {});
+  syncBoost(sim, EMPTY_BOOST);
 }

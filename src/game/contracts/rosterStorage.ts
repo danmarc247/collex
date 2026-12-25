@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createRng, deriveSeed } from '../../sim/core';
 import { starterInventory } from '../../sim/items';
 import { type ExtendedSaveData, parseSave, SAVE_VERSION } from '../../sim/save';
+import { CurrencyCount, MAX_CURRENCY } from '../../sim/save/schemas/inventory';
 import { CHASSIS_PROFILE_IDS, type ChassisProfileId, ChassisProfileIdSchema } from '../../sim/systems';
 import { getDefaultLocalStorage } from './browserStorage';
 
@@ -114,9 +115,9 @@ const RosterEnvelopeSchema = z
   });
 
 export const SharedAccountLedgerSchema: z.ZodType<SharedAccountLedger> = z.object({
-  sharedScrip: z.number().int().min(0),
-  sharedTape: z.number().int().min(0),
-  sharedRedactions: z.number().int().min(0),
+  sharedScrip: CurrencyCount,
+  sharedTape: CurrencyCount,
+  sharedRedactions: CurrencyCount,
   unlockedCodexIds: z.array(z.string().trim().min(1).max(128)).max(MAX_UNLOCKED_CODEX_IDS),
 });
 
@@ -146,28 +147,20 @@ function normalizeCallsign(raw: string | undefined): string {
 }
 
 function normalizeChassisProfile(profile: ChassisProfileId | undefined): ChassisProfileId {
-  if (profile && CHASSIS_PROFILE_IDS.includes(profile)) {
-    return profile;
-  }
-  return DEFAULT_CHASSIS_PROFILE;
+  return profile && CHASSIS_PROFILE_IDS.includes(profile) ? profile : DEFAULT_CHASSIS_PROFILE;
 }
 
 function normalizeActiveSlotIndex(
   slots: readonly (CharacterSlot | null)[],
   candidate: number | null,
 ): number | null {
-  if (isValidSlotIndex(candidate) && slots[candidate] !== null) {
-    return candidate;
-  }
+  if (isValidSlotIndex(candidate) && slots[candidate] !== null) return candidate;
   const firstOccupied = slots.findIndex((s) => s !== null);
   return firstOccupied >= 0 ? firstOccupied : null;
 }
 
 function cloneSlot(slot: CharacterSlot): CharacterSlot {
-  return {
-    ...slot,
-    saveData: slot.saveData ? structuredClone(slot.saveData) : null,
-  };
+  return { ...slot, saveData: slot.saveData ? structuredClone(slot.saveData) : null };
 }
 
 function normalizeRosterShape(roster: CharacterRosterState): CharacterRosterState {
@@ -189,15 +182,12 @@ function normalizeRosterShape(roster: CharacterRosterState): CharacterRosterStat
 
 /** Creates an empty 6-slot roster state. */
 export function createEmptyRoster(schemaWarning?: string): CharacterRosterState {
-  const state: CharacterRosterState = {
+  return {
     schemaVersion: ROSTER_SCHEMA_VERSION,
     activeSlotIndex: null,
     slots: Array.from({ length: MAX_CHARACTER_SLOTS }, () => null),
+    ...(schemaWarning ? { schemaWarning } : {}),
   };
-  if (schemaWarning) {
-    state.schemaWarning = schemaWarning;
-  }
-  return state;
 }
 
 /** Builds a valid initial SaveData payload for a newly created operative slot. */
@@ -231,43 +221,64 @@ export function rosterExists(storage?: RosterStorageLike | null): boolean {
   }
 }
 
-/** Loads the 6-slot roster from localStorage (Node/SSR safe and resilient to corrupt payloads). */
-export function loadRoster(storage?: RosterStorageLike | null): CharacterRosterState {
-  const target = storage === undefined ? getDefaultLocalStorage() : storage;
-  if (!target) {
-    return createEmptyRoster();
-  }
+const rosterCache = new WeakMap<RosterStorageLike, { raw: string; state: CharacterRosterState }>();
+let storageListenerBound = false;
+function ensureRosterStorageListener(): void {
+  if (storageListenerBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function')
+    return;
+  storageListenerBound = true;
+  window.addEventListener('storage', (e: StorageEvent) => {
+    if (e.key !== null && e.key !== ROSTER_STORAGE_KEY) return;
+    const def = getDefaultLocalStorage();
+    if (def) rosterCache.delete(def);
+  });
+}
 
+/** Fast read-only cached roster lookup keyed on the raw storage string (zero structuredClone). */
+export function readRosterReadonly(storage?: RosterStorageLike | null): Readonly<CharacterRosterState> {
+  const target = storage === undefined ? getDefaultLocalStorage() : storage;
+  if (!target) return createEmptyRoster();
+  ensureRosterStorageListener();
   let raw: string | null = null;
   try {
     raw = target.getItem(ROSTER_STORAGE_KEY);
   } catch {
     return createEmptyRoster();
   }
-
   if (raw === null || raw.trim() === '') {
+    rosterCache.delete(target);
     return createEmptyRoster();
   }
-
+  const hit = rosterCache.get(target);
+  if (hit && hit.raw === raw) return hit.state;
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(raw);
   } catch {
     return createEmptyRoster('Corrupted roster data detected; initialized clean 6-slot roster.');
   }
-
   const parsed = RosterEnvelopeSchema.safeParse(parsedJson);
   if (!parsed.success) {
     return createEmptyRoster('Incompatible roster schema version detected; safe reset ready.');
   }
+  const slots = parsed.data.slots;
+  const state: CharacterRosterState = {
+    schemaVersion: ROSTER_SCHEMA_VERSION,
+    activeSlotIndex: normalizeActiveSlotIndex(slots, parsed.data.activeSlotIndex),
+    slots,
+  };
+  rosterCache.set(target, { raw, state });
+  return state;
+}
 
-  const slots = parsed.data.slots.map((slot) => (slot ? cloneSlot(slot) : null));
-  const activeSlotIndex = normalizeActiveSlotIndex(slots, parsed.data.activeSlotIndex);
-
+/** Loads the 6-slot roster from localStorage (Node/SSR safe and resilient to corrupt payloads). */
+export function loadRoster(storage?: RosterStorageLike | null): CharacterRosterState {
+  const cached = readRosterReadonly(storage);
   return {
     schemaVersion: ROSTER_SCHEMA_VERSION,
-    activeSlotIndex,
-    slots,
+    activeSlotIndex: cached.activeSlotIndex,
+    slots: cached.slots.map((slot) => (slot ? cloneSlot(slot) : null)),
+    ...(cached.schemaWarning ? { schemaWarning: cached.schemaWarning } : {}),
   };
 }
 
@@ -279,9 +290,11 @@ function persistRoster(
   const target = storage === undefined ? getDefaultLocalStorage() : storage;
   if (target) {
     try {
-      target.setItem(ROSTER_STORAGE_KEY, JSON.stringify(normalized));
+      const raw = JSON.stringify(normalized);
+      target.setItem(ROSTER_STORAGE_KEY, raw);
+      rosterCache.set(target, { raw, state: normalizeRosterShape(normalized) });
     } catch {
-      // Blocked storage or quota exceeded: keep operating cleanly in memory.
+      rosterCache.delete(target);
     }
   }
   return normalized;
@@ -293,7 +306,7 @@ export function saveRoster(
   storage?: RosterStorageLike | null,
 ): CharacterRosterState {
   const normalized = normalizeRosterShape(roster);
-  const existing = loadRoster(storage);
+  const existing = readRosterReadonly(storage);
   const mergedSlots = normalized.slots.map((slot, idx) => {
     const prev = existing.slots[idx];
     // Preserve `fresh: false` if an earlier storeSave() already persisted a save for this same
@@ -425,15 +438,12 @@ export function getActiveSlot(roster: CharacterRosterState): CharacterSlot | nul
 
 /** Loads the persisted roster and returns the active slot index (0..5), or null when none is active. */
 export function getActiveRosterSlotIndex(storage?: RosterStorageLike | null): number | null {
-  return loadRoster(storage).activeSlotIndex;
+  return readRosterReadonly(storage).activeSlotIndex;
 }
 
 /** Returns true when the given slot exists in the persisted roster and is marked freshly created. */
 export function isSlotFreshlyCreated(slotIndex: number, storage?: RosterStorageLike | null): boolean {
-  if (!isValidSlotIndex(slotIndex)) {
-    return false;
-  }
-  return loadRoster(storage).slots[slotIndex]?.fresh === true;
+  return isValidSlotIndex(slotIndex) && readRosterReadonly(storage).slots[slotIndex]?.fresh === true;
 }
 
 function setSlotFresh(
@@ -442,7 +452,7 @@ function setSlotFresh(
   storage?: RosterStorageLike | null,
 ): CharacterRosterState {
   assertValidSlotIndex(slotIndex);
-  const roster = loadRoster(storage);
+  const roster = readRosterReadonly(storage);
   const slot = roster.slots[slotIndex];
   if (!slot || (slot.fresh === true) === fresh) return roster;
   const slots = roster.slots.map((entry, i) => (i === slotIndex && entry ? { ...entry, fresh } : entry));
@@ -468,7 +478,7 @@ export function recordSlotProgress(
   storage?: RosterStorageLike | null,
 ): CharacterRosterState {
   assertValidSlotIndex(slotIndex);
-  const roster = loadRoster(storage);
+  const roster = readRosterReadonly(storage);
   const existing = roster.slots[slotIndex];
   const { unitLevel, sectorClearedCount } = progress;
   const chassisProfile = progress.chassisProfile ?? existing?.chassisProfile ?? DEFAULT_CHASSIS_PROFILE;
@@ -524,8 +534,7 @@ export function updateActiveSlotChassisProfile(
 }
 
 function normalizeNonNegativeInt(value: number): number {
-  if (!Number.isFinite(value) || value < 0) return 0;
-  return Math.floor(value);
+  return !Number.isFinite(value) || value < 0 ? 0 : Math.min(MAX_CURRENCY, Math.floor(value));
 }
 
 function normalizeAccountLedger(ledger: SharedAccountLedger): SharedAccountLedger {
@@ -549,45 +558,28 @@ function normalizeAccountLedger(ledger: SharedAccountLedger): SharedAccountLedge
 
 /** Creates an empty account-wide shared ledger. */
 export function createEmptyAccountLedger(): SharedAccountLedger {
-  return {
-    sharedScrip: 0,
-    sharedTape: 0,
-    sharedRedactions: 0,
-    unlockedCodexIds: [],
-  };
+  return { sharedScrip: 0, sharedTape: 0, sharedRedactions: 0, unlockedCodexIds: [] };
 }
 
 /** Loads the account-wide shared ledger from localStorage (Node/SSR safe and resilient to corrupt payloads). */
 export function loadAccountLedger(storage?: RosterStorageLike | null): SharedAccountLedger {
   const target = storage === undefined ? getDefaultLocalStorage() : storage;
-  if (!target) {
-    return createEmptyAccountLedger();
-  }
-
+  if (!target) return createEmptyAccountLedger();
   let raw: string | null = null;
   try {
     raw = target.getItem(ACCOUNT_LEDGER_STORAGE_KEY);
   } catch {
     return createEmptyAccountLedger();
   }
-
-  if (raw === null || raw.trim() === '') {
-    return createEmptyAccountLedger();
-  }
-
+  if (raw === null || raw.trim() === '') return createEmptyAccountLedger();
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(raw);
   } catch {
     return createEmptyAccountLedger();
   }
-
   const parsed = SharedAccountLedgerSchema.safeParse(parsedJson);
-  if (!parsed.success) {
-    return createEmptyAccountLedger();
-  }
-
-  return normalizeAccountLedger(parsed.data);
+  return parsed.success ? normalizeAccountLedger(parsed.data) : createEmptyAccountLedger();
 }
 
 /** Persists the account-wide shared ledger under its versioned localStorage key. */

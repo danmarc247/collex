@@ -195,6 +195,7 @@ export class CharacterRig {
   dispose(): void {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.model);
+    this.mesh.skeleton.dispose();
     this.root.removeFromParent();
   }
 }

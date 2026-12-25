@@ -39,7 +39,7 @@ export function createGroundHazards(
   };
   return {
     update(sim, events, frame, calm) {
-      foundry?.update(sim, events, frame, calm);
+      foundry?.update(sim, events, frame, calm, visible);
       if (!floor.length) return;
       for (const view of floor) view.update(sim, frame, calm, visible);
     },

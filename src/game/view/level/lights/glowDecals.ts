@@ -32,12 +32,20 @@ import type { LevelUniforms } from '../uniforms';
 
 export interface GlowPart {
   readonly meshes: THREE.Mesh[];
-  /** levels: flicker per light; real: real-light weight per light. */
-  update(levels: Float32Array, real: Float32Array): void;
+  /** levels: flicker per light; real: real-light weight per light; frustum/cameraPos cull off-screen decals. */
+  update(levels: Float32Array, real: Float32Array, frustum?: THREE.Frustum, cameraPos?: THREE.Vector3): void;
   dispose(): void;
 }
 
 const shapeFor = () => ({ frequency: WATER.puddleFrequency, rim: WATER.puddleRim });
+
+function flushQuadAttr(batch: QuadBatch, name: string, quads: number): void {
+  const attr = batch.geometry.getAttribute(name) as THREE.BufferAttribute | undefined;
+  if (!attr) return;
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(0, quads * 4 * attr.itemSize);
+  attr.needsUpdate = true;
+}
 
 export function createGlowDecals(
   level: Level,
@@ -52,19 +60,56 @@ export function createGlowDecals(
   if (n === 0) return { meshes, update() {}, dispose() {} };
 
   const defs = [
-    { name: 'aLight', size: 4 as const },
-    { name: 'aTint', size: 3 as const },
+    { name: 'aLight', size: 4 as const, dynamic: true },
+    { name: 'aTint', size: 3 as const, dynamic: true },
     { name: 'aLevel', size: 1 as const, dynamic: true },
   ];
-  const fill = (b: QuadBatch) => {
+  const lightData = new Float32Array(n * 4);
+  const tintData = new Float32Array(n * 3);
+  const poolBounds: THREE.Sphere[] = new Array(n);
+  const streakBaseLen = new Float32Array(n);
+  const streakBaseRad = new Float32Array(n);
+  {
     const c = new THREE.Color();
     level.lights.forEach((l, i) => {
       c.setHex(l.color);
       const k = Math.min(3, l.intensity);
-      b.set('aLight', i, l.x, l.y, l.z, l.radius);
-      b.set('aTint', i, c.r * k, c.g * k, c.b * k);
-      b.set('aLevel', i, 1);
+      lightData[i * 4] = l.x;
+      lightData[i * 4 + 1] = l.y;
+      lightData[i * 4 + 2] = l.z;
+      lightData[i * 4 + 3] = l.radius;
+      tintData[i * 3] = c.r * k;
+      tintData[i * 3 + 1] = c.g * k;
+      tintData[i * 3 + 2] = c.b * k;
+      poolBounds[i] = new THREE.Sphere(
+        new THREE.Vector3(l.x, 0.025, l.z),
+        l.radius * GLOW.poolScale * Math.SQRT2 + 0.5,
+      );
+      const ly = Math.max(0.2, l.y);
+      const len = GLOW.streakLength * (ly * 0.25 + 0.4);
+      const halfWidth = GLOW.streakWidth * 0.5 * (ly * 0.15 + 0.7);
+      streakBaseLen[i] = len;
+      streakBaseRad[i] = Math.hypot(len * 0.52, halfWidth) + 0.5;
     });
+  }
+  const writeLight = (b: QuadBatch, slot: number, idx: number) => {
+    const lo = idx * 4;
+    const to = idx * 3;
+    b.set(
+      'aLight',
+      slot,
+      lightData[lo] as number,
+      lightData[lo + 1] as number,
+      lightData[lo + 2] as number,
+      lightData[lo + 3] as number,
+    );
+    b.set('aTint', slot, tintData[to] as number, tintData[to + 1] as number, tintData[to + 2] as number);
+  };
+  const fill = (b: QuadBatch) => {
+    for (let i = 0; i < n; i++) {
+      writeLight(b, i, i);
+      b.set('aLevel', i, 1);
+    }
   };
 
   const corner = cornerAttr();
@@ -81,10 +126,7 @@ export function createGlowDecals(
     const v3 = sampleFloorMask(mask, level, mix(lpos, wpos, 0.8)).r;
     return smoothstep(0.15, 0.65, v1.mul(v2).mul(v3));
   };
-  const wetAt = () => {
-    const m = floorAt();
-    return puddleMask(positionWorld.xz, m.g.mul(1.4).sub(0.6), shapeFor()).mul(m.r);
-  };
+  const wetAt = (m = floorAt()) => puddleMask(positionWorld.xz, m.g.mul(1.4).sub(0.6), shapeFor()).mul(m.r);
 
   // Pools.
   const pools = new QuadBatch(n, defs);
@@ -98,7 +140,7 @@ export function createGlowDecals(
   );
   const poolUv = vec2(corner.x.add(0.5), corner.y);
   const poolFloor = floorAt();
-  const poolWet = wetAt();
+  const poolWet = wetAt(poolFloor);
   poolMat.colorNode = tint
     .mul(lvl)
     .mul(softDisc(poolUv, 2.6))
@@ -106,11 +148,13 @@ export function createGlowDecals(
     .mul(wallVis())
     .mul(poolWet.mul(1.2).add(0.6))
     .mul(GLOW.poolGain);
-  meshes.push(quadMesh(pools, poolMat, 'glow-pools'));
+  const poolMesh = quadMesh(pools, poolMat, 'glow-pools');
+  meshes.push(poolMesh);
   mats.push(poolMat);
   batches.push(pools);
 
   // Reflection streaks.
+  let streakMesh: THREE.Mesh | null = null;
   if (streaks) {
     const sb = new QuadBatch(n, defs);
     fill(sb);
@@ -133,42 +177,105 @@ export function createGlowDecals(
     const shapeAcross = float(1).sub(ax).max(0).pow(2.2);
     const shapeAlong = smoothstep(0.0, 0.18, corner.y).mul(smoothstep(1.0, 0.25, corner.y));
     mat.colorNode = tint.mul(lvl).mul(shapeAcross).mul(shapeAlong).mul(wetAt()).mul(GLOW.streakGain);
-    meshes.push(quadMesh(sb, mat, 'glow-streaks'));
+    streakMesh = quadMesh(sb, mat, 'glow-streaks');
+    meshes.push(streakMesh);
     mats.push(mat);
     batches.push(sb);
   }
 
+  const poolSlots = Int32Array.from({ length: n }, (_, i) => i);
   const poolCache = new Float32Array(n).fill(Number.NaN);
+  const streakSlots = streaks ? Int32Array.from({ length: n }, (_, i) => i) : null;
   const streakCache = streaks ? new Float32Array(n).fill(Number.NaN) : null;
+  const streakSphere = new THREE.Sphere();
 
   return {
     meshes,
-    update(levels, real) {
-      const p = pools;
-      let poolDirty = false;
+    update(levels, real, frustum, cameraPos) {
+      let poolCount = 0;
+      let poolSlotsDirty = false;
+      let poolLevelDirty = false;
       for (let i = 0; i < n; i++) {
+        if (frustum) {
+          const bound = poolBounds[i];
+          if (bound && !frustum.intersectsSphere(bound)) continue;
+        }
+        if (poolSlots[poolCount] !== i) {
+          poolSlots[poolCount] = i;
+          writeLight(pools, poolCount, i);
+          poolSlotsDirty = true;
+        }
         const w = real[i] ?? 0;
         const under = 1 - w * (1 - GLOW.poolUnderReal);
         const next = Math.fround((levels[i] ?? 1) * under);
-        if (poolCache[i] !== next) {
-          poolCache[i] = next;
-          p.set('aLevel', i, next);
-          poolDirty = true;
+        if (poolCache[poolCount] !== next) {
+          poolCache[poolCount] = next;
+          pools.set('aLevel', poolCount, next);
+          poolLevelDirty = true;
         }
+        poolCount++;
       }
-      if (poolDirty) p.touch('aLevel');
-      const s = batches[1];
-      if (s && streakCache) {
-        let streakDirty = false;
-        for (let i = 0; i < n; i++) {
-          const next = levels[i] ?? 1;
-          if (streakCache[i] !== next) {
-            streakCache[i] = next;
-            s.set('aLevel', i, next);
-            streakDirty = true;
-          }
+      pools.geometry.setDrawRange(0, poolCount * 6);
+      if (poolCount > 0) {
+        if (poolSlotsDirty) {
+          flushQuadAttr(pools, 'aLight', poolCount);
+          flushQuadAttr(pools, 'aTint', poolCount);
         }
-        if (streakDirty) s.touch('aLevel');
+        if (poolLevelDirty) flushQuadAttr(pools, 'aLevel', poolCount);
+      }
+
+      const s = batches[1];
+      if (s && streakMesh && streakSlots && streakCache) {
+        let streakCount = 0;
+        let streakSlotsDirty = false;
+        let streakLevelDirty = false;
+        const cx = cameraPos?.x ?? 0;
+        const cy = cameraPos?.y ?? 0;
+        const cz = cameraPos?.z ?? 0;
+        for (let i = 0; i < n; i++) {
+          if (frustum) {
+            const lx = lightData[i * 4] as number;
+            const ly = Math.max(0.2, lightData[i * 4 + 1] as number);
+            const lz = lightData[i * 4 + 2] as number;
+            const len = streakBaseLen[i] as number;
+            if (cameraPos) {
+              const t = cy / (cy + ly);
+              const px = cx + (lx - cx) * t;
+              const pz = cz + (lz - cz) * t;
+              const dx = cx - px;
+              const dz = cz - pz;
+              const invD = 1 / (Math.hypot(dx, dz) || 1);
+              // Midpoint of corner.y in [0, 1] with along = y * len - 0.22 * len is 0.28 * len.
+              const mid = 0.28 * len;
+              streakSphere.center.set(px + dx * invD * mid, 0.03, pz + dz * invD * mid);
+              streakSphere.radius = streakBaseRad[i] as number;
+            } else {
+              streakSphere.center.set(lx, 0.03, lz);
+              streakSphere.radius = len + 8;
+            }
+            if (!frustum.intersectsSphere(streakSphere)) continue;
+          }
+          if (streakSlots[streakCount] !== i) {
+            streakSlots[streakCount] = i;
+            writeLight(s, streakCount, i);
+            streakSlotsDirty = true;
+          }
+          const next = levels[i] ?? 1;
+          if (streakCache[streakCount] !== next) {
+            streakCache[streakCount] = next;
+            s.set('aLevel', streakCount, next);
+            streakLevelDirty = true;
+          }
+          streakCount++;
+        }
+        s.geometry.setDrawRange(0, streakCount * 6);
+        if (streakCount > 0) {
+          if (streakSlotsDirty) {
+            flushQuadAttr(s, 'aLight', streakCount);
+            flushQuadAttr(s, 'aTint', streakCount);
+          }
+          if (streakLevelDirty) flushQuadAttr(s, 'aLevel', streakCount);
+        }
       }
     },
     dispose() {

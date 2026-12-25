@@ -6,8 +6,11 @@
  *  - Slag furnace vent telegraph & eruption rings (`telegraph` fill + `erupting` core flare)
  *  - Protective landmark pylons & containment shield rings (`heat_sink_pylon`, `amber_condenser`, `magnetic_baffle`)
  *
- * Pre-allocates fixed slot pools once at creation (zero per-frame allocations) and disposes cleanly.
+ * Batched into <= 9 `InstancedMesh`es with frustum culling and partial `addUpdateRange` uploads
+ * (zero per-frame allocations) and clean disposal.
  */
+import { float, instancedDynamicBufferAttribute, length, positionGeometry, step, vec2 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import {
   createAmberDewOverlayMaterial,
@@ -15,7 +18,7 @@ import {
   createSodiumMoltenMaterial,
   createTerminalHologramMaterial,
 } from '../../../engine/materials';
-import type { Act2FoundryHazardState, FoundryPoolKind } from '../../../sim/systems';
+import type { Act2FoundryHazardState } from '../../../sim/systems';
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
 import type { FrameInfo } from '../types';
@@ -24,29 +27,35 @@ const MAX_POOLS = 16;
 const MAX_VENTS = 12;
 const MAX_LANDMARKS = 8;
 
-interface PoolSlot {
-  readonly mesh: THREE.Mesh;
-  lastKind: FoundryPoolKind | null;
-}
-
-interface VentSlot {
-  readonly root: THREE.Group;
-  readonly ringMesh: THREE.Mesh;
-  readonly fillMesh: THREE.Mesh;
-  readonly blastMesh: THREE.Mesh;
-}
-
-interface LandmarkSlot {
-  readonly root: THREE.Group;
-  readonly pylonMesh: THREE.Mesh;
-  readonly holoMesh: THREE.Mesh;
-  readonly shieldRingMesh: THREE.Mesh;
-}
+const TELEGRAPH_RING_COLOR = new THREE.Color(0xffb347);
+const TELEGRAPH_FILL_COLOR = new THREE.Color(0xff5a1f);
 
 export interface FoundryHazardViewPart {
   readonly group: THREE.Group;
-  update(sim: Sim, events: readonly SimEvent[], frame: FrameInfo, calm?: boolean): void;
+  update(
+    sim: Sim,
+    events: readonly SimEvent[],
+    frame: FrameInfo,
+    calm?: boolean,
+    visible?: (x: number, z: number, radius: number) => boolean,
+  ): void;
   dispose(): void;
+}
+
+function flushInstanced(mesh: THREE.InstancedMesh, count: number): void {
+  mesh.count = count;
+  mesh.visible = count > 0;
+  if (count === 0) return;
+  mesh.instanceMatrix.clearUpdateRanges();
+  mesh.instanceMatrix.addUpdateRange(0, count * 16);
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
+function flushAttr(attr: THREE.InstancedBufferAttribute, count: number): void {
+  if (count === 0) return;
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(0, count * attr.itemSize);
+  attr.needsUpdate = true;
 }
 
 export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardViewPart {
@@ -58,11 +67,8 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
   const poolGeo = new THREE.CircleGeometry(1.0, 32);
   poolGeo.rotateX(-Math.PI / 2);
 
-  const ventRingGeo = new THREE.RingGeometry(0.86, 1.0, 36);
-  ventRingGeo.rotateX(-Math.PI / 2);
-
-  const ventFillGeo = new THREE.CircleGeometry(1.0, 36);
-  ventFillGeo.rotateX(-Math.PI / 2);
+  const ventDiscGeo = new THREE.CircleGeometry(1.0, 36);
+  ventDiscGeo.rotateX(-Math.PI / 2);
 
   const ventBlastGeo = new THREE.CylinderGeometry(0.45, 0.72, 2.2, 14, 1, true);
 
@@ -76,23 +82,40 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
   const ferroMat = createFerrofluidWaveMaterial({ transparent: true, name: 'hazard_pool_ferrofluid' });
   const amberMat = createAmberDewOverlayMaterial({ transparent: true, name: 'hazard_pool_amber' });
 
-  const ventTelegraphRingMat = new THREE.MeshBasicNodeMaterial({
-    color: 0xffb347,
+  // Telegraph rings + fills share one InstancedMesh via per-instance (r, g, b, alpha) and inner radius.
+  const teleSpecAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VENTS * 2 * 4), 4).setUsage(
+    THREE.DynamicDrawUsage,
+  );
+  const teleInnerAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VENTS * 2), 1).setUsage(
+    THREE.DynamicDrawUsage,
+  );
+  const teleSpec = instancedDynamicBufferAttribute(teleSpecAttr, 'vec4') as unknown as Node<'vec4'>;
+  const teleInner = instancedDynamicBufferAttribute(teleInnerAttr, 'float') as unknown as Node<'float'>;
+  const discR = length(vec2(positionGeometry.x, positionGeometry.z));
+  const ventTelegraphMat = new THREE.MeshBasicNodeMaterial({
     transparent: true,
-    opacity: 0.9,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  ventTelegraphRingMat.name = 'foundry_vent_telegraph_ring_mat';
+  ventTelegraphMat.name = 'foundry_vent_telegraph_mat';
+  ventTelegraphMat.colorNode = teleSpec.xyz;
+  ventTelegraphMat.opacityNode = teleSpec.w.mul(step(teleInner, discR));
 
-  const ventTelegraphFillMat = new THREE.MeshBasicNodeMaterial({
-    color: 0xff5a1f,
+  // Erupting rings + fills share one InstancedMesh via per-instance inner radius (0.86 ring vs 0 fill).
+  const eruptInnerAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VENTS * 2), 1).setUsage(
+    THREE.DynamicDrawUsage,
+  );
+  const eruptInner = instancedDynamicBufferAttribute(eruptInnerAttr, 'float') as unknown as Node<'float'>;
+  const ventEruptDiscMat = new THREE.MeshBasicNodeMaterial({
+    color: 0xff2442,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.85,
     depthWrite: false,
+    blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
   });
-  ventTelegraphFillMat.name = 'foundry_vent_telegraph_fill_mat';
+  ventEruptDiscMat.name = 'foundry_vent_erupt_disc_mat';
+  ventEruptDiscMat.opacityNode = float(0.85).mul(step(eruptInner, discR));
 
   const ventEruptMat = new THREE.MeshBasicNodeMaterial({
     color: 0xff2442,
@@ -128,88 +151,74 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
   });
   shieldRingMat.name = 'foundry_landmark_shield_ring_mat';
 
-  // Pre-allocated Pool Slots
-  const poolSlots: PoolSlot[] = [];
-  for (let i = 0; i < MAX_POOLS; i++) {
-    const mesh = new THREE.Mesh(poolGeo, sodiumMat.material);
-    mesh.name = `foundry_pool_${i}`;
+  const makeBatch = (
+    name: string,
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    capacity: number,
+    order: number,
+    receiveShadow = false,
+  ): THREE.InstancedMesh => {
+    const mesh = new THREE.InstancedMesh(geo, mat, capacity);
+    mesh.name = name;
+    mesh.count = 0;
     mesh.visible = false;
     mesh.frustumCulled = false;
-    mesh.receiveShadow = true;
-    mesh.renderOrder = 2;
+    mesh.castShadow = false;
+    mesh.receiveShadow = receiveShadow;
+    mesh.renderOrder = order;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(mesh);
-    poolSlots.push({ mesh, lastKind: null });
-  }
+    return mesh;
+  };
 
-  // Pre-allocated Slag Vent Slots
-  const ventSlots: VentSlot[] = [];
+  // 9 InstancedMeshes total (down from 76 individual uninstanced meshes).
+  const sodiumPools = makeBatch('foundry_pools_sodium', poolGeo, sodiumMat.material, MAX_POOLS, 2, true);
+  const ferroPools = makeBatch('foundry_pools_ferrofluid', poolGeo, ferroMat.material, MAX_POOLS, 2, true);
+  const amberPools = makeBatch('foundry_pools_amber', poolGeo, amberMat.material, MAX_POOLS, 2, true);
+  const teleDiscs = makeBatch('foundry_vent_telegraphs', ventDiscGeo, ventTelegraphMat, MAX_VENTS * 2, 3);
+  const eruptDiscs = makeBatch('foundry_vent_erupts', ventDiscGeo, ventEruptDiscMat, MAX_VENTS * 2, 3);
+  const eruptBlasts = makeBatch('foundry_vent_blasts', ventBlastGeo, ventEruptMat, MAX_VENTS, 4);
+  const pylons = makeBatch('foundry_landmark_pylons', pylonGeo, pylonMat, MAX_LANDMARKS, 0, true);
+  const holos = makeBatch('foundry_landmark_holos', holoGeo, landmarkHolo.material, MAX_LANDMARKS, 4);
+  const shields = makeBatch('foundry_landmark_shields', shieldRingGeo, shieldRingMat, MAX_LANDMARKS, 3);
+  const batches = [
+    sodiumPools,
+    ferroPools,
+    amberPools,
+    teleDiscs,
+    eruptDiscs,
+    eruptBlasts,
+    pylons,
+    holos,
+    shields,
+  ];
+
+  // Lightweight zero-draw scene anchors preserving `foundry_vent_0..11` inspection for tests/debug.
+  const ventAnchors: THREE.Object3D[] = [];
   for (let i = 0; i < MAX_VENTS; i++) {
-    const root = new THREE.Group();
-    root.name = `foundry_vent_${i}`;
-    root.visible = false;
-
-    const ringMesh = new THREE.Mesh(ventRingGeo, ventTelegraphRingMat);
-    ringMesh.position.y = 0.036;
-    ringMesh.frustumCulled = false;
-    ringMesh.renderOrder = 3;
-
-    const fillMesh = new THREE.Mesh(ventFillGeo, ventTelegraphFillMat);
-    fillMesh.position.y = 0.038;
-    fillMesh.frustumCulled = false;
-    fillMesh.renderOrder = 3;
-
-    const blastMesh = new THREE.Mesh(ventBlastGeo, ventEruptMat);
-    blastMesh.position.y = 1.1;
-    blastMesh.visible = false;
-    blastMesh.frustumCulled = false;
-    blastMesh.renderOrder = 4;
-
-    root.add(ringMesh, fillMesh, blastMesh);
-    group.add(root);
-    ventSlots.push({ root, ringMesh, fillMesh, blastMesh });
+    const anchor = new THREE.Object3D();
+    anchor.name = `foundry_vent_${i}`;
+    anchor.visible = false;
+    anchor.matrixAutoUpdate = false;
+    group.add(anchor);
+    ventAnchors.push(anchor);
   }
 
-  // Pre-allocated Landmark Slots
-  const landmarkSlots: LandmarkSlot[] = [];
-  for (let i = 0; i < MAX_LANDMARKS; i++) {
-    const root = new THREE.Group();
-    root.name = `foundry_landmark_${i}`;
-    root.visible = false;
-
-    const pylonMesh = new THREE.Mesh(pylonGeo, pylonMat);
-    pylonMesh.position.y = 1.05;
-    pylonMesh.castShadow = false;
-    pylonMesh.receiveShadow = true;
-
-    const holoMesh = new THREE.Mesh(holoGeo, landmarkHolo.material);
-    holoMesh.position.y = 1.55;
-    holoMesh.renderOrder = 4;
-
-    const shieldRingMesh = new THREE.Mesh(shieldRingGeo, shieldRingMat);
-    shieldRingMesh.position.y = 0.04;
-    shieldRingMesh.renderOrder = 3;
-
-    root.add(pylonMesh, holoMesh, shieldRingMesh);
-    group.add(root);
-    landmarkSlots.push({ root, pylonMesh, holoMesh, shieldRingMesh });
-  }
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scl = new THREE.Vector3();
+  const mtx = new THREE.Matrix4();
+  const up = new THREE.Vector3(0, 1, 0);
+  const teleSpecArr = teleSpecAttr.array as Float32Array;
+  const teleInnerArr = teleInnerAttr.array as Float32Array;
+  const eruptInnerArr = eruptInnerAttr.array as Float32Array;
 
   let disposed = false;
 
-  const matForPoolKind = (kind: FoundryPoolKind): THREE.MeshStandardNodeMaterial => {
-    switch (kind) {
-      case 'molten_sodium':
-        return sodiumMat.material;
-      case 'ferrofluid':
-        return ferroMat.material;
-      case 'amber_dew':
-        return amberMat.material;
-    }
-  };
-
   return {
     group,
-    update(sim: Sim, _events: readonly SimEvent[], frame: FrameInfo, calm = false) {
+    update(sim: Sim, _events: readonly SimEvent[], frame: FrameInfo, calm = false, visible) {
       if (disposed) return;
       const hazards = (sim as Sim & { act2Hazards?: Act2FoundryHazardState }).act2Hazards;
       if (!hazards) {
@@ -230,93 +239,132 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
       landmarkHolo.update(glowTime, hazards.inLandmarkShield ? 1.25 : 0.9);
 
       // 1. Pools
+      let nSodium = 0;
+      let nFerro = 0;
+      let nAmber = 0;
+      quat.identity();
       const pools = hazards.pools;
-      let poolCount = 0;
-      for (let i = 0; i < pools.length && poolCount < MAX_POOLS; i++) {
+      for (let i = 0; i < pools.length; i++) {
         const p = pools[i];
-        const slot = poolSlots[poolCount];
-        if (!p || !slot) continue;
+        if (!p) continue;
         const r = Math.max(0.25, p.baseRadius * (p.kind === 'ferrofluid' ? surgeScale : 1));
-        if (slot.lastKind !== p.kind) {
-          slot.mesh.material = matForPoolKind(p.kind);
-          slot.lastKind = p.kind;
+        if (visible && !visible(p.x, p.z, r + 0.5)) continue;
+        mtx.compose(pos.set(p.x, 0.025, p.z), quat, scl.set(r, 1, r));
+        if (p.kind === 'molten_sodium') {
+          if (nSodium < MAX_POOLS) sodiumPools.setMatrixAt(nSodium++, mtx);
+        } else if (p.kind === 'ferrofluid') {
+          if (nFerro < MAX_POOLS) ferroPools.setMatrixAt(nFerro++, mtx);
+        } else if (nAmber < MAX_POOLS) {
+          amberPools.setMatrixAt(nAmber++, mtx);
         }
-        slot.mesh.position.set(p.x, 0.025, p.z);
-        slot.mesh.scale.set(r, 1, r);
-        slot.mesh.visible = true;
-        poolCount++;
       }
-      for (let i = poolCount; i < MAX_POOLS; i++) {
-        const slot = poolSlots[i];
-        if (slot) slot.mesh.visible = false;
-      }
+      flushInstanced(sodiumPools, nSodium);
+      flushInstanced(ferroPools, nFerro);
+      flushInstanced(amberPools, nAmber);
 
       // 2. Slag Vents
+      let nVent = 0;
+      let nTele = 0;
+      let nErupt = 0;
+      let nBlast = 0;
       const vents = hazards.vents;
-      let ventCount = 0;
-      for (let i = 0; i < vents.length && ventCount < MAX_VENTS; i++) {
+      for (let i = 0; i < vents.length && nVent < MAX_VENTS; i++) {
         const v = vents[i];
         if (!v) continue;
-        const active = v.phase === 'telegraph' || v.phase === 'erupting';
-        if (!active) continue;
-        const slot = ventSlots[ventCount];
-        if (!slot) break;
+        if (v.phase !== 'telegraph' && v.phase !== 'erupting') continue;
         const radius = Math.max(0.4, v.spec.radius);
-        slot.root.position.set(v.spec.x, 0, v.spec.z);
-        slot.root.visible = true;
-        slot.ringMesh.scale.set(radius, 1, radius);
+        if (visible && !visible(v.spec.x, v.spec.z, radius + 1.5)) continue;
+
+        const anchor = ventAnchors[nVent];
+        if (anchor) {
+          anchor.position.set(v.spec.x, 0, v.spec.z);
+          anchor.visible = true;
+        }
+        nVent++;
 
         if (v.phase === 'telegraph') {
           const fillRadius = Math.max(0.02, v.telegraphProgress) * radius;
-          slot.ringMesh.material = ventTelegraphRingMat;
-          slot.fillMesh.material = ventTelegraphFillMat;
-          slot.fillMesh.scale.set(fillRadius, 1, fillRadius);
-          slot.blastMesh.visible = false;
+          // Outer ring
+          mtx.compose(pos.set(v.spec.x, 0.036, v.spec.z), quat, scl.set(radius, 1, radius));
+          teleDiscs.setMatrixAt(nTele, mtx);
+          teleSpecArr[nTele * 4] = TELEGRAPH_RING_COLOR.r;
+          teleSpecArr[nTele * 4 + 1] = TELEGRAPH_RING_COLOR.g;
+          teleSpecArr[nTele * 4 + 2] = TELEGRAPH_RING_COLOR.b;
+          teleSpecArr[nTele * 4 + 3] = 0.9;
+          teleInnerArr[nTele] = 0.86;
+          nTele++;
+          // Expanding fill disc
+          mtx.compose(pos.set(v.spec.x, 0.038, v.spec.z), quat, scl.set(fillRadius, 1, fillRadius));
+          teleDiscs.setMatrixAt(nTele, mtx);
+          teleSpecArr[nTele * 4] = TELEGRAPH_FILL_COLOR.r;
+          teleSpecArr[nTele * 4 + 1] = TELEGRAPH_FILL_COLOR.g;
+          teleSpecArr[nTele * 4 + 2] = TELEGRAPH_FILL_COLOR.b;
+          teleSpecArr[nTele * 4 + 3] = 0.34;
+          teleInnerArr[nTele] = 0;
+          nTele++;
         } else {
           const pulse = calm ? 1 : 0.85 + 0.15 * Math.sin(t * 15);
-          slot.ringMesh.material = ventEruptMat;
-          slot.fillMesh.material = ventEruptMat;
-          slot.fillMesh.scale.set(radius * pulse, 1, radius * pulse);
-          slot.blastMesh.visible = true;
-          slot.blastMesh.scale.set(
-            radius * 0.42 * pulse,
-            1.0 + v.eruptingProgress * 0.4,
-            radius * 0.42 * pulse,
+          // Outer erupt ring
+          mtx.compose(pos.set(v.spec.x, 0.036, v.spec.z), quat, scl.set(radius, 1, radius));
+          eruptDiscs.setMatrixAt(nErupt, mtx);
+          eruptInnerArr[nErupt] = 0.86;
+          nErupt++;
+          // Pulsing erupt fill
+          const fr = radius * pulse;
+          mtx.compose(pos.set(v.spec.x, 0.038, v.spec.z), quat, scl.set(fr, 1, fr));
+          eruptDiscs.setMatrixAt(nErupt, mtx);
+          eruptInnerArr[nErupt] = 0;
+          nErupt++;
+          // Vertical blast column
+          const br = radius * 0.42 * pulse;
+          mtx.compose(
+            pos.set(v.spec.x, 1.1, v.spec.z),
+            quat,
+            scl.set(br, 1.0 + v.eruptingProgress * 0.4, br),
           );
+          eruptBlasts.setMatrixAt(nBlast++, mtx);
         }
-        ventCount++;
       }
-      for (let i = ventCount; i < ventSlots.length; i++) {
-        const slot = ventSlots[i];
-        if (slot) slot.root.visible = false;
+      for (let i = nVent; i < ventAnchors.length; i++) {
+        const anchor = ventAnchors[i];
+        if (anchor) anchor.visible = false;
       }
+      flushInstanced(teleDiscs, nTele);
+      flushAttr(teleSpecAttr, nTele);
+      flushAttr(teleInnerAttr, nTele);
+      flushInstanced(eruptDiscs, nErupt);
+      flushAttr(eruptInnerAttr, nErupt);
+      flushInstanced(eruptBlasts, nBlast);
 
       // 3. Protective Landmarks
+      let nLm = 0;
       const landmarks = hazards.landmarks;
-      let lmCount = 0;
-      for (let i = 0; i < landmarks.length && lmCount < MAX_LANDMARKS; i++) {
+      for (let i = 0; i < landmarks.length && nLm < MAX_LANDMARKS; i++) {
         const lm = landmarks[i];
-        const slot = landmarkSlots[lmCount];
-        if (!lm || !slot) continue;
-        slot.root.position.set(lm.x, 0, lm.z);
-        slot.root.visible = true;
+        if (!lm) continue;
         const r = Math.max(0.5, lm.shieldRadius);
-        slot.shieldRingMesh.scale.set(r, 1, r);
-        slot.holoMesh.rotation.y = t * 0.6 + i * 1.1;
-        lmCount++;
+        if (visible && !visible(lm.x, lm.z, r + 1)) continue;
+        quat.identity();
+        mtx.compose(pos.set(lm.x, 1.05, lm.z), quat, scl.set(1, 1, 1));
+        pylons.setMatrixAt(nLm, mtx);
+        mtx.compose(pos.set(lm.x, 0.04, lm.z), quat, scl.set(r, 1, r));
+        shields.setMatrixAt(nLm, mtx);
+        quat.setFromAxisAngle(up, glowTime * 0.6 + i * 1.1);
+        mtx.compose(pos.set(lm.x, 1.55, lm.z), quat, scl.set(1, 1, 1));
+        holos.setMatrixAt(nLm, mtx);
+        nLm++;
       }
-      for (let i = lmCount; i < MAX_LANDMARKS; i++) {
-        const slot = landmarkSlots[i];
-        if (slot) slot.root.visible = false;
-      }
+      flushInstanced(pylons, nLm);
+      flushInstanced(holos, nLm);
+      flushInstanced(shields, nLm);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       group.removeFromParent();
+      for (const b of batches) b.dispose();
       poolGeo.dispose();
-      ventRingGeo.dispose();
-      ventFillGeo.dispose();
+      ventDiscGeo.dispose();
       ventBlastGeo.dispose();
       pylonGeo.dispose();
       holoGeo.dispose();
@@ -324,8 +372,8 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
       sodiumMat.dispose();
       ferroMat.dispose();
       amberMat.dispose();
-      ventTelegraphRingMat.dispose();
-      ventTelegraphFillMat.dispose();
+      ventTelegraphMat.dispose();
+      ventEruptDiscMat.dispose();
       ventEruptMat.dispose();
       pylonMat.dispose();
       landmarkHolo.dispose();

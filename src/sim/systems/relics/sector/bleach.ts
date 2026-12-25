@@ -1,4 +1,6 @@
 /** Sector IV: Blank Allowance, Plotted Course, Frost Escrow. */
+import { type Entity, getStore } from 'koota';
+import { Q_ENEMY_POS_BODY, Q_PROJ_POS } from '../../../world/queries';
 import { Body, Enemy, Player, Position, PrevPosition, Projectile } from '../../../world/traits';
 import { moveEnemy } from '../../collide';
 import { emit, must, type SimInternal } from '../../internal';
@@ -10,24 +12,63 @@ import { SECTOR_RELIC_RULES } from './tuning.data';
 
 /** A stim erases enemy shots around the player and pushes normal enemies away. */
 export function allowanceStep(sim: SimInternal): void {
-  if (!sim.p.effects.has('blank_allowance') || !sim.events.some((ev) => ev.type === 'stim')) return;
+  if (!sim.p.effects.has('blank_allowance')) return;
+  let hasStim = false;
+  for (let i = 0; i < sim.events.length; i++) {
+    if (sim.events[i]?.type === 'stim') {
+      hasStim = true;
+      break;
+    }
+  }
+  if (!hasStim) return;
   const rule = SECTOR_RELIC_RULES.allowance;
   const at = must(must(sim.player).get(Position));
-  for (const e of [...sim.world.query(Projectile, Position)]) {
-    const p = must(e.get(Position));
-    if (must(e.get(Projectile)).fromPlayer || Math.hypot(p.x - at.x, p.z - at.z) > rule.eraseRadius) continue;
-    sim.projExtra.delete(e);
-    e.destroy();
+  const projs = sim.world.query(Q_PROJ_POS);
+  if (projs.length > 0) {
+    const projStore = getStore(sim.world, Projectile);
+    const posStore = getStore(sim.world, Position);
+    const r2 = rule.eraseRadius * rule.eraseRadius;
+    for (let i = 0; i < projs.length; i++) {
+      const e = projs[i] as Entity;
+      const row = (e as number) & 0xfffff;
+      if (projStore.fromPlayer[row]) continue;
+      const dx = (posStore.x[row] as number) - at.x;
+      const dz = (posStore.z[row] as number) - at.z;
+      if (dx * dx + dz * dz > r2) continue;
+      sim.projExtra.delete(e);
+      e.destroy();
+    }
   }
-  for (const e of sim.world.query(Enemy, Position, Body)) {
-    if (!isNormalEnemy(e) || isFixed(sim.world, e)) continue;
-    const p = must(e.get(Position));
-    const dx = p.x - at.x;
-    const dz = p.z - at.z;
-    const d = Math.hypot(dx, dz);
-    if (d > rule.pushRadius || d < 1e-6) continue;
-    moveEnemy(sim.nav, p, (dx / d) * rule.push, (dz / d) * rule.push, must(e.get(Body)).radius);
-    e.set(Position, p);
+  const enemies = sim.world.query(Q_ENEMY_POS_BODY);
+  if (enemies.length > 0) {
+    const enemyStore = getStore(sim.world, Enemy);
+    const posStore = getStore(sim.world, Position);
+    const bodyStore = getStore(sim.world, Body);
+    const pScratch = { x: 0, z: 0 };
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i] as Entity;
+      const row = (e as number) & 0xfffff;
+      if (enemyStore.elite[row] || enemyStore.kind[row] === 'understudy' || isFixed(sim.world, e)) continue;
+      const px = posStore.x[row] as number;
+      const pz = posStore.z[row] as number;
+      const dx = px - at.x;
+      if (Math.abs(dx) > rule.pushRadius) continue;
+      const dz = pz - at.z;
+      if (Math.abs(dz) > rule.pushRadius) continue;
+      const d = Math.hypot(dx, dz);
+      if (d > rule.pushRadius || d < 1e-6) continue;
+      pScratch.x = px;
+      pScratch.z = pz;
+      moveEnemy(
+        sim.nav,
+        pScratch,
+        (dx / d) * rule.push,
+        (dz / d) * rule.push,
+        bodyStore.radius[row] as number,
+      );
+      posStore.x[row] = pScratch.x;
+      posStore.z[row] = pScratch.z;
+    }
   }
   emit(sim, { type: 'relic', effect: 'blank_allowance', x: at.x, z: at.z, radius: rule.eraseRadius });
 }
@@ -58,10 +99,22 @@ export function courseStep(sim: SimInternal): void {
   moveEnemy(sim.nav, p, (dx / d) * rule.throw, (dz / d) * rule.throw, radius);
   target.set(Position, p);
   setStaggered(target);
-  for (const e of sim.world.query(Enemy, Position, Body)) {
-    if (e === target || !isNormalEnemy(e)) continue;
-    const reach = radius + must(e.get(Body)).radius + rule.reach;
-    if (distanceToSegment(must(e.get(Position)), from, p) <= reach) setStaggered(e);
+  const enemies = sim.world.query(Q_ENEMY_POS_BODY);
+  if (enemies.length > 0) {
+    const enemyStore = getStore(sim.world, Enemy);
+    const posStore = getStore(sim.world, Position);
+    const bodyStore = getStore(sim.world, Body);
+    const posScratch = { x: 0, z: 0 };
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i] as Entity;
+      if (e === target) continue;
+      const row = (e as number) & 0xfffff;
+      if (enemyStore.elite[row] || enemyStore.kind[row] === 'understudy') continue;
+      const reach = radius + (bodyStore.radius[row] as number) + rule.reach;
+      posScratch.x = posStore.x[row] as number;
+      posScratch.z = posStore.z[row] as number;
+      if (distanceToSegment(posScratch, from, p) <= reach) setStaggered(e);
+    }
   }
   emit(sim, {
     type: 'relic',
@@ -83,23 +136,48 @@ const showColumn = (sim: SimInternal, c: FrostColumn): void =>
 
 /** A slain normal enemy leaves a column of ice. Shown again every few steps while it stands. */
 export function escrowStep(sim: SimInternal): void {
-  const rule = SECTOR_RELIC_RULES.escrow;
   const rt = sectorRelicRuntime(sim);
+  const hasEscrow = sim.p.effects.has('frost_escrow');
+  if (rt.columns.length === 0 && !hasEscrow) return;
+  const rule = SECTOR_RELIC_RULES.escrow;
   const tick = tickOf(sim);
-  rt.columns = rt.columns.filter((c) => tick < c.until);
-  for (const c of rt.columns) if ((c.until - tick) % rule.pulseSteps === 0) showColumn(sim, c);
-  if (!sim.p.effects.has('frost_escrow') || tick < rt.escrowReadyAt) return;
-  const slain = sim.events.find((ev) => ev.type === 'death' && !ev.elite && ev.kind !== 'understudy');
-  if (slain?.type !== 'death') return;
-  rt.escrowReadyAt = tick + rule.againSteps;
-  const column = { x: slain.x, z: slain.z, until: tick + rule.steps };
-  rt.columns.push(column);
-  if (rt.columns.length > rule.max) rt.columns.shift();
-  showColumn(sim, column);
+  if (rt.columns.length > 0) {
+    let write = 0;
+    for (let i = 0; i < rt.columns.length; i++) {
+      const c = rt.columns[i];
+      if (c && tick < c.until) {
+        rt.columns[write++] = c;
+        if ((c.until - tick) % rule.pulseSteps === 0) showColumn(sim, c);
+      }
+    }
+    rt.columns.length = write;
+  }
+  if (!hasEscrow || tick < rt.escrowReadyAt) return;
+  for (let i = 0; i < sim.events.length; i++) {
+    const ev = sim.events[i];
+    if (ev && ev.type === 'death' && !ev.elite && ev.kind !== 'understudy') {
+      rt.escrowReadyAt = tick + rule.againSteps;
+      const column = { x: ev.x, z: ev.z, until: tick + rule.steps };
+      rt.columns.push(column);
+      if (rt.columns.length > rule.max) rt.columns.shift();
+      showColumn(sim, column);
+      return;
+    }
+  }
 }
 
 /** True when a column of ice stands in the way of an enemy shot at x, z. */
 export function columnStops(sim: SimInternal, x: number, z: number, radius: number): boolean {
+  const columns = sectorRelicRuntime(sim).columns;
+  if (columns.length === 0) return false;
   const reach = SECTOR_RELIC_RULES.escrow.radius + radius;
-  return sectorRelicRuntime(sim).columns.some((c) => Math.hypot(c.x - x, c.z - z) <= reach);
+  const reach2 = reach * reach;
+  for (let i = 0; i < columns.length; i++) {
+    const c = columns[i];
+    if (!c) continue;
+    const dx = c.x - x;
+    const dz = c.z - z;
+    if (dx * dx + dz * dz <= reach2) return true;
+  }
+  return false;
 }

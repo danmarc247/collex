@@ -1,8 +1,10 @@
 /** Checks a stored board. */
 import { z } from 'zod';
-import { ITEM_SLOTS } from '../../items';
+import { ITEM_SLOTS, MAX_LEVEL } from '../../items';
 import { SHIFT_BOUNTY_COUNT } from './bounties.data';
 import { BOUNTY_OBJECTIVE_KINDS, BOUNTY_STATUSES, type HubBountiesState, type ShiftBounty } from './types';
+
+export const MAX_BOUNTY_REWARD_SCRIP = 10_000;
 
 const TierSchema = z.union([
   z.literal(1),
@@ -33,10 +35,10 @@ export const ShiftBountySchema: z.ZodType<ShiftBounty> = z
     target: z.number().int().positive(),
     progress: z.number().int().min(0),
     status: BountyStatusSchema,
-    rewardScrip: z.number().int().positive(),
+    rewardScrip: z.number().int().positive().max(MAX_BOUNTY_REWARD_SCRIP),
     rewardTier: TierSchema,
     rewardSlot: z.enum(ITEM_SLOTS),
-    rewardLevel: z.number().int().min(1).max(99),
+    rewardLevel: z.number().int().min(1).max(MAX_LEVEL),
   })
   .refine((b) => b.progress <= b.target, {
     message: 'bounty progress cannot exceed target',

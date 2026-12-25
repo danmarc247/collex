@@ -65,6 +65,10 @@ jobs:
 
       - name: openspec_validate
         if: ${{ !cancelled() }}
+        env:
+          OPENSPEC_TELEMETRY: '0'
+          OPENSPEC_NO_UPDATE_CHECK: '1'
+          DO_NOT_TRACK: '1'
         run: node scripts/observe-ci.ts run openspec_validate node_modules/.bin/openspec validate --all
 
       - name: spec_trace

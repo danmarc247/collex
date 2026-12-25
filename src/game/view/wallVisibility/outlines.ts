@@ -16,7 +16,7 @@ import { wallHeight } from '../level/walls/wallGeometry';
 import { BEHIND_TINT, createFigureBehind, createMarkerBehind, DRAW_ORDER } from './behindMaterials';
 import { BodyBlobs } from './bodyBlobs';
 import { BossLinesBehind } from './bossLinesBehind';
-import { isBehindWall } from './sight';
+import { isBehindWall, isColumnCovered } from './sight';
 
 /** Enemies farther away than this stay hidden, in metres. */
 export const SEEN = 18;
@@ -44,7 +44,12 @@ export interface OutlineSources {
   /** Knows the geometry of every kind of part. */
   readonly batches: Pick<FigureBatches, 'shape'>;
   readonly droneGeometry: THREE.BufferGeometry;
-  readonly markers: { readonly mesh: THREE.InstancedMesh; readonly isAttack: THREE.Node<'float'> };
+  readonly markers: {
+    readonly mesh: THREE.InstancedMesh;
+    readonly isAttack: THREE.Node<'float'>;
+    readonly attackCount?: number;
+    readonly attackEnd?: number;
+  };
   /** Warning lines of bosses that have no floor marker. */
   readonly bossLines: ConstructorParameters<typeof BossLinesBehind>[0];
 }
@@ -66,7 +71,8 @@ export class WallOutlines {
     ],
   } as const;
   private readonly enemies: BodyBlobs;
-  private readonly copies = new Map<THREE.Mesh, THREE.Mesh>();
+  private copies = new WeakMap<THREE.Mesh, THREE.Mesh>();
+  private readonly frameCopies = new Set<THREE.Mesh>();
   private readonly marker: THREE.InstancedMesh;
   private readonly bossLines: BossLinesBehind;
   private readonly onWhite = uniform(0);
@@ -103,7 +109,8 @@ export class WallOutlines {
   }
 
   finish(sim: Sim, actors: readonly OutlineActor[]): void {
-    for (const m of this.copies.values()) m.visible = false;
+    for (const m of this.frameCopies) m.visible = false;
+    this.frameCopies.clear();
     const snapshot = observeWorld(sim);
     for (const a of actors) {
       const player = a.type === 'player';
@@ -127,9 +134,11 @@ export class WallOutlines {
       if (a.sciFiChassis) for (const p of a.sciFiChassis.parts) this.pushPart(p);
     }
     this.enemies.end();
-    const { mesh } = this.from.markers;
-    this.marker.count = mesh.count;
-    this.marker.visible = mesh.visible && mesh.count > 0;
+    const { mesh, attackCount, attackEnd } = this.from.markers;
+    const markerCount =
+      attackCount !== undefined ? (attackCount > 0 ? (attackEnd ?? mesh.count) : 0) : mesh.count;
+    this.marker.count = markerCount;
+    this.marker.visible = mesh.visible && markerCount > 0;
     this.bossLines.update(this.level as Level, this.wallTop, this.eye);
   }
 
@@ -141,18 +150,14 @@ export class WallOutlines {
     this.onWhite.value = this.white;
     this.enemies.mesh.material = this.tints.enemy[this.white] as THREE.Material;
     // Figures of the last level are gone; their copies must not keep them alive.
-    for (const m of this.copies.values()) m.removeFromParent();
-    this.copies.clear();
+    for (const m of this.frameCopies) m.removeFromParent();
+    this.frameCopies.clear();
+    this.copies = new WeakMap();
   }
 
   /** Feet are covered first and shoulders last, so the feet decide. */
   private covered(eye: THREE.Vector3, x: number, z: number): boolean {
-    const l = this.level as Level;
-    return (
-      isBehindWall(l, this.wallTop, eye, x, 0.1, z) ||
-      isBehindWall(l, this.wallTop, eye, x + 0.35, 0.1, z - 0.35) ||
-      isBehindWall(l, this.wallTop, eye, x - 0.35, 0.1, z + 0.35)
-    );
+    return isColumnCovered(this.level as Level, this.wallTop, eye, x, z);
   }
 
   /** Second mesh on the same geometry (and skeleton), a child of the original so it moves along. */
@@ -162,9 +167,9 @@ export class WallOutlines {
     visible = true,
     geometry = source.geometry,
   ): void {
+    const mat = tint[this.white] as THREE.Material;
     let m = this.copies.get(source);
     if (!m) {
-      const mat = tint[this.white] as THREE.Material;
       const skinned = source as THREE.SkinnedMesh;
       if (skinned.isSkinnedMesh) {
         const s = new THREE.SkinnedMesh(geometry, mat);
@@ -177,8 +182,11 @@ export class WallOutlines {
       m.renderOrder = DRAW_ORDER.behind;
       this.copies.set(source, m);
       source.add(m);
+    } else if (m.material !== mat) {
+      m.material = mat;
     }
     m.visible = visible;
+    this.frameCopies.add(m);
   }
 
   private pushPart(p: FigurePart): void {
@@ -200,8 +208,9 @@ export class WallOutlines {
   }
 
   dispose(): void {
-    for (const m of this.copies.values()) m.removeFromParent();
-    this.copies.clear();
+    for (const m of this.frameCopies) m.removeFromParent();
+    this.frameCopies.clear();
+    this.copies = new WeakMap();
     this.enemies.dispose();
     this.bossLines.dispose();
     this.marker.removeFromParent();

@@ -15,6 +15,12 @@ import {
   selectOrbitalGlitchVariant,
 } from '../../engine/orbitalGlitchVariants';
 import { isReducedMotion } from '../../engine/reducedMotion';
+import {
+  createEntryGlitchBurst,
+  type EntryGlitchBurstState,
+  renderEntryGlitchBurst,
+  rollEntryGlitchBurst,
+} from './entryGlitchBurst';
 
 export type KnownOrbitalGlitchVariantId =
   | 'spiral_iris_cw'
@@ -280,22 +286,21 @@ function renderOverlayFrame(
   w: number,
   h: number,
   tNorm: number,
+  elapsedMs: number,
   variant: OrbitalGlitchVariant,
   frame: OrbitalGlitchFrame,
   nodeX: Float64Array,
   nodeY: Float64Array,
+  entryBurst: EntryGlitchBurstState,
 ): void {
   ctx.clearRect(0, 0, w, h);
-
   const envelope = Math.max(0, 1 - tNorm * tNorm);
   if (envelope <= 0.001) return;
-
   const cx = w * 0.5;
   const cy = h * 0.5;
   const R = Math.min(w, h) * 0.36;
   const accentHex = variant.accentHex;
   const whiteHex = ORBITAL_GLITCH_PALETTE.monochromeWhite;
-
   ctx.save();
   ctx.fillStyle = ORBITAL_GLITCH_PALETTE.voidBlack;
   ctx.globalAlpha = 0.22 * envelope * (1 - tNorm * 0.55);
@@ -398,6 +403,7 @@ function renderOverlayFrame(
 
   // 4. Variant-specific glitch profile signature in viewport space.
   renderGlitchProfile(ctx, w, h, cx, cy, R, tNorm, variant, frame, envelope);
+  renderEntryGlitchBurst(ctx, w, h, elapsedMs, accentHex, entryBurst);
   ctx.restore();
 }
 
@@ -470,10 +476,10 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
 
   const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
   const glitchFrame = createOrbitalGlitchFrame();
+  const entryBurst = createEntryGlitchBurst();
   const nodeX = new Float64Array(7);
   const nodeY = new Float64Array(7);
   const defaultSeed = readWindowSeed();
-
   let transitionIndex = 0;
   let lastId: OrbitalGlitchVariantId | undefined;
   let activeVariant: OrbitalGlitchVariant | null = null;
@@ -499,53 +505,50 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
   }
 
   const cancelLoop = () => {
-    if (raf && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(raf);
-    }
+    if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
     raf = 0;
   };
-
   const stop = () => {
     cancelLoop();
     playing = false;
     activeVariant = null;
-    if (ctx) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
+    ctx?.clearRect(0, 0, canvas.width, canvas.height);
     el.hidden = true;
     applyStyles(el, { display: 'none' });
     labelEl.textContent = '';
     labelEl.hidden = true;
     applyStyles(labelEl, { display: 'none' });
   };
-
   const tick = (now: number) => {
     if (!playing || disposed || !activeVariant) return;
     if (shouldSkipTransition(el)) {
       stop();
       return;
     }
-
     const elapsed = Math.max(0, now - startMs);
     const tNorm = Math.min(1, elapsed / durationMs);
-
     const alpha = Math.min(1, tNorm / 0.13, (1 - tNorm) / 0.28);
     el.style.opacity = String(alpha * alpha * (3 - 2 * alpha));
     sampleOrbitalGlitchFrame(activeVariant, tNorm, glitchFrame, false);
     if (ctx) {
-      renderOverlayFrame(ctx, canvas.width, canvas.height, tNorm, activeVariant, glitchFrame, nodeX, nodeY);
+      renderOverlayFrame(
+        ctx,
+        canvas.width,
+        canvas.height,
+        tNorm,
+        elapsed,
+        activeVariant,
+        glitchFrame,
+        nodeX,
+        nodeY,
+        entryBurst,
+      );
     }
-
-    if (tNorm >= 1) {
+    if (tNorm >= 1 || typeof requestAnimationFrame !== 'function') {
       stop();
       return;
     }
-
-    if (typeof requestAnimationFrame === 'function') {
-      raf = requestAnimationFrame(tick);
-    } else {
-      stop();
-    }
+    raf = requestAnimationFrame(tick);
   };
 
   let enabled = true;
@@ -560,58 +563,39 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
       stop();
       return;
     }
-
     cancelLoop();
-
     const explicitVariant = opts?.variantId !== undefined ? VARIANT_BY_ID.get(opts.variantId) : undefined;
-    let chosen: OrbitalGlitchVariant;
-    if (explicitVariant) {
-      chosen = explicitVariant;
-    } else {
-      const seed = opts?.seed !== undefined && Number.isFinite(opts.seed) ? opts.seed | 0 : defaultSeed;
-      chosen = selectOrbitalGlitchVariant(seed, transitionIndex, lastId);
-      transitionIndex += 1;
-    }
-
+    const seed = opts?.seed !== undefined && Number.isFinite(opts.seed) ? opts.seed | 0 : defaultSeed;
+    const chosen = explicitVariant ?? selectOrbitalGlitchVariant(seed, transitionIndex, lastId);
+    const burstIndex = transitionIndex++;
     lastId = chosen.id;
     activeVariant = chosen;
     durationMs =
       opts?.durationMs !== undefined && Number.isFinite(opts.durationMs)
         ? Math.max(MIN_DURATION_MS, opts.durationMs)
         : DEFAULT_DURATION_MS;
+    rollEntryGlitchBurst(entryBurst, seed, burstIndex, durationMs);
     startMs = nowMs();
-
     el.setAttribute('data-glitch-variant', chosen.id);
     el.setAttribute('data-glitch-profile', chosen.glitchProfile);
     el.setAttribute('data-glitch-direction', chosen.direction > 0 ? 'cw' : 'ccw');
+    el.setAttribute('data-entry-glitches', entryBurst.signature);
 
     const label = opts?.label?.trim();
-    if (label) {
-      labelEl.textContent = label;
-      labelEl.hidden = false;
-      applyStyles(labelEl, {
-        display: 'inline-block',
-        borderLeft: `2px solid ${chosen.accentHex}`,
-      });
-    } else {
-      labelEl.textContent = '';
-      labelEl.hidden = true;
-      applyStyles(labelEl, { display: 'none' });
-    }
+    labelEl.textContent = label ?? '';
+    labelEl.hidden = !label;
+    applyStyles(
+      labelEl,
+      label ? { display: 'inline-block', borderLeft: `2px solid ${chosen.accentHex}` } : { display: 'none' },
+    );
 
-    if (!el.parentNode && mountTarget && typeof mountTarget.append === 'function') {
-      mountTarget.append(el);
-    }
+    if (!el.parentNode && mountTarget && typeof mountTarget.append === 'function') mountTarget.append(el);
     resize();
     el.hidden = false;
     applyStyles(el, { display: 'block', opacity: '0' });
     playing = true;
-
-    if (typeof requestAnimationFrame === 'function') {
-      raf = requestAnimationFrame(tick);
-    } else {
-      stop();
-    }
+    if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(tick);
+    else stop();
   };
 
   const dispose = () => {

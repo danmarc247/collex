@@ -1,8 +1,9 @@
 /** Currency readout, stim counter, place name banner and kill streak counter. */
 
 import { animatePlaceBanner, animateStreakPulse, cancelStreakPulse } from '../../engine/gsapUi';
+import { TILESET_META } from '../../shared/tilesets';
 import type { HudCurrenciesView } from '../contracts';
-import { h, setHidden, setText, toggleClass } from './dom';
+import { h, setAttr, setHidden, setText, toggleClass } from './dom';
 import type { CurrencyKey } from './icons';
 import { currencyIcon } from './icons';
 import type { Part } from './part';
@@ -54,9 +55,25 @@ export function createCurrencies(): CurrenciesPart {
   };
 }
 
+const WHITE_MODE_LABELS = Object.values(TILESET_META)
+  .filter((meta) => meta.whiteMode)
+  .map((meta) => meta.label.toUpperCase());
+
+/** True when the current place renders on a high-key alabaster white floor (e.g. Outpost IV White Annex). */
+export function isLightGroundPlace(s: Pick<HudCurrenciesView, 'scene' | 'depth' | 'place'>): boolean {
+  if (s.scene === 'hub' && Math.abs(s.depth) % 5 === 3) return true;
+  const upper = (s.place ?? '').toUpperCase();
+  if (!upper) return false;
+  if (upper.includes('WHITE ANNEX') || upper.includes('OUTPOST IV')) return true;
+  return WHITE_MODE_LABELS.some((label) => upper === label || upper.includes(label));
+}
+
 /** Place name and depth, top-centre; fades in whenever it changes. */
 export function createPlace(reveal = SILENT_REVEAL): CurrenciesPart {
-  const name = h('div', { class: 'place-name' });
+  const kicker = h('span', { class: 'place-kicker', hidden: true });
+  const sep = h('span', { class: 'place-sep', 'aria-hidden': 'true', hidden: true });
+  const title = h('span', { class: 'place-title' });
+  const name = h('div', { class: 'place-name' }, kicker, sep, title);
   const depth = h('div', { class: 'place-depth' });
   const el = h('div', { class: 'place', 'data-hud-region': 'place', 'aria-live': 'polite' }, name, depth);
   let last = '';
@@ -66,7 +83,23 @@ export function createPlace(reveal = SILENT_REVEAL): CurrenciesPart {
       // A hub's depth is its sector, which its name already carries: no depth line there.
       const floor = s.scene === 'hub' ? 0 : s.depth;
       const key = `${s.place}|${floor}`;
-      setText(name, s.place);
+      const sepIdx = s.place.indexOf(' // ');
+      if (sepIdx > 0) {
+        setText(kicker, s.place.slice(0, sepIdx));
+        setHidden(kicker, false);
+        setText(sep, ' // ');
+        setHidden(sep, false);
+        setText(title, s.place.slice(sepIdx + 4));
+        setAttr(el, 'data-has-kicker', 'true');
+      } else {
+        setText(kicker, '');
+        setHidden(kicker, true);
+        setText(sep, '');
+        setHidden(sep, true);
+        setText(title, s.place);
+        setAttr(el, 'data-has-kicker', null);
+      }
+      setAttr(el, 'data-light-ground', isLightGroundPlace(s) ? 'true' : null);
       setText(depth, floor > 0 ? `${STR.hud.depth} ${floor}` : '');
       setHidden(depth, floor <= 0);
       if (key !== last) {
@@ -76,7 +109,7 @@ export function createPlace(reveal = SILENT_REVEAL): CurrenciesPart {
         void el.offsetWidth;
         el.classList.add('place-in');
         animatePlaceBanner(el);
-        reveal.say(name);
+        reveal.say(title, name);
       }
     },
   };

@@ -102,6 +102,24 @@ function styleOf(name: string): Style {
   return stranger;
 }
 
+const syllableBuffers = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
+
+function getSyllableBuffer(ctx: BaseAudioContext, name: string, variant: number): AudioBuffer {
+  let byKey = typeof ctx === 'object' && ctx !== null ? syllableBuffers.get(ctx) : undefined;
+  if (!byKey && typeof ctx === 'object' && ctx !== null) {
+    byKey = new Map();
+    syllableBuffers.set(ctx, byKey);
+  }
+  const key = `${name}\0${variant}`;
+  const cached = byKey?.get(key);
+  if (cached) return cached;
+  const samples = syllable(styleOf(name), variant);
+  const buffer = ctx.createBuffer(1, samples.length, rate);
+  buffer.copyToChannel(samples, 0);
+  byKey?.set(key, buffer);
+  return buffer;
+}
+
 export function createDialogueVoice(bus: GainNode) {
   const ctx = bus.context;
   let active: AudioBufferSourceNode | undefined;
@@ -131,9 +149,7 @@ export function createDialogueVoice(bus: GainNode) {
     }
     if (now < next || !/[\p{L}\p{N}]/u.test(glyph)) return;
     const variant = ((glyph.codePointAt(0) ?? 0) + index++ * 5) % 12;
-    const samples = syllable(styleOf(name), variant);
-    const buffer = ctx.createBuffer(1, samples.length, rate);
-    buffer.copyToChannel(samples, 0);
+    const buffer = getSyllableBuffer(ctx, name, variant);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const envelope = ctx.createGain();

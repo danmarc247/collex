@@ -14,7 +14,7 @@ export function isAct2EnemyKind(value: string | undefined): value is Act2EnemyKi
   );
 }
 
-const act2StatsCache = new Map<string, EnemyStats>();
+const act2StatsCache: Partial<Record<EnemyKind, Partial<Record<Act2EnemyKind, EnemyStats>>>> = {};
 
 const PALE_SOVEREIGN_STATS: EnemyStats = {
   ...ENEMY_STATS.understudy,
@@ -33,8 +33,8 @@ export function resolveEffectiveEnemyStats(
   if (!isAct2EnemyKind(arch)) {
     return ENEMY_STATS[E.kind];
   }
-  const key = `${E.kind}:${arch}`;
-  const cached = act2StatsCache.get(key);
+  let byKind = act2StatsCache[E.kind];
+  const cached = byKind?.[arch];
   if (cached) return cached;
   const base = ENEMY_STATS[E.kind];
   const def = ACT2_ENEMY_ROSTER[arch];
@@ -125,7 +125,11 @@ export function resolveEffectiveEnemyStats(
       };
       break;
   }
-  act2StatsCache.set(key, stats);
+  if (!byKind) {
+    byKind = {};
+    act2StatsCache[E.kind] = byKind;
+  }
+  byKind[arch] = stats;
   return stats;
 }
 

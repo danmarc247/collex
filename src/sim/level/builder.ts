@@ -5,6 +5,14 @@ import { GENERATOR_VERSION, Tile } from './schema';
 import type { SurfaceId } from './tuning';
 import { PROP_RULES } from './tuning';
 
+const TILE_VOID = Tile.VOID;
+const TILE_FLOOR = Tile.FLOOR;
+const TILE_WALL = Tile.WALL;
+const EVEN_DIRS = HEX_DIRS[0] as readonly (readonly [number, number])[];
+const ODD_DIRS = HEX_DIRS[1] as readonly (readonly [number, number])[];
+const HEX_W_OFF = HEX_W * 0.65;
+const HEX_ROW_OFF = HEX_ROW * 0.65;
+
 export const DIR4: readonly (readonly [number, number])[] = [
   [0, -1],
   [1, 0],
@@ -62,29 +70,45 @@ export class LevelBuilder {
     return cy * this.w + cx;
   }
   tile(cx: number, cy: number): number {
-    return this.inside(cx, cy) ? (this.tiles[this.idx(cx, cy)] as number) : Tile.VOID;
+    return cx >= 0 && cy >= 0 && cx < this.w && cy < this.h
+      ? (this.tiles[cy * this.w + cx] as number)
+      : TILE_VOID;
   }
   isFloor(cx: number, cy: number) {
-    return this.tile(cx, cy) === Tile.FLOOR;
+    return cx >= 0 && cy >= 0 && cx < this.w && cy < this.h && this.tiles[cy * this.w + cx] === TILE_FLOOR;
   }
   /** Floor without a solid prop. */
   walkable(cx: number, cy: number) {
-    return this.isFloor(cx, cy) && this.solid[this.idx(cx, cy)] === 0;
+    if (cx < 0 || cy < 0 || cx >= this.w || cy >= this.h) return false;
+    const i = cy * this.w + cx;
+    return this.tiles[i] === TILE_FLOOR && this.solid[i] === 0;
   }
 
   setFloor(cx: number, cy: number, surface: SurfaceId) {
-    const i = this.idx(cx, cy);
-    this.tiles[i] = Tile.FLOOR;
+    const i = cy * this.w + cx;
+    this.tiles[i] = TILE_FLOOR;
     this.surface[i] = surface;
   }
   setWall(cx: number, cy: number) {
-    const i = this.idx(cx, cy);
-    this.tiles[i] = Tile.WALL;
+    const i = cy * this.w + cx;
+    this.tiles[i] = TILE_WALL;
     this.surface[i] = 0;
   }
 
   fillRect(r: Rect, surface: SurfaceId) {
-    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) this.setFloor(x, y, surface);
+    const w = this.w;
+    const tiles = this.tiles;
+    const surf = this.surface;
+    const x1 = r.x + r.w;
+    const y1 = r.y + r.h;
+    for (let y = r.y; y < y1; y++) {
+      const rowOff = y * w;
+      for (let x = r.x; x < x1; x++) {
+        const i = rowOff + x;
+        tiles[i] = TILE_FLOOR;
+        surf[i] = surface;
+      }
+    }
   }
 
   /** Carves a true non-orthogonal hexagonal chamber inscribed inside `r`. */
@@ -101,20 +125,37 @@ export class LevelBuilder {
 
   /** Keeps a (2r+1)^2 square free of solid props. */
   reserve(cx: number, cy: number, r = 1) {
-    for (let y = cy - r; y <= cy + r; y++)
-      for (let x = cx - r; x <= cx + r; x++) if (this.inside(x, y)) this.keep[this.idx(x, y)] = 1;
+    const x0 = Math.max(0, cx - r);
+    const y0 = Math.max(0, cy - r);
+    const x1 = Math.min(this.w - 1, cx + r);
+    const y1 = Math.min(this.h - 1, cy + r);
+    const w = this.w;
+    const keep = this.keep;
+    for (let y = y0; y <= y1; y++) {
+      const rowOff = y * w;
+      for (let x = x0; x <= x1; x++) keep[rowOff + x] = 1;
+    }
   }
 
   /** Every VOID cell that touches FLOOR (6-hex-neighbourhood) becomes WALL. */
   enclose() {
-    for (let y = 0; y < this.h; y++) {
-      const dirs = HEX_DIRS[y & 1] as readonly (readonly [number, number])[];
-      for (let x = 0; x < this.w; x++) {
-        if (this.tiles[this.idx(x, y)] !== Tile.VOID) continue;
+    const w = this.w;
+    const h = this.h;
+    const tiles = this.tiles;
+    const surf = this.surface;
+    for (let y = 0; y < h; y++) {
+      const dirs = (y & 1) === 0 ? EVEN_DIRS : ODD_DIRS;
+      const rowOff = y * w;
+      for (let x = 0; x < w; x++) {
+        const idx = rowOff + x;
+        if (tiles[idx] !== TILE_VOID) continue;
         for (let d = 0; d < 6; d++) {
-          const [dx, dy] = dirs[d] as readonly [number, number];
-          if (this.isFloor(x + dx, y + dy)) {
-            this.setWall(x, y);
+          const dir = dirs[d] as readonly [number, number];
+          const nx = x + dir[0];
+          const ny = y + dir[1];
+          if (nx >= 0 && ny >= 0 && nx < w && ny < h && tiles[ny * w + nx] === TILE_FLOOR) {
+            tiles[idx] = TILE_WALL;
+            surf[idx] = 0;
             break;
           }
         }
@@ -127,17 +168,30 @@ export class LevelBuilder {
    * through the 6-hex-ring alone, so no path anywhere in the level can be cut.
    */
   canBlock(cx: number, cy: number) {
-    const dirs = HEX_DIRS[cy & 1] as readonly (readonly [number, number])[];
-    const open: boolean[] = dirs.map(([dx, dy]) => this.walkable(cx + dx, cy + dy));
-    let runs = 0;
-    for (let k = 0; k < 6; k++) if (open[k] && !open[(k + 5) % 6]) runs++;
-    return runs <= 1;
+    const w = this.w;
+    const h = this.h;
+    const tiles = this.tiles;
+    const solid = this.solid;
+    const dirs = (cy & 1) === 0 ? EVEN_DIRS : ODD_DIRS;
+    let mask = 0;
+    for (let k = 0; k < 6; k++) {
+      const dir = dirs[k] as readonly [number, number];
+      const nx = cx + dir[0];
+      const ny = cy + dir[1];
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h) {
+        const idx = ny * w + nx;
+        if (tiles[idx] === TILE_FLOOR && solid[idx] === 0) mask |= 1 << k;
+      }
+    }
+    const prev = ((mask << 1) | (mask >>> 5)) & 0x3f;
+    const starts = mask & ~prev;
+    return (starts & (starts - 1)) === 0;
   }
 
   /** Places a prop on a cell centre. Solid props respect `keep`, lanes and connectivity. */
   addProp(kind: PropKind, cx: number, cy: number, rot: number, opts: { force?: boolean } = {}): boolean {
     if (!this.isFloor(cx, cy)) return false;
-    const i = this.idx(cx, cy);
+    const i = cy * this.w + cx;
     if (this.occupied[i]) return false;
     const rule = PROP_RULES[kind];
     if (rule.solid && !opts.force) {
@@ -158,37 +212,43 @@ export class LevelBuilder {
 
   /** Quarter turn that faces away from an adjacent wall (rot 0 faces +z). */
   faceAwayFromWall(cx: number, cy: number): number {
-    if (this.tile(cx, cy - 1) === Tile.WALL) return 0;
-    if (this.tile(cx - 1, cy) === Tile.WALL) return 1;
-    if (this.tile(cx, cy + 1) === Tile.WALL) return 2;
-    if (this.tile(cx + 1, cy) === Tile.WALL) return 3;
+    if (this.tile(cx, cy - 1) === TILE_WALL) return 0;
+    if (this.tile(cx - 1, cy) === TILE_WALL) return 1;
+    if (this.tile(cx, cy + 1) === TILE_WALL) return 2;
+    if (this.tile(cx + 1, cy) === TILE_WALL) return 3;
     return 0;
   }
 
   /** Breadth-first walk over walkable cells from one cell; returns steps per cell (-1 unreachable). */
   reach(cx: number, cy: number): Int32Array {
-    const dist = new Int32Array(this.w * this.h).fill(-1);
+    const w = this.w;
+    const h = this.h;
+    const n = w * h;
+    const dist = new Int32Array(n).fill(-1);
     if (!this.walkable(cx, cy)) return dist;
-    const queue = new Int32Array(this.w * this.h);
+    const tiles = this.tiles;
+    const solid = this.solid;
+    const queue = new Int32Array(n);
     let head = 0;
     let tail = 0;
-    const s = this.idx(cx, cy);
+    const s = cy * w + cx;
     dist[s] = 0;
     queue[tail++] = s;
     while (head < tail) {
       const c = queue[head++] as number;
-      const x = c % this.w;
-      const y = (c - x) / this.w;
-      const dirs = HEX_DIRS[y & 1] as readonly (readonly [number, number])[];
+      const x = c % w;
+      const y = (c - x) / w;
+      const nextDist = (dist[c] as number) + 1;
+      const dirs = (y & 1) === 0 ? EVEN_DIRS : ODD_DIRS;
       for (let d = 0; d < 6; d++) {
-        const [dx, dy] = dirs[d] as readonly [number, number];
-        const nx = x + dx;
-        const ny = y + dy;
-        if (!this.walkable(nx, ny)) continue;
-        const n = this.idx(nx, ny);
-        if (dist[n] !== -1) continue;
-        dist[n] = (dist[c] as number) + 1;
-        queue[tail++] = n;
+        const dir = dirs[d] as readonly [number, number];
+        const nx = x + dir[0];
+        const ny = y + dir[1];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const idx = ny * w + nx;
+        if (tiles[idx] !== TILE_FLOOR || solid[idx] !== 0 || dist[idx] !== -1) continue;
+        dist[idx] = nextDist;
+        queue[tail++] = idx;
       }
     }
     return dist;
@@ -201,15 +261,54 @@ export class LevelBuilder {
     start: { x: number; z: number },
     exit: { x: number; z: number },
   ): Level {
-    // Convert cell-space coordinates (cx + 0.5, cy + 0.5) to exact hexagonal world-space coordinates.
-    const toHexPt = (x: number, z: number) => {
+    const n = this.tiles.length;
+    const tiles = new Array<number>(n);
+    const surface = new Array<number>(n);
+    const srcTiles = this.tiles;
+    const srcSurface = this.surface;
+    for (let i = 0; i < n; i++) {
+      tiles[i] = srcTiles[i] as number;
+      surface[i] = srcSurface[i] as number;
+    }
+
+    const tmp = { x: 0, z: 0 };
+    const toHex = (x: number, z: number) => {
       const col = Math.floor(x);
       const row = Math.floor(z);
-      const c = hexToWorld(col, row);
-      const ox = (x - (col + 0.5)) * HEX_W * 0.65;
-      const oz = (z - (row + 0.5)) * HEX_ROW * 0.65;
-      return { x: round2(c.x + ox), z: round2(c.z + oz) };
+      hexToWorld(col, row, tmp);
+      tmp.x = round2(tmp.x + (x - (col + 0.5)) * HEX_W_OFF);
+      tmp.z = round2(tmp.z + (z - (row + 0.5)) * HEX_ROW_OFF);
     };
+
+    const props = new Array<Prop>(this.props.length);
+    for (let i = 0; i < this.props.length; i++) {
+      const p = this.props[i] as Prop;
+      toHex(p.x, p.z);
+      props[i] = { ...p, x: tmp.x, z: tmp.z };
+    }
+    const lights = new Array<LevelLight>(this.lights.length);
+    for (let i = 0; i < this.lights.length; i++) {
+      const l = this.lights[i] as LevelLight;
+      toHex(l.x, l.z);
+      lights[i] = { ...l, x: tmp.x, z: tmp.z };
+    }
+    const spawns = new Array<Spawn>(this.spawns.length);
+    for (let i = 0; i < this.spawns.length; i++) {
+      const s = this.spawns[i] as Spawn;
+      toHex(s.x, s.z);
+      spawns[i] = { ...s, x: tmp.x, z: tmp.z };
+    }
+    const stations = new Array<Station>(this.stations.length);
+    for (let i = 0; i < this.stations.length; i++) {
+      const s = this.stations[i] as Station;
+      toHex(s.x, s.z);
+      stations[i] = { ...s, x: tmp.x, z: tmp.z };
+    }
+    toHex(start.x, start.z);
+    const startPt = { x: tmp.x, z: tmp.z };
+    toHex(exit.x, exit.z);
+    const exitPt = { x: tmp.x, z: tmp.z };
+
     return {
       v: GENERATOR_VERSION,
       theme,
@@ -217,16 +316,16 @@ export class LevelBuilder {
       depth,
       w: this.w,
       h: this.h,
-      tiles: Array.from(this.tiles),
-      surface: Array.from(this.surface),
+      tiles,
+      surface,
       rooms: this.rooms,
       links: this.links,
-      props: this.props.map((p) => ({ ...p, ...toHexPt(p.x, p.z) })),
-      lights: this.lights.map((l) => ({ ...l, ...toHexPt(l.x, l.z) })),
-      spawns: this.spawns.map((s) => ({ ...s, ...toHexPt(s.x, s.z) })),
-      stations: this.stations.map((s) => ({ ...s, ...toHexPt(s.x, s.z) })),
-      start: toHexPt(start.x, start.z),
-      exit: toHexPt(exit.x, exit.z),
+      props,
+      lights,
+      spawns,
+      stations,
+      start: startPt,
+      exit: exitPt,
     };
   }
 }

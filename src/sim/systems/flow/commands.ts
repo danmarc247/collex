@@ -75,7 +75,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
     case 'deploy_sector2_zone': {
       const r = run(sim.world);
       if (r.scene === 'hub' && r.depth === 1) {
-        deployZoneFromGate(sim, cmd.zoneId, cmd.floorIndex);
+        deployZoneFromGate(sim, cmd.zoneId);
       }
       return true;
     }

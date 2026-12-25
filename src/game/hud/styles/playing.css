@@ -121,19 +121,23 @@
   color: var(--muted);
 }
 .place-name {
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  font-size: 1.15em;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  font-size: 1.05em;
   text-transform: uppercase;
   text-shadow: 0 1px 2px var(--ui-surface-base);
 }
 .place-depth {
   font-size: max(var(--font-min), 0.86em);
   color: var(--muted);
-  letter-spacing: 0.15em;
+  letter-spacing: 0.12em;
 }
 .place.place-in {
   animation: place-fade 4s ease-out both;
+}
+.place[data-light-ground="true"].place-in {
+  animation: place-fade-light 4s ease-out both;
 }
 @keyframes place-fade {
   0% {
@@ -147,6 +151,17 @@
   }
   100% {
     opacity: 0.85;
+  }
+}
+@keyframes place-fade-light {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
   }
 }
 .fps {
@@ -183,12 +198,13 @@
   max-width: 100%;
 }
 .bark-speaker {
+  font-family: var(--font-display);
   color: var(--cyan);
   text-transform: uppercase;
   font-size: max(var(--font-min), 0.86em);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   margin-right: 10px;
-  font-weight: 700;
+  font-weight: 600;
 }
 @keyframes bark-life {
   0% {

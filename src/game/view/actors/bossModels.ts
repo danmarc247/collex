@@ -8,6 +8,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
+import {
+  type AssetScope,
+  estimateGeometryVramBytes,
+  estimateTextureVramBytes,
+} from '../../../engine/assets/memoryBudget';
+import { activeAssetScope, residencyTracker } from '../../../engine/assets/residency';
 import { shadeBoss } from './bossShading';
 import type { BossArchetypeId, BossModelSpec } from './bossSpecs';
 
@@ -25,8 +31,20 @@ export interface BossModelTemplate {
 // Lazy WebGPU-safe GLB Loader Adapter
 // ---------------------------------------------------------------------------
 
+interface BossCacheEntry {
+  scope: AssetScope | undefined;
+  promise: Promise<BossModelTemplate | null>;
+}
+
 let gltfLoader: GLTFLoader | null = null;
-const bossCache = new Map<BossArchetypeId, Promise<BossModelTemplate | null>>();
+const bossCache = new Map<BossArchetypeId, BossCacheEntry>();
+const bossKey = (id: BossArchetypeId) => `character:boss:${id}`;
+
+residencyTracker.registerAbandoner((active) => {
+  for (const entry of bossCache.values()) {
+    if (entry.scope !== 'core' && entry.scope !== active) entry.scope = undefined;
+  }
+});
 
 function getLoader(): GLTFLoader {
   if (!gltfLoader) {
@@ -60,24 +78,54 @@ function toNodeMaterial(mat: THREE.Material, spec: BossModelSpec): THREE.MeshSta
   return nodeMat;
 }
 
+function estimateBossBytes(
+  geometries: ReadonlySet<THREE.BufferGeometry>,
+  textures: ReadonlySet<THREE.Texture>,
+): number {
+  const seenBuffers = new Set<ArrayBufferView>();
+  let geoBytes = 0;
+  for (const geo of geometries) {
+    if (geo.index?.array && !seenBuffers.has(geo.index.array)) {
+      seenBuffers.add(geo.index.array);
+      geoBytes += geo.index.array.byteLength;
+    }
+    for (const attr of Object.values(geo.attributes)) {
+      if (!attr) continue;
+      const arr = 'data' in attr ? attr.data?.array : 'array' in attr ? attr.array : undefined;
+      if (arr && !seenBuffers.has(arr)) {
+        seenBuffers.add(arr);
+        geoBytes += arr.byteLength;
+      }
+    }
+  }
+  let total = estimateGeometryVramBytes(geoBytes);
+  for (const tex of textures) {
+    const img = tex.image as { width?: number; height?: number } | undefined;
+    const w = typeof img?.width === 'number' ? img.width : 0;
+    const h = typeof img?.height === 'number' ? img.height : 0;
+    total += estimateTextureVramBytes(w, h, tex.generateMipmaps !== false);
+  }
+  return total;
+}
+
 function normalizeBossScene(
   scene: THREE.Group,
   clips: readonly THREE.AnimationClip[],
   spec: BossModelSpec,
-): BossModelTemplate {
+): { template: BossModelTemplate; estimatedBytes: number } {
   const root = new THREE.Group();
   root.name = spec.id;
 
   const model = scene;
   model.updateMatrixWorld(true);
 
-  const ownedGeos: THREE.BufferGeometry[] = [];
+  const ownedGeos = new Set<THREE.BufferGeometry>();
   const ownedMats = new Map<THREE.Material, THREE.MeshStandardNodeMaterial>();
 
   model.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
-    if (mesh.geometry) ownedGeos.push(mesh.geometry);
+    if (mesh.geometry) ownedGeos.add(mesh.geometry);
     if (Array.isArray(mesh.material)) {
       mesh.material = mesh.material.map((orig) => {
         let converted = ownedMats.get(orig);
@@ -100,6 +148,21 @@ function normalizeBossScene(
     mesh.receiveShadow = true;
   });
 
+  // Dispose replaced GLTF materials and any source textures not kept by the converted node materials.
+  const keptTextures = new Set<THREE.Texture>();
+  for (const m of ownedMats.values()) {
+    if (m.map) keptTextures.add(m.map);
+    if (m.normalMap) keptTextures.add(m.normalMap);
+  }
+  const droppedTextures = new Set<THREE.Texture>();
+  for (const orig of ownedMats.keys()) {
+    for (const value of Object.values(orig as unknown as Record<string, unknown>)) {
+      if (value instanceof THREE.Texture && !keptTextures.has(value)) droppedTextures.add(value);
+    }
+    orig.dispose();
+  }
+  for (const tex of droppedTextures) tex.dispose();
+
   const box = new THREE.Box3().setFromObject(model);
   if (!box.isEmpty()) {
     const size = new THREE.Vector3();
@@ -119,33 +182,71 @@ function normalizeBossScene(
   }
   root.add(model);
 
+  const estimatedBytes = estimateBossBytes(ownedGeos, keptTextures);
+  let disposed = false;
+
   return {
-    spec,
-    root,
-    clips,
-    dispose() {
-      for (const g of ownedGeos) g.dispose();
-      for (const m of ownedMats.values()) {
-        // A material leaves its pictures on the GPU.
-        m.map?.dispose();
-        m.normalMap?.dispose();
-        m.dispose();
-      }
+    estimatedBytes,
+    template: {
+      spec,
+      root,
+      clips,
+      dispose() {
+        if (disposed) return;
+        disposed = true;
+        root.traverse((o) => {
+          if (o instanceof THREE.SkinnedMesh) o.skeleton?.dispose();
+        });
+        for (const g of ownedGeos) g.dispose();
+        for (const tex of keptTextures) tex.dispose();
+        for (const m of ownedMats.values()) m.dispose();
+      },
     },
   };
 }
 
-/** Loads and caches a boss GLB template by spec, converting materials to WebGPU-safe node materials. */
+/** Loads and caches a boss GLB template by spec under `residencyTracker`, converting materials to WebGPU node materials. */
 export function loadBossModel(spec: BossModelSpec): Promise<BossModelTemplate | null> {
-  let cached = bossCache.get(spec.id);
-  if (!cached) {
-    cached = getLoader()
-      .loadAsync(runtimeUrlFor(spec.glbPath))
-      .then((gltf) => normalizeBossScene(gltf.scene, gltf.animations, spec))
-      .catch(() => null);
-    bossCache.set(spec.id, cached);
+  const scope: AssetScope = activeAssetScope() ?? 'core';
+  const key = bossKey(spec.id);
+  const existing = bossCache.get(spec.id);
+  if (existing) {
+    if (existing.scope !== 'core') existing.scope = scope;
+    if (residencyTracker.touch(key)) residencyTracker.setScope(key, existing.scope);
+    return existing.promise;
   }
-  return cached;
+
+  const forget = () => {
+    if (bossCache.get(spec.id) === entry) bossCache.delete(spec.id);
+  };
+  const promise = getLoader()
+    .loadAsync(runtimeUrlFor(spec.glbPath))
+    .then((gltf) => {
+      const { template, estimatedBytes } = normalizeBossScene(gltf.scene, gltf.animations, spec);
+      if (entry.scope === undefined) {
+        forget();
+        template.dispose();
+        return null;
+      }
+      residencyTracker.register({
+        key,
+        kind: 'character',
+        scope: entry.scope,
+        estimatedBytes,
+        dispose() {
+          forget();
+          template.dispose();
+        },
+      });
+      return template;
+    })
+    .catch(() => {
+      forget();
+      return null;
+    });
+  const entry: BossCacheEntry = { scope, promise };
+  bossCache.set(spec.id, entry);
+  return promise;
 }
 
 /**
@@ -165,9 +266,20 @@ export function cloneBossModel(template: BossModelTemplate): THREE.Group {
 
 /** Disposes all cached boss GLB templates and clears the loader cache. */
 export function disposeBossModelCache(): void {
-  const entries = [...bossCache.values()];
+  const entries = [...bossCache.entries()];
   bossCache.clear();
-  for (const p of entries) {
-    void p.then((tpl) => tpl?.dispose());
+  for (const [id, entry] of entries) {
+    entry.scope = undefined;
+    const key = bossKey(id);
+    if (residencyTracker.has(key)) {
+      residencyTracker.register({
+        key,
+        kind: 'character',
+        scope: 'sector-1',
+        estimatedBytes: 0,
+        dispose() {},
+      });
+    }
+    void entry.promise.then((tpl) => tpl?.dispose());
   }
 }

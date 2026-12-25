@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three/webgpu';
 import {
+  HEX_APOTHEM,
   HEX_CORNER_X,
   HEX_CORNER_Z,
   HEX_DIRS,
@@ -36,6 +37,15 @@ export interface WallChunkGeometry {
   readonly cx: number;
   readonly cz: number;
   readonly geometry: THREE.BufferGeometry;
+}
+
+export interface SplitWallChunkGeometry {
+  readonly cx: number;
+  readonly cz: number;
+  /** Vertical wall sides bordering walkable floor (full PBR attributes). Null for pure-void chunks. */
+  readonly sideGeometry: THREE.BufferGeometry | null;
+  /** Position-only ceiling cap over all unwalkable cells in the chunk. */
+  readonly capGeometry: THREE.BufferGeometry | null;
 }
 
 function computeWallHeights(level: Level, tileset?: TilesetSpec): Float32Array {
@@ -168,6 +178,193 @@ export function buildWallChunks(
       const colEnd = Math.min(level.w, colStart + step);
       const geometry = buildWallRegion(level, heights, colStart, colEnd, rowStart, rowEnd);
       if (geometry) chunks.push({ cx, cz, geometry });
+    }
+  }
+  return chunks;
+}
+
+function buildWallRegionSplit(
+  level: Level,
+  heights: Float32Array,
+  colStart: number,
+  colEnd: number,
+  rowStart: number,
+  rowEnd: number,
+): { sideGeometry: THREE.BufferGeometry | null; capGeometry: THREE.BufferGeometry | null } | null {
+  const sidePos: number[] = [];
+  const sideNrm: number[] = [];
+  const sideUv: number[] = [];
+  const sideExp: number[] = [];
+  const sideIdx: number[] = [];
+  const capPos: number[] = [];
+  const capIdx: number[] = [];
+
+  const tile = (col: number, row: number) =>
+    col < 0 || row < 0 || col >= level.w || row >= level.h
+      ? Tile.VOID
+      : (level.tiles[cellIndex(level, col, row)] ?? 0);
+
+  const hAt = (col: number, row: number) =>
+    col < 0 || row < 0 || col >= level.w || row >= level.h ? 0 : (heights[cellIndex(level, col, row)] ?? 0);
+
+  const c = { x: 0, z: 0 };
+  const cStart = { x: 0, z: 0 };
+  const cEnd = { x: 0, z: 0 };
+  const sideLen = HEX_R;
+  // Finale hall displaces wall-cap vertices radially around the chair; keep per-hex caps there.
+  const allowMerge = level.zoneId !== 'wet_room_finale';
+
+  const emitHexCap = (cx: number, cz: number, h: number) => {
+    const baseV = capPos.length / 3;
+    for (let d = 0; d < 6; d++) {
+      capPos.push(cx + (HEX_CORNER_X[d] as number), h, cz + (HEX_CORNER_Z[d] as number));
+    }
+    capIdx.push(
+      baseV,
+      baseV + 2,
+      baseV + 1,
+      baseV,
+      baseV + 3,
+      baseV + 2,
+      baseV,
+      baseV + 4,
+      baseV + 3,
+      baseV,
+      baseV + 5,
+      baseV + 4,
+    );
+  };
+
+  // Every interior unwalkable cell has all 6 hex neighbours unwalkable, so its bounding box
+  // [c.x - HEX_APOTHEM, c.x + HEX_APOTHEM] x [c.z - HEX_R, c.z + HEX_R] stays strictly inside the
+  // union of unwalkable cells. Adjacent interior cells in a row share exact vertical edges, so a
+  // horizontal run merges cleanly into one 2-triangle CCW quad with zero gaps and zero floor bleed.
+  const emitMergedCap = (col0: number, col1: number, row: number, h: number) => {
+    hexToWorld(col0, row, cStart);
+    hexToWorld(col1, row, cEnd);
+    const x0 = cStart.x - HEX_APOTHEM;
+    const x1 = cEnd.x + HEX_APOTHEM;
+    const z0 = cStart.z - HEX_R;
+    const z1 = cStart.z + HEX_R;
+    const baseV = capPos.length / 3;
+    capPos.push(x0, h, z0, x0, h, z1, x1, h, z1, x1, h, z0);
+    capIdx.push(baseV, baseV + 1, baseV + 2, baseV, baseV + 2, baseV + 3);
+  };
+
+  for (let row = rowStart; row < rowEnd; row++) {
+    const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
+    let runStart = -1;
+    let runH = 0;
+    const flushRun = (runEnd: number) => {
+      if (runStart < 0) return;
+      if (runEnd > runStart) {
+        emitMergedCap(runStart, runEnd, row, runH);
+      } else {
+        hexToWorld(runStart, row, c);
+        emitHexCap(c.x, c.z, runH);
+      }
+      runStart = -1;
+    };
+
+    for (let col = colStart; col < colEnd; col++) {
+      if (tile(col, row) === Tile.FLOOR) {
+        flushRun(col - 1);
+        continue;
+      }
+      const h = hAt(col, row);
+      let floorMask = 0;
+      for (let d = 0; d < 6; d++) {
+        const [dc, dr] = dirs[d] as readonly [number, number];
+        if (tile(col + dc, row + dr) === Tile.FLOOR) floorMask |= 1 << d;
+      }
+
+      if (floorMask === 0 && allowMerge) {
+        if (runStart >= 0 && runH === h) continue;
+        flushRun(col - 1);
+        runStart = col;
+        runH = h;
+        continue;
+      }
+
+      flushRun(col - 1);
+      hexToWorld(col, row, c);
+      emitHexCap(c.x, c.z, h);
+
+      // Vertical wall sides only on edges bordering walkable Tile.FLOOR.
+      for (let d = 0; d < 6; d++) {
+        if ((floorMask & (1 << d)) === 0) continue;
+
+        const dNext = (d + 1) % 6;
+        const ax = c.x + (HEX_CORNER_X[d] as number);
+        const az = c.z + (HEX_CORNER_Z[d] as number);
+        const bx = c.x + (HEX_CORNER_X[dNext] as number);
+        const bz = c.z + (HEX_CORNER_Z[dNext] as number);
+
+        const sv = sidePos.length / 3;
+        const nx = HEX_EDGE_NX[d] as number;
+        const nz = HEX_EDGE_NZ[d] as number;
+        const u0 = (col + row) * sideLen;
+        const u1 = u0 + sideLen;
+        sidePos.push(bx, 0, bz, ax, 0, az, ax, h, az, bx, h, bz);
+        for (let k = 0; k < 4; k++) {
+          sideNrm.push(nx, 0, nz);
+        }
+        sideExp.push(0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0);
+        sideUv.push(u0, 0, u1, 0, u1, h, u0, h);
+        sideIdx.push(sv, sv + 1, sv + 2, sv, sv + 2, sv + 3);
+      }
+    }
+    flushRun(colEnd - 1);
+  }
+
+  if (sidePos.length === 0 && capPos.length === 0) return null;
+
+  let sideGeometry: THREE.BufferGeometry | null = null;
+  if (sidePos.length > 0) {
+    sideGeometry = new THREE.BufferGeometry();
+    sideGeometry.setAttribute('position', new THREE.Float32BufferAttribute(sidePos, 3));
+    sideGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(sideNrm, 3));
+    sideGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(sideUv, 2));
+    sideGeometry.setAttribute('aExpose', new THREE.Float32BufferAttribute(sideExp, 4));
+    sideGeometry.setIndex(sideIdx);
+    sideGeometry.computeBoundingSphere();
+    sideGeometry.computeBoundingBox();
+  }
+
+  let capGeometry: THREE.BufferGeometry | null = null;
+  if (capPos.length > 0) {
+    capGeometry = new THREE.BufferGeometry();
+    capGeometry.setAttribute('position', new THREE.Float32BufferAttribute(capPos, 3));
+    capGeometry.setIndex(capIdx);
+    capGeometry.computeBoundingSphere();
+    capGeometry.computeBoundingBox();
+  }
+
+  return { sideGeometry, capGeometry };
+}
+
+/**
+ * Partitions level walls into separate vertical side chunks (full PBR attributes) and
+ * position-only ceiling cap chunks (rendered with an unlit void material).
+ */
+export function buildSplitWallChunks(
+  level: Level,
+  tileset?: TilesetSpec,
+  chunkTiles = CHUNK_TILES,
+): SplitWallChunkGeometry[] {
+  const step = Math.max(1, Math.floor(chunkTiles));
+  const heights = computeWallHeights(level, tileset);
+  const chunks: SplitWallChunkGeometry[] = [];
+  const cols = Math.ceil(level.w / step);
+  const rows = Math.ceil(level.h / step);
+  for (let cz = 0; cz < rows; cz++) {
+    const rowStart = cz * step;
+    const rowEnd = Math.min(level.h, rowStart + step);
+    for (let cx = 0; cx < cols; cx++) {
+      const colStart = cx * step;
+      const colEnd = Math.min(level.w, colStart + step);
+      const split = buildWallRegionSplit(level, heights, colStart, colEnd, rowStart, rowEnd);
+      if (split) chunks.push({ cx, cz, ...split });
     }
   }
   return chunks;

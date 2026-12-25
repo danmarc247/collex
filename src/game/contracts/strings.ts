@@ -21,7 +21,9 @@ import {
   outpost2Greetings,
   outpost2StationTitles,
   speakerTags,
+  stationGreetingsForDepth,
   stationTitles,
+  stationTitlesForDepth,
 } from './strings/stations';
 
 export { placeName } from '../../sim/level';
@@ -42,38 +44,37 @@ export const FINALE_VITALS = { health: 'RETENTION INDEX', energy: 'STIM / ADRENA
 export const DECAY_SLIP = 0.35;
 export const DECAY_LEAK = 0.8;
 
+const LABELS_LEAK: Labels = Object.freeze({
+  health: 'CHASSIS COHERENCE',
+  energy: 'NEURAL LOAD',
+  compliance: 'SYNC DRIFT',
+  friction: 'ENTROPY',
+  dots: 'marks',
+  floatPrefix: 'Δ ',
+});
+const LABELS_DEEP: Labels = Object.freeze({
+  health: 'COHERENCE',
+  energy: 'STAMINA',
+  compliance: 'SYNC',
+  friction: 'ENTROPY',
+  dots: 'shapes',
+  floatPrefix: '',
+});
+const LABELS_BASE: Labels = Object.freeze({
+  health: 'INTEGRITY',
+  energy: 'STAMINA',
+  compliance: 'RATING',
+  friction: 'ENTROPY',
+  dots: 'shapes',
+  floatPrefix: '',
+});
+
 /** Labels for a decay value in 0..1 (values outside are clamped). */
 export function labelsFor(decayIn: number): Labels {
   const decay = Math.max(0, Math.min(1, Number.isFinite(decayIn) ? decayIn : 0));
-  if (decay > DECAY_LEAK) {
-    return {
-      health: 'CHASSIS COHERENCE',
-      energy: 'NEURAL LOAD',
-      compliance: 'SYNC DRIFT',
-      friction: 'ENTROPY',
-      dots: 'marks',
-      floatPrefix: 'Δ ',
-    };
-  }
-  if (decay >= DECAY_SLIP) {
-    const deep = decay >= 0.6;
-    return {
-      health: deep ? 'COHERENCE' : 'INTEGRITY',
-      energy: 'STAMINA',
-      compliance: deep ? 'SYNC' : 'RATING',
-      friction: 'ENTROPY',
-      dots: 'shapes',
-      floatPrefix: '',
-    };
-  }
-  return {
-    health: 'INTEGRITY',
-    energy: 'STAMINA',
-    compliance: 'RATING',
-    friction: 'ENTROPY',
-    dots: 'shapes',
-    floatPrefix: '',
-  };
+  if (decay > DECAY_LEAK) return LABELS_LEAK;
+  if (decay >= 0.6) return LABELS_DEEP;
+  return LABELS_BASE;
 }
 
 /** Telemetry markers that replace minimap dots at high entropy. */
@@ -120,11 +121,11 @@ export const STR = {
 } as const;
 
 export function stationTitle(kind: StationKind, hubDepth = 0): string {
-  return hubDepth === 1 ? STR.outpost2StationTitles[kind] : STR.stationTitles[kind];
+  return stationTitlesForDepth(hubDepth)[kind];
 }
 
 export function stationGreeting(kind: StationKind, hubDepth = 0): string {
-  return hubDepth === 1 ? STR.outpost2Greetings[kind] : STR.greetings[kind];
+  return stationGreetingsForDepth(hubDepth)[kind];
 }
 
 /**

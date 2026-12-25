@@ -53,6 +53,8 @@ export interface CameraRig {
   orbitTo(azimuthAngle: number, polarAngle: number, smooth?: boolean): Promise<void>;
   zoomTo(distance: number, smooth?: boolean): Promise<void>;
   setNamedView(pos: Vec3Input, target: Vec3Input, smooth?: boolean): Promise<void>;
+  /** Records per-frame camera-controls ownership without running `setLookAt` or `controls.update`. */
+  markFrame(): void;
   update(dt: number): boolean;
   dispose(): void;
 }
@@ -228,6 +230,11 @@ export function createCameraRig(
         enableTransition,
         controls.setLookAt(p.x, p.y, p.z, t.x, t.y, t.z, enableTransition),
       );
+    },
+
+    markFrame(): void {
+      if (disposed) return;
+      markUsed('camera-controls');
     },
 
     update(dt: number): boolean {

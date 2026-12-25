@@ -8,18 +8,30 @@ const RULE = RELIC_RULES.harness;
 
 /** Call at the end of the step, when all damage of the step is done. */
 export function harnessStep(sim: SimInternal): void {
-  const rt = relicRuntime(sim);
   if (!sim.p.effects.has('blueprint_harness') || !sim.player) {
-    rt.hp = null;
-    rt.losses = [];
+    const rt = relicRuntime(sim);
+    if (rt.hp !== null || rt.losses.length > 0) {
+      rt.hp = null;
+      rt.losses.length = 0;
+    }
     return;
   }
+  const rt = relicRuntime(sim);
   const { hp, max } = must(sim.player.get(Health));
   const tick = tickOf(sim);
   if (rt.hp !== null && hp < rt.hp) rt.losses.push({ tick, amount: rt.hp - hp });
   rt.hp = hp;
-  rt.losses = rt.losses.filter((l) => l.tick > tick - RULE.windowSteps);
-  const lost = rt.losses.reduce((sum, l) => sum + l.amount, 0);
+  const cutoff = tick - RULE.windowSteps;
+  let write = 0;
+  let lost = 0;
+  for (let i = 0; i < rt.losses.length; i++) {
+    const l = rt.losses[i];
+    if (l && l.tick > cutoff) {
+      rt.losses[write++] = l;
+      lost += l.amount;
+    }
+  }
+  rt.losses.length = write;
   if (hp <= 0 || tick < rt.harnessReadyAt || lost < max * RULE.healthShare) return;
   rt.blockUntil = tick + RULE.blockSteps;
   rt.harnessReadyAt = tick + RULE.cooldownSteps;

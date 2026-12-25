@@ -11,14 +11,15 @@
  */
 import {
   abs,
+  Fn,
   float,
+  If,
   instancedDynamicBufferAttribute,
   length,
   mx_noise_float,
   pow,
   sin,
   smoothstep,
-  step,
   uv,
   vec2,
   vec3,
@@ -31,10 +32,6 @@ import { type CameraBasis, viewTime } from './shared';
 export const SHAPE = { dot: 0, streak: 1, bolt: 2, ring: 3, drop: 4, puff: 5 } as const;
 
 type F = Node<'float'>;
-
-function pick(shape: F, id: number): F {
-  return float(1).sub(step(0.5, abs(shape.sub(id)))) as F;
-}
 
 export class SpriteBatch {
   readonly mesh: THREE.InstancedMesh;
@@ -66,31 +63,47 @@ export class SpriteBatch {
     const seed = par.y as unknown as F;
     const hot = par.z as unknown as F;
     const u = uv();
-    const d = length(u.sub(0.5)) as F;
-    const dot = pow(float(1).sub(smoothstep(0.0, 0.5, d)), 2.2) as F;
-    const across = float(1).sub(abs(u.y.sub(0.5)).mul(2)) as F;
-    const streak = pow(u.x, 1.6).mul(pow(across, 1.4)) as F;
-    const yLine = float(0.5).add(
-      sin(u.x.mul(31).add(seed.mul(17)).add(viewTime.mul(40)))
-        .mul(0.18)
-        .mul(sin(u.x.mul(9).add(seed))),
-    );
-    const bolt = float(1)
-      .sub(smoothstep(0.02, 0.1, abs(u.y.sub(yLine))))
-      .mul(smoothstep(0.0, 0.15, u.x)) as F;
-    const ring = float(1).sub(smoothstep(0.0, 0.06, abs(d.sub(0.44)))) as F;
-    const drop = float(1).sub(smoothstep(0.36, 0.5, d)) as F;
-    const n = mx_noise_float(vec3(u.mul(3.2), seed.mul(5)))
-      .mul(0.5)
-      .add(0.5) as F;
-    const puff = pow(float(1).sub(smoothstep(0.1, 0.5, d)), 1.5).mul(n.mul(0.8).add(0.3)) as F;
-    const mask = dot
-      .mul(pick(shape, SHAPE.dot))
-      .add(streak.mul(pick(shape, SHAPE.streak)))
-      .add(bolt.mul(pick(shape, SHAPE.bolt)))
-      .add(ring.mul(pick(shape, SHAPE.ring)))
-      .add(drop.mul(pick(shape, SHAPE.drop)))
-      .add(puff.mul(pick(shape, SHAPE.puff))) as F;
+    // Uniform-per-instance shape branch: every pixel of a quad takes the same branch,
+    // skipping 3D mx_noise_float (puff) and trig (bolt) on dots/streaks/rings/drops.
+    const mask = Fn(() => {
+      const out = float(0).toVar();
+      If(shape.lessThan(0.5), () => {
+        const d = length(u.sub(0.5));
+        out.assign(pow(float(1).sub(smoothstep(0.0, 0.5, d)), 2.2));
+      })
+        .ElseIf(shape.lessThan(1.5), () => {
+          const across = float(1).sub(abs(u.y.sub(0.5)).mul(2));
+          out.assign(pow(u.x, 1.6).mul(pow(across, 1.4)));
+        })
+        .ElseIf(shape.lessThan(2.5), () => {
+          const yLine = float(0.5).add(
+            sin(u.x.mul(31).add(seed.mul(17)).add(viewTime.mul(40)))
+              .mul(0.18)
+              .mul(sin(u.x.mul(9).add(seed))),
+          );
+          out.assign(
+            float(1)
+              .sub(smoothstep(0.02, 0.1, abs(u.y.sub(yLine))))
+              .mul(smoothstep(0.0, 0.15, u.x)),
+          );
+        })
+        .ElseIf(shape.lessThan(3.5), () => {
+          const d = length(u.sub(0.5));
+          out.assign(float(1).sub(smoothstep(0.0, 0.06, abs(d.sub(0.44)))));
+        })
+        .ElseIf(shape.lessThan(4.5), () => {
+          const d = length(u.sub(0.5));
+          out.assign(float(1).sub(smoothstep(0.36, 0.5, d)));
+        })
+        .Else(() => {
+          const d = length(u.sub(0.5));
+          const n = mx_noise_float(vec3(u.mul(3.2), seed.mul(5)))
+            .mul(0.5)
+            .add(0.5);
+          out.assign(pow(float(1).sub(smoothstep(0.1, 0.5, d)), 1.5).mul(n.mul(0.8).add(0.3)));
+        });
+      return out;
+    })() as unknown as F;
     const a = mask.mul(col.w) as F;
     if (additive) {
       mat.colorNode = col.xyz.mul(a.mul(hot));

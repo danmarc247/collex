@@ -61,14 +61,18 @@ export function createLootLabels(
     ): void {
       labels.length = 0;
       this.nearbyScrip = 0;
-      world.drops.forEach(({ id: e, drop: d, position: p }) => {
+      const reach2 = scripReach * scripReach;
+      const drops = world.drops;
+      for (let i = 0; i < drops.length; i++) {
+        const row = drops[i];
+        if (!row) continue;
+        const { id: e, drop: d, position: p } = row;
         const d2 = (p.x - player.x) ** 2 + (p.z - player.z) ** 2;
         minimap.drop(p, d2);
-        if (d.what === 'scrip' && d.age >= PICKUP.minAge && d2 <= scripReach ** 2)
-          this.nearbyScrip += d.amount;
+        if (d.what === 'scrip' && d.age >= PICKUP.minAge && d2 <= reach2) this.nearbyScrip += d.amount;
         if (d.item && d2 <= LABEL_RANGE2 && labels.length < HUD_SYNC.maxLootLabels) {
           const label = loot?.get(e)?.label;
-          if (label === 'hidden') return;
+          if (label === 'hidden') continue;
           const compact = label === 'compact';
           const s = project(rig, p.x, 0.9, p.z, vp);
           if (s.ok)
@@ -82,7 +86,7 @@ export function createLootLabels(
               p,
             );
         }
-      });
+      }
     },
   };
 }

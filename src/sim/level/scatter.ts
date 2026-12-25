@@ -1,13 +1,17 @@
 import type { SectorTheme } from '../../shared/worldVocab';
 import type { Rng } from '../core';
-import { hexToWorld } from '../core';
+import { HEX_ROW, HEX_W, hexToWorld } from '../core';
 import { round2 } from '../math/rounding';
+import { SpatialIndex2D } from '../spatial/flatbushIndex';
 import { DIR4, type LevelBuilder, type Rect, rectCenter } from './builder';
 import { Claimed, Route, Spacing } from './scatterAdapter';
 import { type Candidate, roomTargets, SCATTER, trimProps } from './scatterTuning';
 import { type PropKind, Tile } from './schema';
 import { PROP_RULES, type RoomStyle, type SectorParams } from './tuning';
 import { wallOrder, wallRuns } from './wallBanks';
+
+const C_HEX_W = HEX_W;
+const C_HEX_ROW = HEX_ROW;
 
 /** Five solid staples, one regional solid and two litter kinds. Keep breakability unchanged. */
 function palette(kind: PropKind, tileset: string): PropKind {
@@ -59,10 +63,27 @@ export function scatter(b: LevelBuilder, tileset: string, path: number[], rng: R
     if (!c) throw new Error('Missing room centre');
     return c;
   };
-  const routes = [new Route(path.map(centre), 2.4)];
+  const routes: Route[] = [];
+  if (path.length >= 2) {
+    for (let i = 0; i < path.length - 1; i++) {
+      routes.push(new Route([centre(path[i] as number), centre(path[i + 1] as number)], 2.4));
+    }
+  } else {
+    routes.push(new Route(path.map(centre), 2.4));
+  }
   const main = new Set(path);
   for (const [a, c] of b.links)
     if (!main.has(a) || !main.has(c)) routes.push(new Route([centre(a), centre(c)], 1.6));
+  const routeBoxes = new Float64Array(routes.length * 4);
+  for (let i = 0; i < routes.length; i++) {
+    const r = routes[i] as Route;
+    const o = i * 4;
+    routeBoxes[o] = r.minX;
+    routeBoxes[o + 1] = r.minZ;
+    routeBoxes[o + 2] = r.maxX;
+    routeBoxes[o + 3] = r.maxZ;
+  }
+  const routeIndex = SpatialIndex2D.fromFlatCoords(routeBoxes, routes.length, 'boxes');
   const limits = b.rooms.map((room) => {
     let floor = 0;
     for (let y = room.y; y < room.y + room.h; y++)
@@ -72,14 +93,17 @@ export function scatter(b: LevelBuilder, tileset: string, path: number[], rng: R
   function add(kind: PropKind, x: number, y: number, rot: number, group: Candidate['group'] = 'wall') {
     kind = palette(kind, tileset);
     const { solid } = PROP_RULES[kind];
-    const p = point(x, y);
-    const radius = solid ? 0.7 : 0.4;
-    const limit = limits[b.roomOf[b.idx(x, y)] ?? -1];
+    const limit = limits[b.roomOf[y * b.w + x] ?? -1];
     if (limit && (limit.total <= 0 || (solid && limit.solid <= 0))) return false;
+    const px = round2((x + (y & 1) * 0.5 + 0.5) * C_HEX_W);
+    const pz = round2((y + 0.5) * C_HEX_ROW);
+    const radius = solid ? 0.7 : 0.4;
     if (
-      claims.blocked(p.x, p.z, radius) ||
-      spacing.blocked(p.x, p.z, solid) ||
-      routes.some((route) => route.blocked(p.x, p.z, radius))
+      claims.blocked(px, pz, radius) ||
+      spacing.blocked(px, pz, solid) ||
+      routeIndex.collidesBox(px - radius, pz - radius, px + radius, pz + radius, (idx) =>
+        (routes[idx] as Route).blocked(px, pz, radius),
+      )
     )
       return false;
     if (!b.addProp(kind, x, y, rot)) return false;
@@ -87,7 +111,7 @@ export function scatter(b: LevelBuilder, tileset: string, path: number[], rng: R
     if (!prop) throw new Error('Missing placed prop');
     if (!solid) prop.yaw = (rng.int(0, 15) * Math.PI) / 8;
     candidates.push({ prop, group });
-    spacing.claim(p.x, p.z, solid);
+    spacing.claim(px, pz, solid);
     if (limit) {
       limit.total--;
       if (solid) limit.solid--;
@@ -101,7 +125,9 @@ export function scatter(b: LevelBuilder, tileset: string, path: number[], rng: R
     return roomTargets(tuning, room.kind, limit.floor, walls);
   }
   function finish() {
-    const floor = b.tiles.reduce((n, t) => n + Number(t === Tile.FLOOR), 0);
+    let floor = 0;
+    const tiles = b.tiles;
+    for (let i = 0; i < tiles.length; i++) if (tiles[i] === TILE_FLOOR) floor++;
     // On large sparse layouts fill the lower budget with non-blocking litter only.
     if (floor >= 2500 && candidates.length < 300) {
       const sites: number[] = [];

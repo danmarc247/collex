@@ -97,7 +97,7 @@ function descentTravel<Z extends string, S extends LiveRun<Z>>(rules: {
     checkpoint(sim, point) {
       const state = point ? rules.ensure(sim) : rules.live.get(sim.world);
       const zone = point ? rules.ids.find((id) => id === point.zoneId) : state?.activeZoneId;
-      const floor = point?.floor ?? state?.descent?.currentFloor;
+      const floor = point?.floor ?? (state?.descent?.extractionGateOpen ? 1 : state?.descent?.currentFloor);
       if (!state || !zone || !floor) return;
       rules.save(sim, state, zone, floor);
       state.dirty = true;

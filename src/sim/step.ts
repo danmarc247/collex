@@ -1,7 +1,7 @@
+import { getStore } from 'koota';
 import { applyCommands } from './commands';
 import type { Sector2ProgressionOps } from './content/contracts';
 import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from './content/registry';
-import { entityIndex } from './core';
 import { godStep } from './debugSandbox';
 import {
   ailmentStep,
@@ -59,6 +59,7 @@ import type { Actions } from './world/actions';
 import type { SimEvent } from './world/events';
 import { updateFlow } from './world/nav';
 import { runPhases, simulationSchedule } from './world/phases';
+import { Q_FACING, Q_POS_PREV } from './world/queries';
 import { type Sim, STEP } from './world/sim';
 import { Clock, Facing, Health, Player, Position, PrevPosition, Velocity } from './world/traits';
 
@@ -75,19 +76,25 @@ const worldPrevInteract = new WeakMap<object, boolean>();
 
 /** Copies current transforms into the previous ones, for render interpolation. */
 function copyPrev(sim: SimInternal): void {
-  sim.world.query(Position, PrevPosition).useStores(([now, prev], entities) => {
-    for (const e of entities) {
-      const row = entityIndex(e as number);
+  const world = sim.world;
+  const moved = world.query(Q_POS_PREV);
+  if (moved.length > 0) {
+    const now = getStore(world, Position);
+    const prev = getStore(world, PrevPosition);
+    for (let i = 0; i < moved.length; i++) {
+      const row = (moved[i] as number) & 0xfffff;
       prev.x[row] = now.x[row] as number;
       prev.z[row] = now.z[row] as number;
     }
-  });
-  sim.world.query(Facing).useStores(([facing], entities) => {
-    for (const e of entities) {
-      const row = entityIndex(e as number);
+  }
+  const turned = world.query(Q_FACING);
+  if (turned.length > 0) {
+    const facing = getStore(world, Facing);
+    for (let i = 0; i < turned.length; i++) {
+      const row = (turned[i] as number) & 0xfffff;
       facing.prev[row] = facing.angle[row] as number;
     }
-  });
+  }
 }
 
 export { deployToSector } from './deploy';
@@ -343,8 +350,9 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   godStep(s);
   checkTravel(s, actions);
   // Combat after perception is heard once on the next step, unless the level changed.
-  if (listeners && listeners === s.npcs)
-    for (const event of s.events.slice(heard)) listeners.sounds.push(event);
+  if (listeners && listeners === s.npcs) {
+    for (let i = heard; i < s.events.length; i++) listeners.sounds.push(s.events[i] as SimEvent);
+  }
   if (s.act2Hazards && run(s.world).flow === 'dead') {
     getSectorOps<Sector2ProgressionOps>('sector2')?.resetAct2HazardExposure(s);
   }

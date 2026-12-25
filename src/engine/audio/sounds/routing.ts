@@ -137,109 +137,153 @@ export type AudioRoutingEvent =
     }
   | { type: 'affix'; affix: string; archetype?: string; x?: number; z?: number };
 
-/** EVENT_SOUNDS keys for an event, most specific first. Empty when the event is silent. */
-export function eventKeys(e: AudioRoutingEvent): string[] {
+/** Writes EVENT_SOUNDS keys for an event into `out` (most specific first) without allocating. */
+export function eventKeysInto(e: AudioRoutingEvent, out: string[]): string[] {
+  out.length = 0;
   switch (e.type) {
     case 'swing':
     case 'shot': {
       const c = weaponClassOf(e.weapon);
-      return c ? [`${e.type}:${c}`, e.type] : [e.type];
+      if (c) out.push(`${e.type}:${c}`);
+      out.push(e.type);
+      return out;
     }
     case 'telegraph':
-      return e.archetype
-        ? [`telegraph:${e.archetype}`, `telegraph:${e.kind}`, 'telegraph']
-        : [`telegraph:${e.kind}`, 'telegraph'];
+      if (e.archetype) out.push(`telegraph:${e.archetype}`);
+      out.push(`telegraph:${e.kind}`, 'telegraph');
+      return out;
     case 'hit':
-      return e.player ? ['hit:player', 'hit'] : e.crit ? ['hit:crit', 'hit'] : ['hit'];
+      if (e.player) out.push('hit:player', 'hit');
+      else if (e.crit) out.push('hit:crit', 'hit');
+      else out.push('hit');
+      return out;
     case 'death':
-      return e.archetype
-        ? [`death:${e.archetype}`, `death:${e.kind}`, 'death']
-        : [`death:${e.kind}`, 'death'];
+      if (e.archetype) out.push(`death:${e.archetype}`);
+      out.push(`death:${e.kind}`, 'death');
+      return out;
     case 'aggro':
     case 'attack':
     case 'hurt':
     case 'move':
-      return e.archetype
-        ? [`${e.type}:${e.archetype}`, `${e.type}:${e.kind}`, e.type]
-        : [`${e.type}:${e.kind}`, e.type];
+      if (e.archetype) out.push(`${e.type}:${e.archetype}`);
+      out.push(`${e.type}:${e.kind}`, e.type);
+      return out;
     case 'phase':
-      return e.archetype
-        ? [`phase:${e.archetype}`, `boss:phase:${e.archetype}`, `phase:${e.kind}`, `boss:phase:${e.kind}`]
-        : [`phase:${e.kind}`, `boss:phase:${e.kind}`];
+      if (e.archetype) out.push(`phase:${e.archetype}`, `boss:phase:${e.archetype}`);
+      out.push(`phase:${e.kind}`, `boss:phase:${e.kind}`);
+      return out;
     case 'boss':
-      return e.archetype
-        ? [
-            `boss:${e.action}:${e.archetype}`,
-            `${e.action}:${e.archetype}`,
-            `boss:${e.action}:${e.kind}`,
-            `${e.action}:${e.kind}`,
-            e.action,
-          ]
-        : [`boss:${e.action}:${e.kind}`, `${e.action}:${e.kind}`, e.action];
+      if (e.archetype) out.push(`boss:${e.action}:${e.archetype}`, `${e.action}:${e.archetype}`);
+      out.push(`boss:${e.action}:${e.kind}`, `${e.action}:${e.kind}`, e.action);
+      return out;
     case 'enemy_ability':
-      return [
+      out.push(
         `enemy_ability:${e.archetype}:${e.action}`,
         `enemy_ability:${e.action}`,
         `enemy_ability:${e.archetype}`,
         `attack:${e.archetype}`,
         'attack',
-      ];
+      );
+      return out;
     case 'affix':
-      return e.archetype
-        ? [`affix:${e.affix}:${e.archetype}`, `affix:${e.affix}`, 'affix']
-        : [`affix:${e.affix}`, 'affix'];
+      if (e.archetype) out.push(`affix:${e.affix}:${e.archetype}`);
+      out.push(`affix:${e.affix}`, 'affix');
+      return out;
     case 'ailmentCombo':
-      return [`ailmentCombo:${e.combo}`];
+      out.push(`ailmentCombo:${e.combo}`);
+      return out;
     case 'support':
-      return [`support:${e.role}:${e.action}`];
+      out.push(`support:${e.role}:${e.action}`);
+      return out;
     case 'hazard':
-      return [`hazard:${e.kind}`];
+      out.push(`hazard:${e.kind}`);
+      return out;
     case 'heroEffect':
-      return [`heroEffect:${e.effect}`];
+      out.push(`heroEffect:${e.effect}`);
+      return out;
     case 'outpost_service':
-      return [`outpost_service:${e.action}`];
+      out.push(`outpost_service:${e.action}`);
+      return out;
     case 'passiveProc':
-      return [`passiveProc:${e.passiveId}:${e.phase}`];
+      out.push(`passiveProc:${e.passiveId}:${e.phase}`);
+      return out;
     case 'step': {
       const s = SURFACE_NAMES[e.surface] ?? 'concrete';
-      return e.wet ? [`step:${s}:wet`, `step:${s}`, 'step'] : [`step:${s}`, 'step'];
+      if (e.wet) out.push(`step:${s}:wet`);
+      out.push(`step:${s}`, 'step');
+      return out;
     }
     case 'drop': {
       if (e.what === 'item') {
         const tier = Math.min(6, Math.max(1, e.tier || 1));
-        return [`drop:t${tier}`, 'drop'];
+        out.push(`drop:t${tier}`, 'drop');
+        return out;
       }
-      return [`drop:${e.what}`, 'drop'];
+      out.push(`drop:${e.what}`, 'drop');
+      return out;
     }
     case 'pickup':
-      if (e.what === 'item' && e.item?.kind === 'prop') return ['pickup:prop', 'pickup:item', 'pickup'];
-      return [`pickup:${e.what}`, 'pickup'];
+      if (e.what === 'item' && e.item?.kind === 'prop') out.push('pickup:prop', 'pickup:item', 'pickup');
+      else out.push(`pickup:${e.what}`, 'pickup');
+      return out;
     case 'propBreak':
-      return [`propBreak:${e.kind}`, `propBreak:${furnitureMaterial(e.kind)}`, 'propBreak'];
+      out.push(`propBreak:${e.kind}`, `propBreak:${furnitureMaterial(e.kind)}`, 'propBreak');
+      return out;
     case 'furniture_break':
-      return [`furniture_break:${e.material}`, 'furniture_break'];
+      out.push(`furniture_break:${e.material}`, 'furniture_break');
+      return out;
     case 'coverDestroyed': {
       const mat =
         e.material ?? (e.kind ? furnitureMaterial(e.kind) : e.tier ? furnitureMaterial(e.tier) : 'concrete');
-      return [`furniture_break:${mat}`, `coverDestroyed:${mat}`, 'coverDestroyed'];
+      out.push(`furniture_break:${mat}`, `coverDestroyed:${mat}`, 'coverDestroyed');
+      return out;
     }
     case 'propBroken': {
       const mat = e.material ?? (e.kind ? furnitureMaterial(e.kind) : 'wood');
-      return [`furniture_break:${mat}`, `propBroken:${mat}`, 'propBroken'];
+      out.push(`furniture_break:${mat}`, `propBroken:${mat}`, 'propBroken');
+      return out;
     }
     case 'equip':
-      return e.item.weaponClass ? ['equip:weapon', 'equip'] : ['equip'];
+      if (e.item.weaponClass) out.push('equip:weapon');
+      out.push('equip');
+      return out;
     case 'vendor':
-      return [`vendor:${e.action}`, 'vendor'];
+      out.push(`vendor:${e.action}`, 'vendor');
+      return out;
     case 'compliance':
-      return e.delta < 0 ? ['compliance:down'] : ['compliance'];
+      out.push(e.delta < 0 ? 'compliance:down' : 'compliance');
+      return out;
     case 'friction':
-      return e.delta > 0 ? ['friction'] : [];
+      if (e.delta > 0) out.push('friction');
+      return out;
     case 'finaleBeat':
-      return [`finaleBeat:${e.beat}`];
+      out.push(`finaleBeat:${e.beat}`);
+      return out;
     default:
-      return [(e as { type: string }).type];
+      out.push((e as { type: string }).type);
+      return out;
   }
+}
+
+/** EVENT_SOUNDS keys for an event, most specific first. Empty when the event is silent. */
+export function eventKeys(e: AudioRoutingEvent): string[] {
+  return eventKeysInto(e, []);
+}
+
+/** Resolves a sound name from `table` for an event using scratch `keyBuf` without allocating. */
+export function pickEventSound(
+  e: AudioRoutingEvent,
+  table: Readonly<Record<string, string | readonly string[]>>,
+  keyBuf: string[],
+  rnd: () => number,
+): string | undefined {
+  const keys = eventKeysInto(e, keyBuf);
+  for (let i = 0; i < keys.length; i++) {
+    const entry = table[keys[i] as string];
+    if (!entry) continue;
+    return typeof entry === 'string' ? entry : entry[Math.floor(rnd() * entry.length)];
+  }
+  return undefined;
 }
 
 /** World position of an event, or null for sounds heard at the listener. */

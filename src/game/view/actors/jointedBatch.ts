@@ -99,8 +99,9 @@ function createMaterial(
   m.castShadowPositionNode = place.mul(joint.z);
 
   const finish = varying(joint.y);
-  const tint = varying(texel(3).xyz);
-  const extra = texel(3).w.sub(1).max(0);
+  const t3 = texel(3);
+  const tint = varying(t3.xyz);
+  const extra = t3.w.sub(1).max(0);
   const ailments = floor(extra.div(2));
   const struck = varying(extra.sub(ailments.mul(2)));
   // The joints are shifted against each other, so a pattern does not repeat on both arms.
@@ -215,13 +216,17 @@ export class JointedBatch {
     return true;
   }
 
-  /** Places a part of the figure that was opened last. */
-  place(key: string, at: THREE.Matrix4, color: THREE.Color | null): void {
-    const s = this.slots.get(key);
-    if (!s) return;
-    let slot = s.first;
-    while (slot < s.first + s.copies && this.taken[slot]) slot++;
-    if (slot === s.first + s.copies) return;
+  /** Looks up the pre-allocated slot range for `key` so callers can cache it across frames. */
+  slotOf(key: string): { readonly first: number; readonly copies: number } | undefined {
+    return this.slots.get(key);
+  }
+
+  /** Places a part using a pre-resolved slot range (zero Map lookups on the hot loop). */
+  placeSlot(slotFirst: number, slotCopies: number, at: THREE.Matrix4, color: THREE.Color | null): void {
+    let slot = slotFirst;
+    const limit = slotFirst + slotCopies;
+    while (slot < limit && this.taken[slot]) slot++;
+    if (slot === limit) return;
     this.taken[slot] = 1;
     const d = this.data;
     const e = at.elements;
@@ -233,6 +238,13 @@ export class JointedBatch {
     d[o + 13] = color?.g ?? 1;
     d[o + 14] = color?.b ?? 1;
     d[o + 15] = 1 + this.extra;
+  }
+
+  /** Places a part of the figure that was opened last. */
+  place(key: string, at: THREE.Matrix4, color: THREE.Color | null): void {
+    const s = this.slots.get(key);
+    if (!s) return;
+    this.placeSlot(s.first, s.copies, at, color);
   }
 
   /** The number of parts `key` drawn this frame. */

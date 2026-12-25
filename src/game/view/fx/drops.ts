@@ -325,15 +325,25 @@ export class Drops {
       kb.mesh.count = kb.count;
       kb.mesh.visible = kb.count > 0;
       if (kb.count > 0) {
+        kb.mesh.instanceMatrix.clearUpdateRanges();
+        kb.mesh.instanceMatrix.addUpdateRange(0, kb.count * 16);
         kb.mesh.instanceMatrix.needsUpdate = true;
+        kb.tint.clearUpdateRanges();
+        kb.tint.addUpdateRange(0, kb.count * 3);
         kb.tint.needsUpdate = true;
       }
     }
     this.beams.count = this.nBeams;
     this.beams.visible = this.nBeams > 0;
     if (this.nBeams > 0) {
+      this.beams.instanceMatrix.clearUpdateRanges();
+      this.beams.instanceMatrix.addUpdateRange(0, this.nBeams * 16);
       this.beams.instanceMatrix.needsUpdate = true;
+      this.beamColor.clearUpdateRanges();
+      this.beamColor.addUpdateRange(0, this.nBeams * 4);
       this.beamColor.needsUpdate = true;
+      this.beamParam.clearUpdateRanges();
+      this.beamParam.addUpdateRange(0, this.nBeams * 4);
       this.beamParam.needsUpdate = true;
     }
   }

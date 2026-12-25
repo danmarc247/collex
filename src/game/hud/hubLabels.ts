@@ -1,4 +1,5 @@
 import './hubLabels.css';
+import { isLightGroundPlace } from './currencies';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import { operatorNames } from './operatorNames';
 import type { HudState } from './state';
@@ -66,6 +67,7 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
   return {
     el,
     update(s: HudState) {
+      setAttr(el, 'data-light-ground', isLightGroundPlace(s) ? 'true' : null);
       const labels = s.hubLabels ?? [];
       const guide = labels.find((label) => label.footY !== undefined);
       for (let i = 0; i < Math.max(pool.length, labels.length); i++) {

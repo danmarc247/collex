@@ -207,11 +207,10 @@ function rotateUnit2DInto(
   uz: number,
   tx: number,
   tz: number,
+  angle: number,
   maxRad: number,
   out: { x: number; z: number },
 ): void {
-  const dot = Math.max(-1, Math.min(1, ux * tx + uz * tz));
-  const angle = Math.acos(dot);
   if (angle <= maxRad || angle < 1e-6) {
     out.x = tx;
     out.z = tz;
@@ -327,7 +326,7 @@ export function stepEnemyVelocityRampInto(
   const dot = Math.max(-1, Math.min(1, curDirX * dirX + curDirZ * dirZ));
   const turnAngle = Math.acos(dot);
   const maxTurn = Math.max(0, profile.turnRateRadPerSec) * dtS;
-  rotateUnit2DInto(curDirX, curDirZ, dirX, dirZ, maxTurn, _rotScratch);
+  rotateUnit2DInto(curDirX, curDirZ, dirX, dirZ, turnAngle, maxTurn, _rotScratch);
   const nextDirX = _rotScratch.x;
   const nextDirZ = _rotScratch.z;
 

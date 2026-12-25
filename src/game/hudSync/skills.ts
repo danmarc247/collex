@@ -60,6 +60,7 @@ export function createSkillsFeed() {
   let lastEnergy = Number.NaN;
   let lastLevel = -1;
   let lastChassis: ChassisProfileId | null = null;
+  let cachedEligibility: Readonly<Record<string, SkillEligibilityResult>> | null = null;
 
   /** Notes the worn items and sockets; true when one of them is another than last time. */
   const gearChanged = (equipped: Equipped): boolean => {
@@ -138,6 +139,8 @@ export function createSkillsFeed() {
       ) {
         return view;
       }
+      const poolDirty =
+        !cachedEligibility || newGear || lastLevel !== level || lastChassis !== chassisProfileId;
       lastEnergy = energy;
       lastLevel = level;
       lastChassis = chassisProfileId;
@@ -156,9 +159,14 @@ export function createSkillsFeed() {
       if (newGear) {
         syncGrantedSkills(copy, equipped as unknown as Record<ItemSlot, SkillGrantingItem | null>);
       }
-      const eligibilityBySkillId: Record<string, SkillEligibilityResult> = {};
-      for (const entry of listSkillPool(sim)) {
-        eligibilityBySkillId[entry.skillId] = entry.eligibility;
+      if (poolDirty) {
+        const nextEligibility: Record<string, SkillEligibilityResult> = {};
+        const pool = listSkillPool(sim);
+        for (let i = 0; i < pool.length; i++) {
+          const entry = pool[i];
+          if (entry) nextEligibility[entry.skillId] = entry.eligibility;
+        }
+        cachedEligibility = nextEligibility;
       }
       view = {
         slots: copy.slots,
@@ -166,7 +174,7 @@ export function createSkillsFeed() {
         activeSlot: copy.activeSlot,
         equipped,
         chassisProfileId,
-        eligibilityBySkillId,
+        eligibilityBySkillId: cachedEligibility as Readonly<Record<string, SkillEligibilityResult>>,
       };
       return view;
     },
@@ -177,6 +185,7 @@ export function createSkillsFeed() {
       lastEnergy = Number.NaN;
       lastLevel = -1;
       lastChassis = null;
+      cachedEligibility = null;
       view = null;
     },
   };

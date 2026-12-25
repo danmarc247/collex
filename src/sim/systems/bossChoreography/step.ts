@@ -1,4 +1,4 @@
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import {
   ACT2_CAPSTONE_ATTACK_SPECS,
   ACT2_CAPSTONE_BOSS_SPEC,
@@ -7,8 +7,9 @@ import {
   stepBossChoreography,
 } from '../../enemies';
 import { ENEMY, ENEMY_STATS } from '../../tuning';
+import { Q_ENEMY_POS_HEALTH } from '../../world/queries';
 import { Enemy, Health, Position } from '../../world/traits';
-import { emit, must, type SimInternal } from '../internal';
+import { emit, type SimInternal } from '../internal';
 import {
   alignAttackToZonePhasePool,
   buildSector2BossAttackInstance,
@@ -45,27 +46,41 @@ function emitZoneBossEvent(
  */
 export function stepLiveBossChoreography(sim: SimInternal): void {
   const store = getWorldBossStore(sim.world);
-  const pPos = sim.player && sim.world.has(sim.player) ? sim.player.get(Position) : undefined;
-  const targetX = pPos?.x ?? sim.level.start.x;
-  const targetZ = pPos?.z ?? sim.level.start.z;
 
   // Prune dead or despawned bosses first.
-  for (const ent of store.bosses.keys()) {
-    if (!sim.world.has(ent) || !ent.has(Enemy)) {
-      store.bosses.delete(ent);
+  if (store.bosses.size > 0) {
+    for (const ent of store.bosses.keys()) {
+      if (!sim.world.has(ent) || !ent.has(Enemy)) {
+        store.bosses.delete(ent);
+      }
     }
   }
 
-  for (const e of sim.world.query(Enemy, Position, Health)) {
-    const E = must(e.get(Enemy));
-    if (E.kind !== 'understudy' || E.state === 'dead') continue;
-    const h = must(e.get(Health));
-    if (h.hp <= 0) continue;
+  const enemies = sim.world.query(Q_ENEMY_POS_HEALTH);
+  if (enemies.length === 0) return;
+
+  const enemyStore = getStore(sim.world, Enemy);
+  const healthStore = getStore(sim.world, Health);
+  const posStore = getStore(sim.world, Position);
+  const hasPlayer = sim.player !== null && sim.world.has(sim.player) && sim.player.has(Position);
+  const pRow = hasPlayer ? (sim.player as number) & 0xfffff : -1;
+  const targetX = pRow >= 0 ? (posStore.x[pRow] as number) : sim.level.start.x;
+  const targetZ = pRow >= 0 ? (posStore.z[pRow] as number) : sim.level.start.z;
+
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i] as Entity;
+    const row = (e as number) & 0xfffff;
+    if (enemyStore.kind[row] !== 'understudy' || enemyStore.state[row] === 'dead') continue;
+    const hp = healthStore.hp[row] as number;
+    if (hp <= 0) continue;
 
     const state = registerLiveBoss(sim, e);
     if (state.external) continue;
     const floorDamageMult = sim.enemyExtra.get(e)?.floorDamage ?? 1;
-    const pos = must(e.get(Position));
+    const maxHp = healthStore.max[row] as number;
+    const awake = enemyStore.awake[row] as boolean;
+    const level = enemyStore.level[row] as number;
+    const pos = { x: posStore.x[row] as number, z: posStore.z[row] as number };
 
     const sectorPhases = state.sector === 3 || state.sector === 4;
     if (state.invulnTicks > 0 || state.activePhaseShiftRing) {
@@ -86,11 +101,11 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
       }
     }
 
-    const paused = !E.awake || state.invulnTicks > 0;
+    const paused = !awake || state.invulnTicks > 0;
     const stepRes = stepBossChoreography(state.sequencer, {
       phase: sectorPhases ? state.phase : undefined,
-      hp: h.hp,
-      maxHp: h.max,
+      hp,
+      maxHp,
       bossX: pos.x,
       bossZ: pos.z,
       targetX,
@@ -177,7 +192,7 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
         const baseDamage = state.isCapstone
           ? ACT2_CAPSTONE_BOSS_SPEC.baseDamage
           : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? DEFAULT_SECTOR2_ZONE_ID].baseDamage;
-        const levelScale = 1 + 0.14 * Math.max(0, E.level - 1);
+        const levelScale = 1 + 0.14 * Math.max(0, level - 1);
         const damage = Math.round(baseDamage * floorDamageMult * levelScale * activeAttack.damageMultiplier);
 
         state.activeAttackTelegraph = {
@@ -249,7 +264,7 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
               ? LATE_ZONE_BOSS_PROFILES[state.lateZoneId].baseDamage
               : ENEMY_STATS.understudy.damage) *
               floorDamageMult *
-              (1 + ENEMY.levelScale * Math.max(0, E.level - 1)) *
+              (1 + ENEMY.levelScale * Math.max(0, level - 1)) *
               attack.damageMultiplier,
           ),
           knockbackMeters: attack.knockbackMeters,

@@ -1,9 +1,11 @@
 import { TIER_NAMES, type Tier } from '../../sim/items';
-import { h, setAttr, setStyle, setText } from './dom';
-import { tierPips, tierShape } from './icons';
+import { h } from './dom';
+import { tierShape } from './icons';
 import type { KeyHints } from './keyHints';
 import { tierVar } from './rarity';
 import type { LootLabel } from './state';
+
+const SOLID_PIPS: readonly string[] = ['', '●', '●●', '●●●', '●●●●', '●●●●●', '●●●●●●'];
 
 interface LootNodeRefs {
   hint: HTMLElement;
@@ -13,30 +15,59 @@ interface LootNodeRefs {
   worldX?: number;
   worldZ?: number;
   shapeTier?: Tier;
+  tier: number;
+  compact: boolean | null;
+  labelName: string;
+  hintText: string;
+  x: number;
+  y: number;
 }
 
 /** A pooled button can switch between full and compact while its item stays on the ground. */
 function paintLootLabel(node: HTMLElement, r: LootNodeRefs, l: LootLabel) {
   const tier = Math.max(1, Math.min(6, Math.round(l.tier))) as Tier;
-  const color = tierVar(tier);
-  r.id = l.id;
+  const compact = Boolean(l.compact);
   r.worldX = l.worldX;
   r.worldZ = l.worldZ;
-  if (l.compact) {
-    if (r.shapeTier !== tier) r.pips.replaceChildren(tierShape(tier, color));
-    r.shapeTier = tier;
-    setText(r.name, l.name);
-  } else {
-    r.shapeTier = undefined;
-    setText(r.pips, tierPips(tier).replaceAll('○', ''));
-    setText(r.name, `${l.name} (${TIER_NAMES[tier]})`);
+  if (r.id !== l.id) {
+    r.id = l.id;
+    node.setAttribute('data-drop-id', String(l.id));
   }
-  setAttr(node, 'data-drop-id', String(l.id));
-  setStyle(node, 'color', color);
-  setStyle(node, 'transform', `var(--loot-placement, translate(${Math.round(l.x)}px, ${Math.round(l.y)}px))`);
-  setStyle(node, 'border-style', tier >= 4 ? 'double' : tier >= 2 ? 'solid' : 'dashed');
-  // A double border needs 3 px to show two lines.
-  setStyle(node, 'border-width', tier >= 4 ? '3px' : '1px');
+  if (r.tier !== tier) {
+    r.tier = tier;
+    node.style.setProperty('color', tierVar(tier));
+    node.style.setProperty('border-style', tier >= 4 ? 'double' : tier >= 2 ? 'solid' : 'dashed');
+    // A double border needs 3 px to show two lines.
+    node.style.setProperty('border-width', tier >= 4 ? '3px' : '1px');
+  }
+  if (compact) {
+    if (r.shapeTier !== tier || r.compact !== true) {
+      r.pips.replaceChildren(tierShape(tier, tierVar(tier)));
+      r.shapeTier = tier;
+    }
+    if (r.labelName !== l.name || r.compact !== true) {
+      r.name.textContent = l.name;
+      r.labelName = l.name;
+    }
+  } else {
+    if (r.compact !== false || r.shapeTier !== undefined || r.pips.textContent !== SOLID_PIPS[tier]) {
+      r.shapeTier = undefined;
+      r.pips.textContent = SOLID_PIPS[tier] ?? '';
+    }
+    const fullName = `${l.name} (${TIER_NAMES[tier]})`;
+    if (r.labelName !== fullName || r.compact !== false) {
+      r.name.textContent = fullName;
+      r.labelName = fullName;
+    }
+  }
+  r.compact = compact;
+  const rx = Math.round(l.x);
+  const ry = Math.round(l.y);
+  if (r.x !== rx || r.y !== ry) {
+    r.x = rx;
+    r.y = ry;
+    node.style.setProperty('transform', `var(--loot-placement, translate3d(${rx}px, ${ry}px, 0))`);
+  }
 }
 
 export function createLootButtons(onPickup?: (id: number, x?: number, z?: number) => void) {
@@ -58,7 +89,18 @@ export function createLootButtons(onPickup?: (id: number, x?: number, z?: number
         name,
         hint,
       );
-      const ref: LootNodeRefs = { pips, name, hint, id: -1 };
+      const ref: LootNodeRefs = {
+        pips,
+        name,
+        hint,
+        id: -1,
+        tier: -1,
+        compact: null,
+        labelName: '\0',
+        hintText: '\0',
+        x: Number.NaN,
+        y: Number.NaN,
+      };
       refs.set(node, ref);
       node.addEventListener('pointerdown', (e) => {
         e.stopPropagation?.();
@@ -75,7 +117,10 @@ export function createLootButtons(onPickup?: (id: number, x?: number, z?: number
     paint: (node: HTMLElement, l: LootLabel) => {
       const ref = refs.get(node);
       if (ref) {
-        setText(ref.hint, hintText);
+        if (ref.hintText !== hintText) {
+          ref.hintText = hintText;
+          ref.hint.textContent = hintText;
+        }
         paintLootLabel(node, ref, l);
       }
     },

@@ -1,14 +1,15 @@
 /**
  * Grounded brutalist PBR hexagonal wall material (zero waving shader slop, zero transparency).
  *
+ * Vertical wall sides only — ceiling caps are split into a dedicated position-only unlit mesh
+ * (`createWallCapMaterial`) so pure-black void pixels never execute PBR lighting, noise, or shadow PCF.
+ *
  * Scanned CC0 concrete/metal walls with:
  *  - heavy oil-soaked base plinth & floor-contact AO,
  *  - 60/120-degree hex corner AO and crisp architectural coping reveal below the ceiling,
  *  - subtle vertical rainwater runoff streaks (darkened albedo + damp specular sheen),
  *  - restrained Sector I `wallMode` architectural trim (`corroded_conduit`, `cellular_media`,
- *    `cyanotype_wall`, `waterfall_projection`),
- *  - 100% solid unlit matte `#000000` ceiling on every unwalkable cell (`Tile.WALL` and `Tile.VOID`)
- *    with full depthWrite so no models ever bleed through.
+ *    `cyanotype_wall`, `waterfall_projection`).
  */
 import {
   attribute,
@@ -19,7 +20,6 @@ import {
   mix,
   mod,
   mx_noise_float,
-  normalLocal,
   output,
   positionWorld,
   smoothstep,
@@ -50,6 +50,19 @@ const revSmooth = (lo: number, hi: number, x: FloatNode): FloatNode => float(1).
 /** Chevrons on the crystal walls: lowest point and height in metres, colour of the point, strength. */
 const CHEVRON = { from: 1.4, height: 1.35, tip: 0xffb347, light: 0.5 } as const;
 
+/** Unlit solid ceiling-cap material: `#000000` (or high-key `bgColor` in Sector IV `whiteMode`). */
+export function createWallCapMaterial(tileset?: TilesetSpec): THREE.MeshBasicNodeMaterial {
+  const isWhite = tileset?.whiteMode ?? false;
+  const voidV = v3(lin(isWhite && tileset ? tileset.bgColor : 0x000000));
+  const mat = new THREE.MeshBasicNodeMaterial();
+  mat.name = `walls-cap-${tileset?.id ?? 'default'}`;
+  mat.fog = false;
+  mat.depthWrite = true;
+  mat.colorNode = vec4(voidV, 1);
+  mat.outputNode = vec4(voidV, 1);
+  return mat;
+}
+
 export function createWallMaterial(
   maps: SurfaceMaps,
   detail: boolean,
@@ -65,8 +78,6 @@ export function createWallMaterial(
   const uvT = wuv.div(maps.tile);
   const expose = attribute('aExpose', 'vec4');
   const vNorm = expose.x; // 0 at floor -> 1 at ceiling lip
-  const isTop = step(0.5, normalLocal.y);
-  const isSide = float(1).sub(isTop);
   const uEdge = expose.y; // 0..1 across each hex face
 
   // 1. Scanned concrete/industrial PBR base.
@@ -164,7 +175,7 @@ export function createWallMaterial(
     const breakMask = smoothstep(-0.15, 0.25, mx_noise_float(vec2(wuv.x.mul(0.85), float(2.1))));
     const conduitLine = revSmooth(0.006, 0.026, y.sub(1.12).abs()).mul(breakMask);
     sideColor = mix(sideColor, secCol.mul(0.42), conduitLine.mul(0.65));
-    if (detail) sideEmissive = secCol.mul(conduitLine).mul(0.16).mul(isSide);
+    if (detail) sideEmissive = secCol.mul(conduitLine).mul(0.16);
   } else if (wallMode === 'cellular_media') {
     // Sub-Deck Media (ref-31): matte ochre parking-deck safety stripe + recessed upper telemetry slits.
     const safetyBand = revSmooth(0.0, 0.02, y.sub(0.94).abs().sub(0.09));
@@ -179,7 +190,7 @@ export function createWallMaterial(
       .mul(upperBand);
     const cellActive = smoothstep(0.12, 0.42, mx_noise_float(vec2(wuv.x.mul(0.45), float(4.3))));
     sideColor = mix(sideColor, priCol.mul(0.35), cellSlit.mul(cellActive).mul(0.4));
-    if (detail) sideEmissive = priCol.mul(cellSlit).mul(cellActive).mul(0.22).mul(isSide);
+    if (detail) sideEmissive = priCol.mul(cellSlit).mul(cellActive).mul(0.22);
   } else if (wallMode === 'cyanotype_wall') {
     // Cyanotype Vault (ref-33): crisp chalk-white polygonal formwork seams on deep Prussian-blue concrete.
     const hSeamA = revSmooth(0.006, 0.024, y.sub(1.18).abs());
@@ -193,7 +204,7 @@ export function createWallMaterial(
     sideColor = sideColor.mul(float(1).sub(rib.mul(0.28)));
     const louverBand = smoothstep(0.55, 0.7, y).mul(revSmooth(2.45, 2.65, y));
     const louverSlit = revSmooth(0.005, 0.022, fract(wuv.x.mul(0.8)).sub(0.5).abs()).mul(louverBand);
-    if (detail) sideEmissive = priCol.mul(louverSlit).mul(0.14).mul(isSide);
+    if (detail) sideEmissive = priCol.mul(louverSlit).mul(0.14);
   } else if (wallMode === 'prism_crystal' && maps.emissive) {
     // Polarized Prism (ref-38): every third face may carry a chevron, turquoise with an amber point.
     // It stands still and stays above 1.4 m: marks that glow on the floor or flash announce attacks.
@@ -202,27 +213,21 @@ export function createWallMaterial(
     const third = step(mod(floor(wuv.x.div(HEX_R).add(0.001)), 3), 0.5);
     const group = smoothstep(-0.1, 0.3, mx_noise_float(positionWorld.xz.mul(0.16)));
     const hue = mix(priCol, v3(lin(CHEVRON.tip)), smoothstep(0.64, 0.76, up));
-    sideEmissive = hue.mul(mask).mul(third).mul(group).mul(CHEVRON.light).mul(isSide);
+    sideEmissive = hue.mul(mask).mul(third).mul(group).mul(CHEVRON.light);
   } else {
     // Default datum line for Sectors II-V walls.
-    const datumLine = revSmooth(0.008, 0.032, y.sub(1.15).abs()).mul(isSide).mul(0.14);
+    const datumLine = revSmooth(0.008, 0.032, y.sub(1.15).abs()).mul(0.14);
     if (detail) sideEmissive = secCol.mul(datumLine);
   }
 
-  // Ceiling over every unwalkable cell (Tile.WALL and Tile.VOID): solid unlit matte #000000
-  // (or high-key bgColor in Sector IV whiteMode) with full depthWrite so no models bleed through.
-  const voidBg = lin(isWhite && tileset ? tileset.bgColor : 0x000000);
-  const voidV = v3(voidBg);
-
-  mat.colorNode = vec4(mix(sideColor, voidV, isTop), 1);
+  mat.colorNode = vec4(sideColor, 1);
   mat.emissiveNode = sideEmissive;
   mat.normalMap = maps.normal;
   mat.normalScale = new THREE.Vector2(1.15, 1.15);
-  mat.roughnessNode = mix(sideRough, float(1), isTop);
+  mat.roughnessNode = sideRough;
   // Crystal colours its reflections; without that the lamp paints its walls grey.
-  mat.metalnessNode = orm.b.mul(wallMode === 'prism_crystal' ? 0.9 : 0.24).mul(isSide);
-  mat.aoNode = mix(orm.r.max(float(0.2)), float(1), isTop);
-  // Replace the entire finished ceiling colour with pure unlit void colour (zero specular/fog lift).
-  mat.outputNode = vec4(mix(output.rgb, voidV, isTop), output.a);
+  mat.metalnessNode = orm.b.mul(wallMode === 'prism_crystal' ? 0.9 : 0.24);
+  mat.aoNode = orm.r.max(float(0.2));
+  mat.outputNode = output;
   return mat;
 }

@@ -22,14 +22,31 @@ export interface SignatureRecord {
 
 export type SignatureState = Record<string, SignatureRecord>;
 
-export const SignatureStateSchema = z.record(
-  z.string().max(64),
-  z.object({
-    kills: z.number().int().min(0),
-    misses: z.number().int().min(0),
-    found: z.array(z.string().max(64)).max(16),
-  }),
-);
+const FORBIDDEN_RECORD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+export const SignatureStateSchema = z
+  .unknown()
+  .refine(
+    (v) =>
+      typeof v !== 'object' ||
+      v === null ||
+      Array.isArray(v) ||
+      Object.keys(v as Record<string, unknown>).every((k) => !FORBIDDEN_RECORD_KEYS.has(k)),
+    { error: 'forbidden record key' },
+  )
+  .pipe(
+    z.record(
+      z
+        .string()
+        .max(64)
+        .refine((k) => !FORBIDDEN_RECORD_KEYS.has(k), { error: 'forbidden record key' }),
+      z.object({
+        kills: z.number().int().min(0),
+        misses: z.number().int().min(0),
+        found: z.array(z.string().max(64)).max(16),
+      }),
+    ),
+  );
 
 export const signatureRelicsOf = (zone: string): SignatureRelicDef[] =>
   SIGNATURE_RELICS.filter((r) => r.zone === zone);

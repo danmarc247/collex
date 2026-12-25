@@ -5,7 +5,7 @@
  * `enemies.ts`. The roster's maths uses (x, y) and angles from +x; the world uses (x, z) and
  * angles from +z.
  */
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import { HEX_R, hexToWorld } from '../core';
 import {
   ACT3_ENEMY_ROSTER,
@@ -21,6 +21,7 @@ import {
 import type { EnemyKind } from '../level';
 import { ENEMY } from '../tuning';
 import { cellAt, invalidateFlow } from '../world/nav';
+import { Q_BODY_POS, Q_ENEMY_POS_HEALTH } from '../world/queries';
 import type { Sim } from '../world/sim';
 import { Body, Clock, Enemy, Facing, Health, Position } from '../world/traits';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
@@ -101,8 +102,63 @@ export function stepSector3Behaviours(simIn: Sim): void {
   if (s.vulnerabilitySteps > 0) s.vulnerabilitySteps--;
   stepBarriers(sim, s);
   forgetDead(sim, s);
-  for (const e of [...sim.world.query(Enemy, Position, Health)]) stepEnemy(sim, s, e);
-  splitBolts(sim, s);
+  const enemies = sim.world.query(Q_ENEMY_POS_HEALTH);
+  let hasScatter = false;
+  if (enemies.length > 0) {
+    const enemyStore = getStore(sim.world, Enemy);
+    const healthStore = getStore(sim.world, Health);
+    const posStore = getStore(sim.world, Position);
+    const pRow = sim.player?.has(Position) ? (sim.player as number) & 0xfffff : -1;
+    const hScratch = { hp: 0, max: 0 };
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i] as Entity;
+      const row = (e as number) & 0xfffff;
+      const kind = enemyStore.kind[row] as EnemyKind;
+      const level = enemyStore.level[row] as number;
+      const st = s.enemies.get(e) ?? track(sim, s, e, kind, level);
+      // Friction can promote an enemy to elite after it spawned.
+      if (enemyStore.elite[row] && !st.affix) st.affix = rollAct3EliteAffix(s.level.seed + s.seen, s.zoneId);
+      if ((st.affix?.scatterProjectiles ?? 0) >= 3) hasScatter = true;
+      const px = posStore.x[row] as number;
+      const pz = posStore.z[row] as number;
+      st.x = px;
+      st.z = pz;
+      st.level = level;
+      if (st.refractCooldown > 0) st.refractCooldown--;
+      if (st.barrierCooldown > 0) st.barrierCooldown--;
+      if (st.immuneSteps > 0) st.immuneSteps--;
+      const hp = healthStore.hp[row] as number;
+      if (!enemyStore.awake[row] || hp <= 0) continue;
+
+      stepCloak(sim, st);
+      if (st.archetype === 'monolith_warden' || st.affix?.deploysBarrier) {
+        hScratch.hp = hp;
+        hScratch.max = healthStore.max[row] as number;
+        raiseBarrier(sim, s, e, st, hScratch);
+      }
+      if (st.kind === 'understudy') {
+        hScratch.hp = hp;
+        hScratch.max = healthStore.max[row] as number;
+        stepBoss(sim, s, e, st, hScratch);
+      }
+
+      const ailment = st.affix?.ailment;
+      if (ailment && pRow >= 0) {
+        const dx = (posStore.x[pRow] as number) - px;
+        const dz = (posStore.z[pRow] as number) - pz;
+        if (Math.hypot(dx, dz) <= ailment.proximityRange) {
+          applyAilmentBuildup(
+            sim,
+            PLAYER_AILMENT[ailment.kind],
+            ailment.proximityBuildupPerStep,
+            st.affix?.id,
+            e,
+          );
+        }
+      }
+    }
+  }
+  splitBolts(sim, s, hasScatter);
   s.flares = stepBlasts(sim, s.flares);
 }
 
@@ -133,32 +189,6 @@ function track(
   s.seen++;
   s.enemies.set(e, state);
   return state;
-}
-
-function stepEnemy(sim: SimInternal, s: Sector3Behaviours, e: Entity): void {
-  const E = must(e.get(Enemy));
-  const h = must(e.get(Health));
-  const pos = must(e.get(Position));
-  const st = s.enemies.get(e) ?? track(sim, s, e, E.kind, E.level);
-  // Friction can promote an enemy to elite after it spawned.
-  if (E.elite && !st.affix) st.affix = rollAct3EliteAffix(s.level.seed + s.seen, s.zoneId);
-  st.x = pos.x;
-  st.z = pos.z;
-  st.level = E.level;
-  if (st.refractCooldown > 0) st.refractCooldown--;
-  if (st.barrierCooldown > 0) st.barrierCooldown--;
-  if (st.immuneSteps > 0) st.immuneSteps--;
-  if (!E.awake || h.hp <= 0) return;
-
-  stepCloak(sim, st);
-  if (st.archetype === 'monolith_warden' || st.affix?.deploysBarrier) raiseBarrier(sim, s, e, st, h);
-  if (st.kind === 'understudy') stepBoss(sim, s, e, st, h);
-
-  const ailment = st.affix?.ailment;
-  const pp = sim.player?.get(Position);
-  if (ailment && pp && Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ailment.proximityRange) {
-    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id, e);
-  }
 }
 
 // --- Stalker ---------------------------------------------------------------------------------
@@ -201,9 +231,18 @@ function raiseBarrier(
 
   // Never close a cell whose hex overlaps any Body entity: that would trap a body inside the wall.
   const bodies: { x: number; z: number; r: number }[] = [];
-  for (const b of sim.world.query(Body, Position)) {
-    const p = must(b.get(Position));
-    bodies.push({ x: p.x, z: p.z, r: must(b.get(Body)).radius });
+  const bodyList = sim.world.query(Q_BODY_POS);
+  if (bodyList.length > 0) {
+    const posStore = getStore(sim.world, Position);
+    const bodyStore = getStore(sim.world, Body);
+    for (let i = 0; i < bodyList.length; i++) {
+      const row = (bodyList[i] as number) & 0xfffff;
+      bodies.push({
+        x: posStore.x[row] as number,
+        z: posStore.z[row] as number,
+        r: bodyStore.radius[row] as number,
+      });
+    }
   }
   const cellPt = { x: 0, z: 0 };
   const cells: number[] = [];
@@ -284,9 +323,15 @@ function forgetDead(sim: SimInternal, s: Sector3Behaviours): void {
 }
 
 /** Chromatic Split: a fresh bolt of such an elite gets a sibling on either side. */
-function splitBolts(sim: SimInternal, s: Sector3Behaviours): void {
+function splitBolts(sim: SimInternal, s: Sector3Behaviours, hasScatter: boolean): void {
   const spread = mechanic('prism_caster', 'prism_refraction').scatterSpreadRad / 2;
-  splitFreshBolts(sim, s.bolts, spread, (e) => (s.enemies.get(e)?.affix?.scatterProjectiles ?? 0) >= 3);
+  splitFreshBolts(
+    sim,
+    s.bolts,
+    spread,
+    (e) => (s.enemies.get(e)?.affix?.scatterProjectiles ?? 0) >= 3,
+    hasScatter,
+  );
 }
 
 // --- Hooks into the shared combat code ---------------------------------------------------------

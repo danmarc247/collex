@@ -28,8 +28,33 @@ interface MatrixState {
   leanZ: number;
   weapon: THREE.Object3D | null;
   ornament: THREE.Object3D | null;
+  ornamentRotX: number;
   ornamentRotY: number;
   ornamentScaleX: number;
+  clip: string;
+  fadeLeft: number;
+}
+
+/** Deterministic `expo.out` squash-and-stretch matching `pulseHitSquash` without GSAP tween allocations. */
+function applyHitSquash(a: Actor, time: number, skipMotion: boolean): void {
+  if (a.type !== 'enemy' || a.corpse) return;
+  const ud = a.rig.root.userData;
+  const elapsed = time - a.flinchT0;
+  const crit = ud.flinchCrit === true;
+  const dur = crit ? 0.22 : 0.15;
+  if (!skipMotion && elapsed >= 0 && elapsed < dur) {
+    const sk = (a.kind && a.kind !== 'drone' ? a.kind : 'standin') as SkinnedEnemy;
+    const base = figureScale(a.meshId, figureSize(sk, a.elite) * a.size);
+    const amp = crit ? 0.18 : 0.11;
+    const rem = 2 ** (-10 * (elapsed / dur));
+    a.rig.root.scale.set(base * (1 + amp * rem), base * (1 - amp * 0.9 * rem), base * (1 + amp * rem));
+    ud.squashing = true;
+  } else if (ud.squashing) {
+    const sk = (a.kind && a.kind !== 'drone' ? a.kind : 'standin') as SkinnedEnemy;
+    const base = figureScale(a.meshId, figureSize(sk, a.elite) * a.size);
+    a.rig.root.scale.set(base, base, base);
+    ud.squashing = false;
+  }
 }
 
 export function createCrowdDraw(
@@ -45,6 +70,8 @@ export function createCrowdDraw(
   const viewProj = new THREE.Matrix4();
   const viewFrustum = new THREE.Frustum();
   const viewSphere = new THREE.Sphere(new THREE.Vector3(), CROWD.viewRadius);
+  let lastShadows = 0;
+
   function runMixers(frame: FrameInfo, frameNo: number): void {
     // Crowd detail: on-screen characters animate every frame up to the tier's budget (nearest
     // first), further on-screen ones every `farEvery` frames, off-screen ones rarely.
@@ -56,6 +83,7 @@ export function createCrowdDraw(
     viewFrustum.setFromProjectionMatrix(viewProj, ctx.camera.coordinateSystem, ctx.camera.reversedDepth);
     let full = 0;
     let shadows = 0;
+    const skipSquash = ctx.reducedMotion || ctx.testMode;
     for (const a of sorted) {
       const speed = a.rig.speedNow;
       const hidden = a.dist2 > hide2 && a.type !== 'player';
@@ -89,10 +117,24 @@ export function createCrowdDraw(
         continue;
       }
       a.rig.acc = 0;
-      a.rig.update(acc, speed);
       const ms = matrixState.get(a);
-      if (ms) ms.dirty = true;
-      // Hit flash and flinch.
+      // Flying kits attach parts to a single `body` node under `lean`, never reading skeleton bones.
+      if (!a.kit?.flies) {
+        const clipChanged = !ms || ms.clip !== a.rig.current;
+        if (ms && clipChanged) {
+          ms.clip = a.rig.current;
+          ms.fadeLeft = 0.3;
+        }
+        // Skip mixer evaluation while frozen once any active cross-fade has settled.
+        if (speed !== 0 || !ms || clipChanged || ms.fadeLeft > 0) {
+          a.rig.update(acc, speed);
+          if (ms) {
+            if (ms.fadeLeft > 0) ms.fadeLeft = Math.max(0, ms.fadeLeft - acc);
+            ms.dirty = true;
+          }
+        }
+      }
+      // Hit flash, flinch lean, and deterministic squash-and-stretch.
       const f = ctx.reduceFlashing ? 0 : Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
       a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
       a.bossVisual?.hit(a.flashT0, frame.time, ctx.reduceFlashing === true);
@@ -100,27 +142,28 @@ export function createCrowdDraw(
       const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
       a.rig.lean.rotation.x = -FLINCH.lean * fl * fl + (a.heroLean?.pitch ?? 0);
       a.rig.lean.rotation.z = a.deathTilt + (a.heroLean?.roll ?? 0);
+      applyHitSquash(a, frame.time, skipSquash);
     }
+    lastShadows = shadows;
   }
 
   /** Writes the instanced parts of every figure in view, nearest first. */
   function drawFigures(time: number): void {
     for (const a of sorted) {
       if (a.type === 'player' || !a.onScreen || !a.rig.root.visible) continue;
-      let kitAnimated = false;
-      if (a.kit) {
-        a.kit.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live');
-        kitAnimated = true;
-      }
+      const kitAnimated = a.kit
+        ? a.kit.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live')
+        : false;
       const root = a.rig.root;
       const pos = root.position;
       const scl = root.scale;
       const lean = a.rig.lean.rotation;
       const orn = a.ornament;
+      const ornRotX = orn ? orn.rotation.x : 0;
       const ornRotY = orn ? orn.rotation.y : 0;
       const ornScaleX = orn ? orn.scale.x : 1;
       let ms = matrixState.get(a);
-      let needsMatrix = !ms || ms.dirty || kitAnimated || a.corpse || a.rig.acc === 0;
+      let needsMatrix = !ms || ms.dirty || kitAnimated;
       if (!needsMatrix && ms) {
         needsMatrix =
           ms.x !== pos.x ||
@@ -134,11 +177,29 @@ export function createCrowdDraw(
           ms.leanZ !== lean.z ||
           ms.weapon !== a.weapon ||
           ms.ornament !== orn ||
+          ms.ornamentRotX !== ornRotX ||
           ms.ornamentRotY !== ornRotY ||
           ms.ornamentScaleX !== ornScaleX;
       }
       if (needsMatrix) {
-        root.updateMatrixWorld(true);
+        if (a.kit?.flies) {
+          // Flying kits only need 3 nodes (`root -> lean -> body`, plus optional ornament) instead of 52.
+          root.updateMatrix();
+          if (root.parent) root.matrixWorld.multiplyMatrices(root.parent.matrixWorld, root.matrix);
+          else root.matrixWorld.copy(root.matrix);
+          a.rig.lean.updateMatrix();
+          a.rig.lean.matrixWorld.multiplyMatrices(root.matrixWorld, a.rig.lean.matrix);
+          if (a.kit.body) {
+            a.kit.body.updateMatrix();
+            a.kit.body.matrixWorld.multiplyMatrices(a.rig.lean.matrixWorld, a.kit.body.matrix);
+          }
+          if (orn) {
+            orn.updateMatrix();
+            orn.matrixWorld.multiplyMatrices(root.matrixWorld, orn.matrix);
+          }
+        } else {
+          root.updateMatrixWorld(true);
+        }
         if (!ms) {
           ms = {
             dirty: false,
@@ -153,8 +214,11 @@ export function createCrowdDraw(
             leanZ: lean.z,
             weapon: a.weapon,
             ornament: orn,
+            ornamentRotX: ornRotX,
             ornamentRotY: ornRotY,
             ornamentScaleX: ornScaleX,
+            clip: a.rig.current,
+            fadeLeft: 0.3,
           };
           matrixState.set(a, ms);
         } else {
@@ -170,6 +234,7 @@ export function createCrowdDraw(
           ms.leanZ = lean.z;
           ms.weapon = a.weapon;
           ms.ornament = orn;
+          ms.ornamentRotX = ornRotX;
           ms.ornamentRotY = ornRotY;
           ms.ornamentScaleX = ornScaleX;
         }
@@ -180,15 +245,15 @@ export function createCrowdDraw(
         batches.pushFigure(a.sciFiChassis.parts, cloaked, a.seed, lit, a.ailments, a.castingShadow);
       }
       if (cloaked > CLOAK.gearAbove) continue;
-      if (a.weapon) pushNode(a.weapon);
-      if (a.ornament?.visible) pushNode(a.ornament);
+      if (a.weapon) pushNode(a.weapon, a.castingShadow);
+      if (a.ornament?.visible) pushNode(a.ornament, a.castingShadow);
     }
     batches.end();
   }
-  function pushNode(node: THREE.Object3D): void {
+  function pushNode(node: THREE.Object3D, casts: boolean): void {
     nodePart.key = node.name;
     nodePart.node = node;
-    batches.push(nodePart satisfies FigurePart);
+    batches.push(nodePart satisfies FigurePart, casts);
   }
 
   const applyDeathToActor = (entity: number, df: Readonly<DeathChoreographyFrame>): void => {
@@ -220,5 +285,11 @@ export function createCrowdDraw(
     if (ms) ms.dirty = true;
   };
 
-  return { sorted, runMixers, drawFigures, applyDeathToActor };
+  return {
+    sorted,
+    runMixers,
+    drawFigures,
+    applyDeathToActor,
+    remainingShadows: () => Math.max(0, ctx.quality.shadowCasters - lastShadows),
+  };
 }

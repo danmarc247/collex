@@ -12,10 +12,11 @@
   gap: var(--sp-md);
 }
 .story-speaker {
-  font-size: var(--fs-xs);
-  letter-spacing: 0.16em;
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.1em;
   color: var(--amber);
-  font-weight: 700;
+  font-weight: 600;
 }
 .story-lines {
   display: flex;
@@ -32,8 +33,10 @@
   color: var(--ink);
 }
 .story-tag {
+  font-family: var(--font-display);
   color: var(--cyan);
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 .story-choices {
   display: flex;
@@ -61,6 +64,7 @@
   outline: none;
 }
 .story-num {
+  font-family: var(--font-mono);
   color: var(--amber);
   font-weight: 700;
 }

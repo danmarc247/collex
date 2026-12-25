@@ -84,7 +84,14 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
       const inv = inventory(sim.world);
       const frame = findOwned(inv, cmd.frameId);
       const gem = inv.items.find((it) => it.id === cmd.gemId);
-      if (!frame?.sockets || !gem || (gem.kind !== 'lens' && gem.kind !== 'cue')) {
+      if (
+        !frame?.sockets ||
+        !gem ||
+        (gem.kind !== 'lens' && gem.kind !== 'cue') ||
+        frame.locked ||
+        gem.locked ||
+        frame.sockets[gem.kind]?.locked
+      ) {
         emit(sim, { type: 'vendor', station: 'proptable', action: 'denied', item: null });
         continue;
       }
@@ -97,6 +104,10 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
       const inv = inventory(sim.world);
       const frame = findOwned(inv, cmd.frameId);
       if (!frame?.sockets || (cmd.socketSlot !== 'lens' && cmd.socketSlot !== 'cue')) {
+        continue;
+      }
+      if (frame.locked || frame.sockets[cmd.socketSlot]?.locked) {
+        emit(sim, { type: 'vendor', station: 'proptable', action: 'denied', item: null });
         continue;
       }
       if (!exchangeSocketGem(inv, frame.sockets, cmd.socketSlot, null)) continue;

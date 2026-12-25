@@ -11,6 +11,7 @@
   border-bottom: 1px solid var(--ui-accent-primary, #18e0d0);
   pointer-events: auto;
   user-select: none;
+  contain: layout style;
 }
 .hud .ad-vitals {
   display: flex;
@@ -42,6 +43,7 @@
   height: 6px;
   background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
   overflow: hidden;
+  contain: layout style paint;
 }
 .hud .ad-rail-fill {
   height: 100%;
@@ -53,14 +55,24 @@
 }
 .hud .ad-rail-en {
   background: var(--ui-status-energy, #18e0d0);
+  transform-origin: left center;
+  transition: transform var(--ui-motion-fast, 120ms) linear;
 }
 .hud .ad-rail-thrm {
   background: var(--ui-status-burn, #ff7a33);
 }
 .hud .ad-rail-num {
   color: var(--ui-ink, #f5f5f7);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   flex-shrink: 0;
+}
+@media (min-width: 781px) {
+  .hud .ad-rail-group-hp .ad-rail-num,
+  .hud .ad-rail-group-en .ad-rail-num {
+    min-width: 5.5ch;
+    text-align: right;
+  }
 }
 /* Below 30 % health: broken bar and inverted number, so that the warning does not rest on colour. */
 .hud .ad-rail-group-hp.is-low .ad-rail-hp {
@@ -240,6 +252,7 @@
   flex: 1 1 50%;
   display: flex;
   overflow: hidden;
+  contain: layout style paint;
 }
 .hud .ad-meter-half-l {
   justify-content: flex-end;

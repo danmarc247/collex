@@ -37,26 +37,96 @@
 }
 
 .hud .place {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: stretch;
   justify-content: center;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.hud .place::before,
+.hud .place::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 2px;
+  pointer-events: none;
+}
+.hud .place::before {
+  top: 0;
+  right: 0;
+  background: var(--ui-accent-primary);
+}
+.hud .place::after {
+  bottom: 0;
+  left: 0;
+  background: var(--ui-danger-fill);
 }
 .hud .place-name {
-  background: var(--ui-surface-base);
+  display: inline-flex;
+  align-items: baseline;
+  background: color-mix(in srgb, var(--ui-surface-base) 92%, var(--ui-surface-elevated));
+  border-top: 1px solid var(--ui-border-subtle);
+  border-bottom: 1px solid var(--ui-border-subtle);
   border-left: 2px solid var(--ui-danger-fill);
   border-right: 2px solid var(--ui-accent-primary);
-  padding: 3px 12px;
-  letter-spacing: 0.18em;
+  padding: 3px 14px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--ui-ink);
+}
+.hud .place-kicker {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.14em;
+  color: var(--ui-ink-soft);
+  padding-right: 10px;
+  margin-right: 10px;
+  border-right: 1px solid var(--ui-border-mid);
+  white-space: nowrap;
+}
+.hud .place-sep {
+  display: none;
+}
+.hud .place-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: inherit;
 }
 .hud .place-depth {
   display: flex;
   align-items: center;
   padding: 3px 10px;
-  background: var(--ui-surface-base);
+  background: color-mix(in srgb, var(--ui-surface-base) 92%, var(--ui-surface-elevated));
+  border-top: 1px solid var(--ui-border-subtle);
+  border-bottom: 1px solid var(--ui-border-subtle);
+  border-right: 1px solid var(--ui-border-subtle);
   color: var(--ui-ink-soft);
   font-family: var(--font-mono);
   letter-spacing: 0.08em;
   white-space: nowrap;
+}
+.hud .place[data-light-ground="true"] .place-name {
+  background: var(--ui-surface-base);
+  border-top: 1px solid var(--ui-border-faint);
+  border-bottom: 1px solid var(--ui-border-faint);
+  border-left: 3px solid var(--ui-danger-fill);
+  border-right: 2px solid var(--ui-accent-primary);
+  color: var(--ui-ink);
+  text-shadow: none;
+}
+.hud .place[data-light-ground="true"] .place-kicker {
+  color: var(--ui-ink-soft);
+  border-right-color: var(--ui-border-mid);
+}
+.hud .place[data-light-ground="true"] .place-depth {
+  background: var(--ui-surface-base);
+  border-top: 1px solid var(--ui-border-faint);
+  border-bottom: 1px solid var(--ui-border-faint);
+  border-right: 1px solid var(--ui-border-faint);
+  color: var(--ui-ink-soft);
 }
 
 /* Scrim behind modal panels. It never takes clicks: panels keep their own dismissal rules. */

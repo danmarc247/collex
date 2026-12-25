@@ -32,6 +32,10 @@ export const FOG = {
 
 const TILE_FLOOR = 1;
 const TILE_WALL = 2;
+const EVEN_DC = new Int8Array([1, -1, -1, 0, -1, 0]);
+const ODD_DC = new Int8Array([1, -1, 0, 1, 0, 1]);
+const NB_DR = new Int8Array([0, 0, -1, -1, 1, 1]);
+const fogHexScratch = { col: 0, row: 0 };
 type Look = (typeof FOG)['view'] | (typeof FOG)['memory'];
 
 export interface FogLayer {
@@ -73,7 +77,10 @@ export function createFogLayer(): FogLayer {
   let state = new Uint8Array(0);
   /** 1 in view now, 2 in view and on the edge (feathered). */
   let vis = new Uint8Array(0);
-  let visList: number[] = [];
+  const visList: number[] = [];
+  const coreBuf: number[] = [];
+  const edgeBuf: number[] = [];
+  const changedBuf: number[] = [];
   let roomOf = new Int16Array(0);
   let lastCol = -9999;
   let lastRow = -9999;
@@ -83,6 +90,7 @@ export function createFogLayer(): FogLayer {
   const paints = { count: 0, ms: 0 };
   const fovCost = { count: 0, ms: 0 };
   const pt = { x: 0, z: 0 };
+  const hexScratch = { col: 0, row: 0 };
 
   const inside = (c: number, r: number) => c >= 0 && r >= 0 && c < w && r < h;
   const open = (c: number, r: number) => inside(c, r) && tiles[r * w + c] === TILE_FLOOR;
@@ -100,28 +108,53 @@ export function createFogLayer(): FogLayer {
 
   /** Paints cells in `look`, one path per style (cheap), then the dot matrix on seen floor. */
   function paint(g: CanvasRenderingContext2D, cells: readonly number[], look: Look): void {
-    if (cells.length === 0) return;
-    const pass = (style: string, pick: (i: number) => boolean) => {
-      g.fillStyle = style;
-      g.beginPath();
-      let any = false;
-      for (const i of cells) {
-        if (!pick(i)) continue;
+    const len = cells.length;
+    if (len === 0) return;
+
+    g.fillStyle = look.seen;
+    g.beginPath();
+    let any = false;
+    for (let idx = 0; idx < len; idx++) {
+      const i = cells[idx] as number;
+      if (tiles[i] === TILE_FLOOR && state[i] === 1) {
         trace(g, i);
         any = true;
       }
-      if (any) g.fill();
-    };
-    const floor = (i: number) => tiles[i] === TILE_FLOOR;
-    pass(look.seen, (i) => floor(i) && state[i] === 1);
-    pass(look.visited, (i) => floor(i) && state[i] === 2);
-    pass(look.wall, (i) => tiles[i] === TILE_WALL && state[i] !== 0);
+    }
+    if (any) g.fill();
+
+    g.fillStyle = look.visited;
+    g.beginPath();
+    any = false;
+    for (let idx = 0; idx < len; idx++) {
+      const i = cells[idx] as number;
+      if (tiles[i] === TILE_FLOOR && state[i] === 2) {
+        trace(g, i);
+        any = true;
+      }
+    }
+    if (any) g.fill();
+
+    g.fillStyle = look.wall;
+    g.beginPath();
+    any = false;
+    for (let idx = 0; idx < len; idx++) {
+      const i = cells[idx] as number;
+      if (tiles[i] === TILE_WALL && state[i] !== 0) {
+        trace(g, i);
+        any = true;
+      }
+    }
+    if (any) g.fill();
+
     g.fillStyle = look.dot;
     const d = Math.max(1, Math.round(ppm * 0.18));
-    for (const i of cells) {
-      if (!floor(i) || state[i] !== 1) continue;
+    const halfD = d / 2;
+    for (let idx = 0; idx < len; idx++) {
+      const i = cells[idx] as number;
+      if (tiles[i] !== TILE_FLOOR || state[i] !== 1) continue;
       hexToWorld(i % w, (i / w) | 0, pt);
-      g.fillRect(Math.round(pt.x * ppm - d / 2), Math.round(pt.z * ppm - d / 2), d, d);
+      g.fillRect(Math.round(pt.x * ppm - halfD), Math.round(pt.z * ppm - halfD), d, d);
     }
   }
 
@@ -138,35 +171,29 @@ export function createFogLayer(): FogLayer {
     if (!vx || !view) return;
     const t0 = performance.now();
     if (viewBox) vx.clearRect(viewBox[0], viewBox[1], viewBox[2], viewBox[3]);
-    const core: number[] = [];
-    const edge: number[] = [];
-    for (const i of visList) (vis[i] === 2 ? edge : core).push(i);
+    coreBuf.length = 0;
+    edgeBuf.length = 0;
+    for (let idx = 0; idx < visList.length; idx++) {
+      const i = visList[idx] as number;
+      if (vis[i] === 2) edgeBuf.push(i);
+      else coreBuf.push(i);
+    }
     vx.globalAlpha = 1;
-    paint(vx, core, FOG.view);
+    paint(vx, coreBuf, FOG.view);
     vx.globalAlpha = FOG.feather;
-    paint(vx, edge, FOG.view);
+    paint(vx, edgeBuf, FOG.view);
     vx.globalAlpha = 1;
     // Bounding box of this view for the next clear (radius + 1 hexes, in px).
     hexToWorld(c0, r0, pt);
     const rad = (FOG.revealRadius + 2) * 1.1 * ppm;
-    viewBox = [
-      Math.floor(pt.x * ppm - rad),
-      Math.floor(pt.z * ppm - rad),
-      Math.ceil(2 * rad),
-      Math.ceil(2 * rad),
-    ];
+    if (!viewBox) viewBox = [0, 0, 0, 0];
+    viewBox[0] = Math.floor(pt.x * ppm - rad);
+    viewBox[1] = Math.floor(pt.z * ppm - rad);
+    viewBox[2] = Math.ceil(2 * rad);
+    viewBox[3] = Math.ceil(2 * rad);
     rev++;
     paints.count++;
     paints.ms += performance.now() - t0;
-  }
-
-  function cellsOfRoom(ri: number): number[] {
-    const r = rooms[ri];
-    const out: number[] = [];
-    if (!r) return out;
-    for (let row = Math.max(0, r.y); row < Math.min(h, r.y + r.h); row++)
-      for (let col = Math.max(0, r.x); col < Math.min(w, r.x + r.w); col++) out.push(row * w + col);
-    return out;
   }
 
   return {
@@ -194,7 +221,7 @@ export function createFogLayer(): FogLayer {
       lastCol = -9999;
       lastRow = -9999;
       viewBox = null;
-      visList = [];
+      visList.length = 0;
       rev++;
       if (w <= 0 || h <= 0) {
         memory = view = null;
@@ -235,38 +262,37 @@ export function createFogLayer(): FogLayer {
     },
     update(x, z, feather = true) {
       if (!mx) return;
-      const hp = worldToHex(x, z);
-      if (hp.col === lastCol && hp.row === lastRow && feather === lastFeather) return;
-      lastCol = hp.col;
-      lastRow = hp.row;
+      worldToHex(x, z, hexScratch);
+      const hpCol = hexScratch.col;
+      const hpRow = hexScratch.row;
+      if (hpCol === lastCol && hpRow === lastRow && feather === lastFeather) return;
+      lastCol = hpCol;
+      lastRow = hpRow;
       lastFeather = feather;
 
       // Line of sight.
       const t0 = performance.now();
-      for (const i of visList) vis[i] = 0;
-      visList = [];
-      for (const i of hexFov({ w, h, cells: tiles }, hp.col, hp.row, FOG.revealRadius)) {
+      for (let idx = 0; idx < visList.length; idx++) vis[visList[idx] as number] = 0;
+      visList.length = 0;
+      const fovCells = hexFov({ w, h, cells: tiles }, hpCol, hpRow, FOG.revealRadius);
+      for (let idx = 0; idx < fovCells.length; idx++) {
+        const i = fovCells[idx] as number;
         if (tiles[i] !== TILE_FLOOR && tiles[i] !== TILE_WALL) continue;
         vis[i] = 1;
         visList.push(i);
       }
       if (feather) {
         // Edge: a visible cell with a non-visible floor or wall neighbour (offset 6-neighbourhood).
-        for (const i of visList) {
+        for (let idx = 0; idx < visList.length; idx++) {
+          const i = visList[idx] as number;
           const c = i % w;
           const r = (i / w) | 0;
-          const odd = r & 1;
-          const nb = [
-            [c + 1, r],
-            [c - 1, r],
-            [c - 1 + odd, r - 1],
-            [c + odd, r - 1],
-            [c - 1 + odd, r + 1],
-            [c + odd, r + 1],
-          ];
-          for (const [nc, nr] of nb) {
-            if (!inside(nc as number, nr as number)) continue;
-            const j = (nr as number) * w + (nc as number);
+          const dcTab = r & 1 ? ODD_DC : EVEN_DC;
+          for (let k = 0; k < 6; k++) {
+            const nc = c + (dcTab[k] as number);
+            const nr = r + (NB_DR[k] as number);
+            if (nc < 0 || nr < 0 || nc >= w || nr >= h) continue;
+            const j = nr * w + nc;
             if (vis[j] === 0 && tiles[j] !== 0) {
               vis[i] = 2;
               break;
@@ -278,31 +304,45 @@ export function createFogLayer(): FogLayer {
       fovCost.ms += performance.now() - t0;
 
       // Memory: newly seen cells, path, room entered.
-      const changed: number[] = [];
-      for (const i of visList) {
-        if (state[i] !== 0) continue;
-        const ri = roomOf[i] ?? -1;
-        state[i] = tiles[i] === TILE_FLOOR && ri >= 0 && visits.visited.has(ri) ? 2 : 1;
-        changed.push(i);
-      }
-      for (const i of visList) {
-        if (tiles[i] !== TILE_FLOOR || state[i] === 2) continue;
-        const dc = (i % w) - hp.col;
-        const dr = ((i / w) | 0) - hp.row;
-        if (dc * dc + dr * dr > FOG.pathRadius * FOG.pathRadius) continue;
-        state[i] = 2;
-        changed.push(i);
+      changedBuf.length = 0;
+      const pathR2 = FOG.pathRadius * FOG.pathRadius;
+      for (let idx = 0; idx < visList.length; idx++) {
+        const i = visList[idx] as number;
+        if (state[i] === 0) {
+          const ri = roomOf[i] ?? -1;
+          state[i] = tiles[i] === TILE_FLOOR && ri >= 0 && visits.visited.has(ri) ? 2 : 1;
+          changedBuf.push(i);
+        }
+        if (tiles[i] === TILE_FLOOR && state[i] !== 2) {
+          const dc = (i % w) - hpCol;
+          const dr = ((i / w) | 0) - hpRow;
+          if (dc * dc + dr * dr <= pathR2) {
+            state[i] = 2;
+            changedBuf.push(i);
+          }
+        }
       }
       const ri = visits.enter(rooms, x, z);
       if (ri >= 0) {
-        for (const i of cellsOfRoom(ri)) {
-          if (tiles[i] !== TILE_FLOOR || state[i] !== 1) continue;
-          state[i] = 2;
-          changed.push(i);
+        const rm = rooms[ri];
+        if (rm) {
+          const rStart = Math.max(0, rm.y);
+          const rEnd = Math.min(h, rm.y + rm.h);
+          const cStart = Math.max(0, rm.x);
+          const cEnd = Math.min(w, rm.x + rm.w);
+          for (let row = rStart; row < rEnd; row++) {
+            const base = row * w;
+            for (let col = cStart; col < cEnd; col++) {
+              const i = base + col;
+              if (tiles[i] !== TILE_FLOOR || state[i] !== 1) continue;
+              state[i] = 2;
+              changedBuf.push(i);
+            }
+          }
         }
       }
-      paintMemory(changed);
-      paintView(hp.col, hp.row);
+      paintMemory(changedBuf);
+      paintView(hpCol, hpRow);
     },
     isRevealed(col, row) {
       if (!inside(col, row)) return false;
@@ -323,6 +363,8 @@ const MOVING = new Set(['enemy', 'elite', 'boss', 'drop', 'pack']);
 
 /** Whether a marker of `kind` at world (x, z) is drawn under the fog of war. */
 export function shownUnderFog(fog: FogLayer, kind: string, x: number, z: number): boolean {
-  const c = worldToHex(x, z);
-  return MOVING.has(kind) ? fog.isVisible(c.col, c.row) : fog.isRevealed(c.col, c.row);
+  worldToHex(x, z, fogHexScratch);
+  return MOVING.has(kind)
+    ? fog.isVisible(fogHexScratch.col, fogHexScratch.row)
+    : fog.isRevealed(fogHexScratch.col, fogHexScratch.row);
 }

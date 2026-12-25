@@ -40,6 +40,7 @@ const BOSS_HUD_CSS = `
   pointer-events: none;
   user-select: none;
   box-sizing: border-box;
+  contain: layout style;
   font-family: "Inter", "Noto Sans", system-ui, sans-serif;
   font-size: 14px;
   line-height: 1.3;
@@ -181,6 +182,7 @@ const BOSS_HUD_CSS = `
   padding: 1px;
   background: var(--ui-surface-base);
   border: 1px solid var(--ui-border-subtle);
+  contain: layout style paint;
 }
 .boss-hud-hp-fill {
   height: 100%;
@@ -197,6 +199,7 @@ const BOSS_HUD_CSS = `
   padding: 1px;
   background: var(--ui-surface-base);
   border: 1px solid var(--ui-border-subtle);
+  contain: layout style paint;
 }
 .boss-hud-stagger-fill {
   height: 100%;
@@ -381,20 +384,33 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
   if (root) root.append(el);
 
   let disposed = false;
+  let lastVisible: boolean | null = null;
+  let lastHpPct = Number.NaN;
+  let lastStagger = -1;
+  let lastBoss: BossHudInput;
+  let lastPlayerLevel = -1;
 
-  function setVisible(on: boolean): void {
-    if (disposed) return;
-    const visible = Boolean(on);
+  function applyVisible(visible: boolean): void {
+    if (lastVisible === visible) return;
+    lastVisible = visible;
     setHidden(el, !visible);
     setAttr(el, 'data-visible', visible ? 'true' : 'false');
     setAttr(el, 'aria-hidden', visible ? 'false' : 'true');
     setStyle(el, 'display', visible ? 'flex' : 'none');
   }
 
+  function setVisible(on: boolean): void {
+    if (disposed) return;
+    lastBoss = undefined;
+    applyVisible(Boolean(on));
+  }
+
   function update(boss: BossHudInput, playerLevel = 1): void {
     if (disposed) return;
-    const visible = Boolean(boss?.active && !boss.defeated);
-    setVisible(visible);
+    if (boss === lastBoss && playerLevel === lastPlayerLevel) return;
+    lastBoss = boss;
+    lastPlayerLevel = playerLevel;
+    applyVisible(Boolean(boss?.active && !boss.defeated));
 
     if (!boss) return;
 
@@ -411,10 +427,13 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
     const hpPct = Math.max(0, Math.min(100, Number(((hp / maxHp) * 100).toFixed(2))));
 
     setText(hpValueEl, `${Math.ceil(hp)} / ${Math.ceil(maxHp)}`);
-    setStyle(hpFillEl, 'width', `${hpPct}%`);
+    if (hpPct !== lastHpPct) {
+      lastHpPct = hpPct;
+      hpFillEl.style.setProperty('width', `${hpPct}%`);
+      hpTrackEl.setAttribute('data-percent', String(hpPct));
+    }
     setAttr(hpTrackEl, 'aria-valuemax', String(Math.ceil(maxHp)));
     setAttr(hpTrackEl, 'aria-valuenow', String(Math.ceil(hp)));
-    setAttr(hpTrackEl, 'data-percent', String(hpPct));
 
     const stagger = Number.isFinite(boss.staggerGauge)
       ? Math.max(0, Math.min(BOSS_STAGGER_MAX, Math.round(boss.staggerGauge)))
@@ -423,8 +442,11 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
     const isEnraged = Boolean(boss.enraged);
 
     setText(staggerValueEl, `${stagger} / ${BOSS_STAGGER_MAX}`);
-    setStyle(staggerFillEl, 'width', `${stagger}%`);
-    setAttr(staggerTrackEl, 'aria-valuenow', String(stagger));
+    if (stagger !== lastStagger) {
+      lastStagger = stagger;
+      staggerFillEl.style.setProperty('width', `${stagger}%`);
+      staggerTrackEl.setAttribute('aria-valuenow', String(stagger));
+    }
 
     const statusTag = resolveStatusTag(boss.phase, boss.status, isStaggered, isEnraged);
     setText(statusEl, statusTag);

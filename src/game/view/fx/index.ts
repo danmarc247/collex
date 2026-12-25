@@ -5,6 +5,7 @@
  * and two or three point lights, whatever happens on screen.
  */
 import * as THREE from 'three/webgpu';
+import { gameBus } from '../../../engine/bus';
 import type { Quality } from '../../../engine/quality';
 import type { BossAttackInstance, BossPatternId } from '../../../sim/enemies';
 import { observeWorld } from '../../../sim/observations';
@@ -42,7 +43,7 @@ import { Particles } from './particles';
 import { Projectiles } from './projectiles';
 import { PROP_FX_MATERIAL } from './propFxMaterial';
 import { PropScuffs } from './propScuffs';
-import { createQuarksFx, type QuarksFx } from './quarks';
+import type { QuarksFx } from './quarks';
 import { SectorFx } from './sectors';
 import { type CameraBasis, CosmeticRng } from './shared';
 import { SpriteBatch } from './sprites';
@@ -79,6 +80,7 @@ export class Fx {
   readonly drops: Drops;
   readonly lights: FlashLights;
   readonly worldText: WorldTextLayer;
+  private readonly burstPayload = { x: 0, y: 0, z: 0, color: 0, count: 10 };
   readonly quarks: QuarksFx;
   readonly sectors: SectorFx;
   private readonly ailments: AilmentFx;
@@ -132,7 +134,19 @@ export class Fx {
     this.drops = new Drops(tintedMaterial, 128, cap.beams);
     this.lights = new FlashLights(cap.lights);
     this.worldText = new WorldTextLayer(reduced ? 18 : 36);
-    this.quarks = createQuarksFx(this.group);
+    const burst = this.burstPayload;
+    this.quarks = {
+      burst(x, y, z, color, count = 10) {
+        burst.x = x;
+        burst.y = y;
+        burst.z = z;
+        burst.color = color;
+        burst.count = count;
+        gameBus.emit('combat:burst', burst);
+      },
+      update() {},
+      dispose() {},
+    };
     this.ailments = new AilmentFx(this.trails, this.particles, this.lights, this.worldText);
 
     this.deaths = new DeathPool(deathOptions);
@@ -183,25 +197,17 @@ export class Fx {
   setWorldTextEnabled(on: boolean): void {
     this.worldText.setEnabled(on);
   }
-
-  /** Triggers one of the pooled 3D End Boss telegraph patterns. */
   triggerBossTelegraph(pattern: BossPatternId, opts?: BossTelegraphActivateOptions): void {
     this.bossTelegraphs.activate(pattern, opts);
   }
-
-  /** Syncs the 3D End Boss telegraph renderer with a `BossAttackInstance` (or clears when `null`). */
   syncBossTelegraph(attack: BossAttackInstance | null, progress?: number): void {
     this.bossTelegraphs.syncAttack(attack, progress);
   }
-
-  /** Updates viewport resolution for screen/world-sized line telegraphs with zero allocations. */
   resize(width: number, height: number): void {
     this.bossTelegraphs.resize(width, height);
     this.sector2Telegraphs.resize(width, height);
     this.phaseShiftRings.resize(width, height);
   }
-
-  /** Syncs live Sector 1/2 boss telegraphs and phase-shift shockwave rings from ECS state. */
   syncLiveBossState(sim: Sim, time: number): void {
     if (this.disposed) return;
     this.time = time;
@@ -445,7 +451,6 @@ export class Fx {
     drawDecoys(observeWorld(sim).decoys, cam, this.spritesAdd);
     this.projectiles.update(sim, alpha, time, cam, this.spritesAdd);
     this.particles.update(dt, cam, this.spritesAdd, this.spritesAlpha);
-    this.quarks.update(Math.max(0, dt));
     this.lights.update(time);
     this.worldText.update(time, sim);
     this.spritesAdd.end();
@@ -484,7 +489,6 @@ export class Fx {
     this.drops.dispose();
     this.lights.dispose();
     this.worldText.dispose();
-    this.quarks.dispose();
     this.sectors.dispose();
     this.group.removeFromParent();
   }

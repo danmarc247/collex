@@ -1,15 +1,5 @@
 import type { OpenFloor } from '../core';
-import {
-  freeSteps,
-  HEX_APOTHEM,
-  HEX_DIRS,
-  HEX_EDGE_NX,
-  HEX_EDGE_NZ,
-  HEX_R,
-  hexToWorld,
-  roomySteps,
-  worldToHex,
-} from '../core';
+import { HEX_APOTHEM, HEX_EDGE_NX, HEX_EDGE_NZ, HEX_R, HEX_ROW, HEX_W } from '../core';
 import { type Level, Tile } from '../level';
 /** Walkability and flow field over the level grid. Rebuilt on level load and when a solid prop breaks. */
 /** Where bosses can walk, and one way to the player per area. Filled by `bossRoute.ts`. */
@@ -37,12 +27,37 @@ import { NAV } from '../tuning';
 
 export const UNREACHABLE = 0xffff;
 
-const tmpHex = { col: 0, row: 0 };
-const tmpWorld = { x: 0, z: 0 };
+const _HEX_R = HEX_R;
+const _HEX_W = HEX_W;
+const _HEX_ROW = HEX_ROW;
+const _HALF_HEX_W = 0.5 * _HEX_W;
+const _HALF_HEX_ROW = 0.5 * _HEX_ROW;
+const _HEX_APOTHEM = HEX_APOTHEM;
+const _EDGE_NX = HEX_EDGE_NX;
+const _EDGE_NZ = HEX_EDGE_NZ;
+const _TILE_FLOOR = Tile.FLOOR;
+const _TILE_WALL = Tile.WALL;
+const _NAV_STRAIGHT = NAV.straight;
+const _NAV_MAX_COST = NAV.maxCost;
+const _LOS_STEP = _HEX_R * 0.45;
 
 /** Hex cell index of a world point, or -1 outside the grid. */
 export function cellAt(grid: { w: number; h: number }, x: number, z: number): number {
-  const { col, row } = worldToHex(x, z, tmpHex);
+  const px = x - _HALF_HEX_W;
+  const pz = z - _HALF_HEX_ROW;
+  const rf = pz / _HEX_ROW;
+  const qf = px / _HEX_W - rf * 0.5;
+  const sf = -qf - rf;
+  let rq = Math.round(qf);
+  let rr = Math.round(rf);
+  const rs = Math.round(sf);
+  const dq = Math.abs(rq - qf);
+  const dr = Math.abs(rr - rf);
+  const ds = Math.abs(rs - sf);
+  if (dq > dr && dq > ds) rq = -rr - rs;
+  else if (dr > ds) rr = -rq - rs;
+  const col = (rq + ((rr - (rr & 1)) >> 1)) | 0;
+  const row = rr | 0;
   if (col < 0 || row < 0 || col >= grid.w || row >= grid.h) return -1;
   return row * grid.w + col;
 }
@@ -51,7 +66,7 @@ export function cellAt(grid: { w: number; h: number }, x: number, z: number): nu
 export function buildNav(level: Level, brokenProps?: ReadonlySet<number>): NavGrid {
   const n = level.w * level.h;
   const walk = new Uint8Array(n);
-  for (let i = 0; i < n; i++) walk[i] = level.tiles[i] === Tile.FLOOR ? 1 : 0;
+  for (let i = 0; i < n; i++) walk[i] = level.tiles[i] === _TILE_FLOOR ? 1 : 0;
   for (let i = 0; i < level.props.length; i++) {
     const p = level.props[i];
     if (!p?.solid || brokenProps?.has(i)) continue;
@@ -61,8 +76,11 @@ export function buildNav(level: Level, brokenProps?: ReadonlySet<number>): NavGr
   for (const o of level.obstacles ?? []) {
     for (let i = 0; i < n; i++) {
       if (walk[i] !== 1) continue;
-      const c = hexToWorld(i % level.w, Math.floor(i / level.w), tmpWorld);
-      if (Math.hypot(c.x - o.x, c.z - o.z) <= o.radius) walk[i] = 0;
+      const col = i % level.w;
+      const row = (i - col) / level.w;
+      const cx = (col + (row & 1) * 0.5 + 0.5) * _HEX_W;
+      const cz = (row + 0.5) * _HEX_ROW;
+      if (Math.hypot(cx - o.x, cz - o.z) <= o.radius) walk[i] = 0;
     }
     const centre = cellAt(level, o.x, o.z);
     if (centre >= 0) walk[centre] = 0;
@@ -80,24 +98,51 @@ export function walkable(nav: NavGrid, x: number, z: number): boolean {
 // Each cell enters the queue at most once per pass. Reuse storage across synchronous fills.
 let queue = new Uint32Array(0);
 let gaps = new Uint32Array(0);
-const offsets = [new Int32Array(6), new Int32Array(6)] as const;
-let offsetWidth = 0;
+let gapMasks = new Uint8Array(0);
 
-function prepareField(size: number, width: number): void {
+function prepareField(size: number): void {
   if (queue.length < size) {
     queue = new Uint32Array(size);
     gaps = new Uint32Array(size);
+    gapMasks = new Uint8Array(size);
   }
-  prepareOffsets(width);
 }
 
-function prepareOffsets(width: number): void {
-  if (offsetWidth === width) return;
-  offsetWidth = width;
-  for (const parity of [0, 1] as const) {
-    const dirs = HEX_DIRS[parity] as readonly (readonly [number, number])[];
-    for (const [d, [dx, dz]] of dirs.entries()) offsets[parity][d] = dz * width + dx;
+function freeBits(
+  walk: Uint8Array,
+  w: number,
+  h: number,
+  w1: number,
+  h1: number,
+  c: number,
+  col: number,
+  row: number,
+  parity: number,
+  dUp: number,
+  dDn: number,
+): number {
+  if (col > 0 && col < w1 && row > 0 && row < h1) {
+    return (
+      (walk[c + 1] === 1 ? 1 : 0) |
+      (walk[dDn] === 1 ? 2 : 0) |
+      (walk[dDn - 1] === 1 ? 4 : 0) |
+      (walk[c - 1] === 1 ? 8 : 0) |
+      (walk[dUp - 1] === 1 ? 16 : 0) |
+      (walk[dUp] === 1 ? 32 : 0)
+    );
   }
+  let free = 0;
+  if (col + 1 < w && walk[c + 1] === 1) free |= 1;
+  if (row + 1 < h) {
+    if (col + parity < w && walk[dDn] === 1) free |= 2;
+    if (col + parity - 1 >= 0 && walk[dDn - 1] === 1) free |= 4;
+  }
+  if (col > 0 && walk[c - 1] === 1) free |= 8;
+  if (row > 0) {
+    if (col + parity - 1 >= 0 && walk[dUp - 1] === 1) free |= 16;
+    if (col + parity < w && walk[dUp] === 1) free |= 32;
+  }
+  return free;
 }
 
 /**
@@ -112,43 +157,126 @@ export function fillField(
   roomyOnly = false,
 ): void {
   out.fill(UNREACHABLE);
-  if (goal < 0 || goal >= out.length) return;
-  const { w } = nav;
-  prepareField(out.length, w);
-  const step = NAV.straight;
+  const w = nav.w;
+  const h = nav.h;
+  if (goal < 0 || goal >= out.length || w <= 0 || h <= 0) return;
+  prepareField(out.length);
+  const walk = nav.walk;
+  const w1 = w - 1;
+  const h1 = h - 1;
+  const step = _NAV_STRAIGHT;
+  const q = queue;
+  const g = gaps;
+  const gm = gapMasks;
   out[goal] = 0;
-  queue[0] = goal;
+  q[0] = goal;
   let gapCount = 0;
-  const passes = roomyOnly ? 1 : 2;
-  for (let pass = 0; pass < passes; pass++) {
-    let head = 0;
-    let tail = pass === 0 ? 1 : 0;
-    let seed = 0;
-    while (head < tail || (pass === 1 && seed < gapCount)) {
-      // Merge the gap sources and the growing queue without sorting or allocating frontiers.
-      const gap = gaps[seed] as number;
-      const front = queue[head] as number;
-      const takeGap =
-        pass === 1 && seed < gapCount && (head === tail || (out[gap] as number) < (out[front] as number));
-      const c = takeGap ? gap : front;
-      if (takeGap) seed++;
-      else head++;
-      const cost = (out[c] as number) + step;
-      if (cost > maxCost || cost >= UNREACHABLE) break;
-      const row = Math.floor(c / w);
-      const free = freeSteps(nav, c - row * w, row);
-      const steps = pass === 0 ? roomySteps(free) : free;
-      if (steps !== free) gaps[gapCount++] = c;
-      const delta = offsets[row & 1] as Int32Array;
-      for (let bits = steps; bits; bits &= bits - 1) {
-        const d = 31 - Math.clz32(bits & -bits);
-        const n = c + (delta[d] as number);
-        if (out[n] !== UNREACHABLE) continue;
-        out[n] = cost;
-        queue[tail++] = n;
-      }
+
+  // Pass 0: roomy steps only; record cells that also have narrow (non-roomy) free neighbours.
+  let head = 0;
+  let tail = 1;
+  while (head < tail) {
+    const c = q[head++] as number;
+    const cost = (out[c] as number) + step;
+    if (cost > maxCost || cost >= UNREACHABLE) break;
+    const row = (c / w) | 0;
+    const col = c - row * w;
+    const parity = row & 1;
+    const dUp = c + parity - w;
+    const dDn = c + parity + w;
+    const free = freeBits(walk, w, h, w1, h1, c, col, row, parity, dUp, dDn);
+    const steps = free & ((free << 1) | (free >> 5) | (free >> 1) | (free << 5));
+    if (steps !== free) {
+      g[gapCount] = c;
+      gm[gapCount] = free ^ steps;
+      gapCount++;
     }
-    if (!gapCount) break;
+    if (steps & 1 && out[c + 1] === UNREACHABLE) {
+      out[c + 1] = cost;
+      q[tail++] = c + 1;
+    }
+    if (steps & 2 && out[dDn] === UNREACHABLE) {
+      out[dDn] = cost;
+      q[tail++] = dDn;
+    }
+    if (steps & 4 && out[dDn - 1] === UNREACHABLE) {
+      out[dDn - 1] = cost;
+      q[tail++] = dDn - 1;
+    }
+    if (steps & 8 && out[c - 1] === UNREACHABLE) {
+      out[c - 1] = cost;
+      q[tail++] = c - 1;
+    }
+    if (steps & 16 && out[dUp - 1] === UNREACHABLE) {
+      out[dUp - 1] = cost;
+      q[tail++] = dUp - 1;
+    }
+    if (steps & 32 && out[dUp] === UNREACHABLE) {
+      out[dUp] = cost;
+      q[tail++] = dUp;
+    }
+  }
+
+  if (roomyOnly || gapCount === 0) return;
+
+  // Pass 1: merge gap sources and newly reached cells without sorting or allocating frontiers.
+  head = 0;
+  tail = 0;
+  let seed = 0;
+  while (head < tail || seed < gapCount) {
+    const takeGap =
+      seed < gapCount &&
+      (head === tail || (out[g[seed] as number] as number) < (out[q[head] as number] as number));
+    let c: number;
+    let steps: number;
+    let cost: number;
+    let dUp: number;
+    let dDn: number;
+    if (takeGap) {
+      c = g[seed] as number;
+      steps = gm[seed] as number;
+      seed++;
+      cost = (out[c] as number) + step;
+      if (cost > maxCost || cost >= UNREACHABLE) break;
+      const row = (c / w) | 0;
+      const parity = row & 1;
+      dUp = c + parity - w;
+      dDn = c + parity + w;
+    } else {
+      c = q[head++] as number;
+      cost = (out[c] as number) + step;
+      if (cost > maxCost || cost >= UNREACHABLE) break;
+      const row = (c / w) | 0;
+      const col = c - row * w;
+      const parity = row & 1;
+      dUp = c + parity - w;
+      dDn = c + parity + w;
+      steps = freeBits(walk, w, h, w1, h1, c, col, row, parity, dUp, dDn);
+    }
+    if (steps & 1 && out[c + 1] === UNREACHABLE) {
+      out[c + 1] = cost;
+      q[tail++] = c + 1;
+    }
+    if (steps & 2 && out[dDn] === UNREACHABLE) {
+      out[dDn] = cost;
+      q[tail++] = dDn;
+    }
+    if (steps & 4 && out[dDn - 1] === UNREACHABLE) {
+      out[dDn - 1] = cost;
+      q[tail++] = dDn - 1;
+    }
+    if (steps & 8 && out[c - 1] === UNREACHABLE) {
+      out[c - 1] = cost;
+      q[tail++] = c - 1;
+    }
+    if (steps & 16 && out[dUp - 1] === UNREACHABLE) {
+      out[dUp - 1] = cost;
+      q[tail++] = dUp - 1;
+    }
+    if (steps & 32 && out[dUp] === UNREACHABLE) {
+      out[dUp] = cost;
+      q[tail++] = dUp;
+    }
   }
 }
 
@@ -157,7 +285,7 @@ export function updateFlow(nav: NavGrid, px: number, pz: number): void {
   const c = cellAt(nav, px, pz);
   if (c === nav.target) return;
   nav.target = c;
-  fillField(nav, c, nav.dist, NAV.maxCost);
+  fillField(nav, c, nav.dist, _NAV_MAX_COST);
 }
 
 /** Forces the next updateFlow to rebuild (after walkability changed). */
@@ -180,9 +308,12 @@ export function descend(
 ): boolean {
   const next = downhillCell(nav, field, cellAt(nav, x, z));
   if (next < 0) return false;
-  const pt = hexToWorld(next % nav.w, Math.floor(next / nav.w), tmpWorld);
-  const tx = pt.x - x;
-  const tz = pt.z - z;
+  const col = next % nav.w;
+  const row = (next - col) / nav.w;
+  const ptx = (col + (row & 1) * 0.5 + 0.5) * _HEX_W;
+  const ptz = (row + 0.5) * _HEX_ROW;
+  const tx = ptx - x;
+  const tz = ptz - z;
   const len = Math.hypot(tx, tz) || 1;
   out.x = tx / len;
   out.z = tz / len;
@@ -198,16 +329,32 @@ export function lineOfSight(
   bx: number,
   bz: number,
 ): boolean {
-  const { w, h } = nav;
+  const w = nav.w;
+  const h = nav.h;
+  const tiles = level.tiles;
   const dx = bx - ax;
   const dz = bz - az;
   const dist = Math.hypot(dx, dz);
-  const steps = Math.max(1, Math.ceil(dist / (HEX_R * 0.45)));
+  const steps = Math.max(1, Math.ceil(dist / _LOS_STEP));
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    const { col, row } = worldToHex(ax + dx * t, az + dz * t, tmpHex);
+    const px = ax + dx * t - _HALF_HEX_W;
+    const pz = az + dz * t - _HALF_HEX_ROW;
+    const rf = pz / _HEX_ROW;
+    const qf = px / _HEX_W - rf * 0.5;
+    const sf = -qf - rf;
+    let rq = Math.round(qf);
+    let rr = Math.round(rf);
+    const rs = Math.round(sf);
+    const dq = Math.abs(rq - qf);
+    const dr = Math.abs(rr - rf);
+    const ds = Math.abs(rs - sf);
+    if (dq > dr && dq > ds) rq = -rr - rs;
+    else if (dr > ds) rr = -rq - rs;
+    const col = (rq + ((rr - (rr & 1)) >> 1)) | 0;
+    const row = rr | 0;
     if (col < 0 || row < 0 || col >= w || row >= h) return false;
-    if (level.tiles[row * w + col] === Tile.WALL) return false;
+    if (tiles[row * w + col] === _TILE_WALL) return false;
   }
   return true;
 }
@@ -217,26 +364,44 @@ export function downhillCell(nav: NavGrid, field: Uint16Array, c: number): numbe
   if (c < 0) return -1;
   const here = field[c] as number;
   if (here === UNREACHABLE || here === 0) return -1;
-  const { w } = nav;
-  const cx = c % w;
-  const cz = (c - cx) / w;
-  prepareOffsets(w);
-  const delta = offsets[cz & 1] as Int32Array;
-  const free = freeSteps(nav, cx, cz);
-  const roomy = roomySteps(free);
+  const w = nav.w;
+  const h = nav.h;
+  const cz = (c / w) | 0;
+  const cx = c - cz * w;
+  const parity = cz & 1;
+  const dUp = c + parity - w;
+  const dDn = c + parity + w;
+  const free = freeBits(nav.walk, w, h, w - 1, h - 1, c, cx, cz, parity, dUp, dDn);
+  const roomy = free & ((free << 1) | (free >> 5) | (free >> 1) | (free << 5));
   // Only a cell behind a gap has no roomy step that leads down.
   for (let pass = 0; pass < 2; pass++) {
+    const bits = pass === 0 ? roomy : free ^ roomy;
+    if (!bits) continue;
     let best = here;
     let next = -1;
-    // Visit set bits in direction order, preserving ties.
-    for (let bits = pass === 0 ? roomy : free ^ roomy; bits; bits &= bits - 1) {
-      const d = 31 - Math.clz32(bits & -bits);
-      const n = c + (delta[d] as number);
-      const v = field[n] as number;
-      if (v < best) {
-        best = v;
-        next = n;
-      }
+    if (bits & 1 && (field[c + 1] as number) < best) {
+      best = field[c + 1] as number;
+      next = c + 1;
+    }
+    if (bits & 2 && (field[dDn] as number) < best) {
+      best = field[dDn] as number;
+      next = dDn;
+    }
+    if (bits & 4 && (field[dDn - 1] as number) < best) {
+      best = field[dDn - 1] as number;
+      next = dDn - 1;
+    }
+    if (bits & 8 && (field[c - 1] as number) < best) {
+      best = field[c - 1] as number;
+      next = c - 1;
+    }
+    if (bits & 16 && (field[dUp - 1] as number) < best) {
+      best = field[dUp - 1] as number;
+      next = dUp - 1;
+    }
+    if (bits & 32 && (field[dUp] as number) < best) {
+      best = field[dUp] as number;
+      next = dUp;
     }
     if (next >= 0) return next;
   }
@@ -252,21 +417,27 @@ export function isLineClear(nav: NavGrid, ax: number, az: number, bx: number, bz
   if (end < 0 || nav.walk[end] !== 1) return false;
   const dx = bx - ax;
   const dz = bz - az;
+  const w = nav.w;
+  const walk = nav.walk;
   let cell = cellAt(nav, ax, az);
   // A fixed stride can skip a wall corner between two clear samples. Cross the
   // next facing edge instead. Step just beyond it to resolve shared vertices.
   let t = 0;
   while (cell !== end) {
-    if (cell < 0 || nav.walk[cell] !== 1) return false;
-    const center = hexToWorld(cell % nav.w, Math.floor(cell / nav.w), tmpWorld);
+    if (cell < 0 || walk[cell] !== 1) return false;
+    const row = (cell / w) | 0;
+    const col = cell - row * w;
+    const cx = (col + (row & 1) * 0.5 + 0.5) * _HEX_W;
+    const cz = (row + 0.5) * _HEX_ROW;
     let exit = 1;
     for (let edge = 0; edge < 6; edge++) {
-      const nx = HEX_EDGE_NX[edge] as number;
-      const nz = HEX_EDGE_NZ[edge] as number;
+      const nx = _EDGE_NX[edge] as number;
+      const nz = _EDGE_NZ[edge] as number;
       const speed = nx * dx + nz * dz;
       if (speed <= 0) continue;
-      const distance = HEX_APOTHEM + nx * (center.x - ax) + nz * (center.z - az);
-      exit = Math.min(exit, distance / speed);
+      const distance = _HEX_APOTHEM + nx * (cx - ax) + nz * (cz - az);
+      const frac = distance / speed;
+      if (frac < exit) exit = frac;
     }
     if (exit >= 1 - 1e-10) return true;
     const next = exit + 1e-10;

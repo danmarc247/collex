@@ -7,6 +7,12 @@ import { sectorRelicRuntime } from './runtime';
 
 /** After all movement and damage of the step. */
 export function sectorRelicsAtStepEnd(sim: SimInternal): void {
+  const rt = sectorRelicRuntime(sim);
+  if (sim.p.effects.size === 0) {
+    if (rt.columns.length > 0) escrowStep(sim);
+    if (rt.hits.length > 0) rt.hits.length = 0;
+    return;
+  }
   acquittalStep(sim);
   reserveStep(sim);
   accordStep(sim);
@@ -15,5 +21,5 @@ export function sectorRelicsAtStepEnd(sim: SimInternal): void {
   valveStep(sim);
   allowanceStep(sim);
   escrowStep(sim);
-  sectorRelicRuntime(sim).hits = [];
+  if (rt.hits.length > 0) rt.hits.length = 0;
 }

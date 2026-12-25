@@ -3,7 +3,7 @@ import { must, run, type SimInternal } from '../internal';
 import { skillCooldownSteps } from '../sheetNumbers';
 import { SKILL_DEFS } from './definitions.data';
 import { isForeignChassisSlot } from './eligibility';
-import { isValidSlotIndex } from './loadout';
+import { isValidSlotIndex, syncCooldownRecord } from './loadout';
 import type { SkillEvent, SkillLoadoutState, SkillSlotIndex } from './types';
 
 export function scaledCooldownSteps(sim: SimInternal, baseSteps: number): number {
@@ -76,6 +76,7 @@ export function castSkillSlot(
   s.phase = 'windup';
   s.phaseSteps = 0;
   s.channeling = def.channeled;
+  syncCooldownRecord(loadout, s);
 
   loadout.activeSlot = slot;
   loadout.castAngle = angle;

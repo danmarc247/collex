@@ -1,8 +1,9 @@
 /** Draws the bounties of a shift, the same for the same seed. */
 
 import { createRng, deriveSeed } from '../../core';
-import { capTierForLevel, ITEM_SLOTS, maxEligibleTierForLevel, type Tier } from '../../items';
+import { capTierForLevel, ITEM_SLOTS, MAX_LEVEL, maxEligibleTierForLevel, type Tier } from '../../items';
 import { BOUNTY_TEMPLATES, RENAMED_BOUNTY_TITLES, SHIFT_BOUNTY_COUNT } from './bounties.data';
+import { MAX_BOUNTY_REWARD_SCRIP } from './schema';
 import type { HubBountiesState, ShiftBounty } from './types';
 import type { Sector1WingIndex } from './wings.data';
 
@@ -21,7 +22,7 @@ export function generateShiftBounties(
 ): ShiftBounty[] {
   const safeSeed = seed | 0;
   const safeRunCount = Math.max(0, Math.floor(runCount));
-  const level = Math.max(1, Math.min(99, Math.floor(opts.level ?? 1)));
+  const level = Math.max(1, Math.min(MAX_LEVEL, Math.floor(opts.level ?? 1)));
   const ceiling = maxEligibleTierForLevel(level);
 
   const rng = createRng(deriveSeed(safeSeed, `hub-bounties:${safeRunCount}`));
@@ -89,6 +90,8 @@ export function capBountyRewards(state: HubBountiesState, characterLevel: number
     bounties: state.bounties.map((b) => ({
       ...b,
       rewardTier: capTierForLevel(b.rewardTier, characterLevel),
+      rewardScrip: Math.max(1, Math.min(MAX_BOUNTY_REWARD_SCRIP, Math.floor(b.rewardScrip))),
+      rewardLevel: Math.max(1, Math.min(MAX_LEVEL, Math.floor(b.rewardLevel))),
     })),
   };
 }

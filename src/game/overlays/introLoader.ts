@@ -501,7 +501,7 @@ export function startIntroLoader(
     if (done) return;
     const t = (now - t0) * 0.001;
     shownPct += (targetPct - shownPct) * 0.12;
-    if (finishing && targetPct >= 100) shownPct = Math.min(100, shownPct + 2.4);
+    if (finishing && targetPct >= 100) shownPct = Math.min(100, shownPct + 8);
     pctEl.textContent = `${String(Math.round(shownPct)).padStart(3, '0')}%`;
 
     if (ctx) {

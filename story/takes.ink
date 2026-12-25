@@ -33,7 +33,7 @@ It's a good question. Did somebody give it to you? We'd only expected you to sig
 I'd like to put in for something that isn't on the form. #speaker:k03 #line:take_41_022
 There isn't anything that's not on the form, K. You sign, or we retire you. #speaker:interlocutor #line:take_41_023
 Then put down that I'm retired. #speaker:k03 #line:take_41_024
-A man in a gold vest reaches for a relay with tape on it, and stops, as if it might be hot. #speaker:deck-log #line:take_41_025
+A man in a gold vest reaches for a taped relay, then pulls his hand back. #speaker:deck-log #line:take_41_025
 Leave that alone, please. There are people in here, and the doors are shut. #speaker:k03 #line:take_41_026
 Everyone here has a job to keep, K. The ones on the lamps have children upstairs. #speaker:interlocutor #line:take_41_027
 I know them. They keep umbrellas in the lockers. They showed me. #speaker:k03 #line:take_41_028
@@ -92,7 +92,7 @@ He sits on the edge of the bed. The foam gives under him. Below the floor the pu
 // CHAPTER 9 CONTENT: 04:04 LOG (Sector III: anomaly deepens).
 // ---------------------------------------------------------------------------
 === take_0404
-04:Four minutes past four. Quarters 4-K is dark. The water has come up to the second grate. #speaker:stage #mood:hush #line:take_0404_001
+04:04. Quarters 4-K is dark. The water has come up to the second grate. #speaker:stage #mood:hush #line:take_0404_001
 A man in a damp undershirt is sitting very straight at the metal desk. His eyes are open. He is asleep. #speaker:stage #line:take_0404_002
 His right hand is moving. He has a blue pen, and he is filling the margins of the patrol sheets, one after another. #speaker:stage #sfx:pen #line:take_0404_003
 The lens in the ceiling is dark. In the booth down the hall, the man on nights has dropped off with his chin on his chest. #speaker:stage #line:take_0404_004
@@ -112,16 +112,16 @@ Is there anything in it? #speaker:petrus #line:take_0404_017
 No. It doesn't taste of anything, either. My girl likes it. #speaker:bram #line:take_0404_018
 They chew, and say nothing. The sleeping man writes. The water comes up round their boots. #speaker:stage #mood:hold #line:take_0404_019
 Philippa Marrow is in the doorway. She does not come in. She puts a stack of clean sheets down on the sill. #speaker:stage #line:take_0404_020
-Don't write those down as delivered. Bring me the old ones at five, would you? All of them. #speaker:philippa #line:take_0404_021
+Do not log those as delivered. Bring me the old ones at five. All of them. #speaker:philippa #line:take_0404_021
 He's been at the margins again. #speaker:bram #line:take_0404_022
-Then leave it until I've copied it. I'll see to it myself. #speaker:philippa #line:take_0404_023
+Then leave it until I have copied it. I will see to it myself. #speaker:philippa #line:take_0404_023
 What do you want it for? It's scribble. #speaker:petrus #line:take_0404_024
-Because nobody told him to write it. I can't say that about anything else that comes across my desk. #speaker:philippa #line:take_0404_025
+Because nobody told him to write it. Nothing else that crosses my desk has that excuse. #speaker:philippa #line:take_0404_025
 The sleeping man turns over the last sheet. Along the bottom, small and neat, it says: TURN OFF THE RAIN. #speaker:stage #sfx:pen #line:take_0404_026
 Bram tears the sheet in half, and then in half again. It hardly makes a sound. He says sorry anyway. #speaker:stage #line:take_0404_027
 He puts the pieces in his pocket. In the morning there will be a clean one on the desk, just the same. #speaker:stage #line:take_0404_028
 There are wet footprints going to the chair. There are none going back to the bed. #speaker:stage #line:take_0404_029
-At five the pumps start, and the floor is dry again, all at once, like a breath being drawn in. #speaker:stage #sfx:rain_hush #line:take_0404_030
+At five the pumps catch, and the floor pulls dry in one hard gulp. #speaker:stage #sfx:rain_hush #line:take_0404_030
 -> DONE
 
 // ---------------------------------------------------------------------------
@@ -163,9 +163,9 @@ At five the pumps start, and the floor is dry again, all at once, like a breath 
 {shuffle:
 - Patrol log forty-one. I'm writing this on the back of an order, sorry about the creases. Don't trust the tape on the switch. #speaker:k03 #line:bark_scrap_013
 - Patrol log forty-one, again. I found out how to turn it off. It's very easy. That's what frightens me. #speaker:k03 #line:bark_scrap_014
-- To whoever has my coat now. The yellow clipboards aren't about repairs. They're about you. #speaker:k03 #line:bark_scrap_015
+- To whoever has my coat now. The yellow clipboards track you, not repairs. #speaker:k03 #line:bark_scrap_015
 - To the next one. You'll want to smash the chair in Sub-Level 00. I tried. It's bolted down. Sit in it, if you're tired. #speaker:k03 #line:bark_scrap_016
 - To the next one. When the rain stops, it all comes down in one sheet. Don't look up yet. Look at the floor. #speaker:k03 #line:bark_scrap_017
-- To the next one. They'll tell you that this whole place was built for you. It's a trick. It's also true, I'm afraid. #speaker:k03 #line:bark_scrap_018
+- To the next one. They will tell you this whole place was built for you. Worse—they mean it. #speaker:k03 #line:bark_scrap_018
 }
 -> DONE

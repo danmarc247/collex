@@ -15,7 +15,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
 import type { CharacterTemplate } from '../../../engine/assets/loader';
 import type { CharacterId } from '../../../engine/assets/manifest';
-import { rigClips, unusedCrowdControls } from './rigClips';
+import { prunableCrowdBoneNames, rigClips, unusedCrowdControls, unusedCrowdLeaves } from './rigClips';
 
 export const PART = {
   body: 0,
@@ -53,6 +53,12 @@ export interface MergedCharacter {
   /** Draw calls the source template would have cost, for the report. */
   sourceMeshes: number;
   triangles: number;
+  /** Bone names detached on cloned crowd rigs to reduce `updateMatrixWorld(true)` traversal cost. */
+  readonly pruneBones?: ReadonlySet<string>;
+  /** Filters and registers extra clips (e.g. quadruped hound clips) against this character's skeleton. */
+  addClips?(extra: readonly THREE.AnimationClip[]): void;
+  /** Disposes merged geometry, placeholder material, and template skeleton (never disposes cached `map`). */
+  dispose?(): void;
 }
 
 const tmpV = new THREE.Vector3();
@@ -61,7 +67,11 @@ const tmpM = new THREE.Matrix4();
 const tmpNM = new THREE.Matrix3();
 
 /** Builds the merged single-mesh character. Called once per character id. */
-export function mergeCharacter(template: CharacterTemplate, id?: CharacterId): MergedCharacter {
+export function mergeCharacter(
+  template: CharacterTemplate,
+  id?: CharacterId,
+  compactCrowd = false,
+): MergedCharacter {
   const scene = SkeletonUtils.clone(template.scene);
   scene.position.set(0, 0, 0);
   scene.rotation.set(0, 0, 0);
@@ -210,25 +220,54 @@ export function mergeCharacter(template: CharacterTemplate, id?: CharacterId): M
   geometry.computeBoundingSphere();
   geometry.computeBoundingBox();
 
-  const merged = new THREE.SkinnedMesh(geometry, new THREE.MeshStandardNodeMaterial());
+  const placeholderMaterial = new THREE.MeshStandardNodeMaterial();
+  const merged = new THREE.SkinnedMesh(geometry, placeholderMaterial);
   merged.name = 'body';
   // Bind with identity: positions are already in the skeleton's bind space.
-  merged.bind(new THREE.Skeleton(bones, inverses), new THREE.Matrix4());
+  const mergedSkeleton = new THREE.Skeleton(bones, inverses);
+  merged.bind(mergedSkeleton, new THREE.Matrix4());
   merged.frustumCulled = false;
 
-  for (const m of meshes) m.removeFromParent();
+  for (const m of meshes) {
+    if ((m as THREE.SkinnedMesh).isSkinnedMesh) (m as THREE.SkinnedMesh).skeleton?.dispose();
+    m.removeFromParent();
+  }
   scene.add(merged);
   scene.updateMatrixWorld(true);
 
   const crowd = id === 'standin' || id === 'enforcer' || id === 'runner' || id === 'heretic';
-  const clips = rigClips(
-    template.clips,
-    bones,
-    crowd ? unusedCrowdControls(bones, sIdx, sW) : undefined,
-    id === 'auditor',
-  );
+  let omit: Set<string> | undefined;
+  let pruneBones: Set<string> | undefined;
+  if (crowd) {
+    omit = unusedCrowdControls(bones, sIdx, sW);
+    if (compactCrowd) {
+      for (const t of unusedCrowdLeaves(bones)) omit.add(t);
+      pruneBones = prunableCrowdBoneNames(bones, sIdx, sW, true);
+    }
+  }
+  const stripPos = crowd && compactCrowd;
+  const clips = rigClips(template.clips, bones, omit, id === 'auditor', stripPos);
 
-  return { scene, geometry, map, clips, height, sourceMeshes: meshes.length, triangles: iCount / 3 };
+  return {
+    scene,
+    geometry,
+    map,
+    clips,
+    height,
+    sourceMeshes: meshes.length,
+    triangles: iCount / 3,
+    pruneBones,
+    addClips(extra) {
+      for (const [name, clip] of rigClips(extra, bones, omit, false, stripPos)) {
+        clips.set(name, clip);
+      }
+    },
+    dispose() {
+      mergedSkeleton.dispose();
+      placeholderMaterial.dispose();
+      geometry.dispose();
+    },
+  };
 }
 
 /** Independent copy with its own skeleton; geometry and material are shared. */
@@ -245,11 +284,18 @@ export function cloneMerged(
   let mesh: THREE.SkinnedMesh | null = null;
   let handR: THREE.Object3D | null = null;
   let handL: THREE.Object3D | null = null;
+  const toDetach: THREE.Object3D[] = [];
+  const prune = m.pruneBones;
   root.traverse((o) => {
     if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh;
     if (o.name === 'handslot.r' || o.name === 'handslotr') handR = o;
     if (o.name === 'handslot.l' || o.name === 'handslotl') handL = o;
+    if (prune?.has(o.name)) toDetach.push(o);
   });
+  for (let i = 0; i < toDetach.length; i++) {
+    const node = toDetach[i];
+    if (node) node.removeFromParent();
+  }
   if (!mesh) throw new Error('clone lost its mesh');
   const sm = mesh as THREE.SkinnedMesh;
   sm.material = material;

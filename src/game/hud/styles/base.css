@@ -83,7 +83,6 @@
 .btn,
 .slot-name,
 .streak-label,
-.cur-name,
 .place-name {
   font-family: var(--font-display);
   text-transform: uppercase;
@@ -95,6 +94,7 @@
   outline-offset: 2px;
 }
 .mono,
+.cur-name,
 .cur-val,
 .streak-num,
 .price,

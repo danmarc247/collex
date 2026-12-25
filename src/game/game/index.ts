@@ -17,15 +17,10 @@ import { createFlow } from '../flow';
 import { createHud, createHudStore } from '../hud';
 import { createHudSync } from '../hudSync';
 import { createLootPresentation } from '../lootPresentation';
-import { createZonePreloadOverlay } from '../overlays/zonePreloadOverlay';
-import { createGroundCursor } from '../view/cursor';
-import { createTitleSculpture } from '../view/titleSculpture';
 import type { ViewContext } from '../view/types';
 import * as audioMix from './audioMix';
-import { createAutoplay } from './autoplay';
 import { takeStartRequest } from './characterSession';
 import { createHeroPosition } from './heroPosition';
-import { createHubAccess } from './hubAccess';
 import { createHudFrame, interfaceDecay } from './hudFrame';
 import { createDebugIntent } from './intents/debug';
 import { createFlowIntents } from './intents/flow';
@@ -36,7 +31,6 @@ import { gradePreview } from './levelGrade';
 import { createLevelViews } from './levelViews';
 import { createLoop } from './loop';
 import { lazyTransition } from './orbitalTransition';
-import { ownerMusic } from './ownerMusic';
 import { watchPage } from './pageEvents';
 import { applyPaintDecay } from './paintDecay';
 import { createPlaceDownloads } from './placeDownloads';
@@ -52,18 +46,29 @@ import { createStoryFrame } from './storyFrame';
 import { createTitleView } from './titleView';
 import type { Game, GameOptions, LiveSettings } from './types';
 import { createViewport } from './viewport';
-import { createWorldTerminal } from './worldTerminal';
 import { createZoneTension } from './zoneTension';
 
 export { hasStartRequest, reloadAndStart } from './characterSession';
 export type { GameModules, Narrator, ViewFactory } from './modules';
+export { bindPreloadRenderer } from './placeDownloads';
 export { GAME } from './tuning.data';
 export type { Game, GameOptions, ZoneTensionTelemetry } from './types';
 
 export async function createGame(opts: GameOptions): Promise<Game> {
-  const panels = await loadStartPanels(opts);
+  const [panels, terminalMod, hubMod, preloadMod, cursorMod, sculptureMod, musicMod, autoplayMod, envMod] =
+    await Promise.all([
+      loadStartPanels(opts),
+      import('./worldTerminal'),
+      import('./hubAccess'),
+      import('../overlays/zonePreloadOverlay'),
+      import('../view/cursor'),
+      import('../view/titleSculpture'),
+      import('./ownerMusic'),
+      import('./autoplay'),
+      import('../view/level/atmosphere/environment'),
+    ]);
   opts.fatalSignal?.throwIfAborted();
-  const { canvas, renderer, testMode, modules } = opts;
+  const { canvas, renderer, testMode, modules, fatalSignal, backend } = opts;
   const settings: LiveSettings = { current: opts.settings };
   const quality = startQuality(opts);
   /* ---------- simulation ---------- */
@@ -116,7 +121,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const audio = modules.audio;
   const storyMood = audioMix.createStoryMood();
   const playStorySfx = (name: string) => audio?.storySfx?.(name);
-  const score = opts.musicDriver ? undefined : ownerMusic(audio, sim, opts.hudRoot);
+  const score = opts.musicDriver ? undefined : musicMod.ownerMusic(audio, sim, opts.hudRoot);
   const offUiAudio = audioMix.bindUiAudio(audio, testMode);
   applyUiSkin(settings.current.uiSkin);
   applyReducedMotionAttr(settings.current.reducedMotion);
@@ -178,7 +183,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   store.setState({ settings: settings.current, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
   hud.registerWidget(createRefusalNotice());
-  const terminal = createWorldTerminal({
+  const terminal = terminalMod.createWorldTerminal({
     sim,
     scene,
     rig,
@@ -204,12 +209,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     alwaysShowHubNames: () => settings.current.hubNameplates !== 'contextual',
     getEnemyNameplatesEnabled: () => settings.current.enemyNameplates !== false,
   });
-  const cursor = createGroundCursor(scene);
-  const titleSculpture = createTitleSculpture(scene);
+  const cursor = cursorMod.createGroundCursor(scene);
+  const titleSculpture = sculptureMod.createTitleSculpture(scene);
   const statsOverlay = createStatsOverlay(renderer, !testMode);
   const orbitalTransition = testMode ? null : lazyTransition();
   orbitalTransition?.setEnabled(!settings.current.reduceFlashing);
-  const zonePreload = createZonePreloadOverlay(!testMode, () => audio?.ui('word'));
+  const zonePreload = preloadMod.createZonePreloadOverlay(!testMode, () => audio?.ui('word'));
   const quarksFx = modules.createParticles?.(scene) ?? null;
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx?.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
@@ -244,7 +249,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
   const screenFlash = feedback.flash;
   let disposed = false;
-  const autoplay = createAutoplay({ sim, flow, releaseControls: playerInput.release });
+  const autoplay = autoplayMod.createAutoplay({ sim, flow, releaseControls: playerInput.release });
   const tension = createZoneTension({
     audio,
     sim,
@@ -288,7 +293,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     onFatal: (reason) => opts.onFatal(reason),
   });
 
-  const hubAccess = createHubAccess({
+  const hubAccess = hubMod.createHubAccess({
     sim,
     hud,
     store,
@@ -313,23 +318,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     autoPickupScrip: () => settings.current.autoPickupScrip,
   });
 
+  const core = { sim, flow, terminal, playerInput, levels, steps };
   const present = createPresent({
+    ...core,
     loot,
     hudRoot: opts.hudRoot,
-    sim,
     renderer,
     pipeline,
     rig,
-    flow,
     settings,
     testMode,
-    steps,
     hero,
     feedback,
     hud,
-    terminal,
-    playerInput,
-    levels,
     tension,
     cursor,
     particles: quarksFx,
@@ -380,15 +381,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     showTitle: createTitleView({ scene, camera: rig.camera, sculpture: titleSculpture, levels, input }),
   });
 
+  const shared = { ...core, autoplay, present };
   const loop = createLoop({
+    ...shared,
     pace: () => settings.current,
     menuInput(now) {
       const action = input.pollMenu(now);
       if (action) hud.menuAction(action);
     },
     collapsing: () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
-    sim,
-    flow,
     input,
     hud,
     audio,
@@ -396,43 +397,47 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     viewport,
     slowGame: createSlowGame({ store, tier: quality.tier, review: opts.review?.id }),
     statsOverlay,
-    autoplay,
-    terminal,
-    playerInput,
     feedback,
-    levels,
-    steps,
     saving,
-    present,
     disposed: () => disposed,
-    fatalSignal: opts.fatalSignal,
+    fatalSignal,
     onFatal: (reason) => opts.onFatal(reason),
   });
   const unwatchPage = watchPage({ flow, audio, collapse, testMode, persist });
 
   let started = false;
-  const { createTestHooks } = await import('./testHooks');
+  const noop = () => {};
+  const asyncNoop = async () => {};
+  const empty = () => ({}) as never;
+  const hooks =
+    testMode || import.meta.env.DEV
+      ? (await import('./testHooks')).createTestHooks({
+          ...shared,
+          fatalSignal,
+          viewport,
+          scene,
+          renderer,
+          backend,
+          pipeline,
+          rig,
+          store,
+          hero,
+          hubAccess,
+        })
+      : {
+          snapshot: () => ({ flow: flow.state }) as ReturnType<Game['snapshot']>,
+          step: noop,
+          frame: asyncNoop,
+          setActions: noop,
+          setCamera: asyncNoop,
+          bench: () => Promise.reject(new Error('bench unavailable')),
+          probe: empty,
+          prologueState: empty,
+          sector2State: empty,
+          sector3State: empty,
+        };
   const game: Game = {
-    ...createTestHooks({
-      fatalSignal: opts.fatalSignal,
-      viewport,
-      sim,
-      scene,
-      renderer,
-      backend: opts.backend,
-      pipeline,
-      rig,
-      store,
-      flow,
-      hero,
-      autoplay,
-      playerInput,
-      hubAccess,
-      terminal,
-      levels,
-      steps,
-      present,
-    }),
+    ...hooks,
     save: persist,
     zoneTension: tension.telemetry,
     deployZone(zoneId) {
@@ -444,37 +449,27 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     dispose() {
       if (disposed) return;
       disposed = true;
+      loop.stop();
       room?.dispose();
       offUiAudio();
       tension.dispose();
-      offBurst();
-      offStats();
-      offInspector();
+      for (const off of [offBurst, offStats, offInspector]) off();
       hubAccess.dispose();
       statsOverlay.dispose();
       orbitalTransition?.dispose();
       zonePreload.dispose();
-      placeDownloads?.dispose();
-      quarksFx?.dispose();
+      for (const d of [placeDownloads, quarksFx]) d?.dispose();
       if (started) persist();
       viewport.dispose();
       offPreview();
       autoplay.dispose();
       unwatchPage();
-      terminal.dispose();
-      levels.dispose();
-      titleSculpture.dispose();
-      rig.dispose();
-      standHint?.dispose();
-      input.dispose();
-      notice?.dispose();
-      hud.dispose();
+      for (const d of [terminal, levels, titleSculpture, rig, standHint, input, notice, hud]) d?.dispose();
       canvas.classList.remove('talk-cursor');
       cursor.dispose();
       pipeline.dispose();
-      collapse.dispose();
-      score?.dispose();
-      audio?.dispose();
+      envMod.disposeNeonEnvironment(renderer);
+      for (const d of [collapse, score, audio]) d?.dispose();
       destroyLocalSession(sim);
     },
   };

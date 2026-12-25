@@ -29,12 +29,15 @@ const PASSIVE_FIELDS = [
 ] as const satisfies readonly (keyof PassiveSkillsState)[];
 
 function samePassives(a: PassiveSkillsState, b: PassiveSkillsState): boolean {
-  return (
-    PASSIVE_FIELDS.every((k) => a[k] === b[k]) &&
-    SURVIVAL_PASSIVE_IDS.every(
-      (id) => a.unlocked[id] === b.unlocked[id] && a.cooldowns[id] === b.cooldowns[id],
-    )
-  );
+  for (let i = 0; i < PASSIVE_FIELDS.length; i++) {
+    const k = PASSIVE_FIELDS[i];
+    if (k && a[k] !== b[k]) return false;
+  }
+  for (let i = 0; i < SURVIVAL_PASSIVE_IDS.length; i++) {
+    const id = SURVIVAL_PASSIVE_IDS[i];
+    if (id && (a.unlocked[id] !== b.unlocked[id] || a.cooldowns[id] !== b.cooldowns[id])) return false;
+  }
+  return true;
 }
 
 export function createPassivesFeed(): PassivesFeed {

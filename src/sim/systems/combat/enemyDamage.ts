@@ -8,6 +8,7 @@ import {
   isAct2PhaseWindowActive,
 } from '../../enemies';
 import { ENEMY_STATS, RATING } from '../../tuning';
+import { Q_ENEMY_POS } from '../../world/queries';
 import { Body, Clock, Enemy, Health, Player, Position } from '../../world/traits';
 import {
   applyEnemyImpact,
@@ -57,7 +58,7 @@ function enemiesInRadius(
   radius: number,
   minDistSq = 0,
 ): Array<{ entity: Entity; d2: number; dx: number; dz: number }> {
-  const list = sim.world.query(Enemy, Position);
+  const list = sim.world.query(Q_ENEMY_POS);
   const hits: Array<{ entity: Entity; d2: number; dx: number; dz: number }> = [];
   if (list.length === 0) return hits;
   const r2 = radius * radius;

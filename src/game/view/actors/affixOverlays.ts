@@ -1,6 +1,5 @@
 import * as THREE from 'three/webgpu';
 import { ACT2_AFFIX_DEFS, isAct2PhaseWindowActive } from '../../../sim/enemies';
-import type { EnemyKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
 import type { FrameInfo, ViewContext } from '../types';
@@ -82,8 +81,16 @@ export function createAffixOverlays(
   const act2TmpScale = new THREE.Vector3(1, 1, 1);
   const act2TmpMatrix = new THREE.Matrix4();
   const act2TmpColor = new THREE.Color();
+  const mutatedBossMats = new Map<THREE.MeshStandardNodeMaterial, number>();
+
+  function resetMutatedBossMats(): void {
+    if (mutatedBossMats.size === 0) return;
+    for (const [mat, orig] of mutatedBossMats) mat.emissiveIntensity = orig;
+    mutatedBossMats.clear();
+  }
 
   function syncAct2AffixOverlays(s: Sim, frame: FrameInfo): void {
+    resetMutatedBossMats();
     const snapshot = observeWorld(s);
 
     const alpha = frame.alpha;
@@ -98,7 +105,6 @@ export function createAffixOverlays(
       const row = enemies[i];
       if (!row) continue;
       const ent = row.id;
-      const kind = (row.enemy.kind ?? 'standin') as EnemyKind;
       if (row.enemy.state === 'dead') continue;
 
       const x1 = row.position.x ?? 0;
@@ -130,26 +136,14 @@ export function createAffixOverlays(
           act2ShieldBatch.setColorAt(shieldCount, act2TmpColor);
           shieldCount++;
         }
-        if (actor) {
-          if (actor.bossVisual) {
-            const em = immuneGlow(t, ctx.reduceFlashing === true);
-            for (let mIdx = 0; mIdx < actor.bossVisual.meshes.length; mIdx++) {
-              const m = actor.bossVisual.meshes[mIdx];
-              const mat = m?.material as THREE.MeshStandardNodeMaterial | undefined;
-              if (mat && typeof mat.emissiveIntensity === 'number') {
-                mat.emissiveIntensity = em;
-              }
-            }
-          }
-        }
-      } else if (kind === 'understudy') {
-        const actor = actors.get(ent);
         if (actor?.bossVisual) {
+          const em = immuneGlow(t, ctx.reduceFlashing === true);
           for (let mIdx = 0; mIdx < actor.bossVisual.meshes.length; mIdx++) {
             const m = actor.bossVisual.meshes[mIdx];
             const mat = m?.material as THREE.MeshStandardNodeMaterial | undefined;
-            if (mat && typeof mat.emissiveIntensity === 'number' && mat.emissiveIntensity !== 1) {
-              mat.emissiveIntensity = 1;
+            if (mat && typeof mat.emissiveIntensity === 'number') {
+              if (!mutatedBossMats.has(mat)) mutatedBossMats.set(mat, mat.emissiveIntensity);
+              mat.emissiveIntensity = em;
             }
           }
         }
@@ -221,28 +215,47 @@ export function createAffixOverlays(
     act2AffixRimBatch.count = rimCount;
     act2AffixRimBatch.visible = rimCount > 0;
     if (rimCount > 0) {
+      act2AffixRimBatch.instanceMatrix.clearUpdateRanges();
+      act2AffixRimBatch.instanceMatrix.addUpdateRange(0, rimCount * 16);
       act2AffixRimBatch.instanceMatrix.needsUpdate = true;
-      if (act2AffixRimBatch.instanceColor) act2AffixRimBatch.instanceColor.needsUpdate = true;
+      if (act2AffixRimBatch.instanceColor) {
+        act2AffixRimBatch.instanceColor.clearUpdateRanges();
+        act2AffixRimBatch.instanceColor.addUpdateRange(0, rimCount * 3);
+        act2AffixRimBatch.instanceColor.needsUpdate = true;
+      }
     }
 
     act2ShieldBatch.count = shieldCount;
     act2ShieldBatch.visible = shieldCount > 0;
     if (shieldCount > 0) {
+      act2ShieldBatch.instanceMatrix.clearUpdateRanges();
+      act2ShieldBatch.instanceMatrix.addUpdateRange(0, shieldCount * 16);
       act2ShieldBatch.instanceMatrix.needsUpdate = true;
-      if (act2ShieldBatch.instanceColor) act2ShieldBatch.instanceColor.needsUpdate = true;
+      if (act2ShieldBatch.instanceColor) {
+        act2ShieldBatch.instanceColor.clearUpdateRanges();
+        act2ShieldBatch.instanceColor.addUpdateRange(0, shieldCount * 3);
+        act2ShieldBatch.instanceColor.needsUpdate = true;
+      }
     }
 
     act2PhaseBatch.count = phaseCount;
     act2PhaseBatch.visible = phaseCount > 0;
     if (phaseCount > 0) {
+      act2PhaseBatch.instanceMatrix.clearUpdateRanges();
+      act2PhaseBatch.instanceMatrix.addUpdateRange(0, phaseCount * 16);
       act2PhaseBatch.instanceMatrix.needsUpdate = true;
-      if (act2PhaseBatch.instanceColor) act2PhaseBatch.instanceColor.needsUpdate = true;
+      if (act2PhaseBatch.instanceColor) {
+        act2PhaseBatch.instanceColor.clearUpdateRanges();
+        act2PhaseBatch.instanceColor.addUpdateRange(0, phaseCount * 3);
+        act2PhaseBatch.instanceColor.needsUpdate = true;
+      }
     }
   }
 
   return {
     sync: syncAct2AffixOverlays,
     dispose() {
+      resetMutatedBossMats();
       for (const batch of [act2AffixRimBatch, act2ShieldBatch, act2PhaseBatch]) batch.dispose();
       for (const geo of [act2RimGeo, act2ShieldGeo, act2PhaseGeo]) geo.dispose();
       for (const mat of [act2RimMat, act2ShieldMat, act2PhaseMat]) mat.dispose();

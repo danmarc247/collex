@@ -87,13 +87,15 @@ export async function loadViews(opts: Pick<RegistryOptions, 'warn'>): Promise<Vi
   if (actors) {
     // Created once and kept: it rebuilds itself when the level changes.
     let kept: ReturnType<typeof actors.createActorsView> | null = null;
-    const factory: ViewFactory = async (ctx, sim) => {
+    const factory: ViewFactory = async (ctx, sim, signal) => {
+      signal?.throwIfAborted();
       kept ??= actors.createActorsView(ctx, sim);
       const view = kept;
       try {
         await Promise.all([view.ready, view.prepareBoss(sim), view.prepare(sim)]);
+        signal?.throwIfAborted();
       } catch (error) {
-        if (kept === view) factory.release?.();
+        if (kept === view && !signal?.aborted) factory.release?.();
         throw error;
       }
       return { update: (s, e, f) => view.update(s, e, f), dispose: () => {} };

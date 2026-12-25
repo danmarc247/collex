@@ -41,7 +41,14 @@ import { dischargeStaticDebt, staticPerHit } from './relics/staticDebt';
 import { attackPhaseSteps, weaponLevelMult } from './sheetNumbers';
 import { isDashSkillActive } from './skills/delivery';
 import { throwStrobe } from './strobeCone';
-import { attackWanted, clearAttackTap, dodgeStarts, stepAttackTap } from './swingInput';
+import {
+  attackReady,
+  attackWanted,
+  clearAttackTap,
+  dodgeStarts,
+  setAttackCooldown,
+  stepAttackTap,
+} from './swingInput';
 import { strikeWithSwingWeapon } from './swingWeapon';
 import { weaponDamage } from './weaponDamage';
 import { isFoundryGround } from './zones/foundryGround';
@@ -293,9 +300,10 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
 
   const { x: ix, z: iz, len: il } = resolveMoveIntent(sim, actions, pos.x, pos.z);
 
-  // Orb-walking / backswing cancel: moving during attack recovery cancels backswing.
+  // Orb-walking / backswing cancel: moving during recovery frees movement while preserving swing cadence.
   const inRecovery = P.state === 'attack' && P.stateSteps >= sim.p.windup + sim.p.active;
-  if (inRecovery && il > 0.01 && !actions.attack) {
+  if (inRecovery && il > 0.01 && !attackWanted(sim, actions.attack)) {
+    setAttackCooldown(sim, P.attackSteps - P.stateSteps);
     P.state = 'move';
     P.stateSteps = 0;
     P.attackSteps = 0;
@@ -345,7 +353,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     addStats(stats, sim.p.cond.dodge, dodgeWindow ? 1 : -1);
   }
 
-  if (attackWanted(sim, actions.attack) && (P.state === 'idle' || P.state === 'move')) {
+  if (attackWanted(sim, actions.attack) && attackReady(sim) && (P.state === 'idle' || P.state === 'move')) {
     startAttack(sim, P, fac.angle, actions, pos);
   }
 

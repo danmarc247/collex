@@ -140,6 +140,11 @@ export class ComplianceTerminalView {
     this.beaconMesh.position.set(0, 2.31, 0.28);
 
     this.group.add(this.casingMesh, this.screenMesh, this.beaconMesh);
+    for (const obj of [this.group, this.casingMesh, this.screenMesh, this.beaconMesh]) {
+      obj.updateMatrix();
+      obj.matrixAutoUpdate = false;
+    }
+    this.group.updateMatrixWorld(true);
   }
 
   /** Number of renderable meshes owned by this terminal (draw-call upper bound). */

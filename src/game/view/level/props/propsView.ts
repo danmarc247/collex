@@ -182,6 +182,8 @@ export function createProps(
     rubbleOverlay.setMatrixAt(slot, m);
     rubbleOverlay.count = rubbleCount;
     rubbleOverlay.visible = rubbleCount > 0;
+    rubbleOverlay.instanceMatrix.clearUpdateRanges();
+    rubbleOverlay.instanceMatrix.addUpdateRange(0, rubbleCount * 16);
     rubbleOverlay.instanceMatrix.needsUpdate = true;
   };
 
@@ -197,7 +199,11 @@ export function createProps(
     }
     b.mesh.count = shown.length;
     b.mesh.visible = shown.length > 0;
-    b.mesh.instanceMatrix.needsUpdate = true;
+    if (shown.length > 0) {
+      b.mesh.instanceMatrix.clearUpdateRanges();
+      b.mesh.instanceMatrix.addUpdateRange(0, shown.length * 16);
+      b.mesh.instanceMatrix.needsUpdate = true;
+    }
   };
 
   const hide = (index: number) => {

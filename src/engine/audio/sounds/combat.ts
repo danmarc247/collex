@@ -13,6 +13,7 @@ export const COMBAT_SOUNDS = {
     reverb: 0.25,
     delay: 0.05,
     maxPerFrame: 6,
+    minGapTicks: 2,
   },
   hit_crit: {
     layers: [
@@ -26,6 +27,7 @@ export const COMBAT_SOUNDS = {
     reverb: 0.3,
     delay: 0.12,
     maxPerFrame: 4,
+    minGapTicks: 2,
   },
   hit_player: {
     layers: [
@@ -200,6 +202,7 @@ export const COMBAT_SOUNDS = {
     reverb: 0.4,
     delay: 0.2,
     maxPerFrame: 4,
+    minGapTicks: 2,
   },
   death_standin: {
     layers: [
@@ -212,6 +215,7 @@ export const COMBAT_SOUNDS = {
     reverb: 0.35,
     delay: 0.15,
     maxPerFrame: 4,
+    minGapTicks: 2,
   },
   death_drone: {
     layers: [
@@ -224,6 +228,7 @@ export const COMBAT_SOUNDS = {
     reverb: 0.4,
     delay: 0.4,
     maxPerFrame: 3,
+    minGapTicks: 2,
   },
   death_enforcer: {
     layers: [
@@ -240,6 +245,7 @@ export const COMBAT_SOUNDS = {
     reverb: 0.5,
     delay: 0.3,
     maxPerFrame: 2,
+    minGapTicks: 2,
   },
   death_heretic: {
     layers: [
@@ -251,6 +257,7 @@ export const COMBAT_SOUNDS = {
     reverb: 0.5,
     delay: 0.3,
     maxPerFrame: 3,
+    minGapTicks: 2,
   },
   death_runner: {
     layers: [
@@ -262,6 +269,7 @@ export const COMBAT_SOUNDS = {
     reverb: 0.3,
     delay: 0.15,
     maxPerFrame: 4,
+    minGapTicks: 2,
   },
   death_understudy: {
     layers: [
@@ -273,6 +281,7 @@ export const COMBAT_SOUNDS = {
     reverb: 0.6,
     delay: 0.5,
     maxPerFrame: 2,
+    minGapTicks: 2,
   },
   playerDeath: {
     layers: [

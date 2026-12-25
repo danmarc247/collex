@@ -1,4 +1,4 @@
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import { TILESET_ECOLOGIES } from '../../../enemies';
 import { Clock, Enemy, Health, Position, Run } from '../../../world/traits';
 import { payBossClearance } from '../../bossPayout';
@@ -46,30 +46,47 @@ export function sector2Step(sim: SimInternal): void {
   const clock = must(sim.world.get(Clock));
   const pe = sim.player;
   const pPos = pe ? must(pe.get(Position)) : sim.level.start;
-  const playerPos = { x: pPos.x, z: pPos.z };
-  const walkableTiles = getCachedWalkableTiles(sim);
+  const isFinalFloor = descent.currentFloor === descent.totalFloors;
 
   const prevBossState = descent.activeClearance.bossState;
-  const newlyDefeatedIds: (number | string)[] = [];
-  for (const h of descent.activeClearance.hostiles) {
-    if (!h.alive) continue;
+  const hostiles = descent.activeClearance.hostiles;
+  let newlyDefeatedIds: (number | string)[] | null = null;
+  let healthStore: ReturnType<typeof getStore<typeof Health>> | null = null;
+  let posStore: ReturnType<typeof getStore<typeof Position>> | null = null;
+  for (let i = 0; i < hostiles.length; i++) {
+    const h = hostiles[i];
+    if (!h?.alive) continue;
     const entity = h.id as Entity;
-    const alive = sim.world.has(entity) && entity.has(Enemy) && (entity.get(Health)?.hp ?? 0) > 0;
-    if (!alive) {
-      newlyDefeatedIds.push(h.id);
-    } else {
-      const ep = entity.get(Position);
-      if (ep) {
-        h.x = ep.x;
-        h.z = ep.z;
-      }
+    if (!sim.world.has(entity) || !entity.has(Enemy) || !entity.has(Health)) {
+      if (!newlyDefeatedIds) newlyDefeatedIds = [h.id];
+      else newlyDefeatedIds.push(h.id);
+      continue;
+    }
+    healthStore ??= getStore(sim.world, Health);
+    const row = (entity as number) & 0xfffff;
+    if ((healthStore.hp[row] as number) <= 0) {
+      if (!newlyDefeatedIds) newlyDefeatedIds = [h.id];
+      else newlyDefeatedIds.push(h.id);
+      continue;
+    }
+    if (entity.has(Position)) {
+      posStore ??= getStore(sim.world, Position);
+      h.x = posStore.x[row] as number;
+      h.z = posStore.z[row] as number;
     }
   }
 
   const stepEvents: SectorFloorDescentEvent[] = [];
-  for (const id of newlyDefeatedIds) {
-    const evs = onFloorHostileDefeated(descent, id, playerPos, walkableTiles);
-    for (const ev of evs) stepEvents.push(ev);
+  if (newlyDefeatedIds) {
+    const playerPos = { x: pPos.x, z: pPos.z };
+    for (let i = 0; i < newlyDefeatedIds.length; i++) {
+      const tiles =
+        isFinalFloor && descent.activeClearance.remainingHostiles <= 1
+          ? getCachedWalkableTiles(sim)
+          : undefined;
+      const evs = onFloorHostileDefeated(descent, newlyDefeatedIds[i], playerPos, tiles);
+      for (let j = 0; j < evs.length; j++) stepEvents.push(evs[j] as SectorFloorDescentEvent);
+    }
   }
 
   const enteredTelegraphFromDefeat =
@@ -90,7 +107,7 @@ export function sector2Step(sim: SimInternal): void {
     const eco = TILESET_ECOLOGIES[zoneId];
     const bossSpec = eco?.boss;
     const bossLevel = s2.bossLevel ?? ops2.resolveBossLevel(zoneId);
-    const angle = Math.atan2(playerPos.x - spawnTile.x, playerPos.z - spawnTile.z);
+    const angle = Math.atan2(pPos.x - spawnTile.x, pPos.z - spawnTile.z);
     s2.bossEntity = spawnEnemy(sim, bossSpec?.baseKind ?? 'understudy', spawnTile.x, spawnTile.z, {
       pack: 9999,
       elite: false,
@@ -110,8 +127,12 @@ export function sector2Step(sim: SimInternal): void {
   }
 
   if (descent.floorStatus === 'boss_active' && s2.bossEntity !== null) {
+    const be = s2.bossEntity;
     const bossAlive =
-      sim.world.has(s2.bossEntity) && s2.bossEntity.has(Enemy) && (s2.bossEntity.get(Health)?.hp ?? 0) > 0;
+      sim.world.has(be) &&
+      be.has(Enemy) &&
+      be.has(Health) &&
+      ((healthStore ?? getStore(sim.world, Health)).hp[(be as number) & 0xfffff] as number) > 0;
     if (!bossAlive) {
       const bossDefeatEvents = onFinalFloorBossDefeated(descent);
       for (const ev of bossDefeatEvents) stepEvents.push(ev);
@@ -140,7 +161,6 @@ export function sector2Step(sim: SimInternal): void {
   s2.lastDescentEvents = stepEvents;
 
   const rr = run(sim.world);
-  const isFinalFloor = descent.currentFloor === descent.totalFloors;
   const shouldExitOpen = isFinalFloor ? descent.extractionGateOpen : descent.descentGateOpen;
   if (rr.exitOpen !== shouldExitOpen) {
     rr.exitOpen = shouldExitOpen;

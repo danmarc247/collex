@@ -1,18 +1,21 @@
 /**
- * Wall view: spatially chunked hex wall meshes sharing one regional tileset material.
+ * Wall view: spatially chunked hex wall meshes with vertical sides and unlit ceiling caps split
+ * into separate meshes so ceiling void pixels never execute PBR wall shaders.
  */
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import type { Level } from '../../../../sim/level';
 import { DRAW_ORDER } from '../../wallVisibility/behindMaterials';
 import type { TilesetSpec } from '../tilesets';
-import { buildWallChunks } from './wallGeometry';
-import { createWallMaterial } from './wallMaterial';
+import { buildSplitWallChunks } from './wallGeometry';
+import { createWallCapMaterial, createWallMaterial } from './wallMaterial';
 
 export interface WallPart {
   readonly meshes: THREE.Mesh[];
-  /** First chunk mesh for backward compatibility; prefer `meshes`. */
+  /** First vertical wall chunk mesh for backward compatibility; prefer `meshes`. */
   readonly mesh: THREE.Mesh | null;
+  /** Both shared materials (vertical sides and ceiling caps) for scene overrides like `lowerWalls`. */
+  readonly materials: readonly THREE.NodeMaterial[];
   dispose(): void;
 }
 
@@ -23,26 +26,48 @@ export function createWalls(
   tileset?: TilesetSpec,
   chunkTiles?: number,
 ): WallPart {
-  const chunks = buildWallChunks(level, tileset, chunkTiles);
-  const mat = createWallMaterial(maps, detail, tileset);
-  const meshes = chunks.map(({ cx, cz, geometry }) => {
-    const mesh = new THREE.Mesh(geometry, mat);
-    mesh.name = `walls-${cx}-${cz}`;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = true;
-    // First of all solid things: what the walls cover is drawn right after them.
-    mesh.renderOrder = DRAW_ORDER.walls;
-    mesh.updateMatrix();
-    mesh.matrixAutoUpdate = false;
-    return mesh;
-  });
+  const chunks = buildSplitWallChunks(level, tileset, chunkTiles);
+  const sideMat = createWallMaterial(maps, detail, tileset);
+  const capMat = createWallCapMaterial(tileset);
+  const meshes: THREE.Mesh[] = [];
+  let firstSide: THREE.Mesh | null = null;
+  for (const { cx, cz, sideGeometry, capGeometry } of chunks) {
+    if (sideGeometry) {
+      const side = new THREE.Mesh(sideGeometry, sideMat);
+      side.name = `walls-side-${cx}-${cz}`;
+      side.castShadow = true;
+      side.receiveShadow = true;
+      side.frustumCulled = true;
+      // First of all solid things: what the walls cover is drawn right after them.
+      side.renderOrder = DRAW_ORDER.walls;
+      side.updateMatrix();
+      side.matrixAutoUpdate = false;
+      firstSide ??= side;
+      meshes.push(side);
+    }
+    if (capGeometry) {
+      const cap = new THREE.Mesh(capGeometry, capMat);
+      cap.name = `walls-cap-${cx}-${cz}`;
+      cap.castShadow = true;
+      cap.receiveShadow = false;
+      cap.frustumCulled = true;
+      cap.renderOrder = DRAW_ORDER.walls;
+      cap.updateMatrix();
+      cap.matrixAutoUpdate = false;
+      meshes.push(cap);
+    }
+  }
   return {
     meshes,
-    mesh: meshes[0] ?? null,
+    mesh: firstSide ?? meshes[0] ?? null,
+    materials: [sideMat, capMat],
     dispose() {
-      for (const c of chunks) c.geometry.dispose();
-      mat.dispose();
+      for (const c of chunks) {
+        c.sideGeometry?.dispose();
+        c.capGeometry?.dispose();
+      }
+      sideMat.dispose();
+      capMat.dispose();
     },
   };
 }

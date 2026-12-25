@@ -40,7 +40,7 @@ import type { Role } from './roles';
 import { UNNAMED_ITEM } from './strings';
 import { createSupportGear } from './supportGear';
 import { AFTERIMAGE, CROWD, ENEMY_MESH } from './tuning';
-import { disposeSharedWeaponCache } from './weaponMounts';
+import { acquireSharedWeaponCache, releaseSharedWeaponCache } from './weaponMounts';
 import { WeaponLibrary } from './weapons';
 
 /** The boss kind shares the enforcer's figure and comes alone. */
@@ -90,6 +90,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const group = new THREE.Group();
   group.name = 'actors';
   ctx.scene.add(group);
+  acquireSharedWeaponCache();
 
   const propMaterial = createPropMaterial();
   const tinted: THREE.Material[] = [];
@@ -128,7 +129,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const actors = new Map<number, Actor>();
   const overlays = createAffixOverlays(group, ctx, actors);
   const playerGlowRig = createPlayerGlowRig(group);
-  playerGlowRig.light.visible = false;
+  // Keep light.visible = true permanently to avoid TSL light-count shader recompiles; dim via intensity.
+  playerGlowRig.light.intensity = 0;
   const labels = new Labels();
   const labelSize = new THREE.Vector2();
   let labelsDirty = false;
@@ -178,7 +180,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     FIGURE_CAP,
     (clips) => {
       const runner = merged.get(ENEMY_MESH.runner);
-      for (const c of clips) runner?.clips.set(c.name, c);
+      runner?.addClips?.(clips);
       for (const rig of pool.waiting(ENEMY_MESH.runner)) rig.bindClips(clips.map((c) => c.name));
     },
     !compact,
@@ -200,7 +202,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     playerActor: null,
   };
   const proving = createProvingDisplay(group);
-  const { sorted, drawFigures, runMixers, applyDeathToActor } = createCrowdDraw(ctx, group, actors, batches);
+  const crowd = createCrowdDraw(ctx, group, actors, batches);
+  const { sorted, drawFigures, runMixers, applyDeathToActor, remainingShadows } = crowd;
 
   const lifecycle = createActorLifecycle({
     group,
@@ -224,11 +227,13 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       shouldPreloadBoss ? loadBossModel(initialBossSpec) : Promise.resolve(null),
     ]);
     if (disposed) return;
-    if (shouldPreloadBoss) {
-      lifecycle.rememberBoss(initialBossSpec, initialBossTemplate);
-    }
+    if (shouldPreloadBoss) lifecycle.rememberBoss(initialBossSpec, initialBossTemplate);
     ALL_CHARACTERS.forEach((id, i) => {
-      merged.set(id, mergeCharacter(templates[i] as NonNullable<(typeof templates)[number]>, id));
+      const compactCrowd = id === 'standin' || id === 'runner' || id === 'enforcer' || id === 'heretic';
+      merged.set(
+        id,
+        mergeCharacter(templates[i] as NonNullable<(typeof templates)[number]>, id, compactCrowd),
+      );
     });
     const mapOf = (id: CharacterId) => merged.get(id)?.map ?? null;
     const roleMesh: Record<Role, CharacterId> = {
@@ -397,6 +402,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         CROWD.hideDistance,
         outlines,
         Boolean(ctx.reducedMotion || ctx.reduceFlashing),
+        remainingShadows(),
       );
       if (loaded) {
         fx.forEachActiveDeath(applyDeathToActor);
@@ -465,7 +471,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       overlays.dispose();
       outlines.dispose();
       proving.dispose();
-      disposeSharedWeaponCache();
+      releaseSharedWeaponCache();
       disposeSharedHubNpcCache();
       afterimages?.dispose();
       weapons.dispose();
@@ -475,8 +481,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       batches.dispose();
       disposeChassis();
       for (const mc of merged.values()) {
-        mc.geometry.dispose();
-        mc.map?.dispose();
+        if (mc.dispose) mc.dispose();
+        else mc.geometry.dispose();
       }
       merged.clear();
       for (const m of materials.values()) m.dispose();

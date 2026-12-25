@@ -1,4 +1,4 @@
-/* ---------- Floating Enemy HP Bars ---------- */
+/* ---------- Floating Enemy HP Bars & Nameplates ---------- */
 .enemy-bars {
   position: absolute;
   inset: 0;
@@ -8,25 +8,56 @@
   position: absolute;
   left: 0;
   top: 0;
-  margin-left: -28px;
-  width: 56px;
+  margin-left: -34px;
+  width: 68px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: 2px;
+  pointer-events: none;
+  will-change: transform;
 }
-.ebar-elite {
-  margin-left: -40px;
-  width: 80px;
+.ebar.ebar-elite {
+  margin-left: -44px;
+  width: 88px;
+}
+.ebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+}
+.ebar-level {
+  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border-subtle);
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 .ebar-name {
-  font-family: var(--font-display);
+  font-family: var(--font-display, "Inter", "Noto Sans", system-ui, sans-serif);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--amber);
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: var(--amber, #ffb347);
   text-shadow: 0 1px 2px var(--ui-surface-base);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ebar-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
 }
 .ebar-track {
   width: 100%;
@@ -34,6 +65,7 @@
   background: var(--night);
   border: 1px solid var(--ui-border-subtle);
   overflow: hidden;
+  contain: layout style paint;
 }
 .ebar-elite .ebar-track {
   height: 6px;
@@ -41,9 +73,25 @@
 }
 .ebar-fill {
   height: 100%;
+  width: 100%;
+  transform-origin: left center;
   background: var(--ui-danger-fill);
-  transition: width 0.08s linear;
+  transition: transform 0.08s linear;
 }
 .ebar-elite .ebar-fill {
   background: var(--amber);
+}
+.ebar-energy-track {
+  width: 100%;
+  height: 3px;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-faint);
+  overflow: hidden;
+  contain: layout style paint;
+}
+.ebar-energy-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--cyan, #18e0d0);
+  transition: width 0.08s linear;
 }

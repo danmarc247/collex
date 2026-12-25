@@ -72,7 +72,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     outpostServices: OutpostServicesStateSchema.optional(),
     outpost2Hub: Outpost2HubSaveSchema.optional(),
   })
-  .refine((s) => s.run.xp < xpForLevel(s.run.level) || s.run.level === MAX_LEVEL, {
+  .refine((s) => (s.run.level === MAX_LEVEL ? s.run.xp === 0 : s.run.xp < xpForLevel(s.run.level)), {
     message: 'xp must be below the XP needed for the level',
   })
   .refine(

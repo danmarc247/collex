@@ -24,6 +24,8 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { type AssetScope, estimateTextureVramBytes } from '../../../../engine/assets/memoryBudget';
+import { activeAssetScope, residencyTracker } from '../../../../engine/assets/residency';
 import type { FloatNode, Vec3Node } from '../../../../engine/fx';
 import { glowsLikeALamp } from '../../../../engine/glow';
 import { createAdditiveMaterial } from '../../../../engine/materials';
@@ -226,13 +228,72 @@ function createSpill(
 
 const siteUrl = (file: string): string => `${import.meta.env.BASE_URL.replace(/\/$/, '')}${file}`;
 
-async function loadMural(file: string): Promise<THREE.Texture | null> {
-  const map = await new THREE.TextureLoader().loadAsync(siteUrl(file)).catch(() => null);
-  if (!map) return null;
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapT = THREE.RepeatWrapping;
-  map.anisotropy = 8;
-  return map;
+interface MuralCacheEntry {
+  scope: AssetScope | undefined;
+  promise: Promise<THREE.Texture | null>;
+}
+
+let muralLoader: THREE.TextureLoader | null = null;
+const muralCache = new Map<string, MuralCacheEntry>();
+const muralKey = (file: string) => `surface:mural:${file}`;
+
+residencyTracker.registerAbandoner((active) => {
+  for (const entry of muralCache.values()) {
+    if (entry.scope !== 'core' && entry.scope !== active) entry.scope = undefined;
+  }
+});
+
+function getMuralLoader(): THREE.TextureLoader {
+  if (!muralLoader) muralLoader = new THREE.TextureLoader();
+  return muralLoader;
+}
+
+function loadMural(file: string): Promise<THREE.Texture | null> {
+  const scope: AssetScope = activeAssetScope() ?? 'core';
+  const key = muralKey(file);
+  const existing = muralCache.get(file);
+  if (existing) {
+    if (existing.scope !== 'core') existing.scope = scope;
+    if (residencyTracker.touch(key)) residencyTracker.setScope(key, existing.scope);
+    return existing.promise;
+  }
+
+  const forget = () => {
+    if (muralCache.get(file) === entry) muralCache.delete(file);
+  };
+  const promise = getMuralLoader()
+    .loadAsync(siteUrl(file))
+    .then((map) => {
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 8;
+      if (entry.scope === undefined) {
+        forget();
+        map.dispose();
+        return null;
+      }
+      const img = map.image as { width?: number; height?: number } | undefined;
+      const w = typeof img?.width === 'number' ? img.width : 0;
+      const h = typeof img?.height === 'number' ? img.height : 0;
+      residencyTracker.register({
+        key,
+        kind: 'surface',
+        scope: entry.scope,
+        estimatedBytes: estimateTextureVramBytes(w, h, map.generateMipmaps !== false),
+        dispose() {
+          forget();
+          map.dispose();
+        },
+      });
+      return map;
+    })
+    .catch(() => {
+      forget();
+      return null;
+    });
+  const entry: MuralCacheEntry = { scope, promise };
+  muralCache.set(file, entry);
+  return promise;
 }
 
 /** Null when the level has none, or when the mural cannot be loaded. */
@@ -258,6 +319,7 @@ export async function createLightWalls(
   panels.matrixAutoUpdate = false;
   const spill = lit && lively ? createSpill(walls, entry, level, mask) : null;
   const height = (walls[0] as LightWall).top - rim;
+  const prevLevels = new Float64Array(walls.length).fill(1);
 
   return {
     walls,
@@ -265,18 +327,22 @@ export async function createLightWalls(
     update(time, calm) {
       if (!lit || !lively) return;
       lit.scroll.value = wallScroll(entry.kind, time, height);
-      walls.forEach((_, i) => {
+      let dirty = false;
+      for (let i = 0; i < walls.length; i++) {
         const strength = wallLevel(entry.flicker, i, time, calm);
-        lit.levels.value.setComponent(i, strength);
-        spill?.batch.set('aLevel', i, strength);
-      });
-      spill?.batch.touch('aLevel');
+        if (strength !== prevLevels[i]) {
+          prevLevels[i] = strength;
+          lit.levels.value.setComponent(i, strength);
+          spill?.batch.set('aLevel', i, strength);
+          dirty = true;
+        }
+      }
+      if (dirty) spill?.batch.touch('aLevel');
     },
     dispose() {
       panels.removeFromParent();
       geometry.dispose();
       material.dispose();
-      mural?.dispose();
       spill?.mesh.removeFromParent();
       spill?.batch.dispose();
       spill?.material.dispose();

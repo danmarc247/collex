@@ -1,7 +1,9 @@
 /** Reads a character file: brings older versions up to date and checks every value. */
 
+import { xpForLevel } from '../systems';
 import type { ExtendedSaveData, ResolvedSaveData } from '../systems/saveBridges/types';
 import { resolveSaveDefaults } from './defaults';
+import { isSafeRecordKey } from './records';
 import { MAX_LEVEL, SAVE_VERSION, SaveSchema } from './schema';
 
 /** Upgrades an older save to the current format and clamps legacy levels above MAX_LEVEL (30). */
@@ -29,6 +31,22 @@ function migrate(raw: unknown): unknown {
         },
       };
     }
+    // Legacy capped saves could carry leftover XP at MAX_LEVEL; normalize reasonable legacy values to 0.
+    if (
+      runObj.level === MAX_LEVEL &&
+      typeof runObj.xp === 'number' &&
+      Number.isFinite(runObj.xp) &&
+      runObj.xp > 0 &&
+      runObj.xp <= xpForLevel(MAX_LEVEL) * 2
+    ) {
+      return {
+        ...s,
+        run: {
+          ...runObj,
+          xp: 0,
+        },
+      };
+    }
   }
   return raw;
 }
@@ -52,17 +70,29 @@ export function salvageSave(raw: unknown): ExtendedSaveData | null {
   if (strict.success) return strict.data;
   if (typeof migrated !== 'object' || migrated === null || Array.isArray(migrated)) return null;
   const obj = migrated as Record<string, unknown>;
-  const salvaged: Record<string, unknown> = {
-    v: obj.v,
-    seed: obj.seed,
-    inventory: obj.inventory,
-    run: obj.run,
-  };
+  const salvaged: Record<string, unknown> = Object.create(null);
+  salvaged.v = obj.v;
+  salvaged.seed = obj.seed;
+  salvaged.inventory = obj.inventory;
+  salvaged.run = obj.run;
   if (!SaveSchema.safeParse(salvaged).success) return null;
   for (const key of Object.keys(obj)) {
-    if (CORE_SAVE_KEYS.has(key) || obj[key] === undefined) continue;
-    const candidate = { ...salvaged, [key]: obj[key] };
-    if (SaveSchema.safeParse(candidate).success) salvaged[key] = obj[key];
+    if (CORE_SAVE_KEYS.has(key) || !isSafeRecordKey(key) || obj[key] === undefined) continue;
+    const candidate = Object.assign(Object.create(null), salvaged) as Record<string, unknown>;
+    Object.defineProperty(candidate, key, {
+      value: obj[key],
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    if (SaveSchema.safeParse(candidate).success) {
+      Object.defineProperty(salvaged, key, {
+        value: obj[key],
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
   }
   const final = SaveSchema.safeParse(salvaged);
   return final.success ? final.data : null;

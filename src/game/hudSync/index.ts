@@ -1,10 +1,10 @@
 import type * as THREE from 'three/webgpu';
+import { isTestModeSearch } from '../../engine/reducedMotion';
 import { observeWorld } from '../../sim/observations';
 import { currencyReach, getOnboardingStage, type OnboardingStage } from '../../sim/systems';
 import { createPassivesFeed } from '../combatHudFeed';
 import { createCampaignFeed } from '../contracts/campaignProgress';
 import type { HudState } from '../contracts/hudState';
-import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from '../contracts/sector1Gate';
 import { createAilmentsFeed } from './ailments';
 import { createBossFeed } from './boss';
 import { createBossBox } from './bossBox';
@@ -68,7 +68,6 @@ export function createHudSync(
   const proving = createProvingFeed();
   const panels = createOutpostPanels(options.seenBeatIds);
   const sector2 = createSector2Feed();
-  let sector1Gate: Sector1GateState | null = null;
   const me = { x: 0, z: 0, angle: 0 };
   const patch: Partial<HudState> = {};
   let activePanelHud: OutpostHudTarget | null = null;
@@ -127,11 +126,7 @@ export function createHudSync(
       const ailments = world.ailments;
       const clearanceNow = clearance.read(sim, run, scan, levelChanged);
 
-      const testMode =
-        Boolean((rig as { testMode?: boolean } | null)?.testMode) ||
-        (typeof window !== 'undefined' &&
-          typeof window.location?.search === 'string' &&
-          new URLSearchParams(window.location.search).get('test') === '1');
+      const testMode = Boolean((rig as { testMode?: boolean } | null)?.testMode) || isTestModeSearch();
       const onboardingStage = getOnboardingStage(sim, { testMode });
       activeStage = onboardingStage;
 
@@ -197,7 +192,7 @@ export function createHudSync(
         focus,
         run.depth === 0 && run.sectorsCleared === 0,
         run.depth <= 1 ? sim.shiftIntro?.beat : undefined,
-        world.npcs,
+        inOutpost ? world.npcs : undefined,
         onboardingStage,
       );
       patch.loot = loot.labels;
@@ -209,16 +204,15 @@ export function createHudSync(
       patch.boss = boss.read(scan.boss, sim.level.tilesetId);
       patch.bossBox = bossBox.read(scan.boss, rig, vp);
       patch.sectorClearance = inPrologueCorridor(sim, run) ? null : clearanceNow;
-      const gate = inOutpost && run.depth === 0 ? buildSector1GateState(sim) : null;
-      if (!sameSector1Gate(sector1Gate, gate)) sector1Gate = gate;
-      patch.sector1Gate = sector1Gate;
       patch.sector2 = sector2.hazards(sim, run);
       patch.outpost2 = sector2.services(sim, run);
       patch.provingMode = inOutpost ? (sim.provingBay?.mode ?? null) : null;
       patch.proving = proving.read(sim, focus, inOutpost);
       patch.prologue = prologueProgress(sim);
       patch.onboardingStage = onboardingStage;
-      Object.assign(patch, campaignFeed.read(sim));
+      const camp = campaignFeed.read(sim);
+      patch.campaign = camp.campaign;
+      patch.sector1Gate = camp.sector1Gate;
       return patch;
     },
   };

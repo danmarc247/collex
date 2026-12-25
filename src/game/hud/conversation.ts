@@ -160,6 +160,18 @@ export function createConversation(
     closeConversation();
   });
 
+  linesEl.addEventListener('click', () => {
+    if (!typing.isTyping()) return;
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.getSelection === 'function' &&
+      window.getSelection()?.toString()
+    ) {
+      return;
+    }
+    typing.finish();
+  });
+
   /** Turns the page, or closes the talk after its last one. */
   const nextPage = () => {
     if (!pager.hasNext()) {
@@ -185,7 +197,7 @@ export function createConversation(
   };
 
   /** Draws the current page. The choices belong to the last one. */
-  const renderPage = () => {
+  const renderPage = (skipTyping = false) => {
     if (!current) return;
     const { conv, origin, reducedMotion } = current;
     const more = pager.hasNext();
@@ -271,7 +283,7 @@ export function createConversation(
       );
     }
 
-    if (!reducedMotion && typeof el.querySelectorAll === 'function') {
+    if (!skipTyping && !reducedMotion && typeof el.querySelectorAll === 'function') {
       animateConversationLines(el);
       typing.play(reducedMotion);
     }
@@ -283,6 +295,12 @@ export function createConversation(
       e.preventDefault();
       e.stopPropagation();
       closeConversation();
+      return;
+    }
+    if ((e.key === ' ' || e.code === 'Space') && typing.isTyping()) {
+      e.preventDefault();
+      e.stopPropagation();
+      typing.finish();
       return;
     }
     if (activeCount === 0 || !/^[1-4]$/.test(e.key)) return;
@@ -348,8 +366,8 @@ export function createConversation(
       const notes = [conv.note, ...conv.choices.map((c) => c.note)].join('|');
       if (key === lastKey && notes !== lastNotes) {
         lastNotes = notes;
-        current = { conv, origin, reducedMotion: true };
-        renderPage();
+        current = { conv, origin, reducedMotion: s.settings.reducedMotion };
+        renderPage(true);
       }
       if (key === lastKey) {
         if (current && current.reducedMotion !== s.settings.reducedMotion) {

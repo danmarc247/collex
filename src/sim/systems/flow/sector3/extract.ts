@@ -32,7 +32,8 @@ export function extractSector3Zone(sim: Sim): ExtractSector3ZoneResult {
   }
 
   const ops3 = requireSector3Ops();
-  setSector3Progress(s, s3, ops3.saveFloorCheckpoint(s3.progress, zoneId, descent.currentFloor));
+  const checkpointFloor = descent.extractionGateOpen ? 1 : descent.currentFloor;
+  setSector3Progress(s, s3, ops3.saveFloorCheckpoint(s3.progress, zoneId, checkpointFloor));
   s3.dirty = true;
   const savedFloor = ops3.getFloorCheckpoint(s3.progress, zoneId);
 

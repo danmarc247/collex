@@ -39,7 +39,7 @@ Commissioner Hollis Varga is standing by the frame with his hands behind his bac
 Commissioner. #speaker:k04 #line:chapter_15_013
 K-04. I'll be brief. I'd prepared more than this, but it got wet. #speaker:hollis #line:chapter_15_014
 It's the last one, down in Sub-Level 00. You go in, you deal with what comes, you say that you're satisfied, and you go home to bed. #speaker:hollis #line:chapter_15_015
-If you walk in there and won't fight, I'm under orders to stop you. And I'll be honest, I don't know how. Nobody ever wrote down what to do with a man who's just standing there. #speaker:hollis #line:chapter_15_016
+If you walk in and refuse to swing, I'm under orders to stop you—and nobody ever wrote a page for a man who just stands there. #speaker:hollis #line:chapter_15_016
 I've looked. Every page starts with you swinging first. #speaker:hollis #line:chapter_15_017
 * [Ask what he's afraid of. #line:chapter_15_018]
     ~ learn(5)
@@ -55,7 +55,7 @@ I've looked. Every page starts with you swinging first. #speaker:hollis #line:ch
     Thank you. That's kind of you. Tern will have it before morning. #speaker:hollis #line:chapter_15_026
 * [Fold the slip into a boat. #line:chapter_15_027]
     ~ learn(5)
-    You fold the slip, and fold it again, and set it on the water in the gutter. It is not a bad boat. It goes off toward the drain. #speaker:stage #line:chapter_15_028
+    You fold the slip twice into a crisp paper boat and set it on the gutter current. It rides straight toward the drain. #speaker:stage #line:chapter_15_028
     Hollis watches it all the way to the grate. He has to lean out a little to see it go. #speaker:stage #line:chapter_15_029
     There isn't a form for that, he murmurs softly. I used to make those. Before all this. #speaker:hollis #line:chapter_15_030
 - -> ch15_menu
@@ -82,7 +82,7 @@ I wanted to ask you something, before you go down. When I go tonight, would you 
 -> ch15_menu
 
 = ch15_winnie
-Winnie Achterberg is the only person in the queue who is smiling. It looks as if it has been a long day for it. #speaker:stage #line:chapter_15_047
+Winnie Achterberg is the only person in the queue still smiling; the grin sits tight at the corners of her mouth. #speaker:stage #line:chapter_15_047
 She has a thick binder pressed to her ribs. At the end of every other sentence she gives a short, dry laugh. #speaker:stage #line:chapter_15_048
 Good evening, K-04. Everyone at Retention is so pleased with you. Ha. #speaker:winnie #line:chapter_15_049
 I put your next cycle together myself. It's Quarters 4-K again, but nicer. Two boilers. The rain's a bit softer on the window. A coat that's never been worn. #speaker:winnie #line:chapter_15_050
@@ -107,11 +107,11 @@ I even put in for an umbrella. Ha. No, I'm only joking. Ordinance One Hundred Fo
 Petrus Lindqvist-Obi is by the overhang where the water comes off, a clipboard under one arm and a dry sock in his hand. #speaker:stage #line:chapter_15_063
 I do the weather. All five sectors. When it's rained on you, that was me. I've been meaning to say. #speaker:petrus #line:chapter_15_064
 I'm not supposed to tell you this. I found out yesterday that I don't mind any more. #speaker:petrus #line:chapter_15_065
-When you press the switch, down in Sub-Level 00, it all comes down at once, in one sheet. Then it takes eleven seconds for the air to clear. Don't be frightened by it. #speaker:petrus #line:chapter_15_066
+Hit the switch in Sub-Level 00 and the whole ceiling drops in one sheet. Eleven seconds till the air clears. Hold steady. #speaker:petrus #line:chapter_15_066
 * [Ask why he's telling you. #line:chapter_15_067]
     ~ learn(6)
     You'll get in trouble. Why tell me? #speaker:k04 #line:chapter_15_068
-    Because I've sat under that fog for years, and I've never seen what's over it. I could have pressed it myself, any night. I had my hand on it once. I'd like it to be you. #speaker:petrus #line:chapter_15_069
+    Years under that fog and I've never seen what's above it. Had my hand on the breaker once. Rather it was you. #speaker:petrus #line:chapter_15_069
     He puts the dry sock in your hand and closes your fingers over it. It weighs nothing at all. It is still warm from his pocket. #speaker:stage #line:chapter_15_070
 * [Ask if it can be turned off from up here. #line:chapter_15_071]
     ~ learn(5)
@@ -154,7 +154,7 @@ Overhead, the nozzles shut. For a moment every drop hangs where it is, like glas
 Twelve million cubic metres a year. You'd think someone would have issued you an umbrella. #speaker:interlocutor #line:chapter_16_010
 One man tried. Four thousand of them, wooden handles. We put him on coffee duty. #speaker:interlocutor #line:chapter_16_011
 { has_umbrella:
-    Then he sees what you have in your left hand, and he moves back in the chair, as if it gave off heat. #speaker:stage #line:chapter_16_012
+    He spots what you hold in your left hand and jerks back in the chair, knuckles white on the armrests. #speaker:stage #line:chapter_16_012
     That's Item Zero. I chaired the meeting about that. How did you get that past the gate? Did nobody look at him? #speaker:interlocutor #line:chapter_16_013
 }
 Where is the Chief Systems Architect? #speaker:k04 #line:chapter_16_014
@@ -416,7 +416,7 @@ Pell moves over to make room. #speaker:stage #line:chapter_16_sovereign_silence_
 // ending become the renewal, so a player can still refuse during the fight.
 === chapter_16_sovereign_down
 The porcelain comes apart in large clean pieces. Each one lands the way Marguerite teaches it. #speaker:stage #line:chapter_16_sovereign_down_001
-Thank you for coming. Same time tomorrow? #speaker:sovereign #line:chapter_16_sovereign_down_004
+Cycle logged. Reserving your slot for tomorrow. #speaker:sovereign #line:chapter_16_sovereign_down_004
 Anselm Tern puts his loudhailer down at last and makes one mark on the sheet. #speaker:stage #line:chapter_16_sovereign_down_003
 ~ ending = "renewal"
 -> chapter_17
@@ -473,7 +473,7 @@ You start to answer. The rain drowns you out. #speaker:stage #line:chapter_17_01
 {stopping:
 - Everything's final. I'd change it for you if I could, but I can't. #speaker:merchant #line:bark_collapse_001
 - Hold this for me. No, the other end. #speaker:gaffer #line:bark_collapse_002
-- It's in the book. Everything goes in. #speaker:supervisor #line:bark_collapse_003
+- It is in the book. Everything goes in. #speaker:supervisor #line:bark_collapse_003
 - That's clean now. You can hear yourself. #speaker:dubbing #line:bark_collapse_004
 - Bring me something I can work with. #speaker:proptable #line:bark_collapse_005
 - Turn off the rain. #speaker:k04 #line:bark_collapse_006
@@ -494,10 +494,10 @@ You start to answer. The rain drowns you out. #speaker:stage #line:chapter_17_01
 = collapse_audit
 {stopping:
 - Clipboards, twelve. #speaker:k04 #line:bark_collapse_013
-- I didn't write anything today. I sat here with the lid on the pen. #speaker:supervisor #line:bark_collapse_014
+- I wrote nothing today. Left the cap on the pen. #speaker:supervisor #line:bark_collapse_014
 - Umbrellas, one, owner none. #speaker:k04 #line:bark_collapse_015
 - Nothing missing. #speaker:k04 #line:bark_collapse_016
 - Close the book. #speaker:k04 #line:bark_collapse_017
-- It's closed. #speaker:supervisor #line:bark_collapse_018
+- It is closed. #speaker:supervisor #line:bark_collapse_018
 }
 -> DONE

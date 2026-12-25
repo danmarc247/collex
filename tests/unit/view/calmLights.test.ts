@@ -111,11 +111,7 @@ describe('ground hazards', () => {
     const sim = { act2Hazards: hazards } as unknown as Sim;
     const view = createFoundryHazardView(new THREE.Scene());
     const uniforms = uniformsOf(view.group);
-    const sizes = () => {
-      const out: number[] = [];
-      view.group.traverse((o) => out.push(o.scale.x, o.scale.y));
-      return out;
-    };
+    const sizes = () => instancesOf(view.group);
     const read = () => [...sizes(), ...uniforms.map((u) => u.value)];
     const run = (calm: boolean) => record((tick) => view.update(sim, [], frameAt(tick), calm), read);
     expect(hazards.vents.length).toBeGreaterThan(0);

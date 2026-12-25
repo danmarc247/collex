@@ -1,4 +1,3 @@
-import { pulseHitSquash } from '../../../engine/gsapThree';
 import type { WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
@@ -219,13 +218,12 @@ export function createActorSync({
       playerGlowPos.x = a.x;
       playerGlowPos.z = a.z;
       const glowState = computePlayerGlowState(playerGlowInput);
-      playerGlowRig.light.visible = true;
       playerGlowRig.sync(playerGlowPos, glowState, a.heroVisual?.mesh ?? null);
       syncHeroAilmentGlow(a.heroVisual?.mesh, glowState);
       a.heroVisual?.loadout.sync(snapshot.chassis, equipped);
     }
     if (!lookup.player.ok) {
-      playerGlowRig.light.visible = false;
+      playerGlowRig.light.intensity = 0;
     }
 
     // Skinned enemies (drones are instanced separately).
@@ -393,7 +391,7 @@ export function createActorSync({
           a.flashT0 = frame.time;
           if (a.type === 'enemy' && !e.killed) {
             a.flinchT0 = frame.time;
-            pulseHitSquash(a.rig.root, a.rig.root.scale.x, e.crit);
+            a.rig.root.userData.flinchCrit = e.crit;
           }
         }
       } else if (e.type === 'death') {

@@ -31,7 +31,7 @@ export function createBossWarmup(
   async function prepare(sim: Sim): Promise<void> {
     if (disposed) return;
     clear();
-    if (sim.level.theme === 'hub') return;
+    if (sim.level.theme === 'hub' || sim.level.zoneId === 'zone0_prologue') return;
     const request = generation;
     const spec = bossSpecForTileset(resolveTileset(sim.level).id);
     const model = await loadBossModel(spec);

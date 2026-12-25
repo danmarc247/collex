@@ -19,9 +19,11 @@ import {
   atan,
   color,
   cos,
+  Fn,
   float,
   floor,
   fract,
+  If,
   instancedDynamicBufferAttribute,
   length,
   max,
@@ -33,10 +35,11 @@ import {
   uniform,
   vec2,
   vec3,
+  vec4,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
-import { edgeDistance, MARKER_EDGE, markerEdge } from './markerEdge';
+import { edgeDistanceFor, MARKER_EDGE, markerEdge } from './markerEdge';
 import { viewTime } from './shared';
 
 /** Marks on the floor that tell the player something. The same on every tier: a tier may not hide a warning. */
@@ -94,10 +97,6 @@ export function decalSpec(): DecalSpec {
   };
 }
 
-function pick(shape: F, id: number): F {
-  return float(1).sub(step(0.5, abs(shape.sub(id)))) as F;
-}
-
 export class DecalBatch {
   readonly mesh: THREE.InstancedMesh;
   readonly capacity: number;
@@ -115,6 +114,10 @@ export class DecalBatch {
   private readonly bAttr: THREE.InstancedBufferAttribute;
   private readonly m: Float32Array;
   count = 0;
+  /** Number of active attack marker instances (`stripes > 0`) pushed this frame. */
+  attackCount = 0;
+  /** Exclusive upper index covering all attack markers pushed this frame (0 when `attackCount === 0`). */
+  attackEnd = 0;
   /** Places kept free for attack markers: every other mark stops short of them. */
   reserved = 0;
 
@@ -140,90 +143,155 @@ export class DecalBatch {
 
     // Geometry is 2 x 2 in xz: local coordinates in -1..1.
     const p = vec2(positionGeometry.x, positionGeometry.z) as unknown as Node<'vec2'>;
-    const r = length(p) as F;
-    const theta = atan(p.x, p.y) as F;
     const half = arc.mul(0.5) as F;
     const aa = 0.02;
-
-    // Stripes: diagonal hazard bands crawling outward.
-    const crawl = viewTime.mul(1.6).mul(float(1).sub(this.still as unknown as F));
-    const stripe = step(0.62, fract(p.x.add(p.y).mul(5.5).sub(crawl))) as F;
-
-    // Disk and sector share the fill logic.
-    const inCircle = float(1).sub(smoothstep(1 - aa, 1, r)) as F;
-    const inArc = float(1)
-      .sub(smoothstep(half.sub(0.02), half, abs(theta)))
-      .max(step(3.1, half)) as F;
-    const filled = float(1).sub(smoothstep(fill.sub(aa), fill, r)) as F;
-    const rim = smoothstep(0.9, 0.96, r).mul(inCircle) as F;
-    const edgeA = float(1)
-      .sub(smoothstep(0.0, 0.05, half.sub(abs(theta))))
-      .mul(step(half, 3.1)) as F;
-    const tele = (filled.mul(0.42).add(0.1).add(max(rim, edgeA).mul(1.0)) as F).min(1) as F;
-    const disk = inCircle.mul(tele) as F;
-    const sector = inCircle.mul(inArc).mul(tele) as F;
-
-    // Line: forward fill along +z (p.y from -1 to 1).
-    const v = p.y.add(1).mul(0.5) as F;
-    const lineFill = float(1).sub(smoothstep(fill.sub(0.02), fill, v)) as F;
-    const lineEdge = max(smoothstep(0.82, 0.92, abs(p.x)), smoothstep(0.96, 0.99, v)) as F;
-    const line = (lineFill.mul(0.42).add(0.1).add(lineEdge.mul(1.0)) as F)
-      .min(1)
-      .mul(float(1).sub(smoothstep(0.98, 1.0, abs(p.x)))) as F;
-
-    // Ring: thin circle at radius `fill`, thickness `inner`.
-    const ring = float(1)
-      .sub(smoothstep(0.0, inner, abs(r.sub(fill))))
-      .mul(float(1).sub(smoothstep(0.0, 0.25, r.sub(fill)))) as F;
-
-    // Polygon outline (loot tiers). sides 0 circle, -2 double ring, n polygon, -5 star.
-    const spin = theta.add(viewTime.mul(0.5)) as F;
-    const n = max(abs(sides), 3) as F;
-    const seg = float(Math.PI * 2).div(n) as F;
-    const polyD = cos(floor(spin.div(seg).add(0.5)).mul(seg).sub(spin)).mul(r) as F;
-    const starMod = abs(fract(spin.div(seg)).sub(0.5)).mul(2) as F; // 0 at spike, 1 between
-    const starR = mix(float(0.9), float(0.45), starMod) as F;
-    const isCircle = float(1).sub(step(0.5, abs(sides))) as F;
-    const isDouble = float(1).sub(step(0.5, abs(sides.add(2)))) as F;
-    const isStar = float(1).sub(step(0.5, abs(sides.add(5)))) as F;
-    const isPoly = float(1).sub(isCircle).sub(isDouble).sub(isStar).max(0) as F;
-    const outline = (d: F, at: F | number): F => float(1).sub(smoothstep(0.0, inner, abs(d.sub(at)))) as F;
-    const poly = outline(r, 0.85)
-      .mul(isCircle)
-      .add(max(outline(r, 0.9), outline(r, 0.62)).mul(isDouble))
-      .add(outline(polyD, 0.85).mul(isPoly))
-      .add(outline(r, starR).mul(isStar)) as F;
-    const polyFill = float(1)
-      .sub(smoothstep(0.0, 0.9, r))
-      .mul(0.25) as F;
-    const polygon = poly.add(polyFill) as F;
-
-    // Swing band: annulus inner..1 within the arc, swept by fill (0..1 over the arc).
-    const s = theta.add(half).div(max(arc, 0.001)) as F;
-    const inBand = smoothstep(inner, inner.add(0.08), r).mul(float(1).sub(smoothstep(0.94, 1.0, r))) as F;
-    const swept = step(s, fill).mul(smoothstep(fill.sub(0.7), fill, s)) as F;
-    const band = inBand
-      .mul(inArc)
-      .mul(swept)
-      .mul(smoothstep(inner, 1.0, r).mul(0.7).add(0.3)) as F;
-
-    const mask = disk
-      .mul(pick(shape, DECAL.disk))
-      .add(sector.mul(pick(shape, DECAL.sector)))
-      .add(line.mul(pick(shape, DECAL.line)))
-      .add(ring.mul(pick(shape, DECAL.ring)))
-      .add(polygon.mul(pick(shape, DECAL.polygon)))
-      .add(band.mul(pick(shape, DECAL.band))) as F;
-
     const light = this.lightFloor as unknown as F;
-    const second = mix(color(stripeB), color(LIGHT_FLOOR.stripe), light) as unknown as Node<'vec3'>;
-    const hazard = mix(color(stripeA), second, stripe.mul(0.8)) as unknown as Node<'vec3'>;
-    const base = mix(col.xyz, hazard, stripes) as unknown as Node<'vec3'>;
-    const strike = mix(vec3(1, 0.96, 0.9), color(LIGHT_FLOOR.strike), light) as unknown as Node<'vec3'>;
-    const struck = (c: Node<'vec3'>) => mix(c, strike, flash.mul(0.85)) as unknown as Node<'vec3'>;
-    const rgb = struck(base);
-    const cover = mix(float(1), float(LIGHT_FLOOR.cover), light.mul(stripes)) as F;
-    const a = mask.mul(cover).mul(col.w).mul(flash.mul(0.5).add(1)).min(1) as F;
+
+    // Uniform-per-instance shape & stripe branching: each decal evaluates only its own shape
+    // and non-attack decals skip hazard stripes and outline distance math entirely.
+    const evalDecal = Fn(() => {
+      const mask = float(0).toVar();
+      const r = float(0).toVar();
+      const theta = float(0).toVar();
+
+      If(shape.lessThan(0.5), () => {
+        // Disk: filled circle, fills from centre outward.
+        r.assign(length(p));
+        const inCircle = float(1).sub(smoothstep(1 - aa, 1, r));
+        const filled = float(1).sub(smoothstep(fill.sub(aa), fill, r));
+        const rim = smoothstep(0.9, 0.96, r).mul(inCircle);
+        const edgeA = float(1)
+          .sub(smoothstep(0.0, 0.05, half.sub(abs(atan(p.x, p.y)))))
+          .mul(step(half, 3.1));
+        const tele = filled.mul(0.42).add(0.1).add(max(rim, edgeA)).min(1);
+        mask.assign(inCircle.mul(tele));
+      })
+        .ElseIf(shape.lessThan(1.5), () => {
+          // Sector: cone of `arc` radians, fills outward.
+          r.assign(length(p));
+          theta.assign(atan(p.x, p.y));
+          const inCircle = float(1).sub(smoothstep(1 - aa, 1, r));
+          const inArc = float(1)
+            .sub(smoothstep(half.sub(0.02), half, abs(theta)))
+            .max(step(3.1, half));
+          const filled = float(1).sub(smoothstep(fill.sub(aa), fill, r));
+          const rim = smoothstep(0.9, 0.96, r).mul(inCircle);
+          const edgeA = float(1)
+            .sub(smoothstep(0.0, 0.05, half.sub(abs(theta))))
+            .mul(step(half, 3.1));
+          const tele = filled.mul(0.42).add(0.1).add(max(rim, edgeA)).min(1);
+          mask.assign(inCircle.mul(inArc).mul(tele));
+        })
+        .ElseIf(shape.lessThan(2.5), () => {
+          // Line: forward fill along +z (p.y from -1 to 1).
+          const v = p.y.add(1).mul(0.5);
+          const lineFill = float(1).sub(smoothstep(fill.sub(0.02), fill, v));
+          const lineEdge = max(smoothstep(0.82, 0.92, abs(p.x)), smoothstep(0.96, 0.99, v));
+          mask.assign(
+            lineFill
+              .mul(0.42)
+              .add(0.1)
+              .add(lineEdge)
+              .min(1)
+              .mul(float(1).sub(smoothstep(0.98, 1.0, abs(p.x)))),
+          );
+        })
+        .ElseIf(shape.lessThan(3.5), () => {
+          // Ring: thin circle at radius `fill`, thickness `inner`.
+          r.assign(length(p));
+          mask.assign(
+            float(1)
+              .sub(smoothstep(0.0, inner, abs(r.sub(fill))))
+              .mul(float(1).sub(smoothstep(0.0, 0.25, r.sub(fill)))),
+          );
+        })
+        .ElseIf(shape.lessThan(4.5), () => {
+          // Polygon outline (loot tiers): sides 0 circle, -2 double ring, n polygon, -5 star.
+          r.assign(length(p));
+          theta.assign(atan(p.x, p.y));
+          const spin = theta.add(viewTime.mul(0.5));
+          const n = max(abs(sides), 3);
+          const seg = float(Math.PI * 2).div(n);
+          const polyD = cos(floor(spin.div(seg).add(0.5)).mul(seg).sub(spin)).mul(r);
+          const starMod = abs(fract(spin.div(seg)).sub(0.5)).mul(2);
+          const starR = mix(float(0.9), float(0.45), starMod);
+          const isCircle = float(1).sub(step(0.5, abs(sides)));
+          const isDouble = float(1).sub(step(0.5, abs(sides.add(2))));
+          const isStar = float(1).sub(step(0.5, abs(sides.add(5))));
+          const isPoly = float(1).sub(isCircle).sub(isDouble).sub(isStar).max(0);
+          const outline = (d: F, at: F | number) => float(1).sub(smoothstep(0.0, inner, abs(d.sub(at))));
+          const poly = outline(r as unknown as F, 0.85)
+            .mul(isCircle)
+            .add(max(outline(r as unknown as F, 0.9), outline(r as unknown as F, 0.62)).mul(isDouble))
+            .add(outline(polyD as unknown as F, 0.85).mul(isPoly))
+            .add(outline(r as unknown as F, starR as unknown as F).mul(isStar));
+          const polyFill = float(1)
+            .sub(smoothstep(0.0, 0.9, r))
+            .mul(0.25);
+          mask.assign(poly.add(polyFill));
+        })
+        .Else(() => {
+          // Swing band: annulus inner..1 within the arc, swept by fill.
+          r.assign(length(p));
+          theta.assign(atan(p.x, p.y));
+          const inArc = float(1)
+            .sub(smoothstep(half.sub(0.02), half, abs(theta)))
+            .max(step(3.1, half));
+          const s = theta.add(half).div(max(arc, 0.001));
+          const inBand = smoothstep(inner, inner.add(0.08), r).mul(float(1).sub(smoothstep(0.94, 1.0, r)));
+          const swept = step(s, fill).mul(smoothstep(fill.sub(0.7), fill, s));
+          mask.assign(
+            inBand
+              .mul(inArc)
+              .mul(swept)
+              .mul(smoothstep(inner, 1.0, r).mul(0.7).add(0.3)),
+          );
+        });
+
+      const base = vec3(col.xyz).toVar();
+      const coverScale = float(1).toVar();
+      If(stripes.greaterThan(0.5), () => {
+        const crawl = viewTime.mul(1.6).mul(float(1).sub(this.still as unknown as F));
+        const stripe = step(0.62, fract(p.x.add(p.y).mul(5.5).sub(crawl)));
+        const second = mix(color(stripeB), color(LIGHT_FLOOR.stripe), light);
+        const hazard = mix(color(stripeA), second, stripe.mul(0.8));
+        base.assign(mix(col.xyz, hazard, stripes));
+        coverScale.assign(mix(float(1), float(LIGHT_FLOOR.cover), light.mul(stripes)));
+      });
+
+      const strike = mix(vec3(1, 0.96, 0.9), color(LIGHT_FLOOR.strike), light);
+      const struck = (c: Node<'vec3'>) => mix(c, strike, flash.mul(0.85)) as unknown as Node<'vec3'>;
+      const rgb = struck(base as unknown as Node<'vec3'>);
+      const a = mask.mul(coverScale).mul(col.w).mul(flash.mul(0.5).add(1)).min(1);
+
+      if (additive) {
+        return vec4(rgb.mul(a.mul(gain)), a);
+      }
+
+      const outRgb = rgb.mul(gain).toVar();
+      const outA = a.toVar();
+      // Attack markers (stripes on) bring their half extents in `sides` and `inner`, see push().
+      If(stripes.greaterThan(0.5).and(shape.lessThan(DECAL.line + 0.5)), () => {
+        const away = edgeDistanceFor(shape, {
+          x: p.x as F,
+          z: p.y as F,
+          r: r as unknown as F,
+          theta: theta as unknown as F,
+          half,
+          sx: sides,
+          sz: inner,
+        });
+        const edge = markerEdge(away, sides);
+        const edgeCover = min(col.w.mul(MARKER_EDGE.cover), 1).mul(stripes);
+        const dark = edge.dark.mul(edgeCover);
+        // The rim is all amber: red stripes in it would vanish on red paint.
+        const rimColor = struck(color(stripeB) as unknown as Node<'vec3'>);
+        const lit = mix(rgb, rimColor, edge.rim.mul(stripes));
+        outRgb.assign(mix(lit.mul(gain), color(MARKER_EDGE.color), edge.dark.mul(stripes)));
+        outA.assign(max(a, max(dark, edge.rim.mul(edgeCover))));
+      });
+      return vec4(outRgb, outA);
+    })();
 
     const mat = new THREE.MeshBasicNodeMaterial();
     mat.name = `fx_decals_${name}`;
@@ -232,27 +300,10 @@ export class DecalBatch {
     mat.polygonOffset = true;
     mat.polygonOffsetFactor = -2;
     mat.polygonOffsetUnits = -2;
-    if (additive) {
-      mat.blending = THREE.AdditiveBlending;
-      mat.colorNode = rgb.mul(a.mul(gain));
-      mat.opacityNode = a;
-    } else {
-      // Attack markers (stripes on) bring their half extents in `sides` and `inner`, see push().
-      const d = edgeDistance({ x: p.x as F, z: p.y as F, r, theta, half, sx: sides, sz: inner });
-      const inShape = (of: F, id: number): F => of.mul(pick(shape, id)) as F;
-      const away = inShape(d.disk, DECAL.disk)
-        .add(inShape(d.sector, DECAL.sector))
-        .add(inShape(d.line, DECAL.line)) as F;
-      const marked = stripes.mul(step(shape, DECAL.line + 0.5)) as F;
-      const edge = markerEdge(away, sides);
-      const cover = min(col.w.mul(MARKER_EDGE.cover), 1).mul(marked) as F;
-      const dark = edge.dark.mul(cover) as F;
-      // The rim is all amber: red stripes in it would vanish on red paint.
-      const rimColor = struck(color(stripeB) as unknown as Node<'vec3'>);
-      const lit = mix(rgb, rimColor, edge.rim.mul(marked)) as unknown as Node<'vec3'>;
-      mat.colorNode = mix(lit.mul(gain), color(MARKER_EDGE.color), edge.dark.mul(marked));
-      mat.opacityNode = max(a, max(dark, edge.rim.mul(cover)));
-    }
+    if (additive) mat.blending = THREE.AdditiveBlending;
+    mat.colorNode = evalDecal.xyz;
+    mat.opacityNode = evalDecal.w;
+
     this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
     this.mesh.name = `fx_decals_${name}`;
     this.mesh.frustumCulled = false;
@@ -264,11 +315,17 @@ export class DecalBatch {
 
   begin(): void {
     this.count = 0;
+    this.attackCount = 0;
+    this.attackEnd = 0;
   }
 
   push(d: DecalSpec): void {
     if (this.count >= this.capacity - (d.stripes > 0 ? 0 : this.reserved)) return;
     const i = this.count++;
+    if (d.stripes > 0) {
+      this.attackCount++;
+      this.attackEnd = i + 1;
+    }
     const cs = Math.cos(d.angle);
     const sn = Math.sin(d.angle);
     // Rotation about y by `angle` (local +z turns toward atan2 direction), scaled by sx, sz.

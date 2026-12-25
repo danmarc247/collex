@@ -121,7 +121,7 @@
 = g2
 {shuffle:
 - Your reflection by the pool's a little behind you. Half a beat. I timed it. I haven't written it down. #speaker:solis #line:greet_gallery_gaffer_012
-- I've opened your visor wider than they told me to. You'll see more. I'm sorry about that. #speaker:solis #line:greet_gallery_gaffer_013
+- Opened your visor wider than spec. You'll catch more peripheral detail. #speaker:solis #line:greet_gallery_gaffer_013
 - Sit down. The lamp takes a minute to warm up in the mornings, and so do I. #speaker:solis #line:greet_gallery_gaffer_014
 }
 -> DONE
@@ -154,48 +154,48 @@
 
 = gallery_philippa_slip
 {shuffle:
-- I've three copies of today's sheet. In one, you've already been and gone. I hid that one. #speaker:philippa #sfx:stamp #line:greet_gallery_supervisor_001
-- The corridor's eighty wide. Your shoulders are seventy-four. I measure it every morning, and I'd so like to be wrong. #speaker:philippa #line:greet_gallery_supervisor_002
-- A correction came in at four oh four. Blue ink, a neat hand. I've filed it under weather. #speaker:philippa #line:greet_gallery_supervisor_003
+- I have three copies of today's sheet. In one, you have already passed through. I hid it. #speaker:philippa #sfx:stamp #line:greet_gallery_supervisor_001
+- Corridor width eighty centimetres. Shoulder span seventy-four. I measure it every morning. #speaker:philippa #line:greet_gallery_supervisor_002
+- A margin correction arrived at 04:04 in blue ink. I filed it under weather. #speaker:philippa #line:greet_gallery_supervisor_003
 }
 -> DONE
 
 = gallery_philippa_friction
 {shuffle:
-- Friction {friction}. They asked me to describe your mood. I wrote that you were standing up. #speaker:philippa #line:greet_gallery_supervisor_004
-- You're {friction} points off. There isn't a box for that on the form, so I've drawn you one. #speaker:philippa #line:greet_gallery_supervisor_005
+- Friction {friction}. They requested a mood assessment. I recorded that you were upright. #speaker:philippa #line:greet_gallery_supervisor_004
+- You are {friction} points off variance. There is no box for that, so I ruled one in. #speaker:philippa #line:greet_gallery_supervisor_005
 }
 -> DONE
 
 = g0
 {shuffle:
-- Name, and what you're here for. I do know. I like to hear it. #speaker:philippa #sfx:stamp #line:greet_gallery_supervisor_006
-- There are three wings and one gate. Do them in any order you like. I'll make it look right afterwards. #speaker:philippa #line:greet_gallery_supervisor_007
-- Not behind the glass, please. That's where they stand to read. I don't like seeing you there. #speaker:philippa #line:greet_gallery_supervisor_008
+- Designation, and purpose. I know both; I prefer it on record. #speaker:philippa #sfx:stamp #line:greet_gallery_supervisor_006
+- Three wings and one gate. Clear them in any order. I will reconcile the sequence afterward. #speaker:philippa #line:greet_gallery_supervisor_007
+- Stay clear of the glass. That is where auditors stand to read. #speaker:philippa #line:greet_gallery_supervisor_008
 }
 -> DONE
 
 = g1
 {shuffle:
-- Bloom, Triptych, Prism. The bounty sheet's from this morning, or from tomorrow. My clock isn't sure either. #speaker:philippa #line:greet_gallery_supervisor_009
-- The ink's slow to dry in this light. Give it a moment before you fold it. You're not late. #speaker:philippa #line:greet_gallery_supervisor_010
-- They wanted a list of every mirror. I got to nine hundred, and then I found I'd been counting myself. #speaker:philippa #line:greet_gallery_supervisor_011
+- Bloom, Triptych, Prism. The bounty sheet is dated today—or tomorrow. #speaker:philippa #line:greet_gallery_supervisor_009
+- Ink dries slowly under these lamps. Wait a moment before folding it. #speaker:philippa #line:greet_gallery_supervisor_010
+- Central ordered an inventory of every mirror. At nine hundred I realized I was counting myself. #speaker:philippa #line:greet_gallery_supervisor_011
 }
 -> DONE
 
 = g2
 {shuffle:
-- Sit this side. The pane behind me's only glass. I scratched it with a key to be certain. #speaker:philippa #line:greet_gallery_supervisor_012
-- I keep everything on paper here. The screens have started agreeing with each other. #speaker:philippa #line:greet_gallery_supervisor_013
-- You've a very even hand, K-04. I notice handwriting. No, it's nothing. Sign here. #speaker:philippa #line:greet_gallery_supervisor_014
+- Sit this side. The pane behind me is plain glass—I scored it with a key to verify. #speaker:philippa #line:greet_gallery_supervisor_012
+- Everything stays on paper here. The terminals have started corroborating one another. #speaker:philippa #line:greet_gallery_supervisor_013
+- An even hand, K-04. I notice penmanship. Sign here. #speaker:philippa #line:greet_gallery_supervisor_014
 }
 -> DONE
 
 = g3
 {shuffle:
-- Every sheet I've kept on you is in this drawer. It opens from your side too. I had that done. #speaker:philippa #line:greet_gallery_supervisor_015
-- I haven't stamped your orders. If you didn't go, nobody would have to correct anything. #speaker:philippa #line:greet_gallery_supervisor_016
-- They measure a great deal in here. I don't think they've noticed you and me and a drawer. #speaker:philippa #line:greet_gallery_supervisor_017
+- Every sheet I have kept on you sits in this drawer. It opens from your side as well. #speaker:philippa #line:greet_gallery_supervisor_015
+- I have not stamped your orders. #speaker:philippa #line:greet_gallery_supervisor_016
+- They log every angle in this hall. They still missed a paper drawer. #speaker:philippa #line:greet_gallery_supervisor_017
 }
 -> DONE
 
@@ -217,7 +217,7 @@
 
 = gallery_vending_bricks
 {shuffle:
-- {vend_bricks} bricks so far. With all these mirrors it looks like a lot more. I'm sorry about that. #speaker:sunil #line:greet_gallery_vending_001
+- {vend_bricks} bricks so far. With all these mirrors they look like a pallet. #speaker:sunil #line:greet_gallery_vending_001
 - It's a brick again. It's a real one, though. There's not much in here you can say that of. #speaker:sunil #line:greet_gallery_vending_002
 }
 -> DONE
@@ -239,7 +239,7 @@
 
 = g1
 {shuffle:
-- Somebody's polished the inside of the coin return. I live on this side. It wasn't me. #speaker:sunil #line:greet_gallery_vending_008
+- Somebody polished the inside of the coin return. I work inside this cabinet, and my rags are still dry. #speaker:sunil #line:greet_gallery_vending_008
 - These drawers are seventy-four wide. Your coat goes in first time. Mine doesn't. #speaker:sunil #line:greet_gallery_vending_009
 - I asked for a curtain, and they sent me a mirror. There's only the one box to tick on the form. #speaker:sunil #line:greet_gallery_vending_010
 }
@@ -312,7 +312,7 @@
 
 = g3
 {shuffle:
-- When you come in, I count the rivets first, and then I look at your face. I'm trying to do it the other way. #speaker:odalys #line:greet_gallery_proptable_015
+- Three hundred and thirteen rivets. Checked your collar before you even cleared the rail. #speaker:odalys #line:greet_gallery_proptable_015
 - Thirty-one years at this bench. You're the second one I've been sorry to hand back. #speaker:odalys #line:greet_gallery_proptable_016
 - There's something in that drawer for a day with no ceiling. Not today. #speaker:odalys #line:greet_gallery_proptable_017
 }
@@ -338,7 +338,7 @@
 
 = gallery_teddy_slip
 {shuffle:
-- Clap once. Hear that? It comes from behind the glass, and it isn't an echo. Somebody's back there, being polite. #speaker:teddy #line:greet_gallery_dubbing_001
+- Wait—clap once. Hear that lag behind the glass? Somebody's standing on the dark side. #speaker:teddy #line:greet_gallery_dubbing_001
 - I've your footsteps on a tape from before you ever walked here. It's got the limp. You hadn't hurt your leg yet. #speaker:teddy #line:greet_gallery_dubbing_002
 - There's a hum under every pane. If I switch one off, the others get louder. #speaker:teddy #line:greet_gallery_dubbing_003
 }
@@ -378,7 +378,7 @@
 = g3
 {shuffle:
 - I took your breathing off their line. They're listening to a pump. I don't think anybody can tell. #speaker:teddy #line:greet_gallery_dubbing_015
-- Somebody laughed on one of the channels last night. It wasn't on the list. I played it again, and then I hid it. #speaker:teddy #line:greet_gallery_dubbing_016
+- Hold on—caught a laugh on channel four last night. Unlisted voice. Played it back once, then hid the spool. #speaker:teddy #line:greet_gallery_dubbing_016
 - Stay a minute. Everything else in here is a recording. I like to hear somebody shuffle their feet. #speaker:teddy #line:greet_gallery_dubbing_017
 }
 -> DONE
@@ -442,9 +442,9 @@
 
 === intercom_sector3_triptych
 {shuffle:
-- Relay TM-08, Triptych Monolith. There are three panels, and one of them's the way out. It isn't always the same one. Sorry. #speaker:intercom #line:intercom_sector3_triptych_001
+- Relay TM-08, Triptych Monolith. Three rotating panels; exit alignment shifts each cycle. #speaker:intercom #line:intercom_sector3_triptych_001
 - The Monolith Wardens carry a wall about with them. Wherever you were going, that's where they'll put it. #speaker:intercom #line:intercom_sector3_triptych_002
-- There's a room behind the middle panel. It isn't on your map. I'm not on this channel. Go and look. #speaker:intercom #line:intercom_sector3_triptych_003
+- Unlisted chamber sits behind the center panel. Off-band tip: check inside. #speaker:intercom #line:intercom_sector3_triptych_003
 - The Three-Panel Warden's turning. Two faces are armour. The third one just looks tired. #speaker:intercom #line:intercom_sector3_triptych_004
 }
 -> DONE
@@ -462,6 +462,6 @@
 {shuffle:
 - Listen, the Chrome Dreadnought's awake. It's so shiny that you'll see it coming twice. Go by the nearer one. #speaker:intercom #line:intercom_sector3_dreadnought_001
 - The fins open before it sweeps. That's all the warning there is. I looked for another one. #speaker:intercom #line:intercom_sector3_dreadnought_002
-- There's a red light on, inside the Dreadnought. It isn't aiming at you, K-04. I think it's taking notes. #speaker:intercom #line:intercom_sector3_dreadnought_003
+- Red indicator inside the Dreadnought tracks your split times—zero weapons lock. #speaker:intercom #line:intercom_sector3_dreadnought_003
 }
 -> DONE

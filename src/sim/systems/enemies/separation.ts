@@ -5,7 +5,7 @@ import { Position } from '../../world/traits';
 import type { Target } from '../attackTurns';
 import { moveEnemy } from '../collide';
 import type { SimInternal } from '../internal';
-import { type EnemyColumns, rowOf } from './columns';
+import type { EnemyColumns } from './columns';
 
 const SEP_CELL = 2.5;
 const scratchPos = { x: 0, z: 0 };
@@ -18,6 +18,8 @@ function createBuffers(capacity: number) {
     pushX: new Float64Array(capacity),
     pushZ: new Float64Array(capacity),
     next: new Int32Array(capacity),
+    touched: new Int32Array(capacity),
+    touchedCount: 0,
     head: new Int32Array(0),
   };
 }
@@ -43,32 +45,56 @@ export function separate(
   scratch: SeparationBuffers,
   columns?: EnemyColumns,
 ): void {
-  const { xs, zs, rs, pushX, pushZ, next } = scratch;
+  const { xs, zs, rs, pushX, pushZ, next, touched } = scratch;
   const { worldW, worldH } = hexWorldBounds(sim.nav.w, sim.nav.h);
   const gw = Math.ceil(worldW / SEP_CELL) + 1;
   const gh = Math.ceil(worldH / SEP_CELL) + 1;
+  const cells = gw * gh;
 
-  if (scratch.head.length < gw * gh) scratch.head = new Int32Array(gw * gh);
+  if (scratch.head.length < cells) {
+    scratch.head = new Int32Array(cells);
+    scratch.head.fill(-1);
+    scratch.touchedCount = 0;
+  } else if (n === 0) {
+    scratch.head.fill(-1, 0, cells);
+    scratch.touchedCount = 0;
+    return;
+  } else if (scratch.touchedCount > 0) {
+    const head = scratch.head;
+    for (let k = 0; k < scratch.touchedCount; k++) head[touched[k] as number] = -1;
+    scratch.touchedCount = 0;
+  }
+  if (n === 0) return;
   const head = scratch.head;
-  head.fill(-1, 0, gw * gh);
-  const cellOf = (x: number, z: number) => {
-    const cx = Math.min(gw - 1, Math.max(0, Math.floor(x / SEP_CELL)));
-    const cz = Math.min(gh - 1, Math.max(0, Math.floor(z / SEP_CELL)));
-    return cz * gw + cx;
-  };
+  let touchedCount = 0;
+  const gw1 = gw - 1;
+  const gh1 = gh - 1;
   for (let i = 0; i < n; i++) {
     pushX[i] = 0;
     pushZ[i] = 0;
-    const c = cellOf(xs[i] as number, zs[i] as number);
-    next[i] = head[c] as number;
+    let cx = Math.floor((xs[i] as number) / SEP_CELL);
+    if (cx < 0) cx = 0;
+    else if (cx > gw1) cx = gw1;
+    let cz = Math.floor((zs[i] as number) / SEP_CELL);
+    if (cz < 0) cz = 0;
+    else if (cz > gh1) cz = gh1;
+    const c = cz * gw + cx;
+    const prev = head[c] as number;
+    if (prev === -1) touched[touchedCount++] = c;
+    next[i] = prev;
     head[c] = i;
   }
+  scratch.touchedCount = touchedCount;
   for (let i = 0; i < n; i++) {
     const x = xs[i] as number;
     const z = zs[i] as number;
     const ri = rs[i] as number;
-    const cx = Math.min(gw - 1, Math.max(0, Math.floor(x / SEP_CELL)));
-    const cz = Math.min(gh - 1, Math.max(0, Math.floor(z / SEP_CELL)));
+    let cx = Math.floor(x / SEP_CELL);
+    if (cx < 0) cx = 0;
+    else if (cx > gw1) cx = gw1;
+    let cz = Math.floor(z / SEP_CELL);
+    if (cz < 0) cz = 0;
+    else if (cz > gh1) cz = gh1;
     for (let oz = -1; oz <= 1; oz++) {
       const zz = cz + oz;
       if (zz < 0 || zz >= gh) continue;
@@ -83,7 +109,8 @@ export function separate(
           const min = ri + rj;
           const d2 = ddx * ddx + ddz * ddz;
           if (d2 >= min * min) continue;
-          let d = Math.sqrt(d2);
+          const rawD = Math.sqrt(d2);
+          let d = rawD;
           let ux = ddx;
           let uz = ddz;
           if (d < 1e-6) {
@@ -92,7 +119,7 @@ export function separate(
             uz = 0;
             d = 1;
           }
-          const over = (min - Math.sqrt(d2)) * 0.5 * ENEMY.separation;
+          const over = (min - rawD) * 0.5 * ENEMY.separation;
           const mi = ri * ri;
           const mj = rj * rj;
           const wi = mj / (mi + mj);
@@ -151,7 +178,7 @@ export function separate(
     if (moved) {
       const e = list[i] as Entity;
       if (columns) {
-        const row = rowOf(e);
+        const row = (e as number) & 0xfffff;
         columns.position.x[row] = scratchPos.x;
         columns.position.z[row] = scratchPos.z;
       } else {

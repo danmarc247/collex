@@ -18,6 +18,8 @@ import {
   sin,
   smoothstep,
   uniform,
+  uv,
+  vec2,
   vec3,
   vec4,
 } from 'three/tsl';
@@ -120,6 +122,8 @@ interface MaybeRTT {
   dispose?: () => void;
 }
 
+const warmedEffectRenderers = new WeakSet<THREE.WebGPURenderer>();
+
 export function createPipeline(
   renderer: THREE.WebGPURenderer,
   scene: THREE.Scene,
@@ -165,21 +169,20 @@ export function createPipeline(
     steps.push('ao');
   }
 
+  let bloomTex: THREE.TextureNode | null = null;
   if (quality.bloom) {
     const glow = bloom(out, LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
     disposables.add(glow);
     glow.highPassFn = glowAbove(LOOK.bloom.from);
+    bloomTex = (glow as unknown as { getTextureNode(): THREE.TextureNode }).getTextureNode();
     let lit = out.add(grade ? vec4(grade.tint(v4(glow).rgb), v4(glow).a) : glow);
     steps.push('bloom');
     if (quality.flares) {
-      const ghosts = lensflare(
-        (glow as unknown as { getTextureNode(): THREE.TextureNode }).getTextureNode(),
-        {
-          threshold: float(LOOK.flares.threshold),
-          ghostSamples: float(LOOK.flares.samples),
-          ghostSpacing: float(LOOK.flares.spacing),
-        },
-      );
+      const ghosts = lensflare(bloomTex, {
+        threshold: float(LOOK.flares.threshold),
+        ghostSamples: float(LOOK.flares.samples),
+        ghostSpacing: float(LOOK.flares.spacing),
+      });
       disposables.add(ghosts);
       trackRTT(ghosts);
       lit = lit.add(v4(ghosts).mul(LOOK.flares.strength));
@@ -218,9 +221,34 @@ export function createPipeline(
   const restBase: V4 = quality.grain ? v4(film(out, float(LOOK.grain))) : out;
   const restPicture = vec4(restBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)), 1);
 
-  const shiftedNode = rgbShift(out, uShift, 0.6);
-  trackRTT(shiftedNode);
-  const shifted = v4(shiftedNode);
+  // On the standard production path (!ao && !dof && !flares), sample `sceneTex` (+ `bloomTex`)
+  // inline at the 3 shifted UVs and apply `grade.apply` directly instead of calling `rgbShift(out)`,
+  // which allocates an extra full-resolution RTT via `convertToTexture(out)`.
+  let shifted: V4;
+  if (!quality.ao && !quality.dof && !quality.flares) {
+    const baseUV = uv();
+    const offset = vec2(Math.cos(0.6), Math.sin(0.6)).mul(uShift);
+    const sampleOutAt = (sampleUV: Node<'vec2'>): V4 => {
+      let s: V4 = v4(color.sample(sampleUV));
+      if (bloomTex) {
+        const g = v4(bloomTex.sample(sampleUV));
+        s = v4(s.add(grade ? vec4(grade.tint(g.rgb), g.a) : g));
+      }
+      return grade ? v4(vec4(grade.apply(s.rgb), s.a)) : s;
+    };
+    shifted = v4(
+      Fn(() => {
+        const cr = sampleOutAt(baseUV.add(offset));
+        const cga = sampleOutAt(baseUV);
+        const cb = sampleOutAt(baseUV.sub(offset));
+        return vec4(cr.r, cga.g, cb.b, cga.a);
+      })(),
+    );
+  } else {
+    const shiftedNode = rgbShift(out, uShift, 0.6);
+    trackRTT(shiftedNode);
+    shifted = v4(shiftedNode);
+  }
   const effectBase: V4 = quality.grain ? v4(film(shifted, float(LOOK.grain))) : shifted;
 
   const effectPicture = Fn(() => {
@@ -355,8 +383,11 @@ export function createPipeline(
         // render context of its own, so sharing a frame would leave the second context cold. On
         // WebGPU a second round settles materials whose key changes once they have been built
         // (bloom). On WebGL 2 it was measured to compile nothing, so it is left out there.
-        const settle = quality.bloom && !('isWebGLBackend' in renderer.backend);
-        const round = [restPipeline, effectPipeline];
+        // Warm `effectPipeline` once per renderer (retained by ShaderKeeper); subsequent transitions
+        // only need to warm `restPipeline` for the new level's materials.
+        const settle = quality.bloom && !(renderer.backend as { isWebGLBackend?: boolean }).isWebGLBackend;
+        const warmEffect = !warmedEffectRenderers.has(renderer);
+        const round = warmEffect ? [restPipeline, effectPipeline] : [restPipeline];
         for (const p of settle ? [...round, ...round] : round) {
           await new Promise(requestAnimationFrame);
           if (disposed) {
@@ -365,6 +396,7 @@ export function createPipeline(
           }
           p.render();
         }
+        if (warmEffect) warmedEffectRenderers.add(renderer);
         shaders.keep();
         warmed = true;
       } catch (reason) {
@@ -399,6 +431,8 @@ export function createPipeline(
       if (disposed) return;
       disposed = true;
       warmed = false;
+      warmedEffectRenderers.delete(renderer);
+      renderer.toneMappingExposure = LOOK.exposure;
       reveal();
       for (const item of disposables) item.dispose();
       disposables.clear();

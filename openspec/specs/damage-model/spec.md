@@ -57,7 +57,7 @@ The stat sheet SHALL be the sum, over the six equipped items, of calibrated base
 
 #### Scenario: Health rises with retention
 - **WHEN** a chest piece with retention 20 is equipped at 100 of 100 health
-- **THEN** maximum health is 120 and current health is 120
+- **THEN** maximum health is 120 and current health remains 100 so swapping gear cannot heal in combat
 
 #### Scenario: Unequip lowers the maximum
 - **WHEN** that chest piece is unequipped at 120 of 120 health

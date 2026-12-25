@@ -1,6 +1,7 @@
 import { createWorld } from 'koota';
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { gameBus } from '../../src/engine/bus';
 import { QUALITY } from '../../src/engine/quality';
 import { createPropMaterial } from '../../src/game/view/actors/prop-geo';
 import { type ActorLookup, Fx } from '../../src/game/view/fx';
@@ -85,17 +86,19 @@ async function cycle(): Promise<void> {
   scene.add(fx.group);
   const cam = new CameraBasis();
   cam.update(camera);
-  fx.onEvents(events, 0, look);
-  const batch = fx.group.getObjectByName('quarks-particles')
-    ?.children[0] as THREE.Mesh<THREE.InstancedBufferGeometry>;
   let sparks = 0;
-  batch.onAfterRender = () => {
-    sparks = Math.max(sparks, batch.geometry.instanceCount);
-  };
-  for (let i = 0; i < 4; i++) {
-    fx.update(sim, 0, 0.1 + i * 0.05, 1 / 60, cam);
-    await new Promise(requestAnimationFrame);
-    renderer.render(scene, camera);
+  const offBurst = gameBus.on('combat:burst', (payload) => {
+    sparks = Math.max(sparks, payload.count ?? 0);
+  });
+  try {
+    fx.onEvents(events, 0, look);
+    for (let i = 0; i < 4; i++) {
+      fx.update(sim, 0, 0.1 + i * 0.05, 1 / 60, cam);
+      await new Promise(requestAnimationFrame);
+      renderer.render(scene, camera);
+    }
+  } finally {
+    offBurst();
   }
   fx.dispose();
   expect(sparks).toBe(10);

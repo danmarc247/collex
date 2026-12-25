@@ -4,7 +4,7 @@ import { generateItem } from '../../../src/sim/items';
 import type { Tier, WeaponClass } from '../../../src/sim/items/types';
 import { refreshStats } from '../../../src/sim/systems/flow';
 import { must } from '../../../src/sim/systems/internal';
-import { Inventory, Run } from '../../../src/sim/world/traits';
+import { Health, Inventory, Run } from '../../../src/sim/world/traits';
 
 export interface Fighter {
   readonly level: number;
@@ -25,4 +25,9 @@ export function equipFighter(sim: SimInternal, f: Omit<Fighter, 'skills'>): void
     });
   }
   refreshStats(sim);
+  if (sim.player) {
+    const h = sim.player.get(Health);
+    if (h) sim.player.set(Health, { hp: h.max, max: h.max });
+    refreshStats(sim);
+  }
 }

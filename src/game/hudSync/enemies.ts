@@ -90,8 +90,21 @@ export function createEnemyPass(
     energyPct: number | undefined,
   ): void => {
     let b = pool[bars.length];
+    const nextEnergy = hasEnergy && energyPct !== undefined ? energyPct : undefined;
     if (!b) {
-      b = { id, x, y, pct, elite, name, level, spawnLevel: level, distance, hasEnergy };
+      b = {
+        id,
+        x,
+        y,
+        pct,
+        elite,
+        name,
+        level,
+        spawnLevel: level,
+        distance,
+        hasEnergy,
+        energyPct: nextEnergy,
+      };
       pool[bars.length] = b;
     } else {
       b.id = id;
@@ -104,9 +117,8 @@ export function createEnemyPass(
       b.spawnLevel = level;
       b.distance = distance;
       b.hasEnergy = hasEnergy;
+      b.energyPct = nextEnergy;
     }
-    if (hasEnergy && energyPct !== undefined) b.energyPct = energyPct;
-    else delete b.energyPct;
     bars.push(b);
   };
 

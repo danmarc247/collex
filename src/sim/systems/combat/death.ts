@@ -77,7 +77,8 @@ export function killEnemy(
   const isBoss = E.kind === 'understudy';
   const live = getEnemyLiveState(sim.world, e);
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
-  if (loot === 'normal' && !extra?.called) {
+  const summoned = Boolean(extra?.called || extra?.bossAdd);
+  if (loot === 'normal' && !summoned) {
     const lootMult = isBoss ? NO_LOOT_MULT : campaignLootMult(sim, e, E.elite);
     const rolls = s2Meta
       ? rollSector2Drops(sim, {
@@ -105,15 +106,17 @@ export function killEnemy(
     // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
     spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
   }
-  const campaignXp = extra?.called ? 0 : payCampaignKill(sim, e, E.kind, E.elite);
-  if (live) {
-    const playerLevel = Math.max(1, r.level);
-    const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
-    const baseXp = campaignXp ?? killXp(live.spawnLevel, E.elite, isBoss);
-    const share = gapXpShare(gapTo(sim, gapLevelOf(sim, e)));
-    onKill(sim, live.spawnLevel, E.elite, isBoss, baseXp * levelMods.xpMult * share);
-  } else {
-    onKill(sim, E.level, E.elite, isBoss, campaignXp ?? undefined);
+  if (!summoned) {
+    const campaignXp = payCampaignKill(sim, e, E.kind, E.elite);
+    if (live) {
+      const playerLevel = Math.max(1, r.level);
+      const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
+      const baseXp = campaignXp ?? killXp(live.spawnLevel, E.elite, isBoss);
+      const share = gapXpShare(gapTo(sim, gapLevelOf(sim, e)));
+      onKill(sim, live.spawnLevel, E.elite, isBoss, baseXp * levelMods.xpMult * share);
+    } else {
+      onKill(sim, E.level, E.elite, isBoss, campaignXp ?? undefined);
+    }
   }
   sim.p.energyGain += PLAYER.energyPerKill;
   siphonLife(sim, 'kill');

@@ -62,8 +62,17 @@ export interface SkillSlotState {
   channeling: boolean;
 }
 
+export interface SkillCooldownRecord {
+  charges: number;
+  maxCharges: number;
+  cooldownSteps: number;
+  rechargeSteps: number;
+}
+
 export interface SkillLoadoutState {
   slots: [SkillSlotState, SkillSlotState, SkillSlotState, SkillSlotState];
+  /** Per-SkillId cooldown and charge state preserved across unbinds and gear swaps. */
+  cooldowns?: Partial<Record<SkillId, SkillCooldownRecord>>;
   /** Index 0..3 of the currently executing slot, or -1 when idle. */
   activeSlot: number;
   /** Fixed world-plane angle locked at skill cast start. */

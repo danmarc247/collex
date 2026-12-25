@@ -271,96 +271,113 @@ export function loadPropModel(
     gltfLoader
       .loadAsync(url(`assets/props/${name}.glb`))
       .then((g) => {
-        g.scene.updateMatrixWorld(true);
-        const meshes: THREE.Mesh[] = [];
-        g.scene.traverse((o) => {
-          if (o instanceof THREE.Mesh && o.geometry) meshes.push(o);
-        });
-        if (meshes.length === 0) return { value: null, estimatedBytes: 0 };
+        let retainedMaps: Set<THREE.Texture> | null = null;
+        try {
+          g.scene.updateMatrixWorld(true);
+          const meshes: THREE.Mesh[] = [];
+          g.scene.traverse((o) => {
+            if (o instanceof THREE.Mesh && o.geometry) meshes.push(o);
+          });
+          if (meshes.length === 0) return { value: null, estimatedBytes: 0 };
 
-        let geo: THREE.BufferGeometry | null = null;
-        if (meshes.length === 1) {
-          const single = meshes[0] as THREE.Mesh;
-          geo = floatGeometry(single.geometry.clone());
-          geo.applyMatrix4(single.matrixWorld);
-          if (!geo.getAttribute('normal')) geo.computeVertexNormals();
-        } else {
-          const parts: THREE.BufferGeometry[] = [];
-          for (const mesh of meshes) {
-            const part = floatGeometry(
-              mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(),
-            );
-            part.applyMatrix4(mesh.matrixWorld);
-            if (!part.getAttribute('normal')) part.computeVertexNormals();
-            if (!part.getAttribute('uv')) {
-              const count = part.getAttribute('position').count;
-              part.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
-            }
-            for (const attrName of Object.keys(part.attributes)) {
+          let geo: THREE.BufferGeometry | null = null;
+          if (meshes.length === 1) {
+            const single = meshes[0] as THREE.Mesh;
+            geo = floatGeometry(single.geometry.clone());
+            geo.applyMatrix4(single.matrixWorld);
+            if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+            for (const attrName of Object.keys(geo.attributes)) {
               if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
-                part.deleteAttribute(attrName);
+                geo.deleteAttribute(attrName);
               }
             }
-            parts.push(part);
+          } else {
+            const parts: THREE.BufferGeometry[] = [];
+            for (const mesh of meshes) {
+              const part = floatGeometry(
+                mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(),
+              );
+              part.applyMatrix4(mesh.matrixWorld);
+              if (!part.getAttribute('normal')) part.computeVertexNormals();
+              if (!part.getAttribute('uv')) {
+                const count = part.getAttribute('position').count;
+                part.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+              }
+              for (const attrName of Object.keys(part.attributes)) {
+                if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+                  part.deleteAttribute(attrName);
+                }
+              }
+              parts.push(part);
+            }
+            geo = mergeGeometries(parts, false);
+            for (const part of parts) part.dispose();
           }
-          geo = mergeGeometries(parts, false);
-          for (const part of parts) part.dispose();
-        }
-        if (!geo) return { value: null, estimatedBytes: 0 };
+          if (!geo) return { value: null, estimatedBytes: 0 };
 
-        geo.computeBoundingBox();
-        const box = geo.boundingBox;
-        if (box) {
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-          const scale = targetHeight / Math.max(0.1, size.y);
-          geo.translate(-center.x, -box.min.y, -center.z);
-          geo.scale(scale, scale, scale);
-        }
-        geo.computeBoundingSphere();
-
-        let chosenMat: THREE.MeshStandardMaterial | null = null;
-        for (const mesh of meshes) {
-          const raw = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-          if (!raw) continue;
-          const std = raw as THREE.MeshStandardMaterial;
-          if (!chosenMat) chosenMat = std;
-          if (std.map || std.normalMap || std.roughnessMap) {
-            chosenMat = std;
-            break;
+          geo.computeBoundingBox();
+          const box = geo.boundingBox;
+          if (box) {
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            box.getSize(size);
+            box.getCenter(center);
+            const scale = targetHeight / Math.max(0.1, size.y);
+            geo.translate(-center.x, -box.min.y, -center.z);
+            geo.scale(scale, scale, scale);
           }
-        }
-        const map = chosenMat?.map ?? null;
-        const normalMap = chosenMat?.normalMap ?? null;
-        const roughnessMap = chosenMat?.roughnessMap ?? null;
-        const metalnessMap = chosenMat?.metalnessMap ?? null;
-        const emissiveMap = chosenMat?.emissiveMap ?? null;
-        const roughness = typeof chosenMat?.roughness === 'number' ? chosenMat.roughness : 0.78;
-        const metalness = typeof chosenMat?.metalness === 'number' ? chosenMat.metalness : 0.25;
-        const template: PropTemplate = {
-          geometry: geo,
-          map,
-          normalMap,
-          roughnessMap,
-          metalnessMap,
-          emissiveMap,
-          roughness,
-          metalness,
-        };
-        const uniqueMaps = collectPropMaps(template);
-        let estimatedBytes = estimateGeometryBytes(geo);
-        for (const m of uniqueMaps) estimatedBytes += estimateTextureBytes(m);
+          geo.computeBoundingSphere();
 
-        return {
-          value: template,
-          estimatedBytes,
-          dispose() {
-            geo.dispose();
-            for (const m of uniqueMaps) m.dispose();
-          },
-        };
+          let chosenMat: THREE.MeshStandardMaterial | null = null;
+          for (const mesh of meshes) {
+            const raw = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+            if (!raw) continue;
+            const std = raw as THREE.MeshStandardMaterial;
+            if (!chosenMat) chosenMat = std;
+            if (std.map || std.normalMap || std.roughnessMap) {
+              chosenMat = std;
+              break;
+            }
+          }
+          const map = chosenMat?.map ?? null;
+          const normalMap = chosenMat?.normalMap ?? null;
+          const roughnessMap = chosenMat?.roughnessMap ?? null;
+          const metalnessMap = chosenMat?.metalnessMap ?? null;
+          const emissiveMap = chosenMat?.emissiveMap ?? null;
+          const roughness = typeof chosenMat?.roughness === 'number' ? chosenMat.roughness : 0.78;
+          const metalness = typeof chosenMat?.metalness === 'number' ? chosenMat.metalness : 0.25;
+          const template: PropTemplate = {
+            geometry: geo,
+            map,
+            normalMap,
+            roughnessMap,
+            metalnessMap,
+            emissiveMap,
+            roughness,
+            metalness,
+          };
+          const uniqueMaps = collectPropMaps(template);
+          retainedMaps = uniqueMaps;
+          let estimatedBytes = estimateGeometryBytes(geo);
+          for (const m of uniqueMaps) estimatedBytes += estimateTextureBytes(m);
+
+          return {
+            value: template,
+            estimatedBytes,
+            dispose() {
+              geo.dispose();
+              for (const m of uniqueMaps) m.dispose();
+            },
+          };
+        } finally {
+          // Original GLTF geometries, materials, and unretained textures are never kept on the template.
+          const { geometries, materials, textures } = collectSceneResources(g.scene);
+          for (const srcGeo of geometries) srcGeo.dispose();
+          for (const tex of textures) {
+            if (!retainedMaps?.has(tex)) tex.dispose();
+          }
+          for (const mat of materials) mat.dispose();
+        }
       })
       .catch(() => ({ value: null, estimatedBytes: 0 })),
   );

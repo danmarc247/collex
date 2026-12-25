@@ -1,12 +1,14 @@
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import type { Sim } from '../../world/sim';
 import { Enemy, Health, Position } from '../../world/traits';
 import { emit } from '../internal';
 import { VolatileSlagCloud } from './cloud';
 import type { EnemyAilmentRecord, EnemyAilmentSimEvent, EnemyAilmentSlot } from './types';
 
-interface EnemyAilmentWorldState {
+export interface EnemyAilmentWorldState {
   enemies: Map<Entity, EnemyAilmentRecord>;
+  sortedKeys: Entity[];
+  keysDirty: boolean;
 }
 
 const worldEnemyAilments = new WeakMap<object, EnemyAilmentWorldState>();
@@ -46,10 +48,14 @@ export function createEnemyAilmentRecord(): EnemyAilmentRecord {
 export function getWorldState(sim: Sim): EnemyAilmentWorldState {
   let state = worldEnemyAilments.get(sim.world);
   if (!state) {
-    state = { enemies: new Map() };
+    state = { enemies: new Map(), sortedKeys: [], keysDirty: false };
     worldEnemyAilments.set(sim.world, state);
   }
   return state;
+}
+
+export function deleteEnemyAilment(ws: EnemyAilmentWorldState, enemy: Entity): void {
+  if (ws.enemies.delete(enemy)) ws.keysDirty = true;
 }
 
 export function emitEnemyAilment(sim: Sim, ev: EnemyAilmentSimEvent): void {
@@ -60,8 +66,7 @@ export function isLivingEnemy(sim: Sim, enemy: Entity): boolean {
   if (!sim.world.has(enemy) || !enemy.has(Enemy) || !enemy.has(Health) || !enemy.has(Position)) {
     return false;
   }
-  const h = enemy.get(Health);
-  return h !== undefined && h.hp > 0;
+  return (getStore(sim.world, Health).hp[(enemy as number) & 0xfffff] as number) > 0;
 }
 
 /** Returns the enemy's ailment tracker record, initializing it on first access. */
@@ -71,14 +76,18 @@ export function getEnemyAilmentState(sim: Sim, enemy: Entity): EnemyAilmentRecor
   if (!rec) {
     rec = createEnemyAilmentRecord();
     ws.enemies.set(enemy, rec);
+    ws.keysDirty = true;
   }
   return rec;
 }
 
 /** Clears all enemy ailment records and destroys active Volatile Slag cloud entities in the world. */
 export function resetEnemyAilments(sim: Sim): void {
-  getWorldState(sim).enemies.clear();
-  for (const cloud of [...sim.world.query(VolatileSlagCloud)]) {
+  const ws = getWorldState(sim);
+  ws.enemies.clear();
+  ws.sortedKeys.length = 0;
+  ws.keysDirty = false;
+  for (const cloud of sim.world.query(VolatileSlagCloud)) {
     if (sim.world.has(cloud)) cloud.destroy();
   }
 }

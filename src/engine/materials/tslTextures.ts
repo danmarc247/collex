@@ -10,7 +10,7 @@
  * and `?forceWebGL=1` (WebGL 2 GLSL).
  */
 
-import { clamp, color, float, mix, positionGeometry, smoothstep, vec3 } from 'three/tsl';
+import { clamp, color, float, mix, mx_noise_float, positionGeometry, smoothstep, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 // @ts-expect-error tsl-textures@3.0.6 ships no TypeScript declaration files
 import { clouds, fordite, perlinNoise, reticularVeins, rust, satin } from 'tsl-textures';
@@ -267,14 +267,19 @@ export function createWetConcreteWearNode(options: WetConcreteWearOptions = {}):
   });
   const density = clampFinite(options.grimeDensity, 0, 1, 0.58);
 
-  const macroConcrete = tslClouds({
+  // Evaluate 4-octave `clouds` noise once and derive both macro color and puddle mask from it.
+  // `clouds` returns `mix(subcolor, color, clamp(k, 0, 1))`; with subcolor=0, color=1, `.x` is
+  // `clamp(k, 0, 1)` and `clamp((2 * kClamped)^1.5 - 1, 0, 1)` matches `clouds.opacity` identically.
+  const cloudMask = tslClouds({
     position: cfg.position,
     scale: cfg.scale,
     density,
-    color: cfg.baseColor,
-    subcolor: cfg.wearColor,
+    color: vec3(1, 1, 1) as unknown as Vec3Node,
+    subcolor: vec3(0, 0, 0) as unknown as Vec3Node,
     seed: cfg.seed,
-  });
+  }).x.toVar() as unknown as FloatNode;
+
+  const macroConcrete = mix(cfg.wearColor, cfg.baseColor, cloudMask) as unknown as Vec3Node;
 
   const microGrit = tslPerlin({
     position: cfg.position,
@@ -286,13 +291,7 @@ export function createWetConcreteWearNode(options: WetConcreteWearOptions = {}):
     seed: cfg.seed + 13.7,
   });
 
-  const puddleMask = tslClouds.opacity({
-    position: cfg.position,
-    scale: cfg.scale,
-    density,
-    opacity: 1,
-    seed: cfg.seed,
-  });
+  const puddleMask = clamp(cloudMask.mul(2).pow(1.5).sub(1), 0, 1) as unknown as FloatNode;
 
   const colorNode = mix(macroConcrete, microGrit, 0.25).mul(
     mix(float(1), float(0.74), puddleMask.mul(cfg.wetness)),
@@ -332,28 +331,24 @@ export function createBrushedMetalWearNode(options: BrushedMetalWearOptions = {}
     seed: cfg.seed,
   });
 
-  const rustOverlay = tslRust({
-    position: cfg.position,
-    scale: cfg.scale,
-    iterations,
-    amount: corrosionAmount,
-    noise: 0.55,
-    noiseScale: 0.6,
-    color: cfg.wearColor,
-    background: brushedBase,
-    seed: cfg.seed + 7.1,
-  });
-
-  // `rust.opacity` returns 1 on clean metal and drops toward 0 on oxidized patches; invert for wear mask.
-  const cleanMask = tslRust.opacity({
-    position: cfg.position,
-    scale: cfg.scale,
-    iterations,
-    amount: corrosionAmount,
-    opacity: 0.7,
-    seed: cfg.seed + 7.1,
-  });
+  // Evaluate `_rust` noise once via `rust.opacity` (`1 - 0.9 * _rust`, unclamped) and reconstruct
+  // the exact `rust` overlay factor from `_rust = max(0, (1 - cleanMask) / 0.9)` without repeating
+  // the multi-octave `_rust` noise loop.
+  const cleanMask = tslRust
+    .opacity({
+      position: cfg.position,
+      scale: cfg.scale,
+      iterations,
+      amount: corrosionAmount,
+      opacity: 0.7,
+      seed: cfg.seed + 7.1,
+    })
+    .toVar() as unknown as FloatNode;
   const wearMask = clamp(cleanMask, 0, 1).oneMinus() as unknown as FloatNode;
+  const rustCore = cleanMask.oneMinus().div(0.9).max(0) as unknown as FloatNode;
+  const finePos = cfg.position.mul(Math.exp(cfg.scale + 0.6 * 3 + 2));
+  const rustFactor = rustCore.mul(1.25).pow(0.5).add(mx_noise_float(finePos).abs().add(0.1).pow(2).mul(0.55));
+  const rustOverlay = mix(cfg.wearColor, brushedBase, rustFactor) as unknown as Vec3Node;
 
   const colorNode = mix(brushedBase, rustOverlay, cfg.wetness) as unknown as Vec3Node;
   const roughnessNode = buildRoughnessNode(wearMask, cfg.dryRoughness, cfg.wetRoughness, cfg.wetness);

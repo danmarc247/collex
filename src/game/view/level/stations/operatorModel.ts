@@ -8,7 +8,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import { createTemplateCache, floatGeometry } from '../../../../engine/assets';
 import type { OperatorTask } from './operatorMotion';
-import { type HubOperatorGlbId, loadStationFile, mapsOf, toNodeMaterial } from './stationModels';
+import {
+  disposeGltfScene,
+  type HubOperatorGlbId,
+  loadStationFile,
+  mapsOf,
+  toNodeMaterial,
+} from './stationModels';
 import { createOperatorMaterial, SCREEN_PART, type StationPalette } from './stationPalette';
 
 export const OPERATOR_TASKS: Readonly<Record<HubOperatorGlbId, OperatorTask>> = {
@@ -73,30 +79,34 @@ function rigidJoint(part: string, x: number, index: (name: string) => number): n
 /** Position, normal, uv and corrected weights of one part. */
 function skinnedPart(mesh: THREE.SkinnedMesh, index: (name: string) => number): THREE.BufferGeometry {
   const src = floatGeometry(mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone());
-  const at = src.getAttribute('position');
-  const joint = src.getAttribute('skinIndex');
-  const weight = src.getAttribute('skinWeight');
-  const joints = new Uint16Array(at.count * 4);
-  const weights = new Float32Array(at.count * 4);
-  for (let i = 0; i < at.count; i++) {
-    const one = rigidJoint(mesh.name, at.getX(i), index);
-    if (one >= 0) {
-      joints[i * 4] = one;
-      weights[i * 4] = 1;
-      continue;
+  try {
+    const at = src.getAttribute('position');
+    const joint = src.getAttribute('skinIndex');
+    const weight = src.getAttribute('skinWeight');
+    const joints = new Uint16Array(at.count * 4);
+    const weights = new Float32Array(at.count * 4);
+    for (let i = 0; i < at.count; i++) {
+      const one = rigidJoint(mesh.name, at.getX(i), index);
+      if (one >= 0) {
+        joints[i * 4] = one;
+        weights[i * 4] = 1;
+        continue;
+      }
+      for (let k = 0; k < 4; k++) {
+        const name = mesh.skeleton.bones[joint.getComponent(i, k)]?.name ?? '';
+        // Coat and chest never hang on an arm.
+        joints[i * 4 + k] = index(ARM_JOINT.test(name) ? 'Chest' : name);
+        weights[i * 4 + k] = weight.getComponent(i, k);
+      }
     }
-    for (let k = 0; k < 4; k++) {
-      const name = mesh.skeleton.bones[joint.getComponent(i, k)]?.name ?? '';
-      // Coat and chest never hang on an arm.
-      joints[i * 4 + k] = index(ARM_JOINT.test(name) ? 'Chest' : name);
-      weights[i * 4 + k] = weight.getComponent(i, k);
-    }
+    const out = new THREE.BufferGeometry();
+    for (const name of ['position', 'normal', 'uv']) out.setAttribute(name, src.getAttribute(name));
+    out.setAttribute('skinIndex', new THREE.BufferAttribute(joints, 4));
+    out.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4));
+    return out;
+  } finally {
+    src.dispose();
   }
-  const out = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'uv']) out.setAttribute(name, src.getAttribute(name));
-  out.setAttribute('skinIndex', new THREE.BufferAttribute(joints, 4));
-  out.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4));
-  return out;
 }
 
 function buildTemplate(
@@ -104,62 +114,71 @@ function buildTemplate(
   scene: THREE.Group,
   clips: readonly THREE.AnimationClip[],
 ): OperatorTemplate {
-  scene.updateMatrixWorld(true);
-  const meshes: THREE.SkinnedMesh[] = [];
-  scene.traverse((o) => {
-    if (o instanceof THREE.SkinnedMesh) meshes.push(o);
-  });
-  const part = (name: string): THREE.SkinnedMesh => {
-    const mesh = meshes.find((m) => m.name === name);
-    if (!mesh) throw new Error(`${id} has no ${name}`);
-    return mesh;
-  };
-  const bones = part('arms_upper').skeleton.bones;
-  const index = (name: string): number => bones.findIndex((b) => b.name === name);
-  const arm = (side: number): OperatorArm => ({
-    shoulder: centre(part('arms_upper'), side, 'top'),
-    elbow: centre(part('arms_upper'), side, 'bottom'),
-    hand: centre(part('hands_mono'), side, 'all'),
-  });
-  const arms = { left: arm(1), right: arm(-1) };
-  const moved: Readonly<Record<string, THREE.Vector3>> = {
-    Arm_L: arms.left.shoulder,
-    ForeArm_L: arms.left.elbow,
-    Arm_R: arms.right.shoulder,
-    ForeArm_R: arms.right.elbow,
-  };
-  const joints = bones.map((b) => ({
-    name: b.name,
-    parent: bones.indexOf(b.parent as THREE.Bone),
-    at: moved[b.name] ?? b.getWorldPosition(new THREE.Vector3()),
-  }));
-  const idle = clips.find((c) => c.name === 'Idle');
-  if (!idle) throw new Error(`${id} has no idle loop`);
+  const keptTextures = new Set<THREE.Texture>();
+  const parts: THREE.BufferGeometry[] = [];
+  try {
+    scene.updateMatrixWorld(true);
+    const meshes: THREE.SkinnedMesh[] = [];
+    scene.traverse((o) => {
+      if (o instanceof THREE.SkinnedMesh) meshes.push(o);
+    });
+    const part = (name: string): THREE.SkinnedMesh => {
+      const mesh = meshes.find((m) => m.name === name);
+      if (!mesh) throw new Error(`${id} has no ${name}`);
+      return mesh;
+    };
+    const bones = part('arms_upper').skeleton.bones;
+    const index = (name: string): number => bones.findIndex((b) => b.name === name);
+    const arm = (side: number): OperatorArm => ({
+      shoulder: centre(part('arms_upper'), side, 'top'),
+      elbow: centre(part('arms_upper'), side, 'bottom'),
+      hand: centre(part('hands_mono'), side, 'all'),
+    });
+    const arms = { left: arm(1), right: arm(-1) };
+    const moved: Readonly<Record<string, THREE.Vector3>> = {
+      Arm_L: arms.left.shoulder,
+      ForeArm_L: arms.left.elbow,
+      Arm_R: arms.right.shoulder,
+      ForeArm_R: arms.right.elbow,
+    };
+    const joints = bones.map((b) => ({
+      name: b.name,
+      parent: bones.indexOf(b.parent as THREE.Bone),
+      at: moved[b.name] ?? b.getWorldPosition(new THREE.Vector3()),
+    }));
+    const idle = clips.find((c) => c.name === 'Idle');
+    if (!idle) throw new Error(`${id} has no idle loop`);
 
-  const materialOf = (lit: boolean): THREE.MeshStandardNodeMaterial => {
-    const found = meshes.find((m) => Boolean((m.material as THREE.MeshStandardMaterial).emissiveMap) === lit);
-    if (!found) throw new Error(`${id} lacks a material`);
-    return toNodeMaterial(found.material as THREE.Material, id);
-  };
-  const [cloth, screens] = [materialOf(false), materialOf(true)];
-  const parts = meshes.map((mesh) => {
-    const part = skinnedPart(mesh, index);
-    const lit = (mesh.material as THREE.MeshStandardMaterial).emissiveMap ? 1 : 0;
-    const count = part.getAttribute('position').count;
-    part.setAttribute(SCREEN_PART, new THREE.BufferAttribute(new Float32Array(count).fill(lit), 1));
-    return part;
-  });
-  const geometry = mergeGeometries(parts, false);
-  for (const part of parts) part.dispose();
-  return {
-    task: OPERATOR_TASKS[id],
-    geometry,
-    joints,
-    arms,
-    idle,
-    sources: [cloth, screens],
-    material: (palette) => createOperatorMaterial(cloth, screens, palette),
-  };
+    const materialOf = (lit: boolean): THREE.MeshStandardNodeMaterial => {
+      const found = meshes.find(
+        (m) => Boolean((m.material as THREE.MeshStandardMaterial).emissiveMap) === lit,
+      );
+      if (!found) throw new Error(`${id} lacks a material`);
+      return toNodeMaterial(found.material as THREE.Material, id);
+    };
+    const [cloth, screens] = [materialOf(false), materialOf(true)];
+    for (const map of [...mapsOf(cloth), ...mapsOf(screens)]) if (map) keptTextures.add(map);
+    for (const mesh of meshes) {
+      const geo = skinnedPart(mesh, index);
+      const lit = (mesh.material as THREE.MeshStandardMaterial).emissiveMap ? 1 : 0;
+      const count = geo.getAttribute('position').count;
+      geo.setAttribute(SCREEN_PART, new THREE.BufferAttribute(new Float32Array(count).fill(lit), 1));
+      parts.push(geo);
+    }
+    const geometry = mergeGeometries(parts, false);
+    return {
+      task: OPERATOR_TASKS[id],
+      geometry,
+      joints,
+      arms,
+      idle,
+      sources: [cloth, screens],
+      material: (palette) => createOperatorMaterial(cloth, screens, palette),
+    };
+  } finally {
+    for (const p of parts) p.dispose();
+    disposeGltfScene(scene, keptTextures);
+  }
 }
 
 /** Loads and caches an operator. null when the file is missing or broken. */

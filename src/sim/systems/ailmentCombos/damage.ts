@@ -1,5 +1,6 @@
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import { round2 } from '../../math/rounding';
+import { Q_ENEMY_POS_HEALTH } from '../../world/queries';
 import type { Sim } from '../../world/sim';
 import { Corpse, Enemy, Health, Position } from '../../world/traits';
 import { isBossInvulnerable } from '../bossChoreography';
@@ -7,7 +8,7 @@ import { isEnemyImmune } from '../combatHooks';
 import { opensCore } from '../finaleHold';
 import { emit, must, type SimInternal } from '../internal';
 import { damageShareAgainst } from '../levelGap';
-import { getWorldState, isLivingEnemy } from './state';
+import { deleteEnemyAilment, getWorldState, isLivingEnemy } from './state';
 
 export interface AilmentCombatHooks {
   wakePack: (sim: SimInternal, pack: number) => void;
@@ -70,23 +71,30 @@ export function applyElementalDamage(sim: SimInternal, enemy: Entity, rawAmount:
       enemy.remove(Enemy, Health);
       enemy.add(Corpse({ kind: E.kind, steps: 180 }));
     }
-    getWorldState(sim).enemies.delete(enemy);
+    deleteEnemyAilment(getWorldState(sim), enemy);
   } else combatHooks?.checkBossPhase(sim, enemy);
   return dmg;
 }
 
 export function enemiesInRadiusSorted(sim: Sim, x: number, z: number, radius: number): Entity[] {
-  const r2Dist = radius * radius;
+  const list = sim.world.query(Q_ENEMY_POS_HEALTH);
   const hits: Entity[] = [];
-  for (const candidate of sim.world.query(Enemy, Position, Health)) {
-    if (!isLivingEnemy(sim, candidate)) continue;
-    const cp = must(candidate.get(Position));
-    const dx = cp.x - x;
-    const dz = cp.z - z;
+  if (list.length === 0) return hits;
+  const r2Dist = radius * radius;
+  const posStore = getStore(sim.world, Position);
+  const healthStore = getStore(sim.world, Health);
+  for (let i = 0; i < list.length; i++) {
+    const candidate = list[i] as Entity;
+    const row = (candidate as number) & 0xfffff;
+    if ((healthStore.hp[row] as number) <= 0) continue;
+    const dx = (posStore.x[row] as number) - x;
+    if (Math.abs(dx) > radius) continue;
+    const dz = (posStore.z[row] as number) - z;
+    if (Math.abs(dz) > radius) continue;
     if (dx * dx + dz * dz <= r2Dist) {
       hits.push(candidate);
     }
   }
-  hits.sort((a, b) => (a as number) - (b as number));
+  if (hits.length > 1) hits.sort((a, b) => (a as number) - (b as number));
   return hits;
 }

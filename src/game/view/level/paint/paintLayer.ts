@@ -5,13 +5,21 @@
  * uv = (x / w, z / h) with flipY off. RGB is paint colour (sRGB), A is coverage. Floor
  * materials read it through `paintSample()`; the texture uploads only when something changed.
  */
-import { texture, vec2 } from 'three/tsl';
+import { texture, uniform } from 'three/tsl';
+import type { UniformNode } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { Vec2Node } from '../../../../engine/fx';
 import { HEX_R, hexToWorld } from '../../../../sim/core';
 import { Paint } from '../../../../sim/world/events';
 import { PAINT } from '../tuning';
-import { drawFoam, drawSplat, type SplatShape } from './brushes';
+import { type BrushStamps, createBrushStamps, drawFoam, drawSplat, type SplatShape } from './brushes';
+
+export interface DirtyRect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
 
 export class PaintLayer {
   readonly canvas: HTMLCanvasElement;
@@ -20,14 +28,19 @@ export class PaintLayer {
   readonly ppm: number;
   /** True when the canvas changed since the last upload. */
   dirty = false;
+  /** Pixel bounding box of modifications since the last `flush()`. */
+  readonly dirtyRect: DirtyRect = { x0: 0, y0: 0, x1: 0, y1: 0 };
   /** Count of splats and foams drawn. */
   marks = 0;
   private readonly g: CanvasRenderingContext2D;
+  private readonly stamps: BrushStamps;
+  private readonly worldSize: UniformNode<'vec2', THREE.Vector2>;
 
   constructor(
     readonly w: number,
     readonly h: number,
   ) {
+    this.worldSize = uniform(new THREE.Vector2(w, h));
     // Cap dynamic paint canvas at 512px per side (1 MB RGBA vs 4 MB at 1024px) to cut per-combat
     // texture re-upload bandwidth by 4x while preserving smooth linear-filtered floor paint.
     const maxDim = Math.min(PAINT.maxSize, 512);
@@ -40,6 +53,7 @@ export class PaintLayer {
     const g = this.canvas.getContext('2d', { willReadFrequently: true });
     if (!g) throw new Error('paint layer: 2D canvas unavailable');
     this.g = g;
+    this.stamps = createBrushStamps(PAINT.colors);
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.name = 'level-paint';
     this.texture.colorSpace = THREE.SRGBColorSpace;
@@ -51,11 +65,32 @@ export class PaintLayer {
     this.texture.wrapT = THREE.ClampToEdgeWrapping;
   }
 
+  private expandDirty(cx: number, cy: number, radiusPx: number): void {
+    const pad = Math.ceil(radiusPx) + 2;
+    const x0 = Math.max(0, Math.floor(cx) - pad);
+    const y0 = Math.max(0, Math.floor(cy) - pad);
+    const x1 = Math.min(this.canvas.width, Math.ceil(cx) + pad);
+    const y1 = Math.min(this.canvas.height, Math.ceil(cy) + pad);
+    if (!this.dirty) {
+      this.dirtyRect.x0 = x0;
+      this.dirtyRect.y0 = y0;
+      this.dirtyRect.x1 = x1;
+      this.dirtyRect.y1 = y1;
+    } else {
+      if (x0 < this.dirtyRect.x0) this.dirtyRect.x0 = x0;
+      if (y0 < this.dirtyRect.y0) this.dirtyRect.y0 = y0;
+      if (x1 > this.dirtyRect.x1) this.dirtyRect.x1 = x1;
+      if (y1 > this.dirtyRect.y1) this.dirtyRect.y1 = y1;
+    }
+    this.dirty = true;
+  }
+
   splat(shape: SplatShape, paint: number): void {
     if (paint === Paint.NONE) return;
     const hex = PAINT.colors[paint] ?? 0xffffff;
-    drawSplat(this.g, this.ppm, shape, hex);
-    this.dirty = true;
+    drawSplat(this.g, this.ppm, shape, hex, this.stamps);
+    const reachPx = Math.max(shape.radius * this.ppm, 1.5) * 3.5 + shape.streak * this.ppm;
+    this.expandDirty(shape.x * this.ppm, shape.z * this.ppm, reachPx);
     this.marks++;
   }
 
@@ -81,12 +116,12 @@ export class PaintLayer {
       g.fill();
     }
     g.restore();
-    this.dirty = true;
+    this.expandDirty(p.x * this.ppm, p.z * this.ppm, radius);
   }
 
   foam(x: number, z: number): void {
-    drawFoam(this.g, this.ppm, x, z, PAINT.colors[Paint.FOAM] ?? 0x9aa1a6);
-    this.dirty = true;
+    drawFoam(this.g, this.ppm, x, z, PAINT.colors[Paint.FOAM] ?? 0x9aa1a6, this.stamps);
+    this.expandDirty(x * this.ppm, z * this.ppm, 1.6 * this.ppm);
     this.marks++;
   }
 
@@ -95,14 +130,19 @@ export class PaintLayer {
     if (!this.dirty) return;
     this.texture.needsUpdate = true;
     this.dirty = false;
+    this.dirtyRect.x0 = 0;
+    this.dirtyRect.y0 = 0;
+    this.dirtyRect.x1 = 0;
+    this.dirtyRect.y1 = 0;
   }
 
-  /** TSL: paint RGBA at world xz. */
+  /** TSL: paint RGBA at world xz. Uses a uniform world size so ShaderKeeper reuses shaders across map sizes. */
   sample(world: Vec2Node) {
-    return texture(this.texture, world.div(vec2(this.w, this.h)));
+    return texture(this.texture, world.div(this.worldSize));
   }
 
   dispose(): void {
+    this.stamps.dispose();
     this.texture.dispose();
     this.canvas.width = 1;
     this.canvas.height = 1;

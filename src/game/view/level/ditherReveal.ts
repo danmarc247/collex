@@ -51,6 +51,15 @@ export interface DitherRevealController {
   setReveal: (v: number, reducedMotion?: boolean) => void;
 }
 
+export interface DitherRevealOptions {
+  /**
+   * When true, materials that start opaque (`initialReveal >= 1`) or finish revealing restore
+   * `alphaTest = 0` and drop the Bayer dither mask so hardware Early-Z and solid depth-only
+   * shadow passes remain enabled throughout gameplay.
+   */
+  readonly solidWhenComplete?: boolean;
+}
+
 /**
  * Attaches a 4x4 Bayer screen-space dither reveal `opacityNode` and
  * `alphaTest = 0.5` to an opaque `MeshStandardNodeMaterial`.
@@ -58,22 +67,39 @@ export interface DitherRevealController {
 export function applyDitherReveal(
   material: THREE.MeshStandardNodeMaterial,
   initialReveal = 0,
+  options?: DitherRevealOptions,
 ): DitherRevealController {
   const revealUniform = createRevealUniform(initialReveal);
-  const maskNode = createBayerDitherMaskNode(revealUniform);
+  const prevOpacity = material.opacityNode as THREE.Node<'float'> | null;
+  const solidWhenComplete = options?.solidWhenComplete === true;
+  let solidified = false;
 
-  material.opacityNode = material.opacityNode
-    ? float(material.opacityNode as THREE.Node<'float'>).mul(maskNode)
-    : maskNode;
-  material.alphaTest = 0.5;
-  material.transparent = false;
-  material.needsUpdate = true;
+  const restoreSolid = (): void => {
+    if (solidified) return;
+    solidified = true;
+    material.opacityNode = prevOpacity ? float(prevOpacity).mul(revealUniform) : revealUniform;
+    material.alphaTest = 0;
+    material.transparent = false;
+    material.needsUpdate = true;
+  };
+
+  if (solidWhenComplete && revealUniform.value >= 1) {
+    restoreSolid();
+  } else {
+    const maskNode = createBayerDitherMaskNode(revealUniform);
+    material.opacityNode = prevOpacity ? float(prevOpacity).mul(maskNode) : maskNode;
+    material.alphaTest = 0.5;
+    material.transparent = false;
+    material.needsUpdate = true;
+  }
 
   return {
     uniform: revealUniform,
     setReveal(v: number, reducedMotion = false): void {
       const clamped = clampReveal(v);
-      revealUniform.value = reducedMotion && clamped > 0 ? 1 : clamped;
+      const next = reducedMotion && clamped > 0 ? 1 : clamped;
+      revealUniform.value = next;
+      if (solidWhenComplete && next >= 1) restoreSolid();
     },
   };
 }

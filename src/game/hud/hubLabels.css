@@ -8,12 +8,15 @@
   position: absolute;
   top: 0;
   left: 0;
-  padding: 4px 8px;
-  background: color-mix(in srgb, var(--ui-surface-base) 88%, transparent);
+  padding: 4px 10px;
+  background: color-mix(in srgb, var(--ui-surface-base) 90%, transparent);
   border-bottom: 2px solid var(--ochre);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   color: var(--ink);
-  font: 600 max(12px, 0.85em) var(--font-mono);
-  letter-spacing: 0.06em;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.04em;
   white-space: pre;
   text-align: center;
 }
@@ -30,17 +33,39 @@
   display: none;
 }
 
+.hub-nameplate[data-role="station"] {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
 .hub-nameplate[data-role="crew"] {
   border: none;
-  background: color-mix(in srgb, var(--ui-surface-base) 72%, transparent);
+  border-left: 2px solid var(--ui-border-mid);
+  background: color-mix(in srgb, var(--ui-surface-base) 76%, transparent);
   color: var(--ui-ink-soft);
-  font-weight: 400;
-  font-size: max(12px, 0.78em);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.03em;
 }
 .hub-nameplate[data-role="speaker"] {
   border: 1px solid var(--cyan);
   border-left-width: 4px;
   background: var(--ui-primary-deep);
+  color: var(--ui-primary-ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.hub-nameplates[data-light-ground="true"] .hub-nameplate:not([data-guided]) {
+  background: var(--ui-surface-base);
+  border-color: var(--ui-border-subtle);
+  color: var(--ui-ink);
+}
+.hub-nameplates[data-light-ground="true"] .hub-nameplate[data-role="speaker"]:not([data-guided]) {
+  background: var(--ui-surface-base);
+  border-color: var(--ui-accent-primary);
   color: var(--ui-primary-ink);
 }
 .hub-nameplate[data-guided] {

@@ -1,4 +1,5 @@
 import type { AudioEngine } from './api';
+import { warmAudioGraphsForContext } from './audioGraph';
 import type { HubFlickerLight, HubSoundscapeController, HubSoundscapeOptions } from './hubSoundscape';
 import { HUB_REFERENCE_VOLUMES } from './hubSoundscape/loudness.data';
 
@@ -70,6 +71,7 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
 
   core.unlock = async () => {
     await baseUnlock();
+    if (core.unlocked) warmAudioGraphsForContext(core.context);
     await wakeHubSoundscape();
   };
 

@@ -5,7 +5,7 @@ import type { Pipeline } from '../../engine/look';
 import { isReducedMotion } from '../../engine/reducedMotion';
 import { revealForWarmup } from '../../engine/warmup';
 import { resolveTileset } from '../../shared/tilesets';
-import { warmCombat } from '../../sim/combatWarmup';
+import { isCombatWarmed, warmCombat } from '../../sim/combatWarmup';
 import type { SimEvent } from '../../sim/world/events';
 import { type Sim, STEP } from '../../sim/world/sim';
 import { ARRIVALS, type CameraRig } from '../camera';
@@ -110,9 +110,15 @@ export function createLevelViews(deps: {
     }
   };
 
-  // Once per session, while the first view requests are in flight.
+  // Once per session on combat zones, after yielding once so asset fetches dispatch first.
   async function prepareCombat(): Promise<void> {
-    if (combatReady) return;
+    if (combatReady || sim.level.theme === 'hub') return;
+    if (isCombatWarmed()) {
+      combatReady = true;
+      return;
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    if (disposed || combatReady) return;
     warmCombat();
     combatReady = true;
   }
@@ -159,7 +165,9 @@ export function createLevelViews(deps: {
 
   // One build at a time: a second one would dispose what the first is still compiling.
   let running: Promise<void> | null = null;
-  async function build(next?: ViewFactory[]): Promise<void> {
+  let journey: Promise<void> | null = null;
+
+  async function buildUnlocked(next?: ViewFactory[]): Promise<void> {
     if (disposed) return;
     if (next && rebuilding) throw new Error('Cannot replace views during a level transition');
     while (running) {
@@ -185,6 +193,15 @@ export function createLevelViews(deps: {
       running = null;
       finished();
     }
+  }
+
+  /** External builds serialize behind any active `travel()` journey so neither races the other. */
+  async function build(next?: ViewFactory[]): Promise<void> {
+    if (disposed) return;
+    if (next && (rebuilding || journey)) throw new Error('Cannot replace views during a level transition');
+    while (journey) await journey;
+    if (disposed) return;
+    return buildUnlocked(next);
   }
 
   async function rebuild(next?: ViewFactory[]): Promise<void> {
@@ -225,7 +242,6 @@ export function createLevelViews(deps: {
   }
 
   // A second journey starts when the first has arrived, so neither changes the level under the other.
-  let journey: Promise<void> | null = null;
   async function travel(label: string, work?: () => void): Promise<void> {
     while (journey) await journey;
     if (disposed) return;
@@ -247,13 +263,12 @@ export function createLevelViews(deps: {
       if (disposed) return;
       deps.overlay?.stop();
       work?.();
-      // A reload must not undo the travel or bring the tutorial back. Building blocks the page, so save first.
-      if (work) await deps.persist().catch(reportError);
+      // Persist in parallel with view building; awaited before finish() to preserve reload durability.
+      const persisted = work ? deps.persist().catch(reportError) : Promise.resolve();
       await loadingScreen.setProgress(52, 'COMPILING MATERIALS & LIGHTING');
       if (disposed) return;
-      await build();
-      if (disposed) return;
-      await loadingScreen.setProgress(92, 'SYNCHRONIZING ENTITIES');
+      await buildUnlocked();
+      await persisted;
       if (disposed) return;
       loadingScreen.finish();
       arrive();

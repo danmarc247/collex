@@ -30,7 +30,8 @@ export function extractSector1Zone(sim: Sim): ExtractSector1ZoneResult {
     };
   }
 
-  setSector1Progress(s, s1, saveFloorCheckpoint(s1.progress, zoneId, descent.currentFloor));
+  const checkpointFloor = descent.extractionGateOpen ? 1 : descent.currentFloor;
+  setSector1Progress(s, s1, saveFloorCheckpoint(s1.progress, zoneId, checkpointFloor));
   s1.dirty = true;
   const savedFloor = getFloorCheckpoint(s1.progress, zoneId);
 

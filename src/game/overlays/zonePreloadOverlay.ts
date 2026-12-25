@@ -9,7 +9,7 @@
  * Zero-overhead no-op when `enabled === false` (e.g. `?test=1`).
  */
 import { isReducedMotion } from '../../engine/reducedMotion';
-import { createWordReveal } from './wordReveal';
+import { createWordReveal, markZonePreloadVisible } from './wordReveal';
 
 export interface ZonePreloadOverlay {
   show(destinationLabel: string, initialStatus?: string, reduceFlashing?: boolean): Promise<void>;
@@ -94,6 +94,7 @@ export function createZonePreloadOverlay(enabled: boolean, tone: () => void = ()
   }
 
   const reveal = createWordReveal(tone);
+  const visibilityToken = {};
   let disposed = false;
   let root: HTMLDivElement | null = null;
   let styleEl: HTMLStyleElement | null = null;
@@ -379,6 +380,7 @@ export function createZonePreloadOverlay(enabled: boolean, tone: () => void = ()
 
   function hideImmediately(): void {
     clearFadeTimer();
+    markZonePreloadVisible(visibilityToken, false);
     if (!root) return;
     root.classList.remove('is-fading');
     root.hidden = true;
@@ -401,6 +403,7 @@ export function createZonePreloadOverlay(enabled: boolean, tone: () => void = ()
       root.hidden = false;
       root.classList.remove('is-fading');
       root.setAttribute('data-state', 'visible');
+      markZonePreloadVisible(visibilityToken, true);
       applyStyles(root, {
         display: 'flex',
         opacity: '1',
@@ -418,8 +421,9 @@ export function createZonePreloadOverlay(enabled: boolean, tone: () => void = ()
       if (!isReducedMotion(root) && root.animate) {
         const fade = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-in-out' });
         await fade.finished.catch(() => {});
+      } else {
+        await waitFrames(2);
       }
-      await waitFrames(2);
     },
 
     async setProgress(percent: number, status?: string): Promise<void> {
@@ -440,6 +444,7 @@ export function createZonePreloadOverlay(enabled: boolean, tone: () => void = ()
 
       root.classList.add('is-fading');
       root.setAttribute('data-state', 'fading');
+      markZonePreloadVisible(visibilityToken, false);
       applyStyles(root, {
         opacity: '0',
         pointerEvents: 'none',
@@ -454,6 +459,7 @@ export function createZonePreloadOverlay(enabled: boolean, tone: () => void = ()
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      markZonePreloadVisible(visibilityToken, false);
       reveal.dispose();
       clearFadeTimer();
       for (const cancel of Array.from(activeFrameCleanups)) {

@@ -1,7 +1,8 @@
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import type { PropKind } from '../../level';
 import { Paint } from '../../world/events';
 import { lineOfSight } from '../../world/nav';
+import { Q_ENEMY_POS_BODY } from '../../world/queries';
 import { Body, Enemy, Player, Position, Velocity } from '../../world/traits';
 import { moveCircle } from '../collide';
 import { angleDiff, must, run, type SimInternal } from '../internal';
@@ -93,17 +94,27 @@ export function executeSkillActiveStep(
     }
 
     const hitRadius = body.radius + 0.75;
-    for (const e of [...sim.world.query(Enemy, Position, Body)]) {
-      const eb = e.get(Body);
-      if (!eb) continue;
-      const ep = must(e.get(Position));
-      const ex = ep.x - pos.x;
-      const ez = ep.z - pos.z;
-      const d = Math.hypot(ex, ez);
-      if (d > hitRadius + eb.radius) continue;
-      if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, ep.x, ep.z)) continue;
-      const len = d || 1;
-      applyEnemySkillHit(sim, loadout, slot, def, e, rawDamage, ex / len, ez / len, out);
+    const dashEnemies = sim.world.query(Q_ENEMY_POS_BODY);
+    if (dashEnemies.length > 0) {
+      const posStore = getStore(sim.world, Position);
+      const bodyStore = getStore(sim.world, Body);
+      for (let i = 0; i < dashEnemies.length; i++) {
+        const e = dashEnemies[i] as Entity;
+        if (!sim.world.has(e) || !e.has(Enemy) || !e.has(Body) || !e.has(Position)) continue;
+        const row = (e as number) & 0xfffff;
+        const reach = hitRadius + (bodyStore.radius[row] as number);
+        const px = posStore.x[row] as number;
+        const pz = posStore.z[row] as number;
+        const ex = px - pos.x;
+        if (Math.abs(ex) > reach) continue;
+        const ez = pz - pos.z;
+        if (Math.abs(ez) > reach) continue;
+        const d = Math.hypot(ex, ez);
+        if (d > reach) continue;
+        if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, px, pz)) continue;
+        const len = d || 1;
+        applyEnemySkillHit(sim, loadout, slot, def, e, rawDamage, ex / len, ez / len, out);
+      }
     }
     if (sim.provingBay) {
       for (const target of sim.provingBay.targets) {
@@ -133,13 +144,26 @@ export function executeSkillActiveStep(
     const dirZ = Math.cos(angle);
     const effRange = maxWallFreeRange(sim, pos.x, pos.z, dirX, dirZ, def.range);
     const targets: { e: Entity; along: number }[] = [];
-    for (const e of sim.world.query(Enemy, Position, Body)) {
-      const eb = e.get(Body);
-      if (!eb) continue;
-      const ep = must(e.get(Position));
-      const { dist, along } = distanceToRaySegment(ep.x, ep.z, pos.x, pos.z, dirX, dirZ, effRange);
-      if (dist <= eb.radius + def.arc) {
-        targets.push({ e, along });
+    const lineEnemies = sim.world.query(Q_ENEMY_POS_BODY);
+    if (lineEnemies.length > 0) {
+      const posStore = getStore(sim.world, Position);
+      const bodyStore = getStore(sim.world, Body);
+      for (let i = 0; i < lineEnemies.length; i++) {
+        const e = lineEnemies[i] as Entity;
+        const row = (e as number) & 0xfffff;
+        const ebRadius = bodyStore.radius[row] as number;
+        const { dist, along } = distanceToRaySegment(
+          posStore.x[row] as number,
+          posStore.z[row] as number,
+          pos.x,
+          pos.z,
+          dirX,
+          dirZ,
+          effRange,
+        );
+        if (dist <= ebRadius + def.arc) {
+          targets.push({ e, along });
+        }
       }
     }
     // Everything beside the hero is equally far along: the entity decides, not the order of the query.
@@ -177,21 +201,32 @@ export function executeSkillActiveStep(
     }
   }
 
-  for (const e of [...sim.world.query(Enemy, Position, Body)]) {
-    const eb = e.get(Body);
-    if (!eb) continue;
-    const ep = must(e.get(Position));
-    const dx = ep.x - pos.x;
-    const dz = ep.z - pos.z;
-    const d = Math.hypot(dx, dz);
-    if (d > def.range + eb.radius) continue;
-    if (def.arc < Math.PI * 2 && d > 1e-6) {
-      const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
-      if (da > def.arc / 2 + Math.asin(Math.min(1, eb.radius / d))) continue;
+  const areaEnemies = sim.world.query(Q_ENEMY_POS_BODY);
+  if (areaEnemies.length > 0) {
+    const posStore = getStore(sim.world, Position);
+    const bodyStore = getStore(sim.world, Body);
+    for (let i = 0; i < areaEnemies.length; i++) {
+      const e = areaEnemies[i] as Entity;
+      if (!sim.world.has(e) || !e.has(Enemy) || !e.has(Body) || !e.has(Position)) continue;
+      const row = (e as number) & 0xfffff;
+      const ebRadius = bodyStore.radius[row] as number;
+      const reach = def.range + ebRadius;
+      const px = posStore.x[row] as number;
+      const pz = posStore.z[row] as number;
+      const dx = px - pos.x;
+      if (Math.abs(dx) > reach) continue;
+      const dz = pz - pos.z;
+      if (Math.abs(dz) > reach) continue;
+      const d = Math.hypot(dx, dz);
+      if (d > reach) continue;
+      if (def.arc < Math.PI * 2 && d > 1e-6) {
+        const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
+        if (da > def.arc / 2 + Math.asin(Math.min(1, ebRadius / d))) continue;
+      }
+      if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, px, pz)) continue;
+      const len = d || 1;
+      applyEnemySkillHit(sim, loadout, slot, def, e, rawDamage, dx / len, dz / len, out);
     }
-    if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, ep.x, ep.z)) continue;
-    const len = d || 1;
-    applyEnemySkillHit(sim, loadout, slot, def, e, rawDamage, dx / len, dz / len, out);
   }
   if (sim.provingBay) {
     for (const target of sim.provingBay.targets) {

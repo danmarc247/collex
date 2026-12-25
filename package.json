@@ -42,7 +42,7 @@
     "verify:full": "npm run verify",
     "policy:check": "node scripts/run-opa.mjs check engineering/policies",
     "policy:test": "node scripts/run-opa.mjs test engineering/policies -v",
-    "verify": "npm run typecheck && npm run lint && npm run architecture:check && npm run policy:check && npm run policy:test && npm run build && COLLEX_BUNDLE_MANIFEST=node_modules/.cache/collex-build/chunks.json npm test && npm run test:browser && npm run e2e && openspec validate --all && npm run spec:trace",
+    "verify": "npm run typecheck && npm run lint && npm run architecture:check && npm run policy:check && npm run policy:test && npm run build && COLLEX_BUNDLE_MANIFEST=node_modules/.cache/collex-build/chunks.json npm test && npm run test:browser && npm run e2e && OPENSPEC_TELEMETRY=0 OPENSPEC_NO_UPDATE_CHECK=1 DO_NOT_TRACK=1 openspec validate --all && npm run spec:trace",
     "bench": "vitest bench --run",
     "assets:fetch": "node scripts/assets-fetch.mjs",
     "assets:build": "node scripts/assets-build.mjs",

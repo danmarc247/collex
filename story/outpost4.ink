@@ -14,7 +14,7 @@ They gave me a hundred and forty lamp brackets for this hall. I've been here nin
     Something's lighting the room. #speaker:k04 #line:hub4_marguerite_arrival_005
     ~ bump(trust_gaffer, 1)
     ~ learn(2)
-    It's the walls. Put your hand near one. It isn't warm. It's just not finished being white. #speaker:marguerite #line:hub4_marguerite_arrival_006
+    The walls. Put your palm an inch off one—cold drywall that's still curing white. #speaker:marguerite #line:hub4_marguerite_arrival_006
 * [Ask why she took the goggles off #line:hub4_marguerite_arrival_007]
     You're not wearing your goggles. #speaker:k04 #line:hub4_marguerite_arrival_008
     ~ bump(trust_gaffer, 2)
@@ -45,17 +45,17 @@ Eleven crates came down, and no list. I opened one to see, and it was what you'r
 
 === hub4_philippa_arrival ===
 Philippa Marrow has pinned a sheet of vellum over her window. Through it, the hall is a pencil drawing of a hall. She seems to prefer it. #speaker:stage #mood:hush #line:hub4_philippa_arrival_001
-Outpost IV. White Void, Schematic Vellum, Frost Monolith. Sign anywhere you like. It's all margin. #speaker:philippa #line:hub4_philippa_arrival_002
-One thing, before you go reading the walls. They're plans. There's a line on them that walks the way you walk. Please don't follow it. #speaker:philippa #line:hub4_philippa_arrival_003
+Outpost IV. White Void, Schematic Vellum, Frost Monolith. Sign anywhere—the whole hall is margin. #speaker:philippa #line:hub4_philippa_arrival_002
+Inspect the walls before deploying. They are floor plans, and one dotted path matches your stride. Do not walk it. #speaker:philippa #line:hub4_philippa_arrival_003
 * [Ask who drew the plans #line:hub4_philippa_arrival_004]
     Who drew them? #speaker:k04 #line:hub4_philippa_arrival_005
     ~ bump(trust_supervisor, 1)
     ~ learn(2)
-    A department. And every night at four oh four, somebody corrects the department. I'm afraid his are better. #speaker:philippa #line:hub4_philippa_arrival_006
+    A department. Every night at 04:04 someone revises their drafts. His revisions are superior. #speaker:philippa #line:hub4_philippa_arrival_006
 * [Ask what the line is for #line:hub4_philippa_arrival_007]
     Why am I on a wall? #speaker:k04 #line:hub4_philippa_arrival_008
     ~ learn(3)
-    I hoped they'd drawn it after you had walked it. But the paper's eleven years old, and you aren't. #speaker:philippa #line:hub4_philippa_arrival_009
+    I hoped they traced it after you walked it. The paper is eleven years old. You are not. #speaker:philippa #line:hub4_philippa_arrival_009
 * [Sign and deploy #line:hub4_philippa_arrival_010]
     I'll sign. White Void. #speaker:k04 #line:hub4_philippa_arrival_011
     There. Bring back anything with a date on it. And yourself. #speaker:philippa #sfx:stamp #line:hub4_philippa_arrival_012
@@ -64,7 +64,7 @@ One thing, before you go reading the walls. They're plans. There's a line on the
 === hub4_marguerite_void_clear ===
 Marguerite turns a piece of Alabaster Coral over in her palm. It weighs less than the glove holding it. #speaker:stage #line:hub4_marguerite_void_clear_001
 It grew in there. No water, no light, no floor I'd put my name to. And look at it. #speaker:marguerite #line:hub4_marguerite_void_clear_002
-I ran your visor back. There's six minutes with nothing on it. No wall, no edge, no you. Then this. As if it was the first thing anybody'd bothered to finish. #speaker:marguerite #line:hub4_marguerite_void_clear_003
+Ran your visor back. Six minutes of blank white—no wall, no floor, no you—then this coral. #speaker:marguerite #line:hub4_marguerite_void_clear_003
 * [Ask what was there before #line:hub4_marguerite_void_clear_004]
     What was it, before the coral? #speaker:k04 #line:hub4_marguerite_void_clear_005
     ~ learn(4)
@@ -104,36 +104,36 @@ There's no forge mark, no grain. Nobody made this and painted it. Somebody just 
 
 === hub4_philippa_void_clear ===
 Philippa stamps the first box. The stamp leaves the only black mark in the hall, and both of you look at it. #speaker:stage #sfx:stamp #line:hub4_philippa_void_clear_001
-That's White Void. Next is Compass Vector, in Schematic Vellum. It draws the line you're about to run along, and then it comes down it. #speaker:philippa #line:hub4_philippa_void_clear_002
-I've been comparing the blue handwriting with everybody in the building. Forty staff. Pell twice, he was so nervous. #speaker:philippa #line:hub4_philippa_void_clear_003
+White Void cleared. Compass Vector holds Schematic Vellum next—it plots your vector, then charges straight down it. #speaker:philippa #line:hub4_philippa_void_clear_002
+I compared the blue handwriting against all forty staff. Pell wrote two samples; his hand shook. #speaker:philippa #line:hub4_philippa_void_clear_003
 * [Ask whether anyone matched #line:hub4_philippa_void_clear_004]
     Who matched? #speaker:k04 #line:hub4_philippa_void_clear_005
     ~ learn(3)
     {
     - seen ? ch14:
-    You know who. I just wanted to be able to say that I'd looked at everybody else first. #speaker:philippa #line:hub4_philippa_void_clear_006
+    You know whose hand it is. I merely verified every other name on the roster first. #speaker:philippa #line:hub4_philippa_void_clear_006
     - else:
-    Nobody on the staff. I'd like you to notice how carefully I said that. #speaker:philippa #line:hub4_philippa_void_clear_007
+    Nobody on the payroll. Note the exact wording. #speaker:philippa #line:hub4_philippa_void_clear_007
     }
 * [Ask what the corrections say #line:hub4_philippa_void_clear_008]
     What does he change? #speaker:k04 #line:hub4_philippa_void_clear_009
     ~ bump(trust_supervisor, 1)
     ~ learn(2)
-    Doors. He keeps adding doors. In the morning they're walls again, and that night he puts them back. #speaker:philippa #line:hub4_philippa_void_clear_010
+    Doors. He adds doors at night; by morning they are plastered shut, and he drafts them back. #speaker:philippa #line:hub4_philippa_void_clear_010
 * [Deploy to Schematic Vellum #line:hub4_philippa_void_clear_011]
     Send me to Schematic Vellum. #speaker:k04 #line:hub4_philippa_void_clear_012
-    It's on your visor. Don't run in a straight line, will you? It does so like a straight line. #speaker:philippa #line:hub4_philippa_void_clear_013
+    Queued on your visor. Break your line; it tracks straight runs. #speaker:philippa #line:hub4_philippa_void_clear_013
 - -> DONE
 
 === hub4_teddy_vellum_clear ===
 Teddy Vasquez-Moll has taken off one shoe and is holding it to his ear. #speaker:stage #mood:hush #line:hub4_teddy_vellum_clear_001
-Sorry. There's no sound in this hall, none. I was checking it wasn't me. #speaker:teddy #line:hub4_teddy_vellum_clear_002
+Wait—hear that? Dead air. No reverb at all. Checked my ears twice. #speaker:teddy #line:hub4_teddy_vellum_clear_002
 I put your Vellum recording next to the plan on the wall. Footsteps, breathing, every swing. They're all written there. It's forty milliseconds ahead of you. #speaker:teddy #line:hub4_teddy_vellum_clear_003
 * [Ask what happens if you stop #line:hub4_teddy_vellum_clear_004]
     And when I stood still? #speaker:k04 #line:hub4_teddy_vellum_clear_005
     ~ bump(trust_dubbing, 1)
     ~ learn(4)
-    You stood by the north door for eleven seconds. The line goes on a bit without you, and then it stops. I think it was waiting. I felt a bit sorry for it. #speaker:teddy #line:hub4_teddy_vellum_clear_006
+    Eleven seconds still by the north door. The plotted trace kept advancing half a second, then stalled out. #speaker:teddy #line:hub4_teddy_vellum_clear_006
 * [Ask for the recording #line:hub4_teddy_vellum_clear_007]
     Take it off their line. #speaker:k04 #line:hub4_teddy_vellum_clear_008
     ~ bump(trust_dubbing, 2)
@@ -167,27 +167,27 @@ It's a graph. Up the side, how bored you are. Along the bottom, minutes. And whe
 
 === hub4_philippa_vellum_clear ===
 Philippa has moved the stamp to the far side of the desk, where she would have to stand up to reach it. #speaker:stage #mood:hush #line:hub4_philippa_vellum_clear_001
-That's two. Frost Monolith's the last. There's the Gold-Veined Monolith in the middle, and somebody saw Ink Colossus behind it, drying. #speaker:philippa #line:hub4_philippa_vellum_clear_002
+Two down. Frost Monolith remains—Gold-Veined Monolith in center bay, Ink Colossus curing behind it. #speaker:philippa #line:hub4_philippa_vellum_clear_002
 {
 - seen ? ch14:
-    I went and found that order I told you about, Standing Order Zero. It's on the wall in Vellum, full size. They built the whole place round it, and then somebody hung a coat rack in front. #speaker:philippa #line:hub4_philippa_vellum_clear_003
+    Found Standing Order Zero inked full-scale on the Vellum wall. The whole facility was drafted around it, then hidden behind a coat rack. #speaker:philippa #line:hub4_philippa_vellum_clear_003
 - else:
-    I've found an order in the drawings. Number zero. It's the first thing anybody wrote here, and it's about what happens if you stop. I'd rather tell you sitting down, when you've time. #speaker:philippa #line:hub4_philippa_vellum_clear_004
+    Found Order Zero in the blueprints—the first clause ever filed here, governing what happens when you stop. Read it sitting down. #speaker:philippa #line:hub4_philippa_vellum_clear_004
 }
 * [Ask for the number again #line:hub4_philippa_vellum_clear_005]
     Standing Order Zero. #speaker:k04 #line:hub4_philippa_vellum_clear_006
     ~ heard_standing_order = true
     ~ bump(trust_supervisor, 1)
     ~ learn(4)
-    If you stop, everything stops, and waits to be told what to do. There's a line for the name of whoever tells it. It's blank. It's always been blank. #speaker:philippa #line:hub4_philippa_vellum_clear_007
+    If you stop, the grid halts and awaits direction. The signatory line has always been blank. #speaker:philippa #line:hub4_philippa_vellum_clear_007
 * [Ask why she moved the stamp #line:hub4_philippa_vellum_clear_008]
     You've moved the stamp. #speaker:k04 #line:hub4_philippa_vellum_clear_009
     ~ bump(trust_supervisor, 2)
     ~ learn(2)
-    I stamp before I think. I wanted to see what I'd say if I had to walk round the desk first. #speaker:philippa #line:hub4_philippa_vellum_clear_010
+    I stamp by reflex. Walking around the desk buys three seconds to think. #speaker:philippa #line:hub4_philippa_vellum_clear_010
 * [Deploy to Frost Monolith #line:hub4_philippa_vellum_clear_011]
     Frost Monolith. Open it. #speaker:k04 #line:hub4_philippa_vellum_clear_012
-    Put something warm on. It's real cold in there. I'd swear to that, and I wouldn't to much else in Sector IV. #speaker:philippa #line:hub4_philippa_vellum_clear_013
+    Check your thermal liner. The cold in Frost Monolith is genuine. #speaker:philippa #line:hub4_philippa_vellum_clear_013
 - -> DONE
 
 === hub4_sunil_frost_clear ===
@@ -310,7 +310,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 {shuffle:
 - Have what you like, and if anybody asks, you were very rude to me. #speaker:merchant #line:greet_bleach_merchant_015
 - I dreamt it was raining and I was selling umbrellas. That's all that happened. I gave people their change. #speaker:merchant #line:greet_bleach_merchant_016
-- Come back when it's over. Not to buy anything. I'd just like to see you walk in and not know why. #speaker:merchant #line:greet_bleach_merchant_017
+- Come back when it's over—empty-handed, no requisition, just walk in and browse. #speaker:merchant #line:greet_bleach_merchant_017
 }
 -> DONE
 
@@ -342,7 +342,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 
 = bleach_marguerite_deaths
 {shuffle:
-- {deaths} falls. You go down on the left now, like I showed you. It's a good fall. I'm sorry I taught it to you. #speaker:marguerite #line:greet_bleach_gaffer_004
+- {deaths} falls. Left shoulder first now—clean mechanics. You actually listened. #speaker:marguerite #line:greet_bleach_gaffer_004
 - You're back. The visor still had the last thing you saw on it. I've wiped it. You didn't need that. #speaker:marguerite #line:greet_bleach_gaffer_005
 }
 -> DONE
@@ -373,7 +373,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 
 = g3
 {shuffle:
-- I always wanted to put all the lights on, just once, and see how big it was. Well, here we are. It isn't very big. #speaker:marguerite #line:greet_bleach_gaffer_015
+- Always wondered how big this place looked with every floodlight killed. Turns out, cramped. #speaker:marguerite #line:greet_bleach_gaffer_015
 - You look better in plain light, K-04. Most people do. #speaker:marguerite #line:greet_bleach_gaffer_016
 - When it goes dark, that'll be me. I'll do it slowly, so you've time to look at everything. #speaker:marguerite #line:greet_bleach_gaffer_017
 }
@@ -399,48 +399,48 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 
 = bleach_philippa_slip
 {shuffle:
-- There was a door in the south wall at breakfast. Blue pencil. I had time to put my hand on it. #speaker:philippa #line:greet_bleach_supervisor_001
-- Today's plan says that you come in, we talk, and you go. It doesn't say about what. I was so pleased, I put the kettle on. #speaker:philippa #line:greet_bleach_supervisor_002
-- Four oh four. The desk lamp went on by itself again. I don't look round any more. I just leave the good paper out. #speaker:philippa #line:greet_bleach_supervisor_003
+- There was a door in the south wall at breakfast, drafted in blue pencil. I touched the handle before it vanished. #speaker:philippa #line:greet_bleach_supervisor_001
+- Today's schedule states you enter, speak, and depart. No topic listed. I put the kettle on. #speaker:philippa #line:greet_bleach_supervisor_002
+- 04:04. The desk lamp clicked on by itself. I leave clean sheets ready now. #speaker:philippa #line:greet_bleach_supervisor_003
 }
 -> DONE
 
 = bleach_philippa_friction
 {shuffle:
-- Friction {friction}. On this plan they've drawn it as a crack. It goes right through the building. I rather admired it. #speaker:philippa #line:greet_bleach_supervisor_004
-- At {friction} I ought to report you. But the form's white on white, and I can't find where it starts. #speaker:philippa #line:greet_bleach_supervisor_005
+- Friction {friction}. They drafted it as a hairline fracture right through the main truss. #speaker:philippa #line:greet_bleach_supervisor_004
+- At {friction} regulations require a report. The form is white ink on white stock. #speaker:philippa #line:greet_bleach_supervisor_005
 }
 -> DONE
 
 = g0
 {shuffle:
-- Next. Oh, I'm sorry, that's habit. There's never anybody behind you. #speaker:philippa #sfx:stamp #line:greet_bleach_supervisor_006
-- If you can't see the sheet, use your thumb. The part that stands up is the orders. #speaker:philippa #line:greet_bleach_supervisor_007
-- Please don't write on the walls. I'm told it counts. #speaker:philippa #line:greet_bleach_supervisor_008
+- Next. Habit—there is nobody behind you. #speaker:philippa #sfx:stamp #line:greet_bleach_supervisor_006
+- Run your thumb over the paper. The embossed lines are your orders. #speaker:philippa #line:greet_bleach_supervisor_007
+- Do not mark the walls. Every pencil stroke is audited. #speaker:philippa #line:greet_bleach_supervisor_008
 }
 -> DONE
 
 = g1
 {shuffle:
-- White Void, Vellum, Frost. I used to file them by how dangerous they were. Now it's by how finished. #speaker:philippa #line:greet_bleach_supervisor_009
-- I've two copies of this conversation, and they don't agree on who speaks first. Shall it be me? #speaker:philippa #line:greet_bleach_supervisor_010
-- Mind that end of the desk. They haven't drawn it all the way yet. I lost a pen there. #speaker:philippa #line:greet_bleach_supervisor_011
+- White Void, Vellum, Frost. I used to file zones by hazard rating; now by how finished the walls are. #speaker:philippa #line:greet_bleach_supervisor_009
+- I hold two copies of this exchange; they disagree on who speaks first. I will begin. #speaker:philippa #line:greet_bleach_supervisor_010
+- Mind the far edge of the desk. Unfinished drafting—I lost a pen off it. #speaker:philippa #line:greet_bleach_supervisor_011
 }
 -> DONE
 
 = g2
 {shuffle:
-- Sit down. I'm making a list of the things in here that nobody planned. There's a coffee ring, and there's you being late. #speaker:philippa #line:greet_bleach_supervisor_012
-- I used to straighten your margins for you. I shouldn't have. I'm sorry. #speaker:philippa #line:greet_bleach_supervisor_013
-- Continuity rang to ask what colour the hall is. I said it was waiting. #speaker:philippa #line:greet_bleach_supervisor_014
+- Sit down. I am listing unscheduled events: one coffee ring, and your late arrival. #speaker:philippa #line:greet_bleach_supervisor_012
+- I used to square your margins for you. I stopped. #speaker:philippa #line:greet_bleach_supervisor_013
+- Continuity rang to ask what colour the hall is. I reported it as unpainted. #speaker:philippa #line:greet_bleach_supervisor_014
 }
 -> DONE
 
 = g3
 {shuffle:
-- I've left the last box empty on every sheet since you came. They only look at the total. Nobody's ever asked. #speaker:philippa #line:greet_bleach_supervisor_015
-- If you forget all this, it's in the drawer. If you forget about the drawer, I'll be sitting behind it. #speaker:philippa #line:greet_bleach_supervisor_016
-- You can just sit here. I've an hour, and I haven't told anyone about it. #speaker:philippa #line:greet_bleach_supervisor_017
+- I have left the final box blank on every sheet since you arrived. Central checks only the sum. #speaker:philippa #line:greet_bleach_supervisor_015
+- Should you forget this, it rests in the drawer. Should you forget the drawer, I am behind it. #speaker:philippa #line:greet_bleach_supervisor_016
+- Sit. I have an unscheduled hour. #speaker:philippa #line:greet_bleach_supervisor_017
 }
 -> DONE
 
@@ -559,7 +559,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 {shuffle:
 - {has_umbrella:Wooden handle. Nobody ordered it, nobody signed. I dusted it every week for four years. Now you've got it, and on Fridays I dust the drawer.|One umbrella. Wooden handle. Nobody ordered it, nobody signed. I've dusted it every week for four years. There. Now you know what's in the drawer.} #speaker:odalys #line:greet_bleach_proptable_015
 - {has_umbrella:I didn't give it to you to fight with. It's to stand under.|I won't give it to you to fight with. I will give it to you to stand under.} #speaker:odalys #line:greet_bleach_proptable_016
-- I used to count so I wouldn't have to think. When you're here I lose my place. I don't mind it. #speaker:odalys #line:greet_bleach_proptable_017
+- Missed bolt nineteen when you walked in. Usually I catch a loose collar from the doorway. #speaker:odalys #line:greet_bleach_proptable_017
 }
 -> DONE
 
@@ -585,7 +585,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 {shuffle:
 - I found where they keep the rain. It's a wheel of tape, as big as a table. There's a scratch every fourteen seconds. You know the one. #speaker:teddy #line:greet_bleach_dubbing_001
 - Nobody drew any sound in here. So anything you can hear, we brought with us. That's your sleeve. #speaker:teddy #line:greet_bleach_dubbing_002
-- I slowed the hiss down to half. It's somebody breathing in, as if they're about to speak. I waited. They don't. #speaker:teddy #line:greet_bleach_dubbing_003
+- Slowed the tape hiss to half speed. Someone draws a sharp breath, holds it, never exhales. #speaker:teddy #line:greet_bleach_dubbing_003
 }
 -> DONE
 
@@ -623,7 +623,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 = g3
 {shuffle:
 - There's a second laugh on my tapes. The first one was his. I think this one's yours. I don't know when it's from. #speaker:teddy #line:greet_bleach_dubbing_015
-- When you go down, leave your radio on, if you can stand it. Not for them. I'd like to know when it stops raining. #speaker:teddy #line:greet_bleach_dubbing_016
+- Leave your collar mic live when you drop—I want the moment the rain stops on tape. #speaker:teddy #line:greet_bleach_dubbing_016
 - Say something they wouldn't have written. Go on, there's no rush. No, that's it. That's already it. #speaker:teddy #line:greet_bleach_dubbing_017
 }
 -> DONE
@@ -696,7 +696,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 
 === intercom_sector4_frost
 {shuffle:
-- Relay FM-12, Frost Monolith. This cold isn't one of ours. We're sorry. We don't know whose it is. Keep moving. #speaker:intercom #line:intercom_sector4_frost_001
+- Relay FM-12, Frost Monolith. Unscheduled thermal drop—source unknown. Keep moving. #speaker:intercom #line:intercom_sector4_frost_001
 - The Cryo-Lock Wardens pulse when they breathe out. If your joints start to go slow, don't fight it. Roll. #speaker:intercom #line:intercom_sector4_frost_002
 - The Monochrome Auditors draw power off anyone near them. They'll hand you a receipt. #speaker:intercom #line:intercom_sector4_frost_003
 - The Gold-Veined Monolith's moving. The gold's where it broke last time. It'll break there again. #speaker:intercom #line:intercom_sector4_frost_004
@@ -705,7 +705,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 
 === intercom_sector4_colossus
 {shuffle:
-- Ink Colossus is up, and it's still wet. It runs downhill. I'm sorry, K-04, you're downhill. #speaker:intercom #line:intercom_sector4_colossus_001
+- Ink Colossus is up, still wet, and gravity pulls downhill. You're downhill, K-04. #speaker:intercom #line:intercom_sector4_colossus_001
 - The charge is climbing. When the whole room goes white, be behind something black. Pick it now. #speaker:intercom #line:intercom_sector4_colossus_002
 - They made the Colossus out of all the lines they'd crossed out. Some were yours. #speaker:intercom #line:intercom_sector4_colossus_003
 }

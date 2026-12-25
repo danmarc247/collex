@@ -4,7 +4,7 @@
  * affixes and the helpers of the zone bosses. Movement and basic attacks stay with `enemies.ts`;
  * the finale boss has its own module.
  */
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import {
   ACT5_ENEMY_ROSTER,
   ACT5_ZONE_BOSS_IDS,
@@ -23,10 +23,11 @@ import {
 } from '../enemies';
 import type { EnemyKind } from '../level';
 import { lineOfSight } from '../world/nav';
+import { Q_ENEMY_POS_HEALTH } from '../world/queries';
 import type { Sim } from '../world/sim';
 import { Body, Clock, Enemy, Health, Player, Position } from '../world/traits';
 import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
-import { type AilmentId, applyAilmentBuildup } from './ailments';
+import { applyAilmentBuildup } from './ailments';
 import { BARRAGE_WARN_STEPS, type BarrageState, stepBarrage } from './arbiterBarrage';
 import { type BossPhase, resolveBossPhaseFromRatio } from './bossChoreography';
 import { circleFree, moveCircle } from './collide';
@@ -41,11 +42,12 @@ import {
   type Blast,
   canSpend,
   createBudget,
-  deadElite,
+  reflectPlayerAilments,
+  SECTOR_PLAYER_AILMENT,
   spend,
   stepBlasts,
   summonAround,
-  warnBlast,
+  warnDeadEliteBlast,
 } from './sectorBehaviourKit';
 
 const mechanic = <K extends Act5EnemyKind, M extends string>(kind: K, id: M) => {
@@ -102,7 +104,7 @@ const BODY: Record<Act5EnemyKind, EnemyKind> = {
 const ZONE_BOSS = Object.fromEntries(
   ACT5_ZONE_BOSS_IDS.map((id) => [ACT5_ZONE_BOSS_SPECS[id].tilesetId, ACT5_ZONE_BOSS_SPECS[id]]),
 ) as Record<Sector5Zone, Act5ZoneBossSpec>;
-const PLAYER_AILMENT = { thermal_burn: 'burn', arc_shock: 'shock', corrosive_acid: 'poison' } as const;
+const PLAYER_AILMENT = SECTOR_PLAYER_AILMENT;
 
 /** A warned ability: it hits the spot it was aimed at, not where the player is later. */
 interface Aim {
@@ -157,10 +159,10 @@ const isSector5Zone = (id: string | undefined): id is Sector5Zone =>
   (SECTOR5_ZONES as readonly (string | undefined)[]).includes(id);
 
 /** State of the current Sector V zone, or undefined elsewhere. For the view, the HUD and tests. */
-export function readSector5Behaviours(sim: Sim): Sector5Behaviours | undefined {
+export const readSector5Behaviours = (sim: Sim): Sector5Behaviours | undefined => {
   const s = byWorld.get(sim.world);
   return s?.level === sim.level ? s : undefined;
-}
+};
 
 /** Test and debug seam: replaces an enemy's affix. */
 export function forceSector5Affix(sim: Sim, e: Entity, affix: string): void {
@@ -213,7 +215,51 @@ export function stepSector5Behaviours(simIn: Sim): void {
   }
   forgetDead(sim, s);
   const tick = must(sim.world.get(Clock)).tick;
-  for (const e of [...sim.world.query(Enemy, Position, Health)]) stepEnemy(sim, s, e, tick);
+  const enemies = sim.world.query(Q_ENEMY_POS_HEALTH);
+  if (enemies.length > 0) {
+    const enemyStore = getStore(sim.world, Enemy);
+    const healthStore = getStore(sim.world, Health);
+    const posStore = getStore(sim.world, Position);
+    let playerDead = !sim.player?.has(Position) || run(sim.world).flow === 'dead';
+    const pRow = sim.player ? (sim.player as number) & 0xfffff : -1;
+    const pp: Spot = { x: 0, z: 0 };
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i] as Entity;
+      const row = (e as number) & 0xfffff;
+      const kind = enemyStore.kind[row] as EnemyKind;
+      const level = enemyStore.level[row] as number;
+      const hp = healthStore.hp[row] as number;
+      const maxHp = healthStore.max[row] as number;
+      const st = s.enemies.get(e) ?? track(sim, s, e, kind, level, hp, maxHp);
+      if (enemyStore.elite[row] && !st.affix)
+        setAffix(st, rollAct5EliteAffix(s.level.seed + s.seen, s.zoneId), maxHp);
+      st.x = posStore.x[row] as number;
+      st.z = posStore.z[row] as number;
+      st.level = level;
+      if (st.cooldown > 0) st.cooldown--;
+      if (st.blinkCooldown > 0) st.blinkCooldown--;
+      if (!enemyStore.awake[row] || hp <= 0) continue;
+      stepShield(sim, e, st);
+      if (playerDead) continue;
+      pp.x = posStore.x[pRow] as number;
+      pp.z = posStore.z[pRow] as number;
+      const state = enemyStore.state[row];
+      if (state === 'stagger' || state === 'frozen') {
+        if (st.tether || st.pounce) stopMarkedAbilities(sim, e);
+        st.tether = null;
+        st.pounce = null;
+      } else if (st.archetype === 'synaptic_weaver') stepWeaver(sim, s, e, st, pp, tick);
+      else if (st.archetype === 'void_fracture_hound') {
+        const wasLeaping = st.pounce !== null && st.pounce.steps <= 1;
+        stepHound(sim, s, e, st, pp, tick);
+        if (wasLeaping) playerDead = run(sim.world).flow === 'dead';
+      }
+      if (kind === 'understudy') stepBoss(sim, s, e, st, hp, maxHp);
+      const ail = st.affix?.ailment;
+      if (ail && Math.hypot(pp.x - st.x, pp.z - st.z) <= ail.proximityRange)
+        applyAilmentBuildup(sim, PLAYER_AILMENT[ail.kind], ail.proximityBuildupPerStep, st.affix?.id, e);
+    }
+  }
   s.blasts = stepBlasts(sim, s.blasts);
   stepLateZoneHazards(sim);
 }
@@ -224,8 +270,9 @@ function track(
   e: Entity,
   kind: EnemyKind,
   level: number,
+  hp: number,
+  maxHp: number,
 ): Sector5EnemyState {
-  const h = must(e.get(Health));
   const st: Sector5EnemyState = {
     archetype: ARCHETYPE[kind] ?? null,
     kind,
@@ -245,49 +292,18 @@ function track(
     barrageAim: null,
     barrageIn: 0,
     barrageWarnSteps: BARRAGE_WARN_STEPS,
-    bossPhase: resolveBossPhaseFromRatio(h.hp / Math.max(1, h.max)),
+    bossPhase: resolveBossPhaseFromRatio(hp / Math.max(1, maxHp)),
     x: 0,
     z: 0,
     level,
   };
-  setAffix(st, null, h.max);
+  setAffix(st, null, maxHp);
   s.seen++;
   s.enemies.set(e, st);
   return st;
 }
 
 type Spot = { x: number; z: number };
-
-function stepEnemy(sim: SimInternal, s: Sector5Behaviours, e: Entity, tick: number): void {
-  const E = must(e.get(Enemy));
-  const h = must(e.get(Health));
-  const pos = must(e.get(Position));
-  const st = s.enemies.get(e) ?? track(sim, s, e, E.kind, E.level);
-  // Friction can promote an enemy to elite after it spawned.
-  if (E.elite && !st.affix) setAffix(st, rollAct5EliteAffix(s.level.seed + s.seen, s.zoneId), h.max);
-  st.x = pos.x;
-  st.z = pos.z;
-  st.level = E.level;
-  if (st.cooldown > 0) st.cooldown--;
-  if (st.blinkCooldown > 0) st.blinkCooldown--;
-  if (!E.awake || h.hp <= 0) return;
-  stepShield(sim, e, st);
-
-  const pp = sim.player?.get(Position);
-  if (!pp || run(sim.world).flow === 'dead') return;
-  if (E.state === 'stagger' || E.state === 'frozen') {
-    // a stagger breaks a warned tether or pounce
-    if (st.tether || st.pounce) stopMarkedAbilities(sim, e);
-    st.tether = null;
-    st.pounce = null;
-  } else if (st.archetype === 'synaptic_weaver') stepWeaver(sim, s, e, st, pp, tick);
-  else if (st.archetype === 'void_fracture_hound') stepHound(sim, s, e, st, pp, tick);
-  if (E.kind === 'understudy') stepBoss(sim, s, e, st, h);
-
-  const ailment = st.affix?.ailment;
-  if (ailment && Math.hypot(pp.x - st.x, pp.z - st.z) <= ailment.proximityRange)
-    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id, e);
-}
 
 // --- Synaptic Weaver ---------------------------------------------------------------------------
 
@@ -321,8 +337,7 @@ function stepWeaver(
   const def = ACT5_ENEMY_ROSTER.synaptic_weaver;
   const dist = Math.hypot(pp.x - st.x, pp.z - st.z);
   if (st.cooldown > 0 || dist > def.aggroRadius || !canSpend(s.tethers, tick)) return;
-  const far = dist > TETHER.blinkTriggerDistanceMeters;
-  if (far) {
+  if (dist > TETHER.blinkTriggerDistanceMeters) {
     if (st.blinkCooldown > 0) return;
     const radius = e.get(Body)?.radius ?? 0.5;
     const landing = [st.flank, -st.flank as 1 | -1]
@@ -495,9 +510,10 @@ function stepBoss(
   s: Sector5Behaviours,
   e: Entity,
   st: Sector5EnemyState,
-  h: { hp: number; max: number },
+  hp: number,
+  maxHp: number,
 ): void {
-  const phase = resolveBossPhaseFromRatio(h.hp / Math.max(1, h.max));
+  const phase = resolveBossPhaseFromRatio(hp / Math.max(1, maxHp));
   if (phase <= st.bossPhase) return;
   const spec = ZONE_BOSS[s.zoneId];
   const count = spec.summonCount * (phase - st.bossPhase);
@@ -509,21 +525,7 @@ function forgetDead(sim: SimInternal, s: Sector5Behaviours): void {
   for (const [e, st] of s.enemies) {
     if (sim.world.has(e) && e.has(Enemy)) continue;
     s.enemies.delete(e);
-    if (!st.affix || st.affix.deathExplosionRadius <= 0) continue;
-    warnBlast(
-      sim,
-      s.blasts,
-      { entity: e, kind: st.kind },
-      {
-        x: st.x,
-        z: st.z,
-        radius: st.affix.deathExplosionRadius,
-        damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
-        level: st.level,
-        warnSteps: SECTOR5_BEHAVIOUR.deathBlastSteps,
-        source: deadElite(st),
-      },
-    );
+    warnDeadEliteBlast(sim, s.blasts, e, st, st.affix, SECTOR5_BEHAVIOUR.deathBlastSteps);
   }
 }
 
@@ -534,13 +536,7 @@ registerCombatHooks({
 
   enemyImmune(sim, e, ailments) {
     const affix = readSector5Behaviours(sim)?.enemies.get(e)?.affix;
-    if (affix && affix.anomalyReflectRatio > 0 && ailments) {
-      for (const [id, amount] of Object.entries(ailments)) {
-        // The player has no cryo ailment.
-        if (id === 'cryo' || !amount) continue;
-        applyAilmentBuildup(sim, id as AilmentId, amount * affix.anomalyReflectRatio, affix.id, e);
-      }
-    }
+    if (affix) reflectPlayerAilments(sim, ailments, affix.anomalyReflectRatio, affix.id, e);
     return false;
   },
 
@@ -594,7 +590,7 @@ registerCombatHooks({
     const s = readSector5Behaviours(sim);
     if (!s) return 1;
     const affix = source ? s.enemies.get(source)?.affix : null;
-    if (affix?.ailment)
+    if (affix?.ailment) {
       applyAilmentBuildup(
         sim,
         PLAYER_AILMENT[affix.ailment.kind],
@@ -602,6 +598,7 @@ registerCombatHooks({
         affix.id,
         source ?? undefined,
       );
+    }
     return 1 + SECTOR5_BEHAVIOUR.anomalyDamagePct * s.anomalyStacks;
   },
 });

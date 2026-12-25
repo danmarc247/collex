@@ -297,38 +297,68 @@ export function rollEnemySpawnLevel(input: RollEnemySpawnLevelInput): RollEnemyS
   };
 }
 
+export interface MutableNameplateBox {
+  id: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  priority: number;
+}
+
+function compareNameplateBoxes(a: NameplateBox, b: NameplateBox): number {
+  if (b.priority !== a.priority) return b.priority - a.priority;
+  if (a.y !== b.y) return a.y - b.y;
+  if (a.x !== b.x) return a.x - b.x;
+  return a.id - b.id;
+}
+
 /**
- * Deterministically sorts nameplate boxes by descending priority, caps to `maxVisible`,
- * and runs a 2-pass vertical AABB separation so overlapping labels stack cleanly without chaos.
+ * In-place, zero-allocation variant of `deoverlapNameplates`: writes the priority-sorted,
+ * vertically separated visible boxes directly into `out` (reusing existing elements in `out`).
  */
-export function deoverlapNameplates(boxes: readonly NameplateBox[], maxVisible = 12): NameplateBox[] {
+export function deoverlapNameplatesInto(
+  boxes: readonly NameplateBox[],
+  maxVisible = 12,
+  out: MutableNameplateBox[] = [],
+  pool: MutableNameplateBox[] = [],
+): MutableNameplateBox[] {
   const cap = Number.isFinite(maxVisible) ? Math.max(0, Math.floor(maxVisible)) : 12;
-  if (cap === 0 || boxes.length === 0) return [];
+  out.length = 0;
+  if (cap === 0 || boxes.length === 0) return out;
 
-  const sorted = boxes
-    .map((b) => ({
-      id: b.id,
-      x: Number.isFinite(b.x) ? b.x : 0,
-      y: Number.isFinite(b.y) ? b.y : 0,
-      w: Number.isFinite(b.w) ? Math.max(0, b.w) : 0,
-      h: Number.isFinite(b.h) ? Math.max(0, b.h) : 0,
-      priority: Number.isFinite(b.priority) ? b.priority : 0,
-    }))
-    .sort((a, b) => {
-      if (b.priority !== a.priority) return b.priority - a.priority;
-      if (a.y !== b.y) return a.y - b.y;
-      if (a.x !== b.x) return a.x - b.x;
-      return a.id - b.id;
-    });
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    if (!b) continue;
+    let slot = pool[i];
+    const x = Number.isFinite(b.x) ? b.x : 0;
+    const y = Number.isFinite(b.y) ? b.y : 0;
+    const w = Number.isFinite(b.w) ? Math.max(0, b.w) : 0;
+    const h = Number.isFinite(b.h) ? Math.max(0, b.h) : 0;
+    const priority = Number.isFinite(b.priority) ? b.priority : 0;
+    if (!slot) {
+      slot = { id: b.id, x, y, w, h, priority };
+      pool[i] = slot;
+    } else {
+      slot.id = b.id;
+      slot.x = x;
+      slot.y = y;
+      slot.w = w;
+      slot.h = h;
+      slot.priority = priority;
+    }
+    out.push(slot);
+  }
 
-  const selected = sorted.slice(0, cap);
+  out.sort(compareNameplateBoxes);
+  if (out.length > cap) out.length = cap;
 
   for (let pass = 0; pass < 2; pass++) {
-    for (let i = 1; i < selected.length; i++) {
-      const cur = selected[i];
+    for (let i = 1; i < out.length; i++) {
+      const cur = out[i];
       if (!cur) continue;
       for (let k = 0; k < i; k++) {
-        const other = selected[k];
+        const other = out[k];
         if (!other) continue;
         const horizOverlap = cur.x < other.x + other.w && cur.x + cur.w > other.x;
         if (!horizOverlap) continue;
@@ -350,5 +380,20 @@ export function deoverlapNameplates(boxes: readonly NameplateBox[], maxVisible =
     }
   }
 
-  return selected;
+  return out;
+}
+
+/**
+ * Deterministically sorts nameplate boxes by descending priority, caps to `maxVisible`,
+ * and runs a 2-pass vertical AABB separation so overlapping labels stack cleanly without chaos.
+ * When `out` is supplied, writes in-place without allocating new arrays or box objects.
+ */
+export function deoverlapNameplates(
+  boxes: readonly NameplateBox[],
+  maxVisible = 12,
+  out?: MutableNameplateBox[],
+  pool?: MutableNameplateBox[],
+): NameplateBox[] {
+  if (out) return deoverlapNameplatesInto(boxes, maxVisible, out, pool);
+  return deoverlapNameplatesInto(boxes, maxVisible, [], []);
 }

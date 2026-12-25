@@ -149,6 +149,13 @@ function projectHudSnapshot(sim: Sim, options?: LocalSimTransportOptions): HudRe
  */
 export function createLocalSimTransport(sim: Sim, options?: LocalSimTransportOptions): SimTransport {
   const pendingCommands: Command[] = [];
+  const commandBuf: Command[] = [];
+  const eventsBuf: SimEvent[] = [];
+  const tickOut: { events: readonly SimEvent[]; targetCleared: boolean } = {
+    events: EMPTY_EVENTS,
+    targetCleared: false,
+  };
+  let inputScratch: Actions | null = null;
   let disposed = false;
   let transactionId = 0;
 
@@ -184,15 +191,32 @@ export function createLocalSimTransport(sim: Sim, options?: LocalSimTransportOpt
     },
 
     advance(actions, dt) {
-      if (disposed) return { events: EMPTY_EVENTS, targetCleared: false };
-      const commands = pendingCommands.splice(0);
-      commands.push(...actions.commands);
-      const input = { ...actions, commands };
-      step(sim, input, dt);
-      return {
-        events: sim.events.length === 0 ? EMPTY_EVENTS : sim.events.slice(),
-        targetCleared: !!actions.moveTo && !input.moveTo,
-      };
+      if (disposed) {
+        tickOut.events = EMPTY_EVENTS;
+        tickOut.targetCleared = false;
+        return tickOut;
+      }
+      commandBuf.length = 0;
+      for (let i = 0; i < pendingCommands.length; i++) commandBuf.push(pendingCommands[i] as Command);
+      pendingCommands.length = 0;
+      const actionCmds = actions.commands;
+      for (let i = 0; i < actionCmds.length; i++) commandBuf.push(actionCmds[i] as Command);
+      if (!inputScratch) inputScratch = { ...actions, commands: commandBuf };
+      else {
+        Object.assign(inputScratch, actions);
+        inputScratch.commands = commandBuf;
+      }
+      step(sim, inputScratch, dt);
+      const evs = sim.events;
+      if (evs.length === 0) {
+        tickOut.events = EMPTY_EVENTS;
+      } else {
+        eventsBuf.length = evs.length;
+        for (let i = 0; i < evs.length; i++) eventsBuf[i] = evs[i] as SimEvent;
+        tickOut.events = eventsBuf;
+      }
+      tickOut.targetCleared = !!actions.moveTo && !inputScratch.moveTo;
+      return tickOut;
     },
 
     stepFrame(actions, dt) {
@@ -206,6 +230,8 @@ export function createLocalSimTransport(sim: Sim, options?: LocalSimTransportOpt
     dispose(): void {
       disposed = true;
       pendingCommands.length = 0;
+      commandBuf.length = 0;
+      eventsBuf.length = 0;
     },
   };
 }

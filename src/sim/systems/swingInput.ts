@@ -16,6 +16,8 @@ interface AttackTap {
   held: boolean;
   /** Steps for which the tap still counts, this one included. */
   left: number;
+  /** Remaining recovery steps preserved after orb-walking backswing cancel. */
+  cooldown: number;
 }
 
 const taps = new WeakMap<object, AttackTap>();
@@ -24,7 +26,7 @@ function tapOf(sim: SimInternal): AttackTap {
   let tap = taps.get(sim.world);
   if (!tap || tap.level !== sim.level) {
     // A press from before a level change does not swing on arrival.
-    tap = { level: sim.level, held: tap?.held ?? false, left: 0 };
+    tap = { level: sim.level, held: tap?.held ?? false, left: 0, cooldown: 0 };
     taps.set(sim.world, tap);
   }
   return tap;
@@ -33,9 +35,19 @@ function tapOf(sim: SimInternal): AttackTap {
 /** Once per step, before anything reads `attackWanted`. `busy`: a swing or a roll is running. */
 export function stepAttackTap(sim: SimInternal, attack: boolean, busy: boolean): void {
   const tap = tapOf(sim);
+  if (tap.cooldown > 0) tap.cooldown--;
   if (attack && !tap.held && busy) tap.left = ATTACK_TAP_STEPS + 1;
   else if (tap.left > 0) tap.left--;
   tap.held = attack;
+}
+
+export function setAttackCooldown(sim: SimInternal, steps: number): void {
+  const tap = tapOf(sim);
+  tap.cooldown = Math.max(tap.cooldown, Math.max(0, steps));
+}
+
+export function attackReady(sim: SimInternal): boolean {
+  return tapOf(sim).cooldown <= 0;
 }
 
 export function attackWanted(sim: SimInternal, attack: boolean): boolean {

@@ -1,52 +1,31 @@
 /** Integrated Telemetry Console Dock (`src/game/hud/actionDock.ts`): vitals, core actions, 4 skills, Stim, utility buttons & compliance/friction hairline. */
-import { WEAPON_CLASS_NAMES, type WeaponClass } from '../../sim/items';
-import { SKILL_DEFS, type SkillId, type SkillSlotIndex } from '../../sim/systems';
+import { WEAPON_CLASS_NAMES } from '../../sim/items';
+import type { SkillSlotIndex } from '../../sim/systems';
 import { DODGE } from '../../sim/tuning';
 import { dockGlyph } from './dockGlyphs';
 import { createDockMeters, describeBar } from './dockMeters';
-import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
-import { withKey } from './keyHints';
+import { h, setAttr, setHidden, setText, toggleClass } from './dom';
 import { dockKeys } from './keyMarks';
 import type { Part } from './part';
 import { createRollingText } from './rollingText';
-import { grantingItemName, type SkillBarSlotSource } from './skillBarModel';
+import type { grantingItemName } from './skillBarModel';
 import type { HudIntents, HudState } from './state';
 import { FINALE_VITALS, labelsFor } from './strings';
 import { refuse } from './ui';
-import { createHeatRail, createShieldReadout, createSupplyCounts } from './vitalReadouts';
+import {
+  createHeatRail,
+  createShieldReadout,
+  createSupplyCounts,
+  type DockSkillBtn,
+  patchDockSkillSlot,
+  quantizeCooldownDeg,
+  SKILL_DOCK_LABELS,
+  WEAPON_DOCK_LABELS,
+} from './vitalReadouts';
+
+export { SKILL_DOCK_LABELS, WEAPON_DOCK_LABELS };
 
 const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
-/** One-word dock labels (max 7 characters) so no slot clips or wraps; full names go in the tooltip. */
-export const SKILL_DOCK_LABELS: Record<SkillId, string> = {
-  arc_discharge: 'ARC',
-  pneumatic_breach: 'BREACH',
-  thread_run: 'THREAD',
-  prism_guard: 'PRISM',
-  zero_hour: 'ZERO',
-  pale_divide: 'DIVIDE',
-  event_horizon: 'WELL',
-  phase_stitch: 'PHASE',
-  blood_orbit: 'ORBIT',
-  rail_overwatch: 'RAIL',
-  sodium_flare: 'FLARE',
-  hydraulic_surge: 'SURGE',
-  rig_overclock: 'CLOCK',
-  cryo_vent: 'CRYO',
-  telemetry_ping: 'PING',
-  void_shutter: 'SHUTTER',
-  rebar_sweep: 'SWEEP',
-  rail_lock: 'LOCK',
-  return_policy: 'RETURN',
-  slurry_trench: 'TRENCH',
-  capacitor_overdrive: 'DRIVE',
-};
-export const WEAPON_DOCK_LABELS: Record<WeaponClass, string> = {
-  halberd: 'SONIC',
-  baton: 'BATON',
-  shotgun: 'CANNON',
-  rifle: 'RIFLE',
-  proptool: 'LIGHT',
-};
 const TUTORIAL_PULSE_BORDER = 'var(--ui-accent-primary)';
 const TUTORIAL_PULSE_SHADOW =
   '0 0 12px color-mix(in srgb, var(--ui-accent-primary) 75%, transparent), inset 0 0 8px color-mix(in srgb, var(--ui-accent-primary) 30%, transparent)';
@@ -71,19 +50,6 @@ interface ActionBtnRefs {
   readonly badgeEl: HTMLElement;
 }
 
-interface SkillBtnRefs {
-  readonly index: SkillSlotIndex;
-  readonly el: HTMLButtonElement;
-  readonly keyEl: HTMLElement;
-  readonly costEl: HTMLElement;
-  readonly nameEl: HTMLElement;
-  readonly sweepEl: HTMLElement;
-  readonly cdEl: HTMLElement;
-  readonly chargesEl: HTMLElement;
-  readonly tooltip: HTMLElement;
-  hasSkill: boolean;
-}
-
 function makeCoreBtn(key: string, label: string, extraClass: string, onClick?: () => void): ActionBtnRefs {
   const keyEl = h('span', { class: 'ad-key', text: key });
   const nameEl = h('span', { class: 'ad-label', text: label });
@@ -101,61 +67,6 @@ function makeCoreBtn(key: string, label: string, extraClass: string, onClick?: (
   );
   if (onClick) el.addEventListener('click', onClick);
   return { el, keyEl, nameEl, badgeEl };
-}
-
-const EMPTY_SKILL_INFO = {
-  skillId: null as SkillId | null,
-  name: '+',
-  code: '+',
-  title: 'Empty skill slot — click to configure',
-  energyCost: 0,
-  cooldownSteps: 0,
-  cooldownPct: 0,
-  charges: 0,
-  maxCharges: 0,
-};
-const skillInfoScratch = { ...EMPTY_SKILL_INFO };
-
-function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined) {
-  if (!raw?.skillId) return Object.assign(skillInfoScratch, EMPTY_SKILL_INFO);
-  const def = SKILL_DEFS[raw.skillId];
-  const code = ('code' in raw && raw.code ? raw.code : undefined) ?? raw.skillId.slice(0, 4).toUpperCase();
-  const name = ('name' in raw && raw.name ? raw.name : undefined) ?? def?.name ?? raw.skillId;
-  const energyCost =
-    ('energyCost' in raw && typeof raw.energyCost === 'number' && Number.isFinite(raw.energyCost)
-      ? Math.max(0, raw.energyCost)
-      : undefined) ??
-    def?.energyCost ??
-    0;
-  const cooldownSteps =
-    typeof raw.cooldownSteps === 'number' && Number.isFinite(raw.cooldownSteps)
-      ? Math.max(0, raw.cooldownSteps)
-      : 0;
-  const maxCd = def?.cooldownSteps ?? 60;
-  const cooldownPct =
-    'cooldownPct' in raw && typeof raw.cooldownPct === 'number' && Number.isFinite(raw.cooldownPct)
-      ? Math.max(0, Math.min(1, raw.cooldownPct))
-      : cooldownSteps > 0 && maxCd > 0
-        ? Math.max(0, Math.min(1, cooldownSteps / maxCd))
-        : 0;
-  const maxCharges =
-    typeof raw.maxCharges === 'number' && Number.isFinite(raw.maxCharges)
-      ? Math.max(0, Math.floor(raw.maxCharges))
-      : (def?.maxCharges ?? 0);
-  const charges =
-    typeof raw.charges === 'number' && Number.isFinite(raw.charges)
-      ? Math.min(maxCharges, Math.max(0, Math.floor(raw.charges)))
-      : maxCharges;
-  skillInfoScratch.skillId = raw.skillId;
-  skillInfoScratch.name = name;
-  skillInfoScratch.code = code.toUpperCase();
-  skillInfoScratch.title = `${name}${energyCost > 0 ? ` (${energyCost} EN)` : ''}`;
-  skillInfoScratch.energyCost = energyCost;
-  skillInfoScratch.cooldownSteps = cooldownSteps;
-  skillInfoScratch.cooldownPct = cooldownPct;
-  skillInfoScratch.charges = charges;
-  skillInfoScratch.maxCharges = maxCharges;
-  return skillInfoScratch;
 }
 
 /** Share of full health below which the dock warns. */
@@ -221,7 +132,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
   const sepLeft = h('span', { class: 'ad-sep', 'aria-hidden': 'true' });
 
-  const skillBtns: SkillBtnRefs[] = SLOT_INDICES.map((idx) => {
+  const skillBtns: DockSkillBtn[] = SLOT_INDICES.map((idx) => {
     const keyEl = h('span', { class: 'ad-key', text: String(idx + 1) });
     const costEl = h('span', { class: 'ad-cost', hidden: true });
     const nameEl = h('span', {
@@ -252,7 +163,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       cdEl,
       chargesEl,
     );
-    const ref: SkillBtnRefs = {
+    const ref: DockSkillBtn = {
       index: idx,
       el: btn,
       keyEl,
@@ -263,6 +174,18 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       chargesEl,
       tooltip: h('span', { class: 'ad-skill-tip', role: 'tooltip' }),
       hasSkill: false,
+      lastId: undefined,
+      lastSourceId: undefined,
+      lastTitle: '',
+      lastCost: -1,
+      lastEquip: undefined,
+      lastKeys: undefined,
+      lastDeg: -1,
+      lastCdTenths: -1,
+      lastCharges: -1,
+      lastMaxCharges: -1,
+      lastInsuff: null,
+      lastOnCd: null,
     };
     btn.addEventListener('click', () => {
       if (ref.hasSkill) intents.activateSkill?.(idx);
@@ -336,11 +259,19 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   let gearPulsing = false;
   /** Null until play begins, so that health that is already low then does not count as a drop. */
   let wasLow: boolean | null = null;
+  let lastHpWidth = '';
+  let lastHpCeil = Number.NaN;
+  let lastHpMaxRound = Number.NaN;
+  let lastEnRatio = '';
+  let lastEnFloor = Number.NaN;
+  let lastEnMaxRound = Number.NaN;
+  let lastDodgeDeg = -1;
   let prevSkills: HudState['skills'];
   let prevSkillEnergy = Number.NaN;
   let prevSkillEquipped: Parameters<typeof grantingItemName>[1];
   let prevSkillSettings: HudState['settings'] | undefined;
   let prevSkillKeys: ReturnType<typeof updateKeys> | null = null;
+  const fmtHp = (v: number) => `${Math.ceil(v)}/${lastHpMaxRound}`;
 
   return {
     el,
@@ -363,8 +294,18 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
       const hpMax = Math.max(1, s.hpMax);
       const hpPct = Math.max(0, Math.min(100, (s.hp / hpMax) * 100));
-      setStyle(hpFill, 'width', `${hpPct.toFixed(1)}%`);
-      hpRoll.set(Math.ceil(s.hp), (v) => `${Math.ceil(v)}/${Math.round(hpMax)}`);
+      const hpWidth = `${hpPct.toFixed(1)}%`;
+      if (hpWidth !== lastHpWidth) {
+        lastHpWidth = hpWidth;
+        hpFill.style.setProperty('width', hpWidth);
+      }
+      const hpCeil = Math.ceil(s.hp);
+      const hpMaxRound = Math.round(hpMax);
+      if (hpCeil !== lastHpCeil || hpMaxRound !== lastHpMaxRound) {
+        lastHpCeil = hpCeil;
+        lastHpMaxRound = hpMaxRound;
+        hpRoll.set(hpCeil, fmtHp);
+      }
       const low = s.hp / hpMax < LOW_HEALTH;
       toggleClass(hpWrap, 'is-low', low);
       if (low && wasLow === false && s.hp > 0) intents.uiSound('lowHealth');
@@ -372,8 +313,18 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
       const enMax = Math.max(1, s.energyMax);
       const enPct = Math.max(0, Math.min(100, (s.energy / enMax) * 100));
-      setStyle(enFill, 'width', `${enPct.toFixed(1)}%`);
-      setText(enText, `${Math.floor(s.energy)}/${Math.round(enMax)}`);
+      const enRatio = (enPct * 0.01).toFixed(3);
+      if (enRatio !== lastEnRatio) {
+        lastEnRatio = enRatio;
+        enFill.style.setProperty('transform', `scaleX(${enRatio})`);
+      }
+      const enFloor = Math.floor(s.energy);
+      const enMaxRound = Math.round(enMax);
+      if (enFloor !== lastEnFloor || enMaxRound !== lastEnMaxRound) {
+        lastEnFloor = enFloor;
+        lastEnMaxRound = enMaxRound;
+        enText.textContent = `${enFloor}/${enMaxRound}`;
+      }
 
       const labels = finale ? FINALE_VITALS : labelsFor(s.decay);
       describeBar(hpTrack, labels.health, hpPct);
@@ -394,7 +345,11 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         setAttr(lmb.el, 'title', weapon);
       }
       dimDodge(s.dodgeCooling || s.energy < DODGE.cost);
-      setStyle(dodgeSweep, '--cd-deg', `${Math.round(s.dodgeCooldownPct * 3.6)}deg`);
+      const dodgeDeg = quantizeCooldownDeg(s.dodgeCooldownPct * 0.01);
+      if (dodgeDeg !== lastDodgeDeg) {
+        lastDodgeDeg = dodgeDeg;
+        dodgeSweep.style.setProperty('--cd-deg', `${dodgeDeg}deg`);
+      }
       setAttr(dodge.el, 'data-on-cooldown', String(s.dodgeCooling));
 
       // 4 configurable skill slots
@@ -415,36 +370,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         prevSkillKeys = keys;
         const rawSlots = s.skills?.slots ?? [];
         for (const btn of skillBtns) {
-          const info = resolveSkillDisplay(rawSlots[btn.index]);
-          const isEmpty = info.skillId === null;
-          btn.hasSkill = !isEmpty;
-          setAttr(btn.el, 'data-empty', isEmpty ? 'true' : 'false');
-          setAttr(btn.el, 'data-skill-id', info.skillId);
-          const source = grantingItemName(rawSlots[btn.index], equipped);
-          const description = source ? `${info.title} · Granted by ${source}` : info.title;
-          setText(btn.tooltip, isEmpty ? withKey(description, keys.of('skillLoadout')) : description);
-          setText(btn.nameEl, info.skillId ? (SKILL_DOCK_LABELS[info.skillId] ?? info.code) : '+');
-
-          const insufficient = !isEmpty && info.energyCost > energyNow;
-          setAttr(btn.el, 'data-insufficient-energy', insufficient ? 'true' : 'false');
-          toggleClass(btn.el, 'ad-insufficient', insufficient);
-
-          const onCd = !isEmpty && info.cooldownSteps > 0;
-          setAttr(btn.el, 'data-on-cooldown', onCd ? 'true' : 'false');
-          toggleClass(btn.el, 'ad-cooldown', onCd);
-
-          setHidden(btn.costEl, isEmpty || info.energyCost <= 0);
-          if (!isEmpty && info.energyCost > 0) setText(btn.costEl, `${info.energyCost}E`);
-
-          setStyle(btn.sweepEl, '--cd-deg', `${Math.round(info.cooldownPct * 360)}deg`);
-          setHidden(btn.cdEl, !onCd);
-          if (onCd) setText(btn.cdEl, `${(info.cooldownSteps / 60).toFixed(1)}s`);
-
-          const showCharges = !isEmpty && info.maxCharges > 1;
-          setHidden(btn.chargesEl, !showCharges);
-          if (showCharges) setText(btn.chargesEl, String(info.charges));
-          setAttr(btn.el, 'aria-label', isEmpty ? `Skill slot ${btn.index + 1}` : null);
-          setAttr(btn.el, 'aria-description', isEmpty ? null : `Skill slot ${btn.index + 1}: ${description}`);
+          patchDockSkillSlot(btn, rawSlots[btn.index], equipped, energyNow, keys);
         }
       }
 

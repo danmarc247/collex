@@ -23,6 +23,7 @@ export interface GameLoop {
   /** Frames per second, smoothed. */
   readonly fps: number;
   start(): void;
+  stop(): void;
 }
 
 export function createLoop(deps: {
@@ -64,6 +65,7 @@ export function createLoop(deps: {
   let accumulator = 0;
   let fps = 0;
   let lastTime = performance.now();
+  let rafId = 0;
 
   /** Panel inputs the HUD's own key handler does not see, such as a mouse side button. */
   const readPanels = (): void => {
@@ -112,11 +114,14 @@ export function createLoop(deps: {
   /** As many fixed steps as fit into the time that has passed; what a slow machine cannot do is dropped. */
   const advance = (dt: number): void => {
     if (!deps.feedback.holds(dt)) accumulator += dt;
-    for (let n = 0; accumulator >= STEP && n < GAME.maxStepsPerFrame; n++) {
+    let stepsRun = 0;
+    for (; accumulator >= STEP && stepsRun < GAME.maxStepsPerFrame; stepsRun++) {
       runStep();
       accumulator -= STEP;
     }
-    if (accumulator > STEP * GAME.maxStepsPerFrame) accumulator = 0;
+    if (stepsRun >= GAME.maxStepsPerFrame && accumulator >= STEP) {
+      accumulator %= STEP;
+    }
   };
 
   const adaptResolution = (frameMs: number): void => {
@@ -135,6 +140,7 @@ export function createLoop(deps: {
   };
 
   const frame = (now: number): void => {
+    rafId = 0;
     if (deps.disposed() || deps.fatalSignal?.aborted) return;
     const elapsed = Math.max(0, (now - lastTime) / 1000);
     const dt = Math.min(0.1, elapsed);
@@ -166,8 +172,10 @@ export function createLoop(deps: {
       steps.run(noActions());
     }
     input.endFrame();
-    deps.present(playing ? accumulator / STEP : 1, dt * speed);
-    if (!deps.fatalSignal?.aborted) requestAnimationFrame(guarded);
+    if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+      deps.present(playing ? Math.min(1, accumulator / STEP) : 1, dt * speed);
+    }
+    if (!deps.disposed() && !deps.fatalSignal?.aborted) rafId = requestAnimationFrame(guarded);
   };
 
   /** A frame that fails ends the game with a reason instead of a frozen picture. */
@@ -183,6 +191,15 @@ export function createLoop(deps: {
     get fps() {
       return fps;
     },
-    start: () => void requestAnimationFrame(guarded),
+    start() {
+      if (rafId !== 0 || deps.disposed() || deps.fatalSignal?.aborted) return;
+      rafId = requestAnimationFrame(guarded);
+    },
+    stop() {
+      if (rafId !== 0) {
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    },
   };
 }

@@ -9,12 +9,12 @@ import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 import type { HudState, MinimapDot } from '../contracts/hudState';
 import {
+  createPackAccumulator,
   createThreatMemory,
   type MinimapFeed,
   type MinimapPack,
   type MinimapRoom,
   type MinimapThreat,
-  packCentres,
 } from '../contracts/minimapData';
 import { createOperatorDebriefs, openDebriefs } from '../contracts/operatorDebriefs';
 import { HUD_SYNC } from './tuning.data';
@@ -60,25 +60,25 @@ export function createMinimapFeed() {
   let scanning = false;
   const readDebriefs = createOperatorDebriefs();
   let debriefs: DebriefBeaconsSnapshot | null = null;
-  let threats: MinimapThreat[] = [];
-  let packs: MinimapPack[] = [];
+  const packCentresInto = createPackAccumulator();
+  const threats: MinimapThreat[] = [];
+  const packs: MinimapPack[] = [];
   const stragglers: Spot[] = [];
   const feed: MinimapFeed = { rooms, crates, threats, packs, stragglers };
 
   const addDot = (x: number, z: number, kind: MinimapDot['kind'], station?: StationKind): void => {
+    const unread = station && debriefs && openDebriefs(debriefs, station).length > 0 ? true : undefined;
     let d = dotPool[dots.length];
     if (!d) {
-      d = { x, z, kind };
+      d = { x, z, kind, station, unread };
       dotPool[dots.length] = d;
     } else {
       d.x = x;
       d.z = z;
       d.kind = kind;
+      d.station = station;
+      d.unread = unread;
     }
-    if (station !== undefined) d.station = station;
-    else delete d.station;
-    if (station && debriefs && openDebriefs(debriefs, station).length > 0) d.unread = true;
-    else delete d.unread;
     dots.push(d);
   };
   const addLiving = (id: number, x: number, z: number, kind: MinimapThreat['kind']): void => {
@@ -203,15 +203,19 @@ export function createMinimapFeed() {
             if (exitOpen) addDot(s.x, s.z, 'exit');
           } else addDot(s.x, s.z, 'station', s.kind);
         }
-        threats = threatMemory.update(living, player);
-        packs = packCentres(awake);
+        threatMemory.updateInto(living, player, threats);
+        packCentresInto(awake, packs);
       }
       if (cratesDirty) {
         cratesDirty = false;
         crates.length = 0;
-        observeWorld(sim).props.forEach(({ prop, position: p }) => {
-          if (prop?.kind === 'crate' && p) crates.push({ x: p.x, z: p.z });
-        });
+        const props = observeWorld(sim).props;
+        for (let i = 0; i < props.length; i++) {
+          const row = props[i];
+          if (row?.prop?.kind === 'crate' && row.position) {
+            crates.push({ x: row.position.x, z: row.position.z });
+          }
+        }
       }
       feed.rooms = rooms;
       feed.threats = threats;

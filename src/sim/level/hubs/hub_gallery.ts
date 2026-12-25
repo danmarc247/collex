@@ -66,7 +66,7 @@ export const OUTPOST_03_GALLERY_CAST: Readonly<Record<HubStationKind, GalleryNpc
     stationKind: 'gaffer',
     npcName: 'Dr. Maren Solis',
     callsign: 'OPT-03',
-    speakerId: 'gaffer',
+    speakerId: 'solis',
     department: 'Loss Prevention',
     roleTitle: 'Optics & Calibration Lead // 400nm Collimator Bench',
     galleryOperatorRole: 'optics_calibrator',

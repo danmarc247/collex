@@ -12,7 +12,13 @@ import { hexToWorld } from '../core';
 import { type SpeciesSpec, sectorEcology } from '../enemies';
 import { type Rect, rectCenter } from './builder';
 import { C_ESCORT_RADIUS, C_HEX_ROW, C_HEX_W, TILE_FLOOR, TILE_WALL } from './placement/constants';
-import { fastHexDist, stampCells, stampedAroundAtLeast, stampedAroundCount } from './placement/grid';
+import {
+  fastHexDist,
+  HEX_DISKS,
+  stampCells,
+  stampedAroundAtLeast,
+  stampedAroundCount,
+} from './placement/grid';
 import {
   densityRange,
   densityStep,
@@ -25,44 +31,73 @@ import {
 import { createPackWriter, type Member } from './placement/packWriter';
 import { computeBannedCells, fastReach, routeRooms } from './placement/reach';
 import { PlacementError, type PlacementInput, type PlaceRoom } from './placement/types';
-import {
-  ANCHOR_MAX_MARKS,
-  AREA_TOP_UP,
-  BOSS_ESCORTS,
-  CORRIDOR_BASE,
-  CORRIDOR_MAX,
-  CORRIDOR_MIN_CELLS,
-  CORRIDOR_MIN_PROGRESS,
-  CORRIDOR_PER_STEPS,
-  DEAD_END_AMBUSH,
-  DEPTH_EXTRA_EVERY,
-  DEPTH_EXTRA_MAX,
-  ELITE_ROOM_ESCORTS,
-  ELITE_ROOM_LEADERS,
-  EXIT_WATCH,
-  OPENING_PROGRESS,
-  type PackRole,
-  ROUTE_PACK_BUDGET,
-  type TemplateId,
-} from './placementTuning';
+import type { PackRole, TemplateId } from './placementTuning';
+import * as PT from './placementTuning';
 import { MAX_SPAWNS, SECTOR_PARAMS } from './tuning';
+
+export interface PackedCells {
+  readonly stamp: Int32Array;
+  readonly w: number;
+  readonly h: number;
+  readonly x: Int16Array;
+  readonly y: Int16Array;
+}
+
+export function stampedAroundPacked(
+  g: PackedCells,
+  count: number,
+  x: number,
+  y: number,
+  radius: number,
+  sid: number,
+  minCount: number,
+): boolean {
+  if (minCount <= 0) return true;
+  const table = HEX_DISKS[radius];
+  if (!table) {
+    let k = 0;
+    for (let i = 0; i < count; i++) {
+      if (fastHexDist(g.x[i] as number, g.y[i] as number, x, y) <= radius && ++k >= minCount) return true;
+    }
+    return false;
+  }
+  const offsets = table[y & 1] as Int8Array;
+  let k = 0;
+  for (let i = 0; i < offsets.length; i += 2) {
+    const nx = x + (offsets[i] as number),
+      ny = y + (offsets[i + 1] as number);
+    if (nx >= 0 && ny >= 0 && nx < g.w && ny < g.h && g.stamp[ny * g.w + nx] === sid && ++k >= minCount)
+      return true;
+  }
+  return false;
+}
+
+export function materializeNearCells(
+  g: PackedCells,
+  count: number,
+  sx: number,
+  sy: number,
+  radius: number,
+): [number, number][] {
+  const out: [number, number][] = [];
+  for (let k = 0; k < count; k++) {
+    const x = g.x[k] as number,
+      y = g.y[k] as number;
+    if (Math.abs(x - sx) <= radius && Math.abs(y - sy) <= radius) out.push([x, y]);
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- main
 
 export function placeEnemies(input: PlacementInput): void {
   const { b, rooms, links, roles, theme, depth, rng } = input;
-  const w = b.w;
-  const h = b.h;
+  const { w, h, tiles, occupied, solid, lane: laneArr, roomOf } = b;
   const n = w * h;
-  const tiles = b.tiles;
-  const occupied = b.occupied;
-  const solid = b.solid;
-  const laneArr = b.lane;
-  const roomOf = b.roomOf;
 
   const eco = input.ecology ?? sectorEcology(theme, input.seed, depth);
   const step = densityStep(theme);
-  const depthExtra = Math.min(DEPTH_EXTRA_MAX, Math.floor(step / DEPTH_EXTRA_EVERY));
+  const depthExtra = Math.min(PT.DEPTH_EXTRA_MAX, Math.floor(step / PT.DEPTH_EXTRA_EVERY));
   const startRoom = rooms[roles.start] as PlaceRoom;
   const exitRoom = rooms[roles.exit] as PlaceRoom;
   const sc = rectCenter(startRoom);
@@ -89,6 +124,11 @@ export function placeEnemies(input: PlacementInput): void {
   const halo = new Int32Array(n);
   const seedBlocked = new Uint8Array(n);
   const cellStamp = new Int32Array(n);
+  const cellsX = new Int16Array(n);
+  const cellsY = new Int16Array(n);
+  const packed: PackedCells = { stamp: cellStamp, w, h, x: cellsX, y: cellsY };
+  const freeBuf = new Int32Array(n);
+  const innerBuf = new Int32Array(n);
   let stampId = 0;
 
   const packsIn = new Int32Array(rooms.length);
@@ -106,33 +146,36 @@ export function placeEnemies(input: PlacementInput): void {
     return hVal === 0 || hVal === writer.nextTag;
   };
 
-  const cellsOf = (r: Rect, lane: 'no' | 'only' | 'any') => {
-    const out: [number, number][] = [];
-    const x0 = Math.max(0, r.x);
-    const y0 = Math.max(0, r.y);
-    const x1 = Math.min(w, r.x + r.w);
-    const y1 = Math.min(h, r.y + r.h);
+  const collectCells = (r: Rect, lane: 'no' | 'only' | 'any'): number => {
+    let count = 0;
+    const x0 = Math.max(0, r.x),
+      y0 = Math.max(0, r.y),
+      x1 = Math.min(w, r.x + r.w),
+      y1 = Math.min(h, r.y + r.h);
     const packPlus1 = writer.nextTag;
     for (let y = y0; y < y1; y++) {
       const rowOff = y * w;
       for (let x = x0; x < x1; x++) {
         const i = rowOff + x;
-        if (tiles[i] !== TILE_FLOOR || occupied[i] || solid[i]) continue;
-        if (reach[i] === -1 || taken[i] || banned[i]) continue;
+        if (tiles[i] !== TILE_FLOOR || occupied[i] || solid[i] || reach[i] === -1 || taken[i] || banned[i])
+          continue;
         const hVal = halo[i] as number;
         if (hVal !== 0 && hVal !== packPlus1) continue;
-        if (lane === 'no' && laneArr[i]) continue;
-        if (lane === 'only' && (roomOf[i] as number) >= 0) continue;
-        out.push([x, y]);
+        if ((lane === 'no' && laneArr[i]) || (lane === 'only' && (roomOf[i] as number) >= 0)) continue;
+        cellsX[count] = x;
+        cellsY[count] = y;
+        count++;
       }
     }
-    return out;
+    return count;
   };
-
+  const cellsOf = (r: Rect, lane: 'no' | 'only' | 'any'): [number, number][] => {
+    const count = collectCells(r, lane);
+    return Array.from({ length: count }, (_, k) => [cellsX[k] as number, cellsY[k] as number]);
+  };
   const room = (id: number) => rooms[id] as PlaceRoom;
   const spawnLimit = Math.min(target, MAX_SPAWNS);
   const fits = (size: number) => b.spawns.length + size <= spawnLimit;
-
   const roomyStamped = (
     cells: [number, number][],
     x: number,
@@ -144,32 +187,23 @@ export function placeEnemies(input: PlacementInput): void {
     stampedAroundAtLeast(cellStamp, w, h, cells, x, y, packRadius(size), sid, size) &&
     (elites === 0 || stampedAroundAtLeast(cellStamp, w, h, cells, x, y, C_ESCORT_RADIUS, sid, elites + 3));
 
-  const pickSeed = (
-    cells: [number, number][],
-    checkInner: boolean,
-    size: number,
-    elites: number,
-  ): [number, number] | null => {
-    if (cells.length === 0) return null;
+  const pickSeedPacked = (cellCount: number, checkInner: boolean, size: number, elites: number): number => {
+    if (cellCount === 0) return -1;
     const sid = ++stampId;
-    stampCells(cellStamp, w, cells, sid);
+    for (let k = 0; k < cellCount; k++) cellStamp[(cellsY[k] as number) * w + (cellsX[k] as number)] = sid;
     const pRad = packRadius(size);
     const needEscorts = elites > 0 ? elites + 3 : 0;
-    const free: [number, number][] = [];
-    const inner: [number, number][] = [];
-    for (let k = 0; k < cells.length; k++) {
-      const cell = cells[k] as [number, number];
-      const x = cell[0];
-      const y = cell[1];
-      const i = y * w + x;
+    let freeLen = 0,
+      innerLen = 0;
+    for (let k = 0; k < cellCount; k++) {
+      const x = cellsX[k] as number,
+        y = cellsY[k] as number,
+        i = y * w + x;
       if (seedBlocked[i]) continue;
-      if (!stampedAroundAtLeast(cellStamp, w, h, cells, x, y, pRad, sid, size)) continue;
-      if (
-        needEscorts > 0 &&
-        !stampedAroundAtLeast(cellStamp, w, h, cells, x, y, C_ESCORT_RADIUS, sid, needEscorts)
-      )
+      if (!stampedAroundPacked(packed, cellCount, x, y, pRad, sid, size)) continue;
+      if (needEscorts > 0 && !stampedAroundPacked(packed, cellCount, x, y, C_ESCORT_RADIUS, sid, needEscorts))
         continue;
-      free.push(cell);
+      freeBuf[freeLen++] = k;
       if (
         checkInner &&
         laneArr[i] === 0 &&
@@ -177,12 +211,12 @@ export function placeEnemies(input: PlacementInput): void {
         (x + 1 >= w || tiles[i + 1] !== TILE_WALL) &&
         (y + 1 >= h || tiles[i + w] !== TILE_WALL) &&
         (x <= 0 || tiles[i - 1] !== TILE_WALL)
-      ) {
-        inner.push(cell);
-      }
+      )
+        innerBuf[innerLen++] = k;
     }
-    const pool = checkInner && inner.length > 0 ? inner : free;
-    return pool.length > 0 ? rng.pick(pool) : null;
+    const useInner = checkInner && innerLen > 0;
+    const poolLen = useInner ? innerLen : freeLen;
+    return poolLen > 0 ? ((useInner ? innerBuf : freeBuf)[rng.int(0, poolLen - 1)] as number) : -1;
   };
 
   // Precompute room progress, weights, and slot capacities once for all generated rooms.
@@ -201,25 +235,30 @@ export function placeEnemies(input: PlacementInput): void {
   }
   const openingPackMax = SECTOR_PARAMS[theme].packSize[1];
 
-  /**
-   * One templated pack in a generated or anchor room; returns members placed. Off-lane cells
-   * first; rooms that corridors run through fall back to lane cells. An elite guard needs its
-   * elite plus 3 free cells within ESCORT_RADIUS of the seed.
-   */
+  const putPicked = (roomId: number, count: number, picked: number, members: Member[]): number => {
+    const sx = cellsX[picked] as number;
+    const sy = cellsY[picked] as number;
+    return put(roomId, materializeNearCells(packed, count, sx, sy, packRadius(members.length)), members, [
+      sx,
+      sy,
+    ]);
+  };
+
+  /** Off-lane cells first; rooms that corridors run through fall back to lane cells. */
   const packInRoom = (id: number, t: TemplateId) => {
     const r = room(id);
     const prog = roomProg[id] as number;
     let members = compose(t, depthExtra + progressBand(prog).extra);
     // calm opening (growing-sectors): below progress 0.25 no pack exceeds the theme's base pack maximum
-    if (prog < OPENING_PROGRESS) members = members.slice(0, openingPackMax);
+    if (prog < PT.OPENING_PROGRESS) members = members.slice(0, openingPackMax);
     if (!fits(members.length)) return 0;
     let elites = 0;
     for (let i = 0; i < members.length; i++) if ((members[i] as Member).elite) elites++;
     for (const lane of ['no', 'any'] as const) {
-      const cells = cellsOf(r, lane);
-      const seed = pickSeed(cells, true, members.length, elites);
-      if (!seed) continue;
-      const placed = put(id, cells, members, seed);
+      const count = collectCells(r, lane);
+      const picked = pickSeedPacked(count, true, members.length, elites);
+      if (picked < 0) continue;
+      const placed = putPicked(id, count, picked, members);
       if (placed > 0) return placed;
     }
     return 0;
@@ -234,14 +273,14 @@ export function placeEnemies(input: PlacementInput): void {
     if (theme === 'foundry') {
       const front = roleSpecies(eco, 'front');
       members = [{ role: 'elite', species: eco.boss, elite: true }];
-      for (let k = rng.int(BOSS_ESCORTS[0], BOSS_ESCORTS[1]); k > 0; k--)
+      for (let k = rng.int(PT.BOSS_ESCORTS[0], PT.BOSS_ESCORTS[1]); k > 0; k--)
         members.push({ role: 'front', species: rng.pick(front), elite: false });
     } else {
       members = [];
-      for (let k = rng.int(ELITE_ROOM_LEADERS[0], ELITE_ROOM_LEADERS[1]); k > 0; k--)
+      for (let k = rng.int(PT.ELITE_ROOM_LEADERS[0], PT.ELITE_ROOM_LEADERS[1]); k > 0; k--)
         members.push({ role: 'elite', species: rng.pick(eco.elite), elite: true });
       const cycle: PackRole[] = ['front', 'ranged', 'front', 'runner', 'ranged', 'front', 'heavy', 'runner'];
-      const escorts = rng.int(ELITE_ROOM_ESCORTS[0], ELITE_ROOM_ESCORTS[1]) + depthExtra;
+      const escorts = rng.int(PT.ELITE_ROOM_ESCORTS[0], PT.ELITE_ROOM_ESCORTS[1]) + depthExtra;
       const bySpecies = new Map<PackRole, SpeciesSpec>();
       for (let k = 0; k < escorts; k++) {
         const role = cycle[k % cycle.length] as PackRole;
@@ -251,7 +290,7 @@ export function placeEnemies(input: PlacementInput): void {
     }
     // Seed: the cell nearest the room centre with the elites and 3 escorts within ESCORT_RADIUS.
     const leaders = members.filter((m) => m.elite).length;
-    const need = leaders + (theme === 'foundry' ? BOSS_ESCORTS[0] : ELITE_ROOM_ESCORTS[0]);
+    const need = leaders + (theme === 'foundry' ? PT.BOSS_ESCORTS[0] : PT.ELITE_ROOM_ESCORTS[0]);
     const near = [...cells].sort(
       (u, v) =>
         fastHexDist(u[0], u[1], c.x, c.y) - fastHexDist(v[0], v[1], c.x, c.y) || u[1] - v[1] || u[0] - v[0],
@@ -297,7 +336,7 @@ export function placeEnemies(input: PlacementInput): void {
       }
     });
     if (marks.length < 3) continue;
-    const used = marks.slice(0, ANCHOR_MAX_MARKS);
+    const used = marks.slice(0, PT.ANCHOR_MAX_MARKS);
     if (!fits(used.length)) continue;
     const mx = used.reduce((s, m) => s + m[0], 0) / used.length;
     const my = used.reduce((s, m) => s + m[1], 0) / used.length;
@@ -338,40 +377,38 @@ export function placeEnemies(input: PlacementInput): void {
     (id) => id !== roles.start && id !== roles.exit && id !== roles.elite && (packsIn[id] ?? 0) === 0,
   );
   // a campaign total can be too small for a very long route: spread its packs instead of leaving the end empty
-  const afford = Math.max(1, Math.floor((spawnLimit - b.spawns.length) / ROUTE_PACK_BUDGET));
-  const guards = AREA_TOP_UP[theme] ? unguarded.length : Math.min(unguarded.length, afford);
+  const afford = Math.max(1, Math.floor((spawnLimit - b.spawns.length) / PT.ROUTE_PACK_BUDGET));
+  const guards = PT.AREA_TOP_UP[theme] ? unguarded.length : Math.min(unguarded.length, afford);
   for (let k = 0; k < guards; k++) {
     packInRoom(unguarded[Math.floor((k * unguarded.length) / guards)] as number, roomTemplate());
   }
 
   // 4. corridor blockers past the first stretch of the route
-  const corridors = b.rooms
-    .filter((r) => r.kind === 'corridor')
-    .map((r) => {
-      const cells = cellsOf(r, 'only');
-      let prog = 0;
-      if (cells.length > 0) {
-        prog = Number.POSITIVE_INFINITY;
-        for (let i = 0; i < cells.length; i++) {
-          const [cx, cy] = cells[i] as [number, number];
-          const p = progressAt(cx, cy);
-          if (p < prog) prog = p;
-        }
-      }
-      return { r, cells, prog };
-    })
-    .filter((c) => c.cells.length >= CORRIDOR_MIN_CELLS && c.prog >= CORRIDOR_MIN_PROGRESS)
-    .sort((a, c) => c.cells.length - a.cells.length || a.r.id - c.r.id);
-  const wantCorridors = Math.min(CORRIDOR_MAX, CORRIDOR_BASE + Math.floor(step / CORRIDOR_PER_STEPS));
+  const corridors: { r: (typeof b.rooms)[number]; count: number; prog: number }[] = [];
+  for (const r of b.rooms) {
+    if (r.kind !== 'corridor') continue;
+    const count = collectCells(r, 'only');
+    if (count < PT.CORRIDOR_MIN_CELLS) continue;
+    let prog = Number.POSITIVE_INFINITY;
+    for (let k = 0; k < count; k++) {
+      const p = progressAt(cellsX[k] as number, cellsY[k] as number);
+      if (p < prog) prog = p;
+    }
+    if (prog >= PT.CORRIDOR_MIN_PROGRESS) corridors.push({ r, count, prog });
+  }
+  corridors.sort((a, c) => c.count - a.count || a.r.id - c.r.id);
+  const wantCorridors = Math.min(
+    PT.CORRIDOR_MAX,
+    PT.CORRIDOR_BASE + Math.floor(step / PT.CORRIDOR_PER_STEPS),
+  );
   let corridorPacks = 0;
   for (const c of corridors) {
     if (corridorPacks >= wantCorridors) break;
-    const cells = cellsOf(c.r, 'only');
+    const count = collectCells(c.r, 'only');
     const members = compose('firing_line', depthExtra + progressBand(c.prog).extra);
     if (!fits(members.length)) continue;
-    const seed = pickSeed(cells, false, members.length, 0);
-    if (!seed) continue;
-    if (put(c.r.id, cells, members, seed) > 0) corridorPacks++;
+    const picked = pickSeedPacked(count, false, members.length, 0);
+    if (picked >= 0 && putPicked(c.r.id, count, picked, members) > 0) corridorPacks++;
   }
 
   // 5. dead ends: ambush or a heavy post guarding the side room
@@ -383,19 +420,27 @@ export function placeEnemies(input: PlacementInput): void {
   for (const r of rooms) {
     if (r.id === roles.start || r.id === roles.exit || r.id === roles.elite) continue;
     if (degree[r.id] !== 1 || (packsIn[r.id] as number) >= (roomMaxSlots[r.id] as number)) continue;
-    packInRoom(r.id, rng.chance(DEAD_END_AMBUSH) ? 'ambush' : 'heavy_post');
+    packInRoom(r.id, rng.chance(PT.DEAD_END_AMBUSH) ? 'ambush' : 'heavy_post');
   }
 
   // 6. exit watch: a firing line in the exit room, clear of the exit point
   {
-    const cells = cellsOf(exitRoom, 'no').filter(([x, y]) => wdist(x, y, exitW) >= EXIT_WATCH.clear);
-    const size = rng.int(EXIT_WATCH.size[0], EXIT_WATCH.size[1]);
-    const members = compose('firing_line', 0).slice(0, size);
-    const seed = pickSeed(cells, true, members.length, 0);
-    if (seed) {
-      if (members.length >= EXIT_WATCH.size[0] && fits(members.length))
-        put(exitRoom.id, cells, members, seed);
+    const rawCount = collectCells(exitRoom, 'no');
+    let count = 0;
+    for (let k = 0; k < rawCount; k++) {
+      const x = cellsX[k] as number,
+        y = cellsY[k] as number;
+      if (wdist(x, y, exitW) >= PT.EXIT_WATCH.clear) {
+        cellsX[count] = x;
+        cellsY[count] = y;
+        count++;
+      }
     }
+    const size = rng.int(PT.EXIT_WATCH.size[0], PT.EXIT_WATCH.size[1]);
+    const members = compose('firing_line', 0).slice(0, size);
+    const picked = pickSeedPacked(count, true, members.length, 0);
+    if (picked >= 0 && members.length >= PT.EXIT_WATCH.size[0] && fits(members.length))
+      putPicked(exitRoom.id, count, picked, members);
   }
 
   // 7. room packs by weight until the target

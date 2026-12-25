@@ -8,12 +8,12 @@ import {
   createEmptyRoster,
   getActiveRosterSlotIndex,
   isSlotFreshlyCreated,
-  loadRoster,
   MAX_CHARACTER_SLOTS,
   markSlotFreshlyCreated,
   markSlotHasSave,
   ROSTER_STORAGE_KEY,
   type RosterStorageLike,
+  readRosterReadonly,
   rosterExists,
   saveRoster,
 } from '../contracts/rosterStorage';
@@ -112,7 +112,7 @@ export function disableSaveCopies(): void {
 
 /** Names the character in a slot, so that its save and copies never reach another one. */
 function slotOwner(slotIndex: number, rosterStorage?: RosterStorageLike | null): string | null {
-  const slot = loadRoster(rosterStorage).slots[slotIndex];
+  const slot = readRosterReadonly(rosterStorage).slots[slotIndex];
   return slot ? `${slot.id}|${slot.lastPlayedAt}` : null;
 }
 
@@ -290,7 +290,7 @@ async function ownsSharedStory(
   slotIndex: number,
   rosterStorage?: RosterStorageLike | null,
 ): Promise<boolean> {
-  const createdAt = Date.parse(loadRoster(rosterStorage).slots[slotIndex]?.lastPlayedAt ?? '');
+  const createdAt = Date.parse(readRosterReadonly(rosterStorage).slots[slotIndex]?.lastPlayedAt ?? '');
   if (createdAt < OWN_STORY_SINCE) return true;
   if (slotIndex !== 0) return false;
   // The save from before the roster was moved to slot 1 that day; its character carries on its counters.

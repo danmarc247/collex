@@ -1,5 +1,6 @@
 /** Starting and saving the character: on request, every few seconds, and when the page is left. */
 
+import { observeCombatHot } from '../../sim/observations';
 import type { Sim } from '../../sim/world/sim';
 import { localSession } from '../contracts/simTransport';
 import type { Flow } from '../flow';
@@ -16,6 +17,11 @@ export interface Saving {
   /** Time played since the last call; saves now and then. */
   played(seconds: number): void;
 }
+
+/** Maximum extra seconds a periodic autosave can wait for active combat to clear. */
+const AUTOSAVE_COMBAT_DEFER_CAP = 18;
+/** Cadence (seconds) for checking whether deferred combat has cleared. */
+const COMBAT_CLEAR_CHECK_INTERVAL = 0.25;
 
 export function createSaving(deps: {
   sim: Sim;
@@ -34,6 +40,7 @@ export function createSaving(deps: {
   let claim: SlotClaim | undefined;
   let conflict = false;
   let sinceSave = 0;
+  let combatCheckCooldown = 0;
   let failures = 0;
   let reported = Promise.resolve();
 
@@ -53,6 +60,7 @@ export function createSaving(deps: {
 
   async function persist(): Promise<void> {
     sinceSave = 0;
+    combatCheckCooldown = 0;
     if (!deps.useSaves || claim?.blocked()) return;
     const seen = deps.seenBeatIds();
     const data = () => localSession(sim).save(seen.size > 0 ? { seenBeatIds: [...seen] } : undefined);
@@ -87,7 +95,18 @@ export function createSaving(deps: {
     persist,
     played(seconds) {
       sinceSave += seconds;
-      if (sinceSave > GAME.autosave) void persist();
+      if (sinceSave <= GAME.autosave) return;
+      if (sinceSave <= GAME.autosave + AUTOSAVE_COMBAT_DEFER_CAP) {
+        if (combatCheckCooldown > 0) {
+          combatCheckCooldown -= seconds;
+          return;
+        }
+        if (observeCombatHot(sim, GAME.combatRange)) {
+          combatCheckCooldown = COMBAT_CLEAR_CHECK_INTERVAL;
+          return;
+        }
+      }
+      void persist();
     },
   };
 }

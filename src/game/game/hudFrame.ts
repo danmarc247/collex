@@ -54,8 +54,7 @@ export function createHudFrame(deps: {
       store.setState({ deathRecap: buildDeathRecap(sim), deathCost: observedDeathCost(sim) });
       flow.send({ type: 'DIED' });
     }
-    if (hubAccess.leftOpenPanel(run)) patch.openStation = null;
-    else delete patch.openStation;
+    patch.openStation = hubAccess.leftOpenPanel(run) ? null : store.getState().openStation;
     patch.flow = flow.state;
     patch.decay = decay;
     const conversation = deps.rehearsal ? deps.rehearsal() : (modules.narrator?.conversation?.() ?? null);
@@ -65,7 +64,7 @@ export function createHudFrame(deps: {
     const step = collapse.refusalStep;
     patch.refusalStep = step;
     patch.collapsePhase = refusalPhase(step) ?? collapse.phase;
-    patch.fps = deps.fps();
+    patch.fps = Math.round(deps.fps());
     store.setState(patch);
     hubAccess.talkShown(conversation);
   };

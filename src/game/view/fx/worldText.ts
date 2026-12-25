@@ -18,11 +18,14 @@ import { finaleTellsEnd } from '../../../sim/systems';
 import type { Sim } from '../../../sim/world/sim';
 
 import {
+  buildNumericGlyphBank,
   CANVAS_H,
   CANVAS_W,
   isBannerStyle,
+  type NumericGlyphBank,
   prepareLabelFonts,
   rasterLabel,
+  rasterNumericLabel,
   type WorldTextStyle,
 } from './labelRaster';
 
@@ -32,6 +35,8 @@ interface TextSlice {
   index: number;
   rgba: Uint8Array;
   users: number;
+  valid: boolean;
+  lastUsed: number;
   text: string;
   style: WorldTextStyle;
   accent?: string;
@@ -77,8 +82,10 @@ export class WorldTextLayer {
   private readonly centers?: THREE.InstancedBufferAttribute;
   private readonly sizes?: THREE.InstancedBufferAttribute;
   private readonly ctx?: CanvasRenderingContext2D | null;
+  private glyphBank: NumericGlyphBank | null = null;
   private uploaded = false;
   private glyphsReady = false;
+  private useSeq = 0;
   private cursor = 0;
   private hitsThisFrame = 0;
   private readonly pending: {
@@ -139,6 +146,8 @@ export class WorldTextLayer {
         index: i,
         rgba: data.subarray(i * stride, (i + 1) * stride),
         users: 0,
+        valid: false,
+        lastUsed: 0,
         text: '',
         style: 'hit',
       };
@@ -183,7 +192,10 @@ export class WorldTextLayer {
   /** Skipped while the labels are off or their fonts are late, and then made up for at the next chance. */
   private async prepareGlyphs(): Promise<void> {
     if (!this.ctx || !this.enabled || this.glyphsReady) return;
-    this.glyphsReady = await prepareLabelFonts(this.ctx);
+    const ready = await prepareLabelFonts(this.ctx);
+    if (!ready) return;
+    this.glyphBank = buildNumericGlyphBank(this.ctx);
+    this.glyphsReady = true;
   }
 
   setEnabled(on: boolean): void {
@@ -241,27 +253,40 @@ export class WorldTextLayer {
     }
     if (!slot || !this.ctx || !this.pixels) return;
 
-    // A full ring can reuse the outgoing label's layer if nobody else needs it.
-    // Keep ownership intact until rasterization succeeds.
-    let free = slot.visible && slot.slice.users === 1 ? slot.slice : undefined;
+    // Reuse any active OR idle cached slice matching (text, style, accent) without re-rasterizing.
+    // Otherwise evict the least-recently-used idle slice (or the outgoing slot's sole-owner slice).
     let match: TextSlice | undefined;
+    let lruFree: TextSlice | undefined;
     for (const slice of this.slices) {
-      if (!slice.users) free ??= slice;
-      else if (slice.text === text && slice.style === style && slice.accent === accentHex) {
+      if (slice.valid && slice.text === text && slice.style === style && slice.accent === accentHex) {
         match = slice;
         break;
       }
+      if (slice.users === 0) {
+        if (
+          !lruFree ||
+          (!slice.valid && lruFree.valid) ||
+          (slice.valid === lruFree.valid && slice.lastUsed < lruFree.lastUsed)
+        ) {
+          lruFree = slice;
+        }
+      }
     }
     if (!match) {
-      if (!free) throw new Error('No free combat text layer');
-      rasterLabel(free.rgba, this.ctx, text, style, accentHex);
-      free.text = text;
-      free.style = style;
-      free.accent = accentHex;
-      if (this.uploaded) this.pixels.addLayerUpdate(free.index);
+      const target = lruFree ?? (slot.visible && slot.slice.users === 1 ? slot.slice : undefined);
+      if (!target) throw new Error('No free combat text layer');
+      const stamped =
+        this.glyphBank !== null && rasterNumericLabel(target.rgba, this.glyphBank, text, style, accentHex);
+      if (!stamped) rasterLabel(target.rgba, this.ctx, text, style, accentHex);
+      target.text = text;
+      target.style = style;
+      target.accent = accentHex;
+      target.valid = true;
+      if (this.uploaded) this.pixels.addLayerUpdate(target.index);
       this.pixels.needsUpdate = true;
-      match = free;
+      match = target;
     }
+    match.lastUsed = ++this.useSeq;
     if (slot.visible) slot.slice.users--;
     slot.slice = match;
     match.users++;
@@ -399,7 +424,11 @@ export class WorldTextLayer {
     this.batch.count = count;
     this.batch.visible = count > 0;
     if (count) {
+      this.centers.clearUpdateRanges();
+      this.centers.addUpdateRange(0, count * 3);
       this.centers.needsUpdate = true;
+      this.sizes.clearUpdateRanges();
+      this.sizes.addUpdateRange(0, count * 4);
       this.sizes.needsUpdate = true;
     }
   }

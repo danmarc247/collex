@@ -23,13 +23,13 @@
 
 = bark_wake_1
 {shuffle:
-- Armed insurgents detected in corridor. Authorized for lethal suppression. #speaker:telescreen #line:bark_wake_001
-- Hostile Cell Seven squad converging on your transponder. #speaker:telescreen #line:bark_wake_002
-- Grid alert: unauthorized combatant group blocking sector transit. #speaker:telescreen #line:bark_wake_003
-- Patrol warning: multiple thermal signatures ahead. Engage at will. #speaker:telescreen #line:bark_wake_004
-- Rogue militia unit confirmed. Clear the block to restore power routing. #speaker:telescreen #line:bark_wake_005
-- Ward Authority dispatch: hostile contact logged in current quadrant. #speaker:telescreen #line:bark_wake_006
-- Reminder: ammunition and stim expenditure are logged per engagement. #speaker:telescreen #line:bark_wake_007
+- Armed insurgents in corridor. Lethal suppression authorized. #speaker:telescreen #line:bark_wake_001
+- Hostile Cell Seven squad converging on transponder. #speaker:telescreen #line:bark_wake_002
+- Grid alert: unauthorized hostiles blocking transit lane. #speaker:telescreen #line:bark_wake_003
+- Multiple thermal contacts ahead. Clear the corridor. #speaker:telescreen #line:bark_wake_004
+- Rogue militia confirmed. Restore corridor power routing. #speaker:telescreen #line:bark_wake_005
+- Ward Authority dispatch: hostile contact logged in quadrant. #speaker:telescreen #line:bark_wake_006
+- Notice: ammunition and stim draw logged per contact. #speaker:telescreen #line:bark_wake_007
 }
 -> DONE
 
@@ -86,12 +86,12 @@
     -> bark_streak_big
 }
 {shuffle:
-- Neutralization velocity above quota. Directorate commendation logged. #speaker:telescreen #line:bark_streak_001
-- Combat efficiency confirmed. Proceed to next containment pocket. #speaker:telescreen #line:bark_streak_002
+- Neutralization velocity above quota. Ward Authority commendation logged. #speaker:telescreen #line:bark_streak_001
+- Combat efficiency confirmed. Advance to next containment pocket. #speaker:telescreen #line:bark_streak_002
 - Rapid suppression logged. Sector threat rating falling. #speaker:telescreen #line:bark_streak_003
 - High kinetic output, Unit. Maintain forward pressure. #speaker:telescreen #line:bark_streak_004
-- Compliance index rising. Ration bonus credited to Hub account. #speaker:telescreen #line:bark_streak_005
-- Five targets cleared inside three seconds. Optimal tactical cadence. #speaker:telescreen #line:bark_streak_006
+- Compliance index rising. Ration credit queued to Hub account. #speaker:telescreen #line:bark_streak_005
+- Five targets cleared in three seconds. Cadence optimal. #speaker:telescreen #line:bark_streak_006
 }
 -> DONE
 
@@ -153,7 +153,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 = bark_death_1
 {shuffle:
 - Unit K-04 chassis offline. Automated retrieval squad dispatched. #speaker:telescreen #line:bark_player_death_002
-- Somatic stabilization in progress. Stand by at Staging Bay 04. #speaker:telescreen #line:bark_player_death_003
+- Somatic stabilization in progress. Stand by at Outpost-04. #speaker:telescreen #line:bark_player_death_003
 - Critical trauma logged. Re-routing power to neural core. #speaker:telescreen #line:bark_player_death_004
 - Medical suspension active. Asset integrity must be preserved. #speaker:telescreen #line:bark_player_death_005
 - Casualty event {deaths}. Hardware wear logged in maintenance ledger. #speaker:telescreen #line:bark_player_death_006
@@ -167,7 +167,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 - Put it all back where it was. Mind his arm. #speaker:intercom #line:bark_player_death_009
 - That's {deaths + 1} now. Everybody back to the start of the corridor, please. #speaker:intercom #line:bark_player_death_010
 - The one who got me knew which side I don't see on. I hadn't told anybody that. #speaker:k04 #line:bark_player_death_011
-- The lamps go down together, all along the street, as if somebody had asked them to. #speaker:stage #line:bark_player_death_012
+- The street lamps drop out together, one pole after another down the block. #speaker:stage #line:bark_player_death_012
 }
 -> DONE
 
@@ -208,7 +208,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 {shuffle:
 - Ward surveillance post damaged. Property destruction fine logged. #speaker:telescreen #line:bark_camera_001
 - Optical relay node offline. Maintenance crew notified. #speaker:telescreen #line:bark_camera_002
-- Do not strike municipal sensor pylons. Hardware replacement reduces sector credits. #speaker:telescreen #line:bark_camera_003
+- Municipal sensor pylon damaged. Replacement deducted from sector credits. #speaker:telescreen #line:bark_camera_003
 - Telemetry link severed at post three. Rerouting grid feed. #speaker:telescreen #line:bark_camera_004
 }
 -> DONE
@@ -269,7 +269,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 = bark_still_3
 {shuffle:
 - Behind the wall somebody is whispering, and somebody else says hush. #speaker:stage #line:bark_still_011
-- He isn't moving. Leave him a minute. I'd stand still too. #speaker:intercom #line:bark_still_012
+- Leave him a minute. Let him stand there. #speaker:intercom #line:bark_still_012
 - [SUBJECT INERTIA DETECTED: SYSTEM HOLDING] #speaker:telescreen #line:bark_still_013
 - Unscheduled stillness breaks the Retention curve. Resume patrol immediately. #speaker:telescreen #line:bark_still_014
 - Come on, K. Please. There's a whole corridor of people with their arms up. #speaker:intercom #line:bark_still_015
@@ -292,7 +292,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 
 = bark_scene_hub_1
 {shuffle:
-- Staging Bay 04. Clean condensate from boots before approaching supply terminals. #speaker:telescreen #line:bark_scene_hub_001
+- Outpost-04. Clean condensate from boots before approaching supply terminals. #speaker:telescreen #line:bark_scene_hub_001
 - Thermal coffee dispenser primed at sixty-three point seven degrees. #speaker:telescreen #line:bark_scene_hub_002
 - Sector Zero Logistics thanks you for maintaining grid stability. #speaker:telescreen #line:bark_scene_hub_003
 - Off-shift personnel are reminded to keep comm channels clear. #speaker:telescreen #line:bark_scene_hub_004
@@ -303,7 +303,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 {shuffle:
 - They'd all turned round before I got the door open. #speaker:k04 #line:bark_scene_hub_005
 - The linoleum is worn in the same place every four tiles. #speaker:stage #line:bark_scene_hub_006
-- Staging Bay 04: all stations operational and awaiting your transit. #speaker:telescreen #line:bark_scene_hub_007
+- Outpost-04: all stations operational and awaiting transit. #speaker:telescreen #line:bark_scene_hub_007
 - Behind the locked door there is no sound at all, not even a pipe. #speaker:stage #line:bark_scene_hub_008
 }
 -> DONE
@@ -312,7 +312,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 {shuffle:
 - Nobody looks at you until you are close enough to touch. #speaker:stage #line:bark_scene_hub_009
 - The vending machine hums one flat note. Nothing else in the building hums it. #speaker:stage #line:bark_scene_hub_010
-- Staging Bay 04. Shift rotation begins in ten minutes. The clock has said ten minutes for three days. #speaker:telescreen #line:bark_scene_hub_011
+- Outpost-04. Shift rotation begins in ten minutes. The clock has said ten minutes for three days. #speaker:telescreen #line:bark_scene_hub_011
 - Nobody ever sits on the third seat. There isn't any dust on it, either. #speaker:k04 #line:bark_scene_hub_012
 }
 -> DONE
@@ -329,8 +329,8 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 
 = bark_scene_tenement_1
 {shuffle:
-- Tenement Row: high-density residential ward. Structural decay advisory in effect. #speaker:telescreen #line:bark_scene_tenement_001
-- Civilian residents of Tenement Row have been cleared for security operations. #speaker:telescreen #line:bark_scene_tenement_002
+- Tenement Row. High-density ward; structural decay advisory active. #speaker:telescreen #line:bark_scene_tenement_001
+- Tenement Row cleared of civilian traffic for security sweep. #speaker:telescreen #line:bark_scene_tenement_002
 - Upper walkways remain dark. Thermal optics active on all patrol lanes. #speaker:telescreen #line:bark_scene_tenement_003
 - Watch footing in flooded alleys. Sump pumps operating at reduced capacity. #speaker:telescreen #line:bark_scene_tenement_004
 }
@@ -366,7 +366,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 
 = bark_scene_foundry_1
 {shuffle:
-- Foundry Vaults: active smelting sector. Watch for molten runoff and pressurized steam. #speaker:telescreen #line:bark_scene_foundry_001
+- Foundry Vaults. Active smelting floor; watch steam lines and slag runoff. #speaker:telescreen #line:bark_scene_foundry_001
 - Heavy ferrofluid refinement operating at full industrial load. #speaker:telescreen #line:bark_scene_foundry_002
 - Slag discharge chutes open. Avoid open vats during combat engagement. #speaker:telescreen #line:bark_scene_foundry_003
 - Keep limbs clear of automated crane tracks and press lanes. #speaker:telescreen #line:bark_scene_foundry_004
@@ -419,7 +419,7 @@ Optical calibration test bed. Stand on the center floor coordinate. #speaker:tel
 
 = bark_exit_2
 {shuffle:
-- It opened as the last one fell. Not after. As. #speaker:k04 #line:bark_exit_005
+- The latch popped before the last one even hit the floor. #speaker:k04 #line:bark_exit_005
 - That's the hatch open. You can let him go, we've seen enough. #speaker:intercom #line:bark_exit_006
 - Sector cleared. Please keep eyes forward; ceiling maintenance hatches are open. #speaker:telescreen #line:bark_exit_007
 - A door slides open in a wall that had no door in it ten seconds ago. #speaker:stage #line:bark_exit_008
@@ -443,9 +443,9 @@ Optical calibration test bed. Stand on the center floor coordinate. #speaker:tel
 - Inert ballast brick dispensed. Zero combat utility. #speaker:telescreen #line:bark_vend_brick_001
 - The dispenser drops a hollow polymer brick stamped BALLAST TEST. #speaker:telescreen #line:bark_vend_brick_002
 - A dry mechanical rattle echoes inside the chute. #speaker:telescreen #line:bark_vend_brick_003
-- It is a heavy one. We are sorry. It is mostly sand. #speaker:vending #line:bark_vend_brick_004
+- Heavy one. Mostly sand. Sorry. #speaker:vending #line:bark_vend_brick_004
 - You have drawn a weight. The weight is correct. It does not do anything else. #speaker:vending #line:bark_vend_brick_005
-- This unit apologises for the brick, and for the noise. #speaker:vending #line:bark_vend_brick_006
+- Ballast block dispensed. Hopper noise within spec. #speaker:vending #line:bark_vend_brick_006
 - A brick. It's hollow. Somebody went to the trouble of loading that. #speaker:k04 #line:bark_vend_brick_007
 }
 -> DONE
@@ -476,8 +476,8 @@ Optical calibration test bed. Stand on the center floor coordinate. #speaker:tel
 
 = bark_vend_big
 {shuffle:
-- That wasn't luck. Somebody put that in for me. #speaker:k04 #line:bark_vend_win_009
-- The lever goes back up by itself, gently, as if somebody behind it had hold of the other end. #speaker:stage #line:bark_vend_win_010
+- Somebody loaded that on purpose. You don't pull hardware like this by accident. #speaker:k04 #line:bark_vend_win_009
+- The lever eases back up on its own, steady and slow, with no spring snap. #speaker:stage #line:bark_vend_win_010
 - This item was not on the list. Please have it anyway. #speaker:vending #line:bark_vend_win_011
 - Unscheduled prototype drop logged. Someone in Retention adjusted the odds. #speaker:telescreen #line:bark_vend_win_012
 }
@@ -577,8 +577,8 @@ Unclassified hardware recovered. Absent from central Ward registry. #speaker:tel
 = bark_k04_3
 {shuffle:
 - If I stop, they all stop. I can hear them waiting for me. #speaker:k04 #line:bark_k04_011
-- That isn't blood. It's foam. It comes off with a thumb. #speaker:k04 #line:bark_k04_012
-- I'm not hunting anybody. I'm just walking down a painted corridor, over and over. #speaker:k04 #line:bark_k04_013
+- Grey foam, not blood. Wipes straight off with a thumb. #speaker:k04 #line:bark_k04_012
+- Same painted corner. Same puddle. Three times in ten minutes. #speaker:k04 #line:bark_k04_013
 - I try to think of one face from before 4-K. I get as far as the coat. #speaker:k04 #line:bark_k04_014
 - I had a scar on this hand. It's gone again. I'd got used to it. #speaker:k04 #line:bark_k04_015
 }

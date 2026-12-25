@@ -249,9 +249,7 @@ function createLaserBeamMaterial(uTime: THREE.UniformNode<'float', number>): THR
   return mat;
 }
 
-/**
- * Builds the Sector III Gallery & Optic combat zone view (`bloom_gallery`, `triptych_monolith`, `polarized_prism`).
- */
+/** Builds the Sector III Gallery & Optic combat zone view (`bloom_gallery`, `triptych_monolith`, `polarized_prism`). */
 export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): GalleryOpticView {
   const floorWidth = options.floorWidth ?? 40;
   const floorDepth = options.floorDepth ?? 32;
@@ -261,34 +259,26 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   const beamHeightY = options.beamHeightY ?? DEFAULT_BEAM_HEIGHT_Y;
   const gatePos = options.gatePosition ?? ([22, 6] as const);
 
-  const group = new THREE.Group();
-  group.name = 'gallery_optic_view';
-
-  const triptychGroup = new THREE.Group();
-  triptychGroup.name = 'triptych_monolith_group';
-  triptychGroup.visible = false;
-
-  const prismGroup = new THREE.Group();
-  prismGroup.name = 'polarized_prism_group';
-  prismGroup.visible = false;
-
-  const bloomGroup = new THREE.Group();
-  bloomGroup.name = 'bloom_gallery_group';
-  bloomGroup.visible = false;
-
+  const makeGroup = (name: string, visible = false) => {
+    const g = new THREE.Group();
+    g.name = name;
+    g.visible = visible;
+    return g;
+  };
+  const group = makeGroup('gallery_optic_view', true);
+  const triptychGroup = makeGroup('triptych_monolith_group');
+  const prismGroup = makeGroup('polarized_prism_group');
+  const bloomGroup = makeGroup('bloom_gallery_group');
   group.add(triptychGroup, prismGroup, bloomGroup);
 
   const uTime = uniform(0);
   const bag = createDisposalBag();
   bag.instancesUnder(group);
 
-  // =========================================================================
   // 1. POLARIZED PRISM — Mirror Floor, Crystal Prisms, Emitters & Laser Beams
-  // =========================================================================
   const mirrorFloorGeo = bag.geometry(new THREE.PlaneGeometry(floorWidth, floorDepth));
   mirrorFloorGeo.rotateX(-Math.PI / 2);
   const mirrorFloorMaterial = bag.material(createMirrorFloorMaterial());
-
   const mirrorFloorMesh = new THREE.Mesh(mirrorFloorGeo, mirrorFloorMaterial);
   mirrorFloorMesh.name = 'polarized_prism_mirror_floor';
   mirrorFloorMesh.position.set(floorWidth * 0.5, 0, floorDepth * 0.5);
@@ -299,28 +289,19 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   const crystalGeo = bag.geometry(new THREE.OctahedronGeometry(1.0, 0));
   const prismPedestalGeo = bag.geometry(new THREE.CylinderGeometry(0.62, 0.78, 0.45, 6));
   const prismPedestalMat = bag.material(
-    new THREE.MeshStandardNodeMaterial({
-      color: 0x181a2c,
-      roughness: 0.35,
-      metalness: 0.78,
-    }),
+    new THREE.MeshStandardNodeMaterial({ color: 0x181a2c, roughness: 0.35, metalness: 0.78 }),
   );
   prismPedestalMat.name = 'polarized_prism_pedestal_mat';
 
   const prismSlots: THREE.Group[] = [];
   const prismCrystals: THREE.Mesh[] = [];
   for (let i = 0; i < maxPrisms; i++) {
-    const slot = new THREE.Group();
-    slot.name = `polarized_prism_slot_${i}`;
-    slot.visible = false;
-
+    const slot = makeGroup(`polarized_prism_slot_${i}`);
     const pedestal = new THREE.Mesh(prismPedestalGeo, prismPedestalMat);
     pedestal.position.y = 0.225;
-
     const crystal = new THREE.Mesh(crystalGeo, crystalMaterial);
     crystal.position.y = beamHeightY;
     crystal.scale.set(0.75, 1.35, 0.75);
-
     slot.add(pedestal, crystal);
     prismGroup.add(slot);
     prismSlots.push(slot);
@@ -329,11 +310,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
 
   const emitterGeo = bag.geometry(new THREE.CylinderGeometry(0.32, 0.42, 1.35, 8));
   const emitterMat = bag.material(
-    new THREE.MeshStandardNodeMaterial({
-      color: 0x222036,
-      roughness: 0.32,
-      metalness: 0.85,
-    }),
+    new THREE.MeshStandardNodeMaterial({ color: 0x222036, roughness: 0.32, metalness: 0.85 }),
   );
   emitterMat.name = 'polarized_prism_emitter_mat';
 
@@ -352,13 +329,12 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   const laserBeamMesh = bag.instanced(new THREE.InstancedMesh(beamGeo, beamMat, maxLaserBeams));
   laserBeamMesh.name = 'polarized_prism_laser_beams';
   laserBeamMesh.count = 0;
+  laserBeamMesh.visible = false;
   laserBeamMesh.frustumCulled = false;
   laserBeamMesh.renderOrder = 4;
   prismGroup.add(laserBeamMesh);
 
-  // =========================================================================
   // 2. TRIPTYCH MONOLITH — 3 Alignment Pillars & Synchronized Light-Wall Gate
-  // =========================================================================
   const monolithBodyGeo = bag.geometry(new THREE.BoxGeometry(1.3, 4.6, 0.85));
   const monolithCoreGeo = bag.geometry(new THREE.BoxGeometry(0.32, 3.8, 0.92));
   const monolithStoneMat = bag.material(
@@ -469,6 +445,8 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   const tmpScale = new THREE.Vector3();
   const tmpMatrix = new THREE.Matrix4();
 
+  const prevBeamData = new Float64Array(maxLaserBeams * 5);
+  let prevBeamCount = -1;
   let activeBeamCount = 0;
   let disposed = false;
 
@@ -520,27 +498,22 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
     },
     updatePrism(state: LaserPrismSystemState, timeSec: number): void {
       if (disposed) return;
-      const safeTime = Number.isFinite(timeSec) ? timeSec : 0;
-      uTime.value = safeTime;
+      uTime.value = Number.isFinite(timeSec) ? timeSec : 0;
       prismGroup.visible = true;
 
       // 1. Sync emitters
       const emitterCount = Math.min(state.emitters.length, emitterSlots.length);
       for (let i = 0; i < emitterSlots.length; i++) {
         const slot = emitterSlots[i];
+        const emitter = i < emitterCount ? state.emitters[i] : undefined;
         if (!slot) continue;
-        if (i < emitterCount) {
-          const emitter = state.emitters[i];
-          if (!emitter) {
-            slot.visible = false;
-            continue;
-          }
-          slot.visible = emitter.active;
-          slot.position.set(emitter.origin.x, 0.675, emitter.origin.z);
-          slot.rotation.y = -emitter.directionRad;
-        } else {
+        if (!emitter) {
           slot.visible = false;
+          continue;
         }
+        slot.visible = emitter.active;
+        slot.position.set(emitter.origin.x, 0.675, emitter.origin.z);
+        slot.rotation.y = -emitter.directionRad;
       }
 
       // 2. Sync rotating crystal prisms
@@ -548,52 +521,72 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
       for (let i = 0; i < prismSlots.length; i++) {
         const slot = prismSlots[i];
         const crystal = prismCrystals[i];
+        const prism = i < prismCount ? state.prisms[i] : undefined;
         if (!slot || !crystal) continue;
-        if (i < prismCount) {
-          const prism = state.prisms[i];
-          if (!prism) {
-            slot.visible = false;
-            continue;
-          }
-          slot.visible = true;
-          slot.position.set(prism.position.x, 0, prism.position.z);
-          crystal.rotation.y = -prism.normalAngleRad;
-          const r = Math.max(0.3, prism.radius);
-          crystal.scale.set(r * 0.85, r * 1.45, r * 0.85);
-        } else {
+        if (!prism) {
           slot.visible = false;
+          continue;
         }
+        slot.visible = true;
+        slot.position.set(prism.position.x, 0, prism.position.z);
+        crystal.rotation.y = -prism.normalAngleRad;
+        const r = Math.max(0.3, prism.radius);
+        crystal.scale.set(r * 0.85, r * 1.45, r * 0.85);
       }
 
-      // 3. Sync instanced laser beam segments from traceLaserBeams output
+      // 3. Sync instanced laser beam segments with dirty check & tight upload range
       const count = Math.min(state.beams.length, maxLaserBeams);
       activeBeamCount = count;
       laserBeamMesh.count = count;
+      laserBeamMesh.visible = count > 0;
 
+      let dirty = count !== prevBeamCount;
       for (let i = 0; i < count; i++) {
         const seg = state.beams[i];
         if (!seg) continue;
+        const o = i * 5;
+        if (
+          !dirty &&
+          prevBeamData[o] === seg.start.x &&
+          prevBeamData[o + 1] === seg.start.z &&
+          prevBeamData[o + 2] === seg.end.x &&
+          prevBeamData[o + 3] === seg.end.z &&
+          prevBeamData[o + 4] === seg.beamRadius
+        ) {
+          continue;
+        }
+        dirty = true;
+        prevBeamData[o] = seg.start.x;
+        prevBeamData[o + 1] = seg.start.z;
+        prevBeamData[o + 2] = seg.end.x;
+        prevBeamData[o + 3] = seg.end.z;
+        prevBeamData[o + 4] = seg.beamRadius;
         tmpStart.set(seg.start.x, beamHeightY, seg.start.z);
         tmpEnd.set(seg.end.x, beamHeightY, seg.end.z);
         tmpMid.addVectors(tmpStart, tmpEnd).multiplyScalar(0.5);
         tmpDir.subVectors(tmpEnd, tmpStart);
         const len = Math.max(0.001, tmpDir.length());
         tmpDir.divideScalar(len);
-
         tmpQuat.setFromUnitVectors(tmpUp, tmpDir);
         const visualRadius = Math.max(0.06, seg.beamRadius * 0.35);
         tmpScale.set(visualRadius, len, visualRadius);
         tmpMatrix.compose(tmpMid, tmpQuat, tmpScale);
         laserBeamMesh.setMatrixAt(i, tmpMatrix);
       }
-
-      laserBeamMesh.instanceMatrix.needsUpdate = true;
+      prevBeamCount = count;
+      if (dirty && count > 0) {
+        laserBeamMesh.instanceMatrix.clearUpdateRanges();
+        laserBeamMesh.instanceMatrix.addUpdateRange(0, count * 16);
+        laserBeamMesh.instanceMatrix.needsUpdate = true;
+      }
     },
     dispose(): void {
       if (disposed) return;
       disposed = true;
       activeBeamCount = 0;
+      prevBeamCount = -1;
       laserBeamMesh.count = 0;
+      laserBeamMesh.visible = false;
       group.removeFromParent();
       bag.dispose();
     },

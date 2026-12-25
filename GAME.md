@@ -8,14 +8,14 @@ Owner fills this in. Agents read it first and ask when a field is empty.
 - Camera: top-down, at a high angle; the player can circle it around the map and zoom
 - Scope: campaign "The Legend to Come" — 5 Sectors × 3 Zones + Finale (16 combat zones; the finale `wet_room_finale` is the extra last map of Sector 5) and 5 Outpost hubs (starting at Outpost-04), with hand-set anchors and semi-procedural layouts (see `docs/design-bible.md`)
 - Campaign enemy count (owner, 21 Dec 2026): every generated floor of the 15 campaign zones holds 150 to 200 enemies in total, bosses and elites included. Packs keep their size; there are fewer of them. Campaign only: "later we will have much more enemies in ENDLESS play", so the endless Stacks keep their own, higher numbers.
-- Art direction: stylized low-poly (assumed, owner to confirm): one character rig family, re-materialed dark with neon accents; wet, dirty, half-broken, flickering night city
+- Art direction: stylized low-poly with deep normal-mapped wet textures: one character rig family, re-materialed dark with neon accents; wet, dirty, half-broken, flickering night city
 - Equipment (owner, 23 Dec 2026): show worn armor and the equipped weapon. Keep Vanguard Breacher, Arc Technician and Optic Marksman subtly distinct, even with identical gear.
-- Target devices: desktop browser (assumed, owner to confirm)
+- Target devices: desktop browser
 - Story and dialogue: yes
 - Procedural levels: yes
 - Multiplayer: no
-- Desktop build: no (assumed: "local" read as no server and no accounts)
-- Offline play: no (assumed)
+- Desktop build: no (local browser play; no server and no accounts)
+- Offline play: no
 - Languages: en
 - First milestone (the smallest playable thing): one Sector I map, generated from a seed, seen from the circling top-down camera in rain and neon. K-04 moves, dodge-rolls and swings a rebar-halberd; a mob of stand-ins attacks and dies; paint stays on the floor; loot drops and can be picked up; layered ambience plays. (Music came later, see Audio.)
 
@@ -99,8 +99,8 @@ The minimal and ultra presets use scales of 0.75 and 1.00 respectively.
 
 ### Hosting (skill `deploy-hosting`)
 
-- Target: GitHub Pages (assumed, owner to confirm)
-- Public URL:
+- Target: GitHub Pages
+- Public URL: https://danmarc247.github.io/collex/
 
 ## Decisions log
 
@@ -150,3 +150,4 @@ Agents append one line per decision that changes how the game is built: date, de
 - 2026-12-24 (lead session, same order): Light walls are 9 m tall in Sectors and 11.7 m in Outposts. They are measured with a figure of 1.8 m; the hero stays 1.7 m. Their size, number and look are accepted for now without the owner's look (REVIEW jump `light-walls`).
 - 2026-12-24 (lead session, same order): The stations and operators of Outposts II to V use the models of Outpost-04, tinted per Sector. No separate models are made for them. Built in Collex-qrk.
 - 2026-12-24 (lead session, same order): In Sodium Lightbox the rig cools away from pools and vents, so that heat alone does not kill a hero who fights on one spot for a minute. Points of interest prefer places that no wall hides from the camera. With *Reduce flashing* on, the hero does not flash when struck, and on white floors a hit is red instead of white.
+- 2026-12-25 (lead session, on the owner's instruction "Resolve all open questions"): Confirmed all previously assumed GAME.md fields (stylized low-poly with deep normal-mapped textures, desktop browser, no desktop build, no offline play, GitHub Pages target at `https://danmarc247.github.io/collex/`) and added `.github/workflows/deploy.yml` per `deploy-hosting`.

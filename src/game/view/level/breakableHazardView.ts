@@ -180,7 +180,12 @@ export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = fa
       }
       if (bands.instanceColor) bands.instanceColor.needsUpdate = bands.count > 0;
       for (const b of batches) {
-        if (b.dirty) b.instanceMatrix.needsUpdate = true;
+        b.visible = b.count > 0;
+        if (b.dirty && b.count > 0) {
+          b.instanceMatrix.clearUpdateRanges();
+          b.instanceMatrix.addUpdateRange(0, b.count * 16);
+          b.instanceMatrix.needsUpdate = true;
+        }
         if (b.dirty || b.count !== b.previousCount) b.computeBoundingSphere();
         b.previousCount = b.count;
         b.dirty = false;

@@ -1,14 +1,17 @@
+import { createQuery, type Entity } from 'koota';
 import type { Sim } from '../../world/sim';
 import { Position } from '../../world/traits';
 import { must, type SimInternal } from '../internal';
 import { VolatileSlagCloud } from './cloud';
 import { applyElementalDamage, enemiesInRadiusSorted } from './damage';
 import { ENEMY_AILMENT_DEFS } from './definitions.data';
-import { emitEnemyAilment, getWorldState, isLivingEnemy } from './state';
+import { deleteEnemyAilment, emitEnemyAilment, getWorldState, isLivingEnemy } from './state';
 import { COMBO_DETONATION_IDS, ENEMY_AILMENT_IDS } from './types';
 
+const Q_SLAG_CLOUD_POS = createQuery(VolatileSlagCloud, Position);
+
 function stepVolatileSlagClouds(sim: SimInternal): void {
-  const queried = sim.world.query(VolatileSlagCloud, Position);
+  const queried = sim.world.query(Q_SLAG_CLOUD_POS);
   if (queried.length === 0) return;
   const clouds = queried.length === 1 ? queried : [...queried].sort((a, b) => (a as number) - (b as number));
 
@@ -65,10 +68,20 @@ export function enemyAilmentStep(sim: Sim): void {
     return;
   }
 
-  const tracked = [...ws.enemies.entries()].sort(([a], [b]) => (a as number) - (b as number));
-  for (const [enemy, rec] of tracked) {
+  if (ws.keysDirty) {
+    ws.sortedKeys.length = 0;
+    for (const key of ws.enemies.keys()) ws.sortedKeys.push(key);
+    if (ws.sortedKeys.length > 1) ws.sortedKeys.sort((a, b) => (a as number) - (b as number));
+    ws.keysDirty = false;
+  }
+  const keys = ws.sortedKeys;
+  const keyCount = keys.length;
+  for (let ki = 0; ki < keyCount; ki++) {
+    const enemy = keys[ki] as Entity;
+    const rec = ws.enemies.get(enemy);
+    if (!rec) continue;
     if (!isLivingEnemy(sim, enemy)) {
-      ws.enemies.delete(enemy);
+      deleteEnemyAilment(ws, enemy);
       continue;
     }
 
@@ -121,7 +134,7 @@ export function enemyAilmentStep(sim: Sim): void {
             });
           }
           if (!isLivingEnemy(sim, enemy)) {
-            ws.enemies.delete(enemy);
+            deleteEnemyAilment(ws, enemy);
             break;
           }
         }

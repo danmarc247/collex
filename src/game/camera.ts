@@ -141,28 +141,32 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
   const hit = new THREE.Vector3();
   const ndc = new THREE.Vector2();
 
-  const place = (shakeX: number, shakeZ: number, dt = 0) => {
+  const place = (shakeX: number, shakeZ: number, syncControls = false) => {
     const horizontal = Math.cos(pitch) * distance;
     const px = center.x + Math.sin(azimuth) * horizontal;
     const py = Math.sin(pitch) * distance;
     const pz = center.z + Math.cos(azimuth) * horizontal;
-    posScratch.set(px, py, pz);
-    targetScratch.set(center.x, 0, center.z);
-    void engineRig.setNamedView(posScratch, targetScratch, false);
-    engineRig.update(dt);
-    if (shakeX !== 0 || shakeZ !== 0) {
+    if (syncControls) {
+      posScratch.set(px, py, pz);
+      targetScratch.set(center.x, 0, center.z);
+      void engineRig.setNamedView(posScratch, targetScratch, false);
+    } else {
+      camera.position.set(px + shakeX, py, pz + shakeZ);
+      engineRig.markFrame();
+    }
+    if (syncControls && (shakeX !== 0 || shakeZ !== 0)) {
       camera.position.set(px + shakeX, py, pz + shakeZ);
     }
     camera.lookAt(center.x + shakeX, lookAtY, center.z + shakeZ);
     camera.updateMatrixWorld();
   };
-  const fly = (x: number, z: number, dt: number) => {
+  const fly = (x: number, z: number) => {
     const u = flybyT / flyby.seconds;
     const ease = u * u * (3 - 2 * u);
     center.set(x + ease * 4.5 * flyby.offset, 0, z - ease * 3.5 * flyby.offset);
     distance = goalDistance + ease * flyby.pullback;
     azimuth = flybyBaseAz - ease * flyby.arc;
-    place(0, 0, dt);
+    place(0, 0, false);
   };
   const cancelFlyby = () => {
     if (flybyT <= 0) return;
@@ -170,7 +174,7 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
     azimuth = flybyBaseAz;
     distance = goalDistance;
   };
-  place(0, 0, 0);
+  place(0, 0, true);
 
   return {
     camera,
@@ -207,7 +211,7 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
     snap(x, z) {
       cancelFlyby();
       center.set(x, 0, z);
-      place(0, 0);
+      place(0, 0, true);
     },
     startFlyby(x, z, arrival = 'zone', clock) {
       cancelFlyby();
@@ -215,7 +219,7 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
       center.set(x, 0, z);
       if (engineRig.testMode) {
         flybyT = 0;
-        place(0, 0, 0);
+        place(0, 0, true);
         return;
       }
       arrivalClock = clock;
@@ -223,7 +227,7 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
       flyby = ARRIVALS[arrival];
       flybyT = flyby.seconds;
       flybyBaseAz = azimuth;
-      fly(x, z, 0);
+      fly(x, z);
     },
     update(focus, aim, dt, time) {
       const safeDt = Math.min(Math.max(0, dt), 0.05);
@@ -233,7 +237,7 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
           0,
           arrivalClock ? flyby.seconds - (arrivalClock() - arrivalStart) / 1000 : flybyT - safeDt,
         );
-        fly(focus.x, focus.z, safeDt);
+        fly(focus.x, focus.z);
         return;
       }
       let tx = focus.x;
@@ -273,7 +277,7 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
       }
       shake = Math.max(0, shake - CAMERA.shakeDecay * dt * shake - dt * 0.4);
       const s = shake * shake * CAMERA.shakeMetres;
-      place(Math.sin(time * 61.3) * s, Math.cos(time * 47.9) * s, engineRig.testMode ? 0 : safeDt);
+      place(Math.sin(time * 61.3) * s, Math.cos(time * 47.9) * s, false);
     },
     setFocusOverride(override) {
       if (override) {
@@ -314,7 +318,7 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
       }
       shake = 0;
       center.set(focus.x, 0, focus.z);
-      place(0, 0);
+      place(0, 0, true);
     },
     groundPoint(x, y, out) {
       ndc.set(x, y);

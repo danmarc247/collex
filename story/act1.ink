@@ -20,7 +20,7 @@ Cycle forty-one. Recovered black-box audio from Sub-Level 00 drainage conduit. #
 === chapter_02
 ~ seen += ch02
 ~ learn(2)
-Shift Cycle One. Staging Bay 04. Atmospheric condensate: moderate. #card:CHAPTER TWO: THE FOURTH COFFEE #speaker:titlecard #sfx:slate #line:chapter_02_001
+Shift Cycle One. Outpost-04. Atmospheric condensate: moderate. #card:CHAPTER TWO: THE FOURTH COFFEE #speaker:titlecard #sfx:slate #line:chapter_02_001
 14:40 local. The coffee machine finishes filling a canister and forgets to chime. #speaker:stage #mood:hush #line:chapter_02_002
 How many coffees today, K? Don't count the one I spilled. #speaker:merchant #line:chapter_02_003
 * [Three. #line:chapter_02_004]
@@ -102,10 +102,10 @@ You hand things out, you write them down. All right? #speaker:kaz #line:chapter_
 = ch02_after
 * [Step between them. #line:chapter_02_061]
     You step in close enough to smell the rain on Kaz's coat. He looks at your visor, and then down at his own knuckles. #speaker:stage #line:chapter_02_062
-    Easy, K-04. He's behind on his paperwork. It isn't anything to do with you. #speaker:kaz #line:chapter_02_063
+    Easy, K-04. He's behind on his paperwork. Stay out of it. #speaker:kaz #line:chapter_02_063
     ~ bump(trust_merchant, 2)
     ~ learn(4)
-    Kaz backs off toward the airlock, working his thumb as if it hurts. He puts the baton away on the second try. #speaker:stage #line:chapter_02_064
+    Kaz backs off toward the airlock, flexing his thumb. He holsters the baton on the second try. #speaker:stage #line:chapter_02_064
 * [Stay where you are. #line:chapter_02_065]
     You stay by the machine. The canister rocks against your boot and settles. #speaker:stage #line:chapter_02_066
     ~ bump(trust_merchant, -1)
@@ -131,24 +131,24 @@ Try not to be interesting for a while, K. They come round more often than they u
 Shift Cycle One. All-sector public telemetry bulletin. #card:CHAPTER THREE: APPROVED UPRISING #speaker:titlecard #sfx:static #line:chapter_03_001
 Good evening, Sector Zero. This is the twenty-one hundred hours grid dispatch. #speaker:telescreen #line:chapter_03_002
 Lead bulletin: insurgent faction Cell Seven has breached water-tower relays across Tenement Row. #speaker:telescreen #line:chapter_03_003
-In accordance with Municipal Stability Code, temporary occupation of three rooftops and one utility depot has been logged under District Containment Zone Four. #speaker:telescreen #line:chapter_03_004
-Continuity Administrator Dagny Orloff-Pryce issued a clarifying directive earlier tonight. #speaker:telescreen #line:chapter_03_005
-Civil disruptions must be filed seventy-two hours in advance. Hospitals need time to switch to reserve power. #speaker:dagny #line:chapter_03_006
-Unauthorized sabotage outside designated blackout windows carries mandatory asset forfeiture. #speaker:dagny #line:chapter_03_007
-In security operations, Ward Enforcer Unit K-04, designated The Needle, has entered Tenement Row to restore relay pressure. #speaker:telescreen #line:chapter_03_008
-Sector monitors track the unit advancing through heavy runoff toward Junction Seven. #speaker:telescreen #line:chapter_03_009
-Citizens are reminded to remain indoors behind sealed blast shutters until perimeter clearance tones sound. #speaker:telescreen #line:chapter_03_010
-The Needle operates under direct Directorate mandate. Do not obstruct patrol corridors. #speaker:telescreen #line:chapter_03_011
-Atmospheric status update from Weather Control. #speaker:telescreen #line:chapter_03_012
-Tonight: heavy industrial condensate. Tomorrow: sustained acid precipitation across all lower tiers. #speaker:telescreen #line:chapter_03_013
-Reminder: personal overhead weather canopies remain prohibited under Drone Visibility Ordinance Q2. #speaker:telescreen #line:chapter_03_014
-Daily civic satisfaction poll: do you feel protected by Ward Security infrastructure? #speaker:telescreen #line:chapter_03_015
-Terminal option one: affirmative. Terminal option two: affirmative, request additional patrols. #speaker:telescreen #line:chapter_03_016
-Ninety-nine point four percent of active terminals logged option one before shift lock. #speaker:telescreen #line:chapter_03_017
-Maintenance notice for Foundry Vaults Level Three: cease striking bulkhead water pipes with metal tools. #speaker:telescreen #line:chapter_03_018
-Manual pipe vibration triggers false rupture alarms on central pressure telemetry. #speaker:telescreen #line:chapter_03_019
+Under Municipal Stability Code, occupation of three rooftops and one depot is logged under Containment Zone Four. #speaker:telescreen #line:chapter_03_004
+Continuity Administrator Dagny Orloff-Pryce issued a clarifying directive at twenty hundred hours. #speaker:telescreen #line:chapter_03_005
+Civil disruptions must be filed seventy-two hours in advance. Hospitals require time to switch to reserve power. #speaker:dagny #line:chapter_03_006
+Sabotage outside designated blackout windows carries mandatory asset forfeiture. #speaker:dagny #line:chapter_03_007
+Ward Enforcer Unit K-04, designated The Needle, has entered Tenement Row to restore relay pressure. #speaker:telescreen #line:chapter_03_008
+Monitors track K-04 advancing through heavy runoff toward Junction Seven. #speaker:telescreen #line:chapter_03_009
+Remain indoors behind sealed blast shutters until perimeter clearance tones sound. #speaker:telescreen #line:chapter_03_010
+The Needle operates under direct Ward Authority mandate. Do not obstruct patrol corridors. #speaker:telescreen #line:chapter_03_011
+Weather Control update. #speaker:telescreen #line:chapter_03_012
+Tonight: heavy condensate. Tomorrow: sustained acid precipitation across all lower tiers. #speaker:telescreen #line:chapter_03_013
+Personal weather canopies remain prohibited under Drone Visibility Ordinance Q2. #speaker:telescreen #line:chapter_03_014
+Daily civic poll: do you feel protected by Ward Security? #speaker:telescreen #line:chapter_03_015
+Option one: affirmative. Option two: affirmative, request additional patrols. #speaker:telescreen #line:chapter_03_016
+Ninety-nine point four percent of active terminals logged option one before lock. #speaker:telescreen #line:chapter_03_017
+Foundry Vaults Level Three: cease striking bulkhead pipes with metal tools. #speaker:telescreen #line:chapter_03_018
+Pipe vibration trips false rupture alarms on central pressure telemetry. #speaker:telescreen #line:chapter_03_019
 End of Ward Authority transmission. Maintain productivity. #speaker:telescreen #line:chapter_03_020
-The news desk feed drops cleanly back to a static municipal corridor monitor. #speaker:telescreen #line:chapter_03_021
+The news feed drops back to a static corridor monitor. #speaker:telescreen #line:chapter_03_021
 A single sodium lamp buzzes above a flooded stairwell grating, casting long reflections across oil-dark water. #speaker:stage #mood:hold #line:chapter_03_022
 Rain beats steadily across the concrete lip until the screen cycles back to the grid map. #speaker:stage #line:chapter_03_023
 -> DONE
@@ -166,31 +166,31 @@ Cycle Zero. Recovered billeting log from Quarters 4-K. #card:CHAPTER FOUR: RESID
 Shift Cycle One. Outpost-04 Telemetry & Gate Bus. #speaker:titlecard #sfx:static #line:ch01_kroll_briefing_001
 Rainwater comes in along the west bulkhead and has made a black pool in front of the lift. Someone has put down a towel. #speaker:stage #mood:hush #line:ch01_kroll_briefing_002
 Vesper Kroll is behind the console with one hand on her headset. She holds up a finger for you to wait. #speaker:stage #line:ch01_kroll_briefing_003
-K-04. Relay Four picked you up at four this morning. I lost you twice on the way in. I didn't enjoy that. #speaker:kroll #line:ch01_kroll_briefing_004
-You're here, though. Good. Cell Seven has the water tower, and we need the pumps back. #speaker:kroll #line:ch01_kroll_briefing_023
-Corroded Noir's been shut since the relay blew. Nobody's walked it since. You'd be the first. #speaker:kroll #line:ch01_kroll_briefing_005
-Both call boxes on the lower walk are out of service. We lost the last one at dawn. #speaker:kroll #line:ch01_kroll_briefing_006
-So keep your beacon on. Below the street it's the only way I can find you, and I'd like to. #speaker:kroll #line:ch01_kroll_briefing_007
+K-04. Relay Four caught you at 04:00, then dropped you twice. Fix your transponder. #speaker:kroll #line:ch01_kroll_briefing_004
+Cell Seven holds the water tower. We want the pumps back. #speaker:kroll #line:ch01_kroll_briefing_023
+Corroded Noir's been sealed since the relay blew. You're first through. #speaker:kroll #line:ch01_kroll_briefing_005
+Both lower call boxes are out of service. Last one died at dawn. #speaker:kroll #line:ch01_kroll_briefing_006
+Leave your beacon on. Below street level it's all I have. #speaker:kroll #line:ch01_kroll_briefing_007
 * [Ask who was on the last call. #line:ch01_kroll_briefing_008]
     Beacon's on. Who was on the line? #speaker:k04 #line:ch01_kroll_briefing_009
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    The mechanic at Junction Four. He rang every hour to ask if his relief was coming. #speaker:kroll #line:ch01_kroll_briefing_010
-    They got him out at dawn. He stayed on the line until I could hear their boots. #speaker:kroll #line:ch01_kroll_briefing_011
+    Junction Four mechanic. Called every hour for relief. #speaker:kroll #line:ch01_kroll_briefing_010
+    They pulled him out at dawn. Kept the line open till I heard boots. #speaker:kroll #line:ch01_kroll_briefing_011
 * [Ask what's waiting down there. #line:ch01_kroll_briefing_012]
     What am I walking into? Send me what you have. #speaker:k04 #line:ch01_kroll_briefing_013
     ~ bump(trust_kroll, 1)
     ~ learn(1)
-    It's on your visor now. There's rust everywhere, corners you can't see round, and the power along the east sump comes and goes. #speaker:kroll #line:ch01_kroll_briefing_014
-    If you pass a dead relay, tell me which one. They count the missing ones upstairs. I get the call. #speaker:kroll #line:ch01_kroll_briefing_015
+    Sent to your visor. Rust, blind corners, dead power along the east sump. #speaker:kroll #line:ch01_kroll_briefing_014
+    Report dead relays. Upstairs counts missing hardware, then calls me. #speaker:kroll #line:ch01_kroll_briefing_015
 * [Skip the summary. Open the gate. #line:ch01_kroll_briefing_016]
     Skip the summary. Open the gate. #speaker:k04 #line:ch01_kroll_briefing_017
     ~ bump(trust_kroll, -1)
-    All right. I talk too much on nights anyway. #speaker:kroll #line:ch01_kroll_briefing_018
-    Keep your visor shut once the lift's below the lower seal. That mist will have your lenses in minutes. #speaker:kroll #line:ch01_kroll_briefing_019
+    Fine. Less talking suits nights. #speaker:kroll #line:ch01_kroll_briefing_018
+    Shut your visor past the lower seal. Acid mist pits glass in minutes. #speaker:kroll #line:ch01_kroll_briefing_019
 - Kroll throws the brass breaker with one flick of her wrist, without looking for it. #speaker:stage #sfx:clank #line:ch01_kroll_briefing_020
 Under the floor grating the locks let go, one after another. #speaker:stage #line:ch01_kroll_briefing_021
-Gate Four's ready, K-04. See Pell if you need anything. Otherwise go when you like. #speaker:kroll #line:ch01_kroll_briefing_022
+Gate Four's armed. Hit Pell if you need gear. Move. #speaker:kroll #line:ch01_kroll_briefing_022
 -> DONE
 
 // ---------------------------------------------------------------------------
@@ -247,8 +247,8 @@ I heard the sump valves go, and then nothing for a while. Never mind. Something 
 
 === hub_pell_first_death ===
 Pell already has a canister open on the counter when you come in. The steam has nearly stopped. He has been waiting a while. #speaker:stage #mood:hush #line:hub_pell_first_death_001
-Rough extraction from the lower deck, K-04. They had you on the table a good while before your pulse came back. #speaker:merchant #line:hub_pell_first_death_002
-Don't look at me like that. They'd sent new plates up before they'd tell me if you were still on the list. #speaker:merchant #line:hub_pell_first_death_003
+Rough extraction from the lower deck, K-04. Long time on the table. Pulse took forever. #speaker:merchant #line:hub_pell_first_death_002
+New plates came up first. Before the medics even called. Don't look at me like that. #speaker:merchant #line:hub_pell_first_death_003
 * [Draw the canister #line:hub_pell_first_death_004]
     Leave it there. I'll drink it. #speaker:k04 #line:hub_pell_first_death_005
     ~ bump(trust_merchant, 1)
@@ -302,41 +302,41 @@ Those blue walls swallow the rangefinder. There's twenty seconds in your log whe
 
 === hub_kroll_corroded_clear ===
 Vesper Kroll flips a switch, and the lamp for Zone One goes from red to green. She looks at it a moment longer than she needs to. #speaker:stage #sfx:click #line:hub_kroll_corroded_clear_001
-That's Corroded Noir with its pressure back. I had you the whole way this time, K-04. Bit of noise by the presses, that's all. #speaker:kroll #line:hub_kroll_corroded_clear_002
-Two more before I can open the big door. Sub-Deck Media, and the Cyanotype Vault. #speaker:kroll #line:hub_kroll_corroded_clear_003
+Corroded Noir pressure's back. Held your ping the whole way, minus press noise. #speaker:kroll #line:hub_kroll_corroded_clear_002
+Two left before the big lock: Sub-Deck Media and Cyanotype Vault. #speaker:kroll #line:hub_kroll_corroded_clear_003
 * [Ask for the next coordinates #line:hub_kroll_corroded_clear_004]
     Send me the way to both of them. #speaker:k04 #line:hub_kroll_corroded_clear_005
     ~ bump(trust_kroll, 1)
     ~ learn(1)
-    It's on your visor. In Sub-Deck Media the old intercoms repeat things. If you hear someone call you, check that it's me. #speaker:kroll #line:hub_kroll_corroded_clear_006
+    Uploaded. Sub-Deck intercoms echo. Check it's my voice before you answer. #speaker:kroll #line:hub_kroll_corroded_clear_006
 * [Tell her about the gauges #line:hub_kroll_corroded_clear_007]
     The sump gauges were reading high before I pulled the breaker. #speaker:k04 #line:hub_kroll_corroded_clear_008
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    I knew it. They keep telling me those gauges are fine. I'll keep your recording, if you don't mind. I may need it. #speaker:kroll #line:hub_kroll_corroded_clear_009
+    Knew it. Upstairs claims those gauges read clean. Keeping your log. #speaker:kroll #line:hub_kroll_corroded_clear_009
 * [Go back out #line:hub_kroll_corroded_clear_010]
     Understood. I'm going back down. #speaker:k04 #line:hub_kroll_corroded_clear_011
-    Leave the beacon on. Two more, K-04, and the lift to Outpost II is yours. #speaker:kroll #line:hub_kroll_corroded_clear_012
+    Beacon on. Two more and the Outpost II lift opens. #speaker:kroll #line:hub_kroll_corroded_clear_012
 - -> DONE
 
 === hub_kroll_all_zones_clear ===
 All three Sector One lamps are green above the gate console. Kroll pulls a heavy brass pin out of the board and rubs the mark it left on her palm. #speaker:stage #sfx:clank #line:hub_kroll_all_zones_clear_001
-Corroded Noir, Sub-Deck Media, the Cyanotype Vault. All three, K-04. I've not seen that row green since I started here. #speaker:kroll #line:hub_kroll_all_zones_clear_002
-So you get a token for the freight shaft to Outpost II. There's one last thing to sign first, the departure seal at the gate console. #speaker:kroll #line:hub_kroll_all_zones_clear_003
-It's called Sodium Sanctuary, and it's forty degrees hotter than here. Slag vents, hard light, no rain at all. You may even miss it. #speaker:kroll #line:hub_kroll_all_zones_clear_004
+Corroded Noir, Sub-Deck, Cyanotype. All green. First time on my watch. #speaker:kroll #line:hub_kroll_all_zones_clear_002
+Freight token for Outpost II is yours. Sign the departure seal at the gate console. #speaker:kroll #line:hub_kroll_all_zones_clear_003
+Sodium Sanctuary's forty degrees hotter. Slag vents, hard lamps, zero rain. #speaker:kroll #line:hub_kroll_all_zones_clear_004
 * [Accept transit token #line:hub_kroll_all_zones_clear_005]
     I'll have the token for the shaft. #speaker:k04 #line:hub_kroll_all_zones_clear_006
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    It's yours, K-04. Sign the departure seal at the Outpost II lift console and the pins come out. Then it's straight down to Sodium Sanctuary. #speaker:kroll #line:hub_kroll_all_zones_clear_007
+    Yours. Hit the console, pull the pins, drop straight to Sodium Sanctuary. #speaker:kroll #line:hub_kroll_all_zones_clear_007
 * [Ask about the heat #line:hub_kroll_all_zones_clear_008]
     What goes first in that heat? #speaker:k04 #line:hub_kroll_all_zones_clear_009
     ~ bump(trust_kroll, 1)
     ~ learn(2)
-    Seals, then cheap visors. Then people. Sign the departure seal at the lift console when you're ready, and see the Foundry quartermaster the minute you land. #speaker:kroll #line:hub_kroll_all_zones_clear_010
+    Seals go first, then cheap glass, then people. Find the Foundry quartermaster on landing. #speaker:kroll #line:hub_kroll_all_zones_clear_010
 * [Ask for the shaft #line:hub_kroll_all_zones_clear_011]
     Get the shaft ready. I'm going to the console. #speaker:k04 #line:hub_kroll_all_zones_clear_012
-    It's on its way up, K-04. Sign the departure seal at the Outpost II gate and the lift will arm. #speaker:kroll #line:hub_kroll_all_zones_clear_013
+    Cage is coming up. Gate console arms the drop. #speaker:kroll #line:hub_kroll_all_zones_clear_013
 - -> DONE
 
 === hub_pell_arrival ===
@@ -351,7 +351,7 @@ The wet down there goes through plain rubber in twenty minutes. Mine lasted fift
 * [Check requisition ledger #line:hub_pell_arrival_007]
     What am I allowed to have? #speaker:k04 #line:hub_pell_arrival_008
     ~ learn(1)
-    What you're wearing, a bit of scrip, some stims. It isn't much. Bring me copper relay coils in one piece and I can put more on the rack. #speaker:merchant #line:hub_pell_arrival_009
+    What you're wearing, some scrip, a couple stims. Thin stock—bring me intact copper relay coils and I'll fill the rack. #speaker:merchant #line:hub_pell_arrival_009
 * [Acknowledge #line:hub_pell_arrival_010]
     Seals are on. Going to the gate. #speaker:k04 #line:hub_pell_arrival_011
     Mind the iron plates, they're slick. I'm here when you get back. I'm always here. #speaker:merchant #line:hub_pell_arrival_012
@@ -414,21 +414,21 @@ If you're for the Cyanotype Vault next, your rangefinder won't like it. The brin
 
 === hub_kroll_subdeck_clear ===
 Vesper Kroll throws the second brass switch, and Sub-Deck Media goes green beside Corroded Noir. She has her headset round her neck for once. #speaker:stage #sfx:click #line:hub_kroll_subdeck_clear_001
-Two of three, K-04. And Deck-05 Sovereign's off my board. It's been shouting over everyone for a month. #speaker:kroll #line:hub_kroll_subdeck_clear_002
-One odd thing. While you were down there the old intercoms were playing your own signal back at you. I kept answering it. #speaker:kroll #line:hub_kroll_subdeck_clear_003
+Two of three. Deck-05 Sovereign's off my board. Finally quiet. #speaker:kroll #line:hub_kroll_subdeck_clear_002
+Old Sub-Deck intercoms bounced your own ping back. Answered you twice by mistake. #speaker:kroll #line:hub_kroll_subdeck_clear_003
 * [Ask for the Cyanotype route #line:hub_kroll_subdeck_clear_004]
     Send me the way to the Cyanotype Vault. #speaker:k04 #line:hub_kroll_subdeck_clear_005
     ~ bump(trust_kroll, 1)
     ~ learn(1)
-    You have it. There's thirty years of building plans behind those locks, etched in steel. Get past the Prussian Architect and Outpost II opens. #speaker:kroll #line:hub_kroll_subdeck_clear_006
+    Sent. Thirty years of steel plans behind those locks. Drop the Prussian Architect and Outpost II opens. #speaker:kroll #line:hub_kroll_subdeck_clear_006
 * [Ask about the echo #line:hub_kroll_subdeck_clear_007]
     Why would the intercoms play me back? #speaker:k04 #line:hub_kroll_subdeck_clear_008
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    Water in a junction box. The signal jumps the gap between the lines. I can hear the lift motor on the medical channel. #speaker:kroll #line:hub_kroll_subdeck_clear_009
+    Flooded junction box. Signal jumps lines—I get lift motors on med-band. #speaker:kroll #line:hub_kroll_subdeck_clear_009
 * [Move to the lock #line:hub_kroll_subdeck_clear_010]
     One left. I'm on my way. #speaker:k04 #line:hub_kroll_subdeck_clear_011
-    Beacon on, K-04. When the Cyanotype Vault's done, come here first and I'll sign you out to Outpost II. #speaker:kroll #line:hub_kroll_subdeck_clear_012
+    Beacon on. Clear Cyanotype, report back, I'll sign you down. #speaker:kroll #line:hub_kroll_subdeck_clear_012
 - -> DONE
 
 === hub_pell_cyanotype_clear ===
@@ -451,21 +451,21 @@ Outpost II's forty degrees hotter than here, all the way down the freight shaft.
 
 === hub_outpost2_telemetry_seal ===
 Three green lights come on across the gate console. Kroll slides a brass key into the lift lock and keeps hold of it. #speaker:stage #sfx:clank #line:hub_outpost2_telemetry_seal_001
-Final Outpost-04 departure telemetry seal, K-04. That's the long name. You sign, I turn this, and the lift to Outpost II is open. #speaker:kroll #line:hub_outpost2_telemetry_seal_002
-See the clock over the shaft door? 04:04. It's said that since I came. I've told the uplink about it, and the uplink says received. #speaker:kroll #line:hub_outpost2_telemetry_seal_003
+Final Outpost-04 departure telemetry seal, K-04. Sign it, I turn the key, Outpost II opens. #speaker:kroll #line:hub_outpost2_telemetry_seal_002
+Shaft clock reads 04:04. Stuck since I transferred in. Uplink logs it "received." #speaker:kroll #line:hub_outpost2_telemetry_seal_003
 * [Commit telemetry seal #line:hub_outpost2_telemetry_seal_004]
     I'll sign. Open the Sector Two lift. #speaker:k04 #line:hub_outpost2_telemetry_seal_005
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    Signed, and it's in Archive Log 06, with your name spelled right. The pins are out. Outpost II, Sodium Sanctuary. It's open. #speaker:kroll #line:hub_outpost2_telemetry_seal_006
+    Logged in Archive 06, name spelled right. Pins drawn. Sodium Sanctuary's open. #speaker:kroll #line:hub_outpost2_telemetry_seal_006
 * [Ask her to note the clock #line:hub_outpost2_telemetry_seal_007]
     Write down that the clock's stopped. 04:04. #speaker:k04 #line:hub_outpost2_telemetry_seal_008
     ~ bump(trust_kroll, 2)
     ~ learn(3)
-    I'll put it in my own book. In ink. And the lift's armed, so Outpost II, Sodium Sanctuary, is open to you. #speaker:kroll #line:hub_outpost2_telemetry_seal_009
+    Noted in ink. Lift's armed—Outpost II is open. #speaker:kroll #line:hub_outpost2_telemetry_seal_009
 * [Step onto the lift #line:hub_outpost2_telemetry_seal_010]
     All green. I'm going down. #speaker:k04 #line:hub_outpost2_telemetry_seal_011
-    It's armed. Outpost II, Sodium Sanctuary, it's open. Mind the slag vents at the bottom, K-04. I'll be on the line as long as it reaches. #speaker:kroll #line:hub_outpost2_telemetry_seal_012
+    Armed. Watch the slag vents at the bottom. I'll stay on comms till the cable drops. #speaker:kroll #line:hub_outpost2_telemetry_seal_012
 - -> DONE
 
 // ---------------------------------------------------------------------------
@@ -477,7 +477,7 @@ See the clock over the shaft door? 04:04. It's said that since I came. I've told
 }
 The boiler ticks. The rack is quiet. Pell Hargreave wipes a counter that has been dry for some time. #speaker:stage #mood:hush #line:post_story_merchant_001
 There's nothing coming out of Sector V, K-04. No audits, no morning sheet. I keep picking up the phone to see if it still hums. #speaker:merchant #line:post_story_merchant_002
-So this counter's purely functional from here on. Scrip, canisters, gaskets. Come by whenever you're passing. #speaker:merchant #line:post_story_merchant_003
+Counter stays functional—scrip, canisters, fresh gaskets. Stop in whenever you pass. #speaker:merchant #line:post_story_merchant_003
 * [Check ration stock #line:post_story_merchant_004]
     Keep the coffee on. And the rack full. #speaker:k04 #line:post_story_merchant_005
     ~ bump(trust_merchant, 1)
@@ -496,7 +496,7 @@ So this counter's purely functional from here on. Scrip, canisters, gaskets. Com
 }
 Dr. Maren Solis has parked the lamp arm and laid out a clean mat. The little light that meant somebody upstairs was watching has gone off. #speaker:stage #mood:hush #line:post_story_gaffer_001
 It went out when you finished Sector V, K-04. Nobody's asked me for a single one of your files since. I keep looking at it. #speaker:solis #line:post_story_gaffer_002
-The bench stays purely functional. Lenses, seals, chassis work, whenever you're going out. You don't need a reason. #speaker:solis #line:post_story_gaffer_003
+Bench remains functional for lenses, seals, chassis alignment. Come in without a work order. #speaker:solis #line:post_story_gaffer_003
 * [Confirm bench readiness #line:post_story_gaffer_004]
     Keep the lamp on for me. #speaker:k04 #line:post_story_gaffer_005
     ~ bump(trust_solis, 1)
@@ -514,18 +514,18 @@ The bench stays purely functional. Lenses, seals, chassis work, whenever you're 
     -> renewed_kroll
 }
 Vesper Kroll switches the board over to local. The Sector One lamps stay green. She has taken her headset off for once. #speaker:stage #sfx:click #line:post_story_supervisor_001
-Sector V's gone quiet, K-04, and so has Central. I had a briefing ready for you out of habit. There's nothing in it. #speaker:kroll #line:post_story_supervisor_002
-The bounty board and the gate are purely functional now. Pick your own work, go when you want to go. #speaker:kroll #line:post_story_supervisor_003
+Sector V's dead air, K-04. Central too. Drafted a briefing from habit—blank page. #speaker:kroll #line:post_story_supervisor_002
+Board and gate stay functional. Pick your own contracts, leave when you want. #speaker:kroll #line:post_story_supervisor_003
 * [Confirm gate and bounties #line:post_story_supervisor_004]
     Keep the gate running. And the board. #speaker:k04 #line:post_story_supervisor_005
     ~ bump(trust_kroll, 1)
-    Both up. Ordinary contracts. If you want someone on the line down there, I'm still on nights. #speaker:kroll #line:post_story_supervisor_006
+    Both green. Standard bounties. Still on nights if you want a voice on comms. #speaker:kroll #line:post_story_supervisor_006
 * [Ask about the bulkhead clock #line:post_story_supervisor_007]
     The clock over the door. Is it going? #speaker:k04 #line:post_story_supervisor_008
-    Since Sector V, yes. I heard it before I saw it. I'd got so used to it not ticking that I went looking for a leak. #speaker:kroll #line:post_story_supervisor_009
+    Ticking since Sector V. Thought it was a pipe leak before I looked up. #speaker:kroll #line:post_story_supervisor_009
 * [Leave it with her #line:post_story_supervisor_010]
     Good. Keep the gate armed. #speaker:k04 #line:post_story_supervisor_011
-    It's armed, K-04. Contracts are on the board. Go carefully, and tell me when you're back. #speaker:kroll #line:post_story_supervisor_012
+    Armed. Board's live. Call in when you're back. #speaker:kroll #line:post_story_supervisor_012
 - -> DONE
 
 // ---------------------------------------------------------------------------
@@ -563,7 +563,7 @@ The bounty board and the gate are purely functional now. Pick your own work, go 
 {shuffle:
 - Something heavy's waking up on your floor. It was scrapped last spring. I've got the form right here, it's signed. #speaker:intercom #line:intercom_sector1_boss_001
 - There's a chassis ahead that's not on any list, and it's bigger than you. It lifts one arm before it hits. Watch the arm. #speaker:intercom #line:intercom_sector1_boss_002
-- Pressure on your floor just dropped by a third. As if something breathed in. Get your back to a wall. #speaker:intercom #line:intercom_sector1_boss_003
+- Pressure on your floor just dropped a third. Something huge just drew air. Get your back to concrete. #speaker:intercom #line:intercom_sector1_boss_003
 }
 -> DONE
 

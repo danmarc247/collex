@@ -7,7 +7,7 @@ import type {
 } from '../../content/contracts';
 import { ensureDefaultSectorsRegistered, getSectorModule, getSectorOps } from '../../content/registry';
 import type { Sector3ProgressContract } from '../../content/sector3Contracts';
-import { isPlainRecord } from '../records';
+import { isPlainRecord, isSafeRecordKey } from '../records';
 
 export function parseRegisteredSectorOrDefault<T>(sectorId: string, raw: unknown): T {
   ensureDefaultSectorsRegistered();
@@ -94,23 +94,69 @@ function withinSerializedLimit(entry: Record<string, unknown>, maxLength: number
   }
 }
 
+function hasNoForbiddenKeys(value: unknown, depth = 0): boolean {
+  if (value === null || typeof value !== 'object' || depth > MAX_SECTOR_RECORD_DEPTH) return true;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (!hasNoForbiddenKeys(item, depth + 1)) return false;
+    }
+    return true;
+  }
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    if (!isSafeRecordKey(key) || !hasNoForbiddenKeys(child, depth + 1)) return false;
+  }
+  return true;
+}
+
 const SectorRecordEntrySchema = z
-  .record(z.string().max(MAX_SECTOR_RECORD_KEY_LENGTH), z.unknown())
-  .refine((entry) => Object.keys(entry).length <= MAX_SECTOR_RECORD_KEYS, {
-    error: `sector record must have at most ${MAX_SECTOR_RECORD_KEYS} keys`,
+  .unknown()
+  .refine((v) => hasNoForbiddenKeys(v), {
+    error: 'sector record contains forbidden key',
   })
-  .refine((entry) => withinMaxDepth(entry, MAX_SECTOR_RECORD_DEPTH), {
-    error: `sector record nesting depth must be at most ${MAX_SECTOR_RECORD_DEPTH}`,
-  })
-  .refine((entry) => withinSerializedLimit(entry, MAX_SECTOR_RECORD_JSON_LENGTH), {
-    error: `sector record serialized length must be at most ${MAX_SECTOR_RECORD_JSON_LENGTH}`,
-  });
+  .pipe(
+    z
+      .record(
+        z
+          .string()
+          .max(MAX_SECTOR_RECORD_KEY_LENGTH)
+          .refine(isSafeRecordKey, { error: 'forbidden record key' }),
+        z.unknown(),
+      )
+      .refine((entry) => Object.keys(entry).length <= MAX_SECTOR_RECORD_KEYS, {
+        error: `sector record must have at most ${MAX_SECTOR_RECORD_KEYS} keys`,
+      })
+      .refine((entry) => withinMaxDepth(entry, MAX_SECTOR_RECORD_DEPTH), {
+        error: `sector record nesting depth must be at most ${MAX_SECTOR_RECORD_DEPTH}`,
+      })
+      .refine((entry) => withinSerializedLimit(entry, MAX_SECTOR_RECORD_JSON_LENGTH), {
+        error: `sector record serialized length must be at most ${MAX_SECTOR_RECORD_JSON_LENGTH}`,
+      }),
+  );
 
 const SectorRecordsByIdSchema = z
-  .record(z.string().min(1).max(MAX_SECTOR_RECORD_KEY_LENGTH), SectorRecordEntrySchema)
-  .refine((records) => Object.keys(records).length <= MAX_SECTOR_RECORD_SECTORS, {
-    error: `sector map must have at most ${MAX_SECTOR_RECORD_SECTORS} sectors`,
-  });
+  .unknown()
+  .refine(
+    (v) =>
+      typeof v !== 'object' ||
+      v === null ||
+      Array.isArray(v) ||
+      Object.keys(v as Record<string, unknown>).every(isSafeRecordKey),
+    { error: 'forbidden record key' },
+  )
+  .pipe(
+    z
+      .record(
+        z
+          .string()
+          .min(1)
+          .max(MAX_SECTOR_RECORD_KEY_LENGTH)
+          .refine(isSafeRecordKey, { error: 'forbidden record key' }),
+        SectorRecordEntrySchema,
+      )
+      .refine((records) => Object.keys(records).length <= MAX_SECTOR_RECORD_SECTORS, {
+        error: `sector map must have at most ${MAX_SECTOR_RECORD_SECTORS} sectors`,
+      }),
+  );
 
 export const SectorProgressByIdSchema = SectorRecordsByIdSchema;
 export const SectorTransientStateByIdSchema = SectorRecordsByIdSchema;

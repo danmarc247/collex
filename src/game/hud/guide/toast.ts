@@ -2,6 +2,7 @@
  * Field Guide non-modal unlock toast pill, compact article title map, and lazy HUD controller.
  * Keeps Markdown + WebP assets out of the boot chunk by dynamically importing `./panel` only on open.
  */
+import { isTestModeSearch } from '../../../engine/reducedMotion';
 import {
   evaluateGuideProgress,
   GUIDE_ARTICLE_IDS,
@@ -31,14 +32,6 @@ const UNLOCKED_PREFIX = 'guide:unlocked:';
 const SEEN_PREFIX = 'guide:seen:';
 const TOAST_DURATION_MS = 5000;
 const VALID_GUIDE_IDS: ReadonlySet<string> = new Set(GUIDE_ARTICLE_IDS);
-
-function detectTestMode(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.location?.search === 'string' &&
-    new URLSearchParams(window.location.search).get('test') === '1'
-  );
-}
 
 export interface GuideUnlockToastOptions {
   readonly onOpenArticle: (id: GuideArticleId) => void;
@@ -208,7 +201,7 @@ export interface GuideController {
 }
 
 export function createGuideController(options: GuideControllerOptions): GuideController {
-  const testMode = options.testMode ?? detectTestMode();
+  const testMode = options.testMode ?? isTestModeSearch();
   const persisted = testMode
     ? {
         unlocked: new Set<GuideArticleId>(GUIDE_ARTICLE_IDS),
@@ -217,6 +210,7 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
     : readPersistedGuideSets(options.storage);
   const unlockedSet = persisted.unlocked;
   const seenSet = persisted.seen;
+  const dockBadge = options.dockGuideBtn.querySelector?.<HTMLElement>('.ad-badge') ?? null;
 
   let panel: GuidePanel | null = null;
   let panelLoading: Promise<GuidePanel> | null = null;
@@ -224,6 +218,11 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
   let pendingArticleId: GuideArticleId | undefined;
   let disposed = false;
   let lastStage: 0 | 1 | 2 | 3 = 3;
+  let lastSignalKey = '';
+  let lastSkillsRef: HudState['skills'] | undefined;
+  let lastAilmentsRef: HudState['ailments'] | undefined;
+  let cachedHasSkills = false;
+  let cachedHasAilment = false;
 
   const toast = createGuideUnlockToast({
     onOpenArticle(id) {
@@ -253,10 +252,9 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
     options.onUnreadChange(unread);
     setAttr(options.dockGuideBtn, 'data-unlocked-guide', String(unlockedSet.size));
     setAttr(options.dockGuideBtn, 'data-unread-guide', unread > 0 ? String(unread) : null);
-    const badge = options.dockGuideBtn.querySelector?.<HTMLElement>('.ad-badge');
-    if (badge) {
-      setHidden(badge, unread === 0);
-      if (unread > 0) setText(badge, String(unread));
+    if (dockBadge) {
+      setHidden(dockBadge, unread === 0);
+      if (unread > 0) setText(dockBadge, String(unread));
     }
     setHidden(options.dockGuideBtn, lastStage === 0 && unlockedSet.size < 2);
   }
@@ -355,7 +353,30 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
     open,
     setOpen,
     update(s) {
-      lastStage = s.onboardingStage ?? 3;
+      const stage = s.onboardingStage ?? 3;
+      const stageChanged = stage !== lastStage;
+      lastStage = stage;
+      if (testMode || s.flow !== 'playing' || options.overlay.isOpen()) {
+        if (toast.isVisible()) toast.hide();
+      }
+      if (s.skills !== lastSkillsRef) {
+        lastSkillsRef = s.skills;
+        cachedHasSkills = Boolean(s.skills?.slots?.some((slot) => Boolean(slot?.skillId)));
+      }
+      if (s.ailments !== lastAilmentsRef) {
+        lastAilmentsRef = s.ailments;
+        cachedHasAilment = Boolean(
+          s.ailments && Object.values(s.ailments).some((entry) => entry.active || entry.stacks > 0),
+        );
+      }
+      const p = s.prologue;
+      const sampleItemSeen = Boolean(p?.sampleItemSpawned || p?.sampleItemPickedUp);
+      const hasBoss = Boolean(s.boss);
+      const hasClearance = Boolean(s.sectorClearance);
+      const signalKey = `${stage}|${p?.step ?? ''}|${p?.prologueCompleted ? 1 : 0}|${sampleItemSeen ? 1 : 0}|${s.scene}|${s.character?.level ?? 1}|${s.kills}|${s.telemetry.sectorsCleared}|${s.items.length}|${cachedHasSkills ? 1 : 0}|${cachedHasAilment ? 1 : 0}|${hasBoss ? 1 : 0}|${hasClearance ? 1 : 0}`;
+      if (!stageChanged && signalKey === lastSignalKey) return;
+      lastSignalKey = signalKey;
+
       const progress = evaluateGuideProgress(extractGuideSignals(s), unlockedSet, { testMode });
       let unlockedChanged = false;
       if (!testMode) {
@@ -369,13 +390,12 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
           persistGuideSets(unlockedSet, seenSet, options.storage);
         }
       }
-      syncBadges();
-      panel?.update(panelState());
-
-      if (testMode || s.flow !== 'playing' || options.overlay.isOpen()) {
-        if (toast.isVisible()) toast.hide();
-        return;
+      if (unlockedChanged || stageChanged) {
+        syncBadges();
+        panel?.update(panelState());
       }
+
+      if (testMode || s.flow !== 'playing' || options.overlay.isOpen()) return;
       if (progress.newlyUnlockedIds.length > 0) {
         const latest = progress.newlyUnlockedIds[progress.newlyUnlockedIds.length - 1];
         if (latest) {

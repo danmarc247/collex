@@ -13,7 +13,7 @@ import {
   type ThreatBandColor,
 } from '../../sim/enemies';
 import { type EnemyBarView, MAX_NAMEPLATE_RANGE_M } from '../contracts/floats';
-import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
+import { h, setHidden, toggleClass } from './dom';
 import { createLootButtons } from './lootLabel';
 import type { Part } from './part';
 import type { FloatText, HudState, LootLabel } from './state';
@@ -30,79 +30,6 @@ const ELITE_NAMEPLATE_WIDTH = 88;
 const BASE_NAMEPLATE_HEIGHT = 24;
 const ELITE_NAMEPLATE_HEIGHT = 36;
 const ENERGY_SUBBAR_HEIGHT = 5;
-
-const NAMEPLATE_STYLE_TESTID = 'enemy-nameplate-style';
-
-const NAMEPLATE_CSS = `
-.ebar {
-  position: absolute;
-  left: 0;
-  top: 0;
-  margin-left: -34px;
-  width: 68px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  pointer-events: none;
-  will-change: transform;
-}
-.ebar.ebar-elite {
-  margin-left: -44px;
-  width: 88px;
-}
-.ebar-head {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-}
-.ebar-level {
-  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  padding: 1px 4px;
-  background: var(--ui-surface-elevated);
-  border: 1px solid var(--ui-border-subtle);
-  white-space: nowrap;
-  flex: 0 0 auto;
-}
-.ebar-name {
-  font-family: var(--font-display, "Inter", "Noto Sans", system-ui, sans-serif);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.1;
-  color: var(--amber, #FFB347);
-  text-shadow: 0 1px 2px var(--ui-surface-base);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ebar-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  width: 100%;
-}
-.ebar-energy-track {
-  width: 100%;
-  height: 3px;
-  background: var(--ui-surface-base);
-  border: 1px solid var(--ui-border-faint);
-  overflow: hidden;
-}
-.ebar-energy-fill {
-  height: 100%;
-  width: 100%;
-  background: var(--cyan, #18E0D0);
-  transition: width 0.08s linear;
-}
-`;
 
 interface ResolvedEnemyBar {
   id: number;
@@ -127,12 +54,36 @@ interface MutableNameplateBox {
   priority: number;
 }
 
-interface EnemyBarNodeRefs {
-  levelEl: HTMLElement;
-  nameEl: HTMLElement;
-  hpFillEl: HTMLElement;
-  energyTrackEl: HTMLElement;
-  energyFillEl: HTMLElement;
+const makeEnemyBarRefs = (
+  levelEl: HTMLElement,
+  nameEl: HTMLElement,
+  hpFillEl: HTMLElement,
+  energyTrackEl: HTMLElement,
+  energyFillEl: HTMLElement,
+) => ({
+  levelEl,
+  nameEl,
+  hpFillEl,
+  energyTrackEl,
+  energyFillEl,
+  cls: 'ebar',
+  enemyId: -1,
+  x: Number.NaN,
+  y: Number.NaN,
+  hpPct: -1,
+  level: -1,
+  threatBand: '' as ThreatBandColor | '',
+  threatHex: '',
+  name: '\0',
+  elite: null as boolean | null,
+  hasEnergy: null as boolean | null,
+  energyPct: -1,
+});
+type EnemyBarNodeRefs = ReturnType<typeof makeEnemyBarRefs>;
+
+function viewportWidth(): number {
+  if (typeof window === 'undefined') return 1280;
+  return window.innerWidth > 0 ? window.innerWidth : 1280;
 }
 
 const EMPTY_RESOLVED_BARS: readonly ResolvedEnemyBar[] = [];
@@ -183,21 +134,6 @@ function computeNameplatePriority(b: EnemyBarView): number {
   return p;
 }
 
-function mountNameplateStyle(fallbackRoot?: HTMLElement | null): void {
-  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return;
-  const host = (document.head as HTMLElement | null | undefined) ?? fallbackRoot ?? null;
-  if (!host) return;
-  const existing =
-    typeof host.querySelector === 'function'
-      ? host.querySelector(`[data-testid=${NAMEPLATE_STYLE_TESTID}]`)
-      : null;
-  if (existing) return;
-  const styleEl = document.createElement('style');
-  styleEl.setAttribute('data-testid', NAMEPLATE_STYLE_TESTID);
-  styleEl.textContent = NAMEPLATE_CSS;
-  host.append(styleEl);
-}
-
 /** Generic pool keyed by id. */
 class Pool<T extends { id: number }> {
   private live = new Map<number, HTMLElement>();
@@ -243,16 +179,37 @@ class Pool<T extends { id: number }> {
 
 export function createFloats(): Part {
   const el = h('div', { class: 'floats', 'aria-hidden': 'true' });
+  const cache = new WeakMap<HTMLElement, { cls: string; text: string; x: number; y: number }>();
   let prefix = '';
   const pool = new Pool<FloatText>(
     el,
-    () => h('div', { class: 'float' }),
+    () => {
+      const node = h('div', { class: 'float' });
+      cache.set(node, { cls: 'float', text: '', x: Number.NaN, y: Number.NaN });
+      return node;
+    },
     (node, f, fresh) => {
-      const style = `float float-${f.style}`;
-      if (node.className !== style) node.className = style;
+      const c = cache.get(node);
+      const cls = `float float-${f.style}`;
       const dmg = f.style === 'hit' || f.style === 'crit' || f.style === 'hurt';
-      setText(node, dmg ? prefix + f.text : f.text);
-      setStyle(node, 'transform', `translate(${Math.round(f.x)}px, ${Math.round(f.y)}px)`);
+      const text = dmg ? prefix + f.text : f.text;
+      const rx = Math.round(f.x);
+      const ry = Math.round(f.y);
+      if (!c || c.cls !== cls) {
+        node.className = cls;
+        if (c) c.cls = cls;
+      }
+      if (!c || c.text !== text) {
+        node.textContent = text;
+        if (c) c.text = text;
+      }
+      if (!c || c.x !== rx || c.y !== ry) {
+        node.style.setProperty('transform', `translate3d(${rx}px, ${ry}px, 0)`);
+        if (c) {
+          c.x = rx;
+          c.y = ry;
+        }
+      }
       if (fresh) toggleClass(node, 'float-new', true);
     },
   );
@@ -293,8 +250,6 @@ export function createLoot(
  */
 export function createEnemyBars(): Part {
   const el = h('div', { class: 'enemy-bars', 'aria-hidden': 'true' });
-  mountNameplateStyle(el);
-
   const poolHost = h('div', { class: 'enemy-bars-pool', 'data-testid': 'enemy-nameplates-layer' });
   el.append(poolHost);
 
@@ -316,37 +271,77 @@ export function createEnemyBars(): Part {
       );
       const barsEl = h('div', { class: 'ebar-bars' }, hpTrackEl, energyTrackEl);
       const root = h('div', { class: 'ebar', 'data-testid': 'enemy-nameplate' }, headEl, barsEl);
-      nodeRefs.set(root, { levelEl, nameEl, hpFillEl, energyTrackEl, energyFillEl });
+      nodeRefs.set(root, makeEnemyBarRefs(levelEl, nameEl, hpFillEl, energyTrackEl, energyFillEl));
       return root;
     },
     (node, b) => {
-      const cls = b.elite ? 'ebar ebar-elite' : 'ebar';
-      if (node.className !== cls) node.className = cls;
       const refs = nodeRefs.get(node);
-      if (refs) {
-        setText(refs.levelEl, formatLevelBadge(b.level));
-        setStyle(refs.levelEl, 'color', b.threatHex);
-        setAttr(refs.levelEl, 'data-threat-band', b.threatBand);
-        setAttr(refs.levelEl, 'data-level', String(b.level));
-        setText(refs.nameEl, b.elite ? b.name : '');
-        setHidden(refs.nameEl, !b.elite);
-        setStyle(refs.hpFillEl, 'width', `${b.hpPct}%`);
-        setHidden(refs.energyTrackEl, !b.hasEnergy);
-        if (b.hasEnergy) {
-          setStyle(refs.energyFillEl, 'width', `${b.energyPct}%`);
-        }
+      if (!refs) return;
+      const cls = b.elite ? 'ebar ebar-elite' : 'ebar';
+      const rx = Math.round(b.x);
+      const ry = Math.round(b.y);
+      if (refs.cls !== cls) {
+        refs.cls = cls;
+        node.className = cls;
       }
-      setAttr(node, 'data-enemy-id', String(b.id));
-      setAttr(node, 'data-x', String(Math.round(b.x)));
-      setAttr(node, 'data-y', String(Math.round(b.y)));
-      setAttr(node, 'data-pct', String(b.hpPct));
-      setAttr(node, 'data-has-energy', b.hasEnergy ? 'true' : 'false');
-      setStyle(node, 'transform', `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px)`);
+      if (refs.level !== b.level) {
+        refs.level = b.level;
+        refs.levelEl.textContent = formatLevelBadge(b.level);
+        refs.levelEl.setAttribute('data-level', String(b.level));
+      }
+      if (refs.threatHex !== b.threatHex) {
+        refs.threatHex = b.threatHex;
+        refs.levelEl.style.setProperty('color', b.threatHex);
+      }
+      if (refs.threatBand !== b.threatBand) {
+        refs.threatBand = b.threatBand;
+        refs.levelEl.setAttribute('data-threat-band', b.threatBand);
+      }
+      const shownName = b.elite ? b.name : '';
+      if (refs.name !== shownName) {
+        refs.name = shownName;
+        refs.nameEl.textContent = shownName;
+      }
+      if (refs.elite !== b.elite) {
+        refs.elite = b.elite;
+        setHidden(refs.nameEl, !b.elite);
+      }
+      if (refs.hpPct !== b.hpPct) {
+        refs.hpPct = b.hpPct;
+        refs.hpFillEl.style.setProperty('transform', `scaleX(${(b.hpPct * 0.01).toFixed(3)})`);
+        node.setAttribute('data-pct', String(b.hpPct));
+      }
+      if (refs.hasEnergy !== b.hasEnergy) {
+        refs.hasEnergy = b.hasEnergy;
+        setHidden(refs.energyTrackEl, !b.hasEnergy);
+        node.setAttribute('data-has-energy', b.hasEnergy ? 'true' : 'false');
+      }
+      if (b.hasEnergy && refs.energyPct !== b.energyPct) {
+        refs.energyPct = b.energyPct;
+        refs.energyFillEl.style.setProperty('width', `${b.energyPct}%`);
+      }
+      if (refs.enemyId !== b.id) {
+        refs.enemyId = b.id;
+        node.setAttribute('data-enemy-id', String(b.id));
+      }
+      if (refs.x !== rx || refs.y !== ry) {
+        if (refs.x !== rx) {
+          refs.x = rx;
+          node.setAttribute('data-x', String(rx));
+        }
+        if (refs.y !== ry) {
+          refs.y = ry;
+          node.setAttribute('data-y', String(ry));
+        }
+        node.style.setProperty('transform', `translate3d(${rx}px, ${ry}px, 0)`);
+      }
     },
   );
 
   // Pre-allocated scratch buffers reused every frame to avoid per-frame object allocations.
   const boxPool: MutableNameplateBox[] = [];
+  const layoutOut: MutableNameplateBox[] = [];
+  const layoutPool: MutableNameplateBox[] = [];
   const resolvedPool: ResolvedEnemyBar[] = [];
   const inputBoxes: NameplateBox[] = [];
   const visibleBars: ResolvedEnemyBar[] = [];
@@ -372,7 +367,7 @@ export function createEnemyBars(): Part {
       visibleBars.length = 0;
       byIdMap.clear();
 
-      const vpW = typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1280;
+      const vpW = viewportWidth();
       const excludeMinimapZone = vpW >= MINIMAP_SAFE_MIN_VIEWPORT_W;
       const minimapSafeLeft = vpW - MINIMAP_SAFE_WIDTH;
 
@@ -459,7 +454,7 @@ export function createEnemyBars(): Part {
         count++;
       }
 
-      const laidOut = deoverlapNameplates(inputBoxes, MAX_VISIBLE_NAMEPLATES);
+      const laidOut = deoverlapNameplates(inputBoxes, MAX_VISIBLE_NAMEPLATES, layoutOut, layoutPool);
       for (let i = 0; i < laidOut.length; i++) {
         const box = laidOut[i];
         if (!box) continue;

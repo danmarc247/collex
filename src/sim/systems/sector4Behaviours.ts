@@ -5,7 +5,7 @@
  * attacks stay with `enemies.ts`.
  */
 
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import {
   ACT4_CAPSTONE_ATTACK_SPECS,
   ACT4_CAPSTONE_BOSS_SPEC,
@@ -32,10 +32,11 @@ import {
   stepAct4OverexposureSweepState,
 } from '../enemies';
 import type { EnemyKind } from '../level';
+import { Q_ENEMY_POS_HEALTH } from '../world/queries';
 import type { Sim } from '../world/sim';
 import { Body, Clock, Enemy, Facing, Health, Player, Position } from '../world/traits';
 import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
-import { type AilmentId, applyAilmentBuildup } from './ailments';
+import { applyAilmentBuildup } from './ailments';
 import { applyBossShift, registerLiveBoss } from './bossChoreography';
 import { enemyDamage, hurtPlayer } from './combat';
 import { bossEventIds } from './combat/death';
@@ -47,10 +48,12 @@ import { emit, must, run, type SimInternal } from './internal';
 import { stepLateZoneHazards } from './lateZoneHazards';
 import {
   type AbilityBudget,
+  applyAffixAilment,
   type Blast,
   canSpend,
   createBudget,
-  deadElite,
+  reflectPlayerAilments,
+  SECTOR_PLAYER_AILMENT,
   spend,
   splitFreshBolts,
   stepBlasts,
@@ -58,6 +61,7 @@ import {
   toMath,
   toWorld,
   warnBlast,
+  warnDeadEliteBlast,
 } from './sectorBehaviourKit';
 
 const mechanic = <K extends Act4EnemyKind, M extends string>(kind: K, id: M) => {
@@ -118,8 +122,6 @@ const ZONE_BOSS = Object.fromEntries(
 ) as Record<Sector4Zone, (typeof ACT4_ZONE_BOSS_SPECS)[keyof typeof ACT4_ZONE_BOSS_SPECS]>;
 /** The boss of the sector's last zone is its capstone, the Ink Colossus. */
 const CAPSTONE_ZONE: Sector4Zone = 'frost_monolith';
-
-const PLAYER_AILMENT = { thermal_burn: 'burn', arc_shock: 'shock', corrosive_acid: 'poison' } as const;
 
 export interface Sector4EnemyState {
   /** Null for the zone boss and for stand-ins. */
@@ -231,8 +233,58 @@ export function stepSector4Behaviours(simIn: Sim): void {
   forgetDead(sim, s);
   const tick = must(sim.world.get(Clock)).tick;
   let drain = 0;
-  for (const e of [...sim.world.query(Enemy, Position, Health)]) {
-    drain = Math.max(drain, stepEnemy(sim, s, e, tick));
+  let hasScatter = false;
+  const enemies = sim.world.query(Q_ENEMY_POS_HEALTH);
+  if (enemies.length > 0) {
+    const enemyStore = getStore(sim.world, Enemy);
+    const healthStore = getStore(sim.world, Health);
+    const posStore = getStore(sim.world, Position);
+    let playerDead = !sim.player?.has(Position) || run(sim.world).flow === 'dead';
+    const pRow = sim.player ? (sim.player as number) & 0xfffff : -1;
+    const pp = { x: 0, z: 0 };
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i] as Entity;
+      const row = (e as number) & 0xfffff;
+      const kind = enemyStore.kind[row] as EnemyKind;
+      const level = enemyStore.level[row] as number;
+      const maxHp = healthStore.max[row] as number;
+      const st = s.enemies.get(e) ?? track(sim, s, e, kind, level, maxHp);
+      if (enemyStore.elite[row] && !st.affix)
+        setAffix(st, rollAct4EliteAffix(s.level.seed + s.seen, s.zoneId), maxHp);
+      if ((st.affix?.scatterProjectiles ?? 0) >= 3) hasScatter = true;
+      st.x = posStore.x[row] as number;
+      st.z = posStore.z[row] as number;
+      st.level = level;
+      if (st.immuneSteps > 0) st.immuneSteps--;
+      if (st.cooldown > 0) st.cooldown--;
+      const hp = healthStore.hp[row] as number;
+      if (!enemyStore.awake[row] || hp <= 0 || playerDead) continue;
+      pp.x = posStore.x[pRow] as number;
+      pp.z = posStore.z[pRow] as number;
+      const state = enemyStore.state[row];
+      const canAct = state !== 'stagger' && state !== 'frozen';
+      const dist = Math.hypot(pp.x - st.x, pp.z - st.z);
+      if (st.archetype === 'vellum_phantom' && --st.cloakSteps <= 0) {
+        st.cloaked = !st.cloaked;
+        st.cloakSteps = st.cloaked ? CLOAK.cloakDurationSteps : CLOAK.cloakCooldownSteps;
+      }
+      if (st.archetype === 'drafting_drone') stepVolley(sim, s, e, st, pp, dist, canAct, tick);
+      if (st.archetype === 'cryo_lock_warden') stepPulse(sim, s, e, st, pp, dist, canAct, tick);
+      if (kind === 'understudy') {
+        stepBoss(sim, s, e, st, hp, maxHp, pp, dist);
+        playerDead = run(sim.world).flow === 'dead';
+      }
+      const ail = st.affix?.ailment;
+      if (ail && dist <= ail.proximityRange)
+        applyAilmentBuildup(
+          sim,
+          SECTOR_PLAYER_AILMENT[ail.kind],
+          ail.proximityBuildupPerStep,
+          st.affix?.id,
+          e,
+        );
+      drain = Math.max(drain, stepDrain(sim, st, pp, dist));
+    }
   }
   drainPlayer(sim, s, drain);
   splitFreshBolts(
@@ -240,11 +292,11 @@ export function stepSector4Behaviours(simIn: Sim): void {
     s.bolts,
     VOLLEY.volleySpreadRad,
     (e) => (s.enemies.get(e)?.affix?.scatterProjectiles ?? 0) >= 3,
+    hasScatter,
   );
   s.blasts = stepBlasts(sim, s.blasts);
   s.hazards = stepBlasts(sim, s.hazards);
-  const zone = s;
-  stepLateZoneHazards(sim, (amount) => addChill(zone, amount));
+  stepLateZoneHazards(sim, (amount) => addChill(s, amount));
 }
 
 function track(
@@ -253,10 +305,9 @@ function track(
   e: Entity,
   kind: EnemyKind,
   level: number,
+  max: number,
 ): Sector4EnemyState {
-  const max = e.get(Health)?.max ?? 0;
   const archetype = ARCHETYPE[kind] ?? null;
-  // The roster gives shields in its own health scale; live health also has level and species factors.
   const ratio =
     archetype === 'cryo_lock_warden'
       ? CRYO.shieldHp / ACT4_ENEMY_ROSTER.cryo_lock_warden.hp
@@ -271,7 +322,6 @@ function track(
     affix: null,
     cloaked: archetype === 'vellum_phantom',
     cloakSteps: CLOAK.cloakDurationSteps,
-    // spreads the first abilities of a pack over time
     cooldown: 30 + ((s.seen * 17) % 60),
     pulseIn: 0,
     volley: null,
@@ -296,39 +346,13 @@ function track(
   return st;
 }
 
-/** Returns the energy this enemy drains from the player in this step. */
-function stepEnemy(sim: SimInternal, s: Sector4Behaviours, e: Entity, tick: number): number {
-  const E = must(e.get(Enemy));
-  const h = must(e.get(Health));
-  const pos = must(e.get(Position));
-  const st = s.enemies.get(e) ?? track(sim, s, e, E.kind, E.level);
-  // Friction can promote an enemy to elite after it spawned.
-  if (E.elite && !st.affix) setAffix(st, rollAct4EliteAffix(s.level.seed + s.seen, s.zoneId), h.max);
-  st.x = pos.x;
-  st.z = pos.z;
-  st.level = E.level;
-  if (st.immuneSteps > 0) st.immuneSteps--;
-  if (st.cooldown > 0) st.cooldown--;
-  if (!E.awake || h.hp <= 0) return 0;
-
-  const pp = sim.player?.get(Position);
-  if (!pp || run(sim.world).flow === 'dead') return 0;
-  const dist = Math.hypot(pp.x - st.x, pp.z - st.z);
-  const canAct = E.state !== 'stagger' && E.state !== 'frozen';
-
-  if (st.archetype === 'vellum_phantom' && --st.cloakSteps <= 0) {
-    st.cloaked = !st.cloaked;
-    st.cloakSteps = st.cloaked ? CLOAK.cloakDurationSteps : CLOAK.cloakCooldownSteps;
-  }
-  if (st.archetype === 'drafting_drone') stepVolley(sim, s, e, st, pp, dist, canAct, tick);
-  if (st.archetype === 'cryo_lock_warden') stepPulse(sim, s, e, st, pp, dist, canAct, tick);
-  if (E.kind === 'understudy') stepBoss(sim, s, e, st, h, pp, dist);
-
-  const ailment = st.affix?.ailment;
-  if (ailment && dist <= ailment.proximityRange) {
-    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id, e);
-  }
-
+/** Returns the energy this awake enemy drains from the player in this step. */
+function stepDrain(
+  sim: SimInternal,
+  st: Sector4EnemyState,
+  pp: { x: number; z: number },
+  dist: number,
+): number {
   let drain = 0;
   if (st.archetype === 'monochrome_auditor') {
     const res = evaluateAct4MonochromeAuditStep({
@@ -423,33 +447,31 @@ function stepPulse(
     shieldActive: true,
     targets: [{ id: 'player', x: pp.x, y: pp.z, currentChill: s.chill }],
   });
-  const iframes = sim.player?.get(Player)?.iframes ?? 0;
-  if (iframes === 0) for (const hit of pulse.hits) addChill(s, hit.chillBuildup);
+  if ((sim.player?.get(Player)?.iframes ?? 0) === 0)
+    for (const hit of pulse.hits) addChill(s, hit.chillBuildup);
   emit(sim, { type: 'enemy_ability', archetype: 'cryo_lock_warden', action: 'cryo_pulse', x: st.x, z: st.z });
 }
-
-// --- Bosses --------------------------------------------------------------------------------------
 
 function stepBoss(
   sim: SimInternal,
   s: Sector4Behaviours,
   e: Entity,
   st: Sector4EnemyState,
-  h: { hp: number; max: number },
+  hp: number,
+  maxHp: number,
   pp: { x: number; z: number },
   dist: number,
 ): void {
   const zone = ZONE_BOSS[s.zoneId];
   const capstone = s.zoneId === CAPSTONE_ZONE;
   const t = capstone
-    ? evaluateAct4BossPhaseTransition(st.lowestHpRatio, h.hp / h.max, 1)
-    : evaluateAct4ZoneBossTransition(zone.id, st.lowestHpRatio, h.hp / h.max, 1);
-  const phase = resolveAct4BossPhase(h.hp, h.max);
+    ? evaluateAct4BossPhaseTransition(st.lowestHpRatio, hp / maxHp, 1)
+    : evaluateAct4ZoneBossTransition(zone.id, st.lowestHpRatio, hp / maxHp, 1);
+  const phase = resolveAct4BossPhase(hp, maxHp);
   const live = registerLiveBoss(sim, e);
   live.invulnTicks = st.immuneSteps;
   if (t.transitioned) {
-    // A rescale or heal must never replay a threshold.
-    st.lowestHpRatio = h.hp / h.max;
+    st.lowestHpRatio = hp / maxHp;
     applyBossShift(sim, live, phase, st.lowestHpRatio, t.invulnerabilitySteps);
     const add = 'addKind' in t ? t.addKind : t.summonKind;
     const count = 'addSpawnCount' in t ? t.addSpawnCount : t.summonCount;
@@ -513,6 +535,7 @@ function layHazard(
     }
   }
   startMarkedAbility(sim, e, SECTOR4_BEHAVIOUR.hazardTelegraphSteps);
+  const src = describeEnemy(sim, e);
   for (const p of spots)
     warnBlast(
       sim,
@@ -524,7 +547,7 @@ function layHazard(
         damage,
         level: st.level,
         warnSteps: SECTOR4_BEHAVIOUR.hazardTelegraphSteps,
-        source: describeEnemy(sim, e),
+        source: src,
       },
     );
 }
@@ -582,21 +605,8 @@ function forgetDead(sim: SimInternal, s: Sector4Behaviours): void {
     if (sim.world.has(e) && e.has(Enemy)) continue;
     s.enemies.delete(e);
     if (st.kind === 'understudy') s.hazards = [];
-    if (!st.affix || st.affix.deathExplosionRadius <= 0) continue;
-    warnBlast(
-      sim,
-      s.blasts,
-      { entity: e, kind: st.kind },
-      {
-        x: st.x,
-        z: st.z,
-        radius: st.affix.deathExplosionRadius,
-        damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
-        level: st.level,
-        warnSteps: Math.max(st.affix.deathExplosionDelaySteps, DEATH_BLAST_WARN_STEPS),
-        source: deadElite(st),
-      },
-    );
+    const delay = st.affix ? Math.max(st.affix.deathExplosionDelaySteps, DEATH_BLAST_WARN_STEPS) : 0;
+    warnDeadEliteBlast(sim, s.blasts, e, st, st.affix, delay);
   }
 }
 
@@ -610,13 +620,8 @@ registerCombatHooks({
     if (!st) return false;
     if (st.immuneSteps > 0) return true;
     if (!isAct4BleachPulseActive(st.affix, must(sim.world.get(Clock)).tick)) return false;
-    if (st.affix?.reflectsStatusBuildup && ailments) {
-      for (const [id, amount] of Object.entries(ailments)) {
-        // The player has no cryo ailment.
-        if (id === 'cryo' || !amount) continue;
-        applyAilmentBuildup(sim, id as AilmentId, amount * st.affix.statusReflectRatio, st.affix.id, e);
-      }
-    }
+    if (st.affix?.reflectsStatusBuildup)
+      reflectPlayerAilments(sim, ailments, st.affix.statusReflectRatio, st.affix.id, e);
     return true;
   },
 
@@ -674,15 +679,7 @@ registerCombatHooks({
         emit(sim, { type: 'enemy_ability', archetype: 'vellum_phantom', action: 'ambush', x: st.x, z: st.z });
       }
     }
-    const ailment = st.affix?.ailment;
-    if (ailment)
-      applyAilmentBuildup(
-        sim,
-        PLAYER_AILMENT[ailment.kind],
-        ailment.hitBuildup,
-        st.affix?.id,
-        source ?? undefined,
-      );
+    applyAffixAilment(sim, st.affix, source);
     return mult;
   },
 

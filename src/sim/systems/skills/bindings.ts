@@ -60,6 +60,7 @@ export function applySkillLoadoutSave(
 ): SkillLoadoutSaveSlots {
   const loadout = getSkillLoadout(sim);
   cancelActiveSkill(loadout);
+  loadout.cooldowns = {};
   for (let i = 0; i < SLOT_COUNT; i++) {
     loadout.slots[i as SkillSlotIndex] = emptySkillSlot();
   }

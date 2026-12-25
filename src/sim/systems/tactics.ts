@@ -8,9 +8,9 @@ import { type Entity, getStore, type World } from 'koota';
 import { evaluateTacticalIntent, type TacticalContext, YukaSteering } from '../ai';
 import { CROWD, type EnemyStats } from '../tuning';
 import { bossDirection } from '../world/bossRoute';
-import { descend, isLineClear, walkable } from '../world/nav';
+import { descend, isLineClear, lineOfSight, walkable } from '../world/nav';
 import { Health, Tactic } from '../world/traits';
-import { enemyColumns, rowOf } from './enemies/columns';
+import { enemyColumns } from './enemies/columns';
 import { type EnemyExtra, must, type SimInternal } from './internal';
 
 export const TACTICS = {
@@ -72,11 +72,15 @@ function createTactics() {
   /** Enemy-list index to awake slot, -1 for sleeping or dead. */
   let slotOf = new Int32Array(256);
   let ahead = new Int32Array(0);
+  let atouched = new Int32Array(256);
+  let atouchedCount = 0;
   let gw = 0;
   let gh = 0;
   let awakeN = 0;
   /** Largest body radius among the awake enemies of this step (bounds the contact query). */
   let maxR = 0;
+  /** Lazy LOS state for the current `steerChase` call: -1 unknown, 0 false, 1 true. */
+  let losState: -1 | 0 | 1 = -1;
   const steer = new YukaSteering();
   const flow = { x: 0, z: 0 };
   const ctx = {
@@ -113,6 +117,7 @@ function createTactics() {
     ar = new Float64Array(m);
     anext = new Int32Array(m);
     slotOf = new Int32Array(m);
+    atouched = new Int32Array(m);
   }
 
   const cellX = (x: number) => Math.min(gw - 1, Math.max(0, Math.floor(x / CELL)));
@@ -127,14 +132,20 @@ function createTactics() {
     awakeN = 0;
     rallyByPack.clear();
     maxR = 0;
+    let sleepers = false;
     if (n > 0) {
       const { enemy, position, body } = enemyColumns(sim.world);
       tacticStore = getStore(sim.world, Tactic);
       healthStore = getStore(sim.world, Health);
       for (let i = 0; i < n; i++) {
         const e = list[i] as Entity;
-        const row = rowOf(e);
-        if (!enemy.awake[row] || enemy.state[row] === 'dead') {
+        const row = (e as number) & ID_MASK;
+        if (!enemy.awake[row]) {
+          if (enemy.state[row] !== 'dead') sleepers = true;
+          slotOf[i] = -1;
+          continue;
+        }
+        if (enemy.state[row] === 'dead') {
           slotOf[i] = -1;
           continue;
         }
@@ -149,13 +160,24 @@ function createTactics() {
           rallyByPack.set(enemy.pack[row] as number, s);
       }
     }
+    api.awakeCount = awakeN;
+    api.hasSleepers = sleepers;
     gw = Math.ceil(sim.nav.w / CELL) + 1;
     gh = Math.ceil(sim.nav.h / CELL) + 1;
-    if (ahead.length !== gw * gh) ahead = new Int32Array(gw * gh);
-    ahead.fill(-1);
+    const cells = gw * gh;
+    if (ahead.length < cells) {
+      ahead = new Int32Array(cells);
+      ahead.fill(-1);
+      atouchedCount = 0;
+    } else if (atouchedCount > 0) {
+      for (let k = 0; k < atouchedCount; k++) ahead[atouched[k] as number] = -1;
+      atouchedCount = 0;
+    }
     for (let s = 0; s < awakeN; s++) {
       const c = cellZ(az[s] as number) * gw + cellX(ax[s] as number);
-      anext[s] = ahead[c] as number;
+      const prev = ahead[c] as number;
+      if (prev === -1) atouched[atouchedCount++] = c;
+      anext[s] = prev;
       ahead[c] = s;
     }
   }
@@ -199,7 +221,7 @@ function createTactics() {
     attackRange: number,
     tick: number,
   ): TacticRec {
-    const row = rowOf(e);
+    const row = (e as number) & ID_MASK;
     const ts = must(tacticStore);
     const evalTick = ts.evalTick[row] as number;
     if (evalTick >= 0 && ((tick + row) % TACTICS.cadence !== 0 || evalTick === tick)) {
@@ -256,9 +278,22 @@ function createTactics() {
     return tacticOut;
   }
 
+  function resolveLos(
+    sim: SimInternal,
+    pos: { x: number; z: number },
+    target: { x: number; z: number },
+    dist: number,
+  ): boolean {
+    if (losState === -1) {
+      losState = dist < 16 && lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z) ? 1 : 0;
+    }
+    return losState === 1;
+  }
+
   /**
    * Chase movement for the cached intent, through Yuka steering. Writes `steerOut`.
-   * `reach` is the melee engage distance (as in the attack check), `los` the line of sight.
+   * `reach` is the melee engage distance (as in the attack check), `los` the line of sight
+   * (or `-1` to evaluate lazily only if a branch needs it).
    */
   function steerChase(
     sim: SimInternal,
@@ -271,10 +306,11 @@ function createTactics() {
     pos: { x: number; z: number },
     target: { x: number; z: number },
     dist: number,
-    los: boolean,
+    los: boolean | -1,
     reach: number,
     onPlayer = true,
   ): void {
+    losState = los === -1 ? -1 : los ? 1 : 0;
     steerOut.speed = 1;
     steerOut.face = false;
     steer.begin(pos.x, pos.z);
@@ -301,12 +337,12 @@ function createTactics() {
           if (walkable(sim.nav, tx, tz) && isLineClear(sim.nav, pos.x, pos.z, tx, tz)) {
             steer.arrive(tx, tz, TACTICS.rallyTolerance);
           } else {
-            moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
+            moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, reach, onPlayer);
           }
         }
         break;
       case 'flank':
-        if (los && dist > 1e-6) {
+        if (dist > 1e-6 && resolveLos(sim, pos, target, dist)) {
           const k = (TACTICS.flankOffset * ex.side) / dist;
           let tx = target.x - dz * k;
           let tz = target.z + dx * k;
@@ -318,17 +354,17 @@ function createTactics() {
             if (walkable(sim.nav, tx, tz) && isLineClear(sim.nav, pos.x, pos.z, tx, tz)) {
               steer.seek(tx, tz);
             } else {
-              moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
+              moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, reach, onPlayer);
             }
           }
-        } else moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
+        } else moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, reach, onPlayer);
         break;
       case 'boss_surge':
         steerOut.speed = TACTICS.surgeSpeed;
-        moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
+        moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, reach, onPlayer);
         break;
       default:
-        moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
+        moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, reach, onPlayer);
     }
     if (moving && (steer.out.x !== 0 || steer.out.z !== 0)) {
       // One neighbour pass: Yuka separation neighbours and the bodies this enemy touches.
@@ -409,14 +445,13 @@ function createTactics() {
     pos: { x: number; z: number },
     target: { x: number; z: number },
     dist: number,
-    los: boolean,
     reach: number,
     onPlayer: boolean,
   ): boolean {
     const ranged = S.keepMax > 0;
     const dx = target.x - pos.x;
     const dz = target.z - pos.z;
-    if (ranged && los && dist <= S.keepMax) {
+    if (ranged && dist <= S.keepMax && resolveLos(sim, pos, target, dist)) {
       steerOut.face = true;
       if (dist < S.keepMin) {
         steer.flee(target.x, target.z, S.keepMin + TACTICS.kitePad);
@@ -441,11 +476,12 @@ function createTactics() {
       steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
     } else if (descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)) {
       steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
-    } else if (los && dist > 1e-6) {
+    } else if (dist > 1e-6 && resolveLos(sim, pos, target, dist)) {
       steer.seek(target.x, target.z);
     } else return false;
     return true;
   }
 
-  return { begin, tacticsIntent, steerChase, steerOut };
+  const api = { begin, tacticsIntent, steerChase, steerOut, awakeCount: 0, hasSleepers: false };
+  return api;
 }

@@ -33,7 +33,18 @@ export interface CampaignProgress {
   readonly currentZone: string | null;
 }
 
-export function buildCampaignProgress(sim: Sim): CampaignProgress {
+function fillCampaignProgress(
+  sim: Sim,
+  openZones: string[],
+): {
+  signatures?: Readonly<SignatureState>;
+  outpost2Open: boolean;
+  outpost3Open: boolean;
+  outpost4Open: boolean;
+  outpost5Open: boolean;
+  freeRoam: boolean;
+  currentZone: string | null;
+} {
   const sector1 = getSector1Progress(sim);
   const run = observeRun(sim);
   const hubDepth = run?.scene === 'hub' ? run.depth : -1;
@@ -54,7 +65,7 @@ export function buildCampaignProgress(sim: Sim): CampaignProgress {
   const outpost4Open =
     freeRoam || reached >= 3 || Boolean(p3 && ops3?.canTravelToHub(p3, 'hub_bleach').allowed);
   const outpost5Open = freeRoam || reached >= 4 || p4?.canAccessOutpost5 === true;
-  const openZones: string[] = [];
+  openZones.length = 0;
   if (isPrologueZone1Unlocked(sim)) {
     if (isZoneUnlocked(sector1, 'corroded_noir')) openZones.push('corroded_noir');
     if (isZoneUnlocked(sector1, 'subdeck_media')) openZones.push('subdeck_media');
@@ -78,7 +89,6 @@ export function buildCampaignProgress(sim: Sim): CampaignProgress {
   }
   const inTutorial = sim.prologue?.prologueCompleted === false;
   return {
-    openZones,
     signatures: sim.rarityPacing?.signatures,
     outpost2Open,
     outpost3Open,
@@ -89,18 +99,16 @@ export function buildCampaignProgress(sim: Sim): CampaignProgress {
   };
 }
 
-function sameProgress(a: CampaignProgress, b: CampaignProgress): boolean {
-  return (
-    a.signatures === b.signatures &&
-    a.outpost2Open === b.outpost2Open &&
-    a.outpost3Open === b.outpost3Open &&
-    a.outpost4Open === b.outpost4Open &&
-    a.outpost5Open === b.outpost5Open &&
-    a.freeRoam === b.freeRoam &&
-    a.currentZone === b.currentZone &&
-    a.openZones.length === b.openZones.length &&
-    a.openZones.every((id, i) => id === b.openZones[i])
-  );
+export function buildCampaignProgress(sim: Sim): CampaignProgress {
+  const openZones: string[] = [];
+  const fields = fillCampaignProgress(sim, openZones);
+  return { openZones, ...fields };
+}
+
+function sameZones(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 export interface CampaignFeed {
@@ -111,14 +119,33 @@ export interface CampaignFeed {
 export function createCampaignFeed(): CampaignFeed {
   let campaign: CampaignProgress | null = null;
   let sector1Gate: Sector1GateState | null = null;
+  const openZonesScratch: string[] = [];
+  const result: { campaign: CampaignProgress; sector1Gate: Sector1GateState | null } = {
+    campaign: null as unknown as CampaignProgress,
+    sector1Gate: null,
+  };
   return {
     read(sim) {
-      const next = buildCampaignProgress(sim);
-      if (!campaign || !sameProgress(campaign, next)) campaign = next;
+      const fields = fillCampaignProgress(sim, openZonesScratch);
+      if (
+        !campaign ||
+        campaign.signatures !== fields.signatures ||
+        campaign.outpost2Open !== fields.outpost2Open ||
+        campaign.outpost3Open !== fields.outpost3Open ||
+        campaign.outpost4Open !== fields.outpost4Open ||
+        campaign.outpost5Open !== fields.outpost5Open ||
+        campaign.freeRoam !== fields.freeRoam ||
+        campaign.currentZone !== fields.currentZone ||
+        !sameZones(campaign.openZones, openZonesScratch)
+      ) {
+        campaign = { openZones: openZonesScratch.slice(), ...fields };
+      }
       const run = observeRun(sim);
       const gate = run?.scene === 'hub' && run.depth === 0 ? buildSector1GateState(sim) : null;
       if (!sameSector1Gate(sector1Gate, gate)) sector1Gate = gate;
-      return { campaign, sector1Gate };
+      result.campaign = campaign;
+      result.sector1Gate = sector1Gate;
+      return result;
     },
   };
 }

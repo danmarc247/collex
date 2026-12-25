@@ -127,7 +127,7 @@ export interface SectorClearanceState {
   bossLootPayout: BossLootPayout | null;
   hostiles: TrackedHostile[];
   defaultPlayerPos: WorldPoint;
-  defaultWalkableTiles: WalkableTileCandidate[];
+  defaultWalkableTiles: readonly WalkableTileCandidate[];
   events: SectorClearanceEvent[];
 }
 
@@ -205,15 +205,37 @@ export function walkableTilesFromNavGrid(nav: {
   return tiles;
 }
 
+const hostileIndex = new WeakMap<
+  SectorClearanceState,
+  { list: TrackedHostile[]; len: number; map: Map<number | string, TrackedHostile> }
+>();
+
+/** O(1) lookup for a tracked hostile by id, automatically rebuilding if `state.hostiles` changed. */
+export function findTrackedHostile(
+  state: SectorClearanceState,
+  id: number | string,
+): TrackedHostile | undefined {
+  const list = state.hostiles;
+  let entry = hostileIndex.get(state);
+  if (!entry || entry.list !== list || entry.len !== list.length) {
+    const map = new Map<number | string, TrackedHostile>();
+    for (let i = 0; i < list.length; i++) {
+      const h = list[i] as TrackedHostile;
+      if (!map.has(h.id)) map.set(h.id, h);
+    }
+    entry = { list, len: list.length, map };
+    hostileIndex.set(state, entry);
+  }
+  return entry.map.get(id);
+}
+
 function refreshClearanceTelemetry(state: SectorClearanceState): void {
   state.remainingHostiles = Math.max(0, state.initialHostiles - state.defeatedHostiles);
   state.clearancePct = computeClearancePct(state.initialHostiles, state.defeatedHostiles);
   state.stragglerPingsActive = shouldRevealStragglerPings(state.remainingHostiles);
-  if (state.stragglerPingsActive) {
-    state.stragglerPings = state.hostiles.filter((h) => h.alive).map((h) => ({ id: h.id, x: h.x, z: h.z }));
-  } else {
-    state.stragglerPings = [];
-  }
+  state.stragglerPings = state.stragglerPingsActive
+    ? state.hostiles.filter((h) => h.alive).map((h) => ({ id: h.id, x: h.x, z: h.z }))
+    : [];
 }
 
 function enterBossTelegraph(
@@ -301,7 +323,7 @@ export function createSectorClearanceState(options: CreateSectorClearanceOptions
     bossLootPayout: null,
     hostiles: trackedHostiles,
     defaultPlayerPos: options.playerPos ? { x: options.playerPos.x, z: options.playerPos.z } : { x: 0, z: 0 },
-    defaultWalkableTiles: (options.walkableTiles ?? []).map((t) => ({ ...t })),
+    defaultWalkableTiles: options.walkableTiles ?? [],
     events: [],
   };
 
@@ -319,23 +341,16 @@ export function onHostileDefeated(
   options: OnHostileDefeatedOptions = {},
 ): readonly SectorClearanceEvent[] {
   const emitted: SectorClearanceEvent[] = [];
-
-  if (options.playerPos) {
-    state.defaultPlayerPos = { x: options.playerPos.x, z: options.playerPos.z };
-  }
-  if (options.walkableTiles) {
-    state.defaultWalkableTiles = options.walkableTiles.map((t) => ({ ...t }));
-  }
+  if (options.playerPos) state.defaultPlayerPos = { x: options.playerPos.x, z: options.playerPos.z };
+  if (options.walkableTiles) state.defaultWalkableTiles = options.walkableTiles;
 
   if (options.hostileId !== undefined) {
-    const target = state.hostiles.find((h) => h.id === options.hostileId);
+    const target = findTrackedHostile(state, options.hostileId);
     if (target) {
       if (!target.alive) return emitted;
       target.alive = false;
-      state.defeatedHostiles = Math.min(state.initialHostiles, state.defeatedHostiles + 1);
-    } else {
-      state.defeatedHostiles = Math.min(state.initialHostiles, state.defeatedHostiles + 1);
     }
+    state.defeatedHostiles = Math.min(state.initialHostiles, state.defeatedHostiles + 1);
   } else {
     const delta = Math.max(0, Math.floor(options.count ?? 1));
     state.defeatedHostiles = Math.min(state.initialHostiles, state.defeatedHostiles + delta);
@@ -352,8 +367,7 @@ export function onHostileDefeated(
   refreshClearanceTelemetry(state);
 
   if (state.remainingHostiles === 0 && state.bossState === 'dormant') {
-    const ev = enterBossTelegraph(state, options.playerPos, options.walkableTiles);
-    emitted.push(ev);
+    emitted.push(enterBossTelegraph(state, options.playerPos, options.walkableTiles));
   }
 
   return emitted;
@@ -370,34 +384,21 @@ export function stepSectorClearance(
   state.events.length = 0;
   state.tick += 1;
 
-  if (input.playerPos) {
-    state.defaultPlayerPos = { x: input.playerPos.x, z: input.playerPos.z };
-  }
-  if (input.walkableTiles) {
-    state.defaultWalkableTiles = input.walkableTiles.map((t) => ({ ...t }));
-  }
+  if (input.playerPos) state.defaultPlayerPos = { x: input.playerPos.x, z: input.playerPos.z };
+  if (input.walkableTiles) state.defaultWalkableTiles = input.walkableTiles;
 
   if (input.aliveHostiles !== undefined) {
     const aliveList = input.aliveHostiles.filter((h) => h.alive !== false);
-    state.hostiles = aliveList.map((h) => ({
-      id: h.id,
-      x: h.x,
-      z: h.z,
-      alive: true,
-    }));
+    state.hostiles = aliveList.map((h) => ({ id: h.id, x: h.x, z: h.z, alive: true }));
     const boundedRemaining = Math.min(state.initialHostiles, aliveList.length);
     state.defeatedHostiles = Math.max(0, state.initialHostiles - boundedRemaining);
     refreshClearanceTelemetry(state);
   }
 
   if (state.bossState === 'dormant') {
-    if (state.remainingHostiles === 0) {
-      enterBossTelegraph(state, input.playerPos, input.walkableTiles);
-    }
+    if (state.remainingHostiles === 0) enterBossTelegraph(state, input.playerPos, input.walkableTiles);
   } else if (state.bossState === 'telegraphing') {
-    if (state.bossSummonTelegraph > 0) {
-      state.bossSummonTelegraph -= 1;
-    }
+    if (state.bossSummonTelegraph > 0) state.bossSummonTelegraph -= 1;
 
     if (state.bossSummonTelegraph <= 0) {
       state.bossSummonTelegraph = 0;
@@ -427,11 +428,7 @@ export function stepSectorClearance(
     }
   }
 
-  if (input.eventSink) {
-    for (const ev of state.events) {
-      input.eventSink.push(ev);
-    }
-  }
+  if (input.eventSink) for (const ev of state.events) input.eventSink.push(ev);
 
   return state.events;
 }
