@@ -64,8 +64,8 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-test('Rows: 16 core action rows, ten with pad slots, and a section with the four skill rows', () => {
-  expect(panel.dialog.el.querySelectorAll('[data-control-action]')).toHaveLength(16);
+test('Rows: 17 core action rows, ten with pad slots, and a section with the four skill rows', () => {
+  expect(panel.dialog.el.querySelectorAll('[data-control-action]')).toHaveLength(17);
   expect(panel.dialog.el.querySelectorAll('[data-pad-action]')).toHaveLength(10);
   const section = panel.dialog.el.querySelector('details');
   expect(section?.querySelectorAll('.opt-bind-row')).toHaveLength(4);
@@ -235,12 +235,12 @@ test('Shift is reserved for standing ground and Space cannot be removed by a con
 
 test('a panel action is moved, refuses to lose its last input, asks about conflicts and resets', () => {
   button('bind-map').click();
-  key('KeyH');
-  expect(state.settings.bindings.map).toEqual(['KeyH']);
+  key('KeyU');
+  expect(state.settings.bindings.map).toEqual(['KeyU']);
   button('remove-map-0').click();
-  expect(state.settings.bindings.map).toEqual(['KeyH']);
+  expect(state.settings.bindings.map).toEqual(['KeyU']);
   button('bind-stim').click();
-  key('KeyH');
+  key('KeyU');
   expect(button('bind-replace').disabled).toBe(true);
   button('bind-cancel').click();
   button('reset-map').click();
@@ -259,6 +259,6 @@ test('a panel action left without a key offers to add one, and its reset asks be
   button('bind-cancel').click();
   expect(state.settings.bindings.stim).toEqual(['KeyK']);
   button('add-skills').click();
-  key('KeyH');
-  expect(state.settings.bindings.skills).toEqual(['KeyH']);
+  key('KeyU');
+  expect(state.settings.bindings.skills).toEqual(['KeyU']);
 });

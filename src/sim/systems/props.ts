@@ -2,7 +2,7 @@ import type { Entity } from 'koota';
 import { entityIndex } from '../core';
 import type { PropKind } from '../level';
 import { PROPS } from '../tuning';
-import { cellAt, invalidateFlow } from '../world/nav';
+import { cellAt, invalidateFlow, lineOfSight } from '../world/nav';
 import { Enemy, Position, PropEntity } from '../world/traits';
 import { payCampaignContainer } from './campaignXp';
 import { damageEnemy, hurtPlayer } from './combat';
@@ -111,10 +111,18 @@ export function propsInArc(
   sim.world.query(PropEntity, Position).useStores(([, positions], entities) => {
     for (const e of entities) {
       const row = entityIndex(e as number);
-      const dx = (positions.x[row] as number) - x;
-      const dz = (positions.z[row] as number) - z;
+      const px = positions.x[row] as number;
+      const pz = positions.z[row] as number;
+      const dx = px - x;
+      const dz = pz - z;
       if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
-      if (inStrikeArc(dx, dz, angle, arc, range)) out.push(e);
+      if (inStrikeArc(dx, dz, angle, arc, range)) {
+        const fromCell = cellAt(sim.nav, x, z);
+        const toCell = cellAt(sim.nav, px, pz);
+        if (fromCell < 0 || toCell < 0 || lineOfSight(sim.nav, sim.level, x, z, px, pz)) {
+          out.push(e);
+        }
+      }
     }
   });
   return out;
@@ -146,7 +154,7 @@ export function explosionStep(sim: SimInternal): void {
       const dx = p.x - ex.x;
       const dz = p.z - ex.z;
       const d = Math.hypot(dx, dz);
-      if (d > R) continue;
+      if (d > R || !lineOfSight(sim.nav, sim.level, ex.x, ex.z, p.x, p.z)) continue;
       const len = d || 1;
       damageEnemy(sim, e, PROPS.explosionDamage, {
         dirX: dx / len,
@@ -157,7 +165,7 @@ export function explosionStep(sim: SimInternal): void {
     }
     if (sim.player) {
       const p = must(sim.player.get(Position));
-      if (Math.hypot(p.x - ex.x, p.z - ex.z) <= R)
+      if (Math.hypot(p.x - ex.x, p.z - ex.z) <= R && lineOfSight(sim.nav, sim.level, ex.x, ex.z, p.x, p.z))
         hurtPlayer(sim, PROPS.explosionDamage, ex.x, ex.z, 1.5, null, {
           cause: { kind: 'explosion', source: { id: 'barrel' } },
         });

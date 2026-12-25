@@ -8,9 +8,20 @@ import { STIM } from '../../tuning';
 import type { SceneId } from '../../world/actions';
 import { buildNav, invalidateFlow } from '../../world/nav';
 import { shiftOnEntry } from '../../world/shiftIntro';
-import { Clock, Facing, Health, Player, Position, PrevPosition, Run, Velocity } from '../../world/traits';
+import {
+  Body,
+  Clock,
+  Facing,
+  Health,
+  Player,
+  Position,
+  PrevPosition,
+  Run,
+  Velocity,
+} from '../../world/traits';
 import { registerLiveBoss } from '../bossChoreography';
 import { beginCampaignFloor } from '../campaignXp';
+import { recoverToNearestWalkable } from '../collide';
 import { spawnEnemy } from '../combat';
 import { clearPlayerArmorShred } from '../combat/combatModifiers';
 import { setSpecies } from '../enemies/species';
@@ -123,9 +134,10 @@ export function enterLevel(
 
   ensurePlayer(sim);
   const pe = must(sim.player);
-  const { x, z } = sim.level.start;
-  pe.set(Position, { x, z });
-  pe.set(PrevPosition, { x, z });
+  const startPos = { x: sim.level.start.x, z: sim.level.start.z };
+  recoverToNearestWalkable(sim.nav, startPos, must(pe.get(Body)).radius);
+  pe.set(Position, { x: startPos.x, z: startPos.z });
+  pe.set(PrevPosition, { x: startPos.x, z: startPos.z });
   pe.set(Velocity, { x: 0, z: 0 });
   const f = must(pe.get(Facing));
   pe.set(Facing, { angle: f.angle, prev: f.angle });

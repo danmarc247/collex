@@ -31,6 +31,7 @@ import { createDebugIntent } from './intents/debug';
 import { createFlowIntents } from './intents/flow';
 import { createSettingsIntent } from './intents/settings';
 import { createStoryIntent } from './intents/story';
+import { bindLazyVfxPreview as bindVfxPreview } from './lazyVfxPreview';
 import { gradePreview } from './levelGrade';
 import { createLevelViews } from './levelViews';
 import { createLoop } from './loop';
@@ -48,10 +49,8 @@ import { createSlowGame } from './slowGame';
 import { loadStartPanels, startQuality, startSession } from './startHelpers';
 import { createStartState } from './startState';
 import { createStoryFrame } from './storyFrame';
-import { createTestHooks } from './testHooks';
 import { createTitleView } from './titleView';
 import type { Game, GameOptions, LiveSettings } from './types';
-import { bindVfxPreview } from './vfxPreview';
 import { createViewport } from './viewport';
 import { createWorldTerminal } from './worldTerminal';
 import { createZoneTension } from './zoneTension';
@@ -412,6 +411,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const unwatchPage = watchPage({ flow, audio, collapse, testMode, persist });
 
   let started = false;
+  const { createTestHooks } = await import('./testHooks');
   const game: Game = {
     ...createTestHooks({
       fatalSignal: opts.fatalSignal,

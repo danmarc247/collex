@@ -3,10 +3,13 @@
  * to the world follows in the same fixed step, in worldFloorHazards.ts.
  */
 
+import { Tile } from '../level';
 import { PROPS } from '../tuning';
+import { cellAt, lineOfSight } from '../world/nav';
 import type { Sim } from '../world/sim';
 import { getWorldFloorHazardsState } from './floorHazardState';
 import type { SurfaceTraction } from './heroLocomotion';
+import type { SimInternal } from './internal';
 import { damageCoolantConduit, damageSlagCanister, type TrapSimState } from './trapsAndDestructibles';
 
 /** True if a thing at (dx, dz) from the striker is within `range` and the arc (full width) around `angle`. */
@@ -47,12 +50,27 @@ export function strikeHazardsInArc(
   range: number,
   damage: number,
 ): void {
-  strike(sim, damage, (hx, hz) => inStrikeArc(hx - x, hz - z, angle, arc, range));
+  const s = sim as SimInternal;
+  strike(
+    sim,
+    damage,
+    (hx, hz) =>
+      inStrikeArc(hx - x, hz - z, angle, arc, range) &&
+      (s.level.tiles[cellAt(s.nav, x, z)] === Tile.WALL ||
+        s.level.tiles[cellAt(s.nav, hx, hz)] === Tile.WALL ||
+        lineOfSight(s.nav, s.level, x, z, hx, hz)),
+  );
 }
 
 /** A shot at (x, z); true when it hit something and ends there. */
 export function strikeHazardAt(sim: Sim, x: number, z: number, radius: number, damage: number): boolean {
-  return strike(sim, damage, (hx, hz) => Math.hypot(hx - x, hz - z) <= PROPS.hitRadius + radius);
+  const s = sim as SimInternal;
+  return strike(
+    sim,
+    damage,
+    (hx, hz) =>
+      Math.hypot(hx - x, hz - z) <= PROPS.hitRadius + radius && lineOfSight(s.nav, s.level, x, z, hx, hz),
+  );
 }
 
 type CoolantPools = TrapSimState['coolantPools'];

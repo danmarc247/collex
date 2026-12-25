@@ -8,7 +8,6 @@ import './skinTokens.css';
 import './hud.css';
 import './actionDock.css';
 import './menus/stack.css';
-import './skillLoadoutPanel.css';
 import './fonts.css';
 import { cancelPanelMotion } from '../../engine/motion';
 import { listUiSkins } from '../contracts/skinRegistry';
@@ -17,6 +16,7 @@ import { createControlsHelp } from './controlsHelp';
 import { createDebugAtlas } from './debugAtlas';
 import { createModalBackdrop } from './dialog';
 import { h, setAttr, setHidden, setText } from './dom';
+import { createGuideController } from './guide/toast';
 import type { HudPanel } from './hudKeys';
 import { initialHudState } from './initialState';
 import { createInventory } from './inventory';
@@ -142,13 +142,27 @@ export function createHud(
   const openSettingsFromPause = () => setSettings(true);
   const slowNotice = createSlowNotice(ui, intents);
   slotRegistry.register(slowNotice.widget);
-  const pause = createPause(ui, intents, openSettingsFromPause, controlsHelp.el, slowNotice.menuEl);
+  let openGuideFromPause = () => {};
+  const pause = createPause(ui, intents, openSettingsFromPause, controlsHelp.el, slowNotice.menuEl, () =>
+    openGuideFromPause(),
+  );
   const dead = createDead(ui, intents);
   const worldMap = createWorldMap(intents);
+  const guide = createGuideController({
+    hostEl: el,
+    overlay,
+    ui,
+    signal: ac.signal,
+    dockGuideBtn: playLayer.actionDock.guideBtn,
+    onUnreadChange: (count) => pause.setGuideUnread(count),
+    rerender: () => render(store.getState()),
+  });
+  openGuideFromPause = () => guide.open();
   el.append(
     decayFx.el,
     playing,
     overlayZone,
+    guide.toastEl,
     debugAtlas.triggerBtn,
     backdrop.el,
     inventory.dialog.el,
@@ -188,6 +202,8 @@ export function createHud(
         return worldMap.dialog.el;
       case 'settings':
         return settings.dialog.el;
+      case 'guide':
+        return guide.getDialogEl();
       case 'conversation':
         return conversation.el;
       case 'debug':
@@ -211,6 +227,7 @@ export function createHud(
     if (prev === 'inventory') inventory.setOpen(false);
     else if (prev === 'skillLoadout') skillLoadoutPanel.update(store.getState(), false);
     else if (prev === 'settings') settings.setOpen(false);
+    else if (prev === 'guide') guide.setOpen(false);
     else if (prev === 'station') stationPanel.dialog.setOpen(false);
     else if (prev === 'localMap') minimap.setExpanded(false);
     else if (prev === 'worldMap') worldMap.setOpen(false);
@@ -229,7 +246,8 @@ export function createHud(
     else if (next === 'settings') {
       settings.setOpen(true);
       settings.update(s);
-    } else if (next === 'station') stationPanel.update(s);
+    } else if (next === 'guide') guide.setOpen(true);
+    else if (next === 'station') stationPanel.update(s);
     else if (next === 'localMap') minimap.setExpanded(true);
     else if (next === 'worldMap') {
       worldMap.update(s);
@@ -258,24 +276,14 @@ export function createHud(
     }
   });
 
-  function setInventory(open: boolean): void {
-    overlay.send({ type: 'TOGGLE_INVENTORY', open, returnFocusEl: open ? activeTriggerEl() : undefined });
-  }
-  function setSkillLoadout(open: boolean): void {
-    overlay.send({
-      type: 'TOGGLE_SKILL_LOADOUT',
-      open,
-      returnFocusEl: open ? activeTriggerEl() : undefined,
-    });
-  }
   const rerender = () => render(store.getState());
-  function setSettings(open: boolean): void {
-    overlay.send({
-      type: 'TOGGLE_SETTINGS',
-      open,
-      returnFocusEl: open ? activeTriggerEl() : undefined,
-    });
-  }
+  const toggleWithFocus = (
+    type: 'TOGGLE_INVENTORY' | 'TOGGLE_SKILL_LOADOUT' | 'TOGGLE_SETTINGS',
+    open: boolean,
+  ) => overlay.send({ type, open, returnFocusEl: open ? activeTriggerEl() : undefined });
+  const setInventory = (open: boolean) => toggleWithFocus('TOGGLE_INVENTORY', open);
+  const setSkillLoadout = (open: boolean) => toggleWithFocus('TOGGLE_SKILL_LOADOUT', open);
+  const setSettings = (open: boolean) => toggleWithFocus('TOGGLE_SETTINGS', open);
 
   /** Opens or closes a panel of play, from a button or a binding. */
   function togglePlayPanel(kind: HudPanel, open?: boolean): void {
@@ -399,6 +407,7 @@ export function createHud(
     if (settingsOpen !== settings.isOpen()) settings.setOpen(settingsOpen);
     if (overlay.isOpen('worldMap')) worldMap.update(s);
     if (overlay.isOpen('debug') || debugAtlas.isOpen()) debugAtlas.update(s);
+    guide.update(s);
     collapseOverlay.update(s);
     setAttr(el, 'data-collapse', (s.collapsePhase ?? 'idle') === 'idle' ? 'off' : 'on');
   }
@@ -432,6 +441,7 @@ export function createHud(
         skillLoadoutPanel.dispose();
         outpost.dispose();
         debugAtlas.dispose();
+        guide.dispose();
         pause.dispose();
         for (const part of [dead, worldMap, stationPanel, debugAtlas]) part.dialog.dispose();
         for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
@@ -463,38 +473,18 @@ export function createHud(
     toggleSkillLoadout: (open) => togglePlayPanel('skillLoadout', open),
     toggleTacticalMap: (open) => togglePlayPanel('localMap', open),
     toggleWorldAtlas: (open) => togglePlayPanel('worldMap', open),
-    toggleStash(open) {
-      setOutpostPanel('stash', open);
-    },
-    toggleBounties(open) {
-      setOutpostPanel('bounty', open);
-    },
-    toggleTelemetryWall(open) {
-      setOutpostPanel('telemetry', open);
-    },
-    toggleCalibrationBench(open) {
-      setOutpostPanel('calibration', open);
-    },
-    updateStash(viewModel) {
-      stashPanel.update(viewModel);
-    },
-    updateBounties(state, dossier, wings, outpost2, hubDepth) {
-      hubBountyPanel.update(state, dossier, wings, outpost2, hubDepth);
-    },
-    updateTelemetryWall(wall, debriefs, outpost2, hubDepth) {
-      telemetryWallPanel.update(wall, debriefs, outpost2, hubDepth);
-    },
-    updateCalibrationBench(viewModel) {
-      calibrationBenchPanel.update(viewModel);
-    },
-    setBountyNotice(text) {
-      hubBountyPanel.setNotice(text);
-    },
-    setOutpostPanelCallbacks(callbacks) {
-      outpost.setCallbacks(callbacks);
-    },
-    getActiveOutpostPanel() {
-      return isOutpostPanel(overlay.state) ? overlay.state : null;
-    },
+    toggleStash: (open) => setOutpostPanel('stash', open),
+    toggleBounties: (open) => setOutpostPanel('bounty', open),
+    toggleTelemetryWall: (open) => setOutpostPanel('telemetry', open),
+    toggleCalibrationBench: (open) => setOutpostPanel('calibration', open),
+    updateStash: (viewModel) => stashPanel.update(viewModel),
+    updateBounties: (state, dossier, wings, outpost2, hubDepth) =>
+      hubBountyPanel.update(state, dossier, wings, outpost2, hubDepth),
+    updateTelemetryWall: (wall, debriefs, outpost2, hubDepth) =>
+      telemetryWallPanel.update(wall, debriefs, outpost2, hubDepth),
+    updateCalibrationBench: (viewModel) => calibrationBenchPanel.update(viewModel),
+    setBountyNotice: (text) => hubBountyPanel.setNotice(text),
+    setOutpostPanelCallbacks: (callbacks) => outpost.setCallbacks(callbacks),
+    getActiveOutpostPanel: () => (isOutpostPanel(overlay.state) ? overlay.state : null),
   };
 }

@@ -52,6 +52,7 @@ describe('default bindings', () => {
       skills: ['KeyK'],
       map: ['KeyM'],
       atlas: ['KeyN'],
+      guide: ['KeyH'],
       camLeft: ['KeyZ'],
       camRight: ['KeyX'],
       pause: ['Escape'],

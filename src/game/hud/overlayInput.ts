@@ -70,6 +70,7 @@ export function captureOverlayInput(signal: AbortSignal) {
         : null;
     const hotbarGearBtn = actionDock.gearBtn;
     const hotbarSkillsBtn = actionDock.skillsBtn;
+    const hotbarGuideBtn = actionDock.guideBtn;
     const debugKeysOn = debugViewAvailable();
     const press = createOutsidePress(() => overlay.state, signal);
     // Sync overlayMachine when sub-widgets close/toggle via their own internal buttons.
@@ -165,7 +166,8 @@ export function captureOverlayInput(signal: AbortSignal) {
         isInsideNode(debugAtlas.triggerBtn, e.target) ||
         isInsideNode(minimapRadarCanvas, e.target) ||
         isInsideNode(hotbarGearBtn, e.target) ||
-        isInsideNode(hotbarSkillsBtn, e.target)
+        isInsideNode(hotbarSkillsBtn, e.target) ||
+        isInsideNode(hotbarGuideBtn, e.target)
       ) {
         return;
       }
@@ -185,32 +187,52 @@ export function captureOverlayInput(signal: AbortSignal) {
         e.stopPropagation();
         return;
       }
-      if (store.getState().flow === 'playing' && !e.defaultPrevented && !isFormFieldTarget(e.target)) {
+      const flowNow = store.getState().flow;
+      if (
+        (flowNow === 'playing' || flowNow === 'paused') &&
+        !e.defaultPrevented &&
+        !isFormFieldTarget(e.target)
+      ) {
         const panel = hudPanelOfKey(e, store.getState().settings.bindings);
-        // A key the HUD takes must not reach the game, which would toggle the panel a second time.
-        if (panel === 'localMap' || panel === 'worldMap') {
-          overlay.send({
-            type: panel === 'localMap' ? 'TOGGLE_LOCAL_MAP' : 'TOGGLE_WORLD_MAP',
-            returnFocusEl: activeTriggerEl(),
-          });
-          rerender();
-          e.preventDefault();
-          e.stopImmediatePropagation?.();
-          return;
-        }
         // Ctrl+K and the like belong to the browser, unless the modifier itself is the bound key.
         const chord = !/^(?:Control|Alt|Meta)/.test(e.code) && (e.ctrlKey || e.metaKey || e.altKey);
-        if (panel && chord) {
-          e.stopImmediatePropagation?.();
+        if (panel === 'guide') {
+          if (chord) {
+            e.stopImmediatePropagation?.();
+            return;
+          }
+          if (!e.repeat) {
+            overlay.send({ type: 'TOGGLE_GUIDE', returnFocusEl: activeTriggerEl() });
+            rerender();
+            e.preventDefault();
+            e.stopImmediatePropagation?.();
+          }
           return;
         }
-        if (panel && !e.repeat) {
-          if (panel === 'inventory') setInventory(!overlay.isOpen('inventory'));
-          else setSkillLoadout(!overlay.isOpen('skillLoadout'));
-          rerender();
-          e.preventDefault();
-          e.stopImmediatePropagation?.();
-          return;
+        if (flowNow === 'playing') {
+          // A key the HUD takes must not reach the game, which would toggle the panel a second time.
+          if (panel === 'localMap' || panel === 'worldMap') {
+            overlay.send({
+              type: panel === 'localMap' ? 'TOGGLE_LOCAL_MAP' : 'TOGGLE_WORLD_MAP',
+              returnFocusEl: activeTriggerEl(),
+            });
+            rerender();
+            e.preventDefault();
+            e.stopImmediatePropagation?.();
+            return;
+          }
+          if (panel && chord) {
+            e.stopImmediatePropagation?.();
+            return;
+          }
+          if (panel && !e.repeat) {
+            if (panel === 'inventory') setInventory(!overlay.isOpen('inventory'));
+            else setSkillLoadout(!overlay.isOpen('skillLoadout'));
+            rerender();
+            e.preventDefault();
+            e.stopImmediatePropagation?.();
+            return;
+          }
         }
       }
       if (e.key !== 'Escape' || e.defaultPrevented) return;

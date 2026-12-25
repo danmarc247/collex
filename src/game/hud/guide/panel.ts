@@ -1,0 +1,239 @@
+/**
+ * Two-column Progressive Field Guide overlay panel.
+ * Dynamically imported on demand by `src/game/hud/guide/toast.ts` so Markdown and WebP assets stay out of the boot chunk.
+ */
+import './guide.css';
+import type { GuideArticleId } from '../../../sim/systems';
+import { bindDialogKeyboard, createFocusSession } from '../dialog';
+import { h, setAttr, setHidden, toggleClass } from '../dom';
+import {
+  GUIDE_ARTICLE_BY_ID,
+  GUIDE_ARTICLES,
+  GUIDE_CATEGORIES,
+  type GuideArticle,
+  renderMarkdown,
+} from './articles';
+
+export interface GuidePanelState {
+  readonly unlockedIds: ReadonlySet<GuideArticleId>;
+  readonly seenIds: ReadonlySet<GuideArticleId>;
+  readonly testMode: boolean;
+}
+
+export interface GuidePanelOptions {
+  readonly onClose: () => void;
+  readonly onMarkSeen: (id: GuideArticleId) => void;
+  readonly onUiSound?: (name: 'open' | 'close' | 'click') => void;
+}
+
+export interface GuidePanel {
+  readonly el: HTMLElement;
+  isOpen(): boolean;
+  open(state: GuidePanelState, articleId?: GuideArticleId): void;
+  close(): void;
+  update(state: GuidePanelState): void;
+  selectArticle(id: GuideArticleId): void;
+  dispose(): void;
+}
+
+export function createGuidePanel(options: GuidePanelOptions): GuidePanel {
+  let openState = false;
+  let showAll = false;
+  let selectedId: GuideArticleId | null = null;
+  let currentState: GuidePanelState = {
+    unlockedIds: new Set<GuideArticleId>(),
+    seenIds: new Set<GuideArticleId>(),
+    testMode: false,
+  };
+
+  const titleEl = h('h2', { class: 'dlg-title', id: 'dlg-guide-title', text: 'FIELD GUIDE' });
+  const showAllInput = h('input', {
+    type: 'checkbox',
+    class: 'guide-show-all-input',
+    'data-testid': 'guide-show-all',
+  });
+  const showAllLabel = h(
+    'label',
+    { class: 'guide-show-all' },
+    showAllInput,
+    h('span', { text: 'Show all entries' }),
+  );
+  const closeBtn = h('button', {
+    type: 'button',
+    class: 'btn guide-close-btn',
+    'data-testid': 'guide-close',
+    text: 'CLOSE [ESC]',
+  });
+  const headerControls = h('div', { class: 'guide-header-controls' }, showAllLabel, closeBtn);
+  const header = h('div', { class: 'dlg-header guide-header' }, titleEl, headerControls);
+
+  const tocEl = h('nav', {
+    class: 'guide-toc',
+    'aria-label': 'Field Guide entries',
+    'data-testid': 'guide-toc',
+  });
+  const articleEl = h('article', {
+    class: 'guide-article',
+    'data-testid': 'guide-article',
+  });
+  const body = h('div', { class: 'dlg-body guide-layout' }, tocEl, articleEl);
+
+  const el = h(
+    'div',
+    {
+      class: 'dlg dlg-guide',
+      'data-testid': 'guide-dialog',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-label': 'Field Guide',
+      tabindex: -1,
+      hidden: true,
+    },
+    header,
+    body,
+  );
+
+  const focusSession = createFocusSession();
+  const unbindKeyboard = bindDialogKeyboard(el);
+
+  function visibleArticles(): GuideArticle[] {
+    if (showAll) return [...GUIDE_ARTICLES];
+    return GUIDE_ARTICLES.filter((article) => currentState.unlockedIds.has(article.id));
+  }
+
+  function resolveSelectedId(preferred?: GuideArticleId): GuideArticleId | null {
+    if (preferred && GUIDE_ARTICLE_BY_ID[preferred]) return preferred;
+    const visible = visibleArticles();
+    if (selectedId && (showAll || currentState.unlockedIds.has(selectedId))) return selectedId;
+    return visible[0]?.id ?? GUIDE_ARTICLES[0]?.id ?? null;
+  }
+
+  function renderArticle(id: GuideArticleId | null, anchor?: string): void {
+    articleEl.replaceChildren();
+    if (!id) {
+      articleEl.append(h('p', { class: 'guide-empty', text: 'No Field Guide entries unlocked yet.' }));
+      return;
+    }
+    const article = GUIDE_ARTICLE_BY_ID[id];
+    if (!article) return;
+    setAttr(articleEl, 'data-article-id', article.id);
+    const nodes = renderMarkdown(article.body, (targetId, targetAnchor) => {
+      options.onUiSound?.('click');
+      selectArticle(targetId, targetAnchor);
+    });
+    articleEl.append(...nodes);
+    if (anchor) {
+      const target = articleEl.querySelector?.<HTMLElement>(`[data-guide-anchor="${anchor}"]`);
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ block: 'start' });
+      }
+    }
+  }
+
+  function renderToc(): void {
+    tocEl.replaceChildren();
+    const visible = visibleArticles();
+    for (const category of GUIDE_CATEGORIES) {
+      const entries = visible.filter((article) => article.category === category);
+      if (entries.length === 0) continue;
+      const groupHeading = h('h3', { class: 'guide-toc-heading', text: category });
+      const list = h('div', { class: 'guide-toc-group' }, groupHeading);
+      for (const article of entries) {
+        const unlocked = currentState.unlockedIds.has(article.id);
+        const unread = !currentState.testMode && unlocked && !currentState.seenIds.has(article.id);
+        const active = article.id === selectedId;
+        const btn = h(
+          'button',
+          {
+            type: 'button',
+            class: 'guide-toc-item',
+            'data-testid': `guide-toc-${article.id}`,
+            'data-guide-id': article.id,
+            'data-locked': unlocked ? 'false' : 'true',
+            'data-unread': unread ? 'true' : 'false',
+            'aria-current': active ? 'page' : undefined,
+          },
+          unread ? h('span', { class: 'guide-unread-dot', 'aria-hidden': 'true' }) : null,
+          h('span', { class: 'guide-toc-title', text: article.title }),
+          !unlocked ? h('span', { class: 'guide-locked-tag', text: 'LOCKED' }) : null,
+        );
+        toggleClass(btn, 'is-active', active);
+        toggleClass(btn, 'is-locked', !unlocked);
+        btn.addEventListener('click', () => {
+          options.onUiSound?.('click');
+          selectArticle(article.id);
+        });
+        list.append(btn);
+      }
+      tocEl.append(list);
+    }
+  }
+
+  function selectArticle(id: GuideArticleId, anchor?: string): void {
+    if (!GUIDE_ARTICLE_BY_ID[id]) return;
+    selectedId = id;
+    if (currentState.unlockedIds.has(id) && !currentState.seenIds.has(id)) {
+      options.onMarkSeen(id);
+    }
+    renderToc();
+    renderArticle(selectedId, anchor);
+  }
+
+  showAllInput.addEventListener('change', () => {
+    showAll = Boolean(showAllInput.checked);
+    selectedId = resolveSelectedId(selectedId ?? undefined);
+    renderToc();
+    renderArticle(selectedId);
+  });
+
+  closeBtn.addEventListener('click', () => {
+    options.onClose();
+  });
+
+  return {
+    el,
+    isOpen: () => openState,
+    open(state, articleId) {
+      currentState = state;
+      const wasOpen = openState;
+      if (!wasOpen) {
+        focusSession.capture(el);
+        openState = true;
+        setHidden(el, false);
+      }
+      const nextId = resolveSelectedId(articleId);
+      selectedId = nextId;
+      if (nextId && currentState.unlockedIds.has(nextId) && !currentState.seenIds.has(nextId)) {
+        options.onMarkSeen(nextId);
+      }
+      renderToc();
+      renderArticle(selectedId);
+      if (!wasOpen) {
+        focusSession.focusInto(el);
+      }
+    },
+    close() {
+      if (!openState) return;
+      openState = false;
+      setHidden(el, true);
+      focusSession.restore();
+    },
+    update(state) {
+      currentState = state;
+      if (!openState) return;
+      selectedId = resolveSelectedId(selectedId ?? undefined);
+      renderToc();
+      renderArticle(selectedId);
+    },
+    selectArticle(id) {
+      selectArticle(id);
+    },
+    dispose() {
+      openState = false;
+      setHidden(el, true);
+      unbindKeyboard();
+      focusSession.clear();
+      el.remove();
+    },
+  };
+}

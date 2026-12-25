@@ -2,7 +2,7 @@
  * Stately XState v5 (`xstate@5.33.5`) HUD Overlay State Machine.
  *
  * Single source of truth for mutually exclusive HUD modal overlays
- * (`inventory`, `skillLoadout`, `station`, `localMap`, `worldMap`, `settings`, `conversation`, `debug` and outpost services),
+ * (`inventory`, `skillLoadout`, `station`, `localMap`, `worldMap`, `settings`, `guide`, `conversation`, `debug` and outpost services),
  * preventing overlapping modal states and guaranteeing deterministic Escape, backdrop-click,
  * and flow-change dismissal.
  */
@@ -24,6 +24,7 @@ export type OverlayKind =
   | 'localMap'
   | 'worldMap'
   | 'settings'
+  | 'guide'
   | 'conversation'
   | 'debug'
   | OutpostPanelKind;
@@ -37,20 +38,17 @@ export const OVERLAY_KINDS: readonly OverlayKind[] = [
   'localMap',
   'worldMap',
   'settings',
+  'guide',
   ...OUTPOST_PANELS,
   'conversation',
   'debug',
 ] as const;
 
-const GAMEPLAY_BOUND_OVERLAYS = new Set<OverlayKind>([
-  'inventory',
-  'skillLoadout',
-  'station',
-  'localMap',
-  'worldMap',
-  ...OUTPOST_PANELS,
-  'conversation',
-]);
+export const PERSISTENT_ACROSS_FLOW: readonly OverlayKind[] = ['settings', 'guide', 'debug'] as const;
+
+const GAMEPLAY_BOUND_OVERLAYS = new Set<OverlayKind>(
+  OVERLAY_KINDS.filter((kind) => !PERSISTENT_ACROSS_FLOW.includes(kind)),
+);
 
 export interface OverlayContext {
   returnFocusEl: HTMLElement | null;
@@ -64,6 +62,7 @@ type ToggleEventType =
   | 'TOGGLE_LOCAL_MAP'
   | 'TOGGLE_WORLD_MAP'
   | 'TOGGLE_SETTINGS'
+  | 'TOGGLE_GUIDE'
   | 'TOGGLE_CONVERSATION'
   | 'TOGGLE_STASH'
   | 'TOGGLE_BOUNTY'
@@ -78,6 +77,7 @@ const TOGGLE_EVENT_ENTRIES: readonly (readonly [OverlayKind, ToggleEventType])[]
   ['localMap', 'TOGGLE_LOCAL_MAP'],
   ['worldMap', 'TOGGLE_WORLD_MAP'],
   ['settings', 'TOGGLE_SETTINGS'],
+  ['guide', 'TOGGLE_GUIDE'],
   ['conversation', 'TOGGLE_CONVERSATION'],
   ['stash', 'TOGGLE_STASH'],
   ['bounty', 'TOGGLE_BOUNTY'],
@@ -106,6 +106,7 @@ export type OverlayEvent =
   | { type: 'TOGGLE_LOCAL_MAP'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'TOGGLE_WORLD_MAP'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'TOGGLE_SETTINGS'; open?: boolean; returnFocusEl?: HTMLElement | null }
+  | { type: 'TOGGLE_GUIDE'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'TOGGLE_CONVERSATION'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'TOGGLE_DEBUG'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'TOGGLE_STASH'; open?: boolean; returnFocusEl?: HTMLElement | null }
@@ -230,6 +231,7 @@ const overlayMachine = overlaySetup.createMachine({
     localMap: buildStateNode('localMap'),
     worldMap: buildStateNode('worldMap'),
     settings: buildStateNode('settings'),
+    guide: buildStateNode('guide'),
     conversation: buildStateNode('conversation'),
     stash: buildStateNode('stash'),
     bounty: buildStateNode('bounty'),

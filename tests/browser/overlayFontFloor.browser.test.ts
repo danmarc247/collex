@@ -37,6 +37,7 @@ const OPEN: Partial<Record<OverlayKind, readonly [string, () => unknown]>> = {
       click('pause-settings');
     },
   ],
+  guide: ['[data-testid=guide-dialog]', () => userEvent.keyboard('h')],
   conversation: ['.story-dlg', () => store.setState({ scene: 'hub', conversation })],
 };
 const OVERLAYS = OVERLAY_KINDS.filter((kind) => kind !== 'debug' && !isOutpostPanel(kind));
@@ -86,8 +87,8 @@ afterEach(async () => {
   await page.viewport(1280, 720);
 });
 
-test('there are seven overlays and each one is covered', () => {
-  expect(OVERLAYS).toHaveLength(7);
+test('there are eight overlays and each one is covered', () => {
+  expect(OVERLAYS).toHaveLength(8);
   expect(Object.keys(OPEN).sort()).toEqual([...OVERLAYS].sort());
 });
 

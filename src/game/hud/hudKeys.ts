@@ -2,13 +2,14 @@
 
 import { type ActionName, actionOfKey, type Bindings, DEFAULT_BINDINGS } from '../../engine/input';
 
-export type HudPanel = 'inventory' | 'skillLoadout' | 'localMap' | 'worldMap';
+export type HudPanel = 'inventory' | 'skillLoadout' | 'localMap' | 'worldMap' | 'guide';
 
 export const PANEL_ACTIONS: Readonly<Record<HudPanel, ActionName>> = {
   inventory: 'inventory',
   skillLoadout: 'skills',
   localMap: 'map',
   worldMap: 'atlas',
+  guide: 'guide',
 };
 const PANELS = Object.keys(PANEL_ACTIONS) as HudPanel[];
 

@@ -312,3 +312,8 @@
 .hud .ad-hotbar:not(:has(.ad-skill:hover)) .ad-skill:focus + .ad-skill-tip {
   display: block;
 }
+@media (max-width: 1120px) {
+  .hud .ad-row [data-testid="dock-guide-btn"] {
+    display: none;
+  }
+}

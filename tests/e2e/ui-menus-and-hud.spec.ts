@@ -66,6 +66,7 @@ test('Test 1 — In-Game Tactical HUD & Minimap Zoom', async ({ page }, testInfo
       if (box.left < 0 || box.right > window.innerWidth) problems.push('dock leaves the screen');
       for (const btn of dock.querySelectorAll<HTMLElement>('.ad-slot')) {
         const b = btn.getBoundingClientRect();
+        if (b.width === 0 && b.height === 0) continue;
         const name = btn.textContent ?? '';
         if (b.left < box.left || b.right > box.right) problems.push(`outside the dock: ${name}`);
         if (btn.scrollWidth > btn.clientWidth) problems.push(`clipped text: ${name}`);

@@ -53,6 +53,7 @@ export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
     ...panelRow(text.skills, 'skills'),
     ...panelRow(text.localMap, 'map'),
     ...panelRow(text.worldMap, 'atlas'),
+    ...panelRow('Field Guide', 'guide'),
     row(text.rotate, ['camLeft', 'camRight'], [text.middleDrag]),
     { keys: text.wheel, label: text.zoom, actions: [] },
     row(single.pause, ['pause']),

@@ -1,10 +1,58 @@
+import { HEX_DIRS, hexToWorld, worldToHex } from '../core';
 import { NAV, PLAYER } from '../tuning';
 import type { Actions } from '../world/actions';
-import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../world/nav';
+import { cellAt, descend, fillField, UNREACHABLE } from '../world/nav';
 import { clearLane, steerAlongRoute } from '../world/route';
 import type { SimInternal } from './internal';
 
 const dir = { x: 0, z: 0 };
+const tmpHex = { col: 0, row: 0 };
+const tmpWorld = { x: 0, z: 0 };
+const CLICK_STALL_LIMIT = 10;
+
+interface ClickState {
+  walkRevision: number;
+  stallSteps: number;
+  lastGoalX: number;
+  lastGoalZ: number;
+}
+
+const clickStates = new WeakMap<SimInternal, ClickState>();
+
+function clickStateOf(sim: SimInternal): ClickState {
+  let st = clickStates.get(sim);
+  if (!st) {
+    st = { walkRevision: -1, stallSteps: 0, lastGoalX: Number.NaN, lastGoalZ: Number.NaN };
+    clickStates.set(sim, st);
+  }
+  return st;
+}
+
+/** Finds the closest walkable Ring-1 neighbor cell to a blocked world point, or -1 if none. */
+function nearestWalkableNeighbor(sim: SimInternal, gx: number, gz: number): number {
+  const { col, row } = worldToHex(gx, gz, tmpHex);
+  const { w, h, walk } = sim.nav;
+  const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
+  let best = -1;
+  let bestD2 = Number.POSITIVE_INFINITY;
+  for (let d = 0; d < 6; d++) {
+    const pair = dirs[d] as readonly [number, number];
+    const nc = col + pair[0];
+    const nr = row + pair[1];
+    if (nc < 0 || nr < 0 || nc >= w || nr >= h) continue;
+    const cell = nr * w + nc;
+    if (walk[cell] !== 1) continue;
+    const pt = hexToWorld(nc, nr, tmpWorld);
+    const dx = pt.x - gx;
+    const dz = pt.z - gz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      best = cell;
+    }
+  }
+  return best;
+}
 
 /** Click-to-move: direction toward actions.moveTo, or null on arrival / no path. */
 export function clickDirection(
@@ -14,44 +62,132 @@ export function clickDirection(
   z: number,
 ): { x: number; z: number } | null {
   const goal = actions.moveTo;
-  if (!goal) return null;
+  const state = clickStateOf(sim);
+  if (!goal) {
+    state.stallSteps = 0;
+    return null;
+  }
+  if (goal.x !== state.lastGoalX || goal.z !== state.lastGoalZ) {
+    state.lastGoalX = goal.x;
+    state.lastGoalZ = goal.z;
+    state.stallSteps = 0;
+  }
   const dx = goal.x - x;
   const dz = goal.z - z;
   const d = Math.hypot(dx, dz);
   if (d <= PLAYER.arriveRadius) {
     actions.moveTo = null;
+    state.stallSteps = 0;
     return null;
   }
-  const gc = cellAt(sim.nav, goal.x, goal.z);
-  if (gc < 0 || sim.nav.walk[gc] !== 1) {
-    // Steer smoothly toward off-floor/wall cursors so holding mouse-to-move glides along walls.
-    return { x: dx / d, z: dz / d };
+  let targetCell = cellAt(sim.nav, goal.x, goal.z);
+  let tx = goal.x;
+  let tz = goal.z;
+  if (targetCell < 0 || sim.nav.walk[targetCell] !== 1) {
+    const snapped = nearestWalkableNeighbor(sim, goal.x, goal.z);
+    if (snapped < 0) {
+      if (!goal.smooth) {
+        actions.moveTo = null;
+        state.stallSteps = 0;
+        return null;
+      }
+      // Holding mouse-to-move toward an off-floor/wall cursor glides along walls.
+      return { x: dx / d, z: dz / d };
+    }
+    targetCell = snapped;
+    const pt = hexToWorld(snapped % sim.nav.w, Math.floor(snapped / sim.nav.w), tmpWorld);
+    tx = pt.x;
+    tz = pt.z;
+  }
+  const tdx = tx - x;
+  const tdz = tz - z;
+  const td = Math.hypot(tdx, tdz);
+  if (td <= PLAYER.arriveRadius) {
+    actions.moveTo = null;
+    state.stallSteps = 0;
+    return null;
   }
   const p = sim.p;
   if (p.moveField.length !== sim.nav.walk.length) p.moveField = new Uint16Array(sim.nav.walk.length);
-  if (p.moveGoal !== gc) {
-    p.moveGoal = gc;
-    fillField(sim.nav, gc, p.moveField, NAV.maxCost * 8);
+  const rev = sim.nav.walkRevision ?? 0;
+  if (p.moveGoal !== targetCell || state.walkRevision !== rev) {
+    p.moveGoal = targetCell;
+    state.walkRevision = rev;
+    fillField(sim.nav, targetCell, p.moveField, NAV.maxCost * 8, true);
   }
   const here = cellAt(sim.nav, x, z);
-  if (
-    here === gc ||
-    (d < 3 &&
-      (goal.smooth
-        ? clearLane(sim.nav, x, z, goal.x, goal.z, PLAYER.radius)
-        : lineOfSight(sim.nav, sim.level, x, z, goal.x, goal.z)))
-  ) {
-    return { x: dx / d, z: dz / d };
+  if (here === targetCell || (td < 3 && clearLane(sim.nav, x, z, tx, tz, PLAYER.radius))) {
+    return { x: tdx / td, z: tdz / td };
   }
   if (here >= 0 && p.moveField[here] === UNREACHABLE) {
     actions.moveTo = null;
+    state.stallSteps = 0;
     return null;
   }
   if (
     goal.smooth
       ? steerAlongRoute(sim.nav, p.moveField, x, z, PLAYER.radius, dir)
       : descend(sim.nav, p.moveField, x, z, dir)
-  )
+  ) {
     return { x: dir.x, z: dir.z };
-  return { x: dx / d, z: dz / d };
+  }
+  return { x: tdx / td, z: tdz / td };
+}
+
+const moveIntent = { x: 0, z: 0, len: 0 };
+
+/** Resolves normalized WASD or click-to-move intent, clearing moveTo on directional input. */
+export function resolveMoveIntent(
+  sim: SimInternal,
+  actions: Actions,
+  x: number,
+  z: number,
+): { readonly x: number; readonly z: number; readonly len: number } {
+  let ix = actions.moveX;
+  let iz = actions.moveZ;
+  let il = Math.hypot(ix, iz);
+  if (il > 0.01) {
+    actions.moveTo = null;
+    sim.p.moveGoal = -1;
+    clickStateOf(sim).stallSteps = 0;
+    if (il > 1) {
+      ix /= il;
+      iz /= il;
+      il = 1;
+    }
+  } else {
+    ix = 0;
+    iz = 0;
+    il = 0;
+    const c = clickDirection(sim, actions, x, z);
+    if (c) {
+      ix = c.x;
+      iz = c.z;
+      il = 1;
+    }
+  }
+  moveIntent.x = ix;
+  moveIntent.z = iz;
+  moveIntent.len = il;
+  return moveIntent;
+}
+
+/** Stops single-click moveTo cleanly if the player makes no progress for consecutive steps. */
+export function noteClickMoveProgress(sim: SimInternal, actions: Actions, moved: number): void {
+  const goal = actions.moveTo;
+  const state = clickStateOf(sim);
+  if (!goal || goal.smooth) {
+    state.stallSteps = 0;
+    return;
+  }
+  if (moved < 1e-3) {
+    state.stallSteps++;
+    if (state.stallSteps >= CLICK_STALL_LIMIT) {
+      actions.moveTo = null;
+      state.stallSteps = 0;
+      sim.p.moveGoal = -1;
+    }
+  } else {
+    state.stallSteps = 0;
+  }
 }

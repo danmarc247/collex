@@ -1,4 +1,5 @@
 import type { Entity, World } from 'koota';
+import { hexWorldBounds } from '../../core';
 import { ENEMY } from '../../tuning';
 import { Position } from '../../world/traits';
 import type { Target } from '../attackTurns';
@@ -6,7 +7,7 @@ import { moveEnemy } from '../collide';
 import type { SimInternal } from '../internal';
 import { type EnemyColumns, rowOf } from './columns';
 
-const SEP_CELL = 2;
+const SEP_CELL = 2.5;
 const scratchPos = { x: 0, z: 0 };
 
 function createBuffers(capacity: number) {
@@ -43,8 +44,9 @@ export function separate(
   columns?: EnemyColumns,
 ): void {
   const { xs, zs, rs, pushX, pushZ, next } = scratch;
-  const gw = Math.ceil(sim.nav.w / SEP_CELL) + 1;
-  const gh = Math.ceil(sim.nav.h / SEP_CELL) + 1;
+  const { worldW, worldH } = hexWorldBounds(sim.nav.w, sim.nav.h);
+  const gw = Math.ceil(worldW / SEP_CELL) + 1;
+  const gh = Math.ceil(worldH / SEP_CELL) + 1;
 
   if (scratch.head.length < gw * gh) scratch.head = new Int32Array(gw * gh);
   const head = scratch.head;

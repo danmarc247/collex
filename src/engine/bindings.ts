@@ -21,6 +21,7 @@ export type ActionName =
   | 'skills'
   | 'map'
   | 'atlas'
+  | 'guide'
   | 'camLeft'
   | 'camRight'
   | 'pause';
@@ -45,6 +46,7 @@ export const ACTION_NAMES: readonly ActionName[] = [
   'skills',
   'map',
   'atlas',
+  'guide',
   'camLeft',
   'camRight',
   'pause',
@@ -69,13 +71,15 @@ export const DEFAULT_BINDINGS: Bindings = {
   skills: ['KeyK'],
   map: ['KeyM'],
   atlas: ['KeyN'],
+  guide: ['KeyH'],
   camLeft: ['KeyZ'],
   camRight: ['KeyX'],
   pause: ['Escape'],
 };
 
 /** Panel actions that may have no input, when a stored layout has given their default to another action. */
-export const OPTIONAL_ACTIONS = ['skills', 'map', 'atlas'] as const;
+export const OPTIONAL_ACTIONS = ['skills', 'map', 'atlas', 'guide'] as const;
+const LEGACY_PANEL_ACTIONS = ['skills', 'map', 'atlas'] as const;
 type OptionalAction = (typeof OPTIONAL_ACTIONS)[number];
 const isOptional = (action: string): action is OptionalAction =>
   (OPTIONAL_ACTIONS as readonly string[]).includes(action);
@@ -170,7 +174,7 @@ export function parseBindings(value: unknown): Bindings {
   const chosen: Partial<Bindings> = { ...result };
   for (const action of unstored) delete chosen[action];
   // Layouts from before the panel actions opened the inventory with C as well.
-  if (OPTIONAL_ACTIONS.every((action) => rows[action] === undefined) && stored.inventory) {
+  if (LEGACY_PANEL_ACTIONS.every((action) => rows[action] === undefined) && stored.inventory) {
     const free = !Object.values(result).some((codes) => codes.includes('KeyC'));
     if (free && result.inventory.length < 3) chosen.inventory = [...result.inventory, 'KeyC'];
   }
@@ -255,7 +259,8 @@ export function parsePadBindings(value: unknown): PadBindings {
   const core = PAD_ACTIONS.filter((action) => !isOptional(action));
   const result = completePadRows(rows, core) ?? replayPadRows(rows, core);
   const taken = new Set(core.flatMap((action) => result[action]));
-  for (const action of OPTIONAL_ACTIONS) {
+  const optionalPadActions = PAD_ACTIONS.filter((action) => isOptional(action));
+  for (const action of optionalPadActions) {
     const row = padRow(rows, action);
     result[action] = [...new Set(row.success ? row.data : DEFAULT_PAD_BINDINGS[action])].filter(
       (i) => !taken.has(i),

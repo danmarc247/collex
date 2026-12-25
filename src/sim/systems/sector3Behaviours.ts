@@ -6,7 +6,7 @@
  * angles from +z.
  */
 import type { Entity } from 'koota';
-import { HEX_R } from '../core';
+import { HEX_R, hexToWorld } from '../core';
 import {
   ACT3_ENEMY_ROSTER,
   type Act3EnemyKind,
@@ -199,28 +199,29 @@ function raiseBarrier(
   if (!barrier) return;
   st.barrierCooldown = BARRIER.barrierDurationSteps + BARRIER.barrierCooldownSteps;
 
-  // Never close a cell somebody stands in: that would trap a body inside the wall.
-  const occupied = new Set<number>();
+  // Never close a cell whose hex overlaps any Body entity: that would trap a body inside the wall.
+  const bodies: { x: number; z: number; r: number }[] = [];
   for (const b of sim.world.query(Body, Position)) {
     const p = must(b.get(Position));
-    const r = must(b.get(Body)).radius;
-    for (const [dx, dz] of [
-      [0, 0],
-      [r, 0],
-      [-r, 0],
-      [0, r],
-      [0, -r],
-    ] as const) {
-      occupied.add(cellAt(sim.nav, p.x + dx, p.z + dz));
-    }
+    bodies.push({ x: p.x, z: p.z, r: must(b.get(Body)).radius });
   }
+  const cellPt = { x: 0, z: 0 };
   const cells: number[] = [];
   const alongX = -Math.sin(facing);
   const alongZ = Math.cos(facing);
   const half = barrier.widthMeters / 2;
   for (let d = -half; d <= half; d += HEX_R / 2) {
     const c = cellAt(sim.nav, barrier.x + alongX * d, barrier.y + alongZ * d);
-    if (c < 0 || sim.nav.walk[c] !== 1 || occupied.has(c)) continue;
+    if (c < 0 || sim.nav.walk[c] !== 1) continue;
+    hexToWorld(c % sim.nav.w, Math.floor(c / sim.nav.w), cellPt);
+    let overlaps = false;
+    for (const b of bodies) {
+      if (Math.hypot(cellPt.x - b.x, cellPt.z - b.z) <= b.r + HEX_R) {
+        overlaps = true;
+        break;
+      }
+    }
+    if (overlaps) continue;
     sim.nav.walk[c] = 0;
     cells.push(c);
   }

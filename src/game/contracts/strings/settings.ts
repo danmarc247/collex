@@ -159,6 +159,7 @@ export const settings = {
     skills: 'Skill Loadout',
     map: 'Tactical Map',
     atlas: 'World Atlas',
+    guide: 'Field Guide',
     camLeft: 'Rotate Camera Left',
     camRight: 'Rotate Camera Right',
     pause: 'Pause / Menu',

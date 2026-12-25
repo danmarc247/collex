@@ -8,7 +8,7 @@ import { type Entity, getStore, type World } from 'koota';
 import { evaluateTacticalIntent, type TacticalContext, YukaSteering } from '../ai';
 import { CROWD, type EnemyStats } from '../tuning';
 import { bossDirection } from '../world/bossRoute';
-import { descend } from '../world/nav';
+import { descend, isLineClear, walkable } from '../world/nav';
 import { Health, Tactic } from '../world/traits';
 import { enemyColumns, rowOf } from './enemies/columns';
 import { type EnemyExtra, must, type SimInternal } from './internal';
@@ -296,17 +296,31 @@ function createTactics() {
           steerOut.face = true;
         } else {
           const a = ((e as number) & ID_MASK) * GOLDEN;
-          steer.arrive(
-            T.ax + Math.sin(a) * TACTICS.rallyRing,
-            T.az + Math.cos(a) * TACTICS.rallyRing,
-            TACTICS.rallyTolerance,
-          );
+          const tx = T.ax + Math.sin(a) * TACTICS.rallyRing;
+          const tz = T.az + Math.cos(a) * TACTICS.rallyRing;
+          if (walkable(sim.nav, tx, tz) && isLineClear(sim.nav, pos.x, pos.z, tx, tz)) {
+            steer.arrive(tx, tz, TACTICS.rallyTolerance);
+          } else {
+            moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
+          }
         }
         break;
       case 'flank':
         if (los && dist > 1e-6) {
           const k = (TACTICS.flankOffset * ex.side) / dist;
-          steer.seek(target.x - dz * k, target.z + dx * k);
+          let tx = target.x - dz * k;
+          let tz = target.z + dx * k;
+          if (walkable(sim.nav, tx, tz) && isLineClear(sim.nav, pos.x, pos.z, tx, tz)) {
+            steer.seek(tx, tz);
+          } else {
+            tx = target.x + dz * k;
+            tz = target.z - dx * k;
+            if (walkable(sim.nav, tx, tz) && isLineClear(sim.nav, pos.x, pos.z, tx, tz)) {
+              steer.seek(tx, tz);
+            } else {
+              moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
+            }
+          }
         } else moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
         break;
       case 'boss_surge':
@@ -415,17 +429,17 @@ function createTactics() {
       return false;
     }
     if (dist <= (ranged ? 0 : reach * 0.8)) return false;
-    if (dist < 3 && (dist < 1.5 || los)) {
+    if (dist < 3 && kind !== 'understudy' && isLineClear(sim.nav, pos.x, pos.z, target.x, target.z)) {
       if (intent === 'strike') steer.arrive(target.x, target.z, ranged ? 0 : reach * 0.8);
       else steer.seek(target.x, target.z);
     } else if (!onPlayer) {
       // The flow field leads to the player; a decoy (always within aggro range) is sought directly.
       if (dist <= 1e-6) return false;
       steer.seek(target.x, target.z);
-    } else if (
-      (kind === 'understudy' && bossDirection(sim.nav, pos.x, pos.z, flow)) ||
-      descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)
-    ) {
+    } else if (kind === 'understudy') {
+      if (!bossDirection(sim.nav, pos.x, pos.z, flow)) return false;
+      steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
+    } else if (descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)) {
       steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
     } else if (los && dist > 1e-6) {
       steer.seek(target.x, target.z);

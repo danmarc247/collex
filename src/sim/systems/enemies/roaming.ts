@@ -12,7 +12,7 @@ import {
 } from '../../ai';
 import { type Room, roomAt, roomInMetres } from '../../level';
 import type { EnemyStats } from '../../tuning';
-import { cellAt } from '../../world/nav';
+import { cellAt, isLineClear } from '../../world/nav';
 import { Position } from '../../world/traits';
 import { getEnemyLiveState } from '../combat';
 import { createEnemyMap } from '../enemyMap';
@@ -63,6 +63,7 @@ function buildCorridorWaypoints(sim: SimInternal, room: Room, pos: Vec2XZ): Vec2
   if (
     !isWalkableCell(sim, a.x, a.z) ||
     !isWalkableCell(sim, b.x, b.z) ||
+    !isLineClear(sim.nav, a.x, a.z, b.x, b.z) ||
     Math.hypot(a.x - start.x, a.z - start.z) < safeDist ||
     Math.hypot(b.x - start.x, b.z - start.z) < safeDist ||
     Math.hypot(b.x - a.x, b.z - a.z) < 4

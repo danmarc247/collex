@@ -33,7 +33,7 @@ export const FINALE_ARENA = {
    * Health factors on top of the enemy's own health at its level. Goal: the twelve together last 30 to 60 s, the
    * Pale Sovereign 120 to 180 s with 30 s or more for each of its phases (tests/unit/sim/finaleLength.test.ts).
    */
-  operativeHpMult: 122,
+  operativeHpMult: 132,
   operativeRoundScale: 0.7,
   bossHpMult: 88.8,
   /** Damage factor on top of the stock `understudy` base damage for melee and special attacks. */

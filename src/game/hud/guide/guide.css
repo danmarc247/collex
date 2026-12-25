@@ -1,0 +1,303 @@
+/* Progressive Field Guide two-column overlay & non-modal unlock toast pill.
+   All spacing, text and colour values come from styles/size.css and skinTokens.css. */
+
+.hud .dlg-guide {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--dlg-xl);
+  height: min(78vh, calc(680 * var(--ui-px)));
+  z-index: 56;
+}
+
+.hud .guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-md);
+}
+
+.hud .guide-header-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-md);
+}
+
+.hud .guide-show-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  color: var(--ui-ink-soft);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  user-select: none;
+}
+
+.hud .guide-show-all-input {
+  width: calc(16 * var(--ui-px));
+  height: calc(16 * var(--ui-px));
+  margin: 0;
+  accent-color: var(--ui-accent-primary);
+  cursor: pointer;
+}
+
+.hud .guide-layout {
+  display: grid;
+  grid-template-columns: minmax(calc(200 * var(--ui-px)), calc(250 * var(--ui-px))) minmax(0, 1fr);
+  gap: var(--sp-lg);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hud .guide-toc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-md);
+  overflow-y: auto;
+  padding-right: var(--sp-sm);
+  border-right: 1px solid var(--ui-border-subtle);
+}
+
+.hud .guide-toc-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+}
+
+.hud .guide-toc-heading {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-family: var(--ui-font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ui-ink-muted);
+}
+
+.hud .guide-toc-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  width: 100%;
+  min-height: var(--ctl-sm);
+  padding: var(--sp-xs) var(--sp-sm);
+  text-align: left;
+  background: var(--ui-surface-elevated);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-border-faint);
+  font-family: var(--ui-font-body);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.hud .guide-toc-item:hover,
+.hud .guide-toc-item:focus-visible {
+  border-color: var(--ui-accent-primary);
+  outline: none;
+}
+
+.hud .guide-toc-item.is-active {
+  background: var(--ui-primary-deep);
+  border-color: var(--ui-accent-primary);
+  color: var(--ui-primary-ink);
+}
+
+.hud .guide-toc-item.is-locked {
+  color: var(--ui-ink-muted);
+  border-style: dashed;
+}
+
+.hud .guide-toc-title {
+  flex: 1 1 auto;
+}
+
+.hud .guide-unread-dot {
+  flex: none;
+  width: var(--sp-sm);
+  height: var(--sp-sm);
+  background: var(--ui-accent-primary);
+}
+
+.hud .guide-locked-tag {
+  font-family: var(--ui-font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  color: var(--ui-ink-muted);
+  border: 1px solid var(--ui-border-subtle);
+  padding: 0 var(--sp-xs);
+}
+
+.hud .guide-article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-md);
+  overflow-y: auto;
+  padding-right: var(--sp-xs);
+  color: var(--ui-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.hud .guide-h1,
+.hud .guide-h2,
+.hud .guide-h3 {
+  margin: 0;
+  font-family: var(--ui-font-display);
+  letter-spacing: 0.06em;
+}
+
+.hud .guide-h1 {
+  font-size: var(--fs-xl);
+  color: var(--ui-ink);
+}
+
+.hud .guide-h2 {
+  font-size: var(--fs-lg);
+  color: var(--ui-accent-secondary);
+}
+
+.hud .guide-h3 {
+  font-size: var(--fs-md);
+  color: var(--ui-primary-ink);
+}
+
+.hud .guide-p {
+  margin: 0;
+  color: var(--ui-ink-soft);
+}
+
+.hud .guide-list {
+  margin: 0;
+  padding-left: var(--sp-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+  color: var(--ui-ink-soft);
+}
+
+.hud .guide-code {
+  font-family: var(--ui-font-mono);
+  font-size: var(--fs-xs);
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-border-faint);
+  padding: 0 var(--sp-xs);
+  color: var(--ui-primary-ink);
+}
+
+.hud .guide-link {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-accent-primary);
+  background: transparent;
+  color: var(--ui-accent-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.hud .guide-link:hover,
+.hud .guide-link:focus-visible {
+  color: var(--ui-primary-ink);
+  outline: none;
+}
+
+.hud .guide-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-xs);
+}
+
+.hud .guide-table th,
+.hud .guide-table td {
+  text-align: left;
+  padding: var(--sp-xs) var(--sp-sm);
+  border: 1px solid var(--ui-border-subtle);
+}
+
+.hud .guide-table th {
+  background: var(--ui-surface-elevated);
+  color: var(--ui-ink);
+  font-family: var(--ui-font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.hud .guide-table td {
+  color: var(--ui-ink-soft);
+}
+
+.hud .guide-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+  border: 1px solid var(--ui-border-subtle);
+  background: var(--ui-surface-elevated);
+  padding: var(--sp-sm);
+}
+
+.hud .guide-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ui-border-faint);
+}
+
+.hud .guide-caption {
+  font-size: var(--fs-xs);
+  color: var(--ui-ink-muted);
+}
+
+.hud .guide-unlock-toast {
+  position: absolute;
+  top: var(--sp-lg);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 32;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  min-height: var(--ctl-sm);
+  padding: var(--sp-xs) var(--sp-md);
+  background: var(--ui-surface-base);
+  color: var(--ui-primary-ink);
+  border: 1px solid var(--ui-accent-primary);
+  border-left-width: calc(3 * var(--ui-px));
+  font-family: var(--ui-font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.hud .guide-unlock-toast:hover,
+.hud .guide-unlock-toast:focus-visible {
+  background: var(--ui-primary-deep);
+  outline: none;
+}
+
+.hud .pause-guide-badge {
+  margin-left: var(--sp-sm);
+  padding: 0 var(--sp-xs);
+  background: var(--ui-accent-primary);
+  color: var(--ui-on-accent);
+  font-family: var(--ui-font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .hud .guide-layout {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+
+  .hud .guide-toc {
+    border-right: 0;
+    border-bottom: 1px solid var(--ui-border-subtle);
+    padding-right: 0;
+    padding-bottom: var(--sp-sm);
+  }
+}

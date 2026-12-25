@@ -1,15 +1,17 @@
 import type { Entity } from 'koota';
-import { type PropKind, Tile } from '../../level';
+import type { PropKind } from '../../level';
 import { Paint } from '../../world/events';
-import { cellAt } from '../../world/nav';
-import { Body, Enemy, Player, Position } from '../../world/traits';
+import { lineOfSight } from '../../world/nav';
+import { Body, Enemy, Player, Position, Velocity } from '../../world/traits';
 import { moveCircle } from '../collide';
 import { angleDiff, must, run, type SimInternal } from '../internal';
 import { splatArc, splatBlob } from '../paint';
 import { breakPropsInRadius, damagePropsInArc } from '../props';
 import { sheetWeaponDamage } from '../sheetNumbers';
+import { SKILL_DEFS } from './definitions.data';
 import { applyEnemySkillHit, applyProvingSkillHit } from './hit';
 import { beginLasting } from './lasting';
+import { getSkillLoadout } from './loadout';
 import { maxWallFreeRange } from './reach';
 import type { SkillDef, SkillEvent, SkillLoadoutState, SkillSlotIndex, SkillSlotState } from './types';
 
@@ -17,6 +19,14 @@ const STEP_S = 1 / 60;
 
 const DASH_SHATTER_PAD = 0.35;
 const DASH_SHATTER_EXCLUDE: readonly PropKind[] = ['barrel_red'];
+
+/** True while a `delivery === 'dash'` skill is in its `active` phase. */
+export function isDashSkillActive(sim: SimInternal): boolean {
+  const loadout = getSkillLoadout(sim);
+  const slot = loadout.slots[loadout.activeSlot];
+  if (!slot?.skillId || slot.phase !== 'active') return false;
+  return SKILL_DEFS[slot.skillId].delivery === 'dash';
+}
 
 function distanceToRaySegment(
   px: number,
@@ -67,18 +77,20 @@ export function executeSkillActiveStep(
     const dz = Math.cos(angle) * speed * STEP_S;
     const body = must(pe.get(Body));
     const smashRadius = body.radius + DASH_SHATTER_PAD;
-    breakPropsInRadius(sim, pos.x, pos.z, smashRadius, DASH_SHATTER_EXCLUDE);
-    const stepDist = Math.hypot(dx, dz);
-    const subSteps = Math.max(1, Math.ceil(stepDist / smashRadius));
-    for (let st = 1; st <= subSteps; st++) {
-      const sx = pos.x + (dx * st) / subSteps;
-      const sz = pos.z + (dz * st) / subSteps;
-      const c = cellAt(sim.nav, sx, sz);
-      if (c < 0 || sim.level.tiles[c] === Tile.WALL) break;
-      breakPropsInRadius(sim, sx, sz, smashRadius, DASH_SHATTER_EXCLUDE);
-    }
+    const ox = pos.x;
+    const oz = pos.z;
     moveCircle(sim.nav, pos, dx, dz, body.radius);
     pe.set(Position, pos);
+    const mdx = pos.x - ox;
+    const mdz = pos.z - oz;
+    const moved = Math.hypot(mdx, mdz);
+    pe.set(Velocity, { x: mdx / STEP_S, z: mdz / STEP_S });
+    P.speed = moved / STEP_S;
+    if (moved > 1e-4) P.stillSteps = 0;
+    pe.set(Player, P);
+    if (lineOfSight(sim.nav, sim.level, ox, oz, pos.x, pos.z)) {
+      breakPropsInRadius(sim, pos.x, pos.z, smashRadius, DASH_SHATTER_EXCLUDE);
+    }
 
     const hitRadius = body.radius + 0.75;
     for (const e of [...sim.world.query(Enemy, Position, Body)]) {
@@ -89,6 +101,7 @@ export function executeSkillActiveStep(
       const ez = ep.z - pos.z;
       const d = Math.hypot(ex, ez);
       if (d > hitRadius + eb.radius) continue;
+      if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, ep.x, ep.z)) continue;
       const len = d || 1;
       applyEnemySkillHit(sim, loadout, slot, def, e, rawDamage, ex / len, ez / len, out);
     }
@@ -96,6 +109,7 @@ export function executeSkillActiveStep(
       for (const target of sim.provingBay.targets) {
         const d = Math.hypot(target.x - pos.x, target.z - pos.z);
         if (d > hitRadius + target.radius) continue;
+        if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z)) continue;
         applyProvingSkillHit(sim, loadout, slot, def, target, rawDamage, out);
       }
     }
@@ -175,6 +189,7 @@ export function executeSkillActiveStep(
       const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
       if (da > def.arc / 2 + Math.asin(Math.min(1, eb.radius / d))) continue;
     }
+    if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, ep.x, ep.z)) continue;
     const len = d || 1;
     applyEnemySkillHit(sim, loadout, slot, def, e, rawDamage, dx / len, dz / len, out);
   }
@@ -188,6 +203,7 @@ export function executeSkillActiveStep(
         const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
         if (da > def.arc / 2 + Math.asin(Math.min(1, target.radius / d))) continue;
       }
+      if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z)) continue;
       applyProvingSkillHit(sim, loadout, slot, def, target, rawDamage, out);
     }
   }

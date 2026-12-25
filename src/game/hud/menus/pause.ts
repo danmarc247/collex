@@ -2,7 +2,7 @@
 
 import { BUILD_LABEL } from '../../../build';
 import { createDialog } from '../dialog';
-import { h, setHidden } from '../dom';
+import { h, setAttr, setHidden, setText } from '../dom';
 import { createRecentLines } from '../recentLines';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
@@ -15,6 +15,7 @@ export function createPause(
   openSettings: () => void,
   controlsHelp: HTMLElement,
   notice?: HTMLElement,
+  openGuide?: () => void,
 ) {
   const dialog = createDialog({
     title: STR.pause.heading,
@@ -26,6 +27,13 @@ export function createPause(
     background: 'var(--ui-surface-base)',
     boxShadow: 'none',
   });
+  const guideBadge = h('span', { class: 'pause-guide-badge', hidden: true });
+  const guideBtn = ui.button('FIELD GUIDE', () => openGuide?.(), {
+    key: 'pause:guide',
+    testid: 'pause-guide-btn',
+    sound: 'open',
+  });
+  guideBtn.append(guideBadge);
   const outpost = ui.button(
     STR.pause.outpost,
     () => {
@@ -51,6 +59,7 @@ export function createPause(
         sound: 'open',
       }),
       outpost,
+      guideBtn,
     ),
     ...(notice ? [notice] : []),
     recent.el,
@@ -60,6 +69,12 @@ export function createPause(
   );
   bindMenuKeyboard(dialog.el);
   return Object.assign(dialog, {
+    guideBtn,
+    setGuideUnread(count: number) {
+      setHidden(guideBadge, count <= 0);
+      setAttr(guideBtn, 'data-unread-guide', count > 0 ? String(count) : null);
+      if (count > 0) setText(guideBadge, String(count));
+    },
     /** The way to the outpost stays hidden until the tutorial is over. */
     update(s: Pick<HudState, 'prologue' | 'barks'>, open: boolean) {
       setHidden(outpost, Boolean(s.prologue?.active && !s.prologue.prologueCompleted));

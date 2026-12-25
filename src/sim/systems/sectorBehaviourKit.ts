@@ -3,10 +3,12 @@
  * angles from +x; the world uses (x, z) and angles from +z.
  */
 import type { Entity } from 'koota';
-import { hexToWorld } from '../core';
+import { hexToWorld, terrainRadius } from '../core';
 import type { EnemyKind } from '../level';
-import { cellAt } from '../world/nav';
+import { ENEMY_STATS } from '../tuning';
+import { cellAt, isLineClear, lineOfSight } from '../world/nav';
 import { Body, Enemy, Facing, Position, PrevPosition, Projectile, Velocity } from '../world/traits';
+import { circleFree } from './collide';
 import { enemyFightLevel, hurtPlayer, spawnEnemy } from './combat';
 import type { SectorIdentity } from './combatHooks';
 import type { DamageSource } from './damageCause';
@@ -99,12 +101,25 @@ export function summonAround(
   count: number,
   levelDelta: number,
 ): void {
+  const home = cellAt(sim.nav, at.x, at.z);
+  if (home < 0) return;
   const pack = must(boss.get(Enemy)).pack;
   const spot = { x: 0, z: 0 };
+  const bodyR = terrainRadius(ENEMY_STATS[kind].radius);
   let left = count;
-  const home = cellAt(sim.nav, at.x, at.z);
   const col = home % sim.nav.w;
   const row = Math.floor(home / sim.nav.w);
+  const spawnAt = (x: number, z: number) => {
+    const helper = spawnEnemy(sim, kind, x, z, {
+      pack,
+      elite: false,
+      level: Math.max(1, at.level - levelDelta),
+      awake: true,
+      angle: Math.atan2(at.x - x, at.z - z) + Math.PI,
+    });
+    must(sim.enemyExtra.get(helper)).bossAdd = true;
+    left--;
+  };
   for (let ring = 3; ring <= 8 && left > 0; ring++) {
     for (let i = 0; i < 6 && left > 0; i++) {
       const a = (i * Math.PI) / 3 + ring;
@@ -113,15 +128,24 @@ export function summonAround(
       if (c < 0 || r < 0 || c >= sim.nav.w || r >= sim.nav.h) continue;
       if (sim.nav.walk[r * sim.nav.w + c] !== 1) continue;
       hexToWorld(c, r, spot);
-      const helper = spawnEnemy(sim, kind, spot.x, spot.z, {
-        pack,
-        elite: false,
-        level: Math.max(1, at.level - levelDelta),
-        awake: true,
-        angle: Math.atan2(at.x - spot.x, at.z - spot.z) + Math.PI,
-      });
-      must(sim.enemyExtra.get(helper)).bossAdd = true;
-      left--;
+      if (!circleFree(sim.nav, spot.x, spot.z, bodyR)) continue;
+      if (!isLineClear(sim.nav, at.x, at.z, spot.x, spot.z)) continue;
+      spawnAt(spot.x, spot.z);
+    }
+  }
+  // Fallback for tight arenas: only allow walkable + wall-LOS spots so adds never spawn behind walls.
+  if (left === count) {
+    for (let ring = 1; ring <= 8 && left > 0; ring++) {
+      for (let i = 0; i < 6 && left > 0; i++) {
+        const a = (i * Math.PI) / 3 + ring;
+        const c = col + Math.round(Math.cos(a) * ring);
+        const r = row + Math.round(Math.sin(a) * ring);
+        if (c < 0 || r < 0 || c >= sim.nav.w || r >= sim.nav.h) continue;
+        if (sim.nav.walk[r * sim.nav.w + c] !== 1) continue;
+        hexToWorld(c, r, spot);
+        if (!lineOfSight(sim.nav, sim.level, at.x, at.z, spot.x, spot.z)) continue;
+        spawnAt(spot.x, spot.z);
+      }
     }
   }
 }

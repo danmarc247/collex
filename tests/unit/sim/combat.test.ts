@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
 import { FEEDBACK, feedbackFor } from '../../../src/game/contracts/feedback';
-import { Tile } from '../../../src/sim/level/schema';
 import { step } from '../../../src/sim/step';
 import { circleFree } from '../../../src/sim/systems/collide';
 import { damageEnemy } from '../../../src/sim/systems/combat';
@@ -43,15 +42,7 @@ describe('Movement', () => {
     const r = PLAYER.radius;
     const wallFree = () => {
       const p = playerPos(sim);
-      for (let cz = Math.floor(p.z - r); cz <= Math.floor(p.z + r); cz++) {
-        for (let cx = Math.floor(p.x - r); cx <= Math.floor(p.x + r); cx++) {
-          if (sim.level.tiles[cz * sim.level.w + cx] !== Tile.WALL) continue;
-          const qx = Math.min(Math.max(p.x, cx), cx + 1);
-          const qz = Math.min(Math.max(p.z, cz), cz + 1);
-          if ((p.x - qx) ** 2 + (p.z - qz) ** 2 < r * r - 1e-9) return false;
-        }
-      }
-      return true;
+      return circleFree(sim.nav, p.x, p.z, r);
     };
     for (const [mx, mz] of [
       [-1, 0],

@@ -1,6 +1,7 @@
 import type { Entity } from 'koota';
 import { ACT2_ENEMY_ROSTER, ENEMY_AFFIX_POOL } from '../../enemies';
 import { BARKS, ENEMY, ENEMY_STATS, type EnemyStats } from '../../tuning';
+import { isLineClear, lineOfSight } from '../../world/nav';
 import { Facing, Position, PrevPosition, Projectile, Velocity } from '../../world/traits';
 import { applyAilmentBuildup } from '../ailments';
 import type { Target } from '../attackTurns';
@@ -101,6 +102,22 @@ function hitPlayerFromEnemy(
   return true;
 }
 
+function muzzlePoint(
+  sim: SimInternal,
+  x: number,
+  z: number,
+  ox: number,
+  oz: number,
+): readonly [number, number] {
+  const mx = x + ox;
+  const mz = z + oz;
+  return isLineClear(sim.nav, x, z, mx, mz) ? [mx, mz] : [x, z];
+}
+
+function hasStrikeLos(sim: SimInternal, fromX: number, fromZ: number, player: Target): boolean {
+  return lineOfSight(sim.nav, sim.level, fromX, fromZ, player.x, player.z);
+}
+
 /** A lunging body hits only a player who stands inside the marker of the lunge. */
 function lungeHits(
   player: Target,
@@ -144,12 +161,13 @@ export function strikeStep(
       const ttl = Math.ceil((def.attackRange / Math.max(1, def.projectileSpeed)) * 60);
       const boltDmg = Math.max(1, Math.round(dmg * 0.55));
       for (const lane of smelterLanes(fac.angle)) {
+        const [mx, mz] = muzzlePoint(sim, pos.x, pos.z, Math.sin(lane) * radius, Math.cos(lane) * radius);
         spawnEnemyProjectile(
           sim,
           'zap',
           e,
-          pos.x + Math.sin(lane) * radius,
-          pos.z + Math.cos(lane) * radius,
+          mx,
+          mz,
           lane,
           boltDmg,
           ex.tx,
@@ -163,7 +181,11 @@ export function strikeStep(
       const heat = heatMap.get(e) ?? 0;
       if (mech.kind === 'thermal_crucible' && heat >= mech.heatDischargeThreshold) {
         heatMap.set(e, 0);
-        if (player && Math.hypot(player.x - pos.x, player.z - pos.z) <= SMELTER_AURA_RADIUS) {
+        if (
+          player &&
+          Math.hypot(player.x - pos.x, player.z - pos.z) <= SMELTER_AURA_RADIUS &&
+          hasStrikeLos(sim, pos.x, pos.z, player)
+        ) {
           applyAilmentBuildup(sim, 'burn', mech.hitBurnBuildup, 'foundry_smelter', e);
         }
       }
@@ -204,7 +226,12 @@ export function strikeStep(
       });
     }
     moveEnemy(sim.nav, pos, sin * lungeStep, cos * lungeStep, radius);
-    if (!ex.struck && player && lungeHits(player, pos, fac, ex, S, size)) {
+    if (
+      !ex.struck &&
+      player &&
+      lungeHits(player, pos, fac, ex, S, size) &&
+      hasStrikeLos(sim, pos.x, pos.z, player)
+    ) {
       ex.struck = true;
       hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, def.knockback, live);
     }
@@ -216,12 +243,13 @@ export function strikeStep(
       const def = ACT2_ENEMY_ROSTER.sodium_arc_drone;
       const mech = def.mechanic;
       const ttl = Math.ceil((def.attackRange / Math.max(1, def.projectileSpeed)) * 60);
+      const [mx, mz] = muzzlePoint(sim, pos.x, pos.z, sin * radius, cos * radius);
       spawnEnemyProjectile(
         sim,
         'zap',
         e,
-        pos.x + sin * radius,
-        pos.z + cos * radius,
+        mx,
+        mz,
         fac.angle,
         dmg,
         0,
@@ -244,7 +272,11 @@ export function strikeStep(
           tz: player?.z,
         });
         emit(sim, { type: 'static', x: pos.x, z: pos.z, radius: chainRadius });
-        if (player && Math.hypot(player.x - pos.x, player.z - pos.z) <= chainRadius + player.r) {
+        if (
+          player &&
+          Math.hypot(player.x - pos.x, player.z - pos.z) <= chainRadius + player.r &&
+          hasStrikeLos(sim, pos.x, pos.z, player)
+        ) {
           applyAilmentBuildup(sim, 'shock', shockAmt, 'sodium_arc_drone', e);
         }
       }
@@ -275,7 +307,11 @@ export function strikeStep(
         tx: ex.tx,
         tz: ex.tz,
       });
-      if (player && Math.hypot(player.x - ex.tx, player.z - ex.tz) <= slamRadius + player.r) {
+      if (
+        player &&
+        Math.hypot(player.x - ex.tx, player.z - ex.tz) <= slamRadius + player.r &&
+        hasStrikeLos(sim, pos.x, pos.z, player)
+      ) {
         if (hitPlayerFromEnemy(sim, e, dmg * slamDamageMult, ex.tx, ex.tz, def.knockback, live)) {
           applyPlayerArmorShred(sim, shredDuration);
         }
@@ -286,19 +322,34 @@ export function strikeStep(
 
   switch (S.shape) {
     case 'arc':
-      if (first && player && inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach)) {
+      if (
+        first &&
+        player &&
+        inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach) &&
+        hasStrikeLos(sim, pos.x, pos.z, player)
+      ) {
         hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
       }
       break;
     case 'slam':
-      if (first && player && Math.hypot(player.x - ex.tx, player.z - ex.tz) <= S.reach + player.r) {
+      if (
+        first &&
+        player &&
+        Math.hypot(player.x - ex.tx, player.z - ex.tz) <= S.reach + player.r &&
+        hasStrikeLos(sim, pos.x, pos.z, player)
+      ) {
         hitPlayerFromEnemy(sim, e, dmg, ex.tx, ex.tz, S.knockback, live);
       }
       break;
     case 'lunge': {
       const step = (ENEMY.lungeDistance * size) / S.active;
       moveEnemy(sim.nav, pos, sin * step, cos * step, radius);
-      if (!ex.struck && player && lungeHits(player, pos, fac, ex, S, size)) {
+      if (
+        !ex.struck &&
+        player &&
+        lungeHits(player, pos, fac, ex, S, size) &&
+        hasStrikeLos(sim, pos.x, pos.z, player)
+      ) {
         ex.struck = true;
         hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
       }
@@ -308,18 +359,25 @@ export function strikeStep(
       if (first) spawnEnemyProjectile(sim, 'canister', e, pos.x, pos.z, fac.angle, dmg, ex.tx, ex.tz);
       break;
     case 'zap':
-      if (first)
-        spawnEnemyProjectile(sim, 'zap', e, pos.x + sin * radius, pos.z + cos * radius, fac.angle, dmg, 0, 0);
+      if (first) {
+        const [mx, mz] = muzzlePoint(sim, pos.x, pos.z, sin * radius, cos * radius);
+        spawnEnemyProjectile(sim, 'zap', e, mx, mz, fac.angle, dmg, 0, 0);
+      }
       break;
     case 'burst':
       fireBurst(sim, e, E.stateSteps, pos, fac.angle, dmg, (a, damage, ttl) => {
-        const [x, z] = [pos.x + sin * radius, pos.z + cos * radius];
-        spawnEnemyProjectile(sim, 'zap', e, x, z, a, damage, 0, 0, undefined, undefined, ttl);
+        const [mx, mz] = muzzlePoint(sim, pos.x, pos.z, sin * radius, cos * radius);
+        spawnEnemyProjectile(sim, 'zap', e, mx, mz, a, damage, 0, 0, undefined, undefined, ttl);
       });
       break;
     case 'boss':
       if (E.attack === 0) {
-        if (first && player && inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach)) {
+        if (
+          first &&
+          player &&
+          inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach) &&
+          hasStrikeLos(sim, pos.x, pos.z, player)
+        ) {
           hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
         }
       } else if (E.attack === 1) {
@@ -329,7 +387,11 @@ export function strikeStep(
             const d = ENEMY.bossSlamStart + i * ENEMY.bossSlamSpacing;
             const cx = pos.x + sin * d;
             const cz = pos.z + cos * d;
-            if (Math.hypot(player.x - cx, player.z - cz) <= ENEMY.bossSlamRadius + player.r) {
+            if (
+              Math.hypot(player.x - cx, player.z - cz) <= ENEMY.bossSlamRadius + player.r &&
+              hasStrikeLos(sim, pos.x, pos.z, player) &&
+              hasStrikeLos(sim, cx, cz, player)
+            ) {
               hitPlayerFromEnemy(sim, e, dmg, cx, cz, S.knockback, live);
             }
           }

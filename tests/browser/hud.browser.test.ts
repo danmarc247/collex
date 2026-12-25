@@ -674,7 +674,7 @@ test('the menu owns stick, D-pad, A, B and rebound Enter until release', () => {
     expect(focused()).toBe('pause-resume');
     y = 0;
     const moves = [];
-    for (let ms = 0; ms <= 700; ms++) {
+    for (let ms = 0; ms <= 800; ms++) {
       const before = focused();
       poll(13, ms);
       if (focused() !== before) moves.push([ms, focused()]);
@@ -682,17 +682,18 @@ test('the menu owns stick, D-pad, A, B and rebound Enter until release', () => {
     expect(moves).toEqual([
       [0, 'pause-settings'],
       [350, 'pause-greenroom'],
-      [460, 'pause-resume'],
-      [570, 'pause-settings'],
-      [680, 'pause-greenroom'],
+      [460, 'pause-guide-btn'],
+      [570, 'pause-resume'],
+      [680, 'pause-settings'],
+      [790, 'pause-greenroom'],
     ]);
     y = -0.6;
-    poll(-1, 701);
+    poll(-1, 801);
     expect(focused()).toBe('pause-settings');
     y = 0;
-    poll(0, 702);
+    poll(0, 802);
     expect(focused()).toBe('options-tab-display');
-    poll(1, 703);
+    poll(1, 803);
     expect(focused()).toBe('pause-settings');
     poll(1, 704);
     expect(calls.flows).toEqual([]);

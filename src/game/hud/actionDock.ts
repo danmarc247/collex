@@ -58,6 +58,7 @@ export interface ActionDockOptions {
 export interface ActionDockPart extends Part {
   readonly gearBtn: HTMLElement;
   readonly skillsBtn: HTMLElement;
+  readonly guideBtn: HTMLElement;
   /** Play has stopped: the next health value is a starting point, not a drop. */
   rest(): void;
   dispose(): void;
@@ -102,7 +103,7 @@ function makeCoreBtn(key: string, label: string, extraClass: string, onClick?: (
   return { el, keyEl, nameEl, badgeEl };
 }
 
-const skillInfoScratch = {
+const EMPTY_SKILL_INFO = {
   skillId: null as SkillId | null,
   name: '+',
   code: '+',
@@ -113,20 +114,10 @@ const skillInfoScratch = {
   charges: 0,
   maxCharges: 0,
 };
+const skillInfoScratch = { ...EMPTY_SKILL_INFO };
 
 function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined) {
-  if (!raw?.skillId) {
-    skillInfoScratch.skillId = null;
-    skillInfoScratch.name = '+';
-    skillInfoScratch.code = '+';
-    skillInfoScratch.title = 'Empty skill slot — click to configure';
-    skillInfoScratch.energyCost = 0;
-    skillInfoScratch.cooldownSteps = 0;
-    skillInfoScratch.cooldownPct = 0;
-    skillInfoScratch.charges = 0;
-    skillInfoScratch.maxCharges = 0;
-    return skillInfoScratch;
-  }
+  if (!raw?.skillId) return Object.assign(skillInfoScratch, EMPTY_SKILL_INFO);
   const def = SKILL_DEFS[raw.skillId];
   const code = ('code' in raw && raw.code ? raw.code : undefined) ?? raw.skillId.slice(0, 4).toUpperCase();
   const name = ('name' in raw && raw.name ? raw.name : undefined) ?? def?.name ?? raw.skillId;
@@ -300,7 +291,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   const dimStim = dockGlyph(stim.el, 'stim');
   const skillsBtn = makeCoreBtn('K', 'SKILLS', 'ad-util', () => options?.onToggleSkillLoadout?.());
   skillsBtn.el.setAttribute('data-testid', 'hotbar-skills-btn');
-
+  const guideBtn = makeCoreBtn('H', 'GUIDE', 'ad-util');
+  guideBtn.el.setAttribute('data-testid', 'dock-guide-btn');
   const updateKeys = dockKeys(dodge, stim, bag, skillsBtn, skillBtns);
   const hotbarEl = h(
     'div',
@@ -319,6 +311,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     stim.el,
     bag.el,
     skillsBtn.el,
+    guideBtn.el,
   );
 
   // --- Bottom 4px Split Hairline: Compliance (left amber) / Friction (right crimson) ---------
@@ -353,6 +346,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     el,
     gearBtn: bag.el,
     skillsBtn: skillsBtn.el,
+    guideBtn: guideBtn.el,
     rest() {
       wasLow = null;
     },
@@ -454,12 +448,16 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         }
       }
 
-      // Stim & utility buttons (Stage 0 prologue hides skill hotbar, K SKILLS, and empty Q STIM)
+      // Stim & utility buttons (Stage 0 prologue hides skill hotbar, K SKILLS, empty Q STIM, and H GUIDE until 2+ unlocked)
       const isPrologue = (s.onboardingStage ?? 3) === 0;
       setHidden(hotbarEl, isPrologue);
       setHidden(sepLeft, isPrologue);
       setHidden(skillsBtn.el, isPrologue);
       setHidden(stim.el, isPrologue && s.stims === 0);
+      setHidden(
+        guideBtn.el,
+        isPrologue && Number(guideBtn.el.getAttribute('data-unlocked-guide') ?? '0') < 2,
+      );
       stims = s.stims;
       dimStim(stims <= 0);
       setText(stim.badgeEl, String(s.stims));

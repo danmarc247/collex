@@ -159,6 +159,14 @@ export { ACT2_FOUNDRY_ZONE_IDS } from './foundry/constants';
 export { CLEATS, CLEATS_ID, COOLANT, COOLANT_ID, OUTPOST2_CONSUMABLES } from './foundry/consumables';
 export { alignHeatSink } from './foundry/cooling';
 export { type GateZone, gateZones } from './gateZones';
+export {
+  evaluateGuideProgress,
+  GUIDE_ARTICLE_IDS,
+  type GuideArticleId,
+  type GuideProgressOptions,
+  type GuideProgressResult,
+  type GuideSignals,
+} from './guideProgress';
 export { hazardDamageStep } from './hazardTicks';
 export {
   type BountyStatus,

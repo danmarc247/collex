@@ -1,7 +1,7 @@
 /** The autoplay bot of the debug panel: switched and asked for its state through window events. */
 
-import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../../sim/autoplayBot';
-import type { Actions } from '../../sim/world/actions';
+import type { AutoplayBotState } from '../../sim/autoplayBot';
+import { type Actions, noActions } from '../../sim/world/actions';
 import type { Sim } from '../../sim/world/sim';
 import {
   AUTOPLAY_QUERY_EVENT,
@@ -10,6 +10,8 @@ import {
   dispatchAutoplayState,
 } from '../contracts/autoplayBridge';
 import type { Flow } from '../flow';
+
+type AutoplayMod = typeof import('../../sim/autoplayBot');
 
 export interface Autoplay {
   readonly enabled: boolean;
@@ -28,19 +30,21 @@ export function createAutoplay(deps: {
 }): Autoplay {
   const { sim, flow } = deps;
   let enabled = false;
-  let bot: AutoplayBotState = createAutoplayBotState();
+  let mod: AutoplayMod | null = null;
+  let loading = false;
+  let bot: AutoplayBotState | null = null;
   let lastSignature = '';
 
   const report = (force = false): void => {
     const detail: AutoplayTelemetrySnapshot = {
       enabled,
-      mode: bot.mode,
-      targetLabel: bot.target?.label ?? 'NONE',
-      targetX: bot.target?.x ?? null,
-      targetZ: bot.target?.z ?? null,
-      kills: bot.kills,
-      pickups: bot.pickups,
-      stallTicks: bot.stallTicks,
+      mode: bot?.mode ?? 'EXPLORE',
+      targetLabel: bot?.target?.label ?? 'NONE',
+      targetX: bot?.target?.x ?? null,
+      targetZ: bot?.target?.z ?? null,
+      kills: bot?.kills ?? 0,
+      pickups: bot?.pickups ?? 0,
+      stallTicks: bot?.stallTicks ?? 0,
     };
     const signature = `${detail.enabled}|${detail.mode}|${detail.targetLabel}|${detail.kills}|${detail.pickups}|${Math.floor(detail.stallTicks / 10)}`;
     if (!force && signature === lastSignature) return;
@@ -53,7 +57,23 @@ export function createAutoplay(deps: {
     if (enabled !== next) {
       enabled = next;
       if (enabled) {
-        bot = createAutoplayBotState();
+        if (mod) {
+          bot = mod.createAutoplayBotState();
+        } else if (!loading) {
+          loading = true;
+          void import('../../sim/autoplayBot')
+            .then((loaded) => {
+              mod = loaded;
+              loading = false;
+              if (enabled) {
+                bot = loaded.createAutoplayBotState();
+                report(true);
+              }
+            })
+            .catch(() => {
+              loading = false;
+            });
+        }
       } else deps.releaseControls();
     }
     report(true);
@@ -72,7 +92,7 @@ export function createAutoplay(deps: {
     get enabled() {
       return enabled;
     },
-    nextActions: () => stepAutoplayBot(sim, bot),
+    nextActions: () => (mod && bot ? mod.stepAutoplayBot(sim, bot) : noActions()),
     report,
     dispose() {
       listeners.abort();

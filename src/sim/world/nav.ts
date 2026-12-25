@@ -104,7 +104,13 @@ function prepareOffsets(width: number): void {
  * Uniform-cost hex steps allow a FIFO search. Prefer routes with clearance, then seed a second
  * search at the narrow gaps in increasing cost order. It may only fill still-unreachable cells.
  */
-export function fillField(nav: NavGrid, goal: number, out: Uint16Array, maxCost: number): void {
+export function fillField(
+  nav: NavGrid,
+  goal: number,
+  out: Uint16Array,
+  maxCost: number,
+  roomyOnly = false,
+): void {
   out.fill(UNREACHABLE);
   if (goal < 0 || goal >= out.length) return;
   const { w } = nav;
@@ -113,7 +119,8 @@ export function fillField(nav: NavGrid, goal: number, out: Uint16Array, maxCost:
   out[goal] = 0;
   queue[0] = goal;
   let gapCount = 0;
-  for (let pass = 0; pass < 2; pass++) {
+  const passes = roomyOnly ? 1 : 2;
+  for (let pass = 0; pass < passes; pass++) {
     let head = 0;
     let tail = pass === 0 ? 1 : 0;
     let seed = 0;

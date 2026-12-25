@@ -1,6 +1,6 @@
 import { type Entity, getStore } from 'koota';
 import type { Sector2EntityMetadataContract } from '../content/contracts';
-import { entityIndex } from '../core';
+import { entityIndex, hexToWorld, worldToHex } from '../core';
 import {
   ACT2_TIER4_RELIC_CATALOG,
   type Act2RewardProfileId,
@@ -21,7 +21,7 @@ import {
   wholeTimes,
 } from '../items';
 import { PICKUP } from '../tuning';
-import { walkable } from '../world/nav';
+import { isLineClear, type NavGrid, walkable } from '../world/nav';
 import type { Sim } from '../world/sim';
 import { Drop, Health, Player, Position, PrevPosition } from '../world/traits';
 import { foundryItemTiers } from './foundryTiers';
@@ -43,19 +43,53 @@ function detectionReach(sim: SimInternal): number {
 /** Manual pickup radius in metres for floor gear/equipment (`what === 'item'`) drops. */
 export const MANUAL_GEAR_PICKUP_RADIUS = 2.6;
 
+function nearestWalkable(nav: NavGrid, x: number, z: number): { x: number; z: number } {
+  if (walkable(nav, x, z)) return { x, z };
+  const { col, row } = worldToHex(x, z);
+  const maxRing = Math.max(nav.w, nav.h);
+  const pt = { x: 0, z: 0 };
+  let bestX = x;
+  let bestZ = z;
+  let bestD2 = Number.POSITIVE_INFINITY;
+  for (let r = 1; r <= maxRing; r++) {
+    let found = false;
+    for (let dr = -r; dr <= r; dr++) {
+      const rr = row + dr;
+      if (rr < 0 || rr >= nav.h) continue;
+      for (let dc = -r; dc <= r; dc++) {
+        if (Math.abs(dr) !== r && Math.abs(dc) !== r) continue;
+        const cc = col + dc;
+        if (cc < 0 || cc >= nav.w) continue;
+        if (nav.walk[rr * nav.w + cc] !== 1) continue;
+        hexToWorld(cc, rr, pt);
+        const d2 = (pt.x - x) ** 2 + (pt.z - z) ** 2;
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          bestX = pt.x;
+          bestZ = pt.z;
+          found = true;
+        }
+      }
+    }
+    if (found) return { x: bestX, z: bestZ };
+  }
+  return { x, z };
+}
+
 /** Spawns drop entities scattered around a point on walkable floor and emits drop events. */
 export function spawnDrops(sim: SimInternal, x: number, z: number, rolls: readonly DropRoll[]): Entity[] {
   const out: Entity[] = [];
   const rng = sim.rng.loot;
+  const origin = nearestWalkable(sim.nav, x, z);
   for (const roll of rolls) {
-    let px = x;
-    let pz = z;
+    let px = origin.x;
+    let pz = origin.z;
     for (let t = 0; t < 4; t++) {
       const a = rng.range(0, Math.PI * 2);
       const d = rng.range(0.3, PICKUP.scatter);
-      const cx = x + Math.sin(a) * d;
-      const cz = z + Math.cos(a) * d;
-      if (walkable(sim.nav, cx, cz)) {
+      const cx = origin.x + Math.sin(a) * d;
+      const cz = origin.z + Math.cos(a) * d;
+      if (walkable(sim.nav, cx, cz) && isLineClear(sim.nav, origin.x, origin.z, cx, cz)) {
         px = cx;
         pz = cz;
         break;

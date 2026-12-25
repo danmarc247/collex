@@ -3,7 +3,7 @@ import { entityIndex, HEX_R } from '../core';
 import { Tile } from '../level';
 import { ENEMY, PROPS, RIFLE_STILL } from '../tuning';
 import { Paint } from '../world/events';
-import { cellAt } from '../world/nav';
+import { cellAt, lineOfSight } from '../world/nav';
 import { Body, Decoy, Enemy, Position, Projectile, type ProjectileKind, Velocity } from '../world/traits';
 import { damageEnemy, hitProvingTarget, hurtPlayer } from './combat';
 import { deflectsProjectile } from './combatHooks';
@@ -106,7 +106,11 @@ export function projectileStep(sim: SimInternal): void {
         const px = position.x[playerRow] as number;
         const pz = position.z[playerRow] as number;
         const inPool = Math.hypot(px - pos.x, pz - pos.z) <= ENEMY.canisterPool + playerR;
-        if (inPool && !harnessBlocks(sim, pos.x, pos.z)) {
+        if (
+          inPool &&
+          lineOfSight(sim.nav, sim.level, pos.x, pos.z, px, pz) &&
+          !harnessBlocks(sim, pos.x, pos.z)
+        ) {
           stale = true;
           hurtPlayer(sim, damage, pos.x, pos.z, 0.4, null, {
             attackerLevel: ex?.level,
@@ -127,7 +131,8 @@ export function projectileStep(sim: SimInternal): void {
     const n = Math.max(1, Math.ceil(travel / 0.25));
     const playerX = !fromPlayer && playerRow >= 0 ? (position.x[playerRow] as number) : 0;
     const playerZ = !fromPlayer && playerRow >= 0 ? (position.z[playerRow] as number) : 0;
-    let dead = false;
+    const startCell = cellAt(sim.nav, pos.x, pos.z);
+    let dead = startCell < 0 || sim.level.tiles[startCell] === Tile.WALL;
     for (let s = 0; s < n && !dead; s++) {
       pos.x += (vel.x * STEP_S) / n;
       pos.z += (vel.z * STEP_S) / n;
@@ -193,6 +198,7 @@ export function projectileStep(sim: SimInternal): void {
         for (; at >= 0; at = enemies.nextTouch(at + 1, pos.x, pos.z, radius, ex?.hits)) {
           const t = enemies.list[at] as Entity;
           const tp = must(t.get(Position));
+          if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, tp.x, tp.z)) continue;
           stale = true;
           if (shieldStops(sim, t, vel, ex?.stagger ?? 0)) {
             dead = true;
@@ -262,7 +268,10 @@ export function projectileStep(sim: SimInternal): void {
           dead = true;
           break;
         }
-        if ((playerX - pos.x) ** 2 + (playerZ - pos.z) ** 2 <= (playerR + radius) ** 2) {
+        if (
+          (playerX - pos.x) ** 2 + (playerZ - pos.z) ** 2 <= (playerR + radius) ** 2 &&
+          lineOfSight(sim.nav, sim.level, pos.x, pos.z, playerX, playerZ)
+        ) {
           // Iframes let a zap pass through.
           let src: Entity | null = null;
           if (ex && sim.p.effects.has('missed_mark')) {

@@ -18,6 +18,7 @@ const TOGGLE_EVENT_BY_KIND: Record<
     | 'TOGGLE_LOCAL_MAP'
     | 'TOGGLE_WORLD_MAP'
     | 'TOGGLE_SETTINGS'
+    | 'TOGGLE_GUIDE'
     | 'TOGGLE_CONVERSATION'
     | 'TOGGLE_STASH'
     | 'TOGGLE_BOUNTY'
@@ -32,6 +33,7 @@ const TOGGLE_EVENT_BY_KIND: Record<
   localMap: 'TOGGLE_LOCAL_MAP',
   worldMap: 'TOGGLE_WORLD_MAP',
   settings: 'TOGGLE_SETTINGS',
+  guide: 'TOGGLE_GUIDE',
   conversation: 'TOGGLE_CONVERSATION',
   stash: 'TOGGLE_STASH',
   bounty: 'TOGGLE_BOUNTY',
@@ -53,7 +55,7 @@ const GAMEPLAY_BOUND: readonly OverlayKind[] = [
   'conversation',
 ];
 
-const PERSISTENT_ACROSS_FLOW: readonly OverlayKind[] = ['settings', 'debug'];
+const PERSISTENT_ACROSS_FLOW: readonly OverlayKind[] = ['settings', 'guide', 'debug'];
 
 describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)', () => {
   it('starts in none with clean context and toggles all overlays individually', () => {
@@ -167,7 +169,7 @@ describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)',
     ctrl.dispose();
   });
 
-  it('closes gameplay-bound overlays on FLOW_LEFT_PLAY while keeping settings and debug', () => {
+  it('closes gameplay-bound overlays on FLOW_LEFT_PLAY while keeping settings, guide, and debug', () => {
     const ctrl = createOverlayController();
 
     for (const kind of GAMEPLAY_BOUND) {

@@ -1,6 +1,7 @@
 /** Mirror Clause: the third combo hit repeats once from the opposite side for half damage. */
 import type { WeaponClass } from '../../items';
 import { WEAPONS } from '../../tuning';
+import { lineOfSight } from '../../world/nav';
 import { Body, Enemy, Player, Position } from '../../world/traits';
 import { damageEnemy } from '../combat';
 import { angleDiff, emit, must, type SimInternal } from '../internal';
@@ -61,6 +62,7 @@ export function mirrorStep(sim: SimInternal): void {
       const off = Math.abs(angleDiff(Math.atan2(dx, dz), m.angle));
       if (off > m.arc / 2 + Math.asin(Math.min(1, body.radius / d))) continue;
     }
+    if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, ep.x, ep.z)) continue;
     const len = d || 1;
     damageEnemy(sim, e, m.damage, {
       crit: true,

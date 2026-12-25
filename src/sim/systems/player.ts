@@ -5,7 +5,7 @@ import { type PropKind, Tile } from '../level';
 import { DODGE, PAINT_RULES, PLAYER, RATING, RIFLE_STILL, SHEARING, WEAPONS } from '../tuning';
 import type { Actions } from '../world/actions';
 import { Paint } from '../world/events';
-import { cellAt } from '../world/nav';
+import { cellAt, lineOfSight } from '../world/nav';
 import {
   Body,
   Clock,
@@ -20,8 +20,8 @@ import {
   Velocity,
 } from '../world/traits';
 import { shedBurnOnDodge } from './ailments';
-import { clickDirection } from './clickDirection';
-import { moveCircle } from './collide';
+import { noteClickMoveProgress, resolveMoveIntent } from './clickDirection';
+import { clampMuzzle, moveAndSlidePlayer } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { playerMoveMult } from './combatHooks';
 import { awakeNear } from './enemies/columns';
@@ -39,6 +39,7 @@ import { burstSecondTake } from './relics/secondTake';
 import { noteWeaponHit } from './relics/sector/notes';
 import { dischargeStaticDebt, staticPerHit } from './relics/staticDebt';
 import { attackPhaseSteps, weaponLevelMult } from './sheetNumbers';
+import { isDashSkillActive } from './skills/delivery';
 import { throwStrobe } from './strobeCone';
 import { attackWanted, clearAttackTap, dodgeStarts, stepAttackTap } from './swingInput';
 import { strikeWithSwingWeapon } from './swingWeapon';
@@ -111,8 +112,14 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
       const a = angle + t * pr.spread + (pr.count > 1 ? sim.rng.combat.range(-0.03, 0.03) : 0);
       const vx = Math.sin(a) * pr.speed;
       const vz = Math.cos(a) * pr.speed;
-      const sx = pos.x + Math.sin(a) * 0.5;
-      const sz = pos.z + Math.cos(a) * 0.5;
+      const { x: sx, z: sz } = clampMuzzle(
+        sim.nav,
+        pos.x,
+        pos.z,
+        Math.sin(a) * 0.5,
+        Math.cos(a) * 0.5,
+        pr.radius,
+      );
       const e = sim.world.spawn(
         Projectile({
           kind: pr.kind,
@@ -175,6 +182,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
         const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
         if (da > arc / 2 + Math.asin(Math.min(1, r / d))) continue;
       }
+      if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, x, z)) continue;
       hits++;
       noteWeaponHit(sim, e, { x, z });
       const len = d || 1;
@@ -208,6 +216,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
         const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
         if (da > arc / 2 + Math.asin(Math.min(1, target.radius / d))) continue;
       }
+      if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z)) continue;
       hits++;
       const amount = shearing ? base * SHEARING.share : base;
       hitProvingTarget(sim, target, amount, {
@@ -282,28 +291,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   P.energy = Math.min(P.energyMax, P.energy + regen + sim.p.energyGain);
   sim.p.energyGain = 0;
 
-  let ix = actions.moveX;
-  let iz = actions.moveZ;
-  let il = Math.hypot(ix, iz);
-  if (il > 0.01) {
-    actions.moveTo = null;
-    sim.p.moveGoal = -1; // Invalidate the cached field but reuse its storage.
-    if (il > 1) {
-      ix /= il;
-      iz /= il;
-      il = 1;
-    }
-  } else {
-    ix = 0;
-    iz = 0;
-    il = 0;
-    const c = clickDirection(sim, actions, pos.x, pos.z);
-    if (c) {
-      ix = c.x;
-      iz = c.z;
-      il = 1;
-    }
-  }
+  const { x: ix, z: iz, len: il } = resolveMoveIntent(sim, actions, pos.x, pos.z);
 
   // Orb-walking / backswing cancel: moving during attack recovery cancels backswing.
   const inRecovery = P.state === 'attack' && P.stateSteps >= sim.p.windup + sim.p.active;
@@ -364,6 +352,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   let mx = 0;
   let mz = 0;
   const dodging = P.state === 'dodge';
+  const dashSkill = !dodging && isDashSkillActive(sim);
   if (dodging) {
     const d = dodgeStepDistance(P.stateSteps, sim.p.dodgeScale);
     mx = sim.p.dodgeX * d;
@@ -374,7 +363,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
       P.state = 'idle';
       P.stateSteps = 0;
     }
-  } else {
+  } else if (!dashSkill) {
     let factor = 1;
     if (P.state === 'attack') {
       factor =
@@ -417,9 +406,8 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     }
   }
 
-  const { x: ox, z: oz } = pos;
-  if (mx !== 0 || mz !== 0) moveCircle(sim.nav, pos, mx, mz, bodyRadius);
-  const moved = Math.hypot(pos.x - ox, pos.z - oz);
+  const moved = moveAndSlidePlayer(sim.nav, pos, vel, mx, mz, bodyRadius, dodging);
+  if (!dodging && !dashSkill) noteClickMoveProgress(sim, actions, moved);
   P.speed = moved / STEP_S;
   if (P.state !== 'dodge' && moved < 1e-4 && (mx !== 0 || mz !== 0)) {
     vel.x = 0;
