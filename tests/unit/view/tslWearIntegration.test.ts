@@ -4,7 +4,7 @@ import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { SurfaceMaps } from '../../../src/engine/assets/loader';
-import type { Vec2Node } from '../../../src/engine/fx/tsl';
+import type { Vec2Node } from '../../../src/engine/fx';
 import { usageCount } from '../../../src/engine/libraryRegistry';
 import { createFloorMaterial } from '../../../src/game/view/level/floor/floorMaterial';
 import { floorMeanColor, TILESET_FLOOR } from '../../../src/game/view/level/floor/floorSurfaces';

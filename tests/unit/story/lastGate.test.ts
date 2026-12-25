@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { finaleStory } from '../../../src/game/contracts/outpostGate';
-import { createHubInteractionRouter } from '../../../src/game/hud/hubInteractionRouter';
+import { createHubInteractionRouter } from '../../../src/game/game/hubInteractionRouter';
 import { createNarrator } from '../../../src/game/story/narrator';
 import { deployFinale, finaleMissing } from '../../../src/sim/systems/campaignGate';
 import { finaleRuntime } from '../../../src/sim/systems/finaleRuntime';

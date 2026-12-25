@@ -118,4 +118,14 @@ export const combatReviews = [
     check:
       'You stand a few steps from a ruby beam. Walk into it and stand there: you lose health, and after about 1.5 seconds you burn. Then dodge through a beam: neither happens. Judge whether the burn is fair and easy to understand.',
   },
+  {
+    ...outpost,
+    id: 'finale-silence',
+    issue: 'Collex-hz0g',
+    scene: 'stacks',
+    level: 30,
+    weapon: 'halberd',
+    check:
+      'You stand in the Condenser Plenum with the twelve operatives awake; you cannot die. Swing once or twice to leave paint on the flooded floor, then stand still for 2 seconds to enter Silence and watch the four beats: chimes stutter (0 s), radio ping (4 s), emitter whine ends (6 s), and the water turns glass-flat while the paint decals hover above it (8 s). Judge the stillness, hover height and audio cues.',
+  },
 ] as const;

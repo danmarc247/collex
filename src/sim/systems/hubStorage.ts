@@ -20,7 +20,7 @@ import {
   selectStashTab,
   withdrawFromStash,
 } from '../economy';
-import { addItem, INVENTORY_CAPACITY } from '../items';
+import { addItem, INVENTORY_CAPACITY, type WeaponRackState } from '../items';
 import type { Command } from '../world/actions';
 import type { Sim } from '../world/sim';
 import { Clock } from '../world/traits';
@@ -45,6 +45,7 @@ declare module '../world/sim' {
   interface Sim {
     stash?: StashState;
     loadouts?: (LoadoutPreset | null)[];
+    weaponRack?: WeaponRackState;
     hubBounties?: HubBountiesState;
     /** Outcome of the last stash, loadout or service command. Not saved. */
     stashStatusMessage?: string | null;
@@ -74,6 +75,7 @@ const TRANSFER_REFUSALS: Readonly<Record<StashTransferFailReason, string>> = {
 export function initHubStorage(sim: SimInternal, save?: ExtendedSaveData): void {
   sim.stash = save?.stash ? structuredClone(save.stash) : createEmptyStash();
   sim.loadouts = save?.loadouts ? structuredClone(save.loadouts) : createEmptyLoadouts();
+  sim.weaponRack = save?.weaponRack ? structuredClone(save.weaponRack) : undefined;
   const r = run(sim.world);
   sim.hubBounties = save?.hubBounties
     ? currentBountyTexts(capBountyRewards(structuredClone(save.hubBounties), r.level))

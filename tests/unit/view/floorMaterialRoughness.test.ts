@@ -4,7 +4,7 @@ import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import type { SurfaceMaps } from '../../../src/engine/assets/loader';
-import type { Vec2Node } from '../../../src/engine/fx/tsl';
+import type { Vec2Node } from '../../../src/engine/fx';
 import {
   createFloorMaterial,
   DRY_FLOOR_MIN_ROUGHNESS,

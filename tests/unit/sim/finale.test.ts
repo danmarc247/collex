@@ -7,7 +7,9 @@ import {
   finaleAllowsAttack,
   finaleGateMissing,
   finaleNotice,
+  finaleSilenceStage,
   finaleStart,
+  type SilenceBeat,
   stepFinale,
 } from '../../../src/sim/systems/finale';
 import { FINALE } from '../../../src/sim/systems/finaleTuning';
@@ -390,4 +392,185 @@ test('attacks throughout the first 60 core steps leave the countdown running', (
   expect(s.phase).toBe('sovereign');
   run(s, 1, { bossHealth: 0 });
   expect(s.phase).toBe('silence');
+});
+
+describe('finale: silence beats', () => {
+  const collectBeats = (s: FinaleState, steps: number, input: Partial<FinaleInput> = {}) => {
+    const beats: { step: number; beat: SilenceBeat }[] = [];
+    for (let i = 0; i < steps; i++) {
+      stepFinale(s, { ...IDLE, ...input });
+      if (s.beat) beats.push({ step: s.step, beat: s.beat });
+    }
+    return beats;
+  };
+
+  test('emits beats at 0, 240, 360 and 480 in combat Silence and advances silence stage', () => {
+    for (const start of ['ensemble', 'sovereign'] as const) {
+      const s = at(start);
+      expect(s.beat).toBeNull();
+      expect(finaleSilenceStage(s)).toEqual({
+        active: false,
+        emitterOn: false,
+        emitterOff: false,
+        waterStill: false,
+        step: 0,
+      });
+
+      run(s, 479);
+      expect(s.beat).toBeNull();
+      run(s, 1);
+      expect(s.phase).toBe('silence');
+      expect(s.step).toBe(0);
+      expect(s.beat).toBe('chimes_stutter');
+      expect(finaleSilenceStage(s)).toEqual({
+        active: true,
+        emitterOn: true,
+        emitterOff: false,
+        waterStill: false,
+        step: 0,
+      });
+
+      const rest = collectBeats(s, 500);
+      expect(rest).toEqual([
+        { step: FINALE.silenceBeats.radioPing, beat: 'radio_ping' },
+        { step: FINALE.silenceBeats.emitterOff, beat: 'emitter_off' },
+        { step: FINALE.silenceBeats.waterStill, beat: 'water_still' },
+      ]);
+      expect(finaleSilenceStage(s)).toEqual({
+        active: true,
+        emitterOn: false,
+        emitterOff: true,
+        waterStill: true,
+        step: 500,
+      });
+    }
+  });
+
+  test('tracks emitterOn/emitterOff/waterStill transitions on exact boundaries', () => {
+    const s = at('ensemble');
+    run(s, 480);
+    run(s, 359);
+    expect(finaleSilenceStage(s)).toEqual({
+      active: true,
+      emitterOn: true,
+      emitterOff: false,
+      waterStill: false,
+      step: 359,
+    });
+    run(s, 1);
+    expect(s.beat).toBe('emitter_off');
+    expect(finaleSilenceStage(s)).toEqual({
+      active: true,
+      emitterOn: false,
+      emitterOff: true,
+      waterStill: false,
+      step: 360,
+    });
+    run(s, 119);
+    expect(finaleSilenceStage(s)).toEqual({
+      active: true,
+      emitterOn: false,
+      emitterOff: true,
+      waterStill: false,
+      step: 479,
+    });
+    const cues = run(s, 1);
+    expect(cues).toEqual(['last_words']);
+    expect(s.beat).toBe('water_still');
+    expect(finaleSilenceStage(s)).toEqual({
+      active: true,
+      emitterOn: false,
+      emitterOff: true,
+      waterStill: true,
+      step: 480,
+    });
+    run(s, 1);
+    expect(s.beat).toBeNull();
+  });
+
+  test('emits all four beats during pivot Silence even when the player presses attack', () => {
+    const s = createFinale({ start: 'approach', freeRoam: false });
+    run(s, 300);
+    run(s, 1, { addressDone: true });
+    expect(run(s, 1, { choice: 'refuse' })).toEqual([]);
+    expect(s.phase).toBe('silence');
+    expect(s.silenceFrom).toBe('pivot');
+    expect(s.beat).toBe('chimes_stutter');
+
+    const beats = collectBeats(s, 500, { attack: true });
+    expect(beats).toEqual([
+      { step: 240, beat: 'radio_ping' },
+      { step: 360, beat: 'emitter_off' },
+      { step: 480, beat: 'water_still' },
+    ]);
+    expect(s.phase).toBe('silence');
+    expect(finaleSilenceStage(s)).toEqual({
+      active: true,
+      emitterOn: false,
+      emitterOff: true,
+      waterStill: true,
+      step: 500,
+    });
+  });
+
+  test.each([240, 360, 480])(
+    'attack breaking combat Silence on beat step %i emits no beat and resets stage',
+    (beatStep) => {
+      const s = at('ensemble');
+      run(s, 480);
+      run(s, beatStep - 1);
+      stepFinale(s, { ...IDLE, attack: true });
+      expect(s.phase).toBe('ensemble');
+      expect(s.beat).toBeNull();
+      expect(finaleSilenceStage(s)).toEqual({
+        active: false,
+        emitterOn: false,
+        emitterOff: false,
+        waterStill: false,
+        step: 0,
+      });
+
+      // Second Silence plays all beats again.
+      run(s, 480);
+      expect(s.beat).toBe('chimes_stutter');
+      expect(collectBeats(s, 480)).toEqual([
+        { step: 240, beat: 'radio_ping' },
+        { step: 360, beat: 'emitter_off' },
+        { step: 480, beat: 'water_still' },
+      ]);
+    },
+  );
+
+  test('refusal endings keep emitterOff and waterStill true; renewal resets them to false', () => {
+    const refused = at('ensemble');
+    run(refused, 480);
+    run(refused, 480);
+    run(refused, 1, { lastWords: 'quiet' });
+    expect(refused.phase).toBe('ending');
+    expect(refused.defeated).toBe(false);
+    expect(finaleSilenceStage(refused)).toEqual({
+      active: false,
+      emitterOn: false,
+      emitterOff: true,
+      waterStill: true,
+      step: FINALE.silenceBeats.waterStill,
+    });
+
+    const renewed = atCore();
+    run(renewed, 300, { bossHealth: 0 });
+    expect(renewed.beat).toBe('chimes_stutter');
+    run(renewed, 360, { bossHealth: 0 });
+    expect(finaleSilenceStage(renewed).emitterOff).toBe(true);
+    stepFinale(renewed, { ...IDLE, bossHealth: 0, attack: true });
+    expect(renewed.phase).toBe('ending');
+    expect(renewed.defeated).toBe(true);
+    expect(renewed.beat).toBeNull();
+    expect(finaleSilenceStage(renewed)).toEqual({
+      active: false,
+      emitterOn: false,
+      emitterOff: false,
+      waterStill: false,
+      step: 0,
+    });
+  });
 });

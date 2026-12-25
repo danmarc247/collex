@@ -2,6 +2,18 @@ import type { StationKind } from '../../sim/level';
 import type { HubCrewId } from '../../sim/npc/crewCast';
 import type { ShiftIntroStateId } from '../../sim/world/shiftIntro';
 
+export interface HubOperatorAnchor {
+  kind: StationKind;
+  x: number;
+  z: number;
+}
+
+export interface HubCrewAnchor {
+  id: HubCrewId;
+  x: number;
+  z: number;
+}
+
 /** The service each walking member of the crew offers. */
 export const crewServices: Partial<Record<HubCrewId, StationKind>> = {
   pell: 'merchant',

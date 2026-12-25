@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadModules } from '../../../src/game/registry';
+import { loadModules } from '../../../src/game/boot/registry';
 
 const audio = vi.hoisted(() => {
   let release: () => void = () => {};

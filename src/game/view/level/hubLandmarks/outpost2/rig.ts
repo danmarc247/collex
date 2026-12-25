@@ -1,7 +1,6 @@
 /** Rig of Outpost II: builds the parts, keeps the clock, disposes everything. */
 
 import * as THREE from 'three/webgpu';
-import { disposeInstances } from '../../../disposeInstances';
 import { createBuildKit } from '../buildKit';
 import { sanitizeDt } from '../numbers';
 import type { FoundryHubLandmarksRig } from '../types';
@@ -25,6 +24,14 @@ export function createFoundryHubLandmarksRig(parent?: THREE.Object3D): FoundryHu
   const { dioramaGroup, dioramaPedestalMesh, dioramaHologramMesh } = diorama;
   const { dioramaZoneNodesMesh, dioramaCapstoneCoreMesh } = diorama;
   group.add(conduitsMesh, dioramaGroup);
+
+  kit.instancesUnder(group);
+  kit.track({ dispose: diorama.disposeHologram });
+  kit.bag.onDispose(() => {
+    group.removeFromParent();
+    group.clear();
+    dioramaGroup.clear();
+  });
 
   let elapsedS = 0;
   let disposed = false;
@@ -55,12 +62,7 @@ export function createFoundryHubLandmarksRig(parent?: THREE.Object3D): FoundryHu
     dispose() {
       if (disposed) return;
       disposed = true;
-      group.removeFromParent();
-      disposeInstances(group);
       kit.disposeTracked();
-      diorama.disposeHologram();
-      group.clear();
-      dioramaGroup.clear();
     },
   };
 }

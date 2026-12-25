@@ -3,9 +3,9 @@
  * ./debug/console.ts and is loaded when the view is first opened.
  */
 import { BUILD_LABEL } from '../../build';
+import { debugViewAvailable } from '../contracts/debugAccess';
 import type { createDebugConsole } from './debug/console';
 import type { DebugStoreCreator } from './debug/types';
-import { debugViewAvailable } from './debugAccess';
 import { createDialog } from './dialog';
 import { h } from './dom';
 import type { HudIntents, HudState } from './state';

@@ -8,12 +8,12 @@ import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import type { CollapseController } from '../collapse';
 import { createOutpostFeed } from '../contracts/outpostFeed';
-import { buildDeathRecap } from '../deathRecap';
-import { finaleConversation, refusalNoticeView } from '../finale/finaleLink';
+import { finaleConversation, refusalNoticeView } from '../finale';
 import type { Flow } from '../flow';
 import type { HudSync } from '../hudSync';
-import type { GameModules } from '../modules';
+import { buildDeathRecap } from './deathRecap';
 import type { HubAccess } from './hubAccess';
+import type { GameModules } from './modules';
 import type { Point } from './targets';
 import { GAME } from './tuning.data';
 import type { HudStore } from './types';
@@ -30,7 +30,7 @@ export function refusalPhase(step: number | undefined) {
 }
 
 export function createHudFrame(deps: {
-  rehearsal?: (() => import('../hud/state').StoryConversation | null) | undefined;
+  rehearsal?: (() => import('../contracts/hudState').StoryConversation | null) | undefined;
   sim: Sim;
   viewport: Viewport['cssSize'];
   store: HudStore;

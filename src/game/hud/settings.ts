@@ -8,12 +8,12 @@ import {
   DEFAULT_BINDINGS,
   mergeBindings,
 } from '../../engine/input';
+import { listUiSkins, resolveSkinId } from '../contracts/skinRegistry';
 import { createControls } from './controlsScreen';
 import { createDialog, type Dialog } from './dialog';
 import { h, setAttr, setHidden } from './dom';
 import { createQualityReload } from './qualityReload';
 import { clamp, syncSettingsFields } from './settingsFields';
-import { listUiSkins, resolveSkinId } from './skinRegistry';
 import type { HudIntents, HudState, Settings } from './state';
 import { STR } from './strings';
 import type { Ui } from './ui';

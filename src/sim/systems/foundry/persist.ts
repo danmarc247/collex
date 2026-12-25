@@ -21,11 +21,20 @@ export const HeatShieldCalibrationStateSchema: z.ZodType<HeatShieldCalibrationSt
   calibrationCount: z.number().int().min(0),
 });
 
+export const MAX_OUTPOST2_CONSUMABLE_ID_LENGTH = 64;
+export const MAX_OUTPOST2_CONSUMABLE_ENTRIES = 64;
+
 export const Outpost2HubStateSchema: z.ZodType<Outpost2HubState> = z.object({
   hubId: z.literal('hub_foundry'),
   restockTier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  unlockedConsumableIds: z.array(z.string().min(1)),
-  consumableInventory: z.record(z.string().min(1), z.number().int().min(0)),
+  unlockedConsumableIds: z
+    .array(z.string().min(1).max(MAX_OUTPOST2_CONSUMABLE_ID_LENGTH))
+    .max(MAX_OUTPOST2_CONSUMABLE_ENTRIES),
+  consumableInventory: z
+    .record(z.string().min(1).max(MAX_OUTPOST2_CONSUMABLE_ID_LENGTH), z.number().int().min(0))
+    .refine((inv) => Object.keys(inv).length <= MAX_OUTPOST2_CONSUMABLE_ENTRIES, {
+      error: `consumableInventory must have at most ${MAX_OUTPOST2_CONSUMABLE_ENTRIES} entries`,
+    }),
   repairCount: z.number().int().min(0),
   operatorInteractions: z.object({
     supply_quartermaster: z.number().int().min(0),

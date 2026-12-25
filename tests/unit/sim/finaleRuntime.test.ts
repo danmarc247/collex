@@ -11,7 +11,7 @@ import { getActiveLiveBossTelegraphs } from '../../../src/sim/systems/bossChoreo
 import { applyCombatAilmentToEnemy, damageEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
 import { readDamageHistory } from '../../../src/sim/systems/damageHistory';
 import { setSplatScale } from '../../../src/sim/systems/finaleHold';
-import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
+import { enterFinale, finaleRuntime, finaleSilence } from '../../../src/sim/systems/finaleRuntime';
 import { offeredResume, resumeFloor } from '../../../src/sim/systems/flow';
 import { isPostFinaleFreeroam, refreshStats } from '../../../src/sim/systems/flowState';
 import { inventory } from '../../../src/sim/systems/internal';
@@ -567,3 +567,91 @@ test.each([0, RECOVERY_CAPACITY])(
     expect(parseSave(JSON.parse(JSON.stringify(toSave(sim))))).toBeTruthy();
   },
 );
+
+test('finaleRuntime emits finaleBeat events at Silence steps 0, 240, 360 and 480 and reports finaleSilence', () => {
+  const outside = makeSim({ scene: 'hub' });
+  expect(finaleSilence(outside)).toBeNull();
+
+  const sim = finaleSim({ chapterTold: true }, 40);
+  expect(finaleSilence(sim)).toEqual({
+    active: false,
+    emitterOn: false,
+    emitterOff: false,
+    waterStill: false,
+    step: 0,
+  });
+
+  const beatsOf = (log: Logged[]) =>
+    log.flatMap(({ tick, ev }) => (ev.type === 'finaleBeat' ? [{ tick, beat: ev.beat }] : []));
+
+  const pre = run(sim, actions(), 479);
+  expect(beatsOf(pre)).toEqual([]);
+
+  const startLog = run(sim, actions(), 1);
+  const startTick = must(beatsOf(startLog)[0]).tick;
+  expect(beatsOf(startLog)).toEqual([{ tick: startTick, beat: 'chimes_stutter' }]);
+  expect(finaleSilence(sim)).toEqual({
+    active: true,
+    emitterOn: true,
+    emitterOff: false,
+    waterStill: false,
+    step: 0,
+  });
+
+  const restLog = run(sim, actions(), 480);
+  expect(beatsOf(restLog).map(({ tick, beat }) => ({ delta: tick - startTick, beat }))).toEqual([
+    { delta: 240, beat: 'radio_ping' },
+    { delta: 360, beat: 'emitter_off' },
+    { delta: 480, beat: 'water_still' },
+  ]);
+  expect(finaleSilence(sim)).toEqual({
+    active: true,
+    emitterOn: false,
+    emitterOff: true,
+    waterStill: true,
+    step: 480,
+  });
+
+  run(sim, say('quiet'), 1);
+  expect(finaleSilence(sim)).toEqual({
+    active: false,
+    emitterOn: false,
+    emitterOff: true,
+    waterStill: true,
+    step: 480,
+  });
+});
+
+test('breaking combat Silence in finaleRuntime emits no finaleBeat and resets finaleSilence', () => {
+  const sim = finaleSim({ chapterTold: true }, 40);
+  run(sim, actions(), 480);
+  run(sim, actions(), 359);
+  const broken = run(sim, ATTACK, 1);
+  expect(broken.filter(({ ev }) => ev.type === 'finaleBeat')).toEqual([]);
+  expect(phase(sim)).toBe('ensemble');
+  expect(finaleSilence(sim)).toEqual({
+    active: false,
+    emitterOn: false,
+    emitterOff: false,
+    waterStill: false,
+    step: 0,
+  });
+});
+
+test('pivot refusal Silence emits all four finaleBeat events in finaleRuntime', () => {
+  const sim = finaleSim({}, 40);
+  run(sim, actions(), 300);
+  run(sim, say('address_done'), 1);
+  const startLog = run(sim, say('refuse'), 1);
+  const beatsOf = (log: Logged[]) =>
+    log.flatMap(({ tick, ev }) => (ev.type === 'finaleBeat' ? [{ tick, beat: ev.beat }] : []));
+  const startTick = must(beatsOf(startLog)[0]).tick;
+  expect(beatsOf(startLog)).toEqual([{ tick: startTick, beat: 'chimes_stutter' }]);
+  const restLog = run(sim, ATTACK, 480);
+  expect(beatsOf(restLog).map(({ tick, beat }) => ({ delta: tick - startTick, beat }))).toEqual([
+    { delta: 240, beat: 'radio_ping' },
+    { delta: 360, beat: 'emitter_off' },
+    { delta: 480, beat: 'water_still' },
+  ]);
+  expect(phase(sim)).toBe('silence');
+});

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createZonePreloadOverlay } from '../../../src/game/hud/zonePreloadOverlay';
+import { createZonePreloadOverlay } from '../../../src/game/overlays/zonePreloadOverlay';
 
 class StubClassList {
   private set = new Set<string>();

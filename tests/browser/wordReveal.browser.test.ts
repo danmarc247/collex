@@ -6,7 +6,7 @@ import { createBarks } from '../../src/game/hud/barks';
 import { createDialogueTyping } from '../../src/game/hud/dialogueTyping';
 import type { HudState } from '../../src/game/hud/state';
 import { createWordReveal, WORD_REVEAL, type WordReveal } from '../../src/game/hud/wordReveal';
-import { createZonePreloadOverlay } from '../../src/game/hud/zonePreloadOverlay';
+import { createZonePreloadOverlay } from '../../src/game/overlays/zonePreloadOverlay';
 
 const LINE = 'Cycle forty-one. Recovered black-box audio from the drainage conduit.';
 const WORDS = LINE.split(' ').length;

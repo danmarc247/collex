@@ -26,6 +26,8 @@ import {
   canTravelToHub,
   OUTPOST_1_HUB_ID,
   OUTPOST_2_HUB_ID,
+  SECTOR1_ZONE_CLEAR_LORE,
+  SECTOR1_ZONE_IDS,
   type Sector1ZoneId,
 } from '../../../src/sim/systems/sectorProgress';
 import { type Actions, noActions } from '../../../src/sim/world/actions';
@@ -279,11 +281,19 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
     expect(getSector1Progress(sim).outpost2GateState).toBe('locked_zones');
     expect(canTravelToHub(getSector1Progress(sim), OUTPOST_2_HUB_ID).allowed).toBe(false);
 
-    const zones: readonly Sector1ZoneId[] = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
+    const zones: readonly Sector1ZoneId[] = SECTOR1_ZONE_IDS;
     for (const zoneId of zones) {
       const dep = deploySector1Zone(sim, zoneId);
       expect(dep.ok).toBe(true);
       clearCurrentFloorAndBoss(sim);
+      const expectedLore = SECTOR1_ZONE_CLEAR_LORE[zoneId];
+      if (expectedLore) {
+        expect(ensureSector1State(sim).unlockedLoreIds).toContain(expectedLore);
+      } else {
+        expect(ensureSector1State(sim).unlockedLoreIds).not.toContain(
+          SECTOR1_ZONE_CLEAR_LORE.cyanotype_vault,
+        );
+      }
       standAtExitAndInteract(sim);
     }
 
@@ -293,7 +303,8 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
     expect(afterAll.zones.cyanotype_vault.status).toBe('cleared');
     expect(afterAll.outpost2GateState).toBe('awaiting_exit_lore');
     expect(afterAll.canAccessOutpost2).toBe(false);
-    expect(ensureSector1State(sim).unlockedLoreIds).toContain('log-sector-07');
+    expect(SECTOR1_ZONE_CLEAR_LORE).toEqual({ cyanotype_vault: 'log-sector-07' });
+    expect(ensureSector1State(sim).unlockedLoreIds).toContain(SECTOR1_ZONE_CLEAR_LORE.cyanotype_vault);
 
     // Outpost II travel is gated with AWAITING_EXIT_LORE until briefing/authorization completes
     const blockedGate = travelToSectorHub(sim, OUTPOST_2_HUB_ID);

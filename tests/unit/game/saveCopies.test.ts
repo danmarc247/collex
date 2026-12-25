@@ -10,7 +10,7 @@ import {
   loadRoster,
   saveRoster,
   selectActiveSlot,
-} from '../../../src/game/rosterStorage';
+} from '../../../src/game/contracts/rosterStorage';
 import {
   loadRawSave,
   removeSaveCopies,

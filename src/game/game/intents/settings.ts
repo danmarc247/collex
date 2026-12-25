@@ -2,8 +2,8 @@
 
 import { parseBindings, parsePadBindings } from '../../../engine/bindings';
 import type { InputState } from '../../../engine/input';
-import { applyReducedMotionAttr, applyUiSkin } from '../../hud/skinRegistry';
-import type { Settings } from '../../hud/state';
+import type { Settings } from '../../contracts/hudState';
+import { applyReducedMotionAttr, applyUiSkin } from '../../contracts/skinRegistry';
 import { storeSettings } from '../../storage';
 import type { ViewContext } from '../../view/types';
 import type { Transition } from '../orbitalTransition';

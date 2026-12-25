@@ -1,6 +1,7 @@
 import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
-import type { UiSoundName } from './uiCues';
+export type UiSoundName =
+  'typing' | 'word' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab' | 'lowHealth';
 
 export interface AudioVolumes {
   /** 0..1 each. The owner's music loops use a separate bus upstream of master. */
@@ -38,6 +39,12 @@ export interface AudioMix {
   menu: boolean;
   /** Optional explicit hub context flag; defaults to `theme === 'hub'` from `setScene`. */
   hub?: boolean;
+  /** Finale Silence beat gating: emitter whine, electrical shutoff and still water. */
+  finaleSilence?: {
+    readonly emitterOn: boolean;
+    readonly emitterOff: boolean;
+    readonly waterStill: boolean;
+  };
 }
 
 /** The one audio system. Created once in the root module; survives scene changes. */

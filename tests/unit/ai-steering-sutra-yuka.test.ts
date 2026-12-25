@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { LOADED_LIBRARIES } from '../../src/engine/libraryRegistry';
 import { evaluateTacticalIntent } from '../../src/sim/ai/sutraRules';
-import { YukaEncounterCoordinator } from '../../src/sim/ai/yukaAgent';
 
 describe('Sutra.js declarative tactical rule engine (@yantra-core/sutra)', () => {
   it('triggers boss_surge when an understudy boss drops below 45% HP', () => {
@@ -98,33 +97,6 @@ describe('Sutra.js declarative tactical rule engine (@yantra-core/sutra)', () =>
       alerted: true,
     });
     assert.strictEqual(intent, 'advance');
-  });
-});
-
-describe('Yuka encounter & NPC coordinator (yuka)', () => {
-  it('creates, updates, switches tactical intents, and removes autonomous vehicles deterministically', () => {
-    const coord = new YukaEncounterCoordinator();
-    const agent = coord.ensureAgent(101, 0, 0, 4.5);
-    assert.strictEqual(agent.id, 101);
-    assert.strictEqual(coord.ensureAgent(101, 5, 5, 4.5), agent);
-
-    agent.applyIntent('advance', 10, 0);
-    assert.strictEqual(agent.seek.active, true);
-    assert.strictEqual(agent.flee.active, false);
-
-    for (let i = 0; i < 15; i++) coord.step(1 / 60);
-    assert.ok(agent.vehicle.position.x > 0);
-
-    agent.applyIntent('retreat', 10, 0);
-    assert.strictEqual(agent.flee.active, true);
-    assert.strictEqual(agent.seek.active, false);
-
-    agent.applyIntent('strike', 1, 0);
-    assert.strictEqual(agent.arrive.active, true);
-
-    coord.removeAgent(101);
-    assert.strictEqual(coord.manager.entities.length, 0);
-    coord.clear();
   });
 });
 

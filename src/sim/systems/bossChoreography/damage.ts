@@ -11,7 +11,7 @@ import { Body, Clock, Enemy, Position } from '../../world/traits';
 import { moveCircle } from '../collide';
 import { emit, must, type SimInternal } from '../internal';
 import { registerLiveBoss } from './register';
-import { BOSS_PHASE_SHIFT_INVULN_TICKS } from './specs';
+import { BOSS_PHASE_SHIFT_INVULN_TICKS, DEFAULT_SECTOR2_ZONE_ID } from './specs';
 import { getWorldBossStore } from './state';
 import type { LiveBossChoreographyState, PhaseShiftKnockbackImpulse } from './types';
 
@@ -176,7 +176,7 @@ export function applyBossShift(
     });
     const E = entity.get(Enemy);
     const bossLevel = E?.level ?? 10;
-    const s2Zone = state.sector2ZoneId ?? 'amber_dew';
+    const s2Zone = state.sector2ZoneId ?? DEFAULT_SECTOR2_ZONE_ID;
     const addSpec = state.isCapstone
       ? ACT2_CAPSTONE_BOSS_SPEC.phases[targetPhase]
       : SECTOR2_ZONE_BOSS_PROFILES[s2Zone].phases[targetPhase];

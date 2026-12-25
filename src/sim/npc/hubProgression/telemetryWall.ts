@@ -11,6 +11,9 @@ import {
   type Sector01ZoneId,
 } from './zones.data';
 
+export const MAX_TELEMETRY_RUN_TICKS_KEY_LENGTH = 64;
+export const MAX_TELEMETRY_RUN_TICKS_ENTRIES = 32;
+
 export const HubTelemetryWallSchema = z.object({
   wingsCleared: z.number().int().min(0).max(SECTOR_01_TOTAL_WINGS),
   totalWings: z.literal(SECTOR_01_TOTAL_WINGS).default(SECTOR_01_TOTAL_WINGS),
@@ -27,7 +30,12 @@ export const HubTelemetryWallSchema = z.object({
   bossPlaqueTitle: z.string().min(1).optional(),
   fastestExtractionLabel: z.string().min(1).optional(),
   /** Steps of the open run of each Zone, -1 when its beginning was not timed (`sector1Record.ts`). */
-  runTicks: z.record(z.string(), z.number().int().min(-1)).optional(),
+  runTicks: z
+    .record(z.string().min(1).max(MAX_TELEMETRY_RUN_TICKS_KEY_LENGTH), z.number().int().min(-1))
+    .refine((ticks) => Object.keys(ticks).length <= MAX_TELEMETRY_RUN_TICKS_ENTRIES, {
+      error: `runTicks must have at most ${MAX_TELEMETRY_RUN_TICKS_ENTRIES} entries`,
+    })
+    .optional(),
 });
 
 export type HubTelemetryWall = z.infer<typeof HubTelemetryWallSchema>;

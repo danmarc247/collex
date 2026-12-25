@@ -1,9 +1,9 @@
 /** Backup of the roster and its saves as JSON: export, download, paste and restore. */
 
 import { loadRoster } from '../../../contracts/rosterStorage';
-import { BackupError, exportSaveBackup, importSaveBackup } from '../../../saveBackup';
+import { BackupError, exportSaveBackup, importSaveBackup } from '../../../storage/saveBackup';
 import { h } from '../../dom';
-import { applyStyles } from '../applyStyles';
+import { applyStyles } from '../keyboard';
 import type { RosterView } from './view';
 
 export function createRosterBackup(view: RosterView) {

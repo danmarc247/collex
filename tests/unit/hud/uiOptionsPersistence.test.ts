@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createInput, DEFAULT_BINDINGS, mergeBindings } from '../../../src/engine/input';
+import { applyUiSkin, DEFAULT_UI_SKIN } from '../../../src/game/contracts/skinRegistry';
 import { initialHudState } from '../../../src/game/hud';
 import { computeReboundKeybinds, createSettings } from '../../../src/game/hud/settings';
-import { applyUiSkin, DEFAULT_UI_SKIN } from '../../../src/game/hud/skinRegistry';
 import { DEFAULT_SETTINGS, type HudIntents, type Settings } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
 import {

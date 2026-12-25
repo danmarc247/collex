@@ -10,7 +10,7 @@ import {
   SECTOR2_ZONE_BOSS_PROFILES,
 } from '../../enemies';
 import { HIT_LIMITS } from '../hitLimits';
-import { ACT2_TO_BASE_BOSS_PATTERN, getSector1ZoneBossSpec } from './specs';
+import { ACT2_TO_BASE_BOSS_PATTERN, DEFAULT_SECTOR2_ZONE_ID, getSector1ZoneBossSpec } from './specs';
 import type { LiveBossChoreographyState } from './types';
 
 export function alignAttackToZonePhasePool(
@@ -47,7 +47,7 @@ export function pickSector2Act2Pattern(
     const seq = ACT2_CAPSTONE_BOSS_SPEC.phases[state.phase].attackSequence;
     return seq[Math.abs(attackIndex) % seq.length] ?? 'slag_cleave';
   }
-  const zoneId = state.sector2ZoneId ?? 'sodium_lightbox';
+  const zoneId = state.sector2ZoneId ?? DEFAULT_SECTOR2_ZONE_ID;
   const seq = SECTOR2_ZONE_BOSS_PROFILES[zoneId].phases[state.phase].foundrySignatures;
   return seq[Math.abs(attackIndex) % seq.length] ?? 'slag_cleave';
 }
@@ -67,7 +67,7 @@ export function buildSector2BossAttackInstance(
   const { cadenceMultiplier: cadence, damageMultiplier: dmgScale } = (
     state.isCapstone
       ? ACT2_CAPSTONE_BOSS_SPEC
-      : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox']
+      : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? DEFAULT_SECTOR2_ZONE_ID]
   ).phases[state.phase];
 
   const dx = targetX - originX;

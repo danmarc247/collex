@@ -1,8 +1,8 @@
 /** Synaptic weaver: blink towards a distant target, then a tether beam. */
 
 import { DEG, normalizeAngleRad } from '../../math/angles';
+import { round4 } from './constants';
 import { ACT5_ENEMY_ROSTER } from './enemies.data';
-import { round4 } from './rounding';
 
 export interface Act5WeaverBlinkTetherInput {
   readonly weaverX: number;

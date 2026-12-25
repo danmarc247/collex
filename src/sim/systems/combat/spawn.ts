@@ -12,9 +12,8 @@ import {
   type Sector1ZoneBossId,
 } from '../bossChoreography';
 import { type EnemyExtra, emit, must, run, type SimInternal } from '../internal';
-import { emitAudioEvent } from './audio';
+import { emitAudioEvent, eventName } from './combatModifiers';
 import { getEnemyBaseHpMult, getEnemyLiveState, getWorldBaseHpMultMap } from './enemyState';
-import { eventName } from './eventName';
 
 /** hp/damage multiplier of an enemy level. */
 export const levelMult = (level: number) => linear(1, ENEMY.levelScale, level - 1);

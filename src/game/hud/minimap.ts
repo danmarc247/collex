@@ -90,9 +90,12 @@ export interface MinimapOptions {
   onTravel?(target: Waypoint): void;
   /** The `[ATLAS N]` button of the Local Map header was activated. */
   onOpenAtlas?(): void;
+  /** Clock in milliseconds for redraw throttling and pulse phase (defaults to `performance.now`). */
+  now?: () => number;
 }
 
 export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
+  const nowFn = opts.now ?? (() => performance.now());
   const canvas = h('canvas', {
     class: 'minimap-canvas',
     role: 'img',
@@ -358,7 +361,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
 
       routing.setGoal(waypoint);
       route = routing.read(feed.grid, s.me, feed.tick ?? 0);
-      const now = performance.now();
+      const now = nowFn();
       if (!levelChanged && now - lastDraw < MINIMAP.minRedrawMs) return;
       lastDraw = now;
       fitCanvas();

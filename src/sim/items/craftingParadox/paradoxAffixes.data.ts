@@ -1,7 +1,7 @@
 /** Paradox affixes: upside, downside and the slots they appear on. */
 
 import type { ItemSlot, StatKey, WeaponClass } from '../types';
-import type { DoubleEdgedTradeoff } from './schemas';
+import type { DoubleEdgedTradeoff } from './rules';
 
 const ARMOR_SLOTS: readonly ItemSlot[] = ['head', 'chest', 'gloves', 'boots', 'lanyard'];
 const ALL_SLOTS: readonly ItemSlot[] = ['weapon', ...ARMOR_SLOTS];

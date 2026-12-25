@@ -93,9 +93,13 @@ export {
   type FinaleCue,
   type FinaleGateCondition,
   type FinaleNotice,
+  type FinaleSilenceState,
   finaleLastWordsOpen,
   finaleNotice,
+  finaleSilenceStage,
   type RefusalEnding,
+  SILENCE_BEATS,
+  type SilenceBeat,
 } from './finale';
 export {
   enterFinale,
@@ -104,6 +108,7 @@ export {
   finaleHoldsEnemies,
   finaleRuntime,
   finaleSay,
+  finaleSilence,
   finaleTellsEnd,
 } from './finaleRuntime';
 export { FINALE, FINALE_ARENA } from './finaleTuning';

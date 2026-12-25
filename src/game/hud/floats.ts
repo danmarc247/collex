@@ -12,14 +12,15 @@ import {
   type NameplateBox,
   type ThreatBandColor,
 } from '../../sim/enemies';
+import { type EnemyBarView, MAX_NAMEPLATE_RANGE_M } from '../contracts/floats';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createLootButtons } from './lootLabel';
 import type { Part } from './part';
-import type { EnemyBar, FloatText, HudState, LootLabel } from './state';
+import type { FloatText, HudState, LootLabel } from './state';
 import { labelsFor } from './strings';
 
+export { type EnemyBarView, MAX_NAMEPLATE_RANGE_M };
 export const MAX_VISIBLE_NAMEPLATES = 12;
-export const MAX_NAMEPLATE_RANGE_M = 14;
 export const MINIMAP_SAFE_WIDTH = 220;
 export const MINIMAP_SAFE_HEIGHT = 235;
 export const MINIMAP_SAFE_MIN_VIEWPORT_W = 900;
@@ -102,25 +103,6 @@ const NAMEPLATE_CSS = `
   transition: width 0.08s linear;
 }
 `;
-
-/** Extended nameplate view fields supported alongside base `EnemyBar`. */
-export interface EnemyBarView extends EnemyBar {
-  level?: number;
-  spawnLevel?: number;
-  energyPct?: number;
-  shieldPct?: number;
-  resourcePct?: number;
-  hasEnergy?: boolean;
-  caster?: boolean;
-  hovered?: boolean;
-  targeted?: boolean;
-  distance?: number;
-  priority?: number;
-  w?: number;
-  h?: number;
-  threatBand?: ThreatBandColor;
-  threatHex?: string;
-}
 
 interface ResolvedEnemyBar {
   id: number;

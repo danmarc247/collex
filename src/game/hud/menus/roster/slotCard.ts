@@ -10,7 +10,7 @@ import {
 } from '../../../contracts/rosterStorage';
 import { clearSaveForSlot } from '../../../storage';
 import { h } from '../../dom';
-import { applyStyles } from '../applyStyles';
+import { applyStyles } from '../keyboard';
 import type { RosterView } from './view';
 
 function emptySlot(view: RosterView, i: number): HTMLElement[] {

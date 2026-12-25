@@ -23,7 +23,9 @@ export {
 } from './outpostServices/foundryHud';
 export {
   CALIBRATION_TIERS,
+  CATALOG_HUB_IDS,
   type CalibrationTier,
+  type CatalogHubId,
   type CurrencyCost,
   OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP,
   OUTPOST_CRAFT_STANDING_GAIN,
@@ -56,8 +58,10 @@ export {
   StandingTierSchema,
 } from './outpostServices/schemas';
 export {
+  isCatalogHub,
   OUTPOST_SERVICE_CATALOG,
   OUTPOST_SERVICES_BY_ID,
+  type OutpostServiceCatalog,
   type OutpostServiceDescriptor,
 } from './outpostServices/services.data';
 export {

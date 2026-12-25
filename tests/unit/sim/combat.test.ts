@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
-import { FEEDBACK, feedbackFor } from '../../../src/game/feedback';
+import { FEEDBACK, feedbackFor } from '../../../src/game/contracts/feedback';
 import { Tile } from '../../../src/sim/level/schema';
 import { step } from '../../../src/sim/step';
 import { circleFree } from '../../../src/sim/systems/collide';

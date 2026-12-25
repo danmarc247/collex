@@ -1,4 +1,4 @@
-import type { HubShortcutBinding } from '../hud/hubShortcuts';
+import type { HubShortcutBinding } from '../contracts/hubShortcuts';
 
 /** Keys that open a service of the outpost from anywhere in it. */
 export const HUB_SHORTCUTS: readonly HubShortcutBinding[] = [

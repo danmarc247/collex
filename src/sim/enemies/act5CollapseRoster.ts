@@ -9,7 +9,6 @@
  */
 
 export { normalizeAngleRad } from '../math/angles';
-export { resolveAct5Affix, rollAct5EliteAffix } from './act5CollapseRoster/affixes';
 export {
   ACT5_AFFIX_DEFS,
   ACT5_AFFIX_STAT_BOUNDS,
@@ -17,8 +16,9 @@ export {
   type Act5AffixAilmentProfile,
   type Act5AffixCategory,
   type Act5AffixDef,
+  resolveAct5Affix,
+  rollAct5EliteAffix,
 } from './act5CollapseRoster/affixes.data';
-export { resolveAct5FinaleBossPhase } from './act5CollapseRoster/bosses';
 export {
   ACT5_BOSS_STAT_BOUNDS,
   ACT5_FINALE_ATTACK_SPECS,
@@ -33,24 +33,27 @@ export {
   type Act5FinalePhaseSpec,
   type Act5FinaleTelegraphShape,
   type Act5ZoneBossSpec,
+  resolveAct5FinaleBossPhase,
 } from './act5CollapseRoster/bosses.data';
-export {
-  ACT5_ENEMY_ROSTER,
-  ACT5_ENEMY_STAT_BOUNDS,
-  type Act5EnemyArchetypeDef,
-  type Act5EnemyMechanicProfile,
-} from './act5CollapseRoster/enemies.data';
 export {
   ACT5_AFFIX_IDS,
   ACT5_ENEMY_KINDS,
   ACT5_FINALE_BOSS_ID,
+  ACT5_SINGULARITY_COUNTDOWN_STEPS,
+  ACT5_TEMPORAL_DISTORTION_DURATION_STEPS,
   ACT5_ZONE_BOSS_IDS,
   type Act5AffixId,
   type Act5EnemyKind,
   type Act5FinaleBossId,
   type Act5RewardProfileId,
   type Act5ZoneBossId,
-} from './act5CollapseRoster/ids';
+} from './act5CollapseRoster/constants';
+export {
+  ACT5_ENEMY_ROSTER,
+  ACT5_ENEMY_STAT_BOUNDS,
+  type Act5EnemyArchetypeDef,
+  type Act5EnemyMechanicProfile,
+} from './act5CollapseRoster/enemies.data';
 export {
   type Act5ArbiterShieldHitInput,
   type Act5ArbiterShieldHitResult,
@@ -87,10 +90,6 @@ export {
   type Act5WeaverBlinkTetherResult,
   evaluateAct5WeaverBlinkAndTether,
 } from './act5CollapseRoster/synapticWeaver';
-export {
-  ACT5_SINGULARITY_COUNTDOWN_STEPS,
-  ACT5_TEMPORAL_DISTORTION_DURATION_STEPS,
-} from './act5CollapseRoster/timing';
 export {
   type Act5HoundPounceInput,
   type Act5HoundPounceResult,

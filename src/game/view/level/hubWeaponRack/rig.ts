@@ -7,7 +7,6 @@ import {
   type WeaponClass,
   type WeaponRackState,
 } from '../../../../sim/items';
-import { disposeInstances } from '../../disposeInstances';
 import { createRackBuildKit } from './buildKit';
 import { buildFrame } from './frame';
 import { RIG_INSPECTION_PAD_POSITION, SLOT_COUNT } from './layout.data';
@@ -41,6 +40,13 @@ export function createHubWeaponRackRig(parent?: THREE.Object3D): HubWeaponRackRi
   const pad = buildPad(kit, group, frameMat);
   const { padGroup, padBeaconMesh, padDiscMesh } = pad;
   const { slotBayMesh, calibrationPipsMesh } = status;
+
+  kit.instancesUnder(group);
+  kit.bag.onDispose(() => {
+    pad.forgetPlayer();
+    group.clear();
+    group.removeFromParent();
+  });
 
   let disposed = false;
 
@@ -76,11 +82,7 @@ export function createHubWeaponRackRig(parent?: THREE.Object3D): HubWeaponRackRi
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      pad.forgetPlayer();
-      disposeInstances(group);
       kit.disposeTracked();
-      group.clear();
-      group.removeFromParent();
     },
   };
 }

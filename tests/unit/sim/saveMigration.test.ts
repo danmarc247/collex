@@ -1,15 +1,17 @@
 import { afterEach, describe, expect, test } from 'vitest';
+import { SharedAccountLedgerSchema } from '../../../src/game/contracts/rosterStorage';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { createEmptyLoadouts, saveLoadoutPreset } from '../../../src/sim/economy/loadouts';
+import { OutpostHubProgressSchema } from '../../../src/sim/economy/outpostServices/schemas';
 import { createEmptyStash, depositToStash, StashDataSchema } from '../../../src/sim/economy/stash';
-import { generateItem } from '../../../src/sim/items';
+import { collectItemTreeIds, generateItem, MAX_ITEM_SOCKET_DEPTH } from '../../../src/sim/items';
 import {
   createRarityPacingState,
   recordBossMilestoneKill,
   recordDropForPity,
 } from '../../../src/sim/items/rarityPacing';
 import { createWeaponRackState } from '../../../src/sim/items/weaponRack';
-import { aggregateTelemetryWall } from '../../../src/sim/npc/hubProgression';
+import { aggregateTelemetryWall, HubTelemetryWallSchema } from '../../../src/sim/npc/hubProgression';
 import {
   applySave,
   createDefaultSectorProgressSave,
@@ -23,7 +25,14 @@ import {
   SectorProgressSaveSchema,
   toSave,
 } from '../../../src/sim/save';
+import { MAX_SAVE_ID_LENGTH, MAX_SAVE_ID_LIST_LENGTH } from '../../../src/sim/save/schema';
+import { collectInventoryIds } from '../../../src/sim/save/schemas/inventory';
+import { collectStashIds } from '../../../src/sim/save/schemas/storage';
+import { createOutpost2HubState } from '../../../src/sim/systems/foundry/outpost';
+import { Outpost2HubStateSchema } from '../../../src/sim/systems/foundry/persist';
 import { createHubBountiesState, recordBountyProgress } from '../../../src/sim/systems/hubBounties';
+import { ZoneRunsSchema } from '../../../src/sim/systems/zoneRuns';
+import { zoneSaveShape } from '../../../src/sim/systems/zoneSave';
 import { Inventory } from '../../../src/sim/world/traits';
 import { addBagKit } from '../fixtures/bagKit';
 
@@ -365,4 +374,362 @@ test('named legacy fields win over stale generic duplicates in both restore path
   expect(toSave(sim, {}).sectorProgress?.clearedZones).toEqual(['corroded_noir']);
   expect(applySave(makeTestSim(), save).sector1Progress.zones.corroded_noir.status).toBe('cleared');
   expect(parseSaveWithDefaults(save)?.sectorProgressById.sector1?.clearedZones).toEqual(['corroded_noir']);
+});
+
+describe('cross-container socket-aware item ID validation', () => {
+  test('rejects duplicates across inventory (items, equipped, recovery, sockets) and stash, and stashed IDs >= nextId', () => {
+    const sim = makeTestSim(91);
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw new Error('missing Inventory');
+
+    const bagFrame = generateItem(sim.rng.loot, inv, { tier: 5, level: 4, kind: 'chest' });
+    const bagLens = generateItem(sim.rng.loot, inv, { tier: 3, level: 4, kind: 'lens' });
+    bagFrame.sockets = { lens: bagLens, cue: null };
+    inv.items.push(bagFrame);
+
+    const equippedFrame = generateItem(sim.rng.loot, inv, { tier: 5, level: 4, kind: 'head' });
+    const equippedCue = generateItem(sim.rng.loot, inv, { tier: 3, level: 4, kind: 'cue' });
+    equippedFrame.sockets = { lens: null, cue: equippedCue };
+    inv.equipped.head = equippedFrame;
+
+    const recoveryFrame = generateItem(sim.rng.loot, inv, { tier: 5, level: 4, kind: 'boots' });
+    const recoveryLens = generateItem(sim.rng.loot, inv, { tier: 3, level: 4, kind: 'lens' });
+    recoveryFrame.sockets = { lens: recoveryLens, cue: null };
+    inv.recovery = [recoveryFrame];
+
+    const stashFrame = generateItem(sim.rng.loot, inv, { tier: 5, level: 4, kind: 'gloves' });
+    const stashLens = generateItem(sim.rng.loot, inv, { tier: 3, level: 4, kind: 'lens' });
+    const stashCue = generateItem(sim.rng.loot, inv, { tier: 3, level: 4, kind: 'cue' });
+    stashFrame.sockets = { lens: stashLens, cue: stashCue };
+
+    const validStash = createEmptyStash();
+    if (validStash.tabs[0]) validStash.tabs[0][0] = structuredClone(stashFrame);
+
+    const loadouts = createEmptyLoadouts();
+    saveLoadoutPreset(loadouts, 0, inv, { name: 'Loadout Refs', skills: [null, null, null, null] });
+    // Loadout also references stashed and scrapped item IDs — must stay valid.
+    if (loadouts[0]) {
+      loadouts[0].equipped.gloves = stashFrame.id;
+      loadouts[0].equipped.lanyard = 999_999;
+    }
+
+    const baseSave = JSON.parse(JSON.stringify(toSave(sim, { stash: validStash, loadouts }))) as ReturnType<
+      typeof toSave
+    >;
+    expect(parseSave(baseSave)).not.toBeNull();
+
+    // 1. Stash item duplicates bag item
+    const dupBag = structuredClone(baseSave);
+    if (dupBag.stash?.tabs[0]?.[0]) dupBag.stash.tabs[0][0].id = bagFrame.id;
+    expect(parseSave(dupBag)).toBeNull();
+
+    // 2. Stash item duplicates equipped item
+    const dupEquipped = structuredClone(baseSave);
+    if (dupEquipped.stash?.tabs[0]?.[0]) dupEquipped.stash.tabs[0][0].id = equippedFrame.id;
+    expect(parseSave(dupEquipped)).toBeNull();
+
+    // 3. Stash item duplicates recovery item
+    const dupRecovery = structuredClone(baseSave);
+    if (dupRecovery.stash?.tabs[0]?.[0]) dupRecovery.stash.tabs[0][0].id = recoveryFrame.id;
+    expect(parseSave(dupRecovery)).toBeNull();
+
+    // 4. Stash socketed gem duplicates bag socketed gem
+    const dupBagGem = structuredClone(baseSave);
+    if (dupBagGem.stash?.tabs[0]?.[0]?.sockets?.lens) {
+      dupBagGem.stash.tabs[0][0].sockets.lens.id = bagLens.id;
+    }
+    expect(parseSave(dupBagGem)).toBeNull();
+
+    // 5. Stash socketed gem duplicates equipped socketed gem
+    const dupEquippedGem = structuredClone(baseSave);
+    if (dupEquippedGem.stash?.tabs[0]?.[0]?.sockets?.cue) {
+      dupEquippedGem.stash.tabs[0][0].sockets.cue.id = equippedCue.id;
+    }
+    expect(parseSave(dupEquippedGem)).toBeNull();
+
+    // 6. Stash socketed gem duplicates recovery socketed gem
+    const dupRecoveryGem = structuredClone(baseSave);
+    if (dupRecoveryGem.stash?.tabs[0]?.[0]?.sockets?.lens) {
+      dupRecoveryGem.stash.tabs[0][0].sockets.lens.id = recoveryLens.id;
+    }
+    expect(parseSave(dupRecoveryGem)).toBeNull();
+
+    // 7. Duplicate socketed gem IDs across two stash tabs
+    const dupStashGems = structuredClone(baseSave);
+    const secondFrame = generateItem(sim.rng.loot, inv, { tier: 5, level: 4, kind: 'lanyard' });
+    secondFrame.sockets = { lens: structuredClone(stashLens), cue: null };
+    dupStashGems.inventory.nextId = inv.nextId;
+    if (dupStashGems.stash?.tabs[1]) dupStashGems.stash.tabs[1][3] = secondFrame;
+    expect(parseSave(dupStashGems)).toBeNull();
+
+    // 8. Stashed item ID == inventory.nextId and > inventory.nextId
+    const eqNextId = structuredClone(baseSave);
+    if (eqNextId.stash?.tabs[0]?.[0]) eqNextId.stash.tabs[0][0].id = eqNextId.inventory.nextId;
+    expect(parseSave(eqNextId)).toBeNull();
+
+    const gtNextId = structuredClone(baseSave);
+    if (gtNextId.stash?.tabs[0]?.[0]) gtNextId.stash.tabs[0][0].id = gtNextId.inventory.nextId + 10;
+    expect(parseSave(gtNextId)).toBeNull();
+
+    // 9. Stashed socketed gem ID >= inventory.nextId
+    const socketOob = structuredClone(baseSave);
+    if (socketOob.stash?.tabs[0]?.[0]?.sockets?.cue) {
+      socketOob.stash.tabs[0][0].sockets.cue.id = socketOob.inventory.nextId;
+    }
+    expect(parseSave(socketOob)).toBeNull();
+  });
+
+  test('collectItemTreeIds, collectInventoryIds, and collectStashIds traverse sockets with recursion depth guard', () => {
+    expect(collectItemTreeIds(null)).toEqual([]);
+    expect(collectItemTreeIds(undefined)).toEqual([]);
+
+    const tree = {
+      id: 10,
+      sockets: {
+        lens: { id: 11, sockets: null },
+        cue: { id: 12, sockets: { lens: { id: 13, sockets: null }, cue: null } },
+      },
+    };
+    const shared: number[] = [1];
+    expect(collectItemTreeIds(tree, shared)).toBe(shared);
+    expect(shared).toEqual([1, 10, 11, 12, 13]);
+
+    // Deep nesting beyond MAX_ITEM_SOCKET_DEPTH stops cleanly without overflow
+    let deep: { id: number; sockets: { lens: typeof deep | null; cue: null } | null } = {
+      id: 100,
+      sockets: null,
+    };
+    for (let i = 1; i <= MAX_ITEM_SOCKET_DEPTH + 4; i++) {
+      deep = { id: 100 + i, sockets: { lens: deep, cue: null } };
+    }
+    expect(collectItemTreeIds(deep)).toHaveLength(MAX_ITEM_SOCKET_DEPTH);
+
+    // Cyclic socket reference terminates cleanly at MAX_ITEM_SOCKET_DEPTH
+    const cyclic: { id: number; sockets: { lens: typeof cyclic | null; cue: null } | null } = {
+      id: 42,
+      sockets: null,
+    };
+    cyclic.sockets = { lens: cyclic, cue: null };
+    expect(collectItemTreeIds(cyclic)).toHaveLength(MAX_ITEM_SOCKET_DEPTH);
+
+    // collectInventoryIds and collectStashIds include socketed gems
+    const sim = makeTestSim(95);
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw new Error('missing Inventory');
+    const frame = generateItem(sim.rng.loot, inv, { tier: 5, level: 4, kind: 'chest' });
+    const gem = generateItem(sim.rng.loot, inv, { tier: 3, level: 4, kind: 'lens' });
+    frame.sockets = { lens: gem, cue: null };
+    inv.items.push(frame);
+    expect(collectInventoryIds(inv)).toContain(frame.id);
+    expect(collectInventoryIds(inv)).toContain(gem.id);
+
+    const stash = createEmptyStash();
+    if (stash.tabs[2]) stash.tabs[2][1] = structuredClone(frame);
+    expect(collectStashIds(stash.tabs)).toEqual([frame.id, gem.id]);
+  });
+});
+
+describe('Zod v4 save schema size and cardinality bounds', () => {
+  test('SaveIdListSchema enforces length <= 512 and element length <= 128 for seenBeatIds and unlockedLoreIds', () => {
+    expect(MAX_SAVE_ID_LENGTH).toBe(128);
+    expect(MAX_SAVE_ID_LIST_LENGTH).toBe(512);
+    const base = JSON.parse(JSON.stringify(toSave(makeTestSim(101)))) as Record<string, unknown>;
+    const maxValid = Array.from({ length: 512 }, (_, i) => `${'a'.repeat(120)}_${i}`.slice(0, 128));
+    expect(parseSave({ ...base, seenBeatIds: maxValid, unlockedLoreIds: maxValid })).not.toBeNull();
+
+    const tooMany = Array.from({ length: 513 }, (_, i) => `id_${i}`);
+    expect(parseSave({ ...base, seenBeatIds: tooMany })).toBeNull();
+    expect(parseSave({ ...base, unlockedLoreIds: tooMany })).toBeNull();
+
+    const tooLongId = ['x'.repeat(129)];
+    expect(parseSave({ ...base, seenBeatIds: tooLongId })).toBeNull();
+    expect(parseSave({ ...base, unlockedLoreIds: tooLongId })).toBeNull();
+  });
+
+  test('SectorProgressByIdSchema and SectorTransientStateByIdSchema enforce sector count, key bounds, depth, and serialized size', () => {
+    const base = JSON.parse(JSON.stringify(toSave(makeTestSim(102)))) as Record<string, unknown>;
+
+    const maxValidKeys = Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`k_${i}`, i]));
+    const maxValidSectors = Object.fromEntries(
+      Array.from({ length: 32 }, (_, i) => [
+        `s_${i}_${'k'.repeat(58)}`.slice(0, 64),
+        i === 0 ? maxValidKeys : { ok: true },
+      ]),
+    );
+    const depth8: Record<string, unknown> = {
+      l1: { l2: { l3: { l4: { l5: { l6: { l7: { l8: 1 } } } } } } },
+    };
+    expect(
+      parseSave({
+        ...base,
+        sectorProgressById: maxValidSectors,
+        sectorTransientStateById: { sector2: depth8 },
+      }),
+    ).not.toBeNull();
+
+    for (const field of ['sectorProgressById', 'sectorTransientStateById'] as const) {
+      // > 32 sectors
+      const tooManySectors = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`sec_${i}`, {}]));
+      expect(parseSave({ ...base, [field]: tooManySectors })).toBeNull();
+
+      // empty outer key or outer key > 64 chars
+      expect(parseSave({ ...base, [field]: { '': {} } })).toBeNull();
+      expect(parseSave({ ...base, [field]: { ['s'.repeat(65)]: {} } })).toBeNull();
+
+      // > 64 inner keys
+      const tooManyInner = Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`k_${i}`, i]));
+      expect(parseSave({ ...base, [field]: { sector2: tooManyInner } })).toBeNull();
+
+      // inner key > 64 chars
+      expect(parseSave({ ...base, [field]: { sector2: { ['k'.repeat(65)]: 1 } } })).toBeNull();
+
+      // nesting depth > 8 (both objects and arrays)
+      const tooDeep = { l1: { l2: { l3: { l4: { l5: { l6: { l7: { l8: { l9: 1 } } } } } } } } };
+      expect(parseSave({ ...base, [field]: { sector2: tooDeep } })).toBeNull();
+      const tooDeepArr = { a: [[[[[[[[1]]]]]]]] };
+      expect(parseSave({ ...base, [field]: { sector2: tooDeepArr } })).toBeNull();
+
+      // serialized length > 65_536
+      expect(parseSave({ ...base, [field]: { sector2: { blob: 'z'.repeat(65_537) } } })).toBeNull();
+    }
+  });
+
+  test('SectorProgressSaveSchema bounds clearedZones and floorCheckpoints in compact and legacy payloads', () => {
+    const validZones = Array.from({ length: 32 }, (_, i) => `zone_${i}`);
+    const validCheckpoints = Object.fromEntries(Array.from({ length: 32 }, (_, i) => [`zone_${i}`, i]));
+    expect(
+      SectorProgressSaveSchema.safeParse({
+        clearedZones: validZones,
+        floorCheckpoints: validCheckpoints,
+      }).success,
+    ).toBe(true);
+
+    // > 32 clearedZones or zone name > 64 chars
+    expect(
+      SectorProgressSaveSchema.safeParse({
+        clearedZones: Array.from({ length: 33 }, (_, i) => `zone_${i}`),
+      }).success,
+    ).toBe(false);
+    expect(
+      SectorProgressSaveSchema.safeParse({
+        clearedZones: ['z'.repeat(65)],
+      }).success,
+    ).toBe(false);
+
+    // > 32 floorCheckpoints or key > 64 chars (compact)
+    const tooManyCp = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`z_${i}`, 1]));
+    expect(SectorProgressSaveSchema.safeParse({ floorCheckpoints: tooManyCp }).success).toBe(false);
+    expect(SectorProgressSaveSchema.safeParse({ floorCheckpoints: { ['z'.repeat(65)]: 1 } }).success).toBe(
+      false,
+    );
+
+    // Legacy `zones` form also enforces floorCheckpoints bounds
+    expect(SectorProgressSaveSchema.safeParse({ zones: {}, floorCheckpoints: tooManyCp }).success).toBe(
+      false,
+    );
+    expect(
+      SectorProgressSaveSchema.safeParse({ zones: {}, floorCheckpoints: { ['z'.repeat(65)]: 1 } }).success,
+    ).toBe(false);
+  });
+
+  test('sibling save schemas enforce conservative bounds without rejecting valid payloads', () => {
+    // zoneSave.ts paidEnemies (via parseSave drops oversized via .catch(undefined))
+    const base = JSON.parse(JSON.stringify(toSave(makeTestSim(103)))) as Record<string, unknown>;
+    const validPaid = Object.fromEntries(Array.from({ length: 32 }, (_, i) => [`z_${i}`, { '1': [0] }]));
+    expect(parseSave({ ...base, paidEnemies: validPaid })?.paidEnemies).toEqual(validPaid);
+    const tooManyPaidZones = Object.fromEntries(
+      Array.from({ length: 33 }, (_, i) => [`z_${i}`, { '1': [0] }]),
+    );
+    expect(parseSave({ ...base, paidEnemies: tooManyPaidZones })?.paidEnemies).toBeUndefined();
+    const tooManyPaidFloors = {
+      corroded_noir: Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`${i + 1}`, [0]])),
+    };
+    expect(parseSave({ ...base, paidEnemies: tooManyPaidFloors })?.paidEnemies).toBeUndefined();
+    expect(zoneSaveShape.paidEnemies.parse(tooManyPaidZones)).toBeUndefined();
+
+    // zoneRuns.ts ZoneRunsSchema
+    const validRuns = Object.fromEntries(
+      Array.from({ length: 32 }, (_, i) => [`z_${i}`, { seed: 1, finished: 0, opened: { '1': [0] } }]),
+    );
+    expect(ZoneRunsSchema.safeParse(validRuns).success).toBe(true);
+    const tooManyRunZones = Object.fromEntries(
+      Array.from({ length: 33 }, (_, i) => [`z_${i}`, { seed: 1, finished: 0, opened: {} }]),
+    );
+    expect(ZoneRunsSchema.safeParse(tooManyRunZones).success).toBe(false);
+    const tooManyRunFloors = {
+      corroded_noir: {
+        seed: 1,
+        finished: 0,
+        opened: Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`${i + 1}`, [0]])),
+      },
+    };
+    expect(ZoneRunsSchema.safeParse(tooManyRunFloors).success).toBe(false);
+
+    // telemetryWall.ts runTicks <= 32
+    const validWall = aggregateTelemetryWall({});
+    const validTicks = Object.fromEntries(Array.from({ length: 32 }, (_, i) => [`z_${i}`, i]));
+    expect(HubTelemetryWallSchema.safeParse({ ...validWall, runTicks: validTicks }).success).toBe(true);
+    const tooManyTicks = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`z_${i}`, i]));
+    expect(HubTelemetryWallSchema.safeParse({ ...validWall, runTicks: tooManyTicks }).success).toBe(false);
+
+    // outpostServices/schemas.ts purchasedOfferIndices <= 64
+    const hubProgressBase = {
+      hubId: 'hub_foundry',
+      unlocked: true,
+      standingPoints: 0,
+      standingTier: 1,
+      restockCycle: 0,
+      tradesCompleted: 0,
+      craftsCompleted: 0,
+    };
+    expect(
+      OutpostHubProgressSchema.safeParse({
+        ...hubProgressBase,
+        purchasedOfferIndices: Array.from({ length: 64 }, (_, i) => i),
+      }).success,
+    ).toBe(true);
+    expect(
+      OutpostHubProgressSchema.safeParse({
+        ...hubProgressBase,
+        purchasedOfferIndices: Array.from({ length: 65 }, (_, i) => i),
+      }).success,
+    ).toBe(false);
+
+    // foundry/persist.ts unlockedConsumableIds <= 64, consumableInventory <= 64
+    const hub2 = createOutpost2HubState();
+    expect(
+      Outpost2HubStateSchema.safeParse({
+        ...hub2,
+        unlockedConsumableIds: Array.from({ length: 64 }, (_, i) => `c_${i}`),
+        consumableInventory: Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`c_${i}`, 1])),
+      }).success,
+    ).toBe(true);
+    expect(
+      Outpost2HubStateSchema.safeParse({
+        ...hub2,
+        unlockedConsumableIds: Array.from({ length: 65 }, (_, i) => `c_${i}`),
+      }).success,
+    ).toBe(false);
+    expect(
+      Outpost2HubStateSchema.safeParse({
+        ...hub2,
+        consumableInventory: Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`c_${i}`, 1])),
+      }).success,
+    ).toBe(false);
+
+    // rosterStorage.ts unlockedCodexIds <= 512
+    const ledgerBase = { sharedScrip: 0, sharedTape: 0, sharedRedactions: 0 };
+    expect(
+      SharedAccountLedgerSchema.safeParse({
+        ...ledgerBase,
+        unlockedCodexIds: Array.from({ length: 512 }, (_, i) => `codex_${i}`),
+      }).success,
+    ).toBe(true);
+    expect(
+      SharedAccountLedgerSchema.safeParse({
+        ...ledgerBase,
+        unlockedCodexIds: Array.from({ length: 513 }, (_, i) => `codex_${i}`),
+      }).success,
+    ).toBe(false);
+  });
 });

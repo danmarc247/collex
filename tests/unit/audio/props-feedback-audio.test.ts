@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { EVENT_SOUNDS, eventKeys, propMaterial, SOUNDS } from '../../../src/engine/audio/sounds';
-import { FEEDBACK, feedbackFor } from '../../../src/game/feedback';
+import { FEEDBACK, feedbackFor } from '../../../src/game/contracts/feedback';
 
 const EXPECTED_PROP_MATERIALS: ReadonlyArray<
   readonly [kind: string, material: 'wood' | 'metal' | 'electronic', sound: string]

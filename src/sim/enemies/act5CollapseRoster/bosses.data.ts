@@ -1,8 +1,13 @@
 /** Sector V zone bosses and finale boss: thresholds, stat bounds and attack tables. */
 
 import { DEG, TAU } from '../../math/angles';
-import { ACT5_FINALE_BOSS_ID, type Act5EnemyKind, type Act5FinaleBossId, type Act5ZoneBossId } from './ids';
-import { ACT5_SINGULARITY_COUNTDOWN_STEPS } from './timing';
+import {
+  ACT5_FINALE_BOSS_ID,
+  ACT5_SINGULARITY_COUNTDOWN_STEPS,
+  type Act5EnemyKind,
+  type Act5FinaleBossId,
+  type Act5ZoneBossId,
+} from './constants';
 
 /**
  * Wet Room Capstone Boss phase transitions:
@@ -355,3 +360,12 @@ export const ACT5_FINALE_BOSS_SPEC: Act5FinaleBossSpec = {
     },
   },
 };
+
+/** Resolves the Wet Room Finale Capstone Boss phase (0, 1, 2, or 3) from current and max HP. */
+export function resolveAct5FinaleBossPhase(hp: number, maxHp: number): Act5FinaleBossPhase {
+  if (maxHp <= 0 || hp <= 0) return 3;
+  const ratio = Math.max(0, Math.min(1, hp / maxHp));
+  if (ratio > ACT5_FINALE_PHASE_THRESHOLDS.phase1BreachRatio) return 0;
+  if (ratio > ACT5_FINALE_PHASE_THRESHOLDS.phase2FoldRatio) return 1;
+  return 2;
+}

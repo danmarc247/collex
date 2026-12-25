@@ -4,6 +4,7 @@
  * magenta, sodium and ultraviolet reflections without any HDRI download.
  */
 import * as THREE from 'three/webgpu';
+import { createDisposalBag } from '../../../../engine/disposalBag';
 import { ATMOSPHERE, PALETTE } from '../tuning';
 
 interface Panel {
@@ -25,27 +26,24 @@ const PANELS: Panel[] = [
 export function createNeonEnvironment(renderer: THREE.WebGPURenderer): THREE.RenderTarget {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(ATMOSPHERE.background);
-  const geos: THREE.BufferGeometry[] = [];
-  const mats: THREE.Material[] = [];
-  for (const p of PANELS) {
-    const geo = new THREE.PlaneGeometry(p.size[0], p.size[1]);
-    const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-    mat.color.setHex(p.color).multiplyScalar(p.strength);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(...p.pos);
-    mesh.lookAt(0, 1, 0);
-    scene.add(mesh);
-    geos.push(geo);
-    mats.push(mat);
+  const bag = createDisposalBag();
+  try {
+    for (const p of PANELS) {
+      const geo = bag.geometry(new THREE.PlaneGeometry(p.size[0], p.size[1]));
+      const mat = bag.material(new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }));
+      mat.color.setHex(p.color).multiplyScalar(p.strength);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(...p.pos);
+      mesh.lookAt(0, 1, 0);
+      scene.add(mesh);
+    }
+    const pmrem = bag.track(new THREE.PMREMGenerator(renderer));
+    // Three r188's optional blur samples the temporary cube before its mips are filled on WebGL.
+    // Skip just that pre-blur on the fallback. PMREM still generates the full roughness chain.
+    return pmrem.fromScene(scene, 'isWebGLBackend' in renderer.backend ? 0 : 0.035, 0.1, 50);
+  } finally {
+    bag.dispose();
   }
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  // Three r188's optional blur samples the temporary cube before its mips are filled on WebGL.
-  // Skip just that pre-blur on the fallback. PMREM still generates the full roughness chain.
-  const target = pmrem.fromScene(scene, 'isWebGLBackend' in renderer.backend ? 0 : 0.035, 0.1, 50);
-  pmrem.dispose();
-  for (const g of geos) g.dispose();
-  for (const m of mats) m.dispose();
-  return target;
 }
 
 const made = new WeakMap<THREE.WebGPURenderer, THREE.RenderTarget>();

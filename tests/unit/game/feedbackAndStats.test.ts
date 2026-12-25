@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { FEEDBACK, feedbackFor, MAX_HIT_STOP } from '../../../src/game/feedback';
+import { FEEDBACK, feedbackFor, MAX_HIT_STOP } from '../../../src/game/contracts/feedback';
 import { stats } from '../../../src/game/hooks';
 import type { SimEvent } from '../../../src/sim/world/events';
 

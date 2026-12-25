@@ -1,7 +1,4 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createTitle } from '../../../src/game/hud/menus/title';
-import type { HudIntents } from '../../../src/game/hud/state';
-import { createUi } from '../../../src/game/hud/ui';
 import {
   ACCOUNT_LEDGER_STORAGE_KEY,
   createCharacterInSlot,
@@ -18,7 +15,10 @@ import {
   saveRoster,
   selectActiveSlot,
   writeRosterBackupPart,
-} from '../../../src/game/rosterStorage';
+} from '../../../src/game/contracts/rosterStorage';
+import { createTitle } from '../../../src/game/hud/menus/title';
+import type { HudIntents } from '../../../src/game/hud/state';
+import { createUi } from '../../../src/game/hud/ui';
 import { parseSave } from '../../../src/sim/save';
 import { CHASSIS_PROFILE_IDS } from '../../../src/sim/systems/chassisProfiles';
 

@@ -13,6 +13,7 @@ interface Counted {
   usedTimes: number;
 }
 interface Pipeline extends Counted {
+  cacheKey?: string;
   vertexProgram?: Counted;
   fragmentProgram?: Counted;
 }
@@ -25,6 +26,8 @@ interface PipelineCache {
 export interface ShaderKeeper {
   /** Call after a place was compiled: keeps everything the renderer holds now. */
   keep(): void;
+  /** Releases all held pipeline references back to the renderer cache. Idempotent. */
+  dispose(): void;
   /** Pipelines held at the moment. */
   readonly size: number;
 }
@@ -71,6 +74,18 @@ export function createShaderKeeper(renderer: THREE.WebGPURenderer, limit = KEPT_
         if (held.size <= limit) break;
         if (pipeline.usedTimes === 1) release(cache, pipeline);
       }
+    },
+    dispose() {
+      const cache = cacheOf(renderer);
+      if (cache) {
+        for (const pipeline of [...held]) {
+          // Skip entries already cleared if renderer.dispose() ran before us.
+          if (pipeline.cacheKey === undefined || cache.caches.get(pipeline.cacheKey) === pipeline) {
+            release(cache, pipeline);
+          }
+        }
+      }
+      held.clear();
     },
   };
 }

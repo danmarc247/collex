@@ -1,5 +1,5 @@
-/** The HUD files that may read view data: the 3D figure, the boss name, the map art and the debug menu. */
-const HUD_VIEW_READERS = /^game\/hud\/(character\/rigViewport\/|debug\/|bossName\.ts$|worldMap\.ts$)/;
+/** The HUD files that may read view data: the 3D figure and the debug menu. */
+const HUD_VIEW_READERS = /^game\/hud\/(character\/rigViewport\/|debug\/)/;
 
 /**
  * Folders of src/sim, lowest first: a file imports its own folder and folders before it, never one after it.
@@ -59,34 +59,8 @@ export const CONTRACT_FILES: readonly string[] = [
   // The story index loads the ink runtime.
   'game/story/narrator.ts',
   'game/story/rehearsal.ts',
-  'game/story/subtitles.ts',
-  'game/story/tag.ts',
-  // The HUD index builds the whole HUD. These are its state and the parts that the shell uses on their own.
-  'game/hud/arrival.ts',
-  'game/hud/bossHudState.ts',
-  'game/hud/bossName.ts',
-  'game/hud/conversation.ts',
-  'game/hud/debug/autoplayBridge.ts',
-  'game/hud/dom.ts',
-  'game/hud/flashNotice.ts',
-  'game/hud/floats.ts',
-  'game/hud/hubInteractionRouter.ts',
-  'game/hud/hubShortcuts.ts',
-  'game/hud/introLoader.ts',
-  'game/hud/minimap/data.ts',
-  'game/hud/operatorNames.ts',
-  'game/hud/orbitalTransitionOverlay.ts',
-  'game/hud/reviewBanner.ts',
-  'game/hud/saveNotice.ts',
-  'game/hud/sectorClearanceHud.ts',
-  'game/hud/skillBarModel.ts',
-  'game/hud/skinRegistry.ts',
-  'game/hud/slotRegistry.ts',
-  'game/hud/stashPanel.ts',
-  'game/hud/state.ts',
-  'game/hud/strings.ts',
-  'game/hud/strings/points.ts',
-  'game/hud/zonePreloadOverlay.ts',
+  // Loaded on demand by the roster backup screen; kept out of the boot bundle.
+  'game/storage/saveBackup.ts',
 ];
 
 export const isContractFile = (target: string): boolean =>

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { passiveCue } from '../../../src/game/view/fx/passiveCue';
+import { passiveCue } from '../../../src/game/view/fx/combatCues';
 import { Trails } from '../../../src/game/view/fx/trails';
 
 const hero = { x: 3, z: 4, ok: true };

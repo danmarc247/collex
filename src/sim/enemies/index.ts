@@ -17,7 +17,7 @@ export {
   resolveAct2Tier4Relic,
   rollAct2RewardDrop,
 } from './act2FoundryRoster';
-export { ACT2_ENEMY_KINDS } from './act2FoundryRoster/enemyKinds';
+export { ACT2_ENEMY_KINDS } from './act2FoundryRoster/constants';
 export {
   ACT3_BEAM_SPLIT_TELEGRAPH_STEPS,
   ACT3_CAPSTONE_ATTACK_SPECS,
@@ -41,7 +41,7 @@ export {
   rollAct3EliteAffix,
   stepAct3BeamSplitState,
 } from './act3GalleryRoster';
-export { ACT3_ENEMY_KINDS } from './act3GalleryRoster/enemyKinds';
+export { ACT3_ENEMY_KINDS } from './act3GalleryRoster/constants';
 export {
   ACT4_CAPSTONE_ATTACK_SPECS,
   ACT4_CAPSTONE_BOSS_SPEC,
@@ -68,7 +68,7 @@ export {
   rollAct4EliteAffix,
   stepAct4OverexposureSweepState,
 } from './act4BleachRoster';
-export { ACT4_ENEMY_KINDS } from './act4BleachRoster/enemyKinds';
+export { ACT4_ENEMY_KINDS } from './act4BleachRoster/constants';
 export {
   ACT5_ENEMY_ROSTER,
   ACT5_FINALE_ATTACK_SPECS,
@@ -101,7 +101,7 @@ export {
   stepAct5SweepingLaser,
   stepAct5TemporalDistortionFields,
 } from './act5CollapseRoster';
-export { ACT5_ENEMY_KINDS } from './act5CollapseRoster/enemyKinds';
+export { ACT5_ENEMY_KINDS } from './act5CollapseRoster/constants';
 export { ACT5_STAT_CATALYST_CATALOG } from './act5CollapseRoster/rewards.data';
 export {
   BOSS_PATTERN_SPECS,

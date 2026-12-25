@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createRng } from '../../../src/sim/core';
 import { restock, type StockShape } from '../../../src/sim/economy';
-import { replaceDoubledBases } from '../../../src/sim/economy/distinctBases';
+import { replaceDoubledBases } from '../../../src/sim/economy/pricing';
 import { generateItem, type Item, starterInventory } from '../../../src/sim/items';
 import { basesFor } from '../../../src/sim/items/bases';
 

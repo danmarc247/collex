@@ -35,12 +35,19 @@ test('a new unit next to an old character starts with one weapon and an empty ba
   expect(await idb(page, 'collex:save:slot:0')).toBeUndefined();
 
   // Saves with nothing new to tell (here: the tab is hidden twice) keep the stored story (Collex-dl16).
+  const readSaveRevision = async () => {
+    const rev = (await idb(page, 'collex:save:slot:1.rev')) as { token?: string } | undefined;
+    const count = Number(rev?.token?.split(':').at(-1));
+    return Number.isFinite(count) ? count : 0;
+  };
+  const writesBefore = await readSaveRevision();
+  expect(writesBefore).toBeGreaterThan(0);
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
     document.dispatchEvent(new Event('visibilitychange'));
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.waitForTimeout(500);
+  await expect.poll(readSaveRevision).toBeGreaterThanOrEqual(writesBefore + 2);
   const story = await idb(page, 'collex:story:slot:1');
   expect(typeof story).toBe('string');
   expect(story).not.toBe('');

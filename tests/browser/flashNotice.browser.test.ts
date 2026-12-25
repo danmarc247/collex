@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { showFlashNotice } from '../../src/game/hud/flashNotice';
 import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
+import { showFlashNotice } from '../../src/game/overlays/flashNotice';
 import { hasStoredSettings, loadSettings, storeSettings } from '../../src/game/storage';
 import { isolateSettingsStorage } from './fixtures/settingsStorage';
 

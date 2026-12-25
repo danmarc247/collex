@@ -1,9 +1,9 @@
 /** Every panel of an outpost carries the name of that outpost and of its operator. */
 import { describe, expect, test } from 'vitest';
 import { buildStashPanelViewModel } from '../../src/game/contracts/outpostSnapshots';
+import { buildCalibrationBenchViewModel } from '../../src/game/game/hubInteractionRouter';
 import { formatSpeakerDisplayName } from '../../src/game/hud/conversation';
 import { createHubBountyPanel } from '../../src/game/hud/hubBountyPanel';
-import { buildCalibrationBenchViewModel } from '../../src/game/hud/hubInteractionRouter';
 import { createStashPanel } from '../../src/game/hud/stashPanel';
 import { createCalibrationBenchPanel } from '../../src/game/hud/stations/calibrationBench';
 import { createTelemetryWallPanel } from '../../src/game/hud/telemetryWallPanel';

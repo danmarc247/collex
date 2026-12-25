@@ -1,26 +1,34 @@
-/** Marks Zones as started and cleared. */
-import { buildUnlockedHubs, resolveOutpost2Gate } from './gate';
+/** Marks Zones as in progress or cleared and syncs from clearance telemetry. */
+import type { HubId } from '../../level/hubs/types';
+import { buildUnlockedHubs, resolveOutpostGate } from './gate';
 import type {
+  GateSnapshot,
   MarkZoneClearedOptions,
   MarkZoneInProgressOptions,
-  MarkZoneResult,
-  NextHubUnlockedEvent,
-  SectorClearanceProgressInput,
-  SectorProgressEvent,
-  SectorProgressState,
-  ZoneClearedEvent,
+  MarkZoneResultOf,
+  NextHubUnlockedEventOf,
+  ProgressEventOf,
+  SectorProgressConfig,
+  SectorProgressStateBase,
+  ZoneClearanceProgressInput,
+  ZoneClearanceStatus,
+  ZoneClearedEventOf,
   ZoneProgress,
 } from './types';
-import type { Sector1ZoneId, ZoneClearanceStatus } from './zones.data';
 
 /**
- * Transitions a Sector 1 combat zone into `'in_progress'` (idempotent; does not regress `'cleared'` zones).
+ * Transitions a combat zone into `'in_progress'` (idempotent; does not regress `'cleared'` zones).
  */
-export function markZoneInProgress(
-  state: SectorProgressState,
-  zoneId: Sector1ZoneId,
+export function markZoneInProgressFor<
+  Z extends string,
+  H extends HubId,
+  S extends SectorProgressStateBase<Z>,
+>(
+  config: SectorProgressConfig<Z, H, S>,
+  state: S,
+  zoneId: Z,
   options: MarkZoneInProgressOptions = {},
-): MarkZoneResult {
+): MarkZoneResultOf<S, H, Z> {
   const prev = state.zones[zoneId];
   if (prev.status === 'cleared') {
     return {
@@ -50,7 +58,7 @@ export function markZoneInProgress(
     };
   }
 
-  const nextZones: Record<Sector1ZoneId, ZoneProgress> = {
+  const nextZones: Record<Z, ZoneProgress> = {
     ...state.zones,
     [zoneId]: {
       status: nextStatus,
@@ -59,20 +67,27 @@ export function markZoneInProgress(
     },
   };
 
-  const { outpost2GateState, canAccessOutpost2 } = resolveOutpost2Gate(
+  const prevGate = config.readGate(state);
+  const { gateState, canAccessNextHub } = resolveOutpostGate(
+    config,
     nextZones,
-    state.krollTransitAuthorized,
-    state.telemetrySealSigned,
+    prevGate.transitAuthorized,
+    prevGate.telemetrySealSigned,
+  );
+  const nextGate: GateSnapshot = {
+    ...prevGate,
+    gateState,
+    canAccessNextHub,
+  };
+  const nextUnlockedHubs = buildUnlockedHubs(
+    config,
+    state.unlockedHubs,
+    prevGate.entryAuthorized,
+    canAccessNextHub,
   );
 
   return {
-    state: {
-      ...state,
-      zones: nextZones,
-      outpost2GateState,
-      canAccessOutpost2,
-      unlockedHubs: buildUnlockedHubs(state.unlockedHubs, canAccessOutpost2),
-    },
+    state: config.buildState(nextZones, nextGate, nextUnlockedHubs, state.floorCheckpoints),
     changed: true,
     cleared: false,
     events: [],
@@ -81,15 +96,16 @@ export function markZoneInProgress(
 }
 
 /**
- * Marks a Sector 1 zone as cleared once both map clearance and local boss defeat are satisfied.
- * Transitions `outpost2GateState` to `'awaiting_exit_lore'` once all 3 Sector 1 zones are cleared
- * (emitting `nextHubUnlocked` only if both pre-exit lore flags are already satisfied).
+ * Marks a zone as cleared once both map clearance and local boss defeat are satisfied.
+ * Transitions the outpost exit gate to `'awaiting_exit_lore'` once all zones in the sector are cleared
+ * (emitting `nextHubUnlocked` only if both pre-exit flags are already satisfied).
  */
-export function markZoneCleared(
-  state: SectorProgressState,
-  zoneId: Sector1ZoneId,
+export function markZoneClearedFor<Z extends string, H extends HubId, S extends SectorProgressStateBase<Z>>(
+  config: SectorProgressConfig<Z, H, S>,
+  state: S,
+  zoneId: Z,
   options: MarkZoneClearedOptions = {},
-): MarkZoneResult {
+): MarkZoneResultOf<S, H, Z> {
   const prev = state.zones[zoneId];
   if (prev.status === 'cleared') {
     return {
@@ -107,14 +123,15 @@ export function markZoneCleared(
   const tick = Math.max(0, Math.floor(options.tick ?? 0));
 
   if (!nextMapEmptied || !nextBossDefeated) {
-    return markZoneInProgress(state, zoneId, {
+    return markZoneInProgressFor(config, state, zoneId, {
       mapEmptied: nextMapEmptied,
       bossDefeated: nextBossDefeated,
     });
   }
 
-  const wasOutpost2Accessible = state.canAccessOutpost2;
-  const nextZones: Record<Sector1ZoneId, ZoneProgress> = {
+  const prevGate = config.readGate(state);
+  const wasNextHubAccessible = prevGate.canAccessNextHub;
+  const nextZones: Record<Z, ZoneProgress> = {
     ...state.zones,
     [zoneId]: {
       status: 'cleared',
@@ -123,37 +140,42 @@ export function markZoneCleared(
     },
   };
 
-  const { outpost2GateState, canAccessOutpost2 } = resolveOutpost2Gate(
+  const { gateState, canAccessNextHub } = resolveOutpostGate(
+    config,
     nextZones,
-    state.krollTransitAuthorized,
-    state.telemetrySealSigned,
+    prevGate.transitAuthorized,
+    prevGate.telemetrySealSigned,
   );
-  const nextState: SectorProgressState = {
-    ...state,
-    zones: nextZones,
-    outpost2GateState,
-    canAccessOutpost2,
-    unlockedHubs: buildUnlockedHubs(state.unlockedHubs, canAccessOutpost2),
+  const nextGate: GateSnapshot = {
+    ...prevGate,
+    gateState,
+    canAccessNextHub,
   };
+  const nextState = config.buildState(
+    nextZones,
+    nextGate,
+    buildUnlockedHubs(config, state.unlockedHubs, prevGate.entryAuthorized, canAccessNextHub),
+    state.floorCheckpoints,
+  );
 
-  const zoneClearedEvent: ZoneClearedEvent = {
+  const zoneClearedEvent: ZoneClearedEventOf<Z> = {
     type: 'zoneCleared',
     zoneId,
     bossDefeated: true,
     tick,
   };
 
-  const nextHubUnlockedEvent: NextHubUnlockedEvent | null =
-    !wasOutpost2Accessible && canAccessOutpost2
+  const nextHubUnlockedEvent: NextHubUnlockedEventOf<H, Z> | null =
+    !wasNextHubAccessible && canAccessNextHub
       ? {
           type: 'nextHubUnlocked',
-          hubId: 'hub_foundry',
+          hubId: config.nextHubId,
           triggeredByZoneId: zoneId,
           tick,
         }
       : null;
 
-  const events: SectorProgressEvent[] = nextHubUnlockedEvent
+  const events: ProgressEventOf<H, Z>[] = nextHubUnlockedEvent
     ? [zoneClearedEvent, nextHubUnlockedEvent]
     : [zoneClearedEvent];
 
@@ -167,13 +189,18 @@ export function markZoneCleared(
 }
 
 /**
- * Synchronizes a Sector 1 zone's progress directly from `sectorClearance` telemetry
+ * Synchronizes a zone's progress directly from `sectorClearance` telemetry
  * (`remainingHostiles` / `clearancePct` / `mapEmptied`) and `bossDefeated`.
  */
-export function syncZoneFromSectorClearance(
-  state: SectorProgressState,
-  input: SectorClearanceProgressInput,
-): MarkZoneResult {
+export function syncZoneFromSectorClearanceFor<
+  Z extends string,
+  H extends HubId,
+  S extends SectorProgressStateBase<Z>,
+>(
+  config: SectorProgressConfig<Z, H, S>,
+  state: S,
+  input: ZoneClearanceProgressInput<Z>,
+): MarkZoneResultOf<S, H, Z> {
   const mapEmptied =
     input.mapEmptied ??
     (input.remainingHostiles !== undefined
@@ -183,7 +210,7 @@ export function syncZoneFromSectorClearance(
         : false);
 
   if (mapEmptied && input.bossDefeated) {
-    return markZoneCleared(state, input.zoneId, {
+    return markZoneClearedFor(config, state, input.zoneId, {
       mapEmptied: true,
       bossDefeated: true,
       tick: input.tick,
@@ -193,7 +220,7 @@ export function syncZoneFromSectorClearance(
   const started =
     mapEmptied || input.bossDefeated || (input.clearancePct !== undefined && input.clearancePct > 0);
   if (started) {
-    return markZoneInProgress(state, input.zoneId, {
+    return markZoneInProgressFor(config, state, input.zoneId, {
       mapEmptied,
       bossDefeated: input.bossDefeated,
     });

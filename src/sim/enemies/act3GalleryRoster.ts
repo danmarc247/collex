@@ -10,16 +10,14 @@
 
 export { normalizeAngleRad } from '../math/angles';
 export {
-  resolveAct3Affix,
-  rollAct3EliteAffix,
-} from './act3GalleryRoster/affixes';
-export {
   ACT3_AFFIX_DEFS,
   ACT3_AFFIX_STAT_BOUNDS,
   ACT3_ELITE_STAT_MULTIPLIERS,
   type Act3AffixAilmentProfile,
   type Act3AffixCategory,
   type Act3AffixDef,
+  resolveAct3Affix,
+  rollAct3EliteAffix,
 } from './act3GalleryRoster/affixes.data';
 export {
   type Act3BeamHitRecord,
@@ -55,13 +53,9 @@ export {
   type Act3ZoneBossSpec,
 } from './act3GalleryRoster/bosses.data';
 export {
-  ACT3_ENEMY_ROSTER,
-  ACT3_ENEMY_STAT_BOUNDS,
-  type Act3EnemyArchetypeDef,
-  type Act3EnemyMechanicProfile,
-} from './act3GalleryRoster/enemies.data';
-export {
   ACT3_AFFIX_IDS,
+  ACT3_BEAM_SPLIT_CONVERGING_COUNT,
+  ACT3_BEAM_SPLIT_TELEGRAPH_STEPS,
   ACT3_CAPSTONE_BOSS_ID,
   ACT3_ENEMY_KINDS,
   ACT3_ZONE_BOSS_IDS,
@@ -70,7 +64,13 @@ export {
   type Act3EnemyKind,
   type Act3RewardProfileId,
   type Act3ZoneBossId,
-} from './act3GalleryRoster/ids';
+} from './act3GalleryRoster/constants';
+export {
+  ACT3_ENEMY_ROSTER,
+  ACT3_ENEMY_STAT_BOUNDS,
+  type Act3EnemyArchetypeDef,
+  type Act3EnemyMechanicProfile,
+} from './act3GalleryRoster/enemies.data';
 export {
   type Act3MonolithBarrierDecision,
   type Act3MonolithBarrierField,
@@ -87,8 +87,4 @@ export {
   type Act3SentinelDeflectionResult,
   evaluateAct3SentinelDeflection,
 } from './act3GalleryRoster/refractiveSentinel';
-export {
-  ACT3_BEAM_SPLIT_CONVERGING_COUNT,
-  ACT3_BEAM_SPLIT_TELEGRAPH_STEPS,
-} from './act3GalleryRoster/timing';
 export { isInvulnPulseActive as isAct3PrismShieldPulseActive } from './affixPulse';

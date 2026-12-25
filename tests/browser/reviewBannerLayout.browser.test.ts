@@ -3,8 +3,8 @@ import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { reviews } from '../../src/game/contracts/reviews';
 import { createHud, createHudStore, initialHudState } from '../../src/game/hud';
-import { showReviewBanner } from '../../src/game/hud/reviewBanner';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
+import { showReviewBanner } from '../../src/game/overlays/reviewBanner';
 import { SURVIVAL_PASSIVE_IDS } from '../../src/sim/systems/survivalPassives';
 
 const cleanup: (() => void)[] = [];

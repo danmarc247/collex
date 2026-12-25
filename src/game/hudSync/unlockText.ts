@@ -7,7 +7,7 @@ import {
   type SkillId,
   type SurvivalPassiveId,
 } from '../../sim/systems';
-import type { UnlockInfo } from '../hud/state';
+import type { UnlockInfo } from '../contracts/hudState';
 
 const P = PASSIVE_DEFS;
 const pct = (share: number): string => `${Math.round(share * 100)} %`;

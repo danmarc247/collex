@@ -46,6 +46,8 @@ export interface OutpostHubProgress {
   purchasedOfferIndices: number[];
 }
 
+export const MAX_PURCHASED_OFFER_INDICES = 64;
+
 export const OutpostHubProgressSchema: z.ZodType<OutpostHubProgress> = z.object({
   hubId: OutpostServiceHubIdSchema,
   unlocked: z.boolean(),
@@ -54,7 +56,7 @@ export const OutpostHubProgressSchema: z.ZodType<OutpostHubProgress> = z.object(
   restockCycle: z.number().int().min(0),
   tradesCompleted: z.number().int().min(0),
   craftsCompleted: z.number().int().min(0),
-  purchasedOfferIndices: z.array(z.number().int().min(0)),
+  purchasedOfferIndices: z.array(z.number().int().min(0)).max(MAX_PURCHASED_OFFER_INDICES),
 });
 
 export interface OutpostServicesState {

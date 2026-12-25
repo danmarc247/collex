@@ -1,4 +1,27 @@
-/** Home, End and arrow keys in vertical menus. */
+/** Keyboard and pad navigation in vertical menus. */
+
+import type { MenuAction } from '../../../engine/menuPad';
+import { focusables } from '../dom';
+
+export function menuInput(root: HTMLElement | null, action: MenuAction, back: () => void) {
+  if (!root || root.hidden) return;
+  if (action === 'back') {
+    back();
+    return;
+  }
+  const list = focusables(root).filter(
+    (e) => !e.closest('[inert]') && e.getClientRects().length > 0 && !e.matches(':disabled'),
+  );
+  if (!list.length) return;
+  const index = list.indexOf(document.activeElement as HTMLElement);
+  if (action === 'activate') {
+    list[index]?.click();
+    return;
+  }
+  const delta = action === 'next' ? 1 : -1;
+  const target = list[index < 0 ? 0 : (index + delta + list.length) % list.length];
+  target?.focus();
+}
 
 function menuButtonsIn(root: HTMLElement): HTMLButtonElement[] {
   return Array.from(root.querySelectorAll<HTMLButtonElement>('button')).filter(
@@ -52,4 +75,12 @@ export function scrollByKeys(text: HTMLElement, label: string): void {
   text.addEventListener('keydown', (e) => {
     if (e.target === text && SCROLL_KEYS.has(e.key)) e.stopPropagation();
   });
+}
+
+/** Writes inline styles, also where a test element has none. */
+export function applyStyles(el: HTMLElement, styles: Record<string, string>): void {
+  if (!el.style) return;
+  for (const [key, value] of Object.entries(styles)) {
+    el.style[key as unknown as number] = value;
+  }
 }

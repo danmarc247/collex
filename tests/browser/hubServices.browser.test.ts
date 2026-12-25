@@ -5,9 +5,9 @@ import {
   createTerminalHologramMaterial,
   MAX_HOLOGRAM_EMISSIVE,
 } from '../../src/engine/materials/terminalHologram';
+import { createHubInteractionRouter } from '../../src/game/game/hubInteractionRouter';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { formatSpeakerDisplayName } from '../../src/game/hud/conversation';
-import { createHubInteractionRouter } from '../../src/game/hud/hubInteractionRouter';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { createFoundryHubLandmarksRig } from '../../src/game/view/level/hubLandmarks';
 import { createStations } from '../../src/game/view/level/stations/stationsView';

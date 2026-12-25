@@ -10,47 +10,24 @@ import { disposeSimPhases } from './world/phases';
 import './sectors/registerBuiltInSectors';
 import { ensureDefaultSectorsRegistered, getSectorOps } from './content/registry';
 import { createRng, deriveSeed } from './core';
-import {
-  createOutpostServicesState,
-  type OutpostServicesState,
-  parseOutpostServicesState,
-  restock,
-  restockContext,
-  unlockOutpostsForSector,
-} from './economy';
+import { type OutpostServicesState, restock, restockContext } from './economy';
 import { starterInventory } from './items';
 import { buildLevel } from './level';
-import { applySkillLoadoutSave, type ExtendedSaveData } from './save';
-import { canonicalSave, restoreSectorRecords } from './save/sectorRecords';
+import { type ExtendedSaveData, restoreSavePostEnter, restoreSavePreEnter } from './save';
 import {
-  applyPaidEnemies,
-  applyZoneFields,
-  CHASSIS_PROFILE_IDS,
-  type ChassisProfileId,
-  createPrologueState,
   createProvingBay,
-  DEFAULT_CHASSIS_PROFILE_ID,
-  type EquippedItemsMap,
-  ensureSector1State,
   enterLevel,
-  getSkillLoadout,
   hubSector,
-  initHubStorage,
-  initRarityPacing,
-  initSector1Record,
   legacyOutpost,
   levelSeed,
   must,
   newPlayerScratch,
   type PrologueState,
-  recordFinaleBossDefeated,
   refreshStats,
   resolveProvingBayCenter,
   restockLevel,
   resumePrologue,
   type SimInternal,
-  setActiveChassisProfile,
-  syncGrantedSkills,
   xpForLevel,
 } from './systems';
 import { buildNav } from './world/nav';
@@ -86,14 +63,6 @@ function startDepth(scene: SceneId, depth: number | undefined, run: { outpost: n
   return 0;
 }
 
-function resolveInitialChassisProfile(save: ExtendedSaveData | undefined): ChassisProfileId {
-  const candidate = save?.chassisProfile;
-  if (candidate && CHASSIS_PROFILE_IDS.includes(candidate)) {
-    return candidate;
-  }
-  return DEFAULT_CHASSIS_PROFILE_ID;
-}
-
 /**
  * Builds a simulation: world traits, the level of the start scene, the player at its start, enemies
  * (asleep) and breakable props. A save restores inventory and run counters. Default scene 'hub'.
@@ -105,15 +74,15 @@ export function createSim(opts: SimOptions): Sim {
   const world = createWorld();
   world.add(Clock({ seed, tick: 0 }), Run({ scene, depth: 0 }), Inventory, VendorStock, PaintGrid);
   const loot = createRng(deriveSeed(seed, 'loot'));
-  const save = opts.save ? canonicalSave(opts.save as ExtendedSaveData) : undefined;
-  const invState = save ? structuredClone(save.inventory) : starterInventory(loot);
+  const rawSave = opts.save as ExtendedSaveData | undefined;
+  const invState = rawSave ? structuredClone(rawSave.inventory) : starterInventory(loot);
   world.set(Inventory, invState);
   const started = must(world.get(Run));
-  if (save) {
-    const { bestDepth: _dropped, ...counters } = save.run;
+  if (rawSave) {
+    const { bestDepth: _dropped, ...counters } = rawSave.run;
     Object.assign(started, counters);
     // older saves counted every exit; they keep the outposts that count had opened
-    started.outpost = save.run.outpost ?? legacyOutpost(save.run);
+    started.outpost = rawSave.run.outpost ?? legacyOutpost(rawSave.run);
     started.xpNext = xpForLevel(started.level);
   }
   // After the save is applied: the hub's sector follows the restored progress.
@@ -123,22 +92,10 @@ export function createSim(opts: SimOptions): Sim {
   const sectorsCleared = must(world.get(Run)).sectorsCleared;
   const level = buildLevel(scene, levelSeed(seed, scene, depth, sectorsCleared), depth);
   ensureDefaultSectorsRegistered();
-  // A save past level 1 with an open prologue left the corridor through a bug fixed on 21 Dec 2026.
-  const prologueLeftBehind =
-    save?.prologue?.prologueCompleted === false && (started.level > 1 || started.sectorsCleared > 0);
-  const initialPrologue: PrologueState = prologueLeftBehind
-    ? createPrologueState({ skipPrologue: true, firstHubBriefingComplete: false })
-    : save?.prologue
-      ? { ...save.prologue }
-      : createPrologueState({ skipPrologue: save ? true : (opts.skipPrologue ?? true) });
-  const initialOutpostServices: OutpostServicesState = save?.outpostServices
-    ? parseOutpostServicesState(save.outpostServices, seed)
-    : createOutpostServicesState(seed, 1);
   const s2Ops = getSectorOps<Sector2ProgressionOps>('sector2');
   const initialAct2Hazards = s2Ops?.createAct2HazardState({
     zoneId: scene === 'foundry' ? 'sodium_lightbox' : 'hub_foundry',
     seed: level.seed,
-    hub: save?.outpost2Hub ? s2Ops.parseOutpost2HubStateOrDefault(save.outpost2Hub) : undefined,
   }) as Sim['act2Hazards'];
   const sim: SimInternal = {
     world,
@@ -147,11 +104,9 @@ export function createSim(opts: SimOptions): Sim {
     nextPaintDecaySteps: opts.paintDecaySteps ?? 0,
     events: [],
     provingBay: scene === 'hub' ? createProvingBay({ seed, center: resolveProvingBayCenter(level) }) : null,
-    shiftIntro: createShiftIntro({ skipIntro: save ? true : (opts.skipPrologue ?? true) }),
-    prologue: initialPrologue,
+    shiftIntro: createShiftIntro({ skipIntro: rawSave ? true : (opts.skipPrologue ?? true) }),
     sectorProgressById: {},
     act2Hazards: initialAct2Hazards,
-    outpostServices: initialOutpostServices,
     sector2EntityMeta: {},
     rng: {
       combat: createRng(deriveSeed(seed, 'combat')),
@@ -175,42 +130,16 @@ export function createSim(opts: SimOptions): Sim {
     statsDirty: true,
     traveled: false,
   };
-  applyPaidEnemies(sim, save?.paidEnemies);
-  initHubStorage(sim, save);
-  initRarityPacing(sim, save);
-  restoreSectorRecords(sim, save);
-  if (save) {
-    if (save.finaleBossDefeated) recordFinaleBossDefeated(sim);
-    const s1 = ensureSector1State(sim);
-    s1.unlockedLoreIds = [...(save.unlockedLoreIds ?? [])];
-    s1.seenBeatIds = [...(save.seenBeatIds ?? [])];
-  }
-  const s1GateState = (sim.sector1Progress as { outpost2GateState?: string } | undefined)?.outpost2GateState;
-  const hasSavedOutpostServices = Boolean(save?.outpostServices);
-  if (
-    !hasSavedOutpostServices &&
-    (scene === 'foundry' ||
-      (scene === 'hub' && depth >= 1) ||
-      started.outpost >= 1 ||
-      s1GateState === 'authorized_open')
-  ) {
-    const unlockedSector = Math.min(5, Math.max(2, scene === 'hub' ? depth + 1 : 2, started.outpost + 1)) as
-      | 1
-      | 2
-      | 3
-      | 4
-      | 5;
-    unlockOutpostsForSector(initialOutpostServices, unlockedSector);
-  }
-  enterLevel(sim, level, scene, depth, { skipOutpostUnlock: hasSavedOutpostServices });
+  const pre = restoreSavePreEnter(sim, rawSave, {
+    repairLegacyPrologue: true,
+    skipPrologue: opts.skipPrologue,
+  });
+  enterLevel(sim, level, scene, depth, { skipOutpostUnlock: pre.hasSavedOutpostServices });
   // Arriving at a hub hands out stims; whoever is still in the prologue has not arrived yet.
-  if (!save || (save.prologue && !initialPrologue.prologueCompleted)) {
-    must(world.get(Inventory)).stims = save?.inventory.stims ?? 0;
+  if (!pre.canonical || (pre.canonical.prologue && !pre.prologue.prologueCompleted)) {
+    must(world.get(Inventory)).stims = pre.canonical?.inventory.stims ?? 0;
   }
   refreshStats(sim);
-  syncGrantedSkills(getSkillLoadout(sim), must(world.get(Inventory)).equipped as unknown as EquippedItemsMap);
-  setActiveChassisProfile(sim, resolveInitialChassisProfile(save));
-  if (save?.skillLoadout) applySkillLoadoutSave(sim, save.skillLoadout);
   const pe = must(sim.player);
   const h = must(pe.get(Health));
   pe.set(Health, { hp: h.max, max: h.max });
@@ -223,9 +152,8 @@ export function createSim(opts: SimOptions): Sim {
       restockContext(must(world.get(Run)), restockLevel(sim)),
     );
   }
-  if (scene === 'hub' && save?.prologue && !initialPrologue.prologueCompleted) resumePrologue(sim);
-  applyZoneFields(sim, save);
-  initSector1Record(sim, save?.telemetryWall);
+  if (scene === 'hub' && pre.canonical?.prologue && !pre.prologue.prologueCompleted) resumePrologue(sim);
+  restoreSavePostEnter(sim, pre.canonical);
   sim.traveled = false;
   return sim;
 }

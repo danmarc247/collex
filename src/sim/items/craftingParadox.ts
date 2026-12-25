@@ -7,9 +7,6 @@
  * The parts are in `craftingParadox/`; this file keeps the import path and the exports.
  */
 
-export { SOCKET_SLOT_KINDS, type SocketSlotKind } from './craftingParadox/constants';
-export { paradoxFrictionScale } from './craftingParadox/friction';
-export { roundFixed } from './craftingParadox/numbers';
 export {
   PARADOX_AFFIX_BY_ID,
   PARADOX_AFFIX_CATALOG,
@@ -29,10 +26,14 @@ export {
   ParadoxAffixSpecSchema,
   type ParadoxDownsideStat,
   ParadoxDownsideStatSchema,
+  paradoxFrictionScale,
+  roundFixed,
+  SOCKET_SLOT_KINDS,
   type SocketCost,
   SocketCostSchema,
+  type SocketSlotKind,
   SocketSlotKindSchema,
-} from './craftingParadox/schemas';
+} from './craftingParadox/rules';
 export {
   calculateSocketExtractCost,
   calculateSocketInsertCost,

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { resolveReview } from '../../src/game/contracts/reviews';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
-import { showReviewBanner } from '../../src/game/hud/reviewBanner';
+import { showReviewBanner } from '../../src/game/overlays/reviewBanner';
 
 /* Collex-g4g8: below 30 % health the dock warns by shape as well as colour, and sounds once. */
 

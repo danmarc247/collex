@@ -3,13 +3,32 @@ import { createFilePrefetcher } from '../../../src/engine/assets/filePrefetch';
 
 /** Requests that finish only when the test says so. */
 function slowServer() {
-  const asked: { url: string; init: RequestInit; finish: (status?: number) => void; fail: () => void }[] = [];
+  const asked: {
+    url: string;
+    init: RequestInit;
+    finish: (status?: number) => Promise<void>;
+    fail: () => void;
+  }[] = [];
   const fetchFile = (url: string, init: RequestInit) =>
     new Promise<Response>((resolve, reject) => {
       asked.push({
         url,
         init,
-        finish: (status = 200) => resolve(new Response('x', { status })),
+        finish: (status = 200) => {
+          const response = new Response('x', { status });
+          const readBody = response.arrayBuffer.bind(response);
+          let markBodyRead!: () => void;
+          const bodyRead = new Promise<void>((done) => {
+            markBodyRead = done;
+          });
+          response.arrayBuffer = async () => {
+            const buffer = await readBody();
+            markBodyRead();
+            return buffer;
+          };
+          resolve(response);
+          return bodyRead;
+        },
         fail: () => reject(new Error('offline')),
       });
     });
@@ -35,8 +54,9 @@ describe('file prefetch', () => {
     const files = createFilePrefetcher({ base: '/', enabled: true, fetchFile: s.fetchFile });
     files.want(['a', 'b']);
     files.setPaused(true);
-    s.asked[0]?.finish();
-    await new Promise((r) => setTimeout(r, 5));
+    await s.asked[0]?.finish();
+    await Promise.resolve();
+    await Promise.resolve();
     expect(s.urls()).toEqual(['/a']);
     files.setPaused(false);
     expect(s.urls()).toEqual(['/a', '/b']);

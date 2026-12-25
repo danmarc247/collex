@@ -1,13 +1,36 @@
-/** Death screen with the numbers of the run. */
+/** Death screen with the numbers of the run and what killed the player. */
 
+import './deathRecap.css';
 import { createDialog } from '../dialog';
 import { h, setText } from '../dom';
-import type { HudIntents, HudState } from '../state';
+import type { DeathRecapState, HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
-import { applyStyles } from './applyStyles';
-import { createDeathRecap } from './deathRecap';
-import { bindMenuKeyboard, scrollByKeys } from './keyboard';
+import { applyStyles, bindMenuKeyboard, scrollByKeys } from './keyboard';
+
+function createDeathRecap() {
+  const el = h('div', { class: 'death-recap', id: 'death-recap', 'data-testid': 'death-recap' });
+  el.hidden = true;
+  let shown: DeathRecapState | null = null;
+  return {
+    el,
+    update(recap: DeathRecapState | null) {
+      if (recap === shown) return;
+      shown = recap;
+      el.hidden = recap === null;
+      if (!recap) return el.replaceChildren();
+      const rows = h('dl', { class: 'run-stats' });
+      for (const row of recap.rows)
+        rows.append(h('dt', { text: row.name }), h('dd', { text: STR.dead.rowValue(row.amount, row.share) }));
+      el.replaceChildren(
+        h('p', { class: 'death-recap-blow', text: recap.sentence }),
+        h('p', { class: 'death-recap-head', text: STR.dead.recapHeading }),
+        rows,
+        h('p', { class: 'death-recap-hint', text: recap.hint }),
+      );
+    },
+  };
+}
 
 export function createDead(ui: Ui, intents: HudIntents) {
   const dialog = createDialog({

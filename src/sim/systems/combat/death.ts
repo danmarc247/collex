@@ -4,12 +4,7 @@ import { type DropContext, NO_LOOT_MULT } from '../../items';
 import { ENEMY, PAINT_RULES, PLAYER } from '../../tuning';
 import { Paint } from '../../world/events';
 import { Body, Corpse, Enemy, Health, Position, Run, Velocity } from '../../world/traits';
-import {
-  clearLiveBossState,
-  getLiveBossState,
-  stepLiveBossChoreography,
-  zoneBossSoundId,
-} from '../bossChoreography';
+import { clearLiveBossState, stepLiveBossChoreography } from '../bossChoreography';
 import { rollKillDrops } from '../bossItems';
 import { campaignLootMult, payCampaignKill } from '../campaignXp';
 import { describeEnemy } from '../damageHistory';
@@ -24,24 +19,11 @@ import { siphonLife } from '../playerRecovery';
 import { inActivePrologue } from '../prologueStep';
 import { killXp, onKill } from '../rating';
 import { noteKill } from '../relics/sector/notes';
-import { emitAudioEvent } from './audio';
+import { bossEventIds, emitAudioEvent, eventName } from './combatModifiers';
 import { getEnemyLiveState } from './enemyState';
-import { eventName } from './eventName';
 import { enemyDamage } from './spawn';
 
-/** Ids of a boss sound event: its model id as `kind`, and the id of its own sound set where it has one. */
-export function bossEventIds(
-  sim: SimInternal,
-  e: Entity,
-  archetype: string | undefined,
-): { kind: string; archetype?: string } {
-  if (archetype && archetype !== 'understudy') return { kind: archetype, archetype };
-  const soundId = zoneBossSoundId(sim.world, e);
-  return {
-    kind: getLiveBossState(sim.world, e)?.bossArchetype ?? 'ochre_sovereign',
-    ...(soundId ? { archetype: soundId } : {}),
-  };
-}
+export { bossEventIds };
 
 /** Death: event, paint, drops, rating; the entity becomes a corpse. */
 export function killEnemy(

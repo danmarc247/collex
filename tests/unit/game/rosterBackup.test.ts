@@ -8,9 +8,6 @@ vi.mock('idb-keyval', () => ({
   }),
 }));
 
-import { createTitle } from '../../../src/game/hud/menus/title';
-import type { HudIntents } from '../../../src/game/hud/state';
-import { createUi } from '../../../src/game/hud/ui';
 import {
   ACCOUNT_LEDGER_STORAGE_KEY,
   createCharacterInSlot,
@@ -21,8 +18,11 @@ import {
   resetRoster,
   saveAccountLedger,
   saveRoster,
-} from '../../../src/game/rosterStorage';
-import { exportSaveBackup } from '../../../src/game/saveBackup';
+} from '../../../src/game/contracts/rosterStorage';
+import { createTitle } from '../../../src/game/hud/menus/title';
+import type { HudIntents } from '../../../src/game/hud/state';
+import { createUi } from '../../../src/game/hud/ui';
+import { exportSaveBackup } from '../../../src/game/storage/saveBackup';
 
 function createMemoryStorage(): RosterStorageLike & { store: Map<string, string> } {
   const store = new Map<string, string>();

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
-import { FEEDBACK } from '../../../src/game/feedback';
+import { FEEDBACK } from '../../../src/game/contracts/feedback';
 import { createScreenFeedback } from '../../../src/game/game/screenFeedback';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { SimEvent } from '../../../src/sim/world/events';
@@ -123,7 +123,7 @@ describe('rulebook feedback timing', () => {
 });
 
 test('the composition root delegates hit-stop and shake tuning', () => {
-  const game = readFileSync('src/game/game.ts', 'utf8');
+  const game = readFileSync('src/game/game/index.ts', 'utf8');
   expect(game).not.toMatch(/GAME\.(hitStop|shake)\b|rig\.addShake\(\s*[.\d]/);
 });
 

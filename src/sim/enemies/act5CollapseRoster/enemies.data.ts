@@ -1,8 +1,11 @@
 /** Sector V enemy archetypes: stat bounds, the roster table and its name aliases. */
 
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
-import type { Act5EnemyKind, Act5RewardProfileId } from './ids';
-import { ACT5_TEMPORAL_DISTORTION_DURATION_STEPS } from './timing';
+import {
+  ACT5_TEMPORAL_DISTORTION_DURATION_STEPS,
+  type Act5EnemyKind,
+  type Act5RewardProfileId,
+} from './constants';
 
 export type Act5EnemyMechanicProfile =
   | {

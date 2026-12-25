@@ -2,7 +2,7 @@
 
 import { DEG } from '../../math/angles';
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
-import type { Act3EnemyKind, Act3RewardProfileId } from './ids';
+import type { Act3EnemyKind, Act3RewardProfileId } from './constants';
 
 export type Act3EnemyMechanicProfile =
   | {

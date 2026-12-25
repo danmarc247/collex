@@ -5,6 +5,23 @@
 import { z } from 'zod';
 import { AFFIX_BY_ID, type Item } from '../sim/items';
 import { ITEM_SLOTS, WEAPON_CLASSES } from '../sim/items/types';
+import {
+  DEFAULT_LOOT_FILTER,
+  type LootAction,
+  type LootConditions,
+  type LootFilter,
+  type LootPreset,
+  type LootRule,
+} from './contracts/lootFilter';
+
+export {
+  DEFAULT_LOOT_FILTER,
+  type LootAction,
+  type LootConditions,
+  type LootFilter,
+  type LootPreset,
+  type LootRule,
+};
 
 export const MAX_RULES = 32;
 export const MAX_RULE_NAME = 24;
@@ -34,19 +51,11 @@ const RuleSchema = z.object({
   action: ActionSchema,
 });
 
-export type LootConditions = z.infer<typeof ConditionsSchema>;
-export type LootAction = z.infer<typeof ActionSchema>;
-export type LootRule = z.infer<typeof RuleSchema>;
-export type LootPreset = 'all' | 'tier2' | 'tier3' | 'strict';
-
 export const LootFilterSchema = z.object({
   v: z.literal(1),
   preset: z.enum(['all', 'tier2', 'tier3', 'strict', 'custom']),
   rules: z.array(RuleSchema).max(MAX_RULES),
 });
-export type LootFilter = z.infer<typeof LootFilterSchema>;
-
-export const DEFAULT_LOOT_FILTER: LootFilter = { v: 1, preset: 'all', rules: [] };
 
 /** A missing or malformed filter becomes the default; the caller's other settings are untouched. */
 export function parseLootFilter(raw: unknown): LootFilter {

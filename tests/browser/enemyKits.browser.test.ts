@@ -142,8 +142,17 @@ async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise
 
 test('the kits load beside the label fonts, and nothing waits for labels that are switched off', async () => {
   let fontsLoaded = false;
+  let resolveFont!: () => void;
+  const fontGate = new Promise<void>((resolve) => {
+    resolveFont = resolve;
+  });
+  let markFontRequested!: () => void;
+  const fontRequested = new Promise<void>((resolve) => {
+    markFontRequested = resolve;
+  });
   const fonts = vi.spyOn(document.fonts, 'load').mockImplementation(async () => {
-    await new Promise((done) => setTimeout(done, 300));
+    markFontRequested();
+    await fontGate;
     fontsLoaded = true;
     return [];
   });
@@ -153,16 +162,25 @@ test('the kits load beside the label fonts, and nothing waits for labels that ar
     started.push(fontsLoaded);
     return load.call(this, zone);
   });
+  let pendingStage: Promise<void> | undefined;
   try {
-    await stage('sodium_lightbox', async () => {});
+    pendingStage = stage('sodium_lightbox', async () => {});
+    await fontRequested;
+    await Promise.resolve();
     expect(fonts).toHaveBeenCalled();
     expect(started, 'the kits waited for the fonts').toEqual([false]);
+    resolveFont();
+    await pendingStage;
+    pendingStage = undefined;
+    expect(fontsLoaded).toBe(true);
 
     fonts.mockClear();
     ctx.combatText = false;
     await stage('sodium_lightbox', async () => {});
     expect(fonts).not.toHaveBeenCalled();
   } finally {
+    resolveFont();
+    await pendingStage?.catch(() => {});
     ctx.combatText = undefined;
     vi.restoreAllMocks();
   }

@@ -1,7 +1,7 @@
 /** The key list on the pause screen, built from the active bindings. */
 
 import { type ActionName, mergeBindings, standKeys } from '../../engine/input';
-import { debugViewAvailable } from './debugAccess';
+import { debugViewAvailable } from '../contracts/debugAccess';
 import { h } from './dom';
 import { keyLabel } from './keyHints';
 import { STR } from './strings';

@@ -4,8 +4,8 @@ import { db } from '../fixtures/idbMemory';
 
 vi.mock('idb-keyval', async () => (await import('../fixtures/idbMemory')).idbKeyval);
 
-import type { CharacterSession } from '../../../src/game/characterSession';
 import { createFlow } from '../../../src/game/flow';
+import type { CharacterSession } from '../../../src/game/game/characterSession';
 import { createSaving } from '../../../src/game/game/saving';
 import { CLAIM_GRACE_MS, claimSlot, type SlotLocks } from '../../../src/game/storage/slotClaim';
 import { createSim, destroySim } from '../../../src/sim/create';

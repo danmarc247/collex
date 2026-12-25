@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
-  CALIBRATION_BENCH_STYLE_TESTID,
-  computeCalibrationRespecCost,
-  createCalibrationBenchPanel,
-} from '../../../src/game/hud/stations/calibrationBench';
-import {
   createCharacterInSlot,
   createEmptyRoster,
   getActiveSlot,
@@ -12,7 +7,12 @@ import {
   type RosterStorageLike,
   saveRoster,
   updateActiveSlotChassisProfile,
-} from '../../../src/game/rosterStorage';
+} from '../../../src/game/contracts/rosterStorage';
+import {
+  CALIBRATION_BENCH_STYLE_TESTID,
+  computeCalibrationRespecCost,
+  createCalibrationBenchPanel,
+} from '../../../src/game/hud/stations/calibrationBench';
 import { CHASSIS_PROFILE_IDS, CHASSIS_PROFILES } from '../../../src/sim/systems/chassisProfiles';
 
 function createMemoryStorage(): RosterStorageLike & { store: Map<string, string> } {

@@ -3,7 +3,7 @@ import type * as THREE from 'three/webgpu';
 import { describe, expect, test, vi } from 'vitest';
 import { CORRIDOR, type PostControls } from '../../../src/engine/look';
 import { COLLAPSE, createCollapseController } from '../../../src/game/collapse';
-import { collapseSound } from '../../../src/game/game/collapseSound';
+import { collapseSound } from '../../../src/game/game/audioMix';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { mostFlashes } from '../fixtures/flashes';
 

@@ -3,7 +3,7 @@ import type { WorldObservation } from '../../sim/observations';
 
 import { PICKUP } from '../../sim/tuning';
 import type { CameraRig } from '../camera';
-import type { LootLabel } from '../hud/state';
+import type { LootLabel } from '../contracts/hudState';
 import { compactLabel } from '../lootFilter';
 import type { LootDecisions } from '../lootPresentation';
 import type { MinimapSource } from './minimap';

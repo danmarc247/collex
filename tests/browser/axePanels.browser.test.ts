@@ -1,17 +1,17 @@
 /** Screen readers: axe reads the title, the HUD and the main windows inside the real page frame. */
 import axe from 'axe-core';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import indexHtml from '../../index.html?raw';
 import '../../src/game/base.css';
-import { createHud, createHudStore, type Hud } from '../../src/game/hud';
-import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
 import {
   createCharacterInSlot,
   createEmptyRoster,
   ROSTER_STORAGE_KEY,
   saveRoster,
-} from '../../src/game/rosterStorage';
+} from '../../src/game/contracts/rosterStorage';
+import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
 import type { Item } from '../../src/sim/items/types';
 
 const intents: HudIntents = {
@@ -122,7 +122,6 @@ test.each(Object.keys(PANELS))('axe finds no new violations: %s', async (name) =
   const panel = PANELS[name];
   store.setState({ ...playing, ...panel?.state });
   panel?.open(hud);
-  await new Promise((r) => setTimeout(r, 700));
   const ids: Record<string, string> = {
     title: 'title-screen',
     hud: 'skill-slot-0',
@@ -132,7 +131,10 @@ test.each(Object.keys(PANELS))('axe finds no new violations: %s', async (name) =
     bench: 'calibration-bench-panel',
     gate: 'gate-sector1-zones',
   };
-  expect(document.querySelector(`[data-testid="${ids[name]}"]`)?.checkVisibility()).toBe(true);
+  await vi.waitFor(() => {
+    expect(document.querySelector(`[data-testid="${ids[name]}"]`)?.checkVisibility()).toBe(true);
+  });
+  await new Promise((r) => requestAnimationFrame(r));
   const { violations } = await axe.run(document, {
     // Off by default in axe, but a player who speaks a command says the text on the button.
     rules: { 'label-content-name-mismatch': { enabled: true } },

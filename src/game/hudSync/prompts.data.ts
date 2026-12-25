@@ -1,6 +1,6 @@
 import type { StationKind } from '../../sim/level';
-import { operatorNames } from '../hud/operatorNames';
-import { stationName } from '../hud/strings';
+import { operatorNames } from '../contracts/operatorNames';
+import { stationName } from '../contracts/strings';
 
 export interface StationPrompt {
   station: StationKind;

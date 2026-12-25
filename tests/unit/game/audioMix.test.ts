@@ -3,6 +3,7 @@ import type { AudioEngine } from '../../../src/engine/audio/api';
 import type { MusicLoopDriver } from '../../../src/engine/audio/musicHook';
 import { applyVolumes, createAudioMix } from '../../../src/game/game/audioMix';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
+import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
 import { Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
 
 describe('volumes', () => {
@@ -77,5 +78,62 @@ describe('sound mix', () => {
       [Number(capstone)]: { isBoss: true, isCapstone: true },
     } as unknown as SimInternal['sector2EntityMeta'];
     expect(mixFor(at)).toMatchObject({ bossDistance: 20, capstoneBoss: true });
+  });
+
+  test('attaches finaleSilence and forces combat to 0 during Silence', () => {
+    expect(mixFor({ x: FAR, z: 0 }).finaleSilence).toBeUndefined();
+
+    const fSim = createSim({ seed: 7, scene: 'reference' });
+    try {
+      enterFinale(fSim, { freeRoam: false, chapterTold: true, sovereignRisen: false });
+      let fRumble = 1;
+      const fMix = createAudioMix({ sim: fSim, rumble: () => fRumble, inMenu: () => false });
+      const rt = finaleRuntime(fSim);
+      if (!rt) throw new Error('no finale');
+      const hero = fSim.level.start;
+
+      expect(fMix(hero).finaleSilence).toEqual({
+        emitterOn: false,
+        emitterOff: false,
+        waterStill: false,
+      });
+      expect(fMix(hero).combat).toBeGreaterThan(0);
+
+      rt.finale.phase = 'silence';
+      rt.finale.step = 0;
+      fRumble = 2;
+      expect(fMix(hero).combat).toBe(0);
+      expect(fMix(hero).finaleSilence).toEqual({
+        emitterOn: true,
+        emitterOff: false,
+        waterStill: false,
+      });
+
+      rt.finale.step = 360;
+      expect(fMix(hero).combat).toBe(0);
+      expect(fMix(hero).finaleSilence).toEqual({
+        emitterOn: false,
+        emitterOff: true,
+        waterStill: false,
+      });
+
+      rt.finale.step = 480;
+      expect(fMix(hero).combat).toBe(0);
+      expect(fMix(hero).finaleSilence).toEqual({
+        emitterOn: false,
+        emitterOff: true,
+        waterStill: true,
+      });
+
+      rt.finale.phase = 'ending';
+      rt.finale.defeated = false;
+      expect(fMix(hero).finaleSilence).toEqual({
+        emitterOn: false,
+        emitterOff: true,
+        waterStill: true,
+      });
+    } finally {
+      destroySim(fSim);
+    }
   });
 });

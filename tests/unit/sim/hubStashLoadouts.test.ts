@@ -194,6 +194,45 @@ describe('Hub Sector 1 Multi-Tab Stash Locker', () => {
     if (dupStash.tabs[1]) dupStash.tabs[1][0] = unlockedForDeposit;
     expect(StashDataSchema.safeParse(dupStash).success).toBe(false);
   });
+
+  test('StashDataSchema rejects duplicate socketed gem IDs across stash slots and tabs', () => {
+    const { inv, rng } = makeTestInventory(37);
+    const frameA = generateItem(rng, inv, { tier: 5, level: 4, kind: 'chest' });
+    const frameB = generateItem(rng, inv, { tier: 5, level: 4, kind: 'weapon' });
+    const lensA = generateItem(rng, inv, { tier: 3, level: 4, kind: 'lens' });
+    const cueA = generateItem(rng, inv, { tier: 3, level: 4, kind: 'cue' });
+    const lensB = generateItem(rng, inv, { tier: 3, level: 4, kind: 'lens' });
+    const cueB = generateItem(rng, inv, { tier: 3, level: 4, kind: 'cue' });
+    frameA.sockets = { lens: lensA, cue: cueA };
+    frameB.sockets = { lens: lensB, cue: cueB };
+
+    // Distinct socketed gems across tabs are accepted
+    const validStash = createEmptyStash();
+    if (validStash.tabs[0]) validStash.tabs[0][0] = structuredClone(frameA);
+    if (validStash.tabs[2]) validStash.tabs[2][5] = structuredClone(frameB);
+    expect(StashDataSchema.safeParse(validStash).success).toBe(true);
+
+    // Duplicate socketed gem ID across two stashed frames in different tabs is rejected
+    const dupGemAcrossTabs = structuredClone(validStash);
+    if (dupGemAcrossTabs.tabs[2]?.[5]?.sockets?.lens) {
+      dupGemAcrossTabs.tabs[2][5].sockets.lens.id = lensA.id;
+    }
+    expect(StashDataSchema.safeParse(dupGemAcrossTabs).success).toBe(false);
+
+    // Socketed gem ID colliding with another stashed top-level item ID is rejected
+    const gemMatchesTopLevel = createEmptyStash();
+    if (gemMatchesTopLevel.tabs[0]) gemMatchesTopLevel.tabs[0][0] = structuredClone(frameA);
+    const standaloneGem = structuredClone(lensA);
+    if (gemMatchesTopLevel.tabs[1]) gemMatchesTopLevel.tabs[1][0] = standaloneGem;
+    expect(StashDataSchema.safeParse(gemMatchesTopLevel).success).toBe(false);
+
+    // Duplicate gem IDs inside the same stashed item's lens and cue sockets is rejected
+    const dupInsideSameFrame = createEmptyStash();
+    const badFrame = structuredClone(frameA);
+    if (badFrame.sockets?.cue) badFrame.sockets.cue.id = lensA.id;
+    if (dupInsideSameFrame.tabs[0]) dupInsideSameFrame.tabs[0][0] = badFrame;
+    expect(StashDataSchema.safeParse(dupInsideSameFrame).success).toBe(false);
+  });
 });
 
 describe('Outpost-04 Quick-Prep & Bulk-Scrap Services', () => {

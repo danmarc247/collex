@@ -4,9 +4,14 @@ import { ZONES, type Zone } from '../../../shared/worldVocab';
 import type { AudioMix } from '../api';
 import { placeKeep } from '../placeAmbience';
 import { clamp01 } from '../spatial';
+import { FINALE_EMITTER_WHINE_ID } from './table/finaleSilence.data';
 import { LAYERS } from './table/index';
 import { AUDIO_TUNING } from './tuning.data';
 import { ZONE_CHARACTER, type ZoneCharacter } from './zoneCharacter.data';
+
+const EMITTER_OFF_TAGS = new Set(['electric', 'light', 'emitter', 'run']);
+const WATER_STILL_TAGS = new Set(['rain', 'water', 'weather']);
+const WATER_STILL_IDS = new Set(['indoor_rain', 'empty_chair']);
 
 /** Normalized zone weights of a mix (falls back to the theme's zone when the mix has none). */
 export function zoneWeights(mix: AudioMix, fallback: Zone = 'street'): Record<Zone, number> {
@@ -58,8 +63,13 @@ export function layerGains(
   place?: string,
 ): Record<string, number> {
   const w = zoneWeights(mix, fallback);
+  const fs = mix.finaleSilence;
   const out: Record<string, number> = {};
   for (const layer of LAYERS) {
+    if (layer.id === FINALE_EMITTER_WHINE_ID) {
+      out[layer.id] = fs?.emitterOn && !fs.emitterOff ? 0.85 : 0;
+      continue;
+    }
     let g = 0;
     for (const z of ZONES) g += w[z] * (layer.zones[z] ?? 0);
     g = g * placeKeep(place, layer) + (place === undefined ? 0 : (layer.places?.[place] ?? 0));
@@ -81,6 +91,13 @@ export function layerGains(
     }
     // Fighting pushes the quiet world a little back; friction nudges everything off-true.
     if (layer.reactsTo === undefined) g *= 1 - 0.25 * clamp01(mix.combat);
+    if (fs?.emitterOff && layer.tags.some((t) => EMITTER_OFF_TAGS.has(t))) g = 0;
+    if (
+      fs?.waterStill &&
+      (WATER_STILL_IDS.has(layer.id) || layer.tags.some((t) => WATER_STILL_TAGS.has(t)))
+    ) {
+      g = 0;
+    }
     out[layer.id] = clamp01(g);
   }
   return out;

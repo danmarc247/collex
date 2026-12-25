@@ -1,11 +1,13 @@
 /** The Pale Sovereign is heard: each phase and each special attack of the last fight has its sound. */
 import { expect, test } from 'vitest';
-import { type AudioRoutingEvent, resolveSound } from '../../../src/engine/audio/sounds';
+import { type AudioRoutingEvent, resolveSound, SOUNDS } from '../../../src/engine/audio/sounds';
+import { levels, renderSound } from '../../../src/engine/audio/synth';
+import { SILENCE_BEATS } from '../../../src/shared/worldVocab';
 import type { SimInternal } from '../../../src/sim/create';
 import { FINALE_CHAIR } from '../../../src/sim/level/wetRoomFinale';
 import { damageEnemy, killEnemy } from '../../../src/sim/systems/combat';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
-import { Health } from '../../../src/sim/world/traits';
+import { Health, Run } from '../../../src/sim/world/traits';
 import { actions, makeSim, must, placePlayer, player, run, runState } from './helpers';
 
 type Heard = { tick: number; sound: string }[];
@@ -74,4 +76,48 @@ test('every ring, laser and fissure is announced before it strikes', () => {
     expect(sound).toBe(i % 2 === 0 ? 'sovereign_telegraph' : 'sovereign_attack');
     if (i % 2 === 1) expect(tick - (heard[i - 1]?.tick ?? 0)).toBeGreaterThanOrEqual(20);
   }
+});
+
+test('every Silence beat resolves to its dedicated sound and renders deterministically', () => {
+  const expected = {
+    chimes_stutter: 'silence_chimes',
+    radio_ping: 'silence_radio_ping',
+    emitter_off: 'silence_emitter_off',
+    water_still: 'silence_water_still',
+  } as const;
+
+  for (const beat of SILENCE_BEATS) {
+    const soundName = resolveSound({ type: 'finaleBeat', beat } as AudioRoutingEvent);
+    expect(soundName).toBe(expected[beat]);
+    const def = soundName ? SOUNDS[soundName] : undefined;
+    expect(def, beat).toBeDefined();
+    if (!def) continue;
+    const samples = renderSound(def, 44100, 11);
+    expect(samples.length).toBeGreaterThan(0);
+    expect(samples.every(Number.isFinite)).toBe(true);
+    expect(levels(samples).peak).toBeLessThanOrEqual(1.0001);
+  }
+});
+
+test('standing still in the finale emits all four Silence beat sounds in sequence', () => {
+  const sim = makeSim({ scene: 'reference' });
+  sim.god = true;
+  const r = runState(sim);
+  r.friction = 40;
+  sim.world.set(Run, r);
+  enterFinale(sim, { freeRoam: false, chapterTold: true, sovereignRisen: false });
+  const heard: { step: number; sound: string }[] = [];
+  for (let step = 0; step < 960; step++) {
+    for (const { ev } of run(sim, actions(), 1)) {
+      if (ev.type !== 'finaleBeat') continue;
+      const sound = resolveSound(ev as AudioRoutingEvent);
+      if (sound) heard.push({ step, sound });
+    }
+  }
+  expect(heard).toEqual([
+    { step: 479, sound: 'silence_chimes' },
+    { step: 719, sound: 'silence_radio_ping' },
+    { step: 839, sound: 'silence_emitter_off' },
+    { step: 959, sound: 'silence_water_still' },
+  ]);
 });

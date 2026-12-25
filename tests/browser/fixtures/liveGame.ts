@@ -1,9 +1,9 @@
 /** Boots the real game (simulation, views, HUD) in Chromium on WebGL 2 and collects every error it reports. */
 import * as THREE from 'three/webgpu';
+import { loadViews } from '../../../src/game/boot/registry';
 import { createGame } from '../../../src/game/game';
 import type { Game } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
-import { loadViews } from '../../../src/game/registry';
 import { ensureBuiltInSectorsRegistered } from '../../../src/sim/sectors/registerBuiltInSectors';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import type { SceneId } from '../../../src/sim/world/actions';

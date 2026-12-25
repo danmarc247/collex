@@ -2,7 +2,7 @@
 
 import type { SkillId } from '../../core';
 import type { StatKey, Tier } from '../../items';
-import type { Act5FinaleBossId, Act5RewardProfileId, Act5ZoneBossId } from './ids';
+import type { Act5FinaleBossId, Act5RewardProfileId, Act5ZoneBossId } from './constants';
 
 export interface Act5ParadoxRelicMeta {
   readonly id: string;

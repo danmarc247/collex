@@ -6,6 +6,17 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## 25 December 2026 — All 157 OpenSpecs & Engineering Backlog Closed
+
+**Nothing in flight.** Closed all 8 engineering & OpenSpec beads (`Collex-hz0g`, `Collex-42y9`, `Collex-139z`, `Collex-r6bi`, `Collex-3nkb`, `Collex-jfki`, `Collex-p15w`, `Collex-08cb`, decomposed into 29 child beads). Only owner-decision / hosting items remain open (`collex-u3d.2`, `collex-u3d.14`, `collex-u3d`).
+
+- **OpenSpec completeness (`Collex-hz0g`):** Implemented the `finale-stage` Silence beats at steps 0 (`chimes_stutter` + music hush), 240 (`radio_ping`), 360 (`emitter_off` + light-voice/electric mute), and 480 (`water_still` + glass-flat water + hovering paint decals via `src/game/view/level/finaleHall/silenceVisuals.ts`), with Debug → REVIEW `finale-silence` and WebGL 2 browser test. All 157 specs are implemented.
+- **Zero folder cycles & pure contracts (`Collex-p15w`):** `node scripts/arch-report.mjs` reports 0 folder cycles, 0 layer boundary violations, and 0 deep imports across `src/`; `CONTRACT_FILES` dropped from 44 to 17 (0 `game/hud/*` holes). Root orchestrators now live at `src/game/{boot,game,hudSync,storage}/index.ts`; pure tileset metadata lives in `src/shared/tilesets.ts`; boot/shell overlays live in `src/game/overlays/`.
+- **Modularity & consolidation (`Collex-08cb`):** Unified `sectorProgress` 1–3 into a parameterized engine (-18 files, -1,028 lines), merged `hud/menu/` into `hud/menus/`, pruned `YukaEncounterCoordinator` & `animejs` blocklist (preserving OpenSpec-required `hexPath`), and folded `<50`-line clusters (-34 files in `sim`/`engine`, -30 files in `game`).
+- **GPU disposal & residency (`Collex-3nkb`):** Added boot-safe `src/engine/disposalBag.ts`, `Pipeline.dispose()` + `ShaderKeeper.dispose()` wired into `game.dispose()`, adopted `DisposalBag` in buildKits/views, and closed the in-flight sector abandonment gap in `createTemplateCache` / `residency.ts`.
+- **Canonical save/restore & bounds (`Collex-jfki`):** Unified `createSim`, `applySave`, and `resolveSaveDefaults` into staged `restoreSave`, preserved `weaponRack` on `Sim` and `toSave()`, and added socket-aware cross-container item ID uniqueness (`< nextId`) and Zod v4 cardinality/size bounds.
+- **Policy, sim isolation & fast verify (`Collex-42y9`, `Collex-139z`, `Collex-r6bi`):** Added `tsconfig.src.json` (0 `@types/node` leaks in `src/`), 3 `@fontsource/*` adapters + CSS scan + dep completeness, dynamic depcruise HUD screens, expanded `src/sim/` isolation patterns, catalog-driven `outpostCommands`/`floorHazardState`/`bossStep`/`bossChoreography`, Vite build manifest reuse in `bundleBudget.test.ts` (8 ms), cross-platform OPA in local `verify`, 4 E2E CI shards, and deterministic replacements for hardcoded test sleeps.
+
 ## Build 114, 24 December 2026
 
 **Nothing in flight.** Collex-urj3.11, Collex-8v99, and Collex-9l8x are closed. The 70–140 ms freeze in the first fight came from the browser compiling a paint program for the clearance bar. `src/game/boot/paintWarmup.ts` now triggers that while loading. See [measurements](docs/engineering/quality-gates.md#build-114-first-fight-24-december) and local `review/2026-12-24-performance/build114/`. If the clearance bar's CSS changes, check the trace again: `prime7.cjs` there shows whether the program is still built before the game is ready.

@@ -4,7 +4,7 @@
  * Pure: no three, DOM, ink, clock or randomness. The caller passes plain values each fixed step and
  * plays the returned cues. A cue names a moment, not a text; `src/game/story/finaleCues.ts` maps it to ink.
  */
-import { FINALE_CUES, type FinaleCue } from '../../shared/worldVocab';
+import { FINALE_CUES, type FinaleCue, SILENCE_BEATS, type SilenceBeat } from '../../shared/worldVocab';
 import { ACT5_FINALE_PHASE_THRESHOLDS } from '../enemies';
 import { FINALE, FINALE_GATE_ZONES } from './finaleTuning';
 
@@ -37,8 +37,8 @@ export type FinalePhase = 'approach' | 'address' | 'pivot' | 'ensemble' | 'sover
 export type FinaleStart = 'approach' | 'ensemble' | 'sovereign';
 export type RefusalEnding = 'quiet' | 'courtesy' | 'audit';
 
-export type { FinaleCue };
-export { FINALE_CUES };
+export type { FinaleCue, SilenceBeat };
+export { FINALE_CUES, SILENCE_BEATS };
 
 export interface FinaleInput {
   readonly distanceToChair: number;
@@ -70,6 +70,8 @@ export interface FinaleState {
   core: number | null;
   /** The phase an attack returns to during Silence. */
   silenceFrom: 'pivot' | 'ensemble' | 'sovereign' | null;
+  /** One-shot Silence beat emitted on the current step, or null. */
+  beat: SilenceBeat | null;
   /** The line that opens the Sovereign phase, until it has been played. */
   entrance: 'sovereign_after_death' | 'sovereign_again' | null;
   saidRings: boolean;
@@ -103,6 +105,7 @@ export function createFinale(options: {
     still: 0,
     core: null,
     silenceFrom: null,
+    beat: null,
     entrance: freeRoam ? 'sovereign_again' : start === 'sovereign' ? 'sovereign_after_death' : null,
     saidRings: false,
     saidFold: false,
@@ -129,6 +132,14 @@ function finish(s: FinaleState, cues: FinaleCue[]): void {
 function startSilence(s: FinaleState, from: 'pivot' | 'ensemble' | 'sovereign'): void {
   s.silenceFrom = from;
   enter(s, 'silence');
+  s.beat = 'chimes_stutter';
+}
+
+function silenceBeatAt(step: number): SilenceBeat | null {
+  if (step === FINALE.silenceBeats.radioPing) return 'radio_ping';
+  if (step === FINALE.silenceBeats.emitterOff) return 'emitter_off';
+  if (step === FINALE.silenceBeats.waterStill) return 'water_still';
+  return null;
 }
 
 /** Counts stillness. Returns true when Silence starts in this step. */
@@ -181,7 +192,9 @@ function stepSilence(s: FinaleState, input: FinaleInput, cues: FinaleCue[]): voi
     if (input.lastWords) {
       s.ending = input.lastWords;
       enter(s, 'ending');
+      return;
     }
+    s.beat = silenceBeatAt(s.step);
     return;
   }
   if (input.attack) {
@@ -190,7 +203,10 @@ function stepSilence(s: FinaleState, input: FinaleInput, cues: FinaleCue[]): voi
       s.still = 0;
       enter(s, s.silenceFrom ?? 'ensemble');
     }
-  } else if (s.step === FINALE.lastWordsStep) {
+    return;
+  }
+  s.beat = silenceBeatAt(s.step);
+  if (s.step === FINALE.lastWordsStep) {
     cues.push(s.silenceFrom === 'sovereign' ? 'last_words_sovereign' : 'last_words');
   }
 }
@@ -198,6 +214,7 @@ function stepSilence(s: FinaleState, input: FinaleInput, cues: FinaleCue[]): voi
 /** Advances the finale by one fixed step, in place, and returns the moments to play. */
 export function stepFinale(s: FinaleState, input: FinaleInput): FinaleCue[] {
   const cues: FinaleCue[] = [];
+  s.beat = null;
   s.step++;
   s.refusal = input.refusalAllowed && !s.freeRoam;
   switch (s.phase) {
@@ -231,6 +248,38 @@ export function stepFinale(s: FinaleState, input: FinaleInput): FinaleCue[] {
       break;
   }
   return cues;
+}
+
+export interface FinaleSilenceState {
+  readonly active: boolean;
+  readonly emitterOn: boolean;
+  readonly emitterOff: boolean;
+  readonly waterStill: boolean;
+  readonly step: number;
+}
+
+/** Current Silence beat progression for audio and visuals. Persists emitterOff/waterStill into refusal endings. */
+export function finaleSilenceStage(s: FinaleState): FinaleSilenceState {
+  if (s.phase === 'silence') {
+    const emitterOff = s.step >= FINALE.silenceBeats.emitterOff;
+    return {
+      active: true,
+      emitterOn: !emitterOff,
+      emitterOff,
+      waterStill: s.step >= FINALE.silenceBeats.waterStill,
+      step: s.step,
+    };
+  }
+  if (s.phase === 'ending' && !s.defeated) {
+    return {
+      active: false,
+      emitterOn: false,
+      emitterOff: true,
+      waterStill: true,
+      step: FINALE.silenceBeats.waterStill,
+    };
+  }
+  return { active: false, emitterOn: false, emitterOff: false, waterStill: false, step: 0 };
 }
 
 /** Whether the last words can be chosen: nothing cancels the refusal any more. */

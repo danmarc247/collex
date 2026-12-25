@@ -7,7 +7,7 @@ import {
   type Act3BossPhase,
   type Act3ZoneBossRefractionStage,
 } from './bosses.data';
-import type { Act3ZoneBossId } from './ids';
+import type { Act3ZoneBossId } from './constants';
 
 /** Resolves the Zone Boss refraction stage (0..3) corresponding to 75%, 50%, 25% thresholds. */
 export function resolveAct3ZoneBossRefractionStage(hp: number, maxHp: number): Act3ZoneBossRefractionStage {

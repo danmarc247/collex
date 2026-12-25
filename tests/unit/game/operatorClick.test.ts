@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
+import type { HubCrewAnchor } from '../../../src/game/contracts/shiftContact';
 import { createPlayerInput } from '../../../src/game/game/playerInput';
-import type { HubCrewAnchor } from '../../../src/game/view/types';
 import { createSim, destroySim } from '../../../src/sim/create';
 
 function setup(pose: { angle: number } | null = null) {

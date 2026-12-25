@@ -216,13 +216,41 @@ test_package_json_triggers_dependency_audit_and_core_checks if {
 	checks == {"dependency_audit", "typecheck", "architecture_check", "unit_tests"}
 }
 
-# Scenario 11: tsconfig.json triggers typecheck, architecture_check, unit_tests, build
+# Scenario 11: tsconfig.json, tsconfig.src.json, and tsconfig.sim.json trigger typecheck, architecture_check, unit_tests, build
 test_tsconfig_triggers_typecheck_architecture_unit_tests_and_build if {
 	plan := verification.plan with input as base_input(["tsconfig.json"])
 	plan.permitted == true
 	plan.impact_classification == "scoped_impact"
+	count(plan.unresolved_dependencies) == 0
 	checks := {c | some c in plan.required_checks}
 	checks == {"typecheck", "architecture_check", "unit_tests", "build"}
+}
+
+test_tsconfig_src_triggers_typecheck_architecture_unit_tests_and_build if {
+	plan := verification.plan with input as base_input(["tsconfig.src.json"])
+	plan.permitted == true
+	plan.impact_classification == "scoped_impact"
+	count(plan.unresolved_dependencies) == 0
+	checks := {c | some c in plan.required_checks}
+	checks == {"typecheck", "architecture_check", "unit_tests", "build"}
+}
+
+test_tsconfig_sim_triggers_typecheck_architecture_unit_tests_and_build if {
+	plan := verification.plan with input as base_input(["tsconfig.sim.json"])
+	plan.permitted == true
+	plan.impact_classification == "scoped_impact"
+	count(plan.unresolved_dependencies) == 0
+	checks := {c | some c in plan.required_checks}
+	checks == {"typecheck", "architecture_check", "unit_tests", "build"}
+}
+
+test_sim_globals_dts_triggers_typecheck_architecture_and_unit_tests if {
+	plan := verification.plan with input as base_input(["engineering/sim-globals.d.ts"])
+	plan.permitted == true
+	plan.impact_classification == "scoped_impact"
+	count(plan.unresolved_dependencies) == 0
+	checks := {c | some c in plan.required_checks}
+	checks == {"typecheck", "architecture_check", "unit_tests"}
 }
 
 # Scenario 12a: Unknown static dependency records uncertainty and falls back safely

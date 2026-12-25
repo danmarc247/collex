@@ -1,7 +1,7 @@
 /** Offers lower graphics quality when the game stays slow. It only asks; the player decides. */
 import type { TierName } from '../../engine/quality';
 import { createSlowFrames } from '../../engine/slowFrames';
-import type { HudState } from '../hud/state';
+import type { HudState } from '../contracts/hudState';
 
 /** Survives a reload of the tab, so one session is asked once. */
 const ASKED_KEY = 'collex:slow-notice';

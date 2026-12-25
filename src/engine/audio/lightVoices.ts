@@ -57,7 +57,15 @@ export class LightVoices {
     this.lastLightTick = -1;
     for (const v of this.lightVoices) this.releaseLight(v);
   }
-  update(listener: ListenerState, dt: number, now: number): void {
+  update(listener: ListenerState, dt: number, now: number, muted = false): void {
+    if (muted) {
+      for (const v of this.lightVoices) {
+        v.buzz.gain.setTargetAtTime(0, now, 0.04);
+        v.crackle.gain.setTargetAtTime(0, now, 0.04);
+      }
+      this.lastLightTick = listener.tick;
+      return;
+    }
     this.lightTimer += dt;
     if (this.lightTimer >= T.lightReassign) {
       this.lightTimer = 0;

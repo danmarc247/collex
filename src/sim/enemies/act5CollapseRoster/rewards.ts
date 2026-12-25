@@ -7,7 +7,7 @@ import {
   type Act5FinaleBossId,
   type Act5RewardProfileId,
   type Act5ZoneBossId,
-} from './ids';
+} from './constants';
 import {
   ACT5_RELIC_CATALOG,
   ACT5_REWARD_PROFILES,

@@ -1,4 +1,11 @@
-import { type Act2BossPatternId, type BossPatternId, type BossPhase, TILESET_ECOLOGIES } from '../../enemies';
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
+import {
+  type Act2BossPatternId,
+  type BossPatternId,
+  type BossPhase,
+  type Sector2ZoneId,
+  TILESET_ECOLOGIES,
+} from '../../enemies';
 
 /** The entity's own id; the bits above it hold the world and would break determinism. */
 export const ENTITY_ID_MASK = 0xfffff;
@@ -10,8 +17,11 @@ export const BOSS_PHASE_SHIFT_INVULN_TICKS = 48;
 export const BOSS_SPAWN_AHEAD_MIN_M = 6;
 export const BOSS_SPAWN_AHEAD_MAX_M = 8;
 
-export const SECTOR1_ZONE_BOSS_IDS = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'] as const;
+export const SECTOR1_ZONE_BOSS_IDS = SECTOR_CATALOG[1].zoneTilesets;
 export type Sector1ZoneBossId = (typeof SECTOR1_ZONE_BOSS_IDS)[number];
+
+export const DEFAULT_SECTOR1_ZONE_BOSS_ID: Sector1ZoneBossId = SECTOR1_ZONE_BOSS_IDS[0];
+export const DEFAULT_SECTOR2_ZONE_ID: Sector2ZoneId = SECTOR_CATALOG[2].zoneTilesets[0];
 
 export interface Sector1ZoneBossSpec {
   readonly zoneId: Sector1ZoneBossId;
@@ -100,7 +110,7 @@ export const ACT2_TO_BASE_BOSS_PATTERN: Readonly<Record<Act2BossPatternId, BossP
 };
 
 export function isSector1ZoneBossId(value: string | undefined | null): value is Sector1ZoneBossId {
-  return value === 'corroded_noir' || value === 'subdeck_media' || value === 'cyanotype_vault';
+  return typeof value === 'string' && (SECTOR1_ZONE_BOSS_IDS as readonly string[]).includes(value);
 }
 
 export function getSector1ZoneBossSpec(zoneId: Sector1ZoneBossId): Sector1ZoneBossSpec {

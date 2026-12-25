@@ -1,6 +1,5 @@
 import { clear, get, setMany } from 'idb-keyval';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createCharacterSession } from '../../src/game/characterSession';
 import {
   createCharacterInSlot,
   createEmptyRoster,
@@ -9,9 +8,10 @@ import {
   saveAccountLedger,
   saveRoster,
   selectActiveSlot,
-} from '../../src/game/rosterStorage';
-import { exportSaveBackup, importSaveBackup } from '../../src/game/saveBackup';
+} from '../../src/game/contracts/rosterStorage';
+import { createCharacterSession } from '../../src/game/game/characterSession';
 import { loadRawSave, loadStory, saveKeyForSlot, storeSaveForSlot, storeStory } from '../../src/game/storage';
+import { exportSaveBackup, importSaveBackup } from '../../src/game/storage/saveBackup';
 import { createRng } from '../../src/sim/core';
 import { createSim, destroySim } from '../../src/sim/create';
 import { generateItem } from '../../src/sim/items';

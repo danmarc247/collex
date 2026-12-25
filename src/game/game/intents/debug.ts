@@ -6,8 +6,8 @@ import type { Command } from '../../../sim/world/actions';
 import type { Sim } from '../../../sim/world/sim';
 import type { CameraRig } from '../../camera';
 import type { CollapseController } from '../../collapse';
+import type { DebugAction } from '../../contracts/hudState';
 import type { Flow } from '../../flow';
-import type { DebugAction } from '../../hud/state';
 import type { HeroPosition } from '../heroPosition';
 
 export interface DebugIntent {

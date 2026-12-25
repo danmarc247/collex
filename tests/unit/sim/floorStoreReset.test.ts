@@ -11,7 +11,7 @@ import {
   registerLiveBoss,
 } from '../../../src/sim/systems/bossChoreography';
 import { getWorldBossStore } from '../../../src/sim/systems/bossChoreography/state';
-import { getChassisCombatState } from '../../../src/sim/systems/combat/chassis';
+import { getChassisCombatState } from '../../../src/sim/systems/combat/combatModifiers';
 import { enterLevel, loadLevel } from '../../../src/sim/systems/flowState';
 import { Enemy } from '../../../src/sim/world/traits';
 import { actions, refSim, run, spawn } from './helpers';

@@ -7,7 +7,7 @@ import {
   type Act2CapstoneBossId,
   type Act2EnemyKind,
   type Act2ZoneBossId,
-} from './ids';
+} from './constants';
 
 export type Act2BossPhase = 1 | 2 | 3;
 
@@ -363,3 +363,8 @@ export const ACT2_CAPSTONE_BOSS_SPEC: Act2CapstoneBossSpec = {
     },
   },
 };
+
+/** Resolves any Sector II zone or capstone boss ID, canonical alias, or zone ID to its Sector II spec ID. */
+export function resolveAct2BossId(key: string): Act2ZoneBossId | Act2CapstoneBossId | undefined {
+  return ACT2_BOSS_ID_ALIASES[key.trim().toLowerCase()];
+}

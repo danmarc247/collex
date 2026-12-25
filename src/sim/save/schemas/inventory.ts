@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import {
+  collectItemTreeIds,
   INVENTORY_CAPACITY,
   type InventoryState,
   ITEM_SLOTS,
-  type Item,
   ItemSchema,
   MAX_STIMS,
 } from '../../items';
@@ -12,17 +12,12 @@ import { RECOVERY_CAPACITY } from '../../items/types';
 /** A whole number from 0 up. */
 export const Count = z.number().int().min(0);
 
-function allIds(inv: InventoryState): number[] {
+/** Collects all item and socketed gem IDs across recovery, bag, and equipped slots. */
+export function collectInventoryIds(inv: Pick<InventoryState, 'recovery' | 'items' | 'equipped'>): number[] {
   const ids: number[] = [];
-  const add = (it: Item | null) => {
-    if (!it) return;
-    ids.push(it.id);
-    add(it.sockets?.lens ?? null);
-    add(it.sockets?.cue ?? null);
-  };
-  for (const it of inv.recovery ?? []) add(it);
-  for (const it of inv.items) add(it);
-  for (const slot of ITEM_SLOTS) add(inv.equipped[slot]);
+  for (const it of inv.recovery ?? []) collectItemTreeIds(it, ids);
+  for (const it of inv.items) collectItemTreeIds(it, ids);
+  for (const slot of ITEM_SLOTS) collectItemTreeIds(inv.equipped[slot], ids);
   return ids;
 }
 
@@ -48,7 +43,7 @@ export const InventorySchema: z.ZodType<InventoryState> = z
   })
   .refine(
     (inv) => {
-      const ids = allIds(inv);
+      const ids = collectInventoryIds(inv);
       return new Set(ids).size === ids.length && ids.every((id) => id < inv.nextId);
     },
     { error: 'item ids must be unique and below nextId' },

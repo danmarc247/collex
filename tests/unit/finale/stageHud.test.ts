@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { finaleStage } from '../../../src/game/finale/stageHud';
+import { finaleStage } from '../../../src/game/finale';
 import type { HudState } from '../../../src/game/hud/state';
 import { placeName } from '../../../src/sim/level/place';
 

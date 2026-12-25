@@ -2,7 +2,7 @@
  * The owner's soundtrack: one loop per slot, and which slot the game is in.
  * `CUSTOM_MUSIC.md` lists the same slots for the person who adds the files.
  */
-import { SECTORS, type TilesetId } from './view/level/tilesets';
+import { SECTORS, type TilesetId } from '../shared/tilesets';
 
 const hubs = new Map(SECTORS.map((sector) => [sector.hub, `hub_${sector.sector}`]));
 const zones = new Set(

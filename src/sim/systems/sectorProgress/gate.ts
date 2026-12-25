@@ -1,62 +1,74 @@
-/** When the gate to Outpost II opens, and which outposts can be reached. */
+/** Gate resolution, remaining-zone collection, and unlocked-hub calculation. */
 import type { HubId } from '../../level/hubs/types';
-import type { ZoneProgress } from './types';
-import {
-  OUTPOST_1_HUB_ID,
-  OUTPOST_2_HUB_ID,
-  type Outpost2GateState,
-  SECTOR1_ZONE_IDS,
-  type Sector1ZoneId,
-} from './zones.data';
+import type { OutpostGateState, SectorProgressConfig, SectorProgressStateBase, ZoneProgress } from './types';
 
-export function areAllSector1ZonesCleared(zones: Readonly<Record<Sector1ZoneId, ZoneProgress>>): boolean {
-  return SECTOR1_ZONE_IDS.every((id) => zones[id].status === 'cleared');
+export function isZoneEntryCleared(entry: ZoneProgress, requireBossDefeated: boolean): boolean {
+  return requireBossDefeated ? entry.status === 'cleared' && entry.bossDefeated : entry.status === 'cleared';
 }
 
-export function collectRemainingSector1ZoneIds(
-  zones: Readonly<Record<Sector1ZoneId, ZoneProgress>>,
-): Sector1ZoneId[] {
-  const remaining: Sector1ZoneId[] = [];
-  for (const id of SECTOR1_ZONE_IDS) {
-    if (zones[id].status !== 'cleared') {
+export function areAllZonesCleared<Z extends string, H extends HubId, S extends SectorProgressStateBase<Z>>(
+  config: SectorProgressConfig<Z, H, S>,
+  zones: Readonly<Record<Z, ZoneProgress>>,
+): boolean {
+  return config.zoneIds.every((id) => isZoneEntryCleared(zones[id], config.requireBossDefeatedForClearance));
+}
+
+export function collectRemainingZoneIds<
+  Z extends string,
+  H extends HubId,
+  S extends SectorProgressStateBase<Z>,
+>(config: SectorProgressConfig<Z, H, S>, zones: Readonly<Record<Z, ZoneProgress>>): Z[] {
+  const remaining: Z[] = [];
+  for (const id of config.zoneIds) {
+    if (!isZoneEntryCleared(zones[id], config.requireBossDefeatedForClearance)) {
       remaining.push(id);
     }
   }
   return remaining;
 }
 
-export function buildUnlockedHubs(existing: readonly HubId[], outpost2Authorized: boolean): HubId[] {
-  const unlocked = new Set<HubId>([OUTPOST_1_HUB_ID]);
+export function buildUnlockedHubs<Z extends string, H extends HubId, S extends SectorProgressStateBase<Z>>(
+  config: SectorProgressConfig<Z, H, S>,
+  existing: readonly HubId[],
+  entryAuthorized: boolean,
+  nextHubAuthorized: boolean,
+): HubId[] {
+  const unlocked = new Set<HubId>(config.baseHubs);
+  const entryHubId = config.entryHub?.hubId;
   for (const hub of existing) {
-    if (hub !== OUTPOST_2_HUB_ID) {
+    if (hub !== config.nextHubId && hub !== entryHubId) {
       unlocked.add(hub);
     }
   }
-  if (outpost2Authorized) {
-    unlocked.add(OUTPOST_2_HUB_ID);
+  if (entryHubId && (entryAuthorized || nextHubAuthorized)) {
+    unlocked.add(entryHubId);
+  }
+  if (nextHubAuthorized) {
+    unlocked.add(config.nextHubId);
   }
   return Array.from(unlocked);
 }
 
-export function resolveOutpost2Gate(
-  zones: Readonly<Record<Sector1ZoneId, ZoneProgress>>,
-  krollTransitAuthorized: boolean,
+export function resolveOutpostGate<Z extends string, H extends HubId, S extends SectorProgressStateBase<Z>>(
+  config: SectorProgressConfig<Z, H, S>,
+  zones: Readonly<Record<Z, ZoneProgress>>,
+  transitAuthorized: boolean,
   telemetrySealSigned: boolean,
-): { readonly outpost2GateState: Outpost2GateState; readonly canAccessOutpost2: boolean } {
-  if (!areAllSector1ZonesCleared(zones)) {
+): { readonly gateState: OutpostGateState; readonly canAccessNextHub: boolean } {
+  if (!areAllZonesCleared(config, zones)) {
     return {
-      outpost2GateState: 'locked_zones',
-      canAccessOutpost2: false,
+      gateState: 'locked_zones',
+      canAccessNextHub: false,
     };
   }
-  if (krollTransitAuthorized && telemetrySealSigned) {
+  if (transitAuthorized && telemetrySealSigned) {
     return {
-      outpost2GateState: 'authorized_open',
-      canAccessOutpost2: true,
+      gateState: 'authorized_open',
+      canAccessNextHub: true,
     };
   }
   return {
-    outpost2GateState: 'awaiting_exit_lore',
-    canAccessOutpost2: false,
+    gateState: 'awaiting_exit_lore',
+    canAccessNextHub: false,
   };
 }

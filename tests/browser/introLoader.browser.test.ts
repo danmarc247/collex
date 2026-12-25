@@ -1,7 +1,7 @@
 /** The intro loader in a real DOM (openspec/specs/boot-and-loader). */
 import { afterEach, expect, test, vi } from 'vitest';
 import { BUILD_LABEL } from '../../src/build';
-import { type IntroLoader, startIntroLoader } from '../../src/game/hud/introLoader';
+import { type IntroLoader, startIntroLoader } from '../../src/game/overlays/introLoader';
 
 let loader: IntroLoader | undefined;
 afterEach(() => {

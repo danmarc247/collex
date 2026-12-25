@@ -6,9 +6,21 @@ import {
   type SectorProgressSave,
 } from '../../systems/saveBridges/types';
 
+export const MAX_SECTOR1_KEY_LENGTH = 64;
+export const MAX_SECTOR1_ENTRIES = 32;
+
+const FloorCheckpointsSaveSchema = z
+  .record(z.string().min(1).max(MAX_SECTOR1_KEY_LENGTH), z.number().int().min(0))
+  .refine((cp) => Object.keys(cp).length <= MAX_SECTOR1_ENTRIES, {
+    error: `floorCheckpoints must have at most ${MAX_SECTOR1_ENTRIES} entries`,
+  });
+
 const CompactSectorProgressSaveSchema = z.object({
-  clearedZones: z.array(z.string().min(1)).default(() => []),
-  floorCheckpoints: z.record(z.string().min(1), z.number().int().min(0)).default(() => ({})),
+  clearedZones: z
+    .array(z.string().min(1).max(MAX_SECTOR1_KEY_LENGTH))
+    .max(MAX_SECTOR1_ENTRIES)
+    .default(() => []),
+  floorCheckpoints: FloorCheckpointsSaveSchema.default(() => ({})),
   outpost2GateState: z.enum(OUTPOST2_GATE_STATES).default('locked_zones'),
   krollTransitAuthorized: z.boolean().default(false),
   telemetrySealSigned: z.boolean().default(false),
@@ -30,7 +42,7 @@ export const SectorProgressSaveSchema: z.ZodType<SectorProgressSave> = z.unknown
       return z.NEVER;
     }
     if (obj.floorCheckpoints !== undefined) {
-      const cpCheck = z.record(z.string().min(1), z.number().int().min(0)).safeParse(obj.floorCheckpoints);
+      const cpCheck = FloorCheckpointsSaveSchema.safeParse(obj.floorCheckpoints);
       if (!cpCheck.success) {
         for (const issue of cpCheck.error.issues) {
           ctx.addIssue({ code: 'custom', message: issue.message, path: ['floorCheckpoints', ...issue.path] });

@@ -23,12 +23,10 @@ import {
   SURVIVAL_PASSIVE_IDS,
   type SurvivalPassiveId,
 } from '../../sim/systems';
-import { createArmorChip } from './armorChip';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createStatusAnnouncer } from './liveRegion';
 import type { Sector2HazardHudState } from './state';
-import { AILMENT_ACCENT_COLOR, PASSIVE_ACCENT_COLOR } from './statusChipColors';
-import { clampPct, formatAmount, formatSeconds, safeNonNeg } from './statusChipFormat';
+import * as vitals from './vitalReadouts';
 
 export const AILMENT_CHIP_ORDER: readonly AilmentId[] = AILMENT_IDS;
 
@@ -175,7 +173,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     });
     setStyle(barFill, 'height', '100%');
     setStyle(barFill, 'width', '0%');
-    setStyle(barFill, 'background', AILMENT_ACCENT_COLOR[id]);
+    setStyle(barFill, 'background', vitals.AILMENT_ACCENT_COLOR[id]);
     setStyle(barFill, 'border-radius', '0');
 
     const barTrack = h('div', { class: 'status-chip-bar', 'aria-hidden': 'true' }, barFill);
@@ -214,7 +212,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     ailmentsRow.append(chipEl);
   }
 
-  const armorChip = createArmorChip();
+  const armorChip = vitals.createArmorChip();
   ailmentsRow.append(armorChip.el);
 
   const passivesRow = h('div', {
@@ -357,14 +355,14 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       const slot = ailments?.[id];
 
       const active = Boolean(slot?.active);
-      const buildupVal = safeNonNeg(slot?.buildup);
+      const buildupVal = vitals.safeNonNeg(slot?.buildup);
       const threshold = slot ? readAilmentThreshold(slot, id) : AILMENT_DEFS[id].threshold;
-      const buildupPct = clampPct((buildupVal / threshold) * 100);
+      const buildupPct = vitals.clampPct((buildupVal / threshold) * 100);
       const stacksVal = active
-        ? Math.min(AILMENT_DEFS[id].maxStacks, Math.floor(safeNonNeg(slot?.stacks)))
+        ? Math.min(AILMENT_DEFS[id].maxStacks, Math.floor(vitals.safeNonNeg(slot?.stacks)))
         : 0;
-      const remainingSteps = active ? Math.floor(safeNonNeg(slot?.remainingSteps)) : 0;
-      const immunitySteps = Math.floor(safeNonNeg(slot?.immunitySteps));
+      const remainingSteps = active ? Math.floor(vitals.safeNonNeg(slot?.remainingSteps)) : 0;
+      const immunitySteps = Math.floor(vitals.safeNonNeg(slot?.immunitySteps));
       const isImmune = immunitySteps > 0;
       const show = active || buildupVal > 0 || isImmune;
 
@@ -383,7 +381,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       setAttr(ref.root, 'data-remaining-steps', String(remainingSteps));
       setAttr(ref.root, 'data-immunity-steps', String(immunitySteps));
 
-      const accent = AILMENT_ACCENT_COLOR[id];
+      const accent = vitals.AILMENT_ACCENT_COLOR[id];
 
       if (active) {
         setText(ref.glyph, id === 'burn' ? '●' : id === 'poison' ? '■' : '▲');
@@ -429,10 +427,10 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       }
 
       if (active && remainingSteps > 0) {
-        setText(ref.timer, formatSeconds(remainingSteps));
+        setText(ref.timer, vitals.formatSeconds(remainingSteps));
         setHidden(ref.timer, false);
       } else if (!active && isImmune) {
-        setText(ref.timer, formatSeconds(immunitySteps));
+        setText(ref.timer, vitals.formatSeconds(immunitySteps));
         setHidden(ref.timer, false);
       } else {
         setText(ref.timer, '');
@@ -446,9 +444,9 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       if (buildupVal > 0 && !active) {
         barPct = buildupPct;
       } else if (active) {
-        barPct = clampPct((remainingSteps / AILMENT_DEFS[id].durationSteps) * 100);
+        barPct = vitals.clampPct((remainingSteps / AILMENT_DEFS[id].durationSteps) * 100);
       } else if (isImmune) {
-        barPct = clampPct((immunitySteps / AILMENT_DEFS[id].immunitySteps) * 100);
+        barPct = vitals.clampPct((immunitySteps / AILMENT_DEFS[id].immunitySteps) * 100);
         barColor = 'var(--ui-ink-soft)';
       }
       setStyle(ref.barFill, 'width', `${barPct}%`);
@@ -463,17 +461,17 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
   const updatePassives = (passives: StatusPassivesInput, anyAilmentPressure: boolean): void => {
     let anyUnlocked = false;
     const hasSiphon = Boolean(passives?.unlocked?.kinetic_siphon);
-    const capShield = safeNonNeg(passives?.capacitorShield);
-    const overShield = safeNonNeg(passives?.overShield);
-    const carapaceStacks = Math.floor(safeNonNeg(passives?.carapaceStacks));
-    const evadeSteps = Math.floor(safeNonNeg(passives?.evadePhaseSteps));
+    const capShield = vitals.safeNonNeg(passives?.capacitorShield);
+    const overShield = vitals.safeNonNeg(passives?.overShield);
+    const carapaceStacks = Math.floor(vitals.safeNonNeg(passives?.carapaceStacks));
+    const evadeSteps = Math.floor(vitals.safeNonNeg(passives?.evadePhaseSteps));
     const evadeDeflect = Boolean(passives?.evadeDeflectReady);
     const adrenalineActive = Boolean(passives?.adrenalineActive);
 
     for (const id of PASSIVE_CHIP_ORDER) {
       const ref = passiveRefs[id];
       const unlocked = Boolean(passives?.unlocked?.[id]);
-      const cdSteps = unlocked ? Math.floor(safeNonNeg(passives?.cooldowns?.[id])) : 0;
+      const cdSteps = unlocked ? Math.floor(vitals.safeNonNeg(passives?.cooldowns?.[id])) : 0;
       const onCooldown = cdSteps > 0;
 
       if (unlocked) anyUnlocked = true;
@@ -486,7 +484,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
           case 'emergency_capacitor':
             if (capShield > 0 && (!hasSiphon || onCooldown)) {
               active = true;
-              detailText = `SHD ${formatAmount(capShield)}`;
+              detailText = `SHD ${vitals.formatAmount(capShield)}`;
             }
             break;
           case 'reactive_carapace':
@@ -498,7 +496,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
           case 'kinetic_siphon':
             if (capShield > 0) {
               active = true;
-              detailText = `SHD ${formatAmount(capShield)}`;
+              detailText = `SHD ${vitals.formatAmount(capShield)}`;
             }
             break;
           case 'thermal_grounding':
@@ -510,7 +508,9 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
           case 'evade_phase':
             if (evadeSteps > 0) {
               active = true;
-              detailText = evadeDeflect ? `DEF ${formatSeconds(evadeSteps)}` : formatSeconds(evadeSteps);
+              detailText = evadeDeflect
+                ? `DEF ${vitals.formatSeconds(evadeSteps)}`
+                : vitals.formatSeconds(evadeSteps);
             }
             break;
           case 'adrenaline_surge':
@@ -525,7 +525,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
           case 'reinforced_bulkhead':
             if (overShield > 0) {
               active = true;
-              detailText = `OVR ${formatAmount(overShield)}`;
+              detailText = `OVR ${vitals.formatAmount(overShield)}`;
             }
             break;
         }
@@ -539,7 +539,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       setAttr(ref.root, 'data-cooldown', onCooldown ? 'true' : 'false');
       setAttr(ref.root, 'data-cooldown-steps', String(cdSteps));
 
-      const accent = PASSIVE_ACCENT_COLOR[id];
+      const accent = vitals.PASSIVE_ACCENT_COLOR[id];
       if (active) {
         setText(ref.glyph, '●');
         setStyle(ref.glyph, 'color', accent);
@@ -572,7 +572,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       }
 
       if (onCooldown) {
-        setText(ref.cooldown, `CD ${formatSeconds(cdSteps)}`);
+        setText(ref.cooldown, `CD ${vitals.formatSeconds(cdSteps)}`);
         setHidden(ref.cooldown, false);
       } else {
         setText(ref.cooldown, '');
@@ -610,7 +610,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
             : sector2.ferrofluidSurgePhase === 'receding'
               ? 'SURGE RECEDING'
               : 'SURGE EBB';
-      const surgePct = clampPct(
+      const surgePct = vitals.clampPct(
         (Number.isFinite(sector2.ferrofluidSurgeLevel) ? sector2.ferrofluidSurgeLevel : 0) * 100,
       );
       const accent =
@@ -625,7 +625,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     }
 
     const speedMult = Number.isFinite(sector2.speedMultiplier) ? Math.max(0, sector2.speedMultiplier) : 1;
-    const speedPct = clampPct(speedMult * 100);
+    const speedPct = vitals.clampPct(speedMult * 100);
     const slowed = speedPct < 100;
     anyShown = true;
     setHidden(viscosityChip.root, false);
@@ -638,7 +638,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     setStyle(viscosityChip.code, 'color', slowed ? 'var(--ui-accent-warn)' : 'var(--ui-ink)');
     setStyle(viscosityChip.root, 'border-color', slowed ? 'var(--ui-accent-warn)' : 'var(--ui-border-mid)');
 
-    const resonancePct = clampPct(
+    const resonancePct = vitals.clampPct(
       (Number.isFinite(sector2.resonanceIntensity) ? sector2.resonanceIntensity : 0) * 100,
     );
     const showLandmark = sector2.inLandmarkShield || resonancePct > 5;
@@ -647,7 +647,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     if (showLandmark) {
       anyShown = true;
       if (sector2.inLandmarkShield) {
-        const shieldPct = clampPct(
+        const shieldPct = vitals.clampPct(
           (Number.isFinite(sector2.landmarkShieldPct) ? sector2.landmarkShieldPct : 0) * 100,
         );
         setText(landmarkChip.code, 'BAFFLE');

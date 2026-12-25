@@ -1,5 +1,5 @@
 /** Ranges, caps and intervals of the copy from the simulation to the HUD. */
-import { MAX_NAMEPLATE_RANGE_M } from '../hud/floats';
+import { MAX_NAMEPLATE_RANGE_M } from '../contracts/floats';
 
 export const HUD_SYNC = {
   /** Enemies and drops farther than this from the player are left off the minimap, metres. */

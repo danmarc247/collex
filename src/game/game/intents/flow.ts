@@ -12,14 +12,14 @@ import {
 } from '../../../sim/systems';
 import type { Command } from '../../../sim/world/actions';
 import type { Sim } from '../../../sim/world/sim';
-import { type CharacterSession, reloadAndStart } from '../../characterSession';
 import { DEBUG_SLOT_ID } from '../../contracts/debugAccess';
+import type { HudIntents } from '../../contracts/hudState';
 import { activeReview } from '../../contracts/reviews';
+import { getActiveSlot, loadRoster } from '../../contracts/rosterStorage';
 import { zoneLabel } from '../../deployZone';
 import type { Flow } from '../../flow';
-import type { HudIntents } from '../../hud/state';
 import { placeLabel } from '../../placeLabel';
-import { getActiveSlot, loadRoster } from '../../rosterStorage';
+import { type CharacterSession, reloadAndStart } from '../characterSession';
 import type { LevelViews } from '../levelViews';
 import type { Saving } from '../saving';
 

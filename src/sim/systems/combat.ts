@@ -1,7 +1,7 @@
 import { Enemy } from '../world/traits';
 import { registerAilmentCombatHooks } from './ailmentCombos';
-import { checkBossPhase } from './combat/bossPhase';
-import { bossEventIds, killEnemy } from './combat/death';
+import { bossEventIds, checkBossPhase } from './combat/combatModifiers';
+import { killEnemy } from './combat/death';
 import { getEnemyLiveState } from './combat/enemyState';
 import { wakePack } from './combat/spawn';
 import { sectorIdentity } from './combatHooks';
@@ -27,9 +27,10 @@ export { applyCombatAilmentToEnemy } from './combat/ailments';
 export {
   ARMOR_SHRED_FACTOR,
   applyPlayerArmorShred,
+  eventName,
   getPlayerArmorShredSteps,
   stepPlayerArmorShred,
-} from './combat/armorShred';
+} from './combat/combatModifiers';
 export { corpseStep, killEnemy } from './combat/death';
 export { damageEnemy } from './combat/enemyDamage';
 export {
@@ -39,7 +40,6 @@ export {
   getEnemyLiveState,
   setEnemyLiveState,
 } from './combat/enemyState';
-export { eventName } from './combat/eventName';
 export {
   type HurtPlayerOpts,
   hurtPlayer,

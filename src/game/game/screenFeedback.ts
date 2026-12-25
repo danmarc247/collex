@@ -5,7 +5,7 @@ import { observeElite } from '../../sim/observations';
 import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
-import { applyFeedback, feedbackFor } from '../feedback';
+import { applyFeedback, feedbackFor } from '../contracts/feedback';
 import { createFlashLimiter, type FlashLimiter } from '../flashLimiter';
 
 export interface ScreenFeedback {

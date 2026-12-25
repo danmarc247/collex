@@ -4,14 +4,14 @@ import { db } from '../fixtures/idbMemory';
 
 vi.mock('idb-keyval', async () => (await import('../fixtures/idbMemory')).idbKeyval);
 
-import { type CharacterSession, persistCharacter } from '../../../src/game/characterSession';
 import {
   createCharacterInSlot,
   createEmptyRoster,
   deleteCharacterSlot,
   loadRoster,
   saveRoster,
-} from '../../../src/game/rosterStorage';
+} from '../../../src/game/contracts/rosterStorage';
+import { type CharacterSession, persistCharacter } from '../../../src/game/game/characterSession';
 import * as here from '../../../src/game/storage';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';

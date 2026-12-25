@@ -13,7 +13,8 @@ test('radar exit and both map keys share the same paths and localized station na
   const host = document.createElement('div');
   host.className = 'hud';
   document.body.append(host);
-  const mm = createMinimap();
+  let nowMs = 0;
+  const mm = createMinimap({ now: () => nowMs });
   host.append(mm.el);
   const atlas = createWorldMap();
   host.append(atlas.dialog.el);
@@ -39,7 +40,7 @@ test('radar exit and both map keys share the same paths and localized station na
         );
       }
     }
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    nowMs += 60;
     const next = { ...s, depth: 0 };
     mm.update(next);
     atlas.update(next);

@@ -16,6 +16,7 @@ export const ROSTER_SCHEMA_VERSION = 1;
 export const DEFAULT_CHARACTER_CALLSIGN = 'K-04';
 export const DEFAULT_CHASSIS_PROFILE: ChassisProfileId = 'vanguard_breacher';
 export const MAX_CALLSIGN_LENGTH = 24;
+export const MAX_UNLOCKED_CODEX_IDS = 512;
 
 export interface RosterStorageLike {
   getItem(key: string): string | null;
@@ -116,7 +117,7 @@ export const SharedAccountLedgerSchema: z.ZodType<SharedAccountLedger> = z.objec
   sharedScrip: z.number().int().min(0),
   sharedTape: z.number().int().min(0),
   sharedRedactions: z.number().int().min(0),
-  unlockedCodexIds: z.array(z.string().trim().min(1).max(128)),
+  unlockedCodexIds: z.array(z.string().trim().min(1).max(128)).max(MAX_UNLOCKED_CODEX_IDS),
 });
 
 const RosterBackupSchema = z.object({
@@ -531,6 +532,7 @@ function normalizeAccountLedger(ledger: SharedAccountLedger): SharedAccountLedge
   const seen = new Set<string>();
   const unlockedCodexIds: string[] = [];
   for (const rawId of ledger.unlockedCodexIds) {
+    if (unlockedCodexIds.length >= MAX_UNLOCKED_CODEX_IDS) break;
     const trimmed = rawId.trim().slice(0, 128);
     if (trimmed.length > 0 && !seen.has(trimmed)) {
       seen.add(trimmed);

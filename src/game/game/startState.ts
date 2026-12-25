@@ -5,10 +5,10 @@ import { prepareReview } from './reviewStart';
 import { parseSave } from '../../sim/save';
 import { applyFoundryVariant, setActiveChassisProfile } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
-import { type CharacterSession, createCharacterSession } from '../characterSession';
+import { getActiveSlot, loadRoster } from '../contracts/rosterStorage';
 import { startLocalSession } from '../contracts/simTransport';
 import { jumpToZone } from '../deployZone';
-import { getActiveSlot, loadRoster } from '../rosterStorage';
+import { type CharacterSession, createCharacterSession } from './characterSession';
 import { paintDuration } from './paintDecay';
 import type { GameOptions } from './types';
 

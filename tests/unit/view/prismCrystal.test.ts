@@ -12,7 +12,7 @@ import {
   type SurfaceMaps,
 } from '../../../src/engine/assets/loader';
 import { SURFACES } from '../../../src/engine/assets/manifest';
-import type { Vec2Node } from '../../../src/engine/fx/tsl';
+import type { Vec2Node } from '../../../src/engine/fx';
 import { createFloorMaterial } from '../../../src/game/view/level/floor/floorMaterial';
 import { floorMeanColor, TILESET_FLOOR } from '../../../src/game/view/level/floor/floorSurfaces';
 import type { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';

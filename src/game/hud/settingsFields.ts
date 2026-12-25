@@ -1,5 +1,5 @@
+import { resolveSkinId } from '../contracts/skinRegistry';
 import { setStyle, setText } from './dom';
-import { resolveSkinId } from './skinRegistry';
 import type { Settings } from './state';
 
 export function clamp(v: number, min: number, max: number): number {

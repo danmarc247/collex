@@ -126,9 +126,9 @@ export function createGlowDecals(
     const along = corner.y.mul(len).sub(len.mul(0.22));
     const xz = P.add(perp.mul(across)).add(dir.mul(along));
     mat.positionNode = vec3(xz.x, 0.03, xz.y);
-    const wob = mx_noise_float(vec3(positionWorld.x.mul(2.5), positionWorld.z.mul(2.5), u.time.mul(1.7))).mul(
-      0.35,
-    );
+    const wob = mx_noise_float(vec3(positionWorld.x.mul(2.5), positionWorld.z.mul(2.5), u.time.mul(1.7)))
+      .mul(0.35)
+      .mul(float(1).sub(u.waterStill));
     const ax = corner.x.mul(2).add(wob).abs();
     const shapeAcross = float(1).sub(ax).max(0).pow(2.2);
     const shapeAlong = smoothstep(0.0, 0.18, corner.y).mul(smoothstep(1.0, 0.25, corner.y));

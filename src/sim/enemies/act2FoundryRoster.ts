@@ -22,7 +22,6 @@ export {
   type Act2AffixCategory,
   type Act2AffixDef,
 } from './act2FoundryRoster/affixes.data';
-export { resolveAct2BossId } from './act2FoundryRoster/bosses';
 export {
   ACT2_BOSS_PHASE_THRESHOLDS,
   ACT2_BOSS_STAT_BOUNDS,
@@ -37,13 +36,8 @@ export {
   type Act2CapstoneArenaHazard,
   type Act2CapstoneBossSpec,
   type Act2ZoneBossSpec,
+  resolveAct2BossId,
 } from './act2FoundryRoster/bosses.data';
-export {
-  ACT2_ENEMY_ROSTER,
-  ACT2_ENEMY_STAT_BOUNDS,
-  type Act2EnemyArchetypeDef,
-  type Act2EnemyMechanicProfile,
-} from './act2FoundryRoster/enemies.data';
 export {
   ACT2_AFFIX_IDS,
   ACT2_CAPSTONE_BOSS_ID,
@@ -56,7 +50,13 @@ export {
   type Act2RewardProfileId,
   type Act2ZoneBossCanonicalAlias,
   type Act2ZoneBossId,
-} from './act2FoundryRoster/ids';
+} from './act2FoundryRoster/constants';
+export {
+  ACT2_ENEMY_ROSTER,
+  ACT2_ENEMY_STAT_BOUNDS,
+  type Act2EnemyArchetypeDef,
+  type Act2EnemyMechanicProfile,
+} from './act2FoundryRoster/enemies.data';
 export {
   type Act2RolledItemMeta,
   type Act2RolledRewardMetadata,

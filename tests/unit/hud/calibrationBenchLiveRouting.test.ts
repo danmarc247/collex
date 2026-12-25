@@ -1,13 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
-import { createHud, createHudStore, type Hud, type OutpostPanelCallbacks } from '../../../src/game/hud';
-import {
-  applyCalibrationBenchRespec,
-  createHubInteractionRouter,
-} from '../../../src/game/hud/hubInteractionRouter';
-import { createHubShortcutRegistry, type HubShortcutTarget } from '../../../src/game/hud/hubShortcuts';
-import type { HudIntents, HudState } from '../../../src/game/hud/state';
-import { CALIBRATION_BENCH_STYLE_TESTID } from '../../../src/game/hud/stations/calibrationBench';
 import {
   createCharacterInSlot,
   createEmptyRoster,
@@ -15,7 +7,15 @@ import {
   loadRoster,
   type RosterStorageLike,
   saveRoster,
-} from '../../../src/game/rosterStorage';
+} from '../../../src/game/contracts/rosterStorage';
+import {
+  applyCalibrationBenchRespec,
+  createHubInteractionRouter,
+} from '../../../src/game/game/hubInteractionRouter';
+import { createHud, createHudStore, type Hud, type OutpostPanelCallbacks } from '../../../src/game/hud';
+import { createHubShortcutRegistry, type HubShortcutTarget } from '../../../src/game/hud/hubShortcuts';
+import type { HudIntents, HudState } from '../../../src/game/hud/state';
+import { CALIBRATION_BENCH_STYLE_TESTID } from '../../../src/game/hud/stations/calibrationBench';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { StationKind } from '../../../src/sim/level/schema';
 import { step } from '../../../src/sim/step';

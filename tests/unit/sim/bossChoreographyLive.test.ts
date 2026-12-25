@@ -5,6 +5,9 @@ import {
   SECTOR1_PHASE_SHIFT_RING_STYLES,
 } from '../../../src/game/view/fx/bossTelegraphs';
 import { LiveBossTelegraphs } from '../../../src/game/view/fx/liveBossTelegraphs';
+import { SECTOR_CATALOG } from '../../../src/shared/sectorCatalog';
+import { ACT2_CAPSTONE_BOSS_SPEC } from '../../../src/sim/enemies';
+import { bossArchetypeForTileset } from '../../../src/sim/enemies/ecology';
 import { observeWorld } from '../../../src/sim/observations';
 import { step } from '../../../src/sim/step';
 import {
@@ -19,9 +22,11 @@ import {
   getLiveBossState,
   getSector1ZoneBossSpec,
   isBossInvulnerable,
+  isSector1ZoneBossId,
   registerLiveBoss,
   SECTOR1_ZONE_BOSS_IDS,
   type Sector1ZoneBossId,
+  zoneBossSoundId,
 } from '../../../src/sim/systems/bossChoreography';
 import { circleFree } from '../../../src/sim/systems/collide';
 import { damageEnemy, spawnZoneBossAheadOfPlayer } from '../../../src/sim/systems/combat';
@@ -356,4 +361,95 @@ test('live boss sync leaves manual previews alone and clears each departed secto
   state.activeAttackTelegraph = null;
   view.sync(observeWorld(sim));
   expect(calls.slice(5)).toEqual(['first', 'clear first', 'clear second', 'reset rings']);
+});
+
+describe('Catalog-backed boss IDs and external boss sound resolution', () => {
+  test('SECTOR1_ZONE_BOSS_IDS and isSector1ZoneBossId stay aligned with SECTOR_CATALOG[1]', () => {
+    expect(SECTOR1_ZONE_BOSS_IDS).toEqual(SECTOR_CATALOG[1].zoneTilesets);
+    for (const id of SECTOR_CATALOG[1].zoneTilesets) {
+      expect(isSector1ZoneBossId(id)).toBe(true);
+    }
+    expect(isSector1ZoneBossId(SECTOR_CATALOG[2].zoneTilesets[0])).toBe(false);
+    expect(isSector1ZoneBossId(SECTOR_CATALOG[5].finaleTileset)).toBe(false);
+    expect(isSector1ZoneBossId(null)).toBe(false);
+    expect(isSector1ZoneBossId(undefined)).toBe(false);
+    expect(isSector1ZoneBossId('unknown_zone')).toBe(false);
+  });
+
+  test('external boss sound resolution derives from bossArchetype with finale tileset fallback', () => {
+    const finaleTileset = SECTOR_CATALOG[5].finaleTileset;
+    const finaleArchetype = bossArchetypeForTileset(finaleTileset);
+
+    const sim = refSim(7);
+    const bareExternal = spawn(sim, 'understudy', 12, 14, { awake: true });
+    const bareState = registerLiveBoss(sim, bareExternal, { external: true });
+    expect(bareState.bossArchetype).toBe(finaleArchetype);
+    expect(zoneBossSoundId(sim.world, bareExternal)).toBe(finaleArchetype);
+
+    // Clearing bossArchetype on an external boss falls back to the finale archetype
+    bareState.bossArchetype = '';
+    expect(zoneBossSoundId(sim.world, bareExternal)).toBe(finaleArchetype);
+
+    const finaleBoss = spawn(sim, 'understudy', 14, 14, { awake: true });
+    const finaleState = registerLiveBoss(sim, finaleBoss, { zoneId: finaleTileset, external: true });
+    expect(finaleState.bossArchetype).toBe(finaleArchetype);
+    expect(zoneBossSoundId(sim.world, finaleBoss)).toBe(finaleArchetype);
+
+    const customExternal = spawn(sim, 'understudy', 16, 14, { awake: true });
+    const customState = registerLiveBoss(sim, customExternal, {
+      bossArchetype: 'custom_external_sovereign',
+      external: true,
+    });
+    expect(customState.bossArchetype).toBe('custom_external_sovereign');
+    expect(zoneBossSoundId(sim.world, customExternal)).toBe('custom_external_sovereign');
+
+    // Non-external fallback boss uses Sector 1 catalog defaults and has no zone-specific sound id
+    const fallbackBoss = spawn(sim, 'understudy', 10, 14, { awake: true });
+    const fallbackState = registerLiveBoss(sim, fallbackBoss);
+    const defaultS1 = SECTOR_CATALOG[1].zoneTilesets[0];
+    expect(fallbackState).toMatchObject({
+      sector: 1,
+      zoneKnown: false,
+      zoneId: defaultS1,
+      bossArchetype: getSector1ZoneBossSpec(defaultS1).archetype,
+    });
+    expect(zoneBossSoundId(sim.world, fallbackBoss)).toBeUndefined();
+  });
+
+  test('Sector 2 capstone and fallback registration resolve from catalog and capstone spec', () => {
+    const sim = refSim(13);
+    const capstone = spawn(sim, 'understudy', 12, 14, { awake: true });
+    const capState = registerLiveBoss(sim, capstone, { bossArchetype: ACT2_CAPSTONE_BOSS_SPEC.id });
+    expect(capState).toMatchObject({
+      sector: 2,
+      zoneKnown: true,
+      zoneId: SECTOR_CATALOG[1].zoneTilesets[0],
+      isCapstone: true,
+      bossArchetype: ACT2_CAPSTONE_BOSS_SPEC.id,
+      bossName: ACT2_CAPSTONE_BOSS_SPEC.name,
+    });
+
+    const fallbackS2 = spawn(sim, 'understudy', 14, 14, { awake: true });
+    sim.sector2EntityMeta = {
+      ...(sim.sector2EntityMeta ?? {}),
+      [fallbackS2 as number]: {
+        entity: fallbackS2 as number,
+        zoneId: 'unknown_s2_zone' as never,
+        archetypeId: 'foundry_smelter',
+        isBoss: true,
+        isCapstone: false,
+        affixes: [],
+        act2Affixes: [],
+        spawnLevel: 10,
+      },
+    };
+    const s2State = registerLiveBoss(sim, fallbackS2);
+    expect(s2State).toMatchObject({
+      sector: 2,
+      zoneKnown: true,
+      zoneId: SECTOR_CATALOG[1].zoneTilesets[0],
+      sector2ZoneId: SECTOR_CATALOG[2].zoneTilesets[0],
+      isCapstone: false,
+    });
+  });
 });

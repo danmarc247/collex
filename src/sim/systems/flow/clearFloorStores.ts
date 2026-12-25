@@ -1,7 +1,7 @@
 /** What a floor started ends with it. These stores belong to the world and would outlive the entities they name. */
 import { resetEnemyAilments } from '../ailmentCombos';
 import { getWorldBossStore } from '../bossChoreography/state';
-import { getChassisCombatState, VANGUARD_MOMENTUM_DECAY_STEPS } from '../combat/chassis';
+import { getChassisCombatState, VANGUARD_MOMENTUM_DECAY_STEPS } from '../combat/combatModifiers';
 import type { SimInternal } from '../internal';
 
 /** Call it before the new floor registers its own bosses. The ailments of the hero go along. */

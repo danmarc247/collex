@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { loadModules, loadViews } from '../../../src/game/registry';
+import { loadModules, loadViews } from '../../../src/game/boot/registry';
 
 const fail = vi.hoisted(() => ({ audio: false }));
 

@@ -1,7 +1,7 @@
 /** Sector II rare affixes: stat bounds, definitions and name aliases. */
 
 import type { AilmentKind } from '../roster';
-import type { Act2AffixId } from './ids';
+import type { Act2AffixId } from './constants';
 
 export type Act2AffixCategory = 'ferrofluid' | 'thermal' | 'hybrid';
 

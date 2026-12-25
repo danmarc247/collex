@@ -1,10 +1,5 @@
 import { expect, test, vi } from 'vitest';
 import { reviews } from '../../src/game/contracts/reviews';
-import { quickStart } from '../../src/game/hud/debug/quickStart';
-import { initialHudState } from '../../src/game/hud/initialState';
-import { createTitle } from '../../src/game/hud/menus/title';
-import type { HudIntents } from '../../src/game/hud/state';
-import { createUi } from '../../src/game/hud/ui';
 import {
   createCharacterInSlot,
   createEmptyRoster,
@@ -12,7 +7,12 @@ import {
   loadRoster,
   ROSTER_STORAGE_KEY,
   saveRoster,
-} from '../../src/game/rosterStorage';
+} from '../../src/game/contracts/rosterStorage';
+import { quickStart } from '../../src/game/hud/debug/quickStart';
+import { initialHudState } from '../../src/game/hud/initialState';
+import { createTitle } from '../../src/game/hud/menus/title';
+import type { HudIntents } from '../../src/game/hud/state';
+import { createUi } from '../../src/game/hud/ui';
 
 test('title overwrites only the first slot and starts once', async () => {
   const old = localStorage.getItem(ROSTER_STORAGE_KEY);

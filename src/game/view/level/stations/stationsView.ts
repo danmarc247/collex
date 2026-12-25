@@ -5,6 +5,7 @@
  */
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
+import { createDisposalBag } from '../../../../engine/disposalBag';
 import type { Level, Station } from '../../../../sim/level';
 import type { HubOperatorAnchor } from '../../types';
 import { PartKit } from '../kit/partKit';
@@ -82,17 +83,17 @@ export function createStations(level: Level, material: THREE.Material): Stations
   const palette = STATION_PALETTES[tileset];
   const root = new THREE.Group();
   root.name = 'stations';
-  const own: { dispose(): void }[] = [];
+  const bag = createDisposalBag();
   const operators: OperatorFigure[] = [];
   const operatorAnchors: HubOperatorAnchor[] = [];
-  const signs = tileset === 'hub_foundry' ? createFoundrySigns(level.stations) : null;
+  const signs = tileset === 'hub_foundry' ? bag.track(createFoundrySigns(level.stations)) : null;
   if (signs) root.add(signs.group);
   let models: THREE.Mesh | null = null;
   const modelSpheres: THREE.Sphere[] = [];
   let disposed = false;
 
   const addMesh = (mesh: THREE.Mesh): void => {
-    own.push(mesh.geometry);
+    bag.geometry(mesh.geometry);
     root.add(mesh);
   };
 
@@ -117,8 +118,7 @@ export function createStations(level: Level, material: THREE.Material): Stations
       } else missing.push(kitGeometry(s, standIn));
     }
     if (source) {
-      const look = createStationMaterial(source, palette);
-      own.push(look);
+      const look = bag.material(createStationMaterial(source, palette));
       models = mergedMesh('stations-models', parts, look);
       addMesh(models);
     }
@@ -137,13 +137,14 @@ export function createStations(level: Level, material: THREE.Material): Stations
       const template = templates[i];
       if (!template) return;
       if (!look) {
-        look = template.material(palette);
-        own.push(look);
+        look = bag.material(template.material(palette));
       }
       const place = new THREE.Group();
       place.name = `hub-station-${s.kind}`;
       place.applyMatrix4(placeOf(s));
-      const figure = new OperatorFigure(template, operatorPhase(level.seed, i), operator.yaw, look);
+      const figure = bag.track(
+        new OperatorFigure(template, operatorPhase(level.seed, i), operator.yaw, look),
+      );
       figure.root.name = `operator-${operator.glb}`;
       figure.root.position.set(operator.x, 0, operator.z);
       place.add(figure.root);
@@ -178,11 +179,8 @@ export function createStations(level: Level, material: THREE.Material): Stations
     dispose() {
       if (disposed) return;
       disposed = true;
-      for (const operator of operators) operator.dispose();
+      bag.dispose();
       operators.length = 0;
-      signs?.dispose();
-      for (const thing of own) thing.dispose();
-      own.length = 0;
       root.clear();
     },
   };

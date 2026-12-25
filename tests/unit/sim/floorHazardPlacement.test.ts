@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
+import { SECTOR_CATALOG } from '../../../src/shared/sectorCatalog';
 import { hexToWorld, worldToHex } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import * as levels from '../../../src/sim/level';
@@ -6,7 +7,12 @@ import { levelRoute } from '../../../src/sim/level/route';
 import { Tile, ZONES } from '../../../src/sim/level/schema';
 import { step } from '../../../src/sim/step';
 import { buildWorldFloorHazardsState } from '../../../src/sim/systems/floorHazardPlacement';
-import { getWorldFloorHazardsState } from '../../../src/sim/systems/floorHazardState';
+import {
+  areFloorHazardsEnabledForScene,
+  getWorldFloorHazardsState,
+  levelHasFloorHazards,
+  resolveLevelTilesetId,
+} from '../../../src/sim/systems/floorHazardState';
 import { noActions } from '../../../src/sim/world/actions';
 import type { Sim } from '../../../src/sim/world/sim';
 
@@ -164,4 +170,43 @@ test('a blocked closest room falls back to the lower id at equal distance', () =
   const state = buildWorldFloorHazardsState(level, 'foundry', 'foundry');
   expect(state.pressureVents[0]?.id).toBe('vent_2_0');
   expect(state.arcPylons[0]?.id).toBe('pylon_9_0');
+});
+
+test('catalog-driven hazard gating excludes Sector 1 zones, all catalog hubs, and the Sector 5 finale arena', () => {
+  for (const zone of SECTOR_CATALOG[1].zoneTilesets) {
+    expect(areFloorHazardsEnabledForScene(zone)).toBe(false);
+    expect(areFloorHazardsEnabledForScene('tenement', zone)).toBe(false);
+    expect(areFloorHazardsEnabledForScene('foundry', zone)).toBe(false);
+    expect(areFloorHazardsEnabledForScene('stacks', zone)).toBe(false);
+  }
+
+  for (const hub of ['hub', 'reference', ...Object.values(SECTOR_CATALOG).map((s) => s.hubTileset)]) {
+    expect(areFloorHazardsEnabledForScene(hub)).toBe(false);
+    expect(areFloorHazardsEnabledForScene('foundry', hub)).toBe(false);
+  }
+
+  for (const sectorNum of [2, 3, 4, 5] as const) {
+    for (const zone of SECTOR_CATALOG[sectorNum].zoneTilesets) {
+      expect(areFloorHazardsEnabledForScene(zone)).toBe(true);
+      expect(areFloorHazardsEnabledForScene('foundry', zone)).toBe(true);
+    }
+  }
+
+  const baseLevel = levels.buildLevel('foundry', 1, 0);
+  const finaleLevel = { ...baseLevel, zoneId: SECTOR_CATALOG[5].finaleTileset };
+  expect(levelHasFloorHazards(finaleLevel, 'foundry', 'foundry')).toBe(false);
+  expect(levelHasFloorHazards(finaleLevel, 'stacks', SECTOR_CATALOG[5].finaleTileset)).toBe(false);
+  expect(
+    levelHasFloorHazards(
+      { ...baseLevel, zoneId: 'ferrofluid_forge' },
+      'foundry',
+      SECTOR_CATALOG[5].finaleTileset,
+    ),
+  ).toBe(true);
+
+  const withoutTileset = { ...baseLevel, tilesetId: undefined };
+  expect(resolveLevelTilesetId('tenement', withoutTileset)).not.toBeNull();
+  expect(resolveLevelTilesetId('foundry', withoutTileset)).not.toBeNull();
+  expect(resolveLevelTilesetId('stacks', withoutTileset)).not.toBeNull();
+  expect(resolveLevelTilesetId('hub', withoutTileset)).toBeNull();
 });

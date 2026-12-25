@@ -18,7 +18,7 @@ import { removeSaveCopies } from '../../../storage';
 import { keepFocus } from '../../dialog';
 import { h } from '../../dom';
 import type { Ui } from '../../ui';
-import { applyStyles } from '../applyStyles';
+import { applyStyles } from '../keyboard';
 import { createRosterBackup } from './backup';
 import { createSlotCard } from './slotCard';
 import { createUnitForm } from './unitForm';

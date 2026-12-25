@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { PostControls } from '../../../src/engine/look';
+import { loadModules } from '../../../src/game/boot/registry';
 import { createCameraRig } from '../../../src/game/camera';
 import { COLLAPSE, createCollapseController } from '../../../src/game/collapse';
 import { BARK_LIFETIME_MS, createBarks } from '../../../src/game/hud/barks';
@@ -13,7 +14,6 @@ import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../../src/g
 import { DECAY_LEAK, DECAY_SLIP, labelsFor } from '../../../src/game/hud/strings';
 import { createUi } from '../../../src/game/hud/ui';
 import { createHudSync, HUD_SYNC } from '../../../src/game/hudSync';
-import { loadModules } from '../../../src/game/registry';
 import { createStoryDirector, type StoryLine } from '../../../src/game/story';
 import { runStorySample } from '../../../src/game/story/index';
 import { createNarrator, STORY_DECAY, type StoryNarrator } from '../../../src/game/story/narrator';

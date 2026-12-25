@@ -5,6 +5,7 @@ import { PLACE_LAYERS } from '../../placeAmbience';
 import { BREAKROOM_LAYERS } from './breakroom.data';
 import { CITY_LAYERS } from './city.data';
 import { ELECTRICITY_LAYERS } from './electricity.data';
+import { FINALE_SILENCE_LAYERS } from './finaleSilence.data';
 import { FOUNDRY_LAYERS } from './foundry.data';
 import { MACHINERY_LAYERS } from './machinery.data';
 import { RUN_STATE_LAYERS } from './runState.data';
@@ -18,5 +19,6 @@ export const LAYERS: readonly LayerDef[] = [
   ...FOUNDRY_LAYERS,
   ...BREAKROOM_LAYERS,
   ...RUN_STATE_LAYERS,
+  ...FINALE_SILENCE_LAYERS,
   ...PLACE_LAYERS,
 ];

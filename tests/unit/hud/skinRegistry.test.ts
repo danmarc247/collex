@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createHud, createHudStore } from '../../../src/game/hud';
-import { listOptionsTabs, registerOptionsTab } from '../../../src/game/hud/settings';
 import {
   applyReducedMotionAttr,
   applyUiSkin,
@@ -11,7 +9,9 @@ import {
   listUiSkins,
   registerUiSkin,
   resolveSkinId,
-} from '../../../src/game/hud/skinRegistry';
+} from '../../../src/game/contracts/skinRegistry';
+import { createHud, createHudStore } from '../../../src/game/hud';
+import { listOptionsTabs, registerOptionsTab } from '../../../src/game/hud/settings';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 
 const ROOT = resolve(import.meta.dirname, '../../..');

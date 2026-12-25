@@ -6,10 +6,10 @@ import type { SimEvent } from '../../sim/world/events';
 import { type Sim, STEP } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import type { CollapseController } from '../collapse';
-import { createCollapseTrigger, rememberRefusal } from '../endingWatch';
+import { subtitlesOf } from '../contracts/subtitles';
 import type { HudSync } from '../hudSync';
-import type { GameModules } from '../modules';
-import { subtitlesOf } from '../story/subtitles';
+import { createCollapseTrigger, rememberRefusal } from './endingWatch';
+import type { GameModules } from './modules';
 import type { Point } from './targets';
 
 export function createStoryFrame(deps: {

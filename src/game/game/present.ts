@@ -6,13 +6,12 @@ import { observeWorld, withObservationFrame } from '../../sim/observations';
 import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
+import { labelsFor } from '../contracts/strings';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
-import { createArrivalHud } from '../hud/arrival';
-import { labelsFor } from '../hud/strings';
+import { createArrivalHud } from '../overlays/arrival';
 import { hitSplit } from '../view/actors/hitTone';
 import type { GroundCursor } from '../view/cursor';
-import { hitBurst } from '../view/fx/hitBurst';
 import type { QuarksFx } from '../view/fx/quarks';
 import type { HeroPosition } from './heroPosition';
 import { createLevelGrade } from './levelGrade';
@@ -23,6 +22,15 @@ import type { ScreenFeedback } from './screenFeedback';
 import type { SimSteps } from './simSteps';
 import type { Point } from './targets';
 import type { LiveSettings } from './types';
+
+/** The burst of a hit: small and cyan, larger and red for a critical one. */
+export function hitBurst(
+  particles: Pick<QuarksFx, 'burst'> | null,
+  at: { x: number; z: number; crit: boolean },
+): void {
+  particles?.burst(at.x, 1.0, at.z, at.crit ? 0xff2442 : 0x18e0d0, at.crit ? 22 : 10);
+}
+
 import type { WorldTerminal } from './worldTerminal';
 import type { ZoneTension } from './zoneTension';
 

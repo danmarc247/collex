@@ -5,9 +5,13 @@
  *
  * (a) a file under src/sim imports `three`, a browser-only package, src/engine or src/game;
  * (b) the engine imports game code or the HUD imports the story runtime;
- * (c) a third-party library that has an adapter is imported anywhere but its adapter file,
- *     or a package with no adapter and no "core" status is imported at all;
- * (d) `Math.random(` or `Date.now(` appears in code (not comments) under src/sim;
+ * (c) a third-party library that has an adapter is imported anywhere but its adapter file
+ *     (including CSS `@import` and `url(...)` package specifiers), or a package with no adapter
+ *     and no "core" status is imported at all;
+ * (d) wall-clock, unseeded random, timer, network, crypto, or DOM/host globals (`Math.random(`,
+ *     `Date.now(`, `new Date`, `Date(`, `performance`, `crypto`, timers/microtasks, `window`/
+ *     `document`/storage/`HTMLElement`/`globalThis`, `fetch(`) appear in code (not comments or
+ *     strings) under src/sim;
  * (f) a file reaches past the `index.ts` of another folder into a file that is no contract file
  *     (`types.ts`, `schema.ts` and CONTRACT_FILES in scripts/architecture-layers.ts);
  * (e) anything imports the bare `three` entry instead of `three/webgpu`, `three/tsl` or `three/addons/*`.
@@ -49,6 +53,9 @@ const BROWSER_ONLY = new Set([
   'stats-gl',
   'd3',
   'gsap',
+  '@fontsource-variable/bodoni-moda',
+  '@fontsource/ibm-plex-mono',
+  '@fontsource/inter',
   '@fontsource/noto-sans',
   'tone',
   'zzfx',
@@ -82,10 +89,10 @@ interface Violation {
   rule: string;
 }
 
-function walk(dir: string): string[] {
+function walk(dir: string, ext = '.ts'): string[] {
   return readdirSync(dir, { withFileTypes: true })
     .flatMap((e) =>
-      e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.ts') ? [join(dir, e.name)] : [],
+      e.isDirectory() ? walk(join(dir, e.name), ext) : e.name.endsWith(ext) ? [join(dir, e.name)] : [],
     )
     .sort();
 }
@@ -95,6 +102,162 @@ function stripComments(text: string): string {
   return text
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
     .replace(/(^|[^:'"`\\])\/\/.*$/gm, (_m, pre: string) => pre);
+}
+
+/** Blanks comments and string literal text (keeping `${...}` template expressions and line breaks). */
+function stripCommentsAndStrings(text: string): string {
+  const out: string[] = [];
+  const templateBraces: number[] = [];
+  let inTemplate = false;
+  let i = 0;
+
+  while (i < text.length) {
+    const ch = text[i] ?? '';
+    const next = text[i + 1] ?? '';
+
+    if (inTemplate) {
+      if (ch === '\\' && i + 1 < text.length) {
+        out.push(' ', next === '\n' ? '\n' : ' ');
+        i += 2;
+      } else if (ch === '`') {
+        out.push(' ');
+        inTemplate = false;
+        i += 1;
+      } else if (ch === '$' && next === '{') {
+        out.push('  ');
+        templateBraces.push(1);
+        inTemplate = false;
+        i += 2;
+      } else {
+        out.push(ch === '\n' ? '\n' : ' ');
+        i += 1;
+      }
+      continue;
+    }
+
+    if (ch === '/' && next === '/') {
+      while (i < text.length && text[i] !== '\n') {
+        out.push(' ');
+        i += 1;
+      }
+      continue;
+    }
+
+    if (ch === '/' && next === '*') {
+      out.push('  ');
+      i += 2;
+      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) {
+        out.push(text[i] === '\n' ? '\n' : ' ');
+        i += 1;
+      }
+      if (i < text.length) {
+        out.push('  ');
+        i += 2;
+      }
+      continue;
+    }
+
+    if (ch === "'" || ch === '"') {
+      const quote = ch;
+      out.push(' ');
+      i += 1;
+      while (i < text.length && text[i] !== quote) {
+        if (text[i] === '\\' && i + 1 < text.length) {
+          out.push(' ', text[i + 1] === '\n' ? '\n' : ' ');
+          i += 2;
+        } else {
+          out.push(text[i] === '\n' ? '\n' : ' ');
+          i += 1;
+        }
+      }
+      if (i < text.length) {
+        out.push(' ');
+        i += 1;
+      }
+      continue;
+    }
+
+    if (ch === '`') {
+      out.push(' ');
+      inTemplate = true;
+      i += 1;
+      continue;
+    }
+
+    if (templateBraces.length > 0) {
+      if (ch === '{') {
+        templateBraces.push((templateBraces.pop() ?? 1) + 1);
+        out.push(ch);
+        i += 1;
+        continue;
+      }
+      if (ch === '}') {
+        const depth = (templateBraces.pop() ?? 1) - 1;
+        if (depth === 0) {
+          out.push(' ');
+          inTemplate = true;
+        } else {
+          templateBraces.push(depth);
+          out.push(ch);
+        }
+        i += 1;
+        continue;
+      }
+    }
+
+    out.push(ch);
+    i += 1;
+  }
+
+  return out.join('');
+}
+
+const SIM_ISOLATION_RULE =
+  '(d) wall clock, timer, host global, network, crypto or unseeded random in src/sim';
+
+const SIM_ISOLATION_PATTERNS: readonly [RegExp, (match: RegExpMatchArray) => string][] = [
+  [/\bMath\.random\s*\(/g, () => 'Math.random('],
+  [/\bDate\.now\s*\(/g, () => 'Date.now('],
+  [/\bnew\s+Date\b/g, () => 'new Date'],
+  [/(?<!\.|\bnew\s+)\bDate\s*\(/g, () => 'Date('],
+  [/(?<!\.)\bperformance\b(?!\s*\??:)/g, () => 'performance'],
+  [/(?<!\.)\bcrypto\b(?!\s*\??:)/g, () => 'crypto'],
+  [
+    /(?<!\.)\b(setTimeout|setInterval|requestAnimationFrame|cancelAnimationFrame|queueMicrotask)\s*\(/g,
+    (m) => `${m[1]}(`,
+  ],
+  [
+    /(?<!\.)\b(window|document|navigator|localStorage|sessionStorage|indexedDB|HTMLElement|globalThis)\b(?!\s*\??:)/g,
+    (m) => m[1] ?? m[0],
+  ],
+  [/(?<!\.)\bfetch\s*\(/g, () => 'fetch('],
+];
+
+function checkSimIsolation(file: string, rawCode: string): Violation[] {
+  const violations: Violation[] = [];
+  const code = stripCommentsAndStrings(rawCode);
+  code.split('\n').forEach((text, i) => {
+    for (const [re, label] of SIM_ISOLATION_PATTERNS) {
+      for (const match of text.matchAll(re)) {
+        const what = label(match);
+        violations.push({
+          file,
+          line: i + 1,
+          spec: what,
+          target: what,
+          rule: SIM_ISOLATION_RULE,
+        });
+      }
+    }
+  });
+  return violations;
+}
+
+/** Blanks CSS block comments without touching strings or keeping wrong line numbers. */
+function stripCssComments(text: string): string {
+  return text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\*[\s\S]*?\*\//g, (m) =>
+    m.startsWith('/*') ? m.replace(/[^\n]/g, ' ') : m,
+  );
 }
 
 const IMPORT_PATTERNS = [
@@ -111,6 +274,118 @@ function imports(code: string): { spec: string; line: number }[] {
     }
   }
   return out;
+}
+
+const CSS_SPECIFIER_PATTERNS = [
+  /(?<![\w-])@import\s+(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')/gi,
+  /(?<![\w-])url\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^)'"\s]+))\s*\)/gi,
+];
+
+const CSS_URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+function cssSpecifiers(code: string): { spec: string; line: number }[] {
+  const out: { spec: string; line: number }[] = [];
+  for (const re of CSS_SPECIFIER_PATTERNS) {
+    for (const m of code.matchAll(re)) {
+      const spec = m[1] ?? m[2] ?? m[3] ?? '';
+      out.push({ spec, line: code.slice(0, m.index).split('\n').length });
+    }
+  }
+  return out;
+}
+
+function isCssPackageSpecifier(spec: string): boolean {
+  const trimmed = spec.trim();
+  if (!trimmed) return false;
+  if (
+    trimmed.startsWith('#') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('./') ||
+    trimmed.startsWith('../') ||
+    CSS_URL_SCHEME.test(trimmed)
+  ) {
+    return false;
+  }
+  const clean = trimmed.split(/[?#]/)[0] ?? '';
+  if (!clean) return false;
+  if (clean.startsWith('@')) return /^@[^/]+\/[^/]+/.test(clean);
+  if (clean.includes('/')) return true;
+  if (clean.includes('.') && !Object.hasOwn(ADAPTERS, clean) && !CORE.has(clean)) return false;
+  return true;
+}
+
+function checkCssSource(
+  file: string,
+  rawCode: string,
+  localExists?: (relPath: string) => boolean,
+): { violations: Violation[]; packages: Set<string> } {
+  const violations: Violation[] = [];
+  const packages = new Set<string>();
+  const code = stripCssComments(rawCode);
+  const inSim = file.startsWith('src/sim/');
+  for (const { spec, line } of cssSpecifiers(code)) {
+    const trimmed = spec.trim();
+    if (!isCssPackageSpecifier(trimmed)) continue;
+    const clean = trimmed.split(/[?#]/)[0] ?? '';
+    if (localExists?.(clean)) continue;
+    if (file.startsWith('src/shared/')) {
+      violations.push({ file, line, spec: trimmed, target: trimmed, rule: 'shared imports a package' });
+      continue;
+    }
+    const pkg = packageOf(clean);
+    packages.add(pkg);
+    if (inSim && BROWSER_ONLY.has(pkg)) {
+      violations.push({
+        file,
+        line,
+        spec: trimmed,
+        target: pkg,
+        rule: '(a) src/sim imports a browser-only package',
+      });
+    }
+    const adapters =
+      (Object.hasOwn(ADAPTERS, clean) ? ADAPTERS[clean] : undefined) ??
+      (Object.hasOwn(ADAPTERS, pkg) ? ADAPTERS[pkg] : undefined);
+    if (adapters) {
+      if (!adapters.some((a) => (a.endsWith('/') ? file.startsWith(a) : a === file))) {
+        violations.push({
+          file,
+          line,
+          spec: trimmed,
+          target: pkg,
+          rule:
+            adapters.length > 0
+              ? `(c) CSS import outside its adapter ${adapters.join(', ')}`
+              : '(c) package is forbidden by library-adapters.json',
+        });
+      }
+    } else if (!CORE.has(pkg)) {
+      violations.push({
+        file,
+        line,
+        spec: trimmed,
+        target: pkg,
+        rule: '(c) package has no adapter: register one in library-adapters.json',
+      });
+    }
+  }
+  return { violations, packages };
+}
+
+function scanCss(): { violations: Violation[]; packagesByFile: Map<string, Set<string>> } {
+  const violations: Violation[] = [];
+  const packagesByFile = new Map<string, Set<string>>();
+  for (const abs of walk(SRC, '.css')) {
+    const file = relative(ROOT, abs).split(sep).join('/');
+    const localExists = (relPath: string) => {
+      const candidate = resolve(dirname(abs), relPath);
+      return existsSync(candidate) && statSync(candidate).isFile();
+    };
+    const result = checkCssSource(file, readFileSync(abs, 'utf8'), localExists);
+    violations.push(...result.violations);
+    if (result.packages.size > 0) packagesByFile.set(file, result.packages);
+  }
+  return { violations, packagesByFile };
 }
 
 /** `three/webgpu` -> `three`, `@a/b/c` -> `@a/b`, `d3-scale` -> `d3`. */
@@ -143,7 +418,8 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
   };
   for (const abs of walk(SRC)) {
     const file = relative(ROOT, abs).split(sep).join('/');
-    const code = stripComments(readFileSync(abs, 'utf8'));
+    const raw = readFileSync(abs, 'utf8');
+    const code = stripComments(raw);
     const inSim = file.startsWith('src/sim/');
 
     const violation = presentationViolation(file.slice(4), code);
@@ -201,21 +477,7 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
       }
     }
     if (inSim) {
-      code.split('\n').forEach((text, i) => {
-        for (const [re, what] of [
-          [/\bMath\.random\s*\(/, 'Math.random('],
-          [/\bDate\.now\s*\(/, 'Date.now('],
-        ] as const) {
-          if (re.test(text))
-            report({
-              file,
-              line: i + 1,
-              spec: what,
-              target: what,
-              rule: '(d) wall clock or unseeded random in src/sim',
-            });
-        }
-      });
+      for (const hit of checkSimIsolation(file, raw)) report(hit);
     }
   }
   return { violations, used };
@@ -223,6 +485,10 @@ function scan(): { violations: Violation[]; used: Set<Allowed> } {
 
 describe('architecture boundaries', () => {
   const { violations, used } = scan();
+  const pkgJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
+    dependencies?: Record<string, string>;
+  };
+  const installed = new Set(Object.keys(pkgJson.dependencies ?? {}).map(packageOf));
 
   test('no new boundary violations (fix the import, do not extend the allowlist)', () => {
     const lines = violations.map((v) => `${v.file}:${v.line} imports '${v.spec}': ${v.rule}`);
@@ -235,10 +501,6 @@ describe('architecture boundaries', () => {
   });
 
   test('every installed library in ADAPTERS has its adapter file', () => {
-    const pkgJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
-      dependencies?: Record<string, string>;
-    };
-    const installed = new Set(Object.keys(pkgJson.dependencies ?? {}).map(packageOf));
     const missing = Object.entries(ADAPTERS)
       .filter(([pkg]) => installed.has(packageOf(pkg)))
       .flatMap(([pkg, files]) => files.map((f) => [pkg, f] as const))
@@ -246,6 +508,139 @@ describe('architecture boundaries', () => {
       .map(([pkg, f]) => `${pkg}: ${f}`);
     expect(missing, `Adapter files that do not exist:\n${missing.join('\n')}`).toEqual([]);
   });
+
+  test('every runtime dependency in package.json is accounted for in ADAPTERS or CORE', () => {
+    const unregistered = [...installed]
+      .filter((pkg) => !Object.hasOwn(ADAPTERS, pkg) && !CORE.has(pkg))
+      .sort();
+    expect(
+      unregistered,
+      `Runtime dependencies missing from library-adapters.json or CORE:\n${unregistered.join('\n')}`,
+    ).toEqual([]);
+  });
+
+  test('CSS @import and url() package specifiers stay inside their adapters', () => {
+    const { violations: cssViolations, packagesByFile } = scanCss();
+    const lines = cssViolations.map((v) => `${v.file}:${v.line} references '${v.spec}': ${v.rule}`);
+    expect(lines, `CSS adapter violations:\n${lines.join('\n')}`).toEqual([]);
+    expect([...(packagesByFile.get('src/game/hud/fonts.css') ?? [])].sort()).toEqual([
+      '@fontsource-variable/bodoni-moda',
+      '@fontsource/ibm-plex-mono',
+      '@fontsource/inter',
+      '@fontsource/noto-sans',
+    ]);
+  });
+});
+
+test('CSS scanner enforces adapter allowlists and ignores non-package URLs', () => {
+  const allowedCss = [
+    '/* @import "@rogue/commented.css"; url("@fontsource/inter/commented.woff2") */',
+    '@import "./styles/base.css";',
+    '@import "../base.css";',
+    '@import "/root.css";',
+    '@import "local.css";',
+    '@import "https://example.com/a.css";',
+    '@import "http://example.com/b.css";',
+    '.icon { background: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'/%3E"); }',
+    '.clip { clip-path: url(#mask); background: url(icon.svg); }',
+    '@font-face { src: url("@fontsource/inter/files/inter-latin-400-normal.woff2") format("woff2"); }',
+  ].join('\n');
+  expect(checkCssSource('src/game/hud/fonts.css', allowedCss).violations).toEqual([]);
+
+  const outsideAdapter = [
+    '@import "@fontsource/inter/400.css";',
+    "@import '@fontsource/ibm-plex-mono/400.css';",
+    '@import url("@fontsource-variable/bodoni-moda/index.css");',
+    '@font-face { src: url(@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2); }',
+    ".fx { background: url( 'd3-scale/theme.css?inline' ); }",
+  ].join('\n');
+  const outsideViolations = checkCssSource('src/game/hud/hud.css', outsideAdapter).violations;
+  expect(outsideViolations.map((v) => [v.line, v.target])).toEqual([
+    [1, '@fontsource/inter'],
+    [2, '@fontsource/ibm-plex-mono'],
+    [3, '@fontsource-variable/bodoni-moda'],
+    [4, '@fontsource/noto-sans'],
+    [5, 'd3'],
+  ]);
+
+  const unregistered = '@import "unknown-ui-kit/theme.css";\n.bg { background: url("@acme/icons/a.svg"); }';
+  expect(checkCssSource('src/game/hud/hud.css', unregistered).violations.map((v) => v.target)).toEqual([
+    'unknown-ui-kit',
+    '@acme/icons',
+  ]);
+
+  const simBrowserOnly = '@import "@fontsource/inter/400.css";';
+  expect(checkCssSource('src/sim/illegal.css', simBrowserOnly).violations.map((v) => v.rule)).toEqual([
+    '(a) src/sim imports a browser-only package',
+    '(c) CSS import outside its adapter src/game/hud/fonts.css',
+  ]);
+});
+
+test('sim isolation scanner catches wall-clock, timer, network, crypto and host globals without false positives', () => {
+  const open = '$' + '{';
+  const allowedSim = [
+    '// Math.random() Date.now() new Date() Date() performance.now() crypto.randomUUID()',
+    '/* setTimeout(fn, 0) setInterval(fn, 1) requestAnimationFrame(fn) cancelAnimationFrame(1) queueMicrotask(fn) */',
+    '/* window document navigator localStorage sessionStorage indexedDB HTMLElement globalThis fetch("/x") */',
+    'const prose = \'window document navigator performance crypto Date.now() Math.random() fetch("/a")\';',
+    'const more = "new Date() Date() localStorage sessionStorage indexedDB HTMLElement globalThis setTimeout(fn, 0)";',
+    `const tpl = \`static text mentioning window, performance, crypto, and \\${open}Date.now()}\`;`,
+    `const nested = \`${open}({ performance: 1, crypto: 2 }).performance + state.window + ctx?.document}\`;`,
+    'type Config = { performance: number; crypto?: string; window?: number; document?: string; navigator?: boolean; localStorage?: string; sessionStorage?: string; indexedDB?: string; HTMLElement?: string; globalThis?: string };',
+    'const obj = { performance: 1, crypto: 2, window: 3, document: 4 };',
+    'const calls = api.fetch("/x") + clock.Date() + timer.setTimeout(fn, 0) + host?.crypto;',
+  ].join('\n');
+  expect(checkSimIsolation('src/sim/allowed.ts', allowedSim)).toEqual([]);
+
+  const disallowedSim = [
+    'const a = Math.random();',
+    'const b = Date.now();',
+    'const c = new Date();',
+    'const d = Date();',
+    'const e = performance.now();',
+    'const f = performance?.now();',
+    'const g = crypto.randomUUID();',
+    'setTimeout(() => {}, 10);',
+    'setInterval(() => {}, 10);',
+    'requestAnimationFrame(() => {});',
+    'cancelAnimationFrame(1);',
+    'queueMicrotask(() => {});',
+    'const h = window?.innerWidth;',
+    'const i = document.body;',
+    'const j = navigator.userAgent;',
+    "const k = localStorage.getItem('k');",
+    "sessionStorage.setItem('k', 'v');",
+    "indexedDB.open('save');",
+    'const l = x instanceof HTMLElement;',
+    'const m = globalThis.value;',
+    "void fetch('/api');",
+    `const n = \`id-${open}Date.now()}-${open}window.name}\`;`,
+  ].join('\n');
+  expect(checkSimIsolation('src/sim/illegal.ts', disallowedSim).map((v) => [v.line, v.target])).toEqual([
+    [1, 'Math.random('],
+    [2, 'Date.now('],
+    [3, 'new Date'],
+    [4, 'Date('],
+    [5, 'performance'],
+    [6, 'performance'],
+    [7, 'crypto'],
+    [8, 'setTimeout('],
+    [9, 'setInterval('],
+    [10, 'requestAnimationFrame('],
+    [11, 'cancelAnimationFrame('],
+    [12, 'queueMicrotask('],
+    [13, 'window'],
+    [14, 'document'],
+    [15, 'navigator'],
+    [16, 'localStorage'],
+    [17, 'sessionStorage'],
+    [18, 'indexedDB'],
+    [19, 'HTMLElement'],
+    [20, 'globalThis'],
+    [21, 'fetch('],
+    [22, 'Date.now('],
+    [22, 'window'],
+  ]);
 });
 
 test('a new import past the index of another folder is rejected', () => {
@@ -258,7 +653,8 @@ test('a new import past the index of another folder is rejected', () => {
   expect(deepImport('sim/systems/loot.ts', 'sim/systems/rating.ts', yes)).toBe(false);
   expect(deepImport('game/hud/panel.ts', 'sim/level/hubs/types.ts', yes)).toBe(false);
   expect(deepImport('game/hud/panel.ts', 'sim/level/schema.ts', yes)).toBe(false);
-  expect(deepImport('game/game/loop.ts', 'game/hud/state.ts', yes)).toBe(false);
+  expect(deepImport('game/game/loop.ts', 'game/contracts/hudState.ts', yes)).toBe(false);
+  expect(deepImport('game/game/loop.ts', 'game/story/narrator.ts', yes)).toBe(false);
   expect(deepImport('game/hud/panel.ts', 'sim/step.ts', yes)).toBe(false);
 });
 

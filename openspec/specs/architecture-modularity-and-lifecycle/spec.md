@@ -23,7 +23,7 @@ All engine and game modules that attach event listeners to `window`, `document`,
 - **THEN** all attached event listeners and observers are automatically detached via `AbortController` signal abortion and memory budgets remain stable across 20 creation and disposal cycles
 
 ### Requirement: Third-Party Library Isolation via Adapters
-All integrations with external libraries (`gsap`, `d3`, `animejs`, `inkjs`, `tone`, `zzfx`, `xstate`, `three/webgpu`) SHALL be isolated behind dedicated adapter modules. Direct imports of these libraries outside their designated adapters are strictly prohibited and enforced via dependency rules.
+All integrations with external libraries (`gsap`, `d3`, `inkjs`, `tone`, `zzfx`, `xstate`, `three/webgpu`) SHALL be isolated behind dedicated adapter modules. Direct imports of these libraries outside their designated adapters are strictly prohibited and enforced via dependency rules.
 
 #### Scenario: Debug and Library Samples Route Through Adapters
 - **WHEN** debug inspectors or library sample tools access audio, story, or animation utilities

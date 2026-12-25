@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   addItem,
+  collectItemTreeIds,
   INVENTORY_CAPACITY,
   type InventoryState,
   type Item,
@@ -8,7 +9,7 @@ import {
   MAX_STIMS,
   removeItem,
 } from '../items';
-import { stimPrice } from './stimPrice';
+import { stimPrice } from './pricing';
 
 /** Number of tabs in the Outpost-04 persistent stash locker. */
 export const STASH_TABS = 3;
@@ -54,7 +55,7 @@ function collectStashIds(tabs: readonly (readonly (StashItem | null)[])[]): numb
   const ids: number[] = [];
   for (const tab of tabs) {
     for (const slot of tab) {
-      if (slot) ids.push(slot.id);
+      collectItemTreeIds(slot, ids);
     }
   }
   return ids;

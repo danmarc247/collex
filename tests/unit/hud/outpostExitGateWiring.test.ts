@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createConversation, formatSpeakerDisplayName } from '../../../src/game/hud/conversation';
 import {
   createHubInteractionRouter,
   type HubInteractionRouterDeps,
-} from '../../../src/game/hud/hubInteractionRouter';
+} from '../../../src/game/game/hubInteractionRouter';
+import { createConversation, formatSpeakerDisplayName } from '../../../src/game/hud/conversation';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
 import { CHAPTERS, resolveGreetingKnot } from '../../../src/game/story/table';

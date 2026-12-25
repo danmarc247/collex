@@ -3,13 +3,13 @@
 import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../../sim/autoplayBot';
 import type { Actions } from '../../sim/world/actions';
 import type { Sim } from '../../sim/world/sim';
-import type { Flow } from '../flow';
 import {
   AUTOPLAY_QUERY_EVENT,
   AUTOPLAY_TOGGLE_EVENT,
   type AutoplayTelemetrySnapshot,
   dispatchAutoplayState,
-} from '../hud/debug/autoplayBridge';
+} from '../contracts/autoplayBridge';
+import type { Flow } from '../flow';
 
 export interface Autoplay {
   readonly enabled: boolean;

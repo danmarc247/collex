@@ -7,7 +7,10 @@ import type { HudIntents } from '../../src/game/hud/state';
 import { createStatusChips } from '../../src/game/hud/statusChips';
 import { createUi } from '../../src/game/hud/ui';
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
 
 /** The text of every live region, without what is hidden from assistive technology. */
 function heard(): string[] {
@@ -54,28 +57,40 @@ test('the boss alert is announced without its countdown', () => {
 });
 
 test('each dialogue page is announced once, whole, while the typing runs', async () => {
+  vi.useFakeTimers({
+    toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+  });
   const intents = { uiSound: vi.fn() } as unknown as HudIntents;
   const talk = createConversation(createUi(intents), intents);
-  document.body.append(talk.el);
-  const line = 'The lamps in the east wing are out again.';
-  const state = {
-    ...initialHudState(),
-    flow: 'playing' as const,
-    scene: 'hub' as const,
-    conversation: { lines: [{ speaker: 'gaffer', line }], choices: [] },
-  };
-  talk.update(state);
-  const region = () => talk.el.querySelector('[data-testid="story-announce"]');
-  await vi.waitFor(() => expect(region()?.textContent).toBe(`MARGUERITE OKONKWO-BELL: ${line}`));
-  expect(region()?.getAttribute('aria-live')).toBe('polite');
-  let changes = 0;
-  new MutationObserver((records) => (changes += records.length)).observe(region() as Node, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-  });
-  talk.update(state);
-  await new Promise((done) => setTimeout(done, 400));
-  expect(changes).toBe(0);
-  talk.dispose?.();
+  let observer: MutationObserver | null = null;
+  try {
+    document.body.append(talk.el);
+    const line = 'The lamps in the east wing are out again.';
+    const state = {
+      ...initialHudState(),
+      flow: 'playing' as const,
+      scene: 'hub' as const,
+      conversation: { lines: [{ speaker: 'gaffer', line }], choices: [] },
+    };
+    talk.update(state);
+    const region = () => talk.el.querySelector('[data-testid="story-announce"]');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(region()?.textContent).toBe(`MARGUERITE OKONKWO-BELL: ${line}`);
+    expect(region()?.getAttribute('aria-live')).toBe('polite');
+    let changes = 0;
+    observer = new MutationObserver((records) => (changes += records.length));
+    observer.observe(region() as Node, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    talk.update(state);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(observer.takeRecords()).toHaveLength(0);
+    expect(changes).toBe(0);
+  } finally {
+    observer?.disconnect();
+    talk.dispose?.();
+    vi.useRealTimers();
+  }
 });

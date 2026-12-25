@@ -1,10 +1,10 @@
 import { hexToWorld } from '../../sim/core';
 import { HUB_CREW_IDS } from '../../sim/npc/crewCast';
-import { formatSpeakerDisplayName } from '../hud/conversation';
-import { h } from '../hud/dom';
-import type { StoryConversation } from '../hud/state';
+import { h } from '../contracts/dom';
+import type { StoryConversation } from '../contracts/hudState';
+import { formatSpeakerDisplayName } from '../contracts/speakerName';
+import { tagValue } from '../contracts/storyTag';
 import { castIndex, rehearse } from '../story/rehearsal';
-import { tagValue } from '../story/tag';
 import { getSharedHubNpcCache } from '../view/actors/hubNpcView/cache';
 import { createNpcSlot } from '../view/actors/hubNpcView/slot';
 import type { ViewContext } from '../view/types';

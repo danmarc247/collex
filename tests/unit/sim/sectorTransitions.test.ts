@@ -3,7 +3,7 @@
  * wet_room_finale -> free roam. One table (`ROUTE`), one group of tests per outpost.
  */
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createHubInteractionRouter } from '../../../src/game/hud/hubInteractionRouter';
+import { createHubInteractionRouter } from '../../../src/game/game/hubInteractionRouter';
 import { listSectorModules } from '../../../src/sim/content/registry';
 import type { SimInternal } from '../../../src/sim/create';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';

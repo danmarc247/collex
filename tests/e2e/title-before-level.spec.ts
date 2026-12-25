@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { TITLE_DOWNLOAD_BUDGET_BYTES, ZONE_DOWNLOAD_BUDGET_BYTES } from '../shared/downloadBudget';
 import { readDownloads, summarizeDownloads } from '../shared/downloads';
 import { firstLaunch } from './gameBoot';
+import { playFor } from './gameTime';
 import { idb, oldSave } from './savedCharacter';
 
 /* Owner, 22 Dec 2026: "improve performance by deferred loading but without pop ins". Real game, no test mode. */
@@ -52,8 +53,9 @@ test('the title appears without a level, and the start builds it behind the load
   const images = (await levelFiles(page)).filter((f) => f.kind === 'img');
   expect(images.length).toBeGreaterThan(0);
 
-  // Nothing of this level arrives after it is shown.
-  await page.waitForTimeout(3000);
+  // Nothing of this level arrives after it is shown: advance 1.5 s of rendered game frames
+  // (at least 30 frames under software rendering) to catch any late level texture loads.
+  await playFor(page, 1.5);
   await measure('settled');
   expect((await levelFiles(page)).filter((f) => f.kind === 'img')).toHaveLength(images.length);
 });

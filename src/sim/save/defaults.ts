@@ -1,8 +1,22 @@
-/** Fills every optional field of a save with a safe default. */
-import type { Sector2ProgressContract, Sector2ProgressionOps } from '../content/contracts';
-import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from '../content/registry';
+/** Fills every optional field of a save with a safe default. Pure — requires no Koota world. */
+import type {
+  Outpost2HubStateContract,
+  Sector2ProgressContract,
+  Sector2ProgressionOps,
+} from '../content/contracts';
+import {
+  ensureDefaultSectorsRegistered,
+  getSectorModule,
+  getSectorOps,
+  listSectorModules,
+} from '../content/registry';
 import type { Sector3ProgressContract } from '../content/sector3Contracts';
-import { createOutpostServicesState, parseOutpostServicesState, type StashState } from '../economy';
+import {
+  createOutpostServicesState,
+  type OutpostServicesState,
+  parseOutpostServicesState,
+  type StashState,
+} from '../economy';
 import {
   createRarityPacingState,
   createWeaponRackState,
@@ -13,6 +27,7 @@ import {
 } from '../items';
 import { aggregateTelemetryWall } from '../npc/hubProgression';
 import {
+  CHASSIS_PROFILES,
   type ChassisProfileId,
   createDefaultSectorProgressSave,
   createHubBountiesState,
@@ -30,7 +45,16 @@ import type {
 import { cloneRecords, isPlainRecord, type SectorRecords } from './records';
 import { parseRegisteredSectorOrDefault } from './schemas/sectors';
 import { createDefaultLoadouts, createDefaultStash } from './schemas/storage';
-import { canonicalSave } from './sectorRecords';
+import { canonicalSave, dedupeSaveIds } from './sectorRecords';
+
+export interface ResolvePrologueOptions {
+  /** When true, repairs legacy saves stuck with an open prologue past level 1 or after clearing a sector. */
+  readonly repairLegacyPrologue?: boolean;
+  /** Used only when `save` is absent (fresh campaign start); defaults to `true`. */
+  readonly skipPrologue?: boolean;
+  /** Live or saved run counters for the legacy prologue repair check. */
+  readonly run?: { readonly level: number; readonly sectorsCleared: number };
+}
 
 /** Hydrates optional `locked` and `grantedSkills` fields on a saved item and any socketed gems. */
 export function resolveItemDefaults(item: SavedItem): ResolvedSavedItem {
@@ -75,6 +99,118 @@ function copySector1Progress(p: SectorProgressSave): SectorProgressSave {
   };
 }
 
+/** Resolves compact Sector 1 progress from a canonicalized save, falling back to clean defaults. */
+export function resolveSector1ProgressSave(
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+): SectorProgressSave {
+  const raw = save?.sectorProgress ?? save?.sector1Progress;
+  return raw ? copySector1Progress(raw) : createDefaultSectorProgressSave();
+}
+
+/** Resolves Sector 2 progress from a canonicalized save, falling back to clean defaults. */
+export function resolveSector2Progress(
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+): Sector2ProgressContract {
+  return parseRegisteredSectorOrDefault<Sector2ProgressContract>(
+    'sector2',
+    save?.sector2Progress ?? save?.sectorProgressById?.sector2,
+  );
+}
+
+/** Resolves Sector 3 progress from a canonicalized save, falling back to clean defaults. */
+export function resolveSector3Progress(
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+): Sector3ProgressContract {
+  return parseRegisteredSectorOrDefault<Sector3ProgressContract>(
+    'sector3',
+    save?.sector3Progress ?? save?.sectorProgressById?.sector3,
+  );
+}
+
+/** Resolves persisted Prologue onboarding state, optionally repairing stuck legacy saves. */
+export function resolvePrologueState(
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+  opts?: ResolvePrologueOptions,
+): PrologueState {
+  const runCounters = opts?.run ?? save?.run;
+  // A save past level 1 with an open prologue left the corridor through a bug fixed on 21 Dec 2026.
+  const prologueLeftBehind =
+    opts?.repairLegacyPrologue === true &&
+    save?.prologue?.prologueCompleted === false &&
+    runCounters !== undefined &&
+    (runCounters.level > 1 || runCounters.sectorsCleared > 0);
+  if (prologueLeftBehind) {
+    return createPrologueState({ skipPrologue: true, firstHubBriefingComplete: false });
+  }
+  if (save?.prologue) {
+    return { ...save.prologue };
+  }
+  return createPrologueState({ skipPrologue: save ? true : (opts?.skipPrologue ?? true) });
+}
+
+/** Resolves the persisted Chassis Profile id, defaulting cleanly on absent or unknown ids. */
+export function resolveChassisProfile(
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+): ChassisProfileId {
+  const candidate = save?.chassisProfile;
+  if (candidate && Object.hasOwn(CHASSIS_PROFILES, candidate)) {
+    return candidate;
+  }
+  return DEFAULT_CHASSIS_PROFILE_ID;
+}
+
+/** Resolves persisted 4-slot skill bindings without live world validation. */
+export function resolveSkillLoadoutSlots(
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+): SkillLoadoutSaveSlots {
+  return save?.skillLoadout
+    ? [save.skillLoadout[0], save.skillLoadout[1], save.skillLoadout[2], save.skillLoadout[3]]
+    : [null, null, null, null];
+}
+
+/** Resolves whether the finale boss has been defeated from either the top-level flag or Sector V progress. */
+export function resolveFinaleBossDefeated(
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+  parsedSector5?: unknown,
+): boolean {
+  if (!save) return false;
+  if (save.finaleBossDefeated) return true;
+  const rawS5 =
+    parsedSector5 ??
+    save.sectorProgressById?.sector5 ??
+    (save as unknown as Record<string, unknown>).sector5Progress;
+  if (rawS5 === undefined) return false;
+  if (isPlainRecord(rawS5) && rawS5.finaleBossDefeated === true) return true;
+  ensureDefaultSectorsRegistered();
+  const parsed = getSectorModule('sector5')?.parseProgress(rawS5);
+  return isPlainRecord(parsed) && parsed.finaleBossDefeated === true;
+}
+
+/** Resolves persisted Outpost Services state with deterministic seed fallback. */
+export function resolveOutpostServices(
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+  seed: number,
+): OutpostServicesState {
+  return save?.outpostServices
+    ? parseOutpostServicesState(save.outpostServices, seed)
+    : createOutpostServicesState(seed, 1);
+}
+
+/** Resolves persisted Outpost II hub state from either the named field or Sector II transient state. */
+export function resolveOutpost2Hub(
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+): Outpost2HubStateContract {
+  ensureDefaultSectorsRegistered();
+  const s2Ops = getSectorOps<Sector2ProgressionOps>('sector2');
+  if (!s2Ops) {
+    throw new Error("Sector ops 'sector2' are not registered.");
+  }
+  const rawOutpost2Hub = save?.outpost2Hub ?? save?.sectorTransientStateById?.sector2?.outpost2Hub;
+  return rawOutpost2Hub
+    ? s2Ops.parseOutpost2HubStateOrDefault(rawOutpost2Hub)
+    : s2Ops.createOutpost2HubState();
+}
+
 /** Progress per Sector id: what the save has there, else the older field of that Sector, else a fresh start. */
 function resolveProgressById(
   save: ExtendedSaveData,
@@ -116,41 +252,19 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
   const telemetryWall = save.telemetryWall ? structuredClone(save.telemetryWall) : aggregateTelemetryWall({});
   const rarityPacing = save.rarityPacing ? structuredClone(save.rarityPacing) : createRarityPacingState();
   ensureDefaultSectorsRegistered();
-  const rawSectorProgress = save.sectorProgress ?? save.sector1Progress;
-  const sectorProgress = rawSectorProgress
-    ? copySector1Progress(rawSectorProgress)
-    : createDefaultSectorProgressSave();
+  const sectorProgress = resolveSector1ProgressSave(save);
   const sector1Progress = copySector1Progress(sectorProgress);
-  const sector2Progress = parseRegisteredSectorOrDefault<Sector2ProgressContract>(
-    'sector2',
-    save.sector2Progress ?? save.sectorProgressById?.sector2,
-  );
-  const sector3Progress = parseRegisteredSectorOrDefault<Sector3ProgressContract>(
-    'sector3',
-    save.sector3Progress ?? save.sectorProgressById?.sector3,
-  );
+  const sector2Progress = resolveSector2Progress(save);
+  const sector3Progress = resolveSector3Progress(save);
   const sectorProgressById = resolveProgressById(save, sectorProgress, sector2Progress, sector3Progress);
-  const prologue: PrologueState = save.prologue
-    ? { ...save.prologue }
-    : createPrologueState({ skipPrologue: true });
-  const seenBeatIds = save.seenBeatIds ? [...new Set(save.seenBeatIds)] : [];
-  const unlockedLoreIds = save.unlockedLoreIds ? [...save.unlockedLoreIds] : [];
-  const chassisProfile: ChassisProfileId = save.chassisProfile ?? DEFAULT_CHASSIS_PROFILE_ID;
-  const skillLoadout: SkillLoadoutSaveSlots = save.skillLoadout
-    ? [save.skillLoadout[0], save.skillLoadout[1], save.skillLoadout[2], save.skillLoadout[3]]
-    : [null, null, null, null];
-  const finaleBossDefeated = Boolean(save.finaleBossDefeated);
-  const outpostServices = save.outpostServices
-    ? parseOutpostServicesState(save.outpostServices, save.seed)
-    : createOutpostServicesState(save.seed, 1);
-  const s2Ops = getSectorOps<Sector2ProgressionOps>('sector2');
-  if (!s2Ops) {
-    throw new Error("Sector ops 'sector2' are not registered.");
-  }
-  const rawOutpost2Hub = save.outpost2Hub ?? save.sectorTransientStateById?.sector2?.outpost2Hub;
-  const outpost2Hub = rawOutpost2Hub
-    ? s2Ops.parseOutpost2HubStateOrDefault(rawOutpost2Hub)
-    : s2Ops.createOutpost2HubState();
+  const prologue = resolvePrologueState(save);
+  const seenBeatIds = dedupeSaveIds(save.seenBeatIds);
+  const unlockedLoreIds = dedupeSaveIds(save.unlockedLoreIds);
+  const chassisProfile = resolveChassisProfile(save);
+  const skillLoadout = resolveSkillLoadoutSlots(save);
+  const finaleBossDefeated = resolveFinaleBossDefeated(save, sectorProgressById.sector5);
+  const outpostServices = resolveOutpostServices(save, save.seed);
+  const outpost2Hub = resolveOutpost2Hub(save);
   const sectorTransientStateById = cloneRecords(save.sectorTransientStateById);
 
   return {

@@ -2,7 +2,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { createHud, createHudStore, type Hud, initialHudState } from '../../src/game/hud';
 import '../../src/game/base.css';
-import { applyUiSkin, DEFAULT_UI_SKIN } from '../../src/game/hud/skinRegistry';
+import { applyUiSkin, DEFAULT_UI_SKIN } from '../../src/game/contracts/skinRegistry';
 import type { HudState } from '../../src/game/hud/state';
 import { createCalibrationBenchPanel } from '../../src/game/hud/stations/calibrationBench';
 

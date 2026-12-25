@@ -4,7 +4,7 @@ import { createSaving } from '../../../src/game/game/saving';
 
 vi.mock('idb-keyval', async () => (await import('../fixtures/idbMemory')).idbKeyval);
 
-import { type CharacterSession, persistCharacter } from '../../../src/game/characterSession';
+import { type CharacterSession, persistCharacter } from '../../../src/game/game/characterSession';
 import { saveKeyForSlot } from '../../../src/game/storage';
 import { saveOnLeave } from '../../../src/game/storage/leaveSave';
 import { createSim, destroySim } from '../../../src/sim/create';

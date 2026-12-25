@@ -123,13 +123,13 @@ test('black text on a red bar is readable in High-Contrast', () => {
 
 describe('signature', () => {
   test.each([
-    'menus/title.ts',
-    'introLoader.ts',
-    'zonePreloadOverlay.ts',
-    'flashNotice.css',
-    'styles/base.css',
+    'src/game/hud/menus/title.ts',
+    'src/game/overlays/introLoader.ts',
+    'src/game/overlays/zonePreloadOverlay.ts',
+    'src/game/overlays/flashNotice.css',
+    'src/game/hud/styles/base.css',
   ])('%s keeps the Bodoni Moda serif', (file) => {
-    expect(readFileSync(HUD + file, 'utf8')).toContain('"Bodoni Moda"');
+    expect(readFileSync(file, 'utf8')).toContain('"Bodoni Moda"');
   });
 
   test('no skin replaces the serif', () => {
@@ -137,7 +137,7 @@ describe('signature', () => {
   });
 
   test('the loader glitch keeps its crimson and cyan split', () => {
-    const loader = readFileSync(`${HUD}introLoader.ts`, 'utf8');
+    const loader = readFileSync('src/game/overlays/introLoader.ts', 'utf8');
     expect(loader).toContain('rgba(255, 36, 66,');
     expect(loader).toContain('rgba(24, 224, 208,');
   });

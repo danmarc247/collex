@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_BINDINGS } from '../../../src/engine/input';
 import { createCameraRig } from '../../../src/game/camera';
-import { FEEDBACK } from '../../../src/game/feedback';
+import { FEEDBACK } from '../../../src/game/contracts/feedback';
 import { createFlow } from '../../../src/game/flow';
 import { GAME } from '../../../src/game/game';
 import { hexToWorld } from '../../../src/sim/core';

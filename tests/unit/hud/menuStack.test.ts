@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { clear, escapeAction, pop, push, replace, type Stack } from '../../../src/game/hud/menu/stack';
+import { clear, escapeAction, pop, push, replace, type Stack } from '../../../src/game/hud/menus/stack';
 
 test('push and pop settings above title without mutating earlier values', () => {
   const title = Object.freeze(['title'] as const);

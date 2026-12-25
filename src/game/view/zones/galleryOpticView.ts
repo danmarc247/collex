@@ -31,6 +31,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { createDisposalBag } from '../../../engine/disposalBag';
 import {
   type BloomGalleryLayout,
   type LaserPrismSystemState,
@@ -39,7 +40,6 @@ import {
   TRIPTYCH_MONOLITH_IDS,
   type TriptychMonolithZoneState,
 } from '../../../sim/systems';
-import { disposeInstances } from '../disposeInstances';
 
 const MAX_OPTIC_EMISSIVE = 2.8;
 const DEFAULT_MAX_LASER_BEAMS = 48;
@@ -279,25 +279,15 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   group.add(triptychGroup, prismGroup, bloomGroup);
 
   const uTime = uniform(0);
-
-  const geometries: THREE.BufferGeometry[] = [];
-  const materials: THREE.Material[] = [];
-
-  const trackGeo = <T extends THREE.BufferGeometry>(geo: T): T => {
-    geometries.push(geo);
-    return geo;
-  };
-  const trackMat = <T extends THREE.Material>(mat: T): T => {
-    materials.push(mat);
-    return mat;
-  };
+  const bag = createDisposalBag();
+  bag.instancesUnder(group);
 
   // =========================================================================
   // 1. POLARIZED PRISM — Mirror Floor, Crystal Prisms, Emitters & Laser Beams
   // =========================================================================
-  const mirrorFloorGeo = trackGeo(new THREE.PlaneGeometry(floorWidth, floorDepth));
+  const mirrorFloorGeo = bag.geometry(new THREE.PlaneGeometry(floorWidth, floorDepth));
   mirrorFloorGeo.rotateX(-Math.PI / 2);
-  const mirrorFloorMaterial = trackMat(createMirrorFloorMaterial());
+  const mirrorFloorMaterial = bag.material(createMirrorFloorMaterial());
 
   const mirrorFloorMesh = new THREE.Mesh(mirrorFloorGeo, mirrorFloorMaterial);
   mirrorFloorMesh.name = 'polarized_prism_mirror_floor';
@@ -305,10 +295,10 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   mirrorFloorMesh.receiveShadow = true;
   prismGroup.add(mirrorFloorMesh);
 
-  const crystalMaterial = trackMat(createCrystalRefractionMaterial(uTime));
-  const crystalGeo = trackGeo(new THREE.OctahedronGeometry(1.0, 0));
-  const prismPedestalGeo = trackGeo(new THREE.CylinderGeometry(0.62, 0.78, 0.45, 6));
-  const prismPedestalMat = trackMat(
+  const crystalMaterial = bag.material(createCrystalRefractionMaterial(uTime));
+  const crystalGeo = bag.geometry(new THREE.OctahedronGeometry(1.0, 0));
+  const prismPedestalGeo = bag.geometry(new THREE.CylinderGeometry(0.62, 0.78, 0.45, 6));
+  const prismPedestalMat = bag.material(
     new THREE.MeshStandardNodeMaterial({
       color: 0x181a2c,
       roughness: 0.35,
@@ -337,8 +327,8 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
     prismCrystals.push(crystal);
   }
 
-  const emitterGeo = trackGeo(new THREE.CylinderGeometry(0.32, 0.42, 1.35, 8));
-  const emitterMat = trackMat(
+  const emitterGeo = bag.geometry(new THREE.CylinderGeometry(0.32, 0.42, 1.35, 8));
+  const emitterMat = bag.material(
     new THREE.MeshStandardNodeMaterial({
       color: 0x222036,
       roughness: 0.32,
@@ -357,9 +347,9 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   }
 
   // Unit cylinder along +Y (length 1, radius 1) oriented per laser segment via InstancedMesh
-  const beamGeo = trackGeo(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true));
-  const beamMat = trackMat(createLaserBeamMaterial(uTime));
-  const laserBeamMesh = new THREE.InstancedMesh(beamGeo, beamMat, maxLaserBeams);
+  const beamGeo = bag.geometry(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true));
+  const beamMat = bag.material(createLaserBeamMaterial(uTime));
+  const laserBeamMesh = bag.instanced(new THREE.InstancedMesh(beamGeo, beamMat, maxLaserBeams));
   laserBeamMesh.name = 'polarized_prism_laser_beams';
   laserBeamMesh.count = 0;
   laserBeamMesh.frustumCulled = false;
@@ -369,9 +359,9 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   // =========================================================================
   // 2. TRIPTYCH MONOLITH — 3 Alignment Pillars & Synchronized Light-Wall Gate
   // =========================================================================
-  const monolithBodyGeo = trackGeo(new THREE.BoxGeometry(1.3, 4.6, 0.85));
-  const monolithCoreGeo = trackGeo(new THREE.BoxGeometry(0.32, 3.8, 0.92));
-  const monolithStoneMat = trackMat(
+  const monolithBodyGeo = bag.geometry(new THREE.BoxGeometry(1.3, 4.6, 0.85));
+  const monolithCoreGeo = bag.geometry(new THREE.BoxGeometry(0.32, 3.8, 0.92));
+  const monolithStoneMat = bag.material(
     new THREE.MeshStandardNodeMaterial({
       color: 0x1a1628,
       roughness: 0.52,
@@ -387,7 +377,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
 
     const uAligned = uniform(0);
     const uPulse = uniform(0.25);
-    const coreMat = trackMat(
+    const coreMat = bag.material(
       createMonolithCoreMaterial(uTime, uAligned, uPulse, `triptych_monolith_core_${id}`),
     );
 
@@ -410,10 +400,10 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   }
 
   // Synchronized Light-Wall Gate
-  const gatePylonGeo = trackGeo(new THREE.BoxGeometry(0.7, 4.2, 0.7));
-  const gateBarrierGeo = trackGeo(new THREE.PlaneGeometry(7.2, 3.8));
+  const gatePylonGeo = bag.geometry(new THREE.BoxGeometry(0.7, 4.2, 0.7));
+  const gateBarrierGeo = bag.geometry(new THREE.PlaneGeometry(7.2, 3.8));
   const uGateOpenProgress = uniform(0);
-  const gateBarrierMat = trackMat(createLightWallBarrierMaterial(uTime, uGateOpenProgress));
+  const gateBarrierMat = bag.material(createLightWallBarrierMaterial(uTime, uGateOpenProgress));
 
   const gateRoot = new THREE.Group();
   gateRoot.name = 'triptych_light_wall_gate_root';
@@ -435,8 +425,8 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   // =========================================================================
   // 3. BLOOM GALLERY (optional flora & canopy arch meshes)
   // =========================================================================
-  const floraStemGeo = trackGeo(new THREE.ConeGeometry(0.55, 1.0, 7));
-  const archSpanGeo = trackGeo(new THREE.TorusGeometry(0.5, 0.08, 8, 20, Math.PI));
+  const floraStemGeo = bag.geometry(new THREE.ConeGeometry(0.55, 1.0, 7));
+  const archSpanGeo = bag.geometry(new THREE.TorusGeometry(0.5, 0.08, 8, 20, Math.PI));
   let bloomBuiltSeed: number | null = null;
   const bloomFloraMeshes: THREE.Mesh[] = [];
 
@@ -604,9 +594,8 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
       disposed = true;
       activeBeamCount = 0;
       laserBeamMesh.count = 0;
-      disposeInstances(group);
       group.removeFromParent();
-      for (const resource of [...geometries, ...materials]) resource.dispose();
+      bag.dispose();
     },
   };
 }

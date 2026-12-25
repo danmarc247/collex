@@ -1,19 +1,57 @@
-/** Which Zone may be entered. */
-import type { SectorProgressState } from './types';
-import { SECTOR1_ZONE_IDS, type Sector1ZoneId } from './zones.data';
+/** Sequential zone unlock rules and fixed/dynamic zone & boss level resolution. */
+import { BOSS_LEVEL_DELTA } from '../../enemies';
+import type { HubId } from '../../level/hubs/types';
+import { isZoneEntryCleared } from './gate';
+import type { LevelResolveOptions, SectorProgressConfig, SectorProgressStateBase } from './types';
 
 /**
- * Sequential Sector 1 zone unlock check:
- * - `corroded_noir` is unlocked initially.
- * - `subdeck_media` unlocks only after `corroded_noir` is `'cleared'`.
- * - `cyanotype_vault` unlocks only after `subdeck_media` (and prior zones) are `'cleared'`.
+ * Resolves the active Zone Level for a zone:
+ * - Campaign pass (`dynamicScaling !== true`): strictly fixed canonical level.
+ * - Post-15-Zones dynamic scaling (`dynamicScaling === true`): scales to `playerLevel` (clamped `>= 1`).
  */
-export function isZoneUnlocked(state: SectorProgressState, zoneId: Sector1ZoneId): boolean {
-  const idx = SECTOR1_ZONE_IDS.indexOf(zoneId);
+export function resolveZoneLevelFor<Z extends string>(
+  fixedLevels: Readonly<Record<Z, number>>,
+  zoneId: Z,
+  options: LevelResolveOptions = {},
+): number {
+  if (
+    options.dynamicScaling === true &&
+    options.playerLevel !== undefined &&
+    Number.isFinite(options.playerLevel)
+  ) {
+    return Math.max(1, Math.floor(options.playerLevel));
+  }
+  return fixedLevels[zoneId];
+}
+
+/**
+ * Resolves the Local Boss spawn level (`activeZoneLevel + BOSS_LEVEL_DELTA`).
+ */
+export function resolveBossLevelFor<Z extends string>(
+  fixedLevels: Readonly<Record<Z, number>>,
+  zoneId: Z,
+  options: LevelResolveOptions = {},
+): number {
+  return resolveZoneLevelFor(fixedLevels, zoneId, options) + BOSS_LEVEL_DELTA;
+}
+
+/**
+ * Sequential zone unlock check: requires entry hub authorization (when configured) and
+ * every preceding zone in `config.zoneIds` to be cleared.
+ */
+export function isZoneUnlockedFor<Z extends string, H extends HubId, S extends SectorProgressStateBase<Z>>(
+  config: SectorProgressConfig<Z, H, S>,
+  state: S,
+  zoneId: Z,
+): boolean {
+  if (config.entryHub && !config.readGate(state).entryAuthorized) {
+    return false;
+  }
+  const idx = config.zoneIds.indexOf(zoneId);
   if (idx < 0) return false;
   for (let i = 0; i < idx; i++) {
-    const prevId = SECTOR1_ZONE_IDS[i];
-    if (prevId && state.zones[prevId].status !== 'cleared') {
+    const prevId = config.zoneIds[i];
+    if (prevId && !isZoneEntryCleared(state.zones[prevId], config.requireBossDefeatedForClearance)) {
       return false;
     }
   }

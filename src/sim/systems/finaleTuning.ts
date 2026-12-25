@@ -10,6 +10,8 @@ export const FINALE = {
   noticeAfterSteps: 180,
   /** Steps of Silence until the last words. Until then an attack ends it. */
   lastWordsStep: 480,
+  /** Beat steps from the start of Silence (openspec/specs/finale-stage/spec.md "Silence beats"). */
+  silenceBeats: { chimesStutter: 0, radioPing: 240, emitterOff: 360, waterStill: 480 },
   /** How long the core stays open: attack or stand still. */
   coreSteps: 300,
   /** A swing already under way when the core opens is not an answer. */

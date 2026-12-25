@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { e2eDir } from './scripts/e2e-config.ts';
+import { bundleManifestPlugin } from './scripts/vite-bundleManifest.mjs';
 import { devDataPlugin } from './scripts/vite-devdata.mjs';
 import { packAnimsPlugin } from './scripts/vite-packAnims.mjs';
 
@@ -70,5 +71,5 @@ export default defineConfig({
   },
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
-  plugins: [devDataPlugin(), packAnimsPlugin()],
+  plugins: [devDataPlugin(), packAnimsPlugin(), bundleManifestPlugin()],
 });

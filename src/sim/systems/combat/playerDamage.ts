@@ -15,11 +15,14 @@ import { playerDies } from '../playerDeath';
 import { interceptTrainingDeath } from '../provingBay/playerSafety';
 import { noteEvaded } from '../relics/sector/notes';
 import { applySurvivalIncomingDamage, getPassiveSkillsState } from '../survivalPassives';
-import { ARMOR_SHRED_FACTOR, getPlayerArmorShredSteps } from './armorShred';
-import { emitAudioEvent } from './audio';
-import { bossEventIds } from './death';
+import {
+  ARMOR_SHRED_FACTOR,
+  bossEventIds,
+  emitAudioEvent,
+  eventName,
+  getPlayerArmorShredSteps,
+} from './combatModifiers';
 import { enemyFightLevel, getEnemyLiveState } from './enemyState';
-import { eventName } from './eventName';
 
 export interface HurtPlayerOpts {
   isProjectile?: boolean;

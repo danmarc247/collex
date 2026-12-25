@@ -1,57 +1,101 @@
-/** The steps before the way to Outpost II opens: ticket, seal, signature. */
-import { buildUnlockedHubs, resolveOutpost2Gate } from './gate';
+/** Pre-exit gate authorization flags and optional entry-hub authorization. */
+import type { HubId } from '../../level/hubs/types';
+import { buildUnlockedHubs, resolveOutpostGate } from './gate';
 import type {
-  AuthorizeOutpost2ExitOptions,
-  AuthorizeOutpost2Options,
-  AuthorizeOutpost2Result,
-  NextHubUnlockedEvent,
-  SectorProgressState,
+  AuthorizeExitResultCore,
+  GateSnapshot,
+  NextHubUnlockedEventOf,
+  SectorProgressConfig,
+  SectorProgressStateBase,
 } from './types';
 
-function applyPreExitGateFlags(
-  state: SectorProgressState,
-  grantKrollTransit: boolean,
-  grantTelemetrySeal: boolean,
+/**
+ * Authorizes a sector's entry hub (e.g. Outpost III for Sector 3), unlocking its first zone.
+ * No-op for sectors without a gated entry hub or when already authorized.
+ */
+export function authorizeEntryHubFor<Z extends string, H extends HubId, S extends SectorProgressStateBase<Z>>(
+  config: SectorProgressConfig<Z, H, S>,
+  state: S,
+): S {
+  if (!config.entryHub) {
+    return state;
+  }
+  const prevGate = config.readGate(state);
+  if (prevGate.entryAuthorized && state.unlockedHubs.includes(config.entryHub.hubId)) {
+    return state;
+  }
+  const nextGate: GateSnapshot = {
+    ...prevGate,
+    entryAuthorized: true,
+  };
+  return config.buildState(
+    state.zones,
+    nextGate,
+    buildUnlockedHubs(config, state.unlockedHubs, true, prevGate.canAccessNextHub),
+    state.floorCheckpoints,
+  );
+}
+
+/**
+ * Applies pre-exit gate authorization flags (transit & telemetry seal).
+ * Opens the next hub and emits `nextHubUnlocked` only once all sector zones are cleared
+ * and both pre-exit flags are true.
+ */
+export function applyPreExitGateFlagsFor<
+  Z extends string,
+  H extends HubId,
+  S extends SectorProgressStateBase<Z>,
+>(
+  config: SectorProgressConfig<Z, H, S>,
+  state: S,
+  grantTransit: boolean,
+  grantSeal: boolean,
   tickInput = 0,
-): AuthorizeOutpost2Result {
-  const nextKroll = state.krollTransitAuthorized || grantKrollTransit;
-  const nextSeal = state.telemetrySealSigned || grantTelemetrySeal;
+): AuthorizeExitResultCore<S, H, Z> {
+  const prevGate = config.readGate(state);
+  const nextTransit = prevGate.transitAuthorized || grantTransit;
+  const nextSeal = prevGate.telemetrySealSigned || grantSeal;
   const tick = Math.max(0, Math.floor(tickInput));
 
-  const { outpost2GateState, canAccessOutpost2 } = resolveOutpost2Gate(state.zones, nextKroll, nextSeal);
+  const { gateState, canAccessNextHub } = resolveOutpostGate(config, state.zones, nextTransit, nextSeal);
 
   if (
-    nextKroll === state.krollTransitAuthorized &&
-    nextSeal === state.telemetrySealSigned &&
-    outpost2GateState === state.outpost2GateState &&
-    canAccessOutpost2 === state.canAccessOutpost2
+    nextTransit === prevGate.transitAuthorized &&
+    nextSeal === prevGate.telemetrySealSigned &&
+    gateState === prevGate.gateState &&
+    canAccessNextHub === prevGate.canAccessNextHub
   ) {
     return {
       state,
       changed: false,
-      authorized: state.canAccessOutpost2,
-      outpost2GateState: state.outpost2GateState,
+      authorized: prevGate.canAccessNextHub,
+      gateState: prevGate.gateState,
       events: [],
       nextHubUnlocked: null,
     };
   }
 
-  const wasAccessible = state.canAccessOutpost2;
-  const nextState: SectorProgressState = {
-    ...state,
-    krollTransitAuthorized: nextKroll,
+  const wasAccessible = prevGate.canAccessNextHub;
+  const nextGate: GateSnapshot = {
+    ...prevGate,
+    transitAuthorized: nextTransit,
     telemetrySealSigned: nextSeal,
-    outpost2GateState,
-    canAccessOutpost2,
-    unlockedHubs: buildUnlockedHubs(state.unlockedHubs, canAccessOutpost2),
+    gateState,
+    canAccessNextHub,
   };
+  const nextState = config.buildState(
+    state.zones,
+    nextGate,
+    buildUnlockedHubs(config, state.unlockedHubs, prevGate.entryAuthorized, canAccessNextHub),
+    state.floorCheckpoints,
+  );
 
-  const nextHubUnlockedEvent: NextHubUnlockedEvent | null =
-    !wasAccessible && canAccessOutpost2
+  const nextHubUnlockedEvent: NextHubUnlockedEventOf<H, Z> | null =
+    !wasAccessible && canAccessNextHub
       ? {
           type: 'nextHubUnlocked',
-          hubId: 'hub_foundry',
-          triggeredByZoneId: 'cyanotype_vault',
+          hubId: config.nextHubId,
+          triggeredByZoneId: config.finalZoneId,
           tick,
         }
       : null;
@@ -59,43 +103,9 @@ function applyPreExitGateFlags(
   return {
     state: nextState,
     changed: true,
-    authorized: canAccessOutpost2,
-    outpost2GateState,
+    authorized: canAccessNextHub,
+    gateState,
     events: nextHubUnlockedEvent ? [nextHubUnlockedEvent] : [],
     nextHubUnlocked: nextHubUnlockedEvent,
   };
-}
-
-/** Records Vesper Kroll's Sector 01 transit authorization sign-off. */
-export function authorizeKrollTransit(
-  state: SectorProgressState,
-  options: AuthorizeOutpost2Options = {},
-): AuthorizeOutpost2Result {
-  return applyPreExitGateFlags(state, true, false, options.tick ?? 0);
-}
-
-/** Records completion of the Final Outpost-04 Telemetry Seal. */
-export function signOutpostTelemetrySeal(
-  state: SectorProgressState,
-  options: AuthorizeOutpost2Options = {},
-): AuthorizeOutpost2Result {
-  return applyPreExitGateFlags(state, false, true, options.tick ?? 0);
-}
-
-/**
- * Applies pre-exit Outpost II authorization flags (`krollTransitAuthorized` & `telemetrySealSigned`).
- * When called with no explicit boolean flags, grants both flags; only opens Outpost II and emits
- * `nextHubUnlocked` once all 3 Sector 1 zones are cleared and both flags are true.
- */
-export function authorizeOutpost2Exit(
-  state: SectorProgressState,
-  options: AuthorizeOutpost2ExitOptions = {},
-): AuthorizeOutpost2Result {
-  const grantBoth = options.krollTransitAuthorized === undefined && options.telemetrySealSigned === undefined;
-  return applyPreExitGateFlags(
-    state,
-    grantBoth ? true : Boolean(options.krollTransitAuthorized),
-    grantBoth ? true : Boolean(options.telemetrySealSigned),
-    options.tick ?? 0,
-  );
 }

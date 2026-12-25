@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three/webgpu';
 import type { Level, PropKind } from '../../../../sim/level';
-import { instanceCapacity } from '../../instanceCapacity';
+import { instanceCapacity } from '../../instances';
 import { DETAIL, PartKit } from '../kit/partKit';
 import { buildPropGeometry } from './propBuilders';
 

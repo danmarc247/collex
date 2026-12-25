@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, test } from 'vitest';
+import { bossDisplayName } from '../../../src/game/contracts/bossName';
 import { UNNAMED_BOSS_NAME } from '../../../src/game/hud/bossHudState';
-import { bossDisplayName } from '../../../src/game/hud/bossName';
 import {
   BOSS_MODELS,
   type BossArchetypeId,

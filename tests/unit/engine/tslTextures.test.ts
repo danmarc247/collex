@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { color, positionWorld, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { beforeEach, describe, expect, test } from 'vitest';
-import type { Vec3Node } from '../../../src/engine/fx/tsl';
+import type { Vec3Node } from '../../../src/engine/fx';
 import { usageCount } from '../../../src/engine/libraryRegistry';
 import {
   COLLEX_SURFACE_PALETTE,

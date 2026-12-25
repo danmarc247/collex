@@ -1,7 +1,13 @@
 /** Stash, loadouts, skill slots and weapon rack of a character. */
 import { z } from 'zod';
 import type { LoadoutPreset, StashState } from '../../economy';
-import { ItemSchema, type SavedItem, WeaponRackSchema, type WeaponRackState } from '../../items';
+import {
+  collectItemTreeIds,
+  ItemSchema,
+  type SavedItem,
+  WeaponRackSchema,
+  type WeaponRackState,
+} from '../../items';
 
 const STASH_TABS = 3;
 const STASH_SLOTS_PER_TAB = 40;
@@ -19,11 +25,12 @@ export function createDefaultLoadouts(): (LoadoutPreset | null)[] {
   return Array.from({ length: LOADOUT_PRESET_COUNT }, () => null);
 }
 
-function collectStashIds(tabs: readonly (readonly (SavedItem | null)[])[]): number[] {
+/** Collects all item and socketed gem IDs across every stash tab and slot. */
+export function collectStashIds(tabs: readonly (readonly (SavedItem | null)[])[]): number[] {
   const ids: number[] = [];
   for (const tab of tabs) {
     for (const slot of tab) {
-      if (slot) ids.push(slot.id);
+      collectItemTreeIds(slot, ids);
     }
   }
   return ids;

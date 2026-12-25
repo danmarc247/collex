@@ -18,14 +18,27 @@ export interface ZoneRunRecord {
 
 export type ZoneRuns = Record<string, ZoneRunRecord>;
 
-export const ZoneRunsSchema = z.record(
-  z.string(),
-  z.object({
-    seed: z.number().int().nullable(),
-    finished: z.number().int().min(0),
-    opened: z.record(z.string(), z.array(z.number().int().min(0)).max(2000)),
-  }),
-);
+export const MAX_ZONE_RUN_KEY_LENGTH = 64;
+export const MAX_ZONE_RUN_ENTRIES = 32;
+
+const ZoneRunOpenedSchema = z
+  .record(z.string().min(1).max(MAX_ZONE_RUN_KEY_LENGTH), z.array(z.number().int().min(0)).max(2000))
+  .refine((floors) => Object.keys(floors).length <= MAX_ZONE_RUN_ENTRIES, {
+    error: `zoneRuns opened map must have at most ${MAX_ZONE_RUN_ENTRIES} floors`,
+  });
+
+export const ZoneRunsSchema = z
+  .record(
+    z.string().min(1).max(MAX_ZONE_RUN_KEY_LENGTH),
+    z.object({
+      seed: z.number().int().nullable(),
+      finished: z.number().int().min(0),
+      opened: ZoneRunOpenedSchema,
+    }),
+  )
+  .refine((zones) => Object.keys(zones).length <= MAX_ZONE_RUN_ENTRIES, {
+    error: `zoneRuns must have at most ${MAX_ZONE_RUN_ENTRIES} zones`,
+  });
 
 type SimWithZoneRuns = Sim & { zoneRuns?: ZoneRuns };
 

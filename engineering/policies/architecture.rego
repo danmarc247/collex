@@ -104,7 +104,7 @@ is_package_manifest_file(file) if {
 }
 
 is_tsconfig_file(file) if {
-	file == "tsconfig.json"
+	file in {"tsconfig.json", "tsconfig.src.json", "tsconfig.sim.json"}
 }
 
 is_unit_test_file(file) if {
@@ -129,6 +129,10 @@ is_support_src_file(file) if {
 
 is_support_src_file(file) if {
 	startswith(file, "src/types/")
+}
+
+is_support_src_file(file) if {
+	file == "engineering/sim-globals.d.ts"
 }
 
 is_tooling_config_file(file) if {
@@ -449,7 +453,7 @@ derived_violations contains violation if {
 derived_violations contains violation if {
 	some edge in object.get(input, "static_dependency_paths", [])
 	startswith(edge.from, "src/game/hud/")
-	not regex.match(`^src/game/hud/(character/rigViewport/|debug/|bossName\.ts$|worldMap\.ts$)`, edge.from)
+	not regex.match(`^src/game/hud/(character/rigViewport/|debug/)`, edge.from)
 	startswith(edge.to, "src/game/view/")
 	violation := {"rule": "hud-view-readers-only", "severity": "error", "from": edge.from, "to": edge.to, "comment": "Only the listed HUD files may read view data."}
 }

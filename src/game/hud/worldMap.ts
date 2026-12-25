@@ -9,10 +9,10 @@ import { keyHints, withKey } from './keyHints';
  *     Outpost hubs, active location beacon, palette swatches, and 1-click sector deployment).
  */
 import './worldMap.css';
+import { SECTORS, TILESET_META, type TilesetId } from '../../shared/tilesets';
 import { TILESET_ECOLOGIES } from '../../sim/enemies';
 import { generateSectorLore } from '../../sim/lore/traceryLore';
 import type { Command } from '../../sim/world/actions';
-import { SECTORS, TILESETS, type TilesetId } from '../view/level/tilesets';
 import { atlasRelics } from './atlasRelics';
 import { createDialog, keepFocus } from './dialog';
 import { h, setText } from './dom';
@@ -188,7 +188,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
     };
 
     for (const group of SECTORS) {
-      const hubTs = TILESETS[group.hub];
+      const hubTs = TILESET_META[group.hub];
       const sceneForGroup = sceneForSector(group.sector);
       const sectorLore = sectorDispatch(group.sector, 0);
       const nodes: HTMLElement[] = [];
@@ -233,7 +233,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
       // Zones + Finale
       const allZones = [...group.zones, ...(group.finale ? [group.finale] : [])];
       for (const [zoneIdx, zid] of allZones.entries()) {
-        const ts = TILESETS[zid];
+        const ts = TILESET_META[zid];
         const eco = TILESET_ECOLOGIES[zid];
         const isFinale = zid === group.finale;
         const access = atlasZoneAccess(zid, place);

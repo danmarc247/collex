@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createInput, standKeys } from '../../src/engine/input';
-import { secondStandKey, watchFirefoxMenu } from '../../src/game/standKeyHint';
+import { secondStandKey, watchFirefoxMenu } from '../../src/game/game/standKeyHint';
 
 test('Tab and dodge leave HUD buttons alone in play, while menus retain keyboard activation', async () => {
   const canvas = document.createElement('canvas');

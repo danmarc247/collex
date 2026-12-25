@@ -2,8 +2,8 @@
 
 import { createRng, deriveSeed } from '../../core';
 import type { Tier } from '../../items';
-import { resolveAct2BossId } from './bosses';
-import type { Act2AnyBossId, Act2RewardProfileId } from './ids';
+import { resolveAct2BossId } from './bosses.data';
+import type { Act2AnyBossId, Act2RewardProfileId } from './constants';
 import {
   ACT2_RELIC_ALIASES,
   ACT2_REWARD_PROFILES,

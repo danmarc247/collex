@@ -4,10 +4,12 @@ import type { MusicLoopDriver } from '../../engine/audio/musicHook';
 import { worldToHex } from '../../sim/core';
 import type { Zone } from '../../sim/level';
 import { observeWorld } from '../../sim/observations';
+import { finaleSilence } from '../../sim/systems';
 import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
-import type { Settings } from '../hud/state';
+import type { CollapseOptions } from '../collapse';
+import type { Settings } from '../contracts/hudState';
 import type { Point } from './targets';
 import { GAME } from './tuning.data';
 
@@ -42,6 +44,7 @@ export function createAudioMix(deps: {
 }): (hero: Point) => AudioMix {
   const { sim } = deps;
   const zones: Partial<Record<Zone, number>> = {};
+  const silence = { emitterOn: false, emitterOff: false, waterStill: false };
   const mix: AudioMix = { zones, combat: 0, compliance: 0, friction: 0, menu: false };
 
   const markRoom = (hero: Point): void => {
@@ -80,7 +83,16 @@ export function createAudioMix(deps: {
     markRoom(hero);
     const baseCombat = Math.min(1, awakeNear(hero) / 8);
     const rumbleCombat = Math.min(0.65, deps.rumble() * 0.5);
-    mix.combat = Math.max(baseCombat, rumbleCombat);
+    const fs = finaleSilence(sim);
+    if (fs) {
+      silence.emitterOn = fs.emitterOn;
+      silence.emitterOff = fs.emitterOff;
+      silence.waterStill = fs.waterStill;
+      mix.finaleSilence = silence;
+    } else {
+      delete mix.finaleSilence;
+    }
+    mix.combat = fs?.active ? 0 : Math.max(baseCombat, rumbleCombat);
     mix.compliance = (r?.compliance ?? 0) / 100;
     mix.friction = (r?.friction ?? 0) / 100;
     mix.menu = deps.inMenu();
@@ -114,4 +126,37 @@ export function createSoundFrame(deps: {
     }
     deps.score?.(mix, dt);
   };
+}
+
+/** What the Collapse takes from the game: its sound, asleep until the prompt, and the live settings. */
+export function collapseSound(audio: AudioEngine | null, settings: () => Settings): CollapseOptions {
+  return {
+    calm: () => settings().reduceFlashing,
+    still: () => settings().reducedMotion,
+    volume: () => (settings().muted ? 0 : settings().master * settings().effects),
+    onEnter: () => audio?.setPaused(true),
+    // The place is gone: only the owner's `refused` loop is heard on the black screen.
+    onPrompt: () => {
+      applyVolumes(audio, () => undefined, { ...settings(), effects: 0, ambience: 0 });
+      audio?.setPaused(document.visibilityState === 'hidden');
+    },
+  };
+}
+
+/** A pointer or key can unlock the UI before the simulation starts. */
+export function bindUiAudio(audio: AudioEngine | null, testMode: boolean) {
+  const listeners = new AbortController();
+  if (audio && !testMode) {
+    const unlock = () => {
+      if (!audio.unlocked)
+        void audio
+          .unlock()
+          .then(() => listeners.abort())
+          .catch(() => {});
+    };
+    for (const event of ['pointerdown', 'keydown', 'touchend'])
+      window.addEventListener(event, unlock, { capture: true, signal: listeners.signal });
+    if (audio.context?.state === 'running') unlock();
+  }
+  return () => listeners.abort();
 }

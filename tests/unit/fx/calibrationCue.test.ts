@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { calibrationCue } from '../../../src/game/view/fx/calibrationCue';
+import { calibrationCue } from '../../../src/game/view/fx/combatCues';
 import type { SimEvent } from '../../../src/sim/world/events';
 
 type Vendor = Extract<SimEvent, { type: 'vendor' }>;

@@ -83,6 +83,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   Object.assign(base, zoneFieldsToSave(sim));
   if (sim.stash) base.stash = structuredClone(sim.stash);
   if (sim.loadouts) base.loadouts = structuredClone(sim.loadouts);
+  if (sim.weaponRack) base.weaponRack = structuredClone(sim.weaponRack);
   if (sim.hubBounties) base.hubBounties = structuredClone(sim.hubBounties);
   const telemetryWall = sector1RecordToSave(sim);
   if (telemetryWall) base.telemetryWall = telemetryWall;

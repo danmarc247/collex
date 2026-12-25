@@ -3,6 +3,10 @@
 export const OUTPOST_SERVICE_HUB_IDS = ['hub_foundry', 'hub_gallery', 'hub_bleach', 'hub_collapse'] as const;
 export type OutpostServiceHubId = (typeof OUTPOST_SERVICE_HUB_IDS)[number];
 
+/** Outposts with a standing-gated catalogue shop (Outposts III–V). Outpost II sells through its merchant. */
+export const CATALOG_HUB_IDS = ['hub_gallery', 'hub_bleach', 'hub_collapse'] as const;
+export type CatalogHubId = (typeof CATALOG_HUB_IDS)[number];
+
 export const OUTPOST_SERVICE_IDS = [
   'foundry_smelt_reforge',
   'gallery_optics_bench',

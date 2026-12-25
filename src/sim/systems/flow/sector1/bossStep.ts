@@ -18,7 +18,11 @@ import {
   type SectorFloorDescentEvent,
   stepSectorFloorDescent,
 } from '../../sectorFloorDescent';
-import { resetFloorCheckpointOnDeath, syncZoneFromSectorClearance } from '../../sectorProgress';
+import {
+  resetFloorCheckpointOnDeath,
+  SECTOR1_ZONE_CLEAR_LORE,
+  syncZoneFromSectorClearance,
+} from '../../sectorProgress';
 
 /**
  * Advances live Sector 1 floor descent, hostile clearance, 120-step final-floor boss summon,
@@ -123,8 +127,9 @@ export function sector1Step(sim: SimInternal): void {
       });
       setSector1Progress(sim, s1, syncRes.state);
       s1.dirty = true;
-      if (zoneId === 'cyanotype_vault') {
-        recordLoreId(s1, 'log-sector-07');
+      const clearLore = SECTOR1_ZONE_CLEAR_LORE[zoneId];
+      if (clearLore) {
+        recordLoreId(s1, clearLore);
       }
       if (syncRes.cleared) {
         const r2 = run(sim.world);

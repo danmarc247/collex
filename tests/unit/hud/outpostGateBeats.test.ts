@@ -1,6 +1,6 @@
 /** The talks at the gates of Outposts III to V once their Sector is clear. */
 import { expect, test, vi } from 'vitest';
-import { createHubInteractionRouter } from '../../../src/game/hud/hubInteractionRouter';
+import { createHubInteractionRouter } from '../../../src/game/game/hubInteractionRouter';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { makeSim } from '../sim/helpers';
 

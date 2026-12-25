@@ -1,12 +1,18 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createHudStore } from '../../src/game/hud';
 import { createConversation } from '../../src/game/hud/conversation';
 import type { HudIntents } from '../../src/game/hud/state';
 import { createUi } from '../../src/game/hud/ui';
 
 const cleanup: (() => void)[] = [];
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+  });
+});
 afterEach(() => {
   for (const fn of cleanup.splice(0)) fn();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -39,21 +45,23 @@ function open(reducedMotion = false) {
   return { dialog, show, skip, ticks, chooseStory, dialogueVoice, uiSound };
 }
 
-test('the shared conversation types graphemes, preserves layout and stops on completion', async () => {
+test('the shared conversation types graphemes, preserves layout and stops on completion', () => {
   const { dialog, show, ticks, skip } = open();
   show('A e\u0301!');
   expect(skip.hidden).toBe(false);
   expect(dialog.el.querySelector('.story-cursor')).toBeTruthy();
   expect(dialog.el.querySelector('.story-line')?.textContent).toContain('A e\u0301!');
-  await vi.waitFor(() => expect(skip.hidden).toBe(true));
+  vi.advanceTimersByTime(200);
+  expect(skip.hidden).toBe(true);
   expect(ticks()).toBe(3);
   expect(dialog.el.querySelector('.story-cursor')).toBeNull();
 });
-test('Skip reveals only this page and does not choose or restart on a HUD update', async () => {
+test('Skip reveals only this page and does not choose or restart on a HUD update', () => {
   const { dialog, show, skip, ticks, chooseStory, dialogueVoice } = open();
   const text = 'The signal repeats. '.repeat(12);
   show(text);
-  await vi.waitFor(() => expect(ticks()).toBeGreaterThan(0));
+  vi.advanceTimersByTime(100);
+  expect(ticks()).toBeGreaterThan(0);
   const before = ticks();
   skip.click();
   expect(dialogueVoice).toHaveBeenLastCalledWith(null, undefined);
@@ -61,12 +69,12 @@ test('Skip reveals only this page and does not choose or restart on a HUD update
   expect(skip.hidden).toBe(true);
   expect(dialog.el.querySelector('.story-unread')).toBeNull();
   expect(chooseStory).not.toHaveBeenCalled();
-  await new Promise((r) => setTimeout(r, 80));
+  vi.advanceTimersByTime(200);
   expect(ticks()).toBe(before);
   dialog.el.querySelector<HTMLButtonElement>('[data-testid=story-choice-0]')?.click();
   expect(chooseStory).toHaveBeenCalledWith(3);
 });
-test('reduced motion, replacing a page, and disposal stop the previous reveal', async () => {
+test('reduced motion, replacing a page, and disposal stop the previous reveal', () => {
   const { dialog, show, skip, ticks } = open(true);
   show('Instant');
   expect(skip.hidden).toBe(true);
@@ -76,11 +84,11 @@ test('reduced motion, replacing a page, and disposal stop the previous reveal', 
   expect(skip.hidden).toBe(true);
   show('Different text', false);
   dialog.dispose?.();
-  await new Promise((r) => setTimeout(r, 90));
+  vi.advanceTimersByTime(200);
   expect(ticks()).toBe(0);
 });
 
-test('skip on a multi-speaker page keeps Continue separate and closing cancels the next page', async () => {
+test('skip on a multi-speaker page keeps Continue separate and closing cancels the next page', () => {
   const { dialog, skip, chooseStory, ticks } = open();
   const base = createHudStore().getState();
   dialog.update({
@@ -105,11 +113,11 @@ test('skip on a multi-speaker page keeps Continue separate and closing cancels t
   expect(skip.hidden).toBe(false);
   expect(dialog.el.querySelector('.story-line')?.textContent).toContain('Transmission 4');
   dialog.close();
-  await new Promise((r) => setTimeout(r, 80));
+  vi.advanceTimersByTime(200);
   expect(ticks()).toBe(0);
 });
 
-test('Page playback follows speakers and Reveal ends silently', async () => {
+test('Page playback follows speakers and Reveal ends silently', () => {
   const { dialog, skip, dialogueVoice, uiSound } = open();
   const base = createHudStore().getState();
   dialog.update({
@@ -125,7 +133,8 @@ test('Page playback follows speakers and Reveal ends silently', async () => {
       choices: [],
     },
   });
-  await vi.waitFor(() => expect(skip.hidden).toBe(true));
+  vi.advanceTimersByTime(500);
+  expect(skip.hidden).toBe(true);
   expect(dialogueVoice.mock.calls.filter(([name]) => name)).toEqual([
     ['MARGUERITE OKONKWO-BELL', 'A'],
     ['K-04', 'B'],

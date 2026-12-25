@@ -1,5 +1,12 @@
 import type { Entity, World } from 'koota';
-import { type BossPhase, LATE_ZONE_BOSS_PROFILES, resolveBossPhase } from '../../enemies';
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
+import {
+  ACT5_FINALE_BOSS_SPEC,
+  type BossPhase,
+  LATE_ZONE_BOSS_PROFILES,
+  resolveBossPhase,
+  TILESET_ECOLOGIES,
+} from '../../enemies';
 import { Health } from '../../world/traits';
 import { SECTOR1_ZONE_BOSS_SPECS } from './specs';
 import type {
@@ -31,13 +38,16 @@ export function getWorldBossStore(world: World): WorldBossStore {
   return store;
 }
 
+const FINALE_BOSS_ARCHETYPE =
+  TILESET_ECOLOGIES[SECTOR_CATALOG[5].finaleTileset]?.boss.archetype ?? ACT5_FINALE_BOSS_SPEC.bossArchetype;
+
 /**
  * Id of the sound set of a registered zone boss of Sectors I and III to V; `undefined` for other bosses, and for
  * a boss whose zone is not known (it keeps the shared cues). The finale runs its boss itself (`external`).
  */
 export function zoneBossSoundId(world: World, entity: Entity): string | undefined {
   const state = worldBossStores.get(world)?.bosses.get(entity);
-  if (state?.external) return 'pale_sovereign';
+  if (state?.external) return state.bossArchetype || FINALE_BOSS_ARCHETYPE;
   if (!state?.zoneKnown) return undefined;
   if (state.lateZoneId) return LATE_ZONE_BOSS_PROFILES[state.lateZoneId].soundId;
   return state.sector === 1 ? SECTOR1_ZONE_BOSS_SPECS[state.zoneId].soundId : undefined;

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { reviews } from '../../src/game/contracts/reviews';
 import { mountReviewTab } from '../../src/game/hud/debug/reviewTab';
-import { showReviewBanner } from '../../src/game/hud/reviewBanner';
+import { showReviewBanner } from '../../src/game/overlays/reviewBanner';
 
 test('Review lists only ready checks with safe jump links and a way home', () => {
   const tab = mountReviewTab({ log: () => {} });

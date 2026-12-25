@@ -1,4 +1,4 @@
-import { SECTORS, type TilesetId } from './view/level/tilesets';
+import { SECTORS, type TilesetId } from '../shared/tilesets';
 
 /** Look of the tutorial corridor. */
 const TUTORIAL: TilesetId = 'corroded_noir';

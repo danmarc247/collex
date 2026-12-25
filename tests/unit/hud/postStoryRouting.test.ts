@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createHubInteractionRouter } from '../../../src/game/hud/hubInteractionRouter';
+import { createHubInteractionRouter } from '../../../src/game/game/hubInteractionRouter';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { StationKind } from '../../../src/sim/level/schema';
 import { loadLevel } from '../../../src/sim/systems/flow';

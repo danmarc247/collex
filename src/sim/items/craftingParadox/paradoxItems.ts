@@ -7,9 +7,8 @@ import { type GenOptions, generateItem } from '../generate';
 import { recomputeValue } from '../stats';
 import { clampLevel, levelScale, PARADOX_COUNT, PARADOX_FACTOR } from '../tuning';
 import type { Affix, InventoryState, Item, ItemSlot, StatKey, WeaponClass } from '../types';
-import { paradoxFrictionScale } from './friction';
-import { clampFriction, isGearSlot } from './numbers';
 import { PARADOX_AFFIX_BY_ID, PARADOX_AFFIX_CATALOG } from './paradoxAffixes.data';
+import { clampFriction, isGearSlot, paradoxFrictionScale } from './rules';
 
 /** Builds a valid Tier 6 Paradox `Affix` entry (`paradox: true`). */
 export function createParadoxAffix(id: string, value: number, stat?: StatKey): Affix {

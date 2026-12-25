@@ -8,7 +8,6 @@ test('dependency-cruiser rejects direct library imports and accepts their adapte
   const root = resolve(import.meta.dirname, '../../..');
   const cwd = mkdtempSync(join(tmpdir(), 'collex-adapters-'));
   const fixtures = {
-    animejs: null,
     'three/src/Three.WebGPU.js': null,
     'three/src/renderers/webgpu/WebGPURenderer.js': null,
     'd3-scale': 'game/hud/character/d3Adapter',
@@ -60,7 +59,6 @@ test('dependency-cruiser rejects direct library imports and accepts their adapte
     const violations = summary.violations;
     expect(violations.map((v: { rule: { name: string } }) => v.rule.name).sort()).toEqual(
       [
-        'adapter-animejs',
         'adapter-d3',
         'adapter-gsap',
         'adapter-inkjs',

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bossDisplayName } from '../../../src/game/hud/bossName';
+import { bossDisplayName } from '../../../src/game/contracts/bossName';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 
 const ZONES = [

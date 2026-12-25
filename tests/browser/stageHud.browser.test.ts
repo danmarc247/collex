@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
-import { createRefusalNotice } from '../../src/game/finale/refusalNotice';
+import { createRefusalNotice } from '../../src/game/finale';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { placeName } from '../../src/sim/level/place';

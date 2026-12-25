@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createCollapseController } from '../../../src/game/collapse';
 import { finaleStory } from '../../../src/game/contracts/outpostGate';
-import { createCollapseTrigger } from '../../../src/game/endingWatch';
+import { createCollapseTrigger } from '../../../src/game/game/endingWatch';
 import { createStoryFrame } from '../../../src/game/game/storyFrame';
 import { createNarrator } from '../../../src/game/story/narrator';
 import { enterFinale } from '../../../src/sim/systems/finaleRuntime';
@@ -14,13 +14,6 @@ import { db } from '../fixtures/idbMemory';
 vi.mock('idb-keyval', async () => (await import('../fixtures/idbMemory')).idbKeyval);
 
 import {
-  type CharacterSession,
-  createCharacterSession,
-  persistCharacter,
-  reloadAndStart,
-  takeStartRequest,
-} from '../../../src/game/characterSession';
-import {
   createCharacterInSlot,
   createDefaultSlotSaveData,
   createEmptyRoster,
@@ -29,7 +22,14 @@ import {
   type RosterStorageLike,
   saveRoster,
   selectActiveSlot,
-} from '../../../src/game/rosterStorage';
+} from '../../../src/game/contracts/rosterStorage';
+import {
+  type CharacterSession,
+  createCharacterSession,
+  persistCharacter,
+  reloadAndStart,
+  takeStartRequest,
+} from '../../../src/game/game/characterSession';
 import {
   adoptLegacySave,
   loadRawSave,

@@ -1,29 +1,15 @@
-/** Reads stored progress and repairs what is missing. */
+/** Parameterized Zod schemas and parsers for persisted sector progress states. */
 import { z } from 'zod';
-import { clampFloorCheckpoint } from './checkpoints';
-import { areAllSector1ZonesCleared, buildUnlockedHubs, resolveOutpost2Gate } from './gate';
-import type { SectorProgressState, ZoneProgress } from './types';
-import {
-  HUB_IDS,
-  OUTPOST_1_HUB_ID,
-  OUTPOST2_GATE_STATES,
-  SECTOR1_ZONE_IDS,
-  SECTOR1_ZONE_MAX_FLOORS,
-  type Sector1ZoneId,
-  ZONE_CLEARANCE_STATUSES,
-} from './zones.data';
+import type { HubId } from '../../level/hubs/types';
+import { clampFloorCheckpointFor } from './checkpoints';
+import { areAllZonesCleared, buildUnlockedHubs, resolveOutpostGate } from './gate';
+import type { OutpostGateState, SectorProgressConfig, SectorProgressStateBase, ZoneProgress } from './types';
+import { HUB_IDS, OUTPOST_GATE_STATES, ZONE_CLEARANCE_STATUSES } from './zones.data';
 
 export const ZoneClearanceStatusSchema = z.enum(ZONE_CLEARANCE_STATUSES);
-export const Outpost2GateStateSchema = z.enum(OUTPOST2_GATE_STATES);
+export const OutpostGateStateSchema = z.enum(OUTPOST_GATE_STATES);
+export const Outpost2GateStateSchema = OutpostGateStateSchema;
 export const HubIdSchema = z.enum(HUB_IDS);
-
-const RawFloorCheckpointsSchema = z
-  .object({
-    corroded_noir: z.number().int().min(1).max(SECTOR1_ZONE_MAX_FLOORS.corroded_noir).optional(),
-    subdeck_media: z.number().int().min(1).max(SECTOR1_ZONE_MAX_FLOORS.subdeck_media).optional(),
-    cyanotype_vault: z.number().int().min(1).max(SECTOR1_ZONE_MAX_FLOORS.cyanotype_vault).optional(),
-  })
-  .prefault({});
 
 const RawZoneProgressSchema = z
   .object({
@@ -33,15 +19,9 @@ const RawZoneProgressSchema = z
   })
   .prefault({});
 
-const RawZonesMapSchema = z
-  .object({
-    corroded_noir: RawZoneProgressSchema,
-    subdeck_media: RawZoneProgressSchema,
-    cyanotype_vault: RawZoneProgressSchema,
-  })
-  .prefault({});
+type RawZoneEntry = z.infer<typeof RawZoneProgressSchema>;
 
-function normalizeZoneEntry(raw: z.infer<typeof RawZoneProgressSchema>): ZoneProgress {
+function normalizeZoneEntry(raw: RawZoneEntry): ZoneProgress {
   const mapEmptied = raw.mapEmptied ?? raw.status === 'cleared';
   return {
     status: raw.status,
@@ -51,79 +31,145 @@ function normalizeZoneEntry(raw: z.infer<typeof RawZoneProgressSchema>): ZonePro
 }
 
 /**
- * Backward-compatible Zod schema for persisted Sector 1 zone progression and hub gating.
- * Missing or partial payloads safely default to all Sector 1 zones `'uncleared'` and Outpost II locked.
- * Legacy saves with all 3 zones cleared and `canAccessOutpost2: true` (without explicit gate flags)
- * migrate cleanly to `'authorized_open'` so returning players are never softlocked.
+ * Builds a backward-compatible Zod schema for persisted sector zone progression and hub gating.
+ * Missing or partial payloads safely default to all zones `'uncleared'` and next hub locked.
+ * Legacy saves with all zones cleared and `canAccessNextHub: true` (without explicit gate flags)
+ * migrate cleanly to `'authorized_open'`.
  */
-export const SectorProgressSchema = z
-  .object({
-    zones: RawZonesMapSchema,
-    outpost2GateState: Outpost2GateStateSchema.optional(),
-    krollTransitAuthorized: z.boolean().optional(),
-    telemetrySealSigned: z.boolean().optional(),
-    canAccessOutpost2: z.boolean().optional(),
+export function createSectorProgressSchema<
+  Z extends string,
+  H extends HubId,
+  S extends SectorProgressStateBase<Z>,
+>(config: SectorProgressConfig<Z, H, S>): z.ZodType<S> {
+  const checkpointsShape: Record<string, z.ZodType> = {};
+  const zonesShape: Record<string, z.ZodType> = {};
+  for (const id of config.zoneIds) {
+    checkpointsShape[id] = z.number().int().min(1).max(config.maxFloors[id]).optional();
+    zonesShape[id] = RawZoneProgressSchema;
+  }
+
+  const rawShape: Record<string, z.ZodType> = {
+    zones: z.object(zonesShape).prefault({}),
+    [config.fields.gateState]: OutpostGateStateSchema.optional(),
+    [config.fields.transitAuthorized]: z.boolean().optional(),
+    [config.fields.telemetrySealSigned]: z.boolean().optional(),
+    [config.fields.canAccessNextHub]: z.boolean().optional(),
     unlockedHubs: z.array(HubIdSchema).optional(),
-    floorCheckpoints: RawFloorCheckpointsSchema,
-  })
-  .prefault({})
-  .transform((raw): SectorProgressState => {
-    const zones: Record<Sector1ZoneId, ZoneProgress> = {
-      corroded_noir: normalizeZoneEntry(raw.zones.corroded_noir),
-      subdeck_media: normalizeZoneEntry(raw.zones.subdeck_media),
-      cyanotype_vault: normalizeZoneEntry(raw.zones.cyanotype_vault),
-    };
-    const allCleared = areAllSector1ZonesCleared(zones);
-    const legacyPreGateAuthorized =
-      allCleared &&
-      raw.krollTransitAuthorized === undefined &&
-      raw.telemetrySealSigned === undefined &&
-      (raw.outpost2GateState === 'authorized_open' ||
-        (raw.outpost2GateState === undefined && raw.canAccessOutpost2 === true));
+    floorCheckpoints: z.object(checkpointsShape).prefault({}),
+  };
+  if (config.fields.entryAuthorized) {
+    rawShape[config.fields.entryAuthorized] = z.boolean().optional();
+  }
 
-    const krollTransitAuthorized = legacyPreGateAuthorized ? true : (raw.krollTransitAuthorized ?? false);
-    const telemetrySealSigned = legacyPreGateAuthorized ? true : (raw.telemetrySealSigned ?? false);
-    const { outpost2GateState, canAccessOutpost2 } = resolveOutpost2Gate(
-      zones,
-      krollTransitAuthorized,
-      telemetrySealSigned,
-    );
-    const unlockedHubs = buildUnlockedHubs(raw.unlockedHubs ?? [OUTPOST_1_HUB_ID], canAccessOutpost2);
-
-    const floorCheckpoints: Partial<Record<Sector1ZoneId, number>> = {};
-    for (const id of SECTOR1_ZONE_IDS) {
-      const cp = raw.floorCheckpoints[id];
-      if (cp !== undefined) {
-        floorCheckpoints[id] = clampFloorCheckpoint(id, cp);
+  return z
+    .object(rawShape)
+    .prefault({})
+    .transform((raw): S => {
+      const rawZones = raw.zones as Record<Z, RawZoneEntry>;
+      const rawCheckpoints = raw.floorCheckpoints as Partial<Record<Z, number>>;
+      const zones = {} as Record<Z, ZoneProgress>;
+      for (const id of config.zoneIds) {
+        zones[id] = normalizeZoneEntry(rawZones[id]);
       }
-    }
 
-    return {
-      zones,
-      outpost2GateState,
-      krollTransitAuthorized,
-      telemetrySealSigned,
-      canAccessOutpost2,
-      unlockedHubs,
-      floorCheckpoints,
-    };
-  });
+      const allCleared = areAllZonesCleared(config, zones);
+      const rawGateState = raw[config.fields.gateState] as OutpostGateState | undefined;
+      const rawTransit = raw[config.fields.transitAuthorized] as boolean | undefined;
+      const rawSeal = raw[config.fields.telemetrySealSigned] as boolean | undefined;
+      const rawCanAccess = raw[config.fields.canAccessNextHub] as boolean | undefined;
+      const rawEntry = config.fields.entryAuthorized
+        ? (raw[config.fields.entryAuthorized] as boolean | undefined)
+        : undefined;
+      const rawUnlockedHubs = raw.unlockedHubs as HubId[] | undefined;
 
-/** Creates a fresh Sector 1 progress state with all combat zones `'uncleared'` and Outpost II locked. */
-export function createSectorProgressState(): SectorProgressState {
-  return SectorProgressSchema.parse({});
+      const legacyPreGateAuthorized =
+        allCleared &&
+        rawTransit === undefined &&
+        rawSeal === undefined &&
+        (rawGateState === 'authorized_open' || (rawGateState === undefined && rawCanAccess === true));
+
+      const transitAuthorized = legacyPreGateAuthorized ? true : (rawTransit ?? false);
+      const telemetrySealSigned = legacyPreGateAuthorized ? true : (rawSeal ?? false);
+      const { gateState, canAccessNextHub } = resolveOutpostGate(
+        config,
+        zones,
+        transitAuthorized,
+        telemetrySealSigned,
+      );
+
+      let entryAuthorized = true;
+      if (config.entryHub) {
+        const hasAnyZoneActivity = config.zoneIds.some(
+          (id) => zones[id].status !== 'uncleared' || zones[id].bossDefeated || zones[id].mapEmptied,
+        );
+        entryAuthorized =
+          rawEntry ??
+          (canAccessNextHub ||
+            hasAnyZoneActivity ||
+            (rawUnlockedHubs?.includes(config.entryHub.hubId) ?? false));
+      }
+
+      const unlockedHubs = buildUnlockedHubs(
+        config,
+        rawUnlockedHubs ?? config.baseHubs,
+        entryAuthorized,
+        canAccessNextHub,
+      );
+
+      const floorCheckpoints: Partial<Record<Z, number>> = {};
+      for (const id of config.zoneIds) {
+        const cp = rawCheckpoints[id];
+        if (cp !== undefined) {
+          floorCheckpoints[id] = clampFloorCheckpointFor(config.maxFloors, id, cp);
+        }
+      }
+
+      return config.buildState(
+        zones,
+        {
+          gateState,
+          transitAuthorized,
+          telemetrySealSigned,
+          canAccessNextHub,
+          entryAuthorized,
+        },
+        unlockedHubs,
+        floorCheckpoints,
+      );
+    });
 }
 
 /** Parses unknown persisted progress data; returns `null` if non-nullish input violates the schema. */
-export function parseSectorProgress(raw: unknown): SectorProgressState | null {
+export function parseSectorProgressWith<S>(
+  schema: z.ZodType<S>,
+  createDefault: () => S,
+  raw: unknown,
+  acceptJsonString = false,
+): S | null {
   if (raw === undefined || raw === null) {
-    return createSectorProgressState();
+    return createDefault();
   }
-  const parsed = SectorProgressSchema.safeParse(raw);
+  let candidate: unknown = raw;
+  if (acceptJsonString && typeof raw === 'string') {
+    try {
+      candidate = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+    if (candidate === null || typeof candidate !== 'object' || Array.isArray(candidate)) {
+      return null;
+    }
+  }
+  const parsed = schema.safeParse(candidate);
   return parsed.success ? parsed.data : null;
 }
 
 /** Parses persisted progress data, falling back to clean initial defaults when invalid or missing. */
-export function parseSectorProgressOrDefault(raw: unknown): SectorProgressState {
-  return parseSectorProgress(raw) ?? createSectorProgressState();
+export function parseSectorProgressOrDefaultWith<S>(
+  schema: z.ZodType<S>,
+  createDefault: () => S,
+  raw: unknown,
+  acceptJsonString = false,
+): S {
+  return parseSectorProgressWith(schema, createDefault, raw, acceptJsonString) ?? createDefault();
 }

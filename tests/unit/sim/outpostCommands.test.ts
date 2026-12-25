@@ -1,9 +1,14 @@
 /** Spec outpost-trade-and-bench-access: the services of Outposts II to V, used only through step(). */
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import {
   calibrateCost,
+  type CatalogHubId as EconomyCatalogHubId,
+  isCatalogHub,
   OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP,
   OUTPOST_RECIPE_CATALOG,
+  OUTPOST_SERVICE_CATALOG,
+  OUTPOST_SERVICE_HUB_IDS,
   type OutpostServiceHubId,
   scrapValue,
 } from '../../../src/sim/economy';
@@ -15,9 +20,13 @@ import {
 import { step } from '../../../src/sim/step';
 import { restockLevel } from '../../../src/sim/systems/flowState';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { outpostServices } from '../../../src/sim/systems/outpostCommands';
+import {
+  type CatalogHubId,
+  creditOutpostCalibration,
+  outpostServices,
+} from '../../../src/sim/systems/outpostCommands';
 import type { Command } from '../../../src/sim/world/actions';
-import { Run } from '../../../src/sim/world/traits';
+import { Run, VendorStock } from '../../../src/sim/world/traits';
 import { actions, inv, must, placePlayer, runState } from './helpers';
 import { atOutpost, give, HUB_DEPTH, holdings, raiseStanding, use } from './outpostPlay';
 
@@ -321,4 +330,55 @@ test('the same seed and commands give the same shop and standing', () => {
   };
   for (const hub of ['hub_gallery', 'hub_bleach', 'hub_collapse'] as const)
     expect(play(hub)).toEqual(play(hub));
+});
+
+describe('Catalog shop capability flag (usesCatalogShop / isCatalogHub)', () => {
+  test('usesCatalogShop and isCatalogHub agree across all hubs and drive catalog vs merchant behavior', () => {
+    expect(OUTPOST_SERVICE_CATALOG.hub_foundry.usesCatalogShop).toBe(false);
+    expect(OUTPOST_SERVICE_CATALOG.hub_gallery.usesCatalogShop).toBe(true);
+    expect(OUTPOST_SERVICE_CATALOG.hub_bleach.usesCatalogShop).toBe(true);
+    expect(OUTPOST_SERVICE_CATALOG.hub_collapse.usesCatalogShop).toBe(true);
+
+    const catalogHubs: CatalogHubId[] = [];
+    for (const hubId of OUTPOST_SERVICE_HUB_IDS) {
+      const descriptor = OUTPOST_SERVICE_CATALOG[hubId];
+      expect(isCatalogHub(hubId)).toBe(descriptor.usesCatalogShop);
+
+      const sim = atOutpost(HUB_DEPTH[hubId]);
+      const svc = outpostServices(sim);
+      const merchantBefore = sim.world.get(VendorStock)?.merchant;
+      const standingBefore = must(sim.outpostServices).hubs[hubId].standingPoints;
+
+      creditOutpostCalibration(sim);
+      const standingAfterCalibration = must(sim.outpostServices).hubs[hubId].standingPoints;
+
+      expect(use(sim, { type: 'outpost_restock', hubId })).toMatchObject({ action: 'restock', hubId });
+      const merchantAfter = sim.world.get(VendorStock)?.merchant;
+
+      if (isCatalogHub(hubId)) {
+        const narrowed: CatalogHubId = hubId;
+        const reexported: EconomyCatalogHubId = narrowed;
+        catalogHubs.push(reexported);
+        expect(svc).not.toBeNull();
+        expect(svc?.hubId).toBe(reexported);
+        expect(standingAfterCalibration).toBe(standingBefore + OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP);
+        expect(merchantAfter).toBe(merchantBefore);
+      } else {
+        expect(svc).toBeNull();
+        expect(standingAfterCalibration).toBe(standingBefore);
+        expect(merchantAfter).not.toBe(merchantBefore);
+        refused(sim, { type: 'outpost_buy', hubId, offerIndex: 0 } as unknown as Command, 'invalid_request');
+      }
+    }
+
+    expect(catalogHubs).toEqual(['hub_gallery', 'hub_bleach', 'hub_collapse']);
+  });
+
+  test('outpostCommands.ts contains zero hardcoded hub_foundry literals', () => {
+    const source = readFileSync(
+      new URL('../../../src/sim/systems/outpostCommands.ts', import.meta.url),
+      'utf8',
+    );
+    expect(source).not.toMatch(/\bhub_foundry\b/);
+  });
 });

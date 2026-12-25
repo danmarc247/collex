@@ -4,7 +4,7 @@ import { CHASSIS_PROFILE_IDS, CHASSIS_PROFILES } from '../../../../sim/systems';
 import { createCharacterInSlot, MAX_CALLSIGN_LENGTH } from '../../../contracts/rosterStorage';
 import { removeSaveCopies } from '../../../storage';
 import { h } from '../../dom';
-import { applyStyles } from '../applyStyles';
+import { applyStyles } from '../keyboard';
 import type { RosterView } from './view';
 
 function callsignField(view: RosterView): HTMLElement {

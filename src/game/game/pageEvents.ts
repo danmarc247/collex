@@ -2,7 +2,7 @@
 import type { AudioEngine } from '../../engine/audio/api';
 import { type CollapseController, shouldPauseGameAudio } from '../collapse';
 import type { Flow } from '../flow';
-import { saveOnLeave } from '../storage/leaveSave';
+import { saveOnLeave } from '../storage';
 
 /** Returns the function that stops listening. */
 export function watchPage(deps: {

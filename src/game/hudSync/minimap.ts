@@ -7,7 +7,7 @@ import type { DebriefBeaconsSnapshot } from '../../sim/npc/hubProgression';
 import { shouldRevealStragglerPings } from '../../sim/systems';
 import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
-import { createOperatorDebriefs, openDebriefs } from '../contracts/operatorDebriefs';
+import type { HudState, MinimapDot } from '../contracts/hudState';
 import {
   createThreatMemory,
   type MinimapFeed,
@@ -15,8 +15,8 @@ import {
   type MinimapRoom,
   type MinimapThreat,
   packCentres,
-} from '../hud/minimap/data';
-import type { HudState, MinimapDot } from '../hud/state';
+} from '../contracts/minimapData';
+import { createOperatorDebriefs, openDebriefs } from '../contracts/operatorDebriefs';
 import { HUD_SYNC } from './tuning.data';
 
 interface Spot {

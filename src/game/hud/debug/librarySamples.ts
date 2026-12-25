@@ -10,7 +10,7 @@
 import { createWorld, trait } from 'koota';
 import { buildDebugZzfxSamples, probeToneContext } from '../../../engine/audio/boot';
 import { createDebugBus } from '../../../engine/bus';
-import { rendererRevision, sampleBvh, sampleHitSquash } from '../../../engine/debugThreeSamples';
+import { rendererRevision, sampleBvh, sampleHitSquash } from '../../../engine/debug/threeSamples';
 import { animateStreakPulse } from '../../../engine/gsapUi';
 import { animatePanelIn } from '../../../engine/motion';
 import { evaluateTacticalIntent, YukaSteering } from '../../../sim/ai';

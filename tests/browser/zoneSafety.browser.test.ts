@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { ORBITAL_GLITCH_PALETTE, ORBITAL_GLITCH_VARIANTS } from '../../src/engine/orbitalGlitchVariants';
-import { startIntroLoader } from '../../src/game/hud/introLoader';
-import { createZonePreloadOverlay } from '../../src/game/hud/zonePreloadOverlay';
+import { startIntroLoader } from '../../src/game/overlays/introLoader';
+import { createZonePreloadOverlay } from '../../src/game/overlays/zonePreloadOverlay';
 
 test('reduce flashing retains the zone fade but stops the moving stripe and pulse', async () => {
   const cover = createZonePreloadOverlay(true);

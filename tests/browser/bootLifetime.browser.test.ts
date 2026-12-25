@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import { createGame } from '../../src/game/game';
+import type { ViewFactory } from '../../src/game/game/modules';
 import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
-import type { ViewFactory } from '../../src/game/modules';
 import { ensureBuiltInSectorsRegistered } from '../../src/sim/sectors/registerBuiltInSectors';
 
 function deferred<T>() {

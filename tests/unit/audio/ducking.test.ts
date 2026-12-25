@@ -3,9 +3,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { AudioEngineCore } from '../../../src/engine/audio/engine';
 import { createHubSoundscape } from '../../../src/engine/audio/hubSoundscape';
 import { createFlow } from '../../../src/game/flow';
-import { menuOpen } from '../../../src/game/game/audioMix';
+import { bindUiAudio, menuOpen } from '../../../src/game/game/audioMix';
 import { createFlowIntents } from '../../../src/game/game/intents/flow';
-import { bindUiAudio } from '../../../src/game/game/uiAudio';
 import { createOverlayController } from '../../../src/game/hud/overlayMachine';
 import { createSim, destroySim } from '../../../src/sim/create';
 

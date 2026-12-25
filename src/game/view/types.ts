@@ -3,20 +3,10 @@ import type { Quality } from '../../engine/quality';
 import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 import type { FrameInfo } from '../contracts';
+import type { HubCrewAnchor, HubOperatorAnchor } from '../contracts/shiftContact';
 
 export type { FrameInfo } from '../contracts';
-
-export interface HubOperatorAnchor {
-  kind: import('../../sim/level').StationKind;
-  x: number;
-  z: number;
-}
-
-export interface HubCrewAnchor {
-  id: import('../../sim/npc/crewCast').HubCrewId;
-  x: number;
-  z: number;
-}
+export type { HubCrewAnchor, HubOperatorAnchor } from '../contracts/shiftContact';
 
 /** Shared by all view modules. Views read the simulation and never write to it. */
 export interface ViewContext {

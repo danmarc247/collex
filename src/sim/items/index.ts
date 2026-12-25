@@ -47,9 +47,12 @@ export {
   unequip,
 } from './inventory';
 export {
+  collectItemTreeIds,
   DEFAULT_ITEM_GRANTED_SKILLS,
   DEFAULT_ITEM_LOCKED,
+  type ItemIdNode,
   ItemSchema,
+  MAX_ITEM_SOCKET_DEPTH,
   type ResolvedSavedItem,
   type SavedItem,
   SavedItemWithDefaultsSchema,

@@ -2,8 +2,7 @@
 
 import { DEG } from '../../math/angles';
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
-import type { Act4EnemyKind, Act4RewardProfileId } from './ids';
-import { ACT4_DRAFTING_FIRE_INTERVAL_STEPS } from './timing';
+import { ACT4_DRAFTING_FIRE_INTERVAL_STEPS, type Act4EnemyKind, type Act4RewardProfileId } from './constants';
 
 export type Act4EnemyMechanicProfile =
   | {

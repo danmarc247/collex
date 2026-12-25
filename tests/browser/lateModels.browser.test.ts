@@ -53,23 +53,55 @@ function requested(): string[] {
   return [...new Set(files)];
 }
 
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
 test('Stations are complete when the level is ready, also on a slow connection', async () => {
   const load = GLTFLoader.prototype.loadAsync;
+  let releaseStations!: () => void;
+  const stationGate = new Promise<void>((resolve) => {
+    releaseStations = resolve;
+  });
+  let gatedLoads = 0;
   const slow = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async function (
     this: GLTFLoader,
     url: string,
   ) {
-    if (/grit_station|\/op_/.test(url)) await new Promise((r) => setTimeout(r, 1500));
+    if (/grit_station|\/op_/.test(url)) {
+      gatedLoads++;
+      await stationGate;
+    }
     return load.call(this, url);
   });
   const sim = createSim({ seed: 7, scene: 'hub' }) as SimInternal;
   const level = createLevelView(ctx, sim);
-  await level.ready;
-  expect(level.group.getObjectByName('stations-models')).toBeDefined();
-  expect(level.group.getObjectByName('operator-op_optics_tech')).toBeDefined();
-  slow.mockRestore();
-  level.dispose();
-  destroySim(sim);
+  let readySettled = false;
+  const readyDone = level.ready.then(() => {
+    readySettled = true;
+  });
+  try {
+    await vi.waitFor(
+      () => {
+        expect(gatedLoads).toBeGreaterThan(0);
+        expect(level.group.getObjectByName('stations')).toBeDefined();
+      },
+      { timeout: 60_000 },
+    );
+    expect(readySettled).toBe(false);
+    expect(level.group.getObjectByName('stations-models')).toBeUndefined();
+    expect(level.group.getObjectByName('operator-op_optics_tech')).toBeUndefined();
+
+    releaseStations();
+    await readyDone;
+    expect(readySettled).toBe(true);
+    expect(level.group.getObjectByName('stations-models')).toBeDefined();
+    expect(level.group.getObjectByName('operator-op_optics_tech')).toBeDefined();
+  } finally {
+    releaseStations();
+    await readyDone.catch(() => {});
+    slow.mockRestore();
+    level.dispose();
+    destroySim(sim);
+  }
 }, 90_000);
 
 test.each([
@@ -97,7 +129,9 @@ test.each([
       level.update(sim, [], frame(sim, t));
       actors.update(sim, [], frame(sim, t));
     }
-    await new Promise((r) => setTimeout(r, 200));
+    await nextFrame();
+    await nextFrame();
+    await Promise.resolve();
     expect(requested()).toEqual([]);
     level.dispose();
     actors.dispose();

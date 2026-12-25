@@ -131,3 +131,7 @@ export const FINALE_CUES = [
   'last_words_sovereign',
 ] as const;
 export type FinaleCue = (typeof FINALE_CUES)[number];
+
+/** Audio/visual beats emitted during the finale's Silence phase (steps 0, 240, 360, 480). */
+export const SILENCE_BEATS = ['chimes_stutter', 'radio_ping', 'emitter_off', 'water_still'] as const;
+export type SilenceBeat = (typeof SILENCE_BEATS)[number];

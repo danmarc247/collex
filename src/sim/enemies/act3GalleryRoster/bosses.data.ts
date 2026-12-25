@@ -3,12 +3,13 @@
 import { DEG, TAU } from '../../math/angles';
 import type { AilmentKind } from '../roster';
 import {
+  ACT3_BEAM_SPLIT_CONVERGING_COUNT,
+  ACT3_BEAM_SPLIT_TELEGRAPH_STEPS,
   ACT3_CAPSTONE_BOSS_ID,
   type Act3CapstoneBossId,
   type Act3EnemyKind,
   type Act3ZoneBossId,
-} from './ids';
-import { ACT3_BEAM_SPLIT_CONVERGING_COUNT, ACT3_BEAM_SPLIT_TELEGRAPH_STEPS } from './timing';
+} from './constants';
 
 export type Act3BossPhase = 1 | 2 | 3;
 

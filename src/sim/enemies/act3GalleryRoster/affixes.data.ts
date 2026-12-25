@@ -1,8 +1,9 @@
 /** Sector III rare affixes: stat bounds, definitions and name aliases. */
 
+import { createRng, deriveSeed } from '../../core';
 import { DEG } from '../../math/angles';
 import type { AilmentKind } from '../roster';
-import type { Act3AffixId } from './ids';
+import { ACT3_AFFIX_IDS, type Act3AffixId } from './constants';
 
 export type Act3AffixCategory = 'optic' | 'refractive' | 'hybrid';
 
@@ -271,3 +272,16 @@ export const ACT3_AFFIX_ALIASES: Readonly<Record<string, Act3AffixId>> = {
   'monolith bastion': 'monolith_bastion',
   bastion: 'monolith_bastion',
 };
+
+/** Resolves a Sector III affix id, display name, or alias case-insensitively. */
+export function resolveAct3Affix(affixKey: string): Act3AffixDef | undefined {
+  const id = ACT3_AFFIX_ALIASES[affixKey.trim().toLowerCase()];
+  return id ? ACT3_AFFIX_DEFS[id] : undefined;
+}
+
+/** Deterministically assigns a Gallery/Optic rare affix pack from a seed and zone tag. */
+export function rollAct3EliteAffix(seed: number, zoneTag = 'gallery'): Act3AffixDef {
+  const rng = createRng(deriveSeed(seed, `act3_elite_affix:${zoneTag}`));
+  const id = rng.pick(ACT3_AFFIX_IDS);
+  return ACT3_AFFIX_DEFS[id];
+}

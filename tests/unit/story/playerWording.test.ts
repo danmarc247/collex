@@ -13,7 +13,7 @@ const FILM_WORDS =
 /** Files whose texts never reach the player. */
 const NOT_SHOWN: readonly (readonly [RegExp, string])[] = [
   [/^src\/game\/hud\/debug\//, 'developer menu'],
-  [/^src\/game\/registry\.ts$/, 'names in error messages'],
+  [/^src\/game\/boot\/registry\.ts$/, 'names in error messages'],
   [/^src\/game\/story\/table\.ts$/, 'chapter titles for logs and docs; the card is in the story file'],
   [/^src\/game\/view\/level\//, 'mesh names and file paths'],
   [/^src\/sim\/level\/(templates|validate)\.ts$/, 'room template names and level checks'],

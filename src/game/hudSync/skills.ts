@@ -12,7 +12,7 @@ import {
 } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
 import type { Inventory } from '../../sim/world/traits';
-import type { SkillBarViewModel } from '../hud/skillBarModel';
+import type { SkillBarViewModel } from '../contracts/skillBarModel';
 
 type Equipped = TraitRecord<typeof Inventory>['equipped'];
 

@@ -85,7 +85,15 @@ function scanTextures() {
 }
 
 // Load live registries
-const { SECTORS, TILESETS, TILESET_IDS } = await importTsData('src/game/view/level/tilesets.ts');
+const { SECTORS, TILESET_IDS, TILESET_META } = await importTsData('src/shared/tilesets.ts');
+const { TILESETS } = await importTsData('src/game/view/level/tilesets.ts', (js) =>
+  js
+    .replace(
+      /import\s*\{[^}]*\}\s*from\s*['"][./]*shared\/tilesets['"];?/,
+      `const SECTORS = ${JSON.stringify(SECTORS)}, TILESET_IDS = ${JSON.stringify(TILESET_IDS)}, TILESET_META = ${JSON.stringify(TILESET_META)}, resolveSharedTileset = () => 'corroded_noir';`,
+    )
+    .replace(/export\s*\{[^}]*\}\s*from\s*['"][./]*shared\/tilesets['"];?/g, ''),
+);
 const { TILESET_LANDMARKS } = await importTsData('src/game/view/level/murals.ts');
 const TILESET_PROPS = {};
 for (const n of [1, 2, 3, 4, 5]) {

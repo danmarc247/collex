@@ -6,8 +6,8 @@ import { observeWorld } from '../../sim/observations';
 
 import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
-import { BOSS_STAGGER_MAX, type BossHudState } from '../hud/bossHudState';
-import type { EnemyBarView } from '../hud/floats';
+import { BOSS_STAGGER_MAX, type BossHudState } from '../contracts/bossHudState';
+import type { EnemyBarView } from '../contracts/floats';
 import { barLevel, barName, energyPercent, hasEnergyBar, healthPercent } from './enemyBars';
 import type { MinimapSource } from './minimap';
 import type { Project } from './project';

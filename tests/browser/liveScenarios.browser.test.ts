@@ -2,10 +2,10 @@
 import Stats from 'stats-gl';
 import * as THREE from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
+import { loadViews } from '../../src/game/boot/registry';
 import { createGame } from '../../src/game/game';
 import type { Game, GameOptions } from '../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
-import { loadViews } from '../../src/game/registry';
 import { ensureBuiltInSectorsRegistered } from '../../src/sim/sectors/registerBuiltInSectors';
 import { Npc, Player, Position, PrevPosition } from '../../src/sim/world/traits';
 import { type LiveGame, withLiveGame } from './fixtures/liveGame';

@@ -3,7 +3,7 @@ import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import { SURFACES } from '../../../src/engine/assets/manifest';
-import type { Vec2Node } from '../../../src/engine/fx/tsl';
+import type { Vec2Node } from '../../../src/engine/fx';
 import { SECTOR_MANIFESTS } from '../../../src/engine/sectors/manifests';
 import { applyAtmosphere } from '../../../src/game/view/level/atmosphere/sky';
 import { createFloorMaterial } from '../../../src/game/view/level/floor/floorMaterial';

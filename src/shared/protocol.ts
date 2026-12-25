@@ -11,6 +11,7 @@ import type {
   ItemKind,
   PaintId,
   SceneId,
+  SilenceBeat,
   StationKind,
   Tier,
   WeaponClass,
@@ -265,6 +266,7 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   | EnemyAilmentSimEvent
   | SupportRoleEvent
   | { type: 'finale'; cue: FinaleCue }
+  | { type: 'finaleBeat'; beat: SilenceBeat }
   | { type: 'affix'; affix: string; archetype?: string; x?: number; z?: number };
 
 export type SimEventType = SimEvent['type'];

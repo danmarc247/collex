@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { SOUNDS } from '../../../src/engine/audio/sounds';
-import { createUiCues } from '../../../src/engine/audio/uiCues';
+import { createUiCues } from '../../../src/engine/audio/sounds/uiAndCues';
 
 test('the tone of a word in an overlay text is soft: above the typing ticks, below a menu click', () => {
   const word = SOUNDS.ui_word?.gain ?? 0;

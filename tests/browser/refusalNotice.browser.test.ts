@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { REFUSAL_NOTICE } from '../../src/game/finale/finaleText';
-import { createRefusalNotice } from '../../src/game/finale/refusalNotice';
+import { createRefusalNotice, REFUSAL_NOTICE } from '../../src/game/finale';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents } from '../../src/game/hud/state';
 

@@ -6,7 +6,7 @@ import { resolveGreetingKnot } from '../../../src/game/contracts/greetings';
 import { formatSpeakerDisplayName, isKnownSpeaker } from '../../../src/game/hud/conversation';
 import type { HudState } from '../../../src/game/hud/state';
 import { greetingFor } from '../../../src/game/hud/stations/common';
-import { noticeLine } from '../../../src/game/noticeLine';
+import { noticeLine } from '../../../src/game/hudSync/noticeLine';
 import { createNarrator, hubAmbientBark } from '../../../src/game/story/narrator';
 import { BARKS } from '../../../src/sim/tuning';
 import { saveAt } from '../fixtures/campaignRoute';

@@ -1,5 +1,6 @@
 /** Which scenes have floor hazards, and the hazards of the running level. */
 import type { World } from 'koota';
+import { SECTOR_CATALOG } from '../../shared/sectorCatalog';
 import { sectorTileset } from '../enemies';
 import type { Level } from '../level';
 import type { Sim } from '../world/sim';
@@ -7,16 +8,12 @@ import { buildWorldFloorHazardsState } from './floorHazardPlacement';
 import { run } from './internal';
 import type { TrapSimState } from './trapsAndDestructibles';
 
-const SECTOR_1_HAZARD_EXCLUSIONS = new Set<string>(['corroded_noir', 'subdeck_media', 'cyanotype_vault']);
+const SECTOR_1_HAZARD_EXCLUSIONS = new Set<string>(SECTOR_CATALOG[1].zoneTilesets);
 
 const HUB_OR_NON_COMBAT_SCENES = new Set<string>([
   'hub',
   'reference',
-  'projection_sanctuary',
-  'hub_foundry',
-  'hub_gallery',
-  'hub_bleach',
-  'hub_collapse',
+  ...Object.values(SECTOR_CATALOG).map((s) => s.hubTileset),
 ]);
 
 /**
@@ -49,7 +46,7 @@ export function areFloorHazardsEnabledForScene(sceneId: string, tilesetId?: stri
 }
 
 /** The arena of the last fight: the Sovereign brings all its danger. Other floors may share its tileset. */
-const FINAL_ARENA = 'wet_room_finale';
+const FINAL_ARENA = SECTOR_CATALOG[5].finaleTileset;
 
 export function levelHasFloorHazards(level: Level, sceneId: string, tilesetId: string | null): boolean {
   return level.zoneId !== FINAL_ARENA && areFloorHazardsEnabledForScene(sceneId, tilesetId);

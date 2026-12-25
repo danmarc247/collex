@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { createPipeline } from '../../src/engine/look';
 import { QUALITY } from '../../src/engine/quality';
-import { feedbackFor } from '../../src/game/feedback';
+import { feedbackFor } from '../../src/game/contracts/feedback';
 import { createRigViewport } from '../../src/game/hud/character/rigViewport';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
 import { castFor } from '../../src/game/view/actors/cast';

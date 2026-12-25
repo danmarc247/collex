@@ -1,10 +1,10 @@
 import { clear, get, set } from 'idb-keyval';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { createCharacterSession } from '../../src/game/characterSession';
+import { createCharacterInSlot, createEmptyRoster, saveRoster } from '../../src/game/contracts/rosterStorage';
 import { createFlow } from '../../src/game/flow';
+import { createCharacterSession } from '../../src/game/game/characterSession';
 import { createSaving } from '../../src/game/game/saving';
 import { createHud, createHudStore } from '../../src/game/hud';
-import { createCharacterInSlot, createEmptyRoster, saveRoster } from '../../src/game/rosterStorage';
 import { loadRawSave, saveKeyForSlot, storeSaveForSlot } from '../../src/game/storage';
 import type { SaveCopy } from '../../src/game/storage/copies';
 import { CLAIM_GRACE_MS, claimSlot } from '../../src/game/storage/slotClaim';
@@ -116,7 +116,7 @@ test('Two tabs: the older game cannot overwrite the newer save, and the player i
   await storeSaveForSlot(0, at(3));
   await loadRawSave();
   // A second copy of the module is what a second tab has: the same browser storage, its own memory.
-  const path = '../../src/game/storage.ts?tab=second';
+  const path = '../../src/game/storage/index.ts?tab=second';
   const second = (await import(/* @vite-ignore */ path)) as typeof import('../../src/game/storage');
   await second.loadRawSave();
   expect(await second.storeSaveForSlot(0, at(9))).toBe(true);

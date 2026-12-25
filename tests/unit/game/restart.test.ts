@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
 const reloadAndStart = vi.hoisted(() => vi.fn(async (_save: Promise<void>) => {}));
-vi.mock('../../../src/game/characterSession', async (original) => ({
+vi.mock('../../../src/game/game/characterSession', async (original) => ({
   ...(await original<object>()),
   reloadAndStart,
 }));

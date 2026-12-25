@@ -1,21 +1,20 @@
 /** What every part of a rig shares while it is built: one clock, scratch objects and the dispose list. */
 
 import * as THREE from 'three/webgpu';
+import { createDisposalBag, type Disposable } from '../../../../engine/disposalBag';
 
 const { uniform } = THREE.TSL;
 
 export function createBuildKit() {
-  const geometries: THREE.BufferGeometry[] = [];
-  const materials: THREE.Material[] = [];
+  const bag = createDisposalBag();
 
-  const trackGeo = <T extends THREE.BufferGeometry>(geo: T): T => {
-    geometries.push(geo);
-    return geo;
-  };
-  const trackMat = <T extends THREE.Material>(mat: T): T => {
-    materials.push(mat);
-    return mat;
-  };
+  const trackGeo = <T extends THREE.BufferGeometry>(geo: T): T => bag.geometry(geo);
+  const trackMat = <T extends THREE.Material>(mat: T): T => bag.material(mat);
+  const trackInstanced = <T extends THREE.InstancedMesh>(mesh: T): T => bag.instanced(mesh);
+  const trackTexture = <T extends THREE.Texture>(tex: T): T => bag.texture(tex);
+  const trackRenderTarget = <T extends THREE.RenderTarget>(rt: T): T => bag.renderTarget(rt);
+  const track = <T extends Disposable>(resource: T): T => bag.track(resource);
+  const instancesUnder = (root: THREE.Object3D): void => bag.instancesUnder(root);
 
   /** Shader clock in seconds, moved on by `syncDiorama`. */
   const uTime = uniform(0);
@@ -31,11 +30,29 @@ export function createBuildKit() {
   const scratchColor = new THREE.Color();
 
   const disposeTracked = (): void => {
-    for (const geo of geometries) geo.dispose();
-    for (const mat of materials) mat.dispose();
+    bag.dispose();
   };
 
-  return { trackGeo, trackMat, uTime, uGlowTime, mat4, quat, pos, scl, up, scratchColor, disposeTracked };
+  return {
+    bag,
+    trackGeo,
+    trackMat,
+    trackInstanced,
+    trackTexture,
+    trackRenderTarget,
+    track,
+    instancesUnder,
+    uTime,
+    uGlowTime,
+    mat4,
+    quat,
+    pos,
+    scl,
+    up,
+    scratchColor,
+    disposeTracked,
+    dispose: disposeTracked,
+  };
 }
 
 export type BuildKit = ReturnType<typeof createBuildKit>;

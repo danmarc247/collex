@@ -15,7 +15,7 @@ import {
   pickSector2Act2Pattern,
 } from './patterns';
 import { registerLiveBoss } from './register';
-import { ACT2_TO_CAPSTONE_PATTERN } from './specs';
+import { ACT2_TO_CAPSTONE_PATTERN, DEFAULT_SECTOR2_ZONE_ID } from './specs';
 import { getWorldBossStore, zoneBossSoundId } from './state';
 import type { LiveBossChoreographyState } from './types';
 
@@ -176,7 +176,7 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
         const spec = ACT2_CAPSTONE_ATTACK_SPECS[act2Pattern];
         const baseDamage = state.isCapstone
           ? ACT2_CAPSTONE_BOSS_SPEC.baseDamage
-          : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox'].baseDamage;
+          : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? DEFAULT_SECTOR2_ZONE_ID].baseDamage;
         const levelScale = 1 + 0.14 * Math.max(0, E.level - 1);
         const damage = Math.round(baseDamage * floorDamageMult * levelScale * activeAttack.damageMultiplier);
 

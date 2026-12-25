@@ -40,6 +40,7 @@ import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
 import { createContactLight } from './contactLight';
 import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFinaleHall } from './finaleHall';
+import { createFinaleSilenceVisuals } from './finaleHall/silenceVisuals';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
 import { createFloor, type FloorPart } from './floor/floorView';
@@ -172,6 +173,7 @@ export function createLevelView(
 
   // Daylight behind the slabs of the last arena (nothing in any other level).
   const finaleHall = createFinaleHall(group, level, uniforms);
+  const silenceVisuals = createFinaleSilenceVisuals(group, level, paint, uniforms);
 
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
@@ -380,6 +382,7 @@ export function createLevelView(
       const run = observeWorld(s).run;
       const calm = calmLight(ctx.reducedMotion, ctx.reduceFlashing);
       syncUniforms(uniforms, frame, ctx.reducedMotion, run?.exitOpen ?? false, calm);
+      silenceVisuals?.update(s, frame.dt, ctx.testMode);
       computeFlickerLevels(level, frame.tick, ctx.reducedMotion, levels, ctx.reduceFlashing);
       pool.update(levels, frame.focus.x, frame.focus.z, frame.dt);
       const camera = ctx.camera;
@@ -437,6 +440,7 @@ export function createLevelView(
       prologueMarkers?.dispose();
       contactLight?.dispose();
       finaleHall?.dispose();
+      silenceVisuals?.dispose();
       groundHazards.dispose();
       pointOfInterest?.dispose();
       gallery?.dispose();

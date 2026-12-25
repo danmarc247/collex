@@ -6,6 +6,28 @@ import { type EffectId, ITEM_SLOTS, type Item, STAT_KEYS, WEAPON_CLASSES } from 
 
 export const DEFAULT_ITEM_LOCKED = false;
 export const DEFAULT_ITEM_GRANTED_SKILLS: readonly string[] = [];
+/** Maximum traversal depth when collecting IDs across nested item sockets. */
+export const MAX_ITEM_SOCKET_DEPTH = 8;
+
+export interface ItemIdNode {
+  readonly id: number;
+  readonly sockets?: { readonly lens?: ItemIdNode | null; readonly cue?: ItemIdNode | null } | null;
+}
+
+function walkItemTreeIds(item: ItemIdNode | null | undefined, out: number[], depth: number): void {
+  if (!item || depth >= MAX_ITEM_SOCKET_DEPTH) return;
+  out.push(item.id);
+  if (item.sockets) {
+    walkItemTreeIds(item.sockets.lens, out, depth + 1);
+    walkItemTreeIds(item.sockets.cue, out, depth + 1);
+  }
+}
+
+/** Collects `item.id` and recursively any socketed `lens`/`cue` IDs (bounded by `MAX_ITEM_SOCKET_DEPTH`). */
+export function collectItemTreeIds(item: ItemIdNode | null | undefined, out: number[] = []): number[] {
+  walkItemTreeIds(item, out, 0);
+  return out;
+}
 
 export interface SavedItem extends Item {
   locked?: boolean;

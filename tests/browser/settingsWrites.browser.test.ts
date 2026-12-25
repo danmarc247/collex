@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
+import { registerUiSkin } from '../../src/game/contracts/skinRegistry';
 import { createHud, createHudStore } from '../../src/game/hud';
-import { registerUiSkin } from '../../src/game/hud/skinRegistry';
 
 test('combat frames leave built-in settings and document skin untouched, including custom tokens', () => {
   const host = document.createElement('div');

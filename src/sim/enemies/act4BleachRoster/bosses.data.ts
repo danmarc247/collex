@@ -4,11 +4,12 @@ import { DEG, TAU } from '../../math/angles';
 import type { AilmentKind } from '../roster';
 import {
   ACT4_CAPSTONE_BOSS_ID,
+  ACT4_OVEREXPOSURE_BEAM_COUNT,
+  ACT4_OVEREXPOSURE_TELEGRAPH_STEPS,
   type Act4CapstoneBossId,
   type Act4EnemyKind,
   type Act4ZoneBossId,
-} from './ids';
-import { ACT4_OVEREXPOSURE_BEAM_COUNT, ACT4_OVEREXPOSURE_TELEGRAPH_STEPS } from './timing';
+} from './constants';
 
 export type Act4BossPhase = 1 | 2 | 3;
 

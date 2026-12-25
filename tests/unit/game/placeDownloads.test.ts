@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { createPlaceDownloads } from '../../../src/game/placeDownloads';
+import { createPlaceDownloads } from '../../../src/game/game/placeDownloads';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { Sim } from '../../../src/sim/world/sim';
 
 let sim: Sim;
 const title = { onTitle: true, hasProgress: true };
+
+async function flushMicrotasks(turns = 6): Promise<void> {
+  for (let i = 0; i < turns; i++) await Promise.resolve();
+}
 beforeEach(() => {
   sim = createSim({ scene: 'hub', seed: 7 });
 });
@@ -37,7 +41,7 @@ test.each(['pause', 'dispose', 'supersede'] as const)(
     if (action === 'supersede') downloads.shown(sim, title);
     else downloads[action]();
     finish(['old.glb']);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await flushMicrotasks();
     expect(fetchFile.mock.calls.map(([url]) => url)).toEqual(action === 'supersede' ? ['/game/new.glb'] : []);
     downloads.dispose();
   },
@@ -48,7 +52,7 @@ test('a missing tutorial chunk leaves the other title prefetch available', async
   const fetchFile = vi.fn(async (_url: string) => new Response('ok'));
   const downloads = createPlaceDownloads(list, 'mid', { base: '/', fetchFile });
   downloads.shown(sim, { onTitle: true, hasProgress: false });
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await flushMicrotasks();
   expect(fetchFile.mock.calls.map(([url]) => url)).toEqual(['/hub.glb']);
   downloads.dispose();
 });

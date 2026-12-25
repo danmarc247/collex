@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { createAvatar } from '../../src/game/hud/character/avatar';
-import { waterfall } from '../../src/game/hud/character/characterMath/damageWaterfall';
+import { waterfall } from '../../src/game/hud/character/characterMath';
 import { createCompareChart } from '../../src/game/hud/character/compareChart';
 import { createRadar } from '../../src/game/hud/character/radar';
 import { createTicker, type Ticker } from '../../src/game/hud/character/ticker';

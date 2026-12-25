@@ -3,7 +3,7 @@ import type { Outpost2ServiceHudStateContract } from '../../sim/content/contract
 import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../sim/npc/hubProgression';
 import type { HubBountiesState, Sector1DeploymentOption, Sector1ThreatDossier } from '../../sim/systems';
 import type { HubBountyPanelCallbacks } from './hubBountyPanel';
-import type { menuInput } from './menu/menuInput';
+import type { menuInput } from './menus/keyboard';
 import type { OutpostPanelKind } from './overlayMachine';
 import type { OptionsTabDefinition } from './settings';
 import type { HudSlotWidget, HudSlotWidgetDescriptor } from './slotRegistry';

@@ -1,9 +1,12 @@
-/** The floor a Zone starts from at the next visit. */
-import type { SectorProgressState } from './types';
-import { SECTOR1_ZONE_MAX_FLOORS, type Sector1ZoneId } from './zones.data';
+/** The floor on which the next run in a Zone starts. */
+import type { SectorProgressStateBase } from './types';
 
-export function clampFloorCheckpoint(zoneId: Sector1ZoneId, floorIndex: number): number {
-  const maxFloors = SECTOR1_ZONE_MAX_FLOORS[zoneId];
+export function clampFloorCheckpointFor<Z extends string>(
+  maxFloorsByZone: Readonly<Record<Z, number>>,
+  zoneId: Z,
+  floorIndex: number,
+): number {
+  const maxFloors = maxFloorsByZone[zoneId];
   if (!Number.isFinite(floorIndex)) {
     return 1;
   }
@@ -11,21 +14,26 @@ export function clampFloorCheckpoint(zoneId: Sector1ZoneId, floorIndex: number):
 }
 
 /** Returns the saved extraction floor checkpoint for `zoneId` (defaults to Floor `1`). */
-export function getFloorCheckpoint(state: SectorProgressState, zoneId: Sector1ZoneId): number {
+export function getFloorCheckpointFor<Z extends string, S extends SectorProgressStateBase<Z>>(
+  maxFloorsByZone: Readonly<Record<Z, number>>,
+  state: S,
+  zoneId: Z,
+): number {
   const saved = state.floorCheckpoints[zoneId];
-  return saved === undefined ? 1 : clampFloorCheckpoint(zoneId, saved);
+  return saved === undefined ? 1 : clampFloorCheckpointFor(maxFloorsByZone, zoneId, saved);
 }
 
 /**
  * Saves the player's current floor (`1..N`) on extraction so the next run in `zoneId`
  * resumes at that floor.
  */
-export function saveFloorCheckpoint(
-  state: SectorProgressState,
-  zoneId: Sector1ZoneId,
+export function saveFloorCheckpointFor<Z extends string, S extends SectorProgressStateBase<Z>>(
+  maxFloorsByZone: Readonly<Record<Z, number>>,
+  state: S,
+  zoneId: Z,
   floorIndex: number,
-): SectorProgressState {
-  const clamped = clampFloorCheckpoint(zoneId, floorIndex);
+): S {
+  const clamped = clampFloorCheckpointFor(maxFloorsByZone, zoneId, floorIndex);
   if (state.floorCheckpoints[zoneId] === clamped) {
     return state;
   }
@@ -41,10 +49,10 @@ export function saveFloorCheckpoint(
 /**
  * Resets `zoneId`'s floor checkpoint back to Floor `1` on player death.
  */
-export function resetFloorCheckpointOnDeath(
-  state: SectorProgressState,
-  zoneId: Sector1ZoneId,
-): SectorProgressState {
+export function resetFloorCheckpointOnDeathFor<Z extends string, S extends SectorProgressStateBase<Z>>(
+  state: S,
+  zoneId: Z,
+): S {
   if (state.floorCheckpoints[zoneId] === 1) {
     return state;
   }

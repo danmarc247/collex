@@ -5,7 +5,7 @@
  * the focus and draws one expanding ring plus a bright centre dot. Masked by the floor mask
  * (no splashes over the void) and stronger on wet surfaces. One draw call.
  */
-import { attribute, floor, fract, length, smoothstep, vec2, vec3 } from 'three/tsl';
+import { attribute, float, floor, fract, length, smoothstep, vec2, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { hash22 } from '../../../../engine/fx';
 import { createAdditiveMaterial } from '../../../../engine/materials';
@@ -53,7 +53,8 @@ export function createSplashes(
     .mul(m.r)
     .mul(m.g.mul(0.7).add(0.3))
     .mul(near)
-    .mul(WEATHER.splashGain);
+    .mul(WEATHER.splashGain)
+    .mul(float(1).sub(u.waterStill));
   const mesh = quadMesh(batch, mat, 'splashes');
   return {
     mesh,

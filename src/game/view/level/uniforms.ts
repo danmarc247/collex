@@ -20,6 +20,10 @@ export interface LevelUniforms {
   azimuth: UniformNode<'float', number>;
   /** 0 closed .. 1 open, eased. */
   exitOpen: UniformNode<'float', number>;
+  /** 0 normal ripples/rain .. 1 glass-flat still water during Finale Silence beat 480. */
+  waterStill: UniformNode<'float', number>;
+  /** 0 paint baked on floor .. 1 paint decals hovering above the water during Finale Silence beat 480. */
+  paintHover: UniformNode<'float', number>;
 }
 
 export function createLevelUniforms(): LevelUniforms {
@@ -30,6 +34,8 @@ export function createLevelUniforms(): LevelUniforms {
     focus: uniform(new THREE.Vector3(0, WALLS.focusHeight, 0)),
     azimuth: uniform(0),
     exitOpen: uniform(0),
+    waterStill: uniform(0),
+    paintHover: uniform(0),
   };
 }
 

@@ -1,5 +1,5 @@
+import { SOURCE_URL } from '../../contracts/strings/menus';
 import { h } from '../dom';
-import { SOURCE_URL } from '../strings/menus';
 import type { Ui } from '../ui';
 
 export function createCredits(ui: Ui, back: () => void) {

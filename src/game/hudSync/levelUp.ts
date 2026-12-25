@@ -1,6 +1,6 @@
 /** Turns level-up events into the HUD line and the list of unlocks the player has yet to read. */
 import type { SimEvent } from '../../sim/world/events';
-import type { LevelUpLine, UnlockInfo } from '../hud/state';
+import type { LevelUpLine, UnlockInfo } from '../contracts/hudState';
 import { describeUnlock } from './unlockText';
 
 /** The line ends before the 2.5 s limit of the spec. */

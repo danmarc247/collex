@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
-import { markUsed } from '../libraryRegistry';
+import { markUsed } from '../../shared/usage';
 
 let installed = false;
 

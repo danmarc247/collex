@@ -1,12 +1,11 @@
 /** Starting and saving the character: on request, every few seconds, and when the page is left. */
 
 import type { Sim } from '../../sim/world/sim';
-import { type CharacterSession, persistCharacter, reloadAndStart } from '../characterSession';
 import { localSession } from '../contracts/simTransport';
 import type { Flow } from '../flow';
-import type { GameModules } from '../modules';
-import { claimSlot, type SlotClaim } from '../storage/slotClaim';
-import { createTabNotice } from '../storage/tabNotice';
+import { claimSlot, createTabNotice, type SlotClaim } from '../storage';
+import { type CharacterSession, persistCharacter, reloadAndStart } from './characterSession';
+import type { GameModules } from './modules';
 import { GAME } from './tuning.data';
 
 export interface Saving {

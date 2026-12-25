@@ -9,7 +9,7 @@ import {
   sampleOrbitalGlitchFrame,
   selectOrbitalGlitchVariant,
 } from '../../../src/engine/orbitalGlitchVariants';
-import { startIntroLoader } from '../../../src/game/hud/introLoader';
+import { startIntroLoader } from '../../../src/game/overlays/introLoader';
 
 const APPROVED_ACCENTS = new Set<string>([
   ORBITAL_GLITCH_PALETTE.industrialCyan,
@@ -235,7 +235,10 @@ describe('Dynamic Orbital Glitch Transition Variants', () => {
   });
 
   test('introLoader wires orbital glitch variants onto .intro-loader-canvas, respects bypasses, and stays clean of banned terms', () => {
-    const src = readFileSync(resolve(import.meta.dirname, '../../../src/game/hud/introLoader.ts'), 'utf8');
+    const src = readFileSync(
+      resolve(import.meta.dirname, '../../../src/game/overlays/introLoader.ts'),
+      'utf8',
+    );
     expect(src.replace(/intro-loader-stage/g, '')).not.toMatch(BANNED_INTRO_TERMS);
 
     const drawCalls: string[] = [];

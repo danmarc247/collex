@@ -1,11 +1,12 @@
 /** The boss bar: a new object only when one of the shown values has changed. */
+
 import {
   type BossHudState,
   type BossHudStatus,
   UNNAMED_BOSS_ID,
   UNNAMED_BOSS_NAME,
-} from '../hud/bossHudState';
-import { bossDisplayName } from '../hud/bossName';
+} from '../contracts/bossHudState';
+import { bossDisplayName } from '../contracts/bossName';
 import type { ActiveBoss } from './enemies';
 
 function bossStatus(state: string, staggered: boolean): BossHudStatus {

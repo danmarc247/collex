@@ -1,11 +1,11 @@
 import type { AudioEngine, AudioMix } from '../../engine/audio/api';
 import type { createOwnerLoop } from '../../engine/audio/ownerLoop';
+import { resolveTileset } from '../../shared/tilesets';
 import { finaleRuntime } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
 import type { CollapsePhase } from '../collapse';
-import type { Settings } from '../hud/state';
+import type { Settings } from '../contracts/hudState';
 import { musicSlot } from '../musicSlots';
-import { resolveTileset } from '../view/level/tilesets';
 
 /** The `.mp3` names in `public/music/` when the game was built (`vite.config.ts`). */
 declare const __OWNER_MUSIC__: readonly string[];
@@ -40,11 +40,8 @@ export function ownerMusic(audio: AudioEngine | null, sim: Sim, hud: HTMLElement
         credits: title && Boolean(hud.querySelector('[data-testid=credits-panel]')),
         won: Boolean(finale?.defeated),
         refused: collapse === 'prompt' || (finale?.phase === 'ending' && !finale.defeated),
-        silent: collapse === 'running' || collapse === 'hold',
-        finaleFight:
-          finale?.phase === 'ensemble' ||
-          finale?.phase === 'sovereign' ||
-          (finale?.phase === 'silence' && finale.silenceFrom !== 'pivot'),
+        silent: collapse === 'running' || collapse === 'hold' || finale?.phase === 'silence',
+        finaleFight: finale?.phase === 'ensemble' || finale?.phase === 'sovereign',
         bossDistance: mix.bossDistance ?? Infinity,
         capstone: Boolean(mix.capstoneBoss),
       };

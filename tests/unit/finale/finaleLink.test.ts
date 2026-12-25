@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { finaleCommands, finaleConversation, refusalNoticeView } from '../../../src/game/finale/finaleLink';
-import { REFUSAL_NOTICE } from '../../../src/game/finale/finaleText';
+import {
+  finaleCommands,
+  finaleConversation,
+  REFUSAL_NOTICE,
+  refusalNoticeView,
+} from '../../../src/game/finale';
 import { createNarrator } from '../../../src/game/story/narrator';
 import { opensCore } from '../../../src/sim/systems/finaleHold';
 import { enterFinale, finaleRuntime, finaleTellsEnd } from '../../../src/sim/systems/finaleRuntime';

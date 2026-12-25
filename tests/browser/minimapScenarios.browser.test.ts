@@ -2,7 +2,7 @@
  * Scenarios of openspec/specs/minimap that need the mounted HUD or a real canvas.
  * More of them are in minimap.browser.test.ts.
  */
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createHud, createHudStore, initialHudState } from '../../src/game/hud';
 import { createMinimap, type MinimapPart } from '../../src/game/hud/minimap';
 import { rimAngle } from '../../src/game/hud/minimap/geometry';
@@ -18,8 +18,11 @@ const TILES = Array.from({ length: W * W }, (_, i) => {
   return c === 0 || r === 0 || c === W - 1 || r === W - 1 ? 2 : 1;
 });
 const at = (col: number, row: number) => hexToWorld(col, row);
-/** The minimap redraws at most every 50 ms. */
-const later = () => new Promise((resolve) => setTimeout(resolve, 55));
+let nowMs = 0;
+/** Advances the virtual clock past the minimap's 50 ms redraw throttle. */
+const advance = () => {
+  nowMs += 55;
+};
 
 function state(over: Partial<HudState> = {}): HudState {
   return {
@@ -38,9 +41,13 @@ function state(over: Partial<HudState> = {}): HudState {
 }
 
 const cleanups: (() => void)[] = [];
-beforeEach(() => expect(cleanups).toEqual([]));
+beforeEach(() => {
+  expect(cleanups).toEqual([]);
+  nowMs = 0;
+});
 afterEach(() => {
   for (const clean of cleanups.splice(0).reverse()) clean();
+  vi.restoreAllMocks();
 });
 
 function host(): HTMLElement {
@@ -53,13 +60,15 @@ function host(): HTMLElement {
 
 function minimap(): { mm: MinimapPart; root: HTMLElement } {
   const root = host();
-  const mm = createMinimap();
+  const mm = createMinimap({ now: () => nowMs });
   root.append(mm.el);
   cleanups.push(() => mm.dispose?.());
   return { mm, root };
 }
 
 function mountHud() {
+  const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => nowMs);
+  cleanups.push(() => nowSpy.mockRestore());
   const root = host();
   const flows: unknown[] = [];
   const intents: HudIntents = {
@@ -80,40 +89,40 @@ function mountHud() {
     return !!el && !el.hidden && !el.closest('[hidden]');
   };
   const press = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key }));
-  const update = async () => {
-    await later();
+  const update = () => {
+    advance();
     store.setState({ me: { ...at(6, 6), angle: 0 } });
   };
   return { hud, store, flows, q, shown, press, update };
 }
 
-test('M in play', async () => {
+test('M in play', () => {
   const { q, shown, press, update } = mountHud();
   expect(shown('minimap-overlay')).toBe(false);
   press('m');
-  await update();
+  update();
   expect(shown('minimap-overlay')).toBe(true);
   expect(q('minimap-overlay-readout')?.textContent).toMatch(/^HEX 006·006 · RM 1\/1/);
 });
 
-test('M with inventory open', async () => {
+test('M with inventory open', () => {
   const { shown, press, update } = mountHud();
   press('i');
-  await update();
+  update();
   expect(shown('inventory-panel')).toBe(true);
   press('m');
-  await update();
+  update();
   expect(shown('inventory-panel')).toBe(false);
   expect(shown('minimap-overlay')).toBe(true);
 });
 
-test('Switch the display mode: the game is not paused and the flow is left alone', async () => {
+test('Switch the display mode: the game is not paused and the flow is left alone', () => {
   const { q, store, flows, shown, press, update } = mountHud();
   press('m');
-  await update();
+  update();
   for (const mode of ['transparent', 'panel']) {
     q('minimap-mode-toggle')?.click();
-    await update();
+    update();
     expect(q('minimap-overlay')?.getAttribute('data-mode')).toBe(mode);
     expect(shown('minimap-overlay')).toBe(true);
   }
@@ -138,7 +147,7 @@ test('Large level: a 120 x 120 zone starts unexplored at 8 px per metre, a large
   expect(fog.isRevealed(43, 43)).toBe(true);
 });
 
-test('Exit far away', async () => {
+test('Exit far away', () => {
   const { mm, root } = minimap();
   const canvas = root.querySelector<HTMLCanvasElement>('[data-testid="hud-minimap"]');
   const g = canvas?.getContext('2d');
@@ -147,11 +156,11 @@ test('Exit far away', async () => {
   const still = state();
   still.settings = { ...still.settings, reducedMotion: true };
   mm.update(still);
-  await later();
+  advance();
   mm.update(still);
   const without = pixels();
   const exit = { x: still.me.x + 90, z: still.me.z, kind: 'exit' as const };
-  await later();
+  advance();
   mm.update({ ...still, dots: [exit] });
   const withExit = pixels();
   expect(mm.activeWaypoint()).toMatchObject({ source: 'objective', label: 'EXIT' });
@@ -175,26 +184,26 @@ test('Exit far away', async () => {
   expect(Math.max(...changed)).toBeLessThan(0.3);
 });
 
-test('Pin over objective', async () => {
+test('Pin over objective', () => {
   const { mm } = minimap();
   const exit = { ...at(40, 6), kind: 'exit' as const };
   const frame = state({ dots: [exit] });
-  const draw = async () => {
-    await later();
+  const draw = () => {
+    advance();
     mm.update(frame);
   };
-  await draw();
+  draw();
   expect(mm.activeWaypoint()).toMatchObject({ source: 'objective', x: exit.x });
   const pin = at(11, 6);
   mm.setWaypoint({ col: 11, row: 6, ...pin, source: 'custom' });
-  await draw();
+  draw();
   expect(mm.activeWaypoint()).toMatchObject({ source: 'custom', x: pin.x });
   mm.setWaypoint(null);
-  await draw();
+  draw();
   expect(mm.activeWaypoint()).toMatchObject({ source: 'objective', x: exit.x });
 });
 
-test('Filter a category', async () => {
+test('Filter a category', () => {
   const { mm, root } = minimap();
   cleanups.push(
     registerMapMarkerProvider({
@@ -205,13 +214,13 @@ test('Filter a category', async () => {
     }),
   );
   const frame = state();
-  const draw = async () => {
-    await later();
+  const draw = () => {
+    advance();
     mm.update(frame);
   };
-  await draw();
+  draw();
   mm.setExpanded(true);
-  await draw();
+  draw();
   const hasMarker = () => {
     const c = mm.overlay.canvas;
     const data = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data ?? [];
@@ -224,7 +233,7 @@ test('Filter a category', async () => {
   expect(hasMarker()).toBe(true);
   for (const pressed of [false, true]) {
     toggle.click();
-    await draw();
+    draw();
     expect(toggle.getAttribute('aria-pressed')).toBe(String(pressed));
     expect(hasMarker()).toBe(pressed);
   }

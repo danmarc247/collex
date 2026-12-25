@@ -1,8 +1,8 @@
 import { isReducedMotion } from '../../engine/reducedMotion';
+import { applyReducedMotionAttr, applyUiSkin } from '../contracts/skinRegistry';
 import { setAttr, setStyle, toggleClass } from './dom';
 import { bindHudScale } from './scaleBinding';
 import { CALM_SCREEN_MOTION, screenMotionStyle } from './screenMotion';
-import { applyReducedMotionAttr, applyUiSkin } from './skinRegistry';
 import type { HudState } from './state';
 
 /** Own the root's viewport, theme, motion preferences and game-state attributes. */

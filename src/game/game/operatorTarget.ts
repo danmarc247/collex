@@ -1,11 +1,11 @@
 import type { Station, StationKind } from '../../sim/level';
-import { crewServices } from '../contracts/shiftContact';
-import type { ViewContext } from '../view/types';
-import type { Point } from './targets';
+import { crewServices, type HubCrewAnchor, type HubOperatorAnchor } from '../contracts/shiftContact';
+
+type Point = { readonly x: number; readonly z: number };
 
 /** Test the pointer ray from the ground to head height against each upright body. */
 export function operatorTarget(
-  ctx: Pick<ViewContext, 'hubCrew' | 'hubOperators'>,
+  ctx: { readonly hubCrew?: readonly HubCrewAnchor[]; readonly hubOperators?: readonly HubOperatorAnchor[] },
   stations: readonly Station[],
   eye: Point & { y: number },
   ground: Point,

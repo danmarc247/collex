@@ -62,11 +62,11 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     version: '4.6.7',
     layer: 'Simulation & ECS',
     role: 'Runtime schema validation for Level grids, save payloads, and item/economy definitions',
-    module: 'src/sim/level/schema.ts, src/sim/save.ts, src/game/storage.ts',
+    module: 'src/sim/level/schema.ts, src/sim/save.ts, src/game/storage/index.ts',
     readsFrom: [],
     feedsInto: ['koota', 'idb-keyval'],
     wiring: 'core',
-    note: 'Schemas in src/sim/level/schema.ts, src/sim/save.ts and src/game/storage.ts.',
+    note: 'Schemas in src/sim/level/schema.ts, src/sim/save.ts and src/game/storage/index.ts.',
   },
   // AI, Steering & Rules
   {
@@ -88,8 +88,8 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     module: 'src/sim/ai/yukaAgent.ts',
     readsFrom: ['@yantra-core/sutra', 'koota'],
     feedsInto: ['koota'],
-    wiring: 'partial',
-    note: 'YukaSteering drives live enemy movement (systems/tactics.ts); YukaEncounterCoordinator has no caller.',
+    wiring: 'game',
+    note: 'YukaSteering drives live enemy movement (src/sim/systems/tactics.ts) alongside hub NPC steering (src/sim/npc/hubNpcs.ts).',
   },
   // Procedural Generation
   {
@@ -132,8 +132,8 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     module: 'src/sim/level/rotAdapter.ts',
     readsFrom: ['pure-rand'],
     feedsInto: ['koota', 'zod'],
-    wiring: 'partial',
-    note: 'generateRotCaveMask is the default cave engine (LABYRINTH.engine) via src/sim/level/labyrinth.ts; hexFov and hexPath have no caller in the game yet.',
+    wiring: 'game',
+    note: 'generateRotCaveMask is the default cave engine (LABYRINTH.engine) via src/sim/level/labyrinth.ts; hexFov drives minimap fog of war (src/game/hud/minimap/staticLayer.ts); hexPath is provided per labyrinth-interiors spec.',
   },
   // WebGPU Renderer & VFX
   {
@@ -355,7 +355,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     version: '6.3.0',
     layer: 'State, Bus & Persistence',
     role: 'IndexedDB persistence for settings, run telemetry, and character save slots',
-    module: 'src/game/storage.ts',
+    module: 'src/game/storage/index.ts',
     readsFrom: ['zod', 'koota'],
     feedsInto: ['koota'],
     wiring: 'game',

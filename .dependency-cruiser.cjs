@@ -1,5 +1,7 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const adapters = require('./engineering/policies/library-adapters.json');
-const escapePath = (path) => path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapePath = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Match resolved files, including package subpaths, type declarations and D3 subpackages.
 function libraryPath(pkg) {
@@ -14,14 +16,48 @@ const adapterRules = Object.entries(adapters).map(([pkg, allowed]) => ({
 	from: {
 		path: '^src/',
 		...(allowed.length ? {
-			pathNot: allowed.map(path => '^' + escapePath(path) + (path.endsWith('/') ? '' : '$')),
+			pathNot: allowed.map((entry) => '^' + escapePath(entry) + (entry.endsWith('/') ? '' : '$')),
 		} : {}),
 	},
 	to: { path: libraryPath(pkg) },
 }));
 
+function walkTsFiles(dir) {
+	return fs
+		.readdirSync(dir, { withFileTypes: true })
+		.flatMap((entry) => {
+			const full = path.join(dir, entry.name);
+			return entry.isDirectory() ? walkTsFiles(full) : entry.name.endsWith('.ts') ? [full] : [];
+		})
+		.sort();
+}
+
+function stripComments(text) {
+	return text
+		.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+		.replace(/(^|[^:'"`\\])\/\/.*$/gm, (_m, pre) => pre);
+}
+
+// Keep HUD screen discovery in sync with tests/unit/architecture/boundaries.test.ts.
+const HUD_SCREEN_MARKER = /\bcreateDialog\(\s*\{|\brole:\s*['"]dialog['"]|class:\s*['"]minimap-overlay['"]/;
+
+function discoverHudScreenPattern(rootDir) {
+	const hudDir = path.join(rootDir, 'src', 'game', 'hud');
+	if (!fs.existsSync(hudDir)) return '(?!)';
+	const dialogShell = path.join(hudDir, 'dialog.ts');
+	const screens = walkTsFiles(hudDir)
+		.filter((file) => {
+			if (file === dialogShell) return false;
+			const code = stripComments(fs.readFileSync(file, 'utf8'));
+			return HUD_SCREEN_MARKER.test(code);
+		})
+		.map((file) => path.relative(hudDir, file).split(path.sep).join('/'));
+	if (screens.length === 0) return '(?!)';
+	return `^src/game/hud/(?:${screens.map(escapePath).join('|')})$`;
+}
+
 // Dialog factories and the local map communicate through HUD callbacks.
-const screenModule = '^src/game/hud/(menus/(title|pause|dead)|settings|inventory/panel|stations/index|worldMap|debugAtlas|minimap/overlay|conversation|skillLoadoutPanel|stashPanel/panel|hubBountyPanel/panel|telemetryWallPanel/panel|stations/calibrationBench/panel)\\.ts$';
+const screenModule = discoverHudScreenPattern(__dirname);
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -130,8 +166,8 @@ module.exports = {
 		{
 			name: 'hud-view-readers-only',
 			severity: 'error',
-			comment: 'Only the 3D figure, the boss name, the map art and the debug menu read view data in the HUD.',
-			from: { path: '^src/game/hud/', pathNot: '^src/game/hud/(character/rigViewport/|debug/|bossName\\.ts$|worldMap\\.ts$)' },
+			comment: 'Only the 3D figure and the debug menu read view data in the HUD.',
+			from: { path: '^src/game/hud/', pathNot: '^src/game/hud/(character/rigViewport/|debug/)' },
 			to: { path: '^src/game/view/' },
 		},
 		{
@@ -155,15 +191,15 @@ module.exports = {
 			name: 'core-sim-no-direct-sector-hub-zone-imports',
 			severity: 'error',
 			comment: 'Core simulation modules must interact with concrete sectors, hubs, and prologue zones through src/sim/content contracts/registry rather than direct imports.',
-			from: { path: '^src/sim/(create|step|save|world/sim)\\.ts$|^src/sim/systems/flow\\.ts$' },
-			to: { path: '^src/sim/(systems/(sector|act)[0-9]|enemies/(sector|act)[0-9]|level/hubs/|level/prologueCorridor)' },
+			from: { path: '^src/sim/(create\\.ts|step\\.ts|save(?:/|\\.ts$)|world/sim\\.ts|systems/flow(?:/|\\.ts$))' },
+			to: { path: '^src/sim/(?:sectors/sector[0-9]|systems/(?:sector|act)[0-9]|enemies/(?:sector|act)[0-9]|level/(?:hubs/|prologueCorridor))' },
 		},
 		{
 			name: 'core-game-no-direct-sector-imports',
 			severity: 'error',
-			comment: 'Core game loop and HUD sync must interact with sectors through src/sim/content registry rather than direct sector/hub/enemy imports.',
-			from: { path: '^src/game/(game|hudSync)\\.ts$' },
-			to: { path: '^src/sim/(systems/(sector|act)[0-9]|enemies/(sector|act)[0-9]|level/hubs/)' },
+			comment: 'Core game loop and HUD sync must interact with sectors through src/sim/content or src/game/sectors/registry rather than direct sector/hub/enemy imports.',
+			from: { path: '^src/game/(?:game|hudSync)(?:/|\\.ts$)' },
+			to: { path: '^src/(?:(?:sim|game)/sectors/sector[0-9]|sim/(?:systems/(?:sector|act)[0-9]|enemies/(?:sector|act)[0-9]|level/hubs/))' },
 		},
 	],
 	options: {

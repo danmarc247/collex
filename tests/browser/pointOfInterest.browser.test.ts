@@ -1,6 +1,6 @@
 /** Map marker, offer card and signs of the points of interest (openspec: zone-points-of-interest). */
 import * as THREE from 'three/webgpu';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { LOOK } from '../../src/engine/look';
 import { createCameraRig } from '../../src/game/camera';
 import { createHud, createHudStore } from '../../src/game/hud';
@@ -19,7 +19,6 @@ import { Enemy, Position, PrevPosition } from '../../src/sim/world/traits';
 
 const STORE = [0xff, 0xb3, 0x47] as const;
 const OFFER = [0xff, 0x6b, 0xd6] as const;
-const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 let host: HTMLElement;
 const cleanups: (() => void)[] = [];
@@ -28,8 +27,9 @@ beforeEach(() => {
   document.body.append(host);
 });
 afterEach(() => {
-  for (const clean of cleanups.splice(0)) clean();
+  for (const clean of cleanups.splice(0).reverse()) clean();
   host.remove();
+  vi.restoreAllMocks();
 });
 
 function enter(kind: 'store' | 'offer') {
@@ -49,17 +49,20 @@ function enter(kind: 'store' | 'offer') {
 }
 
 function mount(sim: SimInternal) {
+  let nowMs = 0;
+  const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => nowMs);
+  cleanups.push(() => nowSpy.mockRestore());
   const store = createHudStore();
   const hud = createHud(host, store, new Proxy({}, { get: () => () => {} }) as HudIntents);
   cleanups.push(() => hud.dispose());
   const sync = createHudSync(new THREE.Vector3());
   const rig = createCameraRig(1);
-  return async (at: { x: number; z: number }) => {
+  return (at: { x: number; z: number }) => {
     const pos = { x: at.x, z: at.z };
     sim.player?.set(Position, pos);
     sim.player?.set(PrevPosition, pos);
     step(sim, noActions());
-    await sleep(60); // the map redraws at most every 50 ms
+    nowMs += 60; // advance past the 50 ms minimap redraw throttle
     const patch = sync.build(sim, sim.events, rig, pos, { w: 1280, h: 720 }, 1 / 60);
     store.setState({ flow: 'playing', ...patch });
   };
@@ -83,41 +86,41 @@ function count([r, g, b]: readonly [number, number, number]): number {
 test.each([
   ['store', STORE],
   ['offer', OFFER],
-] as const)('Walk past: the marker of a %s appears at 15 m and stays', async (kind, color) => {
+] as const)('Walk past: the marker of a %s appears at 15 m and stays', (kind, color) => {
   const { sim, point } = enter(kind);
   const show = mount(sim);
-  await show({ x: point.x + 400, z: point.z });
+  show({ x: point.x + 400, z: point.z });
   expect(observeWorld(sim).point?.seen).toBe(false);
   const before = count(color);
-  await show({ x: point.x + 15, z: point.z });
+  show({ x: point.x + 15, z: point.z });
   const near = count(color);
   expect(near).toBeGreaterThan(before + 4);
-  await show({ x: point.x + 400, z: point.z });
-  await show({ x: point.x + 13, z: point.z });
+  show({ x: point.x + 400, z: point.z });
+  show({ x: point.x + 13, z: point.z });
   expect(count(color)).toBeGreaterThan(before + 4);
 });
 
-test('a used store turns into a grey cross on the map', async () => {
+test('a used store turns into a grey cross on the map', () => {
   const { sim, point } = enter('store');
   const show = mount(sim);
-  await show({ x: point.x + 15, z: point.z });
+  show({ x: point.x + 15, z: point.z });
   const open = count(STORE);
   for (const e of [...sim.world.query(Enemy)]) e.destroy();
-  await show({ x: point.x + 15, z: point.z });
-  await show({ x: point.x + 15, z: point.z });
+  show({ x: point.x + 15, z: point.z });
+  show({ x: point.x + 15, z: point.z });
   expect(observeWorld(sim).point?.used).toBe(true);
   expect(count(STORE)).toBeLessThan(open);
   // The thin cross has few pixels of its full colour, so the marker itself is checked.
   expect(pointMarkers(observeWorld(sim).point)).toMatchObject([{ shape: 'cross', color: '#8a929b' }]);
 });
 
-test('the offer shows its item and its price before anything happens', async () => {
+test('the offer shows its item and its price before anything happens', () => {
   const { sim, point } = enter('offer');
   const show = mount(sim);
-  await show({ x: point.x + 15, z: point.z });
+  show({ x: point.x + 15, z: point.z });
   const card = () => host.querySelector<HTMLElement>('[data-testid="point-card"]');
   expect(card()?.hidden).toBe(true);
-  await show({ x: point.x + 1.2, z: point.z });
+  show({ x: point.x + 1.2, z: point.z });
   const seen = observeWorld(sim).point as ObservedPoint;
   expect(card()?.hidden).toBe(false);
   expect(card()?.textContent).toContain(seen.item?.name);

@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getOutpostBootLines } from '../../../src/game/hud/bootLines';
-import { startIntroLoader } from '../../../src/game/hud/introLoader';
 import { createTitle } from '../../../src/game/hud/menus/title';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
+import { startIntroLoader } from '../../../src/game/overlays/introLoader';
 
 const BANNED_TERMS =
   /\b(director|understudy|greenroom|soundstage|stage|film|movie|cinema|auditorium|curtain|encore|marquee|spotlight|rehearsal|performer|audience|script|take|cut|act|scene|drama|theat(?:er|re)|gaffer|neon|arcade)\b/i;
@@ -551,7 +551,10 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
   });
 
   test('introLoader.ts source contains zero banned film-set or neon arcade terminology', () => {
-    const src = readFileSync(resolve(import.meta.dirname, '../../../src/game/hud/introLoader.ts'), 'utf8');
+    const src = readFileSync(
+      resolve(import.meta.dirname, '../../../src/game/overlays/introLoader.ts'),
+      'utf8',
+    );
     // Allow only the existing CSS class token `intro-loader-stage` shared with hud.css.
     const withoutCssToken = src.replace(/intro-loader-stage/g, '');
     expect(withoutCssToken).not.toMatch(BANNED_TERMS);

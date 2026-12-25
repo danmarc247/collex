@@ -64,8 +64,56 @@ export const Sector3ProgressSaveSchema: z.ZodType<Sector3ProgressContract> = z
     return parseRegisteredSectorOrDefault<Sector3ProgressContract>('sector3', v);
   });
 
-export const SectorProgressByIdSchema = z.record(z.string().min(1), z.record(z.string(), z.unknown()));
-export const SectorTransientStateByIdSchema = z.record(z.string().min(1), z.record(z.string(), z.unknown()));
+export const MAX_SECTOR_RECORD_KEY_LENGTH = 64;
+export const MAX_SECTOR_RECORD_SECTORS = 32;
+export const MAX_SECTOR_RECORD_KEYS = 64;
+export const MAX_SECTOR_RECORD_DEPTH = 8;
+export const MAX_SECTOR_RECORD_JSON_LENGTH = 65_536;
+
+function withinMaxDepth(value: unknown, maxDepth: number, depth = 0): boolean {
+  if (value === null || typeof value !== 'object') return true;
+  if (depth >= maxDepth) return false;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (!withinMaxDepth(item, maxDepth, depth + 1)) return false;
+    }
+    return true;
+  }
+  for (const child of Object.values(value as Record<string, unknown>)) {
+    if (!withinMaxDepth(child, maxDepth, depth + 1)) return false;
+  }
+  return true;
+}
+
+function withinSerializedLimit(entry: Record<string, unknown>, maxLength: number): boolean {
+  try {
+    const serialized = JSON.stringify(entry);
+    return typeof serialized === 'string' && serialized.length <= maxLength;
+  } catch {
+    return false;
+  }
+}
+
+const SectorRecordEntrySchema = z
+  .record(z.string().max(MAX_SECTOR_RECORD_KEY_LENGTH), z.unknown())
+  .refine((entry) => Object.keys(entry).length <= MAX_SECTOR_RECORD_KEYS, {
+    error: `sector record must have at most ${MAX_SECTOR_RECORD_KEYS} keys`,
+  })
+  .refine((entry) => withinMaxDepth(entry, MAX_SECTOR_RECORD_DEPTH), {
+    error: `sector record nesting depth must be at most ${MAX_SECTOR_RECORD_DEPTH}`,
+  })
+  .refine((entry) => withinSerializedLimit(entry, MAX_SECTOR_RECORD_JSON_LENGTH), {
+    error: `sector record serialized length must be at most ${MAX_SECTOR_RECORD_JSON_LENGTH}`,
+  });
+
+const SectorRecordsByIdSchema = z
+  .record(z.string().min(1).max(MAX_SECTOR_RECORD_KEY_LENGTH), SectorRecordEntrySchema)
+  .refine((records) => Object.keys(records).length <= MAX_SECTOR_RECORD_SECTORS, {
+    error: `sector map must have at most ${MAX_SECTOR_RECORD_SECTORS} sectors`,
+  });
+
+export const SectorProgressByIdSchema = SectorRecordsByIdSchema;
+export const SectorTransientStateByIdSchema = SectorRecordsByIdSchema;
 
 export const Outpost2HubSaveSchema: z.ZodType<Outpost2HubStateContract> = z.unknown().transform((v, ctx) => {
   if (!isPlainRecord(v)) {

@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three/webgpu';
 import type { Level, LevelLight } from '../../../../sim/level';
-import { instanceCapacity } from '../../instanceCapacity';
+import { instanceCapacity } from '../../instances';
 import { buildFixtureGeometry, FIXTURES } from './fixtureBuilders';
 
 type LightKind = LevelLight['kind'];

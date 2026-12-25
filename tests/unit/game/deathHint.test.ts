@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { deathHint } from '../../../src/game/deathHint';
+import { deathHint } from '../../../src/game/game/deathHint';
 import { createSim, type SimInternal } from '../../../src/sim/create';
 import { type Act2FoundryHazardState, transitionAct2Zone } from '../../../src/sim/systems/act2FoundryHazards';
 import { applyAilmentBuildup, getAilmentState } from '../../../src/sim/systems/ailments';

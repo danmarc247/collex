@@ -3,7 +3,7 @@ import type { TraitRecord } from 'koota';
 import type { Currencies } from '../../sim/items';
 import { equipmentSheet } from '../../sim/systems';
 import type { Inventory, VendorStock } from '../../sim/world/traits';
-import type { HudState } from '../hud/state';
+import type { HudState } from '../contracts/hudState';
 
 export function createInventoryFeed() {
   let currencies: Currencies | null = null;

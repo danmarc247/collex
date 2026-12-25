@@ -12,7 +12,7 @@ import { Clock, Facing, Health, Player, Position, PrevPosition, Run, Velocity } 
 import { registerLiveBoss } from '../bossChoreography';
 import { beginCampaignFloor } from '../campaignXp';
 import { spawnEnemy } from '../combat';
-import { clearPlayerArmorShred } from '../combat/armorShred';
+import { clearPlayerArmorShred } from '../combat/combatModifiers';
 import { setSpecies } from '../enemies/species';
 import { emit, inventory, must, run, type SimInternal } from '../internal';
 import { lateFloorPlan, setLateSectorRun } from '../lateSectorRun';

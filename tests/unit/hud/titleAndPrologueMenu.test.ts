@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { initialHudState } from '../../../src/game/hud';
-import { createTitle } from '../../../src/game/hud/menus/title';
-import { createPrologueBanner, type PrologueBannerHudState } from '../../../src/game/hud/prologueBanner';
-import type { HudIntents } from '../../../src/game/hud/state';
-import { createUi } from '../../../src/game/hud/ui';
 import {
   createCharacterInSlot,
   loadRoster,
   MAX_CHARACTER_SLOTS,
   type RosterStorageLike,
   saveRoster,
-} from '../../../src/game/rosterStorage';
+} from '../../../src/game/contracts/rosterStorage';
+import { initialHudState } from '../../../src/game/hud';
+import { createTitle } from '../../../src/game/hud/menus/title';
+import { createPrologueBanner, type PrologueBannerHudState } from '../../../src/game/hud/prologueBanner';
+import type { HudIntents } from '../../../src/game/hud/state';
+import { createUi } from '../../../src/game/hud/ui';
 
 class MiniClassList {
   private set = new Set<string>();

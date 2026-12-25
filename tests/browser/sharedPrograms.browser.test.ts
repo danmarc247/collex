@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { createAnimatedMeshLine } from '../../src/game/view/fx/meshLines';
-import { instanceCapacity } from '../../src/game/view/instanceCapacity';
+import { instanceCapacity } from '../../src/game/view/instances';
 import { neonEnvironment } from '../../src/game/view/level/atmosphere/environment';
 import { createFixtures } from '../../src/game/view/level/lights/fixturesView';
 import { createProps } from '../../src/game/view/level/props/propsView';

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { applyFeedback, feedbackFor } from '../../../src/game/feedback';
+import { applyFeedback, feedbackFor } from '../../../src/game/contracts/feedback';
 import { loadUiOptionsSync, storeUiOptionsSync } from '../../../src/game/storage';
 import type { SimEvent } from '../../../src/sim/world/events';
 

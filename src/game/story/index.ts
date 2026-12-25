@@ -11,6 +11,7 @@ import { createRng, deriveSeed, type Rng } from '../../sim/core';
 import type { StationKind } from '../../sim/level';
 import type { SceneId } from '../../sim/world/actions';
 import type { SimEvent } from '../../sim/world/events';
+import { tagValue } from '../contracts/storyTag';
 import type { StoryContext } from './context';
 import { createInkInputs } from './inkInputs';
 import {
@@ -22,7 +23,6 @@ import {
   SCENE_KNOTS,
   BARK_TUNING as T,
 } from './table';
-import { tagValue } from './tag';
 
 export type { StoryContext } from './context';
 export interface StoryLine {

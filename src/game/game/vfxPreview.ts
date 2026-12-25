@@ -2,10 +2,10 @@
 import type { BossPatternId } from '../../sim/enemies';
 import type { SimEvent } from '../../sim/world/events';
 import { createEffectPreview, type EffectPreview, type GlowPreview } from '../view/actors/effectPreview';
-import { hitBurst } from '../view/fx/hitBurst';
 import type { QuarksFx } from '../view/fx/quarks';
 import type { ViewContext } from '../view/types';
 import type { Transition } from './orbitalTransition';
+import { hitBurst } from './present';
 import type { ScreenFeedback } from './screenFeedback';
 import type { ZoneTension } from './zoneTension';
 

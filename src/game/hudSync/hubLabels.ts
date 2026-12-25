@@ -3,8 +3,8 @@ import { HUB_CREW_CAST, NPC_METADATA } from '../../sim/npc/crewCast';
 import { PLAYER } from '../../sim/tuning';
 import type { ShiftIntroStateId } from '../../sim/world/shiftIntro';
 import type { CameraRig } from '../camera';
-import { crewServices, shiftContact } from '../contracts/shiftContact';
-import type { HubLabel } from '../hud/state';
+import type { HubLabel } from '../contracts/hudState';
+import { crewServices, type HubCrewAnchor, shiftContact } from '../contracts/shiftContact';
 import type { Project } from './project';
 import type { HudSyncOptions, Viewport } from './types';
 
@@ -18,7 +18,7 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
     always: boolean,
     rig: CameraRig,
     vp: Viewport,
-    crew?: readonly import('../view/types').HubCrewAnchor[],
+    crew?: readonly HubCrewAnchor[],
     focus?: { x: number; z: number },
     guideGate = false,
     beat?: ShiftIntroStateId,

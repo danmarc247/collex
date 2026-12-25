@@ -6,7 +6,10 @@
  * Never reads or mutates ECS or simulation state.
  */
 import type { ProvingAilment, ProvingBaySnapshot, ProvingMode, ProvingTelemetry } from '../../sim/systems';
+import type { ProvingReadoutInput } from '../contracts/hudState';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
+
+export type { ProvingReadoutInput };
 
 export const PROVING_PRESET_LABELS: Readonly<Record<ProvingMode, string>> = Object.freeze({
   single_standin: 'SINGLE PROXY FRAME',
@@ -56,8 +59,6 @@ const ZERO_TELEMETRY: ProvingTelemetry = Object.freeze({
   ailmentProcs: Object.freeze({ stagger: 0, shock: 0, burn: 0, corrosive: 0, cryo: 0 }),
   totalAilmentProcs: 0,
 });
-
-export type ProvingReadoutInput = ProvingBaySnapshot | (ProvingTelemetry & { readonly mode?: ProvingMode });
 
 export interface ProvingReadoutOptions {
   readonly visible?: boolean;

@@ -3,11 +3,12 @@
  * not read. The mark sits on the GEAR button and lists every unlock in the character sheet; closing the
  * sheet clears it.
  */
+
+import { levelUp as TEXT } from '../contracts/strings/playing';
 import { registerSheetDrawer } from './character/sheetRegistry';
 import { clear, h, setAttr, setHidden, setText, toggleClass } from './dom';
 import type { Part } from './part';
 import type { HudState, UnlockInfo } from './state';
-import { levelUp as TEXT } from './strings/playing';
 import './levelUp.css';
 
 export function createLevelUpLine(): Part {

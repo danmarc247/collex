@@ -26,6 +26,13 @@ export {
   applySector2Save,
   applySector3Save,
   applySkillLoadoutSave,
+  type RestoreSaveOptions,
+  type RestoreSavePostEnterResult,
+  type RestoreSavePreEnterResult,
+  type RestoreSaveResult,
+  restoreSave,
+  restoreSavePostEnter,
+  restoreSavePreEnter,
 } from './save/restore';
 export { SAVE_VERSION, SaveSchema } from './save/schema';
 export { InventorySchema } from './save/schemas/inventory';

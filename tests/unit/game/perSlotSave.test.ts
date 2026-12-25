@@ -15,7 +15,7 @@ import {
   type RosterStorageLike,
   saveRoster,
   selectActiveSlot,
-} from '../../../src/game/rosterStorage';
+} from '../../../src/game/contracts/rosterStorage';
 import {
   clearSaveForSlot,
   loadRawSave,

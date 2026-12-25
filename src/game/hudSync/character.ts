@@ -4,7 +4,7 @@ import type { InventoryState, WeaponClass } from '../../sim/items';
 import type { WorldObservation } from '../../sim/observations';
 import type { ChassisProfileId } from '../../sim/systems';
 import type { Run } from '../../sim/world/traits';
-import type { HudState } from '../hud/state';
+import type { HudState } from '../contracts/hudState';
 
 type RunValues = TraitRecord<typeof Run>;
 

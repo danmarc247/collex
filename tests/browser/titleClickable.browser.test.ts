@@ -1,9 +1,9 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import '../../src/game/base.css';
 import { createHud, createHudStore } from '../../src/game/hud';
-import { startIntroLoader } from '../../src/game/hud/introLoader';
 import type { HudIntents } from '../../src/game/hud/state';
+import { startIntroLoader } from '../../src/game/overlays/introLoader';
 
 const intents: HudIntents = {
   command: () => {},
@@ -53,14 +53,17 @@ test.each([
   // A slow machine: hardly any animation frame arrives.
   const raf = window.requestAnimationFrame;
   window.requestAnimationFrame = () => 0;
-  loader.finish();
-  // The fade-in takes just over a second; a loaded machine starts it late.
-  const until = performance.now() + 6000;
-  let result = blocked(host);
-  while (result.length && performance.now() < until) {
-    await new Promise((r) => setTimeout(r, 100));
-    result = blocked(host);
+  try {
+    loader.finish();
+    // The fade-in takes just over a second; a loaded machine starts it late.
+    await vi.waitFor(
+      () => {
+        expect(host.querySelectorAll('.dlg-title-screen button').length).toBeGreaterThan(0);
+        expect(blocked(host)).toEqual([]);
+      },
+      { timeout: 6000 },
+    );
+  } finally {
+    window.requestAnimationFrame = raf;
   }
-  window.requestAnimationFrame = raf;
-  expect(result).toEqual([]);
 });

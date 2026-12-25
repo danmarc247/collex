@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { createHubInteractionRouter } from '../../src/game/game/hubInteractionRouter';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
-import { createHubInteractionRouter } from '../../src/game/hud/hubInteractionRouter';
 import { createRng } from '../../src/sim/core';
 import { createSim, destroySim } from '../../src/sim/create';
 import { addItem, generateItem, INVENTORY_CAPACITY, type Item } from '../../src/sim/items';

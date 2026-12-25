@@ -1,10 +1,10 @@
 import { createStore, delMany, get, setMany } from 'idb-keyval';
 import { expect, test, vi } from 'vitest';
 import { playLoaderBed } from '../../src/engine/audio/loaderBed';
+import { loadRoster, ROSTER_STORAGE_KEY } from '../../src/game/contracts/rosterStorage';
 import { createTitle } from '../../src/game/hud/menus/title';
 import type { HudIntents } from '../../src/game/hud/state';
 import { createUi } from '../../src/game/hud/ui';
-import { loadRoster, ROSTER_STORAGE_KEY } from '../../src/game/rosterStorage';
 import { RESET_MARKER, resetOldCharacters } from '../../src/game/storage';
 
 test('retire pre-upgrade characters once and keep unrelated data', async () => {

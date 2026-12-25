@@ -6,7 +6,7 @@ import { itemSig, tierBadge } from './itemview';
 import { createPointMarkerSource } from './minimap/pointMarker';
 import type { Part } from './part';
 import './pointCard.css';
-import { offerPrice, pointText } from './strings/points';
+import { offerPrice, pointText } from '../contracts/pointText';
 
 export function createPointCard(): Part {
   const el = h('section', { class: 'point-card', hidden: true, 'data-testid': 'point-card' });

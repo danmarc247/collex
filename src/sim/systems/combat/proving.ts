@@ -7,8 +7,7 @@ import {
   type ProvingHitResult,
   type ProvingTarget,
 } from '../provingBay';
-import { numericMechanic } from './chassis';
-import { condDamagePct, critChance, critMult } from './hitModifiers';
+import { condDamagePct, critChance, critMult, numericMechanic } from './combatModifiers';
 
 export interface ProvingHitOpts {
   /** Roll a crit with the player's stats. */

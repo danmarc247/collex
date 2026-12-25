@@ -16,10 +16,10 @@ import type {
   ZoneTensionVisualHints,
 } from '../../sim/systems';
 import type { Actions, SceneId } from '../../sim/world/actions';
+import type { Settings } from '../contracts/hudState';
 import type { BenchResult, GameSnapshot, Probe } from '../hooks';
 import type { createHudStore } from '../hud';
-import type { Settings } from '../hud/state';
-import type { GameModules, ViewFactory } from '../modules';
+import type { GameModules, ViewFactory } from './modules';
 
 /** The store the HUD reads. Named here, because only the HUD may import zustand. */
 export type HudStore = ReturnType<typeof createHudStore>;
@@ -27,7 +27,7 @@ export type HudStore = ReturnType<typeof createHudStore>;
 export interface GameOptions {
   review?: import('../contracts/reviews').Review;
   /** Owner at the time the save and story reads began. */
-  loadedSlot?: import('../rosterStorage').CharacterSlot | null;
+  loadedSlot?: import('../contracts/rosterStorage').CharacterSlot | null;
   canvas: HTMLCanvasElement;
   hudRoot: HTMLElement;
   renderer: THREE.WebGPURenderer;
@@ -43,7 +43,7 @@ export interface GameOptions {
   zone?: string | null;
   settings: Settings;
   rawSave: unknown;
-  recovery?: import('../storage/recovery').Recovery;
+  recovery?: import('../storage').Recovery;
   modules: GameModules;
   showFps: boolean;
   /** Forces a quality tier (URL ?quality=), also in test mode. Used for gallery captures. */

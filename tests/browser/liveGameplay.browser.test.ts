@@ -2,12 +2,12 @@
 
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
+import { loadViews } from '../../src/game/boot/registry';
 import { CAMERA } from '../../src/game/camera';
 import { createGame } from '../../src/game/game';
+import type { Narrator } from '../../src/game/game/modules';
 import type { Game } from '../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
-import type { Narrator } from '../../src/game/modules';
-import { loadViews } from '../../src/game/registry';
 import { wallHeight } from '../../src/game/view/level/walls/wallGeometry';
 import { isBehindWall } from '../../src/game/view/wallVisibility/sight';
 import { hexToWorld } from '../../src/sim/core';

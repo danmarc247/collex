@@ -18,15 +18,27 @@ export interface ZoneSaveFields {
   resume?: ResumePoint;
 }
 
+export const MAX_ZONE_SAVE_KEY_LENGTH = 64;
+export const MAX_ZONE_SAVE_ENTRIES = 32;
+
+const PaidEnemiesFloorsSchema = z
+  .record(z.string().min(1).max(MAX_ZONE_SAVE_KEY_LENGTH), z.array(z.number().int()).max(2000))
+  .refine((floors) => Object.keys(floors).length <= MAX_ZONE_SAVE_ENTRIES, {
+    error: `paidEnemies floor map must have at most ${MAX_ZONE_SAVE_ENTRIES} entries`,
+  });
+
+export const PaidEnemiesSchema = z
+  .record(z.string().min(1).max(MAX_ZONE_SAVE_KEY_LENGTH), PaidEnemiesFloorsSchema)
+  .refine((zones) => Object.keys(zones).length <= MAX_ZONE_SAVE_ENTRIES, {
+    error: `paidEnemies must have at most ${MAX_ZONE_SAVE_ENTRIES} zones`,
+  });
+
 /** Damaged records are dropped: without them the character is still whole. */
 export const zoneSaveShape = {
-  paidEnemies: z
-    .record(z.string(), z.record(z.string(), z.array(z.number().int()).max(2000)))
-    .optional()
-    .catch(undefined),
+  paidEnemies: PaidEnemiesSchema.optional().catch(undefined),
   zoneRuns: ZoneRunsSchema.optional().catch(undefined),
   resume: z
-    .object({ zoneId: z.string().min(1), floor: z.number().int().min(1) })
+    .object({ zoneId: z.string().min(1).max(MAX_ZONE_SAVE_KEY_LENGTH), floor: z.number().int().min(1) })
     .optional()
     .catch(undefined),
 };

@@ -12,7 +12,7 @@ import type { SceneId } from '../../sim/world/actions';
 import type { Sim } from '../../sim/world/sim';
 import type { Run } from '../../sim/world/traits';
 import { readDescent } from '../combatHudFeed';
-import type { SectorClearanceHudInput } from '../hud/sectorClearanceHud';
+import type { SectorClearanceHudInput } from '../hud/sectorClearanceHud/types';
 import type { EnemyScan } from './enemies';
 
 const NO_PINGS: readonly StragglerPing[] = Object.freeze([]);

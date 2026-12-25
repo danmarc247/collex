@@ -1,17 +1,17 @@
 /** What the player sees while a level loads: the shader warm-up draws everything that waits hidden. */
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { createGame } from '../../src/game/game';
-import type { Game } from '../../src/game/game/types';
-import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
-import { loadViews } from '../../src/game/registry';
+import { loadViews } from '../../src/game/boot/registry';
 import {
   createCharacterInSlot,
   getActiveSlot,
   loadRoster,
   ROSTER_STORAGE_KEY,
   saveRoster,
-} from '../../src/game/rosterStorage';
+} from '../../src/game/contracts/rosterStorage';
+import { createGame } from '../../src/game/game';
+import type { Game } from '../../src/game/game/types';
+import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
 import { ensureBuiltInSectorsRegistered } from '../../src/sim/sectors/registerBuiltInSectors';
 
 const START_KEY = 'collex:start-after-reload';

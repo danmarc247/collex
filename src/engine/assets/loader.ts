@@ -142,6 +142,7 @@ export function setActiveAssetScope(scope: AssetScope): void {
 export function evictInactiveSectorAssets(activeScope: AssetScope): EvictionResult {
   const result = residencyTracker.evictInactiveScopes(activeScope);
   for (const cache of [surfaces, characters, anims, propCache]) cache.abandonInactive(activeScope);
+  residencyTracker.abandonInactiveCaches(activeScope);
   return result;
 }
 

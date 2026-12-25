@@ -24,15 +24,19 @@ import { Enemy, Health, Inventory, Player, Position, PrevPosition } from '../../
 import type { Review } from '../contracts/reviews';
 import { localSession } from '../contracts/simTransport';
 import { deployZoneById, jumpToZone } from '../deployZone';
-import { packItemTexts } from './reviewGear';
-import { spotBeforeLightWall } from './reviewLightWall';
-import { spotBeforeOperator } from './reviewOperators';
 import { prepareOutpostReview } from './reviewOutpost';
 import { spotNearPoint } from './reviewPoint';
 import { spotBeforeBeam } from './reviewPrism';
-import { packSectorRelics, RELIC_REVIEW_FIGHT } from './reviewRelics';
+import {
+  packItemTexts,
+  packSectorRelics,
+  prepareFinaleSilenceReview,
+  RELIC_REVIEW_FIGHT,
+  spotBeforeIdlePack,
+  spotBeforeLightWall,
+  spotBeforeOperator,
+} from './reviewScenes';
 import { prepareSkillReview, SKILL_REVIEW_FIGHT } from './reviewSkills';
-import { spotBeforeIdlePack } from './reviewWander';
 
 /** Sector I opens its Zones in order, so the ones before count as cleared. */
 function openSectorOneZone(sim: Sim, zoneId: string): boolean {
@@ -70,6 +74,10 @@ export function prepareReview(sim: Sim, review: Review) {
     const level = b.toLevel('reference', 7, 0, { x: 20.5, z: 13.5 }, { x: 0, z: 0 });
     level.tilesetId = 'corroded_noir';
     enterLevel(sim as SimInternal, level, 'reference', 0);
+    return;
+  }
+  if (review.id === 'finale-silence') {
+    prepareFinaleSilenceReview(sim);
     return;
   }
   if ('zone' in review && !jumpToZone(sim, review.zone)) throw Error('Missing review zone');

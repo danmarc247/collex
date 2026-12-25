@@ -4,9 +4,10 @@ import type { HubBountiesState, Sector1DeploymentOption, Sector1ThreatDossier } 
 import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
+import type { HudState } from '../contracts/hudState';
+import type { HubCrewAnchor } from '../contracts/shiftContact';
 import type { OutpostPanelKind } from '../hud/index';
-import type { StashPanelViewModel } from '../hud/stashPanel';
-import type { HudState } from '../hud/state';
+import type { StashPanelViewModel } from '../hud/stashPanel/types';
 
 /** The outpost panels, which are told about changes instead of reading the HUD store. */
 export interface OutpostHudTarget {
@@ -29,7 +30,7 @@ export interface OutpostHudTarget {
 
 export interface HudSyncOptions {
   loot?: import('../lootPresentation').LootDecisions;
-  readonly getHubCrew?: () => import('../view/types').ViewContext['hubCrew'];
+  readonly getHubCrew?: () => readonly HubCrewAnchor[] | undefined;
   readonly pointer?: { readonly x: number; readonly y: number; readonly inside: boolean };
   readonly alwaysShowHubNames?: () => boolean;
   readonly hud?: OutpostHudTarget | null;

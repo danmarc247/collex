@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   createHubInteractionRouter,
   type HubInteractionRouterDeps,
-} from '../../../src/game/hud/hubInteractionRouter';
+} from '../../../src/game/game/hubInteractionRouter';
 import { createNarrator } from '../../../src/game/story/narrator';
 import type { StationKind } from '../../../src/shared/worldVocab';
 import { createSim, destroySim } from '../../../src/sim/create';

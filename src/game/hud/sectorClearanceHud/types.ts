@@ -1,20 +1,8 @@
 /** What the gauge shows, and its interface. */
 
-import type { SectorClearanceHudSnapshot } from '../../../sim/systems';
+import type { FloorDescentHudState, SectorClearanceHudInput } from '../../contracts/hudState';
 
-export interface FloorDescentHudState {
-  readonly currentFloor: number;
-  readonly totalFloors: number;
-  readonly isFinalFloor: boolean;
-  readonly descentGateOpen: boolean;
-  readonly extractionGateOpen: boolean;
-  readonly sealedFloorsCount: number;
-  readonly statusBanner?: string;
-}
-
-export type SectorClearanceHudInput = SectorClearanceHudSnapshot & {
-  readonly floorDescent?: FloorDescentHudState;
-};
+export type { FloorDescentHudState, SectorClearanceHudInput };
 
 export interface SectorClearanceHud {
   readonly el: HTMLElement;

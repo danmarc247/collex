@@ -27,18 +27,16 @@ vi.mock('../../../src/engine/assets/loader', () => ({ preloadCoreAssets: async (
 vi.mock('../../../src/sim/sectors/registerBuiltInSectors', () => ({
   ensureBuiltInSectorsRegistered: () => {},
 }));
-vi.mock('../../../src/game/characterSession', () => ({
-  hasStartRequest: () => false,
-  reloadAndStart: boot.reloadAndStart,
-}));
 vi.mock('../../../src/game/game', () => ({
   createGame: async (options: Record<string, unknown>) => {
     boot.gameOptions = options;
     boot.log.push(`game created, ready ${(window as { __game?: GameHooks }).__game?.ready}`);
     return { save: boot.save, snapshot: () => ({ flow: boot.flow }), dispose() {} };
   },
+  hasStartRequest: () => false,
+  reloadAndStart: boot.reloadAndStart,
 }));
-vi.mock('../../../src/game/hud/introLoader', () => ({
+vi.mock('../../../src/game/overlays/introLoader', () => ({
   startIntroLoader: (enabled: boolean) => {
     boot.loader = enabled;
     return {
@@ -56,7 +54,7 @@ vi.mock('../../../src/game/boot/paintWarmup', () => ({
     return () => boot.log.push('paint mark gone');
   },
 }));
-vi.mock('../../../src/game/registry', () => ({
+vi.mock('../../../src/game/boot/registry', () => ({
   loadModules: async () => ({ audio: null, narrator: null, views: [] }),
   loadViews: async () => [],
 }));

@@ -53,13 +53,15 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/observe-ci.ts run architecture_check npm run architecture:check
 
-      - name: unit_tests
-        if: ${{ !cancelled() }}
-        run: node scripts/observe-ci.ts run unit_tests npm test
-
       - name: build
         if: ${{ !cancelled() }}
         run: node scripts/observe-ci.ts run build npm run build
+
+      - name: unit_tests
+        if: ${{ !cancelled() }}
+        env:
+          COLLEX_BUNDLE_MANIFEST: node_modules/.cache/collex-build/chunks.json
+        run: node scripts/observe-ci.ts run unit_tests npm test
 
       - name: openspec_validate
         if: ${{ !cancelled() }}
@@ -122,13 +124,13 @@ jobs:
         run: npm run test:browser -- --shard=${{ matrix.shard }}/2
 
   e2e:
-    name: E2E (${{ matrix.shard }} of 2)
+    name: E2E (${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     concurrency:
       group: ci-e2e-${{ matrix.shard }}-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -152,7 +154,7 @@ jobs:
         run: npm run build
 
       - name: e2e_tests
-        run: npm run e2e -- --shard=${{ matrix.shard }}/2
+        run: npm run e2e -- --shard=${{ matrix.shard }}/4
 
       - uses: actions/upload-artifact@v7
         if: failure()

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AudioEngine } from '../../../src/engine/audio/api';
 import type { PostControls } from '../../../src/engine/look';
 import { COLLAPSE, createCollapseController, shouldPauseGameAudio } from '../../../src/game/collapse';
-import { collapseSound } from '../../../src/game/game/collapseSound';
+import { collapseSound } from '../../../src/game/game/audioMix';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 
 function stubCamera(): THREE.PerspectiveCamera {

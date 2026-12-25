@@ -2,8 +2,8 @@
 import { z } from 'zod';
 import { parseBindings, parsePadBindings } from '../../engine/bindings';
 import { getDefaultLocalStorage } from '../contracts/browserStorage';
-import { resolveSkinId } from '../hud/skinRegistry';
-import { DEFAULT_SETTINGS, type Settings } from '../hud/state';
+import { DEFAULT_SETTINGS, type Settings } from '../contracts/hudState';
+import { resolveSkinId } from '../contracts/skinRegistry';
 import { parseLootFilter } from '../lootFilter';
 
 export const UI_OPTIONS_STORAGE_KEY = 'collex.uiOptions.v1';

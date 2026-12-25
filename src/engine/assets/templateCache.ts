@@ -17,6 +17,7 @@ export function createTemplateCache<K extends string, T>(
   },
 ): (id: K) => Promise<T | null> {
   const cache = createAssetCache<string, T | null>(residencyTracker, 'prop', () => null);
+  residencyTracker.registerAbandoner((scope) => cache.abandonInactive(scope));
   return (id) =>
     cache
       .load(`${group}:${id}`, activeAssetScope() ?? 'core', async () => {
@@ -24,13 +25,14 @@ export function createTemplateCache<K extends string, T>(
         if (!value) return { value, estimatedBytes: 0 };
         const { geometry, textures, materials = [] } = parts(value);
         const maps = new Set(textures.filter((map) => map !== null));
+        const uniqueMaterials = new Set(materials);
         let estimatedBytes = estimateGeometryBytes(geometry);
         for (const map of maps) estimatedBytes += estimateTextureBytes(map);
         return {
           value,
           estimatedBytes,
           dispose() {
-            for (const thing of [geometry, ...maps, ...materials]) thing.dispose();
+            for (const thing of [geometry, ...maps, ...uniqueMaterials]) thing.dispose();
           },
         };
       })

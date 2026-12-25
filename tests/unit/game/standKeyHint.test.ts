@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { STAND_KEY_HINT_SEEN, secondStandKey, watchFirefoxMenu } from '../../../src/game/standKeyHint';
+import { STAND_KEY_HINT_SEEN, secondStandKey, watchFirefoxMenu } from '../../../src/game/game/standKeyHint';
 
 const FIREFOX = 'Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0';
 const CHROME = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/161.0.0.0 Safari/537.36';

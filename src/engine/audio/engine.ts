@@ -28,10 +28,10 @@ import {
   tensionCueForTransition,
   throwFor,
 } from './sounds';
+import { createUiCues, type UiSoundName } from './sounds/uiAndCues';
 import { attenuation, clamp01, mulberry32, panFor } from './spatial';
 import { resumeSafely } from './stopSafely';
 import type { BuildSamples } from './synth';
-import { createUiCues, type UiSoundName } from './uiCues';
 
 export type { LimiterPort } from './audioGraph';
 export interface EngineDeps {
@@ -242,7 +242,7 @@ export class AudioEngineCore implements AudioEngine {
       this.frameCount.delete(TENSION_SOUNDS.boss_klaxon);
       // Tinks are limited per update, independently of handle()'s per-frame counter.
       this.frameCount.delete('ballast_tink');
-      this.lights.update(listener, dt, now);
+      this.lights.update(listener, dt, now, Boolean(mix.finaleSilence?.emitterOff));
       this.warmBuffers(3);
     } catch {
       this.errors++;

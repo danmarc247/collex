@@ -7,13 +7,13 @@ import { observeRun, observeWorld } from '../../sim/observations';
 import { completePrologueHubBriefing } from '../../sim/systems';
 import type { Command, SceneId } from '../../sim/world/actions';
 import type { Sim } from '../../sim/world/sim';
+import { createHubShortcutRegistry } from '../contracts/hubShortcuts';
 import { onInspectionPad } from '../contracts/inspectionPad';
 import { nearTelemetryWall } from '../contracts/telemetryWall';
 import type { Hud } from '../hud';
-import { createHubInteractionRouter } from '../hud/hubInteractionRouter';
-import { createHubShortcutRegistry } from '../hud/hubShortcuts';
-import type { GameModules } from '../modules';
+import { createHubInteractionRouter } from './hubInteractionRouter';
 import { HUB_SHORTCUTS } from './hubShortcuts.data';
+import type { GameModules } from './modules';
 import type { HudStore } from './types';
 
 type RunState = { readonly scene: SceneId; readonly nearStation: string };

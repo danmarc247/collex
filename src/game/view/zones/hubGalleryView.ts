@@ -29,6 +29,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { createDisposalBag } from '../../../engine/disposalBag';
 import { hexToWorld } from '../../../sim/core';
 import {
   HUB_GALLERY_PORTAL_ANCHORS,
@@ -171,21 +172,10 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   group.add(landmarkGroup);
 
   const uTime = uniform(0);
-
-  const geometries: THREE.BufferGeometry[] = [];
-  const materials: THREE.Material[] = [];
-
-  const trackGeo = <T extends THREE.BufferGeometry>(geo: T): T => {
-    geometries.push(geo);
-    return geo;
-  };
-  const trackMat = <T extends THREE.Material>(mat: T): T => {
-    materials.push(mat);
-    return mat;
-  };
+  const bag = createDisposalBag();
 
   // Shared PBR Node Materials for hub architecture
-  const sanctuaryStoneMat = trackMat(
+  const sanctuaryStoneMat = bag.material(
     new THREE.MeshStandardNodeMaterial({
       color: 0x1b1929,
       roughness: 0.48,
@@ -194,7 +184,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   );
   sanctuaryStoneMat.name = 'hub_gallery_stone_mat';
 
-  const plinthMetalMat = trackMat(
+  const plinthMetalMat = bag.material(
     new THREE.MeshStandardNodeMaterial({
       color: 0x262138,
       roughness: 0.28,
@@ -203,7 +193,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   );
   plinthMetalMat.name = 'hub_gallery_plinth_mat';
 
-  const archEmissiveMat = trackMat(
+  const archEmissiveMat = bag.material(
     new THREE.MeshStandardNodeMaterial({
       color: 0x2a1a46,
       roughness: 0.22,
@@ -222,9 +212,9 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
     .min(vec3(MAX_HUB_EMISSIVE, MAX_HUB_EMISSIVE, MAX_HUB_EMISSIVE));
 
   // 1. Optic Sanctuary Arches along the central gallery promenade
-  const archPillarGeo = trackGeo(new THREE.BoxGeometry(0.65, 4.4, 0.65));
-  const archLintelGeo = trackGeo(new THREE.BoxGeometry(6.8, 0.55, 0.72));
-  const archTrimGeo = trackGeo(new THREE.BoxGeometry(6.2, 0.14, 0.78));
+  const archPillarGeo = bag.geometry(new THREE.BoxGeometry(0.65, 4.4, 0.65));
+  const archLintelGeo = bag.geometry(new THREE.BoxGeometry(6.8, 0.55, 0.72));
+  const archTrimGeo = bag.geometry(new THREE.BoxGeometry(6.2, 0.14, 0.78));
 
   // The hub's definitions count map cells; the level places cell (col, row) on the hex grid.
   const spawnX = HUB_GALLERY_ZONE_PARAMS.spawnCell[0];
@@ -251,8 +241,8 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   }
 
   // 2. Gallery Display Plinths flanking the sanctuary
-  const plinthBaseGeo = trackGeo(new THREE.CylinderGeometry(1.1, 1.35, 0.55, 8));
-  const plinthPrismGeo = trackGeo(new THREE.OctahedronGeometry(0.45, 0));
+  const plinthBaseGeo = bag.geometry(new THREE.CylinderGeometry(1.1, 1.35, 0.55, 8));
+  const plinthPrismGeo = bag.geometry(new THREE.OctahedronGeometry(0.45, 0));
   const plinthCoords: readonly (readonly [number, number])[] = [
     [spawnX - 6, 12],
     [spawnX + 6, 12],
@@ -280,9 +270,9 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   }
 
   // 3. Console at the gate. The other terminals are station models at the same places.
-  const consoleBaseGeo = trackGeo(new THREE.BoxGeometry(1.2, 1.15, 0.72));
-  const consoleScreenGeo = trackGeo(new THREE.PlaneGeometry(0.96, 0.56));
-  const consoleBeaconGeo = trackGeo(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 12));
+  const consoleBaseGeo = bag.geometry(new THREE.BoxGeometry(1.2, 1.15, 0.72));
+  const consoleScreenGeo = bag.geometry(new THREE.PlaneGeometry(0.96, 0.56));
+  const consoleBeaconGeo = bag.geometry(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 12));
 
   const terminalRigs: TerminalRig[] = [];
   for (const def of HUB_GALLERY_TERMINALS) {
@@ -295,7 +285,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
     const uPulse = uniform(1.0);
     const uReady = uniform(1.0);
     const accent = TERMINAL_ACCENTS[def.kind] ?? 0x36f2ff;
-    const screenMat = trackMat(
+    const screenMat = bag.material(
       createTerminalScreenMaterial(accent, uTime, uPulse, uReady, `hub_terminal_screen_${def.id}`),
     );
 
@@ -323,9 +313,9 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   }
 
   // 4. 3 Bi-Directional Portal Frames (bloom_gallery, triptych_monolith, polarized_prism)
-  const portalPillarGeo = trackGeo(new THREE.BoxGeometry(0.45, 3.4, 0.55));
-  const portalHeaderGeo = trackGeo(new THREE.BoxGeometry(3.2, 0.42, 0.6));
-  const portalApertureGeo = trackGeo(new THREE.PlaneGeometry(2.3, 2.95));
+  const portalPillarGeo = bag.geometry(new THREE.BoxGeometry(0.45, 3.4, 0.55));
+  const portalHeaderGeo = bag.geometry(new THREE.BoxGeometry(3.2, 0.42, 0.6));
+  const portalApertureGeo = bag.geometry(new THREE.PlaneGeometry(2.3, 2.95));
 
   const portalRigs: PortalRig[] = [];
   for (const anchor of HUB_GALLERY_PORTAL_ANCHORS) {
@@ -336,7 +326,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
 
     const uUnlocked = uniform(0.0);
     const accent = PORTAL_ACCENTS[anchor.id];
-    const veilMat = trackMat(
+    const veilMat = bag.material(
       createPortalVeilMaterial(accent, uTime, uUnlocked, `hub_portal_veil_${anchor.id}`),
     );
 
@@ -403,12 +393,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
       if (disposed) return;
       disposed = true;
       group.removeFromParent();
-      for (const geo of geometries) {
-        geo.dispose();
-      }
-      for (const mat of materials) {
-        mat.dispose();
-      }
+      bag.dispose();
     },
   };
 }

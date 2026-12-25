@@ -10,7 +10,6 @@ import type { BossAttackInstance, BossPatternId } from '../../../sim/enemies';
 import { observeWorld } from '../../../sim/observations';
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
-import type { ActorLookup } from './actorLookup';
 import { AilmentFx } from './ailments';
 import { AuraMarks } from './auraMarks';
 import {
@@ -23,7 +22,7 @@ import {
   type PhaseShiftShockwaveRenderer,
   type Sector2BossTelegraphRenderer,
 } from './bossTelegraphs';
-import { calibrationCue } from './calibrationCue';
+import { type ActorLookup, calibrationCue, levelUpCue, passiveCue } from './combatCues';
 import { abilityCue, affixCue, hazardCue, relicCue } from './cues';
 import type { BossDeathArchetype, DeathChoreographyFrame } from './deathChoreography';
 import {
@@ -37,11 +36,9 @@ import { drawDecoys } from './decoys';
 import { Drops } from './drops';
 import { BLEED, CAPACITY, PAINT_COLOR, PAL, TELEGRAPH } from './fx-tuning';
 import { HeroMarks } from './heroMarks';
-import { levelUpCue } from './levelUpCue';
 import { FlashLights } from './lights';
 import { isSector2BossDeathArchetype, LiveBossTelegraphs } from './liveBossTelegraphs';
 import { Particles } from './particles';
-import { passiveCue } from './passiveCue';
 import { Projectiles } from './projectiles';
 import { PROP_FX_MATERIAL } from './propFxMaterial';
 import { PropScuffs } from './propScuffs';

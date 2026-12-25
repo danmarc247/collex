@@ -1,5 +1,6 @@
 /** A ranged boss can aim into the crowd even when it stands outside it. */
 
+import { SECTOR_CATALOG } from '../../shared/sectorCatalog';
 import {
   ACT2_CAPSTONE_ATTACK_SPECS,
   ACT2_CAPSTONE_BOSS_SPEC,
@@ -55,7 +56,8 @@ export function bossCanReach(state: LiveBossChoreographyState | undefined, dista
   if (state.sector === 2) {
     const patterns = state.isCapstone
       ? ACT2_CAPSTONE_BOSS_SPEC.phases[phase].attackSequence
-      : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox'].phases[phase].foundrySignatures;
+      : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? SECTOR_CATALOG[2].zoneTilesets[0]].phases[phase]
+          .foundrySignatures;
     for (const pattern of patterns) {
       const spec = ACT2_CAPSTONE_ATTACK_SPECS[pattern];
       if (spec.rangeMeters + endPadding(ACT2_TO_BASE_BOSS_PATTERN[pattern], spec.widthMeters) >= distance)

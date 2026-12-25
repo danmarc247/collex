@@ -4,9 +4,7 @@ import { exchangeSocketGem, findOwned } from '../inventory';
 import { recomputeValue } from '../stats';
 import { clampLevel } from '../tuning';
 import { type Currencies, INVENTORY_CAPACITY, type InventoryState, type Item } from '../types';
-import type { SocketSlotKind } from './constants';
-import { isGearSlot } from './numbers';
-import type { SocketCost } from './schemas';
+import { isGearSlot, type SocketCost, type SocketSlotKind } from './rules';
 
 export type SocketActionFailureReason =
   | 'frame_not_found'

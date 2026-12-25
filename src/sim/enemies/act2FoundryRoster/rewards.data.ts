@@ -1,7 +1,7 @@
 /** Sector II Tier 4 relics, their aliases and drop profiles. */
 
 import type { Tier } from '../../items';
-import type { Act2CapstoneBossId, Act2RewardProfileId, Act2ZoneBossId } from './ids';
+import type { Act2CapstoneBossId, Act2RewardProfileId, Act2ZoneBossId } from './constants';
 
 export interface Act2Tier4RelicMeta {
   readonly id: string;

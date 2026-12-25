@@ -6,7 +6,7 @@ import {
   ORBITAL_GLITCH_PROFILES,
   ORBITAL_GLITCH_VARIANTS,
 } from '../../../src/engine/orbitalGlitchVariants';
-import { createOrbitalTransitionOverlay } from '../../../src/game/hud/orbitalTransitionOverlay';
+import { createOrbitalTransitionOverlay } from '../../../src/game/overlays/orbitalTransitionOverlay';
 
 const BANNED_TERMS =
   /\b(director|understudy|greenroom|soundstage|stage|film|movie|cinema|auditorium|curtain|encore|marquee|spotlight|rehearsal|performer|audience|script|take|cut|act|scene|drama|theat(?:er|re)|gaffer|neon|arcade)\b/i;
@@ -528,19 +528,17 @@ describe('Orbital Glitch Transition Overlay', () => {
 
   test('game.ts wires orbitalTransition lifecycle and triggers on Hub entry and Sector travel, with zero banned terms', () => {
     const overlaySrc = readFileSync(
-      resolve(import.meta.dirname, '../../../src/game/hud/orbitalTransitionOverlay.ts'),
+      resolve(import.meta.dirname, '../../../src/game/overlays/orbitalTransitionOverlay.ts'),
       'utf8',
     );
     expect(overlaySrc).not.toMatch(BANNED_TERMS);
 
-    // The game loop is `game.ts` together with its modules in `game/`.
+    // The game loop lives in `game/` (`game/index.ts` together with its sibling modules).
     const root = resolve(import.meta.dirname, '../../../src/game');
     const modules = readdirSync(resolve(root, 'game'), { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.ts'))
       .map((file) => `game/${file}`);
-    const gameSrc = ['game.ts', ...modules]
-      .map((file) => readFileSync(resolve(root, file), 'utf8'))
-      .join('\n');
+    const gameSrc = modules.map((file) => readFileSync(resolve(root, file), 'utf8')).join('\n');
     expect(gameSrc).toContain('createOrbitalTransitionOverlay');
     expect(gameSrc).toContain('testMode ? null : lazyTransition()');
     expect(gameSrc).toContain('orbitalTransition?.dispose()');

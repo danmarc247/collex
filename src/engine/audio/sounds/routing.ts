@@ -235,6 +235,8 @@ export function eventKeys(e: AudioRoutingEvent): string[] {
       return e.delta < 0 ? ['compliance:down'] : ['compliance'];
     case 'friction':
       return e.delta > 0 ? ['friction'] : [];
+    case 'finaleBeat':
+      return [`finaleBeat:${e.beat}`];
     default:
       return [(e as { type: string }).type];
   }

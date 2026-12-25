@@ -15,6 +15,7 @@ import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import { observeWorld } from '../../../src/sim/observations';
 import { step } from '../../../src/sim/step';
 import { getPlayerArmorShredSteps } from '../../../src/sim/systems/combat';
+import { finaleRuntime, finaleSilence } from '../../../src/sim/systems/finaleRuntime';
 import { inventory, run, type SimInternal } from '../../../src/sim/systems/internal';
 import { LATE_HAZARDS, readLateZoneHazards } from '../../../src/sim/systems/lateZoneHazards';
 import { outpostServices } from '../../../src/sim/systems/outpostCommands';
@@ -179,7 +180,7 @@ test('review storage never touches real browser data', async () => {
   vi.stubGlobal('indexedDB', { open: access });
   try {
     const storage = await import('../../../src/game/storage');
-    const roster = await import('../../../src/game/rosterStorage');
+    const roster = await import('../../../src/game/contracts/rosterStorage');
     roster.saveRoster(roster.loadRoster());
     await storage.storeSettings(await storage.loadSettings());
     await storage.loadRawSave();
@@ -339,6 +340,53 @@ test('the boss of its jump becomes immune soon after the first hits', () => {
     }
     expect(immune).toBeGreaterThan(40);
     expect(sim.world.queryFirst(Player, Health)?.get(Health)?.hp).toBeGreaterThan(0);
+  } finally {
+    destroySim(sim);
+  }
+});
+
+test('finale-silence boots in wet_room_finale ensemble with refusal allowed and emits all four Silence beats', () => {
+  const review = reviews.find((r) => r.id === 'finale-silence');
+  expect(review).toBeDefined();
+  const sim = createStartState({ review, settings: DEFAULT_SETTINGS } as unknown as GameOptions)
+    .sim as SimInternal;
+  try {
+    expect(sim.level.zoneId).toBe('wet_room_finale');
+    expect(run(sim.world).level).toBe(30);
+    expect(run(sim.world).friction).toBe(40);
+    expect(sim.god).toBe(true);
+    const rt = finaleRuntime(sim);
+    expect(rt).not.toBeNull();
+    expect(rt?.finale.phase).toBe('ensemble');
+    expect(rt?.refusalAllowed).toBe(true);
+    expect(finaleSilence(sim)).toEqual({
+      active: false,
+      emitterOn: false,
+      emitterOff: false,
+      waterStill: false,
+      step: 0,
+    });
+
+    let silenceStartStep: number | null = null;
+    const beats: { step: number; beat: string }[] = [];
+    for (let i = 1; i <= 620; i++) {
+      step(sim, noActions());
+      if (silenceStartStep === null && rt?.finale.phase === 'silence') silenceStartStep = i;
+      for (const ev of sim.events) {
+        if (ev.type === 'finaleBeat') {
+          beats.push({ step: i - (silenceStartStep ?? i), beat: ev.beat });
+        }
+      }
+    }
+
+    expect(silenceStartStep).toBe(120);
+    expect(beats).toEqual([
+      { step: 0, beat: 'chimes_stutter' },
+      { step: 240, beat: 'radio_ping' },
+      { step: 360, beat: 'emitter_off' },
+      { step: 480, beat: 'water_still' },
+    ]);
+    expect(finaleSilence(sim)?.waterStill).toBe(true);
   } finally {
     destroySim(sim);
   }

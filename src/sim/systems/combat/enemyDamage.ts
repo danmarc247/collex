@@ -27,23 +27,25 @@ import { damageShareAgainst } from '../levelGap';
 import { leechLife, siphonLife } from '../playerRecovery';
 import { isFixed } from '../supportRoles/state';
 import { applyCombatAilmentToEnemy, resolveCombatTilesetId } from './ailments';
-import { emitAudioEvent } from './audio';
-import { checkBossPhase } from './bossPhase';
 import {
   ARC_CHAIN_RADIUS_METERS,
   ARC_HARMONIC_RADIUS_METERS,
   ARC_HARMONIC_STACK_THRESHOLD,
+  checkBossPhase,
+  condDamagePct,
+  critChance,
+  critMult,
+  critRecoil,
+  emitAudioEvent,
+  eventName,
   getChassisCombatState,
   numericMechanic,
   OPTIC_TELEMETRY_RANGE_METERS,
   VANGUARD_CLOSE_RANGE_METERS,
   VANGUARD_MOMENTUM_DECAY_STEPS,
-} from './chassis';
-import { critRecoil } from './critRecoil';
+} from './combatModifiers';
 import { killEnemy } from './death';
 import { getEnemyLiveState } from './enemyState';
-import { eventName } from './eventName';
-import { condDamagePct, critChance, critMult } from './hitModifiers';
 import { wakePack } from './spawn';
 
 /** Applies player damage to an enemy. Returns the damage dealt (0 when the target is gone). */

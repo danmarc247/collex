@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { build, type Rolldown } from 'vite';
 import { describe, expect, it } from 'vitest';
@@ -8,20 +9,58 @@ import { describe, expect, it } from 'vitest';
  */
 const BUDGET_GZIP_BYTES = 960_000;
 
+interface BundleChunk {
+  fileName: string;
+  isEntry: boolean;
+  imports: string[];
+  dynamicImports: string[];
+  moduleIds: string[];
+  gzipBytes: number;
+}
+
+async function loadBundleChunks(): Promise<BundleChunk[]> {
+  const manifestPath = process.env.COLLEX_BUNDLE_MANIFEST;
+  if (manifestPath && existsSync(manifestPath)) {
+    const parsed = JSON.parse(readFileSync(manifestPath, 'utf8')) as
+      | { chunks?: BundleChunk[] }
+      | BundleChunk[];
+    const chunks = Array.isArray(parsed) ? parsed : parsed.chunks;
+    if (!Array.isArray(chunks)) {
+      throw new Error(`Invalid bundle manifest at ${manifestPath}: expected chunks array`);
+    }
+    return chunks;
+  }
+
+  const env = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  let result: Awaited<ReturnType<typeof build>>;
+  try {
+    result = await build({ mode: 'production', logLevel: 'silent', build: { write: false } });
+  } finally {
+    process.env.NODE_ENV = env;
+  }
+  const output = (Array.isArray(result) ? result : [result as Rolldown.RolldownOutput]).flatMap(
+    (r) => r.output,
+  );
+  return output.flatMap((o) =>
+    o.type === 'chunk'
+      ? [
+          {
+            fileName: o.fileName,
+            isEntry: o.isEntry,
+            imports: o.imports,
+            dynamicImports: o.dynamicImports,
+            moduleIds: o.moduleIds,
+            gzipBytes: gzipSync(o.code).byteLength,
+          },
+        ]
+      : [],
+  );
+}
+
 describe('boot bundle', () => {
   it('stays within the size budget and leaves the debug Inspector and console out', async () => {
-    const env = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'production';
-    let result: Awaited<ReturnType<typeof build>>;
-    try {
-      result = await build({ mode: 'production', logLevel: 'silent', build: { write: false } });
-    } finally {
-      process.env.NODE_ENV = env;
-    }
-    const output = (Array.isArray(result) ? result : [result as Rolldown.RolldownOutput]).flatMap(
-      (r) => r.output,
-    );
-    const chunks = new Map(output.flatMap((o) => (o.type === 'chunk' ? [[o.fileName, o] as const] : [])));
+    const chunks = new Map((await loadBundleChunks()).map((chunk) => [chunk.fileName, chunk] as const));
     const boot = new Set([...chunks.values()].filter((c) => c.isEntry).map((c) => c.fileName));
     for (const name of boot) for (const dep of chunks.get(name)?.imports ?? []) boot.add(dep);
 
@@ -30,7 +69,7 @@ describe('boot bundle', () => {
     for (const name of boot) {
       const chunk = chunks.get(name);
       if (!chunk) continue;
-      gzip += gzipSync(chunk.code).byteLength;
+      gzip += chunk.gzipBytes;
       modules.push(...chunk.moduleIds);
     }
     expect(modules.length).toBeGreaterThan(0);

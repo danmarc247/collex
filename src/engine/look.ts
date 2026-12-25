@@ -96,6 +96,8 @@ export interface Pipeline {
    * scene is really drawn to, and both output graphs. Call behind the loading screen.
    */
   warm(): Promise<void>;
+  /** Frees internal render targets, post-pass materials, RTT nodes, and held shader references. Idempotent. */
+  dispose(): void;
   controls: PostControls;
   /** Names of the steps that are active, in order. For the debug overlay and tests. */
   steps: readonly string[];
@@ -110,6 +112,14 @@ export type PostQuality = Pick<Quality, 'bloom'> & { grade?: boolean } & Partial
 type V4 = Node<'vec4'>;
 const v4 = (n: unknown) => n as V4;
 
+interface Disposable {
+  dispose(): void;
+}
+interface MaybeRTT {
+  isRTTNode?: boolean;
+  dispose?: () => void;
+}
+
 export function createPipeline(
   renderer: THREE.WebGPURenderer,
   scene: THREE.Scene,
@@ -122,6 +132,11 @@ export function createPipeline(
   const effectPipeline = new THREE.RenderPipeline(renderer);
   // MSAA is the tier's choice, never the renderer's default (PassNode would copy renderer.samples).
   const scenePass = pass(scene, camera, { samples: quality.msaaSamples ?? 0 });
+  const disposables = new Set<Disposable>([restPipeline, effectPipeline, scenePass]);
+  const trackRTT = (node: { textureNode?: unknown }): void => {
+    const tex = node.textureNode as MaybeRTT | undefined;
+    if (tex?.isRTTNode && typeof tex.dispose === 'function') disposables.add(tex as Disposable);
+  };
   const color = scenePass.getTextureNode('output');
   const steps: string[] = ['scene'];
 
@@ -140,6 +155,7 @@ export function createPipeline(
 
   if (quality.ao) {
     const aoPass = ao(scenePass.getTextureNode('depth'), null as unknown as Node, camera);
+    disposables.add(aoPass);
     aoPass.radius.value = LOOK.ao.radius;
     aoPass.scale.value = LOOK.ao.scale;
     aoPass.thickness.value = LOOK.ao.thickness;
@@ -151,6 +167,7 @@ export function createPipeline(
 
   if (quality.bloom) {
     const glow = bloom(out, LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
+    disposables.add(glow);
     glow.highPassFn = glowAbove(LOOK.bloom.from);
     let lit = out.add(grade ? vec4(grade.tint(v4(glow).rgb), v4(glow).a) : glow);
     steps.push('bloom');
@@ -163,6 +180,8 @@ export function createPipeline(
           ghostSpacing: float(LOOK.flares.spacing),
         },
       );
+      disposables.add(ghosts);
+      trackRTT(ghosts);
       lit = lit.add(v4(ghosts).mul(LOOK.flares.strength));
       steps.push('flares');
     }
@@ -170,7 +189,10 @@ export function createPipeline(
   }
 
   if (quality.dof) {
-    out = v4(dof(out, scenePass.getViewZNode(), uFocus, LOOK.dof.focalLength, LOOK.dof.bokeh));
+    const dofNode = dof(out, scenePass.getViewZNode(), uFocus, LOOK.dof.focalLength, LOOK.dof.bokeh);
+    disposables.add(dofNode);
+    trackRTT(dofNode);
+    out = v4(dofNode);
     steps.push('dof');
   }
 
@@ -196,7 +218,9 @@ export function createPipeline(
   const restBase: V4 = quality.grain ? v4(film(out, float(LOOK.grain))) : out;
   const restPicture = vec4(restBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)), 1);
 
-  const shifted = v4(rgbShift(out, uShift, 0.6));
+  const shiftedNode = rgbShift(out, uShift, 0.6);
+  trackRTT(shiftedNode);
+  const shifted = v4(shiftedNode);
   const effectBase: V4 = quality.grain ? v4(film(shifted, float(LOOK.grain))) : shifted;
 
   const effectPicture = Fn(() => {
@@ -265,8 +289,12 @@ export function createPipeline(
     // FXAA needs tone-mapped sRGB input: convert here and switch off the pipeline's own transform.
     restPipeline.outputColorTransform = false;
     effectPipeline.outputColorTransform = false;
-    restOutput = v4(fxaa(renderOutput(restPicture)));
-    effectOutput = v4(fxaa(renderOutput(effectPicture)));
+    const restFxaa = fxaa(renderOutput(restPicture));
+    const effectFxaa = fxaa(renderOutput(effectPicture));
+    trackRTT(restFxaa);
+    trackRTT(effectFxaa);
+    restOutput = v4(restFxaa);
+    effectOutput = v4(effectFxaa);
     steps.push('fxaa');
   } else {
     restOutput = v4(restPicture);
@@ -295,6 +323,13 @@ export function createPipeline(
   };
   const shaders = createShaderKeeper(renderer);
   let warmed = false;
+  let hidden = false;
+  let disposed = false;
+  const reveal = (): void => {
+    if (!hidden) return;
+    renderer.domElement.style.opacity = '';
+    hidden = false;
+  };
   return {
     controls,
     steps,
@@ -302,13 +337,19 @@ export function createPipeline(
       return scenePass.renderTarget.samples;
     },
     async warm() {
+      if (disposed) return;
       // What is compiled here includes everything that waits hidden: nobody may see it. Not every
       // path to a level has a loading screen, so the canvas itself stays out of sight until `render`.
       renderer.domElement.style.opacity = '0';
+      hidden = true;
       try {
         await (scenePass as unknown as { compileAsync(r: THREE.WebGPURenderer): Promise<void> }).compileAsync(
           renderer,
         );
+        if (disposed) {
+          reveal();
+          return;
+        }
         // The post passes and shadow maps compile only when they are drawn.
         // One browser frame each: a scene pass draws once per frame, and each pipeline draws it in a
         // render context of its own, so sharing a frame would leave the second context cold. On
@@ -318,17 +359,22 @@ export function createPipeline(
         const round = [restPipeline, effectPipeline];
         for (const p of settle ? [...round, ...round] : round) {
           await new Promise(requestAnimationFrame);
+          if (disposed) {
+            reveal();
+            return;
+          }
           p.render();
         }
         shaders.keep();
         warmed = true;
       } catch (reason) {
         // No frame may follow, so nothing else would bring the canvas back.
-        renderer.domElement.style.opacity = '';
+        reveal();
         throw reason;
       }
     },
     render: () => {
+      if (disposed) return;
       const target = controls.gradeTarget ?? NEUTRAL_GRADE;
       if (grade && target !== current) {
         grade.update(target);
@@ -346,8 +392,17 @@ export function createPipeline(
       uCollapseFade.value = controls.collapseFade ?? 0;
       const wantEffect = uShift.value > 0 || controls.collapse > 0 || controls.collapseSnap > 0;
       (wantEffect ? effectPipeline : restPipeline).render();
-      if (warmed) renderer.domElement.style.opacity = '';
+      if (warmed) reveal();
       warmed = false;
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      warmed = false;
+      reveal();
+      for (const item of disposables) item.dispose();
+      disposables.clear();
+      shaders.dispose();
     },
   };
 }

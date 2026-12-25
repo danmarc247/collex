@@ -1,6 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { createCharacterInSlot, createEmptyRoster, ROSTER_STORAGE_KEY } from '../../src/game/rosterStorage';
+import {
+  createCharacterInSlot,
+  createEmptyRoster,
+  ROSTER_STORAGE_KEY,
+} from '../../src/game/contracts/rosterStorage';
 import { RESET_MARKER } from '../../src/game/storage';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { toSave } from '../../src/sim/save';

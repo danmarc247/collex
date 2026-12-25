@@ -15,17 +15,15 @@ import { DODGE } from '../../sim/tuning';
 import { dockGlyph } from './dockGlyphs';
 import { createDockMeters, describeBar } from './dockMeters';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
-import { createHeatRail } from './heatRail';
 import { withKey } from './keyHints';
 import { dockKeys } from './keyMarks';
 import type { Part } from './part';
 import { createRollingText } from './rollingText';
-import { createShieldReadout } from './shieldReadout';
 import { grantingItemName, type SkillBarSlotSource } from './skillBarModel';
 import type { HudIntents, HudState } from './state';
 import { FINALE_VITALS, labelsFor } from './strings';
-import { createSupplyCounts } from './supplyCounts';
 import { refuse } from './ui';
+import { createHeatRail, createShieldReadout, createSupplyCounts } from './vitalReadouts';
 
 const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
 /** One-word dock labels (max 7 characters) so no slot clips or wraps; full names go in the tooltip. */

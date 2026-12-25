@@ -2,17 +2,16 @@
 
 import './title.css';
 import { BUILD_LABEL } from '../../../build';
+import { debugViewAvailable } from '../../contracts/debugAccess';
 import { getOutpostBootLines } from '../bootLines';
-import { debugViewAvailable } from '../debugAccess';
 import { createDialog } from '../dialog';
 import { h } from '../dom';
 import { glyph, symbolGlyph } from '../glyphs';
 import type { HudIntents } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
-import { applyStyles } from './applyStyles';
 import { createCredits } from './credits';
-import { bindMenuKeyboard } from './keyboard';
+import { applyStyles, bindMenuKeyboard } from './keyboard';
 import { createTitleRosterSection } from './roster/section';
 
 export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => void) {

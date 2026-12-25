@@ -7,6 +7,7 @@
 import type { SectorSoundDef as SoundDef, ZzfxSpecPart as ZzfxSpec } from './soundSetKit';
 import { SET_EVENT_SOUNDS, SET_SOUNDS } from './soundSets';
 import { COMBAT_SOUNDS } from './sounds/combat';
+import { FINALE_SILENCE_EVENT_SOUNDS, FINALE_SILENCE_SOUNDS } from './sounds/finaleSilence';
 import { LOOT_SOUNDS } from './sounds/loot';
 import { MOVEMENT_SOUNDS } from './sounds/movement';
 import { type AudioRoutingEvent, eventKeys } from './sounds/routing';
@@ -69,6 +70,7 @@ export const SOUNDS: Record<string, SoundDef> = {
   ...LOOT_SOUNDS,
   ...SERVICES_SOUNDS,
   ...WORLD_SOUNDS,
+  ...FINALE_SILENCE_SOUNDS,
   ...UI_SOUND_DEFS,
   ...SET_SOUNDS,
 };
@@ -179,6 +181,7 @@ export const EVENT_SOUNDS: Record<string, string | string[]> = {
   friction: 'friction',
   bark: 'bark',
   exitOpen: 'exitOpen',
+  ...FINALE_SILENCE_EVENT_SOUNDS,
   ...SET_EVENT_SOUNDS,
   // Live ECS boss (`understudy`) aliases for Sector 1 Ochre Sovereign cues
   'attack:understudy': 'attack_ochre_sovereign',
@@ -201,7 +204,7 @@ export const EVENT_SOUNDS: Record<string, string | string[]> = {
   'affix:volatile_core': 'affix_volatile_sump',
 };
 
-export { UI_SOUNDS } from './uiCues';
+export { UI_SOUNDS } from './sounds/uiAndCues';
 
 /**
  * Resolves the first matching sound id in `SOUNDS` for an event via `eventKeys` and `EVENT_SOUNDS`.

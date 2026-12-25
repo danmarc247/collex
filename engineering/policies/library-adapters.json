@@ -46,6 +46,15 @@
     "src/engine/gsapThree.ts",
     "src/engine/motion.ts"
   ],
+  "@fontsource-variable/bodoni-moda": [
+    "src/game/hud/fonts.css"
+  ],
+  "@fontsource/ibm-plex-mono": [
+    "src/game/hud/fonts.css"
+  ],
+  "@fontsource/inter": [
+    "src/game/hud/fonts.css"
+  ],
   "@fontsource/noto-sans": [
     "src/game/hud/fonts.css"
   ],
@@ -73,9 +82,8 @@
     "src/engine/bus.ts"
   ],
   "idb-keyval": [
-    "src/game/storage.ts"
+    "src/game/storage/index.ts"
   ],
-  "animejs": [],
   "three/webgpu": [
     "src/engine/",
     "src/game/view/",
@@ -83,8 +91,8 @@
     "src/game/worldUi/",
     "src/game/camera.ts",
     "src/game/collapse.ts",
-    "src/game/game.ts",
-    "src/game/hudSync.ts",
+    "src/game/game/index.ts",
+    "src/game/hudSync/index.ts",
     "src/game/hudSync/project.ts",
     "src/game/game/types.ts",
     "src/game/game/viewport.ts",

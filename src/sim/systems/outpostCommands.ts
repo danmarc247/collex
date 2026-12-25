@@ -7,9 +7,11 @@
 import {
   awardOutpostStanding,
   buyOutpostVendorOffer,
+  type CatalogHubId,
   craftRefusal,
   executeOutpostRecipe,
   generateOutpostVendorStock,
+  isCatalogHub,
   isOutpostUnlocked,
   OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP,
   OUTPOST_RECIPE_CATALOG,
@@ -31,8 +33,7 @@ import type { OutpostCraftOrder, OutpostCraftRequest } from '../world/craftOrder
 import { restockLevel, vendorStock } from './flowState';
 import { emit, inventory, run, type SimInternal } from './internal';
 
-/** Outposts with a catalogue shop. Outpost II sells through its merchant. */
-export type CatalogHubId = Exclude<OutpostServiceHubId, 'hub_foundry'>;
+export type { CatalogHubId };
 
 export interface OutpostServices {
   readonly hubId: CatalogHubId;
@@ -65,7 +66,7 @@ const stockContext = (sim: SimInternal) => {
 /** What the outpost offers now, for the HUD. Null outside Outposts III to V. */
 export function outpostServices(sim: SimInternal): OutpostServices | null {
   const open = openHub(sim);
-  if (!open || open.hubId === 'hub_foundry') return null;
+  if (!open || !isCatalogHub(open.hubId)) return null;
   const { hubId, state } = open;
   const { standingPoints, standingTier } = state.hubs[hubId];
   const ceiling = maxEligibleTierForLevel(Math.max(1, run(sim.world).level));
@@ -85,7 +86,7 @@ export function outpostServices(sim: SimInternal): OutpostServices | null {
 /** Calibration at Outposts III to V is the standard one; a successful step also raises the standing. */
 export function creditOutpostCalibration(sim: SimInternal): void {
   const open = openHub(sim);
-  if (open && open.hubId !== 'hub_foundry')
+  if (open && isCatalogHub(open.hubId))
     awardOutpostStanding(open.state, open.hubId, OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP, 'craft');
 }
 
@@ -137,7 +138,7 @@ function craft(
 function restockShop(sim: SimInternal, state: OutpostServicesState, hubId: OutpostServiceHubId): Refusal {
   const inv = inventory(sim.world);
   const level = restockLevel(sim);
-  const stock = hubId === 'hub_foundry' ? vendorStock(sim) : null;
+  const stock = isCatalogHub(hubId) ? null : vendorStock(sim);
   const price = stock?.restockPrice ?? restockPrice(level);
   if (inv.currencies.scrip < price) return 'insufficient_currencies';
   inv.currencies.scrip -= price;
@@ -151,9 +152,7 @@ function carryOut(sim: SimInternal, cmd: OutpostCommand): Refusal {
   if (open?.hubId !== cmd.hubId) return 'not_here';
   switch (cmd.type) {
     case 'outpost_buy':
-      return open.hubId === 'hub_foundry'
-        ? 'invalid_request'
-        : buy(sim, open.state, open.hubId, cmd.offerIndex);
+      return isCatalogHub(open.hubId) ? buy(sim, open.state, open.hubId, cmd.offerIndex) : 'invalid_request';
     case 'outpost_craft':
       return craft(sim, open.state, open.hubId, cmd.request);
     case 'outpost_restock':

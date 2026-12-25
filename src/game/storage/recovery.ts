@@ -4,7 +4,7 @@ import {
   loadRoster,
   type RosterStorageLike,
   saveRoster,
-} from '../rosterStorage';
+} from '../contracts/rosterStorage';
 
 export type Recovery =
   | { kind: 'restored'; level: number; savedAt: number }

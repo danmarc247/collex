@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
-import { loadViews } from '../../src/game/registry';
+import { loadViews } from '../../src/game/boot/registry';
 import { createSim, destroySim } from '../../src/sim/create';
 import { toSave } from '../../src/sim/save';
 

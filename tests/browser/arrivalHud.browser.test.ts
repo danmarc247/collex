@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { ARRIVALS, createCameraRig } from '../../src/game/camera';
-import { createArrivalHud } from '../../src/game/hud/arrival';
+import { createArrivalHud } from '../../src/game/overlays/arrival';
 
 test.each(['opening', 'zone', 'hub'] as const)(
   'HUD follows the %s camera and releases controls on bypass',

@@ -1,7 +1,6 @@
 /** Rig of Outpost I: builds the parts, keeps the clock, disposes everything. */
 
 import * as THREE from 'three/webgpu';
-import { disposeInstances } from '../../../disposeInstances';
 import { createBuildKit } from '../buildKit';
 import { cellToWorld } from '../cells';
 import { sanitizeDt } from '../numbers';
@@ -50,6 +49,13 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
     steamVentsMesh,
   );
 
+  kit.instancesUnder(group);
+  kit.bag.onDispose(() => {
+    group.removeFromParent();
+    group.clear();
+    dioramaGroup.clear();
+  });
+
   let elapsedS = 0;
   let disposed = false;
 
@@ -91,11 +97,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   const dispose = (): void => {
     if (disposed) return;
     disposed = true;
-    group.removeFromParent();
-    disposeInstances(group);
     kit.disposeTracked();
-    group.clear();
-    dioramaGroup.clear();
   };
 
   return {

@@ -1,7 +1,8 @@
 /** Sector V rare affixes: stat bounds, definitions and name aliases. */
 
+import { createRng, deriveSeed } from '../../core';
 import type { AilmentKind } from '../roster';
-import type { Act5AffixId } from './ids';
+import { ACT5_AFFIX_IDS, type Act5AffixId } from './constants';
 
 export type Act5AffixCategory = 'paradox' | 'collapse' | 'void';
 
@@ -237,3 +238,16 @@ export const ACT5_AFFIX_ALIASES: Readonly<Record<string, Act5AffixId>> = {
   'collapse catalyst': 'collapse_catalyst',
   catalyst: 'collapse_catalyst',
 };
+
+/** Resolves a Sector V affix id, display name, or alias case-insensitively. */
+export function resolveAct5Affix(affixKey: string): Act5AffixDef | undefined {
+  const id = ACT5_AFFIX_ALIASES[affixKey.trim().toLowerCase()];
+  return id ? ACT5_AFFIX_DEFS[id] : undefined;
+}
+
+/** Deterministically assigns a Signal Collapse rare affix pack from a seed and zone tag. */
+export function rollAct5EliteAffix(seed: number, zoneTag = 'synaptic_cortex'): Act5AffixDef {
+  const rng = createRng(deriveSeed(seed, `act5_elite_affix:${zoneTag}`));
+  const id = rng.pick(ACT5_AFFIX_IDS);
+  return ACT5_AFFIX_DEFS[id];
+}

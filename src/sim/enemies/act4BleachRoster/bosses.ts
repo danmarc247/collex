@@ -9,7 +9,7 @@ import {
   type Act4CapstoneArenaHazard,
   type Act4ZoneBossStage,
 } from './bosses.data';
-import type { Act4EnemyKind, Act4ZoneBossId } from './ids';
+import type { Act4EnemyKind, Act4ZoneBossId } from './constants';
 
 /** Resolves the Zone Boss stage (0..3) corresponding to 75%, 50%, 25% HP thresholds. */
 export function resolveAct4ZoneBossStage(hp: number, maxHp: number): Act4ZoneBossStage {

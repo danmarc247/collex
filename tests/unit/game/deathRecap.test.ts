@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { buildDeathRecap } from '../../../src/game/deathRecap';
+import { buildDeathRecap } from '../../../src/game/game/deathRecap';
 import type { SimInternal } from '../../../src/sim/create';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
 import { hurtPlayer } from '../../../src/sim/systems/combat';

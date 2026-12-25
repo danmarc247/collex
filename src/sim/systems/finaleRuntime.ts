@@ -16,8 +16,10 @@ import { killEnemy, spawnEnemy } from './combat';
 import {
   createFinale,
   type FinaleInput,
+  type FinaleSilenceState,
   type FinaleState,
   finaleAllowsAttack,
+  finaleSilenceStage,
   finaleStart,
   stepFinale,
 } from './finale';
@@ -67,6 +69,12 @@ const runtimes = new WeakMap<object, FinaleRuntime>();
 export function finaleRuntime(sim: Sim): FinaleRuntime | null {
   const rt = runtimes.get(sim.world);
   return rt && rt.level === sim.level ? rt : null;
+}
+
+/** Current Silence beat progression inside the finale arena, or null outside it. */
+export function finaleSilence(sim: Sim): FinaleSilenceState | null {
+  const rt = finaleRuntime(sim);
+  return rt ? finaleSilenceStage(rt.finale) : null;
 }
 
 /** Travels to the arena. The story tells how far this character has come. */
@@ -277,6 +285,7 @@ export function finaleStep(sim: SimInternal): void {
   sim.events = sim.events.filter((ev) => ev.type !== 'bark' || ev.speaker !== 'understudy');
   setSplatScale(sim.level, f.phase === 'ensemble' ? FINALE_ARENA.ensembleSplatScale : 1);
   for (const cue of cues) emit(sim, { type: 'finale', cue });
+  if (f.beat) emit(sim, { type: 'finaleBeat', beat: f.beat });
   holdFinaleGate(sim, f.defeated, f.defeated && !wasDefeated);
   leaveFinale(sim);
 }

@@ -1,4 +1,5 @@
 import type { Entity } from 'koota';
+import { SECTOR_CATALOG } from '../../../shared/sectorCatalog';
 import {
   ACT2_CAPSTONE_BOSS_SPEC,
   createBossChoreography,
@@ -21,6 +22,8 @@ import {
   COBALT_LEVIATHAN_ACCENT_HEX,
   COBALT_LEVIATHAN_SHOCKWAVE_KNOCKBACK_M,
   COBALT_LEVIATHAN_SHOCKWAVE_RADIUS_M,
+  DEFAULT_SECTOR1_ZONE_BOSS_ID,
+  DEFAULT_SECTOR2_ZONE_ID,
   ENTITY_ID_MASK,
   getSector1ZoneBossSpec,
   isSector1ZoneBossId,
@@ -69,7 +72,7 @@ function resolveBossConfig(
       sector1ZoneId: candidate,
       sector2ZoneId: null,
       lateZoneId: null,
-      bossArchetype: 'ochre_sovereign',
+      bossArchetype: spec.archetype,
       bossName: spec.bossName,
       isCapstone: false,
       shockwaveRadiusMeters: spec.shockwaveRadiusMeters,
@@ -83,7 +86,7 @@ function resolveBossConfig(
     return {
       sector: profile.sector,
       zoneKnown: true,
-      sector1ZoneId: 'corroded_noir',
+      sector1ZoneId: DEFAULT_SECTOR1_ZONE_BOSS_ID,
       sector2ZoneId: null,
       lateZoneId: candidate,
       bossArchetype: profile.archetype,
@@ -104,24 +107,24 @@ function resolveBossConfig(
       (s2Meta && isSector2ZoneId(s2Meta.zoneId) ? s2Meta.zoneId : undefined) ??
       (candidate && isSector2ZoneId(candidate) ? candidate : undefined) ??
       info?.zoneId ??
-      'sodium_lightbox';
+      DEFAULT_SECTOR2_ZONE_ID;
     const isCapstone = Boolean(
       opts.isCapstone ||
         s2Meta?.isCapstone ||
-        opts.bossArchetype === 'cobalt_leviathan' ||
-        opts.zoneId === 'cobalt_leviathan' ||
-        s2Meta?.archetypeId === 'cobalt_leviathan' ||
+        opts.bossArchetype === ACT2_CAPSTONE_BOSS_SPEC.id ||
+        opts.zoneId === ACT2_CAPSTONE_BOSS_SPEC.id ||
+        s2Meta?.archetypeId === ACT2_CAPSTONE_BOSS_SPEC.id ||
         info?.isCapstone,
     );
     const zoneProfile = SECTOR2_ZONE_BOSS_PROFILES[s2ZoneId];
     const bossArchetype = isCapstone
-      ? 'cobalt_leviathan'
+      ? ACT2_CAPSTONE_BOSS_SPEC.id
       : (s2Meta?.archetypeId ?? info?.canonicalBossId ?? zoneProfile.bossId);
     const bossName = isCapstone ? ACT2_CAPSTONE_BOSS_SPEC.name : (info?.displayName ?? zoneProfile.bossName);
     return {
       sector: 2,
       zoneKnown: true,
-      sector1ZoneId: 'cyanotype_vault',
+      sector1ZoneId: DEFAULT_SECTOR1_ZONE_BOSS_ID,
       sector2ZoneId: s2ZoneId,
       lateZoneId: null,
       bossArchetype,
@@ -139,15 +142,19 @@ function resolveBossConfig(
 
   // a named zone without a boss would otherwise fight as the first boss of Sector I
   if (opts.zoneId && !TILESET_ECOLOGIES[opts.zoneId]) throw new Error(`No boss for zone ${opts.zoneId}`);
-  const fallback = getSector1ZoneBossSpec('corroded_noir');
+  const fallback = getSector1ZoneBossSpec(DEFAULT_SECTOR1_ZONE_BOSS_ID);
+  const identityZoneId =
+    opts.zoneId ?? (opts.external && !opts.bossArchetype ? SECTOR_CATALOG[5].finaleTileset : undefined);
+  const own = ownBossIdentity(identityZoneId, fallback.archetype, fallback.bossName);
   return {
     sector: 1,
     zoneKnown: false,
-    sector1ZoneId: 'corroded_noir',
+    sector1ZoneId: DEFAULT_SECTOR1_ZONE_BOSS_ID,
     sector2ZoneId: null,
     lateZoneId: null,
     // the wet room of the finale has its own module, but its boss keeps its name
-    ...ownBossIdentity(opts.zoneId, 'ochre_sovereign', fallback.bossName),
+    bossArchetype: opts.bossArchetype ?? own.bossArchetype,
+    bossName: own.bossName,
     isCapstone: false,
     shockwaveRadiusMeters: fallback.shockwaveRadiusMeters,
     shockwaveKnockbackMeters: fallback.shockwaveKnockbackMeters,

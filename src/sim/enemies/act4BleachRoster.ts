@@ -9,16 +9,14 @@
 
 export { normalizeAngleRad } from '../math/angles';
 export {
-  resolveAct4Affix,
-  rollAct4EliteAffix,
-} from './act4BleachRoster/affixes';
-export {
   ACT4_AFFIX_DEFS,
   ACT4_AFFIX_STAT_BOUNDS,
   ACT4_ELITE_STAT_MULTIPLIERS,
   type Act4AffixAilmentProfile,
   type Act4AffixCategory,
   type Act4AffixDef,
+  resolveAct4Affix,
+  rollAct4EliteAffix,
 } from './act4BleachRoster/affixes.data';
 export {
   type Act4BossPhaseTransition,
@@ -46,6 +44,20 @@ export {
   type Act4ZoneBossStage,
 } from './act4BleachRoster/bosses.data';
 export {
+  ACT4_AFFIX_IDS,
+  ACT4_CAPSTONE_BOSS_ID,
+  ACT4_DRAFTING_FIRE_INTERVAL_STEPS,
+  ACT4_ENEMY_KINDS,
+  ACT4_OVEREXPOSURE_BEAM_COUNT,
+  ACT4_OVEREXPOSURE_TELEGRAPH_STEPS,
+  ACT4_ZONE_BOSS_IDS,
+  type Act4AffixId,
+  type Act4CapstoneBossId,
+  type Act4EnemyKind,
+  type Act4RewardProfileId,
+  type Act4ZoneBossId,
+} from './act4BleachRoster/constants';
+export {
   type Act4CryoPulseHit,
   type Act4CryoPulseResult,
   type Act4CryoPulseTarget,
@@ -65,17 +77,6 @@ export {
   type Act4EnemyMechanicProfile,
 } from './act4BleachRoster/enemies.data';
 export {
-  ACT4_AFFIX_IDS,
-  ACT4_CAPSTONE_BOSS_ID,
-  ACT4_ENEMY_KINDS,
-  ACT4_ZONE_BOSS_IDS,
-  type Act4AffixId,
-  type Act4CapstoneBossId,
-  type Act4EnemyKind,
-  type Act4RewardProfileId,
-  type Act4ZoneBossId,
-} from './act4BleachRoster/ids';
-export {
   type Act4MonochromeAuditStepResult,
   evaluateAct4MonochromeAuditStep,
 } from './act4BleachRoster/monochromeAuditor';
@@ -89,11 +90,6 @@ export {
   createAct4OverexposureSweepState,
   stepAct4OverexposureSweepState,
 } from './act4BleachRoster/overexposureSweep';
-export {
-  ACT4_DRAFTING_FIRE_INTERVAL_STEPS,
-  ACT4_OVEREXPOSURE_BEAM_COUNT,
-  ACT4_OVEREXPOSURE_TELEGRAPH_STEPS,
-} from './act4BleachRoster/timing';
 export {
   type Act4VellumAmbushResult,
   resolveAct4VellumPhantomAmbush,

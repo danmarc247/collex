@@ -7,8 +7,7 @@ import { createRecentLines } from '../recentLines';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
-import { applyStyles } from './applyStyles';
-import { bindMenuKeyboard } from './keyboard';
+import { applyStyles, bindMenuKeyboard } from './keyboard';
 
 export function createPause(
   ui: Ui,

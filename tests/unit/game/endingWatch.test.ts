@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createCollapseTrigger, createEndingWatch } from '../../../src/game/endingWatch';
+import { createCollapseTrigger, createEndingWatch } from '../../../src/game/game/endingWatch';
 
 const story = (ending: string) => ({ ending: () => ending });
 

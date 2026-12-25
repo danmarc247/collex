@@ -11,6 +11,10 @@ const quiet: AudioMix = { zones: {}, combat: 0, compliance: 0, friction: 0, menu
 let sim: Sim;
 let fetched: string[];
 
+async function flushMicrotasks(turns = 5): Promise<void> {
+  for (let i = 0; i < turns; i++) await Promise.resolve();
+}
+
 function start(files: string[], hud = { querySelector: () => null as unknown }) {
   vi.stubGlobal('__OWNER_MUSIC__', files);
   const { ctx } = createMockAudioContext();
@@ -55,16 +59,22 @@ afterEach(() => {
 describe('owner music in the game', () => {
   test('an empty folder requests nothing and still names the slot', async () => {
     const { music, frame } = start([]);
-    for (let i = 0; i < 5; i++) frame();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    for (let i = 0; i < 5; i++) {
+      frame();
+      await Promise.resolve();
+    }
+    await flushMicrotasks();
     expect(fetched).toEqual([]);
     expect(music.status()).toBe('hub_1.mp3 · missing');
   });
 
   test('old file names are ignored', async () => {
     const { frame } = start(['default.mp3', 'hub.mp3', 'projection_sanctuary.calm.mp3']);
-    for (let i = 0; i < 5; i++) frame();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    for (let i = 0; i < 5; i++) {
+      frame();
+      await Promise.resolve();
+    }
+    await flushMicrotasks();
     expect(fetched).toEqual([]);
   });
 
@@ -87,8 +97,11 @@ describe('owner music in the game', () => {
 
   test.each([{ music: 0 }, { master: 0 }, { muted: true }])('%o requests nothing', async (volume) => {
     const { frame } = start(['hub_1.mp3']);
-    for (let i = 0; i < 5; i++) frame({ volume });
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    for (let i = 0; i < 5; i++) {
+      frame({ volume });
+      await Promise.resolve();
+    }
+    await flushMicrotasks();
     expect(fetched).toEqual([]);
   });
 
@@ -108,6 +121,13 @@ describe('owner music in the game', () => {
     expect(heard()).toBe('boss_wet_room_finale.mp3');
     finale.phase = 'silence';
     finale.silenceFrom = 'sovereign';
+    expect(heard()).toBe('silent');
+    finale.silenceFrom = 'ensemble';
+    expect(heard()).toBe('silent');
+    finale.silenceFrom = 'pivot';
+    expect(heard()).toBe('silent');
+    finale.phase = 'sovereign';
+    finale.silenceFrom = null;
     expect(heard()).toBe('boss_wet_room_finale.mp3');
     finale.phase = 'ending';
     finale.ending = 'quiet';

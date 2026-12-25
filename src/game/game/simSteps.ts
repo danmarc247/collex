@@ -3,11 +3,11 @@ import type { Actions, Command } from '../../sim/world/actions';
 import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 import { localSession } from '../contracts/simTransport';
-import { finaleCommands } from '../finale/finaleLink';
-import type { GameModules } from '../modules';
+import { finaleCommands } from '../finale';
 import { placeLabel } from '../placeLabel';
 import type { HubAccess } from './hubAccess';
 import type { LevelViews } from './levelViews';
+import type { GameModules } from './modules';
 import type { WorldTerminal } from './worldTerminal';
 
 export interface SimSteps {

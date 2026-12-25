@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test, vi } from 'vitest';
 import { createFlow } from '../../../src/game/flow';
 import { createDebugIntent } from '../../../src/game/game/intents/debug';
 import { createStoryIntent } from '../../../src/game/game/intents/story';
-import type { Narrator } from '../../../src/game/modules';
+import type { Narrator } from '../../../src/game/game/modules';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { Command } from '../../../src/sim/world/actions';
 

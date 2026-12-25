@@ -6,7 +6,7 @@ import { HubTelemetryWallSchema } from '../npc/hubProgression';
 import { ChassisProfileIdSchema, HubBountiesSchema, xpForLevel, zoneSaveShape } from '../systems';
 import type { ExtendedSaveData } from '../systems/saveBridges/types';
 import { XP } from '../tuning';
-import { Count, InventorySchema } from './schemas/inventory';
+import { Count, collectInventoryIds, InventorySchema } from './schemas/inventory';
 import { PrologueSaveSchema } from './schemas/prologue';
 import { SectorProgressSaveSchema } from './schemas/sector1';
 import {
@@ -17,6 +17,7 @@ import {
   SectorTransientStateByIdSchema,
 } from './schemas/sectors';
 import {
+  collectStashIds,
   LoadoutsSaveSchema,
   SkillSlotBindingsSaveSchema,
   StashSaveSchema,
@@ -26,9 +27,11 @@ import {
 /** Save format 2 adds character level and XP. Format 1 saves load as level 1 with 0 XP. */
 export const SAVE_VERSION = 2;
 export const MAX_LEVEL = XP.maxLevel;
+export const MAX_SAVE_ID_LENGTH = 128;
+export const MAX_SAVE_ID_LIST_LENGTH = 512;
 
 const Rating = z.number().finite().min(0).max(100);
-const SaveIdListSchema = z.array(z.string().min(1));
+const SaveIdListSchema = z.array(z.string().min(1).max(MAX_SAVE_ID_LENGTH)).max(MAX_SAVE_ID_LIST_LENGTH);
 
 export const SaveSchema: z.ZodType<ExtendedSaveData> = z
   .object({
@@ -71,4 +74,16 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
   })
   .refine((s) => s.run.xp < xpForLevel(s.run.level) || s.run.level === MAX_LEVEL, {
     message: 'xp must be below the XP needed for the level',
-  });
+  })
+  .refine(
+    (s) => {
+      if (!s.stash) return true;
+      const seen = new Set(collectInventoryIds(s.inventory));
+      for (const id of collectStashIds(s.stash.tabs)) {
+        if (id >= s.inventory.nextId || seen.has(id)) return false;
+        seen.add(id);
+      }
+      return true;
+    },
+    { message: 'stashed item ids must be unique across inventory and stash and below nextId' },
+  );

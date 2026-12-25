@@ -4,7 +4,14 @@
  * clean per-widget and full-registry disposal.
  */
 
-export type HudZoneSlot = 'tl' | 'tc' | 'tr' | 'bl' | 'bc' | 'br' | 'overlay';
+import type {
+  HudSlotRegistry,
+  HudSlotWidget,
+  HudSlotWidgetDescriptor,
+  HudZoneSlot,
+} from '../contracts/hudSlots';
+
+export type { HudSlotRegistry, HudSlotWidget, HudSlotWidgetDescriptor, HudZoneSlot };
 
 const SLOT_INDEX: Record<HudZoneSlot, number> = {
   tl: 0,
@@ -15,29 +22,6 @@ const SLOT_INDEX: Record<HudZoneSlot, number> = {
   br: 5,
   overlay: 6,
 };
-
-export interface HudSlotWidget<TState = unknown> {
-  readonly id: string;
-  readonly slot: HudZoneSlot;
-  readonly order: number;
-  readonly el: HTMLElement;
-  update(state: TState, prev: TState | null): void;
-  dispose(): void;
-}
-
-export interface HudSlotWidgetDescriptor {
-  readonly id: string;
-  readonly slot: HudZoneSlot;
-  readonly order: number;
-}
-
-export interface HudSlotRegistry<TState = unknown> {
-  register(widget: HudSlotWidget<TState>): () => void;
-  updateAll(state: TState, prev: TState | null): void;
-  unregister(id: string): boolean;
-  listWidgets(): readonly HudSlotWidgetDescriptor[];
-  dispose(): void;
-}
 
 function compareWidgets<TState>(a: HudSlotWidget<TState>, b: HudSlotWidget<TState>): number {
   const slotDiff = SLOT_INDEX[a.slot] - SLOT_INDEX[b.slot];

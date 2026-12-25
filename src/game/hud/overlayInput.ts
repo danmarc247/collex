@@ -1,10 +1,10 @@
+import { debugViewAvailable } from '../contracts/debugAccess';
 import type { Hud } from './contracts';
-import { debugViewAvailable } from './debugAccess';
 import type { createDebugAtlas } from './debugAtlas';
 import { activeTriggerEl, isFormFieldTarget, isInsideNode } from './focusTargets';
 import { hudPanelOfKey } from './hudKeys';
-import { menuInput } from './menu/menuInput';
-import type { createStackView } from './menu/stackView';
+import { menuInput } from './menus/keyboard';
+import type { createStackView } from './menus/stack';
 import { createOutsidePress } from './outsidePress';
 import type { OverlayController, OverlayState } from './overlayMachine';
 import type { createPlayLayer } from './playLayer';
